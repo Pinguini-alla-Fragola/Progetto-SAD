@@ -2,6 +2,7 @@ package it.unina.picus.catalogo.interno.applicazione;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.mock;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -14,6 +15,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
+import it.unina.picus.aggiornamenti.api.SegnalazioniApi;
 import it.unina.picus.catalogo.api.CatalogoApi.DatiMisura;
 import it.unina.picus.catalogo.interno.dominio.MisuraDiCatalogo;
 import it.unina.picus.catalogo.interno.dominio.MisuraRepository;
@@ -32,13 +34,14 @@ class StatoMisuraLettoTest {
 
     private static final IdentitaAutenticata BANCO = new IdentitaAutenticata(UUID.randomUUID(), RuoloUtente.BANCO);
     private static final DatiMisura NUOVO_TITOLO = new DatiMisura("T01", "Titolo nuovo", "Descrizione", false);
+    private static final SegnaliCatalogo SEGNALI = new SegnaliCatalogo(mock(SegnalazioniApi.class));
 
     @Test
     @DisplayName("Disattivata da un'altra sessione: la modifica del solo titolo non la riattiva e non salva nulla")
     void nonRiattivaUnaMisuraDisattivataNelFrattempo() {
         Archivio archivio = new Archivio(false);
 
-        assertThatThrownBy(() -> new ServizioGestioneCatalogo(archivio)
+        assertThatThrownBy(() -> new ServizioGestioneCatalogo(archivio, SEGNALI)
                 .aggiornaMisura(BANCO, 1, NUOVO_TITOLO, true, true))
                 .isInstanceOf(StatoMisuraCambiatoException.class)
                 .hasMessage("La misura è stata disattivata in un'altra sessione")
@@ -51,7 +54,7 @@ class StatoMisuraLettoTest {
     void nonDisattivaUnaMisuraRiattivataNelFrattempo() {
         Archivio archivio = new Archivio(true);
 
-        assertThatThrownBy(() -> new ServizioGestioneCatalogo(archivio)
+        assertThatThrownBy(() -> new ServizioGestioneCatalogo(archivio, SEGNALI)
                 .aggiornaMisura(BANCO, 1, NUOVO_TITOLO, false, false))
                 .isInstanceOf(StatoMisuraCambiatoException.class)
                 .hasMessage("La misura è stata riattivata in un'altra sessione");
@@ -69,7 +72,7 @@ class StatoMisuraLettoTest {
     void salvaSenzaConflitto(boolean salvata, boolean letta, boolean richiesta) {
         Archivio archivio = new Archivio(salvata);
 
-        var aggiornata = new ServizioGestioneCatalogo(archivio).aggiornaMisura(BANCO, 1, NUOVO_TITOLO, richiesta, letta);
+        var aggiornata = new ServizioGestioneCatalogo(archivio, SEGNALI).aggiornaMisura(BANCO, 1, NUOVO_TITOLO, richiesta, letta);
 
         assertThat(aggiornata.attiva()).isEqualTo(richiesta);
         assertThat(aggiornata.dati().nome()).isEqualTo("Titolo nuovo");
@@ -80,9 +83,9 @@ class StatoMisuraLettoTest {
     void senzaStatoLetto() {
         Archivio archivio = new Archivio(false);
 
-        assertThat(new ServizioGestioneCatalogo(archivio).aggiornaMisura(BANCO, 1, NUOVO_TITOLO, true, null).attiva())
+        assertThat(new ServizioGestioneCatalogo(archivio, SEGNALI).aggiornaMisura(BANCO, 1, NUOVO_TITOLO, true, null).attiva())
                 .isTrue();
-        assertThat(new ServizioGestioneCatalogo(new Archivio(false)).aggiornaMisura(BANCO, 1, NUOVO_TITOLO, true)
+        assertThat(new ServizioGestioneCatalogo(new Archivio(false), SEGNALI).aggiornaMisura(BANCO, 1, NUOVO_TITOLO, true)
                 .attiva()).isTrue();
     }
 

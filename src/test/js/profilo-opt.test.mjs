@@ -392,3 +392,94 @@ test('durante il salvataggio i campi non si modificano; dopo un errore restano i
     assert.equal(p.esito.textContent, 'Profilo salvato.');
     assert.deepEqual(tutti().map(campo => campo.readOnly), tutti().map(() => false));
 });
+
+test('una sede o un referente cambiati altrove si rileggono da soli, ma non sopra quello che si sta scrivendo', async t => {
+    const p = moduloProfilo(t, { nome: 'Anna', cognome: 'Russo', telefono: '081 555 0123' });
+    const iscrizioni = [];
+    const chiamate = [];
+    let letto = { sede: 'Via Toledo 10', nome: 'Anna', cognome: 'Esposito', telefono: '081 555 0123' };
+    collegaProfiloOpt(p.doc, {
+        ...p.orologio,
+        api: async (...argomenti) => { chiamate.push(argomenti); return letto; },
+        segui: (argomento, aggiorna) => { iscrizioni.push({ argomento, aggiorna }); return () => {}; }
+    });
+    assert.deepEqual(iscrizioni.map(({ argomento }) => argomento), ['utenze']);
+    const [{ aggiorna }] = iscrizioni;
+
+    await aggiorna({ automatica: true, segnale: true });
+    assert.deepEqual(chiamate.map(([url, { automatica, signal }]) => [url, automatica, signal instanceof AbortSignal]),
+        [['/api/opt/profilo', true, true]], 'lettura automatica, annullabile da un salvataggio');
+    assert.equal(p.campo.value, 'Via Toledo 10');
+    assert.equal(p.campi.cognome.value, 'Esposito');
+
+    p.campi.telefono.value = '081 000 0000';
+    letto = { sede: 'Via Roma 1', nome: 'Bruno', cognome: 'Neri', telefono: '081 111 1111' };
+    await aggiorna({ automatica: true, segnale: true });
+    assert.equal(chiamate.length, 1, 'con un campo cambiato e non salvato non si rilegge');
+    assert.equal(p.campi.telefono.value, '081 000 0000');
+    assert.equal(p.campo.value, 'Via Toledo 10');
+});
+
+test('un segnale arrivato con il cursore nel profilo si recupera con una sola lettura quando il fuoco esce dal modulo',
+    async t => {
+        const p = moduloProfilo(t, { nome: 'Anna', cognome: 'Russo', telefono: '081 555 0123' });
+        const chiamate = [];
+        let aggiorna;
+        collegaProfiloOpt(p.doc, {
+            ...p.orologio,
+            api: async (...argomenti) => {
+                chiamate.push(argomenti);
+                return { sede: 'Via Toledo 10', nome: 'Anna', cognome: 'Esposito', telefono: '081 555 0123' };
+            },
+            segui: (_, funzione) => { aggiorna = funzione; return () => {}; }
+        });
+        const esci = async verso => {
+            p.doc.activeElement = verso;
+            await p.modulo.dispatch('focusout', { relatedTarget: verso });
+        };
+
+        p.doc.activeElement = p.campi.telefono;
+        await aggiorna({ automatica: true, segnale: true });
+        assert.equal(chiamate.length, 0, 'con il cursore nel modulo non si rilegge');
+        await esci(p.campi.nome);
+        assert.equal(chiamate.length, 0, 'passare da un campo all’altro non è uscire dal modulo');
+
+        await esci(null);
+        assert.deepEqual(chiamate.map(([url, { automatica, signal }]) => [url, automatica, signal instanceof AbortSignal]),
+            [['/api/opt/profilo', true, true]], 'lettura automatica, annullabile da un salvataggio');
+        assert.equal(p.campo.value, 'Via Toledo 10');
+        assert.equal(p.campi.cognome.value, 'Esposito');
+    });
+
+test('una lettura del profilo partita prima di un salvataggio e arrivata dopo non riporta il valore vecchio', async t => {
+    const p = moduloProfilo(t, { nome: 'Anna', cognome: 'Russo', telefono: '081 555 0123' });
+    const letture = [];
+    let rispondiVecchia;
+    let server = { sede: 'Via Roma 1', nome: 'Anna', cognome: 'Russo', telefono: '081 555 0123' };
+    let aggiorna;
+    collegaProfiloOpt(p.doc, {
+        ...p.orologio,
+        api: async (url, opzioni = {}) => {
+            if (opzioni.method === 'PUT') {
+                const { sede, ...referente } = opzioni.body;
+                server = { ...server, ...referente, ...(sede ? { sede } : {}) };
+                return server;
+            }
+            letture.push(opzioni);
+            if (letture.length === 1) return new Promise(risolvi => { rispondiVecchia = risolvi; });
+            return server;
+        },
+        segui: (_, funzione) => { aggiorna = funzione; return () => {}; }
+    });
+
+    const vecchia = aggiorna({ automatica: true, segnale: true });
+    const lettaPrima = { ...server };
+    p.campi.telefono.value = '081 555 9999';
+    await p.modulo.dispatch('submit');
+    rispondiVecchia(lettaPrima);
+    await vecchia;
+    await new Promise(setImmediate);
+
+    assert.equal(p.campi.telefono.value, '081 555 9999', 'il valore salvato resta');
+    assert.equal(letture.length, 2);
+});

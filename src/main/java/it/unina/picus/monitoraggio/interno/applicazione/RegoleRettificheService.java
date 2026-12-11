@@ -25,9 +25,11 @@ public class RegoleRettificheService {
     public static final String REVISIONE_NON_NEGATIVA = "Indica una revisione non negativa.";
 
     private final FinestreRettifica finestre;
+    private final SegnaliMonitoraggio segnali;
 
-    RegoleRettificheService(FinestreRettifica finestre) {
+    RegoleRettificheService(FinestreRettifica finestre, SegnaliMonitoraggio segnali) {
         this.finestre = finestre;
+        this.segnali = segnali;
     }
 
     /**
@@ -60,7 +62,10 @@ public class RegoleRettificheService {
             Instant scadenza, Long versioneAttesa) {
         RegoleAccessoMonitoraggio.verificaBanco(attore);
         long attesa = revisioneAttesa(versioneAttesa);
-        return StatoRegoleRettifica.di(finestre.aggiorna(tipo, attesa, new FinestraCorrezioni(abilitate, scadenza)));
+        StatoRegoleRettifica stato =
+                StatoRegoleRettifica.di(finestre.aggiorna(tipo, attesa, new FinestraCorrezioni(abilitate, scadenza)));
+        segnali.regole(tipo);
+        return stato;
     }
 
     /**

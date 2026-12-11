@@ -250,6 +250,73 @@ class SegnaliPerAzioneIntegrazioneTest {
         assertThat(arrivati()).isEmpty();
     }
 
+    @Test
+    @DisplayName("Ogni operazione registrata segnala il registro a tutti gli account del Banco, a nessun altro")
+    void registroDelleOperazioni() throws Exception {
+        UUID richiesta = invia();
+        arrivati();
+
+        come(banco).post("/api/richieste/{id}/presa-in-carico", null, richiesta).andExpect(status().isOk());
+
+        Map<UUID, Set<Messaggio>> soloRegistro = arrivati(Set.of("battito", "richieste"));
+        assertThat(soloRegistro).isEqualTo(Map.of(
+                banco, Set.of(new Messaggio("registro", null)),
+                secondoBanco, Set.of(new Messaggio("registro", null))));
+    }
+
+    @Test
+    @DisplayName("Una misura nuova segnala il catalogo a tutti; un'offerta dichiarata al Banco e alla sola OPT")
+    void catalogoEOfferte() throws Exception {
+        come(banco).post("/api/catalogo/misure", json(Map.of("codice", "M77", "nome", "Misura nuova",
+                "descrizione", "Descrizione della misura nuova")))
+                .andExpect(status().isCreated());
+        Messaggio catalogo = new Messaggio("catalogo", null);
+        assertThat(arrivati()).isEqualTo(Map.of(
+                banco, Set.of(catalogo), secondoBanco, Set.of(catalogo), titolare, Set.of(catalogo),
+                erogatrice, Set.of(catalogo), optEstranea, Set.of(catalogo), operatoreEstraneo, Set.of(catalogo)));
+
+        come(titolare).put("/api/catalogo/offerte-opt/misure/{id}", json(Map.of("tramiteProfessionista", false)),
+                misuraId).andExpect(status().isNoContent());
+        Messaggio offerta = new Messaggio("catalogo", titolare);
+        assertThat(arrivati()).isEqualTo(Map.of(
+                banco, Set.of(offerta), secondoBanco, Set.of(offerta), titolare, Set.of(offerta)));
+    }
+
+    @Test
+    @DisplayName("Il profilo cambiato dall'OPT segnala le utenze al Banco e alla stessa OPT, non alle altre")
+    void profiloOpt() throws Exception {
+        come(titolare).put("/api/opt/profilo", json(Map.of("nome", "Anna", "cognome", "Russo", "telefono",
+                "081 555 0123"))).andExpect(status().isOk());
+
+        Messaggio utenze = new Messaggio("utenze", titolare);
+        assertThat(arrivati()).isEqualTo(Map.of(
+                banco, Set.of(utenze), secondoBanco, Set.of(utenze), titolare, Set.of(utenze)));
+    }
+
+    @Test
+    @DisplayName("Le rettifiche aperte segnalano le impostazioni al Banco e il monitoraggio alle OPT; la privacy al Banco")
+    void impostazioni() throws Exception {
+        String regola = come(banco).get("/api/monitoraggio/configurazione-opt").andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        Map<String, Object> apertura = new HashMap<>();
+        apertura.put("correzioniAbilitate", true);
+        apertura.put("scadenzaCorrezioni", null);
+        apertura.put("versioneRecord", JsonPath.read(regola, "$.versioneRecord"));
+        come(banco).put("/api/monitoraggio/configurazione-opt", json(apertura)).andExpect(status().isOk());
+
+        Messaggio impostazioni = new Messaggio("impostazioni", null);
+        Messaggio monitoraggio = new Messaggio("monitoraggio", null);
+        assertThat(arrivati()).isEqualTo(Map.of(
+                banco, Set.of(impostazioni), secondoBanco, Set.of(impostazioni), titolare, Set.of(monitoraggio),
+                erogatrice, Set.of(monitoraggio), optEstranea, Set.of(monitoraggio)));
+
+        String privacy = come(banco).get("/api/richieste/privacy").andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        come(banco).put("/api/richieste/privacy", json(Map.of("oscuramentoAttivo", false,
+                "versioneRecord", JsonPath.read(privacy, "$.versioneRecord")))).andExpect(status().isOk());
+        assertThat(arrivati()).isEqualTo(Map.of(banco, Set.of(impostazioni), secondoBanco, Set.of(impostazioni)));
+    }
+
     private void collega(UUID account, RuoloUtente ruolo) throws InterruptedException {
         CanaleDiProva canale = new CanaleDiProva();
         assertThat(registro.apri(new IdentitaAutenticata(account, ruolo), new MockHttpSession(), canale)).isPresent();
@@ -257,12 +324,19 @@ class SegnaliPerAzioneIntegrazioneTest {
         canali.put(account, canale);
     }
 
-    /** Eventi arrivati a ogni account dall'ultima lettura, solo per chi ne ha ricevuti; i battiti non contano. */
+    /**
+     * Eventi arrivati a ogni account dall'ultima lettura, solo per chi ne ha ricevuti. Non contano i battiti né il
+     * segnale del registro delle operazioni, che il Banco riceve dopo ogni azione registrata (verificato a parte).
+     */
     private Map<UUID, Set<Messaggio>> arrivati() throws InterruptedException {
+        return arrivati(Set.of("battito", "registro"));
+    }
+
+    private Map<UUID, Set<Messaggio>> arrivati(Set<String> ignorati) throws InterruptedException {
         Map<UUID, Set<Messaggio>> perAccount = new HashMap<>();
         for (var voce : canali.entrySet()) {
             Set<Messaggio> eventi = voce.getValue().arrivatiEntro(QUIETE).stream()
-                    .filter(messaggio -> !"battito".equals(messaggio.evento())).collect(Collectors.toSet());
+                    .filter(messaggio -> !ignorati.contains(messaggio.evento())).collect(Collectors.toSet());
             if (!eventi.isEmpty()) {
                 perAccount.put(voce.getKey(), eventi);
             }

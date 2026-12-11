@@ -48,7 +48,7 @@ class AccessoBancoAmministrazioneTest {
     private final RegistrazioneOptService registrazione =
             new RegistrazioneOptService(accounts, profiliOpt, attivazione, catalogo);
     private final ReinvioInvitoBanco reinvio = new ReinvioInvitoBanco(attivazione, consegna, conclusione);
-    private final ImportazioneOptService importazione = new ImportazioneOptService(elaborazione);
+    private final ImportazioneOptService importazione = new ImportazioneOptService(elaborazione, evento -> { });
 
     static Stream<IdentitaAutenticata> attoriNonBanco() {
         return Stream.of(

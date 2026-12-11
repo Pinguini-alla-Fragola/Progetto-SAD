@@ -38,7 +38,7 @@ class VerificaImportazioneOptTest {
     private static final IdentitaAutenticata BANCO = new IdentitaAutenticata(UUID.randomUUID(), RuoloUtente.BANCO);
 
     private final ElaborazioneRigaOpt elaborazione = mock(ElaborazioneRigaOpt.class);
-    private final ImportazioneOptService importazione = new ImportazioneOptService(elaborazione);
+    private final ImportazioneOptService importazione = new ImportazioneOptService(elaborazione, evento -> { });
 
     @Test
     @DisplayName("Le righe valide hanno l'esito previsto, quelle non valide il motivo; nessuna riga viene registrata")

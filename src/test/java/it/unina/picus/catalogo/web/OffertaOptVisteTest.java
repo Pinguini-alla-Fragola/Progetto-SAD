@@ -89,7 +89,8 @@ class OffertaOptVisteTest {
             assertThat(pagina).contains("data-utente=\"" + optA + "\"");
             assertThat(pagina).doesNotContain(optB.toString());
             assertThat(pagina).containsPattern("<div[^>]*id=\"offerta-opt\"");
-            assertThat(pagina).containsPattern("<button[^>]*id=\"offerta-opt-aggiorna\"");
+            // L'elenco si rilegge da solo a ogni novità del catalogo: il pulsante «Aggiorna» non c'è più.
+            assertThat(pagina).doesNotContain("offerta-opt-aggiorna");
 
             String modulo = sezione(pagina, "<form id=\"dichiara-offerta\"", "</form>");
             // Le misure sono caselle da spuntare, scritte dal modulo JS nel gruppo; l'errore sul campo va nel riquadro.
