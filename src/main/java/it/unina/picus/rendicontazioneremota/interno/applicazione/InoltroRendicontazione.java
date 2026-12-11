@@ -1,6 +1,7 @@
 package it.unina.picus.rendicontazioneremota.interno.applicazione;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.security.SecureRandom;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -58,6 +59,8 @@ public class InoltroRendicontazione {
     private static final SecureRandom CASUALE = new SecureRandom();
     private static final HexFormat ESADECIMALE = HexFormat.of();
 
+    private static final int NON_AUTENTICATO = 401;
+
     private final ServizioRendicontazione servizio;
     private final TokenInterni token;
     private final ImpostazioniRendicontazione impostazioni;
@@ -108,7 +111,24 @@ public class InoltroRendicontazione {
         } else {
             interruttore.onSuccess(trascorso(inizio), interruttore.getTimestampUnit());
         }
+        if (risposta.stato() == NON_AUTENTICATO) {
+            return tokenRifiutato(richiesta, risposta);
+        }
         return new RispostaInoltrata(risposta.stato(), perIlBrowser(risposta.intestazioni()), risposta.corpo());
+    }
+
+    /**
+     * Il servizio rifiuta il token interno solo se le chiavi o gli orologi non sono allineati: la sessione di PICUS è
+     * già stata verificata. Il browser riceve il 401 di PICUS, a corpo vuoto; il dettaglio resta nel log.
+     */
+    private static RispostaInoltrata tokenRifiutato(RichiestaInoltrata richiesta, RispostaInoltrata risposta) {
+        try (risposta) {
+            LOG.warn("Il servizio della rendicontazione ha rifiutato il token interno per {} {}", richiesta.metodo(),
+                    richiesta.percorso());
+        } catch (IOException e) {
+            LOG.debug("Corpo del 401 del servizio non chiuso", e);
+        }
+        return new RispostaInoltrata(NON_AUTENTICATO, Map.of(), InputStream.nullInputStream());
     }
 
     /** {@return stato dell'interruttore automatico, per la sonda e i test} */
