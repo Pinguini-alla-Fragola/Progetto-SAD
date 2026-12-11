@@ -69,7 +69,8 @@ final class PostinoFcm implements PostinoNotifiche {
             HttpResponse<String> risposta = http.send(HttpRequest.newBuilder(invio).timeout(timeout)
                     .header("Authorization", "Bearer " + tokenDiAccesso())
                     .header("Content-Type", "application/json; charset=UTF-8")
-                    .POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(messaggio(token, avviso))))
+                    .POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(
+                            messaggio(token, avviso, clock.instant()))))
                     .build(), HttpResponse.BodyHandlers.ofString());
             return esito(risposta);
         } catch (InterruptedException interrotto) {
@@ -86,9 +87,7 @@ final class PostinoFcm implements PostinoNotifiche {
         if (stato == 200) {
             return EsitoInvio.INVIATO;
         }
-        String corpo = risposta.body() == null ? "" : risposta.body();
-        if (stato == 404 || corpo.contains("UNREGISTERED")
-                || stato == 400 && corpo.contains("registration token")) {
+        if (tokenRifiutato(risposta.body())) {
             return EsitoInvio.TOKEN_NON_VALIDO;
         }
         if (stato == 401) {
@@ -98,14 +97,46 @@ final class PostinoFcm implements PostinoNotifiche {
         return EsitoInvio.NON_RIUSCITO;
     }
 
-    private static Map<String, Object> messaggio(String token, AvvisoDispositivo avviso) {
+    /**
+     * Dice se Firebase ha rifiutato proprio il token, guardando il codice d'errore strutturato di FCM: {@code
+     * UNREGISTERED} (app disinstallata o token sostituito) oppure {@code INVALID_ARGUMENT} sul token di registrazione.
+     * Un 404 o un 400 senza questo dettaglio non fa dimenticare il token.
+     */
+    private boolean tokenRifiutato(String corpo) {
+        if (corpo == null || corpo.isBlank()) {
+            return false;
+        }
+        try {
+            JsonNode errore = json.readTree(corpo).path("error");
+            for (JsonNode dettaglio : errore.path("details")) {
+                String codice = dettaglio.path("errorCode").asString("");
+                if ("UNREGISTERED".equals(codice)) {
+                    return true;
+                }
+                if ("INVALID_ARGUMENT".equals(codice)
+                        && errore.path("message").asString("").contains("registration token")) {
+                    return true;
+                }
+            }
+            return false;
+        } catch (JacksonException illeggibile) {
+            return false;
+        }
+    }
+
+    private static Map<String, Object> messaggio(String token, AvvisoDispositivo avviso, Instant ora) {
         Map<String, Object> messaggio = new LinkedHashMap<>();
         messaggio.put("token", token);
         messaggio.put("notification", Map.of("title", avviso.titolo(), "body", avviso.testo()));
         messaggio.put("data", Map.of("indirizzo", avviso.indirizzo(), "notifica", avviso.notificaId().toString()));
-        messaggio.put("android", Map.of("priority", "HIGH",
+        messaggio.put("android", Map.of("priority", "HIGH", "ttl", ttl(avviso, ora),
                 "notification", Map.of("channel_id", CANALE, "tag", avviso.notificaId().toString())));
         return Map.of("message", messaggio);
+    }
+
+    /** {@return durata residua dell'avviso nel formato di FCM, per esempio {@code "3540s"}, mai negativa} */
+    static String ttl(AvvisoDispositivo avviso, Instant ora) {
+        return Math.max(0, Duration.between(ora, avviso.scadenza()).toSeconds()) + "s";
     }
 
     /** {@return token di accesso valido per almeno qualche minuto, chiesto di nuovo se serve} */

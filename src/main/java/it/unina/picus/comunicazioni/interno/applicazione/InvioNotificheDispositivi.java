@@ -101,7 +101,7 @@ class InvioNotificheDispositivi {
         if (destinatario.isEmpty()) {
             return;
         }
-        AvvisoDispositivo avviso = AvvisoDispositivo.di(notifica, destinatario.get().ruolo());
+        AvvisoDispositivo avviso = AvvisoDispositivo.di(notifica, destinatario.get().ruolo(), validita);
         for (String token : destinatario.get().token()) {
             EsitoInvio esito = postino.invia(token, avviso);
             if (esito == EsitoInvio.TOKEN_NON_VALIDO) {

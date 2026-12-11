@@ -1,5 +1,7 @@
 package it.unina.picus.comunicazioni.interno.dominio;
 
+import java.time.Duration;
+import java.time.Instant;
 import java.util.EnumMap;
 import java.util.Map;
 import java.util.Objects;
@@ -17,8 +19,9 @@ import it.unina.picus.utenze.api.RuoloUtente;
  * @param titolo tipo della notifica, come lo legge chi la riceve
  * @param testo invito ad aprire PICUS
  * @param indirizzo percorso della pagina da aprire, sempre relativo a PICUS
+ * @param scadenza istante dopo il quale l'avviso non va più mostrato: Firebase non lo consegna oltre
  */
-public record AvvisoDispositivo(UUID notificaId, String titolo, String testo, String indirizzo) {
+public record AvvisoDispositivo(UUID notificaId, String titolo, String testo, String indirizzo, Instant scadenza) {
 
     /** Testo uguale per tutti: il dettaglio si legge in PICUS. */
     public static final String TESTO_GENERICO = "Tocca per aprire PICUS.";
@@ -47,6 +50,7 @@ public record AvvisoDispositivo(UUID notificaId, String titolo, String testo, St
         Objects.requireNonNull(titolo, "titolo");
         Objects.requireNonNull(testo, "testo");
         Objects.requireNonNull(indirizzo, "indirizzo");
+        Objects.requireNonNull(scadenza, "scadenza");
     }
 
     /**
@@ -54,15 +58,17 @@ public record AvvisoDispositivo(UUID notificaId, String titolo, String testo, St
      *
      * @param notifica notifica presa dalla coda, di un tipo notificabile
      * @param ruolo ruolo del destinatario
+     * @param validita per quanto tempo, dalla registrazione della notifica, l'avviso ha ancora senso
      * @return avviso da mostrare
      * @throws IllegalArgumentException se il tipo non è una notifica del centro notifiche
      */
-    public static AvvisoDispositivo di(NotificaDaInviare notifica, RuoloUtente ruolo) {
+    public static AvvisoDispositivo di(NotificaDaInviare notifica, RuoloUtente ruolo, Duration validita) {
         String titolo = TITOLI.get(notifica.tipo());
         if (titolo == null) {
             throw new IllegalArgumentException("Il tipo " + notifica.tipo() + " non è una notifica");
         }
-        return new AvvisoDispositivo(notifica.id(), titolo, TESTO_GENERICO, indirizzo(notifica, area(ruolo)));
+        return new AvvisoDispositivo(notifica.id(), titolo, TESTO_GENERICO, indirizzo(notifica, area(ruolo)),
+                notifica.registrataIl().plus(validita));
     }
 
     /**
