@@ -1,34 +1,20 @@
-// #263 / #282 · Badge delle richieste di disponibilità in attesa nell'area OPT: test black box (#283).
-// Il markup è quello reale del template opt/dashboard.html, letto dal file: se il template cambia gli
-// identificativi o la struttura su cui si aggancia avvisi-disponibilita-area.js, i test falliscono.
-// I moduli sono quelli reali; fetch e EventSource sono simulati e si osserva ciò che l'utente percepisce
-// (numero del badge, visibilità, testo per i lettori di schermo, righe dell'elenco) e le richieste inviate.
-// Ogni test usa contatti suoi: la lettura condivisa degli avvisi ricorda i contatti già risposti.
-// L'unico test che apre il flusso degli aggiornamenti è AC2: la pagina ha un solo flusso e ogni file di
-// test gira in un processo proprio. I timer sono simulati, così nessun timer della pagina resta appeso.
+/**
+ * #263 / #282 · Badge delle richieste di disponibilità in attesa nell'area OPT: test black box (#283).
+ *
+ * I moduli sono quelli reali; fetch e EventSource sono simulati e si osserva ciò che l'utente percepisce
+ * (numero del badge, visibilità, testo per i lettori di schermo, righe dell'elenco) e le richieste inviate.
+ * Il markup del badge (posizione nella scheda, attributi di accessibilità, stato iniziale nascosto) si
+ * verifica sulla pagina resa dal server in ContatoreDisponibilitaInAttesaIntegrazioneTest; qui il documento
+ * finto ne riproduce la struttura che conta.
+ *
+ * Ogni test usa contatti suoi: la lettura condivisa degli avvisi ricorda i contatti già risposti.
+ * L'unico test che apre il flusso degli aggiornamenti è AC2: la pagina ha un solo flusso e ogni file di
+ * test gira in un processo proprio. I timer sono simulati, così nessun timer della pagina resta appeso.
+ */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { NodoFinto } from './supporto/dom-finto.mjs';
-
-const TEMPLATE = readFileSync(new URL('../../main/resources/templates/opt/dashboard.html', import.meta.url), 'utf8');
-
-// ------------------------------------------------------------------ markup reale del template
-
-/** Tag di apertura dell'elemento con l'id indicato, con tutti i suoi attributi. */
-function apertura(id) {
-    const trovato = TEMPLATE.match(new RegExp(`<[a-z]+\\s[^>]*id="${id}"[^>]*>`));
-    assert.ok(trovato, `il template opt/dashboard.html non contiene l'elemento ${id}`);
-    return trovato[0];
-}
-
-/** Il pulsante della scheda, dal tag di apertura alla chiusura. */
-function scheda(id) {
-    const inizio = TEMPLATE.lastIndexOf('<button', TEMPLATE.indexOf(`id="${id}"`));
-    return TEMPLATE.slice(inizio, TEMPLATE.indexOf('</button>', inizio) + '</button>'.length);
-}
-
-// ------------------------------------------------------------------ pagina e server simulati
+import { attendiChe, prossimoGiro, sostituisciGlobali } from './supporto/ambiente.mjs';
 
 const avviso = (tipo, contattoId, registratoIl = '2026-10-01T08:00:00Z') =>
     ({ id: tipo + '-' + contattoId, tipo, richiestaId: 'r-' + contattoId, contattoId, registratoIl });
@@ -71,15 +57,9 @@ function installaDocumento(t) {
         createElementNS: (_, tag) => new NodoFinto(tag),
         createTextNode: testo => Object.assign(new NodoFinto('#text'), { textContent: String(testo) })
     };
+    // Le opzioni della dimensione di pagina nell'elenco.
     const Option = function Option(testo, valore) { return Object.assign(new NodoFinto('option'), { textContent: testo, value: valore }); };
-    for (const [nome, valore] of Object.entries({ document: doc, Option })) {
-        const precedente = Object.getOwnPropertyDescriptor(globalThis, nome);
-        Object.defineProperty(globalThis, nome, { value: valore, configurable: true });
-        t.after(() => {
-            if (precedente) Object.defineProperty(globalThis, nome, precedente);
-            else delete globalThis[nome];
-        });
-    }
+    sostituisciGlobali(t, { document: doc, Option });
     return { doc, box, badge, attesa, pannello, schedaDisponibilita, conteggio };
 }
 
@@ -120,33 +100,45 @@ function serverFinto(t, { avvisi, contatti }) {
 let giro = 0;
 /** Ogni test ha il suo modulo: l'elenco non ricorda la firma dell'elenco mostrato da un altro test. */
 const modulo = () => import('../../main/resources/static/js/avvisi-disponibilita-area.js?giro=' + ++giro);
-const attendi = () => new Promise(risolvi => setImmediate(risolvi));
 const testi = nodo => nodo.discendenti().map(figlio => figlio.textContent);
 
 /** Contatti numerati con il prefisso del test, tutti in attesa. */
 const inAttesa = (prefisso, quanti) => Array.from({ length: quanti }, (_, i) => dettaglio(`${prefisso}${i + 1}`, 'IN_ATTESA'));
 const avvisiDi = contatti => contatti.map(({ contatto }) => avviso('RICHIESTA_DISPONIBILITA', contatto.id));
 
+/** Pagina con i contatti indicati, tutti con il proprio avviso di richiesta, già letta una volta. */
+async function paginaConContatti(t, contatti) {
+    const pagina = installaDocumento(t);
+    const server = serverFinto(t, { avvisi: avvisiDi(contatti), contatti });
+    const { caricaAvvisi } = await modulo();
+    await caricaAvvisi();
+    return { ...pagina, server, caricaAvvisi };
+}
+
+/** EventSource finto: il test sceglie quali eventi arrivano sul flusso degli aggiornamenti. */
+class FlussoFinto extends EventTarget {
+    static aperti = [];
+    readyState = 1;
+
+    constructor(percorso) {
+        super();
+        this.percorso = percorso;
+        FlussoFinto.aperti.push(this);
+    }
+
+    close() { this.readyState = 2; }
+
+    invia(nome, dati = {}) {
+        const evento = new Event(nome);
+        evento.data = JSON.stringify(dati);
+        this.dispatchEvent(evento);
+    }
+}
+
 // ------------------------------------------------------------------ AC1
 
-test('AC1 - nel template il badge è nel pulsante delle disponibilità, fuori dai pannelli, e parte nascosto', () => {
-    const pulsante = scheda('richieste-tab-assegnazioni');
-    assert.ok(pulsante.includes('id="contatore-disponibilita"'), 'il badge sta dentro la scheda delle disponibilità');
-    assert.match(apertura('richieste-tab-mie'), /aria-selected="true"/, 'all\'apertura è selezionata «Richieste inviate»');
-    assert.match(apertura('contatore-disponibilita'), /\shidden(\s|>)/, 'senza richieste in attesa il badge è nascosto');
-    assert.ok(TEMPLATE.indexOf('id="contatore-disponibilita"') < TEMPLATE.indexOf('id="richieste-view-mie"'),
-        'il badge sta nell\'elenco delle schede, prima dei pannelli: si vede qualunque scheda sia selezionata');
-    const pannelloInviate = TEMPLATE.slice(TEMPLATE.indexOf('id="richieste-view-mie"'), TEMPLATE.indexOf('id="richieste-view-assegnazioni"'));
-    assert.ok(!pannelloInviate.includes('contatore-disponibilita'), 'nessun badge dentro il pannello delle inviate');
-});
-
 test('AC1 - con richieste in attesa il badge mostra il totale accanto alla scheda, anche con il suo pannello nascosto', async t => {
-    const { badge, pannello, schedaDisponibilita } = installaDocumento(t);
-    const contatti = inAttesa('a', 3);
-    serverFinto(t, { avvisi: avvisiDi(contatti), contatti });
-    const { caricaAvvisi } = await modulo();
-
-    await caricaAvvisi();
+    const { badge, pannello, schedaDisponibilita } = await paginaConContatti(t, inAttesa('a', 3));
 
     assert.equal(pannello.hidden, true, 'è selezionata un\'altra scheda');
     assert.equal(badge.hidden, false);
@@ -156,11 +148,7 @@ test('AC1 - con richieste in attesa il badge mostra il totale accanto alla sched
 });
 
 test('AC1 - senza richieste il badge resta nascosto e senza numero', async t => {
-    const { badge } = installaDocumento(t);
-    serverFinto(t, { avvisi: [], contatti: [] });
-    const { caricaAvvisi } = await modulo();
-
-    await caricaAvvisi();
+    const { badge } = await paginaConContatti(t, []);
 
     assert.equal(badge.hidden, true);
     assert.equal(badge.textContent, '');
@@ -170,53 +158,35 @@ test('AC1 - senza richieste il badge resta nascosto e senza numero', async t => 
 
 test('AC2 - una nuova richiesta aumenta il numero quando i dati si aggiornano da soli, senza ricaricare né rispondere', async t => {
     t.mock.timers.enable({ apis: ['setTimeout'] });
-    const flussi = [];
-    class FlussoFinto extends EventTarget {
-        readyState = 1;
-        constructor(percorso) { super(); this.percorso = percorso; flussi.push(this); }
-        close() { this.readyState = 2; }
-        invia(nome, dati = {}) {
-            const evento = new Event(nome);
-            evento.data = JSON.stringify(dati);
-            this.dispatchEvent(evento);
-        }
-    }
-    Object.defineProperty(globalThis, 'EventSource', { value: FlussoFinto, configurable: true });
-    t.after(() => { delete globalThis.EventSource; });
-
+    sostituisciGlobali(t, { EventSource: FlussoFinto });
     const { badge, attesa } = installaDocumento(t);
     const contatti = inAttesa('b', 2);
     const server = serverFinto(t, { avvisi: avvisiDi(contatti), contatti });
-    const { aggiornamenti, ACCORPAMENTO } = await import('../../main/resources/static/js/aggiornamenti.js')
-        .then(m => ({ aggiornamenti: m, ACCORPAMENTO: m.ACCORPAMENTO }));
+    const { avviaAggiornamenti, ACCORPAMENTO } = await import('../../main/resources/static/js/aggiornamenti.js');
     const { caricaAvvisi, avviaAggiornamentoDisponibilita } = await modulo();
     avviaAggiornamentoDisponibilita();
-    aggiornamenti.avviaAggiornamenti();
+    avviaAggiornamenti();
     await caricaAvvisi();
     assert.equal(badge.textContent, '2');
-    assert.equal(flussi.length, 1, 'la pagina ha aperto il flusso degli aggiornamenti');
+    assert.equal(FlussoFinto.aperti.length, 1, 'la pagina ha aperto il flusso degli aggiornamenti');
+    const [flusso] = FlussoFinto.aperti;
 
     // Il Banco interpella la OPT: il server segnala il contatto e le notifiche.
     const nuovo = dettaglio('b3', 'IN_ATTESA');
     server.contatti.set('b3', nuovo);
     server.avvisi = [...server.avvisi, avviso('RICHIESTA_DISPONIBILITA', 'b3', '2026-10-02T08:00:00Z')];
-    flussi[0].invia('contatti', { id: 'b3' });
-    flussi[0].invia('notifiche');
+    flusso.invia('contatti', { id: 'b3' });
+    flusso.invia('notifiche');
     t.mock.timers.tick(ACCORPAMENTO);
-    for (let giri = 0; giri < 50 && badge.textContent !== '3'; giri++) await attendi();
+    await attendiChe(() => badge.textContent === '3', 'il numero è aumentato da solo');
 
-    assert.equal(badge.textContent, '3', 'il numero è aumentato da solo');
     assert.equal(badge.hidden, false);
     assert.match(attesa.textContent, /^3 richieste di disponibilità in attesa$/);
     assert.deepEqual(server.risposte, [], 'nessuna azione della OPT');
 });
 
 test('AC2 - la lettura dopo la nuova richiesta conta il nuovo contatto una volta e non cambia gli altri', async t => {
-    const { badge } = installaDocumento(t);
-    const contatti = inAttesa('c', 1);
-    const server = serverFinto(t, { avvisi: avvisiDi(contatti), contatti });
-    const { caricaAvvisi } = await modulo();
-    await caricaAvvisi();
+    const { badge, server, caricaAvvisi } = await paginaConContatti(t, inAttesa('c', 1));
     assert.equal(badge.textContent, '1');
 
     server.contatti.set('c2', dettaglio('c2', 'IN_ATTESA'));
@@ -232,12 +202,8 @@ test('AC2 - la lettura dopo la nuova richiesta conta il nuovo contatto una volta
 // L'apertura della scheda e del dettaglio non tocca il badge: la lettura dei dati è la stessa. Il passo con
 // la richiesta HTTP del dettaglio e della pagina è provato dal test Java ac3_consultareNonCambiaIlTotale.
 test('AC3 - rileggere gli stessi dati lascia invariati numero, visibilità e testo del badge', async t => {
-    const { badge, attesa } = installaDocumento(t);
-    const contatti = inAttesa('d', 2);
-    serverFinto(t, { avvisi: avvisiDi(contatti), contatti });
-    const { caricaAvvisi } = await modulo();
+    const { badge, attesa, caricaAvvisi } = await paginaConContatti(t, inAttesa('d', 2));
 
-    await caricaAvvisi();
     const prima = [badge.textContent, badge.hidden, attesa.textContent];
     await caricaAvvisi();
     await caricaAvvisi();
@@ -248,32 +214,23 @@ test('AC3 - rileggere gli stessi dati lascia invariati numero, visibilità e tes
 
 for (const [risposta, esito] of [[true, 'Disponibile'], [false, 'Non disponibile']]) {
     test(`AC3 - la risposta «${esito}» confermata toglie la richiesta dal numero`, async t => {
-        const { badge, box } = installaDocumento(t);
-        const prefisso = risposta ? 'e' : 'f';
-        const contatti = inAttesa(prefisso, 2);
-        const server = serverFinto(t, { avvisi: avvisiDi(contatti), contatti });
-        const { caricaAvvisi } = await modulo();
-        await caricaAvvisi();
+        const { badge, box, server, caricaAvvisi } = await paginaConContatti(t, inAttesa(risposta ? 'e' : 'f', 2));
         assert.equal(badge.textContent, '2');
 
         const [riga] = box.querySelectorAll('.domanda-disponibilita');
         const pulsante = riga.querySelectorAll('button').find(p => p.dataset.disponibile === String(risposta));
         await pulsante.dispatch('click');
-        await attendi();
+        await prossimoGiro();
         await caricaAvvisi();
 
-        assert.deepEqual(server.risposte.length, 1);
+        assert.deepEqual(server.risposte, [{ id: `${risposta ? 'e' : 'f'}1`, disponibile: risposta }]);
         assert.equal(badge.textContent, '1');
         assert.equal(badge.hidden, false);
     });
 }
 
 test('AC3 - il ritiro del Banco e la chiusura della pratica tolgono la richiesta al successivo aggiornamento', async t => {
-    const { badge } = installaDocumento(t);
-    const contatti = inAttesa('g', 3);
-    const server = serverFinto(t, { avvisi: avvisiDi(contatti), contatti });
-    const { caricaAvvisi } = await modulo();
-    await caricaAvvisi();
+    const { badge, server, caricaAvvisi } = await paginaConContatti(t, inAttesa('g', 3));
     assert.equal(badge.textContent, '3');
 
     server.contatti.set('g1', dettaglio('g1', 'RITIRATO'));
@@ -287,11 +244,7 @@ test('AC3 - il ritiro del Banco e la chiusura della pratica tolgono la richiesta
 });
 
 test('AC3 - a zero il badge scompare, annuncia l\'assenza di richieste e lo storico resta nell\'elenco', async t => {
-    const { badge, attesa, box } = installaDocumento(t);
-    const contatti = inAttesa('h', 2);
-    const server = serverFinto(t, { avvisi: avvisiDi(contatti), contatti });
-    const { caricaAvvisi } = await modulo();
-    await caricaAvvisi();
+    const { badge, attesa, box, server, caricaAvvisi } = await paginaConContatti(t, inAttesa('h', 2));
     assert.equal(badge.hidden, false);
 
     server.contatti.set('h1', dettaglio('h1', 'DISPONIBILE'));
@@ -354,13 +307,8 @@ test('AC4 - le richieste inviate dalla OPT e quelle destinate ad altri non arriv
 });
 
 test('AC4 - ricerca e paginazione dell\'elenco delle già risposte non modificano il totale del badge', async t => {
-    const { badge, box, conteggio } = installaDocumento(t);
-    const attesa = inAttesa('l', 3);
     const risposte = Array.from({ length: 25 }, (_, i) => dettaglio(`lr${String(i).padStart(2, '0')}`, 'DISPONIBILE'));
-    serverFinto(t, { avvisi: avvisiDi([...attesa, ...risposte]), contatti: [...attesa, ...risposte] });
-    const { caricaAvvisi } = await modulo();
-
-    await caricaAvvisi();
+    const { badge, box, conteggio } = await paginaConContatti(t, [...inAttesa('l', 3), ...risposte]);
 
     assert.equal(badge.textContent, '3', 'solo le tre richieste in attesa');
     assert.equal(conteggio.textContent, '28', 'l\'intestazione conta tutte le richieste ricevute');
@@ -389,21 +337,9 @@ test('AC4 - ricerca e paginazione dell\'elenco delle già risposte non modifican
 
 // ------------------------------------------------------------------ AC5
 
-test('AC5 - nel template la scheda è descritta da un testo per i lettori di schermo e il numero non è letto due volte', () => {
-    assert.match(apertura('richieste-tab-assegnazioni'), /aria-describedby="attesa-disponibilita"/);
-    assert.match(apertura('contatore-disponibilita'), /aria-hidden="true"/, 'il numero visivo è nascosto ai lettori di schermo');
-    const annuncio = apertura('attesa-disponibilita');
-    assert.match(annuncio, /role="status"/, 'il totale è annunciato come stato');
-    assert.match(annuncio, /class="sr-only"/, 'il testo è solo per i lettori di schermo');
-});
-
 test('AC5 - il testo per i lettori di schermo dice il totale a parole, al singolare e al plurale', async t => {
-    const { attesa, badge } = installaDocumento(t);
-    const contatti = inAttesa('m', 2);
-    const server = serverFinto(t, { avvisi: avvisiDi(contatti), contatti });
-    const { caricaAvvisi } = await modulo();
+    const { attesa, badge, server, caricaAvvisi } = await paginaConContatti(t, inAttesa('m', 2));
 
-    await caricaAvvisi();
     assert.equal(attesa.textContent, '2 richieste di disponibilità in attesa');
 
     server.contatti.set('m1', dettaglio('m1', 'NON_DISPONIBILE'));
@@ -413,12 +349,7 @@ test('AC5 - il testo per i lettori di schermo dice il totale a parole, al singol
 });
 
 test('AC5 - il significato del badge non dipende dal colore: il numero è nel badge e a parole nel testo annunciato', async t => {
-    const { attesa, badge } = installaDocumento(t);
-    const contatti = inAttesa('n', 4);
-    serverFinto(t, { avvisi: avvisiDi(contatti), contatti });
-    const { caricaAvvisi } = await modulo();
-
-    await caricaAvvisi();
+    const { attesa, badge } = await paginaConContatti(t, inAttesa('n', 4));
 
     assert.match(badge.textContent, /^\d+$/, 'il badge contiene il numero, non solo un colore');
     assert.ok(attesa.textContent.includes(badge.textContent), 'il testo annunciato riporta lo stesso numero');
@@ -426,11 +357,7 @@ test('AC5 - il significato del badge non dipende dal colore: il numero è nel ba
 });
 
 test('AC5 - tornare a zero è annunciato ai lettori di schermo', async t => {
-    const { attesa, badge } = installaDocumento(t);
-    const contatti = inAttesa('o', 1);
-    const server = serverFinto(t, { avvisi: avvisiDi(contatti), contatti });
-    const { caricaAvvisi } = await modulo();
-    await caricaAvvisi();
+    const { attesa, badge, server, caricaAvvisi } = await paginaConContatti(t, inAttesa('o', 1));
     assert.equal(attesa.textContent, '1 richiesta di disponibilità in attesa');
 
     server.contatti.set('o1', dettaglio('o1', 'RITIRATO'));

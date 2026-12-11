@@ -1,12 +1,10 @@
 package it.unina.picus.richieste.web;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.SoftAssertions.assertSoftly;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.not;
-import static org.junit.jupiter.api.Assertions.assertAll;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -26,6 +24,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -53,10 +52,10 @@ import it.unina.picus.shared.SessioneDiProva;
  * (un contatto per avviso {@code RICHIESTA_DISPONIBILITA}) e dalla lettura in blocco
  * {@code /api/contatti-disponibilita?ids=}, contando i contatti con {@code rispondibile}
  * vero. Il test ripete lo stesso calcolo sulle API reali e lo confronta con i contatti in
- * attesa registrati su PostgreSQL. Il disegno del badge, i filtri e la paginazione della lista
- * e l'annuncio per i lettori di schermo sono nella suite JavaScript
- * {@code contatore-disponibilita-opt.test.mjs}; qui si verifica il markup che il server
- * consegna. I segnali che avvisano la pagina aperta di rileggere i dati sono già provati da
+ * attesa registrati su PostgreSQL. Il markup del badge si verifica qui, sulla pagina che il
+ * server consegna; il disegno del badge, i filtri e la paginazione della lista e l'annuncio per
+ * i lettori di schermo sono nella suite JavaScript {@code contatore-disponibilita-opt.test.mjs}.
+ * I segnali che avvisano la pagina aperta di rileggere i dati sono già provati da
  * {@code SegnaliPerAzioneIntegrazioneTest} (#440).
  *
  * Lo scenario nasce dal flusso dell'applicazione: una OPT titolare invia la richiesta, il
@@ -70,6 +69,10 @@ import it.unina.picus.shared.SessioneDiProva;
 class ContatoreDisponibilitaInAttesaIntegrazioneTest {
 
     private static final String DESCRIZIONE_RISERVATA = "Descrizione riservata a titolare e Banco";
+    private static final String RICHIESTA_DISPONIBILITA = "RICHIESTA_DISPONIBILITA";
+
+    /** Account che non sono destinatari del contatto creato per la OPT A. */
+    enum Estraneo { OPT_NON_INTERPELLATA, OPT_FUORI_DAL_FLUSSO, TITOLARE }
 
     @Autowired
     private MockMvc mvc;
@@ -97,7 +100,7 @@ class ContatoreDisponibilitaInAttesaIntegrazioneTest {
      * invia le richieste, il Banco che le prende in carico e una OPT estranea al flusso.
      */
     @BeforeEach
-    void preparaGliAccount() throws Exception {
+    void preparaGliAccount() {
         dati = new DatiSintetici(jdbc);
         dati.svuota();
         accesso = new AccessoDiProva(mvc, jdbc, encoder);
@@ -124,15 +127,14 @@ class ContatoreDisponibilitaInAttesaIntegrazioneTest {
         UUID inAttesaDiB = contattoPer(optB);
         UUID rispostoDiB = contattoPer(optB);
 
-        rispondi(come(optA), risposto, true).andExpect(status().isOk());
+        rispondi(optA, risposto, true).andExpect(status().isOk());
         ritira(chiuso);
-        rispondi(come(optB), rispostoDiB, false).andExpect(status().isOk());
+        rispondi(optB, rispostoDiB, false).andExpect(status().isOk());
 
         assertTotale(optA, 2);
         assertTotale(optB, 1);
-        assertEquals("IN_ATTESA", dati.esitoContatto(inAttesa1));
-        assertEquals("IN_ATTESA", dati.esitoContatto(inAttesa2));
-        assertEquals("IN_ATTESA", dati.esitoContatto(inAttesaDiB));
+        assertThat(List.of(inAttesa1, inAttesa2, inAttesaDiB)).extracting(dati::esitoContatto)
+            .containsOnly("IN_ATTESA");
     }
 
     @Test
@@ -153,22 +155,29 @@ class ContatoreDisponibilitaInAttesaIntegrazioneTest {
             .andExpect(status().isOk())
             .andExpect(content().string(containsString(inviata.toString())));
         assertTotale(mista, 1);
-        assertEquals("IN_ATTESA", dati.esitoContatto(ricevuta));
+        assertThat(dati.esitoContatto(ricevuta)).isEqualTo("IN_ATTESA");
     }
 
     @Test
-    @DisplayName("AC1 - il badge è nella scheda delle disponibilità, fuori dal pannello delle richieste inviate")
+    @DisplayName("AC1 - il badge è nella scheda delle disponibilità, fuori dai pannelli, e parte nascosto")
     void ac1_ilBadgeStaNellaSchedaESiVedeAnchePerLeRichiesteInviate() throws Exception {
         String pagina = paginaOpt(optA);
 
-        String scheda = schedaDisponibilita(pagina);
-        assertAll("badge nella scheda delle disponibilità",
-            () -> assertTrue(scheda.contains("id=\"contatore-disponibilita\""), "il badge sta dentro la scheda"),
-            () -> assertTrue(scheda.contains("data-vista=\"assegnazioni\"")));
-        assertTrue(pagina.indexOf("id=\"contatore-disponibilita\"") < pagina.indexOf("id=\"richieste-view-mie\""),
-            "il badge sta nell'elenco delle schede, prima dei pannelli: non dipende dalla scheda selezionata");
-        assertTrue(tag(pagina, "contatore-disponibilita").contains("hidden"),
-            "senza richieste in attesa il badge parte nascosto");
+        String pannelloInviate = pagina.substring(pagina.indexOf("id=\"richieste-view-mie\""),
+            pagina.indexOf("id=\"richieste-view-assegnazioni\""));
+        assertSoftly(verifica -> {
+            verifica.assertThat(schedaDisponibilita(pagina)).as("il badge sta dentro la scheda delle disponibilità")
+                .contains("id=\"contatore-disponibilita\"", "data-vista=\"assegnazioni\"");
+            verifica.assertThat(tag(pagina, "richieste-tab-mie")).as("all'apertura è selezionata «Richieste inviate»")
+                .contains("aria-selected=\"true\"");
+            verifica.assertThat(pagina.indexOf("id=\"contatore-disponibilita\""))
+                .as("il badge sta nell'elenco delle schede, prima dei pannelli: non dipende dalla scheda selezionata")
+                .isLessThan(pagina.indexOf("id=\"richieste-view-mie\""));
+            verifica.assertThat(pannelloInviate).as("nessun badge dentro il pannello delle inviate")
+                .doesNotContain("contatore-disponibilita");
+            verifica.assertThat(tag(pagina, "contatore-disponibilita")).as("senza richieste in attesa il badge parte nascosto")
+                .containsPattern("\\shidden(\\s|=|>)");
+        });
     }
 
     // ------------------------------------------------------------------ AC2
@@ -185,8 +194,9 @@ class ContatoreDisponibilitaInAttesaIntegrazioneTest {
 
         assertTotale(optA, 2);
         assertTotale(optB, 1);
-        assertEquals("IN_ATTESA", dati.esitoContatto(nuovo));
-        assertEquals(1, avvisiDiDisponibilita(optA, nuovo), "un solo avviso di disponibilità per il nuovo contatto");
+        assertThat(dati.esitoContatto(nuovo)).isEqualTo("IN_ATTESA");
+        assertThat(avvisiDelContatto(optA, nuovo, RICHIESTA_DISPONIBILITA))
+            .as("un solo avviso di disponibilità per il nuovo contatto").isOne();
     }
 
     @Test
@@ -211,16 +221,14 @@ class ContatoreDisponibilitaInAttesaIntegrazioneTest {
         contattoPer(optA);
         assertTotale(optA, 2);
 
-        come(optA).get("/api/contatti-disponibilita/{id}", contatto)
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.rispondibile").value(true));
+        assertRispondibile(contatto, true);
         come(optA).get("/richieste/contatti/{id}", contatto).andExpect(status().isOk());
-        come(optA).get("/opt/dashboard").andExpect(status().isOk());
-        come(optA).get("/api/avvisi").andExpect(status().isOk());
+        paginaOpt(optA);
+        avvisi(optA);
 
         assertTotale(optA, 2);
-        assertEquals("IN_ATTESA", dati.esitoContatto(contatto));
-        assertEquals(1, avvisiDiDisponibilita(optA, contatto));
+        assertThat(dati.esitoContatto(contatto)).isEqualTo("IN_ATTESA");
+        assertThat(avvisiDelContatto(optA, contatto, RICHIESTA_DISPONIBILITA)).isOne();
     }
 
     @ParameterizedTest(name = "AC3 - la risposta confermata (disponibile = {0}) toglie il contatto dal totale")
@@ -230,13 +238,11 @@ class ContatoreDisponibilitaInAttesaIntegrazioneTest {
         contattoPer(optA);
         assertTotale(optA, 2);
 
-        rispondi(come(optA), risposto, disponibile).andExpect(status().isOk());
+        rispondi(optA, risposto, disponibile).andExpect(status().isOk());
 
         assertTotale(optA, 1);
-        assertEquals(disponibile ? "DISPONIBILE" : "NON_DISPONIBILE", dati.esitoContatto(risposto));
-        come(optA).get("/api/contatti-disponibilita/{id}", risposto)
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.rispondibile").value(false));
+        assertThat(dati.esitoContatto(risposto)).isEqualTo(disponibile ? "DISPONIBILE" : "NON_DISPONIBILE");
+        assertRispondibile(risposto, false);
     }
 
     @Test
@@ -249,19 +255,14 @@ class ContatoreDisponibilitaInAttesaIntegrazioneTest {
         ritira(ritirato);
 
         assertTotale(optA, 1);
-        assertEquals("RITIRATO", dati.esitoContatto(ritirato));
-        come(optA).get("/api/avvisi")
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$[?(@.tipo == 'CONTATTO_RITIRATO' && @.contattoId == '" + ritirato + "')]",
-                hasSize(1)));
+        assertThat(dati.esitoContatto(ritirato)).isEqualTo("RITIRATO");
+        assertThat(avvisiDelContatto(optA, ritirato, "CONTATTO_RITIRATO")).isOne();
 
-        rispondi(come(optA), ritirato, true).andExpect(status().isConflict());
+        rispondi(optA, ritirato, true).andExpect(status().isConflict());
 
         assertTotale(optA, 1);
-        assertEquals("RITIRATO", dati.esitoContatto(ritirato), "la risposta tardiva non registra nulla");
-        come(optA).get("/api/avvisi")
-            .andExpect(jsonPath("$[?(@.tipo == 'RISPOSTA_TARDIVA' && @.contattoId == '" + ritirato + "')]",
-                hasSize(1)));
+        assertThat(dati.esitoContatto(ritirato)).as("la risposta tardiva non registra nulla").isEqualTo("RITIRATO");
+        assertThat(avvisiDelContatto(optA, ritirato, "RISPOSTA_TARDIVA")).isOne();
     }
 
     @Test
@@ -271,14 +272,11 @@ class ContatoreDisponibilitaInAttesaIntegrazioneTest {
         contattoPer(optA);
         assertTotale(optA, 2);
 
-        come(titolare).post("/api/richieste/{id}/annullamento", "{\"motivo\": \"Motivo sintetico\"}",
-            richiestaDelContatto.get(chiuso)).andExpect(status().isOk());
+        annullaLaRichiesta(chiuso);
 
         assertTotale(optA, 1);
-        assertEquals("RITIRATO", dati.esitoContatto(chiuso), "l'annullamento ritira il contatto in attesa");
-        come(optA).get("/api/contatti-disponibilita/{id}", chiuso)
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.rispondibile").value(false));
+        assertThat(dati.esitoContatto(chiuso)).as("l'annullamento ritira il contatto in attesa").isEqualTo("RITIRATO");
+        assertRispondibile(chiuso, false);
     }
 
     @Test
@@ -289,10 +287,9 @@ class ContatoreDisponibilitaInAttesaIntegrazioneTest {
         UUID annullato = contattoPer(optA);
         assertTotale(optA, 3);
 
-        rispondi(come(optA), risposto, true).andExpect(status().isOk());
+        rispondi(optA, risposto, true).andExpect(status().isOk());
         ritira(ritirato);
-        come(titolare).post("/api/richieste/{id}/annullamento", "{\"motivo\": \"Motivo sintetico\"}",
-            richiestaDelContatto.get(annullato)).andExpect(status().isOk());
+        annullaLaRichiesta(annullato);
 
         assertTotale(optA, 0);
         come(optA).get("/api/contatti-disponibilita?ids={ids}", risposto + "," + ritirato + "," + annullato)
@@ -309,9 +306,7 @@ class ContatoreDisponibilitaInAttesaIntegrazioneTest {
         UUID suo = contattoPer(optA);
         UUID altrui = contattoPer(optB);
 
-        come(optA).get("/api/avvisi")
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$[?(@.contattoId == '" + altrui + "')]", hasSize(0)));
+        assertThat(avvisiDelContatto(optA, altrui)).isZero();
         come(optA).get("/api/contatti-disponibilita?ids={ids}", suo + "," + altrui)
             .andExpect(status().isOk())
             .andExpect(jsonPath("$", hasSize(1)))
@@ -324,20 +319,28 @@ class ContatoreDisponibilitaInAttesaIntegrazioneTest {
         assertTotale(optB, 1);
     }
 
+    @ParameterizedTest(name = "AC4 - {0}: non legge il contatto destinato a un'altra OPT e ha totale zero")
+    @EnumSource(Estraneo.class)
+    void ac4_chiNonEDestinatarioNonLeggeIContatti(Estraneo chi) throws Exception {
+        UUID contatto = contattoPer(optA);
+        UUID estraneo = switch (chi) {
+            case OPT_NON_INTERPELLATA -> optB;
+            case OPT_FUORI_DAL_FLUSSO -> optEstranea;
+            case TITOLARE -> titolare;
+        };
+
+        come(estraneo).get("/api/contatti-disponibilita?ids={ids}", contatto)
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$", hasSize(0)));
+        assertThat(avvisiDelContatto(estraneo, contatto)).isZero();
+        assertTotale(estraneo, 0);
+    }
+
     @Test
-    @DisplayName("AC4 - le OPT che non sono destinatarie non leggono i contatti e il Banco non usa la lettura delle OPT")
-    void ac4_chiNonEDestinatarioNonLeggeIContatti() throws Exception {
+    @DisplayName("AC4 - il Banco non usa la lettura dei contatti riservata alle OPT destinatarie")
+    void ac4_ilBancoNonUsaLaLetturaDelleOpt() throws Exception {
         UUID contatto = contattoPer(optA);
 
-        for (UUID estraneo : List.of(optB, optEstranea, titolare)) {
-            come(estraneo).get("/api/contatti-disponibilita?ids={ids}", contatto)
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$", hasSize(0)));
-            come(estraneo).get("/api/avvisi")
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$[?(@.contattoId == '" + contatto + "')]", hasSize(0)));
-            assertTotale(estraneo, 0);
-        }
         come(banco).get("/api/contatti-disponibilita?ids={ids}", contatto).andExpect(status().isForbidden());
     }
 
@@ -353,33 +356,30 @@ class ContatoreDisponibilitaInAttesaIntegrazioneTest {
     void ac4_gliAvvisiDiRitiroERispostaTardivaNonRiportanoIlContattoNelTotale() throws Exception {
         UUID ritirato = contattoPer(optA);
         UUID inAttesa = contattoPer(optA);
-        assertEquals(1, avvisiDelContatto(optA, ritirato), "all'inizio un solo avviso per il contatto");
+        assertThat(avvisiDelContatto(optA, ritirato)).as("all'inizio un solo avviso per il contatto").isOne();
         assertTotale(optA, 2);
 
         ritira(ritirato);
-        rispondi(come(optA), ritirato, true).andExpect(status().isConflict());
+        rispondi(optA, ritirato, true).andExpect(status().isConflict());
 
-        assertEquals(3, avvisiDelContatto(optA, ritirato), "richiesta, ritiro e risposta tardiva");
-        assertEquals(1, avvisiDelContatto(optA, inAttesa), "l'altro contatto ha il solo avviso di richiesta");
+        assertThat(avvisiDelContatto(optA, ritirato)).as("richiesta, ritiro e risposta tardiva").isEqualTo(3);
+        assertThat(avvisiDelContatto(optA, inAttesa)).as("l'altro contatto ha il solo avviso di richiesta").isOne();
         assertTotale(optA, 1);
     }
 
-    @Test
-    @DisplayName("AC4 - con un contatto già in attesa un secondo interpello riceve 409 generico e non crea contatti")
-    void ac4_unSecondoInterpelloConUnContattoInAttesaEConflitto() throws Exception {
+    @ParameterizedTest(name = "AC4 - con un contatto già in attesa un nuovo interpello (stesso erogatore = {0}) riceve 409")
+    @ValueSource(booleans = {true, false})
+    void ac4_unSecondoInterpelloConUnContattoInAttesaEConflitto(boolean stessoErogatore) throws Exception {
         UUID contatto = contattoPer(optA);
         UUID richiesta = richiestaDelContatto.get(contatto);
 
-        for (UUID erogatore : List.of(optA, optB)) {
-            come(banco).post("/api/richieste/{id}/contatti",
-                    "{\"erogatoreId\": \"" + erogatore + "\", \"ambito\": \"STESSO_COMUNE\"}", richiesta)
-                .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.codice").value("CONFLICT"))
-                .andExpect(jsonPath("$.messaggio").value(containsString("in conflitto con i dati")));
-        }
+        come(banco).post("/api/richieste/{id}/contatti", corpoInterpello(stessoErogatore ? optA : optB), richiesta)
+            .andExpect(status().isConflict())
+            .andExpect(jsonPath("$.codice").value("CONFLICT"))
+            .andExpect(jsonPath("$.messaggio").value(containsString("in conflitto con i dati")));
 
-        assertEquals(1, dati.contatti(richiesta), "gli interpelli respinti non creano contatti");
-        assertEquals(1, dati.contattiInAttesa(richiesta));
+        assertThat(dati.contatti(richiesta)).as("l'interpello respinto non crea contatti").isOne();
+        assertThat(dati.contattiInAttesa(richiesta)).isOne();
         assertTotale(optA, 1);
         assertTotale(optB, 0);
     }
@@ -393,7 +393,7 @@ class ContatoreDisponibilitaInAttesaIntegrazioneTest {
         assertTotale(optA, 1);
         assertTotale(optB, 0);
 
-        rispondi(come(optA), perA, false).andExpect(status().isOk());
+        rispondi(optA, perA, false).andExpect(status().isOk());
         assertTotale(optA, 0);
         assertTotale(optB, 0);
 
@@ -401,11 +401,11 @@ class ContatoreDisponibilitaInAttesaIntegrazioneTest {
         assertTotale(optA, 0);
         assertTotale(optB, 1);
 
-        rispondi(come(optB), perB, true).andExpect(status().isOk());
+        rispondi(optB, perB, true).andExpect(status().isOk());
         assertTotale(optA, 0);
         assertTotale(optB, 0);
-        assertEquals("NON_DISPONIBILE", dati.esitoContatto(perA));
-        assertEquals("DISPONIBILE", dati.esitoContatto(perB));
+        assertThat(dati.esitoContatto(perA)).isEqualTo("NON_DISPONIBILE");
+        assertThat(dati.esitoContatto(perB)).isEqualTo("DISPONIBILE");
     }
 
     // ------------------------------------------------------------------ AC5
@@ -415,16 +415,16 @@ class ContatoreDisponibilitaInAttesaIntegrazioneTest {
     void ac5_laPaginaOffreIlTestoEquivalenteAlBadge() throws Exception {
         String pagina = paginaOpt(optA);
 
-        String scheda = tag(pagina, "richieste-tab-assegnazioni");
-        String badge = tag(pagina, "contatore-disponibilita");
-        String annuncio = tag(pagina, "attesa-disponibilita");
-        assertAll("accessibilità del badge",
-            () -> assertTrue(scheda.contains("aria-describedby=\"attesa-disponibilita\""),
-                "la scheda è descritta dal testo con il totale"),
-            () -> assertTrue(badge.contains("aria-hidden=\"true\""),
-                "il numero visivo è nascosto ai lettori di schermo: il totale lo dà il testo"),
-            () -> assertTrue(annuncio.contains("role=\"status\""), "il totale è annunciato come stato"),
-            () -> assertTrue(annuncio.contains("sr-only"), "il testo è disponibile solo ai lettori di schermo"));
+        assertSoftly(verifica -> {
+            verifica.assertThat(tag(pagina, "richieste-tab-assegnazioni"))
+                .as("la scheda è descritta dal testo con il totale").contains("aria-describedby=\"attesa-disponibilita\"");
+            verifica.assertThat(tag(pagina, "contatore-disponibilita"))
+                .as("il numero visivo è nascosto ai lettori di schermo: il totale lo dà il testo")
+                .contains("aria-hidden=\"true\"");
+            verifica.assertThat(tag(pagina, "attesa-disponibilita"))
+                .as("il totale è annunciato come stato, solo ai lettori di schermo")
+                .contains("role=\"status\"", "sr-only");
+        });
     }
 
     @Test
@@ -432,11 +432,11 @@ class ContatoreDisponibilitaInAttesaIntegrazioneTest {
     void ac5_ilNomeDellaSchedaNonDipendeDalColore() throws Exception {
         String pagina = paginaOpt(optA);
 
-        String scheda = schedaDisponibilita(pagina);
-        String testoVisibile = scheda.replaceAll("<span[^>]*id=\"contatore-disponibilita\"[^>]*></span>", "")
+        String testoVisibile = schedaDisponibilita(pagina)
+            .replaceAll("<span[^>]*id=\"contatore-disponibilita\"[^>]*></span>", "")
             .replaceAll("<[^>]+>", " ").replaceAll("\\s+", " ").trim();
-        assertTrue(testoVisibile.endsWith("Richieste di disponibilità"), "nome della scheda: " + testoVisibile);
-        assertFalse(pagina.contains(DESCRIZIONE_RISERVATA), "la pagina non contiene dati delle pratiche");
+        assertThat(testoVisibile).as("nome della scheda").endsWith("Richieste di disponibilità");
+        assertThat(pagina).as("la pagina non contiene dati delle pratiche").doesNotContain(DESCRIZIONE_RISERVATA);
     }
 
     // ------------------------------------------------------------------ passi del flusso
@@ -462,10 +462,7 @@ class ContatoreDisponibilitaInAttesaIntegrazioneTest {
     private UUID inviaEPrendiInCarico(UUID mittente) throws Exception {
         String invio = "{\"misuraId\": " + misuraId + ", \"tipoDestinatario\": \"PERSONA\","
             + " \"comuneCodice\": \"napoli\", \"description\": \"" + DESCRIZIONE_RISERVATA + "\"}";
-        String creata = come(mittente).post("/api/richieste", invio)
-            .andExpect(status().isCreated())
-            .andReturn().getResponse().getContentAsString();
-        UUID id = UUID.fromString(JsonPath.read(creata, "$.id"));
+        UUID id = idCreato(come(mittente).post("/api/richieste", invio));
 
         come(banco).post("/api/richieste/{id}/presa-in-carico", null, id)
             .andExpect(status().isOk())
@@ -475,13 +472,8 @@ class ContatoreDisponibilitaInAttesaIntegrazioneTest {
 
     /** Il Banco chiede la disponibilità all'erogatore, candidato nello stesso comune della richiesta. */
     private UUID interpella(UUID richiesta, UUID erogatore) throws Exception {
-        String creato = come(banco)
-            .post("/api/richieste/{id}/contatti",
-                "{\"erogatoreId\": \"" + erogatore + "\", \"ambito\": \"STESSO_COMUNE\"}", richiesta)
-            .andExpect(status().isCreated())
-            .andExpect(jsonPath("$.esito").value("IN_ATTESA"))
-            .andReturn().getResponse().getContentAsString();
-        return UUID.fromString(JsonPath.read(creato, "$.id"));
+        return idCreato(come(banco).post("/api/richieste/{id}/contatti", corpoInterpello(erogatore), richiesta)
+            .andExpect(jsonPath("$.esito").value("IN_ATTESA")));
     }
 
     /** Una nuova richiesta della OPT titolare, presa in carico, con un contatto in attesa per l'erogatore. */
@@ -497,22 +489,42 @@ class ContatoreDisponibilitaInAttesaIntegrazioneTest {
             richiestaDelContatto.get(contatto), contatto).andExpect(status().isOk());
     }
 
-    private static ResultActions rispondi(SessioneDiProva sessione, UUID contatto, boolean disponibile)
-        throws Exception {
-        return sessione.post(
+    /** La OPT titolare annulla la richiesta da cui nasce il contatto. */
+    private void annullaLaRichiesta(UUID contatto) throws Exception {
+        come(titolare).post("/api/richieste/{id}/annullamento", "{\"motivo\": \"Motivo sintetico\"}",
+            richiestaDelContatto.get(contatto)).andExpect(status().isOk());
+    }
+
+    private ResultActions rispondi(UUID opt, UUID contatto, boolean disponibile) throws Exception {
+        return come(opt).post(
             "/api/contatti-disponibilita/{id}/risposta", "{\"disponibile\": " + disponibile + "}", contatto);
     }
 
+    private static String corpoInterpello(UUID erogatore) {
+        return "{\"erogatoreId\": \"" + erogatore + "\", \"ambito\": \"STESSO_COMUNE\"}";
+    }
+
+    private static UUID idCreato(ResultActions creazione) throws Exception {
+        return UUID.fromString(JsonPath.read(testo(creazione.andExpect(status().isCreated())), "$.id"));
+    }
+
+    /** Corpo di una lettura riuscita. */
+    private static String corpo(ResultActions lettura) throws Exception {
+        return testo(lettura.andExpect(status().isOk()));
+    }
+
+    private static String testo(ResultActions risposta) throws Exception {
+        return risposta.andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+    }
+
     private String paginaOpt(UUID opt) throws Exception {
-        return come(opt).get("/opt/dashboard")
-            .andExpect(status().isOk())
-            .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        return corpo(come(opt).get("/opt/dashboard"));
     }
 
     /** Intera scheda «Richieste di disponibilità», dal tag di apertura del pulsante alla sua chiusura. */
     private static String schedaDisponibilita(String pagina) {
         int id = pagina.indexOf("id=\"richieste-tab-assegnazioni\"");
-        assertTrue(id > 0, "la scheda «Richieste di disponibilità» è nella pagina");
+        assertThat(id).as("la scheda «Richieste di disponibilità» è nella pagina").isPositive();
         int inizio = pagina.lastIndexOf("<button", id);
         return pagina.substring(inizio, pagina.indexOf("</button>", id) + "</button>".length());
     }
@@ -520,29 +532,49 @@ class ContatoreDisponibilitaInAttesaIntegrazioneTest {
     /** Tag di apertura dell'elemento con l'id indicato, con tutti i suoi attributi. */
     private static String tag(String pagina, String id) {
         Matcher trovato = Pattern.compile("<[a-z]+\\s[^>]*id=\"" + Pattern.quote(id) + "\"[^>]*>").matcher(pagina);
-        assertTrue(trovato.find(), "la pagina contiene l'elemento " + id);
+        assertThat(trovato.find()).as("la pagina contiene l'elemento " + id).isTrue();
         return trovato.group();
     }
 
     // ------------------------------------------------------------------ verifiche ricorrenti
+
+    /** Avvisi che l'account legge da {@code /api/avvisi}, come JSON. */
+    private String avvisi(UUID account) throws Exception {
+        return corpo(come(account).get("/api/avvisi"));
+    }
+
+    /** Avvisi di qualunque tipo che l'account legge per il contatto. */
+    private int avvisiDelContatto(UUID account, UUID contatto) throws Exception {
+        List<Object> trovati = JsonPath.read(avvisi(account), "$[?(@.contattoId == '" + contatto + "')]");
+        return trovati.size();
+    }
+
+    /** Avvisi del tipo indicato che l'account legge per il contatto. */
+    private int avvisiDelContatto(UUID account, UUID contatto, String tipo) throws Exception {
+        List<Object> trovati = JsonPath.read(avvisi(account),
+            "$[?(@.tipo == '" + tipo + "' && @.contattoId == '" + contatto + "')]");
+        return trovati.size();
+    }
+
+    /** La OPT A legge il contatto e la sua possibilità di rispondere. */
+    private void assertRispondibile(UUID contatto, boolean rispondibile) throws Exception {
+        come(optA).get("/api/contatti-disponibilita/{id}", contatto)
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.rispondibile").value(rispondibile));
+    }
 
     /**
      * Totale come lo calcola la dashboard della OPT: un contatto per ogni avviso di disponibilità
      * letto da {@code /api/avvisi}, poi solo quelli che la lettura in blocco dà come rispondibili.
      */
     private int totaleInAttesa(UUID opt) throws Exception {
-        SessioneDiProva sessione = come(opt);
-        String avvisi = sessione.get("/api/avvisi")
-            .andExpect(status().isOk())
-            .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
-        List<String> contatti = JsonPath.read(avvisi, "$[?(@.tipo == 'RICHIESTA_DISPONIBILITA')].contattoId");
+        List<String> contatti = JsonPath.read(avvisi(opt),
+            "$[?(@.tipo == '" + RICHIESTA_DISPONIBILITA + "')].contattoId");
         List<String> unici = contatti.stream().distinct().toList();
         if (unici.isEmpty()) {
             return 0;
         }
-        String dettagli = sessione.get("/api/contatti-disponibilita?ids={ids}", String.join(",", unici))
-            .andExpect(status().isOk())
-            .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        String dettagli = corpo(come(opt).get("/api/contatti-disponibilita?ids={ids}", String.join(",", unici)));
         List<Object> rispondibili = JsonPath.read(dettagli, "$[?(@.rispondibile == true)]");
         return rispondibili.size();
     }
@@ -556,27 +588,10 @@ class ContatoreDisponibilitaInAttesaIntegrazioneTest {
 
     /** Due verifiche distinte: il totale mostrato dalle API e quello registrato su PostgreSQL. */
     private void assertTotale(UUID opt, int atteso) throws Exception {
-        assertAll("totale della OPT",
-            () -> assertEquals(atteso, totaleInAttesa(opt), "totale calcolato da avvisi e letture dei contatti"),
-            () -> assertEquals(atteso, inAttesaSuPostgres(opt), "contatti in attesa su PostgreSQL"));
-    }
-
-    /** Avvisi di qualunque tipo che l'account legge da /api/avvisi per il contatto. */
-    private int avvisiDelContatto(UUID opt, UUID contatto) throws Exception {
-        String avvisi = come(opt).get("/api/avvisi")
-            .andExpect(status().isOk())
-            .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
-        List<Object> trovati = JsonPath.read(avvisi, "$[?(@.contattoId == '" + contatto + "')]");
-        return trovati.size();
-    }
-
-    /** Avvisi di richiesta di disponibilità che l'account vede per il contatto. */
-    private int avvisiDiDisponibilita(UUID opt, UUID contatto) throws Exception {
-        String avvisi = come(opt).get("/api/avvisi")
-            .andExpect(status().isOk())
-            .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
-        List<Object> trovati = JsonPath.read(avvisi,
-            "$[?(@.tipo == 'RICHIESTA_DISPONIBILITA' && @.contattoId == '" + contatto + "')]");
-        return trovati.size();
+        int dalleApi = totaleInAttesa(opt);
+        assertSoftly(verifica -> {
+            verifica.assertThat(dalleApi).as("totale calcolato da avvisi e letture dei contatti").isEqualTo(atteso);
+            verifica.assertThat(inAttesaSuPostgres(opt)).as("contatti in attesa su PostgreSQL").isEqualTo(atteso);
+        });
     }
 }
