@@ -1065,11 +1065,17 @@ class AnnullamentoRichiestaIntegrazioneTest {
                 + rs.getTimestamp(4).toInstant(), richiesta);
     }
 
+    /**
+     * Avvisi di disponibilità senza {@code da_inviare}: quella colonna la cambia in background l'invio ai dispositivi,
+     * non l'annullamento, quindi non fa parte dello storico da confrontare.
+     */
     private List<Map<String, Object>> avvisiDisponibilita(UUID richiesta) {
-        return jdbc.queryForList("""
+        List<Map<String, Object>> avvisi = jdbc.queryForList("""
                 select * from comunicazioni_avvisi_operativi
                 where richiesta_id = ? and tipo = 'RICHIESTA_DISPONIBILITA' order by id
                 """, richiesta);
+        avvisi.forEach(avviso -> avviso.remove("da_inviare"));
+        return avvisi;
     }
 
     /** Avvisi di ritiro come {@code contatto|destinatario}. */

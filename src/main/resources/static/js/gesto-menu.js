@@ -1,6 +1,9 @@
+import { SCHERMO_TELEFONO } from './barra-schede.js';
+
 /*
  * Nelle app per iPhone e Android lo scorrimento dal bordo sinistro verso destra apre il menu laterale, come nelle app
  * native. Nel browser quel bordo appartiene al gesto avanti e indietro del browser: lì il menu si apre dal pulsante.
+ * Sullo schermo stretto del telefono il menu laterale non c'è, perché le sezioni sono nella barra in basso.
  */
 
 /** Le app aggiungono questo segno allo user agent (app/mobile/capacitor.config.js). */
@@ -30,13 +33,18 @@ function scorreInOrizzontale(elemento) {
  * @param {object} [opzioni]
  * @param {Document} [opzioni.radice] dove ascoltare i tocchi
  * @param {string} [opzioni.agente] user agent da controllare
+ * @param {() => boolean} [opzioni.barraInBasso] vero quando le sezioni sono nella barra in basso, letto a ogni tocco
+ *     perché ruotando il telefono la larghezza cambia
  */
-export function collegaGestoMenu(apri, { radice = document, agente = navigator.userAgent } = {}) {
+export function collegaGestoMenu(apri, {
+    radice = document, agente = navigator.userAgent,
+    barraInBasso = () => globalThis.matchMedia?.(SCHERMO_TELEFONO).matches === true
+} = {}) {
     if (!APP_TELEFONO.test(agente)) return;
     let inizio = null;
     radice.addEventListener('touchstart', evento => {
         const tocco = evento.touches[0];
-        const valido = evento.touches.length === 1 && tocco.clientX <= BORDO_PX
+        const valido = evento.touches.length === 1 && tocco.clientX <= BORDO_PX && !barraInBasso()
             && !evento.target?.closest?.(GESTI_PROPRI) && !scorreInOrizzontale(evento.target)
             && !radice.querySelector('dialog[open]');
         inizio = valido ? { x: tocco.clientX, y: tocco.clientY } : null;

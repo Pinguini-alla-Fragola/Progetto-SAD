@@ -17,6 +17,7 @@
     <link rel="stylesheet" th:href="@{/css/scrivania.css}">
     <link rel="stylesheet" th:href="@{/css/monitoraggio.css}">
     <link rel="stylesheet" th:href="@{/css/calendario.css}">
+    <link rel="stylesheet" th:href="@{/css/selettori.css}">
 </head>
 <body data-area="opt" th:attr="data-utente=${utente.id}">
 <a th:replace="~{fragments/layout :: skip}" href="#contenuto">Vai al contenuto</a>
@@ -36,6 +37,7 @@
         <p class="workspace-mobile-role">Area organizzazione partner</p>
         <th:block th:replace="~{fragments/layout :: vociMenu('opt', '')}"></th:block>
     </nav>
+    <nav th:replace="~{fragments/layout :: barraSchede('opt', '')}"></nav>
     <script th:src="@{/js/avvio-menu.js}"></script>
     <div class="area-content">
         <header class="area-intro"><h1 id="workspace-title">Calendario</h1></header>
@@ -101,7 +103,7 @@
         <section class="area-panel" id="comunicazioni" tabindex="-1" aria-label="Comunicazioni">
             <header class="vista-testata"><h2>Ricevute <span class="vista-conteggio" data-conteggio="messaggi"></span></h2><div class="picus-actions"></div></header><div class="picus-list" id="messaggi" aria-live="polite"></div>
         </section>
-        <section class="area-panel" id="monitoraggio" tabindex="-1" aria-label="Monitoraggio">
+        <section class="area-panel" id="monitoraggio" tabindex="-1" aria-label="Conteggi">
             <div th:replace="~{fragments/scheda-trimestrale :: scheda('OPT')}"></div>
         </section>
         <section class="area-panel" id="profilo" tabindex="-1" aria-label="Profilo" hidden>

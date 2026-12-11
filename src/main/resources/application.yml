@@ -105,7 +105,7 @@ picus:
       # Durata massima di una sessione dall'accesso, anche se resta attiva (oltre al timeout di inattività).
       durata-massima: PT8H
     resta-connesso:
-      # «Resta connesso su questo dispositivo» (#532): il dispositivo resta connesso fino a 30 giorni dall'ultimo
+      # Accesso persistente (#532): dopo ogni accesso il dispositivo resta connesso fino a 30 giorni dall'ultimo
       # utilizzo; ogni riapertura sposta in avanti la scadenza. Logout, cambio password e revoca lo chiudono subito.
       durata: P30D
     attivazione:
@@ -178,6 +178,17 @@ picus:
     avvisi-email:
       # Gli avvisi email partono al commit della comunicazione (#261); il controllo periodico riprova quelli rimasti.
       intervallo: PT60S
+    notifiche-dispositivi:
+      # File JSON della chiave dell'account di servizio di Firebase (Impostazioni progetto > Account di servizio):
+      # con questo l'app Android riceve le notifiche anche chiusa. È un segreto: resta sul server, fuori dal
+      # repository. Vuoto: nessun avviso parte e PICUS funziona come prima, con le notifiche nella campanella.
+      credenziali: "${PICUS_FIREBASE_CREDENZIALI:}"
+      # Le notifiche partono al commit; il controllo periodico invia quelle rimaste dopo un riavvio.
+      intervallo: PT60S
+      # Una notifica più vecchia di così non parte più: dopo un fermo resta solo nella campanella.
+      validita: PT1H
+      # Attesa massima di una risposta di Firebase.
+      timeout: PT10S
   aggiornamenti:
     # Flusso SSE degli aggiornamenti (#440, ADR-011): durata di un flusso, poi il browser si ricollega.
     durata-flusso: PT30M

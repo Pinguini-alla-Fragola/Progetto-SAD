@@ -26,6 +26,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 
 import it.unina.picus.aggiornamenti.api.SegnalazioniApi;
 import it.unina.picus.comunicazioni.api.AvvisiAnnullamentoApi.DestinatarioMisura;
@@ -64,7 +65,7 @@ class ServizioAvvisiOperativiTest {
     @BeforeEach
     void crea() {
         servizio = new ServizioAvvisiOperativi(archivio, Clock.fixed(ORA, ZoneOffset.UTC), destinatari, utenze,
-                mock(SegnalazioniApi.class));
+                mock(SegnalazioniApi.class), mock(ApplicationEventPublisher.class));
     }
 
     @Test

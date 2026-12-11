@@ -16,7 +16,10 @@
         <form id="scheda-trimestrale" class="mon" novalidate th:attr="data-tipo=${tipo}">
             <div class="mon-testa">
                 <div><h2 data-scheda-titolo tabindex="-1" th:text="${operatore ? 'Scheda trimestrale' : 'Conteggi trimestrali'}">Scheda trimestrale</h2><p data-scheda-mesi></p></div>
-                <label class="campo mon-periodo"><span class="sr-only">Trimestre</span><select class="form-control" name="periodo"></select></label>
+                <div class="mon-scelta mon-periodo" data-periodo>
+                    <label class="mon-anno"><span>Anno</span><select class="form-control" name="anno" data-periodo-anno form=""></select></label>
+                    <div class="segmenti mon-trimestri" role="group" aria-label="Trimestre"><button type="button" aria-pressed="false" data-trimestre="1"><b>1º</b><small>gen–mar</small></button><button type="button" aria-pressed="false" data-trimestre="2"><b>2º</b><small>apr–giu</small></button><button type="button" aria-pressed="false" data-trimestre="3"><b>3º</b><small>lug–set</small></button><button type="button" aria-pressed="false" data-trimestre="4"><b>4º</b><small>ott–dic</small></button></div>
+                </div>
             </div>
             <p class="picus-esito" data-scheda-stato role="status">Caricamento in corso…</p>
             <section class="mon-inviata" data-scheda-inviata aria-labelledby="scheda-inviata-quando" hidden>

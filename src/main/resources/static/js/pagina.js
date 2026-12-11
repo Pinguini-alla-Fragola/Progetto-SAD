@@ -1,4 +1,5 @@
 import { collegaCampiTesto } from './campi-testo.js';
+import { collegaControlliScelta } from './controlli-scelta.js';
 import { annunciaErroreGestito } from './registro-errori.js';
 
 /*
@@ -31,12 +32,12 @@ export async function avviaSezioni(lavori, esito = null) {
 }
 
 /**
- * Avvio di una pagina fuori dalla dashboard: le sue parti, poi contatori e altezze dei campi di testo, compresi quelli
- * che le parti aggiungono.
+ * Avvio di una pagina fuori dalla dashboard: le sue parti, poi contatori e altezze dei campi di testo, menu a tendina e
+ * calendari di PICUS, compresi quelli che le parti aggiungono.
  *
  * @param {...Function} avvii le funzioni che avviano le parti della pagina; il loro nome compare nella console
  * @returns {Promise<string[]>} i nomi delle parti che non sono partite
  */
 export function avviaPagina(...avvii) {
-    return avviaSezioni([...avvii, collegaCampiTesto].map(avvia => [avvia.name, avvia]));
+    return avviaSezioni([...avvii, collegaCampiTesto, collegaControlliScelta].map(avvia => [avvia.name, avvia]));
 }

@@ -256,7 +256,11 @@ class CentroNotifiche {
         parti.contatore.textContent = numero ? numeroMostrato(numero) : '';
         parti.pulsante.setAttribute('aria-label', testoCampanella(numero));
         this.aggiornaSegnaTutte();
-        if (precedente !== null && numero > precedente) this.annuncia(testoNuove(numero - precedente));
+        if (precedente !== null && numero > precedente) {
+            this.annuncia(testoNuove(numero - precedente));
+            // Le app mostrano le notifiche nuove anche fuori dalla pagina (notifiche-sistema.js).
+            this.doc.dispatchEvent(new CustomEvent('notifiche:nuove', { detail: { nuove: numero - precedente } }));
+        }
     }
 
     /**

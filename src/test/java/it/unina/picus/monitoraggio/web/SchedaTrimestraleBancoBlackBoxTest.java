@@ -40,6 +40,7 @@ import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockHttpServletResponse;
@@ -49,6 +50,7 @@ import org.springframework.web.context.WebApplicationContext;
 
 import com.jayway.jsonpath.JsonPath;
 
+import it.unina.picus.monitoraggio.CalendarioMonitoraggioDiProva;
 import it.unina.picus.shared.BlackBoxPostgresTest;
 import it.unina.picus.shared.ClientHttp;
 import it.unina.picus.shared.ClientHttp.Csrf;
@@ -77,6 +79,9 @@ import it.unina.picus.utenze.api.UtenzeApi.TipoErogatore;
  *       del profilo passano dalle rotte HTTP reali, con login e token CSRF ({@link ClientHttp}).</li>
  *   <li>Ogni test che legge totali usa un trimestre riservato solo a lui, fra il 2001 e il 2019; gli elenchi si
  *       filtrano per identificativo e le «attese» non si confrontano mai in valore assoluto.</li>
+ *   <li>Il primo invio vale solo per l'ultimo trimestre concluso: per inviare e aprire il modulo di un trimestre
+ *       riservato, la suite porta per quella sola richiesta il calendario del monitoraggio
+ *       ({@link CalendarioMonitoraggioDiProva}) al trimestre successivo, poi lo riporta all'orologio di sistema.</li>
  *   <li>La finestra delle rettifiche è uno stato condiviso: la classe gira su un solo thread e la ripristina dopo
  *       ogni test.</li>
  *   <li>«Senza registrazione» e «invariata» si verificano rileggendo dalle rotte prima e dopo il tentativo.</li>
@@ -88,6 +93,7 @@ import it.unina.picus.utenze.api.UtenzeApi.TipoErogatore;
 @Tag("issue-368")
 @DisplayName("#368 · Scheda trimestrale dell'operatore e riepilogo del Banco")
 @Execution(ExecutionMode.SAME_THREAD)
+@Import(CalendarioMonitoraggioDiProva.Configurazione.class)
 class SchedaTrimestraleBancoBlackBoxTest extends BlackBoxPostgresTest {
 
     private static final String SCHEDE = "/api/monitoraggio/schede";
@@ -122,6 +128,9 @@ class SchedaTrimestraleBancoBlackBoxTest extends BlackBoxPostgresTest {
     /** Orologio dell'applicazione: il test calcola i trimestri con lo stesso istante di riferimento del servizio. */
     @Autowired
     private Clock orologio;
+    /** Calendario del monitoraggio: sposta solo il trimestre «appena concluso», per una richiesta alla volta. */
+    @Autowired
+    private CalendarioMonitoraggioDiProva calendario;
 
     private ClientHttp http;
     private final Map<UUID, MockHttpSession> sessioni = new HashMap<>();
@@ -154,7 +163,7 @@ class SchedaTrimestraleBancoBlackBoxTest extends BlackBoxPostgresTest {
         Account operatore = operatore(tipo);
         Map<String, String> anagrafica = anagraficaDelProfilo(operatore);
 
-        MockHttpServletResponse modulo = esegui(operatore, get(modulo(SENZA_TOTALI)));
+        MockHttpServletResponse modulo = apriModulo(operatore, SENZA_TOTALI);
         assertThat(modulo.getStatus()).isEqualTo(200);
         assertThat(JsonPath.<Object>read(modulo.getContentAsString(), "$.tipo")).isEqualTo("OPERATORE");
         assertThat(JsonPath.<Object>read(modulo.getContentAsString(), "$.anagrafica"))
@@ -399,7 +408,7 @@ class SchedaTrimestraleBancoBlackBoxTest extends BlackBoxPostgresTest {
         Account operatore = operatore(TipoErogatore.INTERNO_BANCO);
         jdbc.update("update utenze_profili_operatore set codice_fiscale = null where account_id = ?", operatore.id());
 
-        MockHttpServletResponse modulo = esito(operatore, get(modulo(SENZA_TOTALI)));
+        MockHttpServletResponse modulo = apriModulo(operatore, SENZA_TOTALI);
         assertThat(modulo.getStatus()).as("il modulo si apre anche senza codice fiscale").isEqualTo(200);
         assertThat(JsonPath.<Object>read(modulo.getContentAsString(), "$.anagrafica.codiceFiscale")).isNull();
 
@@ -843,7 +852,7 @@ class SchedaTrimestraleBancoBlackBoxTest extends BlackBoxPostgresTest {
                 .getStatus()).isEqualTo(200);
         assertAnagraficaOriginale(operatore, id, originale, nuovoNome, nuovoCognome);
 
-        String modulo = esito(operatore, get(modulo(new int[] {2009, 2}))).getContentAsString();
+        String modulo = apriModulo(operatore, new int[] {2009, 2}).getContentAsString();
         assertThat(JsonPath.<Object>read(modulo, "$.anagrafica.nome")).isEqualTo(nuovoNome);
         assertThat(JsonPath.<Object>read(modulo, "$.anagrafica.cognome")).isEqualTo(nuovoCognome);
     }
@@ -1119,8 +1128,38 @@ class SchedaTrimestraleBancoBlackBoxTest extends BlackBoxPostgresTest {
 
     private MockHttpServletResponse invia(Account account, int[] trimestre, Map<String, Object> corpo)
             throws Exception {
-        return esegui(account, post(SCHEDE + "?anno=" + trimestre[0] + "&trimestre=" + trimestre[1])
-                .contentType(MediaType.APPLICATION_JSON).content(json(corpo)));
+        return nelTrimestre(trimestre, () -> esegui(account,
+                post(SCHEDE + "?anno=" + trimestre[0] + "&trimestre=" + trimestre[1])
+                        .contentType(MediaType.APPLICATION_JSON).content(json(corpo))));
+    }
+
+    /** Il modulo di un trimestre riservato, aperto quando quel trimestre è l'ultimo concluso. */
+    private MockHttpServletResponse apriModulo(Account account, int[] trimestre) throws Exception {
+        return nelTrimestre(trimestre, () -> esegui(account, get(modulo(trimestre))));
+    }
+
+    /**
+     * Esegue una richiesta con il calendario del monitoraggio nel trimestre dopo quello indicato, che così è l'ultimo
+     * concluso; i trimestri in corso o futuri restano tali con l'orologio di sistema.
+     */
+    private MockHttpServletResponse nelTrimestre(int[] trimestre, Richiesta richiesta) throws Exception {
+        LocalDate oggi = oggiARoma();
+        boolean concluso = trimestre[0] < oggi.getYear()
+                || trimestre[0] == oggi.getYear() && trimestre[1] < trimestre(oggi);
+        if (concluso) {
+            calendario.dopo(trimestre[0], trimestre[1]);
+        }
+        try {
+            return richiesta.esegui();
+        } finally {
+            calendario.ripristina();
+        }
+    }
+
+    /** Una richiesta HTTP della suite. */
+    @FunctionalInterface
+    private interface Richiesta {
+        MockHttpServletResponse esegui() throws Exception;
     }
 
     private String inviaOk(Account account, int[] trimestre, Map<String, Object> corpo) throws Exception {
@@ -1281,7 +1320,7 @@ class SchedaTrimestraleBancoBlackBoxTest extends BlackBoxPostgresTest {
 
     /** Nessuna scheda del trimestre per l'account: il modulo non ha una scheda inviata. */
     private void assertNessunaScheda(Account account, int[] trimestre) throws Exception {
-        MockHttpServletResponse modulo = esito(account, get(modulo(trimestre)));
+        MockHttpServletResponse modulo = apriModulo(account, trimestre);
         assertThat(modulo.getStatus()).isEqualTo(200);
         assertThat(JsonPath.<Object>read(modulo.getContentAsString(), "$.inviata"))
                 .as("nessuna scheda registrata").isNull();

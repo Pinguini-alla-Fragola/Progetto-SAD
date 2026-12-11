@@ -77,14 +77,17 @@ test('le sezioni partono insieme: una lenta non ritarda l\'avvio delle successiv
     assert.deepEqual(ordine, ['lenta: inizio', 'rapida', 'lenta: fine']);
 });
 
-test('avviaPagina usa i nomi delle funzioni e collega i campi di testo per ultimi', async t => {
+test('avviaPagina usa i nomi delle funzioni e collega per ultimi campi di testo, menu e calendari', async t => {
     const ordine = [];
     const nodoCorpo = {};
     const documento = {
         body: nodoCorpo,
         addEventListener() {},
-        // collegaCampiTesto cerca i campi del documento: qui si vede quando parte.
-        querySelectorAll: () => { ordine.push('collegaCampiTesto'); return []; }
+        // collegaCampiTesto, i menu e i calendari cercano i loro campi nel documento: qui si vede quando partono.
+        querySelectorAll: selettore => {
+            ordine.push(selettore === 'select' ? 'menu' : selettore.includes('type="date"') ? 'calendari' : 'collegaCampiTesto');
+            return [];
+        }
     };
     const Osservatore = class { observe() {} unobserve() {} disconnect() {} };
     sostituisciGlobali(t, {
@@ -96,7 +99,7 @@ test('avviaPagina usa i nomi delle funzioni e collega i campi di testo per ultim
 
     const falliti = await avviaPagina(avviaMenu, avviaDettaglio);
 
-    assert.deepEqual(ordine, ['avviaMenu', 'avviaDettaglio', 'collegaCampiTesto']);
+    assert.deepEqual(ordine, ['avviaMenu', 'avviaDettaglio', 'collegaCampiTesto', 'menu', 'calendari']);
     assert.deepEqual(falliti, ['avviaDettaglio'], 'il nome della funzione identifica la sezione fallita');
     assert.equal(errori.mock.calls[0].arguments[0], 'Avvio non riuscito: avviaDettaglio');
 });
