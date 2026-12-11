@@ -41,7 +41,11 @@ services:
       PICUS_STATO_URL: "${PICUS_STATO_URL:-https://status.strawberrypenguin.it/}"
       PICUS_LOCALIZZAZIONE_URL: "${PICUS_LOCALIZZAZIONE_URL:-http://picus-photon:2322/api}"
       PICUS_APP_ANDROID_IMPRONTE: "${PICUS_APP_ANDROID_IMPRONTE:-}"
+      # Chiave Firebase per le notifiche push dell'app Android: vuota, la webapp parte senza push.
+      PICUS_FIREBASE_CREDENZIALI: "${PICUS_FIREBASE_CREDENZIALI:-}"
       SPRING_APPLICATION_JSON: '{"spring":{"mail":{"properties":{"mail.smtp.auth":"false","mail.smtp.starttls.enable":"false"}}}}'
+    volumes:
+      - /opt/picus-demo/segreti:/run/picus-segreti:ro
     networks:
       - default
       - mail
