@@ -1,8 +1,10 @@
 package it.unina.picus.aggiornamenti.interno.applicazione;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -21,6 +23,7 @@ import org.mockito.ArgumentCaptor;
 import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.support.AbstractPlatformTransactionManager;
 import org.springframework.transaction.support.DefaultTransactionStatus;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import it.unina.picus.aggiornamenti.api.Argomento;
@@ -111,15 +114,15 @@ class RaccoltaSegnalazioniTest {
     void erroreDopoIlCommit() {
         doThrow(new IllegalStateException("registro guasto")).when(registro).consegna(any());
 
-        transazione.executeWithoutResult(stato -> raccolta.segnala(Argomento.RICHIESTE, null, BANCO));
-
+        assertThatCode(() -> transazione.executeWithoutResult(
+                stato -> raccolta.segnala(Argomento.RICHIESTE, null, BANCO))).doesNotThrowAnyException();
         verify(registro).consegna(any());
     }
 
     @SuppressWarnings("unchecked")
     private List<List<Segnalazione>> consegnate() {
         ArgumentCaptor<Collection<Segnalazione>> consegna = ArgumentCaptor.forClass(Collection.class);
-        verify(registro, org.mockito.Mockito.atLeastOnce()).consegna(consegna.capture());
+        verify(registro, atLeastOnce()).consegna(consegna.capture());
         List<List<Segnalazione>> lotti = new ArrayList<>();
         consegna.getAllValues().forEach(lotto -> lotti.add(List.copyOf(lotto)));
         return lotti;
@@ -135,8 +138,7 @@ class RaccoltaSegnalazioniTest {
 
         @Override
         protected boolean isExistingTransaction(Object transazione) {
-            return org.springframework.transaction.support.TransactionSynchronizationManager
-                    .isActualTransactionActive();
+            return TransactionSynchronizationManager.isActualTransactionActive();
         }
 
         @Override

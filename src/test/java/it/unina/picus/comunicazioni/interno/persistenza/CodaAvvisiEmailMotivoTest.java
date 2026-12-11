@@ -133,6 +133,20 @@ class CodaAvvisiEmailMotivoTest {
         assertThat(prenota().motivo()).isEqualTo(MotivoAvvisoEmail.INVIO);
     }
 
+    @Test
+    @DisplayName("L'esito di una riserva sostituita o già chiusa non si registra")
+    void esitoDiUnaRiservaNonPiuValida() {
+        comunicazione(GenereComunicazione.COMUNICAZIONE);
+        AvvisoPrenotato avviso = prenota();
+        AvvisoPrenotato altraRiserva = new AvvisoPrenotato(UUID.randomUUID(), avviso.comunicazioneId(),
+                avviso.destinatarioId(), avviso.tentativo(), avviso.genere(), avviso.inviataIl(), avviso.motivo());
+        EsitoAvvisoEmail inviato = EsitoAvvisoEmail.definitivo(StatoAvvisoEmail.INVIATO);
+
+        assertThat(coda.registraEsito(altraRiserva, inviato, FUTURO)).as("riserva sostituita").isFalse();
+        chiudi(avviso, StatoAvvisoEmail.INVIATO);
+        assertThat(coda.registraEsito(avviso, inviato, FUTURO)).as("riserva già chiusa").isFalse();
+    }
+
     private UUID comunicazione(GenereComunicazione genere) {
         UUID id = UUID.randomUUID();
         new TransactionTemplate(transazioni).executeWithoutResult(stato -> {

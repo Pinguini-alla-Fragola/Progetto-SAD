@@ -4,22 +4,15 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { prossimoGiro, rispostaInSospeso, sostituisciGlobale } from './supporto/ambiente.mjs';
 import { NodoFinto, OpzioneFinta } from './supporto/dom-finto.mjs';
 import { collegaProfiloOperatore, iniziali, MASSIMO_COMUNI } from '../../main/resources/static/js/profilo-operatore.js';
 import { ErroreHttp } from '../../main/resources/static/js/area-client.js';
 
 function documento(t) {
-    const precedente = Object.getOwnPropertyDescriptor(globalThis, 'document');
-    Object.defineProperty(globalThis, 'document', {
-        value: {
-            activeElement: null, createElement: tag => new NodoFinto(tag), createElementNS: (_, tag) => new NodoFinto(tag),
-            createTextNode: testo => String(testo)
-        },
-        configurable: true
-    });
-    t.after(() => {
-        if (precedente) Object.defineProperty(globalThis, 'document', precedente);
-        else delete globalThis.document;
+    sostituisciGlobale(t, 'document', {
+        activeElement: null, createElement: tag => new NodoFinto(tag), createElementNS: (_, tag) => new NodoFinto(tag),
+        createTextNode: testo => String(testo)
     });
 }
 
@@ -489,7 +482,7 @@ test('una bozza non salvata resta anche dopo l’uscita dal modulo, con il segna
 test('una lettura partita prima di un salvataggio e arrivata dopo non riporta il valore vecchio', async t => {
     const p = pagina(t);
     const letture = [];
-    let rispondiVecchia;
+    const { risposta: rispostaVecchia, consegna: rispondiVecchia } = rispostaInSospeso();
     let server = { nome: 'Maria', cognome: 'Rossi', altriComuni: [] };
     let aggiorna;
     collegaProfiloOperatore(p.doc, {
@@ -499,7 +492,7 @@ test('una lettura partita prima di un salvataggio e arrivata dopo non riporta il
                 return server;
             }
             letture.push(opzioni);
-            if (letture.length === 1) return new Promise(risolvi => { rispondiVecchia = risolvi; });
+            if (letture.length === 1) return rispostaVecchia;
             return server;
         },
         segui: (_, funzione) => { aggiorna = funzione; return () => {}; }
@@ -512,7 +505,7 @@ test('una lettura partita prima di un salvataggio e arrivata dopo non riporta il
     assert.equal(letture[0].signal.aborted, true, 'il salvataggio annulla la lettura in corso');
     rispondiVecchia(lettaPrima);
     await vecchia;
-    await new Promise(setImmediate);
+    await prossimoGiro();
 
     assert.equal(p.campi.cognome.value, 'Bianchi', 'il valore salvato resta');
     assert.equal(p.chi.textContent, 'Maria Bianchi');

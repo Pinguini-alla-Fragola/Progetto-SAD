@@ -27,8 +27,8 @@ import it.unina.picus.utenze.api.RuoloUtente;
  * Modifica di una misura con lo stato letto dal client (#487): un'attivazione o una disattivazione fatta nel frattempo
  * da un'altra sessione non torna indietro senza che chi salva lo sappia.
  */
-@Tag("unit")
 @Tag("issue-487")
+@Tag("unit")
 @DisplayName("Modifica di una misura con lo stato di attivazione letto")
 class StatoMisuraLettoTest {
 
@@ -43,10 +43,10 @@ class StatoMisuraLettoTest {
 
         assertThatThrownBy(() -> new ServizioGestioneCatalogo(archivio, SEGNALI)
                 .aggiornaMisura(BANCO, 1, NUOVO_TITOLO, true, true))
-                .isInstanceOf(StatoMisuraCambiatoException.class)
-                .hasMessage("La misura è stata disattivata in un'altra sessione")
-                .satisfies(errore -> assertThat(((StatoMisuraCambiatoException) errore).campi()).containsKey("attiva"));
-        assertThat(archivio.salvate).isEmpty();
+                .isInstanceOfSatisfying(StatoMisuraCambiatoException.class,
+                        errore -> assertThat(errore.campi()).containsKey("attiva"))
+                .hasMessage("La misura è stata disattivata in un'altra sessione");
+        assertThat(archivio.salvate).as("nessun salvataggio").isEmpty();
     }
 
     @Test
@@ -58,7 +58,7 @@ class StatoMisuraLettoTest {
                 .aggiornaMisura(BANCO, 1, NUOVO_TITOLO, false, false))
                 .isInstanceOf(StatoMisuraCambiatoException.class)
                 .hasMessage("La misura è stata riattivata in un'altra sessione");
-        assertThat(archivio.salvate).isEmpty();
+        assertThat(archivio.salvate).as("nessun salvataggio").isEmpty();
     }
 
     @ParameterizedTest(name = "salvata attiva={0}, letta={1}, richiesta={2}")
@@ -72,21 +72,23 @@ class StatoMisuraLettoTest {
     void salvaSenzaConflitto(boolean salvata, boolean letta, boolean richiesta) {
         Archivio archivio = new Archivio(salvata);
 
-        var aggiornata = new ServizioGestioneCatalogo(archivio, SEGNALI).aggiornaMisura(BANCO, 1, NUOVO_TITOLO, richiesta, letta);
+        var aggiornata = new ServizioGestioneCatalogo(archivio, SEGNALI)
+                .aggiornaMisura(BANCO, 1, NUOVO_TITOLO, richiesta, letta);
 
-        assertThat(aggiornata.attiva()).isEqualTo(richiesta);
-        assertThat(aggiornata.dati().nome()).isEqualTo("Titolo nuovo");
+        assertThat(aggiornata).extracting(a -> a.attiva(), a -> a.dati().nome())
+                .containsExactly(richiesta, "Titolo nuovo");
     }
 
     @Test
     @DisplayName("Senza stato letto, come prima, vale lo stato richiesto")
     void senzaStatoLetto() {
-        Archivio archivio = new Archivio(false);
+        var conStatoNullo = new ServizioGestioneCatalogo(new Archivio(false), SEGNALI)
+                .aggiornaMisura(BANCO, 1, NUOVO_TITOLO, true, null);
+        var senzaParametro = new ServizioGestioneCatalogo(new Archivio(false), SEGNALI)
+                .aggiornaMisura(BANCO, 1, NUOVO_TITOLO, true);
 
-        assertThat(new ServizioGestioneCatalogo(archivio, SEGNALI).aggiornaMisura(BANCO, 1, NUOVO_TITOLO, true, null).attiva())
-                .isTrue();
-        assertThat(new ServizioGestioneCatalogo(new Archivio(false), SEGNALI).aggiornaMisura(BANCO, 1, NUOVO_TITOLO, true)
-                .attiva()).isTrue();
+        assertThat(conStatoNullo.attiva()).as("stato letto nullo").isTrue();
+        assertThat(senzaParametro.attiva()).as("firma senza stato letto").isTrue();
     }
 
     /** Una sola misura, con id 1, nello stato indicato; registra le misure salvate. */

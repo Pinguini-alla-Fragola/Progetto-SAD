@@ -4,6 +4,7 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { prossimoGiro, rispostaInSospeso } from './supporto/ambiente.mjs';
 import { inSerie } from '../../main/resources/static/js/contatori.js';
 
 test('un errore va nella console; con rilancia torna a chi chiama', async t => {
@@ -22,16 +23,16 @@ test('un errore va nella console; con rilancia torna a chi chiama', async t => {
 
 test('una lettura chiesta mentre un’altra è in corso si ripete dopo, una volta sola', async () => {
     let letture = 0;
-    let sblocca;
+    const { risposta: primaInCorso, consegna: sblocca } = rispostaInSospeso();
     const aggiorna = inSerie(async () => {
         letture += 1;
-        if (letture === 1) await new Promise(resolve => { sblocca = resolve; });
+        if (letture === 1) await primaInCorso;
     }, 'Contatore di prova non disponibile');
     const prima = aggiorna();
     await aggiorna();
     await aggiorna();
     sblocca();
     await prima;
-    await new Promise(resolve => setImmediate(resolve));
+    await prossimoGiro();
     assert.equal(letture, 2);
 });

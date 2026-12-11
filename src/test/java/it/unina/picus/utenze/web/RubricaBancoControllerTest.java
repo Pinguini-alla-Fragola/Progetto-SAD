@@ -25,6 +25,14 @@ import org.springframework.transaction.annotation.Transactional;
 import it.unina.picus.shared.DatiSintetici;
 import it.unina.picus.shared.IntegrazionePostgresql;
 
+/**
+ * #182: rubrica aggiornata per il Banco senza esposizione di email.
+ *
+ * <p>Ogni test gira in una transazione che finisce con un rollback, senza commit: i listener che partono dopo il commit
+ * ({@code @TransactionalEventListener}: segnali SSE, inviti, avvisi email) qui non vengono mai eseguiti. Un effetto
+ * che parte al commit si verifica in una classe senza {@code @Transactional}, che pulisce con
+ * {@code DatiSintetici.svuota()}.</p>
+ */
 @IntegrazionePostgresql
 @Transactional
 @DisplayName("#182 Rubrica aggiornata per il Banco senza esposizione di email")

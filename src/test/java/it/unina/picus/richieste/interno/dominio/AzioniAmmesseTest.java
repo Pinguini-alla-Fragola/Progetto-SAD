@@ -1,6 +1,7 @@
 package it.unina.picus.richieste.interno.dominio;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
@@ -11,6 +12,7 @@ import java.util.stream.Stream;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -28,26 +30,45 @@ import it.unina.picus.richieste.api.RichiesteApi.TipoDestinatario;
 @DisplayName("Azioni ammesse dagli stati della pratica")
 class AzioniAmmesseTest {
 
-    static Stream<Arguments> coppie() {
+    /** Tutte le coppie stato/azione, divise fra ammesse e non ammesse dalla tabella degli stati. */
+    private static Stream<Arguments> coppie(boolean ammesse) {
         return Stream.of(StatoRichiesta.values()).flatMap(stato -> Stream.of(AzioneRichiesta.values())
+                .filter(azione -> StatiPratica.di(stato).azioniAmmesse().contains(azione) == ammesse)
                 .map(azione -> Arguments.of(stato, azione)));
     }
 
+    static Stream<Arguments> coppieAmmesse() {
+        return coppie(true);
+    }
+
+    static Stream<Arguments> coppieNonAmmesse() {
+        // Annullare una pratica già annullata non è ammesso ma resta idempotente: ha un test suo.
+        return coppie(false)
+                .filter(c -> c.get()[0] != StatoRichiesta.ANNULLATA || c.get()[1] != AzioneRichiesta.ANNULLA);
+    }
+
     @ParameterizedTest(name = "{1} da {0}")
-    @MethodSource("coppie")
-    void azioneAmmessaSoloSeLaTransizioneNonVaInConflitto(StatoRichiesta stato, AzioneRichiesta azione) {
-        var pratica = pratica(stato);
-        boolean ammessa = pratica.statoPratica().azioniAmmesse().contains(azione);
+    @MethodSource("coppieAmmesse")
+    @DisplayName("Un'azione ammessa dallo stato non va in conflitto")
+    void azioneAmmessaNonVaInConflitto(StatoRichiesta stato, AzioneRichiesta azione) {
+        Throwable esito = catchThrowable(() -> esegui(azione, pratica(stato)));
 
-        Throwable esito = catchThrowable(() -> esegui(azione, pratica));
+        // Un'azione ammessa può ancora rifiutare i dati (per esempio la conferma senza accordo), non la transizione.
+        assertThat(esito instanceof ConflittoRichiestaException).as("transizione ammessa, esito: %s", esito).isFalse();
+    }
 
-        if (ammessa) {
-            assertThat(esito instanceof ConflittoRichiestaException).as("transizione ammessa").isFalse();
-        } else if (stato == StatoRichiesta.ANNULLATA && azione == AzioneRichiesta.ANNULLA) {
-            assertThat(esito).as("la ripetizione resta idempotente").isNull();
-        } else {
-            assertThat(esito).isInstanceOf(ConflittoRichiestaException.class);
-        }
+    @ParameterizedTest(name = "{1} da {0}")
+    @MethodSource("coppieNonAmmesse")
+    @DisplayName("Un'azione non ammessa dallo stato va in conflitto")
+    void azioneNonAmmessaVaInConflitto(StatoRichiesta stato, AzioneRichiesta azione) {
+        assertThatThrownBy(() -> esegui(azione, pratica(stato))).isInstanceOf(ConflittoRichiestaException.class);
+    }
+
+    @Test
+    @DisplayName("Annullare una pratica già annullata resta idempotente")
+    void annullamentoRipetutoIdempotente() {
+        assertThatCode(() -> esegui(AzioneRichiesta.ANNULLA, pratica(StatoRichiesta.ANNULLATA)))
+                .doesNotThrowAnyException();
     }
 
     @ParameterizedTest(name = "da {0}")

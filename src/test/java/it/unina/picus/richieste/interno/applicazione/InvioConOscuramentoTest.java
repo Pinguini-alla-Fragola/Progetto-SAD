@@ -14,12 +14,16 @@ import static org.mockito.Mockito.when;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -34,6 +38,7 @@ import it.unina.picus.richieste.api.RichiesteApi.TipoDestinatario;
 import it.unina.picus.richieste.interno.dominio.CategoriaDatoPersonale;
 import it.unina.picus.richieste.interno.dominio.FrammentoDescrizione.DatoPersonale;
 import it.unina.picus.richieste.interno.dominio.FrammentoDescrizione.Testo;
+import it.unina.picus.richieste.interno.dominio.ImprontaDescrizione;
 import it.unina.picus.shared.AccessoNegatoException;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.RuoloUtente;
@@ -46,6 +51,10 @@ class InvioConOscuramentoTest {
 
     private static final String DESCRIZIONE = "La misura serve a Mario Rossi per il trasporto";
     private static final UUID RIFERIMENTO = UUID.randomUUID();
+    private static final UUID OPT_ID = UUID.randomUUID();
+    private static final String CHIAVE = "chiave di prova lunga almeno 32 byte";
+    /** Lunghezza massima della descrizione scritta dalla OPT. */
+    private static final int LUNGHEZZA_MASSIMA = 1000;
 
     @Mock
     private ServizioInvioRichieste servizio;
@@ -54,8 +63,8 @@ class InvioConOscuramentoTest {
     @Mock
     private ServizioPrivacyDescrizioni privacy;
 
-    private final IdentitaAutenticata opt = new IdentitaAutenticata(UUID.randomUUID(), RuoloUtente.OPT);
-    private final ImpronteDescrizioni impronte = new ImpronteDescrizioni("chiave di prova lunga almeno 32 byte");
+    private final IdentitaAutenticata opt = new IdentitaAutenticata(OPT_ID, RuoloUtente.OPT);
+    private final ImpronteDescrizioni impronte = new ImpronteDescrizioni(CHIAVE);
     private InvioConOscuramento invio;
 
     @BeforeEach
@@ -88,7 +97,7 @@ class InvioConOscuramentoTest {
     @Test
     @DisplayName("Una descrizione lunga 1000 caratteri può superare il limite dopo l'oscuramento")
     void segnapostoOltreIlLimite() {
-        String descrizione = "x".repeat(995) + "Al Bo";
+        String descrizione = "x".repeat(LUNGHEZZA_MASSIMA - 5) + "Al Bo";
         when(privacy.oscuramentoAttivo()).thenReturn(true);
         when(riconoscimento.scomponi(descrizione)).thenReturn(List.of(new Testo(descrizione.substring(0, 995)),
                 new DatoPersonale(CategoriaDatoPersonale.PERSONA, "p1")));
@@ -98,7 +107,7 @@ class InvioConOscuramentoTest {
         var registrati = ArgumentCaptor.forClass(DatiInvio.class);
         verify(servizio).registra(eq(opt), registrati.capture(), eq(new DescrizioneScritta(descrizione, null, false)),
                 eq(null));
-        assertThat(registrati.getValue().description()).hasSizeGreaterThan(1000).endsWith("[Persona 1]");
+        assertThat(registrati.getValue().description()).hasSizeGreaterThan(LUNGHEZZA_MASSIMA).endsWith("[Persona 1]");
     }
 
     @Test
@@ -138,13 +147,19 @@ class InvioConOscuramentoTest {
     }
 
     @Test
-    @DisplayName("Accesso e forma dei dati si controllano prima di inviare il testo al riconoscimento")
-    void controlliPrima() {
+    @DisplayName("L'accesso si controlla prima di inviare il testo al riconoscimento")
+    void accessoControllatoPrima() {
         var banco = new IdentitaAutenticata(UUID.randomUUID(), RuoloUtente.BANCO);
 
         assertThatThrownBy(() -> invio.invia(banco, dati(DESCRIZIONE), null))
                 .isInstanceOf(AccessoNegatoException.class);
-        assertThatThrownBy(() -> invio.invia(opt, dati("a".repeat(1001)), null))
+        verifyNoInteractions(riconoscimento, servizio, privacy);
+    }
+
+    @Test
+    @DisplayName("La forma dei dati si controlla prima di inviare il testo al riconoscimento")
+    void formaControllataPrima() {
+        assertThatThrownBy(() -> invio.invia(opt, dati("a".repeat(LUNGHEZZA_MASSIMA + 1)), null))
                 .isInstanceOf(DatiRichiestaNonValidiException.class);
         verifyNoInteractions(riconoscimento, servizio, privacy);
     }
@@ -204,20 +219,42 @@ class InvioConOscuramentoTest {
     }
 
     @Test
-    @DisplayName("L'impronta distingue descrizione, riferimento, OPT e chiave, e manca senza riferimento o descrizione")
-    void impronte() {
-        UUID altraOpt = UUID.randomUUID();
-        var impronta = impronte.di(opt.accountId(), RIFERIMENTO, DESCRIZIONE);
+    @DisplayName("Gli stessi dati danno la stessa impronta")
+    void improntaStabile() {
+        assertThat(impronte.di(OPT_ID, RIFERIMENTO, DESCRIZIONE))
+                .isEqualTo(impronte.di(OPT_ID, RIFERIMENTO, DESCRIZIONE));
+    }
 
-        assertThat(impronte.di(opt.accountId(), RIFERIMENTO, DESCRIZIONE)).isEqualTo(impronta);
-        assertThat(impronte.di(opt.accountId(), RIFERIMENTO, "La misura serve a Anna Bianchi per il trasporto"))
-                .isNotEqualTo(impronta);
-        assertThat(impronte.di(opt.accountId(), UUID.randomUUID(), DESCRIZIONE)).isNotEqualTo(impronta);
-        assertThat(impronte.di(altraOpt, RIFERIMENTO, DESCRIZIONE)).isNotEqualTo(impronta);
-        assertThat(new ImpronteDescrizioni("un'altra chiave lunga almeno 32 byte").di(
-                opt.accountId(), RIFERIMENTO, DESCRIZIONE)).isNotEqualTo(impronta);
-        assertThat(impronte.di(opt.accountId(), null, DESCRIZIONE)).isNull();
-        assertThat(impronte.di(opt.accountId(), RIFERIMENTO, null)).isNull();
+    @ParameterizedTest(name = "cambia {0}")
+    @MethodSource("improntaDiversa")
+    @DisplayName("L'impronta distingue descrizione, riferimento, OPT e chiave")
+    void improntaDistinta(String cosaCambia, ImprontaDescrizione diversa) {
+        assertThat(diversa).isNotEqualTo(impronte.di(OPT_ID, RIFERIMENTO, DESCRIZIONE));
+    }
+
+    static Stream<Arguments> improntaDiversa() {
+        var impronte = new ImpronteDescrizioni(CHIAVE);
+        return Stream.of(
+                Arguments.of("descrizione",
+                        impronte.di(OPT_ID, RIFERIMENTO, "La misura serve a Anna Bianchi per il trasporto")),
+                Arguments.of("riferimento", impronte.di(OPT_ID, UUID.randomUUID(), DESCRIZIONE)),
+                Arguments.of("OPT", impronte.di(UUID.randomUUID(), RIFERIMENTO, DESCRIZIONE)),
+                Arguments.of("chiave", new ImpronteDescrizioni("un'altra chiave lunga almeno 32 byte")
+                        .di(OPT_ID, RIFERIMENTO, DESCRIZIONE)));
+    }
+
+    @Test
+    @DisplayName("L'impronta manca senza riferimento o senza descrizione")
+    void improntaAssente() {
+        assertThat(impronte.di(OPT_ID, null, DESCRIZIONE)).as("senza riferimento").isNull();
+        assertThat(impronte.di(OPT_ID, RIFERIMENTO, null)).as("senza descrizione").isNull();
+    }
+
+    @Test
+    @DisplayName("Impronta e descrizione scritta non riportano il testo nel toString")
+    void toStringSenzaTesto() {
+        var impronta = impronte.di(OPT_ID, RIFERIMENTO, DESCRIZIONE);
+
         assertThat(impronta.toString()).doesNotContain("Mario");
         assertThat(new DescrizioneScritta(DESCRIZIONE, impronta, true).toString())
                 .doesNotContain("Mario").contains("testo=presente", "daRicontrollare=true");
@@ -225,10 +262,15 @@ class InvioConOscuramentoTest {
     }
 
     @Test
-    @DisplayName("Una chiave troppo corta ferma l'avvio; senza chiave ogni avvio ne usa una casuale")
-    void chiave() {
+    @DisplayName("Una chiave troppo corta ferma l'avvio")
+    void chiaveCorta() {
         assertThatThrownBy(() -> new ImpronteDescrizioni("corta")).isInstanceOf(IllegalStateException.class);
-        assertThat(new ImpronteDescrizioni(" ").di(opt.accountId(), RIFERIMENTO, DESCRIZIONE))
-                .isNotEqualTo(new ImpronteDescrizioni("").di(opt.accountId(), RIFERIMENTO, DESCRIZIONE));
+    }
+
+    @Test
+    @DisplayName("Senza chiave ogni avvio ne usa una casuale")
+    void senzaChiave() {
+        assertThat(new ImpronteDescrizioni(" ").di(OPT_ID, RIFERIMENTO, DESCRIZIONE))
+                .isNotEqualTo(new ImpronteDescrizioni("").di(OPT_ID, RIFERIMENTO, DESCRIZIONE));
     }
 }

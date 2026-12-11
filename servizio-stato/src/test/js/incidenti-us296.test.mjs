@@ -9,7 +9,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { NodoFinto } from './supporto/dom-finto.mjs';
+import { NodoFinto } from '../../../../src/test/js/supporto/dom-finto.mjs';
+import { attendiChe, sostituisciGlobali } from '../../../../src/test/js/supporto/ambiente.mjs';
 
 const MODULO = new URL('../../main/resources/static/stato/stato.js', import.meta.url);
 const INDEX = new URL('../../main/resources/pagina-stato/index.html', import.meta.url);
@@ -75,15 +76,6 @@ function documentoDaIndex() {
     return { sorgente, presenti, nodi, documento };
 }
 
-/** Attende una condizione cedendo il turno al ciclo degli eventi, senza attese a tempo; fallisce oltre il limite. */
-async function attendi(descrizione, condizione, timeoutMs = 2_000) {
-    const limite = Date.now() + timeoutMs;
-    while (!condizione()) {
-        if (Date.now() > limite) assert.fail(`Entro ${timeoutMs} ms non si è verificato: ${descrizione}`);
-        await new Promise(fatto => setImmediate(fatto));
-    }
-}
-
 /** Istante dell'ultima rilevazione mostrato nel riepilogo: cambia a ogni disegno di una nuova versione dei dati. */
 const rilevazioneMostrata = nodi => nodi.get('riepilogo-orario')?.querySelector('time')?.dateTime;
 
@@ -94,33 +86,24 @@ const rilevazioneMostrata = nodi => nodi.get('riepilogo-orario')?.querySelector(
  */
 async function apriPagina(t, ...versioni) {
     const { sorgente, presenti, nodi, documento } = documentoDaIndex();
-    assert.ok(presenti.has('incidenti') && presenti.has('storico'), 'index.html ha le sezioni incidenti e storico');
+    assert.ok(presenti.has('incidenti'), 'index.html ha la sezione degli incidenti');
+    assert.ok(presenti.has('storico'), 'index.html ha la sezione dello storico');
     const richieste = [];
     const timer = [];
-    const originali = Object.fromEntries(['document', 'fetch', 'setInterval'].map(n => [n, Object.getOwnPropertyDescriptor(globalThis, n)]));
-    const sostituti = {
+    sostituisciGlobali(t, {
         document: documento,
         fetch: async url => {
             richieste.push(String(url));
             return Response.json(versioni[Math.min(richieste.length, versioni.length) - 1]);
         },
         setInterval: (callback, periodo) => { timer.push({ callback, periodo }); return timer.length; }
-    };
-    for (const [nome, valore] of Object.entries(sostituti)) {
-        Object.defineProperty(globalThis, nome, { configurable: true, writable: true, value: valore });
-    }
-    t.after(() => {
-        for (const [nome, descrittore] of Object.entries(originali)) {
-            if (descrittore) Object.defineProperty(globalThis, nome, descrittore);
-            else delete globalThis[nome];
-        }
     });
 
     const istanza = new URL(MODULO);
     istanza.searchParams.set('us296', `${process.pid}-${Date.now()}-${Math.random()}`);
     await import(istanza.href);
 
-    await attendi('primo disegno della pagina', () => rilevazioneMostrata(nodi) === versioni[0].ultimaRilevazione);
+    await attendiChe(() => rilevazioneMostrata(nodi) === versioni[0].ultimaRilevazione, 'primo disegno della pagina');
     assert.deepEqual(richieste, [sorgente]);
     return { incidenti: nodi.get('incidenti'), storico: nodi.get('storico'), nodi, richieste, timer, sorgente };
 }
@@ -218,7 +201,7 @@ test('CA-02 · sulla pagina già aperta l\'aggiornamento periodico mostra la nuo
     assert.equal(timer[0].periodo, 60_000, 'la pagina si aggiorna ogni minuto');
     const aggiornaPagina = async indice => {
         timer[0].callback();
-        await attendi(`disegno della versione ${indice + 1}`, () => rilevazioneMostrata(nodi) === versioni[indice].ultimaRilevazione);
+        await attendiChe(() => rilevazioneMostrata(nodi) === versioni[indice].ultimaRilevazione, `disegno della versione ${indice + 1}`);
         assert.deepEqual(richieste, Array(indice + 1).fill(sorgente), 'ogni aggiornamento rilegge stato.json');
     };
 

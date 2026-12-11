@@ -6,6 +6,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { NodoFinto } from './supporto/dom-finto.mjs';
+import { ascoltatoriDocumento } from './supporto/ascoltatori-documento.mjs';
+import { attendiGiri, sostituisciGlobali } from './supporto/ambiente.mjs';
 import { EVENTI, pubblica } from '../../main/resources/static/js/eventi-area.js';
 import { initSchedaTrimestrale } from '../../main/resources/static/js/scheda-trimestrale.js';
 
@@ -30,7 +32,7 @@ const INQUADRAMENTO = { luogoNascita: 'Napoli', dataNascita: '1985-08-01', tipol
 const ANAGRAFICA = { nome: 'Marco', cognome: 'Esposito', codiceFiscale: 'SPSMRC85M01F839K' };
 const CHIUSA = { stato: 'CHIUSA', scadenza: null, aperta: false };
 
-const attendi = async () => { for (let i = 0; i < 8; i++) await new Promise(setImmediate); };
+const attendi = () => attendiGiri(8);
 
 /** Il form del frammento con i soli nodi che il modulo cerca, nello stesso ordine. */
 function formScheda(tipo) {
@@ -80,7 +82,6 @@ function paginaScheda(t, tipo, risposte) {
     const vista = Object.assign(new NodoFinto('div', { id: 'scheda-view-inviate' }), { hidden: true });
     const perId = new Map([form, vista, new NodoFinto('div', { id: 'schede-inviate' }),
         new NodoFinto('button', { id: 'scheda-tab-compila' })].map(nodo => [nodo.id, nodo]));
-    const ascoltatori = new Map();
     const documento = {
         getElementById: id => perId.get(id) ?? null,
         createElement: tag => new NodoFinto(tag),
@@ -89,26 +90,17 @@ function paginaScheda(t, tipo, risposte) {
         querySelector: () => null,
         body: new NodoFinto('body'),
         activeElement: null,
-        addEventListener: (nome, gestore) => ascoltatori.set(nome, [...(ascoltatori.get(nome) ?? []), gestore]),
-        dispatchEvent: evento => { for (const gestore of ascoltatori.get(evento.type) ?? []) gestore(evento); return true; }
+        ...ascoltatoriDocumento()
     };
     const chiamate = [];
-    const originali = Object.fromEntries(['document', 'fetch'].map(nome => [nome, Object.getOwnPropertyDescriptor(globalThis, nome)]));
-    Object.defineProperty(globalThis, 'document', { configurable: true, writable: true, value: documento });
-    Object.defineProperty(globalThis, 'fetch', {
-        configurable: true, writable: true,
-        value: async (url, opzioni = {}) => {
+    sostituisciGlobali(t, {
+        document: documento,
+        fetch: async (url, opzioni = {}) => {
             if (url === '/api/auth/csrf') return Response.json({ headerName: 'X-CSRF-TOKEN', token: 'csrf' });
             const metodo = opzioni.method ?? 'GET';
             const corpo = opzioni.body ? JSON.parse(opzioni.body) : undefined;
             chiamate.push({ metodo, url, corpo });
             return risposte[metodo](url, corpo);
-        }
-    });
-    t.after(() => {
-        for (const [nome, descrittore] of Object.entries(originali)) {
-            if (descrittore) Object.defineProperty(globalThis, nome, descrittore);
-            else delete globalThis[nome];
         }
     });
     const iscrizioni = [];

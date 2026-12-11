@@ -5,6 +5,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { NodoFinto } from './supporto/dom-finto.mjs';
+import { sostituisciGlobale } from './supporto/ambiente.mjs';
 import {
     collegaModificaEmail, confermaCambioEmail, confermaRiattivazione, descriviConservazione, sezioneModificaEmail
 } from '../../main/resources/static/js/azioni-account-banco.js';
@@ -12,27 +13,29 @@ import { ErroreHttp } from '../../main/resources/static/js/area-client.js';
 
 const OPT = { id: 'opt-1', nome: 'OPT Alfa', ruolo: 'OPT', stato: 'ATTIVO', email: 'alfa@picus.test' };
 
-test('conservazione: un’OPT entro il periodo ritrova il profilo fino alla data indicata', () => {
-    const testo = descriviConservazione({ ruolo: 'OPT', conservatoFino: '2031-12-07T10:00:00Z', profiloConservato: true });
-    assert.equal(testo, 'Profilo conservato fino al 7 dicembre 2031: riattivata, l’organizzazione lo ritroverà.');
-});
-
-test('conservazione: oltre il periodo l’OPT riparte con il profilo vuoto; per un operatore conta il nuovo accesso', () => {
-    assert.match(descriviConservazione({ ruolo: 'OPT', conservatoFino: '2021-03-01T10:00:00Z', profiloConservato: false }),
-        /finita il 1 marzo 2021: .*sede, foto e referente vuoti/);
-    assert.match(descriviConservazione({ ruolo: 'OPT', profiloConservato: false }), /^La conservazione del profilo è finita: /);
-    assert.equal(descriviConservazione({ ruolo: 'OPT' }), 'Riattivata, l’organizzazione ritroverà il suo profilo.');
-    assert.equal(descriviConservazione({ ruolo: 'OPERATORE' }), 'L’operatore tornerà a entrare con un nuovo accesso.');
-});
-
-test('conservazione: oltre il periodo l’operatore riparte dal solo comune scelto dal Banco', () => {
-    assert.equal(descriviConservazione({ ruolo: 'OPERATORE', conservatoFino: '2021-03-01T10:00:00Z', profiloConservato: false }),
-        'La conservazione dei dati è finita il 1 marzo 2021: riattivato, l’operatore tornerà a entrare con un nuovo '
-        + 'accesso e ripartirà dal solo comune scelto dal Banco.');
-    assert.match(descriviConservazione({ ruolo: 'OPERATORE', profiloConservato: false }),
-        /^La conservazione dei dati è finita: riattivato, /);
-    assert.equal(descriviConservazione({ ruolo: 'OPERATORE', conservatoFino: '2031-12-07T10:00:00Z', profiloConservato: true }),
-        'L’operatore tornerà a entrare con un nuovo accesso.');
+test('conservazione: cosa ritrova l’account riattivato, entro e oltre il periodo, per OPT e operatori', () => {
+    const ENTRO = { conservatoFino: '2031-12-07T10:00:00Z', profiloConservato: true };
+    const OLTRE = { conservatoFino: '2021-03-01T10:00:00Z', profiloConservato: false };
+    const casi = [
+        ['OPT entro il periodo', { ruolo: 'OPT', ...ENTRO },
+            'Profilo conservato fino al 7 dicembre 2031: riattivata, l’organizzazione lo ritroverà.'],
+        ['OPT oltre il periodo', { ruolo: 'OPT', ...OLTRE }, /finita il 1 marzo 2021: .*sede, foto e referente vuoti/],
+        ['OPT oltre il periodo, data ignota', { ruolo: 'OPT', profiloConservato: false },
+            /^La conservazione del profilo è finita: /],
+        ['OPT senza dati di conservazione', { ruolo: 'OPT' }, 'Riattivata, l’organizzazione ritroverà il suo profilo.'],
+        ['operatore senza dati di conservazione', { ruolo: 'OPERATORE' }, 'L’operatore tornerà a entrare con un nuovo accesso.'],
+        ['operatore entro il periodo', { ruolo: 'OPERATORE', ...ENTRO }, 'L’operatore tornerà a entrare con un nuovo accesso.'],
+        ['operatore oltre il periodo', { ruolo: 'OPERATORE', ...OLTRE },
+            'La conservazione dei dati è finita il 1 marzo 2021: riattivato, l’operatore tornerà a entrare con un nuovo '
+            + 'accesso e ripartirà dal solo comune scelto dal Banco.'],
+        ['operatore oltre il periodo, data ignota', { ruolo: 'OPERATORE', profiloConservato: false },
+            /^La conservazione dei dati è finita: riattivato, /]
+    ];
+    for (const [caso, account, atteso] of casi) {
+        const testo = descriviConservazione(account);
+        if (atteso instanceof RegExp) assert.match(testo, atteso, caso);
+        else assert.equal(testo, atteso, caso);
+    }
 });
 
 test('conferme: la domanda ha il nome dell’account e il testo dice cosa succede; «Indietro» è quello predefinito', () => {
@@ -51,14 +54,7 @@ test('conferme: la domanda ha il nome dell’account e il testo dice cosa succed
 
 /** Sezione dell'email di accesso costruita come nel dettaglio dell'account. */
 function scheda(t, { conferma = () => true, chiamata, account = OPT } = {}) {
-    const precedente = Object.getOwnPropertyDescriptor(globalThis, 'document');
-    Object.defineProperty(globalThis, 'document', {
-        value: { activeElement: null, createElement: tag => new NodoFinto(tag) }, configurable: true
-    });
-    t.after(() => {
-        if (precedente) Object.defineProperty(globalThis, 'document', precedente);
-        else delete globalThis.document;
-    });
+    sostituisciGlobale(t, 'document', { activeElement: null, createElement: tag => new NodoFinto(tag) });
     const radice = sezioneModificaEmail();
     const apri = radice.querySelector('button[data-apri-modifica-email]');
     const modulo = radice.querySelector('#account-email-modulo');

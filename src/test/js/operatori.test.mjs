@@ -4,6 +4,7 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { sostituisciGlobale } from './supporto/ambiente.mjs';
 import { avviaOperatori, erroreCodiceFiscale } from '../../main/resources/static/js/operatori.js';
 
 test('sedici lettere o cifre bastano, anche in minuscolo, con spazi o con un carattere di controllo sbagliato', () => {
@@ -40,12 +41,10 @@ function moduloOperatore() {
 }
 
 test('per un operatore esterno la casella «a distanza» non compare e perde la spunta', async t => {
-    const fetchPrecedente = globalThis.fetch;
-    t.after(() => { globalThis.fetch = fetchPrecedente; });
-    globalThis.fetch = async url => {
+    sostituisciGlobale(t, 'fetch', async url => {
         if (url === '/api/catalogo/comuni' || url === '/api/catalogo/misure') return Response.json([]);
         throw new Error('URL imprevisto: ' + url);
-    };
+    });
     const { form, riga, centroPicus } = moduloOperatore();
 
     await avviaOperatori(form);

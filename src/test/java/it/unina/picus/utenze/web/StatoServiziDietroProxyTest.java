@@ -10,12 +10,9 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
 import org.springframework.boot.test.web.server.LocalServerPort;
-import org.springframework.context.annotation.Import;
 
-import it.unina.picus.shared.PostgresqlDiProva;
+import it.unina.picus.shared.IntegrazioneTomcat;
 import it.unina.picus.utenze.web.ProxyDiProva.Inoltro;
 
 /**
@@ -24,8 +21,7 @@ import it.unina.picus.utenze.web.ProxyDiProva.Inoltro;
  * {@code STATO_URL_ACCESSO} predefinito, quindi «Accedi a PICUS» è {@code /login}. Ogni passaggio è una richiesta
  * HTTP vera all'indirizzo pubblico del proxy, senza cookie, e si controlla quale applicazione l'ha ricevuta.
  */
-@SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT, properties = "picus.stato-servizi.url=")
-@Import(PostgresqlDiProva.class)
+@IntegrazioneTomcat
 @DisplayName("#300 · Dal login di PICUS alla pagina di stato dietro il reverse proxy, e ritorno")
 class StatoServiziDietroProxyTest {
     private static final ServizioStatoDiProva SERVIZIO = ServizioStatoDiProva.avvia();

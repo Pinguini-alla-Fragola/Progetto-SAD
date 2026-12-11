@@ -1,14 +1,15 @@
 package it.unina.picus.aggiornamenti.interno.applicazione;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import java.util.function.Supplier;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -28,12 +29,16 @@ import jakarta.servlet.http.HttpSession;
 /**
  * Registro delle connessioni (#440): instradamento per ruolo e per account, fusione dei segnali in attesa, limiti per
  * sessione, per account e totale, rimozione dopo un errore di scrittura, di rete o no, battito e chiusure.
+ *
+ * <p>Per verificare che a un canale non arrivi altro non si aspetta un intervallo fisso: si chiede un battito, che
+ * parte solo se il canale non ha eventi in attesa, e si pretende che sia il prossimo evento ricevuto.</p>
  */
 @Tag("unit")
 @DisplayName("Registro delle connessioni SSE: instradamento, fusione, limiti e chiusure")
 class RegistroConnessioniTest {
 
-    private static final Duration SILENZIO = Duration.ofMillis(300);
+    /** Quanto si aspetta che il registro si liberi della connessione guasta. */
+    private static final Duration ATTESA_MASSIMA = Duration.ofSeconds(5);
 
     private final ControlloSessione controllo = mock(ControlloSessione.class);
     private RegistroConnessioni registro;
@@ -56,7 +61,7 @@ class RegistroConnessioniTest {
 
     @Test
     @DisplayName("All'apertura il primo evento è pronto, così il browser rilegge una volta")
-    void primoEventoPronto() throws Exception {
+    void primoEventoPronto() throws InterruptedException {
         CanaleDiProva canale = apri(banco);
 
         assertThat(canale.prossimo()).isEqualTo(Messaggio.PRONTO);
@@ -64,7 +69,7 @@ class RegistroConnessioniTest {
 
     @Test
     @DisplayName("Un segnale al ruolo raggiunge ogni connessione del ruolo e nessun'altra")
-    void segnalePerRuolo() throws Exception {
+    void segnalePerRuolo() throws InterruptedException {
         CanaleDiProva primo = pronto(banco);
         CanaleDiProva secondo = pronto(altroBanco);
         CanaleDiProva dellaOpt = pronto(opt);
@@ -74,12 +79,12 @@ class RegistroConnessioniTest {
 
         assertThat(primo.prossimo()).isEqualTo(new Messaggio("richieste", richiesta));
         assertThat(secondo.prossimo()).isEqualTo(new Messaggio("richieste", richiesta));
-        assertThat(dellaOpt.arrivatiEntro(SILENZIO)).isEmpty();
+        assertThat(dopoUnBattito(dellaOpt)).isEqualTo(Messaggio.BATTITO);
     }
 
     @Test
     @DisplayName("Un segnale all'account raggiunge tutte le sue schede e nessun altro account")
-    void segnalePerAccount() throws Exception {
+    void segnalePerAccount() throws InterruptedException {
         CanaleDiProva primaScheda = pronto(opt);
         CanaleDiProva secondaScheda = pronto(opt);
         CanaleDiProva estraneo = pronto(operatore);
@@ -88,12 +93,12 @@ class RegistroConnessioniTest {
 
         assertThat(primaScheda.prossimo()).isEqualTo(new Messaggio("notifiche", null));
         assertThat(secondaScheda.prossimo()).isEqualTo(new Messaggio("notifiche", null));
-        assertThat(estraneo.arrivatiEntro(SILENZIO)).isEmpty();
+        assertThat(dopoUnBattito(estraneo)).isEqualTo(Messaggio.BATTITO);
     }
 
     @Test
     @DisplayName("Una connessione che è sia del ruolo sia tra gli account riceve il segnale una volta")
-    void ruoloEAccountSenzaDoppioni() throws Exception {
+    void ruoloEAccountSenzaDoppioni() throws InterruptedException {
         CanaleDiProva canale = pronto(banco);
         UUID richiesta = UUID.randomUUID();
 
@@ -101,12 +106,12 @@ class RegistroConnessioniTest {
                 Destinatari.ruolo(RuoloUtente.BANCO).e(Destinatari.account(banco.accountId())))));
 
         assertThat(canale.prossimo()).isEqualTo(new Messaggio("richieste", richiesta));
-        assertThat(canale.arrivatiEntro(SILENZIO)).isEmpty();
+        assertThat(dopoUnBattito(canale)).isEqualTo(Messaggio.BATTITO);
     }
 
     @Test
     @DisplayName("Durante un invio i segnali si fondono: uno per argomento, senza id se le risorse sono diverse")
-    void segnaliInAttesaFusi() throws Exception {
+    void segnaliInAttesaFusi() throws InterruptedException {
         CanaleDiProva canale = new CanaleDiProva().bloccato();
         registro.apri(banco, new MockHttpSession(), canale);
         canale.attendiScrittura();
@@ -123,19 +128,14 @@ class RegistroConnessioniTest {
 
         assertThat(canale.prossimi(3)).containsExactly(Messaggio.PRONTO,
                 new Messaggio("richieste", null), new Messaggio("contatti", contatto));
-        assertThat(canale.arrivatiEntro(SILENZIO)).isEmpty();
+        assertThat(dopoUnBattito(canale)).isEqualTo(Messaggio.BATTITO);
     }
 
     @Test
     @DisplayName("Oltre 5 flussi nella stessa sessione il più vecchio riceve sostituito e si chiude")
-    void limitePerSessione() throws Exception {
+    void limitePerSessione() throws InterruptedException {
         HttpSession sessione = new MockHttpSession();
-        List<CanaleDiProva> canali = new java.util.ArrayList<>();
-        for (int i = 0; i < 6; i++) {
-            CanaleDiProva canale = new CanaleDiProva();
-            registro.apri(banco, sessione, canale);
-            canali.add(canale);
-        }
+        List<CanaleDiProva> canali = apriFlussi(banco, () -> sessione, 6);
 
         assertThat(canali.getFirst().prossimi(2)).containsExactly(Messaggio.PRONTO, Messaggio.SOSTITUITO);
         assertThat(canali.getFirst().chiuso()).isTrue();
@@ -144,13 +144,8 @@ class RegistroConnessioniTest {
 
     @Test
     @DisplayName("Oltre 10 flussi dello stesso account, in sessioni diverse, il più vecchio riceve sostituito")
-    void limitePerAccount() throws Exception {
-        List<CanaleDiProva> canali = new java.util.ArrayList<>();
-        for (int i = 0; i < 11; i++) {
-            CanaleDiProva canale = new CanaleDiProva();
-            registro.apri(opt, new MockHttpSession(), canale);
-            canali.add(canale);
-        }
+    void limitePerAccount() throws InterruptedException {
+        List<CanaleDiProva> canali = apriFlussi(opt, MockHttpSession::new, 11);
 
         assertThat(canali.getFirst().prossimi(2)).containsExactly(Messaggio.PRONTO, Messaggio.SOSTITUITO);
         assertThat(canali.getFirst().chiuso()).isTrue();
@@ -159,16 +154,14 @@ class RegistroConnessioniTest {
 
     @Test
     @DisplayName("Il flusso sostituito riceve prima i segnali già in attesa, poi sostituito, e nient'altro")
-    void segnaliPrimaDiSostituito() throws Exception {
+    void segnaliPrimaDiSostituito() throws InterruptedException {
         HttpSession sessione = new MockHttpSession();
         CanaleDiProva vecchio = new CanaleDiProva().bloccato();
         registro.apri(banco, sessione, vecchio);
         vecchio.attendiScrittura();
         UUID richiesta = UUID.randomUUID();
         registro.consegna(List.of(segnale(Argomento.RICHIESTE, richiesta, Destinatari.account(banco.accountId()))));
-        for (int i = 0; i < 5; i++) {
-            registro.apri(banco, sessione, new CanaleDiProva());
-        }
+        apriFlussi(banco, () -> sessione, 5);
 
         vecchio.sblocca();
 
@@ -176,14 +169,14 @@ class RegistroConnessioniTest {
                 Messaggio.PRONTO, new Messaggio("richieste", richiesta), Messaggio.SOSTITUITO);
         assertThat(vecchio.chiuso()).isTrue();
         registro.battito();
-        assertThat(vecchio.arrivatiEntro(SILENZIO)).isEmpty();
+        // chiuso il flusso non si scrive più: ciò che non è già arrivato non arriverà
+        assertThat(vecchio.arrivatiEntro(Duration.ZERO)).isEmpty();
     }
 
     @Test
     @DisplayName("Oltre il massimo totale un nuovo flusso si rifiuta e quelli aperti restano")
-    void limiteTotale() throws Exception {
-        registro.stop();
-        registro = registroConLimiti(5, 10, 2);
+    void limiteTotale() {
+        sostituisciRegistro(5, 10, 2);
         CanaleDiProva primo = apri(banco);
         CanaleDiProva secondo = apri(opt);
 
@@ -194,8 +187,8 @@ class RegistroConnessioniTest {
 
     @Test
     @DisplayName("Un errore di rete toglie la connessione senza chiudere il flusso, che dopo l'errore chiude il server")
-    void erroreDiRete() throws Exception {
-        registro = registroConLimiti(5, 10, 1);
+    void erroreDiRete() throws InterruptedException {
+        sostituisciRegistro(5, 10, 1);
         CanaleDiProva rotto = new CanaleDiProva().guasto();
         registro.apri(banco, new MockHttpSession(), rotto);
         rotto.attendiScrittura();
@@ -205,14 +198,14 @@ class RegistroConnessioniTest {
         registro.consegna(List.of(segnale(Argomento.RICHIESTE, null, Destinatari.account(banco.accountId()))));
 
         assertThat(nuovo.prossimo()).isEqualTo(new Messaggio("richieste", null));
-        assertThat(rotto.arrivatiEntro(SILENZIO)).isEmpty();
-        assertThat(rotto.scritture()).isEqualTo(1);
-        assertThat(rotto.apertoAncora()).isTrue();
+        assertThat(rotto.arrivatiEntro(Duration.ZERO)).as("un canale guasto non riceve nulla").isEmpty();
+        assertThat(rotto.scritture()).as("dopo l'errore di rete non si riprova a scrivere").isEqualTo(1);
+        assertThat(rotto.apertoAncora()).as("il flusso lo chiude il server, non l'applicazione").isTrue();
     }
 
     @Test
     @DisplayName("Un errore di scrittura che non è di rete toglie la connessione e chiude il flusso")
-    void erroreDellApplicazione() throws Exception {
+    void erroreDellApplicazione() throws InterruptedException {
         CanaleDiProva difettoso = new CanaleDiProva().difettoso();
         registro.apri(banco, new MockHttpSession(), difettoso);
 
@@ -225,7 +218,7 @@ class RegistroConnessioniTest {
 
     @Test
     @DisplayName("Il battito chiude i flussi delle sessioni scadute in memoria e tiene vivi gli altri")
-    void battito() throws Exception {
+    void battito() throws InterruptedException {
         MockHttpSession scaduta = new MockHttpSession();
         when(controllo.scaduta(any())).thenAnswer(invocazione -> invocazione.getArgument(0) == scaduta);
         CanaleDiProva vivo = pronto(banco);
@@ -240,7 +233,7 @@ class RegistroConnessioniTest {
 
     @Test
     @DisplayName("Fine della sessione: si chiudono i suoi flussi, anche dopo un cambio di identificativo")
-    void fineSessione() throws Exception {
+    void fineSessione() throws InterruptedException {
         MockHttpSession sessione = new MockHttpSession();
         CanaleDiProva dellaSessione = new CanaleDiProva();
         registro.apri(banco, sessione, dellaSessione);
@@ -255,7 +248,7 @@ class RegistroConnessioniTest {
 
     @Test
     @DisplayName("Revoca o cambio delle credenziali: si chiudono tutti i flussi dell'account e solo quelli")
-    void chiusuraPerAccount() throws Exception {
+    void chiusuraPerAccount() throws InterruptedException {
         CanaleDiProva primo = pronto(opt);
         CanaleDiProva secondo = pronto(opt);
         CanaleDiProva altro = pronto(banco);
@@ -269,7 +262,7 @@ class RegistroConnessioniTest {
 
     @Test
     @DisplayName("Allo spegnimento si chiudono i flussi e non se ne aprono altri")
-    void spegnimento() throws Exception {
+    void spegnimento() throws InterruptedException {
         CanaleDiProva aperto = pronto(banco);
 
         registro.stop();
@@ -281,7 +274,7 @@ class RegistroConnessioniTest {
 
     @Test
     @DisplayName("Riavviato dopo una pausa del contesto, il registro riapre i flussi e consegna di nuovo")
-    void riavvioDopoLaPausa() throws Exception {
+    void riavvioDopoLaPausa() throws InterruptedException {
         registro.stop();
         registro.start();
 
@@ -297,6 +290,12 @@ class RegistroConnessioniTest {
         return nuovo;
     }
 
+    /** Ferma il registro creato prima di ogni test e lo sostituisce con uno dai limiti indicati. */
+    private void sostituisciRegistro(int perSessione, int perAccount, int totale) {
+        ferma();
+        registro = registroConLimiti(perSessione, perAccount, totale);
+    }
+
     private CanaleDiProva apri(IdentitaAutenticata identita) {
         CanaleDiProva canale = new CanaleDiProva();
         assertThat(registro.apri(identita, new MockHttpSession(), canale)).isPresent();
@@ -306,12 +305,34 @@ class RegistroConnessioniTest {
     /** Apre appena il registro ha di nuovo posto, cioè quando la connessione guasta lo ha lasciato. */
     private CanaleDiProva apriQuandoLibero(IdentitaAutenticata identita) {
         CanaleDiProva canale = new CanaleDiProva();
-        assertTimeoutPreemptively(Duration.ofSeconds(5), () -> {
-            while (registro.apri(identita, new MockHttpSession(), canale).isEmpty()) {
-                Thread.onSpinWait();
+        long scadenza = System.nanoTime() + ATTESA_MASSIMA.toNanos();
+        while (registro.apri(identita, new MockHttpSession(), canale).isEmpty()) {
+            if (System.nanoTime() > scadenza) {
+                throw new AssertionError("La connessione guasta non ha lasciato il registro");
             }
-        }, "La connessione guasta non ha lasciato il registro");
+            Thread.onSpinWait();
+        }
         return canale;
+    }
+
+    /** Apre {@code quanti} flussi dello stesso account, ognuno nella sessione data dal fornitore. */
+    private List<CanaleDiProva> apriFlussi(IdentitaAutenticata identita, Supplier<HttpSession> sessioni, int quanti) {
+        List<CanaleDiProva> canali = new ArrayList<>();
+        for (int i = 0; i < quanti; i++) {
+            CanaleDiProva canale = new CanaleDiProva();
+            registro.apri(identita, sessioni.get(), canale);
+            canali.add(canale);
+        }
+        return canali;
+    }
+
+    /**
+     * Chiede un battito e restituisce il prossimo evento del canale. Il battito parte solo senza altri eventi in
+     * attesa: se è lui il prossimo evento, al canale non era stato accodato nient'altro.
+     */
+    private Messaggio dopoUnBattito(CanaleDiProva canale) throws InterruptedException {
+        registro.battito();
+        return canale.prossimo();
     }
 
     /** Connessione aperta che ha già ricevuto {@code pronto}. */

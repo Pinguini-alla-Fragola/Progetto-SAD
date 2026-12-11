@@ -108,7 +108,11 @@ export class NodoFinto {
     }
     contains(nodo) { return this === nodo || this.children.some(figlio => figlio.contains?.(nodo)); }
 
-    setAttribute(nome, valore) { this.attributes.set(nome, String(valore)); }
+    setAttribute(nome, valore) {
+        this.attributes.set(nome, String(valore));
+        // Come nel browser, l'attributo class e le classi dell'elemento sono la stessa cosa.
+        if (nome === 'class') this.className = valore;
+    }
     getAttribute(nome) { return this.attributes.get(nome) ?? null; }
     hasAttribute(nome) { return this.attributes.has(nome); }
     removeAttribute(nome) { this.attributes.delete(nome); }
@@ -156,6 +160,10 @@ export class NodoFinto {
     discendenti() {
         return this.children.flatMap(figlio => [figlio, ...(figlio.discendenti?.() ?? [])]);
     }
+
+    /** Messaggio di validità dei campi, come HTMLInputElement.setCustomValidity e validationMessage. */
+    validationMessage = '';
+    setCustomValidity(messaggio) { this.validationMessage = String(messaggio); }
 }
 
 

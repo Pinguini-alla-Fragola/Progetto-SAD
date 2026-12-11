@@ -1,6 +1,7 @@
 package it.unina.picus.utenze.interno.applicazione;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.groups.Tuple.tuple;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
@@ -15,6 +16,7 @@ import java.util.List;
 import java.util.UUID;
 
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.dao.DataAccessResourceFailureException;
 
@@ -28,11 +30,13 @@ import it.unina.picus.utenze.interno.applicazione.ReportImportazioneOpt.Risultat
  * Un errore imprevisto su una riga, per esempio il database non raggiungibile, non toglie al Banco il report: le
  * righe già elaborate restano con il loro esito, la riga in errore e le successive dicono che cosa è successo.
  */
+@Tag("unit")
 @DisplayName("Importazione OPT interrotta da un errore imprevisto: il report arriva comunque")
 class ImportazioneOptInterrottaTest {
 
     private static final IdentitaAutenticata BANCO = new IdentitaAutenticata(UUID.randomUUID(), RuoloUtente.BANCO);
     private static final String INTESTAZIONE = "codice_struttura,nome_opt,comune,email\n";
+    private static final String INVITO_ACCODATO = "Invito di attivazione accodato.";
 
     private final ElaborazioneRigaOpt elaborazione = mock(ElaborazioneRigaOpt.class);
     private final ImportazioneOptService importazione = new ImportazioneOptService(elaborazione, evento -> { });
@@ -40,13 +44,10 @@ class ImportazioneOptInterrottaTest {
     @Test
     @DisplayName("Le righe prima dell'errore restano registrate, quella in errore e le successive sono scartate")
     void reportCompletoDopoUnErroreImprevisto() {
-        when(elaborazione.applica(eq(BANCO.accountId()), anyLong(), any(DatiOpt.class))).thenAnswer(chiamata -> {
-            long numero = chiamata.getArgument(1);
-            if (numero == 3) {
-                throw new DataAccessResourceFailureException("connessione persa con OPT-B e ente-b@picus.test");
-            }
-            return new RisultatoRiga(numero, Esito.CREATA, List.of("Invito di attivazione accodato."));
-        });
+        when(elaborazione.applica(eq(BANCO.accountId()), eq(2L), any(DatiOpt.class)))
+                .thenReturn(new RisultatoRiga(2L, Esito.CREATA, List.of(INVITO_ACCODATO)));
+        when(elaborazione.applica(eq(BANCO.accountId()), eq(3L), any(DatiOpt.class)))
+                .thenThrow(new DataAccessResourceFailureException("connessione persa con OPT-B e ente-b@picus.test"));
         String csv = INTESTAZIONE
                 + "OPT-A,Ente A,napoli,ente-a@picus.test\n"
                 + "OPT-B,Ente B,napoli,ente-b@picus.test\n"
@@ -55,13 +56,15 @@ class ImportazioneOptInterrottaTest {
         ReportImportazioneOpt report = importazione.importa(BANCO,
                 new ByteArrayInputStream(csv.getBytes(StandardCharsets.UTF_8)));
 
-        assertThat(report.righe()).extracting(RisultatoRiga::numeroRiga).containsExactly(2L, 3L, 4L);
-        assertThat(report.righe()).extracting(RisultatoRiga::esito)
-                .containsExactly(Esito.CREATA, Esito.SCARTATA, Esito.SCARTATA);
-        assertThat(report.righe().get(1).motivi()).containsExactly(ImportazioneOptService.ERRORE_IMPREVISTO);
-        assertThat(report.righe().get(2).motivi())
-                .containsExactly("Riga non elaborata: l'importazione si è interrotta alla riga 3.");
+        assertThat(report.righe())
+                .extracting(RisultatoRiga::numeroRiga, RisultatoRiga::esito, RisultatoRiga::motivi)
+                .containsExactly(
+                        tuple(2L, Esito.CREATA, List.of(INVITO_ACCODATO)),
+                        tuple(3L, Esito.SCARTATA, List.of(ImportazioneOptService.ERRORE_IMPREVISTO)),
+                        tuple(4L, Esito.SCARTATA,
+                                List.of("Riga non elaborata: l'importazione si è interrotta alla riga 3.")));
         assertThat(report.righe()).flatExtracting(RisultatoRiga::motivi)
+                .as("i motivi non riportano i dati della riga in errore")
                 .noneMatch(motivo -> motivo.contains("ente-b@picus.test"));
         verify(elaborazione, times(2)).applica(eq(BANCO.accountId()), anyLong(), any(DatiOpt.class));
     }

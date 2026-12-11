@@ -5,6 +5,8 @@ import {
     ACCORPAMENTO, ATTESA_MINIMA, CHIUSURA_NASCOSTA, GUARDIA, PERCORSO_EVENTI, PRIMA_LETTURA_ENTRO, RIPIEGO_DOPO,
     RIPIEGO_OGNI, creaAggiornamenti
 } from '../../main/resources/static/js/aggiornamenti.js';
+import { NodoFinto } from './supporto/dom-finto.mjs';
+import { sostituisciGlobale } from './supporto/ambiente.mjs';
 
 /** EventSource finto: il test sceglie quali eventi arrivano e quando il browser lo chiude. */
 class FlussoFinto extends EventTarget {
@@ -34,60 +36,52 @@ class FlussoFinto extends EventTarget {
     }
 }
 
-class ElementoFinto extends EventTarget {
-    hidden = true;
-    textContent = '';
-
-    constructor(figli = {}) {
-        super();
-        this.figli = figli;
-    }
-
-    querySelector(selettore) {
-        return this.figli[selettore] ?? null;
-    }
-
-    contains(nodo) {
-        return nodo === this || Object.values(this.figli).some(figlio => figlio.contains(nodo));
-    }
-
-    click() {
-        this.dispatchEvent(new Event('click'));
-    }
-
-    focus(opzioni) {
-        this.opzioniFocus = opzioni;
-        this.documento.activeElement = this;
-    }
+/** Nodo con un attributo segnaposto, come quelli che il modulo cerca nella pagina. */
+function conAttributo(attributo) {
+    const nodo = new NodoFinto('div');
+    nodo.setAttribute(attributo, '');
+    return nodo;
 }
 
-function pagina({ visibile = true } = {}) {
-    const ricarica = new ElementoFinto();
-    const avviso = new ElementoFinto({ '[data-aggiornamenti-ricarica]': ricarica });
-    const annuncio = new ElementoFinto();
-    const contenuto = new ElementoFinto();
-    const documento = new EventTarget();
-    for (const elemento of [ricarica, avviso, annuncio, contenuto]) elemento.documento = documento;
-    documento.activeElement = null;
-    documento.visibilityState = visibile ? 'visible' : 'hidden';
-    documento.defaultView = new EventTarget();
-    documento.querySelector = selettore => ({
-        '[data-aggiornamenti-fermi]': avviso, '[data-aggiornamenti-annuncio]': annuncio
-    })[selettore] ?? null;
-    documento.getElementById = id => (id === 'contenuto' ? contenuto : null);
-    documento.mostra = stato => {
-        documento.visibilityState = stato;
-        documento.dispatchEvent(new Event('visibilitychange'));
-    };
+/**
+ * Pagina con l'avviso «Non aggiornato» e il suo «Ricarica», l'annuncio per i lettori di schermo e il contenuto; il
+ * documento è anche quello globale, così il fuoco dato ai nodi si legge in activeElement.
+ */
+function pagina(t, { visibile = true } = {}) {
+    const ricarica = conAttributo('data-aggiornamenti-ricarica');
+    const avviso = conAttributo('data-aggiornamenti-fermi');
+    avviso.hidden = true;
+    avviso.append(ricarica);
+    const annuncio = conAttributo('data-aggiornamenti-annuncio');
+    const contenuto = new NodoFinto('main', { id: 'contenuto' });
+    t.mock.method(contenuto, 'focus');
+    const documento = new NodoFinto('#document');
+    documento.append(avviso, annuncio, contenuto);
+    Object.assign(documento, {
+        activeElement: null,
+        visibilityState: visibile ? 'visible' : 'hidden',
+        defaultView: new EventTarget(),
+        getElementById: id => documento.querySelector('#' + id),
+        mostra: stato => {
+            documento.visibilityState = stato;
+            documento.dispatchEvent(new Event('visibilitychange'));
+        }
+    });
+    sostituisciGlobale(t, 'document', documento);
     return { documento, avviso, annuncio, ricarica, contenuto };
 }
+
+const clic = nodo => nodo.dispatchEvent(new Event('click'));
+
+/** Un'assenza dalla scheda più breve di quella che chiude il flusso. */
+const ASSENZA_BREVE = CHIUSURA_NASCOSTA / 12;
 
 /** Aggiornamenti con flussi finti, timer finti e una sessione che risponde come chiede il test. */
 function prepara(t, { visibile = true, sessione = async () => ({ nonLette: 0 }) } = {}) {
     t.mock.timers.enable({ apis: ['setTimeout', 'setInterval'] });
     const flussi = [];
     const verifiche = [];
-    const parti = pagina({ visibile });
+    const parti = pagina(t, { visibile });
     const aggiornamenti = creaAggiornamenti({
         documento: parti.documento,
         apri: percorso => {
@@ -389,7 +383,7 @@ test('il ritorno sulla scheda con il flusso ancora aperto rilegge solo le viste 
         await collega(t, ultimo(), vista, fragile);
 
         documento.mostra('hidden');
-        await avanza(t, 5_000);
+        await avanza(t, ASSENZA_BREVE);
         documento.mostra('visible');
         await avanza(t, ACCORPAMENTO);
         assert.equal(flussi.length, 1, 'il flusso è ancora quello di prima');
@@ -404,7 +398,7 @@ test('il ritorno sulla scheda con il flusso ancora aperto rilegge solo le viste 
         assert.equal(fragile.letture.length, 2, 'recuperata ancora: la lettura precedente non era riuscita');
 
         documento.mostra('hidden');
-        await avanza(t, 5_000);
+        await avanza(t, ASSENZA_BREVE);
         ultimo().invia('richieste');
         documento.mostra('visible');
         await avanza(t, ACCORPAMENTO);
@@ -483,7 +477,7 @@ test('«sostituito» passa subito al ripiego e riapre il flusso al ritorno della
     assert.equal(flussi.length, 2, 'si riapre quando la scheda torna in primo piano');
 
     ultimo().invia('sostituito');
-    ricarica.click();
+    clic(ricarica);
     assert.equal(flussi.length, 3, '«Ricarica» riapre subito');
     await avanza(t, ACCORPAMENTO);
     assert.ok(vista.letture.length >= 2, '«Ricarica» rilegge le viste');
@@ -519,12 +513,13 @@ test('«Ricarica» usato con la tastiera sparisce con l’avviso e il focus pass
     assert.equal(avviso.hidden, false);
 
     ricarica.focus();
-    ricarica.click();
+    clic(ricarica);
     ultimo().invia('pronto');
     await avanza(t, ACCORPAMENTO);
     assert.equal(avviso.hidden, true);
     assert.equal(documento.activeElement, contenuto);
-    assert.deepEqual(contenuto.opzioniFocus, { preventScroll: true }, 'la pagina non scorre');
+    assert.deepEqual(contenuto.focus.mock.calls.map(chiamata => chiamata.arguments), [[{ preventScroll: true }]],
+        'la pagina non scorre');
     assert.equal(annuncio.textContent, 'La pagina torna ad aggiornarsi da sola.');
 });
 
@@ -557,7 +552,7 @@ test('con la sessione terminata si ferma tutto, senza avviso e senza altri tenta
     assert.equal(flussi.length, 1);
     assert.equal(avviso.hidden, true);
     assert.equal(vista.letture.length, 0);
-    ricarica.click();
+    clic(ricarica);
     assert.equal(flussi.length, 1);
 });
 
@@ -641,7 +636,7 @@ test('le viste sanno se rileggono per un riallineamento, per un segnale o per «
         await avanza(t, ACCORPAMENTO);
         ultimo().invia('richieste');
         await avanza(t, ACCORPAMENTO);
-        ricarica.click();
+        clic(ricarica);
         await avanza(t, ACCORPAMENTO);
         assert.deepEqual(occasioni, [
             { chiesta: false, segnale: false, automatica: true, rilancia: true, collegato: true },
@@ -667,7 +662,7 @@ test('le viste sanno se il flusso è collegato: nel ripiego dopo «sostituito» 
         await avanza(t, ACCORPAMENTO);
         await avanza(t, RIPIEGO_OGNI);
         await avanza(t, ACCORPAMENTO);
-        ricarica.click();
+        clic(ricarica);
         await avanza(t, ACCORPAMENTO);
         ultimo().invia('pronto');
         await avanza(t, ACCORPAMENTO);

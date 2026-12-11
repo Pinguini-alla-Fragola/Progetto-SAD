@@ -9,8 +9,8 @@ import java.net.InetSocketAddress;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
-import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -18,6 +18,9 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 
@@ -48,16 +51,23 @@ class RiconoscimentoRizzoPiiTest {
             {"t":" per il trasporto"}],"anonymized_text":"La misura serve a [FULLNAME_1] per il trasporto",
             "mapping":{},"n_entities":1}""";
 
+    /** Timeout breve dei casi in cui il servizio non risponde: basta che scada, non serve aspettare oltre. */
+    private static final Duration TIMEOUT_BREVE = Duration.ofMillis(100);
+    private static final Risposta NESSUNA_RISPOSTA = new Risposta(200, RISPOSTA, true, false);
+
     private final JsonMapper json = JsonMapper.builder().build();
     private final AtomicReference<String> ricevuto = new AtomicReference<>();
     private final AtomicReference<Risposta> risposta = new AtomicReference<>(new Risposta(200, RISPOSTA));
     private final AtomicReference<Risposta> salute = new AtomicReference<>(new Risposta(200, "{\"status\":\"ok\"}"));
     private HttpServer server;
 
-    /** Risposta del servizio di prova; senza lunghezza il corpo è inviato a blocchi. */
-    private record Risposta(int stato, String corpo, long attesaMillis, boolean senzaLunghezza) {
+    /**
+     * Risposta del servizio di prova. Senza risposta lo scambio resta aperto e il client scade senza che il servizio
+     * debba attendere; senza lunghezza il corpo è inviato a blocchi.
+     */
+    private record Risposta(int stato, String corpo, boolean senzaRisposta, boolean senzaLunghezza) {
         Risposta(int stato, String corpo) {
-            this(stato, corpo, 0, false);
+            this(stato, corpo, false, false);
         }
     }
 
@@ -80,10 +90,8 @@ class RiconoscimentoRizzoPiiTest {
     }
 
     private static void invia(HttpExchange scambio, Risposta attesa) throws IOException {
-        try {
-            Thread.sleep(attesa.attesaMillis());
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
+        if (attesa.senzaRisposta()) {
+            return;
         }
         byte[] corpo = attesa.corpo().getBytes(StandardCharsets.UTF_8);
         scambio.getResponseHeaders().add("Content-Type", "application/json");
@@ -161,12 +169,12 @@ class RiconoscimentoRizzoPiiTest {
     @Test
     @DisplayName("Timeout: invio rifiutato, nel log il motivo e mai la descrizione")
     void timeout(CapturedOutput log) {
-        risposta.set(new Risposta(200, RISPOSTA, 1_500, false));
+        risposta.set(NESSUNA_RISPOSTA);
 
-        assertThatThrownBy(() -> client(Duration.ofMillis(300)).scomponi(DESCRIZIONE))
+        assertThatThrownBy(() -> client(TIMEOUT_BREVE).scomponi(DESCRIZIONE))
                 .isInstanceOf(OscuramentoNonDisponibileException.class)
                 .hasMessageNotContaining("Mario");
-        assertThat(log.getAll()).contains("nessuna risposta entro 300 ms").doesNotContain("Mario", "trasporto");
+        assertThat(log.getAll()).contains("nessuna risposta entro 100 ms").doesNotContain("Mario", "trasporto");
     }
 
     @Test
@@ -179,22 +187,26 @@ class RiconoscimentoRizzoPiiTest {
         assertThat(log.getAll()).contains("servizio non raggiungibile").doesNotContain("Mario");
     }
 
-    @Test
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("risposteNonValide")
     @DisplayName("Errore del servizio, corpo illeggibile o null, senza segmenti o senza lunghezza: invio rifiutato")
-    void risposteNonValide(CapturedOutput log) {
-        for (Risposta nonValida : List.of(new Risposta(503, "{\"error\":\"loading\"}"),
-                new Risposta(200, "Mario Rossi non è JSON"),
-                new Risposta(200, "null"),
-                new Risposta(200, "{\"segments\":[]}"),
-                new Risposta(200, "{\"segments\":[{\"label\":\"FULLNAME\"}]}"),
-                new Risposta(200, "{\"segments\":[null]}"),
-                new Risposta(200, RISPOSTA, 0, true))) {
-            risposta.set(nonValida);
-            assertThatThrownBy(() -> client().scomponi(DESCRIZIONE))
-                    .as("risposta %s", nonValida)
-                    .isInstanceOf(OscuramentoNonDisponibileException.class);
-        }
+    void risposteNonValide(String caso, Risposta nonValida, CapturedOutput log) {
+        risposta.set(nonValida);
+
+        assertThatThrownBy(() -> client().scomponi(DESCRIZIONE)).isInstanceOf(OscuramentoNonDisponibileException.class);
         assertThat(log.getAll()).doesNotContain("Mario", "trasporto");
+    }
+
+    static Stream<Arguments> risposteNonValide() {
+        return Stream.of(
+                Arguments.of("errore del servizio", new Risposta(503, "{\"error\":\"loading\"}")),
+                Arguments.of("corpo illeggibile", new Risposta(200, "Mario Rossi non è JSON")),
+                Arguments.of("corpo null", new Risposta(200, "null")),
+                Arguments.of("senza segmenti", new Risposta(200, "{\"segments\":[]}")),
+                Arguments.of("segmento senza segnaposto",
+                        new Risposta(200, "{\"segments\":[{\"label\":\"FULLNAME\"}]}")),
+                Arguments.of("segmento null", new Risposta(200, "{\"segments\":[null]}")),
+                Arguments.of("senza lunghezza", new Risposta(200, RISPOSTA, false, true)));
     }
 
     @Test
@@ -216,18 +228,29 @@ class RiconoscimentoRizzoPiiTest {
     }
 
     @Test
-    @DisplayName("Modello in caricamento, servizio lento o spento: non disponibile, con il motivo nel log")
-    void nonDisponibile(CapturedOutput log) {
+    @DisplayName("Modello in caricamento: non disponibile, con il motivo nel log")
+    void nonDisponibileInCaricamento(CapturedOutput log) {
         salute.set(new Risposta(503, "{\"status\":\"loading\"}"));
+
         assertThat(client().disponibile()).isFalse();
         assertThat(log.getAll()).contains("non disponibile: risposta HTTP 503");
+    }
 
-        salute.set(new Risposta(200, "{}", 1_500, false));
-        assertThat(client(Duration.ofMillis(300)).disponibile()).isFalse();
-        assertThat(log.getAll()).contains("non disponibile: nessuna risposta entro 300 ms");
+    @Test
+    @DisplayName("Servizio lento: non disponibile, con il motivo nel log")
+    void nonDisponibileLento(CapturedOutput log) {
+        salute.set(NESSUNA_RISPOSTA);
 
+        assertThat(client(TIMEOUT_BREVE).disponibile()).isFalse();
+        assertThat(log.getAll()).contains("non disponibile: nessuna risposta entro 100 ms");
+    }
+
+    @Test
+    @DisplayName("Servizio spento: non disponibile, con il motivo nel log")
+    void nonDisponibileSpento(CapturedOutput log) {
         var spento = client();
         server.stop(0);
+
         assertThat(spento.disponibile()).isFalse();
         assertThat(log.getAll()).contains("non disponibile: servizio non raggiungibile");
     }

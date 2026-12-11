@@ -3,12 +3,14 @@ package it.unina.picus.utenze.interno.dominio;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 /** Forma del codice fiscale di un operatore: sedici lettere o cifre, senza verificare il carattere di controllo. */
+@Tag("unit")
 @DisplayName("Codice fiscale dell'operatore: solo la forma")
 class CodiceFiscaleTest {
 
@@ -38,13 +40,15 @@ class CodiceFiscaleTest {
         assertThat(CodiceFiscale.valido(codice)).isFalse();
     }
 
-    @Test
+    @ParameterizedTest(name = "«{0}»: {1}")
+    @CsvSource(nullValues = "NULLO", delimiter = '|', value = {
+            "NULLO|Inserisci il codice fiscale",
+            "''|Inserisci il codice fiscale",
+            "RSSMRA80-01F839W|Usa solo lettere e numeri",
+            "12345678903|Servono 16 caratteri tra lettere e numeri: ne hai scritti 11"
+    })
     @DisplayName("Il messaggio dice che cosa correggere: il campo vuoto, poi i caratteri, poi quanti ne mancano")
-    void errore() {
-        assertThat(CodiceFiscale.errore(null)).isEqualTo("Inserisci il codice fiscale");
-        assertThat(CodiceFiscale.errore("")).isEqualTo("Inserisci il codice fiscale");
-        assertThat(CodiceFiscale.errore("RSSMRA80-01F839W")).isEqualTo("Usa solo lettere e numeri");
-        assertThat(CodiceFiscale.errore("12345678903"))
-                .isEqualTo("Servono 16 caratteri tra lettere e numeri: ne hai scritti 11");
+    void errore(String codice, String messaggio) {
+        assertThat(CodiceFiscale.errore(codice)).isEqualTo(messaggio);
     }
 }

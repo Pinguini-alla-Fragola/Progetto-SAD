@@ -3,6 +3,7 @@ package it.unina.picus.utenze.interno.applicazione;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.SoftAssertions.assertSoftly;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyLong;
@@ -22,11 +23,15 @@ import java.time.ZoneOffset;
 import java.util.Base64;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.ArgumentCaptor;
 import org.springframework.test.util.ReflectionTestUtils;
 
@@ -61,8 +66,12 @@ import it.unina.picus.utenze.interno.persistenza.UserHandlePasskeyRepository;
 class ConfermaPasskeyTest {
 
     private static final Instant ORA = Instant.parse("2026-12-07T02:00:00Z");
+    private static final Duration DURATA_SFIDA = Duration.ofMinutes(5);
+    private static final long CONTATORE_ATTUALE = 4L;
+    private static final long CONTATORE_NUOVO = 5L;
     private static final UUID ACCOUNT = UUID.fromString("00000000-0000-0000-0000-0000000000c1");
     private static final UUID ALTRO_ACCOUNT = UUID.fromString("00000000-0000-0000-0000-0000000000d2");
+    private static final IdentitaAutenticata BANCO = new IdentitaAutenticata(ACCOUNT, RuoloUtente.BANCO);
     private static final ByteArray USER_HANDLE = new ByteArray(new byte[32]);
     private static final ByteArray ID_CREDENZIALE = new ByteArray(new byte[16]);
     private static final String HANDLE = USER_HANDLE.getBase64Url();
@@ -74,9 +83,8 @@ class ConfermaPasskeyTest {
     private final UserHandlePasskeyRepository handles = mock(UserHandlePasskeyRepository.class);
     private final Clock clock = Clock.fixed(ORA, ZoneOffset.UTC);
     private final ServizioConfermaPasskey servizio = new ServizioConfermaPasskey(
-            new CerimonieWebAuthn(rp, clock, Duration.ofMinutes(5)), new RegolePasskey(accounts, passkey, handles, clock),
+            new CerimonieWebAuthn(rp, clock, DURATA_SFIDA), new RegolePasskey(accounts, passkey, handles, clock),
             accounts, passkey, handles);
-    private final IdentitaAutenticata identita = new IdentitaAutenticata(ACCOUNT, RuoloUtente.BANCO);
 
     @BeforeEach
     void preparaAccountAttivo() {
@@ -87,28 +95,36 @@ class ConfermaPasskeyTest {
     void disponibileSoloConAlmenoUnaPasskey() {
         when(passkey.countByAccountId(ACCOUNT)).thenReturn(0L, 2L);
 
-        assertThat(servizio.disponibile(null)).isFalse();
-        assertThat(servizio.disponibile(ACCOUNT)).isFalse();
-        assertThat(servizio.disponibile(ACCOUNT)).isTrue();
+        assertThat(servizio.disponibile(null)).as("senza account").isFalse();
+        assertThat(servizio.disponibile(ACCOUNT)).as("nessuna passkey").isFalse();
+        assertThat(servizio.disponibile(ACCOUNT)).as("due passkey").isTrue();
     }
 
     @Test
-    void senzaPasskeyLaConfermaNonParte() {
-        assertMotivo(() -> servizio.avviaConferma(identita), Motivo.NON_TROVATA);
+    void senzaUserHandleLaConfermaNonParte() {
+        assertMotivo(() -> servizio.avviaConferma(BANCO), Motivo.NON_TROVATA);
+        verifyNoInteractions(rp);
+    }
 
+    @Test
+    void conUserHandleMaSenzaPasskeyLaConfermaNonParte() {
         when(handles.findById(ACCOUNT)).thenReturn(Optional.of(new UserHandlePasskeyJpa(ACCOUNT, HANDLE)));
         when(passkey.countByAccountId(ACCOUNT)).thenReturn(0L);
-        assertMotivo(() -> servizio.avviaConferma(identita), Motivo.NON_TROVATA);
+
+        assertMotivo(() -> servizio.avviaConferma(BANCO), Motivo.NON_TROVATA);
         verifyNoInteractions(rp);
     }
 
     @Test
     void unAccountNonAttivoNonAvviaLaConferma() {
-        AccountJpa revocato = account();
-        revocato.revoca(Instant.parse("2026-12-01T10:00:00Z"));
-        when(accounts.findById(ACCOUNT)).thenReturn(Optional.of(revocato));
+        when(accounts.findById(ACCOUNT)).thenReturn(Optional.of(revocato()));
 
-        assertThatThrownBy(() -> servizio.avviaConferma(identita)).isInstanceOf(AccessoNegatoException.class);
+        assertThatThrownBy(() -> servizio.avviaConferma(BANCO)).isInstanceOf(AccessoNegatoException.class);
+        verifyNoInteractions(rp);
+    }
+
+    @Test
+    void senzaIdentitaLaConfermaNonParte() {
         assertThatThrownBy(() -> servizio.avviaConferma(null)).isInstanceOf(AccessoNegatoException.class);
         verifyNoInteractions(rp);
     }
@@ -119,33 +135,43 @@ class ConfermaPasskeyTest {
         when(passkey.countByAccountId(ACCOUNT)).thenReturn(1L);
         when(rp.startAssertion(any(StartAssertionOptions.class))).thenReturn(richiesta());
 
-        SfidaPasskey sfida = servizio.avviaConferma(identita);
+        SfidaPasskey sfida = servizio.avviaConferma(BANCO);
 
         ArgumentCaptor<StartAssertionOptions> opzioni = ArgumentCaptor.forClass(StartAssertionOptions.class);
         verify(rp).startAssertion(opzioni.capture());
-        assertThat(opzioni.getValue().getUserHandle()).contains(USER_HANDLE);
-        assertThat(opzioni.getValue().getUserVerification()).contains(UserVerificationRequirement.REQUIRED);
-        assertThat(opzioni.getValue().getTimeout()).contains(Duration.ofMinutes(5).toMillis());
-        assertThat(sfida.accountId()).isEqualTo(ACCOUNT);
-        assertThat(sfida.scadenza()).isEqualTo(ORA.plus(Duration.ofMinutes(5)));
-        assertThat(sfida.opzioni()).contains("\"publicKey\"");
+        StartAssertionOptions inviate = opzioni.getValue();
+        assertSoftly(s -> {
+            s.assertThat(inviate.getUserHandle()).as("user handle").contains(USER_HANDLE);
+            s.assertThat(inviate.getUserVerification()).as("verifica dell'utente")
+                    .contains(UserVerificationRequirement.REQUIRED);
+            s.assertThat(inviate.getTimeout()).as("timeout").contains(DURATA_SFIDA.toMillis());
+            s.assertThat(sfida.accountId()).as("account della sfida").isEqualTo(ACCOUNT);
+            s.assertThat(sfida.scadenza()).as("scadenza della sfida").isEqualTo(ORA.plus(DURATA_SFIDA));
+            s.assertThat(sfida.opzioni()).as("opzioni per il browser").contains("\"publicKey\"");
+        });
     }
 
-    @Test
-    void sfidaAssenteScadutaODiUnAltroAccountNonInterroganoLaLibreria() throws Exception {
-        var scaduta = new SfidaPasskey("{}", "{}", ACCOUNT, null, ORA.minusSeconds(1));
-        var altrui = new SfidaPasskey("{}", "{}", ALTRO_ACCOUNT, null, ORA.plusSeconds(60));
-        var dAccesso = new SfidaPasskey("{}", "{}", null, null, ORA.plusSeconds(60));
+    static Stream<Arguments> confermeRespinteSenzaLibreria() {
         var valida = new SfidaPasskey("{}", "{}", ACCOUNT, null, ORA.plusSeconds(60));
+        return Stream.of(
+                Arguments.of("sfida assente", BANCO, null, risposta()),
+                Arguments.of("sfida scaduta", BANCO, new SfidaPasskey("{}", "{}", ACCOUNT, null, ORA.minusSeconds(1)),
+                        risposta()),
+                Arguments.of("sfida di un altro account", BANCO,
+                        new SfidaPasskey("{}", "{}", ALTRO_ACCOUNT, null, ORA.plusSeconds(60)), risposta()),
+                Arguments.of("sfida d'accesso", BANCO, new SfidaPasskey("{}", "{}", null, null, ORA.plusSeconds(60)),
+                        risposta()),
+                Arguments.of("identita assente", null, valida, risposta()),
+                Arguments.of("risposta assente", BANCO, valida, null),
+                Arguments.of("risposta troppo lunga", BANCO, valida,
+                        "x".repeat(CerimonieWebAuthn.LUNGHEZZA_MAX_RISPOSTA + 1)));
+    }
 
-        assertNonRiuscita(() -> servizio.concludiConferma(identita, null, risposta()));
-        assertNonRiuscita(() -> servizio.concludiConferma(identita, scaduta, risposta()));
-        assertNonRiuscita(() -> servizio.concludiConferma(identita, altrui, risposta()));
-        assertNonRiuscita(() -> servizio.concludiConferma(identita, dAccesso, risposta()));
-        assertNonRiuscita(() -> servizio.concludiConferma(null, valida, risposta()));
-        assertNonRiuscita(() -> servizio.concludiConferma(identita, valida, null));
-        assertNonRiuscita(() -> servizio.concludiConferma(identita, valida,
-                "x".repeat(CerimonieWebAuthn.LUNGHEZZA_MAX_RISPOSTA + 1)));
+    @ParameterizedTest(name = "{0}: conferma respinta senza interrogare la libreria")
+    @MethodSource("confermeRespinteSenzaLibreria")
+    void sfidaOConfermaNonValideNonInterroganoLaLibreria(String caso, IdentitaAutenticata chi, SfidaPasskey sfida,
+            String risposta) throws Exception {
+        assertNonRiuscita(() -> servizio.concludiConferma(chi, sfida, risposta));
         verify(rp, never()).finishAssertion(any());
     }
 
@@ -154,7 +180,7 @@ class ConfermaPasskeyTest {
         verificaRiuscita();
         when(passkey.findByCredentialId(CREDENZIALE)).thenReturn(Optional.of(passkeyDi(ALTRO_ACCOUNT)));
 
-        assertNonRiuscita(() -> servizio.concludiConferma(identita, sfida(), risposta()));
+        assertNonRiuscita(() -> servizio.concludiConferma(BANCO, sfida(), risposta()));
         verify(passkey, never()).registraUso(anyString(), anyLong(), any(), anyBoolean(), anyBoolean());
     }
 
@@ -162,11 +188,9 @@ class ConfermaPasskeyTest {
     void unAccountNonPiuAttivoNonConferma() throws Exception {
         verificaRiuscita();
         when(passkey.findByCredentialId(CREDENZIALE)).thenReturn(Optional.of(passkeyDi(ACCOUNT)));
-        AccountJpa revocato = account();
-        revocato.revoca(Instant.parse("2026-12-01T10:00:00Z"));
-        when(accounts.findById(ACCOUNT)).thenReturn(Optional.of(revocato));
+        when(accounts.findById(ACCOUNT)).thenReturn(Optional.of(revocato()));
 
-        assertNonRiuscita(() -> servizio.concludiConferma(identita, sfida(), risposta()));
+        assertNonRiuscita(() -> servizio.concludiConferma(BANCO, sfida(), risposta()));
         verify(passkey, never()).registraUso(anyString(), anyLong(), any(), anyBoolean(), anyBoolean());
     }
 
@@ -174,11 +198,12 @@ class ConfermaPasskeyTest {
     void laConfermaRiuscitaAggiornaIlContatoreSoloSeAvanza() throws Exception {
         verificaRiuscita();
         when(passkey.findByCredentialId(CREDENZIALE)).thenReturn(Optional.of(passkeyDi(ACCOUNT)));
-        when(passkey.registraUso(eq(CREDENZIALE), eq(5L), eq(ORA), anyBoolean(), anyBoolean())).thenReturn(1, 0);
+        when(passkey.registraUso(eq(CREDENZIALE), eq(CONTATORE_NUOVO), eq(ORA), anyBoolean(), anyBoolean()))
+                .thenReturn(1, 0);
 
-        assertThatCode(() -> servizio.concludiConferma(identita, sfida(), risposta())).doesNotThrowAnyException();
+        assertThatCode(() -> servizio.concludiConferma(BANCO, sfida(), risposta())).doesNotThrowAnyException();
         // Un uso concorrente ha già portato avanti il contatore: il secondo è respinto.
-        assertNonRiuscita(() -> servizio.concludiConferma(identita, sfida(), risposta()));
+        assertNonRiuscita(() -> servizio.concludiConferma(BANCO, sfida(), risposta()));
     }
 
     @Test
@@ -187,7 +212,7 @@ class ConfermaPasskeyTest {
         when(rp.finishAssertion(any(FinishAssertionOptions.class))).thenReturn(esito);
         when(esito.isSuccess()).thenReturn(false);
 
-        assertNonRiuscita(() -> servizio.concludiConferma(identita, sfida(), risposta()));
+        assertNonRiuscita(() -> servizio.concludiConferma(BANCO, sfida(), risposta()));
         verify(passkey, never()).findByCredentialId(anyString());
     }
 
@@ -199,12 +224,12 @@ class ConfermaPasskeyTest {
         when(rp.finishAssertion(any(FinishAssertionOptions.class))).thenReturn(esito);
         when(esito.isSuccess()).thenReturn(true);
         when(esito.isSignatureCounterValid()).thenReturn(true);
-        when(esito.getSignatureCount()).thenReturn(5L);
+        when(esito.getSignatureCount()).thenReturn(CONTATORE_NUOVO);
         when(esito.getCredential()).thenReturn(RegisteredCredential.builder()
                 .credentialId(ID_CREDENZIALE)
                 .userHandle(USER_HANDLE)
                 .publicKeyCose(new ByteArray(new byte[8]))
-                .signatureCount(4)
+                .signatureCount(CONTATORE_ATTUALE)
                 .build());
     }
 
@@ -233,7 +258,7 @@ class ConfermaPasskeyTest {
     }
 
     private static PasskeyJpa passkeyDi(UUID accountId) {
-        return new PasskeyJpa(accountId, CREDENZIALE, "chiave", 4, "Telefono", ORA.minusSeconds(3600));
+        return new PasskeyJpa(accountId, CREDENZIALE, "chiave", CONTATORE_ATTUALE, "Telefono", ORA.minusSeconds(3600));
     }
 
     private static AccountJpa account() {
@@ -241,6 +266,12 @@ class ConfermaPasskeyTest {
         account.attivaConPassword("hash");
         ReflectionTestUtils.setField(account, "id", ACCOUNT);
         return account;
+    }
+
+    private static AccountJpa revocato() {
+        AccountJpa revocato = account();
+        revocato.revoca(Instant.parse("2026-12-01T10:00:00Z"));
+        return revocato;
     }
 
     private static void assertNonRiuscita(ThrowingCallable codice) {

@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import it.unina.picus.utenze.web.ContenutoAiuto.PaginaAiuto;
 import it.unina.picus.utenze.web.ContenutoAiuto.Pubblicazione;
 import it.unina.picus.utenze.web.ContenutoAiuto.VoceAiuto;
 
@@ -47,12 +48,10 @@ class ContenutoAiutoTest {
     @Test
     @DisplayName("La pagina del manuale ha titolo, template e data dell'ultimo aggiornamento")
     void paginaDelManuale() {
-        assertThat(ContenutoAiuto.pagina("manuale")).hasValueSatisfying(pagina -> {
-            assertThat(pagina.titolo()).isEqualTo("Manuale d’uso");
-            assertThat(pagina.vista()).isEqualTo("aiuto/manuale");
-            assertThat(pagina.pubblicazione()).isEqualTo(new Pubblicazione(LocalDate.of(2026, 12, 7)));
-            assertThat(pagina.pubblicazione().dataEstesa()).isEqualTo("7 dicembre 2026");
-        });
+        assertThat(ContenutoAiuto.pagina("manuale")).contains(
+                new PaginaAiuto("Manuale d’uso", "aiuto/manuale", new Pubblicazione(LocalDate.of(2026, 12, 7))));
+        assertThat(ContenutoAiuto.pagina("manuale").orElseThrow().pubblicazione().dataEstesa())
+                .isEqualTo("7 dicembre 2026");
     }
 
     @ParameterizedTest(name = "«{0}»")
@@ -67,11 +66,12 @@ class ContenutoAiutoTest {
     @DisplayName("Ogni voce pubblicata apre una pagina e il suo template esiste: nessun collegamento inattivo")
     void vociPubblicateRaggiungibili() {
         assertThat(ContenutoAiuto.VOCI).filteredOn(VoceAiuto::pubblicata).isNotEmpty().allSatisfy(voce -> {
-            assertThat(voce.indirizzo()).matches("/aiuto/[a-z-]+");
+            assertThat(voce.indirizzo()).as("indirizzo della voce").matches("/aiuto/[a-z-]+");
             String nome = voce.indirizzo().substring("/aiuto/".length());
             assertThat(ContenutoAiuto.pagina(nome)).hasValueSatisfying(pagina -> {
-                assertThat(pagina.titolo()).isEqualTo(voce.titolo());
-                assertThat(getClass().getResource("/templates/" + pagina.vista() + ".html")).isNotNull();
+                assertThat(pagina.titolo()).as("titolo della pagina").isEqualTo(voce.titolo());
+                assertThat(getClass().getResource("/templates/" + pagina.vista() + ".html")).as("template")
+                        .isNotNull();
             });
         });
     }

@@ -4,7 +4,8 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { NodoFinto } from './supporto/dom-finto.mjs';
+import { NodoFinto } from '../../../../src/test/js/supporto/dom-finto.mjs';
+import { sostituisciGlobale, sostituisciGlobali } from '../../../../src/test/js/supporto/ambiente.mjs';
 import { avviaPagina, dataOra, disegna, finestra, rilevazioneScaduta } from '../../main/resources/static/stato/stato.js';
 
 const ADESSO = Date.parse('2026-12-05T08:05:00Z');
@@ -41,12 +42,7 @@ function pagina() {
 }
 
 function conDocumento(t) {
-    const originale = Object.getOwnPropertyDescriptor(globalThis, 'document');
-    Object.defineProperty(globalThis, 'document', { configurable: true, writable: true, value: { createElement: tag => new NodoFinto(tag), createElementNS: (_, tag) => new NodoFinto(tag) } });
-    t.after(() => {
-        if (originale) Object.defineProperty(globalThis, 'document', originale);
-        else delete globalThis.document;
-    });
+    sostituisciGlobale(t, 'document', { createElement: tag => new NodoFinto(tag), createElementNS: (_, tag) => new NodoFinto(tag) });
 }
 
 test('gli orari italiani non ripetono il fuso, gli altri lo indicano; un fuso non valido ricade su quello italiano', () => {
@@ -175,7 +171,7 @@ test('archivi illeggibili: la pagina dice che incidenti e manutenzioni non sono 
     assert.equal(p.storico.children.at(-1).textContent, 'Le manutenzioni concluse non sono disponibili in questo momento.');
 });
 
-test('dati non disponibili: messaggio al primo caricamento, ultimi dati conservati dopo', async t => {
+test('dati non disponibili al primo caricamento: messaggio, collegamento all’accesso e pagina non più occupata', async t => {
     const nodi = new Map();
     const parte = nome => { if (!nodi.has(nome)) nodi.set(nome, new NodoFinto('div')); return nodi.get(nome); };
     const documento = {
@@ -185,16 +181,7 @@ test('dati non disponibili: messaggio al primo caricamento, ultimi dati conserva
         addEventListener() {}
     };
     let risposta = () => new Response(null, { status: 503 });
-    const originali = Object.fromEntries(['document', 'fetch', 'setInterval'].map(n => [n, Object.getOwnPropertyDescriptor(globalThis, n)]));
-    for (const [nome, valore] of Object.entries({ document: documento, fetch: async () => risposta(), setInterval: () => 0 })) {
-        Object.defineProperty(globalThis, nome, { configurable: true, writable: true, value: valore });
-    }
-    t.after(() => {
-        for (const [nome, descrittore] of Object.entries(originali)) {
-            if (descrittore) Object.defineProperty(globalThis, nome, descrittore);
-            else delete globalThis[nome];
-        }
-    });
+    sostituisciGlobali(t, { document: documento, fetch: async () => risposta(), setInterval: () => 0 });
 
     await avviaPagina(documento);
     assert.equal(parte('riepilogo-testo').textContent, 'Stato non disponibile');
