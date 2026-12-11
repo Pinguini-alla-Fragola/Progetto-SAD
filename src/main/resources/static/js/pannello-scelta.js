@@ -52,15 +52,28 @@ export function testoEtichetta(controllo) {
 
 /**
  * Nasconde il controllo originale senza toglierlo dal modulo: resta con nome, valore e validazione, fuori dall'ordine
- * del Tab e dai lettori di schermo; se riceve il fuoco (un clic sulla sua etichetta, un errore del server) lo passa al
- * controllo nuovo.
+ * del Tab e dai lettori di schermo; se riceve il fuoco (per esempio da un errore del server) lo passa al controllo nuovo.
+ * Il clic sulla sua etichetta esegue {@code attiva}, che di norma dà il fuoco al controllo nuovo.
  */
-export function nascondiOriginale(originale, sostituto) {
+export function nascondiOriginale(originale, sostituto, attiva = () => sostituto().focus()) {
     originale.classList.add('sel-originale');
     originale.tabIndex = -1;
     originale.setAttribute('aria-hidden', 'true');
     originale.addEventListener('focus', () => sostituto().focus());
+    // Il clic su un'etichetta attiva il suo controllo: sarebbe l'originale nascosto, e il browser aprirebbe il menu o il
+    // calendario del sistema, minuscolo, attaccato a un elemento di un pixel. Il clic va invece al componente di PICUS.
+    for (const etichetta of originale.labels ?? []) {
+        etichetta.addEventListener('click', evento => {
+            const interattivo = evento.target.closest?.(INTERATTIVI);
+            if (evento.defaultPrevented || (interattivo && interattivo !== originale)) return;
+            evento.preventDefault();
+            attiva();
+        });
+    }
 }
+
+/** Gli elementi che dentro un'etichetta ricevono il clic da soli, senza attivare il controllo dell'etichetta. */
+const INTERATTIVI = 'button, input, select, textarea, a[href], [tabindex]:not([tabindex="-1"]), [contenteditable]';
 
 /**
  * Tiene il componente allineato quando il codice cambia valore al controllo originale senza eventi: il setter di

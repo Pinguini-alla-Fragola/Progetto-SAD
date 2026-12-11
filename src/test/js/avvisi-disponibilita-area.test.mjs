@@ -168,6 +168,42 @@ test('«Sono disponibile» invia la risposta, sposta la domanda tra le risposte 
     assert.equal(doc.activeElement?.id, 'titolo-risposte', 'il fuoco va al titolo delle risposte');
 });
 
+test('dopo una risposta il fuoco va alla domanda che prende il suo posto, senza far saltare la pagina', async t => {
+    const { box, doc } = installaDocumento(t);
+    serverFinto(t, {
+        avvisi: ['k1', 'k2', 'k3'].map((id, i) => avviso('RICHIESTA_DISPONIBILITA', id, `2026-10-0${i + 1}T08:00:00Z`)),
+        contatti: ['k1', 'k2', 'k3'].map((id, i) => dettaglio(id, 'IN_ATTESA', { inviatoIl: `2026-10-0${i + 1}T08:00:00Z` }))
+    });
+    const { caricaAvvisi } = await modulo();
+    await caricaAvvisi();
+    const titoloDi = id => box.querySelector(`[data-contatto="${id}"] .domanda-titolo`);
+    // Le righe si ridisegnano a ogni lettura: si osservano focus e scorrimento di tutti i nodi.
+    const fuochi = [];
+    const scorrimenti = [];
+    const focus = NodoFinto.prototype.focus;
+    t.mock.method(NodoFinto.prototype, 'focus', function (opzioni) { fuochi.push([this.textContent, opzioni]); focus.call(this); });
+    t.mock.method(NodoFinto.prototype, 'scrollIntoView', function (opzioni) { scorrimenti.push([this.textContent, opzioni]); });
+    const rispondiA = async (id, indice) => {
+        await box.querySelector(`[data-contatto="${id}"]`).querySelectorAll('button')[indice].dispatch('click');
+        await prossimoGiro();
+    };
+
+    // k2 è in mezzo: il suo posto lo prende k3.
+    await rispondiA('k2', 0);
+    assert.equal(doc.activeElement, titoloDi('k3'), 'il fuoco va alla domanda successiva');
+
+    // k3 è l'ultima: resta la precedente.
+    await rispondiA('k3', 1);
+    assert.equal(doc.activeElement, titoloDi('k1'), 'senza una successiva il fuoco va alla precedente');
+    assert.deepEqual(fuochi, [['Ascolto k3', { preventScroll: true }], ['Ascolto k1', { preventScroll: true }]]);
+    assert.deepEqual(scorrimenti, [['Ascolto k3', { block: 'nearest' }], ['Ascolto k1', { block: 'nearest' }]],
+        'la domanda resta in vista, senza salti');
+
+    // Nessuna domanda aperta: il titolo delle risposte.
+    await rispondiA('k1', 0);
+    assert.equal(doc.activeElement?.id, 'titolo-risposte');
+});
+
 test('la risposta arrivata durante il polling non viene coperta dalla lettura partita prima', async t => {
     const { box, doc } = installaDocumento(t);
     let trattenuta = null;

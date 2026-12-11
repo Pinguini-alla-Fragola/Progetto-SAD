@@ -81,6 +81,11 @@ body[data-area] { --sidebar-width: 14rem; --workspace-gutter: 1.5rem; }
 @media (max-width: 660px) {
     body:has(.barra-schede) { --schede-spazio: .5rem; padding-bottom: calc(4.5rem + env(safe-area-inset-bottom)); }
     body:has(.barra-schede) :is(.sidebar-toggle, .area-nav, .sidebar-backdrop) { display: none; }
+    /* Il fuoco portato dalla tastiera o da scrollIntoView si ferma sopra la barra, non sotto. */
+    html:has(.barra-schede) { scroll-padding-bottom: calc(4.5rem + env(safe-area-inset-bottom)); }
+    /* Mentre si scrive la barra lascia il posto alla tastiera e ai suggerimenti che si aprono sotto il campo, come
+       l’elenco dei comuni; torna quando il campo perde il fuoco. Il padding del body resta: la pagina non si sposta. */
+    body:has(:is(input:not([type="checkbox"], [type="radio"], [type="button"], [type="submit"], [type="reset"], [type="file"], [type="range"], [type="color"]), textarea):not([readonly], [disabled]):focus) .barra-schede { display: none; }
     .barra-schede { position: fixed; inset: auto 0 0; z-index: 30; display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column;
         padding: var(--schede-spazio) .25rem max(var(--schede-spazio), env(safe-area-inset-bottom) - .5rem);
         background: var(--color-chrome); box-shadow: 0 -1px 0 color-mix(in srgb, var(--color-on-blue) 18%, transparent); }
@@ -122,7 +127,6 @@ body[data-area] { --sidebar-width: 14rem; --workspace-gutter: 1.5rem; }
 /* A destra della testata: il pulsante del centro notifiche, poi il cerchio con le iniziali. Ogni pulsante apre il
    pannello che lo segue, agganciato sotto di lui da pannello-testata.js. */
 .testata-destra, .testata-azioni { display: flex; align-items: center; gap: .75rem; min-width: 0; }
-.testata-azioni { gap: .5rem; }
 .testata-pulsante { display: inline-grid; place-items: center; flex: none; width: 2.5rem; height: 2.5rem; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--color-primary); cursor: pointer; transition: background-color .16s ease-out, box-shadow .16s ease-out; }
 .testata-pulsante:hover { background: var(--color-mist); }
 .testata-pulsante:has(+ .pannello-testata:popover-open) { box-shadow: 0 0 0 .1875rem var(--color-slate-300); }
@@ -196,8 +200,9 @@ body[data-area] { --sidebar-width: 14rem; --workspace-gutter: 1.5rem; }
 
 /* Centro notifiche (#384): campanella con le non lette, pannello più largo del menu. Testata e filtri restano in
    vista mentre l'elenco scorre; una notifica non letta ha il punto e il titolo in grassetto. */
+/* Il contatore parte dal centro della campanella e cresce verso destra: anche «99+» lascia vedere l'icona. */
 .testata-campanella { position: relative; }
-.campanella-contatore { position: absolute; top: .125rem; right: 0; min-width: 1.125rem; height: 1.125rem; padding: 0 .3125rem; border-radius: 999px; background: var(--color-accent); color: var(--color-on-accent); box-shadow: 0 0 0 2px var(--color-white); font: 700 .6875rem/1.125rem var(--font-ui); font-variant-numeric: tabular-nums; text-align: center; pointer-events: none; }
+.campanella-contatore { position: absolute; top: 0; left: calc(50% + .125rem); min-width: 1.125rem; height: 1.125rem; padding: 0 .3125rem; border-radius: 999px; background: var(--color-accent); color: var(--color-on-accent); box-shadow: 0 0 0 2px var(--color-white); font: 700 .6875rem/1.125rem var(--font-ui); font-variant-numeric: tabular-nums; text-align: center; pointer-events: none; }
 /* Aggiornamenti automatici fermi (#441): la pillola compare solo mentre il flusso del server è giù. Sul telefono resta
    l'icona di «Ricarica»; i testi restano per i lettori di schermo. */
 .aggiornamenti-fermi { display: flex; align-items: center; gap: .125rem; flex: none; margin: 0; padding: 0 0 0 .75rem; border-radius: 999px; background: var(--color-warning-bg); color: var(--color-warning); font: 600 .8125rem/1.2 var(--font-ui); white-space: nowrap; }
