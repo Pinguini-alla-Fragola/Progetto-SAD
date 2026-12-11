@@ -66,7 +66,8 @@ class StatoServiziDietroProxyTest {
         assertThat(pagina.headers().allValues("Set-Cookie")).as("cookie").isEmpty();
 
         List<String> risorse = PaginaHtml.di(pagina.body()).risorse();
-        assertThat(risorse).contains("stato.css", "stato.js", "stato.json");
+        assertThat(risorse).extracting(risorsa -> URI.create(risorsa).getPath())
+            .contains("stato.css", "stato.js", "stato.json");
         for (String risorsa : risorse) {
             URI indirizzo = pagina.uri().resolve(risorsa);
             assertThat(browser.apri(indirizzo).statusCode()).as("%s dalla pagina (%s)", risorsa, indirizzo)
