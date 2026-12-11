@@ -2,7 +2,6 @@ package it.unina.picus.monitoraggio.interno.applicazione;
 
 import java.time.Clock;
 import java.time.Instant;
-import java.time.LocalDate;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -25,14 +24,14 @@ import it.unina.picus.monitoraggio.interno.dominio.SchedaSintesi;
 import it.unina.picus.monitoraggio.interno.dominio.TipoScheda;
 import it.unina.picus.monitoraggio.interno.dominio.Trimestre;
 import it.unina.picus.monitoraggio.interno.dominio.VersioneScheda;
-import it.unina.picus.shared.OraDiRoma;
 import it.unina.picus.utenze.api.AnagraficheOperatoriApi;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 
 /**
  * Compilazione della scheda trimestrale da parte di operatori e OPT: modulo, primo invio e rettifiche. Ogni account
- * invia una sola scheda per trimestre concluso; l'operatore la invia con l'anagrafica registrata dal Banco, che resta
- * quella dell'invio anche se il profilo cambia dopo.
+ * invia una sola scheda per trimestre, e per la prima volta solo per l'ultimo concluso: un trimestre precedente mai
+ * inviato non si rendiconta più, uno già inviato si rettifica nella finestra aperta dal Banco. L'operatore invia con
+ * l'anagrafica registrata dal Banco, che resta quella dell'invio anche se il profilo cambia dopo.
  */
 @Service
 public class CompilazioneSchede {
@@ -42,32 +41,38 @@ public class CompilazioneSchede {
     private final AnagraficheOperatoriApi anagrafiche;
     private final AvvisoSchedeComplete avviso;
     private final SegnaliMonitoraggio segnali;
+    private final CalendarioMonitoraggio calendario;
     private final Clock orologio;
 
     CompilazioneSchede(ArchivioSchede archivio, FinestreRettifica finestre, AnagraficheOperatoriApi anagrafiche,
-            AvvisoSchedeComplete avviso, SegnaliMonitoraggio segnali, Clock orologio) {
+            AvvisoSchedeComplete avviso, SegnaliMonitoraggio segnali, CalendarioMonitoraggio calendario,
+            Clock orologio) {
         this.archivio = archivio;
         this.finestre = finestre;
         this.anagrafiche = anagrafiche;
         this.avviso = avviso;
         this.segnali = segnali;
+        this.calendario = calendario;
         this.orologio = orologio;
     }
 
     /**
      * @param attore identità verificata di un operatore o di un'OPT
-     * @param scelto trimestre da compilare; {@code null} per l'ultimo concluso
+     * @param scelto trimestre da compilare o da riaprire; {@code null} per l'ultimo concluso
      * @return modulo del trimestre, con la scheda già inviata se c'è
      * @throws SecurityException se l'attore non è un operatore o un'OPT
-     * @throws DatiSchedaNonValidiException se il trimestre non è ancora concluso
+     * @throws DatiSchedaNonValidiException se il trimestre non è concluso, oppure se è precedente all'ultimo concluso
+     *         e l'account non ne ha inviato la scheda
      */
     @Transactional(readOnly = true)
     public ModuloScheda modulo(IdentitaAutenticata attore, Trimestre scelto) {
         TipoScheda tipo = RegoleAccessoMonitoraggio.verificaCompilatore(attore);
         Instant adesso = orologio.instant();
-        LocalDate oggi = oggi(adesso);
-        Trimestre trimestre = scelto == null ? Trimestre.ultimoConcluso(oggi) : scelto.verificaConcluso(oggi);
+        Trimestre trimestre = scelto == null ? calendario.ultimoConcluso() : calendario.concluso(scelto);
         Optional<Scheda> inviata = archivio.delTrimestre(attore.accountId(), trimestre);
+        if (inviata.isEmpty()) {
+            calendario.compilabile(trimestre);
+        }
         Anagrafica anagrafica = null;
         Inquadramento inquadramento = null;
         if (tipo == TipoScheda.OPERATORE) {
@@ -77,12 +82,12 @@ public class CompilazioneSchede {
                     .orElse(null);
         }
         return new ModuloScheda(tipo, trimestre, anagrafica, inquadramento, inviata.orElse(null),
-                DisponibilitaRettifica.di(finestre.regole(tipo).finestra(), adesso), Trimestre.primo(),
-                Trimestre.ultimoConcluso(oggi));
+                DisponibilitaRettifica.di(finestre.regole(tipo).finestra(), adesso), calendario.ultimoConcluso(),
+                archivio.trimestriPerAutore(attore.accountId()));
     }
 
     /**
-     * Registra la scheda di un trimestre concluso. Due invii concorrenti dello stesso account per lo stesso trimestre
+     * Registra la scheda dell'ultimo trimestre concluso. Due invii concorrenti dello stesso account per lo stesso trimestre
      * non registrano due schede: il secondo riceve un conflitto.
      *
      * @param attore identità verificata di un operatore o di un'OPT
@@ -90,7 +95,7 @@ public class CompilazioneSchede {
      * @param ricevuti dati della scheda
      * @return la scheda registrata
      * @throws SecurityException se l'attore non è un operatore o un'OPT
-     * @throws DatiSchedaNonValidiException se il trimestre non è concluso o i dati non rispettano le regole
+     * @throws DatiSchedaNonValidiException se il trimestre non è l'ultimo concluso o i dati non rispettano le regole
      * @throws ConflittoMonitoraggioException se all'operatore manca il codice fiscale
      * @throws it.unina.picus.monitoraggio.interno.dominio.SchedaGiaInviataException se il trimestre ha già una scheda
      */
@@ -98,9 +103,8 @@ public class CompilazioneSchede {
     public Scheda invia(IdentitaAutenticata attore, Trimestre trimestre, DatiRicevuti ricevuti) {
         TipoScheda tipo = RegoleAccessoMonitoraggio.verificaCompilatore(attore);
         Instant adesso = orologio.instant();
-        LocalDate oggi = oggi(adesso);
-        trimestre.verificaConcluso(oggi);
-        DatiScheda dati = RegoleScheda.verifica(tipo, ricevuti, oggi);
+        calendario.compilabile(trimestre);
+        DatiScheda dati = RegoleScheda.verifica(tipo, ricevuti, calendario.oggi());
         Anagrafica anagrafica = tipo == TipoScheda.OPERATORE ? anagraficaCompleta(attore.accountId()) : null;
         Scheda scheda = new Scheda(new SchedaSintesi(UUID.randomUUID(), attore.accountId(), tipo, trimestre, adesso,
                 VersioneScheda.PRIMO_INVIO), anagrafica, dati);
@@ -143,13 +147,9 @@ public class CompilazioneSchede {
             throw new ConflittoMonitoraggioException(
                     "La scheda è stata rettificata dopo che l'hai aperta: riaprila per vedere i dati in vigore.");
         }
-        archivio.rettifica(schedaId, RegoleScheda.verifica(tipo, ricevuti, oggi(adesso)), adesso);
+        archivio.rettifica(schedaId, RegoleScheda.verifica(tipo, ricevuti, calendario.oggi()), adesso);
         segnali.scheda(schedaId, sintesi.autoreId());
         return archivio.cerca(schedaId).orElseThrow();
-    }
-
-    private static LocalDate oggi(Instant adesso) {
-        return LocalDate.ofInstant(adesso, OraDiRoma.FUSO);
     }
 
     private Anagrafica anagraficaDelProfilo(UUID operatoreId) {

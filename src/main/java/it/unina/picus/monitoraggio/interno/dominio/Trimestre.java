@@ -22,6 +22,8 @@ public record Trimestre(int anno, int numero) implements Comparable<Trimestre> {
     public static final int ANNO_MASSIMO = 2100;
 
     private static final String NON_CONCLUSO = "Scegli un trimestre già concluso.";
+    private static final String NON_COMPILABILE =
+            "Si compila solo il trimestre appena concluso: i trimestri precedenti non si possono più inviare.";
     private static final List<String> MESI = List.of("GENNAIO - FEBBRAIO - MARZO", "APRILE - MAGGIO - GIUGNO",
             "LUGLIO - AGOSTO - SETTEMBRE", "OTTOBRE - NOVEMBRE - DICEMBRE");
 
@@ -90,6 +92,22 @@ public record Trimestre(int anno, int numero) implements Comparable<Trimestre> {
     public Trimestre verificaConcluso(LocalDate oggi) {
         if (!concluso(oggi)) {
             throw new DatiSchedaNonValidiException(NON_CONCLUSO, Map.of("trimestre", NON_CONCLUSO));
+        }
+        return this;
+    }
+
+    /**
+     * Il solo trimestre che si invia per la prima volta è l'ultimo concluso: uno precedente, mai inviato, non si
+     * rendiconta più; quelli già inviati si rettificano soltanto, nella finestra aperta dal Banco.
+     *
+     * @param oggi giorno corrente a Roma
+     * @return questo trimestre, se è l'ultimo concluso
+     * @throws DatiSchedaNonValidiException sul campo {@code trimestre} se non è concluso o è precedente all'ultimo
+     */
+    public Trimestre verificaCompilabile(LocalDate oggi) {
+        verificaConcluso(oggi);
+        if (!equals(ultimoConcluso(oggi))) {
+            throw new DatiSchedaNonValidiException(NON_COMPILABILE, Map.of("trimestre", NON_COMPILABILE));
         }
         return this;
     }
