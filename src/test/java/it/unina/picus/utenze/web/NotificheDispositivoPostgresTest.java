@@ -231,7 +231,7 @@ class NotificheDispositivoPostgresTest {
     }
 
     @Test
-    @DisplayName("Il testo porta misura, comune, appuntamento, oggetto e allegati, mai il testo della comunicazione")
+    @DisplayName("Il testo porta misura, comune, appuntamento e allegati, mai oggetto e testo della comunicazione")
     void testoConIDettagli() throws Exception {
         Account banco = client.nuovoAccount("BANCO");
         String token = "dettagli-" + banco.id();
@@ -245,7 +245,7 @@ class NotificheDispositivoPostgresTest {
         transazioni.executeWithoutResult(stato -> {
             jdbc.update("""
                     insert into comunicazioni (id, mittente_id, titolo, testo, tipo_destinatari, inviata_il, genere)
-                    values (?, ?, 'Chiusura del magazzino dal 24 al 27 dicembre', 'Testo riservato a PICUS',
+                    values (?, ?, 'Pacco per Maria Esposito, tel. 333 000 0000', 'Testo riservato a PICUS',
                             'TUTTE_LE_OPT', now(), 'COMUNICAZIONE')
                     """, comunicazione, banco.id());
             for (String nome : List.of("orari.pdf", "mappa.png")) {
@@ -271,10 +271,13 @@ class NotificheDispositivoPostgresTest {
 
         List<AvvisoDispositivo> avvisi = postino.attesi(token, 3);
         assertThat(avvisi).extracting(AvvisoDispositivo::testo).containsExactlyInAnyOrder(
-                "Chiusura del magazzino dal 24 al 27 dicembre\nCon 2 allegati.",
+                "Con 2 allegati.\nTocca per leggerla in PICUS.",
                 "Appuntamento giovedì 19 dicembre 2030 alle 10:30\nAccoglienza e ascolto · Pozzuoli.",
                 "Tutti gli operatori hanno inviato la scheda del 3° trimestre " + anno + ".");
-        assertThat(avvisi).allSatisfy(avviso -> assertThat(avviso.testo()).doesNotContain("riservato"));
+        assertThat(avvisi).as("l'oggetto scritto dal Banco e il testo restano fuori dal messaggio per Firebase")
+                .allSatisfy(avviso -> assertThat(List.of(avviso.titolo(), avviso.testo(), avviso.indirizzo()))
+                        .noneMatch(campo -> campo.contains("Esposito") || campo.contains("333")
+                                || campo.contains("riservato")));
         assertThat(avvisi).allSatisfy(avviso -> assertThat(avviso.avvenutaIl()).isBefore(avviso.scadenza()));
     }
 

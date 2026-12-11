@@ -32,10 +32,10 @@ class AvvisoDispositivoTest {
     private static final UUID RICHIESTA = UUID.fromString("00000000-0000-0000-0000-0000000000a1");
     private static final UUID CONTATTO = UUID.fromString("00000000-0000-0000-0000-0000000000c1");
     private static final UUID COMUNICAZIONE = UUID.fromString("00000000-0000-0000-0000-0000000000d1");
-    private static final Dettagli PRATICA = new Dettagli("Accoglienza e ascolto", "F799", null, null, 0);
+    private static final Dettagli PRATICA = new Dettagli("Accoglienza e ascolto", "F799", null, 0);
     /** Giovedì 17 dicembre 2026 alle 10:30 di Roma. */
     private static final Dettagli CON_APPUNTAMENTO = new Dettagli("Accoglienza e ascolto", "F799",
-            Instant.parse("2026-12-17T09:30:00Z"), null, 0);
+            Instant.parse("2026-12-17T09:30:00Z"), 0);
 
     @ParameterizedTest(name = "{0} ha un titolo e un testo")
     @EnumSource(value = TipoAvviso.class, mode = EnumSource.Mode.EXCLUDE, names = "RISPOSTA_TARDIVA")
@@ -171,7 +171,7 @@ class AvvisoDispositivoTest {
     @Test
     @DisplayName("Un appuntamento di un altro anno mostra anche l'anno")
     void appuntamentoNellAnnoDopo() {
-        var gennaio = new Dettagli("Accoglienza e ascolto", "F799", Instant.parse("2027-01-07T08:00:00Z"), null, 0);
+        var gennaio = new Dettagli("Accoglienza e ascolto", "F799", Instant.parse("2027-01-07T08:00:00Z"), 0);
 
         assertThat(testo(TipoAvviso.ACCORDO_CONFERMATO, gennaio, RuoloUtente.OPT))
                 .startsWith("Appuntamento giovedì 7 gennaio 2027 alle 09:00\n");
@@ -180,7 +180,7 @@ class AvvisoDispositivoTest {
     @Test
     @DisplayName("Senza comune nel catalogo o senza misura resta quello che c'è, senza separatori vuoti")
     void dettagliParziali() {
-        var soloComune = new Dettagli(null, "F799", null, null, 0);
+        var soloComune = new Dettagli(null, "F799", null, 0);
 
         assertThat(AvvisoDispositivo.di(conDettagli(TipoAvviso.RISPOSTA_DISPONIBILE, PRATICA), RuoloUtente.BANCO,
                 VALIDITA, null).testo()).isEqualTo("Accoglienza e ascolto\nPuoi assegnargli la richiesta.");
@@ -189,15 +189,14 @@ class AvvisoDispositivoTest {
     }
 
     @Test
-    @DisplayName("Comunicazioni e promemoria mostrano l'oggetto e, se ci sono, gli allegati")
-    void oggettoEAllegati() {
-        assertThat(testo(TipoAvviso.COMUNICAZIONE_RICEVUTA, comunicazione("Chiusura del magazzino", 2),
-                RuoloUtente.OPT)).isEqualTo("Chiusura del magazzino\nCon 2 allegati.");
-        assertThat(testo(TipoAvviso.COMUNICAZIONE_RICEVUTA, comunicazione("  Orari\n di  dicembre ", 1),
-                RuoloUtente.OPERATORE)).isEqualTo("Orari di dicembre\nCon 1 allegato.");
-        assertThat(testo(TipoAvviso.PROMEMORIA_RICEVUTO,
-                comunicazione("Promemoria scheda trimestrale – 4º trimestre 2026", 0), RuoloUtente.OPERATORE))
-                .isEqualTo("Promemoria scheda trimestrale – 4º trimestre 2026");
+    @DisplayName("Comunicazioni e promemoria mostrano gli allegati, se ci sono, e rimandano a PICUS per il resto")
+    void allegati() {
+        assertThat(testo(TipoAvviso.COMUNICAZIONE_RICEVUTA, comunicazione(2), RuoloUtente.OPT))
+                .isEqualTo("Con 2 allegati.\nTocca per leggerla in PICUS.");
+        assertThat(testo(TipoAvviso.COMUNICAZIONE_RICEVUTA, comunicazione(1), RuoloUtente.OPERATORE))
+                .isEqualTo("Con 1 allegato.\nTocca per leggerla in PICUS.");
+        assertThat(testo(TipoAvviso.PROMEMORIA_RICEVUTO, comunicazione(0), RuoloUtente.OPERATORE))
+                .isEqualTo("Tocca per leggerlo in PICUS.");
     }
 
     @Test
@@ -215,12 +214,12 @@ class AvvisoDispositivoTest {
                 dettagli.comuneCodice() == null ? null : "Pozzuoli").testo();
     }
 
-    private static Dettagli comunicazione(String oggetto, int allegati) {
-        return new Dettagli(null, null, null, oggetto, allegati);
+    private static Dettagli comunicazione(int allegati) {
+        return new Dettagli(null, null, null, allegati);
     }
 
     private static NotificaDaInviare conDettagli(TipoAvviso tipo, Dettagli dettagli) {
-        boolean comunicazione = dettagli.oggetto() != null;
+        boolean comunicazione = tipo == TipoAvviso.COMUNICAZIONE_RICEVUTA || tipo == TipoAvviso.PROMEMORIA_RICEVUTO;
         return new NotificaDaInviare(UUID.randomUUID(), UUID.randomUUID(), tipo, ORA, false,
                 comunicazione ? null : RICHIESTA, null, comunicazione ? COMUNICAZIONE : null, null, null, dettagli);
     }

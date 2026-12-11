@@ -89,8 +89,8 @@ class InvioNotificheDispositiviTest {
     @Test
     @DisplayName("Il comune della pratica si legge dal catalogo una volta per giro e finisce nel testo")
     void nomeDelComune() {
-        var dettagli = new Dettagli("Accoglienza e ascolto", "G964", null, null, 0);
-        var ignoto = new Dettagli("Tutela legale", "Z999", null, null, 0);
+        var dettagli = new Dettagli("Accoglienza e ascolto", "G964", null, 0);
+        var ignoto = new Dettagli("Tutela legale", "Z999", null, 0);
         when(catalogo.cercaComuni(any())).thenReturn(Map.of("G964", new Comune("G964", "Pozzuoli")));
         when(coda.prendi(InvioNotificheDispositivi.NOTIFICHE_PER_GIRO)).thenReturn(List.of(
                 notifica(TipoAvviso.RISPOSTA_DISPONIBILE, dettagli), notifica(TipoAvviso.RISPOSTA_DISPONIBILE, dettagli),
