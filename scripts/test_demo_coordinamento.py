@@ -15,9 +15,21 @@ import doctor
 import terminale
 
 
+def valori_opzione(comando, opzione):
+    """Valori passati a un'opzione ripetibile di Compose, nell'ordine del comando."""
+    return [comando[i + 1] for i, parola in enumerate(comando) if parola == opzione]
+
+
 def file_compose(comando):
     """Elenca i file passati con -f, nell'ordine in cui Compose li unisce."""
-    return [comando[i + 1] for i, parola in enumerate(comando) if parola == "-f"]
+    return valori_opzione(comando, "-f")
+
+
+class TerminaleSimulato(StringIO):
+    """Uscita o ingresso che si presenta come un terminale interattivo."""
+
+    def isatty(self):
+        return True
 
 
 class FileCompose(unittest.TestCase):
@@ -37,8 +49,7 @@ class FileCompose(unittest.TestCase):
         comando = self.comando(demo=True, mailpit=True, oscuramento=True)
         self.assertEqual(
             file_compose(comando), ["docker-compose.yml", "docker-compose.demo.yml", "docker-compose.mailpit.yml"])
-        profili = [comando[i + 1] for i, parola in enumerate(comando) if parola == "--profile"]
-        self.assertEqual(profili, ["oscuramento"])
+        self.assertEqual(valori_opzione(comando, "--profile"), ["oscuramento"])
 
     def test_progetto_compose_dedicato(self):
         comando = self.comando(demo=True)
@@ -62,7 +73,6 @@ class FileCompose(unittest.TestCase):
         self.assertEqual([chiamata.args[0][-2:] for chiamata in self.run.call_args_list],
                          [["stop", "mailpit"], ["stop", "picus-oscuramento"]])
 
-
     def test_arresto_demo_include_tutti_i_profili_e_mailpit(self):
         with redirect_stdout(StringIO()):
             self.assertEqual(demo.arresta_picus(doctor.ConfigurazioneCompose(demo=True, oscuramento=False)), 0)
@@ -70,6 +80,7 @@ class FileCompose(unittest.TestCase):
         self.assertIn("docker-compose.mailpit.yml", file_compose(comando))
         self.assertEqual(comando[-5:], ["--profile", "*", "down", "--timeout", "45"])
         self.assertNotIn("--volumes", comando)
+
 
 class FixtureCoordinamento(unittest.TestCase):
     """La fixture della demo si applica una sola volta per volume (#497)."""
@@ -88,9 +99,10 @@ class FixtureCoordinamento(unittest.TestCase):
         self.assertIn("picus_demo.fixture where nome = 'coordinamento-v1'", prima)
         self.assertIn("as carica_coordinamento", prima)
         for istruzione in ("insert into", "update ", "raise exception"):
-            self.assertNotIn(istruzione, prima)
-            self.assertNotIn(istruzione, gia_caricata)
-            self.assertIn(istruzione, applicazione)
+            with self.subTest(istruzione=istruzione):
+                self.assertNotIn(istruzione, prima)
+                self.assertNotIn(istruzione, gia_caricata)
+                self.assertIn(istruzione, applicazione)
         self.assertTrue(applicazione.rstrip().endswith("insert into picus_demo.fixture (nome) values ('coordinamento-v1');"))
         self.assertEqual(gia_caricata.split("\n")[-3:], ["\\endif", "commit;", ""])
 
@@ -105,7 +117,8 @@ class FixtureCoordinamento(unittest.TestCase):
         self.assertIn("senza_marcatore and not gia_inizializzato as carica_coordinamento", prima)
         self.assertIn("senza_marcatore and gia_inizializzato as registra_volume_esistente", prima)
         for istruzione in ("update ", "raise exception", "catalogo_", "utenze_"):
-            self.assertNotIn(istruzione, registrazione)
+            with self.subTest(istruzione=istruzione):
+                self.assertNotIn(istruzione, registrazione)
         self.assertEqual([riga for riga in registrazione.splitlines() if not riga.startswith("\\echo")],
                          ["insert into picus_demo.fixture (nome) values ('coordinamento-v1');"])
 
@@ -126,11 +139,12 @@ class Avvio(unittest.TestCase):
         self.assertFalse(dati_fittizi)
 
     def test_default_da_script_e_opzioni_demo(self):
-        with mock.patch.object(demo.sys, "stdin", StringIO()):
-            self.assertEqual(demo.leggi_scelte(["--detach"]).configurazione, doctor.ConfigurazioneCompose())
-            self.assertEqual(demo.leggi_scelte(["--mailpit"]).configurazione,
-                             doctor.ConfigurazioneCompose(demo=True, mailpit=True))
-            self.assertTrue(demo.leggi_scelte(["--dati-fittizi"]).configurazione.demo)
+        casi = {"--detach": doctor.ConfigurazioneCompose(),
+                "--mailpit": doctor.ConfigurazioneCompose(demo=True, mailpit=True),
+                "--dati-fittizi": doctor.ConfigurazioneCompose(demo=True)}
+        for opzione, attesa in casi.items():
+            with self.subTest(opzione=opzione), mock.patch.object(demo.sys, "stdin", StringIO()):
+                self.assertEqual(demo.leggi_scelte([opzione]).configurazione, attesa)
 
     def test_attesa_usa_lo_stato_del_container(self):
         esiti = [subprocess.CompletedProcess([], 0, stdout=f"running {stato}\n")
@@ -168,12 +182,7 @@ class Avvio(unittest.TestCase):
             self.assertEqual(demo.main(["--esercizio"]), 0)
         compose.assert_called_once_with(doctor.ConfigurazioneCompose(), "up", "--build", "--detach")
 
-
     def test_terminal_attende_invio_per_arrestare_picus(self):
-        class TerminaleSimulato(StringIO):
-            def isatty(self):
-                return True
-
         with (mock.patch.object(doctor, "controlla", return_value=0), mock.patch.object(demo, "compose"),
               mock.patch.object(demo, "attendi_picus"), mock.patch.object(demo, "arresta_picus", return_value=0) as chiudi,
               mock.patch.object(demo.sys, "stdin", TerminaleSimulato()), mock.patch("builtins.input") as chiedi,
@@ -184,6 +193,7 @@ class Avvio(unittest.TestCase):
         self.assertIn("Avvio della webapp...\n", uscita.getvalue())
         self.assertEqual(uscita.getvalue().count(" 1/1"), 1)
         self.assertNotIn(" 0/1", uscita.getvalue())
+
 
 class Prerequisiti(unittest.TestCase):
     @unittest.skipUnless(sys.platform.startswith("linux"), "regressione TIME_WAIT su Linux")
@@ -230,15 +240,10 @@ class AspettoTerminale(unittest.TestCase):
                 demo.prepara_picus(doctor.ConfigurazioneCompose(demo=True), b"base", b"simulazione", b"profili")
             testo = re.sub(r"\x1b\[[0-9;]*[Km]", "", uscita.getvalue())
             self.assertEqual(testo.count("\n"), 1)
-            for fase in range(5):
-                self.assertIn(f" {fase}/4", testo)
+            self.assertEqual([fase for fase in range(5) if f" {fase}/4" not in testo], [], "fasi non mostrate")
             self.assertTrue(all(len(riga.rstrip("\n")) < colonne for riga in testo.split("\r")))
 
     def test_no_color_rende_statica_anche_l_attesa_in_un_terminale(self):
-        class TerminaleSimulato(StringIO):
-            def isatty(self):
-                return True
-
         with mock.patch.dict(os.environ, {"NO_COLOR": "1"}), redirect_stdout(TerminaleSimulato()) as uscita:
             self.assertEqual(terminale.colora("OK", terminale.VERDE), "OK")
             with terminale.attivita("Attendo PICUS"):

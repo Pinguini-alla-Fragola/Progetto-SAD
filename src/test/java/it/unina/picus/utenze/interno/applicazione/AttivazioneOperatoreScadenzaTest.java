@@ -33,7 +33,6 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -84,9 +83,6 @@ class AttivazioneOperatoreScadenzaTest {
 
     @Autowired
     private TransactionTemplate transazioni;
-
-    @MockitoSpyBean
-    private InvioEmail posta;
 
     private OperatoriDiProva operatori;
     private IdentitaAutenticata banco;

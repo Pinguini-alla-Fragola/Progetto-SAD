@@ -4,26 +4,19 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { prossimoGiro, rispostaInSospeso, sostituisciGlobale } from './supporto/ambiente.mjs';
 import { NodoFinto } from './supporto/dom-finto.mjs';
 import {
     SCEGLI_DALL_ELENCO, collegaProfiloOpt, collegaSceltaIndirizzo
 } from '../../main/resources/static/js/profilo-opt.js';
 import { ErroreHttp } from '../../main/resources/static/js/area-client.js';
 
-const attendi = () => new Promise(setImmediate);
 const CON_CIVICO = { indirizzo: 'Via Toledo 156', dettaglio: '80134 Napoli · Montecalvario', scelta: 'firma-156' };
 const SENZA_CIVICO = { indirizzo: 'Via Toledo', dettaglio: '80134 Napoli', scelta: null };
 
 function documento(t) {
-    const precedente = Object.getOwnPropertyDescriptor(globalThis, 'document');
-    Object.defineProperty(globalThis, 'document', {
-        value: { activeElement: null, createElement: tag => new NodoFinto(tag), createTextNode: testo => String(testo) },
-        configurable: true
-    });
-    t.after(() => {
-        if (precedente) Object.defineProperty(globalThis, 'document', precedente);
-        else delete globalThis.document;
-    });
+    sostituisciGlobale(t, 'document',
+        { activeElement: null, createElement: tag => new NodoFinto(tag), createTextNode: testo => String(testo) });
 }
 
 /** Campo dell'indirizzo con il riquadro dei suggerimenti, e un orologio che decide quando scade la pausa. */
@@ -42,7 +35,7 @@ function combobox(t, { valore = '' } = {}) {
         attendi: (fn) => { pause.push(fn); return pause.length; },
         annulla: () => { pause.length = 0; },
         /** Fa scadere la pausa in corso, se c'è, e lascia finire la ricerca. */
-        scadi: async () => { const fn = pause.pop(); pause.length = 0; fn?.(); await attendi(); }
+        scadi: async () => { const fn = pause.pop(); pause.length = 0; fn?.(); await prossimoGiro(); }
     };
     return { campo, riquadro, elenco, orologio };
 }
@@ -124,9 +117,9 @@ test('una risposta arrivata dopo una ricerca più recente non sostituisce i suoi
     await c.orologio.scadi();
 
     risposte[1].risolvi([{ indirizzo: 'Via Chiaia 1', dettaglio: '80121 Napoli', scelta: 'firma-1' }]);
-    await attendi();
+    await prossimoGiro();
     risposte[0].risolvi([CON_CIVICO]);
-    await attendi();
+    await prossimoGiro();
 
     assert.deepEqual(voci(c.elenco), ['Via Chiaia 180121 Napoli']);
 });
@@ -142,7 +135,7 @@ test('ogni modifica del testo scarta subito le opzioni della ricerca precedente,
     await c.orologio.scadi();
     scrivi(c.campo, 'via roma');
     risposte[0].risolvi([CON_CIVICO]);
-    await attendi();
+    await prossimoGiro();
 
     assert.equal(c.riquadro.hidden, true, 'la risposta di «via toledo» arriva nella pausa di «via roma»: non si mostra');
     assert.equal(tasto(c.campo, 'ArrowDown'), false);
@@ -151,7 +144,7 @@ test('ogni modifica del testo scarta subito le opzioni della ricerca precedente,
 
     await c.orologio.scadi();
     risposte[1].risolvi([{ indirizzo: 'Via Roma 1', dettaglio: '80132 Napoli', scelta: 'firma-roma' }]);
-    await attendi();
+    await prossimoGiro();
     assert.deepEqual(voci(c.elenco), ['Via Roma 180132 Napoli']);
 
     scrivi(c.campo, 'via roma 2');
@@ -174,14 +167,14 @@ test('dopo Esc o l’uscita dal campo una risposta in ritardo lascia chiuso l’
     await c.orologio.scadi();
     assert.equal(tasto(c.campo, 'Escape'), false, 'a elenco chiuso Esc resta libero per la pagina');
     risposte[0].risolvi([CON_CIVICO]);
-    await attendi();
+    await prossimoGiro();
     assert.equal(c.riquadro.hidden, true, 'dopo Esc');
 
     scrivi(c.campo, 'via chiaia');
     await c.orologio.scadi();
     c.campo.dispatchEvent({ type: 'blur' });
     risposte[1].risolvi([CON_CIVICO]);
-    await attendi();
+    await prossimoGiro();
     assert.equal(c.riquadro.hidden, true, 'dopo l’uscita dal campo');
     assert.equal(c.campo.getAttribute('aria-expanded'), 'false');
 
@@ -454,7 +447,7 @@ test('un segnale arrivato con il cursore nel profilo si recupera con una sola le
 test('una lettura del profilo partita prima di un salvataggio e arrivata dopo non riporta il valore vecchio', async t => {
     const p = moduloProfilo(t, { nome: 'Anna', cognome: 'Russo', telefono: '081 555 0123' });
     const letture = [];
-    let rispondiVecchia;
+    const { risposta: rispostaVecchia, consegna: rispondiVecchia } = rispostaInSospeso();
     let server = { sede: 'Via Roma 1', nome: 'Anna', cognome: 'Russo', telefono: '081 555 0123' };
     let aggiorna;
     collegaProfiloOpt(p.doc, {
@@ -466,7 +459,7 @@ test('una lettura del profilo partita prima di un salvataggio e arrivata dopo no
                 return server;
             }
             letture.push(opzioni);
-            if (letture.length === 1) return new Promise(risolvi => { rispondiVecchia = risolvi; });
+            if (letture.length === 1) return rispostaVecchia;
             return server;
         },
         segui: (_, funzione) => { aggiorna = funzione; return () => {}; }
@@ -478,7 +471,7 @@ test('una lettura del profilo partita prima di un salvataggio e arrivata dopo no
     await p.modulo.dispatch('submit');
     rispondiVecchia(lettaPrima);
     await vecchia;
-    await new Promise(setImmediate);
+    await prossimoGiro();
 
     assert.equal(p.campi.telefono.value, '081 555 9999', 'il valore salvato resta');
     assert.equal(letture.length, 2);

@@ -13,6 +13,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import it.unina.picus.utenze.interno.applicazione.Geocodificatore.Coordinate;
@@ -38,16 +39,23 @@ class SceltaIndirizziTest {
     }
 
     @Test
-    @DisplayName("Non vale per un'altra OPT, per un altro comune né dopo 30 minuti")
+    @DisplayName("Non vale per un'altra OPT né per un altro comune")
     void vincoli() {
         String scelta = scelte.firma(OPT, "063049", "Via Toledo 156", PUNTO);
 
-        assertThat(scelte.verifica(scelta, UUID.randomUUID(), "063049")).isEmpty();
-        assertThat(scelte.verifica(scelta, OPT, "061005")).isEmpty();
+        assertThat(scelte.verifica(scelta, UUID.randomUUID(), "063049")).as("altra OPT").isEmpty();
+        assertThat(scelte.verifica(scelta, OPT, "061005")).as("altro comune").isEmpty();
+    }
+
+    @Test
+    @DisplayName("Vale fino a 30 minuti compresi, non un secondo dopo")
+    void scadenza() {
+        String scelta = scelte.firma(OPT, "063049", "Via Toledo 156", PUNTO);
+
         orologio.ora = ORA.plus(SceltaIndirizzi.DURATA);
-        assertThat(scelte.verifica(scelta, OPT, "063049")).isPresent();
+        assertThat(scelte.verifica(scelta, OPT, "063049")).as("allo scadere").isPresent();
         orologio.ora = ORA.plus(SceltaIndirizzi.DURATA).plusSeconds(1);
-        assertThat(scelte.verifica(scelta, OPT, "063049")).isEmpty();
+        assertThat(scelte.verifica(scelta, OPT, "063049")).as("dopo la scadenza").isEmpty();
     }
 
     @Test
@@ -60,15 +68,21 @@ class SceltaIndirizziTest {
         String altro = Base64.getUrlEncoder().withoutPadding()
                 .encodeToString(contenuto.replace("Via Toledo 156", "Via Toledo 1").getBytes(StandardCharsets.UTF_8));
 
-        assertThat(scelte.verifica(altro + firma, OPT, "063049")).isEmpty();
-        assertThat(new SceltaIndirizzi(orologio).verifica(scelta, OPT, "063049")).isEmpty();
+        assertThat(scelte.verifica(altro + firma, OPT, "063049")).as("contenuto cambiato").isEmpty();
+        assertThat(new SceltaIndirizzi(orologio).verifica(scelta, OPT, "063049")).as("chiave di un'altra istanza")
+                .isEmpty();
     }
 
     @ParameterizedTest(name = "\"{0}\" non è una scelta")
+    @NullSource
     @ValueSource(strings = {"", ".", "abc", "a.b.c", "%%%.%%%", "Via Toledo 156"})
     void malformata(String scelta) {
         assertThat(scelte.verifica(scelta, OPT, "063049")).isEmpty();
-        assertThat(scelte.verifica(null, OPT, "063049")).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Una scelta oltre la lunghezza massima non è letta")
+    void troppoLunga() {
         assertThat(scelte.verifica("a".repeat(SceltaIndirizzi.LUNGHEZZA_MASSIMA + 1), OPT, "063049")).isEmpty();
     }
 

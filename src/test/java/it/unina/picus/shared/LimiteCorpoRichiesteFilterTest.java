@@ -19,6 +19,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 /** Limite in byte del corpo delle richieste, prima che arrivi a Jackson. */
 @Tag("unit")
+@DisplayName("Limite del corpo delle richieste")
 class LimiteCorpoRichiesteFilterTest {
 
     private static final int LIMITE_PASSKEY = 32 * 1024;
@@ -80,10 +81,8 @@ class LimiteCorpoRichiesteFilterTest {
         caricamento.setContentType(MediaType.MULTIPART_FORM_DATA_VALUE + "; boundary=x");
         MockHttpServletRequest lettura = json("GET", "/api/auth/csrf", 64 * 1024);
 
-        for (MockHttpServletRequest richiesta : List.of(modulo, caricamento, lettura)) {
-            var esito = esegui(richiesta);
-            assertThat(esito.catena().getRequest()).isSameAs(richiesta);
-        }
+        assertThat(List.of(modulo, caricamento, lettura))
+                .allSatisfy(richiesta -> assertThat(esegui(richiesta).catena().getRequest()).isSameAs(richiesta));
     }
 
     private Esito esegui(MockHttpServletRequest richiesta) throws ServletException, IOException {

@@ -9,12 +9,14 @@ import java.util.Arrays;
 import java.util.UUID;
 
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import it.unina.picus.richieste.api.RichiesteApi.AccordoADistanza;
 import it.unina.picus.richieste.api.RichiesteApi.AccordoInPresenza;
 
 /** File {@code .ics} di «Aggiungi al calendario»: campi dell'evento, sequenze di escape e righe piegate (RFC 5545). */
+@Tag("unit")
 @DisplayName("Evento di calendario dell'appuntamento confermato")
 class CalendarioAppuntamentoTest {
 
@@ -26,17 +28,18 @@ class CalendarioAppuntamentoTest {
     @DisplayName("In presenza: orario di un'ora in UTC, luogo e referente come sul tagliando")
     void inPresenza() {
         String file = CalendarioAppuntamento.evento(RICHIESTA, "Sostegno psicologico",
-                new AccordoInPresenza(DATA, "Sede di esempio, via Roma 10", "Nome", "Cognome", "+39 000 0000000"), ADESSO);
+                new AccordoInPresenza(DATA, "Sede di esempio, via Roma 10", "Nome", "Cognome", "+39 000 0000000"),
+                ADESSO);
 
         assertThat(file).startsWith("BEGIN:VCALENDAR\r\nVERSION:2.0\r\n")
                 .endsWith("END:VEVENT\r\nEND:VCALENDAR\r\n")
-                .contains("UID:" + RICHIESTA + "@picus\r\n")
-                .contains("DTSTAMP:20261209T130000Z\r\n")
-                .contains("DTSTART:20270115T100000Z\r\n")
-                .contains("DTEND:20270115T110000Z\r\n")
-                .contains("SUMMARY:Sostegno psicologico\r\n")
-                .contains("LOCATION:Sede di esempio\\, via Roma 10\r\n")
-                .contains("DESCRIPTION:Referente sul posto: Nome Cognome\\, telefono +39 000 0000000\r\n")
+                .contains("UID:" + RICHIESTA + "@picus\r\n",
+                        "DTSTAMP:20261209T130000Z\r\n",
+                        "DTSTART:20270115T100000Z\r\n",
+                        "DTEND:20270115T110000Z\r\n",
+                        "SUMMARY:Sostegno psicologico\r\n",
+                        "LOCATION:Sede di esempio\\, via Roma 10\r\n",
+                        "DESCRIPTION:Referente sul posto: Nome Cognome\\, telefono +39 000 0000000\r\n")
                 .doesNotContain("URL:")
                 .as("un evento da importare, non un messaggio iTIP senza organizzatore")
                 .doesNotContain("METHOD:");
@@ -48,9 +51,9 @@ class CalendarioAppuntamentoTest {
         String file = CalendarioAppuntamento.evento(RICHIESTA, "Accoglienza",
                 new AccordoADistanza(DATA, URI.create("https://incontri.example/stanza")), ADESSO);
 
-        assertThat(file).contains("LOCATION:A distanza\r\n")
-                .contains("DESCRIPTION:Incontro a distanza: https://incontri.example/stanza\r\n")
-                .contains("URL:https://incontri.example/stanza\r\n")
+        assertThat(file).contains("LOCATION:A distanza\r\n",
+                        "DESCRIPTION:Incontro a distanza: https://incontri.example/stanza\r\n",
+                        "URL:https://incontri.example/stanza\r\n")
                 .doesNotContain("Referente");
     }
 
@@ -69,7 +72,7 @@ class CalendarioAppuntamentoTest {
         CalendarioAppuntamento.riga(file, lungo);
 
         String[] righe = file.toString().split("\r\n");
-        assertThat(righe).hasSizeGreaterThan(1);
+        assertThat(righe).as("la riga è stata piegata").hasSizeGreaterThan(1);
         assertThat(Arrays.stream(righe).mapToInt(r -> r.getBytes(StandardCharsets.UTF_8).length))
                 .allMatch(ottetti -> ottetti <= 75);
         assertThat(Arrays.stream(righe).skip(1)).allMatch(r -> r.startsWith(" "));

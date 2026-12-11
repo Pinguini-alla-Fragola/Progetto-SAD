@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
     api, dimenticaTokenCsrf, ErroreHttp, INTESTAZIONE_LETTURA_AUTOMATICA, usaChiaveSblocco
 } from '../../main/resources/static/js/area-client.js';
+import { rispostaInSospeso } from './supporto/ambiente.mjs';
 
 test('conserva messaggio e campi controllati restituiti dal backend', () => {
     const errore = new ErroreHttp(400, { messaggio: 'Controlla i campi della richiesta', campi: { comuneCodice: 'Seleziona un comune' } });
@@ -29,9 +30,9 @@ test('una pagina HTML dopo un redirect non viene scambiata per un salvataggio ri
 });
 
 test('traduce la sessione scaduta e accetta una risposta 204', async t => {
-    t.mock.method(globalThis, 'fetch', async () => new Response(null, { status: 401 }));
+    const fetch = t.mock.method(globalThis, 'fetch', async () => new Response(null, { status: 401 }));
     await assert.rejects(api('/api/richieste/mie'), err => err.stato === 401 && /sessione/i.test(err.message));
-    globalThis.fetch = async () => new Response(null, { status: 204 });
+    fetch.mock.mockImplementation(async () => new Response(null, { status: 204 }));
     assert.equal(await api('/api/auth/logout'), null);
 });
 
@@ -220,15 +221,14 @@ test('il 403 delle impostazioni bloccate arriva subito a chi ha chiamato, senza 
 
 test('una lettura automatica porta l’intestazione e non si unisce a letture già partite', async t => {
     const chiamate = [];
-    let rispondi;
+    const { risposta, consegna } = rispostaInSospeso();
     t.mock.method(globalThis, 'fetch', (url, options) => {
         chiamate.push({ url, headers: options.headers });
-        if (chiamate.length === 1) return new Promise(fine => { rispondi = () => fine(Response.json({ nonLette: 1 })); });
-        return Promise.resolve(Response.json({ nonLette: 2 }));
+        return chiamate.length === 1 ? risposta : Promise.resolve(Response.json({ nonLette: 2 }));
     });
     const primaDelSegnale = api('/api/notifiche/non-lette');
     const dopoIlSegnale = await api('/api/notifiche/non-lette', { automatica: true });
-    rispondi();
+    consegna(Response.json({ nonLette: 1 }));
 
     assert.deepEqual(dopoIlSegnale, { nonLette: 2 }, 'la lettura dopo il segnale va al server');
     assert.deepEqual(await primaDelSegnale, { nonLette: 1 });
@@ -240,19 +240,17 @@ test('una lettura automatica porta l’intestazione e non si unisce a letture gi
 
 test('letture e comandi di chi usa la pagina durante una lettura automatica restano attività dell’utente', async t => {
     const chiamate = [];
-    let rispondi;
+    const { risposta, consegna } = rispostaInSospeso();
     t.mock.method(globalThis, 'fetch', (url, options) => {
         chiamate.push({ url, method: options.method, headers: options.headers });
         if (url.endsWith('/csrf')) return Promise.resolve(Response.json({ headerName: 'X-CSRF-TOKEN', token: 'token' }));
-        if (url === '/api/notifiche/non-lette') {
-            return new Promise(fine => { rispondi = () => fine(Response.json({ nonLette: 1 })); });
-        }
+        if (url === '/api/notifiche/non-lette') return risposta;
         return Promise.resolve(Response.json({ elementi: [] }));
     });
     const automatica = api('/api/notifiche/non-lette', { automatica: true });
     await api('/api/richieste/mie?pagina=0');
     await api('/api/notifiche/lettura', { method: 'POST', body: {} });
-    rispondi();
+    consegna(Response.json({ nonLette: 1 }));
     await automatica;
 
     const intestazione = url => chiamate.find(chiamata => chiamata.url === url).headers[INTESTAZIONE_LETTURA_AUTOMATICA];

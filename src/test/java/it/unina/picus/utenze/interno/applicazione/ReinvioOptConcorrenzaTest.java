@@ -1,5 +1,6 @@
 package it.unina.picus.utenze.interno.applicazione;
 
+import org.junit.jupiter.api.Tag;
 import static java.util.concurrent.TimeUnit.SECONDS;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -32,6 +33,7 @@ import it.unina.picus.utenze.interno.applicazione.RegistrazioneOptService.EsitoR
 import it.unina.picus.utenze.interno.persistenza.AccountJpa;
 import it.unina.picus.utenze.interno.persistenza.AccountRepository;
 
+@Tag("integrazione")
 @SpringBootTest
 @Import(PostgresqlDiProva.class)
 class ReinvioOptConcorrenzaTest {

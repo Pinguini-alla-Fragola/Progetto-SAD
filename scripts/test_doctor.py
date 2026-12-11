@@ -40,8 +40,10 @@ class ControlliEsercizio(unittest.TestCase):
         )
         self.assertTrue(all(esiti.values()))
 
-    def test_demo_e_compose_non_configurata_non_controllano(self):
+    def test_la_demo_non_controlla_le_variabili_di_esercizio(self):
         self.assertEqual(self.esiti(demo=True), {})
+
+    def test_compose_non_configurata_non_controlla_le_variabili(self):
         configurazione = doctor.ConfigurazioneCompose(demo=False)
         self.assertEqual(doctor.controlli_esercizio(configurazione, False), [])
 
@@ -51,33 +53,24 @@ class ControlliEsercizio(unittest.TestCase):
             esiti = doctor.controlli_esercizio(configurazione, True)
         self.assertEqual([(nome, riuscito) for nome, riuscito, _ in esiti], [("Variabili di esercizio", False)])
 
-    def password(self, valore):
-        return self.esiti(PICUS_IMPOSTAZIONI_PASSWORD=valore)["PICUS_IMPOSTAZIONI_PASSWORD"]
-
-    def chiave(self, valore):
-        return self.esiti(PICUS_OSCURAMENTO_CHIAVE_IMPRONTE=valore)["PICUS_OSCURAMENTO_CHIAVE_IMPRONTE"]
+    def verifica_soglia(self, variabile, casi):
+        for valore, valido in casi:
+            with self.subTest(variabile=variabile, valore=valore):
+                self.assertEqual(self.esiti(**{variabile: valore})[variabile], valido)
 
     def test_password_impostazioni_alla_soglia_del_server(self):
-        password = self.password
-        self.assertFalse(password("x"))
-        self.assertFalse(password("x" * 11))
-        self.assertTrue(password("x" * 12))
-        self.assertFalse(password(" " * 12))
         # Punti di codice, come codePointCount: 12 emoji sono 12 caratteri anche se occupano 48 byte.
-        self.assertFalse(password("\U0001F353" * 11))
-        self.assertTrue(password("\U0001F353" * 12))
-        self.assertTrue(password("x" * 72))
-        self.assertFalse(password("x" * 73))
+        self.verifica_soglia("PICUS_IMPOSTAZIONI_PASSWORD", [
+            ("x", False), ("x" * 11, False), ("x" * 12, True), (" " * 12, False),
+            ("\U0001F353" * 11, False), ("\U0001F353" * 12, True), ("x" * 72, True), ("x" * 73, False),
+        ])
 
     def test_chiave_impronte_alla_soglia_del_server(self):
-        chiave = self.chiave
-        self.assertFalse(chiave("x"))
-        self.assertFalse(chiave("x" * 31))
-        self.assertTrue(chiave("x" * 32))
-        self.assertFalse(chiave(" " * 32))
         # Byte UTF-8, come getBytes(UTF_8): 8 emoji fanno 32 byte, 31 byte con una lettera in meno non bastano.
-        self.assertTrue(chiave("\U0001F353" * 8))
-        self.assertFalse(chiave("\U0001F353" * 7 + "xxx"))
+        self.verifica_soglia("PICUS_OSCURAMENTO_CHIAVE_IMPRONTE", [
+            ("x", False), ("x" * 31, False), ("x" * 32, True), (" " * 32, False),
+            ("\U0001F353" * 8, True), ("\U0001F353" * 7 + "xxx", False),
+        ])
 
 
 if __name__ == "__main__":

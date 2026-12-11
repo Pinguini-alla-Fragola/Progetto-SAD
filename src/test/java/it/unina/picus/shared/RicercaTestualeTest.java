@@ -6,19 +6,24 @@ import java.text.Normalizer;
 import java.util.Locale;
 
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** Ricerca libera degli elenchi: parole, accenti e caratteri speciali di like. */
+@Tag("unit")
 @DisplayName("Ricerca libera negli elenchi")
 class RicercaTestualeTest {
 
     @Test
-    @DisplayName("Il testo si divide in parole senza accenti né maiuscole, senza ripetizioni e senza parole già comprese")
+    @DisplayName("Il testo si divide in parole senza accenti né maiuscole, senza ripetizioni e senza parole "
+            + "già comprese")
     void parole() {
-        assertThat(RicercaTestuale.termini("  Giulia   RÓSSI napoli rossi ")).containsExactly("giulia", "rossi", "napoli");
+        assertThat(RicercaTestuale.termini("  Giulia   RÓSSI napoli rossi "))
+                .containsExactly("giulia", "rossi", "napoli");
         assertThat(RicercaTestuale.termini("Napoli nap")).containsExactly("napoli");
         assertThat(RicercaTestuale.termini("ÀÉÎÕÜ çñ ÿ")).containsExactly("aeiou", "cn", "y");
-        assertThat(RicercaTestuale.termini(Normalizer.normalize("Carità", Normalizer.Form.NFD))).containsExactly("carita");
+        assertThat(RicercaTestuale.termini(Normalizer.normalize("Carità", Normalizer.Form.NFD)))
+                .containsExactly("carita");
         assertThat(RicercaTestuale.termini("   ")).isEmpty();
         assertThat(RicercaTestuale.termini(null)).isEmpty();
         assertThat(RicercaTestuale.parole("Napoli nap NAPOLI")).containsExactly("napoli", "nap");

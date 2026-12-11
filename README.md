@@ -61,7 +61,7 @@ bash ./mvnw verify
 
 Su Windows, in PowerShell, usa `.\mvnw.cmd verify`.
 
-Per eseguire i test unitari contrassegnati con `@Tag("unit")` senza Docker,
+Per eseguire senza Docker tutti i test che non sono contrassegnati con `@Tag("integrazione")`,
 usa `bash ./mvnw -Pfast test` oppure `.\mvnw.cmd -Pfast test`.
 
 ### Report di copertura

@@ -36,7 +36,8 @@ class OrdinamentoErogatoriTest {
     }
 
     @Test
-    @DisplayName("A pari prossimità gli operatori del Banco precedono le OPT anche con più carico; tra loro decide il carico")
+    @DisplayName("A pari prossimità gli operatori del Banco precedono le OPT anche con più carico; "
+            + "tra loro decide il carico")
     void operatoriDelBancoPrimaDelleOpt() {
         var opt = opzione("OPT", TipoErogatore.OPT, AmbitoContatto.STESSO_COMUNE);
         var esterno = opzione("Esterno", TipoErogatore.ESTERNO_PAGATO_BANCO, AmbitoContatto.STESSO_COMUNE);
@@ -111,8 +112,9 @@ class OrdinamentoErogatoriTest {
         assertThat(ordinati).extracting(c -> c.erogatore().ambito()).containsExactly(
                 AmbitoContatto.STESSO_COMUNE, AmbitoContatto.COMUNE_LIMITROFO,
                 AmbitoContatto.CENTRO_PICUS_A_DISTANZA);
-        assertThat(ordinati.getFirst().caricoAppuntamenti()).isEqualTo(2);
-        assertThat(ordinati.getLast().caricoAppuntamenti()).isEqualTo(2);
+        assertThat(ordinati).extracting(Candidato::caricoAppuntamenti)
+                .as("il carico del centro vale per entrambe le sue opzioni")
+                .containsExactly(2, 0, 2);
     }
 
     @Test

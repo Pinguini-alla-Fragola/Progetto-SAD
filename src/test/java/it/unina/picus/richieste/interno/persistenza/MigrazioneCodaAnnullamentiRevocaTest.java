@@ -1,33 +1,25 @@
 package it.unina.picus.richieste.interno.persistenza;
 
+import org.junit.jupiter.api.Tag;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.time.Instant;
 import java.util.UUID;
 
-import org.flywaydb.core.Flyway;
-import org.flywaydb.core.api.configuration.FluentConfiguration;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.jdbc.datasource.DriverManagerDataSource;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.postgresql.PostgreSQLContainer;
 
 import it.unina.picus.shared.DatiSintetici;
-import it.unina.picus.shared.PostgresqlDiProva;
+import it.unina.picus.shared.PostgresqlCondiviso;
 
 /**
  * V35 (#67): gli erogatori revocati prima dell'aggiornamento, che hanno ancora pratiche In programmazione
  * o Confermate, entrano subito nella coda degli annullamenti, perché la revoca non si può ripetere.
  */
-@Testcontainers
+@Tag("integrazione")
 @DisplayName("Migrazione V35 della coda degli annullamenti dopo la revoca su database PostgreSQL esistente")
 class MigrazioneCodaAnnullamentiRevocaTest {
-
-    @Container
-    static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer(PostgresqlDiProva.IMMAGINE);
 
     private static final Instant INVIO = Instant.parse("2026-10-01T09:00:00Z");
     private static final Instant APPUNTAMENTO = Instant.parse("2026-12-15T09:00:00Z");
@@ -35,9 +27,8 @@ class MigrazioneCodaAnnullamentiRevocaTest {
     @Test
     @DisplayName("da V34 entrano in coda solo gli erogatori revocati con pratiche ancora assegnate")
     void erogatoriRevocatiConPraticheAssegnate() {
-        String url = databaseVuoto();
-        JdbcTemplate jdbc = new JdbcTemplate(sorgente(url));
-        flyway(url, "34").migrate();
+        var database = PostgresqlCondiviso.databaseAllaVersione("34");
+        JdbcTemplate jdbc = database.jdbc();
         var dati = new DatiSintetici(jdbc);
         UUID titolare = dati.opt("OPT titolare", "napoli");
         long misura = dati.misura("M01");
@@ -54,7 +45,7 @@ class MigrazioneCodaAnnullamentiRevocaTest {
             dati.impostaStatoAccount(revocato, "REVOCATO");
         }
 
-        assertThat(flyway(url, null).migrate().success).isTrue();
+        assertThat(database.flyway(null).migrate().success).isTrue();
 
         assertThat(jdbc.queryForList("select erogatore_id from richieste_annullamenti_revoca", UUID.class))
                 .containsExactlyInAnyOrder(revocatoInProgrammazione, revocatoConfermata);
@@ -74,25 +65,5 @@ class MigrazioneCodaAnnullamentiRevocaTest {
                  where id = ?
                 """, erogatore, id);
         return id;
-    }
-
-    private static String databaseVuoto() {
-        String nome = "picus_" + UUID.randomUUID().toString().replace("-", "");
-        new JdbcTemplate(sorgente(POSTGRES.getJdbcUrl())).execute("create database " + nome);
-        return "jdbc:postgresql://" + POSTGRES.getHost() + ":" + POSTGRES.getMappedPort(5432) + "/" + nome;
-    }
-
-    private static Flyway flyway(String url, String versioneObiettivo) {
-        FluentConfiguration configurazione = Flyway.configure()
-                .dataSource(url, POSTGRES.getUsername(), POSTGRES.getPassword())
-                .locations("classpath:db/migration", "classpath:db/postgresql");
-        if (versioneObiettivo != null) {
-            configurazione.target(versioneObiettivo);
-        }
-        return configurazione.load();
-    }
-
-    private static DriverManagerDataSource sorgente(String jdbcUrl) {
-        return new DriverManagerDataSource(jdbcUrl, POSTGRES.getUsername(), POSTGRES.getPassword());
     }
 }
