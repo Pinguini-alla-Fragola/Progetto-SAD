@@ -5,6 +5,7 @@ import { caricaComuni } from './catalogo-condiviso.js';
 import { inSerie, numeroMostrato } from './contatori.js';
 import { el, elSvg } from './dom.js';
 import { formattaDataOra } from './formato-data.js';
+import { LetturaRecente } from './lettura-recente.js';
 import { collegaPannelloTestata } from './pannello-testata.js';
 import { registraErrore } from './registro-errori.js';
 
@@ -169,9 +170,8 @@ class CentroNotifiche {
     mostrate = [];
     totale = 0;
     pagina = 0;
-    letturaElenco = 0;
-    /** Ultima lettura dell'elenco arrivata in fondo; diversa da letturaElenco mentre una lettura è in corso. */
-    letturaConclusa = 0;
+    /** Letture dell'elenco: vale solo l'ultima partita; {@code inCorso} finché non arriva in fondo. */
+    letture = new LetturaRecente();
     /**
      * Una rilettura arrivata durante un'altra lettura dell'elenco, da fare appena finisce; automatica solo se lo
      * erano tutte quelle rimandate. Null se non ce n'è.
@@ -237,10 +237,10 @@ class CentroNotifiche {
         // Un avviso letto fuori dalla campanella, per esempio aprendolo nella vista «Avvisi».
         this.doc.addEventListener('notifiche:lette', this.aggiornaContatore);
         // Una notifica nuova, letta altrove o tolta: contatore e, a pannello aperto, l'elenco mostrato (#441).
+        // La prima lettura del contatore parte quando il server segue già la pagina: all'apertura si legge una volta.
         this.segui('notifiche', occasione => Promise.all([
             this.aggiornaContatore(occasione), this.rileggiAperto(occasione)
-        ]));
-        void this.aggiornaContatore();
+        ]), { primaLettura: occasione => this.aggiornaContatore(occasione) });
     }
 
     annuncia(testo) {
@@ -296,26 +296,26 @@ class CentroNotifiche {
 
     /** Legge una pagina; vale solo l'ultima lettura partita, così un filtro cambiato in fretta non mescola gli elenchi. */
     async carica(numero) {
-        const lettura = ++this.letturaElenco;
+        const lettura = this.letture.avvia();
         const filtro = this.filtro();
         this.mostraAttesa(numero);
         try {
-            const risposta = await this.leggi(indirizzoPagina(filtro, numero), LETTURA_ELENCO);
+            const risposta = await this.leggi(indirizzoPagina(filtro, numero), { ...LETTURA_ELENCO, signal: lettura.signal });
             const comuni = await this.leggiComuni(risposta.elementi);
-            if (lettura !== this.letturaElenco) return;
+            if (!lettura.attuale()) return;
             const righe = this.mostraPagina(risposta, comuni, { filtro, pagina: numero, aggiungi: numero > 0 });
             // Dopo «Mostra altre» il focus va alla prima notifica aggiunta, perché il pulsante può sparire.
             if (numero > 0) (righe[0] ?? this.parti.elenco.lastElementChild)?.querySelector('a')?.focus();
         } catch (causa) {
-            if (lettura === this.letturaElenco) this.mostraErrore(causa, numero === 0);
+            if (lettura.attuale()) this.mostraErrore(causa, numero === 0);
         } finally {
             this.concludiLettura(lettura);
         }
     }
 
     concludiLettura(lettura) {
-        if (lettura !== this.letturaElenco) return;
-        this.letturaConclusa = lettura;
+        if (!lettura.attuale()) return;
+        this.letture.conclusa(lettura);
         if (!this.rileggiDopo) return;
         const occasione = this.rileggiDopo;
         this.rileggiDopo = null;
@@ -337,18 +337,18 @@ class CentroNotifiche {
      */
     async rileggiAperto({ automatica = false } = {}) {
         if (!this.aperto) return;
-        if (this.letturaConclusa !== this.letturaElenco) {
+        if (this.letture.inCorso) {
             this.rimandaRilettura(automatica);
             return;
         }
-        const lettura = ++this.letturaElenco;
+        const lettura = this.letture.avvia();
         const { vista } = this;
         const filtro = vista ?? this.filtro();
         const ultima = vista ? this.pagina : 0;
         try {
-            const pagine = await this.leggiPagine(filtro, ultima, { automatica });
+            const pagine = await this.leggiPagine(filtro, ultima, { automatica, signal: lettura.signal });
             const comuni = await this.leggiComuni(pagine.elementi);
-            if (lettura !== this.letturaElenco) {
+            if (!lettura.attuale()) {
                 this.rimandaRilettura(automatica);
                 return;
             }
@@ -356,6 +356,10 @@ class CentroNotifiche {
             const focus = this.focusNelPannello();
             const righe = this.mostraPagina(pagine, comuni, { filtro, pagina: ultima, aggiungi: false });
             this.ripristinaFocus(focus, righe);
+        } catch (causa) {
+            // Annullata da una lettura più recente: riparte quando quella finisce.
+            if (lettura.attuale()) throw causa;
+            this.rimandaRilettura(automatica);
         } finally {
             this.concludiLettura(lettura);
         }
@@ -392,29 +396,29 @@ class CentroNotifiche {
      * @param {number} posizione posizione nell'elenco della notifica letta
      */
     async ricaricaMostrate(posizione) {
-        const lettura = ++this.letturaElenco;
+        const lettura = this.letture.avvia();
         const { parti, vista } = this;
         const filtro = vista ?? this.filtro();
         parti.altre.setAttribute('aria-disabled', 'true');
         parti.elenco.setAttribute('aria-busy', 'true');
         try {
-            const pagine = await this.leggiPagine(filtro, vista ? this.pagina : 0);
+            const pagine = await this.leggiPagine(filtro, vista ? this.pagina : 0, { signal: lettura.signal });
             const comuni = await this.leggiComuni(pagine.elementi);
-            if (lettura !== this.letturaElenco) return;
+            if (!lettura.attuale()) return;
             const righe = this.mostraPagina(pagine, comuni, { filtro, pagina: pagine.pagina, aggiungi: false });
             const voce = righe[Math.min(posizione, righe.length - 1)];
             if (voce) this.annuncia('Notifica segnata come letta.');
             (voce?.querySelector('a') ?? parti.titolo).focus();
         } catch (causa) {
-            if (lettura === this.letturaElenco) this.mostraErrore(causa, true);
+            if (lettura.attuale()) this.mostraErrore(causa, true);
         } finally {
             this.concludiLettura(lettura);
         }
     }
 
     /** {@return pagine dalla prima a quella indicata, lette insieme e unite in un solo elenco} */
-    async leggiPagine(filtro, ultima, { automatica = false } = {}) {
-        const opzioni = automatica ? { ...LETTURA_ELENCO, automatica } : LETTURA_ELENCO;
+    async leggiPagine(filtro, ultima, { automatica = false, signal } = {}) {
+        const opzioni = { ...LETTURA_ELENCO, ...(automatica ? { automatica } : {}), ...(signal ? { signal } : {}) };
         const pagine = await Promise.all(Array.from({ length: ultima + 1 },
             (_, pagina) => this.leggi(indirizzoPagina(filtro, pagina), opzioni)));
         return { elementi: pagine.flatMap(pagina => pagina.elementi), totale: pagine.at(-1).totale, pagina: ultima };
@@ -517,7 +521,7 @@ class CentroNotifiche {
             this.annuncia('Notifica non segnata come letta. ' + motivoErrore(causa));
             return;
         }
-        const daRileggere = this.vista?.soloNonLette || this.letturaConclusa !== this.letturaElenco
+        const daRileggere = this.vista?.soloNonLette || this.letture.inCorso
             || !this.parti.elenco.contains(voce);
         if (daRileggere) {
             await this.ricaricaMostrate(Math.max(0, this.mostrate.findIndex(mostrata => mostrata.id === notifica.id)));

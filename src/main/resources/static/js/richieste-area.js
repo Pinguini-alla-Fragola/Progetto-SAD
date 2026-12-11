@@ -106,10 +106,11 @@ const elenchiRichieste = new WeakMap();
  * del Banco o su tutte le richieste della OPT. Una nuova chiamata ricarica la pagina mostrata con gli stessi filtri.
  *
  * @param {'banco' | 'opt'} area area dell'account
- * @param {{primaDiMostrare?: (pagina: object, opzioni: {automatica: boolean}) => void}} [opzioni] chiamata a ogni
- *     pagina mostrata, con le opzioni della lettura; vale solo alla prima chiamata, che crea l'elenco
+ * @param {{primaDiMostrare?: (pagina: object, opzioni: {automatica: boolean}) => void, rilancia?: boolean}} [opzioni]
+ *     {@code primaDiMostrare} si chiama a ogni pagina mostrata, con le opzioni della lettura, e vale solo alla prima
+ *     chiamata, che crea l'elenco; con {@code rilancia} un errore, dopo essere stato mostrato, torna a chi chiama
  */
-export async function caricaRichieste(area, { primaDiMostrare = null } = {}) {
+export async function caricaRichieste(area, { primaDiMostrare = null, rilancia = false } = {}) {
     const banco = area === 'banco';
     const box = document.getElementById(banco ? 'coda' : 'richieste-mie');
     if (!box) return;
@@ -144,7 +145,7 @@ export async function caricaRichieste(area, { primaDiMostrare = null } = {}) {
         });
         elenchiRichieste.set(box, elenco);
     }
-    return elenco.carica();
+    return elenco.carica(false, { rilancia });
 }
 
 /**
