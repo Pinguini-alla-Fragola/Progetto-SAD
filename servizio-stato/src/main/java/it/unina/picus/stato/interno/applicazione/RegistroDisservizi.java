@@ -53,7 +53,7 @@ class RegistroDisservizi {
     /** Aggiornamenti conservati per episodio: il primo e i più recenti. */
     static final int AGGIORNAMENTI = 100;
     /**
-     * Intervalli conservati per episodio. Una ricaduta che non ci sta più (con il posto per un aggravamento) apre un
+     * Intervalli conservati per episodio. Una ricaduta o un cambio di gravità che non ci stanno più proseguono in un
      * episodio nuovo: gli intervalli restano esatti e l'episodio ha dimensione limitata.
      */
     static final int MASSIMO_INTERVALLI = 100;
@@ -232,31 +232,53 @@ class RegistroDisservizi {
             aggiorna(riaperto, impattoPiuGrave(riaperto.impatto(), impatto), quando, false,
                     "Il disservizio si è ripresentato. " + testo, inizio, impatto);
         } else if (aperto.isEmpty()) {
-            eventi.add(new Incidente(UUID.randomUUID().toString(), "Disservizio di " + servizio.nome(), impatto,
-                    List.of(servizio.id()), inizio, null, List.of(new Aggiornamento(quando, testo)),
-                    List.of(new Intervallo(inizio, null, impatto))));
-            modificato = true;
-        } else if (aperto.get().impatto().equals("MINORE") && stato == StatoServizio.NON_DISPONIBILE) {
-            // L'aggravamento chiude il tratto del rallentamento e ne apre uno critico o rilevante da questo campione.
-            aggiorna(aperto.get(), impatto, quando, false, testo, quando, impatto);
+            nuovoEpisodio(servizio, impatto, inizio, quando, testo);
+        } else {
+            cambiaGravita(servizio, aperto.get(), impatto, quando, testo);
         }
+    }
+
+    private void nuovoEpisodio(ComponenteMonitorato servizio, String impatto, Instant inizio, Instant quando,
+                               String testo) {
+        eventi.add(new Incidente(UUID.randomUUID().toString(), "Disservizio di " + servizio.nome(), impatto,
+                List.of(servizio.id()), inizio, null, List.of(new Aggiornamento(quando, testo)),
+                List.of(new Intervallo(inizio, null, impatto))));
+        modificato = true;
+    }
+
+    /**
+     * Il campione confermato si confronta con la gravità del tratto in corso, non con l'impatto dell'episodio: un
+     * cambio in un verso o nell'altro chiude il tratto e ne apre uno nuovo da questo campione, mentre l'impatto
+     * dell'episodio resta il più grave visto. Con l'episodio pieno il disservizio prosegue in un episodio nuovo.
+     */
+    private void cambiaGravita(ComponenteMonitorato servizio, Incidente aperto, String impatto, Instant quando,
+                               String testo) {
+        var intervalli = intervalli(aperto);
+        if (Objects.equals(intervalli.getLast().impatto(), impatto)) return;
+        if (intervalli.size() < MASSIMO_INTERVALLI) {
+            aggiorna(aperto, impattoPiuGrave(aperto.impatto(), impatto), quando, false, testo, quando, impatto);
+            return;
+        }
+        aggiorna(aperto, aperto.impatto(), quando, true,
+                "La sonda ha rilevato un cambio di gravità: il disservizio prosegue in un nuovo episodio.", null, null);
+        nuovoEpisodio(servizio, impatto, quando, quando, testo);
     }
 
     /**
      * L'ultimo episodio del componente concluso al più {@link #RIAPERTURA} prima dell'inizio della ricaduta, se ha
-     * ancora posto per la ricaduta e per un suo aggravamento.
+     * ancora posto per un intervallo.
      */
     private Optional<Incidente> risoltoDaPoco(String componente, Instant inizio) {
         var limite = inizio.minus(RIAPERTURA);
         return eventi.stream().filter(e -> e.risoltoIl() != null && componente(e).equals(componente)
                 && !e.risoltoIl().isBefore(limite)).max(Comparator.comparing(Incidente::risoltoIl))
-                .filter(e -> intervalli(e).size() + 2 <= MASSIMO_INTERVALLI);
+                .filter(e -> intervalli(e).size() < MASSIMO_INTERVALLI);
     }
 
     /**
      * Aggiunge un aggiornamento all'episodio. Con {@code risolto} chiude l'intervallo in corso. Con {@code apri} si
      * apre da quell'istante un intervallo di gravità {@code impattoIntervallo}: dopo un ripristino è la ricaduta, con
-     * un intervallo ancora in corso è l'aggravamento, che chiude quello precedente.
+     * un intervallo ancora in corso è un cambio di gravità, che chiude quello precedente.
      */
     private void aggiorna(Incidente evento, String impatto, Instant quando, boolean risolto, String testo,
                           Instant apri, String impattoIntervallo) {
