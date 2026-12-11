@@ -1,0 +1,200 @@
+package it.unina.picus.shared.eventi;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import java.time.Clock;
+import java.time.Duration;
+import java.util.Map;
+import java.util.UUID;
+
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.amqp.core.BindingBuilder;
+import org.springframework.amqp.core.Message;
+import org.springframework.amqp.core.Queue;
+import org.springframework.amqp.core.TopicExchange;
+import org.springframework.amqp.rabbit.connection.CachingConnectionFactory;
+import org.springframework.amqp.rabbit.core.RabbitAdmin;
+import org.springframework.amqp.rabbit.core.RabbitTemplate;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.transaction.IllegalTransactionStateException;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
+import org.testcontainers.rabbitmq.RabbitMQContainer;
+
+import it.unina.picus.shared.DatiSintetici;
+import it.unina.picus.shared.IntegrazionePostgresql;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+
+/**
+ * Outbox e relay su RabbitMQ reale: un evento scritto in una transazione confermata arriva sull'exchange
+ * {@code picus.eventi} nella busta concordata, con {@code message_id}, e viene segnato come inviato; un evento di una
+ * transazione annullata non parte; con il broker fermo resta nell'outbox.
+ */
+@IntegrazionePostgresql
+@DisplayName("Eventi: outbox e relay su RabbitMQ")
+class RelayOutboxRabbitTest {
+
+    private static final TipoEvento PROVA = new TipoEvento("utenze", "AccountAggiornato");
+    private static RabbitMQContainer broker;
+
+    @Autowired
+    private JdbcTemplate jdbc;
+
+    @Autowired
+    private JdbcClient client;
+
+    @Autowired
+    private PlatformTransactionManager gestore;
+
+    @Autowired
+    private OutboxEventi outbox;
+
+    @Autowired
+    private JsonMapper json;
+
+    @Autowired
+    private Clock orologio;
+
+    private DatiSintetici dati;
+    private TransactionTemplate transazione;
+    private CachingConnectionFactory connessione;
+    private RabbitTemplate rabbit;
+    private RelayOutbox relay;
+    private Queue coda;
+    private RabbitAdmin amministrazione;
+
+    @BeforeAll
+    static void avviaBroker() {
+        broker = new RabbitMQContainer("rabbitmq:4-management");
+        broker.start();
+    }
+
+    @AfterAll
+    static void fermaBroker() {
+        broker.stop();
+    }
+
+    @BeforeEach
+    void prepara() {
+        dati = new DatiSintetici(jdbc);
+        dati.svuota();
+        transazione = new TransactionTemplate(gestore);
+        connessione = new CachingConnectionFactory(broker.getHost(), broker.getAmqpPort());
+        connessione.setUsername(broker.getAdminUsername());
+        connessione.setPassword(broker.getAdminPassword());
+        connessione.setPublisherConfirmType(CachingConnectionFactory.ConfirmType.SIMPLE);
+        rabbit = new RabbitTemplate(connessione);
+        amministrazione = new RabbitAdmin(connessione);
+        TopicExchange exchange = new TopicExchange(ConfigurazioneBroker.EXCHANGE, true, false);
+        amministrazione.declareExchange(exchange);
+        coda = new Queue("prova-" + UUID.randomUUID(), true, false, false);
+        amministrazione.declareQueue(coda);
+        amministrazione.declareBinding(BindingBuilder.bind(coda).to(exchange).with("utenze.#"));
+        relay = new RelayOutbox(client, rabbit, transazione, json, orologio);
+    }
+
+    @AfterEach
+    void pulisci() {
+        relay.chiudi();
+        amministrazione.deleteQueue(coda.getName());
+        connessione.destroy();
+        dati.svuota();
+    }
+
+    @Test
+    @DisplayName("Evento confermato: pubblicato nella busta, con message_id e content-type, poi segnato come inviato")
+    void pubblica() {
+        UUID account = UUID.randomUUID();
+        EventoScritto scritto = transazione.execute(stato ->
+                outbox.scrivi(PROVA, account.toString(), sequenza -> Map.of("accountId", account.toString(),
+                        "sequenza", sequenza)));
+
+        assertThat(relay.giro()).isFalse();
+
+        Message messaggio = rabbit.receive(coda.getName(), Duration.ofSeconds(10).toMillis());
+        assertThat(messaggio).isNotNull();
+        assertThat(messaggio.getMessageProperties().getMessageId()).isEqualTo(scritto.id().toString());
+        assertThat(messaggio.getMessageProperties().getContentType()).isEqualTo("application/json");
+        assertThat(messaggio.getMessageProperties().getReceivedRoutingKey()).isEqualTo("utenze.AccountAggiornato");
+        JsonNode busta = json.readTree(messaggio.getBody());
+        assertThat(busta.get("id").asString()).isEqualTo(scritto.id().toString());
+        assertThat(busta.get("tipo").asString()).isEqualTo("AccountAggiornato");
+        assertThat(busta.get("versioneSchema").asInt()).isEqualTo(1);
+        assertThat(busta.get("occorsoIl").asString()).isNotBlank();
+        assertThat(busta.get("dati").get("sequenza").asLong()).isEqualTo(scritto.sequenza());
+        assertThat(inviato(scritto.id())).isTrue();
+    }
+
+    @Test
+    @DisplayName("Più eventi: arrivano in ordine di sequenza")
+    void ordine() {
+        for (int i = 0; i < 3; i++) {
+            int numero = i;
+            transazione.executeWithoutResult(stato -> outbox.scrivi(PROVA, "chiave", Map.of("numero", numero)));
+        }
+
+        relay.giro();
+
+        for (int i = 0; i < 3; i++) {
+            Message messaggio = rabbit.receive(coda.getName(), Duration.ofSeconds(10).toMillis());
+            assertThat(json.readTree(messaggio.getBody()).get("dati").get("numero").asInt()).isEqualTo(i);
+        }
+    }
+
+    @Test
+    @DisplayName("Transazione annullata: nessuna riga nell'outbox, niente da pubblicare")
+    void annullata() {
+        assertThatThrownBy(() -> transazione.executeWithoutResult(stato -> {
+            outbox.scrivi(PROVA, "chiave", Map.of("x", 1));
+            throw new IllegalStateException("annullata");
+        })).isInstanceOf(IllegalStateException.class);
+
+        relay.giro();
+
+        assertThat(jdbc.queryForObject("select count(*) from outbox_eventi", Long.class)).isZero();
+        assertThat(rabbit.receive(coda.getName(), 500)).isNull();
+    }
+
+    @Test
+    @DisplayName("Fuori da una transazione la scrittura è rifiutata")
+    void soloInTransazione() {
+        assertThatThrownBy(() -> outbox.scrivi(PROVA, "chiave", Map.of()))
+                .isInstanceOf(IllegalTransactionStateException.class);
+    }
+
+    @Test
+    @DisplayName("Broker irraggiungibile: l'evento resta da inviare con un tentativo in più, il relay aspetta")
+    void brokerFermo() {
+        EventoScritto scritto = transazione.execute(stato -> outbox.scrivi(PROVA, "chiave", Map.of("x", 1)));
+        CachingConnectionFactory spenta = new CachingConnectionFactory("localhost", 1);
+        spenta.setPublisherConfirmType(CachingConnectionFactory.ConfirmType.SIMPLE);
+        RelayOutbox senzaBroker = new RelayOutbox(client, new RabbitTemplate(spenta), transazione, json, orologio);
+        try {
+            assertThat(senzaBroker.giro()).isFalse();
+
+            assertThat(inviato(scritto.id())).isFalse();
+            assertThat(jdbc.queryForObject("select tentativi from outbox_eventi where id = ?", Integer.class,
+                    scritto.id())).isEqualTo(1);
+            assertThat(RelayOutbox.attesaDopo(1)).isEqualTo(Duration.ofSeconds(1));
+            assertThat(RelayOutbox.attesaDopo(4)).isEqualTo(Duration.ofSeconds(8));
+            assertThat(RelayOutbox.attesaDopo(20)).isEqualTo(Duration.ofSeconds(60));
+        } finally {
+            senzaBroker.chiudi();
+            spenta.destroy();
+        }
+    }
+
+    private boolean inviato(UUID id) {
+        return Boolean.TRUE.equals(jdbc.queryForObject("select inviato_il is not null from outbox_eventi where id = ?",
+                Boolean.class, id));
+    }
+}
