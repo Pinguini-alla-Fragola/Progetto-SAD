@@ -161,15 +161,16 @@ export function apriPannello({ pannello, velo, chiudi: pulsanteChiudi }, campo, 
     if (aperto && aperto.pannello !== pannello) aperto.chiudi();
     const documento = pannello.ownerDocument;
     const finestra = documento.defaultView;
-    const foglio = comeFoglio(finestra);
     pannello.hidden = false;
-    velo.hidden = !foglio;
-    pannello.classList.toggle('sel-foglio', foglio);
+    // Foglio o menu sotto il campo si decide a ogni posizionamento: allargando o stringendo la finestra con il pannello
+    // aperto si passa dall'uno all'altro, con il velo solo dietro al foglio.
     const posiziona = () => {
-        if (pannello.hidden || comeFoglio(finestra)) {
-            pannello.style.removeProperty('top');
-            pannello.style.removeProperty('left');
-            pannello.style.removeProperty('min-width');
+        if (pannello.hidden) return;
+        const foglio = comeFoglio(finestra);
+        velo.hidden = !foglio;
+        pannello.classList.toggle('sel-foglio', foglio);
+        if (foglio) {
+            for (const nome of ['top', 'left', 'min-width', 'max-height']) pannello.style.removeProperty(nome);
             return;
         }
         const riquadro = campo.getBoundingClientRect();
@@ -178,6 +179,8 @@ export function apriPannello({ pannello, velo, chiudi: pulsanteChiudi }, campo, 
             return;
         }
         if (stessaLarghezza) pannello.style.minWidth = `${Math.round(riquadro.width)}px`;
+        // Mai più alto della finestra: in una finestra bassa il contenuto scorre dentro il pannello, che resta visibile.
+        pannello.style.maxHeight = `${Math.max(0, finestra.innerHeight - 2 * MARGINE)}px`;
         const { top, left } = posizionePannello(riquadro, pannello, finestra);
         pannello.style.top = `${Math.round(top)}px`;
         pannello.style.left = `${Math.round(left)}px`;
