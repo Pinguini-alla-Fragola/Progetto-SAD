@@ -82,15 +82,14 @@ public final class PreferenzeProposta {
     }
 
     /**
-     * Preferenze da registrare, con gli errori raccolti insieme a quelli degli altri campi della proposta.
+     * Controlla le preferenze insieme agli altri campi della proposta: quelle oscurate o assenti non hanno errori.
      *
      * @param errori errori dei campi, a cui si aggiunge quello delle preferenze
-     * @return testo da salvare, {@code null} se non indicate
      */
-    String daRegistrare(Map<String, String> errori) {
+    void controlla(Map<String, String> errori) {
         String pulite = pulite(testo);
         if (pulite == null || controllo == Controllo.NESSUNO) {
-            return pulite;
+            return;
         }
         if (!formaValida(pulite)) {
             errori.put(CAMPO, FORMA);
@@ -98,7 +97,15 @@ public final class PreferenzeProposta {
                 && FormatiIdentificativi.contieneIdentificativi(pulite)) {
             errori.put(CAMPO, IDENTIFICATIVI);
         }
-        return pulite;
+    }
+
+    /**
+     * Testo da registrare, senza spazi ai bordi; vale solo se {@link #controlla} non ha trovato errori.
+     *
+     * @return testo da salvare, {@code null} se non indicate
+     */
+    String daRegistrare() {
+        return pulite(testo);
     }
 
     private static String pulite(String testo) {

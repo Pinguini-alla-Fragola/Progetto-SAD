@@ -55,11 +55,11 @@ public final class ValidazioneProposta {
         }
         Instant dataOra = ValidazioneAccordo.validaData(proposta.dataOra(), ora, errori);
         String luogo = luogo(proposta, errori);
-        String testoPreferenze = preferenze.daRegistrare(errori);
+        preferenze.controlla(errori);
         if (!errori.isEmpty()) {
             throw new DatiRichiestaNonValidiException(errori);
         }
-        return new PropostaAppuntamento.Dati(proposta.modalita(), dataOra, luogo, testoPreferenze);
+        return new PropostaAppuntamento.Dati(proposta.modalita(), dataOra, luogo, preferenze.daRegistrare());
     }
 
     private static String luogo(NuovaProposta proposta, Map<String, String> errori) {
