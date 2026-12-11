@@ -86,7 +86,7 @@ class NotificheDispositivoPostgresTest {
     @DisplayName("Dopo l'accesso con il dispositivo l'app registra il token, che arriva al modulo delle notifiche")
     void registrazione() throws Exception {
         Account account = client.nuovoAccount("OPT");
-        Accesso accesso = accedi(account, true);
+        Accesso accesso = accedi(account);
 
         assertThat(stato(registra(accesso, "token-" + account.id()))).isEqualTo(204);
         var destinatario = dispositivi.destinatario(account.id()).orElseThrow();
@@ -99,7 +99,7 @@ class NotificheDispositivoPostgresTest {
     @DisplayName("Un nuovo token sostituisce quello di prima dello stesso dispositivo")
     void sostituzione() throws Exception {
         Account account = client.nuovoAccount("OPERATORE");
-        Accesso accesso = accedi(account, true);
+        Accesso accesso = accedi(account);
 
         registra(accesso, "vecchio-" + account.id());
         registra(accesso, "nuovo-" + account.id());
@@ -115,8 +115,8 @@ class NotificheDispositivoPostgresTest {
         Account secondo = client.nuovoAccount("OPT");
         String token = "condiviso-" + UUID.randomUUID();
 
-        registra(accedi(primo, true), token);
-        registra(accedi(secondo, true), token);
+        registra(accedi(primo), token);
+        registra(accedi(secondo), token);
 
         assertThat(dispositivi.destinatario(primo.id())).isEmpty();
         assertThat(dispositivi.destinatario(secondo.id()).orElseThrow().token()).containsExactly(token);
@@ -126,7 +126,7 @@ class NotificheDispositivoPostgresTest {
     @DisplayName("Una sessione non legata a un dispositivo connesso è rifiutata con 409 e non salva nulla")
     void senzaDispositivo() throws Exception {
         Account account = client.nuovoAccount("BANCO");
-        Accesso accesso = accedi(account, true);
+        Accesso accesso = accedi(account);
         accesso.sessione().removeAttribute(RestaConnessoFilter.DISPOSITIVO);
 
         MvcResult esito = registra(accesso, "token-" + account.id()).andReturn();
@@ -141,7 +141,7 @@ class NotificheDispositivoPostgresTest {
     @DisplayName("Token vuoto, assente o troppo lungo: 400 e niente salvato")
     void tokenNonValido() throws Exception {
         Account account = client.nuovoAccount("OPT");
-        Accesso accesso = accedi(account, true);
+        Accesso accesso = accedi(account);
 
         assertThat(stato(registra(accesso, " "))).isEqualTo(400);
         assertThat(stato(registra(accesso, "x".repeat(4097)))).isEqualTo(400);
@@ -159,7 +159,7 @@ class NotificheDispositivoPostgresTest {
         assertThat(anonimo).isIn(302, 401, 403);
 
         Account account = client.nuovoAccount("OPT");
-        Accesso accesso = accedi(account, true);
+        Accesso accesso = accedi(account);
         assertThat(stato(mvc.perform(put(NOTIFICHE).session(accesso.sessione())
                 .contentType(MediaType.APPLICATION_JSON).content("{\"token\":\"t\"}")))).isEqualTo(403);
         assertThat(dispositivi.destinatario(account.id())).isEmpty();
@@ -169,7 +169,7 @@ class NotificheDispositivoPostgresTest {
     @DisplayName("L'app che spegne le notifiche toglie il token; l'uscita lo toglie con il dispositivo")
     void toltoEUscita() throws Exception {
         Account account = client.nuovoAccount("OPT");
-        Accesso accesso = accedi(account, true);
+        Accesso accesso = accedi(account);
         registra(accesso, "token-" + account.id());
 
         assertThat(stato(mvc.perform(delete(NOTIFICHE).with(csrf()).session(accesso.sessione())))).isEqualTo(204);
@@ -186,18 +186,18 @@ class NotificheDispositivoPostgresTest {
     @DisplayName("Credenziali cambiate, dispositivo scaduto o account revocato: il token non riceve più nulla")
     void dispositivoNonPiuValido() throws Exception {
         Account cambiato = client.nuovoAccount("OPT");
-        registra(accedi(cambiato, true), "a-" + cambiato.id());
+        registra(accedi(cambiato), "a-" + cambiato.id());
         jdbc.update("update utenze_account set versione_credenziali = versione_credenziali + 1 where id = ?",
                 cambiato.id());
 
         Account scaduto = client.nuovoAccount("OPT");
-        registra(accedi(scaduto, true), "b-" + scaduto.id());
+        registra(accedi(scaduto), "b-" + scaduto.id());
         jdbc.update("update utenze_accessi_persistenti set creato_il = now() - interval '31 days', "
                 + "usato_il = now() - interval '31 days', scadenza = now() - interval '1 day' "
                 + "where account_id = ?", scaduto.id());
 
         Account revocato = client.nuovoAccount("OPERATORE");
-        registra(accedi(revocato, true), "c-" + revocato.id());
+        registra(accedi(revocato), "c-" + revocato.id());
         jdbc.update("update utenze_account set stato = 'REVOCATO' where id = ?", revocato.id());
 
         assertThat(dispositivi.destinatario(cambiato.id())).isEmpty();
@@ -210,7 +210,7 @@ class NotificheDispositivoPostgresTest {
     void invioDopoIlCommit() throws Exception {
         Account banco = client.nuovoAccount("BANCO");
         String token = "banco-" + banco.id();
-        registra(accedi(banco, true), token);
+        registra(accedi(banco), token);
         int anno = 2000 + (int) (Math.abs(banco.id().getLeastSignificantBits()) % 900);
 
         transazioni.executeWithoutResult(stato -> monitoraggio.notificaSchedeComplete(anno, 2));
@@ -237,12 +237,10 @@ class NotificheDispositivoPostgresTest {
                 """, String.class)).isEqualTo("true");
     }
 
-    private Accesso accedi(Account account, boolean restaConnesso) throws Exception {
-        var richiesta = post("/login").with(csrf()).param("username", account.email()).param("password", PASSWORD);
-        if (restaConnesso) {
-            richiesta.param("resta-connesso", "on");
-        }
-        MvcResult esito = mvc.perform(richiesta).andReturn();
+    /** Accesso con password: ogni accesso riuscito lega la sessione al dispositivo di «Resta connesso». */
+    private Accesso accedi(Account account) throws Exception {
+        MvcResult esito = mvc.perform(post("/login").with(csrf()).param("username", account.email())
+                .param("password", PASSWORD)).andReturn();
         return new Accesso(sessione(esito), esito.getResponse().getCookie(RestaConnessoFilter.COOKIE));
     }
 
