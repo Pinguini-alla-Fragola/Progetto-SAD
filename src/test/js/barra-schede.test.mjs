@@ -12,7 +12,7 @@ function link(hash, { sezioni, gruppo = 'barra', etichetta = hash.slice(1) } = {
     return {
         hash, gruppo, clic: 0,
         dataset: sezioni ? { sezioni } : {},
-        querySelector: selettore => (selettore === '.etichetta' ? { textContent: etichetta } : null),
+        querySelector: selettore => (['.etichetta', ':scope > span'].includes(selettore) ? { textContent: etichetta } : null),
         setAttribute: (nome, valore) => attributi.set(nome, valore),
         removeAttribute: nome => attributi.delete(nome),
         getAttribute: nome => attributi.get(nome) ?? null,
@@ -29,19 +29,36 @@ function link(hash, { sezioni, gruppo = 'barra', etichetta = hash.slice(1) } = {
 
 function pagina({ dashboard = true, ritorno = null, telefono = true } = {}) {
     const titolo = { textContent: '' };
+    const schermo = Object.assign(new EventTarget(), { matches: telefono });
+    /** Ruota il telefono: la media query cambia e lo dice con l'evento change. */
+    const ruota = barraInBasso => {
+        schermo.matches = barraInBasso;
+        schermo.dispatchEvent(new Event('change'));
+    };
     const barra = [link('#panoramica'), link('#utenze', { sezioni: 'utenze catalogo', etichetta: 'Gestione' }), link('#richieste')];
     const scelta = [link('#utenze', { gruppo: 'scelta' }), link('#catalogo', { gruppo: 'scelta' })];
-    const menu = ['#panoramica', '#richieste', '#utenze', '#catalogo'].map(hash => link(hash, { gruppo: 'menu' }));
+    const menu = [['#panoramica', 'Panoramica'], ['#richieste', 'Richieste'], ['#utenze', 'Utenze'], ['#catalogo', 'Catalogo']]
+        .map(([hash, etichetta]) => link(hash, { gruppo: 'menu', etichetta }));
+    /** La sezione aperta nel menu laterale, come la segna navigazione.js. */
+    const apri = hash => {
+        for (const voce of menu) {
+            if (voce.hash === hash) voce.setAttribute('aria-current', 'location');
+            else voce.removeAttribute('aria-current');
+        }
+    };
     const destinatari = new EventTarget();
     const doc = {
-        barra, scelta, menu,
+        barra, scelta, menu, apri,
         querySelectorAll: selettore => {
             assert.equal(selettore, '.barra-schede a, .gestione-scelta a');
             return [...barra, ...scelta];
         },
         getElementById: id => {
             if (id === 'workspace-title') return titolo;
-            return dashboard && id === 'workspace-sidebar' ? { querySelectorAll: () => menu } : null;
+            return dashboard && id === 'workspace-sidebar' ? {
+                querySelectorAll: () => menu,
+                querySelector: () => menu.find(voce => voce.getAttribute('aria-current')) ?? null
+            } : null;
         },
         querySelector: selettore => {
             if (selettore === '.testata-destra a.nav-link') return ritorno;
@@ -50,8 +67,8 @@ function pagina({ dashboard = true, ritorno = null, telefono = true } = {}) {
             }
             return null;
         },
-        defaultView: { matchMedia: () => ({ matches: telefono }) },
-        titolo, title: '',
+        defaultView: { matchMedia: () => schermo },
+        titolo, title: '', ruota,
         addEventListener: (...argomenti) => destinatari.addEventListener(...argomenti),
         dispatchEvent: evento => destinatari.dispatchEvent(evento)
     };
@@ -61,7 +78,9 @@ function pagina({ dashboard = true, ritorno = null, telefono = true } = {}) {
 const aperte = voci => voci.filter(voce => voce.getAttribute('aria-current') === 'page').map(voce => voce.hash);
 
 test('la soglia del telefono è la stessa del CSS che mostra la barra', () => {
-    const css = readFileSync(new URL('../../main/resources/static/css/scrivania.css', import.meta.url), 'utf8');
+    // Su Windows il checkout può avere CRLF: si confrontano le righe, non le terminazioni.
+    const css = readFileSync(new URL('../../main/resources/static/css/scrivania.css', import.meta.url), 'utf8')
+        .replace(/\r\n/g, '\n');
     assert.ok(css.includes(`@media ${SCHERMO_TELEFONO} {\n    body:has(.barra-schede)`),
         'scrivania.css mostra la barra con la stessa media query di SCHERMO_TELEFONO');
 });
@@ -123,14 +142,36 @@ test('fuori dalla dashboard, senza un ritorno a una sezione, nessuna voce risult
 test('sul telefono «Gestione» dà il titolo alla pagina di Utenze e di Catalogo; sugli schermi larghi resta quello della sezione', () => {
     const telefono = pagina();
     collegaBarraSchede(telefono);
-    telefono.titolo.textContent = 'Catalogo';
+    telefono.apri('#catalogo');
     pubblica(EVENTI.SEZIONE_MOSTRATA, { pannello: { id: 'catalogo' } }, telefono);
     assert.equal(telefono.titolo.textContent, 'Gestione');
     assert.equal(telefono.title, 'Gestione · PICUS');
 
     const computer = pagina({ telefono: false });
     collegaBarraSchede(computer);
-    computer.titolo.textContent = 'Catalogo';
+    computer.apri('#catalogo');
     pubblica(EVENTI.SEZIONE_MOSTRATA, { pannello: { id: 'catalogo' } }, computer);
     assert.equal(computer.titolo.textContent, 'Catalogo');
+});
+
+test('ruotando il telefono il titolo segue la disposizione, nei due versi, senza cambiare sezione', () => {
+    const doc = pagina();
+    collegaBarraSchede(doc);
+    doc.apri('#catalogo');
+    pubblica(EVENTI.SEZIONE_MOSTRATA, { pannello: { id: 'catalogo' } }, doc);
+    assert.equal(doc.titolo.textContent, 'Gestione');
+
+    doc.ruota(false);
+    assert.equal(doc.titolo.textContent, 'Catalogo');
+    assert.equal(doc.title, 'Catalogo · PICUS');
+
+    doc.ruota(true);
+    assert.equal(doc.titolo.textContent, 'Gestione');
+    assert.equal(doc.title, 'Gestione · PICUS');
+
+    // Fuori da Gestione la rotazione non cambia niente: il titolo è quello della sezione.
+    doc.apri('#richieste');
+    pubblica(EVENTI.SEZIONE_MOSTRATA, { pannello: { id: 'richieste' } }, doc);
+    doc.ruota(false);
+    assert.equal(doc.titolo.textContent, 'Richieste');
 });
