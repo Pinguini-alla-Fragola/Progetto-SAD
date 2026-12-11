@@ -1,0 +1,220 @@
+#!/usr/bin/env bash
+# Riporta in PICUS il monitoraggio trimestrale registrato dal servizio della rendicontazione: schede nuove e
+# rettificate, finestre di rettifica cambiate e avvisi dei passaggi di trimestre ancora nell'outbox. Le scritture su
+# PICUS stanno in una sola transazione; gli eventi dell'outbox si marcano come inviati solo dopo il suo commit.
+# Poi confronta i due database. Si può rilanciare: un'esecuzione ripetuta non cambia nulla e non crea avvisi.
+set -euo pipefail
+
+uso() {
+    cat <<'TESTO'
+Uso: PICUS_DB_URI=... RENDICONTAZIONE_DB_URI=... scripts/rendicontazione/riporta-dati.sh --scritture-sospese
+
+Riporta in PICUS i dati del monitoraggio registrati dal servizio della rendicontazione, in una sola transazione
+sul database di PICUS:
+  - inserisce le schede del servizio che PICUS non ha;
+  - aggiorna, in tutte le colonne, le schede con numero_versione più alto nel servizio;
+  - aggiorna le finestre di rettifica con versione_record più alta nel servizio;
+  - per gli eventi TrimestreCompletato e TrimestreRiaperto dell'outbox non ancora inviati, registra gli avvisi
+    SCHEDE_TRIMESTRE_COMPLETE e SCHEDE_TRIMESTRE_RIAPERTO per ogni account attivo del Banco, solo se il
+    progressivo dell'evento supera l'ultimo già registrato per quel trimestre.
+Dopo il commit marca come inviati quegli eventi nel servizio. Se una scheda ha un autore che non è un account di
+PICUS, lo script si ferma prima di scrivere. Alla fine il numero di righe e l'md5 delle righe di schede e
+finestre devono coincidere sui due database, altrimenti lo script termina con errore. Rilanciarlo non cambia
+nulla e non crea avvisi doppi.
+
+Variabili d'ambiente (URI libpq, per esempio postgresql://utente@host:5432/picus; la password può stare in
+~/.pgpass invece che nell'URI):
+  PICUS_DB_URI            database di PICUS, in cui si scrivono i dati
+  RENDICONTAZIONE_DB_URI  database del servizio della rendicontazione, da cui si leggono
+
+Opzioni:
+  --scritture-sospese  obbligatoria: conferma che le scritture del monitoraggio sono sospese. PICUS deve girare
+                       con picus.rendicontazione.scritture-sospese=true (variabile d'ambiente
+                       PICUS_RENDICONTAZIONE_SCRITTURE_SOSPESE=true): così POST e PUT su /api/monitoraggio/**
+                       rispondono 503 su entrambi i percorsi, in PICUS e verso il servizio.
+  -h, --help           mostra questo testo
+TESTO
+}
+
+cartella=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+# shellcheck source=comune.sh
+source "$cartella/comune.sh"
+
+leggi_argomenti "$@"
+controlla_ambiente
+
+# Gli eventi da consegnare si leggono una volta sola: le stesse righe vanno a PICUS e poi, per identificativo, si
+# marcano come inviate. Un evento scritto nel frattempo resta da inviare.
+da_inviare="select id, tipo, dati, creato_il from outbox where inviato_il is null"
+da_inviare+=" and tipo in ('TrimestreCompletato', 'TrimestreRiaperto') order by creato_il, id"
+eventi=$(esporta "$RENDICONTAZIONE_DB_URI" "$da_inviare")
+
+# Il flusso letto dal psql di PICUS: comandi SQL e, dopo ogni \copy from stdin, le righe del servizio chiuse da
+# «\.». Il commit si scrive solo dopo che le esportazioni sono riuscite: se il servizio non risponde, il flusso si
+# interrompe prima, la transazione resta aperta e il server la annulla quando psql si scollega.
+flusso_ritorno() {
+    printf '%s\n' "$PREAMBOLO"
+    cat <<'SQL'
+set lock_timeout = '10s';
+begin;
+lock table monitoraggio_schede, monitoraggio_finestre_rettifica in exclusive mode;
+create temp table arrivo_schede on commit drop
+    as select :colonne_schede from monitoraggio_schede with no data;
+create temp table arrivo_finestre on commit drop
+    as select :colonne_finestre from monitoraggio_finestre_rettifica with no data;
+create temp table arrivo_eventi (
+    id uuid primary key,
+    tipo varchar(64) not null,
+    dati jsonb not null,
+    creato_il timestamp with time zone
+) on commit drop;
+\copy arrivo_schede from stdin
+SQL
+    esporta "$RENDICONTAZIONE_DB_URI" "select $COLONNE_SCHEDE from schede order by id" || exit 1
+    printf '%s\n' '\.' '\copy arrivo_finestre from stdin'
+    esporta "$RENDICONTAZIONE_DB_URI" "select $COLONNE_FINESTRE from finestre_rettifica order by tipo" || exit 1
+    printf '%s\n' '\.' '\copy arrivo_eventi from stdin'
+    if [ -n "$eventi" ]; then
+        printf '%s\n' "$eventi"
+    fi
+    printf '%s\n' '\.'
+    cat <<'SQL'
+-- Controlli prima di ogni scrittura: un errore annulla la transazione e PICUS resta com'era.
+\set VERBOSITY terse
+do $controlli$
+declare
+    quante bigint;
+    elenco text;
+begin
+    select count(*), string_agg(distinct a.autore_id::text, ', ')
+      into quante, elenco
+      from arrivo_schede a
+     where not exists (select 1 from utenze_account u where u.id = a.autore_id);
+    if quante > 0 then
+        raise exception 'Il servizio ha % schede con un autore che non è un account di PICUS (autori: %)',
+            quante, elenco;
+    end if;
+
+    select count(*), string_agg(e.id::text, ', ' order by e.id)
+      into quante, elenco
+      from arrivo_eventi e
+     where not (coalesce(e.dati ->> 'anno', '') ~ '^[0-9]{4}$'
+            and coalesce(e.dati ->> 'trimestre', '') ~ '^[1-4]$'
+            and coalesce(e.dati ->> 'progressivo', '') ~ '^[1-9][0-9]{0,8}$');
+    if quante > 0 then
+        raise exception 'Eventi dell''outbox senza anno, trimestre o progressivo validi (id: %)', elenco;
+    end if;
+end
+$controlli$;
+\set VERBOSITY default
+
+with inserite as (
+    insert into monitoraggio_schede (:colonne_schede)
+    select :colonne_schede
+      from arrivo_schede a
+     where not exists (select 1 from monitoraggio_schede m where m.id = a.id)
+    returning 1
+)
+select count(*) as schede_inserite from inserite \gset
+
+-- Nella sottoquery le colonne senza prefisso sono quelle di arrivo_schede.
+with aggiornate as (
+    update monitoraggio_schede m
+       set (:colonne_dati_schede) = (select :colonne_dati_schede from arrivo_schede a where a.id = m.id)
+     where exists (select 1 from arrivo_schede a where a.id = m.id and a.numero_versione > m.numero_versione)
+    returning 1
+)
+select count(*) as schede_aggiornate from aggiornate \gset
+
+with aggiornate as (
+    update monitoraggio_finestre_rettifica m
+       set (:colonne_dati_finestre) = (select :colonne_dati_finestre from arrivo_finestre a where a.tipo = m.tipo)
+     where exists (select 1 from arrivo_finestre a where a.tipo = m.tipo and a.versione_record > m.versione_record)
+    returning 1
+)
+select count(*) as finestre_aggiornate from aggiornate \gset
+
+-- Avvisi dei passaggi di trimestre (V83). Elaborare gli eventi uno alla volta, in ordine di progressivo, e
+-- registrarne uno solo se supera l'ultimo progressivo registrato per il suo trimestre equivale a tenere un evento
+-- per progressivo (il primo creato) e soltanto i progressivi oltre l'ultimo già registrato: ognuno di essi, una
+-- volta registrato, è superato dal successivo.
+with eventi as (
+    select distinct on (anno, trimestre, progressivo) tipo, anno, trimestre, progressivo
+      from (select tipo, (dati ->> 'anno')::integer as anno, (dati ->> 'trimestre')::integer as trimestre,
+                   (dati ->> 'progressivo')::integer as progressivo, creato_il, id
+              from arrivo_eventi) e
+     order by anno, trimestre, progressivo, creato_il, id
+),
+ultimi as (
+    select anno, trimestre, max(progressivo) as progressivo
+      from comunicazioni_avvisi_operativi
+     where tipo in ('SCHEDE_TRIMESTRE_COMPLETE', 'SCHEDE_TRIMESTRE_RIAPERTO')
+     group by anno, trimestre
+),
+nuovi as (
+    select e.tipo, e.anno, e.trimestre, e.progressivo
+      from eventi e
+      left join ultimi u on u.anno = e.anno and u.trimestre = e.trimestre
+     where e.progressivo > coalesce(u.progressivo, 0)
+),
+registrati as (
+    insert into comunicazioni_avvisi_operativi
+        (id, destinatario_id, tipo, registrato_il, anno, trimestre, progressivo)
+    select gen_random_uuid(), b.id,
+           case n.tipo when 'TrimestreCompletato' then 'SCHEDE_TRIMESTRE_COMPLETE' else 'SCHEDE_TRIMESTRE_RIAPERTO' end,
+           now(), n.anno, n.trimestre, n.progressivo
+      from nuovi n
+     cross join utenze_account b
+     where b.ruolo = 'BANCO' and b.stato = 'ATTIVO'
+     order by n.anno, n.trimestre, n.progressivo
+    on conflict do nothing
+    returning anno, trimestre, progressivo
+)
+select count(*) as avvisi_registrati, count(distinct (anno, trimestre, progressivo)) as passaggi_registrati
+  from registrati \gset
+select count(*) as eventi_letti from arrivo_eventi \gset
+
+commit;
+\echo '  schede inserite:' :schede_inserite
+\echo '  schede aggiornate (numero_versione più alto nel servizio):' :schede_aggiornate
+\echo '  finestre di rettifica aggiornate (versione_record più alta nel servizio):' :finestre_aggiornate
+\echo '  eventi del trimestre da consegnare:' :eventi_letti
+\echo '  passaggi di trimestre registrati:' :passaggi_registrati
+\echo '  avvisi registrati per il Banco:' :avvisi_registrati
+SQL
+}
+
+echo "Ritorno del monitoraggio dal servizio della rendicontazione a PICUS"
+if ! flusso_ritorno | psql_su "$PICUS_DB_URI" --file=- \
+    --set=colonne_schede="$COLONNE_SCHEDE" --set=colonne_dati_schede="$COLONNE_DATI_SCHEDE" \
+    --set=colonne_finestre="$COLONNE_FINESTRE" --set=colonne_dati_finestre="$COLONNE_DATI_FINESTRE"; then
+    echo "Ritorno non riuscito: il database di PICUS non è stato modificato." >&2
+    exit 1
+fi
+
+# Gli identificativi vengono dal servizio stesso e sono uuid: si scrivono così come sono nella query.
+marcati=0
+if [ -n "$eventi" ]; then
+    identificativi=$(printf '%s\n' "$eventi" | cut -f1 | paste -sd, -)
+    if ! marcati=$(psql_su "$RENDICONTAZIONE_DB_URI" --tuples-only --no-align <<SQL
+with marcati as (
+    update outbox set inviato_il = now()
+     where id = any ('{$identificativi}'::uuid[]) and inviato_il is null
+    returning 1
+)
+select count(*) from marcati;
+SQL
+    ); then
+        echo "PICUS è aggiornato, ma gli eventi dell'outbox non sono stati marcati come inviati." >&2
+        echo "Rilancia lo script: gli avvisi già registrati non vengono creati di nuovo." >&2
+        exit 1
+    fi
+fi
+echo "  eventi marcati come inviati nel servizio: $marcati"
+
+verifica_dati
+if [ "$DATI_DIVERSI" -ne 0 ]; then
+    echo "Verifica non superata: i dati di PICUS non coincidono con quelli del servizio." >&2
+    exit 1
+fi
+echo "Ritorno completato e verificato."
