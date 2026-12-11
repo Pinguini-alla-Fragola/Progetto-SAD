@@ -46,6 +46,12 @@ test('il testo scritto si legge in più forme; un anno di due cifre va nel secol
     assert.equal(isoDaTesto('15/12/2026 24:00', true), null);
     assert.equal(isoDaTesto('15/12/2026 ore 9:5', true), null, 'i minuti hanno due cifre');
     assert.equal(isoDaTesto('15/12/2026, 9:05', true), '2026-12-15T09:05');
+    assert.equal(isoDaTesto('15/12/2026 ore 10.30', true), '2026-12-15T10:30');
+    assert.equal(isoDaTesto('15/12/2026 9/30', true), null, 'fra ore e minuti solo due punti o punto');
+    assert.equal(isoDaTesto('15 alle 12 ore 2026', false), null, '«alle» e «ore» solo fra data e ora');
+    assert.equal(isoDaTesto('15/12/2026alle 10:30', true), null);
+    assert.equal(isoDaTesto('15/12.2026', false), null, 'lo stesso separatore fra giorno, mese e anno');
+    assert.equal(isoDaTesto('14 5 1987', false), '1987-05-14');
     assert.equal(isoDaTesto('15/12/2026 10:30', false), null, 'la data sola non prende l’ora');
 });
 
