@@ -3,6 +3,7 @@ package it.unina.picus.monitoraggio.web;
 import java.net.URI;
 import java.util.UUID;
 
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -32,6 +33,7 @@ import it.unina.picus.utenze.api.IdentitaAutenticata;
  * delle proprie schede, lettura e download in Excel. Il Banco legge e scarica ogni scheda ma non la cambia.
  */
 @RestController
+@ConditionalOnProperty(name = "picus.rendicontazione.remota", havingValue = "false", matchIfMissing = true)
 @RequestMapping(value = SchedeController.PERCORSO, produces = MediaType.APPLICATION_JSON_VALUE)
 class SchedeController {
 

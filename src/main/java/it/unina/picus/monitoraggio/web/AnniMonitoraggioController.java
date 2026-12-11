@@ -2,6 +2,7 @@ package it.unina.picus.monitoraggio.web;
 
 import java.util.List;
 
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -16,6 +17,7 @@ import it.unina.picus.utenze.api.IdentitaAutenticata;
  * dal primo all'ultimo concluso secondo il server.
  */
 @RestController
+@ConditionalOnProperty(name = "picus.rendicontazione.remota", havingValue = "false", matchIfMissing = true)
 class AnniMonitoraggioController {
 
     private final RiepilogoTrimestri riepiloghi;
