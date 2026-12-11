@@ -26,6 +26,7 @@ import org.springframework.stereotype.Component;
 import it.unina.picus.stato.api.StatoPubblico.Aggiornamento;
 import it.unina.picus.stato.api.StatoPubblico.Impatto;
 import it.unina.picus.stato.api.StatoPubblico.Incidente;
+import it.unina.picus.stato.api.StatoPubblico.Intervallo;
 import it.unina.picus.stato.api.StatoPubblico.StatoServizio;
 import it.unina.picus.stato.interno.dominio.ComponenteMonitorato;
 import it.unina.picus.stato.interno.dominio.ConfermaDisservizi.Esito;
@@ -36,7 +37,8 @@ import tools.jackson.databind.json.JsonMapper;
 /**
  * Un episodio per componente dalla conferma del disservizio al primo campione operativo. Un disservizio che si
  * ripresenta poco dopo il ripristino riapre lo stesso episodio, così un servizio che oscilla intorno alla soglia
- * produce un solo episodio con la sua cronologia. Episodi conclusi e aggiornamenti hanno comunque un tetto, per
+ * produce un solo episodio con la sua cronologia e i suoi intervalli di disservizio: la durata pubblicata è la loro
+ * unione, senza i minuti operativi fra un intervallo e l'altro. Episodi conclusi e aggiornamenti hanno comunque un tetto, per
  * file e risposta pubblica di dimensione limitata.
  */
 @Component
@@ -49,6 +51,8 @@ class RegistroDisservizi {
     static final int EPISODI_CONCLUSI = 200;
     /** Aggiornamenti conservati per episodio: il primo e i più recenti. */
     static final int AGGIORNAMENTI = 100;
+    /** Intervalli conservati per episodio: oltre, i due più vecchi si uniscono e la durata cresce di poco. */
+    static final int INTERVALLI = 100;
     private static final Set<String> IMPATTI =
             Arrays.stream(Impatto.values()).map(Enum::name).collect(Collectors.toUnmodifiableSet());
 
@@ -147,7 +151,36 @@ class RegistroDisservizi {
         var base = a.iniziatoIl().isAfter(b.iniziatoIl()) ? b : a;
         var aggiornamenti = Stream.concat(a.aggiornamenti().stream(), b.aggiornamenti().stream())
                 .distinct().sorted(Comparator.comparing(Aggiornamento::pubblicatoIl)).toList();
-        return new Incidente(base.id(), base.titolo(), impattoPiuGrave(a.impatto(), b.impatto()), base.componenti(), base.iniziatoIl(), null, aggiornamenti);
+        var intervalli = Stream.concat(intervalli(a).stream(), intervalli(b).stream()).toList();
+        return new Incidente(base.id(), base.titolo(), impattoPiuGrave(a.impatto(), b.impatto()), base.componenti(),
+                base.iniziatoIl(), null, aggiornamenti, unione(intervalli));
+    }
+
+    /**
+     * Gli intervalli di disservizio dell'episodio. Un episodio salvato prima che si registrassero dura senza
+     * interruzioni da {@code iniziatoIl} a {@code risoltoIl}.
+     */
+    static List<Intervallo> intervalli(Incidente e) {
+        return e.intervalli() != null ? e.intervalli() : List.of(new Intervallo(e.iniziatoIl(), e.risoltoIl()));
+    }
+
+    /** Intervalli ordinati e senza sovrapposizioni: uno aperto copre tutto ciò che viene dopo il suo inizio. */
+    private static List<Intervallo> unione(List<Intervallo> intervalli) {
+        var risultato = new ArrayList<Intervallo>();
+        for (var corrente : intervalli.stream().sorted(Comparator.comparing(Intervallo::da)).toList()) {
+            if (risultato.isEmpty()) {
+                risultato.add(corrente);
+                continue;
+            }
+            var ultimo = risultato.getLast();
+            if (ultimo.a() == null) continue;
+            if (corrente.da().isAfter(ultimo.a())) {
+                risultato.add(corrente);
+            } else if (corrente.a() == null || corrente.a().isAfter(ultimo.a())) {
+                risultato.set(risultato.size() - 1, new Intervallo(ultimo.da(), corrente.a()));
+            }
+        }
+        return List.copyOf(risultato);
     }
 
     private static String impattoPiuGrave(String a, String b) {
@@ -166,7 +199,9 @@ class RegistroDisservizi {
                 && (e.risoltoIl() == null || !e.risoltoIl().isBefore(e.iniziatoIl()))
                 && e.componenti() != null && e.componenti().size() == 1 && e.componenti().getFirst() != null
                 && e.aggiornamenti() != null && !e.aggiornamenti().isEmpty()
-                && e.aggiornamenti().stream().allMatch(a -> a != null && a.pubblicatoIl() != null && a.testo() != null);
+                && e.aggiornamenti().stream().allMatch(a -> a != null && a.pubblicatoIl() != null && a.testo() != null)
+                && (e.intervalli() == null || !e.intervalli().isEmpty() && e.intervalli().stream()
+                        .allMatch(i -> i != null && i.da() != null && (i.a() == null || !i.a().isBefore(i.da()))));
     }
 
     void rileva(ComponenteMonitorato servizio, Esito esito, Instant quando) {
@@ -174,43 +209,62 @@ class RegistroDisservizi {
         var aperto = eventi.stream().filter(e -> e.risoltoIl() == null && e.componenti().contains(servizio.id()))
                 .findFirst();
         if (stato == StatoServizio.OPERATIVO) {
-            aperto.ifPresent(e -> aggiorna(e, e.impatto(), quando, true, "La sonda ha rilevato il ripristino."));
+            aperto.ifPresent(e -> aggiorna(e, e.impatto(), quando, true, "La sonda ha rilevato il ripristino.", null));
             return;
         }
         if (stato != StatoServizio.DEGRADATO && stato != StatoServizio.NON_DISPONIBILE) return;
         String impatto = stato == StatoServizio.DEGRADATO ? "MINORE" : servizio.essenziale() ? "CRITICO" : "RILEVANTE";
         String testo = stato == StatoServizio.DEGRADATO ? "La sonda ha rilevato un rallentamento."
                 : "La sonda ha rilevato l’indisponibilità.";
-        var recente = aperto.isPresent() ? Optional.<Incidente>empty() : risoltoDaPoco(servizio.id(), quando);
+        // La ricaduta comincia al primo campione in disservizio, non alla conferma due campioni dopo.
+        Instant inizio = esito.primoDisservizio() != null ? esito.primoDisservizio() : quando;
+        var recente = aperto.isPresent() ? Optional.<Incidente>empty() : risoltoDaPoco(servizio.id(), inizio);
         if (recente.isPresent()) {
             var riaperto = recente.get();
             aggiorna(riaperto, impattoPiuGrave(riaperto.impatto(), impatto), quando, false,
-                    "Il disservizio si è ripresentato. " + testo);
+                    "Il disservizio si è ripresentato. " + testo, inizio);
         } else if (aperto.isEmpty()) {
             eventi.add(new Incidente(UUID.randomUUID().toString(), "Disservizio di " + servizio.nome(), impatto,
-                    List.of(servizio.id()), esito.primoDisservizio(), null, List.of(new Aggiornamento(quando, testo))));
+                    List.of(servizio.id()), inizio, null, List.of(new Aggiornamento(quando, testo)),
+                    List.of(new Intervallo(inizio, null))));
             modificato = true;
         } else if (aperto.get().impatto().equals("MINORE") && stato == StatoServizio.NON_DISPONIBILE) {
-            aggiorna(aperto.get(), impatto, quando, false, testo);
+            aggiorna(aperto.get(), impatto, quando, false, testo, null);
         }
     }
 
-    /** L'ultimo episodio del componente concluso da meno di {@link #RIAPERTURA}. */
-    private Optional<Incidente> risoltoDaPoco(String componente, Instant quando) {
-        var limite = quando.minus(RIAPERTURA);
+    /** L'ultimo episodio del componente concluso al più {@link #RIAPERTURA} prima dell'inizio della ricaduta. */
+    private Optional<Incidente> risoltoDaPoco(String componente, Instant inizio) {
+        var limite = inizio.minus(RIAPERTURA);
         return eventi.stream().filter(e -> e.risoltoIl() != null && componente(e).equals(componente)
                 && !e.risoltoIl().isBefore(limite)).max(Comparator.comparing(Incidente::risoltoIl));
     }
 
-    private void aggiorna(Incidente evento, String impatto, Instant quando, boolean risolto, String testo) {
+    /**
+     * Aggiunge un aggiornamento all'episodio. Con {@code risolto} chiude l'intervallo in corso; con {@code ricaduta}
+     * l'episodio concluso si riapre con un nuovo intervallo da quell'istante.
+     */
+    private void aggiorna(Incidente evento, String impatto, Instant quando, boolean risolto, String testo,
+                          Instant ricaduta) {
         // Un aggiustamento dell'orologio non può invertire l'ordine degli estremi pubblicati.
         Instant precedente = evento.aggiornamenti().getLast().pubblicatoIl();
         Instant fine = quando.isBefore(precedente) ? precedente : quando;
         var aggiornamenti = new ArrayList<>(evento.aggiornamenti());
         aggiornamenti.add(new Aggiornamento(fine, testo));
         if (aggiornamenti.size() > AGGIORNAMENTI) aggiornamenti.subList(1, aggiornamenti.size() - AGGIORNAMENTI + 1).clear();
+        var intervalli = new ArrayList<>(intervalli(evento));
+        var ultimo = intervalli.getLast();
+        if (risolto && ultimo.a() == null) {
+            intervalli.set(intervalli.size() - 1, new Intervallo(ultimo.da(), fine.isBefore(ultimo.da()) ? ultimo.da() : fine));
+        } else if (ricaduta != null && ultimo.a() != null) {
+            intervalli.add(new Intervallo(ricaduta.isBefore(ultimo.a()) ? ultimo.a() : ricaduta, null));
+        }
+        while (intervalli.size() > INTERVALLI) {
+            intervalli.set(0, new Intervallo(intervalli.get(0).da(), intervalli.get(1).a()));
+            intervalli.remove(1);
+        }
         eventi.set(eventi.indexOf(evento), new Incidente(evento.id(), evento.titolo(), impatto, evento.componenti(),
-                evento.iniziatoIl(), risolto ? fine : null, List.copyOf(aggiornamenti)));
+                evento.iniziatoIl(), risolto ? fine : null, List.copyOf(aggiornamenti), unione(intervalli)));
         modificato = true;
     }
 

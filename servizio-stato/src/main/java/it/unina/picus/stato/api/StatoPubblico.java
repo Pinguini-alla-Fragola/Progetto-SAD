@@ -65,9 +65,23 @@ public record StatoPubblico(
         }
     }
 
-    /** Incidente pubblicato dal team; {@code impatto} è uno dei valori di {@link Impatto}. */
+    /**
+     * Incidente pubblicato dal team o rilevato dalle sonde; {@code impatto} è uno dei valori di {@link Impatto}.
+     * {@code intervalli} c'è solo per gli episodi rilevati dalle sonde: un episodio riaperto dopo un breve ripristino
+     * ha più intervalli di disservizio, e la durata è la loro unione, non lo spazio da {@code iniziatoIl} a
+     * {@code risoltoIl}. Senza intervalli l'incidente dura da {@code iniziatoIl} a {@code risoltoIl}.
+     */
     public record Incidente(String id, String titolo, String impatto, List<String> componenti, Instant iniziatoIl,
-                            Instant risoltoIl, List<Aggiornamento> aggiornamenti) {
+                            Instant risoltoIl, List<Aggiornamento> aggiornamenti, List<Intervallo> intervalli) {
+        /** Incidente che dura da {@code iniziatoIl} a {@code risoltoIl}, senza interruzioni. */
+        public Incidente(String id, String titolo, String impatto, List<String> componenti, Instant iniziatoIl,
+                         Instant risoltoIl, List<Aggiornamento> aggiornamenti) {
+            this(id, titolo, impatto, componenti, iniziatoIl, risoltoIl, aggiornamenti, null);
+        }
+    }
+
+    /** Intervallo di disservizio di un episodio; {@code a} manca finché il disservizio è in corso. */
+    public record Intervallo(Instant da, Instant a) {
     }
 
     /** Manutenzione programmata; {@code stato} è uno dei valori di {@link StatoManutenzione}. */

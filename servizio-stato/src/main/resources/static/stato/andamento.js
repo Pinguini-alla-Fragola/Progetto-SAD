@@ -96,13 +96,24 @@ function intervalloNelGiorno(inizio, fine, giorno) {
     return a > da ? { da, a } : null;
 }
 
-/** Incidenti (con l'intervallo che cade nel giorno) e manutenzioni dello stesso servizio o globali. */
+/**
+ * Gli intervalli di disservizio di un incidente. Un episodio delle sonde riaperto dopo un breve ripristino ne ha più
+ * d'uno; senza `intervalli` (incidenti del team, archivi precedenti) l'incidente dura da `iniziatoIl` a `risoltoIl`.
+ * Un intervallo ancora aperto dura fino ad `adesso`.
+ */
+function intervalliIncidente(incidente, adesso) {
+    const intervalli = incidente.intervalli?.length ? incidente.intervalli
+        : [{ da: incidente.iniziatoIl, a: incidente.risoltoIl }];
+    return intervalli.map(({ da, a }) => ({ da, fine: a ? Date.parse(a) : adesso }));
+}
+
+/** Incidenti (con i tratti che cadono nel giorno) e manutenzioni dello stesso servizio o globali. */
 function eventiNelGiorno(dati, idComponente, giorno, adesso) {
     const pertinente = evento => !evento.componenti?.length || evento.componenti.includes(idComponente);
     const incidenti = (dati?.incidenti ?? []).filter(pertinente).flatMap(incidente => {
-        const fine = incidente.risoltoIl ? Date.parse(incidente.risoltoIl) : adesso;
-        const intervallo = intervalloNelGiorno(incidente.iniziatoIl, fine, giorno);
-        return intervallo ? [{ incidente, ...intervallo }] : [];
+        const tratti = intervalliIncidente(incidente, adesso)
+            .map(({ da, fine }) => intervalloNelGiorno(da, fine, giorno)).filter(Boolean);
+        return tratti.length ? [{ incidente, tratti }] : [];
     });
     const manutenzioni = (dati?.manutenzioni ?? []).filter(intervento => {
         const fine = intervento.stato === 'IN_CORSO' && !intervento.fine ? adesso : Date.parse(intervento.fine);
@@ -111,17 +122,21 @@ function eventiNelGiorno(dati, idComponente, giorno, adesso) {
     return { incidenti, manutenzioni };
 }
 
-/** Un guasto riportato dal team e dalla sonda nello stesso orario conta una volta sola. */
-function durataRilevante(incidenti) {
-    const intervalli = incidenti.filter(({ incidente }) => ['RILEVANTE', 'CRITICO'].includes(incidente.impatto))
-        .sort((x, y) => x.da - y.da);
+/** La durata dell'unione dei tratti: un guasto riportato dal team e dalla sonda nello stesso orario conta una volta. */
+function durataUnione(tratti) {
     let fineCoperta = -Infinity;
     let totale = 0;
-    for (const { da, a } of intervalli) {
+    for (const { da, a } of [...tratti].sort((x, y) => x.da - y.da)) {
         totale += Math.max(0, a - Math.max(da, fineCoperta));
         fineCoperta = Math.max(a, fineCoperta);
     }
     return totale;
+}
+
+/** Solo gli intervalli effettivi dei disservizi rilevanti e critici, senza i minuti operativi fra una ricaduta e l'altra. */
+function durataRilevante(incidenti) {
+    return durataUnione(incidenti.filter(({ incidente }) => ['RILEVANTE', 'CRITICO'].includes(incidente.impatto))
+        .flatMap(({ tratti }) => tratti));
 }
 
 function durata(ms) {
@@ -138,7 +153,7 @@ function durata(ms) {
 export function eventiDelGiorno(dati, componente, giorno, adesso) {
     const { incidenti, manutenzioni } = eventiNelGiorno(dati, componente.id, giorno, adesso);
     return [
-        ...incidenti.map(({ incidente, da, a }) => ({ titolo: incidente.titolo, dettaglio: durata(a - da) })),
+        ...incidenti.map(({ incidente, tratti }) => ({ titolo: incidente.titolo, dettaglio: durata(durataUnione(tratti)) })),
         ...manutenzioni.map(intervento => ({ titolo: intervento.titolo, dettaglio: 'Manutenzione' }))
     ];
 }
