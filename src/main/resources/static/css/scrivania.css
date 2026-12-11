@@ -295,9 +295,11 @@ body[data-area] { --sidebar-width: 14rem; --workspace-gutter: 1.5rem; }
 .list-pill b { color: var(--color-slate-600); font-weight: 400; font-variant-numeric: tabular-nums; }
 .list-pill b:empty { display: none; }
 .list-pill[aria-pressed="true"] b { color: var(--color-on-primary-muted); }
-/* Sul telefono le pillole restano su una riga che scorre; il margine negativo lascia spazio all'anello del fuoco. */
+/* Sul telefono le pillole restano su una riga che scorre; il margine negativo lascia spazio all'anello del fuoco.
+   contain: inline-size toglie alla riga la sua larghezza naturale: senza, dentro un fieldset (i destinatari di una
+   comunicazione) la riga lo allarga oltre la card invece di scorrere. */
 @media (max-width: 660px) {
-    .list-pills { flex-wrap: nowrap; margin: -.25rem; padding: .25rem; overflow-x: auto; scrollbar-width: none; }
+    .list-pills { flex-wrap: nowrap; margin: -.25rem; padding: .25rem; overflow-x: auto; scrollbar-width: none; contain: inline-size; }
     .list-pill { flex: none; }
 }
 .list-state { display: contents; }
