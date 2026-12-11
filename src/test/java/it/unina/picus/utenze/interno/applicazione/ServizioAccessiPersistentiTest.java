@@ -230,6 +230,12 @@ class ServizioAccessiPersistentiTest {
         }
 
         @Override
+        public boolean esiste(UUID id, UUID accountId) {
+            DispositivoConnesso dispositivo = dispositivi.get(id);
+            return dispositivo != null && dispositivo.accountId().equals(accountId);
+        }
+
+        @Override
         public void dimenticaTuttiDellAccount(UUID accountId) {
             dispositivi.values().removeIf(d -> d.accountId().equals(accountId));
         }

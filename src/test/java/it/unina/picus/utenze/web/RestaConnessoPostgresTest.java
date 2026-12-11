@@ -283,6 +283,37 @@ class RestaConnessoPostgresTest extends IntegrazionePostgresBase {
     }
 
     @Test
+    @DisplayName("L'uscita chiude anche le altre sessioni aperte dallo stesso dispositivo, non quelle degli altri")
+    void uscitaChiudeLeSessioniDelDispositivo() throws Exception {
+        Account account = client.nuovoAccount("OPT");
+        MvcResult accesso = dalModulo(account, true);
+        Cookie telefono = cookieDispositivo(accesso);
+        MvcResult accessoComputer = dalModulo(account, true);
+        MockHttpSession sessioneComputer = sessione(accessoComputer);
+        MvcResult prima = riapri(telefono);
+        MvcResult seconda = riapri(telefono);
+        MockHttpSession primaScheda = sessione(prima);
+        MockHttpSession secondaScheda = sessione(seconda);
+        assertNotEquals(primaScheda.getId(), secondaScheda.getId(), "due ripristini concorrenti, due sessioni");
+
+        mvc.perform(post("/logout").with(csrf()).session(primaScheda).cookie(cookieDispositivo(prima))).andReturn();
+
+        for (MockHttpSession chiusa : List.of(secondaScheda, sessione(accesso))) {
+            MvcResult pagina = mvc.perform(get("/opt/dashboard").session(chiusa).accept(MediaType.TEXT_HTML))
+                    .andReturn();
+            assertTrue(pagina.getResponse().getRedirectedUrl().endsWith("/login"), "la sessione del dispositivo è chiusa");
+            assertTrue(chiusa.isInvalid());
+        }
+        MvcResult api = mvc.perform(get("/api/notifiche").session(secondaScheda).accept(MediaType.APPLICATION_JSON))
+                .andReturn();
+        assertEquals(401, api.getResponse().getStatus());
+        assertEquals(200, mvc.perform(get("/opt/dashboard").session(sessioneComputer)).andReturn().getResponse()
+                .getStatus(), "l'altro dispositivo resta connesso");
+        assertEquals(1, dispositivi(account));
+        assertEquals("/opt/dashboard", riapri(cookieDispositivo(accessoComputer)).getResponse().getRedirectedUrl());
+    }
+
+    @Test
     @DisplayName("Un cambio della password rende inutilizzabili i dispositivi dell'account")
     void cambioPassword() throws Exception {
         Account account = client.nuovoAccount("OPT");
