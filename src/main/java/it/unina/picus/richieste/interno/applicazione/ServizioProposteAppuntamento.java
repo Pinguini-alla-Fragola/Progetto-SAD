@@ -103,25 +103,29 @@ class ServizioProposteAppuntamento {
     }
 
     /**
-     * Controlla, senza registrare nulla, che l'attore possa proporre e che i campi siano validi, con le preferenze
-     * controllate nella sola forma: le preferenze di una proposta non ammessa non arrivano all'oscuramento.
+     * Controlla, senza registrare nulla, che l'attore possa proporre sullo scambio che ha visto e che i campi siano
+     * validi, con le preferenze controllate nella sola forma: le preferenze di una proposta non ammessa, anche perché
+     * lo scambio è cambiato dopo la lettura, non arrivano all'oscuramento.
      *
      * @param attore identità verificata del Banco o dell'erogatore assegnato
      * @param richiestaId richiesta In programmazione
-     * @param proposta dati della proposta
+     * @param proposta dati della proposta e revisione dello scambio vista dall'attore
      * @throws SecurityException se l'attore non è il Banco né l'erogatore assegnato
      * @throws RisorsaRichiesteNonTrovataException se la richiesta non esiste
-     * @throws ConflittoRichiestaException se la richiesta non è In programmazione
+     * @throws ConflittoRichiestaException se la richiesta non è In programmazione, la prima proposta non viene dal
+     *                                     Banco o lo scambio è cambiato dopo la lettura
      * @throws DatiRichiestaNonValidiException se un campo non è valido
      */
     void verificaProposta(IdentitaAutenticata attore, UUID richiestaId, NuovaProposta proposta) {
         RegoleAccessoRichiesta.verificaRuoloTrattativa(attore);
         RichiestaDiMisura richiesta = richieste.cercaPerId(richiestaId)
                 .orElseThrow(RisorsaRichiesteNonTrovataException::new);
-        RegoleAccessoRichiesta.parteNellaTrattativa(attore, richiesta.soggetti());
+        Parte parte = RegoleAccessoRichiesta.parteNellaTrattativa(attore, richiesta.soggetti());
         richiesta.verificaTrattativaAperta();
         ValidazioneProposta.valida(proposta, PreferenzeProposta.daOscurare(proposta == null ? null
                 : proposta.preferenze()), modalita(richiesta), clock.instant());
+        // Una proposta assente è già stata rifiutata dalla validazione.
+        trattativa(richiesta).verificaProposta(parte, proposta == null ? 0 : proposta.revisione());
     }
 
     /**
