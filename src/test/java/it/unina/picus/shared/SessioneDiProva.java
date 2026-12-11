@@ -85,6 +85,11 @@ public final class SessioneDiProva {
         return esegui(richiesta);
     }
 
+    /** Invalida la sessione come farebbe il server alla scadenza; il client continua a presentarla. */
+    public void scade() {
+        sessione.invalidate();
+    }
+
     private ResultActions esegui(MockHttpServletRequestBuilder richiesta) throws Exception {
         // l'identità deve arrivare soltanto dalla sessione, mai da un contesto di sicurezza di test
         TestSecurityContextHolder.clearContext();

@@ -2,6 +2,7 @@
 <html lang="it" xmlns:th="http://www.thymeleaf.org" th:data-tema="${testataAccount?.tema}"
       th:data-aspetto="${testataAccount?.aspetto}">
 <head>
+    <script th:src="@{/js/ricarica-versione.js}"></script>
     <script th:src="@{/js/avvio-area.js}"></script>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -10,11 +11,13 @@
     <link rel="stylesheet" th:href="@{/css/picus.css}">
     <script th:src="@{/js/area.js}" type="module"></script>
     <th:block th:replace="~{fragments/precarica :: dashboard}"></th:block>
+    <th:block th:replace="~{fragments/precarica :: dashboard-banco}"></th:block>
+    <th:block th:replace="~{fragments/precarica :: testata}"></th:block>
     <link rel="stylesheet" th:href="@{/css/integrazione-ui.css}">
     <link rel="stylesheet" th:href="@{/css/anteprime-ui.css}">
     <link rel="stylesheet" th:href="@{/css/scrivania.css}">
     <link rel="stylesheet" th:href="@{/css/monitoraggio.css}">
-    <script th:src="@{/js/passkey-account.js}" type="module"></script>
+    <link rel="stylesheet" th:href="@{/css/selettori.css}">
 </head>
 <body data-area="banco" th:attr="data-utente=${utente.id}">
 <a th:replace="~{fragments/layout :: skip}" href="#contenuto">Vai al contenuto</a>
@@ -34,6 +37,7 @@
         <p class="workspace-mobile-role">Area Banco</p>
         <th:block th:replace="~{fragments/layout :: vociMenu('banco', '')}"></th:block>
     </nav>
+    <nav th:replace="~{fragments/layout :: barraSchede('banco', '')}"></nav>
     <script th:src="@{/js/avvio-menu.js}"></script>
     <div class="area-content">
         <header class="area-intro"><h1 id="workspace-title">Richieste</h1></header>
@@ -91,6 +95,10 @@
             </div>
         </section>
         <section class="area-panel" id="utenze" tabindex="-1" aria-label="Utenze">
+            <nav class="gestione-scelta" aria-label="Gestione">
+                <a href="#utenze"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#people"></use></svg>Utenze</a>
+                <a href="#catalogo"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#book"></use></svg>Catalogo</a>
+            </nav>
             <div class="workspace-tabs" data-tabs><div class="tab-list" role="tablist" aria-label="Gestione utenze">
                 <button type="button" role="tab" id="utenze-tab-account" aria-controls="utenze-view-account" aria-selected="true" tabindex="0">Account</button>
                 <button type="button" role="tab" id="utenze-tab-opt" aria-controls="utenze-view-opt" aria-selected="false" tabindex="-1">Nuova OPT</button>
@@ -161,13 +169,17 @@
             </div>
         </section>
         <section class="area-panel" id="catalogo" tabindex="-1" aria-label="Catalogo">
+            <nav class="gestione-scelta" aria-label="Gestione">
+                <a href="#utenze"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#people"></use></svg>Utenze</a>
+                <a href="#catalogo"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#book"></use></svg>Catalogo</a>
+            </nav>
             <div class="workspace-tabs" data-tabs><div class="tab-list" role="tablist" aria-label="Gestione catalogo">
                 <button type="button" role="tab" id="catalogo-tab-misure" aria-controls="catalogo-view-misure" aria-selected="true" tabindex="0">Misure</button>
                 <button type="button" role="tab" id="catalogo-tab-nuova" aria-controls="catalogo-view-nuova" aria-selected="false" tabindex="-1">Nuova misura</button>
                 <button type="button" role="tab" id="catalogo-tab-offerte" aria-controls="catalogo-view-offerte" aria-selected="false" tabindex="-1">Offerte OPT</button>
             </div>
                 <div role="tabpanel" id="catalogo-view-misure" aria-labelledby="catalogo-tab-misure" tabindex="0">
-                    <header class="vista-testata"><h2>Misure <span class="vista-conteggio" data-conteggio="catalogo-lista"></span></h2><div class="picus-actions"><button class="btn btn-ghost btn-sm btn-aggiorna" type="button" id="catalogo-aggiorna" aria-label="Aggiorna elenco" title="Aggiorna elenco"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#refresh"></use></svg></button></div></header>
+                    <header class="vista-testata"><h2>Misure <span class="vista-conteggio" data-conteggio="catalogo-lista"></span></h2></header>
                     <p class="picus-esito" id="catalogo-esito" role="status"></p>
                     <div class="picus-list" id="catalogo-lista" aria-live="polite"></div>
                 </div>

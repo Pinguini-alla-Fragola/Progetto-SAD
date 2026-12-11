@@ -36,12 +36,17 @@ class ValidazioneInvioTest {
     }
 
     @Test
-    @DisplayName("Rifiuta caratteri di controllo nella descrizione, tranne a capo e tabulazione")
-    void caratteriDiControllo() {
+    @DisplayName("A capo e tabulazione sono ammessi nella descrizione")
+    void aCapoETabulazioneAmmessi() {
         var ammessa = ValidazioneInvio.normalizza(
                 new DatiInvio(1, TipoDestinatario.PERSONA, "napoli", "riga\nriga\tcolonna"));
 
         assertThat(ammessa.description()).isEqualTo("riga\nriga\tcolonna");
+    }
+
+    @Test
+    @DisplayName("Rifiuta gli altri caratteri di controllo nella descrizione")
+    void caratteriDiControllo() {
         assertThatThrownBy(() -> ValidazioneInvio.normalizza(
                 new DatiInvio(1, TipoDestinatario.PERSONA, "napoli", "campanello\u0007")))
                 .isInstanceOfSatisfying(DatiRichiestaNonValidiException.class,

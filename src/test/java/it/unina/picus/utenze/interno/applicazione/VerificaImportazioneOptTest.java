@@ -36,9 +36,10 @@ import it.unina.picus.utenze.interno.applicazione.ReportImportazioneOpt.Risultat
 class VerificaImportazioneOptTest {
 
     private static final IdentitaAutenticata BANCO = new IdentitaAutenticata(UUID.randomUUID(), RuoloUtente.BANCO);
+    private static final String INTESTAZIONE = "codice_struttura,nome_opt,comune,email\n";
 
     private final ElaborazioneRigaOpt elaborazione = mock(ElaborazioneRigaOpt.class);
-    private final ImportazioneOptService importazione = new ImportazioneOptService(elaborazione);
+    private final ImportazioneOptService importazione = new ImportazioneOptService(elaborazione, evento -> { });
 
     @Test
     @DisplayName("Le righe valide hanno l'esito previsto, quelle non valide il motivo; nessuna riga viene registrata")
@@ -49,18 +50,19 @@ class VerificaImportazioneOptTest {
             return new RisultatoRiga(numero, "OPT-A".equals(dati.codiceStruttura()) ? Esito.CREATA : Esito.AGGIORNATA,
                     List.of());
         });
-        String csv = "codice_struttura,nome_opt,comune,email\n"
+        String csv = INTESTAZIONE
                 + "OPT-A,Ente A,napoli,ente-a@picus.test\n"
                 + "OPT-B,Ente B,napoli,ente-b@picus.test\n"
                 + "OPT-C,Ente C,napoli,non-un-indirizzo\n";
 
         ReportImportazioneOpt report = importazione.verifica(BANCO, csv(csv));
 
-        assertThat(report.righe()).extracting(RisultatoRiga::numeroRiga, RisultatoRiga::esito).containsExactly(
-                tuple(2L, Esito.CREATA),
-                tuple(3L, Esito.AGGIORNATA),
-                tuple(4L, Esito.SCARTATA));
-        assertThat(report.righe().get(2).motivi()).containsExactly("Inserisci un indirizzo email valido.");
+        assertThat(report.righe())
+                .extracting(RisultatoRiga::numeroRiga, RisultatoRiga::esito, RisultatoRiga::motivi)
+                .containsExactly(
+                        tuple(2L, Esito.CREATA, List.of()),
+                        tuple(3L, Esito.AGGIORNATA, List.of()),
+                        tuple(4L, Esito.SCARTATA, List.of("Inserisci un indirizzo email valido.")));
         verify(elaborazione, never()).applica(any(UUID.class), anyLong(), any(DatiOpt.class));
     }
 
@@ -81,7 +83,7 @@ class VerificaImportazioneOptTest {
     void soloIlBanco() {
         IdentitaAutenticata opt = new IdentitaAutenticata(UUID.randomUUID(), RuoloUtente.OPT);
 
-        assertThatThrownBy(() -> importazione.verifica(opt, csv("codice_struttura,nome_opt,comune,email\n")))
+        assertThatThrownBy(() -> importazione.verifica(opt, csv(INTESTAZIONE)))
                 .isInstanceOf(AccessoNegatoException.class);
         verifyNoInteractions(elaborazione);
     }

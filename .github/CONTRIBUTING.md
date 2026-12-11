@@ -82,12 +82,16 @@ In PowerShell:
 .\mvnw.cmd verify
 ```
 
-Senza Docker, `bash ./mvnw -Pfast test` esegue soltanto i test unitari
-contrassegnati con `@Tag("unit")`. Per le modifiche al JavaScript eseguire
-anche `node --test src/test/js/*.test.mjs servizio-stato/src/test/js/*.test.mjs` con Node.js 24.
+Senza Docker, `bash ./mvnw -Pfast test` esegue tutti i test tranne quelli
+contrassegnati con `@Tag("integrazione")` (Spring, PostgreSQL o Tomcat). Per le modifiche al JavaScript eseguire
+anche `node --test src/test/js/*.test.mjs servizio-stato/src/test/js/*.test.mjs app/desktop/test/*.test.mjs` con Node.js 24,
+e per gli script in `scripts/` `python -m unittest discover -s scripts -p 'test_*.py'`.
 
 La CI esegue `bash ./mvnw --batch-mode --no-transfer-progress verify` con
-Java 25. Il report JaCoCo si genera automaticamente su `main` o tramite
+Java 25, con i test divisi in tre job paralleli. Per ripetere in locale una sola
+parte basta passare a Surefire l'elenco delle sue classi, che si trova negli
+artefatti del job **Prepara i test Java**:
+`bash ./mvnw verify -Dsurefire.includesFile=parte-1.txt`. Il report JaCoCo si genera automaticamente su `main` o tramite
 l'[avvio manuale di Java CI](SETUP.md#workflow-e-dipendenze).
 Per le PR che modificano soltanto il README principale, file Markdown in `docs/` o
 `.github/`, oppure PDF in `docs/`, il check Java indica nel riepilogo che la

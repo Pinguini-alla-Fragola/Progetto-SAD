@@ -44,6 +44,8 @@ export function seguiCodaBanco(documento = document, {
         if (appenaScelta) void carica('banco', { primaDiMostrare });
     };
     for (const nome of [EVENTI.SEZIONE_MOSTRATA, EVENTI.SCHEDA_MOSTRATA]) ascolta(nome, controlla, { documento });
-    segui('richieste', occasione => (codaInVista(documento) ? aggiorna('banco', occasione) : undefined));
+    // Tornare sulla scheda del browser è aprire la Coda: si rilegge a ogni ritorno, non solo dopo un segnale.
+    segui('richieste', occasione => (codaInVista(documento) ? aggiorna('banco', occasione) : undefined),
+        { alRitorno: true });
     return carica('banco', { primaDiMostrare });
 }

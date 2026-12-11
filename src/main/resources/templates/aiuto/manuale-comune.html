@@ -27,6 +27,13 @@
         Dopo 5 tentativi sbagliati in 5 minuti puoi riprovare con quella email una volta al minuto. Dopo 30 minuti
         senza attività la sessione si chiude: accedi di nuovo.
     </p>
+    <h3>Restare connessi</h3>
+    <p>
+        Dopo l’accesso, con la password o con la passkey, il telefono o il computer resta connesso: riaprendo PICUS
+        ritrovi la tua area senza ripetere l’accesso, fino a 30 giorni dall’ultima volta che lo usi. «Esci»
+        disconnette il dispositivo; il cambio della password e la revoca dell’account disconnettono tutti i dispositivi. Le
+        impostazioni del Banco chiedono comunque la password delle impostazioni o una passkey a ogni apertura.
+    </p>
     <h3>Password dimenticata</h3>
     <ol class="manuale-passi">
         <li>Nella pagina di accesso scegli «Password dimenticata?».</li>
@@ -78,6 +85,13 @@
         <li>«Esci» chiude la sessione.</li>
     </ul>
     <p>Esc chiude il menu e riporta il cursore sul pulsante che l’ha aperto.</p>
+    <h3>Sul telefono</h3>
+    <p>
+        Sul telefono le sezioni sono nella barra in basso, al posto del menu laterale: la sezione aperta ha l’icona
+        evidenziata.
+        <th:block th:if="${area == 'banco'}">«Gestione» raccoglie Utenze e Catalogo: in cima alla pagina scegli
+            quale aprire.</th:block>
+    </p>
 </section>
 
 <section th:fragment="rispostaDisponibilita(area, id)" th:id="${id}" class="manuale-sezione"

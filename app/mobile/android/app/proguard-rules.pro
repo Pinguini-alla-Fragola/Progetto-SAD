@@ -22,3 +22,6 @@
 
 # Le passkey della WebView passano dal Gestore credenziali, che il codice dell'app non chiama: senza questa regola R8 lo toglie dall'APK di release.
 -keep class androidx.credentials.** { *; }
+
+# Il plugin delle notifiche di PICUS lo trova Capacitor per nome: R8 non deve rinominarlo né toglierne i metodi.
+-keep class it.unina.picus.app.NotifichePicus { *; }

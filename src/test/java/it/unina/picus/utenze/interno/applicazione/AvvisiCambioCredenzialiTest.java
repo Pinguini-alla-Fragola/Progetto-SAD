@@ -1,13 +1,13 @@
 package it.unina.picus.utenze.interno.applicazione;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.assertj.core.api.Assertions.assertThatCode;
 
 import java.util.ArrayList;
 import java.util.List;
 
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.boot.test.system.CapturedOutput;
@@ -15,6 +15,7 @@ import org.springframework.boot.test.system.OutputCaptureExtension;
 
 
 /* Avvisi dopo un cambio delle credenziali (SEC-111): invio al titolare e nessun effetto di un errore SMTP. */
+@Tag("unit")
 @DisplayName("Avvisi per email dopo un cambio delle credenziali")
 @ExtendWith(OutputCaptureExtension.class)
 class AvvisiCambioCredenzialiTest {
@@ -27,7 +28,7 @@ class AvvisiCambioCredenzialiTest {
         new AvvisiCambioCredenziali(posta).avvisa(
                 new CambioCredenziali("opt@picus.test", AvvisoSicurezza.PASSKEY_AGGIUNTA));
 
-        assertEquals(List.of("opt@picus.test|PASSKEY_AGGIUNTA"), posta.inviati);
+        assertThat(posta.inviati).containsExactly("opt@picus.test|PASSKEY_AGGIUNTA");
     }
 
     @Test
@@ -35,8 +36,9 @@ class AvvisiCambioCredenzialiTest {
     void erroreDiInvioNonRisale(CapturedOutput log) {
         PostaFinta posta = new PostaFinta(new IllegalStateException("SMTP non disponibile"));
 
-        assertDoesNotThrow(() -> new AvvisiCambioCredenziali(posta).avvisa(
-                new CambioCredenziali("riservata@picus.test", AvvisoSicurezza.EMAIL_CAMBIATA)));
+        assertThatCode(() -> new AvvisiCambioCredenziali(posta).avvisa(
+                new CambioCredenziali("riservata@picus.test", AvvisoSicurezza.EMAIL_CAMBIATA)))
+                .doesNotThrowAnyException();
 
         assertThat(log.getOut()).contains("Avviso di sicurezza non inviato (avviso=EMAIL_CAMBIATA")
                 .doesNotContain("riservata@picus.test");

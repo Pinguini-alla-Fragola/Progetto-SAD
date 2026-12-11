@@ -13,19 +13,31 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import java.nio.charset.StandardCharsets;
 import java.util.UUID;
 
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
+import it.unina.picus.monitoraggio.CalendarioMonitoraggioDiProva;
 import it.unina.picus.shared.DatiSintetici;
 import it.unina.picus.shared.IntegrazionePostgresql;
 
+/**
+ * #182: rubrica aggiornata per il Banco senza esposizione di email.
+ *
+ * <p>Ogni test gira in una transazione che finisce con un rollback, senza commit: i listener che partono dopo il commit
+ * ({@code @TransactionalEventListener}: segnali SSE, inviti, avvisi email) qui non vengono mai eseguiti. Un effetto
+ * che parte al commit si verifica in una classe senza {@code @Transactional}, che pulisce con
+ * {@code DatiSintetici.svuota()}.</p>
+ */
 @IntegrazionePostgresql
+@Import(CalendarioMonitoraggioDiProva.Configurazione.class)
 @Transactional
 @DisplayName("#182 Rubrica aggiornata per il Banco senza esposizione di email")
 class RubricaBancoControllerTest {
@@ -36,14 +48,24 @@ class RubricaBancoControllerTest {
     @Autowired
     private JdbcTemplate jdbc;
 
+    /** Il primo trimestre 2025 è l'ultimo concluso, il solo che l'operatore invia per la prima volta. */
+    @Autowired
+    private CalendarioMonitoraggioDiProva calendario;
+
     private DatiSintetici dati;
     private UUID banco;
     private UUID op1;
     private UUID op2;
     private UUID opt;
 
+    @AfterEach
+    void ripristinaCalendario() {
+        calendario.ripristina();
+    }
+
     @BeforeEach
     void prepara() {
+        calendario.dopo(2025, 1);
         dati = new DatiSintetici(jdbc);
         dati.svuota();
         banco = dati.banco("Banco rubrica");

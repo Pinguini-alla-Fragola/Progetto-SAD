@@ -162,6 +162,16 @@ class ArchivioSchedeJpa implements ArchivioSchede {
     }
 
     @Override
+    public List<Trimestre> trimestriPerAutore(UUID autoreId) {
+        return entita.createQuery("select s.anno, s.trimestre from SchedaJpa s" + DELL_AUTORE + PIU_RECENTI_PRIMA,
+                        Object[].class)
+                .setParameter("autore", autoreId)
+                .getResultStream()
+                .map(riga -> new Trimestre(((Number) riga[0]).intValue(), ((Number) riga[1]).intValue()))
+                .toList();
+    }
+
+    @Override
     public List<Integer> anni() {
         return entita.createQuery("select distinct s.anno from SchedaJpa s order by s.anno desc", Integer.class)
                 .getResultList();

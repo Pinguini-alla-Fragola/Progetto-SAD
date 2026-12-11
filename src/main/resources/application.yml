@@ -19,8 +19,10 @@ spring:
     resources:
       cache:
         # Senza una politica esplicita le risorse statiche ereditano "no-store" dagli header di sicurezza
-        # e vengono riscaricate per intero a ogni pagina. I moduli JS non hanno nomi con hash, quindi
-        # il browser li conserva ma li riconvalida (304 grazie a Last-Modified) prima di usarli.
+        # e vengono riscaricate per intero a ogni pagina. Immagini, font e modello CSV non hanno la versione
+        # nel percorso, quindi il browser li conserva ma li riconvalida (304 grazie a Last-Modified) prima di
+        # usarli. Moduli JS, fogli di stile e dati cartografici hanno una politica propria
+        # (ConfigurazioneRisorseStatiche).
         cachecontrol:
           no-cache: true
         use-last-modified: true
@@ -102,6 +104,10 @@ picus:
     sessione:
       # Durata massima di una sessione dall'accesso, anche se resta attiva (oltre al timeout di inattività).
       durata-massima: PT8H
+    resta-connesso:
+      # Accesso persistente (#532): dopo ogni accesso il dispositivo resta connesso fino a 30 giorni dall'ultimo
+      # utilizzo; ogni riapertura sposta in avanti la scadenza. Logout, cambio password e revoca lo chiudono subito.
+      durata: P30D
     attivazione:
       # Validità del link monouso di attivazione di OPT e Operatori (regole degli accessi: 72 ore).
       validita: PT72H
@@ -151,8 +157,10 @@ picus:
     url: "${PICUS_OSCURAMENTO_URL:}"
     # Solo per sviluppo e test, senza indirizzo: true lascia i soli controlli sui formati degli identificativi.
     solo-formati: "${PICUS_OSCURAMENTO_SOLO_FORMATI:false}"
-    # Attesa massima della risposta: oltre, l'invio è rifiutato e la OPT può riprovare.
-    timeout: "${PICUS_OSCURAMENTO_TIMEOUT:PT5S}"
+    # Attesa massima della risposta: oltre, l'invio è rifiutato e la OPT può riprovare. Copre la prima analisi dopo una
+    # pausa, che su un server piccolo può richiedere ~15 s mentre il servizio ricarica il modello dal disco. Tienila
+    # sopra i 20 s del controllo di salute di picus-oscuramento (oscuramento/Dockerfile), più il margine della chiamata.
+    timeout: "${PICUS_OSCURAMENTO_TIMEOUT:PT30S}"
     # Chiave delle impronte che riconoscono il ritento di un invio senza salvarne la descrizione originale: almeno 32
     # caratteri, fuori dal database. Vuota: chiave casuale fino al riavvio, con un avviso nel log.
     chiave-impronte: "${PICUS_OSCURAMENTO_CHIAVE_IMPRONTE:}"
@@ -170,6 +178,17 @@ picus:
     avvisi-email:
       # Gli avvisi email partono al commit della comunicazione (#261); il controllo periodico riprova quelli rimasti.
       intervallo: PT60S
+    notifiche-dispositivi:
+      # File JSON della chiave dell'account di servizio di Firebase (Impostazioni progetto > Account di servizio):
+      # con questo l'app Android riceve le notifiche anche chiusa. È un segreto: resta sul server, fuori dal
+      # repository. Vuoto: nessun avviso parte e PICUS funziona come prima, con le notifiche nella campanella.
+      credenziali: "${PICUS_FIREBASE_CREDENZIALI:}"
+      # Le notifiche partono al commit; il controllo periodico invia quelle rimaste dopo un riavvio.
+      intervallo: PT60S
+      # Una notifica più vecchia di così non parte più: dopo un fermo resta solo nella campanella.
+      validita: PT1H
+      # Attesa massima di una risposta di Firebase.
+      timeout: PT10S
   aggiornamenti:
     # Flusso SSE degli aggiornamenti (#440, ADR-011): durata di un flusso, poi il browser si ricollega.
     durata-flusso: PT30M

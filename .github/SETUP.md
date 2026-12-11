@@ -96,8 +96,19 @@ e chi fa la review può rimuovere quelle non più pertinenti. La configurazione
 è letta tramite API dal ramo base.
 
 [Java CI](workflows/ci.yml) esige il Maven Wrapper e usa Java 25 con `verify`;
-sulle PR che modificano soltanto documentazione salta la suite. Su `main`
-genera automaticamente il report JaCoCo.
+sulle PR che modificano soltanto documentazione salta la suite. I test Java
+girano divisi in tre job paralleli (**Test Java (parte N)**): il job **Prepara i
+test Java** assegna ogni classe di test a una sola parte con
+[suddividi_test_java.py](../scripts/suddividi_test_java.py), bilanciando le parti
+sui tempi per classe dell'ultima esecuzione riuscita, tenuti nella cache di
+GitHub Actions. Il job **Build e test Java** riunisce le parti: fallisce se ne
+fallisce una, scrive nel riepilogo quanti test sono stati eseguiti e, quando
+serve la copertura, unisce i dati JaCoCo delle parti, scrive il report e applica
+la soglia del profilo `coverage` (righe 95%, rami 83% sul totale). Per cambiare
+il numero di parti vanno aggiornati insieme `PARTI` e la matrice del job `test`.
+L'uscita completa di ogni test non va più nella console ma nei file di
+`target/surefire-reports`, conservati per 30 giorni come artefatti
+**report-test-java-N**. Su `main` genera automaticamente il report JaCoCo.
 Per generarlo su un altro branch della repository, aprire **Actions → Java CI →
 Run workflow**, selezionare il branch e attivare **Genera il report JaCoCo**.
 A fine esecuzione il report compare tra gli artefatti come **copertura-java**.
@@ -129,7 +140,7 @@ dalle duplicazioni sono indicati nel workflow.
 di GitHub Actions, avvia lo stack Compose con un database vuoto e verifica
 `/login` quando cambiano il codice in `src/main`, la build o i file Docker.
 
-[JavaScript CI](workflows/javascript.yml) esegue `node --test src/test/js/*.test.mjs servizio-stato/src/test/js/*.test.mjs`
+[JavaScript CI](workflows/javascript.yml) esegue `node --test src/test/js/*.test.mjs servizio-stato/src/test/js/*.test.mjs app/desktop/test/*.test.mjs`
 con Node.js 24 sulle pull request, sui push a `main` e su avvio manuale.
 
 [Verifica diagrammi](workflows/diagrams.yml) rigenera i sorgenti Mermaid, PlantUML
@@ -326,4 +337,13 @@ Per controllare i test in locale:
 
 ```bash
 python -m unittest discover -s scripts -p 'test_burndown.py'
+```
+
+[Python CI](workflows/python.yml) esegue tutti i test degli script, sulle pull
+request e sui push a `main` e `develop`. Le dipendenze sono in
+`scripts/requirements-test.txt`, controllate da Dependabot. In locale:
+
+```bash
+python -m pip install -r scripts/requirements-test.txt
+python -m unittest discover -s scripts -p 'test_*.py'
 ```

@@ -1,9 +1,7 @@
 package it.unina.picus.richieste.interno.applicazione;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.sql.Timestamp;
 import java.time.Instant;
@@ -47,8 +45,8 @@ class StoricoTransizioniTest extends BlackBoxPostgresTest {
                 new Riga("PRESA_IN_CARICO", "IN_PROGRAMMAZIONE", banco, "BANCO"),
                 new Riga("IN_PROGRAMMAZIONE", "CONFERMATA", banco, "BANCO"),
                 new Riga("CONFERMATA", "ANNULLATA", titolare.id(), "OPT"));
-        assertEquals(ultimoIstante(id), scenario.istantanea(id).esitoIl(),
-                "il dettaglio riporta l'istante dell'annullamento");
+        assertThat(scenario.istantanea(id).esitoIl())
+                .as("il dettaglio riporta l'istante dell'annullamento").isEqualTo(ultimoIstante(id));
     }
 
     @Test
@@ -56,9 +54,9 @@ class StoricoTransizioniTest extends BlackBoxPostgresTest {
     void rifiuto() {
         UUID id = scenario.richiestaRifiutata(scenario.optRichiedente());
 
-        assertEquals(new Riga("PRESA_IN_CARICO", "RIFIUTATA", scenario.banco().id(), "BANCO"),
-                storico(id).getLast());
-        assertEquals(ultimoIstante(id), scenario.istantanea(id).esitoIl());
+        assertThat(storico(id).getLast())
+                .isEqualTo(new Riga("PRESA_IN_CARICO", "RIFIUTATA", scenario.banco().id(), "BANCO"));
+        assertThat(scenario.istantanea(id).esitoIl()).isEqualTo(ultimoIstante(id));
     }
 
     @Test
@@ -70,8 +68,8 @@ class StoricoTransizioniTest extends BlackBoxPostgresTest {
         var confermata = scenario.coordinamento().confermaAccordo(scenario.banco().identita(), id,
                 ScenarioAccessi.ACCORDO);
 
-        assertEquals(ultimoIstante(id), confermata.esitoIl());
-        assertEquals(confermata.esitoIl(), scenario.istantanea(id).esitoIl());
+        assertThat(confermata.esitoIl()).isEqualTo(ultimoIstante(id));
+        assertThat(scenario.istantanea(id).esitoIl()).isEqualTo(confermata.esitoIl());
     }
 
     @Test
@@ -83,8 +81,8 @@ class StoricoTransizioniTest extends BlackBoxPostgresTest {
 
         scenario.amministrazione().revocaUtenzaOpt(scenario.banco().identita(), erogatore.id());
 
-        assertEquals(StatoRichiesta.ANNULLATA, scenario.istantanea(id).richiesta().stato());
-        assertEquals(new Riga("IN_PROGRAMMAZIONE", "ANNULLATA", null, null), storico(id).getLast());
+        assertThat(scenario.istantanea(id).richiesta().stato()).isEqualTo(StatoRichiesta.ANNULLATA);
+        assertThat(storico(id).getLast()).isEqualTo(new Riga("IN_PROGRAMMAZIONE", "ANNULLATA", null, null));
     }
 
     @Test
@@ -93,10 +91,10 @@ class StoricoTransizioniTest extends BlackBoxPostgresTest {
         UUID id = scenario.richiestaPresaInCarico(scenario.optRichiedente());
         int prima = storico(id).size();
 
-        assertThrows(ConflittoRichiestaException.class,
-                () -> scenario.coordinamento().prendiInCarico(scenario.banco().identita(), id));
+        assertThatThrownBy(() -> scenario.coordinamento().prendiInCarico(scenario.banco().identita(), id))
+                .isInstanceOf(ConflittoRichiestaException.class);
 
-        assertEquals(prima, storico(id).size());
+        assertThat(storico(id)).hasSize(prima);
     }
 
     @Test
@@ -105,7 +103,7 @@ class StoricoTransizioniTest extends BlackBoxPostgresTest {
         UUID id = scenario.richiestaPresaInCarico(scenario.optRichiedente());
 
         assertThat(storico(id)).hasSize(2);
-        assertNull(scenario.istantanea(id).esitoIl());
+        assertThat(scenario.istantanea(id).esitoIl()).isNull();
     }
 
     @Test
@@ -116,7 +114,7 @@ class StoricoTransizioniTest extends BlackBoxPostgresTest {
         jdbc.update("delete from richieste_transizioni where richiesta_id = ? and stato_a = 'RIFIUTATA'", id);
         jdbc.update("update richieste set esito_il = null where id = ?", id);
 
-        assertNull(scenario.istantanea(id).esitoIl());
+        assertThat(scenario.istantanea(id).esitoIl()).isNull();
     }
 
     private List<Riga> storico(UUID richiestaId) {

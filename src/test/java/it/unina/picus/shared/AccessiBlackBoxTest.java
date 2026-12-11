@@ -16,9 +16,10 @@ import org.junit.jupiter.api.Tag;
  *
  * <h2>Approccio</h2>
  * <ul>
- *   <li>I test usano soltanto le capacità pubbliche dei moduli ({@code *.api}, elencate in {@link Capacita})
- *       e, dove una funzione consegnata non ha un contratto, gli endpoint HTTP reali
- *       ({@link ContattiDisponibilitaHttp}). Le classi {@code interno} dei moduli non vengono usate.</li>
+ *   <li>I test usano soltanto le capacità pubbliche dei moduli ({@code *.api}, lette con
+ *       {@link ScenarioAccessi#contratto(Class)}) e, dove una funzione consegnata non ha un contratto, gli
+ *       endpoint HTTP reali ({@link ContattiDisponibilitaHttp}). Le classi {@code interno} dei moduli non
+ *       vengono usate.</li>
  *   <li>Le pratiche si portano negli stati richiesti con le stesse operazioni degli utenti (invio, presa
  *       in carico, ricerca, contatto, risposta, assegnazione, conferma, rifiuto). Il database si usa solo per
  *       preparare ciò che nessuna capacità consegnata permette ancora di creare: account e profili, una
@@ -49,7 +50,7 @@ import org.junit.jupiter.api.Tag;
  *
  * <h2>Esecuzione</h2>
  * <p>{@code ./mvnw test -Dtest='*AccessiTest'}; tag JUnit {@code blackbox} e {@code US-28}. Il database
- * di prova è il PostgreSQL 17 di {@link #POSTGRES}, dichiarato qui come nel test della #110: serve
+ * di prova è il PostgreSQL 17 di {@link PostgresqlCondiviso}, dichiarato qui come nel test della #110: serve
  * Docker attivo e i dati di prova non toccano il database di sviluppo.</p>
  */
 @Tag("US-28")

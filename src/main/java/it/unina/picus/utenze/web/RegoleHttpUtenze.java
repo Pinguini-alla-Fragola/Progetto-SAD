@@ -40,13 +40,16 @@ class RegoleHttpUtenze implements RegoleHttpModulo {
                 .requestMatchers(HttpMethod.POST, "/api/opt", "/api/opt/*/revoca", "/api/opt/*/reinvia-invito",
                         "/api/opt/*/riattiva", "/api/operatori/*/revoca", "/api/operatori/*/reinvia-invito",
                         "/api/operatori/*/riattiva").hasRole("BANCO")
-                .requestMatchers(HttpMethod.PUT, "/api/opt/*/email", "/api/operatori/*/email").hasRole("BANCO")
+                .requestMatchers(HttpMethod.PUT, "/api/opt/*/email", "/api/opt/*/anagrafica", "/api/operatori/*/email")
+                .hasRole("BANCO")
                 .requestMatchers(HttpMethod.POST, "/api/opt/importazioni", "/api/opt/importazioni/verifica")
                 .hasRole("BANCO")
                 .requestMatchers(HttpMethod.POST, "/api/utenze/operatori").hasRole("BANCO")
                 .requestMatchers("/api/utenze/rubrica", "/api/utenze/account").hasRole("BANCO")
                 // Tema dell'interfaccia: ogni account legge e cambia solo il proprio
                 .requestMatchers("/api/account/tema").hasAnyRole("BANCO", "OPT", "OPERATORE")
+                // Notifiche dell'app sul dispositivo connesso della sessione
+                .requestMatchers("/api/account/dispositivo/notifiche").hasAnyRole("BANCO", "OPT", "OPERATORE")
                 // Manuale e informative del menu Aiuto: solo lettura, per ogni ruolo
                 .requestMatchers(HttpMethod.GET, "/aiuto/*").hasAnyRole("BANCO", "OPT", "OPERATORE")
                 // Profilo dell'OPT autenticata: sede, referente e foto

@@ -10,6 +10,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.annotation.Profile;
 
@@ -28,6 +29,7 @@ import com.tngtech.archunit.lang.SimpleConditionEvent;
  * {@code @Profile} nomina solo profili che esistono (DEAD-103). In richieste, catalogo e utenze anche il proprio
  * {@code web} passa dalle {@code api}: la regola sulle api vale per ora solo per le comunicazioni.
  */
+@Tag("unit")
 @DisplayName("Architettura: porte di persistenza, api usate da fuori e profili dichiarati")
 class ArchitetturaPorteEProfiliTest {
 

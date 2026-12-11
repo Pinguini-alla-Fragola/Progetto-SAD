@@ -46,6 +46,7 @@ class LettoreJsonRigorosoTest {
             JsonMapper.builder().enable(StreamReadFeature.STRICT_DUPLICATE_DETECTION).build());
 
     @Test
+    @DisplayName("Un corpo con tutti i tipi ammessi si legge nel record")
     void leggeUnCorpoValido() {
         Modulo letto = leggi("{\"anno\":2031,\"testo\":\"a\",\"scelta\":true,\"tipo\":\"NUCLEO\","
                 + "\"gruppo\":[\"x\"],\"voci\":[{\"misuraId\":3,\"voce\":\"A\"}]}");
@@ -55,6 +56,7 @@ class LettoreJsonRigorosoTest {
     }
 
     @ParameterizedTest(name = "{0} → {1}")
+    @DisplayName("Un errore di formato va sul campo, con il messaggio dichiarato nel record")
     @CsvSource(delimiter = '|', value = {
             "{\"anno\":2031.5}|anno|Anno intero",
             "{\"anno\":\"2031\"}|anno|Anno intero",
@@ -111,6 +113,7 @@ class LettoreJsonRigorosoTest {
     }
 
     @Test
+    @DisplayName("Un record senza @JsonRigoroso non si legge")
     void unTipoNonAnnotatoNonSiLegge() {
         var corpo = new ByteArrayInputStream("{}".getBytes(StandardCharsets.UTF_8));
         assertThatThrownBy(() -> lettore.leggi(corpo, NonAnnotato.class)).isInstanceOf(IllegalArgumentException.class);
@@ -119,13 +122,14 @@ class LettoreJsonRigorosoTest {
     @Test
     @DisplayName("Corpo facoltativo: assente è null, presente si legge solo se dichiarato JSON")
     void corpoFacoltativo() {
-        assertThat(lettore.leggiFacoltativo(new MockHttpServletRequest("POST", "/"), Modulo.class)).isNull();
+        assertThat(lettore.leggiFacoltativo(new MockHttpServletRequest("POST", "/"), Modulo.class)).as("assente")
+                .isNull();
 
         var json = richiesta("application/json", "{\"anno\":2031}");
-        assertThat(lettore.leggiFacoltativo(json, Modulo.class).anno()).isEqualTo(2031);
+        assertThat(lettore.leggiFacoltativo(json, Modulo.class).anno()).as("JSON").isEqualTo(2031);
 
         var derivato = richiesta("application/merge-patch+json", "{\"anno\":2031}");
-        assertThat(lettore.leggiFacoltativo(derivato, Modulo.class).anno()).isEqualTo(2031);
+        assertThat(lettore.leggiFacoltativo(derivato, Modulo.class).anno()).as("tipo derivato da JSON").isEqualTo(2031);
 
         var testo = richiesta("text/plain", "{\"anno\":2031}");
         assertThatThrownBy(() -> lettore.leggiFacoltativo(testo, Modulo.class))

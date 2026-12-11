@@ -1,47 +1,46 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
+import { NodoFinto } from './supporto/dom-finto.mjs';
+import { rispostaInSospeso, sostituisciGlobale } from './supporto/ambiente.mjs';
+
+/**
+ * Pagina della disponibilità con il DOM finto condiviso: ogni nodo cercato per id nasce nascosto alla prima
+ * richiesta. Il server finto risponde come il backend; le opzioni rallentano o fanno fallire lettura e invio.
+ */
 async function schermata(t, esito = 'IN_ATTESA', {
     assegnata = false, errorePost = false, rispondibile = esito === 'IN_ATTESA', letturaLenta = false, erroreLettura = 0,
     invioLento = false
 } = {}) {
     const elementi = new Map();
     const nodo = id => {
-        if (!elementi.has(id)) elementi.set(id, {
-            hidden: true, textContent: '', dataset: {}, attributi: {}, eventi: {},
-            setAttribute(nome, valore) { this.attributi[nome] = valore; },
-            removeAttribute(nome) { delete this.attributi[nome]; },
-            focus() { documento.activeElement = this; },
-            addEventListener(nome, callback) { this.eventi[nome] = callback; }
-        });
+        if (!elementi.has(id)) elementi.set(id, Object.assign(new NodoFinto('div', { id }), { hidden: true }));
         return elementi.get(id);
     };
     const documento = { getElementById: nodo, querySelectorAll: () => [], addEventListener() {}, activeElement: null };
-    nodo('contenuto').dataset = { contattoId: 'contatto', richiestaId: 'richiesta' };
-    const pulsanti = ['btnDisponibile', 'btnNonDisponibile'].map((id, i) => {
-        const pulsante = nodo(id);
-        pulsante.dataset.disponibile = String(i === 0);
-        pulsante.textContent = i === 0 ? 'Sono disponibile' : 'Non disponibile';
-        pulsante.disabled = false;
-        return pulsante;
-    });
-    nodo('sezione-azioni').querySelectorAll = () => pulsanti;
+    Object.assign(nodo('contenuto').dataset, { contattoId: 'contatto', richiestaId: 'richiesta' });
+    const azioni = nodo('sezione-azioni');
+    const pulsanti = [['btnDisponibile', 'Sono disponibile'], ['btnNonDisponibile', 'Non disponibile']]
+        .map(([id, testo], i) => {
+            const pulsante = Object.assign(new NodoFinto('button', { id }), { textContent: testo, hidden: true });
+            pulsante.dataset.disponibile = String(i === 0);
+            elementi.set(id, pulsante);
+            return pulsante;
+        });
+    azioni.append(...pulsanti);
     // Come la rende il server: le azioni ci sono già per un contatto aperto.
-    nodo('sezione-azioni').hidden = !rispondibile;
+    azioni.hidden = !rispondibile;
     const contatto = { id: 'contatto', richiestaId: 'richiesta', erogatoreId: 'operatore', esito, ambito: 'STESSO_COMUNE' };
     let duranteInvio;
-    let concludiLettura;
-    const finePrimaLettura = new Promise(risolvi => { concludiLettura = risolvi; });
-    let segnalaLettura;
-    let concludiInvio;
-    const fineInvio = new Promise(risolvi => { concludiInvio = risolvi; });
-    const letturaPartita = new Promise(risolvi => { segnalaLettura = risolvi; });
+    const primaLettura = rispostaInSospeso();
+    const avvioLettura = rispostaInSospeso();
+    const invio = rispostaInSospeso();
     let letture = 0;
     t.mock.method(globalThis, 'fetch', async (url, options) => {
         if (url.endsWith('/csrf')) return Response.json({ headerName: 'X-CSRF-TOKEN', token: 'csrf' });
         if (options.method === 'POST') {
-            duranteInvio = { disabilitati: pulsanti.every(p => p.disabled), busy: nodo('sezione-azioni').attributi['aria-busy'] };
-            if (invioLento) await fineInvio;
+            duranteInvio = { disabilitati: pulsanti.every(p => p.disabled), busy: azioni.getAttribute('aria-busy') };
+            if (invioLento) await invio.risposta;
             if (errorePost) return Response.json({}, { status: 500 });
             contatto.esito = JSON.parse(options.body).disponibile ? 'DISPONIBILE' : 'NON_DISPONIBILE';
             return Response.json(contatto);
@@ -52,32 +51,27 @@ async function schermata(t, esito = 'IN_ATTESA', {
         if (url === '/api/catalogo/comuni') return Response.json([{ codice: 'napoli', nome: 'Napoli' }]);
         letture += 1;
         const prima = letture === 1;
-        if (prima) segnalaLettura();
+        if (prima) avvioLettura.consegna();
         // La lettura lenta risponde con il contatto com'era quando è partita.
         const letto = { ...contatto };
-        if (prima && letturaLenta) await finePrimaLettura;
+        if (prima && letturaLenta) await primaLettura.risposta;
         if (prima && erroreLettura) return Response.json({}, { status: erroreLettura });
         return Response.json({ contatto: letto, nomeMisura: 'Accoglienza e ascolto', comuneCodice: 'napoli', tipoDestinatario: 'PERSONA', rispondibile });
     });
-    const precedente = Object.getOwnPropertyDescriptor(globalThis, 'document');
-    Object.defineProperty(globalThis, 'document', { value: documento, configurable: true });
-    t.after(() => {
-        if (precedente) Object.defineProperty(globalThis, 'document', precedente);
-        else delete globalThis.document;
-    });
+    sostituisciGlobale(t, 'document', documento);
     const { avviaDisponibilita } = await import('../../main/resources/static/js/disponibilita.js?test=' + crypto.randomUUID());
     const iscrizioni = [];
     const avvio = avviaDisponibilita(undefined, {
         segui: (argomento, aggiorna, opzioni) => iscrizioni.push({ argomento, aggiorna, opzioni })
     });
     // Con la lettura lenta si torna appena è partita: è la prima, quella che la pagina fa all'apertura.
-    await (letturaLenta ? letturaPartita : avvio);
+    await (letturaLenta ? avvioLettura.risposta : avvio);
     const concludi = async () => {
-        concludiLettura();
+        primaLettura.consegna();
         await avvio;
     };
-    return { nodo, pulsanti, documento, contatto, iscrizioni, concludi, concludiInvio, invia: async disponibile => {
-        await pulsanti[disponibile ? 0 : 1].eventi.click();
+    return { nodo, pulsanti, documento, contatto, iscrizioni, concludi, concludiInvio: invio.consegna, invia: async disponibile => {
+        await pulsanti[disponibile ? 0 : 1].dispatch('click');
         return duranteInvio;
     } };
 }
@@ -85,13 +79,13 @@ async function schermata(t, esito = 'IN_ATTESA', {
 for (const disponibile of [true, false]) {
     test(`la risposta ${disponibile ? 'positiva' : 'negativa'} mostra l'esito, sposta il focus e impedisce doppi invii`, async t => {
         const ui = await schermata(t);
-        assert.equal(ui.nodo('sezione-azioni').hidden, false);
-        assert.equal(ui.nodo('messaggio-conferma').hidden, true);
-        assert.deepEqual(await ui.invia(disponibile), { disabilitati: true, busy: 'true' });
-        assert.equal(ui.nodo('sezione-azioni').hidden, true);
-        assert.equal(ui.nodo('messaggio-conferma').hidden, false);
+        assert.equal(ui.nodo('sezione-azioni').hidden, false, 'prima della risposta le azioni sono visibili');
+        assert.equal(ui.nodo('messaggio-conferma').hidden, true, 'prima della risposta nessuna conferma');
+        assert.deepEqual(await ui.invia(disponibile), { disabilitati: true, busy: 'true' }, 'durante l’invio niente doppi clic');
+        assert.equal(ui.nodo('sezione-azioni').hidden, true, 'dopo la risposta le azioni spariscono');
+        assert.equal(ui.nodo('messaggio-conferma').hidden, false, 'dopo la risposta compare la conferma');
         assert.equal(ui.nodo('messaggio-conferma').dataset.esito, disponibile ? 'DISPONIBILE' : 'NON_DISPONIBILE');
-        assert.equal(ui.documento.activeElement, ui.nodo('titolo-esito'));
+        assert.equal(ui.documento.activeElement, ui.nodo('titolo-esito'), 'il fuoco passa al titolo dell’esito');
         assert.equal(ui.nodo('attesa-assegnazione').hidden, !disponibile);
         assert.equal(ui.nodo('assegnazione-contatto').hidden, true);
         assert.match(ui.nodo('testo-esito').textContent, disponibile ? /disponibilità al Banco/ : /indisponibilità/);
@@ -123,7 +117,7 @@ test('un errore di invio conserva la possibilità di rispondere e porta il focus
     assert.equal(ui.nodo('sezione-azioni').hidden, false);
     assert.equal(ui.documento.activeElement, ui.nodo('errore-contatto'));
     assert.ok(ui.pulsanti.every(p => !p.disabled));
-    assert.equal(ui.nodo('sezione-azioni').attributi['aria-busy'], undefined);
+    assert.equal(ui.nodo('sezione-azioni').getAttribute('aria-busy'), null);
     assert.equal(ui.pulsanti[0].textContent, 'Sono disponibile');
 });
 
@@ -135,7 +129,7 @@ test('una richiesta assegnata mostra il collegamento alla pratica al posto dell�
     assert.equal(ui.nodo('link-pratica-assegnata').href, '/richieste/richiesta?da=assegnazioni');
     assert.equal(ui.nodo('passo-contatto').textContent, 'Il Banco ti ha assegnato la richiesta.');
     assert.equal(ui.nodo('fascia-contatto').className, 'pratica-passo pratica-passo-fatto');
-    assert.equal(ui.nodo('segno-contatto').attributi.href, '/img/icons.svg#check');
+    assert.equal(ui.nodo('segno-contatto').getAttribute('href'), '/img/icons.svg#check');
     assert.equal(ui.nodo('appuntamento-contatto').hidden, true, 'il tagliando vero sta nella pagina della richiesta');
     assert.equal(ui.nodo('passi-richiesta').hidden, true);
 });
@@ -171,7 +165,6 @@ test('il contatto segue ritiro e assegnazione; ritirato mentre si sceglie, il fu
     assert.deepEqual(ui.iscrizioni.map(({ argomento, opzioni }) => [argomento, opzioni.id]),
         [['contatti', 'contatto'], ['richieste', 'richiesta']]);
     const azioni = ui.nodo('sezione-azioni');
-    azioni.contains = nodo => ui.pulsanti.includes(nodo);
     ui.pulsanti[0].focus();
 
     ui.contatto.esito = 'RITIRATO';
@@ -230,7 +223,6 @@ for (const stato of [401, 403, 404]) {
 test('una prima lettura arrivata dopo il ritiro mostrato dall’aggiornamento automatico non rimette le azioni', async t => {
     const ui = await schermata(t, 'IN_ATTESA', { letturaLenta: true });
     const azioni = ui.nodo('sezione-azioni');
-    azioni.contains = () => false;
     ui.contatto.esito = 'RITIRATO';
     await ui.iscrizioni[0].aggiorna();
     assert.equal(azioni.hidden, true);
@@ -267,7 +259,7 @@ test('una prima lettura arrivata mentre la risposta è in invio non la ridisegna
 for (const riuscito of [true, false]) {
     test(`una prima lettura fallita mentre la risposta è in invio: ${riuscito ? 'la risposta registrata toglie l’errore' : 'l’errore dell’invio resta'}`, async t => {
         const ui = await schermata(t, 'IN_ATTESA', { letturaLenta: true, erroreLettura: 503, invioLento: true, errorePost: !riuscito });
-        const invio = ui.pulsanti[1].eventi.click();
+        const invio = ui.pulsanti[1].dispatch('click');
         await ui.concludi();
         assert.equal(ui.nodo('errore-contatto').hidden, false, 'la lettura fallita lo dice mentre la risposta è ancora in invio');
 
@@ -277,6 +269,6 @@ for (const riuscito of [true, false]) {
         assert.equal(ui.nodo('messaggio-conferma').hidden, !riuscito);
         assert.equal(ui.nodo('sezione-azioni').hidden, riuscito);
         assert.equal(ui.documento.activeElement, ui.nodo(riuscito ? 'titolo-esito' : 'errore-contatto'));
-        if (riuscito) assert.equal(ui.nodo('messaggio-conferma').dataset.esito, 'NON_DISPONIBILE');
+        assert.equal(ui.nodo('messaggio-conferma').dataset.esito, riuscito ? 'NON_DISPONIBILE' : undefined);
     });
 }

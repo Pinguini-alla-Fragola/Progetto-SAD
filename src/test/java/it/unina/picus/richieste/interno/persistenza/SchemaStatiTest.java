@@ -1,7 +1,7 @@
 package it.unina.picus.richieste.interno.persistenza;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
@@ -34,13 +34,13 @@ class SchemaStatiTest {
     @Test
     @DisplayName("gli stati della pratica coincidono con il vincolo della colonna stato")
     void statiDellaPratica() {
-        assertEquals(nomi(StatoRichiesta.values()), valoriAmmessi("richieste", "stato"));
+        assertThat(valoriAmmessi("richieste", "stato")).isEqualTo(nomi(StatoRichiesta.values()));
     }
 
     @Test
     @DisplayName("gli esiti del contatto coincidono con il vincolo della colonna esito")
     void esitiDelContatto() {
-        assertEquals(nomi(EsitoContatto.values()), valoriAmmessi("richieste_contatti_disponibilita", "esito"));
+        assertThat(valoriAmmessi("richieste_contatti_disponibilita", "esito")).isEqualTo(nomi(EsitoContatto.values()));
     }
 
     private static Set<String> nomi(Enum<?>[] valori) {
@@ -56,7 +56,7 @@ class SchemaStatiTest {
                 join pg_attribute a on a.attrelid = t.oid and a.attnum = c.conkey[1]
                 where c.contype = 'c' and cardinality(c.conkey) = 1 and t.relname = ? and a.attname = ?
                 """, String.class, tabella, colonna);
-        assertEquals(1, definizioni.size(), "un solo vincolo check su " + tabella + "." + colonna);
+        assertThat(definizioni).as("un solo vincolo check su " + tabella + "." + colonna).hasSize(1);
         Set<String> valori = new TreeSet<>();
         Matcher valore = VALORE.matcher(definizioni.get(0));
         while (valore.find()) {

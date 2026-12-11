@@ -1,10 +1,6 @@
 package it.unina.picus.utenze.web;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
@@ -21,7 +17,6 @@ import java.util.stream.Stream;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
-import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
@@ -30,7 +25,6 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.mock.web.MockMultipartFile;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.RequestBuilder;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -38,11 +32,11 @@ import org.springframework.web.context.WebApplicationContext;
 
 import com.jayway.jsonpath.JsonPath;
 
-import it.unina.picus.shared.Capacita;
 import it.unina.picus.shared.ClientHttp;
 import it.unina.picus.shared.ClientHttp.Csrf;
+import it.unina.picus.shared.DatiSintetici;
 import it.unina.picus.shared.Paginazione;
-import it.unina.picus.utenze.interno.applicazione.InvioEmail;
+import it.unina.picus.shared.PostaDiProva;
 import it.unina.picus.shared.PostgresqlDiProva;
 import it.unina.picus.shared.ScenarioAccessi;
 import it.unina.picus.shared.ScenarioAccessi.Account;
@@ -60,8 +54,8 @@ import jakarta.servlet.Filter;
 /**
  * Base dei test black box della User Story #24 "Importazione delle OPT da CSV" (task #151).
  *
- * <p>{@code CA-nn} è l'n-esimo criterio di accettazione della #24. La capacità
- * {@link Capacita#IMPORTAZIONE_OPT} è consegnata con la #202: se la rotta manca, i casi falliscono prima di
+ * <p>{@code CA-nn} è l'n-esimo criterio di accettazione della #24. La rotta
+ * dell'importazione è consegnata con la #202: se manca, i casi falliscono prima di
  * preparare i dati.</p>
  *
  * <p>Le importazioni passano solo dalla rotta HTTP. Il database riceve direttamente i soli dati preparatori e
@@ -69,10 +63,11 @@ import jakarta.servlet.Filter;
  * in coda ({@code utenze_inviti_importazione_opt}, la cui riga è rimossa a consegna riuscita).</p>
  *
  * <p>Non si estende {@code AccessiBlackBoxTest}: il suo tag US-28 è ereditato e il suo database è condiviso con
- * altri contesti, i cui job potrebbero consegnare gli inviti al posto del doppio di {@link InvioEmail}. Il
+ * altri contesti, i cui job potrebbero consegnare gli inviti al posto della {@link PostaDiProva} di questo contesto. Il
  * database di {@link PostgresqlDiProva} appartiene invece a questo solo contesto. I dati non si ripuliscono:
  * ogni test usa valori nuovi e confronta sempre prima e dopo.</p>
  */
+@Tag("integrazione")
 @SpringBootTest
 @Import(PostgresqlDiProva.class)
 @Tag("blackbox")
@@ -86,8 +81,6 @@ abstract class ImportazioneOptBlackBox {
 
     /** Tempo massimo per la consegna asincrona di un invito. */
     private static final Duration ATTESA_INVIO = Duration.ofSeconds(8);
-    /** Finestra in cui un invio non dovuto avrebbe il tempo di partire. */
-    private static final Duration FINESTRA_DI_QUIETE = Duration.ofMillis(2500);
 
     /** Riga del CSV; i metodi {@code con…} ne cambiano un solo campo. */
     record Riga(String codice, String nome, String comune, String email) {
@@ -132,8 +125,8 @@ abstract class ImportazioneOptBlackBox {
     ElencoAccountBanco elenco;
     @Autowired
     AutenticazioneUtenze autenticazione;
-    @MockitoBean
-    InvioEmail posta;
+    @Autowired
+    PostaDiProva posta;
 
     /** Esegue i soli caricamenti: il builder multipart non è del tipo accettato da {@link ClientHttp#esegui}. */
     private MockMvc mvc;
@@ -144,10 +137,12 @@ abstract class ImportazioneOptBlackBox {
     /** Il controllo su capacità e rotta precede qualunque dato preparatorio. */
     @BeforeEach
     void preparaImportazione() throws Exception {
+        // Come un server SMTP vero: gli inviti accettati risultano inviati e non simulati.
+        posta.simulata(false);
         http = new ClientHttp(web);
         mvc = MockMvcBuilders.webAppContextSetup(web)
                 .addFilters(web.getBean("springSecurityFilterChain", Filter.class)).build();
-        http.richiediEndpointDellaCapacita(Capacita.IMPORTAZIONE_OPT,
+        http.richiediEndpointConsegnato(
                 post(IMPORTAZIONI).contentType(MediaType.MULTIPART_FORM_DATA).accept(MediaType.APPLICATION_JSON));
         scenario = new ScenarioAccessi(web);
     }
@@ -215,7 +210,7 @@ abstract class ImportazioneOptBlackBox {
     /** Importazione riuscita del Banco: report per numero di riga (l'intestazione è la 1). */
     Map<Integer, EsitoRiga> importa(String csv) throws Exception {
         MockHttpServletResponse risposta = carica(scenario.banco(), csv.getBytes(StandardCharsets.UTF_8));
-        assertEquals(200, risposta.getStatus(), "un CSV leggibile deve produrre il report");
+        assertThat(risposta.getStatus()).as("un CSV leggibile deve produrre il report").isEqualTo(200);
         return report(risposta);
     }
 
@@ -228,15 +223,15 @@ abstract class ImportazioneOptBlackBox {
             List<String> motivi = (List<String>) riga.get("motivi");
             EsitoRiga doppia = report.put(((Number) riga.get("numeroRiga")).intValue(),
                     new EsitoRiga((String) riga.get("esito"), motivi));
-            assertNull(doppia, "numero di riga ripetuto nel report");
+            assertThat(doppia).as("numero di riga ripetuto nel report").isNull();
         }
         return report;
     }
 
     static void assertEsito(String atteso, Map<Integer, EsitoRiga> report, int numero) {
         EsitoRiga riga = report.get(numero);
-        assertNotNull(riga, () -> "riga " + numero + " assente dal report " + report);
-        assertEquals(atteso, riga.esito(), () -> "esito della riga " + numero + ": " + riga);
+        assertThat(riga).as(() -> "riga " + numero + " assente dal report " + report).isNotNull();
+        assertThat(riga.esito()).as(() -> "esito della riga " + numero + ": " + riga).isEqualTo(atteso);
     }
 
     static void assertScartata(Map<Integer, EsitoRiga> report, int numero) {
@@ -247,10 +242,10 @@ abstract class ImportazioneOptBlackBox {
     /** La riga è nel report con almeno un motivo, senza fissarne il testo. */
     static void assertSegnalata(Map<Integer, EsitoRiga> report, int numero) {
         EsitoRiga riga = report.get(numero);
-        assertNotNull(riga, () -> "riga " + numero + " assente dal report " + report);
-        assertNotNull(riga.motivi(), () -> "riga " + numero + " senza motivi");
-        assertFalse(riga.motivi().isEmpty(), () -> "riga " + numero + " senza motivi");
-        assertTrue(riga.motivi().stream().noneMatch(String::isBlank), () -> "motivo vuoto alla riga " + numero);
+        assertThat(riga).as(() -> "riga " + numero + " assente dal report " + report).isNotNull();
+        assertThat(riga.motivi()).as(() -> "motivi della riga " + numero + ": almeno uno e nessuno vuoto")
+                .isNotEmpty()
+                .noneMatch(String::isBlank);
     }
 
     // ------------------------------------------------------------------ riletture
@@ -289,19 +284,19 @@ abstract class ImportazioneOptBlackBox {
     AccountAmministrativo optConCodice(String codice) {
         List<AccountAmministrativo> trovate = account(RuoloUtente.OPT).stream()
                 .filter(a -> codice.equalsIgnoreCase(a.riferimento())).toList();
-        assertTrue(trovate.size() <= 1, () -> "più account per la stessa OPT: " + trovate);
+        assertThat(trovate.size()).as(() -> "più account per la stessa OPT: " + trovate).isLessThanOrEqualTo(1);
         return trovate.isEmpty() ? null : trovate.getFirst();
     }
 
     /** Verifica che, rispetto a prima, siano nate soltanto le OPT indicate e nulla sia cambiato nelle altre. */
     void assertSoloNuove(Istantanea prima, Riga... attese) {
         Istantanea dopo = istantanea();
-        assertEquals(prima.account() + attese.length, dopo.account(), "numero di account");
-        assertEquals(prima.profiliOpt() + attese.length, dopo.profiliOpt(), "numero di profili OPT");
+        assertThat(dopo.account()).as("numero di account").isEqualTo(prima.account() + attese.length);
+        assertThat(dopo.profiliOpt()).as("numero di profili OPT").isEqualTo(prima.profiliOpt() + attese.length);
         prima.utenze().forEach((id, utenza) ->
-                assertEquals(utenza, dopo.utenze().get(id), "utenza esistente alterata"));
+                assertThat(dopo.utenze().get(id)).as("utenza esistente alterata").isEqualTo(utenza));
         for (Riga attesa : attese) {
-            assertNotNull(optConCodice(attesa.codice()), () -> "OPT non importata: " + attesa);
+            assertThat(optConCodice(attesa.codice())).as(() -> "OPT non importata: " + attesa).isNotNull();
         }
     }
 
@@ -309,10 +304,9 @@ abstract class ImportazioneOptBlackBox {
 
     /** Token dei link di attivazione inviati all'indirizzo, in ordine di invio. */
     List<String> tokenInviati(String email) {
-        return Mockito.mockingDetails(posta).getInvocations().stream()
-                .filter(i -> i.getMethod().getName().equals("inviaLinkAttivazione"))
-                .filter(i -> email.equalsIgnoreCase(i.getArgument(0)))
-                .map(i -> i.<String>getArgument(2)).toList();
+        return posta.attivazioniTentate().stream()
+                .filter(inviata -> email.equalsIgnoreCase(inviata.destinatario()))
+                .map(PostaDiProva.Email::token).toList();
     }
 
     /** Attende l'invito di ogni nuova OPT e verifica che ne parta uno solo. */
@@ -322,7 +316,7 @@ abstract class ImportazioneOptBlackBox {
             while (tokenInviati(nuova.email()).isEmpty() && System.nanoTime() < scadenza) {
                 Thread.sleep(100);
             }
-            assertEquals(1, tokenInviati(nuova.email()).size(), () -> "inviti inviati a " + nuova.email());
+            assertThat(tokenInviati(nuova.email()).size()).as(() -> "inviti inviati a " + nuova.email()).isEqualTo(1);
         }
     }
 
@@ -348,7 +342,7 @@ abstract class ImportazioneOptBlackBox {
     }
 
     private void assertNessunInvitoPendente(List<String> destinatari) {
-        assertEquals(List.of(), invitiPendenti(destinatari), "nessun invito atteso in coda");
+        assertThat(invitiPendenti(destinatari)).as("nessun invito atteso in coda").isEmpty();
     }
 
     /** Conteggio degli invii per destinatario. */
@@ -359,14 +353,18 @@ abstract class ImportazioneOptBlackBox {
     }
 
     /**
-     * Verifica che nessun nuovo invito sia in coda per i destinatari né li raggiunga entro la finestra di quiete.
-     * La coda si legge prima degli invii: un invito che ne esce nel frattempo risulta già inviato.
+     * Verifica che nessun nuovo invito sia in coda per i destinatari né li raggiunga.
+     *
+     * <p>Un invito entra in coda nella stessa transazione dell'azione e ne esce solo dopo l'invio, mentre il giro
+     * che lo consegna è svegliato al commit, prima della risposta. Quindi, finiti i giri in corso, una coda vuota per
+     * i destinatari e un conteggio invariato bastano: nessun invio per loro può partire dopo. Senza finestre di
+     * tempo, anche l'ultimo tentativo automatico, che toglie la riga prima dell'invio, è già concluso.</p>
      */
-    void assertInviiInvariati(Map<String, Integer> prima) throws InterruptedException {
+    void assertInviiInvariati(Map<String, Integer> prima) {
         List<String> destinatari = List.copyOf(prima.keySet());
         assertNessunInvitoPendente(destinatari);
-        Thread.sleep(FINESTRA_DI_QUIETE);
+        DatiSintetici.attendiQuiete();
         assertNessunInvitoPendente(destinatari);
-        assertEquals(prima, invii(destinatari), "nessun nuovo invio email atteso");
+        assertThat(invii(destinatari)).as("nessun nuovo invio email atteso").isEqualTo(prima);
     }
 }

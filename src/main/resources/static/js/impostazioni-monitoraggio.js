@@ -1,5 +1,6 @@
+import { iscrivi } from './aggiornamenti.js';
 import { api } from './area-client.js';
-import { leggiAOgniApertura } from './apertura-impostazioni.js';
+import { leggiAOgniApertura, seguiImpostazioni } from './apertura-impostazioni.js';
 import { formattaDataOra } from './formato-data.js';
 import { daIsoAOraDiRoma } from './fuso-roma.js';
 
@@ -66,7 +67,7 @@ export function scadenzaDaInviare(giorno, salvata, oggi) {
 
 const oggiARoma = () => giornoDiRoma(new Date().toISOString());
 
-/** Collega la riga e il modulo di una regola; restituisce la sua lettura. */
+/** Collega la riga e il modulo di una regola; restituisce la sua lettura e la sua rilettura in silenzio. */
 function collegaRegola({ suffisso, endpoint, esito: idEsito }) {
     const id = nome => byId(`${nome}-${suffisso}`);
     const leva = id('leva-correzioni');
@@ -74,7 +75,7 @@ function collegaRegola({ suffisso, endpoint, esito: idEsito }) {
     const riprova = id('riprova-regole-correzioni');
     const modulo = id('scadenza-correzioni');
     const esito = byId(idEsito);
-    if (!leva || !stato || !riprova || !modulo || !esito) return async () => undefined;
+    if (!leva || !stato || !riprova || !modulo || !esito) return { leggi: async () => undefined, rileggi: async () => undefined };
     const campo = modulo.elements.scadenza;
     const salva = modulo.querySelector('button[type="submit"]');
     // La regola letta, con la revisione che il server confronta a ogni salvataggio.
@@ -143,7 +144,7 @@ function collegaRegola({ suffisso, endpoint, esito: idEsito }) {
         esito.textContent = '';
         riprova.hidden = true;
         try {
-            const letta = await api(endpoint, { condividi: false });
+            const letta = await api(endpoint, { condividi: false, sblocco: true });
             if (attuale()) mostra(letta);
         } catch (errore) {
             if (attuale()) nonLetta(errore.message);
@@ -156,7 +157,7 @@ function collegaRegola({ suffisso, endpoint, esito: idEsito }) {
     const rileggiDopoConflitto = async attuale => {
         try {
             campo.value = giornoDiRoma(regola.scadenzaCorrezioni);
-            const letta = await api(endpoint, { condividi: false });
+            const letta = await api(endpoint, { condividi: false, sblocco: true });
             if (!attuale()) return;
             mostra(letta);
             esito.textContent = CONFLITTO;
@@ -173,6 +174,7 @@ function collegaRegola({ suffisso, endpoint, esito: idEsito }) {
         try {
             const salvata = await api(endpoint, {
                 method: 'PUT',
+                sblocco: true,
                 body: { ...corpo, versioneRecord: regola.versioneRecord }
             });
             if (!attuale()) return false;
@@ -211,16 +213,30 @@ function collegaRegola({ suffisso, endpoint, esito: idEsito }) {
             esito.textContent = `Salvato: ${descriviRettifiche(regola).testo.toLowerCase()}.`;
         }
     });
-    return leggi;
+    // Rilettura dopo un cambio di un altro account del Banco: non interrompe un salvataggio e tiene il giorno scritto.
+    const rileggi = async ({ automatica } = {}) => {
+        if (inCorso || !regola) return;
+        const attuale = turnoAttuale();
+        try {
+            const letta = await api(endpoint, { condividi: false, sblocco: true, automatica });
+            if (attuale() && !inCorso) mostra(letta);
+        } catch {
+            // Resta la regola di prima: la prossima apertura la rilegge.
+        }
+    };
+    return { leggi, rileggi };
 }
 
 /**
  * Collega la scheda Rettifiche delle impostazioni del Banco: una riga a interruttore per regola e, per le regole
  * aperte, la scadenza.
+ *
+ * @param {{segui?: typeof iscrivi}} [dipendenze] iscrizione agli aggiornamenti, sostituibile nei test
  */
-export async function initImpostazioniMonitoraggioBanco() {
+export async function initImpostazioniMonitoraggioBanco({ segui = iscrivi } = {}) {
     const rettifiche = byId('impostazioni-rettifiche');
     if (!rettifiche) return;
-    const letture = REGOLE.map(collegaRegola);
-    await leggiAOgniApertura(rettifiche, () => Promise.all(letture.map(leggi => leggi())));
+    const regole = REGOLE.map(collegaRegola);
+    seguiImpostazioni(rettifiche, occasione => Promise.all(regole.map(({ rileggi }) => rileggi(occasione))), segui);
+    await leggiAOgniApertura(rettifiche, () => Promise.all(regole.map(({ leggi }) => leggi())));
 }

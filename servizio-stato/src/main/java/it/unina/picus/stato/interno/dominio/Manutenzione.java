@@ -2,7 +2,6 @@ package it.unina.picus.stato.interno.dominio;
 
 import java.time.Duration;
 import java.time.Instant;
-import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -26,8 +25,6 @@ import it.unina.picus.stato.api.StatoPubblico.StatoManutenzione;
  */
 public record Manutenzione(String id, String titolo, String motivo, List<String> componenti, Instant inizio,
                            Instant fine, List<Aggiornamento> aggiornamenti) implements ConId {
-    /** Le finestre sono comunicate nel fuso orario italiano. */
-    public static final ZoneId FUSO = ZoneId.of("Europe/Rome");
     static final Duration TOLLERANZA_INIZIO = Duration.ofMinutes(5);
     static final Duration DURATA_MASSIMA = Duration.ofDays(7);
     static final int LUNGHEZZA_MOTIVO = 500;
@@ -100,7 +97,7 @@ public record Manutenzione(String id, String titolo, String motivo, List<String>
 
     /** Forma pubblicata nei dati di stato. */
     public StatoPubblico.Manutenzione pubblico(Instant ora) {
-        return new StatoPubblico.Manutenzione(id, titolo, motivo, componenti, inizio, fine, FUSO.getId(),
+        return new StatoPubblico.Manutenzione(id, titolo, motivo, componenti, inizio, fine, FinestraConservazione.FUSO.getId(),
                 stato(ora).name(), aggiornamenti);
     }
 
@@ -111,6 +108,12 @@ public record Manutenzione(String id, String titolo, String motivo, List<String>
         var nuovi = new ArrayList<>(aggiornamenti);
         nuovi.add(new Aggiornamento(ora, Validazione.riga(testo, "Il testo", Validazione.LUNGHEZZA_TESTO)));
         return new Manutenzione(id, titolo, motivo, componenti, nuovoInizio, nuovaFine, nuovi);
+    }
+
+    /** Vero se titolo, motivo, servizi, inizio e fine sono quelli indicati. */
+    public boolean corrispondeA(String titolo, String motivo, List<String> componenti, Instant inizio, Instant fine) {
+        return this.titolo.equals(titolo) && this.motivo.equals(motivo) && this.componenti.equals(componenti)
+                && this.inizio.equals(inizio) && this.fine.equals(fine);
     }
 
     private boolean stessiDatiTranneLaFine(Manutenzione altra) {

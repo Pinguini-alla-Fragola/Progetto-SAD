@@ -9,9 +9,10 @@ import { INTESTAZIONE_LETTURA_AUTOMATICA } from './area-client.js';
  * automatica il fuoco torna dov'era e i lettori di schermo sentono «Pagina aggiornata.».
  *
  * <p>Un riallineamento, all'apertura del flusso, al ritorno sulla scheda o nel ripiego, non dice se qualcosa è
- * cambiato: la pagina si rilegge in background, con l'intestazione delle letture automatiche, e si confronta l'impronta
- * dei dati scritta dal server ({@code data-impronta} della parte principale). Con la stessa impronta pagina e flusso
- * restano come sono; con un'impronta diversa vale quello che vale per un segnale.</p>
+ * cambiato: si legge in background, con l'intestazione delle letture automatiche, la sola impronta dei dati della
+ * pagina ({@code /impronta} dopo il suo percorso, senza comporre l'HTML) e la si confronta con quella scritta dal server
+ * ({@code data-impronta} della parte principale). Con la stessa impronta pagina e flusso restano come sono; con
+ * un'impronta diversa vale quello che vale per un segnale.</p>
  *
  * <p>Con il flusso giù, per esempio nel ripiego dopo {@code sostituito}, la pagina non si ricarica mai da sola: la
  * ricarica è una navigazione senza l'intestazione delle letture automatiche (ADR-011) e riaprirebbe il flusso. Un
@@ -89,20 +90,27 @@ function improntaDi(documento) {
     return documento.querySelector(`main[${IMPRONTA}]`)?.getAttribute(IMPRONTA) || null;
 }
 
+/** {@return l'indirizzo dell'impronta della pagina: il suo percorso più /impronta, con gli stessi parametri} */
+export function indirizzoImpronta(posizione) {
+    return posizione.pathname.replace(/\/$/, '') + '/impronta' + posizione.search;
+}
+
 /**
- * Rilegge la pagina dal server come lettura automatica, che non conta come attività dell'utente (ADR-011).
+ * Legge dal server l'impronta della pagina come lettura automatica, che non conta come attività dell'utente
+ * (ADR-011).
  *
- * @returns {Promise<string | null>} l'impronta della pagina riletta; null se la pagina non si vede più (403, 404) o
- *     non ha un'impronta
- * @throws {Error} se la pagina non si rilegge: rete, errore del server, sessione finita con il rinvio all'accesso
+ * @returns {Promise<string | null>} l'impronta attuale; null se la pagina non si vede più (403, 404) o non ha
+ *     un'impronta
+ * @throws {Error} se l'impronta non si legge: rete, errore del server, sessione finita con il rinvio all'accesso
  */
 async function improntaDelServer(documento) {
-    const risposta = await fetch(documento.location.href, {
-        headers: { Accept: 'text/html', [INTESTAZIONE_LETTURA_AUTOMATICA]: '1' }, cache: 'no-store'
+    const risposta = await fetch(indirizzoImpronta(documento.location), {
+        headers: { Accept: 'application/json', [INTESTAZIONE_LETTURA_AUTOMATICA]: '1' }, cache: 'no-store'
     });
-    if (risposta.redirected || risposta.status >= 500) throw new Error('Pagina non riletta: ' + risposta.status);
+    if (risposta.redirected || risposta.status >= 500) throw new Error('Impronta non letta: ' + risposta.status);
     if (!risposta.ok) return null;
-    return improntaDi(new DOMParser().parseFromString(await risposta.text(), 'text/html'));
+    const { impronta } = await risposta.json();
+    return impronta || null;
 }
 
 /**
@@ -124,15 +132,7 @@ export function seguiPagina(argomenti, id, {
     ricarica = () => documento.defaultView.location.reload(), segui = iscrivi, indietro = segnalaIndietro,
     adesso = Date.now, rileggi = () => improntaDelServer(documento)
 } = {}) {
-    // Solo un campo cambiato da chi usa la pagina la ferma, finché non lo invia: i valori scritti dagli script non
-    // contano. Un invio non riuscito lascia un errore in vista, che ferma la ricarica a sua volta.
-    let toccata = false;
-    const principale = documento.querySelector('main') ?? documento.body;
-    for (const tipo of ['input', 'change', 'submit']) {
-        principale.addEventListener(tipo, evento => {
-            if (evento.isTrusted) toccata = tipo !== 'submit';
-        });
-    }
+    const toccata = tracciaCampiToccati(documento.querySelector('main') ?? documento.body);
     riprendi(documento, memoria, adesso);
     return segui(argomenti, async ({ chiesta = false, segnale = false, collegato = () => false } = {}) => {
         if (!chiesta && !segnale) {
@@ -146,11 +146,87 @@ export function seguiPagina(argomenti, id, {
         }
         // Senza flusso solo «Ricarica» ricarica la pagina; lo stato si legge adesso, dopo la rilettura, perché il
         // flusso può essere caduto mentre era in corso.
-        if (!chiesta && (!collegato() || !ricaricabile(documento, toccata))) {
+        if (!chiesta && (!collegato() || !ricaricabile(documento, toccata()))) {
             indietro();
             return;
         }
         ricordaFocus(documento, memoria, adesso);
         ricarica();
     }, { id });
+}
+
+/**
+ * Solo un campo cambiato da chi usa la pagina la ferma, finché non lo invia: i valori scritti dagli script non
+ * contano. Un invio non riuscito lascia un errore in vista, che ferma la ricarica a sua volta.
+ *
+ * @returns {() => boolean} se un campo della parte principale è stato toccato e non ancora inviato
+ */
+function tracciaCampiToccati(principale) {
+    let toccata = false;
+    for (const tipo of ['input', 'change', 'submit']) {
+        principale.addEventListener(tipo, evento => {
+            if (evento.isTrusted) toccata = tipo !== 'submit';
+        });
+    }
+    return () => toccata;
+}
+
+/**
+ * Segue dati che la pagina legge dopo il caricamento e che dipendono da risorse diverse dalla sua, come gli erogatori
+ * compatibili di una richiesta, che cambiano quando un erogatore cambia le misure che offre. Ci si iscrive prima della
+ * prima lettura dei dati e li si passa a {@code mostrati} appena la pagina li mostra: un segnale arrivato nel frattempo
+ * resta in attesa e si controlla subito dopo. A ogni segnale degli argomenti e a ogni riallineamento i dati si
+ * rileggono come lettura automatica e si confrontano con quelli mostrati: se sono cambiati vale quello che vale per un
+ * segnale della pagina, cioè ricarica se non toglie nulla a chi la usa e il flusso è collegato, altrimenti «Non
+ * aggiornato» con «Ricarica». La ricarica chiesta da chi usa la pagina la fa già {@link seguiPagina}.
+ *
+ * @param {string | string[]} argomenti argomenti dei segnali che possono cambiare i dati
+ * @param {() => Promise<unknown>} leggi rilettura automatica dei dati
+ * @param {HTMLElement} principale parte principale della pagina, dove si guardano i campi toccati
+ * @param {{documento?: Document, memoria?: Storage, ricarica?: () => void, segui?: typeof iscrivi,
+ *     indietro?: () => void, adesso?: () => number}} [dipendenze] dipendenze sostituibili nei test
+ * @returns {{mostrati: (dati: unknown) => Promise<void>}} da chiamare con i dati appena la pagina li mostra
+ */
+export function seguiDatiDellaPagina(argomenti, leggi, principale, {
+    documento = globalThis.document, memoria = globalThis.sessionStorage,
+    ricarica = () => documento.defaultView.location.reload(), segui = iscrivi, indietro = segnalaIndietro,
+    adesso = Date.now
+} = {}) {
+    const toccata = tracciaCampiToccati(principale);
+    let firma = null;
+    let inAttesa = null;
+    const controlla = async collegato => {
+        let letti;
+        try {
+            letti = await leggi();
+        } catch {
+            // Senza rete il flusso cade e lo dice già l'avviso; un errore del server viene da un cambio di stato della
+            // richiesta, che la pagina segue per conto suo.
+            return;
+        }
+        if (JSON.stringify(letti) === firma) return;
+        if (!collegato() || !ricaricabile(documento, toccata())) {
+            indietro();
+            return;
+        }
+        ricordaFocus(documento, memoria, adesso);
+        ricarica();
+    };
+    segui(argomenti, async ({ chiesta = false, collegato = () => false } = {}) => {
+        if (chiesta) return;
+        // Prima che la pagina mostri i dati il confronto non si può fare: lo fa mostrati.
+        if (firma === null) {
+            inAttesa = collegato;
+            return;
+        }
+        await controlla(collegato);
+    });
+    return {
+        mostrati: async dati => {
+            firma = JSON.stringify(dati);
+            const collegato = inAttesa;
+            inAttesa = null;
+            if (collegato) await controlla(collegato);
+        }
+    };
 }

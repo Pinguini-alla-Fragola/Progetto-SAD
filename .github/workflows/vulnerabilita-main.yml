@@ -15,6 +15,7 @@ on:
       - 'servizio-stato/pom.xml'
       - 'Dockerfile'
       - 'servizio-stato/Dockerfile'
+      - 'oscuramento/Dockerfile'
       - 'docker-compose*.yml'
       - '.github/workflows/vulnerabilita-main.yml'
   workflow_dispatch:

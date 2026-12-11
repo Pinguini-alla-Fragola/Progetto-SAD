@@ -11,6 +11,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
+import it.unina.picus.aggiornamenti.api.Argomento;
+import it.unina.picus.aggiornamenti.api.Destinatari;
+import it.unina.picus.aggiornamenti.api.SegnalazioniApi;
 import it.unina.picus.registro.interno.applicazione.ArchivioRegistro.VoceArchiviata;
 import it.unina.picus.registro.interno.dominio.FiltroRegistro;
 import it.unina.picus.registro.interno.dominio.PeriodoDiConservazione;
@@ -29,21 +32,26 @@ class ServizioRegistroOperazioni implements RegistroOperazioni, ConsultazioneReg
     private final ArchivioRegistro archivio;
     private final NomiAccountApi nomi;
     private final PeriodoDiConservazione conservazione;
+    private final SegnalazioniApi segnalazioni;
 
-    ServizioRegistroOperazioni(ArchivioRegistro archivio, NomiAccountApi nomi, PeriodoDiConservazione conservazione) {
+    ServizioRegistroOperazioni(ArchivioRegistro archivio, NomiAccountApi nomi, PeriodoDiConservazione conservazione,
+            SegnalazioniApi segnalazioni) {
         this.archivio = archivio;
         this.nomi = nomi;
         this.conservazione = conservazione;
+        this.segnalazioni = segnalazioni;
     }
 
     /**
      * Fuori da ogni transazione di chi chiama: la voce resta anche se l'operazione annullasse la propria, e una sola
-     * istruzione in autocommit costa un solo giro verso il database.
+     * istruzione in autocommit costa un solo giro verso il database. La voce è già salvata: il Banco che guarda il
+     * registro la rilegge subito.
      */
     @Override
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public void registra(VoceRegistro voce) {
         archivio.aggiungi(voce);
+        segnalazioni.segnalaSalvato(Argomento.REGISTRO, null, Destinatari.ruolo(RuoloUtente.BANCO));
     }
 
     @Override
