@@ -341,21 +341,26 @@ class ContatoreDisponibilitaInAttesaIntegrazioneTest {
         come(banco).get("/api/contatti-disponibilita?ids={ids}", contatto).andExpect(status().isForbidden());
     }
 
+    /**
+     * Il conteggio per contatto e non per avviso, con avvisi duplicati nei dati letti dalla pagina,
+     * è provato dalla suite JavaScript (contatore-disponibilita-opt.test.mjs, test sul contatto con
+     * più avvisi): la deduplica vive nella dashboard e non nelle API. Qui si verifica ciò che il
+     * server consegna: dopo ritiro e risposta tardiva il contatto ha tre avvisi, ma nessuno lo
+     * riporta tra le richieste in attesa.
+     */
     @Test
-    @DisplayName("AC4 - un contatto con più avvisi è contato per contatto, non per avviso")
-    void ac4_unContattoConPiuAvvisiSiContaUnaSolaVolta() throws Exception {
-        UUID contatto = contattoPer(optA);
-        UUID richiesta = richiestaDelContatto.get(contatto);
-        contattoPer(optA);
-
-        assertEquals(1, avvisiDiDisponibilita(optA, contatto), "un solo avviso di richiesta per il contatto");
-        assertEquals(1, dati.avvisi(richiesta), "un solo avviso registrato su PostgreSQL per la pratica");
+    @DisplayName("AC4 - gli avvisi di ritiro e di risposta tardiva non riportano il contatto nel totale")
+    void ac4_gliAvvisiDiRitiroERispostaTardivaNonRiportanoIlContattoNelTotale() throws Exception {
+        UUID ritirato = contattoPer(optA);
+        UUID inAttesa = contattoPer(optA);
+        assertEquals(1, avvisiDelContatto(optA, ritirato), "all'inizio un solo avviso per il contatto");
         assertTotale(optA, 2);
 
-        ritira(contatto);
-        rispondi(come(optA), contatto, true).andExpect(status().isConflict());
+        ritira(ritirato);
+        rispondi(come(optA), ritirato, true).andExpect(status().isConflict());
 
-        assertEquals(3, dati.avvisi(richiesta), "richiesta, ritiro e risposta tardiva dello stesso contatto");
+        assertEquals(3, avvisiDelContatto(optA, ritirato), "richiesta, ritiro e risposta tardiva");
+        assertEquals(1, avvisiDelContatto(optA, inAttesa), "l'altro contatto ha il solo avviso di richiesta");
         assertTotale(optA, 1);
     }
 
@@ -554,6 +559,15 @@ class ContatoreDisponibilitaInAttesaIntegrazioneTest {
         assertAll("totale della OPT",
             () -> assertEquals(atteso, totaleInAttesa(opt), "totale calcolato da avvisi e letture dei contatti"),
             () -> assertEquals(atteso, inAttesaSuPostgres(opt), "contatti in attesa su PostgreSQL"));
+    }
+
+    /** Avvisi di qualunque tipo che l'account legge da /api/avvisi per il contatto. */
+    private int avvisiDelContatto(UUID opt, UUID contatto) throws Exception {
+        String avvisi = come(opt).get("/api/avvisi")
+            .andExpect(status().isOk())
+            .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        List<Object> trovati = JsonPath.read(avvisi, "$[?(@.contattoId == '" + contatto + "')]");
+        return trovati.size();
     }
 
     /** Avvisi di richiesta di disponibilità che l'account vede per il contatto. */
