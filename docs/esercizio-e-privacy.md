@@ -212,14 +212,14 @@ fino al» o «exp» in una descrizione che parla di una carta, o subito dopo il
 numero della carta, diventano «[Scadenza carta 1]». Le date complete restano
 leggibili. Il container:
 
-- si costruisce dal sorgente pubblicato, al commit fissato in
-  `docker-compose.yml`; la build scarica il modello una sola volta, al commit
-  di Hugging Face della revisione `v1.5.0` indicato in `MODEL_REVISION`, così
-  un tag spostato a monte non cambia il modello;
-- parte dall'immagine `python:3.11-slim` scelta dal Dockerfile a monte, che non
-  la fissa per digest: due build in giorni diversi possono avere pacchetti di
-  sistema diversi. Il processo gira come utente non privilegiato `app`
-  (uid 10001);
+- si costruisce con `oscuramento/Dockerfile` dal sorgente pubblicato, al commit
+  fissato in `docker-compose.yml`; la build scarica il modello una sola volta,
+  al commit di Hugging Face della revisione `v1.5.0` indicato in
+  `MODEL_REVISION`, così un tag spostato a monte non cambia il modello;
+- parte dall'immagine `python:3.11-slim` fissata per digest in
+  `oscuramento/Dockerfile` e seguita da Dependabot come le altre immagini; la
+  build aggiorna i pacchetti di Debian e gli strumenti Python della base. Il
+  processo gira come utente non privilegiato `app` (uid 10001);
 - non pubblica porte e sta solo sulla rete interna `oscuramento`, senza
   accesso a internet: la descrizione non lascia l'installazione;
 - risponde senza dizionario di ripristino (`PII_MAPPING=0`), e PICUS non lo
