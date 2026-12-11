@@ -3,6 +3,9 @@ package it.unina.picus.stato.web;
 import static it.unina.picus.stato.web.ComponenteFinto.Comportamento.OPERATIVO;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.io.IOException;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.file.Path;
 import java.time.Duration;
@@ -29,6 +32,7 @@ import com.jayway.jsonpath.JsonPath;
 @DisplayName("Gestione: modifiche concorrenti delle manutenzioni e accessi negati nel log")
 class ModificaManutenzioniConcorrentiTest {
     private static final String TOKEN = "token-sintetico-di-prova-manutenzioni-0123456789";
+    private static final HttpClient CLIENT = HttpClient.newBuilder().proxy(HttpClient.Builder.NO_PROXY).build();
 
     @TempDir
     static Path cartella;
@@ -55,8 +59,12 @@ class ModificaManutenzioniConcorrentiTest {
         oscuratore.close();
     }
 
-    private static HttpResponse<String> invia(String metodo, String percorso, String autorizzazione, String corpo) {
-        return servizio.invia(metodo, percorso, autorizzazione, corpo);
+    private static HttpResponse<String> invia(String metodo, String percorso, String autorizzazione, String corpo)
+            throws IOException, InterruptedException {
+        var richiesta = HttpRequest.newBuilder(servizio.indirizzo(percorso)).timeout(Duration.ofSeconds(10))
+                .header("Authorization", autorizzazione).header("Content-Type", "application/json")
+                .method(metodo, HttpRequest.BodyPublishers.ofString(corpo)).build();
+        return CLIENT.send(richiesta, HttpResponse.BodyHandlers.ofString());
     }
 
     private static String corpo(String componenti, String fine, String precedente) {
@@ -71,7 +79,7 @@ class ModificaManutenzioniConcorrentiTest {
 
     @Test
     @DisplayName("Due PUT con la stessa versione letta: 200 e poi 409, e resta la prima modifica")
-    void secondaModificaRifiutata() {
+    void secondaModificaRifiutata() throws Exception {
         var pubblicata = invia("POST", "/gestione/manutenzioni", "Bearer " + TOKEN,
                 corpo("[\"picus\"]", FINE.toString(), null));
         assertThat(pubblicata.statusCode()).isEqualTo(201);
@@ -93,7 +101,7 @@ class ModificaManutenzioniConcorrentiTest {
 
     @Test
     @DisplayName("Un PUT senza versione letta si comporta come prima")
-    void senzaPrecedente() {
+    void senzaPrecedente() throws Exception {
         var pubblicata = invia("POST", "/gestione/manutenzioni", "Bearer " + TOKEN,
                 corpo("[\"picus\"]", FINE.toString(), null));
         String id = JsonPath.read(pubblicata.body(), "$.id");
@@ -104,7 +112,7 @@ class ModificaManutenzioniConcorrentiTest {
 
     @Test
     @DisplayName("Un token sbagliato riceve 401 e lascia nel log metodo e percorso, mai il token")
-    void accessoNegatoNelLog(CapturedOutput log) {
+    void accessoNegatoNelLog(CapturedOutput log) throws Exception {
         String sbagliato = new StringBuilder(TOKEN).reverse().toString();
         var risposta = invia("POST", "/gestione/incidenti", "Bearer " + sbagliato, "{}");
 

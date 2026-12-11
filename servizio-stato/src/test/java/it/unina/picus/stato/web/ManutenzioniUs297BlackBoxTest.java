@@ -58,10 +58,10 @@ import org.junit.jupiter.params.provider.MethodSource;
 @DisplayName("#297 · Manutenzioni programmate: pubblicazione, stato in corso e storico")
 class ManutenzioniUs297BlackBoxTest {
     /**
-     * Distanza dall'inizio o dalla fine previsti nelle prove dei passaggi automatici: basta a pubblicare e a rileggere
-     * lo stato prima del passaggio, e tiene breve l'attesa reale.
+     * Distanza dall'inizio o dalla fine previsti nelle prove dei passaggi automatici: lascia il tempo di pubblicare e
+     * rileggere lo stato prima del passaggio anche su una CI lenta.
      */
-    private static final Duration ATTESA_DEL_PASSAGGIO = Duration.ofSeconds(3);
+    private static final Duration ATTESA_DEL_PASSAGGIO = Duration.ofSeconds(8);
 
     @TempDir
     static Path cartella;

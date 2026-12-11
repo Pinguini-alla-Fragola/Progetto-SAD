@@ -6,6 +6,7 @@ import java.net.URI;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -126,6 +127,21 @@ class StatoDaRegistroManutenzioneTest {
         @Override
         StatoServizio misura(URI indirizzo) {
             return indirizzo.equals(fermo) ? StatoServizio.NON_DISPONIBILE : StatoServizio.OPERATIVO;
+        }
+    }
+
+    /** Archivio in memoria per incidenti e manutenzioni del team. */
+    private static final class ArchivioInMemoria<T> implements ArchivioElenco<T> {
+        private List<T> contenuto = new ArrayList<>();
+
+        @Override
+        public List<T> carica() {
+            return List.copyOf(contenuto);
+        }
+
+        @Override
+        public void salva(List<T> elementi) {
+            contenuto = new ArrayList<>(elementi);
         }
     }
 }

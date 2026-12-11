@@ -3,12 +3,10 @@ package it.unina.picus.stato.web;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.io.IOException;
-import java.io.UncheckedIOException;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
@@ -80,33 +78,14 @@ final class ServizioStatoAvviato implements AutoCloseable {
     }
 
     HttpResponse<String> get(URI indirizzo) {
-        return invia(HttpRequest.newBuilder(indirizzo).timeout(Duration.ofSeconds(10)).GET().build());
-    }
-
-    /**
-     * Richiesta come quelle del team con {@code curl}: metodo, intestazione {@code Authorization} (nessuna se null) e
-     * corpo JSON (nessun corpo se null).
-     */
-    HttpResponse<String> invia(String metodo, String percorso, String autorizzazione, String corpo) {
-        var richiesta = HttpRequest.newBuilder(indirizzo(percorso)).timeout(Duration.ofSeconds(10));
-        if (autorizzazione != null) richiesta.header("Authorization", autorizzazione);
-        if (corpo == null) {
-            richiesta.method(metodo, HttpRequest.BodyPublishers.noBody());
-        } else {
-            richiesta.header("Content-Type", "application/json")
-                    .method(metodo, HttpRequest.BodyPublishers.ofString(corpo));
-        }
-        return invia(richiesta.build());
-    }
-
-    private HttpResponse<String> invia(HttpRequest richiesta) {
+        var richiesta = HttpRequest.newBuilder(indirizzo).timeout(Duration.ofSeconds(10)).GET().build();
         try {
             return client.send(richiesta, HttpResponse.BodyHandlers.ofString());
         } catch (IOException e) {
-            throw new AssertionError("Il servizio di stato non risponde a " + richiesta.uri(), e);
+            throw new AssertionError("Il servizio di stato non risponde a " + indirizzo, e);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            throw new AssertionError("Richiesta interrotta: " + richiesta.uri(), e);
+            throw new AssertionError("Richiesta interrotta: " + indirizzo, e);
         }
     }
 
@@ -167,31 +146,6 @@ final class ServizioStatoAvviato implements AutoCloseable {
 
     static List<String> id(Map<String, Object> stato) {
         return componenti(stato).stream().map(c -> (String) c.get("id")).toList();
-    }
-
-    /** Corpo JSON di una risposta, verificandone il tipo. */
-    static Map<String, Object> json(HttpResponse<String> risposta) {
-        assertThat(risposta.headers().firstValue("Content-Type")).as("tipo della risposta")
-                .hasValueSatisfying(tipo -> assertThat(tipo).startsWith("application/json"));
-        return JsonPath.read(risposta.body(), "$");
-    }
-
-    /** Byte correnti di un archivio del servizio; vuoto se il file non esiste ancora. */
-    static byte[] byteDi(Path archivio) {
-        try {
-            return Files.exists(archivio) ? Files.readAllBytes(archivio) : new byte[0];
-        } catch (IOException e) {
-            throw new UncheckedIOException("Archivio " + archivio + " non leggibile dalla prova", e);
-        }
-    }
-
-    /** Crea le cartelle indicate, se mancano. */
-    static void cartelle(Path... percorsi) {
-        try {
-            for (var percorso : percorsi) Files.createDirectories(percorso);
-        } catch (IOException e) {
-            throw new UncheckedIOException("Cartelle di prova non create", e);
-        }
     }
 
     static Instant istante(Map<String, Object> oggetto, String campo) {

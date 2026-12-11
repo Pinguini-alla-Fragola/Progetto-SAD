@@ -3,11 +3,13 @@ package it.unina.picus.stato.interno.applicazione;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.net.URI;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 
 import org.junit.jupiter.api.DisplayName;
@@ -43,7 +45,7 @@ class RegistroManutenzioniTest {
             Duration.ofMinutes(5), "/login", Path.of("non-usato", "giorni.json"));
 
     private final Orologio orologio = new Orologio(ADESSO);
-    private final ArchivioInMemoria<Manutenzione> archivio = new ArchivioInMemoria<>();
+    private final ArchivioInMemoria archivio = new ArchivioInMemoria();
     private final RegistroManutenzioni registro = new RegistroManutenzioni(archivio, PROPRIETA, orologio);
 
     /** Pubblica una manutenzione su PICUS che inizia tra {@code traMinuti} e dura {@code minuti}. */
@@ -266,5 +268,42 @@ class RegistroManutenzioniTest {
         assertThatThrownBy(() -> registro.pubblica("Altra", "M", List.of("picus"), ADESSO.plusSeconds(60),
                 ADESSO.plusSeconds(120))).isInstanceOf(UncheckedIOException.class);
         assertThat(registro.elenco(ADESSO).manutenzioni()).isEqualTo(primaDelGuasto);
+    }
+
+    /** Archivio in memoria: conta i salvataggi e può fingere un file illeggibile o un salvataggio non riuscito. */
+    private static final class ArchivioInMemoria implements ArchivioElenco<Manutenzione> {
+        private List<Manutenzione> contenuto = new ArrayList<>();
+        private int salvataggi;
+        private boolean illeggibile;
+        private boolean salvataggioFallisce;
+
+        @Override
+        public List<Manutenzione> carica() {
+            if (illeggibile) throw new IllegalStateException("Archivio di prova illeggibile");
+            return List.copyOf(contenuto);
+        }
+
+        @Override
+        public void salva(List<Manutenzione> elementi) {
+            if (salvataggioFallisce) throw new UncheckedIOException(new IOException("Disco di prova pieno"));
+            contenuto = new ArrayList<>(elementi);
+            salvataggi++;
+        }
+
+        List<Manutenzione> contenuto() {
+            return List.copyOf(contenuto);
+        }
+
+        int salvataggi() {
+            return salvataggi;
+        }
+
+        void illeggibile(boolean valore) {
+            illeggibile = valore;
+        }
+
+        void salvataggioFallisce(boolean valore) {
+            salvataggioFallisce = valore;
+        }
     }
 }
