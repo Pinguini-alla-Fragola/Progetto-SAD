@@ -6,6 +6,7 @@ import { leggiRubrica, rubricaPerId } from './rubrica-banco.js';
 import { el } from './dom.js';
 import { mostraEsito, mostraErroriForm, pulisciErroriForm } from './esiti-form.js';
 import { descrizioneModalita, risolviEtichettaMisura, risolviMisureSconosciute, URL_RUBRICA_OPT } from './offerte-comune.js';
+import { LetturaRecente } from './lettura-recente.js';
 import { ripiega } from './registro-errori.js';
 import { EVENTI, ascolta, pubblica } from './eventi-area.js';
 
@@ -13,181 +14,192 @@ import { EVENTI, ascolta, pubblica } from './eventi-area.js';
 const PANNELLO_OFFERTE = 'catalogo-view-offerte';
 const ERRORE_RUBRICA = 'Impossibile leggere l’elenco delle organizzazioni. Riprova tra poco.';
 
+/** {@return voce della scelta delle organizzazioni: il nome, con riferimento, revoca e id per gli omonimi} */
+function opzioneOpt(opt) {
+    const dettagli = [];
+    if (opt.riferimento) dettagli.push(opt.riferimento);
+    if (opt.stato === 'REVOCATO') dettagli.push('Account revocato');
+    if (opt.omonimo) dettagli.push(`ID ${opt.id}`);
+    const opzione = new Option(dettagli.length ? `${opt.nome} · ${dettagli.join(' · ')}` : opt.nome, opt.id);
+    opzione.dataset.nome = opt.nome;
+    opzione.dataset.riferimento = dettagli.join(' · ');
+    return opzione;
+}
+
+/** {@return organizzazioni della rubrica in ordine di nome, poi di id} */
+function ordinePerNome(rubrica) {
+    return [...rubrica.values()].sort((a, b) =>
+        a.nome.localeCompare(b.nome, 'it', { sensitivity: 'base' }) || a.id.localeCompare(b.id));
+}
+
+/** {@return una cella con etichetta e valore della riga dell'offerta} */
+function cella(etichetta, valore) {
+    const nodo = el('div', null, 'account-cell');
+    nodo.append(el('span', etichetta, 'cell-label'), valore);
+    return nodo;
+}
+
+/** {@return riga dell'offerta di una OPT: misura, modalità dichiarata e stato in catalogo} */
+function rigaOfferta(voce, catalogo) {
+    const info = risolviEtichettaMisura(voce.misuraId, catalogo);
+    const modalita = descrizioneModalita(voce.tramiteProfessionista);
+    const stato = info.attiva ? 'Attiva' : 'Disattivata';
+    const nodo = el('article', null, 'offerta-voce');
+    const misura = el('div', null, 'offerta-misura');
+    misura.append(el('span', info.codice, 'misura-codice'), el('strong', info.nome));
+    nodo.append(misura, cella('Modalità dichiarata', el('span', modalita)),
+        cella('Stato in catalogo', el('span', stato, 'badge-stato ' + (info.attiva ? 'badge-confermata' : 'badge-annullata'))));
+    return listRow(nodo, { text: `${info.titolo} ${modalita} ${stato}`, data: voce });
+}
+
+/** {@return esito della consultazione: quante misure ha dichiarato l'organizzazione} */
+function riepilogoOfferta(nome, quante) {
+    if (quante === 0) return `Nessuna misura dichiarata da ${nome}.`;
+    return `${nome}: ${quante} ${quante === 1 ? 'misura dichiarata' : 'misure dichiarate'}.`;
+}
+
 /**
- * Le misure seguono il catalogo letto o modificato dal Banco nella stessa pagina e le organizzazioni seguono ogni
- * cambiamento delle OPT. Dopo ogni nuovo elenco delle organizzazioni lo pubblica per chi lo riprende.
+ * Consultazione dell'offerta di un'organizzazione dal Banco. Le misure seguono il catalogo letto o modificato dal Banco
+ * nella stessa pagina e le organizzazioni seguono ogni cambiamento delle OPT. Dopo ogni nuovo elenco delle
+ * organizzazioni lo pubblica per chi lo riprende.
  */
-export function initOfferteLatoBanco() {
-    const form = document.getElementById('consulta-offerta');
-    const listaEl = document.getElementById('offerta-banco');
-    if (!form || !listaEl) return;
-    if (form.dataset?.offertaBancoAttiva === 'true') return;
-    if (form.dataset) form.dataset.offertaBancoAttiva = 'true';
+class OffertaLatoBanco {
+    constructor(form, lista) {
+        this.form = form;
+        this.lista = lista;
+        this.sceltaOpt = form.elements.optId;
+        this.invio = form.querySelector('button[type="submit"]');
+        this.esito = form.querySelector('.picus-esito');
+        this.catalogo = new Map();
+        this.catalogoCaricato = false;
+        this.letture = new LetturaRecente();
+        // Senza la rubrica la scelta resta com'era e chi consulta le offerte lo sa: niente elenco parziale.
+        this.rubricaNonLetta = false;
+    }
 
-    const selectOpt = form.elements.optId;
-    const submitBtn = form.querySelector('button[type="submit"]');
-    const esitoEl = form.querySelector('.picus-esito');
-
-    const mappaCatalogo = new Map();
-    let catalogoCaricato = false;
-    let progressivo = 0;
-
-    const applicaCatalogo = misure => {
+    applicaCatalogo(misure) {
         if (!Array.isArray(misure)) return;
-        mappaCatalogo.clear();
-        for (const m of misure) mappaCatalogo.set(String(m.id), m);
-        catalogoCaricato = true;
-    };
-    ascolta(EVENTI.MISURE_AGGIORNATE, applicaCatalogo);
+        this.catalogo.clear();
+        for (const misura of misure) this.catalogo.set(String(misura.id), misura);
+        this.catalogoCaricato = true;
+    }
 
-    const popolaSelectOpt = voci => {
-        if (!selectOpt) return;
+    /** Riempie la scelta delle organizzazioni tenendo quella scelta, se c'è ancora. */
+    popolaSceltaOpt(voci) {
+        const { sceltaOpt } = this;
+        if (!sceltaOpt) return;
         const rubrica = rubricaPerId(voci);
-        const selezionata = String(selectOpt.value || '');
-        const ordinate = [...rubrica.values()].sort((a, b) =>
-            a.nome.localeCompare(b.nome, 'it', { sensitivity: 'base' }) || a.id.localeCompare(b.id)
-        );
+        const selezionata = String(sceltaOpt.value || '');
+        const ordinate = ordinePerNome(rubrica);
+        sceltaOpt.replaceChildren(new Option('Seleziona un’organizzazione', ''), ...ordinate.map(opzioneOpt));
+        if (selezionata && rubrica.has(selezionata)) sceltaOpt.value = selezionata;
+        pubblica(EVENTI.OPT_OFFERTE_ELENCATE, sceltaOpt);
+    }
 
-        const opzioni = [new Option('Seleziona un’organizzazione', '')];
-        for (const opt of ordinate) {
-            const dettagli = [];
-            if (opt.riferimento) dettagli.push(opt.riferimento);
-            if (opt.stato === 'REVOCATO') dettagli.push('Account revocato');
-            if (opt.omonimo) dettagli.push(`ID ${opt.id}`);
-            const label = dettagli.length ? `${opt.nome} · ${dettagli.join(' · ')}` : opt.nome;
-            const opzione = new Option(label, opt.id);
-            opzione.dataset.nome = opt.nome;
-            opzione.dataset.riferimento = dettagli.join(' · ');
-            opzioni.push(opzione);
-        }
-        selectOpt.replaceChildren(...opzioni);
-        if (selezionata && rubrica.has(selezionata)) {
-            selectOpt.value = selezionata;
-        }
-        pubblica(EVENTI.OPT_OFFERTE_ELENCATE, selectOpt);
-    };
-
-    // Senza la rubrica la scelta resta com'era e chi consulta le offerte lo sa: niente elenco parziale.
-    let rubricaNonLetta = false;
-    const aggiornaOpt = async (vociServer = null) => {
+    async aggiornaOpt(vociServer = null) {
         let voci = vociServer;
         if (!Array.isArray(voci)) {
             try {
                 voci = await leggiRubrica('OPT');
             } catch (causa) {
-                rubricaNonLetta = true;
-                mostraEsito(esitoEl, ERRORE_RUBRICA, { errore: true, mostraLogin: causa?.stato === 401 });
+                this.rubricaNonLetta = true;
+                mostraEsito(this.esito, ERRORE_RUBRICA, { errore: true, mostraLogin: causa?.stato === 401 });
                 throw causa;
             }
             ricordaElenco(URL_RUBRICA_OPT, voci);
         }
-        if (rubricaNonLetta) mostraEsito(esitoEl, '');
-        rubricaNonLetta = false;
-        popolaSelectOpt(voci);
-    };
+        if (this.rubricaNonLetta) mostraEsito(this.esito, '');
+        this.rubricaNonLetta = false;
+        this.popolaSceltaOpt(voci);
+    }
 
-    const caricaOffertaOpt = async optId => {
-        const richiesta = ++progressivo;
-        pulisciErroriForm(form);
-        listaEl.hidden = true;
-        listaEl.replaceChildren();
+    svuotaLista() {
+        this.lista.hidden = true;
+        this.lista.replaceChildren();
+    }
 
+    /** Offerta dell'organizzazione e, se il catalogo non è ancora arrivato, le misure: vale solo l'ultima lettura. */
+    async leggiOfferta(optId, lettura) {
+        const [offerte, misure] = await Promise.all([
+            api(`/api/catalogo/offerte-opt/${encodeURIComponent(optId)}`, { signal: lettura.signal }),
+            this.catalogoCaricato
+                ? null
+                : leggiElenco('/api/catalogo/misure/tutte').catch(ripiega('Catalogo delle misure non disponibile', () => null))
+        ]);
+        if (misure) this.applicaCatalogo(misure);
+        const elenco = Array.isArray(offerte) ? offerte : [];
+        await risolviMisureSconosciute(elenco, this.catalogo);
+        return elenco;
+    }
+
+    mostraOfferta(elenco, nome) {
+        this.lista.hidden = false;
+        renderList(this.lista, elenco.map(voce => rigaOfferta(voce, this.catalogo)), {
+            searchLabel: 'Cerca nell’offerta',
+            placeholder: 'Misura o modalità',
+            columns: ['Misura', 'Erogazione', 'Stato'],
+            empty: 'Nessuna misura attualmente dichiarata dall’organizzazione selezionata.'
+        });
+        mostraEsito(this.esito, riepilogoOfferta(nome, elenco.length));
+    }
+
+    async caricaOfferta(optId) {
+        const lettura = this.letture.avvia();
+        pulisciErroriForm(this.form);
+        this.svuotaLista();
         if (!optId) {
-            mostraErroriForm(form, { optId: 'Seleziona un’organizzazione per consultarne l’offerta.' });
+            mostraErroriForm(this.form, { optId: 'Seleziona un’organizzazione per consultarne l’offerta.' });
             return;
         }
-
-        const labelOpt = selectOpt.options[selectOpt.selectedIndex]?.textContent || optId;
-        if (submitBtn) submitBtn.disabled = true;
-        mostraEsito(esitoEl, `Caricamento offerta di ${labelOpt}…`);
-
+        const nome = this.sceltaOpt.options[this.sceltaOpt.selectedIndex]?.textContent || optId;
+        if (this.invio) this.invio.disabled = true;
+        mostraEsito(this.esito, `Caricamento offerta di ${nome}…`);
         try {
-            const [offerte, misureRes] = await Promise.all([
-                api(`/api/catalogo/offerte-opt/${encodeURIComponent(optId)}`),
-                catalogoCaricato
-                    ? Promise.resolve(null)
-                    : leggiElenco('/api/catalogo/misure/tutte').catch(ripiega('Catalogo delle misure non disponibile', () => null))
-            ]);
-            if (richiesta !== progressivo) return;
-            if (misureRes) applicaCatalogo(misureRes);
-
-            const elenco = Array.isArray(offerte) ? offerte : [];
-            await risolviMisureSconosciute(elenco, mappaCatalogo);
-            if (richiesta !== progressivo) return;
-
-            const righe = elenco.map(voce => {
-                const info = risolviEtichettaMisura(voce.misuraId, mappaCatalogo);
-                const nodo = el('article', null, 'offerta-voce');
-                const cellaMisura = el('div', null, 'offerta-misura');
-                cellaMisura.append(el('span', info.codice, 'misura-codice'), el('strong', info.nome));
-
-                const cellaMod = el('div', null, 'account-cell');
-                cellaMod.append(
-                    el('span', 'Modalità dichiarata', 'cell-label'),
-                    el('span', descrizioneModalita(voce.tramiteProfessionista))
-                );
-
-                const cellaStato = el('div', null, 'account-cell');
-                cellaStato.append(
-                    el('span', 'Stato in catalogo', 'cell-label'),
-                    el(
-                        'span',
-                        info.attiva ? 'Attiva' : 'Disattivata',
-                        'badge-stato ' + (info.attiva ? 'badge-confermata' : 'badge-annullata')
-                    )
-                );
-                nodo.append(cellaMisura, cellaMod, cellaStato);
-                return listRow(nodo, {
-                    text: `${info.titolo} ${descrizioneModalita(voce.tramiteProfessionista)} ${info.attiva ? 'Attiva' : 'Disattivata'}`,
-                    data: voce
-                });
-            });
-
-            listaEl.hidden = false;
-            renderList(listaEl, righe, {
-                searchLabel: 'Cerca nell’offerta',
-                placeholder: 'Misura o modalità',
-                columns: ['Misura', 'Erogazione', 'Stato'],
-                empty: 'Nessuna misura attualmente dichiarata dall’organizzazione selezionata.'
-            });
-            mostraEsito(
-                esitoEl,
-                elenco.length === 0
-                    ? `Nessuna misura dichiarata da ${labelOpt}.`
-                    : `${labelOpt}: ${elenco.length} ${elenco.length === 1 ? 'misura dichiarata' : 'misure dichiarate'}.`
-            );
+            const elenco = await this.leggiOfferta(optId, lettura);
+            if (lettura.attuale()) this.mostraOfferta(elenco, nome);
         } catch (causa) {
-            if (richiesta !== progressivo) return;
-            mostraEsito(esitoEl, causa?.message || 'Impossibile consultare l’offerta selezionata.', {
+            if (!lettura.attuale()) return;
+            mostraEsito(this.esito, causa?.message || 'Impossibile consultare l’offerta selezionata.', {
                 errore: true,
                 mostraLogin: causa?.stato === 401
             });
         } finally {
-            if (submitBtn && richiesta === progressivo) submitBtn.disabled = false;
+            if (this.invio && lettura.attuale()) this.invio.disabled = false;
         }
-    };
+    }
 
-    selectOpt?.addEventListener('change', () => {
-        progressivo++;
-        pulisciErroriForm(form);
-        if (!selectOpt.value) {
-            mostraEsito(esitoEl, '');
-            listaEl.hidden = true;
-            listaEl.replaceChildren();
+    cambiaOpt() {
+        this.letture.annulla();
+        pulisciErroriForm(this.form);
+        if (this.sceltaOpt.value) {
+            void this.caricaOfferta(this.sceltaOpt.value);
             return;
         }
-        void caricaOffertaOpt(selectOpt.value);
-    });
+        mostraEsito(this.esito, '');
+        this.svuotaLista();
+    }
 
-    form.addEventListener('submit', event => {
-        event.preventDefault();
-        return caricaOffertaOpt(selectOpt?.value || '');
-    });
+    collega() {
+        ascolta(EVENTI.MISURE_AGGIORNATE, misure => this.applicaCatalogo(misure));
+        this.sceltaOpt?.addEventListener('change', () => this.cambiaOpt());
+        this.form.addEventListener('submit', evento => {
+            evento.preventDefault();
+            return this.caricaOfferta(this.sceltaOpt?.value || '');
+        });
+        const rileggiOpt = voci => this.aggiornaOpt(voci).catch(ripiega('Elenco delle organizzazioni non aggiornato'));
+        ascolta(EVENTI.OPT_AGGIORNATE, rileggiOpt);
+        // Le organizzazioni non arrivano con la pagina: si leggono quando la scheda delle offerte diventa visibile.
+        ascolta(EVENTI.SCHEDA_MOSTRATA, scheda => {
+            if (scheda?.pannello?.id === PANNELLO_OFFERTE) void rileggiOpt();
+        });
+    }
+}
 
-    const rileggiOpt = voci => aggiornaOpt(voci).catch(ripiega('Elenco delle organizzazioni non aggiornato'));
-    ascolta(EVENTI.OPT_AGGIORNATE, rileggiOpt);
-    // Le organizzazioni non arrivano con la pagina: si leggono quando la scheda delle offerte diventa visibile.
-    ascolta(EVENTI.SCHEDA_MOSTRATA, scheda => {
-        if (scheda?.pannello?.id === PANNELLO_OFFERTE) void rileggiOpt();
-    });
+/** Collega la consultazione delle offerte delle OPT nella dashboard del Banco, una volta sola. */
+export function initOfferteLatoBanco() {
+    const form = document.getElementById('consulta-offerta');
+    const lista = document.getElementById('offerta-banco');
+    if (!form || !lista || form.dataset?.offertaBancoAttiva === 'true') return;
+    if (form.dataset) form.dataset.offertaBancoAttiva = 'true';
+    new OffertaLatoBanco(form, lista).collega();
 }

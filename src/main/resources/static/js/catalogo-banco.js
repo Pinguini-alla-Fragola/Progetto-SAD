@@ -5,6 +5,7 @@ import { el } from './dom.js';
 import { messaggioErrore, mostraErroriForm, pulisciErroriForm } from './esiti-form.js';
 import { confermaOperazione } from './conferma.js';
 import { EVENTI, pubblica } from './eventi-area.js';
+import { LetturaRecente } from './lettura-recente.js';
 
 const URL_CATALOGO = '/api/catalogo/misure/tutte';
 
@@ -156,7 +157,7 @@ class CatalogoBanco {
         Object.assign(this, { lista, esitoLista, btnAggiorna, formNuova, conferma });
         this.esitoNuova = document.getElementById('nuova-misura-esito') || formNuova.querySelector('.picus-esito');
         this.misure = [];
-        this.progressivo = 0;
+        this.letture = new LetturaRecente();
         this.modificaApertaId = null;
         this.bozze = new Map();
         this.primaLettura = true;
@@ -372,33 +373,39 @@ class CatalogoBanco {
         this.mostra(targetFocus);
     }
 
-    /** La prima lettura condivide il catalogo già chiesto dagli altri pannelli; le successive sono esplicite. */
-    leggi() {
+    /**
+     * La prima lettura condivide il catalogo già chiesto dagli altri pannelli; le successive sono esplicite e si
+     * annullano quando ne parte un'altra.
+     */
+    leggi(signal) {
         if (this.primaLettura) return leggiElenco(URL_CATALOGO);
-        return api(URL_CATALOGO).then(elenco => {
+        return api(URL_CATALOGO, { signal }).then(elenco => {
             ricordaElenco(URL_CATALOGO, elenco);
             return elenco;
         });
     }
 
-    /** @returns {Promise<boolean>} false se la lettura non è riuscita */
+    /**
+     * @returns {Promise<boolean>} false se la lettura non è riuscita; true anche se un'altra lettura l'ha sostituita,
+     *     perché l'esito lo mostra quella
+     */
     async carica({ messaggioSuccesso = '' } = {}) {
-        const richiesta = ++this.progressivo;
+        const lettura = this.letture.avvia();
         const { lista, btnAggiorna } = this;
         lista.setAttribute('aria-busy', 'true');
         if (btnAggiorna) btnAggiorna.disabled = true;
         if (!this.misure.length) this.mostraEsito('Caricamento del catalogo in corso…');
         try {
-            const dati = await this.leggi();
+            const dati = await this.leggi(lettura.signal);
             this.primaLettura = false;
-            if (richiesta !== this.progressivo) return true;
+            if (!lettura.attuale()) return true;
             this.misure = Array.isArray(dati) ? dati : [];
             pubblica(EVENTI.MISURE_AGGIORNATE, this.misure);
             this.mostra();
             this.mostraEsito(messaggioSuccesso);
             return true;
         } catch (causa) {
-            if (richiesta !== this.progressivo) return false;
+            if (!lettura.attuale()) return true;
             this.mostraEsito(messaggioCatalogo(causa, 'Connessione interrotta durante il caricamento del catalogo.'), {
                 errore: true,
                 mostraLogin: causa?.stato === 401,
@@ -406,7 +413,7 @@ class CatalogoBanco {
             });
             return false;
         } finally {
-            if (richiesta === this.progressivo) {
+            if (lettura.attuale()) {
                 lista.setAttribute('aria-busy', 'false');
                 if (btnAggiorna) btnAggiorna.disabled = false;
             }

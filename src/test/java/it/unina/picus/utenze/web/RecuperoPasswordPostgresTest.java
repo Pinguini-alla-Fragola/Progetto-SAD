@@ -835,7 +835,8 @@ class RecuperoPasswordPostgresTest extends IntegrazionePostgresBase {
 
     private static void assertCaricaLoScript(Document pagina) {
         List<Element> script = elementi(pagina, "script").stream()
-                .filter(e -> INGRESSO_RECUPERO.equals(e.getAttributeValue("src")))
+                // I moduli hanno la versione nel percorso: /js/{versione}/pagina-recupero.js.
+                .filter(e -> INGRESSO_RECUPERO.equals(String.valueOf(e.getAttributeValue("src")).replaceFirst("^/js/[0-9a-f]{10}/", "/js/")))
                 .toList();
         assertEquals(1, script.size(), "la pagina deve caricare " + INGRESSO_RECUPERO + " una volta");
         assertEquals("module", script.get(0).getAttributeValue("type"), "pagina-recupero.js usa import: va caricato come modulo");

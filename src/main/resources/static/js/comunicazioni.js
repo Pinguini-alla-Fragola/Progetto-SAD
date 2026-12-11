@@ -4,9 +4,10 @@ import { confermaOperazione } from './conferma.js';
 import { el } from './dom.js';
 import { ElencoDestinatari, descriviDestinatario } from './elenco-destinatari.js';
 import { messaggioErrore, mostraErroriForm, pulisciErroriForm } from './esiti-form.js';
-import { ElencoComunicazioni } from './elenco-comunicazioni.js';
+import { communicationRows } from './communication-view.js';
+import { formattaDataOra } from './formato-data.js';
 import { leggiPeriodi } from './periodo-monitoraggio.js';
-import { ElencoIncompleto, leggiTutteLePagine } from './elenco-paginato.js';
+import { ElencoIncompleto, ElencoPaginato, leggiTutteLePagine } from './elenco-paginato.js';
 import { registraErrore } from './registro-errori.js';
 
 const MASSIMO_ALLEGATI = 5;
@@ -416,6 +417,44 @@ function avviaModulo(form, elenco, modello) {
 
 /* ---------------------------------------------------------------- avvio */
 
+/** Filtri degli elenchi delle comunicazioni: i destinatari per il Banco, la ricezione per chi le riceve. */
+const FILTRO_DESTINATARI = {
+    chiave: 'destinatari', etichetta: 'Destinatari', voci: [['TUTTI', 'Tutti'], ['TUTTE_LE_OPT', 'Tutte le OPT'],
+        ['GRUPPO_OPT', 'Gruppo di OPT'], ['TUTTI_GLI_OPERATORI', 'Tutti gli operatori'],
+        ['GRUPPO_OPERATORI', 'Gruppo di operatori'], ['GRUPPO_OPT_E_OPERATORI', 'OPT e operatori']]
+};
+const FILTRO_ALLEGATI = { chiave: 'allegati', etichetta: 'Allegati', voci: [['con', 'Con allegati'], ['senza', 'Senza allegati']] };
+const FILTRO_RICEZIONE = {
+    chiave: 'ricezione', etichetta: 'Ricezione', voci: [['da-confermare', 'Da confermare'], ['confermata', 'Confermata']]
+};
+
+/**
+ * Elenco delle comunicazioni chiesto al server una pagina alla volta, con ricerca e filtri su tutto lo storico. Con
+ * «genere» l'elenco delle inviate contiene solo le comunicazioni o solo i promemoria.
+ *
+ * @param {HTMLElement} contenitore posto dell'elenco
+ * @param {{banco: boolean, genere?: string}} opzioni il Banco vede le inviate, gli altri le ricevute
+ * @returns {ElencoPaginato}
+ */
+export function elencoComunicazioni(contenitore, { banco, genere = '' }) {
+    const promemoria = genere === 'promemoria';
+    const indirizzo = banco ? '/api/comunicazioni/inviate?' : '/api/comunicazioni/ricevute?';
+    return new ElencoPaginato(contenitore, {
+        leggi: async (parametri, opzioni) => {
+            if (genere) parametri.set('genere', genere);
+            const pagina = await api(indirizzo + parametri, opzioni);
+            return { ...pagina, righe: communicationRows(pagina.elementi, { banco, formatDate: formattaDataOra }) };
+        },
+        cercaEtichetta: 'Cerca comunicazioni',
+        segnaposto: 'Oggetto, testo o nome allegato',
+        filtri: banco ? [FILTRO_DESTINATARI, FILTRO_ALLEGATI] : [FILTRO_ALLEGATI, FILTRO_RICEZIONE],
+        nomi: promemoria ? ['promemoria', 'promemoria'] : ['comunicazione', 'comunicazioni'],
+        vuoto: promemoria ? 'Nessun promemoria inviato.' : 'Nessuna comunicazione.',
+        // Ricerca e filtri restano in vista anche con poche comunicazioni, come prima dell'elenco comune.
+        sogliaStrumenti: 0
+    });
+}
+
 /**
  * Elenchi delle comunicazioni e dei promemoria e, per il Banco, i moduli per scriverne di nuovi. Ogni riga apre la
  * pagina della comunicazione.
@@ -423,18 +462,20 @@ function avviaModulo(form, elenco, modello) {
 export function avviaComunicazioni(contenitore = document.getElementById('messaggi')) {
     if (!contenitore) return;
     const banco = document.body.dataset.area === 'banco';
-    const elenco = new ElencoComunicazioni(contenitore, { banco, genere: banco ? 'comunicazioni' : '' });
+    const elenco = elencoComunicazioni(contenitore, { banco, genere: banco ? 'comunicazioni' : '' });
     const contenitorePromemoria = document.getElementById('promemoria-inviati');
     const elencoPromemoria = contenitorePromemoria
-        && new ElencoComunicazioni(contenitorePromemoria, { banco, genere: 'promemoria' });
+        && elencoComunicazioni(contenitorePromemoria, { banco, genere: 'promemoria' });
     const elenchi = [elenco, elencoPromemoria].filter(Boolean);
-    for (const voce of elenchi) void voce.carica();
     // Chi apre la sezione vede subito anche le comunicazioni arrivate dopo il caricamento della pagina.
     document.querySelector('.area-nav a[href="#comunicazioni"]')?.addEventListener('click', () => {
         for (const voce of elenchi) void voce.carica();
     });
     // Una comunicazione nuova, una conferma di lettura o un ritiro (#441): gli elenchi si rileggono da soli.
-    iscrivi('comunicazioni', occasione => Promise.all(elenchi.map(voce => voce.aggiorna(occasione))));
+    // Il primo caricamento parte quando il server segue già la pagina, così all'apertura ogni elenco si legge una volta.
+    iscrivi('comunicazioni', occasione => Promise.all(elenchi.map(voce => voce.aggiorna(occasione))), {
+        primaLettura: ({ rilancia }) => Promise.all(elenchi.map(voce => voce.carica(false, { rilancia })))
+    });
     if (banco) {
         const form = document.getElementById('comunicazione');
         const promemoria = document.getElementById('comunicazione-promemoria');

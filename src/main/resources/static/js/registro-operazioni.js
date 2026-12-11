@@ -178,7 +178,7 @@ export function initRegistroOperazioni() {
 
     const leggiCatalogo = async () => {
         if (catalogo) return;
-        const letto = await api(CATALOGO);
+        const letto = await api(CATALOGO, { sblocco: true });
         compilaFiltri(form, letto);
         nodi.conservazione.textContent = `${letto.conservazioneMesi} ${letto.conservazioneMesi === 1 ? 'mese' : 'mesi'}`;
         catalogo = letto;
@@ -237,7 +237,7 @@ export function initRegistroOperazioni() {
         if (nodi.tabella.hidden) nodi.riepilogo.textContent = 'Caricamento del registro…';
         try {
             await leggiCatalogo();
-            const letta = await api(VOCI + '?' + parametriRegistro(filtri(), Math.max(0, nuovaPagina)));
+            const letta = await api(VOCI + '?' + parametriRegistro(filtri(), Math.max(0, nuovaPagina)), { sblocco: true });
             if (numero === ultima) mostraPagina(letta, fuoco);
         } catch (errore) {
             // Con le impostazioni richiuse la scheda si rilegge da sola dopo lo sblocco.

@@ -6,6 +6,7 @@
  */
 import { api } from './area-client.js';
 import { el } from './dom.js';
+import { LetturaRecente } from './lettura-recente.js';
 
 /**
  * Gli avvisi in coda di solito partono in pochi secondi, ma un nuovo tentativo automatico arriva dopo almeno un
@@ -44,8 +45,8 @@ export function avvisiEmail(id, { aperto }) {
     let viaEmail = false;
     let aggiornamenti = 0;
     let timer;
-    // Un caricamento o una ripetizione riuscita superano le letture già partite, che arrivate tardi si scartano.
-    let versione = 0;
+    // Ogni lettura, un caricamento o una ripetizione riuscita superano le letture già partite, che si annullano.
+    const letture = new LetturaRecente();
     const controllo = {
         sezione,
         alCambio: () => {},
@@ -75,9 +76,9 @@ export function avvisiEmail(id, { aperto }) {
         if (inCoda) timer = setTimeout(aggiorna, aggiornamenti < AGGIORNAMENTI_RAPIDI ? ATTESA_AGGIORNAMENTO_MS : ATTESA_AGGIORNAMENTO_LENTO_MS);
     }
 
-    async function leggi() {
+    async function leggi(signal) {
         try {
-            const avvisi = await api(percorso, { condividi: false });
+            const avvisi = await api(percorso, { condividi: false, signal });
             return Array.isArray(avvisi) ? avvisi : null;
         } catch {
             return null;
@@ -87,12 +88,12 @@ export function avvisiEmail(id, { aperto }) {
     async function aggiorna() {
         if (!aperto()) return;
         aggiornamenti++;
-        const lettura = versione;
-        const avvisi = await leggi();
+        const lettura = letture.avvia();
+        const avvisi = await leggi(lettura.signal);
         // Pagina lasciata durante la lettura: non si aggiorna e non si rilegge più.
         if (!aperto()) return;
         // Superata da un esito più recente, che ha già pianificato le letture successive.
-        if (lettura !== versione) return;
+        if (!lettura.attuale()) return;
         // Una lettura non riuscita non cancella gli ultimi esiti: restano in coda e si riprova al giro successivo.
         if (!avvisi) {
             pianifica(true);
@@ -104,12 +105,12 @@ export function avvisiEmail(id, { aperto }) {
 
     /** Caricamento all'apertura e dopo un promemoria, che rimette in coda gli avvisi di chi non ha letto. */
     controllo.carica = async () => {
-        const lettura = ++versione;
+        const lettura = letture.avvia();
         clearTimeout(timer);
         aggiornamenti = 0;
         esito.textContent = '';
-        const avvisi = await leggi();
-        if (lettura === versione) mostra(avvisi);
+        const avvisi = await leggi(lettura.signal);
+        if (lettura.attuale()) mostra(avvisi);
     };
 
     ripeti.addEventListener('click', async () => {
@@ -121,7 +122,7 @@ export function avvisiEmail(id, { aperto }) {
             const risposta = await api(`${percorso}/ripetizione`, { method: 'POST' });
             esito.textContent = testoRipetizione(risposta?.rimessiInCoda);
             if (Array.isArray(risposta?.avvisi)) {
-                versione++;
+                letture.annulla();
                 aggiornamenti = 0;
                 mostra(risposta.avvisi);
                 controllo.alCambio();

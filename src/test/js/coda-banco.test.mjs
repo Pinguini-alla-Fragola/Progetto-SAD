@@ -5,7 +5,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { NodoFinto } from './supporto/dom-finto.mjs';
-import { ACCORPAMENTO, CHIUSURA_NASCOSTA, creaAggiornamenti } from '../../main/resources/static/js/aggiornamenti.js';
+import { ACCORPAMENTO, CHIUSURA_NASCOSTA, PRIMA_LETTURA_ENTRO, creaAggiornamenti } from '../../main/resources/static/js/aggiornamenti.js';
 import { seguiCodaBanco } from '../../main/resources/static/js/coda-banco.js';
 import { EVENTI, pubblica } from '../../main/resources/static/js/eventi-area.js';
 import {
@@ -26,11 +26,18 @@ function documentoFinto() {
     };
 }
 
+/** Senza flusso degli aggiornamenti la prima lettura del contatore parte allo scadere della sua attesa massima. */
+function primaLettura(t) {
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    return () => t.mock.timers.tick(PRIMA_LETTURA_ENTRO);
+}
+
 const attendi = async (giri = 5) => {
     for (let i = 0; i < giri; i++) await new Promise(resolve => setImmediate(resolve));
 };
 
-test('la voce «Richieste» mostra gli arrivi letti dal server e il numero che porta l’apertura della Coda', async () => {
+test('la voce «Richieste» mostra gli arrivi letti dal server e il numero che porta l’apertura della Coda', async t => {
+    const scadenza = primaLettura(t);
     const doc = documentoFinto();
     const voce = Object.assign(new NodoFinto('a', { href: '/banco/dashboard#richieste' }), { ownerDocument: doc });
     doc.querySelectorAll = selettore => (selettore.includes('a[href$="#richieste"]') ? [voce] : []);
@@ -41,6 +48,9 @@ test('la voce «Richieste» mostra gli arrivi letti dal server e il numero che p
     };
 
     avviaRichiesteNuove(doc, { leggi });
+    await attendi();
+    assert.deepEqual(chiamate, [], 'la prima lettura aspetta che il server segua la pagina');
+    scadenza();
     await attendi();
     assert.deepEqual(chiamate, ['GET ' + API_RICHIESTE_NUOVE]);
     assert.match(voce.querySelector('.contatore-notifiche').textContent, /^33 richieste nuove$/);
@@ -53,7 +63,8 @@ test('la voce «Richieste» mostra gli arrivi letti dal server e il numero che p
     assert.equal(voce.querySelector('.contatore-notifiche'), null, 'la Coda aperta toglie il numero');
 });
 
-test('una lettura partita prima dell’apertura della Coda non rimette il numero; quelle partite dopo sì', async () => {
+test('una lettura partita prima dell’apertura della Coda non rimette il numero; quelle partite dopo sì', async t => {
+    const scadenza = primaLettura(t);
     const doc = documentoFinto();
     const voce = Object.assign(new NodoFinto('a', { href: '/banco/dashboard#richieste' }), { ownerDocument: doc });
     doc.querySelectorAll = selettore => (selettore.includes('a[href$="#richieste"]') ? [voce] : []);
@@ -64,6 +75,7 @@ test('una lettura partita prima dell’apertura della Coda non rimette il numero
     const contatore = () => voce.querySelector('.contatore-notifiche');
 
     const aggiorna = avviaRichiesteNuove(doc, { leggi });
+    scadenza();
     await attendi();
     assert.equal(letture.length, 1, 'la lettura del contatore è partita');
     await segnaCodaAperta(doc, { leggi });
@@ -358,7 +370,8 @@ test('la Coda riletta da un segnale lo dice anche alla registrazione dell’aper
 });
 
 test('il contatore riletto da un segnale non conta come attività; una lettura accodata sì, se la chiede chi usa la pagina',
-    async () => {
+    async t => {
+        const scadenza = primaLettura(t);
         const doc = documentoFinto();
         const voce = Object.assign(new NodoFinto('a', { href: '/banco/dashboard#richieste' }), { ownerDocument: doc });
         doc.querySelectorAll = selettore => (selettore.includes('a[href$="#richieste"]') ? [voce] : []);
@@ -368,6 +381,7 @@ test('il contatore riletto da un segnale non conta come attività; una lettura a
         });
 
         const aggiorna = avviaRichiesteNuove(doc, { leggi });
+        scadenza();
         await attendi();
         void aggiorna({ chiesta: false, automatica: true });
         letture[0].rispondi();

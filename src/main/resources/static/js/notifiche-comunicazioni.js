@@ -22,8 +22,8 @@ function avvia(voce) {
     window.addEventListener('hashchange', () => {
         if (location.hash === voce.hash) void aggiorna();
     });
-    iscrivi('comunicazioni', aggiorna);
-    void aggiorna();
+    // La prima lettura parte quando il server segue già la pagina, così all'apertura il contatore si legge una volta.
+    iscrivi('comunicazioni', aggiorna, { primaLettura: true });
 }
 
 /** Il contatore delle comunicazioni da confermare accanto alla voce del menu. */
