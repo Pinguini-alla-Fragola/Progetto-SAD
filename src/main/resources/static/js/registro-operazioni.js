@@ -3,6 +3,7 @@ import { el } from './dom.js';
 import { EVENTI, ascolta } from './eventi-area.js';
 import { formattaDataOra } from './formato-data.js';
 import { daIsoAOraDiRoma } from './fuso-roma.js';
+import { messaggioErrore } from './esiti-form.js';
 
 const VOCI = '/api/registro/operazioni';
 const CATALOGO = '/api/registro/catalogo';
@@ -132,7 +133,7 @@ function riga(voce, filtraAccount) {
 function descriviProblema(errore) {
     const campi = Object.values(errore?.campi ?? {});
     if (errore?.stato === 400 && campi.length) return 'Controlla i filtri: ' + campi.join('; ') + '.';
-    return errore?.stato ? errore.message : 'Connessione interrotta. Riprova a caricare il registro.';
+    return messaggioErrore(errore, { rete: 'Riprova a caricare il registro.' });
 }
 
 /**

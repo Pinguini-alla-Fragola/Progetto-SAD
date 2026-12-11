@@ -276,7 +276,6 @@ main:focus, .area-panel:focus { outline: none; }
     white-space: nowrap;
 }
 
-.funzione-azioni > .badge-anteprima,
 .form-text > .badge-anteprima { margin-inline-start: 0; }
 
 /* Il modulo del cambio email si apre sotto il suo pulsante, nel dettaglio dell'account. */

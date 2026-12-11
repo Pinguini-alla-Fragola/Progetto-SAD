@@ -8,7 +8,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { NodoFinto } from './supporto/dom-finto.mjs';
 import { ACCORPAMENTO, RIPIEGO_OGNI, creaAggiornamenti } from '../../main/resources/static/js/aggiornamenti.js';
-import { RIPRESA_VALIDA_MS, RITARDO_ANNUNCIO_MS, seguiPagina }
+import { RIPRESA_VALIDA_MS, RITARDO_ANNUNCIO_MS, indirizzoImpronta, seguiPagina }
     from '../../main/resources/static/js/pagina-aggiornata.js';
 
 const INDIRIZZO = 'https://picus.test/richieste/r1?da=coda';
@@ -46,7 +46,7 @@ function pagina(t, {
     principale.append(campo, conId, senzaId, errore);
     body.append(annuncio, principale);
     const documento = {
-        body, activeElement: body, location: { href: INDIRIZZO },
+        body, activeElement: body, location: new URL(INDIRIZZO),
         querySelector: selettore => (selettore === ':popover-open' ? null : body.querySelector(selettore)),
         getElementById: id => body.querySelector('#' + id)
     };
@@ -118,41 +118,44 @@ test('una pagina senza impronta non si verifica sul posto: il riallineamento chi
     assert.deepEqual(p.esiti, { ricariche: 0, indietro: 1 });
 });
 
-test('la rilettura in background è una lettura automatica della stessa pagina, che ne confronta l’impronta',
-    async t => {
-        const chiamate = [];
-        let risposta = () => new Response('<main data-impronta="i1"></main>');
-        t.mock.method(globalThis, 'fetch', async (url, opzioni) => {
-            chiamate.push({ url, opzioni });
-            return risposta();
-        });
-        const precedente = globalThis.DOMParser;
-        globalThis.DOMParser = class {
-            parseFromString(testo) {
-                const impronta = /data-impronta="([^"]*)"/.exec(testo)?.[1];
-                return { querySelector: () => (impronta ? { getAttribute: () => impronta } : null) };
-            }
-        };
-        t.after(() => { globalThis.DOMParser = precedente; });
-        const p = pagina(t, { serverVero: true });
-
-        await p.riallinea();
-        assert.deepEqual(chiamate.map(({ url }) => url), [INDIRIZZO]);
-        assert.equal(chiamate[0].opzioni.headers['X-Lettura-Automatica'], '1');
-        assert.equal(chiamate[0].opzioni.headers.Accept, 'text/html');
-        assert.deepEqual(p.esiti, { ricariche: 0, indietro: 0 });
-
-        const rinviata = () => Object.defineProperty(new Response('<main></main>'), 'redirected', { value: true });
-        for (const guasta of [() => new Response('', { status: 503 }), rinviata]) {
-            risposta = guasta;
-            await assert.rejects(p.riallinea(), 'la rilettura non riuscita finisce nel registro degli errori');
-        }
-        assert.deepEqual(p.esiti, { ricariche: 0, indietro: 0 }, 'senza la pagina riletta non cambia nulla');
-
-        risposta = () => new Response('', { status: 404 });
-        await p.riallinea();
-        assert.deepEqual(p.esiti, { ricariche: 1, indietro: 0 }, 'la richiesta che non si vede più è un cambiamento');
+test('il riallineamento legge solo l’impronta della pagina, come lettura automatica, senza l’HTML', async t => {
+    const chiamate = [];
+    let risposta = () => Response.json({ impronta: 'i1' });
+    t.mock.method(globalThis, 'fetch', async (url, opzioni) => {
+        chiamate.push({ url, opzioni });
+        return risposta();
     });
+    const p = pagina(t, { serverVero: true });
+
+    await p.riallinea();
+    assert.deepEqual(chiamate.map(({ url }) => url), ['/richieste/r1/impronta?da=coda'],
+        'stesso percorso e stessi parametri della pagina');
+    assert.equal(chiamate[0].opzioni.headers['X-Lettura-Automatica'], '1');
+    assert.equal(chiamate[0].opzioni.headers.Accept, 'application/json');
+    assert.equal(chiamate[0].opzioni.cache, 'no-store');
+    assert.deepEqual(p.esiti, { ricariche: 0, indietro: 0 });
+
+    const rinviata = () => Object.defineProperty(Response.json({}), 'redirected', { value: true });
+    for (const guasta of [() => new Response('', { status: 503 }), rinviata]) {
+        risposta = guasta;
+        await assert.rejects(p.riallinea(), 'la lettura non riuscita finisce nel registro degli errori');
+    }
+    assert.deepEqual(p.esiti, { ricariche: 0, indietro: 0 }, 'senza l’impronta letta non cambia nulla');
+
+    risposta = () => Response.json({ impronta: 'i2' });
+    await p.riallinea();
+    assert.deepEqual(p.esiti, { ricariche: 1, indietro: 0 }, 'un’impronta diversa è un cambiamento');
+
+    risposta = () => new Response('', { status: 404 });
+    await p.riallinea();
+    assert.deepEqual(p.esiti, { ricariche: 2, indietro: 0 }, 'la richiesta che non si vede più è un cambiamento');
+});
+
+test('l’indirizzo dell’impronta segue il percorso della pagina e ne tiene i parametri', () => {
+    assert.equal(indirizzoImpronta(new URL('https://picus.test/richieste/r1')), '/richieste/r1/impronta');
+    assert.equal(indirizzoImpronta(new URL('https://picus.test/richieste/r1/?da=archivio')),
+        '/richieste/r1/impronta?da=archivio');
+});
 
 test('un campo toccato e non inviato, un dialogo aperto o un errore in vista chiedono «Ricarica» invece', t => {
     const p = pagina(t);

@@ -150,6 +150,8 @@ function quadroBanco(t, opzioni = {}) {
         dispatchEvent: evento => { for (const gestore of ascoltatori.get(evento.type) ?? []) gestore(evento); return true; }
     };
     const chiamate = [];
+    /** Per ogni chiamata, l'indirizzo e il segnale con cui la lettura si annulla. */
+    const segnali = [];
     /** Indirizzi che rispondono 503, come un servizio momentaneamente giù. */
     const guasti = new Set();
     const trattenute = new Set();
@@ -159,8 +161,9 @@ function quadroBanco(t, opzioni = {}) {
     Object.defineProperty(globalThis, 'document', { configurable: true, writable: true, value: documento });
     Object.defineProperty(globalThis, 'fetch', {
         configurable: true, writable: true,
-        value: async url => {
+        value: async (url, opzioni = {}) => {
             chiamate.push(url);
+            segnali.push([url, opzioni.signal]);
             const indirizzo = new URL(url, 'https://picus.test');
             if (trattenute.has(indirizzo.pathname)) await new Promise(continua => inAttesa.push(continua));
             if (risposte.has(indirizzo.pathname)) return Response.json(risposte.get(indirizzo.pathname));
@@ -197,7 +200,7 @@ function quadroBanco(t, opzioni = {}) {
     });
     initMonitoraggioBanco(documento, { creaPannello: () => pannello, ...opzioni });
     return {
-        radice, titolo, anno, esito, avvisoAnni, invii, pannello, chiamate, guasti, campiPromemoria, trattenute, risposte,
+        radice, titolo, anno, esito, avvisoAnni, invii, pannello, chiamate, segnali, guasti, campiPromemoria, trattenute, risposte,
         rilascia: async () => {
             for (const continua of inAttesa.splice(0)) continua();
             await attendi();
@@ -441,6 +444,44 @@ test('una riga ancora in pagina durante il cambio di trimestre apre la scheda co
 
     await quadro.rilascia();
     assert.ok(quadro.chiamate.some(url => url.startsWith('/api/monitoraggio/trimestri/2026/2/invii')));
+});
+
+test('cambiando periodo il riepilogo ancora in viaggio si annulla e la sua risposta tardiva non si mostra', async t => {
+    const quadro = quadroBanco(t);
+    quadro.trattenute.add(TRIMESTRE);
+    await quadro.mostra();
+    const [, primo] = quadro.segnali.find(([url]) => url === TRIMESTRE);
+
+    quadro.anno.value = '2025';
+    await quadro.anno.dispatch('change');
+    await attendi();
+    assert.equal(primo.aborted, true, 'la lettura del periodo precedente non serve più');
+    assert.equal(quadro.nodo('[data-kpi="OPERATORE"]').textContent, '4 di 4');
+
+    await quadro.rilascia();
+    assert.equal(quadro.titolo.textContent, '3º trimestre 2025');
+    assert.equal(quadro.nodo('[data-kpi="OPERATORE"]').textContent, '4 di 4', 'il 2026 arrivato dopo non prende il posto');
+    assert.equal(quadro.esito.textContent, '');
+});
+
+test('una scheda aperta dopo un’altra annulla la lettura della prima e ne mostra solo le voci', async t => {
+    const quadro = quadroBanco(t);
+    await quadro.mostra();
+    quadro.trattenute.add(`/api/monitoraggio/schede/${SCHEDA}`);
+    const righe = quadro.invii.querySelectorAll('.riga-apri');
+    // Il click attende la lettura trattenuta: qui non si aspetta, si lascia solo partire.
+    void righe[0].dispatch('click');
+    await attendi();
+    void righe[0].dispatch('click');
+    await attendi();
+    const letture = quadro.segnali.filter(([url]) => url === `/api/monitoraggio/schede/${SCHEDA}`);
+    assert.equal(letture.length, 2);
+    assert.equal(letture[0][1].aborted, true);
+    assert.equal(letture[1][1].aborted, false);
+    await quadro.rilascia();
+    assert.equal(quadro.pannello.aperture, 2);
+    assert.ok(!JSON.stringify(quadro.pannello.contenuto.corpo.at(-1).textContent).includes('Caricamento'),
+        'la seconda apertura mostra le voci arrivate');
 });
 
 test('tornando nella sezione il quadro si rilegge sul periodo mostrato, senza svuotarsi (#483)', async t => {

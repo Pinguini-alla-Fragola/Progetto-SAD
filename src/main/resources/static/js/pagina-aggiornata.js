@@ -9,9 +9,10 @@ import { INTESTAZIONE_LETTURA_AUTOMATICA } from './area-client.js';
  * automatica il fuoco torna dov'era e i lettori di schermo sentono «Pagina aggiornata.».
  *
  * <p>Un riallineamento, all'apertura del flusso, al ritorno sulla scheda o nel ripiego, non dice se qualcosa è
- * cambiato: la pagina si rilegge in background, con l'intestazione delle letture automatiche, e si confronta l'impronta
- * dei dati scritta dal server ({@code data-impronta} della parte principale). Con la stessa impronta pagina e flusso
- * restano come sono; con un'impronta diversa vale quello che vale per un segnale.</p>
+ * cambiato: si legge in background, con l'intestazione delle letture automatiche, la sola impronta dei dati della
+ * pagina ({@code /impronta} dopo il suo percorso, senza comporre l'HTML) e la si confronta con quella scritta dal server
+ * ({@code data-impronta} della parte principale). Con la stessa impronta pagina e flusso restano come sono; con
+ * un'impronta diversa vale quello che vale per un segnale.</p>
  *
  * <p>Con il flusso giù, per esempio nel ripiego dopo {@code sostituito}, la pagina non si ricarica mai da sola: la
  * ricarica è una navigazione senza l'intestazione delle letture automatiche (ADR-011) e riaprirebbe il flusso. Un
@@ -89,20 +90,27 @@ function improntaDi(documento) {
     return documento.querySelector(`main[${IMPRONTA}]`)?.getAttribute(IMPRONTA) || null;
 }
 
+/** {@return l'indirizzo dell'impronta della pagina: il suo percorso più /impronta, con gli stessi parametri} */
+export function indirizzoImpronta(posizione) {
+    return posizione.pathname.replace(/\/$/, '') + '/impronta' + posizione.search;
+}
+
 /**
- * Rilegge la pagina dal server come lettura automatica, che non conta come attività dell'utente (ADR-011).
+ * Legge dal server l'impronta della pagina come lettura automatica, che non conta come attività dell'utente
+ * (ADR-011).
  *
- * @returns {Promise<string | null>} l'impronta della pagina riletta; null se la pagina non si vede più (403, 404) o
- *     non ha un'impronta
- * @throws {Error} se la pagina non si rilegge: rete, errore del server, sessione finita con il rinvio all'accesso
+ * @returns {Promise<string | null>} l'impronta attuale; null se la pagina non si vede più (403, 404) o non ha
+ *     un'impronta
+ * @throws {Error} se l'impronta non si legge: rete, errore del server, sessione finita con il rinvio all'accesso
  */
 async function improntaDelServer(documento) {
-    const risposta = await fetch(documento.location.href, {
-        headers: { Accept: 'text/html', [INTESTAZIONE_LETTURA_AUTOMATICA]: '1' }, cache: 'no-store'
+    const risposta = await fetch(indirizzoImpronta(documento.location), {
+        headers: { Accept: 'application/json', [INTESTAZIONE_LETTURA_AUTOMATICA]: '1' }, cache: 'no-store'
     });
-    if (risposta.redirected || risposta.status >= 500) throw new Error('Pagina non riletta: ' + risposta.status);
+    if (risposta.redirected || risposta.status >= 500) throw new Error('Impronta non letta: ' + risposta.status);
     if (!risposta.ok) return null;
-    return improntaDi(new DOMParser().parseFromString(await risposta.text(), 'text/html'));
+    const { impronta } = await risposta.json();
+    return impronta || null;
 }
 
 /**

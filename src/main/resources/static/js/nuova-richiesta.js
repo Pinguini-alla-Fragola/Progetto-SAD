@@ -1,6 +1,7 @@
 import { api } from './area-client.js';
 import { LetturaRecente, annullata } from './lettura-recente.js';
 import { registraErrore } from './registro-errori.js';
+import { messaggioErrore } from './esiti-form.js';
 
 const RIFERIMENTO_ALTERATO = 'Il riferimento di un invio precedente non è leggibile. Controlla in «Le mie richieste» se è '
     + 'già stato registrato, poi scegli «Ho verificato, inizia una nuova richiesta».';
@@ -330,7 +331,8 @@ class NuovaRichiesta {
     }
 
     #invioNonRiuscito(causa) {
-        this.errore.textContent = causa.stato ? causa.message : 'Connessione interrotta. Riprova per verificare l’invio senza creare duplicati.';
+        this.errore.textContent = messaggioErrore(causa,
+            { rete: 'Riprova per verificare l’invio senza creare duplicati.' });
         this.#sessioneDaRicaricare = [401, 403].includes(causa.stato);
         if (this.#sessioneDaRicaricare) {
             this.errore.textContent = 'La sessione potrebbe essere cambiata. Ricarica la pagina o accedi di nuovo prima di inviare.';

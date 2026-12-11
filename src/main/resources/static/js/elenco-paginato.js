@@ -1,8 +1,9 @@
-import { api, ErroreHttp } from './area-client.js';
+import { api } from './area-client.js';
 import { LetturaRecente } from './lettura-recente.js';
 import { leggiStato, salvaStato } from './list-state.js';
 import { el, pulsante } from './dom.js';
 import { azioneInCorso, chiaveRiga, focusNelleRighe, ripristinaFocusRighe } from './focus-righe.js';
+import { messaggioErrore } from './esiti-form.js';
 
 /** Elementi per pagina chiesti da chi legge un elenco intero, il massimo che il server accetta. */
 export const DIMENSIONE_MASSIMA = 100;
@@ -11,7 +12,6 @@ const ATTESA_RICERCA_MS = 300;
 const SOGLIA_STRUMENTI = 5;
 /** Limite di sicurezza per chi legge tutte le pagine: 200 pagine da 100 elementi. */
 const PAGINE_MASSIME = 200;
-const MESSAGGIO_RETE = 'Connessione interrotta. Riprova a caricare l’elenco.';
 const DATA = /^\d{4}-\d{2}-\d{2}$/;
 /** Mentre un'azione di una riga è in corso la rilettura automatica riprova dopo questa attesa. */
 export const ATTESA_AZIONE_MS = 1_000;
@@ -523,8 +523,7 @@ export class ElencoPaginato {
     }
 
     mostraProblema(causa) {
-        const messaggio = el('p', causa instanceof ErroreHttp || causa?.stato ? causa.message : MESSAGGIO_RETE,
-            'picus-errore');
+        const messaggio = el('p', messaggioErrore(causa, { rete: 'Riprova a caricare l’elenco.' }), 'picus-errore');
         messaggio.setAttribute('role', 'alert');
         const riprova = pulsante('Riprova', () => this.carica());
         this.problema.replaceChildren(messaggio, riprova);

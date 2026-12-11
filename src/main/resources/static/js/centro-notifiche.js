@@ -8,6 +8,7 @@ import { formattaDataOra } from './formato-data.js';
 import { LetturaRecente } from './lettura-recente.js';
 import { collegaPannelloTestata } from './pannello-testata.js';
 import { registraErrore } from './registro-errori.js';
+import { messaggioErrore } from './esiti-form.js';
 
 /**
  * API del centro notifiche (#383): GET elenca dalla più recente (categoria, nonLette, pagina, dimensione),
@@ -115,7 +116,7 @@ export function indirizzoPagina({ categoria, soloNonLette }, numero) {
 
 /** {@return motivo di un errore: il testo del server per una risposta HTTP, altrimenti la connessione} */
 export function motivoErrore(causa) {
-    return causa?.stato ? causa.message : 'Controlla la connessione e riprova.';
+    return messaggioErrore(causa);
 }
 
 /** {@return testo dell'elenco vuoto per i filtri scelti} */

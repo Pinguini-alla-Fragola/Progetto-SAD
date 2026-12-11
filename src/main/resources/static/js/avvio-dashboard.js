@@ -1,5 +1,4 @@
 import { setupWorkspace } from './workspace.js';
-import { renderList } from './list-view.js';
 import { caricaAvvisiAnnullamento } from './avvisi-annullamento-area.js';
 import { segnalaFunzioniInattive } from './funzioni-inattive.js';
 import { collegaNavigazioneSezioni } from './navigazione.js';
@@ -22,14 +21,7 @@ export async function avviaDashboard() {
     collegaNavigazioneSezioni();
     setupWorkspace();
 
-    // Le sezioni future mantengono l'anteprima senza chiamare API non disponibili.
-    for (const lista of document.querySelectorAll('.picus-list[data-funzione-inattiva]')) {
-        renderList(lista, [], { empty: '' });
-        for (const controllo of lista.querySelectorAll('input, select, button')) controllo.disabled = true;
-    }
-    for (const form of document.querySelectorAll('[data-form-anteprima]')) {
-        form.addEventListener('submit', event => event.preventDefault());
-    }
+    // Le funzioni future (l'anteprima «Aperture email» del Banco) restano spente, con la loro nota.
     segnalaFunzioniInattive();
 
     const { sezioniArea } = await sezioniDelRuolo(area);
