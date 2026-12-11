@@ -1,6 +1,7 @@
 package it.unina.picus.utenze.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import it.unina.picus.monitoraggio.CalendarioMonitoraggioDiProva;
 import it.unina.picus.shared.IntegrazionePostgresql;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.web.context.HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY;
@@ -19,12 +20,14 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockHttpSession;
@@ -91,6 +94,7 @@ dall'ordine di esecuzione.
     "picus.utenze.recupero.esecutore.thread=1",
     "picus.utenze.attivazione.reinvio.esecutore.thread=1"})
 @IntegrazionePostgresql
+@Import(CalendarioMonitoraggioDiProva.Configurazione.class)
 class RevocaManualeAccountPostgresTest {
 
     private static final String PASSWORD = "Password-di-prova-30";
@@ -114,6 +118,9 @@ class RevocaManualeAccountPostgresTest {
     /** Il Banco che registra e revoca: esiste nel database, perché l'account ne registra l'autore. */
     private IdentitaAutenticata attoreBanco;
 
+    /** Il quarto trimestre 2024 è l'ultimo concluso, il solo che l'operatore invia per la prima volta. */
+    @Autowired
+    private CalendarioMonitoraggioDiProva calendario;
     @Autowired
     private MockMvc mvc;
     @Autowired
@@ -139,8 +146,14 @@ class RevocaManualeAccountPostgresTest {
 
     private record Account(UUID id, String email) { }
 
+    @AfterEach
+    void ripristinaCalendario() {
+        calendario.ripristina();
+    }
+
     @BeforeEach
     void prepara() throws Exception {
+        calendario.dopo(Integer.parseInt(ANNO), Integer.parseInt(TRIMESTRE));
         limitatore.azzeraTutto();
         sessioneBanco = accedi(nuovoBanco().email());
         attoreBanco = new IdentitaAutenticata(new DatiSintetici(jdbc).banco("Banco di prova"), RuoloUtente.BANCO);

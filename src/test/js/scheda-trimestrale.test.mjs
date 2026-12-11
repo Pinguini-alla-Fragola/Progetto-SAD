@@ -65,7 +65,15 @@ function formScheda(tipo) {
     const invio = new NodoFinto('div', { classe: 'form-submit invio' });
     invio.append(dato('p', 'invio-nota'), dato('button', 'annulla-rettifica', { hidden: true }), dato('button', 'invia'));
     campi.append(dato('div', 'attivita'), invio);
-    form.append(dato('h2', 'scheda-titolo'), dato('p', 'scheda-mesi'), campo('select', 'periodo'),
+    const periodo = dato('div', 'periodo');
+    const anno = dato('select', 'periodo-anno', { name: 'anno' });
+    periodo.append(anno, ...[1, 2, 3, 4].map(numero => {
+        const pulsante = new NodoFinto('button', { type: 'button' });
+        pulsante.setAttribute('data-trimestre', String(numero));
+        pulsante.dataset.trimestre = String(numero);
+        return pulsante;
+    }));
+    form.append(dato('h2', 'scheda-titolo'), dato('p', 'scheda-mesi'), periodo,
         dato('p', 'scheda-stato'), inviata, campi, dato('p', 'scheda-esito'));
     return form;
 }
@@ -130,9 +138,20 @@ function paginaScheda(t, tipo, risposte) {
     };
 }
 
-/** Il server manda con il modulo il primo trimestre ammesso e l'ultimo concluso, che qui è il terzo del 2026. */
+/**
+ * Il server manda con il modulo l'ultimo trimestre concluso, qui il terzo del 2026, e i trimestri già inviati, qui il
+ * secondo: sono i soli che si aprono.
+ */
 const modulo = (tipo, campi = {}) => ({ tipo, trimestre: TERZO, anagrafica: null, inquadramento: null, inviata: null,
-    rettifica: CHIUSA, primo: { anno: 2000, numero: 1 }, ultimoConcluso: TERZO, ...campi });
+    rettifica: CHIUSA, ultimoConcluso: TERZO, inviati: [SECONDO], ...campi });
+/** Il pulsante di un trimestre, da 1 a 4. */
+const pulsante = (pagina, numero) => pagina.nodo('periodo').querySelector(`[data-trimestre="${numero}"]`);
+/** Anno e trimestre scelti nel selettore, come «2026-3». */
+const periodoScelto = pagina => {
+    const premuto = [...pagina.nodo('periodo').querySelectorAll('[data-trimestre]')]
+        .find(nodo => nodo.getAttribute('aria-pressed') === 'true');
+    return `${pagina.nodo('periodo-anno').value}-${premuto?.dataset.trimestre}`;
+};
 const scheda = (tipo, campi = {}) => ({ id: ID, tipo, trimestre: TERZO, inviataIl: '2026-10-05T08:30:00Z', versione: 1,
     rettificataIl: null, anagrafica: null, inquadramento: null, ore: null, attivita: ATTIVITA, ...campi });
 
@@ -147,7 +166,7 @@ test('un’OPT legge il trimestre alla prima apertura, invia i conteggi e li ved
     assert.deepEqual(pagina.chiamate.map(({ metodo, url }) => [metodo, url]), [['GET', `${SCHEDE}/modulo`]]);
     assert.equal(pagina.nodo('scheda-titolo').textContent, 'Conteggi del 3º trimestre 2026');
     assert.equal(pagina.nodo('scheda-mesi').textContent, 'Luglio, agosto e settembre');
-    assert.equal(pagina.controllo('periodo').value, '2026-3');
+    assert.equal(periodoScelto(pagina), '2026-3');
     assert.equal(pagina.nodo('scheda-campi').disabled, false);
     assert.equal(pagina.nodo('scheda-inviata').hidden, true);
     assert.equal(pagina.nodo('invia').textContent, 'Invia i conteggi');
@@ -281,20 +300,19 @@ test('durante il salvataggio né il menu né il registro delle schede inviate ca
     await pagina.invia();
     assert.equal(pagina.chiamate.at(-1).metodo, 'POST');
     assert.equal(pagina.nodo('scheda-campi').disabled, true, 'mentre salva i numeri non si cambiano');
-    assert.equal(pagina.controllo('periodo').disabled, true);
+    assert.equal(pulsante(pagina, 2).disabled, true);
 
-    pagina.controllo('periodo').value = '2026-2';
-    await pagina.controllo('periodo').dispatch('change');
+    await pulsante(pagina, 2).dispatch('click');
     await pagina.modulo.apri(SECONDO);
     await attendi();
     assert.equal(pagina.chiamate.filter(({ metodo }) => metodo === 'GET').length, 1, 'nessun altro trimestre si legge');
-    assert.equal(pagina.controllo('periodo').value, '2026-3');
+    assert.equal(periodoScelto(pagina), '2026-3');
 
     invio.rispondi(Response.json(scheda('OPT'), { status: 201 }));
     await attendi();
     assert.equal(pagina.nodo('scheda-esito').textContent, 'Conteggi inviati.');
     assert.equal(pagina.nodo('scheda-inviata').hidden, false);
-    assert.equal(pagina.controllo('periodo').disabled, false, 'dopo l’esito si torna a scegliere il trimestre');
+    assert.equal(pulsante(pagina, 2).disabled, false, 'dopo l’esito si torna a scegliere il trimestre');
 });
 
 for (const [esito, risposta] of [
@@ -312,7 +330,7 @@ for (const [esito, risposta] of [
         invio.rispondi(risposta());
         await attendi();
         assert.equal(pagina.nodo('scheda-titolo').textContent, 'Conteggi del 2º trimestre 2026');
-        assert.equal(pagina.controllo('periodo').value, '2026-2');
+        assert.equal(periodoScelto(pagina), '2026-2');
         assert.equal(String(pagina.controllo('nuclei-incontrati').value), '7', 'quanto scritto resta');
         assert.equal(pagina.controllo('nuclei-incontrati').getAttribute('aria-invalid'), null);
         assert.equal(pagina.nodo('scheda-esito').textContent, '');
@@ -328,8 +346,7 @@ test('cambiare trimestre con numeri non inviati chiede conferma: «Indietro» li
     await pagina.mostra();
     await pagina.scrivi(SCRITTI);
     const scegli = async () => {
-        pagina.controllo('periodo').value = '2026-2';
-        const cambio = pagina.controllo('periodo').dispatch('change');
+        const cambio = pulsante(pagina, 2).dispatch('click');
         await attendi();
         const dialog = document._dialog;
         delete document._dialog;
@@ -346,7 +363,7 @@ test('cambiare trimestre con numeri non inviati chiede conferma: «Indietro» li
     primo.dialog.dispatchEvent({ type: 'close' });
     await primo.cambio;
     await attendi();
-    assert.equal(pagina.controllo('periodo').value, '2026-3', 'con «Indietro» il menu torna al trimestre aperto');
+    assert.equal(periodoScelto(pagina), '2026-3', 'con «Indietro» il selettore torna al trimestre aperto');
     assert.equal(pagina.chiamate.filter(({ metodo }) => metodo === 'GET').length, 1);
 
     const secondo = await scegli();
@@ -358,25 +375,36 @@ test('cambiare trimestre con numeri non inviati chiede conferma: «Indietro» li
     assert.equal(pagina.nodo('scheda-titolo').textContent, 'Conteggi del 2º trimestre 2026');
 });
 
-test('per il primo invio il menu propone tutti i trimestri conclusi dati dal server, per anno, fino al 2000 (#484)', async t => {
+test('si compila solo l’ultimo trimestre concluso: quelli prima si aprono solo se già inviati, anche di un altro anno', async t => {
+    const QUARTO_2025 = { anno: 2025, numero: 4 };
     const pagina = paginaScheda(t, 'OPT', {
-        GET: url => Response.json(modulo('OPT', url.includes('anno=2024') ? { trimestre: { anno: 2024, numero: 3 } } : {}))
+        GET: url => Response.json(modulo('OPT', {
+            inviati: [SECONDO, QUARTO_2025],
+            ...(url.includes('anno=2025') ? { trimestre: QUARTO_2025 } : {})
+        }))
     });
     await pagina.mostra();
-    const periodo = pagina.controllo('periodo');
-    const anni = periodo.children.map(gruppo => gruppo.label);
-    assert.ok(periodo.children.every(gruppo => gruppo.tagName === 'OPTGROUP'), 'un gruppo per anno');
-    assert.deepEqual(anni, [...anni].sort((primo, secondo) => secondo - primo), 'dal più recente');
-    assert.equal(anni.at(-1), '2000');
-    assert.deepEqual(periodo.children.at(-1).children.map(voce => voce.value), ['2000-4', '2000-3', '2000-2', '2000-1']);
-    assert.ok(periodo.querySelector('option[value="2024-3"]'), 'anche un trimestre di due anni prima');
+    const anno = pagina.nodo('periodo-anno');
+    assert.deepEqual(anno.children.map(voce => voce.value), ['2026', '2025'], 'gli anni dal più recente');
+    assert.equal(periodoScelto(pagina), '2026-3');
+    assert.equal(pulsante(pagina, 1).disabled, true, 'un trimestre passato mai inviato non si compila');
+    assert.equal(pulsante(pagina, 2).disabled, false, 'un trimestre inviato si riapre');
+    assert.ok(pulsante(pagina, 2).hasAttribute('data-inviato'));
+    assert.equal(pulsante(pagina, 3).disabled, false);
+    assert.ok(!pulsante(pagina, 3).hasAttribute('data-inviato'));
+    assert.equal(pulsante(pagina, 4).disabled, true, 'il trimestre in corso non si compila');
 
-    periodo.value = '2024-3';
-    await periodo.dispatch('change');
+    await pulsante(pagina, 1).dispatch('click');
     await attendi();
-    assert.equal(pagina.chiamate.at(-1).url, `${SCHEDE}/modulo?anno=2024&trimestre=3`);
-    assert.equal(pagina.nodo('scheda-titolo').textContent, 'Conteggi del 3º trimestre 2024');
-    assert.equal(periodo.value, '2024-3');
+    assert.equal(pagina.chiamate.length, 1, 'un trimestre spento non si legge');
+
+    anno.value = '2025';
+    await anno.dispatch('change');
+    await attendi();
+    assert.equal(pagina.chiamate.at(-1).url, `${SCHEDE}/modulo?anno=2025&trimestre=4`);
+    assert.equal(pagina.nodo('scheda-titolo').textContent, 'Conteggi del 4º trimestre 2025');
+    assert.equal(periodoScelto(pagina), '2025-4');
+    assert.equal(pulsante(pagina, 3).disabled, true, 'nel 2025 si apre solo il trimestre inviato');
 });
 
 test('un invio da un altro dispositivo si vede da solo, ma i numeri che si stanno scrivendo non si toccano', async t => {
