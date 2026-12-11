@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.net.SocketTimeoutException;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
@@ -64,6 +65,22 @@ class InoltroRendicontazioneTest {
 
         assertThat(risposta.stato()).isEqualTo(201);
         assertThat(risposta.intestazioni()).containsOnlyKeys("Content-Type", "Location");
+    }
+
+    @Test
+    @DisplayName("Il 401 JSON del servizio diventa il 401 di PICUS, a corpo vuoto e senza intestazioni")
+    void tokenRifiutato() throws Exception {
+        servizio.risposte.add(new RispostaInoltrata(401, Map.of("Content-Type", List.of("application/json"),
+                "WWW-Authenticate", List.of("Bearer error=\"invalid_token\"")),
+                new ByteArrayInputStream("{\"codice\":\"NON_AUTENTICATO\"}".getBytes(StandardCharsets.UTF_8))));
+
+        RispostaInoltrata risposta = inoltro.inoltra(OPERATORE, richiesta("GET", "/api/monitoraggio/schede/modulo",
+                Map.of()));
+
+        assertThat(risposta.stato()).isEqualTo(401);
+        assertThat(risposta.intestazioni()).isEmpty();
+        assertThat(risposta.corpo().readAllBytes()).isEmpty();
+        assertThat(inoltro.statoInterruttore()).isEqualTo(CircuitBreaker.State.CLOSED);
     }
 
     @Test

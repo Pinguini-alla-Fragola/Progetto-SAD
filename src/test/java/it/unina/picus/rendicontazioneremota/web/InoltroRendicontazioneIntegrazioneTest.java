@@ -286,6 +286,23 @@ class InoltroRendicontazioneIntegrazioneTest {
     }
 
     @Test
+    @DisplayName("Un 401 del servizio (token interno rifiutato) arriva al browser come il 401 di PICUS, a corpo vuoto")
+    void tokenRifiutatoDalServizio() throws Exception {
+        SERVIZIO.stubFor(get(urlEqualTo(MODULO)).willReturn(aResponse().withStatus(401)
+                .withHeader("Content-Type", "application/json")
+                .withHeader("WWW-Authenticate", "Bearer error=\"invalid_token\"")
+                .withBody("{\"codice\":\"NON_AUTENTICATO\",\"messaggio\":\"Token non valido\"}")));
+
+        MockHttpServletResponse risposta = mvc.perform(MockMvcRequestBuilders.get(MODULO)
+                        .with(user(operatore.toString()).roles("OPERATORE")))
+                .andExpect(status().isUnauthorized())
+                .andExpect(header().doesNotExist("WWW-Authenticate"))
+                .andReturn().getResponse();
+        assertThat(risposta.getContentAsByteArray()).isEmpty();
+        assertThat(inoltro.statoInterruttore()).isEqualTo(CircuitBreaker.State.CLOSED);
+    }
+
+    @Test
     @DisplayName("Un account revocato riceve 401 e la richiesta non arriva al servizio")
     void accountRevocato() throws Exception {
         SERVIZIO.stubFor(any(anyUrl()).willReturn(aResponse().withStatus(200)));
