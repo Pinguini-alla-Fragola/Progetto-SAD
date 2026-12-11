@@ -63,7 +63,7 @@ class AccessoPasskeyController {
     }
 
     @PostMapping("/accesso")
-    ResponseEntity<Destinazione> accedi(@RequestBody RispostaPasskeyJson corpo, HttpServletRequest richiesta,
+    ResponseEntity<Destinazione> accedi(@RequestBody AccessoPasskeyJson corpo, HttpServletRequest richiesta,
             HttpServletResponse risposta) {
         SfidaPasskey sfida = SfidaInSessione.preleva(richiesta, ATTRIBUTO_SFIDA);
         AccessoVerificato verificato = accesso.concludiAccesso(sfida, corpo.testo());
