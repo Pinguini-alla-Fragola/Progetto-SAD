@@ -29,6 +29,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import it.unina.picus.richieste.api.DatiRichiestaNonValidiException;
 import it.unina.picus.richieste.api.OscuramentoNonDisponibileException;
+import it.unina.picus.richieste.api.PraticaCambiataException;
 import it.unina.picus.richieste.api.RichiesteApi.RichiestaSintesi;
 import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
 import it.unina.picus.richieste.interno.dominio.CategoriaDatoPersonale;
@@ -76,7 +77,7 @@ class AnnullamentoConOscuramentoTest {
     @Test
     @DisplayName("Con l'oscuramento attivo annulla con il motivo oscurato, dopo il controllo di accesso")
     void annullaConIlMotivoOscurato() {
-        when(servizio.registraIlMotivo(banco, ID)).thenReturn(true);
+        when(servizio.registraIlMotivo(banco, ID, VISTI)).thenReturn(true);
         when(privacy.oscuramentoAttivo()).thenReturn(true);
         riconosceUnaPersona();
         when(servizio.annulla(banco, ID, OSCURATO, false, VISTI)).thenReturn(SINTESI);
@@ -84,7 +85,7 @@ class AnnullamentoConOscuramentoTest {
         assertThat(annullamento.annullaRichiesta(banco, ID, MOTIVO, VISTI)).isEqualTo(SINTESI);
 
         var ordine = inOrder(servizio, riconoscimento);
-        ordine.verify(servizio).registraIlMotivo(banco, ID);
+        ordine.verify(servizio).registraIlMotivo(banco, ID, VISTI);
         ordine.verify(riconoscimento).scomponi(MOTIVO);
         ordine.verify(servizio).annulla(banco, ID, OSCURATO, false, VISTI);
     }
@@ -98,14 +99,14 @@ class AnnullamentoConOscuramentoTest {
 
         assertThat(annullamento.annullaRichiesta(banco, ID, motivo, null)).isEqualTo(SINTESI);
 
-        verify(servizio, never()).registraIlMotivo(any(), any());
+        verify(servizio, never()).registraIlMotivo(any(), any(), any());
         verifyNoInteractions(riconoscimento, privacy);
     }
 
     @Test
     @DisplayName("Su una pratica già Annullata il motivo è ignorato: nessun oscuramento")
     void ripetizioneSenzaOscuramento() {
-        when(servizio.registraIlMotivo(banco, ID)).thenReturn(false);
+        when(servizio.registraIlMotivo(banco, ID, VISTI)).thenReturn(false);
         when(servizio.annulla(banco, ID, MotivoAnnullamento.scritto(MOTIVO), false, VISTI)).thenReturn(SINTESI);
 
         assertThat(annullamento.annullaRichiesta(banco, ID, MOTIVO, VISTI)).isEqualTo(SINTESI);
@@ -116,7 +117,8 @@ class AnnullamentoConOscuramentoTest {
     @Test
     @DisplayName("Un account senza permesso riceve il rifiuto prima che il motivo arrivi al servizio")
     void accessoNegatoPrimaDellOscuramento() {
-        when(servizio.registraIlMotivo(banco, ID)).thenThrow(new AccessoNegatoException("Annullamento non consentito"));
+        when(servizio.registraIlMotivo(banco, ID, VISTI))
+                .thenThrow(new AccessoNegatoException("Annullamento non consentito"));
 
         assertThatThrownBy(() -> annullamento.annullaRichiesta(banco, ID, MOTIVO, VISTI))
                 .isInstanceOf(AccessoNegatoException.class);
@@ -126,9 +128,21 @@ class AnnullamentoConOscuramentoTest {
     }
 
     @Test
+    @DisplayName("Pratica cambiata dopo la lettura: conflitto prima di oscurare il motivo")
+    void praticaCambiataPrimaDellOscuramento() {
+        when(servizio.registraIlMotivo(banco, ID, VISTI)).thenThrow(new PraticaCambiataException());
+
+        assertThatThrownBy(() -> annullamento.annullaRichiesta(banco, ID, MOTIVO, VISTI))
+                .isInstanceOf(PraticaCambiataException.class);
+
+        verifyNoInteractions(riconoscimento, privacy);
+        verify(servizio, never()).annulla(any(), any(), any(), anyBoolean(), any());
+    }
+
+    @Test
     @DisplayName("Servizio non disponibile: nessun annullamento e l'errore resta senza testo")
     void servizioNonDisponibile() {
-        when(servizio.registraIlMotivo(banco, ID)).thenReturn(true);
+        when(servizio.registraIlMotivo(banco, ID, VISTI)).thenReturn(true);
         when(privacy.oscuramentoAttivo()).thenReturn(true);
         when(riconoscimento.scomponi(MOTIVO)).thenThrow(new OscuramentoNonDisponibileException());
 
@@ -142,7 +156,7 @@ class AnnullamentoConOscuramentoTest {
     @Test
     @DisplayName("Un motivo troppo lungo è rifiutato senza interrogare il servizio")
     void troppoLungoSenzaServizio() {
-        when(servizio.registraIlMotivo(banco, ID)).thenReturn(true);
+        when(servizio.registraIlMotivo(banco, ID, VISTI)).thenReturn(true);
         when(privacy.oscuramentoAttivo()).thenReturn(true);
 
         assertThatThrownBy(() -> annullamento.annullaRichiesta(banco, ID, "x".repeat(501), VISTI))
@@ -155,7 +169,7 @@ class AnnullamentoConOscuramentoTest {
     @Test
     @DisplayName("Con l'oscuramento disattivato il motivo scritto si ricontrolla nella transazione")
     void oscuramentoDisattivato() {
-        when(servizio.registraIlMotivo(banco, ID)).thenReturn(true);
+        when(servizio.registraIlMotivo(banco, ID, VISTI)).thenReturn(true);
         when(privacy.oscuramentoAttivo()).thenReturn(false);
         when(servizio.annulla(banco, ID, MotivoAnnullamento.scritto(MOTIVO), true, VISTI)).thenReturn(SINTESI);
 
@@ -167,7 +181,7 @@ class AnnullamentoConOscuramentoTest {
     @Test
     @DisplayName("Oscuramento riattivato prima del salvataggio in chiaro: annulla con il motivo oscurato")
     void oscuramentoRiattivato() {
-        when(servizio.registraIlMotivo(banco, ID)).thenReturn(true);
+        when(servizio.registraIlMotivo(banco, ID, VISTI)).thenReturn(true);
         when(privacy.oscuramentoAttivo()).thenReturn(false);
         when(servizio.annulla(banco, ID, MotivoAnnullamento.scritto(MOTIVO), true, VISTI))
                 .thenThrow(new OscuramentoRiattivatoException());

@@ -27,12 +27,16 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
+import it.unina.picus.richieste.api.PraticaCambiataException;
+import it.unina.picus.richieste.api.VersioneVista;
 import it.unina.picus.richieste.web.RizzoPiiDiProva.Comportamento;
 import it.unina.picus.shared.DatiSintetici;
 import it.unina.picus.shared.IntegrazionePostgresql;
@@ -162,6 +166,28 @@ class MotivoAnnullamentoOscuratoIntegrazioneTest {
     }
 
     @Test
+    @DisplayName("Stato visto superato e servizio guasto: 409 prima dell'oscuramento, che non è interrogato")
+    void statoVistoSuperatoSenzaChiamata(CapturedOutput log) throws Exception {
+        UUID id = richiesta("PRESA_IN_CARICO");
+        Map<String, Object> prima = riga(id);
+        RizzoPiiDiProva.stato(500);
+
+        annulla(id, banco, "BANCO", MOTIVO, "CREATA")
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.codice").value(PraticaCambiataException.CODICE))
+                .andExpect(jsonPath("$.messaggio").value(VersioneVista.PRATICA_CAMBIATA));
+
+        assertThat(riga(id)).isEqualTo(prima);
+        assertThat(avvisiAnnullamento(id)).isZero();
+        assertThat(RizzoPiiDiProva.ricevuti()).isEmpty();
+        assertNessunaTraccia(log, "Maria Esposito", "1234567");
+
+        RizzoPiiDiProva.azzera(RISPOSTA_MODELLO);
+        annulla(id, banco, "BANCO", MOTIVO, "PRESA_IN_CARICO").andExpect(status().isOk());
+        assertThat(motivo(id)).isEqualTo(MOTIVO_OSCURATO);
+    }
+
+    @Test
     @DisplayName("Senza motivo, da Creata, il servizio non è interrogato e la richiesta si annulla anche se è guasto")
     void senzaMotivoNessunaChiamata() throws Exception {
         UUID id = richiesta("CREATA");
@@ -232,9 +258,19 @@ class MotivoAnnullamentoOscuratoIntegrazioneTest {
     }
 
     private ResultActions annulla(UUID id, UUID account, String ruolo, String motivo) throws Exception {
-        return mvc.perform(post(ANNULLAMENTO, id).with(attore(account, ruolo)).with(csrf())
+        return mvc.perform(comando(id, account, ruolo, motivo));
+    }
+
+    /** Annulla dichiarando con {@code If-Match} lo stato che mostrava la pagina. */
+    private ResultActions annulla(UUID id, UUID account, String ruolo, String motivo, String statoVisto)
+            throws Exception {
+        return mvc.perform(comando(id, account, ruolo, motivo).header(HttpHeaders.IF_MATCH, "\"" + statoVisto + "\""));
+    }
+
+    private MockHttpServletRequestBuilder comando(UUID id, UUID account, String ruolo, String motivo) {
+        return post(ANNULLAMENTO, id).with(attore(account, ruolo)).with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"motivo\":\"" + motivo.replace("\"", "\\\"") + "\"}"));
+                .content("{\"motivo\":\"" + motivo.replace("\"", "\\\"") + "\"}");
     }
 
     private static RequestPostProcessor attore(UUID account, String ruolo) {
