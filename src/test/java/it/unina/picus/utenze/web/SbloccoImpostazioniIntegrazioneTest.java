@@ -211,6 +211,24 @@ class SbloccoImpostazioniIntegrazioneTest {
     }
 
     @Test
+    @DisplayName("Dopo la riapertura dal dispositivo connesso le impostazioni sono di nuovo bloccate (#532)")
+    void ripristinoDalDispositivoBloccato() throws Exception {
+        Sessione sessione = accedi(banco, true);
+        String chiave = sblocca(sessione);
+        jakarta.servlet.http.Cookie dispositivo = sessione.dispositivo;
+        assertThat(dispositivo).as("il login ha connesso il dispositivo").isNotNull();
+        assertThat(dispositivo.getValue()).isNotEmpty();
+
+        Sessione riaperta = new Sessione();
+        riaperta.dispositivo = dispositivo;
+        riaperta.usaChiave(chiave);
+        riaperta.esegui(get(SBLOCCO)).andExpect(status().isOk()).andExpect(jsonPath("$.sbloccate").value(false));
+        bloccata(riaperta.esegui(get(CONFIGURAZIONE)));
+        bloccata(riaperta.esegui(get(PASSKEY)));
+        assertThat(riaperta.id()).isNotEqualTo(sessione.id());
+    }
+
+    @Test
     @DisplayName("La chiave di una sessione non apre un'altra sessione dello stesso Banco")
     void sbloccoPerSessione() throws Exception {
         Sessione prima = accedi(banco);
@@ -278,18 +296,26 @@ class SbloccoImpostazioniIntegrazioneTest {
     }
 
     private Sessione accedi(UUID account) throws Exception {
+        return accedi(account, false);
+    }
+
+    private Sessione accedi(UUID account, boolean restaConnesso) throws Exception {
         String email = jdbc.queryForObject("select email from utenze_account where id = ?", String.class, account);
         Sessione sessione = new Sessione();
         sessione.leggiCsrf();
-        sessione.modifica(post("/api/auth/login"),
-                "{\"email\": \"" + email + "\", \"password\": \"" + PASSWORD_ACCOUNT + "\"}")
-                .andExpect(status().isNoContent());
+        var esito = sessione.modifica(post("/api/auth/login"),
+                "{\"email\": \"" + email + "\", \"password\": \"" + PASSWORD_ACCOUNT + "\", \"restaConnesso\": "
+                        + restaConnesso + "}")
+                .andExpect(status().isNoContent()).andReturn();
+        sessione.dispositivo = esito.getResponse().getCookie(RestaConnessoFilter.COOKIE);
         sessione.leggiCsrf();
         return sessione;
     }
 
     private final class Sessione {
         private final MockHttpSession http = new MockHttpSession();
+        /** Cookie del dispositivo connesso, se l'accesso lo ha chiesto. */
+        private jakarta.servlet.http.Cookie dispositivo;
         private String intestazione;
         private String token;
         private String chiave;
@@ -307,6 +333,9 @@ class SbloccoImpostazioniIntegrazioneTest {
             TestSecurityContextHolder.clearContext();
             if (chiave != null) {
                 richiesta.header(SbloccoImpostazioni.INTESTAZIONE, chiave);
+            }
+            if (dispositivo != null) {
+                richiesta.cookie(dispositivo);
             }
             return mvc.perform(richiesta.session(http).accept(MediaType.APPLICATION_JSON));
         }

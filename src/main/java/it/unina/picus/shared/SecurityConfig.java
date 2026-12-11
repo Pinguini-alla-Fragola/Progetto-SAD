@@ -32,6 +32,7 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.WebAttributes;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.authentication.LoginUrlAuthenticationEntryPoint;
+import org.springframework.security.web.authentication.RememberMeServices;
 import org.springframework.security.web.access.AccessDeniedHandler;
 import org.springframework.security.web.access.AccessDeniedHandlerImpl;
 import org.springframework.security.web.authentication.AuthenticationFailureHandler;
@@ -151,6 +152,14 @@ class SecurityConfig {
         return registrazione;
     }
 
+    /** Anche il ripristino dell'accesso dal dispositivo vive solo nella catena, prima del controllo della sessione. */
+    @Bean
+    FilterRegistrationBean<RestaConnesso> restaConnessoSoloNellaCatena(RestaConnesso restaConnesso) {
+        FilterRegistrationBean<RestaConnesso> registrazione = new FilterRegistrationBean<>(restaConnesso);
+        registrazione.setEnabled(false);
+        return registrazione;
+    }
+
     /** Anche il registro delle operazioni vive solo nella catena: annotare due volte la stessa richiesta è un errore. */
     @Bean
     FilterRegistrationBean<RegistrazioneOperazioni> registrazioneOperazioniSoloNellaCatena(
@@ -172,6 +181,7 @@ class SecurityConfig {
 
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http, ControlloSessione controlloSessione,
+                                            RestaConnesso restaConnesso,
                                             SecurityContextRepository contestiDiSicurezza,
                                             RegistrazioneOperazioni registrazioneOperazioni,
                                             JsonMapper json,
@@ -179,10 +189,15 @@ class SecurityConfig {
                                             ObjectProvider<ConnessioniEsterne> connessioni) throws Exception {
         String politicaContenuti = politicaContenuti(connessioni.orderedStream()
                 .flatMap(connessione -> connessione.indirizzi().stream()).toList());
+        // Letto dai login con password (modulo e JSON): dopo un accesso riuscito registra il dispositivo, se richiesto.
+        http.setSharedObject(RememberMeServices.class, restaConnesso);
         http
                 // subito dopo il caricamento della sessione e nell'ordine di inserimento: il registro avvolge il
                 // controllo della sessione, CSRF, login e permessi, così annota anche le richieste che respingono
                 .addFilterAfter(registrazioneOperazioni, SecurityContextHolderFilter.class)
+                // senza una sessione valida ripristina l'accesso dal dispositivo, prima del controllo della sessione e
+                // di CSRF: la richiesta prosegue con la sessione nuova
+                .addFilterAfter(restaConnesso, SecurityContextHolderFilter.class)
                 // subito dopo il caricamento della sessione: prima di CSRF e dei permessi di ruolo
                 .addFilterAfter(controlloSessione, SecurityContextHolderFilter.class)
                 .securityContext(contesto -> contesto.securityContextRepository(contestiDiSicurezza))
@@ -216,6 +231,8 @@ class SecurityConfig {
                                 response.sendRedirect(request.getContextPath() + "/login?logout");
                             }
                         })
+                        // l'uscita dimentica anche il dispositivo, se era connesso
+                        .addLogoutHandler(restaConnesso)
                         .invalidateHttpSession(true)
                         .deleteCookies("JSESSIONID"))
                 // HSTS resta il predefinito di Spring Security: solo sulle richieste HTTPS, anche dietro il proxy

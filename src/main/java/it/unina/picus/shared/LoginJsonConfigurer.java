@@ -16,6 +16,7 @@ import org.springframework.security.config.annotation.web.configurers.AbstractHt
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.web.authentication.AbstractAuthenticationProcessingFilter;
+import org.springframework.security.web.authentication.RememberMeServices;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.security.web.authentication.session.SessionAuthenticationStrategy;
@@ -51,6 +52,10 @@ final class LoginJsonConfigurer extends AbstractHttpConfigurer<LoginJsonConfigur
         filtro.setAuthenticationConverter(this::leggiCredenziali);
         filtro.setSessionAuthenticationStrategy(http.getSharedObject(SessionAuthenticationStrategy.class));
         filtro.setSecurityContextRepository(http.getSharedObject(SecurityContextRepository.class));
+        RememberMeServices restaConnesso = http.getSharedObject(RememberMeServices.class);
+        if (restaConnesso != null) {
+            filtro.setRememberMeServices(restaConnesso);
+        }
         filtro.setAuthenticationSuccessHandler((request, response, authentication) ->
                 response.setStatus(HttpStatus.NO_CONTENT.value()));
         filtro.setAuthenticationFailureHandler(this::scriviErrore);
@@ -71,6 +76,9 @@ final class LoginJsonConfigurer extends AbstractHttpConfigurer<LoginJsonConfigur
             var richiesta = UsernamePasswordAuthenticationToken.unauthenticated(
                     credenziali.email(), credenziali.password());
             richiesta.setDetails(dettagli.buildDetails(request));
+            if (Boolean.TRUE.equals(credenziali.restaConnesso())) {
+                request.setAttribute(RestaConnesso.RICHIESTO, Boolean.TRUE);
+            }
             return richiesta;
         } catch (IOException | JacksonException | InvalidMediaTypeException e) {
             throw new BadCredentialsException(ERRORE_GENERICO, e);
@@ -86,5 +94,6 @@ final class LoginJsonConfigurer extends AbstractHttpConfigurer<LoginJsonConfigur
                 bloccato ? "Accesso temporaneamente bloccato. Riprova tra poco." : ERRORE_GENERICO));
     }
 
-    private record Credenziali(String email, String password) {}
+    /** {@code restaConnesso} è facoltativo: senza, il dispositivo non resta connesso. */
+    private record Credenziali(String email, String password, Boolean restaConnesso) {}
 }
