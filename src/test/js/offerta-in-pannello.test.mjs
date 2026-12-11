@@ -2,12 +2,18 @@
  * Offerte OPT del Banco sugli schermi stretti: l'offerta scelta si apre in un pannello, sul telefono un foglio dal
  * basso, come il dettaglio di un account nelle Utenze, invece di comparire in fondo all'elenco delle organizzazioni.
  * La sezione dell'offerta entra nel pannello e torna al suo posto alla chiusura; sugli schermi larghi resta accanto
- * all'elenco. Pannello e larghezza dello schermo sono finti; solo dati sintetici.
+ * all'elenco. Se la rubrica ridisegna l'elenco con l'offerta aperta, alla chiusura il fuoco va alla riga nuova o
+ * alla ricerca. Pannello e larghezza dello schermo sono finti, tranne nei casi del fuoco; solo dati sintetici.
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { SCHERMO_OFFERTA_IN_PANNELLO, offertaInPannello } from '../../main/resources/static/js/area-banco.js';
+import { NodoFinto } from './supporto/dom-finto.mjs';
+import { sostituisciGlobale } from './supporto/ambiente.mjs';
+import {
+    SCHERMO_OFFERTA_IN_PANNELLO, offertaInPannello, rigaDaRiprendere
+} from '../../main/resources/static/js/area-banco.js';
+import { PannelloLaterale } from '../../main/resources/static/js/pannello-laterale.js';
 
 const SCRIVANIA = new URL('../../main/resources/static/css/scrivania.css', import.meta.url);
 
@@ -29,7 +35,8 @@ class Nodo {
     }
 
     insertBefore(nodo, riferimento) {
-        if (nodo.parentElement) nodo.parentElement.figli = nodo.parentElement.figli.filter(figlio => figlio !== nodo);
+        // Nei casi con il pannello vero la sezione esce dal corpo del pannello, un NodoFinto senza figli contati qui.
+        if (nodo.parentElement?.figli) nodo.parentElement.figli = nodo.parentElement.figli.filter(figlio => figlio !== nodo);
         nodo.parentElement = this;
         const indice = riferimento ? this.figli.indexOf(riferimento) : -1;
         if (indice < 0) this.figli.push(nodo);
@@ -153,4 +160,93 @@ test('nel pannello le voci dell’offerta vanno in colonna anche sul tablet, sen
 
     assert.match(css, /\n\.pannello-laterale \.offerta-voce \{ grid-template-columns: minmax\(0, 1fr\); gap: \.25rem; \}/);
     assert.match(css, /\n\.pannello-laterale #offerta-banco > \.list-columns \{ display: none; \}/);
+});
+
+/** Dialog finto come nel browser: showModal lo apre, close lo chiude e manda «close». */
+class DialogFinto extends NodoFinto {
+    open = false;
+    showModal() { this.open = true; }
+    show() { this.open = true; }
+    close() {
+        if (!this.open) return;
+        this.open = false;
+        this.dispatchEvent({ type: 'close' });
+    }
+}
+
+/** Documento minimo per il PannelloLaterale vero, con il fuoco che segue focus(). */
+function documentoFinto(t) {
+    const body = new NodoFinto('body');
+    const documento = {
+        body, activeElement: body,
+        createElement: tag => Object.assign(tag === 'dialog' ? new DialogFinto(tag) : new NodoFinto(tag), { isConnected: true }),
+        createElementNS: (_, tag) => new NodoFinto(tag)
+    };
+    sostituisciGlobale(t, 'document', documento);
+    return documento;
+}
+
+/** Riga dell'elenco delle organizzazioni, come la disegna collegaElencoOfferte. */
+function rigaOpt(id) {
+    const riga = new NodoFinto('button');
+    riga.dataset.id = id;
+    riga.isConnected = true;
+    return riga;
+}
+
+/** Offerta aperta dalla riga di OPT B nel pannello vero, con l'elenco e la ricerca accanto. */
+function offertaAperta(t) {
+    const documento = documentoFinto(t);
+    const { sezione } = esplora();
+    let pannello = null;
+    const offerta = offertaInPannello(sezione, {
+        schermo: schermoFinto(true),
+        creaPannello: opzioni => (pannello = new PannelloLaterale(opzioni, {}))
+    });
+    const elenco = new NodoFinto('div');
+    const ricerca = Object.assign(new NodoFinto('input'), { isConnected: true });
+    const aperta = rigaOpt('opt-b');
+    elenco.append(rigaOpt('opt-a'), aperta);
+    offerta.mostra('OPT B', aperta);
+    return { documento, offerta, pannello, elenco, ricerca, aperta };
+}
+
+/** La rubrica riscrive l'elenco: le righe vecchie si staccano e collegaElencoOfferte passa la nuova al pannello. */
+function ridisegna({ offerta, elenco, ricerca, aperta }, ...id) {
+    aperta.isConnected = false;
+    elenco.replaceChildren(...id.map(rigaOpt));
+    offerta.riprendiDa(rigaDaRiprendere(elenco, 'opt-b', ricerca));
+}
+
+test('dopo un ridisegno della rubrica, chiudendo l’offerta il fuoco va alla riga nuova della stessa organizzazione', t => {
+    const caso = offertaAperta(t);
+    assert.equal(caso.pannello.aperto, true);
+
+    ridisegna(caso, 'opt-a', 'opt-b');
+    caso.pannello.chiudi();
+
+    const nuova = caso.elenco.children.find(riga => riga.dataset.id === 'opt-b');
+    assert.notEqual(nuova, caso.aperta);
+    assert.equal(caso.documento.activeElement, nuova, 'non sul body, come succedeva con la riga staccata');
+});
+
+test('se l’organizzazione non c’è più, chiudendo l’offerta il fuoco va alla ricerca', t => {
+    const caso = offertaAperta(t);
+
+    ridisegna(caso, 'opt-a');
+    caso.pannello.chiudi();
+
+    assert.equal(caso.documento.activeElement, caso.ricerca);
+});
+
+test('la riga da riprendere è quella dell’organizzazione, se visibile; altrimenti la ricerca', () => {
+    const elenco = new NodoFinto('div');
+    const ricerca = new NodoFinto('input');
+    const [a, b] = [rigaOpt('opt-a'), rigaOpt('opt-b')];
+    elenco.append(a, b);
+
+    assert.equal(rigaDaRiprendere(elenco, 'opt-b', ricerca), b);
+    b.hidden = true;
+    assert.equal(rigaDaRiprendere(elenco, 'opt-b', ricerca), ricerca, 'nascosta dalla ricerca non si raggiunge');
+    assert.equal(rigaDaRiprendere(elenco, '', ricerca), ricerca, 'nessuna organizzazione scelta');
 });
