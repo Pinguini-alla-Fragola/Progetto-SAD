@@ -8,7 +8,7 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { NodoFinto } from './supporto/dom-finto.mjs';
+import { NodoFinto } from '../../../../src/test/js/supporto/dom-finto.mjs';
 
 const MODULO = new URL('../../main/resources/static/gestione/gestione.js', import.meta.url);
 const SORGENTE = '../stato/stato.json';
