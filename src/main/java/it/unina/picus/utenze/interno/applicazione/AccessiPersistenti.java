@@ -42,6 +42,15 @@ public interface AccessiPersistenti {
     void revoca(String valore);
 
     /**
+     * Dimentica il dispositivo legato a una sessione, anche senza il suo cookie: per esempio all'uscita da una
+     * sessione aperta dal dispositivo quando il browser non presenta più il cookie. L'identificativo viene dalla
+     * sessione, non dalla richiesta. Un dispositivo già dimenticato non fa nulla.
+     *
+     * @param dispositivo identificativo conservato nella sessione
+     */
+    void dimentica(UUID dispositivo);
+
+    /**
      * Porta il dispositivo del cookie alla nuova versione delle credenziali, dopo un cambio fatto da questo stesso
      * dispositivo, come la rimozione di una passkey: gli altri dispositivi restano con la versione di prima.
      *

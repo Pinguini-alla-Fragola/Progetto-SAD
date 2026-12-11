@@ -30,6 +30,11 @@ interface AccessoPersistenteRepository extends JpaRepository<AccessoPersistenteJ
     @Query("delete from AccessoPersistenteJpa a where a.id = :id and a.accountId = :accountId")
     int rimuoviDellAccount(@Param("id") UUID id, @Param("accountId") UUID accountId);
 
+    /** Toglie un dispositivo, se esiste ancora. */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("delete from AccessoPersistenteJpa a where a.id = :id")
+    int rimuovi(@Param("id") UUID id);
+
     /** Toglie tutti i dispositivi dell'account, per esempio alla revoca. */
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("delete from AccessoPersistenteJpa a where a.accountId = :accountId")

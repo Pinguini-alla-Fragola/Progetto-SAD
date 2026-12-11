@@ -161,6 +161,9 @@ class RestaConnessoFilter extends OncePerRequestFilter implements RestaConnesso 
      */
     void dopoAccesso(HttpServletRequest request, HttpServletResponse response, AccessoVerificato accesso,
             boolean richiesto) {
+        // Il login con password cambia solo l'identificativo della sessione e ne conserva gli attributi: il legame
+        // con il dispositivo di prima va tolto qui, o la nuova sessione si chiuderebbe con lui.
+        staccaDalDispositivo(request).ifPresent(accessi::dimentica);
         String precedente = valoreCookie(request);
         if (precedente != null) {
             accessi.revoca(precedente);
@@ -207,13 +210,33 @@ class RestaConnessoFilter extends OncePerRequestFilter implements RestaConnesso 
         }
     }
 
-    /** All'uscita il dispositivo non resta connesso. */
+    /**
+     * All'uscita il dispositivo non resta connesso: quello del cookie e quello a cui è legata la sessione, anche se il
+     * browser non presenta più il cookie. Le altre sessioni dello stesso dispositivo si chiudono alla loro prossima
+     * richiesta.
+     */
     @Override
     public void logout(HttpServletRequest request, HttpServletResponse response, Authentication authentication) {
+        staccaDalDispositivo(request).ifPresent(accessi::dimentica);
         String valore = valoreCookie(request);
         if (valore != null) {
             accessi.revoca(valore);
             cancellaCookie(request, response);
+        }
+    }
+
+    /** Toglie dalla sessione il legame con il dispositivo e lo restituisce. */
+    private static Optional<UUID> staccaDalDispositivo(HttpServletRequest request) {
+        HttpSession sessione = request.getSession(false);
+        if (sessione == null) {
+            return Optional.empty();
+        }
+        try {
+            Object legato = sessione.getAttribute(DISPOSITIVO);
+            sessione.removeAttribute(DISPOSITIVO);
+            return legato instanceof UUID dispositivo ? Optional.of(dispositivo) : Optional.empty();
+        } catch (IllegalStateException giaInvalidata) {
+            return Optional.empty();
         }
     }
 

@@ -132,6 +132,12 @@ class ServizioAccessiPersistenti implements AccessiPersistenti {
     }
 
     @Override
+    @Transactional
+    public void dimentica(UUID dispositivo) {
+        dispositivi.dimentica(dispositivo);
+    }
+
+    @Override
     public Optional<UUID> dispositivo(String valore) {
         return Cookie.leggi(valore).map(Cookie::id);
     }

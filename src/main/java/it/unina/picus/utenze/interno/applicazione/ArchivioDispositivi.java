@@ -22,6 +22,9 @@ public interface ArchivioDispositivi {
 
     void dimentica(DispositivoConnesso dispositivo);
 
+    /** Dimentica il dispositivo con questo identificativo, se esiste ancora. */
+    void dimentica(UUID id);
+
     /** @return vero se il dispositivo esiste ed è dell'account indicato */
     boolean esiste(UUID id, UUID accountId);
 
