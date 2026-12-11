@@ -70,12 +70,12 @@ class Selettore {
         const { select, campo, elenco } = this;
         campo.addEventListener('click', () => (this.aperto() ? this.chiudi() : this.apri()));
         campo.addEventListener('keydown', evento => this.tastoCampo(evento));
-        campo.addEventListener('blur', () => {
-            // Il fuoco resta sul campo anche a menu aperto: lo perde solo uscendo dal componente.
-            queueMicrotask(() => {
-                const attivo = this.documento.activeElement;
-                if (this.aperto() && !this.parti.pannello.contains(attivo) && attivo !== campo) this.chiudi();
-            });
+        // Il fuoco resta sul campo anche a menu aperto (la voce attiva è in aria-activedescendant): premere nel pannello
+        // non lo sposta, altrimenti il campo lo perderebbe prima del clic e il menu si chiuderebbe senza scegliere.
+        this.parti.pannello.addEventListener('mousedown', evento => evento.preventDefault());
+        campo.addEventListener('blur', evento => {
+            const verso = evento.relatedTarget;
+            if (this.aperto() && !(verso && this.parti.pannello.contains(verso))) this.chiudi();
         });
         elenco.addEventListener('click', evento => {
             const voce = evento.target.closest?.('[role="option"]');
