@@ -3,7 +3,7 @@
  * OpenStreetMap, suggeriti mentre si scrive: il testo libero non si salva, così la sede finisce nel punto giusto della
  * mappa del Banco. La foto si carica appena scelta e diventa l'icona dell'OPT sulla mappa.
  */
-import { iscrivi } from './aggiornamenti.js';
+import { iscrivi, rileggiAModuloFermo } from './aggiornamenti.js';
 import { api } from './area-client.js';
 import { el } from './dom.js';
 import { mostraErroreSuControllo, mostraErroriForm, mostraEsito, pulisciErroriForm } from './esiti-form.js';
@@ -206,7 +206,8 @@ function blocca(modulo, campi, bloccati) {
  * @param {Document} [doc]
  * Un profilo cambiato altrove (un'altra scheda, un altro dispositivo) si rilegge da solo, ma solo se qui il modulo è
  * fermo: nessun campo diverso dall'ultimo salvataggio, nessun campo in uso, nessun salvataggio in corso. Quello che si
- * sta scrivendo non si perde mai.
+ * sta scrivendo non si perde mai; un segnale arrivato con il modulo in uso si recupera appena il fuoco esce dal modulo o
+ * il salvataggio finisce.
  *
  * @param {Document} [doc]
  * @param {{api?: typeof api, attendi?: typeof setTimeout, annulla?: typeof clearTimeout, segui?: typeof iscrivi}}
@@ -265,22 +266,24 @@ export function collegaProfiloOpt(doc = document, { api: chiamata = api, attendi
             blocca(modulo, campiModificabili, false);
             invio.disabled = false;
         }
+        await rilettura.riprova();
     });
 
-    const fermo = () => !invio.disabled && !modulo.contains?.(doc.activeElement)
+    const fermo = (fuocoUscito = false) => !invio.disabled && (fuocoUscito || !modulo.contains?.(doc.activeElement))
         && campoIndirizzo.value.trim() === sedeSalvata
         && CAMPI_PROFILO.every(nome => modulo.elements.namedItem(nome).value === salvati[nome]);
-    segui('utenze', async ({ automatica } = {}) => {
-        if (!fermo()) return;
-        const letto = await chiamata(URL_PROFILO, { automatica });
-        // La risposta arriva dopo: se nel frattempo si è cominciato a scrivere, vince quello che si scrive.
-        if (!letto || !fermo()) return;
-        campoIndirizzo.value = letto.sede ?? '';
-        sedeSalvata = campoIndirizzo.value.trim();
-        sede.ricomincia();
-        for (const nome of CAMPI_PROFILO) modulo.elements.namedItem(nome).value = letto[nome] ?? '';
-        salvati = valori();
+    const rilettura = rileggiAModuloFermo(modulo, {
+        fermo,
+        leggi: ({ automatica }) => chiamata(URL_PROFILO, { automatica }),
+        mostra: letto => {
+            campoIndirizzo.value = letto.sede ?? '';
+            sedeSalvata = campoIndirizzo.value.trim();
+            sede.ricomincia();
+            for (const nome of CAMPI_PROFILO) modulo.elements.namedItem(nome).value = letto[nome] ?? '';
+            salvati = valori();
+        }
     });
+    segui('utenze', rilettura.segnala);
 }
 
 /** Foto dell'OPT: si carica appena scelta, si toglie con «Rimuovi». */

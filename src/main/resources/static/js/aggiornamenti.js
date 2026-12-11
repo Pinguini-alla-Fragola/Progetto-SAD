@@ -492,3 +492,48 @@ export function segnalaIndietro() {
 export function avviaAggiornamenti() {
     aggiornamentiDellaPagina().avvia();
 }
+
+/**
+ * Rilettura automatica di un modulo che non deve mai perdere quello che si scrive. Un segnale arrivato con il modulo
+ * in uso (un campo con il fuoco, un salvataggio in corso, una risposta arrivata mentre si cominciava a scrivere) resta
+ * in attesa e si recupera appena il modulo torna fermo: all'uscita del fuoco dal modulo o con {@code riprova}. Una
+ * sola lettura alla volta; un segnale arrivato durante la lettura ne chiede un'altra alla fine.
+ *
+ * @param {HTMLFormElement} modulo
+ * @param {{fermo: (fuocoUscito?: boolean) => boolean, leggi: (opzioni: {automatica: boolean}) => Promise<unknown>,
+ *     mostra: (letto: unknown) => void}} azioni {@code fermo(true)} non guarda il fuoco, che sta già uscendo
+ * @returns {{segnala: (occasione?: {automatica?: boolean}) => Promise<void>, riprova: () => Promise<void>}}
+ *     {@code segnala} va agli aggiornamenti, {@code riprova} a chi libera il modulo (la fine di un salvataggio)
+ */
+export function rileggiAModuloFermo(modulo, { fermo, leggi, mostra }) {
+    let inAttesa = false;
+    let inLettura = false;
+    const rileggi = async ({ automatica = true, fuocoUscito = false } = {}) => {
+        inAttesa = true;
+        if (inLettura || !fermo(fuocoUscito)) return;
+        inAttesa = false;
+        inLettura = true;
+        let letto;
+        try {
+            letto = await leggi({ automatica });
+        } catch (causa) {
+            inAttesa = true;
+            throw causa;
+        } finally {
+            inLettura = false;
+        }
+        // La risposta arriva dopo: se nel frattempo si è cominciato a scrivere, vince quello che si scrive.
+        if (letto && fermo()) mostra(letto);
+        else if (letto) inAttesa = true;
+        if (inAttesa) await rileggi();
+    };
+    modulo.addEventListener('focusout', evento => {
+        if (!inAttesa || modulo.contains(evento.relatedTarget)) return undefined;
+        // Una lettura fallita resta in attesa: la riprende il prossimo segnale o la prossima uscita dal modulo.
+        return rileggi({ fuocoUscito: true }).catch(() => {});
+    });
+    return {
+        segnala: ({ automatica = true } = {}) => rileggi({ automatica }),
+        riprova: () => (inAttesa ? rileggi().catch(() => {}) : Promise.resolve())
+    };
+}

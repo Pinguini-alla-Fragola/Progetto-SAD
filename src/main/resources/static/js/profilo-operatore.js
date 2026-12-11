@@ -2,7 +2,7 @@
  * Profilo dell'operatore: nome e cognome, che il Banco vede nelle schede e nel menu dell'account, e i comuni in cui
  * lavora oltre a quello scelto dal Banco. L'email e il comune del Banco restano in sola lettura: li cambia il Banco.
  */
-import { iscrivi } from './aggiornamenti.js';
+import { iscrivi, rileggiAModuloFermo } from './aggiornamenti.js';
 import { api } from './area-client.js';
 import { collegaCampoComune } from './campo-comune.js';
 import { el, elSvg } from './dom.js';
@@ -151,7 +151,8 @@ function collegaComuniLavoro(modulo, esito, collegaComune) {
 
 /**
  * Un profilo cambiato altrove (un'altra scheda, un altro dispositivo) si rilegge da solo, ma solo se qui il modulo è
- * fermo: nome, cognome e comuni come all'ultimo salvataggio, nessun campo in uso, nessun salvataggio in corso.
+ * fermo: nome, cognome e comuni come all'ultimo salvataggio, nessun campo in uso, nessun salvataggio in corso. Un
+ * segnale arrivato con il modulo in uso si recupera appena il fuoco esce dal modulo o il salvataggio finisce.
  *
  * @param {Document} [doc]
  * @param {{api?: typeof api, collegaComune?: typeof collegaCampoComune, segui?: typeof iscrivi}} [dipendenze]
@@ -210,14 +211,13 @@ export function collegaProfiloOperatore(doc = document,
             comuni?.blocca(false);
             invio.disabled = false;
         }
+        await rilettura.riprova();
     });
 
-    const fermo = () => !invio.disabled && !modulo.contains?.(doc.activeElement) && !comuni?.modificati()
-        && Object.keys(CAMPI).every(nome => campo(nome).value === salvati[nome]);
-    segui('utenze', async ({ automatica } = {}) => {
-        if (!fermo()) return;
-        const letto = await chiamata(URL_PROFILO, { automatica });
-        // La risposta arriva dopo: se nel frattempo si è cominciato a scrivere, vince quello che si scrive.
-        if (letto && fermo()) mostra(letto);
+    const fermo = (fuocoUscito = false) => !invio.disabled && (fuocoUscito || !modulo.contains?.(doc.activeElement))
+        && !comuni?.modificati() && Object.keys(CAMPI).every(nome => campo(nome).value === salvati[nome]);
+    const rilettura = rileggiAModuloFermo(modulo, {
+        fermo, leggi: ({ automatica }) => chiamata(URL_PROFILO, { automatica }), mostra
     });
+    segui('utenze', rilettura.segnala);
 }
