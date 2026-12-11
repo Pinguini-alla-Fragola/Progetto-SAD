@@ -78,6 +78,12 @@ management:
   observations:
     key-values:
       application: rendicontazione
+    enable:
+      # Relay ogni secondo e pulizie notturne: una traccia a giro coprirebbe quelle delle richieste vere.
+      tasks.scheduled: false
+      # Le fasi della catena di sicurezza diventerebbero tracce a sé per le richieste a /actuator, che
+      # FiltroOsservazioni esclude: resta lo span HTTP della richiesta, con esito e durata.
+      spring.security: false
 
 rendicontazione:
   picus-url: "${RENDICONTAZIONE_PICUS_URL:http://localhost:8080}"
