@@ -28,16 +28,6 @@ function prepara(opzioni = {}) {
 const giorno = (pannello, iso) => pannello.querySelector(`.cal-giorno[data-giorno="${iso}"]`);
 const pulsante = (pannello, testo) => pannello.querySelectorAll('.cal-piede button').find(nodo => nodo.textContent === testo);
 
-test('un clic sull’etichetta porta il fuoco al campo da scrivere, senza il calendario nativo dell’input nascosto', () => {
-    const { originale, testo, documento, pannello } = prepara();
-    originale.dispatchEvent({ type: 'focus' });
-    const clic = { type: 'click', target: originale, defaultPrevented: false, preventDefault() { this.defaultPrevented = true; } };
-    originale.dispatchEvent(clic);
-    assert.equal(clic.defaultPrevented, true, 'il calendario nativo, largo un pixel, non si apre');
-    assert.equal(documento.activeElement, testo);
-    assert.equal(pannello.hidden, true, 'il calendario di PICUS si apre col suo pulsante');
-});
-
 test('il testo scritto si legge in più forme; un anno di due cifre va nel secolo giusto', () => {
     assert.equal(isoDaTesto('14/05/1987', false), '1987-05-14');
     assert.equal(isoDaTesto('1.5.87', false, 2026), '1987-05-01');

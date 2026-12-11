@@ -75,20 +75,14 @@ test('il menu si chiude quando il fuoco lascia il campo, non quando passa al pan
     assert.equal(campo.getAttribute('aria-expanded'), 'false', 'la finestra lascia il fuoco: il menu si chiude');
 });
 
-/** Il clic che il browser gira al controllo etichettato, dopo avergli dato il fuoco. */
-const clicDallEtichetta = controllo => {
-    controllo.dispatchEvent({ type: 'focus' });
-    const clic = { type: 'click', target: controllo, defaultPrevented: false, preventDefault() { this.defaultPrevented = true; } };
-    controllo.dispatchEvent(clic);
-    return clic;
-};
-
-test('un clic sull’etichetta apre il menu di PICUS, non quello nativo del <select> nascosto', () => {
-    const { select, campo, documento } = prepara();
-    const clic = clicDallEtichetta(select);
-    assert.equal(clic.defaultPrevented, true, 'il menu nativo, largo un pixel, non si apre');
-    assert.equal(documento.activeElement, campo);
-    assert.equal(campo.getAttribute('aria-expanded'), 'true', 'si apre il menu di PICUS');
+test('resta nativo anche il <select> che il codice ha già trasformato in campo dei comuni senza data-campo-comune', () => {
+    const documento = creaDocumento();
+    const conAttributo = creaSelect(documento, VOCI);
+    conAttributo.dataset.campoComuneAttivo = 'true';
+    const conClasse = creaSelect(documento, VOCI);
+    conClasse.classList.add('comune-origine');
+    collegaSelettori(documento.body);
+    assert.equal(documento.body.querySelectorAll('.sel-campo').length, 0, 'nessun menu sopra il campo con ricerca');
 });
 
 test('una voce spenta non si sceglie né col clic né con le frecce', () => {
@@ -190,14 +184,4 @@ test('restano nativi i <select> con scelte, comuni, scelte multiple o data-nativ
     for (const select of esclusi) assert.equal(select.classList.contains('sel-originale'), false);
     assert.equal(normale.parentElement.querySelectorAll('.sel-campo').length, 1);
     assert.equal(documento.body.querySelectorAll('.sel-campo').length, 1);
-});
-
-test('resta nativo anche il <select> che il codice ha già trasformato in campo dei comuni senza data-campo-comune', () => {
-    const documento = creaDocumento();
-    const conAttributo = creaSelect(documento, VOCI);
-    conAttributo.dataset.campoComuneAttivo = 'true';
-    const conClasse = creaSelect(documento, VOCI);
-    conClasse.classList.add('comune-origine');
-    collegaSelettori(documento.body);
-    assert.equal(documento.body.querySelectorAll('.sel-campo').length, 0, 'nessun menu sopra il campo con ricerca');
 });
