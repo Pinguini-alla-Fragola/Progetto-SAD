@@ -477,7 +477,8 @@ ISO-8601, per esempio `P30D`). Il cookie è `Secure` come quello della sessione
 (`PICUS_COOKIE_SECURE`): in esercizio PICUS va servito in HTTPS, anche dietro
 il proxy. Nel database (tabella `utenze_accessi_persistenti`, migrazione V80)
 c'è una riga per dispositivo con la sola impronta del segreto; le righe
-scadute si eliminano una volta al giorno. L'uscita dimentica il dispositivo,
+scadute si eliminano una volta al giorno. L'uscita dimentica il dispositivo
+e chiude tutte le sessioni aperte da lui, anche nelle altre schede,
 la revoca dell'utenza tutti quelli dell'account; un cambio o recupero della
 password, la riattivazione o la rimozione di una passkey da un altro
 dispositivo li rendono inutilizzabili. Per disconnettere tutti i dispositivi
