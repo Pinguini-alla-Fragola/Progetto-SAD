@@ -36,10 +36,16 @@ test('il testo scritto si legge in più forme; un anno di due cifre va nel secol
     assert.equal(isoDaTesto('', false), '', 'vuoto resta vuoto');
     assert.equal(isoDaTesto('31/02/2026', false), null, 'il 31 febbraio non esiste');
     assert.equal(isoDaTesto('ieri', false), null);
+    assert.equal(isoDaTesto('14/05/198', false), null, 'l’anno ha due o quattro cifre');
+    assert.equal(isoDaTesto('140/5/1987', false), null);
+    assert.equal(isoDaTesto('14/05/1987 x', false), null, 'niente lettere oltre «alle» e «ore»');
+    assert.equal(isoDaTesto(`${'1 '.repeat(5000)}x`, true), null, 'un testo lungo non valido si scarta subito');
     assert.equal(isoDaTesto('15/12/2026 10:30', true), '2026-12-15T10:30');
     assert.equal(isoDaTesto('15/12/2026 alle 9.05', true), '2026-12-15T09:05');
     assert.equal(isoDaTesto('15/12/2026', true), null, 'data e ora vuole anche l’ora');
     assert.equal(isoDaTesto('15/12/2026 24:00', true), null);
+    assert.equal(isoDaTesto('15/12/2026 ore 9:5', true), null, 'i minuti hanno due cifre');
+    assert.equal(isoDaTesto('15/12/2026, 9:05', true), '2026-12-15T09:05');
     assert.equal(isoDaTesto('15/12/2026 10:30', false), null, 'la data sola non prende l’ora');
 });
 
@@ -69,6 +75,9 @@ test('gli orari vanno dalle 7 alle 21:30 ogni mezz’ora, con quello scelto anch
     assert.equal(orari.length, 30);
     assert.ok(orariProposti('10:15').includes('10:15'));
     assert.equal(orariProposti('10:15').indexOf('10:15'), orariProposti('10:15').indexOf('10:00') + 1);
+    const conPrima = orariProposti('06:45');
+    assert.deepEqual(conPrima.slice(0, 2), ['06:45', '07:00'], 'l’orario fuori dalla mezz’ora resta in ordine cronologico');
+    assert.deepEqual(conPrima, [...conPrima].sort((a, b) => a.localeCompare(b)));
 });
 
 test('il campo originale resta nel modulo, nascosto; il testo mostra il suo valore', () => {
