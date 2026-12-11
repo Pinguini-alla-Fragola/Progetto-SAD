@@ -235,8 +235,17 @@ Se passi i profili direttamente a Docker Compose con `--profile`, includi
 anche senza: finché il modello non è pronto vale quanto detto sopra per il
 servizio non disponibile.
 
+Il controllo di salute del container analizza una frase di prova ogni minuto,
+così il modello resta in memoria. Su un server piccolo, dopo una pausa o una
+build che occupa la memoria, il sistema toglie dalla cache le librerie e i
+pesi del modello, e la prima analisi può richiedere 15 secondi invece di
+pochi decimi. Il controllo fallisce se la risposta supera 20 secondi, così il
+container risulta sano solo quando un invio arriva in tempo: se riduci
+`PICUS_OSCURAMENTO_TIMEOUT`, tienila sopra 25 secondi. Ogni controllo compare
+nel log di `picus-oscuramento` come una `POST /analyze`.
+
 Con l'oscuramento attivo, se all'invio il servizio non risponde entro
-`PICUS_OSCURAMENTO_TIMEOUT` (predefinito 5 secondi), è spento o risponde in
+`PICUS_OSCURAMENTO_TIMEOUT` (predefinito 30 secondi), è spento o risponde in
 modo non valido, PICUS non crea la richiesta e risponde `503` con codice
 `RICHIESTA_NON_REGISTRATA` e un messaggio che invita a riprovare, senza
 citare il controllo. Il rifiuto
