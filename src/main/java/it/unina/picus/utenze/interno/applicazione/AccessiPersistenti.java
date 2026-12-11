@@ -7,7 +7,7 @@ import java.util.UUID;
 import it.unina.picus.utenze.interno.applicazione.AutenticazioneUtenze.AccessoVerificato;
 
 /**
- * «Resta connesso su questo dispositivo» (#532): emette, ripristina e revoca la credenziale del dispositivo, usata solo
+ * Accesso persistente sul dispositivo (#532): emette, ripristina e revoca la credenziale del dispositivo, usata solo
  * dagli adattatori web di Utenze. Il valore del cookie è opaco: l'identificativo del dispositivo e un segreto casuale,
  * di cui il server conserva solo l'impronta.
  *

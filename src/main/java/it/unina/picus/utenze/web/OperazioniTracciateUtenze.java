@@ -57,6 +57,8 @@ class OperazioniTracciateUtenze implements OperazioniTracciate {
                         .conRisorsa(RISORSA, uuid()),
                 comando(UTENZE, "OPT_EMAIL", "Modifica dell'email di accesso di un'OPT", PUT, "/api/opt/{id}/email")
                         .conRisorsa(RISORSA, uuid()),
+                comando(UTENZE, "OPT_ANAGRAFICA", "Modifica di denominazione e comune di un'OPT", PUT,
+                        "/api/opt/{id}/anagrafica").conRisorsa(RISORSA, uuid()),
                 comando(UTENZE, "OPERATORE_CREAZIONE", "Creazione di un operatore", POST, "/api/utenze/operatori"),
                 comando(UTENZE, "OPERATORE_REINVIO_INVITO", "Nuovo invito a un operatore", POST,
                         "/api/operatori/{id}/reinvia-invito").conRisorsa(RISORSA, uuid()),

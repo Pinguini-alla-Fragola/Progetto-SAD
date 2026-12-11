@@ -277,6 +277,32 @@ class CalendarioAppuntamentiIntegrazioneTest {
     }
 
     /** Etichetta del collegamento di ritorno nella testata, con la freccia indietro. */
+    @Test
+    @DisplayName("Sul telefono ogni area ha la sua barra in basso: Conteggi per le OPT, Schede per gli operatori")
+    void barraDelTelefonoPerArea() throws Exception {
+        UUID richiesta = dati.appuntamento(aurora, accoglienza, operatore, Instant.parse("2030-03-12T09:00:00Z"),
+                "CONFERMATA");
+
+        come(aurora).get("/richieste/{id}?da=calendario", richiesta)
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("class=\"barra-schede\"")))
+                .andExpect(content().string(containsString("<span class=\"etichetta\">Conteggi</span>")))
+                .andExpect(content().string(containsString("<span>Conteggi</span>")))
+                .andExpect(content().string(not(containsString("Monitoraggio</span>"))));
+        come(operatore).get("/richieste/{id}?da=calendario", richiesta)
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("<span class=\"etichetta\">Schede</span>")))
+                .andExpect(content().string(containsString("<span>Schede</span>")))
+                .andExpect(content().string(not(containsString("Scheda trimestrale</span>"))))
+                .andExpect(content().string(not(containsString("Monitoraggio</span>"))));
+        come(banco).get("/richieste/{id}?da=calendario", richiesta)
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString(
+                        "href=\"/banco/dashboard#utenze\" data-sezioni=\"utenze catalogo\"")))
+                .andExpect(content().string(containsString("<span class=\"etichetta\">Gestione</span>")))
+                .andExpect(content().string(containsString("<span class=\"etichetta\">Monitoraggio</span>")));
+    }
+
     private static final String RITORNO_AL_CALENDARIO = "icons.svg#back\"></use></svg> <span>Calendario</span>";
 
     @Test

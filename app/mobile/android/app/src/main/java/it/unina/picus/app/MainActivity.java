@@ -46,7 +46,7 @@ public class MainActivity extends BridgeActivity {
 
     /**
      * La WebView scrive i cookie sul disco solo ogni tanto: se l'app viene chiusa subito dopo l'accesso, il cookie di
-     * «Resta connesso su questo dispositivo» andrebbe perso. Si salvano ogni volta che l'app passa in secondo piano.
+     * accesso persistente andrebbe perso. Si salvano ogni volta che l'app passa in secondo piano.
      */
     @Override
     public void onPause() {

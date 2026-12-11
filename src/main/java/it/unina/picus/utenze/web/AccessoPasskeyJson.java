@@ -5,10 +5,12 @@ import it.unina.picus.shared.JsonRigoroso;
 import tools.jackson.databind.JsonNode;
 
 /**
- * Corpo dell'accesso con passkey: la risposta del dispositivo alla sfida e la scelta di restare connessi.
+ * Corpo dell'accesso con passkey: la risposta del dispositivo alla sfida. Una pagina di accesso aperta prima che
+ * l'accesso persistente diventasse automatico invia anche {@code restaConnesso}: il campo resta ammesso, perché quella
+ * pagina non riceva un 400, ma non conta più, e ogni altro campo estraneo è ancora rifiutato.
  *
  * @param credenziale oggetto JSON restituito dal browser ({@code credential.toJSON()})
- * @param restaConnesso vero se l'utente ha scelto di restare connesso su questo dispositivo; facoltativo
+ * @param restaConnesso scelta della vecchia casella «Resta connesso»; facoltativa e ignorata
  */
 @JsonRigoroso(campo = "credenziale", messaggio = RispostaPasskeyJson.MESSAGGIO)
 record AccessoPasskeyJson(JsonNode credenziale, Boolean restaConnesso) {
@@ -18,13 +20,8 @@ record AccessoPasskeyJson(JsonNode credenziale, Boolean restaConnesso) {
         return new RispostaPasskeyJson(credenziale).testo();
     }
 
-    /** @return vero solo se l'utente ha scelto l'opzione */
-    boolean restaConnessoScelto() {
-        return Boolean.TRUE.equals(restaConnesso);
-    }
-
     @Override
     public String toString() {
-        return "AccessoPasskeyJson[restaConnesso=" + restaConnesso + "]";
+        return "AccessoPasskeyJson[...]";
     }
 }

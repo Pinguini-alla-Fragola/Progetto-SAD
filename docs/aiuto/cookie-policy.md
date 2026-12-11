@@ -17,14 +17,13 @@ dall'installazione stessa.
 | Nome | Scopo | Durata | Attributi |
 | --- | --- | --- | --- |
 | `JSESSIONID` | Tiene aperta la sessione dopo l'accesso e protegge i moduli dalle richieste contraffatte, compreso il modulo di accesso | Fino alla chiusura del browser. La sessione si chiude dopo 30 minuti senza attività e comunque 8 ore dopo l'accesso | `HttpOnly`, `Secure`, `SameSite=Lax` |
-| `PICUS_RESTA_CONNESSO` | Solo se all'accesso si sceglie «Resta connesso su questo dispositivo»: riapre la propria area senza ripetere l'accesso | 30 giorni dall'ultimo utilizzo. Si cancella all'uscita; cambio della password e revoca dell'account lo rendono inutilizzabile | `HttpOnly`, `Secure`, `SameSite=Lax` |
+| `PICUS_RESTA_CONNESSO` | Dopo l'accesso tiene connesso il dispositivo: riapre la propria area senza ripetere l'accesso | 30 giorni dall'ultimo utilizzo. Si cancella all'uscita; cambio della password e revoca dell'account lo rendono inutilizzabile | `HttpOnly`, `Secure`, `SameSite=Lax` |
 
 I cookie non contengono dati personali: `JSESSIONID` è un identificativo
 casuale della sessione, che resta sul server; `PICUS_RESTA_CONNESSO` contiene
 l'identificativo del dispositivo e un codice casuale che cambia a ogni
 riapertura, di cui il server conserva solo un'impronta. Su un dispositivo
-condiviso conviene lasciare l'opzione spenta, oppure uscire quando si ha
-finito.
+condiviso conviene uscire quando si ha finito.
 
 ## Memoria del browser
 
