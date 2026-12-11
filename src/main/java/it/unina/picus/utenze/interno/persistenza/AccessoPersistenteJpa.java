@@ -32,11 +32,15 @@ class AccessoPersistenteJpa {
         this.id = dispositivo.id();
         this.accountId = dispositivo.accountId();
         this.creatoIl = dispositivo.creatoIl();
-        aggiorna(dispositivo);
+        copiaDatiVariabili(dispositivo);
+    }
+
+    void aggiorna(DispositivoConnesso dispositivo) {
+        copiaDatiVariabili(dispositivo);
     }
 
     /** Copia i dati che cambiano: segreto, rotazione, versione, ultimo uso e scadenza. */
-    final void aggiorna(DispositivoConnesso dispositivo) {
+    private void copiaDatiVariabili(DispositivoConnesso dispositivo) {
         this.impronta = dispositivo.impronta();
         this.improntaPrecedente = dispositivo.improntaPrecedente();
         this.ruotatoIl = dispositivo.ruotatoIl();
