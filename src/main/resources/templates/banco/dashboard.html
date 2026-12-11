@@ -36,6 +36,7 @@
         <p class="workspace-mobile-role">Area Banco</p>
         <th:block th:replace="~{fragments/layout :: vociMenu('banco', '')}"></th:block>
     </nav>
+    <nav th:replace="~{fragments/layout :: barraSchede('banco', '')}"></nav>
     <script th:src="@{/js/avvio-menu.js}"></script>
     <div class="area-content">
         <header class="area-intro"><h1 id="workspace-title">Richieste</h1></header>
@@ -93,6 +94,10 @@
             </div>
         </section>
         <section class="area-panel" id="utenze" tabindex="-1" aria-label="Utenze">
+            <nav class="gestione-scelta" aria-label="Gestione">
+                <a href="#utenze"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#people"></use></svg>Utenze</a>
+                <a href="#catalogo"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#book"></use></svg>Catalogo</a>
+            </nav>
             <div class="workspace-tabs" data-tabs><div class="tab-list" role="tablist" aria-label="Gestione utenze">
                 <button type="button" role="tab" id="utenze-tab-account" aria-controls="utenze-view-account" aria-selected="true" tabindex="0">Account</button>
                 <button type="button" role="tab" id="utenze-tab-opt" aria-controls="utenze-view-opt" aria-selected="false" tabindex="-1">Nuova OPT</button>
@@ -163,6 +168,10 @@
             </div>
         </section>
         <section class="area-panel" id="catalogo" tabindex="-1" aria-label="Catalogo">
+            <nav class="gestione-scelta" aria-label="Gestione">
+                <a href="#utenze"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#people"></use></svg>Utenze</a>
+                <a href="#catalogo"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#book"></use></svg>Catalogo</a>
+            </nav>
             <div class="workspace-tabs" data-tabs><div class="tab-list" role="tablist" aria-label="Gestione catalogo">
                 <button type="button" role="tab" id="catalogo-tab-misure" aria-controls="catalogo-view-misure" aria-selected="true" tabindex="0">Misure</button>
                 <button type="button" role="tab" id="catalogo-tab-nuova" aria-controls="catalogo-view-nuova" aria-selected="false" tabindex="-1">Nuova misura</button>
