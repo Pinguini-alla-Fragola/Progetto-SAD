@@ -420,6 +420,8 @@ class ProposteAppuntamentoIntegrazioneTest {
         jdbc.update("update catalogo_misure set erogabile_a_distanza = false where id = ?", misuraRemota);
 
         assertConflitto(proponi(banco, richiestaId, aDistanza(null)));
+        assertConflitto(proponi(banco, richiestaId,
+                con(aDistanza(null), "preferenze", "Collegarsi dieci minuti prima")));
 
         assertThat(proposteRegistrate(richiestaId)).as("proposte registrate").isEqualTo(0);
     }

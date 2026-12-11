@@ -215,6 +215,27 @@ class PreferenzeProposteOscurateIntegrazioneTest {
     }
 
     @Test
+    @DisplayName("Misura non più abilitata al remoto e servizio guasto: 409 senza interrogare il servizio")
+    void misuraNonPiuAbilitataAlRemotoSenzaChiamata(CapturedOutput log) throws Exception {
+        long misuraRemota = dati.misura("M04");
+        dati.abilitaADistanza(misuraRemota);
+        UUID centroPicus = dati.operatore("Centro PICUS", "INTERNO_BANCO", DatiSintetici.COMUNE_LONTANO, true,
+                misuraRemota);
+        UUID id = dati.richiesta(titolare, misuraRemota, "napoli", "IN_PROGRAMMAZIONE", INVIATA_IL);
+        jdbc.update("update richieste set erogatore_id = ?, erogatore_ambito = 'CENTRO_PICUS_A_DISTANZA' where id = ?",
+                centroPicus, id);
+        jdbc.update("update catalogo_misure set erogabile_a_distanza = false where id = ?", misuraRemota);
+        RizzoPiiDiProva.stato(500);
+
+        proponi(id, banco, "BANCO", aDistanza(null)).andExpect(status().isConflict());
+        proponi(id, banco, "BANCO", aDistanza(PREFERENZE)).andExpect(status().isConflict());
+
+        assertThat(preferenze(id)).isEmpty();
+        assertThat(RizzoPiiDiProva.ricevuti()).isEmpty();
+        assertNessunaTraccia(log, "Maria Esposito", "1234567");
+    }
+
+    @Test
     @DisplayName("Oscurate, le preferenze possono superare i 500 caratteri scritti e si salvano per intero")
     void segnapostoOltreIlLimite() throws Exception {
         UUID id = richiestaInProgrammazione();
@@ -273,6 +294,14 @@ class PreferenzeProposteOscurateIntegrazioneTest {
         corpo.put("dataOra", "2030-03-14T10:30");
         corpo.put("luogo", "Sede di prova, via Sintetica 1");
         corpo.put("preferenze", preferenze);
+        return corpo;
+    }
+
+    /** Prima proposta a distanza, senza luogo. */
+    private static Map<String, Object> aDistanza(String preferenze) {
+        Map<String, Object> corpo = proposta(null, preferenze);
+        corpo.put("modalita", "A_DISTANZA");
+        corpo.remove("luogo");
         return corpo;
     }
 
