@@ -2,7 +2,6 @@ package it.unina.picus.utenze.web;
 
 import static it.unina.picus.utenze.web.MenuAccountDiProva.coppia;
 import static it.unina.picus.utenze.web.MenuAccountDiProva.dashboard;
-import static it.unina.picus.utenze.web.MenuAccountDiProva.scelta;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
@@ -106,7 +105,7 @@ class MenuAccountIntegrazioneTest {
 
         telefono.get(API).andExpect(jsonPath("$.tema").value("PINGUINI_ALLA_FRAGOLA"))
             .andExpect(jsonPath("$.aspetto").value("AUTOMATICO"));
-        assertThat(scelta(jdbc, account)).containsExactly("PINGUINI_ALLA_FRAGOLA", "AUTOMATICO");
+        assertThat(dati.temaEAspetto(account)).containsExactly("PINGUINI_ALLA_FRAGOLA", "AUTOMATICO");
     }
 
     // Isolamento fra account
@@ -125,8 +124,8 @@ class MenuAccountIntegrazioneTest {
             .andExpect(content().string(containsString("data-tema=\"PINGUINI_ALLA_FRAGOLA\"")))
             .andExpect(content().string(containsString("data-aspetto=\"CHIARO\"")));
         sessioneOpt.get(API).andExpect(jsonPath("$.tema").value("PINGUINI_ALLA_FRAGOLA"));
-        assertThat(scelta(jdbc, opt)).containsExactly("PINGUINI_ALLA_FRAGOLA", "CHIARO");
-        assertThat(scelta(jdbc, banco)).containsExactly("BANCO_ALIMENTARE", "SCURO");
+        assertThat(dati.temaEAspetto(opt)).containsExactly("PINGUINI_ALLA_FRAGOLA", "CHIARO");
+        assertThat(dati.temaEAspetto(banco)).containsExactly("BANCO_ALIMENTARE", "SCURO");
     }
 
     @Test
@@ -138,8 +137,8 @@ class MenuAccountIntegrazioneTest {
 
         sessione.put(API + "?account=" + vittima, BANCO_SCURO).andExpect(status().isOk());
 
-        assertThat(scelta(jdbc, richiedente)).containsExactly("BANCO_ALIMENTARE", "SCURO");
-        assertThat(scelta(jdbc, vittima)).containsExactly("PINGUINI_ALLA_FRAGOLA", "CHIARO");
+        assertThat(dati.temaEAspetto(richiedente)).containsExactly("BANCO_ALIMENTARE", "SCURO");
+        assertThat(dati.temaEAspetto(vittima)).containsExactly("PINGUINI_ALLA_FRAGOLA", "CHIARO");
     }
 
     // Menu nelle pagine
@@ -180,7 +179,7 @@ class MenuAccountIntegrazioneTest {
         telefono.put(API, BANCO_SCURO).andExpect(status().isUnauthorized());
         computer.get(API).andExpect(status().isOk());
         computer.get("/opt/dashboard").andExpect(status().isOk());
-        assertThat(scelta(jdbc, account)).containsExactly("PINGUINI_ALLA_FRAGOLA", "CHIARO");
+        assertThat(dati.temaEAspetto(account)).containsExactly("PINGUINI_ALLA_FRAGOLA", "CHIARO");
     }
 
     @Test
@@ -193,6 +192,6 @@ class MenuAccountIntegrazioneTest {
 
         sessione.get(API).andExpect(status().isUnauthorized());
         sessione.put(API, BANCO_SCURO).andExpect(status().isUnauthorized());
-        assertThat(scelta(jdbc, account)).containsExactly("PINGUINI_ALLA_FRAGOLA", "CHIARO");
+        assertThat(dati.temaEAspetto(account)).containsExactly("PINGUINI_ALLA_FRAGOLA", "CHIARO");
     }
 }

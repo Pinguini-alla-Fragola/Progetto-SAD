@@ -3,10 +3,6 @@ package it.unina.picus.utenze.web;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.UncheckedIOException;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -27,16 +23,8 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.http.HttpStatus;
-import org.springframework.mock.web.MockHttpServletRequest;
-import org.springframework.mock.web.MockHttpServletResponse;
-import org.springframework.mock.web.MockServletContext;
 import org.springframework.ui.ExtendedModelMap;
 import org.springframework.web.server.ResponseStatusException;
-import org.thymeleaf.context.WebContext;
-import org.thymeleaf.spring6.SpringTemplateEngine;
-import org.thymeleaf.templatemode.TemplateMode;
-import org.thymeleaf.templateresolver.ClassLoaderTemplateResolver;
-import org.thymeleaf.web.servlet.JakartaServletWebApplication;
 
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.RuoloUtente;
@@ -52,7 +40,6 @@ import it.unina.picus.utenze.web.TestataAccount.SezioneAccount;
 @Tag("unit")
 @DisplayName("#425 · Menu Aiuto e manuale d'uso")
 class PagineAiutoTest {
-    private static final SpringTemplateEngine MOTORE = motore();
     private static final List<String> AREE = List.of("banco", "opt", "operatore");
     /**
      * Dashboard di un'area, con la scheda facoltativa e la sezione: {@code /banco/dashboard?vista=archivio#richieste}.
@@ -101,7 +88,7 @@ class PagineAiutoTest {
         }
 
         private static DocumentoHtml menu(RuoloUtente ruolo, List<VoceAiuto> voci) {
-            return DocumentoHtml.di(rendi("fragments/azioni-testata", Map.of("testataAccount", testata(ruolo, voci))));
+            return DocumentoHtml.di(rendi("fragments/azioni-testata", Map.of(TestataAccountInterceptor.ATTRIBUTO, testata(ruolo, voci))));
         }
 
         private static List<Element> righeAiuto(DocumentoHtml menu) {
@@ -203,7 +190,7 @@ class PagineAiutoTest {
         @DisplayName("I collegamenti portano solo a sezioni e schede esistenti della dashboard del ruolo")
         void collegamentiAllaDashboardDelRuolo(RuoloUtente ruolo) {
             String area = area(ruolo);
-            String dashboard = risorsa("templates/" + area + "/dashboard.html");
+            String dashboard = TemplateDiProva.risorsa("templates/" + area + "/dashboard.html");
 
             List<String> collegamenti = collegamenti(ruolo);
             assertThat(collegamenti).isNotEmpty().allSatisfy(href -> assertThat(href).matches(COLLEGAMENTO));
@@ -290,29 +277,6 @@ class PagineAiutoTest {
     }
 
     private static String rendi(String vista, Map<String, Object> variabili) {
-        var servlet = new MockServletContext();
-        var scambio = JakartaServletWebApplication.buildApplication(servlet)
-            .buildExchange(new MockHttpServletRequest(servlet, "GET", "/aiuto/manuale"), new MockHttpServletResponse());
-        return MOTORE.process(vista, new WebContext(scambio, Locale.ITALIAN, variabili));
-    }
-
-    private static String risorsa(String percorso) {
-        try (InputStream dati = PagineAiutoTest.class.getClassLoader().getResourceAsStream(percorso)) {
-            assertThat(dati).as(percorso).isNotNull();
-            return new String(dati.readAllBytes(), StandardCharsets.UTF_8);
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
-    }
-
-    private static SpringTemplateEngine motore() {
-        var risolutore = new ClassLoaderTemplateResolver();
-        risolutore.setPrefix("templates/");
-        risolutore.setSuffix(".html");
-        risolutore.setTemplateMode(TemplateMode.HTML);
-        risolutore.setCharacterEncoding("UTF-8");
-        var motore = new SpringTemplateEngine();
-        motore.setTemplateResolver(risolutore);
-        return motore;
+        return TemplateDiProva.rendi(vista, "/aiuto/manuale", variabili);
     }
 }

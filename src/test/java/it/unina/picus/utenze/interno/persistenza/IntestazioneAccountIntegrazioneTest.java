@@ -3,7 +3,6 @@ package it.unina.picus.utenze.interno.persistenza;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import java.util.List;
 import java.util.UUID;
 
 import org.junit.jupiter.api.AfterEach;
@@ -69,7 +68,7 @@ class IntestazioneAccountIntegrazioneTest {
     @EnumSource(RuoloUtente.class)
     @DisplayName("Un account appena creato ha nome, ruolo, Pinguini alla Fragola chiaro e nessuna foto")
     void testataPredefinita(RuoloUtente ruolo) {
-        UUID account = account(ruolo, "Account Prova");
+        UUID account = dati.accountDelRuolo(ruolo.name(), "Account Prova");
 
         IntestazioneAccount letta = repository.findIntestazioneById(account).orElseThrow();
 
@@ -108,7 +107,7 @@ class IntestazioneAccountIntegrazioneTest {
 
         assertThat(preferenze.intestazione(banco)).contains(new Intestazione(banco, "Banco Napoli", RuoloUtente.BANCO,
             TemaInterfaccia.BANCO_ALIMENTARE, AspettoInterfaccia.AUTOMATICO, null));
-        assertThat(scelta(banco)).containsExactly("BANCO_ALIMENTARE", "AUTOMATICO");
+        assertThat(dati.temaEAspetto(banco)).containsExactly("BANCO_ALIMENTARE", "AUTOMATICO");
     }
 
     @Test
@@ -125,10 +124,10 @@ class IntestazioneAccountIntegrazioneTest {
             repository.aggiornaInterfaccia(mio, TemaInterfaccia.BANCO_ALIMENTARE, AspettoInterfaccia.AUTOMATICO));
 
         assertThat(righe).isEqualTo(1);
-        assertThat(scelta(mio)).containsExactly("BANCO_ALIMENTARE", "AUTOMATICO");
-        assertThat(scelta(altraOpt)).containsExactly("PINGUINI_ALLA_FRAGOLA", "CHIARO");
-        assertThat(scelta(banco)).containsExactly("PINGUINI_ALLA_FRAGOLA", "SCURO");
-        assertThat(scelta(operatore)).containsExactly("PINGUINI_ALLA_FRAGOLA", "CHIARO");
+        assertThat(dati.temaEAspetto(mio)).containsExactly("BANCO_ALIMENTARE", "AUTOMATICO");
+        assertThat(dati.temaEAspetto(altraOpt)).containsExactly("PINGUINI_ALLA_FRAGOLA", "CHIARO");
+        assertThat(dati.temaEAspetto(banco)).containsExactly("PINGUINI_ALLA_FRAGOLA", "SCURO");
+        assertThat(dati.temaEAspetto(operatore)).containsExactly("PINGUINI_ALLA_FRAGOLA", "CHIARO");
     }
 
     @Test
@@ -144,7 +143,7 @@ class IntestazioneAccountIntegrazioneTest {
         assertThat(righe).isZero();
         assertThatThrownBy(() -> preferenze.scegliInterfaccia(inesistente, TemaInterfaccia.BANCO_ALIMENTARE,
             AspettoInterfaccia.SCURO)).isInstanceOf(UtenzaNonTrovataException.class);
-        assertThat(scelta(esistente)).containsExactly("PINGUINI_ALLA_FRAGOLA", "CHIARO");
+        assertThat(dati.temaEAspetto(esistente)).containsExactly("PINGUINI_ALLA_FRAGOLA", "CHIARO");
     }
 
     @Test
@@ -156,7 +155,7 @@ class IntestazioneAccountIntegrazioneTest {
         preferenze.scegliInterfaccia(opt, TemaInterfaccia.PINGUINI_ALLA_FRAGOLA, AspettoInterfaccia.AUTOMATICO);
         preferenze.scegliInterfaccia(opt, TemaInterfaccia.BANCO_ALIMENTARE, AspettoInterfaccia.CHIARO);
 
-        assertThat(scelta(opt)).containsExactly("BANCO_ALIMENTARE", "CHIARO");
+        assertThat(dati.temaEAspetto(opt)).containsExactly("BANCO_ALIMENTARE", "CHIARO");
     }
 
     @ParameterizedTest(name = "tema salvato «{0}»")
@@ -193,19 +192,6 @@ class IntestazioneAccountIntegrazioneTest {
 
         preferenze.scegliInterfaccia(banco, TemaInterfaccia.BANCO_ALIMENTARE, AspettoInterfaccia.SCURO);
 
-        assertThat(scelta(banco)).containsExactly("BANCO_ALIMENTARE", "SCURO");
-    }
-
-    private UUID account(RuoloUtente ruolo, String nome) {
-        return switch (ruolo) {
-            case BANCO -> dati.banco(nome);
-            case OPT -> dati.opt(nome, "napoli");
-            case OPERATORE -> dati.operatore(nome, "INTERNO_BANCO", "napoli", false);
-        };
-    }
-
-    private List<String> scelta(UUID account) {
-        return jdbc.queryForObject("select tema, aspetto from utenze_account where id = ?",
-            (riga, n) -> List.of(riga.getString("tema"), riga.getString("aspetto")), account);
+        assertThat(dati.temaEAspetto(banco)).containsExactly("BANCO_ALIMENTARE", "SCURO");
     }
 }

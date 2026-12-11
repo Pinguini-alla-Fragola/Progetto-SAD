@@ -4,7 +4,6 @@ import static it.unina.picus.utenze.web.MenuAccountDiProva.coppia;
 import static it.unina.picus.utenze.web.MenuAccountDiProva.dashboard;
 import static it.unina.picus.utenze.web.MenuAccountDiProva.hrefVocePersonale;
 import static it.unina.picus.utenze.web.MenuAccountDiProva.iniziali;
-import static it.unina.picus.utenze.web.MenuAccountDiProva.interni;
 import static it.unina.picus.utenze.web.MenuAccountDiProva.nome;
 import static it.unina.picus.utenze.web.MenuAccountDiProva.nomeRuolo;
 import static it.unina.picus.utenze.web.MenuAccountDiProva.pagina;
@@ -20,9 +19,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.UUID;
@@ -80,8 +76,8 @@ import it.unina.picus.utenze.interno.dominio.TemaInterfaccia;
  * (Esc, ritorno del focus, frecce sulle radio, tocco fuori dal pannello) non è esercitato da test automatici ed è
  * documentato dalla prova esplorativa manuale allegata alla PR. Il criterio 5 è misurato da ContrastiTemiTest sui
  * fogli del classpath; qui si verifica che la pagina usi proprio quei fogli. Applicazione immediata del tema e
- * ritorno alla pagina di accesso dopo Esci sono coperti dai test JavaScript menu-account-collaudo.test.mjs e
- * menu-account.test.mjs. I casi con più sessioni aperte insieme e l'account indicato nella query stanno in
+ * ritorno alla pagina di accesso dopo Esci sono coperti dai test JavaScript menu-account.test.mjs,
+ * pannello-testata.test.mjs e area-client.test.mjs. I casi con più sessioni aperte insieme e l'account indicato nella query stanno in
  * MenuAccountIntegrazioneTest.
  *
  * Tecniche. Classi di equivalenza su ruolo (Banco, OPT, Operatore, anonimo), su tema e aspetto (valori dell'elenco,
@@ -155,12 +151,12 @@ class MenuAccountBlackBoxTest {
         Element pannello = pannello(pagina);
         assertThat(pannello.hasAttribute("popover")).isTrue();
         assertThat(pannello.getAttributeValue("role")).isEqualTo("dialog");
-        List<Element> comandi = interni(pannello).stream()
+        List<Element> comandi = DocumentoHtml.interni(pannello).stream()
             .filter(e -> e.hasAttribute("data-sezione") || e.hasAttribute("data-esci") || e.hasAttribute("data-scelta")
                 || "summary".equals(e.getElementName()))
             .toList();
         assertThat(comandi).extracting(Element::getElementName).containsOnly("a", "button", "input", "summary");
-        assertThat(interni(pannello)).noneMatch(e -> e.hasAttribute("tabindex")
+        assertThat(DocumentoHtml.interni(pannello)).noneMatch(e -> e.hasAttribute("tabindex")
             && Integer.parseInt(e.getAttributeValue("tabindex")) < 0);
         assertThat(pagina.tutti("meta")).anySatisfy(meta -> {
             assertThat(meta.getAttributeValue("name")).isEqualTo("viewport");
@@ -335,7 +331,7 @@ class MenuAccountBlackBoxTest {
                 .orElseThrow(() -> new AssertionError("La dashboard non collega " + nome + ": " + fogli));
             String servito = mvc.perform(get(indirizzo)).andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
-            assertThat(servito).as(indirizzo).isEqualTo(classpath("static/css/" + nome));
+            assertThat(servito).as(indirizzo).isEqualTo(TemplateDiProva.risorsa("static/css/" + nome));
         }
     }
 
@@ -403,14 +399,5 @@ class MenuAccountBlackBoxTest {
 
     private UUID account(RuoloUtente ruolo) {
         return MenuAccountDiProva.account(dati, ruolo);
-    }
-
-    private static String classpath(String percorso) {
-        try (InputStream dati = MenuAccountBlackBoxTest.class.getClassLoader().getResourceAsStream(percorso)) {
-            assertThat(dati).as(percorso).isNotNull();
-            return new String(dati.readAllBytes(), StandardCharsets.UTF_8);
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
     }
 }

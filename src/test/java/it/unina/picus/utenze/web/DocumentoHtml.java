@@ -51,7 +51,12 @@ final class DocumentoHtml {
 
     /** Elementi con questo nome contenuti nella radice, radice esclusa. */
     static List<Element> dentro(Element radice, String nome) {
-        return discendenti(radice).stream().filter(e -> e != radice && e.elementNameMatches(nome)).toList();
+        return interni(radice).stream().filter(e -> e.elementNameMatches(nome)).toList();
+    }
+
+    /** Tutti gli elementi contenuti nella radice, in ordine di documento, radice esclusa. */
+    static List<Element> interni(INestableNode radice) {
+        return discendenti(radice).stream().filter(e -> e != radice).toList();
     }
 
     /** Testo visibile dell'elemento come lo legge il browser, con gli spazi ridotti a uno: i commenti non contano. */

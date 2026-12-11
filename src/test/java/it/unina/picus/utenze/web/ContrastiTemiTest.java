@@ -3,10 +3,6 @@ package it.unina.picus.utenze.web;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.data.Offset.offset;
 
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.UncheckedIOException;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -232,7 +228,7 @@ class ContrastiTemiTest {
     @DisplayName("Nessun blocco di colori per un tema che l'elenco non prevede")
     void nessunTemaOrfano() {
         List<String> previsti = Arrays.stream(TemaInterfaccia.values()).map(FoglioDiStile::bloccoDelTema).toList();
-        String css = new String(leggi("/css/picus.css"), StandardCharsets.UTF_8);
+        String css = TemplateDiProva.risorsa("static/css/picus.css");
         Matcher blocchi = Pattern.compile(":root\\[data-tema=\"([A-Z_]+)\"]").matcher(css);
         while (blocchi.find()) {
             assertThat(previsti).contains(":root[data-tema=\"" + blocchi.group(1) + "\"]");
@@ -248,14 +244,5 @@ class ContrastiTemiTest {
             .containsEntry("color-scheme", "light dark");
         assertThat(PICUS.regola(":root[data-aspetto=\"CHIARO\"]")).as("Chiaro è il predefinito di :root").isEmpty();
         assertThat(AspettoInterfaccia.PREDEFINITO).isEqualTo(AspettoInterfaccia.CHIARO);
-    }
-
-    private static byte[] leggi(String percorso) {
-        try (InputStream dati = ContrastiTemiTest.class.getClassLoader().getResourceAsStream("static" + percorso)) {
-            assertThat(dati).as(percorso).isNotNull();
-            return dati.readAllBytes();
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
     }
 }

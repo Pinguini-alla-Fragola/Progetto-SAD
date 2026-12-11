@@ -1,9 +1,5 @@
 package it.unina.picus.utenze.web;
 
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.UncheckedIOException;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -41,18 +37,10 @@ final class FoglioDiStile {
 
     /** Foglio servito dall'applicazione, letto dal classpath: per esempio {@code /css/picus.css}. */
     static FoglioDiStile risorsa(String percorso) {
-        String completo = "static" + percorso;
-        try (InputStream dati = FoglioDiStile.class.getClassLoader().getResourceAsStream(completo)) {
-            if (dati == null) {
-                throw new IllegalArgumentException("Foglio di stile assente: " + completo);
-            }
-            return di(new String(dati.readAllBytes(), StandardCharsets.UTF_8));
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
+        return di(TemplateDiProva.risorsa("static" + percorso));
     }
 
-    /** Foglio dal suo testo, per esempio come lo serve l'applicazione su HTTP. */
+    /** Foglio dal suo testo. */
     static FoglioDiStile di(String css) {
         String pulito = COMMENTI.matcher(css).replaceAll("");
         List<Map.Entry<String, Map<String, String>>> regole = new ArrayList<>();

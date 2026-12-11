@@ -48,10 +48,10 @@ class TestataAccountInterceptorTest {
 
     private static final UUID ACCOUNT = UUID.fromString("2f4e6a8c-1b3d-4f5a-9c7e-0d2b4f6a8c1e");
 
+    private static final Object GESTORE = new Object();
+
     @Mock
     private PreferenzeAccount preferenze;
-
-    private static final Object GESTORE = new Object();
 
     private TestataAccountInterceptor intercettore;
     private MockHttpServletRequest richiesta;
@@ -73,11 +73,12 @@ class TestataAccountInterceptorTest {
 
         intercettore.postHandle(richiesta, risposta, GESTORE, vista);
 
-        assertThat(vista.getModel()).containsKey(TestataAccountInterceptor.ATTRIBUTO);
-        TestataAccount testata = (TestataAccount) vista.getModel().get("testataAccount");
-        assertThat(testata.nome()).isEqualTo("Banco Napoli");
-        assertThat(testata.tema()).isEqualTo("BANCO_ALIMENTARE");
-        assertThat(testata.aspetto()).isEqualTo("AUTOMATICO");
+        assertThat(vista.getModel().get(TestataAccountInterceptor.ATTRIBUTO))
+            .isInstanceOfSatisfying(TestataAccount.class, testata -> {
+                assertThat(testata.nome()).isEqualTo("Banco Napoli");
+                assertThat(testata.tema()).isEqualTo("BANCO_ALIMENTARE");
+                assertThat(testata.aspetto()).isEqualTo("AUTOMATICO");
+            });
         verify(preferenze).intestazione(ACCOUNT);
         verifyNoMoreInteractions(preferenze);
     }
@@ -161,7 +162,8 @@ class TestataAccountInterceptorTest {
 
         intercettore.postHandle(richiesta, risposta, GESTORE, vista);
 
-        assertThat(((TestataAccount) vista.getModel().get("testataAccount")).tema()).isEqualTo("BANCO_ALIMENTARE");
+        assertThat(vista.getModel().get(TestataAccountInterceptor.ATTRIBUTO)).isInstanceOfSatisfying(
+            TestataAccount.class, testata -> assertThat(testata.tema()).isEqualTo("BANCO_ALIMENTARE"));
     }
 
     @Test

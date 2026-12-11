@@ -1,16 +1,12 @@
 package it.unina.picus.utenze.web;
 
-import static it.unina.picus.utenze.web.MenuAccountDiProva.interni;
+import static it.unina.picus.utenze.web.DocumentoHtml.interni;
 import static it.unina.picus.utenze.web.MenuAccountDiProva.nomeRuolo;
 import static it.unina.picus.utenze.web.MenuAccountDiProva.pannello;
+import static it.unina.picus.utenze.web.MenuAccountDiProva.vociDelMenu;
 import static org.assertj.core.api.Assertions.assertThat;
 
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.UncheckedIOException;
-import java.nio.charset.StandardCharsets;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -26,14 +22,6 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
-import org.springframework.mock.web.MockHttpServletRequest;
-import org.springframework.mock.web.MockHttpServletResponse;
-import org.springframework.mock.web.MockServletContext;
-import org.thymeleaf.context.WebContext;
-import org.thymeleaf.spring6.SpringTemplateEngine;
-import org.thymeleaf.templatemode.TemplateMode;
-import org.thymeleaf.templateresolver.ClassLoaderTemplateResolver;
-import org.thymeleaf.web.servlet.JakartaServletWebApplication;
 
 import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.interno.applicazione.PreferenzeAccount.Intestazione;
@@ -58,7 +46,6 @@ import it.unina.picus.utenze.interno.dominio.TemaInterfaccia;
 @DisplayName("#381 Menu dell'account reso dal template")
 class MenuAccountTemplateTest {
 
-    private static final SpringTemplateEngine MOTORE = motore();
     private static final UUID ACCOUNT = UUID.fromString("7e5d3c1b-9a8f-4e6d-b2c0-1a3e5f7b9d2c");
     private static final Set<String> CONTROLLI_NATIVI = Set.of("a", "button", "input", "summary");
 
@@ -122,14 +109,7 @@ class MenuAccountTemplateTest {
         @EnumSource(RuoloUtente.class)
         @DisplayName("CA-01 Il menu ha, in ordine, la voce personale, Tema, Aspetto, Aiuto ed Esci")
         void ordineDelleVoci(RuoloUtente ruolo) {
-            DocumentoHtml menu = menuPredefinito(ruolo);
-
-            List<String> voci = interni(pannello(menu)).stream()
-                .filter(e -> e.hasAttribute("data-sezione") || "legend".equals(e.getElementName())
-                    || "summary".equals(e.getElementName()) || e.hasAttribute("data-esci"))
-                .map(DocumentoHtml::testo)
-                .toList();
-            assertThat(voci).containsExactly(TestataAccount.SezioneAccount.di(ruolo).etichetta(), "Tema", "Aspetto",
+            assertThat(vociDelMenu(menuPredefinito(ruolo))).containsExactly(TestataAccount.SezioneAccount.di(ruolo).etichetta(), "Tema", "Aspetto",
                 "Aiuto", "Esci");
         }
 
@@ -175,7 +155,7 @@ class MenuAccountTemplateTest {
             assertThat(voce.getAttributeValue("href")).isEqualTo(indirizzo);
             assertThat(DocumentoHtml.testo(voce)).isEqualTo(etichetta);
             assertThat(voce.hasAttribute("autofocus")).as("focus alla prima voce quando il menu si apre").isTrue();
-            assertThat(risorsa("templates/" + dashboard + ".html")).contains("id=\"" + sezione + "\"");
+            assertThat(TemplateDiProva.risorsa("templates/" + dashboard + ".html")).contains("id=\"" + sezione + "\"");
         }
 
         @ParameterizedTest(name = "{0}")
@@ -421,7 +401,7 @@ class MenuAccountTemplateTest {
                                       AspettoInterfaccia aspetto) {
         TestataAccount testata = TestataAccount.di(
             new Intestazione(ACCOUNT, "Caritas Napoli", ruolo, tema, aspetto, fotoVersione));
-        return DocumentoHtml.di(rendi(Map.of("testataAccount", testata)));
+        return DocumentoHtml.di(rendi(Map.of(TestataAccountInterceptor.ATTRIBUTO, testata)));
     }
 
     private static List<String> selezionati(DocumentoHtml menu, String nome) {
@@ -438,30 +418,6 @@ class MenuAccountTemplateTest {
     }
 
     private static String rendi(Map<String, Object> variabili) {
-        var servlet = new MockServletContext();
-        var scambio = JakartaServletWebApplication.buildApplication(servlet)
-            .buildExchange(new MockHttpServletRequest(servlet, "GET", "/banco/dashboard"),
-                new MockHttpServletResponse());
-        return MOTORE.process("fragments/azioni-testata", new WebContext(scambio, Locale.ITALIAN, variabili));
-    }
-
-    private static String risorsa(String percorso) {
-        try (InputStream dati = MenuAccountTemplateTest.class.getClassLoader().getResourceAsStream(percorso)) {
-            assertThat(dati).as(percorso).isNotNull();
-            return new String(dati.readAllBytes(), StandardCharsets.UTF_8);
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
-    }
-
-    private static SpringTemplateEngine motore() {
-        var risolutore = new ClassLoaderTemplateResolver();
-        risolutore.setPrefix("templates/");
-        risolutore.setSuffix(".html");
-        risolutore.setTemplateMode(TemplateMode.HTML);
-        risolutore.setCharacterEncoding("UTF-8");
-        var motore = new SpringTemplateEngine();
-        motore.setTemplateResolver(risolutore);
-        return motore;
+        return TemplateDiProva.rendi("fragments/azioni-testata", "/banco/dashboard", variabili);
     }
 }
