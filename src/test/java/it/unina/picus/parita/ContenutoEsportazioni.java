@@ -34,7 +34,7 @@ import tools.jackson.databind.node.ObjectNode;
 /**
  * Contenuto confrontabile dei file scaricati: per un file Excel le parti dell'archivio e il valore di ogni cella dei
  * fogli; per lo ZIP delle schede il nome di ogni voce e il contenuto del suo file Excel. Stili, larghezze e date delle
- * voci non contano. L'impronta SHA-256 dei byte resta nel risultato solo come informazione.
+ * voci non contano per il contenuto; l'impronta SHA-256 dei byte verifica che i file siano identici.
  */
 final class ContenutoEsportazioni {
 

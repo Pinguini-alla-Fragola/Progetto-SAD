@@ -45,13 +45,24 @@ class ConfrontoParitaTest {
     }
 
     @Test
-    @DisplayName("Campi aggiunti ammessi e impronta dei file non contano")
+    @DisplayName("I campi aggiunti ammessi non contano")
     void differenzeAmmesse() {
         RisultatoParita servizio = risultato("{\"anagrafica\":null,\"anagraficaDisponibile\":true}",
-                "{\"codice\":\"CONFLICT\",\"schedaRegistrata\":{\"id\":\"<id-1>\"}}", "impronta-del-servizio");
-        RisultatoParita locale = risultato("{\"anagrafica\":null}", "{\"codice\":\"CONFLICT\"}", "impronta-locale");
+                "{\"codice\":\"CONFLICT\",\"schedaRegistrata\":{\"id\":\"<id-1>\"}}", "stessa-impronta");
+        RisultatoParita locale = risultato("{\"anagrafica\":null}", "{\"codice\":\"CONFLICT\"}", "stessa-impronta");
 
         assertThatCode(() -> ConfrontoParita.verifica(locale, servizio)).doesNotThrowAnyException();
+    }
+
+    @Test
+    @DisplayName("Un file con gli stessi valori ma byte diversi non è alla pari")
+    void fileByteDiversi() {
+        RisultatoParita servizio = risultato("{}", "{}", "impronta-del-servizio");
+        RisultatoParita locale = risultato("{}", "{}", "impronta-locale");
+
+        assertThatThrownBy(() -> ConfrontoParita.verifica(locale, servizio))
+                .hasMessageContaining("Primo passo diverso: n. 3 «file»")
+                .hasMessageContaining("impronta-locale");
     }
 
     @Test

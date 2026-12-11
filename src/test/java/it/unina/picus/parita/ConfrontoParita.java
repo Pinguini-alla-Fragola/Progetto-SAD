@@ -11,15 +11,14 @@ import tools.jackson.databind.node.ObjectNode;
 /**
  * Confronta il risultato del servizio con quello del percorso locale e fallisce al primo passo diverso, mostrando
  * entrambi i valori. Prima toglie da entrambi solo le differenze ammesse da CONTRATTI §8 ({@code anagraficaDisponibile},
- * {@code verificaCompletezza}, {@code schedaRegistrata} nelle risposte 409) e l'impronta dei file scaricati, che è solo
- * informativa: dei file conta il contenuto.
+ * {@code verificaCompletezza}, {@code schedaRegistrata} nelle risposte 409). I file scaricati devono coincidere byte per
+ * byte (impronta SHA-256), come chiede §8; il contenuto delle celle resta nel rapporto per capire dove differiscono.
  */
 final class ConfrontoParita {
 
     /** Campi che il servizio può aggiungere alle risposte (CONTRATTI §8). */
     static final Set<String> CAMPI_AMMESSI = Set.of("anagraficaDisponibile", "verificaCompletezza",
             "schedaRegistrata");
-    private static final String IMPRONTA = "impronta";
 
     private ConfrontoParita() {
     }
@@ -68,7 +67,7 @@ final class ConfrontoParita {
 
     /**
      * @param nodo passo o parte di un passo
-     * @return una copia senza i campi ammessi e senza l'impronta dei file
+     * @return una copia senza i campi ammessi
      */
     static JsonNode senzaDifferenzeAmmesse(JsonNode nodo) {
         JsonNode copia = nodo.deepCopy();
@@ -79,7 +78,6 @@ final class ConfrontoParita {
     private static void togli(JsonNode nodo) {
         if (nodo instanceof ObjectNode oggetto) {
             oggetto.remove(CAMPI_AMMESSI);
-            oggetto.remove(IMPRONTA);
             oggetto.forEach(ConfrontoParita::togli);
         } else if (nodo instanceof ArrayNode elenco) {
             elenco.forEach(ConfrontoParita::togli);
