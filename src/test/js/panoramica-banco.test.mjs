@@ -95,12 +95,13 @@ test('la panoramica rilegge i segnali solo sullo schermo; nascosta si rilegge tu
 
     gestori.get('richieste')();
     gestori.get('comunicazioni')();
-    assert.deepEqual(riletture, [['pan-stati', 'pan-lista'], ['pan-comunicazioni']]);
+    gestori.get('utenze')();
+    assert.deepEqual(riletture, [['pan-stati', 'pan-lista'], ['pan-comunicazioni'], ['pan-utenze']]);
 
     panoramica.hidden = true;
     gestori.get('richieste')();
-    gestori.get('richieste')();
-    assert.equal(riletture.length, 2, 'nascosta non legge');
+    gestori.get('utenze')();
+    assert.equal(riletture.length, 3, 'nascosta non legge');
     pubblica(EVENTI.SEZIONE_MOSTRATA, { pannello: altra }, documento);
     assert.equal(complete, 0);
 
@@ -147,4 +148,52 @@ test('chi passa a un altro riquadro durante la rilettura automatica resta su que
     consegna();
     await lettura;
     assert.equal(document.activeElement, riquadro(1), 'il fuoco resta su «Presa in carico», scelto durante l’attesa');
+});
+
+test('la card «Account» legge i conteggi di tutti gli account senza aspettare la scheda Utenze', async t => {
+    const parti = Object.fromEntries(['panoramica', 'pan-utenze'].map(id => [id, new NodoFinto('div', { id })]));
+    const body = new NodoFinto('body');
+    sostituisciGlobale(t, 'document', {
+        activeElement: body, body, createElement: creaElemento, getElementById: id => parti[id] ?? null
+    });
+    const lette = [];
+    t.mock.method(globalThis, 'fetch', async indirizzo => {
+        lette.push(String(indirizzo));
+        return Response.json({
+            elementi: [{ id: 'a1' }], pagina: 0, dimensione: 1, totale: 516,
+            perStato: { ATTIVO: 513, IN_ATTESA_DI_ATTIVAZIONE: 2, REVOCATO: 1 }
+        });
+    });
+    const gestori = new Map();
+    seguiPanoramica(parti.panoramica, {
+        documento: new EventTarget(),
+        segui: (argomento, aggiorna) => gestori.set(argomento, aggiorna)
+    });
+
+    await gestori.get('utenze')({ automatica: true });
+
+    assert.deepEqual(lette, ['/api/utenze/account?pagina=0&dimensione=1'], 'una pagina di una voce basta per i conteggi');
+    const voci = parti['pan-utenze'].children;
+    assert.deepEqual(voci.map(voce => voce.dataset.stato), ['ATTIVO', 'IN_ATTESA_DI_ATTIVAZIONE', 'REVOCATO']);
+    assert.deepEqual(voci.map(voce => voce.querySelector('dt').textContent),
+        ['Attivi', 'In attesa di attivazione', 'Revocati']);
+    assert.deepEqual(voci.map(voce => voce.querySelector('dd').textContent), ['513', '2', '1']);
+});
+
+test('uno stato senza account vale 0', async t => {
+    const parti = Object.fromEntries(['panoramica', 'pan-utenze'].map(id => [id, new NodoFinto('div', { id })]));
+    const body = new NodoFinto('body');
+    sostituisciGlobale(t, 'document', {
+        activeElement: body, body, createElement: creaElemento, getElementById: id => parti[id] ?? null
+    });
+    t.mock.method(globalThis, 'fetch', async () => Response.json({ elementi: [], perStato: { ATTIVO: 4 } }));
+    const gestori = new Map();
+    seguiPanoramica(parti.panoramica, {
+        documento: new EventTarget(),
+        segui: (argomento, aggiorna) => gestori.set(argomento, aggiorna)
+    });
+
+    await gestori.get('utenze')({ automatica: true });
+
+    assert.deepEqual(parti['pan-utenze'].children.map(voce => voce.querySelector('dd').textContent), ['4', '0', '0']);
 });

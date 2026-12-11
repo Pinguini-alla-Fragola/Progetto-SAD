@@ -577,6 +577,8 @@ test('i destinatari sono un solo elenco di OPT e operatori, con tipo e comune, n
     assert.equal(elenco.conteggio(), 'Nessuno selezionato');
     assert.equal(elenco.togli.hidden, true);
     assert.ok(chiamate.some(({ url }) => url === '/api/comunicazioni/destinatari'), 'un solo elenco per tutti i tipi');
+    assert.equal(elenco.riquadro.querySelector('select[data-filter="comune"]')?.dataset.campoComune, '',
+        'il comune ha già il campo con la ricerca: il menu a tendina delle altre scelte non lo prende');
 });
 
 test('una comunicazione a OPT e operatori scelti a mano parte come gruppo misto', async t => {
