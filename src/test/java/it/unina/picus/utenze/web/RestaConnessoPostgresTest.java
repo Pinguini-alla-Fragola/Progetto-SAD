@@ -135,6 +135,51 @@ class RestaConnessoPostgresTest {
         assertThat(riapri(cookie).getResponse().getRedirectedUrl()).isEqualTo("/opt/dashboard");
     }
 
+    @ParameterizedTest(name = "pagina aperta prima dell''aggiornamento, restaConnesso={0}")
+    @ValueSource(booleans = {true, false})
+    @DisplayName("Una pagina di accesso aperta prima dell'aggiornamento invia ancora restaConnesso: la passkey entra")
+    void passkeyDaPaginaPrecedente(boolean scelta) throws Exception {
+        Account account = client.nuovoAccount("OPT");
+        AutenticatoreVirtuale dispositivo = client.nuovoAutenticatore();
+        client.registra(client.accediConPassword(account), dispositivo, "Telefono");
+        MockHttpSession anonima = new MockHttpSession();
+        String corpo = conCampo(dispositivo.firma(client.opzioniAccessoValide(anonima)), "\"restaConnesso\": " + scelta);
+
+        MvcResult esito = conPasskey(anonima, null, corpo);
+
+        assertThat(esito.getResponse().getStatus()).isEqualTo(204);
+        assertThat(cookieDispositivo(esito)).as("il dispositivo resta connesso qualunque fosse la scelta").isNotNull();
+    }
+
+    @Test
+    @DisplayName("L'accesso con passkey rifiuta ancora i campi estranei al contratto")
+    void passkeyConCampoEstraneo() throws Exception {
+        Account account = client.nuovoAccount("OPT");
+        AutenticatoreVirtuale dispositivo = client.nuovoAutenticatore();
+        client.registra(client.accediConPassword(account), dispositivo, "Telefono");
+        MockHttpSession anonima = new MockHttpSession();
+        String corpo = conCampo(dispositivo.firma(client.opzioniAccessoValide(anonima)), "\"ricordami\": true");
+
+        MvcResult esito = conPasskey(anonima, null, corpo);
+
+        assertThat(esito.getResponse().getStatus()).isEqualTo(400);
+        assertThat(cookieDispositivo(esito)).isNull();
+    }
+
+    @Test
+    @DisplayName("Anche il login JSON accetta il restaConnesso inviato da una pagina aperta prima dell'aggiornamento")
+    void jsonDaPaginaPrecedente() throws Exception {
+        Account account = client.nuovoAccount("OPERATORE");
+
+        MvcResult esito = mvc.perform(post("/api/auth/login").with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"email\": \"" + account.email() + "\", \"password\": \"" + PASSWORD
+                        + "\", \"restaConnesso\": false}"))
+                .andReturn();
+
+        assertThat(esito.getResponse().getStatus()).isEqualTo(204);
+        assertThat(cookieDispositivo(esito)).isNotNull();
+    }
+
     @Test
     @DisplayName("Un nuovo accesso dallo stesso browser sostituisce il dispositivo: il cookie di prima non vale più")
     void nuovoAccessoSostituisceIlDispositivo() throws Exception {
@@ -490,6 +535,11 @@ class RestaConnessoPostgresTest {
         return mvc.perform(post("/api/auth/login").with(csrf()).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"email\": \"" + account.email() + "\", \"password\": \"" + PASSWORD + "\"}"))
                 .andReturn();
+    }
+
+    /** Aggiunge un campo al corpo JSON della passkey, come lo inviava la pagina di accesso di #536. */
+    private static String conCampo(String corpo, String campo) {
+        return corpo.substring(0, corpo.lastIndexOf('}')) + ", " + campo + "}";
     }
 
     private MvcResult conPasskey(MockHttpSession sessione, Cookie cookie, String corpo) throws Exception {
