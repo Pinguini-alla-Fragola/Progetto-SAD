@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { ErroreHttp } from '../../main/resources/static/js/area-client.js';
 import {
     aBase64Url, daBase64Url, opzioniAccesso, opzioniCreazione, credenzialeJson, messaggioPasskey, elencoPasskey,
-    accediConPasskey, registraPasskey, rimuoviPasskey, rinominaPasskey, PasskeyNonRiconosciuta
+    accediConPasskey, corpoAccesso, registraPasskey, rimuoviPasskey, rinominaPasskey, PasskeyNonRiconosciuta
 } from '../../main/resources/static/js/passkey.js';
 
 const byte = (...valori) => Uint8Array.from(valori).buffer;
@@ -117,6 +117,14 @@ test('accesso: opzioni con CSRF, cerimonia del browser e verifica sul server', a
     assert.equal(opzioni.headers['X-CSRF-TOKEN'], 'csrf');
     assert.equal(verifica.url, '/api/auth/passkey/accesso');
     assert.equal(verifica.corpo.credenziale.response.userHandle, 'Bg');
+});
+
+test('il corpo dell’accesso porta restaConnesso solo se l’utente l’ha scelto', () => {
+    const credenziale = { id: 'c' };
+    assert.deepEqual(corpoAccesso(credenziale, true), { credenziale, restaConnesso: true });
+    assert.deepEqual(corpoAccesso(credenziale, false), { credenziale });
+    assert.deepEqual(corpoAccesso(credenziale), { credenziale });
+    assert.deepEqual(corpoAccesso(credenziale, 'on'), { credenziale }, 'solo il booleano vero conta');
 });
 
 test('accesso partito da una pagina protetta: il server indica la pagina da riaprire', async t => {

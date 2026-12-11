@@ -49,23 +49,27 @@ const ORIGINE = 'https://picus.test';
 const byte = (...valori) => Uint8Array.from(valori).buffer;
 
 /** Pagina di accesso con la passkey disponibile: il browser firma e il server risponde come indicato. */
-async function accediConPasskey(t, { hash = '', rispostaAccesso }) {
+async function accediConPasskey(t, { hash = '', rispostaAccesso, restaConnesso, corpi = [] }) {
     const aperte = [];
     const pagina = await avviaPaginaLogin(t, {
         conConferma: false,
         altriElementi: {
             btnPasskey: new Elemento(),
-            'esito-passkey': new Elemento({ classList: { toggle() {} } })
+            'esito-passkey': new Elemento({ classList: { toggle() {} } }),
+            ...(restaConnesso === undefined ? {} : { restaConnesso: new Elemento({ checked: restaConnesso }) })
         },
         altriGlobali: {
             location: { hash, origin: ORIGINE, assign: url => aperte.push(url) },
             PublicKeyCredential: function PublicKeyCredential() {},
             navigator: { credentials: { get: async () => ({ id: 'c', rawId: byte(1), type: 'public-key',
                 response: { authenticatorData: byte(4), clientDataJSON: byte(3), signature: byte(5), userHandle: null } }) } },
-            fetch: async url => {
+            fetch: async (url, opzioni) => {
                 if (url === '/api/auth/csrf') return Response.json({ headerName: 'X-CSRF-TOKEN', token: 'csrf' });
                 if (url === '/api/auth/passkey/opzioni') return Response.json({ publicKey: { challenge: 'AQ' } });
-                if (url === '/api/auth/passkey/accesso') return rispostaAccesso();
+                if (url === '/api/auth/passkey/accesso') {
+                    corpi.push(JSON.parse(opzioni.body));
+                    return rispostaAccesso();
+                }
                 return new Response(null, { status: 404 });
             }
         }
@@ -102,6 +106,26 @@ test('senza una pagina da riprendere la passkey apre la dashboard con la sezione
     const aperte = await accediConPasskey(t, { hash: '#comunicazioni', rispostaAccesso: () => new Response(null, { status: 204 }) });
 
     assert.deepEqual(aperte, [`${ORIGINE}/#comunicazioni`]);
+});
+
+test('«Resta connesso su questo dispositivo» spuntato arriva al server con l’accesso con passkey', async t => {
+    const corpi = [];
+    await accediConPasskey(t, { restaConnesso: true, corpi, rispostaAccesso: () => new Response(null, { status: 204 }) });
+
+    assert.equal(corpi.length, 1);
+    assert.equal(corpi[0].restaConnesso, true);
+    assert.equal(typeof corpi[0].credenziale, 'object');
+});
+
+test('senza la spunta, o senza la casella nella pagina, l’accesso con passkey non chiede di restare connessi', async t => {
+    for (const restaConnesso of [false, undefined]) {
+        const corpi = [];
+        await t.test(`casella: ${restaConnesso}`, async st => {
+            await accediConPasskey(st, { restaConnesso, corpi, rispostaAccesso: () => new Response(null, { status: 204 }) });
+        });
+        assert.equal(corpi.length, 1);
+        assert.equal('restaConnesso' in corpi[0], false);
+    }
 });
 
 test('la pagina da riprendere resta su PICUS: un altro indirizzo o uno illeggibile porta alla dashboard', async t => {
