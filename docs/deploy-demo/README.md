@@ -151,18 +151,18 @@ L'app Android usa le passkey della demo solo se il sito la riconosce. Dopo il pr
 
 ### Notifiche push dell'app Android
 
-PICUS invia le notifiche della campanella all'app Android con Firebase Cloud Messaging. La chiave JSON dell'account di servizio Firebase è segreta: si copia solo sul VPS, mai nel repository o in chat. La cartella `/opt/picus-demo/segreti` è montata in sola lettura nella webapp come `/run/picus-segreti`.
+PICUS invia le notifiche della campanella all'app Android con Firebase Cloud Messaging. La chiave JSON dell'account di servizio Firebase è segreta: si copia solo sul VPS, mai nel repository o in chat. La cartella `/opt/picus-demo/segreti` è montata in sola lettura nella webapp come `/run/picus-segreti`. La webapp gira con UID 10001 e gruppo root (l'immagine non ha un utente 10001), quindi cartella e file appartengono all'UID 10001 e nessun altro, tranne root sul VPS, può leggerli.
 
 ```sh
-install -d -m 0750 -o root -g 10001 /opt/picus-demo/segreti
-install -m 0440 -o root -g 10001 chiave-firebase.json /opt/picus-demo/segreti/firebase.json
+install -d -m 0500 -o 10001 -g 10001 /opt/picus-demo/segreti
+install -m 0400 -o 10001 -g 10001 chiave-firebase.json /opt/picus-demo/segreti/firebase.json
 rm chiave-firebase.json
 echo 'PICUS_FIREBASE_CREDENZIALI=/run/picus-segreti/firebase.json' >> /opt/picus-demo/runtime.env
 /opt/picus-demo/compose up -d --no-deps picus-webapp
 /opt/picus-demo/compose logs --tail=50 picus-webapp | grep -i firebase
 ```
 
-La webapp deve raggiungere `oauth2.googleapis.com` e `fcm.googleapis.com` in HTTPS. Senza la variabile, o con un file illeggibile, la webapp parte lo stesso e lo scrive nel log; le notifiche restano nella campanella. Per revocare la chiave si elimina dalla console Google Cloud e si toglie il file.
+Il collaudo del deploy avvia la webapp su una copia del database con `PICUS_FIREBASE_CREDENZIALI` vuota, così non invia notifiche ai dispositivi reali. La webapp deve raggiungere `oauth2.googleapis.com` e `fcm.googleapis.com` in HTTPS. Senza la variabile, o con un file illeggibile, la webapp parte lo stesso e lo scrive nel log; le notifiche restano nella campanella. Per revocare la chiave si elimina dalla console Google Cloud e si toglie il file.
 
 ### Indirizzi delle sedi con Photon
 
