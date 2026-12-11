@@ -7,7 +7,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { NodoFinto } from './supporto/dom-finto.mjs';
 import {
-    NOME_MANCANTE, collegaPasskeyAccount, descriviPasskey
+    NOME_MANCANTE, collegaPasskeyAccount, collegaPasskeyDellaPagina, descriviPasskey
 } from '../../main/resources/static/js/passkey-account.js';
 
 const ELENCO = '/api/utenze/passkey';
@@ -127,6 +127,16 @@ function pagina(t, { inLinea = false, passkey = [] } = {}) {
 }
 
 const PORTATILE = { id: 'p1', etichetta: 'Portatile', creataIl: '2026-12-02T09:00:00Z', ultimoUsoIl: null };
+
+test('l’avvio della dashboard collega ogni sezione delle passkey della pagina; importare il modulo non fa nulla',
+    async t => {
+        const p = pagina(t, { passkey: [PORTATILE] });
+        assert.equal(p.lista.children.length, 0, 'il modulo è già importato e la sezione non è collegata');
+
+        collegaPasskeyDellaPagina({ querySelectorAll: selettore => (selettore === '[data-passkey-account]' ? [p.sezione] : []) });
+        for (let giro = 0; giro < 10; giro++) await new Promise(setImmediate);
+        assert.equal(p.lista.children.length, 1);
+    });
 
 test('l’elenco mostra nome, descrizione e le azioni Rinomina ed Elimina per ogni passkey', async t => {
     const p = pagina(t, { passkey: [PORTATILE] });

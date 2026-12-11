@@ -225,7 +225,7 @@ test('la password giusta apre le impostazioni e da lì ogni richiesta porta la c
     assert.deepEqual(pagina.chiamate.at(-1), {
         metodo: 'POST', url: `${URL_SBLOCCO}/password`, corpo: { password: PASSWORD }, chiave: null, keepalive: false
     });
-    assert.deepEqual(await api(REGOLE), { correzioniAbilitate: false });
+    assert.deepEqual(await api(REGOLE, { sblocco: true }), { correzioniAbilitate: false });
     assert.equal(pagina.chiamate.at(-1).chiave, 'chiave-1');
 });
 
@@ -244,7 +244,7 @@ test('uscire dalla sezione richiude, annulla la chiave sul server e smette di ma
     assert.deepEqual(annullamento, { metodo: 'DELETE', url: URL_SBLOCCO, corpo: undefined, chiave: 'chiave-1', keepalive: false });
     assert.equal(server.stato.chiave, null);
 
-    await assert.rejects(api(REGOLE), { codice: 'IMPOSTAZIONI_BLOCCATE' });
+    await assert.rejects(api(REGOLE, { sblocco: true }), { codice: 'IMPOSTAZIONI_BLOCCATE' });
     assert.equal(pagina.chiamate.at(-1).chiave, null);
     assert.equal(pagina.esito.textContent, '', 'al ritorno il pannello è pulito, senza messaggi di errore');
 });
@@ -291,7 +291,7 @@ test('il 403 dopo lo sblocco riporta il pannello; il nuovo sblocco riprende dal 
     // Un'altra scheda apre le impostazioni: la chiave di questa non vale più.
     server.stato.chiave = 'chiave-di-un-altra-scheda';
     pagina.salva.focus();
-    await assert.rejects(api(REGOLE), { stato: 403 });
+    await assert.rejects(api(REGOLE, { sblocco: true }), { stato: 403 });
     pagina.esitoRegole.textContent = `Salvataggio non riuscito. ${BLOCCATE}`;
     await pagina.asincrono();
 
@@ -313,7 +313,7 @@ test('il 403 tardivo di una richiesta partita prima dello sblocco non richiude l
     server.risposte[`GET ${REGOLE}`] = () => lenta.risposta;
     const pagina = paginaSblocco(t, server);
     pagina.collega();
-    const vecchia = api(REGOLE).catch(causa => causa);
+    const vecchia = api(REGOLE, { sblocco: true }).catch(causa => causa);
     await pagina.asincrono();
     delete server.risposte[`GET ${REGOLE}`];
     await pagina.sblocca();
@@ -340,7 +340,7 @@ test('uno sblocco che risponde dopo l’uscita dalla sezione si annulla subito e
     await pagina.asincrono();
     assert.equal(pagina.contenuto.hidden, true);
     assert.deepEqual(pagina.chiamate.filter(({ metodo }) => metodo === 'DELETE').map(({ chiave }) => chiave), ['chiave-tardiva']);
-    await assert.rejects(api(REGOLE), { stato: 403 });
+    await assert.rejects(api(REGOLE, { sblocco: true }), { stato: 403 });
     assert.equal(pagina.chiamate.at(-1).chiave, null, 'la chiave tardiva non parte con le richieste');
     assert.equal(pagina.campo.value, '');
 });
@@ -370,7 +370,7 @@ test('uno sblocco partito prima di uscire e tornare non apre la nuova apertura: 
     assert.equal(pagina.pannello.hidden, false);
     assert.equal(sbloccate.length, 0, 'i moduli delle impostazioni non leggono nulla');
     assert.deepEqual(pagina.chiamate.filter(({ metodo }) => metodo === 'DELETE').map(({ chiave }) => chiave), ['chiave-tardiva']);
-    await assert.rejects(api(REGOLE), { stato: 403 });
+    await assert.rejects(api(REGOLE, { sblocco: true }), { stato: 403 });
     assert.equal(pagina.chiamate.at(-1).chiave, null, 'la chiave tardiva non parte con le richieste');
 });
 
@@ -412,7 +412,7 @@ test('nella nuova apertura vale il nuovo sblocco: il tentativo vecchio non mostr
     assert.equal(pagina.esito.textContent, '');
     assert.equal(pagina.campo.getAttribute('aria-invalid'), null);
     assert.equal(pagina.conferma.disabled, false);
-    assert.deepEqual(await api(REGOLE), { correzioniAbilitate: false });
+    assert.deepEqual(await api(REGOLE, { sblocco: true }), { correzioniAbilitate: false });
     assert.equal(pagina.chiamate.at(-1).chiave, 'chiave-1');
 });
 

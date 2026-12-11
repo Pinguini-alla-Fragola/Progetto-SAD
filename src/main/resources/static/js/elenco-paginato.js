@@ -1,6 +1,7 @@
 import { api, ErroreHttp } from './area-client.js';
-import { ultimaRichiesta } from './elenco-comunicazioni.js';
-import { el } from './dom.js';
+import { LetturaRecente } from './lettura-recente.js';
+import { leggiStato, salvaStato } from './list-state.js';
+import { el, pulsante } from './dom.js';
 import { azioneInCorso, chiaveRiga, focusNelleRighe, ripristinaFocusRighe } from './focus-righe.js';
 
 /** Elementi per pagina chiesti da chi legge un elenco intero, il massimo che il server accetta. */
@@ -14,13 +15,6 @@ const MESSAGGIO_RETE = 'Connessione interrotta. Riprova a caricare l’elenco.';
 const DATA = /^\d{4}-\d{2}-\d{2}$/;
 /** Mentre un'azione di una riga è in corso la rilettura automatica riprova dopo questa attesa. */
 export const ATTESA_AZIONE_MS = 1_000;
-
-function pulsante(testo, azione) {
-    const nodo = el('button', testo, 'btn btn-secondary btn-sm');
-    nodo.type = 'button';
-    nodo.addEventListener('click', azione);
-    return nodo;
-}
 
 function opzione(testo, valore) {
     const nodo = el('option', testo);
@@ -81,12 +75,6 @@ class FiltroPillole {
             numero.textContent = valore != null && valore !== '' && Number.isFinite(Number(valore)) ? String(valore) : '';
         }
     }
-}
-
-function leggiStato(chiave) {
-    if (!chiave) return null;
-    try { return JSON.parse(sessionStorage.getItem(chiave)); }
-    catch { return null; }
 }
 
 /**
@@ -151,8 +139,9 @@ function identita(elemento) {
  * grafiche delle liste lette in una volta.
  *
  * La funzione {@code leggi} riceve i parametri e restituisce {@code { righe, pagina, dimensione, totale }}, con le
- * righe già pronte da mostrare; come secondo argomento riceve {@code { automatica }}, da passare alle chiamate
- * all'API delle riletture che la pagina fa da sola (#441). Con {@code periodo} l'elenco aggiunge le date «Dal» e
+ * righe già pronte da mostrare; come secondo argomento riceve {@code { automatica, signal }}, da passare alle chiamate
+ * all'API: {@code automatica} marca le riletture che la pagina fa da sola (#441), {@code signal} annulla la lettura
+ * quando un'altra più recente prende il suo posto. Con {@code periodo} l'elenco aggiunge le date «Dal» e
  * «Al», inviate come {@code dal} e {@code al} nella forma {@code 2026-03-14}. La funzione facoltativa
  * {@code primaDiMostrare} riceve la stessa pagina solo quando viene davvero mostrata, con le stesse opzioni della
  * lettura: una risposta arrivata dopo una richiesta più recente si scarta senza chiamarla.
@@ -160,13 +149,15 @@ function identita(elemento) {
  * Un filtro con {@code pillole: true} si mostra come fila di pulsanti sotto la ricerca invece che come select; i
  * conteggi delle sue voci si scrivono con {@link ElencoPaginato#conteggiFiltro}. La funzione facoltativa
  * {@code chiave} riconosce una riga tra due letture, per riportarci il focus dopo {@link ElencoPaginato#aggiorna}.
+ * Con pochi elementi e nessun filtro ricerca e filtri si nascondono; {@code sogliaStrumenti} dice quanti (0: sempre
+ * in vista).
  */
 export class ElencoPaginato {
 
     constructor(contenitore, {
         leggi, cercaEtichetta = 'Cerca nell’elenco', segnaposto = 'Nome o parola chiave', filtri = [], ordine = null,
         colonne = [], nomi = ['risultato', 'risultati'], vuoto = 'Nessun elemento disponibile.', chiaveStato = null,
-        primaDiMostrare = null, periodo = false, chiave = chiaveRiga
+        primaDiMostrare = null, periodo = false, chiave = chiaveRiga, sogliaStrumenti = SOGLIA_STRUMENTI
     }) {
         this.contenitore = contenitore;
         this.chiave = chiave;
@@ -175,8 +166,9 @@ export class ElencoPaginato {
         this.nomi = nomi;
         this.testoVuoto = vuoto;
         this.chiaveStato = chiaveStato;
+        this.sogliaStrumenti = sogliaStrumenti;
         this.pagina = 0;
-        this.nuovaRichiesta = ultimaRichiesta();
+        this.letture = new LetturaRecente();
         this.costruisci({ cercaEtichetta, segnaposto, filtri, ordine, colonne, periodo });
         this.ripristina();
         this.segnaOrdine();
@@ -388,14 +380,11 @@ export class ElencoPaginato {
     }
 
     salva() {
-        if (!this.chiaveStato) return;
-        try {
-            sessionStorage.setItem(this.chiaveStato, JSON.stringify({
-                testo: this.ricerca.value, pagina: this.pagina, ordine: this.ordine?.value,
-                filtri: Object.fromEntries([...this.filtri].map(([chiave, scelta]) => [chiave, scelta.value])),
-                date: Object.fromEntries([...this.date].map(([chiave, data]) => [chiave, data.value]))
-            }));
-        } catch { /* Stato di sessione facoltativo. */ }
+        salvaStato(this.chiaveStato, {
+            testo: this.ricerca.value, pagina: this.pagina, ordine: this.ordine?.value,
+            filtri: Object.fromEntries([...this.filtri].map(([chiave, scelta]) => [chiave, scelta.value])),
+            date: Object.fromEntries([...this.date].map(([chiave, data]) => [chiave, data.value]))
+        });
     }
 
     get filtrato() {
@@ -432,26 +421,33 @@ export class ElencoPaginato {
     }
 
     /**
-     * Chiede la pagina corrente; se nel frattempo è partita un'altra richiesta, questa risposta si scarta. Una
-     * rilettura non riuscita lascia l'elenco com'è e rilancia l'errore. {@code automatica} arriva a {@code leggi} e a
-     * {@code primaDiMostrare}: la lettura è una di quelle che la pagina fa da sola (#441). {@code primaDelRidisegno} si
-     * chiama quando la risposta è arrivata, subito prima di mostrarla.
+     * Chiede la pagina corrente; se nel frattempo è partita un'altra richiesta, questa si annulla e la sua risposta, o
+     * il suo errore, si scarta. Una rilettura non riuscita lascia l'elenco com'è e rilancia l'errore. {@code automatica}
+     * arriva a {@code leggi} e a {@code primaDiMostrare}: la lettura è una di quelle che la pagina fa da sola (#441).
+     * {@code primaDelRidisegno} si chiama quando la risposta è arrivata, subito prima di mostrarla. Con
+     * {@code rilancia} l'errore, dopo essere stato mostrato, torna a chi chiama: gli aggiornamenti automatici ripetono
+     * così la lettura al ritorno sulla scheda.
      */
-    async carica(fuocoRiepilogo = false, { rilettura = false, automatica = false, primaDelRidisegno = null } = {}) {
-        const attuale = this.nuovaRichiesta();
+    async carica(fuocoRiepilogo = false,
+        { rilettura = false, automatica = false, rilancia = false, primaDelRidisegno = null } = {}) {
+        const lettura = this.letture.avvia();
         this.contenitore.setAttribute('aria-busy', 'true');
         try {
-            const risposta = await this.leggi(this.parametri(), { automatica });
-            if (attuale()) {
-                primaDelRidisegno?.();
-                this.mostra(risposta, fuocoRiepilogo, { automatica });
-            }
+            const risposta = await this.leggi(this.parametri(), { automatica, signal: lettura.signal });
+            if (!lettura.attuale()) return;
+            primaDelRidisegno?.();
+            this.mostra(risposta, fuocoRiepilogo, { automatica });
         } catch (causa) {
-            if (rilettura) throw causa;
-            if (attuale()) this.mostraProblema(causa);
+            if (lettura.attuale()) this.nonRiuscita(causa, { rilettura, rilancia });
         } finally {
-            if (attuale()) this.contenitore.setAttribute('aria-busy', 'false');
+            if (lettura.attuale()) this.contenitore.setAttribute('aria-busy', 'false');
         }
+    }
+
+    /** Una rilettura lascia l'elenco com'è, le altre letture mostrano il problema; l'errore torna se richiesto. */
+    nonRiuscita(causa, { rilettura, rilancia }) {
+        if (!rilettura) this.mostraProblema(causa);
+        if (rilettura || rilancia) throw causa;
     }
 
     /**
@@ -505,7 +501,7 @@ export class ElencoPaginato {
             ? (pagineTotali > 1 ? `${primo}–${primo + righe.length - 1} di ${conteggio}` : conteggio)
             : '';
         if (this.conteggio) this.conteggio.textContent = String(totale);
-        this.strumenti.hidden = !filtrato && totale <= SOGLIA_STRUMENTI;
+        this.strumenti.hidden = !filtrato && totale <= this.sogliaStrumenti;
         // Con meno di due elementi non c'è nulla da ordinare.
         if (this.segmentiOrdine) this.segmentiOrdine.hidden = totale < 2;
         this.segnaOrdine();

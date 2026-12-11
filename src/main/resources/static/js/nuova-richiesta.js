@@ -1,4 +1,5 @@
 import { api } from './area-client.js';
+import { LetturaRecente, annullata } from './lettura-recente.js';
 import { registraErrore } from './registro-errori.js';
 
 const RIFERIMENTO_ALTERATO = 'Il riferimento di un invio precedente non è leggibile. Controlla in «Le mie richieste» se è '
@@ -22,278 +23,389 @@ const riferimentoValido = rif => rif !== null && typeof rif === 'object'
     && typeof rif.impronta === 'string' && /^[0-9a-f]{64}$/.test(rif.impronta) && typeof rif.attivo === 'boolean';
 
 /**
- * Modulo della nuova richiesta. Un invio senza risposta si ripete con lo stesso riferimento, che resta nella memoria
- * della scheda, così il server non registra due volte la stessa richiesta.
+ * I riferimenti degli invii salvati nella memoria della scheda, per utente. Conserva solo chiave e impronta: la
+ * descrizione non viene salvata nel browser.
  */
-export function avviaNuovaRichiesta(form = document.getElementById('richiestaForm')) {
-    if (!form) return;
-    const campi = document.getElementById('campi-invio');
-    const button = document.getElementById('btnInvia');
-    const errore = document.getElementById('errore-invio');
-    const incerto = document.getElementById('invio-incerto');
-    const nuovo = document.getElementById('nuovo-invio');
-    const precedenti = document.getElementById('invii-precedenti');
-    const campoNucleo = document.getElementById('campo-persone-nucleo');
-    const personeNucleo = form.elements.namedItem('personeNucleo');
-    const descrizione = form.elements.description;
-    const avvisoDescrizione = document.getElementById('descrizione-sospesa');
-    // Il conteggio vale solo per un nucleo: per una persona il campo sparisce e, disattivato, non blocca la validazione.
-    const mostraNucleo = () => {
-        const nucleo = form.elements.tipoDestinatario.value === 'NUCLEO';
-        campoNucleo.hidden = !nucleo;
-        if (personeNucleo) personeNucleo.disabled = !nucleo;
-    };
-    form.addEventListener('change', event => {
-        if (event.target.name === 'tipoDestinatario') mostraNucleo();
-    });
-    form.addEventListener('reset', () => queueMicrotask(mostraNucleo));
-    mostraNucleo();
-    // Stessa regola e stesso testo del server: un valore non intero o minore di 1 non parte.
-    const conteggioNonValido = () => {
-        if (!personeNucleo || personeNucleo.disabled) return false;
-        if (personeNucleo.validity?.badInput) return true;
-        if (personeNucleo.value === '') return false;
-        const numero = Number(personeNucleo.value);
-        return !Number.isInteger(numero) || numero < 1 || numero > MASSIMO_INTERO;
-    };
-    const segnalaNucleo = () => {
-        document.getElementById('errore-personeNucleo').textContent = ERRORE_NUCLEO;
-        personeNucleo.setAttribute('aria-invalid', 'true');
-    };
-    personeNucleo?.addEventListener('input', () => {
-        personeNucleo.removeAttribute('aria-invalid');
-        document.getElementById('errore-personeNucleo').textContent = '';
-    });
-    // La validazione del browser ferma l'invio prima del gestore: il testo accanto al campo resta quello del server.
-    personeNucleo?.addEventListener('invalid', () => { if (conteggioNonValido()) segnalaNucleo(); });
-    const chiaveMemoria = 'picus:invio-pendente:' + form.dataset.utente;
+class MemoriaInvii {
+    #chiave;
     // Presente finché l'utente non conferma di aver controllato le richieste dopo un riferimento alterato.
-    const chiaveVerifica = 'picus:invio-da-verificare:' + form.dataset.utente;
-    // Il token renderizzato appartiene alla sessione che ha aperto il modulo.
-    const csrf = {
-        headerName: form.dataset.csrfHeader,
-        token: form.elements.namedItem(form.dataset.csrfParametro)?.value
-    };
-    let invio;
-    let occupato = false;
-    let sessioneDaRicaricare = false;
+    #chiaveVerifica;
     // Riferimento alterato visto da questa pagina, anche se la scheda non ha potuto annotarlo.
-    let daVerificare = false;
-    // Vale l'ultima verifica della descrizione: le risposte arrivate tardi da verifiche superate si scartano.
-    let verificheDescrizione = 0;
+    #daVerificare = false;
+
+    constructor(utente) {
+        this.#chiave = 'picus:invio-pendente:' + utente;
+        this.#chiaveVerifica = 'picus:invio-da-verificare:' + utente;
+    }
 
     /**
      * I riferimenti validi salvati nella scheda. Se il valore è stato alterato (non è JSON o non ha la forma attesa)
      * restano quelli validi, e si annota che serve una verifica: l'invio di cui si è perso il riferimento potrebbe
      * essere già registrato, quindi una chiave nuova parte solo dopo «Ho verificato».
      */
-    function leggiRiferimenti() {
-        const testo = sessionStorage.getItem(chiaveMemoria);
-        let salvati = null;
-        try {
-            salvati = JSON.parse(testo);
-        } catch (causa) {
-            registraErrore('Riferimento di invio non leggibile nella memoria della scheda', causa);
-        }
+    leggi() {
+        const testo = sessionStorage.getItem(this.#chiave);
+        const salvati = leggiJson(testo);
+        const oggetto = salvati !== null && typeof salvati === 'object';
         // Le pagine aperte prima dell’aggiornamento salvavano un singolo riferimento.
-        const elenco = Array.isArray(salvati) ? salvati
-            : salvati !== null && typeof salvati === 'object' ? [{ ...salvati, attivo: true }] : [];
+        const elenco = Array.isArray(salvati) ? salvati : oggetto ? [{ ...salvati, attivo: true }] : [];
         const riferimenti = elenco.filter(riferimentoValido);
-        const forma = Array.isArray(salvati) || (salvati !== null && typeof salvati === 'object');
-        if ((testo !== null && !forma) || riferimenti.length !== elenco.length) {
-            daVerificare = true;
-            try {
-                // Prima l'annotazione: se non si può scrivere, il valore alterato resta e si riconosce al prossimo avvio.
-                sessionStorage.setItem(chiaveVerifica, '1');
-                salvaRiferimenti(riferimenti);
-            } catch (causa) {
-                registraErrore('Verifica dell’invio non annotata nella memoria della scheda', causa);
-            }
-        }
+        if ((testo !== null && !oggetto) || riferimenti.length !== elenco.length) this.#annotaVerifica(riferimenti);
         return riferimenti;
     }
 
-    const verificaRichiesta = () => daVerificare || sessionStorage.getItem(chiaveVerifica) !== null;
+    salva(riferimenti) {
+        if (riferimenti.length) sessionStorage.setItem(this.#chiave, JSON.stringify(riferimenti));
+        else sessionStorage.removeItem(this.#chiave);
+    }
+
+    get daVerificare() {
+        return this.#daVerificare || sessionStorage.getItem(this.#chiaveVerifica) !== null;
+    }
+
+    /** «Ho verificato»: i riferimenti restano per ripetere gli invii già fatti, nessuno è più quello in corso. */
+    verificata() {
+        this.salva(this.leggi().map(rif => ({ ...rif, attivo: false })));
+        sessionStorage.removeItem(this.#chiaveVerifica);
+        this.#daVerificare = false;
+    }
+
+    #annotaVerifica(riferimenti) {
+        this.#daVerificare = true;
+        try {
+            // Prima l'annotazione: se non si può scrivere, il valore alterato resta e si riconosce al prossimo avvio.
+            sessionStorage.setItem(this.#chiaveVerifica, '1');
+            this.salva(riferimenti);
+        } catch (causa) {
+            registraErrore('Verifica dell’invio non annotata nella memoria della scheda', causa);
+        }
+    }
+}
+
+function leggiJson(testo) {
+    try {
+        return JSON.parse(testo);
+    } catch (causa) {
+        registraErrore('Riferimento di invio non leggibile nella memoria della scheda', causa);
+        return null;
+    }
+}
+
+async function improntaDi(dati) {
+    const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(dati)));
+    return [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, '0')).join('');
+}
+
+/** Il conteggio delle persone, che vale solo per un nucleo. Stessa regola e stesso testo del server. */
+class CampoNucleo {
+    constructor(form) {
+        this.form = form;
+        this.contenitore = document.getElementById('campo-persone-nucleo');
+        this.campo = form.elements.namedItem('personeNucleo');
+    }
+
+    get valore() {
+        return this.campo?.value ?? '';
+    }
+
+    // Per una persona il campo sparisce e, disattivato, non blocca la validazione.
+    mostra() {
+        const nucleo = this.form.elements.tipoDestinatario.value === 'NUCLEO';
+        this.contenitore.hidden = !nucleo;
+        if (this.campo) this.campo.disabled = !nucleo;
+    }
+
+    // Un valore non intero o minore di 1 non parte.
+    get nonValido() {
+        const campo = this.campo;
+        if (!campo || campo.disabled) return false;
+        if (campo.validity?.badInput) return true;
+        if (campo.value === '') return false;
+        const numero = Number(campo.value);
+        return !Number.isInteger(numero) || numero < 1 || numero > MASSIMO_INTERO;
+    }
+
+    segnala() {
+        document.getElementById('errore-personeNucleo').textContent = ERRORE_NUCLEO;
+        this.campo.setAttribute('aria-invalid', 'true');
+    }
+
+    collega() {
+        this.form.addEventListener('change', event => {
+            if (event.target.name === 'tipoDestinatario') this.mostra();
+        });
+        this.form.addEventListener('reset', () => queueMicrotask(() => this.mostra()));
+        this.mostra();
+        this.campo?.addEventListener('input', () => {
+            this.campo.removeAttribute('aria-invalid');
+            document.getElementById('errore-personeNucleo').textContent = '';
+        });
+        // La validazione del browser ferma l'invio prima del gestore: il testo accanto al campo resta quello del server.
+        this.campo?.addEventListener('invalid', () => { if (this.nonValido) this.segnala(); });
+    }
+}
+
+/**
+ * Modulo della nuova richiesta. Un invio senza risposta si ripete con lo stesso riferimento, che resta nella memoria
+ * della scheda, così il server non registra due volte la stessa richiesta.
+ */
+class NuovaRichiesta {
+    // Vale l'ultima verifica della descrizione: le risposte arrivate tardi da verifiche superate si scartano.
+    #verifiche = new LetturaRecente();
+    #invio;
+    #occupato = false;
+    #sessioneDaRicaricare = false;
+
+    constructor(form) {
+        this.form = form;
+        this.campi = document.getElementById('campi-invio');
+        this.button = document.getElementById('btnInvia');
+        this.errore = document.getElementById('errore-invio');
+        this.incerto = document.getElementById('invio-incerto');
+        this.nuovo = document.getElementById('nuovo-invio');
+        this.precedenti = document.getElementById('invii-precedenti');
+        this.descrizione = form.elements.description;
+        this.avvisoDescrizione = document.getElementById('descrizione-sospesa');
+        this.nucleo = new CampoNucleo(form);
+        this.memoria = new MemoriaInvii(form.dataset.utente);
+        // Il token renderizzato appartiene alla sessione che ha aperto il modulo.
+        this.csrf = {
+            headerName: form.dataset.csrfHeader,
+            token: form.elements.namedItem(form.dataset.csrfParametro)?.value
+        };
+    }
+
+    collega() {
+        this.nucleo.collega();
+        this.nuovo.addEventListener('click', () => this.iniziaNuova());
+        this.form.addEventListener('submit', event => this.invia(event));
+        this.#avvia();
+        void this.verificaDescrizione();
+    }
 
     /**
      * Con l'oscuramento attivo e il servizio che lo esegue fermo il server non accetta descrizioni: il campo si chiude
      * con un avviso e la richiesta si invia senza. Se la verifica non risponde il campo resta aperto, perché il server
      * rifiuta comunque una descrizione che non può oscurare.
      */
-    async function verificaDescrizione() {
-        const url = form.dataset.verificaDescrizione;
+    async verificaDescrizione() {
+        const url = this.form.dataset.verificaDescrizione;
         if (!url) return;
-        const verifica = ++verificheDescrizione;
+        const lettura = this.#verifiche.avvia();
         try {
-            // Con un'intestazione api() non condivide la lettura: dopo un rifiuto serve una risposta nuova, non quella
+            // Con un segnale api() non condivide la lettura: dopo un rifiuto serve una risposta nuova, non quella
             // della verifica ancora in corso partita prima dell'invio.
-            const { descrizioneCompilabile } = await api(url, { headers: { 'Cache-Control': 'no-cache' } });
-            if (verifica !== verificheDescrizione) return;
-            descrizione.disabled = descrizioneCompilabile === false;
-            avvisoDescrizione.textContent = descrizione.disabled ? DESCRIZIONE_SOSPESA : '';
+            const { descrizioneCompilabile } = await api(url, {
+                headers: { 'Cache-Control': 'no-cache' }, signal: lettura.signal
+            });
+            if (!lettura.attuale()) return;
+            this.descrizione.disabled = descrizioneCompilabile === false;
+            this.avvisoDescrizione.textContent = this.descrizione.disabled ? DESCRIZIONE_SOSPESA : '';
         } catch (causa) {
-            registraErrore('Verifica della descrizione non riuscita', causa);
+            if (!annullata(causa)) registraErrore('Verifica della descrizione non riuscita', causa);
+        } finally {
+            this.#verifiche.conclusa(lettura);
         }
     }
 
-    function salvaRiferimenti(riferimenti) {
-        if (riferimenti.length) sessionStorage.setItem(chiaveMemoria, JSON.stringify(riferimenti));
-        else sessionStorage.removeItem(chiaveMemoria);
+    get #fermo() {
+        return this.#occupato || this.#sessioneDaRicaricare;
     }
 
-    async function preparaInvio() {
+    iniziaNuova() {
+        if (this.#fermo) return;
+        try {
+            this.memoria.verificata();
+        } catch {
+            this.errore.textContent = 'Impossibile conservare il riferimento. Ricarica la pagina prima di iniziare una nuova richiesta.';
+            return;
+        }
+        this.#invio = undefined;
+        this.form.reset();
+        this.errore.textContent = '';
+        this.incerto.hidden = true;
+        this.precedenti.hidden = false;
+        this.campi.disabled = false;
+        this.button.textContent = 'Invia richiesta';
+        this.form.elements.misuraId.focus();
+    }
+
+    async invia(event) {
+        event.preventDefault();
+        if (this.#fermo) return;
+        if (this.nucleo.nonValido) {
+            this.nucleo.segnala();
+            this.nucleo.campo.focus();
+            return;
+        }
+        this.#occupa(true);
+        try {
+            if (await this.#preparato()) await this.#registra();
+        } finally {
+            this.#occupa(false);
+        }
+    }
+
+    #occupa(occupato) {
+        this.#occupato = occupato;
+        const bloccati = occupato || this.#sessioneDaRicaricare;
+        this.button.disabled = bloccati;
+        this.nuovo.disabled = bloccati;
+    }
+
+    /** Il riferimento dell'invio, nuovo o quello di un tentativo precedente; false se l'invio non può partire. */
+    async #preparato() {
+        try {
+            this.#invio ??= await this.#preparaInvio();
+            return true;
+        } catch (causa) {
+            const daVerificare = causa instanceof InvioDaVerificare;
+            this.errore.textContent = daVerificare ? causa.message
+                : causa.message + ' Se la memoria del browser è disabilitata, abilitala per proteggere l’invio dai duplicati.';
+            // Il messaggio rimanda a «Ho verificato, inizia una nuova richiesta»: il pulsante deve essere in vista.
+            if (daVerificare) this.incerto.hidden = false;
+            return false;
+        }
+    }
+
+    #datiDelModulo() {
+        const elementi = this.form.elements;
         const dati = {
-            misuraId: Number(form.elements.misuraId.value),
-            tipoDestinatario: form.elements.tipoDestinatario.value,
-            comuneCodice: form.elements.comuneCodice.value,
+            misuraId: Number(elementi.misuraId.value),
+            tipoDestinatario: elementi.tipoDestinatario.value,
+            comuneCodice: elementi.comuneCodice.value,
             // Con il campo chiuso per un disservizio la richiesta parte senza descrizione.
-            description: descrizione.disabled ? null : descrizione.value.trim() || null
+            description: this.descrizione.disabled ? null : this.descrizione.value.trim() || null
         };
         // La chiave si omette per una persona o se il campo è vuoto: il server rifiuta un conteggio fuori dal nucleo.
-        const persone = personeNucleo?.value ?? '';
+        const persone = this.nucleo.valore;
         if (dati.tipoDestinatario === 'NUCLEO' && persone !== '') dati.personeNucleo = Number(persone);
-        const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(dati)));
-        const impronta = [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, '0')).join('');
-        const riferimenti = leggiRiferimenti();
+        return dati;
+    }
+
+    async #preparaInvio() {
+        const dati = this.#datiDelModulo();
+        const impronta = await improntaDi(dati);
+        const riferimenti = this.memoria.leggi();
         const attivo = riferimenti.find(rif => rif.attivo);
         if (attivo && attivo.impronta !== impronta) {
             throw new InvioDaVerificare('C’è un invio da verificare. Reinserisci gli stessi dati o scegli «Ho verificato, inizia una nuova richiesta».');
         }
         const precedente = attivo ?? riferimenti.find(rif => rif.impronta === impronta);
         // Ripetere un invio con il suo riferimento è sicuro; una chiave nuova aspetta la verifica.
-        if (!precedente && verificaRichiesta()) throw new InvioDaVerificare(RIFERIMENTO_ALTERATO);
+        if (!precedente && this.memoria.daVerificare) throw new InvioDaVerificare(RIFERIMENTO_ALTERATO);
         const chiave = precedente?.chiave || crypto.randomUUID();
-        // Conserva solo riferimento e impronta: la descrizione non viene salvata nel browser.
         const altri = riferimenti.filter(rif => rif.chiave !== chiave);
-        salvaRiferimenti([...altri, { chiave, impronta, attivo: true }]);
+        this.memoria.salva([...altri, { chiave, impronta, attivo: true }]);
         return { chiave, dati, incerto: !!precedente, altri };
     }
 
-    nuovo.addEventListener('click', () => {
-        if (occupato || sessioneDaRicaricare) return;
-        try {
-            salvaRiferimenti(leggiRiferimenti().map(rif => ({ ...rif, attivo: false })));
-            sessionStorage.removeItem(chiaveVerifica);
-            daVerificare = false;
-        } catch {
-            errore.textContent = 'Impossibile conservare il riferimento. Ricarica la pagina prima di iniziare una nuova richiesta.';
-            return;
-        }
-        invio = undefined;
-        form.reset();
-        errore.textContent = '';
-        incerto.hidden = true;
-        precedenti.hidden = false;
-        campi.disabled = false;
-        button.textContent = 'Invia richiesta';
-        form.elements.misuraId.focus();
-    });
-
-    form.addEventListener('submit', async event => {
-        event.preventDefault();
-        if (occupato || sessioneDaRicaricare) return;
-        if (conteggioNonValido()) {
-            segnalaNucleo();
-            personeNucleo.focus();
-            return;
-        }
-        occupato = true;
-        button.disabled = true;
-        nuovo.disabled = true;
-        try {
-            invio ??= await preparaInvio();
-        } catch (causa) {
-            errore.textContent = causa instanceof InvioDaVerificare ? causa.message
-                : causa.message + ' Se la memoria del browser è disabilitata, abilitala per proteggere l’invio dai duplicati.';
-            // Il messaggio rimanda a «Ho verificato, inizia una nuova richiesta»: il pulsante deve essere in vista.
-            if (causa instanceof InvioDaVerificare) incerto.hidden = false;
-            occupato = false;
-            button.disabled = false;
-            nuovo.disabled = false;
-            return;
-        }
-        errore.textContent = '';
-        for (const nodo of form.querySelectorAll('[aria-invalid]')) nodo.removeAttribute('aria-invalid');
-        for (const nodo of form.querySelectorAll('.picus-errore')) nodo.textContent = '';
-        campi.disabled = true;
-        button.disabled = true;
-        button.textContent = 'Registrazione in corso…';
+    async #registra() {
+        this.errore.textContent = '';
+        for (const nodo of this.form.querySelectorAll('[aria-invalid]')) nodo.removeAttribute('aria-invalid');
+        for (const nodo of this.form.querySelectorAll('.picus-errore')) nodo.textContent = '';
+        this.campi.disabled = true;
+        this.button.textContent = 'Registrazione in corso…';
         try {
             const richiesta = await api('/api/richieste', {
-                method: 'POST', body: invio.dati, headers: { 'Idempotency-Key': invio.chiave }, csrf
+                method: 'POST', body: this.#invio.dati, headers: { 'Idempotency-Key': this.#invio.chiave }, csrf: this.csrf
             });
-            salvaRiferimenti(invio.altri);
-            form.hidden = true;
-            document.getElementById('invio-intestazione').hidden = true;
-            document.getElementById('conferma-misura').textContent = form.elements.misuraId.selectedOptions[0].textContent;
-            document.getElementById('conferma-comune').textContent = form.elements.comuneCodice.selectedOptions[0].textContent;
-            document.getElementById('linkDettaglio').href = '/richieste/' + encodeURIComponent(richiesta.id);
-            const conferma = document.getElementById('conferma');
-            conferma.hidden = false;
-            conferma.focus();
+            this.memoria.salva(this.#invio.altri);
+            this.#mostraConferma(richiesta);
         } catch (causa) {
-            errore.textContent = causa.stato ? causa.message : 'Connessione interrotta. Riprova per verificare l’invio senza creare duplicati.';
-            // Il backend restituisce un precedente invio prima dei controlli di catalogo:
-            // un 400 con gli stessi dati certifica quindi che non è stato registrato.
-            // Un 503 con il codice concordato col back-end dice lo stesso: il controllo della descrizione non ha risposto
-            // e la richiesta non è stata creata, quindi il modulo resta compilato e modificabile. Ogni altro 503 può
-            // arrivare anche dopo il salvataggio: la chiave si conserva e il nuovo tentativo verifica lo stesso invio.
-            sessioneDaRicaricare = [401, 403].includes(causa.stato);
-            if (sessioneDaRicaricare) {
-                errore.textContent = 'La sessione potrebbe essere cambiata. Ricarica la pagina o accedi di nuovo prima di inviare.';
-            }
-            const descrizioneRifiutata = causa.stato === 503 && causa.codice === RICHIESTA_NON_REGISTRATA;
-            const nonRegistrata = causa.stato === 400 || descrizioneRifiutata;
-            // Il servizio di oscuramento può essersi fermato dopo l'apertura del modulo: si controlla di nuovo il campo.
-            if (descrizioneRifiutata) void verificaDescrizione();
-            if (nonRegistrata || (!invio.incerto && [401, 403, 429].includes(causa.stato))) {
-                salvaRiferimenti(invio.altri);
-                precedenti.hidden = invio.altri.length === 0;
-                invio = undefined;
-                campi.disabled = sessioneDaRicaricare;
-                // Un riferimento alterato aspetta ancora la verifica: «Ho verificato» resta disponibile.
-                incerto.hidden = !verificaRichiesta();
-            } else {
-                invio.incerto = true;
-                incerto.hidden = false;
-            }
-            // Un errore che non appartiene a un campo del modulo (per esempio un dato non ammesso) va nel messaggio generale.
-            const senzaCampo = [];
-            for (const [nome, testo] of Object.entries(causa.campi || {})) {
-                const messaggio = document.getElementById('errore-' + nome);
-                if (messaggio) messaggio.textContent = testo;
-                else senzaCampo.push(testo);
-                form.querySelector('[name="' + CSS.escape(nome) + '"]')?.setAttribute('aria-invalid', 'true');
-            }
-            if (senzaCampo.length) errore.textContent = [errore.textContent, ...senzaCampo].join(' ');
-            form.querySelector('[aria-invalid]')?.focus();
-            button.textContent = invio ? 'Riprova lo stesso invio' : 'Invia richiesta';
-        } finally {
-            occupato = false;
-            button.disabled = sessioneDaRicaricare;
-            nuovo.disabled = sessioneDaRicaricare;
+            this.#invioNonRiuscito(causa);
         }
-    });
-
-    try {
-        if (!form.dataset.utente || !csrf.headerName || !csrf.token) {
-            throw new Error('Sessione non disponibile. Ricarica la pagina o accedi di nuovo.');
-        }
-        const riferimenti = leggiRiferimenti();
-        if (riferimenti.some(rif => rif.attivo)) {
-            incerto.hidden = false;
-            button.textContent = 'Verifica lo stesso invio';
-        }
-        if (verificaRichiesta()) {
-            incerto.hidden = false;
-            errore.textContent = RIFERIMENTO_ALTERATO;
-        }
-        precedenti.hidden = !riferimenti.some(rif => !rif.attivo);
-        campi.disabled = false;
-        button.disabled = false;
-        document.getElementById('avvio-invio').hidden = true;
-    } catch (causa) {
-        errore.textContent = causa.message;
     }
-    void verificaDescrizione();
+
+    #mostraConferma(richiesta) {
+        const elementi = this.form.elements;
+        this.form.hidden = true;
+        document.getElementById('invio-intestazione').hidden = true;
+        document.getElementById('conferma-misura').textContent = elementi.misuraId.selectedOptions[0].textContent;
+        document.getElementById('conferma-comune').textContent = elementi.comuneCodice.selectedOptions[0].textContent;
+        document.getElementById('linkDettaglio').href = '/richieste/' + encodeURIComponent(richiesta.id);
+        const conferma = document.getElementById('conferma');
+        conferma.hidden = false;
+        conferma.focus();
+    }
+
+    #invioNonRiuscito(causa) {
+        this.errore.textContent = causa.stato ? causa.message : 'Connessione interrotta. Riprova per verificare l’invio senza creare duplicati.';
+        this.#sessioneDaRicaricare = [401, 403].includes(causa.stato);
+        if (this.#sessioneDaRicaricare) {
+            this.errore.textContent = 'La sessione potrebbe essere cambiata. Ricarica la pagina o accedi di nuovo prima di inviare.';
+        }
+        if (this.#nonRegistrata(causa)) this.#scartaInvio();
+        else {
+            this.#invio.incerto = true;
+            this.incerto.hidden = false;
+        }
+        this.#mostraErroriCampi(causa.campi);
+        this.button.textContent = this.#invio ? 'Riprova lo stesso invio' : 'Invia richiesta';
+    }
+
+    /**
+     * Il backend restituisce un precedente invio prima dei controlli di catalogo: un 400 con gli stessi dati certifica
+     * quindi che non è stato registrato. Un 503 con il codice concordato col back-end dice lo stesso: il controllo della
+     * descrizione non ha risposto e la richiesta non è stata creata, quindi il modulo resta compilato e modificabile.
+     * Ogni altro 503 può arrivare anche dopo il salvataggio: la chiave si conserva e il nuovo tentativo verifica lo
+     * stesso invio.
+     */
+    #nonRegistrata(causa) {
+        const descrizioneRifiutata = causa.stato === 503 && causa.codice === RICHIESTA_NON_REGISTRATA;
+        // Il servizio di oscuramento può essersi fermato dopo l'apertura del modulo: si controlla di nuovo il campo.
+        if (descrizioneRifiutata) void this.verificaDescrizione();
+        if (causa.stato === 400 || descrizioneRifiutata) return true;
+        return !this.#invio.incerto && [401, 403, 429].includes(causa.stato);
+    }
+
+    #scartaInvio() {
+        this.memoria.salva(this.#invio.altri);
+        this.precedenti.hidden = this.#invio.altri.length === 0;
+        this.#invio = undefined;
+        this.campi.disabled = this.#sessioneDaRicaricare;
+        // Un riferimento alterato aspetta ancora la verifica: «Ho verificato» resta disponibile.
+        this.incerto.hidden = !this.memoria.daVerificare;
+    }
+
+    // Un errore che non appartiene a un campo del modulo (per esempio un dato non ammesso) va nel messaggio generale.
+    #mostraErroriCampi(campi = {}) {
+        const senzaCampo = [];
+        for (const [nome, testo] of Object.entries(campi)) {
+            const messaggio = document.getElementById('errore-' + nome);
+            if (messaggio) messaggio.textContent = testo;
+            else senzaCampo.push(testo);
+            this.form.querySelector('[name="' + CSS.escape(nome) + '"]')?.setAttribute('aria-invalid', 'true');
+        }
+        if (senzaCampo.length) this.errore.textContent = [this.errore.textContent, ...senzaCampo].join(' ');
+        this.form.querySelector('[aria-invalid]')?.focus();
+    }
+
+    #avvia() {
+        try {
+            if (!this.form.dataset.utente || !this.csrf.headerName || !this.csrf.token) {
+                throw new Error('Sessione non disponibile. Ricarica la pagina o accedi di nuovo.');
+            }
+            const riferimenti = this.memoria.leggi();
+            if (riferimenti.some(rif => rif.attivo)) {
+                this.incerto.hidden = false;
+                this.button.textContent = 'Verifica lo stesso invio';
+            }
+            if (this.memoria.daVerificare) {
+                this.incerto.hidden = false;
+                this.errore.textContent = RIFERIMENTO_ALTERATO;
+            }
+            this.precedenti.hidden = !riferimenti.some(rif => !rif.attivo);
+            this.campi.disabled = false;
+            this.button.disabled = false;
+            document.getElementById('avvio-invio').hidden = true;
+        } catch (causa) {
+            this.errore.textContent = causa.message;
+        }
+    }
+}
+
+/** Collega il modulo della nuova richiesta, se la pagina lo contiene. */
+export function avviaNuovaRichiesta(form = document.getElementById('richiestaForm')) {
+    if (form) new NuovaRichiesta(form).collega();
 }

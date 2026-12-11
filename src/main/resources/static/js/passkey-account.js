@@ -252,6 +252,10 @@ function leggiQuandoSbloccate(sezione, leggi) {
     return new Promise(risolvi => ascolta(EVENTI.IMPOSTAZIONI_SBLOCCATE, () => risolvi(leggi()), { documento }));
 }
 
-for (const sezione of globalThis.document?.querySelectorAll?.('[data-passkey-account]') ?? []) {
-    void collegaPasskeyAccount(sezione);
+/**
+ * Collega le sezioni delle passkey della pagina; lo chiama l'avvio della dashboard, importare il modulo non ha effetti.
+ * Non aspetta le prime letture: al Banco l'elenco si legge solo allo sblocco delle impostazioni.
+ */
+export function collegaPasskeyDellaPagina(documento = globalThis.document) {
+    for (const sezione of documento.querySelectorAll('[data-passkey-account]')) void collegaPasskeyAccount(sezione);
 }
