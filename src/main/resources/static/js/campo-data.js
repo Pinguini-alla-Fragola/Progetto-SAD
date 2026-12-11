@@ -20,7 +20,10 @@ const MESI = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'lug
 const GIORNI = ['lunedì', 'martedì', 'mercoledì', 'giovedì', 'venerdì', 'sabato', 'domenica'];
 const ISO_DATA = /^(\d{4})-(\d{2})-(\d{2})$/;
 const ISO_DATA_ORA = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/;
-const SCRITTA = /^\s*(\d{1,2})\s*[/.\-\s]\s*(\d{1,2})\s*[/.\-\s]\s*(\d{4}|\d{2})(?:\s*(?:[\s,·]|alle|ore)+\s*(\d{1,2})\s*[:.]\s*(\d{2}))?\s*$/i;
+/** Quello che può comparire fra i numeri di una data scritta a mano: spazi e separatori, nessuna lettera. */
+const SEPARATORI = /^[\d\s/.,:·-]+$/;
+/** Le parole ammesse fra data e ora, come in «15/12/2026 alle 10:30». */
+const PAROLE_ORA = /\b(?:alle|ore)\b/gi;
 /** Gli orari proposti per data e ora: dalle 7 alle 21:30, ogni mezz'ora. */
 const PRIMA_ORA = 7;
 const ULTIMA_ORA = 21;
@@ -29,6 +32,7 @@ const ANNI_PRIMA = 120;
 const ANNI_DOPO = 20;
 
 const dueCifre = numero => String(numero).padStart(2, '0');
+const confronta = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 
 /** {@return il giorno ISO «aaaa-mm-gg» di anno, mese (1-12) e giorno} */
 export const isoGiorno = ({ anno, mese, giorno }) => `${String(anno).padStart(4, '0')}-${dueCifre(mese)}-${dueCifre(giorno)}`;
@@ -100,16 +104,21 @@ export function testoDaIso(iso, conOra) {
  */
 export function isoDaTesto(testo, conOra, annoAttuale = new Date().getFullYear()) {
     if (!testo.trim()) return '';
-    const trovato = SCRITTA.exec(testo);
-    if (!trovato) return null;
-    const [giorno, mese] = [Number(trovato[1]), Number(trovato[2])];
-    let anno = Number(trovato[3]);
-    if (trovato[3].length === 2) anno += 2000 + anno <= annoAttuale + 10 ? 2000 : 1900;
+    // Prima le parole e i caratteri ammessi, poi i numeri uno per uno: nessuna espressione con ripetizioni annidate.
+    const pulito = testo.replace(PAROLE_ORA, ' ');
+    if (!SEPARATORI.test(pulito)) return null;
+    const numeri = pulito.match(/\d+/g) ?? [];
+    if (numeri.length !== (conOra ? 5 : 3)) return null;
+    const [cifreGiorno, cifreMese, cifreAnno, cifreOre, cifreMinuti] = numeri;
+    if (cifreGiorno.length > 2 || cifreMese.length > 2 || ![2, 4].includes(cifreAnno.length)) return null;
+    const [giorno, mese] = [Number(cifreGiorno), Number(cifreMese)];
+    let anno = Number(cifreAnno);
+    if (cifreAnno.length === 2) anno += 2000 + anno <= annoAttuale + 10 ? 2000 : 1900;
     if (!esiste(anno, mese, giorno)) return null;
     const data = isoGiorno({ anno, mese, giorno });
-    if (!conOra) return trovato[4] === undefined ? data : null;
-    if (trovato[4] === undefined) return null;
-    const [ore, minuti] = [Number(trovato[4]), Number(trovato[5])];
+    if (!conOra) return data;
+    if (cifreOre.length > 2 || cifreMinuti.length !== 2) return null;
+    const [ore, minuti] = [Number(cifreOre), Number(cifreMinuti)];
     if (ore > 23 || minuti > 59) return null;
     return `${data}T${dueCifre(ore)}:${dueCifre(minuti)}`;
 }
@@ -135,12 +144,11 @@ export function orariProposti(scelto = null) {
     for (let ora = PRIMA_ORA; ora <= ULTIMA_ORA; ora++) orari.push(`${dueCifre(ora)}:00`, `${dueCifre(ora)}:30`);
     if (scelto && !orari.includes(scelto)) {
         orari.push(scelto);
-        orari.sort();
+        orari.sort(confronta);
     }
     return orari;
 }
 
-const confronta = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 const oggiDiRoma = () => leggiGiorno(daIsoAOraDiRoma(new Date().toISOString()));
 
 class CampoData {
