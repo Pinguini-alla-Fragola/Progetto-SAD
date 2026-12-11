@@ -14,12 +14,14 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 
 import it.unina.picus.comunicazioni.api.ComunicazioniApi.TipoAvviso;
+import it.unina.picus.comunicazioni.interno.dominio.NotificaDaInviare.Dettagli;
 import it.unina.picus.utenze.api.RuoloUtente;
 
 /*
-Avviso sul telefono di una notifica: stesso titolo e stessa pagina della campanella (centro-notifiche.js), nessun dato
-oltre al tipo. Tecniche: classi di equivalenza sui tipi notificabili e no, sui riferimenti della notifica (contatto,
-pratica, comunicazione, trimestre) e sui ruoli.
+Avviso sul telefono di una notifica: stesso titolo e stessa pagina della campanella (centro-notifiche.js); il testo ha
+solo dettagli che non riguardano persone. Tecniche: classi di equivalenza sui tipi notificabili e no, sui riferimenti
+della notifica (contatto, pratica, comunicazione, trimestre), sui ruoli e sui dettagli presenti o assenti; valori
+limite sull'anno dell'appuntamento e sul numero degli allegati.
 */
 @Tag("unit")
 @DisplayName("Avviso sul dispositivo di una notifica")
@@ -30,15 +32,19 @@ class AvvisoDispositivoTest {
     private static final UUID RICHIESTA = UUID.fromString("00000000-0000-0000-0000-0000000000a1");
     private static final UUID CONTATTO = UUID.fromString("00000000-0000-0000-0000-0000000000c1");
     private static final UUID COMUNICAZIONE = UUID.fromString("00000000-0000-0000-0000-0000000000d1");
+    private static final Dettagli PRATICA = new Dettagli("Accoglienza e ascolto", "F799", null, null, 0);
+    /** Giovedì 17 dicembre 2026 alle 10:30 di Roma. */
+    private static final Dettagli CON_APPUNTAMENTO = new Dettagli("Accoglienza e ascolto", "F799",
+            Instant.parse("2026-12-17T09:30:00Z"), null, 0);
 
-    @ParameterizedTest(name = "{0} ha un titolo e il testo uguale per tutti")
+    @ParameterizedTest(name = "{0} ha un titolo e un testo")
     @EnumSource(value = TipoAvviso.class, mode = EnumSource.Mode.EXCLUDE, names = "RISPOSTA_TARDIVA")
     void ogniNotificaHaTitolo(TipoAvviso tipo) {
         AvvisoDispositivo avviso = AvvisoDispositivo.di(notifica(tipo, RICHIESTA, null, null, null, null),
-                RuoloUtente.OPT, VALIDITA);
+                RuoloUtente.OPT, VALIDITA, null);
 
         assertThat(avviso.titolo()).isNotBlank().doesNotContain("Notifica");
-        assertThat(avviso.testo()).isEqualTo(AvvisoDispositivo.TESTO_GENERICO);
+        assertThat(avviso.testo()).isNotBlank();
         assertThat(avviso.indirizzo()).startsWith("/").doesNotContain("//");
     }
 
@@ -47,7 +53,7 @@ class AvvisoDispositivoTest {
     void nonNotificabile() {
         var notifica = notifica(TipoAvviso.RISPOSTA_TARDIVA, RICHIESTA, CONTATTO, null, null, null);
 
-        assertThatThrownBy(() -> AvvisoDispositivo.di(notifica, RuoloUtente.OPT, VALIDITA))
+        assertThatThrownBy(() -> AvvisoDispositivo.di(notifica, RuoloUtente.OPT, VALIDITA, null))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
@@ -56,7 +62,7 @@ class AvvisoDispositivoTest {
     void contatto() {
         var avviso = AvvisoDispositivo.di(
                 notifica(TipoAvviso.RICHIESTA_DISPONIBILITA, RICHIESTA, CONTATTO, null, null, null),
-                RuoloUtente.OPERATORE, VALIDITA);
+                RuoloUtente.OPERATORE, VALIDITA, null);
 
         assertThat(avviso.titolo()).isEqualTo("Nuova richiesta di disponibilità");
         assertThat(avviso.indirizzo()).isEqualTo("/richieste/contatti/" + CONTATTO);
@@ -68,14 +74,14 @@ class AvvisoDispositivoTest {
         var proposta = notifica(TipoAvviso.PROPOSTA_APPUNTAMENTO, RICHIESTA, null, null, null, null);
         var accordo = notifica(TipoAvviso.ACCORDO_CONFERMATO, RICHIESTA, null, null, null, null);
 
-        assertThat(AvvisoDispositivo.di(proposta, RuoloUtente.BANCO, VALIDITA).indirizzo())
+        assertThat(AvvisoDispositivo.di(proposta, RuoloUtente.BANCO, VALIDITA, null).indirizzo())
                 .isEqualTo("/richieste/" + RICHIESTA + "?da=coda");
-        assertThat(AvvisoDispositivo.di(proposta, RuoloUtente.OPT, VALIDITA).indirizzo())
+        assertThat(AvvisoDispositivo.di(proposta, RuoloUtente.OPT, VALIDITA, null).indirizzo())
                 .isEqualTo("/richieste/" + RICHIESTA + "?da=assegnazioni");
-        assertThat(AvvisoDispositivo.di(accordo, RuoloUtente.OPERATORE, VALIDITA).indirizzo())
+        assertThat(AvvisoDispositivo.di(accordo, RuoloUtente.OPERATORE, VALIDITA, null).indirizzo())
                 .isEqualTo("/richieste/" + RICHIESTA);
         assertThat(AvvisoDispositivo.di(
-                notifica(TipoAvviso.RICHIESTA_RIFIUTATA, RICHIESTA, null, null, null, null), RuoloUtente.OPT, VALIDITA)
+                notifica(TipoAvviso.RICHIESTA_RIFIUTATA, RICHIESTA, null, null, null, null), RuoloUtente.OPT, VALIDITA, null)
                 .indirizzo()).isEqualTo("/richieste/" + RICHIESTA + "?da=mie");
     }
 
@@ -83,7 +89,7 @@ class AvvisoDispositivoTest {
     @DisplayName("Comunicazioni e promemoria aprono la pagina della comunicazione")
     void comunicazione() {
         var avviso = AvvisoDispositivo.di(
-                notifica(TipoAvviso.PROMEMORIA_RICEVUTO, null, null, COMUNICAZIONE, null, null), RuoloUtente.OPT, VALIDITA);
+                notifica(TipoAvviso.PROMEMORIA_RICEVUTO, null, null, COMUNICAZIONE, null, null), RuoloUtente.OPT, VALIDITA, null);
 
         assertThat(avviso.titolo()).isEqualTo("Nuovo promemoria del Banco");
         assertThat(avviso.indirizzo()).isEqualTo("/comunicazioni/" + COMUNICAZIONE);
@@ -93,20 +99,130 @@ class AvvisoDispositivoTest {
     @DisplayName("Le schede complete aprono il monitoraggio sul trimestre della notifica")
     void schedeComplete() {
         var avviso = AvvisoDispositivo.di(
-                notifica(TipoAvviso.SCHEDE_TRIMESTRE_COMPLETE, null, null, null, 2026, 3), RuoloUtente.BANCO, VALIDITA);
+                notifica(TipoAvviso.SCHEDE_TRIMESTRE_COMPLETE, null, null, null, 2026, 3), RuoloUtente.BANCO, VALIDITA, null);
 
         assertThat(avviso.indirizzo()).isEqualTo("/banco/dashboard?anno=2026&trimestre=3#rendicontazione");
     }
 
     @Test
-    @DisplayName("Il testo del record non contiene dati oltre a tipo, pagina e identificativo")
-    void soloRiferimenti() {
+    @DisplayName("Senza dettagli l'avviso ha il testo generico, l'ora dell'evento e la scadenza")
+    void senzaDettagli() {
         var notifica = notifica(TipoAvviso.ACCORDO_CONFERMATO, RICHIESTA, null, null, null, null);
-        var avviso = AvvisoDispositivo.di(notifica, RuoloUtente.OPT, VALIDITA);
+        var avviso = AvvisoDispositivo.di(notifica, RuoloUtente.OPT, VALIDITA, null);
 
         assertThat(avviso.notificaId()).isEqualTo(notifica.id());
+        assertThat(avviso.testo()).isEqualTo(AvvisoDispositivo.TESTO_GENERICO);
+        assertThat(avviso.avvenutaIl()).isEqualTo(ORA);
         assertThat(avviso.scadenza()).isEqualTo(ORA.plus(VALIDITA));
-        assertThat(avviso.titolo() + avviso.testo() + avviso.indirizzo()).doesNotContain("Misura", "063049");
+    }
+
+    @Test
+    @DisplayName("La richiesta di disponibilità mostra misura e comune, poi cosa chiede il Banco")
+    void disponibilita() {
+        var avviso = AvvisoDispositivo.di(conDettagli(TipoAvviso.RICHIESTA_DISPONIBILITA, PRATICA),
+                RuoloUtente.OPT, VALIDITA, "Pozzuoli");
+
+        assertThat(avviso.testo()).isEqualTo("Accoglienza e ascolto · Pozzuoli\nIl Banco ti chiede se puoi occupartene.");
+    }
+
+    @Test
+    @DisplayName("Il ritiro e le risposte al Banco mostrano la pratica e il passo successivo")
+    void ritiroERisposte() {
+        assertThat(testo(TipoAvviso.CONTATTO_RITIRATO, PRATICA, RuoloUtente.OPERATORE))
+                .isEqualTo("Accoglienza e ascolto · Pozzuoli\nIl Banco non aspetta più la tua risposta.");
+        assertThat(testo(TipoAvviso.RISPOSTA_DISPONIBILE, PRATICA, RuoloUtente.BANCO))
+                .isEqualTo("Accoglienza e ascolto · Pozzuoli\nPuoi assegnargli la richiesta.");
+        assertThat(testo(TipoAvviso.RISPOSTA_NON_DISPONIBILE, PRATICA, RuoloUtente.BANCO))
+                .isEqualTo("Accoglienza e ascolto · Pozzuoli\nInterpella un altro erogatore.");
+        assertThat(testo(TipoAvviso.RICHIESTA_RIFIUTATA, PRATICA, RuoloUtente.OPT))
+                .isEqualTo("Accoglienza e ascolto · Pozzuoli\nIl Banco non ha trovato una soluzione praticabile.");
+    }
+
+    @Test
+    @DisplayName("La proposta mostra prima data e ora di Roma, poi la pratica e cosa fare")
+    void proposta() {
+        assertThat(testo(TipoAvviso.PROPOSTA_APPUNTAMENTO, CON_APPUNTAMENTO, RuoloUtente.OPERATORE))
+                .isEqualTo("Giovedì 17 dicembre alle 10:30\n"
+                        + "Accoglienza e ascolto · Pozzuoli. Accettala o proponi un’altra data.");
+    }
+
+    @Test
+    @DisplayName("Dopo l'assenso solo il Banco può confermare: il testo cambia con il ruolo")
+    void assenso() {
+        assertThat(testo(TipoAvviso.PROPOSTA_ACCETTATA, CON_APPUNTAMENTO, RuoloUtente.BANCO))
+                .endsWith("Pozzuoli. Ora puoi confermare l’appuntamento.");
+        assertThat(testo(TipoAvviso.PROPOSTA_ACCETTATA, CON_APPUNTAMENTO, RuoloUtente.OPT))
+                .startsWith("Giovedì 17 dicembre alle 10:30\n")
+                .endsWith("Pozzuoli. Il Banco confermerà l’appuntamento.");
+    }
+
+    @Test
+    @DisplayName("L'accordo e l'annullamento mostrano l'appuntamento; senza appuntamento resta la pratica")
+    void accordoEAnnullamento() {
+        assertThat(testo(TipoAvviso.ACCORDO_CONFERMATO, CON_APPUNTAMENTO, RuoloUtente.OPT))
+                .isEqualTo("Appuntamento giovedì 17 dicembre alle 10:30\nAccoglienza e ascolto · Pozzuoli.");
+        assertThat(testo(TipoAvviso.RICHIESTA_ANNULLATA, CON_APPUNTAMENTO, RuoloUtente.OPERATORE))
+                .isEqualTo("Accoglienza e ascolto · Pozzuoli\n"
+                        + "Appuntamento annullato: giovedì 17 dicembre alle 10:30.");
+        assertThat(testo(TipoAvviso.RICHIESTA_ANNULLATA, PRATICA, RuoloUtente.BANCO))
+                .isEqualTo("Accoglienza e ascolto · Pozzuoli");
+    }
+
+    @Test
+    @DisplayName("Un appuntamento di un altro anno mostra anche l'anno")
+    void appuntamentoNellAnnoDopo() {
+        var gennaio = new Dettagli("Accoglienza e ascolto", "F799", Instant.parse("2027-01-07T08:00:00Z"), null, 0);
+
+        assertThat(testo(TipoAvviso.ACCORDO_CONFERMATO, gennaio, RuoloUtente.OPT))
+                .startsWith("Appuntamento giovedì 7 gennaio 2027 alle 09:00\n");
+    }
+
+    @Test
+    @DisplayName("Senza comune nel catalogo o senza misura resta quello che c'è, senza separatori vuoti")
+    void dettagliParziali() {
+        var soloComune = new Dettagli(null, "F799", null, null, 0);
+
+        assertThat(AvvisoDispositivo.di(conDettagli(TipoAvviso.RISPOSTA_DISPONIBILE, PRATICA), RuoloUtente.BANCO,
+                VALIDITA, null).testo()).isEqualTo("Accoglienza e ascolto\nPuoi assegnargli la richiesta.");
+        assertThat(testo(TipoAvviso.PROPOSTA_APPUNTAMENTO, soloComune, RuoloUtente.BANCO))
+                .isEqualTo("Pozzuoli. Accettala o proponi un’altra data.");
+    }
+
+    @Test
+    @DisplayName("Comunicazioni e promemoria mostrano l'oggetto e, se ci sono, gli allegati")
+    void oggettoEAllegati() {
+        assertThat(testo(TipoAvviso.COMUNICAZIONE_RICEVUTA, comunicazione("Chiusura del magazzino", 2),
+                RuoloUtente.OPT)).isEqualTo("Chiusura del magazzino\nCon 2 allegati.");
+        assertThat(testo(TipoAvviso.COMUNICAZIONE_RICEVUTA, comunicazione("  Orari\n di  dicembre ", 1),
+                RuoloUtente.OPERATORE)).isEqualTo("Orari di dicembre\nCon 1 allegato.");
+        assertThat(testo(TipoAvviso.PROMEMORIA_RICEVUTO,
+                comunicazione("Promemoria scheda trimestrale – 4º trimestre 2026", 0), RuoloUtente.OPERATORE))
+                .isEqualTo("Promemoria scheda trimestrale – 4º trimestre 2026");
+    }
+
+    @Test
+    @DisplayName("Le schede complete dicono il trimestre")
+    void testoSchede() {
+        var avviso = AvvisoDispositivo.di(
+                notifica(TipoAvviso.SCHEDE_TRIMESTRE_COMPLETE, null, null, null, 2026, 4), RuoloUtente.BANCO, VALIDITA,
+                null);
+
+        assertThat(avviso.testo()).isEqualTo("Tutti gli operatori hanno inviato la scheda del 4° trimestre 2026.");
+    }
+
+    private static String testo(TipoAvviso tipo, Dettagli dettagli, RuoloUtente ruolo) {
+        return AvvisoDispositivo.di(conDettagli(tipo, dettagli), ruolo, VALIDITA,
+                dettagli.comuneCodice() == null ? null : "Pozzuoli").testo();
+    }
+
+    private static Dettagli comunicazione(String oggetto, int allegati) {
+        return new Dettagli(null, null, null, oggetto, allegati);
+    }
+
+    private static NotificaDaInviare conDettagli(TipoAvviso tipo, Dettagli dettagli) {
+        boolean comunicazione = dettagli.oggetto() != null;
+        return new NotificaDaInviare(UUID.randomUUID(), UUID.randomUUID(), tipo, ORA, false,
+                comunicazione ? null : RICHIESTA, null, comunicazione ? COMUNICAZIONE : null, null, null, dettagli);
     }
 
     private static NotificaDaInviare notifica(TipoAvviso tipo, UUID richiesta, UUID contatto, UUID comunicazione,

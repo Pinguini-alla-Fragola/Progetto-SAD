@@ -3,9 +3,11 @@ package it.unina.picus.comunicazioni.interno.applicazione;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -15,6 +17,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.IntStream;
@@ -25,10 +28,13 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
+import it.unina.picus.catalogo.api.CatalogoApi.Comune;
+import it.unina.picus.catalogo.api.ConsultazioneCatalogoApi;
 import it.unina.picus.comunicazioni.api.ComunicazioniApi.TipoAvviso;
 import it.unina.picus.comunicazioni.interno.dominio.AvvisoDispositivo;
 import it.unina.picus.comunicazioni.interno.dominio.CodaNotificheDispositivi;
 import it.unina.picus.comunicazioni.interno.dominio.NotificaDaInviare;
+import it.unina.picus.comunicazioni.interno.dominio.NotificaDaInviare.Dettagli;
 import it.unina.picus.comunicazioni.interno.dominio.PostinoNotifiche;
 import it.unina.picus.comunicazioni.interno.dominio.PostinoNotifiche.EsitoInvio;
 import it.unina.picus.utenze.api.DispositiviNotificheApi;
@@ -37,8 +43,8 @@ import it.unina.picus.utenze.api.RuoloUtente;
 
 /*
 Giro di invio delle notifiche ai dispositivi, senza database e senza Firebase. Tecniche: classi di equivalenza sulle
-notifiche prese (notificabile e no, letta e no, recente e no) e sugli esiti di Firebase; valori limite sulla
-validità e sul lotto del giro.
+notifiche prese (notificabile e no, letta e no, recente e no), sui comuni (nel catalogo, sconosciuto, assente) e sugli
+esiti di Firebase; valori limite sulla validità e sul lotto del giro.
 */
 @Tag("unit")
 @DisplayName("Invio delle notifiche ai dispositivi")
@@ -50,12 +56,14 @@ class InvioNotificheDispositiviTest {
     private final CodaNotificheDispositivi coda = mock(CodaNotificheDispositivi.class);
     private final DispositiviNotificheApi dispositivi = mock(DispositiviNotificheApi.class);
     private final PostinoNotifiche postino = mock(PostinoNotifiche.class);
+    private final ConsultazioneCatalogoApi catalogo = mock(ConsultazioneCatalogoApi.class);
     private final UUID destinatario = UUID.randomUUID();
     private InvioNotificheDispositivi invio;
 
     @BeforeEach
     void prepara() {
-        invio = new InvioNotificheDispositivi(coda, dispositivi, postino, Clock.fixed(ORA, ZoneOffset.UTC), VALIDITA);
+        invio = new InvioNotificheDispositivi(coda, dispositivi, postino, catalogo, Clock.fixed(ORA, ZoneOffset.UTC),
+                VALIDITA);
         when(dispositivi.destinatario(destinatario))
                 .thenReturn(Optional.of(new Destinatario(RuoloUtente.OPT, List.of("tel-1", "tel-2"))));
         when(postino.invia(anyString(), any())).thenReturn(EsitoInvio.INVIATO);
@@ -76,6 +84,39 @@ class InvioNotificheDispositiviTest {
         assertThat(avviso.getValue().indirizzo()).isEqualTo("/richieste/" + notifica.richiestaId());
         assertThat(avviso.getValue().scadenza()).isEqualTo(notifica.registrataIl().plus(VALIDITA));
         assertThat(altre).isFalse();
+    }
+
+    @Test
+    @DisplayName("Il comune della pratica si legge dal catalogo una volta per giro e finisce nel testo")
+    void nomeDelComune() {
+        var dettagli = new Dettagli("Accoglienza e ascolto", "G964", null, null, 0);
+        var ignoto = new Dettagli("Tutela legale", "Z999", null, null, 0);
+        when(catalogo.cercaComuni(any())).thenReturn(Map.of("G964", new Comune("G964", "Pozzuoli")));
+        when(coda.prendi(InvioNotificheDispositivi.NOTIFICHE_PER_GIRO)).thenReturn(List.of(
+                notifica(TipoAvviso.RISPOSTA_DISPONIBILE, dettagli), notifica(TipoAvviso.RISPOSTA_DISPONIBILE, dettagli),
+                notifica(TipoAvviso.RISPOSTA_NON_DISPONIBILE, ignoto)));
+
+        invio.inviaNuove();
+
+        ArgumentCaptor<AvvisoDispositivo> avvisi = ArgumentCaptor.forClass(AvvisoDispositivo.class);
+        verify(postino, times(6)).invia(anyString(), avvisi.capture());
+        assertThat(avvisi.getAllValues()).extracting(AvvisoDispositivo::testo).containsOnly(
+                "Accoglienza e ascolto · Pozzuoli\nPuoi assegnargli la richiesta.",
+                "Tutela legale\nInterpella un altro erogatore.");
+        verify(catalogo).cercaComuni(argThat(codici -> codici.size() == 2
+                && codici.containsAll(List.of("G964", "Z999"))));
+    }
+
+    @Test
+    @DisplayName("Senza comuni da risolvere il catalogo non si legge")
+    void senzaComuni() {
+        when(coda.prendi(InvioNotificheDispositivi.NOTIFICHE_PER_GIRO))
+                .thenReturn(List.of(notifica(TipoAvviso.ACCORDO_CONFERMATO, false, ORA)));
+
+        invio.inviaNuove();
+
+        verify(postino).invia(eq("tel-1"), any());
+        verifyNoInteractions(catalogo);
     }
 
     @Test
@@ -139,6 +180,11 @@ class InvioNotificheDispositiviTest {
 
         assertThat(invio.inviaNuove()).isTrue();
         assertThat(invio.inviaNuove()).isFalse();
+    }
+
+    private NotificaDaInviare notifica(TipoAvviso tipo, Dettagli dettagli) {
+        return new NotificaDaInviare(UUID.randomUUID(), destinatario, tipo, ORA, false, UUID.randomUUID(), null, null,
+                null, null, dettagli);
     }
 
     private NotificaDaInviare notifica(TipoAvviso tipo, boolean letta, Instant registrata) {

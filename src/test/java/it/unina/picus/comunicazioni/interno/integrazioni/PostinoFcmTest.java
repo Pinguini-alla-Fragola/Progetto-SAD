@@ -54,9 +54,11 @@ class PostinoFcmTest {
 
     private static final Instant ORA = Instant.parse("2026-12-11T17:00:00Z");
     private static final JsonMapper JSON = JsonMapper.builder().build();
+    private static final String TESTO = "Appuntamento giovedì 17 dicembre alle 10:30\nAccoglienza e ascolto · Pozzuoli.";
+    private static final Instant AVVENUTA = Instant.parse("2026-12-11T16:59:30Z");
     private static final AvvisoDispositivo AVVISO = new AvvisoDispositivo(
-            UUID.fromString("00000000-0000-0000-0000-00000000aaaa"), "Accordo confermato", AvvisoDispositivo.TESTO_GENERICO,
-            "/richieste/00000000-0000-0000-0000-0000000000a1", ORA.plusSeconds(3540));
+            UUID.fromString("00000000-0000-0000-0000-00000000aaaa"), "Accordo confermato", TESTO,
+            "/richieste/00000000-0000-0000-0000-0000000000a1", AVVENUTA, ORA.plusSeconds(3540));
     private static final String FCM_ERRORE = "type.googleapis.com/google.firebase.fcm.v1.FcmError";
 
     @TempDir
@@ -102,7 +104,7 @@ class PostinoFcmTest {
         JsonNode messaggio = invii.getFirst().corpo().path("message");
         assertThat(messaggio.path("token").asString()).isEqualTo("tok-1");
         assertThat(messaggio.path("notification").path("title").asString()).isEqualTo("Accordo confermato");
-        assertThat(messaggio.path("notification").path("body").asString()).isEqualTo(AvvisoDispositivo.TESTO_GENERICO);
+        assertThat(messaggio.path("notification").path("body").asString()).isEqualTo(TESTO);
         assertThat(messaggio.path("data").path("indirizzo").asString()).isEqualTo(AVVISO.indirizzo());
         assertThat(messaggio.path("data").path("notifica").asString()).isEqualTo(AVVISO.notificaId().toString());
         assertThat(messaggio.path("android").path("priority").asString()).isEqualTo("HIGH");
@@ -111,6 +113,10 @@ class PostinoFcmTest {
                 .isEqualTo(PostinoFcm.CANALE);
         assertThat(messaggio.path("android").path("notification").path("tag").asString())
                 .isEqualTo(AVVISO.notificaId().toString());
+        assertThat(messaggio.path("android").path("notification").path("event_time").asString())
+                .isEqualTo("2026-12-11T16:59:30Z");
+        assertThat(messaggio.path("android").path("notification").propertyNames())
+                .containsExactlyInAnyOrder("channel_id", "tag", "event_time");
         assertThat(messaggio.propertyNames()).containsExactlyInAnyOrder("token", "notification", "data", "android");
     }
 
