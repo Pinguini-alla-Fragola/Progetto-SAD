@@ -66,11 +66,16 @@ final class PostinoFcm implements PostinoNotifiche {
     @Override
     public EsitoInvio invia(String token, AvvisoDispositivo avviso) {
         try {
+            String accesso = tokenDiAccesso();
+            // L'orologio si rilegge dopo il token di accesso, che può richiedere tempo: un avviso scaduto non parte.
+            Instant ora = clock.instant();
+            if (!avviso.scadenza().isAfter(ora)) {
+                return EsitoInvio.SCADUTO;
+            }
             HttpResponse<String> risposta = http.send(HttpRequest.newBuilder(invio).timeout(timeout)
-                    .header("Authorization", "Bearer " + tokenDiAccesso())
+                    .header("Authorization", "Bearer " + accesso)
                     .header("Content-Type", "application/json; charset=UTF-8")
-                    .POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(
-                            messaggio(token, avviso, clock.instant()))))
+                    .POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(messaggio(token, avviso, ora))))
                     .build(), HttpResponse.BodyHandlers.ofString());
             return esito(risposta);
         } catch (InterruptedException interrotto) {

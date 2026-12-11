@@ -21,6 +21,8 @@ public interface PostinoNotifiche {
         INVIATO,
         /** Firebase non è configurato: nessun avviso è partito. */
         SIMULATO,
+        /** L'avviso è scaduto prima dell'invio: non è partito. */
+        SCADUTO,
         /** Firebase non riconosce più il token: l'app è stata disinstallata o ha un token nuovo. */
         TOKEN_NON_VALIDO,
         /** Firebase ha rifiutato l'avviso o non ha risposto. */
