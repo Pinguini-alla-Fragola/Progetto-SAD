@@ -143,7 +143,7 @@ function rigaDomanda({ avviso, dettaglio }, comuni) {
     esito.hidden = true;
     for (const pulsante of [si, no]) {
         pulsante.setAttribute('aria-describedby', 'spiega-disponibilita');
-        pulsante.addEventListener('click', () => rispondi(contatto.id, pulsante, [si, no], esito));
+        pulsante.addEventListener('click', () => rispondi(contatto.id, nodo, pulsante, [si, no], esito));
     }
     nodo.append(testo, azioni, esito);
     return nodo;
@@ -193,8 +193,28 @@ function rigaRisposta({ avviso, dettaglio, errore, ritiro, tardiva }, comuni) {
     });
 }
 
-async function rispondi(contattoId, pulsante, pulsanti, esito) {
+/** Le domande accanto alla riga, prima la successiva: dopo la risposta una di loro prende il suo posto. */
+function domandeVicine(riga) {
+    const righe = [...(riga.parentElement?.children ?? [])];
+    const indice = righe.indexOf(riga);
+    return [righe[indice + 1], righe[indice - 1]].map(vicina => vicina?.dataset?.contatto).filter(Boolean);
+}
+
+/**
+ * Dopo una risposta il fuoco va alla domanda che ne prende il posto, così si risponde alla successiva e la pagina non
+ * salta in fondo, dove finiscono le risposte; senza più domande aperte va al titolo delle risposte.
+ */
+function fuocoDopoRisposta(vicine) {
+    const box = document.getElementById('assegnazioni');
+    const destinazione = vicine.map(id => box?.querySelector(`[data-contatto="${id}"] .domanda-titolo`)).find(Boolean)
+        ?? document.getElementById('titolo-risposte');
+    destinazione?.focus({ preventScroll: true });
+    destinazione?.scrollIntoView({ block: 'nearest' });
+}
+
+async function rispondi(contattoId, riga, pulsante, pulsanti, esito) {
     if (pulsante.disabled) return;
+    const vicine = domandeVicine(riga);
     const disponibile = pulsante.dataset.disponibile === 'true';
     pulsanti.forEach(azione => { azione.disabled = true; });
     esito.hidden = true;
@@ -214,9 +234,9 @@ async function rispondi(contattoId, pulsante, pulsanti, esito) {
         esito.hidden = false;
         if (causa?.stato !== 409) return;
     }
-    // La domanda passa tra le risposte (o sparisce se chiusa): il fuoco va al titolo della sezione.
+    // La domanda passa tra le risposte (o sparisce se chiusa).
     await ricaricaDopoRisposta();
-    document.getElementById('titolo-risposte')?.focus({ preventScroll: false });
+    fuocoDopoRisposta(vicine);
 }
 
 function sezione(id, titolo, ...contenuto) {

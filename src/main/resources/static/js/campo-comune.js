@@ -159,7 +159,10 @@ class CampoComune {
             elenco.append(vuoto);
         }
         this.stato.textContent = this.visibili.length === 1 ? '1 comune' : this.visibili.length + ' comuni';
+        const appenaAperto = elenco.hidden;
         elenco.hidden = false;
+        // Sul telefono il campo sta spesso in fondo allo schermo: appena aperto, l'elenco ci entra per intero.
+        if (appenaAperto) elenco.scrollIntoView({ block: 'nearest' });
         this.input.placeholder = this.segnapostoRicerca;
         this.input.setAttribute('aria-expanded', 'true');
         this.attivo = -1;
