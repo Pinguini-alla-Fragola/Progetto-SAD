@@ -3,10 +3,12 @@
  * nuovo nome e rimozione. La password resta sempre valida; senza supporto del browser la sezione lo dice e non offre
  * l'aggiunta. Aggiungere e rimuovere chiedono la password dell'account, cambiare nome no.
  */
+import { iscrivi } from './aggiornamenti.js';
 import { collegaOcchio } from './campo-password.js';
 import { el, elSvg } from './dom.js';
 import { mostraErroreSuControllo, mostraEsito, pulisciErroriForm } from './esiti-form.js';
 import { EVENTI, ascolta } from './eventi-area.js';
+import { LetturaRecente, annullata } from './lettura-recente.js';
 import {
     elencoPasskey, messaggioPasskey, passkeySupportate, registraPasskey, rimuoviPasskey, rinominaPasskey
 } from './passkey.js';
@@ -101,7 +103,14 @@ function chiedi(dialogo, { titolo, testo = '', azione, nome = null, password = f
     });
 }
 
-export function collegaPasskeyAccount(sezione) {
+/**
+ * Una passkey aggiunta, rinominata o tolta da un altro dispositivo compare da sola: l'elenco si rilegge senza messaggi,
+ * ma non durante un'operazione o con la finestra aperta, e al Banco solo con le impostazioni aperte.
+ *
+ * @param {Element} sezione
+ * @param {{segui?: typeof iscrivi}} [dipendenze] per i test
+ */
+export function collegaPasskeyAccount(sezione, { segui = iscrivi } = {}) {
     const parte = nome => sezione.querySelector(`[data-passkey-${nome}]`);
     const elenco = parte('elenco');
     const vuoto = parte('vuoto');
@@ -117,12 +126,18 @@ export function collegaPasskeyAccount(sezione) {
     let occupato = true;
     /** Pulsante «Rinomina» di ogni passkey nell'elenco attuale, per tornarci dopo il nuovo nome. */
     let pulsantiRinomina = new Map();
+    /** Pulsante «Elimina» di ogni passkey, per tenerci il fuoco quando l'elenco si rilegge da solo. */
+    let pulsantiElimina = new Map();
+    let letto = false;
+    /** Un segnale arrivato durante un'operazione o con la finestra aperta: l'elenco si rilegge appena tornano libere. */
+    let inAttesa = false;
+    /** Solo l'ultima lettura partita cambia l'elenco: una risposta superata, anche a comando finito, si scarta. */
+    const letture = new LetturaRecente();
 
     async function rinomina(passkey, pulsante) {
         if (occupato) return;
         const valori = await chiedi(dialogo, { titolo: 'Rinomina la passkey', azione: 'Salva', nome: passkey.etichetta });
-        if (!valori) { pulsante.focus(); return; }
-        if (valori.etichetta === passkey.etichetta) { pulsante.focus(); return; }
+        if (!valori || valori.etichetta === passkey.etichetta) { pulsante.focus(); await recupera(); return; }
         if (await esegui('Salvataggio del nome…', () => rinominaPasskey(passkey.id, valori.etichetta), 'Nome salvato.')) {
             (pulsantiRinomina.get(passkey.id) ?? aggiungi).focus();
         }
@@ -134,7 +149,7 @@ export function collegaPasskeyAccount(sezione) {
             titolo: `Eliminare la passkey «${passkey.etichetta}»?`, testo: DOPO_LA_RIMOZIONE, azione: 'Elimina',
             password: true, pericolo: true
         });
-        if (!valori) { pulsante.focus(); return; }
+        if (!valori) { pulsante.focus(); await recupera(); return; }
         if (await esegui('Eliminazione della passkey…', () => rimuoviPasskey(passkey.id, valori.password), 'Passkey eliminata.')) {
             aggiungi.focus();
         }
@@ -157,11 +172,11 @@ export function collegaPasskeyAccount(sezione) {
         const azioni = el('div', null, 'passkey-azioni');
         const nuovoNome = pulsante('Rinomina', 'btn btn-ghost btn-sm', `Rinomina la passkey ${passkey.etichetta}`,
             nodo => rinomina(passkey, nodo));
+        const togli = pulsante('Elimina', 'btn btn-ghost btn-ghost-danger btn-sm', `Elimina la passkey ${passkey.etichetta}`,
+            nodo => elimina(passkey, nodo));
         pulsantiRinomina.set(passkey.id, nuovoNome);
-        azioni.append(
-            nuovoNome,
-            pulsante('Elimina', 'btn btn-ghost btn-ghost-danger btn-sm', `Elimina la passkey ${passkey.etichetta}`,
-                nodo => elimina(passkey, nodo)));
+        pulsantiElimina.set(passkey.id, togli);
+        azioni.append(nuovoNome, togli);
         voce.append(segno, testo, azioni);
         return voce;
     }
@@ -170,19 +185,49 @@ export function collegaPasskeyAccount(sezione) {
      * Rilegge l'elenco. Un'operazione riuscita si vede nell'elenco stesso e non ha messaggio: il testo di
      * {@code riuscita} compare solo se l'elenco non si rilegge, per dire che l'operazione è comunque avvenuta.
      */
-    async function carica(riuscita = '') {
+    async function carica(riuscita = '', { automatica = false } = {}) {
         elenco.setAttribute('aria-busy', 'true');
+        const lettura = letture.avvia();
         try {
-            const voci = await elencoPasskey();
+            const voci = await elencoPasskey({ automatica, signal: lettura.signal });
+            if (!lettura.attuale()) return;
+            // Un'operazione cominciata mentre arrivava la rilettura automatica rilegge l'elenco da sé alla fine; con la
+            // finestra chiusa senza operazione la rilettura si recupera.
+            if (automatica && (occupato || dialogo.open)) { inAttesa = true; return; }
+            inAttesa = false;
+            const fuoco = pulsanteConIlFuoco();
             pulsantiRinomina = new Map();
+            pulsantiElimina = new Map();
             elenco.replaceChildren(...voci.map(riga));
             vuoto.hidden = voci.length > 0;
+            letto = true;
+            // Il fuoco su un pulsante dell'elenco riletto torna sullo stesso pulsante della stessa passkey.
+            if (fuoco) ((fuoco.elimina ? pulsantiElimina : pulsantiRinomina).get(fuoco.id) ?? aggiungi).focus();
         } catch (causa) {
+            if (automatica || annullata(causa) || !lettura.attuale()) return;
             mostraEsito(esito, `${riuscita} Elenco non aggiornato. ${causa.message}`.trim(),
                 { errore: true, mostraLogin: causa?.stato === 401 });
         } finally {
-            elenco.setAttribute('aria-busy', 'false');
+            if (lettura.attuale()) elenco.setAttribute('aria-busy', 'false');
+            letture.conclusa(lettura);
         }
+    }
+
+    /** Il pulsante dell'elenco che ha il fuoco, come passkey e azione, per ritrovarlo nell'elenco riletto. */
+    function pulsanteConIlFuoco() {
+        const attivo = (sezione.ownerDocument ?? globalThis.document)?.activeElement;
+        for (const [id, nodo] of pulsantiRinomina) if (nodo === attivo) return { id, elimina: false };
+        for (const [id, nodo] of pulsantiElimina) if (nodo === attivo) return { id, elimina: true };
+        return null;
+    }
+
+    /**
+     * Recupera la rilettura rimasta in attesa, appena l'operazione o la finestra lasciano libero l'elenco.
+     *
+     * @returns {Promise<void>} la rilettura, che non fallisce mai: una lettura automatica non riuscita resta silenziosa
+     */
+    function recupera() {
+        return inAttesa && !occupato && !dialogo.open ? carica('', { automatica: true }) : Promise.resolve();
     }
 
     /**
@@ -192,20 +237,26 @@ export function collegaPasskeyAccount(sezione) {
      */
     async function esegui(attesa, operazione, riuscita) {
         occupato = true;
+        // Una lettura partita prima dell'operazione la precede: si annulla e il segnale resta in attesa.
+        if (letture.inCorso) inAttesa = true;
+        letture.annulla();
         aggiungi.disabled = true;
         mostraEsito(esito, attesa);
+        let fatta = false;
         try {
             await operazione();
             mostraEsito(esito, '');
             await carica(riuscita);
-            return true;
+            fatta = true;
         } catch (causa) {
             mostraEsito(esito, messaggioPasskey(causa), { errore: causa?.name !== 'NotAllowedError', mostraLogin: causa?.stato === 401 });
-            return false;
         } finally {
             occupato = false;
             aggiungi.disabled = !passkeySupportate('create');
         }
+        // Dopo un'operazione riuscita l'elenco è già riletto; dopo un errore si recupera un segnale arrivato nel mentre.
+        await recupera();
+        return fatta;
     }
 
     form.addEventListener('submit', async evento => {
@@ -221,7 +272,7 @@ export function collegaPasskeyAccount(sezione) {
         const valori = await chiedi(dialogo, campoNome
             ? { titolo: `Aggiungere la passkey «${nome}»?`, testo: CON_IL_DISPOSITIVO, azione: 'Continua', password: true }
             : { titolo: 'Aggiungere una passkey?', testo: CON_IL_DISPOSITIVO, azione: 'Continua', nome: '', password: true });
-        if (!valori) { aggiungi.focus(); return; }
+        if (!valori) { aggiungi.focus(); await recupera(); return; }
         nome = campoNome ? nome : valori.etichetta;
         if (await esegui('Conferma con il dispositivo…', () => registraPasskey(nome, valori.password), 'Passkey aggiunta.')) {
             form.reset();
@@ -229,6 +280,12 @@ export function collegaPasskeyAccount(sezione) {
         }
     });
 
+    segui('utenze', ({ automatica } = {}) => {
+        const visibile = !sezione.closest('[hidden]');
+        if (!letto || !visibile) return undefined;
+        if (occupato || dialogo.open) { inAttesa = true; return undefined; }
+        return carica('', { automatica });
+    });
     aggiungi.disabled = true;
     if (!passkeySupportate('create')) mostraEsito(esito, NON_SUPPORTATE);
     return leggiQuandoSbloccate(sezione, carica).finally(() => {

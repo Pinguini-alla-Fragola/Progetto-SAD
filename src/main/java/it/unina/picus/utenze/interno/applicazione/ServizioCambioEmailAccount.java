@@ -12,6 +12,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import it.unina.picus.utenze.api.AccountAggiornato;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.OperazioneUtenzaNonConsentitaException;
 import it.unina.picus.utenze.api.RuoloUtente;
@@ -84,6 +85,7 @@ class ServizioCambioEmailAccount implements CambioEmailAccount {
             throw new EmailNonDisponibileException(ConflittiAnagraficaOpt.EMAIL_GIA_USATA);
         }
         bloccati.invalidaLink(accountId, Instant.now(clock));
+        eventi.publishEvent(new AccountAggiornato(accountId));
         // Solo chi ha già attivato l'account usava il vecchio indirizzo per entrare: a lui va l'avviso.
         if (account.isAttivo()) {
             eventi.publishEvent(new CambioCredenziali(precedente, AvvisoSicurezza.EMAIL_CAMBIATA));

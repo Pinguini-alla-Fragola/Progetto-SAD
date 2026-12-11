@@ -1,3 +1,4 @@
+import { iscrivi } from './aggiornamenti.js';
 import { api } from './area-client.js';
 import { el } from './dom.js';
 import { ElencoPaginato } from './elenco-paginato.js';
@@ -445,6 +446,8 @@ class QuadroMonitoraggio {
             mostraEsito(this.#esito, '');
         } catch (causa) {
             if (!lettura.attuale() || annullata(causa)) return;
+            // Una rilettura automatica non riuscita lascia i numeri di prima: li correggerà la prossima.
+            if (opzioni?.automatica) throw causa;
             mostraEsito(this.#esito, messaggioErrore(causa), { errore: true, mostraLogin: causa?.stato === 401 });
         } finally {
             this.#letturaRiepilogo.conclusa(lettura);
@@ -453,10 +456,18 @@ class QuadroMonitoraggio {
 
     /**
      * Rilegge il periodo mostrato senza svuotarlo: totali, conteggi e promemoria seguono le schede arrivate nel
-     * frattempo, e l'elenco resta sulla pagina e sui filtri scelti.
+     * frattempo, e l'elenco resta sulla pagina e sui filtri scelti. Con {@code automatica} è una rilettura che la
+     * pagina fa da sola (#441): se non riesce l'errore torna a chi l'ha chiesta, senza messaggi.
+     *
+     * @param {{automatica?: boolean}} [occasione] quella degli aggiornamenti automatici
      */
-    async aggiorna() {
+    async aggiorna({ automatica = false } = {}) {
         if (!this.#stato.trimestre) return;
+        if (automatica) {
+            await Promise.all([this.#elenco.aggiorna({ automatica }),
+                this.#leggiRiepilogo({ condividi: false, automatica })]);
+            return;
+        }
         const invii = this.#elenco.aggiorna()
             .catch(causa => registraErrore('Invii del monitoraggio non aggiornati', causa));
         await this.#leggiRiepilogo({ condividi: false });
@@ -510,7 +521,7 @@ class QuadroMonitoraggio {
  * Monitoraggio del Banco: un trimestre scelto per anno e numero, con i totali di operatori e OPT, ore e costo per
  * tipologia, chi ha inviato e chi no, il pannello di ogni scheda e i download in Excel. La prima lettura parte quando
  * la sezione si vede; quando si torna nella sezione il quadro si rilegge, perché nel frattempo possono essere arrivate
- * altre schede.
+ * altre schede. Con la sezione in vista una scheda inviata o rettificata aggiorna il quadro da sola (#441).
  *
  * <p>I trimestri che si possono scegliere, dal primo all'ultimo concluso, li dà il server: finché non arrivano non si
  * legge nessun trimestre, e se la lettura non riesce lo dice un avviso con «Riprova».
@@ -520,9 +531,11 @@ class QuadroMonitoraggio {
  * @param {{anno: number, numero: number} | null} [opzioni.periodo] il trimestre da aprire, per esempio quello di una
  *     notifica; senza, quello dell'indirizzo o l'ultimo concluso
  * @param {() => PannelloLaterale} [opzioni.creaPannello] crea il pannello delle schede alla prima apertura
+ * @param {typeof iscrivi} [opzioni.segui] iscrizione agli aggiornamenti automatici, sostituibile nei test
  */
 export function initMonitoraggioBanco(documento = document, {
-    periodo, creaPannello = () => new PannelloLaterale({ etichetta: 'Scheda', chiudi: 'Chiudi la scheda' })
+    periodo, creaPannello = () => new PannelloLaterale({ etichetta: 'Scheda', chiudi: 'Chiudi la scheda' }),
+    segui = iscrivi
 } = {}) {
     const radice = documento.getElementById('monitoraggio-banco');
     const sezione = documento.getElementById('rendicontazione');
@@ -535,5 +548,8 @@ export function initMonitoraggioBanco(documento = document, {
         if (dettaglio?.pannello !== sezione) return;
         void (quadro.pronto ? quadro.aggiorna() : quadro.caricaPeriodi());
     }, { documento });
+    // Nascosta non legge nulla: tornando nella sezione il quadro si rilegge comunque.
+    segui('monitoraggio', ({ automatica } = {}) =>
+        (quadro.pronto && !sezione.hidden ? quadro.aggiorna({ automatica }) : undefined));
     return { carica: () => quadro.carica(), aggiorna: () => quadro.aggiorna() };
 }

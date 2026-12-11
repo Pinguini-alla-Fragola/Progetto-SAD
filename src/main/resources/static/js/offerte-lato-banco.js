@@ -1,4 +1,5 @@
 /** Offerte OPT lato Banco: consultazione dell'offerta di ciascuna organizzazione (#167). */
+import { iscrivi } from './aggiornamenti.js';
 import { api } from './area-client.js';
 import { leggiElenco, ricordaElenco } from './catalogo-condiviso.js';
 import { renderList, listRow } from './list-view.js';
@@ -64,9 +65,13 @@ function riepilogoOfferta(nome, quante) {
  * organizzazioni lo pubblica per chi lo riprende.
  */
 class OffertaLatoBanco {
-    constructor(form, lista) {
+    constructor(form, lista, segui) {
         this.form = form;
         this.lista = lista;
+        this.segui = segui;
+        /** Offerta mostrata, per ridisegnarla quando cambia il catalogo. */
+        this.mostrata = null;
+        this.rubricaLetta = false;
         this.sceltaOpt = form.elements.optId;
         this.invio = form.querySelector('button[type="submit"]');
         this.esito = form.querySelector('.picus-esito');
@@ -82,6 +87,8 @@ class OffertaLatoBanco {
         this.catalogo.clear();
         for (const misura of misure) this.catalogo.set(String(misura.id), misura);
         this.catalogoCaricato = true;
+        // Nomi e stati delle misure dell'offerta mostrata seguono il catalogo appena letto.
+        if (this.mostrata && !this.lista.hidden) this.mostraOfferta(this.mostrata.elenco, this.mostrata.nome);
     }
 
     /** Riempie la scelta delle organizzazioni tenendo quella scelta, se c'è ancora. */
@@ -96,12 +103,14 @@ class OffertaLatoBanco {
         pubblica(EVENTI.OPT_OFFERTE_ELENCATE, sceltaOpt);
     }
 
-    async aggiornaOpt(vociServer = null) {
+    /** Con {@code automatica} la lettura è una di quelle che la pagina fa da sola (#441) e non mostra errori. */
+    async aggiornaOpt(vociServer = null, { automatica = false } = {}) {
         let voci = vociServer;
         if (!Array.isArray(voci)) {
             try {
-                voci = await leggiRubrica('OPT');
+                voci = await leggiRubrica('OPT', automatica ? url => api(url, { automatica }) : undefined);
             } catch (causa) {
+                if (automatica) throw causa;
                 this.rubricaNonLetta = true;
                 mostraEsito(this.esito, ERRORE_RUBRICA, { errore: true, mostraLogin: causa?.stato === 401 });
                 throw causa;
@@ -110,18 +119,20 @@ class OffertaLatoBanco {
         }
         if (this.rubricaNonLetta) mostraEsito(this.esito, '');
         this.rubricaNonLetta = false;
+        this.rubricaLetta = true;
         this.popolaSceltaOpt(voci);
     }
 
     svuotaLista() {
+        this.mostrata = null;
         this.lista.hidden = true;
         this.lista.replaceChildren();
     }
 
     /** Offerta dell'organizzazione e, se il catalogo non è ancora arrivato, le misure: vale solo l'ultima lettura. */
-    async leggiOfferta(optId, lettura) {
+    async leggiOfferta(optId, lettura, automatica = false) {
         const [offerte, misure] = await Promise.all([
-            api(`/api/catalogo/offerte-opt/${encodeURIComponent(optId)}`, { signal: lettura.signal }),
+            api(`/api/catalogo/offerte-opt/${encodeURIComponent(optId)}`, { signal: lettura.signal, automatica }),
             this.catalogoCaricato
                 ? null
                 : leggiElenco('/api/catalogo/misure/tutte').catch(ripiega('Catalogo delle misure non disponibile', () => null))
@@ -133,6 +144,7 @@ class OffertaLatoBanco {
     }
 
     mostraOfferta(elenco, nome) {
+        this.mostrata = { elenco, nome };
         this.lista.hidden = false;
         renderList(this.lista, elenco.map(voce => rigaOfferta(voce, this.catalogo)), {
             searchLabel: 'Cerca nell’offerta',
@@ -168,6 +180,23 @@ class OffertaLatoBanco {
         }
     }
 
+    /**
+     * Rilettura automatica dell'offerta mostrata (#441), quando l'OPT la cambia: senza messaggi di caricamento e, se
+     * non riesce, con l'offerta di prima ancora in vista.
+     */
+    async rileggiOfferta({ automatica = false, rilancia = false } = {}) {
+        const optId = this.sceltaOpt?.value;
+        if (!optId || !this.mostrata) return;
+        const lettura = this.letture.avvia();
+        const nome = this.mostrata.nome;
+        try {
+            const elenco = await this.leggiOfferta(optId, lettura, automatica);
+            if (lettura.attuale() && this.mostrata) this.mostraOfferta(elenco, nome);
+        } catch (causa) {
+            if (lettura.attuale() && rilancia) throw causa;
+        }
+    }
+
     cambiaOpt() {
         this.letture.annulla();
         pulisciErroriForm(this.form);
@@ -192,14 +221,27 @@ class OffertaLatoBanco {
         ascolta(EVENTI.SCHEDA_MOSTRATA, scheda => {
             if (scheda?.pannello?.id === PANNELLO_OFFERTE) void rileggiOpt();
         });
+        // Un'OPT cambia la sua offerta: si rilegge quella mostrata. Un account nuovo o cambiato: le organizzazioni,
+        // se la scheda le ha già lette (#441).
+        this.segui('catalogo', occasione => this.rileggiOfferta(occasione));
+        this.segui('utenze', ({ automatica, rilancia } = {}) => {
+            if (!this.rubricaLetta) return undefined;
+            return this.aggiornaOpt(null, { automatica }).catch(causa => {
+                if (rilancia) throw causa;
+            });
+        });
     }
 }
 
-/** Collega la consultazione delle offerte delle OPT nella dashboard del Banco, una volta sola. */
-export function initOfferteLatoBanco() {
+/**
+ * Collega la consultazione delle offerte delle OPT nella dashboard del Banco, una volta sola.
+ *
+ * @param {{segui?: typeof iscrivi}} [dipendenze] iscrizione agli aggiornamenti, sostituibile nei test
+ */
+export function initOfferteLatoBanco({ segui = iscrivi } = {}) {
     const form = document.getElementById('consulta-offerta');
     const lista = document.getElementById('offerta-banco');
     if (!form || !lista || form.dataset?.offertaBancoAttiva === 'true') return;
     if (form.dataset) form.dataset.offertaBancoAttiva = 'true';
-    new OffertaLatoBanco(form, lista).collega();
+    new OffertaLatoBanco(form, lista, segui).collega();
 }

@@ -19,6 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import it.unina.picus.shared.ControlloAccesso;
+import it.unina.picus.utenze.api.AccountAggiornato;
 import it.unina.picus.utenze.api.CredenzialiAggiornate;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.interno.applicazione.PasskeyException.Motivo;
@@ -108,6 +109,7 @@ class ServizioGestionePasskey implements GestionePasskey {
                 credenziale.chiavePubblica(), credenziale.contatore(), sfida.etichetta(), Instant.now(clock),
                 credenziale.backupIdoneo(), credenziale.backupAttivo()));
         eventi.publishEvent(new CambioCredenziali(account.getEmail(), AvvisoSicurezza.PASSKEY_AGGIUNTA));
+        eventi.publishEvent(new AccountAggiornato(accountId));
         return registrata;
     }
 
@@ -122,6 +124,7 @@ class ServizioGestionePasskey implements GestionePasskey {
             throw new PasskeyException(Motivo.NON_TROVATA);
         }
         registrata.rinomina(nome);
+        eventi.publishEvent(new AccountAggiornato(identita.accountId()));
         return RegolePasskey.vista(registrata);
     }
 

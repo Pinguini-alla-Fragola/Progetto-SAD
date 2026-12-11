@@ -8,6 +8,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -15,6 +16,7 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import it.unina.picus.utenze.api.AccountAggiornato;
 import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.interno.dominio.FormatoEmail;
 import it.unina.picus.utenze.interno.persistenza.AccountJpa;
@@ -39,13 +41,16 @@ public class AttivazioneUtenzaService {
     private final Clock clock;
     private final ConsumoTokenMonouso consumo;
     private final TransactionTemplate transazione;
+    private final ApplicationEventPublisher eventi;
 
+    @SuppressWarnings("java:S107") // dipendenze tutte necessarie: account, link, password, transazioni, eventi e tempo
     AttivazioneUtenzaService(
             AccountRepository accounts,
             AccountBloccati bloccati,
             TokenAttivazioneRepository tokens,
             PasswordEncoder passwordEncoder,
             PlatformTransactionManager transazioni,
+            ApplicationEventPublisher eventi,
             @Value("${picus.utenze.attivazione.validita}") Duration durataValidita,
             Clock clock) {
         this.accounts = Objects.requireNonNull(accounts);
@@ -56,6 +61,7 @@ public class AttivazioneUtenzaService {
         this.clock = Objects.requireNonNull(clock);
         this.consumo = new ConsumoTokenMonouso(accounts, clock);
         this.transazione = new TransactionTemplate(transazioni);
+        this.eventi = Objects.requireNonNull(eventi);
     }
 
     /** Dati per consegnare il link. Il token in chiaro non compare mai nel testo del record, così non finisce nei log. */
@@ -88,7 +94,10 @@ public class AttivazioneUtenzaService {
 
         // L'account è già bloccato: l'aggiornamento chiude i link precedenti senza caricarli uno per uno.
         Instant ora = Instant.now(clock);
-        tokens.invalidaTokenAttiviPerAccount(account.getId(), ora);
+        UUID accountId = account.getId();
+        tokens.invalidaTokenAttiviPerAccount(accountId, ora);
+        // Nuovo account o nuovo invito: il Banco vede l'uno e la data dell'altro nell'elenco degli account.
+        eventi.publishEvent(new AccountAggiornato(accountId));
         return creaToken(account, ora, false);
     }
 
@@ -197,6 +206,7 @@ public class AttivazioneUtenzaService {
             ConsumoTokenMonouso.consuma(link, tokens);
             link.account().attivaConPassword(hash);
             accounts.saveAndFlush(link.account());
+            eventi.publishEvent(new AccountAggiornato(link.account().getId()));
         });
     }
 
@@ -251,6 +261,7 @@ public class AttivazioneUtenzaService {
         attivi.stream()
                 .filter(token -> token.isDaImportazioneOpt() || token.getOrdineEmissione() < inviato.getOrdineEmissione())
                 .forEach(token -> token.segnaComeUsato(ora));
+        eventi.publishEvent(new AccountAggiornato(accountId));
     }
 
     /**

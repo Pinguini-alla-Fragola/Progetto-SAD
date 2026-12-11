@@ -607,7 +607,10 @@ test('il ritorno dalla cache del browser riapre il flusso', t => {
 
 test('iscrivi rifiuta argomenti sconosciuti e la funzione restituita toglie la vista', async t => {
     const { aggiornamenti, ultimo } = prepara(t);
-    assert.throws(() => aggiornamenti.iscrivi('catalogo', () => {}), /catalogo/);
+    assert.throws(() => aggiornamenti.iscrivi('magazzino', () => {}), /magazzino/);
+    for (const argomento of ['utenze', 'catalogo', 'monitoraggio', 'impostazioni', 'registro']) {
+        assert.doesNotThrow(() => aggiornamenti.iscrivi(argomento, () => {})(), argomento);
+    }
     assert.throws(() => aggiornamenti.iscrivi([], () => {}), TypeError);
     aggiornamenti.avvia();
     const vista = contatore();

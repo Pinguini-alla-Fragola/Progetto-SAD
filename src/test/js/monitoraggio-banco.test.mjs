@@ -198,8 +198,19 @@ function quadroBanco(t, opzioni = {}) {
             else delete globalThis[nome];
         }
     });
-    initMonitoraggioBanco(documento, { creaPannello: () => pannello, ...opzioni });
+    const iscrizioni = [];
+    initMonitoraggioBanco(documento, {
+        creaPannello: () => pannello,
+        segui: (argomento, aggiorna) => { iscrizioni.push({ argomento, aggiorna }); return () => {}; },
+        ...opzioni
+    });
     return {
+        iscrizioni,
+        /** Una scheda inviata o rettificata: il server segnala il monitoraggio. */
+        segnale: async () => {
+            await Promise.all(iscrizioni.map(({ aggiorna }) => aggiorna({ automatica: true, segnale: true })));
+            await attendi();
+        },
         radice, titolo, anno, esito, avvisoAnni, invii, pannello, chiamate, segnali, guasti, campiPromemoria, trattenute, risposte,
         rilascia: async () => {
             for (const continua of inAttesa.splice(0)) continua();
@@ -504,6 +515,22 @@ test('tornando nella sezione il quadro si rilegge sul periodo mostrato, senza sv
     assert.equal(quadro.nodo('[data-promemoria]').disabled, true, 'non manca più nessuno');
     assert.equal(inviiLetti(), 2, 'anche l’elenco degli invii si rilegge');
     assert.equal(quadro.titolo.textContent, '3º trimestre 2026');
+});
+
+test('una scheda inviata mentre il quadro è aperto aggiorna numeri e invii da sola', async t => {
+    const quadro = quadroBanco(t);
+    assert.deepEqual(quadro.iscrizioni.map(({ argomento }) => argomento), ['monitoraggio']);
+    await quadro.segnale();
+    assert.deepEqual(quadro.chiamate, [], 'prima della prima apertura una novità non legge nulla');
+
+    await quadro.mostra();
+    const inviiLetti = () => quadro.chiamate.filter(url => url.startsWith(`${TRIMESTRE}/invii`)).length;
+    quadro.risposte.set(TRIMESTRE, { ...RIEPILOGO, operatori: { ...RIEPILOGO.operatori, ricevute: 4 } });
+    await quadro.segnale();
+
+    assert.equal(quadro.nodo('[data-kpi="OPERATORE"]').textContent, '4 di 4');
+    assert.equal(inviiLetti(), 2, 'anche l’elenco degli invii si rilegge');
+    assert.equal(quadro.esito.textContent, '');
 });
 
 /** Apre il quadro con l'indirizzo dato, senza periodo nelle opzioni; restituisce gli indirizzi sostituiti. */

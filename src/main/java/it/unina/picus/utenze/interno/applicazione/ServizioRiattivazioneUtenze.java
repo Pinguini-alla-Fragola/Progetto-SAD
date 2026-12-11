@@ -5,10 +5,12 @@ import java.time.Instant;
 import java.util.Set;
 import java.util.UUID;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import it.unina.picus.utenze.api.AccountAggiornato;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.api.UtenzeApi.StatoUtenza;
@@ -35,12 +37,13 @@ class ServizioRiattivazioneUtenze implements RiattivazioneUtenze {
     private final ReinvioInvitoBanco reinvio;
     private final FinestraRipristino finestra;
     private final TransactionTemplate transazione;
+    private final ApplicationEventPublisher eventi;
     private final Clock clock;
 
     @SuppressWarnings("java:S107") // dipendenze tutte necessarie: account, profili, invito, conservazione e tempo
     ServizioRiattivazioneUtenze(AccountBloccati bloccati, ProfiloOptRepository profiliOpt, FotoOptRepository fotoOpt,
             OperatoreComuneRepository comuniOperatori, ReinvioInvitoBanco reinvio, FinestraRipristino finestra,
-            PlatformTransactionManager transazioni, Clock clock) {
+            PlatformTransactionManager transazioni, ApplicationEventPublisher eventi, Clock clock) {
         this.bloccati = bloccati;
         this.profiliOpt = profiliOpt;
         this.fotoOpt = fotoOpt;
@@ -48,6 +51,7 @@ class ServizioRiattivazioneUtenze implements RiattivazioneUtenze {
         this.reinvio = reinvio;
         this.finestra = finestra;
         this.transazione = new TransactionTemplate(transazioni);
+        this.eventi = eventi;
         this.clock = clock;
     }
 
@@ -85,7 +89,9 @@ class ServizioRiattivazioneUtenze implements RiattivazioneUtenze {
             }
             profilo = Profilo.SVUOTATO;
         }
-        return new Riattivazione(accountId, ruolo, account.riattiva(), profilo, null);
+        Riattivazione riattivata = new Riattivazione(accountId, ruolo, account.riattiva(), profilo, null);
+        eventi.publishEvent(new AccountAggiornato(accountId));
+        return riattivata;
     }
 
     /** La foto ha una riga a parte: si elimina insieme al riferimento nel profilo. */

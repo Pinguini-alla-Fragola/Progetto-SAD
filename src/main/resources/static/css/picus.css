@@ -443,8 +443,6 @@ body[data-area] .picus-footer { background: var(--color-white); }
 .btn-ghost { border-color: transparent; background: transparent; color: var(--color-primary); }
 .btn-ghost-danger { color: var(--color-danger); }
 .btn-ghost-danger:hover { background: var(--color-danger-bg); }
-.btn-aggiorna { gap: .375rem; margin-inline-start: auto; font-weight: 650; }
-.btn-aggiorna .icon { width: 1.125rem; height: 1.125rem; }
 /* La scheda attiva dà già il titolo alla vista: il titolo ripetuto resta solo per i lettori di schermo. */
 [role="tabpanel"] > .panel-heading > .picus-card-title,
 [role="tabpanel"] > .picus-card-title { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
