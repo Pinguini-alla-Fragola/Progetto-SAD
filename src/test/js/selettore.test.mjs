@@ -153,3 +153,39 @@ test('restano nativi i <select> con scelte, comuni, scelte multiple o data-nativ
     assert.equal(normale.parentElement.querySelectorAll('.sel-campo').length, 1);
     assert.equal(documento.body.querySelectorAll('.sel-campo').length, 1);
 });
+
+/** Un clic che risale ai genitori e ricorda se qualcuno ha annullato l'azione predefinita. */
+function clicCheRisale(nodo) {
+    const evento = { type: 'click', target: nodo, defaultPrevented: false, preventDefault() { this.defaultPrevented = true; }, stopPropagation() {} };
+    for (let corrente = nodo; corrente; corrente = corrente.parentElement) corrente.dispatchEvent(evento);
+    return evento;
+}
+
+/** Un <select> dentro <label><span>Anno</span>…</label>, con labels come nel browser. */
+function preparaConEtichetta() {
+    const documento = creaDocumento();
+    const select = creaSelect(documento, VOCI);
+    const etichetta = select.parentElement;
+    const testo = new ElementoFinto('span', documento);
+    testo.textContent = 'Anno';
+    etichetta.prepend(testo);
+    etichetta.cloneNode = () => ({ querySelectorAll: () => [], textContent: 'Anno' });
+    Object.defineProperty(select, 'labels', { value: [etichetta] });
+    collegaSelettore(select);
+    return { documento, select, testo, campo: etichetta.querySelector('.sel-campo') };
+}
+
+test('il clic sul testo dell’etichetta apre il menu di PICUS e non il <select> nascosto del sistema', () => {
+    const { documento, testo, campo } = preparaConEtichetta();
+    const evento = clicCheRisale(testo);
+    assert.equal(evento.defaultPrevented, true, 'l’etichetta non attiva il <select> nascosto, che aprirebbe il menu nativo');
+    assert.equal(documento.activeElement, campo);
+    assert.equal(campo.getAttribute('aria-expanded'), 'true');
+});
+
+test('il clic sul campo dentro l’etichetta resta al campo: si apre una volta sola', () => {
+    const { campo } = preparaConEtichetta();
+    const evento = clicCheRisale(campo);
+    assert.equal(evento.defaultPrevented, false);
+    assert.equal(campo.getAttribute('aria-expanded'), 'true');
+});
