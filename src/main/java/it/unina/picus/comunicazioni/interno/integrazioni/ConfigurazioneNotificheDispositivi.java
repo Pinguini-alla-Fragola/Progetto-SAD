@@ -39,7 +39,7 @@ class ConfigurazioneNotificheDispositivi {
             LOG.info("Notifiche sui dispositivi attive con Firebase (progetto {})", lette.progetto());
             HttpClient http = HttpClient.newBuilder().connectTimeout(timeout).build();
             return new PostinoFcm(lette, http, json, PostinoFcm.FCM, timeout, clock);
-        } catch (IOException | IllegalArgumentException errore) {
+        } catch (IOException | RuntimeException errore) {
             LOG.error("Notifiche sui dispositivi spente: chiave di Firebase non leggibile ({})", errore.getMessage());
             return new PostinoSpento();
         }

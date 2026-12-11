@@ -11,6 +11,7 @@ import java.security.spec.PKCS8EncodedKeySpec;
 import java.util.Base64;
 import java.util.Objects;
 
+import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -39,11 +40,17 @@ record CredenzialiFirebase(String progetto, String email, PrivateKey chiave, URI
      * @param json lettore JSON
      * @return credenziali pronte
      * @throws IOException se il file non si legge
-     * @throws IllegalArgumentException se il file non è una chiave di un account di servizio
+     * @throws IllegalArgumentException se il file non è JSON o non è la chiave di un account di servizio
      */
     static CredenzialiFirebase leggi(Path file, JsonMapper json) throws IOException {
-        JsonNode radice = json.readTree(Files.readString(file));
-        if (!"service_account".equals(testo(radice, "type"))) {
+        JsonNode radice;
+        try {
+            radice = json.readTree(Files.readString(file));
+        } catch (JacksonException errore) {
+            // Il messaggio di Jackson può citare il contenuto del file: si dice solo che non è JSON.
+            throw new IllegalArgumentException("Il file della chiave di Firebase non è un JSON valido");
+        }
+        if (radice == null || !radice.isObject() || !"service_account".equals(testo(radice, "type"))) {
             throw new IllegalArgumentException("Il file non è la chiave di un account di servizio");
         }
         return new CredenzialiFirebase(testo(radice, "project_id"), testo(radice, "client_email"),
