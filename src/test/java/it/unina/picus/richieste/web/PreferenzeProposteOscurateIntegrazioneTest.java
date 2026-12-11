@@ -193,6 +193,28 @@ class PreferenzeProposteOscurateIntegrazioneTest {
     }
 
     @Test
+    @DisplayName("Scambio cambiato dopo la lettura e servizio guasto: 409 senza interrogare il servizio")
+    void scambioCambiatoSenzaChiamata(CapturedOutput log) throws Exception {
+        UUID id = richiestaInProgrammazione();
+        RizzoPiiDiProva.stato(500);
+
+        // La prima proposta spetta al Banco.
+        proponi(id, erogatrice, "OPT", proposta(null, PREFERENZE)).andExpect(status().isConflict());
+        proponi(id, banco, "BANCO", proposta(null, null)).andExpect(status().isOk());
+        proponi(id, erogatrice, "OPT", proposta(1, null)).andExpect(status().isOk());
+        // Il Banco ha ancora davanti la sua prima proposta: la controproposta dell'erogatore l'ha superata.
+        proponi(id, banco, "BANCO", proposta(1, PREFERENZE)).andExpect(status().isConflict());
+
+        assertThat(preferenze(id)).containsExactly(null, null);
+        assertThat(RizzoPiiDiProva.ricevuti()).isEmpty();
+        assertNessunaTraccia(log, "Maria Esposito", "1234567");
+
+        RizzoPiiDiProva.azzera(RISPOSTA_MODELLO);
+        proponi(id, banco, "BANCO", proposta(3, PREFERENZE)).andExpect(status().isOk());
+        assertThat(preferenze(id)).containsExactly(null, null, PREFERENZE_OSCURATE);
+    }
+
+    @Test
     @DisplayName("Oscurate, le preferenze possono superare i 500 caratteri scritti e si salvano per intero")
     void segnapostoOltreIlLimite() throws Exception {
         UUID id = richiestaInProgrammazione();
