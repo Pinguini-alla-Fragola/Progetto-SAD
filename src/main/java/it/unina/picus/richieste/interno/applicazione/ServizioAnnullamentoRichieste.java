@@ -82,19 +82,26 @@ public class ServizioAnnullamentoRichieste {
     /**
      * Controlla l'accesso e dice se un motivo indicato adesso verrebbe registrato: no se la pratica è già Annullata,
      * perché la ripetizione ignora il nuovo motivo. Annullata è uno stato finale, quindi la risposta {@code false}
-     * resta vera fino al comando.
+     * resta vera fino al comando. Una pratica non ancora Annullata deve essere nello stato visto da chi annulla: se è
+     * già cambiata il conflitto arriva prima di oscurare il motivo, come farebbe il comando.
      *
      * @param attore identità verificata dalla sessione
      * @param richiestaId identificativo della richiesta
+     * @param statiVisti stati in cui chi annulla ammette il comando, {@code null} se il client non pone precondizioni
      * @return {@code true} se la pratica non è ancora Annullata
      * @throws SecurityException se l'attore non ha il permesso di annullare la richiesta
      * @throws RisorsaRichiesteNonTrovataException se la richiesta non esiste
+     * @throws ConflittoRichiestaException se la pratica è cambiata dopo la lettura, senza essere già Annullata
      */
     @Transactional(readOnly = true)
-    boolean registraIlMotivo(IdentitaAutenticata attore, UUID richiestaId) {
+    boolean registraIlMotivo(IdentitaAutenticata attore, UUID richiestaId, Set<StatoRichiesta> statiVisti) {
         var richiesta = richieste.cercaPerId(richiestaId).orElseThrow(RisorsaRichiesteNonTrovataException::new);
         RegoleAccessoRichiesta.richiedi(AzioneRichiesta.ANNULLA, attore, richiesta.soggetti());
-        return richiesta.stato() != StatoRichiesta.ANNULLATA;
+        if (richiesta.stato() == StatoRichiesta.ANNULLATA) {
+            return false;
+        }
+        richiesta.verificaStatoVisto(statiVisti);
+        return true;
     }
 
     /**

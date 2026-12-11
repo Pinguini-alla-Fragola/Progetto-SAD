@@ -7,6 +7,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
+import it.unina.picus.richieste.api.ConflittoRichiestaException;
 import it.unina.picus.richieste.api.DatiRichiestaNonValidiException;
 import it.unina.picus.richieste.api.OscuramentoNonDisponibileException;
 import it.unina.picus.richieste.api.RichiesteApi.RichiestaSintesi;
@@ -22,7 +23,8 @@ import it.unina.picus.utenze.api.IdentitaAutenticata;
  *
  * <p>Il riconoscimento avviene fuori dalla transazione che blocca la pratica, così l'attesa del servizio non tiene
  * occupata una connessione al database né la pratica. Se il servizio non è disponibile la richiesta non si annulla;
- * un annullamento senza motivo, o la ripetizione su una pratica già Annullata, non interroga il servizio. Il motivo
+ * un annullamento senza motivo, la ripetizione su una pratica già Annullata o una pratica cambiata dopo la lettura
+ * non interroga il servizio. Il motivo
  * originale resta in memoria solo durante il comando: non viene salvato, registrato nei log né riportato negli
  * errori.</p>
  *
@@ -75,11 +77,13 @@ public class AnnullamentoConOscuramento {
      * @throws DatiRichiestaNonValidiException se il motivo manca dove è obbligatorio, è troppo lungo o non è testo
      *                                         semplice; con l'oscuramento disattivato anche se contiene identificativi
      * @throws OscuramentoNonDisponibileException se il motivo non può essere oscurato: la richiesta non è annullata
+     * @throws ConflittoRichiestaException se la pratica è cambiata dopo la lettura, senza essere già Annullata: il
+     *                                     motivo non viene oscurato
      */
     public RichiestaSintesi annullaRichiesta(IdentitaAutenticata attore, UUID richiestaId, String motivo,
             Set<StatoRichiesta> statiVisti) {
         var scritto = MotivoAnnullamento.scritto(motivo);
-        if (scritto.vuoto() || !annullamento.registraIlMotivo(attore, richiestaId)) {
+        if (scritto.vuoto() || !annullamento.registraIlMotivo(attore, richiestaId, statiVisti)) {
             return annullamento.annulla(attore, richiestaId, scritto, false, statiVisti);
         }
         if (!privacy.oscuramentoAttivo()) {
