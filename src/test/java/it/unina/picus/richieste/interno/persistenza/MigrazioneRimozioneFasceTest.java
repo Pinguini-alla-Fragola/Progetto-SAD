@@ -7,18 +7,12 @@ import java.time.Instant;
 import java.util.Map;
 import java.util.UUID;
 
-import org.flywaydb.core.Flyway;
-import org.flywaydb.core.api.configuration.FluentConfiguration;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.jdbc.datasource.DriverManagerDataSource;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.postgresql.PostgreSQLContainer;
 
-import it.unina.picus.shared.PostgresqlDiProva;
+import it.unina.picus.shared.PostgresqlCondiviso;
 
 /**
  * Test di integrazione della #327 sulla migrazione V66, che elimina le fasce di disponibilità delle OPT (#443).
@@ -35,17 +29,14 @@ import it.unina.picus.shared.PostgresqlDiProva;
  * Che lo schema finale non abbia più colonne su fasce, ricorrenze od occorrenze lo prova
  * AccordiConfermatiIntegrazioneTest sullo schema del contesto, migrato con gli stessi script.
  *
+ * Il database di partenza è una copia del modello a V65 del PostgreSQL condiviso, quindi nessun container proprio.
+ *
  * Esecuzione: tag task-327; richiede Docker attivo per PostgreSQL 17.
  */
-@Testcontainers
 @Tag("integrazione")
 @Tag("task-327")
 @DisplayName("#327 Migrazione V66: rimozione delle fasce su un database con accordi già confermati")
 class MigrazioneRimozioneFasceTest {
-
-    @Container
-    static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer(PostgresqlDiProva.IMMAGINE)
-        .withCommand("postgres", "-c", "fsync=off");
 
     private static final String SELEZIONE_RIGA = """
             select stato, erogatore_id, erogatore_ambito, accordo_modalita, accordo_data_ora, accordo_luogo,
@@ -58,9 +49,8 @@ class MigrazioneRimozioneFasceTest {
     @Test
     @DisplayName("Da V65 l'aggiornamento toglie le fasce e lascia identici accordi, pratiche e offerte")
     void daV65AccordiEOfferteConservati() {
-        String url = databaseVuoto();
-        JdbcTemplate jdbc = new JdbcTemplate(sorgente(url));
-        flyway(url, "65").migrate();
+        var database = PostgresqlCondiviso.databaseAllaVersione("65");
+        JdbcTemplate jdbc = database.jdbc();
         long misura = jdbc.queryForObject("select id from catalogo_misure where codice = 'M01'", Long.class);
         UUID titolare = opt(jdbc, "OPT titolare");
         UUID erogatrice = opt(jdbc, "OPT erogatrice");
@@ -75,7 +65,7 @@ class MigrazioneRimozioneFasceTest {
         Map<String, Object> accordoPrima = jdbc.queryForMap(SELEZIONE_RIGA, confermata);
         Map<String, Object> inProgrammazionePrima = jdbc.queryForMap(SELEZIONE_RIGA, inProgrammazione);
 
-        assertThat(flyway(url, null).migrate().success).isTrue();
+        assertThat(database.flyway(null).migrate().success).isTrue();
 
         assertThat(jdbc.queryForObject("select to_regclass('catalogo_fasce_offerta') is null", Boolean.class))
             .as("tabella delle fasce eliminata").isTrue();
@@ -146,27 +136,5 @@ class MigrazioneRimozioneFasceTest {
     private static boolean statoOfferta(JdbcTemplate jdbc, UUID opt, long misura) {
         return jdbc.queryForObject("select attiva from catalogo_offerte_opt where opt_id = ? and misura_id = ?",
             Boolean.class, opt, misura);
-    }
-
-    // ------------------------------------------------------------------ database e Flyway
-
-    private static String databaseVuoto() {
-        String nome = "picus_" + UUID.randomUUID().toString().replace("-", "");
-        new JdbcTemplate(sorgente(POSTGRES.getJdbcUrl())).execute("create database " + nome);
-        return "jdbc:postgresql://" + POSTGRES.getHost() + ":" + POSTGRES.getMappedPort(5432) + "/" + nome;
-    }
-
-    private static Flyway flyway(String url, String versioneObiettivo) {
-        FluentConfiguration configurazione = Flyway.configure()
-            .dataSource(url, POSTGRES.getUsername(), POSTGRES.getPassword())
-            .locations("classpath:db/migration", "classpath:db/postgresql");
-        if (versioneObiettivo != null) {
-            configurazione.target(versioneObiettivo);
-        }
-        return configurazione.load();
-    }
-
-    private static DriverManagerDataSource sorgente(String jdbcUrl) {
-        return new DriverManagerDataSource(jdbcUrl, POSTGRES.getUsername(), POSTGRES.getPassword());
     }
 }
