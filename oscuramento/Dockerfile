@@ -46,8 +46,12 @@ ENV HOME=/home/app \
 
 EXPOSE 5005
 
-HEALTHCHECK --interval=30s --timeout=5s --start-period=90s --retries=3 \
-  CMD python -c "import os,urllib.request,sys; \
-sys.exit(0 if urllib.request.urlopen(f\"http://127.0.0.1:{os.environ['PII_PORT']}/health\", timeout=4).status==200 else 1)"
+# Un'analisi breve ogni minuto invece della sola /health: verifica che il modello risponda e lo tiene in memoria.
+# Su un server piccolo, dopo una pausa o una build che occupa la memoria, il sistema toglie dalla cache le librerie
+# e i pesi del modello: la prima analisi impiegava ~15 s invece di 0,3 s e l'invio della richiesta scadeva.
+HEALTHCHECK --interval=60s --timeout=60s --start-period=180s --retries=3 \
+  CMD python -c "import json,os,urllib.request as u,sys; \
+r=u.Request(f\"http://127.0.0.1:{os.environ['PII_PORT']}/analyze\", json.dumps({'text': 'Prova del servizio.'}).encode(), {'Content-Type': 'application/json'}); \
+sys.exit(0 if u.urlopen(r, timeout=55).status==200 else 1)"
 
 CMD ["sh", "-c", "exec gunicorn --chdir /app/src/app --bind ${PII_HOST}:${PII_PORT} --workers 1 --threads 4 --timeout 600 --graceful-timeout 30 --access-logfile - --error-logfile - app:app"]
