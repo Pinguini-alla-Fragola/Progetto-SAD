@@ -2,28 +2,41 @@ package it.unina.picus.comunicazioni.interno.dominio;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.time.ZonedDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.EnumMap;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import it.unina.picus.comunicazioni.api.ComunicazioniApi.TipoAvviso;
+import it.unina.picus.comunicazioni.interno.dominio.NotificaDaInviare.Dettagli;
+import it.unina.picus.shared.OraDiRoma;
 import it.unina.picus.utenze.api.RuoloUtente;
 
 /**
- * Avviso mostrato dal sistema del telefono per una notifica. Passa dai server di Firebase, quindi porta solo il tipo
- * della notifica e la pagina di PICUS da aprire: misura, comune, assistiti e testi restano in PICUS, dietro l'accesso.
- * Titoli e pagine sono quelli della campanella ({@code centro-notifiche.js}).
+ * Avviso mostrato dal sistema del telefono per una notifica. Titoli e pagine sono quelli della campanella
+ * ({@code centro-notifiche.js}).
+ *
+ * <p>L'avviso passa dai server di Firebase, quindi il testo porta solo dettagli che non riguardano persone: misura e
+ * comune della pratica, data e ora dell'appuntamento, oggetto e allegati della comunicazione, trimestre delle schede.
+ * La prima riga è quella che il telefono mostra con l'avviso chiuso. Nomi, recapiti, descrizioni, motivi e testi
+ * restano in PICUS, dietro l'accesso.</p>
  *
  * @param notificaId notifica, che il telefono usa per non mostrare due volte lo stesso avviso
  * @param titolo tipo della notifica, come lo legge chi la riceve
- * @param testo invito ad aprire PICUS
+ * @param testo dettagli della notifica, una o due righe
  * @param indirizzo percorso della pagina da aprire, sempre relativo a PICUS
+ * @param avvenutaIl istante dell'evento, che il telefono mostra come ora dell'avviso
  * @param scadenza istante dopo il quale l'avviso non va più mostrato: Firebase non lo consegna oltre
  */
-public record AvvisoDispositivo(UUID notificaId, String titolo, String testo, String indirizzo, Instant scadenza) {
+public record AvvisoDispositivo(UUID notificaId, String titolo, String testo, String indirizzo, Instant avvenutaIl,
+        Instant scadenza) {
 
-    /** Testo uguale per tutti: il dettaglio si legge in PICUS. */
+    /** Testo di una notifica senza dettagli, per esempio registrata prima che l'avviso li mostrasse. */
     public static final String TESTO_GENERICO = "Tocca per aprire PICUS.";
 
     private static final Map<TipoAvviso, String> TITOLI = new EnumMap<>(Map.ofEntries(
@@ -45,11 +58,22 @@ public record AvvisoDispositivo(UUID notificaId, String titolo, String testo, St
             TipoAvviso.RICHIESTA_RIFIUTATA, "mie", TipoAvviso.RICHIESTA_ANNULLATA, "avvisi",
             TipoAvviso.PROPOSTA_APPUNTAMENTO, "assegnazioni", TipoAvviso.PROPOSTA_ACCETTATA, "assegnazioni"));
 
+    private static final Locale ITALIANO = Locale.ITALIAN;
+    private static final DateTimeFormatter GIORNO = DateTimeFormatter.ofPattern("EEEE d MMMM", ITALIANO);
+    private static final DateTimeFormatter GIORNO_E_ANNO = DateTimeFormatter.ofPattern("EEEE d MMMM yyyy", ITALIANO);
+    private static final DateTimeFormatter ORA = DateTimeFormatter.ofPattern("HH:mm", ITALIANO);
+
+    /**
+     * Controlla i campi obbligatori.
+     *
+     * @throws NullPointerException se manca un campo
+     */
     public AvvisoDispositivo {
         Objects.requireNonNull(notificaId, "notificaId");
         Objects.requireNonNull(titolo, "titolo");
         Objects.requireNonNull(testo, "testo");
         Objects.requireNonNull(indirizzo, "indirizzo");
+        Objects.requireNonNull(avvenutaIl, "avvenutaIl");
         Objects.requireNonNull(scadenza, "scadenza");
     }
 
@@ -59,16 +83,98 @@ public record AvvisoDispositivo(UUID notificaId, String titolo, String testo, St
      * @param notifica notifica presa dalla coda, di un tipo notificabile
      * @param ruolo ruolo del destinatario
      * @param validita per quanto tempo, dalla registrazione della notifica, l'avviso ha ancora senso
+     * @param comune nome del comune della pratica, o {@code null} se non c'è o non è più nel catalogo
      * @return avviso da mostrare
      * @throws IllegalArgumentException se il tipo non è una notifica del centro notifiche
      */
-    public static AvvisoDispositivo di(NotificaDaInviare notifica, RuoloUtente ruolo, Duration validita) {
+    public static AvvisoDispositivo di(NotificaDaInviare notifica, RuoloUtente ruolo, Duration validita,
+            String comune) {
         String titolo = TITOLI.get(notifica.tipo());
         if (titolo == null) {
             throw new IllegalArgumentException("Il tipo " + notifica.tipo() + " non è una notifica");
         }
-        return new AvvisoDispositivo(notifica.id(), titolo, TESTO_GENERICO, indirizzo(notifica, area(ruolo)),
-                notifica.registrataIl().plus(validita));
+        String testo = testo(notifica, ruolo, comune);
+        return new AvvisoDispositivo(notifica.id(), titolo, testo == null ? TESTO_GENERICO : testo,
+                indirizzo(notifica, area(ruolo)), notifica.registrataIl(), notifica.registrataIl().plus(validita));
+    }
+
+    /**
+     * Righe dell'avviso: prima il fatto da sapere subito (la pratica o la data), poi cosa fare. Le righe senza dati
+     * restano fuori; senza nessun dato il testo è {@code null}.
+     */
+    static String testo(NotificaDaInviare notifica, RuoloUtente ruolo, String comune) {
+        Dettagli dettagli = notifica.dettagli();
+        String pratica = unisci(" · ", dettagli.nomeMisura(), comune);
+        String quando = dettagli.appuntamentoIl() == null ? null
+                : quando(dettagli.appuntamentoIl(), notifica.registrataIl());
+        return switch (notifica.tipo()) {
+            case RICHIESTA_DISPONIBILITA -> righe(pratica, "Il Banco ti chiede se puoi occupartene.");
+            case CONTATTO_RITIRATO -> righe(pratica, "Il Banco non aspetta più la tua risposta.");
+            case RISPOSTA_DISPONIBILE -> righe(pratica, "Puoi assegnargli la richiesta.");
+            case RISPOSTA_NON_DISPONIBILE -> righe(pratica, "Interpella un altro erogatore.");
+            case RICHIESTA_ANNULLATA -> righe(pratica,
+                    quando == null ? null : "Appuntamento annullato: " + quando + ".");
+            case RICHIESTA_RIFIUTATA -> righe(pratica, "Il Banco non ha trovato una soluzione praticabile.");
+            case PROPOSTA_APPUNTAMENTO -> righe(maiuscola(quando),
+                    frase(pratica, "Accettala o proponi un’altra data."));
+            case PROPOSTA_ACCETTATA -> righe(maiuscola(quando), frase(pratica, ruolo == RuoloUtente.BANCO
+                    ? "Ora puoi confermare l’appuntamento." : "Il Banco confermerà l’appuntamento."));
+            case ACCORDO_CONFERMATO -> righe(quando == null ? null : "Appuntamento " + quando, frase(pratica, null));
+            case COMUNICAZIONE_RICEVUTA, PROMEMORIA_RICEVUTO -> righe(pulito(dettagli.oggetto()),
+                    allegati(dettagli.allegati()));
+            case SCHEDE_TRIMESTRE_COMPLETE -> notifica.anno() == null || notifica.trimestre() == null ? null
+                    : "Tutti gli operatori hanno inviato la scheda del " + notifica.trimestre() + "° trimestre "
+                            + notifica.anno() + ".";
+            case RISPOSTA_TARDIVA -> null;
+        };
+    }
+
+    /**
+     * Data e ora di Roma, per esempio {@code giovedì 17 dicembre alle 10:30}; l'anno solo se è diverso da quello
+     * della notifica.
+     */
+    static String quando(Instant appuntamento, Instant riferimento) {
+        ZonedDateTime aRoma = appuntamento.atZone(OraDiRoma.FUSO);
+        boolean stessoAnno = aRoma.getYear() == riferimento.atZone(OraDiRoma.FUSO).getYear();
+        return (stessoAnno ? GIORNO : GIORNO_E_ANNO).format(aRoma) + " alle " + ORA.format(aRoma);
+    }
+
+    private static String allegati(int numero) {
+        if (numero == 0) {
+            return null;
+        }
+        return numero == 1 ? "Con 1 allegato." : "Con " + numero + " allegati.";
+    }
+
+    /** Una frase: la pratica, poi l'azione, ciascuna se c'è. */
+    private static String frase(String pratica, String azione) {
+        if (pratica == null) {
+            return azione;
+        }
+        return azione == null ? pratica + "." : pratica + ". " + azione;
+    }
+
+    private static String righe(String... righe) {
+        return unisci("\n", righe);
+    }
+
+    /** {@return le parti con dati, unite dal separatore, o null se nessuna ne ha} */
+    private static String unisci(String separatore, String... parti) {
+        String unite = Stream.of(parti).map(AvvisoDispositivo::pulito).filter(Objects::nonNull)
+                .collect(Collectors.joining(separatore));
+        return unite.isEmpty() ? null : unite;
+    }
+
+    /** {@return il testo su una riga sola e senza spazi in più, o null se è vuoto} */
+    private static String pulito(String testo) {
+        if (testo == null || testo.isBlank()) {
+            return null;
+        }
+        return testo.strip().replaceAll("\\s+", " ");
+    }
+
+    private static String maiuscola(String testo) {
+        return testo == null ? null : testo.substring(0, 1).toUpperCase(ITALIANO) + testo.substring(1);
     }
 
     /**

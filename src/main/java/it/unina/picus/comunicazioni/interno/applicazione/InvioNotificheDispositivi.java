@@ -4,7 +4,10 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -13,6 +16,7 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionalEventListener;
 
+import it.unina.picus.catalogo.api.ConsultazioneCatalogoApi;
 import it.unina.picus.comunicazioni.interno.dominio.AvvisoDispositivo;
 import it.unina.picus.comunicazioni.interno.dominio.CodaNotificheDispositivi;
 import it.unina.picus.comunicazioni.interno.dominio.NotificaDaInviare;
@@ -32,6 +36,8 @@ import jakarta.annotation.PreDestroy;
  * vecchie della validità (per esempio dopo un fermo) escono dalla coda senza partire. L'invio è "al più una volta":
  * un errore di Firebase non si riprova, perché la notifica resta comunque nella campanella. Un token che Firebase non
  * riconosce più si dimentica.</p>
+ *
+ * <p>I nomi dei comuni delle pratiche si leggono dal catalogo una volta per giro.</p>
  */
 @Component
 class InvioNotificheDispositivi {
@@ -44,16 +50,18 @@ class InvioNotificheDispositivi {
     private final CodaNotificheDispositivi coda;
     private final DispositiviNotificheApi dispositivi;
     private final PostinoNotifiche postino;
+    private final ConsultazioneCatalogoApi catalogo;
     private final Clock clock;
     private final Duration validita;
     private final LavoroSvegliabile giri = new LavoroSvegliabile("notifiche-dispositivi", this::inviaNuove);
 
     InvioNotificheDispositivi(CodaNotificheDispositivi coda, DispositiviNotificheApi dispositivi,
-            PostinoNotifiche postino, Clock clock,
+            PostinoNotifiche postino, ConsultazioneCatalogoApi catalogo, Clock clock,
             @Value("${picus.comunicazioni.notifiche-dispositivi.validita:PT1H}") Duration validita) {
         this.coda = coda;
         this.dispositivi = dispositivi;
         this.postino = postino;
+        this.catalogo = catalogo;
         this.clock = clock;
         this.validita = validita;
     }
@@ -87,21 +95,35 @@ class InvioNotificheDispositivi {
     boolean inviaNuove() {
         List<NotificaDaInviare> prese = coda.prendi(NOTIFICHE_PER_GIRO);
         Instant limite = clock.instant().minus(validita);
-        for (NotificaDaInviare notifica : prese) {
-            if (notifica.tipo().categoria().isPresent() && !notifica.letta()
-                    && notifica.registrataIl().isAfter(limite)) {
-                invia(notifica);
-            }
+        List<NotificaDaInviare> daInviare = prese.stream()
+                .filter(notifica -> notifica.tipo().categoria().isPresent() && !notifica.letta()
+                        && notifica.registrataIl().isAfter(limite))
+                .toList();
+        Map<String, String> comuni = nomiDeiComuni(daInviare);
+        for (NotificaDaInviare notifica : daInviare) {
+            String codice = notifica.dettagli().comuneCodice();
+            invia(notifica, codice == null ? null : comuni.get(codice));
         }
         return prese.size() == NOTIFICHE_PER_GIRO;
     }
 
-    private void invia(NotificaDaInviare notifica) {
+    /** {@return nomi dei comuni delle pratiche per codice; un codice che il catalogo non conosce resta fuori} */
+    private Map<String, String> nomiDeiComuni(List<NotificaDaInviare> notifiche) {
+        List<String> codici = notifiche.stream().map(notifica -> notifica.dettagli().comuneCodice())
+                .filter(Objects::nonNull).distinct().toList();
+        if (codici.isEmpty()) {
+            return Map.of();
+        }
+        return catalogo.cercaComuni(codici).entrySet().stream()
+                .collect(Collectors.toMap(Map.Entry::getKey, voce -> voce.getValue().nome()));
+    }
+
+    private void invia(NotificaDaInviare notifica, String comune) {
         Optional<Destinatario> destinatario = dispositivi.destinatario(notifica.destinatarioId());
         if (destinatario.isEmpty()) {
             return;
         }
-        AvvisoDispositivo avviso = AvvisoDispositivo.di(notifica, destinatario.get().ruolo(), validita);
+        AvvisoDispositivo avviso = AvvisoDispositivo.di(notifica, destinatario.get().ruolo(), validita, comune);
         for (String token : destinatario.get().token()) {
             EsitoInvio esito = postino.invia(token, avviso);
             if (esito == EsitoInvio.TOKEN_NON_VALIDO) {
