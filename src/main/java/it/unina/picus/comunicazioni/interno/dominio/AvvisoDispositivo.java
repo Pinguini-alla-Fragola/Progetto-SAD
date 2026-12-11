@@ -21,11 +21,11 @@ import it.unina.picus.utenze.api.RuoloUtente;
  * Avviso mostrato dal sistema del telefono per una notifica. Titoli e pagine sono quelli della campanella
  * ({@code centro-notifiche.js}).
  *
- * <p>L'avviso passa dai server di Firebase, quindi il testo porta solo dettagli che non riguardano persone: misura e
- * comune della pratica, data e ora dell'appuntamento, numero di allegati della comunicazione, trimestre delle schede.
- * La prima riga è quella che il telefono mostra con l'avviso chiuso. Nomi, recapiti, descrizioni, motivi e i testi
- * liberi, compreso l'oggetto della comunicazione, restano in PICUS, dietro l'accesso. Un avviso senza dettagli ha il
- * testo generico.</p>
+ * <p>L'avviso passa dai server di Firebase, quindi il testo porta solo dettagli che non riguardano persone e che
+ * nessuno scrive a mano: comune della pratica (dal catalogo ISTAT), data e ora dell'appuntamento, numero di allegati
+ * della comunicazione, trimestre delle schede. La prima riga è quella che il telefono mostra con l'avviso chiuso.
+ * Nomi, recapiti, descrizioni, motivi e i testi che il Banco può scrivere, come il nome della misura e l'oggetto
+ * della comunicazione, restano in PICUS, dietro l'accesso. Un avviso senza dettagli ha il testo generico.</p>
  *
  * @param notificaId notifica, che il telefono usa per non mostrare due volte lo stesso avviso
  * @param titolo tipo della notifica, come lo legge chi la riceve
@@ -105,7 +105,7 @@ public record AvvisoDispositivo(UUID notificaId, String titolo, String testo, St
      */
     static String testo(NotificaDaInviare notifica, RuoloUtente ruolo, String comune) {
         Dettagli dettagli = notifica.dettagli();
-        String pratica = unisci(" · ", dettagli.nomeMisura(), comune);
+        String pratica = comune == null ? null : "Richiesta da " + comune;
         String quando = dettagli.appuntamentoIl() == null ? null
                 : quando(dettagli.appuntamentoIl(), notifica.registrataIl());
         return switch (notifica.tipo()) {
