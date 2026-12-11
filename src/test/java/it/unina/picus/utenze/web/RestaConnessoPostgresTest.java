@@ -40,7 +40,8 @@ import it.unina.picus.utenze.web.ClientPasskey.Account;
 import jakarta.servlet.http.Cookie;
 
 /*
-«Resta connesso su questo dispositivo» (#532, #533, #535) con la catena di sicurezza reale e PostgreSQL reale.
+Accesso persistente sul dispositivo (#532, #533, #535), automatico a ogni accesso, con la catena di sicurezza
+reale e PostgreSQL reale.
 Il «dispositivo» del test è il solo cookie PICUS_RESTA_CONNESSO: una richiesta senza la sessione di prima equivale
 alla riapertura di PICUS dopo la chiusura completa del browser o dell'app.
 Tecniche: classi di equivalenza su ruoli, modi di accesso (modulo, JSON, passkey) e motivi di invalidazione
@@ -77,16 +78,16 @@ class RestaConnessoPostgresTest {
 
     // emissione
 
-    @ParameterizedTest(name = "{0}: con l'opzione il modulo di accesso consegna il cookie del dispositivo")
+    @ParameterizedTest(name = "{0}: il modulo di accesso consegna sempre il cookie del dispositivo")
     @ValueSource(strings = {"BANCO", "OPT", "OPERATORE"})
     void emissioneDalModulo(String ruolo) throws Exception {
         Account account = client.nuovoAccount(ruolo);
 
-        MvcResult esito = dalModulo(account, true);
+        MvcResult esito = dalModulo(account);
 
         assertThat(esito.getResponse().getRedirectedUrl()).isEqualTo("/");
         Cookie cookie = cookieDispositivo(esito);
-        assertThat(cookie).as("con l'opzione arriva il cookie del dispositivo").isNotNull();
+        assertThat(cookie).as("senza scegliere nulla arriva il cookie del dispositivo").isNotNull();
         assertThat(cookie.getMaxAge()).isEqualTo(TRENTA_GIORNI);
         assertThat(cookie.isHttpOnly()).isTrue();
         assertThat(cookie.getPath()).isEqualTo("/");
@@ -98,25 +99,20 @@ class RestaConnessoPostgresTest {
     }
 
     @Test
-    @DisplayName("Senza l'opzione, che è spenta per impostazione predefinita, nessun cookie e nessun dispositivo")
-    void senzaOpzione() throws Exception {
-        Account account = client.nuovoAccount("OPT");
+    @DisplayName("La pagina di accesso non chiede di restare connessi: niente casella né nota sul dispositivo")
+    void paginaSenzaOpzione() throws Exception {
+        String pagina = mvc.perform(get("/login")).andReturn().getResponse().getContentAsString();
 
-        MvcResult esito = dalModulo(account, false);
-
-        assertThat(esito.getResponse().getRedirectedUrl()).isEqualTo("/");
-        assertThat(cookieDispositivo(esito)).isNull();
-        assertThat(dispositivi(account)).isZero();
+        assertThat(pagina).contains("id=\"formLogin\"")
+                .doesNotContain("resta-connesso", "restaConnesso", "Resta connesso", "condiviso");
     }
 
     @Test
-    @DisplayName("Il login JSON accetta restaConnesso e lo ignora se manca o è falso")
+    @DisplayName("Anche il login JSON connette sempre il dispositivo")
     void emissioneDalJson() throws Exception {
         Account account = client.nuovoAccount("OPERATORE");
 
-        assertThat(cookieDispositivo(dalJson(account, "false"))).isNull();
-        assertThat(cookieDispositivo(dalJson(account, null))).isNull();
-        MvcResult esito = dalJson(account, "true");
+        MvcResult esito = dalJson(account);
 
         assertThat(esito.getResponse().getStatus()).isEqualTo(204);
         assertThat(cookieDispositivo(esito)).isNotNull();
@@ -124,18 +120,14 @@ class RestaConnessoPostgresTest {
     }
 
     @Test
-    @DisplayName("Con la passkey l'opzione funziona come con la password")
+    @DisplayName("Con la passkey il dispositivo resta connesso come con la password")
     void emissioneConPasskey() throws Exception {
         Account account = client.nuovoAccount("OPT");
         AutenticatoreVirtuale dispositivo = client.nuovoAutenticatore();
         client.registra(client.accediConPassword(account), dispositivo, "Telefono");
 
         MockHttpSession anonima = new MockHttpSession();
-        assertThat(cookieDispositivo(client.accedi(anonima, dispositivo.firma(client.opzioniAccessoValide(anonima)))))
-                .isNull();
-        anonima = new MockHttpSession();
-        MvcResult esito = client.accedi(anonima,
-                conRestaConnesso(dispositivo.firma(client.opzioniAccessoValide(anonima))));
+        MvcResult esito = client.accedi(anonima, dispositivo.firma(client.opzioniAccessoValide(anonima)));
 
         assertThat(esito.getResponse().getStatus()).isEqualTo(204);
         Cookie cookie = cookieDispositivo(esito);
@@ -143,24 +135,73 @@ class RestaConnessoPostgresTest {
         assertThat(riapri(cookie).getResponse().getRedirectedUrl()).isEqualTo("/opt/dashboard");
     }
 
-    @Test
-    @DisplayName("Un nuovo accesso senza l'opzione dimentica il dispositivo connesso in precedenza")
-    void nuovoAccessoSenzaOpzione() throws Exception {
+    @ParameterizedTest(name = "pagina aperta prima dell''aggiornamento, restaConnesso={0}")
+    @ValueSource(booleans = {true, false})
+    @DisplayName("Una pagina di accesso aperta prima dell'aggiornamento invia ancora restaConnesso: la passkey entra")
+    void passkeyDaPaginaPrecedente(boolean scelta) throws Exception {
         Account account = client.nuovoAccount("OPT");
-        Cookie cookie = cookieDispositivo(dalModulo(account, true));
+        AutenticatoreVirtuale dispositivo = client.nuovoAutenticatore();
+        client.registra(client.accediConPassword(account), dispositivo, "Telefono");
+        MockHttpSession anonima = new MockHttpSession();
+        String corpo = conCampo(dispositivo.firma(client.opzioniAccessoValide(anonima)), "\"restaConnesso\": " + scelta);
+
+        MvcResult esito = conPasskey(anonima, null, corpo);
+
+        assertThat(esito.getResponse().getStatus()).isEqualTo(204);
+        assertThat(cookieDispositivo(esito)).as("il dispositivo resta connesso qualunque fosse la scelta").isNotNull();
+    }
+
+    @Test
+    @DisplayName("L'accesso con passkey rifiuta ancora i campi estranei al contratto")
+    void passkeyConCampoEstraneo() throws Exception {
+        Account account = client.nuovoAccount("OPT");
+        AutenticatoreVirtuale dispositivo = client.nuovoAutenticatore();
+        client.registra(client.accediConPassword(account), dispositivo, "Telefono");
+        MockHttpSession anonima = new MockHttpSession();
+        String corpo = conCampo(dispositivo.firma(client.opzioniAccessoValide(anonima)), "\"ricordami\": true");
+
+        MvcResult esito = conPasskey(anonima, null, corpo);
+
+        assertThat(esito.getResponse().getStatus()).isEqualTo(400);
+        assertThat(cookieDispositivo(esito)).isNull();
+    }
+
+    @Test
+    @DisplayName("Anche il login JSON accetta il restaConnesso inviato da una pagina aperta prima dell'aggiornamento")
+    void jsonDaPaginaPrecedente() throws Exception {
+        Account account = client.nuovoAccount("OPERATORE");
+
+        MvcResult esito = mvc.perform(post("/api/auth/login").with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"email\": \"" + account.email() + "\", \"password\": \"" + PASSWORD
+                        + "\", \"restaConnesso\": false}"))
+                .andReturn();
+
+        assertThat(esito.getResponse().getStatus()).isEqualTo(204);
+        assertThat(cookieDispositivo(esito)).isNotNull();
+    }
+
+    @Test
+    @DisplayName("Un nuovo accesso dallo stesso browser sostituisce il dispositivo: il cookie di prima non vale più")
+    void nuovoAccessoSostituisceIlDispositivo() throws Exception {
+        Account account = client.nuovoAccount("OPT");
+        Cookie cookie = cookieDispositivo(dalModulo(account));
 
         MvcResult esito = mvc.perform(post("/login").with(csrf()).cookie(cookie)
                 .param("username", account.email()).param("password", PASSWORD)).andReturn();
 
-        assertThat(cookieDispositivo(esito).getMaxAge()).as("il cookie si cancella").isZero();
-        assertThat(dispositivi(account)).isZero();
+        Cookie nuovo = cookieDispositivo(esito);
+        assertThat(nuovo.getMaxAge()).isEqualTo(TRENTA_GIORNI);
+        assertThat(nuovo.getValue()).isNotEqualTo(cookie.getValue());
+        assertThat(dispositivi(account)).as("uno solo: quello nuovo").isEqualTo(1);
+        assertNonRipristina(cookie);
+        assertThat(riapri(nuovo).getResponse().getRedirectedUrl()).isEqualTo("/opt/dashboard");
     }
 
-    @ParameterizedTest(name = "nuovo accesso senza l'opzione da una sessione aperta dal dispositivo, {0}")
+    @ParameterizedTest(name = "nuovo accesso con password da una sessione aperta dal dispositivo, {0}")
     @ValueSource(strings = {"con il cookie del dispositivo", "senza il cookie del dispositivo"})
-    void nuovoAccessoSenzaOpzioneDaSessioneDelDispositivo(String caso) throws Exception {
+    void nuovoAccessoDaSessioneDelDispositivo(String caso) throws Exception {
         Account account = client.nuovoAccount("OPT");
-        MvcResult riaperta = riapri(cookieDispositivo(dalModulo(account, true)));
+        MvcResult riaperta = riapri(cookieDispositivo(dalModulo(account)));
         MockHttpSession sessione = sessione(riaperta);
         var accesso = post("/login").with(csrf()).session(sessione)
                 .param("username", account.email()).param("password", PASSWORD);
@@ -172,7 +213,7 @@ class RestaConnessoPostgresTest {
 
         MockHttpSession nuova = sessione(esito);
         assertThat(autenticata(nuova)).isTrue();
-        assertThat(dispositivi(account)).as("il dispositivo di prima è dimenticato").isZero();
+        assertThat(dispositivi(account)).as("il dispositivo di prima è dimenticato, resta solo il nuovo").isEqualTo(1);
         assertThat(mvc.perform(get("/opt/dashboard").session(nuova)).andReturn().getResponse().getStatus())
                 .as("la nuova sessione ordinaria resta aperta").isEqualTo(200);
     }
@@ -183,21 +224,23 @@ class RestaConnessoPostgresTest {
         Account account = client.nuovoAccount("OPT");
         AutenticatoreVirtuale passkey = client.nuovoAutenticatore();
         client.registra(client.accediConPassword(account), passkey, "Telefono");
-        MvcResult riaperta = riapri(cookieDispositivo(dalModulo(account, true)));
+        MvcResult riaperta = riapri(cookieDispositivo(dalModulo(account)));
         MockHttpSession sessione = sessione(riaperta);
         Cookie cookie = caso.startsWith("con") ? cookieDispositivo(riaperta) : null;
+        long prima = dispositivi(account);
 
         client.opzioniAccessoValide(sessione);
         MvcResult respinto = conPasskey(sessione, cookie, "{\"credenziale\": {}}");
         assertThat(respinto.getResponse().getStatus()).isEqualTo(401);
-        assertThat(dispositivi(account)).as("una passkey respinta non tocca il dispositivo").isEqualTo(1);
+        assertThat(dispositivi(account)).as("una passkey respinta non tocca il dispositivo").isEqualTo(prima);
 
         MvcResult esito = conPasskey(sessione, cookie, passkey.firma(client.opzioniAccessoValide(sessione)));
 
         assertThat(esito.getResponse().getStatus()).isEqualTo(204);
         MockHttpSession nuova = sessione(esito);
         assertThat(autenticata(nuova)).isTrue();
-        assertThat(dispositivi(account)).as("il dispositivo di prima è dimenticato, come con la password").isZero();
+        assertThat(dispositivi(account)).as("il dispositivo di prima è sostituito dal nuovo").isEqualTo(prima);
+        assertNonRipristina(cookieDispositivo(riaperta));
         assertThat(mvc.perform(get("/opt/dashboard").session(nuova)).andReturn().getResponse().getStatus())
                 .as("la nuova sessione resta aperta").isEqualTo(200);
     }
@@ -208,7 +251,7 @@ class RestaConnessoPostgresTest {
     @ValueSource(strings = {"BANCO", "OPT", "OPERATORE"})
     void ripristino(String ruolo) throws Exception {
         Account account = client.nuovoAccount(ruolo);
-        Cookie cookie = cookieDispositivo(dalModulo(account, true));
+        Cookie cookie = cookieDispositivo(dalModulo(account));
         Instant scadenzaPrima = scadenza(account);
 
         MvcResult riaperta = riapri(cookie);
@@ -236,7 +279,7 @@ class RestaConnessoPostgresTest {
     @Test
     @DisplayName("Una API chiamata dopo la riapertura riceve i dati, non 401")
     void ripristinoDaApi() throws Exception {
-        Cookie cookie = cookieDispositivo(dalModulo(client.nuovoAccount("OPT"), true));
+        Cookie cookie = cookieDispositivo(dalModulo(client.nuovoAccount("OPT")));
 
         MvcResult esito = mvc.perform(get("/api/notifiche").cookie(cookie).accept(MediaType.APPLICATION_JSON))
                 .andReturn();
@@ -249,7 +292,7 @@ class RestaConnessoPostgresTest {
     @DisplayName("Una sessione oltre la durata massima si riapre dal dispositivo invece di chiudersi")
     void sessioneScadutaSiRipristina() throws Exception {
         Account account = client.nuovoAccount("OPT");
-        MvcResult accesso = dalModulo(account, true);
+        MvcResult accesso = dalModulo(account);
         Cookie cookie = cookieDispositivo(accesso);
         MockHttpSession vecchia = sessione(accesso);
         mvc.perform(get("/opt/dashboard").session(vecchia)).andReturn();
@@ -268,7 +311,7 @@ class RestaConnessoPostgresTest {
     @Test
     @DisplayName("Le schede riaperte insieme: il segreto appena sostituito vale ancora, senza un'altra rotazione")
     void richiesteContemporanee() throws Exception {
-        Cookie cookie = cookieDispositivo(dalModulo(client.nuovoAccount("OPT"), true));
+        Cookie cookie = cookieDispositivo(dalModulo(client.nuovoAccount("OPT")));
         assertThat(cookieDispositivo(riapri(cookie))).isNotNull();
 
         MvcResult seconda = riapri(cookie);
@@ -281,7 +324,7 @@ class RestaConnessoPostgresTest {
     @DisplayName("Il flusso degli aggiornamenti e le riletture automatiche non riaprono la sessione")
     void richiesteAutomatiche() throws Exception {
         Account account = client.nuovoAccount("OPT");
-        Cookie cookie = cookieDispositivo(dalModulo(account, true));
+        Cookie cookie = cookieDispositivo(dalModulo(account));
         String improntaPrima = impronta(account);
 
         MvcResult flusso = mvc.perform(get("/api/eventi").cookie(cookie)
@@ -301,7 +344,7 @@ class RestaConnessoPostgresTest {
     @DisplayName("L'uscita dimentica il dispositivo e cancella il cookie")
     void uscita() throws Exception {
         Account account = client.nuovoAccount("OPT");
-        MvcResult accesso = dalModulo(account, true);
+        MvcResult accesso = dalModulo(account);
         Cookie cookie = cookieDispositivo(accesso);
 
         MvcResult uscita = mvc.perform(post("/logout").with(csrf()).session(sessione(accesso)).cookie(cookie))
@@ -317,8 +360,8 @@ class RestaConnessoPostgresTest {
     @DisplayName("L'uscita da un dispositivo lascia connessi gli altri dello stesso account")
     void uscitaDaUnSoloDispositivo() throws Exception {
         Account account = client.nuovoAccount("OPERATORE");
-        MvcResult telefono = dalModulo(account, true);
-        Cookie computer = cookieDispositivo(dalModulo(account, true));
+        MvcResult telefono = dalModulo(account);
+        Cookie computer = cookieDispositivo(dalModulo(account));
 
         mvc.perform(post("/api/auth/logout").with(csrf()).session(sessione(telefono))
                 .cookie(cookieDispositivo(telefono))).andReturn();
@@ -331,9 +374,9 @@ class RestaConnessoPostgresTest {
     @ValueSource(strings = {"con il cookie del dispositivo", "senza il cookie del dispositivo"})
     void uscitaChiudeLeSessioniDelDispositivo(String caso) throws Exception {
         Account account = client.nuovoAccount("OPT");
-        MvcResult accesso = dalModulo(account, true);
+        MvcResult accesso = dalModulo(account);
         Cookie telefono = cookieDispositivo(accesso);
-        MvcResult accessoComputer = dalModulo(account, true);
+        MvcResult accessoComputer = dalModulo(account);
         MockHttpSession sessioneComputer = sessione(accessoComputer);
         MvcResult prima = riapri(telefono);
         MvcResult seconda = riapri(telefono);
@@ -369,7 +412,7 @@ class RestaConnessoPostgresTest {
     @DisplayName("Un cambio della password rende inutilizzabili i dispositivi dell'account")
     void cambioPassword() throws Exception {
         Account account = client.nuovoAccount("OPT");
-        Cookie cookie = cookieDispositivo(dalModulo(account, true));
+        Cookie cookie = cookieDispositivo(dalModulo(account));
 
         jdbc.update("update utenze_account set password_hash = ?, versione_credenziali = versione_credenziali + 1 "
                 + "where id = ?", encoder.encode("Password-nuova-532"), account.id());
@@ -382,8 +425,8 @@ class RestaConnessoPostgresTest {
     @DisplayName("La revoca dell'utenza elimina subito tutti i dispositivi dell'account")
     void revoca() throws Exception {
         Account account = client.nuovoAccount("OPERATORE");
-        Cookie cookie = cookieDispositivo(dalModulo(account, true));
-        cookieDispositivo(dalModulo(account, true));
+        Cookie cookie = cookieDispositivo(dalModulo(account));
+        cookieDispositivo(dalModulo(account));
         assertThat(dispositivi(account)).isEqualTo(2);
         Account banco = client.nuovoAccount("BANCO");
 
@@ -397,7 +440,7 @@ class RestaConnessoPostgresTest {
     @DisplayName("Un account non più attivo non si riapre neppure con un dispositivo ancora nel database")
     void accountNonAttivo() throws Exception {
         Account account = client.nuovoAccount("OPT");
-        Cookie cookie = cookieDispositivo(dalModulo(account, true));
+        Cookie cookie = cookieDispositivo(dalModulo(account));
         client.revocaStato(account);
 
         assertNonRipristina(cookie);
@@ -408,7 +451,7 @@ class RestaConnessoPostgresTest {
     @DisplayName("Dopo 30 giorni senza utilizzo il dispositivo non riapre la sessione")
     void scadenza() throws Exception {
         Account account = client.nuovoAccount("OPT");
-        Cookie cookie = cookieDispositivo(dalModulo(account, true));
+        Cookie cookie = cookieDispositivo(dalModulo(account));
         jdbc.update("update utenze_accessi_persistenti set creato_il = now() - interval '31 days', "
                 + "scadenza = now() - interval '1 second' where account_id = ?",
                 account.id());
@@ -421,7 +464,7 @@ class RestaConnessoPostgresTest {
     @DisplayName("Il segreto sostituito oltre la tolleranza è un cookie copiato: il dispositivo viene dimenticato")
     void segretoCopiato() throws Exception {
         Account account = client.nuovoAccount("OPT");
-        Cookie copiato = cookieDispositivo(dalModulo(account, true));
+        Cookie copiato = cookieDispositivo(dalModulo(account));
         Cookie legittimo = cookieDispositivo(riapri(copiato));
         jdbc.update("update utenze_accessi_persistenti set ruotato_il = now() - interval '31 seconds' "
                 + "where account_id = ?", account.id());
@@ -435,7 +478,7 @@ class RestaConnessoPostgresTest {
     @DisplayName("Cookie illeggibili o inventati non aprono sessioni e vengono cancellati")
     void cookieNonValidi() throws Exception {
         Account account = client.nuovoAccount("OPT");
-        Cookie vero = cookieDispositivo(dalModulo(account, true));
+        Cookie vero = cookieDispositivo(dalModulo(account));
         String id = vero.getValue().substring(0, vero.getValue().indexOf('.'));
         List<String> valori = List.of("x", "senza-punto", UUID.randomUUID() + "." + "A".repeat(43),
                 id + "." + "A".repeat(43), id + ".corto", "non-uuid." + "A".repeat(43), id + "." + "!".repeat(43));
@@ -454,7 +497,7 @@ class RestaConnessoPostgresTest {
     @Test
     @DisplayName("Dopo il ripristino gestire le passkey chiede ancora la password dell'account")
     void passkeyChiedonoLaPassword() throws Exception {
-        Cookie cookie = cookieDispositivo(dalModulo(client.nuovoAccount("OPT"), true));
+        Cookie cookie = cookieDispositivo(dalModulo(client.nuovoAccount("OPT")));
         MockHttpSession ripristinata = sessione(riapri(cookie));
 
         MvcResult senzaPassword = client.opzioniRegistrazione(ripristinata, "sbagliata", "Telefono");
@@ -468,8 +511,8 @@ class RestaConnessoPostgresTest {
         Account account = client.nuovoAccount("OPT");
         AutenticatoreVirtuale dispositivo = client.nuovoAutenticatore();
         String passkey = client.registra(client.accediConPassword(account), dispositivo, "Telefono");
-        MvcResult questo = dalModulo(account, true);
-        Cookie altro = cookieDispositivo(dalModulo(account, true));
+        MvcResult questo = dalModulo(account);
+        Cookie altro = cookieDispositivo(dalModulo(account));
         Cookie cookie = cookieDispositivo(questo);
 
         MvcResult rimossa = mvc.perform(post(ClientPasskey.RIMOZIONE, passkey).session(sessione(questo)).with(csrf())
@@ -483,19 +526,20 @@ class RestaConnessoPostgresTest {
 
     // supporto
 
-    private MvcResult dalModulo(Account account, boolean restaConnesso) throws Exception {
-        var richiesta = post("/login").with(csrf()).param("username", account.email()).param("password", PASSWORD);
-        if (restaConnesso) {
-            richiesta.param("resta-connesso", "on");
-        }
-        return mvc.perform(richiesta).andReturn();
+    private MvcResult dalModulo(Account account) throws Exception {
+        return mvc.perform(post("/login").with(csrf()).param("username", account.email()).param("password", PASSWORD))
+                .andReturn();
     }
 
-    private MvcResult dalJson(Account account, String restaConnesso) throws Exception {
-        String extra = restaConnesso == null ? "" : ", \"restaConnesso\": " + restaConnesso;
+    private MvcResult dalJson(Account account) throws Exception {
         return mvc.perform(post("/api/auth/login").with(csrf()).contentType(MediaType.APPLICATION_JSON)
-                .content("{\"email\": \"" + account.email() + "\", \"password\": \"" + PASSWORD + "\"" + extra + "}"))
+                .content("{\"email\": \"" + account.email() + "\", \"password\": \"" + PASSWORD + "\"}"))
                 .andReturn();
+    }
+
+    /** Aggiunge un campo al corpo JSON della passkey, come lo inviava la pagina di accesso di #536. */
+    private static String conCampo(String corpo, String campo) {
+        return corpo.substring(0, corpo.lastIndexOf('}')) + ", " + campo + "}";
     }
 
     private MvcResult conPasskey(MockHttpSession sessione, Cookie cookie, String corpo) throws Exception {
@@ -517,10 +561,6 @@ class RestaConnessoPostgresTest {
         assertThat(esito.getResponse().getRedirectedUrl()).as("si torna alla pagina di accesso").endsWith("/login");
         MockHttpSession sessione = sessione(esito);
         assertThat(sessione != null && autenticata(sessione)).isFalse();
-    }
-
-    private static String conRestaConnesso(String corpo) {
-        return corpo.substring(0, corpo.lastIndexOf('}')) + ", \"restaConnesso\": true}";
     }
 
     private static Cookie cookieDispositivo(MvcResult esito) {

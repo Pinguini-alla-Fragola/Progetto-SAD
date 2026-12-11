@@ -2,6 +2,7 @@ import { setupWorkspace } from './workspace.js';
 import { caricaAvvisiAnnullamento } from './avvisi-annullamento-area.js';
 import { segnalaFunzioniInattive } from './funzioni-inattive.js';
 import { collegaNavigazioneSezioni } from './navigazione.js';
+import { collegaBarraSchede } from './barra-schede.js';
 import { avviaSezioni } from './pagina.js';
 import { avviaComunicazioni } from './comunicazioni.js';
 import { collegaTutteLeScelte } from './scelte.js';
@@ -20,6 +21,7 @@ export async function avviaDashboard() {
     const area = document.body.dataset.area;
 
     collegaNavigazioneSezioni();
+    collegaBarraSchede();
     setupWorkspace();
 
     // Le funzioni future (l'anteprima «Aperture email» del Banco) restano spente, con la loro nota.

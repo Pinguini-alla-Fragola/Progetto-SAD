@@ -53,7 +53,8 @@ function scorri(radice, { da = [5, 300], a = [120, 310], target = elemento(), fi
 function collega(agente, opzioni) {
     const radice = pagina(opzioni);
     const conteggio = { aperture: 0 };
-    collegaGestoMenu(() => { conteggio.aperture++; }, { radice, agente });
+    const barraInBasso = opzioni?.barraInBasso ?? (() => false);
+    collegaGestoMenu(() => { conteggio.aperture++; }, { radice, agente, barraInBasso });
     return { radice, conteggio };
 }
 
@@ -119,4 +120,15 @@ test('con due dita, una finestra aperta, la mappa o un elenco scorso il menu res
 
     scorri(radice);
     assert.equal(conteggio.aperture, 1, 'subito dopo, dal bordo libero, si apre');
+});
+
+test('sul telefono in verticale le sezioni sono nella barra in basso: il gesto non apre niente', () => {
+    let barra = true;
+    const { radice, conteggio } = collega(IPHONE, { barraInBasso: () => barra });
+    scorri(radice);
+    assert.equal(conteggio.aperture, 0);
+    // Ruotando il telefono la barra lascia il posto al menu laterale: la larghezza si rilegge a ogni tocco.
+    barra = false;
+    scorri(radice);
+    assert.equal(conteggio.aperture, 1);
 });

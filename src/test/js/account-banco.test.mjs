@@ -197,6 +197,7 @@ test('il dettaglio di una OPT da attivare: fatti, link inviato e scadenza, refer
         'Creato il': '1 dic 2026'
     });
     assert.deepEqual(ui.azioni(), [MODIFICA, REVOCA, RINVIA], 'l’email di accesso si cambia da qui; niente riattivazione');
+    assert.ok(pannello.querySelector('button[data-apri-modifica-anagrafica]'), 'denominazione e comune si cambiano da qui');
 });
 
 test('il dettaglio di un operatore non ha i dati del referente né il rinvio del link', async t => {
@@ -208,6 +209,7 @@ test('il dettaglio di un operatore non ha i dati del referente né il rinvio del
     assert.equal(pannello.querySelector('.pannello-esito'), null, 'un account attivo non ha riquadro di stato');
     assert.deepEqual(pannello.querySelectorAll('dt').map(voce => voce.textContent), ['Creato il'], 'nessun referente');
     assert.deepEqual(ui.azioni(), [MODIFICA, REVOCA], 'nessun rinvio del link');
+    assert.equal(pannello.querySelector('button[data-apri-modifica-anagrafica]'), null, 'solo le OPT');
 });
 
 test('un operatore che lavora in più comuni: «+N» nella riga, tutti i comuni nel dettaglio', async t => {

@@ -157,7 +157,7 @@ nuovo.
 
 ## Restare connessi
 
-Le app usano «Resta connesso su questo dispositivo» come il browser
+Le app restano connesse dopo l’accesso come il browser
 ([ADR-013](adr/ADR-013-resta-connesso-sul-dispositivo.md)): il cookie del
 dispositivo resta nel profilo dell’app anche dopo la chiusura completa. L’app
 desktop salva i cookie sul disco prima di uscire, l’app Android ogni volta che

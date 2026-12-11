@@ -2,7 +2,6 @@ package it.unina.picus.utenze.web;
 
 import java.io.IOException;
 import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Value;
@@ -24,6 +23,7 @@ import it.unina.picus.shared.RestaConnesso;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.interno.applicazione.AccessiPersistenti;
 import it.unina.picus.utenze.interno.applicazione.AccessiPersistenti.Ripristino;
+import it.unina.picus.utenze.interno.applicazione.AutenticazioneUtenze;
 import it.unina.picus.utenze.interno.applicazione.AutenticazioneUtenze.AccessoVerificato;
 
 import jakarta.servlet.FilterChain;
@@ -34,8 +34,9 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 
 /**
- * «Resta connesso su questo dispositivo» (#532) nel web: cookie del dispositivo, ripristino dell'accesso, emissione
- * dopo i login con password e con passkey, revoca all'uscita.
+ * Accesso persistente sul dispositivo (#532) nel web: cookie del dispositivo, ripristino dell'accesso, emissione
+ * dopo ogni login riuscito, con password o con passkey, revoca all'uscita. Non c'è un'opzione da scegliere: il
+ * dispositivo resta connesso finché l'utente non esce.
  *
  * <p>Il cookie {@value #COOKIE} è dedicato, {@code HttpOnly}, {@code SameSite=Lax}, {@code Secure} come quello della
  * sessione ({@code PICUS_COOKIE_SECURE}) e scade dopo la durata concordata dall'ultimo utilizzo. Contiene solo
@@ -48,7 +49,7 @@ import jakarta.servlet.http.HttpSession;
  * Il flusso degli aggiornamenti e le riletture automatiche non ripristinano l'accesso: una pagina lasciata aperta non
  * tiene connesso il dispositivo (ADR-011); lo fa la prossima richiesta dell'utente.</p>
  *
- * <p>Ogni sessione aperta con il dispositivo, dal ripristino o dall'accesso con l'opzione, resta legata a lui: quando
+ * <p>Ogni sessione aperta con il dispositivo, dal ripristino o dall'accesso, resta legata a lui: quando
  * il dispositivo viene dimenticato (uscita, revoca, segreto rubato) si chiudono anche le altre sue sessioni, per
  * esempio quelle aperte da due schede riaperte insieme.</p>
  */
@@ -61,8 +62,6 @@ class RestaConnessoFilter extends OncePerRequestFilter implements RestaConnesso 
     /** Attributo di sessione con l'identificativo del dispositivo da cui la sessione è stata aperta. */
     static final String DISPOSITIVO = RestaConnessoFilter.class.getName() + ".dispositivo";
 
-    private static final Set<String> SCELTO = Set.of("on", "true", "1");
-
     /** Gli accessi decidono da soli del dispositivo: ripristinarlo prima sarebbe inutile. */
     private static final RequestMatcher PAGINE_DI_ACCESSO = new OrRequestMatcher(
             PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, "/login"),
@@ -70,14 +69,16 @@ class RestaConnessoFilter extends OncePerRequestFilter implements RestaConnesso 
             PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, "/api/auth/passkey/**"));
 
     private final AccessiPersistenti accessi;
+    private final AutenticazioneUtenze utenze;
     private final ControlloSessione controlloSessione;
     private final SessioniPicus sessioni;
     private final boolean cookieSicuro;
     private final WebAuthenticationDetailsSource dettagli = new WebAuthenticationDetailsSource();
 
-    RestaConnessoFilter(AccessiPersistenti accessi, ControlloSessione controlloSessione, SessioniPicus sessioni,
-            @Value("${server.servlet.session.cookie.secure:true}") boolean cookieSicuro) {
+    RestaConnessoFilter(AccessiPersistenti accessi, AutenticazioneUtenze utenze, ControlloSessione controlloSessione,
+            SessioniPicus sessioni, @Value("${server.servlet.session.cookie.secure:true}") boolean cookieSicuro) {
         this.accessi = accessi;
+        this.utenze = utenze;
         this.controlloSessione = controlloSessione;
         this.sessioni = sessioni;
         this.cookieSicuro = cookieSicuro;
@@ -114,7 +115,9 @@ class RestaConnessoFilter extends OncePerRequestFilter implements RestaConnesso 
 
     /**
      * Una sessione legata a un dispositivo che non è più connesso si chiude: il resto della catena la tratta come una
-     * richiesta senza accesso (OWASP Session Management, uscita).
+     * richiesta senza accesso (OWASP Session Management, uscita). Se a dimenticare il dispositivo è stata la revoca
+     * dell'account o un cambio delle credenziali, la sessione la chiude {@link VerificaSessioneFilter}, che lo segnala
+     * come ha sempre fatto.
      */
     private void chiudiSeDispositivoDimenticato(HttpServletRequest request) {
         HttpSession sessione = request.getSession(false);
@@ -124,7 +127,9 @@ class RestaConnessoFilter extends OncePerRequestFilter implements RestaConnesso 
         }
         try {
             if (sessione.getAttribute(DISPOSITIVO) instanceof UUID dispositivo
-                    && !accessi.connesso(dispositivo, principale.accountId())) {
+                    && !accessi.connesso(dispositivo, principale.accountId())
+                    && utenze.verificaAccountSessione(principale.accountId(), principale.versioneCredenziali())
+                            .isPresent()) {
                 sessione.invalidate();
                 SecurityContextHolder.clearContext();
             }
@@ -151,42 +156,36 @@ class RestaConnessoFilter extends OncePerRequestFilter implements RestaConnesso 
     }
 
     /**
-     * Dopo un accesso riuscito: registra il dispositivo se l'utente lo ha chiesto; altrimenti dimentica quello
-     * eventualmente già registrato, perché chi accede senza l'opzione non vuole più restare connesso qui.
+     * Dopo un accesso riuscito: registra il dispositivo con un nuovo segreto e dimentica quello eventualmente già
+     * presentato, che poteva essere di un altro account.
      *
      * @param request richiesta dell'accesso
      * @param response risposta dell'accesso
      * @param accesso accesso appena verificato
-     * @param richiesto vero se l'utente ha scelto di restare connesso
      */
-    void dopoAccesso(HttpServletRequest request, HttpServletResponse response, AccessoVerificato accesso,
-            boolean richiesto) {
+    void dopoAccesso(HttpServletRequest request, HttpServletResponse response, AccessoVerificato accesso) {
         // Il login con password cambia solo l'identificativo della sessione e ne conserva gli attributi: il legame
         // con il dispositivo di prima va tolto qui, o la nuova sessione si chiuderebbe con lui.
-        dopoAccesso(request, response, accesso, richiesto, staccaDalDispositivo(request));
+        dopoAccesso(request, response, accesso, staccaDalDispositivo(request));
     }
 
     /**
-     * Come {@link #dopoAccesso(HttpServletRequest, HttpServletResponse, AccessoVerificato, boolean)}, per gli accessi
+     * Come {@link #dopoAccesso(HttpServletRequest, HttpServletResponse, AccessoVerificato)}, per gli accessi
      * che sostituiscono la sessione (passkey): il legame con il dispositivo di prima va letto con
      * {@link #staccaDalDispositivo} dopo la verifica e prima di chiudere la vecchia sessione.
      *
      * @param legatoPrima dispositivo a cui era legata la sessione sostituita, da dimenticare
      */
     void dopoAccesso(HttpServletRequest request, HttpServletResponse response, AccessoVerificato accesso,
-            boolean richiesto, Optional<UUID> legatoPrima) {
+            Optional<UUID> legatoPrima) {
         legatoPrima.ifPresent(accessi::dimentica);
         String precedente = valoreCookie(request);
         if (precedente != null) {
             accessi.revoca(precedente);
         }
-        if (richiesto) {
-            String valore = accessi.emetti(accesso);
-            legaAlDispositivo(request, valore);
-            scriviCookie(request, response, valore);
-        } else if (precedente != null) {
-            cancellaCookie(request, response);
-        }
+        String valore = accessi.emetti(accesso);
+        legaAlDispositivo(request, valore);
+        scriviCookie(request, response, valore);
     }
 
     /**
@@ -218,7 +217,7 @@ class RestaConnessoFilter extends OncePerRequestFilter implements RestaConnesso 
         if (successfulAuthentication.getPrincipal() instanceof PrincipalePicus principale) {
             var accesso = new AccessoVerificato(new IdentitaAutenticata(principale.accountId(), principale.ruolo()),
                     principale.versioneCredenziali());
-            dopoAccesso(request, response, accesso, richiesto(request));
+            dopoAccesso(request, response, accesso);
         }
     }
 
@@ -250,14 +249,6 @@ class RestaConnessoFilter extends OncePerRequestFilter implements RestaConnesso 
         } catch (IllegalStateException giaInvalidata) {
             return Optional.empty();
         }
-    }
-
-    private static boolean richiesto(HttpServletRequest request) {
-        if (Boolean.TRUE.equals(request.getAttribute(RICHIESTO))) {
-            return true;
-        }
-        String parametro = request.getParameter(PARAMETRO);
-        return parametro != null && SCELTO.contains(parametro);
     }
 
     private static String valoreCookie(HttpServletRequest request) {
