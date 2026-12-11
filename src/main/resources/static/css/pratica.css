@@ -255,6 +255,8 @@
     .riepilogo-blocco + .riepilogo-blocco { padding-top: 1.125rem; border-top: 1px solid var(--color-line); }
     .due-campi { grid-template-columns: minmax(0, 1fr); }
     .btn-azione { min-height: 2.75rem; }
+    /* Le tappe stringono: lo spazio a destra stacca un nome dal successivo («Creata», «Presa in carico»). */
+    .tappe li { padding-right: .5rem; font-size: .8125rem; }
 }
 
 @media (max-width: 1250px) {

@@ -300,9 +300,11 @@ body[data-area] { --sidebar-width: 14rem; --workspace-gutter: 1.5rem; }
 .list-pill b { color: var(--color-slate-600); font-weight: 400; font-variant-numeric: tabular-nums; }
 .list-pill b:empty { display: none; }
 .list-pill[aria-pressed="true"] b { color: var(--color-on-primary-muted); }
-/* Sul telefono le pillole restano su una riga che scorre; il margine negativo lascia spazio all'anello del fuoco. */
+/* Sul telefono le pillole restano su una riga che scorre; il margine negativo lascia spazio all'anello del fuoco.
+   contain: inline-size toglie alla riga la sua larghezza naturale: senza, dentro un fieldset (i destinatari di una
+   comunicazione) la riga lo allarga oltre la card invece di scorrere. */
 @media (max-width: 660px) {
-    .list-pills { flex-wrap: nowrap; margin: -.25rem; padding: .25rem; overflow-x: auto; scrollbar-width: none; }
+    .list-pills { flex-wrap: nowrap; margin: -.25rem; padding: .25rem; overflow-x: auto; scrollbar-width: none; contain: inline-size; }
     .list-pill { flex: none; }
 }
 .list-state { display: contents; }
@@ -506,7 +508,9 @@ textarea.testo-messaggio { max-height: 24rem; }
 .comune-box { position: relative; }
 .comune-box .form-control { padding-right: 2.25rem; background: var(--color-white); }
 .campo:has(> .comune-origine), .form-group:has(> .comune-origine) { position: relative; }
-.comune-origine { position: absolute; bottom: 0; left: 50%; width: 1px; height: 1px; min-height: 0; padding: 0; border: 0; opacity: 0; pointer-events: none; }
+/* Il select resta per il modulo ma non occupa spazio: max-width vale anche contro le larghezze dei filtri degli elenchi,
+   che altrimenti lo allargano oltre lo schermo del telefono. */
+.comune-origine { position: absolute; bottom: 0; left: 50%; width: 1px; max-width: 1px; height: 1px; min-height: 0; padding: 0; border: 0; opacity: 0; pointer-events: none; }
 .comune-elenco { position: absolute; z-index: 25; inset: calc(100% + .25rem) 0 auto; max-height: 17rem; margin: 0; padding: .25rem; overflow-y: auto; border-radius: .5rem; background: var(--color-white); box-shadow: 0 12px 32px color-mix(in srgb, var(--color-shadow) 20%, transparent); list-style: none; }
 .comune-elenco li { display: flex; align-items: baseline; justify-content: space-between; gap: .25rem 1rem; flex-wrap: wrap; padding: .5rem .625rem; border-radius: var(--radius-sm); font-weight: 400; cursor: pointer; }
 .comune-elenco li > span { color: var(--color-slate-600); font-size: .8125rem; }
@@ -832,13 +836,28 @@ textarea.testo-messaggio { max-height: 24rem; }
 }
 @media (max-width: 800px) {
     .modulo, .modulo-messaggio, #comunicazione-promemoria .modulo-messaggio, .passi, .offerte-esplora, .panoramica { grid-template-columns: minmax(0, 1fr); }
+    /* L'offerta scelta si apre nel pannello (area-banco.js): sotto l'elenco non resta nulla e l'elenco scorre con la
+       pagina, senza un secondo scorrimento dentro. */
+    .offerte-opt-elenco { max-height: none; overflow-y: visible; }
+    .offerte-esplora > .offerta-scelta { display: none; }
 }
+/* Nel pannello il nome dell'organizzazione è già il titolo, e il pannello è stretto anche sul tablet: le voci
+   dell'offerta vanno in colonna, come sul telefono. */
+.pannello-laterale .offerta-scelta > .vista-testata { display: none; }
+.pannello-laterale .offerta-voce { grid-template-columns: minmax(0, 1fr); gap: .25rem; }
+.pannello-laterale #offerta-banco > .list-columns { display: none; }
 @media (max-width: 660px) {
     .modulo-riquadro { padding: 1rem; }
     .modulo-campi, .gruppo-campi, #dichiara-offerta .scelte:has(.scelta:nth-child(6)) { grid-template-columns: minmax(0, 1fr); }
     .list-filters { width: 100%; }
-    .list-filters .campo { flex: 1 1 calc(50% - .25rem); max-width: none; }
+    /* Ogni filtro parte dalla larghezza del suo contenuto e va a capo quando non ci sta: a metà riga fissa
+       «Ordina per Più recenti» restava tagliato. */
+    .list-filters .campo { flex: 1 1 auto; max-width: none; }
     .list-filters .form-control { flex: 1; min-width: 0; }
+    /* Una data per riga: accanto a un altro filtro «gg/mm/aaaa» non ci sta col pulsante del calendario. */
+    .list-filters .campo:has(.data-campo) { flex-basis: 100%; }
+    .list-filters .campo .data-campo { flex: 1; width: auto; }
+    .pan-filtri { grid-template-columns: minmax(0, 1fr); }
     .pan-stati { grid-template-columns: minmax(0, 1fr); }
     .pan-stato { padding: .75rem 1rem; }
     .pan-lista li { grid-template-columns: minmax(0, 1fr) auto; gap: .125rem 1rem; padding-block: .625rem; }

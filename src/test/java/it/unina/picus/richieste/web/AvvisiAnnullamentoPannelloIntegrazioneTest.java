@@ -183,6 +183,29 @@ class AvvisiAnnullamentoPannelloIntegrazioneTest {
                 .andExpect(jsonPath("$.elementi.length()").value(0));
     }
 
+    @Test
+    @DisplayName("Una pagina di soli avvisi senza comune si legge lo stesso, per il Banco e per le OPT")
+    void avvisiSenzaComune() throws Exception {
+        UUID dallaOpt = inviata(aurora, accoglienza, "PERSONA");
+        annulla(aurora, dallaOpt);
+        UUID dalBanco = confermata(aurora);
+        annulla(banco, dalBanco);
+        // Come negli avvisi registrati senza comune, per esempio quelli della simulazione della demo.
+        jdbc.update("update comunicazioni_avvisi_operativi set comune_codice = null where tipo = 'RICHIESTA_ANNULLATA'");
+
+        come(banco).get(ELENCO)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.elementi[0].richiestaId").value(dallaOpt.toString()))
+                .andExpect(jsonPath("$.elementi[0].comune").doesNotExist());
+        for (UUID opt : List.of(aurora, erogatrice)) {
+            come(opt).get(ELENCO)
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.elementi[0].richiestaId").value(dalBanco.toString()))
+                    .andExpect(jsonPath("$.elementi[0].nomeMisura").value("Accoglienza e ascolto"))
+                    .andExpect(jsonPath("$.elementi[0].comune").doesNotExist());
+        }
+    }
+
     @ParameterizedTest(name = "{0}: 400")
     @ValueSource(strings = {"?filtro=letti", "?dimensione=0", "?pagina=-1"})
     void parametriNonValidi(String parametri) throws Exception {

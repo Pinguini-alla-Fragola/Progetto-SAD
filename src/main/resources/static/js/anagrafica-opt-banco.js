@@ -63,6 +63,8 @@ export function sezioneModificaAnagrafica(comuni) {
     etichettaComune.htmlFor = 'account-anagrafica-comune';
     const select = el('select', null, 'form-control');
     Object.assign(select, { id: 'account-anagrafica-comune', name: 'comune', required: true });
+    // Diventa il campo con la ricerca dei comuni alla prima apertura: il menu a tendina delle altre scelte non lo tocca.
+    select.dataset.campoComune = '';
     select.append(...[...(comuni?.options ?? [])].map(opzione => opzione.cloneNode(true)));
     if (!select.options?.length) {
         const vuota = el('option', 'Seleziona un comune');
