@@ -1,0 +1,112 @@
+name: Servizio di Rendicontazione
+
+on:
+  pull_request:
+    paths: &rendicontazione
+      - 'rendicontazione/**'
+      - 'mvnw'
+      - '.mvn/**'
+      - '.dockerignore'
+      - 'docker-compose.yml'
+      - 'scripts/db/crea-database-rendicontazione.sh'
+      - '.github/actions/**'
+      - '.github/workflows/rendicontazione.yml'
+  push:
+    branches: [main]
+    paths: *rendicontazione
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rendicontazione-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build e test del servizio di Rendicontazione
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      COMPOSE_PROJECT_NAME: picus-rendicontazione-prova
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Configura Java 25
+        uses: ./.github/actions/setup-java-picus
+
+      # I test di integrazione avviano PostgreSQL e RabbitMQ con Testcontainers sul Docker del runner.
+      - name: Build e test con Maven Wrapper
+        shell: bash
+        run: bash ./mvnw --batch-mode --no-transfer-progress -f rendicontazione/pom.xml verify
+
+      - name: Prepara i segreti di prova
+        shell: bash
+        run: |
+          for key in PICUS_DB_PASSWORD RENDICONTAZIONE_DB_PASSWORD PICUS_BROKER_PASSWORD; do
+            value="$(openssl rand -hex 16)"
+            echo "::add-mask::$value"
+            echo "$key=$value" >> "$GITHUB_ENV"
+          done
+
+      # Solo servizio, database e broker: la webapp non serve per avviarsi né per rispondere all'health. Il servizio
+      # non dipende dal broker, che si avvia qui solo per la prova successiva.
+      - name: Avvia il servizio con Docker Compose
+        run: docker compose up --build --detach --wait --wait-timeout 120 picus-rendicontazione picus-broker
+
+      # La porta 8081 non è pubblicata e l'immagine non ha curl: le richieste partono da bash dentro il container.
+      # codice PERCORSO [INTESTAZIONE] stampa il codice HTTP della risposta.
+      - name: Prepara il client HTTP di prova
+        shell: bash
+        run: |
+          cat > "$RUNNER_TEMP/codice.sh" <<'FINE'
+          codice() {
+            timeout 40 docker compose exec -T picus-rendicontazione bash -c '
+              exec 3<>/dev/tcp/127.0.0.1/8081
+              printf "GET %s HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n" "$1" >&3
+              if [ -n "$2" ]; then printf "%s\r\n" "$2" >&3; fi
+              printf "\r\n" >&3
+              head -n 1 <&3' _ "$1" "${2:-}" | cut -d " " -f 2
+          }
+          FINE
+
+      - name: Verifica health, metriche e accesso senza token
+        shell: bash
+        run: |
+          . "$RUNNER_TEMP/codice.sh"
+          test "$(codice /actuator/health/readiness)" = 200
+          test "$(codice /actuator/health/liveness)" = 200
+          # Le metriche sono raggiungibili solo dentro la rete di Compose.
+          test "$(codice /actuator/prometheus)" = 200
+          test "$(codice /api/monitoraggio/schede)" = 401
+          test "$(codice /api/monitoraggio/schede 'Authorization: Bearer non-valido')" = 401
+
+      - name: Readiness su senza broker, giù senza database
+        shell: bash
+        run: |
+          . "$RUNNER_TEMP/codice.sh"
+          docker compose stop picus-broker
+          test "$(codice /actuator/health/readiness)" = 200
+          docker compose stop picus-db
+          # Il pool di connessioni si accorge del database fermo al primo controllo, entro il suo timeout.
+          stato=
+          for _ in $(seq 1 30); do
+            stato="$(codice /actuator/health/readiness || true)"
+            if [ "$stato" = 503 ]; then break; fi
+            sleep 2
+          done
+          test "$stato" = 503
+          # Il processo resta vivo: Docker non lo riavvia per un guasto del database.
+          test "$(codice /actuator/health/liveness)" = 200
+
+      - name: Mostra i log in caso di errore
+        if: failure()
+        run: docker compose logs --no-color picus-rendicontazione picus-broker picus-db
+
+      - name: Rimuovi il progetto temporaneo
+        if: always() && env.PICUS_DB_PASSWORD != ''
+        run: docker compose down --volumes
