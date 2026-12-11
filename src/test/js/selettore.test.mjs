@@ -75,6 +75,22 @@ test('il menu si chiude quando il fuoco lascia il campo, non quando passa al pan
     assert.equal(campo.getAttribute('aria-expanded'), 'false', 'la finestra lascia il fuoco: il menu si chiude');
 });
 
+/** Il clic che il browser gira al controllo etichettato, dopo avergli dato il fuoco. */
+const clicDallEtichetta = controllo => {
+    controllo.dispatchEvent({ type: 'focus' });
+    const clic = { type: 'click', target: controllo, defaultPrevented: false, preventDefault() { this.defaultPrevented = true; } };
+    controllo.dispatchEvent(clic);
+    return clic;
+};
+
+test('un clic sull’etichetta apre il menu di PICUS, non quello nativo del <select> nascosto', () => {
+    const { select, campo, documento } = prepara();
+    const clic = clicDallEtichetta(select);
+    assert.equal(clic.defaultPrevented, true, 'il menu nativo, largo un pixel, non si apre');
+    assert.equal(documento.activeElement, campo);
+    assert.equal(campo.getAttribute('aria-expanded'), 'true', 'si apre il menu di PICUS');
+});
+
 test('una voce spenta non si sceglie né col clic né con le frecce', () => {
     const { select, campo, elenco, eventi } = prepara();
     assert.equal(voce(elenco, 'Educatore').getAttribute('aria-disabled'), 'true');
