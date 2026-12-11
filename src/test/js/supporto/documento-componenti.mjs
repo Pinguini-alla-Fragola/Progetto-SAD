@@ -158,8 +158,17 @@ export function creaDocumento({ telefono = false } = {}) {
             innerWidth: 1280,
             innerHeight: 800,
             matchMedia: () => ({ matches: telefono }),
-            addEventListener() {},
-            removeEventListener() {}
+            ascoltatori: {},
+            fotogrammi: [],
+            addEventListener(tipo, fn) { (this.ascoltatori[tipo] ??= []).push(fn); },
+            removeEventListener(tipo, fn) { this.ascoltatori[tipo] = (this.ascoltatori[tipo] ?? []).filter(f => f !== fn); },
+            requestAnimationFrame(fn) { this.fotogrammi.push(fn); },
+            /** Lancia l'evento della finestra e poi i fotogrammi richiesti. */
+            cambia(tipo) {
+                for (const fn of [...(this.ascoltatori[tipo] ?? [])]) fn({ type: tipo });
+                const fotogrammi = this.fotogrammi.splice(0);
+                return () => { for (const fn of fotogrammi) fn(); };
+            }
         }
     };
     documento.body = new ElementoFinto('body', documento);

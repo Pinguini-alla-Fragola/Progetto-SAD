@@ -85,6 +85,20 @@ test('resta nativo anche il <select> che il codice ha già trasformato in campo 
     assert.equal(documento.body.querySelectorAll('.sel-campo').length, 0, 'nessun menu sopra il campo con ricerca');
 });
 
+test('quando la finestra cambia (un tablet che ruota) il pannello si rimette sotto il campo, anche al fotogramma dopo', () => {
+    const { campo, pannello, documento } = prepara();
+    campo.clic();
+    assert.equal(pannello.style.top, '152px');
+    campo.getBoundingClientRect = () => ({ top: 300, bottom: 346, left: 600, right: 880, width: 280, height: 46 });
+    const fotogramma = documento.defaultView.cambia('resize');
+    assert.equal(pannello.style.top, '352px', 'subito, sul campo già spostato');
+    campo.getBoundingClientRect = () => ({ top: 400, bottom: 446, left: 640, right: 920, width: 280, height: 46 });
+    fotogramma();
+    assert.deepEqual([pannello.style.top, pannello.style.left], ['452px', '640px'], 'al fotogramma dopo, a impaginazione cambiata');
+    campo.clic();
+    assert.deepEqual(documento.defaultView.ascoltatori.resize, [], 'chiuso il menu, la finestra non lo riposiziona più');
+});
+
 test('una voce spenta non si sceglie né col clic né con le frecce', () => {
     const { select, campo, elenco, eventi } = prepara();
     assert.equal(voce(elenco, 'Educatore').getAttribute('aria-disabled'), 'true');
