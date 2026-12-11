@@ -270,6 +270,19 @@ come scritto, ma resta rifiutato (`400`) se contiene email, telefoni, codici
 fiscali o IBAN. Se il Banco riattiva l'oscuramento mentre un annullamento sta
 per salvarne il motivo in chiaro, PICUS lo oscura prima di salvarlo.
 
+Allo stesso modo si oscurano le preferenze organizzative che il Banco o
+l'erogatore assegnato scrivono in una proposta di appuntamento
+(`POST /api/richieste/{id}/proposte`): le preferenze salvate e quelle della
+pagina della richiesta hanno i segnaposto, e il limite di 500 caratteri vale
+per il testo scritto (la colonna `preferenze` è `text` dalla V82). Accesso,
+stato della trattativa e campi si controllano prima di interrogare il
+servizio; una proposta senza preferenze non lo interroga. Se il servizio non
+risponde la proposta non si registra e PICUS risponde `503` con codice
+`PREFERENZE_NON_REGISTRABILI`; la pagina propone di inviarla senza
+preferenze. Con l'oscuramento disattivato le preferenze si salvano come
+scritte, ma restano rifiutate (`400`) se contengono email, telefoni, codici
+fiscali o IBAN, e una riattivazione durante l'invio le fa oscurare.
+
 Due descrizioni diverse possono dare lo stesso testo oscurato. Per riconoscere
 il ritento dello stesso invio PICUS salva, accanto alla richiesta, un'impronta
 della descrizione originale: un HMAC-SHA256 di OPT, chiave di idempotenza e
