@@ -1,0 +1,169 @@
+package it.unina.picus.rendicontazione.applicazione;
+
+import java.time.Clock;
+import java.time.Instant;
+import java.util.Collection;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Set;
+import java.util.TreeSet;
+import java.util.UUID;
+import java.util.concurrent.Executor;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.springframework.transaction.support.TransactionTemplate;
+
+import it.unina.picus.rendicontazione.dominio.ArchivioSchede;
+import it.unina.picus.rendicontazione.dominio.Completezza;
+import it.unina.picus.rendicontazione.dominio.CompletezzeTrimestri;
+import it.unina.picus.rendicontazione.dominio.FinestraCorrezioni;
+import it.unina.picus.rendicontazione.dominio.FinestreRettifica;
+import it.unina.picus.rendicontazione.dominio.OperatoriAttivi;
+import it.unina.picus.rendicontazione.dominio.TipoScheda;
+import it.unina.picus.rendicontazione.dominio.Trimestre;
+import it.unina.picus.rendicontazione.dominio.UtenzeNonDisponibiliException;
+
+/**
+ * Verifica se tutti gli operatori attesi hanno inviato la scheda di un trimestre e, al cambio fra completo e
+ * incompleto, scrive l'evento per l'avviso del Banco. Gli operatori attivi si chiedono a Utenze al momento della
+ * verifica; se Utenze non risponde il trimestre resta in attesa e un lavoro lo riprova ogni minuto.
+ *
+ * <p>Si rivalutano solo i trimestri in cui un operatore può ancora inviare la prima scheda: l'ultimo concluso e, mentre
+ * il Banco tiene aperte le rettifiche degli operatori, i precedenti che hanno schede o una verifica registrata. Un
+ * comando segna i trimestri da verificare nella propria transazione e la verifica parte dopo il commit, fuori dal
+ * thread della richiesta: se il processo si ferma prima, il lavoro periodico la riprende.</p>
+ */
+@Service
+public class VerificaCompletezza {
+
+    private static final Logger LOG = LoggerFactory.getLogger(VerificaCompletezza.class);
+
+    private final CompletezzeTrimestri completezze;
+    private final ArchivioSchede archivio;
+    private final FinestreRettifica finestre;
+    private final OperatoriAttivi operatori;
+    private final EventiRendicontazione eventi;
+    private final CalendarioMonitoraggio calendario;
+    private final Clock orologio;
+    private final TransactionTemplate transazione;
+    private final Executor esecutore;
+
+    VerificaCompletezza(CompletezzeTrimestri completezze, ArchivioSchede archivio, FinestreRettifica finestre,
+            OperatoriAttivi operatori, EventiRendicontazione eventi, CalendarioMonitoraggio calendario,
+            Clock orologio, PlatformTransactionManager transazioni,
+            @Qualifier(ConfigurazioneCompletezza.ESECUTORE) Executor esecutore) {
+        this.completezze = completezze;
+        this.archivio = archivio;
+        this.finestre = finestre;
+        this.operatori = operatori;
+        this.eventi = eventi;
+        this.calendario = calendario;
+        this.orologio = orologio;
+        this.transazione = new TransactionTemplate(transazioni);
+        this.esecutore = esecutore;
+    }
+
+    /**
+     * Segna i trimestri in attesa di verifica nella transazione del comando, bloccandone le righe, e li verifica dopo
+     * il commit.
+     *
+     * @param trimestri trimestri da verificare
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void dopoIlCommit(Collection<Trimestre> trimestri) {
+        List<Trimestre> ordinati = new TreeSet<>(trimestri).descendingSet().stream().toList();
+        // Sempre nello stesso ordine: due comandi che segnano gli stessi trimestri non si bloccano a vicenda.
+        for (Trimestre trimestre : ordinati.reversed()) {
+            completezze.salva(completezze.blocca(trimestre).inAttesa());
+        }
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                esecutore.execute(() -> verifica(ordinati));
+            }
+        });
+    }
+
+    /**
+     * Trimestri in cui un operatore può ancora inviare la prima scheda.
+     *
+     * @return l'ultimo trimestre concluso e, con le rettifiche degli operatori aperte, i precedenti con schede o con
+     *         una verifica registrata; dal più recente
+     */
+    @Transactional(readOnly = true)
+    public List<Trimestre> compilabili() {
+        Trimestre ultimo = calendario.ultimoConcluso();
+        TreeSet<Trimestre> trimestri = new TreeSet<>(Comparator.reverseOrder());
+        trimestri.add(ultimo);
+        FinestraCorrezioni finestra = finestre.regole(TipoScheda.OPERATORE).finestra();
+        if (finestra.stato(orologio.instant()) == FinestraCorrezioni.Stato.APERTA) {
+            archivio.trimestriConSchede(TipoScheda.OPERATORE).stream()
+                    .filter(trimestre -> trimestre.compareTo(ultimo) < 0)
+                    .forEach(trimestri::add);
+            completezze.registrati().stream()
+                    .filter(trimestre -> trimestre.compareTo(ultimo) < 0)
+                    .forEach(trimestri::add);
+        }
+        return List.copyOf(trimestri);
+    }
+
+    /**
+     * Verifica i trimestri indicati con una sola lettura degli operatori attivi; ogni trimestre si registra nella
+     * propria transazione, con la sua riga bloccata.
+     *
+     * @param trimestri trimestri da verificare
+     */
+    public void verifica(List<Trimestre> trimestri) {
+        if (trimestri.isEmpty()) {
+            return;
+        }
+        Instant inizio = orologio.instant();
+        Set<UUID> attivi;
+        try {
+            attivi = operatori.confermati();
+        } catch (UtenzeNonDisponibiliException ex) {
+            LOG.warn("Completezza di {} trimestri in attesa: Utenze non disponibile ({})", trimestri.size(),
+                    ex.getMessage());
+            transazione.executeWithoutResult(stato -> trimestri.forEach(this::inAttesa));
+            return;
+        }
+        for (Trimestre trimestre : trimestri) {
+            transazione.executeWithoutResult(stato -> registra(trimestre, attivi, inizio));
+        }
+    }
+
+    /** Riprova ogni minuto i trimestri rimasti in attesa, per esempio dopo un guasto di Utenze. */
+    @Scheduled(fixedDelayString = "${rendicontazione.completezza.intervallo:60s}",
+            initialDelayString = "${rendicontazione.completezza.intervallo:60s}")
+    public void riprovaInAttesa() {
+        List<Trimestre> inAttesa = transazione.execute(stato -> completezze.inAttesa());
+        if (inAttesa != null && !inAttesa.isEmpty()) {
+            verifica(inAttesa);
+        }
+    }
+
+    private void inAttesa(Trimestre trimestre) {
+        completezze.salva(completezze.blocca(trimestre).inAttesa());
+    }
+
+    private void registra(Trimestre trimestre, Set<UUID> attivi, Instant inizio) {
+        Completezza registrata = completezze.blocca(trimestre);
+        if (registrata.superataDa(inizio)) {
+            // Una verifica partita dopo questa ha già registrato dati più recenti.
+            return;
+        }
+        Completezza.Verifica esito =
+                registrata.verificata(attivi, archivio.autoriDelTrimestre(trimestre, TipoScheda.OPERATORE), inizio);
+        completezze.salva(esito.completezza());
+        esito.passaggio().ifPresent(passaggio -> eventi.trimestre(passaggio, esito.completezza()));
+    }
+}
