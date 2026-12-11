@@ -52,7 +52,7 @@ class RegistroDisservizi {
     /** Aggiornamenti conservati per episodio: il primo e i più recenti. */
     static final int AGGIORNAMENTI = 100;
     /** Intervalli conservati per episodio: oltre, i due più vecchi si uniscono e la durata cresce di poco. */
-    static final int INTERVALLI = 100;
+    static final int MASSIMO_INTERVALLI = 100;
     private static final Set<String> IMPATTI =
             Arrays.stream(Impatto.values()).map(Enum::name).collect(Collectors.toUnmodifiableSet());
 
@@ -259,7 +259,7 @@ class RegistroDisservizi {
         } else if (ricaduta != null && ultimo.a() != null) {
             intervalli.add(new Intervallo(ricaduta.isBefore(ultimo.a()) ? ultimo.a() : ricaduta, null));
         }
-        while (intervalli.size() > INTERVALLI) {
+        while (intervalli.size() > MASSIMO_INTERVALLI) {
             intervalli.set(0, new Intervallo(intervalli.get(0).da(), intervalli.get(1).a()));
             intervalli.remove(1);
         }
