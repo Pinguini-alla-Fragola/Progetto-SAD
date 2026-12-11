@@ -9,73 +9,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { NodoFinto } from './supporto/dom-finto.mjs';
-import { prossimoGiro, rispostaInSospeso, sostituisciGlobali } from './supporto/ambiente.mjs';
+import { prossimoGiro, rispostaInSospeso } from './supporto/ambiente.mjs';
+import { avviso, dettaglio, installaDocumento, moduloArea as modulo, serverFinto } from './supporto/area-disponibilita.mjs';
 
-const avviso = (tipo, contattoId, registratoIl) => ({ id: tipo + '-' + contattoId, tipo, richiestaId: 'r-' + contattoId, contattoId, registratoIl });
-const dettaglio = (id, esito, { inviatoIl = '2026-10-01T08:00:00Z', assegnato = false, rispondibile = esito === 'IN_ATTESA', tipo = 'PERSONA' } = {}) => ({
-    contatto: { id, richiestaId: 'r-' + id, erogatoreId: 'erogatore', ambito: 'STESSO_COMUNE', esito, inviatoIl },
-    misuraId: 1, nomeMisura: 'Ascolto ' + id, tipoDestinatario: tipo, comuneCodice: 'napoli', rispondibile, assegnato
-});
-
-function installaDocumento(t) {
-    const body = new NodoFinto('body');
-    const conteggio = new NodoFinto('span');
-    conteggio.dataset = { conteggio: 'assegnazioni' };
-    const box = new NodoFinto('div', { id: 'assegnazioni', classe: 'picus-list' });
-    const stato = new NodoFinto('p', { id: 'stato-disponibilita' });
-    const badge = new NodoFinto('span', { id: 'contatore-disponibilita' });
-    const attesa = new NodoFinto('span', { id: 'attesa-disponibilita' });
-    body.append(conteggio, stato, box, badge, attesa);
-    const doc = {
-        body,
-        activeElement: null,
-        addEventListener() {},
-        getElementById: id => body.querySelector('#' + id),
-        querySelector: selettore => body.querySelector(selettore),
-        querySelectorAll: selettore => body.querySelectorAll(selettore),
-        createElement: tag => new NodoFinto(tag),
-        createElementNS: (_, tag) => new NodoFinto(tag),
-        createTextNode: testo => Object.assign(new NodoFinto('#text'), { textContent: String(testo) })
-    };
-    // Le opzioni della dimensione di pagina nell'elenco.
-    const Option = function Option(testo, valore) { return Object.assign(new NodoFinto('option'), { textContent: testo, value: valore }); };
-    sostituisciGlobali(t, { document: doc, Option });
-    return { doc, box, stato, badge, conteggio };
-}
-
-/**
- * fetch finto: avvisi e contatti come li dà il server; `risposte` registra i POST delle risposte. `attendi` trattiene
- * la risposta di una lettura dei contatti già fatta: il server l'ha letta prima, arriva dopo.
- */
-function serverFinto(t, { avvisi, contatti, risposta, attendi = () => {} }) {
-    const risposte = [];
-    const stato = new Map(contatti.map(contatto => [contatto.contatto.id, contatto]));
-    t.mock.method(globalThis, 'fetch', async (url, opzioni = {}) => {
-        if (url === '/api/avvisi') return Response.json(avvisi);
-        if (url === '/api/catalogo/comuni') return Response.json([{ codice: 'napoli', nome: 'Napoli' }]);
-        if (url === '/api/auth/csrf') return Response.json({ headerName: 'X-CSRF-TOKEN', token: 'csrf' });
-        if (url.startsWith('/api/contatti-disponibilita?ids=')) {
-            const letti = decodeURIComponent(url.split('?ids=')[1]).split(',').map(id => stato.get(id));
-            await attendi();
-            return Response.json(letti);
-        }
-        const trovato = url.match(/^\/api\/contatti-disponibilita\/([^/]+)\/risposta$/);
-        if (trovato) {
-            const corpo = JSON.parse(opzioni.body);
-            risposte.push({ id: trovato[1], ...corpo });
-            if (risposta) return risposta(trovato[1], corpo);
-            const aggiornato = dettaglio(trovato[1], corpo.disponibile ? 'DISPONIBILE' : 'NON_DISPONIBILE');
-            stato.set(trovato[1], aggiornato);
-            return Response.json(aggiornato.contatto);
-        }
-        throw new Error('Lettura inattesa: ' + url);
-    });
-    return risposte;
-}
-
-let giro = 0;
-/** Ogni test ha il suo modulo: l'elenco non ricorda la firma dell'elenco mostrato da un altro test. */
-const modulo = () => import('../../main/resources/static/js/avvisi-disponibilita-area.js?giro=' + ++giro);
 const testi = nodo => nodo.discendenti().map(figlio => figlio.textContent);
 
 test('le domande aperte hanno le due risposte nella riga; le altre stanno sotto «Già risposte», dalla più recente', async t => {
@@ -147,7 +83,7 @@ test('il contatto ritirato mostra la data del ritiro e la risposta arrivata dopo
 
 test('«Sono disponibile» invia la risposta, sposta la domanda tra le risposte e lo dice', async t => {
     const { box, stato, doc, badge } = installaDocumento(t);
-    const risposte = serverFinto(t, {
+    const { risposte } = serverFinto(t, {
         avvisi: [avviso('RICHIESTA_DISPONIBILITA', 'c1', '2026-10-01T08:00:00Z')],
         contatti: [dettaglio('c1', 'IN_ATTESA')]
     });
@@ -252,7 +188,7 @@ test('una risposta «Disponibile» assegnata dopo dal Banco diventa «assegnata 
 
 test('«Non disponibile» rifiutato con 409 lo spiega nella riga e rilegge l\'elenco', async t => {
     const { box } = installaDocumento(t);
-    const risposte = serverFinto(t, {
+    const { risposte } = serverFinto(t, {
         avvisi: [avviso('RICHIESTA_DISPONIBILITA', 'd1', '2026-10-01T08:00:00Z')],
         contatti: [dettaglio('d1', 'IN_ATTESA')],
         risposta: () => Response.json({ codice: 'CONFLICT', messaggio: 'Contatto chiuso' }, { status: 409 })
