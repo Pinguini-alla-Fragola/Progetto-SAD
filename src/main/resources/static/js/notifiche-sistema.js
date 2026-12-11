@@ -17,8 +17,6 @@ import { registraErrore } from './registro-errori.js';
  */
 export const API_DISPOSITIVO = '/api/account/dispositivo/notifiche';
 
-/** Token già registrato in questa sessione del browser: le pagine successive non lo rimandano. */
-const CHIAVE_TOKEN = 'picus.notifiche.token';
 /** Avvisi del sistema al massimo per volta sul desktop: oltre, si legge la campanella. */
 export const MASSIMO_AVVISI_DESKTOP = 3;
 
@@ -59,7 +57,10 @@ async function collegaAndroid({ NotifichePicus: picus, PushNotifications: push }
     try {
         const { firebase } = await picus.stato();
         if (!firebase) return false;
-        await push.addListener('registration', ({ value }) => registraToken(value, finestra, leggi));
+        // Ogni pagina registra il token una volta: la registrazione è idempotente e così segue il dispositivo della
+        // sessione attuale, anche dopo un'uscita e un nuovo accesso nella stessa WebView con lo stesso token.
+        const registrato = { token: null };
+        await push.addListener('registration', ({ value }) => registraToken(value, registrato, leggi));
         await push.addListener('registrationError', errore =>
             registraErrore('Notifiche del telefono non registrate', errore));
         await push.addListener('pushNotificationActionPerformed', azione =>
@@ -77,13 +78,11 @@ async function collegaAndroid({ NotifichePicus: picus, PushNotifications: push }
     }
 }
 
-async function registraToken(token, finestra, leggi) {
-    if (!token) return;
-    const memoria = finestra.sessionStorage;
-    if (memoria?.getItem(CHIAVE_TOKEN) === token) return;
+async function registraToken(token, registrato, leggi) {
+    if (!token || registrato.token === token) return;
     try {
         await leggi(API_DISPOSITIVO, { method: 'PUT', body: { token } });
-        memoria?.setItem(CHIAVE_TOKEN, token);
+        registrato.token = token;
     } catch (causa) {
         registraErrore('Notifiche del telefono non registrate', causa);
     }
