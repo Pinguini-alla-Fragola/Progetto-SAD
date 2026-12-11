@@ -1,7 +1,7 @@
 # Immagine di RizzoPII (#257) costruita dal sorgente pubblicato al commit fissato in docker-compose.yml
 # (contesto aggiuntivo `rizzo`). Rispetto al Dockerfile originale aggiorna i pacchetti di Debian e gli
 # strumenti Python della base, che la scansione di main segnala come vulnerabili.
-FROM python:3.11-slim
+FROM python:3.11-slim@sha256:7032841967d07aa3353905945dc186901c89b6b319c61425f4439f677a4a8a34
 
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \

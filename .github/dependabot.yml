@@ -44,6 +44,15 @@ updates:
       timezone: Europe/Rome
     open-pull-requests-limit: 0
 
+  # Oscuramento (#257): base Python del Dockerfile che ricostruisce RizzoPII.
+  - package-ecosystem: docker
+    directory: /oscuramento
+    schedule:
+      interval: weekly
+      day: monday
+      timezone: Europe/Rome
+    open-pull-requests-limit: 0
+
   - package-ecosystem: docker-compose
     directory: /
     schedule:
