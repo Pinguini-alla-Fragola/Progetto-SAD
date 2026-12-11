@@ -1,0 +1,53 @@
+# Immagine di RizzoPII (#257) costruita dal sorgente pubblicato al commit fissato in docker-compose.yml
+# (contesto aggiuntivo `rizzo`). Rispetto al Dockerfile originale aggiorna i pacchetti di Debian e gli
+# strumenti Python della base, che la scansione di main segnala come vulnerabili.
+FROM python:3.11-slim
+
+ENV PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PIP_NO_CACHE_DIR=1
+
+# libgomp1: runtime OpenMP richiesto dai kernel CPU di torch. L'upgrade porta i pacchetti della base
+# alle correzioni di sicurezza già pubblicate da Debian.
+RUN apt-get update \
+ && apt-get upgrade -y --no-install-recommends \
+ && apt-get install -y --no-install-recommends libgomp1 ca-certificates \
+ && rm -rf /var/lib/apt/lists/*
+
+# Stesse versioni dell'originale per torch e transformers. setuptools e filelock aggiornati perché la base
+# e huggingface_hub ne portano versioni vulnerabili; il pip incluso in ensurepip non serve a runtime.
+RUN pip install --upgrade pip setuptools \
+ && pip install --index-url https://download.pytorch.org/whl/cpu "torch==2.13.0" \
+ && pip install "transformers==5.14.1" tokenizers safetensors flask pymupdf gunicorn huggingface_hub \
+      onnxruntime opencv-python-headless pyclipper pyyaml \
+ && pip install --upgrade "filelock>=4.3.0" \
+ && rm -f /usr/local/lib/python3.11/ensurepip/_bundled/*.whl
+
+ARG MODEL_REPO=rizzoaiacademy/rizzo-pii-0.3B
+ARG MODEL_REVISION=v1.5.0
+RUN python -c "from huggingface_hub import snapshot_download; \
+snapshot_download('$MODEL_REPO', revision='$MODEL_REVISION', \
+local_dir='/app/models/rizzo-pii-0.3B-v1.5.0', \
+allow_patterns=['*.json','*.safetensors','*.txt','*.model'])"
+
+COPY --from=rizzo scripts/fetch_ocr_models.py /tmp/fetch_ocr_models.py
+RUN python /tmp/fetch_ocr_models.py --dest /app/models/ocr && rm /tmp/fetch_ocr_models.py
+
+WORKDIR /app
+COPY --from=rizzo src/app/ /app/src/app/
+
+RUN useradd --create-home --uid 10001 app && chown -R app:app /app
+USER app
+ENV HOME=/home/app \
+    PII_HOST=0.0.0.0 \
+    PII_PORT=5005 \
+    HF_HUB_OFFLINE=1 \
+    TRANSFORMERS_OFFLINE=1
+
+EXPOSE 5005
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=90s --retries=3 \
+  CMD python -c "import os,urllib.request,sys; \
+sys.exit(0 if urllib.request.urlopen(f\"http://127.0.0.1:{os.environ['PII_PORT']}/health\", timeout=4).status==200 else 1)"
+
+CMD ["sh", "-c", "exec gunicorn --chdir /app/src/app --bind ${PII_HOST}:${PII_PORT} --workers 1 --threads 4 --timeout 600 --graceful-timeout 30 --access-logfile - --error-logfile - app:app"]
