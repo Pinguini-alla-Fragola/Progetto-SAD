@@ -82,20 +82,26 @@ async function mostraRichieste({ automatica = false, primaDelRidisegno = null } 
     if (!prime.length) byId('pan-lista').append(el('li', 'Nessuna richiesta in corso.', 'pan-vuoto'));
 }
 
-/** I conteggi di tutti gli account arrivano con la pagina dell'elenco Account, non dalle sole righe mostrate. */
-function mostraAccount() {
-    const conteggi = byId('account')?.dataset ?? {};
-    byId('pan-utenze').replaceChildren(...[['attivo', 'ATTIVO', 'Attivi'], ['inAttesaDiAttivazione', 'IN_ATTESA_DI_ATTIVAZIONE', 'In attesa di attivazione'],
-        ['revocato', 'REVOCATO', 'Revocati']]
-        .map(([chiave, stato, nome]) => {
-            const voce = el('div');
-            voce.dataset.stato = stato;
-            const etichetta = el('dt');
-            etichetta.append(el('span', nome, 'status-label'));
-            const numero = conteggi['account' + chiave[0].toUpperCase() + chiave.slice(1)];
-            voce.append(etichetta, el('dd', String(Number(numero) || 0)));
-            return voce;
-        }));
+/** Stati degli account nella card «Account», con il loro nome; il pallino prende il colore dallo stato. */
+const STATI_ACCOUNT_PANORAMICA = Object.freeze([
+    ['ATTIVO', 'Attivi'], ['IN_ATTESA_DI_ATTIVAZIONE', 'In attesa di attivazione'], ['REVOCATO', 'Revocati']
+]);
+
+/**
+ * Card «Account»: i conteggi per stato di tutti gli account di OPT e operatori. Si leggono dall'elenco Account con
+ * una pagina di una sola voce, perché la panoramica si apre prima della scheda Utenze e non può aspettarla.
+ */
+async function mostraAccount({ automatica = false, primaDelRidisegno = null } = {}) {
+    const { perStato = {} } = await api('/api/utenze/account?pagina=0&dimensione=1', { automatica });
+    primaDelRidisegno?.();
+    byId('pan-utenze').replaceChildren(...STATI_ACCOUNT_PANORAMICA.map(([stato, nome]) => {
+        const voce = el('div');
+        voce.dataset.stato = stato;
+        const etichetta = el('dt');
+        etichetta.append(el('span', nome, 'status-label'));
+        voce.append(etichetta, el('dd', String(Number(perStato[stato]) || 0)));
+        return voce;
+    }));
 }
 
 const NUMERO = new Intl.NumberFormat('it-IT');
@@ -141,9 +147,8 @@ async function mostraRicezioni({ automatica = false, primaDelRidisegno = null } 
 }
 
 async function aggiornaPanoramica() {
-    mostraAccount();
-    const esiti = await Promise.allSettled([mostraRichieste(), mostraRicezioni()]);
-    for (const [indice, contenitore] of [byId('pan-stati'), byId('pan-comunicazioni')].entries()) {
+    const esiti = await Promise.allSettled([mostraRichieste(), mostraRicezioni(), mostraAccount()]);
+    for (const [indice, contenitore] of [byId('pan-stati'), byId('pan-comunicazioni'), byId('pan-utenze')].entries()) {
         if (esiti[indice].status === 'rejected') {
             contenitore.replaceChildren(el('p', 'Dati non disponibili. Riapri la panoramica per riprovare.', 'picus-errore'));
         }
@@ -189,6 +194,7 @@ export function seguiPanoramica(panoramica, {
     };
     segui('richieste', seInVista(['pan-stati', 'pan-lista'], mostraRichieste));
     segui('comunicazioni', seInVista(['pan-comunicazioni'], mostraRicezioni));
+    segui('utenze', seInVista(['pan-utenze'], mostraAccount));
     ascolta(EVENTI.SEZIONE_MOSTRATA, dettaglio => {
         if (dettaglio?.pannello !== panoramica || !indietro) return;
         indietro = false;
