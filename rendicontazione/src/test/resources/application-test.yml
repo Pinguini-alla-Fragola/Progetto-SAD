@@ -12,6 +12,10 @@ management:
     export:
       otlp:
         enabled: false
+  otlp:
+    metrics:
+      export:
+        enabled: false
 rendicontazione:
   relay:
     # Le prove chiamano il relay da sé: il giro periodico non deve pubblicare al posto loro.
