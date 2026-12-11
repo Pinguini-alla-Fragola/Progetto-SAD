@@ -53,6 +53,79 @@ test('un clic apre l’elenco sulla voce scelta; un clic su una voce la scrive n
     assert.equal(documento.activeElement, campo, 'il fuoco torna sul campo');
 });
 
+test('col mouse premere su una voce la sceglie: il fuoco resta sul campo e il menu non si chiude prima del clic', async () => {
+    const { select, campo, elenco, pannello, documento, eventi } = prepara();
+    await campo.premi();
+    assert.equal(campo.getAttribute('aria-expanded'), 'true');
+    assert.equal(documento.activeElement, campo);
+
+    await voce(elenco, 'Psicologo').premi();
+    assert.equal(select.value, 'PS', 'la voce premuta è scelta');
+    assert.deepEqual(eventi, ['input', 'change']);
+    assert.equal(pannello.hidden, true);
+    assert.equal(documento.activeElement, campo, 'il fuoco non è mai uscito dal campo');
+});
+
+test('il menu si chiude quando il fuoco lascia il campo, non quando passa al pannello', () => {
+    const { campo, elenco } = prepara();
+    campo.clic();
+    campo.dispatchEvent({ type: 'blur', relatedTarget: elenco });
+    assert.equal(campo.getAttribute('aria-expanded'), 'true', 'il fuoco nel pannello tiene aperto il menu');
+    campo.dispatchEvent({ type: 'blur', relatedTarget: null });
+    assert.equal(campo.getAttribute('aria-expanded'), 'false', 'la finestra lascia il fuoco: il menu si chiude');
+});
+
+test('resta nativo anche il <select> che il codice ha già trasformato in campo dei comuni senza data-campo-comune', () => {
+    const documento = creaDocumento();
+    const conAttributo = creaSelect(documento, VOCI);
+    conAttributo.dataset.campoComuneAttivo = 'true';
+    const conClasse = creaSelect(documento, VOCI);
+    conClasse.classList.add('comune-origine');
+    collegaSelettori(documento.body);
+    assert.equal(documento.body.querySelectorAll('.sel-campo').length, 0, 'nessun menu sopra il campo con ricerca');
+});
+
+test('quando la finestra cambia (un tablet che ruota) il pannello si rimette sotto il campo, anche al fotogramma dopo', () => {
+    const { campo, pannello, documento } = prepara();
+    campo.clic();
+    assert.equal(pannello.style.top, '152px');
+    campo.getBoundingClientRect = () => ({ top: 300, bottom: 346, left: 600, right: 880, width: 280, height: 46 });
+    const fotogramma = documento.defaultView.cambia('resize');
+    assert.equal(pannello.style.top, '352px', 'subito, sul campo già spostato');
+    campo.getBoundingClientRect = () => ({ top: 400, bottom: 446, left: 640, right: 920, width: 280, height: 46 });
+    fotogramma();
+    assert.deepEqual([pannello.style.top, pannello.style.left], ['452px', '640px'], 'al fotogramma dopo, a impaginazione cambiata');
+    campo.clic();
+    assert.deepEqual(documento.defaultView.ascoltatori.resize, [], 'chiuso il menu, la finestra non lo riposiziona più');
+});
+
+test('il pannello sotto il campo non supera l’altezza della finestra; il foglio usa la sua', () => {
+    const { campo, pannello, documento } = prepara();
+    campo.clic();
+    assert.equal(pannello.style.maxHeight, '784px', 'finestra alta 800: 8 px di margine sopra e sotto');
+    documento.defaultView.matchMedia = () => ({ matches: true });
+    documento.defaultView.cambia('resize');
+    assert.equal(pannello.style.maxHeight, undefined, 'come foglio vale il massimo del foglio');
+});
+
+test('allargando o stringendo la finestra a menu aperto si passa da foglio a menu sotto il campo, col velo solo dietro al foglio', () => {
+    const { campo, pannello, documento } = prepara();
+    const velo = documento.body.querySelector('.sel-velo');
+    const finestra = documento.defaultView;
+    campo.clic();
+    assert.equal(velo.hidden, true);
+    finestra.matchMedia = () => ({ matches: true });
+    finestra.cambia('resize');
+    assert.equal(velo.hidden, false, 'diventato foglio: il velo copre la pagina');
+    assert.ok(pannello.classList.contains('sel-foglio'));
+    assert.equal(pannello.style.top, undefined, 'il foglio non si posiziona sul campo');
+    finestra.matchMedia = () => ({ matches: false });
+    finestra.cambia('resize');
+    assert.equal(velo.hidden, true, 'tornato menu: niente velo');
+    assert.equal(pannello.classList.contains('sel-foglio'), false);
+    assert.equal(pannello.style.top, '152px', 'di nuovo sotto il campo');
+});
+
 test('una voce spenta non si sceglie né col clic né con le frecce', () => {
     const { select, campo, elenco, eventi } = prepara();
     assert.equal(voce(elenco, 'Educatore').getAttribute('aria-disabled'), 'true');

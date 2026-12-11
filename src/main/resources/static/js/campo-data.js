@@ -160,6 +160,21 @@ export function orariProposti(scelto = null) {
     return orari;
 }
 
+/** Pixel di una riga di rotella, per i browser che la misurano in righe (Firefox). */
+const PIXEL_PER_RIGA = 40;
+
+/**
+ * Sposta in orizzontale una riga che scorre di lato quando la rotella gira in verticale, come fa già il trackpad. Lo
+ * zoom (Ctrl con la rotella), lo scorrimento già orizzontale e le righe che non scorrono restano al browser.
+ */
+export function scorriConRotella(riga, evento) {
+    const massimo = riga.scrollWidth - riga.clientWidth;
+    if (evento.ctrlKey || massimo <= 0 || Math.abs(evento.deltaX) >= Math.abs(evento.deltaY)) return;
+    const passo = evento.deltaMode === 1 ? evento.deltaY * PIXEL_PER_RIGA : evento.deltaY;
+    evento.preventDefault();
+    riga.scrollLeft = Math.min(massimo, Math.max(0, riga.scrollLeft + passo));
+}
+
 const oggiDiRoma = () => leggiGiorno(daIsoAOraDiRoma(new Date().toISOString()));
 
 class CampoData {
@@ -380,11 +395,29 @@ class CampoData {
 
     disegna() {
         const { cal } = this;
+        const scorrimento = cal.querySelector('.cal-ore-scelte')?.scrollLeft;
         const parti = [this.disegnaTesta(), this.vista === 'anni' ? this.disegnaAnni() : this.disegnaGiorni()];
         if (this.conOra && this.vista === 'giorni') parti.push(this.disegnaOre());
         parti.push(this.disegnaPiede());
         cal.replaceChildren(...parti.filter(Boolean));
+        this.mostraOrari(scorrimento);
         this.riposiziona?.();
+    }
+
+    /**
+     * La riga degli orari resta dov'era quando il calendario si ridisegna (un giorno scelto, un mese cambiato); appena
+     * aperta mostra l'orario scelto, o il primo che si può scegliere, invece di partire sempre dalle 7.
+     */
+    mostraOrari(scorrimento) {
+        const riga = this.cal.querySelector('.cal-ore-scelte');
+        if (!riga) return;
+        if (Number.isFinite(scorrimento)) {
+            riga.scrollLeft = scorrimento;
+            return;
+        }
+        const voce = riga.querySelector('.cal-ora[tabindex="0"]');
+        const distanza = (voce?.offsetLeft ?? Number.NaN) - (riga.offsetLeft ?? 0);
+        if (Number.isFinite(distanza)) riga.scrollLeft = Math.max(0, distanza - (riga.clientWidth - voce.offsetWidth) / 2);
     }
 
     disegnaTesta() {
@@ -511,6 +544,9 @@ class CampoData {
         scelte.className = 'cal-ore-scelte';
         scelte.setAttribute('role', 'group');
         scelte.setAttribute('aria-labelledby', nome.id);
+        // Col mouse la rotella scorre la riga in orizzontale: senza, gli orari dopo le 9 si raggiungono solo trascinando
+        // la barra di scorrimento.
+        scelte.addEventListener('wheel', evento => scorriConRotella(scelte, evento), { passive: false });
         const orari = orariProposti(this.oraScelta);
         const abilitati = orari.filter(ora => this.oraAmmessa(ora));
         const attivo = abilitati.includes(this.oraScelta) ? this.oraScelta : abilitati[0];

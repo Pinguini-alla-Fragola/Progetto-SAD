@@ -63,6 +63,10 @@
 :is(.list-filters .campo, .mon-anno) .sel-campo { outline: 0; box-shadow: none; }
 :is(.list-filters .campo, .mon-anno) .sel-campo:disabled { background: none; }
 :is(.list-filters .campo, .mon-anno) .sel-freccia { right: .5rem; }
+/* Con un solo anno il menu è spento: l'anno resta scritto, senza freccia né aspetto da pulsante. */
+.mon-anno:has(.sel-campo:disabled):hover { border-color: var(--color-line); }
+.mon-anno .sel-campo:disabled { padding-right: .875rem; color: var(--color-deep); cursor: default; }
+.mon-anno .sel-campo:disabled .sel-freccia { display: none; }
 .list-filters .campo:has(.sel-campo, .data-campo)::after { display: none; }
 .list-filters .data-campo { width: 9.5rem; }
 .list-filters .data-campo .form-control { width: 100%; padding-right: 2.5rem; }
@@ -88,6 +92,8 @@
         0 2px 6px color-mix(in srgb, var(--color-shadow) 10%, transparent);
 }
 .sel-pannello[hidden] { display: none; }
+/* Il pannello non supera l'altezza della finestra (pannello-scelta.js ne fissa il massimo): il contenuto scorre dentro. */
+.sel-pannello { grid-template-rows: minmax(0, 1fr); }
 .sel-testa { display: none; }
 .sel-elenco { overflow-y: auto; max-height: min(20rem, 60vh); margin: 0; padding: .375rem; list-style: none; overscroll-behavior: contain; }
 .sel-gruppo {
@@ -119,7 +125,7 @@
 .sel-voce[aria-disabled="true"] small { color: inherit; }
 
 /* Calendario: mese con le frecce, giorni in griglia, oggi cerchiato, il giorno scelto pieno. */
-.cal { display: grid; gap: .5rem; width: 20rem; max-width: 100%; padding: .75rem; }
+.cal { display: grid; gap: .5rem; width: 20rem; max-width: 100%; padding: .75rem; overflow-y: auto; overscroll-behavior: contain; }
 .cal-testa { display: grid; grid-template-columns: 2.5rem minmax(0, 1fr) 2.5rem; align-items: center; gap: .25rem; }
 .cal-testa button, .cal-mese, .cal-anno-voce {
     border: 0;
@@ -184,7 +190,8 @@
 }
 .cal-ora:hover { border-color: var(--color-slate-600); }
 .cal-ora[aria-pressed="true"] { border-color: var(--color-primary); background: var(--color-primary); color: var(--color-white); font-weight: 650; }
-.cal-piede { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding-top: .5rem; border-top: 1px solid var(--color-line); }
+/* In un pannello che scorre, «Annulla» e «Conferma» restano in vista in fondo. */
+.cal-piede { position: sticky; bottom: -.75rem; display: flex; align-items: center; justify-content: space-between; gap: .5rem; margin-bottom: -.75rem; padding: .5rem 0 .75rem; border-top: 1px solid var(--color-line); background: var(--color-raised); }
 .cal-piede .btn { min-height: 2.25rem; }
 
 /* Campo data scrivibile: gg/mm/aaaa a mano oppure dal calendario. */
@@ -219,6 +226,7 @@
         width: 100%;
         max-width: none;
         max-height: 85dvh;
+        grid-template-rows: auto minmax(0, 1fr);
         border-width: 1px 0 0;
         border-radius: 1.25rem 1.25rem 0 0;
         padding-bottom: env(safe-area-inset-bottom);
@@ -247,6 +255,7 @@
     .sel-elenco { max-height: none; padding: .25rem .75rem 1rem; }
     .sel-voce { min-height: 3rem; padding-inline: .75rem; font-size: 1rem; }
     .cal { width: 100%; padding: .25rem 1rem 1rem; }
+    .cal-piede { bottom: -1rem; margin-bottom: -1rem; padding-bottom: 1rem; }
     .cal-giorno { width: 2.75rem; height: 2.75rem; }
 }
 

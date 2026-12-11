@@ -59,6 +59,13 @@ test('la conferma del cambio di comune dice che la sede dell’organizzazione si
     assert.equal(dati.azione, 'Cambia comune');
 });
 
+test('il comune diventa il campo con la ricerca: il menu a tendina delle altre scelte non lo prende', t => {
+    const { comune } = scheda(t);
+
+    assert.equal(comune.dataset.campoComune, '');
+    assert.equal(comune.id, 'account-anagrafica-comune');
+});
+
 test('il modulo resta chiuso finché non si sceglie «Modifica», poi si apre con i valori attuali', async t => {
     const s = scheda(t, { chiamata: async () => assert.fail('nessuna richiesta') });
     assert.equal(s.modulo.hidden, true);

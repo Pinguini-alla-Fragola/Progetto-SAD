@@ -85,6 +85,17 @@ test('la soglia del telefono è la stessa del CSS che mostra la barra', () => {
         'scrivania.css mostra la barra con la stessa media query di SCHERMO_TELEFONO');
 });
 
+test('sul telefono nulla allarga la pagina oltre lo schermo, così la barra resta in basso e visibile', () => {
+    const css = readFileSync(new URL('../../main/resources/static/css/scrivania.css', import.meta.url), 'utf8')
+        .replace(/\r\n/g, '\n');
+    const telefono = css.slice(css.indexOf(`@media ${SCHERMO_TELEFONO} {\n    .list-pills`));
+
+    assert.match(css, /\n\.comune-origine \{[^}]*width: 1px; max-width: 1px;/,
+        'il select nascosto del comune resta largo 1px anche fra i filtri degli elenchi');
+    assert.match(telefono, /^@media[^{]*\{\n    \.list-pills \{[^}]*overflow-x: auto;[^}]*contain: inline-size;/,
+        'la riga delle pillole scorre senza allargare il riquadro che la contiene');
+});
+
 test('«Gestione» risulta aperta sia in Utenze sia in Catalogo, e la scelta in cima segue la sezione', () => {
     const doc = pagina();
     segnaSezioneAperta(doc, 'catalogo');

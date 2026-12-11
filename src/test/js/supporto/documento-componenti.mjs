@@ -5,7 +5,8 @@
 import { NodoFinto } from './dom-finto.mjs';
 
 export class ElementoFinto extends NodoFinto {
-    style = { removeProperty: nome => { delete this.style[nome]; } };
+    /** Come nel browser, removeProperty prende il nome CSS (max-height) e toglie la proprietà dello stile (maxHeight). */
+    style = { removeProperty: nome => { delete this.style[nome.replace(/-([a-z])/g, (_, lettera) => lettera.toUpperCase())]; } };
     offsetHeight = 200;
     offsetWidth = 240;
 
@@ -54,6 +55,34 @@ export class ElementoFinto extends NodoFinto {
         if (this.disabled) return;
         const evento = { type: 'click', target: this, preventDefault() {}, stopPropagation() {} };
         for (let nodo = this; nodo; nodo = nodo.parentElement) nodo.dispatchEvent(evento);
+    }
+
+    /**
+     * Una pressione del mouse come nel browser: prima il mousedown, che risale ai genitori; se nessuno lo annulla il
+     * fuoco passa al primo antenato che lo riceve (o al body) e il blur parte quando il fuoco non è ancora arrivato,
+     * con i microtask che girano in mezzo. Il clic arriva solo se al rilascio l'elemento si vede ancora.
+     */
+    async premi() {
+        if (this.disabled) return;
+        const documento = this.ownerDocument;
+        const giu = {
+            type: 'mousedown', target: this, button: 0, defaultPrevented: false,
+            preventDefault() { this.defaultPrevented = true; },
+            stopPropagation() {}
+        };
+        for (let nodo = this; nodo; nodo = nodo.parentElement) nodo.dispatchEvent(giu);
+        if (!giu.defaultPrevented) {
+            const verso = this.closest('button, input, select, textarea, [tabindex]');
+            const precedente = documento.activeElement;
+            if (verso !== precedente) {
+                documento.activeElement = documento.body;
+                precedente?.dispatchEvent?.({ type: 'blur', relatedTarget: verso });
+                await Promise.resolve();
+                documento.activeElement = verso ?? documento.body;
+            }
+        }
+        for (let nodo = this; nodo; nodo = nodo.parentElement) if (nodo.hidden) return;
+        this.clic();
     }
 
     /** Un tasto premuto sull'elemento, che risale ai genitori come nel browser. */
@@ -130,8 +159,17 @@ export function creaDocumento({ telefono = false } = {}) {
             innerWidth: 1280,
             innerHeight: 800,
             matchMedia: () => ({ matches: telefono }),
-            addEventListener() {},
-            removeEventListener() {}
+            ascoltatori: {},
+            fotogrammi: [],
+            addEventListener(tipo, fn) { (this.ascoltatori[tipo] ??= []).push(fn); },
+            removeEventListener(tipo, fn) { this.ascoltatori[tipo] = (this.ascoltatori[tipo] ?? []).filter(f => f !== fn); },
+            requestAnimationFrame(fn) { this.fotogrammi.push(fn); },
+            /** Lancia l'evento della finestra e poi i fotogrammi richiesti. */
+            cambia(tipo) {
+                for (const fn of [...(this.ascoltatori[tipo] ?? [])]) fn({ type: tipo });
+                const fotogrammi = this.fotogrammi.splice(0);
+                return () => { for (const fn of fotogrammi) fn(); };
+            }
         }
     };
     documento.body = new ElementoFinto('body', documento);
