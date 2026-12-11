@@ -137,7 +137,7 @@ export function collegaPasskeyAccount(sezione, { segui = iscrivi } = {}) {
     async function rinomina(passkey, pulsante) {
         if (occupato) return;
         const valori = await chiedi(dialogo, { titolo: 'Rinomina la passkey', azione: 'Salva', nome: passkey.etichetta });
-        if (!valori || valori.etichetta === passkey.etichetta) { pulsante.focus(); recupera(); return; }
+        if (!valori || valori.etichetta === passkey.etichetta) { pulsante.focus(); await recupera(); return; }
         if (await esegui('Salvataggio del nome…', () => rinominaPasskey(passkey.id, valori.etichetta), 'Nome salvato.')) {
             (pulsantiRinomina.get(passkey.id) ?? aggiungi).focus();
         }
@@ -149,7 +149,7 @@ export function collegaPasskeyAccount(sezione, { segui = iscrivi } = {}) {
             titolo: `Eliminare la passkey «${passkey.etichetta}»?`, testo: DOPO_LA_RIMOZIONE, azione: 'Elimina',
             password: true, pericolo: true
         });
-        if (!valori) { pulsante.focus(); recupera(); return; }
+        if (!valori) { pulsante.focus(); await recupera(); return; }
         if (await esegui('Eliminazione della passkey…', () => rimuoviPasskey(passkey.id, valori.password), 'Passkey eliminata.')) {
             aggiungi.focus();
         }
@@ -221,9 +221,13 @@ export function collegaPasskeyAccount(sezione, { segui = iscrivi } = {}) {
         return null;
     }
 
-    /** Recupera la rilettura rimasta in attesa, appena l'operazione o la finestra lasciano libero l'elenco. */
+    /**
+     * Recupera la rilettura rimasta in attesa, appena l'operazione o la finestra lasciano libero l'elenco.
+     *
+     * @returns {Promise<void>} la rilettura, che non fallisce mai: una lettura automatica non riuscita resta silenziosa
+     */
     function recupera() {
-        if (inAttesa && !occupato && !dialogo.open) carica('', { automatica: true });
+        return inAttesa && !occupato && !dialogo.open ? carica('', { automatica: true }) : Promise.resolve();
     }
 
     /**
@@ -251,7 +255,7 @@ export function collegaPasskeyAccount(sezione, { segui = iscrivi } = {}) {
             aggiungi.disabled = !passkeySupportate('create');
         }
         // Dopo un'operazione riuscita l'elenco è già riletto; dopo un errore si recupera un segnale arrivato nel mentre.
-        recupera();
+        await recupera();
         return fatta;
     }
 
@@ -268,7 +272,7 @@ export function collegaPasskeyAccount(sezione, { segui = iscrivi } = {}) {
         const valori = await chiedi(dialogo, campoNome
             ? { titolo: `Aggiungere la passkey «${nome}»?`, testo: CON_IL_DISPOSITIVO, azione: 'Continua', password: true }
             : { titolo: 'Aggiungere una passkey?', testo: CON_IL_DISPOSITIVO, azione: 'Continua', nome: '', password: true });
-        if (!valori) { aggiungi.focus(); recupera(); return; }
+        if (!valori) { aggiungi.focus(); await recupera(); return; }
         nome = campoNome ? nome : valori.etichetta;
         if (await esegui('Conferma con il dispositivo…', () => registraPasskey(nome, valori.password), 'Passkey aggiunta.')) {
             form.reset();
