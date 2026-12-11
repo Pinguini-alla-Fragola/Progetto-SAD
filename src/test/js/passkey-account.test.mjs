@@ -358,3 +358,35 @@ test('Rinomina salvata: il segnale arrivato a finestra aperta non aggiunge una s
     assert.equal(p.letture(), prima + 1, 'l’elenco riletto dopo il salvataggio basta');
     assert.deepEqual(etichette(p), ['Portatile dell’ufficio', 'Telefono']);
 });
+
+test('una lettura automatica partita prima di Rinomina e arrivata dopo non riporta il nome vecchio', async t => {
+    const p = await seguita(t);
+    const fetchVero = globalThis.fetch;
+    let rispondiVecchia;
+    let trattenuta = false;
+    globalThis.fetch = async (url, opzioni = {}) => {
+        const risposta = await fetchVero(url, opzioni);
+        if ((opzioni.method ?? 'GET') !== 'GET' || url !== ELENCO || trattenuta) return risposta;
+        trattenuta = true;
+        return new Promise(risolvi => { rispondiVecchia = () => risolvi(risposta); });
+    };
+    const vecchia = p.segnale();
+    await attendiTutto();
+    assert.ok(rispondiVecchia, 'la lettura automatica è partita e aspetta');
+
+    const [rinomina] = p.lista.children[0].querySelectorAll('button');
+    rinomina.dispatchEvent({ type: 'click' });
+    await attendi();
+    p.campiDialogo.etichetta.input.value = 'Portatile dell’ufficio';
+    assert.equal(await p.confermaDialogo(), true);
+    await attendiTutto();
+    assert.deepEqual(etichette(p), ['Portatile dell’ufficio']);
+
+    rispondiVecchia();
+    await vecchia;
+    await attendiTutto();
+    assert.deepEqual(etichette(p), ['Portatile dell’ufficio'], 'la risposta superata non cambia l’elenco');
+    assert.equal(p.esito.textContent, '', 'nessun messaggio per la lettura scartata');
+    assert.equal(globalThis.document.activeElement, p.lista.children[0].querySelectorAll('button')[0],
+        'il fuoco resta su «Rinomina» della stessa passkey');
+});

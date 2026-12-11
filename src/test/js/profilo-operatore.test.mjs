@@ -404,7 +404,8 @@ test('un profilo cambiato da un altro dispositivo si rilegge da solo, ma non sop
     const [{ aggiorna }] = iscrizioni;
 
     await aggiorna({ automatica: true, segnale: true });
-    assert.deepEqual(chiamate, [['/api/operatore/profilo', { automatica: true }]]);
+    assert.deepEqual(chiamate.map(([url, { automatica, signal }]) => [url, automatica, signal instanceof AbortSignal]),
+        [['/api/operatore/profilo', true, true]], 'lettura automatica, annullabile da un salvataggio');
     assert.equal(p.campi.nome.value, 'Maria Rosa');
     assert.equal(p.chi.textContent, 'Maria Rosa Rossi', 'anche il menu dell’account mostra il nome nuovo');
 
@@ -483,4 +484,37 @@ test('una bozza non salvata resta anche dopo l’uscita dal modulo, con il segna
     assert.equal(s.letture.length, 0);
     assert.equal(p.campi.cognome.value, 'Esposito');
     assert.equal(p.campi.nome.value, 'Maria');
+});
+
+test('una lettura partita prima di un salvataggio e arrivata dopo non riporta il valore vecchio', async t => {
+    const p = pagina(t);
+    const letture = [];
+    let rispondiVecchia;
+    let server = { nome: 'Maria', cognome: 'Rossi', altriComuni: [] };
+    let aggiorna;
+    collegaProfiloOperatore(p.doc, {
+        api: async (url, opzioni = {}) => {
+            if (opzioni.method === 'PUT') {
+                server = { ...server, ...opzioni.body };
+                return server;
+            }
+            letture.push(opzioni);
+            if (letture.length === 1) return new Promise(risolvi => { rispondiVecchia = risolvi; });
+            return server;
+        },
+        segui: (_, funzione) => { aggiorna = funzione; return () => {}; }
+    });
+
+    const vecchia = aggiorna({ automatica: true, segnale: true });
+    const lettaPrima = { ...server };
+    p.campi.cognome.value = 'Bianchi';
+    await p.modulo.dispatch('submit');
+    assert.equal(letture[0].signal.aborted, true, 'il salvataggio annulla la lettura in corso');
+    rispondiVecchia(lettaPrima);
+    await vecchia;
+    await new Promise(setImmediate);
+
+    assert.equal(p.campi.cognome.value, 'Bianchi', 'il valore salvato resta');
+    assert.equal(p.chi.textContent, 'Maria Bianchi');
+    assert.equal(letture.length, 2, 'il segnale rimasto in attesa si rilegge una volta, dopo la scrittura');
 });
