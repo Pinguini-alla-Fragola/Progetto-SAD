@@ -68,15 +68,15 @@ loadScripts(document, 'script');</script>
 </li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
-<li><a href="#%3Cinit%3E(it.unina.picus.utenze.interno.applicazione.AccessiPersistenti,it.unina.picus.shared.ControlloSessione,it.unina.picus.utenze.web.SessioniPicus,boolean)" tabindex="0">RestaConnessoFilter(AccessiPersistenti, ControlloSessione, SessioniPicus, boolean)</a></li>
+<li><a href="#%3Cinit%3E(it.unina.picus.utenze.interno.applicazione.AccessiPersistenti,it.unina.picus.utenze.interno.applicazione.AutenticazioneUtenze,it.unina.picus.shared.ControlloSessione,it.unina.picus.utenze.web.SessioniPicus,boolean)" tabindex="0">RestaConnessoFilter(AccessiPersistenti, AutenticazioneUtenze, ControlloSessione, SessioniPicus, boolean)</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
 <li><a href="#shouldNotFilter(jakarta.servlet.http.HttpServletRequest)" tabindex="0">shouldNotFilter(HttpServletRequest)</a></li>
 <li><a href="#doFilterInternal(jakarta.servlet.http.HttpServletRequest,jakarta.servlet.http.HttpServletResponse,jakarta.servlet.FilterChain)" tabindex="0">doFilterInternal(HttpServletRequest, HttpServletResponse, FilterChain)</a></li>
-<li><a href="#dopoAccesso(jakarta.servlet.http.HttpServletRequest,jakarta.servlet.http.HttpServletResponse,it.unina.picus.utenze.interno.applicazione.AutenticazioneUtenze.AccessoVerificato,boolean)" tabindex="0">dopoAccesso(HttpServletRequest, HttpServletResponse, AutenticazioneUtenze.AccessoVerificato, boolean)</a></li>
-<li><a href="#dopoAccesso(jakarta.servlet.http.HttpServletRequest,jakarta.servlet.http.HttpServletResponse,it.unina.picus.utenze.interno.applicazione.AutenticazioneUtenze.AccessoVerificato,boolean,java.util.Optional)" tabindex="0">dopoAccesso(HttpServletRequest, HttpServletResponse, AutenticazioneUtenze.AccessoVerificato, boolean, Optional)</a></li>
+<li><a href="#dopoAccesso(jakarta.servlet.http.HttpServletRequest,jakarta.servlet.http.HttpServletResponse,it.unina.picus.utenze.interno.applicazione.AutenticazioneUtenze.AccessoVerificato)" tabindex="0">dopoAccesso(HttpServletRequest, HttpServletResponse, AutenticazioneUtenze.AccessoVerificato)</a></li>
+<li><a href="#dopoAccesso(jakarta.servlet.http.HttpServletRequest,jakarta.servlet.http.HttpServletResponse,it.unina.picus.utenze.interno.applicazione.AutenticazioneUtenze.AccessoVerificato,java.util.Optional)" tabindex="0">dopoAccesso(HttpServletRequest, HttpServletResponse, AutenticazioneUtenze.AccessoVerificato, Optional)</a></li>
 <li><a href="#riallinea(jakarta.servlet.http.HttpServletRequest,it.unina.picus.utenze.web.PrincipalePicus,long)" tabindex="0">riallinea(HttpServletRequest, PrincipalePicus, long)</a></li>
 <li><a href="#autoLogin(jakarta.servlet.http.HttpServletRequest,jakarta.servlet.http.HttpServletResponse)" tabindex="0">autoLogin(HttpServletRequest, HttpServletResponse)</a></li>
 <li><a href="#loginFail(jakarta.servlet.http.HttpServletRequest,jakarta.servlet.http.HttpServletResponse)" tabindex="0">loginFail(HttpServletRequest, HttpServletResponse)</a></li>
@@ -110,8 +110,9 @@ loadScripts(document, 'script');</script>
 </span><span class="modifiers">class </span><span class="element-name type-name-label">RestaConnessoFilter</span>
 <span class="extends-implements">extends org.springframework.web.filter.OncePerRequestFilter
 implements <a href="../../shared/RestaConnesso.html" title="interface in it.unina.picus.shared">RestaConnesso</a></span></div>
-<div class="block">«Resta connesso su questo dispositivo» (#532) nel web: cookie del dispositivo, ripristino dell'accesso, emissione
-dopo i login con password e con passkey, revoca all'uscita.
+<div class="block">Accesso persistente sul dispositivo (#532) nel web: cookie del dispositivo, ripristino dell'accesso, emissione
+dopo ogni login riuscito, con password o con passkey, revoca all'uscita. Non c'è un'opzione da scegliere: il
+dispositivo resta connesso finché l'utente non esce.
 
 <p>Il cookie <a href="#COOKIE">"PICUS_RESTA_CONNESSO"</a> è dedicato, <code>HttpOnly</code>, <code>SameSite=Lax</code>, <code>Secure</code> come quello della
 sessione (<code>PICUS_COOKIE_SECURE</code>) e scade dopo la durata concordata dall'ultimo utilizzo. Contiene solo
@@ -124,7 +125,7 @@ restano i controlli di sempre (password delle impostazioni del Banco o passkey, 
 Il flusso degli aggiornamenti e le riletture automatiche non ripristinano l'accesso: una pagina lasciata aperta non
 tiene connesso il dispositivo (ADR-011); lo fa la prossima richiesta dell'utente.</p>
 
-<p>Ogni sessione aperta con il dispositivo, dal ripristino o dall'accesso con l'opzione, resta legata a lui: quando
+<p>Ogni sessione aperta con il dispositivo, dal ripristino o dall'accesso, resta legata a lui: quando
 il dispositivo viene dimenticato (uscita, revoca, segreto rubato) si chiudono anche le altre sue sessioni, per
 esempio quelle aperte da due schede riaperte insieme.</p></div>
 </div>
@@ -157,9 +158,6 @@ esempio quelle aperte da due schede riaperte insieme.</p></div>
 <div class="inherited-list">
 <h3 id="fields-inherited-from-class-org.springframework.web.filter.GenericFilterBean">Fields inherited from class&nbsp;org.springframework.web.filter.GenericFilterBean</h3>
 <code>logger</code></div>
-<div class="inherited-list">
-<h3 id="fields-inherited-from-class-it.unina.picus.shared.RestaConnesso">Fields inherited from interface&nbsp;<a href="../../shared/RestaConnesso.html#field-summary" title="interface in it.unina.picus.shared">RestaConnesso</a></h3>
-<code><a href="../../shared/RestaConnesso.html#PARAMETRO">PARAMETRO</a>, <a href="../../shared/RestaConnesso.html#RICHIESTO">RICHIESTO</a></code></div>
 </section>
 </li>
 <!-- ======== CONSTRUCTOR SUMMARY ======== -->
@@ -170,7 +168,8 @@ esempio quelle aperte da due schede riaperte insieme.</p></div>
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Constructor</div>
 <div class="table-header col-last">Description</div>
-<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.utenze.interno.applicazione.AccessiPersistenti,it.unina.picus.shared.ControlloSessione,it.unina.picus.utenze.web.SessioniPicus,boolean)" class="member-name-link">RestaConnessoFilter</a><wbr>(<a href="../interno/applicazione/AccessiPersistenti.html" title="interface in it.unina.picus.utenze.interno.applicazione">AccessiPersistenti</a>&nbsp;accessi,
+<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.utenze.interno.applicazione.AccessiPersistenti,it.unina.picus.utenze.interno.applicazione.AutenticazioneUtenze,it.unina.picus.shared.ControlloSessione,it.unina.picus.utenze.web.SessioniPicus,boolean)" class="member-name-link">RestaConnessoFilter</a><wbr>(<a href="../interno/applicazione/AccessiPersistenti.html" title="interface in it.unina.picus.utenze.interno.applicazione">AccessiPersistenti</a>&nbsp;accessi,
+ <a href="../interno/applicazione/AutenticazioneUtenze.html" title="interface in it.unina.picus.utenze.interno.applicazione">AutenticazioneUtenze</a>&nbsp;utenze,
  <a href="../../shared/ControlloSessione.html" title="interface in it.unina.picus.shared">ControlloSessione</a>&nbsp;controlloSessione,
  <a href="SessioniPicus.html" title="class in it.unina.picus.utenze.web">SessioniPicus</a>&nbsp;sessioni,
  boolean&nbsp;cookieSicuro)</code></div>
@@ -201,22 +200,20 @@ esempio quelle aperte da due schede riaperte insieme.</p></div>
  jakarta.servlet.FilterChain&nbsp;chain)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) void</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#dopoAccesso(jakarta.servlet.http.HttpServletRequest,jakarta.servlet.http.HttpServletResponse,it.unina.picus.utenze.interno.applicazione.AutenticazioneUtenze.AccessoVerificato,boolean)" class="member-name-link">dopoAccesso</a><wbr>(jakarta.servlet.http.HttpServletRequest&nbsp;request,
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#dopoAccesso(jakarta.servlet.http.HttpServletRequest,jakarta.servlet.http.HttpServletResponse,it.unina.picus.utenze.interno.applicazione.AutenticazioneUtenze.AccessoVerificato)" class="member-name-link">dopoAccesso</a><wbr>(jakarta.servlet.http.HttpServletRequest&nbsp;request,
  jakarta.servlet.http.HttpServletResponse&nbsp;response,
- <a href="../interno/applicazione/AutenticazioneUtenze.AccessoVerificato.html" title="class in it.unina.picus.utenze.interno.applicazione">AutenticazioneUtenze.AccessoVerificato</a>&nbsp;accesso,
- boolean&nbsp;richiesto)</code></div>
+ <a href="../interno/applicazione/AutenticazioneUtenze.AccessoVerificato.html" title="class in it.unina.picus.utenze.interno.applicazione">AutenticazioneUtenze.AccessoVerificato</a>&nbsp;accesso)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Dopo un accesso riuscito: registra il dispositivo se l'utente lo ha chiesto; altrimenti dimentica quello
-eventualmente già registrato, perché chi accede senza l'opzione non vuole più restare connesso qui.</div>
+<div class="block">Dopo un accesso riuscito: registra il dispositivo con un nuovo segreto e dimentica quello eventualmente già
+presentato, che poteva essere di un altro account.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) void</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#dopoAccesso(jakarta.servlet.http.HttpServletRequest,jakarta.servlet.http.HttpServletResponse,it.unina.picus.utenze.interno.applicazione.AutenticazioneUtenze.AccessoVerificato,boolean,java.util.Optional)" class="member-name-link">dopoAccesso</a><wbr>(jakarta.servlet.http.HttpServletRequest&nbsp;request,
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#dopoAccesso(jakarta.servlet.http.HttpServletRequest,jakarta.servlet.http.HttpServletResponse,it.unina.picus.utenze.interno.applicazione.AutenticazioneUtenze.AccessoVerificato,java.util.Optional)" class="member-name-link">dopoAccesso</a><wbr>(jakarta.servlet.http.HttpServletRequest&nbsp;request,
  jakarta.servlet.http.HttpServletResponse&nbsp;response,
  <a href="../interno/applicazione/AutenticazioneUtenze.AccessoVerificato.html" title="class in it.unina.picus.utenze.interno.applicazione">AutenticazioneUtenze.AccessoVerificato</a>&nbsp;accesso,
- boolean&nbsp;richiesto,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;&nbsp;legatoPrima)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Come <a href="#dopoAccesso(jakarta.servlet.http.HttpServletRequest,jakarta.servlet.http.HttpServletResponse,it.unina.picus.utenze.interno.applicazione.AutenticazioneUtenze.AccessoVerificato,boolean)"><code>dopoAccesso(HttpServletRequest, HttpServletResponse, AccessoVerificato, boolean)</code></a>, per gli accessi
+<div class="block">Come <a href="#dopoAccesso(jakarta.servlet.http.HttpServletRequest,jakarta.servlet.http.HttpServletResponse,it.unina.picus.utenze.interno.applicazione.AutenticazioneUtenze.AccessoVerificato)"><code>dopoAccesso(HttpServletRequest, HttpServletResponse, AccessoVerificato)</code></a>, per gli accessi
 che sostituiscono la sessione (passkey): il legame con il dispositivo di prima va letto con
 <a href="#staccaDalDispositivo(jakarta.servlet.http.HttpServletRequest)"><code>staccaDalDispositivo(HttpServletRequest)</code></a> dopo la verifica e prima di chiudere la vecchia sessione.</div>
 </div>
@@ -316,10 +313,11 @@ connesso con la nuova versione, gli altri no.</div>
 <h2>Constructor Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="&lt;init&gt;(it.unina.picus.utenze.interno.applicazione.AccessiPersistenti,it.unina.picus.shared.ControlloSessione,it.unina.picus.utenze.web.SessioniPicus,boolean)">
+<section class="detail" id="&lt;init&gt;(it.unina.picus.utenze.interno.applicazione.AccessiPersistenti,it.unina.picus.utenze.interno.applicazione.AutenticazioneUtenze,it.unina.picus.shared.ControlloSessione,it.unina.picus.utenze.web.SessioniPicus,boolean)">
 <h3>RestaConnessoFilter</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="element-name">RestaConnessoFilter</span><wbr><span class="parameters">(<a href="../interno/applicazione/AccessiPersistenti.html" title="interface in it.unina.picus.utenze.interno.applicazione">AccessiPersistenti</a>&nbsp;accessi,
+ <a href="../interno/applicazione/AutenticazioneUtenze.html" title="interface in it.unina.picus.utenze.interno.applicazione">AutenticazioneUtenze</a>&nbsp;utenze,
  <a href="../../shared/ControlloSessione.html" title="interface in it.unina.picus.shared">ControlloSessione</a>&nbsp;controlloSessione,
  <a href="SessioniPicus.html" title="class in it.unina.picus.utenze.web">SessioniPicus</a>&nbsp;sessioni,
  @Value("${server.servlet.session.cookie.secure:true}")
@@ -367,35 +365,32 @@ connesso con la nuova versione, gli altri no.</div>
 </section>
 </li>
 <li>
-<section class="detail" id="dopoAccesso(jakarta.servlet.http.HttpServletRequest,jakarta.servlet.http.HttpServletResponse,it.unina.picus.utenze.interno.applicazione.AutenticazioneUtenze.AccessoVerificato,boolean)">
+<section class="detail" id="dopoAccesso(jakarta.servlet.http.HttpServletRequest,jakarta.servlet.http.HttpServletResponse,it.unina.picus.utenze.interno.applicazione.AutenticazioneUtenze.AccessoVerificato)">
 <h3>dopoAccesso</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="return-type">void</span>&nbsp;<span class="element-name">dopoAccesso</span><wbr><span class="parameters">(jakarta.servlet.http.HttpServletRequest&nbsp;request,
  jakarta.servlet.http.HttpServletResponse&nbsp;response,
- <a href="../interno/applicazione/AutenticazioneUtenze.AccessoVerificato.html" title="class in it.unina.picus.utenze.interno.applicazione">AutenticazioneUtenze.AccessoVerificato</a>&nbsp;accesso,
- boolean&nbsp;richiesto)</span></div>
-<div class="block">Dopo un accesso riuscito: registra il dispositivo se l'utente lo ha chiesto; altrimenti dimentica quello
-eventualmente già registrato, perché chi accede senza l'opzione non vuole più restare connesso qui.</div>
+ <a href="../interno/applicazione/AutenticazioneUtenze.AccessoVerificato.html" title="class in it.unina.picus.utenze.interno.applicazione">AutenticazioneUtenze.AccessoVerificato</a>&nbsp;accesso)</span></div>
+<div class="block">Dopo un accesso riuscito: registra il dispositivo con un nuovo segreto e dimentica quello eventualmente già
+presentato, che poteva essere di un altro account.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>request</code> - richiesta dell'accesso</dd>
 <dd><code>response</code> - risposta dell'accesso</dd>
 <dd><code>accesso</code> - accesso appena verificato</dd>
-<dd><code>richiesto</code> - vero se l'utente ha scelto di restare connesso</dd>
 </dl>
 </div>
 </section>
 </li>
 <li>
-<section class="detail" id="dopoAccesso(jakarta.servlet.http.HttpServletRequest,jakarta.servlet.http.HttpServletResponse,it.unina.picus.utenze.interno.applicazione.AutenticazioneUtenze.AccessoVerificato,boolean,java.util.Optional)">
+<section class="detail" id="dopoAccesso(jakarta.servlet.http.HttpServletRequest,jakarta.servlet.http.HttpServletResponse,it.unina.picus.utenze.interno.applicazione.AutenticazioneUtenze.AccessoVerificato,java.util.Optional)">
 <h3>dopoAccesso</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="return-type">void</span>&nbsp;<span class="element-name">dopoAccesso</span><wbr><span class="parameters">(jakarta.servlet.http.HttpServletRequest&nbsp;request,
  jakarta.servlet.http.HttpServletResponse&nbsp;response,
  <a href="../interno/applicazione/AutenticazioneUtenze.AccessoVerificato.html" title="class in it.unina.picus.utenze.interno.applicazione">AutenticazioneUtenze.AccessoVerificato</a>&nbsp;accesso,
- boolean&nbsp;richiesto,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;&nbsp;legatoPrima)</span></div>
-<div class="block">Come <a href="#dopoAccesso(jakarta.servlet.http.HttpServletRequest,jakarta.servlet.http.HttpServletResponse,it.unina.picus.utenze.interno.applicazione.AutenticazioneUtenze.AccessoVerificato,boolean)"><code>dopoAccesso(HttpServletRequest, HttpServletResponse, AccessoVerificato, boolean)</code></a>, per gli accessi
+<div class="block">Come <a href="#dopoAccesso(jakarta.servlet.http.HttpServletRequest,jakarta.servlet.http.HttpServletResponse,it.unina.picus.utenze.interno.applicazione.AutenticazioneUtenze.AccessoVerificato)"><code>dopoAccesso(HttpServletRequest, HttpServletResponse, AccessoVerificato)</code></a>, per gli accessi
 che sostituiscono la sessione (passkey): il legame con il dispositivo di prima va letto con
 <a href="#staccaDalDispositivo(jakarta.servlet.http.HttpServletRequest)"><code>staccaDalDispositivo(HttpServletRequest)</code></a> dopo la verifica e prima di chiudere la vecchia sessione.</div>
 <dl class="notes">

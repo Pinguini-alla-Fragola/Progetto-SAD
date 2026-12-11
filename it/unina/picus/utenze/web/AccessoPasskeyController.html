@@ -101,8 +101,8 @@ loadScripts(document, 'script');</script>
 <p>La sfida resta nella sessione HTTP e si usa una volta sola (vedi <a href="SfidaInSessione.html" title="class in it.unina.picus.utenze.web"><code>SfidaInSessione</code></a>). Alla conclusione
 la sessione precedente viene chiusa e se ne apre una nuova (nuovo identificativo e nuovo token CSRF, come dopo
 il login con password): il client deve rileggere <code>/api/auth/csrf</code>. Il ruolo viene dall'account nel
-database, mai dal client. Con <code>"restaConnesso": true</code> il dispositivo resta connesso, come con l'opzione del
-login con password (<a href="RestaConnessoFilter.html" title="class in it.unina.picus.utenze.web"><code>RestaConnessoFilter</code></a>).</p>
+database, mai dal client. Come dopo il login con password, il dispositivo resta connesso
+(<a href="RestaConnessoFilter.html" title="class in it.unina.picus.utenze.web"><code>RestaConnessoFilter</code></a>).</p>
 
 <p>Se l'accesso era partito da una pagina protetta, per esempio il link di un avviso email, la risposta è
 <code>200</code> con <code>{"destinazione": "/percorso?query"}</code>: la pagina che Spring Security aveva salvato nella

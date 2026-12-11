@@ -5,27 +5,24 @@ import it.unina.picus.shared.JsonRigoroso;
 import tools.jackson.databind.JsonNode;
 
 /**
- * Corpo dell'accesso con passkey: la risposta del dispositivo alla sfida e la scelta di restare connessi.
+ * Corpo dell'accesso con passkey: la risposta del dispositivo alla sfida. Una pagina di accesso aperta prima che
+ * l'accesso persistente diventasse automatico invia anche {@code restaConnesso}: il campo resta ammesso, perché quella
+ * pagina non riceva un 400, ma non conta più, e ogni altro campo estraneo è ancora rifiutato.
  *
  * @param credenziale oggetto JSON restituito dal browser ({@code credential.toJSON()})
- * @param restaConnesso vero se l'utente ha scelto di restare connesso su questo dispositivo; facoltativo
+ * @param restaConnesso scelta della vecchia casella «Resta connesso»; facoltativa e ignorata
  */
 @JsonRigoroso(campo = &quot;credenziale&quot;, messaggio = RispostaPasskeyJson.MESSAGGIO)
-<span class="fc" id="L14">record AccessoPasskeyJson(JsonNode credenziale, Boolean restaConnesso) {</span>
+<span class="fc" id="L16">record AccessoPasskeyJson(JsonNode credenziale, Boolean restaConnesso) {</span>
 
     /** @return la risposta del dispositivo come testo JSON (vedi {@link RispostaPasskeyJson#testo()}) */
     String testo() {
-<span class="fc" id="L18">        return new RispostaPasskeyJson(credenziale).testo();</span>
-    }
-
-    /** @return vero solo se l'utente ha scelto l'opzione */
-    boolean restaConnessoScelto() {
-<span class="fc" id="L23">        return Boolean.TRUE.equals(restaConnesso);</span>
+<span class="fc" id="L20">        return new RispostaPasskeyJson(credenziale).testo();</span>
     }
 
     @Override
     public String toString() {
-<span class="nc" id="L28">        return &quot;AccessoPasskeyJson[restaConnesso=&quot; + restaConnesso + &quot;]&quot;;</span>
+<span class="nc" id="L25">        return &quot;AccessoPasskeyJson[...]&quot;;</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

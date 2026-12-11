@@ -67,7 +67,6 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
 <li><a href="#testo()" tabindex="0">testo()</a></li>
-<li><a href="#restaConnessoScelto()" tabindex="0">restaConnessoScelto()</a></li>
 <li><a href="#toString()" tabindex="0">toString()</a></li>
 <li><a href="#hashCode()" tabindex="0">hashCode()</a></li>
 <li><a href="#equals(java.lang.Object)" tabindex="0">equals(Object)</a></li>
@@ -91,7 +90,7 @@ loadScripts(document, 'script');</script>
 <dl class="notes">
 <dt>Record Components:</dt>
 <dd><code><span id="param-credenziale">credenziale</span></code> - oggetto JSON restituito dal browser (<code>credential.toJSON()</code>)</dd>
-<dd><code><span id="param-restaConnesso">restaConnesso</span></code> - vero se l'utente ha scelto di restare connesso su questo dispositivo; facoltativo</dd>
+<dd><code><span id="param-restaConnesso">restaConnesso</span></code> - scelta della vecchia casella «Resta connesso»; facoltativa e ignorata</dd>
 </dl>
 <hr>
 <div class="horizontal-scroll">
@@ -99,7 +98,9 @@ loadScripts(document, 'script');</script>
               <a href="../../shared/JsonRigoroso.html#messaggio()">messaggio</a>="Invia la risposta del dispositivo come oggetto JSON")
 </span><span class="modifiers">record </span><span class="element-name type-name-label">AccessoPasskeyJson</span>(tools.jackson.databind.JsonNode&nbsp;credenziale, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Boolean.html" title="class or interface in java.lang" class="external-link">Boolean</a>&nbsp;restaConnesso)
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Record.html" title="class or interface in java.lang" class="external-link">Record</a></span></div>
-<div class="block">Corpo dell'accesso con passkey: la risposta del dispositivo alla sfida e la scelta di restare connessi.</div>
+<div class="block">Corpo dell'accesso con passkey: la risposta del dispositivo alla sfida. Una pagina di accesso aperta prima che
+l'accesso persistente diventasse automatico invia anche <code>restaConnesso</code>: il campo resta ammesso, perché quella
+pagina non riceva un 400, ma non conta più, e ogni altro campo estraneo è ancora rifiutato.</div>
 </div>
 </section>
 <section class="summary">
@@ -151,15 +152,12 @@ loadScripts(document, 'script');</script>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns the value of the <a href="#param-restaConnesso"><code>restaConnesso</code></a> record component.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) boolean</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#restaConnessoScelto()" class="member-name-link">restaConnessoScelto</a>()</code></div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#testo()" class="member-name-link">testo</a>()</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#testo()" class="member-name-link">testo</a>()</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#toString()" class="member-name-link">toString</a>()</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#toString()" class="member-name-link">toString</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns a string representation of this record class.</div>
 </div>
 </div>
@@ -210,18 +208,6 @@ loadScripts(document, 'script');</script>
 <dl class="notes">
 <dt>Returns:</dt>
 <dd>la risposta del dispositivo come testo JSON (vedi <a href="RispostaPasskeyJson.html#testo()"><code>RispostaPasskeyJson.testo()</code></a>)</dd>
-</dl>
-</div>
-</section>
-</li>
-<li>
-<section class="detail" id="restaConnessoScelto()">
-<h3>restaConnessoScelto</h3>
-<div class="horizontal-scroll">
-<div class="member-signature"><span class="return-type">boolean</span>&nbsp;<span class="element-name">restaConnessoScelto</span>()</div>
-<dl class="notes">
-<dt>Returns:</dt>
-<dd>vero solo se l'utente ha scelto l'opzione</dd>
 </dl>
 </div>
 </section>

@@ -2,7 +2,6 @@
 
 import java.io.IOException;
 import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Value;
@@ -24,6 +23,7 @@ import it.unina.picus.shared.RestaConnesso;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.interno.applicazione.AccessiPersistenti;
 import it.unina.picus.utenze.interno.applicazione.AccessiPersistenti.Ripristino;
+import it.unina.picus.utenze.interno.applicazione.AutenticazioneUtenze;
 import it.unina.picus.utenze.interno.applicazione.AutenticazioneUtenze.AccessoVerificato;
 
 import jakarta.servlet.FilterChain;
@@ -34,8 +34,9 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 
 /**
- * «Resta connesso su questo dispositivo» (#532) nel web: cookie del dispositivo, ripristino dell'accesso, emissione
- * dopo i login con password e con passkey, revoca all'uscita.
+ * Accesso persistente sul dispositivo (#532) nel web: cookie del dispositivo, ripristino dell'accesso, emissione
+ * dopo ogni login riuscito, con password o con passkey, revoca all'uscita. Non c'è un'opzione da scegliere: il
+ * dispositivo resta connesso finché l'utente non esce.
  *
  * &lt;p&gt;Il cookie {@value #COOKIE} è dedicato, {@code HttpOnly}, {@code SameSite=Lax}, {@code Secure} come quello della
  * sessione ({@code PICUS_COOKIE_SECURE}) e scade dopo la durata concordata dall'ultimo utilizzo. Contiene solo
@@ -48,7 +49,7 @@ import jakarta.servlet.http.HttpSession;
  * Il flusso degli aggiornamenti e le riletture automatiche non ripristinano l'accesso: una pagina lasciata aperta non
  * tiene connesso il dispositivo (ADR-011); lo fa la prossima richiesta dell'utente.&lt;/p&gt;
  *
- * &lt;p&gt;Ogni sessione aperta con il dispositivo, dal ripristino o dall'accesso con l'opzione, resta legata a lui: quando
+ * &lt;p&gt;Ogni sessione aperta con il dispositivo, dal ripristino o dall'accesso, resta legata a lui: quando
  * il dispositivo viene dimenticato (uscita, revoca, segreto rubato) si chiudono anche le altre sue sessioni, per
  * esempio quelle aperte da due schede riaperte insieme.&lt;/p&gt;
  */
@@ -59,168 +60,166 @@ class RestaConnessoFilter extends OncePerRequestFilter implements RestaConnesso 
     static final String COOKIE = &quot;PICUS_RESTA_CONNESSO&quot;;
 
     /** Attributo di sessione con l'identificativo del dispositivo da cui la sessione è stata aperta. */
-<span class="fc" id="L62">    static final String DISPOSITIVO = RestaConnessoFilter.class.getName() + &quot;.dispositivo&quot;;</span>
-
-<span class="fc" id="L64">    private static final Set&lt;String&gt; SCELTO = Set.of(&quot;on&quot;, &quot;true&quot;, &quot;1&quot;);</span>
+<span class="fc" id="L63">    static final String DISPOSITIVO = RestaConnessoFilter.class.getName() + &quot;.dispositivo&quot;;</span>
 
     /** Gli accessi decidono da soli del dispositivo: ripristinarlo prima sarebbe inutile. */
-<span class="fc" id="L67">    private static final RequestMatcher PAGINE_DI_ACCESSO = new OrRequestMatcher(</span>
-<span class="fc" id="L68">            PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, &quot;/login&quot;),</span>
-<span class="fc" id="L69">            PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, &quot;/api/auth/login&quot;),</span>
-<span class="fc" id="L70">            PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, &quot;/api/auth/passkey/**&quot;));</span>
+<span class="fc" id="L66">    private static final RequestMatcher PAGINE_DI_ACCESSO = new OrRequestMatcher(</span>
+<span class="fc" id="L67">            PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, &quot;/login&quot;),</span>
+<span class="fc" id="L68">            PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, &quot;/api/auth/login&quot;),</span>
+<span class="fc" id="L69">            PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, &quot;/api/auth/passkey/**&quot;));</span>
 
     private final AccessiPersistenti accessi;
+    private final AutenticazioneUtenze utenze;
     private final ControlloSessione controlloSessione;
     private final SessioniPicus sessioni;
     private final boolean cookieSicuro;
 <span class="fc" id="L76">    private final WebAuthenticationDetailsSource dettagli = new WebAuthenticationDetailsSource();</span>
 
-    RestaConnessoFilter(AccessiPersistenti accessi, ControlloSessione controlloSessione, SessioniPicus sessioni,
-<span class="fc" id="L79">            @Value(&quot;${server.servlet.session.cookie.secure:true}&quot;) boolean cookieSicuro) {</span>
+    RestaConnessoFilter(AccessiPersistenti accessi, AutenticazioneUtenze utenze, ControlloSessione controlloSessione,
+<span class="fc" id="L79">            SessioniPicus sessioni, @Value(&quot;${server.servlet.session.cookie.secure:true}&quot;) boolean cookieSicuro) {</span>
 <span class="fc" id="L80">        this.accessi = accessi;</span>
-<span class="fc" id="L81">        this.controlloSessione = controlloSessione;</span>
-<span class="fc" id="L82">        this.sessioni = sessioni;</span>
-<span class="fc" id="L83">        this.cookieSicuro = cookieSicuro;</span>
-<span class="fc" id="L84">    }</span>
+<span class="fc" id="L81">        this.utenze = utenze;</span>
+<span class="fc" id="L82">        this.controlloSessione = controlloSessione;</span>
+<span class="fc" id="L83">        this.sessioni = sessioni;</span>
+<span class="fc" id="L84">        this.cookieSicuro = cookieSicuro;</span>
+<span class="fc" id="L85">    }</span>
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
-<span class="fc bfc" id="L88" title="All 4 branches covered.">        return VerificaSessioneFilter.assetStatico(request) || PAGINE_DI_ACCESSO.matches(request);</span>
+<span class="fc bfc" id="L89" title="All 4 branches covered.">        return VerificaSessioneFilter.assetStatico(request) || PAGINE_DI_ACCESSO.matches(request);</span>
     }
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
-<span class="fc" id="L94">        chiudiSeDispositivoDimenticato(request);</span>
-<span class="fc" id="L95">        String valore = valoreCookie(request);</span>
-<span class="fc bfc" id="L96" title="All 6 branches covered.">        if (valore != null &amp;&amp; VerificaSessioneFilter.attivitaDellUtente(request) &amp;&amp; !sessioneValida(request)) {</span>
-<span class="fc" id="L97">            ripristina(valore, request, response);</span>
+<span class="fc" id="L95">        chiudiSeDispositivoDimenticato(request);</span>
+<span class="fc" id="L96">        String valore = valoreCookie(request);</span>
+<span class="fc bfc" id="L97" title="All 6 branches covered.">        if (valore != null &amp;&amp; VerificaSessioneFilter.attivitaDellUtente(request) &amp;&amp; !sessioneValida(request)) {</span>
+<span class="fc" id="L98">            ripristina(valore, request, response);</span>
         }
-<span class="fc" id="L99">        chain.doFilter(request, response);</span>
-<span class="fc" id="L100">    }</span>
+<span class="fc" id="L100">        chain.doFilter(request, response);</span>
+<span class="fc" id="L101">    }</span>
 
     private void ripristina(String valore, HttpServletRequest request, HttpServletResponse response) {
-<span class="fc" id="L103">        Optional&lt;Ripristino&gt; ripristino = accessi.ripristina(valore);</span>
-<span class="fc bfc" id="L104" title="All 2 branches covered.">        if (ripristino.isEmpty()) {</span>
-<span class="fc" id="L105">            cancellaCookie(request, response);</span>
-<span class="fc" id="L106">            return;</span>
+<span class="fc" id="L104">        Optional&lt;Ripristino&gt; ripristino = accessi.ripristina(valore);</span>
+<span class="fc bfc" id="L105" title="All 2 branches covered.">        if (ripristino.isEmpty()) {</span>
+<span class="fc" id="L106">            cancellaCookie(request, response);</span>
+<span class="fc" id="L107">            return;</span>
         }
-<span class="fc" id="L108">        AccessoVerificato accesso = ripristino.get().accesso();</span>
-<span class="fc" id="L109">        sessioni.apri(PrincipalePicus.autenticazione(accesso.identita(), accesso.versioneCredenziali(),</span>
-<span class="fc" id="L110">                dettagli.buildDetails(request)), request, response);</span>
-<span class="fc" id="L111">        legaAlDispositivo(request, valore);</span>
-<span class="fc" id="L112">        ripristino.get().nuovoValore().ifPresent(nuovo -&gt; scriviCookie(request, response, nuovo));</span>
-<span class="fc" id="L113">    }</span>
+<span class="fc" id="L109">        AccessoVerificato accesso = ripristino.get().accesso();</span>
+<span class="fc" id="L110">        sessioni.apri(PrincipalePicus.autenticazione(accesso.identita(), accesso.versioneCredenziali(),</span>
+<span class="fc" id="L111">                dettagli.buildDetails(request)), request, response);</span>
+<span class="fc" id="L112">        legaAlDispositivo(request, valore);</span>
+<span class="fc" id="L113">        ripristino.get().nuovoValore().ifPresent(nuovo -&gt; scriviCookie(request, response, nuovo));</span>
+<span class="fc" id="L114">    }</span>
 
     /**
      * Una sessione legata a un dispositivo che non è più connesso si chiude: il resto della catena la tratta come una
-     * richiesta senza accesso (OWASP Session Management, uscita).
+     * richiesta senza accesso (OWASP Session Management, uscita). Se a dimenticare il dispositivo è stata la revoca
+     * dell'account o un cambio delle credenziali, la sessione la chiude {@link VerificaSessioneFilter}, che lo segnala
+     * come ha sempre fatto.
      */
     private void chiudiSeDispositivoDimenticato(HttpServletRequest request) {
-<span class="fc" id="L120">        HttpSession sessione = request.getSession(false);</span>
-<span class="fc" id="L121">        Authentication auth = SecurityContextHolder.getContext().getAuthentication();</span>
-<span class="fc bfc" id="L122" title="All 6 branches covered.">        if (sessione == null || auth == null || !(auth.getPrincipal() instanceof PrincipalePicus principale)) {</span>
-<span class="fc" id="L123">            return;</span>
+<span class="fc" id="L123">        HttpSession sessione = request.getSession(false);</span>
+<span class="fc" id="L124">        Authentication auth = SecurityContextHolder.getContext().getAuthentication();</span>
+<span class="fc bfc" id="L125" title="All 6 branches covered.">        if (sessione == null || auth == null || !(auth.getPrincipal() instanceof PrincipalePicus principale)) {</span>
+<span class="fc" id="L126">            return;</span>
         }
         try {
-<span class="fc bfc" id="L126" title="All 2 branches covered.">            if (sessione.getAttribute(DISPOSITIVO) instanceof UUID dispositivo</span>
-<span class="fc bfc" id="L127" title="All 2 branches covered.">                    &amp;&amp; !accessi.connesso(dispositivo, principale.accountId())) {</span>
-<span class="fc" id="L128">                sessione.invalidate();</span>
-<span class="fc" id="L129">                SecurityContextHolder.clearContext();</span>
+<span class="pc bpc" id="L129" title="1 of 2 branches missed.">            if (sessione.getAttribute(DISPOSITIVO) instanceof UUID dispositivo</span>
+<span class="fc bfc" id="L130" title="All 2 branches covered.">                    &amp;&amp; !accessi.connesso(dispositivo, principale.accountId())</span>
+<span class="fc" id="L131">                    &amp;&amp; utenze.verificaAccountSessione(principale.accountId(), principale.versioneCredenziali())</span>
+<span class="fc bfc" id="L132" title="All 2 branches covered.">                            .isPresent()) {</span>
+<span class="fc" id="L133">                sessione.invalidate();</span>
+<span class="fc" id="L134">                SecurityContextHolder.clearContext();</span>
             }
-<span class="nc" id="L131">        } catch (IllegalStateException giaInvalidata) {</span>
-<span class="nc" id="L132">            SecurityContextHolder.clearContext();</span>
-<span class="fc" id="L133">        }</span>
-<span class="fc" id="L134">    }</span>
+<span class="nc" id="L136">        } catch (IllegalStateException giaInvalidata) {</span>
+<span class="nc" id="L137">            SecurityContextHolder.clearContext();</span>
+<span class="fc" id="L138">        }</span>
+<span class="fc" id="L139">    }</span>
 
     private void legaAlDispositivo(HttpServletRequest request, String valore) {
-<span class="fc" id="L137">        HttpSession sessione = request.getSession(false);</span>
-<span class="pc bpc" id="L138" title="1 of 2 branches missed.">        if (sessione != null) {</span>
-<span class="fc" id="L139">            accessi.dispositivo(valore).ifPresent(dispositivo -&gt; sessione.setAttribute(DISPOSITIVO, dispositivo));</span>
+<span class="fc" id="L142">        HttpSession sessione = request.getSession(false);</span>
+<span class="pc bpc" id="L143" title="1 of 2 branches missed.">        if (sessione != null) {</span>
+<span class="fc" id="L144">            accessi.dispositivo(valore).ifPresent(dispositivo -&gt; sessione.setAttribute(DISPOSITIVO, dispositivo));</span>
         }
-<span class="fc" id="L141">    }</span>
+<span class="fc" id="L146">    }</span>
 
     /** Una sessione autenticata da PICUS e non ancora oltre i suoi limiti: il dispositivo non serve. */
     private boolean sessioneValida(HttpServletRequest request) {
-<span class="fc" id="L145">        Authentication auth = SecurityContextHolder.getContext().getAuthentication();</span>
-<span class="pc bpc" id="L146" title="1 of 4 branches missed.">        if (auth == null || !(auth.getPrincipal() instanceof PrincipalePicus)) {</span>
-<span class="fc" id="L147">            return false;</span>
+<span class="fc" id="L150">        Authentication auth = SecurityContextHolder.getContext().getAuthentication();</span>
+<span class="pc bpc" id="L151" title="1 of 4 branches missed.">        if (auth == null || !(auth.getPrincipal() instanceof PrincipalePicus)) {</span>
+<span class="fc" id="L152">            return false;</span>
         }
-<span class="fc" id="L149">        HttpSession sessione = request.getSession(false);</span>
-<span class="pc bpc" id="L150" title="1 of 4 branches missed.">        return sessione == null || !controlloSessione.scaduta(sessione);</span>
+<span class="fc" id="L154">        HttpSession sessione = request.getSession(false);</span>
+<span class="pc bpc" id="L155" title="1 of 4 branches missed.">        return sessione == null || !controlloSessione.scaduta(sessione);</span>
     }
 
     /**
-     * Dopo un accesso riuscito: registra il dispositivo se l'utente lo ha chiesto; altrimenti dimentica quello
-     * eventualmente già registrato, perché chi accede senza l'opzione non vuole più restare connesso qui.
+     * Dopo un accesso riuscito: registra il dispositivo con un nuovo segreto e dimentica quello eventualmente già
+     * presentato, che poteva essere di un altro account.
      *
      * @param request richiesta dell'accesso
      * @param response risposta dell'accesso
      * @param accesso accesso appena verificato
-     * @param richiesto vero se l'utente ha scelto di restare connesso
      */
-    void dopoAccesso(HttpServletRequest request, HttpServletResponse response, AccessoVerificato accesso,
-            boolean richiesto) {
+    void dopoAccesso(HttpServletRequest request, HttpServletResponse response, AccessoVerificato accesso) {
         // Il login con password cambia solo l'identificativo della sessione e ne conserva gli attributi: il legame
         // con il dispositivo di prima va tolto qui, o la nuova sessione si chiuderebbe con lui.
-<span class="fc" id="L166">        dopoAccesso(request, response, accesso, richiesto, staccaDalDispositivo(request));</span>
-<span class="fc" id="L167">    }</span>
+<span class="fc" id="L169">        dopoAccesso(request, response, accesso, staccaDalDispositivo(request));</span>
+<span class="fc" id="L170">    }</span>
 
     /**
-     * Come {@link #dopoAccesso(HttpServletRequest, HttpServletResponse, AccessoVerificato, boolean)}, per gli accessi
+     * Come {@link #dopoAccesso(HttpServletRequest, HttpServletResponse, AccessoVerificato)}, per gli accessi
      * che sostituiscono la sessione (passkey): il legame con il dispositivo di prima va letto con
      * {@link #staccaDalDispositivo} dopo la verifica e prima di chiudere la vecchia sessione.
      *
      * @param legatoPrima dispositivo a cui era legata la sessione sostituita, da dimenticare
      */
     void dopoAccesso(HttpServletRequest request, HttpServletResponse response, AccessoVerificato accesso,
-            boolean richiesto, Optional&lt;UUID&gt; legatoPrima) {
-<span class="fc" id="L178">        legatoPrima.ifPresent(accessi::dimentica);</span>
-<span class="fc" id="L179">        String precedente = valoreCookie(request);</span>
-<span class="fc bfc" id="L180" title="All 2 branches covered.">        if (precedente != null) {</span>
-<span class="fc" id="L181">            accessi.revoca(precedente);</span>
+            Optional&lt;UUID&gt; legatoPrima) {
+<span class="fc" id="L181">        legatoPrima.ifPresent(accessi::dimentica);</span>
+<span class="fc" id="L182">        String precedente = valoreCookie(request);</span>
+<span class="fc bfc" id="L183" title="All 2 branches covered.">        if (precedente != null) {</span>
+<span class="fc" id="L184">            accessi.revoca(precedente);</span>
         }
-<span class="fc bfc" id="L183" title="All 2 branches covered.">        if (richiesto) {</span>
-<span class="fc" id="L184">            String valore = accessi.emetti(accesso);</span>
-<span class="fc" id="L185">            legaAlDispositivo(request, valore);</span>
-<span class="fc" id="L186">            scriviCookie(request, response, valore);</span>
-<span class="fc bfc" id="L187" title="All 2 branches covered.">        } else if (precedente != null) {</span>
-<span class="fc" id="L188">            cancellaCookie(request, response);</span>
-        }
-<span class="fc" id="L190">    }</span>
+<span class="fc" id="L186">        String valore = accessi.emetti(accesso);</span>
+<span class="fc" id="L187">        legaAlDispositivo(request, valore);</span>
+<span class="fc" id="L188">        scriviCookie(request, response, valore);</span>
+<span class="fc" id="L189">    }</span>
 
     /**
      * Dopo un cambio delle credenziali fatto da questa sessione (rimozione di una passkey): il dispositivo resta
      * connesso con la nuova versione, gli altri no.
      */
     void riallinea(HttpServletRequest request, PrincipalePicus principale, long nuovaVersione) {
-<span class="fc" id="L197">        String valore = valoreCookie(request);</span>
-<span class="fc bfc" id="L198" title="All 2 branches covered.">        if (valore != null) {</span>
-<span class="fc" id="L199">            accessi.riallinea(valore, principale.accountId(), principale.versioneCredenziali(), nuovaVersione);</span>
+<span class="fc" id="L196">        String valore = valoreCookie(request);</span>
+<span class="fc bfc" id="L197" title="All 2 branches covered.">        if (valore != null) {</span>
+<span class="fc" id="L198">            accessi.riallinea(valore, principale.accountId(), principale.versioneCredenziali(), nuovaVersione);</span>
         }
-<span class="fc" id="L201">    }</span>
+<span class="fc" id="L200">    }</span>
 
     /** Il ripristino lo fa il filtro, prima del controllo della sessione e di CSRF. */
     @Override
     public Authentication autoLogin(HttpServletRequest request, HttpServletResponse response) {
-<span class="nc" id="L206">        return null;</span>
+<span class="nc" id="L205">        return null;</span>
     }
 
     /** Un tentativo sbagliato non tocca il dispositivo: potrebbe farlo chiunque conosca l'email. */
     @Override
     public void loginFail(HttpServletRequest request, HttpServletResponse response) {
         // nulla da fare
-<span class="fc" id="L213">    }</span>
+<span class="fc" id="L212">    }</span>
 
     @Override
     public void loginSuccess(HttpServletRequest request, HttpServletResponse response,
             Authentication successfulAuthentication) {
-<span class="pc bpc" id="L218" title="1 of 2 branches missed.">        if (successfulAuthentication.getPrincipal() instanceof PrincipalePicus principale) {</span>
-<span class="fc" id="L219">            var accesso = new AccessoVerificato(new IdentitaAutenticata(principale.accountId(), principale.ruolo()),</span>
-<span class="fc" id="L220">                    principale.versioneCredenziali());</span>
-<span class="fc" id="L221">            dopoAccesso(request, response, accesso, richiesto(request));</span>
+<span class="pc bpc" id="L217" title="1 of 2 branches missed.">        if (successfulAuthentication.getPrincipal() instanceof PrincipalePicus principale) {</span>
+<span class="fc" id="L218">            var accesso = new AccessoVerificato(new IdentitaAutenticata(principale.accountId(), principale.ruolo()),</span>
+<span class="fc" id="L219">                    principale.versioneCredenziali());</span>
+<span class="fc" id="L220">            dopoAccesso(request, response, accesso);</span>
         }
-<span class="fc" id="L223">    }</span>
+<span class="fc" id="L222">    }</span>
 
     /**
      * All'uscita il dispositivo non resta connesso: quello del cookie e quello a cui è legata la sessione, anche se il
@@ -229,53 +228,45 @@ class RestaConnessoFilter extends OncePerRequestFilter implements RestaConnesso 
      */
     @Override
     public void logout(HttpServletRequest request, HttpServletResponse response, Authentication authentication) {
-<span class="fc" id="L232">        staccaDalDispositivo(request).ifPresent(accessi::dimentica);</span>
-<span class="fc" id="L233">        String valore = valoreCookie(request);</span>
-<span class="fc bfc" id="L234" title="All 2 branches covered.">        if (valore != null) {</span>
-<span class="fc" id="L235">            accessi.revoca(valore);</span>
-<span class="fc" id="L236">            cancellaCookie(request, response);</span>
+<span class="fc" id="L231">        staccaDalDispositivo(request).ifPresent(accessi::dimentica);</span>
+<span class="fc" id="L232">        String valore = valoreCookie(request);</span>
+<span class="fc bfc" id="L233" title="All 2 branches covered.">        if (valore != null) {</span>
+<span class="fc" id="L234">            accessi.revoca(valore);</span>
+<span class="fc" id="L235">            cancellaCookie(request, response);</span>
         }
-<span class="fc" id="L238">    }</span>
+<span class="fc" id="L237">    }</span>
 
     /** Toglie dalla sessione il legame con il dispositivo e lo restituisce. */
     static Optional&lt;UUID&gt; staccaDalDispositivo(HttpServletRequest request) {
-<span class="fc" id="L242">        HttpSession sessione = request.getSession(false);</span>
-<span class="pc bpc" id="L243" title="1 of 2 branches missed.">        if (sessione == null) {</span>
-<span class="nc" id="L244">            return Optional.empty();</span>
+<span class="fc" id="L241">        HttpSession sessione = request.getSession(false);</span>
+<span class="pc bpc" id="L242" title="1 of 2 branches missed.">        if (sessione == null) {</span>
+<span class="nc" id="L243">            return Optional.empty();</span>
         }
         try {
-<span class="fc" id="L247">            Object legato = sessione.getAttribute(DISPOSITIVO);</span>
-<span class="fc" id="L248">            sessione.removeAttribute(DISPOSITIVO);</span>
-<span class="fc bfc" id="L249" title="All 2 branches covered.">            return legato instanceof UUID dispositivo ? Optional.of(dispositivo) : Optional.empty();</span>
-<span class="nc" id="L250">        } catch (IllegalStateException giaInvalidata) {</span>
-<span class="nc" id="L251">            return Optional.empty();</span>
+<span class="fc" id="L246">            Object legato = sessione.getAttribute(DISPOSITIVO);</span>
+<span class="fc" id="L247">            sessione.removeAttribute(DISPOSITIVO);</span>
+<span class="fc bfc" id="L248" title="All 2 branches covered.">            return legato instanceof UUID dispositivo ? Optional.of(dispositivo) : Optional.empty();</span>
+<span class="nc" id="L249">        } catch (IllegalStateException giaInvalidata) {</span>
+<span class="nc" id="L250">            return Optional.empty();</span>
         }
-    }
-
-    private static boolean richiesto(HttpServletRequest request) {
-<span class="fc bfc" id="L256" title="All 2 branches covered.">        if (Boolean.TRUE.equals(request.getAttribute(RICHIESTO))) {</span>
-<span class="fc" id="L257">            return true;</span>
-        }
-<span class="fc" id="L259">        String parametro = request.getParameter(PARAMETRO);</span>
-<span class="pc bpc" id="L260" title="1 of 4 branches missed.">        return parametro != null &amp;&amp; SCELTO.contains(parametro);</span>
     }
 
     private static String valoreCookie(HttpServletRequest request) {
-<span class="fc" id="L264">        Cookie cookie = WebUtils.getCookie(request, COOKIE);</span>
-<span class="pc bpc" id="L265" title="1 of 4 branches missed.">        return cookie == null || cookie.getValue().isEmpty() ? null : cookie.getValue();</span>
+<span class="fc" id="L255">        Cookie cookie = WebUtils.getCookie(request, COOKIE);</span>
+<span class="pc bpc" id="L256" title="1 of 4 branches missed.">        return cookie == null || cookie.getValue().isEmpty() ? null : cookie.getValue();</span>
     }
 
     private void scriviCookie(HttpServletRequest request, HttpServletResponse response, String valore) {
-<span class="fc" id="L269">        response.addHeader(HttpHeaders.SET_COOKIE, cookie(request, valore).maxAge(accessi.durata()).build().toString());</span>
-<span class="fc" id="L270">    }</span>
+<span class="fc" id="L260">        response.addHeader(HttpHeaders.SET_COOKIE, cookie(request, valore).maxAge(accessi.durata()).build().toString());</span>
+<span class="fc" id="L261">    }</span>
 
     private void cancellaCookie(HttpServletRequest request, HttpServletResponse response) {
-<span class="fc" id="L273">        response.addHeader(HttpHeaders.SET_COOKIE, cookie(request, &quot;&quot;).maxAge(0).build().toString());</span>
-<span class="fc" id="L274">    }</span>
+<span class="fc" id="L264">        response.addHeader(HttpHeaders.SET_COOKIE, cookie(request, &quot;&quot;).maxAge(0).build().toString());</span>
+<span class="fc" id="L265">    }</span>
 
     private ResponseCookie.ResponseCookieBuilder cookie(HttpServletRequest request, String valore) {
-<span class="pc bpc" id="L277" title="1 of 2 branches missed.">        String percorso = request.getContextPath().isEmpty() ? &quot;/&quot; : request.getContextPath();</span>
-<span class="fc" id="L278">        return ResponseCookie.from(COOKIE, valore).path(percorso).httpOnly(true).secure(cookieSicuro).sameSite(&quot;Lax&quot;);</span>
+<span class="pc bpc" id="L268" title="1 of 2 branches missed.">        String percorso = request.getContextPath().isEmpty() ? &quot;/&quot; : request.getContextPath();</span>
+<span class="fc" id="L269">        return ResponseCookie.from(COOKIE, valore).path(percorso).httpOnly(true).secure(cookieSicuro).sameSite(&quot;Lax&quot;);</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

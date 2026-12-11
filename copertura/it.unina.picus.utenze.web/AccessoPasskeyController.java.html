@@ -28,8 +28,8 @@ import jakarta.servlet.http.HttpServletResponse;
  * &lt;p&gt;La sfida resta nella sessione HTTP e si usa una volta sola (vedi {@link SfidaInSessione}). Alla conclusione
  * la sessione precedente viene chiusa e se ne apre una nuova (nuovo identificativo e nuovo token CSRF, come dopo
  * il login con password): il client deve rileggere {@code /api/auth/csrf}. Il ruolo viene dall'account nel
- * database, mai dal client. Con {@code &quot;restaConnesso&quot;: true} il dispositivo resta connesso, come con l'opzione del
- * login con password ({@link RestaConnessoFilter}).&lt;/p&gt;
+ * database, mai dal client. Come dopo il login con password, il dispositivo resta connesso
+ * ({@link RestaConnessoFilter}).&lt;/p&gt;
  *
  * &lt;p&gt;Se l'accesso era partito da una pagina protetta, per esempio il link di un avviso email, la risposta è
  * {@code 200} con {@code {&quot;destinazione&quot;: &quot;/percorso?query&quot;}}: la pagina che Spring Security aveva salvato nella
@@ -72,7 +72,7 @@ class AccessoPasskeyController {
 <span class="fc" id="L72">        Optional&lt;String&gt; pagina = paginaRichiesta(richiesta, risposta);</span>
 <span class="fc" id="L73">        Optional&lt;UUID&gt; legatoPrima = RestaConnessoFilter.staccaDalDispositivo(richiesta);</span>
 <span class="fc" id="L74">        apriSessione(verificato, richiesta, risposta);</span>
-<span class="fc" id="L75">        restaConnesso.dopoAccesso(richiesta, risposta, verificato, corpo.restaConnessoScelto(), legatoPrima);</span>
+<span class="fc" id="L75">        restaConnesso.dopoAccesso(richiesta, risposta, verificato, legatoPrima);</span>
 <span class="fc" id="L76">        return pagina.map(percorso -&gt; ResponseEntity.ok(new Destinazione(percorso)))</span>
 <span class="fc" id="L77">                .orElseGet(() -&gt; ResponseEntity.noContent().build());</span>
     }

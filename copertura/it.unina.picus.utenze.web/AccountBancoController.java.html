@@ -90,6 +90,7 @@ class AccountBancoController {
      * @param email email di accesso
      * @param riferimento codice struttura per un'OPT, tipologia per un operatore
      * @param comune nome del comune della sede o del territorio, {@code null} se non indicato
+     * @param comuneCodice codice del comune nel catalogo, {@code null} se non indicato
      * @param ruolo {@code OPT} o {@code OPERATORE}
      * @param stato stato dell'account
      * @param referente nome e cognome del referente dell'OPT, {@code null} se non indicato
@@ -103,25 +104,26 @@ class AccountBancoController {
      * @param altriComuni comuni in cui un operatore lavora oltre a quello scelto dal Banco, in ordine alfabetico
      * @param omonimo {@code true} se un altro account dello stesso ruolo ha lo stesso nome, in qualsiasi pagina
      */
-<span class="fc" id="L106">    record AccountJson(UUID id, String nome, String email, String riferimento, String comune, String ruolo,</span>
+<span class="fc" id="L107">    record AccountJson(UUID id, String nome, String email, String riferimento, String comune, String comuneCodice,</span>
+            String ruolo,
             String stato, String referente, String referenteTelefono, Instant conservatoFino,
             Boolean profiloConservato, Instant creatoIl, String creatoDa, Instant invitoInviatoIl,
             Instant invitoScadenza, List&lt;String&gt; altriComuni, boolean omonimo) {
 
         static AccountJson da(AccountAmministrativo account, String comune, List&lt;String&gt; altriComuni,
                 boolean omonimo) {
-<span class="fc" id="L113">            var referente = account.referente();</span>
-<span class="fc" id="L114">            var revoca = account.revoca();</span>
-<span class="fc" id="L115">            var creazione = account.creazione();</span>
-<span class="fc" id="L116">            var invito = account.invito();</span>
-<span class="fc" id="L117">            return new AccountJson(account.id(), account.nomeVisualizzato(), account.email(), account.riferimento(),</span>
-<span class="fc" id="L118">                    comune, account.ruolo().name(), account.stato().name(),</span>
-<span class="fc bfc" id="L119" title="All 2 branches covered.">                    referente == null ? null : referente.nomeCompleto(),</span>
-<span class="fc bfc" id="L120" title="All 2 branches covered.">                    referente == null ? null : referente.telefono(),</span>
-<span class="fc bfc" id="L121" title="All 2 branches covered.">                    revoca == null ? null : revoca.conservatoFinoAl(),</span>
-<span class="fc bfc" id="L122" title="All 2 branches covered.">                    revoca == null ? null : revoca.profiloConservato(),</span>
-<span class="pc bpc" id="L123" title="2 of 4 branches missed.">                    creazione == null ? null : creazione.il(), creazione == null ? null : creazione.autore(),</span>
-<span class="fc bfc" id="L124" title="All 4 branches covered.">                    invito == null ? null : invito.inviatoIl(), invito == null ? null : invito.scadenza(),</span>
+<span class="fc" id="L115">            var referente = account.referente();</span>
+<span class="fc" id="L116">            var revoca = account.revoca();</span>
+<span class="fc" id="L117">            var creazione = account.creazione();</span>
+<span class="fc" id="L118">            var invito = account.invito();</span>
+<span class="fc" id="L119">            return new AccountJson(account.id(), account.nomeVisualizzato(), account.email(), account.riferimento(),</span>
+<span class="fc" id="L120">                    comune, account.comuneCodice(), account.ruolo().name(), account.stato().name(),</span>
+<span class="fc bfc" id="L121" title="All 2 branches covered.">                    referente == null ? null : referente.nomeCompleto(),</span>
+<span class="fc bfc" id="L122" title="All 2 branches covered.">                    referente == null ? null : referente.telefono(),</span>
+<span class="fc bfc" id="L123" title="All 2 branches covered.">                    revoca == null ? null : revoca.conservatoFinoAl(),</span>
+<span class="fc bfc" id="L124" title="All 2 branches covered.">                    revoca == null ? null : revoca.profiloConservato(),</span>
+<span class="pc bpc" id="L125" title="2 of 4 branches missed.">                    creazione == null ? null : creazione.il(), creazione == null ? null : creazione.autore(),</span>
+<span class="fc bfc" id="L126" title="All 4 branches covered.">                    invito == null ? null : invito.inviatoIl(), invito == null ? null : invito.scadenza(),</span>
                     altriComuni, omonimo);
         }
     }

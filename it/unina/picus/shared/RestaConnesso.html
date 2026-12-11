@@ -57,14 +57,7 @@ loadScripts(document, 'script');</script>
 <div class="toc-header">Contents&nbsp;<input type="text" class="filter-input" disabled placeholder="Filter contents (type .)" aria-label="Filter table of contents" autocomplete="off" spellcheck="false"><input type="reset" class="reset-filter" disabled tabindex="-1" value="Reset"></div>
 <ol class="toc-list" tabindex="-1">
 <li><a href="#" tabindex="0">Description</a></li>
-<li><a href="#field-summary" tabindex="0">Field Summary</a></li>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
-<li><a href="#field-detail" tabindex="0">Field Details</a>
-<ol class="toc-list">
-<li><a href="#PARAMETRO" tabindex="0">PARAMETRO</a></li>
-<li><a href="#RICHIESTO" tabindex="0">RICHIESTO</a></li>
-</ol>
-</li>
 </ol>
 <button class="hide-sidebar"><span>Hide sidebar&nbsp;</span><img src="../../../../resource-files/left.svg" alt="Hide sidebar"></button><button class="show-sidebar"><img src="../../../../resource-files/right.svg" alt="Show sidebar"><span>&nbsp;Show sidebar</span></button></nav>
 <main role="main">
@@ -85,14 +78,14 @@ loadScripts(document, 'script');</script>
 <div class="horizontal-scroll">
 <div class="type-signature"><span class="modifiers">public interface </span><span class="element-name type-name-label">RestaConnesso</span><span class="extends-implements">
 extends jakarta.servlet.Filter, org.springframework.security.web.authentication.RememberMeServices, org.springframework.security.web.authentication.logout.LogoutHandler</span></div>
-<div class="block">«Resta connesso su questo dispositivo» (#532). Il modulo Utenze lo implementa; <a href="SecurityConfig.html" title="class in it.unina.picus.shared"><code>SecurityConfig</code></a> lo collega
+<div class="block">Accesso persistente sul dispositivo (#532). Il modulo Utenze lo implementa; <a href="SecurityConfig.html" title="class in it.unina.picus.shared"><code>SecurityConfig</code></a> lo collega
 senza conoscerne i dettagli:
 <ul>
   <li>come filtro, subito dopo il caricamento della sessione e prima del <a href="ControlloSessione.html" title="interface in it.unina.picus.shared"><code>ControlloSessione</code></a> e di CSRF: senza
       una sessione valida ripristina l'accesso dal cookie del dispositivo e apre una sessione ordinaria;</li>
   <li>come <code>RememberMeServices</code> dei login con password (modulo e JSON): dopo un accesso riuscito registra il
-      dispositivo, solo se l'utente lo ha chiesto (<a href="#PARAMETRO">"resta-connesso"</a> nel modulo, <a href="#RICHIESTO"><code>RICHIESTO</code></a> per il JSON);
-      <code>autoLogin</code> non serve, perché il ripristino lo fa il filtro;</li>
+      dispositivo, sempre, senza un'opzione da scegliere; <code>autoLogin</code> non serve, perché il ripristino lo fa
+      il filtro;</li>
   <li>come <code>LogoutHandler</code>: l'uscita dimentica il dispositivo.</li>
 </ul>
 Non importa nulla dai moduli applicativi.</div>
@@ -100,28 +93,6 @@ Non importa nulla dai moduli applicativi.</div>
 </section>
 <section class="summary">
 <ul class="summary-list">
-<!-- =========== FIELD SUMMARY =========== -->
-<li>
-<section class="field-summary" id="field-summary">
-<h2>Field Summary</h2>
-<div class="caption"><span>Fields</span></div>
-<div class="summary-table three-column-summary">
-<div class="table-header col-first">Modifier and Type</div>
-<div class="table-header col-second">Field</div>
-<div class="table-header col-last">Description</div>
-<div class="col-first even-row-color"><code>static final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second even-row-color"><code><a href="#PARAMETRO" class="member-name-link">PARAMETRO</a></code></div>
-<div class="col-last even-row-color">
-<div class="block">Parametro del modulo di accesso che chiede di restare connessi.</div>
-</div>
-<div class="col-first odd-row-color"><code>static final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second odd-row-color"><code><a href="#RICHIESTO" class="member-name-link">RICHIESTO</a></code></div>
-<div class="col-last odd-row-color">
-<div class="block">Attributo della richiesta con cui il login JSON dice che l'utente ha chiesto di restare connesso.</div>
-</div>
-</div>
-</section>
-</li>
 <!-- ========== METHOD SUMMARY =========== -->
 <li>
 <section class="method-summary" id="method-summary">
@@ -135,44 +106,6 @@ Non importa nulla dai moduli applicativi.</div>
 <div class="inherited-list">
 <h3 id="methods-inherited-from-class-org.springframework.security.web.authentication.RememberMeServices">Methods inherited from interface&nbsp;org.springframework.security.web.authentication.RememberMeServices</h3>
 <code>autoLogin, loginFail, loginSuccess</code></div>
-</section>
-</li>
-</ul>
-</section>
-<section class="details">
-<ul class="details-list">
-<!-- ============ FIELD DETAIL =========== -->
-<li>
-<section class="field-details" id="field-detail">
-<h2>Field Details</h2>
-<ul class="member-list">
-<li>
-<section class="detail" id="PARAMETRO">
-<h3>PARAMETRO</h3>
-<div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">static final</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">PARAMETRO</span></div>
-<div class="block">Parametro del modulo di accesso che chiede di restare connessi.</div>
-<dl class="notes">
-<dt>See Also:</dt>
-<dd>
-<ul class="tag-list">
-<li><a href="../../../../constant-values.html#it.unina.picus.shared.RestaConnesso.PARAMETRO">Constant Field Values</a></li>
-</ul>
-</dd>
-</dl>
-</div>
-</section>
-</li>
-<li>
-<section class="detail" id="RICHIESTO">
-<h3>RICHIESTO</h3>
-<div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">static final</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">RICHIESTO</span></div>
-<div class="block">Attributo della richiesta con cui il login JSON dice che l'utente ha chiesto di restare connesso.</div>
-</div>
-</section>
-</li>
-</ul>
 </section>
 </li>
 </ul>

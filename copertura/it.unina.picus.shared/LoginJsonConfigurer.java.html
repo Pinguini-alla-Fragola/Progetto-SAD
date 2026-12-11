@@ -76,25 +76,21 @@ final class LoginJsonConfigurer extends AbstractHttpConfigurer&lt;LoginJsonConfi
 <span class="fc" id="L76">            var richiesta = UsernamePasswordAuthenticationToken.unauthenticated(</span>
 <span class="fc" id="L77">                    credenziali.email(), credenziali.password());</span>
 <span class="fc" id="L78">            richiesta.setDetails(dettagli.buildDetails(request));</span>
-<span class="fc bfc" id="L79" title="All 2 branches covered.">            if (Boolean.TRUE.equals(credenziali.restaConnesso())) {</span>
-<span class="fc" id="L80">                request.setAttribute(RestaConnesso.RICHIESTO, Boolean.TRUE);</span>
-            }
-<span class="fc" id="L82">            return richiesta;</span>
-<span class="fc" id="L83">        } catch (IOException | JacksonException | InvalidMediaTypeException e) {</span>
-<span class="fc" id="L84">            throw new BadCredentialsException(ERRORE_GENERICO, e);</span>
+<span class="fc" id="L79">            return richiesta;</span>
+<span class="fc" id="L80">        } catch (IOException | JacksonException | InvalidMediaTypeException e) {</span>
+<span class="fc" id="L81">            throw new BadCredentialsException(ERRORE_GENERICO, e);</span>
         }
     }
 
     private void scriviErrore(HttpServletRequest request, HttpServletResponse response,
             AuthenticationException errore) throws IOException {
-<span class="fc" id="L90">        boolean bloccato = errore instanceof LockedException;</span>
-<span class="fc bfc" id="L91" title="All 2 branches covered.">        response.setStatus(bloccato ? HttpStatus.TOO_MANY_REQUESTS.value() : HttpStatus.UNAUTHORIZED.value());</span>
-<span class="fc" id="L92">        response.setContentType(MediaType.APPLICATION_JSON_VALUE);</span>
-<span class="fc" id="L93">        json.writeValue(response.getOutputStream(), Map.of(&quot;errore&quot;,</span>
-<span class="fc bfc" id="L94" title="All 2 branches covered.">                bloccato ? &quot;Accesso temporaneamente bloccato. Riprova tra poco.&quot; : ERRORE_GENERICO));</span>
-<span class="fc" id="L95">    }</span>
+<span class="fc" id="L87">        boolean bloccato = errore instanceof LockedException;</span>
+<span class="fc bfc" id="L88" title="All 2 branches covered.">        response.setStatus(bloccato ? HttpStatus.TOO_MANY_REQUESTS.value() : HttpStatus.UNAUTHORIZED.value());</span>
+<span class="fc" id="L89">        response.setContentType(MediaType.APPLICATION_JSON_VALUE);</span>
+<span class="fc" id="L90">        json.writeValue(response.getOutputStream(), Map.of(&quot;errore&quot;,</span>
+<span class="fc bfc" id="L91" title="All 2 branches covered.">                bloccato ? &quot;Accesso temporaneamente bloccato. Riprova tra poco.&quot; : ERRORE_GENERICO));</span>
+<span class="fc" id="L92">    }</span>
 
-    /** {@code restaConnesso} è facoltativo: senza, il dispositivo non resta connesso. */
-<span class="fc" id="L98">    private record Credenziali(String email, String password, Boolean restaConnesso) {}</span>
+<span class="fc" id="L94">    private record Credenziali(String email, String password) {}</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>
