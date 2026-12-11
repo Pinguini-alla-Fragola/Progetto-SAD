@@ -189,6 +189,7 @@ export function collegaProfiloOperatore(doc = document,
         const campi = Object.keys(CAMPI).map(campo);
         // Senza modifiche i comuni restano fuori dal corpo e il server li lascia come sono.
         const corpo = comuni?.modificati() ? { ...valori, comuni: comuni.codici() } : valori;
+        rilettura.salva();
         invio.disabled = true;
         blocca(modulo, campi, true);
         comuni?.blocca(true);
@@ -217,7 +218,7 @@ export function collegaProfiloOperatore(doc = document,
     const fermo = (fuocoUscito = false) => !invio.disabled && (fuocoUscito || !modulo.contains?.(doc.activeElement))
         && !comuni?.modificati() && Object.keys(CAMPI).every(nome => campo(nome).value === salvati[nome]);
     const rilettura = rileggiAModuloFermo(modulo, {
-        fermo, leggi: ({ automatica }) => chiamata(URL_PROFILO, { automatica }), mostra
+        fermo, leggi: ({ automatica, signal }) => chiamata(URL_PROFILO, { automatica, signal }), mostra
     });
     segui('utenze', rilettura.segnala);
 }

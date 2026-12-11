@@ -1,5 +1,5 @@
 import { api } from './area-client.js';
-import { annullata } from './lettura-recente.js';
+import { LetturaRecente, annullata } from './lettura-recente.js';
 import { registraErrore } from './registro-errori.js';
 
 /**
@@ -497,15 +497,19 @@ export function avviaAggiornamenti() {
  * Rilettura automatica di un modulo che non deve mai perdere quello che si scrive. Un segnale arrivato con il modulo
  * in uso (un campo con il fuoco, un salvataggio in corso, una risposta arrivata mentre si cominciava a scrivere) resta
  * in attesa e si recupera appena il modulo torna fermo: all'uscita del fuoco dal modulo o con {@code riprova}. Una
- * sola lettura alla volta; un segnale arrivato durante la lettura ne chiede un'altra alla fine.
+ * sola lettura alla volta; un segnale arrivato durante la lettura ne chiede un'altra alla fine. Un salvataggio annulla
+ * la lettura in corso: la sua risposta, partita prima della scrittura, non torna mai sopra il valore salvato.
  *
  * @param {HTMLFormElement} modulo
- * @param {{fermo: (fuocoUscito?: boolean) => boolean, leggi: (opzioni: {automatica: boolean}) => Promise<unknown>,
+ * @param {{fermo: (fuocoUscito?: boolean) => boolean,
+ *     leggi: (opzioni: {automatica: boolean, signal: AbortSignal}) => Promise<unknown>,
  *     mostra: (letto: unknown) => void}} azioni {@code fermo(true)} non guarda il fuoco, che sta già uscendo
- * @returns {{segnala: (occasione?: {automatica?: boolean}) => Promise<void>, riprova: () => Promise<void>}}
- *     {@code segnala} va agli aggiornamenti, {@code riprova} a chi libera il modulo (la fine di un salvataggio)
+ * @returns {{segnala: (occasione?: {automatica?: boolean}) => Promise<void>, salva: () => void,
+ *     riprova: () => Promise<void>}} {@code segnala} va agli aggiornamenti; {@code salva} a chi comincia a scrivere sul
+ *     server, prima della richiesta; {@code riprova} a chi libera il modulo, alla fine del salvataggio
  */
 export function rileggiAModuloFermo(modulo, { fermo, leggi, mostra }) {
+    const letture = new LetturaRecente();
     let inAttesa = false;
     let inLettura = false;
     const rileggi = async ({ automatica = true, fuocoUscito = false } = {}) => {
@@ -513,17 +517,19 @@ export function rileggiAModuloFermo(modulo, { fermo, leggi, mostra }) {
         if (inLettura || !fermo(fuocoUscito)) return;
         inAttesa = false;
         inLettura = true;
+        const lettura = letture.avvia();
         let letto;
         try {
-            letto = await leggi({ automatica });
+            letto = await leggi({ automatica, signal: lettura.signal });
         } catch (causa) {
             inAttesa = true;
-            throw causa;
+            if (!annullata(causa) && lettura.attuale()) throw causa;
         } finally {
             inLettura = false;
         }
+        if (!lettura.attuale()) inAttesa = true;
         // La risposta arriva dopo: se nel frattempo si è cominciato a scrivere, vince quello che si scrive.
-        if (letto && fermo()) mostra(letto);
+        else if (letto && fermo()) mostra(letto);
         else if (letto) inAttesa = true;
         if (inAttesa) await rileggi();
     };
@@ -534,6 +540,7 @@ export function rileggiAModuloFermo(modulo, { fermo, leggi, mostra }) {
     });
     return {
         segnala: ({ automatica = true } = {}) => rileggi({ automatica }),
+        salva: () => letture.annulla(),
         riprova: () => (inAttesa ? rileggi().catch(() => {}) : Promise.resolve())
     };
 }

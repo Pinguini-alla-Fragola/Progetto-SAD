@@ -242,6 +242,7 @@ export function collegaProfiloOpt(doc = document, { api: chiamata = api, attendi
             return;
         }
         const corpo = { sede: scelta, ...Object.fromEntries(CAMPI_PROFILO.map(nome => [nome, testo(modulo, nome)])) };
+        rilettura.salva();
         invio.disabled = true;
         sede.chiudi();
         blocca(modulo, campiModificabili, true);
@@ -274,7 +275,7 @@ export function collegaProfiloOpt(doc = document, { api: chiamata = api, attendi
         && CAMPI_PROFILO.every(nome => modulo.elements.namedItem(nome).value === salvati[nome]);
     const rilettura = rileggiAModuloFermo(modulo, {
         fermo,
-        leggi: ({ automatica }) => chiamata(URL_PROFILO, { automatica }),
+        leggi: ({ automatica, signal }) => chiamata(URL_PROFILO, { automatica, signal }),
         mostra: letto => {
             campoIndirizzo.value = letto.sede ?? '';
             sedeSalvata = campoIndirizzo.value.trim();

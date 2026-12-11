@@ -8,6 +8,7 @@ import { collegaOcchio } from './campo-password.js';
 import { el, elSvg } from './dom.js';
 import { mostraErroreSuControllo, mostraEsito, pulisciErroriForm } from './esiti-form.js';
 import { EVENTI, ascolta } from './eventi-area.js';
+import { LetturaRecente, annullata } from './lettura-recente.js';
 import {
     elencoPasskey, messaggioPasskey, passkeySupportate, registraPasskey, rimuoviPasskey, rinominaPasskey
 } from './passkey.js';
@@ -130,6 +131,8 @@ export function collegaPasskeyAccount(sezione, { segui = iscrivi } = {}) {
     let letto = false;
     /** Un segnale arrivato durante un'operazione o con la finestra aperta: l'elenco si rilegge appena tornano libere. */
     let inAttesa = false;
+    /** Solo l'ultima lettura partita cambia l'elenco: una risposta superata, anche a comando finito, si scarta. */
+    const letture = new LetturaRecente();
 
     async function rinomina(passkey, pulsante) {
         if (occupato) return;
@@ -184,8 +187,10 @@ export function collegaPasskeyAccount(sezione, { segui = iscrivi } = {}) {
      */
     async function carica(riuscita = '', { automatica = false } = {}) {
         elenco.setAttribute('aria-busy', 'true');
+        const lettura = letture.avvia();
         try {
-            const voci = await elencoPasskey({ automatica });
+            const voci = await elencoPasskey({ automatica, signal: lettura.signal });
+            if (!lettura.attuale()) return;
             // Un'operazione cominciata mentre arrivava la rilettura automatica rilegge l'elenco da sé alla fine; con la
             // finestra chiusa senza operazione la rilettura si recupera.
             if (automatica && (occupato || dialogo.open)) { inAttesa = true; return; }
@@ -199,11 +204,12 @@ export function collegaPasskeyAccount(sezione, { segui = iscrivi } = {}) {
             // Il fuoco su un pulsante dell'elenco riletto torna sullo stesso pulsante della stessa passkey.
             if (fuoco) ((fuoco.elimina ? pulsantiElimina : pulsantiRinomina).get(fuoco.id) ?? aggiungi).focus();
         } catch (causa) {
-            if (automatica) return;
+            if (automatica || annullata(causa) || !lettura.attuale()) return;
             mostraEsito(esito, `${riuscita} Elenco non aggiornato. ${causa.message}`.trim(),
                 { errore: true, mostraLogin: causa?.stato === 401 });
         } finally {
-            elenco.setAttribute('aria-busy', 'false');
+            if (lettura.attuale()) elenco.setAttribute('aria-busy', 'false');
+            letture.conclusa(lettura);
         }
     }
 
@@ -227,6 +233,9 @@ export function collegaPasskeyAccount(sezione, { segui = iscrivi } = {}) {
      */
     async function esegui(attesa, operazione, riuscita) {
         occupato = true;
+        // Una lettura partita prima dell'operazione la precede: si annulla e il segnale resta in attesa.
+        if (letture.inCorso) inAttesa = true;
+        letture.annulla();
         aggiungi.disabled = true;
         mostraEsito(esito, attesa);
         let fatta = false;
