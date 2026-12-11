@@ -49,9 +49,12 @@ EXPOSE 5005
 # Un'analisi breve ogni minuto invece della sola /health: verifica che il modello risponda e lo tiene in memoria.
 # Su un server piccolo, dopo una pausa o una build che occupa la memoria, il sistema toglie dalla cache le librerie
 # e i pesi del modello: la prima analisi impiegava ~15 s invece di 0,3 s e l'invio della richiesta scadeva.
-HEALTHCHECK --interval=60s --timeout=60s --start-period=180s --retries=3 \
+# La sonda fallisce oltre 20 s, sotto l'attesa della webapp (PICUS_OSCURAMENTO_TIMEOUT, predefinita 30 s) con margine
+# per il resto della chiamata: sano vuol dire che un invio arriva in tempo. Anche quando la sonda rinuncia, il servizio
+# completa l'analisi e il modello torna in memoria.
+HEALTHCHECK --interval=60s --timeout=25s --start-period=90s --retries=3 \
   CMD python -c "import json,os,urllib.request as u,sys; \
 r=u.Request(f\"http://127.0.0.1:{os.environ['PII_PORT']}/analyze\", json.dumps({'text': 'Prova del servizio.'}).encode(), {'Content-Type': 'application/json'}); \
-sys.exit(0 if u.urlopen(r, timeout=55).status==200 else 1)"
+sys.exit(0 if u.urlopen(r, timeout=20).status==200 else 1)"
 
 CMD ["sh", "-c", "exec gunicorn --chdir /app/src/app --bind ${PII_HOST}:${PII_PORT} --workers 1 --threads 4 --timeout 600 --graceful-timeout 30 --access-logfile - --error-logfile - app:app"]

@@ -154,7 +154,8 @@ picus:
     # Solo per sviluppo e test, senza indirizzo: true lascia i soli controlli sui formati degli identificativi.
     solo-formati: "${PICUS_OSCURAMENTO_SOLO_FORMATI:false}"
     # Attesa massima della risposta: oltre, l'invio è rifiutato e la OPT può riprovare. Copre la prima analisi dopo una
-    # pausa, che su un server piccolo può richiedere ~15 s mentre il servizio ricarica il modello dal disco.
+    # pausa, che su un server piccolo può richiedere ~15 s mentre il servizio ricarica il modello dal disco. Tienila
+    # sopra i 20 s del controllo di salute di picus-oscuramento (oscuramento/Dockerfile), più il margine della chiamata.
     timeout: "${PICUS_OSCURAMENTO_TIMEOUT:PT30S}"
     # Chiave delle impronte che riconoscono il ritento di un invio senza salvarne la descrizione originale: almeno 32
     # caratteri, fuori dal database. Vuota: chiave casuale fino al riavvio, con un avviso nel log.
