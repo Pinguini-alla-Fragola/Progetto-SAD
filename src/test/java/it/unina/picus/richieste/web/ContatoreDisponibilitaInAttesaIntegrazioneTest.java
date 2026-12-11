@@ -150,8 +150,8 @@ class ContatoreDisponibilitaInAttesaIntegrazioneTest {
         UUID ricevuta = contattoPer(mista);
 
         come(mista).get("/api/richieste/mie")
-                .andExpect(status().isOk())
-                .andExpect(content().string(containsString(inviata.toString())));
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString(inviata.toString())));
         assertTotale(mista, 1);
         assertEquals("IN_ATTESA", dati.esitoContatto(ricevuta));
     }
@@ -163,12 +163,12 @@ class ContatoreDisponibilitaInAttesaIntegrazioneTest {
 
         String scheda = schedaDisponibilita(pagina);
         assertAll("badge nella scheda delle disponibilità",
-                () -> assertTrue(scheda.contains("id=\"contatore-disponibilita\""), "il badge sta dentro la scheda"),
-                () -> assertTrue(scheda.contains("data-vista=\"assegnazioni\"")));
+            () -> assertTrue(scheda.contains("id=\"contatore-disponibilita\""), "il badge sta dentro la scheda"),
+            () -> assertTrue(scheda.contains("data-vista=\"assegnazioni\"")));
         assertTrue(pagina.indexOf("id=\"contatore-disponibilita\"") < pagina.indexOf("id=\"richieste-view-mie\""),
-                "il badge sta nell'elenco delle schede, prima dei pannelli: non dipende dalla scheda selezionata");
+            "il badge sta nell'elenco delle schede, prima dei pannelli: non dipende dalla scheda selezionata");
         assertTrue(tag(pagina, "contatore-disponibilita").contains("hidden"),
-                "senza richieste in attesa il badge parte nascosto");
+            "senza richieste in attesa il badge parte nascosto");
     }
 
     // ------------------------------------------------------------------ AC2
@@ -195,11 +195,11 @@ class ContatoreDisponibilitaInAttesaIntegrazioneTest {
         UUID nuovo = contattoPer(optA);
 
         come(optA).get("/api/contatti-disponibilita?ids={ids}", nuovo)
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$", hasSize(1)))
-                .andExpect(jsonPath("$[0].contatto.id").value(nuovo.toString()))
-                .andExpect(jsonPath("$[0].contatto.esito").value("IN_ATTESA"))
-                .andExpect(jsonPath("$[0].rispondibile").value(true));
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$", hasSize(1)))
+            .andExpect(jsonPath("$[0].contatto.id").value(nuovo.toString()))
+            .andExpect(jsonPath("$[0].contatto.esito").value("IN_ATTESA"))
+            .andExpect(jsonPath("$[0].rispondibile").value(true));
     }
 
     // ------------------------------------------------------------------ AC3
@@ -212,8 +212,8 @@ class ContatoreDisponibilitaInAttesaIntegrazioneTest {
         assertTotale(optA, 2);
 
         come(optA).get("/api/contatti-disponibilita/{id}", contatto)
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.rispondibile").value(true));
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.rispondibile").value(true));
         come(optA).get("/richieste/contatti/{id}", contatto).andExpect(status().isOk());
         come(optA).get("/opt/dashboard").andExpect(status().isOk());
         come(optA).get("/api/avvisi").andExpect(status().isOk());
@@ -235,8 +235,8 @@ class ContatoreDisponibilitaInAttesaIntegrazioneTest {
         assertTotale(optA, 1);
         assertEquals(disponibile ? "DISPONIBILE" : "NON_DISPONIBILE", dati.esitoContatto(risposto));
         come(optA).get("/api/contatti-disponibilita/{id}", risposto)
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.rispondibile").value(false));
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.rispondibile").value(false));
     }
 
     @Test
@@ -251,17 +251,17 @@ class ContatoreDisponibilitaInAttesaIntegrazioneTest {
         assertTotale(optA, 1);
         assertEquals("RITIRATO", dati.esitoContatto(ritirato));
         come(optA).get("/api/avvisi")
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$[?(@.tipo == 'CONTATTO_RITIRATO' && @.contattoId == '" + ritirato + "')]",
-                        hasSize(1)));
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$[?(@.tipo == 'CONTATTO_RITIRATO' && @.contattoId == '" + ritirato + "')]",
+                hasSize(1)));
 
         rispondi(come(optA), ritirato, true).andExpect(status().isConflict());
 
         assertTotale(optA, 1);
         assertEquals("RITIRATO", dati.esitoContatto(ritirato), "la risposta tardiva non registra nulla");
         come(optA).get("/api/avvisi")
-                .andExpect(jsonPath("$[?(@.tipo == 'RISPOSTA_TARDIVA' && @.contattoId == '" + ritirato + "')]",
-                        hasSize(1)));
+            .andExpect(jsonPath("$[?(@.tipo == 'RISPOSTA_TARDIVA' && @.contattoId == '" + ritirato + "')]",
+                hasSize(1)));
     }
 
     @Test
@@ -272,13 +272,13 @@ class ContatoreDisponibilitaInAttesaIntegrazioneTest {
         assertTotale(optA, 2);
 
         come(titolare).post("/api/richieste/{id}/annullamento", "{\"motivo\": \"Motivo sintetico\"}",
-                richiestaDelContatto.get(chiuso)).andExpect(status().isOk());
+            richiestaDelContatto.get(chiuso)).andExpect(status().isOk());
 
         assertTotale(optA, 1);
         assertEquals("RITIRATO", dati.esitoContatto(chiuso), "l'annullamento ritira il contatto in attesa");
         come(optA).get("/api/contatti-disponibilita/{id}", chiuso)
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.rispondibile").value(false));
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.rispondibile").value(false));
     }
 
     @Test
@@ -292,13 +292,13 @@ class ContatoreDisponibilitaInAttesaIntegrazioneTest {
         rispondi(come(optA), risposto, true).andExpect(status().isOk());
         ritira(ritirato);
         come(titolare).post("/api/richieste/{id}/annullamento", "{\"motivo\": \"Motivo sintetico\"}",
-                richiestaDelContatto.get(annullato)).andExpect(status().isOk());
+            richiestaDelContatto.get(annullato)).andExpect(status().isOk());
 
         assertTotale(optA, 0);
         come(optA).get("/api/contatti-disponibilita?ids={ids}", risposto + "," + ritirato + "," + annullato)
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$", hasSize(3)))
-                .andExpect(jsonPath("$[?(@.rispondibile == true)]", hasSize(0)));
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$", hasSize(3)))
+            .andExpect(jsonPath("$[?(@.rispondibile == true)]", hasSize(0)));
     }
 
     // ------------------------------------------------------------------ AC4
@@ -310,14 +310,14 @@ class ContatoreDisponibilitaInAttesaIntegrazioneTest {
         UUID altrui = contattoPer(optB);
 
         come(optA).get("/api/avvisi")
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$[?(@.contattoId == '" + altrui + "')]", hasSize(0)));
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$[?(@.contattoId == '" + altrui + "')]", hasSize(0)));
         come(optA).get("/api/contatti-disponibilita?ids={ids}", suo + "," + altrui)
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$", hasSize(1)))
-                .andExpect(jsonPath("$[0].contatto.id").value(suo.toString()))
-                .andExpect(jsonPath("$[0].contatto.erogatoreId").value(optA.toString()))
-                .andExpect(content().string(not(containsString(altrui.toString()))));
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$", hasSize(1)))
+            .andExpect(jsonPath("$[0].contatto.id").value(suo.toString()))
+            .andExpect(jsonPath("$[0].contatto.erogatoreId").value(optA.toString()))
+            .andExpect(content().string(not(containsString(altrui.toString()))));
         come(optA).get("/api/contatti-disponibilita/{id}", altrui).andExpect(status().isForbidden());
 
         assertTotale(optA, 1);
@@ -331,11 +331,11 @@ class ContatoreDisponibilitaInAttesaIntegrazioneTest {
 
         for (UUID estraneo : List.of(optB, optEstranea, titolare)) {
             come(estraneo).get("/api/contatti-disponibilita?ids={ids}", contatto)
-                    .andExpect(status().isOk())
-                    .andExpect(jsonPath("$", hasSize(0)));
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(0)));
             come(estraneo).get("/api/avvisi")
-                    .andExpect(status().isOk())
-                    .andExpect(jsonPath("$[?(@.contattoId == '" + contatto + "')]", hasSize(0)));
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.contattoId == '" + contatto + "')]", hasSize(0)));
             assertTotale(estraneo, 0);
         }
         come(banco).get("/api/contatti-disponibilita?ids={ids}", contatto).andExpect(status().isForbidden());
@@ -360,17 +360,17 @@ class ContatoreDisponibilitaInAttesaIntegrazioneTest {
     }
 
     @Test
-    @DisplayName("AC4 - con un contatto già in attesa un secondo interpello riceve 409 e non crea contatti")
+    @DisplayName("AC4 - con un contatto già in attesa un secondo interpello riceve 409 generico e non crea contatti")
     void ac4_unSecondoInterpelloConUnContattoInAttesaEConflitto() throws Exception {
         UUID contatto = contattoPer(optA);
         UUID richiesta = richiestaDelContatto.get(contatto);
 
         for (UUID erogatore : List.of(optA, optB)) {
             come(banco).post("/api/richieste/{id}/contatti",
-                            "{\"erogatoreId\": \"" + erogatore + "\", \"ambito\": \"STESSO_COMUNE\"}", richiesta)
-                    .andExpect(status().isConflict())
-                    .andExpect(jsonPath("$.codice").value("CONFLICT"))
-                    .andExpect(jsonPath("$.messaggio").value(containsString("ancora in attesa di risposta")));
+                    "{\"erogatoreId\": \"" + erogatore + "\", \"ambito\": \"STESSO_COMUNE\"}", richiesta)
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.codice").value("CONFLICT"))
+                .andExpect(jsonPath("$.messaggio").value(containsString("in conflitto con i dati")));
         }
 
         assertEquals(1, dati.contatti(richiesta), "gli interpelli respinti non creano contatti");
@@ -414,12 +414,12 @@ class ContatoreDisponibilitaInAttesaIntegrazioneTest {
         String badge = tag(pagina, "contatore-disponibilita");
         String annuncio = tag(pagina, "attesa-disponibilita");
         assertAll("accessibilità del badge",
-                () -> assertTrue(scheda.contains("aria-describedby=\"attesa-disponibilita\""),
-                        "la scheda è descritta dal testo con il totale"),
-                () -> assertTrue(badge.contains("aria-hidden=\"true\""),
-                        "il numero visivo è nascosto ai lettori di schermo: il totale lo dà il testo"),
-                () -> assertTrue(annuncio.contains("role=\"status\""), "il totale è annunciato come stato"),
-                () -> assertTrue(annuncio.contains("sr-only"), "il testo è disponibile solo ai lettori di schermo"));
+            () -> assertTrue(scheda.contains("aria-describedby=\"attesa-disponibilita\""),
+                "la scheda è descritta dal testo con il totale"),
+            () -> assertTrue(badge.contains("aria-hidden=\"true\""),
+                "il numero visivo è nascosto ai lettori di schermo: il totale lo dà il testo"),
+            () -> assertTrue(annuncio.contains("role=\"status\""), "il totale è annunciato come stato"),
+            () -> assertTrue(annuncio.contains("sr-only"), "il testo è disponibile solo ai lettori di schermo"));
     }
 
     @Test
@@ -429,7 +429,7 @@ class ContatoreDisponibilitaInAttesaIntegrazioneTest {
 
         String scheda = schedaDisponibilita(pagina);
         String testoVisibile = scheda.replaceAll("<span[^>]*id=\"contatore-disponibilita\"[^>]*></span>", "")
-                .replaceAll("<[^>]+>", " ").replaceAll("\\s+", " ").trim();
+            .replaceAll("<[^>]+>", " ").replaceAll("\\s+", " ").trim();
         assertTrue(testoVisibile.endsWith("Richieste di disponibilità"), "nome della scheda: " + testoVisibile);
         assertFalse(pagina.contains(DESCRIZIONE_RISERVATA), "la pagina non contiene dati delle pratiche");
     }
@@ -456,26 +456,26 @@ class ContatoreDisponibilitaInAttesaIntegrazioneTest {
     /** L'OPT indicata invia una richiesta per la misura di prova e il Banco la prende in carico. */
     private UUID inviaEPrendiInCarico(UUID mittente) throws Exception {
         String invio = "{\"misuraId\": " + misuraId + ", \"tipoDestinatario\": \"PERSONA\","
-                + " \"comuneCodice\": \"napoli\", \"description\": \"" + DESCRIZIONE_RISERVATA + "\"}";
+            + " \"comuneCodice\": \"napoli\", \"description\": \"" + DESCRIZIONE_RISERVATA + "\"}";
         String creata = come(mittente).post("/api/richieste", invio)
-                .andExpect(status().isCreated())
-                .andReturn().getResponse().getContentAsString();
+            .andExpect(status().isCreated())
+            .andReturn().getResponse().getContentAsString();
         UUID id = UUID.fromString(JsonPath.read(creata, "$.id"));
 
         come(banco).post("/api/richieste/{id}/presa-in-carico", null, id)
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.stato").value("PRESA_IN_CARICO"));
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.stato").value("PRESA_IN_CARICO"));
         return id;
     }
 
     /** Il Banco chiede la disponibilità all'erogatore, candidato nello stesso comune della richiesta. */
     private UUID interpella(UUID richiesta, UUID erogatore) throws Exception {
         String creato = come(banco)
-                .post("/api/richieste/{id}/contatti",
-                        "{\"erogatoreId\": \"" + erogatore + "\", \"ambito\": \"STESSO_COMUNE\"}", richiesta)
-                .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.esito").value("IN_ATTESA"))
-                .andReturn().getResponse().getContentAsString();
+            .post("/api/richieste/{id}/contatti",
+                "{\"erogatoreId\": \"" + erogatore + "\", \"ambito\": \"STESSO_COMUNE\"}", richiesta)
+            .andExpect(status().isCreated())
+            .andExpect(jsonPath("$.esito").value("IN_ATTESA"))
+            .andReturn().getResponse().getContentAsString();
         return UUID.fromString(JsonPath.read(creato, "$.id"));
     }
 
@@ -489,19 +489,19 @@ class ContatoreDisponibilitaInAttesaIntegrazioneTest {
 
     private void ritira(UUID contatto) throws Exception {
         come(banco).post("/api/richieste/{id}/contatti/{contatto}/ritiro", null,
-                richiestaDelContatto.get(contatto), contatto).andExpect(status().isOk());
+            richiestaDelContatto.get(contatto), contatto).andExpect(status().isOk());
     }
 
     private static ResultActions rispondi(SessioneDiProva sessione, UUID contatto, boolean disponibile)
-            throws Exception {
+        throws Exception {
         return sessione.post(
-                "/api/contatti-disponibilita/{id}/risposta", "{\"disponibile\": " + disponibile + "}", contatto);
+            "/api/contatti-disponibilita/{id}/risposta", "{\"disponibile\": " + disponibile + "}", contatto);
     }
 
     private String paginaOpt(UUID opt) throws Exception {
         return come(opt).get("/opt/dashboard")
-                .andExpect(status().isOk())
-                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+            .andExpect(status().isOk())
+            .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
     }
 
     /** Intera scheda «Richieste di disponibilità», dal tag di apertura del pulsante alla sua chiusura. */
@@ -528,16 +528,16 @@ class ContatoreDisponibilitaInAttesaIntegrazioneTest {
     private int totaleInAttesa(UUID opt) throws Exception {
         SessioneDiProva sessione = come(opt);
         String avvisi = sessione.get("/api/avvisi")
-                .andExpect(status().isOk())
-                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+            .andExpect(status().isOk())
+            .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
         List<String> contatti = JsonPath.read(avvisi, "$[?(@.tipo == 'RICHIESTA_DISPONIBILITA')].contattoId");
         List<String> unici = contatti.stream().distinct().toList();
         if (unici.isEmpty()) {
             return 0;
         }
         String dettagli = sessione.get("/api/contatti-disponibilita?ids={ids}", String.join(",", unici))
-                .andExpect(status().isOk())
-                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+            .andExpect(status().isOk())
+            .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
         List<Object> rispondibili = JsonPath.read(dettagli, "$[?(@.rispondibile == true)]");
         return rispondibili.size();
     }
@@ -545,24 +545,24 @@ class ContatoreDisponibilitaInAttesaIntegrazioneTest {
     /** Contatti dell'account ancora in attesa, come registrati su PostgreSQL. */
     private int inAttesaSuPostgres(UUID opt) {
         return jdbc.queryForObject(
-                "select count(*) from richieste_contatti_disponibilita where erogatore_id = ? and esito = 'IN_ATTESA'",
-                Integer.class, opt);
+            "select count(*) from richieste_contatti_disponibilita where erogatore_id = ? and esito = 'IN_ATTESA'",
+            Integer.class, opt);
     }
 
     /** Due verifiche distinte: il totale mostrato dalle API e quello registrato su PostgreSQL. */
     private void assertTotale(UUID opt, int atteso) throws Exception {
         assertAll("totale della OPT",
-                () -> assertEquals(atteso, totaleInAttesa(opt), "totale calcolato da avvisi e letture dei contatti"),
-                () -> assertEquals(atteso, inAttesaSuPostgres(opt), "contatti in attesa su PostgreSQL"));
+            () -> assertEquals(atteso, totaleInAttesa(opt), "totale calcolato da avvisi e letture dei contatti"),
+            () -> assertEquals(atteso, inAttesaSuPostgres(opt), "contatti in attesa su PostgreSQL"));
     }
 
     /** Avvisi di richiesta di disponibilità che l'account vede per il contatto. */
     private int avvisiDiDisponibilita(UUID opt, UUID contatto) throws Exception {
         String avvisi = come(opt).get("/api/avvisi")
-                .andExpect(status().isOk())
-                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+            .andExpect(status().isOk())
+            .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
         List<Object> trovati = JsonPath.read(avvisi,
-                "$[?(@.tipo == 'RICHIESTA_DISPONIBILITA' && @.contattoId == '" + contatto + "')]");
+            "$[?(@.tipo == 'RICHIESTA_DISPONIBILITA' && @.contattoId == '" + contatto + "')]");
         return trovati.size();
     }
 }
