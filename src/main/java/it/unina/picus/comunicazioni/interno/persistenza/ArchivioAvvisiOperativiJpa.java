@@ -185,7 +185,7 @@ class ArchivioAvvisiOperativiJpa implements ArchivioAvvisi, ArchivioNotifiche, A
                 select gen_random_uuid(), destinatario, :tipo, :istante, :comunicazione
                   from unnest(:destinatari) destinatario
                 on conflict (comunicazione_id, destinatario_id) where comunicazione_id is not null
-                do update set letta_il = null, registrato_il = excluded.registrato_il
+                do update set letta_il = null, registrato_il = excluded.registrato_il, da_inviare = true
                 """).setParameter("tipo", tipo.name()).setParameter("istante", istante)
                 .setParameter("comunicazione", comunicazioneId).setParameter("destinatari", comeArray(destinatari))
                 .executeUpdate();

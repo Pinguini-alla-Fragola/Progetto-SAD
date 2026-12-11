@@ -11,8 +11,8 @@ import com.getcapacitor.BridgeActivity;
 
 /**
  * Apre PICUS nella WebView di Capacitor e aggiunge quello che il sito da solo non può fare:
- * passkey, download dei file, tasto Indietro, avviso di una nuova versione dell'app e salvataggio dei cookie quando
- * l'app va in secondo piano.
+ * passkey, download dei file, tasto Indietro, avviso di una nuova versione dell'app, salvataggio dei cookie quando
+ * l'app va in secondo piano e notifiche sul telefono ({@link NotifichePicus}).
  */
 public class MainActivity extends BridgeActivity {
 
@@ -20,6 +20,7 @@ public class MainActivity extends BridgeActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        registerPlugin(NotifichePicus.class);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
         if (getBridge() == null) {

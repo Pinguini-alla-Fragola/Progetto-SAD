@@ -66,6 +66,9 @@ services:
       PICUS_REGISTRO_CONSERVAZIONE_MESI:
       # Impronte SHA-256 della chiave dell'app Android (app/mobile): la collegano al sito e abilitano le sue passkey.
       PICUS_APP_ANDROID_IMPRONTE:
+      # Percorso, dentro il container, della chiave dell'account di servizio Firebase per le notifiche push dell'app
+      # Android (file segreto, leggibile dall'utente 10001, montato in sola lettura). Vuota: PICUS si avvia senza push.
+      PICUS_FIREBASE_CREDENZIALI:
       # Oscuramento dei dati personali nelle descrizioni delle richieste, attivabile dal Banco in «Privacy dei dati».
       # Se è attivo e il servizio manca (profilo oscuramento spento o modello in caricamento) la descrizione non è
       # compilabile e un invio con descrizione riceve 503; PICUS si avvia comunque.

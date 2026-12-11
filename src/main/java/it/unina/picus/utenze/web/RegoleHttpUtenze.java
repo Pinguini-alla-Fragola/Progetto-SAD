@@ -48,6 +48,8 @@ class RegoleHttpUtenze implements RegoleHttpModulo {
                 .requestMatchers("/api/utenze/rubrica", "/api/utenze/account").hasRole("BANCO")
                 // Tema dell'interfaccia: ogni account legge e cambia solo il proprio
                 .requestMatchers("/api/account/tema").hasAnyRole("BANCO", "OPT", "OPERATORE")
+                // Notifiche dell'app sul dispositivo connesso della sessione
+                .requestMatchers("/api/account/dispositivo/notifiche").hasAnyRole("BANCO", "OPT", "OPERATORE")
                 // Manuale e informative del menu Aiuto: solo lettura, per ogni ruolo
                 .requestMatchers(HttpMethod.GET, "/aiuto/*").hasAnyRole("BANCO", "OPT", "OPERATORE")
                 // Profilo dell'OPT autenticata: sede, referente e foto
