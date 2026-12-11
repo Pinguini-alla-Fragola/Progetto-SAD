@@ -262,7 +262,7 @@ class Release:
             self.prepare(db, runtime)
             self.apply_migrations(db, runtime)
             self.compose("run", "-d", "--no-deps", "--name", app, "-p", "127.0.0.1:18083:8080",
-                         "-e", "PICUS_MAIL_HOST=", "-e", "SPRING_MAIL_HOST=",
+                         "-e", "PICUS_MAIL_HOST=", "-e", "SPRING_MAIL_HOST=", "-e", "PICUS_FIREBASE_CREDENZIALI=",
                          "picus-webapp", runtime=runtime)
             self.run("timeout", "180", "sh", "-c",
                      'until curl -fsS --max-time 2 http://127.0.0.1:18083/actuator/health >/dev/null 2>&1; do sleep 2; done',
