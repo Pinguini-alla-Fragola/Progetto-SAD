@@ -13,8 +13,16 @@ import it.unina.picus.comunicazioni.api.AvvisiOperativiApi;
 import it.unina.picus.comunicazioni.api.AvvisiOperativiApi.EventoTrattativa;
 import it.unina.picus.comunicazioni.api.RiferimentoPratica;
 import it.unina.picus.richieste.api.ConflittoRichiestaException;
+import it.unina.picus.richieste.api.DatiRichiestaNonValidiException;
 import it.unina.picus.richieste.api.ProposteAppuntamentoApi;
+import it.unina.picus.richieste.api.ProposteAppuntamentoApi.Modalita;
+import it.unina.picus.richieste.api.ProposteAppuntamentoApi.NuovaProposta;
+import it.unina.picus.richieste.api.ProposteAppuntamentoApi.Parte;
+import it.unina.picus.richieste.api.ProposteAppuntamentoApi.Proposta;
+import it.unina.picus.richieste.api.ProposteAppuntamentoApi.Trattativa;
 import it.unina.picus.richieste.api.RisorsaRichiesteNonTrovataException;
+import it.unina.picus.richieste.interno.dominio.ImpostazioniPrivacyRepository;
+import it.unina.picus.richieste.interno.dominio.PreferenzeProposta;
 import it.unina.picus.richieste.interno.dominio.PropostaAppuntamento;
 import it.unina.picus.richieste.interno.dominio.ProposteRepository;
 import it.unina.picus.richieste.interno.dominio.RegoleAccessoRichiesta;
@@ -28,16 +36,21 @@ import it.unina.picus.utenze.api.IdentitaAutenticata;
  * Scambio di proposte di appuntamento (#398, #399). Ogni comando blocca la richiesta, così le risposte contemporanee
  * si ordinano e la seconda trova la proposta già cambiata; la notifica all'altra parte si registra nella stessa
  * transazione. Lo stato della richiesta non cambia: la conferma resta il comando del Banco di #52.
+ *
+ * <p>Le proposte arrivano da {@link ProposteConOscuramento}, che oscura le preferenze prima di registrarle: per
+ * questo il servizio non implementa {@link ProposteAppuntamentoApi} e il comando che registra è visibile solo nel
+ * package.</p>
  */
 @Service
 @Transactional(readOnly = true)
-class ServizioProposteAppuntamento implements ProposteAppuntamentoApi {
+class ServizioProposteAppuntamento {
     private final RichiestaRepository richieste;
     private final ProposteRepository proposte;
     private final RicercaErogatoriApi abilitazioni;
     private final ProiezioniRichiesta proiezioni;
     private final AvvisiOperativiApi avvisi;
     private final SegnaliRichieste segnali;
+    private final ImpostazioniPrivacyRepository impostazioniPrivacy;
     private final Clock clock;
 
     /**
@@ -49,21 +62,25 @@ class ServizioProposteAppuntamento implements ProposteAppuntamentoApi {
      * @param catalogo nomi delle misure riportati nelle notifiche
      * @param avvisi notifiche all'altra parte
      * @param segnali segnali di aggiornamento per i browser collegati
+     * @param impostazioniPrivacy impostazione dell'oscuramento, ricontrollata prima di salvare preferenze in chiaro
      * @param clock istante delle proposte e degli assensi
      */
     public ServizioProposteAppuntamento(RichiestaRepository richieste, ProposteRepository proposte,
             RicercaErogatoriApi abilitazioni, ConsultazioneCatalogoApi catalogo, AvvisiOperativiApi avvisi,
-            SegnaliRichieste segnali, Clock clock) {
+            SegnaliRichieste segnali, ImpostazioniPrivacyRepository impostazioniPrivacy, Clock clock) {
         this.richieste = richieste;
         this.proposte = proposte;
         this.abilitazioni = abilitazioni;
         this.proiezioni = new ProiezioniRichiesta(catalogo);
         this.avvisi = avvisi;
         this.segnali = segnali;
+        this.impostazioniPrivacy = impostazioniPrivacy;
         this.clock = clock;
     }
 
-    @Override
+    /**
+     * @see ProposteAppuntamentoApi#consulta
+     */
     public Trattativa consulta(IdentitaAutenticata attore, UUID richiestaId) {
         RegoleAccessoRichiesta.verificaRuoloTrattativa(attore);
         RichiestaDiMisura richiesta = richieste.cercaPerId(richiestaId)
@@ -85,15 +102,53 @@ class ServizioProposteAppuntamento implements ProposteAppuntamentoApi {
         return vista(richiesta, RegoleAccessoRichiesta.parteNellaTrattativa(attore, richiesta.soggetti()));
     }
 
-    @Override
+    /**
+     * Controlla, senza registrare nulla, che l'attore possa proporre e che i campi siano validi, con le preferenze
+     * controllate nella sola forma: le preferenze di una proposta non ammessa non arrivano all'oscuramento.
+     *
+     * @param attore identità verificata del Banco o dell'erogatore assegnato
+     * @param richiestaId richiesta In programmazione
+     * @param proposta dati della proposta
+     * @throws SecurityException se l'attore non è il Banco né l'erogatore assegnato
+     * @throws RisorsaRichiesteNonTrovataException se la richiesta non esiste
+     * @throws ConflittoRichiestaException se la richiesta non è In programmazione
+     * @throws DatiRichiestaNonValidiException se un campo non è valido
+     */
+    void verificaProposta(IdentitaAutenticata attore, UUID richiestaId, NuovaProposta proposta) {
+        RegoleAccessoRichiesta.verificaRuoloTrattativa(attore);
+        RichiestaDiMisura richiesta = richieste.cercaPerId(richiestaId)
+                .orElseThrow(RisorsaRichiesteNonTrovataException::new);
+        RegoleAccessoRichiesta.parteNellaTrattativa(attore, richiesta.soggetti());
+        richiesta.verificaTrattativaAperta();
+        ValidazioneProposta.valida(proposta, PreferenzeProposta.daOscurare(proposta == null ? null
+                : proposta.preferenze()), modalita(richiesta), clock.instant());
+    }
+
+    /**
+     * Invia una proposta che sostituisce quella corrente e la notifica all'altra parte.
+     *
+     * @param attore identità verificata del Banco o dell'erogatore assegnato
+     * @param richiestaId richiesta In programmazione
+     * @param proposta dati della proposta e revisione dello scambio vista dall'attore
+     * @param preferenze preferenze da registrare: scritte o già oscurate
+     * @param daRicontrollare {@code true} se le preferenze sono in chiaro perché l'oscuramento era disattivato: se
+     *                        nel frattempo è stato riattivato, non si registra nulla
+     * @return scambio aggiornato
+     * @throws OscuramentoRiattivatoException se le preferenze in chiaro andrebbero ora oscurate
+     * @see ProposteAppuntamentoApi#proponi
+     */
     @Transactional
-    public Trattativa proponi(IdentitaAutenticata attore, UUID richiestaId, NuovaProposta proposta) {
+    Trattativa proponi(IdentitaAutenticata attore, UUID richiestaId, NuovaProposta proposta,
+            PreferenzeProposta preferenze, boolean daRicontrollare) {
         RegoleAccessoRichiesta.verificaRuoloTrattativa(attore);
         RichiestaDiMisura richiesta = blocca(richiestaId);
         Parte parte = RegoleAccessoRichiesta.parteNellaTrattativa(attore, richiesta.soggetti());
         richiesta.verificaTrattativaAperta();
         Instant ora = clock.instant();
-        PropostaAppuntamento.Dati dati = ValidazioneProposta.valida(proposta, modalita(richiesta), ora);
+        PropostaAppuntamento.Dati dati = ValidazioneProposta.valida(proposta, preferenze, modalita(richiesta), ora);
+        if (daRicontrollare && impostazioniPrivacy.bloccaPerRegistrazione().oscuramentoAttivo()) {
+            throw new OscuramentoRiattivatoException();
+        }
         if (dati.modalita() == Modalita.A_DISTANZA && !abilitazioni.bloccaAbilitazioneADistanza(richiesta.misuraId())) {
             throw new ConflittoRichiestaException("L'abilitazione della misura impedisce l'appuntamento a distanza");
         }
@@ -103,7 +158,9 @@ class ServizioProposteAppuntamento implements ProposteAppuntamentoApi {
         return vista(richiesta, parte);
     }
 
-    @Override
+    /**
+     * @see ProposteAppuntamentoApi#assenti
+     */
     @Transactional
     public Trattativa assenti(IdentitaAutenticata attore, UUID richiestaId, int numero) {
         RegoleAccessoRichiesta.verificaRuoloTrattativa(attore);
