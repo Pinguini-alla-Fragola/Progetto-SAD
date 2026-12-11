@@ -143,7 +143,7 @@ function paginaScheda(t, tipo, risposte) {
  * secondo: sono i soli che si aprono.
  */
 const modulo = (tipo, campi = {}) => ({ tipo, trimestre: TERZO, anagrafica: null, inquadramento: null, inviata: null,
-    rettifica: CHIUSA, ultimoConcluso: TERZO, inviati: [SECONDO], ...campi });
+    rettifica: CHIUSA, ultimoConcluso: TERZO, primo: { anno: 2000, numero: 1 }, inviati: [SECONDO], ...campi });
 /** Il pulsante di un trimestre, da 1 a 4. */
 const pulsante = (pagina, numero) => pagina.nodo('periodo').querySelector(`[data-trimestre="${numero}"]`);
 /** Anno e trimestre scelti nel selettore, come «2026-3». */
@@ -405,6 +405,24 @@ test('si compila solo l’ultimo trimestre concluso: quelli prima si aprono solo
     assert.equal(pagina.nodo('scheda-titolo').textContent, 'Conteggi del 4º trimestre 2025');
     assert.equal(periodoScelto(pagina), '2025-4');
     assert.equal(pulsante(pagina, 3).disabled, true, 'nel 2025 si apre solo il trimestre inviato');
+});
+
+test('con le rettifiche aperte si apre anche un trimestre passato mai inviato, per recuperarlo', async t => {
+    const APERTA = { stato: 'APERTA', scadenza: null, aperta: true };
+    const pagina = paginaScheda(t, 'OPT', {
+        GET: url => Response.json(modulo('OPT', {
+            rettifica: APERTA, primo: { anno: 2025, numero: 1 },
+            ...(url.includes('trimestre=1') ? { trimestre: { anno: 2026, numero: 1 } } : {})
+        }))
+    });
+    await pagina.mostra();
+    assert.deepEqual(pagina.nodo('periodo-anno').children.map(voce => voce.value), ['2026', '2025']);
+    assert.equal(pulsante(pagina, 1).disabled, false, 'il trimestre saltato si recupera');
+    assert.equal(pulsante(pagina, 4).disabled, true, 'il trimestre in corso no');
+    await pulsante(pagina, 1).dispatch('click');
+    await attendi();
+    assert.equal(pagina.chiamate.at(-1).url, `${SCHEDE}/modulo?anno=2026&trimestre=1`);
+    assert.equal(periodoScelto(pagina), '2026-1');
 });
 
 test('un invio da un altro dispositivo si vede da solo, ma i numeri che si stanno scrivendo non si toccano', async t => {

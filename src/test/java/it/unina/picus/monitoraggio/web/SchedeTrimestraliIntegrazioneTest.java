@@ -181,8 +181,8 @@ class SchedeTrimestraliIntegrazioneTest {
     @DisplayName("Un trimestre precedente all'ultimo concluso non si compila: niente modulo né invio se non è stato "
             + "inviato, mentre quello già inviato si riapre")
     void trimestrePrecedenteNonSiCompila() throws Exception {
-        String nonCompilabile = "Si compila solo il trimestre appena concluso: i trimestri precedenti non si possono "
-                + "più inviare.";
+        String nonCompilabile = "Si compila solo il trimestre appena concluso: i trimestri precedenti si inviano solo "
+                + "mentre il Banco tiene aperte le rettifiche.";
         UUID inviata = invia(marco, 2026, 2, schedaOperatore(24));
         calendario.dopo(2026, 3);
 
@@ -204,6 +204,29 @@ class SchedeTrimestraliIntegrazioneTest {
                 .andExpect(jsonPath("$.trimestre.numero").value(3))
                 .andExpect(jsonPath("$.inviati[0].numero").value(2));
         assertThat(jdbc.queryForObject("select count(*) from monitoraggio_schede", Integer.class)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Con le rettifiche aperte per il suo tipo di scheda si recupera un trimestre passato rimasto senza "
+            + "scheda; il trimestre in corso resta chiuso")
+    void trimestrePassatoSiRecuperaConLeRettificheAperte() throws Exception {
+        calendario.dopo(2026, 3);
+        apriRettifiche("/api/monitoraggio/configurazione-schede");
+
+        come(marco, get(SCHEDE + "/modulo").param("anno", "2026").param("trimestre", "1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.inviata").doesNotExist())
+                .andExpect(jsonPath("$.rettifica.aperta").value(true))
+                .andExpect(jsonPath("$.primo.anno").value(Trimestre.ANNO_MINIMO));
+        come(marco, json(post(SCHEDE).param("anno", "2026").param("trimestre", "1"), schedaOperatore(24)))
+                .andExpect(status().isCreated());
+        assertThat(jdbc.queryForObject("select anno * 10 + trimestre from monitoraggio_schede", Integer.class))
+                .isEqualTo(20261);
+        come(optA, json(post(SCHEDE).param("anno", "2026").param("trimestre", "1"), ATTIVITA_OPT))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.campi.trimestre").isString());
+        come(marco, json(post(SCHEDE).param("anno", "2026").param("trimestre", "4"), schedaOperatore(24)))
+                .andExpect(status().isBadRequest());
     }
 
     @Test

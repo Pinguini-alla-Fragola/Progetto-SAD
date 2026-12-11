@@ -40,6 +40,17 @@ test('si aprono solo l’ultimo trimestre concluso e quelli già inviati, raggru
     assert.deepEqual(periodiApribili({ anno: 2026, numero: 3 }).anni, [2026]);
 });
 
+test('con le rettifiche aperte si recuperano i trimestri passati senza scheda, mai quello in corso', () => {
+    const periodi = periodiApribili({ anno: 2026, numero: 3 }, [{ anno: 2026, numero: 1 }], { anno: 2024, numero: 1 });
+    assert.deepEqual(periodi.anni, [2026, 2025, 2024]);
+    assert.ok(periodi.apribile({ anno: 2026, numero: 2 }), 'il trimestre saltato si recupera');
+    assert.ok(periodi.apribile({ anno: 2024, numero: 1 }));
+    assert.ok(!periodi.apribile({ anno: 2023, numero: 4 }), 'prima del primo trimestre rendicontabile no');
+    assert.ok(!periodi.apribile({ anno: 2026, numero: 4 }), 'il trimestre in corso no');
+    assert.ok(!periodi.inviato({ anno: 2026, numero: 2 }));
+    assert.deepEqual(periodi.nellAnno(2025, 2), { anno: 2025, numero: 2 });
+});
+
 test('gli interi si leggono anche con il punto delle migliaia; il resto non è un intero', () => {
     assert.equal(leggiIntero(''), null);
     assert.equal(leggiIntero('  '), null);
