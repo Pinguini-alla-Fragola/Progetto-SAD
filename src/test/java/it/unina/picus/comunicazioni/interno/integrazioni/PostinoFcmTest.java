@@ -43,9 +43,10 @@ import tools.jackson.databind.json.JsonMapper;
 
 /*
 Invio con l'API HTTP v1 di Firebase Cloud Messaging contro un server locale che fa da Google (token OAuth e invio).
-Tecniche: classi di equivalenza sulle risposte di Firebase (200, token sconosciuto 404 e UNREGISTERED, token non
-valido 400, altri 400, 401, 5xx, rete giù) e sul file della chiave; verifica della firma del JWT con la chiave
-pubblica; riuso del token di accesso fino a poco prima della scadenza.
+Tecniche: classi di equivalenza sulle risposte di Firebase (200, errorCode UNREGISTERED, INVALID_ARGUMENT sul token,
+404 e 400 generici, 401, 5xx, rete giù) e sul file della chiave (valido, non JSON, troncato, vuoto, altri campi);
+valori limite sul TTL (residuo, scaduto); verifica della firma del JWT con la chiave pubblica; riuso del token di
+accesso fino a poco prima della scadenza.
 */
 @Tag("unit")
 @DisplayName("Invio degli avvisi con Firebase Cloud Messaging")
@@ -55,7 +56,8 @@ class PostinoFcmTest {
     private static final JsonMapper JSON = JsonMapper.builder().build();
     private static final AvvisoDispositivo AVVISO = new AvvisoDispositivo(
             UUID.fromString("00000000-0000-0000-0000-00000000aaaa"), "Accordo confermato", AvvisoDispositivo.TESTO_GENERICO,
-            "/richieste/00000000-0000-0000-0000-0000000000a1");
+            "/richieste/00000000-0000-0000-0000-0000000000a1", ORA.plusSeconds(3540));
+    private static final String FCM_ERRORE = "type.googleapis.com/google.firebase.fcm.v1.FcmError";
 
     @TempDir
     Path cartella;
@@ -103,6 +105,7 @@ class PostinoFcmTest {
         assertThat(messaggio.path("data").path("indirizzo").asString()).isEqualTo(AVVISO.indirizzo());
         assertThat(messaggio.path("data").path("notifica").asString()).isEqualTo(AVVISO.notificaId().toString());
         assertThat(messaggio.path("android").path("priority").asString()).isEqualTo("HIGH");
+        assertThat(messaggio.path("android").path("ttl").asString()).isEqualTo("3540s");
         assertThat(messaggio.path("android").path("notification").path("channel_id").asString())
                 .isEqualTo(PostinoFcm.CANALE);
         assertThat(messaggio.path("android").path("notification").path("tag").asString())
@@ -152,17 +155,37 @@ class PostinoFcmTest {
     }
 
     @Test
-    @DisplayName("Un token che Firebase non riconosce più si segnala, gli altri errori no")
+    @DisplayName("Il TTL dell'avviso è la validità residua, mai negativa")
+    void ttl() {
+        assertThat(PostinoFcm.ttl(AVVISO, ORA)).isEqualTo("3540s");
+        assertThat(PostinoFcm.ttl(AVVISO, ORA.plusSeconds(3539))).isEqualTo("1s");
+        assertThat(PostinoFcm.ttl(AVVISO, ORA.plusSeconds(3600))).isEqualTo("0s");
+    }
+
+    @Test
+    @DisplayName("Solo il codice d'errore di FCM sul token lo fa dimenticare: UNREGISTERED o token non valido")
+    void tokenNonValido() throws Exception {
+        PostinoFcm postino = postino();
+
+        assertThat(esito(postino, 404, erroreFcm(404, "NOT_FOUND", "Requested entity was not found.", "UNREGISTERED")))
+                .isEqualTo(EsitoInvio.TOKEN_NON_VALIDO);
+        assertThat(esito(postino, 400, erroreFcm(400, "INVALID_ARGUMENT",
+                "The registration token is not a valid FCM registration token", "INVALID_ARGUMENT")))
+                .isEqualTo(EsitoInvio.TOKEN_NON_VALIDO);
+    }
+
+    @Test
+    @DisplayName("Un 404 o un 400 senza errore specifico sul token non lo fanno dimenticare")
     void esitiDegliErrori() throws Exception {
         PostinoFcm postino = postino();
 
-        assertThat(esito(postino, 404, "{\"error\":{\"status\":\"NOT_FOUND\"}}")).isEqualTo(EsitoInvio.TOKEN_NON_VALIDO);
-        assertThat(esito(postino, 400, "{\"error\":{\"details\":[{\"errorCode\":\"UNREGISTERED\"}]}}"))
-                .isEqualTo(EsitoInvio.TOKEN_NON_VALIDO);
-        assertThat(esito(postino, 400, "{\"error\":{\"message\":\"The registration token is not a valid FCM "
-                + "registration token\"}}")).isEqualTo(EsitoInvio.TOKEN_NON_VALIDO);
-        assertThat(esito(postino, 400, "{\"error\":{\"message\":\"Invalid JSON payload\"}}"))
+        assertThat(esito(postino, 404, "{\"error\":{\"code\":404,\"status\":\"NOT_FOUND\"}}"))
                 .isEqualTo(EsitoInvio.NON_RIUSCITO);
+        assertThat(esito(postino, 404, "Not Found")).isEqualTo(EsitoInvio.NON_RIUSCITO);
+        assertThat(esito(postino, 400, erroreFcm(400, "INVALID_ARGUMENT", "Invalid JSON payload received.",
+                "INVALID_ARGUMENT"))).isEqualTo(EsitoInvio.NON_RIUSCITO);
+        assertThat(esito(postino, 400, "{\"error\":{\"message\":\"The registration token is not a valid FCM "
+                + "registration token\"}}")).isEqualTo(EsitoInvio.NON_RIUSCITO);
         assertThat(esito(postino, 503, "{}")).isEqualTo(EsitoInvio.NON_RIUSCITO);
         assertThat(esito(postino, 429, "{}")).isEqualTo(EsitoInvio.NON_RIUSCITO);
     }
@@ -203,6 +226,14 @@ class PostinoFcmTest {
         assertThatThrownBy(() -> CredenzialiFirebase.leggi(senzaChiave, JSON))
                 .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("private_key");
 
+        for (String contenuto : List.of("{\"type\":\"service_account\",\"project_id\":", "non è json", "", "[]")) {
+            Path rotto = cartella.resolve("rotto.json");
+            Files.writeString(rotto, contenuto);
+            assertThatThrownBy(() -> CredenzialiFirebase.leggi(rotto, JSON))
+                    .as("contenuto [%s]", contenuto).isInstanceOf(IllegalArgumentException.class)
+                    .hasMessageNotContaining("service_account");
+        }
+
         Path chiaveRotta = cartella.resolve("chiave-rotta.json");
         Files.writeString(chiaveRotta, Files.readString(chiave()).replaceFirst("MII", "XXX"));
         assertThatThrownBy(() -> CredenzialiFirebase.leggi(chiaveRotta, JSON))
@@ -210,7 +241,7 @@ class PostinoFcmTest {
     }
 
     @Test
-    @DisplayName("Senza chiave, o con una chiave che non si legge, PICUS parte e non invia")
+    @DisplayName("Senza chiave, o con una chiave che non si legge o è JSON troncato, PICUS parte e non invia")
     void configurazione() throws Exception {
         var configurazione = new ConfigurazioneNotificheDispositivi();
         Clock clock = Clock.fixed(ORA, ZoneOffset.UTC);
@@ -218,9 +249,18 @@ class PostinoFcmTest {
         assertThat(configurazione.postinoNotifiche("", Duration.ofSeconds(1), clock)).isInstanceOf(PostinoSpento.class);
         assertThat(configurazione.postinoNotifiche(cartella.resolve("manca.json").toString(), Duration.ofSeconds(1),
                 clock)).isInstanceOf(PostinoSpento.class);
+        Path troncata = cartella.resolve("troncata.json");
+        Files.writeString(troncata, Files.readString(chiave()).substring(0, 40));
+        assertThat(configurazione.postinoNotifiche(troncata.toString(), Duration.ofSeconds(1), clock))
+                .isInstanceOf(PostinoSpento.class);
         assertThat(configurazione.postinoNotifiche(chiave().toString(), Duration.ofSeconds(1), clock))
                 .isInstanceOf(PostinoFcm.class);
         assertThat(new PostinoSpento().invia("tok", AVVISO)).isEqualTo(EsitoInvio.SIMULATO);
+    }
+
+    private static String erroreFcm(int codice, String stato, String messaggio, String codiceFcm) {
+        return JSON.writeValueAsString(Map.of("error", Map.of("code", codice, "status", stato, "message", messaggio,
+                "details", List.of(Map.of("@type", FCM_ERRORE, "errorCode", codiceFcm)))));
     }
 
     private EsitoInvio esito(PostinoFcm postino, int stato, String corpo) {

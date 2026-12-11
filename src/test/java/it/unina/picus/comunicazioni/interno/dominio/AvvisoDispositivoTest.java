@@ -3,6 +3,7 @@ package it.unina.picus.comunicazioni.interno.dominio;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.UUID;
 
@@ -25,6 +26,7 @@ pratica, comunicazione, trimestre) e sui ruoli.
 class AvvisoDispositivoTest {
 
     private static final Instant ORA = Instant.parse("2026-12-11T17:00:00Z");
+    private static final Duration VALIDITA = Duration.ofHours(1);
     private static final UUID RICHIESTA = UUID.fromString("00000000-0000-0000-0000-0000000000a1");
     private static final UUID CONTATTO = UUID.fromString("00000000-0000-0000-0000-0000000000c1");
     private static final UUID COMUNICAZIONE = UUID.fromString("00000000-0000-0000-0000-0000000000d1");
@@ -33,7 +35,7 @@ class AvvisoDispositivoTest {
     @EnumSource(value = TipoAvviso.class, mode = EnumSource.Mode.EXCLUDE, names = "RISPOSTA_TARDIVA")
     void ogniNotificaHaTitolo(TipoAvviso tipo) {
         AvvisoDispositivo avviso = AvvisoDispositivo.di(notifica(tipo, RICHIESTA, null, null, null, null),
-                RuoloUtente.OPT);
+                RuoloUtente.OPT, VALIDITA);
 
         assertThat(avviso.titolo()).isNotBlank().doesNotContain("Notifica");
         assertThat(avviso.testo()).isEqualTo(AvvisoDispositivo.TESTO_GENERICO);
@@ -45,7 +47,7 @@ class AvvisoDispositivoTest {
     void nonNotificabile() {
         var notifica = notifica(TipoAvviso.RISPOSTA_TARDIVA, RICHIESTA, CONTATTO, null, null, null);
 
-        assertThatThrownBy(() -> AvvisoDispositivo.di(notifica, RuoloUtente.OPT))
+        assertThatThrownBy(() -> AvvisoDispositivo.di(notifica, RuoloUtente.OPT, VALIDITA))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
@@ -54,7 +56,7 @@ class AvvisoDispositivoTest {
     void contatto() {
         var avviso = AvvisoDispositivo.di(
                 notifica(TipoAvviso.RICHIESTA_DISPONIBILITA, RICHIESTA, CONTATTO, null, null, null),
-                RuoloUtente.OPERATORE);
+                RuoloUtente.OPERATORE, VALIDITA);
 
         assertThat(avviso.titolo()).isEqualTo("Nuova richiesta di disponibilità");
         assertThat(avviso.indirizzo()).isEqualTo("/richieste/contatti/" + CONTATTO);
@@ -66,14 +68,14 @@ class AvvisoDispositivoTest {
         var proposta = notifica(TipoAvviso.PROPOSTA_APPUNTAMENTO, RICHIESTA, null, null, null, null);
         var accordo = notifica(TipoAvviso.ACCORDO_CONFERMATO, RICHIESTA, null, null, null, null);
 
-        assertThat(AvvisoDispositivo.di(proposta, RuoloUtente.BANCO).indirizzo())
+        assertThat(AvvisoDispositivo.di(proposta, RuoloUtente.BANCO, VALIDITA).indirizzo())
                 .isEqualTo("/richieste/" + RICHIESTA + "?da=coda");
-        assertThat(AvvisoDispositivo.di(proposta, RuoloUtente.OPT).indirizzo())
+        assertThat(AvvisoDispositivo.di(proposta, RuoloUtente.OPT, VALIDITA).indirizzo())
                 .isEqualTo("/richieste/" + RICHIESTA + "?da=assegnazioni");
-        assertThat(AvvisoDispositivo.di(accordo, RuoloUtente.OPERATORE).indirizzo())
+        assertThat(AvvisoDispositivo.di(accordo, RuoloUtente.OPERATORE, VALIDITA).indirizzo())
                 .isEqualTo("/richieste/" + RICHIESTA);
         assertThat(AvvisoDispositivo.di(
-                notifica(TipoAvviso.RICHIESTA_RIFIUTATA, RICHIESTA, null, null, null, null), RuoloUtente.OPT)
+                notifica(TipoAvviso.RICHIESTA_RIFIUTATA, RICHIESTA, null, null, null, null), RuoloUtente.OPT, VALIDITA)
                 .indirizzo()).isEqualTo("/richieste/" + RICHIESTA + "?da=mie");
     }
 
@@ -81,7 +83,7 @@ class AvvisoDispositivoTest {
     @DisplayName("Comunicazioni e promemoria aprono la pagina della comunicazione")
     void comunicazione() {
         var avviso = AvvisoDispositivo.di(
-                notifica(TipoAvviso.PROMEMORIA_RICEVUTO, null, null, COMUNICAZIONE, null, null), RuoloUtente.OPT);
+                notifica(TipoAvviso.PROMEMORIA_RICEVUTO, null, null, COMUNICAZIONE, null, null), RuoloUtente.OPT, VALIDITA);
 
         assertThat(avviso.titolo()).isEqualTo("Nuovo promemoria del Banco");
         assertThat(avviso.indirizzo()).isEqualTo("/comunicazioni/" + COMUNICAZIONE);
@@ -91,7 +93,7 @@ class AvvisoDispositivoTest {
     @DisplayName("Le schede complete aprono il monitoraggio sul trimestre della notifica")
     void schedeComplete() {
         var avviso = AvvisoDispositivo.di(
-                notifica(TipoAvviso.SCHEDE_TRIMESTRE_COMPLETE, null, null, null, 2026, 3), RuoloUtente.BANCO);
+                notifica(TipoAvviso.SCHEDE_TRIMESTRE_COMPLETE, null, null, null, 2026, 3), RuoloUtente.BANCO, VALIDITA);
 
         assertThat(avviso.indirizzo()).isEqualTo("/banco/dashboard?anno=2026&trimestre=3#rendicontazione");
     }
@@ -100,9 +102,10 @@ class AvvisoDispositivoTest {
     @DisplayName("Il testo del record non contiene dati oltre a tipo, pagina e identificativo")
     void soloRiferimenti() {
         var notifica = notifica(TipoAvviso.ACCORDO_CONFERMATO, RICHIESTA, null, null, null, null);
-        var avviso = AvvisoDispositivo.di(notifica, RuoloUtente.OPT);
+        var avviso = AvvisoDispositivo.di(notifica, RuoloUtente.OPT, VALIDITA);
 
         assertThat(avviso.notificaId()).isEqualTo(notifica.id());
+        assertThat(avviso.scadenza()).isEqualTo(ORA.plus(VALIDITA));
         assertThat(avviso.titolo() + avviso.testo() + avviso.indirizzo()).doesNotContain("Misura", "063049");
     }
 

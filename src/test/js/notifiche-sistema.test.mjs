@@ -7,8 +7,8 @@ import { API_DISPOSITIVO, MASSIMO_AVVISI_DESKTOP, collegaNotificheSistema, perco
 /*
 Notifiche del sistema nelle app (notifiche-sistema.js), con Capacitor, server e finestra finti.
 Tecniche: classi di equivalenza su dove gira la pagina (Android con e senza Firebase, desktop, browser), sul permesso
-(concesso, da chiedere, negato) e sugli indirizzi degli avvisi (interni, esterni, malformati); idempotenza della
-registrazione del token nella stessa sessione.
+(concesso, da chiedere, negato) e sugli indirizzi degli avvisi (interni, esterni, malformati); registrazione del
+token una volta per pagina e di nuovo dopo uscita e nuovo accesso nella stessa WebView.
 */
 
 const ORIGINE = 'https://demo.picus.test';
@@ -71,7 +71,7 @@ describe('percorsoInterno', () => {
 });
 
 describe('app Android', () => {
-    test('con il permesso registra il token sul server una volta per sessione', async () => {
+    test('con il permesso registra il token sul server una volta per pagina', async () => {
         const telefono = android();
         const pagina = finestra({ Capacitor: telefono.capacitor });
         const { chiamate, leggi } = server();
@@ -85,6 +85,20 @@ describe('app Android', () => {
 
         assert.deepEqual(chiamate.map(c => [c.url, c.method, c.body?.token]),
             [[API_DISPOSITIVO, 'PUT', 'token-1'], [API_DISPOSITIVO, 'PUT', 'token-2']]);
+    });
+
+    test('dopo uscita e nuovo accesso nella stessa WebView il token invariato si registra di nuovo', async () => {
+        const memoriaCondivisa = memoria();
+        const { chiamate, leggi } = server();
+        for (let accesso = 0; accesso < 2; accesso++) {
+            const telefono = android();
+            const pagina = finestra({ Capacitor: telefono.capacitor, sessionStorage: memoriaCondivisa });
+            await collegaNotificheSistema({ finestra: pagina, leggi });
+            await telefono.ascoltatori.registration({ value: 'token-1' });
+        }
+
+        assert.deepEqual(chiamate.map(c => [c.url, c.method, c.body?.token]),
+            [[API_DISPOSITIVO, 'PUT', 'token-1'], [API_DISPOSITIVO, 'PUT', 'token-1']]);
     });
 
     test('chiede il permesso quando serve e non registra se viene negato', async () => {

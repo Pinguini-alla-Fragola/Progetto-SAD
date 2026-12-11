@@ -74,6 +74,7 @@ class InvioNotificheDispositiviTest {
         verify(postino).invia(eq("tel-2"), any());
         assertThat(avviso.getValue().titolo()).isEqualTo("Accordo confermato");
         assertThat(avviso.getValue().indirizzo()).isEqualTo("/richieste/" + notifica.richiestaId());
+        assertThat(avviso.getValue().scadenza()).isEqualTo(notifica.registrataIl().plus(VALIDITA));
         assertThat(altre).isFalse();
     }
 
