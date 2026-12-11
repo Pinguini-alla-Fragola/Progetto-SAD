@@ -305,8 +305,12 @@ class Selettore {
     }
 }
 
-/** I <select> che restano come sono: gruppi di scelte, comuni con ricerca, scelte multiple o elenchi aperti. */
-const ESCLUSI = '[data-scelte], [data-campo-comune], [multiple], [size]:not([size="0"]):not([size="1"]), [data-nativo]';
+/**
+ * I <select> che restano come sono: gruppi di scelte, comuni con ricerca (anche quelli che il codice collega senza
+ * data-campo-comune), scelte multiple o elenchi aperti.
+ */
+const ESCLUSI = '[data-scelte], [data-campo-comune], [data-campo-comune-attivo], .comune-origine, [multiple], '
+    + '[size]:not([size="0"]):not([size="1"]), [data-nativo]';
 const collegati = new WeakSet();
 
 /** Arricchisce un <select>; uno già arricchito, o da lasciare nativo, resta com'è. */
