@@ -69,6 +69,8 @@ export class ElencoDestinatari {
         this.comune = el('select', null, 'form-control');
         this.comune.id = this.id + '-comune';
         this.comune.dataset.filter = 'comune';
+        // Il campo con la ricerca dei comuni lo sostituisce: il menu a tendina delle altre scelte non lo tocca.
+        this.comune.dataset.campoComune = '';
         this.comune.setAttribute('form', '');
         this.comune.append(new Option('Tutti', ''));
         comune.append(el('span', 'Comune'), this.comune);

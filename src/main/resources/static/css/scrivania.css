@@ -501,7 +501,9 @@ textarea.testo-messaggio { max-height: 24rem; }
 .comune-box { position: relative; }
 .comune-box .form-control { padding-right: 2.25rem; background: var(--color-white); }
 .campo:has(> .comune-origine), .form-group:has(> .comune-origine) { position: relative; }
-.comune-origine { position: absolute; bottom: 0; left: 50%; width: 1px; height: 1px; min-height: 0; padding: 0; border: 0; opacity: 0; pointer-events: none; }
+/* Il select resta per il modulo ma non occupa spazio: max-width vale anche contro le larghezze dei filtri degli elenchi,
+   che altrimenti lo allargano oltre lo schermo del telefono. */
+.comune-origine { position: absolute; bottom: 0; left: 50%; width: 1px; max-width: 1px; height: 1px; min-height: 0; padding: 0; border: 0; opacity: 0; pointer-events: none; }
 .comune-elenco { position: absolute; z-index: 25; inset: calc(100% + .25rem) 0 auto; max-height: 17rem; margin: 0; padding: .25rem; overflow-y: auto; border-radius: .5rem; background: var(--color-white); box-shadow: 0 12px 32px color-mix(in srgb, var(--color-shadow) 20%, transparent); list-style: none; }
 .comune-elenco li { display: flex; align-items: baseline; justify-content: space-between; gap: .25rem 1rem; flex-wrap: wrap; padding: .5rem .625rem; border-radius: var(--radius-sm); font-weight: 400; cursor: pointer; }
 .comune-elenco li > span { color: var(--color-slate-600); font-size: .8125rem; }
