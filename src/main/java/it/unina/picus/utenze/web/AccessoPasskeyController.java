@@ -1,6 +1,7 @@
 package it.unina.picus.utenze.web;
 
 import java.util.Optional;
+import java.util.UUID;
 import java.util.regex.Pattern;
 
 import org.springframework.http.MediaType;
@@ -66,10 +67,12 @@ class AccessoPasskeyController {
             HttpServletResponse risposta) {
         SfidaPasskey sfida = SfidaInSessione.preleva(richiesta, ATTRIBUTO_SFIDA);
         AccessoVerificato verificato = accesso.concludiAccesso(sfida, corpo.testo());
-        // Va letta prima di chiudere la sessione che la contiene.
+        // Pagina e legame con il dispositivo vanno letti prima di chiudere la sessione che li contiene, e solo
+        // dopo la verifica della passkey: un tentativo respinto non tocca il dispositivo.
         Optional<String> pagina = paginaRichiesta(richiesta, risposta);
+        Optional<UUID> legatoPrima = RestaConnessoFilter.staccaDalDispositivo(richiesta);
         apriSessione(verificato, richiesta, risposta);
-        restaConnesso.dopoAccesso(richiesta, risposta, verificato, corpo.restaConnessoScelto());
+        restaConnesso.dopoAccesso(richiesta, risposta, verificato, corpo.restaConnessoScelto(), legatoPrima);
         return pagina.map(percorso -> ResponseEntity.ok(new Destinazione(percorso)))
                 .orElseGet(() -> ResponseEntity.noContent().build());
     }

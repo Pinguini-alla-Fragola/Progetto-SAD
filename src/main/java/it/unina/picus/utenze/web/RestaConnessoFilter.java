@@ -163,7 +163,19 @@ class RestaConnessoFilter extends OncePerRequestFilter implements RestaConnesso 
             boolean richiesto) {
         // Il login con password cambia solo l'identificativo della sessione e ne conserva gli attributi: il legame
         // con il dispositivo di prima va tolto qui, o la nuova sessione si chiuderebbe con lui.
-        staccaDalDispositivo(request).ifPresent(accessi::dimentica);
+        dopoAccesso(request, response, accesso, richiesto, staccaDalDispositivo(request));
+    }
+
+    /**
+     * Come {@link #dopoAccesso(HttpServletRequest, HttpServletResponse, AccessoVerificato, boolean)}, per gli accessi
+     * che sostituiscono la sessione (passkey): il legame con il dispositivo di prima va letto con
+     * {@link #staccaDalDispositivo} dopo la verifica e prima di chiudere la vecchia sessione.
+     *
+     * @param legatoPrima dispositivo a cui era legata la sessione sostituita, da dimenticare
+     */
+    void dopoAccesso(HttpServletRequest request, HttpServletResponse response, AccessoVerificato accesso,
+            boolean richiesto, Optional<UUID> legatoPrima) {
+        legatoPrima.ifPresent(accessi::dimentica);
         String precedente = valoreCookie(request);
         if (precedente != null) {
             accessi.revoca(precedente);
@@ -226,7 +238,7 @@ class RestaConnessoFilter extends OncePerRequestFilter implements RestaConnesso 
     }
 
     /** Toglie dalla sessione il legame con il dispositivo e lo restituisce. */
-    private static Optional<UUID> staccaDalDispositivo(HttpServletRequest request) {
+    static Optional<UUID> staccaDalDispositivo(HttpServletRequest request) {
         HttpSession sessione = request.getSession(false);
         if (sessione == null) {
             return Optional.empty();
