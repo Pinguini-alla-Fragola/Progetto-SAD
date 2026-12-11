@@ -417,9 +417,12 @@ function avviaModulo(form, elenco, modello) {
 
 /* ---------------------------------------------------------------- avvio */
 
-/** Filtri degli elenchi delle comunicazioni: i destinatari per il Banco, la ricezione per chi le riceve. */
-const FILTRO_DESTINATARI = {
-    chiave: 'destinatari', etichetta: 'Destinatari', voci: [['TUTTI', 'Tutti'], ['TUTTE_LE_OPT', 'Tutte le OPT'],
+/**
+ * Filtri degli elenchi delle comunicazioni: i destinatari per il Banco, la ricezione per chi le riceve. Le voci dei
+ * destinatari sono i valori di ComunicazioniApi.TipoDestinatari; «Tutti» lo aggiunge l'elenco e vale nessun filtro.
+ */
+export const FILTRO_DESTINATARI = {
+    chiave: 'destinatari', etichetta: 'Destinatari', voci: [['TUTTE_LE_OPT', 'Tutte le OPT'],
         ['GRUPPO_OPT', 'Gruppo di OPT'], ['TUTTI_GLI_OPERATORI', 'Tutti gli operatori'],
         ['GRUPPO_OPERATORI', 'Gruppo di operatori'], ['GRUPPO_OPT_E_OPERATORI', 'OPT e operatori']]
 };
