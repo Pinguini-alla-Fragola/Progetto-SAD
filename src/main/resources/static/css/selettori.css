@@ -63,6 +63,10 @@
 :is(.list-filters .campo, .mon-anno) .sel-campo { outline: 0; box-shadow: none; }
 :is(.list-filters .campo, .mon-anno) .sel-campo:disabled { background: none; }
 :is(.list-filters .campo, .mon-anno) .sel-freccia { right: .5rem; }
+/* Con un solo anno il menu è spento: l'anno resta scritto, senza freccia né aspetto da pulsante. */
+.mon-anno:has(.sel-campo:disabled):hover { border-color: var(--color-line); }
+.mon-anno .sel-campo:disabled { padding-right: .875rem; color: var(--color-deep); cursor: default; }
+.mon-anno .sel-campo:disabled .sel-freccia { display: none; }
 .list-filters .campo:has(.sel-campo, .data-campo)::after { display: none; }
 .list-filters .data-campo { width: 9.5rem; }
 .list-filters .data-campo .form-control { width: 100%; padding-right: 2.5rem; }
