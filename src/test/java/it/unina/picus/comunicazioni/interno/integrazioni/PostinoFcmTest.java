@@ -69,6 +69,7 @@ class PostinoFcmTest {
     private final List<Invio> invii = new CopyOnWriteArrayList<>();
     private final AtomicInteger statoInvio = new AtomicInteger(200);
     private volatile String corpoErrore = "{}";
+    private volatile Runnable dopoIlToken = () -> { };
 
     record Invio(String autorizzazione, JsonNode corpo) {}
 
@@ -160,6 +161,31 @@ class PostinoFcmTest {
         assertThat(PostinoFcm.ttl(AVVISO, ORA)).isEqualTo("3540s");
         assertThat(PostinoFcm.ttl(AVVISO, ORA.plusSeconds(3539))).isEqualTo("1s");
         assertThat(PostinoFcm.ttl(AVVISO, ORA.plusSeconds(3600))).isEqualTo("0s");
+    }
+
+    @Test
+    @DisplayName("Un avviso che scade mentre si chiede il token di accesso non parte")
+    void scadutoDuranteIlTokenDiAccesso() throws Exception {
+        OrologioMobile orologio = new OrologioMobile(ORA);
+        PostinoFcm postino = postino(orologio);
+        dopoIlToken = () -> orologio.ora = AVVISO.scadenza();
+
+        assertThat(postino.invia("tok-1", AVVISO)).isEqualTo(EsitoInvio.SCADUTO);
+
+        assertThat(richiesteToken).hasSize(1);
+        assertThat(invii).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Un secondo prima della scadenza l'avviso parte con TTL di un secondo")
+    void ultimoSecondo() throws Exception {
+        OrologioMobile orologio = new OrologioMobile(ORA);
+        PostinoFcm postino = postino(orologio);
+        dopoIlToken = () -> orologio.ora = AVVISO.scadenza().minusSeconds(1);
+
+        assertThat(postino.invia("tok-1", AVVISO)).isEqualTo(EsitoInvio.INVIATO);
+
+        assertThat(invii.getFirst().corpo().path("message").path("android").path("ttl").asString()).isEqualTo("1s");
     }
 
     @Test
@@ -292,6 +318,7 @@ class PostinoFcmTest {
 
     private void token(HttpExchange scambio) throws IOException {
         richiesteToken.add(new String(scambio.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
+        dopoIlToken.run();
         rispondi(scambio, 200, "{\"access_token\":\"accesso-" + richiesteToken.size()
                 + "\",\"expires_in\":3600,\"token_type\":\"Bearer\"}");
     }
