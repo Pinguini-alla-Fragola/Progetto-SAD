@@ -218,6 +218,63 @@ class RegistroDisserviziTest {
     }
 
     @Test
+    @DisplayName("Un guasto critico che torna rallentamento chiude il tratto critico: 4 minuti critici, non 24")
+    void attenuazioneChiudeIlTrattoCritico() {
+        var registro = registro(PICUS);
+        var conferma = new ConfermaDisservizi();
+        campioniDalleAlle(registro, conferma, 0, 3, StatoServizio.NON_DISPONIBILE);
+        campioniDalleAlle(registro, conferma, 4, 23, StatoServizio.DEGRADATO);
+        campioneAlle(registro, conferma, ora(24), StatoServizio.OPERATIVO);
+
+        assertThat(registro.elenco().incidenti()).singleElement().satisfies(e -> {
+            assertThat(e.impatto()).as("l'etichetta resta la più grave").isEqualTo("CRITICO");
+            assertThat(e.intervalli()).containsExactly(new Intervallo(alle(0), alle(4), "CRITICO"),
+                    new Intervallo(alle(4), alle(24), "MINORE"));
+        });
+    }
+
+    @Test
+    @DisplayName("Una ricaduta minore che si aggrava senza ripristino apre un tratto critico anche se l'episodio era già critico")
+    void aggravamentoDiUnaRicadutaMinore() {
+        var registro = registro(PICUS);
+        var conferma = new ConfermaDisservizi();
+        campioniDalleAlle(registro, conferma, 0, 3, StatoServizio.NON_DISPONIBILE);
+        campioniDalleAlle(registro, conferma, 4, 5, StatoServizio.OPERATIVO);
+        campioniDalleAlle(registro, conferma, 6, 8, StatoServizio.DEGRADATO);
+        campioniDalleAlle(registro, conferma, 9, 25, StatoServizio.NON_DISPONIBILE);
+
+        assertThat(registro.elenco().incidenti()).singleElement().satisfies(e -> {
+            assertThat(e.risoltoIl()).isNull();
+            assertThat(e.intervalli()).containsExactly(new Intervallo(alle(0), alle(4), "CRITICO"),
+                    new Intervallo(alle(6), alle(9), "MINORE"), new Intervallo(alle(9), null, "CRITICO"));
+        });
+    }
+
+    @Test
+    @DisplayName("Cambi di gravità oltre il tetto proseguono in un episodio nuovo senza perdere né aggiungere minuti")
+    void tettoDeiCambiDiGravita() {
+        var registro = registro(PICUS);
+        var conferma = new ConfermaDisservizi();
+        int campioni = 2 + RegistroDisservizi.MASSIMO_INTERVALLI + 30;
+        for (int minuto = 0; minuto < campioni; minuto++) {
+            var stato = minuto < 2 || minuto % 2 == 0 ? StatoServizio.NON_DISPONIBILE : StatoServizio.DEGRADATO;
+            campioneAlle(registro, conferma, alle(minuto), stato);
+        }
+        campioneAlle(registro, conferma, alle(campioni), StatoServizio.OPERATIVO);
+
+        var episodi = registro.elenco().incidenti();
+        assertThat(episodi).hasSize(2).allSatisfy(e ->
+                assertThat(e.intervalli()).hasSizeLessThanOrEqualTo(RegistroDisservizi.MASSIMO_INTERVALLI));
+        var tratti = episodi.stream().flatMap(e -> e.intervalli().stream()).toList();
+        for (int i = 1; i < tratti.size(); i++) {
+            assertThat(tratti.get(i).da()).as("tratti contigui").isEqualTo(tratti.get(i - 1).a());
+            assertThat(tratti.get(i).impatto()).as("gravità alternate").isNotEqualTo(tratti.get(i - 1).impatto());
+        }
+        assertThat(tratti.getFirst().da()).isEqualTo(alle(0));
+        assertThat(tratti.getLast().a()).isEqualTo(alle(campioni));
+    }
+
+    @Test
     @DisplayName("Oltre il tetto di intervalli una ricaduta apre un episodio nuovo e gli intervalli restano esatti")
     void tettoDegliIntervalli() {
         var registro = registro(PICUS);
