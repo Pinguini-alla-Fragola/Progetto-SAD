@@ -2,15 +2,18 @@ package it.unina.picus.richieste.interno.dominio;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.InstanceOfAssertFactories.type;
 
 import java.net.URI;
 import java.time.Instant;
 import java.util.UUID;
+import java.util.function.Consumer;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
@@ -28,12 +31,11 @@ import it.unina.picus.richieste.api.RichiesteApi.TipoDestinatario;
  *
  * La #264 è stata chiusa come non pianificata il 09/12/2026 e la PR #443 ha tolto le fasce di disponibilità delle
  * OPT: i criteri della #264 restano solo come riferimento per ciò che è ancora verificabile. Il Banco scrive a mano
- * data e ora
- * dell'appuntamento e le conferma. Restano da collaudare le regole che la #327 cita nei rischi: la data è libera
- * (nessun giorno o orario imposto da un calendario), la modalità segue quella già consentita per l'erogatore
+ * data e ora dell'appuntamento e le conferma. Restano da collaudare le regole che la #327 cita nei rischi: la data è
+ * libera (nessun giorno o orario imposto da un calendario), la modalità segue quella già consentita per l'erogatore
  * assegnato (a distanza solo per il Centro PICUS, finché la regola sul remoto non viene estesa) e solo una pratica
- * In programmazione con un erogatore assegnato si conferma. Le ricorrenze del criterio 1 della #264 non esistono
- * più e non hanno test.
+ * In programmazione con un erogatore assegnato si conferma. Le ricorrenze del criterio 1 della #264 non esistono più
+ * e non hanno test.
  *
  * Tecniche. Classi di equivalenza su stato della pratica, ambito dell'assegnazione e modalità dell'accordo
  * (tabella decisionale ambito x modalità); valori limite sulla data intorno all'istante della conferma, al
@@ -47,7 +49,10 @@ class ConfermaAccordoPraticaTest {
 
     /** Istante della conferma usato in tutti i casi. */
     private static final Instant ORA = Instant.parse("2030-03-01T09:00:00Z");
-    private static final UUID EROGATORE = UUID.randomUUID();
+    private static final Instant TRA_UN_ORA = ORA.plusSeconds(3600);
+    private static final UUID PRATICA = UUID.fromString("00000000-0000-0000-0000-000000000327");
+    private static final UUID TITOLARE = UUID.fromString("00000000-0000-0000-0000-00000000a327");
+    private static final UUID EROGATORE = UUID.fromString("00000000-0000-0000-0000-00000000e327");
     private static final URI LINK = URI.create("https://videochiamata.example/stanza-327");
 
     @ParameterizedTest(name = "{0}")
@@ -58,11 +63,10 @@ class ConfermaAccordoPraticaTest {
         "2030-08-15T10:13:27Z"  // Ferragosto, con i secondi
     })
     @DisplayName("Criterio 4 - qualunque data e ora futura scritta dal Banco conferma l'accordo in presenza")
-    void dataLiberaInPresenza(String dataOra) {
-        var pratica = inProgrammazione(AmbitoContatto.STESSO_COMUNE);
-        var accordo = inPresenza(Instant.parse(dataOra));
+    void dataLiberaInPresenza(Instant dataOra) {
+        var accordo = inPresenza(dataOra);
 
-        var confermata = pratica.conferma(accordo, ORA);
+        var confermata = inProgrammazione(AmbitoContatto.STESSO_COMUNE).conferma(accordo, ORA);
 
         assertThat(confermata.stato()).isEqualTo(StatoRichiesta.CONFERMATA);
         assertThat(confermata.accordo()).isEqualTo(accordo);
@@ -73,13 +77,14 @@ class ConfermaAccordoPraticaTest {
     @DisplayName("Criterio 3 - con un erogatore locale la conferma in presenza tiene erogatore, ambito e dati della pratica")
     void inPresenzaConErogatoreLocale(AmbitoContatto ambito) {
         var pratica = inProgrammazione(ambito);
+        var accordo = inPresenza(TRA_UN_ORA);
 
-        var confermata = pratica.conferma(inPresenza(ORA.plusSeconds(3600)), ORA);
+        var confermata = pratica.conferma(accordo, ORA);
 
         assertThat(confermata.stato()).isEqualTo(StatoRichiesta.CONFERMATA);
-        assertThat(confermata.erogatoreId()).isEqualTo(EROGATORE);
-        assertThat(confermata.erogatoreAmbito()).isEqualTo(ambito);
-        assertThat(confermata).usingRecursiveComparison().ignoringFields("stato", "accordo").isEqualTo(pratica);
+        assertThat(confermata.accordo()).isEqualTo(accordo);
+        assertThat(confermata).as("erogatore, ambito e dati della pratica")
+            .usingRecursiveComparison().ignoringFields("stato", "accordo").isEqualTo(pratica);
         assertThat(pratica.stato()).as("la pratica di partenza non cambia").isEqualTo(StatoRichiesta.IN_PROGRAMMAZIONE);
         assertThat(pratica.accordo()).as("la pratica di partenza resta senza accordo").isNull();
     }
@@ -87,43 +92,42 @@ class ConfermaAccordoPraticaTest {
     @Test
     @DisplayName("Criterio 3 - con il Centro PICUS assegnato a distanza la conferma a distanza riesce")
     void aDistanzaConCentroPicus() {
-        var pratica = inProgrammazione(AmbitoContatto.CENTRO_PICUS_A_DISTANZA);
-        var accordo = new AccordoADistanza(ORA.plusSeconds(3600), LINK);
+        var accordo = accordo("A_DISTANZA");
 
-        var confermata = pratica.conferma(accordo, ORA);
+        var confermata = inProgrammazione(AmbitoContatto.CENTRO_PICUS_A_DISTANZA).conferma(accordo, ORA);
 
         assertThat(confermata.stato()).isEqualTo(StatoRichiesta.CONFERMATA);
         assertThat(confermata.accordo()).isEqualTo(accordo);
         assertThat(confermata.erogatoreAmbito()).isEqualTo(AmbitoContatto.CENTRO_PICUS_A_DISTANZA);
     }
 
-    @ParameterizedTest(name = "ambito {0}")
-    @EnumSource(value = AmbitoContatto.class, names = {"STESSO_COMUNE", "COMUNE_LIMITROFO"})
-    @DisplayName("Regola sul remoto non estesa - con un erogatore locale l'accordo a distanza è un errore sulla modalità")
-    void aDistanzaConErogatoreLocale(AmbitoContatto ambito) {
+    @ParameterizedTest(name = "ambito {0}, accordo {1}")
+    @CsvSource({
+        "STESSO_COMUNE,           A_DISTANZA",
+        "COMUNE_LIMITROFO,        A_DISTANZA",
+        "CENTRO_PICUS_A_DISTANZA, IN_PRESENZA"
+    })
+    @DisplayName("Regola sul remoto non estesa - una modalità diversa da quella dell'erogatore assegnato è un errore sulla modalità")
+    void modalitaNonConsentitaDallAmbito(AmbitoContatto ambito, String modalita) {
         var pratica = inProgrammazione(ambito);
 
-        assertThatThrownBy(() -> pratica.conferma(new AccordoADistanza(ORA.plusSeconds(3600), LINK), ORA))
-            .isInstanceOfSatisfying(DatiRichiestaNonValidiException.class,
-                errore -> assertThat(errore.campi()).containsOnlyKeys("modalita"));
+        assertThatThrownBy(() -> pratica.conferma(accordo(modalita), ORA))
+            .isInstanceOfSatisfying(DatiRichiestaNonValidiException.class, campiRespinti("modalita"));
     }
 
-    @Test
-    @DisplayName("Regola sul remoto non estesa - con il Centro PICUS a distanza l'accordo in presenza è un errore sulla modalità")
-    void inPresenzaConCentroPicus() {
-        var pratica = inProgrammazione(AmbitoContatto.CENTRO_PICUS_A_DISTANZA);
+    @ParameterizedTest(name = "scritta {0}, salvata {1}")
+    @CsvSource({
+        "2030-03-01T09:00:00Z,                2030-03-01T09:00:00Z",       // uguale all'istante della conferma
+        "2030-03-01T09:00:00.000000001Z,      2030-03-01T09:00:00Z",       // un nanosecondo dopo, troncata
+        "2030-03-17T05:47:12.123456789Z,      2030-03-17T05:47:12.123456Z" // precisione del database
+    })
+    @DisplayName("Valori limite - una data non anteriore alla conferma è ammessa e si salva al microsecondo, la precisione del database")
+    void dataAmmessaTroncataAlMicrosecondo(Instant scritta, Instant salvata) {
+        var confermata = inProgrammazione(AmbitoContatto.STESSO_COMUNE).conferma(inPresenza(scritta), ORA);
 
-        assertThatThrownBy(() -> pratica.conferma(inPresenza(ORA.plusSeconds(3600)), ORA))
-            .isInstanceOfSatisfying(DatiRichiestaNonValidiException.class,
-                errore -> assertThat(errore.campi()).containsOnlyKeys("modalita"));
-    }
-
-    @Test
-    @DisplayName("Valore limite - una data uguale all'istante della conferma è ammessa")
-    void dataUgualeAllaConferma() {
-        var confermata = inProgrammazione(AmbitoContatto.STESSO_COMUNE).conferma(inPresenza(ORA), ORA);
-
-        assertThat(confermata.accordo()).isEqualTo(inPresenza(ORA));
+        assertThat(confermata.stato()).isEqualTo(StatoRichiesta.CONFERMATA);
+        assertThat(confermata.accordo()).asInstanceOf(type(AccordoInPresenza.class))
+            .extracting(AccordoInPresenza::dataOra).isEqualTo(salvata);
     }
 
     @Test
@@ -132,28 +136,7 @@ class ConfermaAccordoPraticaTest {
         var pratica = inProgrammazione(AmbitoContatto.STESSO_COMUNE);
 
         assertThatThrownBy(() -> pratica.conferma(inPresenza(ORA.minusNanos(1)), ORA))
-            .isInstanceOfSatisfying(DatiRichiestaNonValidiException.class,
-                errore -> assertThat(errore.campi()).containsOnlyKeys("dataOra"));
-    }
-
-    @Test
-    @DisplayName("Valore limite - una data un nanosecondo dopo la conferma è ammessa e si salva troncata all'istante della conferma")
-    void dataUnNanosecondoDopo() {
-        var confermata = inProgrammazione(AmbitoContatto.STESSO_COMUNE).conferma(inPresenza(ORA.plusNanos(1)), ORA);
-
-        assertThat(confermata.stato()).isEqualTo(StatoRichiesta.CONFERMATA);
-        assertThat(((AccordoInPresenza) confermata.accordo()).dataOra()).isEqualTo(ORA);
-    }
-
-    @Test
-    @DisplayName("La data scritta si conserva alla precisione del database, il microsecondo")
-    void dataAlMicrosecondo() {
-        Instant scritta = Instant.parse("2030-03-17T05:47:12.123456789Z");
-
-        var confermata = inProgrammazione(AmbitoContatto.STESSO_COMUNE).conferma(inPresenza(scritta), ORA);
-
-        assertThat(((AccordoInPresenza) confermata.accordo()).dataOra())
-            .isEqualTo(Instant.parse("2030-03-17T05:47:12.123456Z"));
+            .isInstanceOfSatisfying(DatiRichiestaNonValidiException.class, campiRespinti("dataOra"));
     }
 
     @Test
@@ -164,7 +147,7 @@ class ConfermaAccordoPraticaTest {
 
         assertThatThrownBy(() -> pratica.conferma(senzaData, ORA))
             .isInstanceOfSatisfying(DatiRichiestaNonValidiException.class,
-                errore -> assertThat(errore.campi()).containsOnlyKeys("dataOra", "telefonoReferente"));
+                campiRespinti("dataOra", "telefonoReferente"));
     }
 
     @Test
@@ -173,16 +156,15 @@ class ConfermaAccordoPraticaTest {
         var pratica = inProgrammazione(AmbitoContatto.STESSO_COMUNE);
 
         assertThatThrownBy(() -> pratica.conferma(null, ORA))
-            .isInstanceOfSatisfying(DatiRichiestaNonValidiException.class,
-                errore -> assertThat(errore.campi()).containsOnlyKeys("modalita"));
+            .isInstanceOfSatisfying(DatiRichiestaNonValidiException.class, campiRespinti("modalita"));
     }
 
     @Test
     @DisplayName("Senza erogatore assegnato la conferma è in conflitto")
     void senzaErogatore() {
-        var pratica = pratica(StatoRichiesta.IN_PROGRAMMAZIONE, null, null, null);
+        var pratica = pratica(StatoRichiesta.IN_PROGRAMMAZIONE, null, null);
 
-        assertThatThrownBy(() -> pratica.conferma(inPresenza(ORA.plusSeconds(3600)), ORA))
+        assertThatThrownBy(() -> pratica.conferma(inPresenza(TRA_UN_ORA), ORA))
             .isInstanceOf(ConflittoRichiestaException.class);
     }
 
@@ -190,9 +172,9 @@ class ConfermaAccordoPraticaTest {
     @EnumSource(value = StatoRichiesta.class, names = "IN_PROGRAMMAZIONE", mode = EnumSource.Mode.EXCLUDE)
     @DisplayName("Fuori da In programmazione la conferma è in conflitto, anche con un erogatore assegnato")
     void fuoriDaInProgrammazione(StatoRichiesta stato) {
-        var pratica = pratica(stato, EROGATORE, AmbitoContatto.STESSO_COMUNE, null);
+        var pratica = pratica(stato, EROGATORE, AmbitoContatto.STESSO_COMUNE);
 
-        assertThatThrownBy(() -> pratica.conferma(inPresenza(ORA.plusSeconds(3600)), ORA))
+        assertThatThrownBy(() -> pratica.conferma(inPresenza(TRA_UN_ORA), ORA))
             .isInstanceOf(ConflittoRichiestaException.class);
     }
 
@@ -207,15 +189,27 @@ class ConfermaAccordoPraticaTest {
         assertThat(confermata.accordo()).isEqualTo(approvato);
     }
 
-    private static RichiestaDiMisura inProgrammazione(AmbitoContatto ambito) {
-        return pratica(StatoRichiesta.IN_PROGRAMMAZIONE, EROGATORE, ambito, null);
+    /** L'errore di validazione riguarda esattamente i campi indicati. */
+    private static Consumer<DatiRichiestaNonValidiException> campiRespinti(String... campi) {
+        return errore -> assertThat(errore.campi()).containsOnlyKeys(campi);
     }
 
-    private static RichiestaDiMisura pratica(StatoRichiesta stato, UUID erogatore, AmbitoContatto ambito,
-                                             DettagliAccordo accordo) {
-        return new RichiestaDiMisura(UUID.fromString("00000000-0000-0000-0000-000000000327"), UUID.randomUUID(), 1L,
-            TipoDestinatario.PERSONA, "napoli", "Descrizione sintetica", Instant.parse("2030-02-01T09:00:00Z"),
-            stato, erogatore, accordo, null, ambito);
+    private static RichiestaDiMisura inProgrammazione(AmbitoContatto ambito) {
+        return pratica(StatoRichiesta.IN_PROGRAMMAZIONE, EROGATORE, ambito);
+    }
+
+    private static RichiestaDiMisura pratica(StatoRichiesta stato, UUID erogatore, AmbitoContatto ambito) {
+        return new RichiestaDiMisura(PRATICA, TITOLARE, 1L, TipoDestinatario.PERSONA, "napoli", "Descrizione sintetica",
+            Instant.parse("2030-02-01T09:00:00Z"), stato, erogatore, null, null, ambito);
+    }
+
+    /** Accordo valido della modalità indicata, un'ora dopo la conferma. */
+    private static DettagliAccordo accordo(String modalita) {
+        return switch (modalita) {
+            case "IN_PRESENZA" -> inPresenza(TRA_UN_ORA);
+            case "A_DISTANZA" -> new AccordoADistanza(TRA_UN_ORA, LINK);
+            default -> throw new IllegalArgumentException("Modalità sconosciuta: " + modalita);
+        };
     }
 
     private static AccordoInPresenza inPresenza(Instant dataOra) {

@@ -1,6 +1,12 @@
 package it.unina.picus.richieste.web;
 
+import static it.unina.picus.richieste.web.CorpiConfermaAccordo.LINK;
+import static it.unina.picus.richieste.web.CorpiConfermaAccordo.LUOGO;
+import static it.unina.picus.richieste.web.CorpiConfermaAccordo.aDistanza;
+import static it.unina.picus.richieste.web.CorpiConfermaAccordo.inPresenza;
+import static it.unina.picus.richieste.web.CorpiConfermaAccordo.json;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.InstanceOfAssertFactories.MAP;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -34,7 +40,6 @@ import it.unina.picus.shared.AccessoDiProva;
 import it.unina.picus.shared.DatiSintetici;
 import it.unina.picus.shared.IntegrazionePostgresql;
 import it.unina.picus.shared.SessioneDiProva;
-import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Test black box della #327 "Collaudare ricorrenze, autorizzazioni e conferma dell'accordo", sotto-task della
@@ -44,16 +49,17 @@ import tools.jackson.databind.json.JsonMapper;
  * solo le misure offerte e la modalità di erogazione, il Banco scrive a mano data e ora nel modulo "Registra
  * l'accordo". Gli esiti attesi vengono dai criteri della #264 e dai criteri di completamento della #327 ancora
  * verificabili dopo la #443; il tag US-264 resta solo per la tracciabilità verso quei criteri. Nei nomi dei test
- * CA-nn indica l'n-esimo criterio della #264: CA-03 solo il Banco conferma l'accordo, con data e ora scritte da lui;
- * CA-04 senza calendario il Banco conferma comunque, a qualunque data e ora futura, letta in ora di Roma se scritta
- * senza fuso; CA-05 le modifiche successive all'offerta o al catalogo non toccano l'accordo già confermato; CA-06 un
- * account estraneo non cambia la disponibilità dichiarata da un'altra OPT. I test con prefisso #443 non vengono da
- * un criterio della #264: verificano che il corpo della conferma non accetti più i campi delle fasce. I criteri 1 e
- * 2 (pubblicazione delle fasce e occorrenze delle ricorrenze) non hanno più un comportamento da provare: la loro
- * assenza è verificata da RimozioneFasceTest e da MigrazioneRimozioneFasceTest. L'orario saltato al passaggio
- * all'ora legale è già coperto da ConfermaAccordoORifiutoIntegrazioneTest (#52). I permessi sulla conferma e
- * sull'offerta sono già coperti, caso per caso, da ConfermaAccordoORifiutoIntegrazioneTest (#52) e da
- * OffertaOptIntegrazioneTest (#168); qui si provano solo nell'intreccio tra offerta e accordo.
+ * CA-nn indica l'n-esimo criterio della #264: CA-03 il Banco conferma l'accordo con data e ora scritte da lui (il
+ * rifiuto degli altri ruoli è già in ac8_soloIlBancoConferma della #52 e qui non si ripete); CA-04 senza calendario
+ * il Banco conferma comunque, a qualunque data e ora futura, letta in ora di Roma se scritta senza fuso; CA-05 le
+ * modifiche successive all'offerta o al catalogo non toccano l'accordo già confermato; CA-06 un account estraneo non
+ * cambia la disponibilità dichiarata da un'altra OPT. I test con prefisso #443 non vengono da un criterio della
+ * #264: verificano che il corpo della conferma non accetti più i campi delle fasce. I criteri 1 e 2 (pubblicazione
+ * delle fasce e occorrenze delle ricorrenze) non hanno più un comportamento da provare: la loro assenza è verificata
+ * da RimozioneFasceTest e da MigrazioneRimozioneFasceTest. L'orario saltato al passaggio all'ora legale è già
+ * coperto da ConfermaAccordoORifiutoIntegrazioneTest (#52). I permessi sulla conferma e sull'offerta sono già
+ * coperti, caso per caso, da ConfermaAccordoORifiutoIntegrazioneTest (#52) e da OffertaOptIntegrazioneTest (#168);
+ * qui si provano solo nell'intreccio tra offerta e accordo.
  *
  * Approccio. I test passano solo dalle rotte HTTP reali, con login, sessione e token CSRF (AccessoDiProva): la
  * pratica arriva In programmazione con invio, presa in carico, contatto, risposta e assegnazione, come nel flusso
@@ -62,8 +68,9 @@ import tools.jackson.databind.json.JsonMapper;
  *
  * Tecniche. Classi di equivalenza su giorno e orario dell'appuntamento (fine settimana, mezzanotte, festivo, con
  * secondi, orario ripetuto al ritorno dell'ora solare, fuso esplicito), con gli istanti attesi scritti in chiaro e
- * non ricalcolati con lo stesso algoritmo del server; su chi modifica dopo la conferma (OPT erogatrice, OPT estranea, Banco) e su cosa modifica (offerta,
- * stato della misura, erogabilità a distanza); ogni caso negativo è affiancato da quello positivo.
+ * non ricalcolati con lo stesso algoritmo del server; su chi modifica dopo la conferma (OPT erogatrice, OPT
+ * estranea, Banco) e su cosa modifica (offerta, stato della misura, erogabilità a distanza); ogni caso negativo è
+ * affiancato da quello positivo.
  *
  * Esecuzione: tag blackbox, US-264 e task-327; richiede Docker attivo per PostgreSQL 17.
  */
@@ -77,9 +84,6 @@ class AccordoSenzaFasceBlackBoxTest {
     /** Messaggio di AccordoJson per un campo che la conferma non prevede. */
     private static final String CAMPO_NON_PREVISTO = "Usa solo i campi della conferma";
     private static final String DATA_ORA = "2030-03-14T10:30";
-    private static final String LUOGO = "Sede di prova, via Sintetica 1";
-    private static final String LINK = "https://videochiamata.example/stanza-327";
-    private static final JsonMapper JSON = JsonMapper.builder().build();
 
     @Autowired
     private MockMvc mvc;
@@ -132,12 +136,11 @@ class AccordoSenzaFasceBlackBoxTest {
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.richiesta.stato").value("CONFERMATA"));
 
-        for (UUID parte : List.of(banco, titolare, erogatrice)) {
-            Map<String, Object> accordo = accordo(richiesta, parte);
-            assertThat(Instant.parse((String) accordo.get("dataOra")))
-                .as("data e ora lette da %s", parte).isEqualTo(atteso);
+        assertThat(accordoPerOgniParte(richiesta, erogatrice)).allSatisfy((parte, accordo) -> {
+            assertThat(Instant.parse((String) accordo.get("dataOra"))).as("data e ora lette da %s", parte)
+                .isEqualTo(atteso);
             assertThat(accordo).as("luogo letto da %s", parte).containsEntry("luogo", LUOGO);
-        }
+        });
     }
 
     @ParameterizedTest(name = "#443 - il campo {0} delle fasce rimosse è rifiutato come non previsto e la pratica resta senza accordo")
@@ -157,18 +160,6 @@ class AccordoSenzaFasceBlackBoxTest {
         conferma(richiesta, inPresenza(DATA_ORA)).andExpect(status().isOk());
     }
 
-    @Test
-    @DisplayName("CA-03 - l'OPT erogatrice non registra l'accordo al posto del Banco, nemmeno con una data sua")
-    void ca03_soloIlBancoConferma() throws Exception {
-        UUID richiesta = inProgrammazione(misura, erogatrice, "STESSO_COMUNE");
-
-        come(erogatrice).post("/api/richieste/{id}/conferma", json(inPresenza("2030-03-15T09:00")), richiesta)
-            .andExpect(status().isForbidden());
-        assertSenzaAccordo(richiesta);
-
-        conferma(richiesta, inPresenza("2030-03-15T09:00")).andExpect(status().isOk());
-    }
-
     // ------------------------------------------------------------------ CA-05
 
     @Test
@@ -183,8 +174,7 @@ class AccordoSenzaFasceBlackBoxTest {
             .andExpect(status().isOk())
             .andExpect(jsonPath("$[0].tramiteProfessionista").value(true));
 
-        assertThat(accordoPerOgniParte(richiesta, erogatrice)).isEqualTo(approvato);
-        assertConfermata(richiesta);
+        assertAccordoInvariato(richiesta, erogatrice, approvato);
     }
 
     @Test
@@ -197,8 +187,7 @@ class AccordoSenzaFasceBlackBoxTest {
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.attiva").value(false));
 
-        assertThat(accordoPerOgniParte(richiesta, erogatrice)).isEqualTo(approvato);
-        assertConfermata(richiesta);
+        assertAccordoInvariato(richiesta, erogatrice, approvato);
     }
 
     @Test
@@ -208,7 +197,7 @@ class AccordoSenzaFasceBlackBoxTest {
         dati.abilitaADistanza(remota);
         UUID centroPicus = dati.operatore("Centro PICUS", "INTERNO_BANCO", DatiSintetici.COMUNE_LONTANO, true, remota);
         UUID richiesta = inProgrammazione(remota, centroPicus, "CENTRO_PICUS_A_DISTANZA");
-        conferma(richiesta, aDistanza()).andExpect(status().isOk());
+        conferma(richiesta, aDistanza(DATA_ORA)).andExpect(status().isOk());
         Map<String, Map<String, Object>> approvato = accordoPerOgniParte(richiesta, centroPicus);
         assertThat(approvato.get("banco")).containsEntry("link", LINK);
 
@@ -216,8 +205,7 @@ class AccordoSenzaFasceBlackBoxTest {
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.dati.erogabileADistanza").value(false));
 
-        assertThat(accordoPerOgniParte(richiesta, centroPicus)).isEqualTo(approvato);
-        assertConfermata(richiesta);
+        assertAccordoInvariato(richiesta, centroPicus, approvato);
     }
 
     // ------------------------------------------------------------------ CA-06
@@ -238,12 +226,10 @@ class AccordoSenzaFasceBlackBoxTest {
             .andExpect(jsonPath("$[0].tramiteProfessionista").value(true));
         List<Object> offertaDopo = leggi(come(banco).get("/api/catalogo/offerte-opt/{optId}", erogatrice), "$");
         assertThat(offertaDopo).as("offerta dell'erogatrice").isNotEmpty().isEqualTo(offertaPrima);
-        come(optEstranea).get("/api/catalogo/offerte-opt/{optId}", erogatrice)
-            .andExpect(status().isForbidden());
         come(optEstranea).get("/api/richieste/{id}", richiesta)
             .andExpect(status().isForbidden())
             .andExpect(content().string(not(containsString(LUOGO))));
-        assertThat(accordoPerOgniParte(richiesta, erogatrice)).isEqualTo(approvato);
+        assertAccordoInvariato(richiesta, erogatrice, approvato);
     }
 
     // ------------------------------------------------------------------ passi del flusso
@@ -287,37 +273,48 @@ class AccordoSenzaFasceBlackBoxTest {
         return come(banco).post("/api/richieste/{id}/conferma", json(corpo), richiesta);
     }
 
-    /** Accordo come lo legge l'account indicato. */
-    private Map<String, Object> accordo(UUID richiesta, UUID account) throws Exception {
-        return leggi(come(account).get("/api/richieste/{id}", richiesta)
-            .andExpect(status().isOk()), "$.accordo");
+    /** Pratica come la legge l'account indicato da {@code GET /api/richieste/{id}}. */
+    private Map<String, Object> pratica(UUID richiesta, UUID account) throws Exception {
+        return leggi(come(account).get("/api/richieste/{id}", richiesta).andExpect(status().isOk()), "$");
+    }
+
+    /** Pratica letta da Banco, OPT titolare ed erogatore assegnato, in quest'ordine. */
+    private Map<String, Map<String, Object>> praticaPerOgniParte(UUID richiesta, UUID erogatore) throws Exception {
+        Map<String, Map<String, Object>> lette = new LinkedHashMap<>();
+        lette.put("banco", pratica(richiesta, banco));
+        lette.put("titolare", pratica(richiesta, titolare));
+        lette.put("erogatore", pratica(richiesta, erogatore));
+        return lette;
     }
 
     /** Accordo letto da Banco, OPT titolare ed erogatore assegnato. */
+    @SuppressWarnings("unchecked")
     private Map<String, Map<String, Object>> accordoPerOgniParte(UUID richiesta, UUID erogatore) throws Exception {
         Map<String, Map<String, Object>> letti = new LinkedHashMap<>();
-        letti.put("banco", accordo(richiesta, banco));
-        letti.put("titolare", accordo(richiesta, titolare));
-        letti.put("erogatore", accordo(richiesta, erogatore));
-        letti.values().forEach(letto -> assertThat(letto).as("accordo presente").isNotEmpty());
+        praticaPerOgniParte(richiesta, erogatore)
+            .forEach((parte, pratica) -> letti.put(parte, (Map<String, Object>) pratica.get("accordo")));
+        assertThat(letti).as("accordo letto da ogni parte").doesNotContainValue(null);
         return letti;
     }
 
-    private void assertConfermata(UUID richiesta) throws Exception {
-        for (UUID account : List.of(banco, titolare)) {
-            come(account).get("/api/richieste/{id}", richiesta)
-                .andExpect(jsonPath("$.richiesta.stato").value("CONFERMATA"));
-        }
+    /** Ogni parte legge la pratica ancora Confermata e l'accordo identico a quello approvato. */
+    private void assertAccordoInvariato(UUID richiesta, UUID erogatore, Map<String, Map<String, Object>> approvato)
+        throws Exception {
+        Map<String, Map<String, Object>> lette = praticaPerOgniParte(richiesta, erogatore);
+        assertThat(lette).allSatisfy((parte, pratica) -> {
+            assertThat(pratica).as("stato letto da %s", parte).extractingByKey("richiesta", MAP)
+                .containsEntry("stato", "CONFERMATA");
+            assertThat(pratica.get("accordo")).as("accordo letto da %s", parte).isEqualTo(approvato.get(parte));
+        });
     }
 
     /** Nessuno dei partecipanti vede un accordo e la pratica resta In programmazione. */
     private void assertSenzaAccordo(UUID richiesta) throws Exception {
-        for (UUID account : List.of(banco, titolare, erogatrice)) {
-            come(account).get("/api/richieste/{id}", richiesta)
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.richiesta.stato").value("IN_PROGRAMMAZIONE"))
-                .andExpect(jsonPath("$.accordo").doesNotExist());
-        }
+        assertThat(praticaPerOgniParte(richiesta, erogatrice)).allSatisfy((parte, pratica) -> {
+            assertThat(pratica.get("accordo")).as("accordo letto da %s", parte).isNull();
+            assertThat(pratica).as("stato letto da %s", parte).extractingByKey("richiesta", MAP)
+                .containsEntry("stato", "IN_PROGRAMMAZIONE");
+        });
     }
 
     /** Dati correnti della misura con l'erogabilità a distanza tolta, come li invierebbe il Banco. */
@@ -328,31 +325,6 @@ class AccordoSenzaFasceBlackBoxTest {
         corpo.put("erogabileADistanza", false);
         corpo.put("attiva", true);
         return corpo;
-    }
-
-    // ------------------------------------------------------------------ corpi JSON
-
-    private static Map<String, Object> inPresenza(String dataOra) {
-        Map<String, Object> corpo = new LinkedHashMap<>();
-        corpo.put("modalita", "IN_PRESENZA");
-        corpo.put("dataOra", dataOra);
-        corpo.put("luogo", LUOGO);
-        corpo.put("nomeReferente", "Referente");
-        corpo.put("cognomeReferente", "Sintetico");
-        corpo.put("telefonoReferente", "+39 081 000 0000");
-        return corpo;
-    }
-
-    private static Map<String, Object> aDistanza() {
-        Map<String, Object> corpo = new LinkedHashMap<>();
-        corpo.put("modalita", "A_DISTANZA");
-        corpo.put("dataOra", DATA_ORA);
-        corpo.put("link", LINK);
-        return corpo;
-    }
-
-    private static String json(Map<String, Object> corpo) {
-        return JSON.writeValueAsString(corpo);
     }
 
     private static <T> T leggi(ResultActions risposta, String percorso) throws Exception {
