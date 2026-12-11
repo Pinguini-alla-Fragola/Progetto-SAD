@@ -70,7 +70,7 @@ loadScripts(document, 'script');</script>
 </dd>
 <dt><a href="it/unina/picus/monitoraggio/web/ConfigurazioneMonitoraggioController.RegoleCorrezioniJson.html#abilitate()" class="member-name-link">abilitate()</a> - Method in record class it.unina.picus.monitoraggio.web.<a href="it/unina/picus/monitoraggio/web/ConfigurazioneMonitoraggioController.RegoleCorrezioniJson.html" title="class in it.unina.picus.monitoraggio.web">ConfigurazioneMonitoraggioController.RegoleCorrezioniJson</a></dt>
 <dd>&nbsp;</dd>
-<dt><a href="it/unina/picus/utenze/web/AccessoPasskeyController.html#accedi(it.unina.picus.utenze.web.RispostaPasskeyJson,jakarta.servlet.http.HttpServletRequest,jakarta.servlet.http.HttpServletResponse)" class="member-name-link">accedi(RispostaPasskeyJson, HttpServletRequest, HttpServletResponse)</a> - Method in class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/AccessoPasskeyController.html" title="class in it.unina.picus.utenze.web">AccessoPasskeyController</a></dt>
+<dt><a href="it/unina/picus/utenze/web/AccessoPasskeyController.html#accedi(it.unina.picus.utenze.web.AccessoPasskeyJson,jakarta.servlet.http.HttpServletRequest,jakarta.servlet.http.HttpServletResponse)" class="member-name-link">accedi(AccessoPasskeyJson, HttpServletRequest, HttpServletResponse)</a> - Method in class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/AccessoPasskeyController.html" title="class in it.unina.picus.utenze.web">AccessoPasskeyController</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/shared/operazioni/GruppoOperazioni.html#ACCESSI" class="member-name-link">ACCESSI</a> - Enum constant in enum class it.unina.picus.shared.operazioni.<a href="it/unina/picus/shared/operazioni/GruppoOperazioni.html" title="enum class in it.unina.picus.shared.operazioni">GruppoOperazioni</a></dt>
 <dd>&nbsp;</dd>
@@ -84,10 +84,23 @@ loadScripts(document, 'script');</script>
 <dd>
 <div class="block">Decisione delle regole dello sblocco: il gestore degli accessi negati la riconosce dal tipo.</div>
 </dd>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/AccessiPersistenti.html" class="type-name-link" title="interface in it.unina.picus.utenze.interno.applicazione">AccessiPersistenti</a> - Interface in <a href="it/unina/picus/utenze/interno/applicazione/package-summary.html">it.unina.picus.utenze.interno.applicazione</a></dt>
+<dd>
+<div class="block">«Resta connesso su questo dispositivo» (#532): emette, ripristina e revoca la credenziale del dispositivo, usata solo
+dagli adattatori web di Utenze.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/AccessiPersistenti.Ripristino.html" class="type-name-link" title="class in it.unina.picus.utenze.interno.applicazione">AccessiPersistenti.Ripristino</a> - Record Class in <a href="it/unina/picus/utenze/interno/applicazione/package-summary.html">it.unina.picus.utenze.interno.applicazione</a></dt>
+<dd>
+<div class="block">Esito di un ripristino.</div>
+</dd>
 <dt><a href="it/unina/picus/shared/operazioni/OperazioneTracciata.html#accesso()" class="member-name-link">accesso()</a> - Method in record class it.unina.picus.shared.operazioni.<a href="it/unina/picus/shared/operazioni/OperazioneTracciata.html" title="class in it.unina.picus.shared.operazioni">OperazioneTracciata</a></dt>
 <dd>
 <div class="block">La stessa operazione come accesso: riesce solo se la richiesta termina con una nuova autenticazione, e l'account
 annotato è quello appena autenticato.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/AccessiPersistenti.Ripristino.html#accesso()" class="member-name-link">accesso()</a> - Method in record class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/AccessiPersistenti.Ripristino.html" title="class in it.unina.picus.utenze.interno.applicazione">AccessiPersistenti.Ripristino</a></dt>
+<dd>
+<div class="block">Returns the value of the <a href="./it/unina/picus/utenze/interno/applicazione/AccessiPersistenti.Ripristino.html#param-accesso"><code>accesso</code></a> record component.</div>
 </dd>
 <dt><a href="it/unina/picus/shared/operazioni/OperazioneTracciata.Tracciamento.html#ACCESSO" class="member-name-link">ACCESSO</a> - Enum constant in enum class it.unina.picus.shared.operazioni.<a href="it/unina/picus/shared/operazioni/OperazioneTracciata.Tracciamento.html" title="enum class in it.unina.picus.shared.operazioni">OperazioneTracciata.Tracciamento</a></dt>
 <dd>
@@ -125,12 +138,30 @@ consentito, senza il messaggio dell'eccezione né dati della risorsa.</div>
 <div class="block">Accesso con passkey, senza sessione: <code>POST /api/auth/passkey/opzioni</code> avvia la sfida,
 <code>POST /api/auth/passkey/accesso</code> la conclude e apre la sessione, come il login con password.</div>
 </dd>
-<dt><a href="it/unina/picus/utenze/web/AccessoPasskeyController.html#%3Cinit%3E(it.unina.picus.utenze.interno.applicazione.AccessoPasskey,it.unina.picus.utenze.web.SessioniPicus)" class="member-name-link">AccessoPasskeyController(AccessoPasskey, SessioniPicus)</a> - Constructor for class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/AccessoPasskeyController.html" title="class in it.unina.picus.utenze.web">AccessoPasskeyController</a></dt>
+<dt><a href="it/unina/picus/utenze/web/AccessoPasskeyController.html#%3Cinit%3E(it.unina.picus.utenze.interno.applicazione.AccessoPasskey,it.unina.picus.utenze.web.SessioniPicus,it.unina.picus.utenze.web.RestaConnessoFilter)" class="member-name-link">AccessoPasskeyController(AccessoPasskey, SessioniPicus, RestaConnessoFilter)</a> - Constructor for class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/AccessoPasskeyController.html" title="class in it.unina.picus.utenze.web">AccessoPasskeyController</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/utenze/web/AccessoPasskeyController.Destinazione.html" class="type-name-link" title="class in it.unina.picus.utenze.web">AccessoPasskeyController.Destinazione</a> - Record Class in <a href="it/unina/picus/utenze/web/package-summary.html">it.unina.picus.utenze.web</a></dt>
 <dd>
 <div class="block">Pagina da riaprire dopo l'accesso.</div>
 </dd>
+<dt><a href="it/unina/picus/utenze/web/AccessoPasskeyJson.html" class="type-name-link" title="class in it.unina.picus.utenze.web">AccessoPasskeyJson</a> - Record Class in <a href="it/unina/picus/utenze/web/package-summary.html">it.unina.picus.utenze.web</a></dt>
+<dd>
+<div class="block">Corpo dell'accesso con passkey: la risposta del dispositivo alla sfida e la scelta di restare connessi.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/web/AccessoPasskeyJson.html#%3Cinit%3E(tools.jackson.databind.JsonNode,java.lang.Boolean)" class="member-name-link">AccessoPasskeyJson(JsonNode, Boolean)</a> - Constructor for record class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/AccessoPasskeyJson.html" title="class in it.unina.picus.utenze.web">AccessoPasskeyJson</a></dt>
+<dd>
+<div class="block">Creates an instance of a <code>AccessoPasskeyJson</code> record class.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/interno/persistenza/AccessoPersistenteJpa.html" class="type-name-link" title="class in it.unina.picus.utenze.interno.persistenza">AccessoPersistenteJpa</a> - Class in <a href="it/unina/picus/utenze/interno/persistenza/package-summary.html">it.unina.picus.utenze.interno.persistenza</a></dt>
+<dd>
+<div class="block">Riga di un dispositivo connesso (#532): vedi <a href="it/unina/picus/utenze/interno/applicazione/DispositivoConnesso.html" title="class in it.unina.picus.utenze.interno.applicazione"><code>DispositivoConnesso</code></a>.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/interno/persistenza/AccessoPersistenteJpa.html#%3Cinit%3E()" class="member-name-link">AccessoPersistenteJpa()</a> - Constructor for class it.unina.picus.utenze.interno.persistenza.<a href="it/unina/picus/utenze/interno/persistenza/AccessoPersistenteJpa.html" title="class in it.unina.picus.utenze.interno.persistenza">AccessoPersistenteJpa</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/utenze/interno/persistenza/AccessoPersistenteJpa.html#%3Cinit%3E(it.unina.picus.utenze.interno.applicazione.DispositivoConnesso)" class="member-name-link">AccessoPersistenteJpa(DispositivoConnesso)</a> - Constructor for class it.unina.picus.utenze.interno.persistenza.<a href="it/unina/picus/utenze/interno/persistenza/AccessoPersistenteJpa.html" title="class in it.unina.picus.utenze.interno.persistenza">AccessoPersistenteJpa</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/utenze/interno/persistenza/AccessoPersistenteRepository.html" class="type-name-link" title="interface in it.unina.picus.utenze.interno.persistenza">AccessoPersistenteRepository</a> - Interface in <a href="it/unina/picus/utenze/interno/persistenza/package-summary.html">it.unina.picus.utenze.interno.persistenza</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/utenze/interno/applicazione/AutenticazioneUtenze.AccessoVerificato.html#%3Cinit%3E(it.unina.picus.utenze.api.IdentitaAutenticata,long)" class="member-name-link">AccessoVerificato(IdentitaAutenticata, long)</a> - Constructor for record class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/AutenticazioneUtenze.AccessoVerificato.html" title="class in it.unina.picus.utenze.interno.applicazione">AutenticazioneUtenze.AccessoVerificato</a></dt>
 <dd>
 <div class="block">Creates an instance of a <code>AccessoVerificato</code> record class.</div>
@@ -377,6 +408,10 @@ riattivazione, cambio dell'email) prendono il lock dell'account e ne controllano
 <dd>
 <div class="block">Returns the value of the <a href="./it/unina/picus/utenze/interno/applicazione/CreazioneConInvito.OptCreata.html#param-accountId"><code>accountId</code></a> record component.</div>
 </dd>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/DispositivoConnesso.html#accountId()" class="member-name-link">accountId()</a> - Method in record class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/DispositivoConnesso.html" title="class in it.unina.picus.utenze.interno.applicazione">DispositivoConnesso</a></dt>
+<dd>
+<div class="block">Returns the value of the <a href="./it/unina/picus/utenze/interno/applicazione/DispositivoConnesso.html#param-accountId"><code>accountId</code></a> record component.</div>
+</dd>
 <dt><a href="it/unina/picus/utenze/interno/applicazione/InvitoOptAccodato.html#accountId()" class="member-name-link">accountId()</a> - Method in record class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/InvitoOptAccodato.html" title="class in it.unina.picus.utenze.interno.applicazione">InvitoOptAccodato</a></dt>
 <dd>
 <div class="block">Returns the value of the <a href="./it/unina/picus/utenze/interno/applicazione/InvitoOptAccodato.html#param-accountId"><code>accountId</code></a> record component.</div>
@@ -588,6 +623,14 @@ esito precedente.</div>
 <div class="block">Salva nome e cognome.</div>
 </dd>
 <dt><a href="it/unina/picus/utenze/interno/applicazione/ServizioProfiliOperatore.html#aggiorna(it.unina.picus.utenze.api.IdentitaAutenticata,java.lang.String,java.lang.String,java.util.List)" class="member-name-link">aggiorna(IdentitaAutenticata, String, String, List)</a> - Method in class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/ServizioProfiliOperatore.html" title="class in it.unina.picus.utenze.interno.applicazione">ServizioProfiliOperatore</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/ArchivioDispositivi.html#aggiorna(it.unina.picus.utenze.interno.applicazione.DispositivoConnesso)" class="member-name-link">aggiorna(DispositivoConnesso)</a> - Method in interface it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/ArchivioDispositivi.html" title="interface in it.unina.picus.utenze.interno.applicazione">ArchivioDispositivi</a></dt>
+<dd>
+<div class="block">Salva segreto, versione e scadenza di un dispositivo letto con <a href="it/unina/picus/utenze/interno/applicazione/ArchivioDispositivi.html#bloccaPerAggiornare(java.util.UUID)"><code>ArchivioDispositivi.bloccaPerAggiornare(UUID)</code></a>.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/interno/persistenza/AccessoPersistenteJpa.html#aggiorna(it.unina.picus.utenze.interno.applicazione.DispositivoConnesso)" class="member-name-link">aggiorna(DispositivoConnesso)</a> - Method in class it.unina.picus.utenze.interno.persistenza.<a href="it/unina/picus/utenze/interno/persistenza/AccessoPersistenteJpa.html" title="class in it.unina.picus.utenze.interno.persistenza">AccessoPersistenteJpa</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/utenze/interno/persistenza/ArchivioDispositiviJpa.html#aggiorna(it.unina.picus.utenze.interno.applicazione.DispositivoConnesso)" class="member-name-link">aggiorna(DispositivoConnesso)</a> - Method in class it.unina.picus.utenze.interno.persistenza.<a href="it/unina/picus/utenze/interno/persistenza/ArchivioDispositiviJpa.html" title="class in it.unina.picus.utenze.interno.persistenza">ArchivioDispositiviJpa</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/utenze/interno/persistenza/ProfiloOptJpa.html#aggiornaComune(java.lang.String)" class="member-name-link">aggiornaComune(String)</a> - Method in class it.unina.picus.utenze.interno.persistenza.<a href="it/unina/picus/utenze/interno/persistenza/ProfiloOptJpa.html" title="class in it.unina.picus.utenze.interno.persistenza">ProfiloOptJpa</a></dt>
 <dd>
@@ -1313,6 +1356,16 @@ degli avvisi di annullamento.</div>
 </dd>
 <dt><a href="it/unina/picus/comunicazioni/interno/persistenza/ArchivioComunicazioniJpa.html#%3Cinit%3E(jakarta.persistence.EntityManager)" class="member-name-link">ArchivioComunicazioniJpa(EntityManager)</a> - Constructor for class it.unina.picus.comunicazioni.interno.persistenza.<a href="it/unina/picus/comunicazioni/interno/persistenza/ArchivioComunicazioniJpa.html" title="class in it.unina.picus.comunicazioni.interno.persistenza">ArchivioComunicazioniJpa</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/ArchivioDispositivi.html" class="type-name-link" title="interface in it.unina.picus.utenze.interno.applicazione">ArchivioDispositivi</a> - Interface in <a href="it/unina/picus/utenze/interno/applicazione/package-summary.html">it.unina.picus.utenze.interno.applicazione</a></dt>
+<dd>
+<div class="block">Dove si conservano i dispositivi connessi (#532).</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/interno/persistenza/ArchivioDispositiviJpa.html" class="type-name-link" title="class in it.unina.picus.utenze.interno.persistenza">ArchivioDispositiviJpa</a> - Class in <a href="it/unina/picus/utenze/interno/persistenza/package-summary.html">it.unina.picus.utenze.interno.persistenza</a></dt>
+<dd>
+<div class="block">Dispositivi connessi su PostgreSQL, tabella <code>utenze_accessi_persistenti</code> (V80).</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/interno/persistenza/ArchivioDispositiviJpa.html#%3Cinit%3E(it.unina.picus.utenze.interno.persistenza.AccessoPersistenteRepository)" class="member-name-link">ArchivioDispositiviJpa(AccessoPersistenteRepository)</a> - Constructor for class it.unina.picus.utenze.interno.persistenza.<a href="it/unina/picus/utenze/interno/persistenza/ArchivioDispositiviJpa.html" title="class in it.unina.picus.utenze.interno.persistenza">ArchivioDispositiviJpa</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/richieste/interno/dominio/RichiestaRepository.html#archivioEsiti(it.unina.picus.richieste.interno.dominio.FiltroArchivio,it.unina.picus.shared.Paginazione)" class="member-name-link">archivioEsiti(FiltroArchivio, Paginazione)</a> - Method in interface it.unina.picus.richieste.interno.dominio.<a href="it/unina/picus/richieste/interno/dominio/RichiestaRepository.html" title="interface in it.unina.picus.richieste.interno.dominio">RichiestaRepository</a></dt>
 <dd>
 <div class="block">Legge una pagina dell'archivio degli esiti: le sole pratiche Confermate, Rifiutate o Annullate, per data
@@ -1502,6 +1555,10 @@ al contatto.</div>
 </dd>
 <dt><a href="it/unina/picus/utenze/web/AssociazioneAppController.html#assetLinks()" class="member-name-link">assetLinks()</a> - Method in class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/AssociazioneAppController.html" title="class in it.unina.picus.utenze.web">AssociazioneAppController</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/utenze/web/VerificaSessioneFilter.html#assetStatico(jakarta.servlet.http.HttpServletRequest)" class="member-name-link">assetStatico(HttpServletRequest)</a> - Static method in class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/VerificaSessioneFilter.html" title="class in it.unina.picus.utenze.web">VerificaSessioneFilter</a></dt>
+<dd>
+<div class="block">Asset statici pubblici, che non mostrano dati dell'account.</div>
+</dd>
 <dt><a href="it/unina/picus/monitoraggio/interno/dominio/TipologiaOperatore.html#ASSISTENTE_SOCIALE" class="member-name-link">ASSISTENTE_SOCIALE</a> - Enum constant in enum class it.unina.picus.monitoraggio.interno.dominio.<a href="it/unina/picus/monitoraggio/interno/dominio/TipologiaOperatore.html" title="enum class in it.unina.picus.monitoraggio.interno.dominio">TipologiaOperatore</a></dt>
 <dd>
 <div class="block">Assistente sociale.</div>
@@ -1637,6 +1694,11 @@ l'impostazione iniziale della password (Task #147).</div>
 <dd>
 <div class="block">Creates an instance of a <code>Attivita</code> record class.</div>
 </dd>
+<dt><a href="it/unina/picus/utenze/web/VerificaSessioneFilter.html#attivitaDellUtente(jakarta.servlet.http.HttpServletRequest)" class="member-name-link">attivitaDellUtente(HttpServletRequest)</a> - Static method in class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/VerificaSessioneFilter.html" title="class in it.unina.picus.utenze.web">VerificaSessioneFilter</a></dt>
+<dd>
+<div class="block">Vero per le richieste dell'utente; falso per il flusso degli aggiornamenti e le riletture automatiche, che non
+allungano la sessione né ripristinano l'accesso dal dispositivo (<a href="it/unina/picus/utenze/web/RestaConnessoFilter.html" title="class in it.unina.picus.utenze.web"><code>RestaConnessoFilter</code></a>).</div>
+</dd>
 <dt><a href="it/unina/picus/monitoraggio/web/DatiSchedaJson.AttivitaJson.html#%3Cinit%3E(it.unina.picus.monitoraggio.web.DatiSchedaJson.NucleiJson,it.unina.picus.monitoraggio.web.DatiSchedaJson.DestinatariJson,it.unina.picus.monitoraggio.web.DatiSchedaJson.EtaJson,it.unina.picus.monitoraggio.web.DatiSchedaJson.DiCuiJson)" class="member-name-link">AttivitaJson(DatiSchedaJson.NucleiJson, DatiSchedaJson.DestinatariJson, DatiSchedaJson.EtaJson, DatiSchedaJson.DiCuiJson)</a> - Constructor for record class it.unina.picus.monitoraggio.web.<a href="it/unina/picus/monitoraggio/web/DatiSchedaJson.AttivitaJson.html" title="class in it.unina.picus.monitoraggio.web">DatiSchedaJson.AttivitaJson</a></dt>
 <dd>
 <div class="block">Creates an instance of a <code>AttivitaJson</code> record class.</div>
@@ -1702,6 +1764,10 @@ sui tentativi.</div>
 </dd>
 <dt><a href="it/unina/picus/utenze/web/AutenticazionePicus.html#authenticate(org.springframework.security.core.Authentication)" class="member-name-link">authenticate(Authentication)</a> - Method in class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/AutenticazionePicus.html" title="class in it.unina.picus.utenze.web">AutenticazionePicus</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/utenze/web/RestaConnessoFilter.html#autoLogin(jakarta.servlet.http.HttpServletRequest,jakarta.servlet.http.HttpServletResponse)" class="member-name-link">autoLogin(HttpServletRequest, HttpServletResponse)</a> - Method in class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/RestaConnessoFilter.html" title="class in it.unina.picus.utenze.web">RestaConnessoFilter</a></dt>
+<dd>
+<div class="block">Il ripristino lo fa il filtro, prima del controllo della sessione e di CSRF.</div>
+</dd>
 <dt><a href="it/unina/picus/richieste/interno/dominio/OrigineTransizione.html#automatica(java.time.Instant)" class="member-name-link">automatica(Instant)</a> - Static method in record class it.unina.picus.richieste.interno.dominio.<a href="it/unina/picus/richieste/interno/dominio/OrigineTransizione.html" title="class in it.unina.picus.richieste.interno.dominio">OrigineTransizione</a></dt>
 <dd>
 <div class="block">Cambio eseguito dal sistema senza un comando, come l'annullamento dopo la revoca dell'erogatore.</div>
@@ -2194,6 +2260,12 @@ della transazione di scrittura chiamante.</div>
 <div class="block">Protegge la dichiarazione corrente da ritiro o cancellazione concorrenti.</div>
 </dd>
 <dt><a href="it/unina/picus/catalogo/interno/persistenza/OffertaTerritorialeJpa.html#bloccaOfferta(java.util.UUID,long)" class="member-name-link">bloccaOfferta(UUID, long)</a> - Method in class it.unina.picus.catalogo.interno.persistenza.<a href="it/unina/picus/catalogo/interno/persistenza/OffertaTerritorialeJpa.html" title="class in it.unina.picus.catalogo.interno.persistenza">OffertaTerritorialeJpa</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/ArchivioDispositivi.html#bloccaPerAggiornare(java.util.UUID)" class="member-name-link">bloccaPerAggiornare(UUID)</a> - Method in interface it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/ArchivioDispositivi.html" title="interface in it.unina.picus.utenze.interno.applicazione">ArchivioDispositivi</a></dt>
+<dd>
+<div class="block">Legge il dispositivo con il lock della riga: due ripristini concorrenti dello stesso cookie si alternano.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/interno/persistenza/ArchivioDispositiviJpa.html#bloccaPerAggiornare(java.util.UUID)" class="member-name-link">bloccaPerAggiornare(UUID)</a> - Method in class it.unina.picus.utenze.interno.persistenza.<a href="it/unina/picus/utenze/interno/persistenza/ArchivioDispositiviJpa.html" title="class in it.unina.picus.utenze.interno.persistenza">ArchivioDispositiviJpa</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/richieste/interno/dominio/ImpostazioniPrivacyRepository.html#bloccaPerRegistrazione()" class="member-name-link">bloccaPerRegistrazione()</a> - Method in interface it.unina.picus.richieste.interno.dominio.<a href="it/unina/picus/richieste/interno/dominio/ImpostazioniPrivacyRepository.html" title="interface in it.unina.picus.richieste.interno.dominio">ImpostazioniPrivacyRepository</a></dt>
 <dd>
@@ -4307,6 +4379,13 @@ collegamento: la Content Security Policy deve consentire quella lettura.</div>
 <dd>
 <div class="block">Indirizzi esterni che le pagine di un modulo leggono con <code>fetch</code>.</div>
 </dd>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/AccessiPersistenti.html#connesso(java.util.UUID,java.util.UUID)" class="member-name-link">connesso(UUID, UUID)</a> - Method in interface it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/AccessiPersistenti.html" title="interface in it.unina.picus.utenze.interno.applicazione">AccessiPersistenti</a></dt>
+<dd>
+<div class="block">Vero finché il dispositivo resta connesso: un'uscita, una revoca o un segreto rubato lo dimenticano, e con lui
+chiudono le sessioni che vi sono legate.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/ServizioAccessiPersistenti.html#connesso(java.util.UUID,java.util.UUID)" class="member-name-link">connesso(UUID, UUID)</a> - Method in class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/ServizioAccessiPersistenti.html" title="class in it.unina.picus.utenze.interno.applicazione">ServizioAccessiPersistenti</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/comunicazioni/interno/dominio/AllegatoRicevuto.html#conNomeFile(java.lang.String)" class="member-name-link">conNomeFile(String)</a> - Method in class it.unina.picus.comunicazioni.interno.dominio.<a href="it/unina/picus/comunicazioni/interno/dominio/AllegatoRicevuto.html" title="class in it.unina.picus.comunicazioni.interno.dominio">AllegatoRicevuto</a></dt>
 <dd>
 <div class="block">Lo stesso file con un altro nome, senza copiarne il contenuto.</div>
@@ -5032,6 +5111,10 @@ sia da <code>@RequestBody</code> sia da <code>@RequestPart</code>.</div>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/utenze/interno/persistenza/TemaInterfacciaJpa.html#convertToEntityAttribute(java.lang.String)" class="member-name-link">convertToEntityAttribute(String)</a> - Method in class it.unina.picus.utenze.interno.persistenza.<a href="it/unina/picus/utenze/interno/persistenza/TemaInterfacciaJpa.html" title="class in it.unina.picus.utenze.interno.persistenza">TemaInterfacciaJpa</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/utenze/web/RestaConnessoFilter.html#COOKIE" class="member-name-link">COOKIE</a> - Static variable in class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/RestaConnessoFilter.html" title="class in it.unina.picus.utenze.web">RestaConnessoFilter</a></dt>
+<dd>
+<div class="block">Nome del cookie del dispositivo.</div>
+</dd>
 <dt><a href="it/unina/picus/utenze/web/ContenutoAiuto.html#COOKIE_POLICY" class="member-name-link">COOKIE_POLICY</a> - Enum constant in enum class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/ContenutoAiuto.html" title="enum class in it.unina.picus.utenze.web">ContenutoAiuto</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/richieste/api/CoordinamentoRichiesteApi.html" class="type-name-link" title="interface in it.unina.picus.richieste.api">CoordinamentoRichiesteApi</a> - Interface in <a href="it/unina/picus/richieste/api/package-summary.html">it.unina.picus.richieste.api</a></dt>
@@ -5214,6 +5297,10 @@ attivazione.</div>
 <dd>
 <div class="block">Returns the value of the <a href="./it/unina/picus/utenze/web/AccountBancoController.AccountJson.html#param-creatoDa"><code>creatoDa</code></a> record component.</div>
 </dd>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/DispositivoConnesso.html#creatoIl()" class="member-name-link">creatoIl()</a> - Method in record class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/DispositivoConnesso.html" title="class in it.unina.picus.utenze.interno.applicazione">DispositivoConnesso</a></dt>
+<dd>
+<div class="block">Returns the value of the <a href="./it/unina/picus/utenze/interno/applicazione/DispositivoConnesso.html#param-creatoIl"><code>creatoIl</code></a> record component.</div>
+</dd>
 <dt><a href="it/unina/picus/utenze/interno/persistenza/ElencoAccountJpa.RigaAccount.html#creatoIl()" class="member-name-link">creatoIl()</a> - Method in record class it.unina.picus.utenze.interno.persistenza.<a href="it/unina/picus/utenze/interno/persistenza/ElencoAccountJpa.RigaAccount.html" title="class in it.unina.picus.utenze.interno.persistenza">ElencoAccountJpa.RigaAccount</a></dt>
 <dd>
 <div class="block">Returns the value of the <a href="./it/unina/picus/utenze/interno/persistenza/ElencoAccountJpa.RigaAccount.html#param-creatoIl"><code>creatoIl</code></a> record component.</div>
@@ -5259,6 +5346,10 @@ attivazione.</div>
 <dt><a href="it/unina/picus/utenze/interno/applicazione/UsoVerificato.html#credentialId()" class="member-name-link">credentialId()</a> - Method in record class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/UsoVerificato.html" title="class in it.unina.picus.utenze.interno.applicazione">UsoVerificato</a></dt>
 <dd>
 <div class="block">Returns the value of the <code>credentialId</code> record component.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/web/AccessoPasskeyJson.html#credenziale()" class="member-name-link">credenziale()</a> - Method in record class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/AccessoPasskeyJson.html" title="class in it.unina.picus.utenze.web">AccessoPasskeyJson</a></dt>
+<dd>
+<div class="block">Returns the value of the <a href="./it/unina/picus/utenze/web/AccessoPasskeyJson.html#param-credenziale"><code>credenziale</code></a> record component.</div>
 </dd>
 <dt><a href="it/unina/picus/utenze/web/RispostaPasskeyJson.html#credenziale()" class="member-name-link">credenziale()</a> - Method in record class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/RispostaPasskeyJson.html" title="class in it.unina.picus.utenze.web">RispostaPasskeyJson</a></dt>
 <dd>
@@ -6350,6 +6441,37 @@ riferiscono alla stessa versione.</div>
 <dd>
 <div class="block">Returns the value of the <a href="./it/unina/picus/comunicazioni/interno/dominio/InfoAllegato.html#param-dimensioneByte"><code>dimensioneByte</code></a> record component.</div>
 </dd>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/ArchivioDispositivi.html#dimentica(it.unina.picus.utenze.interno.applicazione.DispositivoConnesso)" class="member-name-link">dimentica(DispositivoConnesso)</a> - Method in interface it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/ArchivioDispositivi.html" title="interface in it.unina.picus.utenze.interno.applicazione">ArchivioDispositivi</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/utenze/interno/persistenza/ArchivioDispositiviJpa.html#dimentica(it.unina.picus.utenze.interno.applicazione.DispositivoConnesso)" class="member-name-link">dimentica(DispositivoConnesso)</a> - Method in class it.unina.picus.utenze.interno.persistenza.<a href="it/unina/picus/utenze/interno/persistenza/ArchivioDispositiviJpa.html" title="class in it.unina.picus.utenze.interno.persistenza">ArchivioDispositiviJpa</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/AccessiPersistenti.html#dimentica(java.util.UUID)" class="member-name-link">dimentica(UUID)</a> - Method in interface it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/AccessiPersistenti.html" title="interface in it.unina.picus.utenze.interno.applicazione">AccessiPersistenti</a></dt>
+<dd>
+<div class="block">Dimentica il dispositivo legato a una sessione, anche senza il suo cookie: per esempio all'uscita da una
+sessione aperta dal dispositivo quando il browser non presenta più il cookie.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/ArchivioDispositivi.html#dimentica(java.util.UUID)" class="member-name-link">dimentica(UUID)</a> - Method in interface it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/ArchivioDispositivi.html" title="interface in it.unina.picus.utenze.interno.applicazione">ArchivioDispositivi</a></dt>
+<dd>
+<div class="block">Dimentica il dispositivo con questo identificativo, se esiste ancora.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/ServizioAccessiPersistenti.html#dimentica(java.util.UUID)" class="member-name-link">dimentica(UUID)</a> - Method in class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/ServizioAccessiPersistenti.html" title="class in it.unina.picus.utenze.interno.applicazione">ServizioAccessiPersistenti</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/utenze/interno/persistenza/ArchivioDispositiviJpa.html#dimentica(java.util.UUID)" class="member-name-link">dimentica(UUID)</a> - Method in class it.unina.picus.utenze.interno.persistenza.<a href="it/unina/picus/utenze/interno/persistenza/ArchivioDispositiviJpa.html" title="class in it.unina.picus.utenze.interno.persistenza">ArchivioDispositiviJpa</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/ArchivioDispositivi.html#dimenticaNonPiuValidi(java.util.UUID,long,java.time.Instant)" class="member-name-link">dimenticaNonPiuValidi(UUID, long, Instant)</a> - Method in interface it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/ArchivioDispositivi.html" title="interface in it.unina.picus.utenze.interno.applicazione">ArchivioDispositivi</a></dt>
+<dd>
+<div class="block">Dimentica i dispositivi dell'account scaduti o con una versione delle credenziali diversa da quella data.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/interno/persistenza/ArchivioDispositiviJpa.html#dimenticaNonPiuValidi(java.util.UUID,long,java.time.Instant)" class="member-name-link">dimenticaNonPiuValidi(UUID, long, Instant)</a> - Method in class it.unina.picus.utenze.interno.persistenza.<a href="it/unina/picus/utenze/interno/persistenza/ArchivioDispositiviJpa.html" title="class in it.unina.picus.utenze.interno.persistenza">ArchivioDispositiviJpa</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/ArchivioDispositivi.html#dimenticaScaduti(java.time.Instant)" class="member-name-link">dimenticaScaduti(Instant)</a> - Method in interface it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/ArchivioDispositivi.html" title="interface in it.unina.picus.utenze.interno.applicazione">ArchivioDispositivi</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/utenze/interno/persistenza/ArchivioDispositiviJpa.html#dimenticaScaduti(java.time.Instant)" class="member-name-link">dimenticaScaduti(Instant)</a> - Method in class it.unina.picus.utenze.interno.persistenza.<a href="it/unina/picus/utenze/interno/persistenza/ArchivioDispositiviJpa.html" title="class in it.unina.picus.utenze.interno.persistenza">ArchivioDispositiviJpa</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/ArchivioDispositivi.html#dimenticaTuttiDellAccount(java.util.UUID)" class="member-name-link">dimenticaTuttiDellAccount(UUID)</a> - Method in interface it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/ArchivioDispositivi.html" title="interface in it.unina.picus.utenze.interno.applicazione">ArchivioDispositivi</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/utenze/interno/persistenza/ArchivioDispositiviJpa.html#dimenticaTuttiDellAccount(java.util.UUID)" class="member-name-link">dimenticaTuttiDellAccount(UUID)</a> - Method in class it.unina.picus.utenze.interno.persistenza.<a href="it/unina/picus/utenze/interno/persistenza/ArchivioDispositiviJpa.html" title="class in it.unina.picus.utenze.interno.persistenza">ArchivioDispositiviJpa</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/utenze/interno/persistenza/OperatoreComuneRepository.html#diOperatori(java.util.Collection)" class="member-name-link">diOperatori(Collection)</a> - Method in interface it.unina.picus.utenze.interno.persistenza.<a href="it/unina/picus/utenze/interno/persistenza/OperatoreComuneRepository.html" title="interface in it.unina.picus.utenze.interno.persistenza">OperatoreComuneRepository</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/monitoraggio/interno/dominio/TipologiaContratto.html#dipendente()" class="member-name-link">dipendente()</a> - Method in enum class it.unina.picus.monitoraggio.interno.dominio.<a href="it/unina/picus/monitoraggio/interno/dominio/TipologiaContratto.html" title="enum class in it.unina.picus.monitoraggio.interno.dominio">TipologiaContratto</a></dt>
@@ -6444,6 +6566,28 @@ riferiscono alla stessa versione.</div>
 <dd>
 <div class="block">Costruisce il servizio con i repository usati dai casi d'uso di disponibilità.</div>
 </dd>
+<dt><a href="it/unina/picus/utenze/interno/persistenza/AccessoPersistenteJpa.html#dispositivo()" class="member-name-link">dispositivo()</a> - Method in class it.unina.picus.utenze.interno.persistenza.<a href="it/unina/picus/utenze/interno/persistenza/AccessoPersistenteJpa.html" title="class in it.unina.picus.utenze.interno.persistenza">AccessoPersistenteJpa</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/AccessiPersistenti.html#dispositivo(java.lang.String)" class="member-name-link">dispositivo(String)</a> - Method in interface it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/AccessiPersistenti.html" title="interface in it.unina.picus.utenze.interno.applicazione">AccessiPersistenti</a></dt>
+<dd>
+<div class="block">Identificativo del dispositivo scritto nel cookie, senza verificarne il segreto: serve a legare al dispositivo
+la sessione appena aperta con un cookie già verificato da <a href="it/unina/picus/utenze/interno/applicazione/AccessiPersistenti.html#emetti(it.unina.picus.utenze.interno.applicazione.AutenticazioneUtenze.AccessoVerificato)"><code>AccessiPersistenti.emetti(AutenticazioneUtenze.AccessoVerificato)</code></a> o <a href="it/unina/picus/utenze/interno/applicazione/AccessiPersistenti.html#ripristina(java.lang.String)"><code>AccessiPersistenti.ripristina(String)</code></a>.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/ServizioAccessiPersistenti.html#dispositivo(java.lang.String)" class="member-name-link">dispositivo(String)</a> - Method in class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/ServizioAccessiPersistenti.html" title="class in it.unina.picus.utenze.interno.applicazione">ServizioAccessiPersistenti</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/utenze/web/RestaConnessoFilter.html#DISPOSITIVO" class="member-name-link">DISPOSITIVO</a> - Static variable in class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/RestaConnessoFilter.html" title="class in it.unina.picus.utenze.web">RestaConnessoFilter</a></dt>
+<dd>
+<div class="block">Attributo di sessione con l'identificativo del dispositivo da cui la sessione è stata aperta.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/DispositivoConnesso.html" class="type-name-link" title="class in it.unina.picus.utenze.interno.applicazione">DispositivoConnesso</a> - Record Class in <a href="it/unina/picus/utenze/interno/applicazione/package-summary.html">it.unina.picus.utenze.interno.applicazione</a></dt>
+<dd>
+<div class="block">Dispositivo su cui l'utente ha scelto di restare connesso (#532), come lo conserva l'<a href="it/unina/picus/utenze/interno/applicazione/ArchivioDispositivi.html" title="interface in it.unina.picus.utenze.interno.applicazione"><code>ArchivioDispositivi</code></a>:
+solo l'impronta del segreto del cookie, mai il segreto.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/DispositivoConnesso.html#%3Cinit%3E(java.util.UUID,java.util.UUID,java.lang.String,java.lang.String,java.time.Instant,long,java.time.Instant,java.time.Instant,java.time.Instant)" class="member-name-link">DispositivoConnesso(UUID, UUID, String, String, Instant, long, Instant, Instant, Instant)</a> - Constructor for record class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/DispositivoConnesso.html" title="class in it.unina.picus.utenze.interno.applicazione">DispositivoConnesso</a></dt>
+<dd>
+<div class="block">Creates an instance of a <code>DispositivoConnesso</code> record class.</div>
+</dd>
 <dt><a href="it/unina/picus/utenze/api/AccountAggiornato.html#diversi()" class="member-name-link">diversi()</a> - Static method in record class it.unina.picus.utenze.api.<a href="it/unina/picus/utenze/api/AccountAggiornato.html" title="class in it.unina.picus.utenze.api">AccountAggiornato</a></dt>
 <dd>
 <div class="block">Più account cambiati insieme.</div>
@@ -6466,6 +6610,8 @@ si salvassero separati: "Salvatore Di Costanzo" diventa "Salvatore" e "Di Costan
 <dt><a href="it/unina/picus/shared/LimiteCorpoRichiesteFilter.html#doFilterInternal(jakarta.servlet.http.HttpServletRequest,jakarta.servlet.http.HttpServletResponse,jakarta.servlet.FilterChain)" class="member-name-link">doFilterInternal(HttpServletRequest, HttpServletResponse, FilterChain)</a> - Method in class it.unina.picus.shared.<a href="it/unina/picus/shared/LimiteCorpoRichiesteFilter.html" title="class in it.unina.picus.shared">LimiteCorpoRichiesteFilter</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/utenze/web/LimitatoreIngressiFilter.html#doFilterInternal(jakarta.servlet.http.HttpServletRequest,jakarta.servlet.http.HttpServletResponse,jakarta.servlet.FilterChain)" class="member-name-link">doFilterInternal(HttpServletRequest, HttpServletResponse, FilterChain)</a> - Method in class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/LimitatoreIngressiFilter.html" title="class in it.unina.picus.utenze.web">LimitatoreIngressiFilter</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/utenze/web/RestaConnessoFilter.html#doFilterInternal(jakarta.servlet.http.HttpServletRequest,jakarta.servlet.http.HttpServletResponse,jakarta.servlet.FilterChain)" class="member-name-link">doFilterInternal(HttpServletRequest, HttpServletResponse, FilterChain)</a> - Method in class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/RestaConnessoFilter.html" title="class in it.unina.picus.utenze.web">RestaConnessoFilter</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/utenze/web/VerificaSessioneFilter.html#doFilterInternal(jakarta.servlet.http.HttpServletRequest,jakarta.servlet.http.HttpServletResponse,jakarta.servlet.FilterChain)" class="member-name-link">doFilterInternal(HttpServletRequest, HttpServletResponse, FilterChain)</a> - Method in class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/VerificaSessioneFilter.html" title="class in it.unina.picus.utenze.web">VerificaSessioneFilter</a></dt>
 <dd>&nbsp;</dd>
@@ -6501,6 +6647,17 @@ si salvassero separati: "Salvatore Di Costanzo" diventa "Salvatore" e "Di Costan
 <dd>
 <div class="block">Decide lo stato dell'avviso dopo un tentativo.</div>
 </dd>
+<dt><a href="it/unina/picus/utenze/web/RestaConnessoFilter.html#dopoAccesso(jakarta.servlet.http.HttpServletRequest,jakarta.servlet.http.HttpServletResponse,it.unina.picus.utenze.interno.applicazione.AutenticazioneUtenze.AccessoVerificato,boolean)" class="member-name-link">dopoAccesso(HttpServletRequest, HttpServletResponse, AutenticazioneUtenze.AccessoVerificato, boolean)</a> - Method in class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/RestaConnessoFilter.html" title="class in it.unina.picus.utenze.web">RestaConnessoFilter</a></dt>
+<dd>
+<div class="block">Dopo un accesso riuscito: registra il dispositivo se l'utente lo ha chiesto; altrimenti dimentica quello
+eventualmente già registrato, perché chi accede senza l'opzione non vuole più restare connesso qui.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/web/RestaConnessoFilter.html#dopoAccesso(jakarta.servlet.http.HttpServletRequest,jakarta.servlet.http.HttpServletResponse,it.unina.picus.utenze.interno.applicazione.AutenticazioneUtenze.AccessoVerificato,boolean,java.util.Optional)" class="member-name-link">dopoAccesso(HttpServletRequest, HttpServletResponse, AutenticazioneUtenze.AccessoVerificato, boolean, Optional)</a> - Method in class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/RestaConnessoFilter.html" title="class in it.unina.picus.utenze.web">RestaConnessoFilter</a></dt>
+<dd>
+<div class="block">Come <a href="it/unina/picus/utenze/web/RestaConnessoFilter.html#dopoAccesso(jakarta.servlet.http.HttpServletRequest,jakarta.servlet.http.HttpServletResponse,it.unina.picus.utenze.interno.applicazione.AutenticazioneUtenze.AccessoVerificato,boolean)"><code>RestaConnessoFilter.dopoAccesso(HttpServletRequest, HttpServletResponse, AccessoVerificato, boolean)</code></a>, per gli accessi
+che sostituiscono la sessione (passkey): il legame con il dispositivo di prima va letto con
+<a href="it/unina/picus/utenze/web/RestaConnessoFilter.html#staccaDalDispositivo(jakarta.servlet.http.HttpServletRequest)"><code>RestaConnessoFilter.staccaDalDispositivo(HttpServletRequest)</code></a> dopo la verifica e prima di chiudere la vecchia sessione.</div>
+</dd>
 <dt><a href="it/unina/picus/comunicazioni/interno/applicazione/ConsegnaAvvisiEmail.html#dopoLAccodamento(it.unina.picus.comunicazioni.interno.applicazione.AvvisiEmailAccodati)" class="member-name-link">dopoLAccodamento(AvvisiEmailAccodati)</a> - Method in class it.unina.picus.comunicazioni.interno.applicazione.<a href="it/unina/picus/comunicazioni/interno/applicazione/ConsegnaAvvisiEmail.html" title="class in it.unina.picus.comunicazioni.interno.applicazione">ConsegnaAvvisiEmail</a></dt>
 <dd>
 <div class="block">Fa partire un ciclo dopo il commit della transazione che ha accodato degli avvisi.</div>
@@ -6519,6 +6676,10 @@ si salvassero separati: "Salvatore Di Costanzo" diventa "Salvatore" e "Di Costan
 <dd>
 <div class="block">Risposta con un file da scaricare: sempre come allegato e mai in cache, perché contiene dati personali.</div>
 </dd>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/AccessiPersistenti.html#durata()" class="member-name-link">durata()</a> - Method in interface it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/AccessiPersistenti.html" title="interface in it.unina.picus.utenze.interno.applicazione">AccessiPersistenti</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/ServizioAccessiPersistenti.html#durata()" class="member-name-link">durata()</a> - Method in class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/ServizioAccessiPersistenti.html" title="class in it.unina.picus.utenze.interno.applicazione">ServizioAccessiPersistenti</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/utenze/interno/applicazione/SceltaIndirizzi.html#DURATA" class="member-name-link">DURATA</a> - Static variable in class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/SceltaIndirizzi.html" title="class in it.unina.picus.utenze.interno.applicazione">SceltaIndirizzi</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/shared/ConfigurazioneRisorseStatiche.html#DURATA_DATI_CARTOGRAFICI" class="member-name-link">DURATA_DATI_CARTOGRAFICI</a> - Static variable in class it.unina.picus.shared.<a href="it/unina/picus/shared/ConfigurazioneRisorseStatiche.html" title="class in it.unina.picus.shared">ConfigurazioneRisorseStatiche</a></dt>
@@ -6822,6 +6983,10 @@ recente, ciascuna con la conferma di quell'account.</div>
 </dd>
 <dt><a href="it/unina/picus/registro/interno/persistenza/ArchivioRegistroJdbc.html#eliminaPrimaDi(java.time.Instant,int)" class="member-name-link">eliminaPrimaDi(Instant, int)</a> - Method in class it.unina.picus.registro.interno.persistenza.<a href="it/unina/picus/registro/interno/persistenza/ArchivioRegistroJdbc.html" title="class in it.unina.picus.registro.interno.persistenza">ArchivioRegistroJdbc</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/ServizioAccessiPersistenti.html#eliminaScaduti()" class="member-name-link">eliminaScaduti()</a> - Method in class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/ServizioAccessiPersistenti.html" title="class in it.unina.picus.utenze.interno.applicazione">ServizioAccessiPersistenti</a></dt>
+<dd>
+<div class="block">La prima volta qualche minuto dopo l'avvio, poi una volta al giorno.</div>
+</dd>
 <dt><a href="it/unina/picus/registro/interno/applicazione/ConservazioneRegistro.html#eliminaVociScadute()" class="member-name-link">eliminaVociScadute()</a> - Method in class it.unina.picus.registro.interno.applicazione.<a href="it/unina/picus/registro/interno/applicazione/ConservazioneRegistro.html" title="class in it.unina.picus.registro.interno.applicazione">ConservazioneRegistro</a></dt>
 <dd>
 <div class="block">La prima volta qualche minuto dopo l'avvio, poi una volta al giorno.</div>
@@ -6986,6 +7151,12 @@ la scelta della password.</div>
 <div class="block">Il nuovo indirizzo appartiene già a un altro account, attivo, in attesa o revocato.</div>
 </dd>
 <dt><a href="it/unina/picus/utenze/interno/applicazione/EmailNonDisponibileException.html#%3Cinit%3E(java.lang.String)" class="member-name-link">EmailNonDisponibileException(String)</a> - Constructor for exception class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/EmailNonDisponibileException.html" title="class in it.unina.picus.utenze.interno.applicazione">EmailNonDisponibileException</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/AccessiPersistenti.html#emetti(it.unina.picus.utenze.interno.applicazione.AutenticazioneUtenze.AccessoVerificato)" class="member-name-link">emetti(AutenticazioneUtenze.AccessoVerificato)</a> - Method in interface it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/AccessiPersistenti.html" title="interface in it.unina.picus.utenze.interno.applicazione">AccessiPersistenti</a></dt>
+<dd>
+<div class="block">Registra un nuovo dispositivo per l'account appena autenticato.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/ServizioAccessiPersistenti.html#emetti(it.unina.picus.utenze.interno.applicazione.AutenticazioneUtenze.AccessoVerificato)" class="member-name-link">emetti(AutenticazioneUtenze.AccessoVerificato)</a> - Method in class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/ServizioAccessiPersistenti.html" title="class in it.unina.picus.utenze.interno.applicazione">ServizioAccessiPersistenti</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/shared/EnumConNomeEsatto.html" class="type-name-link" title="class in it.unina.picus.shared">EnumConNomeEsatto</a> - Class in <a href="it/unina/picus/shared/package-summary.html">it.unina.picus.shared</a></dt>
 <dd>
@@ -7924,6 +8095,10 @@ costante, come con <a href="https://docs.oracle.com/en/java/javase/25/docs/api/j
 <dd>
 <div class="block">Indicates whether some other object is "equal to" this one.</div>
 </dd>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/AccessiPersistenti.Ripristino.html#equals(java.lang.Object)" class="member-name-link">equals(Object)</a> - Method in record class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/AccessiPersistenti.Ripristino.html" title="class in it.unina.picus.utenze.interno.applicazione">AccessiPersistenti.Ripristino</a></dt>
+<dd>
+<div class="block">Indicates whether some other object is "equal to" this one.</div>
+</dd>
 <dt><a href="it/unina/picus/utenze/interno/applicazione/AmministrazioneUtenze.AccountAmministrativo.html#equals(java.lang.Object)" class="member-name-link">equals(Object)</a> - Method in record class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/AmministrazioneUtenze.AccountAmministrativo.html" title="class in it.unina.picus.utenze.interno.applicazione">AmministrazioneUtenze.AccountAmministrativo</a></dt>
 <dd>
 <div class="block">Indicates whether some other object is "equal to" this one.</div>
@@ -7985,6 +8160,10 @@ costante, come con <a href="https://docs.oracle.com/en/java/javase/25/docs/api/j
 <div class="block">Indicates whether some other object is "equal to" this one.</div>
 </dd>
 <dt><a href="it/unina/picus/utenze/interno/applicazione/CredenzialeRegistrata.html#equals(java.lang.Object)" class="member-name-link">equals(Object)</a> - Method in record class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/CredenzialeRegistrata.html" title="class in it.unina.picus.utenze.interno.applicazione">CredenzialeRegistrata</a></dt>
+<dd>
+<div class="block">Indicates whether some other object is "equal to" this one.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/DispositivoConnesso.html#equals(java.lang.Object)" class="member-name-link">equals(Object)</a> - Method in record class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/DispositivoConnesso.html" title="class in it.unina.picus.utenze.interno.applicazione">DispositivoConnesso</a></dt>
 <dd>
 <div class="block">Indicates whether some other object is "equal to" this one.</div>
 </dd>
@@ -8149,6 +8328,10 @@ costante, come con <a href="https://docs.oracle.com/en/java/javase/25/docs/api/j
 <div class="block">Indicates whether some other object is "equal to" this one.</div>
 </dd>
 <dt><a href="it/unina/picus/utenze/web/AccessoPasskeyController.Destinazione.html#equals(java.lang.Object)" class="member-name-link">equals(Object)</a> - Method in record class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/AccessoPasskeyController.Destinazione.html" title="class in it.unina.picus.utenze.web">AccessoPasskeyController.Destinazione</a></dt>
+<dd>
+<div class="block">Indicates whether some other object is "equal to" this one.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/web/AccessoPasskeyJson.html#equals(java.lang.Object)" class="member-name-link">equals(Object)</a> - Method in record class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/AccessoPasskeyJson.html" title="class in it.unina.picus.utenze.web">AccessoPasskeyJson</a></dt>
 <dd>
 <div class="block">Indicates whether some other object is "equal to" this one.</div>
 </dd>
@@ -8616,6 +8799,10 @@ mancante e lo stato scelto da un controller con <code>ResponseStatusException</c
 </dd>
 <dt><a href="it/unina/picus/richieste/interno/persistenza/RichiestaRepositoryJpa.html#esiste(java.util.UUID)" class="member-name-link">esiste(UUID)</a> - Method in class it.unina.picus.richieste.interno.persistenza.<a href="it/unina/picus/richieste/interno/persistenza/RichiestaRepositoryJpa.html" title="class in it.unina.picus.richieste.interno.persistenza">RichiestaRepositoryJpa</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/ArchivioDispositivi.html#esiste(java.util.UUID,java.util.UUID)" class="member-name-link">esiste(UUID, UUID)</a> - Method in interface it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/ArchivioDispositivi.html" title="interface in it.unina.picus.utenze.interno.applicazione">ArchivioDispositivi</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/utenze/interno/persistenza/ArchivioDispositiviJpa.html#esiste(java.util.UUID,java.util.UUID)" class="member-name-link">esiste(UUID, UUID)</a> - Method in class it.unina.picus.utenze.interno.persistenza.<a href="it/unina/picus/utenze/interno/persistenza/ArchivioDispositiviJpa.html" title="class in it.unina.picus.utenze.interno.persistenza">ArchivioDispositiviJpa</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/registro/interno/dominio/FiltroRegistro.html#esiti()" class="member-name-link">esiti()</a> - Method in record class it.unina.picus.registro.interno.dominio.<a href="it/unina/picus/registro/interno/dominio/FiltroRegistro.html" title="class in it.unina.picus.registro.interno.dominio">FiltroRegistro</a></dt>
 <dd>
 <div class="block">Returns the value of the <a href="./it/unina/picus/registro/interno/dominio/FiltroRegistro.html#param-esiti"><code>esiti</code></a> record component.</div>
@@ -8941,6 +9128,8 @@ U+00A0 e U+202F, che <code>isBlank()</code> non considera spazi.</div>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/utenze/interno/persistenza/AccountRepository.html#existsByEmailIgnoreCase(java.lang.String)" class="member-name-link">existsByEmailIgnoreCase(String)</a> - Method in interface it.unina.picus.utenze.interno.persistenza.<a href="it/unina/picus/utenze/interno/persistenza/AccountRepository.html" title="interface in it.unina.picus.utenze.interno.persistenza">AccountRepository</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/utenze/interno/persistenza/AccessoPersistenteRepository.html#existsByIdAndAccountId(java.util.UUID,java.util.UUID)" class="member-name-link">existsByIdAndAccountId(UUID, UUID)</a> - Method in interface it.unina.picus.utenze.interno.persistenza.<a href="it/unina/picus/utenze/interno/persistenza/AccessoPersistenteRepository.html" title="interface in it.unina.picus.utenze.interno.persistenza">AccessoPersistenteRepository</a></dt>
+<dd>&nbsp;</dd>
 </dl>
 <h2 class="title" id="I:F">F</h2>
 <dl class="index">
@@ -9092,6 +9281,10 @@ leggerebbero tutta la tabella.</div>
 <dt><a href="it/unina/picus/utenze/interno/persistenza/PasskeyRepository.html#findByIdAndAccountId(java.util.UUID,java.util.UUID)" class="member-name-link">findByIdAndAccountId(UUID, UUID)</a> - Method in interface it.unina.picus.utenze.interno.persistenza.<a href="it/unina/picus/utenze/interno/persistenza/PasskeyRepository.html" title="interface in it.unina.picus.utenze.interno.persistenza">PasskeyRepository</a></dt>
 <dd>
 <div class="block">Una passkey dell'account: quella di un altro account non si trova.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/interno/persistenza/AccessoPersistenteRepository.html#findByIdForUpdate(java.util.UUID)" class="member-name-link">findByIdForUpdate(UUID)</a> - Method in interface it.unina.picus.utenze.interno.persistenza.<a href="it/unina/picus/utenze/interno/persistenza/AccessoPersistenteRepository.html" title="interface in it.unina.picus.utenze.interno.persistenza">AccessoPersistenteRepository</a></dt>
+<dd>
+<div class="block">Il dispositivo con il lock: due ripristini concorrenti dello stesso cookie ruotano il segreto uno alla volta.</div>
 </dd>
 <dt><a href="it/unina/picus/utenze/interno/persistenza/AccountRepository.html#findByIdForUpdate(java.util.UUID)" class="member-name-link">findByIdForUpdate(UUID)</a> - Method in interface it.unina.picus.utenze.interno.persistenza.<a href="it/unina/picus/utenze/interno/persistenza/AccountRepository.html" title="interface in it.unina.picus.utenze.interno.persistenza">AccountRepository</a></dt>
 <dd>&nbsp;</dd>
@@ -10683,6 +10876,10 @@ rispettando il limite di lunghezza ed escludendo gli spazi ASCII.</div>
 <dd>
 <div class="block">Returns a hash code value for this object.</div>
 </dd>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/AccessiPersistenti.Ripristino.html#hashCode()" class="member-name-link">hashCode()</a> - Method in record class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/AccessiPersistenti.Ripristino.html" title="class in it.unina.picus.utenze.interno.applicazione">AccessiPersistenti.Ripristino</a></dt>
+<dd>
+<div class="block">Returns a hash code value for this object.</div>
+</dd>
 <dt><a href="it/unina/picus/utenze/interno/applicazione/AmministrazioneUtenze.AccountAmministrativo.html#hashCode()" class="member-name-link">hashCode()</a> - Method in record class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/AmministrazioneUtenze.AccountAmministrativo.html" title="class in it.unina.picus.utenze.interno.applicazione">AmministrazioneUtenze.AccountAmministrativo</a></dt>
 <dd>
 <div class="block">Returns a hash code value for this object.</div>
@@ -10744,6 +10941,10 @@ rispettando il limite di lunghezza ed escludendo gli spazi ASCII.</div>
 <div class="block">Returns a hash code value for this object.</div>
 </dd>
 <dt><a href="it/unina/picus/utenze/interno/applicazione/CredenzialeRegistrata.html#hashCode()" class="member-name-link">hashCode()</a> - Method in record class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/CredenzialeRegistrata.html" title="class in it.unina.picus.utenze.interno.applicazione">CredenzialeRegistrata</a></dt>
+<dd>
+<div class="block">Returns a hash code value for this object.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/DispositivoConnesso.html#hashCode()" class="member-name-link">hashCode()</a> - Method in record class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/DispositivoConnesso.html" title="class in it.unina.picus.utenze.interno.applicazione">DispositivoConnesso</a></dt>
 <dd>
 <div class="block">Returns a hash code value for this object.</div>
 </dd>
@@ -10908,6 +11109,10 @@ rispettando il limite di lunghezza ed escludendo gli spazi ASCII.</div>
 <div class="block">Returns a hash code value for this object.</div>
 </dd>
 <dt><a href="it/unina/picus/utenze/web/AccessoPasskeyController.Destinazione.html#hashCode()" class="member-name-link">hashCode()</a> - Method in record class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/AccessoPasskeyController.Destinazione.html" title="class in it.unina.picus.utenze.web">AccessoPasskeyController.Destinazione</a></dt>
+<dd>
+<div class="block">Returns a hash code value for this object.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/web/AccessoPasskeyJson.html#hashCode()" class="member-name-link">hashCode()</a> - Method in record class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/AccessoPasskeyJson.html" title="class in it.unina.picus.utenze.web">AccessoPasskeyJson</a></dt>
 <dd>
 <div class="block">Returns a hash code value for this object.</div>
 </dd>
@@ -11234,6 +11439,10 @@ rispettando il limite di lunghezza ed escludendo gli spazi ASCII.</div>
 <dd>
 <div class="block">Returns the value of the <a href="./it/unina/picus/utenze/interno/applicazione/AmministrazioneUtenze.AccountAmministrativo.html#param-id"><code>id</code></a> record component.</div>
 </dd>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/DispositivoConnesso.html#id()" class="member-name-link">id()</a> - Method in record class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/DispositivoConnesso.html" title="class in it.unina.picus.utenze.interno.applicazione">DispositivoConnesso</a></dt>
+<dd>
+<div class="block">Returns the value of the <a href="./it/unina/picus/utenze/interno/applicazione/DispositivoConnesso.html#param-id"><code>id</code></a> record component.</div>
+</dd>
 <dt><a href="it/unina/picus/utenze/interno/applicazione/GestionePasskey.PasskeyRegistrata.html#id()" class="member-name-link">id()</a> - Method in record class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/GestionePasskey.PasskeyRegistrata.html" title="class in it.unina.picus.utenze.interno.applicazione">GestionePasskey.PasskeyRegistrata</a></dt>
 <dd>
 <div class="block">Returns the value of the <a href="./it/unina/picus/utenze/interno/applicazione/GestionePasskey.PasskeyRegistrata.html#param-id"><code>id</code></a> record component.</div>
@@ -11387,6 +11596,10 @@ ogni altro corpo illeggibile, la risposta ha solo il messaggio comune.</div>
 <dd>
 <div class="block">Returns the value of the <code>impronta</code> record component.</div>
 </dd>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/DispositivoConnesso.html#impronta()" class="member-name-link">impronta()</a> - Method in record class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/DispositivoConnesso.html" title="class in it.unina.picus.utenze.interno.applicazione">DispositivoConnesso</a></dt>
+<dd>
+<div class="block">Returns the value of the <a href="./it/unina/picus/utenze/interno/applicazione/DispositivoConnesso.html#param-impronta"><code>impronta</code></a> record component.</div>
+</dd>
 <dt><a href="it/unina/picus/utenze/web/SbloccoImpostazioniBanco.Sblocco.html#impronta()" class="member-name-link">impronta()</a> - Method in record class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/SbloccoImpostazioniBanco.Sblocco.html" title="class in it.unina.picus.utenze.web">SbloccoImpostazioniBanco.Sblocco</a></dt>
 <dd>
 <div class="block">Returns the value of the <code>impronta</code> record component.</div>
@@ -11413,6 +11626,10 @@ stesso invio anche quando due descrizioni diverse danno lo stesso testo oscurato
 <dt><a href="it/unina/picus/richieste/web/ContattiViewController.ImprontaPagina.html#%3Cinit%3E(java.lang.String)" class="member-name-link">ImprontaPagina(String)</a> - Constructor for record class it.unina.picus.richieste.web.<a href="it/unina/picus/richieste/web/ContattiViewController.ImprontaPagina.html" title="class in it.unina.picus.richieste.web">ContattiViewController.ImprontaPagina</a></dt>
 <dd>
 <div class="block">Creates an instance of a <code>ImprontaPagina</code> record class.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/DispositivoConnesso.html#improntaPrecedente()" class="member-name-link">improntaPrecedente()</a> - Method in record class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/DispositivoConnesso.html" title="class in it.unina.picus.utenze.interno.applicazione">DispositivoConnesso</a></dt>
+<dd>
+<div class="block">Returns the value of the <a href="./it/unina/picus/utenze/interno/applicazione/DispositivoConnesso.html#param-improntaPrecedente"><code>improntaPrecedente</code></a> record component.</div>
 </dd>
 <dt><a href="it/unina/picus/utenze/interno/applicazione/AppAndroid.html#impronte()" class="member-name-link">impronte()</a> - Method in class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/AppAndroid.html" title="class in it.unina.picus.utenze.interno.applicazione">AppAndroid</a></dt>
 <dd>
@@ -12730,12 +12947,23 @@ numero di email che un anonimo può far arrivare a un indirizzo in un giorno.</d
 </dd>
 <dt><a href="it/unina/picus/utenze/web/AreaController.html#login(it.unina.picus.utenze.web.PrincipalePicus,org.springframework.ui.Model)" class="member-name-link">login(PrincipalePicus, Model)</a> - Method in class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/AreaController.html" title="class in it.unina.picus.utenze.web">AreaController</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/utenze/web/RestaConnessoFilter.html#loginFail(jakarta.servlet.http.HttpServletRequest,jakarta.servlet.http.HttpServletResponse)" class="member-name-link">loginFail(HttpServletRequest, HttpServletResponse)</a> - Method in class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/RestaConnessoFilter.html" title="class in it.unina.picus.utenze.web">RestaConnessoFilter</a></dt>
+<dd>
+<div class="block">Un tentativo sbagliato non tocca il dispositivo: potrebbe farlo chiunque conosca l'email.</div>
+</dd>
 <dt><a href="it/unina/picus/shared/LoginJsonConfigurer.html" class="type-name-link" title="class in it.unina.picus.shared">LoginJsonConfigurer</a> - Class in <a href="it/unina/picus/shared/package-summary.html">it.unina.picus.shared</a></dt>
 <dd>
 <div class="block">Collega il login JSON alla stessa autenticazione del form.</div>
 </dd>
 <dt><a href="it/unina/picus/shared/LoginJsonConfigurer.html#%3Cinit%3E(tools.jackson.databind.json.JsonMapper)" class="member-name-link">LoginJsonConfigurer(JsonMapper)</a> - Constructor for class it.unina.picus.shared.<a href="it/unina/picus/shared/LoginJsonConfigurer.html" title="class in it.unina.picus.shared">LoginJsonConfigurer</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/utenze/web/RestaConnessoFilter.html#loginSuccess(jakarta.servlet.http.HttpServletRequest,jakarta.servlet.http.HttpServletResponse,org.springframework.security.core.Authentication)" class="member-name-link">loginSuccess(HttpServletRequest, HttpServletResponse, Authentication)</a> - Method in class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/RestaConnessoFilter.html" title="class in it.unina.picus.utenze.web">RestaConnessoFilter</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/utenze/web/RestaConnessoFilter.html#logout(jakarta.servlet.http.HttpServletRequest,jakarta.servlet.http.HttpServletResponse,org.springframework.security.core.Authentication)" class="member-name-link">logout(HttpServletRequest, HttpServletResponse, Authentication)</a> - Method in class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/RestaConnessoFilter.html" title="class in it.unina.picus.utenze.web">RestaConnessoFilter</a></dt>
+<dd>
+<div class="block">All'uscita il dispositivo non resta connesso: quello del cookie e quello a cui è legata la sessione, anche se il
+browser non presenta più il cookie.</div>
+</dd>
 <dt><a href="it/unina/picus/utenze/interno/applicazione/Geocodificatore.Coordinate.html#longitudine()" class="member-name-link">longitudine()</a> - Method in record class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/Geocodificatore.Coordinate.html" title="class in it.unina.picus.utenze.interno.applicazione">Geocodificatore.Coordinate</a></dt>
 <dd>
 <div class="block">Returns the value of the <a href="./it/unina/picus/utenze/interno/applicazione/Geocodificatore.Coordinate.html#param-longitudine"><code>longitudine</code></a> record component.</div>
@@ -14407,6 +14635,10 @@ bordi, descrizione vuota come assente.</div>
 <dd>
 <div class="block">Returns the value of the <a href="./it/unina/picus/richieste/web/RichiesteController.RichiesteNuove.html#param-nuove"><code>nuove</code></a> record component.</div>
 </dd>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/DispositivoConnesso.html#nuovo(java.util.UUID,java.lang.String,long,java.time.Instant,java.time.Duration)" class="member-name-link">nuovo(UUID, String, long, Instant, Duration)</a> - Static method in record class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/DispositivoConnesso.html" title="class in it.unina.picus.utenze.interno.applicazione">DispositivoConnesso</a></dt>
+<dd>
+<div class="block">Un dispositivo appena registrato, senza rotazioni.</div>
+</dd>
 <dt><a href="it/unina/picus/comunicazioni/interno/dominio/NuovoAllegato.html" class="type-name-link" title="class in it.unina.picus.comunicazioni.interno.dominio">NuovoAllegato</a> - Class in <a href="it/unina/picus/comunicazioni/interno/dominio/package-summary.html">it.unina.picus.comunicazioni.interno.dominio</a></dt>
 <dd>
 <div class="block">Allegato già controllato, pronto da salvare insieme alla comunicazione.</div>
@@ -14422,6 +14654,10 @@ bordi, descrizione vuota come assente.</div>
 <dt><a href="it/unina/picus/utenze/web/OperatoriController.NuovoOperatoreJson.html#%3Cinit%3E(java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.util.List,java.lang.Boolean)" class="member-name-link">NuovoOperatoreJson(String, String, String, String, String, String, String, List, Boolean)</a> - Constructor for record class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/OperatoriController.NuovoOperatoreJson.html" title="class in it.unina.picus.utenze.web">OperatoriController.NuovoOperatoreJson</a></dt>
 <dd>
 <div class="block">Creates an instance of a <code>NuovoOperatoreJson</code> record class.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/AccessiPersistenti.Ripristino.html#nuovoValore()" class="member-name-link">nuovoValore()</a> - Method in record class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/AccessiPersistenti.Ripristino.html" title="class in it.unina.picus.utenze.interno.applicazione">AccessiPersistenti.Ripristino</a></dt>
+<dd>
+<div class="block">Returns the value of the <a href="./it/unina/picus/utenze/interno/applicazione/AccessiPersistenti.Ripristino.html#param-nuovoValore"><code>nuovoValore</code></a> record component.</div>
 </dd>
 </dl>
 <h2 class="title" id="I:O">O</h2>
@@ -15136,6 +15372,10 @@ filtri a scelta.</div>
 </dd>
 <dt><a href="it/unina/picus/shared/ParametriElencoNonValidiException.html#%3Cinit%3E(java.util.Map)" class="member-name-link">ParametriElencoNonValidiException(Map)</a> - Constructor for exception class it.unina.picus.shared.<a href="it/unina/picus/shared/ParametriElencoNonValidiException.html" title="class in it.unina.picus.shared">ParametriElencoNonValidiException</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/shared/RestaConnesso.html#PARAMETRO" class="member-name-link">PARAMETRO</a> - Static variable in interface it.unina.picus.shared.<a href="it/unina/picus/shared/RestaConnesso.html" title="interface in it.unina.picus.shared">RestaConnesso</a></dt>
+<dd>
+<div class="block">Parametro del modulo di accesso che chiede di restare connessi.</div>
+</dd>
 <dt><a href="it/unina/picus/comunicazioni/interno/dominio/ArchivioAnnullamenti.ParolaCercata.html#parola()" class="member-name-link">parola()</a> - Method in record class it.unina.picus.comunicazioni.interno.dominio.<a href="it/unina/picus/comunicazioni/interno/dominio/ArchivioAnnullamenti.ParolaCercata.html" title="class in it.unina.picus.comunicazioni.interno.dominio">ArchivioAnnullamenti.ParolaCercata</a></dt>
 <dd>
 <div class="block">Returns the value of the <a href="./it/unina/picus/comunicazioni/interno/dominio/ArchivioAnnullamenti.ParolaCercata.html#param-parola"><code>parola</code></a> record component.</div>
@@ -15221,7 +15461,7 @@ conoscono: misure e stati per tutti gli elenchi, OPT e comuni solo per gli elenc
 <dd>
 <div class="block">Passkey dell'account autenticato, per tutti e tre i ruoli.</div>
 </dd>
-<dt><a href="it/unina/picus/utenze/web/PasskeyController.html#%3Cinit%3E(it.unina.picus.utenze.interno.applicazione.GestionePasskey,it.unina.picus.utenze.web.LimitatoreRichieste,it.unina.picus.utenze.web.SessioniPicus)" class="member-name-link">PasskeyController(GestionePasskey, LimitatoreRichieste, SessioniPicus)</a> - Constructor for class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/PasskeyController.html" title="class in it.unina.picus.utenze.web">PasskeyController</a></dt>
+<dt><a href="it/unina/picus/utenze/web/PasskeyController.html#%3Cinit%3E(it.unina.picus.utenze.interno.applicazione.GestionePasskey,it.unina.picus.utenze.web.LimitatoreRichieste,it.unina.picus.utenze.web.SessioniPicus,it.unina.picus.utenze.web.RestaConnessoFilter)" class="member-name-link">PasskeyController(GestionePasskey, LimitatoreRichieste, SessioniPicus, RestaConnessoFilter)</a> - Constructor for class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/PasskeyController.html" title="class in it.unina.picus.utenze.web">PasskeyController</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/utenze/web/PasskeyController.ConfermaPasswordJson.html" class="type-name-link" title="class in it.unina.picus.utenze.web">PasskeyController.ConfermaPasswordJson</a> - Record Class in <a href="it/unina/picus/utenze/web/package-summary.html">it.unina.picus.utenze.web</a></dt>
 <dd>
@@ -16388,6 +16628,10 @@ quello già presente con la stessa chiave.</div>
 <dd>
 <div class="block">Registra un invio i cui dati hanno già superato <a href="it/unina/picus/richieste/interno/dominio/ValidazioneInvio.html" title="class in it.unina.picus.richieste.interno.dominio"><code>ValidazioneInvio</code></a>.</div>
 </dd>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/ArchivioDispositivi.html#registra(it.unina.picus.utenze.interno.applicazione.DispositivoConnesso)" class="member-name-link">registra(DispositivoConnesso)</a> - Method in interface it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/ArchivioDispositivi.html" title="interface in it.unina.picus.utenze.interno.applicazione">ArchivioDispositivi</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/utenze/interno/persistenza/ArchivioDispositiviJpa.html#registra(it.unina.picus.utenze.interno.applicazione.DispositivoConnesso)" class="member-name-link">registra(DispositivoConnesso)</a> - Method in class it.unina.picus.utenze.interno.persistenza.<a href="it/unina/picus/utenze/interno/persistenza/ArchivioDispositiviJpa.html" title="class in it.unina.picus.utenze.interno.persistenza">ArchivioDispositiviJpa</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/utenze/interno/dominio/RegistroOperatori.html#registra(it.unina.picus.utenze.interno.dominio.DatiOperatore,java.util.UUID)" class="member-name-link">registra(DatiOperatore, UUID)</a> - Method in interface it.unina.picus.utenze.interno.dominio.<a href="it/unina/picus/utenze/interno/dominio/RegistroOperatori.html" title="interface in it.unina.picus.utenze.interno.dominio">RegistroOperatori</a></dt>
 <dd>
 <div class="block">Salva account, profilo e misure, tutti insieme.</div>
@@ -16942,6 +17186,27 @@ lo spedisce e registra l'esito.</div>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/shared/ConfigurazioneRisorseStatiche.VersioniPrecedenti.html#resolveUrlPathInternal(java.lang.String,java.util.List,org.springframework.web.servlet.resource.ResourceResolverChain)" class="member-name-link">resolveUrlPathInternal(String, List, ResourceResolverChain)</a> - Method in class it.unina.picus.shared.<a href="it/unina/picus/shared/ConfigurazioneRisorseStatiche.VersioniPrecedenti.html" title="class in it.unina.picus.shared">ConfigurazioneRisorseStatiche.VersioniPrecedenti</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/utenze/web/AccessoPasskeyJson.html#restaConnesso()" class="member-name-link">restaConnesso()</a> - Method in record class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/AccessoPasskeyJson.html" title="class in it.unina.picus.utenze.web">AccessoPasskeyJson</a></dt>
+<dd>
+<div class="block">Returns the value of the <a href="./it/unina/picus/utenze/web/AccessoPasskeyJson.html#param-restaConnesso"><code>restaConnesso</code></a> record component.</div>
+</dd>
+<dt><a href="it/unina/picus/shared/RestaConnesso.html" class="type-name-link" title="interface in it.unina.picus.shared">RestaConnesso</a> - Interface in <a href="it/unina/picus/shared/package-summary.html">it.unina.picus.shared</a></dt>
+<dd>
+<div class="block">«Resta connesso su questo dispositivo» (#532).</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/web/RestaConnessoFilter.html" class="type-name-link" title="class in it.unina.picus.utenze.web">RestaConnessoFilter</a> - Class in <a href="it/unina/picus/utenze/web/package-summary.html">it.unina.picus.utenze.web</a></dt>
+<dd>
+<div class="block">«Resta connesso su questo dispositivo» (#532) nel web: cookie del dispositivo, ripristino dell'accesso, emissione
+dopo i login con password e con passkey, revoca all'uscita.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/web/RestaConnessoFilter.html#%3Cinit%3E(it.unina.picus.utenze.interno.applicazione.AccessiPersistenti,it.unina.picus.shared.ControlloSessione,it.unina.picus.utenze.web.SessioniPicus,boolean)" class="member-name-link">RestaConnessoFilter(AccessiPersistenti, ControlloSessione, SessioniPicus, boolean)</a> - Constructor for class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/RestaConnessoFilter.html" title="class in it.unina.picus.utenze.web">RestaConnessoFilter</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/utenze/web/AccessoPasskeyJson.html#restaConnessoScelto()" class="member-name-link">restaConnessoScelto()</a> - Method in record class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/AccessoPasskeyJson.html" title="class in it.unina.picus.utenze.web">AccessoPasskeyJson</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/shared/SecurityConfig.html#restaConnessoSoloNellaCatena(it.unina.picus.shared.RestaConnesso)" class="member-name-link">restaConnessoSoloNellaCatena(RestaConnesso)</a> - Method in class it.unina.picus.shared.<a href="it/unina/picus/shared/SecurityConfig.html" title="class in it.unina.picus.shared">SecurityConfig</a></dt>
+<dd>
+<div class="block">Anche il ripristino dell'accesso dal dispositivo vive solo nella catena, prima del controllo della sessione.</div>
+</dd>
 <dt><a href="it/unina/picus/monitoraggio/interno/applicazione/ModuloScheda.html#rettifica()" class="member-name-link">rettifica()</a> - Method in record class it.unina.picus.monitoraggio.interno.applicazione.<a href="it/unina/picus/monitoraggio/interno/applicazione/ModuloScheda.html" title="class in it.unina.picus.monitoraggio.interno.applicazione">ModuloScheda</a></dt>
 <dd>
 <div class="block">Returns the value of the <a href="./it/unina/picus/monitoraggio/interno/applicazione/ModuloScheda.html#param-rettifica"><code>rettifica</code></a> record component.</div>
@@ -17029,6 +17294,12 @@ dalla stessa proposta accettata.</div>
 <dd>
 <div class="block">Returns the value of the <a href="./it/unina/picus/utenze/interno/applicazione/AmministrazioneUtenze.AccountAmministrativo.html#param-revoca"><code>revoca</code></a> record component.</div>
 </dd>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/AccessiPersistenti.html#revoca(java.lang.String)" class="member-name-link">revoca(String)</a> - Method in interface it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/AccessiPersistenti.html" title="interface in it.unina.picus.utenze.interno.applicazione">AccessiPersistenti</a></dt>
+<dd>
+<div class="block">Dimentica il dispositivo del cookie, per esempio all'uscita.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/ServizioAccessiPersistenti.html#revoca(java.lang.String)" class="member-name-link">revoca(String)</a> - Method in class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/ServizioAccessiPersistenti.html" title="class in it.unina.picus.utenze.interno.applicazione">ServizioAccessiPersistenti</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/utenze/interno/persistenza/AccountJpa.html#revoca(java.time.Instant)" class="member-name-link">revoca(Instant)</a> - Method in class it.unina.picus.utenze.interno.persistenza.<a href="it/unina/picus/utenze/interno/persistenza/AccountJpa.html" title="class in it.unina.picus.utenze.interno.persistenza">AccountJpa</a></dt>
 <dd>
 <div class="block">Revoca l'accesso e registra quando, perché da quel momento si contano gli anni di conservazione dei dati.</div>
@@ -17065,9 +17336,25 @@ dalla stessa proposta accettata.</div>
 </dd>
 <dt><a href="it/unina/picus/utenze/interno/applicazione/ServizioAmministrazioneUtenze.html#revocaUtenzaOpt(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)" class="member-name-link">revocaUtenzaOpt(IdentitaAutenticata, UUID)</a> - Method in class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/ServizioAmministrazioneUtenze.html" title="class in it.unina.picus.utenze.interno.applicazione">ServizioAmministrazioneUtenze</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/utenze/web/RestaConnessoFilter.html#riallinea(jakarta.servlet.http.HttpServletRequest,it.unina.picus.utenze.web.PrincipalePicus,long)" class="member-name-link">riallinea(HttpServletRequest, PrincipalePicus, long)</a> - Method in class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/RestaConnessoFilter.html" title="class in it.unina.picus.utenze.web">RestaConnessoFilter</a></dt>
+<dd>
+<div class="block">Dopo un cambio delle credenziali fatto da questa sessione (rimozione di una passkey): il dispositivo resta
+connesso con la nuova versione, gli altri no.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/AccessiPersistenti.html#riallinea(java.lang.String,java.util.UUID,long,long)" class="member-name-link">riallinea(String, UUID, long, long)</a> - Method in interface it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/AccessiPersistenti.html" title="interface in it.unina.picus.utenze.interno.applicazione">AccessiPersistenti</a></dt>
+<dd>
+<div class="block">Porta il dispositivo del cookie alla nuova versione delle credenziali, dopo un cambio fatto da questo stesso
+dispositivo, come la rimozione di una passkey: gli altri dispositivi restano con la versione di prima.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/ServizioAccessiPersistenti.html#riallinea(java.lang.String,java.util.UUID,long,long)" class="member-name-link">riallinea(String, UUID, long, long)</a> - Method in class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/ServizioAccessiPersistenti.html" title="class in it.unina.picus.utenze.interno.applicazione">ServizioAccessiPersistenti</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/utenze/web/SessioniPicus.html#riallinea(org.springframework.security.core.Authentication,jakarta.servlet.http.HttpServletRequest,jakarta.servlet.http.HttpServletResponse)" class="member-name-link">riallinea(Authentication, HttpServletRequest, HttpServletResponse)</a> - Method in class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/SessioniPicus.html" title="class in it.unina.picus.utenze.web">SessioniPicus</a></dt>
 <dd>
 <div class="block">Sostituisce l'autenticazione della sessione corrente, per esempio dopo un aumento della versione.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/DispositivoConnesso.html#riallineato(long)" class="member-name-link">riallineato(long)</a> - Method in record class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/DispositivoConnesso.html" title="class in it.unina.picus.utenze.interno.applicazione">DispositivoConnesso</a></dt>
+<dd>
+<div class="block">Lo stesso dispositivo valido con la nuova versione delle credenziali.</div>
 </dd>
 <dt><a href="it/unina/picus/utenze/interno/persistenza/AccountJpa.html#riattiva()" class="member-name-link">riattiva()</a> - Method in class it.unina.picus.utenze.interno.persistenza.<a href="it/unina/picus/utenze/interno/persistenza/AccountJpa.html" title="class in it.unina.picus.utenze.interno.persistenza">AccountJpa</a></dt>
 <dd>
@@ -17534,6 +17821,10 @@ del Catalogo non cambia il JSON dei candidati.</div>
 <dd>
 <div class="block">Creates an instance of a <code>RichiesteNuove</code> record class.</div>
 </dd>
+<dt><a href="it/unina/picus/shared/RestaConnesso.html#RICHIESTO" class="member-name-link">RICHIESTO</a> - Static variable in interface it.unina.picus.shared.<a href="it/unina/picus/shared/RestaConnesso.html" title="interface in it.unina.picus.shared">RestaConnesso</a></dt>
+<dd>
+<div class="block">Attributo della richiesta con cui il login JSON dice che l'utente ha chiesto di restare connesso.</div>
+</dd>
 <dt><a href="it/unina/picus/comunicazioni/interno/dominio/TipoAllegato.html#riconosci(byte%5B%5D)" class="member-name-link">riconosci(byte[])</a> - Static method in enum class it.unina.picus.comunicazioni.interno.dominio.<a href="it/unina/picus/comunicazioni/interno/dominio/TipoAllegato.html" title="enum class in it.unina.picus.comunicazioni.interno.dominio">TipoAllegato</a></dt>
 <dd>
 <div class="block">Riconosce il tipo guardando i primi byte del file, che per PDF, PNG e JPEG sono sempre gli stessi.</div>
@@ -17881,6 +18172,14 @@ non è ancora partito e resta il primo invio.</div>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/utenze/interno/applicazione/CodaInvitiImportazioneOpt.html#rimuovi(java.util.UUID)" class="member-name-link">rimuovi(UUID)</a> - Method in class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/CodaInvitiImportazioneOpt.html" title="class in it.unina.picus.utenze.interno.applicazione">CodaInvitiImportazioneOpt</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/utenze/interno/persistenza/AccessoPersistenteRepository.html#rimuovi(java.util.UUID)" class="member-name-link">rimuovi(UUID)</a> - Method in interface it.unina.picus.utenze.interno.persistenza.<a href="it/unina/picus/utenze/interno/persistenza/AccessoPersistenteRepository.html" title="interface in it.unina.picus.utenze.interno.persistenza">AccessoPersistenteRepository</a></dt>
+<dd>
+<div class="block">Toglie un dispositivo, se esiste ancora.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/interno/persistenza/AccessoPersistenteRepository.html#rimuoviDellAccount(java.util.UUID,java.util.UUID)" class="member-name-link">rimuoviDellAccount(UUID, UUID)</a> - Method in interface it.unina.picus.utenze.interno.persistenza.<a href="it/unina/picus/utenze/interno/persistenza/AccessoPersistenteRepository.html" title="interface in it.unina.picus.utenze.interno.persistenza">AccessoPersistenteRepository</a></dt>
+<dd>
+<div class="block">Toglie un dispositivo solo se è dell'account indicato.</div>
+</dd>
 <dt><a href="it/unina/picus/utenze/interno/persistenza/PasskeyRepository.html#rimuoviDellAccount(java.util.UUID,java.util.UUID)" class="member-name-link">rimuoviDellAccount(UUID, UUID)</a> - Method in interface it.unina.picus.utenze.interno.persistenza.<a href="it/unina/picus/utenze/interno/persistenza/PasskeyRepository.html" title="interface in it.unina.picus.utenze.interno.persistenza">PasskeyRepository</a></dt>
 <dd>
 <div class="block">Rimuove la passkey solo se appartiene all'account: una passkey altrui non si cancella né si riconosce.</div>
@@ -17897,9 +18196,21 @@ non è ancora partito e resta il primo invio.</div>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/utenze/web/SedeOptController.html#rimuoviFoto(it.unina.picus.utenze.api.IdentitaAutenticata)" class="member-name-link">rimuoviFoto(IdentitaAutenticata)</a> - Method in class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/SedeOptController.html" title="class in it.unina.picus.utenze.web">SedeOptController</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/utenze/interno/persistenza/AccessoPersistenteRepository.html#rimuoviNonPiuValidi(java.util.UUID,long,java.time.Instant)" class="member-name-link">rimuoviNonPiuValidi(UUID, long, Instant)</a> - Method in interface it.unina.picus.utenze.interno.persistenza.<a href="it/unina/picus/utenze/interno/persistenza/AccessoPersistenteRepository.html" title="interface in it.unina.picus.utenze.interno.persistenza">AccessoPersistenteRepository</a></dt>
+<dd>
+<div class="block">Toglie i dispositivi dell'account scaduti o emessi con credenziali che non valgono più.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/interno/persistenza/AccessoPersistenteRepository.html#rimuoviScaduti(java.time.Instant)" class="member-name-link">rimuoviScaduti(Instant)</a> - Method in interface it.unina.picus.utenze.interno.persistenza.<a href="it/unina/picus/utenze/interno/persistenza/AccessoPersistenteRepository.html" title="interface in it.unina.picus.utenze.interno.persistenza">AccessoPersistenteRepository</a></dt>
+<dd>
+<div class="block">Toglie i dispositivi scaduti di tutti gli account.</div>
+</dd>
 <dt><a href="it/unina/picus/utenze/interno/persistenza/PasskeyRepository.html#rimuoviTutteDellAccount(java.util.UUID)" class="member-name-link">rimuoviTutteDellAccount(UUID)</a> - Method in interface it.unina.picus.utenze.interno.persistenza.<a href="it/unina/picus/utenze/interno/persistenza/PasskeyRepository.html" title="interface in it.unina.picus.utenze.interno.persistenza">PasskeyRepository</a></dt>
 <dd>
 <div class="block">Rimuove tutte le passkey di un account, per esempio alla revoca.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/interno/persistenza/AccessoPersistenteRepository.html#rimuoviTuttiDellAccount(java.util.UUID)" class="member-name-link">rimuoviTuttiDellAccount(UUID)</a> - Method in interface it.unina.picus.utenze.interno.persistenza.<a href="it/unina/picus/utenze/interno/persistenza/AccessoPersistenteRepository.html" title="interface in it.unina.picus.utenze.interno.persistenza">AccessoPersistenteRepository</a></dt>
+<dd>
+<div class="block">Toglie tutti i dispositivi dell'account, per esempio alla revoca.</div>
 </dd>
 <dt><a href="it/unina/picus/utenze/web/PasskeyController.html#rinomina(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,it.unina.picus.utenze.web.PasskeyController.NomePasskeyJson)" class="member-name-link">rinomina(IdentitaAutenticata, UUID, PasskeyController.NomePasskeyJson)</a> - Method in class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/PasskeyController.html" title="class in it.unina.picus.utenze.web">PasskeyController</a></dt>
 <dd>&nbsp;</dd>
@@ -17951,6 +18262,16 @@ i riscontri.</div>
 <dt><a href="it/unina/picus/richieste/interno/applicazione/AnnullamentoSuRevocaUtenza.html#riprendiDovuti()" class="member-name-link">riprendiDovuti()</a> - Method in class it.unina.picus.richieste.interno.applicazione.<a href="it/unina/picus/richieste/interno/applicazione/AnnullamentoSuRevocaUtenza.html" title="class in it.unina.picus.richieste.interno.applicazione">AnnullamentoSuRevocaUtenza</a></dt>
 <dd>
 <div class="block">Riprende gli annullamenti rimasti in coda dopo un fallimento o un riavvio.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/AccessiPersistenti.html#ripristina(java.lang.String)" class="member-name-link">ripristina(String)</a> - Method in interface it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/AccessiPersistenti.html" title="interface in it.unina.picus.utenze.interno.applicazione">AccessiPersistenti</a></dt>
+<dd>
+<div class="block">Ripristina l'accesso dal cookie del dispositivo.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/ServizioAccessiPersistenti.html#ripristina(java.lang.String)" class="member-name-link">ripristina(String)</a> - Method in class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/ServizioAccessiPersistenti.html" title="class in it.unina.picus.utenze.interno.applicazione">ServizioAccessiPersistenti</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/AccessiPersistenti.Ripristino.html#%3Cinit%3E(it.unina.picus.utenze.interno.applicazione.AutenticazioneUtenze.AccessoVerificato,java.util.Optional)" class="member-name-link">Ripristino(AutenticazioneUtenze.AccessoVerificato, Optional)</a> - Constructor for record class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/AccessiPersistenti.Ripristino.html" title="class in it.unina.picus.utenze.interno.applicazione">AccessiPersistenti.Ripristino</a></dt>
+<dd>
+<div class="block">Creates an instance of a <code>Ripristino</code> record class.</div>
 </dd>
 <dt><a href="it/unina/picus/aggiornamenti/web/EventiController.html#RIPROVA_DOPO" class="member-name-link">RIPROVA_DOPO</a> - Static variable in class it.unina.picus.aggiornamenti.web.<a href="it/unina/picus/aggiornamenti/web/EventiController.html" title="class in it.unina.picus.aggiornamenti.web">EventiController</a></dt>
 <dd>
@@ -18298,6 +18619,14 @@ omettendo recapiti email e altri dati personali superflui per le consultazioni.<
 <dd>
 <div class="block">Ruoli di accesso a PICUS.</div>
 </dd>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/DispositivoConnesso.html#ruotato(java.lang.String,java.time.Instant,java.time.Duration)" class="member-name-link">ruotato(String, Instant, Duration)</a> - Method in record class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/DispositivoConnesso.html" title="class in it.unina.picus.utenze.interno.applicazione">DispositivoConnesso</a></dt>
+<dd>
+<div class="block">Lo stesso dispositivo con un nuovo segreto e la scadenza spostata in avanti.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/DispositivoConnesso.html#ruotatoIl()" class="member-name-link">ruotatoIl()</a> - Method in record class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/DispositivoConnesso.html" title="class in it.unina.picus.utenze.interno.applicazione">DispositivoConnesso</a></dt>
+<dd>
+<div class="block">Returns the value of the <a href="./it/unina/picus/utenze/interno/applicazione/DispositivoConnesso.html#param-ruotatoIl"><code>ruotatoIl</code></a> record component.</div>
+</dd>
 </dl>
 <h2 class="title" id="I:S">S</h2>
 <dl class="index">
@@ -18386,6 +18715,10 @@ apertura.</div>
 <dd>
 <div class="block">Returns the value of the <a href="./it/unina/picus/utenze/interno/applicazione/AmministrazioneUtenze.Invito.html#param-scadenza"><code>scadenza</code></a> record component.</div>
 </dd>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/DispositivoConnesso.html#scadenza()" class="member-name-link">scadenza()</a> - Method in record class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/DispositivoConnesso.html" title="class in it.unina.picus.utenze.interno.applicazione">DispositivoConnesso</a></dt>
+<dd>
+<div class="block">Returns the value of the <a href="./it/unina/picus/utenze/interno/applicazione/DispositivoConnesso.html#param-scadenza"><code>scadenza</code></a> record component.</div>
+</dd>
 <dt><a href="it/unina/picus/utenze/interno/applicazione/SfidaPasskey.html#scadenza()" class="member-name-link">scadenza()</a> - Method in record class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/SfidaPasskey.html" title="class in it.unina.picus.utenze.interno.applicazione">SfidaPasskey</a></dt>
 <dd>
 <div class="block">Returns the value of the <a href="./it/unina/picus/utenze/interno/applicazione/SfidaPasskey.html#param-scadenza"><code>scadenza</code></a> record component.</div>
@@ -18426,6 +18759,8 @@ invalidata: la sua prossima richiesta la chiuderà.</div>
 <dd>
 <div class="block">Il Banco le ammetteva fino a una scadenza ormai passata.</div>
 </dd>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/DispositivoConnesso.html#scaduto(java.time.Instant)" class="member-name-link">scaduto(Instant)</a> - Method in record class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/DispositivoConnesso.html" title="class in it.unina.picus.utenze.interno.applicazione">DispositivoConnesso</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/utenze/interno/applicazione/ConsumoTokenMonouso.Rifiuto.html#SCADUTO_O_USATO" class="member-name-link">SCADUTO_O_USATO</a> - Enum constant in enum class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/ConsumoTokenMonouso.Rifiuto.html" title="enum class in it.unina.picus.utenze.interno.applicazione">ConsumoTokenMonouso.Rifiuto</a></dt>
 <dd>
 <div class="block">Link scaduto o già usato.</div>
@@ -18658,7 +18993,7 @@ delle proprie schede, lettura e download in Excel.</div>
 </dd>
 <dt><a href="it/unina/picus/shared/SecurityConfig.html#%3Cinit%3E()" class="member-name-link">SecurityConfig()</a> - Constructor for class it.unina.picus.shared.<a href="it/unina/picus/shared/SecurityConfig.html" title="class in it.unina.picus.shared">SecurityConfig</a></dt>
 <dd>&nbsp;</dd>
-<dt><a href="it/unina/picus/shared/SecurityConfig.html#securityFilterChain(org.springframework.security.config.annotation.web.builders.HttpSecurity,it.unina.picus.shared.ControlloSessione,org.springframework.security.web.context.SecurityContextRepository,it.unina.picus.shared.operazioni.RegistrazioneOperazioni,tools.jackson.databind.json.JsonMapper,org.springframework.beans.factory.ObjectProvider,org.springframework.beans.factory.ObjectProvider)" class="member-name-link">securityFilterChain(HttpSecurity, ControlloSessione, SecurityContextRepository, RegistrazioneOperazioni, JsonMapper, ObjectProvider, ObjectProvider)</a> - Method in class it.unina.picus.shared.<a href="it/unina/picus/shared/SecurityConfig.html" title="class in it.unina.picus.shared">SecurityConfig</a></dt>
+<dt><a href="it/unina/picus/shared/SecurityConfig.html#securityFilterChain(org.springframework.security.config.annotation.web.builders.HttpSecurity,it.unina.picus.shared.ControlloSessione,it.unina.picus.shared.RestaConnesso,org.springframework.security.web.context.SecurityContextRepository,it.unina.picus.shared.operazioni.RegistrazioneOperazioni,tools.jackson.databind.json.JsonMapper,org.springframework.beans.factory.ObjectProvider,org.springframework.beans.factory.ObjectProvider)" class="member-name-link">securityFilterChain(HttpSecurity, ControlloSessione, RestaConnesso, SecurityContextRepository, RegistrazioneOperazioni, JsonMapper, ObjectProvider, ObjectProvider)</a> - Method in class it.unina.picus.shared.<a href="it/unina/picus/shared/SecurityConfig.html" title="class in it.unina.picus.shared">SecurityConfig</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/utenze/interno/applicazione/AmministrazioneUtenze.ProfiloOrganizzazione.html#sede()" class="member-name-link">sede()</a> - Method in record class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/AmministrazioneUtenze.ProfiloOrganizzazione.html" title="class in it.unina.picus.utenze.interno.applicazione">AmministrazioneUtenze.ProfiloOrganizzazione</a></dt>
 <dd>
@@ -18923,6 +19258,13 @@ operatori insieme, altrimenti quelli del tipo di destinatari.</div>
 <dt><a href="it/unina/picus/richieste/interno/dominio/FiltroArchivio.html#senzaRisultati()" class="member-name-link">senzaRisultati()</a> - Method in record class it.unina.picus.richieste.interno.dominio.<a href="it/unina/picus/richieste/interno/dominio/FiltroArchivio.html" title="class in it.unina.picus.richieste.interno.dominio">FiltroArchivio</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/richieste/interno/dominio/FiltroRichieste.html#senzaRisultati()" class="member-name-link">senzaRisultati()</a> - Method in record class it.unina.picus.richieste.interno.dominio.<a href="it/unina/picus/richieste/interno/dominio/FiltroRichieste.html" title="class in it.unina.picus.richieste.interno.dominio">FiltroRichieste</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/ServizioAccessiPersistenti.html" class="type-name-link" title="class in it.unina.picus.utenze.interno.applicazione">ServizioAccessiPersistenti</a> - Class in <a href="it/unina/picus/utenze/interno/applicazione/package-summary.html">it.unina.picus.utenze.interno.applicazione</a></dt>
+<dd>
+<div class="block">Dispositivi su cui gli utenti restano connessi (#532, OWASP Session Management): segreto casuale di 256 bit, solo
+l'impronta SHA-256 nel database, rotazione a ogni ripristino e revoca lato server.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/ServizioAccessiPersistenti.html#%3Cinit%3E(it.unina.picus.utenze.interno.applicazione.ArchivioDispositivi,it.unina.picus.utenze.interno.applicazione.AutenticazioneUtenze,java.time.Clock,java.time.Duration)" class="member-name-link">ServizioAccessiPersistenti(ArchivioDispositivi, AutenticazioneUtenze, Clock, Duration)</a> - Constructor for class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/ServizioAccessiPersistenti.html" title="class in it.unina.picus.utenze.interno.applicazione">ServizioAccessiPersistenti</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/utenze/interno/applicazione/ServizioAccessoPasskey.html" class="type-name-link" title="class in it.unina.picus.utenze.interno.applicazione">ServizioAccessoPasskey</a> - Class in <a href="it/unina/picus/utenze/interno/applicazione/package-summary.html">it.unina.picus.utenze.interno.applicazione</a></dt>
 <dd>
@@ -19303,6 +19645,8 @@ pagina si compone.</div>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/utenze/web/LimitatoreIngressiFilter.html#shouldNotFilter(jakarta.servlet.http.HttpServletRequest)" class="member-name-link">shouldNotFilter(HttpServletRequest)</a> - Method in class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/LimitatoreIngressiFilter.html" title="class in it.unina.picus.utenze.web">LimitatoreIngressiFilter</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/utenze/web/RestaConnessoFilter.html#shouldNotFilter(jakarta.servlet.http.HttpServletRequest)" class="member-name-link">shouldNotFilter(HttpServletRequest)</a> - Method in class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/RestaConnessoFilter.html" title="class in it.unina.picus.utenze.web">RestaConnessoFilter</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/utenze/web/VerificaSessioneFilter.html#shouldNotFilter(jakarta.servlet.http.HttpServletRequest)" class="member-name-link">shouldNotFilter(HttpServletRequest)</a> - Method in class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/VerificaSessioneFilter.html" title="class in it.unina.picus.utenze.web">VerificaSessioneFilter</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/catalogo/api/CatalogoApi.Comune.html#siglaProvincia()" class="member-name-link">siglaProvincia()</a> - Method in record class it.unina.picus.catalogo.api.<a href="it/unina/picus/catalogo/api/CatalogoApi.Comune.html" title="class in it.unina.picus.catalogo.api">CatalogoApi.Comune</a></dt>
@@ -19495,6 +19839,10 @@ multipart UTF-8 scritto con <a href="it/unina/picus/shared/ModelloEmailLink.html
 </dd>
 <dt><a href="it/unina/picus/aggiornamenti/interno/applicazione/RegistroConnessioni.html#spegniInvii()" class="member-name-link">spegniInvii()</a> - Method in class it.unina.picus.aggiornamenti.interno.applicazione.<a href="it/unina/picus/aggiornamenti/interno/applicazione/RegistroConnessioni.html" title="class in it.unina.picus.aggiornamenti.interno.applicazione">RegistroConnessioni</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/utenze/web/RestaConnessoFilter.html#staccaDalDispositivo(jakarta.servlet.http.HttpServletRequest)" class="member-name-link">staccaDalDispositivo(HttpServletRequest)</a> - Static method in class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/RestaConnessoFilter.html" title="class in it.unina.picus.utenze.web">RestaConnessoFilter</a></dt>
+<dd>
+<div class="block">Toglie dalla sessione il legame con il dispositivo e lo restituisce.</div>
+</dd>
 <dt><a href="it/unina/picus/aggiornamenti/interno/applicazione/RegistroConnessioni.html#start()" class="member-name-link">start()</a> - Method in class it.unina.picus.aggiornamenti.interno.applicazione.<a href="it/unina/picus/aggiornamenti/interno/applicazione/RegistroConnessioni.html" title="class in it.unina.picus.aggiornamenti.interno.applicazione">RegistroConnessioni</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/richieste/api/VersioneVista.html#stati()" class="member-name-link">stati()</a> - Method in record class it.unina.picus.richieste.api.<a href="it/unina/picus/richieste/api/VersioneVista.html" title="class in it.unina.picus.richieste.api">VersioneVista</a></dt>
@@ -20190,6 +20538,8 @@ arriva già con i colori scelti, senza mostrare prima quelli predefiniti.</div>
 <dd>
 <div class="block">Returns the value of the <a href="./it/unina/picus/utenze/interno/applicazione/ElencoAccountBanco.RicercaAccount.html#param-testo"><code>testo</code></a> record component.</div>
 </dd>
+<dt><a href="it/unina/picus/utenze/web/AccessoPasskeyJson.html#testo()" class="member-name-link">testo()</a> - Method in record class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/AccessoPasskeyJson.html" title="class in it.unina.picus.utenze.web">AccessoPasskeyJson</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/utenze/web/RispostaPasskeyJson.html#testo()" class="member-name-link">testo()</a> - Method in record class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/RispostaPasskeyJson.html" title="class in it.unina.picus.utenze.web">RispostaPasskeyJson</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/comunicazioni/interno/applicazione/NormalizzatoreComunicazione.html#testo(java.lang.String)" class="member-name-link">testo(String)</a> - Static method in class it.unina.picus.comunicazioni.interno.applicazione.<a href="it/unina/picus/comunicazioni/interno/applicazione/NormalizzatoreComunicazione.html" title="class in it.unina.picus.comunicazioni.interno.applicazione">NormalizzatoreComunicazione</a></dt>
@@ -20652,6 +21002,10 @@ l'impronta del token, valida fino alla scadenza e utilizzabile una volta.</div>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/utenze/interno/persistenza/TokenRecuperoPasswordRepository.html" class="type-name-link" title="interface in it.unina.picus.utenze.interno.persistenza">TokenRecuperoPasswordRepository</a> - Interface in <a href="it/unina/picus/utenze/interno/persistenza/package-summary.html">it.unina.picus.utenze.interno.persistenza</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/ServizioAccessiPersistenti.html#TOLLERANZA_ROTAZIONE" class="member-name-link">TOLLERANZA_ROTAZIONE</a> - Static variable in class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/ServizioAccessiPersistenti.html" title="class in it.unina.picus.utenze.interno.applicazione">ServizioAccessiPersistenti</a></dt>
+<dd>
+<div class="block">Quanto vale ancora il segreto appena sostituito.</div>
+</dd>
 <dt><a href="it/unina/picus/aggiornamenti/api/Destinatari.html#toString()" class="member-name-link">toString()</a> - Method in record class it.unina.picus.aggiornamenti.api.<a href="it/unina/picus/aggiornamenti/api/Destinatari.html" title="class in it.unina.picus.aggiornamenti.api">Destinatari</a></dt>
 <dd>
 <div class="block">Returns a string representation of this record class.</div>
@@ -21588,6 +21942,10 @@ l'impronta del token, valida fino alla scadenza e utilizzabile una volta.</div>
 <dd>
 <div class="block">Returns a string representation of this record class.</div>
 </dd>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/AccessiPersistenti.Ripristino.html#toString()" class="member-name-link">toString()</a> - Method in record class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/AccessiPersistenti.Ripristino.html" title="class in it.unina.picus.utenze.interno.applicazione">AccessiPersistenti.Ripristino</a></dt>
+<dd>
+<div class="block">Returns a string representation of this record class.</div>
+</dd>
 <dt><a href="it/unina/picus/utenze/interno/applicazione/AmministrazioneUtenze.AccountAmministrativo.html#toString()" class="member-name-link">toString()</a> - Method in record class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/AmministrazioneUtenze.AccountAmministrativo.html" title="class in it.unina.picus.utenze.interno.applicazione">AmministrazioneUtenze.AccountAmministrativo</a></dt>
 <dd>
 <div class="block">Returns a string representation of this record class.</div>
@@ -21649,6 +22007,10 @@ l'impronta del token, valida fino alla scadenza e utilizzabile una volta.</div>
 <div class="block">Returns a string representation of this record class.</div>
 </dd>
 <dt><a href="it/unina/picus/utenze/interno/applicazione/CredenzialeRegistrata.html#toString()" class="member-name-link">toString()</a> - Method in record class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/CredenzialeRegistrata.html" title="class in it.unina.picus.utenze.interno.applicazione">CredenzialeRegistrata</a></dt>
+<dd>
+<div class="block">Returns a string representation of this record class.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/DispositivoConnesso.html#toString()" class="member-name-link">toString()</a> - Method in record class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/DispositivoConnesso.html" title="class in it.unina.picus.utenze.interno.applicazione">DispositivoConnesso</a></dt>
 <dd>
 <div class="block">Returns a string representation of this record class.</div>
 </dd>
@@ -21813,6 +22175,10 @@ l'impronta del token, valida fino alla scadenza e utilizzabile una volta.</div>
 <div class="block">Returns a string representation of this record class.</div>
 </dd>
 <dt><a href="it/unina/picus/utenze/web/AccessoPasskeyController.Destinazione.html#toString()" class="member-name-link">toString()</a> - Method in record class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/AccessoPasskeyController.Destinazione.html" title="class in it.unina.picus.utenze.web">AccessoPasskeyController.Destinazione</a></dt>
+<dd>
+<div class="block">Returns a string representation of this record class.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/web/AccessoPasskeyJson.html#toString()" class="member-name-link">toString()</a> - Method in record class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/AccessoPasskeyJson.html" title="class in it.unina.picus.utenze.web">AccessoPasskeyJson</a></dt>
 <dd>
 <div class="block">Returns a string representation of this record class.</div>
 </dd>
@@ -22350,6 +22716,10 @@ inviato la scheda e chi no, e i download in Excel dei totali e di tutte le sched
 <dd>
 <div class="block">Dice in fretta se una richiesta può essere un comando tracciato, prima di confrontarne il percorso.</div>
 </dd>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/DispositivoConnesso.html#usatoIl()" class="member-name-link">usatoIl()</a> - Method in record class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/DispositivoConnesso.html" title="class in it.unina.picus.utenze.interno.applicazione">DispositivoConnesso</a></dt>
+<dd>
+<div class="block">Returns the value of the <a href="./it/unina/picus/utenze/interno/applicazione/DispositivoConnesso.html#param-usatoIl"><code>usatoIl</code></a> record component.</div>
+</dd>
 <dt><a href="it/unina/picus/utenze/interno/applicazione/CredenzialeRegistrata.html#userHandle()" class="member-name-link">userHandle()</a> - Method in record class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/CredenzialeRegistrata.html" title="class in it.unina.picus.utenze.interno.applicazione">CredenzialeRegistrata</a></dt>
 <dd>
 <div class="block">Returns the value of the <code>userHandle</code> record component.</div>
@@ -22395,6 +22765,10 @@ registrazione e mai cambiato.</div>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/aggiornamenti/interno/applicazione/SegnaliUtenze.html#utenzaRevocata(it.unina.picus.utenze.api.UtenzaRevocata)" class="member-name-link">utenzaRevocata(UtenzaRevocata)</a> - Method in class it.unina.picus.aggiornamenti.interno.applicazione.<a href="it/unina/picus/aggiornamenti/interno/applicazione/SegnaliUtenze.html" title="class in it.unina.picus.aggiornamenti.interno.applicazione">SegnaliUtenze</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/ServizioAccessiPersistenti.html#utenzaRevocata(it.unina.picus.utenze.api.UtenzaRevocata)" class="member-name-link">utenzaRevocata(UtenzaRevocata)</a> - Method in class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/ServizioAccessiPersistenti.html" title="class in it.unina.picus.utenze.interno.applicazione">ServizioAccessiPersistenti</a></dt>
+<dd>
+<div class="block">Nella stessa transazione della revoca: l'account revocato non ha più dispositivi connessi.</div>
+</dd>
 <dt><a href="it/unina/picus/utenze/api/UtenzaRevocata.html" class="type-name-link" title="class in it.unina.picus.utenze.api">UtenzaRevocata</a> - Record Class in <a href="it/unina/picus/utenze/api/package-summary.html">it.unina.picus.utenze.api</a></dt>
 <dd>
 <div class="block">Evento pubblicato nella transazione che revoca un account OPT od operatore.</div>
@@ -23343,6 +23717,10 @@ solo che inizino con i byte del loro formato.</div>
 <dt><a href="it/unina/picus/utenze/interno/applicazione/AutenticazioneUtenze.AccessoVerificato.html#versioneCredenziali()" class="member-name-link">versioneCredenziali()</a> - Method in record class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/AutenticazioneUtenze.AccessoVerificato.html" title="class in it.unina.picus.utenze.interno.applicazione">AutenticazioneUtenze.AccessoVerificato</a></dt>
 <dd>
 <div class="block">Returns the value of the <a href="./it/unina/picus/utenze/interno/applicazione/AutenticazioneUtenze.AccessoVerificato.html#param-versioneCredenziali"><code>versioneCredenziali</code></a> record component.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/DispositivoConnesso.html#versioneCredenziali()" class="member-name-link">versioneCredenziali()</a> - Method in record class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/DispositivoConnesso.html" title="class in it.unina.picus.utenze.interno.applicazione">DispositivoConnesso</a></dt>
+<dd>
+<div class="block">Returns the value of the <a href="./it/unina/picus/utenze/interno/applicazione/DispositivoConnesso.html#param-versioneCredenziali"><code>versioneCredenziali</code></a> record component.</div>
 </dd>
 <dt><a href="it/unina/picus/utenze/interno/applicazione/SfidaPasskey.html#versioneCredenziali()" class="member-name-link">versioneCredenziali()</a> - Method in record class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/SfidaPasskey.html" title="class in it.unina.picus.utenze.interno.applicazione">SfidaPasskey</a></dt>
 <dd>

@@ -67,9 +67,10 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
 <li><a href="#controlloSessioneSoloNellaCatena(it.unina.picus.shared.ControlloSessione)" tabindex="0">controlloSessioneSoloNellaCatena(ControlloSessione)</a></li>
+<li><a href="#restaConnessoSoloNellaCatena(it.unina.picus.shared.RestaConnesso)" tabindex="0">restaConnessoSoloNellaCatena(RestaConnesso)</a></li>
 <li><a href="#registrazioneOperazioniSoloNellaCatena(it.unina.picus.shared.operazioni.RegistrazioneOperazioni)" tabindex="0">registrazioneOperazioniSoloNellaCatena(RegistrazioneOperazioni)</a></li>
 <li><a href="#contestiDiSicurezza()" tabindex="0">contestiDiSicurezza()</a></li>
-<li><a href="#securityFilterChain(org.springframework.security.config.annotation.web.builders.HttpSecurity,it.unina.picus.shared.ControlloSessione,org.springframework.security.web.context.SecurityContextRepository,it.unina.picus.shared.operazioni.RegistrazioneOperazioni,tools.jackson.databind.json.JsonMapper,org.springframework.beans.factory.ObjectProvider,org.springframework.beans.factory.ObjectProvider)" tabindex="0">securityFilterChain(HttpSecurity, ControlloSessione, SecurityContextRepository, RegistrazioneOperazioni, JsonMapper, ObjectProvider, ObjectProvider)</a></li>
+<li><a href="#securityFilterChain(org.springframework.security.config.annotation.web.builders.HttpSecurity,it.unina.picus.shared.ControlloSessione,it.unina.picus.shared.RestaConnesso,org.springframework.security.web.context.SecurityContextRepository,it.unina.picus.shared.operazioni.RegistrazioneOperazioni,tools.jackson.databind.json.JsonMapper,org.springframework.beans.factory.ObjectProvider,org.springframework.beans.factory.ObjectProvider)" tabindex="0">securityFilterChain(HttpSecurity, ControlloSessione, RestaConnesso, SecurityContextRepository, RegistrazioneOperazioni, JsonMapper, ObjectProvider, ObjectProvider)</a></li>
 <li><a href="#politicaContenuti(java.util.List)" tabindex="0">politicaContenuti(List)</a></li>
 <li><a href="#passwordEncoder()" tabindex="0">passwordEncoder()</a></li>
 </ol>
@@ -150,15 +151,21 @@ con password e le sessioni aperte o riallineate dai controller (accesso e gestio
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Anche il registro delle operazioni vive solo nella catena: annotare due volte la stessa richiesta è un errore.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) org.springframework.security.web.SecurityFilterChain</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#securityFilterChain(org.springframework.security.config.annotation.web.builders.HttpSecurity,it.unina.picus.shared.ControlloSessione,org.springframework.security.web.context.SecurityContextRepository,it.unina.picus.shared.operazioni.RegistrazioneOperazioni,tools.jackson.databind.json.JsonMapper,org.springframework.beans.factory.ObjectProvider,org.springframework.beans.factory.ObjectProvider)" class="member-name-link">securityFilterChain</a><wbr>(org.springframework.security.config.annotation.web.builders.HttpSecurity&nbsp;http,
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) org.springframework.boot.web.servlet.FilterRegistrationBean<wbr>&lt;<a href="RestaConnesso.html" title="interface in it.unina.picus.shared">RestaConnesso</a>&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#restaConnessoSoloNellaCatena(it.unina.picus.shared.RestaConnesso)" class="member-name-link">restaConnessoSoloNellaCatena</a><wbr>(<a href="RestaConnesso.html" title="interface in it.unina.picus.shared">RestaConnesso</a>&nbsp;restaConnesso)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Anche il ripristino dell'accesso dal dispositivo vive solo nella catena, prima del controllo della sessione.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) org.springframework.security.web.SecurityFilterChain</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#securityFilterChain(org.springframework.security.config.annotation.web.builders.HttpSecurity,it.unina.picus.shared.ControlloSessione,it.unina.picus.shared.RestaConnesso,org.springframework.security.web.context.SecurityContextRepository,it.unina.picus.shared.operazioni.RegistrazioneOperazioni,tools.jackson.databind.json.JsonMapper,org.springframework.beans.factory.ObjectProvider,org.springframework.beans.factory.ObjectProvider)" class="member-name-link">securityFilterChain</a><wbr>(org.springframework.security.config.annotation.web.builders.HttpSecurity&nbsp;http,
  <a href="ControlloSessione.html" title="interface in it.unina.picus.shared">ControlloSessione</a>&nbsp;controlloSessione,
+ <a href="RestaConnesso.html" title="interface in it.unina.picus.shared">RestaConnesso</a>&nbsp;restaConnesso,
  org.springframework.security.web.context.SecurityContextRepository&nbsp;contestiDiSicurezza,
  <a href="operazioni/RegistrazioneOperazioni.html" title="interface in it.unina.picus.shared.operazioni">RegistrazioneOperazioni</a>&nbsp;registrazioneOperazioni,
  tools.jackson.databind.json.JsonMapper&nbsp;json,
  org.springframework.beans.factory.ObjectProvider&lt;<a href="RegoleHttpModulo.html" title="interface in it.unina.picus.shared">RegoleHttpModulo</a>&gt;&nbsp;moduli,
  org.springframework.beans.factory.ObjectProvider&lt;<a href="ConnessioniEsterne.html" title="interface in it.unina.picus.shared">ConnessioniEsterne</a>&gt;&nbsp;connessioni)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
 </div>
 </div>
 </div>
@@ -203,6 +210,16 @@ con password e le sessioni aperte o riallineate dai controller (accesso e gestio
 </section>
 </li>
 <li>
+<section class="detail" id="restaConnessoSoloNellaCatena(it.unina.picus.shared.RestaConnesso)">
+<h3>restaConnessoSoloNellaCatena</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@Bean
+</span><span class="return-type">org.springframework.boot.web.servlet.FilterRegistrationBean&lt;<a href="RestaConnesso.html" title="interface in it.unina.picus.shared">RestaConnesso</a>&gt;</span>&nbsp;<span class="element-name">restaConnessoSoloNellaCatena</span><wbr><span class="parameters">(<a href="RestaConnesso.html" title="interface in it.unina.picus.shared">RestaConnesso</a>&nbsp;restaConnesso)</span></div>
+<div class="block">Anche il ripristino dell'accesso dal dispositivo vive solo nella catena, prima del controllo della sessione.</div>
+</div>
+</section>
+</li>
+<li>
 <section class="detail" id="registrazioneOperazioniSoloNellaCatena(it.unina.picus.shared.operazioni.RegistrazioneOperazioni)">
 <h3>registrazioneOperazioniSoloNellaCatena</h3>
 <div class="horizontal-scroll">
@@ -224,12 +241,13 @@ con password e le sessioni aperte o riallineate dai controller (accesso e gestio
 </section>
 </li>
 <li>
-<section class="detail" id="securityFilterChain(org.springframework.security.config.annotation.web.builders.HttpSecurity,it.unina.picus.shared.ControlloSessione,org.springframework.security.web.context.SecurityContextRepository,it.unina.picus.shared.operazioni.RegistrazioneOperazioni,tools.jackson.databind.json.JsonMapper,org.springframework.beans.factory.ObjectProvider,org.springframework.beans.factory.ObjectProvider)">
+<section class="detail" id="securityFilterChain(org.springframework.security.config.annotation.web.builders.HttpSecurity,it.unina.picus.shared.ControlloSessione,it.unina.picus.shared.RestaConnesso,org.springframework.security.web.context.SecurityContextRepository,it.unina.picus.shared.operazioni.RegistrazioneOperazioni,tools.jackson.databind.json.JsonMapper,org.springframework.beans.factory.ObjectProvider,org.springframework.beans.factory.ObjectProvider)">
 <h3>securityFilterChain</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@Bean
 </span><span class="return-type">org.springframework.security.web.SecurityFilterChain</span>&nbsp;<span class="element-name">securityFilterChain</span><wbr><span class="parameters">(org.springframework.security.config.annotation.web.builders.HttpSecurity&nbsp;http,
  <a href="ControlloSessione.html" title="interface in it.unina.picus.shared">ControlloSessione</a>&nbsp;controlloSessione,
+ <a href="RestaConnesso.html" title="interface in it.unina.picus.shared">RestaConnesso</a>&nbsp;restaConnesso,
  org.springframework.security.web.context.SecurityContextRepository&nbsp;contestiDiSicurezza,
  <a href="operazioni/RegistrazioneOperazioni.html" title="interface in it.unina.picus.shared.operazioni">RegistrazioneOperazioni</a>&nbsp;registrazioneOperazioni,
  tools.jackson.databind.json.JsonMapper&nbsp;json,

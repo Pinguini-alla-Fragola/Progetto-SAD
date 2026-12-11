@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AccessiPersistenti.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.utenze.interno.applicazione</a> &gt; <span class="el_source">AccessiPersistenti.java</span></div><h1>AccessiPersistenti.java</h1><pre class="source lang-java linenums">package it.unina.picus.utenze.interno.applicazione;
+
+import java.time.Duration;
+import java.util.Optional;
+import java.util.UUID;
+
+import it.unina.picus.utenze.interno.applicazione.AutenticazioneUtenze.AccessoVerificato;
+
+/**
+ * «Resta connesso su questo dispositivo» (#532): emette, ripristina e revoca la credenziale del dispositivo, usata solo
+ * dagli adattatori web di Utenze. Il valore del cookie è opaco: l'identificativo del dispositivo e un segreto casuale,
+ * di cui il server conserva solo l'impronta.
+ *
+ * &lt;p&gt;Il ripristino riesce solo se il dispositivo non è scaduto, il segreto è quello corrente e l'account è attivo con
+ * le stesse credenziali dell'emissione: un cambio o recupero della password, una riattivazione o la rimozione di una
+ * passkey da un altro dispositivo lo rendono inutilizzabile. A ogni ripristino il segreto cambia e la scadenza si
+ * sposta in avanti della {@link #durata()}.&lt;/p&gt;
+ */
+public interface AccessiPersistenti {
+
+    /**
+     * Registra un nuovo dispositivo per l'account appena autenticato.
+     *
+     * @param accesso accesso appena verificato, con la versione delle credenziali della sessione
+     * @return valore del cookie da consegnare al dispositivo
+     */
+    String emetti(AccessoVerificato accesso);
+
+    /**
+     * Ripristina l'accesso dal cookie del dispositivo.
+     *
+     * @param valore valore del cookie presentato
+     * @return accesso ripristinato, oppure vuoto se il cookie non vale più (il dispositivo viene dimenticato)
+     */
+    Optional&lt;Ripristino&gt; ripristina(String valore);
+
+    /**
+     * Dimentica il dispositivo del cookie, per esempio all'uscita. Un valore illeggibile o già revocato non fa nulla.
+     *
+     * @param valore valore del cookie presentato
+     */
+    void revoca(String valore);
+
+    /**
+     * Dimentica il dispositivo legato a una sessione, anche senza il suo cookie: per esempio all'uscita da una
+     * sessione aperta dal dispositivo quando il browser non presenta più il cookie. L'identificativo viene dalla
+     * sessione, non dalla richiesta. Un dispositivo già dimenticato non fa nulla.
+     *
+     * @param dispositivo identificativo conservato nella sessione
+     */
+    void dimentica(UUID dispositivo);
+
+    /**
+     * Porta il dispositivo del cookie alla nuova versione delle credenziali, dopo un cambio fatto da questo stesso
+     * dispositivo, come la rimozione di una passkey: gli altri dispositivi restano con la versione di prima.
+     *
+     * @param valore valore del cookie presentato
+     * @param accountId account della sessione
+     * @param versionePrecedente versione delle credenziali prima del cambio
+     * @param nuovaVersione versione dopo il cambio
+     */
+    void riallinea(String valore, UUID accountId, long versionePrecedente, long nuovaVersione);
+
+    /**
+     * Identificativo del dispositivo scritto nel cookie, senza verificarne il segreto: serve a legare al dispositivo
+     * la sessione appena aperta con un cookie già verificato da {@link #emetti} o {@link #ripristina}.
+     *
+     * @param valore valore del cookie
+     * @return identificativo del dispositivo, se il valore è leggibile
+     */
+    Optional&lt;UUID&gt; dispositivo(String valore);
+
+    /**
+     * Vero finché il dispositivo resta connesso: un'uscita, una revoca o un segreto rubato lo dimenticano, e con lui
+     * chiudono le sessioni che vi sono legate.
+     *
+     * @param dispositivo identificativo del dispositivo
+     * @param accountId account della sessione
+     * @return vero se il dispositivo dell'account è ancora registrato
+     */
+    boolean connesso(UUID dispositivo, UUID accountId);
+
+    /** @return per quanto tempo il dispositivo resta connesso dall'ultimo utilizzo */
+    Duration durata();
+
+    /**
+     * Esito di un ripristino.
+     *
+     * @param accesso identità dell'account e versione delle credenziali con cui aprire la sessione
+     * @param nuovoValore nuovo valore del cookie; vuoto se il segreto non è cambiato, per una richiesta partita insieme
+     *        a quella che lo ha appena ruotato
+     */
+<span class="fc" id="L93">    record Ripristino(AccessoVerificato accesso, Optional&lt;String&gt; nuovoValore) {</span>
+
+        @Override
+        public String toString() {
+<span class="pc bpc" id="L97" title="1 of 2 branches missed.">            return &quot;Ripristino[accesso=&quot; + accesso + &quot;, nuovoValore=&quot; + (nuovoValore.isPresent() ? &quot;***&quot; : &quot;-&quot;) + &quot;]&quot;;</span>
+        }
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

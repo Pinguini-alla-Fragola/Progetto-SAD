@@ -68,13 +68,13 @@ loadScripts(document, 'script');</script>
 </li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
-<li><a href="#%3Cinit%3E(it.unina.picus.utenze.interno.applicazione.AccessoPasskey,it.unina.picus.utenze.web.SessioniPicus)" tabindex="0">AccessoPasskeyController(AccessoPasskey, SessioniPicus)</a></li>
+<li><a href="#%3Cinit%3E(it.unina.picus.utenze.interno.applicazione.AccessoPasskey,it.unina.picus.utenze.web.SessioniPicus,it.unina.picus.utenze.web.RestaConnessoFilter)" tabindex="0">AccessoPasskeyController(AccessoPasskey, SessioniPicus, RestaConnessoFilter)</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
 <li><a href="#opzioni(jakarta.servlet.http.HttpServletRequest)" tabindex="0">opzioni(HttpServletRequest)</a></li>
-<li><a href="#accedi(it.unina.picus.utenze.web.RispostaPasskeyJson,jakarta.servlet.http.HttpServletRequest,jakarta.servlet.http.HttpServletResponse)" tabindex="0">accedi(RispostaPasskeyJson, HttpServletRequest, HttpServletResponse)</a></li>
+<li><a href="#accedi(it.unina.picus.utenze.web.AccessoPasskeyJson,jakarta.servlet.http.HttpServletRequest,jakarta.servlet.http.HttpServletResponse)" tabindex="0">accedi(AccessoPasskeyJson, HttpServletRequest, HttpServletResponse)</a></li>
 <li><a href="#paginaInterna(java.lang.String,java.lang.String)" tabindex="0">paginaInterna(String, String)</a></li>
 </ol>
 </li>
@@ -101,7 +101,8 @@ loadScripts(document, 'script');</script>
 <p>La sfida resta nella sessione HTTP e si usa una volta sola (vedi <a href="SfidaInSessione.html" title="class in it.unina.picus.utenze.web"><code>SfidaInSessione</code></a>). Alla conclusione
 la sessione precedente viene chiusa e se ne apre una nuova (nuovo identificativo e nuovo token CSRF, come dopo
 il login con password): il client deve rileggere <code>/api/auth/csrf</code>. Il ruolo viene dall'account nel
-database, mai dal client.</p>
+database, mai dal client. Con <code>"restaConnesso": true</code> il dispositivo resta connesso, come con l'opzione del
+login con password (<a href="RestaConnessoFilter.html" title="class in it.unina.picus.utenze.web"><code>RestaConnessoFilter</code></a>).</p>
 
 <p>Se l'accesso era partito da una pagina protetta, per esempio il link di un avviso email, la risposta è
 <code>200</code> con <code>{"destinazione": "/percorso?query"}</code>: la pagina che Spring Security aveva salvato nella
@@ -150,8 +151,9 @@ sessione che si chiude, come fa il login con password. Altrimenti la risposta è
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Constructor</div>
 <div class="table-header col-last">Description</div>
-<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.utenze.interno.applicazione.AccessoPasskey,it.unina.picus.utenze.web.SessioniPicus)" class="member-name-link">AccessoPasskeyController</a><wbr>(<a href="../interno/applicazione/AccessoPasskey.html" title="interface in it.unina.picus.utenze.interno.applicazione">AccessoPasskey</a>&nbsp;accesso,
- <a href="SessioniPicus.html" title="class in it.unina.picus.utenze.web">SessioniPicus</a>&nbsp;sessioni)</code></div>
+<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.utenze.interno.applicazione.AccessoPasskey,it.unina.picus.utenze.web.SessioniPicus,it.unina.picus.utenze.web.RestaConnessoFilter)" class="member-name-link">AccessoPasskeyController</a><wbr>(<a href="../interno/applicazione/AccessoPasskey.html" title="interface in it.unina.picus.utenze.interno.applicazione">AccessoPasskey</a>&nbsp;accesso,
+ <a href="SessioniPicus.html" title="class in it.unina.picus.utenze.web">SessioniPicus</a>&nbsp;sessioni,
+ <a href="RestaConnessoFilter.html" title="class in it.unina.picus.utenze.web">RestaConnessoFilter</a>&nbsp;restaConnesso)</code></div>
 <div class="col-last even-row-color">&nbsp;</div>
 </div>
 </section>
@@ -168,7 +170,7 @@ sessione che si chiude, come fa il login con password. Altrimenti la risposta è
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) org.springframework.http.ResponseEntity<wbr>&lt;<a href="AccessoPasskeyController.Destinazione.html" title="class in it.unina.picus.utenze.web">AccessoPasskeyController.Destinazione</a>&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#accedi(it.unina.picus.utenze.web.RispostaPasskeyJson,jakarta.servlet.http.HttpServletRequest,jakarta.servlet.http.HttpServletResponse)" class="member-name-link">accedi</a><wbr>(<a href="RispostaPasskeyJson.html" title="class in it.unina.picus.utenze.web">RispostaPasskeyJson</a>&nbsp;corpo,
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#accedi(it.unina.picus.utenze.web.AccessoPasskeyJson,jakarta.servlet.http.HttpServletRequest,jakarta.servlet.http.HttpServletResponse)" class="member-name-link">accedi</a><wbr>(<a href="AccessoPasskeyJson.html" title="class in it.unina.picus.utenze.web">AccessoPasskeyJson</a>&nbsp;corpo,
  jakarta.servlet.http.HttpServletRequest&nbsp;richiesta,
  jakarta.servlet.http.HttpServletResponse&nbsp;risposta)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
@@ -215,11 +217,12 @@ sessione che si chiude, come fa il login con password. Altrimenti la risposta è
 <h2>Constructor Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="&lt;init&gt;(it.unina.picus.utenze.interno.applicazione.AccessoPasskey,it.unina.picus.utenze.web.SessioniPicus)">
+<section class="detail" id="&lt;init&gt;(it.unina.picus.utenze.interno.applicazione.AccessoPasskey,it.unina.picus.utenze.web.SessioniPicus,it.unina.picus.utenze.web.RestaConnessoFilter)">
 <h3>AccessoPasskeyController</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="element-name">AccessoPasskeyController</span><wbr><span class="parameters">(<a href="../interno/applicazione/AccessoPasskey.html" title="interface in it.unina.picus.utenze.interno.applicazione">AccessoPasskey</a>&nbsp;accesso,
- <a href="SessioniPicus.html" title="class in it.unina.picus.utenze.web">SessioniPicus</a>&nbsp;sessioni)</span></div>
+ <a href="SessioniPicus.html" title="class in it.unina.picus.utenze.web">SessioniPicus</a>&nbsp;sessioni,
+ <a href="RestaConnessoFilter.html" title="class in it.unina.picus.utenze.web">RestaConnessoFilter</a>&nbsp;restaConnesso)</span></div>
 </div>
 </section>
 </li>
@@ -242,12 +245,12 @@ sessione che si chiude, come fa il login con password. Altrimenti la risposta è
 </section>
 </li>
 <li>
-<section class="detail" id="accedi(it.unina.picus.utenze.web.RispostaPasskeyJson,jakarta.servlet.http.HttpServletRequest,jakarta.servlet.http.HttpServletResponse)">
+<section class="detail" id="accedi(it.unina.picus.utenze.web.AccessoPasskeyJson,jakarta.servlet.http.HttpServletRequest,jakarta.servlet.http.HttpServletResponse)">
 <h3>accedi</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@PostMapping("/accesso")
 </span><span class="return-type">org.springframework.http.ResponseEntity&lt;<a href="AccessoPasskeyController.Destinazione.html" title="class in it.unina.picus.utenze.web">AccessoPasskeyController.Destinazione</a>&gt;</span>&nbsp;<span class="element-name">accedi</span><wbr><span class="parameters">(@RequestBody
- <a href="RispostaPasskeyJson.html" title="class in it.unina.picus.utenze.web">RispostaPasskeyJson</a>&nbsp;corpo,
+ <a href="AccessoPasskeyJson.html" title="class in it.unina.picus.utenze.web">AccessoPasskeyJson</a>&nbsp;corpo,
  jakarta.servlet.http.HttpServletRequest&nbsp;richiesta,
  jakarta.servlet.http.HttpServletResponse&nbsp;risposta)</span></div>
 </div>

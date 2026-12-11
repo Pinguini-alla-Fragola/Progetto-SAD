@@ -16,6 +16,7 @@ import org.springframework.security.config.annotation.web.configurers.AbstractHt
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.web.authentication.AbstractAuthenticationProcessingFilter;
+import org.springframework.security.web.authentication.RememberMeServices;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.security.web.authentication.session.SessionAuthenticationStrategy;
@@ -37,55 +38,63 @@ final class LoginJsonConfigurer extends AbstractHttpConfigurer&lt;LoginJsonConfi
     private static final String ERRORE_GENERICO = &quot;Credenziali non valide&quot;;
     private final JsonMapper json;
     // Come nel form: i dettagli portano l'indirizzo della richiesta al limite dei tentativi.
-<span class="fc" id="L40">    private final WebAuthenticationDetailsSource dettagli = new WebAuthenticationDetailsSource();</span>
+<span class="fc" id="L41">    private final WebAuthenticationDetailsSource dettagli = new WebAuthenticationDetailsSource();</span>
 
-<span class="fc" id="L42">    LoginJsonConfigurer(JsonMapper json) {</span>
-<span class="fc" id="L43">        this.json = json;</span>
-<span class="fc" id="L44">    }</span>
+<span class="fc" id="L43">    LoginJsonConfigurer(JsonMapper json) {</span>
+<span class="fc" id="L44">        this.json = json;</span>
+<span class="fc" id="L45">    }</span>
 
     @Override
     public void configure(HttpSecurity http) {
-<span class="fc" id="L48">        var percorso = PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, &quot;/api/auth/login&quot;);</span>
-<span class="fc" id="L49">        var filtro = new AbstractAuthenticationProcessingFilter(</span>
-<span class="fc" id="L50">                percorso, http.getSharedObject(AuthenticationManager.class)) { };</span>
-<span class="fc" id="L51">        filtro.setAuthenticationConverter(this::leggiCredenziali);</span>
-<span class="fc" id="L52">        filtro.setSessionAuthenticationStrategy(http.getSharedObject(SessionAuthenticationStrategy.class));</span>
-<span class="fc" id="L53">        filtro.setSecurityContextRepository(http.getSharedObject(SecurityContextRepository.class));</span>
-<span class="fc" id="L54">        filtro.setAuthenticationSuccessHandler((request, response, authentication) -&gt;</span>
-<span class="fc" id="L55">                response.setStatus(HttpStatus.NO_CONTENT.value()));</span>
-<span class="fc" id="L56">        filtro.setAuthenticationFailureHandler(this::scriviErrore);</span>
-<span class="fc" id="L57">        http.addFilterBefore(postProcess(filtro), UsernamePasswordAuthenticationFilter.class);</span>
-<span class="fc" id="L58">    }</span>
+<span class="fc" id="L49">        var percorso = PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, &quot;/api/auth/login&quot;);</span>
+<span class="fc" id="L50">        var filtro = new AbstractAuthenticationProcessingFilter(</span>
+<span class="fc" id="L51">                percorso, http.getSharedObject(AuthenticationManager.class)) { };</span>
+<span class="fc" id="L52">        filtro.setAuthenticationConverter(this::leggiCredenziali);</span>
+<span class="fc" id="L53">        filtro.setSessionAuthenticationStrategy(http.getSharedObject(SessionAuthenticationStrategy.class));</span>
+<span class="fc" id="L54">        filtro.setSecurityContextRepository(http.getSharedObject(SecurityContextRepository.class));</span>
+<span class="fc" id="L55">        RememberMeServices restaConnesso = http.getSharedObject(RememberMeServices.class);</span>
+<span class="pc bpc" id="L56" title="1 of 2 branches missed.">        if (restaConnesso != null) {</span>
+<span class="fc" id="L57">            filtro.setRememberMeServices(restaConnesso);</span>
+        }
+<span class="fc" id="L59">        filtro.setAuthenticationSuccessHandler((request, response, authentication) -&gt;</span>
+<span class="fc" id="L60">                response.setStatus(HttpStatus.NO_CONTENT.value()));</span>
+<span class="fc" id="L61">        filtro.setAuthenticationFailureHandler(this::scriviErrore);</span>
+<span class="fc" id="L62">        http.addFilterBefore(postProcess(filtro), UsernamePasswordAuthenticationFilter.class);</span>
+<span class="fc" id="L63">    }</span>
 
     private Authentication leggiCredenziali(HttpServletRequest request) {
         try {
-<span class="fc" id="L62">            String contentType = request.getContentType();</span>
-<span class="fc bfc" id="L63" title="All 2 branches covered.">            if (contentType == null</span>
-<span class="fc bfc" id="L64" title="All 2 branches covered.">                    || !MediaType.APPLICATION_JSON.isCompatibleWith(MediaType.parseMediaType(contentType))) {</span>
-<span class="fc" id="L65">                throw new BadCredentialsException(ERRORE_GENERICO);</span>
+<span class="fc" id="L67">            String contentType = request.getContentType();</span>
+<span class="fc bfc" id="L68" title="All 2 branches covered.">            if (contentType == null</span>
+<span class="fc bfc" id="L69" title="All 2 branches covered.">                    || !MediaType.APPLICATION_JSON.isCompatibleWith(MediaType.parseMediaType(contentType))) {</span>
+<span class="fc" id="L70">                throw new BadCredentialsException(ERRORE_GENERICO);</span>
             }
-<span class="fc" id="L67">            var credenziali = json.readValue(request.getInputStream(), Credenziali.class);</span>
-<span class="fc bfc" id="L68" title="All 2 branches covered.">            if (credenziali == null) {</span>
-<span class="fc" id="L69">                throw new BadCredentialsException(ERRORE_GENERICO);</span>
+<span class="fc" id="L72">            var credenziali = json.readValue(request.getInputStream(), Credenziali.class);</span>
+<span class="fc bfc" id="L73" title="All 2 branches covered.">            if (credenziali == null) {</span>
+<span class="fc" id="L74">                throw new BadCredentialsException(ERRORE_GENERICO);</span>
             }
-<span class="fc" id="L71">            var richiesta = UsernamePasswordAuthenticationToken.unauthenticated(</span>
-<span class="fc" id="L72">                    credenziali.email(), credenziali.password());</span>
-<span class="fc" id="L73">            richiesta.setDetails(dettagli.buildDetails(request));</span>
-<span class="fc" id="L74">            return richiesta;</span>
-<span class="fc" id="L75">        } catch (IOException | JacksonException | InvalidMediaTypeException e) {</span>
-<span class="fc" id="L76">            throw new BadCredentialsException(ERRORE_GENERICO, e);</span>
+<span class="fc" id="L76">            var richiesta = UsernamePasswordAuthenticationToken.unauthenticated(</span>
+<span class="fc" id="L77">                    credenziali.email(), credenziali.password());</span>
+<span class="fc" id="L78">            richiesta.setDetails(dettagli.buildDetails(request));</span>
+<span class="fc bfc" id="L79" title="All 2 branches covered.">            if (Boolean.TRUE.equals(credenziali.restaConnesso())) {</span>
+<span class="fc" id="L80">                request.setAttribute(RestaConnesso.RICHIESTO, Boolean.TRUE);</span>
+            }
+<span class="fc" id="L82">            return richiesta;</span>
+<span class="fc" id="L83">        } catch (IOException | JacksonException | InvalidMediaTypeException e) {</span>
+<span class="fc" id="L84">            throw new BadCredentialsException(ERRORE_GENERICO, e);</span>
         }
     }
 
     private void scriviErrore(HttpServletRequest request, HttpServletResponse response,
             AuthenticationException errore) throws IOException {
-<span class="fc" id="L82">        boolean bloccato = errore instanceof LockedException;</span>
-<span class="fc bfc" id="L83" title="All 2 branches covered.">        response.setStatus(bloccato ? HttpStatus.TOO_MANY_REQUESTS.value() : HttpStatus.UNAUTHORIZED.value());</span>
-<span class="fc" id="L84">        response.setContentType(MediaType.APPLICATION_JSON_VALUE);</span>
-<span class="fc" id="L85">        json.writeValue(response.getOutputStream(), Map.of(&quot;errore&quot;,</span>
-<span class="fc bfc" id="L86" title="All 2 branches covered.">                bloccato ? &quot;Accesso temporaneamente bloccato. Riprova tra poco.&quot; : ERRORE_GENERICO));</span>
-<span class="fc" id="L87">    }</span>
+<span class="fc" id="L90">        boolean bloccato = errore instanceof LockedException;</span>
+<span class="fc bfc" id="L91" title="All 2 branches covered.">        response.setStatus(bloccato ? HttpStatus.TOO_MANY_REQUESTS.value() : HttpStatus.UNAUTHORIZED.value());</span>
+<span class="fc" id="L92">        response.setContentType(MediaType.APPLICATION_JSON_VALUE);</span>
+<span class="fc" id="L93">        json.writeValue(response.getOutputStream(), Map.of(&quot;errore&quot;,</span>
+<span class="fc bfc" id="L94" title="All 2 branches covered.">                bloccato ? &quot;Accesso temporaneamente bloccato. Riprova tra poco.&quot; : ERRORE_GENERICO));</span>
+<span class="fc" id="L95">    }</span>
 
-<span class="fc" id="L89">    private record Credenziali(String email, String password) {}</span>
+    /** {@code restaConnesso} è facoltativo: senza, il dispositivo non resta connesso. */
+<span class="fc" id="L98">    private record Credenziali(String email, String password, Boolean restaConnesso) {}</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

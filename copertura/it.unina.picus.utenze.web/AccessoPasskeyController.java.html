@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AccessoPasskeyController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.utenze.web</a> &gt; <span class="el_source">AccessoPasskeyController.java</span></div><h1>AccessoPasskeyController.java</h1><pre class="source lang-java linenums">package it.unina.picus.utenze.web;
 
 import java.util.Optional;
+import java.util.UUID;
 import java.util.regex.Pattern;
 
 import org.springframework.http.MediaType;
@@ -27,7 +28,8 @@ import jakarta.servlet.http.HttpServletResponse;
  * &lt;p&gt;La sfida resta nella sessione HTTP e si usa una volta sola (vedi {@link SfidaInSessione}). Alla conclusione
  * la sessione precedente viene chiusa e se ne apre una nuova (nuovo identificativo e nuovo token CSRF, come dopo
  * il login con password): il client deve rileggere {@code /api/auth/csrf}. Il ruolo viene dall'account nel
- * database, mai dal client.&lt;/p&gt;
+ * database, mai dal client. Con {@code &quot;restaConnesso&quot;: true} il dispositivo resta connesso, come con l'opzione del
+ * login con password ({@link RestaConnessoFilter}).&lt;/p&gt;
  *
  * &lt;p&gt;Se l'accesso era partito da una pagina protetta, per esempio il link di un avviso email, la risposta è
  * {@code 200} con {@code {&quot;destinazione&quot;: &quot;/percorso?query&quot;}}: la pagina che Spring Security aveva salvato nella
@@ -37,62 +39,67 @@ import jakarta.servlet.http.HttpServletResponse;
 @RequestMapping(&quot;/api/auth/passkey&quot;)
 class AccessoPasskeyController {
 
-<span class="fc" id="L40">    static final String ATTRIBUTO_SFIDA = AccessoPasskeyController.class.getName() + &quot;.sfida&quot;;</span>
+<span class="fc" id="L42">    static final String ATTRIBUTO_SFIDA = AccessoPasskeyController.class.getName() + &quot;.sfida&quot;;</span>
 
     /** Percorso della stessa origine: inizia con una sola barra e non contiene barre rovesciate né spazi. */
-<span class="fc" id="L43">    private static final Pattern PERCORSO_INTERNO = Pattern.compile(&quot;/(?![/\\\\])[^\\\\\\s]*&quot;);</span>
+<span class="fc" id="L45">    private static final Pattern PERCORSO_INTERNO = Pattern.compile(&quot;/(?![/\\\\])[^\\\\\\s]*&quot;);</span>
 
     private final AccessoPasskey accesso;
     private final SessioniPicus sessioni;
-<span class="fc" id="L47">    private final RequestCache pagineRichieste = new HttpSessionRequestCache();</span>
+    private final RestaConnessoFilter restaConnesso;
+<span class="fc" id="L50">    private final RequestCache pagineRichieste = new HttpSessionRequestCache();</span>
 
-<span class="fc" id="L49">    AccessoPasskeyController(AccessoPasskey accesso, SessioniPicus sessioni) {</span>
-<span class="fc" id="L50">        this.accesso = accesso;</span>
-<span class="fc" id="L51">        this.sessioni = sessioni;</span>
-<span class="fc" id="L52">    }</span>
+<span class="fc" id="L52">    AccessoPasskeyController(AccessoPasskey accesso, SessioniPicus sessioni, RestaConnessoFilter restaConnesso) {</span>
+<span class="fc" id="L53">        this.accesso = accesso;</span>
+<span class="fc" id="L54">        this.sessioni = sessioni;</span>
+<span class="fc" id="L55">        this.restaConnesso = restaConnesso;</span>
+<span class="fc" id="L56">    }</span>
 
     @PostMapping(value = &quot;/opzioni&quot;, produces = MediaType.APPLICATION_JSON_VALUE)
     ResponseEntity&lt;String&gt; opzioni(HttpServletRequest richiesta) {
-<span class="fc" id="L56">        SfidaPasskey sfida = accesso.avviaAccesso();</span>
-<span class="fc" id="L57">        SfidaInSessione.conserva(richiesta, ATTRIBUTO_SFIDA, sfida);</span>
-<span class="fc" id="L58">        return ResponseEntity.ok(sfida.opzioni());</span>
+<span class="fc" id="L60">        SfidaPasskey sfida = accesso.avviaAccesso();</span>
+<span class="fc" id="L61">        SfidaInSessione.conserva(richiesta, ATTRIBUTO_SFIDA, sfida);</span>
+<span class="fc" id="L62">        return ResponseEntity.ok(sfida.opzioni());</span>
     }
 
     @PostMapping(&quot;/accesso&quot;)
-    ResponseEntity&lt;Destinazione&gt; accedi(@RequestBody RispostaPasskeyJson corpo, HttpServletRequest richiesta,
+    ResponseEntity&lt;Destinazione&gt; accedi(@RequestBody AccessoPasskeyJson corpo, HttpServletRequest richiesta,
             HttpServletResponse risposta) {
-<span class="fc" id="L64">        SfidaPasskey sfida = SfidaInSessione.preleva(richiesta, ATTRIBUTO_SFIDA);</span>
-<span class="fc" id="L65">        AccessoVerificato verificato = accesso.concludiAccesso(sfida, corpo.testo());</span>
-        // Va letta prima di chiudere la sessione che la contiene.
-<span class="fc" id="L67">        Optional&lt;String&gt; pagina = paginaRichiesta(richiesta, risposta);</span>
-<span class="fc" id="L68">        apriSessione(verificato, richiesta, risposta);</span>
-<span class="fc" id="L69">        return pagina.map(percorso -&gt; ResponseEntity.ok(new Destinazione(percorso)))</span>
-<span class="fc" id="L70">                .orElseGet(() -&gt; ResponseEntity.noContent().build());</span>
+<span class="fc" id="L68">        SfidaPasskey sfida = SfidaInSessione.preleva(richiesta, ATTRIBUTO_SFIDA);</span>
+<span class="fc" id="L69">        AccessoVerificato verificato = accesso.concludiAccesso(sfida, corpo.testo());</span>
+        // Pagina e legame con il dispositivo vanno letti prima di chiudere la sessione che li contiene, e solo
+        // dopo la verifica della passkey: un tentativo respinto non tocca il dispositivo.
+<span class="fc" id="L72">        Optional&lt;String&gt; pagina = paginaRichiesta(richiesta, risposta);</span>
+<span class="fc" id="L73">        Optional&lt;UUID&gt; legatoPrima = RestaConnessoFilter.staccaDalDispositivo(richiesta);</span>
+<span class="fc" id="L74">        apriSessione(verificato, richiesta, risposta);</span>
+<span class="fc" id="L75">        restaConnesso.dopoAccesso(richiesta, risposta, verificato, corpo.restaConnessoScelto(), legatoPrima);</span>
+<span class="fc" id="L76">        return pagina.map(percorso -&gt; ResponseEntity.ok(new Destinazione(percorso)))</span>
+<span class="fc" id="L77">                .orElseGet(() -&gt; ResponseEntity.noContent().build());</span>
     }
 
     /** Pagina da riaprire dopo l'accesso. */
-<span class="fc" id="L74">    record Destinazione(String destinazione) {}</span>
+<span class="fc" id="L81">    record Destinazione(String destinazione) {}</span>
 
     private Optional&lt;String&gt; paginaRichiesta(HttpServletRequest richiesta, HttpServletResponse risposta) {
-<span class="fc bfc" id="L77" title="All 2 branches covered.">        if (pagineRichieste.getRequest(richiesta, risposta) instanceof DefaultSavedRequest salvata</span>
-<span class="pc bpc" id="L78" title="1 of 2 branches missed.">                &amp;&amp; &quot;GET&quot;.equals(salvata.getMethod())) {</span>
-<span class="fc" id="L79">            return paginaInterna(salvata.getRequestURI(), salvata.getQueryString());</span>
+<span class="fc bfc" id="L84" title="All 2 branches covered.">        if (pagineRichieste.getRequest(richiesta, risposta) instanceof DefaultSavedRequest salvata</span>
+<span class="pc bpc" id="L85" title="1 of 2 branches missed.">                &amp;&amp; &quot;GET&quot;.equals(salvata.getMethod())) {</span>
+<span class="fc" id="L86">            return paginaInterna(salvata.getRequestURI(), salvata.getQueryString());</span>
         }
-<span class="fc" id="L81">        return Optional.empty();</span>
+<span class="fc" id="L88">        return Optional.empty();</span>
     }
 
     /** Percorso e query di una pagina di PICUS; vuoto per tutto ciò che il browser potrebbe aprire altrove. */
     static Optional&lt;String&gt; paginaInterna(String percorso, String query) {
-<span class="fc bfc" id="L86" title="All 4 branches covered.">        if (percorso == null || !PERCORSO_INTERNO.matcher(percorso).matches()) {</span>
-<span class="fc" id="L87">            return Optional.empty();</span>
+<span class="fc bfc" id="L93" title="All 4 branches covered.">        if (percorso == null || !PERCORSO_INTERNO.matcher(percorso).matches()) {</span>
+<span class="fc" id="L94">            return Optional.empty();</span>
         }
-<span class="pc bpc" id="L89" title="1 of 4 branches missed.">        return Optional.of(query == null || query.isEmpty() ? percorso : percorso + &quot;?&quot; + query);</span>
+<span class="pc bpc" id="L96" title="1 of 4 branches missed.">        return Optional.of(query == null || query.isEmpty() ? percorso : percorso + &quot;?&quot; + query);</span>
     }
 
     private void apriSessione(AccessoVerificato verificato, HttpServletRequest richiesta,
             HttpServletResponse risposta) {
-<span class="fc" id="L94">        sessioni.apri(PrincipalePicus.autenticazione(verificato.identita(), verificato.versioneCredenziali(),</span>
-<span class="fc" id="L95">                new WebAuthenticationDetailsSource().buildDetails(richiesta)), richiesta, risposta);</span>
-<span class="fc" id="L96">    }</span>
+<span class="fc" id="L101">        sessioni.apri(PrincipalePicus.autenticazione(verificato.identita(), verificato.versioneCredenziali(),</span>
+<span class="fc" id="L102">                new WebAuthenticationDetailsSource().buildDetails(richiesta)), richiesta, risposta);</span>
+<span class="fc" id="L103">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

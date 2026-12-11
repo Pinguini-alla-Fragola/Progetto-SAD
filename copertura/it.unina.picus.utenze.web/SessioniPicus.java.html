@@ -29,7 +29,7 @@ class SessioniPicus {
      */
     void apri(Authentication autenticazione, HttpServletRequest richiesta, HttpServletResponse risposta) {
 <span class="fc" id="L31">        HttpSession precedente = richiesta.getSession(false);</span>
-<span class="pc bpc" id="L32" title="1 of 2 branches missed.">        if (precedente != null) {</span>
+<span class="fc bfc" id="L32" title="All 2 branches covered.">        if (precedente != null) {</span>
 <span class="fc" id="L33">            precedente.invalidate();</span>
         }
 <span class="fc" id="L35">        richiesta.getSession(true);</span>

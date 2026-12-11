@@ -75,8 +75,10 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
 <li><a href="#shouldNotFilter(jakarta.servlet.http.HttpServletRequest)" tabindex="0">shouldNotFilter(HttpServletRequest)</a></li>
+<li><a href="#assetStatico(jakarta.servlet.http.HttpServletRequest)" tabindex="0">assetStatico(HttpServletRequest)</a></li>
 <li><a href="#doFilterInternal(jakarta.servlet.http.HttpServletRequest,jakarta.servlet.http.HttpServletResponse,jakarta.servlet.FilterChain)" tabindex="0">doFilterInternal(HttpServletRequest, HttpServletResponse, FilterChain)</a></li>
 <li><a href="#scaduta(jakarta.servlet.http.HttpSession)" tabindex="0">scaduta(HttpSession)</a></li>
+<li><a href="#attivitaDellUtente(jakarta.servlet.http.HttpServletRequest)" tabindex="0">attivitaDellUtente(HttpServletRequest)</a></li>
 </ol>
 </li>
 </ol>
@@ -178,12 +180,23 @@ dal database, non si esegue.</p></div>
 <section class="method-summary" id="method-summary">
 <h2>Method Summary</h2>
 <div id="method-summary-table">
-<div class="table-tabs" role="tablist" aria-orientation="horizontal"><button id="method-summary-table-tab0" role="tab" aria-selected="true" aria-controls="method-summary-table.tabpanel" tabindex="0" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table', 3)" class="active-table-tab">All Methods</button><button id="method-summary-table-tab2" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab2', 3)" class="table-tab">Instance Methods</button><button id="method-summary-table-tab4" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab4', 3)" class="table-tab">Concrete Methods</button></div>
+<div class="table-tabs" role="tablist" aria-orientation="horizontal"><button id="method-summary-table-tab0" role="tab" aria-selected="true" aria-controls="method-summary-table.tabpanel" tabindex="0" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table', 3)" class="active-table-tab">All Methods</button><button id="method-summary-table-tab1" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab1', 3)" class="table-tab">Static Methods</button><button id="method-summary-table-tab2" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab2', 3)" class="table-tab">Instance Methods</button><button id="method-summary-table-tab4" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab4', 3)" class="table-tab">Concrete Methods</button></div>
 <div id="method-summary-table.tabpanel" role="tabpanel" aria-labelledby="method-summary-table-tab0">
 <div class="summary-table three-column-summary">
 <div class="table-header col-first">Modifier and Type</div>
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>(package private) static boolean</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#assetStatico(jakarta.servlet.http.HttpServletRequest)" class="member-name-link">assetStatico</a><wbr>(jakarta.servlet.http.HttpServletRequest&nbsp;request)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="block">Asset statici pubblici, che non mostrano dati dell'account.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>(package private) static boolean</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#attivitaDellUtente(jakarta.servlet.http.HttpServletRequest)" class="member-name-link">attivitaDellUtente</a><wbr>(jakarta.servlet.http.HttpServletRequest&nbsp;request)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="block">Vero per le richieste dell'utente; falso per il flusso degli aggiornamenti e le riletture automatiche, che non
+allungano la sessione né ripristinano l'accesso dal dispositivo (<a href="RestaConnessoFilter.html" title="class in it.unina.picus.utenze.web"><code>RestaConnessoFilter</code></a>).</div>
+</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>protected void</code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#doFilterInternal(jakarta.servlet.http.HttpServletRequest,jakarta.servlet.http.HttpServletResponse,jakarta.servlet.FilterChain)" class="member-name-link">doFilterInternal</a><wbr>(jakarta.servlet.http.HttpServletRequest&nbsp;request,
  jakarta.servlet.http.HttpServletResponse&nbsp;response,
@@ -299,6 +312,15 @@ invalidata: la sua prossima richiesta la chiuderà.</div>
 </section>
 </li>
 <li>
+<section class="detail" id="assetStatico(jakarta.servlet.http.HttpServletRequest)">
+<h3>assetStatico</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">static</span>&nbsp;<span class="return-type">boolean</span>&nbsp;<span class="element-name">assetStatico</span><wbr><span class="parameters">(jakarta.servlet.http.HttpServletRequest&nbsp;request)</span></div>
+<div class="block">Asset statici pubblici, che non mostrano dati dell'account.</div>
+</div>
+</section>
+</li>
+<li>
 <section class="detail" id="doFilterInternal(jakarta.servlet.http.HttpServletRequest,jakarta.servlet.http.HttpServletResponse,jakarta.servlet.FilterChain)">
 <h3>doFilterInternal</h3>
 <div class="horizontal-scroll">
@@ -337,6 +359,16 @@ valida.</p></div>
 <dt>Returns:</dt>
 <dd>vero se la sessione non è più utilizzabile</dd>
 </dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="attivitaDellUtente(jakarta.servlet.http.HttpServletRequest)">
+<h3>attivitaDellUtente</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">static</span>&nbsp;<span class="return-type">boolean</span>&nbsp;<span class="element-name">attivitaDellUtente</span><wbr><span class="parameters">(jakarta.servlet.http.HttpServletRequest&nbsp;request)</span></div>
+<div class="block">Vero per le richieste dell'utente; falso per il flusso degli aggiornamenti e le riletture automatiche, che non
+allungano la sessione né ripristinano l'accesso dal dispositivo (<a href="RestaConnessoFilter.html" title="class in it.unina.picus.utenze.web"><code>RestaConnessoFilter</code></a>).</div>
 </div>
 </section>
 </li>
