@@ -2,12 +2,16 @@
 import { api } from './area-client.js';
 import { leggiElenco, ricordaElenco } from './catalogo-condiviso.js';
 import { renderList, listRow } from './list-view.js';
-import { leggiRubrica, leggiRubricaAccount } from './rubrica-banco.js';
+import { leggiRubrica, rubricaPerId } from './rubrica-banco.js';
 import { el } from './dom.js';
 import { mostraEsito, mostraErroriForm, pulisciErroriForm } from './esiti-form.js';
 import { descrizioneModalita, risolviEtichettaMisura, risolviMisureSconosciute, URL_RUBRICA_OPT } from './offerte-comune.js';
 import { ripiega } from './registro-errori.js';
 import { EVENTI, ascolta, pubblica } from './eventi-area.js';
+
+/** Scheda del catalogo che mostra le offerte: le organizzazioni si leggono quando diventa visibile. */
+const PANNELLO_OFFERTE = 'catalogo-view-offerte';
+const ERRORE_RUBRICA = 'Impossibile leggere l’elenco delle organizzazioni. Riprova tra poco.';
 
 /**
  * Le misure seguono il catalogo letto o modificato dal Banco nella stessa pagina e le organizzazioni seguono ogni
@@ -36,14 +40,13 @@ export function initOfferteLatoBanco() {
     };
     ascolta(EVENTI.MISURE_AGGIORNATE, applicaCatalogo);
 
-    const popolaSelectOpt = (vociServer = null) => {
+    const popolaSelectOpt = voci => {
         if (!selectOpt) return;
-        const rubrica = leggiRubricaAccount('OPT', vociServer);
+        const rubrica = rubricaPerId(voci);
         const selezionata = String(selectOpt.value || '');
         const ordinate = [...rubrica.values()].sort((a, b) =>
             a.nome.localeCompare(b.nome, 'it', { sensitivity: 'base' }) || a.id.localeCompare(b.id)
         );
-        if (ordinate.length === 0 && selectOpt.options.length > 1) return;
 
         const opzioni = [new Option('Seleziona un’organizzazione', '')];
         for (const opt of ordinate) {
@@ -64,21 +67,24 @@ export function initOfferteLatoBanco() {
         pubblica(EVENTI.OPT_OFFERTE_ELENCATE, selectOpt);
     };
 
+    // Senza la rubrica la scelta resta com'era e chi consulta le offerte lo sa: niente elenco parziale.
+    let rubricaNonLetta = false;
     const aggiornaOpt = async (vociServer = null) => {
-        if (Array.isArray(vociServer)) {
-            popolaSelectOpt(vociServer);
-            return;
+        let voci = vociServer;
+        if (!Array.isArray(voci)) {
+            try {
+                voci = await leggiRubrica('OPT');
+            } catch (causa) {
+                rubricaNonLetta = true;
+                mostraEsito(esitoEl, ERRORE_RUBRICA, { errore: true, mostraLogin: causa?.stato === 401 });
+                throw causa;
+            }
+            ricordaElenco(URL_RUBRICA_OPT, voci);
         }
-        const voci = await leggiRubrica('OPT').catch(() => null);
-        if (Array.isArray(voci)) ricordaElenco(URL_RUBRICA_OPT, voci);
+        if (rubricaNonLetta) mostraEsito(esitoEl, '');
+        rubricaNonLetta = false;
         popolaSelectOpt(voci);
     };
-
-    // L'elenco delle organizzazioni arriva completo nel documento: la prima volta si leggono le sue opzioni,
-    // perché l'elenco Account mostra una sola pagina.
-    popolaSelectOpt([...(selectOpt?.options ?? [])].filter(opzione => opzione.value).map(opzione => ({
-        id: opzione.value, nome: opzione.dataset.nome, riferimento: opzione.dataset.riferimento, stato: opzione.dataset.stato
-    })));
 
     const caricaOffertaOpt = async optId => {
         const richiesta = ++progressivo;
@@ -180,5 +186,8 @@ export function initOfferteLatoBanco() {
 
     const rileggiOpt = voci => aggiornaOpt(voci).catch(ripiega('Elenco delle organizzazioni non aggiornato'));
     ascolta(EVENTI.OPT_AGGIORNATE, rileggiOpt);
-    document.getElementById('catalogo-tab-offerte')?.addEventListener('click', () => rileggiOpt());
+    // Le organizzazioni non arrivano con la pagina: si leggono quando la scheda delle offerte diventa visibile.
+    ascolta(EVENTI.SCHEDA_MOSTRATA, scheda => {
+        if (scheda?.pannello?.id === PANNELLO_OFFERTE) void rileggiOpt();
+    });
 }

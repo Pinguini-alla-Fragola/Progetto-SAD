@@ -10,6 +10,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -40,15 +41,19 @@ import com.jayway.jsonpath.JsonPath;
 import it.unina.picus.shared.Capacita;
 import it.unina.picus.shared.ClientHttp;
 import it.unina.picus.shared.ClientHttp.Csrf;
-import it.unina.picus.shared.InvioEmail;
+import it.unina.picus.shared.Paginazione;
+import it.unina.picus.utenze.interno.applicazione.InvioEmail;
 import it.unina.picus.shared.PostgresqlDiProva;
 import it.unina.picus.shared.ScenarioAccessi;
 import it.unina.picus.shared.ScenarioAccessi.Account;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.api.UtenzeApi;
 import it.unina.picus.utenze.interno.applicazione.AmministrazioneUtenze;
 import it.unina.picus.utenze.interno.applicazione.AmministrazioneUtenze.AccountAmministrativo;
 import it.unina.picus.utenze.interno.applicazione.AutenticazioneUtenze;
+import it.unina.picus.utenze.interno.applicazione.ElencoAccountBanco;
+import it.unina.picus.utenze.interno.applicazione.ElencoAccountBanco.RicercaAccount;
 
 import jakarta.servlet.Filter;
 
@@ -123,6 +128,8 @@ abstract class ImportazioneOptBlackBox {
     JdbcTemplate jdbc;
     @Autowired
     AmministrazioneUtenze utenze;
+    @Autowired
+    ElencoAccountBanco elenco;
     @Autowired
     AutenticazioneUtenze autenticazione;
     @MockitoBean
@@ -250,8 +257,8 @@ abstract class ImportazioneOptBlackBox {
 
     Istantanea istantanea() {
         Map<UUID, Utenza> tutte = new HashMap<>();
-        for (RuoloUtente ruolo : RuoloUtente.values()) {
-            for (AccountAmministrativo dati : utenze.elencoAccountPerRuolo(ruolo)) {
+        for (RuoloUtente ruolo : List.of(RuoloUtente.OPT, RuoloUtente.OPERATORE)) {
+            for (AccountAmministrativo dati : account(ruolo)) {
                 String hash = jdbc.queryForObject("select password_hash from utenze_account where id = ?",
                         String.class, dati.id());
                 tutte.put(dati.id(), new Utenza(dati, hash));
@@ -260,13 +267,27 @@ abstract class ImportazioneOptBlackBox {
         return new Istantanea(tutte, conta("utenze_account"), conta("utenze_profili_opt"));
     }
 
+    /** Tutti gli account del ruolo come li elenca il Banco, una pagina dopo l'altra. */
+    private List<AccountAmministrativo> account(RuoloUtente ruolo) {
+        IdentitaAutenticata banco = new IdentitaAutenticata(UUID.randomUUID(), RuoloUtente.BANCO);
+        List<AccountAmministrativo> letti = new ArrayList<>();
+        for (int numero = 0; ; numero++) {
+            var pagina = elenco.cerca(banco, new RicercaAccount("", ruolo, null,
+                    new Paginazione(numero, Paginazione.DIMENSIONE_MASSIMA)));
+            letti.addAll(pagina.elementi());
+            if (letti.size() >= pagina.totale() || pagina.elementi().isEmpty()) {
+                return letti;
+            }
+        }
+    }
+
     private long conta(String tabella) {
         return jdbc.queryForObject("select count(*) from " + tabella, Long.class);
     }
 
     /** Account OPT con il codice struttura indicato: al più uno. */
     AccountAmministrativo optConCodice(String codice) {
-        List<AccountAmministrativo> trovate = utenze.elencoAccountPerRuolo(RuoloUtente.OPT).stream()
+        List<AccountAmministrativo> trovate = account(RuoloUtente.OPT).stream()
                 .filter(a -> codice.equalsIgnoreCase(a.riferimento())).toList();
         assertTrue(trovate.size() <= 1, () -> "più account per la stessa OPT: " + trovate);
         return trovate.isEmpty() ? null : trovate.getFirst();

@@ -16,7 +16,6 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 
-import it.unina.picus.shared.InvioEmail;
 import it.unina.picus.shared.PostgresqlDiProva;
 
 /**

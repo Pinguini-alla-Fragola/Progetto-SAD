@@ -43,7 +43,7 @@ import org.springframework.test.web.servlet.ResultActions;
 
 import it.unina.picus.shared.DatiSintetici;
 import it.unina.picus.shared.IntegrazionePostgresql;
-import it.unina.picus.shared.InvioEmail;
+import it.unina.picus.utenze.interno.applicazione.InvioEmail;
 import it.unina.picus.utenze.web.OperatoriDiProva.OperatoreDiProva;
 
 /**
@@ -103,6 +103,8 @@ class AttivazioneOperatoreTest {
             String email = "attiva-" + tipologia.toLowerCase() + "@picus.test";
             OperatoreDiProva operatore = operatori.creaValido(banco, posta, email, CF_A, tipologia, m01);
             String hashIniziale = operatori.passwordHash(operatore.id());
+            // Come un'OPT, l'Operatore nasce senza password: la sceglie dal link.
+            assertThat(hashIniziale).isNull();
 
             // In attesa di attivazione non si entra, neppure conoscendo la password che verrà scelta.
             assertThat(operatori.accedi(email, PASSWORD).getResponse().getStatus()).isEqualTo(401);

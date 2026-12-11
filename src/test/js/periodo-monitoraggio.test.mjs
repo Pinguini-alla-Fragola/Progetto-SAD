@@ -1,9 +1,24 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ultimoTrimestreConcluso } from '../../main/resources/static/js/periodo-monitoraggio.js';
+import { daServer, leggiPeriodi } from '../../main/resources/static/js/periodo-monitoraggio.js';
 
-test('il periodo iniziale del monitoraggio segue il calendario italiano anche al cambio anno', () => {
-    assert.deepEqual(ultimoTrimestreConcluso(new Date('2026-11-28T10:00:00Z')), { anno: 2026, trimestre: 3 });
-    assert.deepEqual(ultimoTrimestreConcluso(new Date('2026-12-31T23:30:00Z')), { anno: 2026, trimestre: 4 });
-    assert.deepEqual(ultimoTrimestreConcluso(new Date('2026-06-30T22:30:00Z')), { anno: 2026, trimestre: 2 });
+test('i trimestri del server diventano {anno, trimestre} come nelle pagine', () => {
+    assert.deepEqual(daServer({ anno: 2026, numero: 3 }), { anno: 2026, trimestre: 3 });
+});
+
+test('i periodi del monitoraggio arrivano dal server: l’orologio del dispositivo non conta', async t => {
+    const originale = Object.getOwnPropertyDescriptor(globalThis, 'fetch');
+    const chiamate = [];
+    Object.defineProperty(globalThis, 'fetch', {
+        configurable: true, writable: true,
+        value: async url => {
+            chiamate.push(url);
+            return Response.json({ anni: [2025], primo: { anno: 2000, numero: 1 }, ultimoConcluso: { anno: 2026, numero: 3 } });
+        }
+    });
+    t.after(() => Object.defineProperty(globalThis, 'fetch', originale));
+
+    assert.deepEqual(await leggiPeriodi(),
+        { anni: [2025], primo: { anno: 2000, trimestre: 1 }, ultimo: { anno: 2026, trimestre: 3 } });
+    assert.deepEqual(chiamate, ['/api/monitoraggio/trimestri']);
 });

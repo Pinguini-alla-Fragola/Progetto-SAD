@@ -116,9 +116,9 @@ class ImprontaDettaglioRichiestaTest {
         Map<String, Object> domani = new HashMap<>(Map.of("richiestaId", "r1", "attesaInCoda", "In coda da ieri"));
         domani.put(BindingResult.MODEL_KEY_PREFIX + "richiesta", new Object());
 
-        assertThat(ContattiViewController.impronta(domani)).isEqualTo(ContattiViewController.impronta(oggi));
-        assertThat(ContattiViewController.impronta(Map.of("richiestaId", "r2")))
-                .isNotEqualTo(ContattiViewController.impronta(oggi));
+        assertThat(PresentazionePratica.impronta(domani)).isEqualTo(PresentazionePratica.impronta(oggi));
+        assertThat(PresentazionePratica.impronta(Map.of("richiestaId", "r2")))
+                .isNotEqualTo(PresentazionePratica.impronta(oggi));
     }
 
     /** Richiesta in programmazione, assegnata alla OPT erogatrice nello stesso comune. */

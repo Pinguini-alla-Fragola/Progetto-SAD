@@ -61,7 +61,7 @@ Il motivo è facoltativo da Creata e obbligatorio negli altri stati. PICUS avvis
 
 Nel percorso base l’offerta dichiara le misure e la disponibilità concreta si verifica sulla singola richiesta. Le OPT non pubblicano calendari né fasce di disponibilità per misura (#73 li rendeva facoltativi): data e ora si concordano con le proposte di appuntamento. Il dato temporale minimo richiesto nella seconda tornata resta da decidere in Q-03.
 
-Il ritiro dell’offerta o la disattivazione di una misura non cancellano riferimenti già usati. Continuazione delle pratiche in corso e registrazione di attività pregresse da precisare in Q-20.
+Il ritiro dell’offerta o la disattivazione di una misura non cancellano riferimenti già usati. Le pratiche già aperte su una misura poi disattivata proseguono: ricerca degli erogatori e contatto restano possibili. La registrazione delle attività pregresse è da precisare in Q-20.
 
 ## Comunicazioni e monitoraggio
 

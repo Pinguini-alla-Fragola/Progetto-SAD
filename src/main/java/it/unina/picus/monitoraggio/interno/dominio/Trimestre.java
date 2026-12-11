@@ -21,6 +21,7 @@ public record Trimestre(int anno, int numero) implements Comparable<Trimestre> {
     /** Ultimo anno rendicontabile. */
     public static final int ANNO_MASSIMO = 2100;
 
+    private static final String NON_CONCLUSO = "Scegli un trimestre già concluso.";
     private static final List<String> MESI = List.of("GENNAIO - FEBBRAIO - MARZO", "APRILE - MAGGIO - GIUGNO",
             "LUGLIO - AGOSTO - SETTEMBRE", "OTTOBRE - NOVEMBRE - DICEMBRE");
 
@@ -74,6 +75,23 @@ public record Trimestre(int anno, int numero) implements Comparable<Trimestre> {
     /** {@return il trimestre precedente} */
     public Trimestre precedente() {
         return numero == 1 ? new Trimestre(anno - 1, 4) : new Trimestre(anno, numero - 1);
+    }
+
+    /** {@return il primo trimestre rendicontabile} */
+    public static Trimestre primo() {
+        return new Trimestre(ANNO_MINIMO, 1);
+    }
+
+    /**
+     * @param oggi giorno corrente a Roma
+     * @return questo trimestre, se è già concluso
+     * @throws DatiSchedaNonValidiException sul campo {@code trimestre} se non è ancora concluso
+     */
+    public Trimestre verificaConcluso(LocalDate oggi) {
+        if (!concluso(oggi)) {
+            throw new DatiSchedaNonValidiException(NON_CONCLUSO, Map.of("trimestre", NON_CONCLUSO));
+        }
+        return this;
     }
 
     /**

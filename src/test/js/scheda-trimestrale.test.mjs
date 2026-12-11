@@ -133,8 +133,9 @@ function paginaScheda(t, tipo, risposte) {
     };
 }
 
+/** Il server manda con il modulo il primo trimestre ammesso e l'ultimo concluso, che qui è il terzo del 2026. */
 const modulo = (tipo, campi = {}) => ({ tipo, trimestre: TERZO, anagrafica: null, inquadramento: null, inviata: null,
-    rettifica: CHIUSA, ...campi });
+    rettifica: CHIUSA, primo: { anno: 2000, numero: 1 }, ultimoConcluso: TERZO, ...campi });
 const scheda = (tipo, campi = {}) => ({ id: ID, tipo, trimestre: TERZO, inviataIl: '2026-10-05T08:30:00Z', versione: 1,
     rettificataIl: null, anagrafica: null, inquadramento: null, ore: null, attivita: ATTIVITA, ...campi });
 
@@ -360,7 +361,7 @@ test('cambiare trimestre con numeri non inviati chiede conferma: «Indietro» li
     assert.equal(pagina.nodo('scheda-titolo').textContent, 'Conteggi del 2º trimestre 2026');
 });
 
-test('per il primo invio il menu propone tutti i trimestri conclusi, per anno, fino al 2000 (#484)', async t => {
+test('per il primo invio il menu propone tutti i trimestri conclusi dati dal server, per anno, fino al 2000 (#484)', async t => {
     const pagina = paginaScheda(t, 'OPT', {
         GET: url => Response.json(modulo('OPT', url.includes('anno=2024') ? { trimestre: { anno: 2024, numero: 3 } } : {}))
     });

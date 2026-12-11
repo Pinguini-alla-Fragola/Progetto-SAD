@@ -6,6 +6,7 @@ import java.util.EnumSet;
 import java.util.Set;
 import java.util.UUID;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -14,15 +15,12 @@ import org.springframework.transaction.support.TransactionTemplate;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.OperazioneUtenzaNonConsentitaException;
 import it.unina.picus.utenze.api.RuoloUtente;
-import it.unina.picus.utenze.api.UtenzaNonTrovataException;
 import it.unina.picus.utenze.api.UtenzeApi.StatoUtenza;
 import it.unina.picus.utenze.interno.applicazione.ConsegnaLinkAttivazione.Esito;
 import it.unina.picus.utenze.interno.dominio.RegolaUnicita;
 import it.unina.picus.utenze.interno.dominio.RegoleAccessoUtenze;
 import it.unina.picus.utenze.interno.persistenza.AccountJpa;
 import it.unina.picus.utenze.interno.persistenza.AccountRepository;
-import it.unina.picus.utenze.interno.persistenza.TokenAttivazioneRepository;
-import it.unina.picus.utenze.interno.persistenza.TokenRecuperoPasswordRepository;
 
 /**
  * Cambio dell'email di accesso di un'OPT o di un operatore. Il cambio e la chiusura dei link avvengono in una
@@ -37,22 +35,23 @@ class ServizioCambioEmailAccount implements CambioEmailAccount {
     static final String STESSO_INDIRIZZO = "È già l'indirizzo di accesso di questo account.";
     /** L'email di un account del Banco non si cambia da qui. */
     private static final Set<RuoloUtente> MODIFICABILI = EnumSet.of(RuoloUtente.OPT, RuoloUtente.OPERATORE);
+    private static final String SOLO_OPT_E_OPERATORI =
+            "Il Banco cambia l'email di accesso solo alle organizzazioni partner e agli operatori.";
 
     private final AccountRepository accounts;
-    private final TokenAttivazioneRepository tokensAttivazione;
-    private final TokenRecuperoPasswordRepository tokensRecupero;
+    private final AccountBloccati bloccati;
     private final ReinvioInvitoBanco reinvio;
     private final TransactionTemplate transazione;
+    private final ApplicationEventPublisher eventi;
     private final Clock clock;
 
-    ServizioCambioEmailAccount(AccountRepository accounts, TokenAttivazioneRepository tokensAttivazione,
-            TokenRecuperoPasswordRepository tokensRecupero, ReinvioInvitoBanco reinvio,
-            PlatformTransactionManager transazioni, Clock clock) {
+    ServizioCambioEmailAccount(AccountRepository accounts, AccountBloccati bloccati, ReinvioInvitoBanco reinvio,
+            PlatformTransactionManager transazioni, ApplicationEventPublisher eventi, Clock clock) {
         this.accounts = accounts;
-        this.tokensAttivazione = tokensAttivazione;
-        this.tokensRecupero = tokensRecupero;
+        this.bloccati = bloccati;
         this.reinvio = reinvio;
         this.transazione = new TransactionTemplate(transazioni);
+        this.eventi = eventi;
         this.clock = clock;
     }
 
@@ -61,7 +60,9 @@ class ServizioCambioEmailAccount implements CambioEmailAccount {
         RegoleAccessoUtenze.verificaBanco(attore);
         String email = ValidazioneAnagraficaOpt.email(nuovaEmail);
         StatoUtenza stato = transazione.execute(esecuzione -> sostituisci(ruolo, accountId, email));
-        Esito invito = stato == StatoUtenza.IN_ATTESA_DI_ATTIVAZIONE ? nuovoInvito(attore, ruolo, accountId) : null;
+        // Un account attivato o revocato subito dopo il cambio non ha più bisogno del link: non se ne invia nessuno.
+        Esito invito = stato == StatoUtenza.IN_ATTESA_DI_ATTIVAZIONE
+                ? reinvio.reinviaSeInAttesa(attore, accountId, ruolo) : null;
         return new EmailCambiata(accountId, email, stato, invito);
     }
 
@@ -74,6 +75,7 @@ class ServizioCambioEmailAccount implements CambioEmailAccount {
             throw new EmailNonDisponibileException(altro.isRevocato()
                     ? RegolaUnicita.EMAIL_DI_ACCOUNT_REVOCATO : ConflittiAnagraficaOpt.EMAIL_GIA_USATA);
         });
+        String precedente = account.getEmail();
         account.cambiaEmail(email);
         try {
             accounts.flush();
@@ -81,35 +83,20 @@ class ServizioCambioEmailAccount implements CambioEmailAccount {
             // Un altro account ha preso lo stesso indirizzo nello stesso momento: lo dice l'indice unico.
             throw new EmailNonDisponibileException(ConflittiAnagraficaOpt.EMAIL_GIA_USATA);
         }
-        Instant ora = Instant.now(clock);
-        tokensAttivazione.invalidaTokenAttiviPerAccount(accountId, ora);
-        tokensRecupero.invalidaTokenAttiviPerAccount(accountId, ora);
+        bloccati.invalidaLink(accountId, Instant.now(clock));
+        // Solo chi ha già attivato l'account usava il vecchio indirizzo per entrare: a lui va l'avviso.
+        if (account.isAttivo()) {
+            eventi.publishEvent(new CambioCredenziali(precedente, AvvisoSicurezza.EMAIL_CAMBIATA));
+        }
         return account.getStato();
     }
 
     private AccountJpa nonRevocato(RuoloUtente ruolo, UUID accountId) {
-        if (accountId == null) {
-            throw new UtenzaNonTrovataException("Identificativo account obbligatorio.");
-        }
-        AccountJpa account = accounts.findByIdForUpdate(accountId)
-                .orElseThrow(() -> new UtenzaNonTrovataException("Account non trovato."));
-        if (!MODIFICABILI.contains(ruolo) || !account.haRuolo(ruolo)) {
-            throw new OperazioneUtenzaNonConsentitaException(
-                    "Il Banco cambia l'email di accesso solo alle organizzazioni partner e agli operatori.");
-        }
-        if (account.isRevocato()) {
-            throw new OperazioneUtenzaNonConsentitaException(
-                    "L'account è revocato: riattivalo prima di cambiare l'email di accesso.");
+        AccountJpa account = bloccati.perOperazione(accountId, ruolo, SOLO_OPT_E_OPERATORI,
+                a -> !a.isRevocato(), "L'account è revocato: riattivalo prima di cambiare l'email di accesso.");
+        if (!MODIFICABILI.contains(ruolo)) {
+            throw new OperazioneUtenzaNonConsentitaException(SOLO_OPT_E_OPERATORI);
         }
         return account;
-    }
-
-    /** Un account attivato o revocato subito dopo il cambio non ha più bisogno del link: non se ne invia nessuno. */
-    private Esito nuovoInvito(IdentitaAutenticata attore, RuoloUtente ruolo, UUID accountId) {
-        try {
-            return reinvio.reinvia(attore, accountId, ruolo);
-        } catch (OperazioneUtenzaNonConsentitaException e) {
-            return null;
-        }
     }
 }

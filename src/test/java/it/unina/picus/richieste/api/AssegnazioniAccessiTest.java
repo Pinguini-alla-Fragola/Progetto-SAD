@@ -35,7 +35,7 @@ class AssegnazioniAccessiTest extends AccessiBlackBoxTest {
         Account assegnato = scenario.erogatore(tipo);
         UUID id = scenario.richiestaConfermata(titolare, assegnato);
 
-        RichiestaDettaglio dettaglio = scenario.invio().consultaRichiesta(assegnato.identita(), id);
+        RichiestaDettaglio dettaglio = scenario.consultazione().consultaRichiesta(assegnato.identita(), id);
 
         assertEquals(StatoRichiesta.CONFERMATA, dettaglio.richiesta().stato());
         assertEquals(assegnato.id(), dettaglio.erogatoreAssegnatoId());
@@ -54,7 +54,7 @@ class AssegnazioniAccessiTest extends AccessiBlackBoxTest {
         UUID estranea = scenario.richiestaConfermata(titolare, collega);
 
         assertNegatoSenzaModifiche(estranea,
-                () -> scenario.invio().consultaRichiesta(assegnato.identita(), estranea));
+                () -> scenario.consultazione().consultaRichiesta(assegnato.identita(), estranea));
     }
 
     @ParameterizedTest(name = "CA-03 · {0} assegnato non accede alle altre pratiche della OPT richiedente")
@@ -67,7 +67,7 @@ class AssegnazioniAccessiTest extends AccessiBlackBoxTest {
         UUID altraPresaInCarico = scenario.richiestaPresaInCarico(titolare);
 
         for (UUID altra : new UUID[] {altraCreata, altraPresaInCarico}) {
-            assertNegatoSenzaModifiche(altra, () -> scenario.invio().consultaRichiesta(assegnato.identita(), altra));
+            assertNegatoSenzaModifiche(altra, () -> scenario.consultazione().consultaRichiesta(assegnato.identita(), altra));
         }
     }
 

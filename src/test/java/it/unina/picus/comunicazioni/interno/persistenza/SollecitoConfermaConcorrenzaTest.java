@@ -30,14 +30,17 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import it.unina.picus.comunicazioni.api.ComunicazioniApi.TipoDestinatari;
+import it.unina.picus.comunicazioni.interno.dominio.ArchivioAvvisi;
 import it.unina.picus.comunicazioni.interno.dominio.ArchivioComunicazioni;
+import it.unina.picus.comunicazioni.interno.dominio.CodaAvvisiEmail;
 import it.unina.picus.comunicazioni.interno.dominio.GenereComunicazione;
 import it.unina.picus.comunicazioni.interno.dominio.NuovaComunicazione;
 import it.unina.picus.shared.DatiSintetici;
 import it.unina.picus.shared.IntegrazionePostgresql;
 
 /**
- * Promemoria del Banco e conferma di lettura dello stesso destinatario in due transazioni distinte su PostgreSQL. In
+ * Promemoria del Banco e conferma di lettura dello stesso destinatario in due transazioni distinte su PostgreSQL, con
+ * gli stessi passi dei servizi: blocco dei non confermati, notifica e avviso email nella stessa transazione. In
  * entrambi gli ordini chi ha confermato resta con la notifica letta, e il promemoria non conta né rimette in coda chi
  * ha confermato prima di lui. {@code pg_blocking_pids} assicura che la seconda transazione aspetti davvero la prima.
  * Un promemoria ai soli account scelti blocca solo le loro righe: non aspetta né trattiene le conferme degli altri.
@@ -52,6 +55,12 @@ class SollecitoConfermaConcorrenzaTest {
 
     @Autowired
     private ArchivioComunicazioni archivio;
+
+    @Autowired
+    private ArchivioAvvisi notifiche;
+
+    @Autowired
+    private CodaAvvisiEmail coda;
 
     @Autowired
     private JdbcTemplate jdbc;
@@ -83,8 +92,8 @@ class SollecitoConfermaConcorrenzaTest {
         UUID id = comunicazione();
 
         var esito = secondaInAttesa(
-                () -> archivio.registraPrimaConferma(id, optA, CONFERMA),
-                () -> archivio.sollecitaChiNonHaLetto(id, PROMEMORIA));
+                () -> conferma(id, optA),
+                () -> sollecita(id, null));
 
         assertThat(esito.prima()).isPresent();
         assertThat(esito.seconda()).isEqualTo(OptionalInt.of(1));
@@ -103,8 +112,8 @@ class SollecitoConfermaConcorrenzaTest {
         UUID id = comunicazione();
 
         var esito = secondaInAttesa(
-                () -> archivio.sollecitaChiNonHaLetto(id, PROMEMORIA),
-                () -> archivio.registraPrimaConferma(id, optA, CONFERMA));
+                () -> sollecita(id, null),
+                () -> conferma(id, optA));
 
         assertThat(esito.prima()).isEqualTo(OptionalInt.of(2));
         assertThat(esito.seconda()).isPresent();
@@ -120,8 +129,8 @@ class SollecitoConfermaConcorrenzaTest {
         UUID id = comunicazione();
 
         var esito = secondaSenzaAttesa(
-                () -> archivio.registraPrimaConferma(id, optA, CONFERMA),
-                () -> archivio.sollecitaChiNonHaLetto(id, Set.of(optB), PROMEMORIA));
+                () -> conferma(id, optA),
+                () -> sollecita(id, Set.of(optB)));
 
         assertThat(esito.prima()).isPresent();
         assertThat(esito.seconda()).isEqualTo(OptionalInt.of(1));
@@ -136,8 +145,8 @@ class SollecitoConfermaConcorrenzaTest {
         UUID id = comunicazione();
 
         var esito = secondaSenzaAttesa(
-                () -> archivio.sollecitaChiNonHaLetto(id, Set.of(optB), PROMEMORIA),
-                () -> archivio.registraPrimaConferma(id, optA, CONFERMA));
+                () -> sollecita(id, Set.of(optB)),
+                () -> conferma(id, optA));
 
         assertThat(esito.prima()).isEqualTo(OptionalInt.of(1));
         assertThat(esito.seconda()).isPresent();
@@ -152,8 +161,8 @@ class SollecitoConfermaConcorrenzaTest {
         UUID id = comunicazione();
 
         var esito = secondaSenzaAttesa(
-                () -> archivio.registraPrimaConferma(id, optA, CONFERMA),
-                () -> archivio.sollecitaChiNonHaLetto(id, Set.of(), PROMEMORIA));
+                () -> conferma(id, optA),
+                () -> sollecita(id, Set.of()));
 
         assertThat(esito.seconda()).isEqualTo(OptionalInt.of(0));
         assertThat(registrataIl(id, optB)).isNotEqualTo(PROMEMORIA);
@@ -161,6 +170,29 @@ class SollecitoConfermaConcorrenzaTest {
     }
 
     // ------------------------------------------------------------------ supporto
+
+    /** Passi di {@code ServizioSollecitoLettura}, con l'istante del promemoria del test. */
+    private OptionalInt sollecita(UUID id, Set<UUID> scelti) {
+        var bloccati = archivio.bloccaChiNonHaLetto(id, scelti);
+        if (bloccati.isEmpty()) {
+            return OptionalInt.empty();
+        }
+        Set<UUID> destinatari = bloccati.get().destinatari();
+        if (destinatari.isEmpty()) {
+            return OptionalInt.of(0);
+        }
+        int sollecitati = notifiche.sollecitaComunicazione(id, destinatari,
+                bloccati.get().genere().tipoNotifica(), PROMEMORIA);
+        coda.rimettiInCodaNonConfermati(id, destinatari, PROMEMORIA);
+        return OptionalInt.of(sollecitati);
+    }
+
+    /** Passi di {@code ServizioConfermaRicezione}, con l'istante della conferma del test. */
+    private Optional<Instant> conferma(UUID id, UUID destinatario) {
+        Optional<Instant> confermata = archivio.registraPrimaConferma(id, destinatario, CONFERMA);
+        confermata.ifPresent(istante -> notifiche.segnaLettaComunicazione(id, destinatario, CONFERMA));
+        return confermata;
+    }
 
     private record Esito<P, S>(P prima, S seconda) {}
 
@@ -274,9 +306,13 @@ class SollecitoConfermaConcorrenzaTest {
     /** Comunicazione a due OPT, con le notifiche registrate e gli avvisi email già spediti. */
     private UUID comunicazione() {
         UUID id = UUID.randomUUID();
-        new TransactionTemplate(transazioni).executeWithoutResult(stato -> archivio.registra(new NuovaComunicazione(id,
-                banco, "Ritiro di dicembre", "Testo sintetico", TipoDestinatari.GRUPPO_OPT, INVIO, Set.of(optA, optB),
-                List.of(), GenereComunicazione.COMUNICAZIONE)));
+        new TransactionTemplate(transazioni).executeWithoutResult(stato -> {
+            archivio.registra(new NuovaComunicazione(id, banco, "Ritiro di dicembre", "Testo sintetico",
+                    TipoDestinatari.GRUPPO_OPT, INVIO, Set.of(optA, optB), List.of(), GenereComunicazione.COMUNICAZIONE));
+            notifiche.registraComunicazione(id, Set.of(optA, optB), GenereComunicazione.COMUNICAZIONE.tipoNotifica(),
+                    INVIO);
+            coda.accoda(id, Set.of(optA, optB), INVIO);
+        });
         jdbc.update("""
                 update comunicazioni_avvisi_email set stato = 'INVIATO', disponibile_dal = null, prenotazione_id = null,
                        aggiornato_il = ? where comunicazione_id = ?

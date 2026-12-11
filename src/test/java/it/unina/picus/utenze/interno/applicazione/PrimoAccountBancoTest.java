@@ -42,7 +42,6 @@ import org.springframework.transaction.PlatformTransactionManager;
 
 import it.unina.picus.shared.DatiSintetici;
 import it.unina.picus.shared.IntegrazionePostgresql;
-import it.unina.picus.shared.InvioEmail;
 import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.interno.persistenza.AccountJpa;
 import it.unina.picus.utenze.interno.persistenza.AccountRepository;
@@ -63,7 +62,7 @@ class PrimoAccountBancoTest {
 
     private static final String EMAIL = "primo.banco@picus.test";
     private static final String ALTRA_EMAIL = "altro.banco@picus.test";
-    private static final String PASSWORD = "Password-del-primo-Banco-1";
+    private static final String PASSWORD = "Password-della-prima-entrata-1";
 
     @Autowired
     private MockMvc mvc;

@@ -1,7 +1,7 @@
 import { geoMercator, geoPath } from './vendor/d3-geo.js';
 import { elSvg } from './dom.js';
 import {
-    calcolaAdiacenzeComuni, calcolaConfini, classificaComuneSuMappa, descriviConteggiVoce, formattaTerritorio,
+    classificaComuneSuMappa, descriviConteggiVoce, formattaTerritorio,
     normalizzaChiaveComune
 } from './mappa-dati.js';
 import { mostraTooltip, selezionaComune } from './mappa-elenco.js';
@@ -71,7 +71,6 @@ function rendiSelezionabile(mappa, pathEl, voce) {
 export function disegnaComuni(mappa, geojson) {
     const generatore = impostaProiezione(mappa, geojson);
     const { metaPerChiave, poligoniPerChiave, riepilogo } = mappa;
-    const adiacenze = calcolaAdiacenzeComuni(geojson);
     const basePaths = [];
     const evidenzaPaths = [];
     const boundsEvidenza = [];
@@ -89,7 +88,7 @@ export function disegnaComuni(mappa, geojson) {
         const bounds = generatore.bounds(feature);
         const meta = {
             chiave, codiceIstat: props.codiceIstat || chiave, nome, territorio, bounds, pathD: d,
-            centro: centroMaggiore(generatore, feature), adiacenti: adiacenze.get(chiave) || []
+            centro: centroMaggiore(generatore, feature), adiacenti: props.adiacenti ?? []
         };
         metaPerChiave.set(chiave, meta);
         const pathEl = elSvg('path', { d, 'data-codice-istat': props.codiceIstat || '', 'data-codice-catalogo': chiave });
@@ -108,11 +107,11 @@ export function disegnaComuni(mappa, geojson) {
     return { basePaths, evidenzaPaths, boundsEvidenza };
 }
 
-/** Costa, in tre tratti sovrapposti, e confini tra province. */
+/** Costa, in tre tratti sovrapposti, e confini tra province, come li ha scritti nel GeoJSON il generatore. */
 export function disegnaConfini(mappa, geojson) {
     const { dom: { costa, province }, stato: { generatore } } = mappa;
-    if (!costa && !province) return;
-    const confini = calcolaConfini(geojson);
+    const confini = geojson?.confini;
+    if ((!costa && !province) || !confini) return;
     const dCosta = generatore(confini.esterni);
     costa?.replaceChildren(...['costa-larga', 'costa-media', 'costa-linea']
         .map(classe => elSvg('path', { class: 'mappa-costa ' + classe, d: dCosta })));

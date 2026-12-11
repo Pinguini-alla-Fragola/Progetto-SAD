@@ -3,11 +3,11 @@ package it.unina.picus.catalogo.interno.applicazione;
 import it.unina.picus.catalogo.api.CatalogoApi.OffertaOpt;
 import it.unina.picus.catalogo.api.GestioneOffertaOptApi;
 import it.unina.picus.catalogo.interno.dominio.MisuraDiCatalogo;
+import it.unina.picus.catalogo.interno.dominio.MisuraNonOffribileException;
 import it.unina.picus.catalogo.interno.dominio.MisuraRepository;
 import it.unina.picus.catalogo.interno.dominio.OffertaNonTrovataException;
 import it.unina.picus.catalogo.interno.dominio.OffertaTerritoriale;
 import it.unina.picus.catalogo.interno.dominio.RegoleAccessoCatalogo;
-import it.unina.picus.shared.AccessoNegatoException;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.api.UtenzeApi;
@@ -21,7 +21,7 @@ import java.util.UUID;
 /** Coordina le operazioni sull'offerta delle OPT e delimita le relative transazioni. */
 @Service
 @Transactional(readOnly = true)
-public class ServizioOffertaOpt implements GestioneOffertaOptApi {
+class ServizioOffertaOpt implements GestioneOffertaOptApi {
     private final OffertaTerritoriale offerta;
     private final MisuraRepository misure;
     private final UtenzeApi utenze;
@@ -67,6 +67,27 @@ public class ServizioOffertaOpt implements GestioneOffertaOptApi {
     /**
      * {@inheritDoc}
      *
+     * <p>Blocca le misure in ordine crescente di identificativo, come una dichiarazione alla volta, così due
+     * comandi sulle stesse misure non restano bloccati l'uno sull'altro; registra solo dopo averle verificate tutte.</p>
+     */
+    @Override
+    @Transactional
+    public void registraOfferteOpt(IdentitaAutenticata attore, List<Long> misureIds, boolean tramiteProfessionista) {
+        UUID optId = RegoleAccessoCatalogo.verificaOpt(attore);
+        List<Long> ordinate = misureIds.stream().distinct().sorted().toList();
+        for (long misuraId : ordinate) {
+            misure.bloccaInLettura(misuraId).filter(MisuraDiCatalogo::attiva)
+                    .orElseThrow(MisuraNonOffribileException::new);
+        }
+        for (long misuraId : ordinate) {
+            bloccaProfiloOpt(optId, misuraId);
+            offerta.registraOffertaOpt(optId, misuraId, tramiteProfessionista);
+        }
+    }
+
+    /**
+     * {@inheritDoc}
+     *
      * <p>La dichiarazione può essere ritirata anche se la misura è stata disattivata.
      */
     @Override
@@ -80,7 +101,7 @@ public class ServizioOffertaOpt implements GestioneOffertaOptApi {
     }
 
     private void bloccaProfiloOpt(UUID optId, long misuraId) {
-        utenze.bloccaProfiloPerMisura(optId, misuraId).filter(profilo -> profilo.tipo() == TipoErogatore.OPT)
-                .orElseThrow(() -> new AccessoNegatoException("Profilo OPT non abilitato"));
+        RegoleAccessoCatalogo.verificaProfiloOpt(utenze.bloccaProfiloPerMisura(optId, misuraId)
+                .filter(profilo -> profilo.tipo() == TipoErogatore.OPT).isPresent());
     }
 }

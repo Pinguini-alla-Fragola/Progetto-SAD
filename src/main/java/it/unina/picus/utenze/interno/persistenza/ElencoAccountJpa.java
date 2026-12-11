@@ -29,7 +29,7 @@ import jakarta.persistence.TypedQuery;
 public class ElencoAccountJpa {
 
     private static final String RIGHE = """
-            select a.id, a.nome, a.email, coalesce(po.codiceStruttura, pr.tipologia),
+            select a.id, a.nome, a.email, coalesce(po.codiceStruttura, cast(pr.tipologia as String)),
                    coalesce(po.comuneCodice, pr.comuneCodice), a.ruolo, a.stato,
                    po.referenteNome, po.referenteCognome, po.referenteTelefono,
                    a.revocatoIl, a.creatoIl, autore.nome, invito.creatoIl, invito.scadenza
@@ -106,6 +106,24 @@ public class ElencoAccountJpa {
     }
 
     /**
+     * Account indicati che hanno un omonimo: un altro account dello stesso ruolo, in qualsiasi stato, con lo stesso
+     * nome senza contare le maiuscole.
+     *
+     * @param ids account da controllare
+     * @return identificativi degli account con un omonimo
+     */
+    public Set<UUID> omonimi(Set<UUID> ids) {
+        if (ids.isEmpty()) {
+            return Set.of();
+        }
+        return Set.copyOf(entita.createQuery("""
+                select a.id from AccountJpa a
+                where a.id in :ids and exists (select altro.id from AccountJpa altro
+                    where altro.ruolo = a.ruolo and altro.id <> a.id and lower(altro.nome) = lower(a.nome))
+                """, UUID.class).setParameter("ids", ids).getResultList());
+    }
+
+    /**
      * Nominativi degli account indicati, in qualsiasi stato. Gli omonimi si cercano fra tutti gli account dello stesso
      * ruolo, come nella rubrica completa.
      *
@@ -113,17 +131,19 @@ public class ElencoAccountJpa {
      * @return nominativi per identificativo, senza voci per gli account sconosciuti
      */
     public Map<UUID, Nominativo> nominativi(Set<UUID> ids) {
-        Set<UUID> omonimi = Set.copyOf(entita.createQuery("""
-                select a.id from AccountJpa a
-                where a.id in :ids and exists (select altro.id from AccountJpa altro
-                    where altro.ruolo = a.ruolo and altro.id <> a.id and lower(altro.nome) = lower(a.nome))
-                """, UUID.class).setParameter("ids", ids).getResultList());
+        Set<UUID> omonimi = omonimi(ids);
         Map<UUID, Nominativo> nominativi = new HashMap<>();
-        entita.createQuery(RIGHE + PROFILI + DETTAGLI + " where a.id in :ids", RigaAccount.class)
+        // Solo nome, riferimento e stato: autore e ultimo invito servono all'elenco, non ai nominativi.
+        entita.createQuery(QueryHql.componi("""
+                        select a.id, a.nome, coalesce(po.codiceStruttura, cast(pr.tipologia as String)), a.stato
+                        """, PROFILI, " where a.id in :ids"), Object[].class)
                 .setParameter("ids", ids)
                 .getResultList()
-                .forEach(riga -> nominativi.put(riga.id(), new Nominativo(riga.nome(), riga.riferimento(),
-                        riga.stato(), omonimi.contains(riga.id()))));
+                .forEach(riga -> {
+                    UUID id = (UUID) riga[0];
+                    nominativi.put(id, new Nominativo((String) riga[1], (String) riga[2], (StatoUtenza) riga[3],
+                            omonimi.contains(id)));
+                });
         return Map.copyOf(nominativi);
     }
 
@@ -260,7 +280,7 @@ public class ElencoAccountJpa {
                         RicercaTestuale.contiene("po.codiceStruttura", modello),
                         RicercaTestuale.contiene("po.referenteNome", modello),
                         RicercaTestuale.contiene("po.referenteCognome", modello),
-                        RicercaTestuale.contiene("pr.tipologia", modello)));
+                        RicercaTestuale.contiene("cast(pr.tipologia as String)", modello)));
                 valori.put(modello, RicercaTestuale.modello(parola.parola()));
                 // Un operatore si trova anche per i comuni in cui lavora oltre a quello del Banco, finché la
                 // conservazione dopo la revoca non è finita (#42).

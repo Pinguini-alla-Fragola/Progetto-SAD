@@ -26,10 +26,12 @@ test('un trimestre ha il nome, i mesi e la chiave della scelta', () => {
     for (const sbagliata of ['2026-5', '26-3', '', null, '2026-3; drop']) assert.equal(leggiChiaveTrimestre(sbagliata), null);
 });
 
-test('i trimestri proposti sono i conclusi, dal più recente, attraverso il cambio d’anno', () => {
-    assert.deepEqual(trimestriConclusi({ anno: 2026, trimestre: 2 }, 4), [
+test('i trimestri proposti sono i conclusi, dal più recente al primo ammesso, attraverso il cambio d’anno', () => {
+    assert.deepEqual(trimestriConclusi({ anno: 2026, numero: 2 }, { anno: 2025, numero: 3 }), [
         { anno: 2026, numero: 2 }, { anno: 2026, numero: 1 }, { anno: 2025, numero: 4 }, { anno: 2025, numero: 3 }]);
-    assert.deepEqual(trimestriConclusi({ anno: 2000, trimestre: 1 }, 3), [{ anno: 2000, numero: 1 }]);
+    assert.deepEqual(trimestriConclusi({ anno: 2000, numero: 1 }, { anno: 2000, numero: 1 }), [{ anno: 2000, numero: 1 }]);
+    assert.deepEqual(trimestriConclusi({ anno: 2000, numero: 1 }, { anno: 2000, numero: 2 }), [],
+        'se l’ultimo concluso viene prima del primo ammesso non c’è nulla da proporre');
 });
 
 test('gli interi si leggono anche con il punto delle migliaia; il resto non è un intero', () => {

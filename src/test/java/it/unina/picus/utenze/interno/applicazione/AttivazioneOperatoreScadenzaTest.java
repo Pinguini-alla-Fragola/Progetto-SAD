@@ -39,7 +39,6 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import it.unina.picus.shared.DatiSintetici;
 import it.unina.picus.shared.IntegrazionePostgresql;
-import it.unina.picus.shared.InvioEmail;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.interno.persistenza.AccountRepository;
@@ -76,6 +75,9 @@ class AttivazioneOperatoreScadenzaTest {
 
     @Autowired
     private TokenAttivazioneRepository tokens;
+
+    @Autowired
+    private AccountBloccati bloccati;
 
     @Autowired
     private PasswordEncoder encoder;
@@ -178,7 +180,7 @@ class AttivazioneOperatoreScadenzaTest {
 
     /** Copia del servizio con l'orologio fermo all'istante indicato e la durata di produzione. */
     private AttivazioneUtenzaService alle(Instant istante) {
-        return new AttivazioneUtenzaService(accounts, tokens, encoder, VALIDITA_LINK,
-                Clock.fixed(istante, ZoneOffset.UTC));
+        return new AttivazioneUtenzaService(accounts, bloccati, tokens, encoder, transazioni.getTransactionManager(),
+                VALIDITA_LINK, Clock.fixed(istante, ZoneOffset.UTC));
     }
 }

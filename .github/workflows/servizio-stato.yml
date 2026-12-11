@@ -8,9 +8,10 @@ on:
       - '.mvn/**'
       - '.dockerignore'
       - 'docker-compose.stato.yml'
+      - '.github/actions/**'
       - '.github/workflows/servizio-stato.yml'
   push:
-    branches: [main, develop]
+    branches: [main]
     paths: *servizio_stato
   workflow_dispatch:
 
