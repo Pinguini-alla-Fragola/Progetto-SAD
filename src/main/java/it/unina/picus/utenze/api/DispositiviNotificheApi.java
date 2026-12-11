@@ -34,6 +34,13 @@ public interface DispositiviNotificheApi {
      */
     record Destinatario(RuoloUtente ruolo, List<String> token) {
 
+        /**
+         * Crea il destinatario con una copia immutabile dei token, così chi lo riceve non vede modifiche successive
+         * alla lista passata e non può cambiarla.
+         *
+         * @param ruolo ruolo dell'account
+         * @param token token di Firebase, almeno uno; la lista e i suoi elementi non possono essere {@code null}
+         */
         public Destinatario {
             token = List.copyOf(token);
         }

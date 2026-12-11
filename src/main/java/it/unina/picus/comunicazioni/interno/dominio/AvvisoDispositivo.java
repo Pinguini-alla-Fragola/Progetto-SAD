@@ -21,7 +21,7 @@ import it.unina.picus.utenze.api.RuoloUtente;
 public record AvvisoDispositivo(UUID notificaId, String titolo, String testo, String indirizzo) {
 
     /** Testo uguale per tutti: il dettaglio si legge in PICUS. */
-    public static final String TESTO = "Tocca per aprire PICUS.";
+    public static final String TESTO_GENERICO = "Tocca per aprire PICUS.";
 
     private static final Map<TipoAvviso, String> TITOLI = new EnumMap<>(Map.ofEntries(
             Map.entry(TipoAvviso.RICHIESTA_DISPONIBILITA, "Nuova richiesta di disponibilità"),
@@ -62,7 +62,7 @@ public record AvvisoDispositivo(UUID notificaId, String titolo, String testo, St
         if (titolo == null) {
             throw new IllegalArgumentException("Il tipo " + notifica.tipo() + " non è una notifica");
         }
-        return new AvvisoDispositivo(notifica.id(), titolo, TESTO, indirizzo(notifica, area(ruolo)));
+        return new AvvisoDispositivo(notifica.id(), titolo, TESTO_GENERICO, indirizzo(notifica, area(ruolo)));
     }
 
     /**
