@@ -20,7 +20,9 @@ gli account di prova.
 ## Backup e ripristino
 
 Il database PostgreSQL è l'unica copia di richieste, account, comunicazioni e
-loro allegati, registro delle operazioni e monitoraggio. Lo storico del
+loro allegati, registro delle operazioni e monitoraggio. Il servizio di
+Rendicontazione ha un database proprio, `rendicontazione`, nello stesso
+PostgreSQL: i due si salvano e si ripristinano insieme. Lo storico del
 servizio di stato (90 giorni di barre, incidenti e manutenzioni) sta invece nel
 volume `storico-stato` del container `picus-stato`. Lo scenario
 [QS-05B](quality-scenarios/QS-05B-ripristino-da-backup.md) chiede di perdere al
@@ -48,8 +50,12 @@ configurazione non si legge o se il container avviato usa un database diverso
 `pg_dump --format=custom` dentro il container del database, quindi non legge
 password, e controlla con `pg_restore --list` che il dump sia leggibile prima di
 tenerlo. Il nome del dump contiene il database, per esempio
-`picus-picus-AAAAMMGGThhmmssZ.dump`. Se `picus-stato` è avviato copia anche il
-suo storico. Scrive solo nella sottocartella `picus/` della cartella indicata,
+`picus-picus-AAAAMMGGThhmmssZ.dump`. Se il cluster ha il database della
+Rendicontazione (il nome viene da `RENDICONTAZIONE_DB_URL` di
+`picus-rendicontazione`, altrimenti `rendicontazione`) lo salva nello stesso
+modo con lo stesso istante, per esempio
+`rendicontazione-rendicontazione-AAAAMMGGThhmmssZ.dump`. Se `picus-stato` è
+avviato copia anche il suo storico. Scrive solo nella sottocartella `picus/` della cartella indicata,
 che lascia com'è anche se è condivisa con altri servizi: `picus/` e i suoi file
 sono leggibili solo dall'utente che esegue lo script, il lavoro in corso sta in
 una cartella temporanea che sparisce anche se lo script si interrompe, e
@@ -71,7 +77,23 @@ contengono dati personali e vanno protetti come il database. Il backup va fatto
 anche subito prima di ogni aggiornamento di PICUS, in particolare quelli con le
 [migrazioni che eliminano dati](aggiornamento-database.md#migrazioni-che-eliminano-dati).
 
-**Ripristino.** Si ripristina su un database vuoto, con la webapp ferma.
+**Ripristino insieme dei due database.** Con webapp e servizio fermi,
+`scripts/db/ripristina.sh` sostituisce entrambi i database con i dump dello
+stesso istante, ognuno in una sola transazione, e chiede di scrivere
+`RIPRISTINA` prima di cambiare qualcosa. Gli oggetti del database della
+Rendicontazione restano del ruolo `rendicontazione`. Un backup fatto prima del
+servizio ripristina solo PICUS:
+
+```console
+docker compose stop picus-webapp picus-rendicontazione
+sh scripts/db/ripristina.sh AAAAMMGGThhmmssZ /percorso/dei/backup
+docker compose up -d
+```
+
+Su un database della Rendicontazione assente lo script si ferma: si crea con
+`docker compose exec -T picus-db sh < scripts/db/crea-database-rendicontazione.sh`.
+
+**Ripristino manuale.** Si ripristina su un database vuoto, con la webapp ferma.
 `DATABASE` è il database attivo, quello che il backup stampa e mette nel nome
 del dump (`picus` nello stack standard; sul VPS demo usare
 `/opt/picus-demo/compose` al posto di `docker compose`):
