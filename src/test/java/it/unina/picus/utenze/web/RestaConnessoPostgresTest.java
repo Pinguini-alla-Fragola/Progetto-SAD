@@ -156,6 +156,27 @@ class RestaConnessoPostgresTest {
         assertThat(dispositivi(account)).isZero();
     }
 
+    @ParameterizedTest(name = "nuovo accesso senza l'opzione da una sessione aperta dal dispositivo, {0}")
+    @ValueSource(strings = {"con il cookie del dispositivo", "senza il cookie del dispositivo"})
+    void nuovoAccessoSenzaOpzioneDaSessioneDelDispositivo(String caso) throws Exception {
+        Account account = client.nuovoAccount("OPT");
+        MvcResult riaperta = riapri(cookieDispositivo(dalModulo(account, true)));
+        MockHttpSession sessione = sessione(riaperta);
+        var accesso = post("/login").with(csrf()).session(sessione)
+                .param("username", account.email()).param("password", PASSWORD);
+        if (caso.startsWith("con")) {
+            accesso.cookie(cookieDispositivo(riaperta));
+        }
+
+        MvcResult esito = mvc.perform(accesso).andReturn();
+
+        MockHttpSession nuova = sessione(esito);
+        assertThat(autenticata(nuova)).isTrue();
+        assertThat(dispositivi(account)).as("il dispositivo di prima è dimenticato").isZero();
+        assertThat(mvc.perform(get("/opt/dashboard").session(nuova)).andReturn().getResponse().getStatus())
+                .as("la nuova sessione ordinaria resta aperta").isEqualTo(200);
+    }
+
     // ripristino
 
     @ParameterizedTest(name = "{0}: riaprendo PICUS si torna nella propria area e il segreto cambia")
@@ -281,9 +302,9 @@ class RestaConnessoPostgresTest {
         assertThat(riapri(computer).getResponse().getRedirectedUrl()).isEqualTo("/operatore/dashboard");
     }
 
-    @Test
-    @DisplayName("L'uscita chiude anche le altre sessioni aperte dallo stesso dispositivo, non quelle degli altri")
-    void uscitaChiudeLeSessioniDelDispositivo() throws Exception {
+    @ParameterizedTest(name = "uscita {0}: si chiudono le altre sessioni dello stesso dispositivo, non degli altri")
+    @ValueSource(strings = {"con il cookie del dispositivo", "senza il cookie del dispositivo"})
+    void uscitaChiudeLeSessioniDelDispositivo(String caso) throws Exception {
         Account account = client.nuovoAccount("OPT");
         MvcResult accesso = dalModulo(account, true);
         Cookie telefono = cookieDispositivo(accesso);
@@ -296,7 +317,11 @@ class RestaConnessoPostgresTest {
         assertThat(secondaScheda.getId()).as("due ripristini concorrenti, due sessioni")
                 .isNotEqualTo(primaScheda.getId());
 
-        mvc.perform(post("/logout").with(csrf()).session(primaScheda).cookie(cookieDispositivo(prima))).andReturn();
+        var uscita = post("/logout").with(csrf()).session(primaScheda);
+        if (caso.startsWith("con")) {
+            uscita.cookie(cookieDispositivo(prima));
+        }
+        mvc.perform(uscita).andReturn();
 
         for (MockHttpSession chiusa : List.of(secondaScheda, sessione(accesso))) {
             MvcResult pagina = mvc.perform(get("/opt/dashboard").session(chiusa).accept(MediaType.TEXT_HTML))
