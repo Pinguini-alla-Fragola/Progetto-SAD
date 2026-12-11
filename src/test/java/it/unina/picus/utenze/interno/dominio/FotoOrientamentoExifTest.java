@@ -26,6 +26,7 @@ import org.junit.jupiter.params.provider.ValueSource;
  * Orientamento EXIF della foto profilo (#492): la foto salvata è dritta come la mostrano browser e telefoni.
  * L'originale è largo 480 e alto 320, rosso nella metà sinistra e blu nella destra.
  */
+@Tag("issue-492")
 @Tag("unit")
 @DisplayName("Foto profilo dell'OPT: orientamento EXIF")
 class FotoOrientamentoExifTest {

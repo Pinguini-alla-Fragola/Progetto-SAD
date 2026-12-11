@@ -25,6 +25,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.TestConfiguration;
@@ -45,7 +46,8 @@ import org.springframework.test.web.servlet.MockMvc;
  * <p>I gruppi unitari ricavano gli istanti dalle costanti di {@link LimitatoreAccessi}, perché
  * verificano l'algoritmo. Il gruppo {@link AttraversoIlLogin} usa invece i valori fissati dalla #25
  * (cinque fallimenti in cinque minuti, blocco di sessanta secondi), scritti come numeri: se il
- * comportamento del login cambiasse, quei test devono fallire.
+ * comportamento del login cambiasse, quei test devono fallire. Il tag {@code unit} sta sui gruppi unitari e non
+ * sulla classe, perché il gruppo con PostgreSQL ha già il tag {@code integrazione}.
  *
  * <p>Tutti gli istanti sono ricavati dalle costanti di {@link LimitatoreAccessi}: se cambiano
  * limite, attesa o finestra, i test restano validi senza modifiche. I nomi mostrati non riportano
@@ -81,6 +83,7 @@ class LimitatoreAccessiTest {
     }
 
     @Nested
+    @Tag("unit")
     @DisplayName("Blocco temporaneo")
     class Blocco {
 
@@ -124,6 +127,7 @@ class LimitatoreAccessiTest {
     }
 
     @Nested
+    @Tag("unit")
     @DisplayName("Finestra di osservazione")
     class Finestra {
 
@@ -169,6 +173,7 @@ class LimitatoreAccessiTest {
     }
 
     @Nested
+    @Tag("unit")
     @DisplayName("Chiave e contatori")
     class Chiavi {
 
@@ -207,6 +212,7 @@ class LimitatoreAccessiTest {
     }
 
     @Nested
+    @Tag("unit")
     @DisplayName("Azzeramento dopo un accesso riuscito")
     class Azzeramento {
 
@@ -241,6 +247,7 @@ class LimitatoreAccessiTest {
 
     /** Accesso con password: blocco stretto per (email, origine) e soglia larga sull'email da tutte le origini. */
     @Nested
+    @Tag("unit")
     @DisplayName("Origine dei tentativi")
     class OrigineDeiTentativi {
 
@@ -341,6 +348,7 @@ class LimitatoreAccessiTest {
      * solo per le email che non appartengono a un account, dove dimenticare un contatore non protegge meno nessuno.
      */
     @Nested
+    @Tag("unit")
     @DisplayName("Limite di memoria")
     class LimiteDiMemoria {
 
@@ -453,6 +461,7 @@ class LimitatoreAccessiTest {
      * non atomica (leggi-controlla-scrivi separati) qui fallisce quasi sempre.
      */
     @Nested
+    @Tag("unit")
     @DisplayName("Concorrenza")
     class Concorrenza {
 

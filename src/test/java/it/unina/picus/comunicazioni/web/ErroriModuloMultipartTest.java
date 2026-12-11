@@ -17,6 +17,7 @@ import it.unina.picus.comunicazioni.interno.dominio.CampoComunicazione;
 import it.unina.picus.comunicazioni.interno.dominio.RegolaAllegati;
 
 /** Messaggi dei limiti che Tomcat applica al modulo prima delle regole (#490): ognuno dice la causa vera. */
+@Tag("issue-490")
 @Tag("unit")
 @DisplayName("Limiti del modulo multipart delle comunicazioni")
 class ErroriModuloMultipartTest {

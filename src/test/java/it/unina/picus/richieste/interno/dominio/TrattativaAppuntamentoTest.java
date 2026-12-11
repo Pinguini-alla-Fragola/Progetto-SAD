@@ -26,6 +26,7 @@ import it.unina.picus.richieste.api.ProposteAppuntamentoApi.Parte;
 import it.unina.picus.richieste.api.ProposteAppuntamentoApi.StatoProposta;
 
 /** Regole dello scambio di proposte (#398, #401), senza database: ordine, risposte e azioni consentite. */
+@Tag("issue-401")
 @Tag("unit")
 @DisplayName("Scambio di proposte di appuntamento")
 class TrattativaAppuntamentoTest {

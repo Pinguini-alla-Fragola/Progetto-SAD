@@ -24,6 +24,7 @@ import org.junit.jupiter.api.io.TempDir;
  * Nomi dei file esportati (#481): il taglio a 80 caratteri non spezza le lettere fuori dal piano base e il nome
  * intero, estensione e numero della copia compresi, resta entro i 255 byte che un filesystem Linux ammette.
  */
+@Tag("issue-481")
 @Tag("unit")
 @DisplayName("Nomi dei file delle schede esportate")
 class NomeFileEsportazioneTest {

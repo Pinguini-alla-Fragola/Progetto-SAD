@@ -15,6 +15,7 @@ import it.unina.picus.richieste.api.DatiRichiestaNonValidiException;
 import it.unina.picus.richieste.api.RichiesteApi.AccordoADistanza;
 
 /** Link dell'accordo a distanza (#120): solo un indirizzo HTTP o HTTPS che si può aprire. */
+@Tag("issue-120")
 @Tag("unit")
 @DisplayName("Validazione del link dell'accordo a distanza")
 class ValidazioneAccordoTest {

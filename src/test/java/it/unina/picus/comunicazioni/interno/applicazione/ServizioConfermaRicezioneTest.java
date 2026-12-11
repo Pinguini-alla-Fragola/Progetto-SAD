@@ -35,6 +35,7 @@ import it.unina.picus.utenze.api.RuoloUtente;
  */
 @ExtendWith(MockitoExtension.class)
 @DisplayName("#145 Servizio di conferma di ricezione")
+@Tag("issue-145")
 @Tag("unit")
 class ServizioConfermaRicezioneTest {
 

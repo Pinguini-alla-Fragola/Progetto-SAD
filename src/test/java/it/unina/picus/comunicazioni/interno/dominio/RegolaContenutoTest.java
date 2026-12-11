@@ -17,6 +17,7 @@ import it.unina.picus.comunicazioni.api.ComunicazioniApi.TipoDestinatari;
 import it.unina.picus.shared.Errori;
 
 /** Limiti di oggetto e testo (#491): contano i caratteri Unicode, non le unità UTF-16. */
+@Tag("issue-491")
 @Tag("unit")
 @DisplayName("Regola su oggetto e testo delle comunicazioni")
 class RegolaContenutoTest {

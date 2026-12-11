@@ -21,6 +21,7 @@ import it.unina.picus.richieste.api.ProposteAppuntamentoApi.NuovaProposta;
  * Campi di una proposta (#399): modalità dell'assegnazione, data futura, luogo in presenza, preferenze senza dati
  * personali.
  */
+@Tag("issue-401")
 @Tag("unit")
 @DisplayName("Validazione della proposta di appuntamento")
 class ValidazionePropostaTest {

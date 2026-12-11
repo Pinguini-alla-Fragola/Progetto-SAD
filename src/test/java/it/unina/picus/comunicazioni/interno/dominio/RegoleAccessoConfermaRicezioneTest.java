@@ -21,6 +21,7 @@ import it.unina.picus.utenze.api.RuoloUtente;
  * è verificata dalla porta dei riscontri e dai test di integrazione.
  */
 @DisplayName("#145 Regola di accesso alla conferma di ricezione")
+@Tag("issue-145")
 @Tag("unit")
 class RegoleAccessoConfermaRicezioneTest {
 

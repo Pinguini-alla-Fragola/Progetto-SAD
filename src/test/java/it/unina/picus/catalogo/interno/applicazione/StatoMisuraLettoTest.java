@@ -27,6 +27,7 @@ import it.unina.picus.utenze.api.RuoloUtente;
  * Modifica di una misura con lo stato letto dal client (#487): un'attivazione o una disattivazione fatta nel frattempo
  * da un'altra sessione non torna indietro senza che chi salva lo sappia.
  */
+@Tag("issue-487")
 @Tag("unit")
 @DisplayName("Modifica di una misura con lo stato di attivazione letto")
 class StatoMisuraLettoTest {

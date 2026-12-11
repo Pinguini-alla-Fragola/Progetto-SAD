@@ -47,6 +47,7 @@ import it.unina.picus.utenze.api.RuoloUtente;
  * all'invio (anche in attesa) con il comune e l'eventuale istante di conferma, in ordine di nome.
  */
 @ExtendWith(MockitoExtension.class)
+@Tag("issue-145")
 @Tag("unit")
 @DisplayName("#145 Servizio di consultazione dei riscontri del Banco")
 class ServizioConsultazioneRiscontriTest {
