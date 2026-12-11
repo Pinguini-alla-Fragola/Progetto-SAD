@@ -37,7 +37,8 @@ import jakarta.annotation.PreDestroy;
  * un errore di Firebase non si riprova, perché la notifica resta comunque nella campanella. Un token che Firebase non
  * riconosce più si dimentica.</p>
  *
- * <p>I nomi dei comuni delle pratiche si leggono dal catalogo una volta per giro.</p>
+ * <p>I nomi dei comuni delle pratiche si leggono dal catalogo una volta per giro. Le notifiche sono già uscite dalla
+ * coda: se il catalogo non risponde, gli avvisi partono lo stesso, senza il comune.</p>
  */
 @Component
 class InvioNotificheDispositivi {
@@ -107,15 +108,24 @@ class InvioNotificheDispositivi {
         return prese.size() == NOTIFICHE_PER_GIRO;
     }
 
-    /** {@return nomi dei comuni delle pratiche per codice; un codice che il catalogo non conosce resta fuori} */
+    /**
+     * {@return nomi dei comuni delle pratiche per codice; un codice che il catalogo non conosce resta fuori, e senza
+     * catalogo restano fuori tutti}
+     */
     private Map<String, String> nomiDeiComuni(List<NotificaDaInviare> notifiche) {
         List<String> codici = notifiche.stream().map(notifica -> notifica.dettagli().comuneCodice())
                 .filter(Objects::nonNull).distinct().toList();
         if (codici.isEmpty()) {
             return Map.of();
         }
-        return catalogo.cercaComuni(codici).entrySet().stream()
-                .collect(Collectors.toMap(Map.Entry::getKey, voce -> voce.getValue().nome()));
+        try {
+            return catalogo.cercaComuni(codici).entrySet().stream()
+                    .collect(Collectors.toMap(Map.Entry::getKey, voce -> voce.getValue().nome()));
+        } catch (RuntimeException e) {
+            LOG.warn("Catalogo dei comuni non disponibile: avvisi sui dispositivi senza il comune (causa={})",
+                    e.getClass().getSimpleName());
+            return Map.of();
+        }
     }
 
     private void invia(NotificaDaInviare notifica, String comune) {
