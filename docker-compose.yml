@@ -78,12 +78,15 @@ services:
       - default
       - oscuramento
 
-  # RizzoPII (#257) dal sorgente pubblicato, al commit fissato qui sotto: la build scarica il modello una volta sola,
-  # poi il container lavora senza rete verso l'esterno. Si attiva con COMPOSE_PROFILES=oscuramento in .env.
+  # RizzoPII (#257) dal sorgente pubblicato, al commit fissato qui sotto, con oscuramento/Dockerfile che aggiorna
+  # i pacchetti della base: la build scarica il modello una volta sola, poi il container lavora senza rete
+  # verso l'esterno. Si attiva con COMPOSE_PROFILES=oscuramento in .env.
   picus-oscuramento:
     profiles: [oscuramento]
     build:
-      context: https://github.com/Rizzo-AI-Academy/rizzo-pii.git#2f3fc39d7cf24b7c704265813e8d733626363fc9
+      context: ./oscuramento
+      additional_contexts:
+        rizzo: https://github.com/Rizzo-AI-Academy/rizzo-pii.git#2f3fc39d7cf24b7c704265813e8d733626363fc9
       args:
         MODEL_REVISION: 8cc0815c52357cb9ff58cb08f139115a9d2e43c5 # v1.5.0
     environment:

@@ -3,18 +3,12 @@
  * data-sorgente; le operazioni passano dalle API di gestione con la chiave del team, che resta solo nella scheda del
  * browser. Regole, permessi e stati li decide il server: qui si compilano i moduli e si mostrano gli esiti.
  */
+import {
+    cronologia, el, fatti, FUSO_PREDEFINITO as FUSO, IMPATTO, MANUTENZIONE, nomiServizi as nomiDi, riempi,
+    scheda
+} from '../stato/vista.js';
+
 const CHIAVE_SESSIONE = 'picus-stato-chiave';
-const FUSO = 'Europe/Rome';
-const IMPATTO = {
-    MINORE: ['Impatto minore', 'attenzione'],
-    RILEVANTE: ['Impatto rilevante', 'attenzione'],
-    CRITICO: ['Impatto critico', 'guasto']
-};
-const MANUTENZIONE = {
-    PROGRAMMATA: ['Programmata', 'programmata'],
-    IN_CORSO: ['In corso', 'manutenzione'],
-    CONCLUSA: ['Conclusa', 'ok']
-};
 const MESSAGGI = {
     chiaveRifiutata: 'Chiave non valida o gestione disattivata. Inseriscila di nuovo.',
     reteAssente: 'Il servizio non risponde. Riprova tra qualche minuto.',
@@ -23,12 +17,6 @@ const MESSAGGI = {
     dateNonValide: 'Indica inizio e fine con data e ora. Alle 02:30 del giorno del passaggio all’ora legale l’ora non esiste.'
 };
 
-const el = (tag, testo, classe) => {
-    const nodo = document.createElement(tag);
-    if (testo != null) nodo.textContent = String(testo);
-    if (classe) nodo.className = classe;
-    return nodo;
-};
 const trova = selettore => document.querySelector(selettore);
 
 /** Minuti di scarto del fuso italiano rispetto a UTC in un istante, per esempio 60 d'inverno e 120 d'estate. */
@@ -69,45 +57,6 @@ const quando = valore => {
     nodo.dateTime = valore;
     return nodo;
 };
-
-const SVG = 'http://www.w3.org/2000/svg';
-function etichetta([testo, tono]) {
-    const nodo = el('span', null, 'etichetta');
-    nodo.dataset.tono = tono;
-    const svg = document.createElementNS(SVG, 'svg');
-    svg.setAttribute('class', 'segno');
-    svg.setAttribute('aria-hidden', 'true');
-    svg.setAttribute('focusable', 'false');
-    const uso = document.createElementNS(SVG, 'use');
-    uso.setAttribute('href', `#segno-${tono}`);
-    svg.append(uso);
-    nodo.append(svg, el('span', testo));
-    return nodo;
-}
-
-function fatti(coppie) {
-    const lista = el('dl', null, 'fatti');
-    for (const [termine, valore] of coppie) {
-        if (valore == null || valore === '') continue;
-        const descrizione = el('dd');
-        descrizione.append(valore);
-        const coppia = el('div');
-        coppia.append(el('dt', termine), descrizione);
-        lista.append(coppia);
-    }
-    return lista;
-}
-
-function cronologia(aggiornamenti) {
-    const elenco = el('ol', null, 'cronologia');
-    const ordinati = [...(aggiornamenti ?? [])].sort((a, b) => Date.parse(b.pubblicatoIl) - Date.parse(a.pubblicatoIl));
-    elenco.append(...ordinati.map(aggiornamento => {
-        const voce = el('li');
-        voce.append(quando(aggiornamento.pubblicatoIl), el('p', aggiornamento.testo));
-        return voce;
-    }));
-    return elenco;
-}
 
 const pagina = {
     sorgente: document.body.dataset.sorgente,
@@ -156,7 +105,11 @@ async function chiama(percorso, metodo, corpo) {
         throw new Error(MESSAGGI.chiaveRifiutata);
     }
     const dati = await risposta.json().catch(() => ({}));
-    if (!risposta.ok) throw new Error(dati.errore ?? `Operazione non riuscita (${risposta.status}).`);
+    if (!risposta.ok) {
+        const errore = new Error(dati.errore ?? `Operazione non riuscita (${risposta.status}).`);
+        errore.stato = risposta.status;
+        throw errore;
+    }
     return dati;
 }
 
@@ -221,10 +174,7 @@ function riempiComponenti() {
     }
 }
 
-function nomiServizi(ids) {
-    const nomi = new Map((stato.dati?.componenti ?? []).map(componente => [componente.id, componente.nome]));
-    return (ids ?? []).map(id => nomi.get(id) ?? id).join(', ');
-}
+const nomiServizi = ids => nomiDi(stato.dati?.componenti, ids);
 
 /**
  * Esegue un'operazione, mostra l'esito e ricarica gli eventi. I comandi restano disabilitati finché non finisce.
@@ -268,24 +218,17 @@ function azione(titolo, obbligatorio, testoComando, secondario, esegue) {
 }
 
 function schedaIncidente(incidente) {
-    const scheda = el('article', null, 'scheda');
-    const testata = el('header', null, 'scheda-testata');
-    testata.append(el('h3', incidente.titolo), etichetta(IMPATTO[incidente.impatto] ?? ['In corso', 'guasto']));
     const base = `incidenti/${encodeURIComponent(incidente.id)}`;
-    scheda.append(testata,
+    return scheda(incidente.titolo, IMPATTO[incidente.impatto] ?? ['In corso', 'guasto'],
         fatti([['Servizi', nomiServizi(incidente.componenti)], ['Inizio', quando(incidente.iniziatoIl)]]),
-        cronologia(incidente.aggiornamenti),
+        cronologia(incidente.aggiornamenti, quando),
         azione('Aggiornamento o commento sul malfunzionamento', true, 'Pubblica l’aggiornamento', false,
             testo => chiama(`${base}/aggiornamenti`, 'POST', { testo })),
         azione('Messaggio finale (facoltativo)', false, 'Segna come risolto', true,
             testo => chiama(`${base}/risoluzione`, 'POST', testo ? { testo } : undefined)));
-    return scheda;
 }
 
 function schedaManutenzione(manutenzione) {
-    const scheda = el('article', null, 'scheda');
-    const testata = el('header', null, 'scheda-testata');
-    testata.append(el('h3', manutenzione.titolo), etichetta(MANUTENZIONE[manutenzione.stato] ?? ['Programmata', 'programmata']));
     const finestra = el('span');
     finestra.append(quando(manutenzione.inizio), ' – ', quando(manutenzione.fine));
     const base = `manutenzioni/${encodeURIComponent(manutenzione.id)}`;
@@ -295,19 +238,14 @@ function schedaManutenzione(manutenzione) {
     modifica.addEventListener('click', () => avviaModifica(manutenzione));
     const comandi = el('div', null, 'comandi azione');
     comandi.append(modifica);
-    scheda.append(testata,
+    return scheda(manutenzione.titolo, MANUTENZIONE[manutenzione.stato] ?? ['Programmata', 'programmata'],
         fatti([['Finestra (ora italiana)', finestra], ['Servizi', nomiServizi(manutenzione.componenti)],
             ['Motivo', manutenzione.motivo]]),
-        cronologia(manutenzione.aggiornamenti), comandi,
+        cronologia(manutenzione.aggiornamenti, quando), comandi,
         azione('Aggiornamento sull’intervento', true, 'Pubblica l’aggiornamento', false,
             testo => chiama(`${base}/aggiornamenti`, 'POST', { testo })),
         azione('Messaggio finale (facoltativo)', false, 'Chiudi la manutenzione', true,
             testo => chiama(`${base}/chiusura`, 'POST', testo ? { testo } : undefined)));
-    return scheda;
-}
-
-function riempi(contenitore, schede, vuoto) {
-    contenitore.replaceChildren(...(schede.length ? schede : [el('p', vuoto, 'vuoto')]));
 }
 
 function mostra() {
@@ -336,7 +274,10 @@ function avviaModifica(manutenzione) {
     stato.originali = {
         inizio: { istante: manutenzione.inizio, campo: modulo.elements.inizio.value },
         fine: { istante: manutenzione.fine, campo: modulo.elements.fine.value },
-        componenti: manutenzione.componenti ?? []
+        componenti: manutenzione.componenti ?? [],
+        // La versione letta: il servizio rifiuta il salvataggio se nel frattempo qualcuno l'ha cambiata.
+        precedente: { titolo: manutenzione.titolo, motivo: manutenzione.motivo,
+            componenti: manutenzione.componenti ?? [], inizio: manutenzione.inizio, fine: manutenzione.fine }
     };
     const scelti = new Set(manutenzione.componenti ?? []);
     modulo.querySelectorAll('[data-componenti] input').forEach(campo => { campo.checked = scelti.has(campo.value); });
@@ -362,6 +303,28 @@ function istanteDaInviare(valoreCampo, originale) {
 function componentiDaInviare(scelti, originali) {
     const stessi = originali && originali.length === scelti.length && scelti.every(id => originali.includes(id));
     return stessi ? originali : scelti;
+}
+
+/**
+ * Salva la modifica. Se il servizio la rifiuta perché la manutenzione è cambiata nel frattempo, rilegge i dati e
+ * chiude il modulo: ripartire dalla versione superata cancellerebbe la modifica dell'altro.
+ */
+async function modificaManutenzione(id, corpo) {
+    try {
+        await chiama(`manutenzioni/${encodeURIComponent(id)}`, 'PUT', corpo);
+    } catch (errore) {
+        if (errore.stato === 409 && await cambiataNelFrattempo(id, corpo.precedente)) terminaModifica();
+        throw errore;
+    }
+}
+
+async function cambiataNelFrattempo(id, precedente) {
+    await leggiDati();
+    const attuale = (stato.dati?.manutenzioni ?? []).find(manutenzione => manutenzione.id === id);
+    if (!attuale || !precedente) return true;
+    return attuale.titolo !== precedente.titolo || attuale.motivo !== precedente.motivo
+        || attuale.inizio !== precedente.inizio || attuale.fine !== precedente.fine
+        || (attuale.componenti ?? []).join() !== precedente.componenti.join();
 }
 
 function terminaModifica() {
@@ -407,8 +370,9 @@ pagina.manutenzioneModulo.addEventListener('submit', evento => {
     const corpo = { titolo: modulo.elements.titolo.value.trim(), motivo: modulo.elements.motivo.value.trim(),
         componenti: componentiDaInviare(componenti, stato.originali?.componenti), inizio, fine };
     const modifica = stato.modifica;
+    const precedente = stato.originali?.precedente;
     void esegui([...modulo.querySelectorAll('button')], async () => {
-        if (modifica) await chiama(`manutenzioni/${encodeURIComponent(modifica)}`, 'PUT', corpo);
+        if (modifica) await modificaManutenzione(modifica, { ...corpo, precedente });
         else await chiama('manutenzioni', 'POST', corpo);
         terminaModifica();
     }, modifica ? 'Manutenzione modificata.' : 'Manutenzione pubblicata.');

@@ -10,7 +10,8 @@ al servizio, che al suo interno serve ancora `/stato/`, e reindirizza i vecchi i
 ## Pubblicazione indipendente
 
 Per pubblicare la pagina su un host statico, copiare i file da `servizio-stato/src/main/resources/`
-nella directory `stato/` dell'host e aggiungere il file dei dati.
+nella directory `stato/` dell'host e aggiungere il file dei dati. `stato.js` importa `andamento.js` (barre dei 90
+giorni) e `vista.js` (costruttori comuni, usati anche dalla pagina di gestione): vanno copiati tutti.
 
 | Sorgente | Destinazione |
 | --- | --- |
@@ -18,6 +19,8 @@ nella directory `stato/` dell'host e aggiungere il file dei dati.
 | `static/stato/picus.svg` | `stato/picus.svg` |
 | `static/stato/stato.css` | `stato/stato.css` |
 | `static/stato/stato.js` | `stato/stato.js` |
+| `static/stato/andamento.js` | `stato/andamento.js` |
+| `static/stato/vista.js` | `stato/vista.js` |
 | il file dei dati | `stato/stato.json` |
 
 L'attributo `data-sorgente` del `<body>` indica dove leggere i dati. Il valore predefinito è `stato.json`
@@ -36,7 +39,7 @@ dal controller che inserisce il link di accesso configurato. Serve anche i dati 
 
 | Percorso | Contenuto |
 | --- | --- |
-| `/stato/index.html` | la pagina, con `stato.css` e `stato.js` |
+| `/stato/index.html` | la pagina, con `stato.css` e `stato.js`, che importa `andamento.js` e `vista.js` |
 | `/stato/stato.json` | i dati pubblici, in sola lettura, leggibili anche da altri host (CORS) |
 | `/actuator/health` | solo lo stato di salute del servizio, per l'healthcheck di Docker |
 
@@ -105,11 +108,15 @@ si usa il predefinito.
 | `STATO_URL_ACCESSO` | dove porta il link «Accedi a PICUS» della pagina | `/login` |
 | `STATO_VALIDITA` | oltre questo tempo i dati sono considerati scaduti | `PT5M` |
 | `STATO_PICUS_URL`, `STATO_RENDICONTAZIONE_URL`, `STATO_OSCURATORE_URL` | indirizzi interni di health dei servizi | health di PICUS e dell'oscuratore (RizzoPII) sulla rete Compose |
-| `STATO_POSTA_URL` | destinazione SMTP vista dal monitor, nella forma `smtp://host:porta` | vuoto, la posta è esclusa dal monitoraggio e dal riepilogo |
+| `STATO_POSTA_URL` | destinazione SMTP vista dal monitor, nella forma `smtp://host:porta` | vuoto, la posta è esclusa dal monitoraggio e dal riepilogo (lo storico già raccolto resta, vedi sotto) |
 | `STATO_GESTIONE_TOKEN` | token del team per gestire incidenti e manutenzioni (almeno 32 caratteri); vuoto disattiva la gestione | assente |
 | `STATO_ARCHIVIO_INCIDENTI` | percorso scrivibile del file degli incidenti | `incidenti.json` accanto allo storico giornaliero |
 | `STATO_ARCHIVIO_MANUTENZIONI` | percorso scrivibile del file delle manutenzioni | `manutenzioni.json` accanto allo storico giornaliero |
 | `STATO_ARCHIVIO` | percorso scrivibile dello storico giornaliero | `/var/lib/picus-stato/giorni.json` nel volume Compose `storico-stato`, `~/.picus/stato/giorni.json` con il JAR |
+
+Togliere un componente dalla configurazione, per esempio lasciando vuoto `STATO_POSTA_URL`, lo toglie dalla pagina
+ma non cancella il suo storico: giorni e disservizi restano nei file e scadono con la finestra di 90 giorni, quindi
+rimettendo il componente lo storico riappare intatto.
 
 Per monitorare la posta, impostare `STATO_POSTA_URL` nel `.env` a una destinazione raggiungibile da
 `picus-stato`. Con `docker-compose.mailpit.yml` nello stesso progetto si può usare `smtp://mailpit:1025`.
@@ -118,7 +125,10 @@ a `picus-stato` in un override Compose e usare `smtp://host.docker.internal:25`.
 su un indirizzo raggiungibile dal container. Se gira in un altro progetto Compose, collegare anche il monitor
 alla rete di Postfix, dichiarandola `external: true` con il suo nome effettivo, e usare il nome DNS di
 Postfix su quella rete. Il volume dello storico va associato a una sola istanza scrivente e conservato
-durante le ricreazioni del contenitore.
+durante le ricreazioni del contenitore. Il servizio lo garantisce con il file `.lock` nella cartella dello storico:
+una seconda istanza sulla stessa cartella non parte e lo spiega nel log. Ogni archivio si scrive in un file
+temporaneo forzato su disco e poi sostituito in un solo passo, quindi un'interruzione, anche di corrente, lascia
+la versione precedente o quella nuova.
 
 Se il file dello storico è illeggibile, il monitor registra un avviso e pubblica i nuovi campioni in memoria.
 Al primo salvataggio conserva l'originale nello stesso volume con suffisso `.illeggibile-<UUID>` e crea
@@ -165,11 +175,18 @@ La pagina pubblica resta in sola lettura.
 `Authorization: Bearer <token>`. Il token è unico per il team, di almeno 32 caratteri casuali
 (`openssl rand -hex 32`), e si imposta solo come variabile d'ambiente, fuori dal repository. Il servizio lo confronta in tempo costante
 e non lo scrive mai nei log. Senza token, con un token sbagliato o con la gestione disattivata la risposta è `401` e
-nulla cambia. Poiché il token è condiviso, il servizio non sa quale persona abbia scritto: nei log restano solo
-l'identificativo e il tipo di operazione, e i dati pubblici non contengono nomi. Per cambiare il token basta aggiornare la variabile e riavviare il
-servizio. Il servizio ascolta su `127.0.0.1:8090` (vedi `docker-compose.stato.yml`): per scrivere da un altro host il reverse proxy deve esporre
-`/gestione/` solo su HTTPS. Il Caddyfile della demo (`scripts/demo/vps`) oggi non lo espone: sul VPS si usa
-`127.0.0.1:8090`, per esempio con un tunnel SSH.
+nulla cambia; ogni rifiuto lascia nel log una riga `WARN` con metodo, percorso e indirizzo del client, mai il token.
+Poiché il token è condiviso, il servizio non sa quale persona abbia scritto: nei log restano solo
+l'identificativo e il tipo di operazione, e i dati pubblici non contengono nomi.
+
+**Rotazione del token.** Quando una persona lascia il team o il token potrebbe essere trapelato: generare un nuovo
+valore, aggiornare `STATO_GESTIONE_TOKEN` nel `.env`, ricreare il servizio (`docker compose -f docker-compose.stato.yml
+up -d`) e comunicare il nuovo token solo a chi gestisce la pagina. Il vecchio smette di valere al riavvio.
+
+Il servizio ascolta su `127.0.0.1:8090` (vedi `docker-compose.stato.yml`): per scrivere da un altro host il reverse
+proxy deve esporre `/gestione/` solo su HTTPS e con un limite di richieste per indirizzo (per esempio poche richieste
+al minuto), perché il servizio non limita i tentativi. Il Caddyfile della demo (`scripts/demo/vps/Caddyfile` sul
+branch `ops/demo-vps`) oggi non lo espone: sul VPS si usa `127.0.0.1:8090`, per esempio con un tunnel SSH.
 
 | Operazione | Richiesta | Corpo JSON | Esito |
 | --- | --- | --- | --- |
@@ -195,7 +212,7 @@ La risposta è l'incidente nella stessa forma di `incidenti[]` in `stato.json`, 
 
 I testi sono una riga, senza caratteri di controllo: pubblicano solo descrizioni sintetiche dell'impatto, mai log, indirizzi interni o dati delle pratiche.
 L'incidente compare in `stato.json` appena è salvato; i browser possono vederlo fino a 15 secondi dopo per la cache.
-Gli incidenti stanno in `incidenti.json`, nello stesso volume dello storico. Quelli risolti da oltre 90 giorni si eliminano al salvataggio successivo.
+Gli incidenti stanno in `incidenti.json`, nello stesso volume dello storico. Quelli risolti prima dell'inizio della finestra di 90 giorni civili della pagina si eliminano al salvataggio successivo.
 Se il file degli incidenti non è leggibile il servizio resta attivo: pagina, rilevazioni e storico continuano a funzionare,
 la pagina non mostra incidenti e ogni scrittura riceve `503`; `stato.json` riporta `incidentiDisponibili: false`. Il file originale non viene toccato, perché ripartire da un file
 vuoto cancellerebbe gli incidenti al primo salvataggio. Il servizio registra un avviso con il percorso e riprova a leggerlo
@@ -242,7 +259,7 @@ sola lettura per il pubblico. Le operazioni sono quattro e rispondono con la man
 | Operazione | Richiesta | Corpo JSON | Esito |
 | --- | --- | --- | --- |
 | Pubblicare | `POST /gestione/manutenzioni` | `titolo`, `motivo`, `componenti`, `inizio`, `fine` | `201` e la manutenzione |
-| Modificare | `PUT /gestione/manutenzioni/{id}` | gli stessi campi | `200` e la manutenzione |
+| Modificare | `PUT /gestione/manutenzioni/{id}` | gli stessi campi e, facoltativo, `precedente` | `200` e la manutenzione |
 | Aggiornare | `POST /gestione/manutenzioni/{id}/aggiornamenti` | `testo` | `200` e la manutenzione |
 | Chiudere | `POST /gestione/manutenzioni/{id}/chiusura` | `testo` facoltativo, ultimo messaggio | `200` e la manutenzione |
 
@@ -268,13 +285,16 @@ diventa `MANUTENZIONE` se non c'è nulla di peggio. Un guasto di un servizio non
 - Durante la manutenzione con `PUT` si può cambiare solo la fine, per allungare o accorciare, che deve essere successiva a questo
   momento. Cambiare altro dà `409`.
 - Dopo la fine non si modifica più nulla (`409`): lo storico resta così com'è. Si può solo leggere.
+- `precedente` contiene titolo, motivo, servizi, inizio e fine come li ha letti chi modifica. Se la manutenzione è
+  cambiata nel frattempo il `PUT` riceve `409` e non sovrascrive la modifica dell'altro; la pagina di gestione lo invia
+  sempre e, al `409`, rilegge i dati. Senza `precedente` la modifica vale come prima.
 - La chiusura imposta la fine a «adesso». Chiudere una manutenzione non ancora iniziata equivale ad annullarla: diventa subito
   conclusa, senza durata, e resta nello storico.
 - Come per gli incidenti: titolo fino a 120 caratteri, motivo fino a 500, messaggi fino a 1000 su una riga, al massimo 100 messaggi,
   solo servizi monitorati (`400`), manutenzione inesistente `404`, archivio non leggibile `503`.
 
-Le manutenzioni stanno in `manutenzioni.json`, nello stesso volume dello storico. Quelle concluse da oltre 90 giorni si eliminano al
-salvataggio successivo. Con l'archivio illeggibile il servizio resta attivo, il file non viene toccato, le scritture ricevono `503`,
+Le manutenzioni stanno in `manutenzioni.json`, nello stesso volume dello storico. Quelle concluse prima dell'inizio della finestra di
+90 giorni civili si eliminano al salvataggio successivo. Con l'archivio illeggibile il servizio resta attivo, il file non viene toccato, le scritture ricevono `503`,
 `manutenzioniDisponibili` vale `false` e la gestione riprende da sola appena il file è valido, come per gli incidenti.
 
 ## Pagina di gestione del team (#435)

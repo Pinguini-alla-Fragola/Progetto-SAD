@@ -5,7 +5,7 @@ import java.time.Clock;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
-/** Unica fonte dell'ora per gli istanti che il servizio assegna agli incidenti. */
+/** Unica fonte dell'ora del servizio: rilevazioni, disservizi, incidenti, manutenzioni e finestra di 90 giorni. */
 @Configuration(proxyBeanMethods = false)
 class ConfigurazioneOrologio {
 
