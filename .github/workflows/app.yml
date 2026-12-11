@@ -489,9 +489,16 @@ jobs:
           ESISTE: ${{ steps.confronto.outputs.esiste }}
         run: |
           # GitHub mostra la data della prima pubblicazione del canale: il titolo non nomina la
-          # versione, che sta nelle note con il giorno in cui è arrivata.
+          # versione, che sta nelle note con il giorno in cui è stata pubblicata app-v$VERSIONE.
+          # Quella data non cambia se si riesegue lo stesso tag.
+          pubblicata="$(gh api "repos/$GH_REPO/releases/tags/app-v$VERSIONE" --jq '.published_at // empty')"
+          if [[ -z "$pubblicata" ]]; then
+            echo "::error::app-v$VERSIONE non ha una data di pubblicazione: il canale non cambia."
+            exit 1
+          fi
+          giorno="$(TZ=Europe/Rome date -d "$pubblicata" +%d/%m/%Y)"
           titolo="Canale aggiornamenti delle app PICUS"
-          note="Le app installate si aggiornano da questa release. Ora contiene la versione $VERSIONE, caricata il $(TZ=Europe/Rome date +%d/%m/%Y): le sue note sono in [app-v$VERSIONE](https://github.com/$GH_REPO/releases/tag/app-v$VERSIONE). La data in alto è quella della prima pubblicazione del canale."
+          note="Le app installate si aggiornano da questa release. Ora contiene la versione $VERSIONE, pubblicata il $giorno: le sue note sono in [app-v$VERSIONE](https://github.com/$GH_REPO/releases/tag/app-v$VERSIONE). La data in alto è quella della prima pubblicazione del canale."
           if [[ "$ESISTE" != true ]]; then
             gh release create app-ultima ./* --target "$COMMIT" --latest=false --title "$titolo" --notes "$note"
             exit 0
