@@ -61,6 +61,20 @@ test('filtra per nome distinguendo la provincia e sceglie da tastiera', t => {
     assert.deepEqual(cambi, ['061078']);
 });
 
+test('appena aperto l’elenco entra nello schermo; mentre si scrive non lo si sposta di nuovo', t => {
+    const { input, elenco } = preparaCampo(t);
+    const scorrimenti = [];
+    elenco.scrollIntoView = opzioni => scorrimenti.push(opzioni);
+
+    scrivi(input, 'San');
+    scrivi(input, 'San Nicola');
+    assert.deepEqual(scorrimenti, [{ block: 'nearest' }]);
+
+    premi(input, 'Escape');
+    scrivi(input, 'Aver');
+    assert.equal(scorrimenti.length, 2, 'riaperto, torna in vista');
+});
+
 test('la ricerca ignora gli accenti e un nome scritto per intero vale come scelta', t => {
     const { select, input, elenco } = preparaCampo(t);
     scrivi(input, 'forio');
