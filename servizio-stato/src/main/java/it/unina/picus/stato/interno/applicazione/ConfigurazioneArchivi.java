@@ -9,7 +9,7 @@ import it.unina.picus.stato.interno.dominio.Manutenzione;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.json.JsonMapper;
 
-/** Un archivio su file per ogni elenco pubblicato dal team, con un solo scrittore sulla cartella dello storico. */
+/** Un archivio su file per ogni elenco pubblicato dal team, con un solo scrittore su tutti gli archivi. */
 @Configuration(proxyBeanMethods = false)
 class ConfigurazioneArchivi {
 
@@ -18,10 +18,13 @@ class ConfigurazioneArchivi {
         return PercorsiArchivi.da(stato, gestione);
     }
 
-    /** Il blocco si prende prima di leggere o scrivere qualunque archivio e si rilascia alla chiusura. */
+    /**
+     * Il blocco copre le cartelle di tutti i file scrivibili, anche quelle degli archivi del team fuori dalla cartella
+     * dello storico. Si prende prima di leggere o scrivere qualunque archivio e si rilascia alla chiusura.
+     */
     @Bean(destroyMethod = "close")
     BloccoArchivi bloccoArchivi(PercorsiArchivi percorsi) {
-        return BloccoArchivi.prendi(percorsi.storico().toAbsolutePath().normalize().getParent());
+        return BloccoArchivi.prendi(percorsi);
     }
 
     @Bean
