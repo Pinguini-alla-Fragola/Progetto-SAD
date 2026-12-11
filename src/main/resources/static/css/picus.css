@@ -163,6 +163,14 @@ fieldset { min-inline-size: 0; margin: 0; padding: 0; border: 0; }
 ::selection { background: var(--color-selection); color: var(--color-deep); }
 :focus-visible { outline: 3px solid var(--color-focus); outline-offset: 3px; }
 main:focus, .area-panel:focus { outline: none; }
+/* Campi in cui si scrive o si sceglie: niente anello colorato, il bordo prende il colore del testo e si ispessisce.
+   I campi di testo risultano «visibili» anche al clic, quindi la stessa resa vale per mouse e tastiera. */
+:is(.form-control, textarea, select, input):where(:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"], [type="submit"], [type="button"], [type="reset"], [type="image"])):focus {
+    outline: none;
+    border-color: var(--color-deep);
+    box-shadow: inset 0 0 0 1px var(--color-deep);
+}
+.form-control[aria-invalid="true"]:focus { border-color: var(--color-danger); box-shadow: inset 0 0 0 1px var(--color-danger); }
 
 .sr-only, .skip-link:not(:focus) {
     position: absolute;
@@ -298,7 +306,7 @@ main:focus, .area-panel:focus { outline: none; }
     font-size: 1rem;
     font-weight: 400;
 }
-.form-control:hover { border-color: var(--color-slate-600); }
+.form-control:hover:not(:focus) { border-color: var(--color-slate-600); }
 .form-control[aria-invalid="true"] { border-color: var(--color-danger); }
 /* Su iOS i campi data hanno una larghezza propria che ignora il contenitore e li fa uscire dallo schermo. */
 .form-control:is([type="date"], [type="time"], [type="datetime-local"], [type="month"]) { min-width: 0; max-width: 100%; }
