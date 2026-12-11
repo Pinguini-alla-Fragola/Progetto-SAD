@@ -8,7 +8,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 /**
- * Esportazione delle tracce accesa solo con un collettore configurato.
+ * Esportazione di tracce e metriche accesa solo con un collettore configurato.
  */
 @DisplayName("Osservabilità del servizio")
 class OsservabilitaTest {
@@ -18,19 +18,23 @@ class OsservabilitaTest {
     void senzaCollettore() {
         assertThat(Osservabilita.proprietaPredefinite(Map.of()))
             .containsEntry("management.tracing.export.otlp.enabled", "false")
-            .doesNotContainKey("management.opentelemetry.tracing.export.otlp.endpoint");
+            .containsEntry("management.otlp.metrics.export.enabled", "false")
+            .doesNotContainKey("management.opentelemetry.tracing.export.otlp.endpoint")
+            .doesNotContainKey("management.otlp.metrics.export.url");
         assertThat(Osservabilita.proprietaPredefinite(Map.of(Osservabilita.VARIABILE_COLLETTORE, " ")))
             .containsEntry("management.tracing.export.otlp.enabled", "false");
     }
 
     @Test
-    @DisplayName("con il collettore le tracce vanno al suo /v1/traces")
+    @DisplayName("con il collettore tracce e metriche vanno ai suoi /v1/traces e /v1/metrics")
     void conCollettore() {
         assertThat(Osservabilita.proprietaPredefinite(
             Map.of(Osservabilita.VARIABILE_COLLETTORE, "http://picus-osservabilita:4318/")))
             .containsEntry("management.tracing.export.otlp.enabled", "true")
             .containsEntry("management.opentelemetry.tracing.export.otlp.endpoint",
-                "http://picus-osservabilita:4318/v1/traces");
+                "http://picus-osservabilita:4318/v1/traces")
+            .containsEntry("management.otlp.metrics.export.enabled", "true")
+            .containsEntry("management.otlp.metrics.export.url", "http://picus-osservabilita:4318/v1/metrics");
     }
 
     @Test
