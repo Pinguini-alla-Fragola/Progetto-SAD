@@ -8,13 +8,18 @@ import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
+import it.unina.picus.stato.api.StatoPubblico.Aggiornamento;
 import it.unina.picus.stato.api.StatoPubblico.Impatto;
 import it.unina.picus.stato.api.StatoPubblico.Incidente;
+import it.unina.picus.stato.api.StatoPubblico.Intervallo;
 import it.unina.picus.stato.api.StatoPubblico.StatoServizio;
 import it.unina.picus.stato.interno.dominio.ComponenteMonitorato;
 import it.unina.picus.stato.interno.dominio.ConfermaDisservizi;
@@ -45,6 +50,29 @@ class RegistroDisserviziTest {
         orologio.avanza(Duration.ofMinutes(1));
         registro.rileva(servizio, conferma.osserva(stato, orologio.instant()), orologio.instant());
         registro.pubblica(orologio.instant());
+    }
+
+    /** Un campione all'ora indicata del 10 dicembre 2026, UTC. */
+    private void campioneAlle(RegistroDisservizi registro, ConfermaDisservizi conferma, String ora, StatoServizio stato) {
+        var quando = Instant.parse("2026-12-10T" + ora + ":00Z");
+        orologio.avanza(Duration.between(orologio.instant(), quando));
+        registro.rileva(PICUS, conferma.osserva(stato, quando), quando);
+        registro.pubblica(quando);
+    }
+
+    /** Un campione al minuto da {@code da} a {@code a} compresi, con lo stesso stato. */
+    private void campioniDalleAlle(RegistroDisservizi registro, ConfermaDisservizi conferma, int da, int a,
+                                   StatoServizio stato) {
+        for (int minuto = da; minuto <= a; minuto++) campioneAlle(registro, conferma, ora(minuto), stato);
+    }
+
+    /** I minuti dalle 9:00. */
+    private static String ora(int minutiDalleNove) {
+        return "%02d:%02d".formatted(9 + minutiDalleNove / 60, minutiDalleNove % 60);
+    }
+
+    private static Instant alle(int minutiDalleNove) {
+        return Instant.parse("2026-12-10T" + ora(minutiDalleNove) + ":00Z");
     }
 
     private void episodio(RegistroDisservizi registro, ConfermaDisservizi conferma, ComponenteMonitorato servizio) {
@@ -126,6 +154,81 @@ class RegistroDisserviziTest {
 
         var manuale = registroTeam.apri("Verifica del team", Impatto.MINORE, List.of("picus"));
         assertThat(monitor.corrente().incidenti()).hasSize(2).contains(manuale);
+    }
+
+    @Test
+    @DisplayName("Due guasti critici 9:00-9:04 e 9:14-9:18 sono un solo episodio con due intervalli, 8 minuti in tutto")
+    void episodioRiapertoConservaGliIntervalli() {
+        var registro = registro(PICUS);
+        var conferma = new ConfermaDisservizi();
+        campioniDalleAlle(registro, conferma, 0, 3, StatoServizio.NON_DISPONIBILE);
+        campioniDalleAlle(registro, conferma, 4, 13, StatoServizio.OPERATIVO);
+        campioniDalleAlle(registro, conferma, 14, 15, StatoServizio.NON_DISPONIBILE);
+        assertThat(registro.elenco().incidenti().getFirst().risoltoIl()).as("due campioni non riaprono")
+                .isEqualTo(alle(4));
+        campioniDalleAlle(registro, conferma, 16, 17, StatoServizio.NON_DISPONIBILE);
+        campioneAlle(registro, conferma, ora(18), StatoServizio.OPERATIVO);
+
+        var episodi = registro.elenco().incidenti();
+        assertThat(episodi).hasSize(1);
+        var unico = episodi.getFirst();
+        assertThat(unico.iniziatoIl()).isEqualTo(alle(0));
+        assertThat(unico.risoltoIl()).isEqualTo(alle(18));
+        var attesi = List.of(new Intervallo(alle(0), alle(4)), new Intervallo(alle(14), alle(18)));
+        assertThat(unico.intervalli()).isEqualTo(attesi);
+        assertThat(unico.aggiornamenti()).extracting(Aggiornamento::pubblicatoIl).as("conferme al terzo campione")
+                .containsExactly(alle(2), alle(4), alle(16), alle(18));
+        assertThat(registro(PICUS).elenco().incidenti()).as("riletto dall'archivio").singleElement()
+                .extracting(Incidente::intervalli).isEqualTo(attesi);
+    }
+
+    @ParameterizedTest(name = "ricaduta {0} minuti dopo il ripristino")
+    @ValueSource(ints = {14, 15, 16})
+    @DisplayName("La soglia di riapertura si misura dal primo campione della ricaduta, non dalla conferma")
+    void sogliaDalPrimoCampione(int minuti) {
+        var registro = registro(PICUS);
+        var conferma = new ConfermaDisservizi();
+        campioniDalleAlle(registro, conferma, 0, 3, StatoServizio.NON_DISPONIBILE);
+        campioneAlle(registro, conferma, ora(4), StatoServizio.OPERATIVO);
+        var id = registro.elenco().incidenti().getFirst().id();
+
+        campioniDalleAlle(registro, conferma, 4 + minuti, 5 + minuti, StatoServizio.NON_DISPONIBILE);
+        assertThat(registro.elenco().incidenti()).as("prima del terzo campione nulla cambia").singleElement()
+                .extracting(Incidente::risoltoIl).isEqualTo(alle(4));
+        campioneAlle(registro, conferma, ora(6 + minuti), StatoServizio.NON_DISPONIBILE);
+
+        var episodi = registro.elenco().incidenti();
+        if (minuti <= 15) {
+            assertThat(episodi).singleElement().satisfies(e -> {
+                assertThat(e.id()).isEqualTo(id);
+                assertThat(e.risoltoIl()).isNull();
+                assertThat(e.intervalli()).last().isEqualTo(new Intervallo(alle(4 + minuti), null));
+            });
+        } else {
+            assertThat(episodi).hasSize(2);
+            assertThat(episodi.getLast().id()).isNotEqualTo(id);
+            assertThat(episodi.getLast().iniziatoIl()).isEqualTo(alle(4 + minuti));
+        }
+    }
+
+    @Test
+    @DisplayName("Un episodio salvato senza intervalli dura dall'inizio alla risoluzione e si riapre con un intervallo nuovo")
+    void archivioSenzaIntervalli() throws Exception {
+        var vecchio = new Incidente("vecchio", "Disservizio di PICUS", "CRITICO", List.of("picus"), alle(0), alle(4),
+                List.of(new Aggiornamento(alle(2), "La sonda ha rilevato l’indisponibilità.")));
+        var testo = JSON.writeValueAsString(List.of(vecchio));
+        Files.writeString(RegistroDisservizi.archivio(cartella.resolve("giorni.json")),
+                JSON.writeValueAsString(JSON.readValue(testo, List.class).stream()
+                        .map(e -> { ((Map<?, ?>) e).remove("intervalli"); return e; }).toList()));
+
+        var registro = registro(PICUS);
+        assertThat(registro.elenco().incidenti()).singleElement().extracting(Incidente::intervalli).isNull();
+        campioniDalleAlle(registro, new ConfermaDisservizi(), 10, 12, StatoServizio.NON_DISPONIBILE);
+
+        assertThat(registro.elenco().incidenti()).singleElement().satisfies(e -> {
+            assertThat(e.id()).isEqualTo("vecchio");
+            assertThat(e.intervalli()).containsExactly(new Intervallo(alle(0), alle(4)), new Intervallo(alle(10), null));
+        });
     }
 
     @Test

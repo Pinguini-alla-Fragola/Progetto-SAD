@@ -34,13 +34,18 @@ const DATI = {
     validoFinoA: '2026-12-05T08:10:00Z',
     componenti: [{
         id: 'picus', nome: 'PICUS', stato: 'OPERATIVO', rilevatoIl: '2026-12-05T08:00:00Z',
-        giorni: { '2026-12-01': 'DEGRADATO', '2026-12-02': 'NON_DISPONIBILE', '2026-12-03': 'OPERATIVO' }
+        giorni: { '2026-12-01': 'DEGRADATO', '2026-12-02': 'NON_DISPONIBILE', '2026-12-03': 'OPERATIVO', '2026-12-04': 'NON_DISPONIBILE' }
     }],
     incidenti: [
         { id: 'i1', titolo: 'Accesso lento', impatto: 'MINORE', componenti: ['picus'], iniziatoIl: '2026-12-01T09:00:00Z',
             risoltoIl: '2026-12-01T10:00:00Z', aggiornamenti: [] },
         { id: 'i2', titolo: 'Interruzione', impatto: 'RILEVANTE', componenti: ['picus'], iniziatoIl: '2026-12-02T10:00:00Z',
-            risoltoIl: '2026-12-02T10:20:00Z', aggiornamenti: [] }
+            risoltoIl: '2026-12-02T10:20:00Z', aggiornamenti: [] },
+        // Episodio delle sonde riaperto dopo dieci minuti operativi: conta solo la durata dei due intervalli.
+        { id: 'i3', titolo: 'Disservizio di PICUS', impatto: 'CRITICO', componenti: ['picus'],
+            iniziatoIl: '2026-12-04T09:00:00Z', risoltoIl: '2026-12-04T09:18:00Z', aggiornamenti: [],
+            intervalli: [{ da: '2026-12-04T09:00:00Z', a: '2026-12-04T09:04:00Z' },
+                { da: '2026-12-04T09:14:00Z', a: '2026-12-04T09:18:00Z' }] }
     ],
     manutenzioni: []
 };
@@ -181,4 +186,16 @@ test('dopo un nuovo disegno tornano il focus e la scheda aperta sullo stesso gio
     documento.activeElement = comando;
     disegna(pagina, DATI, ADESSO);
     assert.equal(documento.activeElement.dataset.verso, 'precedente', 'il focus torna sul comando della scheda');
+});
+
+test('un episodio riaperto conta solo i suoi intervalli: 8 minuti e barra ambra nel riepilogo e nella scheda', t => {
+    const { pagina } = ambiente(t);
+    const giorno = barra(pagina, '2026-12-04');
+    assert.equal(giorno.dataset.tono, 'attenzione');
+    assert.match(giorno.getAttribute('aria-label'), /· 8 min$/);
+
+    clic(pagina, giorno);
+    assert.match(scheda(pagina).textContent, /Durata dei disservizi rilevanti e critici · 8 min/);
+    assert.match(scheda(pagina).textContent, /Disservizio di PICUS8 min/);
+    assert.doesNotMatch(scheda(pagina).textContent, /18 min/);
 });
