@@ -324,13 +324,18 @@ class MenuAccountBlackBoxTest {
     @DisplayName("CA-05 La dashboard usa i fogli di stile misurati per i contrasti AA, serviti senza modifiche")
     void fogliDeiContrasti() throws Exception {
         SessioneDiProva sessione = accesso.accedi(dati.banco("Banco Napoli"));
-        String html = sessione.get("/banco/dashboard").andReturn().getResponse().getContentAsString();
+        List<String> fogli = pagina(sessione, "/banco/dashboard").tutti("link").stream()
+            .filter(link -> "stylesheet".equals(link.getAttributeValue("rel")))
+            .map(link -> link.getAttributeValue("href"))
+            .toList();
 
-        for (String foglio : List.of("/css/picus.css", "/css/scrivania.css")) {
-            assertThat(html).contains(foglio);
-            String servito = mvc.perform(get(foglio)).andExpect(status().isOk())
+        for (String nome : List.of("picus.css", "scrivania.css")) {
+            // Il link porta la versione del rilascio (/css/<versione>/picus.css): conta il file a cui punta.
+            String indirizzo = fogli.stream().filter(href -> href.endsWith("/" + nome)).findFirst()
+                .orElseThrow(() -> new AssertionError("La dashboard non collega " + nome + ": " + fogli));
+            String servito = mvc.perform(get(indirizzo)).andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
-            assertThat(servito).as(foglio).isEqualTo(classpath("static" + foglio));
+            assertThat(servito).as(indirizzo).isEqualTo(classpath("static/css/" + nome));
         }
     }
 
