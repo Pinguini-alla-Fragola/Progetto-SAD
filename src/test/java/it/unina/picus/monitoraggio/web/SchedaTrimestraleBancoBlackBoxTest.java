@@ -330,6 +330,8 @@ class SchedaTrimestraleBancoBlackBoxTest extends BlackBoxPostgresTest {
                 throw errore;
             }
             // Il trimestre è cambiato durante la prova, con l'orologio dell'applicazione: si ripete con quello nuovo.
+            // Ripiego temporaneo: va tolto quando il contesto comune avrà un Clock regolabile, rimandato a una PR
+            // successiva (vedi la sezione sulle criticità rimandate nella descrizione della PR 525), che rende il test deterministico.
             verificaPeriodiDiInvio(dopo);
         }
     }

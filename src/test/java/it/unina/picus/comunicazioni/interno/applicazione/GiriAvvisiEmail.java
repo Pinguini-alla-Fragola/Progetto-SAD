@@ -8,6 +8,9 @@ import org.springframework.context.ApplicationContext;
  */
 public final class GiriAvvisiEmail {
 
+    /** Molto oltre i giri che serve a qualunque test: oltre, il giro non avanza e il test deve fallire. */
+    private static final int GIRI_MASSIMI = 1_000;
+
     private GiriAvvisiEmail() {
     }
 
@@ -18,8 +21,12 @@ public final class GiriAvvisiEmail {
      */
     public static void esegui(ApplicationContext contesto) {
         ConsegnaAvvisiEmail consegna = contesto.getBean(ConsegnaAvvisiEmail.class);
-        while (consegna.consegnaDovuti()) {
-            // il giro si è fermato al limite di avvisi: la coda può averne altri dovuti
+        for (int giri = 1; consegna.consegnaDovuti(); giri++) {
+            // il giro si è fermato al limite di avvisi: la coda può averne altri
+            if (giri >= GIRI_MASSIMI) {
+                throw new AssertionError("Dopo " + GIRI_MASSIMI + " giri la coda dice ancora di avere avvisi da"
+                        + " consegnare: il giro non avanza");
+            }
         }
     }
 }

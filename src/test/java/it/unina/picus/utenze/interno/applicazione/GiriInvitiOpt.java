@@ -8,6 +8,9 @@ import org.springframework.context.ApplicationContext;
  */
 public final class GiriInvitiOpt {
 
+    /** Molto oltre i giri che serve a qualunque test: oltre, il giro non avanza e il test deve fallire. */
+    private static final int GIRI_MASSIMI = 1_000;
+
     private GiriInvitiOpt() {
     }
 
@@ -18,8 +21,12 @@ public final class GiriInvitiOpt {
      */
     public static void esegui(ApplicationContext contesto) {
         ConsegnaInvitiImportazioneOpt consegna = contesto.getBean(ConsegnaInvitiImportazioneOpt.class);
-        while (consegna.consegnaInAttesa()) {
-            // il giro si è fermato al limite di inviti: la coda può averne altri disponibili
+        for (int giri = 1; consegna.consegnaInAttesa(); giri++) {
+            // il giro si è fermato al limite di inviti: la coda può averne altri
+            if (giri >= GIRI_MASSIMI) {
+                throw new AssertionError("Dopo " + GIRI_MASSIMI + " giri la coda dice ancora di avere inviti da"
+                        + " consegnare: il giro non avanza");
+            }
         }
     }
 }

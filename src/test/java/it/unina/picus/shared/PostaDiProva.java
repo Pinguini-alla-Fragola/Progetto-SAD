@@ -105,9 +105,8 @@ public class PostaDiProva implements InvioEmail {
 
     @Override
     public void inviaAvvisoSicurezza(String emailDestinatario, AvvisoSicurezza avviso) {
-        synchronized (this) {
-            avvisi.add(new Avviso(emailDestinatario, avviso));
-        }
+        // Stesso controllo dell'epoca dei link, anche se qui fra l'inizio e la registrazione non c'è nulla.
+        registra(avvisi, new Avviso(emailDestinatario, avviso), epocaCorrente());
     }
 
     @Override
@@ -140,8 +139,8 @@ public class PostaDiProva implements InvioEmail {
         return epoca;
     }
 
-    /** Registra l'email solo se l'invio è iniziato dopo l'ultimo azzeramento. */
-    private synchronized void registra(List<Email> elenco, Email email, long epocaDellInvio) {
+    /** Registra l'email o l'avviso solo se l'invio è iniziato dopo l'ultimo azzeramento. */
+    private synchronized <T> void registra(List<T> elenco, T email, long epocaDellInvio) {
         if (epocaDellInvio == epoca) {
             elenco.add(email);
             notifyAll();

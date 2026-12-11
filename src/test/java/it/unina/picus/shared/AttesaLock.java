@@ -76,11 +76,14 @@ public final class AttesaLock {
         }
     }
 
-    /** Attende che almeno una sessione del database sia ferma in attesa di un advisory lock. */
+    /**
+     * Attende che almeno una sessione del database sia ferma in attesa di un advisory lock. Il container è condiviso
+     * da tutti i contesti del processo: un'attesa in un altro database non conta.
+     */
     public static void attendiAdvisoryLock(JdbcTemplate jdbc) throws InterruptedException {
         long limite = System.nanoTime() + TIMEOUT.toNanos();
         while (conta(jdbc, "select count(*) from pg_stat_activity where wait_event_type = 'Lock'"
-                + " and wait_event = 'advisory'") < 1) {
+                + " and wait_event = 'advisory' and datname = current_database()") < 1) {
             if (System.nanoTime() >= limite) {
                 throw new AssertionError("Dopo " + TIMEOUT.toSeconds()
                         + " s nessuna sessione è in attesa di un advisory lock");
