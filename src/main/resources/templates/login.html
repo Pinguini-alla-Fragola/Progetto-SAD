@@ -45,6 +45,10 @@
                 </span>
                 <a href="/recupera">Password dimenticata?</a>
             </div>
+            <div class="form-group auth-resta">
+                <label class="picus-check"><input type="checkbox" id="restaConnesso" name="resta-connesso" aria-describedby="nota-resta"><span>Resta connesso su questo dispositivo</span></label>
+                <p id="nota-resta" class="form-text">Solo su un dispositivo personale: su uno condiviso lascia l'opzione spenta, o esci quando hai finito.</p>
+            </div>
             <button type="submit" class="btn btn-primary btn-block" id="btnLogin">Accedi</button>
             <button type="button" class="btn btn-secondary btn-block btn-passkey" id="btnPasskey" aria-describedby="esito-passkey"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#shield"></use></svg>Accedi con passkey</button>
             <p id="esito-passkey" class="picus-esito auth-passkey-esito" role="status"></p>

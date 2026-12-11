@@ -834,6 +834,8 @@ textarea.testo-messaggio { max-height: 24rem; }
 
 .btn-passkey { margin-top: .625rem; flex-wrap: wrap; }
 .btn-passkey .badge-anteprima { margin: 0; }
+.auth-resta .picus-check { align-self: auto; min-height: 2.75rem; font-weight: 500; }
+.auth-resta .form-text { margin-top: 0; }
 .auth-passkey-esito { margin: .5rem 0 0; font-size: .875rem; }
 .auth-passkey-esito:empty { display: none; }
 /* Passkey dell'account: la stessa sezione nel profilo e nelle impostazioni del Banco. */

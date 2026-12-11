@@ -3,7 +3,8 @@ import { accediConPasskey, messaggioPasskey, passkeySupportate } from './passkey
 
 /**
  * Accesso: l'occhio mostra la password scritta, i profili dimostrativi compilano l'email, il pulsante segnala l'invio
- * in corso e, dove il browser le supporta, si accede anche con una passkey.
+ * in corso e, dove il browser le supporta, si accede anche con una passkey. «Resta connesso su questo dispositivo»
+ * vale per entrambi gli accessi: il modulo lo invia da solo, la passkey lo aggiunge alla risposta del dispositivo.
  */
 export function avviaLogin(form = document.getElementById('formLogin')) {
     if (!form) return;
@@ -12,6 +13,7 @@ export function avviaLogin(form = document.getElementById('formLogin')) {
     const button = document.getElementById('btnLogin');
     const passkey = document.getElementById('btnPasskey');
     const esitoPasskey = document.getElementById('esito-passkey');
+    const restaConnesso = document.getElementById('restaConnesso');
     collegaOcchi();
 
     for (const profilo of document.querySelectorAll('.demo-pill-btn[data-email]')) {
@@ -45,7 +47,7 @@ export function avviaLogin(form = document.getElementById('formLogin')) {
         passkey.disabled = true;
         mostraEsitoPasskey('Conferma con il dispositivo…');
         try {
-            location.assign(paginaDopoAccesso(await accediConPasskey(), sezione));
+            location.assign(paginaDopoAccesso(await accediConPasskey(restaConnesso?.checked === true), sezione));
         } catch (causa) {
             mostraEsitoPasskey(messaggioPasskey(causa), causa?.name !== 'NotAllowedError');
             passkey.disabled = false;

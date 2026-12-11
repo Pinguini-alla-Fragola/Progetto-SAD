@@ -8,7 +8,7 @@ import { sostituisciGlobali } from './supporto/ambiente.mjs';
 import { ErroreHttp } from '../../main/resources/static/js/area-client.js';
 import {
     aBase64Url, daBase64Url, opzioniAccesso, opzioniCreazione, credenzialeJson, messaggioPasskey, elencoPasskey,
-    accediConPasskey, registraPasskey, rimuoviPasskey, rinominaPasskey, PasskeyNonRiconosciuta
+    accediConPasskey, corpoAccesso, registraPasskey, rimuoviPasskey, rinominaPasskey, PasskeyNonRiconosciuta
 } from '../../main/resources/static/js/passkey.js';
 
 const byte = (...valori) => Uint8Array.from(valori).buffer;
@@ -115,6 +115,14 @@ test('accesso: opzioni con CSRF, cerimonia del browser e verifica sul server', a
 /** Browser che firma subito la sfida con una passkey senza utente associato. */
 const NAVIGATORE_CON_PASSKEY = { credentials: { get: async () => ({ id: 'c', rawId: byte(1), type: 'public-key',
     response: { authenticatorData: byte(4), clientDataJSON: byte(3), signature: byte(5), userHandle: null } }) } };
+
+test('il corpo dell’accesso porta restaConnesso solo se l’utente l’ha scelto', () => {
+    const credenziale = { id: 'c' };
+    assert.deepEqual(corpoAccesso(credenziale, true), { credenziale, restaConnesso: true });
+    assert.deepEqual(corpoAccesso(credenziale, false), { credenziale });
+    assert.deepEqual(corpoAccesso(credenziale), { credenziale });
+    assert.deepEqual(corpoAccesso(credenziale, 'on'), { credenziale }, 'solo il booleano vero conta');
+});
 
 test('accesso partito da una pagina protetta: il server indica la pagina da riaprire', async t => {
     simula(t, {
