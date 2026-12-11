@@ -44,9 +44,13 @@ import it.unina.picus.utenze.api.IdentitaAutenticata;
 @Service
 @Transactional(readOnly = true)
 class ServizioProposteAppuntamento {
+    private static final String DISTANZA_NON_ABILITATA =
+            "L'abilitazione della misura impedisce l'appuntamento a distanza";
+
     private final RichiestaRepository richieste;
     private final ProposteRepository proposte;
     private final RicercaErogatoriApi abilitazioni;
+    private final ConsultazioneCatalogoApi catalogo;
     private final ProiezioniRichiesta proiezioni;
     private final AvvisiOperativiApi avvisi;
     private final SegnaliRichieste segnali;
@@ -59,7 +63,7 @@ class ServizioProposteAppuntamento {
      * @param richieste accesso alle pratiche e al loro lock
      * @param proposte accesso alle proposte
      * @param abilitazioni abilitazione della misura all'erogazione a distanza
-     * @param catalogo nomi delle misure riportati nelle notifiche
+     * @param catalogo nomi delle misure riportati nelle notifiche e abilitazione a distanza letta senza lock
      * @param avvisi notifiche all'altra parte
      * @param segnali segnali di aggiornamento per i browser collegati
      * @param impostazioniPrivacy impostazione dell'oscuramento, ricontrollata prima di salvare preferenze in chiaro
@@ -71,6 +75,7 @@ class ServizioProposteAppuntamento {
         this.richieste = richieste;
         this.proposte = proposte;
         this.abilitazioni = abilitazioni;
+        this.catalogo = catalogo;
         this.proiezioni = new ProiezioniRichiesta(catalogo);
         this.avvisi = avvisi;
         this.segnali = segnali;
@@ -112,8 +117,9 @@ class ServizioProposteAppuntamento {
      * @param proposta dati della proposta e revisione dello scambio vista dall'attore
      * @throws SecurityException se l'attore non è il Banco né l'erogatore assegnato
      * @throws RisorsaRichiesteNonTrovataException se la richiesta non esiste
-     * @throws ConflittoRichiestaException se la richiesta non è In programmazione, la prima proposta non viene dal
-     *                                     Banco o lo scambio è cambiato dopo la lettura
+     * @throws ConflittoRichiestaException se la richiesta non è In programmazione, la misura non è più abilitata a
+     *                                     distanza, la prima proposta non viene dal Banco o lo scambio è cambiato
+     *                                     dopo la lettura
      * @throws DatiRichiestaNonValidiException se un campo non è valido
      */
     void verificaProposta(IdentitaAutenticata attore, UUID richiestaId, NuovaProposta proposta) {
@@ -122,10 +128,20 @@ class ServizioProposteAppuntamento {
                 .orElseThrow(RisorsaRichiesteNonTrovataException::new);
         Parte parte = RegoleAccessoRichiesta.parteNellaTrattativa(attore, richiesta.soggetti());
         richiesta.verificaTrattativaAperta();
-        ValidazioneProposta.valida(proposta, PreferenzeProposta.daOscurare(proposta == null ? null
-                : proposta.preferenze()), modalita(richiesta), clock.instant());
+        PropostaAppuntamento.Dati dati = ValidazioneProposta.valida(proposta, PreferenzeProposta.daOscurare(
+                proposta == null ? null : proposta.preferenze()), modalita(richiesta), clock.instant());
+        if (dati.modalita() == Modalita.A_DISTANZA && !abilitataADistanza(richiesta)) {
+            throw new ConflittoRichiestaException(DISTANZA_NON_ABILITATA);
+        }
         // Una proposta assente è già stata rifiutata dalla validazione.
         trattativa(richiesta).verificaProposta(parte, proposta == null ? 0 : proposta.revisione());
+    }
+
+    /** Lettura senza lock dell'abilitazione corrente: la proposta la ricontrolla bloccandola prima di registrare. */
+    private boolean abilitataADistanza(RichiestaDiMisura richiesta) {
+        return catalogo.cercaMisura(richiesta.misuraId())
+                .map(misura -> misura.dati().erogabileADistanza())
+                .orElse(false);
     }
 
     /**
@@ -154,7 +170,7 @@ class ServizioProposteAppuntamento {
             throw new OscuramentoRiattivatoException();
         }
         if (dati.modalita() == Modalita.A_DISTANZA && !abilitazioni.bloccaAbilitazioneADistanza(richiesta.misuraId())) {
-            throw new ConflittoRichiestaException("L'abilitazione della misura impedisce l'appuntamento a distanza");
+            throw new ConflittoRichiestaException(DISTANZA_NON_ABILITATA);
         }
         proposte.sostituisciCorrente(trattativa(richiesta).proponi(parte, attore.accountId(), proposta.revisione(),
                 dati, ora));
