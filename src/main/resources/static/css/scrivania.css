@@ -813,7 +813,16 @@ textarea.testo-messaggio { max-height: 24rem; }
 }
 @media (max-width: 800px) {
     .modulo, .modulo-messaggio, #comunicazione-promemoria .modulo-messaggio, .passi, .offerte-esplora, .panoramica { grid-template-columns: minmax(0, 1fr); }
+    /* L'offerta scelta si apre nel pannello (area-banco.js): sotto l'elenco non resta nulla e l'elenco scorre con la
+       pagina, senza un secondo scorrimento dentro. */
+    .offerte-opt-elenco { max-height: none; overflow-y: visible; }
+    .offerte-esplora > .offerta-scelta { display: none; }
 }
+/* Nel pannello il nome dell'organizzazione è già il titolo, e il pannello è stretto anche sul tablet: le voci
+   dell'offerta vanno in colonna, come sul telefono. */
+.pannello-laterale .offerta-scelta > .vista-testata { display: none; }
+.pannello-laterale .offerta-voce { grid-template-columns: minmax(0, 1fr); gap: .25rem; }
+.pannello-laterale #offerta-banco > .list-columns { display: none; }
 @media (max-width: 660px) {
     .modulo-riquadro { padding: 1rem; }
     .modulo-campi, .gruppo-campi, #dichiara-offerta .scelte:has(.scelta:nth-child(6)) { grid-template-columns: minmax(0, 1fr); }

@@ -5,6 +5,7 @@ import { el } from './dom.js';
 import { EVENTI, ascolta } from './eventi-area.js';
 import { EVENTO_ESITO } from './esiti-form.js';
 import { chiaveRiga, focusNelleRighe, ripristinaFocusRighe } from './focus-righe.js';
+import { PannelloLaterale } from './pannello-laterale.js';
 import { ETICHETTE_STATO, STATI_CODA } from './stati-richiesta.js';
 
 const byId = id => document.getElementById(id);
@@ -211,6 +212,42 @@ function collegaPanoramica() {
 
 /* ---------------------------------------------------------------- offerte: elenco a sinistra, offerta a destra */
 
+/** Fin qui l'offerta sta sotto l'elenco (scrivania.css): si apre invece in un pannello, sul telefono un foglio dal basso. */
+export const SCHERMO_OFFERTA_IN_PANNELLO = '(max-width: 800px)';
+
+/**
+ * Offerta in un pannello sugli schermi stretti, come il dettaglio di un account nelle Utenze: la sezione dell'offerta
+ * lascia il suo posto sotto l'elenco, entra nel pannello e ci torna alla chiusura, con ricerca, righe e aggiornamenti
+ * automatici. Sugli schermi larghi l'offerta resta accanto all'elenco e il pannello non si apre; se lo schermo si
+ * allarga con il pannello aperto, il pannello si chiude e l'offerta torna al suo posto.
+ *
+ * @param {HTMLElement} sezione sezione dell'offerta scelta
+ * @param {{schermo?: MediaQueryList, creaPannello?: (opzioni: object) => PannelloLaterale}} [dipendenze]
+ * @returns {{mostra: (nome: string, origine: HTMLElement) => boolean}} mostra dice se ha aperto il pannello
+ */
+export function offertaInPannello(sezione, {
+    schermo = globalThis.window?.matchMedia?.(SCHERMO_OFFERTA_IN_PANNELLO),
+    creaPannello = opzioni => new PannelloLaterale(opzioni)
+} = {}) {
+    const posto = sezione.parentElement;
+    const seguente = sezione.nextSibling;
+    const rimetti = () => {
+        if (sezione.parentElement !== posto) posto.insertBefore(sezione, seguente);
+    };
+    let pannello = null;
+    schermo?.addEventListener?.('change', () => {
+        if (!schermo.matches) pannello?.chiudi();
+    });
+    return {
+        mostra(nome, origine) {
+            if (schermo?.matches !== true) return false;
+            pannello ??= creaPannello({ etichetta: 'Offerta', chiudi: 'Chiudi l’offerta', onChiusura: rimetti });
+            pannello.apri({ titolo: nome, corpo: [sezione], origine });
+            return true;
+        }
+    };
+}
+
 /** L'elenco a sinistra segue le organizzazioni della consultazione; gli errori dell'esito si vedono accanto all'offerta. */
 function collegaElencoOfferte() {
     const consulta = byId('consulta-offerta');
@@ -222,6 +259,7 @@ function collegaElencoOfferte() {
     const vuota = byId('offerta-vuota');
     const errore = byId('offerta-errore');
     const esito = consulta.querySelector('.picus-esito');
+    const pannello = offertaInPannello(document.querySelector('.offerta-scelta'));
 
     const costruisci = () => {
         const voci = [...select.options].filter(opzione => opzione.value);
@@ -235,6 +273,7 @@ function collegaElencoOfferte() {
             voce.addEventListener('click', () => {
                 select.value = opzione.value;
                 select.dispatchEvent(new Event('change', { bubbles: true }));
+                pannello.mostra(opzione.dataset.nome || opzione.textContent, voce);
             });
             return voce;
         }));
