@@ -62,7 +62,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
-<li><a href="#%3Cinit%3E(it.unina.picus.comunicazioni.interno.dominio.ArchivioAvvisi,java.time.Clock,it.unina.picus.comunicazioni.api.DestinatariAvvisi,it.unina.picus.utenze.api.UtenzeApi,it.unina.picus.aggiornamenti.api.SegnalazioniApi)" tabindex="0">ServizioAvvisiOperativi(ArchivioAvvisi, Clock, DestinatariAvvisi, UtenzeApi, SegnalazioniApi)</a></li>
+<li><a href="#%3Cinit%3E(it.unina.picus.comunicazioni.interno.dominio.ArchivioAvvisi,java.time.Clock,it.unina.picus.comunicazioni.api.DestinatariAvvisi,it.unina.picus.utenze.api.UtenzeApi,it.unina.picus.aggiornamenti.api.SegnalazioniApi,org.springframework.context.ApplicationEventPublisher)" tabindex="0">ServizioAvvisiOperativi(ArchivioAvvisi, Clock, DestinatariAvvisi, UtenzeApi, SegnalazioniApi, ApplicationEventPublisher)</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
@@ -104,7 +104,7 @@ loadScripts(document, 'script');</script>
 implements <a href="../../api/AvvisiOperativiApi.html" title="interface in it.unina.picus.comunicazioni.api">AvvisiOperativiApi</a>, <a href="../../api/AvvisiAnnullamentoApi.html" title="interface in it.unina.picus.comunicazioni.api">AvvisiAnnullamentoApi</a>, <a href="../../api/NotificheMonitoraggioApi.html" title="interface in it.unina.picus.comunicazioni.api">NotificheMonitoraggioApi</a></span></div>
 <div class="block">Consegna in-app atomica con il comando che produce l'evento, nella transazione del modulo chiamante. Le notifiche
 al Banco vanno a tutti i suoi account attivi. Ogni notifica registrata segnala ai destinatari collegati di rileggere
-la campanella, dopo il commit.</div>
+la campanella e fa partire gli avvisi ai dispositivi, dopo il commit.</div>
 </div>
 </section>
 <section class="summary">
@@ -129,11 +129,12 @@ la campanella, dopo il commit.</div>
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Constructor</div>
 <div class="table-header col-last">Description</div>
-<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.comunicazioni.interno.dominio.ArchivioAvvisi,java.time.Clock,it.unina.picus.comunicazioni.api.DestinatariAvvisi,it.unina.picus.utenze.api.UtenzeApi,it.unina.picus.aggiornamenti.api.SegnalazioniApi)" class="member-name-link">ServizioAvvisiOperativi</a><wbr>(<a href="../dominio/ArchivioAvvisi.html" title="interface in it.unina.picus.comunicazioni.interno.dominio">ArchivioAvvisi</a>&nbsp;archivio,
+<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.comunicazioni.interno.dominio.ArchivioAvvisi,java.time.Clock,it.unina.picus.comunicazioni.api.DestinatariAvvisi,it.unina.picus.utenze.api.UtenzeApi,it.unina.picus.aggiornamenti.api.SegnalazioniApi,org.springframework.context.ApplicationEventPublisher)" class="member-name-link">ServizioAvvisiOperativi</a><wbr>(<a href="../dominio/ArchivioAvvisi.html" title="interface in it.unina.picus.comunicazioni.interno.dominio">ArchivioAvvisi</a>&nbsp;archivio,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Clock.html" title="class or interface in java.time" class="external-link">Clock</a>&nbsp;clock,
  <a href="../../api/DestinatariAvvisi.html" title="interface in it.unina.picus.comunicazioni.api">DestinatariAvvisi</a>&nbsp;destinatari,
  <a href="../../../utenze/api/UtenzeApi.html" title="interface in it.unina.picus.utenze.api">UtenzeApi</a>&nbsp;utenze,
- <a href="../../../aggiornamenti/api/SegnalazioniApi.html" title="interface in it.unina.picus.aggiornamenti.api">SegnalazioniApi</a>&nbsp;segnalazioni)</code></div>
+ <a href="../../../aggiornamenti/api/SegnalazioniApi.html" title="interface in it.unina.picus.aggiornamenti.api">SegnalazioniApi</a>&nbsp;segnalazioni,
+ org.springframework.context.ApplicationEventPublisher&nbsp;eventi)</code></div>
 <div class="col-last even-row-color">&nbsp;</div>
 </div>
 </section>
@@ -240,14 +241,15 @@ prima.</div>
 <h2>Constructor Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="&lt;init&gt;(it.unina.picus.comunicazioni.interno.dominio.ArchivioAvvisi,java.time.Clock,it.unina.picus.comunicazioni.api.DestinatariAvvisi,it.unina.picus.utenze.api.UtenzeApi,it.unina.picus.aggiornamenti.api.SegnalazioniApi)">
+<section class="detail" id="&lt;init&gt;(it.unina.picus.comunicazioni.interno.dominio.ArchivioAvvisi,java.time.Clock,it.unina.picus.comunicazioni.api.DestinatariAvvisi,it.unina.picus.utenze.api.UtenzeApi,it.unina.picus.aggiornamenti.api.SegnalazioniApi,org.springframework.context.ApplicationEventPublisher)">
 <h3>ServizioAvvisiOperativi</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="element-name">ServizioAvvisiOperativi</span><wbr><span class="parameters">(<a href="../dominio/ArchivioAvvisi.html" title="interface in it.unina.picus.comunicazioni.interno.dominio">ArchivioAvvisi</a>&nbsp;archivio,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Clock.html" title="class or interface in java.time" class="external-link">Clock</a>&nbsp;clock,
  <a href="../../api/DestinatariAvvisi.html" title="interface in it.unina.picus.comunicazioni.api">DestinatariAvvisi</a>&nbsp;destinatari,
  <a href="../../../utenze/api/UtenzeApi.html" title="interface in it.unina.picus.utenze.api">UtenzeApi</a>&nbsp;utenze,
- <a href="../../../aggiornamenti/api/SegnalazioniApi.html" title="interface in it.unina.picus.aggiornamenti.api">SegnalazioniApi</a>&nbsp;segnalazioni)</span></div>
+ <a href="../../../aggiornamenti/api/SegnalazioniApi.html" title="interface in it.unina.picus.aggiornamenti.api">SegnalazioniApi</a>&nbsp;segnalazioni,
+ org.springframework.context.ApplicationEventPublisher&nbsp;eventi)</span></div>
 </div>
 </section>
 </li>

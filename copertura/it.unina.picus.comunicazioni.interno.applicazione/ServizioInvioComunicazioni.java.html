@@ -93,39 +93,40 @@ class ServizioInvioComunicazioni implements InvioComunicazioni {
 <span class="fc" id="L93">                comunicazione.inviataIl());</span>
 <span class="fc" id="L94">        codaEmail.accoda(comunicazione.id(), account, comunicazione.inviataIl());</span>
 <span class="fc" id="L95">        eventi.publishEvent(new AvvisiEmailAccodati(comunicazione.id()));</span>
+<span class="fc" id="L96">        eventi.publishEvent(NotificheRegistrate.EVENTO);</span>
         // I destinatari ricevono comunicazione e notifica; il Banco vede la comunicazione tra le inviate.
-<span class="fc" id="L97">        Destinatari riceventi = Destinatari.account(account);</span>
-<span class="fc" id="L98">        segnalazioni.segnala(Argomento.COMUNICAZIONI, comunicazione.id(),</span>
-<span class="fc" id="L99">                riceventi.e(Destinatari.ruolo(RuoloUtente.BANCO)));</span>
-<span class="fc" id="L100">        segnalazioni.segnala(Argomento.NOTIFICHE, null, riceventi);</span>
-<span class="fc" id="L101">        return new ComunicazioneInviata(comunicazione.id(), comunicazione.titolo(), comunicazione.inviataIl(),</span>
-<span class="fc" id="L102">                comunicazione.tipo(), comunicazione.destinatari().size());</span>
+<span class="fc" id="L98">        Destinatari riceventi = Destinatari.account(account);</span>
+<span class="fc" id="L99">        segnalazioni.segnala(Argomento.COMUNICAZIONI, comunicazione.id(),</span>
+<span class="fc" id="L100">                riceventi.e(Destinatari.ruolo(RuoloUtente.BANCO)));</span>
+<span class="fc" id="L101">        segnalazioni.segnala(Argomento.NOTIFICHE, null, riceventi);</span>
+<span class="fc" id="L102">        return new ComunicazioneInviata(comunicazione.id(), comunicazione.titolo(), comunicazione.inviataIl(),</span>
+<span class="fc" id="L103">                comunicazione.tipo(), comunicazione.destinatari().size());</span>
     }
 
     @Override
     @Transactional(readOnly = true)
     public List&lt;AccountSelezionabile&gt; selezionabili(IdentitaAutenticata attore, String destinatariTipo) {
-<span class="fc" id="L108">        RegoleAccessoComunicazione.verificaBanco(attore);</span>
-<span class="fc bfc" id="L109" title="All 2 branches covered.">        if (NormalizzatoreComunicazione.testo(destinatariTipo) == null) {</span>
-<span class="fc" id="L110">            return destinatari.selezionabili(PlateaDestinatari.TUTTI);</span>
+<span class="fc" id="L109">        RegoleAccessoComunicazione.verificaBanco(attore);</span>
+<span class="fc bfc" id="L110" title="All 2 branches covered.">        if (NormalizzatoreComunicazione.testo(destinatariTipo) == null) {</span>
+<span class="fc" id="L111">            return destinatari.selezionabili(PlateaDestinatari.TUTTI);</span>
         }
-<span class="fc" id="L112">        TipoDestinatari tipo = NormalizzatoreComunicazione.tipo(destinatariTipo);</span>
-<span class="fc bfc" id="L113" title="All 2 branches covered.">        if (tipo == null) {</span>
-<span class="fc" id="L114">            throw new DatiComunicazioneNonValidiException(</span>
-<span class="fc" id="L115">                    Map.of(CampoComunicazione.DESTINATARI_TIPO, &quot;Scegli a chi inviare la comunicazione&quot;));</span>
+<span class="fc" id="L113">        TipoDestinatari tipo = NormalizzatoreComunicazione.tipo(destinatariTipo);</span>
+<span class="fc bfc" id="L114" title="All 2 branches covered.">        if (tipo == null) {</span>
+<span class="fc" id="L115">            throw new DatiComunicazioneNonValidiException(</span>
+<span class="fc" id="L116">                    Map.of(CampoComunicazione.DESTINATARI_TIPO, &quot;Scegli a chi inviare la comunicazione&quot;));</span>
         }
-<span class="fc" id="L117">        return destinatari.selezionabili(PlateaDestinatari.di(tipo));</span>
+<span class="fc" id="L118">        return destinatari.selezionabili(PlateaDestinatari.di(tipo));</span>
     }
 
     /** Gli allegati sono già stati controllati dalle regole: qui si fissa il tipo riconosciuto dal contenuto. */
     private static List&lt;NuovoAllegato&gt; allegati(BozzaComunicazione bozza) {
-<span class="fc" id="L122">        return bozza.allegati().stream().map(ServizioInvioComunicazioni::nuovoAllegato).toList();</span>
+<span class="fc" id="L123">        return bozza.allegati().stream().map(ServizioInvioComunicazioni::nuovoAllegato).toList();</span>
     }
 
     private static NuovoAllegato nuovoAllegato(AllegatoRicevuto allegato) {
-<span class="fc" id="L126">        TipoAllegato tipo = RegolaAllegati.tipoAmmesso(allegato)</span>
-<span class="pc" id="L127">                .orElseThrow(() -&gt; new IllegalStateException(&quot;Allegato non verificato&quot;));</span>
-<span class="fc" id="L128">        return NuovoAllegato.da(UUID.randomUUID(), allegato, tipo);</span>
+<span class="fc" id="L127">        TipoAllegato tipo = RegolaAllegati.tipoAmmesso(allegato)</span>
+<span class="pc" id="L128">                .orElseThrow(() -&gt; new IllegalStateException(&quot;Allegato non verificato&quot;));</span>
+<span class="fc" id="L129">        return NuovoAllegato.da(UUID.randomUUID(), allegato, tipo);</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

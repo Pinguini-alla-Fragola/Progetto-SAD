@@ -10,20 +10,24 @@ import it.unina.picus.shared.OraDiRoma;
 
 /**
  * Trimestri che si rendicontano adesso, sul calendario di Roma dell'orologio del server: è l'unica fonte di «ultimo
- * trimestre concluso» per il Banco, per operatori e OPT e per il browser, che lo riceve dalle API.
+ * trimestre concluso» per il Banco, per operatori e OPT e per il browser, che lo riceve dalle API. L'ultimo concluso
+ * è anche il solo che operatori e OPT inviano per la prima volta.
  */
 @Component
 public class CalendarioMonitoraggio {
 
     private final Clock orologio;
 
-<span class="fc" id="L20">    CalendarioMonitoraggio(Clock orologio) {</span>
-<span class="fc" id="L21">        this.orologio = orologio;</span>
-<span class="fc" id="L22">    }</span>
+    /**
+     * @param orologio orologio del server
+     */
+<span class="fc" id="L24">    public CalendarioMonitoraggio(Clock orologio) {</span>
+<span class="fc" id="L25">        this.orologio = orologio;</span>
+<span class="fc" id="L26">    }</span>
 
     /** {@return il trimestre concluso più recente} */
     public Trimestre ultimoConcluso() {
-<span class="fc" id="L26">        return Trimestre.ultimoConcluso(oggi());</span>
+<span class="fc" id="L30">        return Trimestre.ultimoConcluso(oggi());</span>
     }
 
     /**
@@ -32,11 +36,22 @@ public class CalendarioMonitoraggio {
      * @throws it.unina.picus.monitoraggio.interno.dominio.DatiSchedaNonValidiException se non è ancora concluso
      */
     public Trimestre concluso(Trimestre trimestre) {
-<span class="fc" id="L35">        return trimestre.verificaConcluso(oggi());</span>
+<span class="fc" id="L39">        return trimestre.verificaConcluso(oggi());</span>
     }
 
-    private LocalDate oggi() {
-<span class="fc" id="L39">        return LocalDate.now(orologio.withZone(OraDiRoma.FUSO));</span>
+    /**
+     * @param trimestre trimestre da inviare per la prima volta
+     * @return lo stesso trimestre, se è l'ultimo concluso
+     * @throws it.unina.picus.monitoraggio.interno.dominio.DatiSchedaNonValidiException se non è concluso o è
+     *         precedente all'ultimo concluso
+     */
+    public Trimestre compilabile(Trimestre trimestre) {
+<span class="fc" id="L49">        return trimestre.verificaCompilabile(oggi());</span>
+    }
+
+    /** {@return il giorno corrente sul calendario di Roma} */
+    public LocalDate oggi() {
+<span class="fc" id="L54">        return LocalDate.now(orologio.withZone(OraDiRoma.FUSO));</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

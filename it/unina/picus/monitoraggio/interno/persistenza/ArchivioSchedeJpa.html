@@ -75,6 +75,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#perAutore(java.util.UUID,java.lang.Integer,it.unina.picus.shared.Paginazione)" tabindex="0">perAutore(UUID, Integer, Paginazione)</a></li>
 <li><a href="#contaPerAutore(java.util.UUID,java.lang.Integer)" tabindex="0">contaPerAutore(UUID, Integer)</a></li>
 <li><a href="#anniPerAutore(java.util.UUID)" tabindex="0">anniPerAutore(UUID)</a></li>
+<li><a href="#trimestriPerAutore(java.util.UUID)" tabindex="0">trimestriPerAutore(UUID)</a></li>
 <li><a href="#anni()" tabindex="0">anni()</a></li>
 <li><a href="#schedeDelTrimestre(it.unina.picus.monitoraggio.interno.dominio.Trimestre,it.unina.picus.monitoraggio.interno.dominio.TipoScheda)" tabindex="0">schedeDelTrimestre(Trimestre, TipoScheda)</a></li>
 <li><a href="#inElencoDelTrimestre(it.unina.picus.monitoraggio.interno.dominio.Trimestre,it.unina.picus.monitoraggio.interno.dominio.TipoScheda)" tabindex="0">inElencoDelTrimestre(Trimestre, TipoScheda)</a></li>
@@ -200,6 +201,9 @@ schede degli invii già confermati.</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../dominio/TotaliTrimestre.html" title="class in it.unina.picus.monitoraggio.interno.dominio">TotaliTrimestre</a></code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#totali(it.unina.picus.monitoraggio.interno.dominio.Trimestre)" class="member-name-link">totali</a><wbr>(<a href="../dominio/Trimestre.html" title="class in it.unina.picus.monitoraggio.interno.dominio">Trimestre</a>&nbsp;trimestre)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="../dominio/Trimestre.html" title="class in it.unina.picus.monitoraggio.interno.dominio">Trimestre</a>&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#trimestriPerAutore(java.util.UUID)" class="member-name-link">trimestriPerAutore</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;autoreId)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
 </div>
 </div>
 </div>
@@ -393,6 +397,22 @@ schede degli invii già confermati.</div>
 <dd><code>autoreId</code> - account titolare</dd>
 <dt>Returns:</dt>
 <dd>gli anni con almeno una scheda, dal più recente</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="trimestriPerAutore(java.util.UUID)">
+<h3>trimestriPerAutore</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="../dominio/Trimestre.html" title="class in it.unina.picus.monitoraggio.interno.dominio">Trimestre</a>&gt;</span>&nbsp;<span class="element-name">trimestriPerAutore</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;autoreId)</span></div>
+<dl class="notes">
+<dt>Specified by:</dt>
+<dd><code><a href="../dominio/ArchivioSchede.html#trimestriPerAutore(java.util.UUID)">trimestriPerAutore</a></code>&nbsp;in interface&nbsp;<code><a href="../dominio/ArchivioSchede.html" title="interface in it.unina.picus.monitoraggio.interno.dominio">ArchivioSchede</a></code></dd>
+<dt>Parameters:</dt>
+<dd><code>autoreId</code> - account titolare</dd>
+<dt>Returns:</dt>
+<dd>i trimestri di cui l'account ha inviato la scheda, dal più recente</dd>
 </dl>
 </div>
 </section>

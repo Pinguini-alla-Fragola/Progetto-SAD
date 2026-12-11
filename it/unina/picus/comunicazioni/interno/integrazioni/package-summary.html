@@ -100,14 +100,24 @@ loadScripts(document, 'script');</script>
 </li>
 <li>
 <div id="class-summary">
-<div class="caption"><span>Classes</span></div>
+<div class="table-tabs" role="tablist" aria-orientation="horizontal"><button id="class-summary-tab0" role="tab" aria-selected="true" aria-controls="class-summary.tabpanel" tabindex="0" onkeydown="switchTab(event)" onclick="show('class-summary', 'class-summary', 2)" class="active-table-tab">All Classes and Interfaces</button><button id="class-summary-tab2" role="tab" aria-selected="false" aria-controls="class-summary.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('class-summary', 'class-summary-tab2', 2)" class="table-tab">Classes</button><button id="class-summary-tab4" role="tab" aria-selected="false" aria-controls="class-summary.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('class-summary', 'class-summary-tab4', 2)" class="table-tab">Record Classes</button></div>
+<div id="class-summary.tabpanel" role="tabpanel" aria-labelledby="class-summary-tab0">
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Class</div>
 <div class="table-header col-last">Description</div>
-<div class="col-first even-row-color class-summary class-summary-tab2"><a href="ConfigurazionePostaAvvisi.html" title="class in it.unina.picus.comunicazioni.interno.integrazioni">ConfigurazionePostaAvvisi</a></div>
+<div class="col-first even-row-color class-summary class-summary-tab2"><a href="ConfigurazioneNotificheDispositivi.html" title="class in it.unina.picus.comunicazioni.interno.integrazioni">ConfigurazioneNotificheDispositivi</a></div>
 <div class="col-last even-row-color class-summary class-summary-tab2">
+<div class="block">Sceglie come inviare le notifiche ai dispositivi: Firebase Cloud Messaging se c'è la chiave dell'account di servizio
+(<code>picus.comunicazioni.notifiche-dispositivi.credenziali</code>), altrimenti nessun invio.</div>
+</div>
+<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="ConfigurazionePostaAvvisi.html" title="class in it.unina.picus.comunicazioni.interno.integrazioni">ConfigurazionePostaAvvisi</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab2">
 <div class="block">Sceglie come spedire gli avvisi delle comunicazioni con la stessa regola delle altre email di PICUS
 (<a href="../../../shared/SmtpConfigurato.html" title="annotation interface in it.unina.picus.shared"><code>SmtpConfigurato</code></a>), altrimenti la spedizione simulata.</div>
+</div>
+<div class="col-first even-row-color class-summary class-summary-tab4"><a href="CredenzialiFirebase.html" title="class in it.unina.picus.comunicazioni.interno.integrazioni">CredenzialiFirebase</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab4">
+<div class="block">Chiave dell'account di servizio di Firebase, letta dal file JSON che la console di Firebase scarica.</div>
 </div>
 <div class="col-first odd-row-color class-summary class-summary-tab2"><a href="ModelloEmailAvviso.html" title="class in it.unina.picus.comunicazioni.interno.integrazioni">ModelloEmailAvviso</a></div>
 <div class="col-last odd-row-color class-summary class-summary-tab2">
@@ -123,10 +133,19 @@ chi non ha letto, con l'impaginazione comune delle email di PICUS.</div>
 <div class="col-last odd-row-color class-summary class-summary-tab2">
 <div class="block">Spedisce via SMTP gli avvisi delle comunicazioni, con il testo di <a href="ModelloEmailAvviso.html" title="class in it.unina.picus.comunicazioni.interno.integrazioni"><code>ModelloEmailAvviso</code></a>.</div>
 </div>
+<div class="col-first even-row-color class-summary class-summary-tab2"><a href="PostinoFcm.html" title="class in it.unina.picus.comunicazioni.interno.integrazioni">PostinoFcm</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab2">
+<div class="block">Invia gli avvisi con l'API HTTP v1 di Firebase Cloud Messaging.</div>
+</div>
+<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="PostinoSpento.html" title="class in it.unina.picus.comunicazioni.interno.integrazioni">PostinoSpento</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab2">
+<div class="block">Senza la chiave di Firebase nessun avviso parte: le notifiche restano nella campanella.</div>
+</div>
 <div class="col-first even-row-color class-summary class-summary-tab2"><a href="VerificaStrutturaPdfBox.html" title="class in it.unina.picus.comunicazioni.interno.integrazioni">VerificaStrutturaPdfBox</a></div>
 <div class="col-last even-row-color class-summary class-summary-tab2">
 <div class="block">Controlla con Apache PDFBox e <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.desktop/javax/imageio/ImageIO.html" title="class or interface in javax.imageio" class="external-link"><code>ImageIO</code></a> che un PDF o un'immagine siano completi e si possano aprire, non
 solo che inizino con i byte del loro formato.</div>
+</div>
 </div>
 </div>
 </div>

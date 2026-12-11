@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AvvisoDispositivo.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.comunicazioni.interno.dominio</a> &gt; <span class="el_source">AvvisoDispositivo.java</span></div><h1>AvvisoDispositivo.java</h1><pre class="source lang-java linenums">package it.unina.picus.comunicazioni.interno.dominio;
+
+import java.time.Duration;
+import java.time.Instant;
+import java.util.EnumMap;
+import java.util.Map;
+import java.util.Objects;
+import java.util.UUID;
+
+import it.unina.picus.comunicazioni.api.ComunicazioniApi.TipoAvviso;
+import it.unina.picus.utenze.api.RuoloUtente;
+
+/**
+ * Avviso mostrato dal sistema del telefono per una notifica. Passa dai server di Firebase, quindi porta solo il tipo
+ * della notifica e la pagina di PICUS da aprire: misura, comune, assistiti e testi restano in PICUS, dietro l'accesso.
+ * Titoli e pagine sono quelli della campanella ({@code centro-notifiche.js}).
+ *
+ * @param notificaId notifica, che il telefono usa per non mostrare due volte lo stesso avviso
+ * @param titolo tipo della notifica, come lo legge chi la riceve
+ * @param testo invito ad aprire PICUS
+ * @param indirizzo percorso della pagina da aprire, sempre relativo a PICUS
+ * @param scadenza istante dopo il quale l'avviso non va più mostrato: Firebase non lo consegna oltre
+ */
+public record AvvisoDispositivo(UUID notificaId, String titolo, String testo, String indirizzo, Instant scadenza) {
+
+    /** Testo uguale per tutti: il dettaglio si legge in PICUS. */
+    public static final String TESTO_GENERICO = &quot;Tocca per aprire PICUS.&quot;;
+
+<span class="fc" id="L29">    private static final Map&lt;TipoAvviso, String&gt; TITOLI = new EnumMap&lt;&gt;(Map.ofEntries(</span>
+<span class="fc" id="L30">            Map.entry(TipoAvviso.RICHIESTA_DISPONIBILITA, &quot;Nuova richiesta di disponibilità&quot;),</span>
+<span class="fc" id="L31">            Map.entry(TipoAvviso.CONTATTO_RITIRATO, &quot;Richiesta di disponibilità ritirata&quot;),</span>
+<span class="fc" id="L32">            Map.entry(TipoAvviso.RISPOSTA_DISPONIBILE, &quot;Erogatore disponibile&quot;),</span>
+<span class="fc" id="L33">            Map.entry(TipoAvviso.RISPOSTA_NON_DISPONIBILE, &quot;Erogatore non disponibile&quot;),</span>
+<span class="fc" id="L34">            Map.entry(TipoAvviso.RICHIESTA_ANNULLATA, &quot;Richiesta annullata&quot;),</span>
+<span class="fc" id="L35">            Map.entry(TipoAvviso.RICHIESTA_RIFIUTATA, &quot;Richiesta rifiutata&quot;),</span>
+<span class="fc" id="L36">            Map.entry(TipoAvviso.PROPOSTA_APPUNTAMENTO, &quot;Nuova proposta di appuntamento&quot;),</span>
+<span class="fc" id="L37">            Map.entry(TipoAvviso.PROPOSTA_ACCETTATA, &quot;Proposta di appuntamento accettata&quot;),</span>
+<span class="fc" id="L38">            Map.entry(TipoAvviso.ACCORDO_CONFERMATO, &quot;Accordo confermato&quot;),</span>
+<span class="fc" id="L39">            Map.entry(TipoAvviso.COMUNICAZIONE_RICEVUTA, &quot;Nuova comunicazione del Banco&quot;),</span>
+<span class="fc" id="L40">            Map.entry(TipoAvviso.PROMEMORIA_RICEVUTO, &quot;Nuovo promemoria del Banco&quot;),</span>
+<span class="fc" id="L41">            Map.entry(TipoAvviso.SCHEDE_TRIMESTRE_COMPLETE, &quot;Schede del trimestre complete&quot;)));</span>
+
+    /** Vista della dashboard a cui riporta la pratica aperta da una notifica; il Banco torna sempre alla coda. */
+<span class="fc" id="L44">    private static final Map&lt;TipoAvviso, String&gt; RITORNI = new EnumMap&lt;&gt;(Map.of(</span>
+            TipoAvviso.RICHIESTA_RIFIUTATA, &quot;mie&quot;, TipoAvviso.RICHIESTA_ANNULLATA, &quot;avvisi&quot;,
+            TipoAvviso.PROPOSTA_APPUNTAMENTO, &quot;assegnazioni&quot;, TipoAvviso.PROPOSTA_ACCETTATA, &quot;assegnazioni&quot;));
+
+<span class="fc" id="L48">    public AvvisoDispositivo {</span>
+<span class="fc" id="L49">        Objects.requireNonNull(notificaId, &quot;notificaId&quot;);</span>
+<span class="fc" id="L50">        Objects.requireNonNull(titolo, &quot;titolo&quot;);</span>
+<span class="fc" id="L51">        Objects.requireNonNull(testo, &quot;testo&quot;);</span>
+<span class="fc" id="L52">        Objects.requireNonNull(indirizzo, &quot;indirizzo&quot;);</span>
+<span class="fc" id="L53">        Objects.requireNonNull(scadenza, &quot;scadenza&quot;);</span>
+<span class="fc" id="L54">    }</span>
+
+    /**
+     * Avviso di una notifica per un account del ruolo indicato.
+     *
+     * @param notifica notifica presa dalla coda, di un tipo notificabile
+     * @param ruolo ruolo del destinatario
+     * @param validita per quanto tempo, dalla registrazione della notifica, l'avviso ha ancora senso
+     * @return avviso da mostrare
+     * @throws IllegalArgumentException se il tipo non è una notifica del centro notifiche
+     */
+    public static AvvisoDispositivo di(NotificaDaInviare notifica, RuoloUtente ruolo, Duration validita) {
+<span class="fc" id="L66">        String titolo = TITOLI.get(notifica.tipo());</span>
+<span class="fc bfc" id="L67" title="All 2 branches covered.">        if (titolo == null) {</span>
+<span class="fc" id="L68">            throw new IllegalArgumentException(&quot;Il tipo &quot; + notifica.tipo() + &quot; non è una notifica&quot;);</span>
+        }
+<span class="fc" id="L70">        return new AvvisoDispositivo(notifica.id(), titolo, TESTO_GENERICO, indirizzo(notifica, area(ruolo)),</span>
+<span class="fc" id="L71">                notifica.registrataIl().plus(validita));</span>
+    }
+
+    /**
+     * Pagina che la notifica apre: il contatto per l'erogatore interpellato, altrimenti la pratica, la pagina della
+     * comunicazione o del promemoria, o il monitoraggio della dashboard sul trimestre della notifica.
+     */
+    static String indirizzo(NotificaDaInviare notifica, String area) {
+<span class="fc bfc" id="L79" title="All 2 branches covered.">        if (notifica.contattoId() != null) {</span>
+<span class="fc" id="L80">            return &quot;/richieste/contatti/&quot; + notifica.contattoId();</span>
+        }
+<span class="fc bfc" id="L82" title="All 2 branches covered.">        if (notifica.richiestaId() != null) {</span>
+<span class="fc bfc" id="L83" title="All 2 branches covered.">            String ritorno = &quot;banco&quot;.equals(area) ? &quot;coda&quot; : RITORNI.get(notifica.tipo());</span>
+<span class="fc bfc" id="L84" title="All 2 branches covered.">            return &quot;/richieste/&quot; + notifica.richiestaId() + (ritorno == null ? &quot;&quot; : &quot;?da=&quot; + ritorno);</span>
+        }
+<span class="fc bfc" id="L86" title="All 2 branches covered.">        if (notifica.comunicazioneId() != null) {</span>
+<span class="fc" id="L87">            return &quot;/comunicazioni/&quot; + notifica.comunicazioneId();</span>
+        }
+<span class="pc bpc" id="L89" title="2 of 4 branches missed.">        String periodo = notifica.anno() != null &amp;&amp; notifica.trimestre() != null</span>
+<span class="pc" id="L90">                ? &quot;?anno=&quot; + notifica.anno() + &quot;&amp;trimestre=&quot; + notifica.trimestre() : &quot;&quot;;</span>
+<span class="fc" id="L91">        return &quot;/&quot; + area + &quot;/dashboard&quot; + periodo + &quot;#rendicontazione&quot;;</span>
+    }
+
+    private static String area(RuoloUtente ruolo) {
+<span class="fc bfc" id="L95" title="All 3 branches covered.">        return switch (ruolo) {</span>
+<span class="fc" id="L96">            case BANCO -&gt; &quot;banco&quot;;</span>
+<span class="fc" id="L97">            case OPT -&gt; &quot;opt&quot;;</span>
+<span class="fc" id="L98">            case OPERATORE -&gt; &quot;operatore&quot;;</span>
+        };
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

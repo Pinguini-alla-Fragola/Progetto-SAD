@@ -2,7 +2,6 @@
 
 import java.time.Clock;
 import java.time.Instant;
-import java.time.LocalDate;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -16,6 +15,7 @@ import it.unina.picus.monitoraggio.interno.dominio.ConflittoMonitoraggioExceptio
 import it.unina.picus.monitoraggio.interno.dominio.DatiRicevuti;
 import it.unina.picus.monitoraggio.interno.dominio.DatiScheda;
 import it.unina.picus.monitoraggio.interno.dominio.DatiSchedaNonValidiException;
+import it.unina.picus.monitoraggio.interno.dominio.FinestraCorrezioni;
 import it.unina.picus.monitoraggio.interno.dominio.FinestreRettifica;
 import it.unina.picus.monitoraggio.interno.dominio.Inquadramento;
 import it.unina.picus.monitoraggio.interno.dominio.RegoleAccessoMonitoraggio;
@@ -25,14 +25,14 @@ import it.unina.picus.monitoraggio.interno.dominio.SchedaSintesi;
 import it.unina.picus.monitoraggio.interno.dominio.TipoScheda;
 import it.unina.picus.monitoraggio.interno.dominio.Trimestre;
 import it.unina.picus.monitoraggio.interno.dominio.VersioneScheda;
-import it.unina.picus.shared.OraDiRoma;
 import it.unina.picus.utenze.api.AnagraficheOperatoriApi;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 
 /**
  * Compilazione della scheda trimestrale da parte di operatori e OPT: modulo, primo invio e rettifiche. Ogni account
- * invia una sola scheda per trimestre concluso; l'operatore la invia con l'anagrafica registrata dal Banco, che resta
- * quella dell'invio anche se il profilo cambia dopo.
+ * invia una sola scheda per trimestre, e per la prima volta solo per l'ultimo concluso: un trimestre precedente mai
+ * inviato non si rendiconta più, uno già inviato si rettifica nella finestra aperta dal Banco. L'operatore invia con
+ * l'anagrafica registrata dal Banco, che resta quella dell'invio anche se il profilo cambia dopo.
  */
 @Service
 public class CompilazioneSchede {
@@ -42,47 +42,68 @@ public class CompilazioneSchede {
     private final AnagraficheOperatoriApi anagrafiche;
     private final AvvisoSchedeComplete avviso;
     private final SegnaliMonitoraggio segnali;
+    private final CalendarioMonitoraggio calendario;
     private final Clock orologio;
 
     CompilazioneSchede(ArchivioSchede archivio, FinestreRettifica finestre, AnagraficheOperatoriApi anagrafiche,
-<span class="fc" id="L48">            AvvisoSchedeComplete avviso, SegnaliMonitoraggio segnali, Clock orologio) {</span>
-<span class="fc" id="L49">        this.archivio = archivio;</span>
-<span class="fc" id="L50">        this.finestre = finestre;</span>
-<span class="fc" id="L51">        this.anagrafiche = anagrafiche;</span>
-<span class="fc" id="L52">        this.avviso = avviso;</span>
-<span class="fc" id="L53">        this.segnali = segnali;</span>
-<span class="fc" id="L54">        this.orologio = orologio;</span>
-<span class="fc" id="L55">    }</span>
+            AvvisoSchedeComplete avviso, SegnaliMonitoraggio segnali, CalendarioMonitoraggio calendario,
+<span class="fc" id="L50">            Clock orologio) {</span>
+<span class="fc" id="L51">        this.archivio = archivio;</span>
+<span class="fc" id="L52">        this.finestre = finestre;</span>
+<span class="fc" id="L53">        this.anagrafiche = anagrafiche;</span>
+<span class="fc" id="L54">        this.avviso = avviso;</span>
+<span class="fc" id="L55">        this.segnali = segnali;</span>
+<span class="fc" id="L56">        this.calendario = calendario;</span>
+<span class="fc" id="L57">        this.orologio = orologio;</span>
+<span class="fc" id="L58">    }</span>
 
     /**
      * @param attore identità verificata di un operatore o di un'OPT
-     * @param scelto trimestre da compilare; {@code null} per l'ultimo concluso
+     * @param scelto trimestre da compilare o da riaprire; {@code null} per l'ultimo concluso
      * @return modulo del trimestre, con la scheda già inviata se c'è
      * @throws SecurityException se l'attore non è un operatore o un'OPT
-     * @throws DatiSchedaNonValidiException se il trimestre non è ancora concluso
+     * @throws DatiSchedaNonValidiException se il trimestre non è concluso, oppure se è precedente all'ultimo concluso,
+     *         l'account non ne ha inviato la scheda e il Banco non tiene aperte le rettifiche
      */
     @Transactional(readOnly = true)
     public ModuloScheda modulo(IdentitaAutenticata attore, Trimestre scelto) {
-<span class="fc" id="L66">        TipoScheda tipo = RegoleAccessoMonitoraggio.verificaCompilatore(attore);</span>
-<span class="fc" id="L67">        Instant adesso = orologio.instant();</span>
-<span class="fc" id="L68">        LocalDate oggi = oggi(adesso);</span>
-<span class="pc bpc" id="L69" title="1 of 2 branches missed.">        Trimestre trimestre = scelto == null ? Trimestre.ultimoConcluso(oggi) : scelto.verificaConcluso(oggi);</span>
-<span class="fc" id="L70">        Optional&lt;Scheda&gt; inviata = archivio.delTrimestre(attore.accountId(), trimestre);</span>
-<span class="fc" id="L71">        Anagrafica anagrafica = null;</span>
-<span class="fc" id="L72">        Inquadramento inquadramento = null;</span>
-<span class="fc bfc" id="L73" title="All 2 branches covered.">        if (tipo == TipoScheda.OPERATORE) {</span>
-<span class="fc" id="L74">            anagrafica = anagraficaDelProfilo(attore.accountId());</span>
-<span class="fc" id="L75">            inquadramento = inviata.or(() -&gt; archivio.piuRecente(attore.accountId()))</span>
-<span class="fc" id="L76">                    .map(scheda -&gt; scheda.dati().inquadramento())</span>
-<span class="fc" id="L77">                    .orElse(null);</span>
+<span class="fc" id="L70">        TipoScheda tipo = RegoleAccessoMonitoraggio.verificaCompilatore(attore);</span>
+<span class="fc" id="L71">        Instant adesso = orologio.instant();</span>
+<span class="fc bfc" id="L72" title="All 2 branches covered.">        Trimestre trimestre = scelto == null ? calendario.ultimoConcluso() : calendario.concluso(scelto);</span>
+<span class="fc" id="L73">        Optional&lt;Scheda&gt; inviata = archivio.delTrimestre(attore.accountId(), trimestre);</span>
+<span class="fc" id="L74">        FinestraCorrezioni finestra = finestre.regole(tipo).finestra();</span>
+<span class="fc bfc" id="L75" title="All 2 branches covered.">        if (inviata.isEmpty()) {</span>
+<span class="fc" id="L76">            verificaPrimoInvio(trimestre, finestra, adesso);</span>
         }
-<span class="fc" id="L79">        return new ModuloScheda(tipo, trimestre, anagrafica, inquadramento, inviata.orElse(null),</span>
-<span class="fc" id="L80">                DisponibilitaRettifica.di(finestre.regole(tipo).finestra(), adesso), Trimestre.primo(),</span>
-<span class="fc" id="L81">                Trimestre.ultimoConcluso(oggi));</span>
+<span class="fc" id="L78">        Anagrafica anagrafica = null;</span>
+<span class="fc" id="L79">        Inquadramento inquadramento = null;</span>
+<span class="fc bfc" id="L80" title="All 2 branches covered.">        if (tipo == TipoScheda.OPERATORE) {</span>
+<span class="fc" id="L81">            anagrafica = anagraficaDelProfilo(attore.accountId());</span>
+<span class="fc" id="L82">            inquadramento = inviata.or(() -&gt; archivio.piuRecente(attore.accountId()))</span>
+<span class="fc" id="L83">                    .map(scheda -&gt; scheda.dati().inquadramento())</span>
+<span class="fc" id="L84">                    .orElse(null);</span>
+        }
+<span class="fc" id="L86">        return new ModuloScheda(tipo, trimestre, anagrafica, inquadramento, inviata.orElse(null),</span>
+<span class="fc" id="L87">                DisponibilitaRettifica.di(finestra, adesso), calendario.ultimoConcluso(),</span>
+<span class="fc" id="L88">                archivio.trimestriPerAutore(attore.accountId()));</span>
     }
 
     /**
-     * Registra la scheda di un trimestre concluso. Due invii concorrenti dello stesso account per lo stesso trimestre
+     * Il primo invio vale per l'ultimo trimestre concluso. Un trimestre precedente rimasto senza scheda si recupera
+     * solo mentre il Banco tiene aperte le rettifiche per quel tipo di scheda.
+     */
+    private void verificaPrimoInvio(Trimestre trimestre, FinestraCorrezioni finestra, Instant adesso) {
+<span class="fc bfc" id="L96" title="All 2 branches covered.">        if (finestra.stato(adesso) == FinestraCorrezioni.Stato.APERTA) {</span>
+<span class="fc" id="L97">            calendario.concluso(trimestre);</span>
+        } else {
+<span class="fc" id="L99">            calendario.compilabile(trimestre);</span>
+        }
+<span class="fc" id="L101">    }</span>
+
+    /**
+     * Registra la scheda dell'ultimo trimestre concluso o, mentre il Banco tiene aperte le rettifiche, di un trimestre
+     * precedente rimasto senza scheda. Le regole restano bloccate in lettura fino al salvataggio, come per una
+     * rettifica: un recupero non entra dopo che il Banco ha chiuso. Due invii concorrenti dello stesso account per lo stesso trimestre
      * non registrano due schede: il secondo riceve un conflitto.
      *
      * @param attore identità verificata di un operatore o di un'OPT
@@ -90,26 +111,29 @@ public class CompilazioneSchede {
      * @param ricevuti dati della scheda
      * @return la scheda registrata
      * @throws SecurityException se l'attore non è un operatore o un'OPT
-     * @throws DatiSchedaNonValidiException se il trimestre non è concluso o i dati non rispettano le regole
+     * @throws DatiSchedaNonValidiException se il trimestre non si può inviare o i dati non rispettano le regole
      * @throws ConflittoMonitoraggioException se all'operatore manca il codice fiscale
      * @throws it.unina.picus.monitoraggio.interno.dominio.SchedaGiaInviataException se il trimestre ha già una scheda
      */
     @Transactional
     public Scheda invia(IdentitaAutenticata attore, Trimestre trimestre, DatiRicevuti ricevuti) {
-<span class="fc" id="L99">        TipoScheda tipo = RegoleAccessoMonitoraggio.verificaCompilatore(attore);</span>
-<span class="fc" id="L100">        Instant adesso = orologio.instant();</span>
-<span class="fc" id="L101">        LocalDate oggi = oggi(adesso);</span>
-<span class="fc" id="L102">        trimestre.verificaConcluso(oggi);</span>
-<span class="fc" id="L103">        DatiScheda dati = RegoleScheda.verifica(tipo, ricevuti, oggi);</span>
-<span class="fc bfc" id="L104" title="All 2 branches covered.">        Anagrafica anagrafica = tipo == TipoScheda.OPERATORE ? anagraficaCompleta(attore.accountId()) : null;</span>
-<span class="fc" id="L105">        Scheda scheda = new Scheda(new SchedaSintesi(UUID.randomUUID(), attore.accountId(), tipo, trimestre, adesso,</span>
-                VersioneScheda.PRIMO_INVIO), anagrafica, dati);
-<span class="fc" id="L107">        archivio.registra(scheda);</span>
-<span class="fc" id="L108">        segnali.scheda(scheda.sintesi().id(), attore.accountId());</span>
-<span class="fc bfc" id="L109" title="All 2 branches covered.">        if (tipo == TipoScheda.OPERATORE) {</span>
-<span class="fc" id="L110">            avviso.seCompleto(trimestre);</span>
+<span class="fc" id="L120">        TipoScheda tipo = RegoleAccessoMonitoraggio.verificaCompilatore(attore);</span>
+<span class="fc" id="L121">        Instant adesso = orologio.instant();</span>
+<span class="fc bfc" id="L122" title="All 2 branches covered.">        if (trimestre.equals(calendario.ultimoConcluso())) {</span>
+<span class="fc" id="L123">            calendario.compilabile(trimestre);</span>
+        } else {
+<span class="fc" id="L125">            verificaPrimoInvio(trimestre, finestre.bloccaPerRettifica(tipo), adesso);</span>
         }
-<span class="fc" id="L112">        return scheda;</span>
+<span class="fc" id="L127">        DatiScheda dati = RegoleScheda.verifica(tipo, ricevuti, calendario.oggi());</span>
+<span class="fc bfc" id="L128" title="All 2 branches covered.">        Anagrafica anagrafica = tipo == TipoScheda.OPERATORE ? anagraficaCompleta(attore.accountId()) : null;</span>
+<span class="fc" id="L129">        Scheda scheda = new Scheda(new SchedaSintesi(UUID.randomUUID(), attore.accountId(), tipo, trimestre, adesso,</span>
+                VersioneScheda.PRIMO_INVIO), anagrafica, dati);
+<span class="fc" id="L131">        archivio.registra(scheda);</span>
+<span class="fc" id="L132">        segnali.scheda(scheda.sintesi().id(), attore.accountId());</span>
+<span class="fc bfc" id="L133" title="All 2 branches covered.">        if (tipo == TipoScheda.OPERATORE) {</span>
+<span class="fc" id="L134">            avviso.seCompleto(trimestre);</span>
+        }
+<span class="fc" id="L136">        return scheda;</span>
     }
 
     /**
@@ -129,42 +153,38 @@ public class CompilazioneSchede {
      */
     @Transactional
     public Scheda rettifica(IdentitaAutenticata attore, UUID schedaId, Integer versioneAttesa, DatiRicevuti ricevuti) {
-<span class="fc" id="L132">        TipoScheda tipo = RegoleAccessoMonitoraggio.verificaCompilatore(attore);</span>
-<span class="fc bfc" id="L133" title="All 2 branches covered.">        if (versioneAttesa == null) {</span>
-<span class="fc" id="L134">            throw new DatiSchedaNonValidiException(</span>
-<span class="fc" id="L135">                    Map.of(&quot;versione&quot;, &quot;Indica la versione della scheda che stai rettificando.&quot;));</span>
+<span class="fc" id="L156">        TipoScheda tipo = RegoleAccessoMonitoraggio.verificaCompilatore(attore);</span>
+<span class="fc bfc" id="L157" title="All 2 branches covered.">        if (versioneAttesa == null) {</span>
+<span class="fc" id="L158">            throw new DatiSchedaNonValidiException(</span>
+<span class="fc" id="L159">                    Map.of(&quot;versione&quot;, &quot;Indica la versione della scheda che stai rettificando.&quot;));</span>
         }
-<span class="fc" id="L137">        Optional&lt;SchedaSintesi&gt; bloccata = archivio.bloccaPerRettifica(schedaId);</span>
-<span class="fc" id="L138">        RegoleAccessoMonitoraggio.verificaRettifica(attore, bloccata.map(SchedaSintesi::autoreId).orElse(null));</span>
-<span class="fc" id="L139">        SchedaSintesi sintesi = bloccata.orElseThrow();</span>
-<span class="fc" id="L140">        Instant adesso = orologio.instant();</span>
-<span class="fc" id="L141">        finestre.bloccaPerRettifica(tipo).verifica(adesso, tipo);</span>
-<span class="fc bfc" id="L142" title="All 2 branches covered.">        if (sintesi.versione().numero() != versioneAttesa) {</span>
-<span class="fc" id="L143">            throw new ConflittoMonitoraggioException(</span>
+<span class="fc" id="L161">        Optional&lt;SchedaSintesi&gt; bloccata = archivio.bloccaPerRettifica(schedaId);</span>
+<span class="fc" id="L162">        RegoleAccessoMonitoraggio.verificaRettifica(attore, bloccata.map(SchedaSintesi::autoreId).orElse(null));</span>
+<span class="fc" id="L163">        SchedaSintesi sintesi = bloccata.orElseThrow();</span>
+<span class="fc" id="L164">        Instant adesso = orologio.instant();</span>
+<span class="fc" id="L165">        finestre.bloccaPerRettifica(tipo).verifica(adesso, tipo);</span>
+<span class="fc bfc" id="L166" title="All 2 branches covered.">        if (sintesi.versione().numero() != versioneAttesa) {</span>
+<span class="fc" id="L167">            throw new ConflittoMonitoraggioException(</span>
                     &quot;La scheda è stata rettificata dopo che l'hai aperta: riaprila per vedere i dati in vigore.&quot;);
         }
-<span class="fc" id="L146">        archivio.rettifica(schedaId, RegoleScheda.verifica(tipo, ricevuti, oggi(adesso)), adesso);</span>
-<span class="fc" id="L147">        segnali.scheda(schedaId, sintesi.autoreId());</span>
-<span class="fc" id="L148">        return archivio.cerca(schedaId).orElseThrow();</span>
-    }
-
-    private static LocalDate oggi(Instant adesso) {
-<span class="fc" id="L152">        return LocalDate.ofInstant(adesso, OraDiRoma.FUSO);</span>
+<span class="fc" id="L170">        archivio.rettifica(schedaId, RegoleScheda.verifica(tipo, ricevuti, calendario.oggi()), adesso);</span>
+<span class="fc" id="L171">        segnali.scheda(schedaId, sintesi.autoreId());</span>
+<span class="fc" id="L172">        return archivio.cerca(schedaId).orElseThrow();</span>
     }
 
     private Anagrafica anagraficaDelProfilo(UUID operatoreId) {
-<span class="fc" id="L156">        return anagrafiche.anagrafica(operatoreId)</span>
-<span class="fc" id="L157">                .map(registrata -&gt; new Anagrafica(registrata.nome(), registrata.cognome(), registrata.codiceFiscale()))</span>
-<span class="pc" id="L158">                .orElseThrow(() -&gt; new IllegalStateException(&quot;Operatore senza profilo&quot;));</span>
+<span class="fc" id="L176">        return anagrafiche.anagrafica(operatoreId)</span>
+<span class="fc" id="L177">                .map(registrata -&gt; new Anagrafica(registrata.nome(), registrata.cognome(), registrata.codiceFiscale()))</span>
+<span class="pc" id="L178">                .orElseThrow(() -&gt; new IllegalStateException(&quot;Operatore senza profilo&quot;));</span>
     }
 
     private Anagrafica anagraficaCompleta(UUID operatoreId) {
-<span class="fc" id="L162">        Anagrafica anagrafica = anagraficaDelProfilo(operatoreId);</span>
-<span class="pc bpc" id="L163" title="1 of 4 branches missed.">        if (anagrafica.codiceFiscale() == null || anagrafica.codiceFiscale().isBlank()) {</span>
-<span class="fc" id="L164">            throw new ConflittoMonitoraggioException(</span>
+<span class="fc" id="L182">        Anagrafica anagrafica = anagraficaDelProfilo(operatoreId);</span>
+<span class="pc bpc" id="L183" title="1 of 4 branches missed.">        if (anagrafica.codiceFiscale() == null || anagrafica.codiceFiscale().isBlank()) {</span>
+<span class="fc" id="L184">            throw new ConflittoMonitoraggioException(</span>
                     &quot;Il tuo profilo non ha il codice fiscale: chiedi al Banco di aggiungerlo, poi invia la scheda.&quot;);
         }
-<span class="fc" id="L167">        return anagrafica;</span>
+<span class="fc" id="L187">        return anagrafica;</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

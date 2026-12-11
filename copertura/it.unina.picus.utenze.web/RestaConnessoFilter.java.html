@@ -126,7 +126,7 @@ class RestaConnessoFilter extends OncePerRequestFilter implements RestaConnesso 
 <span class="fc" id="L126">            return;</span>
         }
         try {
-<span class="pc bpc" id="L129" title="1 of 2 branches missed.">            if (sessione.getAttribute(DISPOSITIVO) instanceof UUID dispositivo</span>
+<span class="fc bfc" id="L129" title="All 2 branches covered.">            if (sessione.getAttribute(DISPOSITIVO) instanceof UUID dispositivo</span>
 <span class="fc bfc" id="L130" title="All 2 branches covered.">                    &amp;&amp; !accessi.connesso(dispositivo, principale.accountId())</span>
 <span class="fc" id="L131">                    &amp;&amp; utenze.verificaAccountSessione(principale.accountId(), principale.versioneCredenziali())</span>
 <span class="fc bfc" id="L132" title="All 2 branches covered.">                            .isPresent()) {</span>

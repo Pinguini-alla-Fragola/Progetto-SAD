@@ -56,7 +56,7 @@ class SchedeController {
     @GetMapping(&quot;/modulo&quot;)
     ModuloJson modulo(IdentitaAutenticata attore, @RequestParam(required = false) Integer anno,
             @RequestParam(required = false) Integer trimestre) {
-<span class="pc bpc" id="L59" title="3 of 4 branches missed.">        Trimestre scelto = anno == null &amp;&amp; trimestre == null ? null : Trimestre.leggi(anno, trimestre);</span>
+<span class="pc bpc" id="L59" title="1 of 4 branches missed.">        Trimestre scelto = anno == null &amp;&amp; trimestre == null ? null : Trimestre.leggi(anno, trimestre);</span>
 <span class="fc" id="L60">        return ModuloJson.da(compilazione.modulo(attore, scelto));</span>
     }
 

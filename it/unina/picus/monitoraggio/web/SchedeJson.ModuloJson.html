@@ -62,7 +62,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
-<li><a href="#%3Cinit%3E(it.unina.picus.monitoraggio.interno.dominio.TipoScheda,it.unina.picus.monitoraggio.interno.dominio.Trimestre,it.unina.picus.monitoraggio.web.DatiSchedaJson.AnagraficaJson,it.unina.picus.monitoraggio.web.DatiSchedaJson.InquadramentoJson,it.unina.picus.monitoraggio.web.SchedeJson.SchedaJson,it.unina.picus.monitoraggio.web.DisponibilitaRettificaJson,it.unina.picus.monitoraggio.interno.dominio.Trimestre,it.unina.picus.monitoraggio.interno.dominio.Trimestre)" tabindex="0">ModuloJson(TipoScheda, Trimestre, DatiSchedaJson.AnagraficaJson, DatiSchedaJson.InquadramentoJson, SchedeJson.SchedaJson, DisponibilitaRettificaJson, Trimestre, Trimestre)</a></li>
+<li><a href="#%3Cinit%3E(it.unina.picus.monitoraggio.interno.dominio.TipoScheda,it.unina.picus.monitoraggio.interno.dominio.Trimestre,it.unina.picus.monitoraggio.web.DatiSchedaJson.AnagraficaJson,it.unina.picus.monitoraggio.web.DatiSchedaJson.InquadramentoJson,it.unina.picus.monitoraggio.web.SchedeJson.SchedaJson,it.unina.picus.monitoraggio.web.DisponibilitaRettificaJson,it.unina.picus.monitoraggio.interno.dominio.Trimestre,it.unina.picus.monitoraggio.interno.dominio.Trimestre,java.util.List)" tabindex="0">ModuloJson(TipoScheda, Trimestre, DatiSchedaJson.AnagraficaJson, DatiSchedaJson.InquadramentoJson, SchedeJson.SchedaJson, DisponibilitaRettificaJson, Trimestre, Trimestre, List)</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
@@ -77,8 +77,9 @@ loadScripts(document, 'script');</script>
 <li><a href="#inquadramento()" tabindex="0">inquadramento()</a></li>
 <li><a href="#inviata()" tabindex="0">inviata()</a></li>
 <li><a href="#rettifica()" tabindex="0">rettifica()</a></li>
-<li><a href="#primo()" tabindex="0">primo()</a></li>
 <li><a href="#ultimoConcluso()" tabindex="0">ultimoConcluso()</a></li>
+<li><a href="#primo()" tabindex="0">primo()</a></li>
+<li><a href="#inviati()" tabindex="0">inviati()</a></li>
 </ol>
 </li>
 </ol>
@@ -102,8 +103,9 @@ loadScripts(document, 'script');</script>
 <dd><code><span id="param-inquadramento">inquadramento</span></code> - inquadramento da proporre; <code>null</code> per le OPT e al primo invio</dd>
 <dd><code><span id="param-inviata">inviata</span></code> - scheda già inviata; <code>null</code> se manca</dd>
 <dd><code><span id="param-rettifica">rettifica</span></code> - se ora le schede inviate si possono rettificare</dd>
-<dd><code><span id="param-primo">primo</span></code> - primo trimestre che si può inviare</dd>
-<dd><code><span id="param-ultimoConcluso">ultimoConcluso</span></code> - trimestre concluso più recente, l'ultimo che si può inviare</dd>
+<dd><code><span id="param-ultimoConcluso">ultimoConcluso</span></code> - trimestre concluso più recente, il solo che si invia per la prima volta fuori dalle rettifiche</dd>
+<dd><code><span id="param-primo">primo</span></code> - primo trimestre rendicontabile: con le rettifiche aperte si recuperano i trimestri da qui in poi</dd>
+<dd><code><span id="param-inviati">inviati</span></code> - trimestri di cui l'account ha già inviato la scheda, dal più recente</dd>
 </dl>
 <dl class="notes">
 <dt>Enclosing class:</dt>
@@ -111,7 +113,7 @@ loadScripts(document, 'script');</script>
 </dl>
 <hr>
 <div class="horizontal-scroll">
-<div class="type-signature"><span class="modifiers">static record </span><span class="element-name type-name-label">SchedeJson.ModuloJson</span>(<a href="../interno/dominio/TipoScheda.html" title="enum class in it.unina.picus.monitoraggio.interno.dominio">TipoScheda</a>&nbsp;tipo, <a href="../interno/dominio/Trimestre.html" title="class in it.unina.picus.monitoraggio.interno.dominio">Trimestre</a>&nbsp;trimestre, <a href="DatiSchedaJson.AnagraficaJson.html" title="class in it.unina.picus.monitoraggio.web">DatiSchedaJson.AnagraficaJson</a>&nbsp;anagrafica, <a href="DatiSchedaJson.InquadramentoJson.html" title="class in it.unina.picus.monitoraggio.web">DatiSchedaJson.InquadramentoJson</a>&nbsp;inquadramento, <a href="SchedeJson.SchedaJson.html" title="class in it.unina.picus.monitoraggio.web">SchedeJson.SchedaJson</a>&nbsp;inviata, <a href="DisponibilitaRettificaJson.html" title="class in it.unina.picus.monitoraggio.web">DisponibilitaRettificaJson</a>&nbsp;rettifica, <a href="../interno/dominio/Trimestre.html" title="class in it.unina.picus.monitoraggio.interno.dominio">Trimestre</a>&nbsp;primo, <a href="../interno/dominio/Trimestre.html" title="class in it.unina.picus.monitoraggio.interno.dominio">Trimestre</a>&nbsp;ultimoConcluso)
+<div class="type-signature"><span class="modifiers">static record </span><span class="element-name type-name-label">SchedeJson.ModuloJson</span>(<a href="../interno/dominio/TipoScheda.html" title="enum class in it.unina.picus.monitoraggio.interno.dominio">TipoScheda</a>&nbsp;tipo, <a href="../interno/dominio/Trimestre.html" title="class in it.unina.picus.monitoraggio.interno.dominio">Trimestre</a>&nbsp;trimestre, <a href="DatiSchedaJson.AnagraficaJson.html" title="class in it.unina.picus.monitoraggio.web">DatiSchedaJson.AnagraficaJson</a>&nbsp;anagrafica, <a href="DatiSchedaJson.InquadramentoJson.html" title="class in it.unina.picus.monitoraggio.web">DatiSchedaJson.InquadramentoJson</a>&nbsp;inquadramento, <a href="SchedeJson.SchedaJson.html" title="class in it.unina.picus.monitoraggio.web">SchedeJson.SchedaJson</a>&nbsp;inviata, <a href="DisponibilitaRettificaJson.html" title="class in it.unina.picus.monitoraggio.web">DisponibilitaRettificaJson</a>&nbsp;rettifica, <a href="../interno/dominio/Trimestre.html" title="class in it.unina.picus.monitoraggio.interno.dominio">Trimestre</a>&nbsp;ultimoConcluso, <a href="../interno/dominio/Trimestre.html" title="class in it.unina.picus.monitoraggio.interno.dominio">Trimestre</a>&nbsp;primo, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="../interno/dominio/Trimestre.html" title="class in it.unina.picus.monitoraggio.interno.dominio">Trimestre</a>&gt;&nbsp;inviati)
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Record.html" title="class or interface in java.lang" class="external-link">Record</a></span></div>
 <div class="block">Modulo della scheda di un trimestre.</div>
 </div>
@@ -126,14 +128,15 @@ loadScripts(document, 'script');</script>
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Constructor</div>
 <div class="table-header col-last">Description</div>
-<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.monitoraggio.interno.dominio.TipoScheda,it.unina.picus.monitoraggio.interno.dominio.Trimestre,it.unina.picus.monitoraggio.web.DatiSchedaJson.AnagraficaJson,it.unina.picus.monitoraggio.web.DatiSchedaJson.InquadramentoJson,it.unina.picus.monitoraggio.web.SchedeJson.SchedaJson,it.unina.picus.monitoraggio.web.DisponibilitaRettificaJson,it.unina.picus.monitoraggio.interno.dominio.Trimestre,it.unina.picus.monitoraggio.interno.dominio.Trimestre)" class="member-name-link">ModuloJson</a><wbr>(<a href="../interno/dominio/TipoScheda.html" title="enum class in it.unina.picus.monitoraggio.interno.dominio">TipoScheda</a>&nbsp;tipo,
+<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.monitoraggio.interno.dominio.TipoScheda,it.unina.picus.monitoraggio.interno.dominio.Trimestre,it.unina.picus.monitoraggio.web.DatiSchedaJson.AnagraficaJson,it.unina.picus.monitoraggio.web.DatiSchedaJson.InquadramentoJson,it.unina.picus.monitoraggio.web.SchedeJson.SchedaJson,it.unina.picus.monitoraggio.web.DisponibilitaRettificaJson,it.unina.picus.monitoraggio.interno.dominio.Trimestre,it.unina.picus.monitoraggio.interno.dominio.Trimestre,java.util.List)" class="member-name-link">ModuloJson</a><wbr>(<a href="../interno/dominio/TipoScheda.html" title="enum class in it.unina.picus.monitoraggio.interno.dominio">TipoScheda</a>&nbsp;tipo,
  <a href="../interno/dominio/Trimestre.html" title="class in it.unina.picus.monitoraggio.interno.dominio">Trimestre</a>&nbsp;trimestre,
  <a href="DatiSchedaJson.AnagraficaJson.html" title="class in it.unina.picus.monitoraggio.web">DatiSchedaJson.AnagraficaJson</a>&nbsp;anagrafica,
  <a href="DatiSchedaJson.InquadramentoJson.html" title="class in it.unina.picus.monitoraggio.web">DatiSchedaJson.InquadramentoJson</a>&nbsp;inquadramento,
  <a href="SchedeJson.SchedaJson.html" title="class in it.unina.picus.monitoraggio.web">SchedeJson.SchedaJson</a>&nbsp;inviata,
  <a href="DisponibilitaRettificaJson.html" title="class in it.unina.picus.monitoraggio.web">DisponibilitaRettificaJson</a>&nbsp;rettifica,
+ <a href="../interno/dominio/Trimestre.html" title="class in it.unina.picus.monitoraggio.interno.dominio">Trimestre</a>&nbsp;ultimoConcluso,
  <a href="../interno/dominio/Trimestre.html" title="class in it.unina.picus.monitoraggio.interno.dominio">Trimestre</a>&nbsp;primo,
- <a href="../interno/dominio/Trimestre.html" title="class in it.unina.picus.monitoraggio.interno.dominio">Trimestre</a>&nbsp;ultimoConcluso)</code></div>
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="../interno/dominio/Trimestre.html" title="class in it.unina.picus.monitoraggio.interno.dominio">Trimestre</a>&gt;&nbsp;inviati)</code></div>
 <div class="col-last even-row-color">
 <div class="block">Creates an instance of a <code>ModuloJson</code> record class.</div>
 </div>
@@ -179,34 +182,39 @@ loadScripts(document, 'script');</script>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns the value of the <a href="#param-inviata"><code>inviata</code></a> record component.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../interno/dominio/Trimestre.html" title="class in it.unina.picus.monitoraggio.interno.dominio">Trimestre</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#primo()" class="member-name-link">primo</a>()</code></div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="../interno/dominio/Trimestre.html" title="class in it.unina.picus.monitoraggio.interno.dominio">Trimestre</a>&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#inviati()" class="member-name-link">inviati</a>()</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Returns the value of the <a href="#param-primo"><code>primo</code></a> record component.</div>
-</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="DisponibilitaRettificaJson.html" title="class in it.unina.picus.monitoraggio.web">DisponibilitaRettificaJson</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#rettifica()" class="member-name-link">rettifica</a>()</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Returns the value of the <a href="#param-rettifica"><code>rettifica</code></a> record component.</div>
-</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../interno/dominio/TipoScheda.html" title="enum class in it.unina.picus.monitoraggio.interno.dominio">TipoScheda</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#tipo()" class="member-name-link">tipo</a>()</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Returns the value of the <a href="#param-tipo"><code>tipo</code></a> record component.</div>
-</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#toString()" class="member-name-link">toString</a>()</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Returns a string representation of this record class.</div>
-</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../interno/dominio/Trimestre.html" title="class in it.unina.picus.monitoraggio.interno.dominio">Trimestre</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#trimestre()" class="member-name-link">trimestre</a>()</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Returns the value of the <a href="#param-trimestre"><code>trimestre</code></a> record component.</div>
+<div class="block">Returns the value of the <a href="#param-inviati"><code>inviati</code></a> record component.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../interno/dominio/Trimestre.html" title="class in it.unina.picus.monitoraggio.interno.dominio">Trimestre</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#ultimoConcluso()" class="member-name-link">ultimoConcluso</a>()</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#primo()" class="member-name-link">primo</a>()</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Returns the value of the <a href="#param-primo"><code>primo</code></a> record component.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="DisponibilitaRettificaJson.html" title="class in it.unina.picus.monitoraggio.web">DisponibilitaRettificaJson</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#rettifica()" class="member-name-link">rettifica</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Returns the value of the <a href="#param-rettifica"><code>rettifica</code></a> record component.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../interno/dominio/TipoScheda.html" title="enum class in it.unina.picus.monitoraggio.interno.dominio">TipoScheda</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#tipo()" class="member-name-link">tipo</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Returns the value of the <a href="#param-tipo"><code>tipo</code></a> record component.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#toString()" class="member-name-link">toString</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Returns a string representation of this record class.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../interno/dominio/Trimestre.html" title="class in it.unina.picus.monitoraggio.interno.dominio">Trimestre</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#trimestre()" class="member-name-link">trimestre</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Returns the value of the <a href="#param-trimestre"><code>trimestre</code></a> record component.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../interno/dominio/Trimestre.html" title="class in it.unina.picus.monitoraggio.interno.dominio">Trimestre</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#ultimoConcluso()" class="member-name-link">ultimoConcluso</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns the value of the <a href="#param-ultimoConcluso"><code>ultimoConcluso</code></a> record component.</div>
 </div>
 </div>
@@ -227,7 +235,7 @@ loadScripts(document, 'script');</script>
 <h2>Constructor Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="&lt;init&gt;(it.unina.picus.monitoraggio.interno.dominio.TipoScheda,it.unina.picus.monitoraggio.interno.dominio.Trimestre,it.unina.picus.monitoraggio.web.DatiSchedaJson.AnagraficaJson,it.unina.picus.monitoraggio.web.DatiSchedaJson.InquadramentoJson,it.unina.picus.monitoraggio.web.SchedeJson.SchedaJson,it.unina.picus.monitoraggio.web.DisponibilitaRettificaJson,it.unina.picus.monitoraggio.interno.dominio.Trimestre,it.unina.picus.monitoraggio.interno.dominio.Trimestre)">
+<section class="detail" id="&lt;init&gt;(it.unina.picus.monitoraggio.interno.dominio.TipoScheda,it.unina.picus.monitoraggio.interno.dominio.Trimestre,it.unina.picus.monitoraggio.web.DatiSchedaJson.AnagraficaJson,it.unina.picus.monitoraggio.web.DatiSchedaJson.InquadramentoJson,it.unina.picus.monitoraggio.web.SchedeJson.SchedaJson,it.unina.picus.monitoraggio.web.DisponibilitaRettificaJson,it.unina.picus.monitoraggio.interno.dominio.Trimestre,it.unina.picus.monitoraggio.interno.dominio.Trimestre,java.util.List)">
 <h3>ModuloJson</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="element-name">ModuloJson</span><wbr><span class="parameters">(<a href="../interno/dominio/TipoScheda.html" title="enum class in it.unina.picus.monitoraggio.interno.dominio">TipoScheda</a>&nbsp;tipo,
@@ -236,8 +244,9 @@ loadScripts(document, 'script');</script>
  <a href="DatiSchedaJson.InquadramentoJson.html" title="class in it.unina.picus.monitoraggio.web">DatiSchedaJson.InquadramentoJson</a>&nbsp;inquadramento,
  <a href="SchedeJson.SchedaJson.html" title="class in it.unina.picus.monitoraggio.web">SchedeJson.SchedaJson</a>&nbsp;inviata,
  <a href="DisponibilitaRettificaJson.html" title="class in it.unina.picus.monitoraggio.web">DisponibilitaRettificaJson</a>&nbsp;rettifica,
+ <a href="../interno/dominio/Trimestre.html" title="class in it.unina.picus.monitoraggio.interno.dominio">Trimestre</a>&nbsp;ultimoConcluso,
  <a href="../interno/dominio/Trimestre.html" title="class in it.unina.picus.monitoraggio.interno.dominio">Trimestre</a>&nbsp;primo,
- <a href="../interno/dominio/Trimestre.html" title="class in it.unina.picus.monitoraggio.interno.dominio">Trimestre</a>&nbsp;ultimoConcluso)</span></div>
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="../interno/dominio/Trimestre.html" title="class in it.unina.picus.monitoraggio.interno.dominio">Trimestre</a>&gt;&nbsp;inviati)</span></div>
 <div class="block">Creates an instance of a <code>ModuloJson</code> record class.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
@@ -247,8 +256,9 @@ loadScripts(document, 'script');</script>
 <dd><code>inquadramento</code> - the value for the <a href="#param-inquadramento"><code>inquadramento</code></a> record component</dd>
 <dd><code>inviata</code> - the value for the <a href="#param-inviata"><code>inviata</code></a> record component</dd>
 <dd><code>rettifica</code> - the value for the <a href="#param-rettifica"><code>rettifica</code></a> record component</dd>
-<dd><code>primo</code> - the value for the <a href="#param-primo"><code>primo</code></a> record component</dd>
 <dd><code>ultimoConcluso</code> - the value for the <a href="#param-ultimoConcluso"><code>ultimoConcluso</code></a> record component</dd>
+<dd><code>primo</code> - the value for the <a href="#param-primo"><code>primo</code></a> record component</dd>
+<dd><code>inviati</code> - the value for the <a href="#param-inviati"><code>inviati</code></a> record component</dd>
 </dl>
 </div>
 </section>
@@ -395,6 +405,19 @@ loadScripts(document, 'script');</script>
 </section>
 </li>
 <li>
+<section class="detail" id="ultimoConcluso()">
+<h3>ultimoConcluso</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="../interno/dominio/Trimestre.html" title="class in it.unina.picus.monitoraggio.interno.dominio">Trimestre</a></span>&nbsp;<span class="element-name">ultimoConcluso</span>()</div>
+<div class="block">Returns the value of the <a href="#param-ultimoConcluso"><code>ultimoConcluso</code></a> record component.</div>
+<dl class="notes">
+<dt>Returns:</dt>
+<dd>the value of the <a href="#param-ultimoConcluso"><code>ultimoConcluso</code></a> record component</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
 <section class="detail" id="primo()">
 <h3>primo</h3>
 <div class="horizontal-scroll">
@@ -408,14 +431,14 @@ loadScripts(document, 'script');</script>
 </section>
 </li>
 <li>
-<section class="detail" id="ultimoConcluso()">
-<h3>ultimoConcluso</h3>
+<section class="detail" id="inviati()">
+<h3>inviati</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="../interno/dominio/Trimestre.html" title="class in it.unina.picus.monitoraggio.interno.dominio">Trimestre</a></span>&nbsp;<span class="element-name">ultimoConcluso</span>()</div>
-<div class="block">Returns the value of the <a href="#param-ultimoConcluso"><code>ultimoConcluso</code></a> record component.</div>
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="../interno/dominio/Trimestre.html" title="class in it.unina.picus.monitoraggio.interno.dominio">Trimestre</a>&gt;</span>&nbsp;<span class="element-name">inviati</span>()</div>
+<div class="block">Returns the value of the <a href="#param-inviati"><code>inviati</code></a> record component.</div>
 <dl class="notes">
 <dt>Returns:</dt>
-<dd>the value of the <a href="#param-ultimoConcluso"><code>ultimoConcluso</code></a> record component</dd>
+<dd>the value of the <a href="#param-inviati"><code>inviati</code></a> record component</dd>
 </dl>
 </div>
 </section>

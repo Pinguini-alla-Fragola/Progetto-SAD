@@ -100,17 +100,19 @@ final class SchedeJson {
      * @param inquadramento inquadramento da proporre; {@code null} per le OPT e al primo invio
      * @param inviata scheda già inviata; {@code null} se manca
      * @param rettifica se ora le schede inviate si possono rettificare
-     * @param primo primo trimestre che si può inviare
-     * @param ultimoConcluso trimestre concluso più recente, l'ultimo che si può inviare
+     * @param ultimoConcluso trimestre concluso più recente, il solo che si invia per la prima volta fuori dalle rettifiche
+     * @param primo primo trimestre rendicontabile: con le rettifiche aperte si recuperano i trimestri da qui in poi
+     * @param inviati trimestri di cui l'account ha già inviato la scheda, dal più recente
      */
-<span class="fc" id="L106">    record ModuloJson(TipoScheda tipo, Trimestre trimestre, AnagraficaJson anagrafica, InquadramentoJson inquadramento,</span>
-            SchedaJson inviata, DisponibilitaRettificaJson rettifica, Trimestre primo, Trimestre ultimoConcluso) {
+<span class="fc" id="L107">    record ModuloJson(TipoScheda tipo, Trimestre trimestre, AnagraficaJson anagrafica, InquadramentoJson inquadramento,</span>
+            SchedaJson inviata, DisponibilitaRettificaJson rettifica, Trimestre ultimoConcluso, Trimestre primo,
+            List&lt;Trimestre&gt; inviati) {
 
         static ModuloJson da(ModuloScheda modulo) {
-<span class="fc" id="L110">            return new ModuloJson(modulo.tipo(), modulo.trimestre(), AnagraficaJson.da(modulo.anagrafica()),</span>
-<span class="fc" id="L111">                    InquadramentoJson.da(modulo.inquadramento()),</span>
-<span class="fc" id="L112">                    SchedaJson.da(modulo.inviata()), DisponibilitaRettificaJson.da(modulo.rettifica()),</span>
-<span class="fc" id="L113">                    modulo.primo(), modulo.ultimoConcluso());</span>
+<span class="fc" id="L112">            return new ModuloJson(modulo.tipo(), modulo.trimestre(), AnagraficaJson.da(modulo.anagrafica()),</span>
+<span class="fc" id="L113">                    InquadramentoJson.da(modulo.inquadramento()),</span>
+<span class="fc" id="L114">                    SchedaJson.da(modulo.inviata()), DisponibilitaRettificaJson.da(modulo.rettifica()),</span>
+<span class="fc" id="L115">                    modulo.ultimoConcluso(), Trimestre.primo(), modulo.inviati());</span>
         }
     }
 
@@ -124,13 +126,13 @@ final class SchedeJson {
      * @param anni anni con almeno una scheda
      * @param rettifica se ora le schede inviate si possono rettificare
      */
-<span class="fc" id="L127">    record StoricoJson(List&lt;SintesiJson&gt; elementi, int pagina, int dimensione, long totale, List&lt;Integer&gt; anni,</span>
+<span class="fc" id="L129">    record StoricoJson(List&lt;SintesiJson&gt; elementi, int pagina, int dimensione, long totale, List&lt;Integer&gt; anni,</span>
             DisponibilitaRettificaJson rettifica) {
 
         static StoricoJson da(StoricoSchede storico) {
-<span class="fc" id="L131">            return new StoricoJson(storico.schede().elementi().stream().map(SintesiJson::da).toList(),</span>
-<span class="fc" id="L132">                    storico.schede().pagina(), storico.schede().dimensione(), storico.schede().totale(), storico.anni(),</span>
-<span class="fc" id="L133">                    DisponibilitaRettificaJson.da(storico.rettifica()));</span>
+<span class="fc" id="L133">            return new StoricoJson(storico.schede().elementi().stream().map(SintesiJson::da).toList(),</span>
+<span class="fc" id="L134">                    storico.schede().pagina(), storico.schede().dimensione(), storico.schede().totale(), storico.anni(),</span>
+<span class="fc" id="L135">                    DisponibilitaRettificaJson.da(storico.rettifica()));</span>
         }
     }
 }

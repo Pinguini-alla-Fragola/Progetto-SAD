@@ -48,14 +48,16 @@ class RegoleHttpUtenze implements RegoleHttpModulo {
 <span class="fc" id="L48">                .requestMatchers(&quot;/api/utenze/rubrica&quot;, &quot;/api/utenze/account&quot;).hasRole(&quot;BANCO&quot;)</span>
                 // Tema dell'interfaccia: ogni account legge e cambia solo il proprio
 <span class="fc" id="L50">                .requestMatchers(&quot;/api/account/tema&quot;).hasAnyRole(&quot;BANCO&quot;, &quot;OPT&quot;, &quot;OPERATORE&quot;)</span>
+                // Notifiche dell'app sul dispositivo connesso della sessione
+<span class="fc" id="L52">                .requestMatchers(&quot;/api/account/dispositivo/notifiche&quot;).hasAnyRole(&quot;BANCO&quot;, &quot;OPT&quot;, &quot;OPERATORE&quot;)</span>
                 // Manuale e informative del menu Aiuto: solo lettura, per ogni ruolo
-<span class="fc" id="L52">                .requestMatchers(HttpMethod.GET, &quot;/aiuto/*&quot;).hasAnyRole(&quot;BANCO&quot;, &quot;OPT&quot;, &quot;OPERATORE&quot;)</span>
+<span class="fc" id="L54">                .requestMatchers(HttpMethod.GET, &quot;/aiuto/*&quot;).hasAnyRole(&quot;BANCO&quot;, &quot;OPT&quot;, &quot;OPERATORE&quot;)</span>
                 // Profilo dell'OPT autenticata: sede, referente e foto
-<span class="fc" id="L54">                .requestMatchers(&quot;/api/opt/profilo&quot;, &quot;/api/opt/profilo/**&quot;).hasRole(&quot;OPT&quot;)</span>
+<span class="fc" id="L56">                .requestMatchers(&quot;/api/opt/profilo&quot;, &quot;/api/opt/profilo/**&quot;).hasRole(&quot;OPT&quot;)</span>
                 // Profilo dell'operatore autenticato: nome e cognome
-<span class="fc" id="L56">                .requestMatchers(&quot;/api/operatore/profilo&quot;).hasRole(&quot;OPERATORE&quot;)</span>
-<span class="fc" id="L57">                .requestMatchers(HttpMethod.GET, &quot;/api/erogatori/opt/posizioni&quot;).hasRole(&quot;BANCO&quot;)</span>
-<span class="fc" id="L58">                .requestMatchers(HttpMethod.GET, &quot;/api/erogatori/opt/*/foto&quot;).hasAnyRole(&quot;OPT&quot;, &quot;BANCO&quot;);</span>
-<span class="fc" id="L59">    }</span>
+<span class="fc" id="L58">                .requestMatchers(&quot;/api/operatore/profilo&quot;).hasRole(&quot;OPERATORE&quot;)</span>
+<span class="fc" id="L59">                .requestMatchers(HttpMethod.GET, &quot;/api/erogatori/opt/posizioni&quot;).hasRole(&quot;BANCO&quot;)</span>
+<span class="fc" id="L60">                .requestMatchers(HttpMethod.GET, &quot;/api/erogatori/opt/*/foto&quot;).hasAnyRole(&quot;OPT&quot;, &quot;BANCO&quot;);</span>
+<span class="fc" id="L61">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

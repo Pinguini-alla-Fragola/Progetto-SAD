@@ -79,31 +79,32 @@ class ServizioSollecitoLettura implements SollecitoLettura {
 <span class="fc" id="L79">        codaEmail.rimettiInCodaNonConfermati(comunicazioneId, destinatariOra, istante);</span>
 <span class="pc bpc" id="L80" title="1 of 2 branches missed.">        if (sollecitati &gt; 0) {</span>
 <span class="fc" id="L81">            eventi.publishEvent(new AvvisiEmailAccodati(comunicazioneId));</span>
+<span class="fc" id="L82">            eventi.publishEvent(NotificheRegistrate.EVENTO);</span>
         }
-<span class="fc" id="L83">        return sollecitati;</span>
+<span class="fc" id="L84">        return sollecitati;</span>
     }
 
     /** Gli elementi si contano prima di convertirli: oltre il limite non se ne converte nessuno. */
     private static Set&lt;UUID&gt; leggi(List&lt;String&gt; valori) {
-<span class="fc bfc" id="L88" title="All 2 branches covered.">        if (valori.size() &gt; RegolaDestinatari.MASSIMO_GRUPPO) {</span>
-<span class="fc" id="L89">            throw new DatiComunicazioneNonValidiException(Map.of(CAMPO_DESTINATARI, MESSAGGIO_TROPPI));</span>
+<span class="fc bfc" id="L89" title="All 2 branches covered.">        if (valori.size() &gt; RegolaDestinatari.MASSIMO_GRUPPO) {</span>
+<span class="fc" id="L90">            throw new DatiComunicazioneNonValidiException(Map.of(CAMPO_DESTINATARI, MESSAGGIO_TROPPI));</span>
         }
-<span class="fc" id="L91">        Set&lt;UUID&gt; account = new HashSet&lt;&gt;();</span>
-<span class="fc bfc" id="L92" title="All 2 branches covered.">        for (String valore : valori) {</span>
-<span class="fc" id="L93">            account.add(identificativo(valore));</span>
-<span class="fc" id="L94">        }</span>
-<span class="fc" id="L95">        return Set.copyOf(account);</span>
+<span class="fc" id="L92">        Set&lt;UUID&gt; account = new HashSet&lt;&gt;();</span>
+<span class="fc bfc" id="L93" title="All 2 branches covered.">        for (String valore : valori) {</span>
+<span class="fc" id="L94">            account.add(identificativo(valore));</span>
+<span class="fc" id="L95">        }</span>
+<span class="fc" id="L96">        return Set.copyOf(account);</span>
     }
 
     private static UUID identificativo(String valore) {
         try {
-<span class="fc bfc" id="L100" title="All 2 branches covered.">            if (valore != null) {</span>
-<span class="fc" id="L101">                return UUID.fromString(valore.strip());</span>
+<span class="fc bfc" id="L101" title="All 2 branches covered.">            if (valore != null) {</span>
+<span class="fc" id="L102">                return UUID.fromString(valore.strip());</span>
             }
-<span class="fc" id="L103">        } catch (IllegalArgumentException e) {</span>
+<span class="fc" id="L104">        } catch (IllegalArgumentException e) {</span>
             // Stesso messaggio di un valore mancante: l'errore non ripete ciò che è arrivato.
-<span class="fc" id="L105">        }</span>
-<span class="fc" id="L106">        throw new DatiComunicazioneNonValidiException(Map.of(CAMPO_DESTINATARI, MESSAGGIO_ILLEGGIBILE));</span>
+<span class="fc" id="L106">        }</span>
+<span class="fc" id="L107">        throw new DatiComunicazioneNonValidiException(Map.of(CAMPO_DESTINATARI, MESSAGGIO_ILLEGGIBILE));</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>
