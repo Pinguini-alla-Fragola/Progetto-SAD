@@ -1,0 +1,229 @@
+#!/usr/bin/env bash
+# Prova ripetibile di copia-dati.sh e riporta-dati.sh. Avvia un PostgreSQL 17 usa e getta in Docker, crea i
+# database picus e rendicontazione, applica a picus le migrazioni di PICUS (le cartelle che Flyway usa con
+# PostgreSQL, in ordine di versione) e a rendicontazione lo schema di prova del servizio, carica i dati di prova e
+# controlla copia, ritorno, avvisi del trimestre e ripetibilità. Il container si elimina alla fine, anche se la
+# prova fallisce. Uso, da qualsiasi cartella: scripts/rendicontazione/prova-dati.sh
+# PROVA_POSTGRES_IMMAGINE indica un'altra immagine di PostgreSQL (predefinita postgres:17).
+set -euo pipefail
+
+cartella=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+radice=$(cd "$cartella/../.." && pwd)
+prova="$cartella/prova"
+immagine=${PROVA_POSTGRES_IMMAGINE:-postgres:17}
+contenitore="picus-prova-rendicontazione-$$"
+
+for comando in docker psql; do
+    if ! command -v "$comando" > /dev/null 2>&1; then
+        echo "$comando non trovato: serve alla prova." >&2
+        exit 1
+    fi
+done
+
+pulisci() {
+    docker rm --force "$contenitore" > /dev/null 2>&1 || true
+}
+trap pulisci EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM HUP
+
+passo() {
+    printf '\n==> %s\n' "$1"
+}
+
+ok() {
+    printf '  ok: %s\n' "$1"
+}
+
+fallita() {
+    printf '\nProva fallita: %s\n' "$1" >&2
+    exit 1
+}
+
+# Esegue psql sul database indicato (picus, rendicontazione o postgres) e ne scarta l'output.
+sql() {
+    psql --no-psqlrc --quiet --set=ON_ERROR_STOP=1 --dbname="$base/$1" "${@:2}" > /dev/null
+}
+
+valore() {
+    psql --no-psqlrc --quiet --set=ON_ERROR_STOP=1 --tuples-only --no-align --dbname="$base/$1" --command="$2"
+}
+
+# Uso: atteso descrizione database query valore
+atteso() {
+    local ottenuto
+    ottenuto=$(valore "$2" "$3")
+    if [ "$ottenuto" != "$4" ]; then
+        fallita "$1: atteso «$4», ottenuto «$ottenuto»"
+    fi
+    ok "$1"
+}
+
+# Tutte le colonne, in ordine di chiave: un confronto che non usa gli elenchi di colonne degli script.
+contenuto() {
+    psql --no-psqlrc --quiet --set=ON_ERROR_STOP=1 --dbname="$base/$1" \
+        --command="\\copy (select * from $2 order by $3) to stdout"
+}
+
+stessi_dati() {
+    local picus servizio
+    picus=$(contenuto picus monitoraggio_schede id)
+    servizio=$(contenuto rendicontazione schede id)
+    [ "$picus" = "$servizio" ] || fallita "$1: le schede non coincidono"
+    picus=$(contenuto picus monitoraggio_finestre_rettifica tipo)
+    servizio=$(contenuto rendicontazione finestre_rettifica tipo)
+    [ "$picus" = "$servizio" ] || fallita "$1: le finestre di rettifica non coincidono"
+    ok "$1"
+}
+
+conta_avvisi_trimestre() {
+    valore picus "select count(*) from comunicazioni_avvisi_operativi
+                   where tipo in ('SCHEDE_TRIMESTRE_COMPLETE', 'SCHEDE_TRIMESTRE_RIAPERTO')"
+}
+
+passo "Avvio di $immagine nel container $contenitore"
+docker run --detach --rm --name "$contenitore" --env POSTGRES_PASSWORD=prova \
+    --publish 127.0.0.1::5432 "$immagine" > /dev/null
+porta=$(docker port "$contenitore" 5432/tcp | head -n 1)
+porta=${porta##*:}
+base="postgresql://postgres:prova@127.0.0.1:$porta"
+export PICUS_DB_URI="$base/picus"
+export RENDICONTAZIONE_DB_URI="$base/rendicontazione"
+# L'immagine inizializza il database con un server raggiungibile solo dal socket locale: la porta risponde quando
+# parte il server definitivo.
+pronto=no
+for _ in $(seq 1 60); do
+    if psql --no-psqlrc --quiet --dbname="$base/postgres" --command='select 1' > /dev/null 2>&1; then
+        pronto=si
+        break
+    fi
+    sleep 1
+done
+[ "$pronto" = si ] || fallita "PostgreSQL non risponde dopo 60 secondi"
+ok "PostgreSQL $(valore postgres 'show server_version') sulla porta $porta"
+
+passo "Database, migrazioni e dati di prova"
+sql postgres --command='create database picus' --command='create database rendicontazione'
+# Flyway legge db/migration e db/{vendor} (application.yml); db/demo serve solo al profilo demo. Le versioni si
+# ordinano come fa Flyway: V22_1 è la versione 22.1, dopo V22 e prima di V23.
+mapfile -t migrazioni < <(
+    for file in "$radice"/src/main/resources/db/migration/V*__*.sql \
+        "$radice"/src/main/resources/db/postgresql/V*__*.sql; do
+        versione=${file##*/V}
+        versione=${versione%%__*}
+        printf '%s\t%s\n' "${versione//_/.}" "$file"
+    done | sort -t "$(printf '\t')" -k1,1V | cut -f2-
+)
+[ "${#migrazioni[@]}" -gt 0 ] || fallita "nessuna migrazione trovata in $radice/src/main/resources/db"
+for file in "${migrazioni[@]}"; do
+    PGOPTIONS='-c client_min_messages=warning' sql picus --single-transaction --file="$file" ||
+        fallita "migrazione ${file##*/} non applicata"
+done
+ok "${#migrazioni[@]} migrazioni applicate a picus, da ${migrazioni[0]##*/} a ${migrazioni[-1]##*/}"
+sql rendicontazione --single-transaction --file="$prova/schema-servizio.sql"
+ok "schema di prova del servizio applicato a rendicontazione"
+sql picus --single-transaction --file="$prova/dati-monolite.sql"
+ok "dati di prova caricati in picus"
+
+passo "Senza --scritture-sospese gli script non partono"
+for script in copia-dati.sh riporta-dati.sh; do
+    if uscita=$("$cartella/$script" 2>&1); then
+        fallita "$script è partito senza --scritture-sospese"
+    fi
+    case $uscita in
+        *'manca --scritture-sospese'*) ok "$script rifiutato" ;;
+        *) fallita "$script non ha spiegato il rifiuto: $uscita" ;;
+    esac
+done
+atteso "il servizio è ancora vuoto" rendicontazione 'select count(*) from schede' 0
+atteso "PICUS ha ancora le sue 6 schede" picus 'select count(*) from monitoraggio_schede' 6
+
+passo "Copia da PICUS al servizio"
+"$cartella/copia-dati.sh" --scritture-sospese || fallita "copia-dati.sh non è riuscito"
+stessi_dati "schede e finestre uguali sui due database"
+atteso "6 schede nel servizio" rendicontazione 'select count(*) from schede' 6
+atteso "scheda rettificata copiata con versione e data" rendicontazione \
+    "select format('%s %s', numero_versione, rettificata_il is not null) from schede
+      where id = '20000000-0000-4000-8000-000000000002'" '2 t'
+atteso "finestra degli operatori copiata" rendicontazione \
+    "select format('%s %s', correzioni_abilitate, versione_record) from finestre_rettifica where tipo = 'OPERATORE'" \
+    't 3'
+
+passo "Seconda copia: stesso risultato"
+prima=$(contenuto rendicontazione schede id && contenuto rendicontazione finestre_rettifica tipo)
+"$cartella/copia-dati.sh" --scritture-sospese || fallita "la seconda esecuzione di copia-dati.sh non è riuscita"
+dopo=$(contenuto rendicontazione schede id && contenuto rendicontazione finestre_rettifica tipo)
+[ "$prima" = "$dopo" ] || fallita "la seconda copia ha cambiato i dati del servizio"
+ok "il servizio è identico a prima della seconda copia"
+
+passo "Attività nel servizio: scheda nuova, rettifica, finestra ed eventi dell'outbox"
+sql rendicontazione --single-transaction --file="$prova/attivita-servizio.sql"
+avvisi_prima=$(conta_avvisi_trimestre)
+ok "attività registrata; avvisi del trimestre in PICUS: $avvisi_prima"
+
+passo "Una scheda con autore sconosciuto a PICUS ferma il ritorno"
+sql rendicontazione --single-transaction --file=- <<'SQL'
+create temp table estranea as select * from schede where id = '20000000-0000-4000-8000-000000000005';
+update estranea set id = '20000000-0000-4000-8000-000000000099', autore_id = '10000000-0000-4000-8000-000000000099';
+insert into schede select * from estranea;
+SQL
+if uscita=$("$cartella/riporta-dati.sh" --scritture-sospese 2>&1); then
+    fallita "riporta-dati.sh è riuscito con una scheda di autore sconosciuto"
+fi
+case $uscita in
+    *'autore che non è un account di PICUS'*'10000000-0000-4000-8000-000000000099'*)
+        ok "riporta-dati.sh si è fermato con l'autore sconosciuto nel messaggio" ;;
+    *) fallita "riporta-dati.sh non ha spiegato l'errore: $uscita" ;;
+esac
+atteso "PICUS ha ancora 6 schede" picus 'select count(*) from monitoraggio_schede' 6
+atteso "PICUS non ha avvisi nuovi" picus \
+    "select count(*) from comunicazioni_avvisi_operativi
+      where tipo in ('SCHEDE_TRIMESTRE_COMPLETE', 'SCHEDE_TRIMESTRE_RIAPERTO')" "$avvisi_prima"
+atteso "i tre eventi restano da inviare" rendicontazione 'select count(*) from outbox where inviato_il is null' 3
+sql rendicontazione --command="delete from schede where id = '20000000-0000-4000-8000-000000000099'"
+
+passo "Ritorno dal servizio a PICUS"
+"$cartella/riporta-dati.sh" --scritture-sospese || fallita "riporta-dati.sh non è riuscito"
+stessi_dati "schede e finestre uguali sui due database"
+atteso "scheda nuova riportata: 7 schede in PICUS" picus 'select count(*) from monitoraggio_schede' 7
+atteso "rettifica riportata" picus \
+    "select format('%s %s', numero_versione, nuclei_incontrati) from monitoraggio_schede
+      where id = '20000000-0000-4000-8000-000000000006'" '2 9'
+atteso "finestra delle OPT riportata" picus \
+    "select format('%s %s', correzioni_abilitate, versione_record) from monitoraggio_finestre_rettifica
+      where tipo = 'OPT'" 't 2'
+atteso "un solo avviso nuovo" picus \
+    "select count(*) from comunicazioni_avvisi_operativi
+      where tipo in ('SCHEDE_TRIMESTRE_COMPLETE', 'SCHEDE_TRIMESTRE_RIAPERTO')" "$((avvisi_prima + 1))"
+atteso "avviso di riapertura (progressivo 2) per l'account del Banco" picus \
+    "select string_agg(format('%s %s %s', tipo, destinatario_id, letta_il is null), ', ')
+       from comunicazioni_avvisi_operativi where anno = 2026 and trimestre = 3 and progressivo = 2" \
+    'SCHEDE_TRIMESTRE_RIAPERTO 10000000-0000-4000-8000-000000000001 t'
+atteso "progressivo 1 non registrato di nuovo" picus \
+    "select count(*) from comunicazioni_avvisi_operativi where anno = 2026 and trimestre = 3 and progressivo = 1" 1
+atteso "evento già inviato ignorato: nessun avviso del secondo trimestre" picus \
+    "select count(*) from comunicazioni_avvisi_operativi where anno = 2026 and trimestre = 2" 0
+atteso "eventi del trimestre marcati come inviati" rendicontazione \
+    'select count(*) from outbox where inviato_il is null' 0
+atteso "evento già inviato non toccato" rendicontazione \
+    "select inviato_il = '2026-07-15 08:00:05+02' from outbox where id = '40000000-0000-4000-8000-000000000001'" t
+
+passo "Secondo ritorno: nessun cambiamento"
+istantanea() {
+    contenuto picus monitoraggio_schede id &&
+        contenuto picus monitoraggio_finestre_rettifica tipo &&
+        contenuto picus comunicazioni_avvisi_operativi id &&
+        contenuto rendicontazione outbox id
+}
+prima=$(istantanea)
+uscita=$("$cartella/riporta-dati.sh" --scritture-sospese) ||
+    fallita "la seconda esecuzione di riporta-dati.sh non è riuscita"
+printf '%s\n' "$uscita"
+dopo=$(istantanea)
+[ "$prima" = "$dopo" ] || fallita "il secondo ritorno ha cambiato PICUS o l'outbox"
+case $uscita in
+    *'avvisi registrati per il Banco: 0'*) ok "nessun avviso nuovo, PICUS e outbox identici a prima" ;;
+    *) fallita "il secondo ritorno ha registrato avvisi" ;;
+esac
+
+printf '\nProva superata\n'
