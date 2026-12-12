@@ -1,9 +1,9 @@
 import { iscrivi } from './aggiornamenti.js';
 import { api } from './area-client.js';
 import { confermaOperazione } from './conferma.js';
-import { el } from './dom.js';
+import { el, pulsante } from './dom.js';
 import { ElencoDestinatari, descriviDestinatario } from './elenco-destinatari.js';
-import { messaggioErrore, mostraErroriForm, pulisciErroriForm } from './esiti-form.js';
+import { messaggioErrore, mostraErroreSuControllo, mostraErroriForm, pulisciErroriForm } from './esiti-form.js';
 import { communicationRows } from './communication-view.js';
 import { formattaDataOra } from './formato-data.js';
 import { leggiPeriodi } from './periodo-monitoraggio.js';
@@ -50,6 +50,113 @@ function problemaAllegati(files) {
     if (files.length > MASSIMO_ALLEGATI) return 'Si possono allegare al massimo ' + MASSIMO_ALLEGATI + ' file';
     if ([...files].some(file => file.size > DIMENSIONE_MASSIMA)) return 'Ogni allegato può pesare al massimo 5 MB';
     return null;
+}
+
+const FORMATO_PESO = new Intl.NumberFormat('it-IT', { maximumFractionDigits: 1 });
+
+/** {@return il peso di un file come sulla pagina della comunicazione: byte, KB o MB con al più un decimale} */
+export function pesoLeggibile(byte) {
+    if (byte < 1024) return `${byte} B`;
+    return byte < 1024 * 1024 ? `${FORMATO_PESO.format(byte / 1024)} KB` : `${FORMATO_PESO.format(byte / (1024 * 1024))} MB`;
+}
+
+/** {@return la sigla del formato, come sulla pagina della comunicazione: PDF, PNG, JPEG o TXT} */
+export function siglaFile(nome) {
+    const estensione = nome.includes('.') ? nome.slice(nome.lastIndexOf('.') + 1).toLowerCase() : '';
+    if (estensione === 'jpg' || estensione === 'jpeg') return 'JPEG';
+    if (estensione === 'txt') return 'TXT';
+    return estensione.toUpperCase() || 'FILE';
+}
+
+/** Lo stesso file scelto due volte resta uno: stesso nome, stesso peso, stessa data di modifica. */
+const chiaveFile = file => `${file.name}\u0000${file.size}\u0000${file.lastModified}`;
+
+/** {@return il testo per i file non aggiunti: troppi o troppo pesanti, con i nomi quando sono pochi} */
+function nonAggiunti(troppi, pesanti) {
+    const nomi = elenco => elenco.length === 1 ? `«${elenco[0].name}» non è stato aggiunto`
+        : `${elenco.length} file non sono stati aggiunti`;
+    const frasi = [];
+    if (pesanti.length) frasi.push(`Ogni allegato può pesare al massimo 5 MB: ${nomi(pesanti)}.`);
+    if (troppi.length) frasi.push(`Si possono allegare al massimo ${MASSIMO_ALLEGATI} file: ${nomi(troppi)}.`);
+    return frasi.join(' ');
+}
+
+/**
+ * Gli allegati del modulo di invio. Il campo file del browser, a ogni nuova scelta, sostituisce i file di prima: qui
+ * invece ogni scelta si somma alle precedenti, fino a {@link MASSIMO_ALLEGATI}, e ogni file si toglie da solo. Il
+ * campo si svuota dopo ogni scelta, così l'elenco vero è uno solo, questo, ed è quello che parte con l'invio.
+ *
+ * @return {{elenco: () => File[], azzera: () => void} | null} null se il modulo non ha allegati
+ */
+export function collegaAllegati(form) {
+    const campo = form.elements.files;
+    const scelti = form.querySelector('[data-allegati-scelti]');
+    if (!campo || !scelti) return null;
+    const azione = form.querySelector('[data-allegati-azione]');
+    const nota = form.querySelector('[data-allegati-nota]');
+    const etichetta = campo.closest('label');
+    let file = [];
+
+    const pulisciErrore = () => {
+        for (const errore of etichetta?.querySelectorAll('.picus-errore') ?? []) errore.remove();
+        campo.removeAttribute('aria-invalid');
+    };
+    const voce = allegato => {
+        const sigla = el('span', siglaFile(allegato.name), 'scheda-allegato-sigla');
+        sigla.setAttribute('data-tipo', sigla.textContent);
+        sigla.setAttribute('aria-hidden', 'true');
+        const testo = el('span', null, 'scheda-allegato-testo');
+        testo.append(el('span', allegato.name, 'scheda-allegato-nome'), el('small', pesoLeggibile(allegato.size)));
+        const togli = pulsante('Togli', () => {
+            file = file.filter(altro => altro !== allegato);
+            pulisciErrore();
+            mostra();
+            campo.focus();
+        });
+        togli.setAttribute('aria-label', `Togli ${allegato.name}`);
+        const riga = el('li', null, 'allegato-scelto');
+        riga.append(sigla, testo, togli);
+        return riga;
+    };
+    const mostra = () => {
+        scelti.replaceChildren(...file.map(voce));
+        scelti.hidden = !file.length;
+        const pieno = file.length >= MASSIMO_ALLEGATI;
+        campo.disabled = pieno;
+        if (azione) azione.textContent = pieno ? 'Allegati al completo' : file.length ? 'Aggiungi file' : 'Allega file';
+        if (nota) {
+            nota.textContent = pieno ? `Ne hai scelti ${MASSIMO_ALLEGATI}: togline uno per cambiarlo`
+                : `PDF, PNG, JPEG o testo, ${file.length ? 'ancora ' + (MASSIMO_ALLEGATI - file.length) : 'fino a ' + MASSIMO_ALLEGATI}`;
+        }
+    };
+
+    campo.addEventListener('change', () => {
+        pulisciErrore();
+        const presenti = new Set(file.map(chiaveFile));
+        const pesanti = [];
+        const troppi = [];
+        for (const nuovo of campo.files ?? []) {
+            if (presenti.has(chiaveFile(nuovo))) continue;
+            if (nuovo.size > DIMENSIONE_MASSIMA) pesanti.push(nuovo);
+            else if (file.length >= MASSIMO_ALLEGATI) troppi.push(nuovo);
+            else {
+                file.push(nuovo);
+                presenti.add(chiaveFile(nuovo));
+            }
+        }
+        campo.value = '';
+        mostra();
+        if (pesanti.length || troppi.length) mostraErroreSuControllo(campo, nonAggiunti(troppi, pesanti));
+    });
+    mostra();
+    return {
+        elenco: () => [...file],
+        azzera: () => {
+            file = [];
+            pulisciErrore();
+            mostra();
+        }
+    };
 }
 
 /** {@return «3 OPT e 1 operatore»: quanti sono per tipo, solo i tipi presenti} */
@@ -339,14 +446,14 @@ function confermaInvio(aChi, promemoria) {
     });
 }
 
-async function inviaComunicazione(form, { esito, campi, modello, scelta, elenco }) {
+async function inviaComunicazione(form, { esito, campi, modello, scelta, elenco, allegati }) {
     if (campi.disabled) return;
     pulisciErroriForm(form);
     esito.textContent = '';
     const messaggio = modello ? modello.aggiornaMessaggio()
         : { titolo: form.elements.titolo.value, contenuto: form.elements.contenuto.value };
     if (!messaggio) return;
-    const files = form.elements.files?.files ?? [];
+    const files = allegati?.elenco() ?? [];
     const problema = problemaAllegati(files);
     if (problema) {
         mostraErroriForm(form, { files: problema });
@@ -375,6 +482,7 @@ async function inviaComunicazione(form, { esito, campi, modello, scelta, elenco 
     try {
         const dati = await api('/api/comunicazioni', { method: 'POST', body: corpo });
         form.reset();
+        allegati?.azzera();
         void modello?.ripristinaPeriodo();
         scelta.azzera();
         await scelta.aggiorna();
@@ -398,7 +506,10 @@ async function inviaComunicazione(form, { esito, campi, modello, scelta, elenco 
 function avviaModulo(form, elenco, modello) {
     const campi = form.querySelector('fieldset.campi-form');
     const scelta = modello ? sceltaPromemoria(form) : sceltaComunicazione(form);
-    const parti = { esito: form.querySelector('.form-submit .picus-esito'), campi, modello, scelta, elenco };
+    const parti = {
+        esito: form.querySelector('.form-submit .picus-esito'), campi, modello, scelta, elenco,
+        allegati: collegaAllegati(form)
+    };
     form.addEventListener('submit', evento => {
         evento.preventDefault();
         void inviaComunicazione(form, parti);
