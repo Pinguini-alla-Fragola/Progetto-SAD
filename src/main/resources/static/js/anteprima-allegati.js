@@ -128,6 +128,7 @@ export class VisoreAllegati {
     #posizione;
     #precedente;
     #successivo;
+    #chiudi;
     #esito;
     /** Annulla le letture dell'allegato mostrato quando si passa a un altro o si chiude. */
     #letture = null;
@@ -163,10 +164,10 @@ export class VisoreAllegati {
         titolo.append(this.#nome, this.#descrizione);
         this.#scarica = el('a', null, 'btn btn-secondary btn-sm anteprima-scarica');
         this.#scarica.append(icona('download'), el('span', 'Scarica', 'anteprima-scarica-testo'));
-        const chiudi = pulsanteIcona('close', 'Chiudi l’anteprima', 'anteprima-chiudi', () => this.chiudi());
-        chiudi.autofocus = true;
+        this.#chiudi = pulsanteIcona('close', 'Chiudi l’anteprima', 'anteprima-chiudi', () => this.chiudi());
+        this.#chiudi.autofocus = true;
         const testa = el('header', null, 'anteprima-testa');
-        testa.append(this.#sigla, titolo, this.#scarica, chiudi);
+        testa.append(this.#sigla, titolo, this.#scarica, this.#chiudi);
 
         this.#corpo = el('div', null, 'anteprima-corpo');
         this.#esito = el('p', null, 'sr-only');
@@ -237,7 +238,22 @@ export class VisoreAllegati {
     #vai(passo) {
         const indice = this.#indice + passo;
         if (indice < 0 || indice >= this.#allegati.length) return;
+        const attivo = document.activeElement;
+        const fuocoDentro = attivo !== this.#dialog && this.#dialog.contains(attivo);
         this.#mostra(indice);
+        if (fuocoDentro) this.#mantieniFuoco(attivo, passo);
+    }
+
+    /**
+     * Il comando con il fuoco può essere appena diventato inattivo, come la freccia arrivata all'ultimo allegato, o
+     * sparito con il contenuto dell'allegato lasciato: il fuoco passa alla freccia che porta ancora da qualche parte,
+     * così ← e → continuano a funzionare senza Tab.
+     */
+    #mantieniFuoco(attivo, passo) {
+        if (this.#dialog.contains(attivo) && !attivo.disabled) return;
+        const [avanti, indietro] = passo > 0 ? [this.#successivo, this.#precedente] : [this.#precedente, this.#successivo];
+        const destinazione = [avanti, indietro].find(freccia => !freccia.disabled) ?? this.#chiudi;
+        destinazione.focus();
     }
 
     #mostra(indice) {
@@ -261,12 +277,13 @@ export class VisoreAllegati {
         this.#corpo.classList.remove('ingrandita');
         this.#corpo.replaceChildren();
         this.#dialog.scrollTop = 0;
-        if (modo === 'immagine') this.#immagine(allegato);
+        if (modo === 'immagine') this.#immagine(allegato, this.#letture.signal);
         else if (modo === 'pagine') void this.#pagine(allegato, this.#letture.signal);
         else void this.#testo(allegato, this.#letture.signal);
     }
 
-    #immagine(allegato) {
+    /** Gli ascoltatori valgono solo per questa visualizzazione: un errore tardivo non tocca l'allegato aperto dopo. */
+    #immagine(allegato, signal) {
         const immagine = el('img', null, 'anteprima-immagine');
         immagine.alt = allegato.nome;
         immagine.decoding = 'async';
@@ -276,12 +293,15 @@ export class VisoreAllegati {
         zoom.setAttribute('aria-label', 'Ingrandisci l’immagine');
         zoom.append(immagine);
         zoom.addEventListener('click', evento => this.#ingrandisci(zoom, immagine, evento));
-        immagine.addEventListener('error', () => this.#nonDisponibile(allegato), { once: true });
+        immagine.addEventListener('error', () => {
+            if (!signal.aborted) this.#nonDisponibile(allegato);
+        }, { once: true, signal });
         // Un'immagine già mostrata alle sue dimensioni vere non ha niente da ingrandire.
         immagine.addEventListener('load', () => {
+            if (signal.aborted) return;
             zoom.disabled = immagine.naturalWidth <= immagine.clientWidth + 1
                 && immagine.naturalHeight <= immagine.clientHeight + 1;
-        }, { once: true });
+        }, { once: true, signal });
         immagine.src = percorsoAllegato(allegato.id);
         this.#corpo.append(zoom);
     }
@@ -326,36 +346,72 @@ export class VisoreAllegati {
         this.#descrizione.textContent = descrizioneAllegato(allegato, totale);
         const elenco = el('ol', null, 'anteprima-pagine');
         elenco.setAttribute('aria-label', 'Pagine');
-        pagine.forEach(({ larghezza, altezza }, i) => elenco.append(this.#pagina(base, i + 1, totale, larghezza, altezza)));
+        pagine.forEach(({ larghezza, altezza }, i) =>
+            elenco.append(this.#pagina({ base, numero: i + 1, totale, larghezza, altezza }, signal)));
         this.#corpo.replaceChildren(elenco);
         if (totale > pagine.length) this.#corpo.append(this.#avviso(avvisoAltrePagine(totale, pagine.length)));
         this.#esito.textContent = descrizioneAllegato(allegato, totale);
     }
 
-    /** Una pagina del PDF: lo spazio è riservato subito, l'immagine arriva quando la pagina si avvicina. */
-    #pagina(base, numero, totale, larghezza, altezza) {
+    /**
+     * Una pagina del PDF: lo spazio è riservato subito, l'immagine arriva quando la pagina si avvicina. Una pagina che
+     * non arriva lo dice senza spostare il fuoco di chi sta usando altri comandi; «Riprova» resta al suo posto, occupato,
+     * finché la pagina non arriva o non fallisce di nuovo, così il fuoco non finisce fuori dalla finestra.
+     */
+    #pagina({ base, numero, totale, larghezza, altezza }, signal) {
         const voce = el('li', null, 'anteprima-pagina');
-        const carica = tentativo => {
+        let tentativi = 0;
+        const immagineDella = () => {
             const immagine = el('img');
             immagine.alt = `Pagina ${numero} di ${totale}`;
             immagine.width = larghezza;
             immagine.height = altezza;
-            immagine.loading = 'lazy';
             immagine.decoding = 'async';
-            immagine.addEventListener('error', () => {
-                const ritenta = el('button', 'Riprova', 'btn btn-secondary btn-sm');
-                ritenta.type = 'button';
-                ritenta.addEventListener('click', () => carica(tentativo + 1));
-                const guasto = el('div', null, 'anteprima-pagina-guasta');
-                guasto.style.aspectRatio = `${larghezza} / ${altezza}`;
-                guasto.append(el('p', `La pagina ${numero} non si è caricata.`), ritenta);
-                voce.replaceChildren(guasto);
-                ritenta.focus({ preventScroll: true });
-            }, { once: true });
-            immagine.src = `${base}/${numero}` + (tentativo ? `?tentativo=${tentativo}` : '');
-            voce.replaceChildren(immagine);
+            return immagine;
         };
-        carica(0);
+        const indirizzo = tentativo => `${base}/${numero}` + (tentativo ? `?tentativo=${tentativo}` : '');
+        const guasta = () => {
+            const ritenta = el('button', 'Riprova', 'btn btn-secondary btn-sm');
+            ritenta.type = 'button';
+            ritenta.addEventListener('click', () => riprova(ritenta));
+            const guasto = el('div', null, 'anteprima-pagina-guasta');
+            guasto.style.aspectRatio = `${larghezza} / ${altezza}`;
+            guasto.append(el('p', `La pagina ${numero} non si è caricata.`), ritenta);
+            voce.replaceChildren(guasto);
+            this.#esito.textContent = `La pagina ${numero} non si è caricata.`;
+            return ritenta;
+        };
+        const riprova = ritenta => {
+            if (ritenta.getAttribute('aria-disabled') === 'true') return;
+            ritenta.setAttribute('aria-disabled', 'true');
+            ritenta.textContent = 'Caricamento…';
+            const immagine = immagineDella();
+            immagine.hidden = true;
+            // Il fuoco si sposta solo se è ancora su «Riprova», cioè su chi ha chiesto di riprovare.
+            immagine.addEventListener('load', () => {
+                if (signal.aborted) return;
+                const conFuoco = document.activeElement === ritenta;
+                immagine.hidden = false;
+                voce.replaceChildren(immagine);
+                this.#esito.textContent = `Pagina ${numero} caricata.`;
+                if (conFuoco) this.#scarica.focus({ preventScroll: true });
+            }, { once: true, signal });
+            immagine.addEventListener('error', () => {
+                if (signal.aborted) return;
+                const conFuoco = document.activeElement === ritenta;
+                const nuovo = guasta();
+                if (conFuoco) nuovo.focus({ preventScroll: true });
+            }, { once: true, signal });
+            immagine.src = indirizzo(++tentativi);
+            voce.append(immagine);
+        };
+        const prima = immagineDella();
+        prima.loading = 'lazy';
+        prima.addEventListener('error', () => {
+            if (!signal.aborted) guasta();
+        }, { once: true, signal });
+        prima.src = indirizzo(0);
+        voce.append(prima);
         return voce;
     }
 
@@ -394,7 +450,10 @@ export class VisoreAllegati {
             ? errore.messaggioServer : 'Non riusciamo a mostrare l’anteprima di questo file. Puoi scaricarlo.';
         const riquadro = el('div', null, 'anteprima-guasta');
         riquadro.append(el('p', messaggio), scarica);
+        // Chi aveva il fuoco sull'immagine lo ritrova sullo scaricamento che ne prende il posto.
+        const conFuoco = this.#corpo.contains(document.activeElement);
         this.#corpo.replaceChildren(riquadro);
         this.#esito.textContent = messaggio;
+        if (conFuoco) scarica.focus({ preventScroll: true });
     }
 }
