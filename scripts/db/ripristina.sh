@@ -8,7 +8,7 @@
 # Rendicontazione disallineati dagli account di PICUS.
 # Un backup è la cartella backup-ISTANTE/ che backup.sh pubblica intera con un solo rename. Prima di toccare il primo
 # database si controlla il suo manifest: una riga per PICUS e una per la Rendicontazione, ogni dump elencato presente
-# con la stessa impronta SHA-256 e leggibile da pg_restore, nessun altro dump. Se il manifest dichiara assente la
+# con la stessa impronta SHA-256 e leggibile da pg_restore, nient'altro nella cartella. Se il manifest dichiara assente la
 # Rendicontazione (stack senza il suo database) si ripristina solo PICUS.
 # --solo-picus vale soltanto per i backup di prima della Rendicontazione, cioè un dump sciolto
 # picus-DATABASE-ISTANTE.dump: backup.sh non ne scrive più, quindi un insieme nuovo, intero o interrotto, non può mai
@@ -56,10 +56,13 @@ insieme="$cartella/backup-$istante"
 dump_servizio=
 database_servizio=
 
-# Un insieme rimasto nella cartella nascosta (backup interrotto prima del rename) non è un backup.
+# Un insieme ancora nella cartella nascosta (backup in corso, o interrotto prima del rename) non è un backup. La
+# cartella porta l'istante nel nome; il manifest lo dichiara anche in quelle dei backup precedenti a questa regola.
 for in_corso in "$cartella"/.in-corso-*; do
-    if [ -f "$in_corso/manifest" ] && grep -qx "istante $istante" "$in_corso/manifest"; then
-        rifiuta "Il backup $istante si è interrotto prima della pubblicazione ($in_corso): non è completo e non si ripristina."
+    [ -e "$in_corso" ] || continue
+    if [ "${in_corso##*/}" = ".in-corso-$istante" ] \
+        || { [ -f "$in_corso/manifest" ] && grep -qx "istante $istante" "$in_corso/manifest"; }; then
+        rifiuta "Il backup $istante è in corso o si è interrotto prima della pubblicazione ($in_corso): non è completo e non si ripristina."
     fi
 done
 
@@ -100,9 +103,12 @@ if [ -d "$insieme" ]; then
             dump_servizio="$insieme/$file"
         fi
     done
-    for percorso in "$insieme"/*.dump; do
+    # Nell'insieme c'è solo ciò che il manifest elenca, file nascosti compresi: un dump in più o una cartella annidata
+    # (per esempio un secondo backup finito dentro questo) lo renderebbero ambiguo.
+    [ "$(campo storico-stato 3)" != storico-stato ] || attesi="$attesi storico-stato"
+    for percorso in "$insieme"/* "$insieme"/.[!.]* "$insieme"/..?*; do
         [ -e "$percorso" ] || continue
-        case " $attesi " in
+        case " manifest $attesi " in
             *" ${percorso##*/} "*) ;;
             *) rifiuta "Backup $istante non coerente: $percorso non è elencato nel manifest." ;;
         esac
