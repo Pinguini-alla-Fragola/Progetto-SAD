@@ -14,6 +14,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.context.TestPropertySource;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -26,6 +27,8 @@ import it.unina.picus.rendicontazione.comune.IdentitaAutenticata;
  */
 @SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
 @ActiveProfiles("test")
+// La coda rendicontazione.utenze qui è del consumatore che fallisce: quello vero della replica resta spento.
+@TestPropertySource(properties = "rendicontazione.utenze.ascolto=false")
 @Import({ContenitoriDiProva.class, ProvaConServizio.ComponentiDiProva.class})
 public abstract class ProvaConServizio {
 

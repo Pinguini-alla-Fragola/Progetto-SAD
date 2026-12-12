@@ -495,6 +495,23 @@ jobs:
           fi
           # Stessa versione che passava il plugin Maven: il periodo del nuovo codice può dipenderne.
           versione="$(sed -n 's:^    <version>\(.*\)</version>$:\1:p' pom.xml | head -n 1)"
+          # Temporaneo, fino alla PR E che toglie il monitoraggio da PICUS: la copia locale del package duplica il codice
+          # portato nel servizio di rendicontazione. Esce solo dal calcolo dei duplicati, l'analisi resta.
+          duplicati_esclusi="src/main/java/it/unina/picus/monitoraggio/**"
+          # Copie volute di it.unina.picus.shared nel servizio, che non dipende dal monolite. Escono solo dal calcolo dei
+          # duplicati e restano nell'analisi. Gli altri file del package comune e ogni classe nuova restano sotto
+          # controllo: una copia in più va aggiunta qui, con la sua review.
+          comune="rendicontazione/src/main/java/it/unina/picus/rendicontazione/comune"
+          # Uguali agli originali.
+          copie_di_shared=(AccessoNegatoException CampoJson ControlloAccesso ConvertitoreJsonRigoroso
+            DatiJsonNonValidiException EnumConNomeEsatto ErroreApi Errori ErroriFormatoApi ErroriLetturaJson FormatoJson
+            JsonRigoroso LettoreJsonRigoroso MappaCompleta OraDiRoma Pagina Paginazione ParametriElenco
+            ParametriElencoNonValidiException SegniDiacritici Testo)
+          # Ridotte a ciò che usa il servizio, ma per gran parte ancora uguali agli originali.
+          copie_di_shared+=(ConfigurazioneJson ErroriRichiesteApi RicercaTestuale)
+          for classe in "${copie_di_shared[@]}"; do
+            duplicati_esclusi+=",$comune/$classe.java"
+          done
           cat > "$PROPRIETA" <<FINE
           sonar.projectName=PICUS
           sonar.projectVersion=$versione
@@ -509,7 +526,7 @@ jobs:
           sonar.java.test.libraries=$librerie_test
           sonar.junit.reportPaths=target/surefire-reports,rendicontazione/target/surefire-reports
           sonar.exclusions=src/main/resources/static/js/vendor/**,src/main/resources/static/dati/**
-          sonar.cpd.exclusions=src/main/resources/db/migration/**,rendicontazione/src/main/resources/db/migration/**
+          sonar.cpd.exclusions=src/main/resources/db/migration/**,rendicontazione/src/main/resources/db/migration/**,$duplicati_esclusi
           sonar.coverage.jacoco.xmlReportPaths=target/site/jacoco/jacoco.xml,servizio-stato/target/site/jacoco/jacoco.xml,rendicontazione/target/site/jacoco/jacoco.xml
           sonar.javascript.lcov.reportPaths=target/lcov.info
           FINE
