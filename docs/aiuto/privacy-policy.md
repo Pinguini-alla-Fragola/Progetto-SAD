@@ -28,9 +28,10 @@ dei dati, se nominato, e suoi contatti.]
 
 Le persone assistite non sono utenti di PICUS e non se ne registrano dati
 identificativi. Se il Banco tiene attivo l'oscuramento, i dati personali
-scritti per errore nella descrizione di una richiesta o nel motivo di un
-annullamento sono sostituiti da segnaposto prima del salvataggio, da un
-servizio interno all'installazione.
+scritti per errore nella descrizione di una richiesta, nel motivo di un
+annullamento o nelle preferenze di una proposta di appuntamento sono
+sostituiti da segnaposto prima del salvataggio, da un servizio interno
+all'installazione.
 
 ## Finalità e basi giuridiche
 

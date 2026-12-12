@@ -41,6 +41,7 @@ public interface ProposteAppuntamentoApi {
      *                                     proposta o un assenso) o se la misura non ammette più l'appuntamento a
      *                                     distanza
      * @throws DatiRichiestaNonValidiException se un campo non è valido o la modalità non è quella dell'assegnazione
+     * @throws OscuramentoNonDisponibileException se le preferenze non si possono oscurare: la proposta non si registra
      */
     Trattativa proponi(IdentitaAutenticata attore, UUID richiestaId, NuovaProposta proposta);
 
@@ -101,7 +102,9 @@ public interface ProposteAppuntamentoApi {
      * @param modalita modalità, che deve corrispondere all'ambito dell'assegnazione
      * @param dataOra data e ora proposte, non ancora passate
      * @param luogo luogo dell'incontro, obbligatorio in presenza e assente a distanza
-     * @param preferenze preferenze organizzative facoltative, senza dati che identifichino le persone assistite
+     * @param preferenze preferenze organizzative facoltative, fino a 500 caratteri; con l'oscuramento attivo i dati
+     *                   personali si salvano sostituiti da segnaposto, altrimenti non sono ammessi identificativi delle
+     *                   persone assistite
      */
     record NuovaProposta(int revisione, Modalita modalita, Instant dataOra, String luogo, String preferenze) {}
 
@@ -113,7 +116,8 @@ public interface ProposteAppuntamentoApi {
      * @param modalita modalità proposta
      * @param dataOra data e ora proposte
      * @param luogo luogo dell'incontro, solo in presenza
-     * @param preferenze preferenze organizzative, se indicate
+     * @param preferenze preferenze organizzative come salvate, oscurate se l'oscuramento era attivo; {@code null} se
+     *                   non indicate
      * @param propostaIl istante dell'invio
      * @param stato stato della proposta
      * @param accettataIl istante dell'assenso, se c'è

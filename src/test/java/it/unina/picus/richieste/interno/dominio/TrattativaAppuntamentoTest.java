@@ -1,6 +1,7 @@
 package it.unina.picus.richieste.interno.dominio;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
 
@@ -107,6 +108,24 @@ class TrattativaAppuntamentoTest {
         assertThatThrownBy(() -> trattativa().proponi(Parte.BANCO, BANCO, 0, IN_SEDE, ORA))
                 .as("revisione ancora più vecchia").isInstanceOf(ConflittoRichiestaException.class);
         assertThat(trattativa().revisione()).as("i conflitti non cambiano la revisione").isEqualTo(3);
+    }
+
+    @Test
+    @DisplayName("Il controllo preliminare dà gli stessi conflitti della proposta, senza registrare nulla")
+    void verificaPreliminare() {
+        assertThatThrownBy(() -> trattativa().verificaProposta(Parte.EROGATORE, 0))
+                .isInstanceOf(ConflittoRichiestaException.class)
+                .hasMessage("La prima proposta spetta al Banco");
+        assertThatCode(() -> trattativa().verificaProposta(Parte.BANCO, 0)).doesNotThrowAnyException();
+
+        proponi(Parte.BANCO, 0);
+        proponi(Parte.EROGATORE, 1);
+
+        assertThatThrownBy(() -> trattativa().verificaProposta(Parte.BANCO, 1))
+                .isInstanceOf(ConflittoRichiestaException.class)
+                .hasMessage("Lo scambio è cambiato dopo la lettura");
+        assertThatCode(() -> trattativa().verificaProposta(Parte.BANCO, 3)).doesNotThrowAnyException();
+        assertThat(trattativa().revisione()).isEqualTo(3);
     }
 
     @Test

@@ -38,7 +38,8 @@ class PropostaAppuntamentoJpa {
     private Instant dataOra;
     @Column(length = 500)
     private String luogo;
-    @Column(length = 500)
+    /** Testo senza limite nel database: oscurate, le preferenze possono superare i 500 caratteri scritti. */
+    @Column(columnDefinition = "text")
     private String preferenze;
     @Column(nullable = false)
     private Instant propostaIl;

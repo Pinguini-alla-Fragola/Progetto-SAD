@@ -1,8 +1,9 @@
 package it.unina.picus.richieste.interno.applicazione;
 
 /**
- * Il Banco ha riattivato l'oscuramento mentre un invio stava per salvare la descrizione in chiaro, o un annullamento il
- * motivo: la transazione si annulla e {@link InvioConOscuramento} o {@link AnnullamentoConOscuramento} oscura il testo
+ * Il Banco ha riattivato l'oscuramento mentre un testo stava per essere salvato in chiaro: la descrizione di un invio,
+ * il motivo di un annullamento o le preferenze di una proposta. La transazione si annulla e il decoratore
+ * ({@link InvioConOscuramento}, {@link AnnullamentoConOscuramento} o {@link ProposteConOscuramento}) oscura il testo
  * prima di registrarlo di nuovo.
  */
 final class OscuramentoRiattivatoException extends RuntimeException {

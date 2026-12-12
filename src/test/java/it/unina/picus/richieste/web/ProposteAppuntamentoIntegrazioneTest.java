@@ -431,6 +431,8 @@ class ProposteAppuntamentoIntegrazioneTest {
         jdbc.update("update catalogo_misure set erogabile_a_distanza = false where id = ?", misuraRemota);
 
         assertConflitto(proponi(banco, richiestaId, aDistanza(null)));
+        assertConflitto(proponi(banco, richiestaId,
+                con(aDistanza(null), "preferenze", "Collegarsi dieci minuti prima")));
 
         assertThat(proposteRegistrate(richiestaId)).as("proposte registrate").isEqualTo(0);
     }
@@ -444,12 +446,6 @@ class ProposteAppuntamentoIntegrazioneTest {
                 Arguments.of("senza luogo in presenza", senza(inPresenza(null), "luogo"), "luogo"),
                 Arguments.of("con un luogo troppo lungo", con(inPresenza(null), "luogo", "x".repeat(501)), "luogo"),
                 Arguments.of("senza modalità", senza(inPresenza(null), "modalita"), "modalita"),
-                Arguments.of("con un'email nelle preferenze",
-                        con(inPresenza(null), "preferenze", "Scrivere a mario.rossi@example.org"), "preferenze"),
-                Arguments.of("con un telefono nelle preferenze",
-                        con(inPresenza(null), "preferenze", "Chiamare il 333 123 4567"), "preferenze"),
-                Arguments.of("con un codice fiscale nelle preferenze",
-                        con(inPresenza(null), "preferenze", "Assistito RSSMRA80A01F839X"), "preferenze"),
                 Arguments.of("con preferenze troppo lunghe", con(inPresenza(null), "preferenze", "y".repeat(501)),
                         "preferenze"));
     }
@@ -462,6 +458,28 @@ class ProposteAppuntamentoIntegrazioneTest {
         assertDatiDaControllare(proponi(banco, richiestaId, corpo), campo);
 
         assertThat(proposteRegistrate(richiestaId)).as("proposte registrate").isEqualTo(0);
+    }
+
+    @ParameterizedTest(name = "Preferenze {0}: salvate con il segnaposto «{2}»")
+    @MethodSource("preferenzeConIdentificativi")
+    void identificativiNellePreferenzeOscurati(String caso, String preferenze, String segnaposto) throws Exception {
+        UUID richiestaId = richiestaInProgrammazione(erogatrice);
+
+        proponi(banco, richiestaId, con(inPresenza(null), "preferenze", preferenze))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.proposte[0].preferenze", containsString(segnaposto)));
+
+        assertThat(jdbc.queryForObject("select preferenze from richieste_proposte where richiesta_id = ?",
+                String.class, richiestaId)).contains(segnaposto).doesNotContain(preferenze.substring(
+                        preferenze.lastIndexOf(' ') + 1));
+    }
+
+    /** Con l'oscuramento attivo, come nei test, gli identificativi diventano segnaposto invece di un rifiuto. */
+    static Stream<Arguments> preferenzeConIdentificativi() {
+        return Stream.of(
+                Arguments.of("con un'email", "Scrivere a mario.rossi@example.org", "[Email 1]"),
+                Arguments.of("con un telefono", "Chiamare il 3331234567", "[Telefono 1]"),
+                Arguments.of("con un codice fiscale", "Assistito RSSMRA80A01F839X", "[Codice fiscale 1]"));
     }
 
     @Test

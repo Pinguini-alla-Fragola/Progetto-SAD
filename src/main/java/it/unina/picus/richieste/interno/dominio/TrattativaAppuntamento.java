@@ -67,14 +67,26 @@ public final class TrattativaAppuntamento {
      */
     public PropostaAppuntamento proponi(Parte parte, UUID autoreId, int revisioneVista,
             PropostaAppuntamento.Dati dati, Instant ora) {
+        verificaProposta(parte, revisioneVista);
+        int numero = proposte.isEmpty() ? 1 : proposte.getLast().numero() + 1;
+        return PropostaAppuntamento.nuova(richiestaId, numero, parte, autoreId, dati, ora);
+    }
+
+    /**
+     * Controlla, senza registrare nulla, che la parte possa proporre sullo scambio che ha visto.
+     *
+     * @param parte parte di chi propone
+     * @param revisioneVista revisione dello scambio vista da chi propone, 0 se non vedeva proposte
+     * @throws ConflittoRichiestaException se la prima proposta non viene dal Banco o lo scambio è cambiato, anche solo
+     *                                     per un assenso, dopo la lettura di chi propone
+     */
+    public void verificaProposta(Parte parte, int revisioneVista) {
         if (corrente().isEmpty() && parte != Parte.BANCO) {
             throw new ConflittoRichiestaException("La prima proposta spetta al Banco");
         }
         if (revisioneVista != revisione()) {
             throw new ConflittoRichiestaException("Lo scambio è cambiato dopo la lettura");
         }
-        int numero = proposte.isEmpty() ? 1 : proposte.getLast().numero() + 1;
-        return PropostaAppuntamento.nuova(richiestaId, numero, parte, autoreId, dati, ora);
     }
 
     /**
