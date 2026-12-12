@@ -67,7 +67,7 @@ loadScripts(document, 'script');</script>
 </li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
-<li><a href="#%3Cinit%3E(it.unina.picus.comunicazioni.interno.dominio.CodaNotificheDispositivi,it.unina.picus.utenze.api.DispositiviNotificheApi,it.unina.picus.comunicazioni.interno.dominio.PostinoNotifiche,java.time.Clock,java.time.Duration)" tabindex="0">InvioNotificheDispositivi(CodaNotificheDispositivi, DispositiviNotificheApi, PostinoNotifiche, Clock, Duration)</a></li>
+<li><a href="#%3Cinit%3E(it.unina.picus.comunicazioni.interno.dominio.CodaNotificheDispositivi,it.unina.picus.utenze.api.DispositiviNotificheApi,it.unina.picus.comunicazioni.interno.dominio.PostinoNotifiche,it.unina.picus.catalogo.api.ConsultazioneCatalogoApi,java.time.Clock,java.time.Duration)" tabindex="0">InvioNotificheDispositivi(CodaNotificheDispositivi, DispositiviNotificheApi, PostinoNotifiche, ConsultazioneCatalogoApi, Clock, Duration)</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
@@ -101,7 +101,10 @@ richiesta: l'app Android le mostra anche quando è chiusa.
 l'avviso a ogni dispositivo del destinatario. Gli avvisi che non sono notifiche, quelle già lette e quelle più
 vecchie della validità (per esempio dopo un fermo) escono dalla coda senza partire. L'invio è "al più una volta":
 un errore di Firebase non si riprova, perché la notifica resta comunque nella campanella. Un token che Firebase non
-riconosce più si dimentica.</p></div>
+riconosce più si dimentica.</p>
+
+<p>I nomi dei comuni delle pratiche si leggono dal catalogo una volta per giro. Le notifiche sono già uscite dalla
+coda: se il catalogo non risponde, gli avvisi partono lo stesso, senza il comune.</p></div>
 </div>
 </section>
 <section class="summary">
@@ -131,9 +134,10 @@ riconosce più si dimentica.</p></div>
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Constructor</div>
 <div class="table-header col-last">Description</div>
-<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.comunicazioni.interno.dominio.CodaNotificheDispositivi,it.unina.picus.utenze.api.DispositiviNotificheApi,it.unina.picus.comunicazioni.interno.dominio.PostinoNotifiche,java.time.Clock,java.time.Duration)" class="member-name-link">InvioNotificheDispositivi</a><wbr>(<a href="../dominio/CodaNotificheDispositivi.html" title="interface in it.unina.picus.comunicazioni.interno.dominio">CodaNotificheDispositivi</a>&nbsp;coda,
+<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.comunicazioni.interno.dominio.CodaNotificheDispositivi,it.unina.picus.utenze.api.DispositiviNotificheApi,it.unina.picus.comunicazioni.interno.dominio.PostinoNotifiche,it.unina.picus.catalogo.api.ConsultazioneCatalogoApi,java.time.Clock,java.time.Duration)" class="member-name-link">InvioNotificheDispositivi</a><wbr>(<a href="../dominio/CodaNotificheDispositivi.html" title="interface in it.unina.picus.comunicazioni.interno.dominio">CodaNotificheDispositivi</a>&nbsp;coda,
  <a href="../../../utenze/api/DispositiviNotificheApi.html" title="interface in it.unina.picus.utenze.api">DispositiviNotificheApi</a>&nbsp;dispositivi,
  <a href="../dominio/PostinoNotifiche.html" title="interface in it.unina.picus.comunicazioni.interno.dominio">PostinoNotifiche</a>&nbsp;postino,
+ <a href="../../../catalogo/api/ConsultazioneCatalogoApi.html" title="interface in it.unina.picus.catalogo.api">ConsultazioneCatalogoApi</a>&nbsp;catalogo,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Clock.html" title="class or interface in java.time" class="external-link">Clock</a>&nbsp;clock,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Duration.html" title="class or interface in java.time" class="external-link">Duration</a>&nbsp;validita)</code></div>
 <div class="col-last even-row-color">&nbsp;</div>
@@ -210,12 +214,13 @@ riconosce più si dimentica.</p></div>
 <h2>Constructor Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="&lt;init&gt;(it.unina.picus.comunicazioni.interno.dominio.CodaNotificheDispositivi,it.unina.picus.utenze.api.DispositiviNotificheApi,it.unina.picus.comunicazioni.interno.dominio.PostinoNotifiche,java.time.Clock,java.time.Duration)">
+<section class="detail" id="&lt;init&gt;(it.unina.picus.comunicazioni.interno.dominio.CodaNotificheDispositivi,it.unina.picus.utenze.api.DispositiviNotificheApi,it.unina.picus.comunicazioni.interno.dominio.PostinoNotifiche,it.unina.picus.catalogo.api.ConsultazioneCatalogoApi,java.time.Clock,java.time.Duration)">
 <h3>InvioNotificheDispositivi</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="element-name">InvioNotificheDispositivi</span><wbr><span class="parameters">(<a href="../dominio/CodaNotificheDispositivi.html" title="interface in it.unina.picus.comunicazioni.interno.dominio">CodaNotificheDispositivi</a>&nbsp;coda,
  <a href="../../../utenze/api/DispositiviNotificheApi.html" title="interface in it.unina.picus.utenze.api">DispositiviNotificheApi</a>&nbsp;dispositivi,
  <a href="../dominio/PostinoNotifiche.html" title="interface in it.unina.picus.comunicazioni.interno.dominio">PostinoNotifiche</a>&nbsp;postino,
+ <a href="../../../catalogo/api/ConsultazioneCatalogoApi.html" title="interface in it.unina.picus.catalogo.api">ConsultazioneCatalogoApi</a>&nbsp;catalogo,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Clock.html" title="class or interface in java.time" class="external-link">Clock</a>&nbsp;clock,
  @Value("${picus.comunicazioni.notifiche-dispositivi.validita:PT1H}")
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Duration.html" title="class or interface in java.time" class="external-link">Duration</a>&nbsp;validita)</span></div>

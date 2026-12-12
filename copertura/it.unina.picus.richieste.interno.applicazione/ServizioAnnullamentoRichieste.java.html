@@ -6,6 +6,8 @@ import it.unina.picus.richieste.api.DatiRichiestaNonValidiException;
 import it.unina.picus.richieste.api.RichiesteApi.AzioneRichiesta;
 import it.unina.picus.richieste.api.RichiesteApi.RichiestaSintesi;
 import it.unina.picus.richieste.api.RisorsaRichiesteNonTrovataException;
+import it.unina.picus.richieste.interno.dominio.ImpostazioniPrivacyRepository;
+import it.unina.picus.richieste.interno.dominio.MotivoAnnullamento;
 import it.unina.picus.richieste.interno.dominio.OrigineTransizione;
 import it.unina.picus.richieste.interno.dominio.RegoleAccessoRichiesta;
 import it.unina.picus.richieste.interno.dominio.RegoleAccessoRichiesta.Soggetti;
@@ -22,7 +24,11 @@ import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Service Layer per registrare l'annullamento e consegnare gli avvisi nella stessa transazione. */
+/**
+ * Service Layer per registrare l'annullamento e consegnare gli avvisi nella stessa transazione. Il motivo dei comandi
+ * HTTP arriva già oscurato da {@link AnnullamentoConOscuramento}; i metodi pubblici con il motivo di testo lo
+ * registrano come scritto, senza dati identificativi.
+ */
 @Service
 public class ServizioAnnullamentoRichieste {
     private final RichiestaRepository richieste;
@@ -31,6 +37,7 @@ public class ServizioAnnullamentoRichieste {
     private final AvvisiAnnullamentoApi avvisi;
     private final TransizioniPratica transizioni;
     private final ServizioRitiroContatti ritiro;
+    private final ImpostazioniPrivacyRepository impostazioniPrivacy;
     private final Clock clock;
 
     /**
@@ -42,19 +49,22 @@ public class ServizioAnnullamentoRichieste {
      * @param avvisi scrittura degli avvisi operativi
      * @param segnali segnali di aggiornamento per i browser collegati
      * @param ritiro ritiro dei contatti rimasti in attesa
+     * @param impostazioniPrivacy impostazione del Banco, ricontrollata prima di salvare un motivo in chiaro
      * @param clock orologio dello storico dei cambi di stato
      */
     public ServizioAnnullamentoRichieste(RichiestaRepository richieste, ConsultazioneCatalogoApi misure,
                                          UtenzeApi utenze, AvvisiAnnullamentoApi avvisi, SegnaliRichieste segnali,
-<span class="fc" id="L49">                                         ServizioRitiroContatti ritiro, Clock clock) {</span>
-<span class="fc" id="L50">        this.richieste = richieste;</span>
-<span class="fc" id="L51">        this.proiezioni = new ProiezioniRichiesta(misure);</span>
-<span class="fc" id="L52">        this.utenze = utenze;</span>
-<span class="fc" id="L53">        this.avvisi = avvisi;</span>
-<span class="fc" id="L54">        this.transizioni = new TransizioniPratica(richieste, segnali);</span>
-<span class="fc" id="L55">        this.ritiro = ritiro;</span>
-<span class="fc" id="L56">        this.clock = clock;</span>
-<span class="fc" id="L57">    }</span>
+                                         ServizioRitiroContatti ritiro,
+<span class="fc" id="L58">                                         ImpostazioniPrivacyRepository impostazioniPrivacy, Clock clock) {</span>
+<span class="fc" id="L59">        this.richieste = richieste;</span>
+<span class="fc" id="L60">        this.proiezioni = new ProiezioniRichiesta(misure);</span>
+<span class="fc" id="L61">        this.utenze = utenze;</span>
+<span class="fc" id="L62">        this.avvisi = avvisi;</span>
+<span class="fc" id="L63">        this.transizioni = new TransizioniPratica(richieste, segnali);</span>
+<span class="fc" id="L64">        this.ritiro = ritiro;</span>
+<span class="fc" id="L65">        this.impostazioniPrivacy = impostazioniPrivacy;</span>
+<span class="fc" id="L66">        this.clock = clock;</span>
+<span class="fc" id="L67">    }</span>
 
     /**
      * Controlla l'accesso prima che il controller legga il corpo del comando.
@@ -65,9 +75,34 @@ public class ServizioAnnullamentoRichieste {
      */
     @Transactional(readOnly = true)
     public void verificaAccesso(IdentitaAutenticata attore, UUID richiestaId) {
-<span class="fc" id="L68">        var richiesta = richieste.cercaPerId(richiestaId).orElseThrow(RisorsaRichiesteNonTrovataException::new);</span>
-<span class="fc" id="L69">        RegoleAccessoRichiesta.richiedi(AzioneRichiesta.ANNULLA, attore, richiesta.soggetti());</span>
-<span class="fc" id="L70">    }</span>
+<span class="fc" id="L78">        var richiesta = richieste.cercaPerId(richiestaId).orElseThrow(RisorsaRichiesteNonTrovataException::new);</span>
+<span class="fc" id="L79">        RegoleAccessoRichiesta.richiedi(AzioneRichiesta.ANNULLA, attore, richiesta.soggetti());</span>
+<span class="fc" id="L80">    }</span>
+
+    /**
+     * Controlla l'accesso e dice se un motivo indicato adesso verrebbe registrato: no se la pratica è già Annullata,
+     * perché la ripetizione ignora il nuovo motivo. Annullata è uno stato finale, quindi la risposta {@code false}
+     * resta vera fino al comando. Una pratica non ancora Annullata deve essere nello stato visto da chi annulla: se è
+     * già cambiata il conflitto arriva prima di oscurare il motivo, come farebbe il comando.
+     *
+     * @param attore identità verificata dalla sessione
+     * @param richiestaId identificativo della richiesta
+     * @param statiVisti stati in cui chi annulla ammette il comando, {@code null} se il client non pone precondizioni
+     * @return {@code true} se la pratica non è ancora Annullata
+     * @throws SecurityException se l'attore non ha il permesso di annullare la richiesta
+     * @throws RisorsaRichiesteNonTrovataException se la richiesta non esiste
+     * @throws ConflittoRichiestaException se la pratica è cambiata dopo la lettura, senza essere già Annullata
+     */
+    @Transactional(readOnly = true)
+    boolean registraIlMotivo(IdentitaAutenticata attore, UUID richiestaId, Set&lt;StatoRichiesta&gt; statiVisti) {
+<span class="fc" id="L98">        var richiesta = richieste.cercaPerId(richiestaId).orElseThrow(RisorsaRichiesteNonTrovataException::new);</span>
+<span class="fc" id="L99">        RegoleAccessoRichiesta.richiedi(AzioneRichiesta.ANNULLA, attore, richiesta.soggetti());</span>
+<span class="fc bfc" id="L100" title="All 2 branches covered.">        if (richiesta.stato() == StatoRichiesta.ANNULLATA) {</span>
+<span class="fc" id="L101">            return false;</span>
+        }
+<span class="fc" id="L103">        richiesta.verificaStatoVisto(statiVisti);</span>
+<span class="fc" id="L104">        return true;</span>
+    }
 
     /**
      * Annulla la richiesta dopo aver verificato i permessi sulla pratica bloccata.
@@ -86,7 +121,7 @@ public class ServizioAnnullamentoRichieste {
      */
     @Transactional
     public RichiestaSintesi annullaRichiesta(IdentitaAutenticata attore, UUID richiestaId, String motivo) {
-<span class="fc" id="L89">        return annullaRichiesta(attore, richiestaId, motivo, null);</span>
+<span class="fc" id="L124">        return annullaRichiesta(attore, richiestaId, motivo, null);</span>
     }
 
     /**
@@ -105,25 +140,51 @@ public class ServizioAnnullamentoRichieste {
     @Transactional
     public RichiestaSintesi annullaRichiesta(IdentitaAutenticata attore, UUID richiestaId, String motivo,
             Set&lt;StatoRichiesta&gt; statiVisti) {
-<span class="fc" id="L108">        var richiesta = richieste.cercaPerAggiornamento(richiestaId)</span>
-<span class="fc" id="L109">            .orElseThrow(RisorsaRichiesteNonTrovataException::new);</span>
-<span class="fc" id="L110">        var soggetti = richiesta.soggetti();</span>
-<span class="fc" id="L111">        RegoleAccessoRichiesta.richiedi(AzioneRichiesta.ANNULLA, attore, soggetti);</span>
+<span class="fc" id="L143">        return annulla(attore, richiestaId, MotivoAnnullamento.scritto(motivo), false, statiVisti);</span>
+    }
+
+    /**
+     * Annulla la richiesta con un motivo scritto o già oscurato, alle stesse condizioni di
+     * {@link #annullaRichiesta(IdentitaAutenticata, UUID, String, Set)}.
+     *
+     * &lt;p&gt;Un motivo {@code daRicontrollare} si registra in chiaro solo se, subito prima della scrittura, l'oscuramento
+     * risulta ancora disattivato. L'impostazione resta bloccata in modo condiviso fino al commit: il Banco che la
+     * riattiva aspetta la fine dell'annullamento.&lt;/p&gt;
+     *
+     * @param attore identità verificata dalla sessione
+     * @param richiestaId identificativo della richiesta
+     * @param motivo motivo da registrare, ignorato in caso di ripetizione autorizzata
+     * @param daRicontrollare {@code true} se il motivo si salva in chiaro perché l'oscuramento risultava disattivato
+     * @param statiVisti stati in cui chi annulla ammette il comando, {@code null} se il client non pone precondizioni
+     * @return sintesi della richiesta Annullata
+     * @throws OscuramentoRiattivatoException se il motivo andava salvato in chiaro ma l'oscuramento è stato
+     *                                        riattivato: non viene registrato nulla
+     */
+    @Transactional
+    RichiestaSintesi annulla(IdentitaAutenticata attore, UUID richiestaId, MotivoAnnullamento motivo,
+            boolean daRicontrollare, Set&lt;StatoRichiesta&gt; statiVisti) {
+<span class="fc" id="L166">        var richiesta = richieste.cercaPerAggiornamento(richiestaId)</span>
+<span class="fc" id="L167">            .orElseThrow(RisorsaRichiesteNonTrovataException::new);</span>
+<span class="fc" id="L168">        var soggetti = richiesta.soggetti();</span>
+<span class="fc" id="L169">        RegoleAccessoRichiesta.richiedi(AzioneRichiesta.ANNULLA, attore, soggetti);</span>
         // La ripetizione dopo un annullamento riuscito risponde con l'esito, qualunque stato avesse visto.
-<span class="fc bfc" id="L113" title="All 2 branches covered.">        if (richiesta.stato() != StatoRichiesta.ANNULLATA) {</span>
-<span class="fc" id="L114">            richiesta.verificaStatoVisto(statiVisti);</span>
+<span class="fc bfc" id="L171" title="All 2 branches covered.">        if (richiesta.stato() != StatoRichiesta.ANNULLATA) {</span>
+<span class="fc" id="L172">            richiesta.verificaStatoVisto(statiVisti);</span>
+<span class="pc bpc" id="L173" title="1 of 4 branches missed.">            if (daRicontrollare &amp;&amp; impostazioniPrivacy.bloccaPerRegistrazione().oscuramentoAttivo()) {</span>
+<span class="nc" id="L174">                throw new OscuramentoRiattivatoException();</span>
+            }
         }
 
-<span class="fc" id="L117">        var annullata = richiesta.annulla(motivo);</span>
+<span class="fc" id="L178">        var annullata = richiesta.annulla(motivo);</span>
         // La ripetizione su una pratica già Annullata non cambia lo stato: nessun aggiornamento né avviso.
-<span class="fc bfc" id="L119" title="All 2 branches covered.">        if (transizioni.applica(richiesta, annullata, OrigineTransizione.comando(attore, clock.instant())).isEmpty()) {</span>
-<span class="fc" id="L120">            return proiezioni.sintesi(richiesta);</span>
+<span class="fc bfc" id="L180" title="All 2 branches covered.">        if (transizioni.applica(richiesta, annullata, OrigineTransizione.comando(attore, clock.instant())).isEmpty()) {</span>
+<span class="fc" id="L181">            return proiezioni.sintesi(richiesta);</span>
         }
-<span class="fc" id="L122">        ritiro.ritiraContattiInAttesa(richiestaId);</span>
-<span class="fc" id="L123">        var sintesi = proiezioni.sintesi(annullata);</span>
-<span class="fc" id="L124">        avvisi.avvisaAnnullamento(RiferimentiAnnullamento.di(annullata, sintesi.nomeMisura()),</span>
-<span class="fc" id="L125">                destinatari(soggetti, attore));</span>
-<span class="fc" id="L126">        return sintesi;</span>
+<span class="fc" id="L183">        ritiro.ritiraContattiInAttesa(richiestaId);</span>
+<span class="fc" id="L184">        var sintesi = proiezioni.sintesi(annullata);</span>
+<span class="fc" id="L185">        avvisi.avvisaAnnullamento(RiferimentiAnnullamento.di(annullata, sintesi.nomeMisura()),</span>
+<span class="fc" id="L186">                destinatari(soggetti, attore));</span>
+<span class="fc" id="L187">        return sintesi;</span>
     }
 
     /**
@@ -133,16 +194,16 @@ public class ServizioAnnullamentoRichieste {
      * @return account da avvisare
      */
     private Set&lt;UUID&gt; destinatari(Soggetti soggetti, IdentitaAutenticata attore) {
-<span class="fc" id="L136">        Set&lt;UUID&gt; destinatari = new HashSet&lt;&gt;();</span>
-<span class="fc bfc" id="L137" title="All 2 branches covered.">        if (attore.ruolo() != RuoloUtente.BANCO) {</span>
-<span class="fc" id="L138">            utenze.elencoAccountAttivi(RuoloUtente.BANCO).forEach(banco -&gt; destinatari.add(banco.id()));</span>
+<span class="fc" id="L197">        Set&lt;UUID&gt; destinatari = new HashSet&lt;&gt;();</span>
+<span class="fc bfc" id="L198" title="All 2 branches covered.">        if (attore.ruolo() != RuoloUtente.BANCO) {</span>
+<span class="fc" id="L199">            utenze.elencoAccountAttivi(RuoloUtente.BANCO).forEach(banco -&gt; destinatari.add(banco.id()));</span>
         }
-<span class="fc" id="L140">        destinatari.add(soggetti.titolareId());</span>
-<span class="fc bfc" id="L141" title="All 2 branches covered.">        if (soggetti.erogatoreId() != null) {</span>
-<span class="fc" id="L142">            destinatari.add(soggetti.erogatoreId());</span>
+<span class="fc" id="L201">        destinatari.add(soggetti.titolareId());</span>
+<span class="fc bfc" id="L202" title="All 2 branches covered.">        if (soggetti.erogatoreId() != null) {</span>
+<span class="fc" id="L203">            destinatari.add(soggetti.erogatoreId());</span>
         }
-<span class="fc" id="L144">        destinatari.remove(attore.accountId());</span>
-<span class="fc" id="L145">        return destinatari;</span>
+<span class="fc" id="L205">        destinatari.remove(attore.accountId());</span>
+<span class="fc" id="L206">        return destinatari;</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

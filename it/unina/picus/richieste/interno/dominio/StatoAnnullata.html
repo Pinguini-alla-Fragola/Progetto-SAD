@@ -69,7 +69,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#codice()" tabindex="0">codice()</a></li>
 <li><a href="#successori()" tabindex="0">successori()</a></li>
 <li><a href="#azioniAmmesse()" tabindex="0">azioniAmmesse()</a></li>
-<li><a href="#annulla(it.unina.picus.richieste.interno.dominio.RichiestaDiMisura,java.lang.String)" tabindex="0">annulla(RichiestaDiMisura, String)</a></li>
+<li><a href="#annulla(it.unina.picus.richieste.interno.dominio.RichiestaDiMisura,it.unina.picus.richieste.interno.dominio.MotivoAnnullamento)" tabindex="0">annulla(RichiestaDiMisura, MotivoAnnullamento)</a></li>
 <li><a href="#motivoAnnullamentoObbligatorio()" tabindex="0">motivoAnnullamentoObbligatorio()</a></li>
 <li><a href="#tappaRaggiunta(it.unina.picus.richieste.interno.dominio.RichiestaDiMisura)" tabindex="0">tappaRaggiunta(RichiestaDiMisura)</a></li>
 <li><a href="#toString()" tabindex="0">toString()</a></li>
@@ -131,8 +131,8 @@ implements <a href="StatoPratica.html" title="interface in it.unina.picus.richie
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="RichiestaDiMisura.html" title="class in it.unina.picus.richieste.interno.dominio">RichiestaDiMisura</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#annulla(it.unina.picus.richieste.interno.dominio.RichiestaDiMisura,java.lang.String)" class="member-name-link">annulla</a><wbr>(<a href="RichiestaDiMisura.html" title="class in it.unina.picus.richieste.interno.dominio">RichiestaDiMisura</a>&nbsp;pratica,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;motivo)</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#annulla(it.unina.picus.richieste.interno.dominio.RichiestaDiMisura,it.unina.picus.richieste.interno.dominio.MotivoAnnullamento)" class="member-name-link">annulla</a><wbr>(<a href="RichiestaDiMisura.html" title="class in it.unina.picus.richieste.interno.dominio">RichiestaDiMisura</a>&nbsp;pratica,
+ <a href="MotivoAnnullamento.html" title="class in it.unina.picus.richieste.interno.dominio">MotivoAnnullamento</a>&nbsp;motivo)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">La ripetizione è idempotente: restituisce la pratica invariata e ignora il nuovo motivo.</div>
 </div>
@@ -260,18 +260,18 @@ implements <a href="StatoPratica.html" title="interface in it.unina.picus.richie
 </section>
 </li>
 <li>
-<section class="detail" id="annulla(it.unina.picus.richieste.interno.dominio.RichiestaDiMisura,java.lang.String)">
+<section class="detail" id="annulla(it.unina.picus.richieste.interno.dominio.RichiestaDiMisura,it.unina.picus.richieste.interno.dominio.MotivoAnnullamento)">
 <h3>annulla</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="RichiestaDiMisura.html" title="class in it.unina.picus.richieste.interno.dominio">RichiestaDiMisura</a></span>&nbsp;<span class="element-name">annulla</span><wbr><span class="parameters">(<a href="RichiestaDiMisura.html" title="class in it.unina.picus.richieste.interno.dominio">RichiestaDiMisura</a>&nbsp;pratica,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;motivo)</span></div>
+ <a href="MotivoAnnullamento.html" title="class in it.unina.picus.richieste.interno.dominio">MotivoAnnullamento</a>&nbsp;motivo)</span></div>
 <div class="block">La ripetizione è idempotente: restituisce la pratica invariata e ignora il nuovo motivo.</div>
 <dl class="notes">
 <dt>Specified by:</dt>
-<dd><code><a href="StatoPratica.html#annulla(it.unina.picus.richieste.interno.dominio.RichiestaDiMisura,java.lang.String)">annulla</a></code>&nbsp;in interface&nbsp;<code><a href="StatoPratica.html" title="interface in it.unina.picus.richieste.interno.dominio">StatoPratica</a></code></dd>
+<dd><code><a href="StatoPratica.html#annulla(it.unina.picus.richieste.interno.dominio.RichiestaDiMisura,it.unina.picus.richieste.interno.dominio.MotivoAnnullamento)">annulla</a></code>&nbsp;in interface&nbsp;<code><a href="StatoPratica.html" title="interface in it.unina.picus.richieste.interno.dominio">StatoPratica</a></code></dd>
 <dt>Parameters:</dt>
 <dd><code>pratica</code> - pratica nello stato corrente</dd>
-<dd><code>motivo</code> - testo indicato da chi annulla</dd>
+<dd><code>motivo</code> - motivo indicato da chi annulla, scritto o già oscurato</dd>
 <dt>Returns:</dt>
 <dd>pratica Annullata</dd>
 </dl>

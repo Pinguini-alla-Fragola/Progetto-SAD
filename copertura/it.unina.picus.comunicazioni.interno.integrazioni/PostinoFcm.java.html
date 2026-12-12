@@ -31,18 +31,20 @@ import tools.jackson.databind.json.JsonMapper;
  * della scadenza. Nessuna libreria di Google: solo il client HTTP del JDK.
  *
  * &lt;p&gt;L'avviso su Android usa il canale {@value #CANALE} creato dall'app; il {@code tag} è la notifica, così un
- * promemoria ripetuto sostituisce l'avviso di prima invece di aggiungerne un altro.&lt;/p&gt;
+ * promemoria ripetuto sostituisce l'avviso di prima invece di aggiungerne un altro. L'ora mostrata è quella
+ * dell'evento ({@code event_time}), non quella dell'arrivo. Il testo può avere più righe: Firebase lo mostra intero
+ * quando l'avviso si apre.&lt;/p&gt;
  */
 final class PostinoFcm implements PostinoNotifiche {
 
-<span class="fc" id="L38">    private static final Logger LOG = LoggerFactory.getLogger(PostinoFcm.class);</span>
+<span class="fc" id="L40">    private static final Logger LOG = LoggerFactory.getLogger(PostinoFcm.class);</span>
 
     static final String AMBITO = &quot;https://www.googleapis.com/auth/firebase.messaging&quot;;
     static final String CANALE = &quot;notifiche&quot;;
-<span class="fc" id="L42">    static final URI FCM = URI.create(&quot;https://fcm.googleapis.com/&quot;);</span>
-<span class="fc" id="L43">    private static final Duration DURATA_JWT = Duration.ofHours(1);</span>
-<span class="fc" id="L44">    private static final Duration MARGINE = Duration.ofMinutes(5);</span>
-<span class="fc" id="L45">    private static final Base64.Encoder BASE64_URL = Base64.getUrlEncoder().withoutPadding();</span>
+<span class="fc" id="L44">    static final URI FCM = URI.create(&quot;https://fcm.googleapis.com/&quot;);</span>
+<span class="fc" id="L45">    private static final Duration DURATA_JWT = Duration.ofHours(1);</span>
+<span class="fc" id="L46">    private static final Duration MARGINE = Duration.ofMinutes(5);</span>
+<span class="fc" id="L47">    private static final Base64.Encoder BASE64_URL = Base64.getUrlEncoder().withoutPadding();</span>
 
     private final CredenzialiFirebase credenziali;
     private final HttpClient http;
@@ -53,53 +55,53 @@ final class PostinoFcm implements PostinoNotifiche {
     private Accesso accesso;
 
     PostinoFcm(CredenzialiFirebase credenziali, HttpClient http, JsonMapper json, URI base, Duration timeout,
-<span class="fc" id="L56">            Clock clock) {</span>
-<span class="fc" id="L57">        this.credenziali = credenziali;</span>
-<span class="fc" id="L58">        this.http = http;</span>
-<span class="fc" id="L59">        this.json = json;</span>
-<span class="fc" id="L60">        this.invio = base.resolve(&quot;v1/projects/&quot; + URLEncoder.encode(credenziali.progetto(), StandardCharsets.UTF_8)</span>
+<span class="fc" id="L58">            Clock clock) {</span>
+<span class="fc" id="L59">        this.credenziali = credenziali;</span>
+<span class="fc" id="L60">        this.http = http;</span>
+<span class="fc" id="L61">        this.json = json;</span>
+<span class="fc" id="L62">        this.invio = base.resolve(&quot;v1/projects/&quot; + URLEncoder.encode(credenziali.progetto(), StandardCharsets.UTF_8)</span>
                 + &quot;/messages:send&quot;);
-<span class="fc" id="L62">        this.timeout = timeout;</span>
-<span class="fc" id="L63">        this.clock = clock;</span>
-<span class="fc" id="L64">    }</span>
+<span class="fc" id="L64">        this.timeout = timeout;</span>
+<span class="fc" id="L65">        this.clock = clock;</span>
+<span class="fc" id="L66">    }</span>
 
     @Override
     public EsitoInvio invia(String token, AvvisoDispositivo avviso) {
         try {
-<span class="fc" id="L69">            String accesso = tokenDiAccesso();</span>
+<span class="fc" id="L71">            String accesso = tokenDiAccesso();</span>
             // L'orologio si rilegge dopo il token di accesso, che può richiedere tempo: un avviso scaduto non parte.
-<span class="fc" id="L71">            Instant ora = clock.instant();</span>
-<span class="fc bfc" id="L72" title="All 2 branches covered.">            if (!avviso.scadenza().isAfter(ora)) {</span>
-<span class="fc" id="L73">                return EsitoInvio.SCADUTO;</span>
+<span class="fc" id="L73">            Instant ora = clock.instant();</span>
+<span class="fc bfc" id="L74" title="All 2 branches covered.">            if (!avviso.scadenza().isAfter(ora)) {</span>
+<span class="fc" id="L75">                return EsitoInvio.SCADUTO;</span>
             }
-<span class="fc" id="L75">            HttpResponse&lt;String&gt; risposta = http.send(HttpRequest.newBuilder(invio).timeout(timeout)</span>
-<span class="fc" id="L76">                    .header(&quot;Authorization&quot;, &quot;Bearer &quot; + accesso)</span>
-<span class="fc" id="L77">                    .header(&quot;Content-Type&quot;, &quot;application/json; charset=UTF-8&quot;)</span>
-<span class="fc" id="L78">                    .POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(messaggio(token, avviso, ora))))</span>
-<span class="fc" id="L79">                    .build(), HttpResponse.BodyHandlers.ofString());</span>
-<span class="fc" id="L80">            return esito(risposta);</span>
-<span class="nc" id="L81">        } catch (InterruptedException interrotto) {</span>
-<span class="nc" id="L82">            Thread.currentThread().interrupt();</span>
-<span class="nc" id="L83">            return EsitoInvio.NON_RIUSCITO;</span>
-<span class="fc" id="L84">        } catch (IOException | RuntimeException errore) {</span>
-<span class="fc" id="L85">            LOG.warn(&quot;Avviso al dispositivo non inviato: Firebase non raggiungibile ({})&quot;, errore.getMessage());</span>
-<span class="fc" id="L86">            return EsitoInvio.NON_RIUSCITO;</span>
+<span class="fc" id="L77">            HttpResponse&lt;String&gt; risposta = http.send(HttpRequest.newBuilder(invio).timeout(timeout)</span>
+<span class="fc" id="L78">                    .header(&quot;Authorization&quot;, &quot;Bearer &quot; + accesso)</span>
+<span class="fc" id="L79">                    .header(&quot;Content-Type&quot;, &quot;application/json; charset=UTF-8&quot;)</span>
+<span class="fc" id="L80">                    .POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(messaggio(token, avviso, ora))))</span>
+<span class="fc" id="L81">                    .build(), HttpResponse.BodyHandlers.ofString());</span>
+<span class="fc" id="L82">            return esito(risposta);</span>
+<span class="nc" id="L83">        } catch (InterruptedException interrotto) {</span>
+<span class="nc" id="L84">            Thread.currentThread().interrupt();</span>
+<span class="nc" id="L85">            return EsitoInvio.NON_RIUSCITO;</span>
+<span class="fc" id="L86">        } catch (IOException | RuntimeException errore) {</span>
+<span class="fc" id="L87">            LOG.warn(&quot;Avviso al dispositivo non inviato: Firebase non raggiungibile ({})&quot;, errore.getMessage());</span>
+<span class="fc" id="L88">            return EsitoInvio.NON_RIUSCITO;</span>
         }
     }
 
     private EsitoInvio esito(HttpResponse&lt;String&gt; risposta) {
-<span class="fc" id="L91">        int stato = risposta.statusCode();</span>
-<span class="fc bfc" id="L92" title="All 2 branches covered.">        if (stato == 200) {</span>
-<span class="fc" id="L93">            return EsitoInvio.INVIATO;</span>
+<span class="fc" id="L93">        int stato = risposta.statusCode();</span>
+<span class="fc bfc" id="L94" title="All 2 branches covered.">        if (stato == 200) {</span>
+<span class="fc" id="L95">            return EsitoInvio.INVIATO;</span>
         }
-<span class="fc bfc" id="L95" title="All 2 branches covered.">        if (tokenRifiutato(risposta.body())) {</span>
-<span class="fc" id="L96">            return EsitoInvio.TOKEN_NON_VALIDO;</span>
+<span class="fc bfc" id="L97" title="All 2 branches covered.">        if (tokenRifiutato(risposta.body())) {</span>
+<span class="fc" id="L98">            return EsitoInvio.TOKEN_NON_VALIDO;</span>
         }
-<span class="fc bfc" id="L98" title="All 2 branches covered.">        if (stato == 401) {</span>
-<span class="fc" id="L99">            dimenticaAccesso();</span>
+<span class="fc bfc" id="L100" title="All 2 branches covered.">        if (stato == 401) {</span>
+<span class="fc" id="L101">            dimenticaAccesso();</span>
         }
-<span class="fc" id="L101">        LOG.warn(&quot;Avviso al dispositivo rifiutato da Firebase: HTTP {}&quot;, stato);</span>
-<span class="fc" id="L102">        return EsitoInvio.NON_RIUSCITO;</span>
+<span class="fc" id="L103">        LOG.warn(&quot;Avviso al dispositivo rifiutato da Firebase: HTTP {}&quot;, stato);</span>
+<span class="fc" id="L104">        return EsitoInvio.NON_RIUSCITO;</span>
     }
 
     /**
@@ -108,98 +110,99 @@ final class PostinoFcm implements PostinoNotifiche {
      * Un 404 o un 400 senza questo dettaglio non fa dimenticare il token.
      */
     private boolean tokenRifiutato(String corpo) {
-<span class="pc bpc" id="L111" title="2 of 4 branches missed.">        if (corpo == null || corpo.isBlank()) {</span>
-<span class="nc" id="L112">            return false;</span>
+<span class="pc bpc" id="L113" title="2 of 4 branches missed.">        if (corpo == null || corpo.isBlank()) {</span>
+<span class="nc" id="L114">            return false;</span>
         }
         try {
-<span class="fc" id="L115">            JsonNode errore = json.readTree(corpo).path(&quot;error&quot;);</span>
-<span class="fc bfc" id="L116" title="All 2 branches covered.">            for (JsonNode dettaglio : errore.path(&quot;details&quot;)) {</span>
-<span class="fc" id="L117">                String codice = dettaglio.path(&quot;errorCode&quot;).asString(&quot;&quot;);</span>
-<span class="fc bfc" id="L118" title="All 2 branches covered.">                if (&quot;UNREGISTERED&quot;.equals(codice)) {</span>
-<span class="fc" id="L119">                    return true;</span>
+<span class="fc" id="L117">            JsonNode errore = json.readTree(corpo).path(&quot;error&quot;);</span>
+<span class="fc bfc" id="L118" title="All 2 branches covered.">            for (JsonNode dettaglio : errore.path(&quot;details&quot;)) {</span>
+<span class="fc" id="L119">                String codice = dettaglio.path(&quot;errorCode&quot;).asString(&quot;&quot;);</span>
+<span class="fc bfc" id="L120" title="All 2 branches covered.">                if (&quot;UNREGISTERED&quot;.equals(codice)) {</span>
+<span class="fc" id="L121">                    return true;</span>
                 }
-<span class="pc bpc" id="L121" title="1 of 2 branches missed.">                if (&quot;INVALID_ARGUMENT&quot;.equals(codice)</span>
-<span class="fc bfc" id="L122" title="All 2 branches covered.">                        &amp;&amp; errore.path(&quot;message&quot;).asString(&quot;&quot;).contains(&quot;registration token&quot;)) {</span>
-<span class="fc" id="L123">                    return true;</span>
+<span class="pc bpc" id="L123" title="1 of 2 branches missed.">                if (&quot;INVALID_ARGUMENT&quot;.equals(codice)</span>
+<span class="fc bfc" id="L124" title="All 2 branches covered.">                        &amp;&amp; errore.path(&quot;message&quot;).asString(&quot;&quot;).contains(&quot;registration token&quot;)) {</span>
+<span class="fc" id="L125">                    return true;</span>
                 }
-<span class="fc" id="L125">            }</span>
-<span class="fc" id="L126">            return false;</span>
-<span class="fc" id="L127">        } catch (JacksonException illeggibile) {</span>
+<span class="fc" id="L127">            }</span>
 <span class="fc" id="L128">            return false;</span>
+<span class="fc" id="L129">        } catch (JacksonException illeggibile) {</span>
+<span class="fc" id="L130">            return false;</span>
         }
     }
 
     private static Map&lt;String, Object&gt; messaggio(String token, AvvisoDispositivo avviso, Instant ora) {
-<span class="fc" id="L133">        Map&lt;String, Object&gt; messaggio = new LinkedHashMap&lt;&gt;();</span>
-<span class="fc" id="L134">        messaggio.put(&quot;token&quot;, token);</span>
-<span class="fc" id="L135">        messaggio.put(&quot;notification&quot;, Map.of(&quot;title&quot;, avviso.titolo(), &quot;body&quot;, avviso.testo()));</span>
-<span class="fc" id="L136">        messaggio.put(&quot;data&quot;, Map.of(&quot;indirizzo&quot;, avviso.indirizzo(), &quot;notifica&quot;, avviso.notificaId().toString()));</span>
-<span class="fc" id="L137">        messaggio.put(&quot;android&quot;, Map.of(&quot;priority&quot;, &quot;HIGH&quot;, &quot;ttl&quot;, ttl(avviso, ora),</span>
-<span class="fc" id="L138">                &quot;notification&quot;, Map.of(&quot;channel_id&quot;, CANALE, &quot;tag&quot;, avviso.notificaId().toString())));</span>
-<span class="fc" id="L139">        return Map.of(&quot;message&quot;, messaggio);</span>
+<span class="fc" id="L135">        Map&lt;String, Object&gt; messaggio = new LinkedHashMap&lt;&gt;();</span>
+<span class="fc" id="L136">        messaggio.put(&quot;token&quot;, token);</span>
+<span class="fc" id="L137">        messaggio.put(&quot;notification&quot;, Map.of(&quot;title&quot;, avviso.titolo(), &quot;body&quot;, avviso.testo()));</span>
+<span class="fc" id="L138">        messaggio.put(&quot;data&quot;, Map.of(&quot;indirizzo&quot;, avviso.indirizzo(), &quot;notifica&quot;, avviso.notificaId().toString()));</span>
+<span class="fc" id="L139">        messaggio.put(&quot;android&quot;, Map.of(&quot;priority&quot;, &quot;HIGH&quot;, &quot;ttl&quot;, ttl(avviso, ora),</span>
+<span class="fc" id="L140">                &quot;notification&quot;, Map.of(&quot;channel_id&quot;, CANALE, &quot;tag&quot;, avviso.notificaId().toString(),</span>
+<span class="fc" id="L141">                        &quot;event_time&quot;, avviso.avvenutaIl().toString())));</span>
+<span class="fc" id="L142">        return Map.of(&quot;message&quot;, messaggio);</span>
     }
 
     /** {@return durata residua dell'avviso nel formato di FCM, per esempio {@code &quot;3540s&quot;}, mai negativa} */
     static String ttl(AvvisoDispositivo avviso, Instant ora) {
-<span class="fc" id="L144">        return Math.max(0, Duration.between(ora, avviso.scadenza()).toSeconds()) + &quot;s&quot;;</span>
+<span class="fc" id="L147">        return Math.max(0, Duration.between(ora, avviso.scadenza()).toSeconds()) + &quot;s&quot;;</span>
     }
 
     /** {@return token di accesso valido per almeno qualche minuto, chiesto di nuovo se serve} */
     private synchronized String tokenDiAccesso() throws IOException, InterruptedException {
-<span class="fc" id="L149">        Instant ora = clock.instant();</span>
-<span class="fc bfc" id="L150" title="All 4 branches covered.">        if (accesso != null &amp;&amp; accesso.scadenza().minus(MARGINE).isAfter(ora)) {</span>
-<span class="fc" id="L151">            return accesso.token();</span>
+<span class="fc" id="L152">        Instant ora = clock.instant();</span>
+<span class="fc bfc" id="L153" title="All 4 branches covered.">        if (accesso != null &amp;&amp; accesso.scadenza().minus(MARGINE).isAfter(ora)) {</span>
+<span class="fc" id="L154">            return accesso.token();</span>
         }
-<span class="fc" id="L153">        String corpo = &quot;grant_type=&quot; + URLEncoder.encode(&quot;urn:ietf:params:oauth:grant-type:jwt-bearer&quot;,</span>
-<span class="fc" id="L154">                StandardCharsets.UTF_8) + &quot;&amp;assertion=&quot; + jwt(ora);</span>
-<span class="fc" id="L155">        HttpResponse&lt;String&gt; risposta = http.send(HttpRequest.newBuilder(credenziali.indirizzoToken())</span>
-<span class="fc" id="L156">                .timeout(timeout).header(&quot;Content-Type&quot;, &quot;application/x-www-form-urlencoded&quot;)</span>
-<span class="fc" id="L157">                .POST(HttpRequest.BodyPublishers.ofString(corpo)).build(), HttpResponse.BodyHandlers.ofString());</span>
-<span class="pc bpc" id="L158" title="1 of 2 branches missed.">        if (risposta.statusCode() != 200) {</span>
-<span class="nc" id="L159">            throw new IOException(&quot;token di accesso rifiutato, HTTP &quot; + risposta.statusCode());</span>
+<span class="fc" id="L156">        String corpo = &quot;grant_type=&quot; + URLEncoder.encode(&quot;urn:ietf:params:oauth:grant-type:jwt-bearer&quot;,</span>
+<span class="fc" id="L157">                StandardCharsets.UTF_8) + &quot;&amp;assertion=&quot; + jwt(ora);</span>
+<span class="fc" id="L158">        HttpResponse&lt;String&gt; risposta = http.send(HttpRequest.newBuilder(credenziali.indirizzoToken())</span>
+<span class="fc" id="L159">                .timeout(timeout).header(&quot;Content-Type&quot;, &quot;application/x-www-form-urlencoded&quot;)</span>
+<span class="fc" id="L160">                .POST(HttpRequest.BodyPublishers.ofString(corpo)).build(), HttpResponse.BodyHandlers.ofString());</span>
+<span class="pc bpc" id="L161" title="1 of 2 branches missed.">        if (risposta.statusCode() != 200) {</span>
+<span class="nc" id="L162">            throw new IOException(&quot;token di accesso rifiutato, HTTP &quot; + risposta.statusCode());</span>
         }
         try {
-<span class="fc" id="L162">            JsonNode letto = json.readTree(risposta.body());</span>
-<span class="fc" id="L163">            String token = letto.path(&quot;access_token&quot;).asString(&quot;&quot;);</span>
-<span class="pc bpc" id="L164" title="1 of 2 branches missed.">            if (token.isBlank()) {</span>
-<span class="nc" id="L165">                throw new IOException(&quot;token di accesso assente nella risposta&quot;);</span>
+<span class="fc" id="L165">            JsonNode letto = json.readTree(risposta.body());</span>
+<span class="fc" id="L166">            String token = letto.path(&quot;access_token&quot;).asString(&quot;&quot;);</span>
+<span class="pc bpc" id="L167" title="1 of 2 branches missed.">            if (token.isBlank()) {</span>
+<span class="nc" id="L168">                throw new IOException(&quot;token di accesso assente nella risposta&quot;);</span>
             }
-<span class="fc" id="L167">            long secondi = letto.path(&quot;expires_in&quot;).asLong(DURATA_JWT.toSeconds());</span>
-<span class="fc" id="L168">            accesso = new Accesso(token, ora.plusSeconds(secondi));</span>
-<span class="fc" id="L169">            return token;</span>
-<span class="nc" id="L170">        } catch (JacksonException errore) {</span>
-<span class="nc" id="L171">            throw new IOException(&quot;risposta del token di accesso non leggibile&quot;, errore);</span>
+<span class="fc" id="L170">            long secondi = letto.path(&quot;expires_in&quot;).asLong(DURATA_JWT.toSeconds());</span>
+<span class="fc" id="L171">            accesso = new Accesso(token, ora.plusSeconds(secondi));</span>
+<span class="fc" id="L172">            return token;</span>
+<span class="nc" id="L173">        } catch (JacksonException errore) {</span>
+<span class="nc" id="L174">            throw new IOException(&quot;risposta del token di accesso non leggibile&quot;, errore);</span>
         }
     }
 
     private synchronized void dimenticaAccesso() {
-<span class="fc" id="L176">        accesso = null;</span>
-<span class="fc" id="L177">    }</span>
+<span class="fc" id="L179">        accesso = null;</span>
+<span class="fc" id="L180">    }</span>
 
     /** JWT dell'account di servizio, firmato RS256, valido un'ora. */
     String jwt(Instant ora) {
-<span class="fc" id="L181">        String intestazione = base64(json.writeValueAsString(Map.of(&quot;alg&quot;, &quot;RS256&quot;, &quot;typ&quot;, &quot;JWT&quot;)));</span>
-<span class="fc" id="L182">        Map&lt;String, Object&gt; dichiarazioni = new LinkedHashMap&lt;&gt;();</span>
-<span class="fc" id="L183">        dichiarazioni.put(&quot;iss&quot;, credenziali.email());</span>
-<span class="fc" id="L184">        dichiarazioni.put(&quot;scope&quot;, AMBITO);</span>
-<span class="fc" id="L185">        dichiarazioni.put(&quot;aud&quot;, credenziali.indirizzoToken().toString());</span>
-<span class="fc" id="L186">        dichiarazioni.put(&quot;iat&quot;, ora.getEpochSecond());</span>
-<span class="fc" id="L187">        dichiarazioni.put(&quot;exp&quot;, ora.plus(DURATA_JWT).getEpochSecond());</span>
-<span class="fc" id="L188">        String firmato = intestazione + &quot;.&quot; + base64(json.writeValueAsString(dichiarazioni));</span>
+<span class="fc" id="L184">        String intestazione = base64(json.writeValueAsString(Map.of(&quot;alg&quot;, &quot;RS256&quot;, &quot;typ&quot;, &quot;JWT&quot;)));</span>
+<span class="fc" id="L185">        Map&lt;String, Object&gt; dichiarazioni = new LinkedHashMap&lt;&gt;();</span>
+<span class="fc" id="L186">        dichiarazioni.put(&quot;iss&quot;, credenziali.email());</span>
+<span class="fc" id="L187">        dichiarazioni.put(&quot;scope&quot;, AMBITO);</span>
+<span class="fc" id="L188">        dichiarazioni.put(&quot;aud&quot;, credenziali.indirizzoToken().toString());</span>
+<span class="fc" id="L189">        dichiarazioni.put(&quot;iat&quot;, ora.getEpochSecond());</span>
+<span class="fc" id="L190">        dichiarazioni.put(&quot;exp&quot;, ora.plus(DURATA_JWT).getEpochSecond());</span>
+<span class="fc" id="L191">        String firmato = intestazione + &quot;.&quot; + base64(json.writeValueAsString(dichiarazioni));</span>
         try {
-<span class="fc" id="L190">            Signature firma = Signature.getInstance(&quot;SHA256withRSA&quot;);</span>
-<span class="fc" id="L191">            firma.initSign(credenziali.chiave());</span>
-<span class="fc" id="L192">            firma.update(firmato.getBytes(StandardCharsets.US_ASCII));</span>
-<span class="fc" id="L193">            return firmato + &quot;.&quot; + BASE64_URL.encodeToString(firma.sign());</span>
-<span class="nc" id="L194">        } catch (GeneralSecurityException errore) {</span>
-<span class="nc" id="L195">            throw new IllegalStateException(&quot;Firma del token per Firebase non riuscita&quot;, errore);</span>
+<span class="fc" id="L193">            Signature firma = Signature.getInstance(&quot;SHA256withRSA&quot;);</span>
+<span class="fc" id="L194">            firma.initSign(credenziali.chiave());</span>
+<span class="fc" id="L195">            firma.update(firmato.getBytes(StandardCharsets.US_ASCII));</span>
+<span class="fc" id="L196">            return firmato + &quot;.&quot; + BASE64_URL.encodeToString(firma.sign());</span>
+<span class="nc" id="L197">        } catch (GeneralSecurityException errore) {</span>
+<span class="nc" id="L198">            throw new IllegalStateException(&quot;Firma del token per Firebase non riuscita&quot;, errore);</span>
         }
     }
 
     private static String base64(String testo) {
-<span class="fc" id="L200">        return BASE64_URL.encodeToString(testo.getBytes(StandardCharsets.UTF_8));</span>
+<span class="fc" id="L203">        return BASE64_URL.encodeToString(testo.getBytes(StandardCharsets.UTF_8));</span>
     }
 
-<span class="fc" id="L203">    private record Accesso(String token, Instant scadenza) {}</span>
+<span class="fc" id="L206">    private record Accesso(String token, Instant scadenza) {}</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

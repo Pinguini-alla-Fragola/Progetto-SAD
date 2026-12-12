@@ -57,10 +57,12 @@ loadScripts(document, 'script');</script>
 <div class="toc-header">Contents&nbsp;<input type="text" class="filter-input" disabled placeholder="Filter contents (type .)" aria-label="Filter table of contents" autocomplete="off" spellcheck="false"><input type="reset" class="reset-filter" disabled tabindex="-1" value="Reset"></div>
 <ol class="toc-list" tabindex="-1">
 <li><a href="#" tabindex="0">Description</a></li>
+<li><a href="#nested-class-summary" tabindex="0">Nested Class Summary</a></li>
 <li><a href="#constructor-summary" tabindex="0">Constructor Summary</a></li>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
+<li><a href="#%3Cinit%3E(java.util.UUID,java.util.UUID,it.unina.picus.comunicazioni.api.ComunicazioniApi.TipoAvviso,java.time.Instant,boolean,java.util.UUID,java.util.UUID,java.util.UUID,java.lang.Integer,java.lang.Integer,it.unina.picus.comunicazioni.interno.dominio.NotificaDaInviare.Dettagli)" tabindex="0">NotificaDaInviare(UUID, UUID, ComunicazioniApi.TipoAvviso, Instant, boolean, UUID, UUID, UUID, Integer, Integer, NotificaDaInviare.Dettagli)</a></li>
 <li><a href="#%3Cinit%3E(java.util.UUID,java.util.UUID,it.unina.picus.comunicazioni.api.ComunicazioniApi.TipoAvviso,java.time.Instant,boolean,java.util.UUID,java.util.UUID,java.util.UUID,java.lang.Integer,java.lang.Integer)" tabindex="0">NotificaDaInviare(UUID, UUID, ComunicazioniApi.TipoAvviso, Instant, boolean, UUID, UUID, UUID, Integer, Integer)</a></li>
 </ol>
 </li>
@@ -79,6 +81,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#comunicazioneId()" tabindex="0">comunicazioneId()</a></li>
 <li><a href="#anno()" tabindex="0">anno()</a></li>
 <li><a href="#trimestre()" tabindex="0">trimestre()</a></li>
+<li><a href="#dettagli()" tabindex="0">dettagli()</a></li>
 </ol>
 </li>
 </ol>
@@ -106,17 +109,36 @@ loadScripts(document, 'script');</script>
 <dd><code><span id="param-comunicazioneId">comunicazioneId</span></code> - comunicazione o promemoria, o <code>null</code></dd>
 <dd><code><span id="param-anno">anno</span></code> - anno delle schede complete, o <code>null</code></dd>
 <dd><code><span id="param-trimestre">trimestre</span></code> - trimestre delle schede complete, o <code>null</code></dd>
+<dd><code><span id="param-dettagli">dettagli</span></code> - dettagli da mostrare nell'avviso, <a href="NotificaDaInviare.Dettagli.html#NESSUNO"><code>NotificaDaInviare.Dettagli.NESSUNO</code></a> se non ce ne sono</dd>
 </dl>
 <hr>
 <div class="horizontal-scroll">
-<div class="type-signature"><span class="modifiers">public record </span><span class="element-name type-name-label">NotificaDaInviare</span>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;id, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;destinatarioId, <a href="../../api/ComunicazioniApi.TipoAvviso.html" title="enum class in it.unina.picus.comunicazioni.api">ComunicazioniApi.TipoAvviso</a>&nbsp;tipo, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;registrataIl, boolean&nbsp;letta, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;richiestaId, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;contattoId, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;comunicazioneId, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&nbsp;anno, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&nbsp;trimestre)
+<div class="type-signature"><span class="modifiers">public record </span><span class="element-name type-name-label">NotificaDaInviare</span>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;id, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;destinatarioId, <a href="../../api/ComunicazioniApi.TipoAvviso.html" title="enum class in it.unina.picus.comunicazioni.api">ComunicazioniApi.TipoAvviso</a>&nbsp;tipo, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;registrataIl, boolean&nbsp;letta, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;richiestaId, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;contattoId, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;comunicazioneId, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&nbsp;anno, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&nbsp;trimestre, <a href="NotificaDaInviare.Dettagli.html" title="class in it.unina.picus.comunicazioni.interno.dominio">NotificaDaInviare.Dettagli</a>&nbsp;dettagli)
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Record.html" title="class or interface in java.lang" class="external-link">Record</a></span></div>
-<div class="block">Notifica appena registrata, presa dalla coda per l'invio ai dispositivi del destinatario. Porta solo riferimenti:
-mai dati degli assistiti né testi delle comunicazioni.</div>
+<div class="block">Notifica appena registrata, presa dalla coda per l'invio ai dispositivi del destinatario. Porta i riferimenti per
+aprirla e i dettagli che l'avviso mostra: mai dati degli assistiti né testi delle comunicazioni.</div>
 </div>
 </section>
 <section class="summary">
 <ul class="summary-list">
+<!-- ======== NESTED CLASS SUMMARY ======== -->
+<li>
+<section class="nested-class-summary" id="nested-class-summary">
+<h2>Nested Class Summary</h2>
+<div class="caption"><span>Nested Classes</span></div>
+<div class="summary-table three-column-summary">
+<div class="table-header col-first">Modifier and Type</div>
+<div class="table-header col-second">Class</div>
+<div class="table-header col-last">Description</div>
+<div class="col-first even-row-color"><code>static final record&nbsp;</code></div>
+<div class="col-second even-row-color"><code><a href="NotificaDaInviare.Dettagli.html" class="type-name-link" title="class in it.unina.picus.comunicazioni.interno.dominio">NotificaDaInviare.Dettagli</a></code></div>
+<div class="col-last even-row-color">
+<div class="block">Dettagli della notifica che non riguardano persone e che nessuno scrive a mano: comune della pratica, data
+dell'appuntamento e numero degli allegati.</div>
+</div>
+</div>
+</section>
+</li>
 <!-- ======== CONSTRUCTOR SUMMARY ======== -->
 <li>
 <section class="constructor-summary" id="constructor-summary">
@@ -136,7 +158,21 @@ mai dati degli assistiti né testi delle comunicazioni.</div>
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&nbsp;anno,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&nbsp;trimestre)</code></div>
 <div class="col-last even-row-color">
-<div class="block">Creates an instance of a <code>NotificaDaInviare</code> record class.</div>
+<div class="block">Notifica senza dettagli da mostrare.</div>
+</div>
+<div class="col-constructor-name odd-row-color"><code><a href="#%3Cinit%3E(java.util.UUID,java.util.UUID,it.unina.picus.comunicazioni.api.ComunicazioniApi.TipoAvviso,java.time.Instant,boolean,java.util.UUID,java.util.UUID,java.util.UUID,java.lang.Integer,java.lang.Integer,it.unina.picus.comunicazioni.interno.dominio.NotificaDaInviare.Dettagli)" class="member-name-link">NotificaDaInviare</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;id,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;destinatarioId,
+ <a href="../../api/ComunicazioniApi.TipoAvviso.html" title="enum class in it.unina.picus.comunicazioni.api">ComunicazioniApi.TipoAvviso</a>&nbsp;tipo,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;registrataIl,
+ boolean&nbsp;letta,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;richiestaId,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;contattoId,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;comunicazioneId,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&nbsp;anno,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&nbsp;trimestre,
+ <a href="NotificaDaInviare.Dettagli.html" title="class in it.unina.picus.comunicazioni.interno.dominio">NotificaDaInviare.Dettagli</a>&nbsp;dettagli)</code></div>
+<div class="col-last odd-row-color">
+<div class="block">Controlla i campi obbligatori.</div>
 </div>
 </div>
 </section>
@@ -172,49 +208,54 @@ mai dati degli assistiti né testi delle comunicazioni.</div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns the value of the <a href="#param-destinatarioId"><code>destinatarioId</code></a> record component.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>final boolean</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#equals(java.lang.Object)" class="member-name-link">equals</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>&nbsp;o)</code></div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="NotificaDaInviare.Dettagli.html" title="class in it.unina.picus.comunicazioni.interno.dominio">NotificaDaInviare.Dettagli</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#dettagli()" class="member-name-link">dettagli</a>()</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Returns the value of the <a href="#param-dettagli"><code>dettagli</code></a> record component.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>final boolean</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#equals(java.lang.Object)" class="member-name-link">equals</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>&nbsp;o)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Indicates whether some other object is "equal to" this one.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>final int</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#hashCode()" class="member-name-link">hashCode</a>()</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>final int</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#hashCode()" class="member-name-link">hashCode</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns a hash code value for this object.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#id()" class="member-name-link">id</a>()</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#id()" class="member-name-link">id</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns the value of the <a href="#param-id"><code>id</code></a> record component.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>boolean</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#letta()" class="member-name-link">letta</a>()</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>boolean</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#letta()" class="member-name-link">letta</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns the value of the <a href="#param-letta"><code>letta</code></a> record component.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#registrataIl()" class="member-name-link">registrataIl</a>()</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#registrataIl()" class="member-name-link">registrataIl</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns the value of the <a href="#param-registrataIl"><code>registrataIl</code></a> record component.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#richiestaId()" class="member-name-link">richiestaId</a>()</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#richiestaId()" class="member-name-link">richiestaId</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns the value of the <a href="#param-richiestaId"><code>richiestaId</code></a> record component.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../../api/ComunicazioniApi.TipoAvviso.html" title="enum class in it.unina.picus.comunicazioni.api">ComunicazioniApi.TipoAvviso</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#tipo()" class="member-name-link">tipo</a>()</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../../api/ComunicazioniApi.TipoAvviso.html" title="enum class in it.unina.picus.comunicazioni.api">ComunicazioniApi.TipoAvviso</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#tipo()" class="member-name-link">tipo</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns the value of the <a href="#param-tipo"><code>tipo</code></a> record component.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#toString()" class="member-name-link">toString</a>()</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#toString()" class="member-name-link">toString</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns a string representation of this record class.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#trimestre()" class="member-name-link">trimestre</a>()</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#trimestre()" class="member-name-link">trimestre</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns the value of the <a href="#param-trimestre"><code>trimestre</code></a> record component.</div>
 </div>
 </div>
@@ -235,6 +276,29 @@ mai dati degli assistiti né testi delle comunicazioni.</div>
 <h2>Constructor Details</h2>
 <ul class="member-list">
 <li>
+<section class="detail" id="&lt;init&gt;(java.util.UUID,java.util.UUID,it.unina.picus.comunicazioni.api.ComunicazioniApi.TipoAvviso,java.time.Instant,boolean,java.util.UUID,java.util.UUID,java.util.UUID,java.lang.Integer,java.lang.Integer,it.unina.picus.comunicazioni.interno.dominio.NotificaDaInviare.Dettagli)">
+<h3>NotificaDaInviare</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="element-name">NotificaDaInviare</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;id,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;destinatarioId,
+ <a href="../../api/ComunicazioniApi.TipoAvviso.html" title="enum class in it.unina.picus.comunicazioni.api">ComunicazioniApi.TipoAvviso</a>&nbsp;tipo,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;registrataIl,
+ boolean&nbsp;letta,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;richiestaId,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;contattoId,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;comunicazioneId,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&nbsp;anno,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&nbsp;trimestre,
+ <a href="NotificaDaInviare.Dettagli.html" title="class in it.unina.picus.comunicazioni.interno.dominio">NotificaDaInviare.Dettagli</a>&nbsp;dettagli)</span></div>
+<div class="block">Controlla i campi obbligatori.</div>
+<dl class="notes">
+<dt>Throws:</dt>
+<dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/NullPointerException.html" title="class or interface in java.lang" class="external-link">NullPointerException</a></code> - se manca l'identificativo, il destinatario, il tipo, l'istante o i dettagli</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
 <section class="detail" id="&lt;init&gt;(java.util.UUID,java.util.UUID,it.unina.picus.comunicazioni.api.ComunicazioniApi.TipoAvviso,java.time.Instant,boolean,java.util.UUID,java.util.UUID,java.util.UUID,java.lang.Integer,java.lang.Integer)">
 <h3>NotificaDaInviare</h3>
 <div class="horizontal-scroll">
@@ -248,19 +312,19 @@ mai dati degli assistiti né testi delle comunicazioni.</div>
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;comunicazioneId,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&nbsp;anno,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&nbsp;trimestre)</span></div>
-<div class="block">Creates an instance of a <code>NotificaDaInviare</code> record class.</div>
+<div class="block">Notifica senza dettagli da mostrare.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
-<dd><code>id</code> - the value for the <a href="#param-id"><code>id</code></a> record component</dd>
-<dd><code>destinatarioId</code> - the value for the <a href="#param-destinatarioId"><code>destinatarioId</code></a> record component</dd>
-<dd><code>tipo</code> - the value for the <a href="#param-tipo"><code>tipo</code></a> record component</dd>
-<dd><code>registrataIl</code> - the value for the <a href="#param-registrataIl"><code>registrataIl</code></a> record component</dd>
-<dd><code>letta</code> - the value for the <a href="#param-letta"><code>letta</code></a> record component</dd>
-<dd><code>richiestaId</code> - the value for the <a href="#param-richiestaId"><code>richiestaId</code></a> record component</dd>
-<dd><code>contattoId</code> - the value for the <a href="#param-contattoId"><code>contattoId</code></a> record component</dd>
-<dd><code>comunicazioneId</code> - the value for the <a href="#param-comunicazioneId"><code>comunicazioneId</code></a> record component</dd>
-<dd><code>anno</code> - the value for the <a href="#param-anno"><code>anno</code></a> record component</dd>
-<dd><code>trimestre</code> - the value for the <a href="#param-trimestre"><code>trimestre</code></a> record component</dd>
+<dd><code>id</code> - notifica</dd>
+<dd><code>destinatarioId</code> - account destinatario</dd>
+<dd><code>tipo</code> - tipo dell'avviso</dd>
+<dd><code>registrataIl</code> - istante della registrazione</dd>
+<dd><code>letta</code> - vero se il destinatario l'ha già letta</dd>
+<dd><code>richiestaId</code> - pratica, o <code>null</code></dd>
+<dd><code>contattoId</code> - contatto di disponibilità, o <code>null</code></dd>
+<dd><code>comunicazioneId</code> - comunicazione o promemoria, o <code>null</code></dd>
+<dd><code>anno</code> - anno delle schede complete, o <code>null</code></dd>
+<dd><code>trimestre</code> - trimestre delle schede complete, o <code>null</code></dd>
 </dl>
 </div>
 </section>
@@ -446,6 +510,19 @@ mai dati degli assistiti né testi delle comunicazioni.</div>
 <dl class="notes">
 <dt>Returns:</dt>
 <dd>the value of the <a href="#param-trimestre"><code>trimestre</code></a> record component</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="dettagli()">
+<h3>dettagli</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="NotificaDaInviare.Dettagli.html" title="class in it.unina.picus.comunicazioni.interno.dominio">NotificaDaInviare.Dettagli</a></span>&nbsp;<span class="element-name">dettagli</span>()</div>
+<div class="block">Returns the value of the <a href="#param-dettagli"><code>dettagli</code></a> record component.</div>
+<dl class="notes">
+<dt>Returns:</dt>
+<dd>the value of the <a href="#param-dettagli"><code>dettagli</code></a> record component</dd>
 </dl>
 </div>
 </section>

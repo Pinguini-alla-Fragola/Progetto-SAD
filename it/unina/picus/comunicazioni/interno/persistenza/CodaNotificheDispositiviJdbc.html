@@ -124,7 +124,8 @@ degli avvisi, letta dall'indice parziale delle sole righe ancora da inviare. La 
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="../dominio/NotificaDaInviare.html" title="class in it.unina.picus.comunicazioni.interno.dominio">NotificaDaInviare</a>&gt;</code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#prendi(int)" class="member-name-link">prendi</a><wbr>(int&nbsp;quanti)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">La presa e la lettura sono una sola istruzione: l'aggiornamento restituisce le righe prese.</div>
+<div class="block">La presa e la lettura sono una sola istruzione: l'aggiornamento restituisce le righe prese, con i dettagli
+dell'avviso.</div>
 </div>
 </div>
 </div>
@@ -165,7 +166,9 @@ degli avvisi, letta dall'indice parziale delle sole righe ancora da inviare. La 
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@Transactional
 </span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="../dominio/NotificaDaInviare.html" title="class in it.unina.picus.comunicazioni.interno.dominio">NotificaDaInviare</a>&gt;</span>&nbsp;<span class="element-name">prendi</span><wbr><span class="parameters">(int&nbsp;quanti)</span></div>
-<div class="block">La presa e la lettura sono una sola istruzione: l'aggiornamento restituisce le righe prese.</div>
+<div class="block">La presa e la lettura sono una sola istruzione: l'aggiornamento restituisce le righe prese, con i dettagli
+dell'avviso. Restano fuori i testi che il Banco può scrivere: nome della misura, oggetto e testo della
+comunicazione.</div>
 <dl class="notes">
 <dt>Specified by:</dt>
 <dd><code><a href="../dominio/CodaNotificheDispositivi.html#prendi(int)">prendi</a></code>&nbsp;in interface&nbsp;<code><a href="../dominio/CodaNotificheDispositivi.html" title="interface in it.unina.picus.comunicazioni.interno.dominio">CodaNotificheDispositivi</a></code></dd>

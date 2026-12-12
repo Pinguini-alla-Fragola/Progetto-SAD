@@ -799,6 +799,10 @@ sotto il lock della misura.</div>
 <dd>
 <div class="block">Returns the value of the <a href="./it/unina/picus/comunicazioni/interno/dominio/FiltroComunicazioni.html#param-allegati"><code>allegati</code></a> record component.</div>
 </dd>
+<dt><a href="it/unina/picus/comunicazioni/interno/dominio/NotificaDaInviare.Dettagli.html#allegati()" class="member-name-link">allegati()</a> - Method in record class it.unina.picus.comunicazioni.interno.dominio.<a href="it/unina/picus/comunicazioni/interno/dominio/NotificaDaInviare.Dettagli.html" title="class in it.unina.picus.comunicazioni.interno.dominio">NotificaDaInviare.Dettagli</a></dt>
+<dd>
+<div class="block">Returns the value of the <a href="./it/unina/picus/comunicazioni/interno/dominio/NotificaDaInviare.Dettagli.html#param-allegati"><code>allegati</code></a> record component.</div>
+</dd>
 <dt><a href="it/unina/picus/comunicazioni/interno/dominio/NuovaComunicazione.html#allegati()" class="member-name-link">allegati()</a> - Method in record class it.unina.picus.comunicazioni.interno.dominio.<a href="it/unina/picus/comunicazioni/interno/dominio/NuovaComunicazione.html" title="class in it.unina.picus.comunicazioni.interno.dominio">NuovaComunicazione</a></dt>
 <dd>
 <div class="block">Returns the value of the <a href="./it/unina/picus/comunicazioni/interno/dominio/NuovaComunicazione.html#param-allegati"><code>allegati</code></a> record component.</div>
@@ -1118,14 +1122,23 @@ dal primo all'ultimo concluso secondo il server.</div>
 <div class="block">Decide se e come annotare un comando concluso, dall'autenticazione prima e dopo la richiesta e dallo stato della
 risposta.</div>
 </dd>
-<dt><a href="it/unina/picus/richieste/interno/dominio/StatoAnnullata.html#annulla(it.unina.picus.richieste.interno.dominio.RichiestaDiMisura,java.lang.String)" class="member-name-link">annulla(RichiestaDiMisura, String)</a> - Method in record class it.unina.picus.richieste.interno.dominio.<a href="it/unina/picus/richieste/interno/dominio/StatoAnnullata.html" title="class in it.unina.picus.richieste.interno.dominio">StatoAnnullata</a></dt>
+<dt><a href="it/unina/picus/richieste/interno/dominio/RichiestaDiMisura.html#annulla(it.unina.picus.richieste.interno.dominio.MotivoAnnullamento)" class="member-name-link">annulla(MotivoAnnullamento)</a> - Method in record class it.unina.picus.richieste.interno.dominio.<a href="it/unina/picus/richieste/interno/dominio/RichiestaDiMisura.html" title="class in it.unina.picus.richieste.interno.dominio">RichiestaDiMisura</a></dt>
+<dd>
+<div class="block">Applica un annullamento autorizzato con un motivo scritto o già oscurato.</div>
+</dd>
+<dt><a href="it/unina/picus/richieste/interno/dominio/StatoAnnullata.html#annulla(it.unina.picus.richieste.interno.dominio.RichiestaDiMisura,it.unina.picus.richieste.interno.dominio.MotivoAnnullamento)" class="member-name-link">annulla(RichiestaDiMisura, MotivoAnnullamento)</a> - Method in record class it.unina.picus.richieste.interno.dominio.<a href="it/unina/picus/richieste/interno/dominio/StatoAnnullata.html" title="class in it.unina.picus.richieste.interno.dominio">StatoAnnullata</a></dt>
 <dd>
 <div class="block">La ripetizione è idempotente: restituisce la pratica invariata e ignora il nuovo motivo.</div>
 </dd>
-<dt><a href="it/unina/picus/richieste/interno/dominio/StatoPratica.html#annulla(it.unina.picus.richieste.interno.dominio.RichiestaDiMisura,java.lang.String)" class="member-name-link">annulla(RichiestaDiMisura, String)</a> - Method in interface it.unina.picus.richieste.interno.dominio.<a href="it/unina/picus/richieste/interno/dominio/StatoPratica.html" title="interface in it.unina.picus.richieste.interno.dominio">StatoPratica</a></dt>
+<dt><a href="it/unina/picus/richieste/interno/dominio/StatoPratica.html#annulla(it.unina.picus.richieste.interno.dominio.RichiestaDiMisura,it.unina.picus.richieste.interno.dominio.MotivoAnnullamento)" class="member-name-link">annulla(RichiestaDiMisura, MotivoAnnullamento)</a> - Method in interface it.unina.picus.richieste.interno.dominio.<a href="it/unina/picus/richieste/interno/dominio/StatoPratica.html" title="interface in it.unina.picus.richieste.interno.dominio">StatoPratica</a></dt>
 <dd>
 <div class="block">Annulla la pratica: l'annullamento è ammesso in qualsiasi stato (ADR-002) e conserva
 assegnazione, accordo e stato di partenza.</div>
+</dd>
+<dt><a href="it/unina/picus/richieste/interno/applicazione/ServizioAnnullamentoRichieste.html#annulla(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,it.unina.picus.richieste.interno.dominio.MotivoAnnullamento,boolean,java.util.Set)" class="member-name-link">annulla(IdentitaAutenticata, UUID, MotivoAnnullamento, boolean, Set)</a> - Method in class it.unina.picus.richieste.interno.applicazione.<a href="it/unina/picus/richieste/interno/applicazione/ServizioAnnullamentoRichieste.html" title="class in it.unina.picus.richieste.interno.applicazione">ServizioAnnullamentoRichieste</a></dt>
+<dd>
+<div class="block">Annulla la richiesta con un motivo scritto o già oscurato, alle stesse condizioni di
+<a href="it/unina/picus/richieste/interno/applicazione/ServizioAnnullamentoRichieste.html#annullaRichiesta(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,java.lang.String,java.util.Set)"><code>ServizioAnnullamentoRichieste.annullaRichiesta(IdentitaAutenticata, UUID, String, Set)</code></a>.</div>
 </dd>
 <dt><a href="it/unina/picus/richieste/web/AnnullamentoRichiesteController.html#annulla(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,jakarta.servlet.http.HttpServletRequest)" class="member-name-link">annulla(IdentitaAutenticata, UUID, HttpServletRequest)</a> - Method in class it.unina.picus.richieste.web.<a href="it/unina/picus/richieste/web/AnnullamentoRichiesteController.html" title="class in it.unina.picus.richieste.web">AnnullamentoRichiesteController</a></dt>
 <dd>
@@ -1153,6 +1166,17 @@ si è annullato, così la pratica chiusa mostra fin dove era arrivata.</div>
 <div class="block">Pagina degli avvisi di annullamento dell'account, dal più recente, con i nomi dei comuni già risolti e i
 conteggi delle voci del filtro.</div>
 </dd>
+<dt><a href="it/unina/picus/richieste/web/AnnullamentoRichiesteController.html#ANNULLAMENTO_NON_DISPONIBILE" class="member-name-link">ANNULLAMENTO_NON_DISPONIBILE</a> - Static variable in class it.unina.picus.richieste.web.<a href="it/unina/picus/richieste/web/AnnullamentoRichiesteController.html" title="class in it.unina.picus.richieste.web">AnnullamentoRichiesteController</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/richieste/interno/applicazione/AnnullamentoConOscuramento.html" class="type-name-link" title="class in it.unina.picus.richieste.interno.applicazione">AnnullamentoConOscuramento</a> - Class in <a href="it/unina/picus/richieste/interno/applicazione/package-summary.html">it.unina.picus.richieste.interno.applicazione</a></dt>
+<dd>
+<div class="block">Annullamento con il motivo oscurato: come per la descrizione di una richiesta (<a href="it/unina/picus/richieste/interno/applicazione/InvioConOscuramento.html" title="class in it.unina.picus.richieste.interno.applicazione"><code>InvioConOscuramento</code></a>), prima di
+registrare il motivo i dati personali diventano segnaposto come <code>[Persona 1]</code>.</div>
+</dd>
+<dt><a href="it/unina/picus/richieste/interno/applicazione/AnnullamentoConOscuramento.html#%3Cinit%3E(it.unina.picus.richieste.interno.applicazione.ServizioAnnullamentoRichieste,it.unina.picus.richieste.interno.applicazione.RiconoscimentoDatiPersonali,it.unina.picus.richieste.interno.applicazione.ServizioPrivacyDescrizioni)" class="member-name-link">AnnullamentoConOscuramento(ServizioAnnullamentoRichieste, RiconoscimentoDatiPersonali, ServizioPrivacyDescrizioni)</a> - Constructor for class it.unina.picus.richieste.interno.applicazione.<a href="it/unina/picus/richieste/interno/applicazione/AnnullamentoConOscuramento.html" title="class in it.unina.picus.richieste.interno.applicazione">AnnullamentoConOscuramento</a></dt>
+<dd>
+<div class="block">Crea il comando.</div>
+</dd>
 <dt><a href="it/unina/picus/richieste/web/AnnullamentoJson.html" class="type-name-link" title="class in it.unina.picus.richieste.web">AnnullamentoJson</a> - Record Class in <a href="it/unina/picus/richieste/web/package-summary.html">it.unina.picus.richieste.web</a></dt>
 <dd>
 <div class="block">Corpo facoltativo dell'annullamento.</div>
@@ -1170,9 +1194,9 @@ a un erogatore (OPT o Operatore) al momento della revoca dell'utenza (#67).</div
 <dd>
 <div class="block">Adattatore REST del comando di annullamento per i soggetti coinvolti nella richiesta.</div>
 </dd>
-<dt><a href="it/unina/picus/richieste/web/AnnullamentoRichiesteController.html#%3Cinit%3E(it.unina.picus.richieste.interno.applicazione.ServizioAnnullamentoRichieste,it.unina.picus.shared.LettoreJsonRigoroso)" class="member-name-link">AnnullamentoRichiesteController(ServizioAnnullamentoRichieste, LettoreJsonRigoroso)</a> - Constructor for class it.unina.picus.richieste.web.<a href="it/unina/picus/richieste/web/AnnullamentoRichiesteController.html" title="class in it.unina.picus.richieste.web">AnnullamentoRichiesteController</a></dt>
+<dt><a href="it/unina/picus/richieste/web/AnnullamentoRichiesteController.html#%3Cinit%3E(it.unina.picus.richieste.interno.applicazione.AnnullamentoConOscuramento,it.unina.picus.shared.LettoreJsonRigoroso)" class="member-name-link">AnnullamentoRichiesteController(AnnullamentoConOscuramento, LettoreJsonRigoroso)</a> - Constructor for class it.unina.picus.richieste.web.<a href="it/unina/picus/richieste/web/AnnullamentoRichiesteController.html" title="class in it.unina.picus.richieste.web">AnnullamentoRichiesteController</a></dt>
 <dd>
-<div class="block">Collega l'adattatore al caso d'uso transazionale.</div>
+<div class="block">Collega l'adattatore al caso d'uso.</div>
 </dd>
 <dt><a href="it/unina/picus/richieste/interno/applicazione/AnnullamentoSuRevocaUtenza.html" class="type-name-link" title="class in it.unina.picus.richieste.interno.applicazione">AnnullamentoSuRevocaUtenza</a> - Class in <a href="it/unina/picus/richieste/interno/applicazione/package-summary.html">it.unina.picus.richieste.interno.applicazione</a></dt>
 <dd>
@@ -1193,6 +1217,10 @@ fallisce.</div>
 <dt><a href="it/unina/picus/richieste/interno/applicazione/ServizioAnnullamentoRichieste.html#annullaRichiesta(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,java.lang.String)" class="member-name-link">annullaRichiesta(IdentitaAutenticata, UUID, String)</a> - Method in class it.unina.picus.richieste.interno.applicazione.<a href="it/unina/picus/richieste/interno/applicazione/ServizioAnnullamentoRichieste.html" title="class in it.unina.picus.richieste.interno.applicazione">ServizioAnnullamentoRichieste</a></dt>
 <dd>
 <div class="block">Annulla la richiesta dopo aver verificato i permessi sulla pratica bloccata.</div>
+</dd>
+<dt><a href="it/unina/picus/richieste/interno/applicazione/AnnullamentoConOscuramento.html#annullaRichiesta(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,java.lang.String,java.util.Set)" class="member-name-link">annullaRichiesta(IdentitaAutenticata, UUID, String, Set)</a> - Method in class it.unina.picus.richieste.interno.applicazione.<a href="it/unina/picus/richieste/interno/applicazione/AnnullamentoConOscuramento.html" title="class in it.unina.picus.richieste.interno.applicazione">AnnullamentoConOscuramento</a></dt>
+<dd>
+<div class="block">Annulla la richiesta come <a href="it/unina/picus/richieste/interno/applicazione/ServizioAnnullamentoRichieste.html#annullaRichiesta(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,java.lang.String,java.util.Set)"><code>ServizioAnnullamentoRichieste.annullaRichiesta(IdentitaAutenticata, UUID, String, Set)</code></a>, con il motivo oscurato se l'oscuramento è attivo.</div>
 </dd>
 <dt><a href="it/unina/picus/richieste/interno/applicazione/ServizioAnnullamentoRichieste.html#annullaRichiesta(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,java.lang.String,java.util.Set)" class="member-name-link">annullaRichiesta(IdentitaAutenticata, UUID, String, Set)</a> - Method in class it.unina.picus.richieste.interno.applicazione.<a href="it/unina/picus/richieste/interno/applicazione/ServizioAnnullamentoRichieste.html" title="class in it.unina.picus.richieste.interno.applicazione">ServizioAnnullamentoRichieste</a></dt>
 <dd>
@@ -1321,6 +1349,10 @@ nella transazione corrente del chiamante.</div>
 <dd>
 <div class="block">Returns the value of the <a href="./it/unina/picus/comunicazioni/api/AvvisiAnnullamentoApi.RichiestaAnnullata.html#param-appuntamentoIl"><code>appuntamentoIl</code></a> record component.</div>
 </dd>
+<dt><a href="it/unina/picus/comunicazioni/api/RiferimentoPratica.html#appuntamentoIl()" class="member-name-link">appuntamentoIl()</a> - Method in record class it.unina.picus.comunicazioni.api.<a href="it/unina/picus/comunicazioni/api/RiferimentoPratica.html" title="class in it.unina.picus.comunicazioni.api">RiferimentoPratica</a></dt>
+<dd>
+<div class="block">Returns the value of the <a href="./it/unina/picus/comunicazioni/api/RiferimentoPratica.html#param-appuntamentoIl"><code>appuntamentoIl</code></a> record component.</div>
+</dd>
 <dt><a href="it/unina/picus/comunicazioni/interno/applicazione/ElencoAnnullamenti.RigaAnnullamento.html#appuntamentoIl()" class="member-name-link">appuntamentoIl()</a> - Method in record class it.unina.picus.comunicazioni.interno.applicazione.<a href="it/unina/picus/comunicazioni/interno/applicazione/ElencoAnnullamenti.RigaAnnullamento.html" title="class in it.unina.picus.comunicazioni.interno.applicazione">ElencoAnnullamenti.RigaAnnullamento</a></dt>
 <dd>
 <div class="block">Returns the value of the <a href="./it/unina/picus/comunicazioni/interno/applicazione/ElencoAnnullamenti.RigaAnnullamento.html#param-appuntamentoIl"><code>appuntamentoIl</code></a> record component.</div>
@@ -1328,6 +1360,10 @@ nella transazione corrente del chiamante.</div>
 <dt><a href="it/unina/picus/comunicazioni/interno/dominio/ArchivioAnnullamenti.AvvisoAnnullamento.html#appuntamentoIl()" class="member-name-link">appuntamentoIl()</a> - Method in record class it.unina.picus.comunicazioni.interno.dominio.<a href="it/unina/picus/comunicazioni/interno/dominio/ArchivioAnnullamenti.AvvisoAnnullamento.html" title="class in it.unina.picus.comunicazioni.interno.dominio">ArchivioAnnullamenti.AvvisoAnnullamento</a></dt>
 <dd>
 <div class="block">Returns the value of the <a href="./it/unina/picus/comunicazioni/interno/dominio/ArchivioAnnullamenti.AvvisoAnnullamento.html#param-appuntamentoIl"><code>appuntamentoIl</code></a> record component.</div>
+</dd>
+<dt><a href="it/unina/picus/comunicazioni/interno/dominio/NotificaDaInviare.Dettagli.html#appuntamentoIl()" class="member-name-link">appuntamentoIl()</a> - Method in record class it.unina.picus.comunicazioni.interno.dominio.<a href="it/unina/picus/comunicazioni/interno/dominio/NotificaDaInviare.Dettagli.html" title="class in it.unina.picus.comunicazioni.interno.dominio">NotificaDaInviare.Dettagli</a></dt>
+<dd>
+<div class="block">Returns the value of the <a href="./it/unina/picus/comunicazioni/interno/dominio/NotificaDaInviare.Dettagli.html#param-appuntamentoIl"><code>appuntamentoIl</code></a> record component.</div>
 </dd>
 <dt><a href="it/unina/picus/richieste/interno/dominio/RichiestaDiMisura.html#appuntamentoInVigore()" class="member-name-link">appuntamentoInVigore()</a> - Method in record class it.unina.picus.richieste.interno.dominio.<a href="it/unina/picus/richieste/interno/dominio/RichiestaDiMisura.html" title="class in it.unina.picus.richieste.interno.dominio">RichiestaDiMisura</a></dt>
 <dd>
@@ -1906,6 +1942,10 @@ con la pratica dice se era la OPT richiedente o l'erogatore assegnato.</div>
 <dd>
 <div class="block">Creates an instance of a <code>Avanzamento</code> record class.</div>
 </dd>
+<dt><a href="it/unina/picus/comunicazioni/interno/dominio/AvvisoDispositivo.html#avvenutaIl()" class="member-name-link">avvenutaIl()</a> - Method in record class it.unina.picus.comunicazioni.interno.dominio.<a href="it/unina/picus/comunicazioni/interno/dominio/AvvisoDispositivo.html" title="class in it.unina.picus.comunicazioni.interno.dominio">AvvisoDispositivo</a></dt>
+<dd>
+<div class="block">Returns the value of the <a href="./it/unina/picus/comunicazioni/interno/dominio/AvvisoDispositivo.html#param-avvenutaIl"><code>avvenutaIl</code></a> record component.</div>
+</dd>
 <dt><a href="it/unina/picus/richieste/interno/dominio/OrigineTransizione.html#avvenutaIl()" class="member-name-link">avvenutaIl()</a> - Method in record class it.unina.picus.richieste.interno.dominio.<a href="it/unina/picus/richieste/interno/dominio/OrigineTransizione.html" title="class in it.unina.picus.richieste.interno.dominio">OrigineTransizione</a></dt>
 <dd>
 <div class="block">Returns the value of the <a href="./it/unina/picus/richieste/interno/dominio/OrigineTransizione.html#param-avvenutaIl"><code>avvenutaIl</code></a> record component.</div>
@@ -2124,9 +2164,9 @@ mostra come notifiche.</div>
 <dd>
 <div class="block">Avviso mostrato dal sistema del telefono per una notifica.</div>
 </dd>
-<dt><a href="it/unina/picus/comunicazioni/interno/dominio/AvvisoDispositivo.html#%3Cinit%3E(java.util.UUID,java.lang.String,java.lang.String,java.lang.String,java.time.Instant)" class="member-name-link">AvvisoDispositivo(UUID, String, String, String, Instant)</a> - Constructor for record class it.unina.picus.comunicazioni.interno.dominio.<a href="it/unina/picus/comunicazioni/interno/dominio/AvvisoDispositivo.html" title="class in it.unina.picus.comunicazioni.interno.dominio">AvvisoDispositivo</a></dt>
+<dt><a href="it/unina/picus/comunicazioni/interno/dominio/AvvisoDispositivo.html#%3Cinit%3E(java.util.UUID,java.lang.String,java.lang.String,java.lang.String,java.time.Instant,java.time.Instant)" class="member-name-link">AvvisoDispositivo(UUID, String, String, String, Instant, Instant)</a> - Constructor for record class it.unina.picus.comunicazioni.interno.dominio.<a href="it/unina/picus/comunicazioni/interno/dominio/AvvisoDispositivo.html" title="class in it.unina.picus.comunicazioni.interno.dominio">AvvisoDispositivo</a></dt>
 <dd>
-<div class="block">Creates an instance of a <code>AvvisoDispositivo</code> record class.</div>
+<div class="block">Controlla i campi obbligatori.</div>
 </dd>
 <dt><a href="it/unina/picus/comunicazioni/interno/applicazione/AvvisiEmailComunicazioni.AvvisoEmail.html#%3Cinit%3E(java.util.UUID,java.lang.String,it.unina.picus.comunicazioni.interno.dominio.StatoAvvisoEmail,int,java.time.Instant)" class="member-name-link">AvvisoEmail(UUID, String, StatoAvvisoEmail, int, Instant)</a> - Constructor for record class it.unina.picus.comunicazioni.interno.applicazione.<a href="it/unina/picus/comunicazioni/interno/applicazione/AvvisiEmailComunicazioni.AvvisoEmail.html" title="class in it.unina.picus.comunicazioni.interno.applicazione">AvvisiEmailComunicazioni.AvvisoEmail</a></dt>
 <dd>
@@ -3856,6 +3896,10 @@ si accetta solo l'assenza del corpo o un oggetto JSON vuoto.</div>
 <dd>
 <div class="block">Returns the value of the <a href="./it/unina/picus/comunicazioni/interno/dominio/ArchivioAnnullamenti.AvvisoAnnullamento.html#param-comuneCodice"><code>comuneCodice</code></a> record component.</div>
 </dd>
+<dt><a href="it/unina/picus/comunicazioni/interno/dominio/NotificaDaInviare.Dettagli.html#comuneCodice()" class="member-name-link">comuneCodice()</a> - Method in record class it.unina.picus.comunicazioni.interno.dominio.<a href="it/unina/picus/comunicazioni/interno/dominio/NotificaDaInviare.Dettagli.html" title="class in it.unina.picus.comunicazioni.interno.dominio">NotificaDaInviare.Dettagli</a></dt>
+<dd>
+<div class="block">Returns the value of the <a href="./it/unina/picus/comunicazioni/interno/dominio/NotificaDaInviare.Dettagli.html#param-comuneCodice"><code>comuneCodice</code></a> record component.</div>
+</dd>
 <dt><a href="it/unina/picus/richieste/api/ArchivioEsitiApi.VoceArchivio.html#comuneCodice()" class="member-name-link">comuneCodice()</a> - Method in record class it.unina.picus.richieste.api.<a href="it/unina/picus/richieste/api/ArchivioEsitiApi.VoceArchivio.html" title="class in it.unina.picus.richieste.api">ArchivioEsitiApi.VoceArchivio</a></dt>
 <dd>
 <div class="block">Returns the value of the <a href="./it/unina/picus/richieste/api/ArchivioEsitiApi.VoceArchivio.html#param-comuneCodice"><code>comuneCodice</code></a> record component.</div>
@@ -4170,6 +4214,10 @@ del contatore da confermare.</div>
 <dt><a href="it/unina/picus/comunicazioni/interno/applicazione/ComandoInvioComunicazione.html#conAllegati(java.util.List)" class="member-name-link">conAllegati(List)</a> - Method in record class it.unina.picus.comunicazioni.interno.applicazione.<a href="it/unina/picus/comunicazioni/interno/applicazione/ComandoInvioComunicazione.html" title="class in it.unina.picus.comunicazioni.interno.applicazione">ComandoInvioComunicazione</a></dt>
 <dd>
 <div class="block">Stessa richiesta, con i file allegati.</div>
+</dd>
+<dt><a href="it/unina/picus/comunicazioni/api/RiferimentoPratica.html#conAppuntamento(java.time.Instant)" class="member-name-link">conAppuntamento(Instant)</a> - Method in record class it.unina.picus.comunicazioni.api.<a href="it/unina/picus/comunicazioni/api/RiferimentoPratica.html" title="class in it.unina.picus.comunicazioni.api">RiferimentoPratica</a></dt>
+<dd>
+<div class="block">Gli stessi riferimenti con la data dell'appuntamento di cui parla la notifica.</div>
 </dd>
 <dt><a href="it/unina/picus/utenze/interno/applicazione/AttivazioneUtenzaService.html#concludeReinvio(java.util.UUID,it.unina.picus.utenze.interno.applicazione.AttivazioneUtenzaService.DatiInvioAttivazione,boolean)" class="member-name-link">concludeReinvio(UUID, AttivazioneUtenzaService.DatiInvioAttivazione, boolean)</a> - Method in class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/AttivazioneUtenzaService.html" title="class in it.unina.picus.utenze.interno.applicazione">AttivazioneUtenzaService</a></dt>
 <dd>
@@ -5235,6 +5283,10 @@ primo livello: PICUS non prevede l'uso da frame di altre origini (WebAuthn Level
 </dd>
 <dt><a href="it/unina/picus/shared/FunzioniRicercaTestuale.html#contributeFunctions(org.hibernate.boot.model.FunctionContributions)" class="member-name-link">contributeFunctions(FunctionContributions)</a> - Method in class it.unina.picus.shared.<a href="it/unina/picus/shared/FunzioniRicercaTestuale.html" title="class in it.unina.picus.shared">FunzioniRicercaTestuale</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/richieste/interno/dominio/RegoleAnnullamento.html#controllaForma(java.lang.String)" class="member-name-link">controllaForma(String)</a> - Static method in class it.unina.picus.richieste.interno.dominio.<a href="it/unina/picus/richieste/interno/dominio/RegoleAnnullamento.html" title="class in it.unina.picus.richieste.interno.dominio">RegoleAnnullamento</a></dt>
+<dd>
+<div class="block">Controlla la forma del motivo scritto da chi annulla, prima di registrarlo o di oscurarlo.</div>
+</dd>
 <dt><a href="it/unina/picus/shared/ControlloAccesso.html" class="type-name-link" title="class in it.unina.picus.shared">ControlloAccesso</a> - Class in <a href="it/unina/picus/shared/package-summary.html">it.unina.picus.shared</a></dt>
 <dd>
 <div class="block">Controllo di accesso comune alle regole dei moduli (#28).</div>
@@ -5748,6 +5800,10 @@ ammette non legge nulla.</div>
 <dt><a href="it/unina/picus/richieste/interno/dominio/TrattativaAppuntamento.html#dallaPiuRecente()" class="member-name-link">dallaPiuRecente()</a> - Method in class it.unina.picus.richieste.interno.dominio.<a href="it/unina/picus/richieste/interno/dominio/TrattativaAppuntamento.html" title="class in it.unina.picus.richieste.interno.dominio">TrattativaAppuntamento</a></dt>
 <dd>
 <div class="block">Returns proposte dalla più recente.</div>
+</dd>
+<dt><a href="it/unina/picus/richieste/interno/dominio/MotivoAnnullamento.html#daRegistrare()" class="member-name-link">daRegistrare()</a> - Method in class it.unina.picus.richieste.interno.dominio.<a href="it/unina/picus/richieste/interno/dominio/MotivoAnnullamento.html" title="class in it.unina.picus.richieste.interno.dominio">MotivoAnnullamento</a></dt>
+<dd>
+<div class="block">Testo da registrare con il primo annullamento.</div>
 </dd>
 <dt><a href="it/unina/picus/richieste/interno/applicazione/DescrizioneScritta.html#daRicontrollare()" class="member-name-link">daRicontrollare()</a> - Method in record class it.unina.picus.richieste.interno.applicazione.<a href="it/unina/picus/richieste/interno/applicazione/DescrizioneScritta.html" title="class in it.unina.picus.richieste.interno.applicazione">DescrizioneScritta</a></dt>
 <dd>
@@ -6401,6 +6457,10 @@ alla lista passata e non può cambiarla.</div>
 <dd>
 <div class="block">Creates an instance of a <code>Destinazione</code> record class.</div>
 </dd>
+<dt><a href="it/unina/picus/comunicazioni/interno/dominio/NotificaDaInviare.html#dettagli()" class="member-name-link">dettagli()</a> - Method in record class it.unina.picus.comunicazioni.interno.dominio.<a href="it/unina/picus/comunicazioni/interno/dominio/NotificaDaInviare.html" title="class in it.unina.picus.comunicazioni.interno.dominio">NotificaDaInviare</a></dt>
+<dd>
+<div class="block">Returns the value of the <a href="./it/unina/picus/comunicazioni/interno/dominio/NotificaDaInviare.html#param-dettagli"><code>dettagli</code></a> record component.</div>
+</dd>
 <dt><a href="it/unina/picus/richieste/web/AccordoJson.html#dettagli()" class="member-name-link">dettagli()</a> - Method in record class it.unina.picus.richieste.web.<a href="it/unina/picus/richieste/web/AccordoJson.html" title="class in it.unina.picus.richieste.web">AccordoJson</a></dt>
 <dd>
 <div class="block">Dettagli tipizzati della modalità scelta, da validare nel dominio.</div>
@@ -6408,6 +6468,10 @@ alla lista passata e non può cambiarla.</div>
 <dt><a href="it/unina/picus/richieste/interno/applicazione/ProiezioniRichiesta.html#dettagli(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.List)" class="member-name-link">dettagli(IdentitaAutenticata, List)</a> - Method in class it.unina.picus.richieste.interno.applicazione.<a href="it/unina/picus/richieste/interno/applicazione/ProiezioniRichiesta.html" title="class in it.unina.picus.richieste.interno.applicazione">ProiezioniRichiesta</a></dt>
 <dd>
 <div class="block">Dettagli di più pratiche lette come le vede l'attore.</div>
+</dd>
+<dt><a href="it/unina/picus/comunicazioni/interno/dominio/NotificaDaInviare.Dettagli.html#%3Cinit%3E(java.lang.String,java.time.Instant,int)" class="member-name-link">Dettagli(String, Instant, int)</a> - Constructor for record class it.unina.picus.comunicazioni.interno.dominio.<a href="it/unina/picus/comunicazioni/interno/dominio/NotificaDaInviare.Dettagli.html" title="class in it.unina.picus.comunicazioni.interno.dominio">NotificaDaInviare.Dettagli</a></dt>
+<dd>
+<div class="block">Controlla il numero degli allegati.</div>
 </dd>
 <dt><a href="it/unina/picus/comunicazioni/web/ConsultazioneComunicazioniController.ComunicazioneJson.html#dettagliAllegati()" class="member-name-link">dettagliAllegati()</a> - Method in record class it.unina.picus.comunicazioni.web.<a href="it/unina/picus/comunicazioni/web/ConsultazioneComunicazioniController.ComunicazioneJson.html" title="class in it.unina.picus.comunicazioni.web">ConsultazioneComunicazioniController.ComunicazioneJson</a></dt>
 <dd>
@@ -6446,7 +6510,7 @@ riferiscono alla stessa versione.</div>
 <dd>
 <div class="block">Avvisi della voce del filtro, il totale della pagina.</div>
 </dd>
-<dt><a href="it/unina/picus/comunicazioni/interno/dominio/AvvisoDispositivo.html#di(it.unina.picus.comunicazioni.interno.dominio.NotificaDaInviare,it.unina.picus.utenze.api.RuoloUtente,java.time.Duration)" class="member-name-link">di(NotificaDaInviare, RuoloUtente, Duration)</a> - Static method in record class it.unina.picus.comunicazioni.interno.dominio.<a href="it/unina/picus/comunicazioni/interno/dominio/AvvisoDispositivo.html" title="class in it.unina.picus.comunicazioni.interno.dominio">AvvisoDispositivo</a></dt>
+<dt><a href="it/unina/picus/comunicazioni/interno/dominio/AvvisoDispositivo.html#di(it.unina.picus.comunicazioni.interno.dominio.NotificaDaInviare,it.unina.picus.utenze.api.RuoloUtente,java.time.Duration,java.lang.String)" class="member-name-link">di(NotificaDaInviare, RuoloUtente, Duration, String)</a> - Static method in record class it.unina.picus.comunicazioni.interno.dominio.<a href="it/unina/picus/comunicazioni/interno/dominio/AvvisoDispositivo.html" title="class in it.unina.picus.comunicazioni.interno.dominio">AvvisoDispositivo</a></dt>
 <dd>
 <div class="block">Avviso di una notifica per un account del ruolo indicato.</div>
 </dd>
@@ -7573,6 +7637,10 @@ costante, come con <a href="https://docs.oracle.com/en/java/javase/25/docs/api/j
 <dd>
 <div class="block">Indicates whether some other object is "equal to" this one.</div>
 </dd>
+<dt><a href="it/unina/picus/comunicazioni/interno/dominio/NotificaDaInviare.Dettagli.html#equals(java.lang.Object)" class="member-name-link">equals(Object)</a> - Method in record class it.unina.picus.comunicazioni.interno.dominio.<a href="it/unina/picus/comunicazioni/interno/dominio/NotificaDaInviare.Dettagli.html" title="class in it.unina.picus.comunicazioni.interno.dominio">NotificaDaInviare.Dettagli</a></dt>
+<dd>
+<div class="block">Indicates whether some other object is "equal to" this one.</div>
+</dd>
 <dt><a href="it/unina/picus/comunicazioni/interno/dominio/NotificaDaInviare.html#equals(java.lang.Object)" class="member-name-link">equals(Object)</a> - Method in record class it.unina.picus.comunicazioni.interno.dominio.<a href="it/unina/picus/comunicazioni/interno/dominio/NotificaDaInviare.html" title="class in it.unina.picus.comunicazioni.interno.dominio">NotificaDaInviare</a></dt>
 <dd>
 <div class="block">Indicates whether some other object is "equal to" this one.</div>
@@ -8072,6 +8140,8 @@ costante, come con <a href="https://docs.oracle.com/en/java/javase/25/docs/api/j
 <div class="block">Indicates whether some other object is "equal to" this one.</div>
 </dd>
 <dt><a href="it/unina/picus/richieste/interno/dominio/ImprontaDescrizione.html#equals(java.lang.Object)" class="member-name-link">equals(Object)</a> - Method in class it.unina.picus.richieste.interno.dominio.<a href="it/unina/picus/richieste/interno/dominio/ImprontaDescrizione.html" title="class in it.unina.picus.richieste.interno.dominio">ImprontaDescrizione</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/richieste/interno/dominio/MotivoAnnullamento.html#equals(java.lang.Object)" class="member-name-link">equals(Object)</a> - Method in class it.unina.picus.richieste.interno.dominio.<a href="it/unina/picus/richieste/interno/dominio/MotivoAnnullamento.html" title="class in it.unina.picus.richieste.interno.dominio">MotivoAnnullamento</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/richieste/interno/dominio/OrigineTransizione.html#equals(java.lang.Object)" class="member-name-link">equals(Object)</a> - Method in record class it.unina.picus.richieste.interno.dominio.<a href="it/unina/picus/richieste/interno/dominio/OrigineTransizione.html" title="class in it.unina.picus.richieste.interno.dominio">OrigineTransizione</a></dt>
 <dd>
@@ -10400,6 +10470,10 @@ rispettando il limite di lunghezza ed escludendo gli spazi ASCII.</div>
 <dd>
 <div class="block">Returns a hash code value for this object.</div>
 </dd>
+<dt><a href="it/unina/picus/comunicazioni/interno/dominio/NotificaDaInviare.Dettagli.html#hashCode()" class="member-name-link">hashCode()</a> - Method in record class it.unina.picus.comunicazioni.interno.dominio.<a href="it/unina/picus/comunicazioni/interno/dominio/NotificaDaInviare.Dettagli.html" title="class in it.unina.picus.comunicazioni.interno.dominio">NotificaDaInviare.Dettagli</a></dt>
+<dd>
+<div class="block">Returns a hash code value for this object.</div>
+</dd>
 <dt><a href="it/unina/picus/comunicazioni/interno/dominio/NotificaDaInviare.html#hashCode()" class="member-name-link">hashCode()</a> - Method in record class it.unina.picus.comunicazioni.interno.dominio.<a href="it/unina/picus/comunicazioni/interno/dominio/NotificaDaInviare.html" title="class in it.unina.picus.comunicazioni.interno.dominio">NotificaDaInviare</a></dt>
 <dd>
 <div class="block">Returns a hash code value for this object.</div>
@@ -10899,6 +10973,8 @@ rispettando il limite di lunghezza ed escludendo gli spazi ASCII.</div>
 <div class="block">Returns a hash code value for this object.</div>
 </dd>
 <dt><a href="it/unina/picus/richieste/interno/dominio/ImprontaDescrizione.html#hashCode()" class="member-name-link">hashCode()</a> - Method in class it.unina.picus.richieste.interno.dominio.<a href="it/unina/picus/richieste/interno/dominio/ImprontaDescrizione.html" title="class in it.unina.picus.richieste.interno.dominio">ImprontaDescrizione</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/richieste/interno/dominio/MotivoAnnullamento.html#hashCode()" class="member-name-link">hashCode()</a> - Method in class it.unina.picus.richieste.interno.dominio.<a href="it/unina/picus/richieste/interno/dominio/MotivoAnnullamento.html" title="class in it.unina.picus.richieste.interno.dominio">MotivoAnnullamento</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/richieste/interno/dominio/OrigineTransizione.html#hashCode()" class="member-name-link">hashCode()</a> - Method in record class it.unina.picus.richieste.interno.dominio.<a href="it/unina/picus/richieste/interno/dominio/OrigineTransizione.html" title="class in it.unina.picus.richieste.interno.dominio">OrigineTransizione</a></dt>
 <dd>
@@ -12561,7 +12637,7 @@ delle credenziali.</div>
 <div class="block">Invia le notifiche nuove del centro notifiche ai dispositivi dei destinatari, dopo il commit e fuori dalla
 richiesta: l'app Android le mostra anche quando è chiusa.</div>
 </dd>
-<dt><a href="it/unina/picus/comunicazioni/interno/applicazione/InvioNotificheDispositivi.html#%3Cinit%3E(it.unina.picus.comunicazioni.interno.dominio.CodaNotificheDispositivi,it.unina.picus.utenze.api.DispositiviNotificheApi,it.unina.picus.comunicazioni.interno.dominio.PostinoNotifiche,java.time.Clock,java.time.Duration)" class="member-name-link">InvioNotificheDispositivi(CodaNotificheDispositivi, DispositiviNotificheApi, PostinoNotifiche, Clock, Duration)</a> - Constructor for class it.unina.picus.comunicazioni.interno.applicazione.<a href="it/unina/picus/comunicazioni/interno/applicazione/InvioNotificheDispositivi.html" title="class in it.unina.picus.comunicazioni.interno.applicazione">InvioNotificheDispositivi</a></dt>
+<dt><a href="it/unina/picus/comunicazioni/interno/applicazione/InvioNotificheDispositivi.html#%3Cinit%3E(it.unina.picus.comunicazioni.interno.dominio.CodaNotificheDispositivi,it.unina.picus.utenze.api.DispositiviNotificheApi,it.unina.picus.comunicazioni.interno.dominio.PostinoNotifiche,it.unina.picus.catalogo.api.ConsultazioneCatalogoApi,java.time.Clock,java.time.Duration)" class="member-name-link">InvioNotificheDispositivi(CodaNotificheDispositivi, DispositiviNotificheApi, PostinoNotifiche, ConsultazioneCatalogoApi, Clock, Duration)</a> - Constructor for class it.unina.picus.comunicazioni.interno.applicazione.<a href="it/unina/picus/comunicazioni/interno/applicazione/InvioNotificheDispositivi.html" title="class in it.unina.picus.comunicazioni.interno.applicazione">InvioNotificheDispositivi</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/richieste/web/InvioRichiestaJson.html" class="type-name-link" title="class in it.unina.picus.richieste.web">InvioRichiestaJson</a> - Record Class in <a href="it/unina/picus/richieste/web/package-summary.html">it.unina.picus.richieste.web</a></dt>
 <dd>
@@ -14203,6 +14279,11 @@ chi non ha letto, con l'impaginazione comune delle email di PICUS.</div>
 <dd>
 <div class="block">Motivo di un diniego deciso dalle regole dei moduli, per ruolo o per legame con la risorsa.</div>
 </dd>
+<dt><a href="it/unina/picus/richieste/web/AnnullamentoRichiesteController.html#MOTIVO_NON_REGISTRABILE" class="member-name-link">MOTIVO_NON_REGISTRABILE</a> - Static variable in class it.unina.picus.richieste.web.<a href="it/unina/picus/richieste/web/AnnullamentoRichiesteController.html" title="class in it.unina.picus.richieste.web">AnnullamentoRichiesteController</a></dt>
+<dd>
+<div class="block">Codice del <code>503</code> di un motivo che non si è potuto oscurare: la richiesta non è stata annullata da questo
+comando e si può riprovare, o annullare senza motivo dove è facoltativo.</div>
+</dd>
 <dt><a href="it/unina/picus/richieste/interno/applicazione/ServizioAnnullamentoRevocaErogatore.html#MOTIVO_REVOCA_EROGATORE" class="member-name-link">MOTIVO_REVOCA_EROGATORE</a> - Static variable in class it.unina.picus.richieste.interno.applicazione.<a href="it/unina/picus/richieste/interno/applicazione/ServizioAnnullamentoRevocaErogatore.html" title="class in it.unina.picus.richieste.interno.applicazione">ServizioAnnullamentoRevocaErogatore</a></dt>
 <dd>
 <div class="block">Motivo registrato automaticamente quando il Banco revoca l'utenza dell'erogatore assegnato (#67).</div>
@@ -14218,6 +14299,10 @@ chi non ha letto, con l'impaginazione comune delle email di PICUS.</div>
 <dt><a href="it/unina/picus/richieste/interno/dominio/RichiestaDiMisura.html#motivoAnnullamento()" class="member-name-link">motivoAnnullamento()</a> - Method in record class it.unina.picus.richieste.interno.dominio.<a href="it/unina/picus/richieste/interno/dominio/RichiestaDiMisura.html" title="class in it.unina.picus.richieste.interno.dominio">RichiestaDiMisura</a></dt>
 <dd>
 <div class="block">Returns the value of the <code>motivoAnnullamento</code> record component.</div>
+</dd>
+<dt><a href="it/unina/picus/richieste/interno/dominio/MotivoAnnullamento.html" class="type-name-link" title="class in it.unina.picus.richieste.interno.dominio">MotivoAnnullamento</a> - Class in <a href="it/unina/picus/richieste/interno/dominio/package-summary.html">it.unina.picus.richieste.interno.dominio</a></dt>
+<dd>
+<div class="block">Motivo indicato da chi annulla una richiesta, nella forma in cui va registrato (#28, #257).</div>
 </dd>
 <dt><a href="it/unina/picus/richieste/interno/applicazione/ServizioVistaPratica.VistaPratica.html#motivoAnnullamentoObbligatorio()" class="member-name-link">motivoAnnullamentoObbligatorio()</a> - Method in record class it.unina.picus.richieste.interno.applicazione.<a href="it/unina/picus/richieste/interno/applicazione/ServizioVistaPratica.VistaPratica.html" title="class in it.unina.picus.richieste.interno.applicazione">ServizioVistaPratica.VistaPratica</a></dt>
 <dd>
@@ -14243,7 +14328,11 @@ chi non ha letto, con l'impaginazione comune delle email di PICUS.</div>
 </dd>
 <dt><a href="it/unina/picus/richieste/interno/dominio/RegoleAnnullamento.html#motivoDaRegistrare(java.lang.String)" class="member-name-link">motivoDaRegistrare(String)</a> - Static method in class it.unina.picus.richieste.interno.dominio.<a href="it/unina/picus/richieste/interno/dominio/RegoleAnnullamento.html" title="class in it.unina.picus.richieste.interno.dominio">RegoleAnnullamento</a></dt>
 <dd>
-<div class="block">Prepara il motivo del primo annullamento per la persistenza.</div>
+<div class="block">Prepara il motivo del primo annullamento per la persistenza, così come l'ha scritto chi annulla.</div>
+</dd>
+<dt><a href="it/unina/picus/richieste/web/AnnullamentoRichiesteController.html#motivoNonRegistrabile()" class="member-name-link">motivoNonRegistrabile()</a> - Method in class it.unina.picus.richieste.web.<a href="it/unina/picus/richieste/web/AnnullamentoRichiesteController.html" title="class in it.unina.picus.richieste.web">AnnullamentoRichiesteController</a></dt>
+<dd>
+<div class="block">Il motivo non si è potuto oscurare: la risposta non cita il controllo né il testo, come per l'invio.</div>
 </dd>
 <dt><a href="it/unina/picus/shared/PaginaErrore.html#motivoPer(jakarta.servlet.http.HttpServletRequest,org.springframework.http.HttpStatus)" class="member-name-link">motivoPer(HttpServletRequest, HttpStatus)</a> - Static method in class it.unina.picus.shared.<a href="it/unina/picus/shared/PaginaErrore.html" title="class in it.unina.picus.shared">PaginaErrore</a></dt>
 <dd>&nbsp;</dd>
@@ -14286,6 +14375,10 @@ chi non ha letto, con l'impaginazione comune delle email di PICUS.</div>
 <dd>
 <div class="block">Vero se nessun lavoro della JVM ha un giro in corso: i test lo aspettano prima di cancellare i dati, così un
 giro partito nel test precedente non scrive su tabelle già svuotate.</div>
+</dd>
+<dt><a href="it/unina/picus/comunicazioni/interno/dominio/NotificaDaInviare.Dettagli.html#NESSUNO" class="member-name-link">NESSUNO</a> - Static variable in record class it.unina.picus.comunicazioni.interno.dominio.<a href="it/unina/picus/comunicazioni/interno/dominio/NotificaDaInviare.Dettagli.html" title="class in it.unina.picus.comunicazioni.interno.dominio">NotificaDaInviare.Dettagli</a></dt>
+<dd>
+<div class="block">Nessun dettaglio: l'avviso mostra solo il titolo del tipo.</div>
 </dd>
 <dt><a href="it/unina/picus/monitoraggio/interno/dominio/DatiRicevuti.InquadramentoRicevuto.html#NESSUNO" class="member-name-link">NESSUNO</a> - Static variable in record class it.unina.picus.monitoraggio.interno.dominio.<a href="it/unina/picus/monitoraggio/interno/dominio/DatiRicevuti.InquadramentoRicevuto.html" title="class in it.unina.picus.monitoraggio.interno.dominio">DatiRicevuti.InquadramentoRicevuto</a></dt>
 <dd>&nbsp;</dd>
@@ -14867,7 +14960,16 @@ bordi, descrizione vuota come assente.</div>
 </dd>
 <dt><a href="it/unina/picus/comunicazioni/interno/dominio/NotificaDaInviare.html#%3Cinit%3E(java.util.UUID,java.util.UUID,it.unina.picus.comunicazioni.api.ComunicazioniApi.TipoAvviso,java.time.Instant,boolean,java.util.UUID,java.util.UUID,java.util.UUID,java.lang.Integer,java.lang.Integer)" class="member-name-link">NotificaDaInviare(UUID, UUID, ComunicazioniApi.TipoAvviso, Instant, boolean, UUID, UUID, UUID, Integer, Integer)</a> - Constructor for record class it.unina.picus.comunicazioni.interno.dominio.<a href="it/unina/picus/comunicazioni/interno/dominio/NotificaDaInviare.html" title="class in it.unina.picus.comunicazioni.interno.dominio">NotificaDaInviare</a></dt>
 <dd>
-<div class="block">Creates an instance of a <code>NotificaDaInviare</code> record class.</div>
+<div class="block">Notifica senza dettagli da mostrare.</div>
+</dd>
+<dt><a href="it/unina/picus/comunicazioni/interno/dominio/NotificaDaInviare.html#%3Cinit%3E(java.util.UUID,java.util.UUID,it.unina.picus.comunicazioni.api.ComunicazioniApi.TipoAvviso,java.time.Instant,boolean,java.util.UUID,java.util.UUID,java.util.UUID,java.lang.Integer,java.lang.Integer,it.unina.picus.comunicazioni.interno.dominio.NotificaDaInviare.Dettagli)" class="member-name-link">NotificaDaInviare(UUID, UUID, ComunicazioniApi.TipoAvviso, Instant, boolean, UUID, UUID, UUID, Integer, Integer, NotificaDaInviare.Dettagli)</a> - Constructor for record class it.unina.picus.comunicazioni.interno.dominio.<a href="it/unina/picus/comunicazioni/interno/dominio/NotificaDaInviare.html" title="class in it.unina.picus.comunicazioni.interno.dominio">NotificaDaInviare</a></dt>
+<dd>
+<div class="block">Controlla i campi obbligatori.</div>
+</dd>
+<dt><a href="it/unina/picus/comunicazioni/interno/dominio/NotificaDaInviare.Dettagli.html" class="type-name-link" title="class in it.unina.picus.comunicazioni.interno.dominio">NotificaDaInviare.Dettagli</a> - Record Class in <a href="it/unina/picus/comunicazioni/interno/dominio/package-summary.html">it.unina.picus.comunicazioni.interno.dominio</a></dt>
+<dd>
+<div class="block">Dettagli della notifica che non riguardano persone e che nessuno scrive a mano: comune della pratica, data
+dell'appuntamento e numero degli allegati.</div>
 </dd>
 <dt><a href="it/unina/picus/comunicazioni/interno/dominio/AvvisoDispositivo.html#notificaId()" class="member-name-link">notificaId()</a> - Method in record class it.unina.picus.comunicazioni.interno.dominio.<a href="it/unina/picus/comunicazioni/interno/dominio/AvvisoDispositivo.html" title="class in it.unina.picus.comunicazioni.interno.dominio">AvvisoDispositivo</a></dt>
 <dd>
@@ -15618,11 +15720,16 @@ raggiungibile, in timeout, in errore o con una risposta non valida.</div>
 </dd>
 <dt><a href="it/unina/picus/richieste/interno/applicazione/OscuramentoRiattivatoException.html" class="type-name-link" title="class in it.unina.picus.richieste.interno.applicazione">OscuramentoRiattivatoException</a> - Exception Class in <a href="it/unina/picus/richieste/interno/applicazione/package-summary.html">it.unina.picus.richieste.interno.applicazione</a></dt>
 <dd>
-<div class="block">Il Banco ha riattivato l'oscuramento mentre un invio stava per salvare la descrizione in chiaro: la transazione si
-annulla e <a href="it/unina/picus/richieste/interno/applicazione/InvioConOscuramento.html" title="class in it.unina.picus.richieste.interno.applicazione"><code>InvioConOscuramento</code></a> oscura la descrizione prima di registrarla di nuovo.</div>
+<div class="block">Il Banco ha riattivato l'oscuramento mentre un invio stava per salvare la descrizione in chiaro, o un annullamento il
+motivo: la transazione si annulla e <a href="it/unina/picus/richieste/interno/applicazione/InvioConOscuramento.html" title="class in it.unina.picus.richieste.interno.applicazione"><code>InvioConOscuramento</code></a> o <a href="it/unina/picus/richieste/interno/applicazione/AnnullamentoConOscuramento.html" title="class in it.unina.picus.richieste.interno.applicazione"><code>AnnullamentoConOscuramento</code></a> oscura il testo
+prima di registrarlo di nuovo.</div>
 </dd>
 <dt><a href="it/unina/picus/richieste/interno/applicazione/OscuramentoRiattivatoException.html#%3Cinit%3E()" class="member-name-link">OscuramentoRiattivatoException()</a> - Constructor for exception class it.unina.picus.richieste.interno.applicazione.<a href="it/unina/picus/richieste/interno/applicazione/OscuramentoRiattivatoException.html" title="class in it.unina.picus.richieste.interno.applicazione">OscuramentoRiattivatoException</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/richieste/interno/dominio/MotivoAnnullamento.html#oscurato(java.lang.String,java.util.function.UnaryOperator)" class="member-name-link">oscurato(String, UnaryOperator)</a> - Static method in class it.unina.picus.richieste.interno.dominio.<a href="it/unina/picus/richieste/interno/dominio/MotivoAnnullamento.html" title="class in it.unina.picus.richieste.interno.dominio">MotivoAnnullamento</a></dt>
+<dd>
+<div class="block">Controlla la forma del motivo scritto e ne sostituisce i dati personali con segnaposto.</div>
+</dd>
 </dl>
 <h2 class="title" id="I:P">P</h2>
 <dl class="index">
@@ -16331,7 +16438,8 @@ ogni notifica esce una volta sola, anche con più istanze dell'applicazione.</di
 </dd>
 <dt><a href="it/unina/picus/comunicazioni/interno/persistenza/CodaNotificheDispositiviJdbc.html#prendi(int)" class="member-name-link">prendi(int)</a> - Method in class it.unina.picus.comunicazioni.interno.persistenza.<a href="it/unina/picus/comunicazioni/interno/persistenza/CodaNotificheDispositiviJdbc.html" title="class in it.unina.picus.comunicazioni.interno.persistenza">CodaNotificheDispositiviJdbc</a></dt>
 <dd>
-<div class="block">La presa e la lettura sono una sola istruzione: l'aggiornamento restituisce le righe prese.</div>
+<div class="block">La presa e la lettura sono una sola istruzione: l'aggiornamento restituisce le righe prese, con i dettagli
+dell'avviso.</div>
 </dd>
 <dt><a href="it/unina/picus/richieste/api/RichiesteApi.AzioneRichiesta.html#PRENDI_IN_CARICO" class="member-name-link">PRENDI_IN_CARICO</a> - Enum constant in enum class it.unina.picus.richieste.api.<a href="it/unina/picus/richieste/api/RichiesteApi.AzioneRichiesta.html" title="enum class in it.unina.picus.richieste.api">RichiesteApi.AzioneRichiesta</a></dt>
 <dd>
@@ -16894,6 +17002,11 @@ dalle letture in blocco.</div>
 <dd>
 <div class="block">Nessuna versione indicata: il comando vale sulla pratica com'è, come per i client che non la inviano.</div>
 </dd>
+<dt><a href="it/unina/picus/comunicazioni/interno/dominio/AvvisoDispositivo.html#quando(java.time.Instant,java.time.Instant)" class="member-name-link">quando(Instant, Instant)</a> - Static method in record class it.unina.picus.comunicazioni.interno.dominio.<a href="it/unina/picus/comunicazioni/interno/dominio/AvvisoDispositivo.html" title="class in it.unina.picus.comunicazioni.interno.dominio">AvvisoDispositivo</a></dt>
+<dd>
+<div class="block">Data e ora di Roma, per esempio <code>giovedì 17 dicembre alle 10:30</code>; l'anno solo se è diverso da quello
+della notifica.</div>
+</dd>
 <dt><a href="it/unina/picus/richieste/web/StoricoContattiVista.Conteggio.html#quanti()" class="member-name-link">quanti()</a> - Method in record class it.unina.picus.richieste.web.<a href="it/unina/picus/richieste/web/StoricoContattiVista.Conteggio.html" title="class in it.unina.picus.richieste.web">StoricoContattiVista.Conteggio</a></dt>
 <dd>
 <div class="block">Returns the value of the <a href="./it/unina/picus/richieste/web/StoricoContattiVista.Conteggio.html#param-quanti"><code>quanti</code></a> record component.</div>
@@ -17188,6 +17301,11 @@ Banco, non lo sovrascrive.</div>
 </dd>
 <dt><a href="it/unina/picus/richieste/interno/persistenza/ContattiRepositoryJpa.html#registraEsito(java.util.UUID,it.unina.picus.richieste.api.RichiesteApi.EsitoContatto)" class="member-name-link">registraEsito(UUID, RichiesteApi.EsitoContatto)</a> - Method in class it.unina.picus.richieste.interno.persistenza.<a href="it/unina/picus/richieste/interno/persistenza/ContattiRepositoryJpa.html" title="class in it.unina.picus.richieste.interno.persistenza">ContattiRepositoryJpa</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/richieste/interno/applicazione/ServizioAnnullamentoRichieste.html#registraIlMotivo(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,java.util.Set)" class="member-name-link">registraIlMotivo(IdentitaAutenticata, UUID, Set)</a> - Method in class it.unina.picus.richieste.interno.applicazione.<a href="it/unina/picus/richieste/interno/applicazione/ServizioAnnullamentoRichieste.html" title="class in it.unina.picus.richieste.interno.applicazione">ServizioAnnullamentoRichieste</a></dt>
+<dd>
+<div class="block">Controlla l'accesso e dice se un motivo indicato adesso verrebbe registrato: no se la pratica è già Annullata,
+perché la ripetizione ignora il nuovo motivo.</div>
+</dd>
 <dt><a href="it/unina/picus/catalogo/api/GestioneOffertaOptApi.html#registraOffertaOpt(it.unina.picus.utenze.api.IdentitaAutenticata,long,boolean)" class="member-name-link">registraOffertaOpt(IdentitaAutenticata, long, boolean)</a> - Method in interface it.unina.picus.catalogo.api.<a href="it/unina/picus/catalogo/api/GestioneOffertaOptApi.html" title="interface in it.unina.picus.catalogo.api">GestioneOffertaOptApi</a></dt>
 <dd>
 <div class="block">Dichiara o aggiorna l'offerta della OPT autenticata per una misura attiva.</div>
@@ -18325,7 +18443,7 @@ del Catalogo non cambia il JSON dei candidati.</div>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/richieste/interno/applicazione/RiconoscimentoDatiPersonali.html" class="type-name-link" title="interface in it.unina.picus.richieste.interno.applicazione">RiconoscimentoDatiPersonali</a> - Interface in <a href="it/unina/picus/richieste/interno/applicazione/package-summary.html">it.unina.picus.richieste.interno.applicazione</a></dt>
 <dd>
-<div class="block">Riconoscimento dei dati personali in una descrizione, prima del salvataggio (#257).</div>
+<div class="block">Riconoscimento dei dati personali in una descrizione, o nel motivo di un annullamento, prima del salvataggio (#257).</div>
 </dd>
 <dt><a href="it/unina/picus/richieste/interno/integrazioni/RiconoscimentoRizzoPii.html" class="type-name-link" title="class in it.unina.picus.richieste.interno.integrazioni">RiconoscimentoRizzoPii</a> - Class in <a href="it/unina/picus/richieste/interno/integrazioni/package-summary.html">it.unina.picus.richieste.interno.integrazioni</a></dt>
 <dd>
@@ -18509,6 +18627,10 @@ da conservare nell'avviso.</div>
 <div class="block">Riferimenti della pratica conservati nella notifica: bastano per riconoscerla e aprirla, senza dati degli assistiti.</div>
 </dd>
 <dt><a href="it/unina/picus/comunicazioni/api/RiferimentoPratica.html#%3Cinit%3E(java.util.UUID,java.lang.String,java.lang.String)" class="member-name-link">RiferimentoPratica(UUID, String, String)</a> - Constructor for record class it.unina.picus.comunicazioni.api.<a href="it/unina/picus/comunicazioni/api/RiferimentoPratica.html" title="class in it.unina.picus.comunicazioni.api">RiferimentoPratica</a></dt>
+<dd>
+<div class="block">Riferimenti di una notifica che non parla di un appuntamento.</div>
+</dd>
+<dt><a href="it/unina/picus/comunicazioni/api/RiferimentoPratica.html#%3Cinit%3E(java.util.UUID,java.lang.String,java.lang.String,java.time.Instant)" class="member-name-link">RiferimentoPratica(UUID, String, String, Instant)</a> - Constructor for record class it.unina.picus.comunicazioni.api.<a href="it/unina/picus/comunicazioni/api/RiferimentoPratica.html" title="class in it.unina.picus.comunicazioni.api">RiferimentoPratica</a></dt>
 <dd>
 <div class="block">Controlla che la pratica sia indicata.</div>
 </dd>
@@ -19483,6 +19605,10 @@ delle proprie schede, lettura e download in Excel.</div>
 <dd>
 <div class="block">Nessun link con questa impronta.</div>
 </dd>
+<dt><a href="it/unina/picus/richieste/interno/dominio/MotivoAnnullamento.html#scritto(java.lang.String)" class="member-name-link">scritto(String)</a> - Static method in class it.unina.picus.richieste.interno.dominio.<a href="it/unina/picus/richieste/interno/dominio/MotivoAnnullamento.html" title="class in it.unina.picus.richieste.interno.dominio">MotivoAnnullamento</a></dt>
+<dd>
+<div class="block">Motivo da registrare come l'ha scritto chi annulla.</div>
+</dd>
 <dt><a href="it/unina/picus/monitoraggio/interno/esportazione/BloccoAttivita.html#scrivi(it.unina.picus.monitoraggio.interno.esportazione.ModelloXlsx.Compilazione,java.lang.String,int,java.util.function.ToLongFunction)" class="member-name-link">scrivi(ModelloXlsx.Compilazione, String, int, ToLongFunction)</a> - Static method in class it.unina.picus.monitoraggio.interno.esportazione.<a href="it/unina/picus/monitoraggio/interno/esportazione/BloccoAttivita.html" title="class in it.unina.picus.monitoraggio.interno.esportazione">BloccoAttivita</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/shared/ModelloEmailLink.html#scrivi(org.springframework.mail.javamail.MimeMessageHelper,it.unina.picus.shared.ModelloEmailLink.Contenuto)" class="member-name-link">scrivi(MimeMessageHelper, ModelloEmailLink.Contenuto)</a> - Static method in class it.unina.picus.shared.<a href="it/unina/picus/shared/ModelloEmailLink.html" title="class in it.unina.picus.shared">ModelloEmailLink</a></dt>
@@ -19822,7 +19948,7 @@ al momento della revoca dell'account dell'erogatore assegnato (#67).</div>
 <dd>
 <div class="block">Service Layer per registrare l'annullamento e consegnare gli avvisi nella stessa transazione.</div>
 </dd>
-<dt><a href="it/unina/picus/richieste/interno/applicazione/ServizioAnnullamentoRichieste.html#%3Cinit%3E(it.unina.picus.richieste.interno.dominio.RichiestaRepository,it.unina.picus.catalogo.api.ConsultazioneCatalogoApi,it.unina.picus.utenze.api.UtenzeApi,it.unina.picus.comunicazioni.api.AvvisiAnnullamentoApi,it.unina.picus.richieste.interno.applicazione.SegnaliRichieste,it.unina.picus.richieste.interno.applicazione.ServizioRitiroContatti,java.time.Clock)" class="member-name-link">ServizioAnnullamentoRichieste(RichiestaRepository, ConsultazioneCatalogoApi, UtenzeApi, AvvisiAnnullamentoApi, SegnaliRichieste, ServizioRitiroContatti, Clock)</a> - Constructor for class it.unina.picus.richieste.interno.applicazione.<a href="it/unina/picus/richieste/interno/applicazione/ServizioAnnullamentoRichieste.html" title="class in it.unina.picus.richieste.interno.applicazione">ServizioAnnullamentoRichieste</a></dt>
+<dt><a href="it/unina/picus/richieste/interno/applicazione/ServizioAnnullamentoRichieste.html#%3Cinit%3E(it.unina.picus.richieste.interno.dominio.RichiestaRepository,it.unina.picus.catalogo.api.ConsultazioneCatalogoApi,it.unina.picus.utenze.api.UtenzeApi,it.unina.picus.comunicazioni.api.AvvisiAnnullamentoApi,it.unina.picus.richieste.interno.applicazione.SegnaliRichieste,it.unina.picus.richieste.interno.applicazione.ServizioRitiroContatti,it.unina.picus.richieste.interno.dominio.ImpostazioniPrivacyRepository,java.time.Clock)" class="member-name-link">ServizioAnnullamentoRichieste(RichiestaRepository, ConsultazioneCatalogoApi, UtenzeApi, AvvisiAnnullamentoApi, SegnaliRichieste, ServizioRitiroContatti, ImpostazioniPrivacyRepository, Clock)</a> - Constructor for class it.unina.picus.richieste.interno.applicazione.<a href="it/unina/picus/richieste/interno/applicazione/ServizioAnnullamentoRichieste.html" title="class in it.unina.picus.richieste.interno.applicazione">ServizioAnnullamentoRichieste</a></dt>
 <dd>
 <div class="block">Collega il comando alle porte usate per leggere, aggiornare e notificare la richiesta.</div>
 </dd>
@@ -21081,6 +21207,10 @@ arriva già con i colori scelti, senza mostrare prima quelli predefiniti.</div>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/utenze/web/RispostaPasskeyJson.html#testo()" class="member-name-link">testo()</a> - Method in record class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/RispostaPasskeyJson.html" title="class in it.unina.picus.utenze.web">RispostaPasskeyJson</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/comunicazioni/interno/dominio/AvvisoDispositivo.html#testo(it.unina.picus.comunicazioni.interno.dominio.NotificaDaInviare,it.unina.picus.utenze.api.RuoloUtente,java.lang.String)" class="member-name-link">testo(NotificaDaInviare, RuoloUtente, String)</a> - Static method in record class it.unina.picus.comunicazioni.interno.dominio.<a href="it/unina/picus/comunicazioni/interno/dominio/AvvisoDispositivo.html" title="class in it.unina.picus.comunicazioni.interno.dominio">AvvisoDispositivo</a></dt>
+<dd>
+<div class="block">Righe dell'avviso: prima il dettaglio da sapere subito (la pratica o la data), poi cosa fare.</div>
+</dd>
 <dt><a href="it/unina/picus/comunicazioni/interno/applicazione/NormalizzatoreComunicazione.html#testo(java.lang.String)" class="member-name-link">testo(String)</a> - Static method in class it.unina.picus.comunicazioni.interno.applicazione.<a href="it/unina/picus/comunicazioni/interno/applicazione/NormalizzatoreComunicazione.html" title="class in it.unina.picus.comunicazioni.interno.applicazione">NormalizzatoreComunicazione</a></dt>
 <dd>
 <div class="block">Toglie gli spazi ai bordi, lasciando com'è il testo interno; un testo vuoto diventa <code>null</code>.</div>
@@ -21120,7 +21250,7 @@ e <a href="it/unina/picus/shared/RicercaTestuale.html#PAROLE_MASSIME">10</a> par
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/comunicazioni/interno/dominio/AvvisoDispositivo.html#TESTO_GENERICO" class="member-name-link">TESTO_GENERICO</a> - Static variable in record class it.unina.picus.comunicazioni.interno.dominio.<a href="it/unina/picus/comunicazioni/interno/dominio/AvvisoDispositivo.html" title="class in it.unina.picus.comunicazioni.interno.dominio">AvvisoDispositivo</a></dt>
 <dd>
-<div class="block">Testo uguale per tutti: il dettaglio si legge in PICUS.</div>
+<div class="block">Testo di una notifica senza dettagli, per esempio registrata prima che l'avviso li mostrasse.</div>
 </dd>
 <dt><a href="it/unina/picus/shared/Testo.Impaginazione.html" class="type-name-link" title="enum class in it.unina.picus.shared">Testo.Impaginazione</a> - Enum Class in <a href="it/unina/picus/shared/package-summary.html">it.unina.picus.shared</a></dt>
 <dd>
@@ -21773,6 +21903,10 @@ l'impronta del token, valida fino alla scadenza e utilizzabile una volta.</div>
 <dd>
 <div class="block">Returns a string representation of this record class.</div>
 </dd>
+<dt><a href="it/unina/picus/comunicazioni/interno/dominio/NotificaDaInviare.Dettagli.html#toString()" class="member-name-link">toString()</a> - Method in record class it.unina.picus.comunicazioni.interno.dominio.<a href="it/unina/picus/comunicazioni/interno/dominio/NotificaDaInviare.Dettagli.html" title="class in it.unina.picus.comunicazioni.interno.dominio">NotificaDaInviare.Dettagli</a></dt>
+<dd>
+<div class="block">Returns a string representation of this record class.</div>
+</dd>
 <dt><a href="it/unina/picus/comunicazioni/interno/dominio/NotificaDaInviare.html#toString()" class="member-name-link">toString()</a> - Method in record class it.unina.picus.comunicazioni.interno.dominio.<a href="it/unina/picus/comunicazioni/interno/dominio/NotificaDaInviare.html" title="class in it.unina.picus.comunicazioni.interno.dominio">NotificaDaInviare</a></dt>
 <dd>
 <div class="block">Returns a string representation of this record class.</div>
@@ -22276,6 +22410,10 @@ l'impronta del token, valida fino alla scadenza e utilizzabile una volta.</div>
 <dt><a href="it/unina/picus/richieste/interno/dominio/ImprontaDescrizione.html#toString()" class="member-name-link">toString()</a> - Method in class it.unina.picus.richieste.interno.dominio.<a href="it/unina/picus/richieste/interno/dominio/ImprontaDescrizione.html" title="class in it.unina.picus.richieste.interno.dominio">ImprontaDescrizione</a></dt>
 <dd>
 <div class="block">Il valore non compare nei log.</div>
+</dd>
+<dt><a href="it/unina/picus/richieste/interno/dominio/MotivoAnnullamento.html#toString()" class="member-name-link">toString()</a> - Method in class it.unina.picus.richieste.interno.dominio.<a href="it/unina/picus/richieste/interno/dominio/MotivoAnnullamento.html" title="class in it.unina.picus.richieste.interno.dominio">MotivoAnnullamento</a></dt>
+<dd>
+<div class="block">Returns descrizione senza il testo, che non deve finire nei log né negli errori.</div>
 </dd>
 <dt><a href="it/unina/picus/richieste/interno/dominio/OrigineTransizione.html#toString()" class="member-name-link">toString()</a> - Method in record class it.unina.picus.richieste.interno.dominio.<a href="it/unina/picus/richieste/interno/dominio/OrigineTransizione.html" title="class in it.unina.picus.richieste.interno.dominio">OrigineTransizione</a></dt>
 <dd>
@@ -24135,6 +24273,10 @@ senza distinguere maiuscole e minuscole.</div>
 </dd>
 <dt><a href="it/unina/picus/monitoraggio/interno/dominio/FinestraCorrezioni.html#verifica(java.time.Instant,it.unina.picus.monitoraggio.interno.dominio.TipoScheda)" class="member-name-link">verifica(Instant, TipoScheda)</a> - Method in record class it.unina.picus.monitoraggio.interno.dominio.<a href="it/unina/picus/monitoraggio/interno/dominio/FinestraCorrezioni.html" title="class in it.unina.picus.monitoraggio.interno.dominio">FinestraCorrezioni</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/richieste/interno/applicazione/AnnullamentoConOscuramento.html#verificaAccesso(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)" class="member-name-link">verificaAccesso(IdentitaAutenticata, UUID)</a> - Method in class it.unina.picus.richieste.interno.applicazione.<a href="it/unina/picus/richieste/interno/applicazione/AnnullamentoConOscuramento.html" title="class in it.unina.picus.richieste.interno.applicazione">AnnullamentoConOscuramento</a></dt>
+<dd>
+<div class="block">Controlla l'accesso prima che il controller legga il corpo del comando.</div>
+</dd>
 <dt><a href="it/unina/picus/richieste/interno/applicazione/ServizioAnnullamentoRichieste.html#verificaAccesso(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)" class="member-name-link">verificaAccesso(IdentitaAutenticata, UUID)</a> - Method in class it.unina.picus.richieste.interno.applicazione.<a href="it/unina/picus/richieste/interno/applicazione/ServizioAnnullamentoRichieste.html" title="class in it.unina.picus.richieste.interno.applicazione">ServizioAnnullamentoRichieste</a></dt>
 <dd>
 <div class="block">Controlla l'accesso prima che il controller legga il corpo del comando.</div>
@@ -24559,6 +24701,10 @@ all'avvio.</div>
 <dt><a href="it/unina/picus/utenze/interno/applicazione/SediOptApi.SedeOpt.html#VUOTA" class="member-name-link">VUOTA</a> - Static variable in record class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/SediOptApi.SedeOpt.html" title="class in it.unina.picus.utenze.interno.applicazione">SediOptApi.SedeOpt</a></dt>
 <dd>
 <div class="block">Sede non ancora indicata e senza foto.</div>
+</dd>
+<dt><a href="it/unina/picus/richieste/interno/dominio/MotivoAnnullamento.html#vuoto()" class="member-name-link">vuoto()</a> - Method in class it.unina.picus.richieste.interno.dominio.<a href="it/unina/picus/richieste/interno/dominio/MotivoAnnullamento.html" title="class in it.unina.picus.richieste.interno.dominio">MotivoAnnullamento</a></dt>
+<dd>
+<div class="block">Returns <code>true</code> se chi annulla non ha indicato un motivo.</div>
 </dd>
 <dt><a href="it/unina/picus/shared/Errori.html#vuoto()" class="member-name-link">vuoto()</a> - Method in class it.unina.picus.shared.<a href="it/unina/picus/shared/Errori.html" title="class in it.unina.picus.shared">Errori</a></dt>
 <dd>&nbsp;</dd>

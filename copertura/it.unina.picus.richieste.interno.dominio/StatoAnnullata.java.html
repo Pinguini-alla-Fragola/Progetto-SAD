@@ -28,7 +28,7 @@ import java.util.Set;
 
     /** La ripetizione è idempotente: restituisce la pratica invariata e ignora il nuovo motivo. */
     @Override
-    public RichiestaDiMisura annulla(RichiestaDiMisura pratica, String motivo) {
+    public RichiestaDiMisura annulla(RichiestaDiMisura pratica, MotivoAnnullamento motivo) {
 <span class="fc" id="L32">        return pratica;</span>
     }
 

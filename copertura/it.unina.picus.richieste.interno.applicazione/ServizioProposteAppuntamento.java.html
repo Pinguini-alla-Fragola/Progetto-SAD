@@ -99,7 +99,7 @@ class ServizioProposteAppuntamento implements ProposteAppuntamentoApi {
         }
 <span class="fc" id="L100">        proposte.sostituisciCorrente(trattativa(richiesta).proponi(parte, attore.accountId(), proposta.revisione(),</span>
                 dati, ora));
-<span class="fc" id="L102">        avvisaAltraParte(EventoTrattativa.PROPOSTA, richiesta, parte);</span>
+<span class="fc" id="L102">        avvisaAltraParte(EventoTrattativa.PROPOSTA, richiesta, parte, dati.dataOra());</span>
 <span class="fc" id="L103">        return vista(richiesta, parte);</span>
     }
 
@@ -112,7 +112,7 @@ class ServizioProposteAppuntamento implements ProposteAppuntamentoApi {
 <span class="fc" id="L112">        richiesta.verificaTrattativaAperta();</span>
 <span class="fc" id="L113">        trattativa(richiesta).assenti(parte, attore.accountId(), numero, clock.instant()).ifPresent(accettata -&gt; {</span>
 <span class="fc" id="L114">            proposte.registraAssenso(accettata);</span>
-<span class="fc" id="L115">            avvisaAltraParte(EventoTrattativa.ASSENSO, richiesta, parte);</span>
+<span class="fc" id="L115">            avvisaAltraParte(EventoTrattativa.ASSENSO, richiesta, parte, accettata.dati().dataOra());</span>
 <span class="fc" id="L116">        });</span>
 <span class="fc" id="L117">        return vista(richiesta, parte);</span>
     }
@@ -130,31 +130,35 @@ class ServizioProposteAppuntamento implements ProposteAppuntamentoApi {
 <span class="fc bfc" id="L130" title="All 2 branches covered.">        return richiesta.accordoADistanza() ? Modalita.A_DISTANZA : Modalita.IN_PRESENZA;</span>
     }
 
-    /** Il Banco notifica l'erogatore assegnato; l'erogatore notifica tutti gli account attivi del Banco. */
-    private void avvisaAltraParte(EventoTrattativa evento, RichiestaDiMisura richiesta, Parte parte) {
-<span class="fc" id="L135">        var pratica = new RiferimentoPratica(richiesta.id(), proiezioni.sintesi(richiesta).nomeMisura(),</span>
-<span class="fc" id="L136">                richiesta.comuneCodice());</span>
-<span class="fc bfc" id="L137" title="All 2 branches covered.">        if (parte == Parte.BANCO) {</span>
-<span class="fc" id="L138">            avvisi.avvisaTrattativaAllErogatore(evento, pratica, richiesta.erogatoreId());</span>
+    /**
+     * Il Banco notifica l'erogatore assegnato; l'erogatore notifica tutti gli account attivi del Banco. La notifica
+     * porta la data proposta o accettata, che l'avviso sul telefono mostra.
+     */
+    private void avvisaAltraParte(EventoTrattativa evento, RichiestaDiMisura richiesta, Parte parte,
+            Instant appuntamento) {
+<span class="fc" id="L139">        var pratica = new RiferimentoPratica(richiesta.id(), proiezioni.sintesi(richiesta).nomeMisura(),</span>
+<span class="fc" id="L140">                richiesta.comuneCodice(), appuntamento);</span>
+<span class="fc bfc" id="L141" title="All 2 branches covered.">        if (parte == Parte.BANCO) {</span>
+<span class="fc" id="L142">            avvisi.avvisaTrattativaAllErogatore(evento, pratica, richiesta.erogatoreId());</span>
         } else {
-<span class="fc" id="L140">            avvisi.avvisaTrattativaAlBanco(evento, pratica);</span>
+<span class="fc" id="L144">            avvisi.avvisaTrattativaAlBanco(evento, pratica);</span>
         }
-<span class="fc" id="L142">        segnali.trattativa(richiesta);</span>
-<span class="fc" id="L143">    }</span>
+<span class="fc" id="L146">        segnali.trattativa(richiesta);</span>
+<span class="fc" id="L147">    }</span>
 
     private Trattativa vista(RichiestaDiMisura richiesta, Parte parte) {
-<span class="fc" id="L146">        TrattativaAppuntamento trattativa = trattativa(richiesta);</span>
-<span class="fc" id="L147">        boolean aperta = richiesta.trattativaAperta();</span>
-<span class="fc bfc" id="L148" title="All 2 branches covered.">        return new Trattativa(richiesta.id(), parte, aperta, aperta ? modalita(richiesta) : null,</span>
-<span class="fc" id="L149">                trattativa.revisione(),</span>
-<span class="fc" id="L150">                trattativa.dallaPiuRecente().stream().map(ServizioProposteAppuntamento::proposta).toList(),</span>
-<span class="fc" id="L151">                trattativa.azioni(parte, aperta));</span>
+<span class="fc" id="L150">        TrattativaAppuntamento trattativa = trattativa(richiesta);</span>
+<span class="fc" id="L151">        boolean aperta = richiesta.trattativaAperta();</span>
+<span class="fc bfc" id="L152" title="All 2 branches covered.">        return new Trattativa(richiesta.id(), parte, aperta, aperta ? modalita(richiesta) : null,</span>
+<span class="fc" id="L153">                trattativa.revisione(),</span>
+<span class="fc" id="L154">                trattativa.dallaPiuRecente().stream().map(ServizioProposteAppuntamento::proposta).toList(),</span>
+<span class="fc" id="L155">                trattativa.azioni(parte, aperta));</span>
     }
 
     private static Proposta proposta(PropostaAppuntamento proposta) {
-<span class="fc" id="L155">        var dati = proposta.dati();</span>
-<span class="fc" id="L156">        return new Proposta(proposta.numero(), proposta.autore(), dati.modalita(), dati.dataOra(), dati.luogo(),</span>
-<span class="fc" id="L157">                dati.preferenze(), proposta.propostaIl(), proposta.stato(), proposta.accettataIl());</span>
+<span class="fc" id="L159">        var dati = proposta.dati();</span>
+<span class="fc" id="L160">        return new Proposta(proposta.numero(), proposta.autore(), dati.modalita(), dati.dataOra(), dati.luogo(),</span>
+<span class="fc" id="L161">                dati.preferenze(), proposta.propostaIl(), proposta.stato(), proposta.accettataIl());</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

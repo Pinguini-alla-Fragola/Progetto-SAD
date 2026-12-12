@@ -6,9 +6,9 @@ import it.unina.picus.richieste.api.OscuramentoNonDisponibileException;
 import it.unina.picus.richieste.interno.dominio.FrammentoDescrizione;
 
 /**
- * Riconoscimento dei dati personali in una descrizione, prima del salvataggio (#257). L'implementazione può usare un
- * servizio fuori dal processo, purché nell'ambiente di PICUS: la descrizione non lascia l'installazione e non compare
- * nei log.
+ * Riconoscimento dei dati personali in una descrizione, o nel motivo di un annullamento, prima del salvataggio (#257).
+ * L'implementazione può usare un servizio fuori dal processo, purché nell'ambiente di PICUS: il testo non lascia
+ * l'installazione e non compare nei log.
  */
 @FunctionalInterface
 public interface RiconoscimentoDatiPersonali {

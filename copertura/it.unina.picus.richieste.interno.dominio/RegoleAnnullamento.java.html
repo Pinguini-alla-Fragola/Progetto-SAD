@@ -14,6 +14,8 @@ import it.unina.picus.shared.Testo.Impaginazione;
  * {@link RichiesteApi.AzioneRichiesta#ANNULLA}, da chiamare per prima: a un account non
  * autorizzato non si rivela nulla sulle regole di stato. Se il motivo è obbligatorio lo decide lo
  * stato concreto ({@link StatoPratica#motivoAnnullamentoObbligatorio()}); qui restano la definizione di motivo vuoto e la validazione del testo da registrare.
+ * Un motivo oscurato ({@link MotivoAnnullamento#oscurato}) passa solo dal controllo della forma: i dati personali
+ * sono già segnaposto.
  */
 public final class RegoleAnnullamento {
 
@@ -26,40 +28,51 @@ public final class RegoleAnnullamento {
     }
 
     /**
-     * Prepara il motivo del primo annullamento per la persistenza.
+     * Prepara il motivo del primo annullamento per la persistenza, così come l'ha scritto chi annulla.
      *
      * @param motivo testo già valutato rispetto allo stato di partenza
      * @return testo originale o {@code null} se il motivo è vuoto
-     * @throws DatiRichiestaNonValidiException se il motivo supera il limite, contiene Unicode malformato, caratteri
-     *         di controllo diversi da tabulazioni e ritorni a capo, oppure email, telefoni, codici fiscali o IBAN: il
-     *         motivo lo leggono Banco e titolare e non deve portare i dati delle persone assistite
+     * @throws DatiRichiestaNonValidiException se il motivo non supera {@link #controllaForma}, oppure contiene email,
+     *         telefoni, codici fiscali o IBAN: il motivo lo leggono Banco e titolare e non deve portare i dati delle
+     *         persone assistite
      */
     static String motivoDaRegistrare(String motivo) {
-<span class="fc bfc" id="L38" title="All 4 branches covered.">        if (motivo != null &amp;&amp; motivo.length() &gt; LUNGHEZZA_MASSIMA_MOTIVO) {</span>
-<span class="fc" id="L39">            throw new DatiRichiestaNonValidiException(Map.of(&quot;motivo&quot;,</span>
-                    &quot;Il motivo può contenere al massimo &quot; + LUNGHEZZA_MASSIMA_MOTIVO + &quot; caratteri&quot;));
+<span class="fc" id="L40">        controllaForma(motivo);</span>
+<span class="fc bfc" id="L41" title="All 2 branches covered.">        if (eVuoto(motivo)) {</span>
+<span class="fc" id="L42">            return null;</span>
         }
-<span class="fc bfc" id="L42" title="All 2 branches covered.">        if (eVuoto(motivo)) {</span>
-<span class="fc" id="L43">            return null;</span>
-        }
-<span class="fc bfc" id="L45" title="All 2 branches covered.">        if (Testo.contieneCaratteriDiControllo(motivo, Impaginazione.AMMESSA)</span>
-<span class="pc bpc" id="L46" title="2 of 6 branches missed.">                || motivo.codePoints().anyMatch(c -&gt; c &gt;= Character.MIN_SURROGATE &amp;&amp; c &lt;= Character.MAX_SURROGATE)) {</span>
-<span class="fc" id="L47">            throw new DatiRichiestaNonValidiException(Map.of(&quot;motivo&quot;, &quot;Usa testo semplice per il motivo&quot;));</span>
-        }
-<span class="fc bfc" id="L49" title="All 2 branches covered.">        if (FormatiIdentificativi.contieneIdentificativi(motivo)) {</span>
-<span class="fc" id="L50">            throw new DatiRichiestaNonValidiException(Map.of(&quot;motivo&quot;, &quot;Togli email, telefoni, codici fiscali e IBAN:&quot;</span>
+<span class="fc bfc" id="L44" title="All 2 branches covered.">        if (FormatiIdentificativi.contieneIdentificativi(motivo)) {</span>
+<span class="fc" id="L45">            throw new DatiRichiestaNonValidiException(Map.of(&quot;motivo&quot;, &quot;Togli email, telefoni, codici fiscali e IBAN:&quot;</span>
                     + &quot; il motivo non riguarda le persone assistite&quot;));
         }
-<span class="fc" id="L53">        return motivo;</span>
+<span class="fc" id="L48">        return motivo;</span>
     }
+
+    /**
+     * Controlla la forma del motivo scritto da chi annulla, prima di registrarlo o di oscurarlo.
+     *
+     * @param motivo testo scritto, anche vuoto
+     * @throws DatiRichiestaNonValidiException se il motivo supera il limite, oppure contiene Unicode malformato o
+     *         caratteri di controllo diversi da tabulazioni e ritorni a capo
+     */
+    static void controllaForma(String motivo) {
+<span class="fc bfc" id="L59" title="All 4 branches covered.">        if (motivo != null &amp;&amp; motivo.length() &gt; LUNGHEZZA_MASSIMA_MOTIVO) {</span>
+<span class="fc" id="L60">            throw new DatiRichiestaNonValidiException(Map.of(&quot;motivo&quot;,</span>
+                    &quot;Il motivo può contenere al massimo &quot; + LUNGHEZZA_MASSIMA_MOTIVO + &quot; caratteri&quot;));
+        }
+<span class="fc bfc" id="L63" title="All 4 branches covered.">        if (!eVuoto(motivo) &amp;&amp; (Testo.contieneCaratteriDiControllo(motivo, Impaginazione.AMMESSA)</span>
+<span class="pc bpc" id="L64" title="2 of 6 branches missed.">                || motivo.codePoints().anyMatch(c -&gt; c &gt;= Character.MIN_SURROGATE &amp;&amp; c &lt;= Character.MAX_SURROGATE))) {</span>
+<span class="fc" id="L65">            throw new DatiRichiestaNonValidiException(Map.of(&quot;motivo&quot;, &quot;Usa testo semplice per il motivo&quot;));</span>
+        }
+<span class="fc" id="L67">    }</span>
 
     /**
      * Dice se il motivo manca: {@code null} oppure fatto solo di spazi, anche non separabili come
      * U+00A0 e U+202F, che {@code isBlank()} non considera spazi.
      */
     static boolean eVuoto(String motivo) {
-<span class="fc bfc" id="L61" title="All 2 branches covered.">        return motivo == null</span>
-<span class="fc bfc" id="L62" title="All 6 branches covered.">                || motivo.codePoints().allMatch(c -&gt; Character.isWhitespace(c) || Character.isSpaceChar(c));</span>
+<span class="fc bfc" id="L74" title="All 2 branches covered.">        return motivo == null</span>
+<span class="fc bfc" id="L75" title="All 6 branches covered.">                || motivo.codePoints().allMatch(c -&gt; Character.isWhitespace(c) || Character.isSpaceChar(c));</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

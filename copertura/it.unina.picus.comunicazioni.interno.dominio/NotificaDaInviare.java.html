@@ -7,8 +7,8 @@ import java.util.UUID;
 import it.unina.picus.comunicazioni.api.ComunicazioniApi.TipoAvviso;
 
 /**
- * Notifica appena registrata, presa dalla coda per l'invio ai dispositivi del destinatario. Porta solo riferimenti:
- * mai dati degli assistiti né testi delle comunicazioni.
+ * Notifica appena registrata, presa dalla coda per l'invio ai dispositivi del destinatario. Porta i riferimenti per
+ * aprirla e i dettagli che l'avviso mostra: mai dati degli assistiti né testi delle comunicazioni.
  *
  * @param id notifica
  * @param destinatarioId account destinatario
@@ -20,15 +20,69 @@ import it.unina.picus.comunicazioni.api.ComunicazioniApi.TipoAvviso;
  * @param comunicazioneId comunicazione o promemoria, o {@code null}
  * @param anno anno delle schede complete, o {@code null}
  * @param trimestre trimestre delle schede complete, o {@code null}
+ * @param dettagli dettagli da mostrare nell'avviso, {@link Dettagli#NESSUNO} se non ce ne sono
  */
 public record NotificaDaInviare(UUID id, UUID destinatarioId, TipoAvviso tipo, Instant registrataIl, boolean letta,
-        UUID richiestaId, UUID contattoId, UUID comunicazioneId, Integer anno, Integer trimestre) {
+        UUID richiestaId, UUID contattoId, UUID comunicazioneId, Integer anno, Integer trimestre, Dettagli dettagli) {
 
-<span class="fc" id="L27">    public NotificaDaInviare {</span>
-<span class="fc" id="L28">        Objects.requireNonNull(id, &quot;id&quot;);</span>
-<span class="fc" id="L29">        Objects.requireNonNull(destinatarioId, &quot;destinatarioId&quot;);</span>
-<span class="fc" id="L30">        Objects.requireNonNull(tipo, &quot;tipo&quot;);</span>
-<span class="fc" id="L31">        Objects.requireNonNull(registrataIl, &quot;registrataIl&quot;);</span>
-<span class="fc" id="L32">    }</span>
+    /**
+     * Controlla i campi obbligatori.
+     *
+     * @throws NullPointerException se manca l'identificativo, il destinatario, il tipo, l'istante o i dettagli
+     */
+<span class="fc" id="L33">    public NotificaDaInviare {</span>
+<span class="fc" id="L34">        Objects.requireNonNull(id, &quot;id&quot;);</span>
+<span class="fc" id="L35">        Objects.requireNonNull(destinatarioId, &quot;destinatarioId&quot;);</span>
+<span class="fc" id="L36">        Objects.requireNonNull(tipo, &quot;tipo&quot;);</span>
+<span class="fc" id="L37">        Objects.requireNonNull(registrataIl, &quot;registrataIl&quot;);</span>
+<span class="fc" id="L38">        Objects.requireNonNull(dettagli, &quot;dettagli&quot;);</span>
+<span class="fc" id="L39">    }</span>
+
+    /**
+     * Notifica senza dettagli da mostrare.
+     *
+     * @param id notifica
+     * @param destinatarioId account destinatario
+     * @param tipo tipo dell'avviso
+     * @param registrataIl istante della registrazione
+     * @param letta vero se il destinatario l'ha già letta
+     * @param richiestaId pratica, o {@code null}
+     * @param contattoId contatto di disponibilità, o {@code null}
+     * @param comunicazioneId comunicazione o promemoria, o {@code null}
+     * @param anno anno delle schede complete, o {@code null}
+     * @param trimestre trimestre delle schede complete, o {@code null}
+     */
+    public NotificaDaInviare(UUID id, UUID destinatarioId, TipoAvviso tipo, Instant registrataIl, boolean letta,
+            UUID richiestaId, UUID contattoId, UUID comunicazioneId, Integer anno, Integer trimestre) {
+<span class="fc" id="L57">        this(id, destinatarioId, tipo, registrataIl, letta, richiestaId, contattoId, comunicazioneId, anno, trimestre,</span>
+                Dettagli.NESSUNO);
+<span class="fc" id="L59">    }</span>
+
+    /**
+     * Dettagli della notifica che non riguardano persone e che nessuno scrive a mano: comune della pratica, data
+     * dell'appuntamento e numero degli allegati. Nessun nome, recapito, descrizione o motivo, e nessun testo che il
+     * Banco può scrivere, come il nome della misura o l'oggetto della comunicazione: potrebbero contenere dati
+     * personali.
+     *
+     * @param comuneCodice comune della pratica, o {@code null}
+     * @param appuntamentoIl appuntamento proposto, accettato, concordato o annullato, o {@code null}
+     * @param allegati numero di allegati della comunicazione
+     */
+    public record Dettagli(String comuneCodice, Instant appuntamentoIl, int allegati) {
+
+        /** Nessun dettaglio: l'avviso mostra solo il titolo del tipo. */
+<span class="fc" id="L74">        public static final Dettagli NESSUNO = new Dettagli(null, null, 0);</span>
+
+        /**
+         * Controlla il numero degli allegati.
+         *
+         * @throws IllegalArgumentException se gli allegati sono negativi
+         */
+<span class="fc" id="L81">        public Dettagli {</span>
+<span class="pc bpc" id="L82" title="1 of 2 branches missed.">            if (allegati &lt; 0) {</span>
+<span class="nc" id="L83">                throw new IllegalArgumentException(&quot;Allegati negativi&quot;);</span>
+            }
+<span class="fc" id="L85">        }</span>
+    }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

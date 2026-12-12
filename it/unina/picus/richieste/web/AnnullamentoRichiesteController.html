@@ -57,16 +57,24 @@ loadScripts(document, 'script');</script>
 <div class="toc-header">Contents&nbsp;<input type="text" class="filter-input" disabled placeholder="Filter contents (type .)" aria-label="Filter table of contents" autocomplete="off" spellcheck="false"><input type="reset" class="reset-filter" disabled tabindex="-1" value="Reset"></div>
 <ol class="toc-list" tabindex="-1">
 <li><a href="#" tabindex="0">Description</a></li>
+<li><a href="#field-summary" tabindex="0">Field Summary</a></li>
 <li><a href="#constructor-summary" tabindex="0">Constructor Summary</a></li>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
+<li><a href="#field-detail" tabindex="0">Field Details</a>
+<ol class="toc-list">
+<li><a href="#MOTIVO_NON_REGISTRABILE" tabindex="0">MOTIVO_NON_REGISTRABILE</a></li>
+<li><a href="#ANNULLAMENTO_NON_DISPONIBILE" tabindex="0">ANNULLAMENTO_NON_DISPONIBILE</a></li>
+</ol>
+</li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
-<li><a href="#%3Cinit%3E(it.unina.picus.richieste.interno.applicazione.ServizioAnnullamentoRichieste,it.unina.picus.shared.LettoreJsonRigoroso)" tabindex="0">AnnullamentoRichiesteController(ServizioAnnullamentoRichieste, LettoreJsonRigoroso)</a></li>
+<li><a href="#%3Cinit%3E(it.unina.picus.richieste.interno.applicazione.AnnullamentoConOscuramento,it.unina.picus.shared.LettoreJsonRigoroso)" tabindex="0">AnnullamentoRichiesteController(AnnullamentoConOscuramento, LettoreJsonRigoroso)</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
 <li><a href="#annulla(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,jakarta.servlet.http.HttpServletRequest)" tabindex="0">annulla(IdentitaAutenticata, UUID, HttpServletRequest)</a></li>
+<li><a href="#motivoNonRegistrabile()" tabindex="0">motivoNonRegistrabile()</a></li>
 </ol>
 </li>
 </ol>
@@ -90,6 +98,27 @@ loadScripts(document, 'script');</script>
 </section>
 <section class="summary">
 <ul class="summary-list">
+<!-- =========== FIELD SUMMARY =========== -->
+<li>
+<section class="field-summary" id="field-summary">
+<h2>Field Summary</h2>
+<div class="caption"><span>Fields</span></div>
+<div class="summary-table three-column-summary">
+<div class="table-header col-first">Modifier and Type</div>
+<div class="table-header col-second">Field</div>
+<div class="table-header col-last">Description</div>
+<div class="col-first even-row-color"><code>(package private) static final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second even-row-color"><code><a href="#ANNULLAMENTO_NON_DISPONIBILE" class="member-name-link">ANNULLAMENTO_NON_DISPONIBILE</a></code></div>
+<div class="col-last even-row-color">&nbsp;</div>
+<div class="col-first odd-row-color"><code>(package private) static final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second odd-row-color"><code><a href="#MOTIVO_NON_REGISTRABILE" class="member-name-link">MOTIVO_NON_REGISTRABILE</a></code></div>
+<div class="col-last odd-row-color">
+<div class="block">Codice del <code>503</code> di un motivo che non si è potuto oscurare: la richiesta non è stata annullata da questo
+comando e si può riprovare, o annullare senza motivo dove è facoltativo.</div>
+</div>
+</div>
+</section>
+</li>
 <!-- ======== CONSTRUCTOR SUMMARY ======== -->
 <li>
 <section class="constructor-summary" id="constructor-summary">
@@ -98,10 +127,10 @@ loadScripts(document, 'script');</script>
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Constructor</div>
 <div class="table-header col-last">Description</div>
-<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.richieste.interno.applicazione.ServizioAnnullamentoRichieste,it.unina.picus.shared.LettoreJsonRigoroso)" class="member-name-link">AnnullamentoRichiesteController</a><wbr>(<a href="../interno/applicazione/ServizioAnnullamentoRichieste.html" title="class in it.unina.picus.richieste.interno.applicazione">ServizioAnnullamentoRichieste</a>&nbsp;annullamento,
+<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.richieste.interno.applicazione.AnnullamentoConOscuramento,it.unina.picus.shared.LettoreJsonRigoroso)" class="member-name-link">AnnullamentoRichiesteController</a><wbr>(<a href="../interno/applicazione/AnnullamentoConOscuramento.html" title="class in it.unina.picus.richieste.interno.applicazione">AnnullamentoConOscuramento</a>&nbsp;annullamento,
  <a href="../../shared/LettoreJsonRigoroso.html" title="class in it.unina.picus.shared">LettoreJsonRigoroso</a>&nbsp;json)</code></div>
 <div class="col-last even-row-color">
-<div class="block">Collega l'adattatore al caso d'uso transazionale.</div>
+<div class="block">Collega l'adattatore al caso d'uso.</div>
 </div>
 </div>
 </section>
@@ -124,6 +153,11 @@ loadScripts(document, 'script');</script>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Registra l'annullamento o restituisce la sintesi dell'esito già registrato.</div>
 </div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) org.springframework.http.ResponseEntity<wbr>&lt;<a href="../../shared/ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#motivoNonRegistrabile()" class="member-name-link">motivoNonRegistrabile</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Il motivo non si è potuto oscurare: la risposta non cita il controllo né il testo, come per l'invio.</div>
+</div>
 </div>
 </div>
 </div>
@@ -136,21 +170,63 @@ loadScripts(document, 'script');</script>
 </section>
 <section class="details">
 <ul class="details-list">
+<!-- ============ FIELD DETAIL =========== -->
+<li>
+<section class="field-details" id="field-detail">
+<h2>Field Details</h2>
+<ul class="member-list">
+<li>
+<section class="detail" id="MOTIVO_NON_REGISTRABILE">
+<h3>MOTIVO_NON_REGISTRABILE</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">static final</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">MOTIVO_NON_REGISTRABILE</span></div>
+<div class="block">Codice del <code>503</code> di un motivo che non si è potuto oscurare: la richiesta non è stata annullata da questo
+comando e si può riprovare, o annullare senza motivo dove è facoltativo.</div>
+<dl class="notes">
+<dt>See Also:</dt>
+<dd>
+<ul class="tag-list">
+<li><a href="../../../../../constant-values.html#it.unina.picus.richieste.web.AnnullamentoRichiesteController.MOTIVO_NON_REGISTRABILE">Constant Field Values</a></li>
+</ul>
+</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="ANNULLAMENTO_NON_DISPONIBILE">
+<h3>ANNULLAMENTO_NON_DISPONIBILE</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">static final</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">ANNULLAMENTO_NON_DISPONIBILE</span></div>
+<dl class="notes">
+<dt>See Also:</dt>
+<dd>
+<ul class="tag-list">
+<li><a href="../../../../../constant-values.html#it.unina.picus.richieste.web.AnnullamentoRichiesteController.ANNULLAMENTO_NON_DISPONIBILE">Constant Field Values</a></li>
+</ul>
+</dd>
+</dl>
+</div>
+</section>
+</li>
+</ul>
+</section>
+</li>
 <!-- ========= CONSTRUCTOR DETAIL ======== -->
 <li>
 <section class="constructor-details" id="constructor-detail">
 <h2>Constructor Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="&lt;init&gt;(it.unina.picus.richieste.interno.applicazione.ServizioAnnullamentoRichieste,it.unina.picus.shared.LettoreJsonRigoroso)">
+<section class="detail" id="&lt;init&gt;(it.unina.picus.richieste.interno.applicazione.AnnullamentoConOscuramento,it.unina.picus.shared.LettoreJsonRigoroso)">
 <h3>AnnullamentoRichiesteController</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="element-name">AnnullamentoRichiesteController</span><wbr><span class="parameters">(<a href="../interno/applicazione/ServizioAnnullamentoRichieste.html" title="class in it.unina.picus.richieste.interno.applicazione">ServizioAnnullamentoRichieste</a>&nbsp;annullamento,
+<div class="member-signature"><span class="element-name">AnnullamentoRichiesteController</span><wbr><span class="parameters">(<a href="../interno/applicazione/AnnullamentoConOscuramento.html" title="class in it.unina.picus.richieste.interno.applicazione">AnnullamentoConOscuramento</a>&nbsp;annullamento,
  <a href="../../shared/LettoreJsonRigoroso.html" title="class in it.unina.picus.shared">LettoreJsonRigoroso</a>&nbsp;json)</span></div>
-<div class="block">Collega l'adattatore al caso d'uso transazionale.</div>
+<div class="block">Collega l'adattatore al caso d'uso.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
-<dd><code>annullamento</code> - servizio che applica le regole della richiesta</dd>
+<dd><code>annullamento</code> - comando che oscura il motivo e applica le regole della richiesta</dd>
 <dd><code>json</code> - lettore del corpo JSON, usato dopo il controllo di accesso</dd>
 </dl>
 </div>
@@ -183,6 +259,20 @@ loadScripts(document, 'script');</script>
                  l'intestazione facoltativa <code>If-Match</code> con lo stato visto</dd>
 <dt>Returns:</dt>
 <dd>sintesi della richiesta Annullata</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="motivoNonRegistrabile()">
+<h3>motivoNonRegistrabile</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@ExceptionHandler(<a href="../api/OscuramentoNonDisponibileException.html" title="class in it.unina.picus.richieste.api">OscuramentoNonDisponibileException</a>.class)
+</span><span class="return-type">org.springframework.http.ResponseEntity&lt;<a href="../../shared/ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</span>&nbsp;<span class="element-name">motivoNonRegistrabile</span>()</div>
+<div class="block">Il motivo non si è potuto oscurare: la risposta non cita il controllo né il testo, come per l'invio.</div>
+<dl class="notes">
+<dt>Returns:</dt>
+<dd><code>503</code> con il codice <a href="#MOTIVO_NON_REGISTRABILE">"MOTIVO_NON_REGISTRABILE"</a></dd>
 </dl>
 </div>
 </section>

@@ -67,12 +67,14 @@ loadScripts(document, 'script');</script>
 </li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
-<li><a href="#%3Cinit%3E(java.util.UUID,java.lang.String,java.lang.String,java.lang.String,java.time.Instant)" tabindex="0">AvvisoDispositivo(UUID, String, String, String, Instant)</a></li>
+<li><a href="#%3Cinit%3E(java.util.UUID,java.lang.String,java.lang.String,java.lang.String,java.time.Instant,java.time.Instant)" tabindex="0">AvvisoDispositivo(UUID, String, String, String, Instant, Instant)</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
-<li><a href="#di(it.unina.picus.comunicazioni.interno.dominio.NotificaDaInviare,it.unina.picus.utenze.api.RuoloUtente,java.time.Duration)" tabindex="0">di(NotificaDaInviare, RuoloUtente, Duration)</a></li>
+<li><a href="#di(it.unina.picus.comunicazioni.interno.dominio.NotificaDaInviare,it.unina.picus.utenze.api.RuoloUtente,java.time.Duration,java.lang.String)" tabindex="0">di(NotificaDaInviare, RuoloUtente, Duration, String)</a></li>
+<li><a href="#testo(it.unina.picus.comunicazioni.interno.dominio.NotificaDaInviare,it.unina.picus.utenze.api.RuoloUtente,java.lang.String)" tabindex="0">testo(NotificaDaInviare, RuoloUtente, String)</a></li>
+<li><a href="#quando(java.time.Instant,java.time.Instant)" tabindex="0">quando(Instant, Instant)</a></li>
 <li><a href="#indirizzo(it.unina.picus.comunicazioni.interno.dominio.NotificaDaInviare,java.lang.String)" tabindex="0">indirizzo(NotificaDaInviare, String)</a></li>
 <li><a href="#toString()" tabindex="0">toString()</a></li>
 <li><a href="#hashCode()" tabindex="0">hashCode()</a></li>
@@ -81,6 +83,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#titolo()" tabindex="0">titolo()</a></li>
 <li><a href="#testo()" tabindex="0">testo()</a></li>
 <li><a href="#indirizzo()" tabindex="0">indirizzo()</a></li>
+<li><a href="#avvenutaIl()" tabindex="0">avvenutaIl()</a></li>
 <li><a href="#scadenza()" tabindex="0">scadenza()</a></li>
 </ol>
 </li>
@@ -101,17 +104,23 @@ loadScripts(document, 'script');</script>
 <dt>Record Components:</dt>
 <dd><code><span id="param-notificaId">notificaId</span></code> - notifica, che il telefono usa per non mostrare due volte lo stesso avviso</dd>
 <dd><code><span id="param-titolo">titolo</span></code> - tipo della notifica, come lo legge chi la riceve</dd>
-<dd><code><span id="param-testo">testo</span></code> - invito ad aprire PICUS</dd>
+<dd><code><span id="param-testo">testo</span></code> - dettagli della notifica, una o due righe</dd>
 <dd><code><span id="param-indirizzo">indirizzo</span></code> - percorso della pagina da aprire, sempre relativo a PICUS</dd>
+<dd><code><span id="param-avvenutaIl">avvenutaIl</span></code> - istante dell'evento, che il telefono mostra come ora dell'avviso</dd>
 <dd><code><span id="param-scadenza">scadenza</span></code> - istante dopo il quale l'avviso non va più mostrato: Firebase non lo consegna oltre</dd>
 </dl>
 <hr>
 <div class="horizontal-scroll">
-<div class="type-signature"><span class="modifiers">public record </span><span class="element-name type-name-label">AvvisoDispositivo</span>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;notificaId, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;titolo, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;testo, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;indirizzo, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;scadenza)
+<div class="type-signature"><span class="modifiers">public record </span><span class="element-name type-name-label">AvvisoDispositivo</span>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;notificaId, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;titolo, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;testo, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;indirizzo, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;avvenutaIl, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;scadenza)
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Record.html" title="class or interface in java.lang" class="external-link">Record</a></span></div>
-<div class="block">Avviso mostrato dal sistema del telefono per una notifica. Passa dai server di Firebase, quindi porta solo il tipo
-della notifica e la pagina di PICUS da aprire: misura, comune, assistiti e testi restano in PICUS, dietro l'accesso.
-Titoli e pagine sono quelli della campanella (<code>centro-notifiche.js</code>).</div>
+<div class="block">Avviso mostrato dal sistema del telefono per una notifica. Titoli e pagine sono quelli della campanella
+(<code>centro-notifiche.js</code>).
+
+<p>L'avviso passa dai server di Firebase, quindi il testo porta solo dettagli che non riguardano persone e che
+nessuno scrive a mano: comune della pratica (dal catalogo ISTAT), data e ora dell'appuntamento, numero di allegati
+della comunicazione, trimestre delle schede. La prima riga è quella che il telefono mostra con l'avviso chiuso.
+Nomi, recapiti, descrizioni, motivi e i testi che il Banco può scrivere, come il nome della misura e l'oggetto
+della comunicazione, restano in PICUS, dietro l'accesso. Un avviso senza dettagli ha il testo generico.</p></div>
 </div>
 </section>
 <section class="summary">
@@ -128,7 +137,7 @@ Titoli e pagine sono quelli della campanella (<code>centro-notifiche.js</code>).
 <div class="col-first even-row-color"><code>static final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
 <div class="col-second even-row-color"><code><a href="#TESTO_GENERICO" class="member-name-link">TESTO_GENERICO</a></code></div>
 <div class="col-last even-row-color">
-<div class="block">Testo uguale per tutti: il dettaglio si legge in PICUS.</div>
+<div class="block">Testo di una notifica senza dettagli, per esempio registrata prima che l'avviso li mostrasse.</div>
 </div>
 </div>
 </section>
@@ -141,13 +150,14 @@ Titoli e pagine sono quelli della campanella (<code>centro-notifiche.js</code>).
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Constructor</div>
 <div class="table-header col-last">Description</div>
-<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(java.util.UUID,java.lang.String,java.lang.String,java.lang.String,java.time.Instant)" class="member-name-link">AvvisoDispositivo</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;notificaId,
+<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(java.util.UUID,java.lang.String,java.lang.String,java.lang.String,java.time.Instant,java.time.Instant)" class="member-name-link">AvvisoDispositivo</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;notificaId,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;titolo,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;testo,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;indirizzo,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;avvenutaIl,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;scadenza)</code></div>
 <div class="col-last even-row-color">
-<div class="block">Creates an instance of a <code>AvvisoDispositivo</code> record class.</div>
+<div class="block">Controlla i campi obbligatori.</div>
 </div>
 </div>
 </section>
@@ -163,39 +173,52 @@ Titoli e pagine sono quelli della campanella (<code>centro-notifiche.js</code>).
 <div class="table-header col-first">Modifier and Type</div>
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="AvvisoDispositivo.html" title="class in it.unina.picus.comunicazioni.interno.dominio">AvvisoDispositivo</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#di(it.unina.picus.comunicazioni.interno.dominio.NotificaDaInviare,it.unina.picus.utenze.api.RuoloUtente,java.time.Duration)" class="member-name-link">di</a><wbr>(<a href="NotificaDaInviare.html" title="class in it.unina.picus.comunicazioni.interno.dominio">NotificaDaInviare</a>&nbsp;notifica,
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#avvenutaIl()" class="member-name-link">avvenutaIl</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Returns the value of the <a href="#param-avvenutaIl"><code>avvenutaIl</code></a> record component.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="AvvisoDispositivo.html" title="class in it.unina.picus.comunicazioni.interno.dominio">AvvisoDispositivo</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#di(it.unina.picus.comunicazioni.interno.dominio.NotificaDaInviare,it.unina.picus.utenze.api.RuoloUtente,java.time.Duration,java.lang.String)" class="member-name-link">di</a><wbr>(<a href="NotificaDaInviare.html" title="class in it.unina.picus.comunicazioni.interno.dominio">NotificaDaInviare</a>&nbsp;notifica,
  <a href="../../../utenze/api/RuoloUtente.html" title="enum class in it.unina.picus.utenze.api">RuoloUtente</a>&nbsp;ruolo,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Duration.html" title="class or interface in java.time" class="external-link">Duration</a>&nbsp;validita)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Duration.html" title="class or interface in java.time" class="external-link">Duration</a>&nbsp;validita,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;comune)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Avviso di una notifica per un account del ruolo indicato.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>final boolean</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#equals(java.lang.Object)" class="member-name-link">equals</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>&nbsp;o)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>final boolean</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#equals(java.lang.Object)" class="member-name-link">equals</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>&nbsp;o)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Indicates whether some other object is "equal to" this one.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>final int</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#hashCode()" class="member-name-link">hashCode</a>()</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>final int</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#hashCode()" class="member-name-link">hashCode</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns a hash code value for this object.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#indirizzo()" class="member-name-link">indirizzo</a>()</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#indirizzo()" class="member-name-link">indirizzo</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns the value of the <a href="#param-indirizzo"><code>indirizzo</code></a> record component.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>(package private) static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#indirizzo(it.unina.picus.comunicazioni.interno.dominio.NotificaDaInviare,java.lang.String)" class="member-name-link">indirizzo</a><wbr>(<a href="NotificaDaInviare.html" title="class in it.unina.picus.comunicazioni.interno.dominio">NotificaDaInviare</a>&nbsp;notifica,
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>(package private) static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#indirizzo(it.unina.picus.comunicazioni.interno.dominio.NotificaDaInviare,java.lang.String)" class="member-name-link">indirizzo</a><wbr>(<a href="NotificaDaInviare.html" title="class in it.unina.picus.comunicazioni.interno.dominio">NotificaDaInviare</a>&nbsp;notifica,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;area)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Pagina che la notifica apre: il contatto per l'erogatore interpellato, altrimenti la pratica, la pagina della
 comunicazione o del promemoria, o il monitoraggio della dashboard sul trimestre della notifica.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#notificaId()" class="member-name-link">notificaId</a>()</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#notificaId()" class="member-name-link">notificaId</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns the value of the <a href="#param-notificaId"><code>notificaId</code></a> record component.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>(package private) static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#quando(java.time.Instant,java.time.Instant)" class="member-name-link">quando</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;appuntamento,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;riferimento)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="block">Data e ora di Roma, per esempio <code>giovedì 17 dicembre alle 10:30</code>; l'anno solo se è diverso da quello
+della notifica.</div>
 </div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a></code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#scadenza()" class="member-name-link">scadenza</a>()</code></div>
@@ -207,14 +230,21 @@ comunicazione o del promemoria, o il monitoraggio della dashboard sul trimestre 
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns the value of the <a href="#param-testo"><code>testo</code></a> record component.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#titolo()" class="member-name-link">titolo</a>()</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>(package private) static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#testo(it.unina.picus.comunicazioni.interno.dominio.NotificaDaInviare,it.unina.picus.utenze.api.RuoloUtente,java.lang.String)" class="member-name-link">testo</a><wbr>(<a href="NotificaDaInviare.html" title="class in it.unina.picus.comunicazioni.interno.dominio">NotificaDaInviare</a>&nbsp;notifica,
+ <a href="../../../utenze/api/RuoloUtente.html" title="enum class in it.unina.picus.utenze.api">RuoloUtente</a>&nbsp;ruolo,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;comune)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="block">Righe dell'avviso: prima il dettaglio da sapere subito (la pratica o la data), poi cosa fare.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#titolo()" class="member-name-link">titolo</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns the value of the <a href="#param-titolo"><code>titolo</code></a> record component.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#toString()" class="member-name-link">toString</a>()</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#toString()" class="member-name-link">toString</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns a string representation of this record class.</div>
 </div>
 </div>
@@ -239,7 +269,7 @@ comunicazione o del promemoria, o il monitoraggio della dashboard sul trimestre 
 <h3>TESTO_GENERICO</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public static final</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">TESTO_GENERICO</span></div>
-<div class="block">Testo uguale per tutti: il dettaglio si legge in PICUS.</div>
+<div class="block">Testo di una notifica senza dettagli, per esempio registrata prima che l'avviso li mostrasse.</div>
 <dl class="notes">
 <dt>See Also:</dt>
 <dd>
@@ -260,22 +290,19 @@ comunicazione o del promemoria, o il monitoraggio della dashboard sul trimestre 
 <h2>Constructor Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="&lt;init&gt;(java.util.UUID,java.lang.String,java.lang.String,java.lang.String,java.time.Instant)">
+<section class="detail" id="&lt;init&gt;(java.util.UUID,java.lang.String,java.lang.String,java.lang.String,java.time.Instant,java.time.Instant)">
 <h3>AvvisoDispositivo</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="element-name">AvvisoDispositivo</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;notificaId,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;titolo,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;testo,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;indirizzo,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;avvenutaIl,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;scadenza)</span></div>
-<div class="block">Creates an instance of a <code>AvvisoDispositivo</code> record class.</div>
+<div class="block">Controlla i campi obbligatori.</div>
 <dl class="notes">
-<dt>Parameters:</dt>
-<dd><code>notificaId</code> - the value for the <a href="#param-notificaId"><code>notificaId</code></a> record component</dd>
-<dd><code>titolo</code> - the value for the <a href="#param-titolo"><code>titolo</code></a> record component</dd>
-<dd><code>testo</code> - the value for the <a href="#param-testo"><code>testo</code></a> record component</dd>
-<dd><code>indirizzo</code> - the value for the <a href="#param-indirizzo"><code>indirizzo</code></a> record component</dd>
-<dd><code>scadenza</code> - the value for the <a href="#param-scadenza"><code>scadenza</code></a> record component</dd>
+<dt>Throws:</dt>
+<dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/NullPointerException.html" title="class or interface in java.lang" class="external-link">NullPointerException</a></code> - se manca un campo</dd>
 </dl>
 </div>
 </section>
@@ -289,23 +316,48 @@ comunicazione o del promemoria, o il monitoraggio della dashboard sul trimestre 
 <h2>Method Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="di(it.unina.picus.comunicazioni.interno.dominio.NotificaDaInviare,it.unina.picus.utenze.api.RuoloUtente,java.time.Duration)">
+<section class="detail" id="di(it.unina.picus.comunicazioni.interno.dominio.NotificaDaInviare,it.unina.picus.utenze.api.RuoloUtente,java.time.Duration,java.lang.String)">
 <h3>di</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type"><a href="AvvisoDispositivo.html" title="class in it.unina.picus.comunicazioni.interno.dominio">AvvisoDispositivo</a></span>&nbsp;<span class="element-name">di</span><wbr><span class="parameters">(<a href="NotificaDaInviare.html" title="class in it.unina.picus.comunicazioni.interno.dominio">NotificaDaInviare</a>&nbsp;notifica,
  <a href="../../../utenze/api/RuoloUtente.html" title="enum class in it.unina.picus.utenze.api">RuoloUtente</a>&nbsp;ruolo,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Duration.html" title="class or interface in java.time" class="external-link">Duration</a>&nbsp;validita)</span></div>
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Duration.html" title="class or interface in java.time" class="external-link">Duration</a>&nbsp;validita,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;comune)</span></div>
 <div class="block">Avviso di una notifica per un account del ruolo indicato.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>notifica</code> - notifica presa dalla coda, di un tipo notificabile</dd>
 <dd><code>ruolo</code> - ruolo del destinatario</dd>
 <dd><code>validita</code> - per quanto tempo, dalla registrazione della notifica, l'avviso ha ancora senso</dd>
+<dd><code>comune</code> - nome del comune della pratica, o <code>null</code> se non c'è o non è più nel catalogo</dd>
 <dt>Returns:</dt>
 <dd>avviso da mostrare</dd>
 <dt>Throws:</dt>
 <dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/IllegalArgumentException.html" title="class or interface in java.lang" class="external-link">IllegalArgumentException</a></code> - se il tipo non è una notifica del centro notifiche</dd>
 </dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="testo(it.unina.picus.comunicazioni.interno.dominio.NotificaDaInviare,it.unina.picus.utenze.api.RuoloUtente,java.lang.String)">
+<h3>testo</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">static</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">testo</span><wbr><span class="parameters">(<a href="NotificaDaInviare.html" title="class in it.unina.picus.comunicazioni.interno.dominio">NotificaDaInviare</a>&nbsp;notifica,
+ <a href="../../../utenze/api/RuoloUtente.html" title="enum class in it.unina.picus.utenze.api">RuoloUtente</a>&nbsp;ruolo,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;comune)</span></div>
+<div class="block">Righe dell'avviso: prima il dettaglio da sapere subito (la pratica o la data), poi cosa fare. Le righe senza dati
+restano fuori; senza nessun dettaglio il testo è <code>null</code>, anche quando il tipo ha un'azione da suggerire.</div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="quando(java.time.Instant,java.time.Instant)">
+<h3>quando</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">static</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">quando</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;appuntamento,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;riferimento)</span></div>
+<div class="block">Data e ora di Roma, per esempio <code>giovedì 17 dicembre alle 10:30</code>; l'anno solo se è diverso da quello
+della notifica.</div>
 </div>
 </section>
 </li>
@@ -415,6 +467,19 @@ comunicazione o del promemoria, o il monitoraggio della dashboard sul trimestre 
 <dl class="notes">
 <dt>Returns:</dt>
 <dd>the value of the <a href="#param-indirizzo"><code>indirizzo</code></a> record component</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="avvenutaIl()">
+<h3>avvenutaIl</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a></span>&nbsp;<span class="element-name">avvenutaIl</span>()</div>
+<div class="block">Returns the value of the <a href="#param-avvenutaIl"><code>avvenutaIl</code></a> record component.</div>
+<dl class="notes">
+<dt>Returns:</dt>
+<dd>the value of the <a href="#param-avvenutaIl"><code>avvenutaIl</code></a> record component</dd>
 </dl>
 </div>
 </section>

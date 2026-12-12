@@ -4,7 +4,10 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -13,6 +16,7 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionalEventListener;
 
+import it.unina.picus.catalogo.api.ConsultazioneCatalogoApi;
 import it.unina.picus.comunicazioni.interno.dominio.AvvisoDispositivo;
 import it.unina.picus.comunicazioni.interno.dominio.CodaNotificheDispositivi;
 import it.unina.picus.comunicazioni.interno.dominio.NotificaDaInviare;
@@ -32,11 +36,14 @@ import jakarta.annotation.PreDestroy;
  * vecchie della validità (per esempio dopo un fermo) escono dalla coda senza partire. L'invio è &quot;al più una volta&quot;:
  * un errore di Firebase non si riprova, perché la notifica resta comunque nella campanella. Un token che Firebase non
  * riconosce più si dimentica.&lt;/p&gt;
+ *
+ * &lt;p&gt;I nomi dei comuni delle pratiche si leggono dal catalogo una volta per giro. Le notifiche sono già uscite dalla
+ * coda: se il catalogo non risponde, gli avvisi partono lo stesso, senza il comune.&lt;/p&gt;
  */
 @Component
 class InvioNotificheDispositivi {
 
-<span class="fc" id="L39">    private static final Logger LOG = LoggerFactory.getLogger(InvioNotificheDispositivi.class);</span>
+<span class="fc" id="L46">    private static final Logger LOG = LoggerFactory.getLogger(InvioNotificheDispositivi.class);</span>
 
     /** Notifiche prese dalla coda in un giro. */
     static final int NOTIFICHE_PER_GIRO = 50;
@@ -44,19 +51,21 @@ class InvioNotificheDispositivi {
     private final CodaNotificheDispositivi coda;
     private final DispositiviNotificheApi dispositivi;
     private final PostinoNotifiche postino;
+    private final ConsultazioneCatalogoApi catalogo;
     private final Clock clock;
     private final Duration validita;
-<span class="fc" id="L49">    private final LavoroSvegliabile giri = new LavoroSvegliabile(&quot;notifiche-dispositivi&quot;, this::inviaNuove);</span>
+<span class="fc" id="L57">    private final LavoroSvegliabile giri = new LavoroSvegliabile(&quot;notifiche-dispositivi&quot;, this::inviaNuove);</span>
 
     InvioNotificheDispositivi(CodaNotificheDispositivi coda, DispositiviNotificheApi dispositivi,
-            PostinoNotifiche postino, Clock clock,
-<span class="fc" id="L53">            @Value(&quot;${picus.comunicazioni.notifiche-dispositivi.validita:PT1H}&quot;) Duration validita) {</span>
-<span class="fc" id="L54">        this.coda = coda;</span>
-<span class="fc" id="L55">        this.dispositivi = dispositivi;</span>
-<span class="fc" id="L56">        this.postino = postino;</span>
-<span class="fc" id="L57">        this.clock = clock;</span>
-<span class="fc" id="L58">        this.validita = validita;</span>
-<span class="fc" id="L59">    }</span>
+            PostinoNotifiche postino, ConsultazioneCatalogoApi catalogo, Clock clock,
+<span class="fc" id="L61">            @Value(&quot;${picus.comunicazioni.notifiche-dispositivi.validita:PT1H}&quot;) Duration validita) {</span>
+<span class="fc" id="L62">        this.coda = coda;</span>
+<span class="fc" id="L63">        this.dispositivi = dispositivi;</span>
+<span class="fc" id="L64">        this.postino = postino;</span>
+<span class="fc" id="L65">        this.catalogo = catalogo;</span>
+<span class="fc" id="L66">        this.clock = clock;</span>
+<span class="fc" id="L67">        this.validita = validita;</span>
+<span class="fc" id="L68">    }</span>
 
     /**
      * Fa partire un giro dopo il commit della transazione che ha registrato notifiche.
@@ -65,19 +74,19 @@ class InvioNotificheDispositivi {
      */
     @TransactionalEventListener(fallbackExecution = true)
     void dopoLaRegistrazione(NotificheRegistrate registrate) {
-<span class="fc" id="L68">        giri.sveglia();</span>
-<span class="fc" id="L69">    }</span>
+<span class="fc" id="L77">        giri.sveglia();</span>
+<span class="fc" id="L78">    }</span>
 
     @Scheduled(fixedDelayString = &quot;${picus.comunicazioni.notifiche-dispositivi.intervallo:PT60S}&quot;,
             initialDelayString = &quot;${picus.comunicazioni.notifiche-dispositivi.intervallo:PT60S}&quot;)
     void controlloPeriodico() {
-<span class="fc" id="L74">        giri.sveglia();</span>
-<span class="fc" id="L75">    }</span>
+<span class="fc" id="L83">        giri.sveglia();</span>
+<span class="fc" id="L84">    }</span>
 
     @PreDestroy
     void chiudi() {
-<span class="fc" id="L79">        giri.chiudi();</span>
-<span class="fc" id="L80">    }</span>
+<span class="fc" id="L88">        giri.chiudi();</span>
+<span class="fc" id="L89">    }</span>
 
     /**
      * Un giro sulla coda.
@@ -85,31 +94,54 @@ class InvioNotificheDispositivi {
      * @return vero se la coda può avere altre notifiche da inviare
      */
     boolean inviaNuove() {
-<span class="fc" id="L88">        List&lt;NotificaDaInviare&gt; prese = coda.prendi(NOTIFICHE_PER_GIRO);</span>
-<span class="fc" id="L89">        Instant limite = clock.instant().minus(validita);</span>
-<span class="fc bfc" id="L90" title="All 2 branches covered.">        for (NotificaDaInviare notifica : prese) {</span>
-<span class="fc bfc" id="L91" title="All 4 branches covered.">            if (notifica.tipo().categoria().isPresent() &amp;&amp; !notifica.letta()</span>
-<span class="fc bfc" id="L92" title="All 2 branches covered.">                    &amp;&amp; notifica.registrataIl().isAfter(limite)) {</span>
-<span class="fc" id="L93">                invia(notifica);</span>
-            }
-<span class="fc" id="L95">        }</span>
-<span class="fc bfc" id="L96" title="All 2 branches covered.">        return prese.size() == NOTIFICHE_PER_GIRO;</span>
+<span class="fc" id="L97">        List&lt;NotificaDaInviare&gt; prese = coda.prendi(NOTIFICHE_PER_GIRO);</span>
+<span class="fc" id="L98">        Instant limite = clock.instant().minus(validita);</span>
+<span class="fc" id="L99">        List&lt;NotificaDaInviare&gt; daInviare = prese.stream()</span>
+<span class="fc bfc" id="L100" title="All 4 branches covered.">                .filter(notifica -&gt; notifica.tipo().categoria().isPresent() &amp;&amp; !notifica.letta()</span>
+<span class="fc bfc" id="L101" title="All 2 branches covered.">                        &amp;&amp; notifica.registrataIl().isAfter(limite))</span>
+<span class="fc" id="L102">                .toList();</span>
+<span class="fc" id="L103">        Map&lt;String, String&gt; comuni = nomiDeiComuni(daInviare);</span>
+<span class="fc bfc" id="L104" title="All 2 branches covered.">        for (NotificaDaInviare notifica : daInviare) {</span>
+<span class="fc" id="L105">            String codice = notifica.dettagli().comuneCodice();</span>
+<span class="fc bfc" id="L106" title="All 2 branches covered.">            invia(notifica, codice == null ? null : comuni.get(codice));</span>
+<span class="fc" id="L107">        }</span>
+<span class="fc bfc" id="L108" title="All 2 branches covered.">        return prese.size() == NOTIFICHE_PER_GIRO;</span>
     }
 
-    private void invia(NotificaDaInviare notifica) {
-<span class="fc" id="L100">        Optional&lt;Destinatario&gt; destinatario = dispositivi.destinatario(notifica.destinatarioId());</span>
-<span class="fc bfc" id="L101" title="All 2 branches covered.">        if (destinatario.isEmpty()) {</span>
-<span class="fc" id="L102">            return;</span>
+    /**
+     * {@return nomi dei comuni delle pratiche per codice; un codice che il catalogo non conosce resta fuori, e senza
+     * catalogo restano fuori tutti}
+     */
+    private Map&lt;String, String&gt; nomiDeiComuni(List&lt;NotificaDaInviare&gt; notifiche) {
+<span class="fc" id="L116">        List&lt;String&gt; codici = notifiche.stream().map(notifica -&gt; notifica.dettagli().comuneCodice())</span>
+<span class="fc" id="L117">                .filter(Objects::nonNull).distinct().toList();</span>
+<span class="fc bfc" id="L118" title="All 2 branches covered.">        if (codici.isEmpty()) {</span>
+<span class="fc" id="L119">            return Map.of();</span>
         }
-<span class="fc" id="L104">        AvvisoDispositivo avviso = AvvisoDispositivo.di(notifica, destinatario.get().ruolo(), validita);</span>
-<span class="fc bfc" id="L105" title="All 2 branches covered.">        for (String token : destinatario.get().token()) {</span>
-<span class="fc" id="L106">            EsitoInvio esito = postino.invia(token, avviso);</span>
-<span class="fc bfc" id="L107" title="All 2 branches covered.">            if (esito == EsitoInvio.TOKEN_NON_VALIDO) {</span>
-<span class="fc" id="L108">                dispositivi.dimenticaToken(token);</span>
-<span class="fc" id="L109">                LOG.info(&quot;Token di un dispositivo non più valido, dimenticato (destinatarioId={})&quot;,</span>
-<span class="fc" id="L110">                        notifica.destinatarioId());</span>
+        try {
+<span class="fc" id="L122">            return catalogo.cercaComuni(codici).entrySet().stream()</span>
+<span class="fc" id="L123">                    .collect(Collectors.toMap(Map.Entry::getKey, voce -&gt; voce.getValue().nome()));</span>
+<span class="fc" id="L124">        } catch (RuntimeException e) {</span>
+<span class="fc" id="L125">            LOG.warn(&quot;Catalogo dei comuni non disponibile: avvisi sui dispositivi senza il comune (causa={})&quot;,</span>
+<span class="fc" id="L126">                    e.getClass().getSimpleName());</span>
+<span class="fc" id="L127">            return Map.of();</span>
+        }
+    }
+
+    private void invia(NotificaDaInviare notifica, String comune) {
+<span class="fc" id="L132">        Optional&lt;Destinatario&gt; destinatario = dispositivi.destinatario(notifica.destinatarioId());</span>
+<span class="fc bfc" id="L133" title="All 2 branches covered.">        if (destinatario.isEmpty()) {</span>
+<span class="fc" id="L134">            return;</span>
+        }
+<span class="fc" id="L136">        AvvisoDispositivo avviso = AvvisoDispositivo.di(notifica, destinatario.get().ruolo(), validita, comune);</span>
+<span class="fc bfc" id="L137" title="All 2 branches covered.">        for (String token : destinatario.get().token()) {</span>
+<span class="fc" id="L138">            EsitoInvio esito = postino.invia(token, avviso);</span>
+<span class="fc bfc" id="L139" title="All 2 branches covered.">            if (esito == EsitoInvio.TOKEN_NON_VALIDO) {</span>
+<span class="fc" id="L140">                dispositivi.dimenticaToken(token);</span>
+<span class="fc" id="L141">                LOG.info(&quot;Token di un dispositivo non più valido, dimenticato (destinatarioId={})&quot;,</span>
+<span class="fc" id="L142">                        notifica.destinatarioId());</span>
             }
-<span class="fc" id="L112">        }</span>
-<span class="fc" id="L113">    }</span>
+<span class="fc" id="L144">        }</span>
+<span class="fc" id="L145">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

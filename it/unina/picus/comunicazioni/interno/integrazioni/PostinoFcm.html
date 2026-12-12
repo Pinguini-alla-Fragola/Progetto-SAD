@@ -105,7 +105,9 @@ dalla chiave dell'account di servizio (OAuth 2.0, concessione <code>jwt-bearer</
 della scadenza. Nessuna libreria di Google: solo il client HTTP del JDK.
 
 <p>L'avviso su Android usa il canale <a href="#CANALE">"notifiche"</a> creato dall'app; il <code>tag</code> è la notifica, così un
-promemoria ripetuto sostituisce l'avviso di prima invece di aggiungerne un altro.</p></div>
+promemoria ripetuto sostituisce l'avviso di prima invece di aggiungerne un altro. L'ora mostrata è quella
+dell'evento (<code>event_time</code>), non quella dell'arrivo. Il testo può avere più righe: Firebase lo mostra intero
+quando l'avviso si apre.</p></div>
 </div>
 </section>
 <section class="summary">

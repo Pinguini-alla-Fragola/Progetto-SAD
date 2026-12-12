@@ -71,7 +71,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#conferma(it.unina.picus.richieste.interno.dominio.RichiestaDiMisura,it.unina.picus.richieste.api.RichiesteApi.DettagliAccordo,java.time.Instant)" tabindex="0">conferma(RichiestaDiMisura, RichiesteApi.DettagliAccordo, Instant)</a></li>
 <li><a href="#rifiuta(it.unina.picus.richieste.interno.dominio.RichiestaDiMisura,it.unina.picus.richieste.interno.dominio.RicercaPratica)" tabindex="0">rifiuta(RichiestaDiMisura, RicercaPratica)</a></li>
 <li><a href="#bloccoRifiuto(it.unina.picus.richieste.interno.dominio.RicercaPratica)" tabindex="0">bloccoRifiuto(RicercaPratica)</a></li>
-<li><a href="#annulla(it.unina.picus.richieste.interno.dominio.RichiestaDiMisura,java.lang.String)" tabindex="0">annulla(RichiestaDiMisura, String)</a></li>
+<li><a href="#annulla(it.unina.picus.richieste.interno.dominio.RichiestaDiMisura,it.unina.picus.richieste.interno.dominio.MotivoAnnullamento)" tabindex="0">annulla(RichiestaDiMisura, MotivoAnnullamento)</a></li>
 <li><a href="#annullaPerRevocaErogatore(it.unina.picus.richieste.interno.dominio.RichiestaDiMisura)" tabindex="0">annullaPerRevocaErogatore(RichiestaDiMisura)</a></li>
 <li><a href="#motivoAnnullamentoObbligatorio()" tabindex="0">motivoAnnullamentoObbligatorio()</a></li>
 <li><a href="#inCodaBanco()" tabindex="0">inCodaBanco()</a></li>
@@ -122,8 +122,8 @@ Gli stati non conoscono i ruoli: chi può eseguire un comando lo decide <a href=
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5"><code>default <a href="RichiestaDiMisura.html" title="class in it.unina.picus.richieste.interno.dominio">RichiestaDiMisura</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5"><code><a href="#annulla(it.unina.picus.richieste.interno.dominio.RichiestaDiMisura,java.lang.String)" class="member-name-link">annulla</a><wbr>(<a href="RichiestaDiMisura.html" title="class in it.unina.picus.richieste.interno.dominio">RichiestaDiMisura</a>&nbsp;pratica,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;motivo)</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5"><code><a href="#annulla(it.unina.picus.richieste.interno.dominio.RichiestaDiMisura,it.unina.picus.richieste.interno.dominio.MotivoAnnullamento)" class="member-name-link">annulla</a><wbr>(<a href="RichiestaDiMisura.html" title="class in it.unina.picus.richieste.interno.dominio">RichiestaDiMisura</a>&nbsp;pratica,
+ <a href="MotivoAnnullamento.html" title="class in it.unina.picus.richieste.interno.dominio">MotivoAnnullamento</a>&nbsp;motivo)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5">
 <div class="block">Annulla la pratica: l'annullamento è ammesso in qualsiasi stato (ADR-002) e conserva
 assegnazione, accordo e stato di partenza.</div>
@@ -449,17 +449,17 @@ attesa, con un'opzione compatibile e mai ritirata, e per il Centro PICUS a dista
 </section>
 </li>
 <li>
-<section class="detail" id="annulla(it.unina.picus.richieste.interno.dominio.RichiestaDiMisura,java.lang.String)">
+<section class="detail" id="annulla(it.unina.picus.richieste.interno.dominio.RichiestaDiMisura,it.unina.picus.richieste.interno.dominio.MotivoAnnullamento)">
 <h3>annulla</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">default</span>&nbsp;<span class="return-type"><a href="RichiestaDiMisura.html" title="class in it.unina.picus.richieste.interno.dominio">RichiestaDiMisura</a></span>&nbsp;<span class="element-name">annulla</span><wbr><span class="parameters">(<a href="RichiestaDiMisura.html" title="class in it.unina.picus.richieste.interno.dominio">RichiestaDiMisura</a>&nbsp;pratica,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;motivo)</span></div>
+ <a href="MotivoAnnullamento.html" title="class in it.unina.picus.richieste.interno.dominio">MotivoAnnullamento</a>&nbsp;motivo)</span></div>
 <div class="block">Annulla la pratica: l'annullamento è ammesso in qualsiasi stato (ADR-002) e conserva
 assegnazione, accordo e stato di partenza. <a href="StatoAnnullata.html" title="class in it.unina.picus.richieste.interno.dominio"><code>StatoAnnullata</code></a> lo rende idempotente.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>pratica</code> - pratica nello stato corrente</dd>
-<dd><code>motivo</code> - testo indicato da chi annulla</dd>
+<dd><code>motivo</code> - motivo indicato da chi annulla, scritto o già oscurato</dd>
 <dt>Returns:</dt>
 <dd>pratica Annullata</dd>
 <dt>Throws:</dt>

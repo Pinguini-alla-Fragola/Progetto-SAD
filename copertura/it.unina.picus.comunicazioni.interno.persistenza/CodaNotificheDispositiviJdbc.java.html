@@ -14,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 import it.unina.picus.comunicazioni.api.ComunicazioniApi.TipoAvviso;
 import it.unina.picus.comunicazioni.interno.dominio.CodaNotificheDispositivi;
 import it.unina.picus.comunicazioni.interno.dominio.NotificaDaInviare;
+import it.unina.picus.comunicazioni.interno.dominio.NotificaDaInviare.Dettagli;
 
 /**
  * Coda delle notifiche da inviare ai dispositivi su PostgreSQL (V81): la colonna {@code da_inviare} della tabella
@@ -25,15 +26,19 @@ class CodaNotificheDispositiviJdbc implements CodaNotificheDispositivi {
 
     private final JdbcClient jdbc;
 
-<span class="fc" id="L28">    CodaNotificheDispositiviJdbc(JdbcClient jdbc) {</span>
-<span class="fc" id="L29">        this.jdbc = jdbc;</span>
-<span class="fc" id="L30">    }</span>
+<span class="fc" id="L29">    CodaNotificheDispositiviJdbc(JdbcClient jdbc) {</span>
+<span class="fc" id="L30">        this.jdbc = jdbc;</span>
+<span class="fc" id="L31">    }</span>
 
-    /** La presa e la lettura sono una sola istruzione: l'aggiornamento restituisce le righe prese. */
+    /**
+     * La presa e la lettura sono una sola istruzione: l'aggiornamento restituisce le righe prese, con i dettagli
+     * dell'avviso. Restano fuori i testi che il Banco può scrivere: nome della misura, oggetto e testo della
+     * comunicazione.
+     */
     @Override
     @Transactional
     public List&lt;NotificaDaInviare&gt; prendi(int quanti) {
-<span class="fc" id="L36">        return jdbc.sql(&quot;&quot;&quot;</span>
+<span class="fc" id="L41">        return jdbc.sql(&quot;&quot;&quot;</span>
                 update comunicazioni_avvisi_operativi a set da_inviare = false
                   from (select id from comunicazioni_avvisi_operativi
                          where da_inviare
@@ -42,24 +47,33 @@ class CodaNotificheDispositiviJdbc implements CodaNotificheDispositivi {
                            for update skip locked) prese
                  where a.id = prese.id
                 returning a.id, a.destinatario_id, a.tipo, a.registrato_il, a.letta_il, a.richiesta_id,
-                          a.contatto_id, a.comunicazione_id, a.anno, a.trimestre
+                          a.contatto_id, a.comunicazione_id, a.anno, a.trimestre, a.comune_codice,
+                          a.appuntamento_il,
+                          (select count(*) from comunicazioni_allegati al
+                            where al.comunicazione_id = a.comunicazione_id) as allegati
                 &quot;&quot;&quot;)
-<span class="fc" id="L47">                .param(&quot;quanti&quot;, quanti)</span>
-<span class="fc" id="L48">                .query((riga, numero) -&gt; notifica(riga))</span>
-<span class="fc" id="L49">                .list()</span>
-<span class="fc" id="L50">                .stream()</span>
-<span class="fc" id="L51">                .sorted(Comparator.comparing(NotificaDaInviare::registrataIl))</span>
-<span class="fc" id="L52">                .toList();</span>
+<span class="fc" id="L55">                .param(&quot;quanti&quot;, quanti)</span>
+<span class="fc" id="L56">                .query((riga, numero) -&gt; notifica(riga))</span>
+<span class="fc" id="L57">                .list()</span>
+<span class="fc" id="L58">                .stream()</span>
+<span class="fc" id="L59">                .sorted(Comparator.comparing(NotificaDaInviare::registrataIl))</span>
+<span class="fc" id="L60">                .toList();</span>
     }
 
     private static NotificaDaInviare notifica(ResultSet riga) throws SQLException {
-<span class="fc" id="L56">        return new NotificaDaInviare(riga.getObject(&quot;id&quot;, UUID.class), riga.getObject(&quot;destinatario_id&quot;, UUID.class),</span>
-<span class="fc" id="L57">                TipoAvviso.valueOf(riga.getString(&quot;tipo&quot;)),</span>
-<span class="fc" id="L58">                riga.getObject(&quot;registrato_il&quot;, OffsetDateTime.class).toInstant(),</span>
-<span class="pc bpc" id="L59" title="1 of 2 branches missed.">                riga.getObject(&quot;letta_il&quot;, OffsetDateTime.class) != null,</span>
-<span class="fc" id="L60">                riga.getObject(&quot;richiesta_id&quot;, UUID.class), riga.getObject(&quot;contatto_id&quot;, UUID.class),</span>
-<span class="fc" id="L61">                riga.getObject(&quot;comunicazione_id&quot;, UUID.class), riga.getObject(&quot;anno&quot;, Integer.class),</span>
-<span class="fc" id="L62">                riga.getObject(&quot;trimestre&quot;, Integer.class));</span>
+<span class="fc" id="L64">        return new NotificaDaInviare(riga.getObject(&quot;id&quot;, UUID.class), riga.getObject(&quot;destinatario_id&quot;, UUID.class),</span>
+<span class="fc" id="L65">                TipoAvviso.valueOf(riga.getString(&quot;tipo&quot;)),</span>
+<span class="fc" id="L66">                riga.getObject(&quot;registrato_il&quot;, OffsetDateTime.class).toInstant(),</span>
+<span class="pc bpc" id="L67" title="1 of 2 branches missed.">                riga.getObject(&quot;letta_il&quot;, OffsetDateTime.class) != null,</span>
+<span class="fc" id="L68">                riga.getObject(&quot;richiesta_id&quot;, UUID.class), riga.getObject(&quot;contatto_id&quot;, UUID.class),</span>
+<span class="fc" id="L69">                riga.getObject(&quot;comunicazione_id&quot;, UUID.class), riga.getObject(&quot;anno&quot;, Integer.class),</span>
+<span class="fc" id="L70">                riga.getObject(&quot;trimestre&quot;, Integer.class), dettagli(riga));</span>
+    }
+
+    private static Dettagli dettagli(ResultSet riga) throws SQLException {
+<span class="fc" id="L74">        OffsetDateTime appuntamento = riga.getObject(&quot;appuntamento_il&quot;, OffsetDateTime.class);</span>
+<span class="fc bfc" id="L75" title="All 2 branches covered.">        return new Dettagli(riga.getString(&quot;comune_codice&quot;), appuntamento == null ? null : appuntamento.toInstant(),</span>
+<span class="fc" id="L76">                riga.getInt(&quot;allegati&quot;));</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>
