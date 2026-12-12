@@ -32,8 +32,7 @@ class CodaNotificheDispositiviJdbc implements CodaNotificheDispositivi {
 
     /**
      * La presa e la lettura sono una sola istruzione: l'aggiornamento restituisce le righe prese, con i dettagli
-     * dell'avviso. Restano fuori i testi che il Banco può scrivere: nome della misura, oggetto e testo della
-     * comunicazione.
+     * dell'avviso. Della comunicazione si legge solo il numero degli allegati: oggetto e testo restano fuori.
      */
     @Override
     @Transactional
@@ -47,7 +46,7 @@ class CodaNotificheDispositiviJdbc implements CodaNotificheDispositivi {
                            for update skip locked) prese
                  where a.id = prese.id
                 returning a.id, a.destinatario_id, a.tipo, a.registrato_il, a.letta_il, a.richiesta_id,
-                          a.contatto_id, a.comunicazione_id, a.anno, a.trimestre, a.comune_codice,
+                          a.contatto_id, a.comunicazione_id, a.anno, a.trimestre, a.nome_misura, a.comune_codice,
                           a.appuntamento_il,
                           (select count(*) from comunicazioni_allegati al
                             where al.comunicazione_id = a.comunicazione_id) as allegati
@@ -72,7 +71,7 @@ class CodaNotificheDispositiviJdbc implements CodaNotificheDispositivi {
 
     private static Dettagli dettagli(ResultSet riga) throws SQLException {
         OffsetDateTime appuntamento = riga.getObject("appuntamento_il", OffsetDateTime.class);
-        return new Dettagli(riga.getString("comune_codice"), appuntamento == null ? null : appuntamento.toInstant(),
-                riga.getInt("allegati"));
+        return new Dettagli(riga.getString("nome_misura"), riga.getString("comune_codice"),
+                appuntamento == null ? null : appuntamento.toInstant(), riga.getInt("allegati"));
     }
 }

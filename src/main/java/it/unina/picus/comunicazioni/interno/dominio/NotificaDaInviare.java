@@ -59,19 +59,19 @@ public record NotificaDaInviare(UUID id, UUID destinatarioId, TipoAvviso tipo, I
     }
 
     /**
-     * Dettagli della notifica che non riguardano persone e che nessuno scrive a mano: comune della pratica, data
-     * dell'appuntamento e numero degli allegati. Nessun nome, recapito, descrizione o motivo, e nessun testo che il
-     * Banco può scrivere, come il nome della misura o l'oggetto della comunicazione: potrebbero contenere dati
-     * personali.
+     * Dettagli della notifica che non riguardano persone: misura e comune della pratica, data dell'appuntamento e
+     * numero degli allegati. Nessun nome, recapito, descrizione o motivo, e nessun testo scritto per la singola
+     * comunicazione: l'oggetto lo scrive il Banco e può contenere dati personali.
      *
+     * @param nomeMisura misura della pratica, come la chiama il catalogo, o {@code null}
      * @param comuneCodice comune della pratica, o {@code null}
      * @param appuntamentoIl appuntamento proposto, accettato, concordato o annullato, o {@code null}
      * @param allegati numero di allegati della comunicazione
      */
-    public record Dettagli(String comuneCodice, Instant appuntamentoIl, int allegati) {
+    public record Dettagli(String nomeMisura, String comuneCodice, Instant appuntamentoIl, int allegati) {
 
         /** Nessun dettaglio: l'avviso mostra solo il titolo del tipo. */
-        public static final Dettagli NESSUNO = new Dettagli(null, null, 0);
+        public static final Dettagli NESSUNO = new Dettagli(null, null, null, 0);
 
         /**
          * Controlla il numero degli allegati.
