@@ -498,6 +498,9 @@ jobs:
           # Temporaneo, fino alla PR E che toglie il monitoraggio da PICUS: la copia locale del package duplica il codice
           # portato nel servizio di rendicontazione. Esce solo dal calcolo dei duplicati, l'analisi resta.
           duplicati_esclusi="src/main/java/it/unina/picus/monitoraggio/**"
+          # Il package comune del servizio è la copia voluta di it.unina.picus.shared: il servizio non dipende dal
+          # monolite e tiene quelle classi uguali agli originali. Resta nell'analisi, non nel calcolo dei duplicati.
+          duplicati_esclusi+=",rendicontazione/src/main/java/it/unina/picus/rendicontazione/comune/**"
           cat > "$PROPRIETA" <<FINE
           sonar.projectName=PICUS
           sonar.projectVersion=$versione
