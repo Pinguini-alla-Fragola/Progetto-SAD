@@ -5,9 +5,9 @@ title <size:22><b>PICUS · Rendicontazione</b></size>\n<size:16>Consultazione de
 
 actor "Banco" as Banco
 participant "Webapp PICUS\nIngresso web" as Web #E9F2FC
-participant "Monitoraggio\nModulo locale" as Locale
-participant "Gateway\nInoltroController" as Gateway
-participant "Rendicontazione\nServizio separato" as Servizio #E9F2FC
+participant "Monitoraggio · M5\nModulo locale" as Locale
+participant "Rendicontazione remota · M6\nInoltroController" as Gateway
+participant "picus-rendicontazione\nServizio separato" as Servizio #E9F2FC
 
 Banco -> Web: Apre il quadro del trimestre
 Web -> Web: Verifica sessione e ruolo Banco
@@ -17,7 +17,7 @@ alt Percorso locale · predefinito
   Web --> Banco: 200 · Quadro del trimestre
 else Inoltro remoto attivo
   Web -> Gateway: Richiesta autenticata
-  Gateway -> Servizio: GET con JWT firmato da PICUS
+  Gateway -> Servizio: GET · HTTP
   alt Servizio disponibile
     Servizio --> Gateway: 200 · Quadro del trimestre
     Gateway --> Web: Inoltra la risposta
