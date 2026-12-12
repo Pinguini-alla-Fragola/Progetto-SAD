@@ -62,9 +62,14 @@ flowchart LR
   `TrimestreRiaperto` con un `progressivo`; PICUS registra l'avviso solo se il
   progressivo è nuovo (V84), così non ci sono doppioni né avvisi superati.
 - **Interruttore** `PICUS_RENDICONTAZIONE_REMOTA` (predefinito `false`): spento,
-  PICUS usa il codice locale. Script di copia e di ritorno dei dati.
-- **Osservabilità.** Sonda `/actuator/rendicontazione` per la pagina di stato,
-  readiness senza broker, log ECS, tracce OpenTelemetry con `traceparent`
+  PICUS usa il codice locale. Si cambia con le scritture sospese
+  (`PICUS_RENDICONTAZIONE_SCRITTURE_SOSPESE`) e gli script di copia e di ritorno
+  dei dati: la copia fa ripartire la completezza di ogni trimestre dall'ultimo
+  passaggio annunciato da PICUS; il ritorno controlla conflitti e coincidenza
+  prima del commit e marca gli eventi come inviati solo dopo.
+- **Osservabilità.** Sonda `/actuator/rendicontazione` per la pagina di stato
+  (429 se il messaggio più vecchio non ancora gestito ha 2 minuti o se ci sono
+  messaggi scartati), readiness senza broker, log ECS, tracce OpenTelemetry con `traceparent`
   propagato dal gateway e negli eventi.
 - **Nessuna saga.** Ogni operazione scrive in un solo database; i passi che
   seguono (avvisi, segnali SSE) sono eventi ripetibili.
