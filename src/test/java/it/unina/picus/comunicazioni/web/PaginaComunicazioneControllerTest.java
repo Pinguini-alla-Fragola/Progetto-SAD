@@ -8,7 +8,6 @@ import java.util.UUID;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
-import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
@@ -17,7 +16,10 @@ import it.unina.picus.comunicazioni.interno.dominio.ComunicazioneSalvata;
 import it.unina.picus.comunicazioni.interno.dominio.GenereComunicazione;
 import it.unina.picus.comunicazioni.interno.dominio.TipoAllegato;
 
-/** Testi calcolati dalla pagina della comunicazione: platea, destinatari per chi la riceve, allegati e paragrafi. */
+/**
+ * Testi calcolati dalla pagina della comunicazione: platea, destinatari per chi la riceve e allegati. Il testo della
+ * comunicazione è in {@link TestoComunicazioneTest}.
+ */
 @Tag("unit")
 @DisplayName("Pagina della comunicazione: testi")
 class PaginaComunicazioneControllerTest {
@@ -69,20 +71,5 @@ class PaginaComunicazioneControllerTest {
     })
     void dimensione(long byteFile, String atteso) {
         assertThat(PaginaComunicazioneController.dimensione(byteFile)).isEqualTo(atteso);
-    }
-
-    @Test
-    @DisplayName("Le righe vuote dividono i paragrafi; gli a capo singoli restano nel paragrafo")
-    void paragrafi() {
-        String testo = "  Primo paragrafo\ncon un a capo.\r\n \r\nSecondo.\n\n\n\nTerzo.\n\n";
-
-        assertThat(PaginaComunicazioneController.paragrafi(testo))
-                .containsExactly("Primo paragrafo\ncon un a capo.", "Secondo.", "Terzo.");
-    }
-
-    @Test
-    @DisplayName("Un testo di soli spazi non produce paragrafi vuoti")
-    void testoVuoto() {
-        assertThat(PaginaComunicazioneController.paragrafi(" \n \n ")).isEmpty();
     }
 }

@@ -28,15 +28,17 @@ import it.unina.picus.comunicazioni.interno.applicazione.NotificheComunicazioni;
 import it.unina.picus.comunicazioni.interno.dominio.AllegatoRicevuto;
 import it.unina.picus.comunicazioni.interno.dominio.CampoComunicazione;
 import it.unina.picus.comunicazioni.interno.dominio.RegolaAllegati;
+import it.unina.picus.comunicazioni.interno.dominio.RegolaContenuto;
 import it.unina.picus.comunicazioni.interno.dominio.RegolaDestinatari;
 import it.unina.picus.shared.FormatoJson;
 import it.unina.picus.shared.JsonRigoroso;
+import it.unina.picus.shared.Testo;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.RuoloUtente;
 
 /**
- * Riceve l'invio delle comunicazioni del Banco, l'elenco degli account da scegliere per un gruppo e la richiesta
- * del contatore da confermare. I nomi dei campi sono quelli del modulo della pagina del Banco. La lettura delle
+ * Riceve l'invio delle comunicazioni del Banco, l'anteprima del testo, l'elenco degli account da scegliere per un
+ * gruppo e la richiesta del contatore da confermare. I nomi dei campi sono quelli del modulo della pagina del Banco. La lettura delle
  * comunicazioni è in {@link ConsultazioneComunicazioniController}.
  */
 @RestController
@@ -103,6 +105,21 @@ public class ComunicazioniController {
     }
 
     /**
+     * Testo del modulo da vedere in anteprima, prima dell'invio.
+     *
+     * @param contenuto testo scritto nel modulo, in Markdown
+     */
+    @JsonRigoroso(campo = CampoComunicazione.CONTENUTO, messaggio = "Sono ammessi solo i campi del modulo")
+    public record AnteprimaJson(@FormatoJson(NuovaComunicazioneJson.TESTO) String contenuto) {}
+
+    /**
+     * Il testo come lo leggeranno i destinatari.
+     *
+     * @param html HTML reso sicuro dal server, lo stesso della pagina della comunicazione; vuoto se il testo manca
+     */
+    public record TestoFormattatoJson(String html) {}
+
+    /**
      * Numero di comunicazioni ricevute che aspettano la conferma.
      *
      * @param daConfermare quante sono
@@ -141,6 +158,20 @@ public class ComunicazioniController {
         ComandoInvioComunicazione comando = dati.comando().conAllegati(allegati(files));
         ComunicazioneInviata inviata = invio.invia(attore, comando);
         return ResponseEntity.status(HttpStatus.CREATED).body(ComunicazioneInviataJson.da(inviata));
+    }
+
+    /**
+     * Anteprima del testo per la scheda «Anteprima» del modulo: lo stesso HTML della pagina della comunicazione, senza
+     * salvare nulla. Un testo oltre il limite dell'invio riceve lo stesso errore dell'invio.
+     */
+    @PostMapping(value = "/anteprima", consumes = MediaType.APPLICATION_JSON_VALUE)
+    public TestoFormattatoJson anteprima(@RequestBody AnteprimaJson corpo) {
+        String contenuto = corpo.contenuto();
+        if (contenuto != null && Testo.lunghezza(contenuto) > RegolaContenuto.LUNGHEZZA_MAX_CONTENUTO) {
+            throw new DatiComunicazioneNonValidiException(
+                    Map.of(CampoComunicazione.CONTENUTO, RegolaContenuto.MESSAGGIO_TESTO_LUNGO));
+        }
+        return new TestoFormattatoJson(TestoComunicazione.html(contenuto));
     }
 
     /** Senza {@code tipo}, OPT e operatori attivi in un solo elenco: ricerca e filtri li applica la pagina. */
