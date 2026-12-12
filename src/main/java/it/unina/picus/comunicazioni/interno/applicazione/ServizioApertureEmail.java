@@ -6,6 +6,7 @@ import java.time.LocalDate;
 import java.util.EnumSet;
 import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -22,6 +23,8 @@ import it.unina.picus.comunicazioni.interno.dominio.MotivoAvvisoEmail;
 import it.unina.picus.comunicazioni.interno.dominio.RegoleAperture;
 import it.unina.picus.utenze.api.ConsensiMisurazioneApi;
 import it.unina.picus.utenze.api.ConsensoMisurazioneRevocato;
+import it.unina.picus.utenze.api.RecapitiAccountApi;
+import it.unina.picus.utenze.api.RecapitiAccountApi.Recapito;
 
 /**
  * Misura le aperture degli avvisi email di comunicazioni e promemoria del Banco (#262), solo per chi ha dato il
@@ -31,10 +34,11 @@ import it.unina.picus.utenze.api.ConsensoMisurazioneRevocato;
  * legato all'invio: i tentativi tecnici e la ripetizione chiesta dal Banco restano lo stesso invio, ogni sollecito è un
  * invio nuovo. La preparazione blocca in condivisione l'interruttore e l'account destinatario fino al commit: uno
  * spegnimento o una revoca concorrenti aspettano e poi eliminano anche il codice appena nato. Appena prima di passare
- * il messaggio al server di posta, {@link #confermaPassaggio} ricontrolla interruttore, consenso e codice e segna
- * l'istante del passaggio, senza tenere blocchi durante la spedizione: le richieste del codice contano solo da lì.
- * Quando la spedizione riesce, {@link #riuscito} conta l'invio nel suo gruppo, una volta sola, dall'istante del
- * passaggio al server di posta; la prima richiesta del codice riuscito dentro la finestra conta l'apertura.</p>
+ * il messaggio al server di posta, {@link #preparaPassaggio} ricontrolla interruttore, consenso e codice, rilegge il
+ * recapito e segna l'istante del passaggio in una sola transazione breve, senza tenere blocchi durante la spedizione:
+ * le richieste del codice contano solo da lì. Quando la spedizione riesce, {@link #riuscito} conta l'invio nel suo
+ * gruppo, una volta sola, dall'istante del passaggio al server di posta; la prima richiesta del codice riuscito dentro
+ * la finestra conta l'apertura.</p>
  *
  * <p>Gli account distinti di un gruppo si contano con chiavi temporanee, eliminate appena il gruppo raggiunge la
  * soglia. Nei log finiscono solo identificativi interni e numeri, mai i codici.</p>
@@ -52,11 +56,14 @@ class ServizioApertureEmail implements ApertureEmail {
 
     private final ArchivioAperture archivio;
     private final ConsensiMisurazioneApi consensi;
+    private final RecapitiAccountApi recapiti;
     private final Clock clock;
 
-    ServizioApertureEmail(ArchivioAperture archivio, ConsensiMisurazioneApi consensi, Clock clock) {
+    ServizioApertureEmail(ArchivioAperture archivio, ConsensiMisurazioneApi consensi, RecapitiAccountApi recapiti,
+            Clock clock) {
         this.archivio = archivio;
         this.consensi = consensi;
+        this.recapiti = recapiti;
         this.clock = clock;
     }
 
@@ -83,19 +90,26 @@ class ServizioApertureEmail implements ApertureEmail {
     }
 
     /**
-     * Ricontrolla un avviso misurato appena prima del passaggio al server di posta e, se l'immagine resta, segna
-     * l'istante del passaggio, da cui contano le richieste del codice: una revoca o uno spegnimento arrivati dopo la
-     * preparazione tolgono l'immagine. La transazione finisce prima della spedizione.
+     * Prepara il passaggio al server di posta di un avviso misurato, in una transazione breve che finisce prima della
+     * spedizione. Blocca in condivisione l'interruttore e l'account destinatario, poi rilegge consenso e recapito e, se
+     * l'immagine resta, segna sul codice l'istante del passaggio, da cui contano le richieste. Uno spegnimento
+     * concorrente aspetta la fine della preparazione; con l'interruttore acceso aspettano anche una revoca del consenso
+     * o dell'account e un cambio di indirizzo, che altrimenti la precedono per intero: immagine e recapito vengono
+     * sempre dallo stesso stato. L'istante si prende per ultimo, dopo le letture che possono aspettare.
      *
      * @param avviso avviso da spedire
      * @param codice codice preparato per il tentativo
-     * @param passaggio istante appena prima del passaggio al server di posta, lo stesso da cui parte la finestra
-     * @return vero se interruttore, consenso e codice valgono ancora
+     * @return il recapito da usare e, se l'immagine resta, l'istante del passaggio, da cui partono mese e finestra
      */
     @Transactional
-    public boolean confermaPassaggio(AvvisoPrenotato avviso, String codice, Instant passaggio) {
-        return archivio.impostazione().attiva() && consensi.misurazioneConsentita(avviso.destinatarioId())
-                && archivio.segnaPassaggio(RegoleAperture.impronta(codice), passaggio);
+    public Passaggio preparaPassaggio(AvvisoPrenotato avviso, String codice) {
+        UUID destinatario = avviso.destinatarioId();
+        boolean misurabile = archivio.misurazioneAttivaBloccata() && consensi.misurazioneConsentita(destinatario);
+        Optional<Recapito> recapito = recapiti.recapitoAttivo(destinatario);
+        Instant istante = clock.instant();
+        boolean conImmagine = misurabile && recapito.isPresent()
+                && archivio.segnaPassaggio(RegoleAperture.impronta(codice), istante);
+        return new Passaggio(recapito, conImmagine ? Optional.of(istante) : Optional.empty());
     }
 
     /**
@@ -148,5 +162,14 @@ class ServizioApertureEmail implements ApertureEmail {
         if (archivio.aggiungiDestinatario(gruppo, chiave) >= RegoleAperture.SOGLIA_DESTINATARI) {
             archivio.segnaSufficiente(gruppo);
         }
+    }
+
+    /**
+     * Stato di un avviso misurato al passaggio al server di posta, letto in una sola transazione.
+     *
+     * @param recapito recapito dell'account destinatario, vuoto se non è più attivo
+     * @param istante istante del passaggio se l'avviso parte con l'immagine, vuoto se parte senza
+     */
+    record Passaggio(Optional<Recapito> recapito, Optional<Instant> istante) {
     }
 }

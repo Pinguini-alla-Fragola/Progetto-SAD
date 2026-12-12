@@ -20,7 +20,8 @@ public interface ArchivioAperture {
 
     /**
      * Legge l'interruttore e lo blocca in condivisione fino alla fine della transazione: uno spegnimento concorrente
-     * aspetta, così nessun codice nasce dopo che lo spegnimento ha eliminato gli altri. Va chiamato in una transazione.
+     * aspetta, così nessun codice nasce o passa al server di posta dopo che lo spegnimento ha eliminato gli altri. Va
+     * chiamato in una transazione.
      *
      * @return vero se la misurazione è accesa
      */
