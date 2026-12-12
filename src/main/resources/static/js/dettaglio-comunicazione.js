@@ -2,7 +2,7 @@
  * Pagina di una comunicazione (/comunicazioni/{id}). Testo e allegati arrivano già nella pagina: qui si collegano le
  * parti che cambiano. Al Banco: quanti hanno confermato la lettura, i destinatari con ricerca, comune, tipo e filtro per
  * lettura, dieci alla volta, il promemoria a chi non ha letto tra quelli dei filtri e gli avvisi email non partiti. A
- * chi l'ha ricevuta: «Confermo la lettura».
+ * chi l'ha ricevuta: «Confermo la lettura», oppure la conferma all'apertura se il Banco l'ha scelta.
  */
 import { iscrivi } from './aggiornamenti.js';
 import { api } from './area-client.js';
@@ -227,32 +227,62 @@ function avviaComunicazioneInviata(pagina, id, segui) {
     return carica();
 }
 
-/** Parte di chi ha ricevuto la comunicazione: la conferma di lettura, una volta sola. */
+/** {@return la frase della conferma: chi ha usato il pulsante l'ha confermata lui, all'apertura è confermata e basta} */
+export function testoConferma(allApertura) {
+    return allApertura ? 'Lettura confermata il' : 'Hai confermato la lettura il';
+}
+
+/**
+ * Parte di chi ha ricevuto la comunicazione: la conferma di lettura, una volta sola. Con il pulsante la chiede chi
+ * legge; con la conferma all'apertura scelta dal Banco la pagina la chiede da sola appena è pronta, e se non riesce
+ * offre «Riprova».
+ *
+ * @returns {Promise<void> | undefined} la conferma all'apertura, se la pagina la chiede da sola
+ */
 function collegaConfermaLettura(pagina, id) {
-    const pulsante = pagina.querySelector('[data-conferma-lettura]');
-    if (!pulsante) return;
-    const richiesta = pagina.querySelector('[data-da-confermare]');
-    const fatta = pagina.querySelector('[data-confermata]');
-    const quando = pagina.querySelector('[data-confermata-il]');
-    const esito = pagina.querySelector('[data-conferma-esito]');
-    pulsante.addEventListener('click', async () => {
+    const scheda = pagina.querySelector('[data-conferma]');
+    const pulsante = scheda?.querySelector('[data-conferma-lettura]');
+    if (!pulsante) return undefined;
+    const allApertura = scheda.dataset.allApertura === 'true';
+    const richiesta = scheda.querySelector('[data-da-confermare], [data-in-conferma]');
+    const fatta = scheda.querySelector('[data-confermata]');
+    const frase = scheda.querySelector('[data-confermata-frase]');
+    const quando = scheda.querySelector('[data-confermata-il]');
+    const tappa = scheda.querySelector('[data-tappa-conferma]');
+    const esito = scheda.querySelector('[data-conferma-esito]');
+
+    async function conferma({ sposta = true } = {}) {
         pulsante.disabled = true;
+        scheda.setAttribute('aria-busy', 'true');
         esito.classList.remove('picus-errore');
         esito.textContent = '';
         try {
             const confermataIl = await api(percorso(id, '/ricezione'), { method: 'POST' });
-            quando.textContent = formattaDataOra(confermataIl);
+            const data = formattaDataOra(confermataIl);
+            quando.textContent = data;
             quando.dateTime = confermataIl;
+            if (frase) frase.textContent = testoConferma(allApertura);
+            if (tappa) {
+                tappa.dataset.fatta = '';
+                tappa.querySelector('[data-tappa-quando]').textContent = data;
+            }
             richiesta.hidden = true;
             fatta.hidden = false;
-            fatta.focus();
+            // Il pulsante sparisce: il fuoco passa alla conferma. All'apertura resta dov'è, all'inizio della pagina.
+            if (sposta) fatta.focus();
             // Il contatore delle comunicazioni da confermare nel menu si aggiorna da solo.
             document.dispatchEvent(new Event('comunicazioni:ricezione-confermata'));
         } catch (errore) {
             mostraErrore(esito, errore);
+            pulsante.hidden = false;
             pulsante.disabled = false;
+        } finally {
+            scheda.removeAttribute('aria-busy');
         }
-    });
+    }
+
+    pulsante.addEventListener('click', () => conferma());
+    return allApertura ? conferma({ sposta: false }) : undefined;
 }
 
 /**
@@ -266,6 +296,5 @@ export function avviaComunicazione(documento = document, { segui = iscrivi } = {
     const id = pagina?.dataset.comunicazioneId;
     if (!id) return undefined;
     if (pagina.querySelector('[data-conferme]')) return avviaComunicazioneInviata(pagina, id, segui);
-    collegaConfermaLettura(pagina, id);
-    return undefined;
+    return collegaConfermaLettura(pagina, id);
 }
