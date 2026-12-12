@@ -63,7 +63,7 @@ flowchart LR
 
             subgraph OPZ["Container opzionali"]
                 OSC["<b>picus-oscuramento</b><br/>RizzoPII · porta 5005<br/>Rete interna senza uscita"]
-                OBS["<b>Osservabilità</b><br/>Grafana · tracce, log e metriche<br/>Container picus-osservabilita<br/>Solo sviluppo"]
+                OBS["<b>Osservabilità</b><br/>Grafana · tracce e metriche<br/>Container picus-osservabilita<br/>Solo sviluppo"]
             end
 
             VOL[("<b>Volume picus-dati</b><br/>/var/lib/postgresql/data")]
@@ -92,7 +92,7 @@ flowchart LR
     JAR -->|"SMTP · link di attivazione e recupero<br/>e avvisi del Banco"| EMAIL
     JAR -->|"HTTPS · notifiche Android"| FCM
     JAR -->|"HTTPS · suggerimenti di indirizzo"| PHOTON
-    RJAR -.->|"OTLP · metriche e log"| OBS
+    RJAR -.->|"OTLP/HTTP · tracce e metriche"| OBS
 
     SJAR -.->|"HTTP · /actuator/health<br/>e /actuator/rendicontazione"| JAR
     SJAR -.->|"HTTP · /health"| OSC

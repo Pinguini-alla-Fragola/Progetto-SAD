@@ -14,7 +14,7 @@ Le viste rappresentano la configurazione del **12 dicembre 2026**.
 | Dati ed eventi | `picus-db` e `picus-broker` | PostgreSQL 17 ospita i due database. Ogni applicazione aggiorna il proprio schema tramite Flyway. RabbitMQ inoltra eventi su account, schede, rettifiche e completamento dei trimestri. |
 | Oscuramento dati personali | Profilo Compose `oscuramento` e impostazione del Banco | La webapp chiama RizzoPII via HTTP sulla rete interna. Con la protezione attiva, un invio con descrizione riceve 503 se l'oscuratore è indisponibile. |
 | Stato dei servizi | [Compose Stato](../../docker-compose.stato.yml), avviabile anche da solo | Interroga la webapp su `/actuator/health` e `/actuator/rendicontazione`, l’oscuratore via HTTP e la posta via SMTP se configurata. Conserva storico, incidenti e manutenzioni nel proprio volume. |
-| Osservabilità | Profilo Compose `osservabilita` | Il servizio di Rendicontazione può inviare tracce via OTLP/HTTP al collettore di `picus-osservabilita`. |
+| Osservabilità | Profilo Compose `osservabilita` | Il servizio di Rendicontazione può inviare tracce e metriche via OTLP/HTTP al collettore di `picus-osservabilita`. |
 | Posta | Server SMTP configurato, oppure [Mailpit per la demo](../../docker-compose.mailpit.yml) | La webapp consegna le email via SMTP. Per gli avvisi di Comunicazioni conserva coda ed esiti in PostgreSQL. |
 
 ### Consultazione del trimestre da parte del Banco
@@ -89,6 +89,7 @@ a quali condizioni. Le parentesi dopo il comando indicano il risultato.
 | Presa in carico | `rifiutaRichiesta()` | Banco, con esito negativo per ogni opzione, remoto incluso se compatibile, e nessun contatto in attesa | Rifiutata, nessun erogatore disponibile |
 | In programmazione | `rifiutaRichiesta()` | Banco, con accordo impraticabile e nessun contatto in attesa | Rifiutata, nessun erogatore disponibile |
 | Creata, Presa in carico, In programmazione, Confermata, Rifiutata | `annullaRichiesta()` | Banco, OPT titolare o erogatore assegnato. Il motivo è facoltativo solo da Creata | Annullata, dettagli conservati |
+| In programmazione, Confermata | `annullaPerRevocaErogatore()` | Sistema, alla revoca dell’account dell’erogatore assegnato | Annullata, motivo registrato |
 
 L’annullamento è previsto dalla [#54](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/54).
 La [matrice](../requirements/regole-funzionali.md#matrice-di-annullamento)
