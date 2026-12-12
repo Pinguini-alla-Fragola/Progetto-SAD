@@ -282,6 +282,60 @@ class PaginaComunicazioneIntegrazioneTest {
         mvc.perform(get(PAGINA, UUID.randomUUID())).andExpect(status().is3xxRedirection());
     }
 
+    // ------------------------------------------------------------------ testo formattato
+
+    @Test
+    @DisplayName("Il testo scritto con la barra di formattazione si legge formattato, con l'HTML del Banco"
+            + " neutralizzato, sia dal Banco sia da chi lo riceve")
+    void testoFormattato() throws Exception {
+        UUID id = invia("COMUNICAZIONE", "Ritiro di dicembre", "## Orari\n\n**Sabato** chiuso, vedi [il sito]"
+                + "(https://banco.example/orari).\n\n- latte\n- pane\n\n<script>alert(1)</script>", optA);
+
+        for (UUID lettore : List.of(banco, optA)) {
+            String html = pagina(lettore, id);
+            assertThat(html).contains("<h3>Orari</h3>", "<strong>Sabato</strong> chiuso",
+                    "<ul>\n<li>latte</li>\n<li>pane</li>\n</ul>", "&lt;script&gt;alert(1)&lt;/script&gt;")
+                    .containsPattern("<a (?=[^>]*href=\"https://banco\\.example/orari\")(?=[^>]*target=\"_blank\")"
+                            + "(?=[^>]*rel=\"noopener noreferrer\")[^>]*>il sito</a>")
+                    .doesNotContain("<script>alert(1)", "## Orari", "**Sabato**");
+        }
+    }
+
+    @Test
+    @DisplayName("Gli elenchi delle comunicazioni danno il testo come l'ha scritto il Banco e l'anteprima senza"
+            + " segni di formattazione")
+    void anteprimaNegliElenchi() throws Exception {
+        invia("COMUNICAZIONE", "Ritiro di dicembre", "## Orari\n\n**Sabato** chiuso", optA);
+
+        come(banco).get("/api/comunicazioni/inviate").andExpect(status().isOk())
+                .andExpect(jsonPath("$.elementi[0].contenuto").value("## Orari\n\n**Sabato** chiuso"))
+                .andExpect(jsonPath("$.elementi[0].anteprima").value("Orari Sabato chiuso"));
+        come(optA).get("/api/comunicazioni/ricevute").andExpect(status().isOk())
+                .andExpect(jsonPath("$.elementi[0].anteprima").value("Orari Sabato chiuso"));
+    }
+
+    @Test
+    @DisplayName("L'anteprima del testo dà al Banco l'HTML della pagina senza salvare niente; il testo troppo lungo"
+            + " e i campi in più si segnalano sul campo; OPT e operatori non la usano")
+    void anteprimaDelTesto() throws Exception {
+        String anteprima = "/api/comunicazioni/anteprima";
+        come(banco).post(anteprima, "{\"contenuto\": \"**Ciao** [sito](javascript:alert(1))\"}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.html").value("<p><strong>Ciao</strong> sito</p>\n"));
+        come(banco).post(anteprima, "{}").andExpect(status().isOk()).andExpect(jsonPath("$.html").value(""));
+
+        come(banco).post(anteprima, "{\"contenuto\": \"" + "a".repeat(10_001) + "\"}")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.campi.contenuto").value("Il testo può avere al massimo 10000 caratteri"));
+        come(banco).post(anteprima, "{\"contenuto\": \"Testo\", \"titolo\": \"Oggetto\"}")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.campi.contenuto").value("Sono ammessi solo i campi del modulo"));
+
+        come(optA).post(anteprima, "{\"contenuto\": \"Testo\"}").andExpect(status().isForbidden());
+        come(operatore).post(anteprima, "{\"contenuto\": \"Testo\"}").andExpect(status().isForbidden());
+        assertThat(jdbc.queryForObject("select count(*) from comunicazioni", Integer.class)).isZero();
+    }
+
     // ------------------------------------------------------------------ promemoria
 
     @Test

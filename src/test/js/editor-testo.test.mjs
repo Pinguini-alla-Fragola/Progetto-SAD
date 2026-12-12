@@ -1,0 +1,521 @@
+/*
+ * Editor del testo delle comunicazioni: le modifiche della barra di formattazione (Markdown), l'invio dentro gli
+ * elenchi, la scrittura nel campo e la scheda «Anteprima» con l'HTML reso dal server. Il campo e la pagina sono finti:
+ * solo ciò che usa editor-testo.js. Solo dati sintetici.
+ */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { NodoFinto } from './supporto/dom-finto.mjs';
+import { attendiGiri, rispostaInSospeso, sostituisciGlobali } from './supporto/ambiente.mjs';
+import { ErroreHttp } from '../../main/resources/static/js/area-client.js';
+import { applica, collegaEditor, continuaElenco, formatta } from '../../main/resources/static/js/editor-testo.js';
+
+const DASHBOARD = new URL('../../main/resources/templates/banco/dashboard.html', import.meta.url);
+const ANTEPRIMA = '/api/comunicazioni/anteprima';
+
+/** Il testo dopo una modifica, con la parte che resta selezionata: comodo per leggere i casi. */
+function dopo(valore, modifica) {
+    const nuovo = valore.slice(0, modifica.da) + modifica.testo + valore.slice(modifica.a);
+    return { valore: nuovo, scelto: nuovo.slice(modifica.inizio, modifica.fine), cursore: modifica.inizio };
+}
+
+/** Area di testo finta: valore, selezione e setRangeText come nel browser. */
+class AreaFinta extends NodoFinto {
+    selectionStart = 0;
+    selectionEnd = 0;
+    readOnly = false;
+    form = null;
+
+    constructor(valore = '') {
+        super('textarea');
+        this.value = valore;
+    }
+
+    setSelectionRange(inizio, fine) {
+        this.selectionStart = inizio;
+        this.selectionEnd = fine;
+    }
+
+    setRangeText(testo, da, a) {
+        this.value = this.value.slice(0, da) + testo + this.value.slice(a);
+        this.setSelectionRange(da + testo.length, da + testo.length);
+    }
+}
+
+/** Documento che scrive come execCommand('insertText') del browser, nel campo che ha la selezione. */
+function documentoCheScrive(campo, { esito = true } = {}) {
+    const comandi = [];
+    return {
+        comandi,
+        execCommand(comando, _interfaccia, testo) {
+            comandi.push([comando, testo]);
+            if (esito) campo.setRangeText(testo, campo.selectionStart, campo.selectionEnd);
+            return esito;
+        },
+        createElement(tag) {
+            assert.equal(tag, 'template');
+            const contenuto = new NodoFinto('#document-fragment');
+            return {
+                set innerHTML(html) { contenuto.html = html; },
+                get content() { return contenuto; }
+            };
+        }
+    };
+}
+
+function pulsante(dati, attributi = {}) {
+    const nodo = new NodoFinto('button');
+    Object.assign(nodo.dataset, dati);
+    for (const [nome, valore] of Object.entries(attributi)) nodo.setAttribute(nome, valore);
+    if (attributi.title) nodo.title = attributi.title;
+    return nodo;
+}
+
+/** L'editor come nel modulo del Banco: modi, barra, campo dentro un modulo e riquadro dell'anteprima. */
+function editorFinto(t, { valore = '', leggi = async () => ({ html: '<p>Testo</p>' }), piattaforma = 'Linux x86_64' } = {}) {
+    const documentoGlobale = { createElement: tag => new NodoFinto(tag), activeElement: null };
+    sostituisciGlobali(t, { document: documentoGlobale, navigator: { platform: piattaforma } });
+    const contenitore = new NodoFinto('div');
+    const scriviModo = pulsante({ editorModo: 'scrivi' }, { 'aria-pressed': 'true' });
+    const anteprimaModo = pulsante({ editorModo: 'anteprima' }, { 'aria-pressed': 'false' });
+    const barra = new NodoFinto('div');
+    barra.setAttribute('data-editor-barra', '');
+    const pulsanti = {
+        titolo: pulsante({ formato: 'titolo' }, { title: 'Titolo' }),
+        grassetto: pulsante({ formato: 'grassetto' }, { title: 'Grassetto (Ctrl+B)', 'aria-keyshortcuts': 'Control+B' }),
+        collegamento: pulsante({ formato: 'collegamento' },
+            { title: 'Collegamento (Ctrl+K)', 'aria-keyshortcuts': 'Control+K' }),
+        puntato: pulsante({ formato: 'puntato' }, { title: 'Elenco puntato' })
+    };
+    barra.append(...Object.values(pulsanti));
+    const scrittura = new NodoFinto('div');
+    scrittura.setAttribute('data-editor-scrittura', '');
+    const campo = new AreaFinta(valore);
+    const form = new NodoFinto('form');
+    campo.form = form;
+    scrittura.append(campo);
+    const anteprima = new NodoFinto('div');
+    anteprima.setAttribute('data-editor-anteprima', '');
+    anteprima.hidden = true;
+    contenitore.append(scriviModo, anteprimaModo, barra, scrittura, anteprima);
+    const documento = documentoCheScrive(campo);
+    const letture = [];
+    const editor = collegaEditor(contenitore, {
+        documento,
+        leggi: (indirizzo, opzioni) => {
+            letture.push([indirizzo, opzioni]);
+            return leggi(indirizzo, opzioni);
+        }
+    });
+    return { editor, campo, form, barra, pulsanti, scrittura, anteprima, scriviModo, anteprimaModo, documento, letture,
+        documentoGlobale };
+}
+
+function tasto(chiave, opzioni = {}) {
+    let fermato = false;
+    return {
+        key: chiave, ctrlKey: false, metaKey: false, shiftKey: false, altKey: false, isComposing: false, ...opzioni,
+        preventDefault() { fermato = true; },
+        get fermato() { return fermato; }
+    };
+}
+
+/* ---------------------------------------------------------------- Grassetto, corsivo e codice in riga */
+
+test('grassetto, corsivo e codice avvolgono la selezione e la lasciano selezionata', () => {
+    assert.deepEqual(dopo('ciao mondo', formatta('grassetto', 'ciao mondo', 5, 10)),
+        { valore: 'ciao **mondo**', scelto: 'mondo', cursore: 7 });
+    assert.deepEqual(dopo('una parola', formatta('corsivo', 'una parola', 4, 10)),
+        { valore: 'una _parola_', scelto: 'parola', cursore: 5 });
+    assert.deepEqual(dopo('usa npm test', formatta('codice', 'usa npm test', 4, 12)),
+        { valore: 'usa `npm test`', scelto: 'npm test', cursore: 5 });
+});
+
+test('un secondo clic toglie il segno, sia intorno sia dentro la selezione', () => {
+    assert.deepEqual(dopo('ciao **mondo**', formatta('grassetto', 'ciao **mondo**', 7, 12)),
+        { valore: 'ciao mondo', scelto: 'mondo', cursore: 5 });
+    assert.deepEqual(dopo('ciao **mondo**', formatta('grassetto', 'ciao **mondo**', 5, 14)),
+        { valore: 'ciao mondo', scelto: 'mondo', cursore: 5 });
+    assert.deepEqual(dopo('`x`', formatta('codice', '`x`', 1, 2)), { valore: 'x', scelto: 'x', cursore: 0 });
+});
+
+test('gli spazi ai bordi della selezione restano fuori dal segno', () => {
+    assert.deepEqual(dopo('ciao mondo ', formatta('grassetto', 'ciao mondo ', 4, 11)),
+        { valore: 'ciao **mondo** ', scelto: 'mondo', cursore: 7 });
+});
+
+test('senza selezione il cursore finisce tra i segni, pronto per scrivere', () => {
+    assert.deepEqual(dopo('Ciao ', formatta('grassetto', 'Ciao ', 5)), { valore: 'Ciao ****', scelto: '', cursore: 7 });
+    assert.deepEqual(dopo('', formatta('corsivo', '', 0)), { valore: '__', scelto: '', cursore: 1 });
+});
+
+/* ---------------------------------------------------------------- Codice su più righe e collegamenti */
+
+test('il codice su più righe diventa un blocco recintato, staccato dai paragrafi vicini', () => {
+    const valore = 'Prima\nriga uno\nriga due\nDopo';
+    assert.deepEqual(dopo(valore, formatta('codice', valore, 6, 23)),
+        { valore: 'Prima\n\n```\nriga uno\nriga due\n```\n\nDopo', scelto: 'riga uno\nriga due', cursore: 11 });
+    const giaStaccato = 'Prima\n\nuno\ndue\n\nDopo';
+    assert.equal(dopo(giaStaccato, formatta('codice', giaStaccato, 7, 14)).valore, 'Prima\n\n```\nuno\ndue\n```\n\nDopo');
+});
+
+test('il collegamento lascia selezionato «url», da sostituire con l’indirizzo', () => {
+    assert.deepEqual(dopo('vedi il sito', formatta('collegamento', 'vedi il sito', 5, 12)),
+        { valore: 'vedi [il sito](url)', scelto: 'url', cursore: 15 });
+});
+
+test('senza selezione il collegamento mette il cursore dove va il testo', () => {
+    assert.deepEqual(dopo('Vedi ', formatta('collegamento', 'Vedi ', 5)), { valore: 'Vedi [](url)', scelto: '', cursore: 6 });
+});
+
+test('un indirizzo selezionato diventa la destinazione del collegamento', () => {
+    const indirizzo = 'https://banco.example/orari';
+    assert.deepEqual(dopo(indirizzo, formatta('collegamento', indirizzo, 0, indirizzo.length)),
+        { valore: `[](${indirizzo})`, scelto: '', cursore: 1 });
+    const posta = ' mailto:info@banco.example ';
+    assert.equal(dopo(posta, formatta('collegamento', posta, 0, posta.length)).valore, '[](mailto:info@banco.example)');
+    assert.equal(dopo('javascript:alert(1)', formatta('collegamento', 'javascript:alert(1)', 0, 19)).valore,
+        '[javascript:alert(1)](url)', 'un indirizzo non ammesso resta il testo del collegamento');
+});
+
+/* ---------------------------------------------------------------- Titoli, citazioni ed elenchi */
+
+test('il titolo va all’inizio della riga, sostituisce un livello diverso e si toglie al secondo clic', () => {
+    assert.deepEqual(dopo('Orari', formatta('titolo', 'Orari', 2)), { valore: '### Orari', scelto: '', cursore: 9 });
+    assert.equal(dopo('# Orari', formatta('titolo', '# Orari', 0)).valore, '### Orari');
+    assert.deepEqual(dopo('### Orari', formatta('titolo', '### Orari', 0, 9)),
+        { valore: 'Orari', scelto: 'Orari', cursore: 0 });
+    assert.equal(dopo('Prima\nOrari\nDopo', formatta('titolo', 'Prima\nOrari\nDopo', 8)).valore, 'Prima\n### Orari\nDopo',
+        'il titolo non aggiunge righe vuote');
+});
+
+test('la citazione segna ogni riga scelta', () => {
+    assert.deepEqual(dopo('uno\ndue', formatta('citazione', 'uno\ndue', 0, 7)),
+        { valore: '> uno\n> due', scelto: '> uno\n> due', cursore: 0 });
+    assert.equal(dopo('> uno\n> due', formatta('citazione', '> uno\n> due', 0, 11)).valore, 'uno\ndue');
+});
+
+test('un elenco nuovo si stacca dai paragrafi vicini; la selezione che finisce a capo non prende la riga dopo', () => {
+    const valore = 'Intro\nlatte\npane\nFine';
+    const atteso = { valore: 'Intro\n\n- latte\n- pane\n\nFine', scelto: '- latte\n- pane', cursore: 7 };
+    assert.deepEqual(dopo(valore, formatta('puntato', valore, 6, 16)), atteso);
+    assert.deepEqual(dopo(valore, formatta('puntato', valore, 6, 17)), atteso);
+});
+
+test('l’elenco numerato conta solo le righe piene e prende il posto di un altro elenco', () => {
+    assert.equal(dopo('a\nb\nc', formatta('numerato', 'a\nb\nc', 0, 5)).valore, '1. a\n2. b\n3. c');
+    assert.equal(dopo('a\n\nb', formatta('numerato', 'a\n\nb', 0, 4)).valore, '1. a\n\n2. b');
+    assert.equal(dopo('- a\n- b', formatta('numerato', '- a\n- b', 0, 7)).valore, '1. a\n2. b');
+    assert.equal(dopo('- [ ] a', formatta('puntato', '- [ ] a', 0, 7)).valore, '- a',
+        'una voce da fare non conta come elenco puntato');
+});
+
+test('lo stesso elenco si toglie al secondo clic', () => {
+    assert.deepEqual(dopo('- a\n- b', formatta('puntato', '- a\n- b', 0, 7)), { valore: 'a\nb', scelto: 'a\nb', cursore: 0 });
+    assert.equal(dopo('1. a\n2) b', formatta('numerato', '1. a\n2) b', 0, 9)).valore, 'a\nb');
+    assert.equal(dopo('- [x] a\n- [ ] b', formatta('attivita', '- [x] a\n- [ ] b', 0, 15)).valore, 'a\nb');
+});
+
+test('su una riga vuota l’elenco di cose da fare lascia il cursore dopo la casella', () => {
+    assert.deepEqual(dopo('', formatta('attivita', '', 0)), { valore: '- [ ] ', scelto: '', cursore: 6 });
+    assert.deepEqual(dopo('comprare il pane', formatta('attivita', 'comprare il pane', 0)),
+        { valore: '- [ ] comprare il pane', scelto: '', cursore: 22 });
+});
+
+test('un comando sconosciuto è un errore di programma', () => {
+    assert.throws(() => formatta('sottolineato', 'testo', 0, 5), /sconosciuto: sottolineato/);
+});
+
+/* ---------------------------------------------------------------- Invio dentro gli elenchi */
+
+test('l’invio in una voce riprende il segno dell’elenco', () => {
+    assert.deepEqual(continuaElenco('- latte', 7), { da: 7, a: 7, testo: '\n- ', inizio: 10, fine: 10 });
+    assert.equal(continuaElenco('3. pane', 7).testo, '\n4. ');
+    assert.equal(continuaElenco('9) olio', 7).testo, '\n10) ');
+    assert.equal(continuaElenco('  * [x] fatto', 13).testo, '\n  * [ ] ', 'la casella nuova è vuota e il rientro resta');
+    assert.deepEqual(dopo('- latte fresco', continuaElenco('- latte fresco', 8)),
+        { valore: '- latte \n- fresco', scelto: '', cursore: 11 }, 'a metà voce la divide in due');
+});
+
+test('l’invio su una voce vuota chiude l’elenco togliendo il segno', () => {
+    assert.deepEqual(continuaElenco('- ', 2), { da: 0, a: 2, testo: '', inizio: 0, fine: 0 });
+    assert.deepEqual(dopo('Primo\n2. ', continuaElenco('Primo\n2. ', 9)), { valore: 'Primo\n', scelto: '', cursore: 6 });
+});
+
+test('fuori da una voce di elenco l’invio resta quello normale', () => {
+    assert.equal(continuaElenco('testo normale', 5), null);
+    assert.equal(continuaElenco('- latte', 1), null, 'con il cursore dentro il segno');
+    assert.equal(continuaElenco('', 0), null);
+});
+
+/* ---------------------------------------------------------------- Scrittura nel campo */
+
+test('la modifica si scrive come una digitazione, così Ctrl+Z la annulla', () => {
+    const campo = new AreaFinta('ciao mondo');
+    const documento = documentoCheScrive(campo);
+    const input = [];
+    campo.addEventListener('input', evento => input.push(evento));
+    applica(campo, formatta('grassetto', campo.value, 5, 10), documento);
+    assert.deepEqual(documento.comandi, [['insertText', '**mondo**']]);
+    assert.equal(campo.value, 'ciao **mondo**');
+    assert.deepEqual([campo.selectionStart, campo.selectionEnd], [7, 12]);
+    assert.equal(input.length, 0, 'l’evento input lo manda il browser');
+});
+
+test('dove execCommand non scrive, il testo cambia lo stesso e il campo avvisa con input', () => {
+    for (const documento of [
+        {},
+        { execCommand: () => false },
+        { execCommand: () => true },
+        { execCommand: () => { throw new Error('non supportato'); } }
+    ]) {
+        const campo = new AreaFinta('ciao mondo');
+        const input = [];
+        campo.addEventListener('input', evento => input.push(evento));
+        applica(campo, formatta('corsivo', campo.value, 5, 10), documento);
+        assert.equal(campo.value, 'ciao _mondo_');
+        assert.deepEqual([campo.selectionStart, campo.selectionEnd], [6, 11]);
+        assert.equal(input.length, 1);
+        assert.equal(input[0].type, 'input');
+        assert.equal(input[0].bubbles, true);
+    }
+});
+
+/* ---------------------------------------------------------------- Barra, scorciatoie e invio */
+
+test('senza riquadro o senza campo l’editor non si collega', () => {
+    assert.equal(collegaEditor(null), null);
+    assert.equal(collegaEditor(new NodoFinto('div')), null);
+});
+
+test('i pulsanti della barra formattano la selezione del campo', async t => {
+    const { campo, pulsanti, documento } = editorFinto(t, { valore: 'Orari del sabato' });
+    campo.setSelectionRange(10, 16);
+    await pulsanti.grassetto.dispatch('click');
+    assert.equal(campo.value, 'Orari del **sabato**');
+    campo.setSelectionRange(0, 0);
+    await pulsanti.titolo.dispatch('click');
+    assert.equal(campo.value, '### Orari del **sabato**');
+    assert.equal(documento.comandi.length, 2);
+});
+
+test('su un campo disattivato o in sola lettura la barra non cambia niente', async t => {
+    const { campo, pulsanti } = editorFinto(t, { valore: 'Testo' });
+    campo.setSelectionRange(0, 5);
+    campo.disabled = true;
+    await pulsanti.grassetto.dispatch('click');
+    campo.disabled = false;
+    campo.readOnly = true;
+    await pulsanti.puntato.dispatch('click');
+    assert.equal(campo.value, 'Testo');
+});
+
+test('Ctrl o ⌘ con B, I, E e K formattano; con Maiuscole o Alt restano al browser', async t => {
+    const { campo } = editorFinto(t, { valore: 'uno due' });
+    campo.setSelectionRange(0, 3);
+    const grassetto = tasto('b', { ctrlKey: true });
+    await campo.dispatch('keydown', grassetto);
+    assert.equal(grassetto.fermato, true);
+    assert.equal(campo.value, '**uno** due');
+    campo.setSelectionRange(8, 11);
+    await campo.dispatch('keydown', tasto('I', { metaKey: true }));
+    assert.equal(campo.value, '**uno** _due_');
+
+    for (const ignorato of [
+        tasto('b', { ctrlKey: true, shiftKey: true }),
+        tasto('k', { ctrlKey: true, altKey: true }),
+        tasto('b', { ctrlKey: true, isComposing: true }),
+        tasto('b'),
+        tasto('x', { ctrlKey: true })
+    ]) {
+        await campo.dispatch('keydown', ignorato);
+        assert.equal(ignorato.fermato, false, `${ignorato.key} non è una scorciatoia dell’editor`);
+    }
+    assert.equal(campo.value, '**uno** _due_');
+});
+
+test('l’invio in un elenco lo continua; con Maiuscole, con una selezione o fuori elenco resta normale', async t => {
+    const { campo } = editorFinto(t, { valore: '1. latte' });
+    campo.setSelectionRange(8, 8);
+    const invio = tasto('Enter');
+    await campo.dispatch('keydown', invio);
+    assert.equal(invio.fermato, true);
+    assert.equal(campo.value, '1. latte\n2. ');
+    assert.equal(campo.selectionStart, 12);
+
+    for (const [valore, inizio, fine, opzioni] of [
+        ['1. latte', 8, 8, { shiftKey: true }],
+        ['1. latte', 3, 8, {}],
+        ['testo', 5, 5, {}],
+        ['1. latte', 8, 8, { ctrlKey: true }]
+    ]) {
+        campo.value = valore;
+        campo.setSelectionRange(inizio, fine);
+        const normale = tasto('Enter', opzioni);
+        await campo.dispatch('keydown', normale);
+        assert.equal(normale.fermato, false);
+        assert.equal(campo.value, valore);
+    }
+});
+
+test('la barra si scorre con le frecce e con Tab si raggiunge un pulsante solo', async t => {
+    const { barra, pulsanti, documentoGlobale } = editorFinto(t);
+    const elenco = Object.values(pulsanti);
+    assert.deepEqual(elenco.map(pulsante => pulsante.tabIndex), [0, -1, -1, -1]);
+
+    const premi = async (chiave, bersaglio) => {
+        const evento = { ...tasto(chiave), target: bersaglio };
+        await barra.dispatch('keydown', evento);
+        return evento;
+    };
+    await premi('ArrowRight', pulsanti.titolo);
+    assert.equal(documentoGlobale.activeElement, pulsanti.grassetto);
+    assert.deepEqual(elenco.map(pulsante => pulsante.tabIndex), [-1, 0, -1, -1]);
+    await premi('ArrowLeft', pulsanti.titolo);
+    assert.equal(documentoGlobale.activeElement, pulsanti.puntato, 'dal primo si torna all’ultimo');
+    await premi('Home', pulsanti.collegamento);
+    assert.equal(documentoGlobale.activeElement, pulsanti.titolo);
+    await premi('End', pulsanti.titolo);
+    assert.equal(documentoGlobale.activeElement, pulsanti.puntato);
+    assert.equal((await premi('ArrowDown', pulsanti.titolo)).fermato, false);
+    assert.equal((await premi('ArrowRight', barra)).fermato, false, 'fuori dai pulsanti le frecce restano al browser');
+});
+
+test('sul Mac i suggerimenti e aria-keyshortcuts dicono ⌘', async t => {
+    const { pulsanti } = editorFinto(t, { piattaforma: 'MacIntel' });
+    assert.equal(pulsanti.grassetto.getAttribute('aria-keyshortcuts'), 'Meta+B');
+    assert.equal(pulsanti.grassetto.title, 'Grassetto (⌘B)');
+    assert.equal(pulsanti.collegamento.title, 'Collegamento (⌘K)');
+    assert.equal(pulsanti.titolo.title, 'Titolo');
+});
+
+test('altrove restano Ctrl e Control', async t => {
+    const { pulsanti } = editorFinto(t);
+    assert.equal(pulsanti.grassetto.getAttribute('aria-keyshortcuts'), 'Control+B');
+    assert.equal(pulsanti.grassetto.title, 'Grassetto (Ctrl+B)');
+});
+
+/* ---------------------------------------------------------------- Anteprima */
+
+test('«Anteprima» mostra l’HTML reso dal server al posto del campo e della barra', async t => {
+    const attesa = rispostaInSospeso();
+    const parti = editorFinto(t, { valore: '**Orari** nuovi', leggi: () => attesa.risposta });
+    const { campo, barra, scrittura, anteprima, scriviModo, anteprimaModo, letture } = parti;
+    await anteprimaModo.dispatch('click');
+    assert.deepEqual(letture, [[ANTEPRIMA, { method: 'POST', body: { contenuto: '**Orari** nuovi' } }]]);
+    assert.equal(anteprimaModo.getAttribute('aria-pressed'), 'true');
+    assert.equal(scriviModo.getAttribute('aria-pressed'), 'false');
+    assert.equal(scrittura.hidden, true);
+    assert.equal(barra.hidden, true);
+    assert.equal(anteprima.hidden, false);
+    assert.equal(anteprima.getAttribute('aria-busy'), 'true');
+    assert.equal(anteprima.textContent, 'Caricamento dell’anteprima…');
+
+    attesa.consegna({ html: '<p><strong>Orari</strong> nuovi</p>\n' });
+    await attendiGiri();
+    assert.equal(anteprima.children.length, 1);
+    assert.equal(anteprima.children[0].html, '<p><strong>Orari</strong> nuovi</p>\n');
+    assert.equal(anteprima.hasAttribute('aria-busy'), false);
+
+    await scriviModo.dispatch('click');
+    assert.equal(scriviModo.getAttribute('aria-pressed'), 'true');
+    assert.equal(scrittura.hidden, false);
+    assert.equal(barra.hidden, false);
+    assert.equal(anteprima.hidden, true);
+    assert.equal(anteprima.children.length, 0);
+    assert.equal(parti.documentoGlobale.activeElement, campo, 'tornando a «Scrivi» si scrive subito');
+});
+
+test('con il testo vuoto l’anteprima lo dice senza chiamare il server', async t => {
+    const { anteprima, anteprimaModo, letture } = editorFinto(t, { valore: '  \n ' });
+    await anteprimaModo.dispatch('click');
+    assert.equal(letture.length, 0);
+    assert.equal(anteprima.textContent, 'Non c’è ancora niente da vedere: scrivi il testo in «Scrivi».');
+    assert.equal(anteprima.hasAttribute('aria-busy'), false);
+});
+
+test('se l’anteprima non arriva lo dice, con il messaggio del server o quello di rete', async t => {
+    const errori = [
+        [new ErroreHttp(400, { messaggio: 'Il testo può avere al massimo 10000 caratteri' }),
+            'Il testo può avere al massimo 10000 caratteri'],
+        [new TypeError('Failed to fetch'), 'Connessione interrotta. Riprova ad aprire l’anteprima.']
+    ];
+    for (const [causa, messaggio] of errori) {
+        await t.test(messaggio, async t2 => {
+            const { anteprima, anteprimaModo } = editorFinto(t2, { valore: 'Testo', leggi: async () => { throw causa; } });
+            await anteprimaModo.dispatch('click');
+            await attendiGiri();
+            assert.equal(anteprima.textContent, messaggio);
+            assert.equal(anteprima.children[0].className, 'picus-esito picus-errore');
+            assert.equal(anteprima.hasAttribute('aria-busy'), false);
+        });
+    }
+});
+
+test('una risposta arrivata dopo il ritorno a «Scrivi» o dopo un’anteprima più recente non si mostra', async t => {
+    const risposte = [rispostaInSospeso(), rispostaInSospeso()];
+    let chiamata = 0;
+    const { campo, anteprima, scriviModo, anteprimaModo, editor } =
+        editorFinto(t, { valore: 'Primo', leggi: () => risposte[chiamata++].risposta });
+    await anteprimaModo.dispatch('click');
+    await scriviModo.dispatch('click');
+    risposte[0].consegna({ html: '<p>Primo</p>' });
+    await attendiGiri();
+    assert.equal(anteprima.hidden, true);
+    assert.equal(anteprima.children.length, 0);
+
+    campo.value = 'Secondo';
+    risposte.push(rispostaInSospeso());
+    const vecchia = editor.mostraAnteprima();
+    const nuova = editor.mostraAnteprima();
+    risposte[2].consegna({ html: '<p>Secondo</p>' });
+    await nuova;
+    risposte[1].consegna({ html: '<p>Primo</p>' });
+    await vecchia;
+    assert.equal(anteprima.children[0].html, '<p>Secondo</p>');
+    assert.equal(anteprima.hasAttribute('aria-busy'), false);
+});
+
+test('inviando o svuotando il modulo si torna a «Scrivi», dove gli errori portano al campo', async t => {
+    const { form, scrittura, anteprima, anteprimaModo, scriviModo } = editorFinto(t, { valore: 'Testo' });
+    for (const evento of ['submit', 'reset']) {
+        await anteprimaModo.dispatch('click');
+        await attendiGiri();
+        assert.equal(scrittura.hidden, true);
+        await form.dispatch(evento);
+        assert.equal(scrittura.hidden, false, evento);
+        assert.equal(anteprima.hidden, true, evento);
+        assert.equal(scriviModo.getAttribute('aria-pressed'), 'true', evento);
+    }
+});
+
+/* ---------------------------------------------------------------- Pagina del Banco */
+
+test('ogni pulsante della barra nel modulo del Banco ha un comando, e le scorciatoie dette sono quelle vere', async t => {
+    const pagina = readFileSync(DASHBOARD, 'utf8');
+    const barra = pagina.match(/<div class="editor-barra"[^>]*data-editor-barra>([\s\S]*?)<\/div>/);
+    assert.ok(barra, 'barra di formattazione nel modulo delle comunicazioni');
+    const pulsanti = [...barra[1].matchAll(/<button\b[^>]*>/g)].map(([tag]) => ({
+        formato: tag.match(/data-formato="([^"]+)"/)?.[1],
+        etichetta: tag.match(/aria-label="([^"]+)"/)?.[1],
+        scorciatoia: tag.match(/aria-keyshortcuts="Control\+([A-Z])"/)?.[1]
+    }));
+    assert.deepEqual(pulsanti.map(pulsante => pulsante.formato),
+        ['titolo', 'grassetto', 'corsivo', 'citazione', 'codice', 'collegamento', 'puntato', 'numerato', 'attivita']);
+    for (const { formato, etichetta } of pulsanti) {
+        assert.ok(etichetta, `${formato} ha un nome per chi usa un lettore di schermo`);
+        assert.doesNotThrow(() => formatta(formato, 'testo', 0, 5));
+    }
+
+    const { campo } = editorFinto(t);
+    for (const { formato, scorciatoia } of pulsanti.filter(pulsante => pulsante.scorciatoia)) {
+        campo.value = 'testo';
+        campo.setSelectionRange(0, 5);
+        await campo.dispatch('keydown', tasto(scorciatoia.toLowerCase(), { ctrlKey: true }));
+        const atteso = dopo('testo', formatta(formato, 'testo', 0, 5)).valore;
+        assert.equal(campo.value, atteso, `Ctrl+${scorciatoia} fa ${formato}`);
+    }
+    assert.match(pagina, /<textarea id="comunicazione-testo"[^>]*maxlength="10000"/);
+    assert.match(pagina, /role="toolbar"[^>]*aria-controls="comunicazione-testo"/);
+});
