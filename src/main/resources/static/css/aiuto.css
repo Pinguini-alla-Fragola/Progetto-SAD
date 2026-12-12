@@ -19,6 +19,7 @@
 .manuale-sezione :is(ol, ul) { padding-left: 1.5rem; }
 .manuale-sezione li + li { margin-top: .5rem; }
 .manuale-sezione li::marker { color: var(--color-slate-600); font-variant-numeric: tabular-nums; }
+.legale-prova { margin: 0 0 .5rem; padding: .875rem 1rem; border-left: 3px solid var(--color-warning); border-radius: 0 var(--radius-sm) var(--radius-sm) 0; background: var(--color-warning-bg); color: var(--color-warning); }
 .manuale-esempio { padding: .875rem 1rem; border-left: 3px solid var(--color-primary); border-radius: 0 var(--radius-sm) var(--radius-sm) 0; background: var(--color-mist); }
 
 @media (min-width: 901px) {

@@ -78,6 +78,18 @@
                         </span>
                         <p class="verifica-password" id="verifica-password" aria-live="polite" hidden><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#check"></use></svg><span data-verifica></span></p>
                     </div>
+                    <!--/* Solo per OPT e operatori (#262): la verifica del link dice se servono. Le caselle partono vuote
+                         e non hanno name: lo script manda le due scelte come booleani. */-->
+                    <fieldset class="consensi-attivazione" id="gruppo-consensi" hidden disabled>
+                        <legend>Termini e misurazione delle email</legend>
+                        <p class="consensi-testi">Prima di attivare leggi i
+                            <a href="/legale/termini" target="_blank" rel="noopener noreferrer">Termini e condizioni<span class="sr-only"> (si apre in una nuova scheda)</span></a>
+                            e l’<a href="/legale/informativa" target="_blank" rel="noopener noreferrer">informativa sulla misurazione delle aperture<span class="sr-only"> (si apre in una nuova scheda)</span></a>.</p>
+                        <label class="picus-check interruttore"><input id="accetta-termini" type="checkbox" required>
+                            <span>Accetto i Termini e condizioni di PICUS <small>Obbligatorio per attivare l’account.</small></span></label>
+                        <label class="picus-check interruttore"><input id="consenso-misurazione" type="checkbox">
+                            <span>Acconsento alla misurazione delle aperture delle email tramite pixel <small>Facoltativo: senza consenso ricevi gli stessi avvisi, senza immagine. Puoi cambiare idea dal profilo.</small></span></label>
+                    </fieldset>
                 </fieldset>
                 <button type="submit" class="btn btn-primary btn-block"
                         data-testo-password="Attiva l’account" data-testo-nuovo-link="Richiedi un nuovo link">Richiedi il link</button>

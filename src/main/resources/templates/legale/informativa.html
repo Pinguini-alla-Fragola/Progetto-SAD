@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org" th:data-tema="${testataAccount?.tema}"
+      th:data-aspetto="${testataAccount?.aspetto}">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="|${titolo} · PICUS|">Informativa sulla misurazione delle aperture delle email · PICUS</title>
+    <link rel="icon" href="/img/picus.svg" type="image/svg+xml">
+    <link rel="stylesheet" th:href="@{/css/picus.css}">
+    <link rel="stylesheet" th:href="@{/css/scrivania.css}">
+    <link rel="stylesheet" th:href="@{/css/aiuto.css}">
+</head>
+<!--/*
+    Informativa sulla misurazione delle aperture (#262), versione di prova finché il committente non approva il
+    testo (#422). Tempi e soglia sono quelli di RegoleAperture: se cambiano lì, cambiano qui con una nuova versione.
+*/-->
+<body class="flow-page">
+<a th:replace="~{fragments/layout :: skip}" href="#contenuto">Vai al contenuto</a>
+<header th:replace="~{legale/comune :: testata}"></header>
+
+<main id="contenuto" class="mobile-wrapper manuale" tabindex="-1">
+    <header th:replace="~{legale/comune :: intestazione}"></header>
+
+    <article class="mobile-body manuale-testo" aria-labelledby="informativa-cosa">
+        <p th:replace="~{legale/comune :: prova}"></p>
+
+        <section class="manuale-sezione" aria-labelledby="informativa-cosa">
+            <h2 id="informativa-cosa">Che cosa misuriamo</h2>
+            <p>Solo se acconsenti, le email con cui PICUS ti avvisa di una comunicazione o di un promemoria del Banco,
+                compresi i solleciti a chi non ha letto, contengono un’immagine invisibile (un «pixel»). Quando il
+                tuo programma di posta mostra le immagini, la chiede a PICUS: così sappiamo che l’email è stata
+                aperta.</p>
+            <p>Non misuriamo mai le email di attivazione, di recupero della password o di sicurezza, né la versione
+                solo testo delle email. La misurazione funziona solo se il Banco l’ha attivata.</p>
+        </section>
+
+        <section class="manuale-sezione" aria-labelledby="informativa-perche">
+            <h2 id="informativa-perche">Perché</h2>
+            <p>Per capire se le email sono un canale utile per comunicazioni e promemoria. Il Banco vede solo totali
+                per mese d’invio e tipo di messaggio: quante email misurate sono partite e quante risultano aperte. Un
+                gruppo con meno di 10 destinatari distinti mostra «Dati insufficienti», senza numeri. Nessuno vede chi
+                ha aperto un’email.</p>
+            <p>La conferma di lettura di una comunicazione resta separata: vale solo quando premi «Confermo la
+                lettura» in PICUS.</p>
+        </section>
+
+        <section class="manuale-sezione" aria-labelledby="informativa-dati">
+            <h2 id="informativa-dati">Quali dati e per quanto tempo</h2>
+            <ul>
+                <li>L’indirizzo dell’immagine contiene un codice casuale, diverso per ogni email: non contiene il tuo
+                    indirizzo email né il tuo account.</li>
+                <li>Il legame tra il codice e il tuo account e l’ora della prima apertura servono solo a contare
+                    l’email una volta: li eliminiamo entro 7 giorni (168 ore) dall’invio.</li>
+                <li>Per la misurazione non registriamo indirizzo IP, programma di posta o dispositivo.</li>
+                <li>I totali per mese e tipo di messaggio, senza dati sugli account, si conservano per 12 mesi dalla
+                    fine del mese d’invio.</li>
+            </ul>
+        </section>
+
+        <section class="manuale-sezione" aria-labelledby="informativa-stima">
+            <h2 id="informativa-stima">È una stima</h2>
+            <p>Alcuni programmi di posta scaricano le immagini in anticipo o tramite un loro server, anche se l’email
+                non viene letta; altri le bloccano. Per questo il numero delle aperture è una stima e conta solo la
+                prima apertura nelle 168 ore dopo l’invio.</p>
+        </section>
+
+        <section class="manuale-sezione" aria-labelledby="informativa-scelta">
+            <h2 id="informativa-scelta">La tua scelta</h2>
+            <ul>
+                <li>Il consenso è facoltativo: se non lo dai, ricevi gli stessi avvisi senza immagine e usi PICUS
+                    come tutti.</li>
+                <li>Puoi cambiarlo in ogni momento dal tuo profilo in PICUS; le email misurate contengono un link per
+                    arrivarci.</li>
+                <li>Se lo revochi, le email che hai già ricevuto smettono subito di essere contate, anche se poi lo
+                    dai di nuovo. I totali già calcolati non cambiano.</li>
+            </ul>
+        </section>
+
+        <section class="manuale-sezione" aria-labelledby="informativa-titolare">
+            <h2 id="informativa-titolare">Titolare e diritti</h2>
+            <p>Titolare del trattamento è il Banco che gestisce PICUS: i suoi contatti saranno indicati nella versione
+                approvata di questo testo. Puoi chiedere al titolare l’accesso ai tuoi dati, la loro cancellazione e
+                le altre tutele previste dal Regolamento europeo (GDPR), e rivolgerti al Garante per la protezione
+                dei dati personali. Il Garante spiega l’uso di queste immagini nelle sue
+                <a href="https://www.garanteprivacy.it/temi/tracking-pixel" target="_blank" rel="noopener noreferrer">indicazioni
+                sui pixel nelle email<span class="sr-only"> (si apre in una nuova scheda)</span></a>.</p>
+        </section>
+    </article>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

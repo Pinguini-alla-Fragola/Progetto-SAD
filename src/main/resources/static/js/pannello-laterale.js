@@ -29,6 +29,8 @@ export class PannelloLaterale {
     #onChiusura;
     /** Chiusure fatte solo per cambiare forma: il loro evento «close» arriva più tardi e non va notificato. */
     #chiusureTecniche = 0;
+    /** L'ultimo gesto nel pannello è un tocco o un clic, non un tasto: il fuoco torna senza anello. */
+    #daPuntatore = false;
 
     /**
      * @param {object} [opzioni]
@@ -68,6 +70,8 @@ export class PannelloLaterale {
         (ospite ?? globalThis.document.body).append(this.#dialog);
 
         this.#dialog.addEventListener('close', () => this.#chiuso());
+        this.#dialog.addEventListener('pointerdown', () => { this.#daPuntatore = true; });
+        this.#dialog.addEventListener('keydown', () => { this.#daPuntatore = false; });
         // Il dialog che affianca l'elenco non è modale: Esc lo chiude solo con questo ascoltatore.
         this.#dialog.addEventListener('keydown', evento => {
             if (evento.key === 'Escape' && !this.#modale) {
@@ -180,8 +184,12 @@ export class PannelloLaterale {
         const origine = this.#origine;
         this.#scegli(null);
         const attivo = globalThis.document.activeElement;
-        const fuocoPerso = !attivo || attivo === globalThis.document.body || this.#dialog.contains(attivo);
-        if (origine?.isConnected !== false && fuocoPerso) origine?.focus?.();
+        // Safari non dà il fuoco al pulsante toccato ma al primo contenitore focalizzabile, come il pannello della
+        // scheda: alla chiusura il dialog lo restituisce a lui, con l'anello attorno a tutto l'elenco. Il fuoco va
+        // invece alla riga, e dopo un tocco o un clic senza anello: l'anello resta per chi usa la tastiera.
+        const fuocoPerso = !attivo || attivo === globalThis.document.body || this.#dialog.contains(attivo)
+            || (Boolean(origine) && attivo !== origine && attivo.contains?.(origine) === true);
+        if (origine?.isConnected !== false && fuocoPerso) origine?.focus?.({ focusVisible: !this.#daPuntatore });
         this.#onChiusura?.();
     }
 
