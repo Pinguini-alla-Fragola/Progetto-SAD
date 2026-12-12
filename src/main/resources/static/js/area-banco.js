@@ -1,6 +1,6 @@
 import { iscrivi } from './aggiornamenti.js';
 import { api } from './area-client.js';
-import { formattaDataOra } from './formato-data.js';
+import { dalGiorno, formattaDataOra } from './formato-data.js';
 import { el } from './dom.js';
 import { EVENTI, ascolta } from './eventi-area.js';
 import { EVENTO_ESITO } from './esiti-form.js';
@@ -147,9 +147,91 @@ async function mostraRicezioni({ automatica = false, primaDelRidisegno = null } 
     byId('pan-comunicazioni').replaceChildren(elementi.length ? lista : el('p', 'Nessuna comunicazione inviata.', 'pan-vuoto'));
 }
 
+/** Tipologie del riepilogo delle aperture, nell'ordine delle colonne. */
+const TIPOLOGIE_APERTURE = Object.freeze([['COMUNICAZIONE', 'Comunicazioni'], ['PROMEMORIA', 'Promemoria']]);
+const MESE = new Intl.DateTimeFormat('it-IT', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+const GIORNO = new Intl.DateTimeFormat('it-IT', { day: 'numeric', month: 'short', timeZone: 'Europe/Rome' });
+
+/** «Novembre 2026» da «2026-11», il mese d'invio nell'ora di Roma che arriva dal server. */
+export function nomeMese(mese) {
+    const testo = MESE.format(new Date(`${mese}-15T12:00:00Z`));
+    return testo.charAt(0).toLocaleUpperCase('it') + testo.slice(1);
+}
+
+/**
+ * Cella del riepilogo delle aperture (#262). I numeri compaiono solo nel riepilogo definitivo; altrimenti la cella dice
+ * perché mancano, così il dato nascosto non si confonde con zero aperture né con il mese in corso.
+ *
+ * @param {object|undefined} gruppo riepilogo di un mese e una tipologia, assente se non ci sono email misurate
+ */
+export function cellaAperture(gruppo) {
+    const cella = el('td');
+    const contenuto = el('span', null, 'pan-cella');
+    contenuto.dataset.stato = gruppo?.stato ?? 'NESSUNA';
+    if (!gruppo) {
+        contenuto.append(el('span', 'Nessuna email misurata'));
+    } else if (gruppo.stato === 'DEFINITIVO') {
+        const aperture = Number(gruppo.aperture) || 0;
+        const invii = Number(gruppo.invii) || 0;
+        contenuto.append(el('strong', `${percentualeConferme(aperture, invii)}%`),
+            el('span', `${NUMERO.format(aperture)} ${aperture === 1 ? 'aperta' : 'aperte'} su ${NUMERO.format(invii)}`));
+    } else if (gruppo.stato === 'DATI_INSUFFICIENTI') {
+        contenuto.append(el('strong', 'Dati insufficienti'), el('span', 'Meno di 10 destinatari'));
+    } else {
+        contenuto.append(el('strong', 'In corso'),
+            el('span', `Definitivo ${dalGiorno(GIORNO.format(new Date(gruppo.definitivoDal)))}`));
+    }
+    cella.append(contenuto);
+    return cella;
+}
+
+/**
+ * Riepilogo delle aperture: una riga per mese d'invio, dal più recente, e una colonna per tipologia. Senza totali, che
+ * permetterebbero di ricavare i gruppi nascosti.
+ *
+ * @param {{misurazioneAttiva: boolean, gruppi: object[]}} riepilogo risposta di /api/comunicazioni/aperture-email
+ * @returns {HTMLElement[]} gli elementi del riquadro
+ */
+export function riepilogoAperture({ misurazioneAttiva, gruppi = [] }) {
+    const spenta = misurazioneAttiva ? []
+        : [el('p', 'La misurazione è spenta: si accende dalle Impostazioni, nella scheda Privacy dei dati.', 'pan-vuoto')];
+    if (!gruppi.length) {
+        return misurazioneAttiva ? [el('p', 'Nessuna email misurata finora.', 'pan-vuoto')] : spenta;
+    }
+    const perGruppo = new Map(gruppi.map(gruppo => [`${gruppo.mese}|${gruppo.genere}`, gruppo]));
+    const tabella = el('table', null, 'pan-tabella');
+    tabella.append(el('caption', 'Aperture stimate per mese d’invio e tipologia', 'sr-only'));
+    const testata = el('tr');
+    for (const nome of ['Mese', ...TIPOLOGIE_APERTURE.map(([, etichetta]) => etichetta)]) {
+        const colonna = el('th', nome);
+        colonna.scope = 'col';
+        testata.append(colonna);
+    }
+    const intestazione = el('thead');
+    intestazione.append(testata);
+    const corpo = el('tbody');
+    for (const mese of [...new Set(gruppi.map(gruppo => gruppo.mese))]) {
+        const riga = el('tr');
+        riga.dataset.mese = mese;
+        const nome = el('th', nomeMese(mese));
+        nome.scope = 'row';
+        riga.append(nome, ...TIPOLOGIE_APERTURE.map(([genere]) => cellaAperture(perGruppo.get(`${mese}|${genere}`))));
+        corpo.append(riga);
+    }
+    tabella.append(intestazione, corpo);
+    return [...spenta, tabella];
+}
+
+async function mostraAperture({ automatica = false, primaDelRidisegno = null } = {}) {
+    const riepilogo = await api('/api/comunicazioni/aperture-email', { automatica });
+    primaDelRidisegno?.();
+    byId('pan-aperture').replaceChildren(...riepilogoAperture(riepilogo));
+}
+
 async function aggiornaPanoramica() {
-    const esiti = await Promise.allSettled([mostraRichieste(), mostraRicezioni(), mostraAccount()]);
-    for (const [indice, contenitore] of [byId('pan-stati'), byId('pan-comunicazioni'), byId('pan-utenze')].entries()) {
+    const esiti = await Promise.allSettled([mostraRichieste(), mostraRicezioni(), mostraAccount(), mostraAperture()]);
+    for (const [indice, contenitore] of [byId('pan-stati'), byId('pan-comunicazioni'), byId('pan-utenze'),
+        byId('pan-aperture')].entries()) {
         if (esiti[indice].status === 'rejected') {
             contenitore.replaceChildren(el('p', 'Dati non disponibili. Riapri la panoramica per riprovare.', 'picus-errore'));
         }
@@ -196,6 +278,8 @@ export function seguiPanoramica(panoramica, {
     segui('richieste', seInVista(['pan-stati', 'pan-lista'], mostraRichieste));
     segui('comunicazioni', seInVista(['pan-comunicazioni'], mostraRicezioni));
     segui('utenze', seInVista(['pan-utenze'], mostraAccount));
+    // L'interruttore della misurazione è un'impostazione: il riquadro dice se è spenta.
+    segui('impostazioni', seInVista(['pan-aperture'], mostraAperture));
     ascolta(EVENTI.SEZIONE_MOSTRATA, dettaglio => {
         if (dettaglio?.pannello !== panoramica || !indietro) return;
         indietro = false;
