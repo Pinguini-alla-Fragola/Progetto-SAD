@@ -2,6 +2,7 @@ package it.unina.picus.utenze.interno.dominio;
 
 import java.time.Instant;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -38,6 +39,15 @@ public interface ArchivioConsensi {
      * @return {@code true} se l'account è un'OPT o un operatore attivo
      */
     boolean destinatarioAttivoBloccato(UUID accountId);
+
+    /**
+     * Conta gli account misurabili fra quelli indicati, senza bloccarli: OPT e operatori attivi la cui ultima scelta
+     * sulla misurazione non è un'esclusione.
+     *
+     * @param accountIds account da contare, anche vuoto
+     * @return quanti sono misurabili
+     */
+    int misurabili(Set<UUID> accountIds);
 
     /**
      * Blocca l'account fino al termine della transazione, prima di cambiare la sua scelta sulla misurazione: una

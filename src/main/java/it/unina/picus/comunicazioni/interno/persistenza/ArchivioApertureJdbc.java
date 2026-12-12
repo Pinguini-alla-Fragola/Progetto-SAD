@@ -7,6 +7,7 @@ import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -83,10 +84,30 @@ class ArchivioApertureJdbc implements ArchivioAperture {
                 .orElse(false);
     }
 
-    /** Una creazione concorrente della stessa campagna aspetta il commit dell'altra e poi ne legge il codice. */
     @Override
     @Transactional(propagation = Propagation.MANDATORY)
-    public Optional<String> codiceCampagna(UUID campagnaId, GenereComunicazione genere, String codiceNuovo,
+    public boolean campagnaRegistrata(UUID campagnaId) {
+        return jdbc.sql("select exists (select 1 from comunicazioni_aperture_campagne where campagna_id = :campagna)")
+                .param("campagna", campagnaId)
+                .query(Boolean.class)
+                .single();
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public Set<UUID> destinatariDellaCampagna(UUID campagnaId) {
+        return Set.copyOf(jdbc.sql("""
+                select destinatario_id from comunicazioni_avvisi_email where campagna_id = :campagna
+                """)
+                .param("campagna", campagnaId)
+                .query(UUID.class)
+                .list());
+    }
+
+    /** Una registrazione concorrente della stessa campagna aspetta il commit dell'altra e poi non inserisce nulla. */
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void registraCampagna(UUID campagnaId, GenereComunicazione genere, Optional<String> codice,
             Instant istante) {
         jdbc.sql("""
                 insert into comunicazioni_aperture_campagne (campagna_id, genere, codice, creata_il)
@@ -95,9 +116,14 @@ class ArchivioApertureJdbc implements ArchivioAperture {
                 """)
                 .param("campagna", campagnaId)
                 .param("genere", genere.name())
-                .param("codice", codiceNuovo)
+                .param("codice", codice.orElse(null), Types.VARCHAR)
                 .param("istante", istante(istante), Types.TIMESTAMP_WITH_TIMEZONE)
                 .update();
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public Optional<String> codiceCampagna(UUID campagnaId) {
         return jdbc.sql("""
                 select codice from comunicazioni_aperture_campagne where campagna_id = :campagna and codice is not null
                 """)
@@ -108,52 +134,58 @@ class ArchivioApertureJdbc implements ArchivioAperture {
 
     @Override
     @Transactional(propagation = Propagation.MANDATORY)
-    public boolean segnaPassaggio(UUID campagnaId, String codice, Instant istante, LocalDate mese, Instant scadeIl) {
+    public boolean codiceValido(UUID campagnaId, String codice) {
         return jdbc.sql("""
-                update comunicazioni_aperture_campagne
-                   set primo_passaggio_il = coalesce(primo_passaggio_il, :istante), mese = coalesce(mese, :mese),
-                       scade_il = greatest(scade_il, :scade)
-                 where campagna_id = :campagna and codice = :codice
+                select exists (select 1 from comunicazioni_aperture_campagne
+                                where campagna_id = :campagna and codice = :codice)
                 """)
-                .param("istante", istante(istante), Types.TIMESTAMP_WITH_TIMEZONE)
-                .param("mese", mese)
-                .param("scade", istante(scadeIl), Types.TIMESTAMP_WITH_TIMEZONE)
                 .param("campagna", campagnaId)
                 .param("codice", codice)
-                .update() == 1;
+                .query(Boolean.class)
+                .single();
     }
 
     /**
      * La voce di coda si segna nella stessa istruzione: due conteggi concorrenti dello stesso avviso si mettono in fila
      * sulla sua riga e solo il primo la trova da contare. Un avviso senza voce di coda, che nella consegna non capita,
-     * si conta lo stesso.
+     * si conta lo stesso. Il mese segue il primo passaggio riuscito anche quando i conteggi arrivano fuori ordine.
      */
     @Override
     @Transactional(propagation = Propagation.MANDATORY)
-    public boolean contaInvio(UUID invioId, UUID campagnaId) {
+    public boolean contaInvio(UUID invioId, UUID campagnaId, Instant istante, LocalDate mese, Instant scadeIl) {
         return jdbc.sql("""
                 with contato as (
                     update comunicazioni_avvisi_email set invio_contato = true
                      where invio_id = :invio and not invio_contato
                     returning invio_id)
-                update comunicazioni_aperture_campagne set invii = invii + 1
-                 where campagna_id = :campagna and primo_passaggio_il is not null
+                update comunicazioni_aperture_campagne
+                   set invii = invii + 1,
+                       mese = case when primo_passaggio_il is null or :istante < primo_passaggio_il
+                                   then :mese else mese end,
+                       primo_passaggio_il = least(coalesce(primo_passaggio_il, :istante), :istante),
+                       scade_il = greatest(coalesce(scade_il, :scade), :scade)
+                 where campagna_id = :campagna and codice is not null
                    and (exists (select 1 from contato)
                         or not exists (select 1 from comunicazioni_avvisi_email where invio_id = :invio))
                 """)
                 .param("invio", invioId)
+                .param("istante", istante(istante), Types.TIMESTAMP_WITH_TIMEZONE)
+                .param("mese", mese)
+                .param("scade", istante(scadeIl), Types.TIMESTAMP_WITH_TIMEZONE)
                 .param("campagna", campagnaId)
                 .update() == 1;
     }
 
     @Override
     @Transactional(propagation = Propagation.MANDATORY)
-    public boolean contaCaricamento(String codice, Instant istante) {
+    public boolean contaCaricamento(String codice, Instant istante, int soglia) {
         return jdbc.sql("""
                 update comunicazioni_aperture_campagne set aperture = aperture + 1
-                 where codice = :codice and primo_passaggio_il <= :istante and scade_il > :istante
+                 where codice = :codice and invii >= :soglia
+                   and primo_passaggio_il <= :istante and scade_il > :istante
                 """)
                 .param("codice", codice)
+                .param("soglia", soglia)
                 .param("istante", istante(istante), Types.TIMESTAMP_WITH_TIMEZONE)
                 .update() == 1;
     }
@@ -177,13 +209,10 @@ class ArchivioApertureJdbc implements ArchivioAperture {
         int eliminate = jdbc.sql("""
                 delete from comunicazioni_aperture_campagne
                  where campagna_id in (select campagna_id from comunicazioni_aperture_campagne
-                                        where invii = 0
-                                          and (scade_il <= :ora
-                                               or (primo_passaggio_il is null and creata_il <= :limite))
+                                        where invii = 0 and creata_il <= :limite
                                         order by campagna_id
                                           for update)
                 """)
-                .param("ora", istante(ora), Types.TIMESTAMP_WITH_TIMEZONE)
                 .param("limite", istante(preparatePrima), Types.TIMESTAMP_WITH_TIMEZONE)
                 .update();
         int chiuse = jdbc.sql("""

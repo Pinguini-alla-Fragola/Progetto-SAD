@@ -1,5 +1,6 @@
 package it.unina.picus.utenze.api;
 
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -20,6 +21,15 @@ public interface ConsensiMisurazioneApi {
      * @return {@code true} per un'OPT o un operatore attivo che non si è escluso: senza scelte la misurazione vale
      */
     boolean misurazioneConsentita(UUID accountId);
+
+    /**
+     * Conta quanti degli account indicati si possono misurare, senza bloccarli: serve a decidere se un invio raggiunge
+     * la soglia sotto la quale le email partono senza immagine. Va chiamato in una transazione.
+     *
+     * @param accountIds destinatari dell'invio
+     * @return quante OPT e quanti operatori attivi fra gli indicati non si sono esclusi
+     */
+    int quantiMisurabili(Set<UUID> accountIds);
 
     /**
      * Dice se Termini e informativa in vigore sono ancora versioni di prova: il Banco lo vede accanto all'interruttore,

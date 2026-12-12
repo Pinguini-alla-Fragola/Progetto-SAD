@@ -25,12 +25,18 @@ import it.unina.picus.utenze.api.RecapitiAccountApi.Recapito;
  *
  * <p>Tutte le email di una campagna, cioè del primo invio di una comunicazione o di un suo sollecito, portano la stessa
  * immagine: PICUS conta quante email sono partite e quante volte l'immagine è stata caricata, senza sapere chi apre.
- * Prima di ogni tentativo di spedizione {@link #prepara} ricontrolla interruttore ed esclusione e ritrova o crea il
- * codice della campagna. La preparazione blocca in condivisione l'interruttore e l'account destinatario fino al commit:
- * uno spegnimento o un'esclusione concorrenti aspettano. Appena prima di passare il messaggio al server di posta,
- * {@link #preparaPassaggio} ricontrolla interruttore, esclusione e codice, rilegge il recapito e segna l'istante del
- * passaggio in una sola transazione breve, senza tenere blocchi durante la spedizione: i caricamenti contano da lì.
- * Quando la spedizione riesce, {@link #riuscito} conta l'email nella sua campagna, una volta sola.</p>
+ * Il conteggio non deve poter descrivere poche persone: una campagna con meno di {@link RegoleAperture#SOGLIA_EMAIL}
+ * destinatari misurabili alla sua prima preparazione non riceve un codice e i suoi avvisi partono senza immagine; i
+ * caricamenti contano solo quando la campagna ha già almeno quella soglia di invii riusciti, così esclusioni ed errori
+ * che riducono gli invii non lasciano conteggi di poche persone.</p>
+ *
+ * <p>Prima di ogni tentativo di spedizione {@link #prepara} ricontrolla interruttore ed esclusione e ritrova o registra
+ * la campagna. La preparazione blocca in condivisione l'interruttore e l'account destinatario fino al commit: uno
+ * spegnimento o un'esclusione concorrenti aspettano. Appena prima di passare il messaggio al server di posta,
+ * {@link #preparaPassaggio} ricontrolla interruttore, esclusione e codice, rilegge il recapito e prende l'istante del
+ * passaggio in una sola transazione breve, senza tenere blocchi durante la spedizione. Quando la spedizione riesce,
+ * {@link #riuscito} conta l'email nella sua campagna, una volta sola, e solo allora l'istante del passaggio fissa mese
+ * e finestra: un tentativo rifiutato non sposta nulla.</p>
  *
  * <p>Nei log finiscono solo identificativi interni e numeri, mai i codici.</p>
  */
@@ -62,7 +68,8 @@ class ServizioApertureEmail implements ApertureEmail {
      * @param avviso avviso riservato per il tentativo
      * @return il codice della campagna da mettere nella parte HTML; vuoto se l'interruttore è spento, se il
      *         destinatario si è escluso o non è un'OPT o un operatore attivo, se l'avviso non è di quelli misurabili,
-     *         se è già contato, per esempio quando riparte dopo un arresto, o se la campagna è chiusa
+     *         se è già contato, per esempio quando riparte dopo un arresto, se la campagna è sotto soglia o se è
+     *         chiusa
      */
     @Transactional
     public Optional<String> prepara(AvvisoPrenotato avviso) {
@@ -72,21 +79,28 @@ class ServizioApertureEmail implements ApertureEmail {
                 || !consensi.misurazioneConsentita(avviso.destinatarioId())) {
             return Optional.empty();
         }
-        return archivio.codiceCampagna(avviso.campagnaId(), avviso.genere(), RegoleAperture.nuovoCodice(),
-                clock.instant());
+        UUID campagna = avviso.campagnaId();
+        if (!archivio.campagnaRegistrata(campagna)) {
+            boolean sopraSoglia = consensi.quantiMisurabili(archivio.destinatariDellaCampagna(campagna))
+                    >= RegoleAperture.SOGLIA_EMAIL;
+            archivio.registraCampagna(campagna, avviso.genere(),
+                    sopraSoglia ? Optional.of(RegoleAperture.nuovoCodice()) : Optional.empty(), clock.instant());
+        }
+        return archivio.codiceCampagna(campagna);
     }
 
     /**
      * Prepara il passaggio al server di posta di un avviso misurato, in una transazione breve che finisce prima della
-     * spedizione. Blocca in condivisione l'interruttore e l'account destinatario, poi rilegge esclusione e recapito e,
-     * se l'immagine resta, segna sulla campagna l'istante del passaggio, da cui contano i caricamenti. Uno spegnimento
+     * spedizione. Blocca in condivisione l'interruttore e l'account destinatario, poi rilegge esclusione, recapito e
+     * codice della campagna e, se l'immagine resta, prende l'istante del passaggio, che conterà solo se la spedizione
+     * riesce. Uno spegnimento
      * concorrente aspetta la fine della preparazione; con l'interruttore acceso aspettano anche un'esclusione, una
      * revoca dell'account e un cambio di indirizzo, che altrimenti la precedono per intero: immagine e recapito vengono
      * sempre dallo stesso stato. L'istante si prende per ultimo, dopo le letture che possono aspettare.
      *
      * @param avviso avviso da spedire
      * @param codice codice della campagna preparato per il tentativo
-     * @return il recapito da usare e, se l'immagine resta, l'istante del passaggio, da cui partono mese e finestra
+     * @return il recapito da usare e, se l'immagine resta, l'istante del passaggio, da passare a {@link #riuscito}
      */
     @Transactional
     public Passaggio preparaPassaggio(AvvisoPrenotato avviso, String codice) {
@@ -94,28 +108,29 @@ class ServizioApertureEmail implements ApertureEmail {
         boolean misurabile = archivio.misurazioneAttivaBloccata() && consensi.misurazioneConsentita(destinatario);
         Optional<Recapito> recapito = recapiti.recapitoAttivo(destinatario);
         Instant istante = clock.instant();
-        boolean conImmagine = misurabile && recapito.isPresent()
-                && archivio.segnaPassaggio(avviso.campagnaId(), codice, istante, RegoleAperture.meseDi(istante),
-                        istante.plus(RegoleAperture.FINESTRA));
+        boolean conImmagine = misurabile && recapito.isPresent() && archivio.codiceValido(avviso.campagnaId(), codice);
         return new Passaggio(recapito, conImmagine ? Optional.of(istante) : Optional.empty());
     }
 
     /**
-     * Conta nella sua campagna l'invio riuscito di un avviso spedito con l'immagine. Un tentativo successivo dello
-     * stesso avviso non lo conta di nuovo.
+     * Conta nella sua campagna l'invio riuscito di un avviso spedito con l'immagine: l'istante del passaggio fissa il
+     * mese e l'inizio del conteggio se è il primo riuscito, e sposta la fine della finestra se la allunga. Un tentativo
+     * successivo dello stesso avviso non lo conta di nuovo.
      *
      * @param avviso avviso appena spedito con l'immagine
+     * @param istante istante del passaggio preparato da {@link #preparaPassaggio}
      */
     @Transactional
-    public void riuscito(AvvisoPrenotato avviso) {
-        archivio.contaInvio(avviso.invioId(), avviso.campagnaId());
+    public void riuscito(AvvisoPrenotato avviso, Instant istante) {
+        archivio.contaInvio(avviso.invioId(), avviso.campagnaId(), istante, RegoleAperture.meseDi(istante),
+                istante.plus(RegoleAperture.FINESTRA));
     }
 
     @Override
     @Transactional
     public void registraCaricamento(String codice) {
         if (RegoleAperture.formaValida(codice)) {
-            archivio.contaCaricamento(codice, clock.instant());
+            archivio.contaCaricamento(codice, clock.instant(), RegoleAperture.SOGLIA_EMAIL);
         }
     }
 

@@ -17,10 +17,13 @@ update comunicazioni_avvisi_email set campagna_id = md5(comunicazione_id::text |
 
 alter table comunicazioni_avvisi_email alter column campagna_id set not null;
 
--- Campagna misurata: un codice casuale per l'immagine di tutti i suoi avvisi e i soli totali, senza account. Il mese
--- (ora di Roma) viene dal primo passaggio di un suo avviso al server di posta; i caricamenti contano da quel passaggio
--- fino a 168 ore dopo l'ultimo (scade_il, esclusa). Alla scadenza o allo spegnimento il codice si cancella e i totali
--- restano per 12 mesi dalla fine del mese.
+create index ix_comunicazioni_avvisi_email_campagna on comunicazioni_avvisi_email (campagna_id);
+
+-- Campagna misurata: un codice casuale per l'immagine di tutti i suoi avvisi e i soli totali, senza account. Una
+-- campagna con meno di 10 destinatari misurabili nasce senza codice e i suoi avvisi partono senza immagine. Contano
+-- solo gli invii riusciti: il mese (ora di Roma) viene dal primo passaggio riuscito al server di posta e i caricamenti
+-- contano da lì fino a 168 ore dopo l'ultimo (scade_il, esclusa), solo quando la campagna ha almeno 10 invii riusciti.
+-- Alla scadenza o allo spegnimento il codice si cancella e i totali restano per 12 mesi dalla fine del mese.
 create table comunicazioni_aperture_campagne (
     campagna_id uuid primary key,
     genere varchar(20) not null,

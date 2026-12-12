@@ -1,6 +1,7 @@
 package it.unina.picus.utenze.interno.applicazione;
 
 import java.time.Clock;
+import java.util.Set;
 import java.util.UUID;
 
 import org.slf4j.Logger;
@@ -62,6 +63,12 @@ class ServizioConsensiAccount implements ConsensiAccount, ConsensiMisurazioneApi
     public boolean misurazioneConsentita(UUID accountId) {
         return archivio.destinatarioAttivoBloccato(accountId)
                 && StatoConsensi.misurazioneNonEsclusa(archivio.ultima(accountId, TipoConsenso.MISURAZIONE_APERTURE));
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public int quantiMisurabili(Set<UUID> accountIds) {
+        return archivio.misurabili(accountIds);
     }
 
     @Override

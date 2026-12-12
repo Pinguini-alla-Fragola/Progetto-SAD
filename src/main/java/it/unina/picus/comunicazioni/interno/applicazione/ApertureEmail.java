@@ -9,7 +9,8 @@ public interface ApertureEmail {
 
     /**
      * Conta un caricamento dell'immagine di una campagna, anche ripetuto. Un codice malformato, sconosciuto, di una
-     * campagna chiusa o arrivato dopo 168 ore dall'ultimo invio della campagna non cambia nulla.
+     * campagna chiusa o con meno di 10 invii riusciti, o arrivato dopo 168 ore dall'ultimo invio riuscito della
+     * campagna non cambia nulla.
      *
      * @param codice codice arrivato nell'indirizzo dell'immagine
      */
