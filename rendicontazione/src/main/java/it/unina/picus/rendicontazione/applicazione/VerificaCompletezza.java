@@ -8,14 +8,13 @@ import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.UUID;
-import java.util.concurrent.Executor;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
@@ -39,8 +38,9 @@ import it.unina.picus.rendicontazione.dominio.UtenzeNonDisponibiliException;
  *
  * <p>Si rivalutano solo i trimestri in cui un operatore può ancora inviare la prima scheda: l'ultimo concluso e, mentre
  * il Banco tiene aperte le rettifiche degli operatori, i precedenti che hanno schede o una verifica registrata. Un
- * comando segna i trimestri da verificare nella propria transazione e la verifica parte dopo il commit, fuori dal
- * thread della richiesta: se il processo si ferma prima, il lavoro periodico la riprende.</p>
+ * comando segna i trimestri da verificare nella propria transazione e li verifica subito dopo il commit, nello stesso
+ * thread e prima della risposta: il quadro letto dopo l'invio che completa un trimestre è già verificato. Se la verifica
+ * non riesce o il processo si ferma prima, il lavoro periodico la riprende.</p>
  */
 @Service
 public class VerificaCompletezza {
@@ -55,12 +55,10 @@ public class VerificaCompletezza {
     private final CalendarioMonitoraggio calendario;
     private final Clock orologio;
     private final TransactionTemplate transazione;
-    private final Executor esecutore;
 
     VerificaCompletezza(CompletezzeTrimestri completezze, ArchivioSchede archivio, FinestreRettifica finestre,
             OperatoriAttivi operatori, EventiRendicontazione eventi, CalendarioMonitoraggio calendario,
-            Clock orologio, PlatformTransactionManager transazioni,
-            @Qualifier(ConfigurazioneCompletezza.ESECUTORE) Executor esecutore) {
+            Clock orologio, PlatformTransactionManager transazioni) {
         this.completezze = completezze;
         this.archivio = archivio;
         this.finestre = finestre;
@@ -69,12 +67,15 @@ public class VerificaCompletezza {
         this.calendario = calendario;
         this.orologio = orologio;
         this.transazione = new TransactionTemplate(transazioni);
-        this.esecutore = esecutore;
+        // Dopo il commit di un comando le sue risorse sono ancora legate al thread: senza una transazione nuova la
+        // verifica si unirebbe a quella già chiusa e le sue scritture non avrebbero un commit.
+        this.transazione.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
     }
 
     /**
-     * Segna i trimestri in attesa di verifica nella transazione del comando, bloccandone le righe, e li verifica dopo
-     * il commit.
+     * Segna i trimestri in attesa di verifica nella transazione del comando, bloccandone le righe, e li verifica subito
+     * dopo il commit, prima che il comando risponda. Un errore della verifica non arriva al comando, già registrato: il
+     * trimestre resta in attesa e lo riprende il lavoro periodico.
      *
      * @param trimestri trimestri da verificare
      */
@@ -88,7 +89,7 @@ public class VerificaCompletezza {
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
             @Override
             public void afterCommit() {
-                esecutore.execute(() -> verifica(ordinati));
+                verificaDopoIlCommit(ordinati);
             }
         });
     }
@@ -148,6 +149,14 @@ public class VerificaCompletezza {
         List<Trimestre> inAttesa = transazione.execute(stato -> completezze.inAttesa());
         if (inAttesa != null && !inAttesa.isEmpty()) {
             verifica(inAttesa);
+        }
+    }
+
+    private void verificaDopoIlCommit(List<Trimestre> trimestri) {
+        try {
+            verifica(trimestri);
+        } catch (RuntimeException ex) {
+            LOG.error("Completezza di {} non verificata dopo il commit: la riprende il lavoro periodico", trimestri, ex);
         }
     }
 
