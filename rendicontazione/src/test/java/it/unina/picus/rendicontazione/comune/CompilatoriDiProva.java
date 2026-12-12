@@ -1,7 +1,5 @@
 package it.unina.picus.rendicontazione.comune;
 
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
-
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.LinkedHashMap;
@@ -81,11 +79,10 @@ public final class CompilatoriDiProva {
 
     /**
      * @param id account
-     * @return il token dell'utente che PICUS firmerebbe per l'account
+     * @return la richiesta con il token dell'utente firmato come lo firma PICUS, in {@code Authorization: Bearer}
      */
     public RequestPostProcessor token(UUID id) {
-        Ruolo ruolo = ruoli.get(id);
-        return jwt().jwt(token -> token.subject(id.toString()).claim("ruolo", ruolo.name()));
+        return UtenzeDiProva.bearer(id, ruoli.get(id).name());
     }
 
     /** Svuota schede, completezze, eventi e replica, e chiude le rettifiche; la fotografia resta caricata. */
