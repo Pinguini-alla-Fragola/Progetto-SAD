@@ -18,14 +18,20 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.postgresql.util.PSQLException;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Import;
+import org.springframework.core.NestedExceptionUtils;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -55,9 +61,13 @@ import it.unina.picus.shared.IntegrazionePostgresql;
  * Le varianti dei campi delle fasce, la disattivazione della misura e la lettura dell'accordo dalle tre parti sono
  * provate solo da AccordoSenzaFasceBlackBoxTest: qui restano i controlli che hanno bisogno delle righe del database.
  *
+ * Orologio. Il contesto usa l'orologio fisso di OrologioAccordiDiProva, fermo al 01/03/2030 alle 09:00 UTC:
+ * le date degli accordi, tutte successive, restano future a qualunque data si eseguano i test.
+ *
  * Esecuzione: tag task-327; richiede Docker attivo per PostgreSQL 17.
  */
 @IntegrazionePostgresql
+@Import(OrologioAccordiDiProva.class)
 @Tag("task-327")
 @DisplayName("#327 Conferma e conservazione degli accordi: integrazione su HTTP e PostgreSQL")
 class AccordiConfermatiIntegrazioneTest {
@@ -179,21 +189,35 @@ class AccordiConfermatiIntegrazioneTest {
         assertThat(riga(richiesta)).as("dopo la nuova dichiarazione").isEqualTo(approvato);
     }
 
-    @ParameterizedTest(name = "{0}")
-    @ValueSource(strings = {
-        "update richieste set accordo_modalita = null, accordo_data_ora = null, accordo_luogo = null,"
-            + " accordo_nome_referente = null, accordo_cognome_referente = null,"
-            + " accordo_telefono_referente = null where id = ?",
-        "update richieste set accordo_link = 'https://videochiamata.example/stanza' where id = ?",
-        "update richieste set accordo_data_ora = null where id = ?"
-    })
+    static Stream<Arguments> violazioniDellaV14() {
+        return Stream.of(
+            Arguments.of("confermata senza accordo", "richieste_stato_accordo_ck",
+                "update richieste set accordo_modalita = null, accordo_data_ora = null, accordo_luogo = null,"
+                    + " accordo_nome_referente = null, accordo_cognome_referente = null,"
+                    + " accordo_telefono_referente = null where id = ?"),
+            Arguments.of("in presenza con il link della distanza", "richieste_dettagli_accordo_ck",
+                "update richieste set accordo_link = 'https://videochiamata.example/stanza' where id = ?"),
+            Arguments.of("in presenza senza data", "richieste_dettagli_accordo_ck",
+                "update richieste set accordo_data_ora = null where id = ?"));
+    }
+
+    @ParameterizedTest(name = "{0}: respinto da {1}")
+    @MethodSource("violazioniDellaV14")
     @DisplayName("I vincoli della V14 impediscono di tenere un accordo confermato incompleto o di due modalità")
-    void vincoliDiCoerenza(String sql) {
+    void vincoliDiCoerenza(String caso, String vincoloAtteso, String sql) {
         UUID richiesta = dati.appuntamento(titolare, misura, erogatrice, Instant.parse("2030-04-02T08:00:00Z"),
             "CONFERMATA");
         Map<String, Object> approvato = riga(richiesta);
 
-        assertThatThrownBy(() -> jdbc.update(sql, richiesta)).isInstanceOf(DataIntegrityViolationException.class);
+        assertThatThrownBy(() -> jdbc.update(sql, richiesta))
+            .isInstanceOf(DataIntegrityViolationException.class)
+            .satisfies(errore -> {
+                PSQLException causa = (PSQLException) NestedExceptionUtils.getMostSpecificCause(errore);
+                assertThat(causa.getSQLState()).as("violazione di un vincolo check").isEqualTo("23514");
+                assertThat(causa.getServerErrorMessage()).isNotNull();
+                assertThat(causa.getServerErrorMessage().getConstraint()).as("vincolo violato")
+                    .isEqualTo(vincoloAtteso);
+            });
 
         assertThat(riga(richiesta)).isEqualTo(approvato);
     }

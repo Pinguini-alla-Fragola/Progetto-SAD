@@ -29,6 +29,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.MockMvc;
@@ -72,9 +73,13 @@ import it.unina.picus.shared.SessioneDiProva;
  * estranea, Banco) e su cosa modifica (offerta, stato della misura, erogabilità a distanza); ogni caso negativo è
  * affiancato da quello positivo.
  *
+ * Orologio. Il contesto usa l'orologio fisso di OrologioAccordiDiProva, fermo al 01/03/2030 alle 09:00 UTC:
+ * le date degli accordi, tutte successive, restano future a qualunque data si eseguano i test.
+ *
  * Esecuzione: tag blackbox, US-264 e task-327; richiede Docker attivo per PostgreSQL 17.
  */
 @IntegrazionePostgresql
+@Import(OrologioAccordiDiProva.class)
 @Tag("blackbox")
 @Tag("US-264")
 @Tag("task-327")
