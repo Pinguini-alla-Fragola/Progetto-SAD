@@ -1,15 +1,21 @@
 """Blocco Caddy della finestra di manutenzione e pagina che risponde mentre la demo è spenta.
 
 Si eseguono da questa cartella: python3 -m unittest test_deploy_manutenzione
+La Python CI li trova da scripts/ grazie ai file __init__.py di demo/ e demo/vps/.
 """
 
 import importlib.util
 import json
+import os
 from pathlib import Path
 import re
 import shutil
 import subprocess
 import unittest
+
+if importlib.util.find_spec("fcntl") is None:
+    # Su Windows la scoperta dei test da scripts/ salta il modulo invece di fallire all'import.
+    raise unittest.SkipTest("deploy.py usa fcntl: gira su Linux, come sulla VPS")
 
 CARTELLA = Path(__file__).resolve().parent
 _spec = importlib.util.spec_from_file_location("deploy", CARTELLA / "deploy.py")
@@ -128,7 +134,8 @@ const avvia = {
 """
 
 
-@unittest.skipUnless(shutil.which("node"), "serve Node.js per eseguire lo script della pagina")
+# In CI Node.js c'è sempre: senza, i test falliscono invece di essere saltati in silenzio.
+@unittest.skipUnless(shutil.which("node") or os.environ.get("CI"), "serve Node.js per eseguire lo script della pagina")
 class ControlloDellaPaginaTest(unittest.TestCase):
     SCRIPT = re.search(r"<script>(.*?)</script>", PaginaManutenzioneTest.PAGINA, re.S).group(1)
 
