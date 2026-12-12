@@ -7,4 +7,4 @@ alter table comunicazioni
     add column formato_testo varchar(10) not null default 'TESTO';
 
 alter table comunicazioni
-    add constraint chk_comunicazioni_formato_testo check (formato_testo in ('TESTO', 'MARKDOWN'));
+    add constraint ck_comunicazioni_formato_testo check (formato_testo in ('TESTO', 'MARKDOWN'));
