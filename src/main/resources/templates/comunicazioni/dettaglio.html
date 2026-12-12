@@ -14,6 +14,7 @@
     <th:block th:replace="~{fragments/precarica :: testata}"></th:block>
     <link rel="stylesheet" th:href="@{/css/scrivania.css}">
     <link rel="stylesheet" th:href="@{/css/selettori.css}">
+    <link rel="stylesheet" th:href="@{/css/anteprima-allegati.css}">
 </head>
 <body class="flow-page communication-page">
 <a th:replace="~{fragments/layout :: skip}" href="#contenuto">Vai al contenuto</a>
@@ -63,14 +64,17 @@
             <section class="lettera-allegati" th:unless="${allegati.isEmpty()}" aria-labelledby="titolo-allegati">
                 <h2 id="titolo-allegati">Allegati <span class="conteggio-allegati" th:text="${allegati.size()}">2</span></h2>
                 <ul class="schede-allegato">
+                    <!--/* La scheda apre l'anteprima dentro PICUS (anteprima-allegati.js); accanto, l'icona scarica il file. */-->
                     <li th:each="allegato : ${allegati}">
-                        <a class="scheda-allegato" th:href="@{/api/comunicazioni/allegati/{id}(id=${allegato.id})}" th:download="${allegato.nome}">
+                        <a class="scheda-allegato" th:href="@{/api/comunicazioni/allegati/{id}(id=${allegato.id})}" th:download="${allegato.nome}"
+                           th:attr="data-anteprima-allegato=${allegato.id},data-allegato-tipo=${allegato.tipo},data-allegato-dimensione=${allegato.dimensione}">
                             <img th:if="${allegato.immagine}" class="scheda-allegato-anteprima" th:src="@{/api/comunicazioni/allegati/{id}(id=${allegato.id})}" alt="" loading="lazy" decoding="async">
                             <span th:unless="${allegato.immagine}" class="scheda-allegato-sigla" th:attr="data-tipo=${allegato.tipo}" th:text="${allegato.tipo}" aria-hidden="true">PDF</span>
-                            <span class="scheda-allegato-testo"><span class="sr-only">Scarica </span><span class="scheda-allegato-nome" th:text="${allegato.nome}">Calendario.pdf</span>
+                            <span class="scheda-allegato-testo"><span class="sr-only">Apri l’anteprima di </span><span class="scheda-allegato-nome" th:text="${allegato.nome}">Calendario.pdf</span>
                                 <small th:text="|${allegato.tipo} · ${allegato.dimensione}|">PDF · 240 KB</small></span>
-                            <svg class="icon" aria-hidden="true"><use href="/img/icons.svg#download"></use></svg>
                         </a>
+                        <a class="scheda-allegato-scarica" th:href="@{/api/comunicazioni/allegati/{id}(id=${allegato.id})}" th:download="${allegato.nome}"
+                           th:attr="aria-label=|Scarica ${allegato.nome}|" th:title="Scarica"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#download"></use></svg></a>
                     </li>
                 </ul>
             </section>
@@ -119,10 +123,11 @@
     </section>
 </main>
 <footer th:replace="~{fragments/layout :: footer}"></footer>
-<!--/* Un allegato da scaricare, uguale per il Banco e per chi ha ricevuto la comunicazione. */-->
+<!--/* Un allegato del Banco: apre l'anteprima dentro PICUS, da cui si scarica. Senza script resta lo scaricamento. */-->
 <th:block th:if="${false}">
-    <a th:fragment="allegato(allegato)" class="allegato" th:href="@{/api/comunicazioni/allegati/{id}(id=${allegato.id})}" th:download="${allegato.nome}">
-        <svg class="icon" aria-hidden="true"><use href="/img/icons.svg#clip"></use></svg><span class="sr-only">Scarica </span><span th:text="${allegato.nome}">Calendario.pdf</span> <small th:text="${allegato.dimensione}">240 KB</small>
+    <a th:fragment="allegato(allegato)" class="allegato" th:href="@{/api/comunicazioni/allegati/{id}(id=${allegato.id})}" th:download="${allegato.nome}"
+       th:attr="data-anteprima-allegato=${allegato.id},data-allegato-tipo=${allegato.tipo},data-allegato-dimensione=${allegato.dimensione}">
+        <svg class="icon" aria-hidden="true"><use href="/img/icons.svg#clip"></use></svg><span class="sr-only">Apri l’anteprima di </span><span th:text="${allegato.nome}">Calendario.pdf</span> <small th:text="${allegato.dimensione}">240 KB</small>
     </a>
 </th:block>
 </body>
