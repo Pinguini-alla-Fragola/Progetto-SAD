@@ -10,7 +10,7 @@ import { NodoFinto } from './supporto/dom-finto.mjs';
 import { attendiGiri, rispostaInSospeso, sostituisciGlobali } from './supporto/ambiente.mjs';
 import { ErroreHttp } from '../../main/resources/static/js/area-client.js';
 import {
-    applica, avvisoCollegamenti, collegaEditor, continuaElenco, formatta, incollaCollegamento
+    applica, avvisoCollegamenti, collegaEditor, continuaElenco, formatta, fuoriLimite, incollaCollegamento
 } from '../../main/resources/static/js/editor-testo.js';
 
 const DASHBOARD = new URL('../../main/resources/templates/banco/dashboard.html', import.meta.url);
@@ -156,6 +156,29 @@ test('senza selezione il cursore finisce tra i segni, pronto per scrivere', () =
     assert.deepEqual(dopo('', formatta('corsivo', '', 0)), { valore: '__', scelto: '', cursore: 1 });
 });
 
+test('senza selezione, col cursore dentro una parola, grassetto, corsivo, codice e collegamento la prendono intera', () => {
+    const valore = 'Ritiro oggi';
+    assert.deepEqual(dopo(valore, formatta('grassetto', valore, 3)),
+        { valore: '**Ritiro** oggi', scelto: 'Ritiro', cursore: 2 });
+    assert.deepEqual(dopo(valore, formatta('corsivo', valore, 3)), { valore: '_Ritiro_ oggi', scelto: 'Ritiro', cursore: 1 });
+    assert.deepEqual(dopo(valore, formatta('codice', valore, 3)), { valore: '`Ritiro` oggi', scelto: 'Ritiro', cursore: 1 });
+    assert.deepEqual(dopo(valore, formatta('collegamento', valore, 3)),
+        { valore: '[Ritiro](url) oggi', scelto: 'url', cursore: 9 });
+    assert.equal(dopo('perché sì', formatta('grassetto', 'perché sì', 4)).valore, '**perché** sì');
+    assert.equal(dopo('a 𐐀𐐀b c', formatta('grassetto', 'a 𐐀𐐀b c', 4)).valore, 'a **𐐀𐐀b** c',
+        'una lettera fuori dal piano di base conta come una');
+    assert.deepEqual(dopo('**Ritiro** oggi', formatta('grassetto', '**Ritiro** oggi', 5)),
+        { valore: 'Ritiro oggi', scelto: 'Ritiro', cursore: 0 }, 'di nuovo, il grassetto si toglie');
+});
+
+test('a inizio o fine parola, tra spazi o con una selezione il cursore non prende la parola', () => {
+    assert.equal(dopo('Ritiro oggi', formatta('grassetto', 'Ritiro oggi', 0)).valore, '****Ritiro oggi');
+    assert.equal(dopo('Ritiro oggi', formatta('grassetto', 'Ritiro oggi', 6)).valore, 'Ritiro**** oggi');
+    assert.equal(dopo('Ritiro  oggi', formatta('corsivo', 'Ritiro  oggi', 7)).valore, 'Ritiro __ oggi');
+    assert.equal(dopo('Ritiro oggi', formatta('grassetto', 'Ritiro oggi', 1, 3)).valore, 'R**it**iro oggi');
+    assert.equal(dopo('Ritiro', formatta('titolo', 'Ritiro', 3)).valore, '### Ritiro');
+});
+
 /* ---------------------------------------------------------------- Codice su più righe e collegamenti */
 
 test('il codice su più righe diventa un blocco recintato, staccato dai paragrafi vicini', () => {
@@ -164,6 +187,21 @@ test('il codice su più righe diventa un blocco recintato, staccato dai paragraf
         { valore: 'Prima\n\n```\nriga uno\nriga due\n```\n\nDopo', scelto: 'riga uno\nriga due', cursore: 11 });
     const giaStaccato = 'Prima\n\nuno\ndue\n\nDopo';
     assert.equal(dopo(giaStaccato, formatta('codice', giaStaccato, 7, 14)).valore, 'Prima\n\n```\nuno\ndue\n```\n\nDopo');
+});
+
+test('il codice ripetuto sulle stesse righe toglie il recinto, lasciando righe e selezione', () => {
+    const valore = 'Turno 1\nTurno 2';
+    const primo = dopo(valore, formatta('codice', valore, 0, valore.length));
+    assert.equal(primo.valore, '```\nTurno 1\nTurno 2\n```');
+    const secondo = formatta('codice', primo.valore, primo.cursore, primo.cursore + primo.scelto.length);
+    assert.deepEqual(dopo(primo.valore, secondo), { valore, scelto: valore, cursore: 0 });
+
+    const recintato = 'Prima\n\n```js\nuno\ndue\n```\n\nDopo';
+    assert.deepEqual(dopo(recintato, formatta('codice', recintato, 7, 24)),
+        { valore: 'Prima\n\nuno\ndue\n\nDopo', scelto: 'uno\ndue', cursore: 7 }, 'con il recinto scelto insieme');
+    const parziale = '```\nuno\ndue\ntre\n```';
+    assert.equal(dopo(parziale, formatta('codice', parziale, 4, 11)).valore, '```\n\n```\nuno\ndue\n```\n\ntre\n```',
+        'righe non recintate da sole ricevono un recinto loro');
 });
 
 test('il collegamento lascia selezionato «url», da sostituire con l’indirizzo', () => {
@@ -310,6 +348,38 @@ test('dove execCommand non scrive, il testo cambia lo stesso e il campo avvisa c
     }
 });
 
+test('dopo una scrittura riuscita il ripiego non rimette mano al testo, anche se chi ascolta l’input lo ha cambiato', () => {
+    const campo = new AreaFinta('ciao mondo');
+    const documento = {
+        execCommand(_comando, _interfaccia, testo) {
+            campo.setRangeText(testo, campo.selectionStart, campo.selectionEnd);
+            campo.value = campo.value.slice(0, -1);
+            return true;
+        }
+    };
+    const input = [];
+    campo.addEventListener('input', evento => input.push(evento));
+    applica(campo, formatta('grassetto', campo.value, 5, 10), documento);
+    assert.equal(campo.value, 'ciao **mondo*', 'nessuna seconda scrittura sopra il testo già cambiato');
+    assert.equal(input.length, 0);
+});
+
+test('fuoriLimite dice di quanto una modifica supererebbe il limite del campo, e niente se entra', () => {
+    const campo = new AreaFinta('LATTE e pane');
+    campo.maxLength = 14;
+    assert.equal(fuoriLimite(campo, formatta('grassetto', campo.value, 0, 5)),
+        'Formattazione non applicata: il testo supererebbe di 2 caratteri il limite di 14. Accorcia il testo e riprova.');
+    assert.equal(fuoriLimite(campo, formatta('corsivo', campo.value, 0, 5)), null);
+    campo.maxLength = 15;
+    assert.match(fuoriLimite(campo, formatta('grassetto', campo.value, 0, 5)), /di un carattere il limite di 15\./);
+    campo.value = 'x'.repeat(9_997);
+    campo.maxLength = 10_000;
+    assert.match(fuoriLimite(campo, formatta('grassetto', campo.value, 0, 5)), /di un carattere il limite di 10\.000\./);
+    campo.value = 'x'.repeat(9_996);
+    assert.equal(fuoriLimite(campo, formatta('grassetto', campo.value, 0, 5)), null, 'a 9.996 il grassetto entra');
+    assert.equal(fuoriLimite(new AreaFinta('x'.repeat(20_000)), { da: 0, a: 0, testo: '**' }), null, 'senza limite');
+});
+
 /* ---------------------------------------------------------------- Barra, scorciatoie e invio */
 
 test('senza riquadro o senza campo l’editor non si collega', () => {
@@ -361,6 +431,59 @@ test('Ctrl o ⌘ con B, I, E e K formattano; con Maiuscole o Alt restano al brow
         assert.equal(ignorato.fermato, false, `${ignorato.key} non è una scorciatoia dell’editor`);
     }
     assert.equal(campo.value, '**uno** _due_');
+});
+
+test('Ctrl o ⌘ con Maiuscole e 7, 8 o il punto fanno elenco numerato, puntato e citazione, qualunque sia la tastiera', async t => {
+    const { campo } = editorFinto(t, { valore: 'latte' });
+    const casi = [['Digit7', '/', '1. latte'], ['Digit8', '(', '- latte'], ['Period', ':', '> latte']];
+    for (const [codice, carattere, atteso] of casi) {
+        campo.value = 'latte';
+        campo.setSelectionRange(0, 5);
+        const scorciatoia = tasto(carattere, { code: codice, ctrlKey: true, shiftKey: true });
+        await campo.dispatch('keydown', scorciatoia);
+        assert.equal(scorciatoia.fermato, true, codice);
+        assert.equal(campo.value, atteso, codice);
+    }
+    const senzaMaiuscole = tasto('7', { code: 'Digit7', ctrlKey: true });
+    await campo.dispatch('keydown', senzaMaiuscole);
+    assert.equal(senzaMaiuscole.fermato, false, 'Ctrl+7 resta al browser');
+});
+
+test('una modifica che supererebbe il limite non cambia testo, selezione e cronologia, e lo dice sotto il campo', async t => {
+    const { campo, scrittura, documento, pulsanti } = editorFinto(t, { valore: `LATTE ${'x'.repeat(14)}` });
+    campo.maxLength = 20;
+    const limite = scrittura.querySelector('.editor-limite');
+    assert.equal(limite.getAttribute('role'), 'status');
+    assert.equal(limite.textContent, '');
+
+    campo.setSelectionRange(0, 5);
+    const grassetto = tasto('b', { ctrlKey: true });
+    await campo.dispatch('keydown', grassetto);
+    assert.equal(grassetto.fermato, true, 'il browser non scrive la lettera B al posto della formattazione');
+    await pulsanti.collegamento.dispatch('click');
+    const incollato = { clipboardData: { getData: () => 'https://banco.example' }, preventDefault() { this.fermato = true; } };
+    await campo.dispatch('paste', incollato);
+    assert.equal(incollato.fermato, true, 'l’indirizzo non si incolla al posto della parola');
+    assert.equal(campo.value, `LATTE ${'x'.repeat(14)}`);
+    assert.deepEqual([campo.selectionStart, campo.selectionEnd], [0, 5]);
+    assert.deepEqual(documento.comandi, [], 'niente nella cronologia da annullare');
+    assert.match(limite.textContent, /^Formattazione non applicata: il testo supererebbe di \d+ caratteri il limite di 20\./);
+
+    campo.value = `- ${'x'.repeat(18)}`;
+    campo.setSelectionRange(20, 20);
+    const invio = tasto('Enter');
+    await campo.dispatch('keydown', invio);
+    assert.equal(invio.fermato, true);
+    assert.equal(campo.value, `- ${'x'.repeat(18)}`, 'l’elenco non continua oltre il limite');
+
+    campo.value = `LATTE ${'x'.repeat(10)}`;
+    await campo.dispatch('input', {});
+    assert.equal(limite.textContent, '', 'scrivendo l’avviso se ne va');
+    campo.setSelectionRange(0, 5);
+    await campo.dispatch('keydown', tasto('b', { ctrlKey: true }));
+    assert.equal(campo.value, `**LATTE** ${'x'.repeat(10)}`, 'al limite esatto la formattazione entra');
+    assert.deepEqual(documento.comandi, [['insertText', '**LATTE**']]);
+    assert.equal(limite.textContent, '');
 });
 
 test('l’invio in un elenco lo continua; con Maiuscole, con una selezione o fuori elenco resta normale', async t => {
@@ -578,6 +701,8 @@ test('se l’anteprima non arriva lo dice, con il messaggio del server o quello 
     const errori = [
         [new ErroreHttp(400, { messaggio: 'Il testo può avere al massimo 10000 caratteri' }),
             'Il testo può avere al massimo 10000 caratteri'],
+        [new ErroreHttp(400, { messaggio: 'Controlla i campi', campi: { contenuto: 'Scrivi qualcosa da leggere' } }),
+            'Scrivi qualcosa da leggere'],
         [new TypeError('Failed to fetch'), 'Connessione interrotta. Riprova ad aprire l’anteprima.']
     ];
     for (const [causa, messaggio] of errori) {
@@ -618,6 +743,23 @@ test('una risposta arrivata dopo il ritorno a «Scrivi» o dopo un’anteprima p
     assert.equal(anteprima.hasAttribute('aria-busy'), false);
 });
 
+test('tornando a «Scrivi» prima della risposta e riaprendo l’anteprima col testo vuoto, non resta in caricamento', async t => {
+    const risposta = rispostaInSospeso();
+    const { campo, anteprima, scriviModo, anteprimaModo } =
+        editorFinto(t, { valore: 'Testo', leggi: () => risposta.risposta });
+    await anteprimaModo.dispatch('click');
+    assert.equal(anteprima.getAttribute('aria-busy'), 'true');
+    await scriviModo.dispatch('click');
+    assert.equal(anteprima.hasAttribute('aria-busy'), false, 'lasciando l’anteprima il caricamento finisce');
+    campo.value = '';
+    await anteprimaModo.dispatch('click');
+    risposta.consegna({ html: '<p>Testo</p>' });
+    await attendiGiri();
+    assert.equal(anteprima.hasAttribute('aria-busy'), false);
+    assert.equal(anteprima.textContent, 'Non c’è ancora niente da vedere: scrivi il testo in «Scrivi».',
+        'la risposta in ritardo non prende il posto del testo vuoto');
+});
+
 test('inviando o svuotando il modulo si torna a «Scrivi», dove gli errori portano al campo', async t => {
     const { form, scrittura, anteprima, anteprimaModo, scriviModo } = editorFinto(t, { valore: 'Testo' });
     for (const evento of ['submit', 'reset']) {
@@ -656,6 +798,16 @@ test('ogni pulsante della barra nel modulo del Banco ha un comando, e le scorcia
         await campo.dispatch('keydown', tasto(scorciatoia.toLowerCase(), { ctrlKey: true }));
         const atteso = dopo('testo', formatta(formato, 'testo', 0, 5)).valore;
         assert.equal(campo.value, atteso, `Ctrl+${scorciatoia} fa ${formato}`);
+    }
+    const maiuscole = { 7: 'numerato', 8: 'puntato', Period: 'citazione' };
+    const codici = { 7: 'Digit7', 8: 'Digit8', Period: 'Period' };
+    for (const [tasto7, formato] of Object.entries(maiuscole)) {
+        assert.match(pagina, new RegExp(`data-formato="${formato}"[^>]*aria-keyshortcuts="Control\\+Shift\\+${tasto7}"`),
+            `${formato} dice la sua scorciatoia`);
+        campo.value = 'testo';
+        campo.setSelectionRange(0, 5);
+        await campo.dispatch('keydown', tasto('x', { code: codici[tasto7], ctrlKey: true, shiftKey: true }));
+        assert.equal(campo.value, dopo('testo', formatta(formato, 'testo', 0, 5)).valore, `Ctrl+Maiusc+${tasto7}`);
     }
     assert.match(pagina, /<textarea id="comunicazione-testo"[^>]*maxlength="10000"/);
     assert.match(pagina, /role="toolbar"[^>]*aria-controls="comunicazione-testo"/);
