@@ -118,8 +118,8 @@ test('con la conferma all’apertura la pagina conferma da sola, una volta, senz
     assert.equal(pagina.richiesta.hidden, true);
     assert.equal(pagina.fatta.hidden, false);
     assert.equal(pagina.frase.textContent, 'Lettura confermata il');
-    assert.match(pagina.quando.textContent, /^12 lug 2026, \d{2}:00$/);
-    assert.equal(pagina.tappaQuando.textContent, pagina.quando.textContent);
+    assert.equal(pagina.quando.textContent, '12 luglio 2026, 07:00', 'la frase dice il mese per esteso');
+    assert.equal(pagina.tappaQuando.textContent, '12 lug 2026, 07:00', 'le tappe restano nel formato breve');
     assert.equal(pagina.documento.activeElement, null, 'all’apertura il fuoco resta all’inizio della pagina');
     assert.equal(pagina.avvisi(), 1, 'il contatore del menu si aggiorna');
 });

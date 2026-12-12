@@ -46,6 +46,13 @@ class PaginaComunicazioneIntegrazioneTest {
     private static final String SOLLECITO = "/api/comunicazioni/{id}/sollecito";
     private static final String CONFERMA = "/api/comunicazioni/{id}/ricezione";
     private static final Instant PRIMA = Instant.parse("2026-01-01T08:00:00Z");
+    /** All'apertura la frase dice la data con il mese per esteso, «12 luglio 2026, 07:00». */
+    private static final String DATA_PER_ESTESO = "Lettura confermata il</span> <time data-confermata-il>\\d{1,2} "
+            + "(gennaio|febbraio|marzo|aprile|maggio|giugno|luglio|agosto|settembre|ottobre|novembre|dicembre) "
+            + "\\d{4}, \\d{2}:\\d{2}</time>";
+    /** Con il pulsante la frase resta nel formato breve dell'app, «12 lug 2026, 07:00». */
+    private static final String DATA_BREVE = "Hai confermato la lettura il</span> <time data-confermata-il>\\d{1,2} "
+            + "[a-z]{3} \\d{4}, \\d{2}:\\d{2}</time>";
     /** Attesa massima per gli avvisi email, che partono al commit su un thread a parte. */
     private static final Duration ENTRO = Duration.ofSeconds(10);
 
@@ -130,7 +137,8 @@ class PaginaComunicazioneIntegrazioneTest {
 
         come(optA).post(CONFERMA, null, id).andExpect(status().isOk());
 
-        assertThat(pagina(optA, id)).contains("Hai confermato la lettura il").doesNotContain("Confermo la lettura");
+        assertThat(pagina(optA, id)).contains("Hai confermato la lettura il").doesNotContain("Confermo la lettura")
+                .containsPattern(DATA_BREVE);
     }
 
     @Test
@@ -149,7 +157,8 @@ class PaginaComunicazioneIntegrazioneTest {
         // La conferma la manda la pagina appena aperta, con la stessa POST del pulsante.
         come(optA).post(CONFERMA, null, id).andExpect(status().isOk());
 
-        assertThat(pagina(optA, id)).contains("Lettura confermata il").doesNotContain("Hai confermato la lettura");
+        assertThat(pagina(optA, id)).contains("Lettura confermata il").doesNotContain("Hai confermato la lettura")
+                .containsPattern(DATA_PER_ESTESO);
     }
 
     @Test
