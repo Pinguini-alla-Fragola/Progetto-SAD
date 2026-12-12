@@ -136,8 +136,9 @@ def cartella_dati_docker_desktop():
         impostazioni = Path(os.environ.get("APPDATA") or casa / "AppData/Roaming") / "Docker"
         dati = Path(os.environ.get("LOCALAPPDATA") or casa / "AppData/Local") / "Docker"
         dati_hyperv = Path(os.environ.get("PROGRAMDATA") or r"C:\ProgramData") / "DockerDesktop"
-        immagini = [dati / "wsl/disk/docker_data.vhdx", dati / "wsl/data/ext4.vhdx",
-                    dati / "vm-data/DockerDesktop.vhdx", dati_hyperv / "vm-data/DockerDesktop.vhdx"]
+        immagini_wsl = [dati / "wsl/disk/docker_data.vhdx", dati / "wsl/data/ext4.vhdx"]
+        immagini_vm = [dati / "vm-data/DockerDesktop.vhdx", dati_hyperv / "vm-data/DockerDesktop.vhdx"]
+        immagini = immagini_wsl + immagini_vm
     elif sys.platform == "darwin":
         impostazioni = casa / "Library/Group Containers/group.com.docker"
         immagini = [casa / "Library/Containers/com.docker.docker/Data/vms/0/data/Docker.raw"]
@@ -149,12 +150,25 @@ def cartella_dati_docker_desktop():
 
     for nome in ("settings-store.json", "settings.json"):
         try:
-            dati = json.loads((impostazioni / nome).read_text(encoding="utf-8-sig"))
+            configurazione = json.loads((impostazioni / nome).read_text(encoding="utf-8-sig"))
         except FileNotFoundError:
             continue
-        if not isinstance(dati, dict):
+        if not isinstance(configurazione, dict):
             return None
-        posizione = dati.get("DataFolder") or dati.get("dataFolder") or dati.get("customWslDistroDir")
+        chiavi = {chiave.casefold(): valore for chiave, valore in configurazione.items()}
+        posizione = chiavi.get("datafolder")
+        if sys.platform == "win32":
+            posizione_wsl = chiavi.get("customwsldistrodir")
+            usa_wsl = chiavi.get("wslengineenabled")
+            if usa_wsl is True:
+                posizione = posizione_wsl
+                immagini = immagini_wsl
+            elif usa_wsl is False:
+                immagini = immagini_vm
+            elif posizione_wsl:
+                if posizione and posizione != posizione_wsl:
+                    return None
+                posizione = posizione_wsl
         if posizione:
             return Path(posizione) if isinstance(posizione, str) else None
         break

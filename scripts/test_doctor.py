@@ -102,14 +102,51 @@ class SpazioDocker(unittest.TestCase):
     def test_docker_desktop_usa_la_posizione_configurata(self):
         with TemporaryDirectory() as temp:
             radice = Path(temp)
-            impostazioni = radice / "Docker/settings-store.json"
-            impostazioni.parent.mkdir()
-            esterno = radice / "dati-spostati"
-            esterno.mkdir()
-            impostazioni.write_text(json.dumps({"DataFolder": str(esterno)}), encoding="utf-8")
+            cartella_impostazioni = radice / "Docker"
+            cartella_impostazioni.mkdir()
+            dati_vm = radice / "dati-vm"
+            dati_wsl = radice / "dati-wsl"
+            dati_vm.mkdir()
+            dati_wsl.mkdir()
+            casi = [
+                ("settings-store.json", {"DataFolder": str(dati_vm)}, dati_vm),
+                ("settings-store.json", {"CustomWslDistroDir": str(dati_wsl)}, dati_wsl),
+                ("settings-store.json", {"DataFolder": str(dati_vm), "CustomWslDistroDir": str(dati_wsl),
+                                         "WslEngineEnabled": True}, dati_wsl),
+                ("settings.json", {"dataFolder": str(dati_vm), "customWslDistroDir": str(dati_wsl),
+                                   "wslEngineEnabled": True}, dati_wsl),
+                ("settings.json", {"dataFolder": str(dati_vm), "customWslDistroDir": str(dati_wsl),
+                                   "wslEngineEnabled": False}, dati_vm),
+                ("settings-store.json", {"DataFolder": str(dati_vm), "CustomWslDistroDir": str(dati_wsl)},
+                 None),
+            ]
             with (mock.patch.object(doctor.sys, "platform", "win32"),
                   mock.patch.dict(doctor.os.environ, {"APPDATA": temp, "LOCALAPPDATA": temp})):
-                self.assertEqual(doctor.cartella_dati_docker_desktop(), esterno)
+                for nome, valori, atteso in casi:
+                    with self.subTest(file=nome, impostazioni=valori):
+                        impostazioni = cartella_impostazioni / nome
+                        impostazioni.write_text(json.dumps(valori), encoding="utf-8")
+                        try:
+                            self.assertEqual(doctor.cartella_dati_docker_desktop(), atteso)
+                        finally:
+                            impostazioni.unlink()
+
+    def test_wsl_senza_percorso_personalizzato_cerca_solo_il_disco_wsl(self):
+        with TemporaryDirectory() as temp:
+            radice = Path(temp)
+            disco_vm = radice / "Docker/vm-data/DockerDesktop.vhdx"
+            disco_vm.parent.mkdir(parents=True)
+            disco_vm.touch()
+            impostazioni = radice / "Docker/settings-store.json"
+            impostazioni.write_text(json.dumps({"DataFolder": str(disco_vm.parent), "WslEngineEnabled": True}),
+                                    encoding="utf-8")
+            with (mock.patch.object(doctor.sys, "platform", "win32"),
+                  mock.patch.dict(doctor.os.environ, {"APPDATA": temp, "LOCALAPPDATA": temp, "PROGRAMDATA": temp})):
+                self.assertIsNone(doctor.cartella_dati_docker_desktop())
+                disco_wsl = radice / "Docker/wsl/disk/docker_data.vhdx"
+                disco_wsl.parent.mkdir(parents=True)
+                disco_wsl.touch()
+                self.assertEqual(doctor.cartella_dati_docker_desktop(), disco_wsl.parent.resolve())
 
     def test_il_motore_nativo_misura_la_sua_cartella_dati(self):
         with TemporaryDirectory() as temp:
