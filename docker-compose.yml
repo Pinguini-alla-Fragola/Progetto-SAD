@@ -1,5 +1,8 @@
 # Stack di esercizio: nessun profilo demo e nessun account di prova.
 # Demo locale con account di prova: docker compose -f docker-compose.yml -f docker-compose.demo.yml up --build
+# La Rendicontazione gira nel container picus-rendicontazione, con un database proprio (rendicontazione, nello stesso
+# PostgreSQL) e RabbitMQ (picus-broker) per gli eventi. Il profilo osservabilita aggiunge Grafana con tracce, log e
+# metriche: COMPOSE_PROFILES=osservabilita in .env.
 services:
   picus-db:
     image: postgres:17@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9
@@ -7,6 +10,11 @@ services:
       POSTGRES_DB: picus
       POSTGRES_USER: picus
       POSTGRES_PASSWORD: "${PICUS_DB_PASSWORD:?Imposta PICUS_DB_PASSWORD nel file .env}"
+      # Password del ruolo rendicontazione, proprietario del database del servizio: lo script qui sotto crea ruolo e
+      # database al primo avvio di un volume vuoto. Su un volume esistente, e dopo un cambio di password, si rilancia a
+      # mano (nella demo lo fa picus-db-credenziali a ogni avvio):
+      # docker compose exec -T picus-db sh < scripts/db/crea-database-rendicontazione.sh
+      RENDICONTAZIONE_DB_PASSWORD: "${RENDICONTAZIONE_DB_PASSWORD:?Imposta RENDICONTAZIONE_DB_PASSWORD nel file .env}"
     healthcheck:
       test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "picus", "-d", "picus"]
       interval: 3s
@@ -14,11 +22,15 @@ services:
       retries: 20
     volumes:
       - picus-dati:/var/lib/postgresql/data
+      - ./scripts/db/crea-database-rendicontazione.sh:/docker-entrypoint-initdb.d/20-rendicontazione.sh:ro
     # Riparte dopo un riavvio dell'host; all'arresto PostgreSQL ha il tempo di chiudere con un checkpoint.
     restart: unless-stopped
     stop_grace_period: 60s
     security_opt:
       - no-new-privileges:true
+    networks:
+      - default
+      - rendicontazione
 
   picus-webapp:
     build: .
@@ -77,9 +89,109 @@ services:
       PICUS_OSCURAMENTO_CHIAVE_IMPRONTE:
       # Indirizzo pubblico della pagina di stato (servizio indipendente) per il link nella pagina di accesso.
       PICUS_STATO_URL:
+      # Eventi verso la Rendicontazione: l'outbox di PICUS li pubblica su RabbitMQ. Se il broker è fermo restano nel
+      # database e partono alla ripartenza; per questo la webapp non dipende dal broker per avviarsi.
+      PICUS_BROKER_URL: "amqp://${PICUS_BROKER_UTENTE:-picus}:${PICUS_BROKER_PASSWORD:?Imposta PICUS_BROKER_PASSWORD nel file .env}@picus-broker:5672/picus"
+      # Chiave privata Ed25519 (PEM PKCS#8) con cui PICUS firma i token verso il servizio, e chiave pubblica del
+      # servizio per le sue chiamate a /interno/**. Vuote: chiavi effimere solo per sviluppo, con un avviso nel log.
+      PICUS_CHIAVE_INTERNA:
+      PICUS_RENDICONTAZIONE_CHIAVE_PUBBLICA:
+      PICUS_RENDICONTAZIONE_URL: http://picus-rendicontazione:8081
+      # false: la Rendicontazione risponde ancora dal codice locale di PICUS; true: le API /api/monitoraggio/** vanno
+      # al servizio. Si cambia solo con le scritture sospese (docs della Rendicontazione).
+      PICUS_RENDICONTAZIONE_REMOTA: "${PICUS_RENDICONTAZIONE_REMOTA:-false}"
     networks:
       - default
       - oscuramento
+      - rendicontazione
+
+  # Rendicontazione (monitoraggio trimestrale) come servizio a sé: database rendicontazione nello stesso PostgreSQL,
+  # eventi da e verso PICUS su RabbitMQ, identità dell'utente nel token firmato da PICUS. Raggiunge solo la rete
+  # interna: nessuna porta sull'host e nessuna uscita verso internet.
+  picus-rendicontazione:
+    build:
+      context: .
+      dockerfile: rendicontazione/Dockerfile
+    restart: unless-stopped
+    stop_grace_period: 40s
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+    # Solo il database: senza broker il servizio parte lo stesso, serve letture ed export e tiene gli eventi in outbox.
+    depends_on:
+      picus-db:
+        condition: service_healthy
+    environment:
+      JAVA_TOOL_OPTIONS: "-XX:MaxRAMPercentage=75"
+      RENDICONTAZIONE_DB_URL: jdbc:postgresql://picus-db:5432/rendicontazione
+      RENDICONTAZIONE_DB_USER: rendicontazione
+      RENDICONTAZIONE_DB_PASSWORD: "${RENDICONTAZIONE_DB_PASSWORD:?Imposta RENDICONTAZIONE_DB_PASSWORD nel file .env}"
+      RENDICONTAZIONE_BROKER_URL: "amqp://${PICUS_BROKER_UTENTE:-picus}:${PICUS_BROKER_PASSWORD:?Imposta PICUS_BROKER_PASSWORD nel file .env}@picus-broker:5672/picus"
+      # JWKS e API /interno/** di PICUS.
+      RENDICONTAZIONE_PICUS_URL: http://picus-webapp:8080
+      # Chiave privata Ed25519 (PEM PKCS#8) dei token che il servizio presenta a PICUS. Vuota: chiave effimera, solo
+      # per sviluppo.
+      RENDICONTAZIONE_CHIAVE:
+      # Collettore OpenTelemetry (OTLP su HTTP): vuoto, nessuna traccia esportata. Con il profilo osservabilita
+      # impostare RENDICONTAZIONE_OTLP_URL=http://picus-osservabilita:4318 in .env.
+      RENDICONTAZIONE_OTLP_URL: "${RENDICONTAZIONE_OTLP_URL:-}"
+    networks:
+      - rendicontazione
+
+  # RabbitMQ per gli eventi tra PICUS e Rendicontazione. Il nome host resta fisso: RabbitMQ conserva code e messaggi
+  # in una cartella che dipende dal nome del nodo, e con un nome casuale li perderebbe a ogni ricreazione.
+  picus-broker:
+    image: rabbitmq:4-management-alpine@sha256:e9c134e8b52728c318298028ece105cee663df795de370155869843fcdd04a1a
+    hostname: picus-broker
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+    environment:
+      RABBITMQ_DEFAULT_USER: "${PICUS_BROKER_UTENTE:-picus}"
+      RABBITMQ_DEFAULT_PASS: "${PICUS_BROKER_PASSWORD:?Imposta PICUS_BROKER_PASSWORD nel file .env}"
+      RABBITMQ_DEFAULT_VHOST: picus
+      # RabbitMQ calcola la soglia di memoria sulla RAM dell'host, non sul limite del container: senza questo valore
+      # verrebbe ucciso dal kernel prima di rallentare i produttori. Con 256 MiB la soglia (60%) è intorno ai 150 MiB.
+      RABBITMQ_SERVER_ADDITIONAL_ERL_ARGS: "-rabbit total_memory_available_override_value 268435456"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 10s
+      start_period: 30s
+      retries: 6
+    volumes:
+      - picus-broker-dati:/var/lib/rabbitmq
+    # Console di gestione solo in locale (o con un tunnel SSH): http://127.0.0.1:15672
+    ports:
+      - "127.0.0.1:15672:15672"
+    # Anche su default: una rete solo interna non pubblica porte sull'host.
+    networks:
+      - default
+      - rendicontazione
+
+  # Grafana con Tempo, Loki e Prometheus (OpenTelemetry) per seguire una richiesta da PICUS al servizio e al broker.
+  # Solo per sviluppo e prove: COMPOSE_PROFILES=osservabilita, poi http://127.0.0.1:3000
+  picus-osservabilita:
+    profiles: [osservabilita]
+    image: grafana/otel-lgtm:0.43.0@sha256:6e5adca86c16a083ab3b0b64a2b023e0edf2ab4aafd2135482fabc2e0e443de2
+    security_opt:
+      - no-new-privileges:true
+    ports:
+      - "127.0.0.1:3000:3000"
+    networks:
+      - default
+      - rendicontazione
 
   # RizzoPII (#257) dal sorgente pubblicato, al commit fissato qui sotto, con oscuramento/Dockerfile che aggiorna
   # i pacchetti della base: la build scarica il modello una volta sola, poi il container lavora senza rete
@@ -112,6 +224,10 @@ networks:
   # Rete senza uscita verso internet: le descrizioni restano tra picus-webapp e picus-oscuramento.
   oscuramento:
     internal: true
+  # Rete senza uscita verso internet tra PICUS, il servizio di Rendicontazione, il database e il broker.
+  rendicontazione:
+    internal: true
 
 volumes:
   picus-dati:
+  picus-broker-dati:
