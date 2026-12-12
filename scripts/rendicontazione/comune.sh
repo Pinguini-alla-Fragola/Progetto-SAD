@@ -35,7 +35,8 @@ SQL
 }
 
 # Senza --scritture-sospese lo script non parte: chi lo lancia conferma di aver sospeso le scritture del
-# monitoraggio. La funzione uso() è dello script che include questo file.
+# monitoraggio. Le funzioni uso() e, se ha opzioni sue, opzione_dello_script() sono dello script che include questo
+# file: opzione_dello_script riceve un argomento e restituisce 1 se non lo conosce.
 leggi_argomenti() {
     local sospese=no
     while [ $# -gt 0 ]; do
@@ -46,9 +47,11 @@ leggi_argomenti() {
                 exit 0
                 ;;
             *)
-                echo "Argomento sconosciuto: $1" >&2
-                uso >&2
-                exit 2
+                if ! declare -F opzione_dello_script > /dev/null || ! opzione_dello_script "$1"; then
+                    echo "Argomento sconosciuto: $1" >&2
+                    uso >&2
+                    exit 2
+                fi
                 ;;
         esac
         shift

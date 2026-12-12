@@ -2,13 +2,15 @@
 # Copia le schede del monitoraggio trimestrale e le finestre di rettifica da PICUS al servizio della
 # rendicontazione: in una sola transazione sul database del servizio il contenuto di schede e finestre_rettifica
 # diventa quello di monitoraggio_schede e monitoraggio_finestre_rettifica, e completezza_trimestri riparte
-# dall'ultimo passaggio di trimestre annunciato da PICUS. Poi confronta i due database.
+# dall'ultimo passaggio di trimestre annunciato da PICUS. Poi confronta i due database e aspetta che il servizio
+# verifichi i trimestri rimasti da verificare.
 # Si può rilanciare: ogni esecuzione riporta il servizio allo stato di PICUS. Opzioni: copia-dati.sh --help.
 set -euo pipefail
 
 uso() {
     cat <<'TESTO'
 Uso: PICUS_DB_URI=... RENDICONTAZIONE_DB_URI=... scripts/rendicontazione/copia-dati.sh --scritture-sospese
+       [--attesa-verifica=SECONDI]
 
 Copia schede e finestre di rettifica del monitoraggio da PICUS al servizio della rendicontazione. Il contenuto
 delle tabelle schede e finestre_rettifica del servizio viene sostituito, in una sola transazione, con quello di
@@ -17,12 +19,17 @@ riparte dall'ultimo stato noto a PICUS, per ogni trimestre con schede o con avvi
   - progressivo: il più alto fra gli avvisi SCHEDE_TRIMESTRE_COMPLETE e SCHEDE_TRIMESTRE_RIAPERTO del trimestre
     (0 senza avvisi; quelli registrati prima del servizio valgono 1), così il primo passaggio che il servizio
     annuncia ha un progressivo che PICUS non ha ancora visto;
-  - attesi, ricevuti e stato come li calcola il servizio: attesi gli operatori attivi in PICUS più chi ha già
-    inviato, ricevuti chi ha inviato, COMPLETO se mancano zero schede; verificato_il è l'istante della copia.
-Se lo stato non corrisponde all'ultimo passaggio annunciato (per esempio un trimestre annunciato completo con un
-operatore attivato dopo), la prima verifica del servizio annuncia il passaggio con il progressivo successivo. Alla
-fine il numero di righe e l'md5 delle righe di ogni tabella devono coincidere sui due database, altrimenti lo
-script termina con errore. Rilanciarlo dà lo stesso risultato.
+  - attesi e ricevuti come li calcola il servizio: attesi gli operatori attivi in PICUS più chi ha già inviato,
+    ricevuti chi ha inviato;
+  - stato: COMPLETO, con verificato_il all'istante della copia, solo se mancano zero schede e l'ultimo passaggio
+    annunciato da PICUS è un completamento (progressivo dispari). Ogni altro trimestre resta IN_ATTESA_DI_VERIFICA,
+    senza verificato_il: il lavoro periodico del servizio lo rivaluta al primo giro con gli operatori attivi di
+    Utenze e annuncia il passaggio mancante con il progressivo successivo (per esempio un trimestre annunciato
+    completo, con un operatore attivato dopo, si riapre con il progressivo 2).
+Il numero di righe e l'md5 delle righe di ogni tabella devono coincidere sui due database, altrimenti lo script
+termina con errore. Poi lo script aspetta che il servizio non abbia più trimestri in attesa di verifica: le
+scritture si riattivano solo dopo, così il primo invio trova già annunciato il passaggio mancante. Rilanciarlo dà
+lo stesso risultato.
 
 Variabili d'ambiente (URI libpq, per esempio postgresql://utente@host:5432/picus; la password può stare in
 ~/.pgpass invece che nell'URI):
@@ -34,8 +41,28 @@ Opzioni:
                        con picus.rendicontazione.scritture-sospese=true (variabile d'ambiente
                        PICUS_RENDICONTAZIONE_SCRITTURE_SOSPESE=true): così POST e PUT su /api/monitoraggio/**
                        rispondono 503 su entrambi i percorsi, in PICUS e verso il servizio.
+  --attesa-verifica=SECONDI
+                       quanto aspettare la verifica del servizio, che gira ogni minuto (predefinito 180); 0 non
+                       aspetta. Se allo scadere restano trimestri in attesa, lo script termina con errore: il servizio
+                       deve girare e Utenze rispondere.
   -h, --help           mostra questo testo
 TESTO
+}
+
+ATTESA_VERIFICA=180
+
+# Opzioni di questo script, lette da leggi_argomenti di comune.sh.
+opzione_dello_script() {
+    case $1 in
+        --attesa-verifica=*)
+            ATTESA_VERIFICA=${1#*=}
+            if ! [[ $ATTESA_VERIFICA =~ ^[0-9]+$ ]]; then
+                echo "--attesa-verifica vuole un numero di secondi: $1" >&2
+                exit 2
+            fi
+            ;;
+        *) return 1 ;;
+    esac
 }
 
 cartella=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
@@ -92,19 +119,24 @@ delete from schede;
 insert into schede (:colonne_schede) select :colonne_schede from arrivo_schede;
 delete from finestre_rettifica;
 insert into finestre_rettifica (:colonne_finestre) select :colonne_finestre from arrivo_finestre;
--- Come Completezza.verificata del servizio: completo se ci sono attesi e tutti hanno inviato.
+-- Come Completezza.verificata del servizio: completo se ci sono attesi e tutti hanno inviato. È confermato solo il
+-- completamento già annunciato da PICUS (progressivo dispari); ogni altro trimestre resta in attesa di verifica,
+-- con il progressivo di PICUS, e il lavoro periodico del servizio lo rivaluta.
 delete from completezza_trimestri;
 insert into completezza_trimestri (anno, trimestre, stato, attesi, ricevuti, progressivo, verificato_il)
-select anno, trimestre, case when attesi > 0 and ricevuti = attesi then 'COMPLETO' else 'INCOMPLETO' end,
-       attesi, ricevuti, progressivo, now()
-  from arrivo_completezza;
+select anno, trimestre, case when annunciato then 'COMPLETO' else 'IN_ATTESA_DI_VERIFICA' end,
+       attesi, ricevuti, progressivo, case when annunciato then now() end
+  from (select *, attesi > 0 and ricevuti = attesi and progressivo % 2 = 1 as annunciato
+          from arrivo_completezza) c;
 select count(*) as schede from arrivo_schede \gset
 select count(*) as finestre from arrivo_finestre \gset
 select count(*) as trimestri from arrivo_completezza \gset
+select count(*) as da_verificare from completezza_trimestri where stato = 'IN_ATTESA_DI_VERIFICA' \gset
 commit;
 \echo '  schede copiate:' :schede
 \echo '  finestre di rettifica copiate:' :finestre
 \echo '  trimestri con la completezza di PICUS:' :trimestri
+\echo '  trimestri da verificare dal servizio:' :da_verificare
 SQL
 }
 
@@ -134,10 +166,40 @@ if ! flusso_copia | psql_su "$RENDICONTAZIONE_DB_URI" --file=- \
     exit 1
 fi
 
+trimestri_in_attesa() {
+    psql_su "$RENDICONTAZIONE_DB_URI" --tuples-only --no-align \
+        --command="select count(*) from completezza_trimestri where stato = 'IN_ATTESA_DI_VERIFICA'"
+}
+
+# Il lavoro periodico del servizio verifica ogni minuto i trimestri in attesa. Finché ne restano, un invio
+# potrebbe completare un trimestre prima che il servizio annunci il passaggio mancante: le scritture si
+# riattivano solo dopo.
+attendi_verifica() {
+    local in_attesa scadenza=$((SECONDS + ATTESA_VERIFICA))
+    in_attesa=$(trimestri_in_attesa) || exit 1
+    if [ "$in_attesa" -gt 0 ] && [ "$ATTESA_VERIFICA" -eq 0 ]; then
+        echo "Trimestri in attesa della verifica del servizio: $in_attesa. Attesa saltata: riattiva le scritture" \
+            "solo quando il servizio li ha verificati."
+        return
+    fi
+    while [ "$in_attesa" -gt 0 ] && [ "$SECONDS" -lt "$scadenza" ]; do
+        sleep 2
+        in_attesa=$(trimestri_in_attesa) || exit 1
+    done
+    if [ "$in_attesa" -gt 0 ]; then
+        echo "Dopo $ATTESA_VERIFICA secondi i trimestri in attesa della verifica del servizio sono ancora" \
+            "$in_attesa: il servizio deve girare e Utenze rispondere. Non riattivare le scritture; rilancia lo" \
+            "script." >&2
+        exit 1
+    fi
+    echo "Nessun trimestre in attesa della verifica del servizio: i passaggi da annunciare sono nell'outbox."
+}
+
 verifica_dati
 verifica_completezza
 if [ "$DATI_DIVERSI" -ne 0 ]; then
     echo "Verifica non superata: i dati del servizio non coincidono con quelli di PICUS." >&2
     exit 1
 fi
+attendi_verifica
 echo "Copia completata e verificata."
