@@ -117,10 +117,12 @@ class ConsegnaAvvisiEmail {
     /**
      * Tratta un lotto di avvisi riservati: chi non ha più un account attivo non riceve l'avviso. Prima della
      * spedizione ogni avviso riceve, se si può misurare, il codice dell'immagine (#262). Gli avvisi senza immagine
-     * partono insieme su una sola connessione; quelli con l'immagine partono uno alla volta, ciascuno subito dopo aver
-     * ricontrollato interruttore, consenso e codice, così una revoca o uno spegnimento arrivati durante il lotto
-     * tolgono l'immagine ai messaggi non ancora passati al server di posta. Un avviso spedito con l'immagine conta come
-     * invio misurato prima che se ne registri l'esito, così un nuovo tentativo dopo un arresto non lo conta due volte.
+     * partono insieme su una sola connessione; quelli con l'immagine partono dopo, uno alla volta, ciascuno subito dopo
+     * aver ricontrollato interruttore, consenso e codice e riletto il recapito dell'account: una revoca o uno
+     * spegnimento arrivati durante il lotto tolgono l'immagine ai messaggi non ancora passati al server di posta, un
+     * indirizzo cambiato vale già per questi messaggi e un account non più attivo non li riceve. Un avviso spedito con
+     * l'immagine conta come invio misurato prima che se ne registri l'esito, così un nuovo tentativo dopo un arresto
+     * non lo conta due volte.
      *
      * @return falso se il server di posta ha rifiutato qualche avviso o non ha risposto
      */
@@ -145,15 +147,23 @@ class ConsegnaAvvisiEmail {
 
     /**
      * Spedisce da solo un avviso con il codice dell'immagine, che resta solo se vale ancora al passaggio al server di
-     * posta; altrimenti l'avviso parte senza immagine.
+     * posta; altrimenti l'avviso parte senza immagine. Il recapito si rilegge subito prima del passaggio, perché il
+     * lotto può essere partito prima di un cambio di indirizzo o di una revoca dell'account: senza un account attivo
+     * l'avviso non parte.
      *
      * @return falso se il server di posta ha rifiutato l'avviso o non ha risposto
      */
     private boolean spedisciMisurata(Spedizione misurata) {
         AvvisoPrenotato avviso = misurata.avviso();
         String codice = misurata.codiceApertura().orElseThrow();
-        Spedizione daSpedire = ancoraMisurabile(avviso, codice) ? misurata
-                : new Spedizione(misurata.destinatario(), avviso);
+        boolean conImmagine = ancoraMisurabile(avviso, codice);
+        Optional<Recapito> recapito = recapiti.recapitoAttivo(avviso.destinatarioId());
+        if (recapito.isEmpty()) {
+            registra(avviso, EsitoAvvisoEmail.definitivo(StatoAvvisoEmail.DESTINATARIO_NON_ATTIVO));
+            return true;
+        }
+        Spedizione daSpedire = conImmagine ? new Spedizione(recapito.get(), avviso, misurata.codiceApertura())
+                : new Spedizione(recapito.get(), avviso);
         Instant consegna = clock.instant();
         List<EsitoSpedizione> esiti = posta.spedisci(List.of(daSpedire));
         if (esiti.getFirst() == EsitoSpedizione.INVIATA && daSpedire.codiceApertura().isPresent()) {
