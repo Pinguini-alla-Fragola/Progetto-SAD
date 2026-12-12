@@ -9,6 +9,7 @@ import java.nio.charset.StandardCharsets;
 import java.sql.Date;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -50,8 +51,9 @@ import it.unina.picus.utenze.api.UtenzeApi.TipoErogatore;
 Misurazione delle aperture via HTTP (#262, #322, #323), nello stesso contesto della suite degli avvisi email (#261):
 posta di prova al posto del server SMTP e orologio di prova. L'interruttore del Banco nasce acceso e l'immagine, uguale
 per tutti i destinatari dello stesso invio, finisce solo nella parte HTML degli avvisi di chi non si è escluso dal
-profilo; si carica senza sessione, risponde sempre con la stessa immagine e conta ogni caricamento. Impostazione e
-riepilogo sono del solo Banco; il riepilogo dà subito i totali, ma solo degli invii con almeno 10 email.
+profilo, e solo negli invii con almeno 10 destinatari misurabili; si carica senza sessione, risponde sempre con la
+stessa immagine e conta ogni caricamento. Impostazione e riepilogo sono del solo Banco; il riepilogo dà subito i
+totali, ma solo degli invii con almeno 10 email.
 */
 @Tag("issue-322")
 @Tag("issue-323")
@@ -110,9 +112,13 @@ class MisurazioneApertureBlackBoxTest extends BlackBoxPostgresTest {
         Account escluso = scenario.optRichiedente();
         Account operatore = scenario.operatore(TipoErogatore.INTERNO_BANCO);
         escludi(escluso);
+        List<Account> gruppo = new ArrayList<>(List.of(opt, escluso, operatore));
+        for (int i = 2; i < RegoleAperture.SOGLIA_EMAIL; i++) {
+            gruppo.add(scenario.optRichiedente());
+        }
 
-        UUID id = invia(banco, List.of(opt, escluso, operatore));
-        attendiInviati(banco, id, 3);
+        UUID id = invia(banco, gruppo);
+        attendiInviati(banco, id, gruppo.size());
 
         Email misurata = unica(opt);
         String html = html(misurata);
@@ -136,11 +142,35 @@ class MisurazioneApertureBlackBoxTest extends BlackBoxPostgresTest {
             assertThat(pixel.getHeader("Cache-Control")).isEqualTo("no-store");
             assertThat(new String(pixel.getContentAsByteArray(), StandardCharsets.ISO_8859_1)).startsWith("GIF89a");
         }
-        assertThat(conteggi(codice)).as("invii con immagine e caricamenti, anche ripetuti").containsExactly(2, 3);
+        assertThat(conteggi(codice)).as("invii con immagine e caricamenti, anche ripetuti")
+                .containsExactly(RegoleAperture.SOGLIA_EMAIL, 3);
 
-        Map<String, Object> gruppo = gruppo(json(api(banco, get(RIEPILOGO)), 200), meseCorrente, "COMUNICAZIONE");
-        assertThat(gruppo).containsEntry("stato", "DATI_INSUFFICIENTI").doesNotContainKeys("invii", "aperture",
-                "definitivoDal");
+        Map<String, Object> mese = gruppo(json(api(banco, get(RIEPILOGO)), 200), meseCorrente, "COMUNICAZIONE");
+        assertThat(mese).containsEntry("stato", "DISPONIBILE").doesNotContainKey("definitivoDal");
+        assertThat((Integer) mese.get("invii")).isGreaterThanOrEqualTo(RegoleAperture.SOGLIA_EMAIL);
+        assertThat((Integer) mese.get("aperture")).isGreaterThanOrEqualTo(3);
+    }
+
+    @Test
+    @DisplayName("Un invio con meno di 10 destinatari misurabili parte senza immagine e non conta nulla")
+    void invioSottoSoglia() throws Exception {
+        Account banco = scenario.banco();
+        Account opt = scenario.optRichiedente();
+        Account operatore = scenario.operatore(TipoErogatore.INTERNO_BANCO);
+
+        UUID id = invia(banco, List.of(opt, operatore));
+        attendiInviati(banco, id, 2);
+
+        for (Account destinatario : List.of(opt, operatore)) {
+            assertThat(String.join("\n", unica(destinatario).testi())).doesNotContain("/email/aperture/",
+                    "preferenze-email");
+        }
+        assertThat(jdbc.queryForMap("""
+                select codice, invii from comunicazioni_aperture_campagne
+                 where campagna_id = (select distinct campagna_id from comunicazioni_avvisi_email
+                                       where comunicazione_id = ?)
+                """, id)).as("campagna senza codice e senza invii contati").containsEntry("codice", null)
+                .containsEntry("invii", 0);
     }
 
     @Test

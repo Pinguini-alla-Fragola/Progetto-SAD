@@ -120,10 +120,10 @@ class ConsegnaAvvisiEmailTest {
         ordine.verify(posta).spedisci(List.of(new Spedizione(recapito, semplice)));
         ordine.verify(aperture).preparaPassaggio(misurato, "codice-misurato");
         ordine.verify(posta).spedisci(List.of(new Spedizione(recapito, misurato, Optional.of("codice-misurato"))));
-        ordine.verify(aperture).riuscito(misurato);
+        ordine.verify(aperture).riuscito(misurato, PASSAGGIO);
         ordine.verify(aperture).preparaPassaggio(revocato, "codice-revocato");
         ordine.verify(posta).spedisci(List.of(new Spedizione(recapito, revocato)));
-        verify(aperture, never()).riuscito(revocato);
+        verify(aperture, never()).riuscito(eq(revocato), any());
         verify(coda, times(3)).registraEsito(any(), any(), any());
     }
 
@@ -146,7 +146,7 @@ class ConsegnaAvvisiEmailTest {
 
         assertThat(consegna.consegna(List.of(errore, rifiutato))).as("la posta ha rifiutato un avviso").isFalse();
 
-        verify(aperture, never()).riuscito(any());
+        verify(aperture, never()).riuscito(any(), any());
         verify(coda, times(2)).registraEsito(any(), any(), any());
     }
 
@@ -173,8 +173,8 @@ class ConsegnaAvvisiEmailTest {
         verify(posta).spedisci(List.of(new Spedizione(recapito, semplice)));
         verify(posta).spedisci(List.of(new Spedizione(nuovo, cambiato, Optional.of("codice-cambiato"))));
         verify(posta, times(2)).spedisci(any());
-        verify(aperture).riuscito(cambiato);
-        verify(aperture, never()).riuscito(revocato);
+        verify(aperture).riuscito(cambiato, PASSAGGIO);
+        verify(aperture, never()).riuscito(eq(revocato), any());
         verify(coda).registraEsito(eq(revocato),
                 eq(EsitoAvvisoEmail.definitivo(StatoAvvisoEmail.DESTINATARIO_NON_ATTIVO)), any());
     }

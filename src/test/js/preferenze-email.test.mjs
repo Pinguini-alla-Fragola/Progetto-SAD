@@ -13,7 +13,7 @@ import { collegaPreferenzeEmail, CONSENSO_REGISTRATO, descriviConsenso, descrivi
 const CONSENSI = '/api/account/consensi';
 const SCELTA = '/api/account/consensi/misurazione';
 const IN_VIGORE = 'prova-2026-12-12-2';
-const ESCLUSA = '2026-12-12T08:00:00Z';
+const SCELTA_IL = '2026-12-12T08:00:00Z';
 
 const nodo = (tag, id, campi = {}) => Object.assign(new NodoFinto(tag, { id }), campi);
 
@@ -93,11 +93,11 @@ function paginaProfilo(t, server) {
     };
 }
 
-test('descrive la misurazione: attiva senza scelte, riattivata o esclusa', () => {
+test('descrive la misurazione in modo neutro: attiva o esclusa, con la data dell’ultima scelta', () => {
     assert.deepEqual(descriviConsenso({ attiva: true, sceltaIl: null }), { testo: 'Attiva', tono: 'ok' });
-    assert.deepEqual(descriviConsenso({ attiva: true, sceltaIl: ESCLUSA }),
-        { testo: 'Attiva, riattivata il 12 dic 2026, 09:00', tono: 'ok' });
-    assert.deepEqual(descriviConsenso({ attiva: false, sceltaIl: ESCLUSA }),
+    assert.deepEqual(descriviConsenso({ attiva: true, sceltaIl: SCELTA_IL }),
+        { testo: 'Attiva dal 12 dic 2026, 09:00', tono: 'ok' }, 'casella lasciata spuntata o riattivazione');
+    assert.deepEqual(descriviConsenso({ attiva: false, sceltaIl: SCELTA_IL }),
         { testo: 'Esclusa dal 12 dic 2026, 09:00', tono: '' });
     assert.deepEqual(descriviConsenso({ attiva: false, sceltaIl: null }), { testo: 'Esclusa', tono: '' });
 });
@@ -125,8 +125,17 @@ test('legge le scelte: senza scelte interruttore acceso, Termini accettati accan
         'Termini e condizioni accettati il 12 dic 2026, 09:00, versione prova-2026-12-12-2.');
 });
 
+test('dopo l’attivazione con la casella spuntata il profilo dice «Attiva» con la data, non «riattivata»', async t => {
+    const pagina = paginaProfilo(t, serverConsensi({ attiva: true, sceltaIl: SCELTA_IL }));
+    await pagina.avvia();
+
+    assert.equal(pagina.leva.getAttribute('aria-checked'), 'true');
+    assert.equal(pagina.stato.textContent, 'Attiva dal 12 dic 2026, 09:00');
+    assert.equal(pagina.esito.textContent, '', '«Misurazione riattivata» solo dopo l’azione');
+});
+
 test('riattivare la misurazione non chiede conferma', async t => {
-    const pagina = paginaProfilo(t, serverConsensi({ attiva: false, sceltaIl: ESCLUSA }));
+    const pagina = paginaProfilo(t, serverConsensi({ attiva: false, sceltaIl: SCELTA_IL }));
     await pagina.avvia();
     assert.equal(pagina.leva.getAttribute('aria-checked'), 'false');
 
@@ -136,7 +145,7 @@ test('riattivare la misurazione non chiede conferma', async t => {
     assert.deepEqual(pagina.put(), [{ metodo: 'PUT', url: SCELTA, corpo: { consenso: true, versione: IN_VIGORE } }]);
     assert.equal(pagina.leva.getAttribute('aria-checked'), 'true');
     assert.equal(pagina.leva.getAttribute('aria-busy'), null);
-    assert.equal(pagina.stato.textContent, 'Attiva, riattivata il 12 dic 2026, 11:30');
+    assert.equal(pagina.stato.textContent, 'Attiva dal 12 dic 2026, 11:30');
     assert.equal(pagina.esito.textContent, CONSENSO_REGISTRATO);
     assert.match(CONSENSO_REGISTRATO,
         /^Misurazione riattivata\. .*comunicazioni e promemoria del Banco.*se il Banco ha attivato/,
@@ -144,7 +153,7 @@ test('riattivare la misurazione non chiede conferma', async t => {
 });
 
 test('informativa cambiata dopo la lettura: la riattivazione non passa, rilegge e chiede di rileggerla', async t => {
-    const server = serverConsensi({ attiva: false, sceltaIl: ESCLUSA });
+    const server = serverConsensi({ attiva: false, sceltaIl: SCELTA_IL });
     const pagina = paginaProfilo(t, server);
     await pagina.avvia();
     server.stato.misurazione.versioneInVigore = 'prova-2027-01-10';
