@@ -1,7 +1,8 @@
 /*
  * La firma «Designed by PinguiniAllaFragola» sta in fondo al menu laterale ed è un collegamento esterno, senza hash:
  * gli script del menu (navigazione.js, avvio-menu.js, prima-vista.js) la saltano e non la trattano come una sezione.
- * avvio-menu.js e prima-vista.js sono script classici: girano in vm con un documento finto.
+ * avvio-menu.js e prima-vista.js sono script classici: girano in vm con un documento finto, col percorso del file
+ * come nome perché la copertura li conti.
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -14,8 +15,23 @@ import { sostituisciGlobali } from './supporto/ambiente.mjs';
 import { VOCI_MENU, collegaNavigazioneSezioni } from '../../main/resources/static/js/navigazione.js';
 
 const RADICE = fileURLToPath(new URL('../../main/resources/static/js/', import.meta.url));
-const AVVIO_MENU = fs.readFileSync(path.join(RADICE, 'avvio-menu.js'), 'utf8');
-const PRIMA_VISTA = fs.readFileSync(path.join(RADICE, 'prima-vista.js'), 'utf8');
+const AVVIO_MENU = path.join(RADICE, 'avvio-menu.js');
+const PRIMA_VISTA = path.join(RADICE, 'prima-vista.js');
+
+/** Esegue uno script classico nel contesto dato, col suo percorso come nome del file. */
+const esegui = (file, contesto) => vm.runInNewContext(fs.readFileSync(file, 'utf8'), contesto, { filename: file });
+
+/** avvio-menu.js con l'indirizzo che ha il frammento dato, su schermo largo e senza preferenze salvate. */
+const avviaMenu = (documento, hash) => esegui(AVVIO_MENU, {
+    document: documento,
+    location: { hash },
+    matchMedia: () => ({ matches: false }),
+    localStorage: { getItem: () => null }
+});
+
+/** prima-vista.js con l'indirizzo senza parametri. */
+const mostraPrimaVista = documento =>
+    esegui(PRIMA_VISTA, { document: documento, location: { search: '' }, URLSearchParams });
 
 const SEZIONI = [['panoramica', 'Panoramica'], ['richieste', 'Richieste'], ['comunicazioni', 'Comunicazioni']];
 
@@ -78,12 +94,7 @@ test('navigazione: senza hash si apre la prima sezione e la firma non diventa ma
 
 test('avvio-menu: senza hash segna la prima sezione, non la firma che ha anch’essa hash vuoto', () => {
     const { documento, voci, firma } = dashboard();
-    vm.runInNewContext(AVVIO_MENU, {
-        document: documento,
-        location: { hash: '' },
-        matchMedia: () => ({ matches: false }),
-        localStorage: { getItem: () => null }
-    });
+    avviaMenu(documento, '');
 
     assert.deepEqual(aperta(voci), [voci[0]]);
     assert.equal(firma.hasAttribute('aria-current'), false);
@@ -95,9 +106,23 @@ test('prima-vista: mostra la sezione segnata senza cercare un pannello per la fi
     voci[2].setAttribute('aria-current', 'location');
     documento.documentElement.classList.add('in-avvio');
 
-    vm.runInNewContext(PRIMA_VISTA, { document: documento, location: { search: '' }, URLSearchParams });
+    mostraPrimaVista(documento);
 
     assert.deepEqual(pannelli.map(pannello => pannello.hidden), [true, true, false]);
     assert.equal(titolo.textContent, 'Comunicazioni');
+    assert.equal(documento.documentElement.classList.contains('in-avvio'), false);
+});
+
+test('avvio con l’hash di un’altra sezione: avvio-menu e prima-vista aprono quella, la firma resta fuori', () => {
+    const { documento, voci, firma, pannelli, titolo } = dashboard();
+    documento.documentElement.classList.add('in-avvio');
+
+    avviaMenu(documento, '#richieste');
+    mostraPrimaVista(documento);
+
+    assert.deepEqual(aperta(voci), [voci[1]]);
+    assert.equal(firma.hasAttribute('aria-current'), false);
+    assert.deepEqual(pannelli.map(pannello => pannello.hidden), [true, false, true]);
+    assert.equal(titolo.textContent, 'Richieste');
     assert.equal(documento.documentElement.classList.contains('in-avvio'), false);
 });
