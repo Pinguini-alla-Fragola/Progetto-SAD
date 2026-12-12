@@ -473,38 +473,44 @@ function confermaInvio(aChi, promemoria) {
     });
 }
 
-async function inviaComunicazione(form, { esito, campi, modello, scelta, elenco, allegati }) {
+/**
+ * Invia il modulo dopo la conferma del Banco. Dal primo controllo all'esito il modulo resta disattivato: l'esame degli
+ * allegati e il dialog sono asincroni, e intanto testo, file e destinatari non cambiano, così parte proprio quello che
+ * il Banco ha confermato. Un secondo invio nel frattempo non apre un altro dialog. Gli errori si mostrano con il modulo
+ * di nuovo attivo, perché il fuoco possa arrivare sul primo campo da correggere.
+ */
+async function inviaComunicazione(form, parti) {
+    const { campi } = parti;
     if (campi.disabled) return;
+    campi.disabled = true;
+    let errori = null;
+    try {
+        errori = await controllaEInvia(form, parti);
+    } finally {
+        campi.disabled = false;
+    }
+    if (errori) mostraErroriForm(form, errori.campi, errori.mappa);
+}
+
+/** {@return gli errori da mostrare sui campi, oppure null se non ce ne sono o se il Banco annulla} */
+async function controllaEInvia(form, { esito, modello, scelta, elenco, allegati }) {
     pulisciErroriForm(form);
     esito.textContent = '';
     const messaggio = modello ? modello.aggiornaMessaggio()
         : { titolo: form.elements.titolo.value, contenuto: form.elements.contenuto.value };
-    if (!messaggio) return;
+    if (!messaggio) return null;
     const files = allegati ? await allegati.elenco() : [];
     const problema = problemaAllegati(files);
-    if (problema) {
-        mostraErroriForm(form, { files: problema });
-        return;
-    }
+    if (problema) return { campi: { files: problema } };
     // Mentre l'elenco si rilegge le scelte di prima non valgono più: si invia solo con l'elenco dell'ultima lettura.
-    if (!scelta.pronta) {
-        mostraErroriForm(form, { gruppo: NON_PRONTO });
-        return;
-    }
+    if (!scelta.pronta) return { campi: { gruppo: NON_PRONTO } };
     const scelti = scelta.selezionati();
-    if (!scelti.length) {
-        mostraErroriForm(form, { gruppo: 'Scegli almeno un destinatario' });
-        return;
-    }
+    if (!scelti.length) return { campi: { gruppo: 'Scegli almeno un destinatario' } };
     const lettura = scelta.lettura;
     const destinatari = destinatariDaInviare(scelti, scelta.elenco.voci);
-    if (!await confermaInvio(aChiVa(destinatari, scelti), Boolean(modello))) return;
-    if (!scelta.attuale(lettura)) {
-        mostraErroriForm(form, { gruppo: NON_PRONTO });
-        return;
-    }
+    if (!await confermaInvio(aChiVa(destinatari, scelti), Boolean(modello))) return null;
+    if (!scelta.attuale(lettura)) return { campi: { gruppo: NON_PRONTO } };
     const corpo = datiModulo(messaggio, destinatari, files, modello ? 'PROMEMORIA' : 'COMUNICAZIONE');
-    campi.disabled = true;
     esito.textContent = 'Invio in corso…';
     try {
         const dati = await api('/api/comunicazioni', { method: 'POST', body: corpo });
@@ -517,12 +523,11 @@ async function inviaComunicazione(form, { esito, campi, modello, scelta, elenco,
             ? 'Comunicazione inviata a 1 destinatario.'
             : 'Comunicazione inviata a ' + dati.destinatari + ' destinatari.';
         elenco.vaiA(0);
+        return null;
     } catch (causa) {
         esito.textContent = descriviErrore(causa);
         // Tipo e gruppo li sceglie l'elenco: i loro errori vanno sui destinatari.
-        mostraErroriForm(form, causa.campi, { destinatariTipo: 'gruppo' });
-    } finally {
-        campi.disabled = false;
+        return { campi: causa.campi, mappa: { destinatariTipo: 'gruppo' } };
     }
 }
 
