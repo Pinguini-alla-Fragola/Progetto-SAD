@@ -31,17 +31,17 @@ public interface ArchivioConsensi {
     Optional<SceltaConsenso> ultima(UUID accountId, TipoConsenso tipo);
 
     /**
-     * Ultima scelta sulla misurazione di un'OPT o di un operatore attivo, letta sotto lock condiviso dell'account fino
-     * al termine della transazione: una revoca dello stesso account aspetta il commit di chi spedisce.
+     * Dice se l'account è un'OPT o un operatore attivo e lo blocca in condivisione fino al termine della transazione:
+     * un'esclusione dello stesso account aspetta il commit di chi spedisce.
      *
      * @param accountId account destinatario
-     * @return la scelta, vuota se l'account non è un'OPT o un operatore attivo o non ha mai scelto
+     * @return {@code true} se l'account è un'OPT o un operatore attivo
      */
-    Optional<SceltaConsenso> misurazioneDiUnDestinatario(UUID accountId);
+    boolean destinatarioAttivoBloccato(UUID accountId);
 
     /**
      * Blocca l'account fino al termine della transazione, prima di cambiare la sua scelta sulla misurazione: una
-     * spedizione che sta leggendo il consenso finisce prima, e la revoca trova le sue immagini.
+     * spedizione che sta leggendo la scelta finisce prima.
      *
      * @param accountId account della sessione
      */

@@ -76,10 +76,10 @@ public final class ModelloEmailLink {
 
     /**
      * Misurazione dell'apertura di un'email (#262), solo nella versione HTML: un'immagine trasparente di un pixel, che
-     * il programma di posta chiede quando mostra le immagini, e una nota con il link alle preferenze dove revocare il
-     * consenso. Il testo semplice resta senza.
+     * il programma di posta chiede quando mostra le immagini, e una nota con il link alle preferenze dove escludersi
+     * dalla misurazione. Il testo semplice resta senza.
      *
-     * @param immagine indirizzo completo dell'immagine, con il codice casuale dell'invio
+     * @param immagine indirizzo completo dell'immagine, con il codice casuale della campagna, uguale per tutti
      * @param preferenze indirizzo completo delle preferenze dell'account
      */
     public record Misurazione(String immagine, String preferenze) {
@@ -219,9 +219,9 @@ public final class ModelloEmailLink {
 
     private static final String NOTA = "<p{{.nota}}>{{nota}}</p>\n";
 
-    private static final String NOTA_MISURAZIONE = "<p{{.nota}}>Hai acconsentito alla misurazione delle aperture: "
-            + "questa email contiene un’immagine invisibile che dice a PICUS se l’hai aperta. Puoi cambiare idea "
-            + "dalle <a href=\"{{preferenze}}\"{{.link}}>preferenze del tuo account</a>.</p>\n";
+    private static final String NOTA_MISURAZIONE = "<p{{.nota}}>Questa email contiene un’immagine invisibile, uguale "
+            + "per tutti i destinatari, che conta in forma anonima quante volte le email di questo invio vengono "
+            + "aperte. Puoi escluderti dalle <a href=\"{{preferenze}}\"{{.link}}>preferenze del tuo account</a>.</p>\n";
 
     private static final String IMMAGINE_MISURAZIONE = "<img src=\"{{immagine}}\" width=\"1\" height=\"1\" alt=\"\" "
             + "style=\"display:block;width:1px;height:1px;border:0;\">\n";
@@ -253,7 +253,7 @@ public final class ModelloEmailLink {
      * @param introduzione frase d'apertura
      * @param dati dati mostrati sopra il pulsante, anche nessuno
      * @param link indirizzo completo del link
-     * @param misurazione immagine e preferenze, solo per chi ha dato il consenso
+     * @param misurazione immagine e preferenze, solo per chi non si è escluso dalla misurazione
      * @return oggetto e corpo dell'email
      */
     public static Contenuto componiMisurata(Testi testi, Introduzione introduzione, List<Dato> dati, String link,

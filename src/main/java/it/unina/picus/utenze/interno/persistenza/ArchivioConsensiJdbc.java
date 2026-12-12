@@ -62,11 +62,11 @@ class ArchivioConsensiJdbc implements ArchivioConsensi {
                 .optional();
     }
 
-    /** Il lock condiviso è sull'account, che la revoca blocca prima di aggiungere la sua scelta. */
+    /** Il lock condiviso è sull'account, che l'esclusione blocca prima di aggiungere la sua scelta. */
     @Override
     @Transactional(propagation = Propagation.MANDATORY)
-    public Optional<SceltaConsenso> misurazioneDiUnDestinatario(UUID accountId) {
-        boolean destinatario = jdbc.sql("""
+    public boolean destinatarioAttivoBloccato(UUID accountId) {
+        return jdbc.sql("""
                 select a.id
                   from utenze_account a
                  where a.id = :account and a.stato = :attivo and a.ruolo in (:ruoli)
@@ -78,7 +78,6 @@ class ArchivioConsensiJdbc implements ArchivioConsensi {
                 .query(UUID.class)
                 .optional()
                 .isPresent();
-        return destinatario ? ultima(accountId, TipoConsenso.MISURAZIONE_APERTURE) : Optional.empty();
     }
 
     @Override

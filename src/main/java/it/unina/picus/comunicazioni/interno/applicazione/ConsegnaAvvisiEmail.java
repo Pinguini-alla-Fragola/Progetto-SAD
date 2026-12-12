@@ -119,8 +119,8 @@ class ConsegnaAvvisiEmail {
      * Tratta un lotto di avvisi riservati: chi non ha più un account attivo non riceve l'avviso. Prima della
      * spedizione ogni avviso riceve, se si può misurare, il codice dell'immagine (#262). Gli avvisi senza immagine
      * partono insieme su una sola connessione; quelli con l'immagine partono dopo, uno alla volta, ciascuno subito dopo
-     * una preparazione che in una sola transazione ricontrolla interruttore, consenso e codice e rilegge il recapito
-     * dell'account: una revoca o uno spegnimento arrivati durante il lotto tolgono l'immagine ai messaggi non ancora
+     * una preparazione che in una sola transazione ricontrolla interruttore, esclusione e codice e rilegge il recapito
+     * dell'account: un'esclusione o uno spegnimento arrivati durante il lotto tolgono l'immagine ai messaggi non ancora
      * passati al server di posta, un indirizzo cambiato vale già per questi messaggi e un account non più attivo non
      * li riceve. Un avviso spedito con l'immagine conta come invio misurato prima che se ne registri l'esito, così un
      * nuovo tentativo dopo un arresto non lo conta due volte.
@@ -148,9 +148,9 @@ class ConsegnaAvvisiEmail {
 
     /**
      * Spedisce da solo un avviso con il codice dell'immagine. Il codice resta solo se la preparazione del passaggio al
-     * server di posta lo conferma insieme al recapito riletto, perché il lotto può essere partito prima di una revoca,
-     * di uno spegnimento o di un cambio dell'account; altrimenti l'avviso parte senza immagine e senza un account
-     * attivo non parte. Mese e finestra dell'invio partono dall'istante segnato dalla preparazione.
+     * server di posta lo conferma insieme al recapito riletto, perché il lotto può essere partito prima di
+     * un'esclusione, di uno spegnimento o di un cambio dell'account; altrimenti l'avviso parte senza immagine e senza
+     * un account attivo non parte. Mese e finestra della campagna partono dall'istante segnato dalla preparazione.
      *
      * @return falso se il server di posta ha rifiutato l'avviso o non ha risposto
      */
@@ -167,8 +167,8 @@ class ConsegnaAvvisiEmail {
                 ? new Spedizione(recapito, avviso, misurata.codiceApertura())
                 : new Spedizione(recapito, avviso);
         List<EsitoSpedizione> esiti = posta.spedisci(List.of(daSpedire));
-        if (esiti.getFirst() == EsitoSpedizione.INVIATA) {
-            passaggio.istante().ifPresent(istante -> contaInvioMisurato(avviso, codice, istante));
+        if (esiti.getFirst() == EsitoSpedizione.INVIATA && passaggio.istante().isPresent()) {
+            contaInvioMisurato(avviso);
         }
         return registraEsiti(List.of(daSpedire), esiti);
     }
@@ -196,7 +196,7 @@ class ConsegnaAvvisiEmail {
         }
     }
 
-    /** Un errore nella preparazione toglie l'immagine, come una revoca: il recapito si rilegge da solo. */
+    /** Un errore nella preparazione toglie l'immagine, come un'esclusione: il recapito si rilegge da solo. */
     private Passaggio preparaPassaggio(AvvisoPrenotato avviso, String codice) {
         try {
             return aperture.preparaPassaggio(avviso, codice);
@@ -209,9 +209,9 @@ class ConsegnaAvvisiEmail {
     }
 
     /** Un errore nel conteggio non cambia l'esito dell'avviso, già spedito. */
-    private void contaInvioMisurato(AvvisoPrenotato avviso, String codice, Instant passaggio) {
+    private void contaInvioMisurato(AvvisoPrenotato avviso) {
         try {
-            aperture.riuscito(avviso, codice, passaggio);
+            aperture.riuscito(avviso);
         } catch (RuntimeException e) {
             LOG.warn("Invio misurato non contato (comunicazioneId={}, causa={})", avviso.comunicazioneId(),
                     e.getClass().getSimpleName());

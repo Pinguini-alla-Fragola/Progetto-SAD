@@ -1,7 +1,7 @@
 /**
- * Preferenze sulle email nel profilo di OPT e operatori (#262): consenso alla misurazione delle aperture, che si dà
- * subito sull'informativa in vigore letta con la pagina e si revoca con conferma, e Termini accettati all'attivazione.
- * Le email misurate portano qui con il link «preferenze del tuo account».
+ * Preferenze sulle email nel profilo di OPT e operatori (#262): misurazione delle aperture complessive, attiva finché
+ * l'account non se ne esclude, con conferma, e riattivabile subito sull'informativa in vigore letta con la pagina;
+ * Termini accettati all'attivazione. Le email misurate portano qui con il link «preferenze del tuo account».
  */
 import { api } from './area-client.js';
 import { confermaOperazione } from './conferma.js';
@@ -11,26 +11,23 @@ const ENDPOINT = '/api/account/consensi';
 const ENDPOINT_SCELTA = '/api/account/consensi/misurazione';
 const CODICE_TESTI_CAMBIATI = 'TESTI_CAMBIATI';
 
-/** Dopo un consenso: la misurazione dipende anche dal Banco e vale solo per alcuni avvisi. */
-export const CONSENSO_REGISTRATO = 'Consenso registrato. Le aperture si misurano solo negli avvisi di comunicazioni e '
-    + 'promemoria del Banco, e solo se il Banco ha attivato la misurazione.';
+/** Dopo la riattivazione: la misurazione dipende anche dal Banco e vale solo per alcuni avvisi. */
+export const CONSENSO_REGISTRATO = 'Misurazione riattivata. Le aperture si contano solo negli avvisi di comunicazioni '
+    + 'e promemoria del Banco, e solo se il Banco ha attivato la misurazione.';
+export const ESCLUSIONE_REGISTRATA = 'Esclusione registrata: le prossime email partiranno senza immagine.';
 export const INFORMATIVA_CAMBIATA = 'L’informativa è cambiata da quando hai aperto la pagina: rileggila e scegli di '
     + 'nuovo.';
 
 /**
- * Stato del consenso come lo mostra la riga.
+ * Stato della misurazione come lo mostra la riga.
  *
- * @param {{attiva: boolean, consenso: boolean, sceltaIl: string|null}} misurazione scelta letta dal server
+ * @param {{attiva: boolean, sceltaIl: string|null}} misurazione scelta letta dal server
  * @returns {{testo: string, tono: string}}
  */
-export function descriviConsenso({ attiva, consenso, sceltaIl }) {
-    if (attiva) return { testo: `Consenso dato ${ilGiorno(formattaDataOra(sceltaIl))}`, tono: 'ok' };
-    if (consenso) {
-        // Consenso su un'informativa precedente: non vale più finché non lo si dà sul testo in vigore.
-        return { testo: 'L’informativa è cambiata: per la misurazione serve di nuovo il tuo consenso.', tono: 'attesa' };
-    }
-    if (sceltaIl) return { testo: `Nessun consenso ${dalGiorno(formattaDataOra(sceltaIl))}`, tono: '' };
-    return { testo: 'Nessun consenso', tono: '' };
+export function descriviConsenso({ attiva, sceltaIl }) {
+    if (!attiva) return { testo: sceltaIl ? `Esclusa ${dalGiorno(formattaDataOra(sceltaIl))}` : 'Esclusa', tono: '' };
+    if (sceltaIl) return { testo: `Attiva, riattivata ${ilGiorno(formattaDataOra(sceltaIl))}`, tono: 'ok' };
+    return { testo: 'Attiva', tono: 'ok' };
 }
 
 /**
@@ -42,10 +39,11 @@ export function descriviTermini({ accettati, versione, sceltaIl }) {
     return accettati ? ` accettati ${ilGiorno(formattaDataOra(sceltaIl))}, versione ${versione}.` : '';
 }
 
-const confermaRevoca = () => confermaOperazione({
-    titolo: 'Revocare il consenso alla misurazione?',
-    testo: 'Le email che hai già ricevuto smettono subito di essere contate, anche se poi lo dai di nuovo.',
-    azione: 'Revoca', pericolo: true
+const confermaEsclusione = () => confermaOperazione({
+    titolo: 'Escluderti dalla misurazione delle aperture?',
+    testo: 'Le prossime email partiranno senza immagine. Quelle già ricevute hanno la stessa immagine di tutti gli '
+        + 'altri destinatari e restano nei totali anonimi.',
+    azione: 'Escludimi', pericolo: true
 });
 
 /**
@@ -107,21 +105,21 @@ export function collegaPreferenzeEmail(documento = document) {
     leva.addEventListener('click', async () => {
         if (inCorso || !letta) return;
         const consenso = !letta.misurazione.attiva;
-        if (!consenso && !await confermaRevoca()) return;
+        if (!consenso && !await confermaEsclusione()) return;
         occupa(true);
         esito.textContent = '';
         const versione = letta.misurazione.versioneInVigore;
         let cambiata = false;
         try {
             mostra(await api(ENDPOINT_SCELTA, { method: 'PUT', body: { consenso, versione } }));
-            esito.textContent = consenso ? CONSENSO_REGISTRATO : 'Consenso revocato: nessuna email sarà più contata.';
+            esito.textContent = consenso ? CONSENSO_REGISTRATO : ESCLUSIONE_REGISTRATA;
         } catch (errore) {
             cambiata = errore?.codice === CODICE_TESTI_CAMBIATI;
             esito.textContent = cambiata ? INFORMATIVA_CAMBIATA : errore.message;
         } finally {
             occupa(false);
         }
-        // Il consenso non è registrato: si rileggono le scelte con la versione nuova, l'avviso resta.
+        // La riattivazione non è registrata: si rileggono le scelte con la versione nuova, l'avviso resta.
         if (cambiata) await rileggi();
     });
     riprova.addEventListener('click', () => void leggi());

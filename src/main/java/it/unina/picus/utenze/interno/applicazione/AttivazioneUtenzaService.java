@@ -30,9 +30,9 @@ import it.unina.picus.utenze.interno.persistenza.TokenAttivazioneRepository;
  * Servizio comune per la generazione dei token monouso di attivazione utenza e
  * l'impostazione iniziale della password (Task #147). Vale per OPT e Operatori: il link dura 72 ore
  * (regole degli accessi) e un nuovo link rende inutilizzabile il precedente. OPT e operatori attivano l'account solo
- * accettando i Termini e scelgono se acconsentire alla misurazione delle aperture delle email (#262): le due scelte si
- * registrano con l'attivazione, ciascuna con la versione del testo che la pagina ha mostrato. Un consenso dato su un
- * testo poi cambiato non si registra.
+ * accettando i Termini e possono escludersi dalla misurazione delle aperture delle email (#262), che resta attiva se
+ * non la escludono: le due scelte si registrano con l'attivazione, ciascuna con la versione del testo che la pagina ha
+ * mostrato. Una scelta fatta su un testo poi cambiato non si registra, tranne l'esclusione.
  */
 @Service
 @Transactional
@@ -77,7 +77,8 @@ public class AttivazioneUtenzaService {
      * Banco non valgono: il suo account non riceve email misurate e non ha caselle da spuntare.
      *
      * @param accettaTermini {@code true} se l'account accetta i Termini e condizioni, obbligatori per OPT e operatori
-     * @param consensoMisurazione {@code true} se acconsente alla misurazione delle aperture delle email
+     * @param consensoMisurazione {@code true} se resta nella misurazione delle aperture delle email, casella già
+     *                            spuntata nella pagina; {@code false} se se ne esclude
      * @param versioneTermini versione dei Termini mostrata, {@code null} se la pagina non l'ha indicata
      * @param versioneInformativa versione dell'informativa mostrata, {@code null} se la pagina non l'ha indicata
      */
@@ -250,12 +251,12 @@ public class AttivazioneUtenzaService {
      * una connessione né il lock dell'account.</p>
      *
      * <p>OPT e operatori attivano solo accettando i Termini: senza, il link resta valido e l'account in attesa. Le due
-     * scelte si registrano nella transazione dell'attivazione. Un consenso vale solo sul testo mostrato: se i Termini
-     * accettati o l'informativa del consenso non sono più quelli in vigore, il link resta valido e la pagina chiede di
-     * rileggerli. Il rifiuto della misurazione vale su qualunque versione.</p>
+     * scelte si registrano nella transazione dell'attivazione. Accettazione e misurazione valgono solo sul testo
+     * mostrato: se i Termini o l'informativa non sono più quelli in vigore, il link resta valido e la pagina chiede di
+     * rileggerli. L'esclusione dalla misurazione vale su qualunque versione.</p>
      *
      * @throws TerminiNonAccettatiException se un'OPT o un operatore non accetta i Termini
-     * @throws TestiCambiatiException se un consenso è stato dato su un testo che non è più in vigore
+     * @throws TestiCambiatiException se una scelta è stata fatta su un testo che non è più in vigore
      */
     @Transactional(propagation = Propagation.SUPPORTS)
     public void attivaAccount(String tokenInChiaro, String nuovaPassword, SceltaAttivazione scelte) {
@@ -285,14 +286,14 @@ public class AttivazioneUtenzaService {
         });
     }
 
-    /** I Termini accettati e l'informativa di un consenso sono quelli in vigore; un rifiuto vale su ogni versione. */
+    /** Termini e informativa della misurazione sono quelli in vigore; l'esclusione vale su ogni versione. */
     private static boolean sulTestoInVigore(SceltaAttivazione scelte) {
         return TipoConsenso.TERMINI.testo().versione().equals(scelte.versioneTermini())
                 && (!scelte.consensoMisurazione()
                         || TipoConsenso.MISURAZIONE_APERTURE.testo().versione().equals(scelte.versioneInformativa()));
     }
 
-    /** Ogni consenso con la versione mostrata, uguale a quella in vigore; un rifiuto con quella in vigore. */
+    /** Ogni scelta con la versione mostrata, uguale a quella in vigore; l'esclusione con quella in vigore. */
     private void registraScelte(UUID accountId, SceltaAttivazione scelte) {
         Instant ora = Instant.now(clock);
         consensi.registra(accountId, TipoConsenso.TERMINI, true, scelte.versioneTermini(), ora);
