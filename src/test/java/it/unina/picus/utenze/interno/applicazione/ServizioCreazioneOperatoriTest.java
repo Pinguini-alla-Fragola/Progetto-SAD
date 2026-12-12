@@ -13,9 +13,6 @@ import static it.unina.picus.utenze.web.OperatoriDiProva.impronta;
 import static java.util.concurrent.TimeUnit.SECONDS;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -37,14 +34,14 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import it.unina.picus.shared.AccessoNegatoException;
+import it.unina.picus.shared.AttesaLock;
 import it.unina.picus.shared.DatiSintetici;
 import it.unina.picus.shared.IntegrazionePostgresql;
-import it.unina.picus.shared.InvioEmail;
+import it.unina.picus.shared.PostaDiProva;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.interno.applicazione.AttivazioneUtenzaService.DatiInvioAttivazione;
@@ -94,8 +91,8 @@ class ServizioCreazioneOperatoriTest {
     @Autowired
     private TransactionTemplate transazioni;
 
-    @MockitoSpyBean
-    private InvioEmail posta;
+    @Autowired
+    private PostaDiProva posta;
 
     private DatiSintetici dati;
     private OperatoriDiProva operatori;
@@ -214,8 +211,9 @@ class ServizioCreazioneOperatoriTest {
                     CompletableFuture<Void> avviato = CompletableFuture.runAsync(
                             () -> attivazione.attivaAccount(vecchio, PRIMA_PASSWORD), esecutore);
                     OperatoriDiProva.attendi("attivazione bloccata dal lock della transazione del test",
-                            () -> avviato.isDone() || !bloccatiDa(processoDelTest).isEmpty());
-                    List<String> bloccati = bloccatiDa(processoDelTest);
+                            () -> avviato.isDone()
+                                    || !AttesaLock.istruzioniBloccateDa(jdbc, processoDelTest).isEmpty());
+                    List<String> bloccati = AttesaLock.istruzioniBloccateDa(jdbc, processoDelTest);
                     assertThat(bloccati).as("backend fermi sul lock della transazione del test").hasSize(1);
                     assertThat(bloccati.get(0)).as("query in attesa").containsIgnoringCase("utenze_account");
                     conclusione.concludi(id, nuovo, true);
@@ -263,20 +261,8 @@ class ServizioCreazioneOperatoriTest {
 
             assertThat(operatori.conta("select count(*) from utenze_account")).isEqualTo(account);
             assertThat(operatori.conta("select count(*) from utenze_token_attivazione")).isZero();
-            verify(posta, never()).inviaLinkAttivazione(anyString(), anyString(), anyString());
+            assertThat(posta.attivazioniTentate()).isEmpty();
         }
-    }
-
-    /**
-     * Query dei backend fermi in attesa di un lock tenuto dal processo PostgreSQL indicato. Dentro una transazione
-     * PostgreSQL conserva le statistiche lette la prima volta, mentre {@code pg_blocking_pids} vede i blocchi attuali:
-     * senza aggiornare lo snapshot la query mostrata sarebbe quella precedente del backend, per esempio
-     * {@code ROLLBACK}. Per questo lo snapshot si azzera prima di ogni lettura.
-     */
-    private List<String> bloccatiDa(int processo) {
-        jdbc.execute("select pg_stat_clear_snapshot()");
-        return jdbc.queryForList("select query from pg_stat_activity where ? = any(pg_blocking_pids(pid))",
-                String.class, processo);
     }
 
     private ComandoCreaOperatore comando(String email, String codiceFiscale) {

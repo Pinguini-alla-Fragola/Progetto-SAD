@@ -5,55 +5,54 @@ import {
     collegaConferma, collegaOcchi, collegaOcchio, collegaRobustezza, valutaPassword
 } from '../../main/resources/static/js/campo-password.js';
 
-// Campi password di accesso e attivazione: robustezza indicativa, occhio e verifica della conferma. Il DOM è finto e
-// scritto a mano.
+import { NodoFinto } from './supporto/dom-finto.mjs';
+import { sostituisciGlobale } from './supporto/ambiente.mjs';
 
-class Elemento {
-    constructor(proprieta = {}) {
-        this.textContent = '';
-        this.hidden = false;
-        this.dataset = {};
-        this.attributi = {};
-        this.ascoltatori = {};
-        Object.assign(this, proprieta);
+// Campi password di accesso e attivazione: robustezza indicativa, occhio e verifica della conferma, sul DOM finto
+// condiviso.
+
+const ICONE = '/img/icons.svg#';
+
+/** Campo password con l'id indicato, dentro il modulo se c'è. */
+function campo(id = null, modulo = null) {
+    const nodo = Object.assign(new NodoFinto('input', { id }), { type: 'password' });
+    if (modulo) {
+        modulo.append(nodo);
+        nodo.form = modulo;
     }
-
-    setAttribute(nome, valore) { this.attributi[nome] = String(valore); }
-    getAttribute(nome) { return this.attributi[nome] ?? null; }
-    removeAttribute(nome) { delete this.attributi[nome]; }
-    hasAttribute(nome) { return nome in this.attributi; }
-    addEventListener(evento, azione) { (this.ascoltatori[evento] ??= []).push(azione); }
-    querySelector() { return null; }
-    emetti(evento) { for (const azione of this.ascoltatori[evento] ?? []) azione(); }
+    return nodo;
 }
 
-class Campo extends Elemento {
-    constructor(proprieta = {}) {
-        super({ value: '', type: 'password', validita: '', ...proprieta });
-    }
-
-    setCustomValidity(messaggio) { this.validita = messaggio; }
-
-    scrivi(testo) {
-        this.value = testo;
-        this.emetti('input');
-    }
+/** Come chi scrive nel campo. */
+function scrivi(nodo, testo) {
+    nodo.value = testo;
+    nodo.dispatchEvent(new Event('input'));
 }
 
-/** Installa un documento finto che trova gli elementi per id. */
-function documento(t, elementi) {
-    const precedente = Object.getOwnPropertyDescriptor(globalThis, 'document');
-    Object.defineProperty(globalThis, 'document', {
-        value: { getElementById: id => elementi[id] ?? null }, configurable: true
-    });
-    t.after(() => precedente ? Object.defineProperty(globalThis, 'document', precedente) : delete globalThis.document);
+const emetti = (nodo, tipo) => nodo.dispatchEvent(new Event(tipo));
+
+/** Installa un documento finto che trova per id i campi indicati. */
+function documento(t, ...campi) {
+    const corpo = new NodoFinto('body');
+    corpo.append(...campi.map(nodo => nodo.form ?? nodo));
+    sostituisciGlobale(t, 'document', { getElementById: id => corpo.querySelector('#' + id) });
 }
 
+/** Pulsante a occhio con la sua icona, collegato al campo indicato. */
 function occhio(controllato) {
-    const icona = new Elemento();
-    const pulsante = new Elemento({ icona, querySelector: selettore => selettore === 'use' ? icona : null });
+    const pulsante = new NodoFinto('button');
+    pulsante.setAttribute('data-occhio', '');
     pulsante.setAttribute('aria-controls', controllato);
+    pulsante.icona = new NodoFinto('use');
+    pulsante.append(pulsante.icona);
     return pulsante;
+}
+
+/** Nodo con l'attributo indicato, come i segnaposto del markup. */
+function conAttributo(tag, attributo) {
+    const nodo = new NodoFinto(tag);
+    nodo.setAttribute(attributo, '');
+    return nodo;
 }
 
 test('valutaPassword: vuota, corta, troppo lunga o con pochi caratteri diversi resta debole', () => {
@@ -80,105 +79,114 @@ test('valutaPassword: tipi di carattere e lunghezza alzano il livello fino a ott
 });
 
 test('collegaOcchio: mostra e nasconde la password, con stato premuto e icona, e la maschera all’invio', t => {
-    const modulo = new Elemento();
-    const campo = new Campo({ form: modulo });
-    documento(t, { password: campo });
+    const password = campo('password', new NodoFinto('form'));
+    documento(t, password);
     const pulsante = occhio('password');
 
     collegaOcchio(pulsante);
     assert.equal(pulsante.getAttribute('aria-pressed'), 'false');
-    assert.equal(pulsante.icona.getAttribute('href'), '/img/icons.svg#eye');
+    assert.equal(pulsante.icona.getAttribute('href'), ICONE + 'eye');
 
-    pulsante.emetti('click');
-    assert.equal(campo.type, 'text');
+    emetti(pulsante, 'click');
+    assert.equal(password.type, 'text');
     assert.equal(pulsante.getAttribute('aria-pressed'), 'true');
-    assert.equal(pulsante.icona.getAttribute('href'), '/img/icons.svg#eye-off');
+    assert.equal(pulsante.icona.getAttribute('href'), ICONE + 'eye-off');
 
-    modulo.emetti('submit');
-    assert.equal(campo.type, 'password', 'il browser non conserva la password tra i testi digitati');
+    emetti(password.form, 'submit');
+    assert.equal(password.type, 'password', 'il browser non conserva la password tra i testi digitati');
     assert.equal(pulsante.getAttribute('aria-pressed'), 'false');
 });
 
 test('collegaOcchio: il modulo svuotato, come alla chiusura della finestra delle passkey, torna mascherato', t => {
-    const modulo = new Elemento();
-    const campo = new Campo({ form: modulo });
-    documento(t, { 'passkey-password': campo });
+    const password = campo('passkey-password', new NodoFinto('form'));
+    documento(t, password);
     const pulsante = occhio('passkey-password');
     collegaOcchio(pulsante);
 
-    pulsante.emetti('click');
-    assert.equal(campo.type, 'text');
-    modulo.emetti('reset');
-    assert.deepEqual([campo.type, pulsante.getAttribute('aria-pressed'), pulsante.icona.getAttribute('href')],
-        ['password', 'false', '/img/icons.svg#eye']);
+    emetti(pulsante, 'click');
+    assert.equal(password.type, 'text');
+    emetti(password.form, 'reset');
+    assert.deepEqual([password.type, pulsante.getAttribute('aria-pressed'), pulsante.icona.getAttribute('href')],
+        ['password', 'false', ICONE + 'eye']);
 });
 
-test('collegaOcchio senza campo collegato non fa nulla; collegaOcchi collega ogni occhio della radice', t => {
-    const campo = new Campo();
-    documento(t, { password: campo });
+test('collegaOcchio senza campo collegato non fa nulla', t => {
+    documento(t, campo('password'));
     const orfano = occhio('manca');
-    collegaOcchio(orfano);
-    assert.deepEqual(orfano.ascoltatori, {});
 
+    collegaOcchio(orfano);
+
+    assert.deepEqual(orfano.eventi, {});
+    assert.equal(orfano.getAttribute('aria-pressed'), null);
+});
+
+test('collegaOcchi collega solo i pulsanti con data-occhio della radice', t => {
+    const password = campo('password');
+    documento(t, password);
     const pulsante = occhio('password');
-    let selettoreUsato;
-    collegaOcchi({ querySelectorAll: selettore => { selettoreUsato = selettore; return [pulsante]; } });
-    assert.equal(selettoreUsato, 'button[data-occhio]');
-    pulsante.emetti('click');
-    assert.equal(campo.type, 'text');
+    const altro = new NodoFinto('button');
+    altro.setAttribute('aria-controls', 'password');
+    const radice = new NodoFinto('section');
+    radice.append(pulsante, altro);
+
+    collegaOcchi(radice);
+
+    assert.deepEqual(altro.eventi, {}, 'un pulsante senza data-occhio resta com’è');
+    emetti(pulsante, 'click');
+    assert.equal(password.type, 'text');
 });
 
 test('collegaRobustezza: livello, parola e nota seguono il campo; la parola si nasconde a campo vuoto', () => {
-    const campo = new Campo();
-    const parola = new Elemento({ parentElement: new Elemento() });
-    const nota = new Elemento();
-    const riquadro = new Elemento({
-        querySelector: selettore => selettore === '[data-robustezza]' ? parola : nota
-    });
+    const password = campo();
+    const parola = conAttributo('strong', 'data-robustezza');
+    const nota = conAttributo('span', 'data-robustezza-nota');
+    const rigaParola = new NodoFinto('span');
+    rigaParola.append(parola);
+    const riquadro = new NodoFinto();
+    riquadro.append(rigaParola, nota);
 
-    const aggiorna = collegaRobustezza(campo, riquadro);
+    const aggiorna = collegaRobustezza(password, riquadro);
     assert.equal(riquadro.dataset.livello, '0');
-    assert.equal(parola.parentElement.hidden, true);
+    assert.equal(rigaParola.hidden, true);
     assert.equal(nota.textContent, 'almeno 12 caratteri');
 
-    campo.scrivi('Girasole-Tram-2026');
+    scrivi(password, 'Girasole-Tram-2026');
     assert.equal(riquadro.dataset.livello, '4');
     assert.equal(parola.textContent, 'ottima');
-    assert.equal(parola.parentElement.hidden, false);
+    assert.equal(rigaParola.hidden, false);
 
-    campo.value = '';
+    password.value = '';
     aggiorna();
-    assert.equal(riquadro.dataset.livello, '0');
+    assert.equal(riquadro.dataset.livello, '0', 'aggiorna rilegge il campo svuotato senza un evento');
 });
 
 test('collegaConferma: nascosta finché la conferma è vuota, poi dice se coincidono e blocca l’invio se no', () => {
-    const password = new Campo();
-    const conferma = new Campo();
-    const icona = new Elemento();
-    const testo = new Elemento();
-    const esito = new Elemento({
-        querySelector: selettore => selettore === 'use' ? icona : selettore === '[data-verifica]' ? testo : null
-    });
+    const password = campo();
+    const conferma = campo();
+    const icona = new NodoFinto('use');
+    const testo = conAttributo('span', 'data-verifica');
+    const esito = new NodoFinto('p');
+    esito.append(icona, testo);
 
     const aggiorna = collegaConferma(password, conferma, esito);
-    password.scrivi('girasole-tram-pioggia');
+    scrivi(password, 'girasole-tram-pioggia');
     assert.equal(esito.hidden, true, 'chi non ha ancora scritto la conferma non vede errori');
-    assert.equal(conferma.validita, '');
+    assert.equal(conferma.validationMessage, '');
 
-    conferma.scrivi('girasole');
+    scrivi(conferma, 'girasole');
     assert.equal(esito.hidden, false);
     assert.equal(esito.dataset.esito, 'no');
-    assert.equal(icona.getAttribute('href'), '/img/icons.svg#close');
+    assert.equal(icona.getAttribute('href'), ICONE + 'close');
     assert.equal(testo.textContent, 'Le due password non coincidono');
-    assert.equal(conferma.validita, 'Le due password non coincidono.');
+    assert.equal(conferma.validationMessage, 'Le due password non coincidono.');
     assert.equal(conferma.getAttribute('aria-invalid'), 'true');
     assert.equal(aggiorna(), false);
 
-    password.scrivi('girasole');
+    scrivi(password, 'girasole');
     assert.equal(esito.dataset.esito, 'ok', 'anche cambiare la prima password aggiorna la verifica');
-    assert.equal(icona.getAttribute('href'), '/img/icons.svg#check');
+    assert.equal(icona.getAttribute('href'), ICONE + 'check');
     assert.equal(testo.textContent, 'Le due password coincidono');
-    assert.equal(conferma.validita, '');
+    assert.equal(conferma.validationMessage, '');
     assert.equal(conferma.hasAttribute('aria-invalid'), false);
     assert.equal(aggiorna(), true);
 });

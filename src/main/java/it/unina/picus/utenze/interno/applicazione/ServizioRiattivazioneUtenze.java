@@ -5,20 +5,18 @@ import java.time.Instant;
 import java.util.Set;
 import java.util.UUID;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import it.unina.picus.utenze.api.AccountAggiornato;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
-import it.unina.picus.utenze.api.OperazioneUtenzaNonConsentitaException;
 import it.unina.picus.utenze.api.RuoloUtente;
-import it.unina.picus.utenze.api.UtenzaNonTrovataException;
 import it.unina.picus.utenze.api.UtenzeApi.StatoUtenza;
-import it.unina.picus.utenze.interno.applicazione.ConsegnaLinkAttivazione.Esito;
 import it.unina.picus.utenze.interno.dominio.FinestraRipristino;
 import it.unina.picus.utenze.interno.dominio.RegoleAccessoUtenze;
 import it.unina.picus.utenze.interno.persistenza.AccountJpa;
-import it.unina.picus.utenze.interno.persistenza.AccountRepository;
 import it.unina.picus.utenze.interno.persistenza.FotoOptRepository;
 import it.unina.picus.utenze.interno.persistenza.OperatoreComuneRepository;
 import it.unina.picus.utenze.interno.persistenza.ProfiloOptJpa;
@@ -32,26 +30,28 @@ import it.unina.picus.utenze.interno.persistenza.ProfiloOptRepository;
 @Service
 class ServizioRiattivazioneUtenze implements RiattivazioneUtenze {
 
-    private final AccountRepository accounts;
+    private final AccountBloccati bloccati;
     private final ProfiloOptRepository profiliOpt;
     private final FotoOptRepository fotoOpt;
     private final OperatoreComuneRepository comuniOperatori;
     private final ReinvioInvitoBanco reinvio;
     private final FinestraRipristino finestra;
     private final TransactionTemplate transazione;
+    private final ApplicationEventPublisher eventi;
     private final Clock clock;
 
     @SuppressWarnings("java:S107") // dipendenze tutte necessarie: account, profili, invito, conservazione e tempo
-    ServizioRiattivazioneUtenze(AccountRepository accounts, ProfiloOptRepository profiliOpt, FotoOptRepository fotoOpt,
+    ServizioRiattivazioneUtenze(AccountBloccati bloccati, ProfiloOptRepository profiliOpt, FotoOptRepository fotoOpt,
             OperatoreComuneRepository comuniOperatori, ReinvioInvitoBanco reinvio, FinestraRipristino finestra,
-            PlatformTransactionManager transazioni, Clock clock) {
-        this.accounts = accounts;
+            PlatformTransactionManager transazioni, ApplicationEventPublisher eventi, Clock clock) {
+        this.bloccati = bloccati;
         this.profiliOpt = profiliOpt;
         this.fotoOpt = fotoOpt;
         this.comuniOperatori = comuniOperatori;
         this.reinvio = reinvio;
         this.finestra = finestra;
         this.transazione = new TransactionTemplate(transazioni);
+        this.eventi = eventi;
         this.clock = clock;
     }
 
@@ -66,7 +66,7 @@ class ServizioRiattivazioneUtenze implements RiattivazioneUtenze {
             return riattivata;
         }
         return new Riattivazione(accountId, ruolo, riattivata.stato(), riattivata.profilo(),
-                nuovoInvito(attore, accountId, ruolo));
+                reinvio.reinviaSeInAttesa(attore, accountId, ruolo));
     }
 
     /**
@@ -75,7 +75,9 @@ class ServizioRiattivazioneUtenze implements RiattivazioneUtenze {
      * nel profilo si cancellano: sede, foto e referente di un'OPT, i comuni di lavoro di un operatore.
      */
     private Riattivazione ripristina(UUID accountId, RuoloUtente ruolo) {
-        AccountJpa account = revocato(accountId, ruolo);
+        AccountJpa account = bloccati.perOperazione(accountId, ruolo,
+                "La riattivazione è consentita solo per account con ruolo " + ruolo.name() + ".",
+                AccountJpa::isRevocato, "L'account non è revocato: forse è già stato riattivato. Aggiorna l'elenco.");
         Instant ora = Instant.now(clock);
         Profilo profilo = Profilo.CONSERVATO;
         if (!finestra.datiConservati(account.getRevocatoIl(), ora)) {
@@ -87,38 +89,14 @@ class ServizioRiattivazioneUtenze implements RiattivazioneUtenze {
             }
             profilo = Profilo.SVUOTATO;
         }
-        return new Riattivazione(accountId, ruolo, account.riattiva(), profilo, null);
-    }
-
-    private AccountJpa revocato(UUID accountId, RuoloUtente ruolo) {
-        if (accountId == null) {
-            throw new UtenzaNonTrovataException("Identificativo account obbligatorio.");
-        }
-        AccountJpa account = accounts.findByIdForUpdate(accountId)
-                .orElseThrow(() -> new UtenzaNonTrovataException("Account non trovato."));
-        if (!account.haRuolo(ruolo)) {
-            throw new OperazioneUtenzaNonConsentitaException(
-                    "La riattivazione è consentita solo per account con ruolo " + ruolo.name() + ".");
-        }
-        if (!account.isRevocato()) {
-            throw new OperazioneUtenzaNonConsentitaException(
-                    "L'account non è revocato: forse è già stato riattivato. Aggiorna l'elenco.");
-        }
-        return account;
+        Riattivazione riattivata = new Riattivazione(accountId, ruolo, account.riattiva(), profilo, null);
+        eventi.publishEvent(new AccountAggiornato(accountId));
+        return riattivata;
     }
 
     /** La foto ha una riga a parte: si elimina insieme al riferimento nel profilo. */
     private void svuotaProfiloOpt(UUID accountId) {
         profiliOpt.findById(accountId).ifPresent(ProfiloOptJpa::svuotaDatiCurati);
         fotoOpt.deleteById(accountId);
-    }
-
-    /** Un account attivato o revocato subito dopo la riattivazione non ha più bisogno del link. */
-    private Esito nuovoInvito(IdentitaAutenticata attore, UUID accountId, RuoloUtente ruolo) {
-        try {
-            return reinvio.reinvia(attore, accountId, ruolo);
-        } catch (OperazioneUtenzaNonConsentitaException e) {
-            return null;
-        }
     }
 }

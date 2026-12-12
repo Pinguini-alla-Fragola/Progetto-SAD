@@ -1,6 +1,5 @@
 package it.unina.picus.utenze.web;
 
-import java.util.Map;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 
@@ -100,9 +99,7 @@ class AttivazioneController {
     ResponseEntity<?> confermaAttivazione(@RequestBody RichiestaAttivazione body) {
         try {
             attivazioneService.attivaAccount(body.token(), body.nuovaPassword());
-            return ResponseEntity.ok(Map.of(
-                    "messaggio", "Account attivato con successo. Ora puoi accedere da Accedi."
-            ));
+            return ResponseEntity.ok(new MessaggioJson("Account attivato con successo. Ora puoi accedere da Accedi."));
         } catch (TokenAttivazioneNonValidoException | PasswordNonValidaException ex) {
             return ErroreApi.risposta(HttpStatus.BAD_REQUEST, ex.getMessage());
         }

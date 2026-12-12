@@ -1,30 +1,25 @@
 package it.unina.picus.richieste.interno.applicazione;
 
-import java.util.Collection;
-import java.util.List;
 import java.util.UUID;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.context.annotation.Primary;
 import org.springframework.stereotype.Service;
 
 import it.unina.picus.richieste.api.InvioRichiesteApi;
 import it.unina.picus.richieste.api.OscuramentoNonDisponibileException;
 import it.unina.picus.richieste.api.RichiestaNonRegistrataException;
 import it.unina.picus.richieste.api.RichiesteApi.DatiInvio;
-import it.unina.picus.richieste.api.RichiesteApi.RichiestaDettaglio;
 import it.unina.picus.richieste.api.RichiesteApi.RichiestaSintesi;
 import it.unina.picus.richieste.interno.dominio.DescrizioneOscurata;
 import it.unina.picus.richieste.interno.dominio.RegoleAccessoRichiesta;
 import it.unina.picus.richieste.interno.dominio.ValidazioneInvio;
-import it.unina.picus.shared.Pagina;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 
 /**
  * Invio con la descrizione oscurata (#257): decora {@link ServizioInvioRichieste} e, prima di registrare la
- * richiesta, sostituisce i dati personali della descrizione con segnaposto come {@code [Persona 1]}. Le
- * consultazioni passano invariate.
+ * richiesta, sostituisce i dati personali della descrizione con segnaposto come {@code [Persona 1]}. È l'unica
+ * implementazione di {@link InvioRichiesteApi}: il servizio decorato non è visibile fuori dal package.
  *
  * <p>Il riconoscimento avviene fuori dalla transazione di registrazione, così l'attesa del servizio non tiene
  * occupata una connessione al database. Se non è disponibile la richiesta non viene creata. La descrizione originale
@@ -37,7 +32,6 @@ import it.unina.picus.utenze.api.IdentitaAutenticata;
  * annulla e la descrizione si oscura, sempre fuori dalla transazione, prima di registrarla di nuovo.</p>
  */
 @Service
-@Primary
 class InvioConOscuramento implements InvioRichiesteApi {
     private static final Logger LOG = LoggerFactory.getLogger(InvioConOscuramento.class);
 
@@ -49,7 +43,7 @@ class InvioConOscuramento implements InvioRichiesteApi {
     /**
      * Crea il decoratore.
      *
-     * @param servizio invio e consultazione delle richieste
+     * @param servizio registrazione delle richieste
      * @param riconoscimento riconoscimento dei dati personali nella descrizione
      * @param impronte impronte delle descrizioni originali, per riconoscere i ritenti
      * @param privacy impostazione del Banco che attiva o disattiva l'oscuramento
@@ -101,40 +95,5 @@ class InvioConOscuramento implements InvioRichiesteApi {
         } catch (OscuramentoNonDisponibileException e) {
             throw servizio.rifiutaInvio(attore, riferimentoInvio) ? new RichiestaNonRegistrataException() : e;
         }
-    }
-
-    @Override
-    public Pagina<RichiestaSintesi> elencoRichiesteOpt(IdentitaAutenticata attore, RicercaRichieste ricerca) {
-        return servizio.elencoRichiesteOpt(attore, ricerca);
-    }
-
-    @Override
-    public Pagina<RichiestaSintesi> codaBanco(IdentitaAutenticata attore, RicercaRichieste ricerca) {
-        return servizio.codaBanco(attore, ricerca);
-    }
-
-    @Override
-    public CodaBanco codaBancoConRiferimenti(IdentitaAutenticata attore, RicercaRichieste ricerca) {
-        return servizio.codaBancoConRiferimenti(attore, ricerca);
-    }
-
-    @Override
-    public long contaRichiesteNuove(IdentitaAutenticata attore) {
-        return servizio.contaRichiesteNuove(attore);
-    }
-
-    @Override
-    public void segnaCodaAperta(IdentitaAutenticata attore) {
-        servizio.segnaCodaAperta(attore);
-    }
-
-    @Override
-    public RichiestaDettaglio consultaRichiesta(IdentitaAutenticata attore, UUID richiestaId) {
-        return servizio.consultaRichiesta(attore, richiestaId);
-    }
-
-    @Override
-    public List<RichiestaDettaglio> consultaRichieste(IdentitaAutenticata attore, Collection<UUID> richiestaIds) {
-        return servizio.consultaRichieste(attore, richiestaIds);
     }
 }

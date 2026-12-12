@@ -10,8 +10,9 @@ GitHub li mostri; `CODEOWNERS` deve esistere nei branch di destinazione delle PR
 
 Il [CODEOWNERS](CODEOWNERS) assegna esclusivamente a **@CapHello e @giob22**
 `.gitignore`, tutti i file di `.github/` e i file che i workflow eseguono:
-gli script in `scripts/`, `pom.xml`, il Maven Wrapper (`mvnw` e `.mvn/`) e il
-`Dockerfile`. Sugli altri file, senza un proprietario
+gli script in `scripts/`, `pom.xml`, il Maven Wrapper (`mvnw`, `mvnw.cmd` e
+`.mvn/`), il `Dockerfile` con `.dockerignore`, i file `docker-compose*.yml` e
+`pom.xml` e `Dockerfile` del servizio di stato. Sugli altri file, senza un proprietario
 generale, non parte più la richiesta automatica di review a tutto il team
 `developers`. Resta comunque in vigore il ruleset di `main`: richiede almeno
 un'approvazione da un revisore autorizzato diverso da chi ha effettuato l'ultimo
@@ -25,7 +26,7 @@ Dopo la pubblicazione umana dei file nel branch di destinazione:
 1. Verificare che CapHello e giob22 abbiano accesso Write o superiore alla repo.
 2. Verificare che il team `developers` esista, sia visibile e abbia Write.
 3. In **Settings → Rules → Rulesets**, configurare una regola attiva per `main`
-   e per `develop` se il team lo utilizza; in alternativa adeguare le branch
+   (il repository non ha altri branch di integrazione); in alternativa adeguare le branch
    protection già esistenti.
 4. Richiedere una Pull Request, almeno una approvazione e **Require review from
    Code Owners**. Per i percorsi riservati l'approvazione deve provenire da
@@ -34,14 +35,11 @@ Dopo la pubblicazione umana dei file nel branch di destinazione:
    la risoluzione delle conversazioni prima del merge.
 6. Impedire force push e cancellazione dei branch protetti; controllare che
    bypass di amministratori, app o ruoli non aggirino la review richiesta.
-7. Dopo la prima esecuzione dei workflow, selezionare come controlli richiesti
-   quelli che partono su ogni PR: **Markdown e link locali**, **Build e test
-   Java**, **Test JavaScript**, **Vulnerabilità delle dipendenze introdotte**,
-   **Vulnerabilità nel grafo Maven risolto** e le analisi **CodeQL**,
-   verificando i nomi effettivamente mostrati da GitHub.
-   Non rendere obbligatori i workflow filtrati per percorso (Controllo Javadoc,
-   Avvio Docker, Verifica diagrammi): sulle PR che non li avviano il controllo
-   resterebbe in attesa.
+7. Non selezionare controlli di stato obbligatori: per scelta del team nessun
+   workflow blocca il merge su `main`. Chi approva una PR ne guarda l'esito
+   (in particolare **Build e test Java**, **Test JavaScript**, le due
+   **Vulnerabilità** di Revisione dipendenze e **CodeQL**) e non integra con
+   controlli falliti senza averne chiarito il motivo nella conversazione.
 
 Una delle due approvazioni è sufficiente: `CODEOWNERS` non richiede che
 approvino entrambi. Non limita chi può creare modifiche o proporre PR. La regola
@@ -52,8 +50,7 @@ GitHub di scrittura per percorso.
 
 Riferimento: [code owner e protezioni](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners).
 
-Il merge si esegue manualmente dopo le approvazioni e i controlli richiesti
-dal ruleset.
+Il merge si esegue manualmente dopo le approvazioni richieste dal ruleset.
 
 ## Issue e Project
 
@@ -99,20 +96,42 @@ e chi fa la review può rimuovere quelle non più pertinenti. La configurazione
 è letta tramite API dal ramo base.
 
 [Java CI](workflows/ci.yml) esige il Maven Wrapper e usa Java 25 con `verify`;
-sulle PR che modificano soltanto documentazione salta la suite. Su `main`
-genera automaticamente il report JaCoCo.
+sulle PR che modificano soltanto documentazione salta la suite. I test Java
+girano divisi in tre job paralleli (**Test Java (parte N)**): il job **Prepara i
+test Java** assegna ogni classe di test a una sola parte con
+[suddividi_test_java.py](../scripts/suddividi_test_java.py), bilanciando le parti
+sui tempi per classe dell'ultima esecuzione riuscita, tenuti nella cache di
+GitHub Actions. Il job **Build e test Java** riunisce le parti: fallisce se ne
+fallisce una, scrive nel riepilogo quanti test sono stati eseguiti e, quando
+serve la copertura, unisce i dati JaCoCo delle parti, scrive il report e applica
+la soglia del profilo `coverage` (righe 95%, rami 83% sul totale). Per cambiare
+il numero di parti vanno aggiornati insieme `PARTI` e la matrice del job `test`.
+L'uscita completa di ogni test non va più nella console ma nei file di
+`target/surefire-reports`, conservati per 30 giorni come artefatti
+**report-test-java-N**. Su `main` genera automaticamente il report JaCoCo.
 Per generarlo su un altro branch della repository, aprire **Actions → Java CI →
 Run workflow**, selezionare il branch e attivare **Genera il report JaCoCo**.
 A fine esecuzione il report compare tra gli artefatti come **copertura-java**.
 I workflow che usano Java configurano Temurin 25 con l'action locale
-[setup-java-picus](actions/setup-java-picus/action.yml).
+[setup-java-picus](actions/setup-java-picus/action.yml), tranne il job Sonar
+descritto sotto. La cache Maven ha una chiave per workflow e job e si salva
+solo se il job riesce: un job che scarica meno dipendenze o che fallisce a metà
+non lascia agli altri una cache incompleta. `.mvn/maven.config` fa ripetere
+fino a sei volte, a intervalli crescenti, i download che Maven Central rifiuta
+con 429 o 503.
 
 Per i push su `main` e le PR del repository verso `main`, Java CI invia anche
 l'analisi a SonarQube Cloud con la copertura JaCoCo e quella JavaScript, cioè
 il report lcov di `node --test` misurato nel job di build. Se il report manca
 o non contiene sorgenti JavaScript, il job di build fallisce. L'analisi gira nel
 job **Analisi SonarQube Cloud**, l'unico con il permesso `id-token`, sulle
-classi e sui report della build, senza rieseguire i test. È l'unica analisi del
+classi e sui report della build, senza rieseguire i test. Quel job non esegue
+nessun file del checkout della PR: configura Java con `actions/setup-java`
+fissata per SHA invece dell'action locale e analizza con lo scanner ufficiale
+`SonarSource/sonarqube-scan-action`, anch'esso fissato per SHA, invece del
+Maven Wrapper. Il classpath per `sonar.java.libraries` lo scrive il job di
+build e i jar arrivano dalla cache Maven salvata da quel job, che qui si legge
+soltanto. È l'unica analisi del
 progetto: l'analisi automatica di SonarQube Cloud deve restare disattivata,
 altrimenti quella della CI viene rifiutata. Sorgenti analizzati ed esclusioni
 dalle duplicazioni sono indicati nel workflow.
@@ -121,8 +140,8 @@ dalle duplicazioni sono indicati nel workflow.
 di GitHub Actions, avvia lo stack Compose con un database vuoto e verifica
 `/login` quando cambiano il codice in `src/main`, la build o i file Docker.
 
-[JavaScript CI](workflows/javascript.yml) esegue `node --test src/test/js/*.test.mjs servizio-stato/src/test/js/*.test.mjs`
-con Node.js 24 sulle pull request, sui push a `main` e `develop` e su avvio manuale.
+[JavaScript CI](workflows/javascript.yml) esegue `node --test src/test/js/*.test.mjs servizio-stato/src/test/js/*.test.mjs app/desktop/test/*.test.mjs`
+con Node.js 24 sulle pull request, sui push a `main` e su avvio manuale.
 
 [Verifica diagrammi](workflows/diagrams.yml) rigenera i sorgenti Mermaid, PlantUML
 e DOT interessati dalle modifiche. Ogni sorgente deve avere un'anteprima SVG
@@ -141,10 +160,18 @@ collauda il commit risultante e usa gli script di rilascio della demo.
 
 In **Settings → Environments → demo-vps** configura un revisore obbligatorio,
 consenti il deploy da `ops/demo-vps` e imposta le variabili `DEMO_VPS_HOST` e
-`DEMO_VPS_KNOWN_HOSTS` e il secret `DEMO_VPS_SSH_KEY`. Approva l'esecuzione più
-recente collaudata il cui SHA nel job **Pubblica sul VPS** coincide con la testa
-di `ops/demo-vps`. Le esecuzioni superate possono essere annullate da Actions
-mentre sono ancora in attesa di approvazione.
+`DEMO_VPS_KNOWN_HOSTS` e il secret `DEMO_VPS_SSH_KEY`. Il job **Pubblica sul
+VPS** ha un gruppo di concorrenza: resta in attesa di approvazione solo
+l'esecuzione più recente e GitHub annulla quella che aspettava, così non si
+può approvare uno SHA superato.
+
+Su `ops/demo-vps` vanno solo file di esercizio: script, override Compose e
+configurazione del proxy. Il codice dell'applicazione (`src/`,
+`servizio-stato/src/`, i `pom.xml`) arriva da `main`, dove lo prova la CI; una
+modifica presente solo sul branch demo può far fallire il collaudo o il merge
+automatico al primo merge su `main` che tocca gli stessi file. Il job di
+allineamento elenca nel riepilogo, con un avviso, i file applicativi che il
+branch demo ha in più rispetto a `main`: vanno riportati su `main`.
 [Guida operativa sul branch demo](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/blob/ops/demo-vps/docs/deploy-demo/README.md).
 
 In **Settings → Actions → General** mantenere il token di default in sola
@@ -161,7 +188,26 @@ La [configurazione Dependabot](dependabot.yml) copre GitHub Actions, Maven,
 Docker e Docker Compose, con limite delle PR di versione pari a zero. Gli
 aggiornamenti e i commit restano umani. Abilitare **Dependabot alerts**, ma
 lasciare disattivate le PR automatiche di **Dependabot security updates** se si
-mantiene questa policy.
+mantiene questa policy. Per Maven quegli alert vedono comunque solo le
+dipendenze dirette dichiarate nel `pom.xml`.
+
+[Vulnerabilità di main](workflows/vulnerabilita-main.yml) copre ciò che i
+controlli sulle PR non vedono: un advisory pubblicato dopo il merge su una
+libreria o un'immagine già presenti in `main`. Parte ogni lunedì mattina, a
+ogni push su `main` che cambia i `pom.xml`, i `Dockerfile` o i file Compose,
+e a mano da Actions. Genera gli SBOM completi dei due progetti Maven con lo
+stesso plugin CycloneDX. Legge i servizi da `docker compose config` con tutti
+i profili: costruisce senza pubblicarle, con `docker compose build`, le
+immagini dei servizi con `build` (`picus-webapp`, `picus-stato` e
+`picus-oscuramento` dal sorgente fissato a commit), scarica le immagini
+esterne (PostgreSQL e Mailpit) e le analizza con la stessa immagine di
+OSV-Scanner. I risultati diventano alert in **Security → Code scanning**, una
+categoria `osv-maven` e una `osv-immagine-<nome>` per immagine (per i servizi
+costruiti il nome è quello del servizio); un alert si chiude da solo alla
+prima esecuzione che non trova più la vulnerabilità. Il workflow non apre PR
+e non è un controllo da rendere obbligatorio. I code owner rivedono gli alert aperti ogni lunedì, dopo
+l'esecuzione programmata: aggiornano la dipendenza o il digest con un commit
+umano, oppure chiudono l'alert spiegando perché non si applica.
 
 [Revisione dipendenze](workflows/dependency-review.yml) ha due controlli. Il
 primo, **Vulnerabilità delle dipendenze introdotte**, confronta il dependency
@@ -291,4 +337,13 @@ Per controllare i test in locale:
 
 ```bash
 python -m unittest discover -s scripts -p 'test_burndown.py'
+```
+
+[Python CI](workflows/python.yml) esegue tutti i test degli script, sulle pull
+request e sui push a `main` e `develop`. Le dipendenze sono in
+`scripts/requirements-test.txt`, controllate da Dependabot. In locale:
+
+```bash
+python -m pip install -r scripts/requirements-test.txt
+python -m unittest discover -s scripts -p 'test_*.py'
 ```

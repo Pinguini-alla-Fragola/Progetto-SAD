@@ -19,11 +19,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.authentication.LockedException;
-import org.springframework.security.authorization.AuthenticatedAuthorizationManager;
-import org.springframework.security.authorization.AuthorizationDecision;
-import org.springframework.security.authorization.AuthorizationDeniedException;
-import org.springframework.security.authorization.AuthorizationManager;
-import org.springframework.security.authorization.AuthorizationManagers;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
@@ -37,11 +32,15 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.WebAttributes;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.authentication.LoginUrlAuthenticationEntryPoint;
+import org.springframework.security.web.authentication.RememberMeServices;
 import org.springframework.security.web.access.AccessDeniedHandler;
 import org.springframework.security.web.access.AccessDeniedHandlerImpl;
-import org.springframework.security.web.access.intercept.RequestAuthorizationContext;
 import org.springframework.security.web.authentication.AuthenticationFailureHandler;
+import org.springframework.security.web.context.DelegatingSecurityContextRepository;
+import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
+import org.springframework.security.web.context.RequestAttributeSecurityContextRepository;
 import org.springframework.security.web.context.SecurityContextHolderFilter;
+import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.security.web.csrf.CsrfTokenRequestHandler;
 import org.springframework.security.web.csrf.XorCsrfTokenRequestAttributeHandler;
@@ -49,7 +48,8 @@ import org.springframework.security.web.header.writers.CrossOriginOpenerPolicyHe
 import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy;
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
 import org.springframework.security.web.util.matcher.OrRequestMatcher;
-import org.springframework.security.web.util.matcher.RequestMatcher;
+
+import it.unina.picus.shared.operazioni.RegistrazioneOperazioni;
 
 import tools.jackson.databind.json.JsonMapper;
 
@@ -58,9 +58,11 @@ import jakarta.servlet.http.HttpServletResponse;
 
 /**
  * Configurazione tecnica della sicurezza web. Non importa nulla dai moduli applicativi e non ne conosce gli URL:
- * il bean AuthenticationProvider (modulo utenze) viene individuato da Spring Security da solo, i ruoli richiesti dai
- * percorsi di ogni modulo arrivano dalle sue {@link RegoleHttpModulo} e gli host esterni letti dalle pagine dalle sue
- * {@link ConnessioniEsterne}.
+ * il bean AuthenticationProvider (modulo utenze) viene individuato da Spring Security da solo, le regole dei percorsi
+ * di ogni modulo, comprese quelle delle impostazioni del Banco ({@link AccessiImpostazioniBanco}), arrivano dalle sue
+ * {@link RegoleHttpModulo} e gli host esterni letti dalle pagine dalle sue {@link ConnessioniEsterne}. Qui restano
+ * solo i percorsi tecnici (login, uscita, risorse statiche, stato di salute) e le regole trasversali delle aree di
+ * ciascun ruolo ({@code /banco/**}, {@code /opt/**}, {@code /operatore/**}), applicate dopo quelle dei moduli.
  */
 @Configuration
 @EnableWebSecurity
@@ -90,30 +92,6 @@ class SecurityConfig {
     private static final PathPatternRequestMatcher USCITA_FORM =
             PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, "/logout");
 
-    /**
-     * Impostazioni del Banco: si leggono e si cambiano solo con la chiave dello sblocco dell'apertura in corso, ottenuto
-     * con la password delle impostazioni o con una passkey ({@link SbloccoImpostazioni}). Il registro delle operazioni,
-     * con indirizzi IP e account, si legge allo stesso modo.
-     */
-    static final RequestMatcher IMPOSTAZIONI_BANCO = new OrRequestMatcher(
-            PathPatternRequestMatcher.withDefaults().matcher("/api/monitoraggio/configurazione-opt"),
-            PathPatternRequestMatcher.withDefaults().matcher("/api/monitoraggio/configurazione-schede"),
-            PathPatternRequestMatcher.withDefaults().matcher("/api/richieste/privacy"),
-            PathPatternRequestMatcher.withDefaults().matcher("/api/registro/**"));
-
-    /**
-     * Passkey dell'account: ogni ruolo gestisce le proprie, il Banco solo con le impostazioni sbloccate. Una passkey
-     * del Banco apre le impostazioni: senza questo vincolo chi conosce solo la password dell'account ne registrerebbe
-     * una e salterebbe la password delle impostazioni.
-     */
-    static final RequestMatcher PASSKEY_ACCOUNT =
-            PathPatternRequestMatcher.withDefaults().matcher("/api/utenze/passkey/**");
-
-    /** Percorsi che il Banco usa solo con le impostazioni sbloccate: se bloccati, rispondono col codice dedicato. */
-    private static final RequestMatcher PROTETTI_DALLO_SBLOCCO =
-            new OrRequestMatcher(IMPOSTAZIONI_BANCO, PASSKEY_ACCOUNT);
-
-    private static final String RUOLO_BANCO = "ROLE_BANCO";
     private static final String MESSAGGIO_IMPOSTAZIONI_BLOCCATE =
             "Le impostazioni sono bloccate. Sbloccale con la password delle impostazioni o con una passkey.";
 
@@ -149,8 +127,8 @@ class SecurityConfig {
             if (!RichiestaApi.chiedeJson(request)) {
                 request.setAttribute(WebAttributes.ACCESS_DENIED_403, eccezione);
                 new AccessDeniedHandlerImpl().handle(request, response, eccezione);
-            } else if (!senzaSessione && eccezione instanceof AuthorizationDeniedException && banco(auth)
-                    && PROTETTI_DALLO_SBLOCCO.matches(request)) {
+            } else if (!senzaSessione && AccessiImpostazioniBanco.banco(auth)
+                    && AccessiImpostazioniBanco.negatoDalloSblocco(eccezione)) {
                 impostazioniBloccate(json, response);
             } else {
                 response.setStatus((senzaSessione ? HttpStatus.UNAUTHORIZED : HttpStatus.FORBIDDEN).value());
@@ -166,28 +144,18 @@ class SecurityConfig {
                 new ErroreApi(SbloccoImpostazioni.CODICE_BLOCCATE, MESSAGGIO_IMPOSTAZIONI_BLOCCATE, Map.of()));
     }
 
-    /** Solo il Banco, e solo con la chiave dello sblocco delle impostazioni in corso. */
-    private static AuthorizationManager<RequestAuthorizationContext> impostazioniSbloccate(SbloccoImpostazioni sblocco) {
-        return (autenticazione, contesto) ->
-                new AuthorizationDecision(banco(autenticazione.get()) && sblocco.consente(contesto.getRequest()));
-    }
-
-    /** Ogni account autenticato; il Banco solo con la chiave dello sblocco delle impostazioni in corso. */
-    private static AuthorizationManager<RequestAuthorizationContext> passkeyAccount(SbloccoImpostazioni sblocco) {
-        return AuthorizationManagers.allOf(AuthenticatedAuthorizationManager.authenticated(),
-                (autenticazione, contesto) -> new AuthorizationDecision(
-                        !banco(autenticazione.get()) || sblocco.consente(contesto.getRequest())));
-    }
-
-    private static boolean banco(Authentication autenticazione) {
-        return autenticazione != null && autenticazione.isAuthenticated()
-                && autenticazione.getAuthorities().stream().anyMatch(a -> RUOLO_BANCO.equals(a.getAuthority()));
-    }
-
     /** Il controllo sessione vive solo nella catena di sicurezza: niente seconda registrazione come filtro servlet. */
     @Bean
     FilterRegistrationBean<ControlloSessione> controlloSessioneSoloNellaCatena(ControlloSessione controllo) {
         FilterRegistrationBean<ControlloSessione> registrazione = new FilterRegistrationBean<>(controllo);
+        registrazione.setEnabled(false);
+        return registrazione;
+    }
+
+    /** Anche il ripristino dell'accesso dal dispositivo vive solo nella catena, prima del controllo della sessione. */
+    @Bean
+    FilterRegistrationBean<RestaConnesso> restaConnessoSoloNellaCatena(RestaConnesso restaConnesso) {
+        FilterRegistrationBean<RestaConnesso> registrazione = new FilterRegistrationBean<>(restaConnesso);
         registrazione.setEnabled(false);
         return registrazione;
     }
@@ -201,32 +169,45 @@ class SecurityConfig {
         return filtro;
     }
 
+    /**
+     * Dove si salva il contesto di sicurezza: lo stesso del predefinito di Spring Security, condiviso tra il login
+     * con password e le sessioni aperte o riallineate dai controller (accesso e gestione delle passkey).
+     */
+    @Bean
+    SecurityContextRepository contestiDiSicurezza() {
+        return new DelegatingSecurityContextRepository(new RequestAttributeSecurityContextRepository(),
+                new HttpSessionSecurityContextRepository());
+    }
+
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http, ControlloSessione controlloSessione,
+                                            RestaConnesso restaConnesso,
+                                            SecurityContextRepository contestiDiSicurezza,
                                             RegistrazioneOperazioni registrazioneOperazioni,
-                                            SbloccoImpostazioni sbloccoImpostazioni, JsonMapper json,
+                                            JsonMapper json,
                                             ObjectProvider<RegoleHttpModulo> moduli,
                                             ObjectProvider<ConnessioniEsterne> connessioni) throws Exception {
         String politicaContenuti = politicaContenuti(connessioni.orderedStream()
                 .flatMap(connessione -> connessione.indirizzi().stream()).toList());
+        // Letto dai login con password (modulo e JSON): dopo un accesso riuscito registra il dispositivo, se richiesto.
+        http.setSharedObject(RememberMeServices.class, restaConnesso);
         http
                 // subito dopo il caricamento della sessione e nell'ordine di inserimento: il registro avvolge il
                 // controllo della sessione, CSRF, login e permessi, così annota anche le richieste che respingono
                 .addFilterAfter(registrazioneOperazioni, SecurityContextHolderFilter.class)
+                // senza una sessione valida ripristina l'accesso dal dispositivo, prima del controllo della sessione e
+                // di CSRF: la richiesta prosegue con la sessione nuova
+                .addFilterAfter(restaConnesso, SecurityContextHolderFilter.class)
                 // subito dopo il caricamento della sessione: prima di CSRF e dei permessi di ruolo
                 .addFilterAfter(controlloSessione, SecurityContextHolderFilter.class)
+                .securityContext(contesto -> contesto.securityContextRepository(contestiDiSicurezza))
                 .sessionManagement(Customizer.withDefaults())
                 .csrf(csrf -> csrf.csrfTokenRequestHandler(new TokenCsrfDaIntestazioneNeiMultipart()))
                 .with(new LoginJsonConfigurer(json), Customizer.withDefaults())
                 .authorizeHttpRequests(auth -> {
                     regoleComuni(auth);
-                    // Impostazioni del Banco: ruolo e sblocco della sessione, prima delle regole per ruolo dei moduli
-                    // sugli stessi percorsi.
-                    auth.requestMatchers(IMPOSTAZIONI_BANCO).access(impostazioniSbloccate(sbloccoImpostazioni))
-                            .requestMatchers(PASSKEY_ACCOUNT).access(passkeyAccount(sbloccoImpostazioni))
-                            .requestMatchers("/api/impostazioni/**").hasRole("BANCO");
                     moduli.orderedStream().forEach(modulo -> modulo.applica(auth));
-                    // ogni ruolo vede solo la propria area
+                    // Regole trasversali, dopo quelle dei moduli: ogni ruolo vede solo la propria area
                     auth.requestMatchers("/banco/**").hasRole("BANCO")
                             .requestMatchers("/opt/**").hasRole("OPT")
                             .requestMatchers("/operatore/**").hasRole("OPERATORE")
@@ -250,6 +231,8 @@ class SecurityConfig {
                                 response.sendRedirect(request.getContextPath() + "/login?logout");
                             }
                         })
+                        // l'uscita dimentica anche il dispositivo, se era connesso
+                        .addLogoutHandler(restaConnesso)
                         .invalidateHttpSession(true)
                         .deleteCookies("JSESSIONID"))
                 // HSTS resta il predefinito di Spring Security: solo sulle richieste HTTPS, anche dietro il proxy

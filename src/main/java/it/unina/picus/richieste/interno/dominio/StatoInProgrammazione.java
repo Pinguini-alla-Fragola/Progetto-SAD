@@ -21,6 +21,11 @@ record StatoInProgrammazione() implements StatoPratica {
     }
 
     @Override
+    public Set<StatoRichiesta> successori() {
+        return Set.of(StatoRichiesta.CONFERMATA, StatoRichiesta.RIFIUTATA, StatoRichiesta.ANNULLATA);
+    }
+
+    @Override
     public Set<AzioneRichiesta> azioniAmmesse() {
         return Set.of(AzioneRichiesta.CONFERMA, AzioneRichiesta.RIFIUTA, AzioneRichiesta.ANNULLA);
     }
@@ -45,9 +50,12 @@ record StatoInProgrammazione() implements StatoPratica {
                 accordoValidato);
     }
 
-    /** Il rifiuto conserva l'erogatore registrato e scarta l'accordo non ancora confermato. */
+    /**
+     * Il rifiuto chiude una trattativa fallita: non dipende dai contatti, conserva l'erogatore registrato e scarta
+     * l'accordo non ancora confermato.
+     */
     @Override
-    public RichiestaDiMisura rifiuta(RichiestaDiMisura pratica) {
+    public RichiestaDiMisura rifiuta(RichiestaDiMisura pratica, RicercaPratica ricerca) {
         return pratica.transita(StatoRichiesta.RIFIUTATA, pratica.erogatoreId(), pratica.erogatoreAmbito(), null);
     }
 

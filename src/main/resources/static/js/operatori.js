@@ -33,11 +33,14 @@ function controllaCodiceFiscale(campo, anchePrimaDiScrivere = false) {
     return Boolean(errore);
 }
 
-/** Il Centro PICUS riguarda solo gli operatori interni del Banco. */
+/** Il Centro PICUS riguarda solo gli operatori interni del Banco: per gli altri la casella non compare. */
 function aggiornaCentroPicus(form) {
     const interno = form.elements.tipo.value === TIPOLOGIA_INTERNA;
-    form.elements.centroPicus.disabled = !interno;
-    if (!interno) form.elements.centroPicus.checked = false;
+    const casella = form.elements.centroPicus;
+    casella.disabled = !interno;
+    if (!interno) casella.checked = false;
+    const riga = casella.closest('label');
+    if (riga) riga.hidden = !interno;
 }
 
 function applicaScelteMisure(elenco, misure) {

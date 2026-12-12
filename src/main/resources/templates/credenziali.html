@@ -6,8 +6,10 @@
     <title>Attivazione · PICUS</title>
     <link rel="icon" href="/img/picus.svg" type="image/svg+xml">
     <link rel="stylesheet" th:href="@{/css/picus.css}">
+    <script th:src="@{/js/ricarica-versione.js}"></script>
     <script th:src="@{/js/pagina-credenziali.js}" type="module"></script>
     <link rel="stylesheet" th:href="@{/css/scrivania.css}">
+    <link rel="stylesheet" th:href="@{/css/selettori.css}">
 </head>
 <body class="auth-page">
 <a th:replace="~{fragments/layout :: skip}" href="#contenuto">Vai al contenuto</a>
@@ -35,7 +37,7 @@
             <button type="button" class="btn btn-secondary btn-block" id="pulsante-riprova-verifica">Riprova la verifica</button>
         </div>
         <!--/* Il token del link non passa dal server: lo script lo legge dal frammento, lo verifica e mostra la password. */-->
-        <form id="credenziali" method="post" action="/attiva"
+        <form id="credenziali" method="post"
               th:data-endpoint="${endpoint}" th:data-endpoint-password="${endpointPassword}">
             <fieldset>
                 <fieldset id="gruppo-email">

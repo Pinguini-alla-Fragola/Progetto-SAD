@@ -2,6 +2,7 @@ package it.unina.picus.comunicazioni.web;
 
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -117,15 +118,21 @@ final class PostaDiProvaAvvisi extends JavaMailSenderImpl {
 
     @Override
     protected void doSend(MimeMessage[] messaggi, Object[] originali) throws MailException {
+        // Come il server vero, su una connessione rifiuta i soli messaggi colpiti e alla fine dice quali sono.
+        Map<Object, Exception> rifiutati = new LinkedHashMap<>();
         for (MimeMessage messaggio : messaggi) {
             Email email = leggi(messaggio);
             List<String> guastiColpiti = email.consegna().stream().map(String::toLowerCase)
                     .filter(guasti::contains).toList();
-            if (!guastiColpiti.isEmpty()) {
+            if (guastiColpiti.isEmpty()) {
+                accettate.add(email);
+            } else {
                 guastiColpiti.forEach(indirizzo -> rifiutate.merge(indirizzo, 1, Integer::sum));
-                throw new MailSendException("server di posta di prova non disponibile");
+                rifiutati.put(messaggio, new MessagingException("server di posta di prova non disponibile"));
             }
-            accettate.add(email);
+        }
+        if (!rifiutati.isEmpty()) {
+            throw new MailSendException(rifiutati);
         }
     }
 

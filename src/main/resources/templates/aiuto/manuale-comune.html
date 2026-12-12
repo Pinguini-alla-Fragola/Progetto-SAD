@@ -9,8 +9,8 @@
     <h3>Primo accesso</h3>
     <p>
         Il Banco crea il tuo account e PICUS ti invia un’email con il link di attivazione. Il link vale 72 ore e si
-        usa una volta sola: aprilo, scegli una password di almeno 12 caratteri, ripetila in «Conferma la password» e
-        scegli «Attiva l’account». La barra sotto la password dice quanto è robusta e l’occhio accanto al campo mostra
+        usa una volta sola: aprilo, scegli una password di almeno 12 caratteri, senza il tuo nome, la tua email o il
+        nome del servizio, ripetila in «Conferma la password» e scegli «Attiva l’account». La barra sotto la password dice quanto è robusta e l’occhio accanto al campo mostra
         quello che hai scritto.
     </p>
     <p>
@@ -26,6 +26,13 @@
     <p>
         Dopo 5 tentativi sbagliati in 5 minuti puoi riprovare con quella email una volta al minuto. Dopo 30 minuti
         senza attività la sessione si chiude: accedi di nuovo.
+    </p>
+    <h3>Restare connessi</h3>
+    <p>
+        Dopo l’accesso, con la password o con la passkey, il telefono o il computer resta connesso: riaprendo PICUS
+        ritrovi la tua area senza ripetere l’accesso, fino a 30 giorni dall’ultima volta che lo usi. «Esci»
+        disconnette il dispositivo; il cambio della password e la revoca dell’account disconnettono tutti i dispositivi. Le
+        impostazioni del Banco chiedono comunque la password delle impostazioni o una passkey a ogni apertura.
     </p>
     <h3>Password dimenticata</h3>
     <ol class="manuale-passi">
@@ -78,6 +85,13 @@
         <li>«Esci» chiude la sessione.</li>
     </ul>
     <p>Esc chiude il menu e riporta il cursore sul pulsante che l’ha aperto.</p>
+    <h3>Sul telefono</h3>
+    <p>
+        Sul telefono le sezioni sono nella barra in basso, al posto del menu laterale: la sezione aperta ha l’icona
+        evidenziata.
+        <th:block th:if="${area == 'banco'}">«Gestione» raccoglie Utenze e Catalogo: in cima alla pagina scegli
+            quale aprire.</th:block>
+    </p>
 </section>
 
 <section th:fragment="rispostaDisponibilita(area, id)" th:id="${id}" class="manuale-sezione"
@@ -96,12 +110,12 @@
             assegnata a te» e porta alla pratica assegnata.</li>
         <li>Nella pagina della richiesta, in «Appuntamento», il Banco ti propone data, ora e luogo. Scegli «Dai
             l’assenso» oppure «Proponi un’alternativa». Ogni proposta e ogni assenso arrivano all’altra parte con una
-            notifica; l’appuntamento è fissato solo quando il Banco conferma l’accordo.</li>
+            notifica; l’appuntamento è fissato solo quando il Banco lo conferma.</li>
     </ol>
     <p class="manuale-esempio">
         <strong>Esempio.</strong> Il Banco chiede se puoi offrire «Accoglienza e ascolto» a un nucleo di Napoli. Confermi
         la disponibilità; il Banco ti assegna la richiesta e ti propone un incontro il 15 dicembre alle 16:30. Dai
-        l’assenso e, quando il Banco conferma l’accordo, nella richiesta trovi il tagliando dell’appuntamento con data,
+        l’assenso e, quando il Banco conferma l’appuntamento, nella richiesta trovi il tagliando dell’appuntamento con data,
         luogo e referente; «Aggiungi al calendario» lo salva nel tuo calendario.
     </p>
     <p>

@@ -7,11 +7,12 @@
     <title>Richiesta di disponibilit&agrave; &mdash; PICUS</title>
     <link rel="icon" href="/img/picus.svg" type="image/svg+xml">
     <link rel="stylesheet" th:href="@{/css/picus.css}">
+    <script th:src="@{/js/ricarica-versione.js}"></script>
     <script th:src="@{/js/pagina-disponibilita.js}" type="module"></script>
     <link rel="stylesheet" th:href="@{/css/integrazione-ui.css}">
-    <link rel="stylesheet" th:href="@{/css/anteprime-ui.css}">
     <link rel="stylesheet" th:href="@{/css/scrivania.css}">
     <link rel="stylesheet" th:href="@{/css/pratica.css}">
+    <link rel="stylesheet" th:href="@{/css/selettori.css}">
 </head>
 <!--/* Richiesta di disponibilità vista dall'erogatore contattato: lo schema della pagina della richiesta, con la
        domanda «Puoi erogare…?» nel lavoro e i soli dati minimi del contatto nel riepilogo (ADR-003). Lo script legge
@@ -42,20 +43,11 @@
         </div>
     </header>
 
-    <section id="fascia-contatto" class="pratica-passo" aria-label="Prossimo passo"
-             th:classappend="${daRispondere ? null : (assegnato ? 'pratica-passo-fatto' : 'pratica-passo-neutro')}">
-        <span class="passo-segno" aria-hidden="true"><svg class="icon"><use id="segno-contatto"
-                th:href="${'/img/icons.svg#' + (daRispondere ? 'requests' : (assegnato ? 'check' : (esito == 'DISPONIBILE' ? 'clock' : 'info')))}"></use></svg></span>
+    <section id="fascia-contatto" class="pratica-passo" aria-label="Prossimo passo" th:attr="data-passo=${passo}">
+        <span class="passo-segno" aria-hidden="true"><svg class="icon"><use id="segno-contatto" href="/img/icons.svg#requests"></use></svg></span>
         <p class="passo-testo">
-            <span id="passo-contatto" class="picus-esito" role="status" th:text="${daRispondere ? 'Il Banco ti chiede se puoi erogare questa misura.'
-                    : (assegnato ? 'Il Banco ti ha assegnato la richiesta.'
-                    : (esito == 'DISPONIBILE' ? 'Hai dato la tua disponibilità.'
-                    : (esito == 'NON_DISPONIBILE' ? 'Hai detto che non puoi erogare la misura.'
-                    : (esito == 'RITIRATO' ? 'Il Banco ha ritirato questo contatto.' : 'Questo contatto non è più aperto alle risposte.'))))}">Il Banco ti chiede se puoi erogare questa misura.</span>
-            <span id="nota-contatto" class="passo-nota" th:text="${daRispondere ? null
-                    : (assegnato ? 'Concorda data e luogo nella pagina della richiesta.'
-                    : (esito == 'DISPONIBILE' ? 'Ricevi un avviso se il Banco sceglie te.'
-                    : (esito == 'NON_DISPONIBILE' ? 'Il Banco contatta un altro erogatore.' : null)))}"></span>
+            <span id="passo-contatto" class="picus-esito" role="status"></span>
+            <span id="nota-contatto" class="passo-nota"></span>
         </p>
     </section>
 

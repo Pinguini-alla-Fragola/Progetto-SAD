@@ -7,16 +7,15 @@
  * usa (id, name, data-*) viene cercato nei template reali. L'utente finto compie solo azioni possibili: non scrive in
  * campi nascosti o disabilitati e non preme pulsanti nascosti o spenti. Dati sintetici.
  *
- * Nessuna attesa a giri fissi: ogni passo aspetta, in tempo reale e con un limite, l'esito che l'utente vede (modulo
- * compilabile o errore, quadro del trimestre scelto o errore, esito dell'invio, pannello della scheda); a fine test
- * si aspettano le richieste ancora in corso prima di ripristinare document e fetch.
+ * Nessuna attesa a tempo reale: ogni passo aspetta, a giri del ciclo degli eventi e con un limite, l'esito che
+ * l'utente vede (modulo compilabile o errore, quadro del trimestre scelto o errore, esito dell'invio, pannello della
+ * scheda); a fine test si aspettano le richieste ancora in corso prima di ripristinare document e fetch.
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { performance } from 'node:perf_hooks';
-import { setTimeout as pausa } from 'node:timers/promises';
 import { NodoFinto, OpzioneFinta } from './supporto/dom-finto.mjs';
+import { attendiChe, attendiGiri, sostituisciGlobali } from './supporto/ambiente.mjs';
 import { dimenticaTokenCsrf } from '../../main/resources/static/js/area-client.js';
 import { initSchedaTrimestrale } from '../../main/resources/static/js/scheda-trimestrale.js';
 import { initMonitoraggioBanco } from '../../main/resources/static/js/monitoraggio-banco.js';
@@ -34,32 +33,23 @@ const DASHBOARD = {
 const SCHEDE = '/api/monitoraggio/schede';
 const TRIMESTRI = '/api/monitoraggio/trimestri';
 const TERZO = { anno: 2026, numero: 3 };
-const OGGI = new Date('2026-12-09T10:00:00Z');
+/** Trimestri ammessi, decisi dal server: il primo che si può inviare e l'ultimo concluso, il terzo del 2026. */
+const PRIMO_AMMESSO = { anno: 2025, numero: 1 };
+const PERIODI = { anni: [2025, 2026], primo: PRIMO_AMMESSO, ultimoConcluso: TERZO };
 const CHIUSA = { stato: 'CHIUSA', scadenza: null, aperta: false };
 const ANAGRAFICA = { nome: 'Nomeprova', cognome: 'Cognomeprova', codiceFiscale: 'TSTPRV80A01F839X' };
 const ID_SCHEDA = '00000000-0000-4000-8000-000000000368';
 
-/** Limite di ogni attesa, in tempo reale. */
-const ENTRO_MS = 2000;
-
 /**
- * Aspetta che {@code condizione} diventi vera, controllandola ogni pochi millisecondi di tempo reale: né
- * performance.now né il setTimeout di node:timers/promises sono toccati da t.mock.timers, che qui finge solo
- * setInterval. Allo scadere fallisce dicendo quale esito manca.
+ * Giri concessi all'avvio della dashboard vera: area.js si importa dal disco, e la lettura del file richiede più giri
+ * del ciclo degli eventi delle sole risposte finte.
  */
-async function attendiChe(descrizione, condizione, entro = ENTRO_MS) {
-    const inizio = performance.now();
-    for (;;) {
-        let vera = false;
-        try { vera = Boolean(condizione()); } catch { vera = false; }
-        if (vera) return;
-        if (performance.now() - inizio > entro) assert.fail(`entro ${entro} ms non si è visto: ${descrizione}`);
-        await pausa(5);
-    }
-}
+const GIRI_AVVIO_AREA = 20_000;
+/** Giri dopo i quali arriva una risposta in ritardo: la pagina intanto mostra il caricamento. */
+const GIRI_RITARDO = 5;
 
-/** Risposta del server finto in ritardo di {@code ms} millisecondi reali. */
-const inRitardo = (ms, risposta) => pausa(ms).then(() => risposta);
+/** Risposta del server finto che arriva qualche giro dopo, quando la pagina ha già mostrato il caricamento. */
+const inRitardo = risposta => attendiGiri(GIRI_RITARDO).then(() => risposta);
 
 const camel = nome => nome.replace(/-([a-z])/g, (_, c) => c.toUpperCase());
 
@@ -131,7 +121,10 @@ function paginaScheda(h, tipo, idSezione) {
     ] : [];
     const form = h('form', { id: 'scheda-trimestrale', class: 'mon' },
         h('div', { class: 'mon-testa' }, h('h2', { 'data-scheda-titolo': '' }), h('p', { 'data-scheda-mesi': '' }),
-            h('label', { class: 'campo' }, h('select', { name: 'periodo', class: 'form-control' }))),
+            h('div', { class: 'mon-scelta mon-periodo', 'data-periodo': '' },
+                h('label', { class: 'mon-anno' }, h('select', { name: 'anno', class: 'form-control', 'data-periodo-anno': '' })),
+                h('div', { class: 'segmenti mon-trimestri' },
+                    ...[1, 2, 3, 4].map(n => h('button', { type: 'button', 'data-trimestre': String(n) }))))),
         h('p', { class: 'picus-esito', 'data-scheda-stato': '' }),
         h('section', { 'data-scheda-inviata': '', hidden: true },
             h('div', {}, h('strong', { 'data-inviata-quando': '' }), h('p', { 'data-inviata-rettifica': '' })),
@@ -178,11 +171,7 @@ function paginaBanco(h) {
             h('div', { class: 'segmenti' }, h('button', { 'data-tipo': 'operatori', type: 'button' }),
                 h('button', { 'data-tipo': 'opt', type: 'button' })),
             h('button', { 'data-promemoria': '', disabled: true, type: 'button' }, h('span', { 'data-promemoria-conta': '' })),
-            h('div', { class: 'picus-list mon-invii', id: 'monitoraggio-invii' })),
-        h('dialog', { id: 'monitoraggio-scheda' },
-            h('p', { 'data-pannello-tipo': '' }), h('h2', { id: 'monitoraggio-scheda-nome' }),
-            h('p', { 'data-pannello-stato': '' }), h('div', { 'data-pannello-corpo': '' }),
-            h('a', { 'data-pannello-scarica': '' })));
+            h('div', { class: 'picus-list mon-invii', id: 'monitoraggio-invii' })));
     return { sezione };
 }
 
@@ -190,6 +179,11 @@ function paginaBanco(h) {
 
 const json = (dati, status = 200) => Response.json(dati, { status });
 const vietato = () => new Response(null, { status: 403 });
+
+/** Le rotte del quadro del Banco con, in più, i trimestri ammessi letti dal server prima di ogni quadro. */
+function conPeriodi(rotte) {
+    return (metodo, url, corpo) => (metodo === 'GET' && url === TRIMESTRI ? json(PERIODI) : rotte(metodo, url, corpo));
+}
 
 /** window, location, history e storage minimi per la navigazione della dashboard. */
 const browser = hash => ({
@@ -212,14 +206,25 @@ const browser = hash => ({
 function installa(t, documento, rotte, altri = {}) {
     const chiamate = [];
     const inCorso = new Set();
-    const valori = { document: documento, Option: OpzioneFinta, ...altri };
-    const precedenti = [...Object.keys(valori), 'fetch'].map(nome => [nome, Object.getOwnPropertyDescriptor(globalThis, nome)]);
-    for (const [nome, valore] of Object.entries(valori)) {
-        Object.defineProperty(globalThis, nome, { value: valore, configurable: true, writable: true });
-    }
-    Object.defineProperty(globalThis, 'fetch', {
-        configurable: true, writable: true,
-        value: async (url, opzioni = {}) => {
+    // Registrata prima del ripristino dei globali, questa attesa a fine test gira per prima.
+    t.after(async () => {
+        try {
+            // Nessuna richiesta in corso per due controlli di fila: nel frattempo la pagina ha letto l'ultima risposta.
+            let quiete = 0;
+            await attendiChe(() => {
+                quiete = inCorso.size ? 0 : quiete + 1;
+                return quiete >= 2;
+            }, 'fine delle richieste ancora in corso a fine test');
+        } catch (errore) {
+            const aperte = [...inCorso].map(({ metodo, url }) => `${metodo} ${url}`).join(', ');
+            throw new assert.AssertionError({ message: `${errore.message}: ${aperte}` });
+        }
+    });
+    sostituisciGlobali(t, {
+        document: documento,
+        Option: OpzioneFinta,
+        ...altri,
+        fetch: async (url, opzioni = {}) => {
             const metodo = opzioni.method ?? 'GET';
             const richiesta = { metodo, url };
             inCorso.add(richiesta);
@@ -233,24 +238,6 @@ function installa(t, documento, rotte, altri = {}) {
                 return json({ codice: 'NOT_FOUND', messaggio: 'Non previsto', campi: {} }, 404);
             } finally {
                 inCorso.delete(richiesta);
-            }
-        }
-    });
-    t.after(async () => {
-        try {
-            // Nessuna richiesta in corso per due controlli di fila: nel frattempo la pagina ha letto l'ultima risposta.
-            let quiete = 0;
-            await attendiChe('fine delle richieste ancora in corso a fine test', () => {
-                quiete = inCorso.size ? 0 : quiete + 1;
-                return quiete >= 2;
-            });
-        } catch (errore) {
-            const aperte = [...inCorso].map(({ metodo, url }) => `${metodo} ${url}`).join(', ');
-            throw new assert.AssertionError({ message: `${errore.message}: ${aperte}` });
-        } finally {
-            for (const [nome, descrittore] of precedenti) {
-                if (descrittore) Object.defineProperty(globalThis, nome, descrittore);
-                else delete globalThis[nome];
             }
         }
     });
@@ -288,9 +275,14 @@ function quadroPronto(sezione, trimestre = null) {
     return esito.textContent === '' && sezione.querySelector('#monitoraggio-tipologie').children.length > 0;
 }
 
-/** Il pannello della scheda ha finito di caricare: mostra le voci oppure un errore. */
-function pannelloPronto(sezione) {
-    const corpo = sezione.querySelector('[data-pannello-corpo]');
+/** Il pannello laterale comune, aggiunto alla pagina alla prima scheda aperta. */
+const pannelloScheda = documento => documento.body.querySelector('dialog.pannello-laterale');
+
+/** Il pannello della scheda è aperto e ha finito di caricare: mostra le voci oppure un errore. */
+function pannelloPronto(documento) {
+    const pannello = pannelloScheda(documento);
+    if (!pannello?.open) return false;
+    const corpo = pannello.querySelector('.pannello-contenuto');
     return corpo.querySelectorAll('dl').length > 0 || corpo.querySelectorAll('.picus-errore').length > 0;
 }
 
@@ -313,7 +305,7 @@ function assertUsabile(nodo, descrizione) {
 async function clicca(nodo, descrizione, esito, pronto) {
     assertUsabile(nodo, descrizione);
     await nodo.dispatch('click', { target: nodo, button: 0 });
-    await attendiChe(`${esito}, dopo il clic su «${descrizione}»`, pronto);
+    await attendiChe(pronto, `${esito}, dopo il clic su «${descrizione}»`);
 }
 
 /** Interfaccia del modulo della scheda: scrive, sceglie e invia solo su controlli visibili e attivi. */
@@ -340,8 +332,8 @@ function usaModulo(form) {
         async invia() {
             assertUsabile(form.querySelector('[data-invia]'), 'pulsante di invio');
             await form.dispatch('submit');
-            await attendiChe('esito dell’invio (riuscito o con l’errore del server) e pulsante di nuovo attivo',
-                () => invioConcluso(form));
+            await attendiChe(() => invioConcluso(form),
+                'esito dell’invio (riuscito o con l’errore del server) e pulsante di nuovo attivo');
         },
         errore: nome => controllo(nome).closest('label').querySelector('.picus-errore')?.textContent ?? null,
         datiFissi: () => Object.fromEntries(form.querySelector('[data-dati-fissi]').children
@@ -356,7 +348,7 @@ const CAMPI_ATTIVITA = ['nuclei-incontrati', 'nuclei-serviziPubblici', 'nuclei-s
     'diCui-paesiTerzi', 'diCui-stranieriMinoranze', 'diCui-senzaDimora'];
 
 const moduloOperatore = (campi = {}) => ({ tipo: 'OPERATORE', trimestre: TERZO, anagrafica: ANAGRAFICA,
-    inquadramento: null, inviata: null, rettifica: CHIUSA, ...campi });
+    inquadramento: null, inviata: null, rettifica: CHIUSA, primo: PRIMO_AMMESSO, ultimoConcluso: TERZO, ...campi });
 
 /** Pagina dell'operatore (o della OPT) con il modulo reale avviato e la sezione già mostrata. */
 async function apriScheda(t, tipo, rotte) {
@@ -368,7 +360,7 @@ async function apriScheda(t, tipo, rotte) {
     const chiamate = installa(t, documento, rotte);
     initSchedaTrimestrale(documento);
     pubblica(EVENTI.SEZIONE_MOSTRATA, { pannello: sezione }, documento);
-    await attendiChe('modulo della scheda compilabile, oppure errore del caricamento', () => moduloPronto(form));
+    await attendiChe(() => moduloPronto(form), 'modulo della scheda compilabile, oppure errore del caricamento');
     return { form, chiamate, ui: usaModulo(form) };
 }
 
@@ -379,8 +371,10 @@ test('catena reale: le tre dashboard caricano area.js e il frammento della sched
         assert.ok(html.includes('th:src="@{/js/area.js}" type="module"'), `${area}: carica area.js come modulo`);
         assert.ok(html.includes(`data-area="${area}"`), `${area}: dichiara la propria area`);
     }
-    assert.ok(DASHBOARD.operatore.includes("fragments/scheda-trimestrale :: scheda('OPERATORE')"));
-    assert.ok(DASHBOARD.opt.includes("fragments/scheda-trimestrale :: scheda('OPT')"));
+    assert.ok(DASHBOARD.operatore.includes("fragments/scheda-trimestrale :: scheda('OPERATORE')"),
+        'l’operatore include il frammento della scheda per OPERATORE');
+    assert.ok(DASHBOARD.opt.includes("fragments/scheda-trimestrale :: scheda('OPT')"),
+        'la OPT include il frammento della scheda per OPT');
     assert.ok(!DASHBOARD.banco.includes('fragments/scheda-trimestrale'), 'il Banco non ha il modulo da compilare');
     assert.ok(FRAMMENTO.includes('th:attr="data-tipo=${tipo}"'), 'il frammento passa il tipo al modulo');
 
@@ -390,13 +384,16 @@ test('catena reale: le tre dashboard caricano area.js e il frammento della sched
         if (aggancio.startsWith('id="schede"')) continue;
         assert.ok(FRAMMENTO.includes(aggancio), `aggancio della scheda assente dal frammento reale: ${aggancio}`);
     }
-    assert.ok(DASHBOARD.operatore.includes('id="schede"') && DASHBOARD.opt.includes('id="monitoraggio"'));
+    assert.ok(DASHBOARD.operatore.includes('id="schede"'), 'sezione #schede nella dashboard dell’operatore');
+    assert.ok(DASHBOARD.opt.includes('id="monitoraggio"'), 'sezione #monitoraggio nella dashboard della OPT');
 
     const banco = costruttore();
     paginaBanco(banco.h);
     for (const aggancio of banco.agganci) {
         assert.ok(DASHBOARD.banco.includes(aggancio), `aggancio del quadro assente da banco/dashboard.html: ${aggancio}`);
     }
+    assert.ok(!DASHBOARD.banco.includes('id="monitoraggio-scheda"') && !DASHBOARD.banco.includes('data-pannello-'),
+        'la scheda del Banco si apre nel pannello laterale comune, non in un dialog del template');
 });
 
 /**
@@ -418,7 +415,7 @@ async function avviaArea(t, area, sezione, rotte, esito, pronto) {
     const chiamate = installa(t, documento, rotte, browser('#' + sezione.id));
     t.mock.timers.enable({ apis: ['setInterval'] });
     await import(`../../main/resources/static/js/area.js?${area}`);
-    await attendiChe(esito, pronto);
+    await attendiChe(pronto, esito, GIRI_AVVIO_AREA);
     return { chiamate, documento };
 }
 
@@ -431,19 +428,19 @@ test('catena reale, operatore: area.js avvia avvio-dashboard.js, che carica sche
 
     assert.ok(chiamate.some(c => c.metodo === 'GET' && c.url === `${SCHEDE}/modulo`), 'il modulo si legge dal server');
     const ui = usaModulo(form);
-    assert.equal(ui.datiFissi()['Nome e cognome'].textContent, 'Nomeprova Cognomeprova');
-    assert.equal(ui.controllo('eta-da65').closest('label').textContent, '65 anni e più');
+    assert.equal(ui.datiFissi()['Nome e cognome'].textContent, 'Nomeprova Cognomeprova', 'il modulo letto è mostrato');
     assert.equal(form.querySelector('[data-scheda-campi]').disabled, false, 'il modulo è compilabile');
 });
 
 test('catena reale, Banco: area.js avvia monitoraggio-banco.js, che legge il quadro del trimestre', async t => {
     const { h } = costruttore();
     const { sezione } = paginaBanco(h);
-    const { chiamate } = await avviaArea(t, 'banco', sezione, (metodo, url) =>
-        (metodo === 'GET' && /^\/api\/monitoraggio\/trimestri\/\d+\/\d$/.test(url) ? json(riepilogo(VALORI_A)) : undefined),
+    const { chiamate } = await avviaArea(t, 'banco', sezione, conPeriodi((metodo, url) =>
+        (metodo === 'GET' && /^\/api\/monitoraggio\/trimestri\/\d+\/\d$/.test(url) ? json(riepilogo(VALORI_A)) : undefined)),
     'quadro del trimestre con i suoi dati, oppure errore del caricamento', () => quadroPronto(sezione));
 
-    assert.ok(chiamate.some(c => /^\/api\/monitoraggio\/trimestri\/\d+\/\d$/.test(c.url)), 'il quadro si legge dal server');
+    assert.ok(chiamate.some(c => c.metodo === 'GET' && c.url === TRIMESTRI), 'i trimestri ammessi si leggono dal server');
+    assert.ok(chiamate.some(c => c.url === `${TRIMESTRI}/2026/3`), 'il quadro si apre sull’ultimo trimestre concluso');
     assert.deepEqual(righe(sezione, 'nuclei').map(r => r[1]), ['111', '112', '113']);
 });
 
@@ -469,9 +466,9 @@ test('operatore: anagrafica precompilata in sola lettura, mai inviata dal modulo
     assert.equal(JSON.stringify(post.corpo).includes('TSTPRV80A01F839X'), false, 'il codice fiscale non parte dal client');
 });
 
-test('operatore: con il modulo in ritardo di 50 ms l’anagrafica compare quando arriva, in sola lettura', async t => {
+test('operatore: con il modulo in ritardo l’anagrafica compare quando arriva, in sola lettura', async t => {
     const { ui, form } = await apriScheda(t, 'OPERATORE', (metodo, url) =>
-        (metodo === 'GET' && url === `${SCHEDE}/modulo` ? inRitardo(50, json(moduloOperatore())) : undefined));
+        (metodo === 'GET' && url === `${SCHEDE}/modulo` ? inRitardo(json(moduloOperatore())) : undefined));
 
     const fissi = ui.datiFissi();
     assert.equal(fissi['Nome e cognome'].textContent, 'Nomeprova Cognomeprova');
@@ -661,38 +658,49 @@ const VALORI_A = { NUCLEI_INCONTRATI: 111, NUCLEI_SERVIZI_PUBBLICI: 112, NUCLEI_
     STRANIERI_MINORANZE: 143, SENZA_DIMORA: 144 };
 const VALORI_B = Object.fromEntries(Object.entries(VALORI_A).map(([voce, valore]) => [voce, valore + 600]));
 
-/** Riepilogo con valori diversi per operatori (v) e OPT (v + 50), ore e costo propri del periodo. */
+/**
+ * Riepilogo con valori diversi per operatori (v) e OPT (v + 50), ore e costo propri del periodo. Come il server, dà
+ * già sommati i destinatari di operatori e OPT e le ore e il costo complessivi.
+ */
 function riepilogo(valori, trimestre = TERZO) {
     const opt = Object.fromEntries(Object.entries(valori).map(([voce, valore]) => [voce, valore + 50]));
     const base = valori.DONNE;
+    const tipologie = [
+        { tipologia: 'ASSISTENTE_SOCIALE', schede: 1, ore: base + 0.5, costo: base * 10 },
+        { tipologia: 'PSICOLOGO', schede: 1, ore: base + 1.5, costo: base * 20 },
+        { tipologia: 'MEDIATORE_SOCIO_CULTURALE', schede: 0, ore: 0, costo: 0 }
+    ];
     return {
         trimestre,
-        operatori: { ricevute: 2, attese: 5, voci: valori },
-        opt: { ricevute: 1, attese: 4, voci: opt },
-        tipologie: [
-            { tipologia: 'ASSISTENTE_SOCIALE', schede: 1, ore: base + 0.5, costo: base * 10 },
-            { tipologia: 'PSICOLOGO', schede: 1, ore: base + 1.5, costo: base * 20 },
-            { tipologia: 'MEDIATORE_SOCIO_CULTURALE', schede: 0, ore: 0, costo: 0 }
-        ]
+        operatori: { ricevute: 2, attese: 5, voci: valori, destinatari: valori.DONNE + valori.UOMINI },
+        opt: { ricevute: 1, attese: 4, voci: opt, destinatari: opt.DONNE + opt.UOMINI },
+        tipologie,
+        complessive: {
+            ore: tipologie.reduce((somma, { ore }) => somma + ore, 0),
+            costo: tipologie.reduce((somma, { costo }) => somma + costo, 0)
+        }
     };
 }
 
 const righe = (radice, gruppo) => radice.querySelector(`[data-totali="${gruppo}"] tbody`).children
     .map(riga => riga.children.map(cella => cella.textContent));
 
-/** Quadro del Banco avviato con il giorno OGGI: si apre sull'ultimo trimestre concluso, il terzo del 2026. */
+/**
+ * Quadro del Banco con il pannello laterale vero: si apre sull'ultimo trimestre concluso che dà il server, il terzo
+ * del 2026.
+ */
 async function apriQuadro(t, rotte) {
     const { h } = costruttore();
     const { sezione } = paginaBanco(h);
     const body = new Nodo('body');
     body.append(sezione);
     const documento = documentoPer(body);
-    const chiamate = installa(t, documento, rotte);
-    initMonitoraggioBanco(documento, { oggi: OGGI });
+    const chiamate = installa(t, documento, conPeriodi(rotte));
+    initMonitoraggioBanco(documento, { periodo: null });
     pubblica(EVENTI.SEZIONE_MOSTRATA, { pannello: sezione }, documento);
-    await attendiChe(`quadro del ${titoloTrimestre(TERZO)} con i suoi dati, oppure errore del caricamento`,
-        () => quadroPronto(sezione, TERZO));
-    return { sezione, chiamate };
+    await attendiChe(() => quadroPronto(sezione, TERZO),
+        `quadro del ${titoloTrimestre(TERZO)} con i suoi dati, oppure errore del caricamento`);
+    return { sezione, chiamate, documento };
 }
 
 const SECONDO = { anno: 2026, numero: 2 };
@@ -735,10 +743,10 @@ test('Banco: cambiando trimestre il quadro mostra solo i dati del nuovo; nuclei 
     assert.match(sezione.querySelector('#monitoraggio-tipologie').textContent, /722,5 ore/);
 });
 
-test('Banco: con il quadro del nuovo trimestre in ritardo di 50 ms, si vedono solo i suoi dati quando arriva', async t => {
+test('Banco: con il quadro del nuovo trimestre in ritardo, si vedono solo i suoi dati quando arriva', async t => {
     const { sezione } = await apriQuadro(t, (metodo, url) => {
         if (url === `${TRIMESTRI}/2026/3`) return json(riepilogo(VALORI_A));
-        if (url === `${TRIMESTRI}/2026/2`) return inRitardo(50, json(riepilogo(VALORI_B, SECONDO)));
+        if (url === `${TRIMESTRI}/2026/2`) return inRitardo(json(riepilogo(VALORI_B, SECONDO)));
         return undefined;
     });
 
@@ -780,7 +788,7 @@ test('Banco: «65 anni e più» è una riga propria della tabella dell’età', 
 test('Banco: con 403 sul quadro compare un errore e nessun numero; con 403 sulla scheda il pannello non mostra dati', async t => {
     const invio = { id: '00000000-0000-4000-8000-000000000001', nome: 'Operatore di prova', riferimento: 'INTERNO_BANCO',
         omonimo: false, tipologia: 'PSICOLOGO', schedaId: ID_SCHEDA, inviataIl: '2026-10-05T08:00:00Z', rettificataIl: null };
-    const { sezione } = await apriQuadro(t, (metodo, url) => {
+    const { sezione, documento } = await apriQuadro(t, (metodo, url) => {
         if (url === `${TRIMESTRI}/2026/3`) return vietato();
         if (url.startsWith(`${TRIMESTRI}/2026/3/invii`)) return json({ elementi: [invio], pagina: 0, dimensione: 20, totale: 1 });
         if (url === `${SCHEDE}/${ID_SCHEDA}`) return vietato();
@@ -796,9 +804,12 @@ test('Banco: con 403 sul quadro compare un errore e nessun numero; con 403 sulla
     assert.equal(sezione.querySelector('#monitoraggio-tipologie').children.length, 0);
 
     const apri = () => sezione.querySelector('#monitoraggio-invii').querySelector('button.riga-apri');
-    await attendiChe('riga della scheda inviata nell’elenco degli invii', apri);
-    await clicca(apri(), 'Operatore di prova', 'pannello della scheda con le voci, oppure errore', () => pannelloPronto(sezione));
-    const corpo = sezione.querySelector('[data-pannello-corpo]');
+    await attendiChe(apri, 'riga della scheda inviata nell’elenco degli invii');
+    await clicca(apri(), 'Operatore di prova', 'pannello della scheda con le voci, oppure errore',
+        () => pannelloPronto(documento));
+    const pannello = pannelloScheda(documento);
+    assert.equal(pannello.querySelector('.pannello-titolo').textContent, 'Operatore di prova');
+    const corpo = pannello.querySelector('.pannello-contenuto');
     assert.match(corpo.textContent, /permesso/);
     assert.equal(corpo.querySelectorAll('dl').length, 0, 'nessuna voce della scheda');
 });

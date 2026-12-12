@@ -1,0 +1,191 @@
+name: Vulnerabilità di main
+
+# Revisione dipendenze guarda solo ciò che una PR introduce: un advisory pubblicato su una libreria
+# o un'immagine già presenti in main non fa fallire nulla. Questo workflow analizza main per intero,
+# ogni settimana e quando cambiano dipendenze o immagini, e pubblica i risultati come alert di
+# Code scanning (Security → Code scanning), senza PR automatiche. Non è un controllo da rendere
+# obbligatorio: non parte sulle PR.
+on:
+  schedule:
+    - cron: '23 5 * * 1'
+  push:
+    branches: [main]
+    paths:
+      - 'pom.xml'
+      - 'servizio-stato/pom.xml'
+      - 'Dockerfile'
+      - 'servizio-stato/Dockerfile'
+      - 'oscuramento/Dockerfile'
+      - 'docker-compose*.yml'
+      - '.github/workflows/vulnerabilita-main.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vulnerabilita-main
+  cancel-in-progress: true
+
+jobs:
+  # Stesso SBOM di Revisione dipendenze (CycloneDX, senza le dipendenze di test) e stessa immagine
+  # di OSV-Scanner v2.7.1 fissata per digest, qui in modalità completa con risultato SARIF.
+  maven:
+    name: Dipendenze Maven di main
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      security-events: write
+    env:
+      CYCLONEDX: org.cyclonedx:cyclonedx-maven-plugin:2.9.3:makeBom
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Configura Java 25
+        uses: ./.github/actions/setup-java-picus
+
+      - name: Genera gli SBOM
+        shell: bash
+        run: |
+          mkdir -p analisi osv
+          bash ./mvnw --batch-mode --no-transfer-progress "$CYCLONEDX" \
+            -DoutputFormat=json -DoutputName=bom -DincludeTestScope=false
+          cp target/bom.json analisi/bom.cdx.json
+          bash ./mvnw --batch-mode --no-transfer-progress -f servizio-stato/pom.xml "$CYCLONEDX" \
+            -DoutputFormat=json -DoutputName=bom -DincludeTestScope=false
+          cp servizio-stato/target/bom.json analisi/bom-stato.cdx.json
+
+      # OSV-Scanner esce con 1 quando trova vulnerabilità: il passo successivo controlla che
+      # l'analisi abbia prodotto il SARIF, che è ciò che conta.
+      - name: Analizza gli SBOM
+        continue-on-error: true
+        uses: docker://ghcr.io/google/osv-scanner-action@sha256:3fa25659351c9a5527b30d73b6f3c2ee0bcac106d6220948211d87379d08f243 # v2.7.1
+        env:
+          GOTOOLCHAIN: auto
+        with:
+          args: >-
+            --format=sarif
+            --output-file=osv/maven.sarif
+            --lockfile=analisi/bom.cdx.json
+            --lockfile=analisi/bom-stato.cdx.json
+
+      - name: Controlla che l'analisi sia completa
+        shell: bash
+        run: |
+          if [[ ! -s osv/maven.sarif ]]; then
+            echo "::error::Analisi OSV-Scanner non completata: manca osv/maven.sarif. Consulta il log del passo precedente."
+            exit 1
+          fi
+
+      - name: Pubblica gli alert
+        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          sarif_file: osv/maven.sarif
+          category: osv-maven
+
+  # Le immagini da analizzare, lette da `docker compose config` con tutti i profili: i servizi con `build`
+  # (webapp, servizio di stato, oscuramento dal sorgente fissato a commit) si costruiscono come in esercizio,
+  # quelle esterne seguono i digest aggiornati con Dependabot.
+  # Le password sono fittizie: servono solo a interpolare i file.
+  elenco-immagini:
+    name: Elenco delle immagini
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      matrice: ${{ steps.elenco.outputs.matrice }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Elenca le immagini
+        id: elenco
+        shell: bash
+        env:
+          PICUS_DB_PASSWORD: solo-per-config
+          PICUS_DEMO_PASSWORD: solo-per-config
+        run: |
+          file=()
+          for f in docker-compose*.yml; do file+=(-f "$f"); done
+          matrice="$(docker compose "${file[@]}" --profile '*' config --format json \
+            | jq -c '[.services | to_entries[] | select(.value.build != null) | {nome: .key, servizio: .key}]
+                     + ([.services[] | select(.build == null) | .image] | unique
+                        | map({nome: (split("@")[0] | gsub("[/:]"; "-")), immagine: .}))')"
+          if [[ "$(jq '[.[] | select(.servizio == "picus-oscuramento")] | length' <<< "$matrice")" != 1 ]]; then
+            echo "::error::picus-oscuramento non è fra i servizi costruiti: controlla i profili dei file Compose."
+            exit 1
+          fi
+          echo "$matrice" | jq -r '.[] | "- \(.nome): \(.immagine // "build Compose")"' >> "$GITHUB_STEP_SUMMARY"
+          echo "matrice=$matrice" >> "$GITHUB_OUTPUT"
+
+  immagini:
+    name: Immagine ${{ matrix.nome }}
+    needs: elenco-immagini
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.elenco-immagini.outputs.matrice) }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Nessun push: l'immagine resta sul runner e viene salvata come archivio per l'analisi.
+      # I servizi con `build` passano da Compose, con lo stesso contesto e gli stessi argomenti dell'esercizio.
+      - name: Prepara l'immagine
+        shell: bash
+        env:
+          SERVIZIO: ${{ matrix.servizio }}
+          IMMAGINE: ${{ matrix.immagine }}
+          PICUS_DB_PASSWORD: solo-per-config
+          PICUS_DEMO_PASSWORD: solo-per-config
+        run: |
+          mkdir -p osv
+          if [[ -n "$SERVIZIO" ]]; then
+            file=()
+            for f in docker-compose*.yml; do file+=(-f "$f"); done
+            docker compose --project-name analisi "${file[@]}" --profile '*' build "$SERVIZIO"
+            docker tag "analisi-$SERVIZIO" analisi:locale
+          else
+            docker pull "$IMMAGINE"
+            docker tag "$IMMAGINE" analisi:locale
+          fi
+          docker save --output immagine.tar analisi:locale
+
+      - name: Analizza l'immagine
+        continue-on-error: true
+        uses: docker://ghcr.io/google/osv-scanner-action@sha256:3fa25659351c9a5527b30d73b6f3c2ee0bcac106d6220948211d87379d08f243 # v2.7.1
+        env:
+          GOTOOLCHAIN: auto
+        with:
+          args: >-
+            scan image
+            --archive
+            --format=sarif
+            --output-file=osv/immagine.sarif
+            immagine.tar
+
+      - name: Controlla che l'analisi sia completa
+        shell: bash
+        run: |
+          if [[ ! -s osv/immagine.sarif ]]; then
+            echo "::error::Analisi OSV-Scanner non completata: manca osv/immagine.sarif. Consulta il log del passo precedente."
+            exit 1
+          fi
+
+      - name: Pubblica gli alert
+        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          sarif_file: osv/immagine.sarif
+          category: osv-immagine-${{ matrix.nome }}

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {
     GRUPPI, campoDelModulo, chiaveTrimestre, descriviScheda, formattaData, formattaEuro, formattaImporto,
     leggiChiaveTrimestre, leggiDecimale, leggiIntero, mesiTrimestre, nomeTrimestre, nomeVoce, opzioneTrimestre,
-    quadrature, scriviDecimale, trimestriConclusi, verificaEta
+    periodiApribili, quadrature, scriviDecimale, verificaEta
 } from '../../main/resources/static/js/scheda-voci.js';
 
 test('le voci seguono il modello e hanno i nomi delle colonne dei totali', () => {
@@ -26,10 +26,29 @@ test('un trimestre ha il nome, i mesi e la chiave della scelta', () => {
     for (const sbagliata of ['2026-5', '26-3', '', null, '2026-3; drop']) assert.equal(leggiChiaveTrimestre(sbagliata), null);
 });
 
-test('i trimestri proposti sono i conclusi, dal più recente, attraverso il cambio d’anno', () => {
-    assert.deepEqual(trimestriConclusi({ anno: 2026, trimestre: 2 }, 4), [
-        { anno: 2026, numero: 2 }, { anno: 2026, numero: 1 }, { anno: 2025, numero: 4 }, { anno: 2025, numero: 3 }]);
-    assert.deepEqual(trimestriConclusi({ anno: 2000, trimestre: 1 }, 3), [{ anno: 2000, numero: 1 }]);
+test('si aprono solo l’ultimo trimestre concluso e quelli già inviati, raggruppati per anno', () => {
+    const periodi = periodiApribili({ anno: 2026, numero: 3 }, [{ anno: 2026, numero: 1 }, { anno: 2025, numero: 4 }]);
+    assert.deepEqual(periodi.anni, [2026, 2025]);
+    assert.ok(periodi.apribile({ anno: 2026, numero: 3 }), 'l’ultimo concluso si compila');
+    assert.ok(periodi.apribile({ anno: 2026, numero: 1 }), 'un trimestre inviato si riapre');
+    assert.ok(!periodi.apribile({ anno: 2026, numero: 2 }), 'un trimestre passato mai inviato non si compila');
+    assert.ok(!periodi.apribile({ anno: 2026, numero: 4 }), 'il trimestre in corso non si compila');
+    assert.ok(periodi.inviato({ anno: 2025, numero: 4 }) && !periodi.inviato({ anno: 2026, numero: 3 }));
+    assert.deepEqual(periodi.nellAnno(2025, 3), { anno: 2025, numero: 4 }, 'cambiando anno si va al più recente apribile');
+    assert.deepEqual(periodi.nellAnno(2026, 1), { anno: 2026, numero: 1 });
+    assert.deepEqual(periodi.nellAnno(2024, 1), { anno: 2026, numero: 3 }, 'un anno senza trimestri torna all’ultimo');
+    assert.deepEqual(periodiApribili({ anno: 2026, numero: 3 }).anni, [2026]);
+});
+
+test('con le rettifiche aperte si recuperano i trimestri passati senza scheda, mai quello in corso', () => {
+    const periodi = periodiApribili({ anno: 2026, numero: 3 }, [{ anno: 2026, numero: 1 }], { anno: 2024, numero: 1 });
+    assert.deepEqual(periodi.anni, [2026, 2025, 2024]);
+    assert.ok(periodi.apribile({ anno: 2026, numero: 2 }), 'il trimestre saltato si recupera');
+    assert.ok(periodi.apribile({ anno: 2024, numero: 1 }));
+    assert.ok(!periodi.apribile({ anno: 2023, numero: 4 }), 'prima del primo trimestre rendicontabile no');
+    assert.ok(!periodi.apribile({ anno: 2026, numero: 4 }), 'il trimestre in corso no');
+    assert.ok(!periodi.inviato({ anno: 2026, numero: 2 }));
+    assert.deepEqual(periodi.nellAnno(2025, 2), { anno: 2025, numero: 2 });
 });
 
 test('gli interi si leggono anche con il punto delle migliaia; il resto non è un intero', () => {
@@ -72,8 +91,8 @@ test('ogni campo segnalato dal server trova il suo controllo; il resto va accant
     assert.equal(campoDelModulo('attivita.diCui.paesiTerzi'), 'diCui-paesiTerzi');
     assert.equal(campoDelModulo('inquadramento.costoOrario'), 'costoOrario');
     assert.equal(campoDelModulo('ore'), 'ore');
-    assert.equal(campoDelModulo('anno'), 'periodo');
-    assert.equal(campoDelModulo('trimestre'), 'periodo');
+    assert.equal(campoDelModulo('anno'), 'invio');
+    assert.equal(campoDelModulo('trimestre'), 'invio');
     for (const altro of ['attivita', 'attivita.nuclei', 'inquadramento', 'scheda', 'versione', 'a.b.c.d']) {
         assert.equal(campoDelModulo(altro), 'invio', altro);
     }

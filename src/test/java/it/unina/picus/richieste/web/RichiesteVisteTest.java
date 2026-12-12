@@ -14,21 +14,27 @@ import org.springframework.transaction.annotation.Transactional;
 import it.unina.picus.shared.DatiSintetici;
 import it.unina.picus.shared.IntegrazionePostgresql;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.matchesPattern;
 import static org.hamcrest.Matchers.not;
-import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.hamcrest.Matchers.matchesPattern;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import org.springframework.http.MediaType;
 
 /**
  * Verifica le viste renderizzate con dati e permessi reali del backend. Ogni prova parte dal database
  * svuotato e annulla le proprie modifiche alla fine.
+ *
+ * <p>Ogni test gira in una transazione che finisce con un rollback, senza commit: i listener che partono dopo il commit
+ * ({@code @TransactionalEventListener}: segnali SSE, inviti, avvisi email) qui non vengono mai eseguiti. Un effetto
+ * che parte al commit si verifica in una classe senza {@code @Transactional}, che pulisce con
+ * {@code DatiSintetici.svuota()}.</p>
  */
 @IntegrazionePostgresql
 @Transactional
@@ -95,7 +101,8 @@ class RichiesteVisteTest {
                 .with(user(estraneo.toString()).roles("OPT"))
                 .header(tokenA.getHeaderName(), tokenA.getToken()).header("Idempotency-Key", riferimento.toString())
                 .contentType(MediaType.APPLICATION_JSON).content(dati)).andExpect(status().isForbidden());
-        assertEquals(0, jdbc.queryForObject("select count(*) from richieste where titolare_id = ?", Integer.class, estraneo));
+        assertThat(jdbc.queryForObject("select count(*) from richieste where titolare_id = ?", Integer.class, estraneo))
+                .isEqualTo(0);
     }
 
     @Test
@@ -106,7 +113,8 @@ class RichiesteVisteTest {
                 .andExpect(content().string(containsString("Nucleo familiare")))
                 .andExpect(content().string(containsString("Esigenza &lt;sintetica&gt;")))
                 .andExpect(content().string(containsString("In programmazione")));
-        assertEquals("IN_PROGRAMMAZIONE", jdbc.queryForObject("select stato from richieste where id = ?", String.class, richiesta));
+        assertThat(jdbc.queryForObject("select stato from richieste where id = ?", String.class, richiesta))
+                .isEqualTo("IN_PROGRAMMAZIONE");
     }
 
     @Test
@@ -142,7 +150,10 @@ class RichiesteVisteTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.elementi[0].richiesta.id").value(richiesta.toString()))
                 .andExpect(jsonPath("$.elementi[0].optRichiedente").value("OPT di prova"))
-                .andExpect(jsonPath("$.elementi[0].comune").value("Napoli"));
+                .andExpect(jsonPath("$.elementi[0].comune").value("Napoli"))
+                .andExpect(jsonPath("$.elementi[0].richiesta.etichettaStato").value("In programmazione"))
+                .andExpect(jsonPath("$.elementi[0].richiesta.esito").value(false))
+                .andExpect(jsonPath("$.elementi[0].azioni", contains("CONFERMA", "RIFIUTA", "ANNULLA")));
         mvc.perform(get("/banco/richieste/coda").accept(MediaType.APPLICATION_JSON)
                 .with(user(titolare.toString()).roles("OPT"))).andExpect(status().isForbidden());
         mvc.perform(get("/banco/richieste/coda").accept(MediaType.APPLICATION_JSON))

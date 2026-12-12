@@ -1,12 +1,11 @@
 package it.unina.picus.richieste.web;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.SoftAssertions.assertSoftly;
 import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasKey;
 import static org.hamcrest.Matchers.not;
-import static org.junit.jupiter.api.Assertions.assertAll;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -143,11 +142,12 @@ class ArchivioEsitiIntegrazioneTest {
         come(banco).post("/api/richieste/{id}/annullamento", json(Map.of("motivo", "Annullata per prova")),
                 annullataDopoConferma).andExpect(status().isOk());
 
-        assertAll(
-                () -> assertEquals(transizione(rifiutata, "RIFIUTATA"), esitoSalvato(rifiutata)),
-                () -> assertEquals(transizione(annullataDopoConferma, "ANNULLATA"),
-                        esitoSalvato(annullataDopoConferma)),
-                () -> assertNotEquals(conferma, esitoSalvato(annullataDopoConferma)));
+        assertSoftly(softly -> {
+            softly.assertThat(esitoSalvato(rifiutata)).isEqualTo(transizione(rifiutata, "RIFIUTATA"));
+            softly.assertThat(esitoSalvato(annullataDopoConferma))
+                    .isEqualTo(transizione(annullataDopoConferma, "ANNULLATA"));
+            softly.assertThat(esitoSalvato(annullataDopoConferma)).isNotEqualTo(conferma);
+        });
         come(banco).get(ARCHIVIO + "?esito=annullata")
                 .andExpect(jsonPath("$.totale").value(1))
                 .andExpect(jsonPath("$.elementi[0].richiesta.id").value(annullataDopoConferma.toString()))
@@ -383,8 +383,8 @@ class ArchivioEsitiIntegrazioneTest {
         long contate = transazioni.execute(stato -> repository.contaArchivioPerEsito(filtro)).values().stream()
                 .mapToLong(Long::longValue).sum();
 
-        assertEquals(attese, trovate);
-        assertEquals(attese.size(), contate);
+        assertThat(trovate).isEqualTo(attese);
+        assertThat(contate).isEqualTo(attese.size());
     }
 
     // ------------------------------------------------------------------ passi e verifiche
@@ -469,7 +469,7 @@ class ArchivioEsitiIntegrazioneTest {
                 .andExpect(jsonPath("$.totale").value(attese.length))
                 .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
         List<String> trovate = JsonPath.read(risposta, "$.elementi[*].richiesta.id");
-        assertEquals(Stream.of(attese).map(UUID::toString).sorted().toList(), trovate.stream().sorted().toList(),
-                parametri);
+        assertThat(trovate.stream().sorted().toList())
+                .as(parametri).isEqualTo(Stream.of(attese).map(UUID::toString).sorted().toList());
     }
 }

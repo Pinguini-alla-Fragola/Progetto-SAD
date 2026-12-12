@@ -1,6 +1,7 @@
 package it.unina.picus.comunicazioni.interno.dominio;
 
 import it.unina.picus.shared.Errori;
+import it.unina.picus.shared.Testo;
 
 /**
  * Controlla oggetto, testo e genere: l'oggetto è facoltativo, il testo è obbligatorio. I limiti contano i caratteri
@@ -13,22 +14,18 @@ public final class RegolaContenuto implements RegolaComunicazione {
 
     @Override
     public void verifica(BozzaComunicazione bozza, Errori errori) {
-        if (bozza.titolo() != null && caratteri(bozza.titolo()) > LUNGHEZZA_MAX_TITOLO) {
+        if (bozza.titolo() != null && Testo.lunghezza(bozza.titolo()) > LUNGHEZZA_MAX_TITOLO) {
             errori.aggiungi(CampoComunicazione.TITOLO,
                     "L'oggetto può avere al massimo " + LUNGHEZZA_MAX_TITOLO + " caratteri");
         }
         if (bozza.contenuto() == null) {
             errori.aggiungi(CampoComunicazione.CONTENUTO, "Scrivi il testo della comunicazione");
-        } else if (caratteri(bozza.contenuto()) > LUNGHEZZA_MAX_CONTENUTO) {
+        } else if (Testo.lunghezza(bozza.contenuto()) > LUNGHEZZA_MAX_CONTENUTO) {
             errori.aggiungi(CampoComunicazione.CONTENUTO,
                     "Il testo può avere al massimo " + LUNGHEZZA_MAX_CONTENUTO + " caratteri");
         }
         if (bozza.genere() == null) {
             errori.aggiungi(CampoComunicazione.GENERE, "Scegli se inviare una comunicazione o un promemoria");
         }
-    }
-
-    private static int caratteri(String testo) {
-        return testo.codePointCount(0, testo.length());
     }
 }

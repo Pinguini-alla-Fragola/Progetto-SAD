@@ -10,6 +10,7 @@ package it.unina.picus.comunicazioni.interno.applicazione;
  * @param ricezione {@code confermata} o {@code da-confermare}, solo per le comunicazioni ricevute
  * @param genere {@code comunicazioni} o {@code promemoria}
  * @param pagina numero della pagina, da zero
+ * @param dimensione comunicazioni per pagina
  */
 public record RichiestaElenco(String testo, String destinatari, String allegati, String ricezione, String genere,
-        String pagina) {}
+        String pagina, String dimensione) {}

@@ -9,7 +9,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { NodoFinto } from './supporto/dom-finto.mjs';
+import { NodoFinto } from '../../../../src/test/js/supporto/dom-finto.mjs';
+import { attendiChe, sostituisciGlobale, sostituisciGlobali } from '../../../../src/test/js/supporto/ambiente.mjs';
 import { avviaPagina, disegna } from '../../main/resources/static/stato/stato.js';
 
 const RILEVAZIONE = '2026-12-05T08:00:00Z';
@@ -40,15 +41,7 @@ function pagina() {
 }
 
 function conDocumento(t) {
-    const originale = Object.getOwnPropertyDescriptor(globalThis, 'document');
-    Object.defineProperty(globalThis, 'document', {
-        configurable: true, writable: true,
-        value: { createElement: tag => new NodoFinto(tag), createElementNS: (_, tag) => new NodoFinto(tag) }
-    });
-    t.after(() => {
-        if (originale) Object.defineProperty(globalThis, 'document', originale);
-        else delete globalThis.document;
-    });
+    sostituisciGlobale(t, 'document', { createElement: tag => new NodoFinto(tag), createElementNS: (_, tag) => new NodoFinto(tag) });
 }
 
 /** Per ogni riga di servizio: nome, testo dell'etichetta, simbolo e tono. */
@@ -243,14 +236,14 @@ for (const conTime of [true, false]) {
     });
 }
 
-test('CA-01 · oracolo degli orari: accetta un testo comune che nomina tutti i servizi', () => {
-    const p = paginaFinta(`Ultima rilevazione alle 09:00 per PICUS, Rendicontazione e ${NOME_OSCURAMENTO}.`);
-    verificaOrari(p, TUTTI_ALLE_09);
-});
-
-test('CA-01 · oracolo degli orari: accetta un testo comune che dice di valere per tutti i servizi', () => {
-    verificaOrari(paginaFinta('Tutti i servizi sono stati verificati alle 09:00.'), TUTTI_ALLE_09);
-});
+for (const [forma, orarioComune] of [
+    ['nomina tutti i servizi', `Ultima rilevazione alle 09:00 per PICUS, Rendicontazione e ${NOME_OSCURAMENTO}.`],
+    ['dice di valere per tutti i servizi', 'Tutti i servizi sono stati verificati alle 09:00.']
+]) {
+    test(`CA-01 · oracolo degli orari: accetta un testo comune che ${forma}`, () => {
+        verificaOrari(paginaFinta(orarioComune), TUTTI_ALLE_09);
+    });
+}
 
 test('CA-01 · oracolo degli orari: accetta un\'associazione nel markup (aria-labelledby dell\'elenco)', () => {
     const p = paginaFinta('Ultima rilevazione: 09:00');
@@ -269,7 +262,7 @@ test('CA-01 · oracolo degli orari: rifiuta un orario globale che non nomina i s
 
 // CA-1
 
-test('CA-01 · servizi operativi: etichetta testuale per ciascuno e orario dell\'ultima rilevazione', t => {
+test('CA-01 · servizi operativi: nome pubblico ed etichetta testuale per ciascuno e orario dell\'ultima rilevazione', t => {
     conDocumento(t);
     const p = pagina();
     disegna(p, dati('OPERATIVO', TRE_OPERATIVI), ADESSO);
@@ -283,7 +276,7 @@ test('CA-01 · servizi operativi: etichetta testuale per ciascuno e orario dell\
         ['PICUS', 'Operativo', '#segno-ok'],
         ['Rendicontazione', 'Operativo', '#segno-ok'],
         [NOME_OSCURAMENTO, 'Operativo', '#segno-ok']
-    ]);
+    ], 'la riga dell\'id oscuratore mostra il nome pubblico «Oscuramento dati personali»');
 });
 
 test('CA-01 · un servizio rilevato 20 minuti prima del ciclo mostra le 08:40 nella propria riga', t => {
@@ -339,14 +332,6 @@ test('CA-01 · due servizi alle 09:00 e oscuramento alle 08:40: ogni servizio ha
 
         verificaOrari(p, { PICUS: '09:00', Rendicontazione: '09:00', [NOME_OSCURAMENTO]: '08:40' });
     });
-
-test('CA-01 · la riga dell\'id oscuratore mostra il nome pubblico «Oscuramento dati personali»', t => {
-    conDocumento(t);
-    const p = pagina();
-    disegna(p, dati('OPERATIVO', TRE_OPERATIVI), ADESSO);
-
-    assert.deepEqual(righe(p).map(r => r.nome), ['PICUS', 'Rendicontazione', 'Oscuramento dati personali']);
-});
 
 test('CA-01 · stati diversi hanno testi e simboli diversi, non solo colori diversi', t => {
     conDocumento(t);
@@ -518,20 +503,10 @@ function documentoReale() {
 /** Sostituisce document, fetch e setInterval per la durata del test e registra le richieste. */
 function conGlobali(t, documento, risposta) {
     const richieste = [];
-    const originali = Object.fromEntries(['document', 'fetch', 'setInterval'].map(n => [n, Object.getOwnPropertyDescriptor(globalThis, n)]));
-    const sostituti = {
+    sostituisciGlobali(t, {
         document: documento,
         fetch: async url => { richieste.push(String(url)); return Response.json(risposta); },
         setInterval: () => 0
-    };
-    for (const [nome, valore] of Object.entries(sostituti)) {
-        Object.defineProperty(globalThis, nome, { configurable: true, writable: true, value: valore });
-    }
-    t.after(() => {
-        for (const [nome, descrittore] of Object.entries(originali)) {
-            if (descrittore) Object.defineProperty(globalThis, nome, descrittore);
-            else delete globalThis[nome];
-        }
     });
     return richieste;
 }
@@ -566,15 +541,6 @@ test('CA-01/CA-02 · sul markup reale di index.html la pagina legge data-sorgent
     verificaVistaAvviata(nodi, risposta, 'rendicontazione');
 });
 
-/** Attende che la condizione valga, rileggendola ogni 10 ms, entro un timeout breve. */
-async function attendi(descrizione, condizione, timeoutMs = 2_000) {
-    const limite = Date.now() + timeoutMs;
-    while (!condizione()) {
-        if (Date.now() > limite) assert.fail(`Entro ${timeoutMs} ms non si è verificato: ${descrizione}`);
-        await new Promise(fatto => setTimeout(fatto, 10));
-    }
-}
-
 test('CA-01/CA-04 · aprendo la pagina il modulo si avvia da solo: richiede stato.json e mostra i tre servizi', async t => {
     const { sorgente, nodi, documento } = documentoReale();
     const risposta = guastoRecente('oscuratore');
@@ -585,8 +551,8 @@ test('CA-01/CA-04 · aprendo la pagina il modulo si avvia da solo: richiede stat
     modulo.searchParams.set('avvio', `${process.pid}-${Date.now()}`);
     await import(modulo.href);
 
-    await attendi('prima richiesta a ' + sorgente, () => richieste.length > 0);
+    await attendiChe(() => richieste.length > 0, 'prima richiesta a ' + sorgente);
     assert.deepEqual(richieste, [sorgente]);
-    await attendi('rendering dei tre servizi', () => (nodi.get('servizi')?.children ?? []).length === 3);
+    await attendiChe(() => (nodi.get('servizi')?.children ?? []).length === 3, 'rendering dei tre servizi');
     verificaVistaAvviata(nodi, risposta, 'oscuratore');
 });

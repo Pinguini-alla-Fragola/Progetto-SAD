@@ -7,8 +7,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { NodoFinto } from './supporto/dom-finto.mjs';
+import { prossimoGiro, sostituisciGlobale } from './supporto/ambiente.mjs';
 import { ACCORPAMENTO, RIPIEGO_OGNI, creaAggiornamenti } from '../../main/resources/static/js/aggiornamenti.js';
-import { RIPRESA_VALIDA_MS, RITARDO_ANNUNCIO_MS, seguiPagina }
+import { RIPRESA_VALIDA_MS, RITARDO_ANNUNCIO_MS, indirizzoImpronta, seguiDatiDellaPagina, seguiPagina }
     from '../../main/resources/static/js/pagina-aggiornata.js';
 
 const INDIRIZZO = 'https://picus.test/richieste/r1?da=coda';
@@ -46,13 +47,11 @@ function pagina(t, {
     principale.append(campo, conId, senzaId, errore);
     body.append(annuncio, principale);
     const documento = {
-        body, activeElement: body, location: { href: INDIRIZZO },
+        body, activeElement: body, location: new URL(INDIRIZZO),
         querySelector: selettore => (selettore === ':popover-open' ? null : body.querySelector(selettore)),
         getElementById: id => body.querySelector('#' + id)
     };
-    const precedente = Object.getOwnPropertyDescriptor(globalThis, 'document');
-    Object.defineProperty(globalThis, 'document', { value: documento, configurable: true });
-    t.after(() => (precedente ? Object.defineProperty(globalThis, 'document', precedente) : delete globalThis.document));
+    sostituisciGlobale(t, 'document', documento);
     const iscrizioni = [];
     const esiti = { ricariche: 0, indietro: 0 };
     // Con una promessa in {@code risposta} la rilettura resta in corso finché il test non la risolve.
@@ -118,41 +117,44 @@ test('una pagina senza impronta non si verifica sul posto: il riallineamento chi
     assert.deepEqual(p.esiti, { ricariche: 0, indietro: 1 });
 });
 
-test('la rilettura in background è una lettura automatica della stessa pagina, che ne confronta l’impronta',
-    async t => {
-        const chiamate = [];
-        let risposta = () => new Response('<main data-impronta="i1"></main>');
-        t.mock.method(globalThis, 'fetch', async (url, opzioni) => {
-            chiamate.push({ url, opzioni });
-            return risposta();
-        });
-        const precedente = globalThis.DOMParser;
-        globalThis.DOMParser = class {
-            parseFromString(testo) {
-                const impronta = /data-impronta="([^"]*)"/.exec(testo)?.[1];
-                return { querySelector: () => (impronta ? { getAttribute: () => impronta } : null) };
-            }
-        };
-        t.after(() => { globalThis.DOMParser = precedente; });
-        const p = pagina(t, { serverVero: true });
-
-        await p.riallinea();
-        assert.deepEqual(chiamate.map(({ url }) => url), [INDIRIZZO]);
-        assert.equal(chiamate[0].opzioni.headers['X-Lettura-Automatica'], '1');
-        assert.equal(chiamate[0].opzioni.headers.Accept, 'text/html');
-        assert.deepEqual(p.esiti, { ricariche: 0, indietro: 0 });
-
-        const rinviata = () => Object.defineProperty(new Response('<main></main>'), 'redirected', { value: true });
-        for (const guasta of [() => new Response('', { status: 503 }), rinviata]) {
-            risposta = guasta;
-            await assert.rejects(p.riallinea(), 'la rilettura non riuscita finisce nel registro degli errori');
-        }
-        assert.deepEqual(p.esiti, { ricariche: 0, indietro: 0 }, 'senza la pagina riletta non cambia nulla');
-
-        risposta = () => new Response('', { status: 404 });
-        await p.riallinea();
-        assert.deepEqual(p.esiti, { ricariche: 1, indietro: 0 }, 'la richiesta che non si vede più è un cambiamento');
+test('il riallineamento legge solo l’impronta della pagina, come lettura automatica, senza l’HTML', async t => {
+    const chiamate = [];
+    let risposta = () => Response.json({ impronta: 'i1' });
+    t.mock.method(globalThis, 'fetch', async (url, opzioni) => {
+        chiamate.push({ url, opzioni });
+        return risposta();
     });
+    const p = pagina(t, { serverVero: true });
+
+    await p.riallinea();
+    assert.deepEqual(chiamate.map(({ url }) => url), ['/richieste/r1/impronta?da=coda'],
+        'stesso percorso e stessi parametri della pagina');
+    assert.equal(chiamate[0].opzioni.headers['X-Lettura-Automatica'], '1');
+    assert.equal(chiamate[0].opzioni.headers.Accept, 'application/json');
+    assert.equal(chiamate[0].opzioni.cache, 'no-store');
+    assert.deepEqual(p.esiti, { ricariche: 0, indietro: 0 });
+
+    const rinviata = () => Object.defineProperty(Response.json({}), 'redirected', { value: true });
+    for (const guasta of [() => new Response('', { status: 503 }), rinviata]) {
+        risposta = guasta;
+        await assert.rejects(p.riallinea(), 'la lettura non riuscita finisce nel registro degli errori');
+    }
+    assert.deepEqual(p.esiti, { ricariche: 0, indietro: 0 }, 'senza l’impronta letta non cambia nulla');
+
+    risposta = () => Response.json({ impronta: 'i2' });
+    await p.riallinea();
+    assert.deepEqual(p.esiti, { ricariche: 1, indietro: 0 }, 'un’impronta diversa è un cambiamento');
+
+    risposta = () => new Response('', { status: 404 });
+    await p.riallinea();
+    assert.deepEqual(p.esiti, { ricariche: 2, indietro: 0 }, 'la richiesta che non si vede più è un cambiamento');
+});
+
+test('l’indirizzo dell’impronta segue il percorso della pagina e ne tiene i parametri', () => {
+    assert.equal(indirizzoImpronta(new URL('https://picus.test/richieste/r1')), '/richieste/r1/impronta');
+    assert.equal(indirizzoImpronta(new URL('https://picus.test/richieste/r1/?da=archivio')),
+        '/richieste/r1/impronta?da=archivio');
+});
 
 test('un campo toccato e non inviato, un dialogo aperto o un errore in vista chiedono «Ricarica» invece', t => {
     const p = pagina(t);
@@ -246,7 +248,7 @@ function aggiornamentiVeri(t) {
 /** Fa passare il tempo dei timer finti e lascia finire le riletture partite. */
 async function avanza(t, ms) {
     t.mock.timers.tick(ms);
-    await new Promise(fatto => setImmediate(fatto));
+    await prossimoGiro();
 }
 
 test('dopo «sostituito» nessun ciclo del ripiego ricarica la pagina o riapre il flusso: le novità chiedono «Ricarica»',
@@ -316,14 +318,6 @@ test('senza flusso neppure un segnale ricarica la pagina da solo', t => {
     assert.deepEqual(p.esiti, { ricariche: 0, indietro: 1 });
 });
 
-test('con il flusso collegato un segnale o un’impronta diversa ricaricano ancora la pagina', async t => {
-    const p = pagina(t);
-    p.segnale({ chiesta: false, segnale: true, automatica: true, collegato: COLLEGATO });
-    p.server.impronta = 'i2';
-    await p.riallinea({ collegato: COLLEGATO });
-    assert.deepEqual(p.esiti, { ricariche: 2, indietro: 0 });
-});
-
 test('«Ricarica» ricarica la pagina con il flusso collegato e senza', async t => {
     const p = pagina(t);
     p.evento('input');
@@ -351,6 +345,98 @@ test('una ripresa vecchia o di un’altra pagina non sposta il fuoco', t => {
         const memoria = memoriaFinta();
         memoria.setItem('picus.pagina-aggiornata', JSON.stringify(ripresa));
         const p = pagina(t, { memoria });
-        assert.equal(p.documento.activeElement, p.documento.body);
+        assert.equal(p.documento.activeElement, p.documento.body, ripresa.indirizzo + ' alle ' + ripresa.ora);
     }
+});
+
+/**
+ * Dati letti dopo il caricamento, come gli erogatori compatibili di una richiesta: un segnale di altri argomenti li
+ * rilegge e la pagina si ricarica solo se sono cambiati.
+ */
+function datiSeguiti(t, { mostrati = [{ id: 'e1' }], letti = mostrati, campoToccato = false } = {}) {
+    const body = new NodoFinto('body');
+    const principale = new NodoFinto('main', { id: 'contenuto' });
+    body.append(principale);
+    const documento = {
+        body, activeElement: body, location: new URL(INDIRIZZO),
+        querySelector: selettore => (selettore === ':popover-open' ? null : body.querySelector(selettore))
+    };
+    sostituisciGlobale(t, 'document', documento);
+    const esiti = { ricariche: 0, indietro: 0, letture: 0, iscrizioni: [] };
+    const server = { letti };
+    esiti.seguiti = seguiDatiDellaPagina(['catalogo', 'utenze'], async () => {
+        esiti.letture += 1;
+        if (server.letti instanceof Error) throw server.letti;
+        return server.letti;
+    }, principale, {
+        documento, memoria: memoriaFinta(), adesso: () => 1_000,
+        ricarica: () => { esiti.ricariche += 1; },
+        indietro: () => { esiti.indietro += 1; },
+        segui: (argomenti, aggiorna, opzioni) => {
+            esiti.iscrizioni.push({ argomenti, opzioni });
+            esiti.aggiorna = aggiorna;
+            return () => {};
+        }
+    });
+    if (campoToccato) principale.dispatchEvent({ type: 'input', isTrusted: true });
+    return { esiti, server, mostra: () => esiti.seguiti.mostrati(mostrati) };
+}
+
+test('dati seguiti: si iscrive a catalogo e utenze senza filtrare per risorsa', t => {
+    const { esiti } = datiSeguiti(t);
+    assert.deepEqual(esiti.iscrizioni.map(i => i.argomenti), [['catalogo', 'utenze']]);
+    assert.equal(esiti.iscrizioni[0].opzioni, undefined);
+});
+
+test('dati seguiti: con gli stessi dati la pagina resta com’è', async t => {
+    const { esiti, mostra } = datiSeguiti(t, { letti: [{ id: 'e1' }] });
+    await mostra();
+    await esiti.aggiorna({ segnale: true, collegato: COLLEGATO });
+    await esiti.aggiorna({ segnale: false, collegato: COLLEGATO });
+    assert.equal(esiti.letture, 2);
+    assert.deepEqual([esiti.ricariche, esiti.indietro], [0, 0]);
+});
+
+test('dati seguiti: dati cambiati ricaricano la pagina con il flusso collegato', async t => {
+    const { esiti, mostra } = datiSeguiti(t, { letti: [{ id: 'e1' }, { id: 'e2' }] });
+    await mostra();
+    await esiti.aggiorna({ segnale: true, collegato: COLLEGATO });
+    assert.deepEqual([esiti.ricariche, esiti.indietro], [1, 0]);
+});
+
+test('dati seguiti: senza flusso o con un campo toccato mostra «Non aggiornato» invece di ricaricare', async t => {
+    const giu = datiSeguiti(t, { letti: [] });
+    await giu.mostra();
+    await giu.esiti.aggiorna({ segnale: false, collegato: GIU });
+    assert.deepEqual([giu.esiti.ricariche, giu.esiti.indietro], [0, 1]);
+    const toccata = datiSeguiti(t, { letti: [], campoToccato: true });
+    await toccata.mostra();
+    await toccata.esiti.aggiorna({ segnale: true, collegato: COLLEGATO });
+    assert.deepEqual([toccata.esiti.ricariche, toccata.esiti.indietro], [0, 1]);
+});
+
+test('dati seguiti: la ricarica chiesta non rilegge e un errore di lettura non cambia la pagina', async t => {
+    const { esiti, server, mostra } = datiSeguiti(t);
+    await mostra();
+    await esiti.aggiorna({ chiesta: true, collegato: COLLEGATO });
+    assert.equal(esiti.letture, 0);
+    server.letti = new Error('409');
+    await esiti.aggiorna({ segnale: true, collegato: COLLEGATO });
+    assert.deepEqual([esiti.letture, esiti.ricariche, esiti.indietro], [1, 0, 0]);
+});
+
+test('dati seguiti: un segnale arrivato prima che la pagina mostri i dati si controlla appena li mostra', async t => {
+    // La pagina ha già letto la vecchia lista e attende le altre risposte quando arriva il segnale.
+    const { esiti, server, mostra } = datiSeguiti(t, { mostrati: [{ id: 'e1' }] });
+    server.letti = [{ id: 'e1' }, { id: 'e2' }];
+    await esiti.aggiorna({ segnale: true, collegato: COLLEGATO });
+    assert.equal(esiti.letture, 0, 'senza i dati mostrati non c’è nulla da confrontare');
+    await mostra();
+    assert.deepEqual([esiti.letture, esiti.ricariche, esiti.indietro], [1, 1, 0]);
+});
+
+test('dati seguiti: senza segnali in attesa mostrare i dati non li rilegge', async t => {
+    const { esiti, mostra } = datiSeguiti(t);
+    await mostra();
+    assert.deepEqual([esiti.letture, esiti.ricariche, esiti.indietro], [0, 0, 0]);
 });

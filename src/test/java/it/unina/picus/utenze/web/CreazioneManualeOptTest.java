@@ -5,12 +5,6 @@ import static it.unina.picus.utenze.web.OperatoriDiProva.json;
 import static it.unina.picus.utenze.web.OperatoriDiProva.ultimoLink;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.clearInvocations;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.times;
-import static org.mockito.Mockito.verify;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -42,7 +36,6 @@ import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.ResultActions;
@@ -52,14 +45,14 @@ import com.jayway.jsonpath.JsonPath;
 
 import it.unina.picus.shared.DatiSintetici;
 import it.unina.picus.shared.IntegrazionePostgresql;
-import it.unina.picus.shared.InvioEmail;
+import it.unina.picus.shared.PostaDiProva;
 
 /*
  Verifica via HTTP, su PostgreSQL 17 in Docker, dei cinque criteri della storia #44 (task #148): creazione
  manuale dell'utenza di una OPT da parte del Banco, attivazione con il link ricevuto e accesso all'area OPT.
  Ogni richiesta passa dalla catena di sicurezza reale: Banco, OPT e Operatore entrano con il login JSON e la
- sessione ottenuta, come dal browser. Il link in chiaro esiste solo nell'email, quindi si legge dallo spy di
- {@link InvioEmail}, dichiarato come nelle classi della #154 così da riusare lo stesso contesto Spring. Nel
+ sessione ottenuta, come dal browser. Il link in chiaro esiste solo nell'email, quindi si legge da
+ {@link PostaDiProva}, la posta di prova comune, così il contesto Spring è lo stesso delle classi della #154. Nel
  database c'è solo l'impronta SHA-256 del link.
  Ogni tentativo respinto confronta i conteggi di account, profili OPT e link prima e dopo la richiesta e
  verifica che non sia partita alcuna email: «non crea nessun account» vale anche per i dati collegati.
@@ -95,8 +88,8 @@ class CreazioneManualeOptTest {
     @Autowired
     private LimitatoreAccessi limitatoreAccessi;
 
-    @MockitoSpyBean
-    private InvioEmail posta;
+    @Autowired
+    private PostaDiProva posta;
 
     private MockHttpSession banco;
 
@@ -147,7 +140,8 @@ class CreazioneManualeOptTest {
             assertThat(conta("select count(*) from utenze_profili_opt")).isEqualTo(1);
 
             // Una sola email, all'indirizzo indicato e intestata alla OPT; il link è salvato solo come impronta.
-            verify(posta, times(1)).inviaLinkAttivazione(eq(email), eq("Associazione Prova"), anyString());
+            assertThat(posta.attivazioniTentate(email)).filteredOn(inviata -> inviata.nome().equals("Associazione Prova"))
+                    .hasSize(1);
             String link = ultimoLink(posta, email, 1);
             Map<String, Object> token = jdbc.queryForMap(
                     "select * from utenze_token_attivazione where account_id = ?", id);
@@ -179,7 +173,7 @@ class CreazioneManualeOptTest {
             Map<String, Object> profilo = jdbc.queryForMap("select * from utenze_profili_opt where account_id = ?", id);
             assertThat(profilo.get("codice_struttura")).isEqualTo("OPT-148-NORM");
             assertThat(profilo.get("comune_codice")).isEqualTo(COMUNE);
-            verify(posta).inviaLinkAttivazione(eq("norm.opt@picus.test"), anyString(), anyString());
+            assertThat(posta.attivazioniTentate("norm.opt@picus.test")).hasSize(1);
         }
 
         @Test
@@ -205,7 +199,7 @@ class CreazioneManualeOptTest {
                     .andExpect(status().isCreated())
                     .andReturn().getResponse().getContentAsString();
             esistente = UUID.fromString(JsonPath.read(risposta, "$.accountId"));
-            clearInvocations(posta);
+            posta.dimenticaEmail();
         }
 
         @ParameterizedTest(name = "codice struttura \"{0}\"")
@@ -286,7 +280,7 @@ class CreazioneManualeOptTest {
 
             assertThat(conteggi()).isEqualTo(dopoLaPrima);
             assertThat(conta("select count(*) from utenze_account where email = 'doppio@picus.test'")).isEqualTo(1);
-            verify(posta, times(1)).inviaLinkAttivazione(eq("doppio@picus.test"), anyString(), anyString());
+            assertThat(posta.attivazioniTentate("doppio@picus.test")).hasSize(1);
         }
 
         /** La OPT già registrata non viene toccata dal tentativo respinto: stesso nome, email, stato e link. */
@@ -416,7 +410,7 @@ class CreazioneManualeOptTest {
                     .andExpect(status().isCreated());
 
             assertThat(conta("select count(*) from utenze_account where email = 'riprova@picus.test'")).isEqualTo(1);
-            verify(posta, times(1)).inviaLinkAttivazione(eq("riprova@picus.test"), anyString(), anyString());
+            assertThat(posta.attivazioniTentate("riprova@picus.test")).hasSize(1);
         }
     }
 
@@ -466,7 +460,7 @@ class CreazioneManualeOptTest {
                     .andExpect(status().isForbidden());
             mvc.perform(get("/api/richieste/coda").session(sessione))
                     .andExpect(status().isForbidden());
-            clearInvocations(posta);
+            posta.dimenticaEmail();
             Conteggi prima = conteggi();
             mvc.perform(conCorpo(post("/api/opt"),
                             modulo("OPT-148-DA-OPT", "Creata da OPT", "creata-da-opt@picus.test"))
@@ -700,6 +694,6 @@ class CreazioneManualeOptTest {
     /* Il tentativo respinto non ha salvato account, profili o link e non ha spedito email. */
     private void nessunEffetto(Conteggi prima) {
         assertThat(conteggi()).as("account, profili OPT e link dopo il tentativo respinto").isEqualTo(prima);
-        verify(posta, never()).inviaLinkAttivazione(anyString(), anyString(), anyString());
+        assertThat(posta.attivazioniTentate()).isEmpty();
     }
 }

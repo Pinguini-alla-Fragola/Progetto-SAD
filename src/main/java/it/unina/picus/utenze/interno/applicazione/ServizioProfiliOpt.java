@@ -5,21 +5,23 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import it.unina.picus.shared.ControlloAccesso;
+import it.unina.picus.utenze.api.AccountAggiornato;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
-import it.unina.picus.utenze.api.RiferimentiCatalogo;
 import it.unina.picus.utenze.api.RiferimentiCatalogo.LuogoComune;
+import it.unina.picus.utenze.api.RiferimentiCatalogo;
 import it.unina.picus.utenze.api.RuoloUtente;
-import it.unina.picus.utenze.api.SedeOptNonValidaException;
 import it.unina.picus.utenze.interno.applicazione.Geocodificatore.IndirizzoTrovato;
 import it.unina.picus.utenze.interno.applicazione.SceltaIndirizzi.SedeScelta;
 import it.unina.picus.utenze.interno.dominio.DatiProfiloOpt;
 import it.unina.picus.utenze.interno.dominio.IndirizzoSede;
 import it.unina.picus.utenze.interno.dominio.ProfiloNonValidoException;
+import it.unina.picus.utenze.interno.dominio.SedeOptNonValidaException;
 import it.unina.picus.utenze.interno.persistenza.AccountJpa;
 import it.unina.picus.utenze.interno.persistenza.AccountRepository;
 import it.unina.picus.utenze.interno.persistenza.ProfiloOptJpa;
@@ -44,9 +46,11 @@ class ServizioProfiliOpt implements ProfiliOpt {
     private final SceltaIndirizzi scelte;
     private final TransactionTemplate scrittura;
     private final TransactionTemplate lettura;
+    private final ApplicationEventPublisher eventi;
 
     ServizioProfiliOpt(AccountRepository accounts, ProfiloOptRepository profili, RiferimentiCatalogo catalogo,
-            Geocodificatore geocodificatore, SceltaIndirizzi scelte, PlatformTransactionManager transazioni) {
+            Geocodificatore geocodificatore, SceltaIndirizzi scelte, PlatformTransactionManager transazioni,
+            ApplicationEventPublisher eventi) {
         this.accounts = accounts;
         this.profili = profili;
         this.catalogo = catalogo;
@@ -55,6 +59,7 @@ class ServizioProfiliOpt implements ProfiliOpt {
         this.scrittura = new TransactionTemplate(transazioni);
         this.lettura = new TransactionTemplate(transazioni);
         this.lettura.setReadOnly(true);
+        this.eventi = eventi;
     }
 
     @Override
@@ -80,7 +85,7 @@ class ServizioProfiliOpt implements ProfiliOpt {
         LuogoComune luogo = catalogo.luogoComune(comuneCodice).orElseThrow(() ->
                 new SedeOptNonValidaException(IndirizzoSede.CAMPO, "Il comune del profilo non è più nel catalogo"));
         List<IndirizzoSuggerito> suggeriti = new ArrayList<>();
-        for (IndirizzoTrovato trovato : geocodificatore.suggerisci(cercato.get(), luogo.nome(), luogo.provincia())) {
+        for (IndirizzoTrovato trovato : geocodificatore.suggerisci(cercato.get(), luogo.nome())) {
             suggeriti.add(new IndirizzoSuggerito(trovato.indirizzo(), dettaglio(trovato, luogo.nome()),
                     scelta(id, comuneCodice, trovato)));
         }
@@ -101,6 +106,7 @@ class ServizioProfiliOpt implements ProfiliOpt {
                 profilo.aggiornaSede(sede.indirizzo(), sede.punto().latitudine(), sede.punto().longitudine());
             }
             profilo.aggiornaDati(dati);
+            eventi.publishEvent(new AccountAggiornato(id));
             return vista(profilo);
         });
     }

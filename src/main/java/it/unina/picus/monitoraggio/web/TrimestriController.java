@@ -2,8 +2,6 @@ package it.unina.picus.monitoraggio.web;
 
 import java.math.BigDecimal;
 import java.time.Instant;
-import java.util.Arrays;
-import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -24,7 +22,6 @@ import it.unina.picus.monitoraggio.interno.applicazione.RiepilogoTrimestre.Avanz
 import it.unina.picus.monitoraggio.interno.applicazione.RiepilogoTrimestri;
 import it.unina.picus.monitoraggio.interno.dominio.TipoScheda;
 import it.unina.picus.monitoraggio.interno.dominio.TipologiaOperatore;
-import it.unina.picus.monitoraggio.interno.dominio.TotaliTrimestre.OreTipologia;
 import it.unina.picus.monitoraggio.interno.dominio.TotaliTrimestre.Somme;
 import it.unina.picus.monitoraggio.interno.dominio.Trimestre;
 import it.unina.picus.monitoraggio.interno.dominio.Voce;
@@ -101,13 +98,12 @@ class TrimestriController {
      * @param ricevute schede ricevute
      * @param attese schede attese
      * @param voci somma di ogni voce dell'attività
+     * @param destinatari destinatari finali, donne più uomini
      */
-    record SommeJson(long ricevute, long attese, Map<Voce, Long> voci) {
+    record SommeJson(long ricevute, long attese, Map<Voce, Long> voci, long destinatari) {
 
         static SommeJson da(Somme somme, Avanzamento avanzamento) {
-            Map<Voce, Long> voci = new EnumMap<>(Voce.class);
-            Arrays.stream(Voce.values()).forEach(voce -> voci.put(voce, somme.di(voce)));
-            return new SommeJson(avanzamento.ricevute(), avanzamento.attese(), voci);
+            return new SommeJson(avanzamento.ricevute(), avanzamento.attese(), somme.voci(), somme.destinatari());
         }
     }
 
@@ -122,27 +118,34 @@ class TrimestriController {
     record TipologiaJson(TipologiaOperatore tipologia, long schede, BigDecimal ore, BigDecimal costo) {}
 
     /**
+     * Ore e costo di tutte le figure professionali, sommati dal server.
+     *
+     * @param schede schede degli operatori
+     * @param ore ore prestate
+     * @param costo costo lordo in euro
+     */
+    record ComplessiveJson(long schede, BigDecimal ore, BigDecimal costo) {}
+
+    /**
      * Quadro del trimestre.
      *
      * @param trimestre trimestre riepilogato
      * @param operatori schede degli operatori
      * @param opt schede delle OPT
      * @param tipologie ore e costo per figura professionale, sempre tutte e tre
+     * @param complessive schede, ore e costo di tutte le figure insieme, come nel file dei totali
      */
-    record RiepilogoJson(Trimestre trimestre, SommeJson operatori, SommeJson opt, List<TipologiaJson> tipologie) {
+    record RiepilogoJson(Trimestre trimestre, SommeJson operatori, SommeJson opt, List<TipologiaJson> tipologie,
+            ComplessiveJson complessive) {
 
         static RiepilogoJson da(RiepilogoTrimestre riepilogo) {
-            Map<TipologiaOperatore, OreTipologia> perTipologia = new EnumMap<>(TipologiaOperatore.class);
-            riepilogo.totali().perTipologia().forEach(riga -> perTipologia.put(riga.tipologia(), riga));
-            List<TipologiaJson> tipologie = Arrays.stream(TipologiaOperatore.values())
-                    .map(tipologia -> {
-                        OreTipologia riga = perTipologia.get(tipologia);
-                        return riga == null ? new TipologiaJson(tipologia, 0, BigDecimal.ZERO, BigDecimal.ZERO)
-                                : new TipologiaJson(tipologia, riga.schede(), riga.ore(), riga.costo());
-                    })
+            List<TipologiaJson> tipologie = riepilogo.totali().perTipologia().stream()
+                    .map(riga -> new TipologiaJson(riga.tipologia(), riga.schede(), riga.ore(), riga.costo()))
                     .toList();
+            var complessive = riepilogo.totali().complessive();
             return new RiepilogoJson(riepilogo.trimestre(), somme(riepilogo, TipoScheda.OPERATORE),
-                    somme(riepilogo, TipoScheda.OPT), tipologie);
+                    somme(riepilogo, TipoScheda.OPT), tipologie,
+                    new ComplessiveJson(complessive.schede(), complessive.ore(), complessive.costo()));
         }
 
         private static SommeJson somme(RiepilogoTrimestre riepilogo, TipoScheda tipo) {

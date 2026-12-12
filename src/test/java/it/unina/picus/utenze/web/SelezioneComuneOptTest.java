@@ -3,11 +3,6 @@ package it.unina.picus.utenze.web;
 import static it.unina.picus.utenze.web.OperatoriDiProva.json;
 import static it.unina.picus.utenze.web.OperatoriDiProva.ultimoLink;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.times;
-import static org.mockito.Mockito.verify;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -35,7 +30,6 @@ import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.ResultActions;
@@ -46,7 +40,7 @@ import com.jayway.jsonpath.JsonPath;
 
 import it.unina.picus.shared.DatiSintetici;
 import it.unina.picus.shared.IntegrazionePostgresql;
-import it.unina.picus.shared.InvioEmail;
+import it.unina.picus.shared.PostaDiProva;
 import it.unina.picus.utenze.api.RiferimentiCatalogo;
 import it.unina.picus.utenze.api.RiferimentiCatalogo.ComuneSelezionabile;
 
@@ -55,7 +49,7 @@ import it.unina.picus.utenze.api.RiferimentiCatalogo.ComuneSelezionabile;
  sul codice consegnato con la #250 (task di sviluppo #278). Gira su PostgreSQL 17 in Docker con il catalogo completo
  della migrazione V27, quindi i comuni sono quelli veri della Campania e non un campione.
  Come in CreazioneManualeOptTest, il Banco entra con il login JSON reale e ogni richiesta passa dalla catena di
- sicurezza; lo spy di InvioEmail è dichiarato allo stesso modo per riusare lo stesso contesto Spring.
+ sicurezza; le email arrivano a PostaDiProva, la posta di prova comune, così il contesto Spring è lo stesso.
  Ogni tentativo respinto confronta i conteggi di account, profili OPT e link prima e dopo la richiesta e verifica
  che non sia partita alcuna email: «nessuna utenza viene creata» vale anche per i dati collegati.
  La parte da interfaccia (ricerca per nome, testo digitato senza selezione) è coperta dai test JavaScript
@@ -89,8 +83,8 @@ class SelezioneComuneOptTest {
     @Autowired
     private RiferimentiCatalogo catalogo;
 
-    @MockitoSpyBean
-    private InvioEmail posta;
+    @Autowired
+    private PostaDiProva posta;
 
     private MockHttpSession banco;
 
@@ -396,11 +390,6 @@ class SelezioneComuneOptTest {
         void elencoAccountConComuniLeggibili() throws Exception {
             assertThat(comuneNellElencoAccount(storica)).isEqualTo("Portici");
             assertThat(comuneNellElencoAccount(recente)).isEqualTo("Procida");
-            // La dashboard completa usa la stessa mappa dei nomi del frammento aggiornato dopo le azioni.
-            String dashboard = mvc.perform(get("/banco/dashboard").session(banco))
-                .andExpect(status().isOk())
-                .andReturn().getResponse().getContentAsString();
-            assertThat(attributo(rigaAccount(dashboard, storica), "data-comune")).isEqualTo("Portici");
         }
 
         @Test
@@ -493,32 +482,14 @@ class SelezioneComuneOptTest {
         return opzioni;
     }
 
-    /**
-     * Comune mostrato per l'account nel frammento aggiornato dell'elenco del Banco: l'attributo {@code data-comune}
-     * della riga di dati da cui la pagina costruisce la riga visibile e il dettaglio.
-     */
+    /** Comune mostrato per l'account nell'elenco Account del Banco; l'account deve comparire una sola volta. */
     private String comuneNellElencoAccount(UUID id) throws Exception {
-        String frammento = mvc.perform(get("/banco/dashboard/account").session(banco))
+        String elenco = mvc.perform(get("/api/utenze/account").param("dimensione", "100").session(banco))
             .andExpect(status().isOk())
             .andReturn().getResponse().getContentAsString();
-        return attributo(rigaAccount(frammento, id), "data-comune");
-    }
-
-    /** La riga di dati dell'account, nascosta, che la pagina trasforma in riga dell'elenco; deve comparire una sola volta. */
-    private static String rigaAccount(String html, UUID id) {
-        Matcher riga = Pattern.compile("<div hidden[^>]*\\sdata-id=\"" + id + "\"[^>]*></div>").matcher(html);
-        assertThat(riga.find()).as("riga dell'account %s nell'elenco", id).isTrue();
-        String trovata = riga.group();
-        assertThat(riga.find()).as("una sola riga per l'account %s", id).isFalse();
-        return trovata;
-    }
-
-    /** Attributo letto dal solo tag di apertura dell'elemento. */
-    private static String attributo(String elemento, String nome) {
-        String apertura = elemento.substring(0, elemento.indexOf('>') + 1);
-        Matcher valore = Pattern.compile("\\s" + Pattern.quote(nome) + "=\"([^\"]*)\"").matcher(apertura);
-        assertThat(valore.find()).as("attributo %s in %s", nome, apertura).isTrue();
-        return HtmlUtils.htmlUnescape(valore.group(1));
+        List<String> comuni = JsonPath.read(elenco, "$.elementi[?(@.id == '" + id + "')].comune");
+        assertThat(comuni).as("una sola voce per l'account %s", id).hasSize(1);
+        return comuni.getFirst();
     }
 
     private static int conteggio(String testo, String cercato) {
@@ -526,7 +497,7 @@ class SelezioneComuneOptTest {
     }
 
     private void invitoSpeditoUnaVolta(String email, String nome) {
-        verify(posta, times(1)).inviaLinkAttivazione(eq(email), eq(nome), anyString());
+        assertThat(posta.attivazioniTentate(email)).filteredOn(inviata -> inviata.nome().equals(nome)).hasSize(1);
         String link = ultimoLink(posta, email, 1);
         assertThat(link).isNotBlank();
         assertThat(conta("""
@@ -601,6 +572,6 @@ class SelezioneComuneOptTest {
     /* Il tentativo respinto non ha salvato account, profili o link e non ha spedito email. */
     private void nessunEffetto(Conteggi prima) {
         assertThat(conteggi()).as("account, profili OPT e link dopo il tentativo respinto").isEqualTo(prima);
-        verify(posta, never()).inviaLinkAttivazione(anyString(), anyString(), anyString());
+        assertThat(posta.attivazioniTentate()).isEmpty();
     }
 }

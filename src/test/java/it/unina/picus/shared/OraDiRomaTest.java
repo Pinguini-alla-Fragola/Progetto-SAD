@@ -57,7 +57,8 @@ class OraDiRomaTest {
     }
 
     @ParameterizedTest(name = "«{0}»")
-    @ValueSource(strings = {"", "domani", "2026-03-14", "10:30", "2026-02-30T10:00", "2026-03-14T24:00", "14/03/2026 10:30"})
+    @ValueSource(strings = {"", "domani", "2026-03-14", "10:30", "2026-02-30T10:00", "2026-03-14T24:00",
+        "14/03/2026 10:30"})
     @DisplayName("Testi che non sono una data esistente con orario sono rifiutati")
     void testoNonValido(String testo) {
         assertThatThrownBy(() -> OraDiRoma.leggi(testo)).isInstanceOf(DateTimeParseException.class);

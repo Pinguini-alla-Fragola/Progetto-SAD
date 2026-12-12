@@ -2,7 +2,9 @@ package it.unina.picus.aggiornamenti.interno.applicazione;
 
 import java.io.IOException;
 import java.time.Duration;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
 import java.util.List;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.CountDownLatch;
@@ -19,7 +21,10 @@ public final class CanaleDiProva implements Canale {
 
     private static final Duration ATTESA = Duration.ofSeconds(5);
 
-    private final BlockingQueue<Messaggio> ricevuti = new LinkedBlockingQueue<>();
+    /** Le scritture riuscite, ciascuna con gli eventi di un lotto. */
+    private final BlockingQueue<List<Messaggio>> lotti = new LinkedBlockingQueue<>();
+    /** Eventi di un lotto già tolto dalla coda e non ancora letti dal test, che legge da un solo thread. */
+    private final Deque<Messaggio> daLeggere = new ArrayDeque<>();
     private final CountDownLatch chiuso = new CountDownLatch(1);
     private final CountDownLatch inScrittura = new CountDownLatch(1);
     private volatile CountDownLatch blocco = new CountDownLatch(0);
@@ -72,7 +77,7 @@ public final class CanaleDiProva implements Canale {
         if (difettoso) {
             throw new IllegalStateException("evento non scrivibile");
         }
-        ricevuti.addAll(messaggi);
+        lotti.add(List.copyOf(messaggi));
     }
 
     @Override
@@ -82,7 +87,7 @@ public final class CanaleDiProva implements Canale {
 
     /** Il prossimo evento, entro qualche secondo. */
     public Messaggio prossimo() throws InterruptedException {
-        Messaggio messaggio = ricevuti.poll(ATTESA.toMillis(), TimeUnit.MILLISECONDS);
+        Messaggio messaggio = prossimoEntro(ATTESA);
         if (messaggio == null) {
             throw new AssertionError("Nessun evento ricevuto");
         }
@@ -101,12 +106,50 @@ public final class CanaleDiProva implements Canale {
     /** Gli eventi arrivati entro {@code attesa}, senza pretenderne alcuno. */
     public List<Messaggio> arrivatiEntro(Duration attesa) throws InterruptedException {
         List<Messaggio> messaggi = new ArrayList<>();
-        Messaggio messaggio = ricevuti.poll(attesa.toMillis(), TimeUnit.MILLISECONDS);
+        Messaggio messaggio = prossimoEntro(attesa);
         while (messaggio != null) {
             messaggi.add(messaggio);
-            messaggio = ricevuti.poll(attesa.toMillis(), TimeUnit.MILLISECONDS);
+            messaggio = prossimoEntro(attesa);
         }
         return messaggi;
+    }
+
+    /**
+     * Gli eventi accodati alla connessione prima di questa chiamata, senza finestre di tempo: accoda un recinto e legge
+     * fino al lotto che lo contiene. Il recinto è l'evento {@code pronto}, che non si fonde con gli altri: il lotto
+     * estratto dopo averlo accodato lo contiene sempre, insieme a tutto quello che era ancora in attesa. Il recinto
+     * non compare negli eventi restituiti.
+     *
+     * @param connessione la connessione aperta su questo canale
+     */
+    public List<Messaggio> arrivatiFinoAlRecinto(Connessione connessione) throws InterruptedException {
+        connessione.accodaPronto();
+        List<Messaggio> messaggi = new ArrayList<>(daLeggere);
+        daLeggere.clear();
+        while (true) {
+            List<Messaggio> lotto = lotti.poll(ATTESA.toMillis(), TimeUnit.MILLISECONDS);
+            if (lotto == null) {
+                throw new AssertionError("Recinto non arrivato");
+            }
+            if (lotto.contains(Messaggio.PRONTO)) {
+                List<Messaggio> senzaRecinto = new ArrayList<>(lotto);
+                senzaRecinto.remove(Messaggio.PRONTO);
+                messaggi.addAll(senzaRecinto);
+                return messaggi;
+            }
+            messaggi.addAll(lotto);
+        }
+    }
+
+    private Messaggio prossimoEntro(Duration attesa) throws InterruptedException {
+        if (daLeggere.isEmpty()) {
+            List<Messaggio> lotto = lotti.poll(attesa.toMillis(), TimeUnit.MILLISECONDS);
+            if (lotto == null) {
+                return null;
+            }
+            daLeggere.addAll(lotto);
+        }
+        return daLeggere.poll();
     }
 
     public boolean chiuso() throws InterruptedException {

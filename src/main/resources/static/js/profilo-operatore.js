@@ -2,6 +2,7 @@
  * Profilo dell'operatore: nome e cognome, che il Banco vede nelle schede e nel menu dell'account, e i comuni in cui
  * lavora oltre a quello scelto dal Banco. L'email e il comune del Banco restano in sola lettura: li cambia il Banco.
  */
+import { iscrivi, rileggiAModuloFermo } from './aggiornamenti.js';
 import { api } from './area-client.js';
 import { collegaCampoComune } from './campo-comune.js';
 import { el, elSvg } from './dom.js';
@@ -149,16 +150,30 @@ function collegaComuniLavoro(modulo, esito, collegaComune) {
 }
 
 /**
+ * Un profilo cambiato altrove (un'altra scheda, un altro dispositivo) si rilegge da solo, ma solo se qui il modulo è
+ * fermo: nome, cognome e comuni come all'ultimo salvataggio, nessun campo in uso, nessun salvataggio in corso. Un
+ * segnale arrivato con il modulo in uso si recupera appena il fuoco esce dal modulo o il salvataggio finisce.
+ *
  * @param {Document} [doc]
- * @param {{api?: typeof api, collegaComune?: typeof collegaCampoComune}} [dipendenze] sostituibili nei test
+ * @param {{api?: typeof api, collegaComune?: typeof collegaCampoComune, segui?: typeof iscrivi}} [dipendenze]
+ *     sostituibili nei test
  */
-export function collegaProfiloOperatore(doc = document, { api: chiamata = api, collegaComune = collegaCampoComune } = {}) {
+export function collegaProfiloOperatore(doc = document,
+    { api: chiamata = api, collegaComune = collegaCampoComune, segui = iscrivi } = {}) {
     const modulo = doc.getElementById('modulo-profilo-operatore');
     if (!modulo) return;
     const esito = modulo.querySelector('.form-submit .picus-esito');
     const invio = modulo.querySelector('button[type="submit"]');
     const campo = nome => modulo.elements.namedItem(nome);
     const comuni = collegaComuniLavoro(modulo, esito, collegaComune);
+    const scritti = () => Object.fromEntries(Object.keys(CAMPI).map(nome => [nome, campo(nome).value]));
+    let salvati = scritti();
+    const mostra = profilo => {
+        for (const nome of Object.keys(CAMPI)) campo(nome).value = profilo?.[nome] ?? campo(nome).value;
+        if (Array.isArray(profilo?.altriComuni)) comuni?.mostra(profilo.altriComuni);
+        salvati = scritti();
+        aggiornaTestata(doc, `${campo('nome').value} ${campo('cognome').value}`);
+    };
 
     modulo.addEventListener('submit', async evento => {
         evento.preventDefault();
@@ -174,15 +189,13 @@ export function collegaProfiloOperatore(doc = document, { api: chiamata = api, c
         const campi = Object.keys(CAMPI).map(campo);
         // Senza modifiche i comuni restano fuori dal corpo e il server li lascia come sono.
         const corpo = comuni?.modificati() ? { ...valori, comuni: comuni.codici() } : valori;
+        rilettura.salva();
         invio.disabled = true;
         blocca(modulo, campi, true);
         comuni?.blocca(true);
         mostraEsito(esito, 'Salvataggio…');
         try {
-            const salvato = await chiamata(URL_PROFILO, { method: 'PUT', body: corpo });
-            for (const nome of Object.keys(CAMPI)) campo(nome).value = salvato?.[nome] ?? valori[nome];
-            if (Array.isArray(salvato?.altriComuni)) comuni?.mostra(salvato.altriComuni);
-            aggiornaTestata(doc, `${campo('nome').value} ${campo('cognome').value}`);
+            mostra(await chiamata(URL_PROFILO, { method: 'PUT', body: corpo }));
             mostraEsito(esito, 'Profilo salvato.');
         } catch (causa) {
             const errori = Object.keys(causa?.campi ?? {});
@@ -199,5 +212,13 @@ export function collegaProfiloOperatore(doc = document, { api: chiamata = api, c
             comuni?.blocca(false);
             invio.disabled = false;
         }
+        await rilettura.riprova();
     });
+
+    const fermo = (fuocoUscito = false) => !invio.disabled && (fuocoUscito || !modulo.contains?.(doc.activeElement))
+        && !comuni?.modificati() && Object.keys(CAMPI).every(nome => campo(nome).value === salvati[nome]);
+    const rilettura = rileggiAModuloFermo(modulo, {
+        fermo, leggi: ({ automatica, signal }) => chiamata(URL_PROFILO, { automatica, signal }), mostra
+    });
+    segui('utenze', rilettura.segnala);
 }

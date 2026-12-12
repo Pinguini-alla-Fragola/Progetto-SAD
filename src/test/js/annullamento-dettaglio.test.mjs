@@ -1,8 +1,8 @@
 /**
  * #171, criterio 4: annullamento dalla schermata di dettaglio, con motivo facoltativo in Creata e obbligatorio negli
  * altri stati (US #54). La voce «Annulla la richiesta» (#menu-annulla) apre il dialog #dialogo-annullamento con il
- * motivo; «Annulla la richiesta» nel dialog invia subito, senza una seconda conferma. Integra
- * annullamento-richiesta.test.mjs, che copre il markup iniziale, il corpo JSON e l'errore 409.
+ * motivo; «Annulla la richiesta» nel dialog invia subito, senza una seconda conferma. Il primo caso controlla il
+ * markup iniziale del dialog nei template, con i controlli disabilitati finché il modulo non li attiva.
  *
  * Il modulo dettaglio-richiesta.js, o pagina-richiesta.js che lo avvia come nella pagina servita, gira su un DOM
  * minimo; fetch è sostituito per ogni test e le chiamate al comando vengono registrate, così ogni caso verifica anche
@@ -12,8 +12,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { NodoFinto } from './supporto/dom-finto.mjs';
+import { prossimoGiro, rispostaInSospeso, sostituisciGlobali } from './supporto/ambiente.mjs';
 
 const ANNULLAMENTO = '/api/richieste/req-171/annullamento';
+const MOTIVO = 'Motivo sintetico';
 const MOTIVO_OBBLIGATORIO = 'Motivo obbligatorio';
 const MOTIVO_TROPPO_LUNGO = 'Il motivo può contenere al massimo 500 caratteri';
 const TEMPLATE = nome => new URL(`../../main/resources/templates/richieste/${nome}.html`, import.meta.url);
@@ -68,16 +70,7 @@ async function preparaDettaglio(t, {
         createElement: tag => new NodoFinto(tag),
         createTextNode: testo => Object.assign(new NodoFinto('#text'), { textContent: String(testo) })
     };
-    const documentoPrecedente = Object.getOwnPropertyDescriptor(globalThis, 'document');
-    const locationPrecedente = Object.getOwnPropertyDescriptor(globalThis, 'location');
-    Object.defineProperty(globalThis, 'document', { value: doc, configurable: true });
-    Object.defineProperty(globalThis, 'location', { value: { reload() { ricaricata = true; } }, configurable: true });
-    t.after(() => {
-        if (documentoPrecedente) Object.defineProperty(globalThis, 'document', documentoPrecedente);
-        else delete globalThis.document;
-        if (locationPrecedente) Object.defineProperty(globalThis, 'location', locationPrecedente);
-        else delete globalThis.location;
-    });
+    sostituisciGlobali(t, { document: doc, location: { reload() { ricaricata = true; } } });
 
     const invii = [];
     let rispondi = risposta;
@@ -111,7 +104,12 @@ async function preparaDettaglio(t, {
         ricaricata: () => ricaricata,
         cambiaRisposta: nuova => { rispondi = nuova; },
         apri: () => nodi.get('menu-annulla').dispatch('click'),
-        invia: () => nodi.get('form-annullamento').dispatch('submit', { preventDefault() {} })
+        /** Invia il form; restituisce se il modulo ha fermato l'invio nativo del browser. */
+        invia: async () => {
+            let fermato = false;
+            await nodi.get('form-annullamento').dispatch('submit', { preventDefault() { fermato = true; } });
+            return fermato;
+        }
     };
 }
 
@@ -121,38 +119,57 @@ async function preparaDettaglio(t, {
  * né menu. Nessuna parte deve fallire l'avvio.
  */
 async function avviaComeLaPagina(t) {
-    const globali = ['window', 'ResizeObserver', 'MutationObserver'];
-    const precedenti = globali.map(nome => Object.getOwnPropertyDescriptor(globalThis, nome));
     const Osservatore = class { observe() {} unobserve() {} disconnect() {} };
-    Object.defineProperty(globalThis, 'window', { value: { addEventListener() {} }, configurable: true, writable: true });
-    Object.defineProperty(globalThis, 'ResizeObserver', { value: Osservatore, configurable: true, writable: true });
-    Object.defineProperty(globalThis, 'MutationObserver', { value: Osservatore, configurable: true, writable: true });
-    t.after(() => globali.forEach((nome, i) => {
-        if (precedenti[i]) Object.defineProperty(globalThis, nome, precedenti[i]);
-        else delete globalThis[nome];
-    }));
+    sostituisciGlobali(t, { window: { addEventListener() {} }, ResizeObserver: Osservatore, MutationObserver: Osservatore });
     const errori = t.mock.method(console, 'error', () => {});
     await import('../../main/resources/static/js/pagina-richiesta.js?test171=' + Math.random());
     // avviaPagina registra i guasti dopo che tutte le parti hanno risposto: si lascia finire il giro.
-    await new Promise(resolve => setTimeout(resolve, 0));
+    await prossimoGiro();
     assert.deepEqual(errori.mock.calls.map(({ arguments: [messaggio] }) => messaggio), [], 'ogni parte della pagina si avvia');
 }
 
-/** Apre il dialog, scrive il motivo e invia. */
+/** Apre il dialog, scrive il motivo e invia; restituisce se l'invio nativo è stato fermato. */
 async function annulla(ui, motivo) {
     await ui.apri();
     ui.motivo.value = motivo;
-    await ui.invia();
+    return ui.invia();
 }
 
 function assertControlliAttivi(ui) {
-    assert.equal(ui.campi.disabled, false);
-    assert.equal(ui.motivo.disabled, false);
-    assert.equal(ui.pulsante.disabled, false);
-    assert.equal(ui.indietro.disabled, false);
+    assert.equal(ui.campi.disabled, false, 'fieldset del motivo attivo');
+    assert.equal(ui.motivo.disabled, false, 'campo del motivo attivo');
+    assert.equal(ui.pulsante.disabled, false, '«Annulla la richiesta» attivo');
+    assert.equal(ui.indietro.disabled, false, '«Indietro» attivo');
+}
+
+/** Risposta del comando che il test consegna quando vuole, per provare ciò che accade mentre è in volo. */
+function annullamentoInSospeso() {
+    const { risposta, consegna } = rispostaInSospeso();
+    return { risposta: () => risposta, completa: () => consegna(Response.json({ id: 'req-171' })) };
 }
 
 // ------------------------------------------------------------------ avvio dalla pagina servita
+
+test('il dialog di annullamento usa method=post e controlli disabilitati prima del JS', () => {
+    // Il dialog è definito una volta nelle parti condivise e incluso dalle viste: quella di chi coordina o eroga qui
+    // sotto, quella della OPT titolare in dettaglio-titolare.test.mjs.
+    const parti = readFileSync(TEMPLATE('dettaglio-parti'), 'utf8');
+    assert.equal(parti.match(/dettaglio-parti :: annullamento\}/g)?.length ?? 0, 0,
+        'le parti condivise definiscono il dialog senza includerlo');
+    assert.equal(parti.match(/th:fragment="annullamento"/g)?.length, 1, 'un solo frammento del dialog');
+    const dialogo = parti.match(/<dialog th:fragment="annullamento"[\s\S]*?<\/dialog>/)?.[0];
+    assert.ok(dialogo, 'dialog #dialogo-annullamento presente in dettaglio-parti.html');
+    assert.match(dialogo, /id="dialogo-annullamento"/);
+    assert.match(dialogo, /aria-labelledby="titolo-annullamento"/);
+    assert.match(dialogo, /<h2 id="titolo-annullamento">Annullare la richiesta\?<\/h2>/);
+    assert.match(dialogo, /<button id="annullamento-indietro" type="button"[^>]*>Indietro<\/button>/);
+    const form = dialogo.match(/<form id="form-annullamento"[\s\S]*?<\/form>/)?.[0];
+    assert.ok(form, 'form #form-annullamento presente in dettaglio-parti.html');
+    assert.match(form, /<form id="form-annullamento"[^>]*method="post"/, 'senza JS il motivo non finisce nell\'URL');
+    assert.match(form, /<fieldset id="campi-annullamento"[^>]*\bdisabled\b/);
+    assert.match(form, /<textarea id="annullamento-motivo"[^>]*\bdisabled\b/);
+    assert.match(form, /<button id="annulla-richiesta"[^>]*type="submit"[^>]*\bdisabled\b/);
+});
 
 // La pagina della OPT titolare (dettaglio-titolare.html) è verificata in dettaglio-titolare.test.mjs.
 test('il template del dettaglio carica il modulo e include il dialog dell\'annullamento', () => {
@@ -160,15 +177,16 @@ test('il template del dettaglio carica il modulo e include il dialog dell\'annul
     assert.match(html, /<script th:src="@\{\/js\/pagina-richiesta\.js\}" type="module"><\/script>/);
     assert.match(html, /<main id="contenuto"[^>]*\n?[^>]*data-richiesta-id=\$\{richiestaId\}/);
     assert.match(html, /<dialog th:replace="~\{richieste\/dettaglio-parti :: annullamento\}"><\/dialog>/);
+    assert.equal(html.match(/dettaglio-parti :: annullamento\}/g).length, 1, 'il dialog è incluso una volta sola');
     // La voce sta nel menu ⋯ della testata: un solo frammento di dettaglio-parti.html dà l'ingresso del dialog, sia
     // in questa vista sia in quella della OPT titolare, e nessuno dei due template ne scrive una copia.
     const parti = readFileSync(TEMPLATE('dettaglio-parti'), 'utf8');
     const titolare = readFileSync(TEMPLATE('dettaglio-titolare'), 'utf8');
     assert.match(parti, /<button th:fragment="ingressoAnnullamento" id="menu-annulla" class="rischio" type="button" role="menuitem">/,
         'la voce che apre il dialog');
-    const usaIngresso = /<button th:replace="~\{richieste\/dettaglio-parti :: ingressoAnnullamento\}"><\/button>/;
-    assert.match(parti, usaIngresso, 'la voce del menu della testata di chi coordina o eroga');
-    assert.match(titolare, usaIngresso, 'la voce del menu della testata della OPT titolare');
+    // Che la testata della OPT titolare usi lo stesso frammento lo verifica dettaglio-titolare.test.mjs.
+    assert.match(parti, /<button th:replace="~\{richieste\/dettaglio-parti :: ingressoAnnullamento\}"><\/button>/,
+        'la voce del menu della testata di chi coordina o eroga');
     assert.equal(parti.match(/id="menu-annulla"/g).length, 1, 'un solo identificativo per i due ingressi');
     assert.doesNotMatch(html + titolare, /id="menu-annulla"/, 'nessuna copia della voce nei template delle viste');
     assert.doesNotMatch(parti, /riepilogoPratica/, 'il riepilogo laterale con il secondo ingresso non c\'è più');
@@ -176,8 +194,6 @@ test('il template del dettaglio carica il modulo e include il dialog dell\'annul
 
 test('caricato come nella pagina, la voce apre il dialog con il fuoco sul motivo e l\'invio parte senza altre conferme', async t => {
     const ui = await preparaDettaglio(t, { motivoObbligatorio: true, avvioDaPagina: true });
-    const ingresso = readFileSync(new URL('../../main/resources/static/js/pagina-richiesta.js', import.meta.url), 'utf8');
-    assert.match(ingresso, /void avviaPagina\([\s\S]*\bavviaDettaglioRichiesta\b[\s\S]*\);/);
 
     // Nessuna chiamata manuale: è il modulo d'ingresso della pagina ad agganciare il gestore e sbloccare i controlli.
     assertControlliAttivi(ui);
@@ -202,7 +218,7 @@ test('motivo obbligatorio: un motivo vuoto o di soli spazi blocca l\'invio', asy
     const ui = await preparaDettaglio(t, { motivoObbligatorio: true });
     assertControlliAttivi(ui);
 
-    for (const valore of ['', '   ', '  ', '\n\t ']) {
+    for (const valore of ['', '   ', '\n\t ']) {
         await annulla(ui, valore);
 
         assert.equal(ui.invii.length, 0, 'nessun comando inviato al server');
@@ -219,8 +235,9 @@ test('motivo obbligatorio: un motivo vuoto o di soli spazi blocca l\'invio', asy
 test('motivo obbligatorio: con un motivo valido parte il POST con il motivo nel corpo JSON', async t => {
     const ui = await preparaDettaglio(t, { motivoObbligatorio: true });
 
-    await annulla(ui, 'Evento sintetico non più necessario');
+    const fermato = await annulla(ui, 'Evento sintetico non più necessario');
 
+    assert.equal(fermato, true, 'il form non parte mai da solo: il motivo non finisce nell\'URL');
     assert.equal(ui.invii.length, 1);
     assert.equal(ui.invii[0].url, ANNULLAMENTO);
     assert.equal(ui.invii[0].opzioni.method, 'POST');
@@ -291,53 +308,47 @@ for (const motivoObbligatorio of [true, false]) {
 test('«Indietro» chiude il dialog senza inviare e conserva il motivo', async t => {
     const ui = await preparaDettaglio(t, { motivoObbligatorio: true });
     await ui.apri();
-    ui.motivo.value = 'Motivo sintetico';
+    ui.motivo.value = MOTIVO;
 
     await ui.indietro.dispatch('click');
 
     assert.equal(ui.dialogo.open, false);
     assert.equal(ui.invii.length, 0);
-    assert.equal(ui.motivo.value, 'Motivo sintetico');
+    assert.equal(ui.motivo.value, MOTIVO);
 });
 
 test('Esc chiude il dialog, ma non mentre l\'annullamento è in volo', async t => {
-    let completa;
-    const ui = await preparaDettaglio(t, {
-        motivoObbligatorio: true,
-        risposta: () => new Promise(resolve => { completa = () => resolve(Response.json({ id: 'req-171' })); })
-    });
+    const comando = annullamentoInSospeso();
+    const ui = await preparaDettaglio(t, { motivoObbligatorio: true, risposta: comando.risposta });
     await ui.apri();
     const libero = { preventDefault: t.mock.fn() };
     await ui.dialogo.dispatch('cancel', libero);
     assert.equal(libero.preventDefault.mock.callCount(), 0, 'a riposo Esc chiude come sempre');
 
-    ui.motivo.value = 'Motivo sintetico';
+    ui.motivo.value = MOTIVO;
     const invio = ui.invia();
-    await new Promise(resolve => setTimeout(resolve, 0));
+    await prossimoGiro();
     const inVolo = { preventDefault: t.mock.fn() };
     await ui.dialogo.dispatch('cancel', inVolo);
     assert.equal(inVolo.preventDefault.mock.callCount(), 1, 'durante l\'invio Esc non chiude');
     assert.equal(ui.indietro.disabled, true, 'anche «Indietro» aspetta la risposta');
     assert.equal(ui.esito.textContent, 'Annullamento in corso…');
 
-    completa();
+    comando.completa();
     await invio;
     assert.equal(ui.ricaricata(), true);
 });
 
 test('un secondo invio mentre il primo è in volo è ignorato: un solo comando', async t => {
-    let completa;
-    const ui = await preparaDettaglio(t, {
-        motivoObbligatorio: true,
-        risposta: () => new Promise(resolve => { completa = () => resolve(Response.json({ id: 'req-171' })); })
-    });
+    const comando = annullamentoInSospeso();
+    const ui = await preparaDettaglio(t, { motivoObbligatorio: true, risposta: comando.risposta });
     await ui.apri();
-    ui.motivo.value = 'Motivo sintetico';
+    ui.motivo.value = MOTIVO;
 
     const primo = ui.invia();
-    await new Promise(resolve => setTimeout(resolve, 0));
+    await prossimoGiro();
     await ui.invia();
-    completa();
+    comando.completa();
     await primo;
 
     assert.equal(ui.invii.length, 1);
@@ -348,7 +359,7 @@ test('riaprire il dialog dopo un errore toglie l\'errore e nasconde «Rileggi lo
         motivoObbligatorio: true,
         risposta: () => { throw new TypeError('Failed to fetch'); }
     });
-    await annulla(ui, 'Motivo sintetico');
+    await annulla(ui, MOTIVO);
     assert.equal(ui.rileggi.hidden, false);
     await ui.indietro.dispatch('click');
 
@@ -357,7 +368,7 @@ test('riaprire il dialog dopo un errore toglie l\'errore e nasconde «Rileggi lo
     assert.equal(ui.esito.textContent, '');
     assert.equal(ui.esito.classList.contains('picus-errore'), false);
     assert.equal(ui.rileggi.hidden, true);
-    assert.equal(ui.motivo.value, 'Motivo sintetico', 'il motivo scritto resta');
+    assert.equal(ui.motivo.value, MOTIVO, 'il motivo scritto resta');
 });
 
 // ------------------------------------------------------------------ errori restituiti dal server
@@ -372,7 +383,7 @@ test('un 400 sul motivo è mostrato accanto al campo, il motivo resta e si può 
         }, { status: 400 })
     });
 
-    await annulla(ui, 'Motivo sintetico');
+    await annulla(ui, MOTIVO);
 
     assert.equal(ui.ricaricata(), false);
     assert.equal(ui.errore.textContent, 'Usa testo semplice per il motivo');
@@ -380,9 +391,23 @@ test('un 400 sul motivo è mostrato accanto al campo, il motivo resta e si può 
     assert.equal(ui.doc.activeElement, ui.motivo);
     assert.equal(ui.esito.textContent, 'Controlla i campi della richiesta');
     assert.ok(ui.esito.classList.contains('picus-errore'));
-    assert.equal(ui.motivo.value, 'Motivo sintetico');
+    assert.equal(ui.motivo.value, MOTIVO);
     assert.equal(ui.rileggi.hidden, false);
     assert.equal(ui.dialogo.open, true);
+    assertControlliAttivi(ui);
+});
+
+test('un 409 lascia il motivo nel form, i controlli attivi e il collegamento per rileggere lo stato', async t => {
+    const ui = await preparaDettaglio(t, {
+        motivoObbligatorio: true,
+        risposta: () => Response.json({ codice: 'CONFLICT', messaggio: 'Stato aggiornato nel frattempo' }, { status: 409 })
+    });
+
+    await annulla(ui, MOTIVO);
+
+    assert.equal(ui.ricaricata(), false);
+    assert.equal(ui.motivo.value, MOTIVO);
+    assert.equal(ui.rileggi.hidden, false);
     assertControlliAttivi(ui);
 });
 
@@ -409,13 +434,13 @@ test('un errore di rete invita a verificare lo stato prima di riprovare e non ri
         risposta: () => { throw new TypeError('Failed to fetch'); }
     });
 
-    await annulla(ui, 'Motivo sintetico');
+    await annulla(ui, MOTIVO);
 
     assert.equal(ui.ricaricata(), false);
     assert.equal(ui.esito.textContent,
         'Connessione interrotta. Verifica lo stato corrente della pratica prima di riprovare.');
     assert.equal(ui.doc.activeElement, ui.esito);
-    assert.equal(ui.motivo.value, 'Motivo sintetico');
+    assert.equal(ui.motivo.value, MOTIVO);
     assert.equal(ui.rileggi.hidden, false);
     assertControlliAttivi(ui);
 

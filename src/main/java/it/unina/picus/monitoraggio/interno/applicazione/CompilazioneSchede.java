@@ -2,7 +2,6 @@ package it.unina.picus.monitoraggio.interno.applicazione;
 
 import java.time.Clock;
 import java.time.Instant;
-import java.time.LocalDate;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -13,8 +12,10 @@ import org.springframework.transaction.annotation.Transactional;
 import it.unina.picus.monitoraggio.interno.dominio.Anagrafica;
 import it.unina.picus.monitoraggio.interno.dominio.ArchivioSchede;
 import it.unina.picus.monitoraggio.interno.dominio.ConflittoMonitoraggioException;
+import it.unina.picus.monitoraggio.interno.dominio.DatiRicevuti;
 import it.unina.picus.monitoraggio.interno.dominio.DatiScheda;
 import it.unina.picus.monitoraggio.interno.dominio.DatiSchedaNonValidiException;
+import it.unina.picus.monitoraggio.interno.dominio.FinestraCorrezioni;
 import it.unina.picus.monitoraggio.interno.dominio.FinestreRettifica;
 import it.unina.picus.monitoraggio.interno.dominio.Inquadramento;
 import it.unina.picus.monitoraggio.interno.dominio.RegoleAccessoMonitoraggio;
@@ -24,14 +25,14 @@ import it.unina.picus.monitoraggio.interno.dominio.SchedaSintesi;
 import it.unina.picus.monitoraggio.interno.dominio.TipoScheda;
 import it.unina.picus.monitoraggio.interno.dominio.Trimestre;
 import it.unina.picus.monitoraggio.interno.dominio.VersioneScheda;
-import it.unina.picus.shared.OraDiRoma;
 import it.unina.picus.utenze.api.AnagraficheOperatoriApi;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 
 /**
  * Compilazione della scheda trimestrale da parte di operatori e OPT: modulo, primo invio e rettifiche. Ogni account
- * invia una sola scheda per trimestre concluso; l'operatore la invia con l'anagrafica registrata dal Banco, che resta
- * quella dell'invio anche se il profilo cambia dopo.
+ * invia una sola scheda per trimestre, e per la prima volta solo per l'ultimo concluso: un trimestre precedente mai
+ * inviato non si rendiconta più, uno già inviato si rettifica nella finestra aperta dal Banco. L'operatore invia con
+ * l'anagrafica registrata dal Banco, che resta quella dell'invio anche se il profilo cambia dopo.
  */
 @Service
 public class CompilazioneSchede {
@@ -40,31 +41,40 @@ public class CompilazioneSchede {
     private final FinestreRettifica finestre;
     private final AnagraficheOperatoriApi anagrafiche;
     private final AvvisoSchedeComplete avviso;
+    private final SegnaliMonitoraggio segnali;
+    private final CalendarioMonitoraggio calendario;
     private final Clock orologio;
 
     CompilazioneSchede(ArchivioSchede archivio, FinestreRettifica finestre, AnagraficheOperatoriApi anagrafiche,
-            AvvisoSchedeComplete avviso, Clock orologio) {
+            AvvisoSchedeComplete avviso, SegnaliMonitoraggio segnali, CalendarioMonitoraggio calendario,
+            Clock orologio) {
         this.archivio = archivio;
         this.finestre = finestre;
         this.anagrafiche = anagrafiche;
         this.avviso = avviso;
+        this.segnali = segnali;
+        this.calendario = calendario;
         this.orologio = orologio;
     }
 
     /**
      * @param attore identità verificata di un operatore o di un'OPT
-     * @param scelto trimestre da compilare; {@code null} per l'ultimo concluso
+     * @param scelto trimestre da compilare o da riaprire; {@code null} per l'ultimo concluso
      * @return modulo del trimestre, con la scheda già inviata se c'è
      * @throws SecurityException se l'attore non è un operatore o un'OPT
-     * @throws DatiSchedaNonValidiException se il trimestre non è ancora concluso
+     * @throws DatiSchedaNonValidiException se il trimestre non è concluso, oppure se è precedente all'ultimo concluso,
+     *         l'account non ne ha inviato la scheda e il Banco non tiene aperte le rettifiche
      */
     @Transactional(readOnly = true)
     public ModuloScheda modulo(IdentitaAutenticata attore, Trimestre scelto) {
         TipoScheda tipo = RegoleAccessoMonitoraggio.verificaCompilatore(attore);
         Instant adesso = orologio.instant();
-        LocalDate oggi = oggi(adesso);
-        Trimestre trimestre = scelto == null ? Trimestre.ultimoConcluso(oggi) : concluso(scelto, oggi);
+        Trimestre trimestre = scelto == null ? calendario.ultimoConcluso() : calendario.concluso(scelto);
         Optional<Scheda> inviata = archivio.delTrimestre(attore.accountId(), trimestre);
+        FinestraCorrezioni finestra = finestre.regole(tipo).finestra();
+        if (inviata.isEmpty()) {
+            verificaPrimoInvio(trimestre, finestra, adesso);
+        }
         Anagrafica anagrafica = null;
         Inquadramento inquadramento = null;
         if (tipo == TipoScheda.OPERATORE) {
@@ -74,11 +84,26 @@ public class CompilazioneSchede {
                     .orElse(null);
         }
         return new ModuloScheda(tipo, trimestre, anagrafica, inquadramento, inviata.orElse(null),
-                DisponibilitaRettifica.di(finestre.regole(tipo).finestra(), adesso));
+                DisponibilitaRettifica.di(finestra, adesso), calendario.ultimoConcluso(),
+                archivio.trimestriPerAutore(attore.accountId()));
     }
 
     /**
-     * Registra la scheda di un trimestre concluso. Due invii concorrenti dello stesso account per lo stesso trimestre
+     * Il primo invio vale per l'ultimo trimestre concluso. Un trimestre precedente rimasto senza scheda si recupera
+     * solo mentre il Banco tiene aperte le rettifiche per quel tipo di scheda.
+     */
+    private void verificaPrimoInvio(Trimestre trimestre, FinestraCorrezioni finestra, Instant adesso) {
+        if (finestra.stato(adesso) == FinestraCorrezioni.Stato.APERTA) {
+            calendario.concluso(trimestre);
+        } else {
+            calendario.compilabile(trimestre);
+        }
+    }
+
+    /**
+     * Registra la scheda dell'ultimo trimestre concluso o, mentre il Banco tiene aperte le rettifiche, di un trimestre
+     * precedente rimasto senza scheda. Le regole restano bloccate in lettura fino al salvataggio, come per una
+     * rettifica: un recupero non entra dopo che il Banco ha chiuso. Due invii concorrenti dello stesso account per lo stesso trimestre
      * non registrano due schede: il secondo riceve un conflitto.
      *
      * @param attore identità verificata di un operatore o di un'OPT
@@ -86,21 +111,25 @@ public class CompilazioneSchede {
      * @param ricevuti dati della scheda
      * @return la scheda registrata
      * @throws SecurityException se l'attore non è un operatore o un'OPT
-     * @throws DatiSchedaNonValidiException se il trimestre non è concluso o i dati non rispettano le regole
+     * @throws DatiSchedaNonValidiException se il trimestre non si può inviare o i dati non rispettano le regole
      * @throws ConflittoMonitoraggioException se all'operatore manca il codice fiscale
      * @throws it.unina.picus.monitoraggio.interno.dominio.SchedaGiaInviataException se il trimestre ha già una scheda
      */
     @Transactional
-    public Scheda invia(IdentitaAutenticata attore, Trimestre trimestre, DatiScheda ricevuti) {
+    public Scheda invia(IdentitaAutenticata attore, Trimestre trimestre, DatiRicevuti ricevuti) {
         TipoScheda tipo = RegoleAccessoMonitoraggio.verificaCompilatore(attore);
         Instant adesso = orologio.instant();
-        LocalDate oggi = oggi(adesso);
-        concluso(trimestre, oggi);
-        DatiScheda dati = RegoleScheda.verifica(tipo, ricevuti, oggi);
+        if (trimestre.equals(calendario.ultimoConcluso())) {
+            calendario.compilabile(trimestre);
+        } else {
+            verificaPrimoInvio(trimestre, finestre.bloccaPerRettifica(tipo), adesso);
+        }
+        DatiScheda dati = RegoleScheda.verifica(tipo, ricevuti, calendario.oggi());
         Anagrafica anagrafica = tipo == TipoScheda.OPERATORE ? anagraficaCompleta(attore.accountId()) : null;
         Scheda scheda = new Scheda(new SchedaSintesi(UUID.randomUUID(), attore.accountId(), tipo, trimestre, adesso,
                 VersioneScheda.PRIMO_INVIO), anagrafica, dati);
         archivio.registra(scheda);
+        segnali.scheda(scheda.sintesi().id(), attore.accountId());
         if (tipo == TipoScheda.OPERATORE) {
             avviso.seCompleto(trimestre);
         }
@@ -123,7 +152,7 @@ public class CompilazioneSchede {
      * @throws DatiSchedaNonValidiException se la versione manca o i dati non rispettano le regole
      */
     @Transactional
-    public Scheda rettifica(IdentitaAutenticata attore, UUID schedaId, Integer versioneAttesa, DatiScheda ricevuti) {
+    public Scheda rettifica(IdentitaAutenticata attore, UUID schedaId, Integer versioneAttesa, DatiRicevuti ricevuti) {
         TipoScheda tipo = RegoleAccessoMonitoraggio.verificaCompilatore(attore);
         if (versioneAttesa == null) {
             throw new DatiSchedaNonValidiException(
@@ -138,20 +167,9 @@ public class CompilazioneSchede {
             throw new ConflittoMonitoraggioException(
                     "La scheda è stata rettificata dopo che l'hai aperta: riaprila per vedere i dati in vigore.");
         }
-        archivio.rettifica(schedaId, RegoleScheda.verifica(tipo, ricevuti, oggi(adesso)), adesso);
+        archivio.rettifica(schedaId, RegoleScheda.verifica(tipo, ricevuti, calendario.oggi()), adesso);
+        segnali.scheda(schedaId, sintesi.autoreId());
         return archivio.cerca(schedaId).orElseThrow();
-    }
-
-    private static LocalDate oggi(Instant adesso) {
-        return LocalDate.ofInstant(adesso, OraDiRoma.FUSO);
-    }
-
-    private static Trimestre concluso(Trimestre trimestre, LocalDate oggi) {
-        if (!trimestre.concluso(oggi)) {
-            throw new DatiSchedaNonValidiException("Scegli un trimestre già concluso.",
-                    Map.of("trimestre", "Scegli un trimestre già concluso."));
-        }
-        return trimestre;
     }
 
     private Anagrafica anagraficaDelProfilo(UUID operatoreId) {

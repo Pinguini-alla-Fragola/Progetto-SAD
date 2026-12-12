@@ -2,7 +2,9 @@ package it.unina.picus.comunicazioni.interno.applicazione;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -13,7 +15,9 @@ import java.time.ZoneOffset;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.IntStream;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -22,6 +26,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 
 import it.unina.picus.aggiornamenti.api.SegnalazioniApi;
 import it.unina.picus.comunicazioni.api.AvvisiAnnullamentoApi.DestinatarioMisura;
@@ -60,7 +65,7 @@ class ServizioAvvisiOperativiTest {
     @BeforeEach
     void crea() {
         servizio = new ServizioAvvisiOperativi(archivio, Clock.fixed(ORA, ZoneOffset.UTC), destinatari, utenze,
-                mock(SegnalazioniApi.class));
+                mock(SegnalazioniApi.class), mock(ApplicationEventPublisher.class));
     }
 
     @Test
@@ -117,6 +122,44 @@ class ServizioAvvisiOperativiTest {
         var elenco = servizio.elencoAvvisiOperativi(new IdentitaAutenticata(destinatario, RuoloUtente.OPT));
 
         assertThat(elenco).containsExactly(avviso);
+        verifyNoInteractions(destinatari);
+    }
+
+    @Test
+    @DisplayName("Al tetto dei 500 avvisi, un contatto in attesa rimasto fuori torna in testa all'elenco")
+    void contattoInAttesaOltreIlTetto() {
+        var recenti = avvisiRecenti(ArchivioAvvisi.MASSIMO_ELENCO);
+        var vecchio = new AvvisoOperativo(UUID.randomUUID(), TipoAvviso.RICHIESTA_DISPONIBILITA, richiesta, contatto,
+                ORA.minusSeconds(86_400), "Misura sintetica", "A000");
+        var presente = recenti.getFirst().contattoId();
+        when(archivio.elencoPer(destinatario)).thenReturn(recenti);
+        when(destinatari.contattiInAttesa(destinatario)).thenReturn(Set.of(contatto, presente));
+        when(archivio.richiesteDisponibilita(destinatario, Set.of(contatto))).thenReturn(List.of(vecchio));
+
+        var elenco = servizio.elencoAvvisiOperativi(new IdentitaAutenticata(destinatario, RuoloUtente.OPT));
+
+        assertThat(elenco).hasSize(ArchivioAvvisi.MASSIMO_ELENCO + 1).startsWith(vecchio);
+        assertThat(elenco.subList(1, elenco.size())).containsExactlyElementsOf(recenti);
+    }
+
+    @Test
+    @DisplayName("Al tetto, se i contatti in attesa sono già nell'elenco non si legge altro")
+    void contattiInAttesaGiaElencati() {
+        var recenti = avvisiRecenti(ArchivioAvvisi.MASSIMO_ELENCO);
+        when(archivio.elencoPer(destinatario)).thenReturn(recenti);
+        when(destinatari.contattiInAttesa(destinatario)).thenReturn(Set.of(recenti.getLast().contattoId()));
+
+        var elenco = servizio.elencoAvvisiOperativi(new IdentitaAutenticata(destinatario, RuoloUtente.OPT));
+
+        assertThat(elenco).isEqualTo(recenti);
+        verify(archivio, never()).richiesteDisponibilita(any(), any());
+    }
+
+    /** Avvisi di disponibilità sintetici, uno per contatto, in ordine di registrazione. */
+    private List<AvvisoOperativo> avvisiRecenti(int quanti) {
+        return IntStream.range(0, quanti).mapToObj(i -> new AvvisoOperativo(UUID.randomUUID(),
+                TipoAvviso.RICHIESTA_DISPONIBILITA, UUID.randomUUID(), UUID.randomUUID(), ORA.plusSeconds(i),
+                "Misura sintetica", "A000")).toList();
     }
 
     @Test

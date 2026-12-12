@@ -19,11 +19,19 @@ spring:
     resources:
       cache:
         # Senza una politica esplicita le risorse statiche ereditano "no-store" dagli header di sicurezza
-        # e vengono riscaricate per intero a ogni pagina. I moduli JS non hanno nomi con hash, quindi
-        # il browser li conserva ma li riconvalida (304 grazie a Last-Modified) prima di usarli.
+        # e vengono riscaricate per intero a ogni pagina. Immagini, font e modello CSV non hanno la versione
+        # nel percorso, quindi il browser li conserva ma li riconvalida (304 grazie a Last-Modified) prima di
+        # usarli. Moduli JS, fogli di stile e dati cartografici hanno una politica propria
+        # (ConfigurazioneRisorseStatiche).
         cachecontrol:
           no-cache: true
         use-last-modified: true
+  task:
+    scheduling:
+      # Più thread per i lavori periodici (@Scheduled): una lunga pulizia del registro o una ripresa degli
+      # annullamenti non ritardano il battito dei flussi SSE (aggiornamenti.battito) oltre il timeout dei proxy.
+      pool:
+        size: 4
   jpa:
     open-in-view: false
     hibernate:
@@ -96,9 +104,17 @@ picus:
     sessione:
       # Durata massima di una sessione dall'accesso, anche se resta attiva (oltre al timeout di inattività).
       durata-massima: PT8H
+    resta-connesso:
+      # Accesso persistente (#532): dopo ogni accesso il dispositivo resta connesso fino a 30 giorni dall'ultimo
+      # utilizzo; ogni riapertura sposta in avanti la scadenza. Logout, cambio password e revoca lo chiudono subito.
+      durata: P30D
     attivazione:
       # Validità del link monouso di attivazione di OPT e Operatori (regole degli accessi: 72 ore).
       validita: PT72H
+    email-senza-sessione:
+      # Email che arrivano allo stesso indirizzo nelle 24 ore fra recupero della password e nuovi link di attivazione
+      # chiesti senza sessione, in tutto (oltre ai limiti di 3 ogni 5 minuti di ciascuno dei due flussi).
+      max-al-giorno: 10
     banco-iniziale:
       # Primo account Banco di un'installazione nuova: riceve il link di attivazione solo se non esiste ancora un Banco.
       email: "${PICUS_BANCO_INIZIALE_EMAIL:}"
@@ -110,8 +126,10 @@ picus:
     conservazione-dopo-revoca: P5Y
     impostazioni-banco:
       # Password delle impostazioni del Banco: almeno 12 caratteri e al più 72 byte UTF-8, mai nel repository.
-      # Senza la variabile le impostazioni si aprono senza conferma e l'avvio lo segnala nel log.
+      # Senza password l'avvio si ferma, salvo la scelta esplicita protezione=spenta (profili demo e mailpit).
       password: "${PICUS_IMPOSTAZIONI_PASSWORD:}"
+      # attiva: serve la password; spenta: impostazioni aperte senza conferma, solo per sviluppo e demo.
+      protezione: "${PICUS_IMPOSTAZIONI_PROTEZIONE:attiva}"
     passkey:
       # Tempo tra l'avvio e la conclusione di una registrazione o di un accesso con passkey.
       durata-sfida: PT5M
@@ -139,8 +157,10 @@ picus:
     url: "${PICUS_OSCURAMENTO_URL:}"
     # Solo per sviluppo e test, senza indirizzo: true lascia i soli controlli sui formati degli identificativi.
     solo-formati: "${PICUS_OSCURAMENTO_SOLO_FORMATI:false}"
-    # Attesa massima della risposta: oltre, l'invio è rifiutato e la OPT può riprovare.
-    timeout: "${PICUS_OSCURAMENTO_TIMEOUT:PT5S}"
+    # Attesa massima della risposta: oltre, l'invio è rifiutato e la OPT può riprovare. Copre la prima analisi dopo una
+    # pausa, che su un server piccolo può richiedere ~15 s mentre il servizio ricarica il modello dal disco. Tienila
+    # sopra i 20 s del controllo di salute di picus-oscuramento (oscuramento/Dockerfile), più il margine della chiamata.
+    timeout: "${PICUS_OSCURAMENTO_TIMEOUT:PT30S}"
     # Chiave delle impronte che riconoscono il ritento di un invio senza salvarne la descrizione originale: almeno 32
     # caratteri, fuori dal database. Vuota: chiave casuale fino al riavvio, con un avviso nel log.
     chiave-impronte: "${PICUS_OSCURAMENTO_CHIAVE_IMPRONTE:}"
@@ -151,11 +171,24 @@ picus:
     # Da cambiare solo per usare un'istanza Photon propria.
     url: "${PICUS_LOCALIZZAZIONE_URL:https://photon.komoot.io/api}"
   mail:
-    from: "${PICUS_MAIL_FROM:noreply@strawberrypenguin.it}"
+    # Mittente delle email: in esercizio va impostato con un indirizzo del proprio dominio (SPF e DMARC).
+    from: "${PICUS_MAIL_FROM:noreply@localhost}"
+    from-name: "${PICUS_MAIL_FROM_NAME:Piattaforma PICUS}"
   comunicazioni:
     avvisi-email:
       # Gli avvisi email partono al commit della comunicazione (#261); il controllo periodico riprova quelli rimasti.
       intervallo: PT60S
+    notifiche-dispositivi:
+      # File JSON della chiave dell'account di servizio di Firebase (Impostazioni progetto > Account di servizio):
+      # con questo l'app Android riceve le notifiche anche chiusa. È un segreto: resta sul server, fuori dal
+      # repository. Vuoto: nessun avviso parte e PICUS funziona come prima, con le notifiche nella campanella.
+      credenziali: "${PICUS_FIREBASE_CREDENZIALI:}"
+      # Le notifiche partono al commit; il controllo periodico invia quelle rimaste dopo un riavvio.
+      intervallo: PT60S
+      # Una notifica più vecchia di così non parte più: dopo un fermo resta solo nella campanella.
+      validita: PT1H
+      # Attesa massima di una risposta di Firebase.
+      timeout: PT10S
   aggiornamenti:
     # Flusso SSE degli aggiornamenti (#440, ADR-011): durata di un flusso, poi il browser si ricollega.
     durata-flusso: PT30M

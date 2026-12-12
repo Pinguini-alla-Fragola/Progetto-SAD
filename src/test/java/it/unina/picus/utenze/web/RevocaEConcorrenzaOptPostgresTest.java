@@ -1,17 +1,10 @@
 package it.unina.picus.utenze.web;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.Mockito.doAnswer;
-import static org.mockito.Mockito.doNothing;
-import static org.mockito.Mockito.doThrow;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
+import it.unina.picus.shared.AttesaLock;
+import it.unina.picus.shared.IntegrazionePostgresql;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -41,14 +34,13 @@ import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
 import javax.sql.DataSource;
 
 import it.unina.picus.shared.DatiSintetici;
-import it.unina.picus.shared.InvioEmail;
+import it.unina.picus.shared.PostaDiProva;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.api.UtenzeApi;
@@ -61,20 +53,11 @@ import it.unina.picus.utenze.interno.applicazione.RegistrazioneOptService.EsitoR
 import it.unina.picus.utenze.interno.applicazione.TokenAttivazioneNonValidoException;
 
 @DisplayName("Registrazione, reinvio e revoca concorrente OPT e Operatore su PostgreSQL (#26, #30, #44)")
-class RevocaEConcorrenzaOptPostgresTest extends IntegrazionePostgresBase {
+@IntegrazionePostgresql
+class RevocaEConcorrenzaOptPostgresTest {
 
     private static final String PASSWORD_TEST = "Password-Test-123";
     private static final Pattern PATTERN_ACCOUNT_ID = Pattern.compile("\"accountId\"\\s*:\\s*\"([^\"]+)\"");
-
-    /** Sessioni bloccate dal processo indicato, direttamente o attraverso altre sessioni in coda. */
-    private static final String SESSIONI_IN_CODA_DIETRO_AL_BLOCCO = """
-            with recursive in_coda(pid) as (
-                select a.pid from pg_stat_activity a where ? = any(pg_blocking_pids(a.pid))
-                union
-                select a.pid from pg_stat_activity a join in_coda c on c.pid = any(pg_blocking_pids(a.pid))
-            )
-            select count(*) from in_coda
-            """;
 
     /** Il Banco che registra e revoca: esiste nel database, perché l'account ne registra l'autore. */
     private IdentitaAutenticata attoreBanco;
@@ -103,14 +86,15 @@ class RevocaEConcorrenzaOptPostgresTest extends IntegrazionePostgresBase {
     @Autowired
     private AmministrazioneUtenze amministrazione;
 
-    @MockitoBean
-    private InvioEmail invioEmail;
+    /** La posta risponde come un server SMTP vero: le email accettate risultano inviate. */
+    @Autowired
+    private PostaDiProva posta;
 
     private MockHttpSession sessioneBanco;
 
     @BeforeEach
     void preparaSessioneBanco() throws Exception {
-        doNothing().when(invioEmail).inviaLinkAttivazione(anyString(), anyString(), anyString());
+        posta.simulata(false);
         sessioneBanco = creaEAccedi("BANCO");
         attoreBanco = new IdentitaAutenticata(new DatiSintetici(jdbc).banco("Banco di prova"), RuoloUtente.BANCO);
     }
@@ -133,7 +117,7 @@ class RevocaEConcorrenzaOptPostgresTest extends IntegrazionePostgresBase {
                                 }
                                 """))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.campi.nome").exists());
+                .andExpect(jsonPath("$.campi.nome").isString());
 
         mvc.perform(post("/api/opt")
                         .session(sessioneBanco)
@@ -148,18 +132,17 @@ class RevocaEConcorrenzaOptPostgresTest extends IntegrazionePostgresBase {
                                 }
                                 """))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.campi.email").exists());
+                .andExpect(jsonPath("$.campi.email").isString());
 
         int dopo = jdbc.queryForObject("select count(*) from utenze_account", Integer.class);
-        assertEquals(prima, dopo);
-        verify(invioEmail, never()).inviaLinkAttivazione(anyString(), anyString(), anyString());
+        assertThat(dopo).isEqualTo(prima);
+        assertThat(posta.attivazioniTentate()).isEmpty();
     }
 
     @Test
     @DisplayName("Con errore SMTP restituisce invitoInviato=false e consente il reinvio successivo")
     void creaOpt_conErroreSmtp_segnalaInvitoNonInviatoEConsenteReinvio() throws Exception {
-        doThrow(new IllegalStateException("SMTP timeout"))
-                .when(invioEmail).inviaLinkAttivazione(anyString(), anyString(), anyString());
+        posta.rifiutaTutte();
 
         String codice = "OPT-SMTP-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
         String emailOpt = "smtp-" + UUID.randomUUID() + "@picus.test";
@@ -182,10 +165,10 @@ class RevocaEConcorrenzaOptPostgresTest extends IntegrazionePostgresBase {
                 .andReturn().getResponse().getContentAsString();
 
         Matcher matcher = PATTERN_ACCOUNT_ID.matcher(response);
-        assertTrue(matcher.find());
+        assertThat(matcher.find()).isTrue();
         String accountId = matcher.group(1);
 
-        doNothing().when(invioEmail).inviaLinkAttivazione(anyString(), anyString(), anyString());
+        posta.accettaTutte();
 
         mvc.perform(post("/api/opt/" + accountId + "/reinvia-invito")
                         .session(sessioneBanco)
@@ -209,7 +192,7 @@ class RevocaEConcorrenzaOptPostgresTest extends IntegrazionePostgresBase {
                         .with(csrf()))
                 .andExpect(status().isConflict());
 
-        verify(invioEmail, never()).inviaLinkAttivazione(anyString(), anyString(), anyString());
+        assertThat(posta.attivazioniTentate()).isEmpty();
     }
 
     @Test
@@ -222,12 +205,6 @@ class RevocaEConcorrenzaOptPostgresTest extends IntegrazionePostgresBase {
         ));
         UUID accountId = reg.accountId();
         String tokenIniziale = reg.datiInvio().tokenInChiaro();
-
-        List<String> tokenInviati = new CopyOnWriteArrayList<>();
-        doAnswer(inv -> {
-            tokenInviati.add(inv.getArgument(2, String.class));
-            return null;
-        }).when(invioEmail).inviaLinkAttivazione(anyString(), anyString(), anyString());
 
         CountDownLatch pronti = new CountDownLatch(2);
         CountDownLatch via = new CountDownLatch(1);
@@ -245,26 +222,27 @@ class RevocaEConcorrenzaOptPostgresTest extends IntegrazionePostgresBase {
             Future<Integer> f1 = pool.submit(taskReinvio);
             Future<Integer> f2 = pool.submit(taskReinvio);
 
-            assertTrue(pronti.await(5, TimeUnit.SECONDS));
+            assertThat(pronti.await(5, TimeUnit.SECONDS)).isTrue();
             via.countDown();
 
-            assertEquals(200, f1.get(15, TimeUnit.SECONDS));
-            assertEquals(200, f2.get(15, TimeUnit.SECONDS));
+            assertThat(f1.get(15, TimeUnit.SECONDS)).isEqualTo(200);
+            assertThat(f2.get(15, TimeUnit.SECONDS)).isEqualTo(200);
         }
 
         int tokenAttivi = jdbc.queryForObject(
                 "select count(*) from utenze_token_attivazione where account_id = ? and usato_il is null",
                 Integer.class, accountId);
-        assertEquals(1, tokenAttivi);
-        assertFalse(attivazioneUtenzaService.isTokenValido(tokenIniziale));
+        assertThat(tokenAttivi).isEqualTo(1);
+        assertThat(attivazioneUtenzaService.isTokenValido(tokenIniziale)).isFalse();
 
-        String tokenSopravvissuto = tokenInviati.stream()
+        String tokenSopravvissuto = posta.attivazioniTentate(emailOpt).stream()
+                .map(PostaDiProva.Email::token)
                 .filter(attivazioneUtenzaService::isTokenValido)
                 .findFirst()
                 .orElseThrow();
 
         attivazioneUtenzaService.attivaAccount(tokenSopravvissuto, "PasswordSicura123!");
-        assertEquals(StatoUtenza.ATTIVO, utenzeApi.cercaAccount(accountId).orElseThrow().stato());
+        assertThat(utenzeApi.cercaAccount(accountId).orElseThrow().stato()).isEqualTo(StatoUtenza.ATTIVO);
     }
 
     @Test
@@ -315,9 +293,9 @@ class RevocaEConcorrenzaOptPostgresTest extends IntegrazionePostgresBase {
                 .andExpect(status().isConflict());
 
         // Token pendente invalidato e anagrafiche conservate in stato REVOCATO
-        assertFalse(attivazioneUtenzaService.isTokenValido(tokenOpt));
-        assertEquals(StatoUtenza.REVOCATO, utenzeApi.cercaAccount(optId).orElseThrow().stato());
-        assertEquals(StatoUtenza.REVOCATO, utenzeApi.cercaAccount(operatoreId).orElseThrow().stato());
+        assertThat(attivazioneUtenzaService.isTokenValido(tokenOpt)).isFalse();
+        assertThat(utenzeApi.cercaAccount(optId).orElseThrow().stato()).isEqualTo(StatoUtenza.REVOCATO);
+        assertThat(utenzeApi.cercaAccount(operatoreId).orElseThrow().stato()).isEqualTo(StatoUtenza.REVOCATO);
     }
 
     /**
@@ -352,20 +330,23 @@ class RevocaEConcorrenzaOptPostgresTest extends IntegrazionePostgresBase {
             Future<Throwable> fRevoca = pool.submit(taskRevoca);
             Future<Throwable> fAttivazione = pool.submit(taskAttivazione);
 
-            assertTrue(pronti.await(5, TimeUnit.SECONDS));
+            assertThat(pronti.await(5, TimeUnit.SECONDS)).isTrue();
             via.countDown();
 
             Throwable errRevoca = fRevoca.get(15, TimeUnit.SECONDS);
             Throwable errAttivazione = fAttivazione.get(15, TimeUnit.SECONDS);
 
-            assertNull(errRevoca, "la revoca riesce in qualunque ordine");
-            assertTrue(errAttivazione == null || errAttivazione instanceof TokenAttivazioneNonValidoException,
-                    "l'attivazione riesce se arriva prima della revoca, altrimenti è rifiutata: " + errAttivazione);
+            assertThat(errRevoca).as("la revoca riesce in qualunque ordine").isNull();
+            assertThat(errAttivazione)
+                    .as("l'attivazione riesce se arriva prima della revoca, altrimenti è rifiutata")
+                    .satisfiesAnyOf(
+                            e -> assertThat(e).isNull(),
+                            e -> assertThat(e).isInstanceOf(TokenAttivazioneNonValidoException.class));
         }
 
-        assertEquals(StatoUtenza.REVOCATO, utenzeApi.cercaAccount(accountId).orElseThrow().stato());
-        assertThrows(TokenAttivazioneNonValidoException.class,
-                () -> attivazioneUtenzaService.attivaAccount(token, "AltraPassword123!"));
+        assertThat(utenzeApi.cercaAccount(accountId).orElseThrow().stato()).isEqualTo(StatoUtenza.REVOCATO);
+        assertThatThrownBy(() -> attivazioneUtenzaService.attivaAccount(token, "AltraPassword123!"))
+                .isInstanceOf(TokenAttivazioneNonValidoException.class);
     }
 
     @Test
@@ -379,10 +360,10 @@ class RevocaEConcorrenzaOptPostgresTest extends IntegrazionePostgresBase {
                 () -> amministrazione.revocaUtenzaOpt(attoreBanco, accountId),
                 () -> attivazioneUtenzaService.attivaAccount(token, "PasswordSicura123!"));
 
-        assertNull(esiti.get(0), "la revoca riesce");
-        assertTrue(esiti.get(1) instanceof TokenAttivazioneNonValidoException,
-                "l'attivazione dopo la revoca è rifiutata: " + esiti.get(1));
-        assertEquals(StatoUtenza.REVOCATO, utenzeApi.cercaAccount(accountId).orElseThrow().stato());
+        assertThat(esiti.get(0)).as("la revoca riesce").isNull();
+        assertThat(esiti.get(1)).as("l'attivazione dopo la revoca è rifiutata")
+                .isInstanceOf(TokenAttivazioneNonValidoException.class);
+        assertThat(utenzeApi.cercaAccount(accountId).orElseThrow().stato()).isEqualTo(StatoUtenza.REVOCATO);
     }
 
     @Test
@@ -396,11 +377,11 @@ class RevocaEConcorrenzaOptPostgresTest extends IntegrazionePostgresBase {
                 () -> attivazioneUtenzaService.attivaAccount(token, "PasswordSicura123!"),
                 () -> amministrazione.revocaUtenzaOpt(attoreBanco, accountId));
 
-        assertNull(esiti.get(0), "l'attivazione arrivata prima riesce");
-        assertNull(esiti.get(1), "la revoca di un account appena attivato riesce");
-        assertEquals(StatoUtenza.REVOCATO, utenzeApi.cercaAccount(accountId).orElseThrow().stato());
-        assertThrows(TokenAttivazioneNonValidoException.class,
-                () -> attivazioneUtenzaService.attivaAccount(token, "AltraPassword123!"));
+        assertThat(esiti.get(0)).as("l'attivazione arrivata prima riesce").isNull();
+        assertThat(esiti.get(1)).as("la revoca di un account appena attivato riesce").isNull();
+        assertThat(utenzeApi.cercaAccount(accountId).orElseThrow().stato()).isEqualTo(StatoUtenza.REVOCATO);
+        assertThatThrownBy(() -> attivazioneUtenzaService.attivaAccount(token, "AltraPassword123!"))
+                .isInstanceOf(TokenAttivazioneNonValidoException.class);
     }
 
     private EsitoRegistrazioneOpt registraOptInAttesa(String prefissoCodice) {
@@ -418,12 +399,7 @@ class RevocaEConcorrenzaOptPostgresTest extends IntegrazionePostgresBase {
     }
 
     private static Throwable esito(Operazione operazione) {
-        try {
-            operazione.esegui();
-            return null;
-        } catch (Throwable t) {
-            return t;
-        }
+        return catchThrowable(operazione::esegui);
     }
 
     /**
@@ -447,7 +423,7 @@ class RevocaEConcorrenzaOptPostgresTest extends IntegrazionePostgresBase {
                         "select pg_backend_pid() from utenze_account where id = ? for update")) {
                     lock.setObject(1, accountId);
                     try (ResultSet riga = lock.executeQuery()) {
-                        assertTrue(riga.next(), "account da bloccare non trovato");
+                        assertThat(riga.next()).as("account da bloccare non trovato").isTrue();
                         processoDelBlocco = riga.getInt(1);
                     }
                 }
@@ -455,7 +431,7 @@ class RevocaEConcorrenzaOptPostgresTest extends IntegrazionePostgresBase {
                     for (int i = 0; i < operazioni.length; i++) {
                         Operazione operazione = operazioni[i];
                         esiti.add(pool.submit(() -> esito(operazione)));
-                        attendiInAttesaDiLock(processoDelBlocco, i + 1);
+                        AttesaLock.attendiInCoda(jdbc, processoDelBlocco, i + 1, "operazioni sul lock dell'account");
                     }
                 } finally {
                     blocco.rollback();
@@ -467,27 +443,6 @@ class RevocaEConcorrenzaOptPostgresTest extends IntegrazionePostgresBase {
             }
             return risultati;
         }
-    }
-
-    /**
-     * Attende che almeno {@code attesi} sessioni siano in coda dietro al lock del test, al più 10 secondi.
-     *
-     * Conta solo le sessioni bloccate, direttamente o attraverso un'altra sessione in coda, dal processo
-     * che tiene il lock: un'attesa estranea nello stesso database non fa partire l'operazione successiva
-     * prima che la precedente sia davvero in coda sull'account.
-     */
-    private void attendiInAttesaDiLock(int processoDelBlocco, int attesi) throws InterruptedException {
-        long limite = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
-        int inCoda = 0;
-        while (System.nanoTime() < limite) {
-            inCoda = jdbc.queryForObject(SESSIONI_IN_CODA_DIETRO_AL_BLOCCO, Integer.class, processoDelBlocco);
-            if (inCoda >= attesi) {
-                return;
-            }
-            Thread.sleep(20);
-        }
-        throw new AssertionError("dopo 10 secondi solo " + inCoda + " operazioni su " + attesi
-                + " risultano in coda sul lock dell'account");
     }
 
     private MockHttpSession creaEAccedi(String ruolo) throws Exception {
@@ -503,9 +458,9 @@ class RevocaEConcorrenzaOptPostgresTest extends IntegrazionePostgresBase {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"email\":\"" + email + "\",\"password\":\"" + PASSWORD_TEST + "\"}"))
                 .andReturn();
-        assertEquals(204, login.getResponse().getStatus());
+        assertThat(login.getResponse().getStatus()).isEqualTo(204);
         MockHttpSession sessione = (MockHttpSession) login.getRequest().getSession(false);
-        assertNotNull(sessione);
+        assertThat(sessione).isNotNull();
         return sessione;
     }
 }

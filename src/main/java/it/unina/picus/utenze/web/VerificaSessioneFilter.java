@@ -77,6 +77,11 @@ class VerificaSessioneFilter extends OncePerRequestFilter implements ControlloSe
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
+        return assetStatico(request);
+    }
+
+    /** Asset statici pubblici, che non mostrano dati dell'account. */
+    static boolean assetStatico(HttpServletRequest request) {
         return ASSET_STATICI.matches(request);
     }
 
@@ -148,7 +153,11 @@ class VerificaSessioneFilter extends OncePerRequestFilter implements ControlloSe
         }
     }
 
-    private static boolean attivitaDellUtente(HttpServletRequest request) {
+    /**
+     * Vero per le richieste dell'utente; falso per il flusso degli aggiornamenti e le riletture automatiche, che non
+     * allungano la sessione né ripristinano l'accesso dal dispositivo ({@link RestaConnessoFilter}).
+     */
+    static boolean attivitaDellUtente(HttpServletRequest request) {
         String accetta = request.getHeader(HttpHeaders.ACCEPT);
         return request.getHeader(LETTURA_AUTOMATICA) == null
                 && (accetta == null || !accetta.contains(MediaType.TEXT_EVENT_STREAM_VALUE));

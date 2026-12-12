@@ -6,6 +6,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
@@ -132,6 +133,20 @@ class CodaAvvisiEmailMotivoTest {
         assertThat(prenota().motivo()).isEqualTo(MotivoAvvisoEmail.INVIO);
     }
 
+    @Test
+    @DisplayName("L'esito di una riserva sostituita o già chiusa non si registra")
+    void esitoDiUnaRiservaNonPiuValida() {
+        comunicazione(GenereComunicazione.COMUNICAZIONE);
+        AvvisoPrenotato avviso = prenota();
+        AvvisoPrenotato altraRiserva = new AvvisoPrenotato(UUID.randomUUID(), avviso.comunicazioneId(),
+                avviso.destinatarioId(), avviso.tentativo(), avviso.genere(), avviso.inviataIl(), avviso.motivo());
+        EsitoAvvisoEmail inviato = EsitoAvvisoEmail.definitivo(StatoAvvisoEmail.INVIATO);
+
+        assertThat(coda.registraEsito(altraRiserva, inviato, FUTURO)).as("riserva sostituita").isFalse();
+        chiudi(avviso, StatoAvvisoEmail.INVIATO);
+        assertThat(coda.registraEsito(avviso, inviato, FUTURO)).as("riserva già chiusa").isFalse();
+    }
+
     private UUID comunicazione(GenereComunicazione genere) {
         UUID id = UUID.randomUUID();
         new TransactionTemplate(transazioni).executeWithoutResult(stato -> {
@@ -141,13 +156,15 @@ class CodaAvvisiEmailMotivoTest {
                     """, id, banco, OffsetDateTime.ofInstant(INVIATA, ZoneOffset.UTC), genere.name());
             jdbc.update("insert into comunicazioni_destinatari (comunicazione_id, destinatario_id) values (?, ?)", id,
                     opt);
-            coda.accoda(id, FUTURO);
+            coda.accoda(id, Set.of(opt), FUTURO);
         });
         return id;
     }
 
     private AvvisoPrenotato prenota() {
-        return coda.prenota(FUTURO, FUTURO.plus(Duration.ofMinutes(1)), MASSIMO).orElseThrow();
+        List<AvvisoPrenotato> riservati = coda.prenota(FUTURO, FUTURO.plus(Duration.ofMinutes(1)), MASSIMO, 1);
+        assertThat(riservati).hasSize(1);
+        return riservati.getFirst();
     }
 
     private void chiudi(AvvisoPrenotato avviso, StatoAvvisoEmail stato) {

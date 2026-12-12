@@ -1,11 +1,8 @@
 package it.unina.picus.utenze.web;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertInstanceOf;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
+import static org.assertj.core.api.Assertions.catchThrowable;
 
 import java.time.Clock;
 import java.time.Instant;
@@ -17,12 +14,20 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.IntFunction;
+import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
+import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.LockedException;
@@ -30,6 +35,7 @@ import org.springframework.security.authentication.TestingAuthenticationToken;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.RuoloUtente;
@@ -39,13 +45,16 @@ import it.unina.picus.utenze.interno.applicazione.AutenticazioneUtenze;
 consultare il limitatore prima delle credenziali, azzerarlo dopo un accesso riuscito e costruire
 un'identità di sessione senza credenziali. Oggetti reali ({@link LimitatoreAccessi} con orologio
 fisso) e un fake di {@link AutenticazioneUtenze} scritto a mano.*/
-
+@Tag("unit")
 @DisplayName("Provider di autenticazione PICUS")
 class AutenticazionePicusTest {
 
     private static final String PASSWORD = "Password-di-prova-1";
     private static final String EMAIL = "opt@picus.test";
     private static final int MAX = LimitatoreAccessi.MAX_FALLIMENTI;
+    private static final String SBAGLIATA = "sbagliata";
+    /** Email inventate oltre la capienza del limitatore, per spingerlo a dimenticare chiavi. */
+    private static final int EMAIL_INVENTATE = LimitatoreAccessi.MAX_CHIAVI + 10;
 
     private UtenzeFinte utenze;
     private AutenticazionePicus provider;
@@ -61,29 +70,38 @@ class AutenticazionePicusTest {
 
     @ParameterizedTest(name = "{0}: identità di sessione con ruolo e senza credenziali")
     @EnumSource(RuoloUtente.class)
+    @DisplayName("Accesso riuscito: identità di sessione con ruolo, autorità e dettagli, senza credenziali")
     void accessoRiuscitoCostruisceLIdentitaDiSessione(RuoloUtente ruolo) {
         IdentitaAutenticata attesa = utenze.aggiungi(EMAIL, ruolo);
-        UsernamePasswordAuthenticationToken richiesta = UsernamePasswordAuthenticationToken.unauthenticated(EMAIL, PASSWORD);
+        var richiesta = UsernamePasswordAuthenticationToken.unauthenticated(EMAIL, PASSWORD);
         richiesta.setDetails("dettagli-della-richiesta");
 
         Authentication esito = provider.authenticate(richiesta);
 
-        assertTrue(esito.isAuthenticated());
-        PrincipalePicus principale = assertInstanceOf(PrincipalePicus.class, esito.getPrincipal());
-        assertEquals(attesa.accountId(), principale.accountId());
-        assertEquals(ruolo, principale.ruolo());
-        assertEquals(List.of("ROLE_" + ruolo.name()), autorita(esito));
-        assertNull(esito.getCredentials(), "la password non deve restare nell'autenticazione");
-        assertEquals("dettagli-della-richiesta", esito.getDetails());
+        assertThat(esito.isAuthenticated()).as("autenticata").isTrue();
+        assertThat(esito.getPrincipal()).isInstanceOfSatisfying(PrincipalePicus.class, principale -> assertThat(
+                principale).extracting(PrincipalePicus::accountId, PrincipalePicus::ruolo)
+                .containsExactly(attesa.accountId(), ruolo));
+        assertThat(autorita(esito)).containsExactly("ROLE_" + ruolo.name());
+        assertThat(esito.getCredentials()).as("la password non deve restare nell'autenticazione").isNull();
+        assertThat(esito.getDetails()).isEqualTo("dettagli-della-richiesta");
     }
 
     @Test
-    @DisplayName("Credenziali errate: BadCredentialsException")
-    void credenzialiErrate() {
+    @DisplayName("Password errata: BadCredentialsException")
+    void passwordErrata() {
         utenze.aggiungi(EMAIL, RuoloUtente.OPT);
 
-        assertThrows(BadCredentialsException.class, () -> accedi(EMAIL, "sbagliata"));
-        assertThrows(BadCredentialsException.class, () -> accedi("sconosciuta@picus.test", PASSWORD));
+        assertThatExceptionOfType(BadCredentialsException.class).isThrownBy(() -> accedi(EMAIL, SBAGLIATA));
+    }
+
+    @Test
+    @DisplayName("Email sconosciuta: BadCredentialsException, come per la password errata")
+    void emailSconosciuta() {
+        utenze.aggiungi(EMAIL, RuoloUtente.OPT);
+
+        assertThatExceptionOfType(BadCredentialsException.class)
+                .isThrownBy(() -> accedi("sconosciuta@picus.test", PASSWORD));
     }
 
     @Test
@@ -91,10 +109,10 @@ class AutenticazionePicusTest {
     void credenzialeAssente() {
         utenze.aggiungi(EMAIL, RuoloUtente.OPT);
 
-        assertThrows(BadCredentialsException.class,
+        assertThatExceptionOfType(BadCredentialsException.class).isThrownBy(
                 () -> provider.authenticate(UsernamePasswordAuthenticationToken.unauthenticated(EMAIL, null)));
-        assertEquals(1, utenze.chiamate);
-        assertNull(utenze.ultimaPassword);
+        assertThat(utenze.chiamate).as("chiamate al modulo Utenze").isEqualTo(1);
+        assertThat(utenze.ultimaPassword).as("password ricevuta dal modulo Utenze").isNull();
     }
 
     // limite sui tentativi
@@ -103,40 +121,43 @@ class AutenticazionePicusTest {
     @DisplayName("Raggiunto il limite, il tentativo successivo è bloccato senza verificare le credenziali")
     void bloccoPrimaDellaVerifica() {
         utenze.aggiungi(EMAIL, RuoloUtente.OPT);
-        for (int i = 0; i < MAX; i++) {
-            assertThrows(BadCredentialsException.class, () -> accedi(EMAIL, "sbagliata"));
-        }
+        soloCredenzialiErrate(tentativi(MAX, n -> () -> accedi(EMAIL, SBAGLIATA)));
         int chiamatePrimaDelBlocco = utenze.chiamate;
 
-        assertThrows(LockedException.class, () -> accedi(EMAIL, PASSWORD));
-        assertEquals(chiamatePrimaDelBlocco, utenze.chiamate,
-                "con il blocco attivo il confronto della password (BCrypt) non deve essere eseguito");
+        assertThatExceptionOfType(LockedException.class).isThrownBy(() -> accedi(EMAIL, PASSWORD));
+        assertThat(utenze.chiamate)
+                .as("con il blocco attivo il confronto della password (BCrypt) non deve essere eseguito")
+                .isEqualTo(chiamatePrimaDelBlocco);
+    }
+
+    @Test
+    @DisplayName("Gli errori da un indirizzo non bloccano l'accesso corretto da un altro")
+    void bloccoPerIndirizzo() {
+        utenze.aggiungi(EMAIL, RuoloUtente.OPT);
+        soloCredenzialiErrate(tentativi(MAX, n -> () -> accediDa("198.51.100.1", EMAIL, SBAGLIATA)));
+
+        assertThatExceptionOfType(LockedException.class).isThrownBy(() -> accediDa("198.51.100.1", EMAIL, PASSWORD));
+        assertThat(accediDa("203.0.113.7", EMAIL, PASSWORD).isAuthenticated()).as("da un altro indirizzo").isTrue();
     }
 
     @Test
     @DisplayName("Il blocco vale anche per un'email inesistente, così non rivela quali account esistono")
     void bloccoAncheSenzaAccount() {
-        for (int i = 0; i < MAX; i++) {
-            assertThrows(BadCredentialsException.class, () -> accedi("nessuno@picus.test", "x"));
-        }
+        soloCredenzialiErrate(tentativi(MAX, n -> () -> accedi("nessuno@picus.test", "x")));
 
-        assertThrows(LockedException.class, () -> accedi("nessuno@picus.test", "x"));
+        assertThatExceptionOfType(LockedException.class).isThrownBy(() -> accedi("nessuno@picus.test", "x"));
     }
 
     @Test
     @DisplayName("Un'ondata di email sconosciute non azzera i tentativi falliti di un account esistente")
     void ondataDiEmailSconosciuteNonAzzeraUnAccount() {
         utenze.aggiungi(EMAIL, RuoloUtente.OPT);
-        for (int i = 0; i < MAX - 1; i++) {
-            assertThrows(BadCredentialsException.class, () -> accedi(EMAIL, "sbagliata"));
-        }
-        for (int i = 0; i < LimitatoreAccessi.MAX_CHIAVI + 10; i++) {
-            String inventata = "inventata" + i + "@picus.test";
-            assertThrows(BadCredentialsException.class, () -> accedi(inventata, "x"));
-        }
+        soloCredenzialiErrate(tentativi(MAX - 1, n -> () -> accedi(EMAIL, SBAGLIATA)));
+        soloCredenzialiErrate(tentativi(EMAIL_INVENTATE, n -> () -> accedi("inventata" + n + "@picus.test", "x")));
 
-        assertThrows(BadCredentialsException.class, () -> accedi(EMAIL, "sbagliata"), "ultimo tentativo ammesso");
-        assertThrows(LockedException.class, () -> accedi(EMAIL, PASSWORD));
+        assertThatExceptionOfType(BadCredentialsException.class).as("ultimo tentativo ammesso")
+                .isThrownBy(() -> accedi(EMAIL, SBAGLIATA));
+        assertThatExceptionOfType(LockedException.class).isThrownBy(() -> accedi(EMAIL, PASSWORD));
     }
 
     @Test
@@ -144,37 +165,35 @@ class AutenticazionePicusTest {
     void indirizzarioConsultatoPrimaDellaVerifica() {
         utenze.aggiungi(EMAIL, RuoloUtente.OPT);
 
-        assertThrows(BadCredentialsException.class, () -> accedi(" Opt@Picus.Test ", "sbagliata"));
+        assertThatExceptionOfType(BadCredentialsException.class)
+                .isThrownBy(() -> accedi(" Opt@Picus.Test ", SBAGLIATA));
 
-        assertEquals(List.of(" Opt@Picus.Test "), utenze.consultate);
+        assertThat(utenze.consultate).containsExactly(" Opt@Picus.Test ");
     }
+
     @Test
     @DisplayName("Varianti con spazi e maiuscole della stessa email consumano lo stesso contatore")
     void variantiDellaStessaEmail() {
         utenze.aggiungi(EMAIL, RuoloUtente.OPT);
-        String[] varianti = {EMAIL, " OPT@picus.test", "Opt@Picus.Test ", "opt@PICUS.TEST", "  opt@picus.test  "};
-        for (int i = 0; i < MAX; i++) {
-            String variante = varianti[i % varianti.length];
-            assertThrows(BadCredentialsException.class, () -> accedi(variante, "sbagliata"));
-        }
+        List<String> varianti =
+                List.of(EMAIL, " OPT@picus.test", "Opt@Picus.Test ", "opt@PICUS.TEST", "  opt@picus.test  ");
+        soloCredenzialiErrate(tentativi(MAX, n -> () -> accedi(varianti.get(n % varianti.size()), SBAGLIATA)));
 
-        assertThrows(LockedException.class, () -> accedi(EMAIL, PASSWORD));
+        assertThatExceptionOfType(LockedException.class).isThrownBy(() -> accedi(EMAIL, PASSWORD));
     }
 
     @Test
     @DisplayName("Un accesso riuscito azzera il contatore di quell'email")
     void accessoRiuscitoAzzeraIlContatore() {
         utenze.aggiungi(EMAIL, RuoloUtente.OPT);
-        for (int i = 0; i < MAX - 1; i++) {
-            assertThrows(BadCredentialsException.class, () -> accedi(EMAIL, "sbagliata"));
-        }
-        assertTrue(accedi(EMAIL, PASSWORD).isAuthenticated());
+        soloCredenzialiErrate(tentativi(MAX - 1, n -> () -> accedi(EMAIL, SBAGLIATA)));
+        assertThat(accedi(EMAIL, PASSWORD).isAuthenticated()).as("accesso prima del limite").isTrue();
 
-        for (int i = 0; i < MAX; i++) {
-            assertThrows(BadCredentialsException.class, () -> accedi(EMAIL, "sbagliata"),
-                    "tentativo " + (i + 1) + " dopo l'azzeramento");
-        }
-        assertThrows(LockedException.class, () -> accedi(EMAIL, PASSWORD));
+        List<Throwable> dopoLAzzeramento = tentativi(MAX, n -> () -> accedi(EMAIL, SBAGLIATA));
+
+        assertThat(dopoLAzzeramento).as("tentativi dopo l'azzeramento").allSatisfy(
+                errore -> assertThat(errore).isInstanceOf(BadCredentialsException.class));
+        assertThatExceptionOfType(LockedException.class).isThrownBy(() -> accedi(EMAIL, PASSWORD));
     }
 
     @Test
@@ -182,28 +201,51 @@ class AutenticazionePicusTest {
     void bloccoLimitatoAllEmail() {
         utenze.aggiungi(EMAIL, RuoloUtente.OPT);
         utenze.aggiungi("banco@picus.test", RuoloUtente.BANCO);
-        for (int i = 0; i < MAX; i++) {
-            assertThrows(BadCredentialsException.class, () -> accedi(EMAIL, "sbagliata"));
-        }
-        assertThrows(LockedException.class, () -> accedi(EMAIL, PASSWORD));
+        soloCredenzialiErrate(tentativi(MAX, n -> () -> accedi(EMAIL, SBAGLIATA)));
+        assertThatExceptionOfType(LockedException.class).isThrownBy(() -> accedi(EMAIL, PASSWORD));
 
-        assertTrue(accedi("banco@picus.test", PASSWORD).isAuthenticated());
+        assertThat(accedi("banco@picus.test", PASSWORD).isAuthenticated()).as("un'altra email").isTrue();
     }
 
     // tipi di autenticazione gestiti
 
-    @Test
+    @ParameterizedTest(name = "{0}: {1}")
+    @MethodSource("tipiDiAutenticazione")
     @DisplayName("Gestisce solo le richieste con email e password")
-    void supportaSoloEmailEPassword() {
-        assertTrue(provider.supports(UsernamePasswordAuthenticationToken.class));
-        assertFalse(provider.supports(AnonymousAuthenticationToken.class));
-        assertFalse(provider.supports(TestingAuthenticationToken.class));
+    void supportaSoloEmailEPassword(Class<? extends Authentication> tipo, boolean gestito) {
+        assertThat(provider.supports(tipo)).isEqualTo(gestito);
+    }
+
+    static Stream<Arguments> tipiDiAutenticazione() {
+        return Stream.of(
+                Arguments.of(UsernamePasswordAuthenticationToken.class, true),
+                Arguments.of(AnonymousAuthenticationToken.class, false),
+                Arguments.of(TestingAuthenticationToken.class, false));
     }
 
     // supporto
 
+    private Authentication accediDa(String indirizzo, String email, String password) {
+        MockHttpServletRequest http = new MockHttpServletRequest();
+        http.setRemoteAddr(indirizzo);
+        var richiesta = UsernamePasswordAuthenticationToken.unauthenticated(email, password);
+        richiesta.setDetails(new WebAuthenticationDetailsSource().buildDetails(http));
+        return provider.authenticate(richiesta);
+    }
+
     private Authentication accedi(String email, String password) {
         return provider.authenticate(UsernamePasswordAuthenticationToken.unauthenticated(email, password));
+    }
+
+    /** Esegue i tentativi uno dopo l'altro e restituisce l'errore di ciascuno, null se è riuscito. */
+    private static List<Throwable> tentativi(int quanti, IntFunction<ThrowingCallable> tentativo) {
+        return IntStream.range(0, quanti).mapToObj(n -> catchThrowable(tentativo.apply(n))).toList();
+    }
+
+    /** Tutti i tentativi sono stati rifiutati per credenziali errate, nessuno per blocco. */
+    private static void soloCredenzialiErrate(List<Throwable> errori) {
+        assertThat(errori).as("tentativi prima del blocco")
+                .allSatisfy(errore -> assertThat(errore).isInstanceOf(BadCredentialsException.class));
     }
 
     private static List<String> autorita(Authentication autenticazione) {
@@ -246,7 +288,8 @@ class AutenticazionePicusTest {
             if (email == null || !passwordValida.equals(password)) {
                 return Optional.empty();
             }
-            return Optional.ofNullable(attivi.get(normalizza(email))).map(identita -> new AccessoVerificato(identita, 0));
+            return Optional.ofNullable(attivi.get(normalizza(email)))
+                    .map(identita -> new AccessoVerificato(identita, 0));
         }
 
         private static String normalizza(String email) {

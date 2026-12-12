@@ -1,7 +1,9 @@
 package it.unina.picus.utenze.interno.persistenza;
 
+import org.junit.jupiter.api.Tag;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.time.Clock;
 import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
@@ -16,6 +18,15 @@ import org.springframework.transaction.annotation.Transactional;
 
 import it.unina.picus.shared.PostgresqlDiProva;
 
+/**
+ * Rotazione degli account della demo all'avvio con il profilo {@code demo}.
+ *
+ * <p>Ogni test gira in una transazione che finisce con un rollback, senza commit: i listener che partono dopo il commit
+ * ({@code @TransactionalEventListener}: segnali SSE, inviti, avvisi email) qui non vengono mai eseguiti. Un effetto
+ * che parte al commit si verifica in una classe senza {@code @Transactional}, che pulisce con
+ * {@code DatiSintetici.svuota()}.</p>
+ */
+@Tag("integrazione")
 @SpringBootTest(properties = "PICUS_DEMO_PASSWORD=password-demo-prima")
 @ActiveProfiles("demo")
 @Import(PostgresqlDiProva.class)
@@ -43,8 +54,8 @@ class UtenzeDemoRotazioneTest {
         jdbc.update("delete from picus_demo.fixture where nome = 'registro-account-di-prova-v1'");
         jdbc.update("insert into picus_demo.fixture (nome) values ('simulazione-campania-v1')");
         jdbc.update("""
-                insert into utenze_token_recupero_password (id, account_id, token_hash, scadenza, creato_il)
-                values (?, ?, 'impronta-di-prova', now() + interval '15 minutes', now())
+                insert into utenze_token_recupero_password (id, account_id, token_hash, scadenza, creato_il, ordine_emissione)
+                values (?, ?, 'impronta-di-prova', now() + interval '15 minutes', now(), 1)
                 """, UUID.randomUUID(), banco.id());
 
         avviaCon(NUOVA);
@@ -72,7 +83,7 @@ class UtenzeDemoRotazioneTest {
     }
 
     private void avviaCon(String password) {
-        new UtenzeDemo(jdbc, encoder, recuperi, accounts, password).run(new DefaultApplicationArguments());
+        new UtenzeDemo(jdbc, encoder, recuperi, accounts, password, Clock.systemUTC()).run(new DefaultApplicationArguments());
     }
 
     private void inserisci(String email, String hash) {

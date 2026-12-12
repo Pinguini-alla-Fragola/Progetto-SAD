@@ -2,9 +2,7 @@ package it.unina.picus.comunicazioni.web;
 
 import static it.unina.picus.comunicazioni.web.ComunicazioniHttp.campi;
 import static it.unina.picus.comunicazioni.web.ComunicazioniHttp.inviata;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
 import java.util.Map;
@@ -55,25 +53,25 @@ class GenereComunicazioniTest extends ComunicazioniBlackBoxTest {
         Pagina tutte = comunicazioni.inviate(banco);
 
         for (UUID id : List.of(libera, senzaOggetto, liberaConPrefisso)) {
-            assertTrue(soloComunicazioni.contiene(id));
-            assertFalse(soloPromemoria.contiene(id));
-            assertTrue(tutte.contiene(id));
+            assertThat(soloComunicazioni.contiene(id)).isTrue();
+            assertThat(soloPromemoria.contiene(id)).isFalse();
+            assertThat(tutte.contiene(id)).isTrue();
         }
         for (UUID id : List.of(schede, conteggi)) {
-            assertTrue(soloPromemoria.contiene(id));
-            assertFalse(soloComunicazioni.contiene(id));
-            assertTrue(tutte.contiene(id));
+            assertThat(soloPromemoria.contiene(id)).isTrue();
+            assertThat(soloComunicazioni.contiene(id)).isFalse();
+            assertThat(tutte.contiene(id)).isTrue();
         }
-        assertEquals(comunicazioniPrima.totale() + 3, soloComunicazioni.totale());
-        assertEquals(promemoriaPrima.totale() + 2, soloPromemoria.totale());
-        assertEquals(tutte.totale(), soloComunicazioni.totale() + soloPromemoria.totale());
+        assertThat(soloComunicazioni.totale()).isEqualTo(comunicazioniPrima.totale() + 3);
+        assertThat(soloPromemoria.totale()).isEqualTo(promemoriaPrima.totale() + 2);
+        assertThat(soloComunicazioni.totale() + soloPromemoria.totale()).isEqualTo(tutte.totale());
     }
 
     @Test
     @DisplayName("un genere sconosciuto riceve 400, uno vuoto vale come nessun filtro")
     void genereNonValido() throws Exception {
-        assertEquals(400, comunicazioni.statoInviatePerGenere(banco, "altro"));
-        assertEquals(comunicazioni.inviate(banco).totale(), comunicazioni.inviatePerGenere(banco, "").totale());
+        assertThat(comunicazioni.statoInviatePerGenere(banco, "altro")).isEqualTo(400);
+        assertThat(comunicazioni.inviatePerGenere(banco, "").totale()).isEqualTo(comunicazioni.inviate(banco).totale());
     }
 
     @Test
@@ -85,9 +83,9 @@ class GenereComunicazioniTest extends ComunicazioniBlackBoxTest {
 
         var risposta = comunicazioni.inviaJson(banco, campi);
 
-        assertEquals(400, risposta.getStatus());
-        assertTrue(risposta.getContentAsString().contains("genere"));
-        assertEquals(prima.totale(), comunicazioni.inviate(banco).totale());
+        assertThat(risposta.getStatus()).isEqualTo(400);
+        assertThat(risposta.getContentAsString()).contains("genere");
+        assertThat(comunicazioni.inviate(banco).totale()).isEqualTo(prima.totale());
     }
 
     private UUID invia(String titolo, String destinatari, String genere) throws Exception {

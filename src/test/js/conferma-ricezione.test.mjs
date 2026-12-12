@@ -6,6 +6,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { NodoFinto } from './supporto/dom-finto.mjs';
+import { sostituisciGlobali } from './supporto/ambiente.mjs';
 import { avviaComunicazione } from '../../main/resources/static/js/dettaglio-comunicazione.js';
 
 function nodo(tag, aggancio, ...figli) {
@@ -32,18 +33,14 @@ function prepara(t, rispondi, { giaConfermata = false } = {}) {
         getElementById: id => (id === 'contenuto' ? pagina : null)
     });
     const chiamate = [];
-    for (const [nome, valore] of Object.entries({
+    sostituisciGlobali(t, {
         document: documento,
         fetch: async (url, opzioni = {}) => {
             chiamate.push({ url, metodo: opzioni.method ?? 'GET', headers: opzioni.headers ?? {} });
             if (url === '/api/auth/csrf') return Response.json({ headerName: 'X-CSRF-TOKEN', token: 'prova' });
             return rispondi(url, opzioni);
         }
-    })) {
-        const precedente = Object.getOwnPropertyDescriptor(globalThis, nome);
-        Object.defineProperty(globalThis, nome, { value: valore, configurable: true, writable: true });
-        t.after(() => (precedente ? Object.defineProperty(globalThis, nome, precedente) : delete globalThis[nome]));
-    }
+    });
     let avvisi = 0;
     documento.addEventListener('comunicazioni:ricezione-confermata', () => avvisi++);
     return {

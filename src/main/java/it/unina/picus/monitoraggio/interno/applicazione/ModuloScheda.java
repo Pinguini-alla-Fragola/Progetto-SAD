@@ -1,5 +1,7 @@
 package it.unina.picus.monitoraggio.interno.applicazione;
 
+import java.util.List;
+
 import it.unina.picus.monitoraggio.interno.dominio.Anagrafica;
 import it.unina.picus.monitoraggio.interno.dominio.Inquadramento;
 import it.unina.picus.monitoraggio.interno.dominio.Scheda;
@@ -17,6 +19,24 @@ import it.unina.picus.monitoraggio.interno.dominio.Trimestre;
  *        modulo; {@code null} per le OPT e per il primo invio
  * @param inviata scheda già inviata per il trimestre; {@code null} se manca
  * @param rettifica se le schede inviate si possono rettificare ora
+ * @param ultimoConcluso trimestre concluso più recente, il solo che si invia per la prima volta
+ * @param inviati trimestri di cui l'account ha già inviato la scheda, dal più recente: si riaprono per leggerli e,
+ *        nella finestra delle rettifiche, per correggerli
  */
 public record ModuloScheda(TipoScheda tipo, Trimestre trimestre, Anagrafica anagrafica, Inquadramento inquadramento,
-        Scheda inviata, DisponibilitaRettifica rettifica) {}
+        Scheda inviata, DisponibilitaRettifica rettifica, Trimestre ultimoConcluso, List<Trimestre> inviati) {
+
+    /**
+     * @param tipo scheda dell'operatore o dell'OPT
+     * @param trimestre trimestre della scheda
+     * @param anagrafica anagrafica dell'operatore; {@code null} per le OPT
+     * @param inquadramento inquadramento da proporre; {@code null} per le OPT e per il primo invio
+     * @param inviata scheda già inviata per il trimestre; {@code null} se manca
+     * @param rettifica se le schede inviate si possono rettificare ora
+     * @param ultimoConcluso trimestre concluso più recente
+     * @param inviati trimestri già inviati dall'account
+     */
+    public ModuloScheda {
+        inviati = List.copyOf(inviati);
+    }
+}

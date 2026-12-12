@@ -6,41 +6,53 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
 
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
+@Tag("unit")
+@DisplayName("Lettura del CSV delle OPT")
 class LettoreCsvOptTest {
+
+    /** Prima riga del file oltre il limite dell'intestazione: un solo carattere in più basta. */
+    private static final String INTESTAZIONE_TROPPO_LUNGA =
+            "codice_struttura," + "x".repeat(RilevatoreSeparatoreCsv.MASSIMO_INTESTAZIONE) + "\n";
+
     @Test
     void conservaIlFormatoConVirgolaSeUnaColonnaFacoltativaContieneUnPuntoEVirgola() {
         String csv = "note;facoltative,codice_struttura,nome_opt,comune,email\n"
                 + "nota,OPT-01,Organizzazione di prova,napoli,opt@example.invalid\n";
 
-        var righe = LettoreCsvOpt.leggi(new ByteArrayInputStream(csv.getBytes(StandardCharsets.UTF_8)));
+        var righe = LettoreCsvOpt.leggi(csv(csv));
 
         assertThat(righe).singleElement().satisfies(riga -> assertThat(riga.errori()).isEmpty());
     }
 
     @Test
     void leggeIlModelloConPuntoEVirgolaECampiTraVirgolette() {
-        String csv = "\uFEFFcodice_struttura;nome_opt;comune;email\r\n"
+        String csv = "﻿codice_struttura;nome_opt;comune;email\r\n"
                 + "OPT-01;\"Organizzazione; di prova\";063049;opt@example.invalid\r\n";
 
-        var righe = LettoreCsvOpt.leggi(new ByteArrayInputStream(csv.getBytes(StandardCharsets.UTF_8)));
+        var righe = LettoreCsvOpt.leggi(csv(csv));
 
         assertThat(righe).singleElement().satisfies(riga -> {
-            assertThat(riga.numero()).isEqualTo(2);
-            assertThat(riga.dati().nome()).isEqualTo("Organizzazione; di prova");
-            assertThat(riga.dati().comuneCodice()).isEqualTo("063049");
             assertThat(riga.errori()).isEmpty();
+            assertThat(riga.numero()).as("numero di riga").isEqualTo(2);
+            assertThat(riga.dati()).extracting(d -> d.nome(), d -> d.comuneCodice())
+                    .containsExactly("Organizzazione; di prova", "063049");
         });
     }
 
     @Test
     void rifiutaUnaPrimaRigaTroppoLungaSenzaLeggereIlResto() {
-        String intestazione = "codice_struttura," + "x".repeat(70 * 1024) + "\n";
-        var file = new ByteArrayInputStream(intestazione.getBytes(StandardCharsets.UTF_8));
+        var file = csv(INTESTAZIONE_TROPPO_LUNGA);
 
         assertThatThrownBy(() -> LettoreCsvOpt.leggi(file))
                 .isInstanceOf(CsvOptNonValidoException.class)
                 .hasMessage("L'intestazione del file è troppo lunga.");
+    }
+
+    private static ByteArrayInputStream csv(String testo) {
+        return new ByteArrayInputStream(testo.getBytes(StandardCharsets.UTF_8));
     }
 }

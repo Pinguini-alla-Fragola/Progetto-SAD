@@ -10,6 +10,7 @@ import {
 import { PannelloLaterale } from './pannello-laterale.js';
 import { registraErrore } from './registro-errori.js';
 import { linkRichiesta } from './richieste-area.js';
+import { tappeFino } from './stati-richiesta.js';
 
 /**
  * Avvisi di annullamento del Banco, delle OPT e degli operatori: elenco di righe compatte chiesto al server una pagina
@@ -24,11 +25,6 @@ const DESTINATARI = Object.freeze({ PERSONA: 'Persona', NUCLEO: 'Nucleo familiar
 const AUTORI = Object.freeze({
     BANCO: 'dal Banco', OPT_RICHIEDENTE: 'dall’OPT', EROGATORE: 'dall’erogatore', AUTOMATICO: 'automaticamente'
 });
-/** Tappe della pratica prima dell'esito, nell'ordine: l'annullamento chiude l'ultima raggiunta. */
-const TAPPE = Object.freeze([
-    ['CREATA', 'Creata'], ['PRESA_IN_CARICO', 'Presa in carico'], ['IN_PROGRAMMAZIONE', 'In programmazione'],
-    ['CONFERMATA', 'Confermata']
-]);
 
 const formato = opzioni => new Intl.DateTimeFormat('it-IT', { timeZone: 'Europe/Rome', ...opzioni });
 const GIORNO = formato({ day: 'numeric', month: 'short' });
@@ -119,10 +115,10 @@ export function corpoAnnullamento(riepilogo) {
         fattiPannello([['pin', riepilogo.comune], ['building', riepilogo.optRichiedente], ['people', destinatario(riepilogo)]]),
         esitoPannello({ tono: 'no', titolo: titoloEsito(riepilogo), testo: riepilogo.motivo && '«' + riepilogo.motivo + '»' })
     ];
-    const raggiunte = TAPPE.findIndex(([stato]) => stato === riepilogo.statoPrimaAnnullamento) + 1;
-    if (raggiunte) {
-        const tappe = TAPPE.slice(0, raggiunte).map(([, nome]) => nome);
-        corpo.push(sezionePannello('Era arrivata a'), tappePannello(tappe, raggiunte, 'Annullata'));
+    // L'annullamento chiude l'ultima tappa raggiunta, che il server indica con `tappa`.
+    const tappe = tappeFino(riepilogo.tappa);
+    if (tappe.length) {
+        corpo.push(sezionePannello('Era arrivata a'), tappePannello(tappe, tappe.length, 'Annullata'));
     }
     const { appuntamento } = riepilogo;
     if (appuntamento?.dataOra) {
@@ -232,9 +228,14 @@ export class AvvisiAnnullamento {
         return this.#pannello;
     }
 
-    /** Rilegge la pagina mostrata con gli stessi filtri. */
-    carica() {
-        return this.#elenco.carica();
+    /**
+     * Rilegge la pagina mostrata con gli stessi filtri.
+     *
+     * @param {{rilancia?: boolean}} [opzioni] con {@code rilancia} un errore, dopo essere stato mostrato, torna a chi
+     *     chiama
+     */
+    carica({ rilancia = false } = {}) {
+        return this.#elenco.carica(false, { rilancia });
     }
 
     /**
@@ -390,22 +391,22 @@ export class AvvisiAnnullamento {
 let avvisi;
 
 /**
- * Avvia la vista «Avvisi» della dashboard, o rilegge la pagina mostrata se è già avviata. Un avviso nuovo o letto
+ * Avvia la vista «Avvisi» della dashboard, o rilegge la pagina mostrata se è già avviata. La prima lettura la fanno
+ * gli aggiornamenti automatici quando sono pronti, così vale anche come riallineamento; poi un avviso nuovo o letto
  * altrove la rilegge da sola (#441).
  *
- * @returns {Promise<void> | undefined} la lettura della pagina
+ * @returns {Promise<void> | undefined} la lettura della pagina, se la vista era già avviata
  */
 export function caricaAvvisiAnnullamento(documento = globalThis.document) {
-    if (!avvisi) {
-        const contenitore = documento.getElementById('avvisi-annullamento');
-        if (!contenitore) return undefined;
-        const vista = new AvvisiAnnullamento(contenitore, {
-            ospite: documento.getElementById('richieste-view-avvisi'),
-            scheda: documento.getElementById('richieste-tab-avvisi'),
-            documento
-        });
-        avvisi = vista;
-        iscrivi('notifiche', occasione => vista.aggiorna(occasione));
-    }
-    return avvisi.carica();
+    if (avvisi) return avvisi.carica();
+    const contenitore = documento.getElementById('avvisi-annullamento');
+    if (!contenitore) return undefined;
+    const vista = new AvvisiAnnullamento(contenitore, {
+        ospite: documento.getElementById('richieste-view-avvisi'),
+        scheda: documento.getElementById('richieste-tab-avvisi'),
+        documento
+    });
+    avvisi = vista;
+    iscrivi('notifiche', occasione => vista.aggiorna(occasione), { primaLettura: ({ rilancia }) => vista.carica({ rilancia }) });
+    return undefined;
 }

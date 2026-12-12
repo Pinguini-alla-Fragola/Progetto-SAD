@@ -19,9 +19,9 @@ import org.springframework.web.multipart.MultipartException;
 import org.springframework.web.multipart.MultipartFile;
 
 import it.unina.picus.shared.ErroreApi;
-import it.unina.picus.utenze.api.SediOptApi;
-import it.unina.picus.utenze.api.SediOptApi.SedeOpt;
-import it.unina.picus.utenze.api.SedeOptNonValidaException;
+import it.unina.picus.utenze.interno.applicazione.SediOptApi;
+import it.unina.picus.utenze.interno.applicazione.SediOptApi.SedeOpt;
+import it.unina.picus.utenze.interno.dominio.SedeOptNonValidaException;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.interno.dominio.FotoProfiloOpt;
 
@@ -65,11 +65,6 @@ class SedeOptController {
     @DeleteMapping("/foto")
     SedeOpt rimuoviFoto(IdentitaAutenticata opt) {
         return sedi.rimuoviFoto(opt);
-    }
-
-    @ExceptionHandler(SedeOptNonValidaException.class)
-    ResponseEntity<ErroreApi> nonValida(SedeOptNonValidaException ex) {
-        return ErroreApi.risposta(HttpStatus.BAD_REQUEST, ex.getMessage(), Map.of(ex.campo(), ex.getMessage()));
     }
 
     /** Caricamenti della foto oltre il limite per account. */

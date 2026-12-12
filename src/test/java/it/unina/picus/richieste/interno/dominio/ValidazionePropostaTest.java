@@ -2,7 +2,7 @@ package it.unina.picus.richieste.interno.dominio;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.assertj.core.api.Assertions.catchThrowable;
+import static org.assertj.core.api.Assertions.catchThrowableOfType;
 
 import java.time.Instant;
 import java.util.Map;
@@ -17,9 +17,12 @@ import it.unina.picus.richieste.api.DatiRichiestaNonValidiException;
 import it.unina.picus.richieste.api.ProposteAppuntamentoApi.Modalita;
 import it.unina.picus.richieste.api.ProposteAppuntamentoApi.NuovaProposta;
 
-/** Campi di una proposta (#399): modalità dell'assegnazione, data futura, luogo in presenza, preferenze senza dati personali. */
-@Tag("unit")
+/**
+ * Campi di una proposta (#399): modalità dell'assegnazione, data futura, luogo in presenza, preferenze senza dati
+ * personali.
+ */
 @Tag("issue-401")
+@Tag("unit")
 @DisplayName("Validazione della proposta di appuntamento")
 class ValidazionePropostaTest {
 
@@ -31,7 +34,7 @@ class ValidazionePropostaTest {
     }
 
     private static Map<String, String> errori(NuovaProposta proposta, Modalita ammessa) {
-        DatiRichiestaNonValidiException errore = (DatiRichiestaNonValidiException) catchThrowable(
+        DatiRichiestaNonValidiException errore = catchThrowableOfType(DatiRichiestaNonValidiException.class,
                 () -> ValidazioneProposta.valida(proposta, ammessa, ORA));
         assertThat(errore).as("la proposta va respinta").isNotNull();
         return errore.campi();
@@ -43,10 +46,11 @@ class ValidazionePropostaTest {
         PropostaAppuntamento.Dati dati = ValidazioneProposta.valida(
                 inPresenza("  Sede di via Roma 1 ", "  Ingresso dal cortile  "), Modalita.IN_PRESENZA, ORA);
 
-        assertThat(dati.modalita()).isEqualTo(Modalita.IN_PRESENZA);
-        assertThat(dati.luogo()).isEqualTo("Sede di via Roma 1");
-        assertThat(dati.preferenze()).isEqualTo("Ingresso dal cortile");
-        assertThat(dati.dataOra()).isBetween(DATA.minusMillis(1), DATA);
+        assertThat(dati)
+                .extracting(PropostaAppuntamento.Dati::modalita, PropostaAppuntamento.Dati::luogo,
+                        PropostaAppuntamento.Dati::preferenze)
+                .containsExactly(Modalita.IN_PRESENZA, "Sede di via Roma 1", "Ingresso dal cortile");
+        assertThat(dati.dataOra()).as("data troncata al millisecondo").isBetween(DATA.minusMillis(1), DATA);
     }
 
     @Test
@@ -55,21 +59,21 @@ class ValidazionePropostaTest {
         PropostaAppuntamento.Dati dati = ValidazioneProposta.valida(
                 new NuovaProposta(4, Modalita.A_DISTANZA, DATA, null, "   "), Modalita.A_DISTANZA, ORA);
 
-        assertThat(dati.luogo()).isNull();
-        assertThat(dati.preferenze()).isNull();
+        assertThat(dati).extracting(PropostaAppuntamento.Dati::luogo, PropostaAppuntamento.Dati::preferenze)
+                .containsOnlyNulls();
     }
 
     @Test
     @DisplayName("La modalità segue l'ambito dell'assegnazione e manca solo se manca anche la proposta")
     void modalita() {
-        assertThat(errori(inPresenza("Sede", null), Modalita.A_DISTANZA))
+        assertThat(errori(inPresenza("Sede", null), Modalita.A_DISTANZA)).as("in presenza con ambito a distanza")
                 .containsEntry("modalita", "La modalità deve corrispondere all'ambito dell'assegnazione");
         assertThat(errori(new NuovaProposta(0, Modalita.A_DISTANZA, DATA, null, null), Modalita.IN_PRESENZA))
-                .containsKey("modalita");
+                .as("a distanza con ambito in presenza").containsKey("modalita");
         assertThat(errori(new NuovaProposta(0, null, DATA, "Sede", null), Modalita.IN_PRESENZA))
-                .containsOnlyKeys("modalita");
+                .as("modalità mancante").containsOnlyKeys("modalita");
         assertThatThrownBy(() -> ValidazioneProposta.valida(null, Modalita.IN_PRESENZA, ORA))
-                .isInstanceOf(DatiRichiestaNonValidiException.class);
+                .as("proposta mancante").isInstanceOf(DatiRichiestaNonValidiException.class);
     }
 
     @Test
@@ -78,15 +82,20 @@ class ValidazionePropostaTest {
         Map<String, String> campi = errori(new NuovaProposta(0, Modalita.IN_PRESENZA, ORA.minusSeconds(60), " ",
                 "a".repeat(501)), Modalita.IN_PRESENZA);
 
-        assertThat(campi).containsOnlyKeys("dataOra", "luogo", "preferenze");
-        assertThat(campi.get("dataOra")).isEqualTo("Indica una data e un orario non ancora passati");
+        assertThat(campi).containsOnlyKeys("dataOra", "luogo", "preferenze")
+                .containsEntry("dataOra", "Indica una data e un orario non ancora passati");
     }
 
     @Test
-    @DisplayName("Senza data la proposta non è valida; il luogo a distanza è un errore, non si scarta")
-    void dataEluogo() {
+    @DisplayName("Senza data la proposta non è valida")
+    void senzaData() {
         assertThat(errori(new NuovaProposta(0, Modalita.IN_PRESENZA, null, "Sede", null), Modalita.IN_PRESENZA))
                 .containsOnlyKeys("dataOra");
+    }
+
+    @Test
+    @DisplayName("Il luogo a distanza è un errore, non si scarta")
+    void luogoADistanza() {
         assertThat(errori(new NuovaProposta(0, Modalita.A_DISTANZA, DATA, "Sede", null), Modalita.A_DISTANZA))
                 .containsEntry("luogo", "Il luogo serve solo per un appuntamento in presenza");
     }
@@ -105,6 +114,11 @@ class ValidazionePropostaTest {
     @DisplayName("Le preferenze sono testo semplice: niente caratteri di controllo")
     void preferenzeTestoSemplice() {
         assertThat(errori(inPresenza("Sede", "Mattina\u0007"), Modalita.IN_PRESENZA)).containsOnlyKeys("preferenze");
+    }
+
+    @Test
+    @DisplayName("Nelle preferenze l'a capo è ammesso")
+    void preferenzeConACapo() {
         assertThat(ValidazioneProposta.valida(inPresenza("Sede", "Mattina,\nnon il lunedì"), Modalita.IN_PRESENZA, ORA)
                 .preferenze()).isEqualTo("Mattina,\nnon il lunedì");
     }

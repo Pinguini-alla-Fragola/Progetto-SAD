@@ -1,7 +1,6 @@
 package it.unina.picus.richieste.web;
 
 import java.time.Instant;
-import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -13,6 +12,7 @@ import java.util.UUID;
 
 import it.unina.picus.richieste.api.RichiesteApi.ContattoDisponibilita;
 import it.unina.picus.richieste.api.RichiesteApi.EsitoContatto;
+import it.unina.picus.shared.OraDiRoma;
 
 /**
  * Contatti di una pratica come li mostra al Banco la pagina della richiesta: la riga riassuntiva del riepilogo e lo
@@ -26,7 +26,7 @@ import it.unina.picus.richieste.api.RichiesteApi.EsitoContatto;
 public record StoricoContattiVista(List<Voce> voci, int erogatori, List<Conteggio> conteggi) {
 
     private static final DateTimeFormatter GIORNO = DateTimeFormatter.ofPattern("d MMM 'alle' HH:mm", Locale.ITALIAN)
-            .withZone(ZoneId.of("Europe/Rome"));
+            .withZone(OraDiRoma.FUSO);
     private static final Map<EsitoContatto, String[]> NOMI = new EnumMap<>(Map.of(
             EsitoContatto.IN_ATTESA, new String[] {"in attesa", "in attesa"},
             EsitoContatto.DISPONIBILE, new String[] {"disponibile", "disponibili"},
@@ -53,9 +53,10 @@ public record StoricoContattiVista(List<Voce> voci, int erogatori, List<Conteggi
      * Erogatori con lo stesso esito dell'ultimo contatto.
      *
      * @param esito esito comune
+     * @param quanti erogatori con quell'esito
      * @param testo per esempio «2 non disponibili»
      */
-    public record Conteggio(EsitoContatto esito, String testo) {}
+    public record Conteggio(EsitoContatto esito, int quanti, String testo) {}
 
     /**
      * Costruisce la vista dei contatti.
@@ -76,10 +77,23 @@ public record StoricoContattiVista(List<Voce> voci, int erogatori, List<Conteggi
         Map<EsitoContatto, Integer> perEsito = new EnumMap<>(EsitoContatto.class);
         ultimi.values().forEach(esito -> perEsito.merge(esito, 1, Integer::sum));
         List<Conteggio> conteggi = perEsito.entrySet().stream()
-                .map(voce -> new Conteggio(voce.getKey(), voce.getValue() + " "
+                .map(voce -> new Conteggio(voce.getKey(), voce.getValue(), voce.getValue() + " "
                         + NOMI.get(voce.getKey())[voce.getValue() == 1 ? 0 : 1]))
                 .toList();
         return new StoricoContattiVista(List.copyOf(voci), ultimi.size(), conteggi);
+    }
+
+    /**
+     * Quanti erogatori hanno l'esito indicato nel loro ultimo contatto: i riquadri della scheda di Creata e Presa in
+     * carico, che mostrano anche gli esiti a zero.
+     *
+     * @param esito nome dell'esito, per esempio {@code DISPONIBILE}
+     * @return erogatori con quell'esito, anche 0
+     * @throws IllegalArgumentException se l'esito non esiste
+     */
+    public int erogatoriCon(String esito) {
+        EsitoContatto cercato = EsitoContatto.valueOf(esito);
+        return conteggi.stream().filter(conteggio -> conteggio.esito() == cercato).mapToInt(Conteggio::quanti).sum();
     }
 
     /** {@return «1 erogatore contattato» o «N erogatori contattati»} */

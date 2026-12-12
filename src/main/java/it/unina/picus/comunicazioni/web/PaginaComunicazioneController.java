@@ -1,7 +1,6 @@
 package it.unina.picus.comunicazioni.web;
 
 import java.text.NumberFormat;
-import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Locale;
@@ -25,6 +24,7 @@ import it.unina.picus.comunicazioni.interno.dominio.GenereComunicazione;
 import it.unina.picus.comunicazioni.interno.dominio.InfoAllegato;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.RuoloUtente;
+import it.unina.picus.shared.OraDiRoma;
 
 /**
  * Pagina di una comunicazione, per il Banco che l'ha inviata e per chi l'ha ricevuta. Il permesso è quello del caso
@@ -36,7 +36,7 @@ import it.unina.picus.utenze.api.RuoloUtente;
 class PaginaComunicazioneController {
 
     private static final DateTimeFormatter DATA = DateTimeFormatter.ofPattern("d MMM uuuu, HH:mm", Locale.ITALIAN)
-            .withZone(ZoneId.of("Europe/Rome"));
+            .withZone(OraDiRoma.FUSO);
     private static final Map<TipoDestinatari, String> PLATEE = Map.of(
             TipoDestinatari.TUTTE_LE_OPT, "Tutte le OPT", TipoDestinatari.GRUPPO_OPT, "Gruppo di OPT",
             TipoDestinatari.TUTTI_GLI_OPERATORI, "Tutti gli operatori",
