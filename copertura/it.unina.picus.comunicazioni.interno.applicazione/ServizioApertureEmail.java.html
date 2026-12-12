@@ -1,0 +1,176 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ServizioApertureEmail.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.comunicazioni.interno.applicazione</a> &gt; <span class="el_source">ServizioApertureEmail.java</span></div><h1>ServizioApertureEmail.java</h1><pre class="source lang-java linenums">package it.unina.picus.comunicazioni.interno.applicazione;
+
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.EnumSet;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.context.event.EventListener;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import it.unina.picus.comunicazioni.interno.dominio.ArchivioAperture;
+import it.unina.picus.comunicazioni.interno.dominio.ArchivioAperture.InvioRiuscito;
+import it.unina.picus.comunicazioni.interno.dominio.CodaAvvisiEmail.AvvisoPrenotato;
+import it.unina.picus.comunicazioni.interno.dominio.GenereComunicazione;
+import it.unina.picus.comunicazioni.interno.dominio.GruppoAperture;
+import it.unina.picus.comunicazioni.interno.dominio.MotivoAvvisoEmail;
+import it.unina.picus.comunicazioni.interno.dominio.RegoleAperture;
+import it.unina.picus.utenze.api.ConsensiMisurazioneApi;
+import it.unina.picus.utenze.api.ConsensoMisurazioneRevocato;
+import it.unina.picus.utenze.api.RecapitiAccountApi;
+import it.unina.picus.utenze.api.RecapitiAccountApi.Recapito;
+
+/**
+ * Misura le aperture degli avvisi email di comunicazioni e promemoria del Banco (#262), solo per chi ha dato il
+ * consenso e solo con l'interruttore del Banco acceso.
+ *
+ * &lt;p&gt;Prima di ogni tentativo di spedizione {@link #prepara} ricontrolla interruttore e consenso e crea un codice nuovo,
+ * legato all'invio: i tentativi tecnici e la ripetizione chiesta dal Banco restano lo stesso invio, ogni sollecito è un
+ * invio nuovo. La preparazione blocca in condivisione l'interruttore e l'account destinatario fino al commit: uno
+ * spegnimento o una revoca concorrenti aspettano e poi eliminano anche il codice appena nato. Appena prima di passare
+ * il messaggio al server di posta, {@link #preparaPassaggio} ricontrolla interruttore, consenso e codice, rilegge il
+ * recapito e segna l'istante del passaggio in una sola transazione breve, senza tenere blocchi durante la spedizione:
+ * le richieste del codice contano solo da lì. Quando la spedizione riesce, {@link #riuscito} conta l'invio nel suo
+ * gruppo, una volta sola, dall'istante del passaggio al server di posta; la prima richiesta del codice riuscito dentro
+ * la finestra conta l'apertura.&lt;/p&gt;
+ *
+ * &lt;p&gt;Gli account distinti di un gruppo si contano con chiavi temporanee, eliminate appena il gruppo raggiunge la
+ * soglia. Nei log finiscono solo identificativi interni e numeri, mai i codici.&lt;/p&gt;
+ */
+@Service
+class ServizioApertureEmail implements ApertureEmail {
+
+<span class="fc" id="L49">    private static final Logger LOG = LoggerFactory.getLogger(ServizioApertureEmail.class);</span>
+
+    /** Avvisi che possono portare l'immagine: comunicazioni e promemoria del Banco, al primo invio e nei solleciti. */
+<span class="fc" id="L52">    private static final Set&lt;GenereComunicazione&gt; GENERI = EnumSet.of(GenereComunicazione.COMUNICAZIONE,</span>
+            GenereComunicazione.PROMEMORIA);
+<span class="fc" id="L54">    private static final Set&lt;MotivoAvvisoEmail&gt; MOTIVI = EnumSet.of(MotivoAvvisoEmail.INVIO,</span>
+            MotivoAvvisoEmail.SOLLECITO);
+
+    private final ArchivioAperture archivio;
+    private final ConsensiMisurazioneApi consensi;
+    private final RecapitiAccountApi recapiti;
+    private final Clock clock;
+
+    ServizioApertureEmail(ArchivioAperture archivio, ConsensiMisurazioneApi consensi, RecapitiAccountApi recapiti,
+<span class="fc" id="L63">            Clock clock) {</span>
+<span class="fc" id="L64">        this.archivio = archivio;</span>
+<span class="fc" id="L65">        this.consensi = consensi;</span>
+<span class="fc" id="L66">        this.recapiti = recapiti;</span>
+<span class="fc" id="L67">        this.clock = clock;</span>
+<span class="fc" id="L68">    }</span>
+
+    /**
+     * Prepara il codice dell'immagine per un tentativo di spedizione, se l'avviso si può misurare.
+     *
+     * @param avviso avviso riservato per il tentativo
+     * @return il codice da mettere nella parte HTML; vuoto se l'interruttore è spento, se il destinatario non ha un
+     *         consenso valido, se l'avviso non è di quelli misurabili o se l'invio è già contato, per esempio quando
+     *         riparte dopo un arresto
+     */
+    @Transactional
+    public Optional&lt;String&gt; prepara(AvvisoPrenotato avviso) {
+<span class="pc bpc" id="L80" title="2 of 4 branches missed.">        if (!GENERI.contains(avviso.genere()) || !MOTIVI.contains(avviso.motivo())</span>
+<span class="fc bfc" id="L81" title="All 2 branches covered.">                || archivio.invioGiaContato(avviso.invioId())</span>
+<span class="fc bfc" id="L82" title="All 2 branches covered.">                || !archivio.misurazioneAttivaBloccata()</span>
+<span class="fc bfc" id="L83" title="All 2 branches covered.">                || !consensi.misurazioneConsentita(avviso.destinatarioId())) {</span>
+<span class="fc" id="L84">            return Optional.empty();</span>
+        }
+<span class="fc" id="L86">        String codice = RegoleAperture.nuovoCodice();</span>
+<span class="fc" id="L87">        archivio.preparaInvio(avviso.invioId(), avviso.destinatarioId(), avviso.genere(),</span>
+<span class="fc" id="L88">                RegoleAperture.impronta(codice), clock.instant());</span>
+<span class="fc" id="L89">        return Optional.of(codice);</span>
+    }
+
+    /**
+     * Prepara il passaggio al server di posta di un avviso misurato, in una transazione breve che finisce prima della
+     * spedizione. Blocca in condivisione l'interruttore e l'account destinatario, poi rilegge consenso e recapito e, se
+     * l'immagine resta, segna sul codice l'istante del passaggio, da cui contano le richieste. Uno spegnimento
+     * concorrente aspetta la fine della preparazione; con l'interruttore acceso aspettano anche una revoca del consenso
+     * o dell'account e un cambio di indirizzo, che altrimenti la precedono per intero: immagine e recapito vengono
+     * sempre dallo stesso stato. L'istante si prende per ultimo, dopo le letture che possono aspettare.
+     *
+     * @param avviso avviso da spedire
+     * @param codice codice preparato per il tentativo
+     * @return il recapito da usare e, se l'immagine resta, l'istante del passaggio, da cui partono mese e finestra
+     */
+    @Transactional
+    public Passaggio preparaPassaggio(AvvisoPrenotato avviso, String codice) {
+<span class="fc" id="L106">        UUID destinatario = avviso.destinatarioId();</span>
+<span class="fc bfc" id="L107" title="All 4 branches covered.">        boolean misurabile = archivio.misurazioneAttivaBloccata() &amp;&amp; consensi.misurazioneConsentita(destinatario);</span>
+<span class="fc" id="L108">        Optional&lt;Recapito&gt; recapito = recapiti.recapitoAttivo(destinatario);</span>
+<span class="fc" id="L109">        Instant istante = clock.instant();</span>
+<span class="pc bpc" id="L110" title="1 of 4 branches missed.">        boolean conImmagine = misurabile &amp;&amp; recapito.isPresent()</span>
+<span class="fc bfc" id="L111" title="All 2 branches covered.">                &amp;&amp; archivio.segnaPassaggio(RegoleAperture.impronta(codice), istante);</span>
+<span class="fc bfc" id="L112" title="All 2 branches covered.">        return new Passaggio(recapito, conImmagine ? Optional.of(istante) : Optional.empty());</span>
+    }
+
+    /**
+     * Conta l'invio riuscito di un avviso misurato. Un tentativo successivo dello stesso invio non lo conta di nuovo;
+     * un invio eliminato da una revoca non si conta.
+     *
+     * @param avviso avviso appena spedito con l'immagine
+     * @param codice codice del tentativo riuscito, l'unico che può contare l'apertura
+     * @param inviatoIl istante in cui il messaggio è passato al server di posta: mese e finestra partono da qui
+     */
+    @Transactional
+    public void riuscito(AvvisoPrenotato avviso, String codice, Instant inviatoIl) {
+<span class="fc" id="L125">        LocalDate mese = RegoleAperture.meseDi(inviatoIl);</span>
+<span class="fc" id="L126">        archivio.segnaRiuscito(avviso.invioId(), RegoleAperture.impronta(codice), inviatoIl, mese,</span>
+<span class="fc" id="L127">                inviatoIl.plus(RegoleAperture.FINESTRA))</span>
+<span class="fc" id="L128">                .ifPresent(invio -&gt; conta(invio, new GruppoAperture(mese, invio.genere())));</span>
+<span class="fc" id="L129">    }</span>
+
+    @Override
+    @Transactional
+    public void registraCaricamento(String codice) {
+<span class="fc bfc" id="L134" title="All 2 branches covered.">        if (!RegoleAperture.formaValida(codice)) {</span>
+<span class="fc" id="L135">            return;</span>
+        }
+<span class="fc" id="L137">        archivio.registraCaricamento(RegoleAperture.impronta(codice), clock.instant())</span>
+<span class="fc" id="L138">                .ifPresent(archivio::contaApertura);</span>
+<span class="fc" id="L139">    }</span>
+
+    /**
+     * Revoca del consenso, nella stessa transazione che la registra: i codici delle email già spedite all'account
+     * smettono subito di valere e non tornano validi con un nuovo consenso. I conteggi restano.
+     *
+     * @param revoca account che ha revocato il consenso
+     */
+    @EventListener
+    void consensoRevocato(ConsensoMisurazioneRevocato revoca) {
+<span class="fc" id="L149">        int eliminati = archivio.eliminaInviiDi(revoca.accountId());</span>
+<span class="fc bfc" id="L150" title="All 2 branches covered.">        if (eliminati &gt; 0) {</span>
+<span class="fc" id="L151">            LOG.info(&quot;Misurazione delle aperture revocata: {} invii dell'account {} non più misurati&quot;, eliminati,</span>
+<span class="fc" id="L152">                    revoca.accountId());</span>
+        }
+<span class="fc" id="L154">    }</span>
+
+    private void conta(InvioRiuscito invio, GruppoAperture gruppo) {
+<span class="fc" id="L157">        boolean giaSufficiente = archivio.contaInvio(gruppo, invio.caricato());</span>
+<span class="pc bpc" id="L158" title="1 of 2 branches missed.">        if (giaSufficiente) {</span>
+<span class="nc" id="L159">            return;</span>
+        }
+<span class="fc" id="L161">        String chiave = RegoleAperture.chiaveDestinatario(gruppo, invio.destinatarioId());</span>
+<span class="fc bfc" id="L162" title="All 2 branches covered.">        if (archivio.aggiungiDestinatario(gruppo, chiave) &gt;= RegoleAperture.SOGLIA_DESTINATARI) {</span>
+<span class="fc" id="L163">            archivio.segnaSufficiente(gruppo);</span>
+        }
+<span class="fc" id="L165">    }</span>
+
+    /**
+     * Stato di un avviso misurato al passaggio al server di posta, letto in una sola transazione.
+     *
+     * @param recapito recapito dell'account destinatario, vuoto se non è più attivo
+     * @param istante istante del passaggio se l'avviso parte con l'immagine, vuoto se parte senza
+     */
+<span class="fc" id="L173">    record Passaggio(Optional&lt;Recapito&gt; recapito, Optional&lt;Instant&gt; istante) {</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

@@ -216,8 +216,9 @@ comunicazione, dopo <a href="ArchivioComunicazioni.html#registra(it.unina.picus.
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;&nbsp;destinatari,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;istante)</span></div>
 <div class="block">Rimette in coda come sollecito l'avviso email dei destinatari indicati, se non è già in coda: un avviso in coda
-non è ancora partito e resta il primo invio. Una comunicazione inviata senza avvisi email resta senza. Va
-chiamato nella transazione che ha bloccato le righe di quei destinatari
+non è ancora partito e resta il primo invio. Ogni sollecito è un invio nuovo, con un suo identificativo. Una
+comunicazione inviata senza avvisi email resta senza. Va chiamato nella transazione che ha bloccato le righe di
+quei destinatari
 (<a href="ArchivioComunicazioni.html#bloccaChiNonHaLetto(java.util.UUID,java.util.Set)"><code>ArchivioComunicazioni.bloccaChiNonHaLetto(UUID, Set)</code></a>).</div>
 <dl class="notes">
 <dt>Parameters:</dt>

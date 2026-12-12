@@ -62,18 +62,20 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
-<li><a href="#%3Cinit%3E(it.unina.picus.utenze.interno.persistenza.AccountRepository,it.unina.picus.utenze.interno.applicazione.AccountBloccati,it.unina.picus.utenze.interno.persistenza.TokenAttivazioneRepository,org.springframework.security.crypto.password.PasswordEncoder,org.springframework.transaction.PlatformTransactionManager,org.springframework.context.ApplicationEventPublisher,java.time.Duration,java.time.Clock)" tabindex="0">AttivazioneUtenzaService(AccountRepository, AccountBloccati, TokenAttivazioneRepository, PasswordEncoder, PlatformTransactionManager, ApplicationEventPublisher, Duration, Clock)</a></li>
+<li><a href="#%3Cinit%3E(it.unina.picus.utenze.interno.persistenza.AccountRepository,it.unina.picus.utenze.interno.applicazione.AccountBloccati,it.unina.picus.utenze.interno.persistenza.TokenAttivazioneRepository,org.springframework.security.crypto.password.PasswordEncoder,org.springframework.transaction.PlatformTransactionManager,org.springframework.context.ApplicationEventPublisher,it.unina.picus.utenze.interno.dominio.ArchivioConsensi,java.time.Duration,java.time.Clock)" tabindex="0">AttivazioneUtenzaService(AccountRepository, AccountBloccati, TokenAttivazioneRepository, PasswordEncoder, PlatformTransactionManager, ApplicationEventPublisher, ArchivioConsensi, Duration, Clock)</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
+<li><a href="#consensiRichiesti(it.unina.picus.utenze.api.RuoloUtente)" tabindex="0">consensiRichiesti(RuoloUtente)</a></li>
 <li><a href="#preparaTokenAttivazione(it.unina.picus.utenze.interno.persistenza.AccountJpa)" tabindex="0">preparaTokenAttivazione(AccountJpa)</a></li>
 <li><a href="#rigeneraTokenPerAccount(java.util.UUID,it.unina.picus.utenze.api.RuoloUtente)" tabindex="0">rigeneraTokenPerAccount(UUID, RuoloUtente)</a></li>
 <li><a href="#preparaTokenPerEmail(java.lang.String)" tabindex="0">preparaTokenPerEmail(String)</a></li>
 <li><a href="#preparaReinvio(java.util.UUID,it.unina.picus.utenze.api.RuoloUtente)" tabindex="0">preparaReinvio(UUID, RuoloUtente)</a></li>
 <li><a href="#isTokenValido(java.lang.String)" tabindex="0">isTokenValido(String)</a></li>
 <li><a href="#emailDaAttivare(java.lang.String)" tabindex="0">emailDaAttivare(String)</a></li>
-<li><a href="#attivaAccount(java.lang.String,java.lang.String)" tabindex="0">attivaAccount(String, String)</a></li>
+<li><a href="#daAttivare(java.lang.String)" tabindex="0">daAttivare(String)</a></li>
+<li><a href="#attivaAccount(java.lang.String,java.lang.String,it.unina.picus.utenze.interno.applicazione.AttivazioneUtenzaService.SceltaAttivazione)" tabindex="0">attivaAccount(String, String, AttivazioneUtenzaService.SceltaAttivazione)</a></li>
 <li><a href="#preparaTokenImportazioneOpt(it.unina.picus.utenze.interno.persistenza.AccountJpa)" tabindex="0">preparaTokenImportazioneOpt(AccountJpa)</a></li>
 <li><a href="#concludeReinvio(java.util.UUID,it.unina.picus.utenze.interno.applicazione.AttivazioneUtenzaService.DatiInvioAttivazione,boolean)" tabindex="0">concludeReinvio(UUID, AttivazioneUtenzaService.DatiInvioAttivazione, boolean)</a></li>
 </ol>
@@ -97,7 +99,10 @@ loadScripts(document, 'script');</script>
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a></span></div>
 <div class="block">Servizio comune per la generazione dei token monouso di attivazione utenza e
 l'impostazione iniziale della password (Task #147). Vale per OPT e Operatori: il link dura 72 ore
-(regole degli accessi) e un nuovo link rende inutilizzabile il precedente.</div>
+(regole degli accessi) e un nuovo link rende inutilizzabile il precedente. OPT e operatori attivano l'account solo
+accettando i Termini e scelgono se acconsentire alla misurazione delle aperture delle email (#262): le due scelte si
+registrano con l'attivazione, ciascuna con la versione del testo che la pagina ha mostrato. Un consenso dato su un
+testo poi cambiato non si registra.</div>
 </div>
 </section>
 <section class="summary">
@@ -112,14 +117,24 @@ l'impostazione iniziale della password (Task #147). Vale per OPT e Operatori: il
 <div class="table-header col-second">Class</div>
 <div class="table-header col-last">Description</div>
 <div class="col-first even-row-color"><code>static final record&nbsp;</code></div>
-<div class="col-second even-row-color"><code><a href="AttivazioneUtenzaService.DatiInvioAttivazione.html" class="type-name-link" title="class in it.unina.picus.utenze.interno.applicazione">AttivazioneUtenzaService.DatiInvioAttivazione</a></code></div>
+<div class="col-second even-row-color"><code><a href="AttivazioneUtenzaService.AccountDaAttivare.html" class="type-name-link" title="class in it.unina.picus.utenze.interno.applicazione">AttivazioneUtenzaService.AccountDaAttivare</a></code></div>
 <div class="col-last even-row-color">
-<div class="block">Dati per consegnare il link.</div>
+<div class="block">Account che un link valido attiva.</div>
 </div>
 <div class="col-first odd-row-color"><code>static final record&nbsp;</code></div>
-<div class="col-second odd-row-color"><code><a href="AttivazioneUtenzaService.LinkPreparato.html" class="type-name-link" title="class in it.unina.picus.utenze.interno.applicazione">AttivazioneUtenzaService.LinkPreparato</a></code></div>
+<div class="col-second odd-row-color"><code><a href="AttivazioneUtenzaService.DatiInvioAttivazione.html" class="type-name-link" title="class in it.unina.picus.utenze.interno.applicazione">AttivazioneUtenzaService.DatiInvioAttivazione</a></code></div>
 <div class="col-last odd-row-color">
+<div class="block">Dati per consegnare il link.</div>
+</div>
+<div class="col-first even-row-color"><code>static final record&nbsp;</code></div>
+<div class="col-second even-row-color"><code><a href="AttivazioneUtenzaService.LinkPreparato.html" class="type-name-link" title="class in it.unina.picus.utenze.interno.applicazione">AttivazioneUtenzaService.LinkPreparato</a></code></div>
+<div class="col-last even-row-color">
 <div class="block">Link appena creato, non ancora consegnato, per chi lo chiede con la propria email.</div>
+</div>
+<div class="col-first odd-row-color"><code>static final record&nbsp;</code></div>
+<div class="col-second odd-row-color"><code><a href="AttivazioneUtenzaService.SceltaAttivazione.html" class="type-name-link" title="class in it.unina.picus.utenze.interno.applicazione">AttivazioneUtenzaService.SceltaAttivazione</a></code></div>
+<div class="col-last odd-row-color">
+<div class="block">Scelte fatte nella pagina di attivazione (#262), con le versioni dei testi che la pagina ha mostrato.</div>
 </div>
 </div>
 </section>
@@ -132,12 +147,13 @@ l'impostazione iniziale della password (Task #147). Vale per OPT e Operatori: il
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Constructor</div>
 <div class="table-header col-last">Description</div>
-<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.utenze.interno.persistenza.AccountRepository,it.unina.picus.utenze.interno.applicazione.AccountBloccati,it.unina.picus.utenze.interno.persistenza.TokenAttivazioneRepository,org.springframework.security.crypto.password.PasswordEncoder,org.springframework.transaction.PlatformTransactionManager,org.springframework.context.ApplicationEventPublisher,java.time.Duration,java.time.Clock)" class="member-name-link">AttivazioneUtenzaService</a><wbr>(<a href="../persistenza/AccountRepository.html" title="interface in it.unina.picus.utenze.interno.persistenza">AccountRepository</a>&nbsp;accounts,
+<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.utenze.interno.persistenza.AccountRepository,it.unina.picus.utenze.interno.applicazione.AccountBloccati,it.unina.picus.utenze.interno.persistenza.TokenAttivazioneRepository,org.springframework.security.crypto.password.PasswordEncoder,org.springframework.transaction.PlatformTransactionManager,org.springframework.context.ApplicationEventPublisher,it.unina.picus.utenze.interno.dominio.ArchivioConsensi,java.time.Duration,java.time.Clock)" class="member-name-link">AttivazioneUtenzaService</a><wbr>(<a href="../persistenza/AccountRepository.html" title="interface in it.unina.picus.utenze.interno.persistenza">AccountRepository</a>&nbsp;accounts,
  <a href="AccountBloccati.html" title="class in it.unina.picus.utenze.interno.applicazione">AccountBloccati</a>&nbsp;bloccati,
  <a href="../persistenza/TokenAttivazioneRepository.html" title="interface in it.unina.picus.utenze.interno.persistenza">TokenAttivazioneRepository</a>&nbsp;tokens,
  org.springframework.security.crypto.password.PasswordEncoder&nbsp;passwordEncoder,
  org.springframework.transaction.PlatformTransactionManager&nbsp;transazioni,
  org.springframework.context.ApplicationEventPublisher&nbsp;eventi,
+ <a href="../dominio/ArchivioConsensi.html" title="interface in it.unina.picus.utenze.interno.dominio">ArchivioConsensi</a>&nbsp;consensi,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Duration.html" title="class or interface in java.time" class="external-link">Duration</a>&nbsp;durataValidita,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Clock.html" title="class or interface in java.time" class="external-link">Clock</a>&nbsp;clock)</code></div>
 <div class="col-last even-row-color">&nbsp;</div>
@@ -149,15 +165,16 @@ l'impostazione iniziale della password (Task #147). Vale per OPT e Operatori: il
 <section class="method-summary" id="method-summary">
 <h2>Method Summary</h2>
 <div id="method-summary-table">
-<div class="table-tabs" role="tablist" aria-orientation="horizontal"><button id="method-summary-table-tab0" role="tab" aria-selected="true" aria-controls="method-summary-table.tabpanel" tabindex="0" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table', 3)" class="active-table-tab">All Methods</button><button id="method-summary-table-tab2" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab2', 3)" class="table-tab">Instance Methods</button><button id="method-summary-table-tab4" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab4', 3)" class="table-tab">Concrete Methods</button></div>
+<div class="table-tabs" role="tablist" aria-orientation="horizontal"><button id="method-summary-table-tab0" role="tab" aria-selected="true" aria-controls="method-summary-table.tabpanel" tabindex="0" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table', 3)" class="active-table-tab">All Methods</button><button id="method-summary-table-tab1" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab1', 3)" class="table-tab">Static Methods</button><button id="method-summary-table-tab2" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab2', 3)" class="table-tab">Instance Methods</button><button id="method-summary-table-tab4" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab4', 3)" class="table-tab">Concrete Methods</button></div>
 <div id="method-summary-table.tabpanel" role="tabpanel" aria-labelledby="method-summary-table-tab0">
 <div class="summary-table three-column-summary">
 <div class="table-header col-first">Modifier and Type</div>
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#attivaAccount(java.lang.String,java.lang.String)" class="member-name-link">attivaAccount</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;tokenInChiaro,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;nuovaPassword)</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#attivaAccount(java.lang.String,java.lang.String,it.unina.picus.utenze.interno.applicazione.AttivazioneUtenzaService.SceltaAttivazione)" class="member-name-link">attivaAccount</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;tokenInChiaro,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;nuovaPassword,
+ <a href="AttivazioneUtenzaService.SceltaAttivazione.html" title="class in it.unina.picus.utenze.interno.applicazione">AttivazioneUtenzaService.SceltaAttivazione</a>&nbsp;scelte)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Consuma il token monouso in modo atomico (ordine lock: prima account, poi token, vedi
 <a href="ConsumoTokenMonouso.html" title="class in it.unina.picus.utenze.interno.applicazione"><code>ConsumoTokenMonouso</code></a>), imposta l'hash BCrypt della nuova password e attiva l'account.</div>
@@ -169,6 +186,17 @@ l'impostazione iniziale della password (Task #147). Vale per OPT e Operatori: il
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Ultimo passo del reinvio: se la posta ha accettato l'email il link nuovo sostituisce i precedenti, altrimenti
 viene scartato e restano validi quelli di prima.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>(package private) static boolean</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#consensiRichiesti(it.unina.picus.utenze.api.RuoloUtente)" class="member-name-link">consensiRichiesti</a><wbr>(<a href="../../api/RuoloUtente.html" title="enum class in it.unina.picus.utenze.api">RuoloUtente</a>&nbsp;ruolo)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="block">OPT e operatori ricevono le email misurate e accettano i Termini; il Banco no.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a><wbr>&lt;<a href="AttivazioneUtenzaService.AccountDaAttivare.html" title="class in it.unina.picus.utenze.interno.applicazione">AttivazioneUtenzaService.AccountDaAttivare</a>&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#daAttivare(java.lang.String)" class="member-name-link">daAttivare</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;tokenInChiaro)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Account che il link attiva, se il link si può ancora usare: la pagina mostra l'email e, a OPT e operatori, i
+testi da leggere con le due caselle e le loro versioni, che tornano con le scelte.</div>
 </div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a><wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;</code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#emailDaAttivare(java.lang.String)" class="member-name-link">emailDaAttivare</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;tokenInChiaro)</code></div>
@@ -232,7 +260,7 @@ primo link, alla creazione, sia per i reinvii, che sostituiscono il link precede
 <h2>Constructor Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="&lt;init&gt;(it.unina.picus.utenze.interno.persistenza.AccountRepository,it.unina.picus.utenze.interno.applicazione.AccountBloccati,it.unina.picus.utenze.interno.persistenza.TokenAttivazioneRepository,org.springframework.security.crypto.password.PasswordEncoder,org.springframework.transaction.PlatformTransactionManager,org.springframework.context.ApplicationEventPublisher,java.time.Duration,java.time.Clock)">
+<section class="detail" id="&lt;init&gt;(it.unina.picus.utenze.interno.persistenza.AccountRepository,it.unina.picus.utenze.interno.applicazione.AccountBloccati,it.unina.picus.utenze.interno.persistenza.TokenAttivazioneRepository,org.springframework.security.crypto.password.PasswordEncoder,org.springframework.transaction.PlatformTransactionManager,org.springframework.context.ApplicationEventPublisher,it.unina.picus.utenze.interno.dominio.ArchivioConsensi,java.time.Duration,java.time.Clock)">
 <h3>AttivazioneUtenzaService</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="element-name">AttivazioneUtenzaService</span><wbr><span class="parameters">(<a href="../persistenza/AccountRepository.html" title="interface in it.unina.picus.utenze.interno.persistenza">AccountRepository</a>&nbsp;accounts,
@@ -241,6 +269,7 @@ primo link, alla creazione, sia per i reinvii, che sostituiscono il link precede
  org.springframework.security.crypto.password.PasswordEncoder&nbsp;passwordEncoder,
  org.springframework.transaction.PlatformTransactionManager&nbsp;transazioni,
  org.springframework.context.ApplicationEventPublisher&nbsp;eventi,
+ <a href="../dominio/ArchivioConsensi.html" title="interface in it.unina.picus.utenze.interno.dominio">ArchivioConsensi</a>&nbsp;consensi,
  @Value("${picus.utenze.attivazione.validita}")
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Duration.html" title="class or interface in java.time" class="external-link">Duration</a>&nbsp;durataValidita,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Clock.html" title="class or interface in java.time" class="external-link">Clock</a>&nbsp;clock)</span></div>
@@ -255,6 +284,15 @@ primo link, alla creazione, sia per i reinvii, che sostituiscono il link precede
 <section class="method-details" id="method-detail">
 <h2>Method Details</h2>
 <ul class="member-list">
+<li>
+<section class="detail" id="consensiRichiesti(it.unina.picus.utenze.api.RuoloUtente)">
+<h3>consensiRichiesti</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">static</span>&nbsp;<span class="return-type">boolean</span>&nbsp;<span class="element-name">consensiRichiesti</span><wbr><span class="parameters">(<a href="../../api/RuoloUtente.html" title="enum class in it.unina.picus.utenze.api">RuoloUtente</a>&nbsp;ruolo)</span></div>
+<div class="block">OPT e operatori ricevono le email misurate e accettano i Termini; il Banco no.</div>
+</div>
+</section>
+</li>
 <li>
 <section class="detail" id="preparaTokenAttivazione(it.unina.picus.utenze.interno.persistenza.AccountJpa)">
 <h3>preparaTokenAttivazione</h3>
@@ -276,7 +314,7 @@ nella transazione corrente oppure già bloccato dal chiamante.</div>
 <div class="block">Emette un token monouso per un account del ruolo atteso ancora in attesa di attivazione: vale sia per il
 primo link, alla creazione, sia per i reinvii, che sostituiscono il link precedente.
 
-<p>Mantiene lo stesso ordine dei lock di <a href="#attivaAccount(java.lang.String,java.lang.String)"><code>attivaAccount(String, String)</code></a> e <code>ServizioAmministrazioneUtenze.revocaAccount</code>
+<p>Mantiene lo stesso ordine dei lock di <a href="#attivaAccount(java.lang.String,java.lang.String,it.unina.picus.utenze.interno.applicazione.AttivazioneUtenzaService.SceltaAttivazione)"><code>attivaAccount(String, String, AttivazioneUtenzaService.SceltaAttivazione)</code></a> e <code>ServizioAmministrazioneUtenze.revocaAccount</code>
 (prima l'account, poi i token pendenti) e rilegge i token attivi dopo l'acquisizione del lock
 sull'account per serializzare eventuali reinvii concorrenti ed evitare doppi token attivi.</p></div>
 </div>
@@ -355,17 +393,45 @@ la scelta della password. Chi ha il link ha ricevuto l'email a quell'indirizzo.<
 </section>
 </li>
 <li>
-<section class="detail" id="attivaAccount(java.lang.String,java.lang.String)">
+<section class="detail" id="daAttivare(java.lang.String)">
+<h3>daAttivare</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@Transactional(readOnly=true)
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a>&lt;<a href="AttivazioneUtenzaService.AccountDaAttivare.html" title="class in it.unina.picus.utenze.interno.applicazione">AttivazioneUtenzaService.AccountDaAttivare</a>&gt;</span>&nbsp;<span class="element-name">daAttivare</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;tokenInChiaro)</span></div>
+<div class="block">Account che il link attiva, se il link si può ancora usare: la pagina mostra l'email e, a OPT e operatori, i
+testi da leggere con le due caselle e le loro versioni, che tornano con le scelte.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>tokenInChiaro</code> - token del link, può essere nullo</dd>
+<dt>Returns:</dt>
+<dd>l'account, vuoto se il link è scaduto, già usato, inventato o l'account non è più da attivare</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="attivaAccount(java.lang.String,java.lang.String,it.unina.picus.utenze.interno.applicazione.AttivazioneUtenzaService.SceltaAttivazione)">
 <h3>attivaAccount</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@Transactional(propagation=SUPPORTS)
 </span><span class="modifiers">public</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">attivaAccount</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;tokenInChiaro,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;nuovaPassword)</span></div>
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;nuovaPassword,
+ <a href="AttivazioneUtenzaService.SceltaAttivazione.html" title="class in it.unina.picus.utenze.interno.applicazione">AttivazioneUtenzaService.SceltaAttivazione</a>&nbsp;scelte)</span></div>
 <div class="block">Consuma il token monouso in modo atomico (ordine lock: prima account, poi token, vedi
 <a href="ConsumoTokenMonouso.html" title="class in it.unina.picus.utenze.interno.applicazione"><code>ConsumoTokenMonouso</code></a>), imposta l'hash BCrypt della nuova password e attiva l'account.
 
 <p>L'hash si calcola prima di aprire la transazione: BCrypt dura centinaia di millisecondi e non deve tenere
-una connessione né il lock dell'account.</p></div>
+una connessione né il lock dell'account.</p>
+
+<p>OPT e operatori attivano solo accettando i Termini: senza, il link resta valido e l'account in attesa. Le due
+scelte si registrano nella transazione dell'attivazione. Un consenso vale solo sul testo mostrato: se i Termini
+accettati o l'informativa del consenso non sono più quelli in vigore, il link resta valido e la pagina chiede di
+rileggerli. Il rifiuto della misurazione vale su qualunque versione.</p></div>
+<dl class="notes">
+<dt>Throws:</dt>
+<dd><code><a href="TerminiNonAccettatiException.html" title="class in it.unina.picus.utenze.interno.applicazione">TerminiNonAccettatiException</a></code> - se un'OPT o un operatore non accetta i Termini</dd>
+<dd><code><a href="TestiCambiatiException.html" title="class in it.unina.picus.utenze.interno.applicazione">TestiCambiatiException</a></code> - se un consenso è stato dato su un testo che non è più in vigore</dd>
+</dl>
 </div>
 </section>
 </li>

@@ -66,6 +66,9 @@ loadScripts(document, 'script');</script>
 <li><a href="#MESSAGGIO_TROPPI_TENTATIVI" tabindex="0">MESSAGGIO_TROPPI_TENTATIVI</a></li>
 <li><a href="#MESSAGGIO_TOKEN" tabindex="0">MESSAGGIO_TOKEN</a></li>
 <li><a href="#MESSAGGIO_PASSWORD" tabindex="0">MESSAGGIO_PASSWORD</a></li>
+<li><a href="#MESSAGGIO_SCELTA" tabindex="0">MESSAGGIO_SCELTA</a></li>
+<li><a href="#MESSAGGIO_VERSIONE" tabindex="0">MESSAGGIO_VERSIONE</a></li>
+<li><a href="#CAMPO_TERMINI" tabindex="0">CAMPO_TERMINI</a></li>
 </ol>
 </li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
@@ -100,7 +103,12 @@ loadScripts(document, 'script');</script>
 <p>Il link porta il token nel frammento (<code>/attiva#token=...</code>), che il browser non invia al server: il
 token non finisce nei log di accesso né nell'header Referer. La pagina (<a href="AttivazioneViewController.html" title="class in it.unina.picus.utenze.web"><code>AttivazioneViewController</code></a>) lo
 legge e lo verifica con <code>POST /api/auth/attiva/verifica</code>; la richiesta <code>GET /attiva</code> non riceve mai
-il token. Gli errori seguono il formato comune delle API, anche per un corpo JSON illeggibile.</p></div>
+il token. Gli errori seguono il formato comune delle API, anche per un corpo JSON illeggibile.</p>
+
+<p>Per OPT e operatori la verifica dice di mostrare i Termini e l'informativa con le due caselle (#262), con le
+versioni dei due testi: la conferma porta le scelte con quelle versioni. Senza i Termini accettati l'account resta in
+attesa; un consenso su un testo cambiato nel frattempo risponde 409 <code>TESTI_CAMBIATI</code> e il link resta
+valido.</p></div>
 </div>
 </section>
 <section class="summary">
@@ -142,7 +150,13 @@ il token. Gli errori seguono il formato comune delle API, anche per un corpo JSO
 <div class="table-header col-second">Field</div>
 <div class="table-header col-last">Description</div>
 <div class="col-first even-row-color"><code>(package private) static final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second even-row-color"><code><a href="#MESSAGGIO_PASSWORD" class="member-name-link">MESSAGGIO_PASSWORD</a></code></div>
+<div class="col-second even-row-color"><code><a href="#CAMPO_TERMINI" class="member-name-link">CAMPO_TERMINI</a></code></div>
+<div class="col-last even-row-color">&nbsp;</div>
+<div class="col-first odd-row-color"><code>(package private) static final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second odd-row-color"><code><a href="#MESSAGGIO_PASSWORD" class="member-name-link">MESSAGGIO_PASSWORD</a></code></div>
+<div class="col-last odd-row-color">&nbsp;</div>
+<div class="col-first even-row-color"><code>(package private) static final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second even-row-color"><code><a href="#MESSAGGIO_SCELTA" class="member-name-link">MESSAGGIO_SCELTA</a></code></div>
 <div class="col-last even-row-color">&nbsp;</div>
 <div class="col-first odd-row-color"><code>(package private) static final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
 <div class="col-second odd-row-color"><code><a href="#MESSAGGIO_TOKEN" class="member-name-link">MESSAGGIO_TOKEN</a></code></div>
@@ -150,6 +164,9 @@ il token. Gli errori seguono il formato comune delle API, anche per un corpo JSO
 <div class="col-first even-row-color"><code>(package private) static final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
 <div class="col-second even-row-color"><code><a href="#MESSAGGIO_TROPPI_TENTATIVI" class="member-name-link">MESSAGGIO_TROPPI_TENTATIVI</a></code></div>
 <div class="col-last even-row-color">&nbsp;</div>
+<div class="col-first odd-row-color"><code>(package private) static final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second odd-row-color"><code><a href="#MESSAGGIO_VERSIONE" class="member-name-link">MESSAGGIO_VERSIONE</a></code></div>
+<div class="col-last odd-row-color">&nbsp;</div>
 </div>
 </section>
 </li>
@@ -246,6 +263,54 @@ il token. Gli errori seguono il formato comune delle API, anche per un corpo JSO
 <dd>
 <ul class="tag-list">
 <li><a href="../../../../../constant-values.html#it.unina.picus.utenze.web.AttivazioneController.MESSAGGIO_PASSWORD">Constant Field Values</a></li>
+</ul>
+</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="MESSAGGIO_SCELTA">
+<h3>MESSAGGIO_SCELTA</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">static final</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">MESSAGGIO_SCELTA</span></div>
+<dl class="notes">
+<dt>See Also:</dt>
+<dd>
+<ul class="tag-list">
+<li><a href="../../../../../constant-values.html#it.unina.picus.utenze.web.AttivazioneController.MESSAGGIO_SCELTA">Constant Field Values</a></li>
+</ul>
+</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="MESSAGGIO_VERSIONE">
+<h3>MESSAGGIO_VERSIONE</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">static final</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">MESSAGGIO_VERSIONE</span></div>
+<dl class="notes">
+<dt>See Also:</dt>
+<dd>
+<ul class="tag-list">
+<li><a href="../../../../../constant-values.html#it.unina.picus.utenze.web.AttivazioneController.MESSAGGIO_VERSIONE">Constant Field Values</a></li>
+</ul>
+</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="CAMPO_TERMINI">
+<h3>CAMPO_TERMINI</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">static final</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">CAMPO_TERMINI</span></div>
+<dl class="notes">
+<dt>See Also:</dt>
+<dd>
+<ul class="tag-list">
+<li><a href="../../../../../constant-values.html#it.unina.picus.utenze.web.AttivazioneController.CAMPO_TERMINI">Constant Field Values</a></li>
 </ul>
 </dd>
 </dl>

@@ -34,7 +34,9 @@ import it.unina.picus.shared.operazioni.OperazioniTracciate;
 <span class="fc" id="L34">                        &quot;/api/comunicazioni/{comunicazioneId}/avvisi-email/ripetizione&quot;).conRisorsa(RISORSA, uuid()),</span>
 <span class="fc" id="L35">                comando(COMUNICAZIONI, &quot;COMUNICAZIONE_SOLLECITO&quot;, &quot;Promemoria a chi non ha letto&quot;, POST,</span>
 <span class="fc" id="L36">                        &quot;/api/comunicazioni/{comunicazioneId}/sollecito&quot;).conRisorsa(RISORSA, uuid()),</span>
-<span class="fc" id="L37">                comando(IMPOSTAZIONI, &quot;IMPOSTAZIONI_LETTURA&quot;, &quot;Modifica della conferma di lettura&quot;, PUT,</span>
+<span class="fc" id="L37">                comando(IMPOSTAZIONI, &quot;IMPOSTAZIONI_MISURAZIONE_APERTURE&quot;, &quot;Misurazione delle aperture delle email&quot;,</span>
+                        PUT, MisurazioneApertureController.PERCORSO_IMPOSTAZIONE),
+<span class="fc" id="L39">                comando(IMPOSTAZIONI, &quot;IMPOSTAZIONI_LETTURA&quot;, &quot;Modifica della conferma di lettura&quot;, PUT,</span>
                         ImpostazioneLetturaController.PERCORSO));
     }
 }

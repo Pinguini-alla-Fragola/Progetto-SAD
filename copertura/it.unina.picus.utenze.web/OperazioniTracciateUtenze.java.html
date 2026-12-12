@@ -73,11 +73,13 @@ import it.unina.picus.shared.operazioni.OperazioniTracciate;
                         &quot;/api/operatore/profilo&quot;),
 <span class="fc" id="L74">                comando(UTENZE, MODIFICA_FOTO, ETICHETTA_FOTO, PUT, FOTO),</span>
 <span class="fc" id="L75">                comando(UTENZE, MODIFICA_FOTO, ETICHETTA_FOTO, DELETE, FOTO),</span>
-<span class="fc" id="L76">                comando(IMPOSTAZIONI, &quot;IMPOSTAZIONI_SBLOCCO&quot;, &quot;Sblocco delle impostazioni&quot;, POST,</span>
+<span class="fc" id="L76">                comando(UTENZE, &quot;CONSENSO_MISURAZIONE&quot;, &quot;Scelta sulla misurazione delle aperture delle email&quot;, PUT,</span>
+                        &quot;/api/account/consensi/misurazione&quot;),
+<span class="fc" id="L78">                comando(IMPOSTAZIONI, &quot;IMPOSTAZIONI_SBLOCCO&quot;, &quot;Sblocco delle impostazioni&quot;, POST,</span>
                         &quot;/api/impostazioni/sblocco/password&quot;),
-<span class="fc" id="L78">                comando(IMPOSTAZIONI, &quot;IMPOSTAZIONI_SBLOCCO_PASSKEY&quot;, &quot;Sblocco delle impostazioni con passkey&quot;, POST,</span>
+<span class="fc" id="L80">                comando(IMPOSTAZIONI, &quot;IMPOSTAZIONI_SBLOCCO_PASSKEY&quot;, &quot;Sblocco delle impostazioni con passkey&quot;, POST,</span>
                         &quot;/api/impostazioni/sblocco/passkey&quot;),
-<span class="fc" id="L80">                comando(IMPOSTAZIONI, &quot;IMPOSTAZIONI_BLOCCO&quot;, &quot;Blocco delle impostazioni&quot;, DELETE,</span>
+<span class="fc" id="L82">                comando(IMPOSTAZIONI, &quot;IMPOSTAZIONI_BLOCCO&quot;, &quot;Blocco delle impostazioni&quot;, DELETE,</span>
                         &quot;/api/impostazioni/sblocco&quot;));
     }
 }
