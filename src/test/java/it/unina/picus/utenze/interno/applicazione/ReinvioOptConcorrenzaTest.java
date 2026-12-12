@@ -28,6 +28,7 @@ import it.unina.picus.shared.DatiSintetici;
 import it.unina.picus.shared.PostgresqlDiProva;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.RuoloUtente;
+import it.unina.picus.utenze.interno.applicazione.AttivazioneUtenzaService.SceltaAttivazione;
 import it.unina.picus.utenze.interno.applicazione.RegistrazioneOptService.ComandoRegistrazioneOpt;
 import it.unina.picus.utenze.interno.applicazione.RegistrazioneOptService.EsitoRegistrazioneOpt;
 import it.unina.picus.utenze.interno.persistenza.AccountJpa;
@@ -37,6 +38,9 @@ import it.unina.picus.utenze.interno.persistenza.AccountRepository;
 @SpringBootTest
 @Import(PostgresqlDiProva.class)
 class ReinvioOptConcorrenzaTest {
+
+    /** OPT e operatori attivano accettando i Termini, senza consenso alla misurazione delle aperture. */
+    private static final SceltaAttivazione SOLO_TERMINI = new SceltaAttivazione(true, false);
 
     @Autowired
     private RegistrazioneOptService registrazione;
@@ -69,7 +73,7 @@ class ReinvioOptConcorrenzaTest {
             }).when(accountRepository).findByIdForUpdate(accountId);
 
             var tentativo = CompletableFuture.runAsync(
-                    () -> attivazione.attivaAccount(linkPrecedente, "Password-di-prova-1"));
+                    () -> attivazione.attivaAccount(linkPrecedente, "Password-di-prova-1", SOLO_TERMINI));
             primaDelLock.orTimeout(10, SECONDS).join();
             conclusione.concludi(accountId, nuovo, true);
             return tentativo;

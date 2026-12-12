@@ -89,7 +89,8 @@ class ImportazioneOptCreazioneTest extends ImportazioneOptBlackBox {
         return http.esegui(post("/api/auth/attiva/conferma").session(anonima.sessione())
                 .header(anonima.csrf().header(), anonima.csrf().token())
                 .contentType(MediaType.APPLICATION_JSON).accept(MediaType.APPLICATION_JSON)
-                .content("{\"token\":\"" + token + "\",\"nuovaPassword\":\"" + password + "\"}"));
+                .content("{\"token\":\"" + token + "\",\"nuovaPassword\":\"" + password
+                        + "\",\"accettaTermini\":true}"));
     }
 
     @ParameterizedTest

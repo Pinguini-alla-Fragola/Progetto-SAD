@@ -46,8 +46,9 @@ class ConsegnaAvvisiEmailTest {
     private final CodaAvvisiEmail coda = mock(CodaAvvisiEmail.class);
     private final PostaAvvisi posta = mock(PostaAvvisi.class);
     private final RecapitiAccountApi recapiti = mock(RecapitiAccountApi.class);
+    private final ServizioApertureEmail aperture = mock(ServizioApertureEmail.class);
     private final SegnalazioniApi segnalazioni = mock(SegnalazioniApi.class);
-    private final ConsegnaAvvisiEmail consegna = new ConsegnaAvvisiEmail(coda, recapiti, posta, segnalazioni,
+    private final ConsegnaAvvisiEmail consegna = new ConsegnaAvvisiEmail(coda, recapiti, posta, aperture, segnalazioni,
             Clock.fixed(ORA, ZoneOffset.UTC));
 
     @AfterEach
@@ -71,7 +72,7 @@ class ConsegnaAvvisiEmailTest {
     @DisplayName("Se la riserva è scaduta durante la spedizione l'esito non si registra e il Banco non viene avvisato")
     void riservaScaduta() {
         AvvisoPrenotato avviso = new AvvisoPrenotato(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), 1,
-                GenereComunicazione.COMUNICAZIONE, ORA, MotivoAvvisoEmail.INVIO);
+                GenereComunicazione.COMUNICAZIONE, ORA, MotivoAvvisoEmail.INVIO, UUID.randomUUID());
         when(recapiti.recapitoAttivo(avviso.destinatarioId()))
                 .thenReturn(Optional.of(new Recapito("caritas@picus.test", "Caritas")));
         when(posta.spedisci(any())).thenReturn(List.of(EsitoSpedizione.INVIATA));

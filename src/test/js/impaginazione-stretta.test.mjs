@@ -83,14 +83,3 @@ test('in un riquadro stretto della Panoramica stato e giorni d\'attesa vanno sot
     assert.match(stretto.regole, /\.pan-lista li \{ grid-template-columns: minmax\(0, 1fr\) auto;/);
 });
 
-test('le date di «Aperture email» si affiancano solo se ognuna mostra gg/mm/aaaa per intero', () => {
-    const css = foglio('scrivania.css');
-    const [, minimo] = /\.pan-filtri \{ display: grid; grid-template-columns: repeat\(auto-fit, minmax\(([\d.]+rem), 1fr\)\);/
-        .exec(css) ?? [];
-    assert.ok(minimo, 'le colonne dei filtri si adattano alla larghezza del riquadro');
-    // Campo data di selettori.css: .75rem a sinistra, 3rem a destra per il pulsante del calendario, 10 cifre tabulari
-    // da circa .55rem l'una a 1rem di corpo.
-    const campo = blocco(foglio('selettori.css'), '.data-campo .form-control');
-    assert.match(campo, /padding-right: 3rem;/);
-    assert.ok(rem(minimo) >= .75 + 3 + 10 * .55, `minimo ${minimo} troppo stretto per gg/mm/aaaa`);
-});

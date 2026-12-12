@@ -156,6 +156,7 @@ public final class OperatoriDiProva {
         Map<String, Object> corpo = new LinkedHashMap<>();
         corpo.put("token", token);
         corpo.put("nuovaPassword", password);
+        corpo.put("accettaTermini", true);
         return mvc.perform(conCorpo(post("/api/auth/attiva/conferma"), corpo).with(csrf()));
     }
 

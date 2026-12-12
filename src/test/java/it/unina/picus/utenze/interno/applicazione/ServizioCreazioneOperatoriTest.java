@@ -45,6 +45,7 @@ import it.unina.picus.shared.PostaDiProva;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.interno.applicazione.AttivazioneUtenzaService.DatiInvioAttivazione;
+import it.unina.picus.utenze.interno.applicazione.AttivazioneUtenzaService.SceltaAttivazione;
 import it.unina.picus.utenze.interno.persistenza.AccountRepository;
 import it.unina.picus.utenze.web.OperatoriDiProva;
 
@@ -63,6 +64,9 @@ import it.unina.picus.utenze.web.OperatoriDiProva;
 @IntegrazionePostgresql
 @DisplayName("Creazione e attivazione degli Operatori: concorrenza e ruolo nei servizi su PostgreSQL (#154, storia #27)")
 class ServizioCreazioneOperatoriTest {
+
+    /** OPT e operatori attivano accettando i Termini, senza consenso alla misurazione delle aperture. */
+    private static final SceltaAttivazione SOLO_TERMINI = new SceltaAttivazione(true, false);
 
     private static final String PRIMA_PASSWORD = "Password-prima-154";
     private static final String SECONDA_PASSWORD = "Password-seconda-154";
@@ -170,11 +174,11 @@ class ServizioCreazioneOperatoriTest {
 
             List<Esito<Void>> esiti = inParallelo(
                     () -> {
-                        attivazione.attivaAccount(link, PRIMA_PASSWORD);
+                        attivazione.attivaAccount(link, PRIMA_PASSWORD, SOLO_TERMINI);
                         return null;
                     },
                     () -> {
-                        attivazione.attivaAccount(link, SECONDA_PASSWORD);
+                        attivazione.attivaAccount(link, SECONDA_PASSWORD, SOLO_TERMINI);
                         return null;
                     });
 
@@ -209,7 +213,7 @@ class ServizioCreazioneOperatoriTest {
                     accounts.findByIdForUpdate(id).orElseThrow();
                     int processoDelTest = operatori.conta("select pg_backend_pid()");
                     CompletableFuture<Void> avviato = CompletableFuture.runAsync(
-                            () -> attivazione.attivaAccount(vecchio, PRIMA_PASSWORD), esecutore);
+                            () -> attivazione.attivaAccount(vecchio, PRIMA_PASSWORD, SOLO_TERMINI), esecutore);
                     OperatoriDiProva.attendi("attivazione bloccata dal lock della transazione del test",
                             () -> avviato.isDone()
                                     || !AttesaLock.istruzioniBloccateDa(jdbc, processoDelTest).isEmpty());
@@ -232,7 +236,7 @@ class ServizioCreazioneOperatoriTest {
             assertThat(operatori.usato(vecchio)).isTrue();
             assertThat(operatori.impronteAttive(id)).containsExactly(impronta(nuovo.tokenInChiaro()));
 
-            attivazione.attivaAccount(nuovo.tokenInChiaro(), SECONDA_PASSWORD);
+            attivazione.attivaAccount(nuovo.tokenInChiaro(), SECONDA_PASSWORD, SOLO_TERMINI);
             assertThat(operatori.stato(id)).isEqualTo("ATTIVO");
             assertThat(encoder.matches(SECONDA_PASSWORD, operatori.passwordHash(id))).isTrue();
         }

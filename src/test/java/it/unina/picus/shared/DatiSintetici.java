@@ -38,6 +38,7 @@ public final class DatiSintetici {
             "catalogo_adiacenze",
             "catalogo_comuni",
             "catalogo_misure",
+            "comunicazioni_impostazioni_misurazione",
             "monitoraggio_finestre_rettifica",
             "richieste_impostazioni_privacy");
 
@@ -72,7 +73,9 @@ public final class DatiSintetici {
                         + " versione_record = 0",
                 "update richieste_impostazioni_privacy set oscuramento_attivo = true, versione_record = 0,"
                         + " aggiornata_il = null, aggiornata_da = null",
-                "update catalogo_misure set attiva = true, erogabile_a_distanza = false");
+                "update catalogo_misure set attiva = true, erogabile_a_distanza = false",
+                "update comunicazioni_impostazioni_misurazione set attiva = false, versione_record = 0,"
+                        + " aggiornata_il = null, aggiornata_da = null");
         jdbc.update("""
                 insert into catalogo_comuni (codice, nome) values (?, 'Comune lontano')
                 on conflict (codice) do nothing

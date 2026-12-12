@@ -1,0 +1,410 @@
+package it.unina.picus.comunicazioni.interno.applicazione;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.function.Supplier;
+
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
+
+import it.unina.picus.aggiornamenti.api.SegnalazioniApi;
+import it.unina.picus.comunicazioni.interno.applicazione.MisurazioneAperture.RiepilogoMisurazione;
+import it.unina.picus.comunicazioni.interno.dominio.ArchivioAperture;
+import it.unina.picus.comunicazioni.interno.dominio.CodaAvvisiEmail.AvvisoPrenotato;
+import it.unina.picus.comunicazioni.interno.dominio.GenereComunicazione;
+import it.unina.picus.comunicazioni.interno.dominio.GruppoAperture;
+import it.unina.picus.comunicazioni.interno.dominio.MotivoAvvisoEmail;
+import it.unina.picus.comunicazioni.interno.dominio.RegoleAperture;
+import it.unina.picus.comunicazioni.interno.dominio.RiepilogoAperture;
+import it.unina.picus.comunicazioni.interno.dominio.RiepilogoAperture.ConteggiAperture;
+import it.unina.picus.comunicazioni.interno.dominio.RiepilogoAperture.Stato;
+import it.unina.picus.shared.DatiSintetici;
+import it.unina.picus.shared.IntegrazionePostgresql;
+import it.unina.picus.utenze.api.ConsensiMisurazioneApi;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
+import it.unina.picus.utenze.api.RuoloUtente;
+import it.unina.picus.utenze.interno.applicazione.ConsensiAccount;
+
+/*
+Misurazione delle aperture (#262, #322) sul database vero, con l'orologio fermo dove serve: codice solo con consenso e
+interruttore, finestra di 168 ore con l'estremo finale escluso, un invio per i tentativi tecnici e uno nuovo per ogni
+sollecito, mese di Roma, soglia di 10 account distinti, revoca e spegnimento che invalidano per sempre i codici, pulizia
+di invii, chiavi e conteggi. Gli invii cadono nel 2031, lontano dai mesi che toccano gli altri test.
+*/
+@IntegrazionePostgresql
+@Tag("issue-322")
+@ExtendWith(OutputCaptureExtension.class)
+@DisplayName("Misurazione delle aperture delle email su PostgreSQL")
+class ApertureEmailPostgresTest {
+
+    private static final Instant INVIO = Instant.parse("2031-03-10T09:00:00Z");
+    private static final LocalDate MARZO = LocalDate.of(2031, 3, 1);
+    private static final GruppoAperture COMUNICAZIONI_DI_MARZO =
+            new GruppoAperture(MARZO, GenereComunicazione.COMUNICAZIONE);
+
+    @Autowired
+    private ArchivioAperture archivio;
+
+    @Autowired
+    private ConsensiMisurazioneApi consensi;
+
+    @Autowired
+    private ConsensiAccount scelte;
+
+    @Autowired
+    private MisurazioneAperture misurazione;
+
+    @Autowired
+    private SegnalazioniApi segnalazioni;
+
+    @Autowired
+    private JdbcTemplate jdbc;
+
+    @Autowired
+    private PlatformTransactionManager transazioni;
+
+    private DatiSintetici dati;
+    private IdentitaAutenticata banco;
+
+    @BeforeEach
+    void prepara() {
+        svuota();
+        dati = new DatiSintetici(jdbc);
+        banco = new IdentitaAutenticata(dati.banco("Banco di prova"), RuoloUtente.BANCO);
+        interruttore(true);
+    }
+
+    @AfterEach
+    void svuota() {
+        new TransactionTemplate(transazioni).executeWithoutResult(stato -> new DatiSintetici(jdbc).svuota());
+    }
+
+    @Test
+    @DisplayName("Il codice nasce solo per OPT e operatori attivi con consenso sul testo in vigore e interruttore acceso")
+    void codiceSoloConConsensoEInterruttore() {
+        UUID opt = destinatario(true);
+        UUID operatore = dati.operatore("Operatore", "INTERNO_BANCO", "napoli", false);
+        scelte.scegliMisurazione(new IdentitaAutenticata(operatore, RuoloUtente.OPERATORE), true);
+        UUID senzaConsenso = destinatario(false);
+        UUID revocato = destinatario(true);
+        scelte.scegliMisurazione(new IdentitaAutenticata(revocato, RuoloUtente.OPT), false);
+        UUID testoVecchio = destinatario(false);
+        jdbc.update("""
+                insert into utenze_consensi (account_id, tipo, accettato, versione, scelto_il)
+                values (?, 'MISURAZIONE_APERTURE', true, 'prova-2020-01-01', now())
+                """, testoVecchio);
+        UUID sospeso = destinatario(true);
+        dati.impostaStatoAccount(sospeso, "REVOCATO");
+
+        assertThat(prepara(INVIO, avviso(opt))).isPresent();
+        assertThat(prepara(INVIO, avviso(operatore, GenereComunicazione.PROMEMORIA, MotivoAvvisoEmail.SOLLECITO)))
+                .isPresent();
+        assertThat(prepara(INVIO, avviso(senzaConsenso))).as("mai acconsentito").isEmpty();
+        assertThat(prepara(INVIO, avviso(revocato))).as("consenso revocato").isEmpty();
+        assertThat(prepara(INVIO, avviso(testoVecchio))).as("consenso su un'informativa superata").isEmpty();
+        assertThat(prepara(INVIO, avviso(sospeso))).as("account non più attivo").isEmpty();
+        assertThat(prepara(INVIO, avviso(banco.accountId()))).as("il Banco non riceve email misurate").isEmpty();
+
+        interruttore(false);
+        assertThat(prepara(INVIO, avviso(opt))).as("interruttore del Banco spento").isEmpty();
+    }
+
+    @Test
+    @DisplayName("Conta il primo caricamento entro 168 ore dall'invio riuscito: a 168 ore esatte non conta più")
+    void finestraDi168Ore() {
+        UUID opt = destinatario(true);
+        String primo = spedisci(INVIO, avviso(opt));
+        String secondo = spedisci(INVIO, avviso(opt));
+        Instant fine = INVIO.plus(RegoleAperture.FINESTRA);
+
+        carica(fine.minus(Duration.ofMillis(1)), primo);
+        carica(fine.minus(Duration.ofMillis(1)), primo);
+        carica(fine, primo);
+        carica(fine, secondo);
+        carica(INVIO, "codice-inventato");
+        carica(INVIO, RegoleAperture.nuovoCodice());
+
+        assertThat(conteggi(COMUNICAZIONI_DI_MARZO)).isEqualTo(new ConteggiAperture(COMUNICAZIONI_DI_MARZO, 2, 1,
+                false));
+    }
+
+    @Test
+    @DisplayName("I tentativi tecnici dello stesso invio contano una volta; il sollecito è un invio a parte")
+    void tentativiESolleciti() {
+        UUID opt = destinatario(true);
+        AvvisoPrenotato primoTentativo = avviso(opt);
+        String codiceFallito = prepara(INVIO, primoTentativo).orElseThrow();
+        AvvisoPrenotato secondoTentativo = new AvvisoPrenotato(UUID.randomUUID(), primoTentativo.comunicazioneId(),
+                opt, 2, primoTentativo.genere(), INVIO, primoTentativo.motivo(), primoTentativo.invioId());
+        String codice = prepara(INVIO.plusSeconds(60), secondoTentativo).orElseThrow();
+        riuscito(INVIO.plusSeconds(60), secondoTentativo);
+        riuscito(INVIO.plusSeconds(120), secondoTentativo);
+        carica(INVIO.plusSeconds(180), codiceFallito);
+        carica(INVIO.plusSeconds(240), codice);
+
+        spedisci(INVIO.plus(Duration.ofDays(3)), avviso(opt, GenereComunicazione.COMUNICAZIONE,
+                MotivoAvvisoEmail.SOLLECITO));
+
+        assertThat(conteggi(COMUNICAZIONI_DI_MARZO)).isEqualTo(new ConteggiAperture(COMUNICAZIONI_DI_MARZO, 2, 1,
+                false));
+        assertThat(jdbc.queryForObject("select count(*) from comunicazioni_aperture_destinatari", Integer.class))
+                .as("una OPT conta una volta fra gli account distinti").isOne();
+    }
+
+    @Test
+    @DisplayName("Un caricamento arrivato prima che l'invio risulti riuscito conta con l'invio, una volta")
+    void caricamentoPrimaDellEsito() {
+        UUID opt = destinatario(true);
+        AvvisoPrenotato avviso = avviso(opt);
+        String codice = prepara(INVIO, avviso).orElseThrow();
+        carica(INVIO, codice);
+        riuscito(INVIO.plusSeconds(1), avviso);
+        carica(INVIO.plusSeconds(2), codice);
+
+        assertThat(conteggi(COMUNICAZIONI_DI_MARZO)).isEqualTo(new ConteggiAperture(COMUNICAZIONI_DI_MARZO, 1, 1,
+                false));
+    }
+
+    @Test
+    @DisplayName("Il mese è quello di Roma dell'invio, anche se l'immagine si carica il mese dopo")
+    void meseDiRoma() {
+        UUID opt = destinatario(true);
+        String ultimoDiMarzo = spedisci(Instant.parse("2031-03-31T21:30:00Z"), avviso(opt));
+        spedisci(Instant.parse("2031-03-31T22:30:00Z"), avviso(opt));
+
+        carica(Instant.parse("2031-04-02T08:00:00Z"), ultimoDiMarzo);
+
+        GruppoAperture aprile = new GruppoAperture(LocalDate.of(2031, 4, 1), GenereComunicazione.COMUNICAZIONE);
+        assertThat(conteggi(COMUNICAZIONI_DI_MARZO)).isEqualTo(new ConteggiAperture(COMUNICAZIONI_DI_MARZO, 1, 1,
+                false));
+        assertThat(conteggi(aprile)).isEqualTo(new ConteggiAperture(aprile, 1, 0, false));
+    }
+
+    @Test
+    @DisplayName("10 invii a 9 account restano «Dati insufficienti»; 10 account distinti mostrano i conteggi, anche zero")
+    void sogliaDiDieciAccount() {
+        List<UUID> nove = new ArrayList<>();
+        for (int i = 0; i < 9; i++) {
+            nove.add(destinatario(true));
+        }
+        for (UUID opt : nove) {
+            spedisci(INVIO, avviso(opt));
+        }
+        String aperta = spedisci(INVIO, avviso(nove.getFirst()));
+        carica(INVIO.plusSeconds(30), aperta);
+        for (int i = 0; i < 10; i++) {
+            spedisci(INVIO, avviso(destinatario(true), GenereComunicazione.PROMEMORIA, MotivoAvvisoEmail.INVIO));
+        }
+
+        RiepilogoMisurazione prima = riepilogoAlle(RegoleAperture.definitivoDal(MARZO).minusNanos(1));
+        RiepilogoMisurazione definitivo = riepilogoAlle(RegoleAperture.definitivoDal(MARZO));
+
+        assertThat(prima.gruppi()).extracting(RiepilogoAperture::stato).containsOnly(Stato.IN_CORSO);
+        assertThat(definitivo.misurazioneAttiva()).isTrue();
+        assertThat(definitivo.gruppi()).hasSize(2);
+        RiepilogoAperture comunicazioni = gruppo(definitivo, GenereComunicazione.COMUNICAZIONE);
+        assertThat(comunicazioni.stato()).isEqualTo(Stato.DATI_INSUFFICIENTI);
+        assertThat(comunicazioni.invii()).isEmpty();
+        assertThat(comunicazioni.aperture()).isEmpty();
+        RiepilogoAperture promemoria = gruppo(definitivo, GenereComunicazione.PROMEMORIA);
+        assertThat(promemoria.stato()).isEqualTo(Stato.DEFINITIVO);
+        assertThat(promemoria.invii()).hasValue(10);
+        assertThat(promemoria.aperture()).hasValue(0);
+        assertThat(chiavi(GenereComunicazione.PROMEMORIA)).as("chiavi eliminate alla soglia").isZero();
+        assertThat(chiavi(GenereComunicazione.COMUNICAZIONE)).as("chiavi sotto la soglia").isEqualTo(9);
+    }
+
+    @Test
+    @DisplayName("La revoca invalida per sempre i codici già spediti e quelli in coda; i conteggi restano")
+    void revocaDallePreferenze(CapturedOutput log) {
+        UUID opt = destinatario(true);
+        IdentitaAutenticata identita = new IdentitaAutenticata(opt, RuoloUtente.OPT);
+        String spedito = spedisci(INVIO, avviso(opt));
+        AvvisoPrenotato inCoda = avviso(opt);
+        String preparato = prepara(INVIO, inCoda).orElseThrow();
+
+        scelte.scegliMisurazione(identita, false);
+        riuscito(INVIO.plusSeconds(10), inCoda);
+        scelte.scegliMisurazione(identita, true);
+        carica(INVIO.plusSeconds(20), spedito);
+        carica(INVIO.plusSeconds(20), preparato);
+
+        assertThat(conteggi(COMUNICAZIONI_DI_MARZO)).isEqualTo(new ConteggiAperture(COMUNICAZIONI_DI_MARZO, 1, 0,
+                false));
+        assertThat(invii(opt)).isZero();
+        assertThat(log).contains("Misurazione delle aperture revocata").doesNotContain(spedito, preparato,
+                RegoleAperture.impronta(spedito), RegoleAperture.impronta(preparato));
+    }
+
+    @Test
+    @DisplayName("Lo spegnimento del Banco invalida tutti i codici, anche dopo la riaccensione; i conteggi restano")
+    void spegnimentoGlobale() {
+        UUID opt = destinatario(true);
+        String codice = spedisci(INVIO, avviso(opt));
+
+        interruttore(false);
+        interruttore(true);
+        carica(INVIO.plusSeconds(20), codice);
+
+        assertThat(conteggi(COMUNICAZIONI_DI_MARZO)).isEqualTo(new ConteggiAperture(COMUNICAZIONI_DI_MARZO, 1, 0,
+                false));
+        assertThat(invii(opt)).isZero();
+    }
+
+    @Test
+    @DisplayName("Caricamenti concorrenti dello stesso invio, anche con codici di tentativi diversi, contano una volta")
+    void caricamentiConcorrenti() throws Exception {
+        UUID opt = destinatario(true);
+        AvvisoPrenotato avviso = avviso(opt);
+        String primo = prepara(INVIO, avviso).orElseThrow();
+        String secondo = prepara(INVIO, avviso).orElseThrow();
+        riuscito(INVIO, avviso);
+        CountDownLatch via = new CountDownLatch(1);
+        List<CompletableFuture<Void>> caricamenti = new ArrayList<>();
+        for (int i = 0; i < 8; i++) {
+            String codice = i % 2 == 0 ? primo : secondo;
+            caricamenti.add(CompletableFuture.runAsync(() -> {
+                aspetta(via);
+                carica(INVIO.plusSeconds(5), codice);
+            }));
+        }
+        via.countDown();
+        CompletableFuture.allOf(caricamenti.toArray(CompletableFuture[]::new)).get(30, TimeUnit.SECONDS);
+
+        assertThat(conteggi(COMUNICAZIONI_DI_MARZO)).isEqualTo(new ConteggiAperture(COMUNICAZIONI_DI_MARZO, 1, 1,
+                false));
+    }
+
+    @Test
+    @DisplayName("La pulizia elimina invii e codici a 168 ore, le chiavi a fine mese e i conteggi dopo 12 mesi")
+    void pulizia() {
+        UUID opt = destinatario(true);
+        spedisci(INVIO, avviso(opt));
+        prepara(INVIO, avviso(opt)).orElseThrow();
+        Instant fine = INVIO.plus(RegoleAperture.FINESTRA);
+        Instant aprile = RegoleAperture.inizio(LocalDate.of(2031, 4, 1));
+        Instant oltreLaConservazione = RegoleAperture.inizio(LocalDate.of(2032, 4, 1));
+
+        pulisciAlle(fine.minusNanos(1000));
+        assertThat(invii(opt)).as("prima delle 168 ore").isEqualTo(2);
+        pulisciAlle(fine);
+        assertThat(invii(opt)).as("a 168 ore, anche l'invio mai riuscito").isZero();
+        assertThat(jdbc.queryForObject("select count(*) from comunicazioni_aperture_token", Integer.class)).isZero();
+
+        pulisciAlle(aprile.minusNanos(1000));
+        assertThat(chiavi(GenereComunicazione.COMUNICAZIONE)).as("mese ancora aperto").isOne();
+        pulisciAlle(aprile);
+        assertThat(chiavi(GenereComunicazione.COMUNICAZIONE)).as("mese chiuso").isZero();
+
+        pulisciAlle(oltreLaConservazione.minusNanos(1000));
+        assertThat(conteggi(COMUNICAZIONI_DI_MARZO)).as("ancora nei 12 mesi").isNotNull();
+        pulisciAlle(oltreLaConservazione);
+        assertThat(archivio.conteggi()).isEmpty();
+    }
+
+    private UUID destinatario(boolean consenso) {
+        UUID opt = dati.opt("OPT misurata", "napoli");
+        if (consenso) {
+            scelte.scegliMisurazione(new IdentitaAutenticata(opt, RuoloUtente.OPT), true);
+        }
+        return opt;
+    }
+
+    private void interruttore(boolean attiva) {
+        misurazione.aggiorna(banco, attiva, misurazione.impostazione(banco).impostazione().versioneRecord());
+    }
+
+    private static AvvisoPrenotato avviso(UUID destinatario) {
+        return avviso(destinatario, GenereComunicazione.COMUNICAZIONE, MotivoAvvisoEmail.INVIO);
+    }
+
+    private static AvvisoPrenotato avviso(UUID destinatario, GenereComunicazione genere, MotivoAvvisoEmail motivo) {
+        return new AvvisoPrenotato(UUID.randomUUID(), UUID.randomUUID(), destinatario, 1, genere, INVIO, motivo,
+                UUID.randomUUID());
+    }
+
+    private ServizioApertureEmail alle(Instant istante) {
+        return new ServizioApertureEmail(archivio, consensi, Clock.fixed(istante, ZoneOffset.UTC));
+    }
+
+    private <T> T inTransazione(Supplier<T> lavoro) {
+        return new TransactionTemplate(transazioni).execute(stato -> lavoro.get());
+    }
+
+    private Optional<String> prepara(Instant istante, AvvisoPrenotato avviso) {
+        return inTransazione(() -> alle(istante).prepara(avviso));
+    }
+
+    private void riuscito(Instant istante, AvvisoPrenotato avviso) {
+        new TransactionTemplate(transazioni).executeWithoutResult(stato -> alle(istante).riuscito(avviso));
+    }
+
+    private String spedisci(Instant istante, AvvisoPrenotato avviso) {
+        String codice = prepara(istante, avviso).orElseThrow();
+        riuscito(istante, avviso);
+        return codice;
+    }
+
+    private void carica(Instant istante, String codice) {
+        new TransactionTemplate(transazioni).executeWithoutResult(
+                stato -> alle(istante).registraCaricamento(codice));
+    }
+
+    private void pulisciAlle(Instant istante) {
+        new PuliziaApertureEmail(archivio, Clock.fixed(istante, ZoneOffset.UTC)).pulisci();
+    }
+
+    private RiepilogoMisurazione riepilogoAlle(Instant istante) {
+        return inTransazione(() -> new ServizioMisurazioneAperture(archivio, consensi, segnalazioni,
+                Clock.fixed(istante, ZoneOffset.UTC)).riepilogo(banco));
+    }
+
+    private static RiepilogoAperture gruppo(RiepilogoMisurazione riepilogo, GenereComunicazione genere) {
+        return riepilogo.gruppi().stream().filter(g -> g.genere() == genere).findFirst().orElseThrow();
+    }
+
+    private ConteggiAperture conteggi(GruppoAperture gruppo) {
+        return archivio.conteggi().stream().filter(c -> c.gruppo().equals(gruppo)).findFirst().orElse(null);
+    }
+
+    private int invii(UUID destinatario) {
+        return jdbc.queryForObject("select count(*) from comunicazioni_aperture_invii where destinatario_id = ?",
+                Integer.class, destinatario);
+    }
+
+    private int chiavi(GenereComunicazione genere) {
+        return jdbc.queryForObject("select count(*) from comunicazioni_aperture_destinatari where genere = ?",
+                Integer.class, genere.name());
+    }
+
+    private static void aspetta(CountDownLatch via) {
+        try {
+            assertThat(via.await(10, TimeUnit.SECONDS)).isTrue();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException(e);
+        }
+    }
+}

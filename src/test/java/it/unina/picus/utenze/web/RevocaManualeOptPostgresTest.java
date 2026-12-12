@@ -34,6 +34,7 @@ import com.jayway.jsonpath.JsonPath;
 import it.unina.picus.shared.DatiSintetici;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.RuoloUtente;
+import it.unina.picus.utenze.interno.applicazione.AttivazioneUtenzaService.SceltaAttivazione;
 import it.unina.picus.utenze.interno.applicazione.AttivazioneUtenzaService;
 import it.unina.picus.utenze.interno.applicazione.RecuperoPasswordService;
 import it.unina.picus.utenze.interno.applicazione.RecuperoPasswordService.DatiInvioRecupero;
@@ -62,6 +63,9 @@ dipendono dall'ordine. La classe non aggiunge @MockitoBean: riusa il contesto co
 @DisplayName("Revoca manuale dell'utenza di una OPT su PostgreSQL (#26)")
 @IntegrazionePostgresql
 class RevocaManualeOptPostgresTest {
+
+    /** OPT e operatori attivano accettando i Termini, senza consenso alla misurazione delle aperture. */
+    private static final SceltaAttivazione SOLO_TERMINI = new SceltaAttivazione(true, false);
 
     private static final String PASSWORD = "Password-di-prova-26";
     private static final String NUOVA_PASSWORD = "Password-nuova-di-prova-26";
@@ -440,7 +444,7 @@ class RevocaManualeOptPostgresTest {
     /** OPT registrata e attivata con il proprio link, con password {@link #PASSWORD}. */
     private Opt optAttiva() {
         Opt opt = optInAttesa();
-        attivazione.attivaAccount(opt.tokenAttivazione(), PASSWORD);
+        attivazione.attivaAccount(opt.tokenAttivazione(), PASSWORD, SOLO_TERMINI);
         assertThat(statoAccount(opt.id())).isEqualTo("ATTIVO");
         return opt;
     }

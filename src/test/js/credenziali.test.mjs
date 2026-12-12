@@ -59,6 +59,9 @@ function pagina(t) {
         'link-non-valido': nodo('p', 'link-non-valido', { hidden: true }),
         'troppi-tentativi': nodo('p', 'troppi-tentativi', { hidden: true }),
         'gruppo-password': nodo('div', 'gruppo-password', { hidden: true, disabled: true }),
+        'gruppo-consensi': nodo('fieldset', 'gruppo-consensi', { hidden: true, disabled: true }),
+        'accetta-termini': nodo('input', 'accetta-termini', { type: 'checkbox', checked: false }),
+        'consenso-misurazione': nodo('input', 'consenso-misurazione', { type: 'checkbox', checked: false }),
         'gruppo-email': nodo('div', 'gruppo-email'),
         'email-account': campo('email-account', 'email'),
         password: campo('password'),
@@ -74,8 +77,10 @@ function pagina(t) {
     con(elementi['gruppo-email'], elementi['email-account']);
     con(elementi['gruppo-password'], elementi.password, elementi['conferma-password'], ...occhi,
         elementi.robustezza, elementi['verifica-password']);
+    con(elementi['gruppo-consensi'], elementi['accetta-termini'], elementi['consenso-misurazione']);
     con(elementi['riprova-verifica'], elementi['pulsante-riprova-verifica']);
-    const fieldset = con(nodo('fieldset'), elementi['gruppo-email'], elementi['gruppo-password'], pulsante);
+    const fieldset = con(nodo('fieldset'), elementi['gruppo-email'], elementi['gruppo-password'],
+        elementi['gruppo-consensi'], pulsante);
     const campi = [elementi['email-account'], elementi.password, elementi['conferma-password']];
     const form = con(nodo('form', 'credenziali', {
         reset: t.mock.fn(() => { for (const daAzzerare of campi) daAzzerare.value = daAzzerare.defaultValue; })
@@ -258,6 +263,46 @@ test('password salvata con il link: invia token e password, chiude il modulo e p
     assert.equal(p['email-account'].value, EMAIL_ACCOUNT, 'svuotato il modulo, l’email dell’account resta');
     assert.equal(p.robustezza.dataset.livello, '0', 'la barra torna vuota con il campo');
     assert.equal(p['verifica-password'].hidden, true);
+});
+
+test('OPT e operatori: Termini e misurazione con le caselle vuote, le scelte partono con la password', async t => {
+    formDataFinto(t, { nuovaPassword: PASSWORD });
+    const p = pagina(t);
+    const chiamate = await caricaPagina(t, p, url => url === VERIFICA
+        ? Response.json({ valido: true, email: EMAIL_ACCOUNT, consensiRichiesti: true })
+        : Response.json({ messaggio: 'Account attivato.' }), { indirizzo: { hash: '#token=' + TOKEN } });
+
+    assert.equal(p['gruppo-consensi'].hidden, false);
+    assert.equal(p['gruppo-consensi'].disabled, false, 'la casella dei Termini si valida prima dell’invio');
+    assert.equal(p['accetta-termini'].checked, false, 'nessuna casella spuntata in anticipo');
+    assert.equal(p['consenso-misurazione'].checked, false);
+
+    scriviPassword(p, PASSWORD);
+    p['accetta-termini'].checked = true;
+    await invia(p.form);
+
+    const conferme = chiamate.filter(c => c.url === CONFERMA);
+    assert.deepEqual(conferme.map(c => c.corpo), [{
+        nuovaPassword: PASSWORD, token: TOKEN, accettaTermini: true, consensoMisurazione: false
+    }], 'la misurazione è facoltativa: parte la scelta, anche se è no');
+    assert.equal(p['vai-al-login'].hidden, false);
+});
+
+test('Banco: nessuna scelta da fare, il gruppo resta chiuso e il corpo non porta le caselle', async t => {
+    formDataFinto(t, { nuovaPassword: PASSWORD });
+    const p = pagina(t);
+    const chiamate = await caricaPagina(t, p, url => url === VERIFICA
+        ? Response.json({ valido: true, email: EMAIL_ACCOUNT, consensiRichiesti: false })
+        : Response.json({ messaggio: 'Account attivato.' }), { indirizzo: { hash: '#token=' + TOKEN } });
+
+    assert.equal(p['gruppo-consensi'].hidden, true);
+    assert.equal(p['gruppo-consensi'].disabled, true, 'la casella obbligatoria non blocca l’invio del Banco');
+
+    scriviPassword(p, PASSWORD);
+    p['accetta-termini'].checked = true;
+    await invia(p.form);
+
+    assert.deepEqual(chiamate.filter(c => c.url === CONFERMA).map(c => c.corpo), [{ nuovaPassword: PASSWORD, token: TOKEN }]);
 });
 
 test('password rifiutata: messaggio del server e modulo attivo per riprovare con lo stesso link', async t => {
