@@ -1,12 +1,13 @@
 /**
  * Preferenze sulle email nel profilo di OPT e operatori (#262): stato del consenso alla misurazione, consenso dato
- * subito, revoca con conferma, Termini accettati all'attivazione ed errore di lettura con «Riprova».
+ * subito sull'informativa letta, revoca con conferma, informativa cambiata nel frattempo, Termini accettati
+ * all'attivazione ed errore di lettura con «Riprova».
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { NodoFinto } from './supporto/dom-finto.mjs';
 import { attendiGiri, prossimoGiro, sostituisciGlobali } from './supporto/ambiente.mjs';
-import { collegaPreferenzeEmail, descriviConsenso, descriviTermini }
+import { collegaPreferenzeEmail, CONSENSO_REGISTRATO, descriviConsenso, descriviTermini, INFORMATIVA_CAMBIATA }
     from '../../main/resources/static/js/preferenze-email.js';
 
 const CONSENSI = '/api/account/consensi';
@@ -22,9 +23,11 @@ function serverConsensi({ consenso = false, termini = true } = {}) {
         misurazione: { attiva: consenso, consenso, versione: IN_VIGORE, sceltaIl: '2026-12-12T08:00:00Z',
             versioneInVigore: IN_VIGORE, indirizzo: '/legale/informativa' }
     };
-    const risposte = { lettura: null };
+    const risposte = { lettura: null, scelta: null };
     const rispondi = (metodo, corpo) => {
         if (metodo === 'GET') return risposte.lettura?.() ?? Response.json(structuredClone(stato));
+        const rifiuto = risposte.scelta?.(corpo);
+        if (rifiuto) return rifiuto;
         Object.assign(stato.misurazione, { attiva: corpo.consenso, consenso: corpo.consenso,
             sceltaIl: '2026-12-12T10:30:00Z' });
         return Response.json(structuredClone(stato));
@@ -129,11 +132,34 @@ test('dare il consenso non chiede conferma', async t => {
     await pagina.clic(pagina.leva);
 
     assert.equal(pagina.documento._dialog, undefined);
-    assert.deepEqual(pagina.put(), [{ metodo: 'PUT', url: SCELTA, corpo: { consenso: true } }]);
+    assert.deepEqual(pagina.put(), [{ metodo: 'PUT', url: SCELTA, corpo: { consenso: true, versione: IN_VIGORE } }]);
     assert.equal(pagina.leva.getAttribute('aria-checked'), 'true');
     assert.equal(pagina.leva.getAttribute('aria-busy'), null);
     assert.equal(pagina.stato.textContent, 'Consenso dato il 12 dic 2026, 11:30');
-    assert.equal(pagina.esito.textContent, 'Consenso registrato: le prossime email saranno misurate.');
+    assert.equal(pagina.esito.textContent, CONSENSO_REGISTRATO);
+    assert.match(CONSENSO_REGISTRATO,
+        /^Consenso registrato\. .*comunicazioni e promemoria del Banco.*se il Banco ha attivato/,
+        'non promette la misurazione: dipende dal Banco e dal tipo di avviso');
+});
+
+test('se l’informativa è cambiata dopo la lettura il consenso non passa: rilegge e chiede di rileggerla', async t => {
+    const server = serverConsensi();
+    const pagina = paginaProfilo(t, server);
+    await pagina.avvia();
+    server.stato.misurazione.versioneInVigore = 'prova-2027-01-10';
+    server.risposte.scelta = corpo => (corpo.versione === 'prova-2027-01-10' ? null
+        : Response.json({ codice: 'TESTI_CAMBIATI', messaggio: 'Testi cambiati', campi: {} }, { status: 409 }));
+
+    await pagina.clic(pagina.leva);
+
+    assert.deepEqual(pagina.chiamate.map(({ metodo, url }) => [metodo, url]),
+        [['GET', CONSENSI], ['PUT', SCELTA], ['GET', CONSENSI]], 'rilegge le scelte');
+    assert.equal(pagina.leva.getAttribute('aria-checked'), 'false');
+    assert.equal(pagina.esito.textContent, INFORMATIVA_CAMBIATA, 'l’avviso resta dopo la nuova lettura');
+
+    await pagina.clic(pagina.leva);
+    assert.deepEqual(pagina.put().at(-1).corpo, { consenso: true, versione: 'prova-2027-01-10' });
+    assert.equal(pagina.leva.getAttribute('aria-checked'), 'true');
 });
 
 test('revocare chiede conferma: annullando non cambia nulla, confermando revoca', async t => {
@@ -150,7 +176,7 @@ test('revocare chiede conferma: annullando non cambia nulla, confermando revoca'
         [['Indietro', 'btn btn-secondary'], ['Revoca', 'btn btn-danger']]);
 
     await pagina.clic(pagina.leva, 'conferma');
-    assert.deepEqual(pagina.put(), [{ metodo: 'PUT', url: SCELTA, corpo: { consenso: false } }]);
+    assert.deepEqual(pagina.put(), [{ metodo: 'PUT', url: SCELTA, corpo: { consenso: false, versione: IN_VIGORE } }]);
     assert.equal(pagina.leva.getAttribute('aria-checked'), 'false');
     assert.equal(pagina.esito.textContent, 'Consenso revocato: nessuna email sarà più contata.');
 });

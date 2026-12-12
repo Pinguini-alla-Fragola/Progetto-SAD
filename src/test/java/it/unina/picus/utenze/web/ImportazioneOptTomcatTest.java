@@ -44,6 +44,7 @@ import it.unina.picus.utenze.interno.applicazione.AttivazioneUtenzaService.Scelt
 import it.unina.picus.utenze.interno.applicazione.AttivazioneUtenzaService;
 import it.unina.picus.utenze.interno.applicazione.ConsegnaLinkAttivazione;
 import it.unina.picus.utenze.interno.applicazione.GiriInvitiOpt;
+import it.unina.picus.utenze.interno.dominio.TestoLegale;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -53,7 +54,8 @@ import tools.jackson.databind.json.JsonMapper;
 class ImportazioneOptTomcatTest {
 
     /** OPT e operatori attivano accettando i Termini, senza consenso alla misurazione delle aperture. */
-    private static final SceltaAttivazione SOLO_TERMINI = new SceltaAttivazione(true, false);
+    private static final SceltaAttivazione SOLO_TERMINI =
+            new SceltaAttivazione(true, false, TestoLegale.TERMINI.versione(), null);
 
     private static final String INTESTAZIONE = "codice_struttura,nome_opt,comune,email\n";
     private static final String BOUNDARY = "picus-csv-test";

@@ -42,6 +42,7 @@ import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.interno.applicazione.AttivazioneUtenzaService.SceltaAttivazione;
 import it.unina.picus.utenze.interno.dominio.ArchivioConsensi;
+import it.unina.picus.utenze.interno.dominio.TestoLegale;
 import it.unina.picus.utenze.interno.persistenza.AccountRepository;
 import it.unina.picus.utenze.interno.persistenza.TokenAttivazioneRepository;
 import it.unina.picus.utenze.web.OperatoriDiProva;
@@ -59,7 +60,8 @@ import it.unina.picus.utenze.web.OperatoriDiProva;
 class AttivazioneOperatoreScadenzaTest {
 
     /** OPT e operatori attivano accettando i Termini, senza consenso alla misurazione delle aperture. */
-    private static final SceltaAttivazione SOLO_TERMINI = new SceltaAttivazione(true, false);
+    private static final SceltaAttivazione SOLO_TERMINI =
+            new SceltaAttivazione(true, false, TestoLegale.TERMINI.versione(), null);
 
     private static final Instant EMISSIONE = Instant.parse("2026-11-20T09:00:00Z");
     private static final Instant SCADENZA = EMISSIONE.plus(VALIDITA_LINK);

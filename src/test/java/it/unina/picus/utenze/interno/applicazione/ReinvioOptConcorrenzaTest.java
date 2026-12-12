@@ -31,6 +31,7 @@ import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.interno.applicazione.AttivazioneUtenzaService.SceltaAttivazione;
 import it.unina.picus.utenze.interno.applicazione.RegistrazioneOptService.ComandoRegistrazioneOpt;
 import it.unina.picus.utenze.interno.applicazione.RegistrazioneOptService.EsitoRegistrazioneOpt;
+import it.unina.picus.utenze.interno.dominio.TestoLegale;
 import it.unina.picus.utenze.interno.persistenza.AccountJpa;
 import it.unina.picus.utenze.interno.persistenza.AccountRepository;
 
@@ -40,7 +41,8 @@ import it.unina.picus.utenze.interno.persistenza.AccountRepository;
 class ReinvioOptConcorrenzaTest {
 
     /** OPT e operatori attivano accettando i Termini, senza consenso alla misurazione delle aperture. */
-    private static final SceltaAttivazione SOLO_TERMINI = new SceltaAttivazione(true, false);
+    private static final SceltaAttivazione SOLO_TERMINI =
+            new SceltaAttivazione(true, false, TestoLegale.TERMINI.versione(), null);
 
     @Autowired
     private RegistrazioneOptService registrazione;

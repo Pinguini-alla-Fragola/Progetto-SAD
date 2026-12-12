@@ -46,6 +46,7 @@ import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.interno.applicazione.AttivazioneUtenzaService.DatiInvioAttivazione;
 import it.unina.picus.utenze.interno.applicazione.AttivazioneUtenzaService.SceltaAttivazione;
+import it.unina.picus.utenze.interno.dominio.TestoLegale;
 import it.unina.picus.utenze.interno.persistenza.AccountRepository;
 import it.unina.picus.utenze.web.OperatoriDiProva;
 
@@ -66,7 +67,8 @@ import it.unina.picus.utenze.web.OperatoriDiProva;
 class ServizioCreazioneOperatoriTest {
 
     /** OPT e operatori attivano accettando i Termini, senza consenso alla misurazione delle aperture. */
-    private static final SceltaAttivazione SOLO_TERMINI = new SceltaAttivazione(true, false);
+    private static final SceltaAttivazione SOLO_TERMINI =
+            new SceltaAttivazione(true, false, TestoLegale.TERMINI.versione(), null);
 
     private static final String PRIMA_PASSWORD = "Password-prima-154";
     private static final String SECONDA_PASSWORD = "Password-seconda-154";

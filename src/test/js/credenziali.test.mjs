@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import { NodoFinto } from './supporto/dom-finto.mjs';
-import { prossimoGiro, rispostaInSospeso, sostituisciGlobale, sostituisciGlobali } from './supporto/ambiente.mjs';
+import { attendiGiri, prossimoGiro, rispostaInSospeso, sostituisciGlobale, sostituisciGlobali }
+    from './supporto/ambiente.mjs';
 
 // Pagina /attiva: senza link, o con un link non più valido, chiede l'email per un nuovo link; con un link valido,
 // letto dal frammento e verificato dal server, chiede la password e la invia con il token. Il DOM è quello finto
@@ -265,11 +266,13 @@ test('password salvata con il link: invia token e password, chiude il modulo e p
     assert.equal(p['verifica-password'].hidden, true);
 });
 
+const VERSIONI = { versioneTermini: 'prova-2026-12-12', versioneInformativa: 'prova-2026-12-12' };
+
 test('OPT e operatori: Termini e misurazione con le caselle vuote, le scelte partono con la password', async t => {
     formDataFinto(t, { nuovaPassword: PASSWORD });
     const p = pagina(t);
     const chiamate = await caricaPagina(t, p, url => url === VERIFICA
-        ? Response.json({ valido: true, email: EMAIL_ACCOUNT, consensiRichiesti: true })
+        ? Response.json({ valido: true, email: EMAIL_ACCOUNT, consensiRichiesti: true, ...VERSIONI })
         : Response.json({ messaggio: 'Account attivato.' }), { indirizzo: { hash: '#token=' + TOKEN } });
 
     assert.equal(p['gruppo-consensi'].hidden, false);
@@ -283,8 +286,46 @@ test('OPT e operatori: Termini e misurazione con le caselle vuote, le scelte par
 
     const conferme = chiamate.filter(c => c.url === CONFERMA);
     assert.deepEqual(conferme.map(c => c.corpo), [{
-        nuovaPassword: PASSWORD, token: TOKEN, accettaTermini: true, consensoMisurazione: false
-    }], 'la misurazione è facoltativa: parte la scelta, anche se è no');
+        nuovaPassword: PASSWORD, token: TOKEN, accettaTermini: true, consensoMisurazione: false, ...VERSIONI
+    }], 'la misurazione è facoltativa: parte la scelta, anche se è no, con le versioni dei testi mostrati');
+    assert.equal(p['vai-al-login'].hidden, false);
+});
+
+test('testi cambiati dopo l’apertura: caselle vuote, versioni rilette, il link resta utilizzabile', async t => {
+    formDataFinto(t, { nuovaPassword: PASSWORD });
+    const p = pagina(t);
+    const nuove = { versioneTermini: 'prova-2027-01-10', versioneInformativa: 'prova-2027-01-10' };
+    let verifiche = 0;
+    const chiamate = await caricaPagina(t, p, url => {
+        if (url === VERIFICA) {
+            verifiche += 1;
+            return Response.json({ valido: true, email: EMAIL_ACCOUNT, consensiRichiesti: true,
+                ...(verifiche === 1 ? VERSIONI : nuove) });
+        }
+        return verifiche === 1
+            ? Response.json({ codice: 'TESTI_CAMBIATI', messaggio: 'I testi sono cambiati: rileggili.', campi: {} },
+                { status: 409 })
+            : Response.json({ messaggio: 'Account attivato.' });
+    }, { indirizzo: { hash: '#token=' + TOKEN } });
+
+    scriviPassword(p, PASSWORD);
+    p['accetta-termini'].checked = true;
+    p['consenso-misurazione'].checked = true;
+    await invia(p.form);
+    await attendiGiri(3);
+
+    assert.equal(p.esito.textContent, 'I testi sono cambiati: rileggili.');
+    assert.equal(p['accetta-termini'].checked, false, 'le scelte vanno rifatte sui testi nuovi');
+    assert.equal(p['consenso-misurazione'].checked, false);
+    assert.equal(p.fieldset.disabled, false);
+    assert.equal(p.pulsante.disabled, false);
+    assert.equal(verifiche, 2, 'una nuova verifica del link porta le versioni nuove');
+
+    p['accetta-termini'].checked = true;
+    await invia(p.form);
+    const conferme = chiamate.filter(c => c.url === CONFERMA).map(c => c.corpo);
+    assert.deepEqual(conferme.map(c => [c.versioneTermini, c.versioneInformativa]),
+        [[VERSIONI.versioneTermini, VERSIONI.versioneInformativa], [nuove.versioneTermini, nuove.versioneInformativa]]);
     assert.equal(p['vai-al-login'].hidden, false);
 });
 

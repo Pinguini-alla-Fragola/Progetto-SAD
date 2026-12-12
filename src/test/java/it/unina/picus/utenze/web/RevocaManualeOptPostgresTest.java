@@ -41,6 +41,7 @@ import it.unina.picus.utenze.interno.applicazione.RecuperoPasswordService.DatiIn
 import it.unina.picus.utenze.interno.applicazione.RegistrazioneOptService;
 import it.unina.picus.utenze.interno.applicazione.RegistrazioneOptService.ComandoRegistrazioneOpt;
 import it.unina.picus.utenze.interno.applicazione.RegistrazioneOptService.EsitoRegistrazioneOpt;
+import it.unina.picus.utenze.interno.dominio.TestoLegale;
 
 /*
 Revoca manuale dell'utenza di una OPT (#26) con la catena di Spring Security reale e PostgreSQL reale.
@@ -65,7 +66,8 @@ dipendono dall'ordine. La classe non aggiunge @MockitoBean: riusa il contesto co
 class RevocaManualeOptPostgresTest {
 
     /** OPT e operatori attivano accettando i Termini, senza consenso alla misurazione delle aperture. */
-    private static final SceltaAttivazione SOLO_TERMINI = new SceltaAttivazione(true, false);
+    private static final SceltaAttivazione SOLO_TERMINI =
+            new SceltaAttivazione(true, false, TestoLegale.TERMINI.versione(), null);
 
     private static final String PASSWORD = "Password-di-prova-26";
     private static final String NUOVA_PASSWORD = "Password-nuova-di-prova-26";
