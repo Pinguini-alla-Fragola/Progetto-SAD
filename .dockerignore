@@ -10,6 +10,11 @@
 !servizio-stato/pom.xml
 !servizio-stato/src/
 !servizio-stato/src/**
+!rendicontazione/
+!rendicontazione/pom.xml
+!rendicontazione/src/
+!rendicontazione/src/**
 # I test non servono all'immagine: con -Dmaven.test.skip=true la build non li compila.
 src/test/
 servizio-stato/src/test/
+rendicontazione/src/test/

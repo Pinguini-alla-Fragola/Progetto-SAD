@@ -1,0 +1,22 @@
+# Profilo delle prove: database e broker arrivano da Testcontainers, PICUS da WireMock.
+spring:
+  rabbitmq:
+    listener:
+      simple:
+        retry:
+          # Stessi 5 tentativi dell'esercizio, con attese brevi per non rallentare le prove.
+          initial-interval: 20ms
+          max-interval: 80ms
+management:
+  tracing:
+    export:
+      otlp:
+        enabled: false
+  otlp:
+    metrics:
+      export:
+        enabled: false
+rendicontazione:
+  relay:
+    # Le prove chiamano il relay da sé: il giro periodico non deve pubblicare al posto loro.
+    intervallo: 1h
