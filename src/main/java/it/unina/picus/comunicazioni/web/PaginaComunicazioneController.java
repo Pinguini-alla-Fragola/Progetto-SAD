@@ -1,6 +1,7 @@
 package it.unina.picus.comunicazioni.web;
 
 import java.text.NumberFormat;
+import java.time.Instant;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Locale;
@@ -19,9 +20,11 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import it.unina.picus.comunicazioni.api.ComunicazioniApi.TipoDestinatari;
 import it.unina.picus.comunicazioni.interno.applicazione.ConsultazioneComunicazioni;
 import it.unina.picus.comunicazioni.interno.applicazione.RisorsaComunicazioniNonTrovataException;
+import it.unina.picus.comunicazioni.interno.applicazione.ServizioImpostazioneLettura;
 import it.unina.picus.comunicazioni.interno.dominio.ComunicazioneSalvata;
 import it.unina.picus.comunicazioni.interno.dominio.GenereComunicazione;
 import it.unina.picus.comunicazioni.interno.dominio.InfoAllegato;
+import it.unina.picus.comunicazioni.interno.dominio.TipoAllegato;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.shared.OraDiRoma;
@@ -30,13 +33,16 @@ import it.unina.picus.shared.OraDiRoma;
  * Pagina di una comunicazione, per il Banco che l'ha inviata e per chi l'ha ricevuta. Il permesso è quello del caso
  * d'uso di consultazione: chi non è il Banco né un destinatario riceve il diniego, senza sapere se la comunicazione
  * esiste. Testo e allegati arrivano già nella pagina; conferme di lettura, destinatari e avvisi email li legge lo
- * script.
+ * script. A chi l'ha ricevuta la pagina dice anche come si conferma la lettura, scelto dal Banco: con il pulsante o
+ * all'apertura, che lo script chiede da solo. Una lettura già confermata dice come è stata confermata.
  */
 @Controller
 class PaginaComunicazioneController {
 
     private static final DateTimeFormatter DATA = DateTimeFormatter.ofPattern("d MMM uuuu, HH:mm", Locale.ITALIAN)
             .withZone(OraDiRoma.FUSO);
+    private static final DateTimeFormatter DATA_ESTESA = DateTimeFormatter
+            .ofPattern("d MMMM uuuu, HH:mm", Locale.ITALIAN).withZone(OraDiRoma.FUSO);
     private static final Map<TipoDestinatari, String> PLATEE = Map.of(
             TipoDestinatari.TUTTE_LE_OPT, "Tutte le OPT", TipoDestinatari.GRUPPO_OPT, "Gruppo di OPT",
             TipoDestinatari.TUTTI_GLI_OPERATORI, "Tutti gli operatori",
@@ -52,13 +58,17 @@ class PaginaComunicazioneController {
      * @param id identificativo, per lo scaricamento
      * @param nome nome del file
      * @param dimensione dimensione leggibile, per esempio {@code 240 KB}
+     * @param tipo sigla del tipo di file, per esempio {@code PDF}
+     * @param immagine {@code true} per PNG e JPEG, che chi l'ha ricevuta vede in anteprima
      */
-    record AllegatoPagina(UUID id, String nome, String dimensione) {}
+    record AllegatoPagina(UUID id, String nome, String dimensione, String tipo, boolean immagine) {}
 
     private final ConsultazioneComunicazioni consultazione;
+    private final ServizioImpostazioneLettura lettura;
 
-    PaginaComunicazioneController(ConsultazioneComunicazioni consultazione) {
+    PaginaComunicazioneController(ConsultazioneComunicazioni consultazione, ServizioImpostazioneLettura lettura) {
         this.consultazione = consultazione;
+        this.lettura = lettura;
     }
 
     @GetMapping("/comunicazioni/{comunicazioneId}")
@@ -84,9 +94,19 @@ class PaginaComunicazioneController {
         } else {
             modello.addAttribute("ritorno", "/" + area + "/dashboard#comunicazioni");
             modello.addAttribute("etichettaRitorno", "Comunicazioni");
-            modello.addAttribute("sezione", "Dal Banco");
-            if (comunicazione.confermataIl() != null) {
-                modello.addAttribute("confermataIl", DATA.format(comunicazione.confermataIl()));
+            modello.addAttribute("sezione", promemoria ? "Promemoria dal Banco" : "Comunicazione dal Banco");
+            modello.addAttribute("promemoria", promemoria);
+            modello.addAttribute("perTe", perTe(comunicazione.tipo(), comunicazione.destinatari()));
+            Instant confermataIl = comunicazione.confermataIl();
+            // Da confermare vale la scelta del Banco di adesso; una conferma già data dice come è arrivata, anche se
+            // nel frattempo il Banco ha cambiato scelta.
+            boolean allApertura = confermataIl == null ? lettura.confermaAllApertura()
+                    : comunicazione.confermataAllApertura();
+            modello.addAttribute("confermaAllApertura", allApertura);
+            if (confermataIl != null) {
+                modello.addAttribute("confermataIl", DATA.format(confermataIl));
+                // All'apertura la frase dice la data per intero: «Lettura confermata il 12 luglio 2026, 07:00».
+                modello.addAttribute("confermataNellaFrase", (allApertura ? DATA_ESTESA : DATA).format(confermataIl));
             }
         }
         return "comunicazioni/dettaglio";
@@ -104,6 +124,19 @@ class PaginaComunicazioneController {
         return PLATEE.get(comunicazione.tipo()) + " · " + quanti(comunicazione.tipo(), comunicazione.destinatari());
     }
 
+    /** {@return a chi è andata, detto a chi l'ha ricevuta: «A tutte le OPT», «Solo a te», «A te e ad altri 4»} */
+    static String perTe(TipoDestinatari tipo, int numero) {
+        return switch (tipo) {
+            case TUTTE_LE_OPT -> "A tutte le OPT";
+            case TUTTI_GLI_OPERATORI -> "A tutti gli operatori";
+            case GRUPPO_OPT, GRUPPO_OPERATORI, GRUPPO_OPT_E_OPERATORI -> switch (numero) {
+                case 0, 1 -> "Solo a te";
+                case 2 -> "A te e a un altro destinatario";
+                default -> "A te e ad altri " + (numero - 1) + " destinatari";
+            };
+        };
+    }
+
     private static String quanti(TipoDestinatari tipo, int numero) {
         return switch (tipo) {
             case TUTTI_GLI_OPERATORI, GRUPPO_OPERATORI -> numero == 1 ? "1 persona" : numero + " persone";
@@ -118,7 +151,14 @@ class PaginaComunicazioneController {
     }
 
     private static AllegatoPagina allegato(InfoAllegato allegato) {
-        return new AllegatoPagina(allegato.id(), allegato.nomeFile(), dimensione(allegato.dimensioneByte()));
+        TipoAllegato tipo = allegato.tipo();
+        return new AllegatoPagina(allegato.id(), allegato.nomeFile(), dimensione(allegato.dimensioneByte()),
+                sigla(tipo), tipo == TipoAllegato.PNG || tipo == TipoAllegato.JPEG);
+    }
+
+    /** {@return sigla del tipo di file mostrata accanto al nome: PDF, PNG, JPEG o TXT} */
+    static String sigla(TipoAllegato tipo) {
+        return tipo == TipoAllegato.TESTO ? "TXT" : tipo.name();
     }
 
     /** Stessa forma dei pesi mostrati negli elenchi: byte, KB o MB con al più un decimale. */

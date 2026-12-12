@@ -8,7 +8,8 @@ function testoAccessibile(numero) {
 
 /**
  * Mostra accanto alla voce «Comunicazioni» quante comunicazioni ricevute aspettano la conferma di ricezione.
- * Aprire una comunicazione non la toglie dal conteggio: serve il pulsante «Confermo la lettura».
+ * Per impostazione aprire una comunicazione la toglie dal conteggio; se il Banco ha scelto la conferma esplicita
+ * serve il pulsante «Confermo la lettura».
  * Il conteggio si aggiorna all'apertura della pagina, quando si entra nella sezione e a ogni segnale sulle
  * comunicazioni (#441), così una comunicazione arrivata nel frattempo compare senza ricaricare la pagina.
  */
