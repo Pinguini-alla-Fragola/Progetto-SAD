@@ -66,6 +66,23 @@ COMPOSE_FINTO = textwrap.dedent(
 ).lstrip()
 
 
+# Comandi finti messi davanti nel PATH: con FINTO_ISTANTE il backup usa un istante noto; con FINTO_MV il rename che
+# pubblica l'insieme (destinazione backup-*) fallisce («errore») o uccide lo script con SIGKILL («kill»), come uno
+# spegnimento durante la pubblicazione, senza che la trap di pulizia possa girare.
+DATE_FINTO = """#!/bin/sh
+[ -n "${{FINTO_ISTANTE:-}}" ] && {{ echo "$FINTO_ISTANTE"; exit 0; }}
+exec {date} "$@"
+"""
+MV_FINTO = """#!/bin/sh
+for ultimo; do :; done
+case "${{FINTO_MV:-}}:${{ultimo##*/}}" in
+    errore:backup-*) echo "mv: spazio esaurito" >&2; exit 1 ;;
+    kill:backup-*) kill -9 "$PPID"; exit 137 ;;
+esac
+exec {mv} "$@"
+"""
+
+
 class BackupRipristino(unittest.TestCase):
     def setUp(self):
         self.lavoro = Path(tempfile.mkdtemp(prefix="backup-prova-"))
@@ -73,13 +90,13 @@ class BackupRipristino(unittest.TestCase):
         compose = self.lavoro / "compose-finto"
         compose.write_text(COMPOSE_FINTO)
         compose.chmod(compose.stat().st_mode | stat.S_IXUSR)
-        # Con FINTO_ISTANTE il backup usa un istante noto, per ripristinare proprio quello del tentativo fallito.
         comandi = self.lavoro / "bin"
         comandi.mkdir()
-        data = comandi / "date"
-        data.write_text(f'#!/bin/sh\n[ -n "${{FINTO_ISTANTE:-}}" ] && {{ echo "$FINTO_ISTANTE"; exit 0; }}\n'
-                        f'exec {shutil.which("date")} "$@"\n')
-        data.chmod(data.stat().st_mode | stat.S_IXUSR)
+        for nome, testo in (("date", DATE_FINTO.format(date=shutil.which("date"))),
+                            ("mv", MV_FINTO.format(mv=shutil.which("mv")))):
+            comando = comandi / nome
+            comando.write_text(testo)
+            comando.chmod(comando.stat().st_mode | stat.S_IXUSR)
         self.radice_backup = self.lavoro / "backup"
         self.cartella = self.radice_backup / "picus"
         self.ripristini = self.lavoro / "ripristini.log"
@@ -97,34 +114,50 @@ class BackupRipristino(unittest.TestCase):
                               capture_output=True, text=True, check=False)
 
     def ripristina(self, *argomenti, **finto):
-        return subprocess.run(["sh", str(RIPRISTINA), *argomenti], env={**self.ambiente, **finto},
-                              capture_output=True, text=True, check=False)
+        return subprocess.run(["sh", str(RIPRISTINA), *argomenti, str(self.radice_backup)],
+                              env={**self.ambiente, **finto}, capture_output=True, text=True, check=False)
 
-    def istante_riuscito(self):
-        esito = self.backup()
+    def istante_riuscito(self, **finto):
+        esito = self.backup(**finto)
         self.assertEqual(esito.returncode, 0, esito.stderr)
-        return re.search(r"backup-(\d{8}T\d{6}Z)\.manifest", esito.stdout).group(1)
+        return re.search(r"^Backup (\d{8}T\d{6}Z):", esito.stdout, re.MULTILINE).group(1)
 
-    def file_salvati(self):
+    def visibili(self):
         return sorted(p.name for p in self.cartella.iterdir() if not p.name.startswith("."))
+
+    def nascosti(self):
+        return sorted(p.name for p in self.cartella.iterdir() if p.name.startswith(".in-corso"))
 
     def ripristinati(self):
         return self.ripristini.read_text().splitlines() if self.ripristini.exists() else []
 
-    def test_backup_completo_con_manifest_scritto_per_ultimo(self):
+    def dump_legacy(self, istante, nome="picus-picus", contenuto="DUMP-picus"):
+        self.cartella.mkdir(parents=True, exist_ok=True)
+        (self.cartella / f"{nome}-{istante}.dump").write_text(contenuto)
+
+    def assertRifiutato(self, esito, testo):
+        self.assertNotEqual(esito.returncode, 0, esito.stdout)
+        self.assertIn(testo, esito.stderr)
+        self.assertIn("Nessun database è stato modificato", esito.stderr)
+        self.assertEqual(self.ripristinati(), [])
+
+    def test_backup_pubblicato_come_una_sola_cartella_con_manifest(self):
         istante = self.istante_riuscito()
 
-        manifest = (self.cartella / f"backup-{istante}.manifest").read_text().splitlines()
-        voci = {riga.split()[0]: riga.split()[1:] for riga in manifest if not riga.startswith("#")}
-        self.assertEqual(voci["formato"], ["1"])
+        self.assertEqual(self.visibili(), [f"backup-{istante}"])
+        self.assertEqual(self.nascosti(), [])
+        insieme = self.cartella / f"backup-{istante}"
+        self.assertEqual(sorted(p.name for p in insieme.iterdir()),
+                         ["manifest", "picus-picus.dump", "rendicontazione-rendicontazione.dump"])
+        voci = {riga.split()[0]: riga.split()[1:]
+                for riga in (insieme / "manifest").read_text().splitlines() if not riga.startswith("#")}
+        self.assertEqual(voci["formato"], ["2"])
         self.assertEqual(voci["istante"], [istante])
-        self.assertEqual(voci["picus"][:2], ["picus", f"picus-picus-{istante}.dump"])
+        self.assertEqual(voci["picus"][:2], ["picus", "picus-picus.dump"])
         self.assertRegex(voci["picus"][2], r"^[0-9a-f]{64}$")
-        self.assertEqual(voci["rendicontazione"][:2], ["rendicontazione", f"rendicontazione-rendicontazione-{istante}.dump"])
-        self.assertEqual(self.file_salvati(), [f"backup-{istante}.manifest", f"picus-picus-{istante}.dump",
-                                               f"rendicontazione-rendicontazione-{istante}.dump"])
+        self.assertEqual(voci["rendicontazione"][:2], ["rendicontazione", "rendicontazione-rendicontazione.dump"])
 
-        esito = self.ripristina(istante, str(self.radice_backup))
+        esito = self.ripristina(istante)
 
         self.assertEqual(esito.returncode, 0, esito.stderr)
         self.assertEqual(self.ripristinati(), ["ripristino DUMP-picus", "ripristino DUMP-rendicontazione"])
@@ -135,95 +168,97 @@ class BackupRipristino(unittest.TestCase):
 
         self.assertNotEqual(esito.returncode, 0)
         self.assertIn("pg_dump: connessione persa", esito.stderr)
-        # Nemmeno il dump di PICUS, già riuscito, compare: l'insieme non è completo.
-        self.assertEqual(self.file_salvati(), [])
-        self.assertEqual([p.name for p in self.cartella.iterdir() if p.name.startswith(".in-corso")], [])
-        rifiuto = self.ripristina(istante, str(self.radice_backup))
-        self.assertNotEqual(rifiuto.returncode, 0)
-        self.assertIn("Nessun database è stato modificato", rifiuto.stderr)
-        self.assertEqual(self.ripristinati(), [])
+        self.assertEqual(self.visibili(), [])
+        self.assertEqual(self.nascosti(), [])
+        self.assertRifiutato(self.ripristina(istante), "Nessun backup")
+        self.assertRifiutato(self.ripristina("--solo-picus", istante), "Nessun backup")
 
-    def test_dump_di_picus_senza_manifest_rifiutato_anche_con_il_dump_del_servizio(self):
-        # Il caso della revisione: il dump di PICUS è rimasto, quello della Rendicontazione no, il manifest manca.
+    def test_rename_di_pubblicazione_fallito_nessun_insieme(self):
         istante = "20261212T010000Z"
-        self.cartella.mkdir(parents=True)
-        (self.cartella / f"picus-picus-{istante}.dump").write_text("DUMP-picus")
+        esito = self.backup(FINTO_MV="errore", FINTO_ISTANTE=istante)
 
-        senza_opzione = self.ripristina(istante, str(self.radice_backup))
-        self.assertNotEqual(senza_opzione.returncode, 0)
-        self.assertIn("senza manifest", senza_opzione.stderr)
-        self.assertIn("--solo-picus", senza_opzione.stderr)
+        self.assertNotEqual(esito.returncode, 0)
+        self.assertEqual(self.visibili(), [])
+        self.assertEqual(self.nascosti(), [])
+        self.assertRifiutato(self.ripristina("--solo-picus", istante), "Nessun backup")
 
-        (self.cartella / f"rendicontazione-rendicontazione-{istante}.dump").write_text("DUMP-rendicontazione")
-        con_opzione = self.ripristina("--solo-picus", istante, str(self.radice_backup))
-        self.assertNotEqual(con_opzione.returncode, 0)
-        self.assertIn("manca il manifest", con_opzione.stderr)
-        self.assertEqual(self.ripristinati(), [])
+    def test_interruzione_durante_la_pubblicazione_rifiutata_anche_con_solo_picus(self):
+        # Lo scenario della revisione: lo script muore mentre pubblica. Nessun insieme né dump sciolto compare,
+        # resta solo la cartella nascosta, che il ripristino riconosce e rifiuta in entrambi i modi.
+        istante = "20261212T010000Z"
+        esito = self.backup(FINTO_MV="kill", FINTO_ISTANTE=istante)
 
-    def test_solo_picus_esplicito_per_un_backup_precedente_al_servizio(self):
+        self.assertEqual(esito.returncode, -9)
+        self.assertEqual(self.visibili(), [])
+        self.assertEqual(len(self.nascosti()), 1)
+        self.assertRifiutato(self.ripristina(istante), "interrotto prima della pubblicazione")
+        self.assertRifiutato(self.ripristina("--solo-picus", istante), "interrotto prima della pubblicazione")
+
+        # Anche con un dump sciolto di PICUS dello stesso istante accanto, --solo-picus non lo prende.
+        self.dump_legacy(istante)
+        self.assertRifiutato(self.ripristina("--solo-picus", istante), "interrotto prima della pubblicazione")
+
+    def test_solo_picus_accetta_solo_un_dump_di_prima_della_rendicontazione(self):
         istante = "20261201T010000Z"
-        self.cartella.mkdir(parents=True)
-        (self.cartella / f"picus-picus-{istante}.dump").write_text("DUMP-picus")
+        self.dump_legacy(istante)
 
-        esito = self.ripristina("--solo-picus", istante, str(self.radice_backup))
+        senza_opzione = self.ripristina(istante)
+        self.assertRifiutato(senza_opzione, "--solo-picus")
 
+        esito = self.ripristina("--solo-picus", istante)
         self.assertEqual(esito.returncode, 0, esito.stderr)
         self.assertEqual(self.ripristinati(), ["ripristino DUMP-picus"])
 
-    def test_solo_picus_rifiutato_se_il_backup_ha_il_manifest(self):
+    def test_solo_picus_rifiuta_un_dump_sciolto_con_altro_dello_stesso_istante(self):
+        istante = "20261201T010000Z"
+        self.dump_legacy(istante)
+        self.dump_legacy(istante, "rendicontazione-rendicontazione", "DUMP-rendicontazione")
+        self.assertRifiutato(self.ripristina("--solo-picus", istante), "backup incompleto")
+
+        (self.cartella / f"rendicontazione-rendicontazione-{istante}.dump").unlink()
+        (self.cartella / f"backup-{istante}.manifest").write_text("formato 1\n")
+        self.assertRifiutato(self.ripristina("--solo-picus", istante), "backup incompleto")
+
+    def test_solo_picus_rifiutato_su_un_insieme(self):
         istante = self.istante_riuscito()
 
-        esito = self.ripristina("--solo-picus", istante, str(self.radice_backup))
-
-        self.assertNotEqual(esito.returncode, 0)
-        self.assertEqual(self.ripristinati(), [])
+        self.assertRifiutato(self.ripristina("--solo-picus", istante), "senza --solo-picus")
 
     def test_dump_alterato_o_mancante_rifiutato_prima_di_ripristinare(self):
         istante = self.istante_riuscito()
-        dump_servizio = self.cartella / f"rendicontazione-rendicontazione-{istante}.dump"
+        dump_servizio = self.cartella / f"backup-{istante}" / "rendicontazione-rendicontazione.dump"
         dump_servizio.write_text("DUMP-rendicontazione-diverso")
-
-        alterato = self.ripristina(istante, str(self.radice_backup))
-        self.assertNotEqual(alterato.returncode, 0)
-        self.assertIn("impronta", alterato.stderr)
+        self.assertRifiutato(self.ripristina(istante), "impronta")
 
         dump_servizio.unlink()
-        mancante = self.ripristina(istante, str(self.radice_backup))
-        self.assertNotEqual(mancante.returncode, 0)
-        self.assertIn("incompleto", mancante.stderr)
-        self.assertEqual(self.ripristinati(), [])
+        self.assertRifiutato(self.ripristina(istante), "incompleto")
+
+    def test_dump_non_elencato_o_sciolto_accanto_all_insieme_rifiutato(self):
+        istante = self.istante_riuscito(FINTO_DATABASE="picus")
+        estraneo = self.cartella / f"backup-{istante}" / "rendicontazione-rendicontazione.dump"
+        estraneo.write_text("DUMP-rendicontazione")
+        self.assertRifiutato(self.ripristina(istante, FINTO_DATABASE="picus"), "non è elencato nel manifest")
+
+        estraneo.unlink()
+        self.dump_legacy(istante)
+        self.assertRifiutato(self.ripristina(istante, FINTO_DATABASE="picus"), "con lo stesso istante")
 
     def test_servizio_assente_dichiarato_nel_manifest(self):
-        esito = self.backup(FINTO_DATABASE="picus")
-        self.assertEqual(esito.returncode, 0, esito.stderr)
-        istante = re.search(r"backup-(\d{8}T\d{6}Z)\.manifest", esito.stdout).group(1)
-        manifest = (self.cartella / f"backup-{istante}.manifest").read_text()
+        istante = self.istante_riuscito(FINTO_DATABASE="picus")
+        manifest = (self.cartella / f"backup-{istante}" / "manifest").read_text()
         self.assertIn("rendicontazione rendicontazione assente -", manifest)
 
-        ripristino = self.ripristina(istante, str(self.radice_backup), FINTO_DATABASE="picus")
+        ripristino = self.ripristina(istante, FINTO_DATABASE="picus")
 
         self.assertEqual(ripristino.returncode, 0, ripristino.stderr)
         self.assertEqual(self.ripristinati(), ["ripristino DUMP-picus"])
 
-    def test_dump_del_servizio_non_elencato_nel_manifest_rifiutato(self):
-        esito = self.backup(FINTO_DATABASE="picus")
-        istante = re.search(r"backup-(\d{8}T\d{6}Z)\.manifest", esito.stdout).group(1)
-        (self.cartella / f"rendicontazione-rendicontazione-{istante}.dump").write_text("DUMP-rendicontazione")
+    def test_storico_del_servizio_di_stato_nell_insieme(self):
+        istante = self.istante_riuscito(FINTO_AVVIATI="picus-db picus-stato")
+        insieme = self.cartella / f"backup-{istante}"
 
-        ripristino = self.ripristina(istante, str(self.radice_backup))
-
-        self.assertNotEqual(ripristino.returncode, 0)
-        self.assertIn("non è elencato nel manifest", ripristino.stderr)
-        self.assertEqual(self.ripristinati(), [])
-
-    def test_storico_del_servizio_di_stato_nel_manifest(self):
-        esito = self.backup(FINTO_AVVIATI="picus-db picus-stato")
-        self.assertEqual(esito.returncode, 0, esito.stderr)
-        istante = re.search(r"backup-(\d{8}T\d{6}Z)\.manifest", esito.stdout).group(1)
-
-        self.assertIn(f"storico-stato - storico-stato-{istante} -",
-                      (self.cartella / f"backup-{istante}.manifest").read_text())
-        self.assertTrue((self.cartella / f"storico-stato-{istante}" / "giorni.json").exists())
+        self.assertIn("storico-stato - storico-stato -", (insieme / "manifest").read_text())
+        self.assertTrue((insieme / "storico-stato" / "giorni.json").exists())
 
 
 if __name__ == "__main__":

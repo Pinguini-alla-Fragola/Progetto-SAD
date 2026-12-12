@@ -3,15 +3,16 @@
 # Uso, dalla radice del repository, con picus-db avviato e webapp e servizio fermi:
 #   docker compose stop picus-webapp picus-rendicontazione
 #   scripts/db/ripristina.sh [--solo-picus] ISTANTE [cartella]
-# ISTANTE è quello nel nome dei dump (per esempio 20261212T010000Z); la cartella è quella data a backup.sh
-# (predefinita ./backup). I due database tornano allo stesso momento: ripristinarne uno solo lascerebbe schede e
-# avvisi della Rendicontazione disallineati dagli account di PICUS.
-# Si ripristina solo un backup completo: il manifest backup-ISTANTE.manifest, che backup.sh scrive per ultimo, deve
-# esserci e ogni dump che elenca deve esistere con la stessa impronta SHA-256; nessun altro dump con lo stesso istante.
-# Tutto si controlla prima di toccare il primo database. Se il manifest dichiara assente la Rendicontazione (stack
-# senza il suo database) si ripristina solo PICUS.
-# --solo-picus vale soltanto per i backup senza manifest fatti prima della Rendicontazione: ripristina il solo
-# database di PICUS e rifiuta se con lo stesso istante c'è un dump della Rendicontazione o un manifest.
+# ISTANTE è quello del backup (per esempio 20261212T010000Z); la cartella è quella data a backup.sh (predefinita
+# ./backup). I due database tornano allo stesso momento: ripristinarne uno solo lascerebbe schede e avvisi della
+# Rendicontazione disallineati dagli account di PICUS.
+# Un backup è la cartella backup-ISTANTE/ che backup.sh pubblica intera con un solo rename. Prima di toccare il primo
+# database si controlla il suo manifest: una riga per PICUS e una per la Rendicontazione, ogni dump elencato presente
+# con la stessa impronta SHA-256 e leggibile da pg_restore, nessun altro dump. Se il manifest dichiara assente la
+# Rendicontazione (stack senza il suo database) si ripristina solo PICUS.
+# --solo-picus vale soltanto per i backup di prima della Rendicontazione, cioè un dump sciolto
+# picus-DATABASE-ISTANTE.dump: backup.sh non ne scrive più, quindi un insieme nuovo, intero o interrotto, non può mai
+# sembrarne uno. Rifiuta se per lo stesso istante c'è anche altro (insieme, dump della Rendicontazione, manifest).
 # Sostituisce i dati attuali: chiede di scrivere RIPRISTINA, oppure PICUS_RIPRISTINO_CONFERMA=RIPRISTINA.
 # PICUS_COMPOSE è il comando Compose dello stack, come per backup.sh (sul VPS demo /opt/picus-demo/compose).
 set -eu
@@ -51,14 +52,22 @@ nome_valido() {
     esac
 }
 
-manifest="$cartella/backup-$istante.manifest"
-presenti=$(find "$cartella" -maxdepth 1 -name "*-$istante.dump" -exec basename {} \; 2>/dev/null | sort)
+insieme="$cartella/backup-$istante"
 dump_servizio=
 database_servizio=
 
-if [ -f "$manifest" ]; then
-    [ -z "$solo_picus" ] || rifiuta "Il backup $istante ha il manifest: si ripristina per intero, senza --solo-picus."
-    [ "$(awk '$1 == "formato" { print $2 }' "$manifest")" = 1 ] \
+# Un insieme rimasto nella cartella nascosta (backup interrotto prima del rename) non è un backup.
+for in_corso in "$cartella"/.in-corso-*; do
+    if [ -f "$in_corso/manifest" ] && grep -qx "istante $istante" "$in_corso/manifest"; then
+        rifiuta "Il backup $istante si è interrotto prima della pubblicazione ($in_corso): non è completo e non si ripristina."
+    fi
+done
+
+if [ -d "$insieme" ]; then
+    [ -z "$solo_picus" ] || rifiuta "Il backup $istante è un insieme di backup.sh: si ripristina per intero, senza --solo-picus."
+    manifest="$insieme/manifest"
+    [ -f "$manifest" ] || rifiuta "Backup $istante senza manifest in $insieme: non è un insieme di backup.sh."
+    [ "$(awk '$1 == "formato" { print $2 }' "$manifest")" = 2 ] \
         || rifiuta "Manifest $manifest: formato non riconosciuto."
     [ "$(awk '$1 == "istante" { print $2 }' "$manifest")" = "$istante" ] \
         || rifiuta "Manifest $manifest: l'istante non è $istante."
@@ -66,10 +75,10 @@ if [ -f "$manifest" ]; then
         [ "$(awk -v c="$componente" '$1 == c' "$manifest" | wc -l)" -eq 1 ] \
             || rifiuta "Manifest $manifest: serve una sola riga $componente."
     done
-    attesi=
     campo() {
         awk -v c="$1" -v n="$2" '$1 == c { print $n }' "$manifest"
     }
+    attesi=
     # Ogni dump elencato deve esistere con il nome atteso e la stessa impronta registrata dal backup.
     for componente in picus rendicontazione; do
         nome=$(campo "$componente" 2)
@@ -78,43 +87,50 @@ if [ -f "$manifest" ]; then
         if [ "$componente" = rendicontazione ] && [ "$file" = assente ]; then
             continue
         fi
-        [ "$file" = "$componente-$nome-$istante.dump" ] \
-            || rifiuta "Manifest $manifest: file inatteso «$file» per $componente."
-        [ -f "$cartella/$file" ] || rifiuta "Backup $istante incompleto: manca $cartella/$file, elencato nel manifest."
-        [ "$(impronta "$cartella/$file")" = "$(campo "$componente" 4)" ] \
-            || rifiuta "Backup $istante non valido: $cartella/$file non corrisponde all'impronta del manifest."
+        [ "$file" = "$componente-$nome.dump" ] || rifiuta "Manifest $manifest: file inatteso «$file» per $componente."
+        [ -f "$insieme/$file" ] || rifiuta "Backup $istante incompleto: manca $insieme/$file, elencato nel manifest."
+        [ "$(impronta "$insieme/$file")" = "$(campo "$componente" 4)" ] \
+            || rifiuta "Backup $istante non valido: $insieme/$file non corrisponde all'impronta del manifest."
         attesi="$attesi $file"
         if [ "$componente" = picus ]; then
             database=$nome
-            dump_picus="$cartella/$file"
+            dump_picus="$insieme/$file"
         else
             database_servizio=$nome
-            dump_servizio="$cartella/$file"
+            dump_servizio="$insieme/$file"
         fi
     done
-    for file in $presenti; do
+    for percorso in "$insieme"/*.dump; do
+        [ -e "$percorso" ] || continue
         case " $attesi " in
-            *" $file "*) ;;
-            *) rifiuta "Backup $istante non coerente: $cartella/$file non è elencato nel manifest." ;;
+            *" ${percorso##*/} "*) ;;
+            *) rifiuta "Backup $istante non coerente: $percorso non è elencato nel manifest." ;;
         esac
     done
+    # Un dump sciolto con lo stesso istante accanto all'insieme renderebbe ambiguo che cosa si ripristina.
+    for percorso in "$cartella"/*-"$istante".dump; do
+        [ ! -e "$percorso" ] || rifiuta "Accanto all'insieme $insieme c'è anche $percorso con lo stesso istante: toglilo e riprova."
+    done
 else
-    if printf '%s\n' "$presenti" | grep -q '^rendicontazione-'; then
-        rifiuta "Backup $istante incompleto: c'è il dump della Rendicontazione ma manca il manifest (backup non riuscito o interrotto)."
-    fi
-    dump_picus=$(printf '%s\n' "$presenti" | grep '^picus-' || true)
-    if [ -z "$dump_picus" ]; then
-        rifiuta "Nessun backup per l'istante $istante in $cartella."
-    fi
+    # Backup di prima della Rendicontazione: un solo dump sciolto di PICUS e niente altro con lo stesso istante.
+    for percorso in "$cartella/backup-$istante.manifest" "$cartella"/rendicontazione-*-"$istante".dump; do
+        [ ! -e "$percorso" ] \
+            || rifiuta "Per l'istante $istante c'è $percorso senza un insieme backup-$istante/: backup incompleto, non si ripristina."
+    done
+    dump_picus=
+    for percorso in "$cartella"/picus-*-"$istante".dump; do
+        [ -e "$percorso" ] || continue
+        [ -z "$dump_picus" ] || rifiuta "Più dump di PICUS per l'istante $istante in $cartella."
+        dump_picus=$percorso
+    done
+    [ -n "$dump_picus" ] || rifiuta "Nessun backup per l'istante $istante in $cartella."
     if [ -z "$solo_picus" ]; then
-        rifiuta "Backup $istante senza manifest: non è completo (backup non riuscito o interrotto) oppure è stato fatto prima della Rendicontazione. Solo nel secondo caso rilancia con --solo-picus per ripristinare il solo database di PICUS."
+        rifiuta "Per l'istante $istante c'è solo il dump sciolto $dump_picus, il formato dei backup di prima della Rendicontazione. Per ripristinare il solo database di PICUS rilancia con --solo-picus."
     fi
-    [ "$(printf '%s\n' "$dump_picus" | wc -l)" -eq 1 ] || rifiuta "Più dump di PICUS per l'istante $istante in $cartella."
-    database=${dump_picus#picus-}
+    database=${dump_picus##*/picus-}
     database=${database%-"$istante".dump}
     nome_valido "$database" || rifiuta "Nome del database non valido nel file $dump_picus."
-    dump_picus="$cartella/$dump_picus"
-    echo "Backup senza manifest, --solo-picus: si ripristina solo il database $database di PICUS."
+    echo "Backup di prima della Rendicontazione, --solo-picus: si ripristina solo il database $database di PICUS."
 fi
 
 # Con la webapp o il servizio avviati, scritture arrivate durante il ripristino andrebbero perse o mescolate.

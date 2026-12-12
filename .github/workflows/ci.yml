@@ -495,6 +495,12 @@ jobs:
           fi
           # Stessa versione che passava il plugin Maven: il periodo del nuovo codice può dipenderne.
           versione="$(sed -n 's:^    <version>\(.*\)</version>$:\1:p' pom.xml | head -n 1)"
+          # Temporaneo, fino alla PR E che toglie il monitoraggio da PICUS: la copia locale del package duplica il codice
+          # portato nel servizio di rendicontazione. Esce solo dal calcolo dei duplicati, l'analisi resta.
+          duplicati_esclusi="src/main/java/it/unina/picus/monitoraggio/**"
+          # Il package comune del servizio è la copia voluta di it.unina.picus.shared: il servizio non dipende dal
+          # monolite e tiene quelle classi uguali agli originali. Resta nell'analisi, non nel calcolo dei duplicati.
+          duplicati_esclusi+=",rendicontazione/src/main/java/it/unina/picus/rendicontazione/comune/**"
           cat > "$PROPRIETA" <<FINE
           sonar.projectName=PICUS
           sonar.projectVersion=$versione
@@ -509,7 +515,7 @@ jobs:
           sonar.java.test.libraries=$librerie_test
           sonar.junit.reportPaths=target/surefire-reports,rendicontazione/target/surefire-reports
           sonar.exclusions=src/main/resources/static/js/vendor/**,src/main/resources/static/dati/**
-          sonar.cpd.exclusions=src/main/resources/db/migration/**,rendicontazione/src/main/resources/db/migration/**
+          sonar.cpd.exclusions=src/main/resources/db/migration/**,rendicontazione/src/main/resources/db/migration/**,$duplicati_esclusi
           sonar.coverage.jacoco.xmlReportPaths=target/site/jacoco/jacoco.xml,servizio-stato/target/site/jacoco/jacoco.xml,rendicontazione/target/site/jacoco/jacoco.xml
           sonar.javascript.lcov.reportPaths=target/lcov.info
           FINE
