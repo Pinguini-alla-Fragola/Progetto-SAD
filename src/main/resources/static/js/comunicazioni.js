@@ -68,8 +68,22 @@ export function siglaFile(nome) {
     return estensione.toUpperCase() || 'FILE';
 }
 
-/** Lo stesso file scelto due volte resta uno: stesso nome, stesso peso, stessa data di modifica. */
-const chiaveFile = file => `${file.name}\u0000${file.size}\u0000${file.lastModified}`;
+/**
+ * {@return se il file è lo stesso scelto di nuovo}. Nome, peso e data di modifica uguali non bastano, perché due
+ * documenti diversi possono averli in comune: in quel caso si confrontano anche i byte. Un file che non si riesce a
+ * leggere conta come diverso: resta in elenco e sarà l'invio a dire che non è andato.
+ */
+export async function stessoFile(uno, altro) {
+    if (uno === altro) return true;
+    if (uno.name !== altro.name || uno.size !== altro.size || uno.lastModified !== altro.lastModified) return false;
+    try {
+        const [primo, secondo] = await Promise.all([uno.arrayBuffer(), altro.arrayBuffer()]);
+        const byteAltro = new Uint8Array(secondo);
+        return new Uint8Array(primo).every((byte, indice) => byte === byteAltro[indice]);
+    } catch {
+        return false;
+    }
+}
 
 /** {@return il testo per i file non aggiunti: troppi o troppo pesanti, con i nomi quando sono pochi} */
 function nonAggiunti(troppi, pesanti) {
@@ -85,8 +99,10 @@ function nonAggiunti(troppi, pesanti) {
  * Gli allegati del modulo di invio. Il campo file del browser, a ogni nuova scelta, sostituisce i file di prima: qui
  * invece ogni scelta si somma alle precedenti, fino a {@link MASSIMO_ALLEGATI}, e ogni file si toglie da solo. Il
  * campo si svuota dopo ogni scelta, così l'elenco vero è uno solo, questo, ed è quello che parte con l'invio.
+ * Le scelte si esaminano una dopo l'altra, nell'ordine in cui arrivano: lo stesso file scelto di nuovo resta uno
+ * ({@link stessoFile}), e l'elenco da inviare arriva dopo l'ultima scelta esaminata.
  *
- * @return {{elenco: () => File[], azzera: () => void} | null} null se il modulo non ha allegati
+ * @return {{elenco: () => Promise<File[]>, azzera: () => void} | null} null se il modulo non ha allegati
  */
 export function collegaAllegati(form) {
     const campo = form.elements.files;
@@ -130,27 +146,38 @@ export function collegaAllegati(form) {
         }
     };
 
-    campo.addEventListener('change', () => {
-        pulisciErrore();
-        const presenti = new Set(file.map(chiaveFile));
+    const giaScelto = async nuovo => {
+        for (const presente of file) {
+            if (await stessoFile(presente, nuovo)) return true;
+        }
+        return false;
+    };
+    const aggiungi = async scelta => {
         const pesanti = [];
         const troppi = [];
-        for (const nuovo of campo.files ?? []) {
-            if (presenti.has(chiaveFile(nuovo))) continue;
+        for (const nuovo of scelta) {
+            if (await giaScelto(nuovo)) continue;
             if (nuovo.size > DIMENSIONE_MASSIMA) pesanti.push(nuovo);
             else if (file.length >= MASSIMO_ALLEGATI) troppi.push(nuovo);
-            else {
-                file.push(nuovo);
-                presenti.add(chiaveFile(nuovo));
-            }
+            else file.push(nuovo);
         }
-        campo.value = '';
         mostra();
         if (pesanti.length || troppi.length) mostraErroreSuControllo(campo, nonAggiunti(troppi, pesanti));
+    };
+    let esame = Promise.resolve();
+
+    campo.addEventListener('change', () => {
+        pulisciErrore();
+        const scelta = [...campo.files ?? []];
+        campo.value = '';
+        esame = esame.then(() => aggiungi(scelta));
     });
     mostra();
     return {
-        elenco: () => [...file],
+        elenco: async () => {
+            await esame;
+            return [...file];
+        },
         azzera: () => {
             file = [];
             pulisciErrore();
@@ -453,7 +480,7 @@ async function inviaComunicazione(form, { esito, campi, modello, scelta, elenco,
     const messaggio = modello ? modello.aggiornaMessaggio()
         : { titolo: form.elements.titolo.value, contenuto: form.elements.contenuto.value };
     if (!messaggio) return;
-    const files = allegati?.elenco() ?? [];
+    const files = allegati ? await allegati.elenco() : [];
     const problema = problemaAllegati(files);
     if (problema) {
         mostraErroriForm(form, { files: problema });
