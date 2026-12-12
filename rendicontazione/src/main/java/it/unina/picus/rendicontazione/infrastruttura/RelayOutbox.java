@@ -11,6 +11,7 @@ import java.util.UUID;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -91,8 +92,9 @@ public class RelayOutbox {
      * @return eventi pubblicati in questo giro
      */
     public synchronized int inoltra() {
-        Integer inviati = transazione.execute(stato -> inoltraLotto());
-        return inviati == null ? 0 : inviati;
+        AtomicInteger inviati = new AtomicInteger();
+        transazione.executeWithoutResult(stato -> inviati.set(inoltraLotto()));
+        return inviati.get();
     }
 
     /**
