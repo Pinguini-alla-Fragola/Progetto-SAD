@@ -118,7 +118,6 @@
         </div>
     </section>
 </main>
-<footer th:replace="~{fragments/layout :: footer}"></footer>
 <!--/* Un allegato da scaricare, uguale per il Banco e per chi ha ricevuto la comunicazione. */-->
 <th:block th:if="${false}">
     <a th:fragment="allegato(allegato)" class="allegato" th:href="@{/api/comunicazioni/allegati/{id}(id=${allegato.id})}" th:download="${allegato.nome}">
