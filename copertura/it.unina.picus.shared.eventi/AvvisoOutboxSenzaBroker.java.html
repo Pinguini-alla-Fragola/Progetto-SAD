@@ -26,8 +26,8 @@ class AvvisoOutboxSenzaBroker {
     @Scheduled(fixedDelayString = &quot;PT1M&quot;, initialDelayString = &quot;PT1M&quot;)
     void avvisa() {
 <span class="fc" id="L28">        long inAttesa = inAttesa();</span>
-<span class="fc bfc" id="L29" title="All 2 branches covered.">        if (inAttesa &gt; 0) {</span>
-<span class="fc" id="L30">            LOG.warn(&quot;{} eventi aspettano nell'outbox: imposta PICUS_BROKER_URL per pubblicarli&quot;, inAttesa);</span>
+<span class="pc bpc" id="L29" title="1 of 2 branches missed.">        if (inAttesa &gt; 0) {</span>
+<span class="nc" id="L30">            LOG.warn(&quot;{} eventi aspettano nell'outbox: imposta PICUS_BROKER_URL per pubblicarli&quot;, inAttesa);</span>
         }
 <span class="fc" id="L32">    }</span>
 
