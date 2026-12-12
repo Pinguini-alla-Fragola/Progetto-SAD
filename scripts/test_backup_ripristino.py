@@ -46,10 +46,17 @@ COMPOSE_FINTO = textwrap.dedent(
                 case $argomento in --dbname=*) database=${argomento#--dbname=} ;; esac
             done
             # Con FINTO_DUMP_ATTENDE il dump segnala l'arrivo e aspetta il file «via»: un backup resta fermo a metà.
+            # L'attesa di sicurezza (FINTO_DUMP_ATTESE_MAX passi da 50 ms) supera quella della prova: se scade, il dump
+            # fallisce in modo esplicito invece di lasciar proseguire il backup verso il dump successivo.
             if [ -n "${FINTO_DUMP_ATTENDE:-}" ]; then
-                : > "$FINTO_DUMP_ATTENDE/arrivato-$$"
+                : > "$FINTO_DUMP_ATTENDE/arrivato-$database-$$"
                 attese=0
-                until [ -e "$FINTO_DUMP_ATTENDE/via" ] || [ "$attese" -ge 600 ]; do
+                until [ -e "$FINTO_DUMP_ATTENDE/via" ]; do
+                    if [ "$attese" -ge "${FINTO_DUMP_ATTESE_MAX:-2400}" ]; then
+                        : > "$FINTO_DUMP_ATTENDE/scaduto-$database-$$"
+                        echo "pg_dump finto: «via» non arrivato" >&2
+                        exit 1
+                    fi
                     sleep 0.05
                     attese=$((attese + 1))
                 done
@@ -120,6 +127,24 @@ class BackupRipristino(unittest.TestCase):
             "FINTO_RIPRISTINI": str(self.ripristini),
             "PICUS_RIPRISTINO_CONFERMA": "RIPRISTINA",
         }
+
+    @staticmethod
+    def raccogli(processi, termine):
+        """Raccoglie i processi entro un termine comune; chi lo supera viene terminato e segnato come scaduto."""
+        esiti = []
+        for processo in processi:
+            esito = {"scaduto": False}
+            try:
+                uscita, errore = processo.communicate(timeout=max(termine - time.monotonic(), 0.1))
+            except subprocess.TimeoutExpired:
+                esito["scaduto"] = True
+                processo.kill()
+                uscita, errore = processo.communicate(timeout=10)
+            esiti.append({**esito, "codice": processo.returncode, "uscita": uscita, "errore": errore})
+        attivi = [processo.pid for processo in processi if processo.poll() is None]
+        if attivi:
+            raise AssertionError(f"processi ancora attivi dopo la raccolta: {attivi}")
+        return esiti
 
     def backup(self, **finto):
         return subprocess.run(["sh", str(BACKUP), str(self.radice_backup)], env={**self.ambiente, **finto},
@@ -223,29 +248,55 @@ class BackupRipristino(unittest.TestCase):
     def test_due_backup_concorrenti_nello_stesso_istante_uno_solo_riesce(self):
         # Lo scenario della revisione: due esecuzioni nello stesso secondo. Chi riserva l'istante si ferma nel primo
         # dump; l'altra deve uscire prima di qualsiasi dump, senza aspettare né finire dentro l'insieme del primo.
+        self.verifica_due_backup_concorrenti(ritardo_secondo=0, limite=60, attese_dump=2400)
+
+    def test_secondo_backup_in_ritardo_trova_il_primo_ancora_fermo_nel_dump(self):
+        # Il secondo parte dopo più della metà del limite (la vecchia attesa del dump finto era metà del limite):
+        # il primo deve essere ancora fermo nel primo dump, non arrivato al dump della Rendicontazione.
+        self.verifica_due_backup_concorrenti(ritardo_secondo=7, limite=10, attese_dump=400)
+
+    def verifica_due_backup_concorrenti(self, ritardo_secondo, limite, attese_dump):
         istante = "20261212T010000Z"
         barriera = self.lavoro / "barriera"
         barriera.mkdir()
-        ambiente = {**self.ambiente, "FINTO_ISTANTE": istante, "FINTO_DUMP_ATTENDE": str(barriera)}
-        processi = [subprocess.Popen(["sh", str(BACKUP), str(self.radice_backup)], env=ambiente,
-                                     stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
-                    for _ in range(2)]
+        ambiente = {**self.ambiente, "FINTO_ISTANTE": istante, "FINTO_DUMP_ATTENDE": str(barriera),
+                    "FINTO_DUMP_ATTESE_MAX": str(attese_dump)}
+
+        def avvia():
+            return subprocess.Popen(["sh", str(BACKUP), str(self.radice_backup)], env=ambiente,
+                                    stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+
+        def marcatori():
+            return sorted(p.name.rsplit("-", 1)[0] for p in barriera.iterdir() if p.name != "via")
+
+        inizio = time.monotonic()
+        processi = [avvia()]
         try:
-            # Si aspetta che una delle due esca e che l'altra sia ferma nel dump: sui runner lenti l'avvio dei due
-            # processi può richiedere qualche secondo, quindi il limite serve solo a non restare bloccati.
-            scadenza = time.monotonic() + 60
-            while time.monotonic() < scadenza and not (
-                    any(processo.poll() is not None for processo in processi) and any(barriera.iterdir())):
-                time.sleep(0.05)
-            primo_uscito = [processo.poll() is not None for processo in processi]
-            arrivati = sorted(p.name for p in barriera.iterdir() if p.name != "via")
+            if ritardo_secondo:
+                time.sleep(ritardo_secondo)
+            processi.append(avvia())
+            # Si aspetta che una delle due esca e che l'altra sia ferma nel dump; il limite serve solo a non restare
+            # bloccati e il dump finto aspetta più a lungo, quindi la scadenza qui si distingue dalla condizione.
+            scadenza = inizio + limite
+            raggiunta = False
+            while not raggiunta and time.monotonic() < scadenza:
+                raggiunta = any(processo.poll() is not None for processo in processi) and bool(marcatori())
+                if not raggiunta:
+                    time.sleep(0.05)
+            osservati = {"condizione": "raggiunta" if raggiunta else f"non raggiunta entro {limite} s",
+                         "usciti": [processo.poll() for processo in processi], "marcatori": marcatori()}
         finally:
             (barriera / "via").touch()
-            esiti = [(processo.communicate(timeout=60), processo.returncode) for processo in processi]
+            esiti = self.raccogli(processi, termine=time.monotonic() + 60)
 
-        dettagli = f"arrivati al dump: {arrivati}; esiti: {esiti}"
-        self.assertEqual(primo_uscito.count(True), 1, f"una delle due esecuzioni doveva fermarsi subito ({dettagli})")
-        self.assertEqual(len(arrivati), 1, f"solo chi ha riservato l'istante arriva al dump ({dettagli})")
+        dettagli = f"prima del rilascio: {osservati}; dopo: {esiti}"
+        self.assertTrue(raggiunta, dettagli)
+        self.assertEqual(sum(codice is not None for codice in osservati["usciti"]), 1,
+                         f"una delle due esecuzioni doveva fermarsi subito ({dettagli})")
+        self.assertEqual(osservati["marcatori"], ["arrivato-picus"],
+                         f"solo chi ha riservato l'istante arriva al dump, e resta fermo nel primo ({dettagli})")
+        self.assertTrue(all(esito["scaduto"] is False for esito in esiti), dettagli)
+        esiti = [((esito["uscita"], esito["errore"]), esito["codice"]) for esito in esiti]
         codici = sorted(codice for _, codice in esiti)
         self.assertEqual(codici, [0, 1], esiti)
         (uscita_ok, _), _ = next(esito for esito in esiti if esito[1] == 0)
