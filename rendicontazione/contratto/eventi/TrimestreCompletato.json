@@ -1,0 +1,13 @@
+{
+  "id": "5e6f7a8b-9c0d-4e1f-a2b3-c4d5e6f7a8b9",
+  "tipo": "TrimestreCompletato",
+  "versioneSchema": 1,
+  "occorsoIl": "2026-12-12T01:15:00Z",
+  "dati": {
+    "anno": 2026,
+    "trimestre": 4,
+    "attesi": 100,
+    "ricevuti": 100,
+    "progressivo": 1
+  }
+}

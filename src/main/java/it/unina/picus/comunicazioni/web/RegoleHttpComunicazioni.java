@@ -10,7 +10,8 @@ import it.unina.picus.shared.RegoleHttpModulo;
 
 /**
  * Ruoli richiesti dai percorsi delle comunicazioni: invio, riscontri e promemoria del Banco, ricevute di OPT e
- * Operatori, pagina di una comunicazione e centro notifiche di ogni account. La misurazione delle aperture (#262) ha
+ * Operatori, pagina di una comunicazione e centro notifiche di ogni account. Come si conferma la lettura è
+ * un'impostazione del Banco: servono le impostazioni sbloccate. La misurazione delle aperture (#262) ha
  * l'interruttore nelle impostazioni protette del Banco, il riepilogo per il Banco e l'immagine pubblica delle email.
  */
 @Component
@@ -25,6 +26,7 @@ class RegoleHttpComunicazioni implements RegoleHttpModulo {
     @Override
     public void applica(
             AuthorizeHttpRequestsConfigurer<HttpSecurity>.AuthorizationManagerRequestMatcherRegistry regole) {
+        regole.requestMatchers(ImpostazioneLetturaController.PERCORSO).access(impostazioni.soloBancoSbloccato());
         // Il ruolo si controlla prima di leggere il modulo, allegati compresi.
         regole.requestMatchers(HttpMethod.POST, "/api/comunicazioni").hasRole("BANCO")
                 .requestMatchers(HttpMethod.GET, "/api/comunicazioni/inviate",

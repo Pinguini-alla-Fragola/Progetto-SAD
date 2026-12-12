@@ -21,20 +21,22 @@ const TESTI = Object.freeze({
         titolo: 'Scheda del', invia: 'Invia la scheda', oggetto: 'la scheda inviata',
         chiusa: 'Il Banco non ha aperto le rettifiche: la scheda inviata resta com’è.',
         nota: 'Dopo l’invio puoi correggerla solo quando il Banco apre le rettifiche.',
-        inviata: 'Scheda inviata.', nomi: ['scheda', 'schede'],
+        inviata: 'Scheda inviata.', ricevuta: 'La tua scheda è stata ricevuta il', nomi: ['scheda', 'schede'],
         vuoto: 'Non hai ancora inviato schede: dopo il primo invio le trovi qui.'
     },
     OPT: {
         titolo: 'Conteggi del', invia: 'Invia i conteggi', oggetto: 'i conteggi inviati',
         chiusa: 'Il Banco non ha aperto le rettifiche: i conteggi inviati restano come sono.',
         nota: 'Dopo l’invio puoi correggerli solo quando il Banco apre le rettifiche.',
-        inviata: 'Conteggi inviati.', nomi: ['invio', 'invii'],
+        inviata: 'Conteggi inviati.', ricevuta: 'I tuoi conteggi sono stati ricevuti il', nomi: ['invio', 'invii'],
         vuoto: 'Non hai ancora inviato conteggi: dopo il primo invio li trovi qui.'
     }
 });
 const INQUADRAMENTO = ['luogoNascita', 'dataNascita', 'tipologia', 'contratto', 'livello', 'costoOrario'];
 const ERRORE_INTERO = 'Usa un numero intero, anche 0.';
 const ERRORE_DECIMALE = 'Usa un numero, per esempio 126,5.';
+const DATO_MANCANTE = 'Manca: chiedi al Banco di aggiungerlo al tuo profilo.';
+const ANAGRAFICA_NON_DISPONIBILE = 'Dati anagrafici non disponibili in questo momento';
 
 function opzione(testo, valore) {
     const nodo = el('option', testo);
@@ -83,6 +85,23 @@ function costruisciAttivita(contenitore) {
         sezione(destinatari.titolo, griglia(destinatari), totale, fasce, verifica),
         sezione(diCui.titolo, nota, griglia(diCui)));
     return { somma, verifica, nota, fasce };
+}
+
+/**
+ * Opzioni di un invio che tengono la scheda registrata mandata dal server con un conflitto (409): la scheda del
+ * trimestre già ricevuta, o quella in vigore per una rettifica. L'errore della chiamata porta solo testo e campi, per
+ * questo la scheda si prende mentre si legge la risposta.
+ *
+ * @returns {{opzioni: object, registrata: () => object|null}}
+ */
+function conSchedaRegistrata(opzioni) {
+    let registrata = null;
+    const decodificaJson = testo => {
+        const dati = JSON.parse(testo);
+        registrata = dati?.schedaRegistrata ?? null;
+        return dati;
+    };
+    return { opzioni: { ...opzioni, decodificaJson }, registrata: () => registrata };
 }
 
 /** Il modulo della scheda di un trimestre: lettura, compilazione, invio e rettifica. */
@@ -291,10 +310,24 @@ class ModuloScheda {
             nodi.scarica.href = `${SCHEDE}/${encodeURIComponent(inviata.id)}/excel`;
         }
         nodi.invia.textContent = this.rettifica ? 'Salva la rettifica' : testi.invia;
+        nodi.invia.disabled = this.inCorso || !this.inviabile;
         nodi.annulla.hidden = !this.rettifica;
         nodi.nota.textContent = this.rettifica ? '' : testi.nota;
         nodi.invio.hidden = !modificabile;
         if (this.tipo === 'OPERATORE') this.aggiornaInquadramento(modificabile);
+    }
+
+    /**
+     * Se il server ha i dati anagrafici dell'operatore: con il monitoraggio su un servizio a parte può non riuscire a
+     * leggerli e lo dice con {@code anagraficaDisponibile: false}. Senza il campo ci sono.
+     */
+    get anagraficaDisponibile() {
+        return this.modulo?.anagraficaDisponibile !== false;
+    }
+
+    /** La scheda dell'operatore non parte senza i suoi dati anagrafici: si invia quando tornano disponibili. */
+    get inviabile() {
+        return this.tipo !== 'OPERATORE' || this.anagraficaDisponibile;
     }
 
     /** Senza un inquadramento già noto i campi sono aperti; altrimenti si aprono con «Modifica». */
@@ -306,16 +339,18 @@ class ModuloScheda {
         nodi.modifica.hidden = !modificabile || !noto || this.modificaInquadramento;
         nodi.modifica.setAttribute('aria-expanded', String(aperto));
         const anagrafica = modulo.inviata?.anagrafica ?? modulo.anagrafica;
-        const voci = [['Nome e cognome', [anagrafica?.nome, anagrafica?.cognome].filter(Boolean).join(' ') || '—'],
-            ['Codice fiscale', anagrafica?.codiceFiscale || null]];
+        const voci = this.anagraficaDisponibile
+            ? [['Nome e cognome', [anagrafica?.nome, anagrafica?.cognome].filter(Boolean).join(' ') || '—'],
+                ['Codice fiscale', anagrafica?.codiceFiscale || null]]
+            : [['Nome, cognome e codice fiscale', null, ANAGRAFICA_NON_DISPONIBILE]];
         if (noto && !aperto) {
             voci.push(['Nato a', `${noto.luogoNascita}, ${formattaData(noto.dataNascita)}`],
                 ['Tipologia', TIPOLOGIE[noto.tipologia]], ['Contratto', CONTRATTI[noto.contratto]],
                 ['Livello', noto.livello ?? 'Nessuno'], ['Costo orario lordo', formattaEuro(noto.costoOrario)]);
         }
-        nodi.datiFissi.replaceChildren(...voci.map(([termine, valore]) => {
+        nodi.datiFissi.replaceChildren(...voci.map(([termine, valore, assente = DATO_MANCANTE]) => {
             const riga = el('div');
-            const dato = el('dd', valore ?? 'Manca: chiedi al Banco di aggiungerlo al tuo profilo.');
+            const dato = el('dd', valore ?? assente);
             if (valore == null) dato.className = 'manca';
             riga.append(el('dt', termine), dato);
             return riga;
@@ -402,7 +437,7 @@ class ModuloScheda {
 
     async invia() {
         const { nodi, modulo } = this;
-        if (this.inCorso || !modulo || nodi.campi.disabled) return;
+        if (this.inCorso || !modulo || nodi.campi.disabled || !this.inviabile) return;
         pulisciErroriForm(this.form);
         mostraEsito(nodi.esito, '');
         const { dati, errori } = this.leggiValori();
@@ -417,16 +452,23 @@ class ModuloScheda {
             ? `${SCHEDE}/${encodeURIComponent(inviata.id)}?versione=${inviata.versione}`
             : `${SCHEDE}?anno=${trimestre.anno}&trimestre=${trimestre.numero}`;
         const richiesta = this.progressivo;
+        const chiamata = conSchedaRegistrata({ method: rettifica ? 'PUT' : 'POST', body: dati });
         this.salvataggio(true);
         try {
-            const scheda = await api(indirizzo, { method: rettifica ? 'PUT' : 'POST', body: dati });
+            const scheda = await api(indirizzo, chiamata.opzioni);
             this.dopoInvio();
             if (richiesta !== this.progressivo) return;
             this.mostra({ ...modulo, inviata: scheda });
             mostraEsito(nodi.esito, rettifica ? 'Rettifica salvata.' : this.testi.inviata);
             nodi.esito.focus();
         } catch (causa) {
+            const registrata = causa instanceof ErroreHttp && causa.stato === 409 ? chiamata.registrata() : null;
+            if (registrata) this.dopoInvio();
             if (richiesta !== this.progressivo) return;
+            if (registrata) {
+                this.mostraRegistrata(modulo, registrata, rettifica ? causa : null);
+                return;
+            }
             nodi.campi.disabled = false;
             if (causa instanceof ErroreHttp && Object.keys(causa.campi).length) this.mostraErrori(causa.campi);
             mostraEsito(nodi.esito, messaggioErrore(causa, { preferisciServerSu409: true }),
@@ -438,13 +480,30 @@ class ModuloScheda {
     }
 
     /**
+     * La scheda che il server ha già registrato, arrivata con il conflitto di un invio o di una rettifica. Per un invio
+     * è quella del trimestre già ricevuta, per esempio da un altro dispositivo: si mostra come quella letta con il
+     * modulo, con il giorno in cui è arrivata. Per una rettifica è quella in vigore: si mostrano i suoi dati con il
+     * testo del conflitto, e la prossima rettifica parte dalla sua versione.
+     *
+     * @param {Error|null} conflitto l'errore della rettifica; nessuno per un invio
+     */
+    mostraRegistrata(modulo, scheda, conflitto) {
+        const { nodi } = this;
+        this.mostra({ ...modulo, inviata: scheda });
+        if (conflitto) {
+            mostraEsito(nodi.esito, messaggioErrore(conflitto, { preferisciServerSu409: true }), { errore: true });
+        } else mostraEsito(nodi.esito, `${this.testi.ricevuta} ${formattaDataOra(scheda.inviataIl)}`);
+        nodi.esito.focus();
+    }
+
+    /**
      * Durante il salvataggio i campi e il trimestre non si cambiano. L'esito vale solo per il modulo letto da
      * {@link carica} nella stessa generazione: se nel frattempo se n'è letto un altro, l'esito non lo tocca.
      */
     salvataggio(inCorso) {
         const { nodi } = this;
         this.inCorso = inCorso;
-        nodi.invia.disabled = inCorso;
+        nodi.invia.disabled = inCorso || !this.inviabile;
         if (this.modulo) this.mostraPeriodo(this.modulo.trimestre);
         if (inCorso) nodi.campi.disabled = true;
     }

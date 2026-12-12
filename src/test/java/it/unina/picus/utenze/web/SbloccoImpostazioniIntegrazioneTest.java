@@ -44,6 +44,7 @@ class SbloccoImpostazioniIntegrazioneTest {
     private static final String CONFIGURAZIONE = "/api/monitoraggio/configurazione-opt";
     private static final String REGOLE_SCHEDE = "/api/monitoraggio/configurazione-schede";
     private static final String PRIVACY = "/api/richieste/privacy";
+    private static final String LETTURA = "/api/comunicazioni/lettura";
     private static final String REGISTRO = "/api/registro/operazioni";
     private static final String PASSKEY = "/api/utenze/passkey";
 
@@ -85,10 +86,12 @@ class SbloccoImpostazioniIntegrazioneTest {
         bloccata(sessione.esegui(get(CONFIGURAZIONE)));
         bloccata(sessione.esegui(get(REGOLE_SCHEDE)));
         bloccata(sessione.esegui(get(PRIVACY)));
+        bloccata(sessione.esegui(get(LETTURA)));
         bloccata(sessione.esegui(get(REGISTRO)));
         bloccata(sessione.esegui(get(PASSKEY)));
         bloccata(sessione.modifica(put(CONFIGURAZIONE), "{\"correzioniAbilitate\": true, \"versioneRecord\": 0}"));
         bloccata(sessione.modifica(put(PRIVACY), "{\"oscuramentoAttivo\": false, \"versioneRecord\": 0}"));
+        bloccata(sessione.modifica(put(LETTURA), "{\"confermaAllApertura\": true, \"versioneRecord\": 0}"));
     }
 
     @Test
@@ -104,6 +107,7 @@ class SbloccoImpostazioniIntegrazioneTest {
         sessione.esegui(get(CONFIGURAZIONE)).andExpect(status().isOk());
         sessione.esegui(get(REGOLE_SCHEDE)).andExpect(status().isOk());
         sessione.esegui(get(PRIVACY)).andExpect(status().isOk());
+        sessione.esegui(get(LETTURA)).andExpect(status().isOk());
         sessione.esegui(get(REGISTRO)).andExpect(status().isOk());
         sessione.esegui(get(PASSKEY)).andExpect(status().isOk());
         sessione.esegui(get(SBLOCCO)).andExpect(jsonPath("$.sbloccate").value(true));

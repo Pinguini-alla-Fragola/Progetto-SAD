@@ -38,6 +38,7 @@ public final class DatiSintetici {
             "catalogo_adiacenze",
             "catalogo_comuni",
             "catalogo_misure",
+            "comunicazioni_impostazione_lettura",
             "comunicazioni_impostazioni_misurazione",
             "monitoraggio_finestre_rettifica",
             "richieste_impostazioni_privacy");
@@ -72,6 +73,8 @@ public final class DatiSintetici {
                 "update monitoraggio_finestre_rettifica set correzioni_abilitate = false, scadenza_correzioni = null,"
                         + " versione_record = 0",
                 "update richieste_impostazioni_privacy set oscuramento_attivo = true, versione_record = 0,"
+                        + " aggiornata_il = null, aggiornata_da = null",
+                "update comunicazioni_impostazione_lettura set conferma_all_apertura = true, versione_record = 0,"
                         + " aggiornata_il = null, aggiornata_da = null",
                 "update catalogo_misure set attiva = true, erogabile_a_distanza = false",
                 "update comunicazioni_impostazioni_misurazione set attiva = false, versione_record = 0,"
@@ -195,7 +198,11 @@ public final class DatiSintetici {
 
     /** Richiesta senza assegnazione né accordo, nello stato indicato. */
     public UUID richiesta(UUID titolare, long misuraId, String comune, String stato, Instant inviataIl) {
-        UUID id = UUID.randomUUID();
+        return richiesta(UUID.randomUUID(), titolare, misuraId, comune, stato, inviataIl);
+    }
+
+    /** Richiesta senza assegnazione né accordo, nello stato indicato, con l'identificativo scelto dal test. */
+    public UUID richiesta(UUID id, UUID titolare, long misuraId, String comune, String stato, Instant inviataIl) {
         jdbc.update("""
                 insert into richieste (id, titolare_id, misura_id, comune_codice, tipo_destinatario,
                                        description, inviata_il, stato)

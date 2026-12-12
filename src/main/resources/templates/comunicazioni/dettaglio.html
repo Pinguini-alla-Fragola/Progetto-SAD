@@ -30,6 +30,7 @@
             <li><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#calendar"></use></svg><time th:datetime="${comunicazione.inviataIl}" th:text="${dataInvio}">15 nov 2026, 10:00</time></li>
             <li th:if="${banco}"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#people"></use></svg><span th:text="${platea}">Gruppo di operatori · 20 persone</span></li>
             <li th:if="${banco}" data-avviso-email hidden><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#mail"></use></svg><span>Avviso anche via email</span></li>
+            <li th:if="${!banco and !allegati.isEmpty()}"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#clip"></use></svg><span th:text="${allegati.size() == 1 ? '1 allegato' : allegati.size() + ' allegati'}">2 allegati</span></li>
         </ul>
     </div>
 
@@ -46,36 +47,62 @@
         <li th:each="allegato : ${allegati}"><a th:replace="~{:: allegato(${allegato})}"></a></li>
     </ul>
 
-    <!--/* Chi l'ha ricevuta: il messaggio in un riquadro, accanto la scheda della lettura, come nella pagina di una
-        richiesta. Sul telefono la scheda scende sotto il messaggio. */-->
+    <!--/* Chi l'ha ricevuta: il messaggio come una lettera, con mittente, destinatari e allegati in schede; accanto la
+        scheda della lettura, con lo stato, l'azione e le tappe. Sul telefono la scheda scende sotto il messaggio. Se il
+        Banco ha scelto la conferma all'apertura, non c'è pulsante: lo script la chiede appena la pagina è pronta. Una
+        lettura già confermata dice come è arrivata la conferma, qualunque sia la scelta del Banco di adesso. */-->
     <div class="lettura" th:unless="${banco}">
-        <section class="lettura-messaggio" aria-labelledby="titolo-messaggio">
-            <h2 id="titolo-messaggio">Messaggio</h2>
-            <div class="testo-lungo">
+        <article class="lettera" aria-labelledby="lettera-mittente">
+            <header class="lettera-testa">
+                <span class="lettera-segno" aria-hidden="true"><svg class="icon"><use href="/img/icons.svg#building"></use></svg></span>
+                <p class="lettera-chi"><strong id="lettera-mittente">Banco</strong><span th:text="${perTe}">A te e ad altri 4 destinatari</span></p>
+            </header>
+            <div class="testo-lungo lettera-testo">
                 <p th:each="paragrafo : ${paragrafi}" th:text="${paragrafo}">Testo della comunicazione.</p>
             </div>
-            <th:block th:unless="${allegati.isEmpty()}">
-                <h3 class="lettura-allegati" id="titolo-allegati">Allegati</h3>
-                <ul class="allegati" aria-labelledby="titolo-allegati">
-                    <li th:each="allegato : ${allegati}"><a th:replace="~{:: allegato(${allegato})}"></a></li>
+            <section class="lettera-allegati" th:unless="${allegati.isEmpty()}" aria-labelledby="titolo-allegati">
+                <h2 id="titolo-allegati">Allegati <span class="conteggio-allegati" th:text="${allegati.size()}">2</span></h2>
+                <ul class="schede-allegato">
+                    <li th:each="allegato : ${allegati}">
+                        <a class="scheda-allegato" th:href="@{/api/comunicazioni/allegati/{id}(id=${allegato.id})}" th:download="${allegato.nome}">
+                            <img th:if="${allegato.immagine}" class="scheda-allegato-anteprima" th:src="@{/api/comunicazioni/allegati/{id}(id=${allegato.id})}" alt="" loading="lazy" decoding="async">
+                            <span th:unless="${allegato.immagine}" class="scheda-allegato-sigla" th:attr="data-tipo=${allegato.tipo}" th:text="${allegato.tipo}" aria-hidden="true">PDF</span>
+                            <span class="scheda-allegato-testo"><span class="sr-only">Scarica </span><span class="scheda-allegato-nome" th:text="${allegato.nome}">Calendario.pdf</span>
+                                <small th:text="|${allegato.tipo} · ${allegato.dimensione}|">PDF · 240 KB</small></span>
+                            <svg class="icon" aria-hidden="true"><use href="/img/icons.svg#download"></use></svg>
+                        </a>
+                    </li>
                 </ul>
-            </th:block>
-        </section>
-        <aside class="scheda-lettura" aria-label="Conferma di lettura" data-conferma>
-            <div th:if="${confermataIl == null}" data-da-confermare>
+            </section>
+        </article>
+        <aside class="scheda-lettura" aria-label="Conferma di lettura" data-conferma
+               th:attr="data-all-apertura=${confermaAllApertura}">
+            <div th:if="${confermataIl == null and !confermaAllApertura}" data-da-confermare>
                 <p class="scheda-lettura-stato"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#clock"></use></svg>Da confermare</p>
                 <div class="scheda-lettura-corpo">
-                    <p>Il Banco ti chiede di confermare di averla letta.</p>
+                    <p th:text="${promemoria ? 'Il Banco ti chiede di confermare di averlo letto.' : 'Il Banco ti chiede di confermare di averla letta.'}">Il Banco ti chiede di confermare di averla letta.</p>
                     <button class="btn btn-primary" type="button" data-conferma-lettura><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#check"></use></svg>Confermo la lettura</button>
+                </div>
+            </div>
+            <div th:if="${confermataIl == null and confermaAllApertura}" data-in-conferma>
+                <p class="scheda-lettura-stato"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#clock"></use></svg>Conferma della lettura</p>
+                <div class="scheda-lettura-corpo">
+                    <p th:text="${promemoria ? 'Aprendo il promemoria confermi di averlo letto.' : 'Aprendo la comunicazione confermi di averla letta.'}">Aprendo la comunicazione confermi di averla letta.</p>
+                    <button class="btn btn-primary" type="button" data-conferma-lettura hidden><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#refresh"></use></svg>Riprova</button>
                 </div>
             </div>
             <div class="scheda-lettura-fatta" th:hidden="${confermataIl == null}" tabindex="-1" data-confermata>
                 <p class="scheda-lettura-stato"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#check"></use></svg>Lettura confermata</p>
                 <div class="scheda-lettura-corpo">
-                    <p>Hai confermato la lettura il <time data-confermata-il th:text="${confermataIl}">15 nov 2026, 10:42</time>.</p>
+                    <p><span data-confermata-frase th:text="${confermaAllApertura ? 'Lettura confermata il' : 'Hai confermato la lettura il'}">Hai confermato la lettura il</span> <time data-confermata-il th:text="${confermataNellaFrase}">15 nov 2026, 10:42</time>.</p>
                 </div>
             </div>
             <p class="picus-esito" role="status" data-conferma-esito></p>
+            <ol class="lettura-tappe" aria-label="Tappe">
+                <li data-fatta><span class="lettura-tappa-nome" th:text="${promemoria ? 'Inviato dal Banco' : 'Inviata dal Banco'}">Inviata dal Banco</span><time th:datetime="${comunicazione.inviataIl}" th:text="${dataInvio}">15 nov 2026, 10:00</time></li>
+                <li th:attr="data-fatta=${confermataIl != null ? '' : null}" data-tappa-conferma><span class="lettura-tappa-nome">Lettura confermata</span><span data-tappa-quando th:text="${confermataIl != null ? confermataIl : 'Non ancora'}">Non ancora</span></li>
+            </ol>
+            <p class="scheda-lettura-nota" th:text="${confermataIl != null ? 'Il Banco vede la data della conferma.' : (confermaAllApertura ? 'Il Banco ha scelto la conferma all’apertura e ne vede la data.' : 'Il Banco vede quando confermi la lettura.')}">Il Banco vede quando confermi la lettura.</p>
         </aside>
     </div>
 
