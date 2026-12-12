@@ -16,8 +16,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -432,9 +430,11 @@ class ContatoreDisponibilitaInAttesaIntegrazioneTest {
     void ac5_ilNomeDellaSchedaNonDipendeDalColore() throws Exception {
         String pagina = paginaOpt(optA);
 
-        String testoVisibile = schedaDisponibilita(pagina)
-            .replaceAll("<span[^>]*id=\"contatore-disponibilita\"[^>]*></span>", "")
-            .replaceAll("<[^>]+>", " ").replaceAll("\\s+", " ").trim();
+        String scheda = schedaDisponibilita(pagina);
+        int inizioBadge = scheda.indexOf(tag(scheda, "contatore-disponibilita"));
+        int fineBadge = scheda.indexOf("</span>", inizioBadge) + "</span>".length();
+        String senzaBadge = scheda.substring(0, inizioBadge) + scheda.substring(fineBadge);
+        String testoVisibile = senzaBadge.replaceAll("<[^>]+>", " ").replaceAll("\\s+", " ").trim();
         assertThat(testoVisibile).as("nome della scheda").endsWith("Richieste di disponibilità");
         assertThat(pagina).as("la pagina non contiene dati delle pratiche").doesNotContain(DESCRIZIONE_RISERVATA);
     }
@@ -531,9 +531,10 @@ class ContatoreDisponibilitaInAttesaIntegrazioneTest {
 
     /** Tag di apertura dell'elemento con l'id indicato, con tutti i suoi attributi. */
     private static String tag(String pagina, String id) {
-        Matcher trovato = Pattern.compile("<[a-z]+\\s[^>]*id=\"" + Pattern.quote(id) + "\"[^>]*>").matcher(pagina);
-        assertThat(trovato.find()).as("la pagina contiene l'elemento " + id).isTrue();
-        return trovato.group();
+        int posizioneId = pagina.indexOf("id=\"" + id + "\"");
+        assertThat(posizioneId).as("la pagina contiene l'elemento " + id).isNotNegative();
+        int inizio = pagina.lastIndexOf('<', posizioneId);
+        return pagina.substring(inizio, pagina.indexOf('>', posizioneId) + 1);
     }
 
     // ------------------------------------------------------------------ verifiche ricorrenti
