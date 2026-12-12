@@ -1,7 +1,9 @@
 #!/bin/sh
 # Backup di PICUS: dump del database PostgreSQL di PICUS e di quello della Rendicontazione (se esiste) e, se il
-# servizio di stato è avviato, copia del suo storico. I due dump hanno lo stesso istante nel nome e si ripristinano
-# insieme con scripts/db/ripristina.sh.
+# servizio di stato è avviato, copia del suo storico. Il backup è un insieme: i file compaiono nella cartella solo
+# dopo che tutti sono riusciti e per ultimo arriva il manifest backup-ISTANTE.manifest, che elenca i database con
+# l'impronta SHA-256 di ogni dump (o dichiara assente quello della Rendicontazione). Senza manifest il backup non è
+# completo e scripts/db/ripristina.sh lo rifiuta.
 # Uso, dalla radice del repository e con lo stack avviato (COMPOSE_FILE indica gli override usati):
 #   scripts/db/backup.sh [cartella]
 # I backup vanno nella sottocartella privata picus/ della cartella indicata (predefinita ./backup), così una
@@ -43,55 +45,94 @@ chmod 700 "$cartella"
 # Se la cartella sta dentro il repository Git non deve mai proporre i dump.
 [ -e "$cartella/.gitignore" ] || printf '*\n' > "$cartella/.gitignore"
 
+manifest="backup-$istante.manifest"
+if [ -e "$cartella/$manifest" ]; then
+    echo "Esiste già un backup con l'istante $istante: riprova tra un secondo." >&2
+    exit 1
+fi
+
+# Tutto si prepara in una cartella temporanea: se un passo fallisce, nella cartella dei backup non compare nulla.
 temporaneo=$(mktemp -d "$cartella/.in-corso-XXXXXX")
 trap 'rm -rf "$temporaneo"' EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM HUP
 
-dump="picus-$database-$istante.dump"
-$compose exec -T picus-db pg_dump --format=custom --username=picus --dbname="$database" > "$temporaneo/$dump"
+impronta() {
+    if command -v sha256sum > /dev/null 2>&1; then
+        sha256sum "$1"
+    else
+        shasum -a 256 "$1"
+    fi | cut -d ' ' -f 1
+}
+
 # Un dump che pg_restore non sa elencare non vale come backup.
-$compose exec -T picus-db pg_restore --list < "$temporaneo/$dump" > /dev/null
-mv "$temporaneo/$dump" "$cartella/$dump"
-echo "Database $database: $cartella/$dump"
+salva() {
+    $compose exec -T picus-db pg_dump --format=custom --username=picus --dbname="$1" > "$temporaneo/$2"
+    $compose exec -T picus-db pg_restore --list < "$temporaneo/$2" > /dev/null
+}
+
+dump="picus-$database-$istante.dump"
+salva "$database" "$dump"
+voce_picus="picus $database $dump $(impronta "$temporaneo/$dump")"
 
 # Database della Rendicontazione: il nome viene dall'URL JDBC del servizio nella configurazione effettiva, altrimenti
-# è quello predefinito. Un cluster che non lo ha ancora (servizio mai avviato) non è un errore.
+# è quello predefinito. Un cluster che non lo ha ancora (servizio mai avviato) non è un errore: il manifest lo
+# dichiara assente, così il ripristino sa che il backup contiene solo PICUS.
 servizio=$($compose config picus-rendicontazione 2>/dev/null || true)
 database_servizio=$(printf '%s\n' "$servizio" \
     | sed -n 's|^ *RENDICONTAZIONE_DB_URL: *jdbc:postgresql://[^/]*/\([A-Za-z0-9_]*\).*|\1|p' | head -n 1)
 database_servizio=${database_servizio:-rendicontazione}
 esiste=$($compose exec -T picus-db psql -XAt --username=picus --dbname=postgres \
     -c "select 1 from pg_database where datname = '$database_servizio'")
+dump_servizio=
 if [ "$esiste" = 1 ]; then
     dump_servizio="rendicontazione-$database_servizio-$istante.dump"
-    $compose exec -T picus-db pg_dump --format=custom --username=picus --dbname="$database_servizio" \
-        > "$temporaneo/$dump_servizio"
-    $compose exec -T picus-db pg_restore --list < "$temporaneo/$dump_servizio" > /dev/null
-    mv "$temporaneo/$dump_servizio" "$cartella/$dump_servizio"
-    echo "Database $database_servizio della Rendicontazione: $cartella/$dump_servizio"
+    salva "$database_servizio" "$dump_servizio"
+    voce_servizio="rendicontazione $database_servizio $dump_servizio $(impronta "$temporaneo/$dump_servizio")"
 else
-    echo "Database $database_servizio della Rendicontazione assente: nessun dump."
+    voce_servizio="rendicontazione $database_servizio assente -"
 fi
 
-# Senza l'elenco dei servizi non si sa se lo storico andava copiato: il backup risulta incompleto.
+# Senza l'elenco dei servizi non si sa se lo storico andava copiato: il backup non è completo.
 if ! avviati=$($compose ps --services --status running); then
-    echo "Backup incompleto: il dump $cartella/$dump è salvo, ma Compose non ha elencato i servizi avviati e lo storico del servizio di stato non è stato copiato." >&2
+    echo "Backup non riuscito: Compose non ha elencato i servizi avviati. Nessun file salvato." >&2
     exit 1
 fi
+storico=
 if printf '%s\n' "$avviati" | grep -qx picus-stato; then
     storico="storico-stato-$istante"
     $compose cp picus-stato:/var/lib/picus-stato "$temporaneo/$storico"
     # docker cp conserva i permessi del container: si tolgono quelli di gruppo e degli altri.
     chmod -R go-rwx "$temporaneo/$storico"
-    mv "$temporaneo/$storico" "$cartella/$storico"
-    echo "Storico del servizio di stato: $cartella/$storico"
 fi
+
+# Il manifest si scrive per ultimo e compare con un rename atomico: chi lo trova trova anche tutti i file elencati.
+{
+    echo "# Backup di PICUS scritto da scripts/db/backup.sh: componente, database, file, SHA-256."
+    echo "formato 1"
+    echo "istante $istante"
+    echo "$voce_picus"
+    echo "$voce_servizio"
+    [ -z "$storico" ] || echo "storico-stato - $storico -"
+} > "$temporaneo/$manifest"
+mv "$temporaneo/$dump" "$cartella/$dump"
+[ -z "$dump_servizio" ] || mv "$temporaneo/$dump_servizio" "$cartella/$dump_servizio"
+[ -z "$storico" ] || mv "$temporaneo/$storico" "$cartella/$storico"
+mv "$temporaneo/$manifest" "$cartella/$manifest"
+
+echo "Database $database: $cartella/$dump"
+if [ -n "$dump_servizio" ]; then
+    echo "Database $database_servizio della Rendicontazione: $cartella/$dump_servizio"
+else
+    echo "Database $database_servizio della Rendicontazione assente: nessun dump, dichiarato nel manifest."
+fi
+[ -z "$storico" ] || echo "Storico del servizio di stato: $cartella/$storico"
+echo "Manifest: $cartella/$manifest"
 
 # Resti di un backup interrotto in modo brusco (kill -9, spegnimento).
 find "$cartella" -maxdepth 1 -name '.in-corso-*' -mtime +0 -exec rm -rf {} +
 
 if [ "$giorni" -gt 0 ]; then
     find "$cartella" -maxdepth 1 \( -name 'picus-*.dump' -o -name 'rendicontazione-*.dump' \
-        -o -name 'storico-stato-*' \) -mtime "+$giorni" -exec rm -rf {} +
+        -o -name 'storico-stato-*' -o -name 'backup-*.manifest' \) -mtime "+$giorni" -exec rm -rf {} +
 fi

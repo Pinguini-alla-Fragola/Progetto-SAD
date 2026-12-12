@@ -55,7 +55,14 @@ Rendicontazione (il nome viene da `RENDICONTAZIONE_DB_URL` di
 `picus-rendicontazione`, altrimenti `rendicontazione`) lo salva nello stesso
 modo con lo stesso istante, per esempio
 `rendicontazione-rendicontazione-AAAAMMGGThhmmssZ.dump`. Se `picus-stato` è
-avviato copia anche il suo storico. Scrive solo nella sottocartella `picus/` della cartella indicata,
+avviato copia anche il suo storico. Il backup è un insieme: dump e storico si
+preparano in una cartella temporanea e compaiono in `picus/` solo quando tutti
+sono riusciti; per ultimo, con un rename atomico, arriva il manifest
+`backup-AAAAMMGGThhmmssZ.manifest`, che elenca i database con nome del file e
+impronta SHA-256 del dump, oppure dichiara assente quello della
+Rendicontazione se il cluster non lo ha ancora. Se un `pg_dump` fallisce lo
+script esce con errore e in `picus/` non compare nulla di quel backup. Scrive
+solo nella sottocartella `picus/` della cartella indicata,
 che lascia com'è anche se è condivisa con altri servizi: `picus/` e i suoi file
 sono leggibili solo dall'utente che esegue lo script, il lavoro in corso sta in
 una cartella temporanea che sparisce anche se lo script si interrompe, e
@@ -80,14 +87,26 @@ anche subito prima di ogni aggiornamento di PICUS, in particolare quelli con le
 **Ripristino insieme dei due database.** Con webapp e servizio fermi,
 `scripts/db/ripristina.sh` sostituisce entrambi i database con i dump dello
 stesso istante, ognuno in una sola transazione, e chiede di scrivere
-`RIPRISTINA` prima di cambiare qualcosa. Gli oggetti del database della
-Rendicontazione restano del ruolo `rendicontazione`. Un backup fatto prima del
-servizio ripristina solo PICUS:
+`RIPRISTINA` prima di cambiare qualcosa. Prima di toccare il primo database
+controlla l'insieme: il manifest deve esserci, ogni dump elencato deve esistere
+con la stessa impronta ed essere leggibile da `pg_restore --list`, e nessun
+altro dump può avere lo stesso istante. Se il manifest dichiara assente la
+Rendicontazione ripristina solo PICUS. Gli oggetti del database della
+Rendicontazione restano del ruolo `rendicontazione`.
 
 ```console
 docker compose stop picus-webapp picus-rendicontazione
 sh scripts/db/ripristina.sh AAAAMMGGThhmmssZ /percorso/dei/backup
 docker compose up -d
+```
+
+Un backup senza manifest è incompleto (un `pg_dump` non riuscito o uno script
+interrotto) oppure è stato fatto prima della Rendicontazione: lo script lo
+rifiuta. Solo nel secondo caso, e se con lo stesso istante non c'è un dump della
+Rendicontazione, `--solo-picus` ripristina il solo database di PICUS:
+
+```console
+sh scripts/db/ripristina.sh --solo-picus AAAAMMGGThhmmssZ /percorso/dei/backup
 ```
 
 Su un database della Rendicontazione assente lo script si ferma: si crea con
