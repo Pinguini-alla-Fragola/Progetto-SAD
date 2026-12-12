@@ -1,6 +1,7 @@
 package it.unina.picus.utenze.interno.persistenza;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
 
 import java.time.Duration;
 import java.util.UUID;
@@ -103,8 +104,11 @@ class AccountAggiornatoSulBrokerTest {
         assertThat(busta.get("dati").get("accountId").asString()).isEqualTo(operatore.toString());
         assertThat(busta.get("dati").get("stato").asString()).isEqualTo("REVOCATO");
         assertThat(messaggio.getMessageProperties().getMessageId()).isEqualTo(busta.get("id").asString());
-        assertThat(jdbc.queryForObject("select count(*) from outbox_eventi where inviato_il is null", Long.class))
-                .isZero();
+        // Il relay segna l'evento come inviato dopo la conferma del broker: il messaggio può arrivare alla coda
+        // prima di quell'aggiornamento.
+        await().atMost(Duration.ofSeconds(10)).untilAsserted(() -> assertThat(
+                jdbc.queryForObject("select count(*) from outbox_eventi where inviato_il is null", Long.class))
+                .isZero());
     }
 
     private static RabbitMQContainer avvia() {
