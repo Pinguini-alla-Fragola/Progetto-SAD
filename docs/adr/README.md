@@ -1,6 +1,6 @@
 # Registro delle decisioni
 
-Le ADR 001–003 e 011 sono accettate. Per il servizio di Rendicontazione, la [ADR-014](ADR-014-rendicontazione-servizio-separato.md) descrive il gateway HTTP e gli eventi RabbitMQ. Il riepilogo gRPC, indicato come ADR-012 nella versione 0.13 del PDF, è conservato qui come [ADR-019](ADR-019-riepilogo-trimestrale-grpc.md).
+Le ADR 001–003 e 011 sono accettate. Per il servizio di Rendicontazione, la [ADR-014](ADR-014-rendicontazione-servizio-separato.md) descrive il gateway HTTP e gli eventi RabbitMQ. Il riepilogo gRPC, indicato come ADR-012 nella versione 0.13 del PDF, è registrato come [ADR-019](ADR-019-riepilogo-trimestrale-grpc.md) anche nella [versione 0.14 del documento di progetto](../Documentazione_SAD_2026.pdf).
 
 | ADR | Decisione | Stato |
 | --- | --- | --- |
