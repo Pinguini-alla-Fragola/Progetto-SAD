@@ -58,9 +58,12 @@ file e impronta SHA-256 del dump, oppure dichiara assente quello della
 Rendicontazione. La cartella si prepara accanto con il nome nascosto
 `.in-corso-AAAAMMGGThhmmssZ`, creato prima del primo dump e solo se non esiste
 già, e si pubblica con un solo rename sullo stesso file system: o compare
-intera o non compare. Così due backup lanciati nello stesso secondo non
-lavorano mai insieme: il secondo si ferma prima di qualsiasi dump e chiede di
-riprovare. Se un `pg_dump` fallisce lo script esce con
+intera o non compare. Prima di crearla lo script riserva l'istante con il file
+`.riserva-AAAAMMGGThhmmssZ`, creato in modo esclusivo dalla shell (noclobber) e
+tolto solo all'uscita, dopo la pubblicazione: non basta `mkdir`, che con i
+coreutils in Rust di Ubuntu 26.04 può riuscire per due processi insieme. Così
+due backup lanciati nello stesso secondo non lavorano mai insieme: il secondo
+si ferma prima di qualsiasi dump e chiede di riprovare. Se un `pg_dump` fallisce lo script esce con
 errore e non pubblica nulla. Scrive solo nella sottocartella `picus/` della
 cartella indicata,
 che lascia com'è anche se è condivisa con altri servizi: `picus/` e i suoi file
