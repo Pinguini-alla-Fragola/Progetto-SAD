@@ -66,8 +66,10 @@ class PaginaManutenzioneTest(unittest.TestCase):
 
 
 # Lo script della pagina gira in Node con documento, fetch, location e timer finti. Ogni passo fa partire un controllo
-# (dal timer, dal ritorno in primo piano o da «Riprova ora») e consuma la risposta successiva; "rete" è una fetch
-# che fallisce. Restituisce, dopo ogni passo, le ricariche fatte, le richieste partite e il testo dello stato.
+# (dal timer, dal ritorno in primo piano o da «Riprova ora») oppure fa scadere l'attesa della richiesta in corso
+# ("scadenza"). Le risposte si consumano nell'ordine delle richieste: "rete" è una fetch che fallisce, "sospesa" una
+# richiesta che non risponde finché non viene annullata. Dopo ogni passo restituisce le ricariche fatte, le richieste
+# partite, quante erano aperte insieme al massimo e il testo dello stato.
 SIMULAZIONE = r"""
 const { script, passi } = JSON.parse(require("fs").readFileSync(0, "utf8"));
 const nodo = () => ({ textContent: "", ascolti: {}, addEventListener(tipo, f) { this.ascolti[tipo] = f; } });
@@ -80,29 +82,48 @@ const documento = Object.assign(nodo(), {
 let ricariche = 0;
 const posizione = { href: "https://demo.test/banco/coda", reload: () => { ricariche += 1; } };
 const richieste = [];
-const risposte = passi.map(passo => passo.risposta);
-const prendi = async (url, opzioni) => {
-    richieste.push({ url, ...opzioni });
+let aperte = 0;
+let maxAperte = 0;
+const risposte = passi.filter(passo => "risposta" in passo).map(passo => passo.risposta);
+const prendi = (url, opzioni) => {
+    const { signal, ...resto } = opzioni;
+    richieste.push({ url, ...resto });
+    aperte += 1;
+    maxAperte = Math.max(maxAperte, aperte);
     const risposta = risposte.shift();
-    if (risposta === "rete") throw new TypeError("Failed to fetch");
-    return { status: risposta.status, type: risposta.type ?? "basic" };
+    return new Promise((risolvi, rifiuta) => {
+        const chiudi = esito => { aperte -= 1; esito(); };
+        if (risposta === "sospesa") {
+            signal?.addEventListener("abort", () => chiudi(() => rifiuta(new DOMException("annullata", "AbortError"))));
+        } else if (risposta === "rete") {
+            chiudi(() => rifiuta(new TypeError("Failed to fetch")));
+        } else {
+            chiudi(() => risolvi({ status: risposta.status, type: risposta.type ?? "basic" }));
+        }
+    });
 };
 let timer;
-new Function("document", "location", "fetch", "setInterval", script)(
-    documento, posizione, prendi, (f, ms) => { timer = { f, ms }; });
+const scadenze = new Map();
+let prossima = 0;
+const attese = [];
+const aspetta = (f, ms) => { prossima += 1; scadenze.set(prossima, f); attese.push(ms); return prossima; };
+const smetti = id => { scadenze.delete(id); };
+new Function("document", "location", "fetch", "setInterval", "setTimeout", "clearTimeout", script)(
+    documento, posizione, prendi, (f, ms) => { timer = { f, ms }; }, aspetta, smetti);
 const avvia = {
     timer: () => timer.f(),
     "primo-piano": () => documento.ascolti.visibilitychange(),
-    riprova: () => riprova.ascolti.click()
+    riprova: () => riprova.ascolti.click(),
+    scadenza: () => { for (const [id, f] of [...scadenze]) { scadenze.delete(id); f(); } }
 };
 (async () => {
     const esiti = [{ ricariche, richieste: 0, stato: stato.textContent, ogni: timer.ms }];
     for (const passo of passi) {
         avvia[passo.via]();
         await new Promise(fatto => setTimeout(fatto, 0));
-        esiti.push({ ricariche, richieste: richieste.length, stato: stato.textContent });
+        esiti.push({ ricariche, richieste: richieste.length, aperte, stato: stato.textContent });
     }
-    process.stdout.write(JSON.stringify({ esiti, richieste }));
+    process.stdout.write(JSON.stringify({ esiti, richieste, maxAperte, attese, scadenzeRimaste: scadenze.size }));
 })();
 """
 
@@ -161,6 +182,25 @@ class ControlloDellaPaginaTest(unittest.TestCase):
         self.assertEqual([esito["ricariche"] for esito in esiti], [0, 0, 0, 0, 1])
         self.assertEqual(esiti[2]["stato"], "Connessione assente: riprovo tra poco.")
         self.assertEqual(esiti[4]["richieste"], 4)
+
+    def test_una_richiesta_senza_risposta_scade_e_non_blocca_i_controlli_dopo(self):
+        simulazione = self.simula({"via": "timer", "risposta": "sospesa"},
+                                  {"via": "riprova"},
+                                  {"via": "primo-piano"},
+                                  {"via": "scadenza"},
+                                  {"via": "riprova", "risposta": {"status": 200}})
+        esiti = simulazione["esiti"]
+
+        # Mentre la prima aspetta, né «Riprova ora» né il ritorno in primo piano ne aprono un'altra.
+        self.assertEqual([esito["richieste"] for esito in esiti[1:4]], [1, 1, 1])
+        self.assertEqual(esiti[4]["aperte"], 0, "scaduta l'attesa la richiesta è annullata")
+        self.assertEqual(esiti[4]["stato"], "PICUS non risponde ancora: riprovo tra poco.")
+        self.assertEqual([esito["ricariche"] for esito in esiti], [0, 0, 0, 0, 0, 1])
+        self.assertEqual(simulazione["maxAperte"], 1, "mai due richieste aperte insieme")
+        self.assertEqual(esiti[5]["richieste"], 2)
+        # L'attesa massima scade prima del controllo successivo, che parte ogni 15 secondi.
+        self.assertTrue(all(ms < esiti[0]["ogni"] for ms in simulazione["attese"]), simulazione["attese"])
+        self.assertEqual(simulazione["scadenzeRimaste"], 0, "ogni attesa finita è tolta")
 
 if __name__ == "__main__":
     unittest.main()
