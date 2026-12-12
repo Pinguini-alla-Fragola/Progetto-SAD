@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -147,14 +148,26 @@ public class VerificaCompletezza {
         }
     }
 
-    /** Riprova ogni minuto i trimestri rimasti in attesa, per esempio dopo un guasto di Utenze. */
+    /**
+     * Ogni minuto verifica i trimestri rimasti in attesa, per esempio dopo un guasto di Utenze, e quelli che non sono
+     * mai stati verificati, come al primo avvio del servizio: i compilabili e quelli con schede degli operatori.
+     */
     @Scheduled(fixedDelayString = "${rendicontazione.completezza.intervallo:60s}",
             initialDelayString = "${rendicontazione.completezza.intervallo:60s}")
-    public void riprovaInAttesa() {
-        List<Trimestre> inAttesa = transazione.execute(stato -> completezze.inAttesa());
-        if (inAttesa != null && !inAttesa.isEmpty()) {
-            verifica(inAttesa);
+    public void verificaInSospeso() {
+        List<Trimestre> inSospeso = transazione.execute(stato -> inSospeso());
+        if (inSospeso != null && !inSospeso.isEmpty()) {
+            verifica(inSospeso);
         }
+    }
+
+    private List<Trimestre> inSospeso() {
+        Set<Trimestre> registrati = Set.copyOf(completezze.registrati());
+        Set<Trimestre> trimestri = new TreeSet<>(completezze.inAttesa());
+        Stream.concat(compilabili().stream(), archivio.trimestriConSchede(TipoScheda.OPERATORE).stream())
+                .filter(trimestre -> !registrati.contains(trimestre))
+                .forEach(trimestri::add);
+        return List.copyOf(trimestri);
     }
 
     private void verificaDopoIlCommit(List<Trimestre> trimestri) {
