@@ -13,8 +13,9 @@ ci:
           - 'mvnw.cmd'
           - 'Dockerfile'
           - 'docker-compose*.yml'
-          - 'scripts/demo/vps/{deploy.py,deploy-ssh,compose,compose*.yml,Caddyfile}'
-          - 'scripts/demo/vps/{prepara-ruoli.py,rollback-webapp.py}'
+          - 'scripts/demo/vps/{deploy-ssh,compose,compose*.yml,Caddyfile}'
+          # Gli script di esercizio ricevono ci. I test hanno la propria regola.
+          - 'scripts/demo/vps/**/!(test_*|__init__).py'
           - 'scripts/demo/vps/**/{Dockerfile,*.sh,*.jq,*.nft,*.regexp,*.cf,*.conf}'
           - 'scripts/demo/**/*.openrc'
           - 'scripts/demo/invites/Caddyfile.routes'

@@ -20,16 +20,18 @@ concurrency:
 
 # I test Java girano divisi in PARTI job paralleli (matrice di «test»). Per cambiarne il numero vanno
 # aggiornati insieme PARTI e la matrice. Solo main pubblica in automatico il report JaCoCo.
-# L'avvio manuale sulla demo permette la prima analisi dopo l'allineamento da main.
+# Abilitare Sonar sulla demo solo dopo aver configurato il piano e il ramo (vedi SETUP.md).
 env:
   PARTI: 3
   COVERAGE: ${{ github.ref == 'refs/heads/main' || (github.event_name == 'workflow_dispatch' && inputs.coverage) }}
   SONAR_ANALYSIS: >-
-    ${{ github.event_name == 'push' ||
-        (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/ops/demo-vps') ||
-        (github.event_name == 'pull_request' &&
-         (github.base_ref == 'main' || github.base_ref == 'ops/demo-vps') &&
-         github.event.pull_request.head.repo.full_name == github.repository) }}
+    ${{ (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
+        (github.event_name == 'pull_request' && github.base_ref == 'main' &&
+         github.event.pull_request.head.repo.full_name == github.repository) ||
+        (vars.SONAR_OPS_DEMO_VPS == 'true' &&
+         ((github.event_name != 'pull_request' && github.ref == 'refs/heads/ops/demo-vps') ||
+          (github.event_name == 'pull_request' && github.base_ref == 'ops/demo-vps' &&
+           github.event.pull_request.head.repo.full_name == github.repository))) }}
 
 jobs:
   prepara:
@@ -541,6 +543,8 @@ jobs:
           if [[ -n "$demo" ]]; then
             # Sonar esclude automaticamente dai sorgenti i file inclusi come test.
             echo 'sonar.test.inclusions=src/test/java/**,rendicontazione/src/test/java/**,scripts/demo/**/test_*.py' >> "$PROPRIETA"
+            # I report attuali non misurano la demo. Mantieni l'analisi statica degli script.
+            echo 'sonar.coverage.exclusions=scripts/demo/**' >> "$PROPRIETA"
           fi
 
       - name: Autenticati a SonarQube Cloud
