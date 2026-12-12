@@ -62,9 +62,10 @@ export function installaDocumento(t, { pannelloNascosto = false } = {}) {
 /**
  * fetch finto che si comporta come il server. Avvisi e contatti si possono cambiare fra una lettura e l'altra
  * ({@code server.avvisi}, {@code server.contatti}); un contatto assente è uno che il server omette perché di altri.
- * {@code server.risposte} registra i POST delle risposte, {@code server.letture} le letture in blocco. {@code risposta}
- * sostituisce l'esito del POST; {@code attendi} trattiene la risposta di una lettura in blocco già fatta: il server
- * l'ha letta prima, arriva dopo.
+ * {@code server.risposte} registra i POST delle risposte, {@code server.letture} gli id di ogni lettura in blocco come
+ * li ha inviati la pagina, ripetizioni comprese; la risposta, come quella reale, contiene ogni contatto una volta.
+ * {@code risposta} sostituisce l'esito del POST; {@code attendi} trattiene la risposta di una lettura in blocco già
+ * fatta: il server l'ha letta prima, arriva dopo, con i dati di allora.
  */
 export function serverFinto(t, { avvisi, contatti, risposta, attendi = () => {} }) {
     const server = {
@@ -80,9 +81,11 @@ export function serverFinto(t, { avvisi, contatti, risposta, attendi = () => {} 
         if (url.startsWith('/api/contatti-disponibilita?ids=')) {
             const ids = decodeURIComponent(url.split('?ids=')[1]).split(',');
             server.letture.push(ids);
-            const letti = ids.map(id => server.contatti.get(id)).filter(Boolean);
+            // Come ConsultazioneInBlocco: ogni contatto una volta, nell'ordine della richiesta. Il corpo si fissa
+            // qui, prima dell'attesa: una risposta trattenuta porta i dati letti allora, non quelli cambiati dopo.
+            const letta = Response.json([...new Set(ids)].map(id => server.contatti.get(id)).filter(Boolean));
             await attendi();
-            return Response.json(letti);
+            return letta;
         }
         const trovato = url.match(/^\/api\/contatti-disponibilita\/([^/]+)\/risposta$/);
         if (trovato) {
