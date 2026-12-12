@@ -122,7 +122,6 @@
         </div>
     </section>
 </main>
-<footer th:replace="~{fragments/layout :: footer}"></footer>
 <!--/* Un allegato del Banco: apre l'anteprima dentro PICUS, da cui si scarica. Senza script resta lo scaricamento. */-->
 <th:block th:if="${false}">
     <a th:fragment="allegato(allegato)" class="allegato" th:href="@{/api/comunicazioni/allegati/{id}(id=${allegato.id})}" th:download="${allegato.nome}"

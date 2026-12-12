@@ -36,6 +36,16 @@
     </th:block>
     </th:block>
     <div class="area-nav-brand" aria-hidden="true"><strong>PICUS</strong><p>Coordinare le risorse.<br> Accompagnare le persone.</p></div>
+    <!--/* Firma di chi ha disegnato PICUS, in fondo al menu: nel browser e nell'app per computer. Nell'app per iPhone e
+        Android non c'è (shared/AppTelefono). Non è una sezione: gli script del menu leggono solo le altre voci. */-->
+    <th:block th:unless="${appTelefono}">
+    <span class="area-nav-separatore" aria-hidden="true"></span>
+    <a class="area-nav-firma" href="https://strawberrypenguin.it" target="_blank" rel="noopener noreferrer">
+        <span class="area-nav-firma-logo"><img src="/img/strawberry-penguin.svg" width="26" height="26" alt=""></span>
+        <span>Designed by <strong>PinguiniAllaFragola</strong></span>
+        <span class="sr-only"> (si apre in una nuova scheda)</span>
+    </a>
+    </th:block>
 </th:block>
 
 <!--/* Barra delle sezioni in basso, solo nell'app per telefono, al posto del menu laterale (shared/AppTelefono,
@@ -91,14 +101,5 @@
 
 <!--/* Esito di un modulo letto dagli script tramite id="esito"; focalizzabile quando lo script vi sposta il focus. */-->
 <p th:fragment="esito(focalizzabile)" id="esito" class="picus-esito" role="status" th:attr="tabindex=${focalizzabile ? '-1' : null}"></p>
-<footer th:fragment="footer" class="picus-footer">
-    <div class="footer-inner">
-        <a href="https://strawberrypenguin.it" target="_blank" rel="noopener noreferrer">
-            <img src="/img/strawberry-penguin.svg" class="team-logo" width="40" height="40" alt="">
-            <span>Designed by <strong>PinguiniAllaFragola</strong></span>
-            <span class="sr-only"> (si apre in una nuova scheda)</span>
-        </a>
-    </div>
-</footer>
 </body>
 </html>
