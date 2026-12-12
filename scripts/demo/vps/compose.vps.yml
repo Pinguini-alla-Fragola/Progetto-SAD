@@ -13,6 +13,9 @@ services:
       PICUS_HEALTH_DATABASE: ${PICUS_VPS_DB_NAME:-picus}
     healthcheck:
       test: ["CMD-SHELL", "psql -X -w -v ON_ERROR_STOP=1 -U \"$$POSTGRES_USER\" -d \"$$PICUS_HEALTH_DATABASE\" -Atqc 'SELECT 1' > /dev/null"]
+    # La demo usa il database PICUS. Lo script di init del database separato serve solo allo stack completo.
+    volumes: !override
+      - picus-dati:/var/lib/postgresql/data
     logging: *demo-logging
 
   picus-webapp:
@@ -34,6 +37,8 @@ services:
       PICUS_DB_USER: picus_runtime
       PICUS_DB_PASSWORD: ${PICUS_VPS_APP_PASSWORD:?Esegui prepara-ruoli.py}
       SPRING_FLYWAY_ENABLED: "false"
+      PICUS_RENDICONTAZIONE_REMOTA: "false"
+      PICUS_BROKER_URL: ""
       PICUS_MAIL_HOST: picus-smtp
       PICUS_MAIL_PORT: "25"
       PICUS_MAIL_FROM: noreply@mail.picus.strawberrypenguin.it
@@ -50,6 +55,12 @@ services:
       - default
       - mail
       - localizzazione
+
+  picus-rendicontazione:
+    profiles: [rendicontazione-remota]
+
+  picus-broker:
+    profiles: [rendicontazione-remota]
 
   # Eseguire il job per il DB selezionato prima di attivare la webapp di una release.
   picus-migrazioni:

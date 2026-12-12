@@ -189,6 +189,8 @@ Per usare un'altra istanza Photon imposta `PICUS_LOCALIZZAZIONE_URL` in `/opt/pi
 
 Il controllo di salute del container apre una connessione al database selezionato da `PICUS_VPS_DB_NAME` ed esegue una lettura SQL. La webapp usa il ruolo `picus_runtime`. Il job di migrazione usa `picus_migrator` e prepara anche i registri degli account di prova. Il wrapper VPS applica il profilo demo dall’overlay del server. Conserva `runtime.env` con permessi 0600 e insieme ai materiali riservati di recupero. Per proteggere le impostazioni del Banco, imposta in quel file una password separata in `PICUS_IMPOSTAZIONI_PASSWORD`.
 
+La demo usa la rendicontazione locale di PICUS. Il file Compose base richiede `RENDICONTAZIONE_DB_PASSWORD` e `PICUS_BROKER_PASSWORD` anche per convalidare l'overlay del VPS. Su un VPS nuovo genera due valori distinti con `openssl rand -hex 32` e salvali in `/opt/picus-demo/runtime.env`. I servizi separati sono esclusi dall'avvio ordinario della demo.
+
 Prepara le due immagini della release candidata e collauda prima il rilascio su una copia. Durante l'attivazione, con il database corrente già in esecuzione e un backup verificato, prepara i ruoli **prima** di validare la nuova configurazione Compose. Il nome passato al programma deve coincidere con il database scelto per l'applicazione. Esegui quindi il job della release candidata e verifica l'esito prima di avviare la webapp.
 
 ```sh
