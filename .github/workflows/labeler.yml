@@ -1,6 +1,7 @@
 name: Etichette delle pull request
 
 on:
+  # Tutte le basi, incluse main e ops/demo-vps. Il job esclude i fork.
   pull_request:
     types: [opened, reopened, synchronize]
 
@@ -19,7 +20,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      # La configurazione è letta dalla base fidata via API. Il job non fa checkout.
+      # L'azione legge la configurazione via API allo SHA dell'evento, senza checkout.
       - uses: actions/labeler@bf12e9b00b37c5c0ca2b87b79b2daf7891dbda13 # v7.0.0
         with:
           sync-labels: false
