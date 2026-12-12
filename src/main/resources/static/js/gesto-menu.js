@@ -29,6 +29,19 @@ export function sezioniInBasso(radice = globalThis.document) {
         && globalThis.matchMedia?.(SCHERMO_TELEFONO).matches === true;
 }
 
+/**
+ * Chiama `chiudi` quando, ruotando il telefono o restringendo la finestra, le sezioni passano nella barra in basso:
+ * lì il menu laterale non si vede e, se restasse aperto, terrebbe bloccato lo scorrimento della pagina.
+ *
+ * @param {() => void} chiudi chiude il menu laterale
+ * @param {ParentNode} [radice] pagina da guardare
+ */
+export function chiudiPassandoAllaBarra(chiudi, radice = globalThis.document) {
+    globalThis.matchMedia?.(SCHERMO_TELEFONO).addEventListener?.('change', () => {
+        if (sezioniInBasso(radice)) chiudi();
+    });
+}
+
 /** Un tocco su un elenco già scorso verso destra lo riporta indietro, invece di aprire il menu. */
 function scorreInOrizzontale(elemento) {
     for (let nodo = elemento; nodo; nodo = nodo.parentElement) {
