@@ -122,18 +122,23 @@ class ArchivioAvvisiOperativiJpa implements ArchivioAvvisi, ArchivioNotifiche, A
         }
     }
 
-    /** Senza un bersaglio esplicito il conflitto vale per ogni indice unico: rifiuto, accordo e annullamento. */
+    /**
+     * Senza un bersaglio esplicito il conflitto vale per ogni indice unico: rifiuto, accordo e annullamento. Proposte,
+     * assensi e accordi conservano la data dell'appuntamento, che l'avviso sul telefono mostra.
+     */
     private void registraSullaPratica(TipoAvviso tipo, RiferimentoPratica pratica, UUID destinatarioId,
             Instant istante) {
         entityManager.createNativeQuery("""
                 insert into comunicazioni_avvisi_operativi
-                    (id, richiesta_id, destinatario_id, tipo, registrato_il, nome_misura, comune_codice)
-                values (:id, :richiesta, :destinatario, :tipo, :istante, :misura, :comune)
+                    (id, richiesta_id, destinatario_id, tipo, registrato_il, nome_misura, comune_codice,
+                     appuntamento_il)
+                values (:id, :richiesta, :destinatario, :tipo, :istante, :misura, :comune, :appuntamento)
                 on conflict do nothing
                 """).setParameter("id", UUID.randomUUID()).setParameter("richiesta", pratica.richiestaId())
                 .setParameter("destinatario", destinatarioId).setParameter("tipo", tipo.name())
                 .setParameter("istante", istante).setParameter("misura", pratica.nomeMisura())
-                .setParameter("comune", pratica.comuneCodice()).executeUpdate();
+                .setParameter("comune", pratica.comuneCodice())
+                .setParameter("appuntamento", pratica.appuntamentoIl()).executeUpdate();
     }
 
     @Override

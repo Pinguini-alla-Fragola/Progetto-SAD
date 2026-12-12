@@ -55,7 +55,14 @@ Rendicontazione (il nome viene da `RENDICONTAZIONE_DB_URL` di
 `picus-rendicontazione`, altrimenti `rendicontazione`) lo salva nello stesso
 modo con lo stesso istante, per esempio
 `rendicontazione-rendicontazione-AAAAMMGGThhmmssZ.dump`. Se `picus-stato` è
-avviato copia anche il suo storico. Scrive solo nella sottocartella `picus/` della cartella indicata,
+avviato copia anche il suo storico. Il backup è un insieme: dump e storico si
+preparano in una cartella temporanea e compaiono in `picus/` solo quando tutti
+sono riusciti; per ultimo, con un rename atomico, arriva il manifest
+`backup-AAAAMMGGThhmmssZ.manifest`, che elenca i database con nome del file e
+impronta SHA-256 del dump, oppure dichiara assente quello della
+Rendicontazione se il cluster non lo ha ancora. Se un `pg_dump` fallisce lo
+script esce con errore e in `picus/` non compare nulla di quel backup. Scrive
+solo nella sottocartella `picus/` della cartella indicata,
 che lascia com'è anche se è condivisa con altri servizi: `picus/` e i suoi file
 sono leggibili solo dall'utente che esegue lo script, il lavoro in corso sta in
 una cartella temporanea che sparisce anche se lo script si interrompe, e
@@ -80,14 +87,26 @@ anche subito prima di ogni aggiornamento di PICUS, in particolare quelli con le
 **Ripristino insieme dei due database.** Con webapp e servizio fermi,
 `scripts/db/ripristina.sh` sostituisce entrambi i database con i dump dello
 stesso istante, ognuno in una sola transazione, e chiede di scrivere
-`RIPRISTINA` prima di cambiare qualcosa. Gli oggetti del database della
-Rendicontazione restano del ruolo `rendicontazione`. Un backup fatto prima del
-servizio ripristina solo PICUS:
+`RIPRISTINA` prima di cambiare qualcosa. Prima di toccare il primo database
+controlla l'insieme: il manifest deve esserci, ogni dump elencato deve esistere
+con la stessa impronta ed essere leggibile da `pg_restore --list`, e nessun
+altro dump può avere lo stesso istante. Se il manifest dichiara assente la
+Rendicontazione ripristina solo PICUS. Gli oggetti del database della
+Rendicontazione restano del ruolo `rendicontazione`.
 
 ```console
 docker compose stop picus-webapp picus-rendicontazione
 sh scripts/db/ripristina.sh AAAAMMGGThhmmssZ /percorso/dei/backup
 docker compose up -d
+```
+
+Un backup senza manifest è incompleto (un `pg_dump` non riuscito o uno script
+interrotto) oppure è stato fatto prima della Rendicontazione: lo script lo
+rifiuta. Solo nel secondo caso, e se con lo stesso istante non c'è un dump della
+Rendicontazione, `--solo-picus` ripristina il solo database di PICUS:
+
+```console
+sh scripts/db/ripristina.sh --solo-picus AAAAMMGGThhmmssZ /percorso/dei/backup
 ```
 
 Su un database della Rendicontazione assente lo script si ferma: si crea con
@@ -275,8 +294,35 @@ chiude la chiave di idempotenza: nessun tentativo con la stessa chiave,
 nemmeno uno già in corso, può più creare la richiesta, quindi si riprova con
 una chiave nuova. Se la chiave appartiene già a una richiesta registrata in un
 tentativo precedente, il codice resta `SERVICE_UNAVAILABLE`. Il log di
-`picus-webapp` riporta solo il motivo, mai la descrizione. Le richieste senza
-descrizione non interrogano il servizio.
+`picus-webapp` riporta solo la causa del rifiuto («Testo non oscurato,
+salvataggio rifiutato: …»), mai il testo. Le richieste senza descrizione non
+interrogano il servizio.
+
+Lo stesso oscuramento vale per il motivo con cui il Banco, la OPT titolare o
+l'erogatore assegnato annullano una richiesta
+(`POST /api/richieste/{id}/annullamento`): il motivo salvato, quello del
+dettaglio e quello degli avvisi di annullamento hanno i segnaposto, e il
+limite di 500 caratteri vale per il testo scritto. Un annullamento senza
+motivo, o ripetuto su una richiesta già annullata, non interroga il servizio.
+Se il servizio non risponde la richiesta non si annulla e PICUS risponde `503`
+con codice `MOTIVO_NON_REGISTRABILE`; dove il motivo è facoltativo il dialog
+propone di annullare senza. Con l'oscuramento disattivato il motivo si salva
+come scritto, ma resta rifiutato (`400`) se contiene email, telefoni, codici
+fiscali o IBAN. Se il Banco riattiva l'oscuramento mentre un annullamento sta
+per salvarne il motivo in chiaro, PICUS lo oscura prima di salvarlo.
+
+Allo stesso modo si oscurano le preferenze organizzative che il Banco o
+l'erogatore assegnato scrivono in una proposta di appuntamento
+(`POST /api/richieste/{id}/proposte`): le preferenze salvate e quelle della
+pagina della richiesta hanno i segnaposto, e il limite di 500 caratteri vale
+per il testo scritto (la colonna `preferenze` è `text` dalla V82). Accesso,
+stato della trattativa e campi si controllano prima di interrogare il
+servizio; una proposta senza preferenze non lo interroga. Se il servizio non
+risponde la proposta non si registra e PICUS risponde `503` con codice
+`PREFERENZE_NON_REGISTRABILI`; la pagina propone di inviarla senza
+preferenze. Con l'oscuramento disattivato le preferenze si salvano come
+scritte, ma restano rifiutate (`400`) se contengono email, telefoni, codici
+fiscali o IBAN, e una riattivazione durante l'invio le fa oscurare.
 
 Due descrizioni diverse possono dare lo stesso testo oscurato. Per riconoscere
 il ritento dello stesso invio PICUS salva, accanto alla richiesta, un'impronta

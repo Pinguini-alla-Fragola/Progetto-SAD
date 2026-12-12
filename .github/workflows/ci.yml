@@ -210,7 +210,8 @@ jobs:
     needs: [prepara, test]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # Con Sonar ripete anche i test dei servizi di stato e di rendicontazione (Testcontainers).
+    timeout-minutes: 20
     permissions:
       contents: read
     outputs:
@@ -305,6 +306,17 @@ jobs:
           org.jacoco:jacoco-maven-plugin:0.8.16:prepare-agent verify
           org.jacoco:jacoco-maven-plugin:0.8.16:report
 
+      # Stesso schema per il servizio di rendicontazione, che ha la sua build e il suo workflow: qui i suoi test
+      # (PostgreSQL e RabbitMQ con Testcontainers, Docker c'è sul runner) girano con JaCoCo per dare a Sonar
+      # sorgenti, test, classi e copertura dello stesso commit.
+      - name: Misura la copertura del servizio di rendicontazione per Sonar
+        if: env.SONAR_ANALYSIS == 'true' && steps.maven.outcome == 'success'
+        shell: bash
+        run: >-
+          bash ./mvnw --batch-mode --no-transfer-progress -f rendicontazione/pom.xml
+          org.jacoco:jacoco-maven-plugin:0.8.16:prepare-agent verify
+          org.jacoco:jacoco-maven-plugin:0.8.16:report
+
       - name: Configura Node.js 24 per la copertura JavaScript
         if: env.SONAR_ANALYSIS == 'true' && steps.maven.outcome == 'success'
         uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
@@ -351,6 +363,10 @@ jobs:
           bash ./mvnw "${comune[@]}" -DincludeScope=test -Dmdep.outputFile=target/sonar/classpath-test.txt
           bash ./mvnw "${comune[@]}" -f servizio-stato/pom.xml -DincludeScope=compile \
             -Dmdep.outputFile="$PWD/target/sonar/classpath-stato.txt"
+          bash ./mvnw "${comune[@]}" -f rendicontazione/pom.xml -DincludeScope=compile \
+            -Dmdep.outputFile="$PWD/target/sonar/classpath-rendicontazione.txt"
+          bash ./mvnw "${comune[@]}" -f rendicontazione/pom.xml -DincludeScope=test \
+            -Dmdep.outputFile="$PWD/target/sonar/classpath-rendicontazione-test.txt"
 
       - name: Conserva classi e copertura del servizio di stato per Sonar
         if: env.SONAR_ANALYSIS == 'true' && steps.maven.outcome == 'success'
@@ -360,6 +376,19 @@ jobs:
           path: |
             servizio-stato/target/classes/**/*.class
             servizio-stato/target/site/jacoco/jacoco.xml
+          if-no-files-found: error
+          retention-days: 1
+
+      - name: Conserva classi, test e copertura del servizio di rendicontazione per Sonar
+        if: env.SONAR_ANALYSIS == 'true' && steps.maven.outcome == 'success'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: build-sonar-rendicontazione
+          path: |
+            rendicontazione/target/classes/**/*.class
+            rendicontazione/target/test-classes/**/*.class
+            rendicontazione/target/surefire-reports/
+            rendicontazione/target/site/jacoco/jacoco.xml
           if-no-files-found: error
           retention-days: 1
 
@@ -422,6 +451,12 @@ jobs:
           name: build-sonar-stato
           path: servizio-stato/target
 
+      - name: Recupera classi, report dei test e copertura del servizio di rendicontazione
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: build-sonar-rendicontazione
+          path: rendicontazione/target
+
       # Nessun file del checkout viene eseguito in questo job: né l'azione locale né il Maven Wrapper
       # (wrapper, .mvn e azioni sono modificabili da una PR, che qui avrebbe l'id-token).
       - name: Configura Java 25
@@ -447,8 +482,10 @@ jobs:
         env:
           PROPRIETA: ${{ runner.temp }}/sonar-picus.properties
         run: |
-          librerie="$(paste -d, target/sonar/classpath.txt target/sonar/classpath-stato.txt | tr ':' ',')"
-          librerie_test="$(tr ':' ',' < target/sonar/classpath-test.txt)"
+          librerie="$(paste -d, target/sonar/classpath.txt target/sonar/classpath-stato.txt \
+            target/sonar/classpath-rendicontazione.txt | tr ':' ',')"
+          librerie_test="$(paste -d, target/sonar/classpath-test.txt target/sonar/classpath-rendicontazione-test.txt \
+            | tr ':' ',')"
           mancanti=0
           for jar in ${librerie//,/ } ${librerie_test//,/ }; do
             [[ -e "$jar" ]] || mancanti=$((mancanti + 1))
@@ -464,16 +501,16 @@ jobs:
           sonar.sourceEncoding=UTF-8
           sonar.java.source=25
           sonar.java.jdkHome=$JAVA_HOME
-          sonar.sources=pom.xml,src/main/java,src/main/resources,servizio-stato/pom.xml,servizio-stato/src/main/java,servizio-stato/src/main/resources
-          sonar.tests=src/test/java
-          sonar.java.binaries=target/classes,servizio-stato/target/classes
-          sonar.java.test.binaries=target/test-classes
+          sonar.sources=pom.xml,src/main/java,src/main/resources,servizio-stato/pom.xml,servizio-stato/src/main/java,servizio-stato/src/main/resources,rendicontazione/pom.xml,rendicontazione/src/main/java,rendicontazione/src/main/resources
+          sonar.tests=src/test/java,rendicontazione/src/test/java
+          sonar.java.binaries=target/classes,servizio-stato/target/classes,rendicontazione/target/classes
+          sonar.java.test.binaries=target/test-classes,rendicontazione/target/test-classes
           sonar.java.libraries=$librerie
           sonar.java.test.libraries=$librerie_test
-          sonar.junit.reportPaths=target/surefire-reports
+          sonar.junit.reportPaths=target/surefire-reports,rendicontazione/target/surefire-reports
           sonar.exclusions=src/main/resources/static/js/vendor/**,src/main/resources/static/dati/**
-          sonar.cpd.exclusions=src/main/resources/db/migration/**
-          sonar.coverage.jacoco.xmlReportPaths=target/site/jacoco/jacoco.xml,servizio-stato/target/site/jacoco/jacoco.xml
+          sonar.cpd.exclusions=src/main/resources/db/migration/**,rendicontazione/src/main/resources/db/migration/**
+          sonar.coverage.jacoco.xmlReportPaths=target/site/jacoco/jacoco.xml,servizio-stato/target/site/jacoco/jacoco.xml,rendicontazione/target/site/jacoco/jacoco.xml
           sonar.javascript.lcov.reportPaths=target/lcov.info
           FINE
 
