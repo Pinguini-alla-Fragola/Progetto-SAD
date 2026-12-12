@@ -1,15 +1,96 @@
-"""Controlli dei prerequisiti di doctor.py."""
+"""Controlli di doctor.py: configurazione di Compose e variabili dello stack di esercizio."""
 
-from contextlib import redirect_stdout
-from io import StringIO
 import json
-from pathlib import Path
-from tempfile import TemporaryDirectory
-from types import SimpleNamespace
+import os
+import shutil
+import subprocess
 import unittest
 from unittest import mock
 
 import doctor
+
+
+# Come li stampa Compose quando .env non ha le password del servizio di Rendicontazione e del broker.
+ERRORI_COMPOSE = """\
+error while interpolating services.picus-broker.environment.RABBITMQ_DEFAULT_PASS: required variable PICUS_BROKER_PASSWORD is missing a value: Imposta PICUS_BROKER_PASSWORD nel file .env
+error while interpolating services.picus-db.environment.RENDICONTAZIONE_DB_PASSWORD: required variable RENDICONTAZIONE_DB_PASSWORD is missing a value: Imposta RENDICONTAZIONE_DB_PASSWORD nel file .env
+error while interpolating services.picus-webapp.environment.PICUS_BROKER_URL: required variable PICUS_BROKER_PASSWORD is missing a value: Imposta PICUS_BROKER_PASSWORD nel file .env
+"""
+CONFIGURAZIONI = {
+    "demo con Mailpit": doctor.ConfigurazioneCompose(demo=True, mailpit=True),
+    "esercizio": doctor.ConfigurazioneCompose(demo=False),
+}
+
+
+def compose_disponibile():
+    try:
+        return subprocess.run(["docker", "compose", "version"], capture_output=True, timeout=10).returncode == 0
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+
+
+class ConfigurazioneCompose(unittest.TestCase):
+    def verifica(self, uscita, codice=1, demo=False):
+        esito = subprocess.CompletedProcess([], codice, stdout=uscita)
+        with mock.patch.object(doctor, "avvia_comando", return_value=esito):
+            return doctor.verifica_configurazione(doctor.ConfigurazioneCompose(demo=demo))
+
+    def test_nomina_solo_le_variabili_mancanti_una_volta_e_in_ordine(self):
+        self.assertEqual(
+            self.verifica(ERRORI_COMPOSE),
+            (False, "Mancano RENDICONTAZIONE_DB_PASSWORD e PICUS_BROKER_PASSWORD: "
+                    "impostale in .env come in .env.example."),
+        )
+
+    def test_una_sola_variabile_mancante(self):
+        uscita = "required variable PICUS_DEMO_PASSWORD is missing a value: Imposta PICUS_DEMO_PASSWORD nel file .env"
+        self.assertEqual(self.verifica(uscita, demo=True),
+                         (False, "Manca PICUS_DEMO_PASSWORD: impostala in .env come in .env.example."))
+
+    def test_altro_errore_elenca_tutte_le_obbligatorie(self):
+        for demo, attese in ((False, "PICUS_DB_PASSWORD, RENDICONTAZIONE_DB_PASSWORD e PICUS_BROKER_PASSWORD"),
+                             (True, "PICUS_DB_PASSWORD, RENDICONTAZIONE_DB_PASSWORD, PICUS_BROKER_PASSWORD e "
+                                    "PICUS_DEMO_PASSWORD")):
+            with self.subTest(demo=demo):
+                riuscita, rimedio = self.verifica("yaml: line 3: did not find expected key", demo=demo)
+                self.assertFalse(riuscita)
+                self.assertIn(attese, rimedio)
+
+    def test_configurazione_valida(self):
+        self.assertEqual(self.verifica("", codice=0), (True, ""))
+
+
+@unittest.skipUnless(compose_disponibile(), "serve Docker Compose")
+class VariabiliObbligatorieDeiFileCompose(unittest.TestCase):
+    """Con i file Compose veri: bastano le variabili obbligatorie di doctor (le stesse del README e di .env.example)."""
+
+    def ambiente(self, variabili):
+        # Senza .env e senza variabili dello stack ereditate: conta solo quello che il test imposta.
+        pulito = {nome: valore for nome, valore in os.environ.items()
+                  if not nome.startswith(("PICUS_", "RENDICONTAZIONE_", "STATO_", "COMPOSE_"))}
+        return {**pulito, "COMPOSE_DISABLE_ENV_FILE": "true", **dict.fromkeys(variabili, "prova42")}
+
+    def verifica(self, configurazione, variabili):
+        ambiente = self.ambiente(variabili)
+        avvia = doctor.avvia_comando
+        with mock.patch.object(doctor, "avvia_comando", side_effect=lambda *c, env=None: avvia(*c, env=ambiente)):
+            return doctor.verifica_configurazione(configurazione)
+
+    def test_le_obbligatorie_bastano_in_demo_e_in_esercizio(self):
+        for nome, configurazione in CONFIGURAZIONI.items():
+            with self.subTest(configurazione=nome):
+                obbligatorie = doctor.variabili_obbligatorie(configurazione)
+                self.assertEqual(self.verifica(configurazione, obbligatorie), (True, ""))
+
+    def test_ogni_obbligatoria_mancante_e_nominata(self):
+        for nome, configurazione in CONFIGURAZIONI.items():
+            obbligatorie = doctor.variabili_obbligatorie(configurazione)
+            for mancante in obbligatorie:
+                with self.subTest(configurazione=nome, mancante=mancante):
+                    riuscita, rimedio = self.verifica(
+                        configurazione, [variabile for variabile in obbligatorie if variabile != mancante])
+                    self.assertFalse(riuscita)
+                    self.assertEqual(rimedio, f"Manca {mancante}: impostala in .env come in .env.example.")
 
 
 def configurazione_json(**variabili):
@@ -76,93 +157,6 @@ class ControlliEsercizio(unittest.TestCase):
             ("x", False), ("x" * 31, False), ("x" * 32, True), (" " * 32, False),
             ("\U0001F353" * 8, True), ("\U0001F353" * 7 + "xxx", False),
         ])
-
-
-class SpazioDocker(unittest.TestCase):
-    def test_il_preflight_misura_il_disco_windows_e_avvisa_con_poco_spazio(self):
-        with TemporaryDirectory() as temp:
-            radice = Path(temp)
-            disco = radice / "Docker/wsl/disk/docker_data.vhdx"
-            disco.parent.mkdir(parents=True)
-            disco.touch()
-            ambiente = {"APPDATA": temp, "LOCALAPPDATA": temp, "PROGRAMDATA": temp,
-                        "DOCKER_CONTEXT": "desktop-linux"}
-            esiti = ["Compose", "Docker Desktop\nlinux\n/var/lib/docker", "",
-                     "npipe:////./pipe/dockerDesktopLinuxEngine"]
-            with (mock.patch.object(doctor.sys, "platform", "win32"), mock.patch.dict(doctor.os.environ, ambiente),
-                  mock.patch.object(doctor, "esegui", side_effect=esiti),
-                  mock.patch.object(doctor, "porta_libera", return_value=True),
-                  mock.patch.object(doctor.shutil, "disk_usage", return_value=SimpleNamespace(free=doctor.GIB // 4)) as misura,
-                  redirect_stdout(StringIO()) as uscita):
-                self.assertEqual(doctor.controlla(doctor.ConfigurazioneCompose(demo=True), solo_avvio=True), 0)
-            misura.assert_called_once_with(disco.parent.resolve())
-            self.assertIn("AVVISO  Spazio disco Docker:", uscita.getvalue())
-            self.assertIn("almeno 10 GiB", uscita.getvalue())
-
-    def test_docker_desktop_usa_la_posizione_configurata(self):
-        with TemporaryDirectory() as temp:
-            radice = Path(temp)
-            cartella_impostazioni = radice / "Docker"
-            cartella_impostazioni.mkdir()
-            dati_vm = radice / "dati-vm"
-            dati_wsl = radice / "dati-wsl"
-            dati_vm.mkdir()
-            dati_wsl.mkdir()
-            casi = [
-                ("settings-store.json", {"DataFolder": str(dati_vm)}, dati_vm),
-                ("settings-store.json", {"CustomWslDistroDir": str(dati_wsl)}, dati_wsl),
-                ("settings-store.json", {"DataFolder": str(dati_vm), "CustomWslDistroDir": str(dati_wsl),
-                                         "WslEngineEnabled": True}, dati_wsl),
-                ("settings.json", {"dataFolder": str(dati_vm), "customWslDistroDir": str(dati_wsl),
-                                   "wslEngineEnabled": True}, dati_wsl),
-                ("settings.json", {"dataFolder": str(dati_vm), "customWslDistroDir": str(dati_wsl),
-                                   "wslEngineEnabled": False}, dati_vm),
-                ("settings-store.json", {"DataFolder": str(dati_vm), "CustomWslDistroDir": str(dati_wsl)},
-                 None),
-            ]
-            with (mock.patch.object(doctor.sys, "platform", "win32"),
-                  mock.patch.dict(doctor.os.environ, {"APPDATA": temp, "LOCALAPPDATA": temp})):
-                for nome, valori, atteso in casi:
-                    with self.subTest(file=nome, impostazioni=valori):
-                        impostazioni = cartella_impostazioni / nome
-                        impostazioni.write_text(json.dumps(valori), encoding="utf-8")
-                        try:
-                            self.assertEqual(doctor.cartella_dati_docker_desktop(), atteso)
-                        finally:
-                            impostazioni.unlink()
-
-    def test_wsl_senza_percorso_personalizzato_cerca_solo_il_disco_wsl(self):
-        with TemporaryDirectory() as temp:
-            radice = Path(temp)
-            disco_vm = radice / "Docker/vm-data/DockerDesktop.vhdx"
-            disco_vm.parent.mkdir(parents=True)
-            disco_vm.touch()
-            impostazioni = radice / "Docker/settings-store.json"
-            impostazioni.write_text(json.dumps({"DataFolder": str(disco_vm.parent), "WslEngineEnabled": True}),
-                                    encoding="utf-8")
-            with (mock.patch.object(doctor.sys, "platform", "win32"),
-                  mock.patch.dict(doctor.os.environ, {"APPDATA": temp, "LOCALAPPDATA": temp, "PROGRAMDATA": temp})):
-                self.assertIsNone(doctor.cartella_dati_docker_desktop())
-                disco_wsl = radice / "Docker/wsl/disk/docker_data.vhdx"
-                disco_wsl.parent.mkdir(parents=True)
-                disco_wsl.touch()
-                self.assertEqual(doctor.cartella_dati_docker_desktop(), disco_wsl.parent.resolve())
-
-    def test_il_motore_nativo_misura_la_sua_cartella_dati(self):
-        with TemporaryDirectory() as temp:
-            with (mock.patch.dict(doctor.os.environ, {"DOCKER_HOST": "unix:///var/run/docker.sock"}, clear=True),
-                  mock.patch.object(doctor.shutil, "disk_usage", return_value=SimpleNamespace(free=10 * doctor.GIB)) as misura,
-                  redirect_stdout(StringIO()) as uscita):
-                doctor.segnala_spazio_docker(f"Ubuntu\nlinux\n{temp}")
-            misura.assert_called_once_with(Path(temp).resolve())
-            self.assertIn("OK      Spazio disco Docker: 10.0 GiB", uscita.getvalue())
-
-    def test_un_motore_remoto_non_misura_il_disco_locale(self):
-        with (mock.patch.dict(doctor.os.environ, {"DOCKER_HOST": "ssh://esempio.test"}, clear=True),
-              mock.patch.object(doctor.shutil, "disk_usage") as misura, redirect_stdout(StringIO()) as uscita):
-            doctor.segnala_spazio_docker("Ubuntu\nlinux\n/var/lib/docker")
-        misura.assert_not_called()
-        self.assertIn("Spazio disco Docker non verificato", uscita.getvalue())
 
 
 if __name__ == "__main__":

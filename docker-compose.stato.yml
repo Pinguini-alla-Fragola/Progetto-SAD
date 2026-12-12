@@ -17,7 +17,9 @@ services:
       STATO_URL_ACCESSO:
       STATO_VALIDITA:
       STATO_PICUS_URL: ${STATO_PICUS_URL:-http://picus-webapp:8080/actuator/health}
-      STATO_RENDICONTAZIONE_URL: ${STATO_RENDICONTAZIONE_URL:-http://picus-webapp:8080/actuator/health}
+      # La sonda della Rendicontazione segue il percorso che serve gli utenti: PICUS risponde con la readiness del
+      # servizio se l'inoltro è acceso, con la propria se la Rendicontazione gira ancora nel codice locale.
+      STATO_RENDICONTAZIONE_URL: ${STATO_RENDICONTAZIONE_URL:-http://picus-webapp:8080/actuator/rendicontazione}
       STATO_OSCURATORE_URL: ${STATO_OSCURATORE_URL:-http://picus-oscuramento:5005/health}
       STATO_POSTA_URL:
       STATO_ARCHIVIO: /var/lib/picus-stato/giorni.json

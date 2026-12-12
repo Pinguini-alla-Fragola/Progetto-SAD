@@ -1,6 +1,7 @@
 import { CHIAVE_MENU, SCHERMO_STRETTO } from './navigazione.js';
 import { EVENTI, pubblica } from './eventi-area.js';
-import { collegaGestoMenu } from './gesto-menu.js';
+import { collegaGestoIndietro } from './gesto-indietro.js';
+import { chiudiPassandoAllaBarra, collegaGestoMenu } from './gesto-menu.js';
 
 /** Menu laterale e schede delle viste; il titolo della sezione lo aggiorna la navigazione. */
 export function setupWorkspace() {
@@ -34,6 +35,7 @@ export function setupWorkspace() {
     collegaGestoMenu(() => {
         if (toggle?.getAttribute('aria-expanded') === 'false') toggle.click();
     });
+    collegaGestoIndietro();
     document.addEventListener('keydown', event => {
         if (!narrow.matches || toggle?.getAttribute('aria-expanded') !== 'true') return;
         if (event.key === 'Escape') {
@@ -50,6 +52,7 @@ export function setupWorkspace() {
         }
     });
     narrow.addEventListener('change', () => setSidebar(!narrow.matches && desktopOpen));
+    chiudiPassandoAllaBarra(() => setSidebar(false));
     setSidebar(!narrow.matches && desktopOpen);
 
     for (const group of document.querySelectorAll('[data-tabs]')) {

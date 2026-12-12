@@ -388,6 +388,38 @@ test('gli errori sui campi restano accanto ai campi e il modulo resta aperto', a
     assert.equal(nodi['form-proposta'].querySelector('fieldset').disabled, false);
 });
 
+test('se le preferenze non si possono oscurare il modulo resta compilato e propone di inviare senza', async t => {
+    const vista = trattativa('BANCO', [], ['PROPONI']);
+    const messaggio = 'Non riusciamo a inviare la proposta in questo momento: riprova tra qualche minuto';
+    const errore = new ErroreHttp(503, { codice: 'PREFERENZE_NON_REGISTRABILI', messaggio });
+    const { scambio, nodi, campi } = sezione(t, [vista, errore]);
+    await scambio.rileggi();
+    campi.dataOra.nodo.value = '2030-03-15T11:00';
+    campi.preferenze.nodo.value = 'Citofonare a Mario Rossi';
+
+    await nodi['form-proposta'].dispatch('submit');
+
+    assert.equal(nodi['esito-proposte'].textContent, messaggio);
+    assert.equal(campi.preferenze.nodo.value, 'Citofonare a Mario Rossi', 'quello che si è scritto resta');
+    assert.equal(campi.preferenze.nodo.getAttribute('aria-invalid'), 'true');
+    assert.match(campi.preferenze.etichetta.textContent, /inviare la proposta senza preferenze/);
+    assert.equal(nodi['form-proposta'].querySelector('fieldset').disabled, false);
+});
+
+test('un altro 503 non propone di togliere le preferenze', async t => {
+    const vista = trattativa('BANCO', [], ['PROPONI']);
+    const errore = new ErroreHttp(503, { codice: 'SERVICE_UNAVAILABLE', messaggio: 'Servizio non disponibile' });
+    const { scambio, nodi, campi } = sezione(t, [vista, errore]);
+    await scambio.rileggi();
+    campi.dataOra.nodo.value = '2030-03-15T11:00';
+
+    await nodi['form-proposta'].dispatch('submit');
+
+    assert.equal(nodi['esito-proposte'].textContent, 'Servizio non disponibile');
+    assert.equal(campi.preferenze.nodo.getAttribute('aria-invalid'), null);
+    assert.doesNotMatch(campi.preferenze.etichetta.textContent, /senza preferenze/);
+});
+
 test('con la richiesta non più in programmazione lo scambio è chiuso e non offre azioni', async t => {
     const chiusa = trattativa('BANCO', [proposta(1, 'BANCO', 'ACCETTATA')], [], { aperta: false, modalita: null });
     const { scambio, nodi, pulsanti, latoProponi } = sezione(t, [chiusa]);

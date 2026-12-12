@@ -45,6 +45,8 @@ class DatiSinteticiTest {
                 "update monitoraggio_finestre_rettifica set correzioni_abilitate = true,"
                         + " scadenza_correzioni = now(), versione_record = versione_record + 1",
                 "update richieste_impostazioni_privacy set oscuramento_attivo = not oscuramento_attivo,"
+                        + " versione_record = versione_record + 1, aggiornata_il = now()",
+                "update comunicazioni_impostazione_lettura set conferma_all_apertura = not conferma_all_apertura,"
                         + " versione_record = versione_record + 1, aggiornata_il = now()");
 
         new DatiSintetici(jdbc).svuota();

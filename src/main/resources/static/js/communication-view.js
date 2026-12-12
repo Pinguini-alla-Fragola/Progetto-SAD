@@ -20,7 +20,8 @@ export function communicationRows(messages, { banco, formatDate }) {
         const link = el('a', message.titolo || 'Comunicazione senza oggetto', 'riga-apri');
         link.href = indirizzoComunicazione(message.id);
         title.append(link);
-        const preview = message.contenuto.replace(/\s+/g, ' ').trim();
+        // Il testo senza i segni della formattazione lo prepara il server; una risposta senza resta il testo intero.
+        const preview = (message.anteprima ?? message.contenuto).replace(/\s+/g, ' ').trim();
         identity.append(title, el('span', preview, 'message-preview'));
         if (!banco) row.setAttribute('data-ricezione', message.confermataIl ? 'confermata' : 'da-confermare');
         const files = message.allegati.length ? el('span', String(message.allegati.length), 'message-files') : el('span');

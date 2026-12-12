@@ -3,17 +3,44 @@ import { SCHERMO_TELEFONO } from './barra-schede.js';
 /*
  * Nelle app per iPhone e Android lo scorrimento dal bordo sinistro verso destra apre il menu laterale, come nelle app
  * native. Nel browser quel bordo appartiene al gesto avanti e indietro del browser: lì il menu si apre dal pulsante.
- * Sullo schermo stretto del telefono il menu laterale non c'è, perché le sezioni sono nella barra in basso.
+ * Sullo schermo stretto del telefono l'app non ha il menu laterale, perché le sezioni sono nella barra in basso: lì
+ * lo scorrimento verso destra torna alla schermata precedente (gesto-indietro.js).
  */
 
-/** Le app aggiungono questo segno allo user agent (app/mobile/capacitor.config.js). */
+/** Le app aggiungono questo segno allo user agent (app/mobile/capacitor.config.js), lo stesso di shared/AppTelefono. */
 const APP_TELEFONO = /PICUS-App\/\S+ \((?:iOS|Android)\)/;
+/** Segno dell'app per iPhone e iPad. */
+export const APP_IOS = /PICUS-App\/\S+ \(iOS\)/;
 /** Il dito deve partire entro questa distanza dal bordo sinistro... */
 const BORDO_PX = 24;
 /** ...e spostarsi verso destra almeno di tanto, più in orizzontale che in verticale. */
 const DISTANZA_PX = 60;
 /** Elementi che usano già il trascinamento: la mappa e la testa del pannello laterale. */
 const GESTI_PROPRI = '.mappa-svg, .pannello-testa';
+
+/**
+ * {@return se le sezioni sono nella barra in basso: la pagina ha la barra, che il server mette solo nell'app, e lo
+ * schermo è quello stretto del telefono}
+ *
+ * @param {ParentNode} [radice] pagina da guardare
+ */
+export function sezioniInBasso(radice = globalThis.document) {
+    return Boolean(radice?.querySelector?.('.barra-schede'))
+        && globalThis.matchMedia?.(SCHERMO_TELEFONO).matches === true;
+}
+
+/**
+ * Chiama `chiudi` quando, ruotando il telefono o restringendo la finestra, le sezioni passano nella barra in basso:
+ * lì il menu laterale non si vede e, se restasse aperto, terrebbe bloccato lo scorrimento della pagina.
+ *
+ * @param {() => void} chiudi chiude il menu laterale
+ * @param {ParentNode} [radice] pagina da guardare
+ */
+export function chiudiPassandoAllaBarra(chiudi, radice = globalThis.document) {
+    globalThis.matchMedia?.(SCHERMO_TELEFONO).addEventListener?.('change', () => {
+        if (sezioniInBasso(radice)) chiudi();
+    });
+}
 
 /** Un tocco su un elenco già scorso verso destra lo riporta indietro, invece di aprire il menu. */
 function scorreInOrizzontale(elemento) {
@@ -37,8 +64,7 @@ function scorreInOrizzontale(elemento) {
  *     perché ruotando il telefono la larghezza cambia
  */
 export function collegaGestoMenu(apri, {
-    radice = document, agente = navigator.userAgent,
-    barraInBasso = () => globalThis.matchMedia?.(SCHERMO_TELEFONO).matches === true
+    radice = document, agente = navigator.userAgent, barraInBasso = () => sezioniInBasso(radice)
 } = {}) {
     if (!APP_TELEFONO.test(agente)) return;
     let inizio = null;

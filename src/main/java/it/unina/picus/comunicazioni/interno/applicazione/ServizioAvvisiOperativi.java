@@ -9,6 +9,7 @@ import it.unina.picus.comunicazioni.api.ComunicazioniApi.AvvisoOperativo;
 import it.unina.picus.comunicazioni.api.ComunicazioniApi.TipoAvviso;
 import it.unina.picus.comunicazioni.api.DestinatariAvvisi;
 import it.unina.picus.comunicazioni.api.NotificheMonitoraggioApi;
+import it.unina.picus.comunicazioni.api.NotificheMonitoraggioApi.PassaggioTrimestre;
 import it.unina.picus.comunicazioni.api.RiferimentoPratica;
 import it.unina.picus.comunicazioni.interno.dominio.ArchivioAvvisi;
 import it.unina.picus.shared.ControlloAccesso;
@@ -151,6 +152,25 @@ class ServizioAvvisiOperativi implements AvvisiOperativiApi, AvvisiAnnullamentoA
         }
         archivio.registraSchedeComplete(anno, trimestre, accountDelBanco(), clock.instant());
         segnalaNotifiche(BANCO);
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public boolean notificaPassaggioTrimestre(PassaggioTrimestre passaggio, int anno, int trimestre,
+            int progressivo) {
+        if (trimestre < 1 || trimestre > 4) {
+            throw new IllegalArgumentException("Trimestre non valido");
+        }
+        if (progressivo < 1) {
+            throw new IllegalArgumentException("Progressivo non valido");
+        }
+        boolean registrato = archivio.registraPassaggioTrimestre(passaggio.tipo(), anno, trimestre, progressivo,
+                accountDelBanco(), clock.instant());
+        if (registrato) {
+            segnalaNotifiche(BANCO);
+        }
+        return registrato;
     }
 
     private void segnalaNotifiche(Destinatari destinatariNotifica) {

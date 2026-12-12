@@ -40,6 +40,13 @@ class RegoleAnnullamentoTest {
     }
 
     @ParameterizedTest
+    @ValueSource(strings = {"Il CF è RSSMRA85T10A562S", "Chiamare il 333 123 4567"})
+    @DisplayName("Il controllo della forma ammette gli identificativi: un motivo oscurato li sostituisce")
+    void formaSenzaControlloDegliIdentificativi(String motivo) {
+        RegoleAnnullamento.controllaForma(motivo);
+    }
+
+    @ParameterizedTest
     @ValueSource(strings = {"La persona ha trovato un'altra soluzione", "Richiesta duplicata, vedi quella del 5 dicembre",
             "Erogatore non più disponibile dopo il 12/12/2026"})
     void accettaIMotiviTestuali(String motivo) {

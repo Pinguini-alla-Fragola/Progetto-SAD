@@ -133,7 +133,9 @@ public final class ComunicazioniApi {
         /** Alla OPT o all'operatore destinatario: nuovo promemoria del Banco. */
         PROMEMORIA_RICEVUTO(CategoriaNotifica.COMUNICAZIONI),
         /** Al Banco: ogni operatore attivo ha inviato la scheda del trimestre. */
-        SCHEDE_TRIMESTRE_COMPLETE(CategoriaNotifica.MONITORAGGIO);
+        SCHEDE_TRIMESTRE_COMPLETE(CategoriaNotifica.MONITORAGGIO),
+        /** Al Banco: un trimestre già completo attende di nuovo delle schede, per esempio di un operatore attivato. */
+        SCHEDE_TRIMESTRE_RIAPERTO(CategoriaNotifica.MONITORAGGIO);
 
         private final CategoriaNotifica categoria;
 

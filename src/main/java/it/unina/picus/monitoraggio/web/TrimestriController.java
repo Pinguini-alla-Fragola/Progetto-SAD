@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -35,6 +36,7 @@ import it.unina.picus.utenze.api.IdentitaAutenticata;
  * inviato la scheda e chi no, e i download in Excel dei totali e di tutte le schede.
  */
 @RestController
+@ConditionalOnProperty(name = "picus.rendicontazione.remota", havingValue = "false", matchIfMissing = true)
 @RequestMapping(value = "/api/monitoraggio/trimestri/{anno}/{trimestre}", produces = MediaType.APPLICATION_JSON_VALUE)
 class TrimestriController {
 

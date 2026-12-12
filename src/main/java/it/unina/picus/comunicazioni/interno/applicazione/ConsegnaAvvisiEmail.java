@@ -16,6 +16,7 @@ import org.springframework.transaction.event.TransactionalEventListener;
 import it.unina.picus.aggiornamenti.api.Argomento;
 import it.unina.picus.aggiornamenti.api.Destinatari;
 import it.unina.picus.aggiornamenti.api.SegnalazioniApi;
+import it.unina.picus.comunicazioni.interno.applicazione.ServizioApertureEmail.Passaggio;
 import it.unina.picus.comunicazioni.interno.dominio.CodaAvvisiEmail;
 import it.unina.picus.comunicazioni.interno.dominio.CodaAvvisiEmail.AvvisoPrenotato;
 import it.unina.picus.comunicazioni.interno.dominio.EsitoAvvisoEmail;
@@ -35,10 +36,11 @@ import jakarta.annotation.PreDestroy;
  * Spedisce gli avvisi email accodati con le comunicazioni del Banco (#261), dopo il commit e fuori dalla richiesta.
  *
  * <p>A ogni ciclo riserva un lotto di avvisi, cerca gli indirizzi degli account, spedisce il lotto su una sola
- * connessione e registra l'esito di ciascun avviso, senza tenere aperta una transazione durante la spedizione. Un
- * account non più attivo non riceve l'avviso. Se il server di posta rifiuta qualche avviso il ciclo si ferma: gli
- * altri restano in coda per il ciclo successivo, così un server guasto non tiene occupato il lavoro. La spedizione è "almeno una volta": se il processo si
- * ferma tra la spedizione e la registrazione dell'esito, l'avviso si riprova alla fine della riserva.</p>
+ * connessione (uno alla volta gli avvisi con l'immagine delle aperture) e registra l'esito di ciascun avviso, senza
+ * tenere aperta una transazione durante la spedizione. Un account non più attivo non riceve l'avviso. Se il server di
+ * posta rifiuta qualche avviso il ciclo si ferma: gli altri restano in coda per il ciclo successivo, così un server
+ * guasto non tiene occupato il lavoro. La spedizione è "almeno una volta": se il processo si ferma tra la spedizione e
+ * la registrazione dell'esito, l'avviso si riprova alla fine della riserva.</p>
  *
  * <p>Il ciclo parte dopo il commit di chi accoda ({@link AvvisiEmailAccodati}), su un thread suo. Il controllo
  * periodico, {@code picus.comunicazioni.avvisi-email.intervallo}, serve ai nuovi tentativi e a quanto accodato prima
@@ -58,15 +60,17 @@ class ConsegnaAvvisiEmail {
     private final CodaAvvisiEmail coda;
     private final RecapitiAccountApi recapiti;
     private final PostaAvvisi posta;
+    private final ServizioApertureEmail aperture;
     private final SegnalazioniApi segnalazioni;
     private final Clock clock;
     private final LavoroSvegliabile cicli = new LavoroSvegliabile("avvisi-email", this::consegnaDovuti);
 
     ConsegnaAvvisiEmail(CodaAvvisiEmail coda, RecapitiAccountApi recapiti, PostaAvvisi posta,
-            SegnalazioniApi segnalazioni, Clock clock) {
+            ServizioApertureEmail aperture, SegnalazioniApi segnalazioni, Clock clock) {
         this.coda = coda;
         this.recapiti = recapiti;
         this.posta = posta;
+        this.aperture = aperture;
         this.segnalazioni = segnalazioni;
         this.clock = clock;
     }
@@ -112,25 +116,65 @@ class ConsegnaAvvisiEmail {
     }
 
     /**
-     * Tratta un lotto di avvisi riservati: chi non ha più un account attivo non riceve l'avviso, gli altri partono
-     * insieme.
+     * Tratta un lotto di avvisi riservati: chi non ha più un account attivo non riceve l'avviso. Prima della
+     * spedizione ogni avviso riceve, se si può misurare, il codice dell'immagine (#262). Gli avvisi senza immagine
+     * partono insieme su una sola connessione; quelli con l'immagine partono dopo, uno alla volta, ciascuno subito dopo
+     * una preparazione che in una sola transazione ricontrolla interruttore, consenso e codice e rilegge il recapito
+     * dell'account: una revoca o uno spegnimento arrivati durante il lotto tolgono l'immagine ai messaggi non ancora
+     * passati al server di posta, un indirizzo cambiato vale già per questi messaggi e un account non più attivo non
+     * li riceve. Un avviso spedito con l'immagine conta come invio misurato prima che se ne registri l'esito, così un
+     * nuovo tentativo dopo un arresto non lo conta due volte.
      *
      * @return falso se il server di posta ha rifiutato qualche avviso o non ha risposto
      */
     boolean consegna(List<AvvisoPrenotato> lotto) {
-        List<Spedizione> spedizioni = new ArrayList<>();
+        List<Spedizione> semplici = new ArrayList<>();
+        List<Spedizione> misurate = new ArrayList<>();
         for (AvvisoPrenotato avviso : lotto) {
             Optional<Recapito> recapito = recapiti.recapitoAttivo(avviso.destinatarioId());
-            if (recapito.isPresent()) {
-                spedizioni.add(new Spedizione(recapito.get(), avviso));
-            } else {
+            if (recapito.isEmpty()) {
                 registra(avviso, EsitoAvvisoEmail.definitivo(StatoAvvisoEmail.DESTINATARIO_NON_ATTIVO));
+                continue;
             }
+            Spedizione spedizione = new Spedizione(recapito.get(), avviso, codiceApertura(avviso));
+            (spedizione.codiceApertura().isPresent() ? misurate : semplici).add(spedizione);
         }
-        if (spedizioni.isEmpty()) {
+        boolean riuscito = semplici.isEmpty() || registraEsiti(semplici, posta.spedisci(semplici));
+        for (Spedizione misurata : misurate) {
+            riuscito &= spedisciMisurata(misurata);
+        }
+        return riuscito;
+    }
+
+    /**
+     * Spedisce da solo un avviso con il codice dell'immagine. Il codice resta solo se la preparazione del passaggio al
+     * server di posta lo conferma insieme al recapito riletto, perché il lotto può essere partito prima di una revoca,
+     * di uno spegnimento o di un cambio dell'account; altrimenti l'avviso parte senza immagine e senza un account
+     * attivo non parte. Mese e finestra dell'invio partono dall'istante segnato dalla preparazione.
+     *
+     * @return falso se il server di posta ha rifiutato l'avviso o non ha risposto
+     */
+    private boolean spedisciMisurata(Spedizione misurata) {
+        AvvisoPrenotato avviso = misurata.avviso();
+        String codice = misurata.codiceApertura().orElseThrow();
+        Passaggio passaggio = preparaPassaggio(avviso, codice);
+        if (passaggio.recapito().isEmpty()) {
+            registra(avviso, EsitoAvvisoEmail.definitivo(StatoAvvisoEmail.DESTINATARIO_NON_ATTIVO));
             return true;
         }
-        List<EsitoSpedizione> esiti = posta.spedisci(spedizioni);
+        Recapito recapito = passaggio.recapito().get();
+        Spedizione daSpedire = passaggio.istante().isPresent()
+                ? new Spedizione(recapito, avviso, misurata.codiceApertura())
+                : new Spedizione(recapito, avviso);
+        List<EsitoSpedizione> esiti = posta.spedisci(List.of(daSpedire));
+        if (esiti.getFirst() == EsitoSpedizione.INVIATA) {
+            passaggio.istante().ifPresent(istante -> contaInvioMisurato(avviso, codice, istante));
+        }
+        return registraEsiti(List.of(daSpedire), esiti);
+    }
+
+    /** @return falso se il server di posta ha rifiutato qualche avviso o non ha risposto */
+    private boolean registraEsiti(List<Spedizione> spedizioni, List<EsitoSpedizione> esiti) {
         Instant ora = clock.instant();
         boolean riuscito = true;
         for (int i = 0; i < spedizioni.size(); i++) {
@@ -139,6 +183,39 @@ class ConsegnaAvvisiEmail {
             riuscito &= esiti.get(i) != EsitoSpedizione.NON_RIUSCITA;
         }
         return riuscito;
+    }
+
+    /** Un errore nella verifica non ferma l'avviso: parte senza immagine. */
+    private Optional<String> codiceApertura(AvvisoPrenotato avviso) {
+        try {
+            return aperture.prepara(avviso);
+        } catch (RuntimeException e) {
+            LOG.warn("Avviso email spedito senza misurazione dell'apertura per un errore nella verifica "
+                    + "(comunicazioneId={}, causa={})", avviso.comunicazioneId(), e.getClass().getSimpleName());
+            return Optional.empty();
+        }
+    }
+
+    /** Un errore nella preparazione toglie l'immagine, come una revoca: il recapito si rilegge da solo. */
+    private Passaggio preparaPassaggio(AvvisoPrenotato avviso, String codice) {
+        try {
+            return aperture.preparaPassaggio(avviso, codice);
+        } catch (RuntimeException e) {
+            LOG.warn("Avviso email spedito senza misurazione dell'apertura per un errore nel controllo prima "
+                    + "dell'invio (comunicazioneId={}, causa={})", avviso.comunicazioneId(),
+                    e.getClass().getSimpleName());
+            return new Passaggio(recapiti.recapitoAttivo(avviso.destinatarioId()), Optional.empty());
+        }
+    }
+
+    /** Un errore nel conteggio non cambia l'esito dell'avviso, già spedito. */
+    private void contaInvioMisurato(AvvisoPrenotato avviso, String codice, Instant passaggio) {
+        try {
+            aperture.riuscito(avviso, codice, passaggio);
+        } catch (RuntimeException e) {
+            LOG.warn("Invio misurato non contato (comunicazioneId={}, causa={})", avviso.comunicazioneId(),
+                    e.getClass().getSimpleName());
+        }
     }
 
     private void registra(AvvisoPrenotato avviso, EsitoAvvisoEmail esito) {

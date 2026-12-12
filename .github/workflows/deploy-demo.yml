@@ -2,8 +2,8 @@
 # Modificare questo file su main e integrarlo nel branch demo con allinea.
 # Modifiche indipendenti sui due branch possono causare un conflitto e fermare allinea.
 # Sul branch demo vanno solo file di esercizio (script, override Compose, proxy): il codice
-# dell'applicazione (src/, servizio-stato/src/, pom.xml) passa da main, altrimenti il collaudo
-# prova un codice che la CI di main non ha mai visto.
+# dell'applicazione (src/, servizio-stato/src/, rendicontazione/src/, pom.xml) passa da main,
+# altrimenti il collaudo prova un codice che la CI di main non ha mai visto.
 name: Deploy demo VPS
 
 on:
@@ -51,7 +51,7 @@ jobs:
           repo="repos/$GITHUB_REPOSITORY"
           # Segnala il codice applicativo presente solo sul branch demo (deriva da riportare su main).
           if deriva=$(gh api "$repo/compare/main...ops/demo-vps" --jq '.files[].filename' \
-            | grep -E '^(src|servizio-stato/src)/|(^|/)pom\.xml$'); then
+            | grep -E '^(src|servizio-stato/src|rendicontazione/src)/|(^|/)pom\.xml$'); then
             echo "::warning::ops/demo-vps contiene codice applicativo che main non ha. Riportalo su main: ogni merge su main può entrare in conflitto o rompere il collaudo."
             {
               printf 'Codice applicativo presente solo su `ops/demo-vps`:\n\n'
@@ -89,10 +89,11 @@ jobs:
           persist-credentials: false
       - name: Configura Java 25
         uses: ./.github/actions/setup-java-picus
-      - name: Verifica PICUS e servizio di stato
+      - name: Verifica PICUS, servizio di stato e Rendicontazione
         run: |
           bash ./mvnw --batch-mode --no-transfer-progress verify
           bash ./mvnw --batch-mode --no-transfer-progress -f servizio-stato/pom.xml verify
+          bash ./mvnw --batch-mode --no-transfer-progress -f rendicontazione/pom.xml verify
       - name: Configura Node.js
         uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:

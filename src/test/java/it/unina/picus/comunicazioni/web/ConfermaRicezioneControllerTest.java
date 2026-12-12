@@ -99,10 +99,21 @@ class ConfermaRicezioneControllerTest {
         var salvato = istantePersistito();
         assertThat(salvato).isNotNull();
         conferma(comunicazione, destinatario, "OPT").andExpect(status().isOk())
-                .andExpect(jsonPath("$").value(salvato.toInstant().toString()));
+                .andExpect(jsonPath("$.confermataIl").value(salvato.toInstant().toString()))
+                .andExpect(jsonPath("$.confermataAllApertura").value(false));
         assertThat(istantePersistito()).isEqualTo(salvato);
         mvc.perform(get(PERCORSO + "/da-confermare").with(user(destinatario.toString()).roles("OPT")))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.daConfermare").value(0));
+    }
+
+    @Test
+    void rifiutaUnOrigineSconosciutaSenzaRegistrareNulla() throws Exception {
+        for (String origine : new String[] {"QUALSIASI", "apertura"}) {
+            mvc.perform(post(rotta(comunicazione)).param("origine", origine)
+                    .with(user(destinatario.toString()).roles("OPT")).with(csrf()))
+                    .andExpect(status().isBadRequest());
+        }
+        assertThat(istantePersistito()).isNull();
     }
 
     private String confermaInsieme(CountDownLatch pronti) throws Exception {
