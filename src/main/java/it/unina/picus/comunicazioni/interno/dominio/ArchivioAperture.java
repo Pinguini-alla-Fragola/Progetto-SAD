@@ -61,12 +61,14 @@ public interface ArchivioAperture {
     boolean invioGiaContato(UUID invioId);
 
     /**
-     * Dice se il codice vale ancora: revoca, spegnimento e pulizia lo eliminano.
+     * Segna l'istante in cui il tentativo passa al server di posta, se il codice vale ancora: revoca, spegnimento e
+     * pulizia lo eliminano. Le richieste del codice contano solo da questo istante.
      *
      * @param impronta impronta del codice
+     * @param istante istante appena prima del passaggio al server di posta
      * @return vero se il codice c'è ancora
      */
-    boolean codiceValido(String impronta);
+    boolean segnaPassaggio(String impronta, Instant istante);
 
     /**
      * Segna l'invio come riuscito con il codice del tentativo riuscito, se non lo era già e se il codice vale ancora, e
@@ -111,11 +113,12 @@ public interface ArchivioAperture {
     void segnaSufficiente(GruppoAperture gruppo);
 
     /**
-     * Registra la prima richiesta di un codice e, se è il codice del tentativo riuscito e la richiesta cade nella
-     * finestra, l'apertura dell'invio. Un codice sconosciuto, revocato o di un tentativo non riuscito, una richiesta
-     * fuori finestra o un invio già aperto non cambiano i conteggi. Due richieste concorrenti dello stesso codice ne
-     * registrano una. Se l'esito del tentativo non è ancora registrato, la richiesta resta sul codice e conta con
-     * l'esito ({@link #segnaRiuscito}).
+     * Registra la prima richiesta di un codice arrivata dal passaggio al server di posta ({@link #segnaPassaggio}) e,
+     * se è il codice del tentativo riuscito e la richiesta cade nella finestra, l'apertura dell'invio. Un codice
+     * sconosciuto, revocato o di un tentativo non riuscito, una richiesta prima del passaggio o fuori finestra e un
+     * invio già aperto non cambiano i conteggi; una richiesta prima del passaggio non occupa il posto della prima
+     * valida. Due richieste concorrenti dello stesso codice ne registrano una. Se l'esito del tentativo non è ancora
+     * registrato, la richiesta resta sul codice e conta con l'esito ({@link #segnaRiuscito}).
      *
      * @param impronta impronta del codice arrivato
      * @param istante istante della richiesta

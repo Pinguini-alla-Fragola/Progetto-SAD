@@ -74,15 +74,18 @@ create index ix_comunicazioni_aperture_invii_creato_il on comunicazioni_aperture
     where inviato_il is null;
 
 -- Token delle immagini, solo come impronta SHA-256: uno per tentativo di spedizione, tutti dello stesso invio.
--- caricato_il è la prima richiesta del codice, anche prima che si registri l'esito del tentativo; all'invio riuscito
--- resta solo il codice del tentativo riuscito, e conta solo una richiesta arrivata dopo il passaggio al server di
--- posta.
+-- passaggio_il è l'istante appena prima del passaggio del tentativo al server di posta; caricato_il è la prima
+-- richiesta del codice da quell'istante, anche prima che si registri l'esito del tentativo: le richieste precedenti
+-- non contano e non occupano il posto. All'invio riuscito resta solo il codice del tentativo riuscito.
 create table comunicazioni_aperture_token (
     impronta varchar(64) primary key,
     invio_id uuid not null,
+    passaggio_il timestamp with time zone,
     caricato_il timestamp with time zone,
     constraint fk_comunicazioni_aperture_token_invio foreign key (invio_id)
-        references comunicazioni_aperture_invii (invio_id) on delete cascade
+        references comunicazioni_aperture_invii (invio_id) on delete cascade,
+    constraint ck_comunicazioni_aperture_token_caricato
+        check (caricato_il is null or (passaggio_il is not null and caricato_il >= passaggio_il))
 );
 
 create index ix_comunicazioni_aperture_token_invio on comunicazioni_aperture_token (invio_id);

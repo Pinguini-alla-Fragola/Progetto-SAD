@@ -105,11 +105,11 @@ class ArchivioApertureJdbc implements ArchivioAperture {
 
     @Override
     @Transactional(propagation = Propagation.MANDATORY)
-    public boolean codiceValido(String impronta) {
-        return jdbc.sql("select exists (select 1 from comunicazioni_aperture_token where impronta = :impronta)")
+    public boolean segnaPassaggio(String impronta, Instant istante) {
+        return jdbc.sql("update comunicazioni_aperture_token set passaggio_il = :istante where impronta = :impronta")
+                .param("istante", istante(istante), Types.TIMESTAMP_WITH_TIMEZONE)
                 .param("impronta", impronta)
-                .query(Boolean.class)
-                .single();
+                .update() == 1;
     }
 
     /**
@@ -229,16 +229,16 @@ class ArchivioApertureJdbc implements ArchivioAperture {
     }
 
     /**
-     * La prima istruzione blocca la riga del codice e ne registra la prima richiesta: in {@code read committed} una
-     * richiesta concorrente dello stesso codice aspetta e poi non trova più l'apertura da registrare. La seconda conta
-     * l'apertura solo per il codice del tentativo riuscito, dentro la finestra.
+     * La prima istruzione blocca la riga del codice e ne registra la prima richiesta dal passaggio al server di posta:
+     * in {@code read committed} una richiesta concorrente dello stesso codice aspetta e poi non la trova più da
+     * registrare. La seconda conta l'apertura solo per il codice del tentativo riuscito, dentro la finestra.
      */
     @Override
     @Transactional(propagation = Propagation.MANDATORY)
     public Optional<GruppoAperture> registraCaricamento(String impronta, Instant istante) {
         Optional<UUID> invio = jdbc.sql("""
-                update comunicazioni_aperture_token set caricato_il = coalesce(caricato_il, :istante)
-                 where impronta = :impronta
+                update comunicazioni_aperture_token set caricato_il = :istante
+                 where impronta = :impronta and caricato_il is null and passaggio_il <= :istante
                 returning invio_id
                 """)
                 .param("istante", istante(istante), Types.TIMESTAMP_WITH_TIMEZONE)

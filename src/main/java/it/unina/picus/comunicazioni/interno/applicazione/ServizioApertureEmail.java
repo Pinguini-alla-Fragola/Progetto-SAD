@@ -31,10 +31,10 @@ import it.unina.picus.utenze.api.ConsensoMisurazioneRevocato;
  * legato all'invio: i tentativi tecnici e la ripetizione chiesta dal Banco restano lo stesso invio, ogni sollecito è un
  * invio nuovo. La preparazione blocca in condivisione l'interruttore e l'account destinatario fino al commit: uno
  * spegnimento o una revoca concorrenti aspettano e poi eliminano anche il codice appena nato. Appena prima di passare
- * il messaggio al server di posta, {@link #ancoraMisurabile} ricontrolla interruttore, consenso e codice, senza tenere
- * blocchi durante la spedizione. Quando la spedizione riesce, {@link #riuscito} conta l'invio nel suo gruppo, una volta
- * sola, dall'istante del passaggio al server di posta; la prima richiesta del codice riuscito dentro la finestra conta
- * l'apertura.</p>
+ * il messaggio al server di posta, {@link #confermaPassaggio} ricontrolla interruttore, consenso e codice e segna
+ * l'istante del passaggio, senza tenere blocchi durante la spedizione: le richieste del codice contano solo da lì.
+ * Quando la spedizione riesce, {@link #riuscito} conta l'invio nel suo gruppo, una volta sola, dall'istante del
+ * passaggio al server di posta; la prima richiesta del codice riuscito dentro la finestra conta l'apertura.</p>
  *
  * <p>Gli account distinti di un gruppo si contano con chiavi temporanee, eliminate appena il gruppo raggiunge la
  * soglia. Nei log finiscono solo identificativi interni e numeri, mai i codici.</p>
@@ -83,17 +83,19 @@ class ServizioApertureEmail implements ApertureEmail {
     }
 
     /**
-     * Ricontrolla un avviso misurato appena prima del passaggio al server di posta: una revoca o uno spegnimento
-     * arrivati dopo la preparazione tolgono l'immagine. La transazione finisce prima della spedizione.
+     * Ricontrolla un avviso misurato appena prima del passaggio al server di posta e, se l'immagine resta, segna
+     * l'istante del passaggio, da cui contano le richieste del codice: una revoca o uno spegnimento arrivati dopo la
+     * preparazione tolgono l'immagine. La transazione finisce prima della spedizione.
      *
      * @param avviso avviso da spedire
      * @param codice codice preparato per il tentativo
+     * @param passaggio istante appena prima del passaggio al server di posta, lo stesso da cui parte la finestra
      * @return vero se interruttore, consenso e codice valgono ancora
      */
     @Transactional
-    public boolean ancoraMisurabile(AvvisoPrenotato avviso, String codice) {
+    public boolean confermaPassaggio(AvvisoPrenotato avviso, String codice, Instant passaggio) {
         return archivio.impostazione().attiva() && consensi.misurazioneConsentita(avviso.destinatarioId())
-                && archivio.codiceValido(RegoleAperture.impronta(codice));
+                && archivio.segnaPassaggio(RegoleAperture.impronta(codice), passaggio);
     }
 
     /**

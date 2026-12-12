@@ -156,7 +156,8 @@ class ConsegnaAvvisiEmail {
     private boolean spedisciMisurata(Spedizione misurata) {
         AvvisoPrenotato avviso = misurata.avviso();
         String codice = misurata.codiceApertura().orElseThrow();
-        boolean conImmagine = ancoraMisurabile(avviso, codice);
+        Instant consegna = clock.instant();
+        boolean conImmagine = confermaPassaggio(avviso, codice, consegna);
         Optional<Recapito> recapito = recapiti.recapitoAttivo(avviso.destinatarioId());
         if (recapito.isEmpty()) {
             registra(avviso, EsitoAvvisoEmail.definitivo(StatoAvvisoEmail.DESTINATARIO_NON_ATTIVO));
@@ -164,7 +165,6 @@ class ConsegnaAvvisiEmail {
         }
         Spedizione daSpedire = conImmagine ? new Spedizione(recapito.get(), avviso, misurata.codiceApertura())
                 : new Spedizione(recapito.get(), avviso);
-        Instant consegna = clock.instant();
         List<EsitoSpedizione> esiti = posta.spedisci(List.of(daSpedire));
         if (esiti.getFirst() == EsitoSpedizione.INVIATA && daSpedire.codiceApertura().isPresent()) {
             contaInvioMisurato(avviso, codice, consegna);
@@ -196,9 +196,9 @@ class ConsegnaAvvisiEmail {
     }
 
     /** Un errore nel nuovo controllo toglie l'immagine, come una revoca. */
-    private boolean ancoraMisurabile(AvvisoPrenotato avviso, String codice) {
+    private boolean confermaPassaggio(AvvisoPrenotato avviso, String codice, Instant passaggio) {
         try {
-            return aperture.ancoraMisurabile(avviso, codice);
+            return aperture.confermaPassaggio(avviso, codice, passaggio);
         } catch (RuntimeException e) {
             LOG.warn("Avviso email spedito senza misurazione dell'apertura per un errore nel controllo prima "
                     + "dell'invio (comunicazioneId={}, causa={})", avviso.comunicazioneId(),
