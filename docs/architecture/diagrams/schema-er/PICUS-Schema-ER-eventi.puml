@@ -1,0 +1,47 @@
+@startuml
+' Schema PostgreSQL risultante dalle migrazioni Flyway fino a V85.
+skinparam linetype ortho
+skinparam roundCorner 0
+skinparam nodesep 70
+skinparam ranksep 60
+skinparam shadowing false
+skinparam dpi 140
+skinparam defaultFontName Arial
+skinparam defaultFontColor #172B3A
+skinparam classFontStyle bold
+skinparam classAttributeIconSize 0
+skinparam ArrowColor #465D71
+
+skinparam class {
+  BorderColor #60768A
+  BackgroundColor #F6FAFD
+  BackgroundColor<<Eventi>> #F1F5F9
+  BorderColor<<Eventi>> #64748B
+}
+
+hide circle
+hide stereotype
+hide empty members
+
+title <size:20><b>PICUS · Schema ER · Eventi di PICUS · V85</b></size>
+
+entity outbox_eventi <<Eventi>> {
+  id : uuid [PK]
+  --
+  tipo : varchar(64)
+  chiave : varchar(64)
+  sequenza : bigint [UK]
+  dati : jsonb
+  traceparent : varchar(55) [facoltativo]
+  creato_il : timestamptz
+  inviato_il : timestamptz [facoltativo]
+  tentativi : int
+}
+
+entity rendicontazione_messaggi_ricevuti <<Eventi>> {
+  id : uuid [PK]
+  --
+  ricevuto_il : timestamptz
+}
+
+@enduml

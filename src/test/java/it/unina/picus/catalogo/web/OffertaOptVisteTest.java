@@ -9,7 +9,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.UUID;
-import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -83,21 +82,26 @@ class OffertaOptVisteTest {
     class VistaOpt {
 
         @Test
-        @DisplayName("La pagina contiene l'elenco dell'offerta e il modulo con misura e modalità, senza anteprime inattive")
+        @DisplayName("La pagina contiene l'elenco dell'offerta e il modulo con misure e modalità, senza anteprime inattive")
         void paginaConModuloCollegato() throws Exception {
             String pagina = risposta("/opt/dashboard", optA, "OPT");
 
             assertThat(pagina).contains("data-utente=\"" + optA + "\"");
             assertThat(pagina).doesNotContain(optB.toString());
             assertThat(pagina).containsPattern("<div[^>]*id=\"offerta-opt\"");
-            assertThat(pagina).containsPattern("<button[^>]*id=\"offerta-opt-aggiorna\"");
+            // L'elenco si rilegge da solo a ogni novità del catalogo: il pulsante «Aggiorna» non c'è più.
+            assertThat(pagina).doesNotContain("offerta-opt-aggiorna");
 
             String modulo = sezione(pagina, "<form id=\"dichiara-offerta\"", "</form>");
-            assertThat(modulo).containsPattern("<select[^>]*name=\"misuraId\"[^>]*required");
+            // Le misure sono caselle da spuntare, scritte dal modulo JS nel gruppo; l'errore sul campo va nel riquadro.
+            assertThat(modulo).containsPattern("<fieldset[^>]*data-misuraid");
+            assertThat(modulo).containsPattern("<div[^>]*id=\"offerta-misure\"[^>]*role=\"group\"");
+            assertThat(modulo).doesNotContain("name=\"misuraId\"");
+            assertThat(modulo).containsPattern("<span[^>]*id=\"offerta-selezionate\"");
             assertThat(modulo).containsPattern("<select[^>]*name=\"tramiteProfessionista\"[^>]*required");
             assertThat(modulo).containsPattern("<option[^>]*value=\"false\"");
             assertThat(modulo).containsPattern("<option[^>]*value=\"true\"");
-            assertThat(modulo).containsPattern("<button[^>]*type=\"submit\"");
+            assertThat(modulo).containsPattern("<button[^>]*type=\"submit\"[^>]*disabled");
             // I campi restano disabilitati finché il modulo JS non ha caricato catalogo e offerta.
             assertThat(modulo).containsPattern("<fieldset[^>]*class=\"campi-form[^\"]*\"[^>]*\\bdisabled\\b");
             assertThat(MARCATORI_INATTIVI.matcher(modulo).find()).isFalse();
@@ -116,7 +120,7 @@ class OffertaOptVisteTest {
 
             mvc.perform(get("/api/catalogo/misure").with(user(optA.toString()).roles("OPT")))
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$[?(@.id == %d)]".formatted(m01)).exists())
+                    .andExpect(jsonPath("$[?(@.id == %d)]".formatted(m01)).isNotEmpty())
                     .andExpect(jsonPath("$[?(@.id == %d)]".formatted(m02)).doesNotExist());
 
             mvc.perform(get("/api/catalogo/offerte-opt/{id}", optA).with(user(optA.toString()).roles("OPT")))
@@ -154,18 +158,19 @@ class OffertaOptVisteTest {
     class VistaBanco {
 
         @Test
-        @DisplayName("La pagina elenca le OPT da consultare e il pannello dell'offerta, senza anteprime inattive")
+        @DisplayName("La pagina ha la scelta della OPT e il pannello dell'offerta, senza anteprime né elenco completo")
         void paginaConElencoOrganizzazioni() throws Exception {
             String pagina = risposta("/banco/dashboard", banco, "BANCO");
 
             String pannello = sezione(pagina, "id=\"catalogo-view-offerte\"", "id=\"offerta-banco\"");
             assertThat(MARCATORI_INATTIVI.matcher(pannello).find()).isFalse();
 
+            // Le organizzazioni arrivano dalla rubrica quando la scheda si apre: la pagina ha solo la voce vuota.
             String modulo = sezione(pagina, "<form id=\"consulta-offerta\"", "</form>");
             assertThat(modulo).containsPattern("<select[^>]*name=\"optId\"");
-            assertThat(opzione(modulo, optA)).contains("data-nome=\"OPT Alfa\"").contains("data-stato=\"ATTIVO\"");
-            assertThat(opzione(modulo, optB)).contains("data-nome=\"OPT Beta\"");
-            assertThat(modulo).doesNotContain(banco.toString()).doesNotContain(operatore.toString());
+            assertThat(Pattern.compile("<option").matcher(modulo).results().count()).isEqualTo(1);
+            assertThat(modulo).doesNotContain(optA.toString()).doesNotContain(optB.toString())
+                    .doesNotContain(banco.toString()).doesNotContain(operatore.toString());
             assertThat(pagina).containsPattern("<div[^>]*id=\"offerta-banco\"[^>]*\\bhidden\\b");
         }
 
@@ -237,13 +242,6 @@ class OffertaOptVisteTest {
         int a = pagina.indexOf(fine, da + inizio.length());
         assertThat(a).as("%s dopo %s", fine, inizio).isNotNegative();
         return pagina.substring(da, a + fine.length());
-    }
-
-    /** Tag di apertura dell'opzione con il valore indicato. */
-    private static String opzione(String modulo, UUID valore) {
-        Matcher m = Pattern.compile("<option[^>]*value=\"" + valore + "\"[^>]*>").matcher(modulo);
-        assertThat(m.find()).as("opzione per %s", valore).isTrue();
-        return m.group();
     }
 
     private void disattiva(long misura) {

@@ -14,7 +14,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 import it.unina.picus.registro.interno.applicazione.RegistroOperazioni;
 import it.unina.picus.registro.web.PercorsiTracciati.ComandoRiconosciuto;
-import it.unina.picus.shared.RegistrazioneOperazioni;
+import it.unina.picus.shared.operazioni.RegistrazioneOperazioni;
 
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;

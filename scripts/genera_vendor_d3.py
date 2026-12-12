@@ -91,8 +91,9 @@ def genera():
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--verifica", action="store_true", help="confronta senza scrivere")
+    argomenti = parser.parse_args()
     contenuto = genera()
-    if parser.parse_args().verifica:
+    if argomenti.verifica:
         if DESTINAZIONE.read_text(encoding="utf-8") != contenuto:
             sys.exit(f"{DESTINAZIONE.relative_to(RADICE)} non corrisponde ai pacchetti dichiarati")
         print("d3-geo.js corrisponde ai pacchetti dichiarati")

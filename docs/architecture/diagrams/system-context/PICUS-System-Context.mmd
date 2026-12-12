@@ -1,6 +1,8 @@
 ---
-title: "PICUS · Contesto di sistema"
+title: "PICUS - System Context"
 config:
+  layout: elk
+  look: classic
   theme: base
   themeVariables:
     fontFamily: "Arial"
@@ -9,34 +11,48 @@ config:
     edgeLabelBackground: "#FFFFFF"
   flowchart:
     curve: linear
-    rankSpacing: 58
-    wrappingWidth: 270
+    nodeSpacing: 32
+    wrappingWidth: 350
+    subGraphTitleMargin: {top: 6, bottom: 18}
+    rankSpacing: 37
 ---
 flowchart LR
-    accTitle: Utenti, applicazione PICUS e sistemi collegati
-    accDescr: OPT, Banco e Operatore usano la webapp e possono consultare la pagina di stato pubblica. Il servizio di stato sonda la disponibilità. La webapp usa SMTP, Nominatim e, su configurazione, il modello locale di oscuramento.
-    O["<b>Referente OPT</b><br/>Richieste e offerta territoriale"]
-    B["<b>Banco</b><br/>Coordinamento e amministrazione"]
-    P["<b>Operatore</b><br/>Disponibilità e schede personali"]
+    accTitle: PICUS - System Context
+    accDescr: Referenti OPT, Banco e operatori usano PICUS dal browser o dalle app. Il sistema offre la pagina pubblica di stato e può oscurare le descrizioni con RizzoPII. La rendicontazione è locale per impostazione iniziale oppure inoltrata al servizio separato. Sono esterni il server SMTP, Photon e Firebase Cloud Messaging.
+
+    OPT["<b>Referente OPT</b><br/>Richiedente o erogatrice<br/>Account organizzativo"]
+    BANCO["<b>Banco di coordinamento</b><br/>Account di coordinamento"]
+    OPERATORE["<b>Operatore del Banco</b><br/>Interno o esterno pagato dal Banco<br/>Account personale"]
+
     subgraph PICUS["Sistema PICUS"]
-        W["<b>Webapp</b><br/>Accessi, catalogo, pratiche, messaggi,<br/>rendicontazione e registro"]
-        S["<b>Stato dei servizi</b><br/>Pagina pubblica indipendente"]
-        R["<b>RizzoPII</b><br/>Oscuramento locale opzionale"]
+        WEB["<b>Applicazione web PICUS</b><br/>Accesso da browser e app<br/>Aggiornamenti in tempo reale via SSE<br/><br/>Utenze, catalogo e registro<br/>Richieste e appuntamenti<br/>Comunicazioni e schede trimestrali"]
+        DB[("<b>Database picus</b><br/>PostgreSQL<br/>Dati e allegati della webapp")]
+        REM["<b>Rendicontazione</b><br/>Servizio con database proprio<br/>Inoltro remoto facoltativo"]
+        OSC["<b>RizzoPII</b><br/>Oscuramento locale facoltativo"]
+        STATO["<b>Stato dei servizi</b><br/>Pagina pubblica e sonde di salute"]
     end
-    E["<b>Posta</b><br/>Link di accesso iniziale e recupero,<br/>avvisi di comunicazione"]
-    G["<b>Nominatim</b><br/>Coordinate della sede OPT"]
-    O -->|Usa PICUS| W
-    B -->|Usa PICUS| W
-    P -->|Usa PICUS| W
-    W -.->|Link pubblico dal login| S
-    S -->|Verifica disponibilità| W
-    W -->|Descrizioni · HTTP interno| R
-    W -->|SMTP, se configurato| E
-    W -->|HTTPS| G
-    classDef attore fill:#F1F5F9,stroke:#94A3B8,color:#142B46
-    classDef app fill:#164E80,stroke:#123B61,color:#FFFFFF
-    classDef esterno fill:#FFF8EA,stroke:#946728,color:#563C17
-    class O,B,P attore
-    class W,S,R app
-    class E,G esterno
-    style PICUS fill:#F7FAFE,stroke:#7C9BB9
+
+    EMAIL["<b>Servizio email</b><br/>Link e avvisi"]
+    GEO["<b>Photon</b><br/>Indirizzi su dati OpenStreetMap"]
+    FCM["<b>Firebase Cloud Messaging</b><br/>Notifiche Android se configurate"]
+
+    OPT -->|"Invia richieste e schede<br/>Gestisce l’offerta · HTTPS"| WEB
+    BANCO -->|"Amministra e coordina<br/>le richieste · HTTPS"| WEB
+    OPERATORE -->|"Comunica la disponibilità<br/>e invia schede · HTTPS"| WEB
+    WEB -->|"Legge e scrive dati<br/>JDBC"| DB
+    WEB <-->|"API interne via HTTP<br/>Eventi via RabbitMQ"| REM
+    WEB -->|"Descrizioni · HTTP"| OSC
+    WEB -.->|"Link dal login"| STATO
+    WEB -.->|"Invia email · SMTP"| EMAIL
+    WEB -.->|"Cerca la sede · HTTPS"| GEO
+    WEB -.->|"Invia avvisi · HTTPS"| FCM
+
+    classDef attore fill:#F1F5F9,stroke:#94A3B8,color:#142B46,stroke-width:1.4px
+    classDef app fill:#164E80,stroke:#123B61,color:#FFFFFF,stroke-width:1.8px
+    classDef dati fill:#E9F7F5,stroke:#3D867D,color:#153D38,stroke-width:1.4px
+    classDef esterno fill:#FFF8EA,stroke:#946728,color:#563C17,stroke-width:1.4px,stroke-dasharray:5 4
+    class OPT,BANCO,OPERATORE attore
+    class WEB,REM,OSC,STATO app
+    class DB dati
+    class EMAIL,GEO,FCM esterno
+    style PICUS fill:#F7FAFE,stroke:#7C9BB9,stroke-width:1.4px,color:#183957

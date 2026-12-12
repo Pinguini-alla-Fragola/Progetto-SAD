@@ -13,7 +13,7 @@ import it.unina.picus.utenze.interno.dominio.FinestraRipristino;
 class ConfigurazioneConservazione {
 
     @Bean
-    FinestraRipristino finestraRipristino(@Value("${picus.utenze.conservazione-dopo-revoca:P5Y}") Period durata) {
+    FinestraRipristino finestraRipristino(@Value("${picus.utenze.conservazione-dopo-revoca}") Period durata) {
         return new FinestraRipristino(durata);
     }
 }

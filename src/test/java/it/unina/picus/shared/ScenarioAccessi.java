@@ -1,17 +1,14 @@
 package it.unina.picus.shared;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assertions.fail;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assumptions.assumeFalse;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -26,11 +23,21 @@ import it.unina.picus.catalogo.api.GestioneOffertaOptApi;
 import it.unina.picus.catalogo.api.ConsultazioneCatalogoApi;
 import it.unina.picus.catalogo.api.RicercaErogatoriApi;
 import it.unina.picus.comunicazioni.api.AvvisiOperativiApi;
-import it.unina.picus.monitoraggio.api.ConteggiOptApi;
-import it.unina.picus.monitoraggio.api.MonitoraggioApi;
-import it.unina.picus.monitoraggio.api.MonitoraggioApi.DatiSchedaOperatore;
-import it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre;
+import it.unina.picus.monitoraggio.interno.applicazione.CompilazioneSchede;
+import it.unina.picus.monitoraggio.interno.applicazione.ConsultazioneSchede;
+import it.unina.picus.monitoraggio.interno.applicazione.RiepilogoTrimestri;
+import it.unina.picus.monitoraggio.interno.dominio.DatiRicevuti;
+import it.unina.picus.monitoraggio.interno.dominio.DatiRicevuti.AttivitaRicevuta;
+import it.unina.picus.monitoraggio.interno.dominio.DatiRicevuti.DestinatariRicevuti;
+import it.unina.picus.monitoraggio.interno.dominio.DatiRicevuti.DiCuiRicevuti;
+import it.unina.picus.monitoraggio.interno.dominio.DatiRicevuti.EtaRicevuta;
+import it.unina.picus.monitoraggio.interno.dominio.DatiRicevuti.InquadramentoRicevuto;
+import it.unina.picus.monitoraggio.interno.dominio.DatiRicevuti.NucleiRicevuti;
+import it.unina.picus.monitoraggio.interno.dominio.TipologiaContratto;
+import it.unina.picus.monitoraggio.interno.dominio.TipologiaOperatore;
+import it.unina.picus.monitoraggio.interno.dominio.Trimestre;
 import it.unina.picus.richieste.api.CoordinamentoRichiesteApi;
+import it.unina.picus.richieste.api.ConsultazioneRichiesteApi;
 import it.unina.picus.richieste.api.InvioRichiesteApi;
 import it.unina.picus.richieste.interno.applicazione.ServizioAnnullamentoRichieste;
 import it.unina.picus.richieste.api.RichiesteApi.AccordoInPresenza;
@@ -53,16 +60,16 @@ import it.unina.picus.utenze.interno.applicazione.AutenticazioneUtenze.AccessoVe
 
 /**
  * Fixture dei test #28. Crea account sintetici e porta le pratiche negli stati richiesti con le capacità
- * pubbliche già consegnate ({@link Capacita}) e con gli endpoint HTTP reali dei contatti
+ * pubbliche dei moduli e con gli endpoint HTTP reali dei contatti
  * ({@link ContattiDisponibilitaHttp}), come farebbero gli utenti.
  *
- * <p>Il database si usa solo per preparare ciò che nessuna capacità consegnata permette ancora di creare,
+ * <p>Il database si usa solo per preparare ciò che nessuna capacità pubblica permette di creare,
  * sempre con dati sintetici: account e profili, una misura dedicata al singolo test, l'offerta delle OPT
  * erogatrici, l'abilitazione degli operatori alla misura e la revoca di un account. La misura dedicata isola
  * i candidati del test: compaiono soltanto gli erogatori che il test ha abilitato.</p>
  *
- * <p>Se una capacità non è ancora consegnata il caso viene <em>sospeso</em>; se una capacità consegnata
- * manca, o se un erogatore abilitato dalla fixture non compare tra i candidati, il caso <em>fallisce</em>.</p>
+ * <p>Se un contratto manca dal contesto, o se un erogatore abilitato dalla fixture non compare tra i candidati,
+ * il caso <em>fallisce</em>.</p>
  */
 public final class ScenarioAccessi {
 
@@ -74,7 +81,7 @@ public final class ScenarioAccessi {
     public static final String COMUNE_LIMITROFO = "pozzuoli";
     /** Descrizione sintetica, senza identificativi di assistiti, riservata a titolare e Banco. */
     public static final String DESCRIZIONE = "Descrizione sintetica di prova #28";
-    /** Trimestre usato per schede e conteggi. */
+    /** Trimestre già concluso usato per le schede trimestrali. */
     public static final Trimestre TRIMESTRE = new Trimestre(2026, 3);
     /** Accordo in presenza con referente sintetico. */
     public static final DettagliAccordo ACCORDO = new AccordoInPresenza(
@@ -125,116 +132,137 @@ public final class ScenarioAccessi {
         this.encoder = contesto.getBean(PasswordEncoder.class);
     }
 
-    // ------------------------------------------------------------------ capacità
+    // ------------------------------------------------------------------ contratti dei moduli
 
     /**
-     * Restituisce l'implementazione della capacità. Se manca: il test fallisce quando la capacità è già
-     * consegnata (regressione), altrimenti viene sospeso.
+     * Restituisce l'implementazione del contratto presente nel contesto; se manca il test fallisce, perché è una
+     * regressione.
      *
      * @param <T> tipo del contratto
-     * @param capacita capacità richiesta dal caso
-     * @param tipo contratto atteso, uguale a {@link Capacita#contratto()}
+     * @param tipo interfaccia {@code *Api} del modulo, oppure il servizio che implementa il caso d'uso
      * @return implementazione presente nel contesto
      */
-    public <T> T capacita(Capacita capacita, Class<T> tipo) {
-        assertEquals(capacita.contratto(), tipo, "contratto non corrispondente alla capacità " + capacita);
+    public <T> T contratto(Class<T> tipo) {
         T bean = contesto.getBeanProvider(tipo).getIfAvailable();
-        if (bean == null && capacita.consegnata()) {
-            fail("Capacità " + capacita + " consegnata ma assente dal contesto (" + tipo.getSimpleName()
-                    + "): regressione");
-        }
-        assumeTrue(bean != null, () -> "capacità " + capacita + " non ancora consegnata: caso sospeso");
+        assertThat(bean).as(() -> tipo.getSimpleName() + " assente dal contesto: regressione").isNotNull();
         return bean;
     }
 
     /**
-     * Invio, elenco proprio, coda del Banco e consultazione della richiesta.
+     * Invio della richiesta.
+     *
+     * @return implementazione presente nel contesto
+     */
+    public InvioRichiesteApi invio() {
+        return contratto(InvioRichiesteApi.class);
+    }
+
+    /**
+     * Elenco proprio, coda del Banco e consultazione della richiesta.
      *
      * @return capacità consegnata
      */
-    public InvioRichiesteApi invio() {
-        return capacita(Capacita.INVIO_RICHIESTE, InvioRichiesteApi.class);
+    public ConsultazioneRichiesteApi consultazione() {
+        return contratto(ConsultazioneRichiesteApi.class);
     }
 
     /**
      * Presa in carico, ricerca, contatto, assegnazione, conferma e rifiuto definitivo.
      *
-     * @return capacità consegnata
+     * @return implementazione presente nel contesto
      */
     public CoordinamentoRichiesteApi coordinamento() {
-        return capacita(Capacita.COORDINAMENTO_RICHIESTE, CoordinamentoRichiesteApi.class);
+        return contratto(CoordinamentoRichiesteApi.class);
     }
 
     /**
      * Misure e comuni del catalogo.
      *
-     * @return capacità consegnata
+     * @return implementazione presente nel contesto
      */
     public ConsultazioneCatalogoApi consultazioneCatalogo() {
-        return capacita(Capacita.CONSULTAZIONE_CATALOGO, ConsultazioneCatalogoApi.class);
+        return contratto(ConsultazioneCatalogoApi.class);
     }
 
     /**
      * Erogatori compatibili con misura e comune.
      *
-     * @return capacità consegnata
+     * @return implementazione presente nel contesto
      */
     public RicercaErogatoriApi ricercaErogatori() {
-        return capacita(Capacita.RICERCA_EROGATORI, RicercaErogatoriApi.class);
+        return contratto(RicercaErogatoriApi.class);
     }
 
     /**
      * Avvisi operativi dell'account.
      *
-     * @return capacità consegnata
+     * @return implementazione presente nel contesto
      */
     public AvvisiOperativiApi avvisi() {
-        return capacita(Capacita.AVVISI_OPERATIVI, AvvisiOperativiApi.class);
+        return contratto(AvvisiOperativiApi.class);
+    }
+
+    /**
+     * Centro notifiche dell'account: l'annullamento di una pratica arriva qui e non tra gli avvisi operativi.
+     *
+     * @return servizio delle notifiche
+     */
+    public it.unina.picus.comunicazioni.interno.applicazione.ServizioNotifiche notifiche() {
+        return contesto.getBean(it.unina.picus.comunicazioni.interno.applicazione.ServizioNotifiche.class);
     }
 
     /**
      * Annullamento della richiesta da parte del Banco, della OPT titolare o dell'erogatore assegnato.
      *
-     * @return capacità consegnata
+     * @return implementazione presente nel contesto
      */
     public ServizioAnnullamentoRichieste annullamento() {
-        return capacita(Capacita.ANNULLAMENTO_RICHIESTE, ServizioAnnullamentoRichieste.class);
+        return contratto(ServizioAnnullamentoRichieste.class);
     }
 
     /**
      * Offerta delle OPT.
      *
-     * @return capacità consegnata
+     * @return implementazione presente nel contesto
      */
     public GestioneOffertaOptApi offertaOpt() {
-        return capacita(Capacita.OFFERTA_OPT, GestioneOffertaOptApi.class);
+        return contratto(GestioneOffertaOptApi.class);
     }
 
     /**
-     * Contratto del modulo Monitoraggio.
+     * Invio e rettifica delle schede trimestrali.
      *
-     * @return implementazione, oppure caso sospeso
+     * @return implementazione presente nel contesto
      */
-    public MonitoraggioApi monitoraggio() {
-        return capacita(Capacita.MONITORAGGIO, MonitoraggioApi.class);
+    public CompilazioneSchede schede() {
+        return contratto(CompilazioneSchede.class);
     }
 
     /**
-     * Registrazione e consultazione dei conteggi trimestrali delle OPT.
+     * Lettura delle schede inviate.
      *
-     * @return implementazione consegnata
+     * @return implementazione presente nel contesto
      */
-    public ConteggiOptApi conteggiOpt() {
-        return capacita(Capacita.CONTEGGI_OPT, ConteggiOptApi.class);
+    public ConsultazioneSchede consultazioneSchede() {
+        return contratto(ConsultazioneSchede.class);
+    }
+
+    /**
+     * Quadro di un trimestre per il Banco.
+     *
+     * @return implementazione presente nel contesto
+     */
+    public RiepilogoTrimestri riepilogoTrimestri() {
+        return contratto(RiepilogoTrimestri.class);
     }
 
     /**
      * Contratto del modulo Utenze.
      *
-     * @return capacità consegnata
+     * @return implementazione presente nel contesto
      */
     public UtenzeApi utenze() {
-        return capacita(Capacita.UTENZE, UtenzeApi.class);
+        return contratto(UtenzeApi.class);
     }
 
     /**
@@ -365,8 +393,8 @@ public final class ScenarioAccessi {
         // L'identità è sempre quella verificata dal server, mai costruita dal test.
         Optional<IdentitaAutenticata> identita = autenticazione().verificaAccesso(email, PASSWORD)
                 .map(AccessoVerificato::identita);
-        assertNotNull(identita.orElse(null), "le credenziali di un account attivo devono essere accettate");
-        assertEquals(ruolo, identita.get().ruolo(), "il ruolo deve essere quello persistito");
+        assertThat(identita.orElse(null)).as("le credenziali di un account attivo devono essere accettate").isNotNull();
+        assertThat(identita.get().ruolo()).as("il ruolo deve essere quello persistito").isEqualTo(ruolo);
         Account creato = new Account(identita.get(), email, nome);
         account.put(creato.id(), creato);
         return creato;
@@ -413,9 +441,10 @@ public final class ScenarioAccessi {
                     values (?, ?, 'Misura sintetica dei test black box della #28', true, false)
                     returning id
                     """, Long.class, codice, "Misura di prova " + codice);
-            assertNotNull(id, "misura di prova non creata");
-            assertTrue(consultazioneCatalogo().cercaMisura(id).filter(CatalogoApi.Misura::attiva).isPresent(),
-                    "il catalogo deve vedere la misura di prova attiva");
+            assertThat(id).as("misura di prova non creata").isNotNull();
+            assertThat(consultazioneCatalogo().cercaMisura(id).filter(CatalogoApi.Misura::attiva))
+                    .as("il catalogo deve vedere la misura di prova attiva")
+                    .isPresent();
             misuraId = id;
         }
         return misuraId;
@@ -432,7 +461,7 @@ public final class ScenarioAccessi {
     public UUID richiestaCreata(Account titolare) {
         var dati = new DatiInvio(misura(), TipoDestinatario.PERSONA, COMUNE_RICHIESTA, DESCRIZIONE);
         RichiestaSintesi sintesi = invio().invia(titolare.identita(), dati, UUID.randomUUID());
-        assertEquals(StatoRichiesta.CREATA, sintesi.stato(), "una richiesta appena inviata è Creata");
+        assertThat(sintesi.stato()).as("una richiesta appena inviata è Creata").isEqualTo(StatoRichiesta.CREATA);
         return sintesi.id();
     }
 
@@ -461,11 +490,11 @@ public final class ScenarioAccessi {
         Optional<Candidato> scelto = candidati.stream()
                 .filter(c -> c.erogatore().accountId().equals(erogatore.id()))
                 .findFirst();
-        if (scelto.isEmpty()) {
-            fail("L'erogatore " + erogatore.ruolo() + " " + erogatore.id() + ", abilitato alla misura " + misura()
-                    + ", non compare tra i candidati della richiesta " + richiestaId + ". Candidati: "
-                    + candidati.stream().map(c -> c.erogatore().accountId() + "/" + c.erogatore().ambito()).toList());
-        }
+        assertThat(scelto)
+                .as(() -> "L'erogatore " + erogatore.ruolo() + " " + erogatore.id() + ", abilitato alla misura "
+                        + misura() + ", non compare tra i candidati della richiesta " + richiestaId + ". Candidati: "
+                        + candidati.stream().map(c -> c.erogatore().accountId() + "/" + c.erogatore().ambito()).toList())
+                .isPresent();
         return coordinamento().interpellaErogatore(banco().identita(), richiestaId, erogatore.id(),
                 scelto.get().erogatore().ambito());
     }
@@ -531,7 +560,7 @@ public final class ScenarioAccessi {
         UUID id = richiestaPresaInCarico(titolare);
         for (Candidato candidato : coordinamento().cercaErogatoriOrdinati(banco().identita(), id)) {
             Account erogatore = account.get(candidato.erogatore().accountId());
-            assertNotNull(erogatore, "candidato non creato da questo test: la misura di prova non è isolata");
+            assertThat(erogatore).as("candidato non creato da questo test: la misura di prova non è isolata").isNotNull();
             ContattoDisponibilita contatto = coordinamento().interpellaErogatore(banco().identita(), id,
                     erogatore.id(), candidato.erogatore().ambito());
             contatti().rispondiDisponibilita(erogatore, contatto.id(), false);
@@ -627,32 +656,56 @@ public final class ScenarioAccessi {
      * @return dettaglio visibile al Banco
      */
     public RichiestaDettaglio istantanea(UUID richiestaId) {
-        return invio().consultaRichiesta(banco().identita(), richiestaId);
+        return consultazione().consultaRichiesta(banco().identita(), richiestaId);
     }
 
     // ------------------------------------------------------------------ monitoraggio
 
+    /** Attività sintetica che rispetta le quadrature del modello; nessun dato reale. */
+    private static final AttivitaRicevuta ATTIVITA = new AttivitaRicevuta(new NucleiRicevuti(4, 1, 0),
+            new DestinatariRicevuti(3, 2), new EtaRicevuta(1, 1, 2, 1), new DiCuiRicevuti(0, 1, 1, 0));
+
     /**
-     * Dati sintetici di una scheda personale; nessun dato reale.
+     * Scheda sintetica di un operatore, con un inquadramento senza livello.
      *
-     * @param nome nome sintetico
-     * @param codiceFiscale codice fiscale sintetico
      * @return dati della scheda
      */
-    public static DatiSchedaOperatore datiScheda(String nome, String codiceFiscale) {
-        return new DatiSchedaOperatore(nome, "Prova", "Napoli", LocalDate.of(1980, 1, 1), codiceFiscale,
-                "Educatore", "Collaborazione", "Livello prova", new BigDecimal("10"), new BigDecimal("20.00"),
-                Map.of());
+    public static DatiRicevuti datiSchedaOperatore() {
+        return new DatiRicevuti(new InquadramentoRicevuto("Napoli", LocalDate.of(1980, 1, 1), TipologiaOperatore.PSICOLOGO,
+                TipologiaContratto.CO_CO_CO, null, new BigDecimal("20.00")), new BigDecimal("10"), ATTIVITA);
     }
 
     /**
-     * Invia la scheda dell'operatore per il trimestre di prova.
+     * Conteggi sintetici di un'OPT, solo attività.
+     *
+     * @return dati della scheda
+     */
+    public static DatiRicevuti datiSchedaOpt() {
+        return new DatiRicevuti(null, null, ATTIVITA);
+    }
+
+    /**
+     * Invia la scheda dell'operatore per il trimestre di prova, dopo avergli dato un codice fiscale sintetico, unico
+     * come vuole il profilo.
      *
      * @param operatore operatore che invia la propria scheda
      * @return identificativo della scheda
      */
     public UUID schedaInviata(Account operatore) {
-        return monitoraggio().inviaSchedaOperatore(operatore.identita(), TRIMESTRE,
-                datiScheda("Operatore", "PRVOPR80A01F839A"));
+        String codiceFiscale = "PRV"
+                + operatore.id().toString().replace("-", "").substring(0, 13).toUpperCase(Locale.ROOT);
+        jdbc().update("update utenze_profili_operatore set codice_fiscale = ? where account_id = ?",
+                codiceFiscale, operatore.id());
+        return schede().invia(operatore.identita(), TRIMESTRE, datiSchedaOperatore()).sintesi().id();
+    }
+
+    /**
+     * Invia i conteggi dell'OPT per il trimestre di prova.
+     *
+     * @param opt OPT che invia i propri conteggi
+     * @return identificativo della scheda
+     */
+    public UUID conteggiInviati(Account opt) {
+        return schede().invia(opt.identita(), TRIMESTRE, datiSchedaOpt()).sintesi().id();
     }
 }

@@ -1,9 +1,7 @@
 package it.unina.picus.richieste.api;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import java.util.UUID;
 
 import org.junit.jupiter.api.DisplayName;
@@ -11,7 +9,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 
-import it.unina.picus.monitoraggio.api.MonitoraggioApi;
 import it.unina.picus.richieste.interno.applicazione.ServizioAnnullamentoRichieste;
 import it.unina.picus.catalogo.api.GestioneOffertaOptApi;
 import it.unina.picus.shared.AccessiBlackBoxTest;
@@ -23,7 +20,7 @@ import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.api.UtenzeApi.TipoErogatore;
-import it.unina.picus.richieste.api.InvioRichiesteApi.RicercaRichieste;
+import it.unina.picus.richieste.api.ConsultazioneRichiesteApi.RicercaRichieste;
 import it.unina.picus.shared.Paginazione;
 
 /**
@@ -45,12 +42,13 @@ class TitolaritaRichiesteAccessiTest extends AccessiBlackBoxTest {
         Account titolare = scenario.optRichiedente();
         UUID id = scenario.richiestaCreata(titolare);
 
-        RichiestaDettaglio dettaglio = scenario.invio().consultaRichiesta(titolare.identita(), id);
+        RichiestaDettaglio dettaglio = scenario.consultazione().consultaRichiesta(titolare.identita(), id);
 
-        assertEquals(id, dettaglio.richiesta().id());
-        assertEquals(titolare.id(), dettaglio.titolareId());
-        assertEquals(StatoRichiesta.CREATA, dettaglio.richiesta().stato());
-        assertEquals(ScenarioAccessi.DESCRIZIONE, dettaglio.description(), "la descrizione è visibile al titolare");
+        assertThat(dettaglio.richiesta().id()).isEqualTo(id);
+        assertThat(dettaglio.titolareId()).isEqualTo(titolare.id());
+        assertThat(dettaglio.richiesta().stato()).isEqualTo(StatoRichiesta.CREATA);
+        assertThat(dettaglio.description())
+                .as("la descrizione è visibile al titolare").isEqualTo(ScenarioAccessi.DESCRIZIONE);
     }
 
     @Test
@@ -60,9 +58,9 @@ class TitolaritaRichiesteAccessiTest extends AccessiBlackBoxTest {
         Account estranea = scenario.optRichiedente();
         UUID id = scenario.richiestaCreata(titolare);
 
-        assertNegatoSenzaModifiche(id, () -> scenario.invio().consultaRichiesta(estranea.identita(), id));
+        assertNegatoSenzaModifiche(id, () -> scenario.consultazione().consultaRichiesta(estranea.identita(), id));
         // stessa risorsa, account titolare: resta consultabile
-        assertEquals(id, scenario.invio().consultaRichiesta(titolare.identita(), id).richiesta().id());
+        assertThat(scenario.consultazione().consultaRichiesta(titolare.identita(), id).richiesta().id()).isEqualTo(id);
     }
 
     @Test
@@ -72,10 +70,10 @@ class TitolaritaRichiesteAccessiTest extends AccessiBlackBoxTest {
         Account estranea = scenario.optRichiedente();
         UUID id = scenario.richiestaCreata(titolare);
 
-        assertTrue(scenario.invio().elencoRichiesteOpt(titolare.identita(), PIU_RECENTI).elementi().stream()
-                .map(RichiestaSintesi::id).anyMatch(id::equals));
-        assertFalse(scenario.invio().elencoRichiesteOpt(estranea.identita(), PIU_RECENTI).elementi().stream()
-                .map(RichiestaSintesi::id).anyMatch(id::equals), "la OPT estranea non deve vedere la richiesta");
+        assertThat(scenario.consultazione().elencoRichiesteOpt(titolare.identita(), PIU_RECENTI).elementi())
+                .as("la titolare vede la richiesta").extracting(RichiestaSintesi::id).contains(id);
+        assertThat(scenario.consultazione().elencoRichiesteOpt(estranea.identita(), PIU_RECENTI).elementi())
+                .as("la OPT estranea non deve vedere la richiesta").extracting(RichiestaSintesi::id).doesNotContain(id);
     }
 
     @Test
@@ -97,23 +95,21 @@ class TitolaritaRichiesteAccessiTest extends AccessiBlackBoxTest {
         Account titolare = scenario.erogatore(TipoErogatore.OPT);
         Account estranea = scenario.optRichiedente();
 
-        assertFalse(catalogo.elencoOffertaOpt(titolare.identita(), titolare.id()).isEmpty());
+        assertThat(catalogo.elencoOffertaOpt(titolare.identita(), titolare.id())).isNotEmpty();
         assertNegato(() -> catalogo.elencoOffertaOpt(estranea.identita(), titolare.id()));
     }
 
     @Test
-    @DisplayName("CA-01 · i conteggi di una OPT sono negati all'estranea, anche chiedendo tutte le OPT")
+    @DisplayName("CA-01 · i conteggi di una OPT sono negati all'estranea, che non li legge né li rettifica")
     void conteggiOptRiservatiAllaTitolare() {
-        MonitoraggioApi monitoraggio = scenario.monitoraggio(); // prima di preparare dati: sospensione immediata
         Account titolare = scenario.optRichiedente();
         Account estranea = scenario.optRichiedente();
-        var trimestre = ScenarioAccessi.TRIMESTRE;
+        UUID scheda = scenario.conteggiInviati(titolare);
 
-        monitoraggio.consultaConteggiOpt(titolare.identita(), titolare.id(), trimestre, trimestre);
-        assertNegato(() -> monitoraggio
-                .consultaConteggiOpt(estranea.identita(), titolare.id(), trimestre, trimestre));
-        assertNegato(() -> monitoraggio
-                .consultaConteggiOpt(estranea.identita(), null, trimestre, trimestre));
+        scenario.consultazioneSchede().scheda(titolare.identita(), scheda);
+        assertNegato(() -> scenario.consultazioneSchede().scheda(estranea.identita(), scheda));
+        assertNegato(() -> scenario.schede().rettifica(estranea.identita(), scheda, 1,
+                ScenarioAccessi.datiSchedaOpt()));
     }
 
     @Test
@@ -122,7 +118,7 @@ class TitolaritaRichiesteAccessiTest extends AccessiBlackBoxTest {
         Account titolare = scenario.optRichiedente();
         UUID id = scenario.richiestaCreata(titolare);
 
-        assertEquals(titolare.id(), scenario.istantanea(id).titolareId());
+        assertThat(scenario.istantanea(id).titolareId()).isEqualTo(titolare.id());
     }
 
     @ParameterizedTest(name = "CA-09 · ruolo {0} ricavato dai dati persistiti")
@@ -137,6 +133,6 @@ class TitolaritaRichiesteAccessiTest extends AccessiBlackBoxTest {
 
         IdentitaAutenticata sessione = scenario.autenticazione().verificaAccountAttivo(account.id()).orElseThrow();
 
-        assertEquals(new IdentitaAutenticata(account.id(), ruolo), sessione);
+        assertThat(sessione).isEqualTo(new IdentitaAutenticata(account.id(), ruolo));
     }
 }

@@ -11,7 +11,8 @@ import jakarta.persistence.MappedSuperclass;
 /**
  * Parte comune dei link monouso inviati per email, di attivazione e di recupero della password: si conserva solo
  * l'impronta del token, valida fino alla scadenza e utilizzabile una volta. Ogni tipo di link ha la sua tabella,
- * con le stesse colonne.
+ * con le stesse colonne. L'ordine di emissione, strettamente crescente per account, dice quale link è il più
+ * recente: il timestamp da solo non basta, perché due link possono avere lo stesso istante.
  */
 @MappedSuperclass
 public abstract class TokenMonousoJpa {
@@ -34,15 +35,20 @@ public abstract class TokenMonousoJpa {
     @Column(name = "usato_il")
     private Instant usatoIl;
 
+    @Column(name = "ordine_emissione", nullable = false, updatable = false)
+    private long ordineEmissione;
+
     protected TokenMonousoJpa() {
     }
 
-    protected TokenMonousoJpa(UUID id, UUID accountId, String tokenHash, Instant scadenza, Instant creatoIl) {
+    protected TokenMonousoJpa(UUID id, UUID accountId, String tokenHash, Instant scadenza, Instant creatoIl,
+            long ordineEmissione) {
         this.id = Objects.requireNonNull(id, "id obbligatorio");
         this.accountId = Objects.requireNonNull(accountId, "accountId obbligatorio");
         this.tokenHash = Objects.requireNonNull(tokenHash, "tokenHash obbligatorio");
         this.scadenza = Objects.requireNonNull(scadenza, "scadenza obbligatoria");
         this.creatoIl = Objects.requireNonNull(creatoIl, "creatoIl obbligatorio");
+        this.ordineEmissione = ordineEmissione;
     }
 
     public boolean isUsato() {
@@ -82,5 +88,9 @@ public abstract class TokenMonousoJpa {
 
     public Instant getUsatoIl() {
         return usatoIl;
+    }
+
+    public long getOrdineEmissione() {
+        return ordineEmissione;
     }
 }

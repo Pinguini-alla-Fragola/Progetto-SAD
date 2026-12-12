@@ -4,6 +4,7 @@ import it.unina.picus.catalogo.api.CatalogoApi.Comune;
 import it.unina.picus.catalogo.api.CatalogoApi.Misura;
 import it.unina.picus.catalogo.api.ConsultazioneCatalogoApi;
 import it.unina.picus.catalogo.interno.applicazione.ServizioGestioneCatalogo;
+import it.unina.picus.catalogo.interno.dominio.ConsultazioneTroppoAmpiaException;
 import it.unina.picus.catalogo.interno.dominio.MisuraNonTrovataException;
 import it.unina.picus.shared.ComandoSenzaCampiJson;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
@@ -18,8 +19,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import org.springframework.http.HttpStatus;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.net.URI;
 import java.util.List;
@@ -52,11 +51,10 @@ public class CatalogoController {
     /**
      * Elenca le misure attive selezionabili nelle nuove richieste e offerte.
      *
-     * @param attore identità autenticata corrente
      * @return misure attive ordinate per codice
      */
     @GetMapping("/misure")
-    public List<Misura> elencoMisureAttive(IdentitaAutenticata attore) {
+    public List<Misura> elencoMisureAttive() {
         return catalogo.elencoMisureAttive();
     }
 
@@ -71,14 +69,6 @@ public class CatalogoController {
         return gestione.elencoMisure(attore);
     }
 
-    /**
-     * Restituisce i dati di una misura anche quando è stata disattivata, per consultazione storica.
-     *
-     * @param attore identità autenticata corrente
-     * @param id identificativo stabile della misura
-     * @return dettaglio della misura trovata
-     * @throws MisuraNonTrovataException se l'identificativo non corrisponde ad alcuna misura
-     */
     /** Limite di misure per consultazione in blocco. */
     private static final int MASSIMO_MISURE_IN_BLOCCO = 200;
 
@@ -86,21 +76,27 @@ public class CatalogoController {
      * Restituisce in una sola richiesta più misure, anche disattivate, per consultazione storica.
      * Gli identificativi sconosciuti sono omessi.
      *
-     * @param attore identità autenticata corrente
      * @param ids identificativi stabili delle misure
      * @return misure trovate, nell'ordine richiesto
      */
     @GetMapping(value = "/misure", params = "ids")
-    public List<Misura> consultaMisure(IdentitaAutenticata attore, @RequestParam List<Long> ids) {
+    public List<Misura> consultaMisure(@RequestParam List<Long> ids) {
         if (ids.size() > MASSIMO_MISURE_IN_BLOCCO) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Troppe misure in una sola consultazione");
+            throw new ConsultazioneTroppoAmpiaException(MASSIMO_MISURE_IN_BLOCCO);
         }
         var trovate = catalogo.cercaMisure(ids);
         return ids.stream().distinct().map(trovate::get).filter(Objects::nonNull).toList();
     }
 
+    /**
+     * Restituisce i dati di una misura anche quando è stata disattivata, per consultazione storica.
+     *
+     * @param id identificativo stabile della misura
+     * @return dettaglio della misura trovata
+     * @throws MisuraNonTrovataException se l'identificativo non corrisponde ad alcuna misura
+     */
     @GetMapping("/misure/{id}")
-    public Misura consultaMisura(IdentitaAutenticata attore, @PathVariable long id) {
+    public Misura consultaMisura(@PathVariable long id) {
         return catalogo.cercaMisura(id).orElseThrow(MisuraNonTrovataException::new);
     }
 
@@ -127,6 +123,9 @@ public class CatalogoController {
      * Per la sola disattivazione usare
      * {@code POST /api/catalogo/misure/{id}/disattivazione}.</p>
      *
+     * <p>Con il facoltativo {@code attivaLetta}, lo stato letto prima della modifica, il server risponde
+     * {@code 409 Conflict} se un'altra sessione ha cambiato lo stato e la modifica lo riporterebbe indietro.</p>
+     *
      * @param attore identità verificata del Banco di coordinamento
      * @param id identificativo stabile della misura da aggiornare
      * @param corpo proprietà JSON aggiornate della misura
@@ -135,7 +134,7 @@ public class CatalogoController {
     @PutMapping(value = "/misure/{id}", consumes = MediaType.APPLICATION_JSON_VALUE)
     public Misura aggiornaMisura(
             IdentitaAutenticata attore, @PathVariable long id, @RequestBody MisuraJson.Aggiornamento corpo) {
-        return gestione.aggiornaMisura(attore, id, corpo.dati(), corpo.attiva());
+        return gestione.aggiornaMisura(attore, id, corpo.dati(), corpo.attiva(), corpo.attivaLetta());
     }
 
     /**
@@ -158,11 +157,10 @@ public class CatalogoController {
     /**
      * Elenca i comuni censiti nel catalogo.
      *
-     * @param attore identità autenticata corrente
      * @return comuni ordinati per nome
      */
     @GetMapping("/comuni")
-    public List<Comune> elencoComuni(IdentitaAutenticata attore) {
+    public List<Comune> elencoComuni() {
         return catalogo.elencoComuni();
     }
 }

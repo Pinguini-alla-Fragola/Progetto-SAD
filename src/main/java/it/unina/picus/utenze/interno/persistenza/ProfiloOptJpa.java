@@ -4,6 +4,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 
+import it.unina.picus.utenze.interno.dominio.DatiProfiloOpt;
 import it.unina.picus.utenze.interno.dominio.ReferenteOpt;
 
 import jakarta.persistence.Entity;
@@ -17,22 +18,21 @@ public class ProfiloOptJpa {
     private UUID accountId;
     private String codiceStruttura;
     private String comuneCodice;
-    private String codiceFiscale;
     private String sedeIndirizzo;
     private Double sedeLatitudine;
     private Double sedeLongitudine;
     private Long fotoVersione;
     private String referenteNome;
     private String referenteCognome;
+    private String referenteTelefono;
 
     protected ProfiloOptJpa() {
     }
 
-    public ProfiloOptJpa(UUID accountId, String codiceStruttura, String comuneCodice, String codiceFiscale) {
+    public ProfiloOptJpa(UUID accountId, String codiceStruttura, String comuneCodice) {
         this.accountId = Objects.requireNonNull(accountId, "accountId obbligatorio");
         this.codiceStruttura = Objects.requireNonNull(codiceStruttura, "codiceStruttura obbligatorio");
         this.comuneCodice = Objects.requireNonNull(comuneCodice, "comuneCodice obbligatorio");
-        this.codiceFiscale = Objects.requireNonNull(codiceFiscale, "codiceFiscale obbligatorio");
     }
 
     /**
@@ -85,18 +85,20 @@ public class ProfiloOptJpa {
     }
 
     /**
-     * Sostituisce il referente dell'organizzazione.
+     * Sostituisce il referente dell'organizzazione. Un referente assente toglie anche il telefono.
      *
-     * @param referente nome e cognome già validati
+     * @param dati referente già validato
      */
-    public void aggiornaReferente(ReferenteOpt referente) {
-        this.referenteNome = referente.nome();
-        this.referenteCognome = referente.cognome();
+    public void aggiornaDati(DatiProfiloOpt dati) {
+        ReferenteOpt referente = dati.referente();
+        this.referenteNome = referente == null ? null : referente.nome();
+        this.referenteCognome = referente == null ? null : referente.cognome();
+        this.referenteTelefono = referente == null ? null : referente.telefono();
     }
 
     /**
-     * Svuota i dati che l'OPT cura nel proprio profilo (sede, foto e referente), scaduti dopo la conservazione. I dati
-     * gestiti dal Banco restano: identificano l'organizzazione.
+     * Svuota i dati che l'OPT cura nel proprio profilo (sede, foto e referente), scaduti dopo la
+     * conservazione. I dati gestiti dal Banco restano: identificano l'organizzazione.
      */
     public void svuotaDatiCurati() {
         sedeIndirizzo = null;
@@ -105,17 +107,18 @@ public class ProfiloOptJpa {
         fotoVersione = null;
         referenteNome = null;
         referenteCognome = null;
+        referenteTelefono = null;
     }
 
     /** @return il referente, oppure vuoto se l'OPT non l'ha ancora indicato */
     public Optional<ReferenteOpt> referente() {
-        return referenteNome == null ? Optional.empty() : Optional.of(new ReferenteOpt(referenteNome, referenteCognome));
+        return referenteNome == null ? Optional.empty()
+                : Optional.of(new ReferenteOpt(referenteNome, referenteCognome, referenteTelefono));
     }
 
     public UUID getAccountId() { return accountId; }
     public String getCodiceStruttura() { return codiceStruttura; }
     public String getComuneCodice() { return comuneCodice; }
-    public String getCodiceFiscale() { return codiceFiscale; }
     public String getSedeIndirizzo() { return sedeIndirizzo; }
     public Double getSedeLatitudine() { return sedeLatitudine; }
     public Double getSedeLongitudine() { return sedeLongitudine; }

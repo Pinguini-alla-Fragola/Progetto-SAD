@@ -35,11 +35,12 @@ import java.util.HashMap;
 
 /** Adattatore PostgreSQL/JPA; il vincolo univoco coordina anche processi applicativi diversi. */
 @Repository
-public class RichiestaRepositoryJpa implements RichiestaRepository {
+class RichiestaRepositoryJpa implements RichiestaRepository {
     private static final Set<StatoRichiesta> CODA_BANCO = StatiPratica.codici(StatoPratica::inCodaBanco);
     private static final Set<StatoRichiesta> ESITI = StatiPratica.codici(StatoPratica::esito);
     private static final Set<StatoRichiesta> ANNULLABILI_PER_REVOCA =
             StatiPratica.codici(StatoPratica::annullabilePerRevocaErogatore);
+    private static final Set<StatoRichiesta> CON_APPUNTAMENTO = StatiPratica.codici(StatoPratica::appuntamentoInVigore);
 
     private final EntityManager entityManager;
 
@@ -207,23 +208,15 @@ public class RichiestaRepositoryJpa implements RichiestaRepository {
     }
 
     @Override
-    public Map<UUID, Instant> entrateNegliStati(Map<UUID, StatoRichiesta> statiLetti) {
-        if (statiLetti.isEmpty()) {
-            return Map.of();
-        }
-        // Lo stato viene da chi ha letto la pratica, non dalla riga attuale: una transizione
-        // registrata nel frattempo non può dare a quello stato l'istante di un altro.
-        var righe = entityManager.createQuery("""
-                select t.richiestaId, t.statoA, max(t.avvenutaIl) from TransizioneRichiestaJpa t
-                where t.richiestaId in :ids
-                group by t.richiestaId, t.statoA
-                """, Object[].class)
-                .setParameter("ids", Set.copyOf(statiLetti.keySet()))
-                .getResultList();
-        Map<UUID, Instant> risultato = new HashMap<>();
-        righe.stream().filter(r -> r[1] == statiLetti.get((UUID) r[0]))
-                .forEach(r -> risultato.put((UUID) r[0], (Instant) r[2]));
-        return Map.copyOf(risultato);
+    public Optional<OrigineTransizione> origineIngresso(UUID richiestaId, StatoRichiesta stato) {
+        return entityManager.createQuery("""
+                select t from TransizioneRichiestaJpa t where t.richiestaId = :richiesta and t.statoA = :stato
+                order by t.avvenutaIl desc, t.id desc
+                """, TransizioneRichiestaJpa.class)
+                .setParameter("richiesta", richiestaId)
+                .setParameter("stato", stato)
+                .setMaxResults(1)
+                .getResultStream().findFirst().map(TransizioneRichiestaJpa::origine);
     }
 
     /** Aggiunge allo storico il cambio di stato, che si salva con la transazione chiamante. */
@@ -236,10 +229,10 @@ public class RichiestaRepositoryJpa implements RichiestaRepository {
     public Map<UUID, Integer> carichiConfermati(Instant da) {
         var righe = entityManager.createQuery("""
                 select r.erogatoreId, count(r) from RichiestaJpa r
-                where r.stato = :stato and r.accordo.dataOra >= :da and r.erogatoreId is not null
+                where r.stato in :stati and r.accordo.dataOra >= :da and r.erogatoreId is not null
                 group by r.erogatoreId
                 """, Object[].class)
-                .setParameter("stato", StatoRichiesta.CONFERMATA).setParameter("da", da).getResultList();
+                .setParameter("stati", CON_APPUNTAMENTO).setParameter("da", da).getResultList();
         Map<UUID, Integer> risultato = new HashMap<>();
         righe.forEach(r -> risultato.put((UUID) r[0], Math.toIntExact((Long) r[1])));
         return Map.copyOf(risultato);
@@ -292,6 +285,32 @@ public class RichiestaRepositoryJpa implements RichiestaRepository {
     }
 
     @Override
+    public void registraAperturaCoda(UUID accountId, Instant istante) {
+        // Due schede aperte insieme non sbagliano il contatore: vince l'apertura più recente.
+        entityManager.createNativeQuery("""
+                insert into richieste_aperture_coda (account_id, aperta_il) values (:account, :istante)
+                on conflict (account_id) do update
+                    set aperta_il = greatest(richieste_aperture_coda.aperta_il, excluded.aperta_il)
+                """)
+                .setParameter("account", accountId)
+                .setParameter("istante", istante)
+                .executeUpdate();
+    }
+
+    @Override
+    public long contaArriviDopoAperturaCoda(UUID accountId) {
+        return ((Number) entityManager.createNativeQuery("""
+                select count(*) from richieste r
+                 where r.stato = :stato
+                   and r.inviata_il > coalesce((select a.aperta_il from richieste_aperture_coda a
+                                                 where a.account_id = :account), '-infinity')
+                """)
+                .setParameter("stato", StatoRichiesta.CREATA.name())
+                .setParameter("account", accountId)
+                .getSingleResult()).longValue();
+    }
+
+    @Override
     public List<EsitoArchiviato> archivioEsiti(FiltroArchivio filtro, Paginazione pagina) {
         // Stesso ordine dell'indice dell'archivio, letto in un verso o nell'altro: senza data in fondo ai recenti.
         String ordine = filtro.ricerca().piuRecentiPrima()
@@ -306,8 +325,33 @@ public class RichiestaRepositoryJpa implements RichiestaRepository {
     }
 
     @Override
-    public long contaArchivioEsiti(FiltroArchivio filtro) {
-        return conta(Condizioni.archivio(filtro));
+    public Map<StatoRichiesta, Long> contaArchivioPerEsito(FiltroArchivio filtro) {
+        Map<StatoRichiesta, Long> conteggi = new EnumMap<>(StatoRichiesta.class);
+        ESITI.forEach(stato -> conteggi.put(stato, 0L));
+        Condizioni condizioni = Condizioni.archivio(filtro);
+        condizioni.parametri(entityManager.createQuery(QueryHql.componi(
+                        "select r.stato, count(r) from RichiestaJpa r where ", condizioni.clausola(), " group by r.stato"),
+                        Object[].class))
+                .getResultList()
+                .forEach(riga -> conteggi.put((StatoRichiesta) riga[0], (Long) riga[1]));
+        return Collections.unmodifiableMap(conteggi);
+    }
+
+    @Override
+    public List<RichiestaDiMisura> confermateConAppuntamento(UUID accountId, Instant dal, Instant al) {
+        // L'erogatore usa l'indice del carico (erogatore, stato, data dell'accordo); la titolare quello degli invii.
+        return entityManager.createQuery("""
+                select r from RichiestaJpa r
+                where r.stato in :stati
+                  and (r.erogatoreId = :account or r.titolareId = :account)
+                  and r.accordo.dataOra >= :dal and r.accordo.dataOra < :al
+                order by r.accordo.dataOra, r.id
+                """, RichiestaJpa.class)
+                .setParameter("stati", CON_APPUNTAMENTO)
+                .setParameter("account", accountId)
+                .setParameter("dal", dal)
+                .setParameter("al", al)
+                .getResultList().stream().map(RichiestaJpa::aDominio).toList();
     }
 
     /** Una pagina in ordine di invio, con l'identificativo come spareggio: l'ordine è lo stesso a ogni lettura. */

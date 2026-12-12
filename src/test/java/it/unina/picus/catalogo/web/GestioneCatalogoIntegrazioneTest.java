@@ -289,9 +289,41 @@ class GestioneCatalogoIntegrazioneTest {
             aggiorna(banco, "BANCO", id, corpo(codice, "Nome cambiato", "Descrizione", true, true))
                     .andExpect(status().isConflict())
                     .andExpect(jsonPath("$.codice").value("CONFLICT"))
-                    .andExpect(jsonPath("$.campi.codice").exists());
+                    .andExpect(jsonPath("$.campi.codice").isString());
 
             assertThat(catalogo()).isEqualTo(prima);
+        }
+
+        @Test
+        @DisplayName("#487 - Disattivata in un'altra sessione, la modifica del titolo con lo stato letto risponde 409")
+        void statoCambiatoInAltraSessione() throws Exception {
+            long id = creaMisura("T01", "Nome iniziale", "Descrizione", false);
+            disattiva(banco, "BANCO", id).andExpect(status().isOk());
+
+            aggiorna(banco, "BANCO", id, conStatoLetto(corpo("T01", "Nome corretto", "Descrizione", false, true), true))
+                    .andExpect(status().isConflict())
+                    .andExpect(jsonPath("$.codice").value("CONFLICT"))
+                    .andExpect(jsonPath("$.campi.attiva").isString());
+            assertThat(rigaMisura(id)).isEqualTo("T01|Nome iniziale|Descrizione|false|false");
+
+            aggiorna(banco, "BANCO", id, conStatoLetto(corpo("T01", "Nome corretto", "Descrizione", false, false), true))
+                    .andExpect(status().isOk());
+            assertThat(rigaMisura(id)).isEqualTo("T01|Nome corretto|Descrizione|false|false");
+
+            aggiorna(banco, "BANCO", id, conStatoLetto(corpo("T01", "Nome corretto", "Descrizione", false, true), false))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.attiva").value(true));
+        }
+
+        @Test
+        @DisplayName("#487 - Lo stato letto, se indicato, è vero o falso: un null esplicito risponde 400")
+        void statoLettoNullo() throws Exception {
+            long id = creaMisura("T01", "Nome", "Descrizione", false);
+
+            aggiorna(banco, "BANCO", id, corpo("T01", "Nome", "Descrizione", false, true)
+                    .replace("}", ",\"attivaLetta\":null}"))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.campi.attivaLetta").isString());
         }
 
         @Test
@@ -365,7 +397,7 @@ class GestioneCatalogoIntegrazioneTest {
             dichiaraOfferta(id)
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.messaggio").value(MISURA_NON_SELEZIONABILE))
-                    .andExpect(jsonPath("$.campi.misuraId").exists());
+                    .andExpect(jsonPath("$.campi.misuraId").isString());
 
             assertThat(righeOfferta()).isEmpty();
         }
@@ -425,7 +457,7 @@ class GestioneCatalogoIntegrazioneTest {
             disattivaConCorpo(vuoto, "{}").andExpect(status().isOk());
             disattivaConCorpo(conCampi, "{\"attiva\":false}")
                     .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.campi.comando").exists());
+                    .andExpect(jsonPath("$.campi.comando").isString());
 
             assertThat(rigaMisura(vuoto)).endsWith("|false");
             assertThat(rigaMisura(conCampi)).endsWith("|true");
@@ -505,6 +537,9 @@ class GestioneCatalogoIntegrazioneTest {
                     Arguments.of("a capo nel nome",
                             "{\"codice\":\"T01\",\"nome\":\"Nome\\nsu due righe\",\"descrizione\":\"Descrizione\"}",
                             "nome"),
+                    Arguments.of("#207 surrogato spaiato nel nome",
+                            "{\"codice\":\"T01\",\"nome\":\"Nome\\ud800\",\"descrizione\":\"Descrizione\"}",
+                            "nome"),
                     Arguments.of("codice numerico",
                             "{\"codice\":101,\"nome\":\"Nome\",\"descrizione\":\"Descrizione\"}", "codice"),
                     Arguments.of("erogabileADistanza testuale",
@@ -528,7 +563,7 @@ class GestioneCatalogoIntegrazioneTest {
             crea(banco, "BANCO", corpo)
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.codice").value("BAD_REQUEST"))
-                    .andExpect(jsonPath("$.campi." + campo).exists());
+                    .andExpect(jsonPath("$.campi." + campo).isString());
 
             assertThat(catalogo()).isEqualTo(prima);
         }
@@ -552,9 +587,9 @@ class GestioneCatalogoIntegrazioneTest {
         void erroriSegnalatiInsieme() throws Exception {
             crea(banco, "BANCO", "{\"codice\":\"\",\"nome\":\" \",\"descrizione\":\"\"}")
                     .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.campi.codice").exists())
-                    .andExpect(jsonPath("$.campi.nome").exists())
-                    .andExpect(jsonPath("$.campi.descrizione").exists());
+                    .andExpect(jsonPath("$.campi.codice").isString())
+                    .andExpect(jsonPath("$.campi.nome").isString())
+                    .andExpect(jsonPath("$.campi.descrizione").isString());
 
             assertThat(codiciSalvati()).containsExactlyElementsOf(CODICI_INIZIALI);
         }
@@ -598,7 +633,7 @@ class GestioneCatalogoIntegrazioneTest {
             crea(banco, "BANCO", corpo(codice, "Nome", "Descrizione", false))
                     .andExpect(status().isConflict())
                     .andExpect(jsonPath("$.codice").value("CONFLICT"))
-                    .andExpect(jsonPath("$.campi.codice").exists());
+                    .andExpect(jsonPath("$.campi.codice").isString());
 
             assertThat(catalogo()).isEqualTo(prima);
         }
@@ -635,7 +670,7 @@ class GestioneCatalogoIntegrazioneTest {
             aggiorna(banco, "BANCO", id, corpo)
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.codice").value("BAD_REQUEST"))
-                    .andExpect(jsonPath("$.campi." + campo).exists());
+                    .andExpect(jsonPath("$.campi." + campo).isString());
 
             assertThat(catalogo()).isEqualTo(prima);
         }
@@ -886,6 +921,11 @@ class GestioneCatalogoIntegrazioneTest {
         campi.put("erogabileADistanza", erogabileADistanza);
         campi.put("attiva", attiva);
         return JSON.writeValueAsString(campi);
+    }
+
+    /** Corpo di modifica con lo stato di attivazione letto all'apertura del modulo (#487). */
+    private static String conStatoLetto(String corpo, boolean attivaLetta) {
+        return corpo.substring(0, corpo.length() - 1) + ",\"attivaLetta\":" + attivaLetta + "}";
     }
 
     // ---- letture HTTP -------------------------------------------------------------------------

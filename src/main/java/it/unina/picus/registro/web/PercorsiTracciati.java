@@ -18,9 +18,9 @@ import org.springframework.security.web.servlet.util.matcher.PathPatternRequestM
 import org.springframework.security.web.util.matcher.RequestMatcher.MatchResult;
 import org.springframework.stereotype.Component;
 
-import it.unina.picus.shared.GruppoOperazioni;
-import it.unina.picus.shared.OperazioneTracciata;
-import it.unina.picus.shared.OperazioniTracciate;
+import it.unina.picus.shared.operazioni.GruppoOperazioni;
+import it.unina.picus.shared.operazioni.OperazioneTracciata;
+import it.unina.picus.shared.operazioni.OperazioniTracciate;
 
 import jakarta.servlet.http.HttpServletRequest;
 

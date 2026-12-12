@@ -1,0 +1,208 @@
+/*
+ * Monitoraggio trimestrale sul modello del committente: modulo della scheda di operatori e OPT e quadro del trimestre
+ * del Banco. Stessi colori, raggi e caratteri di picus.css; larghezze delle @media come negli altri fogli.
+ */
+
+.mon { display: grid; gap: 1.5rem; max-width: 60rem; }
+.mon-banco { max-width: none; }
+.mon :is(h2, h3, p, dl, dd) { margin: 0; }
+.mon > .picus-esito:empty { display: none; }
+
+.mon-testa { display: flex; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; gap: 1rem; }
+.mon-testa h2 { font: 400 1.625rem/1.2 var(--font-display); letter-spacing: -.02em; outline: none; }
+.mon-testa p { color: var(--color-slate-600); font-size: .9375rem; }
+
+.mon-sezione { display: grid; gap: 1rem; min-width: 0; margin: 0; padding: 1.25rem; border: 1px solid var(--color-line); border-radius: var(--radius-panel); background: var(--color-white); }
+.mon-sezione > header { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: .25rem 1rem; }
+.mon-sezione h3, .mon-sezione > legend { font: 400 1.25rem/1.3 var(--font-display); }
+/* La legenda resta nel flusso della griglia come il titolo di una sezione. */
+.mon-sezione > legend { float: left; width: 100%; padding: 0; }
+.mon-sezione > legend + * { clear: both; }
+.mon-sezione > header a { font-size: .875rem; }
+.mon-sezione > header .btn { min-height: 2.25rem; font-size: .875rem; }
+
+.mon-campi { display: grid; gap: 1.5rem; min-width: 0; margin: 0; padding: 0; border: 0; }
+.mon-attivita { display: grid; gap: 1.5rem; }
+.numeri { display: grid; grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr)); gap: 1rem 1.25rem; }
+.numeri-larghi { grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); }
+.numeri .form-control { font-variant-numeric: tabular-nums; }
+/* Un'etichetta su due righe non abbassa la sua casella: le caselle di una riga restano allineate in basso. */
+.numeri .campo { align-content: end; font-size: .875rem; }
+.con-unita { position: relative; display: block; }
+.con-unita .form-control { width: 100%; padding-right: 3rem; }
+.con-unita > span { position: absolute; top: 50%; right: .75rem; translate: 0 -50%; color: var(--color-slate-600); font-size: .875rem; pointer-events: none; }
+
+.somma { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .5rem 1rem; padding: .75rem 1rem; border-radius: var(--radius-sm); background: var(--color-ground); font-size: .9375rem; }
+.somma strong { font-size: 1.125rem; font-variant-numeric: tabular-nums; }
+.verifica { font-size: .875rem; font-weight: 600; }
+.verifica:empty { display: none; }
+.verifica-ok { color: var(--color-success); }
+.verifica-no { color: var(--color-danger); }
+
+.dati-fissi { display: grid; gap: .875rem; padding: 1.25rem; border-radius: var(--radius-panel); background: var(--color-ground); }
+.dati-fissi header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.dati-fissi h3 { font: 400 1.25rem/1.3 var(--font-display); }
+.dati-fissi dl { display: grid; grid-template-columns: repeat(auto-fill, minmax(12.5rem, 1fr)); gap: .75rem 1.25rem; }
+.dati-fissi dt { color: var(--color-slate-600); font-size: .8125rem; }
+.dati-fissi dd { font-size: .9375rem; font-weight: 600; overflow-wrap: anywhere; }
+.dati-fissi dd.manca { color: var(--color-warning); }
+
+.mon-inviata { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .75rem 1rem; padding: 1rem 1.25rem; border-radius: var(--radius-panel); background: var(--color-success-bg); }
+.mon-inviata[data-stato="chiuse"], .mon-inviata[data-stato="scadute"] { background: var(--color-mist); }
+.mon-inviata strong { display: block; font-size: .9375rem; }
+.mon-inviata p { color: var(--color-slate-700); font-size: .875rem; }
+.mon-inviata .picus-actions { margin: 0; }
+.invio { justify-content: space-between; }
+.invio .picus-meta:empty { display: none; }
+.invio .picus-actions { margin: 0 0 0 auto; }
+
+/* Schede inviate da chi compila. */
+.mon-riga { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .75rem; padding: .625rem .75rem; border-bottom: 1px solid var(--color-line); }
+.mon-riga:is(:hover, :focus-within) { background: var(--color-ground); }
+.mon-riga > div, .mon-invio > div { display: grid; gap: .125rem; min-width: 0; }
+.mon-riga .btn, .mon-invio .btn { position: relative; z-index: 1; }
+
+/* Quadro del trimestre del Banco. L'anno si sceglie da un menu, il trimestre tra quattro segmenti: quelli non
+   ancora conclusi restano spenti. */
+.mon-scelta { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem .75rem; }
+.mon-anno { position: relative; display: flex; align-items: center; min-height: 2.875rem; padding-left: .875rem; border: 1px solid var(--color-line); border-radius: .625rem; color: var(--color-slate-600); font-size: .875rem; }
+.mon-anno:hover:not(:focus-within) { border-color: var(--color-slate-600); }
+.mon-anno:focus-within { border-color: var(--color-deep); box-shadow: inset 0 0 0 1px var(--color-deep); }
+.mon-anno select:focus { box-shadow: none; }
+@media (forced-colors: active) {
+    .mon-anno:focus-within { outline: 2px solid Highlight; outline-offset: 1px; }
+    .mon-anno select:focus { outline: none; }
+}
+.mon-anno::after { position: absolute; top: 50%; right: .5rem; width: 1.125rem; height: 1.125rem; background: var(--color-slate-600); content: ""; pointer-events: none; translate: 0 -50%;
+    -webkit-mask: url("/img/freccia-giu.svg") center / contain no-repeat; mask: url("/img/freccia-giu.svg") center / contain no-repeat; }
+.mon-anno .form-control { width: auto; min-height: 2.75rem; padding: .25rem 2rem .25rem .375rem; border: 0; outline: 0; background: none; color: var(--color-deep); font: 650 .9375rem/1.2 var(--font-ui); font-variant-numeric: tabular-nums; appearance: none; cursor: pointer; }
+/* Con il menu di PICUS la freccia è la sua: quella disegnata sull'etichetta si toglie. */
+.mon-anno:has(.sel-campo)::after { display: none; }
+.mon-trimestri { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.mon-trimestri button { gap: .375rem; padding-inline: .875rem; }
+.mon-trimestri small { color: var(--color-slate-600); font-size: .8125rem; font-weight: 500; }
+.mon-trimestri button:disabled { color: var(--color-slate-300); cursor: not-allowed; }
+.mon-trimestri button:disabled small { color: inherit; }
+.mon-trimestri button:not(:disabled, [aria-pressed="true"]):hover { color: var(--color-deep); }
+/* Nella compilazione il segno accanto ai mesi indica un trimestre già inviato, che si riapre. */
+.mon-trimestri button[data-inviato] small::after { margin-left: .25rem; color: var(--color-success); font-weight: 700; content: "✓"; content: "✓" / ""; }
+/* Se gli anni con schede non arrivano, il menu ha solo l'ultimo: lo si dice, con «Riprova». */
+.mon-avviso { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .5rem 1rem; margin: 0; padding: .625rem .625rem .625rem 1rem; border: 1px solid color-mix(in srgb, var(--color-warning) 40%, transparent); border-radius: var(--radius-sm); background: var(--color-warning-tint); color: var(--color-warning); font-size: .9375rem; font-weight: 600; }
+
+.kpi { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 1rem; }
+.kpi > div { display: grid; align-content: start; gap: .375rem; padding: 1rem 1.25rem; border: 1px solid var(--color-line); border-radius: var(--radius-panel); }
+.kpi dt { color: var(--color-slate-600); font-size: .875rem; font-weight: 600; }
+.kpi dd { display: grid; gap: .5rem; }
+.kpi-valore { font: 400 1.75rem/1.1 var(--font-display); font-variant-numeric: tabular-nums; }
+.kpi-valore small { color: var(--color-slate-600); font: 400 .9375rem var(--font-ui); }
+.avanz { display: block; height: .375rem; border-radius: 999px; background: var(--color-slate-100); overflow: hidden; }
+.avanz i { display: block; width: 0; height: 100%; border-radius: inherit; background: var(--color-primary); transition: width .3s ease; }
+
+/* I totali in quattro tabelle a coppie della stessa altezza: nuclei e destinatari da tre righe, poi età e «di cui» da
+   quattro; sotto, ore e costo per tipologia in una fila. Si dispongono sulla larghezza del riquadro, non della
+   finestra, perché il menu laterale aperto o chiuso la cambia. Le colonne dei numeri hanno la stessa larghezza
+   nelle quattro tabelle; affiancate, anche le voci restano su una riga, così le coppie restano allineate. Dove non
+   c'è posto le tabelle passano una sotto l'altra. */
+.mon-quadro { container-type: inline-size; }
+.mon-totali { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: 1.75rem 2rem; }
+.mon-totali .totali thead .n { width: 4rem; }
+@container (min-width: 58rem) {
+    .mon-totali { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .mon-totali .totali { font-size: .875rem; }
+    .mon-totali .totali :is(th, td) { padding-inline: .5rem; }
+    .mon-totali .totali thead .n { width: 4.5rem; }
+    .mon-totali .totali tbody th { white-space: nowrap; }
+}
+@container (min-width: 66rem) {
+    .mon-totali { column-gap: 2.5rem; }
+    .mon-totali .totali { font-size: .9375rem; }
+    .mon-totali .totali :is(th, td) { padding-inline: .625rem; }
+    .mon-totali .totali thead .n { width: 5rem; }
+}
+.mon-tipologie { display: grid; gap: .75rem; padding-top: 1.25rem; border-top: 1px solid var(--color-line); }
+.mon-tipologie h4 { margin: 0; color: var(--color-slate-600); font-size: .75rem; font-weight: 650; letter-spacing: .04em; text-transform: uppercase; }
+.mon-tipologie ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: .75rem; margin: 0; padding: 0; list-style: none; }
+.mon-tipologie li { display: grid; gap: .375rem; padding: .875rem 1rem; border-radius: var(--radius-sm); background: var(--color-ground); }
+.mon-tipologia-testa { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: .125rem .75rem; }
+.mon-tipologia-testa strong { font-size: .9375rem; font-weight: 600; }
+.mon-tipologia-valori { display: flex; flex-wrap: wrap; gap: .125rem 1rem; font: 400 1.25rem/1.25 var(--font-display); font-variant-numeric: tabular-nums; }
+.tabella-box { overflow-x: auto; }
+.totali { width: 100%; border-collapse: collapse; font-size: .9375rem; }
+.totali :is(th, td) { padding: .5rem .625rem; border-bottom: 1px solid var(--color-line); text-align: left; }
+.totali thead th { color: var(--color-slate-600); font-size: .8125rem; font-weight: 650; }
+.totali thead th:first-child { color: var(--color-deep); font-size: .9375rem; }
+.totali .n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.totali tbody th { font-weight: 500; }
+.totali tbody th .picus-meta { display: block; font-size: .8125rem; }
+.totali .tot :is(th, td) { font-weight: 700; }
+.totali .forte { background: var(--color-ground); }
+
+.segmenti { display: inline-grid; grid-template-columns: 1fr 1fr; justify-self: start; padding: .1875rem; border-radius: .625rem; background: var(--color-slate-100); }
+.segmenti button { display: inline-flex; align-items: center; justify-content: center; min-height: 2.5rem; padding: .25rem 1rem; border: 0; border-radius: .5rem; background: transparent; color: var(--color-slate-700); font: 600 .9375rem/1.2 var(--font-ui); white-space: nowrap; cursor: pointer; }
+.segmenti button[aria-pressed="true"] { background: var(--color-white); color: var(--color-deep); box-shadow: 0 1px 3px color-mix(in srgb, var(--color-shadow) 18%, transparent); }
+.segmenti button:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 1px; }
+
+/* Sopra le schede ricevute: operatori o OPT a sinistra, il promemoria a chi manca a destra, con il numero di chi
+   manca nello stesso colore di «Da inviare». */
+.mon-barra { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .75rem 1rem; }
+.mon-promemoria { border-color: color-mix(in srgb, var(--color-warning) 40%, transparent); background: var(--color-warning-tint); color: var(--color-warning); }
+.mon-promemoria:hover { border-color: var(--color-warning); background: var(--color-warning-bg); }
+.mon-conta { min-width: 1.625rem; padding: .125rem .5rem; border-radius: 999px; background: var(--color-warning); color: var(--color-warning-tint); font-size: .8125rem; font-weight: 750; line-height: 1.25; font-variant-numeric: tabular-nums; }
+.mon-promemoria:disabled .mon-conta { display: none; }
+/* Schede ricevute a tutta larghezza, a colonne come Coda e Archivio. */
+#monitoraggio-invii > .list-columns, .mon-invio { grid-template-columns: minmax(12rem, 1.5fr) minmax(9rem, 1fr) minmax(9rem, .9fr) 7.5rem 2.5rem; }
+#monitoraggio-invii { container-type: inline-size; }
+#monitoraggio-invii > .list-columns { padding: .75rem .5rem; }
+.mon-invio { position: relative; display: grid; align-items: center; gap: 1rem; min-height: 3.5rem; padding: .5rem; border-bottom: 1px solid var(--color-line); }
+.mon-invio:is(:hover, :focus-within) { background: var(--color-ground); }
+.mon-invio strong { font-size: .9375rem; font-weight: 600; }
+.mon-invio .picus-meta { font-size: .8125rem; }
+.mon-invio > .mon-invio-dati { display: contents; }
+.mon-invio-dati > span { min-width: 0; color: var(--color-slate-700); font-size: .875rem; }
+.mon-invio-dati > .mon-vuoto { color: var(--color-slate-300); }
+
+/* Elenco stretto (telefono, tablet piccolo in verticale, tablet in orizzontale con il menu laterale): le colonne non ci
+   stanno, quindi nome e rapporto, poi la tipologia, poi stato e giorno dell'invio sulla stessa riga. */
+@container (max-width: 45rem) {
+    #monitoraggio-invii > .list-columns { display: none; }
+    .mon-invio { grid-template-columns: auto minmax(0, 1fr) 2.5rem; gap: .25rem .625rem; padding-block: .75rem; }
+    .mon-invio-nome, .mon-invio-dettaglio { grid-column: 1 / 3; }
+    .mon-invio-dati > span { font-size: .8125rem; }
+    .mon-invio-dati > .mon-vuoto { display: none; }
+    .mon-invio .chip { grid-column: 1; grid-row: 3; }
+    .mon-invio-giorno { grid-column: 2; grid-row: 3; align-self: center; }
+    .mon-invio > :last-child { grid-column: 3; grid-row: 1 / span 3; }
+}
+
+.chip { display: inline-flex; align-items: center; justify-self: start; min-height: 1.625rem; padding: .125rem .625rem; border-radius: 999px; font-size: .8125rem; font-weight: 650; white-space: nowrap; }
+.chip-ok { background: var(--color-success-bg); color: var(--color-success); }
+.chip-manca { background: var(--color-warning-bg); color: var(--color-warning); }
+.chip-rett { background: var(--color-mist); color: var(--color-slate-700); }
+
+/* Voci di una scheda, nel suo pannello laterale. */
+.scheda-xl { display: grid; align-content: start; gap: 1.25rem; }
+.scheda-xl dl { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .25rem 1rem; margin: 0; font-size: .9375rem; }
+.scheda-xl dt { color: var(--color-slate-700); }
+.scheda-xl dd { margin: 0; font-weight: 650; text-align: right; font-variant-numeric: tabular-nums; }
+.scheda-xl h3 { margin: 0 0 .375rem; color: var(--color-slate-600); font-size: .75rem; font-weight: 650; letter-spacing: .04em; text-transform: uppercase; }
+
+@media (max-width: 660px) {
+    .mon { gap: 1.25rem; }
+    .mon-sezione, .dati-fissi { padding: 1rem; }
+    .mon-scelta, .mon-trimestri { width: 100%; }
+    .mon-trimestri button { flex-direction: column; gap: 0; min-height: 3rem; padding-inline: .25rem; }
+    .numeri, .numeri-larghi { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .875rem; }
+    .numeri-larghi { grid-template-columns: minmax(0, 1fr); }
+    .mon-testa, .mon-periodo { width: 100%; }
+    .kpi { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
+    .kpi > div { padding: .875rem 1rem; }
+    .kpi .kpi-largo { grid-column: 1 / -1; }
+    .kpi-valore { font-size: 1.5rem; }
+    .invio .picus-actions, .invio .btn-primary { width: 100%; }
+    .invio .btn { flex: 1; }
+    .segmenti { display: grid; justify-self: stretch; }
+    .mon-barra { display: grid; grid-template-columns: minmax(0, 1fr); }
+    .segmenti button { padding-inline: .5rem; font-size: .875rem; }
+    .totali { font-size: .875rem; }
+    .totali :is(th, td) { padding: .5rem .375rem; }
+}

@@ -9,6 +9,7 @@ import org.springframework.security.authentication.LockedException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.AuthenticationException;
+import org.springframework.security.web.authentication.WebAuthenticationDetails;
 import org.springframework.stereotype.Component;
 
 import it.unina.picus.utenze.api.IdentitaAutenticata;
@@ -21,7 +22,8 @@ import it.unina.picus.utenze.interno.applicazione.IndirizziRegistrati;
  *
  * <p>Prima di ogni tentativo dice al limitatore se l'email appartiene a un account, così il contatore di un
  * account non si perde sotto un'ondata di indirizzi inventati (#25). La consultazione avviene per ogni email,
- * esistente o no, e la risposta non cambia: messaggi e tempi restano gli stessi.</p>
+ * esistente o no, e la risposta non cambia: messaggi e tempi restano gli stessi. Il blocco stretto vale per l'email
+ * e l'indirizzo da cui arriva la richiesta, così chi sbaglia da un'altra origine non blocca il titolare.</p>
  */
 @Component
 class AutenticazionePicus implements AuthenticationProvider {
@@ -49,16 +51,23 @@ class AutenticazionePicus implements AuthenticationProvider {
         String password = credenziale == null ? null : credenziale.toString();
 
         String chiave = LimitatoreAccessi.chiave(email);
-        if (!limitatore.ammetti(chiave, registrata.test(email))) {
+        String origine = origine(richiesta);
+        if (!limitatore.ammettiDa(chiave, origine, registrata.test(email))) {
             throw new LockedException("Troppi tentativi"); // gestita come messaggio generico di attesa
         }
 
         var accesso = utenze.verificaAccesso(email, password)
                 .orElseThrow(() -> new BadCredentialsException("Credenziali non valide"));
-        limitatore.azzera(chiave);
+        limitatore.azzeraDa(chiave, origine);
 
         IdentitaAutenticata identita = accesso.identita();
         return PrincipalePicus.autenticazione(identita, accesso.versioneCredenziali(), richiesta.getDetails());
+    }
+
+    /** Indirizzo della richiesta, che i login form e JSON mettono nei dettagli; vuoto se mancano. */
+    private static String origine(Authentication richiesta) {
+        return richiesta.getDetails() instanceof WebAuthenticationDetails dettagli
+                && dettagli.getRemoteAddress() != null ? dettagli.getRemoteAddress() : "";
     }
 
     @Override

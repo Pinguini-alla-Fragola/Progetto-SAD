@@ -13,19 +13,31 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import java.nio.charset.StandardCharsets;
 import java.util.UUID;
 
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
+import it.unina.picus.monitoraggio.CalendarioMonitoraggioDiProva;
 import it.unina.picus.shared.DatiSintetici;
 import it.unina.picus.shared.IntegrazionePostgresql;
 
+/**
+ * #182: rubrica aggiornata per il Banco senza esposizione di email.
+ *
+ * <p>Ogni test gira in una transazione che finisce con un rollback, senza commit: i listener che partono dopo il commit
+ * ({@code @TransactionalEventListener}: segnali SSE, inviti, avvisi email) qui non vengono mai eseguiti. Un effetto
+ * che parte al commit si verifica in una classe senza {@code @Transactional}, che pulisce con
+ * {@code DatiSintetici.svuota()}.</p>
+ */
 @IntegrazionePostgresql
+@Import(CalendarioMonitoraggioDiProva.Configurazione.class)
 @Transactional
 @DisplayName("#182 Rubrica aggiornata per il Banco senza esposizione di email")
 class RubricaBancoControllerTest {
@@ -36,14 +48,24 @@ class RubricaBancoControllerTest {
     @Autowired
     private JdbcTemplate jdbc;
 
+    /** Il primo trimestre 2025 è l'ultimo concluso, il solo che l'operatore invia per la prima volta. */
+    @Autowired
+    private CalendarioMonitoraggioDiProva calendario;
+
     private DatiSintetici dati;
     private UUID banco;
     private UUID op1;
     private UUID op2;
     private UUID opt;
 
+    @AfterEach
+    void ripristinaCalendario() {
+        calendario.ripristina();
+    }
+
     @BeforeEach
     void prepara() {
+        calendario.dopo(2025, 1);
         dati = new DatiSintetici(jdbc);
         dati.svuota();
         banco = dati.banco("Banco rubrica");
@@ -62,6 +84,7 @@ class RubricaBancoControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.elementi[?(@.id == '" + op1 + "')].nome").value("Mario Rossi"))
                 .andExpect(jsonPath("$.elementi[?(@.id == '" + op2 + "')].stato").value("REVOCATO"))
+                .andExpect(jsonPath("$.elementi[*].omonimo", contains(true, true)))
                 .andExpect(jsonPath("$.totale").value(2))
                 .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
 
@@ -69,26 +92,33 @@ class RubricaBancoControllerTest {
         assertThat(risposta).doesNotContain("@");
 
         UUID nuovo = dati.operatore("Nuovo Operatore Live", "INTERNO_BANCO", "napoli", false);
-        mvc.perform(post("/api/monitoraggio/schede-operatore")
+        jdbc.update("update utenze_profili_operatore set codice_fiscale = 'NVOLVE80A01F839Q' where account_id = ?",
+                nuovo);
+        mvc.perform(post("/api/monitoraggio/schede")
                         .param("anno", "2025").param("trimestre", "1")
                         .with(user(nuovo.toString()).roles("OPERATORE")).with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"ore":6,"costoOrarioLordo":20.00,"conteggi":{"donne":9223372036854775807}}
+                                {"inquadramento":{"luogoNascita":"Napoli","dataNascita":"1980-01-01",
+                                 "tipologia":"PSICOLOGO","contratto":"CO_CO_CO","costoOrario":20},"ore":6,
+                                 "attivita":{"nuclei":{"incontrati":3,"serviziPubblici":1,"serviziPrivati":0},
+                                 "destinatari":{"donne":9,"uomini":1},
+                                 "eta":{"minori":1,"da18a29":2,"da30a64":7,"da65":0},
+                                 "diCui":{"disabilita":0,"paesiTerzi":1,"stranieriMinoranze":0,"senzaDimora":0}}}
                                 """))
                 .andExpect(status().isCreated());
 
-        mvc.perform(get("/api/monitoraggio/schede-operatore/ricevute/riepilogo")
-                        .param("anno", "2025").param("trimestre", "1")
+        mvc.perform(get("/api/monitoraggio/trimestri/2025/1")
                         .with(user(banco.toString()).roles("BANCO")))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.numeroSchede").value(1))
-                .andExpect(jsonPath("$.conteggi.donne").value("9223372036854775807"));
-        mvc.perform(get("/api/monitoraggio/schede-operatore/ricevute")
-                        .param("anno", "2025").param("trimestre", "1")
+                .andExpect(jsonPath("$.operatori.ricevute").value(1))
+                .andExpect(jsonPath("$.operatori.attese").value(2))
+                .andExpect(jsonPath("$.operatori.voci.DONNE").value(9));
+        mvc.perform(get("/api/monitoraggio/trimestri/2025/1/invii").param("stato", "inviate")
                         .with(user(banco.toString()).roles("BANCO")))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.elementi[0].operatoreId").value(nuovo.toString()));
+                .andExpect(jsonPath("$.elementi[0].id").value(nuovo.toString()))
+                .andExpect(jsonPath("$.elementi[0].nome").value("Nuovo Operatore Live"));
 
         mvc.perform(get("/api/utenze/rubrica")
                         .param("ruolo", "OPERATORE")
@@ -143,26 +173,39 @@ class RubricaBancoControllerTest {
     }
 
     @Test
-    @DisplayName("La pagina Account del Banco scrive pagina, totale e conteggi di tutti gli account nell'elenco")
-    void paginaAccountDelBanco() throws Exception {
-        String html = mvc.perform(get("/banco/dashboard/account").param("ruolo", "operatore").param("dimensione", "1")
+    @DisplayName("L'elenco Account del Banco in JSON: pagina, totale, conteggi di tutti gli account e omonimi")
+    void elencoAccountDelBanco() throws Exception {
+        mvc.perform(get("/api/utenze/account").param("ruolo", "operatore").param("dimensione", "1")
                         .with(user(banco.toString()).roles("BANCO")))
                 .andExpect(status().isOk())
-                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+                .andExpect(jsonPath("$.pagina").value(0))
+                .andExpect(jsonPath("$.dimensione").value(1))
+                .andExpect(jsonPath("$.totale").value(2))
+                .andExpect(jsonPath("$.perStato.ATTIVO").value(2))
+                .andExpect(jsonPath("$.perStato.REVOCATO").value(1))
+                .andExpect(jsonPath("$.perStato.IN_ATTESA_DI_ATTIVAZIONE").value(0))
+                .andExpect(jsonPath("$.elementi.length()").value(1))
+                .andExpect(jsonPath("$.elementi[0].ruolo").value("OPERATORE"))
+                .andExpect(jsonPath("$.elementi[0].nome").value("Mario Rossi"))
+                .andExpect(jsonPath("$.elementi[0].altriComuni").isArray())
+                // L'omonimo sta nell'altra pagina: lo segna il server, non chi legge una pagina sola.
+                .andExpect(jsonPath("$.elementi[0].omonimo").value(true));
 
-        assertThat(html).contains("data-pagina=\"0\"", "data-dimensione=\"1\"", "data-totale=\"2\"",
-                "data-account-attivo=\"2\"", "data-account-revocato=\"1\"",
-                "data-account-in-attesa-di-attivazione=\"0\"");
-        assertThat(html.split("class=\"account-row\"", -1)).hasSize(2);
-        // I due operatori hanno lo stesso nome: nella pagina da una riga ne compare uno dei due, mai la OPT.
-        assertThat(html).containsAnyOf("data-id=\"" + op1 + "\"", "data-id=\"" + op2 + "\"")
-                .doesNotContain("data-id=\"" + opt + "\"");
+        mvc.perform(get("/api/utenze/account").param("ruolo", "opt")
+                        .with(user(banco.toString()).roles("BANCO")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.elementi[*].id", contains(opt.toString())))
+                .andExpect(jsonPath("$.elementi[0].omonimo").value(false));
 
-        mvc.perform(get("/banco/dashboard/account").param("ruolo", "banco").param("pagina", "x")
+        mvc.perform(get("/api/utenze/account").param("ruolo", "banco").param("pagina", "x")
                         .with(user(banco.toString()).roles("BANCO")))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.campi.ruolo").value("Filtro non valido"))
                 .andExpect(jsonPath("$.campi.pagina").isString());
+
+        mvc.perform(get("/api/utenze/account").with(user(opt.toString()).roles("OPT")))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/api/utenze/account")).andExpect(status().isUnauthorized());
     }
 
     @Test

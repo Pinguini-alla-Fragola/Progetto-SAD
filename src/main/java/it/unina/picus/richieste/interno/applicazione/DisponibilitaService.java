@@ -33,6 +33,7 @@ public class DisponibilitaService {
     private final RichiestaRepository richieste;
     private final ContattiRepository contatti;
     private final AvvisiOperativiApi avvisi;
+    private final SegnaliRichieste segnali;
 
     /**
      * Costruisce il servizio con i repository usati dai casi d'uso di disponibilità.
@@ -40,12 +41,14 @@ public class DisponibilitaService {
      * @param richieste repository delle richieste di misura
      * @param contatti repository dei contatti di disponibilità
      * @param avvisi notifica della risposta al Banco e avviso della risposta arrivata dopo il ritiro
+     * @param segnali segnali di aggiornamento per i browser collegati
      */
     public DisponibilitaService(RichiestaRepository richieste, ContattiRepository contatti,
-            AvvisiOperativiApi avvisi) {
+            AvvisiOperativiApi avvisi, SegnaliRichieste segnali) {
         this.richieste = richieste;
         this.contatti = contatti;
         this.avvisi = avvisi;
+        this.segnali = segnali;
     }
 
     /**
@@ -129,6 +132,7 @@ public class DisponibilitaService {
         var registrato = contatti.registraEsito(contattoId, esito);
         avvisi.avvisaRisposta(new RiferimentoPratica(richiesta.id(), dettaglio.nomeMisura(), richiesta.comuneCodice()),
                 disponibile);
+        segnali.contatto(registrato);
         return registrato;
     }
 

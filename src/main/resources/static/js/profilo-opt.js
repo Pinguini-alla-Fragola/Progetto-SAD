@@ -1,29 +1,300 @@
 /**
- * Sede e foto profilo dell'OPT, dalla sezione Profilo. La sede si salva come via e numero civico: il server la
- * colloca sulla mappa del Banco. La foto si carica appena scelta e diventa l'icona dell'OPT sulla mappa.
+ * Profilo dell'OPT: sede e referente si salvano insieme. La via si sceglie da un elenco di indirizzi di
+ * OpenStreetMap, suggeriti mentre si scrive: il testo libero non si salva, così la sede finisce nel punto giusto della
+ * mappa del Banco. La foto si carica appena scelta e diventa l'icona dell'OPT sulla mappa.
  */
+import { iscrivi, rileggiAModuloFermo } from './aggiornamenti.js';
 import { api } from './area-client.js';
-import { mostraEsito, pulisciErroriForm, mostraErroreSuControllo } from './esiti-form.js';
-import { urlFotoOpt } from './mappa-sedi.js';
+import { el } from './dom.js';
+import { mostraErroreSuControllo, mostraErroriForm, mostraEsito, pulisciErroriForm } from './esiti-form.js';
+import { urlFotoOpt } from './foto-opt.js';
 
-const URL_SEDE = '/api/opt/profilo/sede';
+const URL_PROFILO = '/api/opt/profilo';
+const URL_INDIRIZZI = '/api/opt/profilo/indirizzi';
 const URL_FOTO = '/api/opt/profilo/foto';
 const MASSIMO_BYTE_FOTO = 2 * 1024 * 1024;
+const MINIMO_CARATTERI = 3;
+/** Pausa nella scrittura prima di cercare: una ricerca per parola, non per lettera. */
+const PAUSA_RICERCA_MS = 350;
+export const SCEGLI_DALL_ELENCO = 'Scegli l’indirizzo dall’elenco.';
+const AGGIUNGI_CIVICO = 'Aggiungi il numero civico e scegli di nuovo.';
+const NESSUN_INDIRIZZO = 'Nessun indirizzo trovato nel tuo comune: controlla la via.';
+const RICERCA_IN_CORSO = 'Ricerca degli indirizzi…';
+const CAMPI_PROFILO = ['nome', 'cognome', 'telefono'];
+
+/**
+ * Elenco dei suggerimenti sotto il campo della sede, come combobox: frecce per muoversi, Invio per scegliere, Esc per
+ * chiudere. Un suggerimento senza numero civico completa il campo e chiede il civico. Ogni modifica del testo, la
+ * chiusura e l'uscita dal campo scartano le opzioni mostrate e la ricerca in corso: una risposta in ritardo non
+ * riapre l'elenco e non si sceglie un indirizzo che non corrisponde più al testo.
+ *
+ * @returns {{ scelta: () => string | null, chiudi: () => void, ricomincia: () => void }} la scelta firmata
+ *     dell'indirizzo scelto; chiudi lascia la scelta, ricomincia la toglie
+ */
+export function collegaSceltaIndirizzo(campo, riquadro, { cerca, attendi = setTimeout, annulla = clearTimeout }) {
+    const elenco = riquadro.querySelector('[role="listbox"]');
+    let opzioni = [];
+    let attiva = -1;
+    let scelta = null;
+    let attesa = null;
+    let ricerca = 0;
+    /**
+     * Pressione iniziata su un indirizzo e non ancora diventata un click. Su iPhone il tocco toglie il focus al campo
+     * prima del click: finché vale, l'uscita dal campo non chiude l'elenco, altrimenti il click cadrebbe sotto l'elenco.
+     */
+    let sceltaInCorso = false;
+    /** Il campo ha perso il focus durante la pressione: se il click non arriva, l'uscita si completa poi. */
+    let uscitaRimandata = false;
+
+    /** La ricerca in attesa o in corso non mostra più nulla. */
+    const interrompi = () => {
+        annulla(attesa);
+        attesa = null;
+        ricerca++;
+    };
+
+    const chiudi = () => {
+        sceltaInCorso = false;
+        uscitaRimandata = false;
+        interrompi();
+        opzioni = [];
+        elenco.replaceChildren();
+        riquadro.hidden = true;
+        campo.setAttribute('aria-expanded', 'false');
+        campo.removeAttribute('aria-activedescendant');
+        attiva = -1;
+    };
+
+    const evidenzia = indice => {
+        attiva = indice;
+        opzioni.forEach((opzione, i) => opzione.nodo.setAttribute('aria-selected', String(i === indice)));
+        if (indice < 0) campo.removeAttribute('aria-activedescendant');
+        else campo.setAttribute('aria-activedescendant', opzioni[indice].nodo.id);
+    };
+
+    const scegli = indice => {
+        const { suggerimento } = opzioni[indice];
+        chiudi();
+        if (suggerimento.scelta) {
+            campo.value = suggerimento.indirizzo;
+            scelta = suggerimento.scelta;
+            return;
+        }
+        campo.value = `${suggerimento.indirizzo} `;
+        campo.focus();
+        mostraStato(AGGIUNGI_CIVICO);
+    };
+
+    function mostraStato(testo) {
+        opzioni = [];
+        const voce = el('li', testo, 'suggerimenti-stato');
+        voce.setAttribute('role', 'option');
+        voce.setAttribute('aria-disabled', 'true');
+        elenco.replaceChildren(voce);
+        riquadro.hidden = false;
+        campo.setAttribute('aria-expanded', 'true');
+        evidenzia(-1);
+    }
+
+    function mostra(suggerimenti) {
+        if (!suggerimenti.length) { mostraStato(NESSUN_INDIRIZZO); return; }
+        opzioni = suggerimenti.map((suggerimento, i) => {
+            const nodo = el('li', null, 'suggerimento');
+            nodo.id = `${elenco.id}-${i}`;
+            nodo.setAttribute('role', 'option');
+            nodo.setAttribute('aria-selected', 'false');
+            nodo.append(el('strong', suggerimento.indirizzo), el('span', suggerimento.dettaglio));
+            // Sul computer annullare pointerdown tiene il focus nel campo; su iPhone il campo lo perde comunque.
+            nodo.addEventListener('pointerdown', evento => {
+                sceltaInCorso = true;
+                evento.preventDefault();
+            });
+            nodo.addEventListener('click', () => scegli(i));
+            return { nodo, suggerimento };
+        });
+        elenco.replaceChildren(...opzioni.map(opzione => opzione.nodo));
+        riquadro.hidden = false;
+        campo.setAttribute('aria-expanded', 'true');
+        evidenzia(-1);
+    }
+
+    async function avvia(testo, numero) {
+        attesa = null;
+        try {
+            const suggerimenti = await cerca(testo);
+            if (numero === ricerca) mostra(suggerimenti ?? []);
+        } catch (causa) {
+            if (numero === ricerca) mostraStato(causa?.campi?.indirizzo || causa?.message || NESSUN_INDIRIZZO);
+        }
+    }
+
+    campo.addEventListener('input', () => {
+        scelta = null;
+        pulisciErroreCampo(campo);
+        const testo = campo.value.trim();
+        if (testo.length < MINIMO_CARATTERI) {
+            chiudi();
+            return;
+        }
+        interrompi();
+        // Le opzioni della ricerca precedente non si scelgono più: al loro posto, la ricerca nuova.
+        if (!riquadro.hidden) mostraStato(RICERCA_IN_CORSO);
+        const numero = ricerca;
+        attesa = attendi(() => avvia(testo, numero), PAUSA_RICERCA_MS);
+    });
+
+    campo.addEventListener('keydown', evento => {
+        sceltaInCorso = false;
+        if (evento.key === 'Escape') {
+            // Anche a elenco chiuso: la ricerca in attesa o in corso non lo riapre.
+            if (!riquadro.hidden) evento.preventDefault();
+            chiudi();
+            return;
+        }
+        if (riquadro.hidden) return;
+        if (evento.key === 'ArrowDown' || evento.key === 'ArrowUp') {
+            if (!opzioni.length) return;
+            evento.preventDefault();
+            const passo = evento.key === 'ArrowDown' ? 1 : -1;
+            evidenzia((attiva + passo + opzioni.length) % opzioni.length);
+        } else if (evento.key === 'Enter' && attiva >= 0) {
+            evento.preventDefault();
+            scegli(attiva);
+        }
+    });
+
+    /** Scorrere l'elenco con il dito, o uscirne con il mouse premuto, non è una scelta. */
+    const annullaScelta = () => {
+        sceltaInCorso = false;
+        if (uscitaRimandata) chiudi();
+    };
+
+    campo.addEventListener('focus', () => { uscitaRimandata = false; });
+    campo.addEventListener('blur', () => {
+        // Il click sull'indirizzo toccato arriva dopo e lo sceglie.
+        if (sceltaInCorso) uscitaRimandata = true;
+        else chiudi();
+    });
+    elenco.addEventListener('pointercancel', annullaScelta);
+    elenco.addEventListener('pointerleave', evento => { if (evento.pointerType === 'mouse') annullaScelta(); });
+
+    return {
+        scelta: () => scelta,
+        chiudi,
+        ricomincia: () => { scelta = null; chiudi(); }
+    };
+}
+
+function pulisciErroreCampo(campo) {
+    if (campo.getAttribute('aria-invalid') !== 'true') return;
+    campo.removeAttribute('aria-invalid');
+    for (const errore of campo.parentElement?.querySelectorAll?.('.picus-errore') ?? []) errore.remove();
+}
+
+const testo = (modulo, nome) => modulo.elements.namedItem(nome)?.value.trim() ?? '';
+
+/**
+ * Durante il salvataggio i campi si leggono ma non si modificano, così la risposta non cancella quello che si scrive
+ * nel frattempo; dopo un errore restano i dati inseriti, per riprovare.
+ */
+function blocca(modulo, campi, bloccati) {
+    for (const campo of campi) campo.readOnly = bloccati;
+    modulo.setAttribute('aria-busy', String(bloccati));
+}
 
 /**
  * @param {Document} [doc]
- * @param {{api?: typeof api}} [dipendenze] sostituibili nei test
+ * Un profilo cambiato altrove (un'altra scheda, un altro dispositivo) si rilegge da solo, ma solo se qui il modulo è
+ * fermo: nessun campo diverso dall'ultimo salvataggio, nessun campo in uso, nessun salvataggio in corso. Quello che si
+ * sta scrivendo non si perde mai; un segnale arrivato con il modulo in uso si recupera appena il fuoco esce dal modulo o
+ * il salvataggio finisce.
+ *
+ * @param {Document} [doc]
+ * @param {{api?: typeof api, attendi?: typeof setTimeout, annulla?: typeof clearTimeout, segui?: typeof iscrivi}}
+ *     [dipendenze] per i test
  */
-export async function collegaProfiloOpt(doc = document, { api: chiamata = api } = {}) {
-    const moduloSede = doc.getElementById('modulo-sede-opt');
+export function collegaProfiloOpt(doc = document, { api: chiamata = api, attendi, annulla, segui = iscrivi } = {}) {
+    collegaFotoOpt(doc, chiamata);
+    const modulo = doc.getElementById('modulo-profilo-opt');
+    if (!modulo) return;
+    const campoIndirizzo = modulo.elements.namedItem('indirizzo');
+    const esito = modulo.querySelector('.form-submit .picus-esito');
+    const invio = modulo.querySelector('button[type="submit"]');
+    const campiModificabili = [campoIndirizzo, ...CAMPI_PROFILO.map(nome => modulo.elements.namedItem(nome))];
+    let sedeSalvata = campoIndirizzo.value.trim();
+    const valori = () => Object.fromEntries(CAMPI_PROFILO.map(nome => [nome, modulo.elements.namedItem(nome).value]));
+    let salvati = valori();
+    const sede = collegaSceltaIndirizzo(campoIndirizzo, modulo.querySelector('[data-suggerimenti]'), {
+        cerca: valore => chiamata(`${URL_INDIRIZZI}?testo=${encodeURIComponent(valore)}`, { condividi: false }),
+        ...(attendi ? { attendi } : {}),
+        ...(annulla ? { annulla } : {})
+    });
+
+    modulo.addEventListener('submit', async evento => {
+        evento.preventDefault();
+        if (invio.disabled) return;
+        pulisciErroriForm(modulo);
+        const scelta = sede.scelta();
+        if (!scelta && campoIndirizzo.value.trim() !== sedeSalvata) {
+            mostraEsito(esito, '');
+            mostraErroreSuControllo(campoIndirizzo, SCEGLI_DALL_ELENCO);
+            campoIndirizzo.focus();
+            return;
+        }
+        const corpo = { sede: scelta, ...Object.fromEntries(CAMPI_PROFILO.map(nome => [nome, testo(modulo, nome)])) };
+        rilettura.salva();
+        invio.disabled = true;
+        sede.chiudi();
+        blocca(modulo, campiModificabili, true);
+        mostraEsito(esito, 'Salvataggio del profilo…');
+        try {
+            const salvato = await chiamata(URL_PROFILO, { method: 'PUT', body: corpo });
+            campoIndirizzo.value = salvato?.sede ?? '';
+            sedeSalvata = campoIndirizzo.value;
+            sede.ricomincia();
+            for (const nome of CAMPI_PROFILO) modulo.elements.namedItem(nome).value = salvato?.[nome] ?? '';
+            salvati = valori();
+            mostraEsito(esito, 'Profilo salvato.');
+        } catch (causa) {
+            if (Object.keys(causa?.campi ?? {}).length) {
+                mostraEsito(esito, '');
+                mostraErroriForm(modulo, causa.campi);
+            } else {
+                mostraEsito(esito, causa?.message || 'Impossibile salvare il profilo. Riprova.',
+                    { errore: true, mostraLogin: causa?.stato === 401 });
+            }
+        } finally {
+            blocca(modulo, campiModificabili, false);
+            invio.disabled = false;
+        }
+        await rilettura.riprova();
+    });
+
+    const fermo = (fuocoUscito = false) => !invio.disabled && (fuocoUscito || !modulo.contains?.(doc.activeElement))
+        && campoIndirizzo.value.trim() === sedeSalvata
+        && CAMPI_PROFILO.every(nome => modulo.elements.namedItem(nome).value === salvati[nome]);
+    const rilettura = rileggiAModuloFermo(modulo, {
+        fermo,
+        leggi: ({ automatica, signal }) => chiamata(URL_PROFILO, { automatica, signal }),
+        mostra: letto => {
+            campoIndirizzo.value = letto.sede ?? '';
+            sedeSalvata = campoIndirizzo.value.trim();
+            sede.ricomincia();
+            for (const nome of CAMPI_PROFILO) modulo.elements.namedItem(nome).value = letto[nome] ?? '';
+            salvati = valori();
+        }
+    });
+    segui('utenze', rilettura.segnala);
+}
+
+/** Foto dell'OPT: si carica appena scelta, si toglie con «Rimuovi». */
+function collegaFotoOpt(doc, chiamata) {
     const moduloFoto = doc.getElementById('modulo-foto-opt');
-    if (!moduloSede && !moduloFoto) return;
-    const optId = moduloFoto?.dataset.optId;
-    const campoIndirizzo = moduloSede?.elements.namedItem('indirizzo');
-    const esitoSede = moduloSede?.querySelector('.picus-esito');
-    const esitoFoto = moduloFoto?.querySelector('.picus-esito');
-    const sceltaFoto = moduloFoto?.elements.namedItem('foto');
-    const rimuovi = moduloFoto?.querySelector('[data-rimuovi-foto]');
+    if (!moduloFoto) return;
+    const optId = moduloFoto.dataset.optId;
+    const esitoFoto = moduloFoto.querySelector('.picus-esito');
+    const sceltaFoto = moduloFoto.elements.namedItem('foto');
+    const rimuovi = moduloFoto.querySelector('[data-rimuovi-foto]');
 
     const mostraFoto = versione => {
         const url = versione != null && optId ? urlFotoOpt(optId, versione) : '';
@@ -34,39 +305,6 @@ export async function collegaProfiloOpt(doc = document, { api: chiamata = api } 
         }
         if (rimuovi) rimuovi.hidden = !url;
     };
-
-    const mostraIndirizzo = sede => {
-        if (campoIndirizzo && sede?.indirizzo) campoIndirizzo.value = sede.indirizzo;
-    };
-
-    moduloSede?.addEventListener('submit', async event => {
-        event.preventDefault();
-        pulisciErroriForm(moduloSede);
-        const indirizzo = campoIndirizzo.value.trim();
-        if (indirizzo.length < 5) {
-            mostraErroreSuControllo(campoIndirizzo, 'Indica via e numero civico della sede');
-            campoIndirizzo.focus();
-            return;
-        }
-        const invio = moduloSede.querySelector('button[type="submit"]');
-        invio.disabled = true;
-        mostraEsito(esitoSede, 'Cerchiamo l’indirizzo sulla mappa…');
-        try {
-            mostraIndirizzo(await chiamata(URL_SEDE, { method: 'PUT', body: { indirizzo } }));
-            mostraEsito(esitoSede, 'Sede salvata: il Banco ti vede in questo punto sulla mappa.');
-        } catch (causa) {
-            const messaggio = causa.campi?.indirizzo;
-            if (messaggio) {
-                mostraEsito(esitoSede, '');
-                mostraErroreSuControllo(campoIndirizzo, messaggio);
-                campoIndirizzo.focus();
-            } else {
-                mostraEsito(esitoSede, causa.message, { errore: true, mostraLogin: causa.stato === 401 });
-            }
-        } finally {
-            invio.disabled = false;
-        }
-    });
 
     sceltaFoto?.addEventListener('change', async () => {
         const file = sceltaFoto.files?.[0];
@@ -110,14 +348,4 @@ export async function collegaProfiloOpt(doc = document, { api: chiamata = api } 
             rimuovi.disabled = false;
         }
     });
-
-    try {
-        const sede = await chiamata(URL_SEDE);
-        mostraIndirizzo(sede);
-        if (moduloSede && !sede?.indirizzo) {
-            mostraEsito(esitoSede, 'Indica via e numero civico della sede nel tuo comune: finché non la salvi, il Banco non ti vede sulla mappa.');
-        }
-    } catch (causa) {
-        mostraEsito(esitoSede, causa.message, { errore: true, mostraLogin: causa.stato === 401 });
-    }
 }

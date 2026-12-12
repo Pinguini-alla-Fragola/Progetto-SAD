@@ -1,6 +1,9 @@
-import { api, ErroreHttp } from './area-client.js';
-import { ultimaRichiesta } from './elenco-comunicazioni.js';
-import { el } from './dom.js';
+import { api } from './area-client.js';
+import { LetturaRecente } from './lettura-recente.js';
+import { leggiStato, salvaStato } from './list-state.js';
+import { el, pulsante } from './dom.js';
+import { azioneInCorso, chiaveRiga, focusNelleRighe, ripristinaFocusRighe } from './focus-righe.js';
+import { messaggioErrore } from './esiti-form.js';
 
 /** Elementi per pagina chiesti da chi legge un elenco intero, il massimo che il server accetta. */
 export const DIMENSIONE_MASSIMA = 100;
@@ -9,15 +12,9 @@ const ATTESA_RICERCA_MS = 300;
 const SOGLIA_STRUMENTI = 5;
 /** Limite di sicurezza per chi legge tutte le pagine: 200 pagine da 100 elementi. */
 const PAGINE_MASSIME = 200;
-const MESSAGGIO_RETE = 'Connessione interrotta. Riprova a caricare l’elenco.';
 const DATA = /^\d{4}-\d{2}-\d{2}$/;
-
-function pulsante(testo, azione) {
-    const nodo = el('button', testo, 'btn btn-secondary btn-sm');
-    nodo.type = 'button';
-    nodo.addEventListener('click', azione);
-    return nodo;
-}
+/** Mentre un'azione di una riga è in corso la rilettura automatica riprova dopo questa attesa. */
+export const ATTESA_AZIONE_MS = 1_000;
 
 function opzione(testo, valore) {
     const nodo = el('option', testo);
@@ -25,10 +22,59 @@ function opzione(testo, valore) {
     return nodo;
 }
 
-function leggiStato(chiave) {
-    if (!chiave) return null;
-    try { return JSON.parse(sessionStorage.getItem(chiave)); }
-    catch { return null; }
+/**
+ * Filtro mostrato come fila di pillole, una sola premuta: la prima, «Tutti», vale nessun filtro. Come un select espone
+ * {@code value}, così l'elenco lo legge, lo salva e lo azzera allo stesso modo; accanto a ogni voce può mostrare un
+ * conteggio.
+ */
+class FiltroPillole {
+
+    constructor(etichetta, alCambio) {
+        this.gruppo = el('div', null, 'list-pills');
+        this.gruppo.setAttribute('role', 'group');
+        this.gruppo.setAttribute('aria-label', etichetta);
+        this.alCambio = alCambio;
+        this.valore = '';
+        /** Pulsante e nodo del conteggio di ogni voce, per valore. */
+        this.voci = new Map();
+    }
+
+    get value() {
+        return this.valore;
+    }
+
+    set value(valore) {
+        this.valore = valore;
+        for (const [chiave, { pulsante }] of this.voci) pulsante.setAttribute('aria-pressed', String(chiave === valore));
+    }
+
+    /** Sostituisce le voci, con «Tutti» per prima, tenendo premuta quella attuale se c'è ancora. */
+    sostituisciVoci(voci, tutti) {
+        this.voci.clear();
+        this.gruppo.replaceChildren(...[['', tutti], ...voci].map(([valore, testo]) => {
+            const chiave = String(valore);
+            const pulsante = el('button', null, 'list-pill');
+            const numero = el('b');
+            pulsante.type = 'button';
+            pulsante.append(el('span', testo), numero);
+            pulsante.addEventListener('click', () => {
+                if (chiave === this.valore) return;
+                this.value = chiave;
+                this.alCambio();
+            });
+            this.voci.set(chiave, { pulsante, numero });
+            return pulsante;
+        }));
+        this.value = this.valore;
+    }
+
+    /** Scrive accanto a ogni voce il suo conteggio; una voce senza conteggio resta senza numero. */
+    conteggi(conteggi) {
+        for (const [chiave, { numero }] of this.voci) {
+            const valore = conteggi?.[chiave];
+            numero.textContent = valore != null && valore !== '' && Number.isFinite(Number(valore)) ? String(valore) : '';
+        }
+    }
 }
 
 /**
@@ -93,27 +139,39 @@ function identita(elemento) {
  * grafiche delle liste lette in una volta.
  *
  * La funzione {@code leggi} riceve i parametri e restituisce {@code { righe, pagina, dimensione, totale }}, con le
- * righe già pronte da mostrare. Con {@code periodo} l'elenco aggiunge le date «Dal» e «Al», inviate come {@code dal} e
- * {@code al} nella forma {@code 2026-03-14}. La funzione facoltativa {@code primaDiMostrare} riceve la stessa pagina solo quando
- * viene davvero mostrata: una risposta arrivata dopo una richiesta più recente si scarta senza chiamarla.
+ * righe già pronte da mostrare; come secondo argomento riceve {@code { automatica, signal }}, da passare alle chiamate
+ * all'API: {@code automatica} marca le riletture che la pagina fa da sola (#441), {@code signal} annulla la lettura
+ * quando un'altra più recente prende il suo posto. Con {@code periodo} l'elenco aggiunge le date «Dal» e
+ * «Al», inviate come {@code dal} e {@code al} nella forma {@code 2026-03-14}. La funzione facoltativa
+ * {@code primaDiMostrare} riceve la stessa pagina solo quando viene davvero mostrata, con le stesse opzioni della
+ * lettura: una risposta arrivata dopo una richiesta più recente si scarta senza chiamarla.
+ *
+ * Un filtro con {@code pillole: true} si mostra come fila di pulsanti sotto la ricerca invece che come select; i
+ * conteggi delle sue voci si scrivono con {@link ElencoPaginato#conteggiFiltro}. La funzione facoltativa
+ * {@code chiave} riconosce una riga tra due letture, per riportarci il focus dopo {@link ElencoPaginato#aggiorna}.
+ * Con pochi elementi e nessun filtro ricerca e filtri si nascondono; {@code sogliaStrumenti} dice quanti (0: sempre
+ * in vista).
  */
 export class ElencoPaginato {
 
     constructor(contenitore, {
         leggi, cercaEtichetta = 'Cerca nell’elenco', segnaposto = 'Nome o parola chiave', filtri = [], ordine = null,
         colonne = [], nomi = ['risultato', 'risultati'], vuoto = 'Nessun elemento disponibile.', chiaveStato = null,
-        primaDiMostrare = null, periodo = false
+        primaDiMostrare = null, periodo = false, chiave = chiaveRiga, sogliaStrumenti = SOGLIA_STRUMENTI
     }) {
         this.contenitore = contenitore;
+        this.chiave = chiave;
         this.leggi = leggi;
         this.primaDiMostrare = primaDiMostrare;
         this.nomi = nomi;
         this.testoVuoto = vuoto;
         this.chiaveStato = chiaveStato;
+        this.sogliaStrumenti = sogliaStrumenti;
         this.pagina = 0;
-        this.nuovaRichiesta = ultimaRichiesta();
+        this.letture = new LetturaRecente();
         this.costruisci({ cercaEtichetta, segnaposto, filtri, ordine, colonne, periodo });
         this.ripristina();
+        this.segnaOrdine();
     }
 
     costruisci({ cercaEtichetta, segnaposto, filtri, ordine, colonne, periodo }) {
@@ -130,7 +188,15 @@ export class ElencoPaginato {
         this.filtri = new Map();
         /** Valori che ogni scelta ammette: si ripristina solo un valore ancora presente. */
         this.ammessi = new Map();
-        for (const { chiave, etichetta, voci = [] } of filtri) {
+        const pillole = [];
+        for (const { chiave, etichetta, voci = [], pillole: comePillole = false } of filtri) {
+            if (comePillole) {
+                const scelta = new FiltroPillole(etichetta, () => this.vaiA(0));
+                pillole.push(scelta.gruppo);
+                this.filtri.set(chiave, scelta);
+                this.vociFiltro(chiave, voci);
+                continue;
+            }
             const contenitore = el('label', null, 'campo');
             const scelta = el('select', null, 'form-control');
             scelta.dataset.filter = chiave;
@@ -140,17 +206,7 @@ export class ElencoPaginato {
             this.vociFiltro(chiave, voci);
             scelta.addEventListener('change', () => this.vaiA(0));
         }
-        this.ordine = null;
-        if (ordine) {
-            const contenitore = el('label', null, 'campo list-sort');
-            this.ordine = el('select', null, 'form-control');
-            this.ordine.replaceChildren(...ordine.voci.map(([valore, testo]) => opzione(testo, valore)));
-            this.ordine.value = ordine.iniziale;
-            this.ammessi.set(this.ordine, new Set(ordine.voci.map(([valore]) => valore)));
-            contenitore.append(el('span', 'Ordina per'), this.ordine);
-            scatolaFiltri.append(contenitore);
-            this.ordine.addEventListener('change', () => this.vaiA(0));
-        }
+        this.costruisciOrdine(ordine, scatolaFiltri);
         /** Date del periodo per parametro: «dal» e «al», primo e ultimo giorno compresi. */
         this.date = new Map();
         if (periodo) {
@@ -158,10 +214,10 @@ export class ElencoPaginato {
                 scatolaFiltri.append(this.campoData(chiave, etichetta));
             }
         }
-        scatolaFiltri.hidden = !filtri.length && !ordine && !periodo;
+        scatolaFiltri.hidden = !scatolaFiltri.children.length;
         this.azzera = pulsante('Cancella filtri', () => this.cancellaFiltri());
         this.azzera.classList.add('btn-quiet');
-        this.strumenti.append(ricerca, scatolaFiltri, this.azzera);
+        this.strumenti.append(ricerca, scatolaFiltri, this.azzera, ...pillole);
 
         this.riepilogo = el('p', null, 'list-summary sr-only');
         this.riepilogo.setAttribute('role', 'status');
@@ -203,6 +259,59 @@ export class ElencoPaginato {
             this.pagine);
     }
 
+    /**
+     * Crea la scelta dell'ordine: un menu tra i filtri oppure, se la pagina ha un posto {@code data-ordine} con l'id del
+     * contenitore (per esempio nella testata della vista), pulsanti affiancati in quel posto. In quel caso il menu resta
+     * fuori dal documento e conserva il valore, così parametri e stato salvato non cambiano.
+     */
+    costruisciOrdine(ordine, scatolaFiltri) {
+        this.ordine = null;
+        this.segmentiOrdine = null;
+        if (!ordine) return;
+        this.ordine = el('select', null, 'form-control');
+        this.ordine.replaceChildren(...ordine.voci.map(([valore, testo]) => opzione(testo, valore)));
+        this.ordine.value = ordine.iniziale;
+        this.ammessi.set(this.ordine, new Set(ordine.voci.map(([valore]) => valore)));
+        this.ordine.addEventListener('change', () => this.vaiA(0));
+        const posto = this.contenitore.id && document.querySelector?.(`[data-ordine="${this.contenitore.id}"]`);
+        if (posto) {
+            this.segmentiOrdine = this.segmenti(ordine.voci);
+            posto.prepend(this.segmentiOrdine);
+            return;
+        }
+        const contenitore = el('label', null, 'campo list-sort');
+        contenitore.append(el('span', 'Ordina per'), this.ordine);
+        scatolaFiltri.append(contenitore);
+    }
+
+    /** Un pulsante per ogni ordine: quello in uso risulta premuto, gli altri lo sostituiscono e tornano alla prima pagina. */
+    segmenti(voci) {
+        const gruppo = el('div', null, 'segmenti');
+        gruppo.setAttribute('role', 'group');
+        gruppo.setAttribute('aria-label', 'Ordina');
+        gruppo.append(...voci.map(([valore, testo]) => {
+            const voce = el('button', testo);
+            voce.type = 'button';
+            voce.value = valore;
+            voce.addEventListener('click', () => this.ordina(valore));
+            return voce;
+        }));
+        return gruppo;
+    }
+
+    async ordina(valore) {
+        if (this.ordine.value === valore) return;
+        this.ordine.value = valore;
+        this.segnaOrdine();
+        await this.vaiA(0);
+    }
+
+    segnaOrdine() {
+        for (const voce of this.segmentiOrdine?.children ?? []) {
+            voce.setAttribute('aria-pressed', String(voce.value === this.ordine.value));
+        }
+    }
+
     campoData(chiave, etichetta) {
         const contenitore = el('label', null, 'campo');
         const data = el('input', null, 'form-control');
@@ -233,8 +342,20 @@ export class ElencoPaginato {
         const attuale = scelta.value;
         const ammessi = new Set(['', ...voci.map(([valore]) => String(valore))]);
         this.ammessi.set(scelta, ammessi);
-        scelta.replaceChildren(opzione(tutti, ''), ...voci.map(([valore, testo]) => opzione(testo, String(valore))));
+        if (scelta instanceof FiltroPillole) scelta.sostituisciVoci(voci, tutti);
+        else scelta.replaceChildren(opzione(tutti, ''), ...voci.map(([valore, testo]) => opzione(testo, String(valore))));
         scelta.value = ammessi.has(attuale) ? attuale : '';
+    }
+
+    /**
+     * Scrive i conteggi accanto alle voci di un filtro a pillole; per gli altri filtri non fa nulla.
+     *
+     * @param {string} chiave filtro da aggiornare
+     * @param {Record<string, number | string>} conteggi numero per valore della voce, con {@code ''} per «Tutti»
+     */
+    conteggiFiltro(chiave, conteggi) {
+        const scelta = this.filtri.get(chiave);
+        if (scelta instanceof FiltroPillole) scelta.conteggi(conteggi);
     }
 
     ammette(scelta, valore) {
@@ -259,14 +380,11 @@ export class ElencoPaginato {
     }
 
     salva() {
-        if (!this.chiaveStato) return;
-        try {
-            sessionStorage.setItem(this.chiaveStato, JSON.stringify({
-                testo: this.ricerca.value, pagina: this.pagina, ordine: this.ordine?.value,
-                filtri: Object.fromEntries([...this.filtri].map(([chiave, scelta]) => [chiave, scelta.value])),
-                date: Object.fromEntries([...this.date].map(([chiave, data]) => [chiave, data.value]))
-            }));
-        } catch { /* Stato di sessione facoltativo. */ }
+        salvaStato(this.chiaveStato, {
+            testo: this.ricerca.value, pagina: this.pagina, ordine: this.ordine?.value,
+            filtri: Object.fromEntries([...this.filtri].map(([chiave, scelta]) => [chiave, scelta.value])),
+            date: Object.fromEntries([...this.date].map(([chiave, data]) => [chiave, data.value]))
+        });
     }
 
     get filtrato() {
@@ -288,9 +406,9 @@ export class ElencoPaginato {
         return parametri;
     }
 
-    vaiA(pagina, fuocoRiepilogo = false) {
+    vaiA(pagina, fuocoRiepilogo = false, opzioni = {}) {
         this.pagina = Math.max(0, pagina);
-        return this.carica(fuocoRiepilogo);
+        return this.carica(fuocoRiepilogo, opzioni);
     }
 
     cancellaFiltri() {
@@ -302,30 +420,74 @@ export class ElencoPaginato {
         return this.vaiA(0);
     }
 
-    /** Chiede la pagina corrente; se nel frattempo è partita un'altra richiesta, questa risposta si scarta. */
-    async carica(fuocoRiepilogo = false) {
-        const attuale = this.nuovaRichiesta();
+    /**
+     * Chiede la pagina corrente; se nel frattempo è partita un'altra richiesta, questa si annulla e la sua risposta, o
+     * il suo errore, si scarta. Una rilettura non riuscita lascia l'elenco com'è e rilancia l'errore. {@code automatica}
+     * arriva a {@code leggi} e a {@code primaDiMostrare}: la lettura è una di quelle che la pagina fa da sola (#441).
+     * {@code primaDelRidisegno} si chiama quando la risposta è arrivata, subito prima di mostrarla. Con
+     * {@code rilancia} l'errore, dopo essere stato mostrato, torna a chi chiama: gli aggiornamenti automatici ripetono
+     * così la lettura al ritorno sulla scheda.
+     */
+    async carica(fuocoRiepilogo = false,
+        { rilettura = false, automatica = false, rilancia = false, primaDelRidisegno = null } = {}) {
+        const lettura = this.letture.avvia();
         this.contenitore.setAttribute('aria-busy', 'true');
         try {
-            const risposta = await this.leggi(this.parametri());
-            if (attuale()) this.mostra(risposta, fuocoRiepilogo);
+            const risposta = await this.leggi(this.parametri(), { automatica, signal: lettura.signal });
+            if (!lettura.attuale()) return;
+            primaDelRidisegno?.();
+            this.mostra(risposta, fuocoRiepilogo, { automatica });
         } catch (causa) {
-            if (attuale()) this.mostraProblema(causa);
+            if (lettura.attuale()) this.nonRiuscita(causa, { rilettura, rilancia });
         } finally {
-            if (attuale()) this.contenitore.setAttribute('aria-busy', 'false');
+            if (lettura.attuale()) this.contenitore.setAttribute('aria-busy', 'false');
         }
     }
 
+    /** Una rilettura lascia l'elenco com'è, le altre letture mostrano il problema; l'errore torna se richiesto. */
+    nonRiuscita(causa, { rilettura, rilancia }) {
+        if (!rilettura) this.mostraProblema(causa);
+        if (rilettura || rilancia) throw causa;
+    }
+
+    /**
+     * Rilettura automatica della pagina mostrata, con gli stessi filtri (#441). Chi legge non si sposta: il focus su
+     * una riga torna sulla stessa riga, riconosciuta dalla sua chiave, e sullo stesso controllo; se la riga non
+     * c'è più va al riepilogo. Se la lettura non riesce l'elenco resta com'è. Mentre un'azione di una riga è in corso,
+     * con il suo pulsante disattivato, la rilettura aspetta che finisca: l'azione può aprire una conferma e riportare
+     * poi il focus sul pulsante.
+     *
+     * @param {{automatica?: boolean}} [occasione] quella degli aggiornamenti automatici: con {@code automatica} la
+     *     lettura non conta come attività dell'utente
+     */
+    async aggiorna({ automatica = false } = {}) {
+        clearTimeout(this.attesaAzione);
+        if (azioneInCorso(this.voci)) {
+            this.attesaAzione = setTimeout(() => {
+                void this.aggiorna({ automatica });
+            }, ATTESA_AZIONE_MS);
+            return;
+        }
+        // Il focus si legge subito prima di ridisegnare: nell'attesa chi usa la pagina può aver scelto un'altra riga.
+        let focus = null;
+        const primaDelRidisegno = () => { focus = focusNelleRighe(this.voci, this.chiave); };
+        await this.carica(false, { rilettura: true, automatica, primaDelRidisegno });
+        if (ripristinaFocusRighe(this.voci, focus, this.chiave)) return;
+        const riepilogo = this.riepilogo.textContent ? this.riepilogo : this.vuoto;
+        riepilogo.tabIndex = -1;
+        riepilogo.focus({ preventScroll: true });
+    }
+
     /** Mostra una pagina già letta, per esempio quella scritta nel documento dal server. */
-    mostra(letta, fuocoRiepilogo = false) {
+    mostra(letta, fuocoRiepilogo = false, { automatica = false } = {}) {
         const { righe, pagina, dimensione, totale } = letta;
         const pagineTotali = Math.max(1, Math.ceil(totale / dimensione));
         // Se la pagina chiesta non esiste più (per esempio dopo una revoca o un filtro), si torna all'ultima.
         if (!righe.length && totale > 0 && pagina >= pagineTotali) {
-            void this.vaiA(pagineTotali - 1);
+            void this.vaiA(pagineTotali - 1, false, { automatica });
             return;
         }
-        this.primaDiMostrare?.(letta);
+        this.primaDiMostrare?.(letta, { automatica });
         this.pagina = pagina;
         for (const riga of righe) riga.setAttribute('role', 'listitem');
         this.voci.replaceChildren(...righe);
@@ -339,7 +501,10 @@ export class ElencoPaginato {
             ? (pagineTotali > 1 ? `${primo}–${primo + righe.length - 1} di ${conteggio}` : conteggio)
             : '';
         if (this.conteggio) this.conteggio.textContent = String(totale);
-        this.strumenti.hidden = !filtrato && totale <= SOGLIA_STRUMENTI;
+        this.strumenti.hidden = !filtrato && totale <= this.sogliaStrumenti;
+        // Con meno di due elementi non c'è nulla da ordinare.
+        if (this.segmentiOrdine) this.segmentiOrdine.hidden = totale < 2;
+        this.segnaOrdine();
         this.stato.hidden = !totale;
         this.voci.hidden = !totale;
         this.colonne.hidden = !totale || !this.colonne.children.length;
@@ -358,8 +523,7 @@ export class ElencoPaginato {
     }
 
     mostraProblema(causa) {
-        const messaggio = el('p', causa instanceof ErroreHttp || causa?.stato ? causa.message : MESSAGGIO_RETE,
-            'picus-errore');
+        const messaggio = el('p', messaggioErrore(causa, { rete: 'Riprova a caricare l’elenco.' }), 'picus-errore');
         messaggio.setAttribute('role', 'alert');
         const riprova = pulsante('Riprova', () => this.carica());
         this.problema.replaceChildren(messaggio, riprova);

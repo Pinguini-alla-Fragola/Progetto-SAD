@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { NodoFinto } from './supporto/dom-finto.mjs';
+import { sostituisciGlobali } from './supporto/ambiente.mjs';
 
 globalThis.document = { addEventListener() {}, getElementById() { return null; } };
 const area = await import('../../main/resources/static/js/nuova-opt.js');
@@ -53,15 +55,10 @@ function preparaModulo(t, rispondi = () => Response.json({ messaggio: 'Organizza
         querySelectorAll: () => [comune],
         reset() { this.svuotato = true; this.dispatchEvent(new Event('reset')); }
     });
-    const globali = {
+    sostituisciGlobali(t, {
         document: { createElement: () => controllo() },
         FormData: class { *[Symbol.iterator]() { yield ['comune', comune.value]; } }
-    };
-    for (const [nome, valore] of Object.entries(globali)) {
-        const precedente = Object.getOwnPropertyDescriptor(globalThis, nome);
-        Object.defineProperty(globalThis, nome, { value: valore, configurable: true });
-        t.after(() => precedente ? Object.defineProperty(globalThis, nome, precedente) : delete globalThis[nome]);
-    }
+    });
     const richieste = [];
     t.mock.method(globalThis, 'fetch', async (url, opzioni) => {
         richieste.push({ url, body: opzioni.body });
@@ -143,4 +140,32 @@ test('un errore del server su un altro campo non viene attribuito al comune', as
     assert.equal(email['aria-invalid'], 'true');
     assert.equal(email.focalizzato, true);
     assert.equal(form.querySelector('.picus-esito').textContent, emailUsata);
+});
+
+test('la scelta «Una alla volta» / «Da file CSV» mostra solo il modulo della modalità, e il report solo con il CSV', async () => {
+    const radice = new NodoFinto('div', { classe: 'nuova-opt' });
+    const scelta = Object.assign(new NodoFinto('select'), { value: 'una', closest: () => radice });
+    const una = Object.assign(new NodoFinto('form'), { dataset: { modo: 'una' } });
+    const csv = Object.assign(new NodoFinto('form'), { dataset: { modo: 'csv' }, hidden: true });
+    const rapporto = new NodoFinto('div', { id: 'rapporto-csv' });
+    rapporto.append(new NodoFinto('article'));
+    radice.append(scelta, una, csv, rapporto);
+
+    area.collegaModiNuovaOpt(scelta);
+    assert.deepEqual([una.hidden, csv.hidden, rapporto.hidden], [false, true, true]);
+
+    scelta.value = 'csv';
+    await scelta.dispatch('change');
+    assert.deepEqual([una.hidden, csv.hidden, rapporto.hidden], [true, false, false]);
+
+    rapporto.replaceChildren();
+    scelta.value = 'una';
+    await scelta.dispatch('change');
+    scelta.value = 'csv';
+    await scelta.dispatch('change');
+    assert.equal(rapporto.hidden, true, 'un report vuoto resta nascosto');
+});
+
+test('senza la vista Nuova OPT la scelta delle modalità non fa nulla', () => {
+    assert.doesNotThrow(() => area.collegaModiNuovaOpt(null));
 });

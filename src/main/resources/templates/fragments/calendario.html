@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head><title>Calendario degli appuntamenti</title></head>
+<body>
+<!--/*
+    Calendario della sezione «Calendario» nelle dashboard di OPT e operatori. Qui c'è lo scheletro:
+    calendario-appuntamenti.js disegna il mese e gli appuntamenti. La OPT ha anche il filtro tra appuntamenti da
+    erogare e richieste inviate da lei.
+*/-->
+<div th:fragment="calendario(opt)" class="calendario" data-calendario data-vista="settimana">
+    <header class="calendario-testata">
+        <h2 class="calendario-mese" id="calendario-mese" aria-live="polite" data-calendario-mese>Calendario</h2>
+        <div class="calendario-comandi">
+            <button type="button" class="btn btn-secondary btn-sm" data-calendario-oggi>Oggi</button>
+            <button type="button" class="btn btn-ghost btn-icona" data-calendario-sposta="-1" aria-label="Mese precedente"><svg class="icon icona-indietro" aria-hidden="true"><use href="/img/icons.svg#chevron"></use></svg></button>
+            <button type="button" class="btn btn-ghost btn-icona" data-calendario-sposta="1" aria-label="Mese successivo"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#chevron"></use></svg></button>
+        </div>
+        <div class="list-pills" role="group" aria-label="Quali appuntamenti" th:if="${opt}">
+            <button type="button" class="list-pill" aria-pressed="true" data-filtro="tutti"><span>Tutti</span><b></b></button>
+            <button type="button" class="list-pill" aria-pressed="false" data-filtro="erogare"><span>Da erogare</span><b></b></button>
+            <button type="button" class="list-pill" aria-pressed="false" data-filtro="richieste"><span>Richieste inviate da te</span><b></b></button>
+        </div>
+    </header>
+    <p class="picus-esito" role="status" data-calendario-esito></p>
+    <div class="calendario-corpo">
+        <div>
+            <table class="calendario-griglia" id="calendario-griglia" aria-labelledby="calendario-mese" data-calendario-giorni>
+                <thead><tr>
+                    <th scope="col" abbr="lunedì">Lun</th><th scope="col" abbr="martedì">Mar</th>
+                    <th scope="col" abbr="mercoledì">Mer</th><th scope="col" abbr="giovedì">Gio</th>
+                    <th scope="col" abbr="venerdì">Ven</th><th scope="col" abbr="sabato">Sab</th>
+                    <th scope="col" abbr="domenica">Dom</th>
+                </tr></thead>
+                <tbody></tbody>
+            </table>
+            <button type="button" class="calendario-espandi" aria-controls="calendario-griglia" aria-expanded="false" data-calendario-espandi><span>Mostra tutto il mese</span><svg class="icon icona-espandi" aria-hidden="true"><use href="/img/icons.svg#chevron"></use></svg></button>
+            <p class="calendario-legenda" aria-hidden="true">
+                <span data-tipo="erogare"><i></i><th:block th:text="${opt} ? 'Da erogare' : 'Confermato'">Confermato</th:block></span>
+                <span data-tipo="richieste" th:if="${opt}"><i></i>Richiesta inviata da te</span>
+                <span data-provvisorio><i></i>Da confermare</span>
+            </p>
+        </div>
+        <aside class="calendario-agenda" aria-label="Appuntamenti">
+            <section class="agenda-gruppo" aria-labelledby="agenda-giorno">
+                <h3 id="agenda-giorno" data-calendario-titolo-giorno>Oggi</h3>
+                <div data-calendario-giorno></div>
+            </section>
+            <section class="agenda-gruppo" aria-labelledby="agenda-prossimi">
+                <h3 id="agenda-prossimi">Prossimi</h3>
+                <div data-calendario-prossimi></div>
+            </section>
+        </aside>
+    </div>
+</div>
+</body>
+</html>

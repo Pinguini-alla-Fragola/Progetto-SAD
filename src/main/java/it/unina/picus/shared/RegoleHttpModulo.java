@@ -10,6 +10,10 @@ import org.springframework.security.config.annotation.web.configurers.AuthorizeH
  * <p>Per ogni richiesta vale la prima regola che corrisponde. Un modulo dichiara solo i propri percorsi, quindi le
  * regole di moduli diversi non si sovrappongono e l'ordine tra i moduli non conta; dentro un modulo le regole più
  * specifiche precedono quelle con caratteri jolly.</p>
+ *
+ * <p>I percorsi che il Banco usa solo con le impostazioni sbloccate (impostazioni, registro, passkey) si dichiarano qui
+ * come gli altri, con le regole di {@link AccessiImpostazioniBanco} e prima delle regole per ruolo sugli stessi
+ * percorsi: un nuovo percorso di impostazioni non richiede di modificare {@code SecurityConfig}.</p>
  */
 public interface RegoleHttpModulo {
 

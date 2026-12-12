@@ -8,3 +8,8 @@
 /mvnw @CapHello @giob22
 /.mvn/ @CapHello @giob22
 /Dockerfile @CapHello @giob22
+/mvnw.cmd @CapHello @giob22
+/.dockerignore @CapHello @giob22
+/docker-compose*.yml @CapHello @giob22
+/servizio-stato/pom.xml @CapHello @giob22
+/servizio-stato/Dockerfile @CapHello @giob22

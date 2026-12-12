@@ -27,8 +27,7 @@ import it.unina.picus.utenze.interno.applicazione.ReinvioLinkSuRichiesta;
 @RestController
 class ReinvioAttivazioneController {
 
-    static final String MESSAGGIO_CONFERMA =
-            "Se l'indirizzo corrisponde a un account in attesa di attivazione, riceverai un nuovo link via email.";
+    static final String MESSAGGIO_CONFERMA = "Richiesta inviata con successo.";
     static final String MESSAGGIO_TROPPE_RICHIESTE =
             "Hai chiesto troppi link per questo indirizzo. Riprova tra qualche minuto.";
     static final String MESSAGGIO_SERVIZIO_OCCUPATO =
@@ -43,12 +42,14 @@ class ReinvioAttivazioneController {
     record RichiestaReinvio(@FormatoJson(EmailDigitata.MESSAGGIO_NON_VALIDA) String email) {}
 
     private final ReinvioLinkSuRichiesta reinvio;
-    private final LimitatoreRichieste limitatore;
+    private final LimitiPerEmail limitatore;
 
     ReinvioAttivazioneController(ReinvioLinkSuRichiesta reinvio,
-            @Qualifier(ConfigurazioneLimitatori.REINVIO_ATTIVAZIONE) LimitatoreRichieste limitatore) {
+            @Qualifier(ConfigurazioneLimitatori.REINVIO_ATTIVAZIONE) LimitatoreRichieste limitatore,
+            @Qualifier(ConfigurazioneLimitatori.EMAIL_SENZA_SESSIONE_GIORNALIERE)
+            LimitatoreRichieste limitatoreGiornaliero) {
         this.reinvio = reinvio;
-        this.limitatore = limitatore;
+        this.limitatore = new LimitiPerEmail(limitatore, limitatoreGiornaliero);
     }
 
     @PostMapping("/api/auth/attiva/reinvio")
@@ -58,7 +59,7 @@ class ReinvioAttivazioneController {
             return emailNonValida();
         }
         String email = indirizzo.orElseThrow();
-        Optional<LimitatoreRichieste.Ammissione> ammissione = limitatore.ammetti(email);
+        Optional<LimitiPerEmail.Ammissioni> ammissione = limitatore.ammetti(email);
         if (ammissione.isEmpty()) {
             return ErroreApi.risposta(HttpStatus.TOO_MANY_REQUESTS, MESSAGGIO_TROPPE_RICHIESTE);
         }
@@ -67,7 +68,7 @@ class ReinvioAttivazioneController {
             limitatore.rilascia(ammissione.get());
             return ErroreApi.risposta(HttpStatus.SERVICE_UNAVAILABLE, MESSAGGIO_SERVIZIO_OCCUPATO);
         }
-        return ResponseEntity.ok(Map.of("messaggio", MESSAGGIO_CONFERMA));
+        return ResponseEntity.ok(new MessaggioJson(MESSAGGIO_CONFERMA));
     }
 
     private static ResponseEntity<ErroreApi> emailNonValida() {

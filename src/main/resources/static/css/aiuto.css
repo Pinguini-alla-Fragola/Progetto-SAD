@@ -1,7 +1,7 @@
-/* Pagine del menu Aiuto (#422): testata con titolo, versione e indice; testo del manuale in una colonna leggibile. */
+/* Pagine del menu Aiuto (#422): testata con titolo, data di aggiornamento e indice; testo in una colonna leggibile. */
 .manuale-testata { flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 1.5rem; }
-.manuale-versione { margin-top: .625rem; color: var(--color-on-chrome); font-size: .875rem; opacity: .82; }
-.manuale-versione time, .manuale-versione span { font-variant-numeric: tabular-nums; }
+.manuale-aggiornamento { margin-top: .625rem; color: var(--color-on-chrome); font-size: .875rem; opacity: .82; }
+.manuale-aggiornamento time { font-variant-numeric: tabular-nums; }
 
 .manuale-indice h2 { margin-bottom: .5rem; color: var(--color-on-chrome); font: 650 .75rem/1.4 var(--font-ui); letter-spacing: .08em; text-transform: uppercase; opacity: .82; }
 .manuale-indice ol { display: grid; gap: .125rem; margin: 0; padding: 0; list-style: none; }

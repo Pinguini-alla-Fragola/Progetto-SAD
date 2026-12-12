@@ -1,20 +1,20 @@
+import { iscrivi } from './aggiornamenti.js';
 import { api } from './area-client.js';
 import { formattaDataOra } from './formato-data.js';
 import { el } from './dom.js';
 import { EVENTI, ascolta } from './eventi-area.js';
 import { EVENTO_ESITO } from './esiti-form.js';
+import { chiaveRiga, focusNelleRighe, ripristinaFocusRighe } from './focus-righe.js';
+import { PannelloLaterale } from './pannello-laterale.js';
+import { ETICHETTE_STATO, STATI_CODA } from './stati-richiesta.js';
 
 const byId = id => document.getElementById(id);
 
-/**
- * Panoramica, elenco delle organizzazioni nelle offerte e periodi condivisi del monitoraggio del Banco. La consultazione
- * automatica del monitoraggio si collega a parte, con {@link collegaRendicontazioneBanco}, legata ai suoi due moduli.
- */
+/** Panoramica ed elenco delle organizzazioni nelle offerte del Banco. */
 export function avviaAreaBanco() {
     collegaRimandiAlleSezioni();
     collegaPanoramica();
     collegaElencoOfferte();
-    collegaPeriodiCondivisi();
 }
 
 /** I collegamenti della panoramica aprono la sezione come la voce del menu. */
@@ -29,8 +29,11 @@ function collegaRimandiAlleSezioni() {
 
 /* ---------------------------------------------------------------- panoramica */
 
-const TAPPE = [['CREATA', 'Creata', 'Da prendere in carico'], ['PRESA_IN_CARICO', 'Presa in carico', 'Serve un erogatore'],
-    ['IN_PROGRAMMAZIONE', 'In programmazione', 'Appuntamento da concordare']];
+/** Lavoro che aspetta il Banco in ogni stato della coda. */
+const LAVORO = Object.freeze({
+    CREATA: 'Da prendere in carico', PRESA_IN_CARICO: 'Serve un erogatore', IN_PROGRAMMAZIONE: 'Appuntamento da concordare'
+});
+const TAPPE = STATI_CODA.map(stato => [stato, ETICHETTE_STATO[stato], LAVORO[stato]]);
 const MASSIMO_VOCI = 5;
 
 function attesa(dal) {
@@ -50,9 +53,11 @@ function apriCoda(stato) {
     filtro.dispatchEvent(new Event('change', { bubbles: true }));
 }
 
-async function mostraRichieste() {
+async function mostraRichieste({ automatica = false, primaDelRidisegno = null } = {}) {
     // Una sola pagina, le richieste in attesa da più tempo, con i conteggi per stato di tutta la coda.
-    const { elementi: prime, perStato = {} } = await api('/banco/richieste/coda?ordine=meno-recenti&dimensione=' + MASSIMO_VOCI);
+    const { elementi: prime, perStato = {} } = await api(
+        '/banco/richieste/coda?ordine=meno-recenti&dimensione=' + MASSIMO_VOCI, { automatica });
+    primaDelRidisegno?.();
     byId('pan-stati').replaceChildren(...TAPPE.map(([stato, nome, azione]) => {
         const numero = Number(perStato[stato] ?? 0);
         const voce = el('button', null, 'pan-stato');
@@ -63,7 +68,6 @@ async function mostraRichieste() {
         voce.addEventListener('click', () => apriCoda(stato));
         return voce;
     }));
-    const nomi = new Map(TAPPE);
     byId('pan-lista').replaceChildren(...prime.map(({ richiesta, optRichiedente, comune }) => {
         const voce = el('li');
         const link = el('a', richiesta.nomeMisura || 'Richiesta');
@@ -73,63 +77,194 @@ async function mostraRichieste() {
         const tempo = el('time', attesa(richiesta.inviataIl));
         tempo.dateTime = richiesta.inviataIl;
         tempo.title = 'Inviata il ' + formattaDataOra(richiesta.inviataIl);
-        voce.append(identita, el('span', nomi.get(richiesta.stato), 'badge-stato badge-' + richiesta.stato.toLowerCase()), tempo);
+        voce.append(identita, el('span', richiesta.etichettaStato, 'badge-stato badge-' + richiesta.stato.toLowerCase()), tempo);
         return voce;
     }));
     if (!prime.length) byId('pan-lista').append(el('li', 'Nessuna richiesta in corso.', 'pan-vuoto'));
 }
 
-/** I conteggi di tutti gli account arrivano con la pagina dell'elenco Account, non dalle sole righe mostrate. */
-function mostraAccount() {
-    const conteggi = byId('account')?.dataset ?? {};
-    byId('pan-utenze').replaceChildren(...[['attivo', 'ATTIVO', 'Attivi'], ['inAttesaDiAttivazione', 'IN_ATTESA_DI_ATTIVAZIONE', 'In attesa di attivazione'],
-        ['revocato', 'REVOCATO', 'Revocati']]
-        .map(([chiave, stato, nome]) => {
-            const voce = el('div');
-            voce.dataset.stato = stato;
-            const etichetta = el('dt');
-            etichetta.append(el('span', nome, 'status-label'));
-            const numero = conteggi['account' + chiave[0].toUpperCase() + chiave.slice(1)];
-            voce.append(etichetta, el('dd', String(Number(numero) || 0)));
-            return voce;
-        }));
+/** Stati degli account nella card «Account», con il loro nome; il pallino prende il colore dallo stato. */
+const STATI_ACCOUNT_PANORAMICA = Object.freeze([
+    ['ATTIVO', 'Attivi'], ['IN_ATTESA_DI_ATTIVAZIONE', 'In attesa di attivazione'], ['REVOCATO', 'Revocati']
+]);
+
+/**
+ * Card «Account»: i conteggi per stato di tutti gli account di OPT e operatori. Si leggono dall'elenco Account con
+ * una pagina di una sola voce, perché la panoramica si apre prima della scheda Utenze e non può aspettarla.
+ */
+async function mostraAccount({ automatica = false, primaDelRidisegno = null } = {}) {
+    const { perStato = {} } = await api('/api/utenze/account?pagina=0&dimensione=1', { automatica });
+    primaDelRidisegno?.();
+    byId('pan-utenze').replaceChildren(...STATI_ACCOUNT_PANORAMICA.map(([stato, nome]) => {
+        const voce = el('div');
+        voce.dataset.stato = stato;
+        const etichetta = el('dt');
+        etichetta.append(el('span', nome, 'status-label'));
+        voce.append(etichetta, el('dd', String(Number(perStato[stato]) || 0)));
+        return voce;
+    }));
 }
 
-async function mostraRicezioni() {
-    const { elementi } = await api('/api/comunicazioni/inviate?pagina=0');
+const NUMERO = new Intl.NumberFormat('it-IT');
+
+/**
+ * Percentuale intera di destinatari che hanno confermato la lettura. Si arrotonda, ma 100 vale solo quando hanno
+ * confermato tutti e 0 solo quando non ha confermato nessuno: 451 su 452 resta 99%, 1 su 452 è 1%.
+ */
+export function percentualeConferme(confermate, destinatari) {
+    const lette = Number(confermate) || 0;
+    const totale = Number(destinatari) || 0;
+    if (lette <= 0 || totale <= 0) return 0;
+    if (lette >= totale) return 100;
+    return Math.min(99, Math.max(1, Math.round((lette / totale) * 100)));
+}
+
+/** Riga della card: titolo della comunicazione, barra e quota di conferme («45%» e «202 su 452»). */
+export function rigaConferme({ titolo: oggetto, destinatari, confermate }) {
+    const titolo = oggetto || 'Senza oggetto';
+    const percentuale = percentualeConferme(confermate, destinatari);
+    const quota = `${NUMERO.format(confermate)} su ${NUMERO.format(destinatari)}`;
+    const riga = el('li');
+    riga.title = `${titolo}: ${quota} hanno confermato la lettura`;
+    const piena = el('span', null, 'pan-piena');
+    piena.style.width = `${percentuale}%`;
+    // La barra ripete il numero accanto: i lettori di schermo leggono solo il testo.
+    const traccia = el('span', null, 'pan-traccia');
+    traccia.setAttribute('aria-hidden', 'true');
+    traccia.append(piena);
+    const numeri = el('span', null, 'pan-quota');
+    numeri.append(el('strong', `${percentuale}%`), el('span', quota));
+    riga.append(el('span', titolo, 'pan-nome'), traccia, numeri);
+    return riga;
+}
+
+async function mostraRicezioni({ automatica = false, primaDelRidisegno = null } = {}) {
+    const { elementi } = await api('/api/comunicazioni/inviate?pagina=0', { automatica });
+    primaDelRidisegno?.();
     const lista = el('ul', null, 'pan-barre');
     // L'elenco delle inviate porta già destinatari e conferme: una sola richiesta per tutto il riepilogo.
-    lista.append(...elementi.slice(0, MASSIMO_VOCI).map(({ titolo: oggetto, destinatari, confermate }) => {
-        const titolo = oggetto || 'Senza oggetto';
-        const riga = el('li');
-        riga.title = `${titolo}: ${confermate} di ${destinatari} hanno confermato`;
-        const piena = el('span', null, 'pan-piena');
-        piena.style.width = destinatari ? `${(confermate / destinatari) * 100}%` : '0';
-        const traccia = el('span', null, 'pan-traccia');
-        traccia.append(piena);
-        riga.append(el('span', titolo, 'pan-nome'), traccia, el('strong', `${confermate} di ${destinatari}`));
-        return riga;
-    }));
+    lista.append(...elementi.slice(0, MASSIMO_VOCI).map(rigaConferme));
     byId('pan-comunicazioni').replaceChildren(elementi.length ? lista : el('p', 'Nessuna comunicazione inviata.', 'pan-vuoto'));
 }
 
 async function aggiornaPanoramica() {
-    mostraAccount();
-    const esiti = await Promise.allSettled([mostraRichieste(), mostraRicezioni()]);
-    for (const [indice, contenitore] of [byId('pan-stati'), byId('pan-comunicazioni')].entries()) {
+    const esiti = await Promise.allSettled([mostraRichieste(), mostraRicezioni(), mostraAccount()]);
+    for (const [indice, contenitore] of [byId('pan-stati'), byId('pan-comunicazioni'), byId('pan-utenze')].entries()) {
         if (esiti[indice].status === 'rejected') {
             contenitore.replaceChildren(el('p', 'Dati non disponibili. Riapri la panoramica per riprovare.', 'picus-errore'));
         }
     }
 }
 
+/** I riquadri della panoramica si riconoscono dallo stato o dal collegamento della richiesta. */
+const chiavePanoramica = voce => voce.dataset.stato ?? chiaveRiga(voce);
+
+/**
+ * Rilettura automatica di una parte della panoramica (#441): chi la usa con la tastiera resta sullo stesso riquadro
+ * o sulla stessa richiesta; se non c'è più, il focus va alla sezione. Se la lettura non riesce resta
+ * quello che c'era. Il focus si legge subito prima di ridisegnare: durante la lettura chi usa la pagina può aver
+ * scelto un altro riquadro.
+ */
+async function rileggiPanoramica(contenitori, mostra, occasione) {
+    let posizioni = [];
+    const primaDelRidisegno = () => {
+        posizioni = contenitori.map(id => [byId(id), focusNelleRighe(byId(id), chiavePanoramica)]);
+    };
+    await mostra({ ...occasione, primaDelRidisegno });
+    for (const [contenitore, focus] of posizioni) {
+        if (!ripristinaFocusRighe(contenitore, focus, chiavePanoramica)) byId('panoramica').focus({ preventScroll: true });
+    }
+}
+
+/**
+ * Segue i segnali del server per la panoramica (#441). Sullo schermo rilegge subito la parte cambiata; nascosta non
+ * legge nulla e si rilegge tutta quando torna in vista, anche con «Indietro» del browser.
+ *
+ * @param {HTMLElement} panoramica sezione della panoramica
+ * @param {{segui?: typeof iscrivi, rileggi?: typeof rileggiPanoramica, aggiornaTutta?: () => Promise<void>,
+ *     documento?: Document}} [dipendenze] iscrizione ai segnali, riletture e pagina, sostituibili nei test
+ */
+export function seguiPanoramica(panoramica, {
+    segui = iscrivi, rileggi = rileggiPanoramica, aggiornaTutta = aggiornaPanoramica, documento = document
+} = {}) {
+    let indietro = false;
+    const seInVista = (contenitori, mostra) => occasione => {
+        if (!panoramica.hidden) return rileggi(contenitori, mostra, occasione);
+        indietro = true;
+        return undefined;
+    };
+    segui('richieste', seInVista(['pan-stati', 'pan-lista'], mostraRichieste));
+    segui('comunicazioni', seInVista(['pan-comunicazioni'], mostraRicezioni));
+    segui('utenze', seInVista(['pan-utenze'], mostraAccount));
+    ascolta(EVENTI.SEZIONE_MOSTRATA, dettaglio => {
+        if (dettaglio?.pannello !== panoramica || !indietro) return;
+        indietro = false;
+        void aggiornaTutta();
+    }, { documento });
+}
+
 function collegaPanoramica() {
     if (!byId('panoramica')) return;
     document.querySelector('.area-nav a[href="#panoramica"]').addEventListener('click', aggiornaPanoramica);
+    seguiPanoramica(byId('panoramica'));
     void aggiornaPanoramica();
 }
 
 /* ---------------------------------------------------------------- offerte: elenco a sinistra, offerta a destra */
+
+/** Fin qui l'offerta sta sotto l'elenco (scrivania.css): si apre invece in un pannello, sul telefono un foglio dal basso. */
+export const SCHERMO_OFFERTA_IN_PANNELLO = '(max-width: 800px)';
+
+/**
+ * Offerta in un pannello sugli schermi stretti, come il dettaglio di un account nelle Utenze: la sezione dell'offerta
+ * lascia il suo posto sotto l'elenco, entra nel pannello e ci torna alla chiusura, con ricerca, righe e aggiornamenti
+ * automatici. Sugli schermi larghi l'offerta resta accanto all'elenco e il pannello non si apre; se lo schermo si
+ * allarga con il pannello aperto, il pannello si chiude e l'offerta torna al suo posto.
+ *
+ * @param {HTMLElement} sezione sezione dell'offerta scelta
+ * @param {{schermo?: MediaQueryList, creaPannello?: (opzioni: object) => PannelloLaterale}} [dipendenze]
+ * @returns {{mostra: (nome: string, origine: HTMLElement) => boolean, riprendiDa: (riga: HTMLElement) => void}}
+ *     mostra dice se ha aperto il pannello; riprendiDa indica dove torna il fuoco alla chiusura dopo un ridisegno
+ */
+export function offertaInPannello(sezione, {
+    schermo = globalThis.window?.matchMedia?.(SCHERMO_OFFERTA_IN_PANNELLO),
+    creaPannello = opzioni => new PannelloLaterale(opzioni)
+} = {}) {
+    const posto = sezione.parentElement;
+    const seguente = sezione.nextSibling;
+    const rimetti = () => {
+        if (sezione.parentElement !== posto) posto.insertBefore(sezione, seguente);
+    };
+    let pannello = null;
+    schermo?.addEventListener?.('change', () => {
+        if (!schermo.matches) pannello?.chiudi();
+    });
+    return {
+        mostra(nome, origine) {
+            if (schermo?.matches !== true) return false;
+            pannello ??= creaPannello({ etichetta: 'Offerta', chiudi: 'Chiudi l’offerta', onChiusura: rimetti });
+            pannello.apri({ titolo: nome, corpo: [sezione], origine });
+            return true;
+        },
+        riprendiDa(riga) {
+            pannello?.riprendiDa(riga);
+        }
+    };
+}
+
+/**
+ * Dove torna il fuoco chiudendo l'offerta dopo che la rubrica ha ridisegnato l'elenco: la riga nuova
+ * dell'organizzazione scelta se c'è ancora ed è visibile, altrimenti la ricerca.
+ *
+ * @param {HTMLElement} elenco elenco delle organizzazioni appena ridisegnato
+ * @param {string} id organizzazione scelta
+ * @param {HTMLElement} ricerca campo di ricerca sopra l'elenco
+ * @returns {HTMLElement} la riga o la ricerca
+ */
+export function rigaDaRiprendere(elenco, id, ricerca) {
+    const riga = [...elenco.children].find(voce => voce.dataset.id === id);
+    return riga && !riga.hidden ? riga : ricerca;
+}
 
 /** L'elenco a sinistra segue le organizzazioni della consultazione; gli errori dell'esito si vedono accanto all'offerta. */
 function collegaElencoOfferte() {
@@ -142,6 +277,7 @@ function collegaElencoOfferte() {
     const vuota = byId('offerta-vuota');
     const errore = byId('offerta-errore');
     const esito = consulta.querySelector('.picus-esito');
+    const pannello = offertaInPannello(document.querySelector('.offerta-scelta'));
 
     const costruisci = () => {
         const voci = [...select.options].filter(opzione => opzione.value);
@@ -155,10 +291,13 @@ function collegaElencoOfferte() {
             voce.addEventListener('click', () => {
                 select.value = opzione.value;
                 select.dispatchEvent(new Event('change', { bubbles: true }));
+                pannello.mostra(opzione.dataset.nome || opzione.textContent, voce);
             });
             return voce;
         }));
         filtra();
+        // Le righe vecchie sono staccate: con l'offerta aperta, alla chiusura il fuoco va alla riga nuova.
+        pannello.riprendiDa(rigaDaRiprendere(elenco, select.value, cerca));
     };
     const filtra = () => {
         const testo = cerca.value.trim().toLocaleLowerCase('it');
@@ -181,35 +320,4 @@ function collegaElencoOfferte() {
         errore.textContent = errore.hidden ? '' : esito.textContent;
     });
     costruisci();
-}
-
-/* ---------------------------------------------------------------- monitoraggio: il periodo proposto si consulta subito */
-
-/**
- * La prima volta che il monitoraggio si vede, schede e conteggi del periodo proposto si consultano da soli. Ogni modulo
- * si invia appena il suo avvio è riuscito, cioè quando ha il gestore di invio: le altre sezioni non lo fanno aspettare,
- * e un modulo che non è partito non si invia (il guasto è già nella console, con il nome della sezione).
- *
- * @param {Map<string, Promise<*>>} moduli id del modulo di consultazione e avvio della sua sezione
- */
-export function collegaRendicontazioneBanco(moduli) {
-    const unaVolta = new AbortController();
-    ascolta(EVENTI.SEZIONE_MOSTRATA, ({ pannello }) => {
-        if (pannello?.id !== 'rendicontazione') return;
-        unaVolta.abort();
-        for (const [id, avvio] of moduli) avvio.then(() => byId(id)?.requestSubmit(), () => {});
-    }, { signal: unaVolta.signal });
-}
-
-/* Elenco e totali condividono periodo ed esito: il blocco segue la scheda aperta, comunque la si raggiunga. */
-function collegaPeriodiCondivisi() {
-    for (const blocco of document.querySelectorAll('[data-periodo-condiviso]')) {
-        const viste = blocco.dataset.periodoCondiviso.split(' ').map(byId);
-        const segui = () => {
-            const aperta = viste.find(vista => !vista.hidden);
-            if (aperta && !aperta.contains(blocco)) aperta.querySelector('.vista-testata').after(blocco);
-        };
-        ascolta(EVENTI.SCHEDA_MOSTRATA, ({ pannello }) => { if (viste.includes(pannello)) segui(); });
-        segui();
-    }
 }

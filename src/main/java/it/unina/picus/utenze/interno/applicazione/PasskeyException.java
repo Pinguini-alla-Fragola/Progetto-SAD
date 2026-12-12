@@ -18,6 +18,8 @@ public class PasskeyException extends RuntimeException {
         REGISTRAZIONE_NON_RIUSCITA,
         /** La sfida di registrazione manca, è scaduta o appartiene a un altro account. */
         SFIDA_NON_VALIDA,
+        /** Il nome della passkey manca: serve per riconoscerla nell'elenco. */
+        ETICHETTA_MANCANTE,
         /** Il nome della passkey non è ammesso. */
         ETICHETTA_NON_VALIDA,
         /** L'account ha già il numero massimo di passkey. */

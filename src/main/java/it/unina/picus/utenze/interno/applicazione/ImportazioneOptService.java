@@ -6,8 +6,10 @@ import java.util.List;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 
+import it.unina.picus.utenze.api.AccountAggiornato;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.interno.applicazione.LettoreCsvOpt.Riga;
 import it.unina.picus.utenze.interno.applicazione.RegistrazioneOptService.DatiOpt;
@@ -25,9 +27,11 @@ public class ImportazioneOptService {
             + "Le righe precedenti sono registrate: riprova più tardi con le righe restanti.";
 
     private final ElaborazioneRigaOpt elaborazione;
+    private final ApplicationEventPublisher eventi;
 
-    ImportazioneOptService(ElaborazioneRigaOpt elaborazione) {
+    ImportazioneOptService(ElaborazioneRigaOpt elaborazione, ApplicationEventPublisher eventi) {
         this.elaborazione = elaborazione;
+        this.eventi = eventi;
     }
 
     /**
@@ -53,7 +57,7 @@ public class ImportazioneOptService {
                 continue;
             }
             try {
-                esiti.add(elabora(riga));
+                esiti.add(elabora(riga, (numero, dati) -> elaborazione.applica(attore.accountId(), numero, dati)));
             } catch (RuntimeException ex) {
                 // Solo il tipo di errore: il messaggio di un errore del database può contenere i valori della riga.
                 LOG.error("Importazione OPT interrotta alla riga {} (causa={})", riga.numero(),
@@ -62,19 +66,47 @@ public class ImportazioneOptService {
                 esiti.add(new RisultatoRiga(riga.numero(), Esito.SCARTATA, List.of(ERRORE_IMPREVISTO)));
             }
         }
+        // Ogni riga ha la sua transazione, già confermata: un solo segnale per tutto l'elenco.
+        if (esiti.stream().anyMatch(esito -> esito.esito() == Esito.CREATA || esito.esito() == Esito.AGGIORNATA)) {
+            eventi.publishEvent(AccountAggiornato.diversi());
+        }
         return new ReportImportazioneOpt(esiti);
     }
 
-    private RisultatoRiga elabora(Riga riga) {
+    /**
+     * Controlla il file senza registrare nulla: per ogni riga dice se l'importazione la creerebbe, la aggiornerebbe,
+     * la lascerebbe com'è o la scarterebbe, e perché. Gli stessi controlli valgono poi all'importazione, che rilegge
+     * i dati: nel frattempo qualcuno può aver creato la stessa OPT.
+     *
+     * @param attore identità che chiede il controllo, che deve essere il Banco
+     * @param file contenuto CSV da leggere e chiudere
+     * @return report degli esiti previsti, con tutte le righe del file
+     * @throws CsvOptNonValidoException se il file non può essere elaborato
+     * @throws it.unina.picus.shared.AccessoNegatoException se l'attore non è il Banco
+     */
+    public ReportImportazioneOpt verifica(IdentitaAutenticata attore, InputStream file) {
+        RegoleAccessoUtenze.verificaBanco(attore);
+        return new ReportImportazioneOpt(LettoreCsvOpt.leggi(file).stream()
+                .map(riga -> elabora(riga, elaborazione::prevedi))
+                .toList());
+    }
+
+    private static RisultatoRiga elabora(Riga riga, PassoRiga passo) {
         var motivi = new ArrayList<>(riga.errori());
         try {
             DatiOpt dati = ValidazioneAnagraficaOpt.valida(riga.dati());
             if (motivi.isEmpty()) {
-                return elaborazione.applica(riga.numero(), dati);
+                return passo.esegui(riga.numero(), dati);
             }
         } catch (DatiOptNonValidiException ex) {
             motivi.add(ex.getMessage());
         }
         return new RisultatoRiga(riga.numero(), Esito.SCARTATA, motivi);
+    }
+
+    /** Cosa fare di una riga valida: importarla o solo prevederne l'esito. */
+    @FunctionalInterface
+    private interface PassoRiga {
+        RisultatoRiga esegui(long numeroRiga, DatiOpt dati);
     }
 }

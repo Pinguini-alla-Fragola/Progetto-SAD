@@ -20,7 +20,7 @@ import com.sun.net.httpserver.HttpServer;
 
 /**
  * Servizio di stato su un indirizzo proprio ({@code 127.0.0.1}, porta libera), distinto da PICUS, per seguire su HTTP
- * vero il link «Stato servizi» della pagina di accesso. Serve i file veri del modulo {@code servizio-stato} (la pagina
+ * vero il link «Stato dei servizi» della pagina di accesso. Serve i file veri del modulo {@code servizio-stato} (la pagina
  * di {@code pagina-stato/} e stile, script e carattere di {@code static/stato/}) e ne riproduce i due comportamenti
  * che contano per il percorso dal login: {@code /stato} risponde 308 verso {@code stato/} e il link «Accedi a PICUS»
  * della pagina punta all'indirizzo configurato, come {@code STATO_URL_ACCESSO}. Il comportamento del servizio vero è

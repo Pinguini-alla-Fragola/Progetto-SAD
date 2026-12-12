@@ -18,6 +18,9 @@ public interface PasskeyRepository extends JpaRepository<PasskeyJpa, UUID> {
 
     Optional<PasskeyJpa> findByCredentialId(String credentialId);
 
+    /** Una passkey dell'account: quella di un altro account non si trova. */
+    Optional<PasskeyJpa> findByIdAndAccountId(UUID id, UUID accountId);
+
     /**
      * Rimuove la passkey solo se appartiene all'account: una passkey altrui non si cancella né si riconosce.
      *

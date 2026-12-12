@@ -95,15 +95,13 @@ public interface RichiestaRepository {
     boolean aggiorna(StatoRichiesta statoAtteso, RichiestaDiMisura richiesta, OrigineTransizione origine);
 
     /**
-     * Legge dallo storico quando le pratiche indicate sono entrate nello stato letto dal chiamante.
-     * Lo stato va passato insieme all'identificativo: se nel frattempo la pratica è cambiata,
-     * l'istante resta quello dello stato letto.
+     * Legge dallo storico chi ha portato la pratica nello stato indicato, l'ultima volta che è successo.
      *
-     * @param statiLetti stato letto di ciascuna pratica
-     * @return istante dell'ultima transizione verso lo stato letto; mancano le pratiche sconosciute
-     *         e quelle il cui stato è precedente allo storico
+     * @param richiestaId pratica
+     * @param stato stato di arrivo della transizione
+     * @return autore e istante; vuoto se la transizione precede lo storico o non c'è
      */
-    Map<UUID, Instant> entrateNegliStati(Map<UUID, StatoRichiesta> statiLetti);
+    Optional<OrigineTransizione> origineIngresso(UUID richiestaId, StatoRichiesta stato);
 
     /** Conta gli appuntamenti confermati futuri per erogatore con una query aggregata. */
     Map<UUID, Integer> carichiConfermati(Instant da);
@@ -140,6 +138,22 @@ public interface RichiestaRepository {
     Map<StatoRichiesta, Long> contaCodaPerStato();
 
     /**
+     * Registra che l'account del Banco ha aperto la Coda: il suo contatore delle richieste nuove riparte da qui.
+     *
+     * @param accountId account del Banco
+     * @param istante apertura
+     */
+    void registraAperturaCoda(UUID accountId, Instant istante);
+
+    /**
+     * Conta le richieste Creata inviate dopo l'ultima apertura della Coda dell'account, tutte se non l'ha mai aperta.
+     *
+     * @param accountId account del Banco
+     * @return richieste arrivate e non ancora prese in carico
+     */
+    long contaArriviDopoAperturaCoda(UUID accountId);
+
+    /**
      * Legge una pagina dell'archivio degli esiti: le sole pratiche Confermate, Rifiutate o Annullate, per data
      * dell'esito con l'identificativo come spareggio. Gli esiti senza data sono i più vecchi: dopo gli altri
      * dal più recente, prima degli altri dal meno recente; un periodo li esclude.
@@ -150,6 +164,20 @@ public interface RichiestaRepository {
      */
     List<EsitoArchiviato> archivioEsiti(FiltroArchivio filtro, Paginazione pagina);
 
-    /** Conta gli esiti dell'archivio che rispettano il filtro, in tutte le pagine. */
-    long contaArchivioEsiti(FiltroArchivio filtro);
+    /**
+     * Conta gli esiti dell'archivio che rispettano il filtro, in tutte le pagine, per esito: Confermata, Rifiutata e
+     * Annullata, anche a zero.
+     */
+    Map<StatoRichiesta, Long> contaArchivioPerEsito(FiltroArchivio filtro);
+
+    /**
+     * Legge le pratiche Confermate con l'appuntamento nel periodo che l'account eroga oppure ha inviato, in ordine di
+     * data e ora dell'accordo con l'identificativo come spareggio.
+     *
+     * @param accountId erogatore assegnato oppure OPT titolare
+     * @param dal primo istante compreso
+     * @param al istante escluso, successivo a {@code dal}
+     * @return pratiche con l'accordo nel periodo
+     */
+    List<RichiestaDiMisura> confermateConAppuntamento(UUID accountId, Instant dal, Instant al);
 }

@@ -3,7 +3,6 @@ package it.unina.picus.utenze.interno.applicazione;
 import java.util.Optional;
 import java.util.UUID;
 
-import org.springframework.context.annotation.Profile;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -16,7 +15,6 @@ import it.unina.picus.utenze.api.UtenzeApi.StatoUtenza;
  * nel contesto di persistenza: la chiamano i lavori periodici degli altri moduli, uno per avviso.
  */
 @Service
-@Profile("!skeleton")
 class ServizioRecapitiAccount implements RecapitiAccountApi {
 
     private final JdbcClient jdbc;
@@ -28,7 +26,11 @@ class ServizioRecapitiAccount implements RecapitiAccountApi {
     @Override
     @Transactional(readOnly = true)
     public Optional<Recapito> recapitoAttivo(UUID accountId) {
-        return jdbc.sql("select email, nome from utenze_account where id = :id and stato = :stato")
+        return jdbc.sql("""
+                        select a.email, a.nome
+                        from utenze_account a
+                        where a.id = :id and a.stato = :stato
+                        """)
                 .param("id", accountId)
                 .param("stato", StatoUtenza.ATTIVO.name())
                 .query((riga, numero) -> new Recapito(riga.getString("email"), riga.getString("nome")))

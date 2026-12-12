@@ -5,20 +5,18 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Function;
 
-import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import it.unina.picus.shared.ControlloAccesso;
-import it.unina.picus.utenze.api.RiferimentiCatalogo;
-import it.unina.picus.utenze.api.SediOptApi;
-import it.unina.picus.utenze.api.SedeOptNonValidaException;
+import it.unina.picus.utenze.api.AccountAggiornato;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.interno.dominio.FotoProfiloOpt;
-import it.unina.picus.utenze.interno.dominio.IndirizzoSede;
 import it.unina.picus.utenze.interno.persistenza.AccountJpa;
 import it.unina.picus.utenze.interno.persistenza.AccountRepository;
 import it.unina.picus.utenze.interno.persistenza.FotoOptJpa;
@@ -26,10 +24,7 @@ import it.unina.picus.utenze.interno.persistenza.FotoOptRepository;
 import it.unina.picus.utenze.interno.persistenza.ProfiloOptJpa;
 import it.unina.picus.utenze.interno.persistenza.ProfiloOptRepository;
 
-/**
- * Sede e foto delle OPT. La ricerca delle coordinate passa dalla rete: avviene fuori dalla transazione, così una
- * risposta lenta del servizio non tiene aperta una connessione al database.
- */
+/** Sede e foto delle OPT. La sede si sceglie dal profilo ({@link ProfiliOpt}); qui si legge e si mostra sulla mappa. */
 @Service
 class SediOptService implements SediOptApi {
 
@@ -38,56 +33,26 @@ class SediOptService implements SediOptApi {
     private final AccountRepository accounts;
     private final ProfiloOptRepository profili;
     private final FotoOptRepository foto;
-    private final RiferimentiCatalogo catalogo;
-    private final Geocodificatore geocodificatore;
     private final TransactionTemplate scrittura;
     private final TransactionTemplate lettura;
+    private final ApplicationEventPublisher eventi;
     private final Clock clock;
 
-    @Autowired
     SediOptService(AccountRepository accounts, ProfiloOptRepository profili, FotoOptRepository foto,
-            RiferimentiCatalogo catalogo, Geocodificatore geocodificatore, PlatformTransactionManager transazioni) {
-        this(accounts, profili, foto, catalogo, geocodificatore, transazioni, Clock.systemUTC());
-    }
-
-    SediOptService(AccountRepository accounts, ProfiloOptRepository profili, FotoOptRepository foto,
-            RiferimentiCatalogo catalogo, Geocodificatore geocodificatore, PlatformTransactionManager transazioni,
-            Clock clock) {
+            PlatformTransactionManager transazioni, ApplicationEventPublisher eventi, Clock clock) {
         this.accounts = accounts;
         this.profili = profili;
         this.foto = foto;
-        this.catalogo = catalogo;
-        this.geocodificatore = geocodificatore;
         this.scrittura = new TransactionTemplate(transazioni);
         this.lettura = new TransactionTemplate(transazioni);
         this.lettura.setReadOnly(true);
+        this.eventi = eventi;
         this.clock = clock;
     }
 
     @Override
     public SedeOpt consultaSede(IdentitaAutenticata opt) {
         return lettura.execute(stato -> sede(profiloAttivo(opt)));
-    }
-
-    @Override
-    public SedeOpt aggiornaSede(IdentitaAutenticata opt, String indirizzo) {
-        String normalizzato = IndirizzoSede.normalizza(indirizzo);
-        String comuneCodice = lettura.execute(stato -> profiloAttivo(opt).getComuneCodice());
-        var luogo = catalogo.luogoComune(comuneCodice)
-                .orElseThrow(() -> new SedeOptNonValidaException(IndirizzoSede.CAMPO, "Il comune del profilo non è più nel catalogo"));
-        var punto = geocodificatore.cerca(normalizzato, luogo.nome(), luogo.provincia())
-                .orElseThrow(() -> new SedeOptNonValidaException(IndirizzoSede.CAMPO,
-                        "Non troviamo questo indirizzo a " + luogo.nome() + ": controlla via e numero civico"));
-        return scrittura.execute(stato -> {
-            // Lo stesso lock dell'importazione CSV: un cambio di comune concorrente non può sovrapporsi al salvataggio.
-            ProfiloOptJpa profilo = profiloAttivoBloccato(opt);
-            // Il comune può essere cambiato mentre si cercavano le coordinate: la sede deve stare nel comune attuale.
-            if (!profilo.getComuneCodice().equals(comuneCodice)) {
-                throw new SedeOptNonValidaException(IndirizzoSede.CAMPO, "Il comune del profilo è cambiato: riprova");
-            }
-            profilo.aggiornaSede(normalizzato, punto.latitudine(), punto.longitudine());
-            return sede(profilo);
-        });
     }
 
     @Override
@@ -100,6 +65,7 @@ class SediOptService implements SediOptApi {
                     esistente -> esistente.sostituisci(nuova.tipoMime(), nuova.contenuto()),
                     () -> foto.save(new FotoOptJpa(profilo.getAccountId(), nuova.tipoMime(), nuova.contenuto())));
             profilo.nuovaVersioneFoto(clock.millis());
+            eventi.publishEvent(new AccountAggiornato(opt.accountId()));
             return sede(profilo);
         });
     }
@@ -110,6 +76,7 @@ class SediOptService implements SediOptApi {
             ProfiloOptJpa profilo = profiloAttivoBloccato(opt);
             foto.deleteById(profilo.getAccountId());
             profilo.rimuoviFoto();
+            eventi.publishEvent(new AccountAggiornato(opt.accountId()));
             return sede(profilo);
         });
     }
@@ -138,21 +105,25 @@ class SediOptService implements SediOptApi {
                         new FotoOpt(f.getTipoMime(), f.getContenuto(), profilo.getFotoVersione()))));
     }
 
+    /** Il lock dell'account serializza le modifiche della sede e della foto con revoca e cambio dell'email. */
     private ProfiloOptJpa profiloAttivoBloccato(IdentitaAutenticata opt) {
-        ControlloAccesso.richiedi(opt != null && opt.ruolo() == RuoloUtente.OPT, SOLO_OPT);
-        accounts.findByIdForUpdate(opt.accountId());
-        return profiloAttivo(opt);
+        return profiloAttivo(opt, accounts::findByIdForUpdate);
     }
 
     private ProfiloOptJpa profiloAttivo(IdentitaAutenticata opt) {
+        return profiloAttivo(opt, accounts::findById);
+    }
+
+    private ProfiloOptJpa profiloAttivo(IdentitaAutenticata opt, Function<UUID, Optional<AccountJpa>> lettura) {
         ControlloAccesso.richiedi(opt != null && opt.ruolo() == RuoloUtente.OPT, SOLO_OPT);
-        boolean attiva = accounts.findById(opt.accountId())
+        boolean attiva = lettura.apply(opt.accountId())
                 .filter(a -> a.haRuolo(RuoloUtente.OPT))
                 .filter(AccountJpa::isAttivo)
                 .isPresent();
         ControlloAccesso.richiedi(attiva, SOLO_OPT);
+        // Ogni OPT attiva ha il suo profilo dalla registrazione: se manca, i dati sono incoerenti, non la richiesta.
         return profili.findById(opt.accountId())
-                .orElseThrow(() -> new SedeOptNonValidaException(IndirizzoSede.CAMPO, "Profilo dell'OPT non trovato"));
+                .orElseThrow(() -> new IllegalStateException("Profilo mancante per l'OPT " + opt.accountId()));
     }
 
     private static SedeOpt sede(ProfiloOptJpa profilo) {

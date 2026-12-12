@@ -2,7 +2,7 @@ syntax = "proto3";
 
 package picus.rendicontazione.v1;
 
-// Proposta ADR-012 per la lettura riservata al Banco.
+// Alternativa ADR-019 per la lettura riservata al Banco, scartata in ADR-014.
 service Rendicontazione {
   rpc ConsultaRiepilogoTrimestre(ConsultaRiepilogoTrimestreRequest)
       returns (ConsultaRiepilogoTrimestreResponse);

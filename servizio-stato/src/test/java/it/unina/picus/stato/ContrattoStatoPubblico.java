@@ -18,14 +18,14 @@ import com.jayway.jsonpath.JsonPath;
  * ogni oggetto può avere solo i campi elencati e ogni stato solo i valori ammessi. Un campo in più, anche innocuo,
  * fa fallire il controllo: i dati pubblici si estendono aggiornando insieme la documentazione e questo elenco.
  * {@code componenti[].giorni} è facoltativo (storico di 90 giorni, #356): se manca il controllo non cambia, se c'è
- * se ne verificano date e stati. Lo stesso vale per {@code incidentiDisponibili} nella radice (#377): gli snapshot
- * precedenti non lo hanno, quelli aggiornati lo riportano come booleano.
+ * se ne verificano date e stati. Nella radice, {@code incidentiDisponibili} e {@code manutenzioniDisponibili}
+ * indicano la disponibilità dei rispettivi archivi. Gli snapshot precedenti possono omettere questi booleani.
  */
 final class ContrattoStatoPubblico {
     static final Set<String> CAMPI_RADICE =
         Set.of("riepilogo", "ultimaRilevazione", "validoFinoA", "componenti", "incidenti", "manutenzioni");
-    /** Campi della radice che gli snapshot precedenti possono non avere: {@code incidentiDisponibili} (#377). */
-    static final Set<String> CAMPI_RADICE_FACOLTATIVI = Set.of("incidentiDisponibili");
+    /** Indicatori di disponibilità che gli snapshot precedenti possono omettere. */
+    static final Set<String> CAMPI_RADICE_FACOLTATIVI = Set.of("incidentiDisponibili", "manutenzioniDisponibili");
     static final Set<String> CAMPI_COMPONENTE = Set.of("id", "nome", "stato", "rilevatoIl", "giorni");
     static final Set<String> CAMPI_INCIDENTE =
         Set.of("id", "titolo", "impatto", "componenti", "iniziatoIl", "risoltoIl", "aggiornamenti");
@@ -53,7 +53,8 @@ final class ContrattoStatoPubblico {
         Map<String, Object> radice = JsonPath.read(json, "$");
         assertThat(radice.keySet()).as("campi obbligatori della radice").containsAll(CAMPI_RADICE);
         assertThat(radice.keySet()).as("campi della radice").isSubsetOf(campiRadiceAmmessi());
-        incidentiDisponibiliOAssente(radice);
+        verificaDisponibilitaArchivio(radice, "incidenti");
+        verificaDisponibilitaArchivio(radice, "manutenzioni");
         assertThat(radice.get("riepilogo")).as("riepilogo").isIn(RIEPILOGHI);
         istanteOAssente(radice, "ultimaRilevazione");
         istanteOAssente(radice, "validoFinoA");
@@ -152,19 +153,17 @@ final class ContrattoStatoPubblico {
         return ammessi;
     }
 
-    /**
-     * {@code incidentiDisponibili} può mancare (vale {@code true}), ma se c'è è un booleano, mai {@code null}. Con
-     * {@code false} l'archivio degli incidenti non è leggibile e {@code incidenti} è vuoto perché sconosciuto.
-     */
-    private static void incidentiDisponibiliOAssente(Map<String, Object> radice) {
-        if (!radice.containsKey("incidentiDisponibili")) {
+    /** Un archivio si presume leggibile se manca il suo indicatore. Se l'indicatore è falso, l'elenco è vuoto. */
+    private static void verificaDisponibilitaArchivio(Map<String, Object> radice, String elenco) {
+        String indicatore = elenco + "Disponibili";
+        if (!radice.containsKey(indicatore)) {
             return;
         }
-        Object disponibili = radice.get("incidentiDisponibili");
-        assertThat(disponibili).as("incidentiDisponibili, se presente, deve essere true o false")
+        Object disponibili = radice.get(indicatore);
+        assertThat(disponibili).as("%s, se presente, deve essere true o false", indicatore)
             .isInstanceOf(Boolean.class);
         if (Boolean.FALSE.equals(disponibili)) {
-            assertThat(oggetti(radice, "incidenti")).as("incidenti con l'archivio non leggibile").isEmpty();
+            assertThat(oggetti(radice, elenco)).as("%s con l'archivio non leggibile", elenco).isEmpty();
         }
     }
 

@@ -1,24 +1,18 @@
 package it.unina.picus.utenze.web;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatIllegalStateException;
+import static org.assertj.core.api.SoftAssertions.assertSoftly;
 
-import java.time.Clock;
 import java.time.Duration;
-import java.time.Instant;
-import java.time.ZoneOffset;
-import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
-import java.util.Optional;
-import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.Future;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Supplier;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpSession;
@@ -27,13 +21,16 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 
-@DisplayName("Sblocco delle impostazioni del Banco nella sessione")
+import it.unina.picus.shared.SbloccoImpostazioni;
+
+@Tag("unit")
+@DisplayName("Sblocco delle impostazioni del Banco a ogni apertura")
 class SbloccoImpostazioniBancoTest {
 
     private static final String PASSWORD = "impostazioni-di-prova-42";
-    private static final Instant INIZIO = Instant.parse("2026-12-05T10:00:00Z");
+    /** Limite di sicurezza per lo sblocco concorrente: di norma si ferma sul mutex in pochi millisecondi. */
+    private static final Duration ATTESA_MASSIMA_CONCORRENTE = Duration.ofSeconds(5);
 
-    private final OrologioMobile orologio = new OrologioMobile(INIZIO);
     private final BCryptPasswordEncoder encoder = new BCryptPasswordEncoder(4);
 
     @AfterEach
@@ -42,53 +39,84 @@ class SbloccoImpostazioniBancoTest {
     }
 
     @Test
-    @DisplayName("Senza password configurata la protezione è spenta e tutto è consentito")
+    @DisplayName("Con la protezione spenta per scelta e senza password tutto è consentito, anche senza chiave")
     void senzaPassword() {
         var sblocco = sblocco("");
         accediCome("banco-1");
-        assertFalse(sblocco.protezioneAttiva());
-        assertTrue(sblocco.consente(new MockHttpServletRequest()));
+        var stato = sblocco.stato(new MockHttpServletRequest());
+
+        assertSoftly(s -> {
+            s.assertThat(sblocco.protezioneAttiva()).as("protezione attiva").isFalse();
+            s.assertThat(sblocco.consente(new MockHttpServletRequest())).as("consentito senza chiave").isTrue();
+            s.assertThat(stato.protezioneAttiva()).as("protezione attiva nello stato").isFalse();
+            s.assertThat(stato.sbloccate()).as("sbloccate nello stato").isTrue();
+        });
     }
 
     @Test
-    @DisplayName("Con la password configurata una sessione nuova è bloccata")
+    @DisplayName("Con la password configurata una sessione senza sblocco è bloccata")
     void bloccataAllInizio() {
         var sblocco = sblocco(PASSWORD);
         accediCome("banco-1");
-        var richiesta = richiesta(new MockHttpSession());
-        assertTrue(sblocco.protezioneAttiva());
-        assertFalse(sblocco.consente(richiesta));
-        assertEquals(Optional.empty(), sblocco.scadenza(richiesta));
+        var richiesta = richiesta(new MockHttpSession(), null);
+        var stato = sblocco.stato(richiesta);
+
+        assertSoftly(s -> {
+            s.assertThat(sblocco.protezioneAttiva()).as("protezione attiva").isTrue();
+            s.assertThat(sblocco.consente(richiesta)).as("consentito").isFalse();
+            s.assertThat(stato.protezioneAttiva()).as("protezione attiva nello stato").isTrue();
+            s.assertThat(stato.sbloccate()).as("sbloccate nello stato").isFalse();
+            s.assertThat(stato.passkey()).as("senza ConfermaPasskey nessun account ha passkey").isFalse();
+        });
     }
 
     @Test
-    @DisplayName("Lo sblocco dura 15 minuti dall'ultima richiesta consentita e si rinnova a ogni uso")
-    void scadenzaScorrevole() {
+    @DisplayName("Lo sblocco vale solo per le richieste che portano la sua chiave")
+    void soloConLaChiave() {
         var sblocco = sblocco(PASSWORD);
         accediCome("banco-1");
         var sessione = new MockHttpSession();
-        assertEquals(INIZIO.plus(Duration.ofMinutes(15)), sblocco.sblocca(richiesta(sessione)));
+        String chiave = sblocco.sblocca(richiesta(sessione, null)).chiave();
 
-        orologio.avanza(Duration.ofMinutes(14));
-        assertTrue(sblocco.consente(richiesta(sessione)));
-        orologio.avanza(Duration.ofMinutes(14));
-        assertTrue(sblocco.consente(richiesta(sessione)), "rinnovato dalla richiesta precedente");
-        orologio.avanza(Duration.ofMinutes(15));
-        assertFalse(sblocco.consente(richiesta(sessione)), "15 minuti senza richieste");
-        assertEquals(Optional.empty(), sblocco.scadenza(richiesta(sessione)));
+        assertThat(chiave).as("Base64 URL senza riempimento")
+                .hasSize(SbloccoImpostazioniBanco.LUNGHEZZA_CHIAVE).matches("[A-Za-z0-9_-]+");
+        assertSoftly(s -> {
+            s.assertThat(sblocco.consente(richiesta(sessione, chiave))).as("con la chiave").isTrue();
+            s.assertThat(sblocco.stato(richiesta(sessione, chiave)).sbloccate()).as("stato con la chiave").isTrue();
+            s.assertThat(sblocco.consente(richiesta(sessione, null)))
+                    .as("la stessa sessione, ricaricando la pagina").isFalse();
+            s.assertThat(sblocco.stato(richiesta(sessione, null)).sbloccate()).as("stato senza la chiave").isFalse();
+            s.assertThat(sblocco.consente(richiesta(sessione, altraChiave(chiave))))
+                    .as("chiave della stessa lunghezza").isFalse();
+            s.assertThat(sblocco.consente(richiesta(sessione, chiave + "x")))
+                    .as("intestazione più lunga di una chiave").isFalse();
+            s.assertThat(sblocco.consente(richiesta(sessione, ""))).as("intestazione vuota").isFalse();
+        });
     }
 
     @Test
-    @DisplayName("La lettura dello stato non rinnova lo sblocco")
-    void statoSenzaRinnovo() {
+    @DisplayName("Lo sblocco vale per la sessione che l'ha ottenuto: la chiave non apre un'altra sessione")
+    void legatoAllaSessione() {
+        var sblocco = sblocco(PASSWORD);
+        accediCome("banco-1");
+        String chiave = sblocco.sblocca(richiesta(new MockHttpSession(), null)).chiave();
+        assertThat(sblocco.consente(richiesta(new MockHttpSession(), chiave))).as("un'altra sessione").isFalse();
+        assertThat(sblocco.consente(richiestaSenzaSessione(chiave))).as("nessuna sessione").isFalse();
+    }
+
+    @Test
+    @DisplayName("Ogni sblocco ha una chiave nuova e sostituisce quella precedente")
+    void nuovoSbloccoSostituisce() {
         var sblocco = sblocco(PASSWORD);
         accediCome("banco-1");
         var sessione = new MockHttpSession();
-        Instant scadenza = sblocco.sblocca(richiesta(sessione));
-        orologio.avanza(Duration.ofMinutes(10));
-        assertEquals(Optional.of(scadenza), sblocco.scadenza(richiesta(sessione)));
-        orologio.avanza(Duration.ofMinutes(5));
-        assertFalse(sblocco.consente(richiesta(sessione)));
+        String prima = sblocco.sblocca(richiesta(sessione, null)).chiave();
+        String seconda = sblocco.sblocca(richiesta(sessione, null)).chiave();
+
+        assertThat(seconda).isNotEqualTo(prima);
+        assertThat(sblocco.consente(richiesta(sessione, prima)))
+                .as("la scheda che aveva la prima chiave si richiude").isFalse();
+        assertThat(sblocco.consente(richiesta(sessione, seconda))).as("con la seconda chiave").isTrue();
     }
 
     @Test
@@ -97,120 +125,153 @@ class SbloccoImpostazioniBancoTest {
         var sblocco = sblocco(PASSWORD);
         var sessione = new MockHttpSession();
         accediCome("banco-1");
-        sblocco.sblocca(richiesta(sessione));
+        String chiave = sblocco.sblocca(richiesta(sessione, null)).chiave();
         accediCome("banco-2");
-        assertFalse(sblocco.consente(richiesta(sessione)));
+
+        assertThat(sblocco.consente(richiesta(sessione, chiave))).isFalse();
     }
 
     @Test
-    @DisplayName("Lo sblocco cambia l'identificativo della sessione")
-    void nuovoIdentificativo() {
+    @DisplayName("Lo sblocco cambia l'identificativo della sessione e ne conserva solo l'impronta della chiave")
+    void nuovoIdentificativoESoloImpronta() {
         var sblocco = sblocco(PASSWORD);
         accediCome("banco-1");
         var sessione = new MockHttpSession();
         String prima = sessione.getId();
-        sblocco.sblocca(richiesta(sessione));
-        assertFalse(prima.equals(sessione.getId()));
+        String chiave = sblocco.sblocca(richiesta(sessione, null)).chiave();
+
+        assertThat(sessione.getId()).as("identificativo della sessione").isNotEqualTo(prima);
+        assertThat(sessione.getAttribute(SbloccoImpostazioniBanco.ATTRIBUTO))
+                .isInstanceOfSatisfying(SbloccoImpostazioniBanco.Sblocco.class, conservato -> {
+                    assertThat(conservato.account()).isEqualTo("banco-1");
+                    assertThat(conservato.impronta()).as("impronta").isNotEqualTo(chiave);
+                    assertThat(conservato.toString()).as("testo dello sblocco").doesNotContain(chiave);
+                });
+        assertThat(Collections.list(sessione.getAttributeNames())).allSatisfy(nome -> assertThat(
+                String.valueOf(sessione.getAttribute(nome))).as("attributo %s", nome).doesNotContain(chiave));
     }
 
     @Test
-    @DisplayName("«Blocca» toglie lo sblocco; senza sessione nulla è consentito")
-    void bloccaESenzaSessione() {
+    @DisplayName("La chiave non compare nella rappresentazione testuale della risposta")
+    void chiaveNascostaNeiLog() {
+        var chiave = new SbloccoImpostazioniBanco.ChiaveSblocco("segreta-segreta");
+
+        assertThat(chiave.toString()).doesNotContain("segreta");
+    }
+
+    @Test
+    @DisplayName("«Blocca» con la chiave in corso richiude; "
+            + "con una chiave già sostituita non tocca lo sblocco in corso")
+    void bloccaConLaChiave() {
         var sblocco = sblocco(PASSWORD);
         accediCome("banco-1");
         var sessione = new MockHttpSession();
-        sblocco.sblocca(richiesta(sessione));
-        sblocco.blocca(richiesta(sessione));
-        assertFalse(sblocco.consente(richiesta(sessione)));
-        assertFalse(sblocco.consente(new MockHttpServletRequest()));
+        String vecchia = sblocco.sblocca(richiesta(sessione, null)).chiave();
+        String attuale = sblocco.sblocca(richiesta(sessione, null)).chiave();
+
+        sblocco.blocca(richiesta(sessione, vecchia));
+        sblocco.blocca(richiesta(sessione, null));
+        assertThat(sblocco.consente(richiesta(sessione, attuale)))
+                .as("l'uscita di un'altra scheda non chiude questa").isTrue();
+
+        sblocco.blocca(richiesta(sessione, attuale));
+        assertThat(sblocco.consente(richiesta(sessione, attuale))).as("dopo «Blocca» con la chiave in corso").isFalse();
+        assertThat(sessione.getAttribute(SbloccoImpostazioniBanco.ATTRIBUTO)).as("sblocco in sessione").isNull();
     }
 
     @Test
-    @DisplayName("Senza autenticazione nessuno sblocco è consentito")
+    @DisplayName("«Blocca» con la chiave vecchia non toglie lo sblocco che arriva tra il confronto e la rimozione")
+    void bloccaAtomicoRispettoAlNuovoSblocco() throws InterruptedException {
+        var sblocco = sblocco(PASSWORD);
+        accediCome("banco-1");
+        var autenticazione = SecurityContextHolder.getContext().getAuthentication();
+        var sessione = new SessioneConSbloccoConcorrente();
+        String vecchia = sblocco.sblocca(richiesta(sessione, null)).chiave();
+        var nuova = new AtomicReference<String>();
+        // Appena «blocca» ha letto lo sblocco con la chiave vecchia, un'altra scheda sblocca di nuovo.
+        sessione.allaLettura = () -> new Thread(() -> {
+            SecurityContextHolder.getContext().setAuthentication(autenticazione);
+            try {
+                nuova.set(sblocco.sblocca(richiesta(sessione, null)).chiave());
+            } finally {
+                SecurityContextHolder.clearContext();
+            }
+        });
+
+        sblocco.blocca(richiesta(sessione, vecchia));
+        sessione.concorrente.join(ATTESA_MASSIMA_CONCORRENTE.toMillis());
+
+        assertThat(sessione.concorrente.isAlive()).as("sblocco concorrente terminato").isFalse();
+        assertThat(sblocco.consente(richiesta(sessione, nuova.get())))
+                .as("lo sblocco dell'altra scheda resta").isTrue();
+        assertThat(sblocco.consente(richiesta(sessione, vecchia))).as("con la chiave vecchia").isFalse();
+    }
+
+    @Test
+    @DisplayName("Senza autenticazione nessuno sblocco è consentito né si può ottenere")
     void senzaAutenticazione() {
         var sblocco = sblocco(PASSWORD);
-        assertFalse(sblocco.consente(richiesta(new MockHttpSession())));
-        assertThrows(IllegalStateException.class, () -> sblocco.sblocca(richiesta(new MockHttpSession())));
-    }
-
-    @Test
-    @DisplayName("Un'inattività nulla o negativa ferma l'avvio")
-    void inattivitaNonValida() {
-        var password = new PasswordImpostazioni(encoder, PASSWORD);
-        assertThrows(IllegalStateException.class,
-                () -> new SbloccoImpostazioniBanco(password, orologio, Duration.ZERO));
-        assertThrows(IllegalStateException.class,
-                () -> new SbloccoImpostazioniBanco(password, orologio, Duration.ofMinutes(-1)));
-    }
-
-    @Test
-    @DisplayName("Lo stato dice se la protezione è attiva e dopo quanti minuti si richiude")
-    void stato() {
-        accediCome("banco-1");
-        var richiesta = richiesta(new MockHttpSession());
-        var sblocco = sblocco(PASSWORD);
-        var stato = sblocco.stato(richiesta);
-        assertTrue(stato.protezioneAttiva());
-        assertFalse(stato.sbloccate());
-        assertEquals(0, stato.secondiRimanenti());
-        assertEquals(15, stato.minutiInattivita());
-
-        sblocco.sblocca(richiesta);
-        assertEquals(900, sblocco.stato(richiesta).secondiRimanenti());
-        orologio.avanza(Duration.ofSeconds(890));
-        var quasiScaduto = sblocco.stato(richiesta);
-        assertTrue(quasiScaduto.sbloccate());
-        assertEquals(10, quasiScaduto.secondiRimanenti(), "i secondi seguono l'orologio del server, senza rinnovo");
-        orologio.avanza(Duration.ofSeconds(10));
-        assertFalse(sblocco.stato(richiesta).sbloccate());
-        assertEquals(0, sblocco.stato(richiesta).secondiRimanenti());
-
-        var senzaProtezione = sblocco("").stato(richiesta);
-        assertFalse(senzaProtezione.protezioneAttiva());
-        assertTrue(senzaProtezione.sbloccate());
-        assertEquals(0, senzaProtezione.secondiRimanenti());
-    }
-
-    @Test
-    @DisplayName("Un rinnovo concorrente non riapre le impostazioni dopo «Blocca»")
-    void bloccoNonAnnullatoDaUnRinnovo() throws Exception {
-        var sblocco = sblocco(PASSWORD);
         accediCome("banco-1");
         var sessione = new MockHttpSession();
-        sblocco.sblocca(richiesta(sessione));
-        var autenticazione = SecurityContextHolder.getContext().getAuthentication();
-        ExecutorService esecutore = Executors.newFixedThreadPool(8);
-        try {
-            for (int giro = 0; giro < 200; giro++) {
-                sblocco.sblocca(richiesta(sessione));
-                var partenza = new CountDownLatch(1);
-                List<Future<Boolean>> rinnovi = new ArrayList<>();
-                for (int i = 0; i < 6; i++) {
-                    rinnovi.add(esecutore.submit(() -> {
-                        SecurityContextHolder.getContext().setAuthentication(autenticazione);
-                        partenza.await();
-                        return sblocco.consente(richiesta(sessione));
-                    }));
-                }
-                partenza.countDown();
-                sblocco.blocca(richiesta(sessione));
-                for (var rinnovo : rinnovi) {
-                    rinnovo.get();
-                }
-                assertFalse(sblocco.consente(richiesta(sessione)), "giro " + giro + ": il blocco confermato resta");
+        String chiave = sblocco.sblocca(richiesta(sessione, null)).chiave();
+        SecurityContextHolder.clearContext();
+
+        assertThat(sblocco.consente(richiesta(sessione, chiave))).as("sblocco già ottenuto").isFalse();
+        assertThatIllegalStateException().as("nuovo sblocco")
+                .isThrownBy(() -> sblocco.sblocca(richiesta(new MockHttpSession(), null)));
+    }
+
+    /**
+     * Sessione che, alla prima lettura dello sblocco, fa partire uno sblocco concorrente e attende che finisca o che si
+     * fermi in attesa del mutex prima di restituire quello che ha letto: senza un mutex comune, «blocca» confronterebbe
+     * lo sblocco vecchio e poi toglierebbe quello nuovo. Si attende lo stato del thread, non un tempo fisso.
+     */
+    private static final class SessioneConSbloccoConcorrente extends MockHttpSession {
+
+        private Supplier<Thread> allaLettura;
+        private Thread concorrente;
+
+        @Override
+        public Object getAttribute(String nome) {
+            Object valore = super.getAttribute(nome);
+            if (SbloccoImpostazioniBanco.ATTRIBUTO.equals(nome) && allaLettura != null && concorrente == null) {
+                concorrente = allaLettura.get();
+                concorrente.start();
+                attendiFermoOFinito(concorrente);
             }
-        } finally {
-            esecutore.shutdownNow();
+            return valore;
+        }
+
+        /** Lo sblocco è fermo sul mutex della sessione (BLOCKED) oppure ha finito senza attenderlo (TERMINATED). */
+        private static void attendiFermoOFinito(Thread thread) {
+            long scadenza = System.nanoTime() + ATTESA_MASSIMA_CONCORRENTE.toNanos();
+            while (thread.getState() != Thread.State.BLOCKED && thread.getState() != Thread.State.TERMINATED
+                    && System.nanoTime() - scadenza < 0) {
+                Thread.yield();
+            }
         }
     }
 
     private SbloccoImpostazioniBanco sblocco(String password) {
-        return new SbloccoImpostazioniBanco(new PasswordImpostazioni(encoder, password), orologio, Duration.ofMinutes(15));
+        return new SbloccoImpostazioniBanco(impostazioni(password));
     }
 
-    private static MockHttpServletRequest richiesta(MockHttpSession sessione) {
-        var richiesta = new MockHttpServletRequest();
+    /** Una chiave diversa con la stessa lunghezza: cambia solo il primo carattere. */
+    private static String altraChiave(String chiave) {
+        return (chiave.charAt(0) == 'A' ? "B" : "A") + chiave.substring(1);
+    }
+
+    private static MockHttpServletRequest richiesta(MockHttpSession sessione, String chiave) {
+        var richiesta = richiestaSenzaSessione(chiave);
         richiesta.setSession(sessione);
+        return richiesta;
+    }
+
+    private static MockHttpServletRequest richiestaSenzaSessione(String chiave) {
+        var richiesta = new MockHttpServletRequest();
+        if (chiave != null) {
+            richiesta.addHeader(SbloccoImpostazioni.INTESTAZIONE, chiave);
+        }
         return richiesta;
     }
 
@@ -219,30 +280,8 @@ class SbloccoImpostazioniBancoTest {
                 account, null, List.of(new SimpleGrantedAuthority("ROLE_BANCO"))));
     }
 
-    private static final class OrologioMobile extends Clock {
-        private Instant adesso;
-
-        OrologioMobile(Instant adesso) {
-            this.adesso = adesso;
-        }
-
-        void avanza(Duration durata) {
-            adesso = adesso.plus(durata);
-        }
-
-        @Override
-        public ZoneOffset getZone() {
-            return ZoneOffset.UTC;
-        }
-
-        @Override
-        public Clock withZone(java.time.ZoneId zona) {
-            return this;
-        }
-
-        @Override
-        public Instant instant() {
-            return adesso;
-        }
+    /** Senza password la protezione è spenta per scelta esplicita, come nei profili demo e mailpit. */
+    private PasswordImpostazioni impostazioni(String password) {
+        return new PasswordImpostazioni(encoder, password, password.isEmpty() ? "spenta" : "attiva");
     }
 }

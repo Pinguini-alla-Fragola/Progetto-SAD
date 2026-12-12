@@ -7,24 +7,36 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { NodoFinto } from './supporto/dom-finto.mjs';
+import { prossimoGiro, rispostaInSospeso, sostituisciGlobale } from './supporto/ambiente.mjs';
+import { fuocoPersoAlBody } from './supporto/fuoco-finto.mjs';
 import { ErroreHttp } from '../../main/resources/static/js/area-client.js';
-import { DIMENSIONE_MASSIMA, ElencoIncompleto, ElencoPaginato, leggiTutteLePagine }
+import { ATTESA_AZIONE_MS, DIMENSIONE_MASSIMA, ElencoIncompleto, ElencoPaginato, leggiTutteLePagine }
     from '../../main/resources/static/js/elenco-paginato.js';
 
-function installaDocumento(t) {
-    const precedente = Object.getOwnPropertyDescriptor(globalThis, 'document');
-    const documento = { activeElement: null, createElement: tag => new NodoFinto(tag), querySelector: () => null };
-    Object.defineProperty(globalThis, 'document', { value: documento, configurable: true });
-    t.after(() => (precedente ? Object.defineProperty(globalThis, 'document', precedente) : delete globalThis.document));
-    return documento;
+/** Documento finto; {@code posti} associa un selettore al nodo che la pagina avrebbe in quel punto. */
+function installaDocumento(t, posti = {}) {
+    return sostituisciGlobale(t, 'document', { activeElement: null, createElement: tag => new NodoFinto(tag),
+        querySelector: selettore => posti[selettore] ?? null });
 }
+
+/** sessionStorage in memoria per il test, con le voci iniziali date; restituisce la mappa delle voci. */
+function memoriaDiSessione(t, voci = []) {
+    const memoria = new Map(voci);
+    sostituisciGlobale(t, 'sessionStorage', {
+        getItem: chiave => memoria.get(chiave) ?? null, setItem: (chiave, valore) => memoria.set(chiave, valore)
+    });
+    return memoria;
+}
+
+/** Attesa della ricerca dopo l'ultimo tasto, come ATTESA_RICERCA_MS in elenco-paginato.js. */
+const ATTESA_RICERCA_MS = 300;
 
 /** Righe da mostrare: un articolo per elemento, con il suo testo. */
 const righe = (...testi) => testi.map(testo => Object.assign(new NodoFinto('article'), { textContent: testo }));
 
 /** Elenco con una funzione di lettura che registra i parametri e risponde con la pagina restituita dal caso. */
-function elenco(t, rispondi, opzioni = {}) {
-    installaDocumento(t);
+function elenco(t, rispondi, opzioni = {}, posti = {}) {
+    installaDocumento(t, posti);
     const contenitore = new NodoFinto('div', { id: 'prova' });
     const richieste = [];
     const vista = new ElencoPaginato(contenitore, {
@@ -34,7 +46,7 @@ function elenco(t, rispondi, opzioni = {}) {
         },
         nomi: ['scheda', 'schede'],
         filtri: [{ chiave: 'stato', etichetta: 'Stato', voci: [['APERTA', 'Aperta'], ['CHIUSA', 'Chiusa']] }],
-        ordine: { iniziale: 'recenti', voci: [['meno-recenti', 'Ordine di arrivo'], ['recenti', 'Più recenti']] },
+        ordine: { iniziale: 'recenti', voci: [['recenti', 'Più recenti'], ['meno-recenti', 'Meno recenti']] },
         ...opzioni
     });
     const testi = () => vista.voci.children.map(riga => riga.textContent);
@@ -73,8 +85,8 @@ test('pagina, testo, filtri e ordine diventano parametri della richiesta e la ri
     vista.ricerca.value = '  Rossi ';
     await vista.ricerca.dispatch('input');
     assert.equal(richieste.length, 3, 'la ricerca attende che si smetta di scrivere');
-    t.mock.timers.tick(300);
-    await new Promise(resolve => setImmediate(resolve));
+    t.mock.timers.tick(ATTESA_RICERCA_MS);
+    await prossimoGiro();
     assert.deepEqual(richieste.at(-1), { pagina: '0', testo: 'Rossi', ordine: 'recenti' });
 
     vista.filtri.get('stato').value = 'CHIUSA';
@@ -107,6 +119,31 @@ test('una risposta superata da una richiesta più recente non si mostra e non ar
     assert.equal(vista.contenitore.getAttribute('aria-busy'), 'false');
 });
 
+test('un filtro cambiato in fretta annulla la lettura precedente, e il suo errore non arriva né all’elenco né a chi rilegge', async t => {
+    const segnali = [];
+    const contenitore = (installaDocumento(t, {}), new NodoFinto('div', { id: 'prova' }));
+    const attese = [Promise.withResolvers(), Promise.withResolvers()];
+    const vista = new ElencoPaginato(contenitore, {
+        leggi: (parametri, { signal }) => {
+            segnali.push(signal);
+            const attesa = attese[segnali.length - 1];
+            signal.addEventListener('abort', () => attesa.reject(signal.reason));
+            return attesa.promise;
+        }
+    });
+
+    const rilettura = vista.aggiorna({ automatica: true });
+    const nuova = vista.vaiA(0);
+    assert.equal(segnali[0].aborted, true, 'la lettura superata si annulla in rete');
+    assert.equal(segnali[1].aborted, false);
+    await rilettura;
+    attese[1].resolve({ righe: righe('Filtrata'), pagina: 0, dimensione: 20, totale: 1 });
+    await nuova;
+
+    assert.deepEqual(vista.voci.children.map(riga => riga.textContent), ['Filtrata']);
+    assert.equal(vista.problema.hidden, true, 'l’annullamento non è un errore da mostrare');
+});
+
 test('una pagina che non esiste più riporta all’ultima; un elenco vuoto distingue assenza e filtri senza risultati', async t => {
     const { vista, richieste, testi } = elenco(t, parametri => (Number(parametri.get('pagina')) >= 2
         ? { righe: [], pagina: Number(parametri.get('pagina')), dimensione: 2, totale: 3 }
@@ -114,7 +151,7 @@ test('una pagina che non esiste più riporta all’ultima; un elenco vuoto disti
             dimensione: 2, totale: 3 }), { vuoto: 'Nessuna scheda inviata.' });
 
     await vista.vaiA(4);
-    await new Promise(resolve => setImmediate(resolve));
+    await prossimoGiro();
     assert.deepEqual(richieste.map(r => r.pagina), ['4', '1']);
     assert.deepEqual(testi(), ['A']);
     assert.equal(vista.etichettaPagina.textContent, 'Pagina 2 di 2');
@@ -156,13 +193,7 @@ test('un errore mostra il messaggio e Riprova; con la sessione scaduta anche il 
 });
 
 test('con una chiave di stato ricerca, filtro, ordine e pagina si ritrovano riaprendo la vista, solo se ancora ammessi', async t => {
-    const memoria = new Map();
-    const precedente = Object.getOwnPropertyDescriptor(globalThis, 'sessionStorage');
-    Object.defineProperty(globalThis, 'sessionStorage', {
-        configurable: true,
-        value: { getItem: chiave => memoria.get(chiave) ?? null, setItem: (chiave, valore) => memoria.set(chiave, valore) }
-    });
-    t.after(() => (precedente ? Object.defineProperty(globalThis, 'sessionStorage', precedente) : delete globalThis.sessionStorage));
+    const memoria = memoriaDiSessione(t);
 
     const { vista } = elenco(t, pagina45, { chiaveStato: 'prova.elenco' });
     vista.ricerca.value = 'Rossi';
@@ -183,14 +214,72 @@ test('con una chiave di stato ricerca, filtro, ordine e pagina si ritrovano riap
     assert.equal(alterata.ordine.value, 'recenti');
 });
 
+/** Elenco con il posto {@code data-ordine} nella testata della vista, come la coda del Banco. */
+function elencoConTestata(t, rispondi, opzioni = {}) {
+    const testata = new NodoFinto('div', { classe: 'picus-actions' });
+    testata.append(new NodoFinto('button', { classe: 'btn-aggiorna' }));
+    const { vista, richieste } = elenco(t, rispondi, {
+        filtri: [], ordine: { iniziale: 'meno-recenti', voci: [['recenti', 'Più recenti'], ['meno-recenti', 'Meno recenti']] },
+        ...opzioni
+    }, { '[data-ordine="prova"]': testata });
+    const pulsanti = () => testata.children[0].children;
+    const premuti = () => pulsanti().map(voce => [voce.textContent, voce.getAttribute('aria-pressed')]);
+    return { vista, testata, richieste, pulsanti, premuti };
+}
+
+test('con il posto data-ordine l’ordine diventa due pulsanti nella testata, prima dell’aggiornamento', async t => {
+    const { vista, testata, richieste, pulsanti, premuti } = elencoConTestata(t, pagina45);
+
+    const gruppo = testata.children[0];
+    assert.ok(gruppo.classList.contains('segmenti'));
+    assert.equal(gruppo.getAttribute('role'), 'group');
+    assert.equal(gruppo.getAttribute('aria-label'), 'Ordina');
+    assert.ok(testata.children[1].classList.contains('btn-aggiorna'), 'il pulsante di aggiornamento resta dopo');
+    assert.deepEqual(pulsanti().map(voce => voce.type), ['button', 'button']);
+    assert.deepEqual(premuti(), [['Più recenti', 'false'], ['Meno recenti', 'true']], 'premuto quello iniziale');
+    assert.equal(vista.strumenti.querySelector('.list-sort'), null, 'nessun menu dell’ordine tra i filtri');
+    assert.equal(vista.strumenti.querySelector('.list-filters').hidden, true, 'senza altri filtri la scatola è nascosta');
+
+    await vista.carica();
+    assert.deepEqual(richieste.at(-1), { pagina: '0', ordine: 'meno-recenti' });
+});
+
+test('un clic sull’altro ordine lo invia dalla prima pagina; sul pulsante già premuto non chiede nulla', async t => {
+    const { vista, richieste, pulsanti, premuti } = elencoConTestata(t, pagina45);
+    await vista.vaiA(2);
+    assert.deepEqual(richieste.at(-1), { pagina: '2', ordine: 'meno-recenti' });
+
+    await pulsanti()[0].dispatch('click');
+    assert.deepEqual(richieste.at(-1), { pagina: '0', ordine: 'recenti' });
+    assert.deepEqual(premuti(), [['Più recenti', 'true'], ['Meno recenti', 'false']]);
+    assert.equal(vista.ordine.value, 'recenti');
+
+    const prima = richieste.length;
+    await pulsanti()[0].dispatch('click');
+    assert.equal(richieste.length, prima, 'l’ordine in uso non ricarica l’elenco');
+});
+
+test('i pulsanti dell’ordine seguono lo stato salvato e si nascondono quando non c’è nulla da ordinare', async t => {
+    memoriaDiSessione(t, [['prova.testata', JSON.stringify({ pagina: 0, ordine: 'recenti' })]]);
+
+    let totale = 1;
+    const { vista, testata, richieste, premuti } = elencoConTestata(t, parametri => ({
+        righe: righe(...Array.from({ length: totale }, (_, i) => `Richiesta ${i + 1}`)),
+        pagina: Number(parametri.get('pagina')), dimensione: 20, totale
+    }), { chiaveStato: 'prova.testata' });
+    assert.deepEqual(premuti(), [['Più recenti', 'true'], ['Meno recenti', 'false']], 'ripristinato prima di leggere');
+
+    await vista.carica();
+    assert.deepEqual(richieste.at(-1), { pagina: '0', ordine: 'recenti' });
+    assert.equal(testata.children[0].hidden, true, 'una sola richiesta non si ordina');
+
+    totale = 2;
+    await vista.carica();
+    assert.equal(testata.children[0].hidden, false);
+});
+
 test('con il periodo le date «Dal» e «Al» diventano parametri, si limitano a vicenda e si cancellano con i filtri', async t => {
-    const memoria = new Map();
-    const precedente = Object.getOwnPropertyDescriptor(globalThis, 'sessionStorage');
-    Object.defineProperty(globalThis, 'sessionStorage', {
-        configurable: true,
-        value: { getItem: chiave => memoria.get(chiave) ?? null, setItem: (chiave, valore) => memoria.set(chiave, valore) }
-    });
-    t.after(() => (precedente ? Object.defineProperty(globalThis, 'sessionStorage', precedente) : delete globalThis.sessionStorage));
+    const memoria = memoriaDiSessione(t);
 
     const { vista, richieste } = elenco(t, pagina45, { periodo: true, chiaveStato: 'prova.periodo' });
     const [dal, al] = ['dal', 'al'].map(chiave => vista.date.get(chiave));
@@ -235,6 +324,205 @@ test('le scelte di un filtro si aggiornano con la pagina e mantengono quella att
     assert.deepEqual(anno().children.map(opzione => opzione.value), ['', '2026', '2024']);
     vista.vociFiltro('stato', [['2026', '2026']]);
     assert.equal(anno().value, '');
+});
+
+test('un filtro a pillole sta sotto la ricerca, invia la voce premuta, mostra i conteggi e si azzera con i filtri', async t => {
+    const { vista, richieste } = elenco(t, pagina45, {
+        filtri: [{ chiave: 'stato', etichetta: 'Stato', voci: [['APERTA', 'Aperte'], ['CHIUSA', 'Chiuse']], pillole: true }],
+        ordine: null
+    });
+    const gruppo = vista.strumenti.children.at(-1);
+    const pillole = () => gruppo.children;
+    const premute = () => pillole().map(voce => voce.getAttribute('aria-pressed'));
+
+    assert.equal(gruppo.className, 'list-pills');
+    assert.equal(gruppo.getAttribute('role'), 'group');
+    assert.equal(gruppo.getAttribute('aria-label'), 'Stato');
+    assert.equal(vista.strumenti.children[1].hidden, true, 'senza select la scatola dei filtri resta nascosta');
+    assert.deepEqual(pillole().map(voce => voce.textContent), ['Tutti', 'Aperte', 'Chiuse']);
+    assert.deepEqual(premute(), ['true', 'false', 'false']);
+
+    vista.conteggiFiltro('stato', { '': 45, APERTA: 30, CHIUSA: '15' });
+    assert.deepEqual(pillole().map(voce => voce.textContent), ['Tutti45', 'Aperte30', 'Chiuse15']);
+    vista.conteggiFiltro('stato', { '': 45, APERTA: 'molte' });
+    assert.deepEqual(pillole().map(voce => voce.textContent), ['Tutti45', 'Aperte', 'Chiuse'], 'un conteggio non numerico non compare');
+
+    await vista.vaiA(2);
+    await pillole()[2].dispatch('click');
+    assert.deepEqual(richieste.at(-1), { pagina: '0', stato: 'CHIUSA' }, 'una voce nuova riparte dalla prima pagina');
+    assert.deepEqual(premute(), ['false', 'false', 'true']);
+    assert.equal(vista.filtrato, true);
+    const inviate = richieste.length;
+    await pillole()[2].dispatch('click');
+    assert.equal(richieste.length, inviate, 'la voce già premuta non rilegge l’elenco');
+
+    vista.vociFiltro('stato', [['CHIUSA', 'Chiuse'], ['SOSPESA', 'Sospese']]);
+    assert.deepEqual(premute(), ['false', 'true', 'false'], 'la voce scelta resta premuta se c’è ancora');
+
+    await vista.cancellaFiltri();
+    assert.deepEqual(richieste.at(-1), { pagina: '0' });
+    assert.deepEqual(premute(), ['true', 'false', 'false']);
+});
+
+test('un filtro a pillole si ritrova riaprendo la vista solo con un valore ancora ammesso', async t => {
+    const memoria = memoriaDiSessione(t);
+    const opzioni = {
+        chiaveStato: 'prova.pillole', ordine: null,
+        filtri: [{ chiave: 'stato', etichetta: 'Stato', voci: [['APERTA', 'Aperte']], pillole: true }]
+    };
+
+    const { vista } = elenco(t, pagina45, opzioni);
+    await vista.filtri.get('stato').voci.get('APERTA').pulsante.dispatch('click');
+    const { vista: riaperta, richieste } = elenco(t, pagina45, opzioni);
+    assert.equal(riaperta.filtri.get('stato').value, 'APERTA');
+    await riaperta.carica();
+    assert.deepEqual(richieste.at(-1), { pagina: '0', stato: 'APERTA' });
+
+    memoria.set('prova.pillole', JSON.stringify({ filtri: { stato: 'SOSPESA' } }));
+    const { vista: alterata } = elenco(t, pagina45, opzioni);
+    assert.equal(alterata.filtri.get('stato').value, '');
+});
+
+/** Righe con un collegamento al dettaglio e un pulsante, come quelle delle richieste. */
+function righeConAzioni(...ids) {
+    return ids.map(id => {
+        const riga = new NodoFinto('article');
+        const collegamento = Object.assign(new NodoFinto('a'), { href: '/richieste/' + id, textContent: 'Richiesta ' + id });
+        const azione = Object.assign(new NodoFinto('button'), { textContent: 'Prendi in carico' });
+        riga.append(collegamento, azione);
+        return riga;
+    });
+}
+
+test('la rilettura automatica tiene filtri e pagina e riporta il fuoco sullo stesso controllo della stessa riga', async t => {
+    let ids = ['r1', 'r2', 'r3'];
+    const { vista, richieste } = elenco(t, parametri => ({
+        righe: righeConAzioni(...ids), pagina: Number(parametri.get('pagina')), dimensione: 20, totale: ids.length
+    }));
+    await vista.carica();
+    vista.filtri.get('stato').value = 'APERTA';
+    await vista.vaiA(0);
+    vista.voci.children[1].children[1].focus();
+
+    ids = ['r0', 'r1', 'r2', 'r3'];
+    await vista.aggiorna();
+    assert.deepEqual(richieste.at(-1), { pagina: '0', stato: 'APERTA', ordine: 'recenti' });
+    const riga = vista.voci.children[2];
+    assert.equal(riga.children[0].href, '/richieste/r2', 'la riga di prima è scesa di un posto');
+    assert.equal(document.activeElement, riga.children[1], 'il fuoco resta sul pulsante della stessa richiesta');
+
+    ids = ['r0', 'r1', 'r3'];
+    await vista.aggiorna();
+    assert.equal(document.activeElement, vista.riepilogo, 'la riga è uscita: il fuoco va al riepilogo');
+    assert.equal(vista.riepilogo.tabIndex, -1);
+});
+
+test('chi si sposta su un altro controllo durante la rilettura automatica resta lì, anche se la riga esce', async t => {
+    let ids = ['r1', 'r2'];
+    let trattieni = null;
+    const { vista } = elenco(t, async parametri => {
+        await trattieni;
+        return { righe: righeConAzioni(...ids), pagina: Number(parametri.get('pagina')), dimensione: 20, totale: ids.length };
+    });
+    await vista.carica();
+    const rileggiSpostandosi = async () => {
+        const { risposta, consegna } = rispostaInSospeso();
+        trattieni = risposta;
+        const lettura = vista.aggiorna();
+        vista.ricerca.focus();
+        consegna();
+        await lettura;
+    };
+
+    vista.voci.children[0].children[1].focus();
+    await rileggiSpostandosi();
+    assert.equal(document.activeElement, vista.ricerca, 'il fuoco resta nel campo di ricerca scelto durante l’attesa');
+
+    vista.voci.children[0].children[1].focus();
+    ids = ['r2'];
+    await rileggiSpostandosi();
+    assert.equal(document.activeElement, vista.ricerca, 'la riga è uscita, ma chi usa la pagina aveva già scelto altro');
+});
+
+test('chi passa a un’altra riga durante la rilettura automatica resta su quella riga ridisegnata', async t => {
+    let trattieni = null;
+    const { vista } = elenco(t, async parametri => {
+        await trattieni;
+        return { righe: righeConAzioni('r1', 'r2'), pagina: Number(parametri.get('pagina')), dimensione: 20, totale: 2 };
+    });
+    await vista.carica();
+    // Come nel browser: togliere le righe con il fuoco lo riporta al body.
+    document.body = new NodoFinto('body');
+    fuocoPersoAlBody(vista.voci);
+    const collegamento = indice => vista.voci.children[indice].children[0];
+
+    collegamento(0).focus();
+    const { risposta, consegna } = rispostaInSospeso();
+    trattieni = risposta;
+    const lettura = vista.aggiorna();
+    collegamento(1).focus();
+    consegna();
+    await lettura;
+    assert.equal(document.activeElement, collegamento(1), 'il fuoco resta sulla seconda richiesta, scelta durante l’attesa');
+});
+
+test('una rilettura automatica non riuscita lascia l’elenco com’è e rilancia l’errore', async t => {
+    let guasto = false;
+    const { vista, testi } = elenco(t, () => {
+        if (guasto) throw new ErroreHttp(503, 'Servizio non disponibile');
+        return { righe: righe('Scheda 1'), pagina: 0, dimensione: 20, totale: 1 };
+    });
+    await vista.carica();
+    guasto = true;
+    await assert.rejects(vista.aggiorna(), { stato: 503 });
+    assert.deepEqual(testi(), ['Scheda 1']);
+    assert.equal(vista.problema.hidden, true, 'nessun messaggio di errore al posto dell’elenco');
+});
+
+test('con un’azione di una riga in corso la rilettura automatica aspetta che finisca', async t => {
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    const { vista, richieste } = elenco(t, () => ({ righe: righeConAzioni('r1'), pagina: 0, dimensione: 20, totale: 1 }));
+    await vista.carica();
+    const azione = vista.voci.children[0].children[1];
+    azione.disabled = true;
+
+    await vista.aggiorna();
+    assert.equal(richieste.length, 1, 'il pulsante disattivato aspetta il server o una conferma');
+    t.mock.timers.tick(ATTESA_AZIONE_MS);
+    await prossimoGiro();
+    assert.equal(richieste.length, 1, 'ancora in corso: si aspetta di nuovo');
+
+    azione.disabled = false;
+    t.mock.timers.tick(ATTESA_AZIONE_MS);
+    await prossimoGiro();
+    assert.equal(richieste.length, 2);
+});
+
+test('la rilettura automatica arriva come tale a leggi e a primaDiMostrare, anche dopo l’attesa di un’azione', async t => {
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    const letture = [];
+    const mostrate = [];
+    const { vista } = elenco(t, null, {
+        leggi: async (parametri, { automatica, signal }) => {
+            assert.ok(signal instanceof AbortSignal, 'ogni lettura riceve il segnale con cui annullarla');
+            letture.push({ automatica });
+            return { righe: righeConAzioni('r1'), pagina: 0, dimensione: 20, totale: 1 };
+        },
+        primaDiMostrare: (pagina, opzioni) => { mostrate.push(opzioni); }
+    });
+    await vista.carica();
+    await vista.aggiorna({ chiesta: false, automatica: true });
+    await vista.aggiorna({ chiesta: true, automatica: false });
+    const azione = vista.voci.children[0].children[1];
+    azione.disabled = true;
+    await vista.aggiorna({ chiesta: false, automatica: true });
+    azione.disabled = false;
+    t.mock.timers.tick(ATTESA_AZIONE_MS);
+    await prossimoGiro();
+
+    const attese = [false, true, false, true].map(automatica => ({ automatica }));
+    assert.deepEqual(letture, attese, 'la lettura iniziale e quella chiesta con «Ricarica» sono attività dell’utente');
+    assert.deepEqual(mostrate, attese);
 });
 
 test('leggiTutteLePagine chiede pagine da 100 finché ce ne sono e conserva l’ordine del server', async () => {
@@ -314,6 +602,5 @@ test('leggiTutteLePagine segnala un elenco letto solo in parte invece di restitu
     assert.equal(letture, 200);
 
     assert.deepEqual(await leggiTutteLePagine('/elenco', {}, pagina([], 0)), []);
-    const errore = await leggiTutteLePagine('/elenco', {}, pagina([1], 2)).catch(causa => causa);
-    assert.match(errore.message, /elenco completo/);
+    await assert.rejects(leggiTutteLePagine('/elenco', {}, pagina([1], 2)), { name: 'ElencoIncompleto', message: /elenco completo/ });
 });

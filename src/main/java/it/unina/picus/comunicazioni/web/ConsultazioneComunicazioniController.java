@@ -24,8 +24,8 @@ import it.unina.picus.comunicazioni.interno.applicazione.RichiestaElenco;
 import it.unina.picus.comunicazioni.interno.dominio.ComunicazioneSalvata;
 import it.unina.picus.comunicazioni.interno.dominio.FileSalvato;
 import it.unina.picus.comunicazioni.interno.dominio.InfoAllegato;
-import it.unina.picus.comunicazioni.interno.dominio.PaginaComunicazioni;
 import it.unina.picus.comunicazioni.interno.dominio.TipoAllegato;
+import it.unina.picus.shared.Pagina;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 
 /**
@@ -81,22 +81,6 @@ public class ConsultazioneComunicazioniController {
         }
     }
 
-    /**
-     * Una pagina di un elenco.
-     *
-     * @param elementi comunicazioni della pagina
-     * @param pagina numero della pagina, da zero
-     * @param dimensione numero massimo di comunicazioni per pagina
-     * @param totale comunicazioni trovate in tutto lo storico
-     */
-    public record PaginaJson(List<ComunicazioneJson> elementi, int pagina, int dimensione, long totale) {
-
-        static PaginaJson da(PaginaComunicazioni pagina) {
-            return new PaginaJson(pagina.elementi().stream().map(ComunicazioneJson::da).toList(), pagina.pagina(),
-                    pagina.dimensione(), pagina.totale());
-        }
-    }
-
     private final ConsultazioneComunicazioni consultazione;
 
     public ConsultazioneComunicazioniController(ConsultazioneComunicazioni consultazione) {
@@ -105,23 +89,27 @@ public class ConsultazioneComunicazioniController {
 
     /**
      * Pagina delle comunicazioni inviate. Ricerca e filtri valgono su tutto lo storico: ogni parametro è
-     * facoltativo e un valore non ammesso riceve {@code 400} sul suo campo.
+     * facoltativo e un valore non ammesso riceve {@code 400} sul suo parametro, come negli altri elenchi.
      */
     @GetMapping("/inviate")
-    public PaginaJson inviate(IdentitaAutenticata attore, @RequestParam(required = false) String testo,
-            @RequestParam(required = false) String destinatari, @RequestParam(required = false) String allegati,
-            @RequestParam(required = false) String genere, @RequestParam(required = false) String pagina) {
-        return PaginaJson.da(consultazione.inviate(attore,
-                new RichiestaElenco(testo, destinatari, allegati, null, genere, pagina)));
+    public Pagina<ComunicazioneJson> inviate(IdentitaAutenticata attore,
+            @RequestParam(required = false) String testo, @RequestParam(required = false) String destinatari,
+            @RequestParam(required = false) String allegati, @RequestParam(required = false) String genere,
+            @RequestParam(required = false) String pagina, @RequestParam(required = false) String dimensione) {
+        return consultazione.inviate(attore,
+                new RichiestaElenco(testo, destinatari, allegati, null, genere, pagina, dimensione))
+                .map(ComunicazioneJson::da);
     }
 
     /** Pagina delle comunicazioni ricevute, con gli stessi parametri delle inviate più lo stato di ricezione. */
     @GetMapping("/ricevute")
-    public PaginaJson ricevute(IdentitaAutenticata attore, @RequestParam(required = false) String testo,
-            @RequestParam(required = false) String destinatari, @RequestParam(required = false) String allegati,
-            @RequestParam(required = false) String ricezione, @RequestParam(required = false) String pagina) {
-        return PaginaJson.da(consultazione.ricevute(attore,
-                new RichiestaElenco(testo, destinatari, allegati, ricezione, null, pagina)));
+    public Pagina<ComunicazioneJson> ricevute(IdentitaAutenticata attore,
+            @RequestParam(required = false) String testo, @RequestParam(required = false) String destinatari,
+            @RequestParam(required = false) String allegati, @RequestParam(required = false) String ricezione,
+            @RequestParam(required = false) String pagina, @RequestParam(required = false) String dimensione) {
+        return consultazione.ricevute(attore,
+                new RichiestaElenco(testo, destinatari, allegati, ricezione, null, pagina, dimensione))
+                .map(ComunicazioneJson::da);
     }
 
     @GetMapping("/{comunicazioneId}")

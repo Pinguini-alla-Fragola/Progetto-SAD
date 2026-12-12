@@ -1,5 +1,6 @@
 package it.unina.picus.utenze.interno.applicazione;
 
+import org.junit.jupiter.api.Tag;
 import static java.util.concurrent.TimeUnit.SECONDS;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -23,6 +24,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import it.unina.picus.shared.DatiSintetici;
 import it.unina.picus.shared.PostgresqlDiProva;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.RuoloUtente;
@@ -31,6 +33,7 @@ import it.unina.picus.utenze.interno.applicazione.RegistrazioneOptService.EsitoR
 import it.unina.picus.utenze.interno.persistenza.AccountJpa;
 import it.unina.picus.utenze.interno.persistenza.AccountRepository;
 
+@Tag("integrazione")
 @SpringBootTest
 @Import(PostgresqlDiProva.class)
 class ReinvioOptConcorrenzaTest {
@@ -102,8 +105,9 @@ class ReinvioOptConcorrenzaTest {
 
     private EsitoRegistrazioneOpt registraOpt() {
         String riferimento = UUID.randomUUID().toString().substring(0, 8);
-        return registrazione.registraOpt(new IdentitaAutenticata(UUID.randomUUID(), RuoloUtente.BANCO),
+        return registrazione.registraOpt(
+                new IdentitaAutenticata(new DatiSintetici(jdbc).banco("Banco di prova"), RuoloUtente.BANCO),
                 new ComandoRegistrazioneOpt(
-                "OPT-" + riferimento, "OPT sintetica", "napoli", "12345678093", riferimento + "@picus.test"));
+                "OPT-" + riferimento, "OPT sintetica", "napoli", riferimento + "@picus.test"));
     }
 }

@@ -37,13 +37,12 @@ import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
 import it.unina.picus.shared.DatiSintetici;
 import it.unina.picus.shared.IntegrazionePostgresql;
-import it.unina.picus.shared.InvioEmail;
+import it.unina.picus.shared.PostaDiProva;
 import it.unina.picus.utenze.web.OperatoriDiProva.OperatoreDiProva;
 
 /**
@@ -51,7 +50,7 @@ import it.unina.picus.utenze.web.OperatoriDiProva.OperatoreDiProva;
  * dell'account Operatore con il link ricevuto alla creazione e rifiuto dei link scaduti, già usati o sostituiti.
  *
  * <p>Ogni Operatore è creato dal Banco via HTTP e il link è quello effettivamente consegnato all'email
- * ({@link InvioEmail} è uno spy). Dopo l'attivazione si entra con il vero login JSON e si verificano le
+ * (letto da {@link PostaDiProva}). Dopo l'attivazione si entra con il vero login JSON e si verificano le
  * funzioni del ruolo Operatore e i dinieghi su quelle del coordinamento Banco. Il limite delle 72 ore al
  * millisecondo è verificato con un orologio fisso in {@code AttivazioneOperatoreScadenzaTest}.</p>
  */
@@ -75,8 +74,8 @@ class AttivazioneOperatoreTest {
     @Autowired
     private LimitatoreAccessi limitatoreAccessi;
 
-    @MockitoSpyBean
-    private InvioEmail posta;
+    @Autowired
+    private PostaDiProva posta;
 
     private OperatoriDiProva operatori;
     private UUID banco;
@@ -103,13 +102,16 @@ class AttivazioneOperatoreTest {
             String email = "attiva-" + tipologia.toLowerCase() + "@picus.test";
             OperatoreDiProva operatore = operatori.creaValido(banco, posta, email, CF_A, tipologia, m01);
             String hashIniziale = operatori.passwordHash(operatore.id());
+            // Come un'OPT, l'Operatore nasce senza password: la sceglie dal link.
+            assertThat(hashIniziale).isNull();
 
             // In attesa di attivazione non si entra, neppure conoscendo la password che verrà scelta.
             assertThat(operatori.accedi(email, PASSWORD).getResponse().getStatus()).isEqualTo(401);
 
             operatori.verificaLink(operatore.link())
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.valido").value(true));
+                    .andExpect(jsonPath("$.valido").value(true))
+                    .andExpect(jsonPath("$.email").value(email));
 
             operatori.attiva(operatore.link(), PASSWORD)
                     .andExpect(status().isOk())
@@ -265,7 +267,7 @@ class AttivazioneOperatoreTest {
                     .andExpect(content().string(containsString("id=\"riprova-verifica\" hidden")))
                     .andExpect(content().string(containsString("id=\"pulsante-riprova-verifica\"")))
                     .andExpect(content().string(containsString("name=\"email\"")))
-                    .andExpect(content().string(containsString("id=\"gruppo-password\" class=\"form-group\" hidden")))
+                    .andExpect(content().string(containsString("id=\"gruppo-password\" hidden disabled")))
                     .andExpect(content().string(not(containsString("name=\"token\""))));
         }
 

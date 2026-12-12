@@ -1,12 +1,11 @@
 package it.unina.picus.utenze.web;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.web.context.HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -39,6 +38,7 @@ final class ClientPasskey {
     static final String OPZIONI_REGISTRAZIONE = "/api/utenze/passkey/registrazione/opzioni";
     static final String CONFERMA_REGISTRAZIONE = "/api/utenze/passkey/registrazione/conferma";
     static final String RIMOZIONE = "/api/utenze/passkey/{id}/rimozione";
+    static final String NOME = "/api/utenze/passkey/{id}/etichetta";
 
     /** Password sintetica degli account di prova. */
     static final String PASSWORD = "Password-di-prova-1";
@@ -50,6 +50,7 @@ final class ClientPasskey {
     static final String MESSAGGIO_REGISTRAZIONE_NON_RIUSCITA = "La passkey non è stata registrata. Riprova.";
     static final String MESSAGGIO_SFIDA_NON_VALIDA = "La verifica è scaduta oppure non è valida. Ricomincia da capo.";
     static final String MESSAGGIO_NON_TROVATA = "Passkey non trovata.";
+    static final String MESSAGGIO_NOME_MANCANTE = "Dai un nome alla passkey, così la riconosci dopo.";
     static final String MESSAGGIO_TROPPO_GRANDE = "La richiesta è troppo grande.";
     /** Errori di formato della richiesta, prima di qualsiasi verifica della passkey. */
     static final String MESSAGGIO_FORMATO_NON_VALIDO = "Formato dei dati non valido";
@@ -89,7 +90,7 @@ final class ClientPasskey {
 
     // ------------------------------------------------------------------ account e login con password
 
-    /** Account attivo; una OPT ha anche il profilo con un codice fiscale sintetico, come dopo la V17. */
+    /** Account attivo; una OPT ha anche il profilo con codice struttura e comune. */
     Account nuovoAccount(String ruolo) {
         UUID id = UUID.randomUUID();
         String email = "pk-" + id + "@picus.test";
@@ -99,10 +100,9 @@ final class ClientPasskey {
                 """, id, email, hashPassword, "Account di prova passkey", ruolo);
         if ("OPT".equals(ruolo)) {
             jdbc.update("""
-                    insert into utenze_profili_opt (account_id, codice_struttura, comune_codice, codice_fiscale)
-                    values (?, ?, 'napoli', ?)
-                    """, id, "PK-" + id.toString().replace("-", "").substring(0, 26),
-                IntegrazionePostgresBase.codiceFiscaleDiProva());
+                    insert into utenze_profili_opt (account_id, codice_struttura, comune_codice)
+                    values (?, ?, 'napoli')
+                    """, id, "PK-" + id.toString().replace("-", "").substring(0, 26));
         }
         return new Account(id, email, ruolo);
     }
@@ -126,7 +126,7 @@ final class ClientPasskey {
     /** Sessione aperta con email e password, con esito 204 atteso. */
     MockHttpSession accediConPassword(Account account) throws Exception {
         MvcResult esito = loginConPassword(account.email(), PASSWORD, null);
-        assertEquals(204, esito.getResponse().getStatus(), "le credenziali di prova devono essere accettate");
+        assertThat(esito.getResponse().getStatus()).as("le credenziali di prova devono essere accettate").isEqualTo(204);
         return sessione(esito);
     }
 
@@ -145,7 +145,7 @@ final class ClientPasskey {
     /** Opzioni di registrazione con la password giusta, con esito 200 atteso. */
     String opzioniRegistrazione(MockHttpSession sessione, String etichetta) throws Exception {
         MvcResult esito = opzioniRegistrazione(sessione, PASSWORD, etichetta);
-        assertEquals(200, esito.getResponse().getStatus(), "la password giusta avvia la registrazione");
+        assertThat(esito.getResponse().getStatus()).as("la password giusta avvia la registrazione").isEqualTo(200);
         return esito.getResponse().getContentAsString();
     }
 
@@ -162,7 +162,7 @@ final class ClientPasskey {
     String registra(MockHttpSession sessione, AutenticatoreVirtuale autenticatore, String etichetta)
         throws Exception {
         MvcResult conferma = confermaRegistrazione(sessione, autenticatore.crea(opzioniRegistrazione(sessione, etichetta)));
-        assertEquals(201, conferma.getResponse().getStatus(), "la registrazione deve riuscire");
+        assertThat(conferma.getResponse().getStatus()).as("la registrazione deve riuscire").isEqualTo(201);
         return JsonPath.read(conferma.getResponse().getContentAsString(), "$.id");
     }
 
@@ -175,7 +175,7 @@ final class ClientPasskey {
     /** Opzioni di accesso nella sessione indicata, con esito 200 atteso. */
     String opzioniAccessoValide(MockHttpSession sessione) throws Exception {
         MvcResult esito = opzioniAccesso(sessione);
-        assertEquals(200, esito.getResponse().getStatus(), "le opzioni di accesso sono pubbliche");
+        assertThat(esito.getResponse().getStatus()).as("le opzioni di accesso sono pubbliche").isEqualTo(200);
         return esito.getResponse().getContentAsString();
     }
 
@@ -193,9 +193,9 @@ final class ClientPasskey {
     /** Sessione aperta con la passkey, con esito 204 atteso. */
     MockHttpSession sessioneConPasskey(AutenticatoreVirtuale autenticatore) throws Exception {
         MvcResult esito = accediConPasskey(autenticatore);
-        assertEquals(204, esito.getResponse().getStatus(), "la passkey registrata deve aprire una sessione");
+        assertThat(esito.getResponse().getStatus()).as("la passkey registrata deve aprire una sessione").isEqualTo(204);
         MockHttpSession sessione = sessione(esito);
-        assertNotNull(sessione);
+        assertThat(sessione).isNotNull();
         return sessione;
     }
 
@@ -208,6 +208,13 @@ final class ClientPasskey {
     MvcResult rimuovi(MockHttpSession sessione, String id, String password) throws Exception {
         return mvc.perform(post(RIMOZIONE, id).session(sessione).with(csrf())
             .contentType(MediaType.APPLICATION_JSON).content(json(Map.of("password", password)))).andReturn();
+    }
+
+    MvcResult rinomina(MockHttpSession sessione, String id, String etichetta) throws Exception {
+        Map<String, Object> corpo = new LinkedHashMap<>();
+        corpo.put("etichetta", etichetta);
+        return mvc.perform(put(NOME, id).session(sessione).with(csrf())
+            .contentType(MediaType.APPLICATION_JSON).content(json(corpo))).andReturn();
     }
 
     /** Stato HTTP di una GET con la sessione indicata. */
@@ -234,9 +241,9 @@ final class ClientPasskey {
      * sessione autenticata.
      */
     static void assertAccessoNegato(MvcResult esito) throws Exception {
-        assertEquals(401, esito.getResponse().getStatus(), "accesso con passkey negato");
+        assertThat(esito.getResponse().getStatus()).as("accesso con passkey negato").isEqualTo(401);
         assertErrore(esito, "UNAUTHORIZED", MESSAGGIO_ACCESSO_NEGATO, Map.of());
-        assertFalse(autenticata(sessione(esito)), "nessuna sessione autenticata dopo un accesso negato");
+        assertThat(autenticata(sessione(esito))).as("nessuna sessione autenticata dopo un accesso negato").isFalse();
     }
 
     /** Corpo di errore delle API: soli campi pubblici, con valori esatti. */
@@ -244,10 +251,11 @@ final class ClientPasskey {
         throws Exception {
         String corpo = esito.getResponse().getContentAsString();
         Map<String, Object> errore = JsonPath.read(corpo, "$");
-        assertEquals(Set.of("codice", "messaggio", "campi"), errore.keySet(), "solo i campi pubblici: " + corpo);
-        assertEquals(codice, errore.get("codice"));
-        assertEquals(messaggio, errore.get("messaggio"));
-        assertEquals(campi, errore.get("campi"));
+        assertThat(errore.keySet()).as("solo i campi pubblici: " + corpo).isEqualTo(Set.of("codice", "messaggio", "campi"));
+        assertThat(errore).as("corpo dell'errore: " + corpo)
+                .containsEntry("codice", codice)
+                .containsEntry("messaggio", messaggio)
+                .containsEntry("campi", campi);
     }
 
     static MockHttpSession sessione(MvcResult esito) {

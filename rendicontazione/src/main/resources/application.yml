@@ -1,0 +1,91 @@
+spring:
+  application:
+    name: rendicontazione
+  datasource:
+    url: "${RENDICONTAZIONE_DB_URL:jdbc:postgresql://localhost:5432/rendicontazione}"
+    username: "${RENDICONTAZIONE_DB_USER:rendicontazione}"
+    # Nessun valore predefinito: senza RENDICONTAZIONE_DB_PASSWORD la connessione al database non parte.
+    password: "${RENDICONTAZIONE_DB_PASSWORD}"
+    hikari:
+      # Con il database fermo la readiness risponde 503 entro i 5 secondi dell'healthcheck di Docker.
+      connection-timeout: 3000
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  rabbitmq:
+    # amqp://utente:password@host:5672/vhost. Il servizio parte anche con il broker fermo: si ricollega da solo e gli
+    # eventi restano nell'outbox finché il broker non li conferma.
+    addresses: "${RENDICONTAZIONE_BROKER_URL:amqp://guest:guest@localhost:5672/}"
+    connection-timeout: 5s
+    publisher-confirm-type: correlated
+    publisher-returns: true
+    template:
+      # Un evento che nessuna coda riceve torna indietro e resta nell'outbox.
+      mandatory: true
+    listener:
+      simple:
+        observation-enabled: true
+        missing-queues-fatal: false
+        # Una consegna più 4 ritenti con attese di 1, 2, 4 e 8 secondi, poi il messaggio va nella coda .dlq.
+        default-requeue-rejected: false
+        retry:
+          enabled: true
+          max-retries: 4
+          initial-interval: 1s
+          multiplier: 2
+          max-interval: 8s
+  threads:
+    virtual:
+      enabled: true
+
+server:
+  port: 8081
+  shutdown: graceful
+
+logging:
+  structured:
+    format:
+      # Log JSON in formato ECS sulla console: Docker li raccoglie, con trace.id e span.id della richiesta.
+      console: ecs
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,prometheus
+      discovery:
+        enabled: false
+  endpoint:
+    health:
+      show-details: never
+      show-components: never
+      probes:
+        enabled: true
+      group:
+        # Liveness: il processo risponde. Readiness: processo e database. Né il broker né PICUS: senza broker le
+        # letture e le esportazioni funzionano e gli eventi aspettano nell'outbox.
+        liveness:
+          include: livenessState
+        readiness:
+          include: readinessState,db
+  health:
+    rabbit:
+      enabled: false
+  tracing:
+    sampling:
+      probability: 1.0
+  observations:
+    key-values:
+      application: rendicontazione
+    enable:
+      # Relay ogni secondo e pulizie notturne: una traccia a giro coprirebbe quelle delle richieste vere.
+      tasks.scheduled: false
+      # Le fasi della catena di sicurezza diventerebbero tracce a sé per le richieste a /actuator, che
+      # FiltroOsservazioni esclude: resta lo span HTTP della richiesta, con esito e durata.
+      spring.security: false
+
+rendicontazione:
+  picus-url: "${RENDICONTAZIONE_PICUS_URL:http://localhost:8080}"
+  # PEM PKCS#8 della chiave Ed25519 del servizio; vuota: chiave effimera fino al riavvio (solo sviluppo e prove).
+  chiave: "${RENDICONTAZIONE_CHIAVE:}"

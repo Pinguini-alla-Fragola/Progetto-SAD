@@ -4,10 +4,11 @@ import { renderList, listRow } from './list-view.js';
 import { ElencoPaginato } from './elenco-paginato.js';
 import { confermaPresaInCarico } from './conferma.js';
 import { el as elemento } from './dom.js';
+import { ETICHETTE_STATO, STATI_CODA, STATI_RICHIESTA } from './stati-richiesta.js';
+import { messaggioErrore } from './esiti-form.js';
 
 export const etichette = Object.freeze({
-    CREATA: 'Creata', PRESA_IN_CARICO: 'Presa in carico', IN_PROGRAMMAZIONE: 'In programmazione',
-    CONFERMATA: 'Confermata', RIFIUTATA: 'Rifiutata', ANNULLATA: 'Annullata',
+    ...ETICHETTE_STATO,
     IN_ATTESA: 'In attesa di risposta', DISPONIBILE: 'Disponibile', NON_DISPONIBILE: 'Non disponibile',
     RITIRATO: 'Contatto ritirato',
     STESSO_COMUNE: 'Stesso comune', COMUNE_LIMITROFO: 'Comune limitrofo',
@@ -43,7 +44,7 @@ export function pulsante(testo, azione, esito, conferma) {
             esito.classList.remove('picus-errore');
             await azione();
         } catch (causa) {
-            esito.textContent = causa.stato ? causa.message : 'Connessione interrotta. Aggiorna la vista per verificare l’esito.';
+            esito.textContent = messaggioErrore(causa, { rete: 'Ricarica la pagina per verificare l’esito.' });
             esito.classList.add('picus-errore');
         } finally {
             nodo.disabled = false;
@@ -82,7 +83,7 @@ export function opzioniLista(id, vuoto, filtri = [], opzioni = {}) {
     const utente = document.body?.dataset?.utente;
     return {
         empty: vuoto, searchLabel: 'Cerca nell’elenco',
-        stateKey: utente && ['coda', 'richieste-mie', 'assegnazioni', 'avvisi-annullamento'].includes(id)
+        stateKey: utente && ['coda', 'richieste-mie', 'assegnazioni'].includes(id)
             ? 'picus.lista.' + utente + '.' + id : null,
         filters: filtri.map(key => ({ key, label: key === 'stato' ? 'Stato' : 'Area', labels: etichette })),
         ...opzioni
@@ -90,7 +91,7 @@ export function opzioniLista(id, vuoto, filtri = [], opzioni = {}) {
 }
 
 export function mostraErroreLista(box, causa, riprova) {
-    const messaggio = elemento('p', causa.stato ? causa.message : 'Connessione interrotta. Riprova a caricare l’elenco.', 'picus-errore');
+    const messaggio = elemento('p', messaggioErrore(causa, { rete: 'Riprova a caricare l’elenco.' }), 'picus-errore');
     messaggio.setAttribute('role', 'alert');
     const retry = elemento('button', 'Riprova', 'btn btn-secondary btn-sm');
     retry.type = 'button';
@@ -99,15 +100,18 @@ export function mostraErroreLista(box, causa, riprova) {
     if (causa.stato === 401) box.append(link('Accedi di nuovo', '/login'));
 }
 
-const STATI_CODA = ['CREATA', 'PRESA_IN_CARICO', 'IN_PROGRAMMAZIONE'];
-const STATI_RICHIESTA = [...STATI_CODA, 'CONFERMATA', 'RIFIUTATA', 'ANNULLATA'];
 const elenchiRichieste = new WeakMap();
 
 /**
  * Elenco delle richieste chiesto al server una pagina alla volta: ricerca, stato e ordine valgono su tutta la coda
  * del Banco o su tutte le richieste della OPT. Una nuova chiamata ricarica la pagina mostrata con gli stessi filtri.
+ *
+ * @param {'banco' | 'opt'} area area dell'account
+ * @param {{primaDiMostrare?: (pagina: object, opzioni: {automatica: boolean}) => void, rilancia?: boolean}} [opzioni]
+ *     {@code primaDiMostrare} si chiama a ogni pagina mostrata, con le opzioni della lettura, e vale solo alla prima
+ *     chiamata, che crea l'elenco; con {@code rilancia} un errore, dopo essere stato mostrato, torna a chi chiama
  */
-export async function caricaRichieste(area) {
+export async function caricaRichieste(area, { primaDiMostrare = null, rilancia = false } = {}) {
     const banco = area === 'banco';
     const box = document.getElementById(banco ? 'coda' : 'richieste-mie');
     if (!box) return;
@@ -115,10 +119,14 @@ export async function caricaRichieste(area) {
     if (!elenco) {
         const utente = document.body?.dataset?.utente;
         elenco = new ElencoPaginato(box, {
-            leggi: async parametri => {
-                const dati = await api((banco ? '/banco/richieste/coda?' : '/api/richieste/mie?') + parametri);
+            primaDiMostrare,
+            leggi: async (parametri, { automatica } = {}) => {
+                const dati = await api((banco ? '/banco/richieste/coda?' : '/api/richieste/mie?') + parametri,
+                    { automatica });
                 const richieste = banco
-                    ? dati.elementi.map(r => ({ ...r.richiesta, optRichiedente: r.optRichiedente, comune: r.comune }))
+                    ? dati.elementi.map(r => ({
+                        ...r.richiesta, optRichiedente: r.optRichiedente, comune: r.comune, azioni: r.azioni
+                    }))
                     : dati.elementi;
                 return { ...dati, righe: richieste.map(r => rigaElenco(r, area)) };
             },
@@ -128,7 +136,7 @@ export async function caricaRichieste(area) {
                 voci: (banco ? STATI_CODA : STATI_RICHIESTA).map(stato => [stato, etichetta(stato)]) }],
             ordine: {
                 iniziale: banco ? 'meno-recenti' : 'recenti',
-                voci: [['meno-recenti', 'Ordine di arrivo'], ['recenti', 'Più recenti']]
+                voci: [['recenti', 'Più recenti'], ['meno-recenti', 'Meno recenti']]
             },
             colonne: banco ? ['Misura', 'OPT richiedente', 'Stato', 'Invio', 'Azioni'] : ['Misura', 'Stato', 'Invio'],
             nomi: ['richiesta', 'richieste'],
@@ -138,17 +146,30 @@ export async function caricaRichieste(area) {
         });
         elenchiRichieste.set(box, elenco);
     }
-    return elenco.carica();
+    return elenco.carica(false, { rilancia });
 }
 
+/**
+ * Rilettura automatica dell'elenco delle richieste già mostrato (#441), con gli stessi filtri e senza spostare chi
+ * legge; prima della prima lettura non fa nulla.
+ *
+ * @param {'banco' | 'opt'} area area dell'account
+ * @param {{automatica?: boolean}} [occasione] quella degli aggiornamenti automatici
+ */
+export function aggiornaRichieste(area, occasione) {
+    const box = document.getElementById(area === 'banco' ? 'coda' : 'richieste-mie');
+    return box ? elenchiRichieste.get(box)?.aggiorna(occasione) : undefined;
+}
+
+/** Le azioni della riga sono quelle che il server consente ora al Banco su quella richiesta. */
 function rigaElenco(r, area) {
     const azioni = [];
-    if (area === 'banco' && r.stato === 'CREATA') {
+    if (r.azioni?.includes('PRENDI_IN_CARICO')) {
         azioni.push(pulsante('Prendi in carico', async () => {
             await api('/api/richieste/' + r.id + '/presa-in-carico', { method: 'POST' });
             await caricaRichieste(area);
             document.getElementById('area-esito').textContent = 'Richiesta presa in carico.';
-        }, document.getElementById('area-esito'), () => confermaPresaInCarico(r.nomeMisura, r.optRichiedente)));
+        }, document.getElementById('area-esito'), () => confermaPresaInCarico(r.optRichiedente)));
     }
     return rigaRichiesta(r, azioni, area === 'banco', linkRichiesta(r.id, area === 'banco' ? 'coda' : 'mie'));
 }
@@ -166,7 +187,7 @@ function rigaRichiesta(r, azioni, banco, href) {
     if (r.comune) misura.append(elemento('span', r.comune, 'picus-meta'));
     nodo.append(campo('Misura', misura, 'request-measure'));
     if (banco) nodo.append(campo('OPT richiedente', elemento('strong', r.optRichiedente || 'OPT non disponibile'), 'request-organization'));
-    const stato = elemento('span', etichetta(r.stato), 'badge-stato badge-' + r.stato.toLowerCase());
+    const stato = elemento('span', r.etichettaStato || etichetta(r.stato), 'badge-stato badge-' + r.stato.toLowerCase());
     nodo.append(campo('Stato', stato, 'request-status'));
     const orario = elemento('time');
     orario.dateTime = r.inviataIl;

@@ -1,8 +1,9 @@
+import { collegaOcchi } from './campo-password.js';
 import { accediConPasskey, messaggioPasskey, passkeySupportate } from './passkey.js';
 
 /**
- * Accesso: i profili dimostrativi compilano l'email, il pulsante segnala l'invio in corso e, dove il browser le
- * supporta, si accede anche con una passkey.
+ * Accesso: l'occhio mostra la password scritta, i profili dimostrativi compilano l'email, il pulsante segnala l'invio
+ * in corso e, dove il browser le supporta, si accede anche con una passkey.
  */
 export function avviaLogin(form = document.getElementById('formLogin')) {
     if (!form) return;
@@ -11,6 +12,7 @@ export function avviaLogin(form = document.getElementById('formLogin')) {
     const button = document.getElementById('btnLogin');
     const passkey = document.getElementById('btnPasskey');
     const esitoPasskey = document.getElementById('esito-passkey');
+    collegaOcchi();
 
     for (const profilo of document.querySelectorAll('.demo-pill-btn[data-email]')) {
         profilo.addEventListener('click', () => {
@@ -43,8 +45,7 @@ export function avviaLogin(form = document.getElementById('formLogin')) {
         passkey.disabled = true;
         mostraEsitoPasskey('Conferma con il dispositivo…');
         try {
-            await accediConPasskey();
-            location.assign('/' + sezione);
+            location.assign(paginaDopoAccesso(await accediConPasskey(), sezione));
         } catch (causa) {
             mostraEsitoPasskey(messaggioPasskey(causa), causa?.name !== 'NotAllowedError');
             passkey.disabled = false;
@@ -58,4 +59,24 @@ export function avviaLogin(form = document.getElementById('formLogin')) {
     });
 
     document.getElementById('esito-recupero')?.focus();
+}
+
+/**
+ * Pagina da aprire dopo l'accesso con passkey: quella che il server indica, se è di PICUS (per esempio la
+ * comunicazione del link di un avviso email), altrimenti la dashboard; con la sezione del link, se c'era. Restituisce
+ * l'indirizzo assoluto dell'URL già controllato, perché un percorso normalizzato che comincia con due barre, passato da
+ * solo a location.assign, indicherebbe un altro host.
+ */
+export function paginaDopoAccesso(destinazione, sezione = '', origine = location.origin) {
+    let pagina = new URL('/', origine);
+    if (typeof destinazione === 'string' && destinazione.startsWith('/')) {
+        try {
+            const url = new URL(destinazione, origine);
+            if (url.origin === origine) pagina = url;
+        } catch {
+            // Indirizzo illeggibile: resta la dashboard.
+        }
+    }
+    pagina.hash = sezione;
+    return pagina.href;
 }

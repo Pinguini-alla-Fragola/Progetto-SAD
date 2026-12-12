@@ -9,7 +9,7 @@ import java.util.UUID;
  * dell'account non si mostrano più negli elenchi del Banco quando i suoi dati hanno superato il periodo di
  * conservazione. La scadenza resta anche se l'account viene riattivato dopo: compaiono solo le richieste nuove.
  */
-public interface ConservazioneTitolari {
+interface ConservazioneTitolari {
 
     /**
      * @param ora istante della consultazione

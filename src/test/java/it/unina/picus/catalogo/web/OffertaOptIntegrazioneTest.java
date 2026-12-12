@@ -154,7 +154,7 @@ class OffertaOptIntegrazioneTest {
             dichiaraConCorpo(optA, m01, corpo)
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.codice").value("BAD_REQUEST"))
-                    .andExpect(jsonPath("$.campi.tramiteProfessionista").exists())
+                    .andExpect(jsonPath("$.campi.tramiteProfessionista").isString())
                     .andExpect(jsonPath("$.campi.misuraId").doesNotExist());
 
             assertThat(righe(optA)).isEmpty();

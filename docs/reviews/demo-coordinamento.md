@@ -20,10 +20,13 @@ riga. Per vedere le fasi come messaggi statici, imposta la variabile
 d’ambiente `NO_COLOR=1` o reindirizza l’output a un file o a una pipe.
 
 Lo script avvia il progetto Compose `picus-demo-coordinamento` con un volume
-proprio e gli account di prova. Dopo l’avvio carica la
+proprio e gli account di prova. Al primo avvio su un volume nuovo carica la
 [fixture SQL](../../scripts/db/demo-coordinamento.sql), che abilita la OPT B
 per `M01` e l’operatore del Centro PICUS per `M01` e `M04`. Quest’ultimo
-diventa disponibile anche a distanza.
+diventa disponibile anche a distanza. Gli avvii successivi non la riapplicano,
+neppure su un volume preparato da una versione precedente dello script: in quel
+caso il primo avvio registra la fixture e conserva i valori scelti durante le prove,
+anche se nel frattempo il Banco ha cambiato il codice di `M01` o `M04`.
 
 Quando compare **Demo pronta**, apri <http://localhost:8080>. Premi Invio nel
 terminale del launcher a fine prova. Il comando arresta i servizi del progetto,
@@ -74,10 +77,11 @@ Il flag `--dati-fittizi` carica la [simulazione Campania](../../scripts/db/demo-
   appuntamenti in presenza e a distanza, rifiuti e annullamenti.
 - Avvisi operativi e 48 comunicazioni del Banco, con allegati e riscontri sia
   confermati sia mancanti.
-- Quattro trimestri conclusi di schede Operatore e conteggi OPT. Su `M01`,
-  la somma di `PERSONE_RAGGIUNTE` nei quattro trimestri è 230.000. I conteggi
-  rappresentano dichiarazioni delle OPT e possono comprendere persone già
-  conteggiate in altri periodi o su altre misure.
+- Quattro trimestri conclusi di schede trimestrali sul modello del committente:
+  in ogni trimestre mancano alcune schede di operatori e alcuni conteggi di OPT.
+  Nei quattro trimestri le OPT dichiarano circa 220.000 destinatari finali. I
+  conteggi rappresentano dichiarazioni delle OPT e possono comprendere persone
+  già conteggiate in altri periodi.
 
 ```console
 python scripts/demo_coordinamento.py --mailpit --dati-fittizi
@@ -115,10 +119,13 @@ finché il valore di `PICUS_DEMO_PASSWORD` resta lo stesso.
 
 ## Password del database e volumi esistenti
 
-Nella demo, aggiorna `PICUS_DB_PASSWORD` in `.env` e rilancia lo script.
+Nella demo, aggiorna `PICUS_DB_PASSWORD` o `RENDICONTAZIONE_DB_PASSWORD`
+in `.env` e rilancia lo script.
 Se usi Compose direttamente, includi `docker-compose.demo.yml` ed esegui
 di nuovo `docker compose up -d`. Il controllo delle credenziali della demo
-aggiorna PostgreSQL prima di avviare la webapp e conserva i dati.
+aggiorna PostgreSQL prima di avviare la webapp e il servizio di
+Rendicontazione e conserva i dati. Su un volume creato prima del servizio crea
+anche il suo ruolo e il suo database, quindi non serve nessun passo a mano.
 Usa una password su una sola riga. `docker compose restart` riavvia i
 container con le variabili già caricate. La
 [rotazione in esercizio](../esercizio-e-privacy.md#password-di-postgresql-in-esercizio) è manuale.

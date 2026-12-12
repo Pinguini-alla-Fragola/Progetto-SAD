@@ -1,1 +1,541 @@
-<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1" data-diagram-type="DESCRIPTION" style="width:2273px;height:847px;background:#FFFFFF;" width="2273.542px" height="847.292px" viewBox="0 0 2273 847" zoomAndPan="magnify" preserveAspectRatio="none" contentStyleType="text/css"><?plantuml 1.2026.10?><defs/><g font-family="sans-serif" lengthAdjust="spacing"><g class="title" data-source-line="6"><text x="971.123" y="45.401" fill="#172B3A" font-size="20.417" textLength="322.131" font-weight="700" font-family="Arial">PICUS · Componenti e connettori</text><text x="945.563" y="68.878" fill="#172B3A" font-size="20.417" textLength="373.252" font-weight="700" font-family="Arial">CC-03 · Chiamate tra moduli nella JVM</text></g><!--entity R--><g class="entity" data-qualified-name="R" id="ent0001" data-source-line="8"><rect x="1022.583" y="111.121" width="172.445" height="90.561" fill="#EDF5F0" style="stroke:#568573;stroke-width:0.729;"/><rect x="1165.862" y="118.413" width="21.875" height="14.583" fill="#EDF5F0" style="stroke:#568573;stroke-width:0.729;"/><rect x="1162.945" y="121.329" width="5.833" height="2.917" fill="#EDF5F0" style="stroke:#568573;stroke-width:0.729;"/><rect x="1162.945" y="127.163" width="5.833" height="2.917" fill="#EDF5F0" style="stroke:#568573;stroke-width:0.729;"/><text x="1056.125" y="171.105" fill="#1A4A3C" font-size="20.417" textLength="90.778" font-weight="700" font-family="Arial">Richieste</text></g><!--entity M--><g class="entity" data-qualified-name="M" id="ent0002" data-source-line="9"><rect x="10.208" y="111.121" width="210.946" height="90.561" fill="#EDF5F0" style="stroke:#568573;stroke-width:0.729;"/><rect x="191.987" y="118.413" width="21.875" height="14.583" fill="#EDF5F0" style="stroke:#568573;stroke-width:0.729;"/><rect x="189.071" y="121.329" width="5.833" height="2.917" fill="#EDF5F0" style="stroke:#568573;stroke-width:0.729;"/><rect x="189.071" y="127.163" width="5.833" height="2.917" fill="#EDF5F0" style="stroke:#568573;stroke-width:0.729;"/><text x="43.75" y="171.105" fill="#1A4A3C" font-size="20.417" textLength="129.279" font-weight="700" font-family="Arial">Monitoraggio</text></g><!--entity C--><g class="entity" data-qualified-name="C" id="ent0003" data-source-line="10"><rect x="903.262" y="328.559" width="169.006" height="90.561" fill="#EDF5F0" style="stroke:#568573;stroke-width:0.729;"/><rect x="1043.102" y="335.85" width="21.875" height="14.583" fill="#EDF5F0" style="stroke:#568573;stroke-width:0.729;"/><rect x="1040.185" y="338.767" width="5.833" height="2.917" fill="#EDF5F0" style="stroke:#568573;stroke-width:0.729;"/><rect x="1040.185" y="344.6" width="5.833" height="2.917" fill="#EDF5F0" style="stroke:#568573;stroke-width:0.729;"/><text x="936.804" y="388.542" fill="#1A4A3C" font-size="20.417" textLength="87.339" font-weight="700" font-family="Arial">Catalogo</text></g><!--entity A--><g class="entity" data-qualified-name="A" id="ent0004" data-source-line="11"><rect x="309.954" y="328.559" width="226.856" height="90.561" fill="#EDF5F0" style="stroke:#568573;stroke-width:0.729;"/><rect x="507.644" y="335.85" width="21.875" height="14.583" fill="#EDF5F0" style="stroke:#568573;stroke-width:0.729;"/><rect x="504.727" y="338.767" width="5.833" height="2.917" fill="#EDF5F0" style="stroke:#568573;stroke-width:0.729;"/><rect x="504.727" y="344.6" width="5.833" height="2.917" fill="#EDF5F0" style="stroke:#568573;stroke-width:0.729;"/><text x="343.496" y="388.542" fill="#1A4A3C" font-size="20.417" textLength="145.19" font-weight="700" font-family="Arial">Comunicazioni</text></g><!--entity U--><g class="entity" data-qualified-name="U" id="ent0005" data-source-line="12"><rect x="1059.304" y="545.996" width="148.599" height="90.561" fill="#EDF5F0" style="stroke:#568573;stroke-width:0.729;"/><rect x="1178.737" y="553.288" width="21.875" height="14.583" fill="#EDF5F0" style="stroke:#568573;stroke-width:0.729;"/><rect x="1175.82" y="556.204" width="5.833" height="2.917" fill="#EDF5F0" style="stroke:#568573;stroke-width:0.729;"/><rect x="1175.82" y="562.038" width="5.833" height="2.917" fill="#EDF5F0" style="stroke:#568573;stroke-width:0.729;"/><text x="1092.846" y="605.98" fill="#1A4A3C" font-size="20.417" textLength="66.932" font-weight="700" font-family="Arial">Utenze</text></g><!--entity G--><g class="entity" data-qualified-name="G" id="ent0006" data-source-line="13"><rect x="2089.69" y="328.559" width="164.48" height="90.561" fill="#EDF5F0" style="stroke:#568573;stroke-width:0.729;"/><rect x="2225.003" y="335.85" width="21.875" height="14.583" fill="#EDF5F0" style="stroke:#568573;stroke-width:0.729;"/><rect x="2222.086" y="338.767" width="5.833" height="2.917" fill="#EDF5F0" style="stroke:#568573;stroke-width:0.729;"/><rect x="2222.086" y="344.6" width="5.833" height="2.917" fill="#EDF5F0" style="stroke:#568573;stroke-width:0.729;"/><text x="2123.231" y="388.542" fill="#1A4A3C" font-size="20.417" textLength="82.813" font-weight="700" font-family="Arial">Registro</text></g><!--link R to C--><g class="link" data-entity-1="ent0001" data-entity-2="ent0003" id="lnk7" data-source-line="15" data-link-type="dependency"><path d="M1083.731,202.311 C1062.95,239.134 1037.163,284.846 1016.397,321.64" style="stroke:#64748B;stroke-width:1.896;" fill="none" id="R-to-C"/><polygon points="1012.813,327.99,1024.344,319.427,1016.397,321.64,1014.184,313.692,1012.813,327.99" fill="#64748B" style="stroke:#64748B;stroke-width:1.896;stroke-linejoin:miter;stroke-miterlimit:10;"/><text x="1072.254" y="272.057" fill="#334155" font-size="17.5" textLength="222.749" font-family="Arial">Misure, disponibilità e offerte</text></g><!--link R to A--><g class="link" data-entity-1="ent0001" data-entity-2="ent0004" id="lnk8" data-source-line="16" data-link-type="dependency"><path d="M1022.146,167.573 C823.725,189.813 353.383,242.517 353.383,242.517 C353.383,242.517 353.383,287.725 353.383,287.725 C353.383,287.725 365.174,301.967 382.105,322.456" style="stroke:#64748B;stroke-width:1.896;" fill="none" id="R-to-A"/><polygon points="386.75,328.077,382.886,314.244,382.105,322.456,373.893,321.675,386.75,328.077" fill="#64748B" style="stroke:#64748B;stroke-width:1.896;stroke-linejoin:miter;stroke-miterlimit:10;"/><text x="366.508" y="272.057" fill="#334155" font-size="17.5" textLength="116.707" font-family="Arial">Avvisi operativi</text></g><!--link A to R--><g class="link" data-entity-1="ent0004" data-entity-2="ent0001" id="lnk16" data-source-line="24" data-link-type="dependency"><path d="M537.192,341.946 C627.915,317.665 739.842,287.725 739.842,287.725 C739.842,287.725 814.217,242.517 814.217,242.517 C814.217,242.517 928.119,209.793 1015.006,184.826" style="stroke:#64748B;stroke-width:1.896;stroke-dasharray:10.208,10.208;" fill="none" id="A-to-R"/><polygon points="1022.015,182.813,1007.789,180.831,1015.006,184.826,1011.011,192.044,1022.015,182.813" fill="#64748B" style="stroke:#64748B;stroke-width:1.896;stroke-linejoin:miter;stroke-miterlimit:10;"/><text x="827.342" y="272.057" fill="#334155" font-size="17.5" textLength="177.999" font-family="Arial">Verifica dei destinatari²</text></g><!--link R to U--><g class="link" data-entity-1="ent0001" data-entity-2="ent0005" id="lnk9" data-source-line="17" data-link-type="dependency"><path d="M1195.585,178.686 C1300.09,203.754 1461.717,242.517 1461.717,242.517 C1461.717,242.517 1636.717,328.559 1636.717,328.559 C1636.717,328.559 1636.717,419.121 1636.717,419.121 C1636.717,419.121 1461.717,505.163 1461.717,505.163 C1461.717,505.163 1312.371,543.693 1215.523,568.688" style="stroke:#64748B;stroke-width:1.896;" fill="none" id="R-to-U"/><polygon points="1208.462,570.511,1222.629,572.879,1215.523,568.688,1219.713,561.582,1208.462,570.511" fill="#64748B" style="stroke:#64748B;stroke-width:1.896;stroke-linejoin:miter;stroke-miterlimit:10;"/><text x="1649.842" y="380.775" fill="#334155" font-size="17.5" textLength="218.878" font-family="Arial">Account, conservazione dati</text></g><!--link U to R--><g class="link" data-entity-1="ent0005" data-entity-2="ent0001" id="lnk18" data-source-line="26" data-link-type="dependency"><path d="M1208.448,555.869 C1260.379,532.317 1320.258,505.163 1320.258,505.163 C1320.258,505.163 1326.092,287.725 1326.092,287.725 C1326.092,287.725 1326.092,242.517 1326.092,242.517 C1326.092,242.517 1262.696,217.82 1202.102,194.21" style="stroke:#64748B;stroke-width:1.896;stroke-dasharray:10.208,10.208;" fill="none" id="U-to-R"/><polygon points="1195.308,191.563,1205.42,201.763,1202.102,194.21,1209.656,190.893,1195.308,191.563" fill="#64748B" style="stroke:#64748B;stroke-width:1.896;stroke-linejoin:miter;stroke-miterlimit:10;"/><text x="1338.123" y="380.775" fill="#334155" font-size="17.5" textLength="188.723" font-family="Arial">Evento UtenzaRevocata</text></g><!--link M to C--><g class="link" data-entity-1="ent0002" data-entity-2="ent0003" id="lnk10" data-source-line="18" data-link-type="dependency"><path d="M221.71,180.669 C338.333,205.738 509.425,242.517 509.425,242.517 C509.425,242.517 573.592,287.725 573.592,287.725 C573.592,287.725 774.639,328.819 895.812,353.582" style="stroke:#64748B;stroke-width:1.896;" fill="none" id="M-to-C"/><polygon points="902.956,355.042,891.265,346.699,895.812,353.582,888.929,358.129,902.956,355.042" fill="#64748B" style="stroke:#64748B;stroke-width:1.896;stroke-linejoin:miter;stroke-miterlimit:10;"/><text x="586.717" y="272.057" fill="#334155" font-size="17.5" textLength="121.577" font-family="Arial">Misure e offerte</text></g><!--link M to A--><g class="link" data-entity-1="ent0002" data-entity-2="ent0004" id="lnk11" data-source-line="19" data-link-type="dependency"><path d="M109.579,202.179 C106.75,222.654 104.008,242.517 104.008,242.517 C104.008,242.517 104.008,287.725 104.008,287.725 C104.008,287.725 210.666,316.001 302.395,340.311" style="stroke:#64748B;stroke-width:1.896;" fill="none" id="M-to-A"/><polygon points="309.444,342.179,298.251,333.178,302.395,340.311,295.262,344.456,309.444,342.179" fill="#64748B" style="stroke:#64748B;stroke-width:1.896;stroke-linejoin:miter;stroke-miterlimit:10;"/><text x="117.133" y="272.057" fill="#334155" font-size="17.5" textLength="141.051" font-family="Arial">Schede complete¹</text></g><!--link M to U--><g class="link" data-entity-1="ent0002" data-entity-2="ent0005" id="lnk12" data-source-line="20" data-link-type="dependency"><path d="M99.648,202.179 C92.24,222.654 85.05,242.517 85.05,242.517 C85.05,242.517 85.05,287.725 85.05,287.725 C85.05,287.725 117.133,419.121 117.133,419.121 C117.133,419.121 557.55,505.163 557.55,505.163 C557.55,505.163 895.8,554.867 1051.667,577.777" style="stroke:#64748B;stroke-width:1.896;" fill="none" id="M-to-U"/><polygon points="1058.881,578.838,1046.744,571.158,1051.667,577.777,1045.047,582.7,1058.881,578.838" fill="#64748B" style="stroke:#64748B;stroke-width:1.896;stroke-linejoin:miter;stroke-miterlimit:10;"/><text x="130.258" y="380.775" fill="#334155" font-size="17.5" textLength="128.379" font-family="Arial">Operatori e OPT</text></g><!--link A to U--><g class="link" data-entity-1="ent0004" data-entity-2="ent0005" id="lnk13" data-source-line="21" data-link-type="dependency"><path d="M500.544,419.631 C566.037,457.256 649.425,505.163 649.425,505.163 C649.425,505.163 916.015,551.769 1051.83,575.525" style="stroke:#64748B;stroke-width:1.896;" fill="none" id="A-to-U"/><polygon points="1059.012,576.781,1047.089,568.774,1051.83,575.525,1045.079,580.266,1059.012,576.781" fill="#64748B" style="stroke:#64748B;stroke-width:1.896;stroke-linejoin:miter;stroke-miterlimit:10;"/><text x="662.55" y="489.494" fill="#334155" font-size="17.5" textLength="159.517" font-family="Arial">Destinatari e recapiti</text></g><!--link C to U--><g class="link" data-entity-1="ent0003" data-entity-2="ent0005" id="lnk14" data-source-line="22" data-link-type="dependency"><path d="M917.54,419.617 C885.077,440.092 853.592,459.954 853.592,459.954 C853.592,459.954 853.592,505.163 853.592,505.163 C853.592,505.163 969.01,540.05 1051.946,565.133" style="stroke:#64748B;stroke-width:1.896;" fill="none" id="C-to-U"/><polygon points="1058.925,567.244,1048.051,557.861,1051.946,565.133,1044.673,569.028,1058.925,567.244" fill="#64748B" style="stroke:#64748B;stroke-width:1.896;stroke-linejoin:miter;stroke-miterlimit:10;"/><text x="866.717" y="489.494" fill="#334155" font-size="17.5" textLength="159.525" font-family="Arial">Profili degli erogatori</text></g><!--link U to C--><g class="link" data-entity-1="ent0005" data-entity-2="ent0003" id="lnk17" data-source-line="25" data-link-type="dependency"><path d="M1105.956,545.85 C1082.258,508.181 1051.925,459.954 1051.925,459.954 C1051.925,459.954 1041.279,445.903 1025.762,425.428" style="stroke:#64748B;stroke-width:1.896;stroke-dasharray:10.208,10.208;" fill="none" id="U-to-C"/><polygon points="1021.358,419.617,1024.637,433.601,1025.762,425.428,1033.935,426.554,1021.358,419.617" fill="#64748B" style="stroke:#64748B;stroke-width:1.896;stroke-linejoin:miter;stroke-miterlimit:10;"/><text x="1091.475" y="489.494" fill="#334155" font-size="17.5" textLength="197.422" font-family="Arial">Verifica comuni e misure²</text></g><!--link G to U--><g class="link" data-entity-1="ent0006" data-entity-2="ent0005" id="lnk15" data-source-line="23" data-link-type="dependency"><path d="M2089.063,406.565 C1987.213,444.992 1827.758,505.163 1827.758,505.163 C1827.758,505.163 1395.28,557.903 1215.788,579.792" style="stroke:#64748B;stroke-width:1.896;" fill="none" id="G-to-U"/><polygon points="1208.55,580.675,1222.285,584.877,1215.788,579.792,1220.872,573.296,1208.55,580.675" fill="#64748B" style="stroke:#64748B;stroke-width:1.896;stroke-linejoin:miter;stroke-miterlimit:10;"/><text x="1952.213" y="489.494" fill="#334155" font-size="17.5" textLength="116.724" font-family="Arial">Nomi e identità</text></g><g class="legend" data-source-line="28"><rect x="17.5" y="665.723" width="864.044" height="155.303" fill="none" style="stroke:#000;stroke-width:1.458;"/><text x="36.458" y="703.832" fill="#172B3A" font-size="20.417" textLength="826.127" font-family="Arial">¹ Monitoraggio salva la scheda, blocca il trimestre e confronta gli invii con gli operatori attivi.</text><text x="53.476" y="727.309" fill="#172B3A" font-size="20.417" textLength="764.867" font-family="Arial">Al completamento Comunicazioni registra l’avviso al Banco nella stessa transazione.</text><text x="36.458" y="750.786" fill="#172B3A" font-size="20.417" textLength="646.804" font-family="Arial">² Comunicazioni definisce DestinatariAvvisi, implementata da Richieste.</text><text x="53.476" y="774.264" fill="#172B3A" font-size="20.417" textLength="591.266" font-family="Arial">Utenze definisce RiferimentiCatalogo, implementata da Catalogo.</text><text x="53.476" y="797.741" fill="#172B3A" font-size="20.417" textLength="492.562" font-family="Arial">Le frecce indicano chi invoca chi durante l’esecuzione.</text></g><?plantuml-src PLInRjim4Dtv5TSCdMoZQ96bGm1NBO8MTHCuTQOkD7MI3w5u0aa9SAR-HhT-GvOYg_id-P8UALjGqiMm-HxVtRrxz2jondObGl6wc8UujxYWhh4gSWkHOSinSWCbUJIHsAbmHwxLNZTWoM7SjmWjsttwCS4SbnYmXVEtaqEltLq-F5UHeaMu_bniRk3m1mfkMdRe8W62OIV2aJtzS4KnV_CkCtQa6nqHejVGSDbP0eVMQlXokrBAd0JWR4rcHnWYde4Ei9v2AtOakhgkYJEwcgA5ZjfoFI35CuIRpf7Hzs80PNWvXJSHtVrGRlEi4wmfH3y8NYgrXldy0Wfu3oiAdSUPs1g4J5ko5F_-bjcvgj17F5ANGbtsFGK2Rj7hI3qTeKs2ZE7EnLboBA3lSty8fV3KwaMjYVPgrBunEooJuKrhCUBXyOWbyQjSK9OWDw-klwlbY7mKSyc9MHcJNEYMf68n4guzLp8Hb5ZB9tgkiv2w71dVk4btgKmhbyb5VR6uWBL0j-Yf4g_bTb8OInqUr2QJYYd9vCs8L9Ed74b9wLClwWnvEtgDFHiHKifYZQuy1TjY5TNX4QRHWA1jhq6o5P91UWPRoqQgaPNuKIDDPKF5zigpYnhIdEHwedIMV_5eduvfRGi504jxybetkRTdmH8hSrwayjFFNphjdK5R-A2TuMFO9TOXwFG8N1ZMlL27XnSw9LRaA1YShch8qGmerK_LvLIY0kDpoHqEKPueh4b2GubFf_VnlyO9oH9V4Ie9XTmbLqfFZa4g97iuBKo-bfsqBqyvZId_4gOx3Y9h6PRp3m00?></g></svg>
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+ "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<!-- Generated by graphviz version 16.1.1 (20261108.1752)
+ -->
+<!-- Title: CC03 Pages: 1 -->
+<svg width="2331pt" height="1564pt"
+ viewBox="0.00 0.00 2331.00 1564.00" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<g id="graph0" class="graph" transform="scale(1.94444 1.94444) rotate(0) translate(14.4 790.12)">
+<title>CC03</title>
+<polygon fill="#ffffff" stroke="none" points="-14.4,14.4 -14.4,-790.12 1184.4,-790.12 1184.4,14.4 -14.4,14.4"/>
+<text xml:space="preserve" text-anchor="start" x="442.12" y="-755.62" font-family="Arial" font-weight="bold" font-size="18.00" fill="#172b3a">PICUS · Componenti e connettori</text>
+<text xml:space="preserve" text-anchor="start" x="438.38" y="-741.42" font-family="Arial" font-size="14.00" fill="#172b3a">CC&#45;03 · Collaborazioni tra componenti applicativi</text>
+<!-- margine -->
+<!-- JVM -->
+<g id="node2" class="node">
+<title>JVM</title>
+<polygon fill="#f7fafe" stroke="#7c9bb9" stroke-width="1.15" points="1170,-720 0,-720 0,0 1170,0 1170,-720"/>
+</g>
+<!-- Richieste -->
+<g id="node3" class="node">
+<title>Richieste</title>
+<polygon fill="#edf5f0" stroke="#568573" stroke-width="1.15" points="282,-582 38,-582 38,-578 34,-578 34,-574 38,-574 38,-484 34,-484 34,-480 38,-480 38,-476 282,-476 282,-582"/>
+<polyline fill="none" stroke="#568573" stroke-width="1.15" points="38,-578 42,-578 42,-574 38,-574"/>
+<polyline fill="none" stroke="#568573" stroke-width="1.15" points="38,-484 42,-484 42,-480 38,-480"/>
+<text xml:space="preserve" text-anchor="start" x="130" y="-530.65" font-family="Arial" font-weight="bold" font-size="13.00" fill="#1a4a3c">Richieste</text>
+<text xml:space="preserve" text-anchor="start" x="80.5" y="-517.65" font-family="Arial" font-size="13.00" fill="#1a4a3c">Pratiche, contatti e accordi</text>
+</g>
+<!-- Catalogo -->
+<g id="node4" class="node">
+<title>Catalogo</title>
+<polygon fill="#edf5f0" stroke="#568573" stroke-width="1.15" points="707,-582 463,-582 463,-578 459,-578 459,-574 463,-574 463,-484 459,-484 459,-480 463,-480 463,-476 707,-476 707,-582"/>
+<polyline fill="none" stroke="#568573" stroke-width="1.15" points="463,-578 467,-578 467,-574 463,-574"/>
+<polyline fill="none" stroke="#568573" stroke-width="1.15" points="463,-484 467,-484 467,-480 463,-480"/>
+<text xml:space="preserve" text-anchor="start" x="556.12" y="-530.65" font-family="Arial" font-weight="bold" font-size="13.00" fill="#1a4a3c">Catalogo</text>
+<text xml:space="preserve" text-anchor="start" x="513.75" y="-517.65" font-family="Arial" font-size="13.00" fill="#1a4a3c">Misure, territori e offerte</text>
+</g>
+<!-- Utenze -->
+<g id="node5" class="node">
+<title>Utenze</title>
+<polygon fill="#edf5f0" stroke="#568573" stroke-width="1.15" points="1132,-582 888,-582 888,-578 884,-578 884,-574 888,-574 888,-484 884,-484 884,-480 888,-480 888,-476 1132,-476 1132,-582"/>
+<polyline fill="none" stroke="#568573" stroke-width="1.15" points="888,-578 892,-578 892,-574 888,-574"/>
+<polyline fill="none" stroke="#568573" stroke-width="1.15" points="888,-484 892,-484 892,-480 888,-480"/>
+<text xml:space="preserve" text-anchor="start" x="987.88" y="-530.65" font-family="Arial" font-weight="bold" font-size="13.00" fill="#1a4a3c">Utenze</text>
+<text xml:space="preserve" text-anchor="start" x="962" y="-517.65" font-family="Arial" font-size="13.00" fill="#1a4a3c">Account e profili</text>
+</g>
+<!-- Comunicazioni -->
+<g id="node6" class="node">
+<title>Comunicazioni</title>
+<polygon fill="#edf5f0" stroke="#568573" stroke-width="1.15" points="707,-362 463,-362 463,-358 459,-358 459,-354 463,-354 463,-260 459,-260 459,-256 463,-256 463,-252 707,-252 707,-362"/>
+<polyline fill="none" stroke="#568573" stroke-width="1.15" points="463,-358 467,-358 467,-354 463,-354"/>
+<polyline fill="none" stroke="#568573" stroke-width="1.15" points="463,-260 467,-260 467,-256 463,-256"/>
+<text xml:space="preserve" text-anchor="start" x="537.38" y="-308.65" font-family="Arial" font-weight="bold" font-size="13.00" fill="#1a4a3c">Comunicazioni</text>
+<text xml:space="preserve" text-anchor="start" x="507" y="-295.65" font-family="Arial" font-size="13.00" fill="#1a4a3c">Messaggi, allegati e avvisi</text>
+</g>
+<!-- Registro -->
+<g id="node7" class="node">
+<title>Registro</title>
+<polygon fill="#edf5f0" stroke="#568573" stroke-width="1.15" points="1103,-356 917,-356 917,-352 913,-352 913,-348 917,-348 917,-266 913,-266 913,-262 917,-262 917,-258 1103,-258 1103,-356"/>
+<polyline fill="none" stroke="#568573" stroke-width="1.15" points="917,-352 921,-352 921,-348 917,-348"/>
+<polyline fill="none" stroke="#568573" stroke-width="1.15" points="917,-266 921,-266 921,-262 917,-262"/>
+<text xml:space="preserve" text-anchor="start" x="982.63" y="-308.65" font-family="Arial" font-weight="bold" font-size="13.00" fill="#1a4a3c">Registro</text>
+<text xml:space="preserve" text-anchor="start" x="950.38" y="-295.65" font-family="Arial" font-size="13.00" fill="#1a4a3c">Operazioni tracciate</text>
+</g>
+<!-- RendicontazioneRemota -->
+<g id="node8" class="node">
+<title>RendicontazioneRemota</title>
+<polygon fill="#edf5f0" stroke="#568573" stroke-width="1.15" points="282,-148 38,-148 38,-144 34,-144 34,-140 38,-140 38,-50 34,-50 34,-46 38,-46 38,-42 282,-42 282,-148"/>
+<polyline fill="none" stroke="#568573" stroke-width="1.15" points="38,-144 42,-144 42,-140 38,-140"/>
+<polyline fill="none" stroke="#568573" stroke-width="1.15" points="38,-50 42,-50 42,-46 38,-46"/>
+<text xml:space="preserve" text-anchor="start" x="82" y="-96.65" font-family="Arial" font-weight="bold" font-size="13.00" fill="#1a4a3c">Rendicontazione remota</text>
+<text xml:space="preserve" text-anchor="start" x="77.12" y="-83.65" font-family="Arial" font-size="13.00" fill="#1a4a3c">Eventi ricevuti da RabbitMQ</text>
+</g>
+<!-- Aggiornamenti -->
+<g id="node9" class="node">
+<title>Aggiornamenti</title>
+<polygon fill="#edf5f0" stroke="#568573" stroke-width="1.15" points="707,-148 463,-148 463,-144 459,-144 459,-140 463,-140 463,-50 459,-50 459,-46 463,-46 463,-42 707,-42 707,-148"/>
+<polyline fill="none" stroke="#568573" stroke-width="1.15" points="463,-144 467,-144 467,-140 463,-140"/>
+<polyline fill="none" stroke="#568573" stroke-width="1.15" points="463,-50 467,-50 467,-46 463,-46"/>
+<text xml:space="preserve" text-anchor="start" x="537.75" y="-96.65" font-family="Arial" font-weight="bold" font-size="13.00" fill="#1a4a3c">Aggiornamenti</text>
+<text xml:space="preserve" text-anchor="start" x="507.75" y="-83.65" font-family="Arial" font-size="13.00" fill="#1a4a3c">Segnali SSE verso i client</text>
+</g>
+<!-- Monitoraggio -->
+<g id="node10" class="node">
+<title>Monitoraggio</title>
+<polygon fill="#edf5f0" stroke="#568573" stroke-width="1.15" points="1132,-148 888,-148 888,-144 884,-144 884,-140 888,-140 888,-50 884,-50 884,-46 888,-46 888,-42 1132,-42 1132,-148"/>
+<polyline fill="none" stroke="#568573" stroke-width="1.15" points="888,-144 892,-144 892,-140 888,-140"/>
+<polyline fill="none" stroke="#568573" stroke-width="1.15" points="888,-50 892,-50 892,-46 888,-46"/>
+<text xml:space="preserve" text-anchor="start" x="946.63" y="-96.65" font-family="Arial" font-weight="bold" font-size="13.00" fill="#1a4a3c">Monitoraggio locale</text>
+<text xml:space="preserve" text-anchor="start" x="954.13" y="-83.65" font-family="Arial" font-size="13.00" fill="#1a4a3c">Schede e rettifiche</text>
+</g>
+<!-- TitoloJVM -->
+<g id="node11" class="node">
+<title>TitoloJVM</title>
+<text xml:space="preserve" text-anchor="start" x="38.25" y="-690.57" font-family="Arial" font-weight="bold" font-size="14.00" fill="#183957">Webapp PICUS · Un processo JVM</text>
+</g>
+<!-- identita_testo -->
+<g id="node12" class="node">
+<title>identita_testo</title>
+<text xml:space="preserve" text-anchor="middle" x="585" y="-626.72" font-family="Arial" font-size="12.00" fill="#334155">Account e conservazione</text>
+</g>
+<!-- revoca_testo -->
+<g id="node13" class="node">
+<title>revoca_testo</title>
+<text xml:space="preserve" text-anchor="middle" x="585" y="-673.72" font-family="Arial" font-size="12.00" fill="#334155">Evento UtenzaRevocata</text>
+</g>
+<!-- offerte_testo -->
+<g id="node14" class="node">
+<title>offerte_testo</title>
+<text xml:space="preserve" text-anchor="middle" x="373" y="-541.73" font-family="Arial" font-size="12.00" fill="#334155">Misure e offerte</text>
+</g>
+<!-- profili_testo -->
+<g id="node15" class="node">
+<title>profili_testo</title>
+<text xml:space="preserve" text-anchor="middle" x="797" y="-561.73" font-family="Arial" font-size="12.00" fill="#334155">Profili</text>
+</g>
+<!-- riferimenti_testo -->
+<g id="node16" class="node">
+<title>riferimenti_testo</title>
+<text xml:space="preserve" text-anchor="middle" x="797" y="-515.73" font-family="Arial" font-size="12.00" fill="#334155">Verifica riferimenti</text>
+</g>
+<!-- avvisi_testo -->
+<g id="node17" class="node">
+<title>avvisi_testo</title>
+<text xml:space="preserve" text-anchor="middle" x="324" y="-342.73" font-family="Arial" font-size="12.00" fill="#334155">Avvisi operativi</text>
+</g>
+<!-- destinatari_testo -->
+<g id="node18" class="node">
+<title>destinatari_testo</title>
+<text xml:space="preserve" text-anchor="middle" x="322" y="-293.73" font-family="Arial" font-size="12.00" fill="#334155">Verifica destinatari</text>
+</g>
+<!-- misure_testo -->
+<g id="node19" class="node">
+<title>misure_testo</title>
+<text xml:space="preserve" text-anchor="middle" x="495" y="-417.73" font-family="Arial" font-size="12.00" fill="#334155">Nomi delle misure</text>
+</g>
+<!-- recapiti_testo -->
+<g id="node20" class="node">
+<title>recapiti_testo</title>
+<text xml:space="preserve" text-anchor="middle" x="747" y="-380.72" font-family="Arial" font-size="12.00" fill="#334155">Destinatari e recapiti</text>
+</g>
+<!-- nomi_testo -->
+<g id="node21" class="node">
+<title>nomi_testo</title>
+<text xml:space="preserve" text-anchor="middle" x="1060" y="-413.72" font-family="Arial" font-size="12.00" fill="#334155">Nomi</text>
+</g>
+<!-- operatori_testo -->
+<g id="node22" class="node">
+<title>operatori_testo</title>
+<text xml:space="preserve" text-anchor="middle" x="1085" y="-204.73" font-family="Arial" font-size="12.00" fill="#334155">Operatori attivi</text>
+</g>
+<!-- eventi_testo -->
+<g id="node23" class="node">
+<title>eventi_testo</title>
+<text xml:space="preserve" text-anchor="middle" x="343" y="-215.72" font-family="Arial" font-size="12.00" fill="#334155">Trimestre completato o riaperto</text>
+</g>
+<!-- completezza_testo -->
+<g id="node24" class="node">
+<title>completezza_testo</title>
+<text xml:space="preserve" text-anchor="middle" x="797" y="-215.72" font-family="Arial" font-size="12.00" fill="#334155">Ultima scheda del trimestre</text>
+</g>
+<!-- segnali_testo -->
+<g id="node25" class="node">
+<title>segnali_testo</title>
+<text xml:space="preserve" text-anchor="middle" x="628" y="-178.73" font-family="Arial" font-size="12.00" fill="#334155">Avvisi</text>
+</g>
+<!-- regole_testo -->
+<g id="node26" class="node">
+<title>regole_testo</title>
+<text xml:space="preserve" text-anchor="middle" x="372" y="-106.73" font-family="Arial" font-size="12.00" fill="#334155">Schede e regole</text>
+</g>
+<!-- rettifiche_testo -->
+<g id="node27" class="node">
+<title>rettifiche_testo</title>
+<text xml:space="preserve" text-anchor="middle" x="797" y="-106.73" font-family="Arial" font-size="12.00" fill="#334155">Schede e regole</text>
+</g>
+<!-- ambito -->
+<g id="node28" class="node">
+<title>ambito</title>
+<text xml:space="preserve" text-anchor="middle" x="585" y="-14.72" font-family="Arial" font-size="12.00" fill="#334155">I moduli inviano anche segnali di aggiornamento. Sono mostrati quelli relativi agli avvisi e alla rendicontazione.</text>
+</g>
+<!-- identita_da -->
+<g id="node29" class="node">
+<title>identita_da</title>
+<polygon fill="#ffffff" stroke="#334155" stroke-width="1.15" points="218.68,-586.68 209.32,-586.68 209.32,-577.32 218.68,-577.32 218.68,-586.68"/>
+</g>
+<!-- identita_a -->
+<g id="node30" class="node">
+<title>identita_a</title>
+<polygon fill="#ffffff" stroke="#334155" stroke-width="1.15" points="960.68,-586.68 951.32,-586.68 951.32,-577.32 960.68,-577.32 960.68,-586.68"/>
+</g>
+<!-- revoca_da -->
+<g id="node31" class="node">
+<title>revoca_da</title>
+<polygon fill="#ffffff" stroke="#334155" stroke-width="1.15" points="1065.68,-586.68 1056.32,-586.68 1056.32,-577.32 1065.68,-577.32 1065.68,-586.68"/>
+</g>
+<!-- revoca_a -->
+<g id="node32" class="node">
+<title>revoca_a</title>
+<polygon fill="#ffffff" stroke="#334155" stroke-width="1.15" points="113.68,-586.68 104.32,-586.68 104.32,-577.32 113.68,-577.32 113.68,-586.68"/>
+</g>
+<!-- offerte_da -->
+<g id="node33" class="node">
+<title>offerte_da</title>
+<polygon fill="#ffffff" stroke="#334155" stroke-width="1.15" points="286.68,-533.68 277.32,-533.68 277.32,-524.32 286.68,-524.32 286.68,-533.68"/>
+</g>
+<!-- offerte_a -->
+<g id="node34" class="node">
+<title>offerte_a</title>
+<polygon fill="#ffffff" stroke="#334155" stroke-width="1.15" points="467.68,-533.68 458.32,-533.68 458.32,-524.32 467.68,-524.32 467.68,-533.68"/>
+</g>
+<!-- profili_da -->
+<g id="node35" class="node">
+<title>profili_da</title>
+<polygon fill="#ffffff" stroke="#334155" stroke-width="1.15" points="711.68,-554.68 702.32,-554.68 702.32,-545.32 711.68,-545.32 711.68,-554.68"/>
+</g>
+<!-- profili_a -->
+<g id="node36" class="node">
+<title>profili_a</title>
+<polygon fill="#ffffff" stroke="#334155" stroke-width="1.15" points="892.68,-554.68 883.32,-554.68 883.32,-545.32 892.68,-545.32 892.68,-554.68"/>
+</g>
+<!-- riferimenti_da -->
+<g id="node37" class="node">
+<title>riferimenti_da</title>
+<polygon fill="#ffffff" stroke="#334155" stroke-width="1.15" points="892.68,-508.68 883.32,-508.68 883.32,-499.32 892.68,-499.32 892.68,-508.68"/>
+</g>
+<!-- riferimenti_a -->
+<g id="node38" class="node">
+<title>riferimenti_a</title>
+<polygon fill="#ffffff" stroke="#334155" stroke-width="1.15" points="711.68,-508.68 702.32,-508.68 702.32,-499.32 711.68,-499.32 711.68,-508.68"/>
+</g>
+<!-- avvisi_da -->
+<g id="node39" class="node">
+<title>avvisi_da</title>
+<polygon fill="#ffffff" stroke="#334155" stroke-width="1.15" points="197.68,-480.68 188.32,-480.68 188.32,-471.32 197.68,-471.32 197.68,-480.68"/>
+</g>
+<!-- avvisi_a -->
+<g id="node40" class="node">
+<title>avvisi_a</title>
+<polygon fill="#ffffff" stroke="#334155" stroke-width="1.15" points="467.68,-334.68 458.32,-334.68 458.32,-325.32 467.68,-325.32 467.68,-334.68"/>
+</g>
+<!-- destinatari_da -->
+<g id="node41" class="node">
+<title>destinatari_da</title>
+<polygon fill="#ffffff" stroke="#334155" stroke-width="1.15" points="467.68,-286.68 458.32,-286.68 458.32,-277.32 467.68,-277.32 467.68,-286.68"/>
+</g>
+<!-- destinatari_a -->
+<g id="node42" class="node">
+<title>destinatari_a</title>
+<polygon fill="#ffffff" stroke="#334155" stroke-width="1.15" points="133.68,-480.68 124.32,-480.68 124.32,-471.32 133.68,-471.32 133.68,-480.68"/>
+</g>
+<!-- misure_da -->
+<g id="node43" class="node">
+<title>misure_da</title>
+<polygon fill="#ffffff" stroke="#334155" stroke-width="1.15" points="589.68,-366.68 580.32,-366.68 580.32,-357.32 589.68,-357.32 589.68,-366.68"/>
+</g>
+<!-- misure_a -->
+<g id="node44" class="node">
+<title>misure_a</title>
+<polygon fill="#ffffff" stroke="#334155" stroke-width="1.15" points="589.68,-480.68 580.32,-480.68 580.32,-471.32 589.68,-471.32 589.68,-480.68"/>
+</g>
+<!-- recapiti_da -->
+<g id="node45" class="node">
+<title>recapiti_da</title>
+<polygon fill="#ffffff" stroke="#334155" stroke-width="1.15" points="711.68,-334.68 702.32,-334.68 702.32,-325.32 711.68,-325.32 711.68,-334.68"/>
+</g>
+<!-- recapiti_a -->
+<g id="node46" class="node">
+<title>recapiti_a</title>
+<polygon fill="#ffffff" stroke="#334155" stroke-width="1.15" points="946.68,-480.68 937.32,-480.68 937.32,-471.32 946.68,-471.32 946.68,-480.68"/>
+</g>
+<!-- nomi_da -->
+<g id="node47" class="node">
+<title>nomi_da</title>
+<polygon fill="#ffffff" stroke="#334155" stroke-width="1.15" points="1014.68,-360.68 1005.32,-360.68 1005.32,-351.32 1014.68,-351.32 1014.68,-360.68"/>
+</g>
+<!-- nomi_a -->
+<g id="node48" class="node">
+<title>nomi_a</title>
+<polygon fill="#ffffff" stroke="#334155" stroke-width="1.15" points="1014.68,-480.68 1005.32,-480.68 1005.32,-471.32 1014.68,-471.32 1014.68,-480.68"/>
+</g>
+<!-- operatori_da -->
+<g id="node49" class="node">
+<title>operatori_da</title>
+<polygon fill="#ffffff" stroke="#334155" stroke-width="1.15" points="1069.68,-152.68 1060.32,-152.68 1060.32,-143.32 1069.68,-143.32 1069.68,-152.68"/>
+</g>
+<!-- operatori_a -->
+<g id="node50" class="node">
+<title>operatori_a</title>
+<polygon fill="#ffffff" stroke="#334155" stroke-width="1.15" points="1089.68,-480.68 1080.32,-480.68 1080.32,-471.32 1089.68,-471.32 1089.68,-480.68"/>
+</g>
+<!-- eventi_da -->
+<g id="node51" class="node">
+<title>eventi_da</title>
+<polygon fill="#ffffff" stroke="#334155" stroke-width="1.15" points="164.68,-152.68 155.32,-152.68 155.32,-143.32 164.68,-143.32 164.68,-152.68"/>
+</g>
+<!-- eventi_a -->
+<g id="node52" class="node">
+<title>eventi_a</title>
+<polygon fill="#ffffff" stroke="#334155" stroke-width="1.15" points="520.68,-256.68 511.32,-256.68 511.32,-247.32 520.68,-247.32 520.68,-256.68"/>
+</g>
+<!-- completezza_da -->
+<g id="node53" class="node">
+<title>completezza_da</title>
+<polygon fill="#ffffff" stroke="#334155" stroke-width="1.15" points="946.68,-152.68 937.32,-152.68 937.32,-143.32 946.68,-143.32 946.68,-152.68"/>
+</g>
+<!-- completezza_a -->
+<g id="node54" class="node">
+<title>completezza_a</title>
+<polygon fill="#ffffff" stroke="#334155" stroke-width="1.15" points="658.68,-256.68 649.32,-256.68 649.32,-247.32 658.68,-247.32 658.68,-256.68"/>
+</g>
+<!-- segnali_da -->
+<g id="node55" class="node">
+<title>segnali_da</title>
+<polygon fill="#ffffff" stroke="#334155" stroke-width="1.15" points="589.68,-256.68 580.32,-256.68 580.32,-247.32 589.68,-247.32 589.68,-256.68"/>
+</g>
+<!-- segnali_a -->
+<g id="node56" class="node">
+<title>segnali_a</title>
+<polygon fill="#ffffff" stroke="#334155" stroke-width="1.15" points="589.68,-152.68 580.32,-152.68 580.32,-143.32 589.68,-143.32 589.68,-152.68"/>
+</g>
+<!-- regole_da -->
+<g id="node57" class="node">
+<title>regole_da</title>
+<polygon fill="#ffffff" stroke="#334155" stroke-width="1.15" points="286.68,-99.68 277.32,-99.68 277.32,-90.32 286.68,-90.32 286.68,-99.68"/>
+</g>
+<!-- regole_a -->
+<g id="node58" class="node">
+<title>regole_a</title>
+<polygon fill="#ffffff" stroke="#334155" stroke-width="1.15" points="467.68,-99.68 458.32,-99.68 458.32,-90.32 467.68,-90.32 467.68,-99.68"/>
+</g>
+<!-- rettifiche_da -->
+<g id="node59" class="node">
+<title>rettifiche_da</title>
+<polygon fill="#ffffff" stroke="#334155" stroke-width="1.15" points="892.68,-99.68 883.32,-99.68 883.32,-90.32 892.68,-90.32 892.68,-99.68"/>
+</g>
+<!-- rettifiche_a -->
+<g id="node60" class="node">
+<title>rettifiche_a</title>
+<polygon fill="#ffffff" stroke="#334155" stroke-width="1.15" points="711.68,-99.68 702.32,-99.68 702.32,-90.32 711.68,-90.32 711.68,-99.68"/>
+</g>
+<!-- identita_1 -->
+<!-- identita_2 -->
+<!-- revoca_1 -->
+<!-- revoca_2 -->
+<!-- avvisi_1 -->
+<!-- destinatari_1 -->
+<!-- recapiti_1 -->
+<!-- recapiti_2 -->
+<!-- recapiti_3 -->
+<!-- operatori_1 -->
+<!-- operatori_2 -->
+<!-- operatori_3 -->
+<!-- operatori_4 -->
+<!-- eventi_1 -->
+<!-- eventi_2 -->
+<!-- completezza_1 -->
+<!-- completezza_2 -->
+<!-- identita_da&#45;&gt;identita_1 -->
+<g id="edge1" class="edge">
+<title>identita_da&#45;&gt;identita_1</title>
+<path fill="none" stroke="#64748b" stroke-width="1.25" d="M214,-587.02C214,-596.47 214,-616 214,-616"/>
+</g>
+<!-- revoca_da&#45;&gt;revoca_1 -->
+<g id="edge4" class="edge">
+<title>revoca_da&#45;&gt;revoca_1</title>
+<path fill="none" stroke="#64748b" stroke-width="1.25" stroke-dasharray="5,2" d="M1061,-587.25C1061,-605.05 1061,-662 1061,-662"/>
+</g>
+<!-- offerte_da&#45;&gt;offerte_a -->
+<g id="edge7" class="edge">
+<title>offerte_da&#45;&gt;offerte_a</title>
+<path fill="none" stroke="#64748b" stroke-width="1.25" d="M287.22,-529C311.17,-529 410.95,-529 448.57,-529"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.25" points="448.37,-531.63 455.87,-529 448.37,-526.38 448.37,-531.63"/>
+</g>
+<!-- profili_da&#45;&gt;profili_a -->
+<g id="edge8" class="edge">
+<title>profili_da&#45;&gt;profili_a</title>
+<path fill="none" stroke="#64748b" stroke-width="1.25" d="M712.22,-550C736.17,-550 835.95,-550 873.57,-550"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.25" points="873.37,-552.63 880.87,-550 873.37,-547.38 873.37,-552.63"/>
+</g>
+<!-- riferimenti_da&#45;&gt;riferimenti_a -->
+<g id="edge9" class="edge">
+<title>riferimenti_da&#45;&gt;riferimenti_a</title>
+<path fill="none" stroke="#64748b" stroke-width="1.25" d="M882.78,-504C858.83,-504 759.05,-504 721.43,-504"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.25" points="721.63,-501.38 714.13,-504 721.63,-506.63 721.63,-501.38"/>
+</g>
+<!-- avvisi_da&#45;&gt;avvisi_1 -->
+<g id="edge10" class="edge">
+<title>avvisi_da&#45;&gt;avvisi_1</title>
+<path fill="none" stroke="#64748b" stroke-width="1.25" d="M193,-470.8C193,-444.8 193,-330 193,-330"/>
+</g>
+<!-- destinatari_da&#45;&gt;destinatari_1 -->
+<g id="edge12" class="edge">
+<title>destinatari_da&#45;&gt;destinatari_1</title>
+<path fill="none" stroke="#64748b" stroke-width="1.25" d="M457.75,-282C415.26,-282 129,-282 129,-282"/>
+</g>
+<!-- misure_da&#45;&gt;misure_a -->
+<g id="edge14" class="edge">
+<title>misure_da&#45;&gt;misure_a</title>
+<path fill="none" stroke="#64748b" stroke-width="1.25" d="M585,-367.19C585,-383.81 585,-436.07 585,-461.64"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.25" points="582.38,-461.38 585,-468.88 587.63,-461.38 582.38,-461.38"/>
+</g>
+<!-- recapiti_da&#45;&gt;recapiti_1 -->
+<g id="edge15" class="edge">
+<title>recapiti_da&#45;&gt;recapiti_1</title>
+<path fill="none" stroke="#64748b" stroke-width="1.25" d="M712.05,-330C735.44,-330 832,-330 832,-330"/>
+</g>
+<!-- nomi_da&#45;&gt;nomi_a -->
+<g id="edge19" class="edge">
+<title>nomi_da&#45;&gt;nomi_a</title>
+<path fill="none" stroke="#64748b" stroke-width="1.25" d="M1010,-361.16C1010,-378.5 1010,-435.16 1010,-461.85"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.25" points="1007.38,-461.6 1010,-469.1 1012.63,-461.6 1007.38,-461.6"/>
+</g>
+<!-- operatori_da&#45;&gt;operatori_1 -->
+<g id="edge20" class="edge">
+<title>operatori_da&#45;&gt;operatori_1</title>
+<path fill="none" stroke="#64748b" stroke-width="1.25" d="M1065,-153.02C1065,-162.47 1065,-182 1065,-182"/>
+</g>
+<!-- eventi_da&#45;&gt;eventi_1 -->
+<g id="edge25" class="edge">
+<title>eventi_da&#45;&gt;eventi_1</title>
+<path fill="none" stroke="#64748b" stroke-width="1.25" d="M160,-153.08C160,-166.69 160,-203 160,-203"/>
+</g>
+<!-- completezza_da&#45;&gt;completezza_1 -->
+<g id="edge28" class="edge">
+<title>completezza_da&#45;&gt;completezza_1</title>
+<path fill="none" stroke="#64748b" stroke-width="1.25" d="M942,-153.08C942,-166.69 942,-203 942,-203"/>
+</g>
+<!-- segnali_da&#45;&gt;segnali_a -->
+<g id="edge31" class="edge">
+<title>segnali_da&#45;&gt;segnali_a</title>
+<path fill="none" stroke="#64748b" stroke-width="1.25" d="M585,-246.98C585,-231.85 585,-186.25 585,-162.59"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.25" points="587.63,-162.6 585,-155.1 582.38,-162.6 587.63,-162.6"/>
+</g>
+<!-- regole_da&#45;&gt;regole_a -->
+<g id="edge32" class="edge">
+<title>regole_da&#45;&gt;regole_a</title>
+<path fill="none" stroke="#64748b" stroke-width="1.25" d="M287.22,-95C311.17,-95 410.95,-95 448.57,-95"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.25" points="448.37,-97.63 455.87,-95 448.37,-92.38 448.37,-97.63"/>
+</g>
+<!-- rettifiche_da&#45;&gt;rettifiche_a -->
+<g id="edge33" class="edge">
+<title>rettifiche_da&#45;&gt;rettifiche_a</title>
+<path fill="none" stroke="#64748b" stroke-width="1.25" d="M882.78,-95C858.83,-95 759.05,-95 721.43,-95"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.25" points="721.63,-92.38 714.13,-95 721.63,-97.63 721.63,-92.38"/>
+</g>
+<!-- identita_1&#45;&gt;identita_2 -->
+<g id="edge2" class="edge">
+<title>identita_1&#45;&gt;identita_2</title>
+<path fill="none" stroke="#64748b" stroke-width="1.25" d="M214,-616C214,-616 956,-616 956,-616"/>
+</g>
+<!-- identita_2&#45;&gt;identita_a -->
+<g id="edge3" class="edge">
+<title>identita_2&#45;&gt;identita_a</title>
+<path fill="none" stroke="#64748b" stroke-width="1.25" d="M956,-616C956,-616 956,-605.47 956,-596.13"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.25" points="958.63,-596.41 956,-588.91 953.38,-596.41 958.63,-596.41"/>
+</g>
+<!-- revoca_1&#45;&gt;revoca_2 -->
+<g id="edge5" class="edge">
+<title>revoca_1&#45;&gt;revoca_2</title>
+<path fill="none" stroke="#64748b" stroke-width="1.25" stroke-dasharray="5,2" d="M1061,-662C1061,-662 109,-662 109,-662"/>
+</g>
+<!-- revoca_2&#45;&gt;revoca_a -->
+<g id="edge6" class="edge">
+<title>revoca_2&#45;&gt;revoca_a</title>
+<path fill="none" stroke="#64748b" stroke-width="1.25" stroke-dasharray="5,2" d="M109,-662C109,-662 109,-619.56 109,-596.5"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.25" points="111.63,-596.64 109,-589.14 106.38,-596.64 111.63,-596.64"/>
+</g>
+<!-- avvisi_1&#45;&gt;avvisi_a -->
+<g id="edge11" class="edge">
+<title>avvisi_1&#45;&gt;avvisi_a</title>
+<path fill="none" stroke="#64748b" stroke-width="1.25" d="M193,-330C193,-330 392.97,-330 448.72,-330"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.25" points="448.46,-332.63 455.96,-330 448.46,-327.38 448.46,-332.63"/>
+</g>
+<!-- destinatari_1&#45;&gt;destinatari_a -->
+<g id="edge13" class="edge">
+<title>destinatari_1&#45;&gt;destinatari_a</title>
+<path fill="none" stroke="#64748b" stroke-width="1.25" d="M129,-282C129,-282 129,-416.81 129,-461.67"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.25" points="126.38,-461.42 129,-468.92 131.63,-461.42 126.38,-461.42"/>
+</g>
+<!-- recapiti_1&#45;&gt;recapiti_2 -->
+<g id="edge16" class="edge">
+<title>recapiti_1&#45;&gt;recapiti_2</title>
+<path fill="none" stroke="#64748b" stroke-width="1.25" d="M832,-330C832,-330 832,-421 832,-421"/>
+</g>
+<!-- recapiti_2&#45;&gt;recapiti_3 -->
+<g id="edge17" class="edge">
+<title>recapiti_2&#45;&gt;recapiti_3</title>
+<path fill="none" stroke="#64748b" stroke-width="1.25" d="M832,-421C832,-421 942,-421 942,-421"/>
+</g>
+<!-- recapiti_3&#45;&gt;recapiti_a -->
+<g id="edge18" class="edge">
+<title>recapiti_3&#45;&gt;recapiti_a</title>
+<path fill="none" stroke="#64748b" stroke-width="1.25" d="M942,-421C942,-421 942,-445.43 942,-461.73"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.25" points="939.38,-461.53 942,-469.03 944.63,-461.53 939.38,-461.53"/>
+</g>
+<!-- operatori_1&#45;&gt;operatori_2 -->
+<g id="edge21" class="edge">
+<title>operatori_1&#45;&gt;operatori_2</title>
+<path fill="none" stroke="#64748b" stroke-width="1.25" d="M1065,-182C1065,-182 1132,-182 1132,-182"/>
+</g>
+<!-- operatori_2&#45;&gt;operatori_3 -->
+<g id="edge22" class="edge">
+<title>operatori_2&#45;&gt;operatori_3</title>
+<path fill="none" stroke="#64748b" stroke-width="1.25" d="M1132,-182C1132,-182 1132,-430 1132,-430"/>
+</g>
+<!-- operatori_3&#45;&gt;operatori_4 -->
+<g id="edge23" class="edge">
+<title>operatori_3&#45;&gt;operatori_4</title>
+<path fill="none" stroke="#64748b" stroke-width="1.25" d="M1132,-430C1132,-430 1085,-430 1085,-430"/>
+</g>
+<!-- operatori_4&#45;&gt;operatori_a -->
+<g id="edge24" class="edge">
+<title>operatori_4&#45;&gt;operatori_a</title>
+<path fill="none" stroke="#64748b" stroke-width="1.25" d="M1085,-430C1085,-430 1085,-448.19 1085,-461.69"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.25" points="1082.38,-461.69 1085,-469.19 1087.63,-461.69 1082.38,-461.69"/>
+</g>
+<!-- eventi_1&#45;&gt;eventi_2 -->
+<g id="edge26" class="edge">
+<title>eventi_1&#45;&gt;eventi_2</title>
+<path fill="none" stroke="#64748b" stroke-width="1.25" d="M160,-203C160,-203 516,-203 516,-203"/>
+</g>
+<!-- eventi_2&#45;&gt;eventi_a -->
+<g id="edge27" class="edge">
+<title>eventi_2&#45;&gt;eventi_a</title>
+<path fill="none" stroke="#64748b" stroke-width="1.25" d="M516,-203C516,-203 516,-223.15 516,-237.6"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.25" points="513.38,-237.36 516,-244.86 518.63,-237.36 513.38,-237.36"/>
+</g>
+<!-- completezza_1&#45;&gt;completezza_2 -->
+<g id="edge29" class="edge">
+<title>completezza_1&#45;&gt;completezza_2</title>
+<path fill="none" stroke="#64748b" stroke-width="1.25" d="M942,-203C942,-203 654,-203 654,-203"/>
+</g>
+<!-- completezza_2&#45;&gt;completezza_a -->
+<g id="edge30" class="edge">
+<title>completezza_2&#45;&gt;completezza_a</title>
+<path fill="none" stroke="#64748b" stroke-width="1.25" d="M654,-203C654,-203 654,-223.15 654,-237.6"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.25" points="651.38,-237.36 654,-244.86 656.63,-237.36 651.38,-237.36"/>
+</g>
+</g>
+</svg>

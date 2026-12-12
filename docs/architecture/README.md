@@ -2,52 +2,60 @@
 
 ## Componenti in esercizio
 
-La webapp Spring Boot serve le pagine Thymeleaf e le API HTTP. Utenze, Catalogo,
-Richieste, Comunicazioni, Monitoraggio e Registro operazioni condividono il processo
-e il database PostgreSQL. Il package `shared` raccoglie tipi e infrastruttura comuni.
-Le API Java definiscono i confini logici. Alcune operazioni condividono anche la
-transazione, per esempio la conferma di un accordo e il controllo dell'erogatore.
+Il [Compose principale](../../docker-compose.yml) avvia la webapp, il servizio
+di Rendicontazione, PostgreSQL e RabbitMQ. Browser e app accedono alla webapp,
+che gestisce sessioni, permessi, pagine Thymeleaf, API HTTP e aggiornamenti SSE.
+Le viste rappresentano la configurazione del **12 dicembre 2026**.
 
 | Componente | Attivazione | Collegamento e dati |
 | --- | --- | --- |
-| Webapp e PostgreSQL | [Compose principale](../../docker-compose.yml) | Browser → webapp via HTTP(S), webapp → PostgreSQL via JDBC. Flyway applica le migrazioni. |
+| Webapp | `picus-webapp` | Utenze, Catalogo, Richieste, Comunicazioni e Registro usano il database `picus`. Aggiornamenti segnala ai client quali dati rileggere. [Flussi SSE](../adr/ADR-011-aggiornamenti-sse.md) |
+| Rendicontazione | `PICUS_RENDICONTAZIONE_REMOTA=false` di default | Il modulo Monitoraggio serve le API localmente. Con `true` il gateway le inoltra a `picus-rendicontazione` via HTTP con JWT. Il servizio usa il database `rendicontazione`. [ADR-014](../adr/ADR-014-rendicontazione-servizio-separato.md) |
+| Dati ed eventi | `picus-db` e `picus-broker` | PostgreSQL 17 ospita i due database. Ogni applicazione aggiorna il proprio schema tramite Flyway. RabbitMQ inoltra eventi su account, schede, rettifiche e completamento dei trimestri. |
 | Oscuramento dati personali | Profilo Compose `oscuramento` e impostazione del Banco | La webapp chiama RizzoPII via HTTP sulla rete interna. Con la protezione attiva, un invio con descrizione riceve 503 se l'oscuratore è indisponibile. |
-| Stato dei servizi | [Compose Stato](../../docker-compose.stato.yml), avviabile anche da solo | Pagina e JSON via HTTP. Il servizio interroga gli endpoint di salute e, se configurato, SMTP. Conserva incidenti e storico nel proprio volume. |
+| Stato dei servizi | [Compose Stato](../../docker-compose.stato.yml), avviabile anche da solo | Interroga la webapp su `/actuator/health` e `/actuator/rendicontazione`, l’oscuratore via HTTP e la posta via SMTP se configurata. Conserva storico, incidenti e manutenzioni nel proprio volume. |
+| Osservabilità | Profilo Compose `osservabilita` | Il servizio di Rendicontazione può inviare tracce via OTLP/HTTP al collettore di `picus-osservabilita`. |
 | Posta | Server SMTP configurato, oppure [Mailpit per la demo](../../docker-compose.mailpit.yml) | La webapp consegna le email via SMTP. Per gli avvisi di Comunicazioni conserva coda ed esiti in PostgreSQL. |
 
-La voce **Rendicontazione** della [pagina di stato](../pagina-stato-servizi.md)
-interroga per impostazione predefinita lo stesso endpoint di salute della webapp.
-Il riepilogo trimestrale del Banco usa il modulo Monitoraggio. La
-[proposta gRPC](../adr/ADR-012-riepilogo-trimestrale-grpc.md) descrive un possibile
-rilascio successivo e i criteri per deciderlo.
+### Consultazione del trimestre da parte del Banco
+
+La configurazione del gateway stabilisce quale processo risponde a
+`GET /api/monitoraggio/trimestri/{anno}/{trimestre}`. Se il servizio remoto è irraggiungibile, il gateway
+restituisce 503. Il passaggio al percorso locale richiede il riallineamento dei
+dati con le scritture sospese. [Inoltro HTTP](../../src/main/java/it/unina/picus/rendicontazioneremota/web/InoltroController.java) · [Sonda di Rendicontazione](../../src/main/java/it/unina/picus/rendicontazioneremota/web/SondaRendicontazione.java)
+
+### Proprietà dei dati
 
 La [matrice di proprietà dei dati](proprieta-dati.md) elenca scrittori, lettori
-e dipendenze fra moduli. Sullo schema V65 verificato in PostgreSQL 17 ci sono
-37 tabelle applicative e 46 chiavi esterne. Di queste, 22 attraversano un confine
-di modulo.
+e dipendenze fra moduli. Il database PICUS a V85 ha 36 tabelle applicative
+e 46 chiavi esterne, 23 delle quali tra moduli. Il database Rendicontazione
+a V2 ha 7 tabelle. I riferimenti agli account sono identificativi logici.
 
 ## Diagrammi
 
 | Diagramma | Anteprima | Descrizione |
 | --- | --- | --- |
 | System Context | ![System Context](diagrams/system-context/PICUS-System-Context.svg) | Confini di PICUS e soggetti che interagiscono con il sistema. |
-| Flusso dell’architettura MVC | ![Flusso MVC](diagrams/architettura-mvc/PICUS-Architettura-MVC.svg) | Percorso di una richiesta dal browser alla pagina di risposta. |
+| Flusso dell’architettura MVC | ![Flusso MVC](diagrams/architettura-mvc/PICUS-Architettura-MVC.svg) | Dalla richiesta del browser o dell’app alla risposta HTML, alle API o al servizio di Rendicontazione. |
 | Module & Package View | ![Vista di moduli e package](diagrams/module-package-view/PICUS-Module-Package-View.svg) | Organizzazione dei moduli e dei package Java. |
-| Deployment & Container View | ![Vista di deployment](diagrams/deployment-container-view/PICUS-Deployment-Container-View.svg) | Webapp, database, profilo di oscuramento e servizio di stato opzionale. |
-| CC-01 · Struttura runtime | ![Struttura runtime](diagrams/C%26C/Diagramma-C%26C.png) | Collegamenti fra browser, webapp, database, servizio di stato, oscuratore, posta e geocodifica. |
+| Deployment & Container View | ![Vista di deployment](diagrams/deployment-container-view/PICUS-Deployment-Container-View.svg) | Container e volumi sullo stesso host, con entrambi i profili opzionali e il servizio di stato. |
+| CC-01 · Struttura runtime | ![Struttura runtime](diagrams/C%26C/Diagramma-C%26C.png) | Protocolli fra client, webapp, Rendicontazione, RabbitMQ, PostgreSQL, servizio di stato e servizi esterni. |
 | CC-02 · Ingresso web e accesso ai dati | ![Ingresso web e accesso ai dati](diagrams/C%26C/Monolite-C%26C.png) | Passaggio delle richieste dal web ai moduli e accesso a PostgreSQL. |
 | CC-03 · Collaborazioni tra componenti | ![Collaborazioni tra componenti](diagrams/C%26C/Collaborazioni-C%26C.png) | Collaborazioni dei moduli applicativi, inclusa la notifica al Banco al completamento delle schede trimestrali. |
+| Rendicontazione · Consultazione del trimestre | ![Consultazione del trimestre](diagrams/rendicontazione/PICUS-Consultazione-Trimestre.svg) | Percorso locale, inoltro via gateway e risposta al Banco in caso di guasto del servizio. |
 | Walking skeleton 1 · Accesso e invio | ![Accesso e invio](diagrams/walking-skeleton/01-accesso-invio/PICUS-Walking-Skeleton.png) | Accesso della OPT e invio di una richiesta. |
 | Walking skeleton 2 · Presa in carico e contatto | ![Presa in carico e contatto](diagrams/walking-skeleton/02-presa-in-carico/PICUS-Walking-Skeleton-2-Presa-in-carico.png) | Presa in carico, ricerca e contatto degli erogatori. |
 | Walking skeleton 3 · Risposta e assegnazione | ![Risposta e assegnazione](diagrams/walking-skeleton/03-assegnazione/PICUS-Walking-Skeleton-3-Assegnazione.png) | Risposta dell’erogatore e assegnazione della richiesta. |
 | Walking skeleton 4 · Conferma o rifiuto | ![Conferma o rifiuto](diagrams/walking-skeleton/04-esito/PICUS-Walking-Skeleton-4-Esito.png) | Conferma dell’appuntamento o rifiuto della richiesta. |
 | Stati della richiesta | ![Stati della richiesta](diagrams/stati-richiesta/PICUS-Stati-Richiesta.svg) | Stati della richiesta e passaggi da uno stato all’altro. |
-| Schema ER PostgreSQL | ![Schema ER](diagrams/schema-er/PICUS-Schema-ER.svg) | Tabelle dei sei moduli e chiavi esterne dopo le migrazioni fino a V65. |
+| Schema ER PostgreSQL | ![Schema ER](diagrams/schema-er/PICUS-Schema-ER.svg) | Tabelle e chiavi esterne del database PICUS a V85. |
 | Schema ER · Catalogo | ![Schema ER del catalogo](diagrams/schema-er/PICUS-Schema-ER-catalogo.svg) | Colonne e chiavi di comuni, adiacenze, misure e offerte delle OPT. |
 | Schema ER · Utenze | ![Schema ER delle utenze](diagrams/schema-er/PICUS-Schema-ER-utenze.svg) | Colonne e chiavi di account, profili, token e inviti. |
 | Schema ER · Richieste | ![Schema ER delle richieste](diagrams/schema-er/PICUS-Schema-ER-richieste.svg) | Colonne e chiavi delle richieste, dello storico dei cambi di stato, dei contatti di disponibilità e della coda degli annullamenti dopo la revoca. |
 | Schema ER · Comunicazioni | ![Schema ER delle comunicazioni](diagrams/schema-er/PICUS-Schema-ER-comunicazioni.svg) | Colonne e chiavi di comunicazioni, destinatari, allegati e avvisi operativi. |
-| Schema ER · Monitoraggio | ![Schema ER del monitoraggio](diagrams/schema-er/PICUS-Schema-ER-monitoraggio.svg) | Colonne e chiavi di schede, conteggi, categorie e configurazione. |
+| Schema ER · Monitoraggio locale | ![Schema ER del monitoraggio](diagrams/schema-er/PICUS-Schema-ER-monitoraggio.svg) | Schede trimestrali e finestre di rettifica nel database della webapp. |
+| Schema ER · Eventi | ![Schema ER degli eventi](diagrams/schema-er/PICUS-Schema-ER-eventi.svg) | Eventi in uscita e messaggi ricevuti dalla webapp. |
+| Schema ER · Rendicontazione | ![Schema ER della Rendicontazione](diagrams/schema-er/PICUS-Schema-ER-rendicontazione.svg) | Database del servizio a V2, con schede, compilatori, stato del trimestre e scambio di eventi. |
 | Schema ER · Registro | ![Schema ER del registro](diagrams/schema-er/PICUS-Schema-ER-registro.svg) | Account, ruolo, istante ed esito del comando registrato. |
 
 ### Aggiornare le anteprime SVG

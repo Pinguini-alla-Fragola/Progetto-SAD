@@ -9,13 +9,13 @@ import java.util.Optional;
 
 /**
  * Contenuti del menu Aiuto (#422), nell'ordine del menu. Ognuno ha un indirizzo stabile sotto {@code /aiuto/} e un
- * template omonimo in {@code templates/aiuto/}. Un contenuto pubblicato ha versione e data, mostrate dal menu e dalla
- * pagina; uno ancora da approvare non le ha: il menu lo indica «In arrivo» senza collegamento e il suo indirizzo
- * risponde 404. Per pubblicare una versione nuova si aggiornano insieme il testo del template, versione e data.
+ * template omonimo in {@code templates/aiuto/}. Un contenuto pubblicato ha la data dell'ultimo aggiornamento,
+ * mostrata dalla pagina; uno ancora da approvare non la ha: il menu lo indica «In arrivo» senza collegamento e il suo
+ * indirizzo risponde 404. Quando cambia il testo del template si aggiorna anche la data.
  */
 enum ContenutoAiuto {
 
-    MANUALE("manuale", "Manuale d’uso", new Pubblicazione("1.2", LocalDate.of(2026, 12, 7))),
+    MANUALE("manuale", "Manuale d’uso", new Pubblicazione(LocalDate.of(2026, 12, 7))),
     COOKIE_POLICY("cookie-policy", "Cookie policy"),
     PRIVACY_POLICY("privacy-policy", "Privacy policy");
 
@@ -54,17 +54,16 @@ enum ContenutoAiuto {
 
     private VoceAiuto voce() {
         return pubblicazione == null
-                ? new VoceAiuto(titolo, false, "", "")
-                : new VoceAiuto(titolo, true, "/aiuto/" + nome, pubblicazione.versione());
+                ? new VoceAiuto(titolo, false, "")
+                : new VoceAiuto(titolo, true, "/aiuto/" + nome);
     }
 
     /**
-     * Versione pubblicata di un contenuto.
+     * Pubblicazione di un contenuto.
      *
-     * @param versione numero di versione mostrato al lettore, per esempio {@code 1.0}
-     * @param data giorno da cui vale la versione
+     * @param data giorno dell'ultimo aggiornamento del testo
      */
-    record Pubblicazione(String versione, LocalDate data) {
+    record Pubblicazione(LocalDate data) {
 
         private static final DateTimeFormatter DATA_ESTESA = DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.ITALIAN);
 
@@ -75,11 +74,11 @@ enum ContenutoAiuto {
     }
 
     /**
-     * Contenuto da mostrare: titolo, template e versione.
+     * Contenuto da mostrare: titolo, template e data dell'ultimo aggiornamento.
      *
      * @param titolo titolo della pagina
      * @param vista nome del template
-     * @param pubblicazione versione e data
+     * @param pubblicazione data dell'ultimo aggiornamento
      */
     record PaginaAiuto(String titolo, String vista, Pubblicazione pubblicazione) {}
 
@@ -89,7 +88,6 @@ enum ContenutoAiuto {
      * @param titolo nome della voce
      * @param pubblicata {@code true} se il contenuto ha una pagina; altrimenti il menu mostra «In arrivo»
      * @param indirizzo pagina del contenuto, vuoto se non è pubblicato
-     * @param versione versione pubblicata, vuota se non è pubblicato
      */
-    record VoceAiuto(String titolo, boolean pubblicata, String indirizzo, String versione) {}
+    record VoceAiuto(String titolo, boolean pubblicata, String indirizzo) {}
 }

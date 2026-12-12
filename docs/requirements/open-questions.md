@@ -44,25 +44,26 @@ La scheda trimestrale personale riguarda gli operatori del Banco, inclusi
 gli esterni pagati dal Banco. Il tracciato vigente raccoglie conteggi, ore
 e costo orario lordo, senza firma. Le categorie possono sovrapporsi. Il Banco
 abilita le correzioni e può fissarne la scadenza. La correzione sostituisce
-il valore precedente nel riepilogo. La mappatura del nuovo campione, compresa
-la firma che appare su quel modello, è in discussione nella #363.
-[Decisione #41](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/41#issuecomment-7039387094) · [Punti aperti sul tracciato](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/363)
+il valore precedente nel riepilogo. La migrazione V71 introduce la scheda del committente per operatori e OPT.
+[Regole di compilazione](regole-funzionali.md#comunicazioni-e-monitoraggio)
+[Decisione #41](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/41#issuecomment-7039387094) · [Tracciato](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/363)
 
 ## Q-07 Qualità e dimensionamento
 
 Il team ha definito carichi e soglie per gli
 [scenari di qualità](../quality-scenarios/README.md). Il PO deve ancora
 confermare che rappresentino i picchi di utilizzo, le priorità di ripristino
-e i tempi accettabili per il Banco. Le misure sulla versione corrente e le
+e i tempi accettabili per il Banco. Le misure sul monolite del 7 dicembre e le
 condizioni di prova sono raccolte nelle
 [evidenze di collaudo](../quality-scenarios/verifiche-architettura.md).
 
 ## Q-08 Ricezione delle comunicazioni
 
 Il Banco può scrivere a tutte le OPT, a tutti gli operatori o a un gruppo di
-destinatari. Il team ha scelto una conferma esplicita di ricezione e mostra
-al Banco data e ora della prima conferma. Restano da definire i limiti degli
+destinatari. Il Banco sceglie la conferma all’apertura o con il pulsante e vede
+quando è arrivata la prima conferma. Restano da definire i limiti degli
 allegati e la composizione dei gruppi.
+[ADR-005](../adr/ADR-005-destinatari-e-riscontri-comunicazioni.md) ·
 [#21](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/21) · [#55](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/55)
 
 ## Q-09 Negoziazione dell’appuntamento
@@ -100,8 +101,7 @@ scheda personale con il proprio account Operatore.
 ## Q-13 Dati quantitativi OPT
 
 Le OPT includono nei conteggi trimestrali le attività dei propri professionisti
-esterni. L'attribuzione fra più OPT è fuori perimetro. Lo zero dichiarato resta
-distinto da una voce mancante. Il Banco può aprire una finestra di correzione.
+esterni. L'attribuzione fra più OPT è fuori perimetro. Ogni numero è obbligatorio, anche quando vale zero. Il Banco può aprire una finestra di correzione.
 L'eventuale identificazione dei professionisti è un quesito distinto.
 [Decisione #41](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/41#issuecomment-7039387094) · [Quesito #185](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/185)
 
@@ -154,11 +154,27 @@ stesso modo i contatti rimasti aperti.
 ## Q-20 Catalogo ritirato e attività pregresse
 
 Il ritiro di un’offerta o la disattivazione di una misura lascia intatti i
-riferimenti già registrati. Resta da stabilire come proseguire le pratiche
-aperte e come rendicontare l’attività già svolta.
+riferimenti già registrati. Deciso il 10 dicembre 2026: le pratiche già aperte
+su una misura poi disattivata proseguono, e il Banco può ancora cercare e
+contattare gli erogatori abilitati. Resta da stabilire come rendicontare
+l’attività già svolta.
 
 ## Q-21 Titolarità dell’account del Banco
 
 Il Banco usa un solo account per il coordinamento e le funzioni del Banco,
 gestito in autonomia dai suoi dipendenti. Nel registro l'attore è l'account
 con cui è stato eseguito il comando. [Decisione #84](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/84#issuecomment-7039391635)
+
+## Q-22 Ciclo di vita da confermare
+
+Il codice segue già queste regole, che né l’[ADR-002](../adr/ADR-002-ciclo-di-vita-richiesta.md) né le
+[regole funzionali](regole-funzionali.md) dichiarano. Il team deve confermarle o chiedere un cambiamento, che diventa
+un intervento separato.
+
+- L’erogatore assegnato conserva consultazione e annullamento anche quando la pratica è Rifiutata.
+- Il rifiuto durante la trattativa non avvisa l’erogatore assegnato.
+- L’assegnazione non manda un avviso dedicato all’erogatore.
+- Una Confermata resta annullabile anche dopo la data dell’appuntamento.
+- Alla chiusura le proposte di appuntamento ancora aperte non vengono segnate come superate.
+- Nessuna regola per le pratiche aperte di una OPT titolare revocata (vedi [Q-18](#q-18-subentro-nelle-pratiche-dopo-revoca)).
+- Lo storico delle transizioni registra stato e istante, non il comando che le ha causate.

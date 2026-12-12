@@ -4,7 +4,9 @@ Questa cartella raccoglie i materiali di analisi e progettazione di PICUS
 e la documentazione delle review delle iterazioni.
 
 Il [documento di progetto in PDF](Documentazione_SAD_2026.pdf),
-versione 0.13, è stato aggiornato il **7 dicembre 2026**.
+versione 0.13, descrive la situazione del **7 dicembre 2026**. Le
+[viste di architettura del 12 dicembre](architecture/README.md#diagrammi)
+includono il servizio di Rendicontazione e i due database.
 
 - [Requisiti e modelli di analisi](requirements/README.md)
 - [Scenari di qualità](quality-scenarios/README.md)
@@ -17,3 +19,4 @@ versione 0.13, è stato aggiornato il **7 dicembre 2026**.
 - [Convenzioni per le migrazioni del database](convenzioni-migrazioni.md)
 - [Pagina pubblica sullo stato dei servizi](pagina-stato-servizi.md)
 - [Collaudo delle passkey](collaudo-passkey.md)
+- [App desktop e mobile](app-desktop-e-mobile.md)

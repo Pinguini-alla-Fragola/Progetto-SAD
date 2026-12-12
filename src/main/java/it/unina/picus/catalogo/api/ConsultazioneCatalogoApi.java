@@ -4,7 +4,6 @@ import it.unina.picus.catalogo.api.CatalogoApi.Comune;
 import it.unina.picus.catalogo.api.CatalogoApi.Misura;
 
 import java.util.Collection;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -19,8 +18,8 @@ public interface ConsultazioneCatalogoApi {
     List<Misura> elencoMisureAttive();
 
     /**
-     * Risolve il riferimento di richieste, dichiarazioni di offerta e conteggi già registrati,
-     * anche quando la misura non è più attiva.
+     * Risolve il riferimento di richieste e dichiarazioni di offerta già registrate, anche quando la misura non è
+     * più attiva.
      * @param misuraId identificativo stabile della misura
      * @return misura trovata, oppure vuoto
      */
@@ -60,28 +59,12 @@ public interface ConsultazioneCatalogoApi {
      * @param misuraIds identificativi da risolvere; i duplicati sono ignorati
      * @return misure trovate indicizzate per identificativo; gli identificativi sconosciuti sono assenti
      */
-    default Map<Long, Misura> cercaMisure(Collection<Long> misuraIds) {
-        Map<Long, Misura> trovate = new LinkedHashMap<>();
-        for (Long id : misuraIds) {
-            if (id != null && !trovate.containsKey(id)) {
-                cercaMisura(id).ifPresent(misura -> trovate.put(id, misura));
-            }
-        }
-        return trovate;
-    }
+    Map<Long, Misura> cercaMisure(Collection<Long> misuraIds);
 
     /**
      * Risolve in blocco più codici di comune con le stesse regole di {@link #cercaComune(String)}.
      * @param codici codici da risolvere; i duplicati sono ignorati
      * @return comuni trovati indicizzati per il codice richiesto; i codici sconosciuti sono assenti
      */
-    default Map<String, Comune> cercaComuni(Collection<String> codici) {
-        Map<String, Comune> trovati = new LinkedHashMap<>();
-        for (String codice : codici) {
-            if (codice != null && !trovati.containsKey(codice)) {
-                cercaComune(codice).ifPresent(comune -> trovati.put(codice, comune));
-            }
-        }
-        return trovati;
-    }
+    Map<String, Comune> cercaComuni(Collection<String> codici);
 }

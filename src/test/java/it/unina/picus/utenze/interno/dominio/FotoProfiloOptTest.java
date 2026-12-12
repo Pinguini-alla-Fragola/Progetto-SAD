@@ -7,19 +7,33 @@ import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
+import java.util.stream.Stream;
 
 import javax.imageio.ImageIO;
 
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
-import it.unina.picus.utenze.api.SedeOptNonValidaException;
-import it.unina.picus.utenze.api.SediOptApi.FotoOpt;
+import it.unina.picus.utenze.interno.applicazione.SediOptApi.FotoOpt;
 
+@Tag("unit")
 @DisplayName("Foto profilo dell'OPT: controllo e ricodifica")
 class FotoProfiloOptTest {
 
+    /** Lato di un'immagine più piccola del quadrato salvato. */
+    private static final int LATO_PICCOLO = 80;
+    private static final int ALTEZZA_PICCOLA = 120;
+    /** Un PNG tagliato a metà dell'intestazione. */
+    private static final int BYTE_DEL_FILE_ROVINATO = 40;
+
     @Test
+    @DisplayName("Due foto con lo stesso tipo e gli stessi byte sono uguali, interne e pubbliche")
     void fotoConGliStessiByteHannoLoStessoValore() {
         var foto = new FotoProfiloOpt.Foto("image/png", new byte[] {1, 2});
         var copia = new FotoProfiloOpt.Foto("image/png", new byte[] {1, 2});
@@ -39,35 +53,46 @@ class FotoProfiloOptTest {
 
         assertThat(foto.tipoMime()).isEqualTo("image/jpeg");
         BufferedImage letta = ImageIO.read(new ByteArrayInputStream(foto.contenuto()));
-        assertThat(letta.getWidth()).isEqualTo(FotoProfiloOpt.LATO);
-        assertThat(letta.getHeight()).isEqualTo(FotoProfiloOpt.LATO);
+        assertThat(letta).extracting(BufferedImage::getWidth, BufferedImage::getHeight)
+                .containsExactly(FotoProfiloOpt.LATO, FotoProfiloOpt.LATO);
     }
 
     @Test
     @DisplayName("Un PNG con trasparenza resta PNG; un'immagine piccola non si ingrandisce")
     void pngTrasparentePiccolo() throws IOException {
-        var foto = FotoProfiloOpt.normalizza(immagine(80, 120, true, "png"));
+        var foto = FotoProfiloOpt.normalizza(immagine(LATO_PICCOLO, ALTEZZA_PICCOLA, true, "png"));
 
         assertThat(foto.tipoMime()).isEqualTo("image/png");
         BufferedImage letta = ImageIO.read(new ByteArrayInputStream(foto.contenuto()));
-        assertThat(letta.getWidth()).isEqualTo(80);
-        assertThat(letta.getColorModel().hasAlpha()).isTrue();
+        assertThat(letta.getWidth()).as("larghezza originale, senza ingrandire").isEqualTo(LATO_PICCOLO);
+        assertThat(letta.getColorModel().hasAlpha()).as("trasparenza conservata").isTrue();
+    }
+
+    @ParameterizedTest(name = "{1}")
+    @MethodSource("fileRifiutati")
+    @DisplayName("File vuoti, troppo grandi o di altro tipo sono rifiutati sul campo foto, con il motivo")
+    void fileRifiutati(byte[] contenuto, String messaggio) {
+        assertThatThrownBy(() -> FotoProfiloOpt.normalizza(contenuto))
+                .isInstanceOfSatisfying(SedeOptNonValidaException.class,
+                        e -> assertThat(e.campo()).isEqualTo(FotoProfiloOpt.CAMPO))
+                .hasMessage(messaggio);
+    }
+
+    static Stream<Arguments> fileRifiutati() {
+        return Stream.of(
+                Arguments.of(new byte[0], "Scegli un'immagine"),
+                Arguments.of(new byte[FotoProfiloOpt.MASSIMO_BYTE + 1], "L'immagine supera i 2 MB"),
+                Arguments.of("GIF89a".getBytes(StandardCharsets.US_ASCII), "Usa un'immagine PNG o JPEG"));
     }
 
     @Test
-    @DisplayName("File vuoti, troppo grandi, di altro tipo o rovinati sono rifiutati sul campo foto")
-    void fileRifiutati() throws IOException {
-        assertThatThrownBy(() -> FotoProfiloOpt.normalizza(new byte[0]))
-                .isInstanceOf(SedeOptNonValidaException.class).hasMessage("Scegli un'immagine");
-        assertThatThrownBy(() -> FotoProfiloOpt.normalizza(new byte[FotoProfiloOpt.MASSIMO_BYTE + 1]))
-                .hasMessage("L'immagine supera i 2 MB");
-        assertThatThrownBy(() -> FotoProfiloOpt.normalizza("GIF89a".getBytes()))
-                .hasMessage("Usa un'immagine PNG o JPEG");
-        byte[] png = immagine(50, 50, false, "png");
-        byte[] rovinato = java.util.Arrays.copyOf(png, 40);
+    @DisplayName("Un file rovinato è rifiutato sul campo foto")
+    void fileRovinato() throws IOException {
+        byte[] rovinato = Arrays.copyOf(immagine(50, 50, false, "png"), BYTE_DEL_FILE_ROVINATO);
+
         assertThatThrownBy(() -> FotoProfiloOpt.normalizza(rovinato))
-                .isInstanceOf(SedeOptNonValidaException.class)
-                .satisfies(e -> assertThat(((SedeOptNonValidaException) e).campo()).isEqualTo(FotoProfiloOpt.CAMPO));
+                .isInstanceOfSatisfying(SedeOptNonValidaException.class,
+                        e -> assertThat(e.campo()).isEqualTo(FotoProfiloOpt.CAMPO));
     }
 
     @Test
@@ -81,11 +106,14 @@ class FotoProfiloOptTest {
         assertThatThrownBy(() -> FotoProfiloOpt.normalizza(png)).isInstanceOf(SedeOptNonValidaException.class);
     }
 
-    private static byte[] immagine(int larghezza, int altezza, boolean trasparente, String formato) throws IOException {
-        var immagine = new BufferedImage(larghezza, altezza, trasparente ? BufferedImage.TYPE_INT_ARGB : BufferedImage.TYPE_INT_RGB);
+    private static byte[] immagine(int larghezza, int altezza, boolean trasparente, String formato)
+            throws IOException {
+        var immagine = new BufferedImage(larghezza, altezza,
+                trasparente ? BufferedImage.TYPE_INT_ARGB : BufferedImage.TYPE_INT_RGB);
         for (int x = 0; x < larghezza; x++) {
             for (int y = 0; y < altezza; y++) {
-                immagine.setRGB(x, y, (trasparente && x < 5 ? 0x00 : 0xFF) << 24 | (x * 7 % 255) << 16 | (y * 3 % 255) << 8);
+                int alfa = trasparente && x < 5 ? 0x00 : 0xFF;
+                immagine.setRGB(x, y, alfa << 24 | (x * 7 % 255) << 16 | (y * 3 % 255) << 8);
             }
         }
         var uscita = new ByteArrayOutputStream();

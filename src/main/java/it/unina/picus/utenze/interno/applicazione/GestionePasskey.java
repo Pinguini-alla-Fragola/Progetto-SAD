@@ -7,8 +7,8 @@ import java.util.UUID;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 
 /**
- * Passkey di un account autenticato: elenco, registrazione e rimozione. Registrare e rimuovere richiedono la
- * password dell'account, verificata a ogni richiesta.
+ * Passkey di un account autenticato: elenco, registrazione, nome e rimozione. Registrare e rimuovere richiedono la
+ * password dell'account, verificata a ogni richiesta; cambiare nome no, perché non cambia chi può entrare.
  */
 public interface GestionePasskey {
 
@@ -28,9 +28,9 @@ public interface GestionePasskey {
      *
      * @param identita identità ricavata dal server
      * @param password password dell'account
-     * @param etichetta nome da dare alla passkey, facoltativo
+     * @param etichetta nome da dare alla passkey, obbligatorio
      * @return sfida da conservare nella sessione; al browser vanno le sue opzioni
-     * @throws PasskeyException se la password non è corretta, il nome non è ammesso o il limite è raggiunto
+     * @throws PasskeyException se il nome manca o non è ammesso, la password non è corretta o il limite è raggiunto
      */
     SfidaPasskey avviaRegistrazione(IdentitaAutenticata identita, String password, String etichetta);
 
@@ -44,6 +44,17 @@ public interface GestionePasskey {
      * @throws PasskeyException se la sfida non è valida o la risposta non supera la verifica
      */
     PasskeyRegistrata concludiRegistrazione(IdentitaAutenticata identita, SfidaPasskey sfida, String risposta);
+
+    /**
+     * Cambia il nome di una passkey dell'account.
+     *
+     * @param identita identità ricavata dal server
+     * @param passkeyId passkey da rinominare
+     * @param etichetta nuovo nome, obbligatorio
+     * @return la passkey con il nuovo nome
+     * @throws PasskeyException se il nome manca o non è ammesso, o la passkey non è dell'account
+     */
+    PasskeyRegistrata rinomina(IdentitaAutenticata identita, UUID passkeyId, String etichetta);
 
     /**
      * Rimuove una passkey dell'account dopo aver verificato la password. Le sessioni aperte restano valide solo

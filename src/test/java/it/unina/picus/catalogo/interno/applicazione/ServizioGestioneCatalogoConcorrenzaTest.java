@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.UUID;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CountDownLatch;
@@ -30,12 +29,14 @@ import org.springframework.transaction.support.TransactionTemplate;
 import it.unina.picus.catalogo.api.CatalogoApi.DatiMisura;
 import it.unina.picus.catalogo.api.CatalogoApi.Misura;
 import it.unina.picus.catalogo.interno.dominio.CodiceMisuraDuplicatoException;
+import it.unina.picus.catalogo.interno.dominio.MisuraNonOffribileException;
 import it.unina.picus.richieste.api.ConflittoRichiestaException;
 import it.unina.picus.richieste.api.DatiRichiestaNonValidiException;
 import it.unina.picus.richieste.api.InvioRichiesteApi;
 import it.unina.picus.richieste.api.RichiesteApi.DatiInvio;
 import it.unina.picus.richieste.api.RichiesteApi.RichiestaSintesi;
 import it.unina.picus.richieste.api.RichiesteApi.TipoDestinatario;
+import it.unina.picus.shared.AttesaLock;
 import it.unina.picus.shared.DatiSintetici;
 import it.unina.picus.shared.IntegrazionePostgresql;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
@@ -49,8 +50,8 @@ import it.unina.picus.utenze.api.RuoloUtente;
  * aspetta di vederlo <b>in coda dietro al processo PostgreSQL del primo</b>
  * ({@code pg_blocking_pids}), controllando anche su quale istruzione è fermo. Solo a quel punto la
  * prima transazione viene confermata (o annullata) e si verificano l'esito di entrambi e le righe
- * salvate. Se il secondo comando non risulta in coda entro 10 secondi il test fallisce: con comandi di
- * fatto seriali le asserzioni passerebbero senza aver provato il lock.</p>
+ * salvate. Se il secondo comando non risulta in coda entro il tempo di {@link AttesaLock} il test
+ * fallisce: con comandi di fatto seriali le asserzioni passerebbero senza aver provato il lock.</p>
  *
  * <p>Per l'invio con {@code Idempotency-Key} sono provati i tre rami di
  * {@link InvioRichiesteApi#invia} che recuperano un invio concorrente: l'inserimento che trova la
@@ -418,32 +419,13 @@ class ServizioGestioneCatalogoConcorrenzaTest {
                             + " secondi" + causa(futuroPrimo));
                 }
                 futuroSecondo = pool.submit(() -> esitoDi(secondo));
-                attendiInCoda(processoDelPrimo.get(), attesa);
+                AttesaLock.attendiIstruzioneInCoda(jdbc, processoDelPrimo.get(), attesa.descrizione(),
+                        attesa.istruzione());
             } finally {
                 rilascia.countDown();
             }
             return new Contesa<>(futuroPrimo.get(30, TimeUnit.SECONDS), futuroSecondo.get(30, TimeUnit.SECONDS));
         }
-    }
-
-    /**
-     * Aspetta che un processo sia bloccato da quello del primo comando su un'istruzione che soddisfa
-     * l'attesa indicata; fallisce dopo {@value #ATTESA_SECONDI} secondi elencando le istruzioni in coda.
-     */
-    private void attendiInCoda(int processoBloccante, Attesa attesa) throws InterruptedException {
-        long limite = System.nanoTime() + TimeUnit.SECONDS.toNanos(ATTESA_SECONDI);
-        List<String> inCoda = List.of();
-        while (System.nanoTime() < limite) {
-            inCoda = jdbc.queryForList("""
-                    select query from pg_stat_activity where ? = any(pg_blocking_pids(pid))
-                    """, String.class, processoBloccante);
-            if (inCoda.stream().map(q -> q.toLowerCase(Locale.ROOT)).anyMatch(attesa.istruzione())) {
-                return;
-            }
-            Thread.sleep(20);
-        }
-        throw new AssertionError("Il secondo comando non risulta in coda (" + attesa.descrizione()
-                + ") dietro al processo " + processoBloccante + "; istruzioni in coda: " + inCoda);
     }
 
     /** Istruzione SQL su cui il secondo comando deve fermarsi, con la descrizione per il messaggio d'errore. */

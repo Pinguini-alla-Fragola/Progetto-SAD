@@ -111,7 +111,7 @@ class RichiesteControllerTest {
                     .andExpect(jsonPath("$.stato").value("CREATA"))
                     .andExpect(jsonPath("$.misuraId").value(m01))
                     .andExpect(jsonPath("$.nomeMisura").value("Accoglienza e ascolto"))
-                    .andExpect(jsonPath("$.inviataIl").exists())
+                    .andExpect(jsonPath("$.inviataIl").isString())
                     .andReturn().getResponse().getContentAsString();
             UUID id = UUID.fromString(JsonPath.read(corpo, "$.id"));
             Instant dopo = Instant.now().plusMillis(1);
@@ -357,7 +357,7 @@ class RichiesteControllerTest {
             invia(titolare, modello.replace("{m01}", Long.toString(m01)))
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.codice").value("BAD_REQUEST"))
-                    .andExpect(jsonPath("$.campi." + campo).exists());
+                    .andExpect(jsonPath("$.campi." + campo).isString());
 
             assertThat(conta("select count(*) from richieste")).isZero();
         }
@@ -369,7 +369,7 @@ class RichiesteControllerTest {
 
             invia(titolare, corpoInvio(m01, "PERSONA", "napoli", null))
                     .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.campi.misuraId").exists());
+                    .andExpect(jsonPath("$.campi.misuraId").isString());
 
             assertThat(conta("select count(*) from richieste")).isZero();
         }
@@ -453,7 +453,7 @@ class RichiesteControllerTest {
 
             String risposta = invia(titolare, JSON.writeValueAsString(corpo))
                     .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.campi.richiesta").exists())
+                    .andExpect(jsonPath("$.campi.richiesta").isString())
                     .andReturn().getResponse().getContentAsString();
 
             assertThat(conta("select count(*) from richieste")).isZero();
@@ -595,7 +595,7 @@ class RichiesteControllerTest {
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.richiesta.stato").value("CONFERMATA"))
                     .andExpect(jsonPath("$.erogatoreAssegnatoId").value(operatore.toString()))
-                    .andExpect(jsonPath("$.accordo.dataOra").exists())
+                    .andExpect(jsonPath("$.accordo.dataOra").value(appuntamento.toString()))
                     .andExpect(jsonPath("$.accordo.luogo").value("Sede di esempio"))
                     .andExpect(jsonPath("$.accordo.nomeReferente").value("Nome"))
                     .andExpect(jsonPath("$.accordo.cognomeReferente").value("Cognome"))
@@ -619,7 +619,7 @@ class RichiesteControllerTest {
             mvc.perform(get("/api/richieste/{id}", id).with(come(titolare, OPT)))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.richiesta.stato").value("CONFERMATA"))
-                    .andExpect(jsonPath("$.accordo.dataOra").exists())
+                    .andExpect(jsonPath("$.accordo.dataOra").value("2026-12-03T09:30:00Z"))
                     .andExpect(jsonPath("$.accordo.link").value("https://meet.example.org/accordo"))
                     .andExpect(jsonPath("$.accordo.luogo").doesNotExist());
         }

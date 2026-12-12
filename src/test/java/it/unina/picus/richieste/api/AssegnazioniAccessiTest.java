@@ -1,8 +1,7 @@
 package it.unina.picus.richieste.api;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import java.util.UUID;
 
 import org.junit.jupiter.api.DisplayName;
@@ -35,13 +34,14 @@ class AssegnazioniAccessiTest extends AccessiBlackBoxTest {
         Account assegnato = scenario.erogatore(tipo);
         UUID id = scenario.richiestaConfermata(titolare, assegnato);
 
-        RichiestaDettaglio dettaglio = scenario.invio().consultaRichiesta(assegnato.identita(), id);
+        RichiestaDettaglio dettaglio = scenario.consultazione().consultaRichiesta(assegnato.identita(), id);
 
-        assertEquals(StatoRichiesta.CONFERMATA, dettaglio.richiesta().stato());
-        assertEquals(assegnato.id(), dettaglio.erogatoreAssegnatoId());
-        assertEquals(ScenarioAccessi.ACCORDO, dettaglio.accordo(), "l'assegnatario vede i dettagli dell'accordo");
-        assertNull(dettaglio.titolareId(), "il titolare è visibile solo a titolare e Banco");
-        assertNull(dettaglio.description(), "la descrizione è riservata a titolare e Banco");
+        assertThat(dettaglio.richiesta().stato()).isEqualTo(StatoRichiesta.CONFERMATA);
+        assertThat(dettaglio.erogatoreAssegnatoId()).isEqualTo(assegnato.id());
+        assertThat(dettaglio.accordo())
+                .as("l'assegnatario vede i dettagli dell'accordo").isEqualTo(ScenarioAccessi.ACCORDO);
+        assertThat(dettaglio.titolareId()).as("il titolare è visibile solo a titolare e Banco").isNull();
+        assertThat(dettaglio.description()).as("la descrizione è riservata a titolare e Banco").isNull();
     }
 
     @ParameterizedTest(name = "CA-03 · {0} assegnato non accede ad assegnazioni estranee")
@@ -54,7 +54,7 @@ class AssegnazioniAccessiTest extends AccessiBlackBoxTest {
         UUID estranea = scenario.richiestaConfermata(titolare, collega);
 
         assertNegatoSenzaModifiche(estranea,
-                () -> scenario.invio().consultaRichiesta(assegnato.identita(), estranea));
+                () -> scenario.consultazione().consultaRichiesta(assegnato.identita(), estranea));
     }
 
     @ParameterizedTest(name = "CA-03 · {0} assegnato non accede alle altre pratiche della OPT richiedente")
@@ -67,7 +67,7 @@ class AssegnazioniAccessiTest extends AccessiBlackBoxTest {
         UUID altraPresaInCarico = scenario.richiestaPresaInCarico(titolare);
 
         for (UUID altra : new UUID[] {altraCreata, altraPresaInCarico}) {
-            assertNegatoSenzaModifiche(altra, () -> scenario.invio().consultaRichiesta(assegnato.identita(), altra));
+            assertNegatoSenzaModifiche(altra, () -> scenario.consultazione().consultaRichiesta(assegnato.identita(), altra));
         }
     }
 
@@ -81,8 +81,8 @@ class AssegnazioniAccessiTest extends AccessiBlackBoxTest {
         assertNegatoSenzaModifiche(id, () -> scenario.coordinamento()
                 .confermaAccordo(assegnato.identita(), id, ScenarioAccessi.ACCORDO));
         RichiestaDettaglio dopo = scenario.istantanea(id);
-        assertEquals(StatoRichiesta.IN_PROGRAMMAZIONE, dopo.richiesta().stato());
-        assertNull(dopo.accordo());
+        assertThat(dopo.richiesta().stato()).isEqualTo(StatoRichiesta.IN_PROGRAMMAZIONE);
+        assertThat(dopo.accordo()).isNull();
     }
 
     @ParameterizedTest(name = "CA-06 · né la OPT titolare né un operatore {0} estraneo confermano l'accordo")
@@ -117,7 +117,7 @@ class AssegnazioniAccessiTest extends AccessiBlackBoxTest {
         RichiestaDettaglio confermata = scenario.coordinamento()
                 .confermaAccordo(scenario.banco().identita(), id, ScenarioAccessi.ACCORDO);
 
-        assertEquals(StatoRichiesta.CONFERMATA, confermata.richiesta().stato());
-        assertEquals(ScenarioAccessi.ACCORDO, confermata.accordo());
+        assertThat(confermata.richiesta().stato()).isEqualTo(StatoRichiesta.CONFERMATA);
+        assertThat(confermata.accordo()).isEqualTo(ScenarioAccessi.ACCORDO);
     }
 }

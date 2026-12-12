@@ -3,11 +3,10 @@ package it.unina.picus.utenze.web;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 
-import java.util.ArrayList;
+import java.net.URI;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import org.junit.jupiter.api.DisplayName;
@@ -33,21 +32,20 @@ import org.thymeleaf.web.servlet.JakartaServletWebApplication;
 import it.unina.picus.utenze.api.RiferimentiCatalogo;
 import it.unina.picus.utenze.api.UtenzeApi;
 import it.unina.picus.utenze.interno.applicazione.AmministrazioneUtenze;
-import it.unina.picus.utenze.interno.applicazione.ElencoAccountBanco;
+import it.unina.picus.utenze.interno.applicazione.ProfiliOperatore;
 
 /**
- * #300, primo criterio, lato PICUS: il link «Stato servizi» della pagina di accesso porta alla pagina di stato
+ * #300, primo criterio, lato PICUS: il link «Stato dei servizi» della pagina di accesso porta alla pagina di stato
  * configurata con {@code PICUS_STATO_URL} (#298) e, senza un indirizzo valido, a {@code /stato/} dello stesso host,
  * che il reverse proxy instrada al servizio di stato. Si verificano i tre passaggi senza database: la configurazione,
  * il controller e il template.
  */
 @Tag("unit")
-@DisplayName("#300 · Link «Stato servizi» della pagina di accesso")
+@DisplayName("#300 · Link «Stato dei servizi» della pagina di accesso")
 class LinkStatoServiziTest {
     private static final String PAGINA_LOCALE = "/stato/";
     private static final String STATO_PUBBLICO = "https://stato.example.org/stato/";
-    private static final Pattern LINK = Pattern.compile("<a\\b[^>]*\\bhref=\"([^\"]*)\"[^>]*>(?:(?!</a>).)*Stato servizi",
-        Pattern.DOTALL);
+    private static final Pattern LINK = Pattern.compile("<a\\b[^>]*\\bhref=\"([^\"]*)\"[^>]*\\bdata-stato-servizi\\b");
 
     private static LinkStatoServizi configura(String valore) {
         return new ConfigurazioneStatoServizi().linkStatoServizi(valore);
@@ -58,12 +56,12 @@ class LinkStatoServiziTest {
     @DisplayName("Configurazione picus.stato-servizi.url")
     class Configurazione {
 
-        @Test
+        @ParameterizedTest(name = "«{0}»")
+        @ValueSource(strings = {"", "   "})
         @DisplayName("Senza valore il link porta alla pagina dello stesso host, senza avvisi")
-        void senzaValore(CapturedOutput log) {
-            assertThat(configura("").indirizzo()).isEqualTo(PAGINA_LOCALE);
-            assertThat(configura("   ").indirizzo()).isEqualTo(PAGINA_LOCALE);
-            assertThat(log).doesNotContain("PICUS_STATO_URL");
+        void senzaValore(String valore, CapturedOutput log) {
+            assertThat(configura(valore).indirizzo()).isEqualTo(PAGINA_LOCALE);
+            assertThat(log).as("nessun avviso nel log").doesNotContain("PICUS_STATO_URL");
         }
 
         @ParameterizedTest(name = "«{0}»")
@@ -81,16 +79,26 @@ class LinkStatoServiziTest {
         @DisplayName("Un valore che non è un indirizzo web assoluto lascia la pagina locale e lo segnala nel log")
         void indirizzoNonValido(String valore, CapturedOutput log) {
             assertThat(configura(valore).indirizzo()).isEqualTo(PAGINA_LOCALE);
-            assertThat(log).contains("PICUS_STATO_URL");
+            assertThat(log).as("avviso nel log").contains("PICUS_STATO_URL");
         }
+    }
+
+    @Test
+    @DisplayName("Con la pagina su un altro host la CSP riceve il suo indirizzo; con quella locale nessuno")
+    void connessioniPerLoStato() {
+        var configurazione = new ConfigurazioneStatoServizi();
+
+        assertThat(configurazione.connessioneStatoServizi(configura(STATO_PUBBLICO)).indirizzi())
+            .as("pagina su un altro host").containsExactly(URI.create(STATO_PUBBLICO));
+        assertThat(configurazione.connessioneStatoServizi(configura("")).indirizzi()).as("pagina locale").isEmpty();
     }
 
     @Test
     @DisplayName("La pagina di accesso riceve l'indirizzo configurato come urlStatoServizi")
     void controllerPassaIlLink() {
         var controller = new AreaController(mock(UtenzeApi.class), mock(AmministrazioneUtenze.class),
-            mock(ElencoAccountBanco.class), mock(RiferimentiCatalogo.class), new MockEnvironment(),
-            mock(SbloccoImpostazioniBanco.class), new LinkStatoServizi(STATO_PUBBLICO));
+            mock(RiferimentiCatalogo.class), new MockEnvironment(), mock(SbloccoImpostazioniBanco.class),
+            new LinkStatoServizi(STATO_PUBBLICO), mock(ProfiliOperatore.class));
         var modello = new ExtendedModelMap();
 
         assertThat(controller.login(null, modello)).isEqualTo("login");
@@ -101,8 +109,11 @@ class LinkStatoServiziTest {
     @DisplayName("Template login.html")
     class Template {
 
+        /** Il motore dei template si prepara una volta sola: ogni test rende la pagina con le sue variabili. */
+        private static final SpringTemplateEngine MOTORE = motore();
+
         @Test
-        @DisplayName("Con un indirizzo configurato il link «Stato servizi» punta lì")
+        @DisplayName("Con un indirizzo configurato il link «Stato dei servizi» punta lì")
         void linkConfigurato() {
             assertThat(linkStatoServizi(Map.of("urlStatoServizi", STATO_PUBBLICO))).containsExactly(STATO_PUBBLICO);
         }
@@ -120,8 +131,17 @@ class LinkStatoServiziTest {
                 .containsExactly("https://stato.example.org/?a=1&amp;b=2");
         }
 
-        /** {@code href} dei link con il testo «Stato servizi» nella pagina di accesso resa dal template vero. */
+        /** {@code href} dei collegamenti «Stato dei servizi» nella pagina di accesso resa dal template vero. */
         private static List<String> linkStatoServizi(Map<String, Object> variabili) {
+            var servlet = new MockServletContext();
+            var scambio = JakartaServletWebApplication.buildApplication(servlet)
+                .buildExchange(new MockHttpServletRequest(servlet, "GET", "/login"), new MockHttpServletResponse());
+            String html = MOTORE.process("login", new WebContext(scambio, Locale.ITALIAN, variabili));
+
+            return LINK.matcher(html).results().map(link -> link.group(1)).toList();
+        }
+
+        private static SpringTemplateEngine motore() {
             var risolutore = new ClassLoaderTemplateResolver();
             risolutore.setPrefix("templates/");
             risolutore.setSuffix(".html");
@@ -129,18 +149,7 @@ class LinkStatoServiziTest {
             risolutore.setCharacterEncoding("UTF-8");
             var motore = new SpringTemplateEngine();
             motore.setTemplateResolver(risolutore);
-
-            var servlet = new MockServletContext();
-            var scambio = JakartaServletWebApplication.buildApplication(servlet)
-                .buildExchange(new MockHttpServletRequest(servlet, "GET", "/login"), new MockHttpServletResponse());
-            String html = motore.process("login", new WebContext(scambio, Locale.ITALIAN, variabili));
-
-            Matcher link = LINK.matcher(html);
-            List<String> trovati = new ArrayList<>();
-            while (link.find()) {
-                trovati.add(link.group(1));
-            }
-            return trovati;
+            return motore;
         }
     }
 }

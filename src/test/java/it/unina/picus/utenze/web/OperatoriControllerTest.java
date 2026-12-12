@@ -15,14 +15,6 @@ import static it.unina.picus.utenze.web.OperatoriDiProva.impronta;
 import static it.unina.picus.utenze.web.OperatoriDiProva.linkConsegnati;
 import static it.unina.picus.utenze.web.OperatoriDiProva.modulo;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.doCallRealMethod;
-import static org.mockito.Mockito.doReturn;
-import static org.mockito.Mockito.doThrow;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.times;
-import static org.mockito.Mockito.verify;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -51,7 +43,6 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
@@ -59,7 +50,7 @@ import com.jayway.jsonpath.JsonPath;
 
 import it.unina.picus.shared.DatiSintetici;
 import it.unina.picus.shared.IntegrazionePostgresql;
-import it.unina.picus.shared.InvioEmail;
+import it.unina.picus.shared.PostaDiProva;
 
 /**
  * Verifica via HTTP, su PostgreSQL 17 in Docker, dei criteri 1, 2, 3, 4 e 9 della storia #27 (task #154):
@@ -68,8 +59,8 @@ import it.unina.picus.shared.InvioEmail;
  *
  * <p>La catena di sicurezza è attiva: ogni utente simulato ha come nome l'UUID di un account con lo stesso
  * ruolo nel database e ogni POST porta un token CSRF valido, così un {@code 403} dipende solo dalle regole
- * di accesso. L'invio dell'email passa da uno spy di {@link InvioEmail}, che lascia girare l'adattatore
- * reale e permette di leggere il link consegnato. Oltre alla risposta si controlla sempre cosa è stato
+ * di accesso. L'email arriva a {@link PostaDiProva}, la posta di prova comune, che permette di leggere il
+ * link consegnato e di simulare un server di posta vero o guasto. Oltre alla risposta si controlla sempre cosa è stato
  * salvato: account, profilo, misure e link.</p>
  *
  * <p>I criteri 5–8 sono in {@link AttivazioneOperatoreTest} e {@link ReinvioAttivazioneOperatoreTest}; la
@@ -85,8 +76,8 @@ class OperatoriControllerTest {
     @Autowired
     private JdbcTemplate jdbc;
 
-    @MockitoSpyBean
-    private InvioEmail posta;
+    @Autowired
+    private PostaDiProva posta;
 
     private DatiSintetici dati;
     private OperatoriDiProva operatori;
@@ -114,7 +105,7 @@ class OperatoriControllerTest {
         @ValueSource(strings = { INTERNO, ESTERNO })
         @DisplayName("Salva account, profilo, misure e un solo link valido 72 ore; consegna il link all'email indicata")
         void creaPerTipologia(String tipologia) throws Exception {
-            doReturn(false).when(posta).isSimulato();
+            posta.simulata(false);
             Map<String, Object> modulo = modulo("  Nuovo.Operatore@Picus.TEST ", "prvopr80a01f839c", tipologia, m03, m01);
             modulo.put("nome", "  Nome ");
             Instant prima = Instant.now().truncatedTo(ChronoUnit.MILLIS).minusMillis(1);
@@ -137,6 +128,8 @@ class OperatoriControllerTest {
             assertThat(account.get("ruolo")).isEqualTo("OPERATORE");
             assertThat(account.get("stato")).isEqualTo("IN_ATTESA_DI_ATTIVAZIONE");
             assertThat(account.get("nome")).isEqualTo(NOME_VISUALIZZATO);
+            assertThat(account.get("creato_da")).as("autore della creazione").isEqualTo(banco);
+            assertThat(((Timestamp) account.get("creato_il")).toInstant()).isBetween(prima, dopo);
             Map<String, Object> profilo = operatori.profilo(id);
             assertThat(profilo.get("tipologia")).isEqualTo(tipologia);
             assertThat(profilo.get("comune_codice")).isEqualTo("napoli");
@@ -147,10 +140,11 @@ class OperatoriControllerTest {
             assertThat(operatori.conta("select count(*) from utenze_account where ruolo = 'OPERATORE'")).isEqualTo(1);
 
             // Un solo link, consegnato una volta all'indirizzo dell'account con il nome dell'Operatore.
-            verify(posta, times(1)).inviaLinkAttivazione(anyString(), anyString(), anyString());
+            assertThat(posta.attivazioniTentate()).hasSize(1);
             List<String> link = linkConsegnati(posta, "nuovo.operatore@picus.test", 1);
             assertThat(link).hasSize(1);
-            verify(posta).inviaLinkAttivazione("nuovo.operatore@picus.test", NOME_VISUALIZZATO, link.get(0));
+            assertThat(posta.attivazioniTentate()).containsOnlyOnce(new PostaDiProva.Email(PostaDiProva.Tipo.ATTIVAZIONE,
+                    "nuovo.operatore@picus.test", NOME_VISUALIZZATO, link.get(0)));
             assertThat(operatori.impronteAttive(id)).containsExactly(impronta(link.get(0)));
             Map<String, Object> token = operatori.token(link.get(0));
             assertThat(token.get("account_id")).isEqualTo(id);
@@ -209,8 +203,7 @@ class OperatoriControllerTest {
         @Test
         @DisplayName("Se la posta rifiuta l'email l'account resta in attesa con il suo link e il Banco può reinviarlo")
         void invioFallito() throws Exception {
-            doThrow(new IllegalStateException("SMTP non raggiungibile"))
-                    .when(posta).inviaLinkAttivazione(anyString(), anyString(), anyString());
+            posta.rifiutaTutte();
 
             UUID id = idCreato(operatori.crea(banco, modulo("smtp@picus.test", CF_A, ESTERNO, m01))
                     .andExpect(status().isCreated())
@@ -221,15 +214,32 @@ class OperatoriControllerTest {
             assertThat(operatori.stato(id)).isEqualTo("IN_ATTESA_DI_ATTIVAZIONE");
             assertThat(operatori.impronteAttive(id)).hasSize(1);
 
-            doReturn(false).when(posta).isSimulato();
-            doCallRealMethod()
-                    .when(posta).inviaLinkAttivazione(anyString(), anyString(), anyString());
+            posta.simulata(false);
+            posta.accettaTutte();
             operatori.reinvioDelBanco(banco, "BANCO", id)
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.accountId").value(id.toString()))
                     .andExpect(jsonPath("$.invitoInviato").value(true));
             String nuovo = OperatoriDiProva.ultimoLink(posta, "smtp@picus.test", 2);
             assertThat(operatori.impronteAttive(id)).containsExactly(impronta(nuovo));
+        }
+
+        @ParameterizedTest(name = "telefono {0}")
+        @ValueSource(strings = { "assente", "   " })
+        @DisplayName("Telefono facoltativo e carattere di controllo non verificato: l'account nasce senza telefono")
+        void senzaTelefonoECodiceNonVerificato(String telefono) throws Exception {
+            Map<String, Object> modulo = modulo("senza.telefono@picus.test", "PRVOPR80A01F839D", INTERNO, m01);
+            if ("assente".equals(telefono)) {
+                modulo.remove("telefono");
+            } else {
+                modulo.put("telefono", telefono);
+            }
+
+            UUID id = idCreato(operatori.crea(banco, modulo).andExpect(status().isCreated()));
+
+            Map<String, Object> profilo = operatori.profilo(id);
+            assertThat(profilo.get("telefono")).isNull();
+            assertThat(profilo.get("codice_fiscale")).isEqualTo("PRVOPR80A01F839D");
         }
     }
 
@@ -297,9 +307,8 @@ class OperatoriControllerTest {
             return Stream.of(
                     Arguments.of("nome", "nome", "Inserisci il nome"),
                     Arguments.of("cognome", "cognome", "Inserisci il cognome"),
-                    Arguments.of("codiceFiscale", "codiceFiscale", "Inserisci un codice fiscale valido"),
+                    Arguments.of("codiceFiscale", "codiceFiscale", "Inserisci il codice fiscale"),
                     Arguments.of("email", "email", "Inserisci un'email valida"),
-                    Arguments.of("telefono", "telefono", "Inserisci un numero di telefono valido"),
                     Arguments.of("comuneCodice", "comune", "Seleziona un comune del catalogo"));
         }
 
@@ -378,12 +387,16 @@ class OperatoriControllerTest {
         }
 
         @ParameterizedTest(name = "codice fiscale \"{0}\"")
-        @ValueSource(strings = { "PRVOPR80A01F839D", "PRVOPR80A01F839", "PRVOPR80A01F839CX", "12345678901",
-                "PRVOPR80A01F8391", "PRV0PR80A01F839C" })
-        @DisplayName("Codice fiscale con forma o carattere di controllo errati: 400 sul solo campo codice fiscale")
-        void codiceFiscaleNonValido(String codiceFiscale) throws Exception {
+        @CsvSource(delimiter = '|', value = {
+                "PRVOPR80A01F839   | Servono 16 caratteri tra lettere e numeri: ne hai scritti 15",
+                "PRVOPR80A01F839CX | Servono 16 caratteri tra lettere e numeri: ne hai scritti 17",
+                "12345678901       | Servono 16 caratteri tra lettere e numeri: ne hai scritti 11",
+                "PRVOPR80A01F83-C  | Usa solo lettere e numeri",
+                "PRVOPR80À01F839C  | Usa solo lettere e numeri" })
+        @DisplayName("Codice fiscale di lunghezza sbagliata o con caratteri non ammessi: 400 che dice cosa correggere")
+        void codiceFiscaleNonValido(String codiceFiscale, String messaggio) throws Exception {
             assertThat(campiErrati(operatori.crea(banco, modulo("campi@picus.test", codiceFiscale, INTERNO, m01))))
-                    .containsExactly(Map.entry("codiceFiscale", "Inserisci un codice fiscale valido"));
+                    .containsExactly(Map.entry("codiceFiscale", messaggio));
             nessunEffetto();
         }
 
@@ -404,7 +417,7 @@ class OperatoriControllerTest {
         @DisplayName("Modulo vuoto: indica insieme tutti i campi da correggere")
         void moduloVuoto() throws Exception {
             assertThat(campiErrati(operatori.crea(banco, "{}"))).containsOnlyKeys(
-                    "nome", "cognome", "codiceFiscale", "email", "telefono", "tipo", "comune", "misure");
+                    "nome", "cognome", "codiceFiscale", "email", "tipo", "comune", "misure");
             nessunEffetto();
         }
 
@@ -467,7 +480,7 @@ class OperatoriControllerTest {
             assertThat(operatori.stato(revocato)).isEqualTo("REVOCATO");
             assertThat(operatori.conta("select count(*) from utenze_profili_operatore")).isZero();
             assertThat(operatori.conta("select count(*) from utenze_token_attivazione")).isZero();
-            verify(posta, never()).inviaLinkAttivazione(anyString(), anyString(), anyString());
+            assertThat(posta.attivazioniTentate()).isEmpty();
         }
 
         @ParameterizedTest(name = "account {0} {1}")
@@ -489,7 +502,7 @@ class OperatoriControllerTest {
             assertThat(operatori.stato(esistente)).isEqualTo(stato);
             assertThat(operatori.conta("select count(*) from utenze_profili_operatore")).isZero();
             assertThat(operatori.conta("select count(*) from utenze_token_attivazione")).isZero();
-            verify(posta, never()).inviaLinkAttivazione(anyString(), anyString(), anyString());
+            assertThat(posta.attivazioniTentate()).isEmpty();
         }
 
         @Test
@@ -506,7 +519,7 @@ class OperatoriControllerTest {
             assertThat(operatori.misure(primo.id())).containsExactly(m01);
             assertThat(operatori.impronteAttive(primo.id())).containsExactly(impronta(primo.link()));
             assertThat(linkConsegnati(posta, "doppio@picus.test", 1)).hasSize(1);
-            verify(posta, times(1)).inviaLinkAttivazione(anyString(), anyString(), anyString());
+            assertThat(posta.attivazioniTentate()).hasSize(1);
         }
 
         @Test
@@ -519,7 +532,7 @@ class OperatoriControllerTest {
 
             assertThat(operatori.conta("select count(*) from utenze_account where ruolo = 'OPERATORE'")).isEqualTo(1);
             assertThat(operatori.conta("select count(*) from utenze_account where email = 'secondo@picus.test'")).isZero();
-            verify(posta, never()).inviaLinkAttivazione(eq("secondo@picus.test"), anyString(), anyString());
+            assertThat(posta.attivazioniTentate("secondo@picus.test")).isEmpty();
         }
     }
 
@@ -572,7 +585,7 @@ class OperatoriControllerTest {
             assertThat(operatori.conta("select count(*) from utenze_account")).isEqualTo(accountPrima);
             assertThat(operatori.conta("select count(*) from utenze_account where email = 'negato@picus.test'")).isZero();
             assertThat(operatori.conta("select count(*) from utenze_token_attivazione")).isZero();
-            verify(posta, never()).inviaLinkAttivazione(anyString(), anyString(), anyString());
+            assertThat(posta.attivazioniTentate()).isEmpty();
         }
     }
 
@@ -602,6 +615,6 @@ class OperatoriControllerTest {
 
     private void nessunEffetto() {
         operatori.nessunOperatoreSalvato();
-        verify(posta, never()).inviaLinkAttivazione(anyString(), anyString(), anyString());
+        assertThat(posta.attivazioniTentate()).isEmpty();
     }
 }

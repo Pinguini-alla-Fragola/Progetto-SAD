@@ -6,7 +6,8 @@ import java.util.UUID;
 import it.unina.picus.comunicazioni.api.ComunicazioniApi.Riscontro;
 import it.unina.picus.comunicazioni.interno.dominio.ComunicazioneSalvata;
 import it.unina.picus.comunicazioni.interno.dominio.FileSalvato;
-import it.unina.picus.comunicazioni.interno.dominio.PaginaComunicazioni;
+import it.unina.picus.shared.Pagina;
+import it.unina.picus.shared.ParametriElencoNonValidiException;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 
 /**
@@ -22,9 +23,9 @@ public interface ConsultazioneComunicazioni {
      * @param richiesta ricerca e pagina chieste
      * @return la pagina, dalla più recente
      * @throws SecurityException se chi fa la richiesta non è il Banco
-     * @throws DatiComunicazioneNonValidiException se un valore della ricerca non è ammesso
+     * @throws ParametriElencoNonValidiException se un valore della ricerca non è ammesso
      */
-    PaginaComunicazioni inviate(IdentitaAutenticata attore, RichiestaElenco richiesta);
+    Pagina<ComunicazioneSalvata> inviate(IdentitaAutenticata attore, RichiestaElenco richiesta);
 
     /**
      * Restituisce una pagina delle comunicazioni ricevute dall'account della sessione, con ricerca e filtri su
@@ -34,9 +35,9 @@ public interface ConsultazioneComunicazioni {
      * @param richiesta ricerca e pagina chieste
      * @return la pagina, dalla più recente
      * @throws SecurityException se chi fa la richiesta non può ricevere comunicazioni
-     * @throws DatiComunicazioneNonValidiException se un valore della ricerca non è ammesso
+     * @throws ParametriElencoNonValidiException se un valore della ricerca non è ammesso
      */
-    PaginaComunicazioni ricevute(IdentitaAutenticata attore, RichiestaElenco richiesta);
+    Pagina<ComunicazioneSalvata> ricevute(IdentitaAutenticata attore, RichiestaElenco richiesta);
 
     /**
      * Apre una comunicazione.
@@ -54,7 +55,7 @@ public interface ConsultazioneComunicazioni {
      *
      * @param attore identità verificata della sessione
      * @param comunicazioneId identificativo della comunicazione inviata
-     * @return destinatari ordinati per nome, con l'eventuale istante di conferma
+     * @return destinatari ordinati per nome, con il comune e l'eventuale istante di conferma
      * @throws SecurityException se l'attore non è il Banco
      * @throws RisorsaComunicazioniNonTrovataException se la comunicazione non esiste
      */

@@ -7,22 +7,21 @@ import java.util.Map;
 import it.unina.picus.richieste.api.DatiRichiestaNonValidiException;
 import it.unina.picus.richieste.api.ProposteAppuntamentoApi.Modalita;
 import it.unina.picus.richieste.api.ProposteAppuntamentoApi.NuovaProposta;
-import it.unina.picus.shared.Testo;
-import it.unina.picus.shared.Testo.Impaginazione;
 
 /**
  * Verifica i campi di una proposta di appuntamento con le stesse regole della conferma dell'accordo e produce i
- * valori da registrare. Le preferenze organizzative non possono contenere identificativi delle persone assistite.
+ * valori da registrare. Le preferenze organizzative seguono le regole di {@link PreferenzeProposta}: senza
+ * identificativi delle persone assistite se scritte, già con i segnaposto se oscurate.
  */
 public final class ValidazioneProposta {
-    /** Lunghezza massima di luogo e preferenze. */
+    /** Lunghezza massima del luogo e delle preferenze scritte. */
     static final int LUNGHEZZA_MASSIMA = 500;
 
     private ValidazioneProposta() {
     }
 
     /**
-     * Valida la proposta e aggrega gli errori per consentire la correzione nello stesso invio.
+     * Valida la proposta con le preferenze come scritte dalla parte.
      *
      * @param proposta dati ricevuti
      * @param ammessa modalità dell'assegnazione
@@ -31,6 +30,22 @@ public final class ValidazioneProposta {
      * @throws DatiRichiestaNonValidiException se la modalità o uno dei campi non è valido
      */
     public static PropostaAppuntamento.Dati valida(NuovaProposta proposta, Modalita ammessa, Instant ora) {
+        return valida(proposta, PreferenzeProposta.scritte(proposta == null ? null : proposta.preferenze()), ammessa,
+                ora);
+    }
+
+    /**
+     * Valida la proposta e aggrega gli errori per consentire la correzione nello stesso invio.
+     *
+     * @param proposta dati ricevuti
+     * @param preferenze preferenze da registrare al posto di quelle della proposta: scritte, da oscurare o oscurate
+     * @param ammessa modalità dell'assegnazione
+     * @param ora istante dell'invio: un appuntamento già passato non si può proporre
+     * @return dati normalizzati, con l'istante alla precisione del database
+     * @throws DatiRichiestaNonValidiException se la modalità o uno dei campi non è valido
+     */
+    public static PropostaAppuntamento.Dati valida(NuovaProposta proposta, PreferenzeProposta preferenze,
+            Modalita ammessa, Instant ora) {
         if (proposta == null || proposta.modalita() == null) {
             throw new DatiRichiestaNonValidiException(Map.of("modalita", "Seleziona la modalità"));
         }
@@ -40,11 +55,11 @@ public final class ValidazioneProposta {
         }
         Instant dataOra = ValidazioneAccordo.validaData(proposta.dataOra(), ora, errori);
         String luogo = luogo(proposta, errori);
-        String preferenze = preferenze(proposta.preferenze(), errori);
+        preferenze.controlla(errori);
         if (!errori.isEmpty()) {
             throw new DatiRichiestaNonValidiException(errori);
         }
-        return new PropostaAppuntamento.Dati(proposta.modalita(), dataOra, luogo, preferenze);
+        return new PropostaAppuntamento.Dati(proposta.modalita(), dataOra, luogo, preferenze.daRegistrare());
     }
 
     private static String luogo(NuovaProposta proposta, Map<String, String> errori) {
@@ -55,20 +70,5 @@ public final class ValidazioneProposta {
             errori.put("luogo", "Il luogo serve solo per un appuntamento in presenza");
         }
         return null;
-    }
-
-    private static String preferenze(String valore, Map<String, String> errori) {
-        String pulito = valore == null ? "" : valore.strip();
-        if (pulito.isEmpty()) {
-            return null;
-        }
-        if (pulito.length() > LUNGHEZZA_MASSIMA || Testo.contieneCaratteriDiControllo(pulito, Impaginazione.AMMESSA)) {
-            errori.put("preferenze", "Indica le preferenze in testo semplice, fino a " + LUNGHEZZA_MASSIMA
-                    + " caratteri");
-        } else if (FormatiIdentificativi.contieneIdentificativi(pulito)) {
-            errori.put("preferenze", "Togli email, telefoni, codici fiscali e IBAN: le preferenze non riguardano"
-                    + " le persone assistite");
-        }
-        return pulito;
     }
 }

@@ -3,6 +3,8 @@ import { collegaMenuLaterale } from './menu-laterale.js';
 import { avviaDettaglioRichiesta } from './dettaglio-richiesta.js';
 import { collegaTutteLeScelte } from './scelte.js';
 import { avviaPratica } from './pratica.js';
+import { collegaMenuAltro } from './menu-altro.js';
+import { seguiPagina } from './pagina-aggiornata.js';
 
 /** Le proposte di appuntamento si caricano solo dove la pagina le mostra: al Banco e all'erogatore assegnato. */
 function avviaProposteAppuntamento() {
@@ -12,5 +14,11 @@ function avviaProposteAppuntamento() {
         .then(({ collegaProposte }) => collegaProposte(sezione, document.getElementById('contenuto').dataset.richiestaId));
 }
 
-void avviaPagina(collegaMenuLaterale, avviaDettaglioRichiesta, collegaTutteLeScelte, avviaPratica,
-    avviaProposteAppuntamento);
+/** La pagina segue la sua richiesta: stato, contatti e proposte cambiati la ricaricano (#441). */
+function seguiRichiesta() {
+    const id = document.getElementById('contenuto')?.dataset.richiestaId;
+    if (id) seguiPagina('richieste', id);
+}
+
+void avviaPagina(collegaMenuLaterale, () => collegaMenuAltro(), avviaDettaglioRichiesta, collegaTutteLeScelte, avviaPratica,
+    avviaProposteAppuntamento, seguiRichiesta);

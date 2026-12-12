@@ -2,7 +2,7 @@ package it.unina.picus.monitoraggio.interno.applicazione;
 
 import java.time.Instant;
 
-import it.unina.picus.monitoraggio.interno.persistenza.FinestraRettificaJpa;
+import it.unina.picus.monitoraggio.interno.dominio.RegoleRettifica;
 
 /**
  * Regole di una finestra di rettifica per il Banco, con la revisione da rimandare al salvataggio.
@@ -13,8 +13,8 @@ import it.unina.picus.monitoraggio.interno.persistenza.FinestraRettificaJpa;
  */
 public record StatoRegoleRettifica(boolean correzioniAbilitate, Instant scadenzaCorrezioni, long versioneRecord) {
 
-    static StatoRegoleRettifica di(FinestraRettificaJpa regole) {
-        return new StatoRegoleRettifica(regole.isCorrezioniAbilitate(), regole.getScadenzaCorrezioni(),
-                regole.getVersioneRecord());
+    static StatoRegoleRettifica di(RegoleRettifica regole) {
+        return new StatoRegoleRettifica(regole.finestra().abilitate(), regole.finestra().scadenza(),
+                regole.revisione());
     }
 }

@@ -8,10 +8,11 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import it.unina.picus.utenze.api.UtenzaNonTrovataException;
+import it.unina.picus.utenze.interno.dominio.AspettoInterfaccia;
 import it.unina.picus.utenze.interno.dominio.TemaInterfaccia;
 import it.unina.picus.utenze.interno.persistenza.AccountRepository;
 
-/** Legge la testata con una sola query per pagina e salva il tema con un solo aggiornamento. */
+/** Legge la testata con una sola query per pagina e salva tema e aspetto con un solo aggiornamento. */
 @Service
 @Transactional(readOnly = true)
 class ServizioPreferenzeAccount implements PreferenzeAccount {
@@ -26,13 +27,14 @@ class ServizioPreferenzeAccount implements PreferenzeAccount {
     public Optional<Intestazione> intestazione(UUID accountId) {
         return account.findIntestazioneById(accountId)
                 .map(letta -> new Intestazione(accountId, letta.getNome(), letta.getRuolo(), letta.getTema(),
-                        letta.getFotoVersione()));
+                        letta.getAspetto(), letta.getFotoVersione()));
     }
 
     @Override
     @Transactional
-    public void scegliTema(UUID accountId, TemaInterfaccia tema) {
-        if (account.aggiornaTema(accountId, Objects.requireNonNull(tema, "tema obbligatorio")) == 0) {
+    public void scegliInterfaccia(UUID accountId, TemaInterfaccia tema, AspettoInterfaccia aspetto) {
+        if (account.aggiornaInterfaccia(accountId, Objects.requireNonNull(tema, "tema obbligatorio"),
+                Objects.requireNonNull(aspetto, "aspetto obbligatorio")) == 0) {
             throw new UtenzaNonTrovataException("Account non trovato.");
         }
     }

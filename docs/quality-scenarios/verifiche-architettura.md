@@ -10,11 +10,11 @@ e zero errori. I casi seguenti risultano tutti eseguiti.
 
 | Comportamento | Prova ed esito |
 | --- | --- |
-| Riepilogo trimestrale del Banco | 24 casi in [RiepilogoSchedeBlackBoxTest](../../src/test/java/it/unina/picus/monitoraggio/web/RiepilogoSchedeBlackBoxTest.java) sulle rotte HTTP. Coprono periodo, aggregati, trimestre vuoto e permessi. |
-| Revoca e concorrenza | 8 casi in [RevocaEConcorrenzaOptPostgresTest](../../src/test/java/it/unina/picus/utenze/web/RevocaEConcorrenzaOptPostgresTest.java). Il collaudo di un eventuale servizio identità dovrà ripetere anche la gara fra revoca e conferma a processi separati. |
-| Scritture concorrenti | 2 casi per [invio e disattivazione misura](../../src/test/java/it/unina/picus/richieste/web/InvioRichiestaCatalogoConcorrenzaTest.java) e 1 per [rettifiche concorrenti](../../src/test/java/it/unina/picus/monitoraggio/web/RettificheSchedeConcorrenzaTest.java). |
+| Riepilogo trimestrale del Banco | 24 casi in [RiepilogoSchedeBlackBoxTest](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/blob/f97c624da9c50d6e9b0407c3e548533b11657f32/src/test/java/it/unina/picus/monitoraggio/web/RiepilogoSchedeBlackBoxTest.java) sulle rotte HTTP. Coprono periodo, aggregati, trimestre vuoto e permessi. |
+| Revoca e concorrenza | 8 casi in [RevocaEConcorrenzaOptPostgresTest](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/blob/f97c624da9c50d6e9b0407c3e548533b11657f32/src/test/java/it/unina/picus/utenze/web/RevocaEConcorrenzaOptPostgresTest.java). Il collaudo di un eventuale servizio identità dovrà ripetere anche la gara fra revoca e conferma a processi separati. |
+| Scritture concorrenti | 2 casi per [invio e disattivazione misura](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/blob/f97c624da9c50d6e9b0407c3e548533b11657f32/src/test/java/it/unina/picus/richieste/web/InvioRichiestaCatalogoConcorrenzaTest.java) e 1 per [rettifiche concorrenti](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/blob/f97c624da9c50d6e9b0407c3e548533b11657f32/src/test/java/it/unina/picus/monitoraggio/web/RettificheSchedeConcorrenzaTest.java). |
 | Passkey | 40 casi per l'accesso e 21 per registrazione/rimozione con autenticatore virtuale. Per il riscontro del team su dispositivi fisici e i passi ripetibili sulla demo vedere il [collaudo passkey](../collaudo-passkey.md#esito-sulla-demo). |
-| Schema PostgreSQL | Dopo le 57 migrazioni fino a V65 sono stati confrontati schema e diagrammi: 37 tabelle, 255 colonne e 46 chiavi esterne. [Matrice dei dati](../architecture/proprieta-dati.md) |
+| Schema PostgreSQL | Dopo le 57 migrazioni fino a V65 sono stati confrontati schema e diagrammi: 37 tabelle, 255 colonne e 46 chiavi esterne. [Matrice al 7 dicembre](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/blob/7f6aa3551e62d72bb11fdce99fe7aede9042abe1/docs/architecture/proprieta-dati.md) |
 | Picco trimestrale del monolite | 50 sessioni browser, 200 operazioni riuscite su 200. Il p95 per la coda Banco è 240 ms, con 270 ms nei picchi. Per gli invii è 107 ms per le richieste, 61 ms per le schede e 49 ms per i conteggi. Tutte le 80 scritture confermate nella misura sono state riconciliate con PostgreSQL. [Verbale QS-03](esito-qs-03-baseline.md) |
 | Ripristino della baseline | Da un backup di PostgreSQL, due pratiche e le relative transizioni sono state ripristinate e consultate con una nuova sessione OPT. Il primo nuovo invio è stato confermato a 12,07 s dal fermo, su dati sintetici locali. [Verbale QS-05B](esito-ripristino-baseline.md) |
 
@@ -28,7 +28,9 @@ il ripristino sono risultati leggibili i giorni di tre componenti e un
 incidente con il suo aggiornamento. È stato possibile risolvere l’incidente
 dalla nuova istanza. [Procedura ed esito](../pagina-stato-servizi.md#copia-e-ripristino-dello-storico-e-degli-incidenti)
 
-## Verifica del contratto proposto
+## Verifica del contratto gRPC del 7 dicembre
+
+La [soluzione integrata il 12 dicembre](../adr/ADR-014-rendicontazione-servizio-separato.md) usa HTTP ed eventi RabbitMQ. Le verifiche gRPC seguenti riguardano l’alternativa di sola lettura descritta nella [ADR-019](../adr/ADR-019-riepilogo-trimestrale-grpc.md).
 
 Il [contratto v1](../architecture/contratti/rendicontazione/v1/riepilogo.proto)
 è stato compilato il 7 dicembre con `grpcio-tools 1.86.0`. La prova ha
@@ -61,7 +63,7 @@ Il servizio Stato usa un volume distinto per giorni e incidenti, con una
 Per le verifiche del monolite valgono [QS-05A](QS-05A-ripristino-applicazione.md)
 e [QS-05B](QS-05B-ripristino-da-backup.md).
 
-Per la prova di lettura dell'[ADR-012](../adr/ADR-012-riepilogo-trimestrale-grpc.md):
+Per la prova di lettura dell'[ADR-019](../adr/ADR-019-riepilogo-trimestrale-grpc.md):
 
 1. Annotare release, migrazioni e punto di acquisizione della copia. Ripristinare gli archivi su risorse isolate con dati sintetici. Avviare il monolite, quindi ricostruire la copia di lettura fino al punto concordato.
 2. Confrontare per trimestre il numero di schede, le ultime versioni accettate e tutti i totali. Verificare la distinzione tra dato assente e zero anche su un trimestre storico.

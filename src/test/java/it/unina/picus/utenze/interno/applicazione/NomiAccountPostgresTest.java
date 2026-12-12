@@ -19,17 +19,19 @@ import org.springframework.transaction.support.TransactionTemplate;
 import it.unina.picus.shared.DatiSintetici;
 import it.unina.picus.shared.IntegrazionePostgresql;
 import it.unina.picus.utenze.api.NomiAccountApi;
+import it.unina.picus.utenze.api.NomiAccountApi.NomeERuolo;
+import it.unina.picus.utenze.api.RuoloUtente;
 
 /**
- * Test black box di {@link NomiAccountApi#nomiVisualizzati} su PostgreSQL (#145, codice della #144 nella
- * PR #193), usato dalla vista dei riscontri del Banco.
+ * Test black box di {@link NomiAccountApi#nomiVisualizzati} e {@link NomiAccountApi#comuni} su PostgreSQL (#145,
+ * codice della #144 nella PR #193), usati dalla vista dei riscontri del Banco.
  *
- * Dal Javadoc: legge in blocco il nome visualizzato degli account indicati, anche se revocati, e non
- * restituisce voci per gli account sconosciuti.
+ * Dal Javadoc: leggono in blocco il nome visualizzato e il comune degli account indicati, anche se revocati, e non
+ * restituiscono voci per gli account sconosciuti.
  */
 @IntegrazionePostgresql
 @Tag("issue-145")
-@DisplayName("#145 Nomi visualizzati degli account destinatari su PostgreSQL")
+@DisplayName("#145 Nomi e comuni degli account destinatari su PostgreSQL")
 class NomiAccountPostgresTest {
 
     @Autowired
@@ -65,6 +67,16 @@ class NomiAccountPostgresTest {
     void nomiInBlocco() {
         assertThat(nomiAccount.nomiVisualizzati(Set.of(opt, operatore)))
                 .containsExactlyInAnyOrderEntriesOf(Map.of(opt, "OPT Centro Ascolto", operatore, "Operatore Rossi"));
+    }
+
+    @Test
+    @DisplayName("Nome e ruolo insieme, con una sola lettura per il calendario degli appuntamenti")
+    void nomiERuoliInBlocco() {
+        assertThat(nomiAccount.nomiERuoli(Set.of(opt, operatore, UUID.randomUUID())))
+                .containsExactlyInAnyOrderEntriesOf(Map.of(
+                        opt, new NomeERuolo("OPT Centro Ascolto", RuoloUtente.OPT),
+                        operatore, new NomeERuolo("Operatore Rossi", RuoloUtente.OPERATORE)));
+        assertThat(nomiAccount.nomiERuoli(Set.of())).isEmpty();
     }
 
     @Test
@@ -108,5 +120,24 @@ class NomiAccountPostgresTest {
     @DisplayName("Il Banco ha un nome come ogni altro account")
     void banco() {
         assertThat(nomiAccount.nomiVisualizzati(Set.of(banco))).containsEntry(banco, "Banco di prova");
+    }
+
+    @Test
+    @DisplayName("Comuni: la sede della OPT e il territorio dell'operatore, con il nome del catalogo")
+    void comuni() {
+        UUID aPortici = dati.operatore("Operatore Bianchi", "INTERNO_BANCO", "portici", false);
+
+        assertThat(nomiAccount.comuni(Set.of(opt, operatore, aPortici))).containsExactlyInAnyOrderEntriesOf(
+                Map.of(opt, "Napoli", operatore, "Napoli", aPortici, "Portici"));
+    }
+
+    @Test
+    @DisplayName("Comuni: anche per un revocato; nessuna voce per il Banco, che non ha comune, o per uno sconosciuto")
+    void comuniRevocatiESenzaComune() {
+        dati.impostaStatoAccount(opt, "REVOCATO");
+
+        assertThat(nomiAccount.comuni(Set.of(opt, banco, UUID.randomUUID())))
+                .containsExactlyInAnyOrderEntriesOf(Map.of(opt, "Napoli"));
+        assertThat(nomiAccount.comuni(Set.of())).isEmpty();
     }
 }

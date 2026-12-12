@@ -10,7 +10,7 @@ import java.util.UUID;
 /** Dichiarazione corrente di offerta dell'account organizzativo OPT. */
 @Entity
 @Table(name = "catalogo_offerte_opt")
-public class OffertaOptJpa {
+class OffertaOptJpa {
     @EmbeddedId
     private Chiave id;
     private boolean tramiteProfessionista;

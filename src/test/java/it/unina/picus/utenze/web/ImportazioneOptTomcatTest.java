@@ -3,13 +3,9 @@ package it.unina.picus.utenze.web;
 import static java.util.concurrent.TimeUnit.SECONDS;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
-import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.argThat;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.timeout;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
 
 import java.net.CookieManager;
 import java.net.URI;
@@ -34,26 +30,28 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
-import org.springframework.context.annotation.Import;
+import org.springframework.context.ApplicationContext;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 
-import it.unina.picus.shared.InvioEmail;
-import it.unina.picus.shared.PostgresqlDiProva;
+import it.unina.picus.shared.IntegrazioneTomcat;
+import it.unina.picus.shared.PostaDiProva;
+import it.unina.picus.shared.DatiSintetici;
 import it.unina.picus.utenze.interno.applicazione.AttivazioneUtenzaService;
 import it.unina.picus.utenze.interno.applicazione.ConsegnaLinkAttivazione;
+import it.unina.picus.utenze.interno.applicazione.GiriInvitiOpt;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = "server.servlet.session.cookie.secure=false")
-@Import(PostgresqlDiProva.class)
+// I ritentativi rendono disponibile la riga e aspettano il controllo periodico: qui ogni secondo.
+@IntegrazioneTomcat
+@TestPropertySource(properties = "picus.utenze.importazione.intervallo-consegna-inviti=PT1S")
 class ImportazioneOptTomcatTest {
 
-    private static final String INTESTAZIONE = "codice_struttura,nome_opt,comune,codice_fiscale,email\n";
+    private static final String INTESTAZIONE = "codice_struttura,nome_opt,comune,email\n";
     private static final String BOUNDARY = "picus-csv-test";
     private static final String PASSWORD = "Password-di-prova-1";
 
@@ -67,8 +65,10 @@ class ImportazioneOptTomcatTest {
     private JsonMapper json;
     @Autowired
     private AttivazioneUtenzaService attivazione;
-    @MockitoBean
-    private InvioEmail posta;
+    @Autowired
+    private ApplicationContext contesto;
+    @Autowired
+    private PostaDiProva posta;
     @MockitoSpyBean
     private ConsegnaLinkAttivazione consegnaLink;
 
@@ -80,11 +80,13 @@ class ImportazioneOptTomcatTest {
                 HttpResponse.BodyHandlers.ofString());
 
         assertThat(risposta.statusCode()).isEqualTo(200);
-        assertThat(risposta.body()).contains("codice_struttura;nome_opt;comune;codice_fiscale;email");
+        assertThat(risposta.body()).contains("codice_struttura;nome_opt;comune;email").doesNotContain("codice_fiscale");
     }
 
     @BeforeEach
     void accediComeBanco() throws Exception {
+        // Come un server SMTP vero, salvo i casi che la vogliono simulata.
+        posta.simulata(false);
         String email = UUID.randomUUID() + "@picus.test";
         jdbc.update("""
                 insert into utenze_account (id, email, password_hash, nome, ruolo, stato)
@@ -109,9 +111,9 @@ class ImportazioneOptTomcatTest {
                 values (?, ?, 'x', 'OPT con sede', 'OPT', 'ATTIVO')
                 """, conSede, conSede + "@picus.test");
         jdbc.update("""
-                insert into utenze_profili_opt (account_id, codice_struttura, comune_codice, codice_fiscale,
+                insert into utenze_profili_opt (account_id, codice_struttura, comune_codice,
                         sede_indirizzo, sede_latitudine, sede_longitudine)
-                values (?, ?, 'napoli', '12345678901', 'Via Toledo 10', 40.8413, 14.2488)
+                values (?, ?, 'napoli', 'Via Toledo 10', 40.8413, 14.2488)
                 """, conSede, "POS-" + conSede.toString().substring(0, 8));
         var ids = new ArrayList<UUID>();
         ids.add(conSede);
@@ -142,23 +144,21 @@ class ImportazioneOptTomcatTest {
         var sbloccaSmtp = new CountDownLatch(1);
         var completati = new CountDownLatch(450);
         Set<String> destinatari = ConcurrentHashMap.newKeySet();
-        doAnswer(chiamata -> {
-            String destinatario = chiamata.getArgument(0);
+        posta.prima(inviata -> {
+            String destinatario = inviata.destinatario();
             if (!destinatario.startsWith("csv-")) {
-                return null;
+                return;
             }
             primoInvio.countDown();
-            if (sbloccaSmtp.await(30, SECONDS) && attivazione.isTokenValido(chiamata.getArgument(2))) {
+            if (sbloccaSmtp.await(30, SECONDS) && attivazione.isTokenValido(inviata.token())) {
                 destinatari.add(destinatario);
                 completati.countDown();
             }
-            return null;
-        }).when(posta).inviaLinkAttivazione(anyString(), anyString(), anyString());
+        });
 
         var csv = new StringBuilder(INTESTAZIONE);
         for (int i = 1; i <= 450; i++) {
-            csv.append(String.format(Locale.ROOT, "CSV-%d,OPT sintetica,napoli,%s,csv-%d@picus.test%n",
-                    i, ImportazioneOptBlackBox.codiceFiscaleSintetico(), i));
+            csv.append(String.format(Locale.ROOT, "CSV-%d,OPT sintetica,napoli,csv-%d@picus.test%n", i, i));
         }
         try {
             var risposta = carica(csv.toString(), tokenCsrf());
@@ -192,11 +192,10 @@ class ImportazioneOptTomcatTest {
     @ValueSource(booleans = {false, true})
     void completaLInvitoCsvDopoLaConsegnaCondivisa(boolean simulato) throws Exception {
         String codice = simulato ? "CSV-INVITO-SIMULATO" : "CSV-INVITO-INVIATO";
-        String codiceFiscale = simulato ? "12345678895" : "12345678796";
         String email = simulato ? "invito-simulato@picus.test" : "invito-inviato@picus.test";
-        when(posta.isSimulato()).thenReturn(simulato);
+        posta.simulata(simulato);
 
-        UUID account = importaOptPerReinvio(codice, codiceFiscale, email);
+        UUID account = importaOptPerReinvio(codice, email);
 
         verify(consegnaLink, timeout(5000)).consegna(argThat(dati -> email.equals(dati.emailDestinatario())));
         await().atMost(Duration.ofSeconds(5)).untilAsserted(() -> assertThat(invitiAccodati(account)).isZero());
@@ -219,22 +218,24 @@ class ImportazioneOptTomcatTest {
         var secondaConsegna = new CountDownLatch(1);
         var primoToken = new AtomicReference<String>();
         var secondoToken = new AtomicReference<String>();
-        doAnswer(chiamata -> {
-            String token = chiamata.getArgument(2);
+        posta.prima(inviata -> {
+            if (!inviata.destinatario().equals(email)) {
+                return;
+            }
+            String token = inviata.token();
             if (primoToken.compareAndSet(null, token)) {
                 primaConsegna.countDown();
                 throw new IllegalStateException("SMTP ha accettato il messaggio ma la conferma è andata persa");
             }
             secondoToken.set(token);
             secondaConsegna.countDown();
-            return null;
-        }).when(posta).inviaLinkAttivazione(eq(email), anyString(), anyString());
+        });
 
-        var risposta = carica(INTESTAZIONE + "INTERROTTA,OPT sintetica,napoli,12345678291," + email + "\n", tokenCsrf());
+        var risposta = carica(INTESTAZIONE + "INTERROTTA,OPT sintetica,napoli," + email + "\n", tokenCsrf());
         assertThat(risposta.statusCode()).isEqualTo(200);
         assertThat(primaConsegna.await(5, SECONDS)).isTrue();
         assertThat(attivazione.isTokenValido(primoToken.get())).isTrue();
-        rendiDisponibile(email);
+        riprovaSubito(email);
         assertThat(secondaConsegna.await(5, SECONDS)).isTrue();
         assertThat(attivazione.isTokenValido(secondoToken.get())).isTrue();
         assertThat(attivazione.isTokenValido(primoToken.get())).isTrue();
@@ -248,25 +249,29 @@ class ImportazioneOptTomcatTest {
     void interrompeIRitentativiDopoCinqueErroriSmtp() throws Exception {
         String email = "rifiutato@picus.test";
         var tentativi = new LinkedBlockingQueue<Boolean>();
-        doAnswer(chiamata -> {
-            tentativi.add(true);
-            throw new IllegalStateException("SMTP rifiuta il destinatario");
-        }).when(posta).inviaLinkAttivazione(eq(email), anyString(), anyString());
+        posta.prima(inviata -> {
+            if (inviata.destinatario().equals(email)) {
+                tentativi.add(true);
+                throw new IllegalStateException("SMTP rifiuta il destinatario");
+            }
+        });
 
-        var risposta = carica(INTESTAZIONE + "RIFIUTATA,OPT sintetica,napoli,12345678903," + email + "\n", tokenCsrf());
+        var risposta = carica(INTESTAZIONE + "RIFIUTATA,OPT sintetica,napoli," + email + "\n", tokenCsrf());
         assertThat(risposta.statusCode()).isEqualTo(200);
 
-        for (int numero = 1; numero <= 5; numero++) {
-            assertThat(tentativi.poll(5, SECONDS)).isTrue();
-            if (numero < 5) {
-                rendiDisponibile(email);
-            }
+        assertThat(tentativi.poll(5, SECONDS)).as("primo tentativo, al commit").isTrue();
+        for (int numero = 2; numero <= 5; numero++) {
+            DatiSintetici.attendiQuiete();
+            assertThat(tentativiInCoda(email)).as("tentativi registrati in coda").containsExactly(numero - 1);
+            riprovaSubito(email);
+            assertThat(tentativi.poll(5, SECONDS)).as("tentativo " + numero).isTrue();
         }
-        assertThat(tentativi.poll(3, SECONDS)).isNull();
-        assertThat(jdbc.queryForObject("""
-                select tentativi from utenze_inviti_importazione_opt
-                 where disponibile_dal is null and account_id = (select id from utenze_account where email = ?)
-                """, Integer.class, email)).isEqualTo(5);
+        DatiSintetici.attendiQuiete();
+        assertThat(tentativiInCoda(email)).as("l'ultimo tentativo toglie la riga dalla coda").isEmpty();
+
+        GiriInvitiOpt.esegui(contesto);
+        DatiSintetici.attendiQuiete();
+        assertThat(tentativi).as("nessun tentativo dopo il quinto").isEmpty();
     }
 
     @Test
@@ -274,15 +279,17 @@ class ImportazioneOptTomcatTest {
         String email = "reinvio-fallito@picus.test";
         var tentativi = new LinkedBlockingQueue<String>();
         var numero = new AtomicInteger();
-        doAnswer(chiamata -> {
-            tentativi.add(chiamata.getArgument(2));
+        posta.prima(inviata -> {
+            if (!inviata.destinatario().equals(email)) {
+                return;
+            }
+            tentativi.add(inviata.token());
             if (numero.incrementAndGet() <= 2) {
                 throw new IllegalStateException("Esito SMTP non confermato");
             }
-            return null;
-        }).when(posta).inviaLinkAttivazione(eq(email), anyString(), anyString());
+        });
 
-        UUID account = importaOptPerReinvio("REINVIO-FALLITO", "12345678499", email);
+        UUID account = importaOptPerReinvio("REINVIO-FALLITO", email);
         String primoLinkCsv = tentativi.poll(5, SECONDS);
         assertThat(primoLinkCsv).isNotNull();
         assertThat(reinviaInvito(account).statusCode()).isEqualTo(502);
@@ -291,7 +298,7 @@ class ImportazioneOptTomcatTest {
         assertThat(linkManuale).isNotNull();
         assertThat(attivazione.isTokenValido(linkManuale)).isFalse();
 
-        rendiDisponibile(email);
+        riprovaSubito(email);
         String nuovoLinkCsv = tentativi.poll(5, SECONDS);
         assertThat(nuovoLinkCsv).isNotNull();
         assertThat(attivazione.isTokenValido(nuovoLinkCsv)).isTrue();
@@ -302,20 +309,21 @@ class ImportazioneOptTomcatTest {
     @ValueSource(booleans = {false, true})
     void unReinvioManualeRiuscitoSostituisceLInvitoCsv(boolean simulato) throws Exception {
         String codice = simulato ? "REINVIO-SIMULATO" : "REINVIO-ACCETTATO";
-        String codiceFiscale = simulato ? "12345678697" : "12345678598";
         String email = simulato ? "reinvio-simulato@picus.test" : "reinvio-accettato@picus.test";
-        when(posta.isSimulato()).thenReturn(simulato);
+        posta.simulata(simulato);
         var tentativi = new LinkedBlockingQueue<String>();
         var numero = new AtomicInteger();
-        doAnswer(chiamata -> {
-            tentativi.add(chiamata.getArgument(2));
+        posta.prima(inviata -> {
+            if (!inviata.destinatario().equals(email)) {
+                return;
+            }
+            tentativi.add(inviata.token());
             if (numero.incrementAndGet() == 1) {
                 throw new IllegalStateException("Esito SMTP non confermato");
             }
-            return null;
-        }).when(posta).inviaLinkAttivazione(eq(email), anyString(), anyString());
+        });
 
-        UUID account = importaOptPerReinvio(codice, codiceFiscale, email);
+        UUID account = importaOptPerReinvio(codice, email);
         String linkCsv = tentativi.poll(5, SECONDS);
         assertThat(linkCsv).isNotNull();
         var risposta = reinviaInvito(account);
@@ -328,8 +336,8 @@ class ImportazioneOptTomcatTest {
         assertThat(attivazione.isTokenValido(linkCsv)).isFalse();
     }
 
-    private UUID importaOptPerReinvio(String codice, String codiceFiscale, String email) throws Exception {
-        String csv = INTESTAZIONE + codice + ",OPT sintetica,napoli," + codiceFiscale + "," + email + "\n";
+    private UUID importaOptPerReinvio(String codice, String email) throws Exception {
+        String csv = INTESTAZIONE + codice + ",OPT sintetica,napoli," + email + "\n";
         assertThat(carica(csv, tokenCsrf()).statusCode()).isEqualTo(200);
         return jdbc.queryForObject("select id from utenze_account where email = ?", UUID.class, email);
     }
@@ -346,6 +354,25 @@ class ImportazioneOptTomcatTest {
                 Integer.class, account);
     }
 
+    /** Tentativi registrati per l'invito in coda dell'indirizzo; vuoto se la riga non c'è più. */
+    private List<Integer> tentativiInCoda(String email) {
+        return jdbc.queryForList("""
+                select tentativi from utenze_inviti_importazione_opt
+                 where account_id = (select id from utenze_account where email = ?)
+                """, Integer.class, email);
+    }
+
+    /**
+     * Rende subito disponibile l'invito in coda e lo consegna con un giro eseguito dal test, a giri in corso finiti,
+     * invece di aspettare il controllo periodico. Se il controllo periodico lo prenota per primo, il tentativo parte
+     * comunque, sul suo thread.
+     */
+    private void riprovaSubito(String email) {
+        DatiSintetici.attendiQuiete();
+        rendiDisponibile(email);
+        GiriInvitiOpt.esegui(contesto);
+    }
+
     private void rendiDisponibile(String email) {
         assertThat(jdbc.update("""
                 update utenze_inviti_importazione_opt set disponibile_dal = current_timestamp
@@ -355,7 +382,7 @@ class ImportazioneOptTomcatTest {
 
     @Test
     void richiedeCsrfAnchePerUnMultipart() throws Exception {
-        var csv = INTESTAZIONE + "CSRF,OPT sintetica,napoli,12345678192,csrf@picus.test\n";
+        var csv = INTESTAZIONE + "CSRF,OPT sintetica,napoli,csrf@picus.test\n";
         assertThat(carica(csv, null).statusCode()).isEqualTo(403);
         var risposta = carica(csv, tokenCsrf());
         assertThat(risposta.statusCode()).isEqualTo(200);

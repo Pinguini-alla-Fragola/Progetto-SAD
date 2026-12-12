@@ -1,7 +1,7 @@
 package it.unina.picus.registro.interno.dominio;
 
 import java.time.Instant;
-import java.time.ZoneId;
+import it.unina.picus.shared.OraDiRoma;
 
 /**
  * Per quanti mesi il registro conserva le voci. Gli indirizzi IP sono dati personali: il periodo va confermato con il
@@ -13,7 +13,6 @@ public record PeriodoDiConservazione(int mesi) {
 
     /** Dieci anni: oltre, il valore è quasi certamente un errore di configurazione. */
     public static final int MESI_MASSIMI = 120;
-    private static final ZoneId ROMA = ZoneId.of("Europe/Rome");
 
     public PeriodoDiConservazione {
         if (mesi < 1 || mesi > MESI_MASSIMI) {
@@ -30,6 +29,6 @@ public record PeriodoDiConservazione(int mesi) {
      * @return primo istante ancora da conservare
      */
     public Instant limite(Instant ora) {
-        return ora.atZone(ROMA).minusMonths(mesi).toInstant();
+        return ora.atZone(OraDiRoma.FUSO).minusMonths(mesi).toInstant();
     }
 }

@@ -8,6 +8,8 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 import it.unina.picus.richieste.api.ConflittoRichiestaException;
+import it.unina.picus.richieste.api.PraticaCambiataException;
+import it.unina.picus.richieste.api.VersioneVista;
 import it.unina.picus.richieste.api.DatiRichiestaNonValidiException;
 import it.unina.picus.richieste.api.OscuramentoNonDisponibileException;
 import it.unina.picus.richieste.api.RichiestaNonRegistrataException;
@@ -37,6 +39,13 @@ class ErroriRichieste {
     @ExceptionHandler(RisorsaRichiesteNonTrovataException.class)
     public ResponseEntity<ErroreApi> nonTrovata() {
         return ErroreApi.risposta(HttpStatus.NOT_FOUND, "Richiesta non trovata");
+    }
+
+    /** La pratica è cambiata dopo la lettura: il browser riconosce il codice e propone di ricaricare la pagina. */
+    @ExceptionHandler(PraticaCambiataException.class)
+    public ResponseEntity<ErroreApi> praticaCambiata() {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(new ErroreApi(PraticaCambiataException.CODICE, VersioneVista.PRATICA_CAMBIATA, Map.of()));
     }
 
     @ExceptionHandler(ConflittoRichiestaException.class)

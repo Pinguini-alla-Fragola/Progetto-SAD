@@ -2,6 +2,7 @@ package it.unina.picus.utenze.interno.applicazione;
 
 import java.net.URI;
 import java.net.URISyntaxException;
+import java.util.LinkedHashSet;
 import java.util.Locale;
 import java.util.Set;
 
@@ -19,7 +20,8 @@ import com.yubico.webauthn.data.RelyingPartyIdentity;
  * forzare con {@code picus.utenze.passkey.rp-id} e {@code picus.utenze.passkey.origin}; all'avvio si controlla
  * che l'identificativo sia proprio l'host dell'origine. Un dominio superiore non è ammesso: senza la lista dei
  * suffissi pubblici non si può distinguere un dominio registrabile da un suffisso come {@code gov.it}, e con un
- * suffisso pubblico i browser rifiuterebbero ogni cerimonia.
+ * suffisso pubblico i browser rifiuterebbero ogni cerimonia. L'app Android collegata ({@link AppAndroid}) aggiunge le
+ * proprie origini {@code android:apk-key-hash:...}, con lo stesso identificativo.
  */
 @Configuration(proxyBeanMethods = false)
 class ConfigurazionePasskey {
@@ -27,10 +29,21 @@ class ConfigurazionePasskey {
     private static final String NOME_RP = "PICUS";
 
     @Bean
-    RelyingParty relyingParty(CredentialRepository credenziali,
+    RelyingParty relyingParty(CredentialRepository credenziali, AppAndroid appAndroid,
             @Value("${picus.app.base-url}") String baseUrl,
             @Value("${picus.utenze.passkey.rp-id:}") String rpIdConfigurato,
             @Value("${picus.utenze.passkey.origin:}") String originConfigurata) {
+        return crea(credenziali, baseUrl, rpIdConfigurato, originConfigurata, appAndroid.originiPasskey());
+    }
+
+    /** Relying Party senza app Android collegata. */
+    RelyingParty relyingParty(CredentialRepository credenziali, String baseUrl, String rpIdConfigurato,
+            String originConfigurata) {
+        return crea(credenziali, baseUrl, rpIdConfigurato, originConfigurata, Set.of());
+    }
+
+    private static RelyingParty crea(CredentialRepository credenziali, String baseUrl, String rpIdConfigurato,
+            String originConfigurata, Set<String> originiApp) {
         URI indirizzo = URI.create(baseUrl.strip());
         if (indirizzo.getHost() == null || indirizzo.getScheme() == null) {
             throw new IllegalStateException("picus.app.base-url non è un indirizzo valido per le passkey.");
@@ -38,10 +51,13 @@ class ConfigurazionePasskey {
         String rpId = rpIdConfigurato.isBlank() ? indirizzo.getHost() : rpIdConfigurato.strip();
         String origin = originConfigurata.isBlank() ? origine(indirizzo) : originConfigurata.strip();
         verificaCoerenza(rpId, origin);
+        Set<String> origini = new LinkedHashSet<>();
+        origini.add(origin);
+        origini.addAll(originiApp);
         return RelyingParty.builder()
                 .identity(RelyingPartyIdentity.builder().id(rpId).name(NOME_RP).build())
                 .credentialRepository(credenziali)
-                .origins(Set.of(origin))
+                .origins(Set.copyOf(origini))
                 .build();
     }
 

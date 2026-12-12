@@ -8,7 +8,7 @@ Ogni OPT usa un account organizzativo e una email, anche quando eroga tramite un
 
 Gli stati ammessi per l’utenza sono In attesa di attivazione, Attivo e Revocato. La revoca riguarda il singolo account organizzativo OPT (#26) o personale del Banco (#30) e invalida sessioni e link ancora validi. Se l’erogatore revocato ha pratiche assegnate In programmazione o Confermate, PICUS le annulla e conserva lo storico. Le modalità di conservazione e riattivazione sono descritte sotto. [Decisione Q-18](open-questions.md#q-18-subentro-nelle-pratiche-dopo-revoca) · [Conservazione e riattivazione](#referente-email-di-accesso-e-riattivazione)
 
-Ogni account sceglie il tema dell'interfaccia dal menu dell'account (#379, #380): Chiaro, predefinito, Scuro o Come il dispositivo. `GET` e `PUT /api/account/tema` leggono e cambiano solo il tema dell'account della sessione e rifiutano un codice fuori elenco; l'elenco dei temi vive solo in `TemaInterfaccia`. Le pagine arrivano già con il tema scelto, quelle prima dell'accesso restano chiare.
+Ogni account sceglie dal menu dell'account (#379, #380) il tema dell'interfaccia, Pinguini alla Fragola (predefinito) o Banco Alimentare della Campania, e il suo aspetto, Chiaro (predefinito), Scuro o Automatico. `GET` e `PUT /api/account/tema` leggono e cambiano insieme tema e aspetto dell'account della sessione e rifiutano un codice fuori elenco senza salvare nulla; gli elenchi vivono solo in `TemaInterfaccia` e `AspettoInterfaccia`. Le pagine arrivano già con tema e aspetto scelti, quelle prima dell'accesso restano Pinguini alla Fragola chiaro.
 
 ## Referente, email di accesso e riattivazione
 
@@ -58,9 +58,9 @@ Un account attivo può accedere anche con una passkey (WebAuthn), senza email n�
 
 ## Dati e import CSV
 
-Campi proposti per la OPT sono codice struttura, nome, comune, codice fiscale ed email. Per l’operatore sono nome/cognome, email, telefono, codice fiscale, tipologia (interno del Banco o esterno pagato dal Banco), misure e territorio. Elenco completo e obbligatorietà restano da validare.
+Campi della OPT: codice struttura, nome, comune ed email; il codice fiscale non si chiede. Per l’operatore sono nome/cognome, email, telefono facoltativo, codice fiscale (16 lettere o cifre, senza verifica del carattere di controllo), tipologia (interno del Banco o esterno pagato dal Banco), misure e territorio. Elenco completo e obbligatorietà restano da validare.
 
-L’importazione accetta CSV in UTF-8 con BOM facoltativo e campi separati da virgola o punto e virgola. Le intestazioni obbligatorie sono `codice_struttura`, `nome_opt`, `comune`, `codice_fiscale` ed `email`. [Lettore CSV](../../src/main/java/it/unina/picus/utenze/interno/applicazione/LettoreCsvOpt.java)
+L’importazione accetta CSV in UTF-8 con BOM facoltativo e campi separati da virgola o punto e virgola. Le intestazioni obbligatorie sono `codice_struttura`, `nome_opt`, `comune` ed `email`. Prima di confermare l’importazione, il Banco vede l’esito previsto di ogni riga. [Lettore CSV](../../src/main/java/it/unina/picus/utenze/interno/applicazione/LettoreCsvOpt.java)
 
 - File illeggibile o colonna mancante: nessuna riga importata.
 - Righe invalide scartate, valide importate; report con riga e motivo. Tutte le righe coinvolte in duplicati interni scartate.

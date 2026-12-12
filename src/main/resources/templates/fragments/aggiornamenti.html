@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head><title>Aggiornamenti automatici</title></head>
+<body>
+<!--/*
+    Avviso degli aggiornamenti automatici (#441), nelle azioni della testata prima della campanella. La pagina si
+    aggiorna da sola finché il flusso del server è aperto; se resta giù compare «Non aggiornato» con «Ricarica», che
+    rilegge i dati della pagina e prova a riaprire il flusso. aggiornamenti.js lo mostra, lo nasconde e lo annuncia.
+*/-->
+<th:block th:fragment="avviso">
+    <p class="sr-only" role="status" data-aggiornamenti-annuncio></p>
+    <p class="aggiornamenti-fermi" data-aggiornamenti-fermi hidden>
+        <span class="aggiornamenti-fermi-testo">Non aggiornato</span>
+        <button type="button" class="aggiornamenti-ricarica" data-aggiornamenti-ricarica>
+            <svg class="icon" aria-hidden="true"><use href="/img/icons.svg#refresh"></use></svg><span>Ricarica</span>
+        </button>
+    </p>
+</th:block>
+</body>
+</html>

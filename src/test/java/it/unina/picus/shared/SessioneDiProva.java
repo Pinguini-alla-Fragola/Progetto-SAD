@@ -4,6 +4,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.jayway.jsonpath.JsonPath;
 
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.test.context.TestSecurityContextHolder;
@@ -63,6 +64,17 @@ public final class SessioneDiProva {
         return esegui(richiesta);
     }
 
+    /** POST come {@link #post(String, String, Object...)}, con intestazioni in più come {@code If-Match}. */
+    public ResultActions post(String percorso, String json, HttpHeaders intestazioni, Object... variabili)
+            throws Exception {
+        MockHttpServletRequestBuilder richiesta = MockMvcRequestBuilders.post(percorso, variabili)
+            .header(intestazioneCsrf, tokenCsrf).headers(intestazioni);
+        if (json != null) {
+            richiesta.contentType(MediaType.APPLICATION_JSON).content(json);
+        }
+        return esegui(richiesta);
+    }
+
     /** PUT con il token CSRF della sessione. Il corpo JSON è facoltativo: {@code null} per i comandi senza campi. */
     public ResultActions put(String percorso, String json, Object... variabili) throws Exception {
         MockHttpServletRequestBuilder richiesta =
@@ -71,6 +83,11 @@ public final class SessioneDiProva {
             richiesta.contentType(MediaType.APPLICATION_JSON).content(json);
         }
         return esegui(richiesta);
+    }
+
+    /** Invalida la sessione come farebbe il server alla scadenza; il client continua a presentarla. */
+    public void scade() {
+        sessione.invalidate();
     }
 
     private ResultActions esegui(MockHttpServletRequestBuilder richiesta) throws Exception {

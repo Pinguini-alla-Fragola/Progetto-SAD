@@ -54,6 +54,16 @@ public final class RegoleAccessoCatalogo {
     }
 
     /**
+     * Verifica che la OPT abbia un profilo attivo abilitato a dichiarare l'offerta.
+     *
+     * @param abilitato esito della lettura bloccante del profilo OPT
+     * @throws it.unina.picus.shared.AccessoNegatoException se il profilo manca o non è di una OPT
+     */
+    public static void verificaProfiloOpt(boolean abilitato) {
+        ControlloAccesso.richiedi(abilitato, "Profilo OPT non abilitato");
+    }
+
+    /**
      * Verifica che l'attore autenticato possieda il ruolo del Banco di coordinamento.
      *
      * @param attore identità verificata della sessione corrente

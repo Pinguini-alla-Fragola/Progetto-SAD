@@ -31,13 +31,21 @@ def node(title, kind="Issue", issue_type="Task", points=3, done=False):
             "content": content, "fieldValues": {"nodes": values}}
 
 
-def scarica(nodes):
+def risposta_github(dati):
+    """Corpo HTTP finto di una chiamata GraphQL a GitHub."""
+    return io.BytesIO(json.dumps({"data": dati}).encode())
+
+
+def risposta_project(nodes, **project):
+    """Prima e unica pagina degli elementi del Project; project aggiunge campi come l'id."""
+    items = {"pageInfo": {"hasNextPage": False, "endCursor": None}, "nodes": nodes}
+    return risposta_github({"organization": {"projectV2": {**project, "items": items}}})
+
+
+def scarica(nodes, cfg=CFG):
     """Esegue scarica_dati con una risposta di GitHub finta."""
-    risposta = {"data": {"organization": {"projectV2": {"items": {
-        "pageInfo": {"hasNextPage": False, "endCursor": None}, "nodes": nodes}}}}}
-    with mock.patch.object(burndown.urllib.request, "urlopen",
-                           return_value=io.BytesIO(json.dumps(risposta).encode())):
-        return burndown.scarica_dati(CFG)
+    with mock.patch.object(burndown.urllib.request, "urlopen", return_value=risposta_project(nodes)):
+        return burndown.scarica_dati(cfg)
 
 
 class BurndownScopeTests(unittest.TestCase):
@@ -75,12 +83,7 @@ class BurndownScopeTests(unittest.TestCase):
         self.assertEqual(rows[-1][3], 1)     # In progress: resta il 50%
 
     def test_task_type_is_configurable(self):
-        risposta = {"data": {"organization": {"projectV2": {"items": {
-            "pageInfo": {"hasNextPage": False, "endCursor": None},
-            "nodes": [node("Bug", issue_type="Bug", points=2), node("Task", points=3)]}}}}}
-        with mock.patch.object(burndown.urllib.request, "urlopen",
-                               return_value=io.BytesIO(json.dumps(risposta).encode())):
-            dati = burndown.scarica_dati({**CFG, "tipo_task": "Bug"})
+        dati = scarica([node("Bug", issue_type="Bug", points=2), node("Task", points=3)], {**CFG, "tipo_task": "Bug"})
         self.assertEqual([i["titolo"] for i in dati[ITERATION["title"]]["task"]], ["Bug"])
 
     def test_missing_content_creates_no_phantom_points(self):
@@ -137,9 +140,12 @@ class BurndownScopeTests(unittest.TestCase):
     def test_remaining_work_depends_on_status(self):
         def task(stato, eventi=(), chiuso=None):
             return {"punti": 8.0, "chiuso": chiuso, "stato_ora": stato, "eventi": list(eventi)}
-        t = datetime(2026, 10, 20, tzinfo=burndown.UTC)
-        for stato, resto in [("Backlog", 8), ("Ready", 6), ("In progress", 4), ("In review", 2), ("Done", 0)]:
-            self.assertEqual(burndown.residuo(task(stato, chiuso=t if stato == "Done" else None), NOW), resto, stato)
+        chiusura = datetime(2026, 10, 20, tzinfo=burndown.UTC)
+        casi = [(task("Backlog"), 8), (task("Ready"), 6), (task("In progress"), 4), (task("In review"), 2),
+                (task("Done", chiuso=chiusura), 0)]
+        for attivita, resto in casi:
+            with self.subTest(stato=attivita["stato_ora"]):
+                self.assertEqual(burndown.residuo(attivita, NOW), resto)
 
     def test_status_history_is_replayed_over_time(self):
         giorno = lambda g: datetime(2026, 10, g, 12, tzinfo=burndown.UTC)
@@ -152,12 +158,158 @@ class BurndownScopeTests(unittest.TestCase):
     def test_sprint_choice(self):
         dati = {"S1": {"inizio": date(2026, 10, 15), "giorni": 21, "task": []},
                 "S2": {"inizio": date(2026, 11, 5), "giorni": 14, "task": []}}
-        self.assertEqual(burndown.scegli_sprint(dati, "", date(2026, 11, 4)), "S1")    # ultimo giorno di S1
-        self.assertEqual(burndown.scegli_sprint(dati, "", date(2026, 11, 5)), "S2")    # primo giorno di S2
-        self.assertEqual(burndown.scegli_sprint(dati, "", date(2027, 1, 1)), "S2")     # nessuno in corso: l'ultimo
-        self.assertEqual(burndown.scegli_sprint(dati, "S1", date(2026, 11, 5)), "S1")  # scelto a mano
-        with self.assertRaises(SystemExit):
+        casi = [("ultimo giorno di S1", "", date(2026, 11, 4), "S1"),
+                ("primo giorno di S2", "", date(2026, 11, 5), "S2"),
+                ("nessuno in corso: l'ultimo", "", date(2027, 1, 1), "S2"),
+                ("scelto a mano", "S1", date(2026, 11, 5), "S1")]
+        for caso, scelto, oggi, atteso in casi:
+            with self.subTest(caso):
+                self.assertEqual(burndown.scegli_sprint(dati, scelto, oggi), atteso)
+        with self.subTest("sprint inesistente"), self.assertRaises(SystemExit):
             burndown.scegli_sprint(dati, "S9", date(2026, 11, 5))
+
+
+class BurndownForecastTests(unittest.TestCase):
+    def test_forecast_does_not_confirm_completion_above_ideal_line(self):
+        sprint = {"inizio": date(2026, 12, 4), "giorni": 13}
+        righe = [(0, 169, 22, 147), (5.46, 374, 252.5, 121.5)]
+        svg = burndown.disegna_grafico("Sprint 4", sprint, 169, righe, NOW)
+
+        self.assertIn("23.5 punti sopra la linea ideale", svg)
+        self.assertIn("Previsione: recupero da confermare", svg)
+        self.assertNotIn("sprint completato in tempo", svg)
+
+    def test_forecast_label_for_sprints_on_track_or_with_projected_remaining_work(self):
+        sprint = {"inizio": START, "giorni": 10}
+        cases = [
+            ((8, 100, 80, 20), "Previsione: sprint completato in tempo"),
+            ((8, 100, 85, 15), "Previsione: sprint completato in tempo"),
+            ((8, 100, 60, 40), "Previsione: 25 punti non completati a fine sprint"),
+        ]
+        for ultima_riga, previsione in cases:
+            with self.subTest(ultima_riga=ultima_riga):
+                svg = burndown.disegna_grafico("Sprint", sprint, 100, [(0, 100, 0, 100), ultima_riga], NOW)
+                self.assertIn(previsione, svg)
+
+
+PROJECT = "PVT_picus"
+
+
+def eventi_stato(eventi):
+    """Eventi di stato come li restituisce GitHub: (istante, prima, dopo) nel Project letto, oppure con il Project."""
+    return [{"createdAt": e[0], "previousStatus": e[1], "status": e[2],
+             "project": {"id": e[3] if len(e) > 3 else PROJECT}} for e in eventi]
+
+
+class BurndownStoricoTests(unittest.TestCase):
+    """Stato di completamento personalizzato (#499) e data di completamento dallo storico (#500)."""
+
+    @staticmethod
+    def con_storico(stato_ora, eventi, chiusa=None):
+        n = node("Task", points=8)
+        n["fieldValues"]["nodes"][1]["name"] = stato_ora
+        n["content"]["closedAt"] = chiusa
+        n["content"]["timelineItems"] = {"nodes": eventi_stato(eventi)}
+        return n
+
+    @staticmethod
+    def scarica_con_richieste(nodo, cfg, altre_risposte=()):
+        """Il task scaricato e i corpi JSON delle richieste fatte a GitHub."""
+        with mock.patch.object(burndown.urllib.request, "urlopen",
+                               side_effect=[risposta_project([nodo], id=PROJECT), *altre_risposte]) as urlopen:
+            task = burndown.scarica_dati(cfg)[ITERATION["title"]]["task"][0]
+        return task, [json.loads(chiamata.args[0].data) for chiamata in urlopen.call_args_list]
+
+    @staticmethod
+    def residui_nei_giorni(task, giorni):
+        return [burndown.residuo(task, datetime(2026, 10, g, 12, tzinfo=burndown.UTC)) for g in giorni]
+
+    def residui(self, nodo, cfg, giorni):
+        task, _ = self.scarica_con_richieste(nodo, cfg)
+        return self.residui_nei_giorni(task, giorni)
+
+    def test_lo_stato_di_completamento_configurato_vale_done_anche_nello_storico(self):
+        nodo = self.con_storico("In progress", [("2026-10-16T10:00:00Z", "Ready", "In progress"),
+                                                ("2026-10-18T10:00:00Z", "In progress", "Completato"),
+                                                ("2026-10-22T10:00:00Z", "Completato", "In progress")])
+        cfg = {**CFG, "valore_fatto": "Completato"}
+        self.assertEqual(self.residui(nodo, cfg, [17, 19, 21, 23]), [4, 0, 0, 4])
+
+    def test_lo_stato_di_completamento_configurato_attuale_chiude_il_task(self):
+        nodo = self.con_storico("Completato", [("2026-10-18T10:00:00Z", "In progress", "Completato")],
+                                chiusa="2026-10-18T11:00:00Z")
+        self.assertEqual(self.residui(nodo, {**CFG, "valore_fatto": "Completato"}, [17, 19, 24]), [4, 0, 0])
+
+    def test_il_completamento_segue_il_passaggio_a_done_e_non_la_chiusura_dell_issue(self):
+        nodo = self.con_storico("Done", [("2026-10-19T10:00:00Z", "In progress", "In review"),
+                                         ("2026-10-23T10:00:00Z", "In review", "Done")],
+                                chiusa="2026-10-20T10:00:00Z")
+        self.assertEqual(self.residui(nodo, CFG, [18, 21, 22, 24]), [4, 2, 2, 0])
+
+    def test_conta_l_ultimo_passaggio_a_done_dopo_una_riapertura(self):
+        nodo = self.con_storico("Done", [("2026-10-17T10:00:00Z", "In review", "Done"),
+                                         ("2026-10-19T10:00:00Z", "Done", "In progress"),
+                                         ("2026-10-22T10:00:00Z", "In progress", "Done")],
+                                chiusa="2026-10-17T11:00:00Z")
+        self.assertEqual(self.residui(nodo, CFG, [16, 18, 20, 23]), [2, 0, 4, 0])
+
+    def test_senza_storico_vale_ancora_la_chiusura_dell_issue(self):
+        nodo = self.con_storico("Done", [], chiusa="2026-10-20T10:00:00Z")
+        self.assertEqual(self.residui(nodo, CFG, [19, 21]), [8, 0])
+
+    def test_contano_solo_i_cambi_di_stato_di_questo_project(self):
+        nodo = self.con_storico("Done", [("2026-10-19T10:00:00Z", "In progress", "In review"),
+                                         ("2026-10-20T10:00:00Z", "In review", "Done", "PVT_altro"),
+                                         ("2026-10-23T10:00:00Z", "In review", "Done")],
+                                chiusa="2026-10-20T11:00:00Z")
+        task, richieste = self.scarica_con_richieste(nodo, CFG)
+        self.assertEqual(self.residui_nei_giorni(task, [18, 21, 22, 24]), [4, 2, 2, 0])
+        self.assertIn("project { id }", richieste[0]["query"])
+
+    def test_legge_anche_gli_eventi_oltre_la_prima_pagina(self):
+        nodo = self.con_storico("Done", [("2026-10-19T10:00:00Z", "In progress", "In review")],
+                                chiusa="2026-10-20T11:00:00Z")
+        nodo["content"]["id"] = "I_task"
+        nodo["content"]["timelineItems"]["pageInfo"] = {"hasNextPage": True, "endCursor": "pagina-1"}
+        seconda = risposta_github({"node": {"timelineItems": {
+            "pageInfo": {"hasNextPage": False, "endCursor": None},
+            "nodes": eventi_stato([("2026-10-20T10:00:00Z", "In review", "Done", "PVT_altro"),
+                                   ("2026-10-23T10:00:00Z", "In review", "Done")])}}})
+
+        task, richieste = self.scarica_con_richieste(nodo, CFG, [seconda])
+
+        self.assertEqual(self.residui_nei_giorni(task, [18, 21, 24]), [4, 2, 0])
+        self.assertEqual(richieste[1]["variables"], {"id": "I_task", "after": "pagina-1"})
+
+
+class BurndownSprintFuturoTests(unittest.TestCase):
+    """Uno sprint non ancora iniziato (#498)."""
+
+    def setUp(self):
+        self.sprint = {"inizio": date(2026, 10, 30), "giorni": 7,
+                       "task": [{"punti": 5.0, "creato": datetime(2026, 10, 20, tzinfo=burndown.UTC),
+                                 "chiuso": None, "stato_ora": "Ready", "eventi": []}]}
+        self.adesso = datetime(2026, 10, 27, 12, tzinfo=burndown.UTC)     # 2,5 giorni prima dell'inizio
+
+    def test_nessun_giorno_negativo(self):
+        base, righe = burndown.calcola_punti(self.sprint, self.adesso)
+        self.assertEqual((base, righe), (5.0, []))
+
+    def test_il_grafico_dice_che_lo_sprint_non_e_iniziato_senza_marcatore_fuori_scala(self):
+        base, righe = burndown.calcola_punti(self.sprint, self.adesso)
+        svg = burndown.disegna_grafico("S2", self.sprint, base, righe, self.adesso)
+        self.assertIn("Non iniziato", svg)
+        self.assertIn("inizia il 30/10/2026", svg)
+        self.assertIn(">7.0</text>", svg)                    # giorni rimasti: tutta la durata
+        self.assertNotIn("9.5", svg)
+        self.assertNotIn("OGGI", svg)
+        self.assertIn(">0 / 5</text>", svg)                  # completati su scope
+
+    def test_il_primo_giorno_lo_sprint_e_in_corso(self):
+        inizio = datetime(2026, 10, 30, 6, tzinfo=burndown.UTC)
+        base, righe = burndown.calcola_punti(self.sprint, inizio)
+        self.assertEqual([r[0] for r in righe], [0.0, 0.25])
+        self.assertIn("OGGI", burndown.disegna_grafico("S2", self.sprint, base, righe, inizio))
 
 
 if __name__ == "__main__":

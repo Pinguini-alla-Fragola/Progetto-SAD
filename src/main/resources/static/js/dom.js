@@ -29,3 +29,17 @@ export function elSvg(tag, attributi = {}, testo) {
     if (testo != null) nodo.textContent = testo;
     return nodo;
 }
+
+/**
+ * Crea un pulsante che non invia moduli e chiama {@code azione} al clic.
+ *
+ * @param {unknown} testo testo del pulsante; null lo lascia vuoto
+ * @param {(evento: Event) => unknown} azione gestore del clic
+ * @param {string} [classe] classi del pulsante, per gli elenchi quelle del pulsante secondario piccolo
+ */
+export function pulsante(testo, azione, classe = 'btn btn-secondary btn-sm') {
+    const nodo = el('button', testo, classe);
+    nodo.type = 'button';
+    nodo.addEventListener('click', azione);
+    return nodo;
+}

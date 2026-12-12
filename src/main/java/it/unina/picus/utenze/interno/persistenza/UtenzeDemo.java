@@ -1,5 +1,6 @@
 package it.unina.picus.utenze.interno.persistenza;
 
+import java.time.Clock;
 import java.time.Instant;
 import java.util.UUID;
 
@@ -23,14 +24,16 @@ class UtenzeDemo implements ApplicationRunner {
     private final PasswordEncoder encoder;
     private final TokenRecuperoPasswordRepository recuperi;
     private final AccountRepository accounts;
+    private final Clock clock;
 
     UtenzeDemo(JdbcTemplate jdbc, PasswordEncoder encoder, TokenRecuperoPasswordRepository recuperi,
             AccountRepository accounts,
-            @Value("${PICUS_DEMO_PASSWORD}") String password) {
+            @Value("${PICUS_DEMO_PASSWORD}") String password, Clock clock) {
         this.jdbc = jdbc;
         this.encoder = encoder;
         this.recuperi = recuperi;
         this.accounts = accounts;
+        this.clock = clock;
         this.password = password;
     }
 
@@ -50,30 +53,32 @@ class UtenzeDemo implements ApplicationRunner {
         String hash = cambiata ? encoder.encode(password) : precedente;
 
         creaAccount("banco@picus.test", "Banco Demo", "BANCO", hash);
-        creaOpt("opt-a@picus.test", "OPT A", "OPT-01", "napoli", "00000000001", hash);
-        creaOpt("opt-b@picus.test", "OPT B", "OPT-02", "pozzuoli", "00000000002", hash);
+        creaOpt("opt-a@picus.test", "OPT A", "OPT-01", "napoli", hash);
+        creaOpt("opt-b@picus.test", "OPT B", "OPT-02", "pozzuoli", hash);
 
         String operatore = "operatore@picus.test";
         creaAccount(operatore, "Operatore Demo", "OPERATORE", hash);
+        // Con il codice fiscale l'operatore della demo può inviare la scheda trimestrale; un codice già registrato resta.
         jdbc.update("""
-                insert into utenze_profili_operatore (account_id, tipologia, comune_codice)
-                select id, 'INTERNO_BANCO', 'napoli'
+                insert into utenze_profili_operatore (account_id, tipologia, comune_codice, codice_fiscale)
+                select id, 'INTERNO_BANCO', 'napoli', 'DMOPTR80A01F839O'
                 from utenze_account where email = ? and ruolo = 'OPERATORE'
-                on conflict (account_id) do nothing
+                on conflict (account_id) do update set codice_fiscale = coalesce(
+                    utenze_profili_operatore.codice_fiscale, excluded.codice_fiscale)
                 """, operatore);
         if (cambiata) {
             allineaPassword(hash);
         }
     }
 
-    private void creaOpt(String email, String nome, String codiceStruttura, String comune, String codiceFiscale, String hash) {
+    private void creaOpt(String email, String nome, String codiceStruttura, String comune, String hash) {
         creaAccount(email, nome, "OPT", hash);
         jdbc.update("""
-                insert into utenze_profili_opt (account_id, codice_struttura, comune_codice, codice_fiscale)
-                select id, ?, ?, ?
+                insert into utenze_profili_opt (account_id, codice_struttura, comune_codice)
+                select id, ?, ?
                 from utenze_account where email = ? and ruolo = 'OPT'
                 on conflict (account_id) do nothing
-                """, codiceStruttura, comune, codiceFiscale, email);
+                """, codiceStruttura, comune, email);
     }
 
     private void creaAccount(String email, String nome, String ruolo, String hash) {
@@ -96,7 +101,7 @@ class UtenzeDemo implements ApplicationRunner {
                 where a.password_hash is not null or a.stato = 'ATTIVO'
                 order by a.id for update of a
                 """, (rs, i) -> new Credenziali(rs.getObject("id", UUID.class), rs.getString("password_hash")));
-        Instant ora = Instant.now();
+        Instant ora = Instant.now(clock);
         for (Credenziali account : accountDemo) {
             if (account.hash() == null || (!nuovoHash.equals(account.hash()) && !encoder.matches(password, account.hash()))) {
                 accounts.aggiornaHash(account.id(), nuovoHash);

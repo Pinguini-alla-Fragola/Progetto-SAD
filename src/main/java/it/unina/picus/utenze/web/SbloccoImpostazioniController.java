@@ -22,14 +22,16 @@ import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.interno.applicazione.ConfermaPasskey;
 import it.unina.picus.utenze.interno.applicazione.PasskeyException;
 import it.unina.picus.utenze.interno.applicazione.SfidaPasskey;
+import it.unina.picus.utenze.web.SbloccoImpostazioniBanco.ChiaveSblocco;
 import it.unina.picus.utenze.web.SbloccoImpostazioniBanco.StatoSblocco;
 
 import jakarta.servlet.http.HttpServletRequest;
 
 /**
- * Sblocco delle impostazioni del Banco con la password delle impostazioni o con una passkey dell'account. Solo il
- * Banco raggiunge queste API ({@code SecurityConfig}). Password sbagliate e passkey non riconosciute condividono lo
- * stesso limite di tentativi dell'accesso, per account. La sfida della passkey resta nella sessione e vale una volta.
+ * Sblocco delle impostazioni del Banco con la password delle impostazioni o con una passkey dell'account, a ogni
+ * apertura. Solo il Banco raggiunge queste API ({@code SecurityConfig}). Uno sblocco riuscito risponde con la chiave
+ * dell'apertura. Password sbagliate e passkey non riconosciute condividono lo stesso limite di tentativi dell'accesso,
+ * per account. La sfida della passkey resta nella sessione e vale una volta.
  */
 @RestController
 @RequestMapping(value = "/api/impostazioni/sblocco", produces = MediaType.APPLICATION_JSON_VALUE)
@@ -67,28 +69,14 @@ class SbloccoImpostazioniController {
     }
 
     /**
-     * Stato dello sblocco per la sessione corrente, senza rinnovarlo.
+     * Stato dello sblocco per la richiesta: sbloccate solo con la chiave dell'apertura in corso.
      *
      * @param banco account Banco della sessione
      * @param richiesta richiesta HTTP
-     * @return protezione, sblocco, scadenza, minuti di inattività e disponibilità della passkey
+     * @return protezione, sblocco e disponibilità della passkey
      */
     @GetMapping
     StatoSblocco stato(IdentitaAutenticata banco, HttpServletRequest richiesta) {
-        return sblocco.stato(richiesta);
-    }
-
-    /**
-     * Segnala che il Banco sta lavorando nelle impostazioni senza chiamarne le API, per esempio mentre scrive.
-     * Il rinnovo lo fa il controllo d'accesso, come per ogni API delle impostazioni: senza sblocco valido la
-     * richiesta riceve 403 con il codice delle impostazioni bloccate e non arriva qui.
-     *
-     * @param banco account Banco della sessione
-     * @param richiesta richiesta HTTP
-     * @return stato dopo il rinnovo
-     */
-    @PostMapping("/attivita")
-    StatoSblocco attivita(IdentitaAutenticata banco, HttpServletRequest richiesta) {
         return sblocco.stato(richiesta);
     }
 
@@ -98,10 +86,10 @@ class SbloccoImpostazioniController {
      * @param banco account Banco della sessione
      * @param corpo oggetto con il solo campo {@code password}
      * @param richiesta richiesta HTTP
-     * @return stato dopo lo sblocco
+     * @return la chiave dell'apertura
      */
     @PostMapping(value = "/password", consumes = MediaType.APPLICATION_JSON_VALUE)
-    StatoSblocco conPassword(IdentitaAutenticata banco, @RequestBody CorpoPassword corpo, HttpServletRequest richiesta) {
+    ChiaveSblocco conPassword(IdentitaAutenticata banco, @RequestBody CorpoPassword corpo, HttpServletRequest richiesta) {
         protezioneAttiva();
         if (corpo.password() == null || corpo.password().isBlank()) {
             throw new ConfermaNonRiuscitaException(HttpStatus.BAD_REQUEST, CAMPO_PASSWORD, MESSAGGIO_VUOTA);
@@ -134,10 +122,10 @@ class SbloccoImpostazioniController {
      * @param banco account Banco della sessione
      * @param corpo oggetto con il solo campo {@code credenziale}
      * @param richiesta richiesta HTTP
-     * @return stato dopo lo sblocco
+     * @return la chiave dell'apertura
      */
     @PostMapping(value = "/passkey", consumes = MediaType.APPLICATION_JSON_VALUE)
-    StatoSblocco conPasskey(IdentitaAutenticata banco, @RequestBody RispostaPasskeyJson corpo,
+    ChiaveSblocco conPasskey(IdentitaAutenticata banco, @RequestBody RispostaPasskeyJson corpo,
             HttpServletRequest richiesta) {
         protezioneAttiva();
         String risposta = corpo.testo();
@@ -149,7 +137,8 @@ class SbloccoImpostazioniController {
     }
 
     /**
-     * Richiude subito le impostazioni, per esempio prima di lasciare il computer.
+     * Richiude le impostazioni aperte con la chiave della richiesta: la pagina lo chiede quando si esce dalla sezione.
+     * Senza chiave, o con una chiave già sostituita, non cambia nulla.
      *
      * @param banco account Banco della sessione
      * @param richiesta richiesta HTTP
@@ -176,10 +165,9 @@ class SbloccoImpostazioniController {
         return chiave;
     }
 
-    private StatoSblocco sblocca(String chiave, HttpServletRequest richiesta) {
+    private ChiaveSblocco sblocca(String chiave, HttpServletRequest richiesta) {
         tentativi.azzera(chiave);
-        sblocco.sblocca(richiesta);
-        return sblocco.stato(richiesta);
+        return sblocco.sblocca(richiesta);
     }
 
     /**

@@ -5,7 +5,7 @@ Ogni scheda indica la risposta attesa e come verificarla.
 Le priorità in tabella sono quelle proposte dal team.
 
 Le [evidenze di verifica](verifiche-architettura.md) distinguono i risultati
-ottenuti sulla versione corrente dai criteri da provare sul servizio proposto.
+ottenuti sul monolite del 7 dicembre dai criteri proposti per l’alternativa gRPC.
 
 | Scenario | Area | Priorità proposta |
 | --- | --- | --- |

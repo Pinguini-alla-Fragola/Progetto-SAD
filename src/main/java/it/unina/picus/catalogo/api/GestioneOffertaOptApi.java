@@ -32,6 +32,18 @@ public interface GestioneOffertaOptApi {
     void registraOffertaOpt(IdentitaAutenticata attore, long misuraId, boolean tramiteProfessionista);
 
     /**
+     * Aggiunge all'offerta della OPT autenticata più misure attive con la stessa modalità, tutte o nessuna: se una
+     * misura non è offribile l'offerta resta com'era. Una misura già dichiarata prende la modalità indicata.
+     *
+     * @param attore identità verificata dell'account organizzativo titolare
+     * @param misureIds identificativi delle misure offerte; i doppioni contano una volta
+     * @param tramiteProfessionista indica se la OPT si avvale di un professionista esterno
+     * @throws SecurityException se l'attore non è una OPT autorizzata
+     * @throws IllegalArgumentException se una delle misure è sconosciuta o non è attiva
+     */
+    void registraOfferteOpt(IdentitaAutenticata attore, List<Long> misureIds, boolean tramiteProfessionista);
+
+    /**
      * Ritira l'offerta della OPT autenticata per la misura, conservando i riferimenti storici.
      *
      * @param attore identità verificata dell'account organizzativo titolare

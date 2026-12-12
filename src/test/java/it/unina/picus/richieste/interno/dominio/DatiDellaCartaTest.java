@@ -1,15 +1,16 @@
 package it.unina.picus.richieste.interno.dominio;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 
-import java.time.Duration;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
+import org.junit.jupiter.api.Timeout.ThreadMode;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -72,6 +73,7 @@ class DatiDellaCartaTest {
                     + "cvv [Codice di sicurezza 1], ripetuto CVV [Codice di sicurezza 1], "
                     + "altro cvc [Codice di sicurezza 2]",
         })
+        @DisplayName("Il codice accanto al suo nome è sostituito")
         void sostituisce(String descrizione, String attesa) {
             assertThat(soloFormati(descrizione)).isEqualTo(attesa);
         }
@@ -88,6 +90,7 @@ class DatiDellaCartaTest {
             "CVV (3 cifre); spesa di 150 euro",
             "CVV (12 cifre): 987",
         })
+        @DisplayName("Numeri senza il nome del codice, o di lunghezza sbagliata, restano in chiaro")
         void lasciaInChiaro(String descrizione) {
             assertThat(soloFormati(descrizione)).isEqualTo(descrizione);
         }
@@ -115,6 +118,7 @@ class DatiDellaCartaTest {
             "cvv 123, scade il 12 / 30|cvv [Codice di sicurezza 1], scade il [Scadenza carta 1]",
             "Mastercard, data di scadenza: 05/28|Mastercard, data di scadenza: [Scadenza carta 1]",
         })
+        @DisplayName("Con il contesto di una carta la scadenza è sostituita")
         void conIlContestoDiUnaCarta(String descrizione, String attesa) {
             assertThat(soloFormati(descrizione)).isEqualTo(attesa);
         }
@@ -154,6 +158,7 @@ class DatiDellaCartaTest {
             " 12-30-9876| [Scadenza carta 1]-[Codice di sicurezza 1]",
             " 12/10/9876| [Scadenza carta 1]/[Codice di sicurezza 1]",
         })
+        @DisplayName("Subito dopo il numero, scadenza e codice con vari separatori")
         void separatoriDopoIlNumero(String dopo, String attesa) {
             assertThat(DescrizioneOscurata.componi(List.of(carta(), testo(dopo))))
                     .isEqualTo("[Carta di pagamento 1]" + attesa);
@@ -164,6 +169,7 @@ class DatiDellaCartaTest {
             " 12/10/2026 per l'appuntamento", " 12-10-26", " 05/12/2026-987", " 12.10.2026", " 15/12/2030",
             " 01/01/1999",
         })
+        @DisplayName("Subito dopo il numero, una data completa resta in chiaro")
         void dataCompletaDopoIlNumero(String dopo) {
             assertThat(DescrizioneOscurata.componi(List.of(carta(), testo(dopo))))
                     .isEqualTo("[Carta di pagamento 1]" + dopo);
@@ -198,6 +204,7 @@ class DatiDellaCartaTest {
             "Carta di credito: appuntamento 12/30",
             "Il maestro ha scadenza 12/30",
         })
+        @DisplayName("Senza il contesto di una carta, o con una data non di scadenza, il testo resta in chiaro")
         void lasciaInChiaro(String descrizione) {
             assertThat(soloFormati(descrizione)).isEqualTo(descrizione);
         }
@@ -219,12 +226,11 @@ class DatiDellaCartaTest {
     }
 
     @Test
+    @Timeout(value = 1, unit = TimeUnit.SECONDS, threadMode = ThreadMode.SEPARATE_THREAD)
     @DisplayName("Un testo lungo con molte parole chiave e cifre resta veloce")
     void testoLungo() {
         String descrizione = "carta di credito " + "scadenza cvv ".repeat(400) + "1".repeat(2000) + "/".repeat(500);
 
-        String risultato = assertTimeoutPreemptively(Duration.ofSeconds(1), () -> soloFormati(descrizione));
-
-        assertThat(risultato).isEqualTo(descrizione);
+        assertThat(soloFormati(descrizione)).isEqualTo(descrizione);
     }
 }

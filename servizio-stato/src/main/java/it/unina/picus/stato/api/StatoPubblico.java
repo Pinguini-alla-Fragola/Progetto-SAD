@@ -17,6 +17,8 @@ import java.util.Map;
  * @param incidentiDisponibili falso se l'archivio degli incidenti non è leggibile: in quel caso {@code incidenti} è
  *                          vuoto perché sconosciuto, non perché non ce ne siano
  * @param manutenzioni      manutenzioni future, in corso e concluse
+ * @param manutenzioniDisponibili falso se l'archivio delle manutenzioni non è leggibile: {@code manutenzioni} è
+ *                          allora vuoto perché sconosciuto
  */
 public record StatoPubblico(
         RiepilogoStato riepilogo,
@@ -25,12 +27,13 @@ public record StatoPubblico(
         List<StatoComponente> componenti,
         List<Incidente> incidenti,
         boolean incidentiDisponibili,
-        List<Manutenzione> manutenzioni) {
+        List<Manutenzione> manutenzioni,
+        boolean manutenzioniDisponibili) {
 
-    /** Dati con l'archivio degli incidenti leggibile, come prima dell'introduzione di {@code incidentiDisponibili}. */
+    /** Dati con gli archivi di incidenti e manutenzioni leggibili. */
     public StatoPubblico(RiepilogoStato riepilogo, Instant ultimaRilevazione, Instant validoFinoA,
                          List<StatoComponente> componenti, List<Incidente> incidenti, List<Manutenzione> manutenzioni) {
-        this(riepilogo, ultimaRilevazione, validoFinoA, componenti, incidenti, true, manutenzioni);
+        this(riepilogo, ultimaRilevazione, validoFinoA, componenti, incidenti, true, manutenzioni, true);
     }
 
     /** Stato generale di PICUS. */
@@ -41,6 +44,11 @@ public record StatoPubblico(
     /** Gravità di un incidente, dichiarata dal team che lo pubblica. */
     public enum Impatto {
         MINORE, RILEVANTE, CRITICO
+    }
+
+    /** Stato temporale di una manutenzione, ricavato dal servizio dalla sua finestra. */
+    public enum StatoManutenzione {
+        PROGRAMMATA, IN_CORSO, CONCLUSA
     }
 
     /** Stato di un singolo servizio. */
@@ -57,12 +65,30 @@ public record StatoPubblico(
         }
     }
 
-    /** Incidente pubblicato dal team; {@code impatto} è uno dei valori di {@link Impatto}. */
+    /**
+     * Incidente pubblicato dal team o rilevato dalle sonde; {@code impatto} è uno dei valori di {@link Impatto}.
+     * {@code intervalli} c'è solo per gli episodi rilevati dalle sonde: un episodio riaperto dopo un breve ripristino
+     * ha più intervalli di disservizio, e la durata è la loro unione, non lo spazio da {@code iniziatoIl} a
+     * {@code risoltoIl}. Senza intervalli l'incidente dura da {@code iniziatoIl} a {@code risoltoIl}.
+     */
     public record Incidente(String id, String titolo, String impatto, List<String> componenti, Instant iniziatoIl,
-                            Instant risoltoIl, List<Aggiornamento> aggiornamenti) {
+                            Instant risoltoIl, List<Aggiornamento> aggiornamenti, List<Intervallo> intervalli) {
+        /** Incidente che dura da {@code iniziatoIl} a {@code risoltoIl}, senza interruzioni. */
+        public Incidente(String id, String titolo, String impatto, List<String> componenti, Instant iniziatoIl,
+                         Instant risoltoIl, List<Aggiornamento> aggiornamenti) {
+            this(id, titolo, impatto, componenti, iniziatoIl, risoltoIl, aggiornamenti, null);
+        }
     }
 
-    /** Manutenzione programmata; sarà popolata con la gestione delle manutenzioni. */
+    /**
+     * Intervallo di disservizio di un episodio con la sua gravità, uno dei valori di {@link Impatto}: l'impatto
+     * dell'episodio è il più grave dei suoi intervalli, mentre la durata dei disservizi rilevanti si misura sui soli
+     * intervalli rilevanti o critici. {@code a} manca finché il disservizio è in corso.
+     */
+    public record Intervallo(Instant da, Instant a, String impatto) {
+    }
+
+    /** Manutenzione programmata; {@code stato} è uno dei valori di {@link StatoManutenzione}. */
     public record Manutenzione(String id, String titolo, String motivo, List<String> componenti, Instant inizio,
                                Instant fine, String fusoOrario, String stato, List<Aggiornamento> aggiornamenti) {
     }

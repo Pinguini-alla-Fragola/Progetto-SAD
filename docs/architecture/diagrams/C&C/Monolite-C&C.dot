@@ -1,24 +1,199 @@
 digraph CC02 {
-  graph [rankdir=TB, bgcolor="white", pad=.24, nodesep=.3, ranksep=.55,
-    labelloc=t, fontname="Arial", fontcolor="#172B3A", fontsize=18,
-    label=<<B>PICUS · Componenti e connettori</B><BR/><FONT POINT-SIZE="14">CC-02 · Ingresso web e accesso ai dati</FONT>>]
-  node [shape=component, style=filled, fontname="Arial", fontsize=12, margin=".18,.11",
-        color="#568573", fillcolor="#EDF5F0", fontcolor="#1A4A3C"]
-  edge [fontname="Arial", fontsize=11, color="#64748B", fontcolor="#334155", arrowsize=.7]
-  B [label="Browser web\nBanco · OPT · Operatore", color="#94A3B8", fillcolor="#F1F5F9"]
-  subgraph cluster_jvm {
-    label="Webapp PICUS · Un processo JVM"; fontsize=13; labeljust=l; style=filled; color="#7C9BB9"; fillcolor="#F7FAFE"
-    W [label="Spring Security e Spring MVC\nSessione · controller · risposte HTML o JSON", color="#5480B0", fillcolor="#E9F2FC"]
-    {rank=same
-      U [label="Utenze\nAccessi e profili"]; C [label="Catalogo\nMisure e offerte"]
-      R [label="Richieste\nPratiche e appuntamenti"]; A [label="Comunicazioni\nMessaggi e avvisi"]
-      M [label="Monitoraggio\nSchede e conteggi"]; G [label="Registro\nOperazioni tracciate"]
-    }
-    JDBC [shape=box, label="Persistenza dei moduli · JPA e JDBC", color="#3D867D", fillcolor="#E9F7F5"]
-    W -> { U C R A M G }
-    { U C R A M G } -> JDBC [color="#3D867D"]
-  }
-  D [shape=cylinder, label="PostgreSQL\nDatabase picus", color="#3D867D", fillcolor="#E9F7F5"]
-  B -> W [label="HTTP(S)"]
-  JDBC -> D [label="JDBC", color="#3D867D"]
+  // Coordinate in punti. I vertici senza simbolo fissano le pieghe dei connettori.
+  graph [
+    layout=neato, inputscale=72, overlap=true, splines=line,
+    outputorder=nodesfirst, bgcolor="#FFFFFF", dpi=140, pad=0.20,
+    labelloc=t, fontname=Arial, fontcolor="#172B3A", fontsize=18,
+    label=<<B>PICUS · Componenti e connettori</B><BR/><FONT POINT-SIZE="14">CC-02 · Ingresso web e accesso ai dati</FONT>>
+  ]
+  node [
+    pin=true, shape=box, style=filled, fixedsize=true, fontname=Arial,
+    fontsize=13, penwidth=1.15, color="#7C9BB9", fontcolor="#183957"
+  ]
+  margine [pos="705,820!", width=0, height=0, style=invis, label=""]
+  JVM [pos="705,440!", width=19.4444, height=6.7778, label="", fillcolor="#F7FAFE"]
+  Client [pos="705,759!", shape=component, width=4.0278, height=1.25,
+    fillcolor="#F1F5F9", color="#94A3B8", fontcolor="#142B46", label=<<B>Browser web o app</B><BR/>OPT · Banco · Operatori<BR/>1..* istanze>]
+  Web [pos="705,595!", shape=component, width=7.8611, height=1.25,
+    fillcolor="#E9F2FC", color="#5480B0", fontcolor="#143C65", label=<<B>Gestore web</B><BR/>Sicurezza e sessione · Spring MVC<BR/>Pagine HTML, API HTTP ed eventi SSE>]
+  Aggiornamenti [pos="130,595!", shape=component, width=2.6389, height=1.25,
+    fillcolor="#EDF5F0", color="#568573", fontcolor="#1A4A3C", label=<<B>Aggiornamenti</B><BR/>Connessioni SSE<BR/>in memoria>]
+  Utenze [pos="111,399!", shape=component, width=2.4167, height=1.3889,
+    fillcolor="#EDF5F0", color="#568573", fontcolor="#1A4A3C", label=<<B>Utenze</B><BR/>Account e profili<BR/>Sessioni e passkey>]
+  Richieste [pos="309,399!", shape=component, width=2.4167, height=1.3889,
+    fillcolor="#EDF5F0", color="#568573", fontcolor="#1A4A3C", label=<<B>Richieste</B><BR/>Pratiche, contatti<BR/>e appuntamenti>]
+  Catalogo [pos="507,399!", shape=component, width=2.4167, height=1.3889,
+    fillcolor="#EDF5F0", color="#568573", fontcolor="#1A4A3C", label=<<B>Catalogo</B><BR/>Misure, territori<BR/>e offerte>]
+  Comunicazioni [pos="705,399!", shape=component, width=2.4167, height=1.3889,
+    fillcolor="#EDF5F0", color="#568573", fontcolor="#1A4A3C", label=<<B>Comunicazioni</B><BR/>Messaggi, allegati<BR/>e avvisi>]
+  Registro [pos="903,399!", shape=component, width=2.4167, height=1.3889,
+    fillcolor="#EDF5F0", color="#568573", fontcolor="#1A4A3C", label=<<B>Registro</B><BR/>Operazioni tracciate<BR/>ed esiti>]
+  Monitoraggio [pos="1101,399!", shape=component, width=2.4167, height=1.3889,
+    fillcolor="#EDF5F0", color="#568573", fontcolor="#1A4A3C", label=<<B>Monitoraggio</B><BR/>Gestione locale<BR/>delle schede>]
+  Gateway [pos="1299,399!", shape=component, width=2.4167, height=1.3889,
+    fillcolor="#EDF5F0", color="#568573", fontcolor="#1A4A3C", label=<<B>Gateway</B><BR/>Inoltro remoto<BR/>e ricezione eventi>]
+  Adattatore [pos="111,253!", shape=component, width=2.4167, height=0.9444,
+    fillcolor="#EDF5F0", color="#568573", fontcolor="#1A4A3C", label=<<B>Adattatore email</B><BR/>Attivazione e recupero>]
+  Posta [pos="111,88!", shape=component, width=2.4167, height=1.3889,
+    fillcolor="#EDF5F0", color="#568573", fontcolor="#1A4A3C", label=<<B>Servizio email</B><BR/>Server SMTP>]
+  PostgreSQL [pos="705,88!", shape=component, width=3.75, height=1.3889,
+    fillcolor="#E9F7F5", color="#3D867D", fontcolor="#153D38", label=<<B>PostgreSQL</B><BR/>Database picus<BR/>Porta 5432>]
+  Servizio [pos="1260,88!", shape=component, width=3.6389, height=1.3889,
+    fillcolor="#E9F2FC", color="#5480B0", fontcolor="#143C65", label=<<B>picus-rendicontazione</B><BR/>Schede, rettifiche ed export<BR/>JVM del servizio>]
+  DBServizio [pos="984,88!", shape=component, width=2.8889, height=1.3889,
+    fillcolor="#E9F7F5", color="#3D867D", fontcolor="#153D38", label=<<B>PostgreSQL</B><BR/>Database rendicontazione<BR/>Porta 5432>]
+
+  // Etichette dei collegamenti
+  node [shape=plaintext, fixedsize=false, width=0, height=0, style="", margin=0, fontsize=12, fontcolor="#334155"]
+  TitoloJVM [pos="152,662!", fontsize=14, fontcolor="#183957", label=<<B>Webapp PICUS · Un processo JVM</B>>]
+  uno_accesso_da [pos="719,703!", fontsize=10, label="1"]
+  uno_accesso_a [pos="719,651!", fontsize=10, label="1"]
+  accesso_testo [pos="764,663!", label="HTTP(S)"]
+  uno_flusso_da [pos="408,606!", fontsize=10, label="1"]
+  uno_flusso_a [pos="239,606!", fontsize=10, label="1"]
+  flusso_testo [pos="322,613!", label="Apertura flusso SSE"]
+  modo [pos="1186,595!", label="/api/monitoraggio/**\nPercorso locale per impostazione predefinita.\nInoltro HTTP se la modalità remota è attiva."]
+  uno_web_Utenze_da [pos="464,539!", fontsize=10, label="1"]
+  uno_web_Utenze_a [pos="125,460!", fontsize=10, label="1"]
+  uno_dati_Utenze_da [pos="169,338!", fontsize=10, label="1"]
+  uno_web_Richieste_da [pos="549,539!", fontsize=10, label="1"]
+  uno_web_Richieste_a [pos="323,460!", fontsize=10, label="1"]
+  uno_dati_Richieste_da [pos="323,338!", fontsize=10, label="1"]
+  uno_web_Catalogo_da [pos="634,539!", fontsize=10, label="1"]
+  uno_web_Catalogo_a [pos="521,460!", fontsize=10, label="1"]
+  uno_dati_Catalogo_da [pos="521,338!", fontsize=10, label="1"]
+  uno_web_Comunicazioni_da [pos="719,539!", fontsize=10, label="1"]
+  uno_web_Comunicazioni_a [pos="719,460!", fontsize=10, label="1"]
+  uno_dati_Comunicazioni_da [pos="719,338!", fontsize=10, label="1"]
+  uno_web_Registro_da [pos="804,539!", fontsize=10, label="1"]
+  uno_web_Registro_a [pos="917,460!", fontsize=10, label="1"]
+  uno_dati_Registro_da [pos="917,338!", fontsize=10, label="1"]
+  uno_web_Monitoraggio_da [pos="889,539!", fontsize=10, label="1"]
+  uno_web_Monitoraggio_a [pos="1115,460!", fontsize=10, label="1"]
+  uno_dati_Monitoraggio_da [pos="1115,338!", fontsize=10, label="1"]
+  uno_web_Gateway_da [pos="974,539!", fontsize=10, label="1"]
+  uno_web_Gateway_a [pos="1313,460!", fontsize=10, label="1"]
+  uno_dati_Gateway_da [pos="1269,338!", fontsize=10, label="1"]
+  uno_inviti_da [pos="79,338!", fontsize=10, label="1"]
+  uno_inviti_a [pos="79,298!", fontsize=10, label="1"]
+  uno_smtp_da [pos="125,208!", fontsize=10, label="1"]
+  uno_smtp_a [pos="125,149!", fontsize=10, label="1"]
+  smtp_testo [pos="164,165!", label="SMTP"]
+  uno_sql_a [pos="719,149!", fontsize=10, label="1"]
+  sql_testo [pos="770,259!", label="JDBC · picus"]
+  uno_remoto_da [pos="1357,338!", fontsize=10, label="1"]
+  uno_remoto_a [pos="1357,149!", fontsize=10, label="1"]
+  remoto_testo [pos="1282,223!", label="HTTP · JWT"]
+  uno_sqlServizio_da [pos="1214,149!", fontsize=10, label="1"]
+  uno_sqlServizio_a [pos="998,149!", fontsize=10, label="1"]
+  sqlServizio_testo [pos="1092,182!", label="JDBC · rendicontazione"]
+  stessoContainer [pos="839,12!", label="Entrambi i database risiedono nello stesso container picus-db."]
+
+  // Porte sui bordi dei componenti
+  node [shape=box, fixedsize=true, style=filled, width=0.13, height=0.13, label="", color="#334155", fillcolor="#FFFFFF"]
+  accesso_da [pos="705,714!"]
+  accesso_a [pos="705,640!"]
+  flusso_da [pos="422,595!"]
+  flusso_a [pos="225,595!"]
+  web_Utenze_da [pos="450,550!"]
+  web_Utenze_a [pos="111,449!"]
+  dati_Utenze_da [pos="155,349!"]
+  web_Richieste_da [pos="535,550!"]
+  web_Richieste_a [pos="309,449!"]
+  dati_Richieste_da [pos="309,349!"]
+  web_Catalogo_da [pos="620,550!"]
+  web_Catalogo_a [pos="507,449!"]
+  dati_Catalogo_da [pos="507,349!"]
+  web_Comunicazioni_da [pos="705,550!"]
+  web_Comunicazioni_a [pos="705,449!"]
+  dati_Comunicazioni_da [pos="705,349!"]
+  web_Registro_da [pos="790,550!"]
+  web_Registro_a [pos="903,449!"]
+  dati_Registro_da [pos="903,349!"]
+  web_Monitoraggio_da [pos="875,550!"]
+  web_Monitoraggio_a [pos="1101,449!"]
+  dati_Monitoraggio_da [pos="1101,349!"]
+  web_Gateway_da [pos="960,550!"]
+  web_Gateway_a [pos="1299,449!"]
+  dati_Gateway_da [pos="1255,349!"]
+  inviti_da [pos="65,349!"]
+  inviti_a [pos="65,287!"]
+  smtp_da [pos="111,219!"]
+  smtp_a [pos="111,138!"]
+  sql_a [pos="705,138!"]
+  remoto_da [pos="1343,349!"]
+  remoto_a [pos="1343,138!"]
+  sqlServizio_da [pos="1200,138!"]
+  sqlServizio_a [pos="984,138!"]
+
+  // Pieghe ad angolo retto
+  node [shape=point, style=invis, width=0, height=0, label=""]
+  web_Utenze_1 [pos="450,527!"]
+  web_Utenze_2 [pos="111,527!"]
+  web_Richieste_1 [pos="535,508!"]
+  web_Richieste_2 [pos="309,508!"]
+  web_Catalogo_1 [pos="620,489!"]
+  web_Catalogo_2 [pos="507,489!"]
+  web_Registro_1 [pos="790,489!"]
+  web_Registro_2 [pos="903,489!"]
+  web_Monitoraggio_1 [pos="875,508!"]
+  web_Monitoraggio_2 [pos="1101,508!"]
+  web_Gateway_1 [pos="960,527!"]
+  web_Gateway_2 [pos="1299,527!"]
+  sqlServizio_1 [pos="1200,166!"]
+  sqlServizio_2 [pos="984,166!"]
+
+  // Accesso condiviso al database di PICUS
+  node [shape=point, style=filled, width=0.055, height=0.055, color="#3D867D", fillcolor="#3D867D"]
+  jdbc_Utenze [pos="155,305!"]
+  jdbc_Richieste [pos="309,305!"]
+  jdbc_Catalogo [pos="507,305!"]
+  jdbc_Comunicazioni [pos="705,305!"]
+  jdbc_Registro [pos="903,305!"]
+  jdbc_Monitoraggio [pos="1101,305!"]
+  jdbc_Gateway [pos="1255,305!"]
+
+  // Connettori
+  edge [color="#64748B", penwidth=1.25, arrowsize=0.75]
+  accesso_da -> accesso_a [color="#5480B0"]
+  flusso_da -> flusso_a
+  web_Utenze_da -> web_Utenze_1 [arrowhead=none, headclip=false]
+  web_Utenze_1 -> web_Utenze_2 [arrowhead=none, headclip=false, tailclip=false]
+  web_Utenze_2 -> web_Utenze_a [tailclip=false]
+  dati_Utenze_da -> jdbc_Utenze [color="#3D867D", arrowhead=none]
+  web_Richieste_da -> web_Richieste_1 [arrowhead=none, headclip=false]
+  web_Richieste_1 -> web_Richieste_2 [arrowhead=none, headclip=false, tailclip=false]
+  web_Richieste_2 -> web_Richieste_a [tailclip=false]
+  dati_Richieste_da -> jdbc_Richieste [color="#3D867D", arrowhead=none]
+  web_Catalogo_da -> web_Catalogo_1 [arrowhead=none, headclip=false]
+  web_Catalogo_1 -> web_Catalogo_2 [arrowhead=none, headclip=false, tailclip=false]
+  web_Catalogo_2 -> web_Catalogo_a [tailclip=false]
+  dati_Catalogo_da -> jdbc_Catalogo [color="#3D867D", arrowhead=none]
+  web_Comunicazioni_da -> web_Comunicazioni_a
+  dati_Comunicazioni_da -> jdbc_Comunicazioni [color="#3D867D", arrowhead=none]
+  web_Registro_da -> web_Registro_1 [arrowhead=none, headclip=false]
+  web_Registro_1 -> web_Registro_2 [arrowhead=none, headclip=false, tailclip=false]
+  web_Registro_2 -> web_Registro_a [tailclip=false]
+  dati_Registro_da -> jdbc_Registro [color="#3D867D", arrowhead=none]
+  web_Monitoraggio_da -> web_Monitoraggio_1 [arrowhead=none, headclip=false]
+  web_Monitoraggio_1 -> web_Monitoraggio_2 [arrowhead=none, headclip=false, tailclip=false]
+  web_Monitoraggio_2 -> web_Monitoraggio_a [tailclip=false]
+  dati_Monitoraggio_da -> jdbc_Monitoraggio [color="#3D867D", arrowhead=none]
+  web_Gateway_da -> web_Gateway_1 [arrowhead=none, headclip=false]
+  web_Gateway_1 -> web_Gateway_2 [arrowhead=none, headclip=false, tailclip=false]
+  web_Gateway_2 -> web_Gateway_a [tailclip=false]
+  dati_Gateway_da -> jdbc_Gateway [color="#3D867D", arrowhead=none]
+  jdbc_Utenze -> jdbc_Richieste [color="#3D867D", arrowhead=none]
+  jdbc_Richieste -> jdbc_Catalogo [color="#3D867D", arrowhead=none]
+  jdbc_Catalogo -> jdbc_Comunicazioni [color="#3D867D", arrowhead=none]
+  jdbc_Gateway -> jdbc_Monitoraggio [color="#3D867D", arrowhead=none]
+  jdbc_Monitoraggio -> jdbc_Registro [color="#3D867D", arrowhead=none]
+  jdbc_Registro -> jdbc_Comunicazioni [color="#3D867D", arrowhead=none]
+  inviti_da -> inviti_a
+  smtp_da -> smtp_a
+  jdbc_Comunicazioni -> sql_a [color="#3D867D"]
+  remoto_da -> remoto_a [color="#5480B0"]
+  sqlServizio_da -> sqlServizio_1 [color="#3D867D", arrowhead=none, headclip=false]
+  sqlServizio_1 -> sqlServizio_2 [color="#3D867D", arrowhead=none, headclip=false, tailclip=false]
+  sqlServizio_2 -> sqlServizio_a [color="#3D867D", tailclip=false]
 }

@@ -33,13 +33,11 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import it.unina.picus.shared.DatiSintetici;
 import it.unina.picus.shared.IntegrazionePostgresql;
-import it.unina.picus.shared.InvioEmail;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.interno.persistenza.AccountRepository;
@@ -78,13 +76,13 @@ class AttivazioneOperatoreScadenzaTest {
     private TokenAttivazioneRepository tokens;
 
     @Autowired
+    private AccountBloccati bloccati;
+
+    @Autowired
     private PasswordEncoder encoder;
 
     @Autowired
     private TransactionTemplate transazioni;
-
-    @MockitoSpyBean
-    private InvioEmail posta;
 
     private OperatoriDiProva operatori;
     private IdentitaAutenticata banco;
@@ -178,7 +176,7 @@ class AttivazioneOperatoreScadenzaTest {
 
     /** Copia del servizio con l'orologio fermo all'istante indicato e la durata di produzione. */
     private AttivazioneUtenzaService alle(Instant istante) {
-        return new AttivazioneUtenzaService(accounts, tokens, encoder, VALIDITA_LINK,
-                Clock.fixed(istante, ZoneOffset.UTC));
+        return new AttivazioneUtenzaService(accounts, bloccati, tokens, encoder, transazioni.getTransactionManager(),
+                evento -> { }, VALIDITA_LINK, Clock.fixed(istante, ZoneOffset.UTC));
     }
 }

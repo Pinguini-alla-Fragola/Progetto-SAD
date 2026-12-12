@@ -5,18 +5,27 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AuthorizeHttpRequestsConfigurer;
 import org.springframework.stereotype.Component;
 
+import it.unina.picus.shared.AccessiImpostazioniBanco;
 import it.unina.picus.shared.RegoleHttpModulo;
 
 /**
- * Ruoli richiesti dai percorsi delle comunicazioni: invio e riscontri del Banco, ricevute di OPT e Operatori, centro
- * notifiche di ogni account.
+ * Ruoli richiesti dai percorsi delle comunicazioni: invio, riscontri e promemoria del Banco, ricevute di OPT e
+ * Operatori, pagina di una comunicazione e centro notifiche di ogni account. Come si conferma la lettura è
+ * un'impostazione del Banco: servono le impostazioni sbloccate.
  */
 @Component
 class RegoleHttpComunicazioni implements RegoleHttpModulo {
 
+    private final AccessiImpostazioniBanco impostazioni;
+
+    RegoleHttpComunicazioni(AccessiImpostazioniBanco impostazioni) {
+        this.impostazioni = impostazioni;
+    }
+
     @Override
     public void applica(
             AuthorizeHttpRequestsConfigurer<HttpSecurity>.AuthorizationManagerRequestMatcherRegistry regole) {
+        regole.requestMatchers(ImpostazioneLetturaController.PERCORSO).access(impostazioni.soloBancoSbloccato());
         // Il ruolo si controlla prima di leggere il modulo, allegati compresi.
         regole.requestMatchers(HttpMethod.POST, "/api/comunicazioni").hasRole("BANCO")
                 .requestMatchers(HttpMethod.GET, "/api/comunicazioni/inviate",
@@ -24,6 +33,8 @@ class RegoleHttpComunicazioni implements RegoleHttpModulo {
                         "/api/comunicazioni/*/riscontri").hasRole("BANCO")
                 .requestMatchers(HttpMethod.GET, "/api/comunicazioni/ricevute").hasAnyRole("OPT", "OPERATORE")
                 .requestMatchers("/api/comunicazioni/*/avvisi-email/**").hasRole("BANCO")
+                .requestMatchers(HttpMethod.POST, "/api/comunicazioni/*/sollecito").hasRole("BANCO")
+                .requestMatchers(HttpMethod.GET, "/comunicazioni/*").hasAnyRole("BANCO", "OPT", "OPERATORE")
                 .requestMatchers("/api/notifiche", "/api/notifiche/**").hasAnyRole("BANCO", "OPT", "OPERATORE");
     }
 }

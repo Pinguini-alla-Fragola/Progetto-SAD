@@ -1,18 +1,24 @@
 import { api } from './area-client.js';
 import { renderList, listRow } from './list-view.js';
 import { confermaOperazione, confermaPresaInCarico } from './conferma.js';
-import { aggiornaRifiuto } from './accordo.js';
-import { normalizzaChiaveComune } from './mappa-dati.js';
-import { urlFotoOpt, caricaPosizioniOpt } from './mappa-sedi.js';
+import { aggiornaRifiuto, motivoBloccoRifiuto } from './accordo.js';
+import { chiaveContatto, ultimiContatti } from './contatti-erogatori.js';
+import { chiaviComuniErogatore, normalizzaChiaveComune } from './mappa-dati.js';
+import { urlFotoOpt } from './foto-opt.js';
+import { caricaPosizioniOpt } from './mappa-sedi.js';
 import { caricaNomiComuni, nomeComune } from './avvisi-operativi.js';
 import { caricaLista, etichetta, etichette, link, pulsante } from './richieste-area.js';
 import { el as elemento, elSvg as forma } from './dom.js';
-import { ripiega } from './registro-errori.js';
-import { tempoDiAttesa } from './attesa-contatto.js';
+import { registraErrore, ripiega } from './registro-errori.js';
+import { tempoDiAttesa, etichettaDiAttesa } from './attesa-contatto.js';
+import { icona } from './pannello-contenuti.js';
+import { messaggioErrore } from './esiti-form.js';
+import { seguiDatiDellaPagina } from './pagina-aggiornata.js';
 
 /*
  * Coordinamento dal dettaglio della richiesta: presa in carico, contatti con gli erogatori e mappa.
- * La mappa e d3-geo si scaricano solo qui e solo quando la pagina ha la sezione della mappa.
+ * La mappa e d3-geo si scaricano solo qui e solo quando la pagina ha la sezione della mappa. Prima della presa in
+ * carico mappa ed elenco sono in sola lettura: si vede chi c'è, senza azioni.
  */
 /** Lo stesso segno della mappa: Banco per gli interni, municipio per gli esterni, foto o simbolo per le OPT. */
 function segnoErogatore(e, posizione) {
@@ -47,23 +53,75 @@ function segnoErogatore(e, posizione) {
     return segno;
 }
 
-/** Ritiro del contatto in attesa: l’erogatore riceve un avviso e non è più tra i candidati della richiesta. */
-function pulsanteRitiro(id, attesa, erogatore, esito) {
-    const nodo = pulsante('Ritira contatto', async () => {
-        await api('/api/richieste/' + id + '/contatti/' + encodeURIComponent(attesa.id) + '/ritiro', { method: 'POST' });
-        location.reload();
-    }, esito, () => confermaOperazione({
-        titolo: 'Ritirare il contatto?', richiesta: erogatore || 'Erogatore interpellato',
-        testo: 'L’erogatore riceve un avviso e non potrà più rispondere. Non comparirà più tra i candidati di questa richiesta.',
-        azione: 'Ritira contatto', pericolo: true
-    }));
-    nodo.className = 'btn btn-secondary btn-sm';
+/** Azione della riga dell'erogatore: un pulsante a pillola con l'icona, dentro l'elenco e nel pannello della mappa. */
+function pillola(testo, nomeIcona, tono, azione, esito, conferma) {
+    const nodo = pulsante(testo, azione, esito, conferma);
+    nodo.className = 'btn btn-azione btn-' + tono;
+    nodo.prepend(icona(nomeIcona));
     return nodo;
 }
 
-const chiaveContatto = e => e.accountId + '|' + e.ambito;
-const descriviCarico = c => c.caricoAppuntamenti === 1 ? '1 appuntamento confermato'
-    : c.caricoAppuntamenti ? c.caricoAppuntamenti + ' appuntamenti confermati' : 'Nessun appuntamento confermato';
+/** Ritiro del contatto in attesa: l’erogatore riceve un avviso e non è più tra i candidati della richiesta. */
+function pulsanteRitiro(id, attesa, erogatore, esito) {
+    return pillola('Ritira', 'undo', 'secondary', async () => {
+        await api('/api/richieste/' + id + '/contatti/' + encodeURIComponent(attesa.id) + '/ritiro', { method: 'POST' });
+        location.reload();
+    }, esito, () => confermaOperazione({
+        titolo: 'Ritirare la richiesta di disponibilità?',
+        testo: (erogatore || 'L’erogatore') + ' non potrà più rispondere.', azione: 'Ritira'
+    }));
+}
+
+const PUNTI = Object.freeze({
+    IN_ATTESA: 'in_attesa', DISPONIBILE: 'disponibile', NON_DISPONIBILE: 'non_disponibile', RITIRATO: 'ritirato'
+});
+const ESITI_RIGA = Object.freeze({
+    IN_ATTESA: 'In attesa di risposta', DISPONIBILE: 'Disponibile', NON_DISPONIBILE: 'Non disponibile',
+    RITIRATO: 'Richiesta ritirata'
+});
+
+/** Esito dell'ultimo contatto con il pallino del suo colore; per l'attesa dice da quanto. */
+function esitoRiga(ultimo) {
+    const nodo = elemento('span', null, 'esito-erogatore');
+    const punto = elemento('span', null, 'punto punto-' + (PUNTI[ultimo.esito] ?? 'ritirato'));
+    punto.setAttribute('aria-hidden', 'true');
+    nodo.append(punto, elemento('span', etichettaDiAttesa(ultimo) || ESITI_RIGA[ultimo.esito] || etichetta(ultimo.esito)));
+    return nodo;
+}
+
+/** «Casoria · comune limitrofo», «Operatore del Banco · a distanza»: dove e come lavora l'erogatore. */
+function luogoErogatore(e, comuni) {
+    const dove = e.ambito === 'CENTRO_PICUS_A_DISTANZA' ? 'a distanza'
+        : nomeComune(e.comuneCodice, comuni) + ' · ' + etichetta(e.ambito).toLowerCase();
+    return e.tipo === 'OPT' ? dove : etichetta(e.tipo) + ' · ' + dove;
+}
+
+const ELENCO_COMUNI = new Intl.ListFormat('it', { type: 'conjunction' });
+
+/** Nomi degli altri comuni vicini alla richiesta in cui lavora l'operatore, escluso quello indicato. */
+function nomiAltriComuni(e, comuni, escluso) {
+    const chiaveEsclusa = normalizzaChiaveComune(escluso);
+    return chiaviComuniErogatore(e).filter(chiave => chiave !== chiaveEsclusa).map(chiave => nomeComune(chiave, comuni));
+}
+
+/** «Lavora anche a Gragnano e Lettere», oppure vuoto se l'operatore lavora solo nel comune indicato. */
+export function altriComuniErogatore(e, comuni, escluso = e.comuneCodice) {
+    const altri = nomiAltriComuni(e, comuni, escluso);
+    return altri.length ? 'Lavora anche a ' + ELENCO_COMUNI.format(altri) : '';
+}
+
+/**
+ * Riga del pannello di un comune sulla mappa: sul comune che rende compatibile l'operatore dice l'ambito e dove altro
+ * lavora, su un altro suo comune solo dove altro lavora.
+ */
+export function metaVoceMappa(e, comuneVoce, comuni) {
+    if (e.ambito === 'CENTRO_PICUS_A_DISTANZA') return 'A distanza';
+    const principale = !comuneVoce || normalizzaChiaveComune(comuneVoce) === normalizzaChiaveComune(e.comuneCodice);
+    if (!principale) return altriComuniErogatore(e, comuni, comuneVoce);
+    const altri = nomiAltriComuni(e, comuni, e.comuneCodice);
+    return [etichetta(e.ambito), altri.length ? 'lavora anche a ' + ELENCO_COMUNI.format(altri) : '']
+        .filter(Boolean).join(' · ');
+}
 const OPZIONI_LISTA_CANDIDATI = Object.freeze({
     empty: 'Nessun erogatore compatibile al momento.',
     searchLabel: 'Cerca nell’elenco',
@@ -77,18 +135,12 @@ function fraseAttesa(attesa, erogatore) {
     return 'In attesa della risposta ' + chi + (tempo ? ' da ' + tempo : '') + '.';
 }
 
-/** Avanzamento verso il rifiuto e frase che dice cosa fare ora. */
-function mostraStatoContatti({ id, esito, candidati, ultimi, attesa, azioniRitiro }) {
-    const avanzamento = document.getElementById('rifiuto-avanzamento');
-    if (avanzamento) {
-        avanzamento.max = Math.max(1, candidati.length);
-        avanzamento.value = candidati.filter(({ erogatore: e }) => ultimi.get(chiaveContatto(e))?.esito === 'NON_DISPONIBILE').length;
-    }
+/** Frase del prossimo passo: chi aspetta una risposta, chi è disponibile o a chi chiedere. */
+function mostraStatoContatti({ esito, candidati, ultimi, attesa }) {
     if (attesa) {
         const erogatore = candidati.find(({ erogatore: e }) => e.accountId === attesa.erogatoreId
             && e.ambito === attesa.ambito)?.erogatore.nomeVisualizzato;
         esito.textContent = fraseAttesa(attesa, erogatore);
-        azioniRitiro?.append(pulsanteRitiro(id, attesa, erogatore, esito));
     } else {
         esito.textContent = candidati.some(({ erogatore: e }) => ultimi.get(chiaveContatto(e))?.esito === 'DISPONIBILE')
             ? 'C’è un erogatore disponibile: assegnagli la richiesta.'
@@ -100,32 +152,40 @@ function mostraStatoContatti({ id, esito, candidati, ultimi, attesa, azioniRitir
 
 /**
  * Le stesse azioni nell'elenco e nel pannello della mappa; l'esito compare dove si è premuto. Con una risposta in
- * attesa non si chiede a nessun altro; il Centro PICUS a distanza si sblocca dopo aver sentito gli erogatori locali.
+ * attesa non si chiede a nessun altro e si può solo ritirare quel contatto; il Centro PICUS a distanza si sblocca dopo
+ * aver sentito gli erogatori locali. In sola lettura, prima della presa in carico, non ci sono azioni.
  */
 function azioniCandidato(contesto, c, esitoAzione = contesto.esito) {
-    const { id, ultimi, attesa, localiDaValutare } = contesto;
+    const { id, ultimi, attesa, bloccoDistanza, solaLettura, ritiro } = contesto;
+    if (solaLettura) return [];
     const e = c.erogatore;
     const ultimo = ultimi.get(chiaveContatto(e));
-    const bottoni = [];
-    if (!attesa) {
-        bottoni.push(ultimo?.esito === 'DISPONIBILE' ? pulsante('Assegna richiesta', async () => {
+    if (attesa) {
+        return ritiro && ultimo?.id === attesa.id ? [pulsanteRitiro(id, attesa, e.nomeVisualizzato, esitoAzione)] : [];
+    }
+    const chiedi = async () => {
+        await api('/api/richieste/' + id + '/contatti', {
+            method: 'POST', body: { erogatoreId: e.accountId, ambito: e.ambito }
+        });
+        location.reload();
+    };
+    let bottone;
+    if (ultimo?.esito === 'DISPONIBILE') {
+        bottone = pillola('Assegna', 'check', 'primary', async () => {
             await api('/api/contatti-disponibilita/' + ultimo.id + '/assegnazione', { method: 'POST' });
             location.reload();
-        }, esitoAzione) : pulsante(ultimo ? 'Chiedi di nuovo' : 'Chiedi disponibilità', async () => {
-            await api('/api/richieste/' + id + '/contatti', {
-                method: 'POST', body: { erogatoreId: e.accountId, ambito: e.ambito }
-            });
-            location.reload();
-        }, esitoAzione));
-        if (ultimo?.esito === 'NON_DISPONIBILE') bottoni[0].className = 'btn btn-secondary btn-sm';
+        }, esitoAzione);
+    } else {
+        bottone = ultimo ? pillola('Chiedi di nuovo', 'refresh', 'secondary', chiedi, esitoAzione)
+            : pillola('Chiedi', 'send', 'primary', chiedi, esitoAzione);
     }
-    if (e.ambito === 'CENTRO_PICUS_A_DISTANZA' && localiDaValutare) bottoni.forEach(button => { button.disabled = true; });
-    return bottoni;
+    if (e.ambito === 'CENTRO_PICUS_A_DISTANZA' && bloccoDistanza) bottone.disabled = true;
+    return [bottone];
 }
 
 /** Riga di un erogatore candidato; passandoci sopra si indica il suo comune sulla mappa. */
 function rigaCandidato(contesto, c, posizioni) {
-    const { ultimi, comuni, localiDaValutare } = contesto;
+    const { ultimi, comuni, bloccoDistanza, solaLettura } = contesto;
     const e = c.erogatore;
     const ultimo = ultimi.get(chiaveContatto(e));
     const remoto = e.ambito === 'CENTRO_PICUS_A_DISTANZA';
@@ -133,19 +193,23 @@ function rigaCandidato(contesto, c, posizioni) {
     nodo.dataset.ambito = e.ambito;
     if (ultimo) nodo.dataset.esito = ultimo.esito;
     nodo.dataset.comuneChiave = remoto ? '__remoto__' : normalizzaChiaveComune(e.comuneCodice);
+    // La mappa filtra l'elenco su ogni comune in cui l'operatore lavora, non solo su quello principale.
+    nodo.dataset.comuniChiavi = remoto ? '__remoto__' : chiaviComuniErogatore(e).join(' ');
     const testo = elemento('div', null, 'erogatore-testo');
-    testo.append(elemento('strong', e.nomeVisualizzato),
-        elemento('p', remoto ? 'Centro PICUS, a distanza' : nomeComune(e.comuneCodice, comuni) + ' · ' + etichetta(e.ambito), 'erogatore-luogo'),
-        elemento('p', [etichetta(e.tipo), descriviCarico(c)].join(' · '), 'picus-meta'));
-    if (ultimo) {
-        const stato = elemento('span', etichetta(ultimo.esito), 'badge-stato');
-        stato.dataset.esito = ultimo.esito;
-        testo.append(stato);
+    testo.append(elemento('strong', e.nomeVisualizzato), elemento('p', luogoErogatore(e, comuni), 'erogatore-luogo'));
+    const altrove = remoto ? '' : altriComuniErogatore(e, comuni);
+    if (altrove) testo.append(elemento('p', altrove, 'erogatore-luogo erogatore-altri-comuni'));
+    if (remoto && bloccoDistanza && !solaLettura) {
+        testo.append(elemento('p', bloccoDistanza, 'erogatore-nota'));
     }
-    if (remoto && localiDaValutare) testo.append(elemento('p', 'Si sblocca dopo aver sentito gli erogatori locali.', 'erogatore-nota'));
-    const controlli = elemento('div', null, 'picus-actions');
-    controlli.append(...azioniCandidato(contesto, c));
-    nodo.append(segnoErogatore(e, posizioni.get(e.accountId)), testo, controlli);
+    nodo.append(segnoErogatore(e, posizioni.get(e.accountId)), testo);
+    const azioni = azioniCandidato(contesto, c);
+    if (ultimo || azioni.length) {
+        const piede = elemento('div', null, 'erogatore-piede');
+        if (ultimo) piede.append(esitoRiga(ultimo));
+        piede.append(...azioni);
+        nodo.append(piede);
+    }
     if (!remoto) {
         nodo.addEventListener?.('pointerenter', () => contesto.mappa?.evidenziaComune?.(nodo.dataset.comuneChiave));
         nodo.addEventListener?.('pointerleave', () => contesto.mappa?.evidenziaComune?.(null));
@@ -162,11 +226,10 @@ function avviaMappa(contesto, sezione, posizioniOpt) {
         candidati,
         contatti,
         posizioniOptPronte: posizioniOpt,
-        descriviCandidato: ({ candidato: c, ultimo }) => ({
-            meta: [c.erogatore.ambito === 'CENTRO_PICUS_A_DISTANZA' ? 'A distanza' : etichetta(c.erogatore.ambito),
-                descriviCarico(c)].join(' · '),
+        descriviCandidato: ({ candidato: c, ultimo, comuneVoce }) => ({
+            meta: metaVoceMappa(c.erogatore, comuneVoce, contesto.comuni),
             esito: ultimo?.esito,
-            testoEsito: ultimo ? etichetta(ultimo.esito) : ''
+            testoEsito: ultimo ? etichettaDiAttesa(ultimo) || ESITI_RIGA[ultimo.esito] || etichetta(ultimo.esito) : ''
         }),
         azioniCandidato: ({ candidato: c }) => {
             const esitoPannello = elemento('p', null, 'mappa-pannello-esito');
@@ -175,7 +238,7 @@ function avviaMappa(contesto, sezione, posizioniOpt) {
         },
         onSelezionaComune: chiave => {
             if (!boxCandidati) return;
-            renderList(boxCandidati, chiave ? righe.filter(r => r.dataset.comuneChiave === chiave) : righe, {
+            renderList(boxCandidati, chiave ? righe.filter(r => r.dataset.comuniChiavi.split(' ').includes(chiave)) : righe, {
                 ...OPZIONI_LISTA_CANDIDATI,
                 empty: chiave ? 'Nessun erogatore in questo comune.' : OPZIONI_LISTA_CANDIDATI.empty
             });
@@ -184,24 +247,33 @@ function avviaMappa(contesto, sezione, posizioniOpt) {
 }
 
 /**
- * Contatti già fatti, erogatori candidati e, se la pagina la prevede, la mappa. Il ritiro del contatto in attesa va
- * in azioniRitiro, se l'account può ritirarlo.
+ * Contatti già fatti, erogatori candidati e, se la pagina la prevede, la mappa. Con `ritiro` le righe offrono il ritiro
+ * del contatto in attesa; con `solaLettura` l'elenco mostra solo chi c'è e la frase del passo non cambia.
  */
-async function mostraContatti(id, esito, azioniRitiro = null) {
-    const [contatti, candidati, comuni] = await Promise.all([
+async function mostraContatti(pagina, id, esito, { ritiro = false, solaLettura = false } = {}) {
+    // Un erogatore che cambia le misure offerte, i comuni o il profilo cambia i candidati: la pagina li rilegge (#441).
+    // L'iscrizione precede la prima lettura, così un segnale arrivato mentre si attendono le altre risposte non si perde.
+    const seguiti = seguiDatiDellaPagina(['catalogo', 'utenze'],
+        () => api('/api/richieste/' + id + '/candidati', { automatica: true }), pagina);
+    const [contatti, candidati, comuni, comandi] = await Promise.all([
         api('/api/richieste/' + id + '/contatti'),
         api('/api/richieste/' + id + '/candidati'),
-        caricaNomiComuni()
+        caricaNomiComuni(),
+        solaLettura ? null : api('/api/richieste/' + id + '/azioni')
     ]);
-    aggiornaRifiuto(contatti, candidati);
-    const ultimi = new Map(contatti.map(c => [c.erogatoreId + '|' + c.ambito, c]));
+    void seguiti.mostrati(candidati);
+    const ultimi = ultimiContatti(contatti);
     const attesa = contatti.find(c => c.esito === 'IN_ATTESA');
+    // Blocchi decisi dal server con le regole dei comandi: il browser li mostra soltanto.
+    const bloccoDistanza = comandi?.bloccoInterpelloADistanza ?? '';
     const contesto = {
-        id, esito, contatti, candidati, comuni, ultimi, attesa, azioniRitiro, righe: [], mappa: null,
-        localiDaValutare: candidati.some(({ erogatore: e }) => e.ambito !== 'CENTRO_PICUS_A_DISTANZA'
-            && ultimi.get(chiaveContatto(e))?.esito !== 'NON_DISPONIBILE')
+        id, esito, contatti, candidati, comuni, ultimi, attesa, ritiro, solaLettura, righe: [], mappa: null,
+        bloccoDistanza
     };
-    mostraStatoContatti(contesto);
+    if (!solaLettura) {
+        aggiornaRifiuto(motivoBloccoRifiuto(comandi));
+        mostraStatoContatti(contesto);
+    }
     // Le sedi delle OPT servono sia alle foto dell'elenco sia alla mappa: si leggono una volta sola.
     const idsOpt = candidati.map(c => c.erogatore).filter(e => e.tipo === 'OPT').map(e => e.accountId);
     const posizioniOpt = caricaPosizioniOpt(idsOpt, url => api(url));
@@ -212,7 +284,10 @@ async function mostraContatti(id, esito, azioniRitiro = null) {
         return costruite;
     }, OPZIONI_LISTA_CANDIDATI.empty, ['ambito']);
     const mappaSezione = document.getElementById('sezione-mappa-erogatori');
-    if (mappaSezione) contesto.mappa = await avviaMappa(contesto, mappaSezione, posizioniOpt);
+    if (!mappaSezione) return;
+    // L'elenco si vede anche se la mappa non si scarica.
+    mappaSezione.hidden = false;
+    contesto.mappa = await avviaMappa(contesto, mappaSezione, posizioniOpt);
 }
 
 export async function avviaCoordinamento(pagina) {
@@ -225,22 +300,20 @@ export async function avviaCoordinamento(pagina) {
         azioni.append(pulsante('Prendi in carico', async () => {
             await api('/api/richieste/' + id + '/presa-in-carico', { method: 'POST' });
             location.reload();
-        }, esito, () => confermaPresaInCarico(pagina.dataset.misura, pagina.dataset.opt)));
-        return;
-    }
-    if (ammesse.has('CONFERMA')) {
-        esito.textContent = 'Concorda l’appuntamento con le parti, poi registra l’accordo.';
+        }, esito, () => confermaPresaInCarico(pagina.dataset.opt)));
+        if (document.getElementById('sezione-mappa-erogatori')) {
+            await mostraContatti(pagina, id, esito, { solaLettura: true })
+                .catch(ripiega('Erogatori compatibili non disponibili', () => null));
+        }
         return;
     }
     if (!ammesse.has('INTERPELLA')) return;
     esito.textContent = 'Caricamento dei contatti…';
     try {
-        await mostraContatti(id, esito, ammesse.has('RITIRA_CONTATTO') ? azioni : null);
-        const aggiorna = link('Aggiorna', location.pathname + location.search);
-        aggiorna.className = 'btn btn-ghost btn-sm';
-        azioni.append(aggiorna);
+        await mostraContatti(pagina, id, esito, { ritiro: ammesse.has('RITIRA_CONTATTO') });
     } catch (causa) {
-        esito.textContent = causa.stato ? causa.message : 'Connessione interrotta. Ricarica per aggiornare i contatti.';
+        registraErrore('Contatti non caricati', causa);
+        esito.textContent = messaggioErrore(causa, { rete: 'Ricarica per aggiornare i contatti.' });
         esito.classList.add('picus-errore');
         azioni.append(link('Riprova', location.pathname + location.search));
     }

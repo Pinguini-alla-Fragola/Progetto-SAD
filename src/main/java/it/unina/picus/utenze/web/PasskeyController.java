@@ -9,13 +9,11 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
-import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -34,6 +32,7 @@ import jakarta.servlet.http.HttpServletResponse;
 /**
  * Passkey dell'account autenticato, per tutti e tre i ruoli. Registrare e rimuovere richiedono la password
  * dell'account nel corpo della richiesta, verificata dal server; le password errate sono limitate per account.
+ * Cambiare il nome non la richiede.
  */
 @RestController
 @RequestMapping(value = "/api/utenze/passkey", produces = MediaType.APPLICATION_JSON_VALUE)
@@ -45,9 +44,9 @@ class PasskeyController {
      * Avvio della registrazione.
      *
      * @param password password dell'account
-     * @param etichetta nome della passkey, facoltativo
+     * @param etichetta nome della passkey
      */
-    @JsonRigoroso(campo = "password", messaggio = "Indica la password e, se vuoi, un nome per la passkey")
+    @JsonRigoroso(campo = "password", messaggio = "Indica la password e un nome per la passkey")
     record NuovaPasskeyJson(@FormatoJson("La password deve essere un testo") String password,
             @FormatoJson("Il nome della passkey deve essere un testo") String etichetta) {
         @Override
@@ -55,6 +54,14 @@ class PasskeyController {
             return "NuovaPasskeyJson[...]";
         }
     }
+
+    /**
+     * Nuovo nome di una passkey.
+     *
+     * @param etichetta nome della passkey
+     */
+    @JsonRigoroso(campo = "etichetta", messaggio = "Indica il nome della passkey, come testo")
+    record NomePasskeyJson(@FormatoJson("Il nome della passkey deve essere un testo") String etichetta) {}
 
     /**
      * Conferma dell'identità per la rimozione.
@@ -71,12 +78,16 @@ class PasskeyController {
 
     private final GestionePasskey passkey;
     private final LimitatoreRichieste limitatore;
-    private final SecurityContextRepository contesti = new HttpSessionSecurityContextRepository();
+    private final SessioniPicus sessioni;
+    private final RestaConnessoFilter restaConnesso;
 
     PasskeyController(GestionePasskey passkey,
-            @Qualifier(ConfigurazioneLimitatori.GESTIONE_PASSKEY) LimitatoreRichieste limitatore) {
+            @Qualifier(ConfigurazioneLimitatori.GESTIONE_PASSKEY) LimitatoreRichieste limitatore,
+            SessioniPicus sessioni, RestaConnessoFilter restaConnesso) {
         this.passkey = passkey;
         this.limitatore = limitatore;
+        this.sessioni = sessioni;
+        this.restaConnesso = restaConnesso;
     }
 
     @GetMapping
@@ -99,6 +110,11 @@ class PasskeyController {
         SfidaPasskey sfida = SfidaInSessione.preleva(richiesta, ATTRIBUTO_SFIDA);
         PasskeyRegistrata registrata = passkey.concludiRegistrazione(identita, sfida, corpo.testo());
         return ResponseEntity.status(HttpStatus.CREATED).body(registrata);
+    }
+
+    @PutMapping(value = "/{id}/etichetta", consumes = MediaType.APPLICATION_JSON_VALUE)
+    PasskeyRegistrata rinomina(IdentitaAutenticata identita, @PathVariable UUID id, @RequestBody NomePasskeyJson corpo) {
+        return passkey.rinomina(identita, id, corpo.etichetta());
     }
 
     @PostMapping(value = "/{id}/rimozione", consumes = MediaType.APPLICATION_JSON_VALUE)
@@ -125,16 +141,16 @@ class PasskeyController {
     /**
      * La rimozione aumenta la versione delle credenziali e chiude le altre sessioni dell'account, comprese quelle
      * aperte con la passkey tolta. La sessione di chi ha tolto la passkey resta aperta: si riallinea alla nuova
-     * versione.
+     * versione, e con lei il dispositivo, se resta connesso; gli altri dispositivi dell'account non più.
      */
     private void mantieniSessioneCorrente(IdentitaAutenticata identita, long versione,
             HttpServletRequest richiesta, HttpServletResponse risposta) {
         Authentication corrente = SecurityContextHolder.getContext().getAuthentication();
         Object dettagli = corrente == null ? null : corrente.getDetails();
-        SecurityContext contesto = SecurityContextHolder.createEmptyContext();
-        contesto.setAuthentication(PrincipalePicus.autenticazione(identita, versione, dettagli));
-        SecurityContextHolder.setContext(contesto);
-        contesti.saveContext(contesto, richiesta, risposta);
+        if (corrente != null && corrente.getPrincipal() instanceof PrincipalePicus principale) {
+            restaConnesso.riallinea(richiesta, principale, versione);
+        }
+        sessioni.riallinea(PrincipalePicus.autenticazione(identita, versione, dettagli), richiesta, risposta);
     }
 
     /**

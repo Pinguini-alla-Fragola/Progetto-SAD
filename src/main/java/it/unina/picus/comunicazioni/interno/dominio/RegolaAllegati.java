@@ -53,7 +53,7 @@ public final class RegolaAllegati implements RegolaComunicazione {
      * @return il tipo ammesso, oppure vuoto se il file non è di un tipo ammesso
      */
     public static Optional<TipoAllegato> tipoAmmesso(AllegatoRicevuto allegato) {
-        return TipoAllegato.riconosci(allegato.contenutoCondiviso())
+        return allegato.tipoRiconosciuto()
                 .filter(riconosciuto -> riconosciuto.ammette(allegato.nomeFile()));
     }
 

@@ -1,0 +1,132 @@
+digraph CC01 {
+  // Coordinate in punti. I vertici senza simbolo fissano le pieghe dei connettori.
+  graph [
+    layout=neato, inputscale=72, overlap=true, splines=line,
+    outputorder=nodesfirst, bgcolor="#FFFFFF", dpi=140, pad=0.20,
+    labelloc=t, fontname=Arial, fontcolor="#172B3A", fontsize=18,
+    label=<<B>PICUS · Componenti e connettori</B><BR/><FONT POINT-SIZE="14">CC-01 · Struttura runtime</FONT>>
+  ]
+  node [
+    pin=true, shape=box, style=filled, fixedsize=true, fontname=Arial,
+    fontsize=13, penwidth=1.15, color="#7C9BB9", fontcolor="#183957"
+  ]
+  margine [pos="585,742!", width=0, height=0, style=invis, label=""]
+  Client [pos="585,672!", shape=component, width=4.0278, height=1.3333,
+    fillcolor="#F1F5F9", color="#94A3B8", fontcolor="#142B46", label=<<B>Browser web o app</B><BR/>OPT · Banco · Operatori<BR/>1..* istanze>]
+  Webapp [pos="585,440!", shape=component, width=4.0278, height=2.6667,
+    fillcolor="#E9F2FC", color="#5480B0", fontcolor="#143C65", label=<<B>picus-webapp</B><BR/>Spring Boot · Sessione e API<BR/>Gateway in modalità remota>]
+  Stato [pos="145,440!", shape=component, width=3.6111, height=1.8611,
+    fillcolor="#E9F2FC", color="#5480B0", fontcolor="#143C65", label=<<B>picus-stato</B><BR/>Pagina pubblica e sonde<BR/>Controlla anche RizzoPII<BR/>e la posta se configurata>]
+  Archivio [pos="145,672!", shape=component, width=3.6111, height=1.3333,
+    fillcolor="#E9F7F5", color="#3D867D", fontcolor="#153D38", label=<<B>Archivi dello stato</B><BR/>Storico, incidenti e manutenzioni<BR/>File JSON>]
+  Firebase [pos="1030,672!", shape=component, width=3.3333, height=1.3333,
+    fillcolor="#EDF5F0", color="#568573", fontcolor="#1A4A3C", label=<<B>Firebase Cloud Messaging</B><BR/>Notifiche Android opzionali>]
+  Geocodifica [pos="1030,529!", shape=component, width=3.3333, height=1.3333,
+    fillcolor="#EDF5F0", color="#568573", fontcolor="#1A4A3C", label=<<B>Photon · OpenStreetMap</B><BR/>Ricerca degli indirizzi>]
+  Email [pos="1030,386!", shape=component, width=3.3333, height=1.3333,
+    fillcolor="#EDF5F0", color="#568573", fontcolor="#1A4A3C", label=<<B>Servizio email</B><BR/>Account e avvisi operativi>]
+  Oscuratore [pos="1030,243!", shape=component, width=3.3333, height=1.3333,
+    fillcolor="#EDF5F0", color="#568573", fontcolor="#1A4A3C", label=<<B>RizzoPII</B><BR/>Oscuramento opzionale>]
+  PostgreSQL [pos="145,62!", shape=component, width=3.6111, height=1.5278,
+    fillcolor="#E9F7F5", color="#3D867D", fontcolor="#153D38", label=<<B>picus-db · PostgreSQL</B><BR/>Database picus<BR/>Database rendicontazione>]
+  Servizio [pos="585,62!", shape=component, width=4.0278, height=1.5278,
+    fillcolor="#E9F2FC", color="#5480B0", fontcolor="#143C65", label=<<B>picus-rendicontazione</B><BR/>Schede, rettifiche ed export<BR/>Processo Spring Boot separato>]
+  Broker [pos="1030,62!", shape=component, width=3.3333, height=1.5278,
+    fillcolor="#E9F7F5", color="#3D867D", fontcolor="#153D38", label=<<B>picus-broker · RabbitMQ</B><BR/>Eventi di account e schede<BR/>Exchange picus.eventi>]
+
+  // Etichette dei collegamenti
+  node [shape=plaintext, fixedsize=false, width=0, height=0, style="", margin=0, fontsize=12, fontcolor="#334155"]
+  accesso_testo [pos="658,582!", label="HTTP(S) · SSE"]
+  pagina_testo [pos="353,593!", label="HTTP(S) · Stato"]
+  archivi_testo [pos="133,572!", label="File JSON"]
+  sonde_testo [pos="356,457!", label="Sonde HTTP"]
+  push_testo [pos="838,688!", label="HTTPS"]
+  indirizzi_testo [pos="859,545!", label="HTTPS"]
+  email_testo [pos="863,403!", label="SMTP"]
+  oscuramento_testo [pos="838,260!", label="HTTP"]
+  dbWeb_testo [pos="305,220!", label="JDBC · picus"]
+  inoltro_testo [pos="565,275!", label="HTTP · JWT"]
+  utenze_testo [pos="598,197!", label="HTTP · /interno/**"]
+  eventiWeb_testo [pos="861,175!", label="AMQP"]
+  dbServizio_testo [pos="356,85!", label="JDBC · rendicontazione"]
+  eventiServizio_testo [pos="820,85!", label="AMQP"]
+
+  // Porte sui bordi dei componenti
+  node [shape=box, fixedsize=true, style=filled, width=0.13, height=0.13, label="", color="#334155", fillcolor="#FFFFFF"]
+  accesso_da [pos="585,624!"]
+  accesso_a [pos="585,536!"]
+  pagina_da [pos="485,624!"]
+  pagina_a [pos="230,507!"]
+  archivi_da [pos="85,507!"]
+  archivi_a [pos="85,624!"]
+  sonde_da [pos="275,440!"]
+  sonde_a [pos="440,440!"]
+  push_da [pos="730,512!"]
+  push_a [pos="910,672!"]
+  indirizzi_da [pos="730,464!"]
+  indirizzi_a [pos="910,529!"]
+  email_da [pos="730,416!"]
+  email_a [pos="910,386!"]
+  oscuramento_da [pos="730,368!"]
+  oscuramento_a [pos="910,243!"]
+  dbWeb_da [pos="464,344!"]
+  dbWeb_a [pos="145,117!"]
+  inoltro_da [pos="519,344!"]
+  inoltro_a [pos="519,117!"]
+  utenze_da [pos="659,117!"]
+  utenze_a [pos="659,344!"]
+  eventiWeb_da [pos="711,344!"]
+  eventiWeb_a [pos="1030,117!"]
+  dbServizio_da [pos="440,62!"]
+  dbServizio_a [pos="275,62!"]
+  eventiServizio_da [pos="730,62!"]
+  eventiServizio_a [pos="910,62!"]
+
+  // Pieghe ad angolo retto
+  node [shape=point, style=invis, width=0, height=0, label=""]
+  pagina_1 [pos="485,572!"]
+  pagina_2 [pos="230,572!"]
+  push_1 [pos="770,512!"]
+  push_2 [pos="770,672!"]
+  indirizzi_1 [pos="820,464!"]
+  indirizzi_2 [pos="820,529!"]
+  email_1 [pos="820,416!"]
+  email_2 [pos="820,386!"]
+  oscuramento_1 [pos="770,368!"]
+  oscuramento_2 [pos="770,243!"]
+  dbWeb_1 [pos="464,202!"]
+  dbWeb_2 [pos="145,202!"]
+  eventiWeb_1 [pos="711,157!"]
+  eventiWeb_2 [pos="1030,157!"]
+
+  // Connettori
+  edge [color="#64748B", penwidth=1.25, arrowsize=0.75]
+  accesso_da -> accesso_a [color="#5480B0"]
+  pagina_da -> pagina_1 [color="#5480B0", arrowhead=none, headclip=false]
+  pagina_1 -> pagina_2 [color="#5480B0", arrowhead=none, headclip=false, tailclip=false]
+  pagina_2 -> pagina_a [color="#5480B0", tailclip=false]
+  archivi_da -> archivi_a [color="#3D867D"]
+  sonde_da -> sonde_a
+  push_da -> push_1 [arrowhead=none, headclip=false]
+  push_1 -> push_2 [arrowhead=none, headclip=false, tailclip=false]
+  push_2 -> push_a [tailclip=false]
+  indirizzi_da -> indirizzi_1 [arrowhead=none, headclip=false]
+  indirizzi_1 -> indirizzi_2 [arrowhead=none, headclip=false, tailclip=false]
+  indirizzi_2 -> indirizzi_a [tailclip=false]
+  email_da -> email_1 [arrowhead=none, headclip=false]
+  email_1 -> email_2 [arrowhead=none, headclip=false, tailclip=false]
+  email_2 -> email_a [tailclip=false]
+  oscuramento_da -> oscuramento_1 [arrowhead=none, headclip=false]
+  oscuramento_1 -> oscuramento_2 [arrowhead=none, headclip=false, tailclip=false]
+  oscuramento_2 -> oscuramento_a [tailclip=false]
+  dbWeb_da -> dbWeb_1 [color="#3D867D", arrowhead=none, headclip=false]
+  dbWeb_1 -> dbWeb_2 [color="#3D867D", arrowhead=none, headclip=false, tailclip=false]
+  dbWeb_2 -> dbWeb_a [color="#3D867D", tailclip=false]
+  inoltro_da -> inoltro_a [color="#5480B0"]
+  utenze_da -> utenze_a [color="#5480B0"]
+  eventiWeb_da -> eventiWeb_1 [dir=both, arrowhead=none, headclip=false]
+  eventiWeb_1 -> eventiWeb_2 [arrowhead=none, headclip=false, tailclip=false]
+  eventiWeb_2 -> eventiWeb_a [tailclip=false]
+  dbServizio_da -> dbServizio_a [color="#3D867D"]
+  eventiServizio_da -> eventiServizio_a [dir=both]
+}

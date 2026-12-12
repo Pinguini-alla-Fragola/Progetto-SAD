@@ -14,21 +14,27 @@ import org.springframework.transaction.annotation.Transactional;
 import it.unina.picus.shared.DatiSintetici;
 import it.unina.picus.shared.IntegrazionePostgresql;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.matchesPattern;
 import static org.hamcrest.Matchers.not;
-import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.hamcrest.Matchers.matchesPattern;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import org.springframework.http.MediaType;
 
 /**
  * Verifica le viste renderizzate con dati e permessi reali del backend. Ogni prova parte dal database
  * svuotato e annulla le proprie modifiche alla fine.
+ *
+ * <p>Ogni test gira in una transazione che finisce con un rollback, senza commit: i listener che partono dopo il commit
+ * ({@code @TransactionalEventListener}: segnali SSE, inviti, avvisi email) qui non vengono mai eseguiti. Un effetto
+ * che parte al commit si verifica in una classe senza {@code @Transactional}, che pulisce con
+ * {@code DatiSintetici.svuota()}.</p>
  */
 @IntegrazionePostgresql
 @Transactional
@@ -95,7 +101,8 @@ class RichiesteVisteTest {
                 .with(user(estraneo.toString()).roles("OPT"))
                 .header(tokenA.getHeaderName(), tokenA.getToken()).header("Idempotency-Key", riferimento.toString())
                 .contentType(MediaType.APPLICATION_JSON).content(dati)).andExpect(status().isForbidden());
-        assertEquals(0, jdbc.queryForObject("select count(*) from richieste where titolare_id = ?", Integer.class, estraneo));
+        assertThat(jdbc.queryForObject("select count(*) from richieste where titolare_id = ?", Integer.class, estraneo))
+                .isEqualTo(0);
     }
 
     @Test
@@ -106,7 +113,8 @@ class RichiesteVisteTest {
                 .andExpect(content().string(containsString("Nucleo familiare")))
                 .andExpect(content().string(containsString("Esigenza &lt;sintetica&gt;")))
                 .andExpect(content().string(containsString("In programmazione")));
-        assertEquals("IN_PROGRAMMAZIONE", jdbc.queryForObject("select stato from richieste where id = ?", String.class, richiesta));
+        assertThat(jdbc.queryForObject("select stato from richieste where id = ?", String.class, richiesta))
+                .isEqualTo("IN_PROGRAMMAZIONE");
     }
 
     @Test
@@ -142,7 +150,10 @@ class RichiesteVisteTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.elementi[0].richiesta.id").value(richiesta.toString()))
                 .andExpect(jsonPath("$.elementi[0].optRichiedente").value("OPT di prova"))
-                .andExpect(jsonPath("$.elementi[0].comune").value("Napoli"));
+                .andExpect(jsonPath("$.elementi[0].comune").value("Napoli"))
+                .andExpect(jsonPath("$.elementi[0].richiesta.etichettaStato").value("In programmazione"))
+                .andExpect(jsonPath("$.elementi[0].richiesta.esito").value(false))
+                .andExpect(jsonPath("$.elementi[0].azioni", contains("CONFERMA", "RIFIUTA", "ANNULLA")));
         mvc.perform(get("/banco/richieste/coda").accept(MediaType.APPLICATION_JSON)
                 .with(user(titolare.toString()).roles("OPT"))).andExpect(status().isForbidden());
         mvc.perform(get("/banco/richieste/coda").accept(MediaType.APPLICATION_JSON))
@@ -154,10 +165,33 @@ class RichiesteVisteTest {
         jdbc.update("update utenze_account set ruolo = 'BANCO' where id = ?", estraneo);
         mvc.perform(get("/richieste/{id}", richiesta).with(user(estraneo.toString()).roles("BANCO")))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("OPT richiedente")))
-                .andExpect(content().string(containsString("OPT di prova")))
+                .andExpect(content().string(containsString(
+                        "<use href=\"/img/icons.svg#building\"></use></svg><span>OPT di prova</span>")))
                 .andExpect(content().string(containsString("Bisogno e contesto")))
-                .andExpect(content().string(containsString("Riferimenti della pratica")));
+                .andExpect(content().string(containsString("data-copia=\"" + richiesta + "\"")));
+    }
+
+    @Test
+    void testataDelBancoDiceDestinatarioETappaInCuiSiFermaLaRifiutata() throws Exception {
+        jdbc.update("update utenze_account set ruolo = 'BANCO' where id = ?", estraneo);
+        jdbc.update("update richieste set persone_nucleo = 4, stato = 'RIFIUTATA' where id = ?", richiesta);
+        mvc.perform(get("/richieste/{id}", richiesta).with(user(estraneo.toString()).roles("BANCO")))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("<span>Nucleo familiare · 4 persone</span>")))
+                .andExpect(content().string(matchesPattern(
+                        "(?s).*<li class=\"persa\"><span>In programmazione</span><span class=\"sr-only\">, interrotta qui</span></li>"
+                                + "\\s*<li class=\"chiusa\" aria-current=\"step\">Rifiutata</li>.*")));
+    }
+
+    @Test
+    void rifiutataSenzaErogatoreSiFermaAllaPresaInCarico() throws Exception {
+        jdbc.update("update utenze_account set ruolo = 'BANCO' where id = ?", estraneo);
+        jdbc.update("update richieste set stato = 'RIFIUTATA', erogatore_id = null, erogatore_ambito = null where id = ?",
+                richiesta);
+        mvc.perform(get("/richieste/{id}", richiesta).with(user(estraneo.toString()).roles("BANCO")))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString(
+                        "<li class=\"persa\"><span>Presa in carico</span><span class=\"sr-only\">, interrotta qui</span></li>")));
     }
 
     @Test
@@ -175,12 +209,12 @@ class RichiesteVisteTest {
         mvc.perform(get("/richieste/{id}", richiesta).with(user(estraneo.toString()).roles("BANCO")))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("id=\"form-accordo\"")))
-                .andExpect(content().string(containsString("id=\"rifiuta-richiesta\"")))
+                .andExpect(content().string(containsString("id=\"menu-rifiuta\"")))
                 .andExpect(content().string(containsString("errore-telefonoReferente")));
         mvc.perform(get("/richieste/{id}", richiesta).with(user(titolare.toString()).roles("OPT")))
                 .andExpect(status().isOk())
                 .andExpect(content().string(not(containsString("id=\"form-accordo\""))))
-                .andExpect(content().string(not(containsString("id=\"rifiuta-richiesta\""))));
+                .andExpect(content().string(not(containsString("id=\"menu-rifiuta\""))));
     }
 
     @Test
@@ -196,7 +230,7 @@ class RichiesteVisteTest {
                 .andExpect(content().string(containsString("Sede di prova")))
                 .andExpect(content().string(containsString("Nome Referente")))
                 .andExpect(content().string(not(containsString("id=\"form-accordo\""))))
-                .andExpect(content().string(not(containsString("id=\"rifiuta-richiesta\""))));
+                .andExpect(content().string(not(containsString("id=\"menu-rifiuta\""))));
         var erogatore = jdbc.queryForObject("select erogatore_id from richieste where id = ?", UUID.class, richiesta);
         mvc.perform(get("/richieste/{id}", richiesta).with(user(erogatore.toString()).roles("OPT")))
                 .andExpect(status().isOk())

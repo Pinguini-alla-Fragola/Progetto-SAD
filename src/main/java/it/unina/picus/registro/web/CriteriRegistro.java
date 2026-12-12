@@ -13,7 +13,7 @@ import java.util.stream.Collectors;
 
 import it.unina.picus.registro.interno.dominio.EsitoOperazione;
 import it.unina.picus.registro.interno.dominio.FiltroRegistro;
-import it.unina.picus.shared.GruppoOperazioni;
+import it.unina.picus.shared.operazioni.GruppoOperazioni;
 import it.unina.picus.shared.OraDiRoma;
 import it.unina.picus.shared.ParametriElenco;
 import it.unina.picus.utenze.api.RuoloUtente;

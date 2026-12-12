@@ -8,9 +8,10 @@ on:
       - '.mvn/**'
       - '.dockerignore'
       - 'docker-compose.stato.yml'
+      - '.github/actions/**'
       - '.github/workflows/servizio-stato.yml'
   push:
-    branches: [main, develop]
+    branches: [main]
     paths: *servizio_stato
   workflow_dispatch:
 
@@ -77,6 +78,8 @@ jobs:
           test "$(codice -X POST -H 'Content-Type: application/json' -d '{}' "$base/gestione/incidenti")" = 401
           test "$(codice -X POST -H 'Authorization: Bearer sbagliato' -H 'Content-Type: application/json' -d '{}' "$base/gestione/incidenti")" = 401
           test "$(codice "$base/gestione/incidenti")" = 401
+          test "$(codice -X POST -H 'Content-Type: application/json' -d '{}' "$base/gestione/manutenzioni")" = 401
+          test "$(codice -X PUT -H 'Authorization: Bearer sbagliato' -H 'Content-Type: application/json' -d '{}' "$base/gestione/manutenzioni/man-1")" = 401
           test "$(codice "$base/error")" = 403
           test "$(codice "$base/stato/inesistente.json")" = 404
           test "$(codice -I "$base/stato/stato.json")" = 200

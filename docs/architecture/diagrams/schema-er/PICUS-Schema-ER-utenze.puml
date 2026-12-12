@@ -1,11 +1,11 @@
 @startuml
-' Schema PostgreSQL risultante dalle migrazioni Flyway fino a V65.
+' Schema PostgreSQL risultante dalle migrazioni Flyway fino a V85.
 skinparam linetype ortho
 skinparam roundCorner 0
-skinparam nodesep 70
-skinparam ranksep 60
+skinparam nodesep 88
+skinparam ranksep 95
 skinparam shadowing false
-skinparam dpi 110
+skinparam dpi 140
 skinparam defaultFontName Arial
 skinparam defaultFontColor #172B3A
 skinparam classFontStyle bold
@@ -19,21 +19,26 @@ skinparam class {
   BorderColor<<Catalogo>> #5F85AB
   BackgroundColor<<Utenze>> #EAF5F0
   BorderColor<<Utenze>> #508873
-  BackgroundColor<<Richieste>> #FFF2E3
-  BorderColor<<Richieste>> #B07848
-  BackgroundColor<<Comunicazioni>> #F4EEFA
-  BorderColor<<Comunicazioni>> #7E63A3
-  BackgroundColor<<Registro>> #E4F2F4
-  BorderColor<<Registro>> #46838D
-  BackgroundColor<<Monitoraggio>> #FBF6E1
-  BorderColor<<Monitoraggio>> #9A8240
 }
 
 hide circle
 hide stereotype
 hide empty members
 
-title <size:20><b>PICUS · Schema ER · Utenze · V65</b></size>
+title <size:20><b>PICUS · Schema ER · Utenze · V85</b></size>
+
+entity utenze_accessi_persistenti <<Utenze>> {
+  id : uuid [PK]
+  --
+  account_id : uuid [FK]
+  impronta : varchar(64)
+  impronta_precedente : varchar(64) [facoltativo]
+  ruotato_il : timestamptz [facoltativo]
+  versione_credenziali : bigint
+  creato_il : timestamptz
+  usato_il : timestamptz
+  scadenza : timestamptz
+}
 
 entity utenze_account <<Utenze>> {
   id : uuid [PK]
@@ -44,9 +49,12 @@ entity utenze_account <<Utenze>> {
   ruolo : varchar(20)
   stato : varchar(30)
   versione_credenziali : bigint
-  tema : varchar(32)
+  aspetto : varchar(32)
   revocato_il : timestamptz [facoltativo]
   dati_scaduti_fino_a : timestamptz [facoltativo]
+  tema : varchar(32)
+  creato_il : timestamptz [facoltativo]
+  creato_da : uuid [FK, facoltativo]
 }
 
 entity utenze_foto_opt <<Utenze>> {
@@ -61,6 +69,11 @@ entity utenze_inviti_importazione_opt <<Utenze>> {
   --
   disponibile_dal : timestamptz [facoltativo]
   tentativi : int
+}
+
+entity utenze_operatori_comuni <<Utenze>> {
+  account_id : uuid [PK, FK]
+  comune_codice : varchar(50) [PK, FK]
 }
 
 entity utenze_operatori_misure <<Utenze>> {
@@ -96,6 +109,8 @@ entity utenze_profili_operatore <<Utenze>> {
   centro_picus : boolean
   telefono : varchar(30) [facoltativo]
   codice_fiscale : varchar(16) [UK, facoltativo]
+  nome : varchar(100) [facoltativo]
+  cognome : varchar(100) [facoltativo]
 }
 
 entity utenze_profili_opt <<Utenze>> {
@@ -103,13 +118,13 @@ entity utenze_profili_opt <<Utenze>> {
   --
   codice_struttura : varchar(30) [UK]
   comune_codice : varchar(50) [FK]
-  codice_fiscale : varchar(16) [facoltativo]
   sede_indirizzo : varchar(160) [facoltativo]
   sede_latitudine : double precision [facoltativo]
   sede_longitudine : double precision [facoltativo]
   foto_versione : bigint [facoltativo]
   referente_nome : varchar(80) [facoltativo]
   referente_cognome : varchar(80) [facoltativo]
+  referente_telefono : varchar(30) [facoltativo]
 }
 
 entity utenze_token_attivazione <<Utenze>> {
@@ -124,6 +139,13 @@ entity utenze_token_attivazione <<Utenze>> {
   ordine_emissione : bigint
 }
 
+entity utenze_token_notifiche <<Utenze>> {
+  dispositivo_id : uuid [PK, FK]
+  --
+  token : varchar(4096) [UK]
+  registrato_il : timestamptz
+}
+
 entity utenze_token_recupero_password <<Utenze>> {
   id : uuid [PK]
   --
@@ -132,23 +154,29 @@ entity utenze_token_recupero_password <<Utenze>> {
   scadenza : timestamptz
   creato_il : timestamptz
   usato_il : timestamptz [facoltativo]
+  ordine_emissione : bigint
 }
 
 entity catalogo_comuni <<Catalogo>>
 
 entity catalogo_misure <<Catalogo>>
 
-utenze_profili_opt ||..o| utenze_foto_opt : account_id
-utenze_account ||..o| utenze_inviti_importazione_opt : account_id
-catalogo_misure ||..o{ utenze_operatori_misure : misura_id
-utenze_profili_operatore ||..o{ utenze_operatori_misure : account_id
-utenze_account ||..o{ utenze_passkey : account_id
-utenze_account ||..o| utenze_passkey_utente : account_id
-catalogo_comuni ||..o{ utenze_profili_operatore : comune_codice
-utenze_account ||..o| utenze_profili_operatore : account_id
-catalogo_comuni ||..o{ utenze_profili_opt : comune_codice
-utenze_account ||..o| utenze_profili_opt : account_id
-utenze_account ||..o{ utenze_token_attivazione : account_id
-utenze_account ||..o{ utenze_token_recupero_password : account_id
+utenze_account ||..o{ utenze_accessi_persistenti : <back:white>account_id</back>
+utenze_account |o..o{ utenze_account : <back:white>creato_da</back>
+utenze_profili_opt ||..o| utenze_foto_opt : <back:white>account_id</back>
+utenze_inviti_importazione_opt |o..|| utenze_account : <back:white>account_id</back>
+catalogo_comuni ||..o{ utenze_operatori_comuni : <back:white>comune_codice</back>
+utenze_profili_operatore ||..o{ utenze_operatori_comuni : <back:white>account_id</back>
+catalogo_misure ||..o{ utenze_operatori_misure : <back:white>misura_id</back>
+utenze_profili_operatore ||..o{ utenze_operatori_misure : <back:white>account_id</back>
+utenze_passkey }o..|| utenze_account : <back:white>account_id</back>
+utenze_passkey_utente |o..|| utenze_account : <back:white>account_id</back>
+catalogo_comuni ||..o{ utenze_profili_operatore : <back:white>comune_codice</back>
+utenze_account ||..o| utenze_profili_operatore : <back:white>account_id</back>
+catalogo_comuni ||..o{ utenze_profili_opt : <back:white>comune_codice</back>
+utenze_account ||..o| utenze_profili_opt : <back:white>account_id</back>
+utenze_token_attivazione }o..|| utenze_account : <back:white>account_id</back>
+utenze_accessi_persistenti ||..o| utenze_token_notifiche : <back:white>dispositivo_id</back>
+utenze_token_recupero_password }o..|| utenze_account : <back:white>account_id</back>
 
 @enduml

@@ -14,13 +14,14 @@ import org.springframework.transaction.event.TransactionalEventListener;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import it.unina.picus.richieste.api.AnnullamentoRevocaErogatoreApi;
+import it.unina.picus.richieste.interno.dominio.CodaAnnullamenti;
 import it.unina.picus.utenze.api.UtenzaRevocata;
 
 /**
  * Annulla le pratiche assegnate all'erogatore revocato (#67) senza perdere il lavoro se un tentativo
  * fallisce.
  *
- * <p>La revoca registra l'erogatore in {@link CodaAnnullamentiRevoca} nella sua stessa transazione.
+ * <p>La revoca registra l'erogatore in {@link CodaAnnullamenti} nella sua stessa transazione.
  * Dopo il commit un primo tentativo annulla le pratiche in una transazione nuova; se fallisce, la riga
  * resta e {@link #riprendiDovuti()} la riprende con attese crescenti. L'annullamento tocca solo pratiche
  * ancora In programmazione o Confermate, quindi ripeterlo non cambia l'esito.</p>
@@ -36,10 +37,10 @@ class AnnullamentoSuRevocaUtenza {
     private static final int REVOCHE_PER_CICLO = 50;
 
     private final AnnullamentoRevocaErogatoreApi annullamento;
-    private final CodaAnnullamentiRevoca coda;
+    private final CodaAnnullamenti coda;
     private final TransactionTemplate nuovaTransazione;
 
-    AnnullamentoSuRevocaUtenza(AnnullamentoRevocaErogatoreApi annullamento, CodaAnnullamentiRevoca coda,
+    AnnullamentoSuRevocaUtenza(AnnullamentoRevocaErogatoreApi annullamento, CodaAnnullamenti coda,
             PlatformTransactionManager transazioni) {
         this.annullamento = annullamento;
         this.coda = coda;

@@ -6,6 +6,7 @@ import java.net.URI;
 import java.time.Duration;
 
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 
@@ -16,6 +17,7 @@ import it.unina.picus.richieste.interno.dominio.DescrizioneOscurata;
  * per esempio {@code http://127.0.0.1:5005} dopo {@code docker compose --profile oscuramento up picus-oscuramento} con
  * la porta pubblicata in locale.
  */
+@Tag("unit")
 @EnabledIfEnvironmentVariable(named = "PICUS_OSCURAMENTO_PROVA_URL", matches = "https?://.+")
 @DisplayName("Contratto con il servizio RizzoPII")
 class RiconoscimentoRizzoPiiContrattoTest {

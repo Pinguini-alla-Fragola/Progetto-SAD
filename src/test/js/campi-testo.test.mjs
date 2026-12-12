@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import test from 'node:test';
+import test, { mock } from 'node:test';
 
 const moduleUrl = new URL('../../main/resources/static/js/campi-testo.js', import.meta.url);
 
@@ -23,7 +23,8 @@ class Elemento extends EventTarget {
         return selettore.split(',').some(voce => {
             const tag = voce.trim().split('[')[0].toUpperCase();
             return this.tagName === tag && (!voce.includes('[maxlength]') || this.maxLength >= 0)
-                && (!voce.includes('[data-character-count]') || this.attributes.has('data-character-count'));
+                && (!voce.includes('[data-character-count]') || this.attributes.has('data-character-count'))
+                && (!voce.includes('[data-caratteri-unicode]') || 'caratteriUnicode' in this.dataset);
         });
     }
 
@@ -65,6 +66,8 @@ globalThis.ResizeObserver = class {
     observe() {}
     unobserve() {}
 };
+// Timer finti per tutto il file: l'annuncio aspetta 600 ms e il reset rimanda di un giro, senza attese vere.
+mock.timers.enable({ apis: ['setTimeout'] });
 globalThis.document = documento;
 globalThis.window = finestra;
 const { collegaCampiTesto } = await import(moduleUrl);
@@ -89,35 +92,39 @@ test('il contatore affianca il campo e conserva le istruzioni accessibili esiste
 
 test('il contatore segue input e incolla entro il limite HTML, contando anche le coppie surrogate', () => {
     scrivi(titolo, 'A😀');
-    assert.equal(titolo.vicini.find(nodo => nodo.className === 'character-count')?.textContent, '147 caratteri disponibili');
+    assert.equal(titolo.vicini.find(nodo => nodo.className === 'character-count')?.textContent, '147 caratteri disponibili',
+        'la coppia surrogata conta due unità, come maxlength');
     scrivi(titolo, 'a'.repeat(150));
     assert.equal(titolo.vicini.find(nodo => nodo.className === 'character-count')?.textContent, '0 caratteri disponibili');
-    assert.equal(login.vicini.length, 0);
+    assert.equal(login.vicini.length, 0, 'un campo senza data-character-count non ha contatore');
 });
 
-test('l’annuncio indica la prossimità al limite dopo la pausa di digitazione', async () => {
+test('l’annuncio indica la prossimità al limite dopo la pausa di digitazione', () => {
     const stato = etichetta.vicini.find(nodo => nodo.getAttribute('aria-live') === 'polite');
     assert.ok(stato, 'manca la regione live discreta');
     scrivi(descrizione, 'abc');
     assert.equal(stato.textContent ?? '', '');
     scrivi(descrizione, 'a'.repeat(39));
     assert.equal(stato.textContent ?? '', '');
-    await new Promise(resolve => setTimeout(resolve, 675));
+    mock.timers.tick(599);
+    assert.equal(stato.textContent ?? '', '', 'l’annuncio aspetta la fine della pausa');
+    mock.timers.tick(1);
     assert.equal(stato.textContent, '1 carattere disponibile');
 });
 
-test('l’area cresce fino al limite e torna all’altezza iniziale al reset', async () => {
+test('l’area cresce fino al limite e torna all’altezza iniziale al reset', () => {
     scrivi(descrizione, 'A\nB\nC');
-    assert.equal(descrizione.style.height, '102px');
+    assert.equal(descrizione.style.height, '102px', 'l’area segue il contenuto');
     scrivi(descrizione, 'A\nB\nC\nD\nE\nF');
-    assert.equal(descrizione.style.height, '140px');
+    assert.equal(descrizione.style.height, '140px', 'fino all’altezza massima del CSS');
     const reset = new Event('reset');
     Object.defineProperty(reset, 'target', { value: { querySelectorAll: () => [descrizione] } });
     documento.dispatchEvent(reset);
     descrizione.value = '';
-    await new Promise(resolve => setTimeout(resolve, 0));
-    assert.equal(descrizione.style.height, '62px');
-    assert.equal(descrizione.vicini.find(nodo => nodo.className === 'character-count')?.textContent, '40 caratteri disponibili');
+    mock.timers.tick(0);
+    assert.equal(descrizione.style.height, '62px', 'al reset torna all’altezza iniziale');
+    assert.equal(descrizione.vicini.find(nodo => nodo.className === 'character-count')?.textContent, '40 caratteri disponibili',
+        'al reset il contatore torna al limite intero');
 });
 
 test('il ridimensionamento comprende le aree di modifica inserite dopo il caricamento', () => {
@@ -125,4 +132,52 @@ test('il ridimensionamento comprende le aree di modifica inserite dopo il carica
     onMutation?.([{ addedNodes: [campo], removedNodes: [] }]);
     scrivi(campo, 'A\nB');
     assert.equal(campo.style.height, '82px');
+});
+
+test('con data-caratteri-unicode il limite conta i caratteri come il server e non spezza le coppie (#489, #491)', () => {
+    const campo = new Elemento('INPUT', 5);
+    campo.setAttribute('data-character-count', '');
+    campo.dataset.caratteriUnicode = '';
+    campo.removeAttribute = nome => { if (nome === 'maxlength') campo.maxLength = -1; };
+    campo.setSelectionRange = (inizio, fine) => Object.assign(campo, { selectionStart: inizio, selectionEnd: fine });
+    onMutation?.([{ addedNodes: [campo], removedNodes: [] }]);
+    const contatore = () => campo.vicini.find(nodo => nodo.className === 'character-count')?.textContent;
+    assert.equal(campo.maxLength, -1, 'il limite in unità UTF-16 della pagina lascia il posto a quello in caratteri');
+    assert.equal(contatore(), '5 caratteri disponibili');
+
+    campo.selectionEnd = 6;
+    scrivi(campo, 'AAAA𐐀');
+    assert.equal(campo.value, 'AAAA𐐀', 'la lettera fuori dal piano base entra come quinto carattere');
+    assert.equal(contatore(), '0 caratteri disponibili');
+
+    campo.selectionEnd = 8;
+    scrivi(campo, 'AAAA𐐀😀');
+    assert.equal(campo.value, 'AAAA𐐀', 'l’eccedenza esce intera, senza lasciare metà coppia');
+
+    // Incollato a metà: come con maxlength, resta il testo di prima e dell’incollato entra solo quello che ci sta.
+    campo.selectionEnd = 4;
+    scrivi(campo, 'AAXYAA𐐀');
+    assert.equal(campo.value, 'AAAA𐐀');
+    assert.equal(campo.selectionEnd, 2);
+});
+
+test('al reset del modulo il contatore di un campo Unicode torna al limite intero, come Oggetto e titolo', () => {
+    const campo = new Elemento('INPUT', 150);
+    campo.setAttribute('data-character-count', '');
+    campo.dataset.caratteriUnicode = '';
+    campo.removeAttribute = nome => { if (nome === 'maxlength') campo.maxLength = -1; };
+    onMutation?.([{ addedNodes: [campo], removedNodes: [] }]);
+    const contatore = () => campo.vicini.find(nodo => nodo.className === 'character-count')?.textContent;
+    scrivi(campo, 'a'.repeat(150));
+    assert.equal(contatore(), '0 caratteri disponibili');
+
+    // Il modulo inviato si svuota con reset: il campo va ritrovato anche senza il maxlength tolto alla preparazione.
+    const reset = new Event('reset');
+    Object.defineProperty(reset, 'target', {
+        value: { querySelectorAll: selettore => [campo].filter(voce => voce.matches(selettore)) }
+    });
+    documento.dispatchEvent(reset);
+    campo.value = '';
+    mock.timers.tick(0);
+    assert.equal(contatore(), '150 caratteri disponibili');
 });

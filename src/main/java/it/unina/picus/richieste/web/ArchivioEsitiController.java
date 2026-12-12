@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import it.unina.picus.catalogo.api.ConsultazioneCatalogoApi;
 import it.unina.picus.richieste.api.ArchivioEsitiApi;
+import it.unina.picus.richieste.api.ArchivioEsitiApi.ConteggiArchivio;
 import it.unina.picus.richieste.api.ArchivioEsitiApi.RicercaArchivio;
 import it.unina.picus.richieste.api.ArchivioEsitiApi.VoceArchivio;
 import it.unina.picus.richieste.api.RichiesteApi.RichiestaSintesi;
@@ -53,7 +54,7 @@ class ArchivioEsitiController {
      * @param ordine {@code recenti} (predefinito) o {@code meno-recenti}
      * @param pagina numero della pagina, da zero
      * @param dimensione righe per pagina
-     * @return righe della pagina con il totale
+     * @return righe della pagina con il totale dell'esito scelto e i conteggi di ogni esito
      */
     @GetMapping(value = "/api/richieste/archivio", produces = MediaType.APPLICATION_JSON_VALUE)
     PaginaArchivio archivio(IdentitaAutenticata attore, @RequestParam(required = false) String testo,
@@ -72,15 +73,16 @@ class ArchivioEsitiController {
         Boolean piuRecentiPrima = parametri.scelta("ordine", ordine, ORDINI);
         var paginazione = parametri.paginazione(pagina, dimensione);
         parametri.verifica();
-        Pagina<VoceArchivio> voci = archivio.archivio(attore, new RicercaArchivio(cercato, filtroEsito, primoGiorno,
-                ultimoGiorno, piuRecentiPrima == null || piuRecentiPrima, paginazione));
+        var elenco = archivio.archivio(attore, new RicercaArchivio(cercato, filtroEsito, primoGiorno, ultimoGiorno,
+                piuRecentiPrima == null || piuRecentiPrima, paginazione));
+        Pagina<VoceArchivio> voci = elenco.pagina();
         NomiDellaPagina nomi = NomiDellaPagina.leggi(utenze, catalogo,
                 voci.elementi().stream().map(VoceArchivio::titolareId).toList(),
                 voci.elementi().stream().map(VoceArchivio::comuneCodice).toList());
         List<RigaArchivio> righe = voci.elementi().stream().map(voce -> new RigaArchivio(voce.richiesta(),
                 nomi.opt(voce.titolareId()), nomi.comune(voce.comuneCodice()), voce.esitoIl(),
                 voce.statoPrimaAnnullamento())).toList();
-        return new PaginaArchivio(righe, voci.pagina(), voci.dimensione(), voci.totale());
+        return new PaginaArchivio(righe, voci.pagina(), voci.dimensione(), voci.totale(), elenco.conteggi());
     }
 
     /**
@@ -102,6 +104,8 @@ class ArchivioEsitiController {
      * @param pagina numero della pagina, da zero
      * @param dimensione numero massimo di righe per pagina
      * @param totale righe che rispettano la ricerca in tutto l'archivio
+     * @param conteggi esiti di ogni tipo con le stesse parole e lo stesso periodo, per le pillole
      */
-    public record PaginaArchivio(List<RigaArchivio> elementi, int pagina, int dimensione, long totale) {}
+    public record PaginaArchivio(List<RigaArchivio> elementi, int pagina, int dimensione, long totale,
+            ConteggiArchivio conteggi) {}
 }

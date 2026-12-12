@@ -1,7 +1,6 @@
 package it.unina.picus.utenze.web;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -9,7 +8,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Map;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -31,6 +32,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 import com.jayway.jsonpath.JsonPath;
 
 import it.unina.picus.shared.IntegrazionePostgresql;
+import it.unina.picus.shared.SbloccoImpostazioni;
 import it.unina.picus.utenze.web.ClientPasskey.Account;
 
 /*
@@ -65,6 +67,8 @@ class SbloccoImpostazioniPasskeyIntegrazioneTest {
     private String origine;
 
     private ClientPasskey client;
+    /** Chiave dell'apertura in corso per sessione, mandata come fa la pagina dopo uno sblocco. */
+    private final Map<MockHttpSession, String> chiavi = new IdentityHashMap<>();
 
     /**
      * Banco con una passkey registrata e la sessione con le impostazioni bloccate.
@@ -94,15 +98,14 @@ class SbloccoImpostazioniPasskeyIntegrazioneTest {
                 .andExpect(jsonPath("$.publicKey.userVerification").value("required"))
                 .andReturn().getResponse().getContentAsString();
         List<String> proposte = JsonPath.read(opzioni, "$.publicKey.allowCredentials[*].id");
-        assertEquals(List.of(banco.dispositivo().credentialId()), proposte, "solo le passkey dell'account");
+        assertThat(proposte).as("solo le passkey dell'account").isEqualTo(List.of(banco.dispositivo().credentialId()));
 
-        conferma(banco.sessione(), banco.dispositivo().firma(opzioni)).andExpect(status().isOk())
-                .andExpect(jsonPath("$.sbloccate").value(true))
-                .andExpect(jsonPath("$.passkey").value(true));
-        assertNotEquals(primaId, banco.sessione().getId(), "lo sblocco cambia l'identificativo della sessione");
+        String chiave = confermaRiuscita(banco.sessione(), banco.dispositivo().firma(opzioni));
+        assertThat(chiave.length()).isEqualTo(SbloccoImpostazioniBanco.LUNGHEZZA_CHIAVE);
+        assertThat(banco.sessione().getId()).as("lo sblocco cambia l'identificativo della sessione").isNotEqualTo(primaId);
         esegui(banco.sessione(), get(CONFIGURAZIONE)).andExpect(status().isOk());
-        assertNotEquals(usoPrima, client.usoSalvato(banco.dispositivo()), "il contatore e l'ultimo uso si aggiornano");
-        assertEquals(List.of("RIUSCITA"), esitiNelRegistro(banco.account()));
+        assertThat(client.usoSalvato(banco.dispositivo())).as("il contatore e l'ultimo uso si aggiornano").isNotEqualTo(usoPrima);
+        assertThat(esitiNelRegistro(banco.account())).isEqualTo(List.of("RIUSCITA"));
     }
 
     @Test
@@ -127,7 +130,7 @@ class SbloccoImpostazioniPasskeyIntegrazioneTest {
         conferma(primo.sessione(), secondo.dispositivo().firma(opzioni)).andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.campi.passkey").value(NON_RICONOSCIUTA));
         bloccate(primo.sessione());
-        assertEquals(List.of("NON_VALIDA"), esitiNelRegistro(primo.account()));
+        assertThat(esitiNelRegistro(primo.account())).isEqualTo(List.of("NON_VALIDA"));
 
         // controllo positivo: la sua passkey, con una sfida nuova, sblocca
         conferma(primo.sessione(), primo.dispositivo().firma(opzioni(primo.sessione()))).andExpect(status().isOk());
@@ -146,7 +149,7 @@ class SbloccoImpostazioniPasskeyIntegrazioneTest {
         bloccate(banco.sessione());
 
         String valida = banco.dispositivo().firma(opzioni(banco.sessione()));
-        conferma(banco.sessione(), valida).andExpect(status().isOk());
+        confermaRiuscita(banco.sessione(), valida);
         blocca(banco.sessione());
         conferma(banco.sessione(), valida).andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.campi.passkey").value(NON_RICONOSCIUTA));
@@ -169,7 +172,7 @@ class SbloccoImpostazioniPasskeyIntegrazioneTest {
     }
 
     @Test
-    @DisplayName("Le passkey del Banco si leggono e si aggiungono solo con le impostazioni sbloccate")
+    @DisplayName("Le passkey del Banco si leggono e si aggiungono solo con la chiave dello sblocco in corso")
     void lePasskeyDelBancoStannoDietroLoSblocco() throws Exception {
         Account account = client.nuovoAccount("BANCO");
         MockHttpSession sessione = accedi(account);
@@ -180,10 +183,14 @@ class SbloccoImpostazioniPasskeyIntegrazioneTest {
                 .content("{\"password\": \"" + ClientPasskey.PASSWORD + "\"}"))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.codice").value("IMPOSTAZIONI_BLOCCATE"));
-        assertEquals(0, client.passkeyDi(account));
+        assertThat(client.passkeyDi(account)).isEqualTo(0);
 
         sbloccaConPassword(sessione);
         esegui(sessione, get(ClientPasskey.ELENCO)).andExpect(status().isOk());
+        // La stessa sessione senza la chiave, come dopo aver ricaricato la pagina.
+        chiavi.remove(sessione);
+        esegui(sessione, get(ClientPasskey.ELENCO)).andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.codice").value("IMPOSTAZIONI_BLOCCATE"));
     }
 
     @ParameterizedTest(name = "{0}")
@@ -218,8 +225,7 @@ class SbloccoImpostazioniPasskeyIntegrazioneTest {
         MockHttpSession sessione = accedi(account);
         sbloccaConPassword(sessione);
         AutenticatoreVirtuale dispositivo = client.nuovoAutenticatore();
-        TestSecurityContextHolder.clearContext();
-        client.registra(sessione, dispositivo, "Telefono");
+        registra(sessione, dispositivo);
         blocca(sessione);
         return new BancoConPasskey(account, sessione, dispositivo);
     }
@@ -230,13 +236,27 @@ class SbloccoImpostazioniPasskeyIntegrazioneTest {
     }
 
     private void sbloccaConPassword(MockHttpSession sessione) throws Exception {
-        esegui(sessione, post(SBLOCCO + "/password").with(csrf()).contentType(MediaType.APPLICATION_JSON)
+        String corpo = esegui(sessione, post(SBLOCCO + "/password").with(csrf()).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"password\": \"" + SbloccoImpostazioniIntegrazioneTest.PASSWORD + "\"}"))
-                .andExpect(status().isOk());
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        chiavi.put(sessione, JsonPath.read(corpo, "$.chiave"));
     }
 
+    /** Registrazione di una passkey del Banco: come la pagina, con la chiave dello sblocco in corso. */
+    private void registra(MockHttpSession sessione, AutenticatoreVirtuale dispositivo) throws Exception {
+        String opzioni = esegui(sessione, post(ClientPasskey.OPZIONI_REGISTRAZIONE).with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"password\": \"" + ClientPasskey.PASSWORD + "\", \"etichetta\": \"Telefono\"}"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        esegui(sessione, post(ClientPasskey.CONFERMA_REGISTRAZIONE).with(csrf())
+                .contentType(MediaType.APPLICATION_JSON).content(dispositivo.crea(opzioni)))
+                .andExpect(status().isCreated());
+    }
+
+    /** La pagina che esce dalle impostazioni annulla la sua chiave e smette di mandarla. */
     private void blocca(MockHttpSession sessione) throws Exception {
         esegui(sessione, delete(SBLOCCO).with(csrf())).andExpect(status().isNoContent());
+        chiavi.remove(sessione);
     }
 
     private String opzioni(MockHttpSession sessione) throws Exception {
@@ -248,6 +268,16 @@ class SbloccoImpostazioniPasskeyIntegrazioneTest {
         return esegui(sessione, post(PASSKEY).with(csrf()).contentType(MediaType.APPLICATION_JSON).content(corpo));
     }
 
+    /** Conferma con passkey riuscita: la risposta porta solo la chiave dell'apertura, che le richieste seguenti usano. */
+    private String confermaRiuscita(MockHttpSession sessione, String corpo) throws Exception {
+        String risposta = conferma(sessione, corpo).andExpect(status().isOk())
+                .andExpect(jsonPath("$.sbloccate").doesNotExist())
+                .andReturn().getResponse().getContentAsString();
+        String chiave = JsonPath.read(risposta, "$.chiave");
+        chiavi.put(sessione, chiave);
+        return chiave;
+    }
+
     private void bloccate(MockHttpSession sessione) throws Exception {
         esegui(sessione, get(CONFIGURAZIONE)).andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.codice").value("IMPOSTAZIONI_BLOCCATE"));
@@ -255,6 +285,10 @@ class SbloccoImpostazioniPasskeyIntegrazioneTest {
 
     private ResultActions esegui(MockHttpSession sessione, MockHttpServletRequestBuilder richiesta) throws Exception {
         TestSecurityContextHolder.clearContext();
+        String chiave = chiavi.get(sessione);
+        if (chiave != null) {
+            richiesta.header(SbloccoImpostazioni.INTESTAZIONE, chiave);
+        }
         return mvc.perform(richiesta.session(sessione).accept(MediaType.APPLICATION_JSON));
     }
 

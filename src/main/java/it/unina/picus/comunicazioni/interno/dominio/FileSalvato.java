@@ -8,6 +8,10 @@ import java.util.UUID;
  * Allegato salvato, con il suo contenuto, pronto da scaricare.
  * L'uguaglianza comprende tutti i metadati e i byte del file.
  *
+ * <p>Il costruttore tiene l'array che riceve senza copiarlo: lo crea solo l'archivio, con i byte appena letti dal
+ * database, che nessun altro conserva. Chi legge il contenuto ne riceve una copia, quindi il file resta immutabile e
+ * uno scaricamento costa una sola copia oltre alla lettura.</p>
+ *
  * @param comunicazioneId comunicazione a cui appartiene
  * @param nomeFile nome del file
  * @param tipo tipo del file
@@ -16,7 +20,7 @@ import java.util.UUID;
 public record FileSalvato(UUID comunicazioneId, String nomeFile, TipoAllegato tipo, byte[] contenuto) {
 
     public FileSalvato {
-        contenuto = Objects.requireNonNull(contenuto, "contenuto").clone();
+        Objects.requireNonNull(contenuto, "contenuto");
     }
 
     @Override

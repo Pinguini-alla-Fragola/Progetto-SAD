@@ -5,6 +5,7 @@ import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -28,6 +29,12 @@ class GestioneIncidentiController {
         this.gestione = gestione;
     }
 
+    /** Gli incidenti che il team può aggiornare o risolvere: quelli aperti da lui e ancora in corso. */
+    @GetMapping
+    List<Incidente> inCorso() {
+        return gestione.inCorso();
+    }
+
     @PostMapping
     ResponseEntity<Incidente> apri(@RequestBody RichiestaApertura richiesta) {
         var aperto = gestione.apri(richiesta.titolo(), richiesta.impatto(), richiesta.componenti());
@@ -46,6 +53,4 @@ class GestioneIncidentiController {
     }
 
     record RichiestaApertura(String titolo, Impatto impatto, List<String> componenti) {}
-
-    record RichiestaTesto(String testo) {}
 }

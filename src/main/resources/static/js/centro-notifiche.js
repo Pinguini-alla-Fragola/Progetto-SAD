@@ -1,11 +1,14 @@
 import { indirizzoComunicazione } from './apertura-comunicazione.js';
+import { iscrivi } from './aggiornamenti.js';
 import { api } from './area-client.js';
 import { caricaComuni } from './catalogo-condiviso.js';
-import { inSerie, numeroMostrato, quandoTornaVisibile } from './contatori.js';
+import { inSerie, numeroMostrato } from './contatori.js';
 import { el, elSvg } from './dom.js';
 import { formattaDataOra } from './formato-data.js';
+import { LetturaRecente } from './lettura-recente.js';
 import { collegaPannelloTestata } from './pannello-testata.js';
 import { registraErrore } from './registro-errori.js';
+import { messaggioErrore } from './esiti-form.js';
 
 /**
  * API del centro notifiche (#383): GET elenca dalla più recente (categoria, nonLette, pagina, dimensione),
@@ -30,7 +33,8 @@ const TITOLI = Object.freeze({
     ACCORDO_CONFERMATO: 'Accordo confermato',
     COMUNICAZIONE_RICEVUTA: 'Nuova comunicazione del Banco',
     PROMEMORIA_RICEVUTO: 'Nuovo promemoria del Banco',
-    SCHEDE_TRIMESTRE_COMPLETE: 'Schede del trimestre complete'
+    SCHEDE_TRIMESTRE_COMPLETE: 'Schede del trimestre complete',
+    SCHEDE_TRIMESTRE_RIAPERTO: 'Nuove schede operatore da ricevere'
 });
 
 /** Vista della dashboard a cui riporta la pratica aperta da una notifica; il Banco torna sempre alla coda. */
@@ -45,8 +49,8 @@ export function titoloNotifica(notifica) {
 }
 
 /**
- * Pagina che la notifica apre: il contatto per l'erogatore interpellato, altrimenti la pratica, la comunicazione o il
- * promemoria nella sezione delle comunicazioni, o il monitoraggio della dashboard.
+ * Pagina che la notifica apre: il contatto per l'erogatore interpellato, altrimenti la pratica, la pagina della
+ * comunicazione o del promemoria, o il monitoraggio della dashboard sul trimestre della notifica.
  *
  * @param {object} notifica notifica del server
  * @param {string} area area dell'account: banco, opt o operatore
@@ -57,8 +61,11 @@ export function indirizzoNotifica(notifica, area) {
         const ritorno = area === 'banco' ? 'coda' : RITORNI[notifica.tipo];
         return '/richieste/' + encodeURIComponent(notifica.richiestaId) + (ritorno ? '?da=' + ritorno : '');
     }
-    if (notifica.comunicazioneId) return indirizzoComunicazione(area, notifica.comunicazioneId);
-    return `/${area}/dashboard#rendicontazione`;
+    if (notifica.comunicazioneId) return indirizzoComunicazione(notifica.comunicazioneId);
+    // Il monitoraggio si apre sul trimestre della notifica, non sull'ultimo concluso.
+    const periodo = notifica.anno && notifica.trimestre
+        ? '?' + new URLSearchParams({ anno: String(notifica.anno), trimestre: String(notifica.trimestre) }) : '';
+    return `/${area}/dashboard${periodo}#rendicontazione`;
 }
 
 /**
@@ -110,7 +117,7 @@ export function indirizzoPagina({ categoria, soloNonLette }, numero) {
 
 /** {@return motivo di un errore: il testo del server per una risposta HTTP, altrimenti la connessione} */
 export function motivoErrore(causa) {
-    return causa?.stato ? causa.message : 'Controlla la connessione e riprova.';
+    return messaggioErrore(causa);
 }
 
 /** {@return testo dell'elenco vuoto per i filtri scelti} */
@@ -155,29 +162,35 @@ export function rigaNotifica(notifica, { area, comuni, apri, segna }) {
 }
 
 /**
- * Campanella della testata e suo pannello (#384). Il contatore si rilegge all'apertura della pagina, al ritorno sulla
- * scheda, all'apertura del pannello e dopo ogni lettura; l'elenco si legge quando il pannello si apre e quando
- * cambiano i filtri. Aprire una notifica non letta la segna come letta.
+ * Campanella della testata e suo pannello (#384). Il contatore si rilegge all'apertura della pagina, a ogni segnale
+ * sulle notifiche (#441), all'apertura del pannello e dopo ogni lettura; l'elenco si legge quando il pannello si apre e
+ * quando cambiano i filtri, e a pannello aperto si rilegge con i segnali. Aprire una notifica non letta la segna come
+ * letta.
  */
 class CentroNotifiche {
     nonLette = null;
     mostrate = [];
     totale = 0;
     pagina = 0;
-    letturaElenco = 0;
-    /** Ultima lettura dell'elenco arrivata in fondo; diversa da letturaElenco mentre una lettura è in corso. */
-    letturaConclusa = 0;
+    /** Letture dell'elenco: vale solo l'ultima partita; {@code inCorso} finché non arriva in fondo. */
+    letture = new LetturaRecente();
+    /**
+     * Una rilettura arrivata durante un'altra lettura dell'elenco, da fare appena finisce; automatica solo se lo
+     * erano tutte quelle rimandate. Null se non ce n'è.
+     */
+    rileggiDopo = null;
     aperto = false;
     nomiComuni = null;
     /** Filtro e notifica più recente dell'elenco mostrato; manca mentre si legge un altro elenco e dopo un errore. */
     vista = null;
     segnaTutteInCorso = false;
 
-    constructor(pannello, doc, leggi, finestra) {
+    constructor(pannello, doc, leggi, finestra, segui) {
         this.pannello = pannello;
         this.doc = doc;
         this.leggi = leggi;
         this.finestra = finestra;
+        this.segui = segui;
         this.area = pannello.dataset.area;
         this.parti = {
             pulsante: doc.querySelector('[data-campanella]'),
@@ -192,8 +205,8 @@ class CentroNotifiche {
             elenco: pannello.querySelector('[data-elenco-notifiche]'),
             altre: pannello.querySelector('[data-altre-notifiche]')
         };
-        this.aggiornaContatore = inSerie(async () => {
-            const { nonLette } = await leggi(API_NOTIFICHE + '/non-lette');
+        this.aggiornaContatore = inSerie(async ({ automatica }) => {
+            const { nonLette } = await leggi(API_NOTIFICHE + '/non-lette', { automatica });
             this.mostraContatore(nonLette);
         }, 'Contatore delle notifiche non disponibile');
         this.azioniRiga = {
@@ -223,11 +236,13 @@ class CentroNotifiche {
         });
         parti.tutte.addEventListener('click', () => this.segnaTutte());
         this.doc.addEventListener('comunicazioni:ricezione-confermata', this.aggiornaContatore);
-        quandoTornaVisibile(() => {
-            void this.aggiornaContatore();
-            if (this.aperto) void this.carica(0);
-        }, this.doc);
-        void this.aggiornaContatore();
+        // Un avviso letto fuori dalla campanella, per esempio aprendolo nella vista «Avvisi».
+        this.doc.addEventListener('notifiche:lette', this.aggiornaContatore);
+        // Una notifica nuova, letta altrove o tolta: contatore e, a pannello aperto, l'elenco mostrato (#441).
+        // La prima lettura del contatore parte quando il server segue già la pagina: all'apertura si legge una volta.
+        this.segui('notifiche', occasione => Promise.all([
+            this.aggiornaContatore(occasione), this.rileggiAperto(occasione)
+        ]), { primaLettura: occasione => this.aggiornaContatore(occasione) });
     }
 
     annuncia(testo) {
@@ -242,7 +257,11 @@ class CentroNotifiche {
         parti.contatore.textContent = numero ? numeroMostrato(numero) : '';
         parti.pulsante.setAttribute('aria-label', testoCampanella(numero));
         this.aggiornaSegnaTutte();
-        if (precedente !== null && numero > precedente) this.annuncia(testoNuove(numero - precedente));
+        if (precedente !== null && numero > precedente) {
+            this.annuncia(testoNuove(numero - precedente));
+            // Le app mostrano le notifiche nuove anche fuori dalla pagina (notifiche-sistema.js).
+            this.doc.dispatchEvent(new CustomEvent('notifiche:nuove', { detail: { nuove: numero - precedente } }));
+        }
     }
 
     /**
@@ -283,25 +302,94 @@ class CentroNotifiche {
 
     /** Legge una pagina; vale solo l'ultima lettura partita, così un filtro cambiato in fretta non mescola gli elenchi. */
     async carica(numero) {
-        const lettura = ++this.letturaElenco;
+        const lettura = this.letture.avvia();
         const filtro = this.filtro();
         this.mostraAttesa(numero);
         try {
-            const risposta = await this.leggi(indirizzoPagina(filtro, numero), LETTURA_ELENCO);
+            const risposta = await this.leggi(indirizzoPagina(filtro, numero), { ...LETTURA_ELENCO, signal: lettura.signal });
             const comuni = await this.leggiComuni(risposta.elementi);
-            if (lettura !== this.letturaElenco) return;
+            if (!lettura.attuale()) return;
             const righe = this.mostraPagina(risposta, comuni, { filtro, pagina: numero, aggiungi: numero > 0 });
             // Dopo «Mostra altre» il focus va alla prima notifica aggiunta, perché il pulsante può sparire.
             if (numero > 0) (righe[0] ?? this.parti.elenco.lastElementChild)?.querySelector('a')?.focus();
         } catch (causa) {
-            if (lettura === this.letturaElenco) this.mostraErrore(causa, numero === 0);
+            if (lettura.attuale()) this.mostraErrore(causa, numero === 0);
         } finally {
             this.concludiLettura(lettura);
         }
     }
 
     concludiLettura(lettura) {
-        if (lettura === this.letturaElenco) this.letturaConclusa = lettura;
+        if (!lettura.attuale()) return;
+        this.letture.conclusa(lettura);
+        if (!this.rileggiDopo) return;
+        const occasione = this.rileggiDopo;
+        this.rileggiDopo = null;
+        void this.rileggiAperto(occasione).catch(causa =>
+            registraErrore('Aggiornamento automatico delle notifiche non riuscito', causa));
+    }
+
+    /** Rimanda la rilettura a quando finisce la lettura in corso. */
+    rimandaRilettura(automatica) {
+        this.rileggiDopo = { automatica: (this.rileggiDopo?.automatica ?? true) && automatica };
+    }
+
+    /**
+     * Rilettura automatica del pannello aperto: tornano le pagine già mostrate, senza indicatori di attesa e senza
+     * spostare chi legge. Il focus su una notifica resta su quella notifica, o va al titolo del pannello se non c'è
+     * più. Una lettura dell'elenco in corso ha la precedenza: la rilettura riparte quando finisce.
+     *
+     * @param {{automatica?: boolean}} [occasione] quella degli aggiornamenti automatici
+     */
+    async rileggiAperto({ automatica = false } = {}) {
+        if (!this.aperto) return;
+        if (this.letture.inCorso) {
+            this.rimandaRilettura(automatica);
+            return;
+        }
+        const lettura = this.letture.avvia();
+        const { vista } = this;
+        const filtro = vista ?? this.filtro();
+        const ultima = vista ? this.pagina : 0;
+        try {
+            const pagine = await this.leggiPagine(filtro, ultima, { automatica, signal: lettura.signal });
+            const comuni = await this.leggiComuni(pagine.elementi);
+            if (!lettura.attuale()) {
+                this.rimandaRilettura(automatica);
+                return;
+            }
+            // Il focus si legge adesso, non all'inizio della lettura: nel frattempo chi legge può averlo spostato.
+            const focus = this.focusNelPannello();
+            const righe = this.mostraPagina(pagine, comuni, { filtro, pagina: ultima, aggiungi: false });
+            this.ripristinaFocus(focus, righe);
+        } catch (causa) {
+            // Annullata da una lettura più recente: riparte quando quella finisce.
+            if (lettura.attuale()) throw causa;
+            this.rimandaRilettura(automatica);
+        } finally {
+            this.concludiLettura(lettura);
+        }
+    }
+
+    /** {@return dove sta il focus nell'elenco: la notifica e se è sul suo pulsante; o «Riprova»; o nulla} */
+    focusNelPannello() {
+        const attivo = this.doc.activeElement;
+        const { elenco, riprova } = this.parti;
+        if (attivo === riprova && !riprova.hidden) return { riprova: true };
+        const indice = elenco.contains(attivo) ? [...elenco.children].findIndex(riga => riga.contains(attivo)) : -1;
+        const notifica = this.mostrate[indice];
+        return notifica ? { id: notifica.id, pulsante: attivo.tagName === 'BUTTON' } : null;
+    }
+
+    ripristinaFocus(focus, righe) {
+        if (!focus) return;
+        if (focus.riprova) {
+            if (this.parti.riprova.hidden) this.parti.titolo.focus();
+            return;
+        }
+        const riga = righe[this.mostrate.findIndex(notifica => notifica.id === focus.id)];
+        const destinazione = riga && (focus.pulsante ? riga.querySelector('button') : null) || riga?.querySelector('a');
+        (destinazione ?? this.parti.titolo).focus();
     }
 
     /**
@@ -314,30 +402,31 @@ class CentroNotifiche {
      * @param {number} posizione posizione nell'elenco della notifica letta
      */
     async ricaricaMostrate(posizione) {
-        const lettura = ++this.letturaElenco;
+        const lettura = this.letture.avvia();
         const { parti, vista } = this;
         const filtro = vista ?? this.filtro();
         parti.altre.setAttribute('aria-disabled', 'true');
         parti.elenco.setAttribute('aria-busy', 'true');
         try {
-            const pagine = await this.leggiPagine(filtro, vista ? this.pagina : 0);
+            const pagine = await this.leggiPagine(filtro, vista ? this.pagina : 0, { signal: lettura.signal });
             const comuni = await this.leggiComuni(pagine.elementi);
-            if (lettura !== this.letturaElenco) return;
+            if (!lettura.attuale()) return;
             const righe = this.mostraPagina(pagine, comuni, { filtro, pagina: pagine.pagina, aggiungi: false });
             const voce = righe[Math.min(posizione, righe.length - 1)];
             if (voce) this.annuncia('Notifica segnata come letta.');
             (voce?.querySelector('a') ?? parti.titolo).focus();
         } catch (causa) {
-            if (lettura === this.letturaElenco) this.mostraErrore(causa, true);
+            if (lettura.attuale()) this.mostraErrore(causa, true);
         } finally {
             this.concludiLettura(lettura);
         }
     }
 
     /** {@return pagine dalla prima a quella indicata, lette insieme e unite in un solo elenco} */
-    async leggiPagine(filtro, ultima) {
+    async leggiPagine(filtro, ultima, { automatica = false, signal } = {}) {
+        const opzioni = { ...LETTURA_ELENCO, ...(automatica ? { automatica } : {}), ...(signal ? { signal } : {}) };
         const pagine = await Promise.all(Array.from({ length: ultima + 1 },
-            (_, pagina) => this.leggi(indirizzoPagina(filtro, pagina), LETTURA_ELENCO)));
+            (_, pagina) => this.leggi(indirizzoPagina(filtro, pagina), opzioni)));
         return { elementi: pagine.flatMap(pagina => pagina.elementi), totale: pagine.at(-1).totale, pagina: ultima };
     }
 
@@ -438,7 +527,7 @@ class CentroNotifiche {
             this.annuncia('Notifica non segnata come letta. ' + motivoErrore(causa));
             return;
         }
-        const daRileggere = this.vista?.soloNonLette || this.letturaConclusa !== this.letturaElenco
+        const daRileggere = this.vista?.soloNonLette || this.letture.inCorso
             || !this.parti.elenco.contains(voce);
         if (daRileggere) {
             await this.ricaricaMostrate(Math.max(0, this.mostrate.findIndex(mostrata => mostrata.id === notifica.id)));
@@ -480,13 +569,14 @@ class CentroNotifiche {
  * restano come sono.
  *
  * @param {Document} doc pagina con la campanella
- * @param {{leggi?: typeof api, finestra?: Window}} dipendenze chiamate al server e finestra, sostituibili nei test
+ * @param {{leggi?: typeof api, finestra?: Window, segui?: typeof iscrivi}} dipendenze chiamate al server, finestra e
+ *     iscrizione ai segnali del server, sostituibili nei test
  * @returns {CentroNotifiche | null} centro collegato, con area e aggiornaContatore
  */
-export function collegaCentroNotifiche(doc = document, { leggi = api, finestra = window } = {}) {
+export function collegaCentroNotifiche(doc = document, { leggi = api, finestra = window, segui = iscrivi } = {}) {
     const pannello = doc.getElementById('centro-notifiche');
     if (!pannello) return null;
-    const centro = new CentroNotifiche(pannello, doc, leggi, finestra);
+    const centro = new CentroNotifiche(pannello, doc, leggi, finestra, segui);
     centro.collega();
     return centro;
 }

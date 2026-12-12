@@ -25,6 +25,14 @@ public record ProprietaStato(List<ComponenteMonitorato> componenti, Duration val
     private static final Duration VALIDITA_PREDEFINITA = Duration.ofMinutes(5);
     private static final String ACCESSO_PREDEFINITO = "/login";
 
+    /** Un servizio non monitorato non può comparire in un incidente o in una manutenzione. */
+    public void verificaMonitorati(List<String> id) {
+        var noti = componenti.stream().map(ComponenteMonitorato::id).toList();
+        if (id == null || !id.stream().allMatch(noti::contains)) {
+            throw new IllegalArgumentException("Uno dei servizi indicati non è monitorato");
+        }
+    }
+
     public ProprietaStato {
         // Una variabile d'ambiente presente ma vuota (come nel .env) vale quanto una variabile assente.
         validita = validita == null ? VALIDITA_PREDEFINITA : validita;

@@ -1,0 +1,32 @@
+@startuml PICUS-Consultazione-Trimestre
+!include ../walking-skeleton/PICUS-Walking-Skeleton-style.iuml
+
+title <size:22><b>PICUS · Rendicontazione</b></size>\n<size:16>Consultazione del trimestre da parte del Banco</size>
+
+actor "Banco" as Banco
+participant "Webapp PICUS\nIngresso web" as Web #E9F2FC
+participant "Monitoraggio\nModulo locale" as Locale
+participant "Gateway\nInoltroController" as Gateway
+participant "Rendicontazione\nServizio separato" as Servizio #E9F2FC
+
+Banco -> Web: Apre il quadro del trimestre
+Web -> Web: Verifica sessione e ruolo Banco
+alt Percorso locale · predefinito
+  Web -> Locale: Consulta anno e trimestre
+  Locale --> Web: Quadro del trimestre
+  Web --> Banco: 200 · Quadro del trimestre
+else Inoltro remoto attivo
+  Web -> Gateway: Richiesta autenticata
+  Gateway -> Servizio: GET con JWT firmato da PICUS
+  alt Servizio disponibile
+    Servizio --> Gateway: 200 · Quadro del trimestre
+    Gateway --> Web: Inoltra la risposta
+    Web --> Banco: 200 · Quadro del trimestre
+  else Servizio irraggiungibile
+    Gateway --> Web: 503 · Retry-After
+    Web --> Banco: 503 · Quadro non disponibile
+    Banco -> Web: Apre la coda delle richieste
+    Web --> Banco: Elenco dal modulo Richieste
+  end
+end
+@enduml

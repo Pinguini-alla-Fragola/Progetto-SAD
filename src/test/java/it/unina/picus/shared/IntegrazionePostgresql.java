@@ -1,5 +1,6 @@
 package it.unina.picus.shared;
 
+import org.junit.jupiter.api.Tag;
 import java.lang.annotation.Documented;
 import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;
@@ -23,6 +24,7 @@ import org.springframework.context.annotation.Import;
  * e i loro test vengono eseguiti uno alla volta. Le classi che avviano un proprio container non
  * ne hanno bisogno.</p>
  */
+@Tag("integrazione")
 @Target(ElementType.TYPE)
 @Retention(RetentionPolicy.RUNTIME)
 @Documented

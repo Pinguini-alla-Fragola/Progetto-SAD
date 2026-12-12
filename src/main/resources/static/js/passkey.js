@@ -87,8 +87,9 @@ export async function accediConPasskey() {
     const { publicKey } = await api('/api/auth/passkey/opzioni', { method: 'POST' });
     const credenziale = await navigator.credentials.get({ publicKey: opzioniAccesso(publicKey) });
     try {
-        await api('/api/auth/passkey/accesso', { method: 'POST', body: { credenziale: credenzialeJson(credenziale) } });
+        const esito = await api('/api/auth/passkey/accesso', { method: 'POST', body: { credenziale: credenzialeJson(credenziale) } });
         dimenticaTokenCsrf();
+        return esito?.destinazione ?? null;
     } catch (causa) {
         throw causa instanceof ErroreHttp && causa.stato === 401 ? new PasskeyNonRiconosciuta(causa.message, { cause: causa }) : causa;
     }
@@ -96,14 +97,19 @@ export async function accediConPasskey() {
 
 /** Registra una nuova passkey per l'account corrente con il nome scelto. */
 export async function registraPasskey(etichetta, password) {
-    const { publicKey } = await api(`${API_GESTIONE}/registrazione/opzioni`, { method: 'POST', body: { password, etichetta } });
+    const { publicKey } = await api(`${API_GESTIONE}/registrazione/opzioni`, { method: 'POST', body: { password, etichetta }, sblocco: true });
     const credenziale = await navigator.credentials.create({ publicKey: opzioniCreazione(publicKey) });
-    await api(`${API_GESTIONE}/registrazione/conferma`, { method: 'POST', body: { credenziale: credenzialeJson(credenziale) } });
+    await api(`${API_GESTIONE}/registrazione/conferma`, { method: 'POST', body: { credenziale: credenzialeJson(credenziale) }, sblocco: true });
 }
+
+/** Cambia il nome di una passkey dell'account: la password non serve. */
+export const rinominaPasskey = (id, etichetta) =>
+    api(`${API_GESTIONE}/${encodeURIComponent(id)}/etichetta`, { method: 'PUT', body: { etichetta }, sblocco: true });
 
 /** Rimuove la passkey selezionata dopo la verifica della password dell'account. */
 export const rimuoviPasskey = (id, password) =>
-    api(`${API_GESTIONE}/${encodeURIComponent(id)}/rimozione`, { method: 'POST', body: { password } });
+    api(`${API_GESTIONE}/${encodeURIComponent(id)}/rimozione`, { method: 'POST', body: { password }, sblocco: true });
 
 /** Passkey dell'account corrente: [{ id, etichetta, creataIl, ultimoUsoIl }]. */
-export const elencoPasskey = () => api(API_GESTIONE, { condividi: false });
+export const elencoPasskey = ({ automatica = false, signal } = {}) =>
+    api(API_GESTIONE, { condividi: false, sblocco: true, automatica, ...(signal ? { signal } : {}) });

@@ -29,14 +29,22 @@ import jakarta.persistence.TypedQuery;
 public class ElencoAccountJpa {
 
     private static final String RIGHE = """
-            select a.id, a.nome, a.email, coalesce(po.codiceStruttura, pr.tipologia),
+            select a.id, a.nome, a.email, coalesce(po.codiceStruttura, cast(pr.tipologia as String)),
                    coalesce(po.comuneCodice, pr.comuneCodice), a.ruolo, a.stato,
-                   po.referenteNome, po.referenteCognome, a.revocatoIl
+                   po.referenteNome, po.referenteCognome, po.referenteTelefono,
+                   a.revocatoIl, a.creatoIl, autore.nome, invito.creatoIl, invito.scadenza
             """;
     private static final String PROFILI = """
              from AccountJpa a
              left join ProfiloOptJpa po on po.accountId = a.id
              left join ProfiloOperatoreJpa pr on pr.accountId = a.id
+            """;
+    /** Chi ha creato l'account e l'ultimo link di attivazione ancora da usare, solo per le righe mostrate. */
+    private static final String DETTAGLI = """
+             left join AccountJpa autore on autore.id = a.creatoDa
+             left join TokenAttivazioneJpa invito on invito.accountId = a.id and invito.usatoIl is null
+                  and invito.ordineEmissione = (select max(t.ordineEmissione) from TokenAttivazioneJpa t
+                                                 where t.accountId = a.id)
             """;
 
     private final EntityManager entita;
@@ -54,7 +62,7 @@ public class ElencoAccountJpa {
      */
     public List<RigaAccount> cerca(FiltroAccount filtro, Paginazione pagina) {
         Condizioni condizioni = new Condizioni(filtro);
-        TypedQuery<RigaAccount> query = entita.createQuery(QueryHql.componi(RIGHE, PROFILI, " where ",
+        TypedQuery<RigaAccount> query = entita.createQuery(QueryHql.componi(RIGHE, PROFILI, DETTAGLI, " where ",
                         condizioni.clausola(),
                         " order by case when a.ruolo = :primoRuolo then 0 else 1 end, lower(a.nome), a.id"),
                 RigaAccount.class)
@@ -98,6 +106,24 @@ public class ElencoAccountJpa {
     }
 
     /**
+     * Account indicati che hanno un omonimo: un altro account dello stesso ruolo, in qualsiasi stato, con lo stesso
+     * nome senza contare le maiuscole.
+     *
+     * @param ids account da controllare
+     * @return identificativi degli account con un omonimo
+     */
+    public Set<UUID> omonimi(Set<UUID> ids) {
+        if (ids.isEmpty()) {
+            return Set.of();
+        }
+        return Set.copyOf(entita.createQuery("""
+                select a.id from AccountJpa a
+                where a.id in :ids and exists (select altro.id from AccountJpa altro
+                    where altro.ruolo = a.ruolo and altro.id <> a.id and lower(altro.nome) = lower(a.nome))
+                """, UUID.class).setParameter("ids", ids).getResultList());
+    }
+
+    /**
      * Nominativi degli account indicati, in qualsiasi stato. Gli omonimi si cercano fra tutti gli account dello stesso
      * ruolo, come nella rubrica completa.
      *
@@ -105,18 +131,55 @@ public class ElencoAccountJpa {
      * @return nominativi per identificativo, senza voci per gli account sconosciuti
      */
     public Map<UUID, Nominativo> nominativi(Set<UUID> ids) {
-        Set<UUID> omonimi = Set.copyOf(entita.createQuery("""
-                select a.id from AccountJpa a
-                where a.id in :ids and exists (select altro.id from AccountJpa altro
-                    where altro.ruolo = a.ruolo and altro.id <> a.id and lower(altro.nome) = lower(a.nome))
-                """, UUID.class).setParameter("ids", ids).getResultList());
+        Set<UUID> omonimi = omonimi(ids);
         Map<UUID, Nominativo> nominativi = new HashMap<>();
-        entita.createQuery(RIGHE + PROFILI + " where a.id in :ids", RigaAccount.class)
+        // Solo nome, riferimento e stato: autore e ultimo invito servono all'elenco, non ai nominativi.
+        entita.createQuery(QueryHql.componi("""
+                        select a.id, a.nome, coalesce(po.codiceStruttura, cast(pr.tipologia as String)), a.stato
+                        """, PROFILI, " where a.id in :ids"), Object[].class)
                 .setParameter("ids", ids)
                 .getResultList()
-                .forEach(riga -> nominativi.put(riga.id(), new Nominativo(riga.nome(), riga.riferimento(),
-                        riga.stato(), omonimi.contains(riga.id()))));
+                .forEach(riga -> {
+                    UUID id = (UUID) riga[0];
+                    nominativi.put(id, new Nominativo((String) riga[1], (String) riga[2], (StatoUtenza) riga[3],
+                            omonimi.contains(id)));
+                });
         return Map.copyOf(nominativi);
+    }
+
+    /**
+     * Comune del profilo degli account indicati, in qualsiasi stato: la sede di una OPT, il territorio di un operatore.
+     *
+     * @param ids account da leggere
+     * @return codice del comune per identificativo, senza voci per gli account sconosciuti o senza comune
+     */
+    public Map<UUID, String> codiciComune(Set<UUID> ids) {
+        Map<UUID, String> comuni = new HashMap<>();
+        entita.createQuery(QueryHql.componi("select a.id, coalesce(po.comuneCodice, pr.comuneCodice)", PROFILI,
+                        " where a.id in :ids and coalesce(po.comuneCodice, pr.comuneCodice) is not null"),
+                        Object[].class)
+                .setParameter("ids", ids)
+                .getResultList()
+                .forEach(riga -> comuni.put((UUID) riga[0], (String) riga[1]));
+        return Map.copyOf(comuni);
+    }
+
+    /**
+     * Comuni in cui gli operatori indicati lavorano oltre a quello scelto dal Banco, come li hanno indicati nel profilo.
+     *
+     * @param ids account da leggere
+     * @return codici dei comuni per identificativo, senza voci per gli account che non ne hanno
+     */
+    public Map<UUID, List<String>> altriComuni(Set<UUID> ids) {
+        Map<UUID, List<String>> comuni = new HashMap<>();
+        entita.createQuery("select c from OperatoreComuneJpa c where c.id.accountId in :ids order by c.id.comuneCodice",
+                        OperatoreComuneJpa.class)
+                .setParameter("ids", ids)
+                .getResultList()
+                .forEach(c -> comuni.computeIfAbsent(c.getAccountId(), id -> new ArrayList<>()).add(c.getComuneCodice()));
+        Map<UUID, List<String>> lette = new HashMap<>();
+        comuni.forEach((id, codici) -> lette.put(id, List.copyOf(codici)));
+        return Map.copyOf(lette);
     }
 
     /**
@@ -142,12 +205,16 @@ public class ElencoAccountJpa {
      * @param ruoli ruoli degli account elencati
      * @param stato stato cercato; {@code null} per tutti
      * @param parole parole cercate; nessuna per non filtrare
+     * @param comuniDiLavoroScaduti account revocati oltre la conservazione: non si trovano per i comuni di lavoro
+     *                              indicati nel profilo, ma solo per quello scelto dal Banco
      */
-    public record FiltroAccount(Set<RuoloUtente> ruoli, StatoUtenza stato, List<ParolaAccount> parole) {
+    public record FiltroAccount(Set<RuoloUtente> ruoli, StatoUtenza stato, List<ParolaAccount> parole,
+            Set<UUID> comuniDiLavoroScaduti) {
 
         public FiltroAccount {
             ruoli = Set.copyOf(ruoli);
             parole = List.copyOf(parole);
+            comuniDiLavoroScaduti = Set.copyOf(comuniDiLavoroScaduti);
         }
     }
 
@@ -180,10 +247,17 @@ public class ElencoAccountJpa {
      * @param stato stato dell'account
      * @param referenteNome nome del referente di una OPT, se indicato
      * @param referenteCognome cognome del referente di una OPT, se indicato
+     * @param referenteTelefono telefono del referente di una OPT, se indicato
      * @param revocatoIl istante della revoca, solo per un account revocato che lo ha registrato
+     * @param creatoIl istante della creazione, se registrato
+     * @param autore nome dell'account del Banco che lo ha creato, se registrato
+     * @param invitoInviatoIl emissione dell'ultimo link di attivazione non ancora usato, se c'è
+     * @param invitoScadenza scadenza dello stesso link
      */
     public record RigaAccount(UUID id, String nome, String email, String riferimento, String comuneCodice,
-            RuoloUtente ruolo, StatoUtenza stato, String referenteNome, String referenteCognome, Instant revocatoIl) {}
+            RuoloUtente ruolo, StatoUtenza stato, String referenteNome, String referenteCognome,
+            String referenteTelefono, Instant revocatoIl,
+            Instant creatoIl, String autore, Instant invitoInviatoIl, Instant invitoScadenza) {}
 
     private static final class Condizioni {
         private final StringBuilder clausola = new StringBuilder("a.ruolo in :ruoli");
@@ -195,6 +269,8 @@ public class ElencoAccountJpa {
                 clausola.append(" and a.stato = :stato");
                 valori.put("stato", filtro.stato());
             }
+            Set<UUID> scaduti = filtro.comuniDiLavoroScaduti();
+            String comuniDiLavoroConservati = scaduti.isEmpty() ? "" : " and a.id not in :scaduti";
             for (int indice = 0; indice < filtro.parole().size(); indice++) {
                 ParolaAccount parola = filtro.parole().get(indice);
                 String modello = "modello" + indice;
@@ -204,10 +280,17 @@ public class ElencoAccountJpa {
                         RicercaTestuale.contiene("po.codiceStruttura", modello),
                         RicercaTestuale.contiene("po.referenteNome", modello),
                         RicercaTestuale.contiene("po.referenteCognome", modello),
-                        RicercaTestuale.contiene("pr.tipologia", modello)));
+                        RicercaTestuale.contiene("cast(pr.tipologia as String)", modello)));
                 valori.put(modello, RicercaTestuale.modello(parola.parola()));
-                aggiungi(alternative, "coalesce(po.comuneCodice, pr.comuneCodice) in :comuni" + indice,
+                // Un operatore si trova anche per i comuni in cui lavora oltre a quello del Banco, finché la
+                // conservazione dopo la revoca non è finita (#42).
+                aggiungi(alternative, "(coalesce(po.comuneCodice, pr.comuneCodice) in :comuni" + indice
+                        + " or exists (select 1 from OperatoreComuneJpa oc where oc.id.accountId = a.id"
+                        + " and oc.id.comuneCodice in :comuni" + indice + comuniDiLavoroConservati + "))",
                         "comuni" + indice, parola.comuni());
+                if (!parola.comuni().isEmpty() && !scaduti.isEmpty()) {
+                    valori.put("scaduti", scaduti);
+                }
                 aggiungi(alternative, "a.ruolo in :ruoli" + indice, "ruoli" + indice, parola.ruoli());
                 aggiungi(alternative, "a.stato in :stati" + indice, "stati" + indice, parola.stati());
                 clausola.append(" and (").append(String.join(" or ", alternative)).append(')');

@@ -9,9 +9,10 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  *
  * @param token             segreto condiviso dal team per le operazioni di scrittura; se vuoto la gestione è disattivata
  * @param archivioIncidenti file JSON degli incidenti; se vuoto sta accanto allo storico giornaliero
+ * @param archivioManutenzioni file JSON delle manutenzioni; se vuoto sta accanto allo storico giornaliero
  */
 @ConfigurationProperties("stato.gestione")
-public record ProprietaGestione(String token, Path archivioIncidenti) {
+public record ProprietaGestione(String token, Path archivioIncidenti, Path archivioManutenzioni) {
     private static final int LUNGHEZZA_MINIMA_TOKEN = 32;
 
     public ProprietaGestione {
@@ -21,8 +22,12 @@ public record ProprietaGestione(String token, Path archivioIncidenti) {
             throw new IllegalArgumentException(
                     "stato.gestione.token deve avere almeno " + LUNGHEZZA_MINIMA_TOKEN + " caratteri");
         }
-        archivioIncidenti = archivioIncidenti == null || archivioIncidenti.toString().isBlank()
-                ? null : archivioIncidenti.toAbsolutePath().normalize();
+        archivioIncidenti = percorso(archivioIncidenti);
+        archivioManutenzioni = percorso(archivioManutenzioni);
+    }
+
+    private static Path percorso(Path archivio) {
+        return archivio == null || archivio.toString().isBlank() ? null : archivio.toAbsolutePath().normalize();
     }
 
     public boolean abilitata() {

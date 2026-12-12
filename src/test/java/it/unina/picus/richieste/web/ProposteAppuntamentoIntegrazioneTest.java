@@ -1,13 +1,12 @@
 package it.unina.picus.richieste.web;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.SoftAssertions.assertSoftly;
 import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.empty;
 import static org.hamcrest.Matchers.hasKey;
 import static org.hamcrest.Matchers.not;
-import static org.junit.jupiter.api.Assertions.assertAll;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.fail;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -17,6 +16,8 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.Statement;
+import java.time.Instant;
+import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -50,6 +51,7 @@ import org.springframework.test.web.servlet.ResultActions;
 import com.jayway.jsonpath.JsonPath;
 
 import it.unina.picus.shared.AccessoDiProva;
+import it.unina.picus.shared.AttesaLock;
 import it.unina.picus.shared.ClientHttp;
 import it.unina.picus.shared.DatiSintetici;
 import it.unina.picus.shared.IntegrazionePostgresql;
@@ -71,6 +73,8 @@ class ProposteAppuntamentoIntegrazioneTest {
 
     private static final String DATA_ORA = "2030-03-14T10:30";
     private static final String CONTRO_DATA_ORA = "2030-03-15T15:00";
+    /** {@link #DATA_ORA} come istante: a Roma, in marzo, è un'ora avanti. */
+    private static final Instant ISTANTE = Instant.parse("2030-03-14T09:30:00Z");
     private static final String LUOGO = "Sede di prova, via Sintetica 1";
     private static final String ALTRO_LUOGO = "Centro civico di prova";
     private static final String PREFERENZE = "Preferibile la mattina, ingresso accessibile";
@@ -159,11 +163,17 @@ class ProposteAppuntamentoIntegrazioneTest {
         come(erogatrice).get("/api/richieste/{id}/proposte", richiestaId)
                 .andExpect(jsonPath("$.proposte[0].stato").value("IN_ATTESA"))
                 .andExpect(jsonPath("$.azioni", containsInAnyOrder("PROPONI", "ASSENTI")));
-        assertAll(
-                () -> assertEquals("IN_PROGRAMMAZIONE", dati.stato(richiestaId)),
-                () -> assertEquals(1, notifiche(richiestaId, PROPOSTA, erogatrice)),
-                () -> assertEquals(0, notifiche(richiestaId, PROPOSTA, banco)),
-                () -> assertEquals(1, operazioniRegistrate("RICHIESTA_PROPOSTA", richiestaId)));
+        assertSoftly(softly -> {
+            softly.assertThat(dati.stato(richiestaId)).isEqualTo("IN_PROGRAMMAZIONE");
+            softly.assertThat(notifiche(richiestaId, PROPOSTA, erogatrice))
+                    .as("notifiche %s per erogatrice", PROPOSTA).isEqualTo(1);
+            softly.assertThat(notifiche(richiestaId, PROPOSTA, banco))
+                    .as("notifiche %s per banco", PROPOSTA).isEqualTo(0);
+            softly.assertThat(appuntamenti(richiestaId, PROPOSTA, erogatrice))
+                    .as("data proposta nella notifica, per l'avviso sul telefono").containsExactly(ISTANTE);
+            softly.assertThat(operazioniRegistrate("RICHIESTA_PROPOSTA", richiestaId))
+                    .as("operazioni RICHIESTA_PROPOSTA registrate").isEqualTo(1);
+        });
     }
 
     @Test
@@ -173,8 +183,8 @@ class ProposteAppuntamentoIntegrazioneTest {
 
         assertConflitto(proponi(erogatrice, richiestaId, inPresenza(null)));
 
-        assertEquals(0, proposteRegistrate(richiestaId));
-        assertEquals(0, notifiche(richiestaId, PROPOSTA, banco));
+        assertThat(proposteRegistrate(richiestaId)).as("proposte registrate").isEqualTo(0);
+        assertThat(notifiche(richiestaId, PROPOSTA, banco)).as("notifiche %s per banco", PROPOSTA).isEqualTo(0);
     }
 
     @Test
@@ -215,12 +225,19 @@ class ProposteAppuntamentoIntegrazioneTest {
 
         come(banco).get("/api/richieste/{id}/proposte", richiestaId)
                 .andExpect(jsonPath("$.azioni", containsInAnyOrder("PROPONI", "ASSENTI")));
-        assertAll(
-                () -> assertEquals(1, proposteCorrenti(richiestaId)),
-                () -> assertEquals(1, notifiche(richiestaId, PROPOSTA, banco)),
-                () -> assertEquals(1, notifiche(richiestaId, PROPOSTA, secondoBanco)),
-                () -> assertEquals(1, notifiche(richiestaId, PROPOSTA, erogatrice)),
-                () -> assertEquals("IN_PROGRAMMAZIONE", dati.stato(richiestaId)));
+        assertSoftly(softly -> {
+            softly.assertThat(proposteCorrenti(richiestaId)).as("proposte correnti").isEqualTo(1);
+            softly.assertThat(notifiche(richiestaId, PROPOSTA, banco))
+                    .as("notifiche %s per banco", PROPOSTA).isEqualTo(1);
+            softly.assertThat(notifiche(richiestaId, PROPOSTA, secondoBanco))
+                    .as("notifiche %s per secondoBanco", PROPOSTA).isEqualTo(1);
+            softly.assertThat(notifiche(richiestaId, PROPOSTA, erogatrice))
+                    .as("notifiche %s per erogatrice", PROPOSTA).isEqualTo(1);
+            softly.assertThat(appuntamenti(richiestaId, PROPOSTA, banco))
+                    .as("la notifica al Banco porta la data della controproposta")
+                    .containsExactly(Instant.parse("2030-03-15T14:00:00Z"));
+            softly.assertThat(dati.stato(richiestaId)).isEqualTo("IN_PROGRAMMAZIONE");
+        });
     }
 
     @Test
@@ -244,11 +261,18 @@ class ProposteAppuntamentoIntegrazioneTest {
         come(banco).get("/api/richieste/{id}", richiestaId)
                 .andExpect(jsonPath("$.richiesta.stato").value("IN_PROGRAMMAZIONE"))
                 .andExpect(jsonPath("$.accordo").doesNotExist());
-        assertAll(
-                () -> assertEquals(1, notifiche(richiestaId, ASSENSO, banco)),
-                () -> assertEquals(1, notifiche(richiestaId, ASSENSO, secondoBanco)),
-                () -> assertEquals(0, notifiche(richiestaId, ASSENSO, erogatrice)),
-                () -> assertEquals(2, operazioniRegistrate("RICHIESTA_ASSENSO_PROPOSTA", richiestaId)));
+        assertSoftly(softly -> {
+            softly.assertThat(notifiche(richiestaId, ASSENSO, banco))
+                    .as("notifiche %s per banco", ASSENSO).isEqualTo(1);
+            softly.assertThat(notifiche(richiestaId, ASSENSO, secondoBanco))
+                    .as("notifiche %s per secondoBanco", ASSENSO).isEqualTo(1);
+            softly.assertThat(notifiche(richiestaId, ASSENSO, erogatrice))
+                    .as("notifiche %s per erogatrice", ASSENSO).isEqualTo(0);
+            softly.assertThat(appuntamenti(richiestaId, ASSENSO, banco))
+                    .as("data accettata nella notifica").containsExactly(ISTANTE);
+            softly.assertThat(operazioniRegistrate("RICHIESTA_ASSENSO_PROPOSTA", richiestaId))
+                    .as("operazioni RICHIESTA_ASSENSO_PROPOSTA registrate").isEqualTo(2);
+        });
     }
 
     @Test
@@ -262,8 +286,8 @@ class ProposteAppuntamentoIntegrazioneTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.proposte[0].stato").value("ACCETTATA"));
 
-        assertEquals(1, notifiche(richiestaId, ASSENSO, erogatrice));
-        assertEquals(0, notifiche(richiestaId, ASSENSO, banco));
+        assertThat(notifiche(richiestaId, ASSENSO, erogatrice)).as("notifiche %s per erogatrice", ASSENSO).isEqualTo(1);
+        assertThat(notifiche(richiestaId, ASSENSO, banco)).as("notifiche %s per banco", ASSENSO).isEqualTo(0);
     }
 
     @Test
@@ -274,7 +298,7 @@ class ProposteAppuntamentoIntegrazioneTest {
 
         assertConflitto(assenti(banco, richiestaId, 1));
 
-        assertEquals(0, proposteAccettate(richiestaId));
+        assertThat(proposteAccettate(richiestaId)).as("proposte accettate").isEqualTo(0);
     }
 
     @Test
@@ -290,10 +314,11 @@ class ProposteAppuntamentoIntegrazioneTest {
         assertConflitto(proponi(banco, richiestaId, inPresenza(1)));
         assertConflitto(assenti(banco, richiestaId, 7));
 
-        assertAll(
-                () -> assertEquals(2, proposteRegistrate(richiestaId)),
-                () -> assertEquals(1, proposteCorrenti(richiestaId)),
-                () -> assertEquals(0, proposteAccettate(richiestaId)));
+        assertSoftly(softly -> {
+            softly.assertThat(proposteRegistrate(richiestaId)).as("proposte registrate").isEqualTo(2);
+            softly.assertThat(proposteCorrenti(richiestaId)).as("proposte correnti").isEqualTo(1);
+            softly.assertThat(proposteAccettate(richiestaId)).as("proposte accettate").isEqualTo(0);
+        });
     }
 
     @Test
@@ -311,10 +336,12 @@ class ProposteAppuntamentoIntegrazioneTest {
                 .andExpect(jsonPath("$.revisione").value(2))
                 .andExpect(jsonPath("$.proposte.length()").value(1))
                 .andExpect(jsonPath("$.proposte[0].stato").value("ACCETTATA"));
-        assertAll(
-                () -> assertEquals(1, proposteRegistrate(richiestaId)),
-                () -> assertEquals(1, proposteAccettate(richiestaId)),
-                () -> assertEquals(1, notifiche(richiestaId, PROPOSTA, erogatrice)));
+        assertSoftly(softly -> {
+            softly.assertThat(proposteRegistrate(richiestaId)).as("proposte registrate").isEqualTo(1);
+            softly.assertThat(proposteAccettate(richiestaId)).as("proposte accettate").isEqualTo(1);
+            softly.assertThat(notifiche(richiestaId, PROPOSTA, erogatrice))
+                    .as("notifiche %s per erogatrice", PROPOSTA).isEqualTo(1);
+        });
     }
 
     @Test
@@ -348,12 +375,12 @@ class ProposteAppuntamentoIntegrazioneTest {
 
         List<MvcResult> esiti = inviaInsiemeDietroIlLock(richiestaId, comandi);
 
-        assertEquals(1, esiti.stream().filter(esito -> esito.getResponse().getStatus() == 200).count(),
-                "una sola risposta sostituisce la proposta corrente");
-        assertEquals(2, esiti.stream().filter(esito -> esito.getResponse().getStatus() == 409).count(),
-                "le altre trovano la proposta corrente già cambiata");
-        assertEquals(2, proposteRegistrate(richiestaId));
-        assertEquals(1, proposteCorrenti(richiestaId));
+        assertThat(esiti.stream().filter(esito -> esito.getResponse().getStatus() == 200).count())
+                .as("una sola risposta sostituisce la proposta corrente").isEqualTo(1);
+        assertThat(esiti.stream().filter(esito -> esito.getResponse().getStatus() == 409).count())
+                .as("le altre trovano la proposta corrente già cambiata").isEqualTo(2);
+        assertThat(proposteRegistrate(richiestaId)).as("proposte registrate").isEqualTo(2);
+        assertThat(proposteCorrenti(richiestaId)).as("proposte correnti").isEqualTo(1);
     }
 
     // ------------------------------------------------------------------ modalità e dati
@@ -365,7 +392,7 @@ class ProposteAppuntamentoIntegrazioneTest {
 
         assertDatiDaControllare(proponi(banco, richiestaId, aDistanza(null)), "modalita");
 
-        assertEquals(0, proposteRegistrate(richiestaId));
+        assertThat(proposteRegistrate(richiestaId)).as("proposte registrate").isEqualTo(0);
     }
 
     @Test
@@ -404,8 +431,10 @@ class ProposteAppuntamentoIntegrazioneTest {
         jdbc.update("update catalogo_misure set erogabile_a_distanza = false where id = ?", misuraRemota);
 
         assertConflitto(proponi(banco, richiestaId, aDistanza(null)));
+        assertConflitto(proponi(banco, richiestaId,
+                con(aDistanza(null), "preferenze", "Collegarsi dieci minuti prima")));
 
-        assertEquals(0, proposteRegistrate(richiestaId));
+        assertThat(proposteRegistrate(richiestaId)).as("proposte registrate").isEqualTo(0);
     }
 
     static Stream<Arguments> proposteNonValide() {
@@ -417,12 +446,6 @@ class ProposteAppuntamentoIntegrazioneTest {
                 Arguments.of("senza luogo in presenza", senza(inPresenza(null), "luogo"), "luogo"),
                 Arguments.of("con un luogo troppo lungo", con(inPresenza(null), "luogo", "x".repeat(501)), "luogo"),
                 Arguments.of("senza modalità", senza(inPresenza(null), "modalita"), "modalita"),
-                Arguments.of("con un'email nelle preferenze",
-                        con(inPresenza(null), "preferenze", "Scrivere a mario.rossi@example.org"), "preferenze"),
-                Arguments.of("con un telefono nelle preferenze",
-                        con(inPresenza(null), "preferenze", "Chiamare il 333 123 4567"), "preferenze"),
-                Arguments.of("con un codice fiscale nelle preferenze",
-                        con(inPresenza(null), "preferenze", "Assistito RSSMRA80A01F839X"), "preferenze"),
                 Arguments.of("con preferenze troppo lunghe", con(inPresenza(null), "preferenze", "y".repeat(501)),
                         "preferenze"));
     }
@@ -434,7 +457,29 @@ class ProposteAppuntamentoIntegrazioneTest {
 
         assertDatiDaControllare(proponi(banco, richiestaId, corpo), campo);
 
-        assertEquals(0, proposteRegistrate(richiestaId));
+        assertThat(proposteRegistrate(richiestaId)).as("proposte registrate").isEqualTo(0);
+    }
+
+    @ParameterizedTest(name = "Preferenze {0}: salvate con il segnaposto «{2}»")
+    @MethodSource("preferenzeConIdentificativi")
+    void identificativiNellePreferenzeOscurati(String caso, String preferenze, String segnaposto) throws Exception {
+        UUID richiestaId = richiestaInProgrammazione(erogatrice);
+
+        proponi(banco, richiestaId, con(inPresenza(null), "preferenze", preferenze))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.proposte[0].preferenze", containsString(segnaposto)));
+
+        assertThat(jdbc.queryForObject("select preferenze from richieste_proposte where richiesta_id = ?",
+                String.class, richiestaId)).contains(segnaposto).doesNotContain(preferenze.substring(
+                        preferenze.lastIndexOf(' ') + 1));
+    }
+
+    /** Con l'oscuramento attivo, come nei test, gli identificativi diventano segnaposto invece di un rifiuto. */
+    static Stream<Arguments> preferenzeConIdentificativi() {
+        return Stream.of(
+                Arguments.of("con un'email", "Scrivere a mario.rossi@example.org", "[Email 1]"),
+                Arguments.of("con un telefono", "Chiamare il 3331234567", "[Telefono 1]"),
+                Arguments.of("con un codice fiscale", "Assistito RSSMRA80A01F839X", "[Codice fiscale 1]"));
     }
 
     @Test
@@ -449,7 +494,7 @@ class ProposteAppuntamentoIntegrazioneTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.campi", hasKey("revisione")));
 
-        assertEquals(0, proposteRegistrate(richiestaId));
+        assertThat(proposteRegistrate(richiestaId)).as("proposte registrate").isEqualTo(0);
     }
 
     // ------------------------------------------------------------------ accessi e conferma separata
@@ -471,8 +516,8 @@ class ProposteAppuntamentoIntegrazioneTest {
         proponi(account, richiestaId, inPresenza(1)).andExpect(status().isForbidden());
         assenti(account, richiestaId, 1).andExpect(status().isForbidden());
 
-        assertEquals(1, proposteRegistrate(richiestaId));
-        assertEquals(0, proposteAccettate(richiestaId));
+        assertThat(proposteRegistrate(richiestaId)).as("proposte registrate").isEqualTo(1);
+        assertThat(proposteAccettate(richiestaId)).as("proposte accettate").isEqualTo(0);
     }
 
     @Test
@@ -487,6 +532,10 @@ class ProposteAppuntamentoIntegrazioneTest {
         come(banco).post("/api/richieste/{id}/conferma", json(accordoInPresenza()), richiestaId)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.richiesta.stato").value("CONFERMATA"));
+        assertThat(appuntamenti(richiestaId, "ACCORDO_CONFERMATO", titolare))
+                .as("data concordata nella notifica alla OPT titolare").containsExactly(ISTANTE);
+        assertThat(appuntamenti(richiestaId, "ACCORDO_CONFERMATO", erogatrice))
+                .as("data concordata nella notifica all'erogatrice").containsExactly(ISTANTE);
 
         come(erogatrice).get("/api/richieste/{id}/proposte", richiestaId)
                 .andExpect(status().isOk())
@@ -602,7 +651,7 @@ class ProposteAppuntamentoIntegrazioneTest {
             for (Callable<MvcResult> comando : comandi) {
                 inCorso.add(esecutore.submit(comando));
             }
-            attendiComandiFermiSulLock(processo, comandi.size());
+            AttesaLock.attendiInCoda(jdbc, processo, comandi.size(), "comandi sul lock della richiesta");
             blocco.commit();
             List<MvcResult> esiti = new ArrayList<>();
             for (Future<MvcResult> comando : inCorso) {
@@ -612,26 +661,6 @@ class ProposteAppuntamentoIntegrazioneTest {
         } finally {
             esecutore.shutdownNow();
         }
-    }
-
-    private void attendiComandiFermiSulLock(int processoDelBlocco, int attese) throws InterruptedException {
-        long scadenza = System.nanoTime() + TimeUnit.SECONDS.toNanos(30);
-        int inAttesa;
-        do {
-            inAttesa = jdbc.queryForObject("""
-                    with recursive in_attesa(pid) as (
-                        select a.pid from pg_stat_activity a where ? = any(pg_blocking_pids(a.pid))
-                        union
-                        select a.pid from pg_stat_activity a join in_attesa b on b.pid = any(pg_blocking_pids(a.pid))
-                    )
-                    select count(*) from in_attesa
-                    """, Integer.class, processoDelBlocco);
-            if (inAttesa >= attese) {
-                return;
-            }
-            Thread.sleep(20);
-        } while (System.nanoTime() < scadenza);
-        fail("dopo 30 secondi solo " + inAttesa + " comandi su " + attese + " attendono il lock della richiesta");
     }
 
     // ------------------------------------------------------------------ corpi JSON
@@ -720,6 +749,15 @@ class ProposteAppuntamentoIntegrazioneTest {
                 select count(*) from comunicazioni_avvisi_operativi
                 where richiesta_id = ? and tipo = ? and destinatario_id = ?
                 """, Integer.class, richiestaId, tipo, destinatario);
+    }
+
+    /** {@return date degli appuntamenti conservate nelle notifiche, che l'avviso sul telefono mostra} */
+    private List<Instant> appuntamenti(UUID richiestaId, String tipo, UUID destinatario) {
+        return jdbc.queryForList("""
+                select appuntamento_il from comunicazioni_avvisi_operativi
+                where richiesta_id = ? and tipo = ? and destinatario_id = ?
+                """, OffsetDateTime.class, richiestaId, tipo, destinatario).stream()
+                .map(OffsetDateTime::toInstant).toList();
     }
 
     private int operazioniRegistrate(String operazione, UUID richiestaId) {

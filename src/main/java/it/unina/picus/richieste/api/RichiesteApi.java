@@ -4,11 +4,13 @@ import it.unina.picus.utenze.api.UtenzeApi.TipoErogatore;
 
 import java.net.URI;
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 /**
  * Tipi condivisi del ciclo delle richieste, dei contatti di disponibilità e degli accordi. Non è un
  * servizio: i casi d'uso sono nei contratti implementati dal modulo, {@link InvioRichiesteApi},
+ * {@link ConsultazioneRichiesteApi},
  * {@link CoordinamentoRichiesteApi} e {@link AnnullamentoRevocaErogatoreApi}.
  *
  * <p>Ogni operazione riceve l'identità verificata dal server e controlla il ruolo e il legame
@@ -77,9 +79,14 @@ public final class RichiesteApi {
      * @param misuraId riferimento stabile alla misura
      * @param nomeMisura denominazione della misura
      * @param stato stato corrente della richiesta
+     * @param etichettaStato nome dello stato mostrato all'utente, lo stesso in pagine, elenchi e ricerca
+     * @param esito se la pratica è conclusa (Confermata, Rifiutata o Annullata) e uscita dalla coda del Banco
+     * @param tappa tappa della barra di avanzamento a cui la pratica è arrivata, da 0 (Creata) a 3 (Confermata),
+     *              anche se chiusa senza appuntamento; {@code null} se non è nota
      */
     public record RichiestaSintesi(
-        UUID id, Instant inviataIl, long misuraId, String nomeMisura, StatoRichiesta stato) {}
+        UUID id, Instant inviataIl, long misuraId, String nomeMisura, StatoRichiesta stato, String etichettaStato,
+        boolean esito, Integer tappa) {}
 
     /**
      * Dati della pratica visibili al Banco, alla OPT titolare o all'erogatore assegnato.
@@ -146,11 +153,34 @@ public final class RichiesteApi {
      * @param accountId account dell'erogatore
      * @param nomeVisualizzato denominazione mostrata al Banco
      * @param tipo OPT, operatore interno o operatore esterno del Banco
-     * @param comuneCodice comune o territorio di riferimento dell'erogatore
+     * @param comuneCodice comune dell'erogatore che lo rende compatibile: quello della richiesta, se l'erogatore ci
+     *                     lavora, altrimenti un suo comune confinante
      * @param ambito relazione territoriale o opzione di erogazione a distanza
+     * @param altriComuni altri comuni di lavoro dell'operatore nella richiesta o nei comuni confinanti, vuoto per le
+     *                    OPT e per l'erogazione a distanza
      */
-    public record ErogatoreCandidato(
-            UUID accountId, String nomeVisualizzato, TipoErogatore tipo, String comuneCodice, AmbitoContatto ambito) {}
+    public record ErogatoreCandidato(UUID accountId, String nomeVisualizzato, TipoErogatore tipo, String comuneCodice,
+            AmbitoContatto ambito, List<String> altriComuni) {
+
+        /** Crea una copia immutabile degli altri comuni di lavoro. */
+        public ErogatoreCandidato {
+            altriComuni = List.copyOf(altriComuni);
+        }
+
+        /**
+         * Candidato che lavora in un solo comune del territorio.
+         *
+         * @param accountId account dell'erogatore
+         * @param nomeVisualizzato denominazione mostrata al Banco
+         * @param tipo OPT, operatore interno o operatore esterno del Banco
+         * @param comuneCodice comune dell'erogatore che lo rende compatibile
+         * @param ambito relazione territoriale o opzione di erogazione a distanza
+         */
+        public ErogatoreCandidato(UUID accountId, String nomeVisualizzato, TipoErogatore tipo, String comuneCodice,
+                AmbitoContatto ambito) {
+            this(accountId, nomeVisualizzato, tipo, comuneCodice, ambito, List.of());
+        }
+    }
 
     /**
      * Contatto con un singolo erogatore e relativo esito.
@@ -174,6 +204,7 @@ public final class RichiesteApi {
      * @param tipoDestinatario persona o nucleo
      * @param comuneCodice comune della richiesta
      * @param rispondibile contatto in attesa su una richiesta ancora in presa in carico
+     * @param assegnato la richiesta è assegnata all'account che ha ricevuto il contatto
      */
     public record DettaglioContatto(
         ContattoDisponibilita contatto,
@@ -181,7 +212,8 @@ public final class RichiesteApi {
         String nomeMisura,
         TipoDestinatario tipoDestinatario,
         String comuneCodice,
-        boolean rispondibile) {}
+        boolean rispondibile,
+        boolean assegnato) {}
 
     /** Dettagli dell'accordo organizzati per modalità di erogazione. */
     public sealed interface DettagliAccordo permits AccordoInPresenza, AccordoADistanza {}

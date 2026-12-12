@@ -1,0 +1,128 @@
+@startuml
+' Schema PostgreSQL risultante dalle migrazioni Flyway fino a V2.
+skinparam linetype ortho
+skinparam roundCorner 0
+skinparam nodesep 37
+skinparam ranksep 46
+skinparam shadowing false
+skinparam dpi 140
+skinparam defaultFontName Arial
+skinparam defaultFontColor #172B3A
+skinparam classFontStyle bold
+skinparam classAttributeIconSize 0
+skinparam ArrowColor #465D71
+
+skinparam class {
+  BorderColor #60768A
+  BackgroundColor #F6FAFD
+  BackgroundColor<<Rendicontazione>> #FBF6E1
+  BorderColor<<Rendicontazione>> #9A8240
+}
+
+hide circle
+hide stereotype
+hide empty members
+
+left to right direction
+title <size:20><b>PICUS · Schema ER · Database rendicontazione · V2</b></size>
+
+entity compilatori <<Rendicontazione>> {
+  account_id : uuid [PK]
+  --
+  ruolo : varchar(16)
+  stato : varchar(32)
+  nome : varchar(255) [facoltativo]
+  riferimento : varchar(255) [facoltativo]
+  sequenza : bigint
+  aggiornato_il : timestamptz
+}
+
+entity completezza_trimestri <<Rendicontazione>> {
+  anno : int [PK]
+  trimestre : int [PK]
+  --
+  stato : varchar(32)
+  attesi : int
+  ricevuti : int
+  progressivo : int
+  verificato_il : timestamptz [facoltativo]
+}
+
+entity finestre_rettifica <<Rendicontazione>> {
+  tipo : varchar(16) [PK]
+  --
+  correzioni_abilitate : boolean
+  scadenza_correzioni : timestamptz [facoltativo]
+  versione_record : bigint
+}
+
+entity fotografia_compilatori <<Rendicontazione>> {
+  id : smallint [PK]
+  --
+  sequenza : bigint
+  caricata_il : timestamptz
+}
+
+entity messaggi_ricevuti <<Rendicontazione>> {
+  id : uuid [PK]
+  --
+  ricevuto_il : timestamptz
+}
+
+entity outbox <<Rendicontazione>> {
+  id : uuid [PK]
+  --
+  tipo : varchar(64)
+  chiave : varchar(64) [facoltativo]
+  dati : jsonb
+  traceparent : varchar(55) [facoltativo]
+  creato_il : timestamptz
+  inviato_il : timestamptz [facoltativo]
+  tentativi : int
+}
+
+entity schede <<Rendicontazione>> {
+  id : uuid [PK]
+  --
+  autore_id : uuid
+  tipo : varchar(16)
+  anno : int
+  trimestre : int
+  inviata_il : timestamptz
+  numero_versione : int
+  rettificata_il : timestamptz [facoltativo]
+  nome : varchar(255) [facoltativo]
+  cognome : varchar(255) [facoltativo]
+  codice_fiscale : varchar(16) [facoltativo]
+  luogo_nascita : varchar(100) [facoltativo]
+  data_nascita : date [facoltativo]
+  tipologia_operatore : varchar(32) [facoltativo]
+  tipologia_contratto : varchar(32) [facoltativo]
+  livello : varchar(2) [facoltativo]
+  costo_orario : numeric(6,2) [facoltativo]
+  ore : numeric(6,2) [facoltativo]
+  nuclei_incontrati : int
+  nuclei_servizi_pubblici : int
+  nuclei_servizi_privati : int
+  donne : int
+  uomini : int
+  eta_minori : int
+  eta_18_29 : int
+  eta_30_64 : int
+  eta_da_65 : int
+  disabilita : int
+  paesi_terzi : int
+  stranieri_minoranze : int
+  senza_dimora : int
+}
+
+' Collegamenti invisibili per allineare le colonne. Il database del servizio è privo di FK.
+schede -[hidden]-> compilatori
+schede -[hidden]-> fotografia_compilatori
+schede -[hidden]-> completezza_trimestri
+compilatori -[hidden]-> outbox
+fotografia_compilatori -[hidden]-> messaggi_ricevuti
+completezza_trimestri -[hidden]-> finestre_rettifica
+
+caption Una scheda per autore e trimestre. Il servizio identifica gli autori tramite la replica dei compilatori.
+@enduml

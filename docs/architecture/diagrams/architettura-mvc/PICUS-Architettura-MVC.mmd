@@ -1,7 +1,8 @@
 ---
-title: "PICUS · Elaborazione di una richiesta web"
+title: "PICUS - Flusso dell'architettura MVC"
 config:
   layout: elk
+  look: classic
   theme: base
   themeVariables:
     fontFamily: "Arial"
@@ -10,41 +11,67 @@ config:
     edgeLabelBackground: "#FFFFFF"
   flowchart:
     curve: linear
-    nodeSpacing: 32
-    rankSpacing: 48
-    wrappingWidth: 250
-    subGraphTitleMargin: {top: 4, bottom: 18}
+    nodeSpacing: 30
+    wrappingWidth: 330
+    subGraphTitleMargin: {top: 6, bottom: 18}
+    rankSpacing: 34
 ---
 flowchart TB
-    accTitle: Flusso MVC della webapp PICUS
-    accDescr: Spring Security controlla sessione, CSRF e ruolo. Il DispatcherServlet invia la richiesta al controller. Il servizio applicativo applica le regole del dominio e usa i repository. La risposta può essere HTML Thymeleaf o JSON. Il filtro del Registro annota l’esito dei comandi riconosciuti.
-    B["<b>Browser web</b><br/>Banco · OPT · Operatore"]
-    subgraph APP["Webapp PICUS · un processo Spring Boot"]
-        F["<b>Catena di filtri</b><br/>Spring Security · sessione, CSRF e ruolo<br/>Registro · esito dei comandi tracciati"]
-        D["<b>DispatcherServlet</b><br/>Instrada metodo e percorso HTTP"]
-        C["<b>Controller MVC</b><br/>Riceve l’identità della sessione<br/>e valida la richiesta"]
-        S["<b>Servizio applicativo del modulo</b><br/>Applica regole di dominio e permessi<br/>sulla risorsa"]
-        R["<b>Repository</b><br/>Entità e query del modulo"]
-        V["<b>Vista Thymeleaf</b><br/>Modello e nome della vista"]
-        J["<b>Risposta API</b><br/>Serializzazione del DTO"]
-        F --> D --> C
-        C -->|Esegue il caso d’uso| S
-        S --> R
-        C -->|Pagina| V
-        C -->|API| J
+    accTitle: PICUS - Flusso dell'architettura MVC
+    accDescr: Il browser o l’app invia una richiesta. I filtri della webapp controllano l'accesso e registrano l’esito dei comandi tracciati. Il DispatcherServlet seleziona il controller. I servizi locali applicano le regole del dominio. Quando è attivo l'inoltro, il gateway invia le API di monitoraggio alla Rendicontazione. I controller restituiscono pagine Thymeleaf, dati o file.
+
+    BROWSER["<b>Browser o app PICUS</b><br/>OPT · Banco · Operatori"]
+
+    subgraph PICUS["Webapp PICUS · Spring Boot"]
+        SEC["<b>Filtri della webapp</b><br/>Spring Security · sessione, CSRF e ruolo<br/>Registro · esito dei comandi tracciati"]
+        DISPATCHER["<b>DispatcherServlet</b><br/>Seleziona il controller<br/>per metodo e percorso HTTP"]
+        CONTROLLER["<b>Controller MVC</b><br/>Valida i dati in ingresso"]
+        GATEWAY["<b>InoltroController</b><br/>Gateway per /api/monitoraggio/**<br/>con inoltro remoto attivo"]
+        SEC -->|2. Accesso consentito| DISPATCHER
+        DISPATCHER -->|3. Percorso locale| CONTROLLER
+        DISPATCHER -->|3. Monitoraggio remoto| GATEWAY
+
+        subgraph MODELLO["MODELLO · Regole di dominio"]
+            MODULI["<b>Servizi applicativi dei moduli</b><br/>Utenze · Catalogo · Richieste<br/>Comunicazioni · Registro<br/>Monitoraggio locale"]
+            DATI["<b>Repository dei moduli</b><br/>Spring Data JPA e JDBC"]
+            MODULI -->|Accede ai dati| DATI
+        end
+
+        subgraph VISTA["VISTA · Pagine lato server"]
+            RISOLUZIONE["<b>ViewResolver</b><br/>Associa il nome alla vista"]
+            TEMPLATE["<b>Template Thymeleaf</b><br/>Genera la pagina HTML"]
+            RISOLUZIONE -->|Vista risolta| TEMPLATE
+        end
+        API["<b>Risposta API</b><br/>Dati JSON, file o flusso SSE"]
+
+        CONTROLLER <-->|"4. Servizio"| MODELLO
+        CONTROLLER -->|"5. Nome della vista e dati"| VISTA
+        CONTROLLER -->|"5. Risposta diretta"| API
     end
-    DB[("<b>PostgreSQL</b><br/>Database picus")]
-    H["<b>Browser web</b><br/>Pagina HTML o dati JSON"]
-    B -->|HTTP o HTTPS tramite proxy| F
-    R -->|JDBC| DB
-    V -->|HTML| H
-    J -->|JSON| H
-    classDef web fill:#E9F2FC,stroke:#5480B0,color:#143C65
-    classDef dominio fill:#EDF5F0,stroke:#568573,color:#1A4A3C
-    classDef vista fill:#F2EEFC,stroke:#8069AE,color:#423069
-    classDef dato fill:#E9F7F5,stroke:#3D867D,color:#153D38
-    class B,H,F,D,C web
-    class S,R dominio
-    class V,J vista
-    class DB dato
-    style APP fill:#F7FAFE,stroke:#7C9BB9
+
+    REM["<b>Servizio Rendicontazione</b><br/>Schede, rettifiche ed export"]
+    PG[("<b>PostgreSQL</b><br/>Database picus")]
+    RISPOSTA["<b>Browser o app PICUS</b><br/>Pagina, dati o download"]
+
+    BROWSER -->|"1. Richiesta HTTPS"| SEC
+    DATI -->|JDBC| PG
+    GATEWAY <-->|"4. HTTP e JWT"| REM
+    GATEWAY -->|"5. Risposta remota"| RISPOSTA
+    TEMPLATE -->|6. HTML| RISPOSTA
+    API -->|6. Dati o file| RISPOSTA
+
+    classDef browser fill:#F1F5F9,stroke:#94A3B8,color:#142B46,stroke-width:1.4px
+    classDef web fill:#E9F2FC,stroke:#5480B0,color:#143C65,stroke-width:1.5px
+    classDef modello fill:#EDF5F0,stroke:#568573,color:#1A4A3C,stroke-width:1.5px
+    classDef vista fill:#F2EEFC,stroke:#8069AE,color:#423069,stroke-width:1.5px
+    classDef dati fill:#E9F7F5,stroke:#3D867D,color:#153D38,stroke-width:1.4px
+    classDef esterno fill:#FFF8EA,stroke:#946728,color:#563C17,stroke-width:1.4px,stroke-dasharray:5 4
+    class BROWSER,RISPOSTA browser
+    class SEC,DISPATCHER,CONTROLLER,GATEWAY web
+    class MODULI,DATI modello
+    class RISOLUZIONE,TEMPLATE,API vista
+    class PG dati
+    class REM esterno
+    style PICUS fill:#F7FAFE,stroke:#7C9BB9,stroke-width:1.4px,color:#183957
+    style MODELLO fill:#F3F9F5,stroke:#91B6A5,stroke-width:1.4px,color:#1A4A3C
+    style VISTA fill:#FBF9FF,stroke:#BFB0D9,stroke-width:1.4px,color:#423069

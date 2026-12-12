@@ -13,6 +13,11 @@ record StatoConfermata() implements StatoPratica {
     }
 
     @Override
+    public boolean appuntamentoInVigore() {
+        return true;
+    }
+
+    @Override
     public boolean annullabilePerRevocaErogatore() {
         return true;
     }

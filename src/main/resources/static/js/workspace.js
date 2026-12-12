@@ -1,5 +1,6 @@
 import { CHIAVE_MENU, SCHERMO_STRETTO } from './navigazione.js';
 import { EVENTI, pubblica } from './eventi-area.js';
+import { collegaGestoMenu } from './gesto-menu.js';
 
 /** Menu laterale e schede delle viste; il titolo della sezione lo aggiorna la navigazione. */
 export function setupWorkspace() {
@@ -30,6 +31,9 @@ export function setupWorkspace() {
         if (open && narrow.matches) sidebar.querySelector('[aria-current]')?.focus();
     });
     backdrop?.addEventListener('click', () => setSidebar(false, true));
+    collegaGestoMenu(() => {
+        if (toggle?.getAttribute('aria-expanded') === 'false') toggle.click();
+    });
     document.addEventListener('keydown', event => {
         if (!narrow.matches || toggle?.getAttribute('aria-expanded') !== 'true') return;
         if (event.key === 'Escape') {

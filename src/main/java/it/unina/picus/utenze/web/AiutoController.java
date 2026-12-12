@@ -24,7 +24,6 @@ class AiutoController {
         PaginaAiuto pagina = ContenutoAiuto.pagina(nome)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         modello.addAttribute("titolo", pagina.titolo());
-        modello.addAttribute("versione", pagina.pubblicazione().versione());
         modello.addAttribute("data", pagina.pubblicazione().data());
         modello.addAttribute("dataEstesa", pagina.pubblicazione().dataEstesa());
         modello.addAttribute("area", identita.ruolo().name().toLowerCase(Locale.ROOT));

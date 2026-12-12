@@ -1,11 +1,11 @@
 @startuml
-' Schema PostgreSQL risultante dalle migrazioni Flyway fino a V65.
+' Schema PostgreSQL risultante dalle migrazioni Flyway fino a V85.
 skinparam linetype ortho
 skinparam roundCorner 0
-skinparam nodesep 70
-skinparam ranksep 60
+skinparam nodesep 88
+skinparam ranksep 95
 skinparam shadowing false
-skinparam dpi 110
+skinparam dpi 140
 skinparam defaultFontName Arial
 skinparam defaultFontColor #172B3A
 skinparam classFontStyle bold
@@ -21,19 +21,13 @@ skinparam class {
   BorderColor<<Utenze>> #508873
   BackgroundColor<<Richieste>> #FFF2E3
   BorderColor<<Richieste>> #B07848
-  BackgroundColor<<Comunicazioni>> #F4EEFA
-  BorderColor<<Comunicazioni>> #7E63A3
-  BackgroundColor<<Registro>> #E4F2F4
-  BorderColor<<Registro>> #46838D
-  BackgroundColor<<Monitoraggio>> #FBF6E1
-  BorderColor<<Monitoraggio>> #9A8240
 }
 
 hide circle
 hide stereotype
 hide empty members
 
-title <size:20><b>PICUS · Schema ER · Richieste · V65</b></size>
+title <size:20><b>PICUS · Schema ER · Richieste · V85</b></size>
 
 entity richieste <<Richieste>> {
   id : uuid [PK]
@@ -67,6 +61,12 @@ entity richieste_annullamenti_revoca <<Richieste>> {
   --
   disponibile_dal : timestamptz
   tentativi : int
+}
+
+entity richieste_aperture_coda <<Richieste>> {
+  account_id : uuid [PK, FK]
+  --
+  aperta_il : timestamptz
 }
 
 entity richieste_contatti_disponibilita <<Richieste>> {
@@ -107,7 +107,7 @@ entity richieste_proposte <<Richieste>> {
   modalita : varchar(20)
   data_ora : timestamptz
   luogo : varchar(500) [facoltativo]
-  preferenze : varchar(500) [facoltativo]
+  preferenze : text [facoltativo]
   proposta_il : timestamptz
   accettata_il : timestamptz [facoltativo]
   accettata_da : uuid [FK, facoltativo]
@@ -133,18 +133,19 @@ entity utenze_account <<Utenze>>
 
 entity utenze_profili_opt <<Utenze>>
 
-catalogo_comuni ||..o{ richieste : comune_codice
-catalogo_misure ||..o{ richieste : misura_id
-utenze_account |o..o{ richieste : erogatore_id
-utenze_profili_opt ||..o{ richieste : titolare_id
-richieste ||..o{ richieste_contatti_disponibilita : richiesta_id
-utenze_account ||..o{ richieste_contatti_disponibilita : erogatore_id
-utenze_account |o..o{ richieste_impostazioni_privacy : aggiornata_da
-utenze_profili_opt ||..o{ richieste_invii_rifiutati : titolare_id
-richieste ||..o{ richieste_proposte : richiesta_id
-utenze_account |o..o{ richieste_proposte : accettata_da
-utenze_account ||..o{ richieste_proposte : autore_id
-richieste ||..o{ richieste_transizioni : richiesta_id
-utenze_account |o..o{ richieste_transizioni : attore_id
+catalogo_comuni ||..o{ richieste : <back:white>comune_codice</back>
+catalogo_misure ||..o{ richieste : <back:white>misura_id</back>
+utenze_account |o..o{ richieste : <back:white>erogatore_id</back>
+utenze_profili_opt ||..o{ richieste : <back:white>titolare_id</back>
+utenze_account ||..o| richieste_aperture_coda : <back:white>account_id</back>
+richieste ||..o{ richieste_contatti_disponibilita : <back:white>richiesta_id</back>
+richieste_contatti_disponibilita }o..|| utenze_account : <back:white>erogatore_id</back>
+utenze_account |o..o{ richieste_impostazioni_privacy : <back:white>aggiornata_da</back>
+utenze_profili_opt ||..o{ richieste_invii_rifiutati : <back:white>titolare_id</back>
+richieste ||..o{ richieste_proposte : <back:white>richiesta_id</back>
+richieste_proposte }o..o| utenze_account : <back:white>accettata_da</back>
+richieste_proposte }o..|| utenze_account : <back:white>autore_id</back>
+richieste ||..o{ richieste_transizioni : <back:white>richiesta_id</back>
+richieste_transizioni }o..o| utenze_account : <back:white>attore_id</back>
 
 @enduml

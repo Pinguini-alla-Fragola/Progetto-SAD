@@ -11,8 +11,4 @@ public class ConflittoMonitoraggioException extends IllegalStateException {
     public ConflittoMonitoraggioException(String messaggio) {
         super(messaggio);
     }
-
-    public ConflittoMonitoraggioException(String messaggio, Throwable causa) {
-        super(messaggio, causa);
-    }
 }

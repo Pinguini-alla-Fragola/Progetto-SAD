@@ -4,12 +4,7 @@ import static it.unina.picus.utenze.web.OperatoriDiProva.impronta;
 import static it.unina.picus.utenze.web.OperatoriDiProva.json;
 import static it.unina.picus.utenze.web.OperatoriDiProva.ultimoLink;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.clearInvocations;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.times;
-import static org.mockito.Mockito.verify;
+import static org.assertj.core.api.Assertions.within;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -21,6 +16,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import java.sql.Timestamp;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -40,7 +36,6 @@ import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.ResultActions;
@@ -50,14 +45,14 @@ import com.jayway.jsonpath.JsonPath;
 
 import it.unina.picus.shared.DatiSintetici;
 import it.unina.picus.shared.IntegrazionePostgresql;
-import it.unina.picus.shared.InvioEmail;
+import it.unina.picus.shared.PostaDiProva;
 
 /*
  Verifica via HTTP, su PostgreSQL 17 in Docker, dei cinque criteri della storia #44 (task #148): creazione
  manuale dell'utenza di una OPT da parte del Banco, attivazione con il link ricevuto e accesso all'area OPT.
  Ogni richiesta passa dalla catena di sicurezza reale: Banco, OPT e Operatore entrano con il login JSON e la
- sessione ottenuta, come dal browser. Il link in chiaro esiste solo nell'email, quindi si legge dallo spy di
- {@link InvioEmail}, dichiarato come nelle classi della #154 così da riusare lo stesso contesto Spring. Nel
+ sessione ottenuta, come dal browser. Il link in chiaro esiste solo nell'email, quindi si legge da
+ {@link PostaDiProva}, la posta di prova comune, così il contesto Spring è lo stesso delle classi della #154. Nel
  database c'è solo l'impronta SHA-256 del link.
  Ogni tentativo respinto confronta i conteggi di account, profili OPT e link prima e dopo la richiesta e
  verifica che non sia partita alcuna email: «non crea nessun account» vale anche per i dati collegati.
@@ -73,15 +68,11 @@ class CreazioneManualeOptTest {
     private static final String ALTRA_PASSWORD = "Altra-password-della-OPT";
 
     private static final String COMUNE = "napoli";
-    private static final String CF_NUMERICO = "80012345676";
-    private static final String CF_ALFANUMERICO = "PRVOPT80A01F839E";
     private static final Duration VALIDITA_LINK = Duration.ofHours(72);
 
     private static final String EMAIL_GIA_IN_USO = "Esiste già un account associato a questa email.";
     private static final String CODICE_GIA_IN_USO = "Esiste già una OPT registrata con questo codice struttura.";
     private static final String EMAIL_NON_VALIDA = "Inserisci un indirizzo email valido.";
-    private static final String CF_NON_VALIDO =
-            "Il codice fiscale non è valido: servono 16 caratteri o 11 cifre e il controllo finale corretto.";
     private static final String COMUNE_NON_VALIDO = "Il comune selezionato non è valido.";
     private static final String MESSAGGIO_ATTIVATO = "Account attivato con successo. Ora puoi accedere da Accedi.";
 
@@ -97,8 +88,8 @@ class CreazioneManualeOptTest {
     @Autowired
     private LimitatoreAccessi limitatoreAccessi;
 
-    @MockitoSpyBean
-    private InvioEmail posta;
+    @Autowired
+    private PostaDiProva posta;
 
     private MockHttpSession banco;
 
@@ -118,7 +109,7 @@ class CreazioneManualeOptTest {
         void registraOptInAttesaEInviaLink() throws Exception {
             String email = "nuova-opt@picus.test";
 
-            MvcResult esito = creaComeBanco(modulo("OPT-148-01", "Associazione Prova", email, CF_NUMERICO))
+            MvcResult esito = creaComeBanco(modulo("OPT-148-01", "Associazione Prova", email))
                     .andExpect(status().isCreated())
                     .andExpect(jsonPath("$.erroreInvio").value(false))
                     .andReturn();
@@ -135,14 +126,22 @@ class CreazioneManualeOptTest {
             Map<String, Object> profilo = jdbc.queryForMap("select * from utenze_profili_opt where account_id = ?", id);
             assertThat(profilo.get("codice_struttura")).isEqualTo("OPT-148-01");
             assertThat(profilo.get("comune_codice")).isEqualTo(COMUNE);
-            assertThat(profilo.get("codice_fiscale")).isEqualTo(CF_NUMERICO);
+            assertThat(profilo).doesNotContainKey("codice_fiscale");
+
+            // Chi l'ha creata e quando, per il dettaglio dell'account nella scrivania del Banco.
+            UUID idBanco = jdbc.queryForObject("select id from utenze_account where email = 'banco-148@picus.test'",
+                    UUID.class);
+            assertThat(account.get("creato_da")).isEqualTo(idBanco);
+            assertThat(((Timestamp) account.get("creato_il")).toInstant())
+                    .isCloseTo(Instant.now(), within(1, ChronoUnit.MINUTES));
 
             // Un solo account OPT e un solo profilo: l'organizzazione ha un unico account.
             assertThat(conta("select count(*) from utenze_account where ruolo = 'OPT'")).isEqualTo(1);
             assertThat(conta("select count(*) from utenze_profili_opt")).isEqualTo(1);
 
             // Una sola email, all'indirizzo indicato e intestata alla OPT; il link è salvato solo come impronta.
-            verify(posta, times(1)).inviaLinkAttivazione(eq(email), eq("Associazione Prova"), anyString());
+            assertThat(posta.attivazioniTentate(email)).filteredOn(inviata -> inviata.nome().equals("Associazione Prova"))
+                    .hasSize(1);
             String link = ultimoLink(posta, email, 1);
             Map<String, Object> token = jdbc.queryForMap(
                     "select * from utenze_token_attivazione where account_id = ?", id);
@@ -158,10 +157,9 @@ class CreazioneManualeOptTest {
         }
 
         @Test
-        @DisplayName("Normalizza i dati: spazi rimossi, codice struttura e codice fiscale maiuscoli, email minuscola")
+        @DisplayName("Normalizza i dati: spazi rimossi, codice struttura maiuscolo, email minuscola")
         void normalizzaIDati() throws Exception {
-            Map<String, Object> modulo = modulo("  opt-148-norm ", "  OPT Normalizzata  ", "  Norm.OPT@PICUS.test ",
-                    " prvopt80a01f839e ");
+            Map<String, Object> modulo = modulo("  opt-148-norm ", "  OPT Normalizzata  ", "  Norm.OPT@PICUS.test ");
             modulo.put("comune", " napoli ");
 
             String risposta = creaComeBanco(modulo)
@@ -175,14 +173,13 @@ class CreazioneManualeOptTest {
             Map<String, Object> profilo = jdbc.queryForMap("select * from utenze_profili_opt where account_id = ?", id);
             assertThat(profilo.get("codice_struttura")).isEqualTo("OPT-148-NORM");
             assertThat(profilo.get("comune_codice")).isEqualTo(COMUNE);
-            assertThat(profilo.get("codice_fiscale")).isEqualTo(CF_ALFANUMERICO);
-            verify(posta).inviaLinkAttivazione(eq("norm.opt@picus.test"), anyString(), anyString());
+            assertThat(posta.attivazioniTentate("norm.opt@picus.test")).hasSize(1);
         }
 
         @Test
         @DisplayName("In attesa di attivazione non si entra: il login risponde 401 senza sessione autenticata")
         void loginNegatoPrimaDellAttivazione() throws Exception {
-            creaComeBanco(modulo("OPT-148-ATTESA", "OPT In Attesa", "attesa@picus.test", CF_NUMERICO))
+            creaComeBanco(modulo("OPT-148-ATTESA", "OPT In Attesa", "attesa@picus.test"))
                     .andExpect(status().isCreated());
 
             assertThat(accedi("attesa@picus.test", PASSWORD_OPT).getResponse().getStatus()).isEqualTo(401);
@@ -198,11 +195,11 @@ class CreazioneManualeOptTest {
 
         @BeforeEach
         void registraOptEsistente() throws Exception {
-            String risposta = creaComeBanco(modulo("OPT-148-ESIST", "OPT Esistente", "esistente@picus.test", CF_NUMERICO))
+            String risposta = creaComeBanco(modulo("OPT-148-ESIST", "OPT Esistente", "esistente@picus.test"))
                     .andExpect(status().isCreated())
                     .andReturn().getResponse().getContentAsString();
             esistente = UUID.fromString(JsonPath.read(risposta, "$.accountId"));
-            clearInvocations(posta);
+            posta.dimenticaEmail();
         }
 
         @ParameterizedTest(name = "codice struttura \"{0}\"")
@@ -211,7 +208,7 @@ class CreazioneManualeOptTest {
         void codiceStrutturaGiaRegistrato(String codice) throws Exception {
             Conteggi prima = conteggi();
 
-            creaComeBanco(modulo(codice, "Altra OPT", "altra-opt@picus.test", CF_ALFANUMERICO))
+            creaComeBanco(modulo(codice, "Altra OPT", "altra-opt@picus.test"))
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.campi.codiceStruttura").exists())
                     .andExpect(jsonPath("$.campi.codiceStruttura").value(CODICE_GIA_IN_USO))
@@ -227,7 +224,7 @@ class CreazioneManualeOptTest {
         void emailGiaAssociataAUnaOpt(String email) throws Exception {
             Conteggi prima = conteggi();
 
-            creaComeBanco(modulo("OPT-148-NUOVA", "Altra OPT", email, CF_ALFANUMERICO))
+            creaComeBanco(modulo("OPT-148-NUOVA", "Altra OPT", email))
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.campi.email").exists())
                     .andExpect(jsonPath("$.campi.email").value(EMAIL_GIA_IN_USO));
@@ -249,7 +246,7 @@ class CreazioneManualeOptTest {
             UUID altro = inserisciAccount(ruolo, stato, email, null);
             Conteggi prima = conteggi();
 
-            creaComeBanco(modulo("OPT-148-NUOVA", "Altra OPT", email, CF_ALFANUMERICO))
+            creaComeBanco(modulo("OPT-148-NUOVA", "Altra OPT", email))
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.campi.email").exists())
                     .andExpect(jsonPath("$.campi.email").value(EMAIL_GIA_IN_USO));
@@ -264,7 +261,7 @@ class CreazioneManualeOptTest {
         void entrambiGiaRegistrati() throws Exception {
             Conteggi prima = conteggi();
 
-            creaComeBanco(modulo("OPT-148-ESIST", "OPT Doppione", "esistente@picus.test", CF_ALFANUMERICO))
+            creaComeBanco(modulo("OPT-148-ESIST", "OPT Doppione", "esistente@picus.test"))
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.campi").isNotEmpty());
 
@@ -275,7 +272,7 @@ class CreazioneManualeOptTest {
         @Test
         @DisplayName("Lo stesso modulo inviato due volte (doppio clic): la seconda conferma è respinta")
         void stessoModuloInviatoDueVolte() throws Exception {
-            Map<String, Object> modulo = modulo("OPT-148-DOPPIO", "OPT Doppio Clic", "doppio@picus.test", CF_ALFANUMERICO);
+            Map<String, Object> modulo = modulo("OPT-148-DOPPIO", "OPT Doppio Clic", "doppio@picus.test");
             creaComeBanco(modulo).andExpect(status().isCreated());
             Conteggi dopoLaPrima = conteggi();
 
@@ -283,7 +280,7 @@ class CreazioneManualeOptTest {
 
             assertThat(conteggi()).isEqualTo(dopoLaPrima);
             assertThat(conta("select count(*) from utenze_account where email = 'doppio@picus.test'")).isEqualTo(1);
-            verify(posta, times(1)).inviaLinkAttivazione(eq("doppio@picus.test"), anyString(), anyString());
+            assertThat(posta.attivazioniTentate("doppio@picus.test")).hasSize(1);
         }
 
         /** La OPT già registrata non viene toccata dal tentativo respinto: stesso nome, email, stato e link. */
@@ -292,15 +289,15 @@ class CreazioneManualeOptTest {
             assertThat(account.get("email")).isEqualTo("esistente@picus.test");
             assertThat(account.get("nome")).isEqualTo("OPT Esistente");
             assertThat(account.get("stato")).isEqualTo("IN_ATTESA_DI_ATTIVAZIONE");
-            assertThat(jdbc.queryForObject("select codice_fiscale from utenze_profili_opt where account_id = ?",
-                    String.class, esistente)).isEqualTo(CF_NUMERICO);
+            assertThat(jdbc.queryForObject("select codice_struttura from utenze_profili_opt where account_id = ?",
+                    String.class, esistente)).isEqualTo("OPT-148-ESIST");
             assertThat(conta("select count(*) from utenze_token_attivazione where account_id = ? and usato_il is null",
                     esistente)).isEqualTo(1);
         }
     }
 
     @Nested
-    @DisplayName("Criterio 3: con un campo mancante o un'email o un codice fiscale non validi il sistema indica il campo da correggere e non registra la OPT")
+    @DisplayName("Criterio 3: con un campo mancante o un'email non valida il sistema indica il campo da correggere e non registra la OPT")
     class CampiNonValidi {
 
         static Stream<Arguments> campiObbligatori() {
@@ -308,7 +305,6 @@ class CreazioneManualeOptTest {
             messaggi.put("codiceStruttura", "Il codice struttura è obbligatorio.");
             messaggi.put("nome", "Il nome della OPT è obbligatorio.");
             messaggi.put("comune", "Il comune è obbligatorio.");
-            messaggi.put("codiceFiscale", "Il codice fiscale è obbligatorio.");
             messaggi.put("email", EMAIL_NON_VALIDA);
             // null: campo assente dal JSON; "" e spazi: campo lasciato vuoto nel modulo del browser.
             return messaggi.entrySet().stream().flatMap(campo -> Stream.of(null, "", "   ")
@@ -319,7 +315,7 @@ class CreazioneManualeOptTest {
         @MethodSource("campiObbligatori")
         @DisplayName("Campo obbligatorio assente o vuoto: 400 con il campo e il messaggio da mostrare nel modulo")
         void campoObbligatorioMancante(String campo, String valore, String messaggio) throws Exception {
-            Map<String, Object> modulo = modulo("OPT-148-MANC", "OPT Incompleta", "incompleta@picus.test", CF_NUMERICO);
+            Map<String, Object> modulo = modulo("OPT-148-MANC", "OPT Incompleta", "incompleta@picus.test");
             if (valore == null) {
                 modulo.remove(campo);
             } else {
@@ -332,31 +328,6 @@ class CreazioneManualeOptTest {
                     .andExpect(jsonPath("$.campi.%s", campo).exists())
                     .andExpect(jsonPath("$.campi." + campo).value(messaggio))
                     .andExpect(jsonPath("$.messaggio").value(messaggio));
-
-            nessunEffetto(prima);
-        }
-
-        @ParameterizedTest(name = "codice fiscale \"{0}\"")
-        @ValueSource(strings = {
-                "1234567890",          // 10 cifre
-                "123456789012",        // 12 cifre
-                "1234567890A",         // 11 caratteri non tutti cifre
-                "00000000000",         // tutte zero
-                "PRVOPT80A01F83",      // 14 caratteri
-                "PRVOPT80A01F839QX",   // 17 caratteri
-                "PRVOPT8OA01F839Q",    // lettera O al posto di una cifra
-                "PRV-OPT80A01F839",    // carattere non alfanumerico
-                "80012345678",         // 11 cifre con la cifra di controllo errata
-                "PRVOPT80A01F839Q"     // 16 caratteri con il carattere di controllo errato
-        })
-        @DisplayName("Codice fiscale non valido nella forma o nel controllo finale: 400 sul campo codiceFiscale")
-        void codiceFiscaleNonValido(String codiceFiscale) throws Exception {
-            Conteggi prima = conteggi();
-
-            creaComeBanco(modulo("OPT-148-CF", "OPT CF Errato", "cf-errato@picus.test", codiceFiscale))
-                    .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.campi.codiceFiscale").exists())
-                    .andExpect(jsonPath("$.campi.codiceFiscale").value(CF_NON_VALIDO));
 
             nessunEffetto(prima);
         }
@@ -377,7 +348,7 @@ class CreazioneManualeOptTest {
         void emailNonValida(String email) throws Exception {
             Conteggi prima = conteggi();
 
-            creaComeBanco(modulo("OPT-148-MAIL", "OPT Email Errata", email, CF_NUMERICO))
+            creaComeBanco(modulo("OPT-148-MAIL", "OPT Email Errata", email))
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.campi.email").exists());
 
@@ -387,7 +358,7 @@ class CreazioneManualeOptTest {
         @Test
         @DisplayName("Comune non presente nel catalogo: 400 sul campo comune e nessun account rimasto a metà")
         void comuneInesistente() throws Exception {
-            Map<String, Object> modulo = modulo("OPT-148-COM", "OPT Comune Ignoto", "comune-ignoto@picus.test", CF_NUMERICO);
+            Map<String, Object> modulo = modulo("OPT-148-COM", "OPT Comune Ignoto", "comune-ignoto@picus.test");
             modulo.put("comune", "comune-inesistente");
             Conteggi prima = conteggi();
 
@@ -404,7 +375,7 @@ class CreazioneManualeOptTest {
         @CsvSource({ "codiceStruttura, 31", "nome, 201" })
         @DisplayName("Valore oltre la lunghezza massima: 400 sul campo")
         void valoreTroppoLungo(String campo, int lunghezza) throws Exception {
-            Map<String, Object> modulo = modulo("OPT-148-LUNGO", "OPT Lunga", "lunga@picus.test", CF_NUMERICO);
+            Map<String, Object> modulo = modulo("OPT-148-LUNGO", "OPT Lunga", "lunga@picus.test");
             modulo.put(campo, "A".repeat(lunghezza));
             Conteggi prima = conteggi();
 
@@ -416,15 +387,15 @@ class CreazioneManualeOptTest {
         }
 
         @Test
-        @DisplayName("Codice fiscale inviato come numero JSON invece che come testo: 400 sul campo codiceFiscale")
-        void codiceFiscaleNonTestuale() throws Exception {
-            Map<String, Object> modulo = modulo("OPT-148-NUM", "OPT CF Numerico", "cf-numerico@picus.test", CF_NUMERICO);
-            modulo.put("codiceFiscale", 80012345676L);
+        @DisplayName("Il codice fiscale non si chiede più: un modulo che lo invia ancora è respinto e non registra nulla")
+        void codiceFiscaleNonPrevisto() throws Exception {
+            Map<String, Object> modulo = modulo("OPT-148-CF", "OPT Con CF", "con-cf@picus.test");
+            modulo.put("codiceFiscale", "80012345676");
             Conteggi prima = conteggi();
 
             creaComeBanco(modulo)
                     .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.campi.codiceFiscale").exists());
+                    .andExpect(jsonPath("$.campi.opt").value("Sono ammessi solo i campi del modulo"));
 
             nessunEffetto(prima);
         }
@@ -432,14 +403,14 @@ class CreazioneManualeOptTest {
         @Test
         @DisplayName("Dopo un errore lo stesso modulo corretto registra la OPT: il tentativo respinto non lascia residui")
         void moduloCorrettoDopoUnErrore() throws Exception {
-            creaComeBanco(modulo("OPT-148-RIPROVA", "OPT Riprova", "riprova@picus.test", "123"))
+            creaComeBanco(modulo("OPT-148-RIPROVA", "OPT Riprova", "riprova.picus.test"))
                     .andExpect(status().isBadRequest());
 
-            creaComeBanco(modulo("OPT-148-RIPROVA", "OPT Riprova", "riprova@picus.test", CF_NUMERICO))
+            creaComeBanco(modulo("OPT-148-RIPROVA", "OPT Riprova", "riprova@picus.test"))
                     .andExpect(status().isCreated());
 
             assertThat(conta("select count(*) from utenze_account where email = 'riprova@picus.test'")).isEqualTo(1);
-            verify(posta, times(1)).inviaLinkAttivazione(eq("riprova@picus.test"), anyString(), anyString());
+            assertThat(posta.attivazioniTentate("riprova@picus.test")).hasSize(1);
         }
     }
 
@@ -452,7 +423,7 @@ class CreazioneManualeOptTest {
 
         @BeforeEach
         void registraOpt() throws Exception {
-            String risposta = creaComeBanco(modulo("OPT-148-ATT", "OPT Da Attivare", "da-attivare@picus.test", CF_NUMERICO))
+            String risposta = creaComeBanco(modulo("OPT-148-ATT", "OPT Da Attivare", "da-attivare@picus.test"))
                     .andExpect(status().isCreated())
                     .andReturn().getResponse().getContentAsString();
             opt = UUID.fromString(JsonPath.read(risposta, "$.accountId"));
@@ -489,10 +460,10 @@ class CreazioneManualeOptTest {
                     .andExpect(status().isForbidden());
             mvc.perform(get("/api/richieste/coda").session(sessione))
                     .andExpect(status().isForbidden());
-            clearInvocations(posta);
+            posta.dimenticaEmail();
             Conteggi prima = conteggi();
             mvc.perform(conCorpo(post("/api/opt"),
-                            modulo("OPT-148-DA-OPT", "Creata da OPT", "creata-da-opt@picus.test", CF_ALFANUMERICO))
+                            modulo("OPT-148-DA-OPT", "Creata da OPT", "creata-da-opt@picus.test"))
                             .session(sessione).with(csrf()))
                     .andExpect(status().isForbidden());
             nessunEffetto(prima);
@@ -618,19 +589,18 @@ class CreazioneManualeOptTest {
 
         private MockHttpServletRequestBuilder richiestaCreazione() {
             return conCorpo(post("/api/opt"),
-                    modulo("OPT-148-NEGATA", "OPT Non Autorizzata", "non-autorizzata@picus.test", CF_NUMERICO));
+                    modulo("OPT-148-NEGATA", "OPT Non Autorizzata", "non-autorizzata@picus.test"));
         }
     }
 
     // modulo e chiamate HTTP
 
     /** Modulo valido e modificabile, con i nomi dei campi del form «Nuova OPT» del Banco. */
-    private static Map<String, Object> modulo(String codiceStruttura, String nome, String email, String codiceFiscale) {
+    private static Map<String, Object> modulo(String codiceStruttura, String nome, String email) {
         Map<String, Object> modulo = new LinkedHashMap<>();
         modulo.put("nome", nome);
         modulo.put("codiceStruttura", codiceStruttura);
         modulo.put("comune", COMUNE);
-        modulo.put("codiceFiscale", codiceFiscale);
         modulo.put("email", email);
         return modulo;
     }
@@ -692,9 +662,9 @@ class CreazioneManualeOptTest {
                 """, chiave, email, encoder.encode(PASSWORD_UTENTI), "Account " + ruolo, ruolo, stato);
         if ("OPT".equals(ruolo)) {
             jdbc.update("""
-                    insert into utenze_profili_opt (account_id, codice_struttura, comune_codice, codice_fiscale)
-                    values (?, ?, ?, ?)
-                    """, chiave, "S-" + chiave.toString().substring(0, 8).toUpperCase(), COMUNE, "80099999999");
+                    insert into utenze_profili_opt (account_id, codice_struttura, comune_codice)
+                    values (?, ?, ?)
+                    """, chiave, "S-" + chiave.toString().substring(0, 8).toUpperCase(), COMUNE);
         }
         return chiave;
     }
@@ -724,6 +694,6 @@ class CreazioneManualeOptTest {
     /* Il tentativo respinto non ha salvato account, profili o link e non ha spedito email. */
     private void nessunEffetto(Conteggi prima) {
         assertThat(conteggi()).as("account, profili OPT e link dopo il tentativo respinto").isEqualTo(prima);
-        verify(posta, never()).inviaLinkAttivazione(anyString(), anyString(), anyString());
+        assertThat(posta.attivazioniTentate()).isEmpty();
     }
 }

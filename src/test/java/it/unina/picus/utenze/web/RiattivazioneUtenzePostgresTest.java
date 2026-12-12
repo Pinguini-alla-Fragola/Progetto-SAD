@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -46,7 +47,8 @@ import it.unina.picus.utenze.interno.applicazione.RiattivazioneUtenze;
 @DisplayName("Riattivazione di OPT e operatori su PostgreSQL (#410)")
 class RiattivazioneUtenzePostgresTest {
 
-    private static final IdentitaAutenticata BANCO = new IdentitaAutenticata(UUID.randomUUID(), RuoloUtente.BANCO);
+    /** Banco che crea gli account: esiste nel database, perché l'account ne registra l'autore. */
+    private IdentitaAutenticata attoreBanco;
 
     @Autowired
     private MockMvc mvc;
@@ -76,6 +78,7 @@ class RiattivazioneUtenzePostgresTest {
         String emailBanco = AccountConAccesso.email("banco");
         account.banco(emailBanco);
         banco = account.accedi(emailBanco);
+        attoreBanco = new IdentitaAutenticata(new DatiSintetici(jdbc).banco("Banco di prova"), RuoloUtente.BANCO);
     }
 
     @Test
@@ -101,9 +104,9 @@ class RiattivazioneUtenzePostgresTest {
         assertThat(jdbc.queryForObject("select revocato_il from utenze_account where id = ?", java.sql.Timestamp.class, opt))
                 .isNull();
         assertThat(datiScadutiFinoA(opt)).isNull();
-        mvc.perform(get("/api/opt/profilo/referente").session(primaDellaRevoca).accept(MediaType.APPLICATION_JSON))
+        mvc.perform(get("/api/opt/profilo").session(primaDellaRevoca).accept(MediaType.APPLICATION_JSON))
                 .andExpect(status().isUnauthorized());
-        mvc.perform(get("/api/opt/profilo/referente").session(account.accedi(email)).accept(MediaType.APPLICATION_JSON))
+        mvc.perform(get("/api/opt/profilo").session(account.accedi(email)).accept(MediaType.APPLICATION_JSON))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.nome").value("Maria"));
     }
@@ -158,8 +161,8 @@ class RiattivazioneUtenzePostgresTest {
     @DisplayName("OPT revocata prima di attivarsi: torna in attesa, il vecchio link resta annullato e ne parte uno nuovo")
     void optMaiAttivata() throws Exception {
         String codice = "OPT-RI-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
-        EsitoRegistrazioneOpt registrata = registrazione.registraOpt(BANCO, new ComandoRegistrazioneOpt(
-                codice, "OPT in attesa", "napoli", "12345678903", AccountConAccesso.email("attesa")));
+        EsitoRegistrazioneOpt registrata = registrazione.registraOpt(attoreBanco, new ComandoRegistrazioneOpt(
+                codice, "OPT in attesa", "napoli", AccountConAccesso.email("attesa")));
         revoca("opt", registrata.accountId());
 
         riattiva("opt", registrata.accountId()).andExpect(status().isOk())
@@ -186,6 +189,50 @@ class RiattivazioneUtenzePostgresTest {
                 .andExpect(jsonPath("$.messaggio").value(org.hamcrest.Matchers.startsWith("Operatore riattivato.")));
 
         assertThat(account.statoAccesso(email)).isEqualTo(204);
+    }
+
+    @Test
+    @DisplayName("Operatore riattivato entro cinque anni: ritrova i comuni di lavoro che aveva indicato")
+    void operatoreEntroLaConservazione() throws Exception {
+        UUID operatore = account.operatore(AccountConAccesso.email("recente"));
+        new DatiSintetici(jdbc).comuniDiLavoro(operatore, "portici", "pozzuoli");
+        revoca("operatori", operatore);
+        revocatoDa(operatore, 4);
+
+        riattiva("operatori", operatore).andExpect(status().isOk())
+                .andExpect(jsonPath("$.profilo").value("CONSERVATO"))
+                .andExpect(jsonPath("$.messaggio").value(org.hamcrest.Matchers.not(
+                        org.hamcrest.Matchers.containsString("conservazione"))));
+
+        assertThat(comuniDiLavoro(operatore)).containsExactlyInAnyOrder("portici", "pozzuoli");
+    }
+
+    @Test
+    @DisplayName("Operatore riattivato dopo cinque anni: i comuni di lavoro scaduti non riappaiono e ne indica di nuovi")
+    void operatoreOltreLaConservazione() throws Exception {
+        String email = AccountConAccesso.email("scaduto");
+        UUID operatore = account.operatore(email);
+        new DatiSintetici(jdbc).comuniDiLavoro(operatore, "portici", "pozzuoli");
+        revoca("operatori", operatore);
+        revocatoDa(operatore, 6);
+
+        riattiva("operatori", operatore).andExpect(status().isOk())
+                .andExpect(jsonPath("$.profilo").value("SVUOTATO"))
+                .andExpect(jsonPath("$.messaggio").value(org.hamcrest.Matchers.endsWith(
+                        "Il periodo di conservazione era finito: l'operatore riparte dal solo comune scelto dal Banco.")));
+
+        assertThat(comuniDiLavoro(operatore)).isEmpty();
+        assertThat(jdbc.queryForObject("select comune_codice from utenze_profili_operatore where account_id = ?",
+                String.class, operatore)).as("il comune scelto dal Banco resta").isEqualTo("napoli");
+        MockHttpSession sessione = account.accedi(email);
+        mvc.perform(get("/api/operatore/profilo").session(sessione).accept(MediaType.APPLICATION_JSON))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.altriComuni").isEmpty());
+        mvc.perform(put("/api/operatore/profilo").session(sessione).with(csrf()).accept(MediaType.APPLICATION_JSON)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"nome\":\"Mario\",\"cognome\":\"Rossi\",\"comuni\":[\"pozzuoli\"]}"))
+                .andExpect(status().isOk());
+        assertThat(comuniDiLavoro(operatore)).containsExactly("pozzuoli");
     }
 
     @Test
@@ -228,7 +275,7 @@ class RiattivazioneUtenzePostgresTest {
             List<Future<Boolean>> esiti = List.of(1, 2).stream().map(i -> esecutore.submit(() -> {
                 via.await();
                 try {
-                    riattivazione.riattiva(BANCO, opt, RuoloUtente.OPT);
+                    riattivazione.riattiva(attoreBanco, opt, RuoloUtente.OPT);
                     return true;
                 } catch (OperazioneUtenzaNonConsentitaException e) {
                     return false;
@@ -281,6 +328,11 @@ class RiattivazioneUtenzePostgresTest {
         java.sql.Timestamp limite = jdbc.queryForObject("select dati_scaduti_fino_a from utenze_account where id = ?",
                 java.sql.Timestamp.class, id);
         return limite == null ? null : limite.toInstant();
+    }
+
+    private List<String> comuniDiLavoro(UUID operatore) {
+        return jdbc.queryForList("select comune_codice from utenze_operatori_comuni where account_id = ?",
+                String.class, operatore);
     }
 
     private Map<String, Object> profilo(UUID opt) {

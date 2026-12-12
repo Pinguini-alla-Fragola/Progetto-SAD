@@ -1,10 +1,12 @@
+import { iscrivi } from './aggiornamenti.js';
 import { api } from './area-client.js';
 import { renderList, listRow } from './list-view.js';
 import { leggiElenco, ricordaElenco } from './catalogo-condiviso.js';
 import { el } from './dom.js';
-import { messaggioErrore, mostraErroriForm, pulisciErroriForm } from './esiti-form.js';
+import { messaggioErrore, messaggioRete, mostraErroriForm, pulisciErroriForm } from './esiti-form.js';
 import { confermaOperazione } from './conferma.js';
 import { EVENTI, pubblica } from './eventi-area.js';
+import { LetturaRecente } from './lettura-recente.js';
 
 const URL_CATALOGO = '/api/catalogo/misure/tutte';
 
@@ -50,18 +52,29 @@ function creaCheckbox(etichetta, nome, checked) {
 /** Il dialog delle altre conferme: annullare o chiudere lascia la misura attiva. */
 function confermaDisattivazione(codice) {
     return confermaOperazione({
-        titolo: 'Disattivare la misura?',
-        richiesta: codice,
+        titolo: `Disattivare la misura ${codice}?`,
         testo: 'Non sarà più selezionabile per nuove richieste o nuovi operatori.',
         azione: 'Disattiva',
         pericolo: true
     });
 }
 
-/** Il codice dopo il più alto della serie M01, M02…, contando anche le misure disattivate. */
+/** Il codice resta entro i 10 caratteri che il server ammette: la M e al massimo nove cifre. */
+const NUMERO_MASSIMO = 999_999_999;
+
+/**
+ * Il codice dopo il più alto della serie M01, M02…, contando anche le misure disattivate. Se il più alto è già
+ * M999999999, il primo della serie ancora libero (#488).
+ */
 export function prossimoCodice(misure) {
     const numeri = misure.map(misura => /^M(\d+)$/i.exec(misura.dati.codice)?.[1]).filter(Boolean).map(Number);
-    return 'M' + String(Math.max(0, ...numeri) + 1).padStart(2, '0');
+    const codice = numero => 'M' + String(numero).padStart(2, '0');
+    const successivo = Math.max(0, ...numeri) + 1;
+    if (successivo <= NUMERO_MASSIMO) return codice(successivo);
+    const usati = new Set(misure.map(misura => String(misura.dati.codice).toUpperCase()));
+    let libero = 1;
+    while (usati.has(codice(libero))) libero++;
+    return codice(libero);
 }
 
 const TENTATIVI_CODICE = 3;
@@ -112,6 +125,9 @@ function editorMisura(bozza, aperto) {
     const fNome = creaCampoInput('Titolo', 'nome', bozza.nome, 255);
     fNome.control.dataset.characterCount = '';
     const fDesc = creaCampoInput('Descrizione', 'descrizione', bozza.descrizione, 255, 'textarea', true);
+    // Il server conta i caratteri Unicode: un'emoji vale uno anche nel limite del modulo.
+    fNome.control.dataset.caratteriUnicode = '';
+    fDesc.control.dataset.caratteriUnicode = '';
     const fRemoto = creaCheckbox('Compatibile con il remoto', 'erogabileADistanza', bozza.erogabileADistanza);
     const fAttiva = creaCheckbox('Misura attiva per nuove selezioni', 'attiva', bozza.attiva);
     campiGrid.append(fCodice.label, fNome.label, fDesc.label, fRemoto.label, fAttiva.label);
@@ -135,17 +151,19 @@ const valoriEditor = form => ({
 
 /**
  * Catalogo delle misure nella dashboard del Banco: elenco con modifica in linea, disattivazione e creazione.
- * Le bozze delle modifiche sopravvivono ai ridisegni dell'elenco; il focus torna dove si trovava.
+ * L'elenco si rilegge da solo quando un altro account del Banco cambia una misura. Le bozze delle modifiche
+ * sopravvivono ai ridisegni dell'elenco; il focus torna dove si trovava.
  */
 class CatalogoBanco {
-    constructor({ lista, esitoLista, btnAggiorna, formNuova, conferma = confermaDisattivazione }) {
-        Object.assign(this, { lista, esitoLista, btnAggiorna, formNuova, conferma });
+    constructor({ lista, esitoLista, formNuova, conferma = confermaDisattivazione, segui = iscrivi }) {
+        Object.assign(this, { lista, esitoLista, formNuova, conferma, segui });
         this.esitoNuova = document.getElementById('nuova-misura-esito') || formNuova.querySelector('.picus-esito');
         this.misure = [];
-        this.progressivo = 0;
+        this.letture = new LetturaRecente();
         this.modificaApertaId = null;
         this.bozze = new Map();
         this.primaLettura = true;
+        this.inCaricamento = false;
         this.creazioneInCorso = false;
     }
 
@@ -172,16 +190,22 @@ class CatalogoBanco {
         return null;
     }
 
-    /** Il focus torna sul controllo di prima; se è sparito, sulla ricerca o sul pulsante Aggiorna. */
+    /** Il focus torna sul controllo di prima; se è sparito, sulla ricerca o sul titolo della vista. */
     ripristinaFocus(target) {
         if (!target) return;
         const focusabile = nodo => Boolean(nodo && !nodo.hidden && !nodo.disabled && !nodo.closest?.('[hidden]'));
         let destinazione = this.destinazioneFocus(target);
         if (!focusabile(destinazione)) {
             const ricerca = document.getElementById('catalogo-lista-search');
-            destinazione = focusabile(ricerca) ? ricerca : this.btnAggiorna;
+            destinazione = focusabile(ricerca) ? ricerca : this.titolo();
         }
         if (focusabile(destinazione)) destinazione.focus({ preventScroll: true });
+    }
+
+    titolo() {
+        const titolo = this.lista.closest?.('[role="tabpanel"]')?.querySelector('h2') ?? null;
+        if (titolo) titolo.tabIndex = -1;
+        return titolo;
     }
 
     focusInternoOPagina() {
@@ -207,14 +231,9 @@ class CatalogoBanco {
         }
     }
 
-    salvaBozza(id, form) {
-        this.bozze.set(id, {
-            codice: form.elements.codice.value,
-            nome: form.elements.nome.value,
-            descrizione: form.elements.descrizione.value,
-            erogabileADistanza: form.elements.erogabileADistanza.checked,
-            attiva: form.elements.attiva.checked
-        });
+    /** La bozza conserva lo stato letto all'apertura: è quello che il server confronta con lo stato salvato. */
+    salvaBozza(misura, form, attivaLetta = this.bozzaDi(misura).attivaLetta) {
+        this.bozze.set(misura.id, { ...valoriEditor(form), attivaLetta });
     }
 
     bozzaDi(misura) {
@@ -223,14 +242,18 @@ class CatalogoBanco {
             nome: misura.dati.nome,
             descrizione: misura.dati.descrizione ?? '',
             erogabileADistanza: Boolean(misura.dati.erogabileADistanza),
-            attiva: Boolean(misura.attiva)
+            attiva: Boolean(misura.attiva),
+            attivaLetta: Boolean(misura.attiva)
         };
     }
 
-    /** Salvataggio della modifica; disattivare una misura attiva chiede conferma. */
+    /**
+     * Salvataggio della modifica; disattivare una misura attiva chiede conferma. Con i dati parte lo stato letto
+     * all'apertura: se un'altra sessione lo ha cambiato nel frattempo, il server non lo riporta indietro (#487).
+     */
     collegaEditor(misura, { editor, btnSalva, btnAnnulla, esitoEditor }) {
-        editor.addEventListener('input', () => this.salvaBozza(misura.id, editor));
-        editor.addEventListener('change', () => this.salvaBozza(misura.id, editor));
+        editor.addEventListener('input', () => this.salvaBozza(misura, editor));
+        editor.addEventListener('change', () => this.salvaBozza(misura, editor));
         btnAnnulla.addEventListener('click', () => {
             this.modificaApertaId = null;
             this.bozze.delete(misura.id);
@@ -240,9 +263,10 @@ class CatalogoBanco {
         editor.addEventListener('submit', async event => {
             event.preventDefault();
             if (salvataggioInCorso) return;
-            const payload = valoriEditor(editor);
+            const { attivaLetta } = this.bozzaDi(misura);
+            const payload = { ...valoriEditor(editor), attivaLetta };
             salvataggioInCorso = true;
-            if (misura.attiva && !payload.attiva && !await this.conferma(misura.dati.codice)) {
+            if (attivaLetta && !payload.attiva && !await this.conferma(misura.dati.codice)) {
                 salvataggioInCorso = false;
                 return;
             }
@@ -257,7 +281,11 @@ class CatalogoBanco {
                 this.applicaAggiornamento(aggiornata, this.focusInternoOPagina() ? { misuraId: aggiornata.id, azione: 'modifica' } : null);
                 await this.aggiornaDopoSalvataggio(`Misura ${aggiornata.dati.codice} aggiornata.`);
             } catch (causa) {
-                this.salvaBozza(misura.id, editor);
+                if (causa?.stato === 409 && causa.campi?.attiva) {
+                    // Lo stato salvato è l'opposto di quello letto: il modulo lo mostra e il resto della bozza resta.
+                    editor.elements.attiva.checked = !attivaLetta;
+                    this.salvaBozza(misura, editor, !attivaLetta);
+                } else this.salvaBozza(misura, editor);
                 esitoEditor.classList.add('picus-errore');
                 esitoEditor.textContent = messaggioCatalogo(causa, 'Impossibile aggiornare la misura. Riprova.');
                 mostraErroriForm(editor, causa?.campi);
@@ -354,44 +382,59 @@ class CatalogoBanco {
         this.mostra(targetFocus);
     }
 
-    /** La prima lettura condivide il catalogo già chiesto dagli altri pannelli; le successive sono esplicite. */
-    leggi() {
+    /**
+     * La prima lettura condivide il catalogo già chiesto dagli altri pannelli; le successive sono esplicite e si
+     * annullano quando ne parte un'altra.
+     */
+    leggi(signal, automatica) {
         if (this.primaLettura) return leggiElenco(URL_CATALOGO);
-        return api(URL_CATALOGO).then(elenco => {
+        return api(URL_CATALOGO, { signal, automatica }).then(elenco => {
             ricordaElenco(URL_CATALOGO, elenco);
             return elenco;
         });
     }
 
-    /** @returns {Promise<boolean>} false se la lettura non è riuscita */
-    async carica({ messaggioSuccesso = '' } = {}) {
-        const richiesta = ++this.progressivo;
-        const { lista, btnAggiorna } = this;
+    /**
+     * Una rilettura automatica (#441) lascia com'è l'esito mostrato, per esempio la conferma di un salvataggio, e
+     * se non riesce lascia com'è anche l'elenco già letto; con {@code rilancia} l'errore torna agli aggiornamenti, che
+     * ripetono la lettura al ritorno sulla scheda.
+     *
+     * @returns {Promise<boolean>} false se la lettura non è riuscita; true anche se un'altra lettura l'ha sostituita,
+     *     perché l'esito lo mostra quella
+     */
+    async carica({ messaggioSuccesso = '', automatica = false, rilancia = false } = {}) {
+        const lettura = this.letture.avvia();
+        const { lista } = this;
+        const rilettura = automatica && this.misure.length > 0 && !this.inCaricamento;
         lista.setAttribute('aria-busy', 'true');
-        if (btnAggiorna) btnAggiorna.disabled = true;
-        if (!this.misure.length) this.mostraEsito('Caricamento del catalogo in corso…');
+        if (!this.misure.length) {
+            this.inCaricamento = true;
+            this.mostraEsito('Caricamento del catalogo in corso…');
+        }
         try {
-            const dati = await this.leggi();
+            const dati = await this.leggi(lettura.signal, automatica);
             this.primaLettura = false;
-            if (richiesta !== this.progressivo) return true;
+            if (!lettura.attuale()) return true;
             this.misure = Array.isArray(dati) ? dati : [];
             pubblica(EVENTI.MISURE_AGGIORNATE, this.misure);
             this.mostra();
-            this.mostraEsito(messaggioSuccesso);
+            if (!rilettura) this.mostraEsito(messaggioSuccesso);
+            this.inCaricamento = false;
             return true;
         } catch (causa) {
-            if (richiesta !== this.progressivo) return false;
-            this.mostraEsito(messaggioCatalogo(causa, 'Connessione interrotta durante il caricamento del catalogo.'), {
-                errore: true,
-                mostraLogin: causa?.stato === 401,
-                azioneRiprova: () => this.carica()
-            });
+            if (!lettura.attuale()) return true;
+            if (!rilettura) {
+                this.inCaricamento = false;
+                this.mostraEsito(messaggioCatalogo(causa, messaggioRete('Riprova a caricare il catalogo.')), {
+                    errore: true,
+                    mostraLogin: causa?.stato === 401,
+                    azioneRiprova: () => this.carica()
+                });
+            }
+            if (rilancia) throw causa;
             return false;
         } finally {
-            if (richiesta === this.progressivo) {
-                lista.setAttribute('aria-busy', 'false');
-                if (btnAggiorna) btnAggiorna.disabled = false;
-            }
+            if (lettura.attuale()) lista.setAttribute('aria-busy', 'false');
         }
     }
 
@@ -443,21 +486,36 @@ class CatalogoBanco {
         }
     }
 
+    /** La prima lettura parte quando il server segue già la pagina; le altre quando cambia una misura. */
     collega() {
-        this.btnAggiorna?.addEventListener('click', () => this.carica());
         this.formNuova.addEventListener('submit', event => {
             event.preventDefault();
             return this.crea();
         });
-        return this.carica();
+        let prima;
+        const fatta = new Promise(risolvi => { prima = risolvi; });
+        this.segui('catalogo', ({ automatica, rilancia } = {}) => this.carica({ automatica, rilancia }), {
+            primaLettura: async ({ automatica, rilancia } = {}) => {
+                try {
+                    return await this.carica({ automatica, rilancia });
+                } finally {
+                    prima();
+                }
+            }
+        });
+        return fatta;
     }
 }
 
-export function initCatalogoBanco() {
+/**
+ * @param {{segui?: typeof iscrivi, conferma?: Function}} [dipendenze] iscrizione agli aggiornamenti e conferma della
+ *     disattivazione, sostituibili nei test
+ * @returns {Promise<void> | undefined} la prima lettura del catalogo, se la sezione c'è
+ */
+export function initCatalogoBanco(dipendenze = {}) {
     const lista = document.getElementById('catalogo-lista');
     const esitoLista = document.getElementById('catalogo-esito');
-    const btnAggiorna = document.getElementById('catalogo-aggiorna');
     const formNuova = document.getElementById('nuova-misura');
     if (!lista || !esitoLista || !formNuova) return undefined;
-    return new CatalogoBanco({ lista, esitoLista, btnAggiorna, formNuova }).collega();
+    return new CatalogoBanco({ lista, esitoLista, formNuova, ...dipendenze }).collega();
 }

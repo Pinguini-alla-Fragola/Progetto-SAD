@@ -6,8 +6,7 @@ import java.util.NoSuchElementException;
 /**
  * Segnala l'assenza di una misura richiesta esplicitamente per identificativo.
  *
- * <p>Estende {@link NoSuchElementException} secondo il contratto di
- * {@link it.unina.picus.catalogo.api.CatalogoApi} senza esporre identificativi nel messaggio.</p>
+ * <p>Estende {@link NoSuchElementException} senza esporre identificativi nel messaggio.</p>
  */
 public final class MisuraNonTrovataException extends NoSuchElementException {
 

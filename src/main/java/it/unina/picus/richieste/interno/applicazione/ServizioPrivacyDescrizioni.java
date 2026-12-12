@@ -29,12 +29,14 @@ public class ServizioPrivacyDescrizioni {
 
     private final ImpostazioniPrivacyRepository impostazioni;
     private final RiconoscimentoDatiPersonali riconoscimento;
+    private final SegnaliRichieste segnali;
     private final Clock clock;
 
     ServizioPrivacyDescrizioni(ImpostazioniPrivacyRepository impostazioni, RiconoscimentoDatiPersonali riconoscimento,
-            Clock clock) {
+            SegnaliRichieste segnali, Clock clock) {
         this.impostazioni = impostazioni;
         this.riconoscimento = riconoscimento;
+        this.segnali = segnali;
         this.clock = clock;
     }
 
@@ -76,6 +78,7 @@ public class ServizioPrivacyDescrizioni {
         if (!impostazioni.aggiorna(oscuramentoAttivo, versioneRecord, attore.accountId(), istante)) {
             throw new ConflittoRichiestaException("Impostazione della privacy modificata da un altro utente");
         }
+        segnali.impostazioni();
         LOG.info("Oscuramento delle descrizioni {} dall'account {}", oscuramentoAttivo ? "attivato" : "disattivato",
                 attore.accountId());
     }

@@ -17,7 +17,7 @@ final class TraduzioneCatalogo {
 
     static ErogatoreCandidato erogatore(ErogatoreCompatibile opzione) {
         return new ErogatoreCandidato(opzione.accountId(), opzione.nomeVisualizzato(), opzione.tipo(),
-                opzione.comuneCodice(), ambito(opzione.ambito()));
+                opzione.comuneCodice(), ambito(opzione.ambito()), opzione.altriComuni());
     }
 
     static AmbitoContatto ambito(AmbitoErogazione ambito) {

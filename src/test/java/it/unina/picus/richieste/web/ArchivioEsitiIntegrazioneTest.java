@@ -1,12 +1,11 @@
 package it.unina.picus.richieste.web;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.SoftAssertions.assertSoftly;
 import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasKey;
 import static org.hamcrest.Matchers.not;
-import static org.junit.jupiter.api.Assertions.assertAll;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -143,16 +142,70 @@ class ArchivioEsitiIntegrazioneTest {
         come(banco).post("/api/richieste/{id}/annullamento", json(Map.of("motivo", "Annullata per prova")),
                 annullataDopoConferma).andExpect(status().isOk());
 
-        assertAll(
-                () -> assertEquals(transizione(rifiutata, "RIFIUTATA"), esitoSalvato(rifiutata)),
-                () -> assertEquals(transizione(annullataDopoConferma, "ANNULLATA"),
-                        esitoSalvato(annullataDopoConferma)),
-                () -> assertNotEquals(conferma, esitoSalvato(annullataDopoConferma)));
+        assertSoftly(softly -> {
+            softly.assertThat(esitoSalvato(rifiutata)).isEqualTo(transizione(rifiutata, "RIFIUTATA"));
+            softly.assertThat(esitoSalvato(annullataDopoConferma))
+                    .isEqualTo(transizione(annullataDopoConferma, "ANNULLATA"));
+            softly.assertThat(esitoSalvato(annullataDopoConferma)).isNotEqualTo(conferma);
+        });
         come(banco).get(ARCHIVIO + "?esito=annullata")
                 .andExpect(jsonPath("$.totale").value(1))
                 .andExpect(jsonPath("$.elementi[0].richiesta.id").value(annullataDopoConferma.toString()))
                 .andExpect(jsonPath("$.elementi[0].statoPrimaAnnullamento").value("CONFERMATA"));
         come(banco).get(ARCHIVIO + "?esito=confermata").andExpect(jsonPath("$.totale").value(0));
+    }
+
+    // ------------------------------------------------------------------ pannello dell'esito
+
+    @Test
+    @DisplayName("Il pannello della confermata dice dopo quanto e con quanti erogatori, con appuntamento e referente")
+    void riepilogoDellaConfermata() throws Exception {
+        UUID confermata = richiestaInProgrammazione();
+        come(banco).post("/api/richieste/{id}/conferma", json(accordo()), confermata).andExpect(status().isOk());
+
+        come(banco).get("/api/richieste/{id}/esito", confermata)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.stato").value("CONFERMATA"))
+                .andExpect(jsonPath("$.nomeMisura").value("Accoglienza e ascolto"))
+                .andExpect(jsonPath("$.optRichiedente").value("OPT Aurora"))
+                .andExpect(jsonPath("$.tipoDestinatario").value("PERSONA"))
+                .andExpect(jsonPath("$.esitoIl").isNotEmpty())
+                .andExpect(jsonPath("$.giorniAllEsito").value(0))
+                .andExpect(jsonPath("$.erogatoriContattati").value(1))
+                .andExpect(jsonPath("$.erogatore").value("OPT erogatrice"))
+                .andExpect(jsonPath("$.appuntamento.luogo").value("Sede di prova"))
+                .andExpect(jsonPath("$.appuntamento.aDistanza").value(false))
+                .andExpect(jsonPath("$.referente.nome").value("Referente Sintetico"))
+                .andExpect(jsonPath("$.referente.telefono").value("+39 081 000 0000"))
+                .andExpect(jsonPath("$.autore").doesNotExist())
+                .andExpect(content().string(not(containsString("Descrizione sintetica riservata"))));
+    }
+
+    @Test
+    @DisplayName("Il pannello dell'annullata dice chi l'ha annullata, il motivo e da dove; senza appuntamento è vuoto")
+    void riepilogoDellAnnullata() throws Exception {
+        UUID annullata = richiestaInProgrammazione();
+        come(banco).post("/api/richieste/{id}/annullamento", json(Map.of("motivo", "Annullata per prova")),
+                annullata).andExpect(status().isOk());
+
+        come(banco).get("/api/richieste/{id}/esito", annullata)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.stato").value("ANNULLATA"))
+                .andExpect(jsonPath("$.autore").value("BANCO"))
+                .andExpect(jsonPath("$.motivo").value("Annullata per prova"))
+                .andExpect(jsonPath("$.statoPrimaAnnullamento").value("IN_PROGRAMMAZIONE"))
+                .andExpect(jsonPath("$.appuntamento").doesNotExist())
+                .andExpect(jsonPath("$.referente").doesNotExist());
+    }
+
+    @Test
+    @DisplayName("Il pannello dell'esito è del Banco e solo per le richieste concluse")
+    void riepilogoSoloPerIlBancoEConclusa() throws Exception {
+        UUID inCorso = richiestaInProgrammazione();
+
+        come(banco).get("/api/richieste/{id}/esito", inCorso).andExpect(status().isConflict());
+        come(aurora).get("/api/richieste/{id}/esito", inCorso).andExpect(status().isForbidden());
+        come(banco).get("/api/richieste/{id}/esito", UUID.randomUUID()).andExpect(status().isNotFound());
     }
 
     // ------------------------------------------------------------------ ricerca e filtri
@@ -172,6 +225,31 @@ class ArchivioEsitiIntegrazioneTest {
         assertTrova("?dal=2030-03-11&al=2030-03-31", auroraRifiutata, boreaMarzo);
         assertTrova("?testo=aurora&esito=confermata&dal=2030-03-01&al=2030-03-31", auroraMarzo);
         assertTrova("?testo=inesistente");
+    }
+
+    @Test
+    @DisplayName("Le pillole contano ogni esito con le stesse parole e lo stesso periodo, qualunque sia quello scelto")
+    void conteggiPerLePillole() throws Exception {
+        esito(aurora, accoglienza, "CONFERMATA", "2030-03-10T10:00:00Z");
+        esito(aurora, orientamento, "CONFERMATA", "2030-04-10T10:00:00Z");
+        esito(aurora, accoglienza, "RIFIUTATA", "2030-03-11T10:00:00Z");
+        esito(borea, accoglienza, "ANNULLATA", "2030-03-12T10:00:00Z");
+
+        come(banco).get(ARCHIVIO + "?esito=rifiutata")
+                .andExpect(jsonPath("$.totale").value(1))
+                .andExpect(jsonPath("$.conteggi.tutti").value(4))
+                .andExpect(jsonPath("$.conteggi.confermate").value(2))
+                .andExpect(jsonPath("$.conteggi.rifiutate").value(1))
+                .andExpect(jsonPath("$.conteggi.annullate").value(1));
+        come(banco).get(ARCHIVIO + "?testo=aurora&dal=2030-03-01&al=2030-03-31&esito=annullata")
+                .andExpect(jsonPath("$.totale").value(0))
+                .andExpect(jsonPath("$.conteggi.tutti").value(2))
+                .andExpect(jsonPath("$.conteggi.confermate").value(1))
+                .andExpect(jsonPath("$.conteggi.rifiutate").value(1))
+                .andExpect(jsonPath("$.conteggi.annullate").value(0));
+        come(banco).get(ARCHIVIO + "?testo=inesistente")
+                .andExpect(jsonPath("$.totale").value(0))
+                .andExpect(jsonPath("$.conteggi.tutti").value(0));
     }
 
     @Test
@@ -302,10 +380,11 @@ class ArchivioEsitiIntegrazioneTest {
     private void assertArchivio(FiltroArchivio filtro, List<UUID> attese) {
         List<UUID> trovate = transazioni.execute(stato -> repository.archivioEsiti(filtro, Paginazione.PRIMA)
                 .stream().map(EsitoArchiviato::richiesta).map(r -> r.id()).toList());
-        long contate = transazioni.execute(stato -> repository.contaArchivioEsiti(filtro));
+        long contate = transazioni.execute(stato -> repository.contaArchivioPerEsito(filtro)).values().stream()
+                .mapToLong(Long::longValue).sum();
 
-        assertEquals(attese, trovate);
-        assertEquals(attese.size(), contate);
+        assertThat(trovate).isEqualTo(attese);
+        assertThat(contate).isEqualTo(attese.size());
     }
 
     // ------------------------------------------------------------------ passi e verifiche
@@ -390,7 +469,7 @@ class ArchivioEsitiIntegrazioneTest {
                 .andExpect(jsonPath("$.totale").value(attese.length))
                 .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
         List<String> trovate = JsonPath.read(risposta, "$.elementi[*].richiesta.id");
-        assertEquals(Stream.of(attese).map(UUID::toString).sorted().toList(), trovate.stream().sorted().toList(),
-                parametri);
+        assertThat(trovate.stream().sorted().toList())
+                .as(parametri).isEqualTo(Stream.of(attese).map(UUID::toString).sorted().toList());
     }
 }

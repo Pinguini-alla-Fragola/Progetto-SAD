@@ -1,12 +1,8 @@
 package it.unina.picus.richieste.api;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.util.List;
-import java.util.Set;
+import static org.assertj.core.api.Assertions.assertThat;
 import java.util.UUID;
-import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import org.junit.jupiter.api.DisplayName;
@@ -16,20 +12,19 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.MethodSource;
 
-import it.unina.picus.monitoraggio.api.ConteggiOptApi;
-import it.unina.picus.monitoraggio.api.MonitoraggioApi;
+import it.unina.picus.monitoraggio.interno.applicazione.FiltroInvii;
+import it.unina.picus.monitoraggio.interno.dominio.TipoScheda;
+import it.unina.picus.monitoraggio.interno.dominio.Voce;
 import it.unina.picus.shared.AccessiBlackBoxTest;
 import it.unina.picus.shared.ScenarioAccessi;
 import it.unina.picus.shared.ScenarioAccessi.Account;
-import it.unina.picus.monitoraggio.api.MonitoraggioApi.ConteggioOpt;
-import it.unina.picus.monitoraggio.api.MonitoraggioApi.VoceMisura;
 import it.unina.picus.richieste.api.RichiesteApi.ContattoDisponibilita;
 import it.unina.picus.richieste.api.RichiesteApi.EsitoContatto;
 import it.unina.picus.richieste.api.RichiesteApi.RichiestaDettaglio;
 import it.unina.picus.richieste.api.RichiesteApi.RichiestaSintesi;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.UtenzeApi.TipoErogatore;
-import it.unina.picus.richieste.api.InvioRichiesteApi.RicercaRichieste;
+import it.unina.picus.richieste.api.ConsultazioneRichiesteApi.RicercaRichieste;
 import it.unina.picus.shared.Paginazione;
 
 /**
@@ -59,10 +54,11 @@ class BancoCoordinamentoAccessiTest extends AccessiBlackBoxTest {
         UUID id = scenario.richiestaCreata(titolare);
         IdentitaAutenticata banco = scenario.banco().identita();
 
-        assertTrue(scenario.invio().codaBanco(banco, PIU_RECENTI).elementi().stream().map(RichiestaSintesi::id).anyMatch(id::equals));
-        RichiestaDettaglio dettaglio = scenario.invio().consultaRichiesta(banco, id);
-        assertEquals(titolare.id(), dettaglio.titolareId());
-        assertEquals(ScenarioAccessi.DESCRIZIONE, dettaglio.description());
+        assertThat(scenario.consultazione().codaBanco(banco, PIU_RECENTI).elementi()).as("la richiesta è nella coda del Banco")
+                .extracting(RichiestaSintesi::id).contains(id);
+        RichiestaDettaglio dettaglio = scenario.consultazione().consultaRichiesta(banco, id);
+        assertThat(dettaglio.titolareId()).isEqualTo(titolare.id());
+        assertThat(dettaglio.description()).isEqualTo(ScenarioAccessi.DESCRIZIONE);
     }
 
     @Test
@@ -75,56 +71,42 @@ class BancoCoordinamentoAccessiTest extends AccessiBlackBoxTest {
 
         var contatti = scenario.contatti().elencoContatti(scenario.banco(), contatto.richiestaId());
 
-        assertTrue(contatti.stream().anyMatch(c -> c.id().equals(contatto.id())
-                && c.erogatoreId().equals(interpellato.id()) && c.esito() == EsitoContatto.NON_DISPONIBILE));
+        assertThat(contatti).as("il contatto dell'erogatore interpellato risulta non disponibile")
+                .anySatisfy(c -> assertThat(c).extracting(c1 -> c1.id(), c1 -> c1.erogatoreId(), c1 -> c1.esito())
+                        .containsExactly(contatto.id(), interpellato.id(), EsitoContatto.NON_DISPONIBILE));
     }
 
-    @ParameterizedTest(name = "CA-05 · il Banco consulta la scheda di un operatore {0} e il riepilogo")
+    @ParameterizedTest(name = "CA-05 · il Banco consulta la scheda di un operatore {0} e il quadro del trimestre")
     @EnumSource(value = TipoErogatore.class, names = {"INTERNO_BANCO", "ESTERNO_PAGATO_BANCO"})
     void bancoConsultaSchede(TipoErogatore tipologia) {
-        MonitoraggioApi monitoraggio = scenario.monitoraggio(); // prima di preparare dati: sospensione immediata
         Account operatore = scenario.operatore(tipologia);
         UUID schedaId = scenario.schedaInviata(operatore);
         IdentitaAutenticata banco = scenario.banco().identita();
 
-        assertEquals(operatore.id(),
-                monitoraggio.consultaSchedaOperatore(banco, schedaId).sintesi().operatoreId());
-        assertTrue(monitoraggio.riepilogaSchede(banco, ScenarioAccessi.TRIMESTRE).schede().stream()
-                .anyMatch(s -> s.id().equals(schedaId)));
+        assertThat(scenario.consultazioneSchede().scheda(banco, schedaId).sintesi().autoreId())
+                .isEqualTo(operatore.id());
+        assertThat(scenario.riepilogoTrimestri().invii(banco, ScenarioAccessi.TRIMESTRE, TipoScheda.OPERATORE,
+                        FiltroInvii.INVIATE, null, new Paginazione(0, 100)).elementi())
+                .as("la scheda è tra gli invii del trimestre")
+                .extracting(invio -> invio.scheda().id()).contains(schedaId);
     }
 
-    /**
-     * Voce attiva del tracciato OPT inizializzata dalla migrazione V24.
-     */
-    private static final String VOCE_DI_PROVA = "PERSONE_RAGGIUNTE";
-
     @Test
-    @DisplayName("CA-05 · il Banco consulta i conteggi di una OPT e di tutte le OPT, ciascuna con i propri valori")
+    @DisplayName("CA-05 · il Banco consulta i conteggi di ogni OPT, ciascuna con i propri valori, e i totali")
     void bancoConsultaConteggi() {
-        ConteggiOptApi conteggi = scenario.conteggiOpt(); // capacità consegnata: se manca il caso fallisce
         Account optA = scenario.optRichiedente();
         Account optB = scenario.optRichiedente();
-        long misura = scenario.misura();
-        var trimestre = ScenarioAccessi.TRIMESTRE;
-        conteggi.registraConteggiOpt(optA.identita(), trimestre,
-                List.of(new VoceMisura(misura, VOCE_DI_PROVA, 3)));
-        conteggi.registraConteggiOpt(optB.identita(), trimestre,
-                List.of(new VoceMisura(misura, VOCE_DI_PROVA, 7)));
+        UUID schedaA = scenario.conteggiInviati(optA);
+        UUID schedaB = scenario.conteggiInviati(optB);
         IdentitaAutenticata banco = scenario.banco().identita();
 
-        List<ConteggioOpt> vistaA = conteggi.consultaConteggiOpt(banco, optA.id(), trimestre, trimestre);
-        List<ConteggioOpt> vistaB = conteggi.consultaConteggiOpt(banco, optB.id(), trimestre, trimestre);
-        List<ConteggioOpt> vistaTutte = conteggi.consultaConteggiOpt(banco, null, trimestre, trimestre);
-
-        assertEquals(List.of(new ConteggioOpt(optA.id(), new VoceMisura(misura, VOCE_DI_PROVA, 3))), vistaA,
-                "la vista di una OPT contiene solo i suoi conteggi");
-        assertEquals(List.of(new ConteggioOpt(optB.id(), new VoceMisura(misura, VOCE_DI_PROVA, 7))), vistaB,
-                "la vista di una OPT contiene solo i suoi conteggi");
-        assertEquals(Set.of(new ConteggioOpt(optA.id(), new VoceMisura(misura, VOCE_DI_PROVA, 3)),
-                        new ConteggioOpt(optB.id(), new VoceMisura(misura, VOCE_DI_PROVA, 7))),
-                vistaTutte.stream().filter(c -> Set.of(optA.id(), optB.id()).contains(c.optId()))
-                        .collect(Collectors.toSet()),
-                "la vista complessiva contiene entrambe le OPT con i rispettivi valori");
+        assertThat(scenario.consultazioneSchede().scheda(banco, schedaA).sintesi().autoreId()).isEqualTo(optA.id());
+        assertThat(scenario.consultazioneSchede().scheda(banco, schedaB).sintesi().autoreId()).isEqualTo(optB.id());
+        var totali = scenario.riepilogoTrimestri().riepilogo(banco, ScenarioAccessi.TRIMESTRE).totali()
+                .perTipo().get(TipoScheda.OPT);
+        assertThat(totali.schede()).as("il quadro conta le schede di entrambe le OPT").isGreaterThanOrEqualTo(2);
+        assertThat(totali.di(Voce.DONNE)).as("il quadro somma i valori di entrambe le OPT")
+                .isGreaterThanOrEqualTo(2L * ScenarioAccessi.datiSchedaOpt().attivita().destinatari().donne());
     }
 
     /** Ruoli diversi dal Banco, inclusi gli operatori interni. */

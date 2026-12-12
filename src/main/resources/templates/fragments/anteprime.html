@@ -6,147 +6,103 @@
      th:hidden="${sbloccoImpostazioni != null and !sbloccoImpostazioni.sbloccate}">
     <div class="tab-list" role="tablist" aria-label="Impostazioni">
         <span class="tab-gruppo" role="presentation">Rendicontazione</span>
-        <button type="button" role="tab" id="impostazioni-tab-categorie" aria-controls="impostazioni-categorie" aria-selected="true" tabindex="0">Categorie</button>
-        <button type="button" role="tab" id="impostazioni-tab-rettifiche" aria-controls="impostazioni-rettifiche" aria-selected="false" tabindex="-1">Rettifiche</button>
+        <button type="button" role="tab" id="impostazioni-tab-rettifiche" aria-controls="impostazioni-rettifiche" aria-selected="true" tabindex="0">Rettifiche</button>
+        <span class="tab-gruppo" role="presentation">Comunicazioni</span>
+        <button type="button" role="tab" id="impostazioni-tab-lettura" aria-controls="impostazioni-lettura" aria-selected="false" tabindex="-1">Conferma di lettura</button>
         <span class="tab-gruppo" role="presentation">Sicurezza</span>
         <button type="button" role="tab" id="impostazioni-tab-privacy" aria-controls="impostazioni-privacy" aria-selected="false" tabindex="-1">Privacy dei dati</button>
         <button type="button" role="tab" id="impostazioni-tab-registro" aria-controls="impostazioni-registro" aria-selected="false" tabindex="-1">Registro delle operazioni</button>
         <button type="button" role="tab" id="impostazioni-tab-sicurezza" aria-controls="impostazioni-sicurezza" aria-selected="false" tabindex="-1">Accesso all’account</button>
     </div>
-    <th:block th:if="${sbloccoImpostazioni != null}"><div th:replace="~{fragments/sblocco-impostazioni :: sbloccate(${sbloccoImpostazioni})}"></div></th:block>
-    <section id="impostazioni-categorie" class="impostazioni-categorie" role="tabpanel" aria-labelledby="impostazioni-tab-categorie" tabindex="0">
-        <header class="impostazioni-intro">
-            <h2>Categorie di rendicontazione</h2>
-            <p>Per ogni trimestre stabilisci quali categorie compilano le OPT nei conteggi e gli operatori nelle schede. Dopo la pubblicazione le categorie di quel trimestre non cambiano più.</p>
-        </header>
-        <div class="categorie-filtri">
-            <label class="campo">Rendicontazione
-                <select class="form-control" id="tracciato-configurazione-categorie">
-                    <option value="TM-OPT-01">Conteggi OPT</option>
-                    <option value="TM-OP-01">Schede Operatori</option>
-                </select>
-            </label>
-            <label class="campo campo-anno">Anno<input class="form-control" id="anno-configurazione-categorie" type="number" min="2000" max="2100" inputmode="numeric"></label>
-        </div>
-        <p id="categorie-esito" class="picus-esito" role="status"></p>
-        <ol id="categorie-trimestri" class="trimestri-categorie" aria-label="Trimestri dell’anno"></ol>
-        <section class="periodo-categorie" id="categorie-periodo" aria-labelledby="categorie-periodo-titolo" hidden>
-            <header class="periodo-categorie-testa">
-                <h3 id="categorie-periodo-titolo" tabindex="-1">Periodo selezionato</h3>
-                <div class="picus-actions" id="categorie-azioni">
-                    <button class="btn btn-primary" type="button" id="riusa-categorie">Riusa categorie</button>
-                    <button class="btn btn-secondary" type="button" id="modifica-categorie">Modifica categorie</button>
-                </div>
-            </header>
-            <div id="categorie-versione-assegnata"></div>
-            <form id="bozza-tm-opt" class="picus-form form-layout editor-categorie" hidden>
-                <label class="campo">Nome della versione<input class="form-control" name="descrizioneVersione" type="text" maxlength="255" required>
-                    <span class="campo-aiuto">Serve a riconoscerla tra le versioni salvate, per esempio «Categorie 2027».</span></label>
-                <p id="origine-bozza-tracciato" class="picus-meta" hidden></p>
-                <ol id="voci-bozza-tm-opt" class="voci-categorie" aria-label="Categorie della bozza"></ol>
-                <button class="btn btn-secondary aggiungi-categoria" type="button" id="aggiungi-voce-bozza-opt"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#plus"></use></svg>Aggiungi categoria</button>
-                <div class="form-submit">
-                    <button class="btn btn-primary" type="submit" id="salva-bozza-opt-btn">Salva bozza e continua</button>
-                    <button class="btn btn-secondary" type="button" id="annulla-modifica-bozza-opt">Annulla</button>
-                    <p class="picus-esito" id="bozza-tm-opt-esito" role="status"></p>
-                </div>
-            </form>
-            <form id="pubblica-tm-opt" class="picus-form form-layout" hidden>
-                <label class="campo">Versione da usare<select class="form-control" name="versioneId" required></select>
-                    <span class="campo-aiuto">Prima di pubblicare vedrai cosa cambia rispetto al trimestre precedente.</span></label>
-                <div class="form-submit">
-                    <button class="btn btn-primary" type="submit">Controlla pubblicazione</button>
-                    <button class="btn btn-secondary" type="button" id="annulla-pubblicazione-categorie">Indietro</button>
-                    <p class="picus-esito" id="pubblica-tm-opt-esito" role="status"></p>
-                </div>
-            </form>
-        </section>
-        <details id="categorie-archivio" class="archivio-categorie" hidden>
-            <summary><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#history"></use></svg>Versioni e bozze salvate</summary>
-            <div class="picus-list" id="versioni-tm-opt-lista" aria-live="polite"></div>
-        </details>
-        <button type="button" class="btn btn-secondary btn-sm" id="aggiorna-versioni-tm-opt" hidden>Riprova il caricamento</button>
-    </section>
-    <section id="impostazioni-rettifiche" class="impostazioni-rettifiche" role="tabpanel" aria-labelledby="impostazioni-tab-rettifiche" tabindex="0" hidden>
+    <!--/* Rettifiche: una riga a interruttore per regola; la scadenza si sceglie sotto, solo per le regole aperte. */-->
+    <section id="impostazioni-rettifiche" class="impostazioni-vista" role="tabpanel" aria-labelledby="impostazioni-tab-rettifiche" tabindex="0">
         <header class="impostazioni-intro">
             <h2>Rettifiche</h2>
-            <p>Decidi se OPT e operatori possono correggere i dati che hanno già inviato e, se serve, fino a quando. Le due regole sono indipendenti e all’inizio sono chiuse.</p>
+            <p>Decidi se OPT e operatori possono correggere le schede che hanno già inviato e fino a quando.</p>
         </header>
-        <section class="rettifiche-blocco" aria-labelledby="sezione-correzioni-opt">
-            <h3 id="sezione-correzioni-opt">Conteggi delle OPT</h3>
-            <p class="picus-meta">Le OPT correggono i conteggi di un trimestre dalla consultazione degli invii registrati.</p>
-            <div class="stato-rettifiche" id="riquadro-correzioni-opt" data-stato="">
-                <span class="stato-rettifiche-segno" aria-hidden="true"><svg class="icon"><use href="/img/icons.svg#clock"></use></svg></span>
-                <div class="stato-rettifiche-testo">
-                    <strong id="titolo-correzioni-opt">Regole sulle rettifiche</strong>
-                    <p id="stato-correzioni-opt" role="status"></p>
+        <div class="impostazioni-righe">
+            <div class="riga-impostazione">
+                <div class="riga-impostazione-testo">
+                    <h3 id="titolo-correzioni-opt">Schede delle OPT</h3>
+                    <p id="spiega-correzioni-opt">Le OPT correggono dal monitoraggio la scheda di un trimestre già inviata.</p>
+                    <p class="stato-impostazione" id="stato-correzioni-opt"></p>
                 </div>
-                <div class="picus-actions">
-                    <button type="button" class="btn btn-primary" id="modifica-regole-correzioni-opt" aria-controls="config-correzioni-opt" aria-expanded="false" disabled>Modifica regole</button>
-                    <button type="button" class="btn btn-secondary" id="riprova-regole-correzioni-opt" hidden>Riprova il caricamento</button>
-                </div>
+                <button class="leva" type="button" role="switch" id="leva-correzioni-opt" aria-checked="false" disabled
+                        aria-labelledby="titolo-correzioni-opt" aria-describedby="spiega-correzioni-opt stato-correzioni-opt"></button>
+                <button class="btn btn-secondary btn-sm" type="button" id="riprova-regole-correzioni-opt" hidden>Riprova</button>
             </div>
-            <form id="config-correzioni-opt" class="picus-form form-layout regole-rettifiche" hidden>
-                <fieldset><legend class="sr-only">Regole sulle rettifiche dei conteggi</legend>
-                    <label class="scelta-rettifiche"><input name="correzioniAbilitate" type="checkbox">
-                        <span><strong>Consenti alle OPT di correggere i conteggi già inviati</strong>
-                        <span class="campo-aiuto">Se la togli, i conteggi già inviati restano come sono.</span></span></label>
-                    <label class="campo">Scadenza (facoltativa)<input class="form-control" name="scadenzaCorrezioni" type="datetime-local">
-                        <span class="campo-aiuto">Ora di Roma. Lasciala vuota per non fissare una scadenza.</span></label>
-                </fieldset>
-                <div class="form-submit">
-                    <button class="btn btn-primary" type="submit">Salva regole</button>
-                    <button class="btn btn-secondary" type="button" id="ricarica-regole-correzioni-opt" hidden>Ricarica le regole</button>
-                    <button class="btn btn-secondary" type="button" id="annulla-regole-correzioni-opt">Annulla</button>
+            <div class="riga-impostazione">
+                <div class="riga-impostazione-testo">
+                    <h3 id="titolo-correzioni-schede">Schede degli operatori</h3>
+                    <p id="spiega-correzioni-schede">Gli operatori correggono dal monitoraggio la propria scheda di un trimestre già inviata.</p>
+                    <p class="stato-impostazione" id="stato-correzioni-schede"></p>
                 </div>
-            </form>
-            <p class="picus-esito esito-rettifiche" id="config-correzioni-esito" role="status"></p>
-        </section>
-        <section class="rettifiche-blocco" aria-labelledby="sezione-correzioni-schede">
-            <h3 id="sezione-correzioni-schede">Schede degli operatori</h3>
-            <p class="picus-meta">Gli operatori rettificano la propria scheda dal dettaglio delle schede inviate. Il riepilogo usa solo i valori in vigore.</p>
-            <div class="stato-rettifiche" id="riquadro-correzioni-schede" data-stato="">
-                <span class="stato-rettifiche-segno" aria-hidden="true"><svg class="icon"><use href="/img/icons.svg#clock"></use></svg></span>
-                <div class="stato-rettifiche-testo">
-                    <strong id="titolo-correzioni-schede">Regole sulle rettifiche</strong>
-                    <p id="stato-correzioni-schede" role="status"></p>
-                </div>
-                <div class="picus-actions">
-                    <button type="button" class="btn btn-primary" id="modifica-regole-correzioni-schede" aria-controls="config-correzioni-schede" aria-expanded="false" disabled>Modifica regole</button>
-                    <button type="button" class="btn btn-secondary" id="riprova-regole-correzioni-schede" hidden>Riprova il caricamento</button>
-                </div>
+                <button class="leva" type="button" role="switch" id="leva-correzioni-schede" aria-checked="false" disabled
+                        aria-labelledby="titolo-correzioni-schede" aria-describedby="spiega-correzioni-schede stato-correzioni-schede"></button>
+                <button class="btn btn-secondary btn-sm" type="button" id="riprova-regole-correzioni-schede" hidden>Riprova</button>
             </div>
-            <form id="config-correzioni-schede" class="picus-form form-layout regole-rettifiche" hidden>
-                <fieldset><legend class="sr-only">Regole sulle rettifiche delle schede</legend>
-                    <label class="scelta-rettifiche"><input name="correzioniAbilitate" type="checkbox">
-                        <span><strong>Consenti agli operatori di rettificare le schede già inviate</strong>
-                        <span class="campo-aiuto">Se la togli, le schede già inviate e quelle già rettificate restano come sono.</span></span></label>
-                    <label class="campo">Scadenza (facoltativa)<input class="form-control" name="scadenzaCorrezioni" type="datetime-local">
-                        <span class="campo-aiuto">Ora di Roma. Lasciala vuota per non fissare una scadenza.</span></label>
-                </fieldset>
-                <div class="form-submit">
-                    <button class="btn btn-primary" type="submit">Salva regole</button>
-                    <button class="btn btn-secondary" type="button" id="ricarica-regole-correzioni-schede" hidden>Ricarica le regole</button>
-                    <button class="btn btn-secondary" type="button" id="annulla-regole-correzioni-schede">Annulla</button>
-                </div>
-            </form>
-            <p class="picus-esito esito-rettifiche" id="config-correzioni-schede-esito" role="status"></p>
-        </section>
+        </div>
+        <form class="scadenza-rettifiche" id="scadenza-correzioni-opt" novalidate hidden>
+            <label class="campo" for="data-correzioni-opt">Schede delle OPT: aperte fino al</label>
+            <div class="campo-con-azione">
+                <input class="form-control" id="data-correzioni-opt" name="scadenza" type="date" aria-describedby="aiuto-correzioni-opt">
+                <button class="btn btn-primary" type="submit">Salva</button>
+            </div>
+            <p class="campo-aiuto" id="aiuto-correzioni-opt">Lasciala vuota per non fissare una scadenza. Il giorno scelto è compreso.</p>
+        </form>
+        <p class="picus-esito" id="config-correzioni-esito" role="status"></p>
+        <form class="scadenza-rettifiche" id="scadenza-correzioni-schede" novalidate hidden>
+            <label class="campo" for="data-correzioni-schede">Schede degli operatori: aperte fino al</label>
+            <div class="campo-con-azione">
+                <input class="form-control" id="data-correzioni-schede" name="scadenza" type="date" aria-describedby="aiuto-correzioni-schede">
+                <button class="btn btn-primary" type="submit">Salva</button>
+            </div>
+            <p class="campo-aiuto" id="aiuto-correzioni-schede">Lasciala vuota per non fissare una scadenza. Il giorno scelto è compreso.</p>
+        </form>
+        <p class="picus-esito" id="config-correzioni-schede-esito" role="status"></p>
     </section>
-    <section id="impostazioni-privacy" role="tabpanel" aria-labelledby="impostazioni-tab-privacy" tabindex="0" hidden>
+    <!--/* Conferma di lettura: appena chi riceve la comunicazione la apre (accesa, predefinita) o con il pulsante (spenta). */-->
+    <section id="impostazioni-lettura" class="impostazioni-vista" role="tabpanel" aria-labelledby="impostazioni-tab-lettura" tabindex="0" hidden>
+        <header class="impostazioni-intro">
+            <h2>Conferma di lettura</h2>
+            <p>Decidi come OPT e operatori confermano di aver letto le comunicazioni e i promemoria del Banco.</p>
+        </header>
+        <div class="impostazioni-righe">
+            <div class="riga-impostazione">
+                <div class="riga-impostazione-testo">
+                    <h3 id="titolo-lettura">Conferma all’apertura</h3>
+                    <p id="spiega-lettura">Accesa, come per impostazione, la lettura si conferma appena chi la riceve apre la comunicazione. Spenta, serve il pulsante «Confermo la lettura». Vale anche per le comunicazioni già inviate, alla prossima apertura; le conferme già date non cambiano.</p>
+                    <p class="stato-impostazione" id="stato-lettura"></p>
+                </div>
+                <button class="leva" type="button" role="switch" id="leva-lettura" aria-checked="false" disabled
+                        aria-labelledby="titolo-lettura" aria-describedby="spiega-lettura stato-lettura"></button>
+                <button class="btn btn-secondary btn-sm" type="button" id="riprova-lettura" hidden>Riprova</button>
+            </div>
+        </div>
+        <p class="picus-esito" id="lettura-esito" role="status"></p>
+    </section>
+    <section id="impostazioni-privacy" class="impostazioni-vista" role="tabpanel" aria-labelledby="impostazioni-tab-privacy" tabindex="0" hidden>
         <header class="impostazioni-intro">
             <h2>Privacy dei dati</h2>
-            <p>Con l’oscuramento attivo, prima di salvare la descrizione di una richiesta PICUS sostituisce nomi, indirizzi, recapiti e codici con segnaposto come «Persona 1». Vale per le richieste inviate da quel momento.</p>
+            <p>Prima di salvare la descrizione di una richiesta, il motivo di un annullamento o le preferenze di una proposta di appuntamento, PICUS sostituisce nomi, indirizzi, recapiti e codici con segnaposto.</p>
         </header>
-        <div class="stato-rettifiche" id="riquadro-privacy" data-stato="">
-            <span class="stato-rettifiche-segno" aria-hidden="true"><svg class="icon"><use href="/img/icons.svg#shield"></use></svg></span>
-            <div class="stato-rettifiche-testo">
-                <strong id="titolo-privacy">Oscuramento dei dati personali</strong>
-                <p id="stato-privacy" role="status"></p>
+        <div class="impostazioni-righe">
+            <div class="riga-impostazione">
+                <div class="riga-impostazione-testo">
+                    <h3 id="titolo-privacy">Oscuramento dei dati personali</h3>
+                    <p id="spiega-privacy">Vale per i testi salvati da quando lo attivi.</p>
+                    <p class="stato-impostazione" id="stato-privacy"></p>
+                </div>
+                <button class="leva" type="button" role="switch" id="leva-privacy" aria-checked="false" disabled
+                        aria-labelledby="titolo-privacy" aria-describedby="spiega-privacy stato-privacy"></button>
+                <button class="btn btn-secondary btn-sm" type="button" id="riprova-privacy" hidden>Riprova</button>
             </div>
-            <div class="picus-actions">
-                <button type="button" class="btn btn-primary" id="cambia-privacy" hidden>Attiva l’oscuramento</button>
-                <button type="button" class="btn btn-secondary" id="riprova-privacy" hidden>Riprova il caricamento</button>
+            <div class="riga-impostazione" id="riga-servizio-privacy" hidden>
+                <div class="riga-impostazione-testo">
+                    <h3 id="titolo-servizio-privacy">Stato del servizio</h3>
+                    <p id="spiega-servizio-privacy"></p>
+                </div>
+                <p class="stato-impostazione" id="stato-servizio-privacy"></p>
             </div>
         </div>
         <p class="picus-esito" id="privacy-esito" role="status"></p>
@@ -157,7 +113,6 @@
                 <h2>Registro delle operazioni</h2>
                 <p>Chi ha fatto cosa, quando, da quale indirizzo e con quale esito, dalla più recente. Nessuno può modificare le voci: si eliminano da sole dopo <span id="registro-conservazione">6 mesi</span>.</p>
             </div>
-            <button type="button" class="btn btn-secondary btn-sm" id="registro-aggiorna"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#refresh"></use></svg>Aggiorna</button>
         </header>
         <form id="registro-filtri" class="list-tools registro-filtri" role="search" aria-label="Filtri del registro" novalidate>
             <div class="list-filters">
@@ -201,78 +156,75 @@
     </section>
     <section id="impostazioni-sicurezza" role="tabpanel" aria-labelledby="impostazioni-tab-sicurezza" tabindex="0" hidden>
         <header class="vista-testata"><h2>Accesso all’account</h2></header>
-        <th:block th:replace="~{fragments/passkey :: passkeyAccount}"></th:block>
+        <th:block th:replace="~{fragments/passkey :: passkeyAccount(true)}"></th:block>
     </section>
 </div>
 
-<div th:fragment="profiloOpt(utente, profilo, comune)" class="workspace-tabs" data-tabs>
-    <div class="tab-list" role="tablist" aria-label="Profilo">
-        <span class="tab-gruppo" role="presentation">Organizzazione</span>
-        <button type="button" role="tab" id="profilo-tab-dati" aria-controls="profilo-dati" aria-selected="true" tabindex="0">Dati e sede</button>
-        <button type="button" role="tab" id="profilo-tab-referente" aria-controls="profilo-referente" aria-selected="false" tabindex="-1">Referente</button>
-        <span class="tab-gruppo" role="presentation">Sicurezza</span>
-        <button type="button" role="tab" id="profilo-tab-sicurezza" aria-controls="profilo-sicurezza" aria-selected="false" tabindex="-1">Accesso all’account</button>
-    </div>
-    <section id="profilo-dati" role="tabpanel" aria-labelledby="profilo-tab-dati" tabindex="0">
-        <!-- La foto è il segno dell'organizzazione: si cambia toccandola, accanto al nome, come sulla mappa del Banco. -->
-        <form id="modulo-foto-opt" class="profilo-copertina" novalidate th:if="${utente != null}"
-              th:with="urlFoto=${testataAccount?.urlFoto}" th:data-opt-id="${utente.id}">
-            <label class="profilo-foto-anteprima" th:if="${profilo != null}" title="Cambia foto profilo">
-                <img data-foto-account alt="Foto profilo attuale" width="96" height="96"
-                     th:src="${urlFoto != null} ? @{${urlFoto}} : _" th:hidden="${urlFoto == null}">
-                <svg class="icon profilo-foto-vuota" aria-hidden="true"><use href="/img/icons.svg#people"></use></svg>
-                <span class="profilo-foto-modifica" aria-hidden="true"><svg class="icon"><use href="/img/icons.svg#camera"></use></svg></span>
-                <input class="sr-only" id="foto-opt-file" type="file" name="foto" accept="image/png,image/jpeg" aria-label="Cambia foto profilo">
+<div th:fragment="profiloOpt(utente, profilo, comune)" class="profilo-pagina">
+    <!--/* La foto è l'icona dell'organizzazione sulla mappa del Banco: si cambia appena scelta, fuori dal modulo. */-->
+    <form id="modulo-foto-opt" class="profilo-foto" novalidate th:if="${utente != null and profilo != null}"
+          th:with="urlFoto=${testataAccount?.urlFoto}" th:data-opt-id="${utente.id}">
+        <label class="profilo-foto-anteprima" title="Cambia foto profilo">
+            <img data-foto-account alt="Foto profilo attuale" width="64" height="64"
+                 th:src="${urlFoto != null} ? @{${urlFoto}} : _" th:hidden="${urlFoto == null}">
+            <svg class="icon profilo-foto-vuota" aria-hidden="true"><use href="/img/icons.svg#building"></use></svg>
+            <input class="sr-only" id="foto-opt-file" type="file" name="foto" accept="image/png,image/jpeg" aria-label="Cambia foto profilo">
+        </label>
+        <div class="profilo-foto-testi">
+            <strong>Foto sulla mappa</strong>
+            <span class="picus-meta">PNG o JPEG fino a 2 MB.</span>
+        </div>
+        <div class="profilo-foto-azioni">
+            <label class="btn btn-secondary btn-sm" for="foto-opt-file">Cambia foto</label>
+            <button class="btn btn-ghost btn-sm" type="button" data-rimuovi-foto th:hidden="${urlFoto == null}">Rimuovi</button>
+        </div>
+        <p class="picus-esito" role="status" aria-live="polite"></p>
+    </form>
+    <form id="modulo-profilo-opt" class="modulo-profilo" novalidate th:if="${profilo != null}"
+          th:with="referente=${profilo.referente}">
+        <fieldset class="gruppo-campi">
+            <legend>Dati e sede</legend>
+            <label class="campo campo-esteso">Denominazione
+                <input class="form-control" type="text" readonly th:value="${utente.nomeVisualizzato}">
+                <span class="campo-aiuto">La cambia il Banco.</span>
             </label>
-            <span class="profilo-segno" th:if="${profilo == null}"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#building"></use></svg></span>
-            <div class="profilo-copertina-testi">
-                <h2 th:text="${utente.nomeVisualizzato}"></h2>
-                <p>Organizzazione partner<th:block th:if="${profilo != null}"> · <span th:text="${profilo.codiceStruttura}"></span></th:block></p>
-                <th:block th:if="${profilo != null}">
-                    <div class="profilo-foto-azioni">
-                        <label class="btn btn-secondary btn-sm" for="foto-opt-file"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#camera"></use></svg><span>Cambia foto</span></label>
-                        <button class="btn btn-ghost btn-sm" type="button" data-rimuovi-foto th:hidden="${urlFoto == null}">Rimuovi foto</button>
+            <div class="campo campo-esteso">
+                <label for="profilo-indirizzo">Indirizzo della sede</label>
+                <div class="con-suggerimenti">
+                    <input class="form-control" id="profilo-indirizzo" type="text" name="indirizzo" maxlength="160"
+                           autocomplete="off" spellcheck="false" role="combobox" aria-autocomplete="list"
+                           aria-expanded="false" aria-controls="profilo-indirizzi" aria-describedby="profilo-indirizzo-aiuto"
+                           placeholder="Per esempio: Via Roma 12" th:value="${profilo.sede}">
+                    <div class="suggerimenti" data-suggerimenti hidden>
+                        <ul role="listbox" id="profilo-indirizzi" aria-label="Indirizzi trovati"></ul>
+                        <small>Indirizzi da OpenStreetMap</small>
                     </div>
-                    <p class="profilo-foto-nota">La foto è la tua icona sulla mappa del Banco. PNG o JPEG fino a 2 MB, ritagliata al centro.</p>
-                    <p class="picus-esito" role="status" aria-live="polite"></p>
-                </th:block>
+                </div>
+                <span class="campo-aiuto" id="profilo-indirizzo-aiuto">Scrivi la via e scegli dall’elenco: la sede finisce nel punto giusto della mappa.</span>
             </div>
-        </form>
-        <div class="impostazione" th:if="${profilo != null}">
-            <div class="impostazione-testo"><h3>Dati dell’organizzazione</h3><p>Li gestisce il Banco: per correggerli contattalo.</p></div>
-            <dl class="profilo-dati">
-                <div><dt>Codice struttura</dt><dd th:text="${profilo.codiceStruttura}"></dd></div>
-                <div th:if="${profilo.codiceFiscale != null}"><dt>Codice fiscale</dt><dd th:text="${profilo.codiceFiscale}"></dd></div>
-                <div><dt>Email di accesso</dt><dd th:text="${profilo.email}"></dd></div>
-                <div th:if="${comune != null}"><dt>Comune</dt><dd th:text="${comune}"></dd></div>
-            </dl>
+            <label class="campo campo-esteso">Comune
+                <input class="form-control" type="text" readonly th:value="${comune}">
+            </label>
+        </fieldset>
+        <fieldset class="gruppo-campi">
+            <legend>Referente</legend>
+            <label class="campo">Nome
+                <input class="form-control" type="text" name="nome" maxlength="80" autocomplete="given-name" th:value="${referente?.nome}">
+            </label>
+            <label class="campo">Cognome
+                <input class="form-control" type="text" name="cognome" maxlength="80" autocomplete="family-name" th:value="${referente?.cognome}">
+            </label>
+            <label class="campo">Telefono
+                <input class="form-control" type="tel" name="telefono" maxlength="21" autocomplete="tel" th:value="${referente?.telefono}">
+            </label>
+        </fieldset>
+        <div class="form-submit">
+            <button class="btn btn-primary" type="submit">Salva il profilo</button>
+            <p class="picus-esito" role="status" aria-live="polite"
+               th:text="${profilo.sede == null ? 'Scegli l’indirizzo della sede: finché manca, il Banco non ti vede sulla mappa.' : ''}"></p>
         </div>
-        <div class="impostazione" th:if="${comune != null}">
-            <div class="impostazione-testo"><h3>Sede</h3><p>Il Banco vede la tua organizzazione sulla mappa degli erogatori, in questo punto. Per trovarlo PICUS invia via, numero civico e comune al servizio di OpenStreetMap Nominatim.</p></div>
-            <form id="modulo-sede-opt" class="modulo-campi modulo-campi-uno" novalidate>
-                <label class="campo">Via e numero civico<input class="form-control" type="text" name="indirizzo"
-                       minlength="5" maxlength="160" autocomplete="address-line1" placeholder="Per esempio: Via Roma 12" required></label>
-                <div><button class="btn btn-primary" type="submit">Salva sede</button></div>
-                <p class="picus-esito" role="status" aria-live="polite"></p>
-            </form>
-        </div>
-    </section>
-    <section id="profilo-referente" role="tabpanel" aria-labelledby="profilo-tab-referente" tabindex="0" hidden>
-        <header class="vista-testata"><h2>Referente</h2></header>
-        <div class="impostazione" th:if="${profilo != null}" th:with="referente=${profilo.referente}">
-            <div class="impostazione-testo"><h3>Persona di riferimento</h3><p>Chi il Banco può contattare per la tua organizzazione. Cambiarla non tocca l’email di accesso né le richieste.</p></div>
-            <form id="modulo-referente-opt" class="modulo-campi" novalidate>
-                <label class="campo">Nome<input class="form-control" type="text" name="nome" maxlength="80" autocomplete="given-name" required th:value="${referente?.nome}"></label>
-                <label class="campo">Cognome<input class="form-control" type="text" name="cognome" maxlength="80" autocomplete="family-name" required th:value="${referente?.cognome}"></label>
-                <div class="campo-esteso"><button class="btn btn-primary" type="submit">Salva referente</button></div>
-                <p class="picus-esito campo-esteso" role="status" aria-live="polite" th:text="${referente == null ? 'Non hai ancora indicato il referente: il Banco non sa chi contattare.' : ''}"></p>
-            </form>
-        </div>
-    </section>
-    <section id="profilo-sicurezza" role="tabpanel" aria-labelledby="profilo-tab-sicurezza" tabindex="0" hidden>
-        <header class="vista-testata"><h2>Accesso all’account</h2></header>
-        <th:block th:replace="~{fragments/passkey :: passkeyAccount}"></th:block>
-    </section>
+    </form>
+    <th:block th:replace="~{fragments/passkey :: passkeyAccount(false)}"></th:block>
 </div>
 
 </body>

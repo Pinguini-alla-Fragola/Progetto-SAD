@@ -18,10 +18,10 @@ const NON_USATA = 'La passkey non è stata usata. Riprova, oppure sblocca con la
 export const offrePasskey = stato => stato?.passkey === true && passkeySupportate();
 
 /**
- * Conferma l'identità con una passkey dell'account e sblocca le impostazioni.
+ * Conferma l'identità con una passkey dell'account e sblocca le impostazioni per questa apertura.
  *
  * @param {CredentialsContainer} [credenziali] accesso alle credenziali del browser
- * @returns {Promise<object>} stato dello sblocco scritto dal server
+ * @returns {Promise<{chiave: string}>} chiave dell'apertura data dal server
  */
 export async function sbloccaConPasskey(credenziali = globalThis.navigator?.credentials) {
     const { publicKey } = await api(`${URL_PASSKEY}/opzioni`, { method: 'POST' });

@@ -1,5 +1,6 @@
 package it.unina.picus.richieste.interno.dominio;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
@@ -29,4 +30,15 @@ public interface ProposteRepository {
      * @param accettata proposta con istante e autore dell'assenso
      */
     void registraAssenso(PropostaAppuntamento accettata);
+
+    /**
+     * Legge le proposte correnti delle richieste In programmazione assegnate all'erogatore, con la data proposta nel
+     * periodo, in ordine di data e ora.
+     *
+     * @param erogatoreId erogatore assegnato
+     * @param dal primo istante compreso
+     * @param al istante escluso, successivo a {@code dal}
+     * @return una proposta per richiesta, la corrente
+     */
+    List<PropostaAppuntamento> correntiDellErogatore(UUID erogatoreId, Instant dal, Instant al);
 }

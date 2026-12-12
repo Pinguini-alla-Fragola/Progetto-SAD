@@ -30,54 +30,65 @@
     <h2 id="banco-richieste-titolo">Coordinare una richiesta</h2>
     <p>
         Le richieste delle OPT arrivano in <a href="/banco/dashboard#richieste">«Richieste» › «Coda»</a>, in ordine
-        di arrivo. Il numero accanto alla voce «Richieste» conta quelle nuove. Una richiesta passa per quattro stati:
+        di arrivo. Il numero accanto alla voce «Richieste» conta quelle arrivate dopo l’ultima volta che hai aperto la
+        Coda, e si azzera quando la apri. Una richiesta passa per quattro stati:
         Creata, Presa in carico, In programmazione e Confermata.
     </p>
     <ol class="manuale-passi">
-        <li><strong>Prendi in carico.</strong> Apri la richiesta dalla coda e scegli «Prendi in carico», poi
-            «Conferma presa in carico». Consultarla soltanto la lascia in coda.</li>
+        <li><strong>Prendi in carico.</strong> Apri la richiesta dalla coda: mappa ed «Erogatori compatibili» si
+            vedono già, in sola lettura. Scegli «Prendi in carico» e confermalo nel dialog. Consultarla
+            soltanto la lascia in coda.</li>
         <li><strong>Scegli un erogatore.</strong> «Erogatori compatibili» elenca OPT e operatori che offrono la
             misura: prima nel comune della richiesta, poi nei comuni vicini e infine a distanza, se la misura lo
-            consente. La mappa mostra gli stessi erogatori; puoi filtrare l’elenco per comune.</li>
-        <li><strong>Chiedi la disponibilità.</strong> Scegli «Chiedi disponibilità» su un erogatore. Si contatta un
-            erogatore per volta: la pagina mostra da quanto tempo il contatto aspetta una risposta. Con «Ritira
-            contatto» lo chiudi e l’erogatore riceve un avviso.</li>
-        <li><strong>Assegna.</strong> Quando l’erogatore risponde «Disponibile», scegli «Assegna richiesta». La
+            consente. La mappa mostra gli stessi erogatori; puoi filtrare l’elenco per comune. Un operatore che
+            lavora in più comuni vicini compare una volta nell’elenco, con «Lavora anche a …», e sulla mappa in
+            ognuno dei suoi comuni.</li>
+        <li><strong>Chiedi la disponibilità.</strong> Scegli «Chiedi» sulla riga di un erogatore. Si contatta un
+            erogatore per volta: la riga mostra da quanto tempo il contatto aspetta una risposta. Con «Ritira» lo
+            chiudi e l’erogatore riceve un avviso; dopo una risposta puoi scegliere «Chiedi di nuovo».</li>
+        <li><strong>Assegna.</strong> Quando l’erogatore risponde «Disponibile», scegli «Assegna» sulla sua riga. La
             richiesta passa In programmazione. Se risponde che non è disponibile, contatta un altro erogatore.</li>
-        <li><strong>Proponi l’appuntamento.</strong> Nel dettaglio, in «Proposte di appuntamento», scegli «Proponi
-            un appuntamento»: data e ora, il luogo se l’incontro è in presenza e, se servono, preferenze
+        <li><strong>Proponi l’appuntamento.</strong> In alto ritrovi bisogno, erogatore e contatti. A sinistra compila
+            «Proponi data e luogo»: data e ora, il luogo se l’incontro è in presenza e, se servono, preferenze
             organizzative senza dati delle persone assistite. La modalità segue l’assegnazione. Scegli «Invia la
-            proposta»: l’erogatore riceve una notifica e dà l’assenso oppure propone un’alternativa, che prende il
-            posto della tua. Puoi fare lo stesso con le sue. L’assenso non fissa ancora l’appuntamento.</li>
-        <li><strong>Registra l’accordo.</strong> Con una proposta accettata scegli «Riporta nell’accordo»: data, ora
-            e luogo passano nel modulo «Registra l’accordo». Puoi anche compilarlo senza proposte. In presenza
-            servono data e ora, luogo, nome, cognome e telefono del referente; a distanza data e ora e link. Se
-            l’erogatore è una OPT con fasce di disponibilità, le vedi accanto al modulo.</li>
-        <li><strong>Conferma.</strong> Controlla l’anteprima e scegli «Conferma accordo». La richiesta diventa
-            Confermata, le proposte si chiudono e OPT richiedente ed erogatore vedono i dettagli. Dopo la conferma
-            l’accordo non si modifica.</li>
+            proposta all’erogatore»: l’erogatore riceve una notifica e dà l’assenso oppure propone un’alternativa, che
+            prende il posto della tua. A destra, in «Proposta da accettare», trovi la sua: «Dai l’assenso» oppure
+            proponi un’altra data. L’assenso non fissa ancora l’appuntamento.</li>
+        <li><strong>Conferma l’appuntamento.</strong> In fondo, «Conferma tu l’appuntamento» fissa l’incontro. Con
+            l’assenso riprende data, ora e luogo della proposta accettata; senza assenso, per esempio se vi siete già
+            accordati al telefono, li scrivi tu. Aggiungi nome, cognome e telefono del referente se l’incontro è in
+            presenza, o il link se è a distanza. Scegli «Conferma l’appuntamento», controlla il riepilogo e conferma.
+            La richiesta diventa Confermata, le proposte si chiudono e OPT richiedente ed erogatore vedono i dettagli.
+            Dopo la conferma l’appuntamento non si modifica.</li>
     </ol>
     <p class="manuale-esempio">
         <strong>Esempio.</strong> La OPT «Associazione Esempio» chiede «Accoglienza e ascolto» per un nucleo di 3
         persone a Napoli. Prendi in carico la richiesta, chiedi la disponibilità a un operatore di Napoli e lo assegni
         quando conferma. Gli proponi un incontro in presenza il 15 dicembre alle 16:30 presso «Sede Esempio»; dopo
-        il suo assenso riporti la proposta nell’accordo, aggiungi il referente e confermi.
+        il suo assenso aggiungi il referente e confermi l’appuntamento.
     </p>
     <p>
-        Se nessuno può erogare la misura, «Rifiuta richiesta» si attiva quando hai valutato tutte le opzioni
-        compatibili, comprese quelle a distanza, e nessun contatto è in attesa. Con «Rifiuta definitivamente» la
-        richiesta si chiude e la OPT vede «Nessun erogatore disponibile».
+        Se nessuno può erogare la misura, scegli «Rifiuta la richiesta» dal menu «Altre azioni» (⋯) in alto: si
+        attiva quando hai valutato tutte le opzioni compatibili, comprese quelle a distanza, e nessun contatto è in
+        attesa. Con «Rifiuta» la richiesta si chiude e la OPT vede «Nessun erogatore disponibile».
     </p>
-    <p>«Storico dei contatti» elenca ogni erogatore contattato per la richiesta, con il suo esito.</p>
+    <p>
+        La riga «Contatti» del riepilogo conta gli erogatori contattati per esito; sceglila, o scegli «Storico dei
+        contatti» dal menu «Altre azioni», per vedere ogni contatto nel pannello laterale, con il suo esito.
+        «Apri lo storico completo» apre la pagina con tutti i dettagli. Dallo stesso menu «Copia l’identificativo»
+        copia il codice della richiesta.
+    </p>
 </section>
 
 <section id="banco-annullare" class="manuale-sezione" aria-labelledby="banco-annullare-titolo">
     <h2 id="banco-annullare-titolo">Annullare una richiesta</h2>
     <p>
-        Nel dettaglio della richiesta apri «Annulla richiesta», scrivi il motivo e scegli «Annulla la richiesta».
+        Nel dettaglio della richiesta scegli «Annulla la richiesta» dal menu «Altre azioni» (⋯), scrivi il motivo e
+        conferma con «Annulla la richiesta».
         Il motivo è facoltativo solo finché la richiesta è Creata. L’annullamento chiude i contatti aperti, conserva
         dati e storico e avvisa OPT richiedente ed erogatore assegnato. Gli annullamenti fatti da OPT ed erogatori
-        compaiono in <a href="/banco/dashboard?vista=avvisi#richieste">«Richieste» › «Avvisi»</a>.
+        compaiono in <a href="/banco/dashboard?vista=avvisi#richieste">«Richieste» › «Avvisi»</a>: il filtro
+        «Con appuntamento perso» mostra quelli che avevano già un appuntamento.
     </p>
 </section>
 
@@ -85,18 +96,20 @@
     <h2 id="banco-archivio-titolo">Archivio degli esiti</h2>
     <p>
         <a href="/banco/dashboard?vista=archivio#richieste">«Richieste» › «Archivio»</a> raccoglie le richieste
-        concluse: confermate, rifiutate e annullate. Ogni riga mostra misura, OPT richiedente, esito e data
+        concluse: confermate, rifiutate e annullate. Ogni riga mostra misura, esito, comune, OPT richiedente e data
         dell’esito, senza descrizioni né dati delle persone assistite; un annullamento arrivato dopo la conferma
-        riporta «Dopo la conferma».
+        riporta «Annullata dopo la conferma».
     </p>
     <p>
-        Cerca per misura o organizzazione, filtra per esito e per data dell’esito con «Dal» e «Al» e scegli l’ordine.
-        Il nome della misura apre il dettaglio; «Torna all’area di lavoro» riporta all’archivio con la stessa
-        ricerca. Cinque anni dopo la revoca di un’organizzazione le richieste che aveva inviato escono dall’archivio
+        Cerca per misura, comune o organizzazione, scegli l’esito con le pillole, che contano le richieste trovate,
+        limita la data dell’esito con «Dal» e «Al» e scegli l’ordine. Una riga apre il pannello «Esito»: com’è finita,
+        dopo quanti giorni e con quanti erogatori contattati, e per le confermate appuntamento e referente.
+        «Successivo» passa alla riga seguente, «Apri la richiesta» apre il dettaglio e «Torna all’area di lavoro»
+        riporta all’archivio con la stessa ricerca. Cinque anni dopo la revoca di un’organizzazione le richieste che aveva inviato escono dall’archivio
         e non tornano neppure se la riattivi; quelle inviate dopo la riattivazione compaiono.
     </p>
     <p class="manuale-esempio">
-        <strong>Esempio.</strong> Per rivedere le richieste rifiutate di novembre scegli l’esito «Rifiutata», «Dal»
+        <strong>Esempio.</strong> Per rivedere le richieste rifiutate di novembre scegli «Rifiutate», «Dal»
         1º novembre e «Al» 30 novembre.
     </p>
 </section>
@@ -106,40 +119,50 @@
     <p>Gli account si gestiscono in <a href="/banco/dashboard#utenze">«Utenze»</a>.</p>
     <h3>Nuova OPT</h3>
     <p>
-        In «Nuova OPT» indica denominazione, codice struttura, codice fiscale, comune ed email, poi scegli «Crea
-        organizzazione». PICUS invia all’email il link di attivazione.
-    </p>
-    <h3>Nuovo operatore</h3>
-    <p>
-        In «Nuovo operatore» indica nome, cognome, codice fiscale, email e telefono, la tipologia (interno o esterno
-        pagato dal Banco), il comune, se può erogare a distanza e le misure che può erogare. Scegli «Crea
-        operatore».
+        In «Nuova OPT», con «Una alla volta», indica denominazione, codice struttura, comune della sede ed email
+        dell’account, poi scegli «Crea l’organizzazione». PICUS invia all’email il link di attivazione.
     </p>
     <h3>Importare più OPT</h3>
     <ol class="manuale-passi">
-        <li>In «Importa CSV» scegli «Scarica il modello» e compilalo: file UTF-8 fino a 1 MB, comune con il codice
-            ISTAT (per esempio 061005 per Aversa).</li>
-        <li>Trascina il file nell’area di caricamento, o sceglilo, e scegli «Importa organizzazioni».</li>
-        <li>Il resoconto riporta l’esito di ogni riga, con il motivo di quelle non importate. Ogni OPT creata
-            riceve il link di attivazione.</li>
+        <li>In «Nuova OPT» scegli «Da file CSV», poi «Scarica il modello CSV» e compilalo: file UTF-8 fino a 1 MB,
+            comune con il codice ISTAT (per esempio 061005 per Aversa).</li>
+        <li>Trascina il file nell’area di caricamento, o sceglilo. PICUS lo controlla senza salvare nulla e ti dice
+            quante righe creerebbero una nuova OPT, quante ne aggiornerebbero una e quante hanno errori.</li>
+        <li>Scegli «Importa organizzazioni». Il resoconto riporta l’esito di ogni riga, con il motivo di quelle non
+            importate. Ogni OPT creata riceve il link di attivazione.</li>
     </ol>
-    <h3>Inviti e revoche</h3>
+    <h3>Nuovo operatore</h3>
     <p>
-        In «Account» cerca per nome, codice, email, comune o referente. «Reinvia invito» spedisce un nuovo link a un
-        account in attesa di attivazione. «Revoca» toglie l’accesso: i dati già registrati restano consultabili.
+        In «Nuovo operatore» indica nome, cognome, codice fiscale (16 lettere o cifre), email e, se vuoi, telefono;
+        poi la tipologia (interno o esterno pagato dal Banco), il comune, se può erogare a distanza e le misure che
+        può erogare. Scegli «Crea l’operatore».
     </p>
-    <h3>Email di accesso e riattivazione</h3>
+    <h3>Dettaglio di un account</h3>
     <p>
-        Apri la scheda di un account dall’elenco. Per un’organizzazione non revocata «Modifica email» cambia l’indirizzo
-        con cui entra: i link di attivazione o di recupero già inviati smettono di valere. Un indirizzo già usato da
-        un altro account, anche revocato, non si può assegnare.
+        In «Account» cerca per nome, codice, email, comune o referente, e filtra per stato con «Attivi», «Da
+        attivare» e «Revocati». Scegli una riga per aprirne il dettaglio accanto all’elenco: vedi chi ha creato
+        l’account e quando, e per un account da attivare quando è partito il link e quando scade. Per
+        un’organizzazione vedi anche il referente con il suo telefono, che l’organizzazione aggiorna dal suo
+        profilo.
     </p>
-    <p>
-        «Riattiva», sulla riga o nella scheda di un account revocato, gli ridà l’accesso con un nuovo login; chi non
-        aveva ancora attivato l’account riceve un nuovo link. Entro cinque anni dalla revoca un’organizzazione ritrova
-        il proprio profilo; dopo, sede, foto e referente ripartono vuoti. La scheda indica fino a quando il profilo è
-        conservato.
-    </p>
+    <ul>
+        <li>«Rinvia il link di attivazione» spedisce un nuovo link a un account da attivare; il precedente smette di
+            funzionare.</li>
+        <li>«Modifica», accanto all’email di accesso di una OPT o di un operatore, cambia l’indirizzo con cui entra:
+            i link di attivazione o di recupero già inviati smettono di valere. Un indirizzo già usato da un altro
+            account, anche revocato, non si può assegnare.</li>
+        <li>«Modifica», accanto a «Denominazione e comune» di una OPT, cambia il nome dell’organizzazione e il
+            comune della sede, che l’organizzazione vede nel profilo ma non può cambiare. Se cambi il comune, la sede
+            indicata dall’organizzazione non vale più: dovrà indicarla di nuovo.</li>
+        <li>«Revoca» toglie l’accesso: i dati già registrati restano consultabili.</li>
+        <li>«Riattiva l’accesso», per un account revocato, gli ridà l’accesso con un nuovo login; chi non aveva
+            ancora attivato l’account riceve un nuovo link. Entro cinque anni dalla revoca un’organizzazione ritrova
+            il proprio profilo; dopo, sede, foto e referente ripartono vuoti. Allo stesso modo un operatore ritrova
+            i comuni di lavoro che aveva indicato solo entro i cinque anni; dopo, riparte dal solo comune scelto dal
+            Banco, e già dalla scadenza quei comuni non compaiono più nel dettaglio né nella ricerca. Il dettaglio
+            indica fino a quando il profilo è conservato.</li>
+    </ul>
+    <p>Ogni azione chiede una conferma prima di partire, tranne il cambio della sola denominazione.</p>
 </section>
 
 <section id="banco-catalogo" class="manuale-sezione" aria-labelledby="banco-catalogo-titolo">
@@ -159,56 +182,84 @@
     <ol class="manuale-passi">
         <li>In <a href="/banco/dashboard#comunicazioni">«Comunicazioni» › «Nuova comunicazione»</a> scrivi
             oggetto (facoltativo) e testo e allega fino a 5 file PDF, PNG, JPEG o di testo.</li>
-        <li>In «Invia a» scegli tutte le OPT, un gruppo di OPT, tutti gli operatori o un gruppo di operatori.</li>
-        <li>Scegli «Invia comunicazione». Ogni destinatario riceve una notifica e un’email di avviso.</li>
+        <li>In «Destinatari» trovi OPT e operatori in un solo elenco: cerca per nome, scegli il comune e filtra
+            per tipo. Spunta chi deve riceverla, o «Seleziona tutti i filtrati» per tutti quelli dei filtri, anche
+            nelle altre pagine. Le scelte restano quando cambi i filtri.</li>
+        <li>Scegli «Invia comunicazione» e conferma: dopo l’invio non si può modificare. Ogni destinatario riceve
+            una notifica e un’email di avviso.</li>
     </ol>
     <p>
-        «Comunicazioni inviate» mostra chi ha confermato la ricezione e l’esito delle email di avviso; un avviso
-        non consegnato si può ripetere. L’email non vale come conferma di ricezione.
+        Apri una comunicazione da «Comunicazioni inviate» per vedere quanti hanno confermato la lettura e chi non
+        l’ha ancora fatto: anche qui puoi cercare per nome e filtrare per comune, tipo e lettura. Il promemoria va a
+        chi non ha ancora letto tra quelli dei filtri, per esempio solo a Caserta, e manda di nuovo la notifica e
+        l’email solo a loro. Se un’email di avviso non parte, la pagina lo dice e puoi inviarla di nuovo. L’email non
+        vale come conferma di lettura.
     </p>
     <h3>Promemoria</h3>
     <p>
         In «Nuovo promemoria» scegli se ricordare le schede degli operatori o i conteggi delle OPT, il trimestre e
-        la scadenza. Per le schede puoi scrivere solo a chi non l’ha ancora inviata. Controlla il messaggio e scegli
-        «Invia promemoria».
+        la scadenza. Le schede vanno agli operatori e i conteggi alle OPT: chi non ha ancora inviato è già scelto,
+        e puoi aggiungere o togliere qualcuno dall’elenco. Controlla il messaggio, scegli «Invia promemoria» e
+        conferma.
     </p>
     <p class="manuale-esempio">
-        <strong>Esempio.</strong> Il 25 marzo invii a «Chi non ha inviato la scheda» il promemoria del 1º trimestre
-        con scadenza 10 aprile.
+        <strong>Esempio.</strong> Il 25 marzo invii il promemoria delle schede del 1º trimestre con scadenza
+        10 aprile: sono già scelti gli operatori che non l’hanno inviata.
     </p>
 </section>
 
 <section id="banco-monitoraggio" class="manuale-sezione" aria-labelledby="banco-monitoraggio-titolo">
     <h2 id="banco-monitoraggio-titolo">Monitoraggio</h2>
     <p>
-        In <a href="/banco/dashboard#rendicontazione">«Monitoraggio»</a> scegli anno e trimestre e poi «Mostra».
-        «Schede ricevute» elenca le schede degli operatori e apre il dettaglio di ognuna; «Totali schede» le somma
-        per categoria. «Conteggi ricevuti» mostra i conteggi delle OPT di un trimestre o di un periodo; «Totali
-        conteggi» li somma per misura e voce. I totali sommano conteggi dichiarati, non persone distinte.
+        In <a href="/banco/dashboard#rendicontazione">«Monitoraggio»</a> scegli l’anno dal menu «Anno» e poi il
+        trimestre: si aprono solo i trimestri già conclusi, e il menu propone gli anni con almeno una scheda. In alto
+        vedi quante schede degli operatori e quanti conteggi delle OPT sono arrivati, e le ore e il costo degli
+        operatori; sotto, quattro tabelle con i totali di ogni voce per operatori, OPT e insieme (nuclei familiari,
+        destinatari finali, età e «di cui»), e ore e costo per tipologia di operatore. I totali sommano numeri
+        dichiarati, non persone distinte.
+    </p>
+    <p>
+        «Schede ricevute» elenca, per operatori o OPT, chi ha inviato e chi no, con la tipologia e il giorno
+        dell’ultimo invio: cerca per nome e filtra «Inviate» o «Da inviare». Una riga apre la scheda; l’icona di
+        download la scarica in Excel sul modello del committente. Accanto a «Operatori» e «OPT», «Promemoria a chi
+        manca» dice quanti non hanno ancora inviato e prepara per loro, nelle Comunicazioni, il promemoria del
+        trimestre; se hanno inviato tutti resta spento.
+    </p>
+    <p>
+        «Scarica i totali» scarica il file Excel dei totali del trimestre; «Scarica tutte le schede» un archivio .zip
+        con il file Excel di ogni scheda ricevuta.
+    </p>
+    <p class="manuale-esempio">
+        <strong>Esempio.</strong> Per rivedere i totali di ottobre–dicembre dell’anno scorso scegli quell’anno in
+        «Anno» e poi «4º ott–dic».
     </p>
 </section>
 
 <section id="banco-impostazioni" class="manuale-sezione" aria-labelledby="banco-impostazioni-titolo">
     <h2 id="banco-impostazioni-titolo">Impostazioni</h2>
     <p>
-        Apri «Impostazioni» dal menu dell’account. Se sono protette, sbloccale con la password delle impostazioni
-        oppure, se ne hai già registrata una, con «Sblocca con una passkey». Le impostazioni si richiudono dopo
-        15 minuti senza attività o quando scegli «Blocca ora».
+        Apri «Impostazioni» dal menu dell’account. Se sono protette, a ogni apertura ti chiediamo la password delle
+        impostazioni oppure, se ne hai registrata una, una passkey con «Usa una passkey». Quando esci dalle
+        impostazioni si richiudono: al ritorno confermi di nuovo che sei tu.
     </p>
     <ul>
-        <li><strong>Categorie</strong>: per ogni trimestre stabilisci le categorie che le OPT compilano nei conteggi e
-            gli operatori nelle schede. Crea le categorie, salva la bozza, scegli «Controlla pubblicazione» e
-            pubblica. Dopo la pubblicazione le categorie di quel trimestre non cambiano più.</li>
-        <li><strong>Rettifiche</strong>: per i conteggi delle OPT e per le schede degli operatori decidi,
-            separatamente, se i dati già inviati si possono correggere e fino a quando. Per impostazione le correzioni
-            sono chiuse.</li>
+        <li><strong>Rettifiche</strong>: per le schede delle OPT e per quelle degli operatori scegli con
+            l’interruttore se chi le ha inviate può correggerle e, se vuoi, fino a che giorno. Finché sono aperte, chi
+            ha saltato un trimestre precedente può anche inviarne la scheda per la prima volta. Per impostazione le
+            correzioni sono chiuse.</li>
+        <li><strong>Conferma di lettura</strong>: con «Conferma all’apertura» accesa la lettura di una comunicazione
+            o di un promemoria si conferma appena OPT e operatori la aprono; spenta, la confermano con il pulsante
+            «Confermo la lettura». Vale anche per quelle già inviate e non ancora confermate; le conferme già date
+            restano come sono arrivate. Per impostazione è accesa.</li>
         <li><strong>Privacy dei dati</strong>: attiva o disattiva l’oscuramento dei dati personali nelle
-            descrizioni delle nuove richieste.</li>
+            descrizioni delle nuove richieste, nei motivi degli annullamenti e nelle preferenze delle proposte di
+            appuntamento.</li>
         <li><strong>Registro delle operazioni</strong>: chi ha fatto cosa, quando, da quale indirizzo e con quale
             esito, con filtri per periodo, operazione, esito, ruolo e account. Le voci si eliminano da sole dopo
             6 mesi.</li>
-        <li>In <strong>Accesso all’account</strong> trovi le tue passkey. Anche dopo lo sblocco delle impostazioni,
-            per aggiungerne o rimuoverne una devi confermare con la password del tuo account.</li>
+        <li>In <strong>Accesso all’account</strong> trovi le tue passkey. Per aggiungerne una scrivi il suo nome e
+            scegli «Aggiungi passkey»; «Rinomina» ne cambia il nome. Anche dopo lo sblocco delle impostazioni, per
+            aggiungerne o eliminarne una devi confermare con la password del tuo account.</li>
     </ul>
 </section>
 </th:block>

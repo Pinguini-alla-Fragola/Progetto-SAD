@@ -1,0 +1,208 @@
+/* PICUS · Calendario degli appuntamenti di operatori e OPT. Usa solo i token di picus.css e le larghezze di schermo
+   elencate lì. Il mese è una tabella di pulsanti, uno per giorno; accanto, o sotto sul telefono, gli appuntamenti del
+   giorno scelto e i prossimi. Il colore dice di chi è l'appuntamento, il bordo tratteggiato che non è ancora confermato.
+   Sul telefono si vede solo la settimana del giorno scelto; «Mostra tutto il mese» apre le altre righe. */
+
+.calendario {
+    --cal-erogare: var(--color-primary);
+    --cal-richieste: var(--color-accent);
+    --cal-sfondo-erogare: color-mix(in srgb, var(--color-primary) 11%, var(--color-white));
+    --cal-sfondo-richieste: color-mix(in srgb, var(--color-accent) 24%, var(--color-white));
+    display: grid;
+    gap: 1rem;
+    padding-top: .5rem;
+}
+
+/* ---------------------------------------------------------------- testata: mese, frecce, filtro */
+.calendario-testata { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1rem; }
+.calendario-mese { min-width: 9ch; margin: 0; font: 400 1.625rem/1.2 var(--font-display); letter-spacing: -.01em; }
+.calendario-mese:focus { outline: none; }
+.calendario-comandi { display: flex; align-items: center; gap: .25rem; }
+.calendario-comandi .btn-icona { min-height: 2.5rem; }
+.calendario-comandi .icona-indietro { rotate: 180deg; }
+.calendario-testata .list-pills { flex: 0 1 auto; margin-left: auto; }
+
+/* ---------------------------------------------------------------- corpo: mese e agenda */
+.calendario-corpo { display: grid; gap: 1.5rem; align-items: start; }
+@media (min-width: 1101px) { .calendario-corpo { grid-template-columns: minmax(0, 1fr) 21rem; } }
+
+.calendario-griglia {
+    width: 100%;
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-panel);
+    border-spacing: 0;
+    background: var(--color-white);
+    table-layout: fixed;
+    overflow: hidden;
+}
+.calendario-griglia th {
+    padding: .5rem .625rem;
+    border-bottom: 1px solid var(--color-line);
+    background: var(--color-paper);
+    color: var(--color-slate-600);
+    font-size: .75rem;
+    font-weight: 650;
+    letter-spacing: .04em;
+    text-align: left;
+    text-transform: uppercase;
+}
+.calendario-griglia td { height: 7.75rem; padding: 0; border-right: 1px solid var(--color-line); border-bottom: 1px solid var(--color-line); vertical-align: top; }
+.calendario-griglia td:last-child { border-right: 0; }
+.calendario-griglia tr:last-child td { border-bottom: 0; }
+.calendario-griglia td:nth-child(n+6) { background: color-mix(in srgb, var(--color-paper) 60%, transparent); }
+
+.calendario-giorno {
+    display: flex;
+    flex-direction: column;
+    gap: .25rem;
+    width: 100%;
+    height: 100%;
+    padding: .375rem .375rem .5rem;
+    border: 0;
+    background: transparent;
+    color: var(--color-deep);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color .16s ease-out, box-shadow .16s ease-out;
+}
+.calendario-giorno:hover { background: var(--color-ground); }
+.calendario-giorno:focus-visible { outline: 3px solid var(--color-focus); outline-offset: -3px; }
+.calendario-giorno[aria-pressed="true"] { background: var(--color-mist); box-shadow: inset 0 0 0 2px var(--color-primary); }
+.calendario-numero {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    width: 1.75rem;
+    height: 1.75rem;
+    border-radius: 50%;
+    font-size: .875rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+.calendario-giorno[aria-current="date"] .calendario-numero { background: var(--color-primary); color: var(--color-white); }
+.calendario-giorno.fuori-mese .calendario-numero { color: var(--color-slate-300); }
+.calendario-giorno.passato .calendario-numero { color: var(--color-slate-600); font-weight: 500; }
+.calendario-giorno.passato .calendario-eventi { opacity: .62; }
+
+/* Ogni appuntamento nella casella: ora e misura su una riga, colore di chi lo eroga, tratteggio se da confermare. */
+.calendario-eventi { display: grid; gap: .1875rem; min-width: 0; }
+.evento {
+    display: block;
+    min-width: 0;
+    padding: .125rem .375rem;
+    border-left: 3px solid var(--cal-erogare);
+    border-radius: .25rem;
+    background: var(--cal-sfondo-erogare);
+    color: var(--color-deep);
+    font-size: .75rem;
+    line-height: 1.3;
+}
+.evento b, .evento span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.evento b { font-weight: 650; font-variant-numeric: tabular-nums; }
+.evento[data-tipo="richieste"] { border-left-color: var(--cal-richieste); background: var(--cal-sfondo-richieste); }
+.evento[data-provvisorio] { padding-block: calc(.125rem - 1px); border: 1px dashed var(--color-slate-300); border-left: 3px dashed var(--cal-erogare); background: transparent; color: var(--color-slate-700); }
+.evento-altri { padding-left: .375rem; color: var(--color-slate-600); font-size: .75rem; font-weight: 600; }
+
+/* Il pulsante che apre il mese serve solo sul telefono: sugli schermi larghi il mese è sempre intero. */
+.calendario-espandi { display: none; }
+
+.calendario-legenda { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; margin: .75rem 0 0; color: var(--color-slate-600); font-size: .8125rem; }
+.calendario-legenda span { display: inline-flex; align-items: center; gap: .5rem; }
+.calendario-legenda i { width: .875rem; height: .875rem; border-radius: .1875rem; border-left: 3px solid var(--cal-erogare); background: var(--cal-sfondo-erogare); }
+.calendario-legenda [data-tipo="richieste"] i { border-left-color: var(--cal-richieste); background: var(--cal-sfondo-richieste); }
+.calendario-legenda [data-provvisorio] i { border: 1px dashed var(--color-slate-300); border-left: 3px dashed var(--cal-erogare); background: transparent; }
+
+/* ---------------------------------------------------------------- agenda: giorno scelto e prossimi */
+.calendario-agenda { display: grid; gap: 1.5rem; min-width: 0; }
+@media (min-width: 1101px) { .calendario-agenda { position: sticky; top: calc(var(--barra) + 1rem); } }
+.agenda-gruppo h3 { display: flex; align-items: baseline; gap: .5rem; margin: 0 0 .625rem; font: 400 1.25rem/1.25 var(--font-display); }
+.agenda-oggi { color: var(--color-slate-600); font: 600 .8125rem/1 var(--font-ui); }
+.agenda-elenco { display: grid; gap: .5rem; margin: 0; padding: 0; list-style: none; }
+.agenda-vuota { margin: 0; padding: 1rem; border: 1px dashed var(--color-line); border-radius: var(--radius-panel); color: var(--color-slate-600); font-size: .875rem; }
+
+.appuntamento {
+    display: grid;
+    grid-template-columns: 3.25rem minmax(0, 1fr);
+    gap: .75rem;
+    padding: .75rem .875rem .75rem .75rem;
+    border: 1px solid var(--color-line);
+    border-left: 4px solid var(--cal-erogare);
+    border-radius: var(--radius-panel);
+    background: var(--color-white);
+    color: var(--color-deep);
+    text-decoration: none;
+    transition: background-color .16s ease-out, border-color .16s ease-out;
+}
+.appuntamento:hover { background: var(--color-ground); }
+.appuntamento:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+.appuntamento[data-tipo="richieste"] { border-left-color: var(--cal-richieste); }
+.appuntamento[data-provvisorio] { border-style: dashed; border-left-style: dashed; background: transparent; }
+.appuntamento-quando { display: grid; align-content: start; gap: .125rem; }
+.appuntamento-testo { display: grid; justify-items: start; gap: .1875rem; min-width: 0; }
+/* La OPT riconosce subito gli appuntamenti delle richieste che ha inviato lei. */
+.appuntamento-tua { padding: .125rem .5rem; border-radius: 999px; background: var(--cal-sfondo-richieste); color: var(--color-deep); font-size: .75rem; font-weight: 650; }
+.appuntamento-quando b { font-size: 1rem; font-weight: 650; font-variant-numeric: tabular-nums; }
+.appuntamento-quando span { color: var(--color-slate-600); font-size: .75rem; font-weight: 600; text-transform: uppercase; letter-spacing: .03em; }
+.appuntamento strong { font-size: .9375rem; font-weight: 650; line-height: 1.35; }
+.appuntamento-riga { display: flex; align-items: flex-start; gap: .375rem; color: var(--color-slate-700); font-size: .8125rem; line-height: 1.4; }
+.appuntamento-riga .icon { flex: none; width: 1rem; height: 1rem; margin-top: .0625rem; color: var(--color-slate-600); }
+.appuntamento .status-label { margin-top: .125rem; font-size: .8125rem; }
+.appuntamento [data-stato-appuntamento="confermato"] { --punto: var(--color-success); }
+.appuntamento [data-stato-appuntamento="tocca-a-te"] { --punto: var(--color-accent); }
+.appuntamento [data-stato-appuntamento="in-attesa"] { --punto: var(--color-slate-300); }
+
+/* ---------------------------------------------------------------- tablet e telefono */
+@media (max-width: 1100px) {
+    .calendario-agenda { grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); }
+}
+@media (max-width: 660px) {
+    .calendario { gap: .75rem; padding-top: 0; }
+    .calendario-testata { gap: .5rem; }
+    .calendario-mese { flex: 1; font-size: 1.375rem; }
+    .calendario-testata .list-pills { order: 3; flex: 1 0 100%; margin-left: -.25rem; }
+    .calendario-griglia { border-radius: var(--radius-sm); }
+    .calendario-griglia th { padding: .375rem 0; font-size: .6875rem; letter-spacing: .02em; text-align: center; }
+    .calendario-griglia td { height: 3.25rem; }
+    .calendario-giorno { align-items: center; gap: .1875rem; padding: .25rem 0; }
+    .calendario-numero { width: 1.875rem; height: 1.875rem; font-size: .9375rem; }
+    .calendario-giorno[aria-pressed="true"] { box-shadow: none; background: transparent; }
+    .calendario-giorno[aria-pressed="true"] .calendario-numero { box-shadow: 0 0 0 2px var(--color-primary); }
+    .calendario-giorno[aria-pressed="true"][aria-current="date"] .calendario-numero { box-shadow: 0 0 0 2px var(--color-white), 0 0 0 4px var(--color-primary); }
+    /* Sul telefono ogni appuntamento è un punto: pieno se confermato, vuoto se da confermare. */
+    .calendario-eventi { display: flex; justify-content: center; gap: .1875rem; }
+    .evento, .evento[data-provvisorio] { width: .375rem; height: .375rem; padding: 0; border: 0; border-radius: 50%; background: var(--cal-erogare); font-size: 0; }
+    .evento[data-tipo="richieste"] { background: var(--cal-richieste); }
+    .evento[data-provvisorio] { background: transparent; box-shadow: inset 0 0 0 1.5px var(--cal-erogare); }
+    .evento-altri { display: none; }
+    /* Settimana del giorno scelto: le altre righe del mese restano chiuse finché non si apre il mese. */
+    .calendario[data-vista="settimana"] .calendario-griglia tbody tr:not(.settimana-scelta) { display: none; }
+    .calendario[data-vista="settimana"] .calendario-griglia tbody td { height: 3.5rem; border-bottom: 0; }
+    .calendario[data-vista="settimana"] .calendario-giorno.fuori-mese .calendario-numero { color: inherit; }
+    .calendario-espandi {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: .375rem;
+        width: 100%;
+        min-height: 2.75rem;
+        margin-top: .25rem;
+        padding: .5rem;
+        border: 0;
+        border-radius: var(--radius-sm);
+        background: transparent;
+        color: var(--color-primary);
+        font: 600 .875rem/1.2 var(--font-ui);
+        cursor: pointer;
+    }
+    .calendario-espandi:hover { background: var(--color-ground); }
+    .calendario-espandi:focus-visible { outline: 3px solid var(--color-focus); outline-offset: -3px; }
+    .calendario-espandi .icona-espandi { width: 1rem; height: 1rem; rotate: 90deg; transition: rotate .2s ease-out; }
+    .calendario-espandi[aria-expanded="true"] .icona-espandi { rotate: -90deg; }
+    .calendario-legenda { gap: .375rem 1rem; margin-top: .25rem; font-size: .75rem; }
+    .calendario-legenda i { width: .5rem; height: .5rem; border: 0; border-radius: 50%; background: var(--cal-erogare); }
+    .calendario-legenda [data-tipo="richieste"] i { background: var(--cal-richieste); }
+    .calendario-legenda [data-provvisorio] i { border: 0; background: transparent; box-shadow: inset 0 0 0 1.5px var(--cal-erogare); }
+    .calendario-agenda { grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
+    .appuntamento { grid-template-columns: 3rem minmax(0, 1fr); gap: .625rem; padding: .75rem; }
+}

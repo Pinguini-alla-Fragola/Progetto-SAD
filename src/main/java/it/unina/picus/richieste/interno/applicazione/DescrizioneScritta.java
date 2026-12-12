@@ -12,7 +12,7 @@ import it.unina.picus.richieste.interno.dominio.ImprontaDescrizione;
  * @param daRicontrollare {@code true} se il testo si salva così com'è perché l'oscuramento risultava disattivato: prima
  *                        di inserirlo si ricontrolla l'impostazione nella transazione di scrittura
  */
-public record DescrizioneScritta(String testo, ImprontaDescrizione impronta, boolean daRicontrollare) {
+record DescrizioneScritta(String testo, ImprontaDescrizione impronta, boolean daRicontrollare) {
 
     /** {@return rappresentazione senza il testo, che non deve finire nei log né negli errori} */
     @Override

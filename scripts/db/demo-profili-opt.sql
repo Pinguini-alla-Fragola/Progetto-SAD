@@ -9,17 +9,16 @@ select not exists (
 create temporary table demo_profili on commit drop as
 with identita as (
     select n as numero, 'opt-mappa-' || lpad(n::text, 3, '0') || '@example.invalid' as email,
-           'OPT-MAPPA-' || lpad(n::text, 3, '0') as codice_struttura,
-           '99125000' || lpad(n::text, 3, '0') as codice_fiscale
+           'OPT-MAPPA-' || lpad(n::text, 3, '0') as codice_struttura
     from generate_series(1, 450) n
-    union all values (451, 'opt-a@picus.test', 'OPT-01', '00000000001'),
-                     (452, 'opt-b@picus.test', 'OPT-02', '00000000002')
+    union all values (451, 'opt-a@picus.test', 'OPT-01'),
+                     (452, 'opt-b@picus.test', 'OPT-02')
 ), profili as (
     select p.account_id, p.comune_codice, f.numero
     from identita f
     join utenze_account a on a.email = f.email and a.ruolo = 'OPT'
     join utenze_profili_opt p on p.account_id = a.id
-        and p.codice_struttura = f.codice_struttura and p.codice_fiscale = f.codice_fiscale
+        and p.codice_struttura = f.codice_struttura
     order by p.account_id
     for update of p
 )

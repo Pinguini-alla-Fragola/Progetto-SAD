@@ -15,6 +15,11 @@ record StatoCreata() implements StatoPratica {
     }
 
     @Override
+    public Set<StatoRichiesta> successori() {
+        return Set.of(StatoRichiesta.PRESA_IN_CARICO, StatoRichiesta.ANNULLATA);
+    }
+
+    @Override
     public Set<AzioneRichiesta> azioniAmmesse() {
         return Set.of(AzioneRichiesta.PRENDI_IN_CARICO, AzioneRichiesta.ANNULLA);
     }
@@ -23,6 +28,12 @@ record StatoCreata() implements StatoPratica {
     public RichiestaDiMisura prendiInCarico(RichiestaDiMisura pratica) {
         return pratica.transita(StatoRichiesta.PRESA_IN_CARICO, pratica.erogatoreId(), pratica.erogatoreAmbito(),
                 pratica.accordo());
+    }
+
+    /** Prima della presa in carico il Banco vede già chi potrebbe erogare la misura, senza poterlo interpellare. */
+    @Override
+    public void verificaCandidatiConsultabili(RichiestaDiMisura pratica) {
+        // Consultazione in sola lettura: interpello e assegnazione restano riservati alla presa in carico.
     }
 
     /** Il motivo è facoltativo: nessuno ha ancora lavorato la pratica. */
