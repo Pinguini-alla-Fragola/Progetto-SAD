@@ -1,9 +1,11 @@
 import { collegaBarraSchede } from './barra-schede.js';
+import { collegaGestoIndietro } from './gesto-indietro.js';
 import { collegaGestoMenu } from './gesto-menu.js';
 
 /** Menu delle pagine fuori dalla dashboard. Il dialog nativo gestisce tastiera, Escape e ritorno del focus. */
 export function collegaMenuLaterale() {
     collegaBarraSchede();
+    collegaGestoIndietro();
     const apri = document.getElementById('menu-apri');
     const menu = document.getElementById('menu-laterale');
     if (!apri || !menu) return;

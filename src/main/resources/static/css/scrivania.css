@@ -124,6 +124,15 @@ body[data-area] { --sidebar-width: 14rem; --workspace-gutter: 1.5rem; }
     .gestione-scelta a[aria-current="page"] { background: var(--color-white); color: var(--color-deep); box-shadow: 0 1px 3px color-mix(in srgb, var(--color-shadow) 18%, transparent); }
 }
 
+/* Segno del gesto che torna alla schermata precedente nell’app per iPhone (gesto-indietro.js): entra dal bordo sinistro
+   seguendo il dito e prende il colore d’accento quando, sollevandolo, si torna indietro. */
+.gesto-indietro { position: fixed; top: 0; left: 0; z-index: 40; display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: 50%;
+    background: var(--color-chrome); color: var(--color-on-chrome); box-shadow: 0 .5rem 1.5rem -.25rem rgb(0 0 0 / .4); opacity: 0; pointer-events: none;
+    translate: calc(-100% + var(--avanzamento, 0) * 4rem) calc(var(--dito, 50vh) - 50%); transition: opacity .15s ease-out, background-color .12s ease-out, color .12s ease-out; }
+.gesto-indietro[data-visibile] { opacity: 1; }
+.gesto-indietro[data-pronto] { background: var(--color-accent); color: var(--color-on-accent); }
+.gesto-indietro .icon { width: 1.375rem; height: 1.375rem; }
+
 /* Ogni vista comincia con titolo, quantità e azioni. */
 .vista-testata { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .5rem 1rem; min-height: 2.5rem; margin-bottom: .875rem; }
 .vista-testata h2 { margin: 0; font: 400 1.375rem/1.25 var(--font-display); letter-spacing: -.01em; }
