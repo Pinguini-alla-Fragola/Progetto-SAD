@@ -135,6 +135,25 @@ export function formatta(comando, valore, inizio, fine = inizio) {
 }
 
 /**
+ * Un indirizzo incollato su un testo selezionato fa un collegamento, come nei commenti di GitHub: il testo resta
+ * l'etichetta, gli spazi ai bordi restano fuori e il cursore va dopo il collegamento. Le parentesi tonde
+ * dell'indirizzo si codificano, così non chiudono la destinazione.
+ *
+ * @param {string} incollato testo degli appunti
+ * @returns {Modifica | null} null se l'incolla resta quello del browser: niente selezione, una selezione su più righe
+ *     o che è già un indirizzo, oppure appunti che non sono un indirizzo http, https o mailto
+ */
+export function incollaCollegamento(valore, inizio, fine, incollato = '') {
+    const indirizzo = incollato.trim();
+    const scelto = valore.slice(inizio, fine);
+    const etichetta = scelto.trim();
+    if (!etichetta || scelto.includes('\n') || INDIRIZZO.test(etichetta) || !INDIRIZZO.test(indirizzo)) return null;
+    const da = inizio + scelto.length - scelto.trimStart().length;
+    const testo = `[${etichetta}](${indirizzo.replaceAll('(', '%28').replaceAll(')', '%29')})`;
+    return { da, a: da + etichetta.length, testo, inizio: da + testo.length, fine: da + testo.length };
+}
+
+/**
  * Invio dentro un elenco: la riga nuova riprende il segno, con il numero dopo per un elenco numerato e la casella vuota
  * per uno di cose da fare. Su una voce ancora vuota l'invio chiude l'elenco togliendone il segno.
  *
@@ -179,11 +198,11 @@ export function applica(campo, modifica, documento = globalThis.document) {
 }
 
 /** Sul Mac le scorciatoie si fanno con ⌘: suggerimenti e aria-keyshortcuts lo dicono. */
-function scorciatoieDelMac(barra, piattaforma) {
+function scorciatoieDelMac(contenitore, piattaforma) {
     if (!/mac|iphone|ipad/i.test(piattaforma ?? '')) return;
-    for (const pulsante of barra.querySelectorAll('[aria-keyshortcuts]')) {
+    for (const pulsante of contenitore.querySelectorAll('[aria-keyshortcuts]')) {
         pulsante.setAttribute('aria-keyshortcuts', pulsante.getAttribute('aria-keyshortcuts').replace('Control+', 'Meta+'));
-        pulsante.title = pulsante.title.replace('Ctrl+', '⌘');
+        pulsante.title = pulsante.title.replace('Ctrl+Maiusc+', '⇧⌘').replace('Ctrl+', '⌘');
     }
 }
 
@@ -240,6 +259,9 @@ export function collegaEditor(contenitore, { leggi = api, documento = globalThis
     const stato = contenitore.querySelector('[data-editor-stato]');
     const modi = [...contenitore.querySelectorAll('[data-editor-modo]')];
     let lettura = 0;
+    let modo = 'scrivi';
+    /** Dove si scriveva prima dell'anteprima: tornando a «Scrivi» si riprende da lì. */
+    let posizione = null;
 
     const esegui = comando => {
         if (campo.disabled || campo.readOnly) return;
@@ -248,10 +270,8 @@ export function collegaEditor(contenitore, { leggi = api, documento = globalThis
     for (const pulsante of barra?.querySelectorAll('[data-formato]') ?? []) {
         pulsante.addEventListener('click', () => esegui(pulsante.dataset.formato));
     }
-    if (barra) {
-        scorriBarra(barra);
-        scorciatoieDelMac(barra, globalThis.navigator?.userAgentData?.platform ?? globalThis.navigator?.platform);
-    }
+    if (barra) scorriBarra(barra);
+    scorciatoieDelMac(contenitore, globalThis.navigator?.userAgentData?.platform ?? globalThis.navigator?.platform);
     campo.addEventListener('keydown', evento => {
         if (evento.isComposing || evento.altKey) return;
         const comando = (evento.ctrlKey || evento.metaKey) && !evento.shiftKey && SCORCIATOIE[evento.key?.toLowerCase()];
@@ -267,9 +287,18 @@ export function collegaEditor(contenitore, { leggi = api, documento = globalThis
         evento.preventDefault();
         applica(campo, modifica, documento);
     });
+    campo.addEventListener('paste', evento => {
+        if (campo.disabled || campo.readOnly) return;
+        const incollato = evento.clipboardData?.getData('text/plain') ?? '';
+        const modifica = incollaCollegamento(campo.value, campo.selectionStart, campo.selectionEnd, incollato);
+        if (!modifica) return;
+        evento.preventDefault();
+        applica(campo, modifica, documento);
+    });
 
     // In anteprima la barra resta al suo posto, spenta: sul telefono il riquadro non salta su e giù cambiando scheda.
-    const segna = modo => {
+    const segna = nuovo => {
+        modo = nuovo;
         for (const pulsante of modi) pulsante.setAttribute('aria-pressed', String(pulsante.dataset.editorModo === modo));
         const inAnteprima = modo === 'anteprima';
         if (scrittura) scrittura.hidden = inAnteprima;
@@ -279,14 +308,22 @@ export function collegaEditor(contenitore, { leggi = api, documento = globalThis
     /** Il lettore di schermo sente com'è andata l'anteprima, anche se il fuoco resta sul pulsante. */
     const annuncia = testo => { if (stato) stato.textContent = testo; };
     const scrivi = ({ fuoco = false } = {}) => {
+        const ripresa = modo === 'anteprima' ? posizione : null;
         lettura++;
         segna('scrivi');
         anteprima?.replaceChildren();
         annuncia('');
-        if (fuoco) campo.focus();
+        if (!fuoco) return;
+        campo.focus();
+        if (!ripresa) return;
+        campo.setSelectionRange(ripresa.inizio, ripresa.fine);
+        campo.scrollTop = ripresa.scorrimento;
     };
     const mostraAnteprima = async () => {
         const numero = ++lettura;
+        if (modo === 'scrivi') {
+            posizione = { inizio: campo.selectionStart, fine: campo.selectionEnd, scorrimento: campo.scrollTop };
+        }
         segna('anteprima');
         if (!campo.value.trim()) {
             const vuoto = 'Non c’è ancora niente da vedere: scrivi il testo in «Scrivi».';
@@ -321,6 +358,19 @@ export function collegaEditor(contenitore, { leggi = api, documento = globalThis
             else scrivi({ fuoco: true });
         });
     }
+    // Ctrl (o ⌘) con Maiuscole e P passa da «Scrivi» ad «Anteprima» e ritorno, come su GitHub, da qualunque punto
+    // dell'editor. In anteprima il campo si nasconde: il fuoco va sul pulsante «Anteprima», non si perde.
+    contenitore.addEventListener('keydown', evento => {
+        if (evento.isComposing || evento.altKey || !evento.shiftKey || !(evento.ctrlKey || evento.metaKey)) return;
+        if (evento.key?.toLowerCase() !== 'p') return;
+        evento.preventDefault();
+        if (modo === 'anteprima') {
+            scrivi({ fuoco: true });
+            return;
+        }
+        void mostraAnteprima();
+        modi.find(pulsante => pulsante.dataset.editorModo === 'anteprima')?.focus();
+    });
     const form = campo.form;
     form?.addEventListener('submit', () => scrivi());
     form?.addEventListener('reset', () => scrivi());
