@@ -2,6 +2,7 @@ package it.unina.picus.shared.interno;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -19,12 +20,15 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
+import it.unina.picus.shared.AccessoDiProva;
 import it.unina.picus.shared.DatiSintetici;
 import it.unina.picus.shared.IntegrazionePostgresql;
+import it.unina.picus.shared.SessioneDiProva;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.interno.applicazione.AmministrazioneUtenze;
@@ -59,6 +63,9 @@ class AccessoInternoPostgresTest {
     @Autowired
     private Clock orologio;
 
+    @Autowired
+    private PasswordEncoder encoder;
+
     private DatiSintetici dati;
     private KeyPair servizio;
 
@@ -77,7 +84,8 @@ class AccessoInternoPostgresTest {
     @Test
     @DisplayName("JWKS pubblico senza token, con la sola chiave pubblica OKP Ed25519")
     void jwksPubblico() throws Exception {
-        JsonNode jwks = leggi(mvc.perform(get("/interno/jwks.json")).andExpect(status().isOk()).andReturn());
+        JsonNode jwks = leggi(mvc.perform(get("/interno/jwks.json")).andExpect(status().isOk())
+                .andExpect(header().doesNotExist(HttpHeaders.SET_COOKIE)).andReturn());
 
         JsonNode chiave = jwks.get("keys").get(0);
         assertThat(chiave.get("kty").asString()).isEqualTo("OKP");
@@ -103,6 +111,28 @@ class AccessoInternoPostgresTest {
                         "Bearer " + TokenInterniTest.tokenServizio(servizio, "rendicontazione", "rendicontazione",
                                 Instant.now(orologio), 60)))
                 .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    @DisplayName("Sessione del browser senza token: 401 in lettura e nessuna scrittura, anche con login e token CSRF")
+    void sessioneBrowserSenzaToken() throws Exception {
+        SessioneDiProva browser = new AccessoDiProva(mvc, jdbc, encoder).accedi(dati.banco("Banco di prova"));
+
+        browser.get("/interno/compilatori").andExpect(status().isUnauthorized());
+        browser.get("/interno/compilatori/attivi?ruolo=OPERATORE").andExpect(status().isUnauthorized());
+        browser.post("/interno/compilatori", null)
+                .andExpect(risultato -> assertThat(risultato.getResponse().getStatus()).isIn(401, 403));
+        mvc.perform(post("/interno/compilatori").header(HttpHeaders.AUTHORIZATION, bearer()))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @DisplayName("Lettura con token valido: 200 senza sessione né cookie")
+    void letturaConToken() throws Exception {
+        mvc.perform(get("/interno/compilatori").header(HttpHeaders.AUTHORIZATION, bearer()))
+                .andExpect(status().isOk())
+                .andExpect(header().doesNotExist(HttpHeaders.SET_COOKIE))
+                .andExpect(risultato -> assertThat(risultato.getRequest().getSession(false)).isNull());
     }
 
     @Test
