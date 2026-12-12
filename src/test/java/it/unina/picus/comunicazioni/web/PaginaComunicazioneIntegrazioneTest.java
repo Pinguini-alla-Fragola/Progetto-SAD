@@ -321,8 +321,11 @@ class PaginaComunicazioneIntegrazioneTest {
         String anteprima = "/api/comunicazioni/anteprima";
         come(banco).post(anteprima, "{\"contenuto\": \"**Ciao** [sito](javascript:alert(1))\"}")
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.html").value("<p><strong>Ciao</strong> sito</p>\n"));
-        come(banco).post(anteprima, "{}").andExpect(status().isOk()).andExpect(jsonPath("$.html").value(""));
+                .andExpect(jsonPath("$.html").value("<p><strong>Ciao</strong> sito</p>\n"))
+                .andExpect(jsonPath("$.collegamentiNonValidi.length()").value(1))
+                .andExpect(jsonPath("$.collegamentiNonValidi[0]").value("sito"));
+        come(banco).post(anteprima, "{}").andExpect(status().isOk()).andExpect(jsonPath("$.html").value(""))
+                .andExpect(jsonPath("$.collegamentiNonValidi").isEmpty());
 
         come(banco).post(anteprima, "{\"contenuto\": \"" + "a".repeat(10_001) + "\"}")
                 .andExpect(status().isBadRequest())

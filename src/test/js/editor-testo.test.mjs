@@ -9,7 +9,9 @@ import { readFileSync } from 'node:fs';
 import { NodoFinto } from './supporto/dom-finto.mjs';
 import { attendiGiri, rispostaInSospeso, sostituisciGlobali } from './supporto/ambiente.mjs';
 import { ErroreHttp } from '../../main/resources/static/js/area-client.js';
-import { applica, collegaEditor, continuaElenco, formatta } from '../../main/resources/static/js/editor-testo.js';
+import {
+    applica, avvisoCollegamenti, collegaEditor, continuaElenco, formatta
+} from '../../main/resources/static/js/editor-testo.js';
 
 const DASHBOARD = new URL('../../main/resources/templates/banco/dashboard.html', import.meta.url);
 const ANTEPRIMA = '/api/comunicazioni/anteprima';
@@ -98,7 +100,9 @@ function editorFinto(t, { valore = '', leggi = async () => ({ html: '<p>Testo</p
     const anteprima = new NodoFinto('div');
     anteprima.setAttribute('data-editor-anteprima', '');
     anteprima.hidden = true;
-    contenitore.append(scriviModo, anteprimaModo, barra, scrittura, anteprima);
+    const stato = new NodoFinto('p');
+    stato.setAttribute('data-editor-stato', '');
+    contenitore.append(scriviModo, anteprimaModo, barra, scrittura, anteprima, stato);
     const documento = documentoCheScrive(campo);
     const letture = [];
     const editor = collegaEditor(contenitore, {
@@ -108,8 +112,8 @@ function editorFinto(t, { valore = '', leggi = async () => ({ html: '<p>Testo</p
             return leggi(indirizzo, opzioni);
         }
     });
-    return { editor, campo, form, barra, pulsanti, scrittura, anteprima, scriviModo, anteprimaModo, documento, letture,
-        documentoGlobale };
+    return { editor, campo, form, barra, pulsanti, scrittura, anteprima, stato, scriviModo, anteprimaModo, documento,
+        letture, documentoGlobale };
 }
 
 function tasto(chiave, opzioni = {}) {
@@ -398,40 +402,65 @@ test('altrove restano Ctrl e Control', async t => {
 
 /* ---------------------------------------------------------------- Anteprima */
 
-test('«Anteprima» mostra l’HTML reso dal server al posto del campo e della barra', async t => {
+test('«Anteprima» mostra l’HTML reso dal server al posto del campo; la barra resta, spenta', async t => {
     const attesa = rispostaInSospeso();
     const parti = editorFinto(t, { valore: '**Orari** nuovi', leggi: () => attesa.risposta });
-    const { campo, barra, scrittura, anteprima, scriviModo, anteprimaModo, letture } = parti;
+    const { campo, barra, pulsanti, scrittura, anteprima, stato, scriviModo, anteprimaModo, letture } = parti;
     await anteprimaModo.dispatch('click');
     assert.deepEqual(letture, [[ANTEPRIMA, { method: 'POST', body: { contenuto: '**Orari** nuovi' } }]]);
     assert.equal(anteprimaModo.getAttribute('aria-pressed'), 'true');
     assert.equal(scriviModo.getAttribute('aria-pressed'), 'false');
     assert.equal(scrittura.hidden, true);
-    assert.equal(barra.hidden, true);
+    assert.equal(barra.hidden, false, 'sul telefono il riquadro non salta cambiando scheda');
+    assert.ok(Object.values(pulsanti).every(pulsante => pulsante.disabled));
     assert.equal(anteprima.hidden, false);
     assert.equal(anteprima.getAttribute('aria-busy'), 'true');
     assert.equal(anteprima.textContent, 'Caricamento dell’anteprima…');
 
-    attesa.consegna({ html: '<p><strong>Orari</strong> nuovi</p>\n' });
+    attesa.consegna({ html: '<p><strong>Orari</strong> nuovi</p>\n', collegamentiNonValidi: [] });
     await attendiGiri();
     assert.equal(anteprima.children.length, 1);
     assert.equal(anteprima.children[0].html, '<p><strong>Orari</strong> nuovi</p>\n');
     assert.equal(anteprima.hasAttribute('aria-busy'), false);
+    assert.equal(stato.textContent, 'Anteprima pronta.', 'il lettore di schermo lo annuncia');
 
     await scriviModo.dispatch('click');
     assert.equal(scriviModo.getAttribute('aria-pressed'), 'true');
     assert.equal(scrittura.hidden, false);
-    assert.equal(barra.hidden, false);
+    assert.ok(Object.values(pulsanti).every(pulsante => !pulsante.disabled));
     assert.equal(anteprima.hidden, true);
     assert.equal(anteprima.children.length, 0);
+    assert.equal(stato.textContent, '');
     assert.equal(parti.documentoGlobale.activeElement, campo, 'tornando a «Scrivi» si scrive subito');
 });
 
+test('i collegamenti senza un indirizzo valido si segnalano sopra l’anteprima e al lettore di schermo', async t => {
+    const leggi = async () => ({ html: '<p>Vedi il sito</p>\n', collegamentiNonValidi: ['il sito'] });
+    const { anteprima, anteprimaModo, stato } = editorFinto(t, { valore: 'Vedi [il sito](url)', leggi });
+    await anteprimaModo.dispatch('click');
+    await attendiGiri();
+    const [avviso, testo] = anteprima.children;
+    assert.equal(avviso.className, 'picus-esito editor-avviso');
+    assert.equal(avviso.textContent, 'Il collegamento «il sito» non ha un indirizzo valido e si leggerà come testo: '
+        + 'scrivi tra le parentesi tonde un indirizzo che inizia con https://, http:// o mailto:.');
+    assert.equal(testo.html, '<p>Vedi il sito</p>\n');
+    assert.equal(stato.textContent, `Anteprima pronta. ${avviso.textContent}`);
+});
+
+test('l’avviso sui collegamenti li nomina tutti, al singolare o al plurale', () => {
+    assert.equal(avvisoCollegamenti([]), null);
+    assert.equal(avvisoCollegamenti(), null);
+    assert.equal(avvisoCollegamenti(['orari', 'modulo.pdf']), 'I collegamenti «orari», «modulo.pdf» non hanno un '
+        + 'indirizzo valido e si leggeranno come testo: scrivi tra le parentesi tonde un indirizzo che inizia con '
+        + 'https://, http:// o mailto:.');
+});
+
 test('con il testo vuoto l’anteprima lo dice senza chiamare il server', async t => {
-    const { anteprima, anteprimaModo, letture } = editorFinto(t, { valore: '  \n ' });
+    const { anteprima, anteprimaModo, letture, stato } = editorFinto(t, { valore: '  \n ' });
     await anteprimaModo.dispatch('click');
     assert.equal(letture.length, 0);
     assert.equal(anteprima.textContent, 'Non c’è ancora niente da vedere: scrivi il testo in «Scrivi».');
+    assert.equal(stato.textContent, anteprima.textContent);
     assert.equal(anteprima.hasAttribute('aria-busy'), false);
 });
 
@@ -443,10 +472,12 @@ test('se l’anteprima non arriva lo dice, con il messaggio del server o quello 
     ];
     for (const [causa, messaggio] of errori) {
         await t.test(messaggio, async t2 => {
-            const { anteprima, anteprimaModo } = editorFinto(t2, { valore: 'Testo', leggi: async () => { throw causa; } });
+            const { anteprima, anteprimaModo, stato } =
+                editorFinto(t2, { valore: 'Testo', leggi: async () => { throw causa; } });
             await anteprimaModo.dispatch('click');
             await attendiGiri();
             assert.equal(anteprima.textContent, messaggio);
+            assert.equal(stato.textContent, messaggio);
             assert.equal(anteprima.children[0].className, 'picus-esito picus-errore');
             assert.equal(anteprima.hasAttribute('aria-busy'), false);
         });
@@ -518,4 +549,5 @@ test('ogni pulsante della barra nel modulo del Banco ha un comando, e le scorcia
     }
     assert.match(pagina, /<textarea id="comunicazione-testo"[^>]*maxlength="10000"/);
     assert.match(pagina, /role="toolbar"[^>]*aria-controls="comunicazione-testo"/);
+    assert.match(pagina, /<p class="sr-only" role="status" data-editor-stato><\/p>/);
 });

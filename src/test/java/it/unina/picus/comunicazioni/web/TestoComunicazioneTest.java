@@ -3,6 +3,7 @@ package it.unina.picus.comunicazioni.web;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 
+import java.util.List;
 import java.util.regex.Pattern;
 
 import org.junit.jupiter.api.DisplayName;
@@ -120,6 +121,20 @@ class TestoComunicazioneTest {
             String html = TestoComunicazione.html("[clicca **qui**](" + indirizzo + ")");
 
             assertThat(html).isEqualTo("<p>clicca <strong>qui</strong></p>\n").doesNotContain("href");
+        }
+
+        @Test
+        @DisplayName("L'anteprima dice quali collegamenti restano testo: «url» lasciato dalla barra, indirizzi senza"
+                + " https://; il testo vuoto lascia l'indirizzo scritto")
+        void collegamentiNonValidi() {
+            TestoComunicazione.Resa resa = TestoComunicazione.rendi("Vedi [il **sito**](url), [orari](www.banco.it),"
+                    + " [](modulo.pdf), [buono](https://banco.example) e https://banco.example/altro");
+
+            assertThat(resa.collegamentiNonValidi()).containsExactly("il sito", "orari", "modulo.pdf");
+            assertThat(resa.html()).isEqualTo(TestoComunicazione.html("Vedi [il **sito**](url), [orari](www.banco.it),"
+                    + " [](modulo.pdf), [buono](https://banco.example) e https://banco.example/altro"));
+            assertThat(TestoComunicazione.rendi("[buono](https://banco.example)").collegamentiNonValidi()).isEmpty();
+            assertThat(TestoComunicazione.rendi(" ")).isEqualTo(new TestoComunicazione.Resa("", List.of()));
         }
 
         @Test
