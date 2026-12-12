@@ -2,8 +2,8 @@
 # Copia le schede del monitoraggio trimestrale e le finestre di rettifica da PICUS al servizio della
 # rendicontazione: in una sola transazione sul database del servizio il contenuto di schede e finestre_rettifica
 # diventa quello di monitoraggio_schede e monitoraggio_finestre_rettifica, e completezza_trimestri riparte
-# dall'ultimo passaggio di trimestre annunciato da PICUS. Poi confronta i due database e aspetta che il servizio
-# verifichi i trimestri rimasti da verificare.
+# dall'ultimo passaggio di trimestre annunciato da PICUS, controllata prima del commit. Poi confronta i due database,
+# aspetta che il servizio verifichi i trimestri rimasti da verificare e controlla i progressivi che ha fatto avanzare.
 # Si può rilanciare: ogni esecuzione riporta il servizio allo stato di PICUS. Opzioni: copia-dati.sh --help.
 set -euo pipefail
 
@@ -26,10 +26,13 @@ riparte dall'ultimo stato noto a PICUS, per ogni trimestre con schede o con avvi
     senza verificato_il: il lavoro periodico del servizio lo rivaluta al primo giro con gli operatori attivi di
     Utenze e annuncia il passaggio mancante con il progressivo successivo (per esempio un trimestre annunciato
     completo, con un operatore attivato dopo, si riapre con il progressivo 2).
-Il numero di righe e l'md5 delle righe di ogni tabella devono coincidere sui due database, altrimenti lo script
-termina con errore. Poi lo script aspetta che il servizio non abbia più trimestri in attesa di verifica: le
-scritture si riattivano solo dopo, così il primo invio trova già annunciato il passaggio mancante. Rilanciarlo dà
-lo stesso risultato.
+Prima del commit, con le tabelle del servizio ancora bloccate, il progressivo importato di ogni trimestre deve
+essere quello letto da PICUS: altrimenti la copia si annulla. Dopo il commit il numero di righe e l'md5 delle righe
+di schede e finestre devono coincidere sui due database. Poi lo script aspetta che il servizio non abbia più
+trimestri in attesa di verifica: le scritture si riattivano solo dopo, così il primo invio trova già annunciato il
+passaggio mancante. Infine ogni trimestre deve avere nel servizio il progressivo di PICUS, o uno più alto solo se
+l'outbox del servizio ha un passaggio annunciato per ogni progressivo in più. Ogni controllo non superato fa
+terminare lo script con errore. Rilanciarlo dà lo stesso risultato.
 
 Variabili d'ambiente (URI libpq, per esempio postgresql://utente@host:5432/picus; la password può stare in
 ~/.pgpass invece che nell'URI):
@@ -128,6 +131,29 @@ select anno, trimestre, case when annunciato then 'COMPLETO' else 'IN_ATTESA_DI_
        attesi, ricevuti, progressivo, case when annunciato then now() end
   from (select *, attesi > 0 and ricevuti = attesi and progressivo % 2 = 1 as annunciato
           from arrivo_completezza) c;
+-- Con le tabelle ancora bloccate il lavoro periodico del servizio non può far avanzare i progressivi: ogni trimestre
+-- importato deve avere quello letto da PICUS. L'avanzamento dopo il commit si controlla a parte, dopo l'attesa.
+\set VERBOSITY terse
+create function pg_temp.controlla(riuscito boolean, messaggio text) returns boolean language plpgsql as $controlla$
+begin
+    if not riuscito then
+        raise exception '%', messaggio;
+    end if;
+    return true;
+end
+$controlla$;
+with letti as (select anno, trimestre, progressivo from arrivo_completezza),
+importati as (select anno, trimestre, progressivo from completezza_trimestri),
+diversi as (
+    select 'letto in PICUS' as dove, d.* from (select * from letti except all select * from importati) d
+    union all
+    select 'importato', d.* from (select * from importati except all select * from letti) d
+)
+select pg_temp.controlla(count(*) = 0, format('Completezza importata diversa da quella letta in PICUS: %s',
+           string_agg(format('%s/%s progressivo %s %s', anno, trimestre, progressivo, dove), '; '
+                      order by anno, trimestre, dove))) as controllo
+  from diversi \gset
+\set VERBOSITY default
 select count(*) as schede from arrivo_schede \gset
 select count(*) as finestre from arrivo_finestre \gset
 select count(*) as trimestri from arrivo_completezza \gset
@@ -138,25 +164,6 @@ commit;
 \echo '  trimestri con la completezza di PICUS:' :trimestri
 \echo '  trimestri da verificare dal servizio:' :da_verificare
 SQL
-}
-
-# Confronta i progressivi dei passaggi annunciati da PICUS con le righe di completezza_trimestri del servizio. Attesi,
-# ricevuti e stato non si confrontano: dipendono anche dagli account di PICUS, che le scritture sospese non fermano.
-verifica_completezza() {
-    local picus servizio
-    picus=$(impronta "$PICUS_DB_URI" "($COMPLETEZZA_PICUS) p (anno, trimestre, progressivo, attesi, ricevuti)" \
-        "anno, trimestre, progressivo" 'r.anno, r.trimestre') || exit 1
-    servizio=$(impronta "$RENDICONTAZIONE_DB_URI" completezza_trimestri "anno, trimestre, progressivo" \
-        'r.anno, r.trimestre') || exit 1
-    if [ "$picus" = "$servizio" ]; then
-        printf '  %-54s uguali: %s righe, md5 %s\n' "passaggi del trimestre = completezza_trimestri" \
-            "${picus%% *}" "${picus#* }"
-    else
-        printf '  %-54s DIVERSE\n      PICUS:    %s righe, md5 %s\n      servizio: %s righe, md5 %s\n' \
-            "passaggi del trimestre = completezza_trimestri" "${picus%% *}" "${picus#* }" "${servizio%% *}" \
-            "${servizio#* }"
-        DATI_DIVERSI=1
-    fi
 }
 
 echo "Copia del monitoraggio da PICUS al servizio della rendicontazione"
@@ -195,11 +202,84 @@ attendi_verifica() {
     echo "Nessun trimestre in attesa della verifica del servizio: i passaggi da annunciare sono nell'outbox."
 }
 
+# Dopo il commit il lavoro periodico può far avanzare il progressivo di un trimestre, annunciando ogni passaggio
+# nell'outbox nella stessa transazione. Il servizio deve avere ogni trimestre di PICUS con lo stesso progressivo, o con
+# uno più alto e un passaggio annunciato per ogni progressivo in più; lo stesso vale, da 0, per i trimestri che il
+# servizio ha registrato da sé dopo la copia. Attesi, ricevuti e stato non si confrontano: dipendono anche dagli
+# account di PICUS, che le scritture sospese non fermano.
+flusso_avanzamento() {
+    printf '%s\n' "$PREAMBOLO"
+    cat <<'SQL'
+create temp table letti (
+    anno integer not null,
+    trimestre integer not null,
+    progressivo integer not null,
+    attesi integer not null,
+    ricevuti integer not null
+);
+\copy letti from stdin
+SQL
+    esporta "$PICUS_DB_URI" "$COMPLETEZZA_PICUS" || exit 1
+    printf '%s\n' '\.'
+    cat <<'SQL'
+\set VERBOSITY terse
+create function pg_temp.controlla(riuscito boolean, messaggio text) returns boolean language plpgsql as $controlla$
+begin
+    if not riuscito then
+        raise exception '%', messaggio;
+    end if;
+    return true;
+end
+$controlla$;
+create temp table confronto as
+select coalesce(l.anno, c.anno) as anno, coalesce(l.trimestre, c.trimestre) as trimestre,
+       coalesce(l.progressivo, 0) as picus, c.progressivo as servizio,
+       (select count(distinct o.dati ->> 'progressivo') from outbox o
+         where o.tipo in ('TrimestreCompletato', 'TrimestreRiaperto')
+           and o.dati ->> 'anno' = coalesce(l.anno, c.anno)::text
+           and o.dati ->> 'trimestre' = coalesce(l.trimestre, c.trimestre)::text
+           and (o.dati ->> 'progressivo')::integer between coalesce(l.progressivo, 0) + 1 and c.progressivo)
+           as annunciati
+  from letti l full join completezza_trimestri c on c.anno = l.anno and c.trimestre = l.trimestre;
+select count(*) filter (where servizio = picus) as uguali,
+       count(*) filter (where servizio > picus and annunciati = servizio - picus) as avanzati
+  from confronto \gset
+\echo '  trimestri con il progressivo di PICUS:' :uguali
+\echo '  trimestri avanzati dal servizio con i passaggi annunciati:' :avanzati
+\pset tuples_only on
+\pset format unaligned
+select format('    %s/%s: progressivo %s in PICUS, %s nel servizio', anno, trimestre, picus, servizio)
+  from confronto where servizio > picus and annunciati = servizio - picus order by anno, trimestre;
+with errati as (
+    select anno, trimestre, case
+               when servizio is null then 'manca nel servizio'
+               when servizio < picus then format('progressivo %s nel servizio, %s in PICUS', servizio, picus)
+               else format('progressivo %s nel servizio, %s in PICUS, passaggi annunciati %s', servizio, picus,
+                           annunciati)
+           end as motivo
+      from confronto
+     where servizio is null or servizio < picus or (servizio > picus and annunciati <> servizio - picus)
+)
+select pg_temp.controlla(count(*) = 0, format('Progressivi del servizio non spiegati da PICUS e dall''outbox: %s',
+           string_agg(format('%s/%s, %s', anno, trimestre, motivo), '; ' order by anno, trimestre))) as controllo
+  from errati \gset
+SQL
+}
+
+verifica_avanzamento() {
+    echo "Progressivi dei trimestri (PICUS e passaggi annunciati dal servizio dopo la copia):"
+    if ! flusso_avanzamento | psql_su "$RENDICONTAZIONE_DB_URI" --file=-; then
+        echo "Verifica non superata: i progressivi del servizio non sono quelli di PICUS né avanzati con i" \
+            "passaggi annunciati." >&2
+        exit 1
+    fi
+}
+
 verifica_dati
-verifica_completezza
 if [ "$DATI_DIVERSI" -ne 0 ]; then
     echo "Verifica non superata: i dati del servizio non coincidono con quelli di PICUS." >&2
     exit 1
 fi
 attendi_verifica
+verifica_avanzamento
 echo "Copia completata e verificata."
