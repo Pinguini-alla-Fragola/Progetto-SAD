@@ -99,6 +99,8 @@ services:
       # false: la Rendicontazione risponde ancora dal codice locale di PICUS; true: le API /api/monitoraggio/** vanno
       # al servizio. Si cambia solo con le scritture sospese (docs della Rendicontazione).
       PICUS_RENDICONTAZIONE_REMOTA: "${PICUS_RENDICONTAZIONE_REMOTA:-false}"
+      # true durante il passaggio: le scritture della Rendicontazione rispondono 503 e le letture restano aperte.
+      PICUS_RENDICONTAZIONE_SCRITTURE_SOSPESE: "${PICUS_RENDICONTAZIONE_SCRITTURE_SOSPESE:-false}"
     networks:
       - default
       - oscuramento
