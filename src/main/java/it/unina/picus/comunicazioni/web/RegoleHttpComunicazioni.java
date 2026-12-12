@@ -5,14 +5,22 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AuthorizeHttpRequestsConfigurer;
 import org.springframework.stereotype.Component;
 
+import it.unina.picus.shared.AccessiImpostazioniBanco;
 import it.unina.picus.shared.RegoleHttpModulo;
 
 /**
  * Ruoli richiesti dai percorsi delle comunicazioni: invio, riscontri e promemoria del Banco, ricevute di OPT e
- * Operatori, pagina di una comunicazione e centro notifiche di ogni account.
+ * Operatori, pagina di una comunicazione e centro notifiche di ogni account. La misurazione delle aperture (#262) ha
+ * l'interruttore nelle impostazioni protette del Banco, il riepilogo per il Banco e l'immagine pubblica delle email.
  */
 @Component
 class RegoleHttpComunicazioni implements RegoleHttpModulo {
+
+    private final AccessiImpostazioniBanco impostazioni;
+
+    RegoleHttpComunicazioni(AccessiImpostazioniBanco impostazioni) {
+        this.impostazioni = impostazioni;
+    }
 
     @Override
     public void applica(
@@ -23,6 +31,10 @@ class RegoleHttpComunicazioni implements RegoleHttpModulo {
                         "/api/comunicazioni/destinatari",
                         "/api/comunicazioni/*/riscontri").hasRole("BANCO")
                 .requestMatchers(HttpMethod.GET, "/api/comunicazioni/ricevute").hasAnyRole("OPT", "OPERATORE")
+                .requestMatchers(MisurazioneApertureController.PERCORSO_IMPOSTAZIONE)
+                .access(impostazioni.soloBancoSbloccato())
+                .requestMatchers(HttpMethod.GET, MisurazioneApertureController.PERCORSO_RIEPILOGO).hasRole("BANCO")
+                .requestMatchers(HttpMethod.GET, "/email/aperture/*").permitAll()
                 .requestMatchers("/api/comunicazioni/*/avvisi-email/**").hasRole("BANCO")
                 .requestMatchers(HttpMethod.POST, "/api/comunicazioni/*/sollecito").hasRole("BANCO")
                 .requestMatchers(HttpMethod.GET, "/comunicazioni/*").hasAnyRole("BANCO", "OPT", "OPERATORE")

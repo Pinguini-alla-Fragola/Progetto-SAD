@@ -1,0 +1,125 @@
+package it.unina.picus.comunicazioni.interno.applicazione;
+
+import java.time.Clock;
+import java.time.Instant;
+import java.util.EnumSet;
+import java.util.Optional;
+import java.util.Set;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.context.event.EventListener;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import it.unina.picus.comunicazioni.interno.dominio.ArchivioAperture;
+import it.unina.picus.comunicazioni.interno.dominio.ArchivioAperture.InvioRiuscito;
+import it.unina.picus.comunicazioni.interno.dominio.CodaAvvisiEmail.AvvisoPrenotato;
+import it.unina.picus.comunicazioni.interno.dominio.GenereComunicazione;
+import it.unina.picus.comunicazioni.interno.dominio.GruppoAperture;
+import it.unina.picus.comunicazioni.interno.dominio.MotivoAvvisoEmail;
+import it.unina.picus.comunicazioni.interno.dominio.RegoleAperture;
+import it.unina.picus.utenze.api.ConsensiMisurazioneApi;
+import it.unina.picus.utenze.api.ConsensoMisurazioneRevocato;
+
+/**
+ * Misura le aperture degli avvisi email di comunicazioni e promemoria del Banco (#262), solo per chi ha dato il
+ * consenso e solo con l'interruttore del Banco acceso.
+ *
+ * <p>Prima di ogni tentativo di spedizione {@link #prepara} ricontrolla interruttore e consenso e crea un codice nuovo,
+ * legato all'invio: i tentativi tecnici e la ripetizione chiesta dal Banco restano lo stesso invio, ogni sollecito è un
+ * invio nuovo. La preparazione blocca in condivisione l'interruttore e l'account destinatario fino al commit: uno
+ * spegnimento o una revoca concorrenti aspettano e poi eliminano anche il codice appena nato. Quando la spedizione
+ * riesce, {@link #riuscito} conta l'invio nel suo gruppo, una volta sola; la prima richiesta valida dell'immagine conta
+ * l'apertura.</p>
+ *
+ * <p>Gli account distinti di un gruppo si contano con chiavi temporanee, eliminate appena il gruppo raggiunge la
+ * soglia. Nei log finiscono solo identificativi interni e numeri, mai i codici.</p>
+ */
+@Service
+class ServizioApertureEmail implements ApertureEmail {
+
+    private static final Logger LOG = LoggerFactory.getLogger(ServizioApertureEmail.class);
+
+    /** Avvisi che possono portare l'immagine: comunicazioni e promemoria del Banco, al primo invio e nei solleciti. */
+    private static final Set<GenereComunicazione> GENERI = EnumSet.of(GenereComunicazione.COMUNICAZIONE,
+            GenereComunicazione.PROMEMORIA);
+    private static final Set<MotivoAvvisoEmail> MOTIVI = EnumSet.of(MotivoAvvisoEmail.INVIO,
+            MotivoAvvisoEmail.SOLLECITO);
+
+    private final ArchivioAperture archivio;
+    private final ConsensiMisurazioneApi consensi;
+    private final Clock clock;
+
+    ServizioApertureEmail(ArchivioAperture archivio, ConsensiMisurazioneApi consensi, Clock clock) {
+        this.archivio = archivio;
+        this.consensi = consensi;
+        this.clock = clock;
+    }
+
+    /**
+     * Prepara il codice dell'immagine per un tentativo di spedizione, se l'avviso si può misurare.
+     *
+     * @param avviso avviso riservato per il tentativo
+     * @return il codice da mettere nella parte HTML; vuoto se l'interruttore è spento, se il destinatario non ha un
+     *         consenso valido o se l'avviso non è di quelli misurabili
+     */
+    @Transactional
+    public Optional<String> prepara(AvvisoPrenotato avviso) {
+        if (!GENERI.contains(avviso.genere()) || !MOTIVI.contains(avviso.motivo())
+                || !archivio.misurazioneAttivaBloccata()
+                || !consensi.misurazioneConsentita(avviso.destinatarioId())) {
+            return Optional.empty();
+        }
+        String codice = RegoleAperture.nuovoCodice();
+        archivio.preparaInvio(avviso.invioId(), avviso.destinatarioId(), avviso.genere(),
+                RegoleAperture.impronta(codice), clock.instant());
+        return Optional.of(codice);
+    }
+
+    /**
+     * Conta l'invio riuscito di un avviso misurato. Un tentativo successivo dello stesso invio non lo conta di nuovo;
+     * un invio eliminato da una revoca non si conta.
+     *
+     * @param avviso avviso appena spedito con l'immagine
+     */
+    @Transactional
+    public void riuscito(AvvisoPrenotato avviso) {
+        Instant ora = clock.instant();
+        archivio.segnaRiuscito(avviso.invioId(), ora, RegoleAperture.meseDi(ora), ora.plus(RegoleAperture.FINESTRA))
+                .ifPresent(invio -> conta(invio, new GruppoAperture(RegoleAperture.meseDi(ora), invio.genere())));
+    }
+
+    @Override
+    @Transactional
+    public void registraCaricamento(String codice) {
+        if (!RegoleAperture.formaValida(codice)) {
+            return;
+        }
+        archivio.registraCaricamento(RegoleAperture.impronta(codice), clock.instant())
+                .ifPresent(archivio::contaApertura);
+    }
+
+    /**
+     * Revoca del consenso, nella stessa transazione che la registra: i codici delle email già spedite all'account
+     * smettono subito di valere e non tornano validi con un nuovo consenso. I conteggi restano.
+     *
+     * @param revoca account che ha revocato il consenso
+     */
+    @EventListener
+    void consensoRevocato(ConsensoMisurazioneRevocato revoca) {
+        int eliminati = archivio.eliminaInviiDi(revoca.accountId());
+        if (eliminati > 0) {
+            LOG.info("Misurazione delle aperture revocata: {} invii dell'account {} non più misurati", eliminati,
+                    revoca.accountId());
+        }
+    }
+
+    private void conta(InvioRiuscito invio, GruppoAperture gruppo) {
+        boolean giaSufficiente = archivio.contaInvio(gruppo, invio.caricato());
+        if (!giaSufficiente && archivio.aggiungiDestinatario(gruppo,
+                RegoleAperture.chiaveDestinatario(gruppo, invio.destinatarioId())) >= RegoleAperture.SOGLIA_DESTINATARI) {
+            archivio.segnaSufficiente(gruppo);
+        }
+    }
+}

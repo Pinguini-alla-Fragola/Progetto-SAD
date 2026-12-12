@@ -18,7 +18,9 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import it.unina.picus.utenze.api.AccountAggiornato;
 import it.unina.picus.utenze.api.RuoloUtente;
+import it.unina.picus.utenze.interno.dominio.ArchivioConsensi;
 import it.unina.picus.utenze.interno.dominio.FormatoEmail;
+import it.unina.picus.utenze.interno.dominio.TipoConsenso;
 import it.unina.picus.utenze.interno.persistenza.AccountJpa;
 import it.unina.picus.utenze.interno.persistenza.AccountRepository;
 import it.unina.picus.utenze.interno.persistenza.TokenAttivazioneJpa;
@@ -27,7 +29,9 @@ import it.unina.picus.utenze.interno.persistenza.TokenAttivazioneRepository;
 /**
  * Servizio comune per la generazione dei token monouso di attivazione utenza e
  * l'impostazione iniziale della password (Task #147). Vale per OPT e Operatori: il link dura 72 ore
- * (regole degli accessi) e un nuovo link rende inutilizzabile il precedente.
+ * (regole degli accessi) e un nuovo link rende inutilizzabile il precedente. OPT e operatori attivano l'account solo
+ * accettando i Termini e scelgono se acconsentire alla misurazione delle aperture delle email (#262): le due scelte si
+ * registrano con l'attivazione, ciascuna con la versione del suo testo.
  */
 @Service
 @Transactional
@@ -42,8 +46,9 @@ public class AttivazioneUtenzaService {
     private final ConsumoTokenMonouso consumo;
     private final TransactionTemplate transazione;
     private final ApplicationEventPublisher eventi;
+    private final ArchivioConsensi consensi;
 
-    @SuppressWarnings("java:S107") // dipendenze tutte necessarie: account, link, password, transazioni, eventi e tempo
+    @SuppressWarnings("java:S107") // dipendenze necessarie: account, link, password, consensi, transazioni, tempo
     AttivazioneUtenzaService(
             AccountRepository accounts,
             AccountBloccati bloccati,
@@ -51,6 +56,7 @@ public class AttivazioneUtenzaService {
             PasswordEncoder passwordEncoder,
             PlatformTransactionManager transazioni,
             ApplicationEventPublisher eventi,
+            ArchivioConsensi consensi,
             @Value("${picus.utenze.attivazione.validita}") Duration durataValidita,
             Clock clock) {
         this.accounts = Objects.requireNonNull(accounts);
@@ -62,6 +68,29 @@ public class AttivazioneUtenzaService {
         this.consumo = new ConsumoTokenMonouso(accounts, clock);
         this.transazione = new TransactionTemplate(transazioni);
         this.eventi = Objects.requireNonNull(eventi);
+        this.consensi = Objects.requireNonNull(consensi);
+    }
+
+    /**
+     * Scelte fatte nella pagina di attivazione (#262). Per il Banco non valgono: il suo account non riceve email
+     * misurate e non ha caselle da spuntare.
+     *
+     * @param accettaTermini {@code true} se l'account accetta i Termini e condizioni, obbligatori per OPT e operatori
+     * @param consensoMisurazione {@code true} se acconsente alla misurazione delle aperture delle email
+     */
+    public record SceltaAttivazione(boolean accettaTermini, boolean consensoMisurazione) {}
+
+    /**
+     * Account che un link valido attiva.
+     *
+     * @param email email dell'account, mostrata in sola lettura
+     * @param consensiRichiesti {@code true} per OPT e operatori, che leggono i testi e scelgono prima di confermare
+     */
+    public record AccountDaAttivare(String email, boolean consensiRichiesti) {}
+
+    /** OPT e operatori ricevono le email misurate e accettano i Termini; il Banco no. */
+    static boolean consensiRichiesti(RuoloUtente ruolo) {
+        return ruolo == RuoloUtente.OPT || ruolo == RuoloUtente.OPERATORE;
     }
 
     /** Dati per consegnare il link. Il token in chiaro non compare mai nel testo del record, così non finisce nei log. */
@@ -183,8 +212,20 @@ public class AttivazioneUtenzaService {
      */
     @Transactional(readOnly = true)
     public Optional<String> emailDaAttivare(String tokenInChiaro) {
+        return daAttivare(tokenInChiaro).map(AccountDaAttivare::email);
+    }
+
+    /**
+     * Account che il link attiva, se il link si può ancora usare: la pagina mostra l'email e, a OPT e operatori, i
+     * testi da leggere con le due caselle.
+     *
+     * @param tokenInChiaro token del link, può essere nullo
+     * @return l'account, vuoto se il link è scaduto, già usato, inventato o l'account non è più da attivare
+     */
+    @Transactional(readOnly = true)
+    public Optional<AccountDaAttivare> daAttivare(String tokenInChiaro) {
         return consumo.leggiValido(tokenInChiaro, tokens, AccountJpa::isInAttesaDiAttivazione)
-                .map(AccountJpa::getEmail);
+                .map(account -> new AccountDaAttivare(account.getEmail(), consensiRichiesti(account.getRuolo())));
     }
 
     /**
@@ -193,21 +234,42 @@ public class AttivazioneUtenzaService {
      *
      * <p>L'hash si calcola prima di aprire la transazione: BCrypt dura centinaia di millisecondi e non deve tenere
      * una connessione né il lock dell'account.</p>
+     *
+     * <p>OPT e operatori attivano solo accettando i Termini: senza, il link resta valido e l'account in attesa. Le due
+     * scelte si registrano nella transazione dell'attivazione, con la versione dei testi in vigore.</p>
+     *
+     * @throws TerminiNonAccettatiException se un'OPT o un operatore non accetta i Termini
      */
     @Transactional(propagation = Propagation.SUPPORTS)
-    public void attivaAccount(String tokenInChiaro, String nuovaPassword) {
+    public void attivaAccount(String tokenInChiaro, String nuovaPassword, SceltaAttivazione scelte) {
+        Objects.requireNonNull(scelte, "scelte obbligatorie");
         PoliticaPassword.verifica(nuovaPassword);
         String hash = passwordEncoder.encode(nuovaPassword);
         transazione.executeWithoutResult(stato -> {
             var link = consumo.blocca(tokenInChiaro, tokens, AccountJpa::isInAttesaDiAttivazione,
                     AttivazioneUtenzaService::linkNonValido);
+            AccountJpa account = link.account();
+            boolean conConsensi = consensiRichiesti(account.getRuolo());
+            if (conConsensi && !scelte.accettaTermini()) {
+                throw new TerminiNonAccettatiException();
+            }
             // Le parole del contesto sono dell'account: si controllano quando il link dice quale è.
-            PoliticaPassword.verifica(nuovaPassword, link.account().getEmail(), link.account().getNome());
+            PoliticaPassword.verifica(nuovaPassword, account.getEmail(), account.getNome());
             ConsumoTokenMonouso.consuma(link, tokens);
-            link.account().attivaConPassword(hash);
-            accounts.saveAndFlush(link.account());
-            eventi.publishEvent(new AccountAggiornato(link.account().getId()));
+            account.attivaConPassword(hash);
+            accounts.saveAndFlush(account);
+            if (conConsensi) {
+                registraScelte(account.getId(), scelte);
+            }
+            eventi.publishEvent(new AccountAggiornato(account.getId()));
         });
+    }
+
+    private void registraScelte(UUID accountId, SceltaAttivazione scelte) {
+        Instant ora = Instant.now(clock);
+        consensi.registra(accountId, TipoConsenso.TERMINI, true, TipoConsenso.TERMINI.testo().versione(), ora);
+        consensi.registra(accountId, TipoConsenso.MISURAZIONE_APERTURE, scelte.consensoMisurazione(),
+                TipoConsenso.MISURAZIONE_APERTURE.testo().versione(), ora);
     }
 
     private static TokenAttivazioneNonValidoException linkNonValido(ConsumoTokenMonouso.Rifiuto rifiuto) {

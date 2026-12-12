@@ -2,8 +2,10 @@ package it.unina.picus.comunicazioni.web;
 
 import static it.unina.picus.shared.operazioni.FormaRisorsa.uuid;
 import static it.unina.picus.shared.operazioni.GruppoOperazioni.COMUNICAZIONI;
+import static it.unina.picus.shared.operazioni.GruppoOperazioni.IMPOSTAZIONI;
 import static it.unina.picus.shared.operazioni.OperazioneTracciata.comando;
 import static org.springframework.http.HttpMethod.POST;
+import static org.springframework.http.HttpMethod.PUT;
 
 import java.util.List;
 
@@ -31,6 +33,8 @@ class OperazioniTracciateComunicazioni implements OperazioniTracciate {
                 comando(COMUNICAZIONI, "COMUNICAZIONE_AVVISI_EMAIL", "Nuovo invio degli avvisi email", POST,
                         "/api/comunicazioni/{comunicazioneId}/avvisi-email/ripetizione").conRisorsa(RISORSA, uuid()),
                 comando(COMUNICAZIONI, "COMUNICAZIONE_SOLLECITO", "Promemoria a chi non ha letto", POST,
-                        "/api/comunicazioni/{comunicazioneId}/sollecito").conRisorsa(RISORSA, uuid()));
+                        "/api/comunicazioni/{comunicazioneId}/sollecito").conRisorsa(RISORSA, uuid()),
+                comando(IMPOSTAZIONI, "IMPOSTAZIONI_MISURAZIONE_APERTURE", "Misurazione delle aperture delle email",
+                        PUT, MisurazioneApertureController.PERCORSO_IMPOSTAZIONE));
     }
 }

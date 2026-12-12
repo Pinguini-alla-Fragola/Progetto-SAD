@@ -58,15 +58,17 @@ class ConsegnaAvvisiEmail {
     private final CodaAvvisiEmail coda;
     private final RecapitiAccountApi recapiti;
     private final PostaAvvisi posta;
+    private final ServizioApertureEmail aperture;
     private final SegnalazioniApi segnalazioni;
     private final Clock clock;
     private final LavoroSvegliabile cicli = new LavoroSvegliabile("avvisi-email", this::consegnaDovuti);
 
     ConsegnaAvvisiEmail(CodaAvvisiEmail coda, RecapitiAccountApi recapiti, PostaAvvisi posta,
-            SegnalazioniApi segnalazioni, Clock clock) {
+            ServizioApertureEmail aperture, SegnalazioniApi segnalazioni, Clock clock) {
         this.coda = coda;
         this.recapiti = recapiti;
         this.posta = posta;
+        this.aperture = aperture;
         this.segnalazioni = segnalazioni;
         this.clock = clock;
     }
@@ -113,7 +115,9 @@ class ConsegnaAvvisiEmail {
 
     /**
      * Tratta un lotto di avvisi riservati: chi non ha più un account attivo non riceve l'avviso, gli altri partono
-     * insieme.
+     * insieme. Prima della spedizione ogni avviso riceve, se si può misurare, il codice dell'immagine (#262); dopo, un
+     * avviso spedito con l'immagine conta come invio misurato prima che se ne registri l'esito, così un nuovo tentativo
+     * dopo un arresto non lo conta due volte.
      *
      * @return falso se il server di posta ha rifiutato qualche avviso o non ha risposto
      */
@@ -122,7 +126,7 @@ class ConsegnaAvvisiEmail {
         for (AvvisoPrenotato avviso : lotto) {
             Optional<Recapito> recapito = recapiti.recapitoAttivo(avviso.destinatarioId());
             if (recapito.isPresent()) {
-                spedizioni.add(new Spedizione(recapito.get(), avviso));
+                spedizioni.add(new Spedizione(recapito.get(), avviso, codiceApertura(avviso)));
             } else {
                 registra(avviso, EsitoAvvisoEmail.definitivo(StatoAvvisoEmail.DESTINATARIO_NON_ATTIVO));
             }
@@ -135,10 +139,34 @@ class ConsegnaAvvisiEmail {
         boolean riuscito = true;
         for (int i = 0; i < spedizioni.size(); i++) {
             AvvisoPrenotato avviso = spedizioni.get(i).avviso();
+            if (esiti.get(i) == EsitoSpedizione.INVIATA && spedizioni.get(i).codiceApertura().isPresent()) {
+                contaInvioMisurato(avviso);
+            }
             registra(avviso, TentativiAvvisoEmail.dopo(esiti.get(i), avviso.tentativo(), ora));
             riuscito &= esiti.get(i) != EsitoSpedizione.NON_RIUSCITA;
         }
         return riuscito;
+    }
+
+    /** Un errore nella verifica non ferma l'avviso: parte senza immagine. */
+    private Optional<String> codiceApertura(AvvisoPrenotato avviso) {
+        try {
+            return aperture.prepara(avviso);
+        } catch (RuntimeException e) {
+            LOG.warn("Avviso email spedito senza misurazione dell'apertura per un errore nella verifica "
+                    + "(comunicazioneId={}, causa={})", avviso.comunicazioneId(), e.getClass().getSimpleName());
+            return Optional.empty();
+        }
+    }
+
+    /** Un errore nel conteggio non cambia l'esito dell'avviso, già spedito. */
+    private void contaInvioMisurato(AvvisoPrenotato avviso) {
+        try {
+            aperture.riuscito(avviso);
+        } catch (RuntimeException e) {
+            LOG.warn("Invio misurato non contato (comunicazioneId={}, causa={})", avviso.comunicazioneId(),
+                    e.getClass().getSimpleName());
+        }
     }
 
     private void registra(AvvisoPrenotato avviso, EsitoAvvisoEmail esito) {

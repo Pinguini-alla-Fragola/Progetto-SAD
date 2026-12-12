@@ -73,6 +73,8 @@ class OperazioniTracciateUtenze implements OperazioniTracciate {
                         "/api/operatore/profilo"),
                 comando(UTENZE, MODIFICA_FOTO, ETICHETTA_FOTO, PUT, FOTO),
                 comando(UTENZE, MODIFICA_FOTO, ETICHETTA_FOTO, DELETE, FOTO),
+                comando(UTENZE, "CONSENSO_MISURAZIONE", "Scelta sulla misurazione delle aperture delle email", PUT,
+                        "/api/account/consensi/misurazione"),
                 comando(IMPOSTAZIONI, "IMPOSTAZIONI_SBLOCCO", "Sblocco delle impostazioni", POST,
                         "/api/impostazioni/sblocco/password"),
                 comando(IMPOSTAZIONI, "IMPOSTAZIONI_SBLOCCO_PASSKEY", "Sblocco delle impostazioni con passkey", POST,

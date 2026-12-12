@@ -11,6 +11,7 @@ import it.unina.picus.shared.ModelloEmailLink;
 import it.unina.picus.shared.ModelloEmailLink.Contenuto;
 import it.unina.picus.shared.ModelloEmailLink.Dato;
 import it.unina.picus.shared.ModelloEmailLink.Introduzione;
+import it.unina.picus.shared.ModelloEmailLink.Misurazione;
 import it.unina.picus.shared.ModelloEmailLink.Testi;
 import it.unina.picus.shared.OraDiRoma;
 
@@ -42,6 +43,30 @@ final class ModelloEmailAvviso {
      * @return oggetto e corpo dell'email
      */
     static Contenuto per(GenereComunicazione genere, MotivoAvvisoEmail motivo, Instant inviataIl, String link) {
+        Parti parti = parti(genere, motivo, inviataIl);
+        return ModelloEmailLink.componi(parti.testi(), parti.introduzione(), parti.dati(), link);
+    }
+
+    /**
+     * Email di avviso con la misurazione dell'apertura (#262): stessi testi, più l'immagine e la nota con il link alle
+     * preferenze nella sola parte HTML.
+     *
+     * @param genere comunicazione o promemoria
+     * @param motivo primo invio o sollecito a chi non ha letto
+     * @param inviataIl istante in cui il Banco l'ha inviata
+     * @param link indirizzo della pagina della comunicazione
+     * @param misurazione indirizzi dell'immagine e delle preferenze
+     * @return oggetto e corpo dell'email
+     */
+    static Contenuto misurata(GenereComunicazione genere, MotivoAvvisoEmail motivo, Instant inviataIl, String link,
+            Misurazione misurazione) {
+        Parti parti = parti(genere, motivo, inviataIl);
+        return ModelloEmailLink.componiMisurata(parti.testi(), parti.introduzione(), parti.dati(), link, misurazione);
+    }
+
+    private record Parti(Testi testi, Introduzione introduzione, List<Dato> dati) {}
+
+    private static Parti parti(GenereComunicazione genere, MotivoAvvisoEmail motivo, Instant inviataIl) {
         boolean promemoria = genere == GenereComunicazione.PROMEMORIA;
         Dato inviata = new Dato(promemoria ? "Inviato" : "Inviata", DATA_ORA.format(inviataIl));
         String pulsante = promemoria ? "Leggi il promemoria" : "Leggi la comunicazione";
@@ -68,6 +93,6 @@ final class ModelloEmailAvviso {
                     : "Il Banco ti ha inviato una comunicazione. Il testo e gli allegati si leggono solo in PICUS, "
                             + "dopo l’accesso.";
         }
-        return ModelloEmailLink.componi(testi, Introduzione.semplice(frase), List.of(inviata), link);
+        return new Parti(testi, Introduzione.semplice(frase), List.of(inviata));
     }
 }

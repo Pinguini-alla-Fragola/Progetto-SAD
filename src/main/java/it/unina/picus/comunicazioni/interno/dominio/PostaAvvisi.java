@@ -1,6 +1,8 @@
 package it.unina.picus.comunicazioni.interno.dominio;
 
 import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
 
 import it.unina.picus.comunicazioni.interno.dominio.CodaAvvisiEmail.AvvisoPrenotato;
 import it.unina.picus.utenze.api.RecapitiAccountApi.Recapito;
@@ -27,8 +29,25 @@ public interface PostaAvvisi {
      *
      * @param destinatario indirizzo e nome dell'account da avvisare
      * @param avviso avviso riservato: comunicazione, genere, data d'invio e motivo decidono testo e link
+     * @param codiceApertura codice dell'immagine che misura l'apertura (#262), solo per chi ha dato il consenso con la
+     *                       misurazione accesa; va nella sola parte HTML, con il link alle preferenze
      */
-    record Spedizione(Recapito destinatario, AvvisoPrenotato avviso) {}
+    record Spedizione(Recapito destinatario, AvvisoPrenotato avviso, Optional<String> codiceApertura) {
+
+        public Spedizione {
+            Objects.requireNonNull(codiceApertura, "codiceApertura");
+        }
+
+        /**
+         * Avviso senza misurazione dell'apertura.
+         *
+         * @param destinatario indirizzo e nome dell'account da avvisare
+         * @param avviso avviso riservato
+         */
+        public Spedizione(Recapito destinatario, AvvisoPrenotato avviso) {
+            this(destinatario, avviso, Optional.empty());
+        }
+    }
 
     /** Esito di un tentativo di spedizione. */
     enum EsitoSpedizione {
