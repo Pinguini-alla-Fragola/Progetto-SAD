@@ -39,7 +39,9 @@ import it.unina.picus.comunicazioni.interno.dominio.CodaAvvisiEmail.AvvisoPrenot
 import it.unina.picus.comunicazioni.interno.dominio.GenereComunicazione;
 import it.unina.picus.comunicazioni.interno.dominio.GruppoAperture;
 import it.unina.picus.comunicazioni.interno.dominio.MotivoAvvisoEmail;
+import it.unina.picus.comunicazioni.interno.dominio.PostaAvvisi;
 import it.unina.picus.comunicazioni.interno.dominio.PostaAvvisi.EsitoSpedizione;
+import it.unina.picus.comunicazioni.interno.dominio.PostaAvvisi.Spedizione;
 import it.unina.picus.comunicazioni.interno.dominio.RegoleAperture;
 import it.unina.picus.comunicazioni.interno.dominio.RiepilogoAperture;
 import it.unina.picus.comunicazioni.interno.dominio.RiepilogoAperture.ConteggiAperture;
@@ -49,17 +51,20 @@ import it.unina.picus.shared.DatiSintetici;
 import it.unina.picus.shared.IntegrazionePostgresql;
 import it.unina.picus.utenze.api.ConsensiMisurazioneApi;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
+import it.unina.picus.utenze.api.RecapitiAccountApi;
 import it.unina.picus.utenze.api.RuoloUtente;
+import it.unina.picus.utenze.interno.applicazione.AmministrazioneUtenze;
+import it.unina.picus.utenze.interno.applicazione.CambioEmailAccount;
 import it.unina.picus.utenze.interno.applicazione.ConsensiAccount;
 import it.unina.picus.utenze.interno.dominio.TestoLegale;
 
 /*
 Misurazione delle aperture (#262, #322) sul database vero, con l'orologio fermo dove serve: codice solo con consenso e
-interruttore, nuovo controllo prima del passaggio al server di posta, finestra di 168 ore dal passaggio con l'estremo
-finale escluso, apertura contata solo per il codice del tentativo riuscito, un invio per i tentativi tecnici e uno nuovo
-per ogni sollecito anche dopo revoca e spegnimento, mese di Roma, soglia di 10 account distinti, revoca e spegnimento
-che invalidano per sempre i codici, pulizia di invii, chiavi e conteggi. Gli invii cadono nel 2031, lontano dai mesi che
-toccano gli altri test.
+interruttore, nuovo controllo e recapito riletto prima del passaggio al server di posta, richieste contate solo dal
+passaggio, finestra di 168 ore dal passaggio con l'estremo finale escluso, apertura contata solo per il codice del
+tentativo riuscito, un invio per i tentativi tecnici e uno nuovo per ogni sollecito anche dopo revoca e spegnimento,
+mese di Roma, soglia di 10 account distinti, revoca e spegnimento che invalidano per sempre i codici, pulizia di invii,
+chiavi e conteggi. Gli invii cadono nel 2031, lontano dai mesi che toccano gli altri test.
 */
 @IntegrazionePostgresql
 @Tag("issue-322")
@@ -90,6 +95,15 @@ class ApertureEmailPostgresTest {
 
     @Autowired
     private SegnalazioniApi segnalazioni;
+
+    @Autowired
+    private RecapitiAccountApi recapiti;
+
+    @Autowired
+    private CambioEmailAccount cambioEmail;
+
+    @Autowired
+    private AmministrazioneUtenze amministrazione;
 
     @Autowired
     private JdbcTemplate jdbc;
@@ -191,6 +205,7 @@ class ApertureEmailPostgresTest {
         UUID opt = destinatario(true);
         AvvisoPrenotato avviso = avviso(opt);
         String codice = prepara(INVIO, avviso).orElseThrow();
+        passa(INVIO, avviso, codice);
         carica(INVIO.plusSeconds(1), codice);
         riuscito(INVIO, avviso, codice);
         carica(INVIO.plusSeconds(2), codice);
@@ -226,25 +241,93 @@ class ApertureEmailPostgresTest {
     }
 
     @Test
+    @DisplayName("Una richiesta prima del passaggio alla posta non conta e non toglie il posto alla prima valida")
+    void richiestaPrimaDelPassaggio() {
+        UUID opt = destinatario(true);
+        AvvisoPrenotato avviso = avviso(opt);
+        String codice = prepara(INVIO, avviso).orElseThrow();
+        carica(INVIO.plusSeconds(5), codice);
+        passa(INVIO.plusSeconds(60), avviso, codice);
+        carica(INVIO.plusSeconds(61), codice);
+        new TransactionTemplate(transazioni).executeWithoutResult(stato -> alle(INVIO.plusSeconds(62))
+                .riuscito(avviso, codice, INVIO.plusSeconds(60)));
+
+        assertThat(conteggi(COMUNICAZIONI_DI_MARZO)).isEqualTo(new ConteggiAperture(COMUNICAZIONI_DI_MARZO, 1, 1,
+                false));
+    }
+
+    @Test
+    @DisplayName("Nel lotto misto l'avviso misurato parte al nuovo indirizzo e non parte all'account revocato")
+    void lottoMistoConRecapitoRiletto() {
+        UUID senzaConsenso = destinatario(false);
+        UUID cambiato = destinatario(true);
+        UUID revocato = destinatario(true);
+        String vecchio = recapiti.recapitoAttivo(cambiato).orElseThrow().email();
+        List<Spedizione> spedite = new ArrayList<>();
+        PostaAvvisi posta = spedizioni -> {
+            if (spedite.isEmpty()) {
+                cambioEmail.cambia(banco, RuoloUtente.OPT, cambiato, "nuovo-recapito@picus.test");
+                amministrazione.revocaUtenzaOpt(banco, revocato);
+            }
+            spedite.addAll(spedizioni);
+            return spedizioni.stream().map(spedizione -> EsitoSpedizione.INVIATA).toList();
+        };
+
+        consegnaLotto(posta, senzaConsenso, cambiato, revocato);
+
+        assertThat(spedite).extracting(spedizione -> spedizione.avviso().destinatarioId())
+                .containsExactly(senzaConsenso, cambiato);
+        Spedizione misurata = spedite.get(1);
+        assertThat(misurata.destinatario().email()).isEqualTo("nuovo-recapito@picus.test").isNotEqualTo(vecchio);
+        assertThat(misurata.codiceApertura()).isPresent();
+        assertThat(statoAvviso(revocato)).isEqualTo("DESTINATARIO_NON_ATTIVO");
+        assertThat(conteggi(COMUNICAZIONI_DI_MARZO)).isEqualTo(new ConteggiAperture(COMUNICAZIONI_DI_MARZO, 1, 0,
+                false));
+    }
+
+    @Test
+    @DisplayName("Nel lotto misto la sola revoca del consenso fa partire l'avviso senza immagine e senza conteggio")
+    void lottoMistoConConsensoRevocato() {
+        UUID senzaConsenso = destinatario(false);
+        UUID revoca = destinatario(true);
+        List<Spedizione> spedite = new ArrayList<>();
+        PostaAvvisi posta = spedizioni -> {
+            if (spedite.isEmpty()) {
+                scelte.scegliMisurazione(new IdentitaAutenticata(revoca, RuoloUtente.OPT), false, INFORMATIVA);
+            }
+            spedite.addAll(spedizioni);
+            return spedizioni.stream().map(spedizione -> EsitoSpedizione.INVIATA).toList();
+        };
+
+        consegnaLotto(posta, senzaConsenso, revoca);
+
+        assertThat(spedite).extracting(spedizione -> spedizione.avviso().destinatarioId())
+                .containsExactly(senzaConsenso, revoca);
+        assertThat(spedite.get(1).codiceApertura()).as("immagine tolta dalla revoca").isEmpty();
+        assertThat(statoAvviso(revoca)).isEqualTo("INVIATO");
+        assertThat(conteggi(COMUNICAZIONI_DI_MARZO)).isNull();
+    }
+
+    @Test
     @DisplayName("Prima del passaggio al server di posta revoca, spegnimento o errore tolgono l'immagine")
     void controlloPrimaDelPassaggio() {
         UUID opt = destinatario(true);
         AvvisoPrenotato avviso = avviso(opt);
         String codice = prepara(INVIO, avviso).orElseThrow();
-        assertThat(ancoraMisurabile(avviso, codice)).isTrue();
-        assertThat(ancoraMisurabile(avviso, RegoleAperture.nuovoCodice())).as("codice mai preparato").isFalse();
+        assertThat(confermaPassaggio(avviso, codice)).isTrue();
+        assertThat(confermaPassaggio(avviso, RegoleAperture.nuovoCodice())).as("codice mai preparato").isFalse();
 
         interruttore(false);
-        assertThat(ancoraMisurabile(avviso, codice)).as("spegnimento dopo la preparazione").isFalse();
+        assertThat(confermaPassaggio(avviso, codice)).as("spegnimento dopo la preparazione").isFalse();
         interruttore(true);
-        assertThat(ancoraMisurabile(avviso, codice)).as("il codice non torna valido con la riaccensione").isFalse();
+        assertThat(confermaPassaggio(avviso, codice)).as("il codice non torna valido con la riaccensione").isFalse();
 
         AvvisoPrenotato altro = avviso(opt);
         String altroCodice = prepara(INVIO, altro).orElseThrow();
         scelte.scegliMisurazione(new IdentitaAutenticata(opt, RuoloUtente.OPT), false, INFORMATIVA);
-        assertThat(ancoraMisurabile(altro, altroCodice)).as("revoca dopo la preparazione").isFalse();
+        assertThat(confermaPassaggio(altro, altroCodice)).as("revoca dopo la preparazione").isFalse();
         scelte.scegliMisurazione(new IdentitaAutenticata(opt, RuoloUtente.OPT), true, INFORMATIVA);
-        assertThat(ancoraMisurabile(altro, altroCodice)).as("il codice non torna valido con un nuovo consenso")
+        assertThat(confermaPassaggio(altro, altroCodice)).as("il codice non torna valido con un nuovo consenso")
                 .isFalse();
     }
 
@@ -454,14 +537,43 @@ class ApertureEmailPostgresTest {
         return inTransazione(() -> alle(istante).prepara(avviso));
     }
 
-    /** L'esito si registra un minuto dopo il passaggio al server di posta, da cui parte la finestra. */
+    /**
+     * Come la consegna: segna il passaggio al server di posta, da cui parte la finestra, e registra l'esito un minuto
+     * dopo.
+     */
     private void riuscito(Instant inviatoIl, AvvisoPrenotato avviso, String codice) {
+        passa(inviatoIl, avviso, codice);
         new TransactionTemplate(transazioni).executeWithoutResult(
                 stato -> alle(inviatoIl.plusSeconds(60)).riuscito(avviso, codice, inviatoIl));
     }
 
-    private boolean ancoraMisurabile(AvvisoPrenotato avviso, String codice) {
-        return inTransazione(() -> alle(INVIO).ancoraMisurabile(avviso, codice));
+    private boolean passa(Instant istante, AvvisoPrenotato avviso, String codice) {
+        return inTransazione(() -> alle(istante).confermaPassaggio(avviso, codice, istante));
+    }
+
+    private boolean confermaPassaggio(AvvisoPrenotato avviso, String codice) {
+        return passa(INVIO, avviso, codice);
+    }
+
+    /** Il servizio come lo usa la consegna, fuori da una transazione: ogni chiamata ha la sua. */
+    private ServizioApertureEmail transazionaleAlle(Instant istante) {
+        return new ServizioApertureEmail(archivio, consensi, Clock.fixed(istante, ZoneOffset.UTC)) {
+            @Override
+            public Optional<String> prepara(AvvisoPrenotato avviso) {
+                return inTransazione(() -> super.prepara(avviso));
+            }
+
+            @Override
+            public boolean confermaPassaggio(AvvisoPrenotato avviso, String codice, Instant passaggio) {
+                return inTransazione(() -> super.confermaPassaggio(avviso, codice, passaggio));
+            }
+
+            @Override
+            public void riuscito(AvvisoPrenotato avviso, String codice, Instant inviatoIl) {
+                new TransactionTemplate(transazioni).executeWithoutResult(
+                        stato -> super.riuscito(avviso, codice, inviatoIl));
+            }
+        };
     }
 
     private String spedisci(Instant istante, AvvisoPrenotato avviso) {
@@ -470,17 +582,19 @@ class ApertureEmailPostgresTest {
         return codice;
     }
 
-    /** Comunicazione del Banco con l'avviso in coda per la OPT, come la accoda il Banco. */
-    private UUID comunicazioneInCoda(UUID destinatario) {
+    /** Comunicazione del Banco con gli avvisi in coda per le OPT, come la accoda il Banco. */
+    private UUID comunicazioneInCoda(UUID... destinatari) {
         UUID id = UUID.randomUUID();
         new TransactionTemplate(transazioni).executeWithoutResult(stato -> {
             jdbc.update("""
                     insert into comunicazioni (id, mittente_id, titolo, testo, tipo_destinatari, inviata_il, genere)
                     values (?, ?, 'Ritiro', 'Testo', 'GRUPPO_OPT', ?, 'COMUNICAZIONE')
                     """, id, banco.accountId(), OffsetDateTime.ofInstant(INVIO, ZoneOffset.UTC));
-            jdbc.update("insert into comunicazioni_destinatari (comunicazione_id, destinatario_id) values (?, ?)", id,
-                    destinatario);
-            coda.accoda(id, Set.of(destinatario), INVIO);
+            for (UUID destinatario : destinatari) {
+                jdbc.update("insert into comunicazioni_destinatari (comunicazione_id, destinatario_id) values (?, ?)",
+                        id, destinatario);
+            }
+            coda.accoda(id, Set.of(destinatari), INVIO);
         });
         return id;
     }
@@ -490,6 +604,33 @@ class ApertureEmailPostgresTest {
                 ora.plus(TentativiAvvisoEmail.DURATA_PRENOTAZIONE), TentativiAvvisoEmail.MASSIMO_TENTATIVI, 1));
         assertThat(riservati).hasSize(1);
         return riservati.getFirst();
+    }
+
+    /**
+     * Accoda una comunicazione per i destinatari e ne consegna il lotto con la posta simulata: chi non ha consenso
+     * parte per primo, con gli avvisi senza immagine.
+     */
+    private void consegnaLotto(PostaAvvisi posta, UUID senzaConsenso, UUID... misurati) {
+        UUID[] tutti = new UUID[misurati.length + 1];
+        tutti[0] = senzaConsenso;
+        System.arraycopy(misurati, 0, tutti, 1, misurati.length);
+        comunicazioneInCoda(tutti);
+        List<AvvisoPrenotato> lotto = inTransazione(() -> coda.prenota(INVIO,
+                INVIO.plus(TentativiAvvisoEmail.DURATA_PRENOTAZIONE), TentativiAvvisoEmail.MASSIMO_TENTATIVI,
+                tutti.length));
+        assertThat(lotto).hasSize(tutti.length);
+        ConsegnaAvvisiEmail consegna = new ConsegnaAvvisiEmail(coda, recapiti, posta, transazionaleAlle(INVIO),
+                segnalazioni, Clock.fixed(INVIO, ZoneOffset.UTC));
+        try {
+            assertThat(consegna.consegna(lotto)).isTrue();
+        } finally {
+            consegna.chiudi();
+        }
+    }
+
+    private String statoAvviso(UUID destinatario) {
+        return jdbc.queryForObject("select stato from comunicazioni_avvisi_email where destinatario_id = ?",
+                String.class, destinatario);
     }
 
     private void carica(Instant istante, String codice) {
