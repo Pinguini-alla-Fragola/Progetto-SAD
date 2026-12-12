@@ -21,6 +21,8 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -282,6 +284,152 @@ class PaginaComunicazioneIntegrazioneTest {
         mvc.perform(get(PAGINA, UUID.randomUUID())).andExpect(status().is3xxRedirection());
     }
 
+    // ------------------------------------------------------------------ testo formattato
+
+    @Test
+    @DisplayName("Il testo scritto con la barra di formattazione si legge formattato, con l'HTML del Banco"
+            + " neutralizzato, sia dal Banco sia da chi lo riceve")
+    void testoFormattato() throws Exception {
+        UUID id = invia("COMUNICAZIONE", "Ritiro di dicembre", "## Orari\n\n**Sabato** chiuso, vedi [il sito]"
+                + "(https://banco.example/orari).\n\n- latte\n- pane\n\n<script>alert(1)</script>", optA);
+
+        for (UUID lettore : List.of(banco, optA)) {
+            String html = pagina(lettore, id);
+            assertThat(html).contains("<h3>Orari</h3>", "<strong>Sabato</strong> chiuso",
+                    "<ul>\n<li>latte</li>\n<li>pane</li>\n</ul>", "&lt;script&gt;alert(1)&lt;/script&gt;")
+                    .containsPattern("<a (?=[^>]*href=\"https://banco\\.example/orari\")(?=[^>]*target=\"_blank\")"
+                            + "(?=[^>]*rel=\"noopener noreferrer\")[^>]*>il sito</a>")
+                    .doesNotContain("<script>alert(1)", "## Orari", "**Sabato**");
+        }
+    }
+
+    @Test
+    @DisplayName("Gli elenchi delle comunicazioni danno il testo come l'ha scritto il Banco e l'anteprima senza"
+            + " segni di formattazione")
+    void anteprimaNegliElenchi() throws Exception {
+        invia("COMUNICAZIONE", "Ritiro di dicembre", "## Orari\n\n**Sabato** chiuso", optA);
+
+        come(banco).get("/api/comunicazioni/inviate").andExpect(status().isOk())
+                .andExpect(jsonPath("$.elementi[0].contenuto").value("## Orari\n\n**Sabato** chiuso"))
+                .andExpect(jsonPath("$.elementi[0].anteprima").value("Orari Sabato chiuso"));
+        come(optA).get("/api/comunicazioni/ricevute").andExpect(status().isOk())
+                .andExpect(jsonPath("$.elementi[0].anteprima").value("Orari Sabato chiuso"));
+    }
+
+    @Test
+    @DisplayName("L'anteprima del testo dà al Banco l'HTML della pagina senza salvare niente; testo mancante o troppo"
+            + " lungo e campi in più si segnalano sul campo; OPT e operatori non la usano")
+    void anteprimaDelTesto() throws Exception {
+        String anteprima = "/api/comunicazioni/anteprima";
+        come(banco).post(anteprima, "{\"contenuto\": \"**Ciao** [sito](javascript:alert(1))\"}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.html").value("<p><strong>Ciao</strong> sito</p>\n"))
+                .andExpect(jsonPath("$.collegamentiNonValidi.length()").value(1))
+                .andExpect(jsonPath("$.collegamentiNonValidi[0]").value("sito"));
+        come(banco).post(anteprima, "{}").andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.campi.contenuto").value("Scrivi il testo della comunicazione"));
+
+        come(banco).post(anteprima, "{\"contenuto\": \"" + "a".repeat(10_001) + "\"}")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.campi.contenuto").value("Il testo può avere al massimo 10000 caratteri"));
+        come(banco).post(anteprima, "{\"contenuto\": \"Testo\", \"titolo\": \"Oggetto\"}")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.campi.contenuto").value("Sono ammessi solo i campi del modulo"));
+
+        come(optA).post(anteprima, "{\"contenuto\": \"Testo\"}").andExpect(status().isForbidden());
+        come(operatore).post(anteprima, "{\"contenuto\": \"Testo\"}").andExpect(status().isForbidden());
+        assertThat(jdbc.queryForObject("select count(*) from comunicazioni", Integer.class)).isZero();
+    }
+
+    @Test
+    @DisplayName("Un collegamento senza host o con una porta non valida resta testo nel dettaglio e l'anteprima lo"
+            + " segnala; quello con host, porta, percorso e query resta un collegamento")
+    void collegamentiConHostOPortaNonValidi() throws Exception {
+        String testo = "[Turno](https://:443), [Porta](https://picus.test:abc/ritiro) e"
+                + " [Modulo](https://picus.test:8443/moduli/ritiro?giorno=sabato)";
+        String valido = "<a (?=[^>]*href=\"https://picus\\.test:8443/moduli/ritiro\\?giorno=sabato\")"
+                + "(?=[^>]*target=\"_blank\")(?=[^>]*rel=\"noopener noreferrer\")[^>]*>Modulo</a>";
+
+        String anteprima = come(banco).post("/api/comunicazioni/anteprima", "{\"contenuto\": \"" + testo + "\"}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.collegamentiNonValidi.length()").value(2))
+                .andExpect(jsonPath("$.collegamentiNonValidi[0]").value("Turno"))
+                .andExpect(jsonPath("$.collegamentiNonValidi[1]").value("Porta"))
+                .andReturn().getResponse().getContentAsString();
+        assertThat(JsonPath.<String>read(anteprima, "$.html")).startsWith("<p>Turno, Porta e <a ")
+                .containsPattern(valido);
+
+        UUID id = invia("COMUNICAZIONE", "Turni di dicembre", testo, optA);
+        for (UUID lettore : List.of(banco, optA)) {
+            assertThat(pagina(lettore, id)).contains("Turno, Porta e <a ").containsPattern(valido)
+                    .doesNotContain("https://:443", "picus.test:abc");
+        }
+    }
+
+    @Test
+    @DisplayName("Una comunicazione inviata prima della barra resta testo semplice: numeri e definizioni come scritti,"
+            + " nella pagina e nell'anteprima degli elenchi; la stessa inviata dalla barra è Markdown")
+    void testoStoricoESuccessivo() throws Exception {
+        String testo = "1. Napoli\n3. Portici\n\n[Turno]: 15:00 <b>sabato</b>";
+        UUID storica = invia("COMUNICAZIONE", "Turni", testo, optA);
+        UUID nuova = invia("COMUNICAZIONE", "Turni", testo, optA);
+        // Come le righe che c'erano prima della migrazione: il formato è quello predefinito della colonna.
+        jdbc.update("update comunicazioni set formato_testo = default where id = ?", storica);
+
+        for (UUID lettore : List.of(banco, optA)) {
+            assertThat(pagina(lettore, storica))
+                    .contains("<p>1. Napoli\n3. Portici</p>", "<p>[Turno]: 15:00 &lt;b&gt;sabato&lt;/b&gt;</p>")
+                    .doesNotContain("<ol>", "testo-formattato");
+            assertThat(pagina(lettore, nuova))
+                    .contains("<ol>\n<li>Napoli</li>\n<li>Portici</li>\n</ol>",
+                            "<p>[Turno]: 15:00 &lt;b&gt;sabato&lt;/b&gt;</p>", "testo-formattato");
+        }
+        String elenco = come(optA).get("/api/comunicazioni/ricevute").andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        assertThat(anteprimaDi(elenco, storica)).isEqualTo("1. Napoli 3. Portici [Turno]: 15:00 <b>sabato</b>");
+        assertThat(anteprimaDi(elenco, nuova)).isEqualTo("Napoli Portici [Turno]: 15:00 <b>sabato</b>");
+    }
+
+    @ParameterizedTest(name = "L'anteprima ripulisce il testo come l'invio con gli a capo «{0}»: righe vuote iniziali"
+            + " e spazi finali tolti, rientro della prima riga tenuto; la pagina mostra lo stesso HTML")
+    @ValueSource(strings = {"\\n", "\\r\\n"})
+    void anteprimaComeLInvio(String acapo) throws Exception {
+        String separatore = acapo.replace("\\n", "\n").replace("\\r", "\r");
+        String testo = String.join(separatore, "", " ", "    - latte", "    - pane", "", "  ");
+        String html = JsonPath.read(come(banco).post("/api/comunicazioni/anteprima",
+                        "{\"contenuto\": \"" + testo.replace("\r", "\\r").replace("\n", "\\n") + "\"}")
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString(), "$.html");
+
+        UUID id = invia("COMUNICAZIONE", "Spesa", testo, optA);
+
+        assertThat(html).isEqualTo("<pre><code>- latte\n- pane\n</code></pre>\n");
+        assertThat(pagina(banco, id)).contains(html);
+        assertThat(jdbc.queryForObject("select testo from comunicazioni where id = ?", String.class, id))
+                .isEqualTo("    - latte" + separatore + "    - pane");
+    }
+
+    @Test
+    @DisplayName("Un testo che formattato non mostra niente è respinto da invio e anteprima; un collegamento senza"
+            + " testo mostra l'indirizzo; un promemoria con gli stessi segni li mostra come scritti")
+    void testoSenzaNienteDaLeggere() throws Exception {
+        String vuoto = "{\"contenuto\": \"---\\n\\n&nbsp;\", \"genere\": \"COMUNICAZIONE\","
+                + " \"destinatariTipo\": \"TUTTE_LE_OPT\"}";
+        String messaggio = "Una volta formattato il testo non mostra niente da leggere: scrivi qualcosa oltre ai segni"
+                + " della formattazione";
+        come(banco).post("/api/comunicazioni", vuoto).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.campi.contenuto").value(messaggio));
+        come(banco).post("/api/comunicazioni/anteprima", "{\"contenuto\": \"---\\n\\n&nbsp;\"}")
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.campi.contenuto").value(messaggio));
+        assertThat(jdbc.queryForObject("select count(*) from comunicazioni", Integer.class)).isZero();
+
+        UUID senzaTesto = invia("COMUNICAZIONE", "Ritiro", "[](https://picus.test/ritiro)", optA);
+        UUID promemoria = invia("PROMEMORIA", "Scheda", "---", optA);
+
+        assertThat(pagina(optA, senzaTesto)).containsPattern(
+                "<a (?=[^>]*href=\"https://picus\\.test/ritiro\")[^>]*>https://picus\\.test/ritiro</a>");
+        assertThat(pagina(optA, promemoria)).contains("<p>---</p>");
+    }
+
     // ------------------------------------------------------------------ promemoria
 
     @Test
@@ -460,11 +608,18 @@ class PaginaComunicazioneIntegrazioneTest {
         String elenco = List.of(gruppo).stream().map(id -> "\"" + id + "\"").collect(Collectors.joining(", "));
         String json = """
                 {"titolo": "%s", "contenuto": "%s", "genere": "%s", "destinatariTipo": "GRUPPO_OPT", "gruppo": [%s]}
-                """.formatted(titolo, contenuto.replace("\n", "\\n"), genere, elenco);
+                """.formatted(titolo, contenuto.replace("\r", "\\r").replace("\n", "\\n"), genere, elenco);
         String corpo = come(banco).post("/api/comunicazioni", json)
                 .andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
         return UUID.fromString(JsonPath.read(corpo, "$.id"));
+    }
+
+    /** {@return l'anteprima della comunicazione indicata in un elenco JSON di comunicazioni} */
+    private static String anteprimaDi(String elenco, UUID comunicazione) {
+        List<String> anteprime = JsonPath.read(elenco, "$.elementi[?(@.id == '" + comunicazione + "')].anteprima");
+        assertThat(anteprime).hasSize(1);
+        return anteprime.get(0);
     }
 
     private String pagina(UUID account, UUID comunicazione) throws Exception {

@@ -69,7 +69,7 @@ class ArchivioComunicazioniJpa implements ArchivioComunicazioni {
     public void registra(NuovaComunicazione comunicazione) {
         entityManager.persist(new ComunicazioneJpa(comunicazione.id(), comunicazione.mittenteId(),
                 comunicazione.titolo(), comunicazione.contenuto(), comunicazione.tipo(), comunicazione.inviataIl(),
-                comunicazione.genere()));
+                comunicazione.genere(), comunicazione.formato()));
         for (UUID destinatario : comunicazione.destinatari()) {
             entityManager.persist(new DestinatarioComunicazioneJpa(comunicazione.id(), destinatario));
         }
@@ -322,8 +322,8 @@ class ArchivioComunicazioniJpa implements ArchivioComunicazioni {
         return comunicazioni.stream().map(c -> {
             Ricezioni ricezione = ricezioni.getOrDefault(c.getId(), Ricezioni.NESSUNA);
             RiscontroLettura conferma = conferme.getOrDefault(c.getId(), RiscontroLettura.NESSUNO);
-            return new ComunicazioneSalvata(c.getId(), c.getTitolo(), c.getTesto(), c.getTipoDestinatari(),
-                    c.getGenere(), c.getInviataIl(), allegati.getOrDefault(c.getId(), List.of()),
+            return new ComunicazioneSalvata(c.getId(), c.getTitolo(), c.getTesto(), c.getFormatoTesto(),
+                    c.getTipoDestinatari(), c.getGenere(), c.getInviataIl(), allegati.getOrDefault(c.getId(), List.of()),
                     ricezione.destinatari(), conferma.confermataIl(), conferma.allApertura(),
                     perMittente ? ricezione.confermate() : null);
         }).toList();

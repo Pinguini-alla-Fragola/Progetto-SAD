@@ -46,4 +46,13 @@
   <symbol id="send" viewBox="0 0 24 24"><path d="M21 3 10 14M21 3l-7 18-4-7-7-4Z"/></symbol>
   <symbol id="undo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></symbol>
   <symbol id="info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8.5v.01"/></symbol>
+  <symbol id="testo-titolo" viewBox="0 0 24 24"><path d="M6 5v14M18 5v14M6 12h12"/></symbol>
+  <symbol id="testo-grassetto" viewBox="0 0 24 24"><path stroke-width="2.3" d="M7.5 5H13a3.5 3.5 0 0 1 0 7H7.5zm0 7H14a3.5 3.5 0 0 1 0 7H7.5z"/></symbol>
+  <symbol id="testo-corsivo" viewBox="0 0 24 24"><path d="M11 5h7M6 19h7m1.5-14-5 14"/></symbol>
+  <symbol id="testo-citazione" viewBox="0 0 24 24"><path d="M5 6v12m4.5-10H19m-9.5 4H19m-9.5 4h6"/></symbol>
+  <symbol id="testo-codice" viewBox="0 0 24 24"><path d="M8.5 7.5 4 12l4.5 4.5m7-9L20 12l-4.5 4.5"/></symbol>
+  <symbol id="testo-collegamento" viewBox="0 0 24 24"><path d="M10 13.5a4 4 0 0 0 6 .4l3-3a4 4 0 0 0-5.7-5.7l-1.6 1.6M14 10.5a4 4 0 0 0-6-.4l-3 3a4 4 0 0 0 5.7 5.7l1.6-1.6"/></symbol>
+  <symbol id="testo-elenco" viewBox="0 0 24 24"><circle cx="5" cy="6.5" r="1"/><circle cx="5" cy="12" r="1"/><circle cx="5" cy="17.5" r="1"/><path d="M9.5 6.5H20M9.5 12H20M9.5 17.5H20"/></symbol>
+  <symbol id="testo-numerato" viewBox="0 0 24 24"><path d="m4 6.2 1.6-1v5M3.8 14.6a1.5 1.5 0 0 1 2.9.5c0 1-2.9 2.4-2.9 3.7h3M10.5 7.5H20m-9.5 9.5H20"/></symbol>
+  <symbol id="testo-attivita" viewBox="0 0 24 24"><rect x="3.5" y="4" width="6" height="6" rx="1.2"/><path d="m4.3 17 1.8 1.8 3.4-3.6M13 7h7.5M13 17h7.5"/></symbol>
 </svg>

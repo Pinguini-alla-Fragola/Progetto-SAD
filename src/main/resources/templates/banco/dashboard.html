@@ -229,7 +229,37 @@
                         <fieldset class="campi-form modulo modulo-messaggio" disabled>
                             <fieldset class="modulo-riquadro"><legend class="sr-only">Messaggio</legend><div class="modulo-campi modulo-campi-uno">
                                 <label class="campo">Oggetto (facoltativo)<input class="form-control" name="titolo" type="text" maxlength="150" data-character-count data-caratteri-unicode></label>
-                                <label class="campo">Testo<textarea class="form-control testo-messaggio" name="contenuto" rows="7" maxlength="10000" data-caratteri-unicode required></textarea></label>
+                                <!--/* Il testo si scrive in Markdown: la barra aggiunge i segni, «Anteprima» lo mostra come lo leggeranno i
+                                    destinatari. Barra e anteprima le collega editor-testo.js. */-->
+                                <div class="campo campo-editor" data-editor-testo>
+                                    <label for="comunicazione-testo">Testo</label>
+                                    <div class="editor-testo">
+                                        <div class="editor-testa">
+                                            <div class="segmenti editor-modi" role="group" aria-label="Scrittura o anteprima">
+                                                <button type="button" aria-pressed="true" title="Scrivi (Ctrl+Maiusc+P)" aria-keyshortcuts="Control+Shift+P" data-editor-modo="scrivi">Scrivi</button>
+                                                <button type="button" aria-pressed="false" title="Anteprima (Ctrl+Maiusc+P)" aria-keyshortcuts="Control+Shift+P" data-editor-modo="anteprima">Anteprima</button>
+                                            </div>
+                                            <div class="editor-barra" role="toolbar" aria-label="Formattazione del testo" aria-controls="comunicazione-testo" data-editor-barra>
+                                                <button type="button" data-formato="titolo" aria-label="Titolo" title="Titolo"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#testo-titolo"></use></svg></button>
+                                                <button type="button" data-formato="grassetto" aria-label="Grassetto" title="Grassetto (Ctrl+B)" aria-keyshortcuts="Control+B"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#testo-grassetto"></use></svg></button>
+                                                <button type="button" data-formato="corsivo" aria-label="Corsivo" title="Corsivo (Ctrl+I)" aria-keyshortcuts="Control+I"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#testo-corsivo"></use></svg></button>
+                                                <span class="editor-separatore" aria-hidden="true"></span>
+                                                <button type="button" data-formato="citazione" aria-label="Citazione" title="Citazione (Ctrl+Maiusc+.)" aria-keyshortcuts="Control+Shift+Period"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#testo-citazione"></use></svg></button>
+                                                <button type="button" data-formato="codice" aria-label="Codice" title="Codice (Ctrl+E)" aria-keyshortcuts="Control+E"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#testo-codice"></use></svg></button>
+                                                <button type="button" data-formato="collegamento" aria-label="Collegamento" title="Collegamento (Ctrl+K)" aria-keyshortcuts="Control+K"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#testo-collegamento"></use></svg></button>
+                                                <span class="editor-separatore" aria-hidden="true"></span>
+                                                <button type="button" data-formato="puntato" aria-label="Elenco puntato" title="Elenco puntato (Ctrl+Maiusc+8)" aria-keyshortcuts="Control+Shift+8"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#testo-elenco"></use></svg></button>
+                                                <button type="button" data-formato="numerato" aria-label="Elenco numerato" title="Elenco numerato (Ctrl+Maiusc+7)" aria-keyshortcuts="Control+Shift+7"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#testo-numerato"></use></svg></button>
+                                                <button type="button" data-formato="attivita" aria-label="Elenco di cose da fare" title="Elenco di cose da fare"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#testo-attivita"></use></svg></button>
+                                            </div>
+                                        </div>
+                                        <div class="editor-scrittura" data-editor-scrittura>
+                                            <textarea id="comunicazione-testo" class="form-control testo-messaggio" name="contenuto" rows="7" maxlength="10000" data-caratteri-unicode required></textarea>
+                                        </div>
+                                        <div class="editor-anteprima testo-lungo testo-formattato" role="region" aria-label="Anteprima del testo" data-editor-anteprima hidden></div>
+                                        <p class="sr-only" role="status" data-editor-stato></p>
+                                    </div>
+                                </div>
                                 <label class="area-file area-file-bassa area-file-allegati"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#clip"></use></svg><span><strong data-allegati-azione>Allega file</strong> <span data-allegati-nota>PDF, PNG, JPEG o testo, fino a 5</span></span><input class="form-control" name="files" type="file" multiple accept=".pdf,.png,.jpg,.jpeg,.txt"></label>
                                 <!--/* I file scelti li elenca lo script: ogni scelta si somma alle precedenti, fino a cinque. */-->
                                 <ul class="allegati-scelti" data-allegati-scelti aria-label="Allegati scelti" hidden></ul>

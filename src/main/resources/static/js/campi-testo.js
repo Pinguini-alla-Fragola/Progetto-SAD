@@ -25,8 +25,20 @@ function ridimensiona(campo) {
     campo.scrollTop = posizione;
 }
 
-function contaCaratteri(campo) {
-    return limitiUnicode.has(campo) ? Array.from(campo.value).length : campo.value.length;
+function contaCaratteri(campo, valore = campo.value) {
+    return limitiUnicode.has(campo) ? Array.from(valore).length : valore.length;
+}
+
+/**
+ * Misura un valore che si vuole scrivere nel campo rispetto al suo limite, contato come lo conta il campo: caratteri
+ * Unicode con data-caratteri-unicode, unità UTF-16 con il solo maxlength. Serve a chi cambia il testo per conto di chi
+ * scrive (la barra di formattazione), per non lasciare che il limite tagli a metà la modifica.
+ *
+ * @returns {{massimo: number, oltre: number}} il limite (Infinity se non c'è) e di quanti caratteri lo supera il valore
+ */
+export function misuraLimite(campo, valore) {
+    const massimo = limitiUnicode.get(campo) ?? (campo.maxLength >= 0 ? campo.maxLength : Infinity);
+    return { massimo, oltre: Math.max(0, contaCaratteri(campo, valore) - massimo) };
 }
 
 /**

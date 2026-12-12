@@ -40,9 +40,8 @@
         </div>
         <div class="traccia" role="img" aria-label="Conferme di lettura in caricamento" data-traccia><i></i></div>
     </section>
-    <div class="testo-lungo" th:if="${banco}">
-        <p th:each="paragrafo : ${paragrafi}" th:text="${paragrafo}">Testo della comunicazione.</p>
-    </div>
+    <!--/* Il testo arriva come HTML già reso sicuro dal server (TestoComunicazione): niente HTML scritto dal Banco. */-->
+    <div class="testo-lungo" th:if="${banco}" th:classappend="${formattato} ? 'testo-formattato'" th:utext="${testo}"><p>Testo della comunicazione.</p></div>
     <ul class="allegati" th:if="${banco and !allegati.isEmpty()}" aria-label="Allegati">
         <li th:each="allegato : ${allegati}"><a th:replace="~{:: allegato(${allegato})}"></a></li>
     </ul>
@@ -57,9 +56,7 @@
                 <span class="lettera-segno" aria-hidden="true"><svg class="icon"><use href="/img/icons.svg#building"></use></svg></span>
                 <p class="lettera-chi"><strong id="lettera-mittente">Banco</strong><span th:text="${perTe}">A te e ad altri 4 destinatari</span></p>
             </header>
-            <div class="testo-lungo lettera-testo">
-                <p th:each="paragrafo : ${paragrafi}" th:text="${paragrafo}">Testo della comunicazione.</p>
-            </div>
+            <div class="testo-lungo lettera-testo" th:classappend="${formattato} ? 'testo-formattato'" th:utext="${testo}"><p>Testo della comunicazione.</p></div>
             <section class="lettera-allegati" th:unless="${allegati.isEmpty()}" aria-labelledby="titolo-allegati">
                 <h2 id="titolo-allegati">Allegati <span class="conteggio-allegati" th:text="${allegati.size()}">2</span></h2>
                 <ul class="schede-allegato">
