@@ -244,25 +244,33 @@
 <script>
     // Ogni 15 secondi, al ritorno della scheda in primo piano e con «Riprova ora» chiede la stessa pagina, e ricarica
     // solo quando la risposta viene da PICUS acceso: una pagina, un rinvio (anche al login) o un 4xx. 503 è la
-    // manutenzione; 502 e 504 sono il proxy mentre PICUS riparte: la pagina resta e il controllo continua.
+    // manutenzione; 502 e 504 sono il proxy mentre PICUS riparte: la pagina resta e il controllo continua. Un controllo
+    // senza risposta si annulla dopo 10 secondi, prima del successivo, così non ne blocca altri.
     (() => {
         const stato = document.querySelector("[data-controllo]");
         const ora = new Intl.DateTimeFormat("it-IT", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Rome" });
         const alle = () => " Ultimo controllo alle " + ora.format(new Date()) + ".";
         const tornato = risposta => risposta.type === "opaqueredirect"
             || (risposta.status >= 200 && risposta.status < 500);
+        const ATTESA_MASSIMA = 10000;
         let inCorso = false;
 
         const controlla = async () => {
             if (inCorso) return;
             inCorso = true;
+            const annulla = new AbortController();
+            const scadenza = setTimeout(() => annulla.abort(), ATTESA_MASSIMA);
             let risposta;
             try {
-                risposta = await fetch(location.href, { method: "HEAD", cache: "no-store", redirect: "manual" });
+                risposta = await fetch(location.href,
+                    { method: "HEAD", cache: "no-store", redirect: "manual", signal: annulla.signal });
             } catch (errore) {
-                stato.textContent = "Connessione assente: riprovo tra poco.";
+                stato.textContent = annulla.signal.aborted ? "PICUS non risponde ancora: riprovo tra poco."
+                    : "Connessione assente: riprovo tra poco.";
                 inCorso = false;
                 return;
+            } finally {
+                clearTimeout(scadenza);
             }
             if (tornato(risposta)) {
                 // Resta in corso: mentre la pagina si ricarica non parte un altro controllo.
