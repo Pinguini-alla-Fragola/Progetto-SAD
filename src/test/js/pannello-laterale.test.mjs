@@ -145,6 +145,52 @@ test('alla chiusura il fuoco torna alla riga e il segno sparisce', t => {
     assert.ok(!ospite.classList.contains('con-pannello'));
 });
 
+/** Riga che ricorda le opzioni con cui riceve il fuoco, come focusVisible. */
+function rigaCheRicordaIlFuoco(riga, documento) {
+    riga.focus = function (opzioni) {
+        documento.activeElement = this;
+        this.opzioniFuoco = opzioni;
+    };
+    return riga;
+}
+
+test('Safari restituisce il fuoco al contenitore dell’elenco: dopo un tocco va alla riga, senza anello', t => {
+    const documento = installaDocumento(t);
+    const { ospite, righe } = elencoConRighe(2);
+    const riga = rigaCheRicordaIlFuoco(righe[1], documento);
+    const pannello = new PannelloLaterale({ ospite }, schermo(false).finestra);
+    // Toccando la riga Safari dà il fuoco al primo antenato focalizzabile, il pannello della scheda.
+    documento.activeElement = ospite;
+    pannello.apri({ titolo: 'Accoglienza', origine: riga });
+    const dialog = pannello.elemento;
+    dialog.differito = true;
+
+    dialog.dispatchEvent({ type: 'pointerdown' });
+    dialog.querySelector('.pannello-chiudi').dispatchEvent({ type: 'click' });
+    // Chiudendosi il dialog rimette il fuoco dove stava prima di aprirsi.
+    documento.activeElement = ospite;
+    dialog.consegna();
+
+    assert.equal(documento.activeElement, riga, 'il fuoco torna alla riga, non a tutto l’elenco');
+    assert.deepEqual(riga.opzioniFuoco, { focusVisible: false }, 'dopo un tocco la riga non mostra l’anello');
+});
+
+test('chiuso dalla tastiera il fuoco torna alla riga con l’anello visibile', t => {
+    const documento = installaDocumento(t);
+    const { ospite, righe } = elencoConRighe(1);
+    const riga = rigaCheRicordaIlFuoco(righe[0], documento);
+    const pannello = new PannelloLaterale({ ospite }, schermo(false).finestra);
+    pannello.apri({ titolo: 'Accoglienza', origine: riga });
+    const dialog = pannello.elemento;
+
+    dialog.dispatchEvent({ type: 'pointerdown' });
+    dialog.dispatchEvent({ type: 'keydown', key: 'Escape', preventDefault() {} });
+    dialog.close();
+
+    assert.equal(documento.activeElement, riga);
+    assert.deepEqual(riga.opzioniFuoco, { focusVisible: true }, 'chi usa la tastiera vede dove è tornato');
+});
+
 test('Esc chiude anche il pannello affiancato, che non è modale', t => {
     installaDocumento(t);
     const { ospite, righe } = elencoConRighe(1);
