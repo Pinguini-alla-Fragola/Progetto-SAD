@@ -10,6 +10,12 @@ import { NodoFinto } from './supporto/dom-finto.mjs';
 import { sostituisciGlobali } from './supporto/ambiente.mjs';
 import { avviaComunicazione } from '../../main/resources/static/js/dettaglio-comunicazione.js';
 
+/** Risposta del server: il riscontro salvato, con l'istante e il modo della prima conferma. */
+const riscontro = (confermataIl, confermataAllApertura = false) => Response.json({ confermataIl, confermataAllApertura });
+
+const CONFERMA_COL_PULSANTE = '/api/comunicazioni/messaggio/ricezione?origine=PULSANTE';
+const CONFERMA_ALL_APERTURA = '/api/comunicazioni/messaggio/ricezione?origine=APERTURA';
+
 function nodo(tag, aggancio, ...figli) {
     const elemento = new NodoFinto(tag);
     if (aggancio) elemento.setAttribute(aggancio, '');
@@ -65,11 +71,11 @@ function prepara(t, rispondi, { giaConfermata = false, allApertura = false } = {
 test('la conferma di lettura avvisa i contatori solo quando il server la registra', async t => {
     let tentativi = 0;
     const pagina = prepara(t, (url, opzioni) => {
-        assert.equal(url, '/api/comunicazioni/messaggio/ricezione');
+        assert.equal(url, CONFERMA_COL_PULSANTE, 'la richiesta dice che arriva dal pulsante');
         assert.equal(opzioni.method, 'POST');
         assert.equal(opzioni.headers['X-CSRF-TOKEN'], 'prova');
         tentativi++;
-        return tentativi === 1 ? new Response(null, { status: 503 }) : Response.json('2026-03-01T09:00:00Z');
+        return tentativi === 1 ? new Response(null, { status: 503 }) : riscontro('2026-03-01T09:00:00Z');
     });
     avviaComunicazione();
 
@@ -108,22 +114,23 @@ test('con la conferma esplicita la sola apertura non chiede nulla al server: res
 });
 
 test('con il pulsante la data si legge «Hai confermato la lettura il» e la tappa della conferma si compie', async t => {
-    const pagina = prepara(t, () => Response.json('2026-07-12T05:00:00Z'));
+    const pagina = prepara(t, () => riscontro('2026-07-12T05:00:00Z'));
     avviaComunicazione();
 
     await pagina.pulsante.dispatch('click');
     assert.equal(pagina.frase.textContent, 'Hai confermato la lettura il');
+    assert.equal(pagina.quando.textContent, '12 lug 2026, 07:00');
     assert.equal(pagina.tappaQuando.textContent, pagina.quando.textContent);
     assert.equal(pagina.tappa.dataset.fatta, '');
 });
 
 test('con la conferma all’apertura la pagina conferma da sola, una volta, senza spostare il fuoco', async t => {
-    const pagina = prepara(t, () => Response.json('2026-07-12T05:00:00Z'), { allApertura: true });
+    const pagina = prepara(t, () => riscontro('2026-07-12T05:00:00Z', true), { allApertura: true });
 
     await avviaComunicazione();
 
     assert.deepEqual(pagina.chiamate.filter(({ metodo }) => metodo === 'POST').map(({ url }) => url),
-        ['/api/comunicazioni/messaggio/ricezione']);
+        [CONFERMA_ALL_APERTURA], 'la richiesta dice che arriva dall’apertura');
     assert.equal(pagina.richiesta.hidden, true);
     assert.equal(pagina.fatta.hidden, false);
     assert.equal(pagina.frase.textContent, 'Lettura confermata il');
@@ -137,7 +144,7 @@ test('se la conferma all’apertura non riesce compare «Riprova», che la ripet
     let tentativi = 0;
     const pagina = prepara(t, () => {
         tentativi++;
-        return tentativi === 1 ? new Response(null, { status: 503 }) : Response.json('2026-07-12T05:00:00Z');
+        return tentativi === 1 ? new Response(null, { status: 503 }) : riscontro('2026-07-12T05:00:00Z', true);
     }, { allApertura: true });
 
     await avviaComunicazione();
@@ -151,4 +158,40 @@ test('se la conferma all’apertura non riesce compare «Riprova», che la ripet
     assert.equal(pagina.fatta.hidden, false);
     assert.equal(pagina.frase.textContent, 'Lettura confermata il');
     assert.equal(pagina.avvisi(), 1);
+    assert.deepEqual(pagina.chiamate.filter(({ metodo }) => metodo === 'POST').map(({ url }) => url),
+        [CONFERMA_ALL_APERTURA, CONFERMA_ALL_APERTURA], '«Riprova» ripete la conferma all’apertura');
+});
+
+test('se intanto il Banco ha scelto il pulsante la conferma all’apertura non vale: la pagina si ricarica', async t => {
+    const pagina = prepara(t, () => Response.json({
+        codice: 'CONFERMA_CON_PULSANTE',
+        messaggio: 'Il Banco ora chiede di confermare la lettura con il pulsante: aggiorna la pagina.',
+        campi: {}
+    }, { status: 409 }), { allApertura: true });
+    let ricariche = 0;
+
+    await avviaComunicazione(undefined, { ricarica: () => ricariche++ });
+
+    assert.equal(ricariche, 1, 'la pagina nuova mostra «Confermo la lettura»');
+    assert.equal(pagina.fatta.hidden, true, 'nessuna conferma mostrata');
+    assert.equal(pagina.richiesta.hidden, false);
+    assert.equal(pagina.pulsante.hidden, true, 'niente «Riprova»: ripeterebbe una conferma che non vale più');
+    assert.equal(pagina.esito.textContent,
+        'Il Banco ora chiede di confermare la lettura con il pulsante: aggiorna la pagina.');
+    assert.equal(pagina.avvisi(), 0, 'il contatore del menu non cambia');
+});
+
+test('la frase segue il riscontro salvato, anche se la conferma era già arrivata in un altro modo', async t => {
+    // Il pulsante premuto qui arriva dopo una conferma all'apertura data in un'altra scheda: vale quella.
+    const pagina = prepara(t, () => riscontro('2026-07-12T05:00:00Z', true));
+    avviaComunicazione();
+
+    await pagina.pulsante.dispatch('click');
+    assert.equal(pagina.frase.textContent, 'Lettura confermata il');
+    assert.equal(pagina.quando.textContent, '12 luglio 2026, 07:00');
+
+    const apertura = prepara(t, () => riscontro('2026-07-12T05:00:00Z', false), { allApertura: true });
+    await avviaComunicazione();
+    assert.equal(apertura.frase.textContent, 'Hai confermato la lettura il');
+    assert.equal(apertura.quando.textContent, '12 lug 2026, 07:00');
 });

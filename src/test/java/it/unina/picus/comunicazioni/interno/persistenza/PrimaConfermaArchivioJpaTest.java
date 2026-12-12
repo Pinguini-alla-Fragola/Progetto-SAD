@@ -34,6 +34,7 @@ import it.unina.picus.comunicazioni.interno.dominio.ArchivioComunicazioni;
 import it.unina.picus.comunicazioni.interno.dominio.FiltroComunicazioni;
 import it.unina.picus.comunicazioni.interno.dominio.FiltroComunicazioni.FiltroAllegati;
 import it.unina.picus.comunicazioni.interno.dominio.FiltroComunicazioni.FiltroRicezione;
+import it.unina.picus.comunicazioni.interno.dominio.RiscontroLettura;
 import it.unina.picus.shared.DatiSintetici;
 import it.unina.picus.shared.IntegrazionePostgresql;
 import it.unina.picus.shared.Paginazione;
@@ -176,14 +177,31 @@ class PrimaConfermaArchivioJpaTest {
         conferma(comunicazione, optA, Instant.parse("2026-11-22T10:00:00Z"), true);
         conferma(comunicazione, optB, Instant.parse("2026-11-22T10:05:00Z"), false);
 
-        conferma(comunicazione, optA, Instant.parse("2026-11-22T11:00:00Z"), false);
-        conferma(comunicazione, optB, Instant.parse("2026-11-22T11:00:00Z"), true);
+        assertThat(conferma(comunicazione, optA, Instant.parse("2026-11-22T11:00:00Z"), false))
+                .contains(new RiscontroLettura(Instant.parse("2026-11-22T10:00:00Z"), true));
+        assertThat(conferma(comunicazione, optB, Instant.parse("2026-11-22T11:00:00Z"), true))
+                .contains(new RiscontroLettura(Instant.parse("2026-11-22T10:05:00Z"), false));
 
         assertThat(repository.cerca(comunicazione, optA).orElseThrow().confermataAllApertura()).isTrue();
         assertThat(repository.cerca(comunicazione, optB).orElseThrow().confermataAllApertura()).isFalse();
         var tutte = new FiltroComunicazioni("", null, FiltroAllegati.QUALSIASI, FiltroRicezione.QUALSIASI, null);
         assertThat(repository.elencoRicevute(optA, tutte, new Paginazione(0, 10)).elementi())
                 .singleElement().satisfies(ricevuta -> assertThat(ricevuta.confermataAllApertura()).isTrue());
+    }
+
+    @Test
+    @DisplayName("riscontro: legge la conferma senza registrarla, vuoto per chi non è destinatario")
+    void riscontroSenzaRegistrare() {
+        UUID comunicazione = comunicazione(optA, optB);
+        conferma(comunicazione, optB, Instant.parse("2026-11-22T10:05:00Z"), true);
+
+        assertThat(riscontro(comunicazione, optA)).contains(RiscontroLettura.NESSUNO);
+        assertThat(riscontro(comunicazione, optB))
+                .contains(new RiscontroLettura(Instant.parse("2026-11-22T10:05:00Z"), true));
+        assertThat(riscontro(comunicazione, operatore)).isEmpty();
+        assertThat(confermataIl(comunicazione, optA)).isNull();
+        assertThatThrownBy(() -> repository.riscontro(comunicazione, optA))
+                .isInstanceOf(IllegalTransactionStateException.class);
     }
 
     @RepeatedTest(3)
@@ -210,12 +228,17 @@ class PrimaConfermaArchivioJpaTest {
     // ------------------------------------------------------------------ supporto
 
     private Optional<Instant> conferma(UUID comunicazione, UUID destinatario, Instant istante) {
-        return conferma(comunicazione, destinatario, istante, false);
+        return conferma(comunicazione, destinatario, istante, false).map(RiscontroLettura::confermataIl);
     }
 
-    private Optional<Instant> conferma(UUID comunicazione, UUID destinatario, Instant istante, boolean allApertura) {
+    private Optional<RiscontroLettura> conferma(UUID comunicazione, UUID destinatario, Instant istante,
+            boolean allApertura) {
         return inTransazione.execute(stato ->
                 repository.registraPrimaConferma(comunicazione, destinatario, istante, allApertura));
+    }
+
+    private Optional<RiscontroLettura> riscontro(UUID comunicazione, UUID destinatario) {
+        return inTransazione.execute(stato -> repository.riscontro(comunicazione, destinatario));
     }
 
     private UUID comunicazione(UUID... destinatari) {
