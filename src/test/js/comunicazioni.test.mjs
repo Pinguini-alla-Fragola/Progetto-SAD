@@ -19,7 +19,7 @@ import { readFileSync } from 'node:fs';
 import { OsservatoreFinto } from './supporto/dom-finto.mjs';
 import { attendiChe, attendiGiri, prossimoGiro, sostituisciGlobali } from './supporto/ambiente.mjs';
 import {
-    FILTRO_DESTINATARI, aChiVa, destinatariDaInviare, quantiPerTipo, testoSelezionaTutti
+    FILTRO_DESTINATARI, aChiVa, destinatariDaInviare, pesoLeggibile, quantiPerTipo, siglaFile, testoSelezionaTutti
 } from '../../main/resources/static/js/comunicazioni.js';
 
 const TITOLO_PROMEMORIA = 'Promemoria scheda trimestrale – 3º trimestre 2026';
@@ -840,6 +840,97 @@ test('annullare la conferma non invia nulla e lascia la bozza intatta', async t 
     assert.deepEqual(destinatari(form).scelte(), [OPT_A.nome]);
     assert.equal(form.querySelector('fieldset.campi-form').disabled, false);
     assert.equal(document.body.querySelector('dialog'), null, 'il dialog chiuso esce dal DOM');
+});
+
+/** Allegati del modulo come li vede il Banco: i nomi in elenco, l'etichetta dell'area, l'errore e il pulsante «Togli». */
+function allegati(modulo) {
+    const campo = modulo.elements.files;
+    const area = campo.closest('label');
+    return {
+        campo,
+        scegli: (...file) => {
+            campo.files = file;
+            campo.dispatchEvent({ type: 'change' });
+        },
+        nomi: () => modulo.querySelectorAll('.allegato-scelto').map(riga => riga.querySelector('.scheda-allegato-nome').textContent),
+        pesi: () => modulo.querySelectorAll('.allegato-scelto').map(riga => riga.querySelector('small').textContent),
+        etichetta: () => `${modulo.querySelector('[data-allegati-azione]').textContent} · ${modulo.querySelector('[data-allegati-nota]').textContent}`,
+        errore: () => area.querySelector('.picus-errore')?.textContent ?? null,
+        elenco: modulo.querySelector('[data-allegati-scelti]'),
+        togli: nome => modulo.querySelectorAll('.allegato-scelto button')
+            .find(pulsante => pulsante.getAttribute('aria-label') === 'Togli ' + nome).click()
+    };
+}
+
+const fileDiTesto = nome => new File(['Documento sintetico ' + nome], nome, { type: 'text/plain', lastModified: 1 });
+
+test('gli allegati scelti in più volte si sommano fino a cinque, si tolgono uno per uno e partono tutti', async t => {
+    const { form, chiamate } = await moduloPronto(t);
+    const scelta = allegati(form);
+    const [a, b, c, d, e, f] = ['a.txt', 'b.txt', 'c.txt', 'd.txt', 'e.txt', 'f.txt'].map(fileDiTesto);
+    assert.equal(scelta.elenco.hidden, true);
+    assert.equal(scelta.etichetta(), 'Allega file · PDF, PNG, JPEG o testo, fino a 5');
+
+    scelta.scegli(a);
+    scelta.scegli(b, c);
+    assert.deepEqual(scelta.nomi(), ['a.txt', 'b.txt', 'c.txt'], 'la seconda scelta si aggiunge alla prima');
+    assert.equal(scelta.elenco.hidden, false);
+    assert.equal(scelta.campo.value, '', 'il campo si svuota: il browser non sostituisce i file già scelti');
+    assert.equal(scelta.etichetta(), 'Aggiungi file · PDF, PNG, JPEG o testo, ancora 2');
+
+    scelta.scegli(a);
+    assert.deepEqual(scelta.nomi(), ['a.txt', 'b.txt', 'c.txt'], 'lo stesso file scelto di nuovo resta uno');
+
+    const pesante = new File([new Uint8Array(5 * 1024 * 1024 + 1)], 'pesante.pdf', { type: 'application/pdf' });
+    scelta.scegli(d, pesante, e, f);
+    assert.deepEqual(scelta.nomi(), ['a.txt', 'b.txt', 'c.txt', 'd.txt', 'e.txt']);
+    assert.equal(scelta.errore(), 'Ogni allegato può pesare al massimo 5 MB: «pesante.pdf» non è stato aggiunto. '
+        + 'Si possono allegare al massimo 5 file: «f.txt» non è stato aggiunto.');
+    assert.equal(scelta.campo.getAttribute('aria-invalid'), 'true');
+    assert.equal(scelta.campo.disabled, true, 'con cinque file non se ne scelgono altri');
+    assert.equal(scelta.etichetta(), 'Allegati al completo · Ne hai scelti 5: togline uno per cambiarlo');
+
+    scelta.togli('b.txt');
+    assert.deepEqual(scelta.nomi(), ['a.txt', 'c.txt', 'd.txt', 'e.txt']);
+    assert.equal(scelta.campo.disabled, false);
+    assert.equal(scelta.errore(), null, 'togliendo un file l’errore della scelta di prima sparisce');
+    assert.equal(scelta.campo.hasAttribute('aria-invalid'), false);
+
+    form.elements.titolo.value = 'Oggetto con allegati';
+    form.elements.contenuto.value = 'Testo con allegati';
+    spunta(form, OPT_A);
+    const post = await invia(form, chiamate, 'Inviare la comunicazione a 1 OPT?');
+
+    assert.deepEqual(post.body.getAll('files').map(file => file.name), ['a.txt', 'c.txt', 'd.txt', 'e.txt'],
+        'partono tutti i file dell’elenco, nell’ordine di scelta');
+    assert.deepEqual(scelta.nomi(), [], 'dopo l’invio l’elenco riparte vuoto');
+    assert.equal(scelta.elenco.hidden, true);
+    assert.equal(scelta.etichetta(), 'Allega file · PDF, PNG, JPEG o testo, fino a 5');
+});
+
+test('se l’invio non riesce gli allegati scelti restano in elenco', async t => {
+    const { form, chiamate } = await moduloPronto(t);
+    const scelta = allegati(form);
+    scelta.scegli(fileDiTesto('a.txt'), fileDiTesto('b.txt'));
+    form.elements.contenuto.value = 'Testo con allegati';
+    // Nessun destinatario scelto: il modulo si ferma prima della conferma.
+    form.dispatchEvent({ type: 'submit', preventDefault() {} });
+    await lasciaCorrere();
+
+    assert.equal(chiamate.some(chiamata => chiamata.metodo === 'POST'), false);
+    assert.deepEqual(scelta.nomi(), ['a.txt', 'b.txt']);
+});
+
+test('peso e sigla dei file scelti hanno la forma della pagina della comunicazione', () => {
+    assert.equal(pesoLeggibile(27), '27 B');
+    assert.equal(pesoLeggibile(13_067), '12,8 KB');
+    assert.equal(pesoLeggibile(1024 * 1024), '1 MB');
+    assert.equal(pesoLeggibile(5 * 1024 * 1024 - 1), '5 MB');
+    assert.equal(siglaFile('Circolare.PDF'), 'PDF');
+    assert.equal(siglaFile('foto.jpg'), 'JPEG');
+    assert.equal(siglaFile('foto.jpeg'), 'JPEG');
+    assert.equal(siglaFile('note.txt'), 'TXT');
+    assert.equal(siglaFile('senza-estensione'), 'FILE');
 });
 
 test('quanti per tipo, testo di «Seleziona tutti» e destinatari da inviare', () => {
