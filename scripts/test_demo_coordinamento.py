@@ -195,6 +195,9 @@ class Avvio(unittest.TestCase):
         self.assertNotIn(" 0/1", uscita.getvalue())
 
 
+CONFIGURAZIONE_VALIDA = subprocess.CompletedProcess([], 0, stdout="")
+
+
 class Prerequisiti(unittest.TestCase):
     @unittest.skipUnless(sys.platform.startswith("linux"), "regressione TIME_WAIT su Linux")
     def test_la_porta_in_time_wait_si_puo_riusare(self):
@@ -212,19 +215,21 @@ class Prerequisiti(unittest.TestCase):
 
     def test_solo_avvio_ignora_java_e_node_e_accetta_la_porta_del_progetto(self):
         configurazione = doctor.ConfigurazioneCompose(demo=True, mailpit=True)
-        with (mock.patch.object(doctor, "esegui", side_effect=["Compose", "Docker", "", "127.0.0.1:8080\n"]) as esegui,
+        with (mock.patch.object(doctor, "esegui", side_effect=["Compose", "Docker", "127.0.0.1:8080\n"]),
+              mock.patch.object(doctor, "avvia_comando", return_value=CONFIGURAZIONE_VALIDA) as avvia,
               mock.patch.object(doctor, "porta_libera", side_effect=[False, True]),
               mock.patch.object(doctor, "versione") as versione, redirect_stdout(StringIO()) as uscita):
             self.assertEqual(doctor.controlla(configurazione, solo_avvio=True), 0)
 
         versione.assert_not_called()
-        esegui.assert_any_call(*configurazione.comando, "config", "--quiet", env=None)
+        avvia.assert_called_once_with(*configurazione.comando, "config", "--quiet", env=None)
         self.assertIn("già usata da picus-webapp", uscita.getvalue())
         self.assertIn("OK      Porta locale 8025", uscita.getvalue())
 
     def test_solo_avvio_rifiuta_una_porta_occupata_da_un_altro_progetto(self):
         # In esercizio doctor legge anche le variabili della webapp (qui illeggibili: nessun controllo in più).
-        with (mock.patch.object(doctor, "esegui", side_effect=["Compose", "Docker", "", None, None]),
+        with (mock.patch.object(doctor, "esegui", side_effect=["Compose", "Docker", None, None]),
+              mock.patch.object(doctor, "avvia_comando", return_value=CONFIGURAZIONE_VALIDA),
               mock.patch.object(doctor, "porta_libera", return_value=False), redirect_stdout(StringIO()) as uscita):
             self.assertEqual(doctor.controlla(doctor.ConfigurazioneCompose(), solo_avvio=True), 1)
         self.assertIn("ERRORE  Porta locale 8080", uscita.getvalue())

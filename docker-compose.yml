@@ -12,7 +12,8 @@ services:
       POSTGRES_PASSWORD: "${PICUS_DB_PASSWORD:?Imposta PICUS_DB_PASSWORD nel file .env}"
       # Password del ruolo rendicontazione, proprietario del database del servizio: lo script qui sotto crea ruolo e
       # database al primo avvio di un volume vuoto. Su un volume esistente, e dopo un cambio di password, si rilancia a
-      # mano: docker compose exec -T picus-db sh < scripts/db/crea-database-rendicontazione.sh
+      # mano (nella demo lo fa picus-db-credenziali a ogni avvio):
+      # docker compose exec -T picus-db sh < scripts/db/crea-database-rendicontazione.sh
       RENDICONTAZIONE_DB_PASSWORD: "${RENDICONTAZIONE_DB_PASSWORD:?Imposta RENDICONTAZIONE_DB_PASSWORD nel file .env}"
     healthcheck:
       test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "picus", "-d", "picus"]
