@@ -19,6 +19,7 @@ import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;
@@ -273,6 +274,55 @@ class ApertureEmailPostgresTest {
         assertThat(totali(COMUNICAZIONI_DI_MARZO)).isEqualTo(new ConteggiAperture(COMUNICAZIONI_DI_MARZO, SOGLIA, 1,
                 true));
         assertThat(finestra(campagna, INVIO, ritento.plus(RegoleAperture.FINESTRA))).isTrue();
+    }
+
+    @Test
+    @DisplayName("Campagna sotto soglia: senza immagine anche dopo la pulizia; il sollecito ha una sua valutazione")
+    void decisioneSottoSogliaSullaCoda() {
+        UUID escluso = escluso();
+        UUID[] tutti = conAltre(SOGLIA - 1, escluso);
+        UUID fallito = tutti[1];
+        AtomicBoolean rifiuta = new AtomicBoolean(true);
+        List<Spedizione> spedite = new ArrayList<>();
+        PostaAvvisi posta = spedizioni -> {
+            spedite.addAll(spedizioni);
+            return spedizioni.stream()
+                    .map(spedizione -> spedizione.avviso().destinatarioId().equals(fallito) && rifiuta.getAndSet(false)
+                            ? EsitoSpedizione.NON_RIUSCITA
+                            : EsitoSpedizione.INVIATA)
+                    .toList();
+        };
+        UUID comunicazione = comunicazioneInCoda(tutti);
+
+        assertThat(consegna(posta, Clock.fixed(INVIO, ZoneOffset.UTC), recapiti, SOGLIA)).isFalse();
+        assertThat(spedite).hasSize(SOGLIA).allSatisfy(spedizione -> assertThat(spedizione.codiceApertura()).isEmpty());
+        jdbc.update("""
+                update comunicazioni_avvisi_email set stato = 'NON_RIUSCITO', disponibile_dal = null
+                 where comunicazione_id = ? and destinatario_id = ?
+                """, comunicazione, fallito);
+        scelte.scegliMisurazione(new IdentitaAutenticata(escluso, RuoloUtente.OPT), true, INFORMATIVA);
+        Instant ottavoGiorno = INVIO.plus(Duration.ofDays(8));
+        pulisciAlle(ottavoGiorno);
+        assertThat(campagne()).as("la pulizia elimina la campagna senza invii").isZero();
+
+        spedite.clear();
+        assertThat(inTransazione(() -> coda.rimettiInCoda(comunicazione, ottavoGiorno))).isOne();
+        assertThat(consegna(posta, Clock.fixed(ottavoGiorno, ZoneOffset.UTC), recapiti, 1)).isTrue();
+        assertThat(spedite).singleElement().satisfies(spedizione -> {
+            assertThat(spedizione.avviso().destinatarioId()).isEqualTo(fallito);
+            assertThat(spedizione.codiceApertura()).as("ripetizione nella stessa campagna, senza immagine").isEmpty();
+        });
+        assertThat(campagne()).as("la campagna non rinasce").isZero();
+
+        spedite.clear();
+        Instant sollecitoIl = ottavoGiorno.plus(Duration.ofHours(1));
+        assertThat(inTransazione(() -> coda.rimettiInCodaNonConfermati(comunicazione, Set.of(tutti), sollecitoIl)))
+                .isEqualTo(SOGLIA);
+        assertThat(consegna(posta, Clock.fixed(sollecitoIl, ZoneOffset.UTC), recapiti, SOGLIA)).isTrue();
+        assertThat(spedite).as("con l'escluso rientrato il sollecito ha 10 destinatari misurabili").hasSize(SOGLIA)
+                .allSatisfy(spedizione -> assertThat(spedizione.codiceApertura()).isPresent());
+        assertThat(totali(COMUNICAZIONI_DI_MARZO)).isEqualTo(new ConteggiAperture(COMUNICAZIONI_DI_MARZO, SOGLIA, 0,
+                true));
     }
 
     @Test
