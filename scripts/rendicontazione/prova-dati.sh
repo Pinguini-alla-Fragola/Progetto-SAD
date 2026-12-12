@@ -207,6 +207,46 @@ atteso "PICUS non ha avvisi nuovi" picus \
 atteso "i tre eventi restano da inviare" rendicontazione 'select count(*) from outbox where inviato_il is null' 3
 sql rendicontazione --command="delete from schede where id = '20000000-0000-4000-8000-000000000099'"
 
+passo "Una scheda con la stessa versione ma contenuto diverso ferma il ritorno prima di scrivere"
+istantanea_ritorno() {
+    contenuto picus monitoraggio_schede id &&
+        contenuto picus monitoraggio_finestre_rettifica tipo &&
+        contenuto picus comunicazioni_avvisi_operativi id &&
+        contenuto rendicontazione outbox id
+}
+sql rendicontazione --command="update schede set ore = 99.00
+    where id = '20000000-0000-4000-8000-000000000001' and numero_versione = 1"
+prima=$(istantanea_ritorno)
+if uscita=$("$cartella/riporta-dati.sh" --scritture-sospese 2>&1); then
+    fallita "riporta-dati.sh è riuscito con una scheda in conflitto a pari versione"
+fi
+case $uscita in
+    *'Schede in conflitto'*'20000000-0000-4000-8000-000000000001, stessa versione, contenuto diverso'*)
+        ok "riporta-dati.sh si è fermato con la scheda in conflitto nel messaggio" ;;
+    *) fallita "riporta-dati.sh non ha spiegato il conflitto: $uscita" ;;
+esac
+dopo=$(istantanea_ritorno)
+[ "$prima" = "$dopo" ] || fallita "il ritorno fallito ha cambiato PICUS o l'outbox"
+ok "PICUS (schede, finestre, avvisi) e outbox identici a prima"
+atteso "i tre eventi restano da inviare" rendicontazione 'select count(*) from outbox where inviato_il is null' 3
+sql rendicontazione --command="update schede set ore = 120.00 where id = '20000000-0000-4000-8000-000000000001'"
+
+passo "Una finestra più recente in PICUS ferma il ritorno prima di scrivere"
+sql picus --command="update monitoraggio_finestre_rettifica set versione_record = 9 where tipo = 'OPERATORE'"
+prima=$(istantanea_ritorno)
+if uscita=$("$cartella/riporta-dati.sh" --scritture-sospese 2>&1); then
+    fallita "riporta-dati.sh è riuscito con una finestra più recente in PICUS"
+fi
+case $uscita in
+    *'Finestre di rettifica in conflitto'*'OPERATORE, versione più recente in PICUS'*)
+        ok "riporta-dati.sh si è fermato con la finestra in conflitto nel messaggio" ;;
+    *) fallita "riporta-dati.sh non ha spiegato il conflitto: $uscita" ;;
+esac
+dopo=$(istantanea_ritorno)
+[ "$prima" = "$dopo" ] || fallita "il ritorno fallito ha cambiato PICUS o l'outbox"
+ok "PICUS e outbox identici a prima"
+sql picus --command="update monitoraggio_finestre_rettifica set versione_record = 3 where tipo = 'OPERATORE'"
+
 passo "Ritorno dal servizio a PICUS"
 "$cartella/riporta-dati.sh" --scritture-sospese || fallita "riporta-dati.sh non è riuscito"
 stessi_dati "schede e finestre uguali sui due database"
@@ -234,17 +274,11 @@ atteso "evento già inviato non toccato" rendicontazione \
     "select inviato_il = '2026-07-15 08:00:05+02' from outbox where id = '40000000-0000-4000-8000-000000000001'" t
 
 passo "Secondo ritorno: nessun cambiamento"
-istantanea() {
-    contenuto picus monitoraggio_schede id &&
-        contenuto picus monitoraggio_finestre_rettifica tipo &&
-        contenuto picus comunicazioni_avvisi_operativi id &&
-        contenuto rendicontazione outbox id
-}
-prima=$(istantanea)
+prima=$(istantanea_ritorno)
 uscita=$("$cartella/riporta-dati.sh" --scritture-sospese) ||
     fallita "la seconda esecuzione di riporta-dati.sh non è riuscita"
 printf '%s\n' "$uscita"
-dopo=$(istantanea)
+dopo=$(istantanea_ritorno)
 [ "$prima" = "$dopo" ] || fallita "il secondo ritorno ha cambiato PICUS o l'outbox"
 case $uscita in
     *'avvisi registrati per il Banco: 0'*) ok "nessun avviso nuovo, PICUS e outbox identici a prima" ;;
