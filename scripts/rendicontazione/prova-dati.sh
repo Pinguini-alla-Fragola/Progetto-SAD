@@ -197,22 +197,80 @@ case $uscita in
         ok "senza la verifica del servizio la copia termina con errore" ;;
     *) fallita "copia-dati.sh non ha spiegato l'attesa: $uscita" ;;
 esac
+# Lancia copia-dati.sh in sottofondo e, quando la copia ha lasciato il secondo trimestre da verificare, esegue sul
+# servizio l'SQL indicato al posto del lavoro periodico. L'uscita dello script finisce in $uscita_copia; restituisce
+# il suo codice di uscita.
 uscita_copia=$(mktemp)
-"$cartella/copia-dati.sh" --scritture-sospese --attesa-verifica=60 > "$uscita_copia" 2>&1 &
-copia=$!
-for _ in $(seq 1 60); do
-    grep -q 'trimestri da verificare dal servizio: 1' "$uscita_copia" && break
-    sleep 1
-done
-grep -q 'trimestri da verificare dal servizio: 1' "$uscita_copia" || fallita "la copia non è arrivata all'attesa"
-# Come il lavoro periodico del servizio: il secondo trimestre resta incompleto, senza passaggi da annunciare.
-sql rendicontazione --command="update completezza_trimestri set stato = 'INCOMPLETO', verificato_il = now()
-    where stato = 'IN_ATTESA_DI_VERIFICA'"
-wait "$copia" || fallita "copia-dati.sh non è riuscito dopo la verifica: $(cat "$uscita_copia")"
-grep -q 'Nessun trimestre in attesa della verifica del servizio' "$uscita_copia" ||
-    fallita "copia-dati.sh non ha segnalato la verifica: $(cat "$uscita_copia")"
+copia_con_lavoro_periodico() {
+    local copia
+    "$cartella/copia-dati.sh" --scritture-sospese --attesa-verifica=60 > "$uscita_copia" 2>&1 &
+    copia=$!
+    for _ in $(seq 1 60); do
+        grep -q 'trimestri da verificare dal servizio: 1' "$uscita_copia" && break
+        sleep 1
+    done
+    grep -q 'trimestri da verificare dal servizio: 1' "$uscita_copia" || fallita "la copia non è arrivata all'attesa"
+    sql rendicontazione --single-transaction --command="$1"
+    wait "$copia"
+}
+
+# Come il lavoro periodico: il secondo trimestre, mai annunciato, risulta completo e il servizio annuncia il
+# passaggio 1 nella stessa transazione.
+copia_con_lavoro_periodico "update completezza_trimestri set stato = 'COMPLETO', progressivo = 1, verificato_il = now()
+        where anno = 2026 and trimestre = 2;
+    insert into outbox (id, tipo, chiave, dati, creato_il, tentativi) values
+        ('41000000-0000-4000-8000-000000000001', 'TrimestreCompletato', '2026-2',
+         '{\"anno\": 2026, \"trimestre\": 2, \"attesi\": 2, \"ricevuti\": 2, \"progressivo\": 1}', now(), 0)" ||
+    fallita "copia-dati.sh non è riuscito dopo la verifica: $(cat "$uscita_copia")"
+case $(cat "$uscita_copia") in
+    *'Nessun trimestre in attesa della verifica del servizio'*'trimestri con il progressivo di PICUS: 1'*'trimestri avanzati dal servizio con i passaggi annunciati: 1'*'2026/2: progressivo 0 in PICUS, 1 nel servizio'*'Copia completata e verificata.'*)
+        ok "il passaggio annunciato dopo il commit non è una differenza: la copia termina senza errori" ;;
+    *) fallita "copia-dati.sh non ha accettato l'avanzamento annunciato: $(cat "$uscita_copia")" ;;
+esac
+sql rendicontazione --command="delete from outbox where id = '41000000-0000-4000-8000-000000000001'"
+
+# Lo stesso avanzamento senza il passaggio nell'outbox non viene dal lavoro periodico: è un errore.
+if copia_con_lavoro_periodico "update completezza_trimestri set stato = 'COMPLETO', progressivo = 1,
+        verificato_il = now() where anno = 2026 and trimestre = 2"; then
+    fallita "copia-dati.sh è riuscito con un progressivo avanzato senza passaggi annunciati"
+fi
+case $(cat "$uscita_copia") in
+    *'Progressivi del servizio non spiegati da PICUS e dall'"'"'outbox: 2026/2, progressivo 1 nel servizio, 0 in PICUS, passaggi annunciati 0'*)
+        ok "un progressivo avanzato senza passaggi annunciati fa terminare la copia con errore" ;;
+    *) fallita "copia-dati.sh non ha segnalato l'avanzamento senza passaggi: $(cat "$uscita_copia")" ;;
+esac
 rm -f "$uscita_copia"
-ok "verificato il trimestre, la copia termina senza errori"
+
+passo "Un errore di importazione annulla la copia"
+# Un trigger altera il progressivo importato del terzo trimestre: il controllo prima del commit lo trova.
+sql rendicontazione --single-transaction --file=- <<'SQL'
+create function importazione_errata() returns trigger language plpgsql as $f$
+begin
+    new.progressivo := new.progressivo + 1;
+    return new;
+end
+$f$;
+create trigger importazione_errata before insert on completezza_trimestri
+    for each row when (new.anno = 2026 and new.trimestre = 3) execute function importazione_errata();
+SQL
+istantanea_servizio() {
+    contenuto rendicontazione schede id && contenuto rendicontazione finestre_rettifica tipo &&
+        contenuto rendicontazione completezza_trimestri 'anno, trimestre'
+}
+prima=$(istantanea_servizio)
+if uscita=$("$cartella/copia-dati.sh" --scritture-sospese --attesa-verifica=0 2>&1); then
+    fallita "copia-dati.sh è riuscito con un progressivo importato diverso da PICUS"
+fi
+case $uscita in
+    *'Completezza importata diversa da quella letta in PICUS: 2026/3 progressivo 2 importato; 2026/3 progressivo 1 letto in PICUS'*'Copia non riuscita: il database del servizio non è stato modificato.'*)
+        ok "copia annullata con il trimestre diverso nel messaggio" ;;
+    *) fallita "copia-dati.sh non ha segnalato l'importazione errata: $uscita" ;;
+esac
+dopo=$(istantanea_servizio)
+[ "$prima" = "$dopo" ] || fallita "la copia annullata ha cambiato il servizio"
+ok "servizio identico a prima della copia annullata"
+sql rendicontazione --command="drop trigger importazione_errata on completezza_trimestri;
+    drop function importazione_errata()"
 
 passo "Attività nel servizio: scheda nuova, rettifica, finestra ed eventi dell'outbox"
 sql rendicontazione --single-transaction --file="$prova/attivita-servizio.sql"

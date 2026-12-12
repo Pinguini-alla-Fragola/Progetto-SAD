@@ -43,7 +43,8 @@ import it.unina.picus.rendicontazione.comune.UtenzeDiProva;
  * migrazioni vere dei due database, con il servizio acceso e il suo lavoro periodico della completezza ogni due
  * secondi. Un trimestre che PICUS ha già annunciato completo ha un operatore attivato dopo, e il servizio ne consuma
  * l'evento prima della copia. Nessun passo chiama la verifica: la riapertura la annuncia il lavoro periodico sulla
- * riga copiata in attesa, prima che la copia finisca, e il primo invio dopo la copia annuncia il nuovo completamento.
+ * riga copiata in attesa, prima che la copia finisca, e la copia confronta i progressivi solo dopo, riconoscendo
+ * l'avanzamento annunciato; il primo invio dopo la copia annuncia il nuovo completamento.
  * Tornati in PICUS e poi di nuovo al servizio, il completamento annunciato resta confermato e non si ripete. Gli script
  * girano con bash e psql: dove mancano, la prova si salta.
  */
@@ -133,7 +134,9 @@ class GiroDeiDatiIntegrazioneTest {
         String copia = esegui("copia-dati.sh", "--attesa-verifica=60");
         assertThat(copia).as("la riga copiata aspetta il lavoro periodico, e la copia aspetta lui")
                 .contains("trimestri da verificare dal servizio: 1",
-                        "Nessun trimestre in attesa della verifica del servizio");
+                        "Nessun trimestre in attesa della verifica del servizio",
+                        "trimestri avanzati dal servizio con i passaggi annunciati: 1",
+                        "2026/3: progressivo 1 in PICUS, 2 nel servizio");
         assertThat(completezza()).isEqualTo("INCOMPLETO 3 2 2");
         assertThat(passaggiDelServizio()).containsExactly("TrimestreRiaperto 2");
 
@@ -155,7 +158,8 @@ class GiroDeiDatiIntegrazioneTest {
 
         String seconda = esegui("copia-dati.sh", "--attesa-verifica=60");
         assertThat(seconda).as("il completamento annunciato da PICUS resta confermato")
-                .contains("trimestri da verificare dal servizio: 0");
+                .contains("trimestri da verificare dal servizio: 0", "trimestri con il progressivo di PICUS: 1",
+                        "trimestri avanzati dal servizio con i passaggi annunciati: 0");
         assertThat(completezza()).isEqualTo("COMPLETO 3 3 3");
         assertThat(servizio.queryForObject("""
                 select verificato_il is not null from completezza_trimestri where anno = 2026 and trimestre = 3
