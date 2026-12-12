@@ -5,8 +5,12 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.time.Clock;
 import java.time.Duration;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicReference;
 
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
@@ -182,19 +186,95 @@ class RelayOutboxRabbitTest {
             assertThat(senzaBroker.giro()).isFalse();
 
             assertThat(inviato(scritto.id())).isFalse();
-            assertThat(jdbc.queryForObject("select tentativi from outbox_eventi where id = ?", Integer.class,
-                    scritto.id())).isEqualTo(1);
-            assertThat(RelayOutbox.attesaDopo(1)).isEqualTo(Duration.ofSeconds(1));
-            assertThat(RelayOutbox.attesaDopo(4)).isEqualTo(Duration.ofSeconds(8));
-            assertThat(RelayOutbox.attesaDopo(20)).isEqualTo(Duration.ofSeconds(60));
+            assertThat(tentativi(scritto.id())).isEqualTo(1);
+            assertThat(senzaBroker.statoTentativi().fallimentiDiFila()).isEqualTo(1);
         } finally {
             senzaBroker.chiudi();
             spenta.destroy();
         }
     }
 
+    @Test
+    @DisplayName("Broker fermo e poi raggiungibile: il relay aspetta la scadenza, riprova e dopo la pubblicazione "
+            + "azzera i tentativi")
+    void ripresaDopoIlBrokerFermo() {
+        EventoScritto scritto = transazione.execute(stato -> outbox.scrivi(PROVA, "chiave", Map.of("x", 1)));
+        OrologioManuale manuale = new OrologioManuale(Instant.now(orologio));
+        CachingConnectionFactory variabile = new CachingConnectionFactory("localhost", 1);
+        variabile.setUsername(broker.getAdminUsername());
+        variabile.setPassword(broker.getAdminPassword());
+        variabile.setPublisherConfirmType(CachingConnectionFactory.ConfirmType.SIMPLE);
+        RelayOutbox conRipresa = new RelayOutbox(client, new RabbitTemplate(variabile), transazione, json, manuale);
+        try {
+            assertThat(conRipresa.giro()).isFalse();
+            assertThat(conRipresa.statoTentativi()).isEqualTo(new StatoTentativi(1, manuale.instant().plusSeconds(1)));
+            assertThat(tentativi(scritto.id())).isEqualTo(1);
+
+            assertThat(conRipresa.giro()).isFalse();
+            assertThat(conRipresa.statoTentativi().fallimentiDiFila()).isEqualTo(1);
+            assertThat(tentativi(scritto.id())).as("in attesa il giro non riprova").isEqualTo(1);
+
+            manuale.avanza(Duration.ofSeconds(1));
+            assertThat(conRipresa.giro()).isFalse();
+            assertThat(conRipresa.statoTentativi()).isEqualTo(new StatoTentativi(2, manuale.instant().plusSeconds(2)));
+            assertThat(tentativi(scritto.id())).isEqualTo(2);
+
+            variabile.setHost(broker.getHost());
+            variabile.setPort(broker.getAmqpPort());
+            variabile.resetConnection();
+            manuale.avanza(Duration.ofSeconds(1));
+            assertThat(conRipresa.giro()).isFalse();
+            assertThat(inviato(scritto.id())).as("la seconda attesa è di due secondi").isFalse();
+
+            manuale.avanza(Duration.ofSeconds(1));
+            assertThat(conRipresa.giro()).isFalse();
+            assertThat(conRipresa.statoTentativi()).isEqualTo(StatoTentativi.INIZIALE);
+            assertThat(inviato(scritto.id())).isTrue();
+            Message messaggio = rabbit.receive(coda.getName(), Duration.ofSeconds(10).toMillis());
+            assertThat(messaggio).isNotNull();
+            assertThat(messaggio.getMessageProperties().getMessageId()).isEqualTo(scritto.id().toString());
+        } finally {
+            conRipresa.chiudi();
+            variabile.destroy();
+        }
+    }
+
+    private int tentativi(UUID id) {
+        Integer tentativi = jdbc.queryForObject("select tentativi from outbox_eventi where id = ?", Integer.class, id);
+        return tentativi == null ? 0 : tentativi;
+    }
+
     private boolean inviato(UUID id) {
         return Boolean.TRUE.equals(jdbc.queryForObject("select inviato_il is not null from outbox_eventi where id = ?",
                 Boolean.class, id));
+    }
+
+    /** Orologio fermo che il test fa avanzare: le attese del relay passano senza aspettarle. */
+    private static final class OrologioManuale extends Clock {
+
+        private final AtomicReference<Instant> ora;
+
+        OrologioManuale(Instant inizio) {
+            this.ora = new AtomicReference<>(inizio);
+        }
+
+        void avanza(Duration durata) {
+            ora.updateAndGet(adesso -> adesso.plus(durata));
+        }
+
+        @Override
+        public ZoneId getZone() {
+            return ZoneOffset.UTC;
+        }
+
+        @Override
+        public Clock withZone(ZoneId zona) {
+            return this;
+        }
+
+        @Override
+        public Instant instant() {
+            return ora.get();
+        }
     }
 }

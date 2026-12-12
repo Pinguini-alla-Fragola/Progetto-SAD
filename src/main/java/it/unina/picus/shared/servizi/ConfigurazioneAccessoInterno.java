@@ -30,10 +30,11 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
 /**
- * Catena di sicurezza separata per {@code /interno/**}, prima di quella del browser: niente sessione, cookie, CSRF
- * né login. Passa solo un token di servizio valido ({@link VerificaTokenServizi}) in {@code Authorization: Bearer};
+ * Catena di sicurezza separata per {@code /interno/**}, prima di quella del browser: niente sessione, cookie né
+ * login. Passa solo un token di servizio valido ({@link VerificaTokenServizi}) in {@code Authorization: Bearer};
  * {@code /interno/jwks.json} è pubblico, perché contiene solo la chiave pubblica di PICUS. Senza token valido la
- * risposta è 401, senza redirect.
+ * risposta è 401, senza redirect, anche con una sessione del browser. La protezione CSRF resta quella predefinita:
+ * le rotte interne sono tutte in lettura.
  */
 @Configuration(proxyBeanMethods = false)
 class ConfigurazioneAccessoInterno {
@@ -46,7 +47,6 @@ class ConfigurazioneAccessoInterno {
     @Order(1)
     SecurityFilterChain catenaInterna(HttpSecurity http, VerificaTokenServizi verifica) throws Exception {
         http.securityMatcher("/interno/**")
-                .csrf(AbstractHttpConfigurer::disable)
                 .sessionManagement(sessione -> sessione.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .requestCache(AbstractHttpConfigurer::disable)
                 .formLogin(AbstractHttpConfigurer::disable)

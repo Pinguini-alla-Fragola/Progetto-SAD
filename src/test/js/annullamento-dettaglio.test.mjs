@@ -18,6 +18,8 @@ const ANNULLAMENTO = '/api/richieste/req-171/annullamento';
 const MOTIVO = 'Motivo sintetico';
 const MOTIVO_OBBLIGATORIO = 'Motivo obbligatorio';
 const MOTIVO_TROPPO_LUNGO = 'Il motivo può contenere al massimo 500 caratteri';
+const MOTIVO_NON_REGISTRABILE = 'Non riusciamo ad annullare la richiesta in questo momento: riprova tra qualche minuto';
+const SENZA_MOTIVO = 'Puoi anche annullare senza motivo: svuota il campo e riprova.';
 const TEMPLATE = nome => new URL(`../../main/resources/templates/richieste/${nome}.html`, import.meta.url);
 
 /**
@@ -395,6 +397,50 @@ test('un 400 sul motivo è mostrato accanto al campo, il motivo resta e si può 
     assert.equal(ui.rileggi.hidden, false);
     assert.equal(ui.dialogo.open, true);
     assertControlliAttivi(ui);
+});
+
+for (const motivoObbligatorio of [false, true]) {
+    test(`un 503 sul motivo non oscurabile (obbligatorio=${motivoObbligatorio}) lascia il motivo e invita a riprovare`, async t => {
+        const ui = await preparaDettaglio(t, {
+            motivoObbligatorio,
+            risposta: () => Response.json({
+                codice: 'MOTIVO_NON_REGISTRABILE',
+                messaggio: MOTIVO_NON_REGISTRABILE,
+                campi: {}
+            }, { status: 503 })
+        });
+
+        await annulla(ui, MOTIVO);
+
+        assert.equal(ui.ricaricata(), false);
+        assert.equal(ui.esito.textContent, MOTIVO_NON_REGISTRABILE);
+        assert.ok(ui.esito.classList.contains('picus-errore'));
+        assert.equal(ui.motivo.value, MOTIVO);
+        assert.equal(ui.dialogo.open, true);
+        assertControlliAttivi(ui);
+        if (motivoObbligatorio) {
+            // Senza motivo non si può annullare: resta solo l'invito a riprovare, con il fuoco sull'esito.
+            assert.equal(ui.errore.textContent, '');
+            assert.equal(ui.motivo.getAttribute('aria-invalid'), null);
+            assert.equal(ui.doc.activeElement, ui.esito);
+        } else {
+            assert.equal(ui.errore.textContent, SENZA_MOTIVO);
+            assert.equal(ui.doc.activeElement, ui.motivo);
+        }
+    });
+}
+
+test('un 503 senza il codice del motivo non propone di annullare senza motivo', async t => {
+    const ui = await preparaDettaglio(t, {
+        motivoObbligatorio: false,
+        risposta: () => Response.json({ codice: 'SERVICE_UNAVAILABLE', messaggio: 'Servizio non disponibile' },
+            { status: 503 })
+    });
+
+    await annulla(ui, MOTIVO);
+
+    assert.equal(ui.errore.textContent, '');
+    assert.equal(ui.doc.activeElement, ui.esito);
 });
 
 test('un 409 lascia il motivo nel form, i controlli attivi e il collegamento per rileggere lo stato', async t => {
