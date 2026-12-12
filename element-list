@@ -35,7 +35,10 @@ it.unina.picus.richieste.interno.integrazioni
 it.unina.picus.richieste.interno.persistenza
 it.unina.picus.richieste.web
 it.unina.picus.shared
+it.unina.picus.shared.eventi
+it.unina.picus.shared.interno
 it.unina.picus.shared.operazioni
+it.unina.picus.shared.servizi
 it.unina.picus.utenze.api
 it.unina.picus.utenze.interno.applicazione
 it.unina.picus.utenze.interno.dominio

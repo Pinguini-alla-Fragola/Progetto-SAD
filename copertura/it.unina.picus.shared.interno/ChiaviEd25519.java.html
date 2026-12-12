@@ -1,0 +1,131 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ChiaviEd25519.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.shared.interno</a> &gt; <span class="el_source">ChiaviEd25519.java</span></div><h1>ChiaviEd25519.java</h1><pre class="source lang-java linenums">package it.unina.picus.shared.interno;
+
+import java.security.GeneralSecurityException;
+import java.security.KeyFactory;
+import java.security.KeyPair;
+import java.security.KeyPairGenerator;
+import java.security.PrivateKey;
+import java.security.PublicKey;
+import java.security.SecureRandom;
+import java.security.interfaces.EdECPrivateKey;
+import java.security.spec.PKCS8EncodedKeySpec;
+import java.security.spec.X509EncodedKeySpec;
+import java.util.Arrays;
+import java.util.Base64;
+
+/**
+ * Chiavi Ed25519 lette da PEM, con il solo provider del JDK.
+ *
+ * &lt;p&gt;Il PEM può arrivare da una variabile d'ambiente su una riga: si accettano anche {@code \n} letterali e la sola
+ * parte Base64, senza intestazioni.&lt;/p&gt;
+ */
+final class ChiaviEd25519 {
+
+    static final String ALGORITMO = &quot;Ed25519&quot;;
+    /** Lunghezza della chiave pubblica grezza e del seme privato. */
+    private static final int LUNGHEZZA = 32;
+
+    private ChiaviEd25519() {
+    }
+
+    /**
+     * Coppia di chiavi dalla chiave privata PKCS#8; la pubblica si ricava dal seme privato.
+     *
+     * @param pem chiave privata PEM PKCS#8
+     * @return coppia di chiavi
+     * @throws IllegalArgumentException se il testo non è una chiave privata Ed25519
+     */
+    static KeyPair daChiavePrivata(String pem) {
+        try {
+<span class="fc" id="L40">            PrivateKey privata = KeyFactory.getInstance(ALGORITMO)</span>
+<span class="fc" id="L41">                    .generatePrivate(new PKCS8EncodedKeySpec(der(pem, &quot;PRIVATE KEY&quot;)));</span>
+<span class="fc" id="L42">            byte[] seme = ((EdECPrivateKey) privata).getBytes()</span>
+<span class="pc" id="L43">                    .orElseThrow(() -&gt; new IllegalArgumentException(&quot;Chiave privata Ed25519 senza seme&quot;));</span>
+<span class="fc" id="L44">            return daSeme(seme);</span>
+<span class="nc" id="L45">        } catch (GeneralSecurityException | ClassCastException e) {</span>
+<span class="nc" id="L46">            throw new IllegalArgumentException(&quot;Chiave privata Ed25519 non valida&quot;, e);</span>
+        }
+    }
+
+    /**
+     * Chiave pubblica X.509 (SubjectPublicKeyInfo).
+     *
+     * @param pem chiave pubblica PEM
+     * @return chiave pubblica
+     * @throws IllegalArgumentException se il testo non è una chiave pubblica Ed25519
+     */
+    static PublicKey chiavePubblica(String pem) {
+        try {
+<span class="fc" id="L59">            return KeyFactory.getInstance(ALGORITMO).generatePublic(new X509EncodedKeySpec(der(pem, &quot;PUBLIC KEY&quot;)));</span>
+<span class="nc" id="L60">        } catch (GeneralSecurityException e) {</span>
+<span class="nc" id="L61">            throw new IllegalArgumentException(&quot;Chiave pubblica Ed25519 non valida&quot;, e);</span>
+        }
+    }
+
+    /** Coppia nuova, per l'avvio senza chiave configurata e per i test. */
+    static KeyPair nuova() {
+        try {
+<span class="fc" id="L68">            return KeyPairGenerator.getInstance(ALGORITMO).generateKeyPair();</span>
+<span class="nc" id="L69">        } catch (GeneralSecurityException e) {</span>
+<span class="nc" id="L70">            throw new IllegalStateException(&quot;Ed25519 non disponibile nel JDK&quot;, e);</span>
+        }
+    }
+
+    /**
+     * Chiave pubblica grezza (32 byte, il parametro {@code x} del JWK OKP): gli ultimi byte della codifica X.509.
+     *
+     * @param pubblica chiave pubblica Ed25519
+     * @return i 32 byte della chiave
+     */
+    static byte[] grezza(PublicKey pubblica) {
+<span class="fc" id="L81">        byte[] codifica = pubblica.getEncoded();</span>
+<span class="fc" id="L82">        return Arrays.copyOfRange(codifica, codifica.length - LUNGHEZZA, codifica.length);</span>
+    }
+
+    /** Il generatore del JDK prende il seme dal generatore casuale: con il seme dato restituisce la stessa coppia. */
+    private static KeyPair daSeme(byte[] seme) throws GeneralSecurityException {
+<span class="pc bpc" id="L87" title="1 of 2 branches missed.">        if (seme.length != LUNGHEZZA) {</span>
+<span class="nc" id="L88">            throw new IllegalArgumentException(&quot;Seme Ed25519 di lunghezza &quot; + seme.length);</span>
+        }
+<span class="fc" id="L90">        KeyPairGenerator generatore = KeyPairGenerator.getInstance(ALGORITMO);</span>
+<span class="fc" id="L91">        generatore.initialize(255, new SemeFisso(seme));</span>
+<span class="fc" id="L92">        KeyPair coppia = generatore.generateKeyPair();</span>
+<span class="fc" id="L93">        byte[] ottenuto = ((EdECPrivateKey) coppia.getPrivate()).getBytes().orElseThrow();</span>
+<span class="pc bpc" id="L94" title="1 of 2 branches missed.">        if (!Arrays.equals(ottenuto, seme)) {</span>
+<span class="nc" id="L95">            throw new IllegalStateException(&quot;Il JDK non ha ricavato la chiave pubblica dal seme&quot;);</span>
+        }
+<span class="fc" id="L97">        return coppia;</span>
+    }
+
+    private static byte[] der(String pem, String tipo) {
+<span class="pc bpc" id="L101" title="2 of 4 branches missed.">        if (pem == null || pem.isBlank()) {</span>
+<span class="nc" id="L102">            throw new IllegalArgumentException(&quot;Chiave mancante&quot;);</span>
+        }
+<span class="fc" id="L104">        String base64 = pem.replace(&quot;\\n&quot;, &quot;\n&quot;)</span>
+<span class="fc" id="L105">                .replace(&quot;-----BEGIN &quot; + tipo + &quot;-----&quot;, &quot;&quot;)</span>
+<span class="fc" id="L106">                .replace(&quot;-----END &quot; + tipo + &quot;-----&quot;, &quot;&quot;)</span>
+<span class="fc" id="L107">                .replaceAll(&quot;\\s&quot;, &quot;&quot;);</span>
+        try {
+<span class="fc" id="L109">            return Base64.getDecoder().decode(base64);</span>
+<span class="nc" id="L110">        } catch (IllegalArgumentException e) {</span>
+<span class="nc" id="L111">            throw new IllegalArgumentException(&quot;Chiave non in formato PEM &quot; + tipo, e);</span>
+        }
+    }
+
+    /** Generatore &quot;casuale&quot; che restituisce sempre lo stesso seme. */
+    private static final class SemeFisso extends SecureRandom {
+
+        private static final long serialVersionUID = 1L;
+        private final transient byte[] seme;
+
+<span class="fc" id="L121">        SemeFisso(byte[] seme) {</span>
+<span class="fc" id="L122">            this.seme = seme.clone();</span>
+<span class="fc" id="L123">        }</span>
+
+        @Override
+        public void nextBytes(byte[] bytes) {
+<span class="fc" id="L127">            System.arraycopy(seme, 0, bytes, 0, Math.min(seme.length, bytes.length));</span>
+<span class="fc" id="L128">        }</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

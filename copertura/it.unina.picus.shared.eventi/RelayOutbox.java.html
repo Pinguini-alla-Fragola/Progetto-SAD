@@ -1,0 +1,195 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>RelayOutbox.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.shared.eventi</a> &gt; <span class="el_source">RelayOutbox.java</span></div><h1>RelayOutbox.java</h1><pre class="source lang-java linenums">package it.unina.picus.shared.eventi;
+
+import java.nio.charset.StandardCharsets;
+import java.sql.Types;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
+import java.util.Date;
+import java.util.List;
+import java.util.UUID;
+import java.util.concurrent.atomic.AtomicReference;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.amqp.core.Message;
+import org.springframework.amqp.core.MessageDeliveryMode;
+import org.springframework.amqp.core.MessageProperties;
+import org.springframework.amqp.rabbit.core.RabbitTemplate;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.transaction.support.TransactionTemplate;
+
+import it.unina.picus.shared.LavoroSvegliabile;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ObjectNode;
+
+/**
+ * Pubblica sul broker gli eventi dell'outbox non ancora inviati, in ordine di sequenza.
+ *
+ * &lt;p&gt;Ogni giro prenota un lotto con {@code for update skip locked} (più istanze non pubblicano la stessa riga
+ * insieme), lo pubblica e aspetta la conferma del broker prima di segnare le righe come inviate: un evento confermato
+ * non si perde, uno non confermato si ripubblica (consegna almeno una volta, il consumatore scarta i doppioni per
+ * {@code message_id}). Se il broker non risponde il relay aspetta, raddoppiando l'attesa fino a un minuto.&lt;/p&gt;
+ */
+class RelayOutbox implements SvegliaRelay {
+
+<span class="fc" id="L38">    private static final Logger LOG = LoggerFactory.getLogger(RelayOutbox.class);</span>
+
+    /** Versione della busta e dello schema dei dati: tutti gli eventi di oggi sono alla prima. */
+    static final int VERSIONE_SCHEMA = 1;
+    private static final int LOTTO = 100;
+    private static final long ATTESA_CONFERME_MS = 10_000;
+
+    private final JdbcClient jdbc;
+    private final RabbitTemplate rabbit;
+    private final TransactionTemplate transazioni;
+    private final JsonMapper json;
+    private final Clock orologio;
+    private final LavoroSvegliabile lavoro;
+
+<span class="fc" id="L52">    private final AtomicReference&lt;StatoTentativi&gt; tentativi = new AtomicReference&lt;&gt;(StatoTentativi.INIZIALE);</span>
+
+    RelayOutbox(JdbcClient jdbc, RabbitTemplate rabbit, TransactionTemplate transazioni, JsonMapper json,
+<span class="fc" id="L55">                Clock orologio) {</span>
+<span class="fc" id="L56">        this.jdbc = jdbc;</span>
+<span class="fc" id="L57">        this.rabbit = rabbit;</span>
+<span class="fc" id="L58">        this.transazioni = transazioni;</span>
+<span class="fc" id="L59">        this.json = json;</span>
+<span class="fc" id="L60">        this.orologio = orologio;</span>
+<span class="fc" id="L61">        this.lavoro = new LavoroSvegliabile(&quot;relay-outbox&quot;, this::giro);</span>
+<span class="fc" id="L62">    }</span>
+
+    @Override
+    public void sveglia() {
+<span class="fc" id="L66">        lavoro.sveglia();</span>
+<span class="fc" id="L67">    }</span>
+
+    /** Ripresa dopo un riavvio o un broker fermo: gli eventi scritti senza sveglia partono entro pochi secondi. */
+    @Scheduled(fixedDelayString = &quot;${picus.broker.controllo:PT5S}&quot;, initialDelayString = &quot;PT5S&quot;)
+    void controlloPeriodico() {
+<span class="nc" id="L72">        lavoro.sveglia();</span>
+<span class="nc" id="L73">    }</span>
+
+    void chiudi() {
+<span class="fc" id="L76">        lavoro.chiudi();</span>
+<span class="fc" id="L77">    }</span>
+
+    /**
+     * Un giro di pubblicazione. I giri del lavoro svegliabile non si sovrappongono; lo stato dei tentativi cambia
+     * comunque con una sola sostituzione atomica, anche se il giro viene chiamato direttamente.
+     *
+     * @return vero se il lotto era pieno e possono esserci altre righe
+     */
+    boolean giro() {
+<span class="fc bfc" id="L86" title="All 2 branches covered.">        if (tentativi.get().inAttesa(Instant.now(orologio))) {</span>
+<span class="fc" id="L87">            return false;</span>
+        }
+        try {
+<span class="fc" id="L90">            Integer pubblicati = transazioni.execute(stato -&gt; pubblicaLotto());</span>
+<span class="fc" id="L91">            StatoTentativi precedente = tentativi.getAndSet(StatoTentativi.INIZIALE);</span>
+<span class="fc bfc" id="L92" title="All 2 branches covered.">            if (precedente.fallimentiDiFila() &gt; 0) {</span>
+<span class="fc" id="L93">                LOG.info(&quot;Pubblicazione degli eventi ripresa dopo {} tentativi non riusciti&quot;,</span>
+<span class="fc" id="L94">                        precedente.fallimentiDiFila());</span>
+            }
+<span class="pc bpc" id="L96" title="2 of 4 branches missed.">            return pubblicati != null &amp;&amp; pubblicati == LOTTO;</span>
+<span class="fc" id="L97">        } catch (RuntimeException e) {</span>
+<span class="fc" id="L98">            Instant fallito = Instant.now(orologio);</span>
+<span class="fc" id="L99">            StatoTentativi dopo = tentativi.updateAndGet(stato -&gt; stato.dopoFallimento(fallito));</span>
+<span class="fc" id="L100">            contaTentativo();</span>
+<span class="fc" id="L101">            LOG.warn(&quot;Pubblicazione degli eventi non riuscita ({}), nuovo tentativo tra {} s&quot;,</span>
+<span class="fc" id="L102">                    e.getMessage(), dopo.attesa().toSeconds());</span>
+<span class="fc" id="L103">            return false;</span>
+        }
+    }
+
+    /** Lo stato dei tentativi in questo momento. */
+    StatoTentativi statoTentativi() {
+<span class="fc" id="L109">        return tentativi.get();</span>
+    }
+
+    private int pubblicaLotto() {
+<span class="fc" id="L113">        List&lt;RigaOutbox&gt; righe = jdbc.sql(&quot;&quot;&quot;</span>
+                select id, tipo, sequenza, cast(dati as text) as dati, traceparent, creato_il
+                  from outbox_eventi
+                 where inviato_il is null
+                 order by sequenza
+                 fetch first :lotto rows only
+                   for update skip locked
+                &quot;&quot;&quot;)
+<span class="fc" id="L121">                .param(&quot;lotto&quot;, LOTTO)</span>
+<span class="fc" id="L122">                .query((riga, numero) -&gt; new RigaOutbox(riga.getObject(&quot;id&quot;, UUID.class), riga.getString(&quot;tipo&quot;),</span>
+<span class="fc" id="L123">                        riga.getLong(&quot;sequenza&quot;), riga.getString(&quot;dati&quot;), riga.getString(&quot;traceparent&quot;),</span>
+<span class="fc" id="L124">                        riga.getObject(&quot;creato_il&quot;, OffsetDateTime.class).toInstant()))</span>
+<span class="fc" id="L125">                .list();</span>
+<span class="fc bfc" id="L126" title="All 2 branches covered.">        if (righe.isEmpty()) {</span>
+<span class="fc" id="L127">            return 0;</span>
+        }
+<span class="fc" id="L129">        rabbit.invoke(operazioni -&gt; {</span>
+<span class="fc bfc" id="L130" title="All 2 branches covered.">            for (RigaOutbox riga : righe) {</span>
+<span class="fc" id="L131">                operazioni.send(ConfigurazioneBroker.EXCHANGE, riga.tipo(), messaggio(riga));</span>
+<span class="fc" id="L132">            }</span>
+<span class="fc" id="L133">            operazioni.waitForConfirmsOrDie(ATTESA_CONFERME_MS);</span>
+<span class="fc" id="L134">            return null;</span>
+        });
+<span class="fc" id="L136">        jdbc.sql(&quot;update outbox_eventi set inviato_il = :ora, tentativi = tentativi + 1 where id in (:ids)&quot;)</span>
+<span class="fc" id="L137">                .param(&quot;ora&quot;, Instant.now(orologio).atOffset(ZoneOffset.UTC), Types.TIMESTAMP_WITH_TIMEZONE)</span>
+<span class="fc" id="L138">                .param(&quot;ids&quot;, righe.stream().map(RigaOutbox::id).toList())</span>
+<span class="fc" id="L139">                .update();</span>
+<span class="fc" id="L140">        return righe.size();</span>
+    }
+
+    /** Il primo evento in attesa annota il tentativo non riuscito: si vede nella tabella da quanto è fermo. */
+    private void contaTentativo() {
+        try {
+<span class="fc" id="L146">            transazioni.executeWithoutResult(stato -&gt; jdbc.sql(&quot;&quot;&quot;</span>
+                    update outbox_eventi set tentativi = tentativi + 1
+                     where id = (select id from outbox_eventi where inviato_il is null order by sequenza
+                                 fetch first 1 rows only for update skip locked)
+<span class="fc" id="L150">                    &quot;&quot;&quot;).update());</span>
+<span class="nc" id="L151">        } catch (RuntimeException e) {</span>
+<span class="nc" id="L152">            LOG.debug(&quot;Tentativo non annotato nell'outbox&quot;, e);</span>
+<span class="fc" id="L153">        }</span>
+<span class="fc" id="L154">    }</span>
+
+    private Message messaggio(RigaOutbox riga) {
+<span class="fc" id="L157">        ObjectNode busta = json.createObjectNode();</span>
+<span class="fc" id="L158">        busta.put(&quot;id&quot;, riga.id().toString());</span>
+<span class="fc" id="L159">        busta.put(&quot;tipo&quot;, riga.nome());</span>
+<span class="fc" id="L160">        busta.put(&quot;versioneSchema&quot;, VERSIONE_SCHEMA);</span>
+<span class="fc" id="L161">        busta.put(&quot;occorsoIl&quot;, riga.creatoIl().toString());</span>
+<span class="fc" id="L162">        busta.set(&quot;dati&quot;, json.readTree(riga.dati()));</span>
+<span class="fc" id="L163">        MessageProperties proprieta = new MessageProperties();</span>
+<span class="fc" id="L164">        proprieta.setContentType(MessageProperties.CONTENT_TYPE_JSON);</span>
+<span class="fc" id="L165">        proprieta.setContentEncoding(StandardCharsets.UTF_8.name());</span>
+<span class="fc" id="L166">        proprieta.setMessageId(riga.id().toString());</span>
+<span class="fc" id="L167">        proprieta.setType(riga.nome());</span>
+<span class="fc" id="L168">        proprieta.setAppId(&quot;picus&quot;);</span>
+<span class="fc" id="L169">        proprieta.setTimestamp(Date.from(riga.creatoIl()));</span>
+<span class="fc" id="L170">        proprieta.setDeliveryMode(MessageDeliveryMode.PERSISTENT);</span>
+<span class="pc bpc" id="L171" title="1 of 2 branches missed.">        if (riga.traceparent() != null) {</span>
+<span class="nc" id="L172">            proprieta.setHeader(&quot;traceparent&quot;, riga.traceparent());</span>
+        }
+<span class="fc" id="L174">        return new Message(json.writeValueAsBytes(busta), proprieta);</span>
+    }
+
+    /**
+     * Riga dell'outbox prenotata per la pubblicazione.
+     *
+     * @param id identificativo dell'evento
+     * @param tipo chiave di instradamento, {@code &lt;produttore&gt;.&lt;nome&gt;}
+     * @param sequenza sequenza dell'evento
+     * @param dati dati JSON
+     * @param traceparent contesto di traccia, se c'era
+     * @param creatoIl istante della scrittura
+     */
+<span class="fc" id="L187">    record RigaOutbox(UUID id, String tipo, long sequenza, String dati, String traceparent, Instant creatoIl) {</span>
+
+        /** Il nome dell'evento, dopo il produttore. */
+        String nome() {
+<span class="fc" id="L191">            return tipo.substring(tipo.indexOf('.') + 1);</span>
+        }
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

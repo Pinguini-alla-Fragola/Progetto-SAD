@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>FirmaEd25519.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.shared.interno</a> &gt; <span class="el_source">FirmaEd25519.java</span></div><h1>FirmaEd25519.java</h1><pre class="source lang-java linenums">package it.unina.picus.shared.interno;
+
+import java.security.GeneralSecurityException;
+import java.security.PrivateKey;
+import java.security.PublicKey;
+import java.security.Signature;
+import java.util.Set;
+
+import com.nimbusds.jose.JOSEException;
+import com.nimbusds.jose.JWSAlgorithm;
+import com.nimbusds.jose.JWSHeader;
+import com.nimbusds.jose.JWSSigner;
+import com.nimbusds.jose.JWSVerifier;
+import com.nimbusds.jose.jca.JCAContext;
+import com.nimbusds.jose.util.Base64URL;
+
+/**
+ * Firma e verifica JWS {@code EdDSA} con Ed25519 del JDK. Nimbus firmerebbe Ed25519 solo con Google Tink: qui basta il
+ * JDK, e la firma (64 byte, RFC 8032) è la stessa.
+ */
+final class FirmaEd25519 {
+
+<span class="fc" id="L23">    private static final Set&lt;JWSAlgorithm&gt; ALGORITMI = Set.of(JWSAlgorithm.EdDSA);</span>
+
+    private FirmaEd25519() {
+    }
+
+    static JWSSigner firmatario(PrivateKey privata) {
+<span class="fc" id="L29">        return new JWSSigner() {</span>
+<span class="fc" id="L30">            private final JCAContext contesto = new JCAContext();</span>
+
+            @Override
+            public Base64URL sign(JWSHeader intestazione, byte[] daFirmare) throws JOSEException {
+<span class="pc bpc" id="L34" title="1 of 2 branches missed.">                if (!JWSAlgorithm.EdDSA.equals(intestazione.getAlgorithm())) {</span>
+<span class="nc" id="L35">                    throw new JOSEException(&quot;Algoritmo non supportato: &quot; + intestazione.getAlgorithm());</span>
+                }
+                try {
+<span class="fc" id="L38">                    Signature firma = Signature.getInstance(ChiaviEd25519.ALGORITMO);</span>
+<span class="fc" id="L39">                    firma.initSign(privata);</span>
+<span class="fc" id="L40">                    firma.update(daFirmare);</span>
+<span class="fc" id="L41">                    return Base64URL.encode(firma.sign());</span>
+<span class="nc" id="L42">                } catch (GeneralSecurityException e) {</span>
+<span class="nc" id="L43">                    throw new JOSEException(&quot;Firma Ed25519 non riuscita&quot;, e);</span>
+                }
+            }
+
+            @Override
+            public Set&lt;JWSAlgorithm&gt; supportedJWSAlgorithms() {
+<span class="fc" id="L49">                return ALGORITMI;</span>
+            }
+
+            @Override
+            public JCAContext getJCAContext() {
+<span class="nc" id="L54">                return contesto;</span>
+            }
+        };
+    }
+
+    static JWSVerifier verificatore(PublicKey pubblica) {
+<span class="fc" id="L60">        return new JWSVerifier() {</span>
+<span class="fc" id="L61">            private final JCAContext contesto = new JCAContext();</span>
+
+            @Override
+            public boolean verify(JWSHeader intestazione, byte[] firmato, Base64URL firma) throws JOSEException {
+<span class="pc bpc" id="L65" title="1 of 2 branches missed.">                if (!JWSAlgorithm.EdDSA.equals(intestazione.getAlgorithm())) {</span>
+<span class="nc" id="L66">                    return false;</span>
+                }
+                try {
+<span class="fc" id="L69">                    Signature verifica = Signature.getInstance(ChiaviEd25519.ALGORITMO);</span>
+<span class="fc" id="L70">                    verifica.initVerify(pubblica);</span>
+<span class="fc" id="L71">                    verifica.update(firmato);</span>
+<span class="fc" id="L72">                    return verifica.verify(firma.decode());</span>
+<span class="nc" id="L73">                } catch (GeneralSecurityException e) {</span>
+<span class="nc" id="L74">                    return false;</span>
+                }
+            }
+
+            @Override
+            public Set&lt;JWSAlgorithm&gt; supportedJWSAlgorithms() {
+<span class="nc" id="L80">                return ALGORITMI;</span>
+            }
+
+            @Override
+            public JCAContext getJCAContext() {
+<span class="nc" id="L85">                return contesto;</span>
+            }
+        };
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

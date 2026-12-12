@@ -1,0 +1,122 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>TokenInterniEd25519.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.shared.interno</a> &gt; <span class="el_source">TokenInterniEd25519.java</span></div><h1>TokenInterniEd25519.java</h1><pre class="source lang-java linenums">package it.unina.picus.shared.interno;
+
+import java.security.KeyPair;
+import java.time.Clock;
+import java.time.Instant;
+import java.util.Date;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.UUID;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Component;
+import org.springframework.util.StringUtils;
+
+import com.nimbusds.jose.JOSEException;
+import com.nimbusds.jose.JOSEObjectType;
+import com.nimbusds.jose.JWSAlgorithm;
+import com.nimbusds.jose.JWSHeader;
+import com.nimbusds.jose.JWSSigner;
+import com.nimbusds.jose.jwk.Curve;
+import com.nimbusds.jose.jwk.JWKSet;
+import com.nimbusds.jose.jwk.KeyUse;
+import com.nimbusds.jose.jwk.OctetKeyPair;
+import com.nimbusds.jose.util.Base64URL;
+import com.nimbusds.jwt.JWTClaimsSet;
+import com.nimbusds.jwt.SignedJWT;
+
+/**
+ * Token interni firmati con la chiave Ed25519 di PICUS ({@code PICUS_CHIAVE_INTERNA}). Senza chiave configurata ne
+ * genera una all'avvio, valida fino al riavvio, e lo scrive nel log: va bene in sviluppo e nei test, non con più
+ * istanze dietro lo stesso servizio.
+ */
+@Component
+public class TokenInterniEd25519 implements TokenInterni {
+
+<span class="fc" id="L40">    private static final Logger LOG = LoggerFactory.getLogger(TokenInterniEd25519.class);</span>
+    static final String EMITTENTE = &quot;picus&quot;;
+    static final String RENDICONTAZIONE = &quot;rendicontazione&quot;;
+<span class="fc" id="L43">    private static final Set&lt;String&gt; RUOLI = Set.of(&quot;BANCO&quot;, &quot;OPT&quot;, &quot;OPERATORE&quot;);</span>
+
+    private final JWSSigner firmatario;
+    private final OctetKeyPair chiavePubblica;
+    private final Clock orologio;
+
+    @Autowired
+    TokenInterniEd25519(@Value(&quot;${picus.interno.chiave:}&quot;) String chiave, Clock orologio) {
+<span class="fc" id="L51">        this(coppia(chiave), orologio);</span>
+<span class="fc" id="L52">    }</span>
+
+<span class="fc" id="L54">    TokenInterniEd25519(KeyPair coppia, Clock orologio) {</span>
+<span class="fc" id="L55">        this.firmatario = FirmaEd25519.firmatario(coppia.getPrivate());</span>
+<span class="fc" id="L56">        this.chiavePubblica = jwkPubblico(coppia);</span>
+<span class="fc" id="L57">        this.orologio = orologio;</span>
+<span class="fc" id="L58">    }</span>
+
+    @Override
+    public String perRendicontazione(UUID accountId, String ruolo) {
+<span class="fc" id="L62">        Objects.requireNonNull(accountId, &quot;accountId&quot;);</span>
+<span class="fc bfc" id="L63" title="All 2 branches covered.">        if (!RUOLI.contains(ruolo)) {</span>
+<span class="fc" id="L64">            throw new IllegalArgumentException(&quot;Ruolo non valido per un token interno: &quot; + ruolo);</span>
+        }
+<span class="fc" id="L66">        Instant ora = Instant.now(orologio);</span>
+<span class="fc" id="L67">        JWTClaimsSet dichiarazioni = new JWTClaimsSet.Builder()</span>
+<span class="fc" id="L68">                .issuer(EMITTENTE)</span>
+<span class="fc" id="L69">                .audience(RENDICONTAZIONE)</span>
+<span class="fc" id="L70">                .subject(accountId.toString())</span>
+<span class="fc" id="L71">                .claim(&quot;ruolo&quot;, ruolo)</span>
+<span class="fc" id="L72">                .jwtID(UUID.randomUUID().toString())</span>
+<span class="fc" id="L73">                .issueTime(Date.from(ora))</span>
+<span class="fc" id="L74">                .expirationTime(Date.from(ora.plusSeconds(DURATA_SECONDI)))</span>
+<span class="fc" id="L75">                .build();</span>
+<span class="fc" id="L76">        SignedJWT token = new SignedJWT(new JWSHeader.Builder(JWSAlgorithm.EdDSA)</span>
+<span class="fc" id="L77">                .type(JOSEObjectType.JWT).keyID(chiavePubblica.getKeyID()).build(), dichiarazioni);</span>
+        try {
+<span class="fc" id="L79">            token.sign(firmatario);</span>
+<span class="nc" id="L80">        } catch (JOSEException e) {</span>
+<span class="nc" id="L81">            throw new IllegalStateException(&quot;Token interno non firmato&quot;, e);</span>
+<span class="fc" id="L82">        }</span>
+<span class="fc" id="L83">        return token.serialize();</span>
+    }
+
+    /**
+     * Chiave pubblica di PICUS in formato JWKS, per chi verifica i suoi token.
+     *
+     * @return JWKS con la sola chiave pubblica
+     */
+    public Map&lt;String, Object&gt; jwks() {
+<span class="fc" id="L92">        return new JWKSet(chiavePubblica).toJSONObject(true);</span>
+    }
+
+    /** Identificativo della chiave, l'impronta RFC 7638 del JWK pubblico. */
+    String kid() {
+<span class="fc" id="L97">        return chiavePubblica.getKeyID();</span>
+    }
+
+    private static KeyPair coppia(String chiave) {
+<span class="pc bpc" id="L101" title="1 of 2 branches missed.">        if (StringUtils.hasText(chiave)) {</span>
+<span class="nc" id="L102">            return ChiaviEd25519.daChiavePrivata(chiave);</span>
+        }
+<span class="fc" id="L104">        LOG.warn(&quot;PICUS_CHIAVE_INTERNA non impostata: chiave interna effimera, i token valgono fino al riavvio&quot;);</span>
+<span class="fc" id="L105">        return ChiaviEd25519.nuova();</span>
+    }
+
+    private static OctetKeyPair jwkPubblico(KeyPair coppia) {
+        try {
+<span class="fc" id="L110">            OctetKeyPair senzaId = new OctetKeyPair.Builder(Curve.Ed25519,</span>
+<span class="fc" id="L111">                    Base64URL.encode(ChiaviEd25519.grezza(coppia.getPublic()))).build();</span>
+<span class="fc" id="L112">            return new OctetKeyPair.Builder(senzaId)</span>
+<span class="fc" id="L113">                    .keyUse(KeyUse.SIGNATURE)</span>
+<span class="fc" id="L114">                    .algorithm(JWSAlgorithm.EdDSA)</span>
+<span class="fc" id="L115">                    .keyID(senzaId.computeThumbprint().toString())</span>
+<span class="fc" id="L116">                    .build();</span>
+<span class="nc" id="L117">        } catch (JOSEException e) {</span>
+<span class="nc" id="L118">            throw new IllegalStateException(&quot;Impronta della chiave interna non calcolata&quot;, e);</span>
+        }
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

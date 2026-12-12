@@ -90,6 +90,21 @@ package non dipende da altro codice del progetto (regola in <code>ArchitetturaMo
 <div class="col-last even-row-color">
 <div class="block">Componenti condivisi da tutti i moduli, senza dipendenze da alcuno di essi.</div>
 </div>
+<div class="col-first odd-row-color"><a href="../eventi/package-summary.html">it.unina.picus.shared.eventi</a></div>
+<div class="col-last odd-row-color">
+<div class="block">Eventi che PICUS pubblica verso gli altri servizi, con il pattern transactional outbox.</div>
+</div>
+<div class="col-first even-row-color"><a href="../interno/package-summary.html">it.unina.picus.shared.interno</a></div>
+<div class="col-last even-row-color">
+<div class="block">Chiamate interne tra PICUS e i servizi estratti (per primo la Rendicontazione), con token JWT EdDSA (Ed25519) di
+60 secondi.</div>
+</div>
+<div class="col-first odd-row-color"><a href="../servizi/package-summary.html">it.unina.picus.shared.servizi</a></div>
+<div class="col-last odd-row-color">
+<div class="block">Lato web delle chiamate interne tra PICUS e i servizi estratti: la catena di sicurezza separata di
+<code>/interno/**</code> (solo token di servizio, niente sessione né CSRF) e la chiave pubblica di PICUS su
+<code>/interno/jwks.json</code>.</div>
+</div>
 </div>
 </div>
 </li>

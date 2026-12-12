@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>InternoUtenzeController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.utenze.web</a> &gt; <span class="el_source">InternoUtenzeController.java</span></div><h1>InternoUtenzeController.java</h1><pre class="source lang-java linenums">package it.unina.picus.utenze.web;
+
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.transaction.annotation.Isolation;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import it.unina.picus.shared.ErroreApi;
+import it.unina.picus.utenze.api.AnagraficheOperatoriApi;
+import it.unina.picus.utenze.api.RuoloUtente;
+import it.unina.picus.utenze.interno.applicazione.FotografiaCompilatore;
+import it.unina.picus.utenze.interno.applicazione.FotografieCompilatori;
+import it.unina.picus.utenze.interno.applicazione.FotografieCompilatori.PaginaFotografie;
+
+/**
+ * API interne di Utenze per i servizi estratti (la Rendicontazione), dietro la catena di sicurezza di
+ * {@code /interno/**}: solo con un token di servizio valido, senza sessione né CSRF.
+ *
+ * &lt;p&gt;Le letture girano in una transazione {@code REPEATABLE READ}: elenco e sequenza di riferimento della stessa
+ * risposta vengono dalla stessa fotografia del database.&lt;/p&gt;
+ */
+@RestController
+@RequestMapping(value = &quot;/interno&quot;, produces = MediaType.APPLICATION_JSON_VALUE)
+class InternoUtenzeController {
+
+    static final int DIMENSIONE_MASSIMA = 500;
+
+    private final AnagraficheOperatoriApi anagrafiche;
+    private final FotografieCompilatori fotografie;
+
+<span class="fc" id="L41">    InternoUtenzeController(AnagraficheOperatoriApi anagrafiche, FotografieCompilatori fotografie) {</span>
+<span class="fc" id="L42">        this.anagrafiche = anagrafiche;</span>
+<span class="fc" id="L43">        this.fotografie = fotografie;</span>
+<span class="fc" id="L44">    }</span>
+
+    /** Anagrafica di un operatore, come {@code AnagraficheOperatoriApi.anagrafica}; 404 se non è un operatore. */
+    @GetMapping(&quot;/operatori/{id}/anagrafica&quot;)
+    ResponseEntity&lt;?&gt; anagrafica(@PathVariable UUID id) {
+<span class="fc" id="L49">        return anagrafiche.anagrafica(id)</span>
+<span class="fc" id="L50">                .&lt;ResponseEntity&lt;?&gt;&gt;map(ResponseEntity::ok)</span>
+<span class="fc" id="L51">                .orElseGet(() -&gt; errore(HttpStatus.NOT_FOUND, &quot;OPERATORE_NON_TROVATO&quot;,</span>
+                        &quot;L'account indicato non è un operatore.&quot;));
+    }
+
+    /** Account attivi di un ruolo, con la sequenza dell'outbox letta nella stessa fotografia. */
+    @GetMapping(&quot;/compilatori/attivi&quot;)
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+    public ResponseEntity&lt;?&gt; attivi(@RequestParam String ruolo) {
+<span class="fc" id="L59">        RuoloUtente letto = ruoloCompilatore(ruolo);</span>
+<span class="fc bfc" id="L60" title="All 2 branches covered.">        if (letto == null) {</span>
+<span class="fc" id="L61">            return errore(HttpStatus.BAD_REQUEST, &quot;RUOLO_NON_VALIDO&quot;, &quot;Il ruolo deve essere OPERATORE od OPT.&quot;);</span>
+        }
+<span class="fc" id="L63">        long sequenza = fotografie.sequenzaCorrente();</span>
+<span class="fc" id="L64">        return ResponseEntity.ok(new CompilatoriAttivi(letto.name(), fotografie.attivi(letto), sequenza));</span>
+    }
+
+    /**
+     * Tutti gli account OPT e operatore, in qualsiasi stato, a pagine. Ogni account porta la sequenza del suo ultimo
+     * evento, così chi ricostruisce la replica applica la fotografia o l'evento più recente. Chi legge più pagine può
+     * ripassare la {@code sequenza} della prima: tutte le pagine la riportano uguale.
+     */
+    @GetMapping(&quot;/compilatori&quot;)
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+    public ResponseEntity&lt;?&gt; compilatori(@RequestParam(defaultValue = &quot;0&quot;) int pagina,
+                                         @RequestParam(defaultValue = &quot;&quot; + DIMENSIONE_MASSIMA) int dimensione,
+                                         @RequestParam(required = false) Long sequenza) {
+<span class="pc bpc" id="L77" title="2 of 10 branches missed.">        if (pagina &lt; 0 || dimensione &lt; 1 || dimensione &gt; DIMENSIONE_MASSIMA || (sequenza != null &amp;&amp; sequenza &lt; 0)) {</span>
+<span class="fc" id="L78">            return errore(HttpStatus.BAD_REQUEST, &quot;PAGINA_NON_VALIDA&quot;,</span>
+                    &quot;Pagina da 0, dimensione da 1 a &quot; + DIMENSIONE_MASSIMA + &quot;.&quot;);
+        }
+<span class="fc bfc" id="L81" title="All 2 branches covered.">        long riferimento = sequenza != null ? sequenza : fotografie.sequenzaCorrente();</span>
+<span class="fc" id="L82">        PaginaFotografie letta = fotografie.pagina(pagina, dimensione);</span>
+<span class="fc" id="L83">        int totalePagine = (int) ((letta.totale() + dimensione - 1) / dimensione);</span>
+<span class="fc" id="L84">        return ResponseEntity.ok(new PaginaCompilatori(riferimento, pagina, totalePagine, letta.fotografie()));</span>
+    }
+
+    private static RuoloUtente ruoloCompilatore(String ruolo) {
+<span class="fc bfc" id="L88" title="All 3 branches covered.">        return switch (ruolo) {</span>
+<span class="fc" id="L89">            case &quot;OPERATORE&quot; -&gt; RuoloUtente.OPERATORE;</span>
+<span class="fc" id="L90">            case &quot;OPT&quot; -&gt; RuoloUtente.OPT;</span>
+<span class="fc" id="L91">            default -&gt; null;</span>
+        };
+    }
+
+    private static ResponseEntity&lt;ErroreApi&gt; errore(HttpStatus stato, String codice, String messaggio) {
+<span class="fc" id="L96">        return ResponseEntity.status(stato).body(new ErroreApi(codice, messaggio, Map.of()));</span>
+    }
+
+    /**
+     * Risposta di {@code /interno/compilatori/attivi}.
+     *
+     * @param ruolo ruolo letto
+     * @param ids account attivi
+     * @param sequenza ultima sequenza dell'outbox nella stessa lettura
+     */
+<span class="fc" id="L106">    record CompilatoriAttivi(String ruolo, List&lt;UUID&gt; ids, long sequenza) {</span>
+    }
+
+    /**
+     * Risposta di {@code /interno/compilatori}.
+     *
+     * @param sequenza sequenza di riferimento della lettura
+     * @param pagina pagina letta
+     * @param totalePagine pagine in tutto
+     * @param compilatori account della pagina
+     */
+<span class="fc" id="L117">    record PaginaCompilatori(long sequenza, int pagina, int totalePagine, List&lt;FotografiaCompilatore&gt; compilatori) {</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

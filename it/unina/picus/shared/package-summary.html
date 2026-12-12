@@ -97,19 +97,34 @@ loadScripts(document, 'script');</script>
 <div class="col-last even-row-color">
 <div class="block">Avvio e configurazione dell'applicazione PICUS.</div>
 </div>
+<div class="col-first odd-row-color"><a href="eventi/package-summary.html">it.unina.picus.shared.eventi</a></div>
+<div class="col-last odd-row-color">
+<div class="block">Eventi che PICUS pubblica verso gli altri servizi, con il pattern transactional outbox.</div>
+</div>
+<div class="col-first even-row-color"><a href="interno/package-summary.html">it.unina.picus.shared.interno</a></div>
+<div class="col-last even-row-color">
+<div class="block">Chiamate interne tra PICUS e i servizi estratti (per primo la Rendicontazione), con token JWT EdDSA (Ed25519) di
+60 secondi.</div>
+</div>
 <div class="col-first odd-row-color"><a href="operazioni/package-summary.html">it.unina.picus.shared.operazioni</a></div>
 <div class="col-last odd-row-color">
 <div class="block">Kernel condiviso del registro delle operazioni: il catalogo dei gruppi (<a href="operazioni/GruppoOperazioni.html" title="enum class in it.unina.picus.shared.operazioni"><code>GruppoOperazioni</code></a>), la descrizione
 di un comando tracciato (<a href="operazioni/OperazioneTracciata.html" title="class in it.unina.picus.shared.operazioni"><code>OperazioneTracciata</code></a>), la porta con cui ogni modulo dichiara i propri comandi
 (<a href="operazioni/OperazioniTracciate.html" title="interface in it.unina.picus.shared.operazioni"><code>OperazioniTracciate</code></a>), la forma delle risorse annotate (<a href="operazioni/FormaRisorsa.html" title="interface in it.unina.picus.shared.operazioni"><code>FormaRisorsa</code></a>) e la porta del filtro che li annota (<a href="operazioni/RegistrazioneOperazioni.html" title="interface in it.unina.picus.shared.operazioni"><code>RegistrazioneOperazioni</code></a>).</div>
 </div>
-<div class="col-first even-row-color"><a href="../aggiornamenti/package-summary.html">it.unina.picus.aggiornamenti</a></div>
+<div class="col-first even-row-color"><a href="servizi/package-summary.html">it.unina.picus.shared.servizi</a></div>
 <div class="col-last even-row-color">
+<div class="block">Lato web delle chiamate interne tra PICUS e i servizi estratti: la catena di sicurezza separata di
+<code>/interno/**</code> (solo token di servizio, niente sessione né CSRF) e la chiave pubblica di PICUS su
+<code>/interno/jwks.json</code>.</div>
+</div>
+<div class="col-first odd-row-color"><a href="../aggiornamenti/package-summary.html">it.unina.picus.aggiornamenti</a></div>
+<div class="col-last odd-row-color">
 <div class="block">Aggiornamenti in tempo reale (#439): un flusso SSE per scheda porta al browser segnali che dicono cosa rileggere,
 mai dati.</div>
 </div>
-<div class="col-first odd-row-color"><a href="../registro/package-summary.html">it.unina.picus.registro</a></div>
-<div class="col-last odd-row-color">
+<div class="col-first even-row-color"><a href="../registro/package-summary.html">it.unina.picus.registro</a></div>
+<div class="col-last even-row-color">
 <div class="block">Registro delle operazioni (#373): annota i comandi che cambiano dati o accessi con account, ruolo, esito, istante e
 indirizzo IP, e lo mostra al solo Banco.</div>
 </div>

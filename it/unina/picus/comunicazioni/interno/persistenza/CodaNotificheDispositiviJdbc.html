@@ -167,8 +167,8 @@ dell'avviso.</div>
 <div class="member-signature"><span class="annotations">@Transactional
 </span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="../dominio/NotificaDaInviare.html" title="class in it.unina.picus.comunicazioni.interno.dominio">NotificaDaInviare</a>&gt;</span>&nbsp;<span class="element-name">prendi</span><wbr><span class="parameters">(int&nbsp;quanti)</span></div>
 <div class="block">La presa e la lettura sono una sola istruzione: l'aggiornamento restituisce le righe prese, con i dettagli
-dell'avviso. Restano fuori i testi che il Banco può scrivere: nome della misura, oggetto e testo della
-comunicazione.</div>
+dell'avviso. Della comunicazione si legge solo il numero degli allegati: oggetto e testo restano fuori. Il nome
+della misura serve solo a scegliere un'etichetta fissa (<code>EtichetteMisure</code>).</div>
 <dl class="notes">
 <dt>Specified by:</dt>
 <dd><code><a href="../dominio/CodaNotificheDispositivi.html#prendi(int)">prendi</a></code>&nbsp;in interface&nbsp;<code><a href="../dominio/CodaNotificheDispositivi.html" title="interface in it.unina.picus.comunicazioni.interno.dominio">CodaNotificheDispositivi</a></code></dd>

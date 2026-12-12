@@ -82,9 +82,11 @@ loadScripts(document, 'script');</script>
 <section class="class-description" id="class-description">
 <hr>
 <div class="horizontal-scroll">
-<div class="type-signature"><span class="annotations">@SpringBootApplication
+<div class="type-signature"><span class="annotations">@SpringBootApplication(exclude={org.springframework.boot.amqp.autoconfigure.RabbitAutoConfiguration.class,org.springframework.boot.amqp.autoconfigure.health.RabbitHealthContributorAutoConfiguration.class})
 </span><span class="modifiers">public class </span><span class="element-name type-name-label">PicusApplication</span>
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a></span></div>
+<div class="block">Avvio di PICUS. La connessione a RabbitMQ non usa l'auto-configurazione di Spring Boot: nasce solo con
+<code>picus.broker.url</code> (<code>shared.eventi.ConfigurazioneBroker</code>) e non entra nello stato di salute.</div>
 </div>
 </section>
 <section class="summary">
