@@ -10,7 +10,7 @@ Il Banco deve poter sapere chi ha ricevuto un avviso e chi deve ancora confermar
 
 ## Decisione
 
-PICUS salva la comunicazione con l’elenco degli account destinatari al momento dell’invio. Per ciascun account conserva data e ora della prima conferma di lettura: con il pulsante «Confermo la lettura» o, se il Banco sceglie la conferma all’apertura, quando l’account apre la comunicazione.
+PICUS salva la comunicazione con l’elenco degli account destinatari al momento dell’invio. Per ciascun account conserva data e ora della prima conferma di lettura: per impostazione quando l’account apre la comunicazione o, se il Banco sceglie la conferma esplicita, con il pulsante «Confermo la lettura».
 
 ## Conseguenze
 
