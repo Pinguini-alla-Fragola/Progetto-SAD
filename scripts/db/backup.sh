@@ -49,13 +49,27 @@ chmod 700 "$cartella"
 insieme="backup-$istante"
 
 # Tutto si prepara in una cartella nascosta accanto a quella finale, quindi sullo stesso file system: se un passo
-# fallisce o lo script si interrompe, nella cartella dei backup non compare nessun insieme. Il suo nome contiene
-# l'istante e mkdir fallisce se esiste già: due backup nello stesso secondo non lavorano mai insieme, perché il
-# secondo si ferma qui prima di qualsiasi dump. Il mkdir dei coreutils in Rust (uutils, predefinito da Ubuntu 26.04)
-# riesce anche quando un altro lo crea nello stesso momento, quindi la riserva la decide il file .riserva, creato
-# dalla shell con noclobber (O_EXCL): uno solo dei due lo ottiene.
+# fallisce o lo script si interrompe, nella cartella dei backup non compare nessun insieme. Due backup nello stesso
+# secondo non lavorano mai insieme: l'istante lo riserva il file .riserva-ISTANTE, creato dalla shell con noclobber
+# (O_EXCL), quindi da uno solo. Non basta mkdir: quello dei coreutils in Rust (uutils, predefinito da Ubuntu 26.04)
+# riesce anche quando un altro crea la stessa cartella nello stesso momento. La riserva sta fuori dalla cartella che
+# si pubblica e la toglie solo chi la tiene, all'uscita: copre dump, pubblicazione e pulizia. Chi non la ottiene si
+# ferma qui, prima di qualsiasi dump, senza toccare nulla dell'altro.
+riserva="$cartella/.riserva-$istante"
 temporaneo="$cartella/.in-corso-$istante"
-if ! mkdir "$temporaneo" 2> /dev/null || ! (set -C; : > "$temporaneo/.riserva") 2> /dev/null; then
+if ! (set -C; : > "$riserva") 2> /dev/null; then
+    if [ -e "$riserva" ]; then
+        echo "Un altro backup con l'istante $istante è in corso o si è interrotto ($riserva): riprova tra un secondo." >&2
+    else
+        echo "Backup non riuscito: non riesco a creare $riserva." >&2
+    fi
+    exit 1
+fi
+trap 'rm -f "$riserva"' EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM HUP
+# Una cartella di lavoro con lo stesso istante può essere solo il resto di un backup interrotto prima della riserva.
+if [ -e "$temporaneo" ] || ! mkdir "$temporaneo" 2> /dev/null; then
     if [ -e "$temporaneo" ]; then
         echo "Un altro backup con l'istante $istante è in corso o si è interrotto ($temporaneo): riprova tra un secondo." >&2
     else
@@ -63,10 +77,7 @@ if ! mkdir "$temporaneo" 2> /dev/null || ! (set -C; : > "$temporaneo/.riserva") 
     fi
     exit 1
 fi
-# La pulizia si attiva solo dopo la riserva: chi non l'ha ottenuta non tocca la cartella dell'altro.
-trap 'rm -rf "$temporaneo"' EXIT
-trap 'exit 130' INT
-trap 'exit 143' TERM HUP
+trap 'rm -rf "$temporaneo"; rm -f "$riserva"' EXIT
 
 # Con l'istante riservato basta un controllo: la cartella di lavoro di un backup sparisce solo con il rename che lo
 # pubblica (o con la pulizia di un errore), quindi un insieme con lo stesso istante, se c'è, è già visibile.
@@ -133,10 +144,10 @@ fi
     echo "$voce_servizio"
     [ -z "$storico" ] || echo "storico-stato - $storico -"
 } > "$temporaneo/manifest"
-rm -f "$temporaneo/.riserva"
 mv "$temporaneo" "$cartella/$insieme"
-# Da qui la cartella di lavoro è l'insieme pubblicato: la pulizia non deve più toccare .in-corso-ISTANTE.
-trap - EXIT
+# Da qui la cartella di lavoro è l'insieme pubblicato: la pulizia non deve più toccare .in-corso-ISTANTE, mentre la
+# riserva resta fino all'uscita.
+trap 'rm -f "$riserva"' EXIT
 # Se la destinazione fosse comparsa per altre vie (non da un backup, che passa per la riserva), mv avrebbe messo la
 # cartella di lavoro dentro quella cartella invece di pubblicarla: si toglie e il backup non vale.
 annidata="$cartella/$insieme/${temporaneo##*/}"
@@ -156,7 +167,7 @@ fi
 [ -z "$storico" ] || echo "Storico del servizio di stato: $storico"
 
 # Resti di un backup interrotto in modo brusco (kill -9, spegnimento).
-find "$cartella" -maxdepth 1 -name '.in-corso-*' -mtime +0 -exec rm -rf {} +
+find "$cartella" -maxdepth 1 \( -name '.in-corso-*' -o -name '.riserva-*' \) -mtime +0 -exec rm -rf {} +
 
 if [ "$giorni" -gt 0 ]; then
     find "$cartella" -maxdepth 1 \( -name 'picus-*.dump' -o -name 'rendicontazione-*.dump' \
