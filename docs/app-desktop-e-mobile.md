@@ -172,10 +172,17 @@ Le notifiche della campanella arrivano anche fuori da PICUS:
   accesso l’app chiede il permesso delle notifiche e registra sul server il
   token del telefono (`PUT /api/account/dispositivo/notifiche`). Il token è
   legato al dispositivo di «Resta connesso»: uscita, revoca, cambio delle
-  credenziali o scadenza lo tolgono. L’avviso porta solo il tipo della notifica,
-  per esempio «Nuova proposta di appuntamento», e la pagina da aprire: il tocco
-  la apre e segna la notifica come letta. Android mostra gli avvisi nel canale
-  «Notifiche di PICUS», che l’utente può regolare dalle impostazioni dell’app.
+  credenziali o scadenza lo tolgono. L’avviso ha per titolo il tipo della
+  notifica, per esempio «Nuova proposta di appuntamento», e nel testo i
+  dettagli che non riguardano persone e che nessuno scrive a mano: comune della
+  richiesta, data e ora dell’appuntamento, numero di allegati della
+  comunicazione, trimestre delle schede. Nomi, recapiti, descrizioni, motivi e i
+  testi che il Banco può scrivere (nome della misura, oggetto e testo delle
+  comunicazioni) restano in PICUS, perché l’avviso passa da Google. Senza
+  dettagli l’avviso dice «Tocca per aprire PICUS.». Il tocco apre
+  la pagina della notifica e la segna come letta. Android mostra gli avvisi nel
+  canale «Notifiche di PICUS», che l’utente può regolare dalle impostazioni
+  dell’app.
 - **Computer**: mentre l’app desktop è aperta e la finestra è in secondo piano,
   una notifica nuova diventa un avviso del sistema.
 - **iPhone**: no. Le notifiche push su iOS richiedono l’account sviluppatore
