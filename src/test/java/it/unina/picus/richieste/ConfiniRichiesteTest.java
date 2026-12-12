@@ -10,7 +10,9 @@ import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.core.importer.ImportOption;
 
-/** Confini interni del modulo richieste: l'invio passa dall'oscuramento e l'applicazione non scrive SQL. */
+/**
+ * Confini interni del modulo richieste: invio e annullamento passano dall'oscuramento e l'applicazione non scrive SQL.
+ */
 @Tag("unit")
 @DisplayName("Architettura: confini interni del modulo richieste")
 class ConfiniRichiesteTest {
@@ -29,6 +31,16 @@ class ConfiniRichiesteTest {
                 .and().doNotHaveFullyQualifiedName(APPLICAZIONE + ".ServizioInvioRichieste")
                 .should().dependOnClassesThat().haveFullyQualifiedName(APPLICAZIONE + ".ServizioInvioRichieste")
                 .because("una descrizione registrata senza InvioConOscuramento salterebbe l'oscuramento (SEC-108)")
+                .check(CLASSI);
+    }
+
+    @Test
+    @DisplayName("Solo l'annullamento con oscuramento usa il servizio che annulla")
+    void soloLOscuramentoAnnullaLeRichieste() {
+        noClasses().that().doNotHaveFullyQualifiedName(APPLICAZIONE + ".AnnullamentoConOscuramento")
+                .and().doNotHaveFullyQualifiedName(APPLICAZIONE + ".ServizioAnnullamentoRichieste")
+                .should().dependOnClassesThat().haveFullyQualifiedName(APPLICAZIONE + ".ServizioAnnullamentoRichieste")
+                .because("un motivo registrato senza AnnullamentoConOscuramento salterebbe l'oscuramento")
                 .check(CLASSI);
     }
 
