@@ -1,5 +1,6 @@
 package it.unina.picus.comunicazioni.web;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -53,14 +54,34 @@ final class TestoComunicazione {
     private TestoComunicazione() {
     }
 
+    /**
+     * Il testo pronto per la pagina.
+     *
+     * @param html HTML da mostrare; vuoto se il testo manca
+     * @param collegamentiNonValidi testo dei collegamenti tolti perché l'indirizzo non è ammesso, per esempio «url»
+     *         lasciato dalla barra o un indirizzo senza {@code https://}: restano testo semplice
+     */
+    record Resa(String html, List<String> collegamentiNonValidi) {
+
+        Resa {
+            collegamentiNonValidi = List.copyOf(collegamentiNonValidi);
+        }
+    }
+
     /** {@return il testo come HTML da mostrare; vuoto se il testo manca} */
     static String html(String testo) {
+        return rendi(testo).html();
+    }
+
+    /** {@return il testo come HTML da mostrare, con i collegamenti che non hanno un indirizzo ammesso} */
+    static Resa rendi(String testo) {
         if (testo == null || testo.isBlank()) {
-            return "";
+            return new Resa("", List.of());
         }
         Node documento = LETTORE.parse(testo);
-        documento.accept(new AdattaPerLaPagina());
-        return HTML.render(documento);
+        AdattaPerLaPagina adatta = new AdattaPerLaPagina();
+        documento.accept(adatta);
+        return new Resa(HTML.render(documento), adatta.collegamentiNonValidi);
     }
 
     /**
@@ -107,9 +128,11 @@ final class TestoComunicazione {
 
     /**
      * Prepara il documento per la pagina: i titoli scendono di un livello, le immagini diventano collegamenti e i
-     * collegamenti con un indirizzo non ammesso lasciano solo il loro testo.
+     * collegamenti con un indirizzo non ammesso lasciano solo il loro testo, e si ricordano per l'anteprima.
      */
     private static final class AdattaPerLaPagina extends AbstractVisitor {
+
+        private final List<String> collegamentiNonValidi = new ArrayList<>();
 
         @Override
         public void visit(Heading titolo) {
@@ -121,6 +144,9 @@ final class TestoComunicazione {
         public void visit(Link collegamento) {
             visitChildren(collegamento);
             if (!indirizzoAmmesso(collegamento.getDestination())) {
+                SoloTesto testo = new SoloTesto();
+                collegamento.accept(testo);
+                collegamentiNonValidi.add(testo.testo().isEmpty() ? collegamento.getDestination() : testo.testo());
                 sostituisciConIFigli(collegamento);
             }
         }

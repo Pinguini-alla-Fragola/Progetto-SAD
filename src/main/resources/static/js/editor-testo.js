@@ -212,6 +212,19 @@ function nodiAnteprima(html, documento) {
 }
 
 /**
+ * {@return l'avviso per i collegamenti che il server ha tolto, o null se non ce ne sono}: senza un indirizzo
+ * {@code https://}, {@code http://} o {@code mailto:} (per esempio con «url» lasciato dalla barra) restano testo.
+ */
+export function avvisoCollegamenti(nonValidi = []) {
+    if (!nonValidi.length) return null;
+    const nomi = nonValidi.map(testo => `«${testo}»`).join(', ');
+    const soggetto = nonValidi.length === 1 ? `Il collegamento ${nomi} non ha` : `I collegamenti ${nomi} non hanno`;
+    const lettura = nonValidi.length === 1 ? 'si leggerà come testo' : 'si leggeranno come testo';
+    return `${soggetto} un indirizzo valido e ${lettura}: scrivi tra le parentesi tonde un indirizzo che inizia con `
+        + 'https://, http:// o mailto:.';
+}
+
+/**
  * Collega la barra, le scorciatoie e la scheda «Anteprima» al campo del testo. Inviando o svuotando il modulo si torna
  * a «Scrivi», dove gli errori del testo possono portare il fuoco sul campo.
  *
@@ -224,6 +237,7 @@ export function collegaEditor(contenitore, { leggi = api, documento = globalThis
     const barra = contenitore.querySelector('[data-editor-barra]');
     const scrittura = contenitore.querySelector('[data-editor-scrittura]');
     const anteprima = contenitore.querySelector('[data-editor-anteprima]');
+    const stato = contenitore.querySelector('[data-editor-stato]');
     const modi = [...contenitore.querySelectorAll('[data-editor-modo]')];
     let lettura = 0;
 
@@ -254,35 +268,48 @@ export function collegaEditor(contenitore, { leggi = api, documento = globalThis
         applica(campo, modifica, documento);
     });
 
+    // In anteprima la barra resta al suo posto, spenta: sul telefono il riquadro non salta su e giù cambiando scheda.
     const segna = modo => {
         for (const pulsante of modi) pulsante.setAttribute('aria-pressed', String(pulsante.dataset.editorModo === modo));
         const inAnteprima = modo === 'anteprima';
         if (scrittura) scrittura.hidden = inAnteprima;
-        if (barra) barra.hidden = inAnteprima;
+        for (const pulsante of barra?.querySelectorAll('button') ?? []) pulsante.disabled = inAnteprima;
         if (anteprima) anteprima.hidden = !inAnteprima;
     };
+    /** Il lettore di schermo sente com'è andata l'anteprima, anche se il fuoco resta sul pulsante. */
+    const annuncia = testo => { if (stato) stato.textContent = testo; };
     const scrivi = ({ fuoco = false } = {}) => {
         lettura++;
         segna('scrivi');
         anteprima?.replaceChildren();
+        annuncia('');
         if (fuoco) campo.focus();
     };
     const mostraAnteprima = async () => {
         const numero = ++lettura;
         segna('anteprima');
         if (!campo.value.trim()) {
-            anteprima.replaceChildren(el('p', 'Non c’è ancora niente da vedere: scrivi il testo in «Scrivi».', 'editor-vuoto'));
+            const vuoto = 'Non c’è ancora niente da vedere: scrivi il testo in «Scrivi».';
+            anteprima.replaceChildren(el('p', vuoto, 'editor-vuoto'));
+            annuncia(vuoto);
             return;
         }
         anteprima.setAttribute('aria-busy', 'true');
         anteprima.replaceChildren(el('p', 'Caricamento dell’anteprima…', 'editor-vuoto'));
+        annuncia('');
         try {
-            const { html } = await leggi(ANTEPRIMA, { method: 'POST', body: { contenuto: campo.value } });
-            if (numero === lettura) anteprima.replaceChildren(nodiAnteprima(html, documento));
+            const risposta = await leggi(ANTEPRIMA, { method: 'POST', body: { contenuto: campo.value } });
+            if (numero !== lettura) return;
+            const { html, collegamentiNonValidi } = risposta;
+            const avviso = avvisoCollegamenti(collegamentiNonValidi);
+            anteprima.replaceChildren(nodiAnteprima(html, documento));
+            if (avviso) anteprima.prepend(el('p', avviso, 'picus-esito editor-avviso'));
+            annuncia(avviso ? `Anteprima pronta. ${avviso}` : 'Anteprima pronta.');
         } catch (causa) {
             if (numero === lettura) {
-                anteprima.replaceChildren(el('p', messaggioErrore(causa, { rete: 'Riprova ad aprire l’anteprima.' }),
-                    'picus-esito picus-errore'));
+                const messaggio = messaggioErrore(causa, { rete: 'Riprova ad aprire l’anteprima.' });
+                anteprima.replaceChildren(el('p', messaggio, 'picus-esito picus-errore'));
+                annuncia(messaggio);
             }
         } finally {
             if (numero === lettura) anteprima.removeAttribute('aria-busy');

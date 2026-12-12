@@ -116,8 +116,10 @@ public class ComunicazioniController {
      * Il testo come lo leggeranno i destinatari.
      *
      * @param html HTML reso sicuro dal server, lo stesso della pagina della comunicazione; vuoto se il testo manca
+     * @param collegamentiNonValidi testo dei collegamenti senza un indirizzo {@code http}, {@code https} o
+     *         {@code mailto}: i destinatari li leggeranno come testo semplice
      */
-    public record TestoFormattatoJson(String html) {}
+    public record TestoFormattatoJson(String html, List<String> collegamentiNonValidi) {}
 
     /**
      * Numero di comunicazioni ricevute che aspettano la conferma.
@@ -171,7 +173,8 @@ public class ComunicazioniController {
             throw new DatiComunicazioneNonValidiException(
                     Map.of(CampoComunicazione.CONTENUTO, RegolaContenuto.MESSAGGIO_TESTO_LUNGO));
         }
-        return new TestoFormattatoJson(TestoComunicazione.html(contenuto));
+        TestoComunicazione.Resa resa = TestoComunicazione.rendi(contenuto);
+        return new TestoFormattatoJson(resa.html(), resa.collegamentiNonValidi());
     }
 
     /** Senza {@code tipo}, OPT e operatori attivi in un solo elenco: ricerca e filtri li applica la pagina. */
