@@ -1,6 +1,11 @@
-"""Controlli di doctor.py per lo stack di esercizio."""
+"""Controlli dei prerequisiti di doctor.py."""
 
+from contextlib import redirect_stdout
+from io import StringIO
 import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from types import SimpleNamespace
 import unittest
 from unittest import mock
 
@@ -71,6 +76,56 @@ class ControlliEsercizio(unittest.TestCase):
             ("x", False), ("x" * 31, False), ("x" * 32, True), (" " * 32, False),
             ("\U0001F353" * 8, True), ("\U0001F353" * 7 + "xxx", False),
         ])
+
+
+class SpazioDocker(unittest.TestCase):
+    def test_il_preflight_misura_il_disco_windows_e_avvisa_con_poco_spazio(self):
+        with TemporaryDirectory() as temp:
+            radice = Path(temp)
+            disco = radice / "Docker/wsl/disk/docker_data.vhdx"
+            disco.parent.mkdir(parents=True)
+            disco.touch()
+            ambiente = {"APPDATA": temp, "LOCALAPPDATA": temp, "PROGRAMDATA": temp,
+                        "DOCKER_CONTEXT": "desktop-linux"}
+            esiti = ["Compose", "Docker Desktop\nlinux\n/var/lib/docker", "",
+                     "npipe:////./pipe/dockerDesktopLinuxEngine"]
+            with (mock.patch.object(doctor.sys, "platform", "win32"), mock.patch.dict(doctor.os.environ, ambiente),
+                  mock.patch.object(doctor, "esegui", side_effect=esiti),
+                  mock.patch.object(doctor, "porta_libera", return_value=True),
+                  mock.patch.object(doctor.shutil, "disk_usage", return_value=SimpleNamespace(free=doctor.GIB // 4)) as misura,
+                  redirect_stdout(StringIO()) as uscita):
+                self.assertEqual(doctor.controlla(doctor.ConfigurazioneCompose(demo=True), solo_avvio=True), 0)
+            misura.assert_called_once_with(disco.parent.resolve())
+            self.assertIn("AVVISO  Spazio disco Docker:", uscita.getvalue())
+            self.assertIn("almeno 10 GiB", uscita.getvalue())
+
+    def test_docker_desktop_usa_la_posizione_configurata(self):
+        with TemporaryDirectory() as temp:
+            radice = Path(temp)
+            impostazioni = radice / "Docker/settings-store.json"
+            impostazioni.parent.mkdir()
+            esterno = radice / "dati-spostati"
+            esterno.mkdir()
+            impostazioni.write_text(json.dumps({"DataFolder": str(esterno)}), encoding="utf-8")
+            with (mock.patch.object(doctor.sys, "platform", "win32"),
+                  mock.patch.dict(doctor.os.environ, {"APPDATA": temp, "LOCALAPPDATA": temp})):
+                self.assertEqual(doctor.cartella_dati_docker_desktop(), esterno)
+
+    def test_il_motore_nativo_misura_la_sua_cartella_dati(self):
+        with TemporaryDirectory() as temp:
+            with (mock.patch.dict(doctor.os.environ, {"DOCKER_HOST": "unix:///var/run/docker.sock"}, clear=True),
+                  mock.patch.object(doctor.shutil, "disk_usage", return_value=SimpleNamespace(free=10 * doctor.GIB)) as misura,
+                  redirect_stdout(StringIO()) as uscita):
+                doctor.segnala_spazio_docker(f"Ubuntu\nlinux\n{temp}")
+            misura.assert_called_once_with(Path(temp).resolve())
+            self.assertIn("OK      Spazio disco Docker: 10.0 GiB", uscita.getvalue())
+
+    def test_un_motore_remoto_non_misura_il_disco_locale(self):
+        with (mock.patch.dict(doctor.os.environ, {"DOCKER_HOST": "ssh://esempio.test"}, clear=True),
+              mock.patch.object(doctor.shutil, "disk_usage") as misura, redirect_stdout(StringIO()) as uscita):
+            doctor.segnala_spazio_docker("Ubuntu\nlinux\n/var/lib/docker")
+        misura.assert_not_called()
+        self.assertIn("Spazio disco Docker non verificato", uscita.getvalue())
 
 
 if __name__ == "__main__":

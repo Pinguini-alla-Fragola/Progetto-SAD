@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
 import socket
 import subprocess
 import sys
@@ -16,6 +17,8 @@ import terminale
 RADICE = Path(__file__).resolve().parents[1]
 PORTA_PICUS = 8080
 PORTA_MAILPIT = 8025
+GIB = 1024 ** 3
+SPAZIO_DOCKER_CONSIGLIATO_GIB = 10
 # Gli stessi limiti che all'avvio applicano PasswordImpostazioni e ImpronteDescrizioni.
 PASSWORD_IMPOSTAZIONI_MIN_CARATTERI = 12
 PASSWORD_IMPOSTAZIONI_MAX_BYTE = 72
@@ -112,7 +115,8 @@ def controlli_strumenti():
 
 def controlli_compose(configurazione):
     compose = esegui("docker", "compose", "version") is not None
-    motore = esegui("docker", "info", "--format", "{{.ServerVersion}}") is not None
+    informazioni = esegui("docker", "info", "--format", "{{.OperatingSystem}}\n{{.OSType}}\n{{.DockerRootDir}}")
+    motore = informazioni is not None
     configurata = compose and esegui(*configurazione.comando, "config", "--quiet", env=configurazione.ambiente) is not None
     password = "PICUS_DB_PASSWORD"
     if configurazione.demo:
@@ -122,7 +126,81 @@ def controlli_compose(configurazione):
         ("Motore Docker", motore, "Avvia Docker e controlla il contesto attivo con docker context ls."),
         ("Configurazione Compose", configurata, f"Controlla Compose e imposta {password} come in .env.example."),
     ]
-    return esiti, configurata and motore
+    return esiti, configurata and motore, informazioni
+
+
+def cartella_dati_docker_desktop():
+    """Individua il disco fisico che ospita i dati della VM di Docker Desktop."""
+    casa = Path.home()
+    if sys.platform == "win32":
+        impostazioni = Path(os.environ.get("APPDATA") or casa / "AppData/Roaming") / "Docker"
+        dati = Path(os.environ.get("LOCALAPPDATA") or casa / "AppData/Local") / "Docker"
+        dati_hyperv = Path(os.environ.get("PROGRAMDATA") or r"C:\ProgramData") / "DockerDesktop"
+        immagini = [dati / "wsl/disk/docker_data.vhdx", dati / "wsl/data/ext4.vhdx",
+                    dati / "vm-data/DockerDesktop.vhdx", dati_hyperv / "vm-data/DockerDesktop.vhdx"]
+    elif sys.platform == "darwin":
+        impostazioni = casa / "Library/Group Containers/group.com.docker"
+        immagini = [casa / "Library/Containers/com.docker.docker/Data/vms/0/data/Docker.raw"]
+    elif sys.platform.startswith("linux"):
+        impostazioni = casa / ".docker/desktop"
+        immagini = [impostazioni / "vms/0/data/Docker.raw"]
+    else:
+        return None
+
+    for nome in ("settings-store.json", "settings.json"):
+        try:
+            dati = json.loads((impostazioni / nome).read_text(encoding="utf-8-sig"))
+        except FileNotFoundError:
+            continue
+        if not isinstance(dati, dict):
+            return None
+        posizione = dati.get("DataFolder") or dati.get("dataFolder") or dati.get("customWslDistroDir")
+        if posizione:
+            return Path(posizione) if isinstance(posizione, str) else None
+        break
+
+    dischi = [immagine for immagine in immagini if immagine.is_file()]
+    return dischi[0].resolve(strict=True).parent if len(dischi) == 1 else None
+
+
+def cartella_dati_docker(informazioni):
+    righe = informazioni.strip().splitlines()
+    if len(righe) != 3:
+        return None
+    sistema, tipo, radice_dati = righe
+    endpoint = os.environ.get("DOCKER_HOST") if not os.environ.get("DOCKER_CONTEXT") else None
+    if not endpoint:
+        endpoint = esegui("docker", "context", "inspect", "--format", "{{.Endpoints.docker.Host}}")
+    if not endpoint or not endpoint.strip().startswith(("unix://", "npipe:////./pipe/")):
+        return None
+    if sistema == "Docker Desktop" and tipo == "linux":
+        return cartella_dati_docker_desktop()
+    return Path(radice_dati)
+
+
+def segnala_spazio_docker(informazioni):
+    if informazioni is None:
+        return
+    avviso = terminale.colora("AVVISO", terminale.GIALLO)
+    spazio = None
+    try:
+        cartella = cartella_dati_docker(informazioni)
+        if cartella is not None and cartella.is_absolute():
+            cartella = cartella.resolve(strict=True)
+            spazio = shutil.disk_usage(cartella).free
+    except (OSError, ValueError):
+        pass
+    if spazio is None:
+        print(f"{avviso}  Spazio disco Docker non verificato per il contesto corrente.", flush=True)
+        return
+
+    dettaglio = f"Spazio disco Docker: {spazio / GIB:.1f} GiB liberi ({cartella})."
+    if spazio < SPAZIO_DOCKER_CONSIGLIATO_GIB * GIB:
+        print(f"{avviso}  {dettaglio} Prima della build sono consigliati almeno "
+              f"{SPAZIO_DOCKER_CONSIGLIATO_GIB} GiB liberi.", flush=True)
+    else:
+        ok = terminale.colora("OK", terminale.VERDE)
+        print(f"{ok}      {dettaglio}", flush=True)
 
 
 def variabili_webapp(configurazione):
@@ -197,13 +275,14 @@ def stampa_esiti(esiti):
 
 def controlla(configurazione, *, solo_avvio=False):
     esiti = [] if solo_avvio else controlli_strumenti()
-    esiti_compose, compose_pronto = controlli_compose(configurazione)
+    esiti_compose, compose_pronto, informazioni = controlli_compose(configurazione)
     esiti.extend(esiti_compose)
     esiti.extend(controlli_esercizio(configurazione, esiti_compose[-1][1]))
     esiti.append(esito_porta(configurazione, "picus-webapp", 8080, PORTA_PICUS, compose_pronto))
     if configurazione.mailpit:
         esiti.append(esito_porta(configurazione, "mailpit", 8025, PORTA_MAILPIT, compose_pronto))
     stampa_esiti(esiti)
+    segnala_spazio_docker(informazioni)
     return 0 if all(riuscito for _, riuscito, _ in esiti) else 1
 
 
