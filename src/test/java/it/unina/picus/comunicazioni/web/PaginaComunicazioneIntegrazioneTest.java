@@ -164,6 +164,31 @@ class PaginaComunicazioneIntegrazioneTest {
     }
 
     @Test
+    @DisplayName("Una lettura già confermata dice come è arrivata la conferma, anche se poi il Banco cambia scelta")
+    void confermaGiaDataNonCambiaConLaScelta() throws Exception {
+        UUID id = invia("COMUNICAZIONE", "Ritiro di dicembre", "Testo sintetico", optA, optB);
+        sceltaDelBanco(true, 0);
+        come(optA).post(CONFERMA, null, id).andExpect(status().isOk());
+        sceltaDelBanco(false, 1);
+        come(optB).post(CONFERMA, null, id).andExpect(status().isOk());
+
+        // Adesso serve il pulsante, ma optA ha confermato all'apertura: la sua pagina lo dice ancora.
+        assertThat(pagina(optA, id)).contains("Lettura confermata il", "Il Banco vede la data della conferma.")
+                .doesNotContain("Hai confermato la lettura").containsPattern(DATA_PER_ESTESO);
+
+        sceltaDelBanco(true, 2);
+        // E optB, che ha usato il pulsante, resta «Hai confermato» anche con la conferma all'apertura.
+        assertThat(pagina(optB, id)).contains("Hai confermato la lettura il", "Il Banco vede la data della conferma.")
+                .containsPattern(DATA_BREVE);
+    }
+
+    private void sceltaDelBanco(boolean allApertura, long versione) throws Exception {
+        come(banco).put("/api/comunicazioni/lettura",
+                        "{\"confermaAllApertura\": " + allApertura + ", \"versioneRecord\": " + versione + "}")
+                .andExpect(status().isOk());
+    }
+
+    @Test
     @DisplayName("La pagina arriva con il tema e l'aspetto scelti dall'account su <html>")
     void paginaConTemaEAspetto() throws Exception {
         UUID id = invia("COMUNICAZIONE", "Ritiro di dicembre", "Testo sintetico", optA);

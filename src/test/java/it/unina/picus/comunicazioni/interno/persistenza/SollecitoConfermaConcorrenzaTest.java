@@ -190,7 +190,7 @@ class SollecitoConfermaConcorrenzaTest {
 
     /** Passi di {@code ServizioConfermaRicezione}, con l'istante della conferma del test. */
     private Optional<Instant> conferma(UUID id, UUID destinatario) {
-        Optional<Instant> confermata = archivio.registraPrimaConferma(id, destinatario, CONFERMA);
+        Optional<Instant> confermata = archivio.registraPrimaConferma(id, destinatario, CONFERMA, false);
         confermata.ifPresent(istante -> notifiche.segnaLettaComunicazione(id, destinatario, CONFERMA));
         return confermata;
     }

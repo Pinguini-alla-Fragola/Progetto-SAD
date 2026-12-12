@@ -31,8 +31,12 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import it.unina.picus.comunicazioni.interno.dominio.ArchivioComunicazioni;
+import it.unina.picus.comunicazioni.interno.dominio.FiltroComunicazioni;
+import it.unina.picus.comunicazioni.interno.dominio.FiltroComunicazioni.FiltroAllegati;
+import it.unina.picus.comunicazioni.interno.dominio.FiltroComunicazioni.FiltroRicezione;
 import it.unina.picus.shared.DatiSintetici;
 import it.unina.picus.shared.IntegrazionePostgresql;
+import it.unina.picus.shared.Paginazione;
 
 /**
  * Test black box della prima conferma nell'archivio delle comunicazioni ({@link ArchivioComunicazioni}) su PostgreSQL
@@ -146,7 +150,7 @@ class PrimaConfermaArchivioJpaTest {
     void richiedeTransazione() {
         UUID comunicazione = comunicazione(optA);
 
-        assertThatThrownBy(() -> repository.registraPrimaConferma(comunicazione, optA, Instant.now()))
+        assertThatThrownBy(() -> repository.registraPrimaConferma(comunicazione, optA, Instant.now(), false))
                 .isInstanceOf(IllegalTransactionStateException.class);
         assertThat(confermataIl(comunicazione, optA)).isNull();
     }
@@ -158,11 +162,28 @@ class PrimaConfermaArchivioJpaTest {
 
         Instant vista = inTransazione.execute(stato -> {
             assertThat(repository.cerca(comunicazione, optA).orElseThrow().confermataIl()).isNull();
-            repository.registraPrimaConferma(comunicazione, optA, Instant.parse("2026-11-22T10:00:00Z"));
+            repository.registraPrimaConferma(comunicazione, optA, Instant.parse("2026-11-22T10:00:00Z"), false);
             return repository.cerca(comunicazione, optA).orElseThrow().confermataIl();
         });
 
         assertThat(vista).isEqualTo(confermataIl(comunicazione, optA)).isNotNull();
+    }
+
+    @Test
+    @DisplayName("registraPrimaConferma: la conferma ricorda se è arrivata all'apertura, e un ritento non lo cambia")
+    void modoDellaConferma() {
+        UUID comunicazione = comunicazione(optA, optB);
+        conferma(comunicazione, optA, Instant.parse("2026-11-22T10:00:00Z"), true);
+        conferma(comunicazione, optB, Instant.parse("2026-11-22T10:05:00Z"), false);
+
+        conferma(comunicazione, optA, Instant.parse("2026-11-22T11:00:00Z"), false);
+        conferma(comunicazione, optB, Instant.parse("2026-11-22T11:00:00Z"), true);
+
+        assertThat(repository.cerca(comunicazione, optA).orElseThrow().confermataAllApertura()).isTrue();
+        assertThat(repository.cerca(comunicazione, optB).orElseThrow().confermataAllApertura()).isFalse();
+        var tutte = new FiltroComunicazioni("", null, FiltroAllegati.QUALSIASI, FiltroRicezione.QUALSIASI, null);
+        assertThat(repository.elencoRicevute(optA, tutte, new Paginazione(0, 10)).elementi())
+                .singleElement().satisfies(ricevuta -> assertThat(ricevuta.confermataAllApertura()).isTrue());
     }
 
     @RepeatedTest(3)
@@ -189,7 +210,12 @@ class PrimaConfermaArchivioJpaTest {
     // ------------------------------------------------------------------ supporto
 
     private Optional<Instant> conferma(UUID comunicazione, UUID destinatario, Instant istante) {
-        return inTransazione.execute(stato -> repository.registraPrimaConferma(comunicazione, destinatario, istante));
+        return conferma(comunicazione, destinatario, istante, false);
+    }
+
+    private Optional<Instant> conferma(UUID comunicazione, UUID destinatario, Instant istante, boolean allApertura) {
+        return inTransazione.execute(stato ->
+                repository.registraPrimaConferma(comunicazione, destinatario, istante, allApertura));
     }
 
     private UUID comunicazione(UUID... destinatari) {

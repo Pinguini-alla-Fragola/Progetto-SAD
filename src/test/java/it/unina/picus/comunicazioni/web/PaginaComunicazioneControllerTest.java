@@ -33,7 +33,7 @@ class PaginaComunicazioneControllerTest {
     })
     void platea(TipoDestinatari tipo, int destinatari, String atteso) {
         var comunicazione = new ComunicazioneSalvata(UUID.randomUUID(), "Oggetto", "Testo", tipo,
-                GenereComunicazione.COMUNICAZIONE, Instant.EPOCH, List.of(), destinatari, null, null);
+                GenereComunicazione.COMUNICAZIONE, Instant.EPOCH, List.of(), destinatari, null, false, null);
 
         assertThat(PaginaComunicazioneController.platea(comunicazione)).isEqualTo(atteso);
     }

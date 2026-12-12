@@ -26,6 +26,8 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import it.unina.picus.aggiornamenti.api.SegnalazioniApi;
 import it.unina.picus.comunicazioni.interno.dominio.ArchivioAvvisi;
 import it.unina.picus.comunicazioni.interno.dominio.ArchivioComunicazioni;
+import it.unina.picus.comunicazioni.interno.dominio.ArchivioImpostazioneLettura;
+import it.unina.picus.comunicazioni.interno.dominio.ImpostazioneLettura;
 import it.unina.picus.shared.AccessoNegatoException;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.RuoloUtente;
@@ -48,12 +50,15 @@ class ServizioConfermaRicezioneTest {
     @Mock
     private ArchivioAvvisi notifiche;
 
+    @Mock
+    private ArchivioImpostazioneLettura impostazione;
+
     private ServizioConfermaRicezione servizio;
     private final UUID comunicazione = UUID.randomUUID();
 
     @BeforeEach
     void crea() {
-        servizio = new ServizioConfermaRicezione(riscontri, notifiche, mock(SegnalazioniApi.class),
+        servizio = new ServizioConfermaRicezione(riscontri, notifiche, impostazione, mock(SegnalazioniApi.class),
                 Clock.fixed(ORA, ZoneOffset.UTC));
     }
 
@@ -61,11 +66,12 @@ class ServizioConfermaRicezioneTest {
     @EnumSource(value = RuoloUtente.class, names = {"OPT", "OPERATORE"})
     void primaConferma(RuoloUtente ruolo) {
         var destinatario = new IdentitaAutenticata(UUID.randomUUID(), ruolo);
-        when(riscontri.registraPrimaConferma(comunicazione, destinatario.accountId(), ORA))
+        conPulsante();
+        when(riscontri.registraPrimaConferma(comunicazione, destinatario.accountId(), ORA, false))
                 .thenReturn(Optional.of(ORA));
 
         assertThat(servizio.confermaRicezione(destinatario, comunicazione)).isEqualTo(ORA);
-        verify(riscontri).registraPrimaConferma(comunicazione, destinatario.accountId(), ORA);
+        verify(riscontri).registraPrimaConferma(comunicazione, destinatario.accountId(), ORA, false);
         verify(notifiche).segnaLettaComunicazione(comunicazione, destinatario.accountId(), ORA);
     }
 
@@ -73,7 +79,8 @@ class ServizioConfermaRicezioneTest {
     @DisplayName("Un ritento restituisce l'istante della prima conferma")
     void ritento() {
         var destinatario = new IdentitaAutenticata(UUID.randomUUID(), RuoloUtente.OPT);
-        when(riscontri.registraPrimaConferma(comunicazione, destinatario.accountId(), ORA))
+        conPulsante();
+        when(riscontri.registraPrimaConferma(comunicazione, destinatario.accountId(), ORA, false))
                 .thenReturn(Optional.of(PRIMA_CONFERMA));
 
         assertThat(servizio.confermaRicezione(destinatario, comunicazione)).isEqualTo(PRIMA_CONFERMA);
@@ -83,12 +90,13 @@ class ServizioConfermaRicezioneTest {
     @EnumSource(value = RuoloUtente.class, names = {"OPT", "OPERATORE"})
     void destinazioneAssente(RuoloUtente ruolo) {
         var estraneo = new IdentitaAutenticata(UUID.randomUUID(), ruolo);
-        when(riscontri.registraPrimaConferma(comunicazione, estraneo.accountId(), ORA))
+        conPulsante();
+        when(riscontri.registraPrimaConferma(comunicazione, estraneo.accountId(), ORA, false))
                 .thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> servizio.confermaRicezione(estraneo, comunicazione))
                 .isInstanceOf(AccessoNegatoException.class);
-        verify(riscontri).registraPrimaConferma(comunicazione, estraneo.accountId(), ORA);
+        verify(riscontri).registraPrimaConferma(comunicazione, estraneo.accountId(), ORA, false);
         verifyNoInteractions(notifiche);
     }
 
@@ -99,6 +107,22 @@ class ServizioConfermaRicezioneTest {
 
         assertThatThrownBy(() -> servizio.confermaRicezione(banco, comunicazione))
                 .isInstanceOf(AccessoNegatoException.class);
-        verifyNoInteractions(riscontri, notifiche);
+        verifyNoInteractions(riscontri, notifiche, impostazione);
+    }
+
+    @Test
+    @DisplayName("Con la conferma all'apertura scelta dal Banco la conferma registra che è arrivata all'apertura")
+    void confermaAllApertura() {
+        var destinatario = new IdentitaAutenticata(UUID.randomUUID(), RuoloUtente.OPERATORE);
+        when(impostazione.leggi()).thenReturn(new ImpostazioneLettura(true, 3, ORA));
+        when(riscontri.registraPrimaConferma(comunicazione, destinatario.accountId(), ORA, true))
+                .thenReturn(Optional.of(ORA));
+
+        assertThat(servizio.confermaRicezione(destinatario, comunicazione)).isEqualTo(ORA);
+        verify(riscontri).registraPrimaConferma(comunicazione, destinatario.accountId(), ORA, true);
+    }
+
+    private void conPulsante() {
+        when(impostazione.leggi()).thenReturn(new ImpostazioneLettura(false, 0, null));
     }
 }
