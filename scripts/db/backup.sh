@@ -51,9 +51,11 @@ insieme="backup-$istante"
 # Tutto si prepara in una cartella nascosta accanto a quella finale, quindi sullo stesso file system: se un passo
 # fallisce o lo script si interrompe, nella cartella dei backup non compare nessun insieme. Il suo nome contiene
 # l'istante e mkdir fallisce se esiste già: due backup nello stesso secondo non lavorano mai insieme, perché il
-# secondo si ferma qui prima di qualsiasi dump.
+# secondo si ferma qui prima di qualsiasi dump. Il mkdir dei coreutils in Rust (uutils, predefinito da Ubuntu 26.04)
+# riesce anche quando un altro lo crea nello stesso momento, quindi la riserva la decide il file .riserva, creato
+# dalla shell con noclobber (O_EXCL): uno solo dei due lo ottiene.
 temporaneo="$cartella/.in-corso-$istante"
-if ! mkdir "$temporaneo" 2> /dev/null; then
+if ! mkdir "$temporaneo" 2> /dev/null || ! (set -C; : > "$temporaneo/.riserva") 2> /dev/null; then
     if [ -e "$temporaneo" ]; then
         echo "Un altro backup con l'istante $istante è in corso o si è interrotto ($temporaneo): riprova tra un secondo." >&2
     else
@@ -131,6 +133,7 @@ fi
     echo "$voce_servizio"
     [ -z "$storico" ] || echo "storico-stato - $storico -"
 } > "$temporaneo/manifest"
+rm -f "$temporaneo/.riserva"
 mv "$temporaneo" "$cartella/$insieme"
 # Da qui la cartella di lavoro è l'insieme pubblicato: la pulizia non deve più toccare .in-corso-ISTANTE.
 trap - EXIT
