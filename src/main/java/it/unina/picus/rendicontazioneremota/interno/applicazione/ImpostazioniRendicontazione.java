@@ -78,7 +78,7 @@ public class ImpostazioniRendicontazione {
         }
         URI uri;
         try {
-            uri = URI.create(valore.strip().replaceAll("/+$", ""));
+            uri = URI.create(senzaBarreFinali(valore.strip()));
         } catch (IllegalArgumentException e) {
             throw new IllegalStateException("PICUS_RENDICONTAZIONE_URL non è un indirizzo valido", e);
         }
@@ -86,6 +86,14 @@ public class ImpostazioniRendicontazione {
             throw new IllegalStateException("PICUS_RENDICONTAZIONE_URL deve essere un indirizzo http o https");
         }
         return uri;
+    }
+
+    private static String senzaBarreFinali(String valore) {
+        int fine = valore.length();
+        while (fine > 0 && valore.charAt(fine - 1) == '/') {
+            fine--;
+        }
+        return valore.substring(0, fine);
     }
 
     private static Duration positiva(Duration durata, String nome) {
