@@ -26,9 +26,12 @@ digraph "PICUS - Stati della richiesta" {
   l_rif_prog [pos="1030,205!", label=<[Banco, accordo impraticabile,<BR/>nessun contatto in attesa]<BR/>rifiutaRichiesta() /<BR/>[nessun erogatore disponibile]>]
   l_rif_carico [pos="800,120!", label=<[Banco, ogni opzione negativa,<BR/>remoto compreso se compatibile,<BR/>nessun contatto in attesa]<BR/>rifiutaRichiesta() /<BR/>[nessun erogatore disponibile]>]
   l_annulla [pos="770,-30!", label=<[Banco, OPT titolare o<BR/>erogatore assegnato,<BR/>motivo se non Creata]<BR/>annullaRichiesta() /<BR/>[dettagli conservati]>]
+  l_revoca [pos="1030,-30!", label=<[Sistema, account dell'erogatore<BR/>assegnato revocato, solo da<BR/>In programmazione o Confermata]<BR/>annullaPerRevocaErogatore() /<BR/>[motivo registrato]>]
   node [shape=point, width=0.01, height=0.01, label="", style=invis]
   b_rc [pos="610,120!"]
   a0 [pos="770,60!"]
+  r0 [pos="1030,60!"]
+  r1 [pos="1030,-130!"]
   Start -> l_invia [arrowhead=none]
   l_invia -> Creata
   Creata -> l_prendi [arrowhead=none]
@@ -44,4 +47,7 @@ digraph "PICUS - Stati della richiesta" {
   l_rif_carico -> Rifiutata
   a0 -> l_annulla [arrowhead=none]
   l_annulla -> Annullata
+  r0 -> l_revoca [arrowhead=none]
+  l_revoca -> r1 [arrowhead=none]
+  r1 -> Annullata
 }
