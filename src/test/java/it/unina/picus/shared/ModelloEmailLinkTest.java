@@ -135,6 +135,29 @@ class ModelloEmailLinkTest {
                 .startsWith(FIRMA_PNG);
     }
 
+    @Test
+    @Tag("issue-322")
+    @DisplayName("L'email misurata aggiunge all'HTML l'immagine da 1 pixel e la nota con le preferenze; il testo no")
+    void emailMisurata() {
+        String immagine = "https://picus.test/email/aperture/" + "A".repeat(43);
+        String preferenze = "https://picus.test/account/preferenze-email";
+        Contenuto normale = esempio();
+        Contenuto misurata = ModelloEmailLink.componiMisurata(TESTI, new Introduzione("L’account PICUS di ",
+                "Parrocchia San Gennaro", " è pronto."), List.of(new Dato("Email dell’account",
+                "segreteria@parrocchia.it")), LINK, new ModelloEmailLink.Misurazione(immagine, preferenze));
+
+        assertThat(misurata.oggetto()).isEqualTo(normale.oggetto());
+        assertThat(misurata.testo()).as("il testo semplice non ha immagini né note").isEqualTo(normale.testo());
+        assertThat(misurata.html())
+                .contains("<img src=\"" + immagine + "\" width=\"1\" height=\"1\" alt=\"\"",
+                        "Hai acconsentito alla misurazione delle aperture",
+                        "href=\"" + preferenze + "\"",
+                        "border:0;\">\n</body>");
+        assertThat(misurata.html().indexOf(immagine)).as("immagine in fondo, dopo la nota")
+                .isGreaterThan(misurata.html().indexOf("Hai acconsentito"));
+        assertThat(normale.html()).doesNotContain("width=\"1\"", "Hai acconsentito", "preferenze");
+    }
+
     /** Aggiunge a {@code parti} la parte e, se è composta, tutte le sue sottoparti. */
     private static void raccogli(Part parte, List<Part> parti) throws Exception {
         parti.add(parte);
