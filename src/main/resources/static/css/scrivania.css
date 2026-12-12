@@ -629,9 +629,21 @@ textarea.testo-messaggio { max-height: 24rem; }
     .pan-barre li { grid-template-columns: minmax(0, 1fr) 5.5rem; gap: .25rem 1rem; }
     .pan-barre .pan-traccia { grid-column: 1 / -1; grid-row: 2; }
 }
-/* Le date stanno affiancate solo se ognuna mostra gg/mm/aaaa per intero; altrimenti una per riga. */
-.pan-filtri { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); gap: .75rem; }
-.pan-filtri .campo { font-size: .8125rem; }
+/* Aperture email (#262): un mese per riga, una tipologia per colonna. Le celle senza numeri dicono perché mancano. */
+.badge-stima { flex: none; padding: .125rem .5rem; border-radius: 999px; background: var(--color-mist); color: var(--color-deep); font: 650 .75rem/1.4 var(--font-ui); letter-spacing: .01em; }
+.pan-tabella { width: 100%; border-collapse: collapse; font-size: .875rem; font-variant-numeric: tabular-nums; }
+.pan-tabella :is(th, td) { padding: .5rem 0; border-top: 1px solid var(--color-line); text-align: left; vertical-align: top; }
+.pan-tabella :is(th, td) + :is(th, td) { padding-left: 1rem; }
+.pan-tabella thead th { padding-top: 0; border-top: 0; color: var(--color-slate-600); font-size: .75rem; font-weight: 650; letter-spacing: .02em; }
+.pan-tabella tbody th { color: var(--color-deep); font-weight: 600; }
+.pan-cella { display: grid; }
+.pan-cella strong { color: var(--color-deep); font-size: 1rem; }
+.pan-cella span { color: var(--color-slate-600); font-size: .75rem; }
+.pan-cella:not([data-stato="DEFINITIVO"]) strong { color: var(--color-slate-700); font-size: .875rem; font-weight: 650; }
+.pan-riquadro .pan-vuoto { margin: 0 0 .5rem; }
+.pan-spiega { margin-top: .75rem; color: var(--color-slate-700); font-size: .875rem; }
+.pan-spiega summary { padding-block: .5rem; color: var(--color-deep); font-weight: 650; cursor: pointer; }
+.pan-spiega p { margin: .25rem 0 .5rem; text-wrap: pretty; }
 
 /* Ricerca negli elenchi di caselle */
 .scelte-cerca { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem 1rem; clear: both; margin-bottom: .625rem; }
@@ -857,7 +869,6 @@ textarea.testo-messaggio { max-height: 24rem; }
     /* Una data per riga: accanto a un altro filtro «gg/mm/aaaa» non ci sta col pulsante del calendario. */
     .list-filters .campo:has(.data-campo) { flex-basis: 100%; }
     .list-filters .campo .data-campo { flex: 1; width: auto; }
-    .pan-filtri { grid-template-columns: minmax(0, 1fr); }
     .pan-stati { grid-template-columns: minmax(0, 1fr); }
     .pan-stato { padding: .75rem 1rem; }
     .pan-lista li { grid-template-columns: minmax(0, 1fr) auto; gap: .125rem 1rem; padding-block: .625rem; }
@@ -935,6 +946,14 @@ textarea.testo-messaggio { max-height: 24rem; }
 .passkey-sezione > .passkey-aggiungi:not(.passkey-aggiungi-in-linea) { margin-top: .75rem; }
 .passkey-sezione > .picus-esito { margin: .5rem 0 0; }
 .passkey-sezione > .picus-esito:empty { display: none; }
+/* Preferenze sulle email nel profilo di OPT e operatori (#262): una riga a interruttore come nelle impostazioni */
+.preferenze-email { display: grid; gap: .25rem; max-width: 52rem; min-width: 0; }
+.profilo-pagina .preferenze-email { margin-top: 2.25rem; }
+.preferenze-email .riga-impostazione { margin-top: .5rem; border-top: 1px solid var(--color-line); }
+.riga-impostazione-testo .riga-impostazione-titolo { margin: 0; color: var(--color-deep); font-size: 1rem; font-weight: 650; }
+.preferenze-termini { margin: .25rem 0 0; }
+.preferenze-email > .picus-esito { margin: .5rem 0 0; }
+.preferenze-email > .picus-esito:empty { display: none; }
 @media (max-width: 660px) {
     .passkey-riga { grid-template-columns: 2.5rem minmax(0, 1fr); }
     .passkey-azioni { grid-column: 2; }
@@ -998,6 +1017,13 @@ textarea.testo-messaggio { max-height: 24rem; }
 .robustezza[data-livello="2"] .robustezza-testo strong { color: var(--color-warning); }
 .robustezza:is([data-livello="3"], [data-livello="4"]) .robustezza-testo strong { color: var(--color-success); }
 .robustezza-nota { margin-left: auto; color: var(--color-slate-600); font-variant-numeric: tabular-nums; }
+/* Termini e misurazione delle aperture all'attivazione di OPT e operatori (#262) */
+.consensi-attivazione { display: grid; gap: .25rem; margin: .5rem 0 1.25rem; padding-top: 1rem; border-top: 1px solid var(--color-line); }
+.consensi-attivazione[hidden] { display: none; }
+.consensi-attivazione legend { float: left; width: 100%; margin-bottom: .5rem; padding: 0; font-size: 1rem; font-weight: 650; }
+.consensi-attivazione legend + * { clear: both; }
+.consensi-testi { margin: 0 0 .5rem; color: var(--color-slate-700); font-size: .9375rem; text-wrap: pretty; }
+.consensi-attivazione .interruttore { cursor: pointer; }
 .verifica-password { display: flex; align-items: center; gap: .375rem; margin: .5rem 0 0; font-size: .875rem; font-weight: 600; }
 .verifica-password .icon { width: 1rem; height: 1rem; }
 .verifica-password[data-esito="ok"] { color: var(--color-success); }
@@ -1096,6 +1122,7 @@ textarea.testo-messaggio { max-height: 24rem; }
 .versione-in-uso span { color: var(--color-slate-600); font-size: .8125rem; }
 
 .impostazioni-righe { border-top: 1px solid var(--color-line); }
+.picus-esito + .impostazioni-righe { margin-top: 1.5rem; }
 .riga-impostazione { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .5rem 1rem; padding-block: 1rem; border-bottom: 1px solid var(--color-line); }
 .riga-impostazione[hidden] { display: none; }
 .area-panel .riga-impostazione h3 { margin: 0; font-size: 1rem; font-weight: 650; }
@@ -1103,7 +1130,7 @@ textarea.testo-messaggio { max-height: 24rem; }
 .riga-impostazione-testo .stato-impostazione { margin-top: .375rem; }
 .stato-impostazione { --tono: var(--color-slate-300); display: inline-flex; align-items: center; gap: .375rem; margin: 0; color: var(--color-deep); font-size: .8125rem; font-weight: 600; }
 .stato-impostazione::before { flex: none; width: .5rem; height: .5rem; border-radius: 50%; background: var(--tono); content: ""; }
-.stato-impostazione:empty { display: none; }
+.stato-impostazione:empty, .stato-impostazione[hidden] { display: none; }
 .stato-impostazione[data-tono="ok"] { --tono: var(--color-success); }
 .stato-impostazione[data-tono="attesa"] { --tono: var(--color-accent); }
 .stato-impostazione[data-tono="no"] { --tono: var(--color-danger); }

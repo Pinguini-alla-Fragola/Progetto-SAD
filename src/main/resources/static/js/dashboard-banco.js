@@ -1,6 +1,7 @@
 import { seguiCodaBanco } from './coda-banco.js';
 import { initImpostazioniMonitoraggioBanco } from './impostazioni-monitoraggio.js';
 import { initPrivacyBanco } from './impostazioni-privacy.js';
+import { initMisurazioneBanco } from './impostazioni-misurazione.js';
 import { collegaSbloccoImpostazioni } from './sblocco-impostazioni.js';
 import { initImportazioneOpt } from './importazione-opt.js';
 import { initOfferteLatoBanco } from './offerte-lato-banco.js';
@@ -30,6 +31,7 @@ export function sezioniArea() {
             ['sblocco delle impostazioni', () => collegaSbloccoImpostazioni()],
             ['impostazioni del monitoraggio', initImpostazioniMonitoraggioBanco],
             ['privacy dei dati', initPrivacyBanco],
+            ['misurazione delle aperture', initMisurazioneBanco],
             ['registro delle operazioni', () => import('./registro-operazioni.js')
                 .then(({ initRegistroOperazioni }) => initRegistroOperazioni())],
             ['richieste', () => seguiCodaBanco()],

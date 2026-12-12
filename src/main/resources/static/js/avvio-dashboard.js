@@ -24,7 +24,7 @@ export async function avviaDashboard() {
     collegaBarraSchede();
     setupWorkspace();
 
-    // Le funzioni future (l'anteprima «Aperture email» del Banco) restano spente, con la loro nota.
+    // Le funzioni future restano spente, con la loro nota.
     segnalaFunzioniInattive();
 
     const { sezioniArea } = await sezioniDelRuolo(area);

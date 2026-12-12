@@ -18,6 +18,9 @@ export async function avviaCredenziali(form = document.getElementById('credenzia
     const esito = document.getElementById('esito');
     const gruppoEmail = document.getElementById('gruppo-email');
     const gruppoPassword = document.getElementById('gruppo-password');
+    const gruppoConsensi = document.getElementById('gruppo-consensi');
+    const accettaTermini = document.getElementById('accetta-termini');
+    const consensoMisurazione = document.getElementById('consenso-misurazione');
     const password = document.getElementById('password');
     const conferma = document.getElementById('conferma-password');
     const aggiornaRobustezza = collegaRobustezza(password, document.getElementById('robustezza'));
@@ -41,8 +44,11 @@ export async function avviaCredenziali(form = document.getElementById('credenzia
         button.textContent = button.dataset.testoNuovoLink;
     }
 
-    /** Link valido: titolo, email dell'account e scelta della password al posto della richiesta del link. */
-    function mostraSceltaPassword(email) {
+    /**
+     * Link valido: titolo, email dell'account e scelta della password al posto della richiesta del link. Per OPT e
+     * operatori anche Termini e misurazione delle aperture (#262), con le caselle vuote.
+     */
+    function mostraSceltaPassword(email, consensiRichiesti) {
         const titolo = document.getElementById('titolo-attivazione');
         titolo.textContent = titolo.dataset.titoloPassword;
         document.getElementById('descrizione-richiesta').hidden = true;
@@ -51,6 +57,10 @@ export async function avviaCredenziali(form = document.getElementById('credenzia
         campoEmail.defaultValue = typeof email === 'string' ? email : '';
         campoEmail.value = campoEmail.defaultValue;
         mostraGruppo(gruppoPassword, gruppoEmail);
+        if (gruppoConsensi) {
+            gruppoConsensi.hidden = consensiRichiesti !== true;
+            gruppoConsensi.disabled = consensiRichiesti !== true;
+        }
         document.getElementById('link-scaduto').hidden = false;
         button.textContent = button.dataset.testoPassword;
         password.focus();
@@ -68,6 +78,11 @@ export async function avviaCredenziali(form = document.getElementById('credenzia
         }
         const corpo = Object.fromEntries(new FormData(form));
         if (conLink) corpo.token = tokenLink;
+        // Le scelte partono solo se richieste: per il Banco il gruppo resta chiuso e il server non le aspetta.
+        if (conLink && gruppoConsensi && !gruppoConsensi.disabled) {
+            corpo.accettaTermini = accettaTermini.checked;
+            corpo.consensoMisurazione = consensoMisurazione.checked;
+        }
         button.disabled = true;
         scriviEsito('');
         try {
@@ -93,9 +108,9 @@ export async function avviaCredenziali(form = document.getElementById('credenzia
 
     await collegaVerificaDelLink({
         verifica: token => api('/api/auth/attiva/verifica', { method: 'POST', body: { token } }),
-        valido(token, { email }) {
+        valido(token, { email, consensiRichiesti }) {
             tokenLink = token;
-            mostraSceltaPassword(email);
+            mostraSceltaPassword(email, consensiRichiesti);
         },
         avviso: mostraAvviso,
         esito: scriviEsito,

@@ -13,3 +13,16 @@ export function formattaDataOra(valore) {
     const data = new Date(valore);
     return Number.isNaN(data.getTime()) ? '—' : FORMATO_DATA_ORA.format(data);
 }
+
+/** I giorni che si leggono con una vocale iniziale, «otto» e «undici», vogliono l'articolo eliso. */
+const GIORNO_CON_VOCALE = /^(?:8|11)(?!\d)/;
+
+/** «dal 5 dic 2026, 10:15» ma «dall’8 dic 2026, 10:15»: la data comincia con il giorno. */
+export function dalGiorno(data) {
+    return GIORNO_CON_VOCALE.test(data) ? `dall’${data}` : `dal ${data}`;
+}
+
+/** «il 5 dic 2026, 10:15» ma «l’11 dic 2026, 10:15»: la data comincia con il giorno. */
+export function ilGiorno(data) {
+    return GIORNO_CON_VOCALE.test(data) ? `l’${data}` : `il ${data}`;
+}
