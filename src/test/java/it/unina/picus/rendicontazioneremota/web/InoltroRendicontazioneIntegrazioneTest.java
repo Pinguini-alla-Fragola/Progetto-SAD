@@ -12,6 +12,8 @@ import static com.github.tomakehurst.wiremock.client.WireMock.getRequestedFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.matching;
 import static com.github.tomakehurst.wiremock.client.WireMock.post;
 import static com.github.tomakehurst.wiremock.client.WireMock.postRequestedFor;
+import static com.github.tomakehurst.wiremock.client.WireMock.put;
+import static com.github.tomakehurst.wiremock.client.WireMock.putRequestedFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlEqualTo;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo;
 import static com.github.tomakehurst.wiremock.core.WireMockConfiguration.options;
@@ -23,6 +25,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.util.Arrays;
 import java.util.Random;
 import java.util.UUID;
 
@@ -31,11 +34,14 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockHttpServletResponse;
@@ -47,6 +53,8 @@ import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 
 import com.github.tomakehurst.wiremock.WireMockServer;
 import com.github.tomakehurst.wiremock.http.Fault;
+import com.github.tomakehurst.wiremock.http.RequestMethod;
+import com.github.tomakehurst.wiremock.matching.RequestPatternBuilder;
 import com.github.tomakehurst.wiremock.verification.LoggedRequest;
 
 import io.github.resilience4j.circuitbreaker.CircuitBreaker;
@@ -251,6 +259,65 @@ class InoltroRendicontazioneIntegrazioneTest {
     }
 
     @Test
+    @DisplayName("HEAD dell'esportazione e PUT della rettifica arrivano al servizio con il loro metodo, il PUT con il corpo")
+    void headEPut() throws Exception {
+        String esportazione = TRIMESTRI + "/2026/3/schede.zip";
+        SERVIZIO.stubFor(any(urlEqualTo(esportazione)).willReturn(aResponse().withStatus(200)
+                .withHeader("Content-Type", "application/zip")));
+        UUID scheda = UUID.randomUUID();
+        String corpo = "{\"numeroVersione\":1,\"valori\":{\"ore\":12}}";
+        SERVIZIO.stubFor(put(urlEqualTo(SCHEDE + "/" + scheda)).willReturn(aResponse().withStatus(200)
+                .withHeader("Content-Type", "application/json").withBody("{\"id\":\"" + scheda + "\"}")));
+
+        MockHttpServletResponse testa = mvc.perform(MockMvcRequestBuilders.head(esportazione)
+                        .with(user(banco.toString()).roles("BANCO")))
+                .andExpect(status().isOk())
+                .andReturn().getResponse();
+        assertThat(testa.getContentType()).isEqualTo("application/zip");
+        assertThat(testa.getContentAsByteArray()).isEmpty();
+        mvc.perform(MockMvcRequestBuilders.put(SCHEDE + "/" + scheda)
+                        .with(user(operatore.toString()).roles("OPERATORE")).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON).content(corpo))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(scheda.toString()));
+
+        SERVIZIO.verify(1, RequestPatternBuilder.newRequestPattern(RequestMethod.HEAD, urlEqualTo(esportazione)));
+        SERVIZIO.verify(0, getRequestedFor(urlEqualTo(esportazione)));
+        SERVIZIO.verify(putRequestedFor(urlEqualTo(SCHEDE + "/" + scheda)).withRequestBody(equalToJson(corpo)));
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @ValueSource(strings = {"DELETE", "PATCH"})
+    @DisplayName("DELETE e PATCH non arrivano al servizio: PICUS risponde 405 con i metodi del contratto")
+    void metodoNonInoltrato(String metodo) throws Exception {
+        SERVIZIO.stubFor(any(anyUrl()).willReturn(aResponse().withStatus(200)));
+
+        MockHttpServletResponse risposta = mvc.perform(MockMvcRequestBuilders
+                        .request(HttpMethod.valueOf(metodo), TRIMESTRI + "/2026/3")
+                        .with(user(banco.toString()).roles("BANCO")).with(csrf()))
+                .andExpect(status().isMethodNotAllowed())
+                .andReturn().getResponse();
+
+        assertThat(ammessi(risposta)).containsExactlyInAnyOrder("GET", "HEAD", "POST", "PUT");
+        SERVIZIO.verify(0, anyRequestedFor(anyUrl()));
+    }
+
+    @Test
+    @DisplayName("OPTIONS non arriva al servizio: PICUS elenca da sé i metodi del contratto")
+    void opzioniNonInoltrate() throws Exception {
+        SERVIZIO.stubFor(any(anyUrl()).willReturn(aResponse().withStatus(200)));
+
+        MockHttpServletResponse risposta = mvc.perform(MockMvcRequestBuilders.options(TRIMESTRI + "/2026/3")
+                        .with(user(banco.toString()).roles("BANCO")))
+                .andExpect(status().isOk())
+                .andReturn().getResponse();
+
+        assertThat(ammessi(risposta)).containsExactlyInAnyOrder("GET", "HEAD", "POST", "PUT", "OPTIONS");
+        assertThat(risposta.getContentAsByteArray()).isEmpty();
+        SERVIZIO.verify(0, anyRequestedFor(anyUrl()));
+    }
+
+    @Test
     @DisplayName("Un servizio lento diventa un 503 con il messaggio del contratto e Retry-After 30")
     void servizioLento() throws Exception {
         SERVIZIO.stubFor(get(urlEqualTo(TRIMESTRI)).willReturn(aResponse().withStatus(200)
@@ -384,6 +451,12 @@ class InoltroRendicontazioneIntegrazioneTest {
                 .andExpect(status().isServiceUnavailable())
                 .andExpect(header().string("Retry-After", "30"))
                 .andExpect(jsonPath("$.messaggio").value(RendicontazioneNonDisponibileException.MESSAGGIO));
+    }
+
+    private static java.util.List<String> ammessi(MockHttpServletResponse risposta) {
+        String allow = risposta.getHeader("Allow");
+        assertThat(allow).as("intestazione Allow").isNotBlank();
+        return Arrays.stream(allow.split(",")).map(String::strip).toList();
     }
 
     private LoggedRequest unica() {
