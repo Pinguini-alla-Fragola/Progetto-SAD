@@ -9,6 +9,10 @@ on:
       - '.dockerignore'
       - 'docker-compose.yml'
       - 'scripts/db/crea-database-rendicontazione.sh'
+      # Il giro dei dati del passaggio esegue questi script sulle migrazioni di PICUS.
+      - 'scripts/rendicontazione/**'
+      - 'src/main/resources/db/migration/**'
+      - 'src/main/resources/db/postgresql/**'
       - '.github/actions/**'
       - '.github/workflows/rendicontazione.yml'
   push:

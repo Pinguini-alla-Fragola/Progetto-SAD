@@ -82,7 +82,9 @@ management:
   endpoints:
     web:
       exposure:
-        include: health
+        # rendicontazione: sonda per la pagina di stato, fuori da health perché l'healthcheck di Docker non dipenda
+        # dal servizio della rendicontazione.
+        include: health,rendicontazione
       discovery:
         enabled: false
   endpoint:
@@ -192,6 +194,22 @@ picus:
       validita: PT1H
       # Attesa massima di una risposta di Firebase.
       timeout: PT10S
+  rendicontazione:
+    # Chi risponde alle API del monitoraggio: false (predefinito) il modulo locale; true il servizio della
+    # rendicontazione, a cui PICUS inoltra /api/monitoraggio/** con un token interno dopo i propri controlli.
+    remota: "${PICUS_RENDICONTAZIONE_REMOTA:false}"
+    # Indirizzo del servizio nella rete interna, per esempio http://picus-rendicontazione:8081. Obbligatorio con
+    # remota=true.
+    url: "${PICUS_RENDICONTAZIONE_URL:}"
+    # true durante il travaso dei dati (scripts/rendicontazione): invii, rettifiche e regole ricevono 503 su entrambi
+    # i percorsi, letture e download continuano.
+    scritture-sospese: "${PICUS_RENDICONTAZIONE_SCRITTURE_SOSPESE:false}"
+    timeout:
+      # Apertura della connessione con il servizio.
+      connessione: PT1S
+      # Ogni lettura dalla risposta: API in JSON e file Excel o ZIP, che il servizio scrive mentre li genera.
+      risposta: PT5S
+      esportazione: PT60S
   aggiornamenti:
     # Flusso SSE degli aggiornamenti (#440, ADR-011): durata di un flusso, poi il browser si ricollega.
     durata-flusso: PT30M

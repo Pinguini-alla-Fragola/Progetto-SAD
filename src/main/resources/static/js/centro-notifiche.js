@@ -33,7 +33,8 @@ const TITOLI = Object.freeze({
     ACCORDO_CONFERMATO: 'Accordo confermato',
     COMUNICAZIONE_RICEVUTA: 'Nuova comunicazione del Banco',
     PROMEMORIA_RICEVUTO: 'Nuovo promemoria del Banco',
-    SCHEDE_TRIMESTRE_COMPLETE: 'Schede del trimestre complete'
+    SCHEDE_TRIMESTRE_COMPLETE: 'Schede del trimestre complete',
+    SCHEDE_TRIMESTRE_RIAPERTO: 'Nuove schede operatore da ricevere'
 });
 
 /** Vista della dashboard a cui riporta la pratica aperta da una notifica; il Banco torna sempre alla coda. */

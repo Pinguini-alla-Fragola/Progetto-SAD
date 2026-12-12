@@ -53,7 +53,8 @@ public record AvvisoDispositivo(UUID notificaId, String titolo, String testo, St
             Map.entry(TipoAvviso.ACCORDO_CONFERMATO, "Accordo confermato"),
             Map.entry(TipoAvviso.COMUNICAZIONE_RICEVUTA, "Nuova comunicazione del Banco"),
             Map.entry(TipoAvviso.PROMEMORIA_RICEVUTO, "Nuovo promemoria del Banco"),
-            Map.entry(TipoAvviso.SCHEDE_TRIMESTRE_COMPLETE, "Schede del trimestre complete")));
+            Map.entry(TipoAvviso.SCHEDE_TRIMESTRE_COMPLETE, "Schede del trimestre complete"),
+            Map.entry(TipoAvviso.SCHEDE_TRIMESTRE_RIAPERTO, "Nuove schede operatore da ricevere")));
 
     /** Vista della dashboard a cui riporta la pratica aperta da una notifica; il Banco torna sempre alla coda. */
     private static final Map<TipoAvviso, String> RITORNI = new EnumMap<>(Map.of(
@@ -127,6 +128,8 @@ public record AvvisoDispositivo(UUID notificaId, String titolo, String testo, St
             case SCHEDE_TRIMESTRE_COMPLETE -> notifica.anno() == null || notifica.trimestre() == null ? null
                     : "Tutti gli operatori hanno inviato la scheda del " + notifica.trimestre() + "° trimestre "
                             + notifica.anno() + ".";
+            case SCHEDE_TRIMESTRE_RIAPERTO ->
+                    "Per il trimestre indicato risultano nuove schede da ricevere. Consulta il riepilogo aggiornato.";
             case RISPOSTA_TARDIVA -> null;
         };
     }

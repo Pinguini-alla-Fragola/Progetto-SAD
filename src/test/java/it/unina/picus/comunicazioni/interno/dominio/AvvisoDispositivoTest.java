@@ -38,7 +38,8 @@ class AvvisoDispositivoTest {
             Instant.parse("2026-12-17T09:30:00Z"), 0);
 
     @ParameterizedTest(name = "{0} ha un titolo e, senza dettagli, il testo generico")
-    @EnumSource(value = TipoAvviso.class, mode = EnumSource.Mode.EXCLUDE, names = "RISPOSTA_TARDIVA")
+    @EnumSource(value = TipoAvviso.class, mode = EnumSource.Mode.EXCLUDE,
+            names = {"RISPOSTA_TARDIVA", "SCHEDE_TRIMESTRE_RIAPERTO"})
     void ogniNotificaHaTitolo(TipoAvviso tipo) {
         AvvisoDispositivo avviso = AvvisoDispositivo.di(notifica(tipo, RICHIESTA, null, null, null, null),
                 RuoloUtente.OPT, VALIDITA, null);
@@ -93,6 +94,19 @@ class AvvisoDispositivoTest {
 
         assertThat(avviso.titolo()).isEqualTo("Nuovo promemoria del Banco");
         assertThat(avviso.indirizzo()).isEqualTo("/comunicazioni/" + COMUNICAZIONE);
+    }
+
+    @Test
+    @DisplayName("Il trimestre riaperto ha titolo e testo approvati dal committente e apre il monitoraggio del trimestre")
+    void trimestreRiaperto() {
+        var avviso = AvvisoDispositivo.di(
+                notifica(TipoAvviso.SCHEDE_TRIMESTRE_RIAPERTO, null, null, null, 2026, 3), RuoloUtente.BANCO,
+                VALIDITA, null);
+
+        assertThat(avviso.titolo()).isEqualTo("Nuove schede operatore da ricevere");
+        assertThat(avviso.testo()).isEqualTo(
+                "Per il trimestre indicato risultano nuove schede da ricevere. Consulta il riepilogo aggiornato.");
+        assertThat(avviso.indirizzo()).isEqualTo("/banco/dashboard?anno=2026&trimestre=3#rendicontazione");
     }
 
     @Test
