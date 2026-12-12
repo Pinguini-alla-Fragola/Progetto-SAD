@@ -90,8 +90,8 @@ class InvioNotificheDispositiviTest {
     @Test
     @DisplayName("Il comune della pratica si legge dal catalogo una volta per giro e finisce nel testo")
     void nomeDelComune() {
-        var dettagli = new Dettagli("G964", null, 0);
-        var ignoto = new Dettagli("Z999", null, 0);
+        var dettagli = new Dettagli("Accoglienza e ascolto", "G964", null, 0);
+        var ignoto = new Dettagli(null, "Z999", null, 0);
         when(catalogo.cercaComuni(any())).thenReturn(Map.of("G964", new Comune("G964", "Pozzuoli")));
         when(coda.prendi(InvioNotificheDispositivi.NOTIFICHE_PER_GIRO)).thenReturn(List.of(
                 notifica(TipoAvviso.RISPOSTA_DISPONIBILE, dettagli), notifica(TipoAvviso.RISPOSTA_DISPONIBILE, dettagli),
@@ -102,26 +102,27 @@ class InvioNotificheDispositiviTest {
         ArgumentCaptor<AvvisoDispositivo> avvisi = ArgumentCaptor.forClass(AvvisoDispositivo.class);
         verify(postino, times(6)).invia(anyString(), avvisi.capture());
         assertThat(avvisi.getAllValues()).extracting(AvvisoDispositivo::testo).containsOnly(
-                "Richiesta da Pozzuoli\nPuoi assegnargli la richiesta.", AvvisoDispositivo.TESTO_GENERICO);
+                "Accoglienza e ascolto · Pozzuoli\nPuoi assegnargli la richiesta.", AvvisoDispositivo.TESTO_GENERICO);
         verify(catalogo).cercaComuni(argThat(codici -> codici.size() == 2
                 && codici.containsAll(List.of("G964", "Z999"))));
     }
 
     @Test
-    @DisplayName("Se il catalogo non risponde, pratica e comunicazione del lotto partono lo stesso, senza il comune")
+    @DisplayName("Se il catalogo non risponde, pratica e comunicazione partono lo stesso, senza il comune")
     void catalogoNonDisponibile() {
         when(catalogo.cercaComuni(any())).thenThrow(new DataAccessResourceFailureException("catalogo spento"));
         when(coda.prendi(InvioNotificheDispositivi.NOTIFICHE_PER_GIRO)).thenReturn(List.of(
-                notifica(TipoAvviso.RICHIESTA_DISPONIBILITA, new Dettagli("G964", null, 0)),
+                notifica(TipoAvviso.RICHIESTA_DISPONIBILITA, new Dettagli("Accoglienza e ascolto", "G964", null, 0)),
                 new NotificaDaInviare(UUID.randomUUID(), destinatario, TipoAvviso.COMUNICAZIONE_RICEVUTA, ORA, false,
-                        null, null, UUID.randomUUID(), null, null, new Dettagli(null, null, 2))));
+                        null, null, UUID.randomUUID(), null, null, new Dettagli(null, null, null, 2))));
 
         invio.inviaNuove();
 
         ArgumentCaptor<AvvisoDispositivo> avvisi = ArgumentCaptor.forClass(AvvisoDispositivo.class);
         verify(postino, times(4)).invia(anyString(), avvisi.capture());
         assertThat(avvisi.getAllValues()).extracting(AvvisoDispositivo::testo).containsOnly(
-                AvvisoDispositivo.TESTO_GENERICO, "Con 2 allegati.\nTocca per leggerla in PICUS.");
+                "Accoglienza e ascolto\nIl Banco ti chiede se puoi occupartene.",
+                "Con 2 allegati.\nTocca per leggerla in PICUS.");
     }
 
     @Test

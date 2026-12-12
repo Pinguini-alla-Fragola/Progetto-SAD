@@ -54,7 +54,8 @@ class PostinoFcmTest {
 
     private static final Instant ORA = Instant.parse("2026-12-11T17:00:00Z");
     private static final JsonMapper JSON = JsonMapper.builder().build();
-    private static final String TESTO = "Appuntamento giovedì 17 dicembre alle 10:30\nRichiesta da Pozzuoli.";
+    private static final String TESTO =
+            "Appuntamento giovedì 17 dicembre alle 10:30\nAccoglienza e ascolto · Pozzuoli.";
     private static final Instant AVVENUTA = Instant.parse("2026-12-11T16:59:30Z");
     private static final AvvisoDispositivo AVVISO = new AvvisoDispositivo(
             UUID.fromString("00000000-0000-0000-0000-00000000aaaa"), "Accordo confermato", TESTO,

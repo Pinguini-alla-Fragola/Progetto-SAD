@@ -22,10 +22,11 @@ import it.unina.picus.utenze.api.RuoloUtente;
  * ({@code centro-notifiche.js}).
  *
  * <p>L'avviso passa dai server di Firebase, quindi il testo porta solo dettagli che non riguardano persone e che
- * nessuno scrive a mano: comune della pratica (dal catalogo ISTAT), data e ora dell'appuntamento, numero di allegati
- * della comunicazione, trimestre delle schede. La prima riga è quella che il telefono mostra con l'avviso chiuso.
- * Nomi, recapiti, descrizioni, motivi e i testi che il Banco può scrivere, come il nome della misura e l'oggetto
- * della comunicazione, restano in PICUS, dietro l'accesso. Un avviso senza dettagli ha il testo generico.</p>
+ * nessuno scrive a mano: misura della pratica, con l'etichetta fissa di {@link EtichetteMisure}, comune (dal catalogo
+ * ISTAT), data e ora dell'appuntamento, numero di allegati della comunicazione, trimestre delle schede. La prima riga
+ * è quella che il telefono mostra con l'avviso chiuso. Nomi, recapiti, descrizioni, motivi e i testi che il Banco può
+ * scrivere, come un nome di misura cambiato e l'oggetto della comunicazione, restano in PICUS, dietro l'accesso. Un
+ * avviso senza dettagli ha il testo generico.</p>
  *
  * @param notificaId notifica, che il telefono usa per non mostrare due volte lo stesso avviso
  * @param titolo tipo della notifica, come lo legge chi la riceve
@@ -105,7 +106,7 @@ public record AvvisoDispositivo(UUID notificaId, String titolo, String testo, St
      */
     static String testo(NotificaDaInviare notifica, RuoloUtente ruolo, String comune) {
         Dettagli dettagli = notifica.dettagli();
-        String pratica = comune == null ? null : "Richiesta da " + comune;
+        String pratica = pratica(dettagli.nomeMisura(), comune);
         String quando = dettagli.appuntamentoIl() == null ? null
                 : quando(dettagli.appuntamentoIl(), notifica.registrataIl());
         return switch (notifica.tipo()) {
@@ -158,6 +159,15 @@ public record AvvisoDispositivo(UUID notificaId, String titolo, String testo, St
             return null;
         }
         return righe(maiuscola(quando), frase(pratica, azione));
+    }
+
+    /** {@return etichetta della misura e comune, ciascuno se c'è; senza etichetta, «Richiesta da» e il comune} */
+    private static String pratica(String misura, String comune) {
+        String etichetta = EtichetteMisure.di(misura);
+        if (etichetta == null) {
+            return comune == null ? null : "Richiesta da " + comune;
+        }
+        return unisci(" · ", etichetta, comune);
     }
 
     /** Una frase: la pratica, poi l'azione, ciascuna se c'è. */
