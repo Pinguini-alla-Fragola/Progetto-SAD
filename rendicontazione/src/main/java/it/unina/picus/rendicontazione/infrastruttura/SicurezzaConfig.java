@@ -23,7 +23,9 @@ import jakarta.servlet.DispatcherType;
 /**
  * Il servizio non ha sessioni né cookie: ogni richiesta porta il token con cui PICUS dichiara l'utente
  * ({@code Authorization: Bearer}). Senza token valido la risposta è 401; liveness, readiness e metriche restano
- * aperte perché la porta 8081 sta solo sulla rete interna di Compose.
+ * aperte perché la porta 8081 sta solo sulla rete interna di Compose. La protezione CSRF resta quella predefinita:
+ * il resource server ne esclude solo le richieste che portano un Bearer, che il browser non aggiunge da sé, mentre
+ * una scrittura con soli cookie o senza credenziali riceve 403. Nessun cookie autentica: la catena è stateless.
  */
 @Configuration(proxyBeanMethods = false)
 public class SicurezzaConfig {
@@ -44,7 +46,6 @@ public class SicurezzaConfig {
     public SecurityFilterChain catenaRendicontazione(HttpSecurity http, JwtDecoder decodifica,
                                                      RisposteSicurezza risposte) throws Exception {
         return http
-            .csrf(csrf -> csrf.disable())
             .sessionManagement(sessione -> sessione.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .requestCache(cache -> cache.disable())
             .formLogin(login -> login.disable())
