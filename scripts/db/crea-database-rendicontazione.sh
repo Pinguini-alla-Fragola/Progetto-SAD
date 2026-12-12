@@ -1,7 +1,8 @@
 #!/bin/sh
 # Crea, o riallinea, ruolo e database del servizio di Rendicontazione nel PostgreSQL di PICUS.
-# Al primo avvio di un volume vuoto lo esegue l'immagine di PostgreSQL (docker-entrypoint-initdb.d). Su un volume già
-# esistente, e dopo ogni cambio di RENDICONTAZIONE_DB_PASSWORD, si rilancia dalla radice del repository:
+# Al primo avvio di un volume vuoto lo esegue l'immagine di PostgreSQL (docker-entrypoint-initdb.d); nella demo lo
+# esegue anche picus-db-credenziali a ogni avvio. Nello stack di esercizio, su un volume già esistente e dopo ogni
+# cambio di RENDICONTAZIONE_DB_PASSWORD, si rilancia dalla radice del repository:
 #   docker compose exec -T picus-db sh < scripts/db/crea-database-rendicontazione.sh
 # Sul VPS demo al posto di «docker compose» va /opt/picus-demo/compose; per una copia di collaudo si sceglie un altro
 # nome di database:
