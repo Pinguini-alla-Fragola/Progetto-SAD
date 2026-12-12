@@ -504,6 +504,47 @@ fieldset.modulo-riquadro { position: relative; }
 .modulo-messaggio { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); align-items: start; }
 .modulo-colonna { display: grid; gap: 1rem; min-width: 0; }
 textarea.testo-messaggio { max-height: 24rem; }
+/* Editor del testo della comunicazione: «Scrivi»/«Anteprima» e la barra di formattazione sopra il campo, in un solo
+   riquadro che si comporta come un campo del modulo. Sul telefono la barra va a capo sotto le schede. */
+.editor-testo { min-width: 0; border: 1px solid var(--color-slate-300); border-radius: var(--radius-sm); background: var(--color-white); font-weight: 400; }
+.editor-testo:hover:not(:has(textarea:focus)) { border-color: var(--color-slate-600); }
+.editor-testo:has(textarea:focus) { border-color: var(--color-deep); box-shadow: inset 0 0 0 1px var(--color-deep); }
+.editor-testo:has(textarea[aria-invalid="true"]) { border-color: var(--color-danger); }
+.editor-testo:has(textarea[aria-invalid="true"]:focus) { box-shadow: inset 0 0 0 1px var(--color-danger); }
+.editor-testa { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .375rem .75rem; padding: .375rem; border-bottom: 1px solid var(--color-line); }
+.editor-modi button { min-height: 2.25rem; padding-inline: .875rem; font-size: .875rem; }
+.editor-barra { display: flex; flex-wrap: wrap; align-items: center; gap: .125rem; }
+.editor-barra button { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; padding: 0; border: 0; border-radius: .5rem; background: transparent; color: var(--color-slate-700); transition: background-color .16s ease-out, color .16s ease-out; }
+.editor-barra button:hover:not(:disabled) { background: var(--color-slate-100); color: var(--color-deep); }
+.editor-barra button:disabled { color: var(--color-slate-300); cursor: default; }
+.editor-barra button:focus-visible { outline-offset: -3px; }
+.editor-barra .icon { width: 1.125rem; height: 1.125rem; }
+.editor-separatore { width: 1px; height: 1.25rem; margin-inline: .25rem; background: var(--color-line); }
+.editor-scrittura textarea.form-control { min-height: 10rem; border: 0; border-radius: 0 0 var(--radius-sm) var(--radius-sm); box-shadow: none; }
+.editor-scrittura textarea.form-control:focus { border: 0; box-shadow: none; }
+.editor-scrittura > .character-count, .editor-scrittura > .picus-errore { display: block; margin: 0; padding: 0 .75rem .5rem; }
+.editor-scrittura > .editor-limite { margin: 0; padding: 0 .75rem .5rem; color: var(--color-warning); font-size: .875rem; }
+.editor-limite:empty { display: none; }
+.editor-anteprima { min-height: 10rem; max-width: none; padding: .75rem; color: var(--color-deep); }
+.editor-vuoto { color: var(--color-slate-600); }
+.editor-anteprima > .editor-avviso { padding: .5rem .75rem; border-radius: var(--radius-sm); background: var(--color-warning-bg); color: var(--color-warning); font-size: .875rem; }
+@media (pointer: coarse) {
+    .editor-barra button { width: 2.75rem; height: 2.75rem; }
+}
+/* Sul telefono «Scrivi»/«Anteprima» e la barra prendono una riga ciascuno. Dove i nove pulsanti non stanno in una riga
+   grandi quanto un dito, vanno su due: formattazione del testo sopra, elenchi sotto, tutti visibili. */
+@media (max-width: 660px) {
+    .editor-modi { display: grid; flex: 1 0 100%; }
+    .editor-barra { flex: 1 0 100%; }
+}
+@media (max-width: 520px) {
+    .editor-barra { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); }
+    .editor-barra button { width: 100%; }
+    .editor-separatore { display: none; }
+}
+@media (forced-colors: active) {
+    .editor-testo:has(textarea:focus) { outline: 2px solid Highlight; outline-offset: 1px; }
+}
 .interruttore { align-self: auto; align-items: start; gap: .75rem; padding-block: .25rem; font-size: .9375rem; }
 .interruttore input { width: 1.125rem; height: 1.125rem; margin-top: .1875rem; }
 .interruttore small { display: block; color: var(--color-slate-600); font-size: .8125rem; font-weight: 400; }
@@ -812,6 +853,25 @@ textarea.testo-messaggio { max-height: 24rem; }
 .avvisi-riepilogo { color: var(--color-danger); font-weight: 600; }
 .testo-lungo { display: grid; gap: .875rem; max-width: 42rem; font-size: 1rem; line-height: 1.65; overflow-wrap: anywhere; }
 .testo-lungo p { margin: 0; white-space: pre-line; }
+/* Testo scritto con la barra di formattazione, reso dal server: gli a capo arrivano già come <br>. */
+.testo-formattato > * { margin: 0; }
+.testo-formattato p { white-space: normal; }
+.testo-formattato :is(h2, h3, h4, h5, h6) { margin: .375rem 0 0; color: var(--color-deep); font-weight: 700; line-height: 1.3; }
+/* Il pulsante «Titolo» scrive ###, che sotto l'oggetto diventa h4: dev'essere ben più grande del testo. */
+.testo-formattato h2 { font-size: 1.5em; }
+.testo-formattato h3 { font-size: 1.3125em; }
+.testo-formattato h4 { font-size: 1.1875em; }
+.testo-formattato :is(h5, h6) { font-size: 1.0625em; }
+.testo-formattato :is(ul, ol) { display: grid; gap: .25rem; margin: 0; padding-left: 1.5rem; }
+.testo-formattato li > :is(ul, ol, p) { margin: .25rem 0 0; }
+.testo-formattato li:has(> input[type="checkbox"], > p > input[type="checkbox"]) { margin-left: -1.375rem; list-style: none; }
+.testo-formattato input[type="checkbox"] { width: 1rem; height: 1rem; margin: 0 .375rem 0 0; vertical-align: -.125em; accent-color: var(--color-primary); }
+.testo-formattato blockquote { display: grid; gap: .5rem; margin: 0; padding: .125rem 0 .125rem 1rem; border-left: 3px solid var(--color-line); color: var(--color-slate-700); }
+.testo-formattato blockquote > * { margin: 0; }
+.testo-formattato code { padding: .1em .35em; border-radius: .3rem; background: var(--color-slate-100); }
+.testo-formattato pre { margin: 0; padding: .75rem 1rem; overflow-x: auto; border-radius: var(--radius-sm); background: var(--color-slate-100); font-size: .875rem; line-height: 1.5; }
+.testo-formattato pre code { padding: 0; background: none; white-space: pre; overflow-wrap: normal; }
+.testo-formattato hr { width: 100%; height: 1px; border: 0; background: var(--color-line); }
 .allegati { display: flex; flex-wrap: wrap; gap: .5rem; margin: 0; padding: 0; list-style: none; }
 .allegato { display: inline-flex; align-items: center; gap: .5rem; max-width: 100%; min-height: 2.75rem; padding: .375rem .875rem .375rem .625rem; border: 1px solid var(--color-line); border-radius: 999px; color: var(--color-deep); font-size: .875rem; font-weight: 600; text-decoration: none; overflow-wrap: anywhere; }
 .allegato:hover { border-color: var(--color-slate-600); }

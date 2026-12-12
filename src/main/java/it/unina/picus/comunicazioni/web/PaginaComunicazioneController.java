@@ -3,11 +3,9 @@ package it.unina.picus.comunicazioni.web;
 import java.text.NumberFormat;
 import java.time.Instant;
 import java.time.format.DateTimeFormatter;
-import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
-import java.util.regex.Pattern;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
@@ -22,8 +20,10 @@ import it.unina.picus.comunicazioni.interno.applicazione.ConsultazioneComunicazi
 import it.unina.picus.comunicazioni.interno.applicazione.RisorsaComunicazioniNonTrovataException;
 import it.unina.picus.comunicazioni.interno.applicazione.ServizioImpostazioneLettura;
 import it.unina.picus.comunicazioni.interno.dominio.ComunicazioneSalvata;
+import it.unina.picus.comunicazioni.interno.dominio.FormatoTesto;
 import it.unina.picus.comunicazioni.interno.dominio.GenereComunicazione;
 import it.unina.picus.comunicazioni.interno.dominio.InfoAllegato;
+import it.unina.picus.comunicazioni.interno.dominio.TestoComunicazione;
 import it.unina.picus.comunicazioni.interno.dominio.TipoAllegato;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.RuoloUtente;
@@ -32,9 +32,10 @@ import it.unina.picus.shared.OraDiRoma;
 /**
  * Pagina di una comunicazione, per il Banco che l'ha inviata e per chi l'ha ricevuta. Il permesso è quello del caso
  * d'uso di consultazione: chi non è il Banco né un destinatario riceve il diniego, senza sapere se la comunicazione
- * esiste. Testo e allegati arrivano già nella pagina; conferme di lettura, destinatari e avvisi email li legge lo
- * script. A chi l'ha ricevuta la pagina dice anche come si conferma la lettura, scelto dal Banco: con il pulsante o
- * all'apertura, che lo script chiede da solo. Una lettura già confermata dice come è stata confermata.
+ * esiste. Testo e allegati arrivano già nella pagina, il testo come HTML sicuro ({@link TestoComunicazione});
+ * conferme di lettura, destinatari e avvisi email li legge lo script. A chi l'ha ricevuta la pagina dice anche come si
+ * conferma la lettura, scelto dal Banco: con il pulsante o all'apertura, che lo script chiede da solo. Una lettura già
+ * confermata dice come è stata confermata.
  */
 @Controller
 class PaginaComunicazioneController {
@@ -48,7 +49,6 @@ class PaginaComunicazioneController {
             TipoDestinatari.TUTTI_GLI_OPERATORI, "Tutti gli operatori",
             TipoDestinatari.GRUPPO_OPERATORI, "Gruppo di operatori",
             TipoDestinatari.GRUPPO_OPT_E_OPERATORI, "OPT e operatori");
-    private static final Pattern PARAGRAFI = Pattern.compile("\\R\\h*+\\R");
     private static final long KB = 1024;
     private static final long MB = KB * KB;
 
@@ -81,7 +81,8 @@ class PaginaComunicazioneController {
         modello.addAttribute("banco", banco);
         modello.addAttribute("comunicazione", comunicazione);
         modello.addAttribute("dataInvio", DATA.format(comunicazione.inviataIl()));
-        modello.addAttribute("paragrafi", paragrafi(comunicazione.contenuto()));
+        modello.addAttribute("testo", TestoComunicazione.html(comunicazione.contenuto(), comunicazione.formato()));
+        modello.addAttribute("formattato", comunicazione.formato() == FormatoTesto.MARKDOWN);
         modello.addAttribute("allegati",
                 comunicazione.allegati().stream().map(PaginaComunicazioneController::allegato).toList());
         if (banco) {
@@ -143,11 +144,6 @@ class PaginaComunicazioneController {
             case TUTTE_LE_OPT, GRUPPO_OPT -> numero == 1 ? "1 organizzazione" : numero + " organizzazioni";
             case GRUPPO_OPT_E_OPERATORI -> numero == 1 ? "1 destinatario" : numero + " destinatari";
         };
-    }
-
-    /** {@return testo diviso nei paragrafi separati da righe vuote; gli a capo singoli restano nel paragrafo} */
-    static List<String> paragrafi(String testo) {
-        return PARAGRAFI.splitAsStream(testo).map(String::strip).filter(paragrafo -> !paragrafo.isEmpty()).toList();
     }
 
     private static AllegatoPagina allegato(InfoAllegato allegato) {

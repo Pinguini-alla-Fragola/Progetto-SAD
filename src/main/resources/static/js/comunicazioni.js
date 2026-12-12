@@ -5,6 +5,7 @@ import { el, pulsante } from './dom.js';
 import { ElencoDestinatari, descriviDestinatario } from './elenco-destinatari.js';
 import { messaggioErrore, mostraErroreSuControllo, mostraErroriForm, pulisciErroriForm } from './esiti-form.js';
 import { communicationRows } from './communication-view.js';
+import { collegaEditor } from './editor-testo.js';
 import { formattaDataOra } from './formato-data.js';
 import { leggiPeriodi } from './periodo-monitoraggio.js';
 import { ElencoIncompleto, ElencoPaginato, leggiTutteLePagine } from './elenco-paginato.js';
@@ -97,7 +98,7 @@ function nonAggiunti(troppi, pesanti) {
 
 /**
  * Gli allegati del modulo di invio. Il campo file del browser, a ogni nuova scelta, sostituisce i file di prima: qui
- * invece ogni scelta si somma alle precedenti, fino a {@link MASSIMO_ALLEGATI}, e ogni file si toglie da solo. Il
+ * invece ogni scelta si somma alle precedenti, fino a {@link MASSIMO_ALLEGATI}, e ogni file si rimuove da solo. Il
  * campo si svuota dopo ogni scelta, così l'elenco vero è uno solo, questo, ed è quello che parte con l'invio.
  * Le scelte si esaminano una dopo l'altra, nell'ordine in cui arrivano: lo stesso file scelto di nuovo resta uno
  * ({@link stessoFile}), e l'elenco da inviare arriva dopo l'ultima scelta esaminata.
@@ -123,15 +124,15 @@ export function collegaAllegati(form) {
         sigla.setAttribute('aria-hidden', 'true');
         const testo = el('span', null, 'scheda-allegato-testo');
         testo.append(el('span', allegato.name, 'scheda-allegato-nome'), el('small', pesoLeggibile(allegato.size)));
-        const togli = pulsante('Togli', () => {
+        const rimuovi = pulsante('Rimuovi', () => {
             file = file.filter(altro => altro !== allegato);
             pulisciErrore();
             mostra();
             campo.focus();
         });
-        togli.setAttribute('aria-label', `Togli ${allegato.name}`);
+        rimuovi.setAttribute('aria-label', `Rimuovi ${allegato.name}`);
         const riga = el('li', null, 'allegato-scelto');
-        riga.append(sigla, testo, togli);
+        riga.append(sigla, testo, rimuovi);
         return riga;
     };
     const mostra = () => {
@@ -141,7 +142,7 @@ export function collegaAllegati(form) {
         campo.disabled = pieno;
         if (azione) azione.textContent = pieno ? 'Allegati al completo' : file.length ? 'Aggiungi file' : 'Allega file';
         if (nota) {
-            nota.textContent = pieno ? `Ne hai scelti ${MASSIMO_ALLEGATI}: togline uno per cambiarlo`
+            nota.textContent = pieno ? `Ne hai scelti ${MASSIMO_ALLEGATI}: rimuovine uno per cambiarlo`
                 : `PDF, PNG, JPEG o testo, ${file.length ? 'ancora ' + (MASSIMO_ALLEGATI - file.length) : 'fino a ' + MASSIMO_ALLEGATI}`;
         }
     };
@@ -542,6 +543,8 @@ function avviaModulo(form, elenco, modello) {
         esito: form.querySelector('.form-submit .picus-esito'), campi, modello, scelta, elenco,
         allegati: collegaAllegati(form)
     };
+    // Il testo della comunicazione si scrive con la barra di formattazione; il promemoria ha un testo già pronto.
+    collegaEditor(form.querySelector('[data-editor-testo]'));
     form.addEventListener('submit', evento => {
         evento.preventDefault();
         void inviaComunicazione(form, parti);

@@ -373,8 +373,8 @@ final class ComunicazioniHttp {
         assertThat(risposta.getStatus())
                 .as(() -> attore.ruolo() + " deve poter consultare la comunicazione").isEqualTo(200);
         Map<String, Object> json = JsonPath.read(risposta.getContentAsString(), "$");
-        assertThat(json).containsOnlyKeys("id", "titolo", "contenuto", "inviataIl", "destinatariTipo", "destinatari", "allegati",
-                "dettagliAllegati", "confermataIl");
+        assertThat(json).containsOnlyKeys("id", "titolo", "contenuto", "anteprima", "inviataIl", "destinatariTipo",
+                "destinatari", "allegati", "dettagliAllegati", "confermataIl");
         return json;
     }
 
