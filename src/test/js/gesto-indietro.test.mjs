@@ -20,21 +20,33 @@ function stileFinto() {
     };
 }
 
-function pagina({ dialogAperto = false, selezione = '' } = {}) {
+function pagina({ dialogAperto = false, selezione = '', conPopover = true } = {}) {
     const ascoltatori = {};
     const body = new NodoFinto('body');
+    const pannelli = { dialog: dialogAperto, popover: false };
+    const selettori = [];
+    const aperto = selettore => (selettore.includes('dialog[open]') && pannelli.dialog)
+        || (selettore.includes(':popover-open') && pannelli.popover);
     return {
         ascoltatori,
         body,
+        pannelli,
+        selettori,
         addEventListener(tipo, fn, opzioni) {
             assert.equal(opzioni?.passive, true, `${tipo} deve essere passivo: non blocca lo scorrimento`);
             (ascoltatori[tipo] ??= []).push(fn);
         },
-        querySelector: selettore => (selettore === 'dialog[open]' && dialogAperto ? {} : null),
+        querySelector(selettore) {
+            selettori.push(selettore);
+            return aperto(selettore) ? {} : null;
+        },
         createElement: tag => Object.assign(new NodoFinto(tag), { style: stileFinto() }),
         createElementNS: (_, tag) => new NodoFinto(tag),
         getSelection: () => ({ toString: () => selezione }),
-        defaultView: { getComputedStyle: nodo => ({ overflowX: nodo.overflowX ?? 'visible' }) },
+        defaultView: {
+            getComputedStyle: nodo => ({ overflowX: nodo.overflowX ?? 'visible' }),
+            CSS: { supports: condizione => conPopover && condizione === 'selector(:popover-open)' }
+        },
         invia(tipo, evento) { for (const fn of ascoltatori[tipo] ?? []) fn(evento); }
     };
 }
@@ -146,6 +158,36 @@ test('con due dita, una finestra aperta o se il sistema annulla il tocco non tor
     ({ radice, orologio, conteggio } = collega(IPHONE, { dialogAperto: true }));
     scorri(radice, orologio);
     assert.equal(conteggio.indietro, 0, 'finestra o pannello aperto');
+});
+
+test('con il menu dell’account o le notifiche aperti la sezione sotto il pannello non cambia', () => {
+    const { radice, orologio, conteggio } = collega(IPHONE);
+    radice.pannelli.popover = true;
+    scorri(radice, orologio);
+    assert.equal(conteggio.indietro, 0, 'pannello della testata aperto quando il dito si appoggia');
+
+    radice.pannelli.popover = false;
+    const target = elemento();
+    radice.invia('touchstart', { touches: [{ clientX: 100, clientY: 400 }], target });
+    radice.invia('touchmove', { touches: [{ clientX: 220, clientY: 400 }], target });
+    radice.pannelli.popover = true;
+    radice.invia('touchend', { touches: [], target });
+    assert.equal(conteggio.indietro, 0, 'pannello aperto prima che il dito si sollevi');
+
+    radice.pannelli.popover = false;
+    scorri(radice, orologio);
+    assert.equal(conteggio.indietro, 1, 'chiuso il pannello, lo stesso gesto torna indietro una volta sola');
+});
+
+test('dove il browser non conosce :popover-open restano esclusi i dialog, senza selettori non validi', () => {
+    const { radice, orologio, conteggio } = collega(IPHONE, { conPopover: false, dialogAperto: true });
+    scorri(radice, orologio);
+    assert.equal(conteggio.indietro, 0);
+    assert.ok(radice.selettori.length > 0);
+    assert.ok(radice.selettori.every(selettore => !selettore.includes(':popover-open')), radice.selettori.join());
+    radice.pannelli.dialog = false;
+    scorri(radice, orologio);
+    assert.equal(conteggio.indietro, 1);
 });
 
 test('la mappa, la testa del pannello, i campi e gli elenchi che scorrono di lato tengono il trascinamento', () => {
