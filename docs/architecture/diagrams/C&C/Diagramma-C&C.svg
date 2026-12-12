@@ -39,9 +39,10 @@
 <polygon fill="#e9f2fc" stroke="#5480b0" stroke-width="1.15" points="260,-500 0,-500 0,-496 -4,-496 -4,-492 0,-492 0,-374 -4,-374 -4,-370 0,-370 0,-366 260,-366 260,-500"/>
 <polyline fill="none" stroke="#5480b0" stroke-width="1.15" points="0,-496 4,-496 4,-492 0,-492"/>
 <polyline fill="none" stroke="#5480b0" stroke-width="1.15" points="0,-374 4,-374 4,-370 0,-370"/>
-<text xml:space="preserve" text-anchor="start" x="94" y="-441.15" font-family="Arial" font-weight="bold" font-size="13.00" fill="#143c65">picus&#45;stato</text>
-<text xml:space="preserve" text-anchor="start" x="37" y="-428.15" font-family="Arial" font-size="13.00" fill="#143c65">Controlla che tutti i microservizi</text>
-<text xml:space="preserve" text-anchor="start" x="79.37" y="-415.15" font-family="Arial" font-size="13.00" fill="#143c65">siano in funzione</text>
+<text xml:space="preserve" text-anchor="start" x="94" y="-446.15" font-family="Arial" font-weight="bold" font-size="13.00" fill="#143c65">picus&#45;stato</text>
+<text xml:space="preserve" text-anchor="start" x="49.75" y="-433.15" font-family="Arial" font-size="13.00" fill="#143c65">Verifica che la webapp e la</text>
+<text xml:space="preserve" text-anchor="start" x="43.75" y="-420.15" font-family="Arial" font-size="13.00" fill="#143c65">Rendicontazione siano attive</text>
+<text xml:space="preserve" text-anchor="start" x="35.5" y="-410" font-family="Arial" font-style="italic" font-size="10.00" fill="#143c65">Controlla anche l&#39;oscuramento, se presente</text>
 </g>
 <!-- Archivio -->
 <g id="node5" class="node">
