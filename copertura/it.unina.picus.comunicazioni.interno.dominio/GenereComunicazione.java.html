@@ -18,5 +18,15 @@ import it.unina.picus.comunicazioni.api.ComunicazioniApi.TipoAvviso;
     public TipoAvviso tipoNotifica() {
 <span class="fc bfc" id="L19" title="All 2 branches covered.">        return this == PROMEMORIA ? TipoAvviso.PROMEMORIA_RICEVUTO : TipoAvviso.COMUNICAZIONE_RICEVUTA;</span>
     }
+
+    /**
+     * Formato del testo inviato con questo genere: la comunicazione si scrive con la barra di formattazione, il
+     * promemoria parte dal modello della pagina, in testo semplice.
+     *
+     * @return {@link FormatoTesto#TESTO} per i promemoria, altrimenti {@link FormatoTesto#MARKDOWN}
+     */
+    public FormatoTesto formatoTesto() {
+<span class="fc bfc" id="L29" title="All 2 branches covered.">        return this == PROMEMORIA ? FormatoTesto.TESTO : FormatoTesto.MARKDOWN;</span>
+    }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

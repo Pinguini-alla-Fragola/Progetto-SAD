@@ -69,7 +69,7 @@ class ArchivioComunicazioniJpa implements ArchivioComunicazioni {
     public void registra(NuovaComunicazione comunicazione) {
 <span class="fc" id="L70">        entityManager.persist(new ComunicazioneJpa(comunicazione.id(), comunicazione.mittenteId(),</span>
 <span class="fc" id="L71">                comunicazione.titolo(), comunicazione.contenuto(), comunicazione.tipo(), comunicazione.inviataIl(),</span>
-<span class="fc" id="L72">                comunicazione.genere()));</span>
+<span class="fc" id="L72">                comunicazione.genere(), comunicazione.formato()));</span>
 <span class="fc bfc" id="L73" title="All 2 branches covered.">        for (UUID destinatario : comunicazione.destinatari()) {</span>
 <span class="fc" id="L74">            entityManager.persist(new DestinatarioComunicazioneJpa(comunicazione.id(), destinatario));</span>
 <span class="fc" id="L75">        }</span>
@@ -322,8 +322,8 @@ class ArchivioComunicazioniJpa implements ArchivioComunicazioni {
 <span class="fc" id="L322">        return comunicazioni.stream().map(c -&gt; {</span>
 <span class="fc" id="L323">            Ricezioni ricezione = ricezioni.getOrDefault(c.getId(), Ricezioni.NESSUNA);</span>
 <span class="fc" id="L324">            RiscontroLettura conferma = conferme.getOrDefault(c.getId(), RiscontroLettura.NESSUNO);</span>
-<span class="fc" id="L325">            return new ComunicazioneSalvata(c.getId(), c.getTitolo(), c.getTesto(), c.getTipoDestinatari(),</span>
-<span class="fc" id="L326">                    c.getGenere(), c.getInviataIl(), allegati.getOrDefault(c.getId(), List.of()),</span>
+<span class="fc" id="L325">            return new ComunicazioneSalvata(c.getId(), c.getTitolo(), c.getTesto(), c.getFormatoTesto(),</span>
+<span class="fc" id="L326">                    c.getTipoDestinatari(), c.getGenere(), c.getInviataIl(), allegati.getOrDefault(c.getId(), List.of()),</span>
 <span class="fc" id="L327">                    ricezione.destinatari(), conferma.confermataIl(), conferma.allApertura(),</span>
 <span class="fc bfc" id="L328" title="All 2 branches covered.">                    perMittente ? ricezione.confermate() : null);</span>
 <span class="fc" id="L329">        }).toList();</span>

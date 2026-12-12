@@ -10,23 +10,29 @@ import it.unina.picus.shared.Testo;
 <span class="fc" id="L10">public final class RegolaContenuto implements RegolaComunicazione {</span>
 
     static final int LUNGHEZZA_MAX_TITOLO = 150;
-    static final int LUNGHEZZA_MAX_CONTENUTO = 10_000;
+    public static final int LUNGHEZZA_MAX_CONTENUTO = 10_000;
+    public static final String MESSAGGIO_TESTO_LUNGO = &quot;Il testo può avere al massimo &quot; + LUNGHEZZA_MAX_CONTENUTO
+            + &quot; caratteri&quot;;
+    static final String MESSAGGIO_TESTO_INVISIBILE = &quot;Una volta formattato il testo non mostra niente da leggere:&quot;
+            + &quot; scrivi qualcosa oltre ai segni della formattazione&quot;;
 
     @Override
     public void verifica(BozzaComunicazione bozza, Errori errori) {
-<span class="fc bfc" id="L17" title="All 4 branches covered.">        if (bozza.titolo() != null &amp;&amp; Testo.lunghezza(bozza.titolo()) &gt; LUNGHEZZA_MAX_TITOLO) {</span>
-<span class="fc" id="L18">            errori.aggiungi(CampoComunicazione.TITOLO,</span>
+<span class="fc bfc" id="L21" title="All 4 branches covered.">        if (bozza.titolo() != null &amp;&amp; Testo.lunghezza(bozza.titolo()) &gt; LUNGHEZZA_MAX_TITOLO) {</span>
+<span class="fc" id="L22">            errori.aggiungi(CampoComunicazione.TITOLO,</span>
                     &quot;L'oggetto può avere al massimo &quot; + LUNGHEZZA_MAX_TITOLO + &quot; caratteri&quot;);
         }
-<span class="fc bfc" id="L21" title="All 2 branches covered.">        if (bozza.contenuto() == null) {</span>
-<span class="fc" id="L22">            errori.aggiungi(CampoComunicazione.CONTENUTO, &quot;Scrivi il testo della comunicazione&quot;);</span>
-<span class="fc bfc" id="L23" title="All 2 branches covered.">        } else if (Testo.lunghezza(bozza.contenuto()) &gt; LUNGHEZZA_MAX_CONTENUTO) {</span>
-<span class="fc" id="L24">            errori.aggiungi(CampoComunicazione.CONTENUTO,</span>
-                    &quot;Il testo può avere al massimo &quot; + LUNGHEZZA_MAX_CONTENUTO + &quot; caratteri&quot;);
+<span class="fc bfc" id="L25" title="All 2 branches covered.">        if (bozza.contenuto() == null) {</span>
+<span class="fc" id="L26">            errori.aggiungi(CampoComunicazione.CONTENUTO, &quot;Scrivi il testo della comunicazione&quot;);</span>
+<span class="fc bfc" id="L27" title="All 2 branches covered.">        } else if (Testo.lunghezza(bozza.contenuto()) &gt; LUNGHEZZA_MAX_CONTENUTO) {</span>
+<span class="fc" id="L28">            errori.aggiungi(CampoComunicazione.CONTENUTO, MESSAGGIO_TESTO_LUNGO);</span>
+<span class="fc bfc" id="L29" title="All 4 branches covered.">        } else if (bozza.genere() != null &amp;&amp; bozza.genere().formatoTesto() == FormatoTesto.MARKDOWN</span>
+<span class="fc bfc" id="L30" title="All 2 branches covered.">                &amp;&amp; !TestoComunicazione.leggibile(bozza.contenuto())) {</span>
+<span class="fc" id="L31">            errori.aggiungi(CampoComunicazione.CONTENUTO, MESSAGGIO_TESTO_INVISIBILE);</span>
         }
-<span class="fc bfc" id="L27" title="All 2 branches covered.">        if (bozza.genere() == null) {</span>
-<span class="fc" id="L28">            errori.aggiungi(CampoComunicazione.GENERE, &quot;Scegli se inviare una comunicazione o un promemoria&quot;);</span>
+<span class="fc bfc" id="L33" title="All 2 branches covered.">        if (bozza.genere() == null) {</span>
+<span class="fc" id="L34">            errori.aggiungi(CampoComunicazione.GENERE, &quot;Scegli se inviare una comunicazione o un promemoria&quot;);</span>
         }
-<span class="fc" id="L30">    }</span>
+<span class="fc" id="L36">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

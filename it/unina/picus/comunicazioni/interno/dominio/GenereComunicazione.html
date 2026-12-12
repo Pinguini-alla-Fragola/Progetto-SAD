@@ -71,6 +71,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#values()" tabindex="0">values()</a></li>
 <li><a href="#valueOf(java.lang.String)" tabindex="0">valueOf(String)</a></li>
 <li><a href="#tipoNotifica()" tabindex="0">tipoNotifica()</a></li>
+<li><a href="#formatoTesto()" tabindex="0">formatoTesto()</a></li>
 </ol>
 </li>
 </ol>
@@ -138,19 +139,25 @@ loadScripts(document, 'script');</script>
 <div class="table-header col-first">Modifier and Type</div>
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../../api/ComunicazioniApi.TipoAvviso.html" title="enum class in it.unina.picus.comunicazioni.api">ComunicazioniApi.TipoAvviso</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#tipoNotifica()" class="member-name-link">tipoNotifica</a>()</code></div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="FormatoTesto.html" title="enum class in it.unina.picus.comunicazioni.interno.dominio">FormatoTesto</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#formatoTesto()" class="member-name-link">formatoTesto</a>()</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Formato del testo inviato con questo genere: la comunicazione si scrive con la barra di formattazione, il
+promemoria parte dal modello della pagina, in testo semplice.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../../api/ComunicazioniApi.TipoAvviso.html" title="enum class in it.unina.picus.comunicazioni.api">ComunicazioniApi.TipoAvviso</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#tipoNotifica()" class="member-name-link">tipoNotifica</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Tipo della notifica in app che i destinatari ricevono per una comunicazione di questo genere.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="GenereComunicazione.html" title="enum class in it.unina.picus.comunicazioni.interno.dominio">GenereComunicazione</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#valueOf(java.lang.String)" class="member-name-link">valueOf</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;name)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="GenereComunicazione.html" title="enum class in it.unina.picus.comunicazioni.interno.dominio">GenereComunicazione</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#valueOf(java.lang.String)" class="member-name-link">valueOf</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;name)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Returns the enum constant of this class with the specified name.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="GenereComunicazione.html" title="enum class in it.unina.picus.comunicazioni.interno.dominio">GenereComunicazione</a>[]</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#values()" class="member-name-link">values</a>()</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="GenereComunicazione.html" title="enum class in it.unina.picus.comunicazioni.interno.dominio">GenereComunicazione</a>[]</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#values()" class="member-name-link">values</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Returns an array containing the constants of this enum class, in
 the order they are declared.</div>
 </div>
@@ -245,6 +252,20 @@ not permitted.)</div>
 <dt>Returns:</dt>
 <dd><a href="../../api/ComunicazioniApi.TipoAvviso.html#PROMEMORIA_RICEVUTO"><code>ComunicazioniApi.TipoAvviso.PROMEMORIA_RICEVUTO</code></a> per i promemoria, altrimenti
         <a href="../../api/ComunicazioniApi.TipoAvviso.html#COMUNICAZIONE_RICEVUTA"><code>ComunicazioniApi.TipoAvviso.COMUNICAZIONE_RICEVUTA</code></a></dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="formatoTesto()">
+<h3>formatoTesto</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="FormatoTesto.html" title="enum class in it.unina.picus.comunicazioni.interno.dominio">FormatoTesto</a></span>&nbsp;<span class="element-name">formatoTesto</span>()</div>
+<div class="block">Formato del testo inviato con questo genere: la comunicazione si scrive con la barra di formattazione, il
+promemoria parte dal modello della pagina, in testo semplice.</div>
+<dl class="notes">
+<dt>Returns:</dt>
+<dd><a href="FormatoTesto.html#TESTO"><code>FormatoTesto.TESTO</code></a> per i promemoria, altrimenti <a href="FormatoTesto.html#MARKDOWN"><code>FormatoTesto.MARKDOWN</code></a></dd>
 </dl>
 </div>
 </section>

@@ -61,6 +61,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
 <li><a href="#normalizza(it.unina.picus.comunicazioni.interno.applicazione.ComandoInvioComunicazione)" tabindex="0">normalizza(ComandoInvioComunicazione)</a></li>
+<li><a href="#contenuto(java.lang.String)" tabindex="0">contenuto(String)</a></li>
 <li><a href="#testo(java.lang.String)" tabindex="0">testo(String)</a></li>
 <li><a href="#genere(java.lang.String)" tabindex="0">genere(String)</a></li>
 <li><a href="#tipo(java.lang.String)" tabindex="0">tipo(String)</a></li>
@@ -97,22 +98,29 @@ loadScripts(document, 'script');</script>
 <div class="table-header col-first">Modifier and Type</div>
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>(package private) static <a href="../dominio/GenereComunicazione.html" title="enum class in it.unina.picus.comunicazioni.interno.dominio">GenereComunicazione</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#genere(java.lang.String)" class="member-name-link">genere</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;valore)</code></div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>(package private) static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#contenuto(java.lang.String)" class="member-name-link">contenuto</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;valore)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="block">Ripulisce il testo della comunicazione, per l'invio e per l'anteprima allo stesso modo: toglie le righe vuote
+iniziali e gli spazi finali, ma lascia il rientro della prima riga, che in Markdown conta (quattro spazi fanno un
+blocco di codice).</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>(package private) static <a href="../dominio/GenereComunicazione.html" title="enum class in it.unina.picus.comunicazioni.interno.dominio">GenereComunicazione</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#genere(java.lang.String)" class="member-name-link">genere</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;valore)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Converte il nome del genere.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>(package private) static <a href="../dominio/BozzaComunicazione.html" title="class in it.unina.picus.comunicazioni.interno.dominio">BozzaComunicazione</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#normalizza(it.unina.picus.comunicazioni.interno.applicazione.ComandoInvioComunicazione)" class="member-name-link">normalizza</a><wbr>(<a href="ComandoInvioComunicazione.html" title="class in it.unina.picus.comunicazioni.interno.applicazione">ComandoInvioComunicazione</a>&nbsp;comando)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>(package private) static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#testo(java.lang.String)" class="member-name-link">testo</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;valore)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>(package private) static <a href="../dominio/BozzaComunicazione.html" title="class in it.unina.picus.comunicazioni.interno.dominio">BozzaComunicazione</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#normalizza(it.unina.picus.comunicazioni.interno.applicazione.ComandoInvioComunicazione)" class="member-name-link">normalizza</a><wbr>(<a href="ComandoInvioComunicazione.html" title="class in it.unina.picus.comunicazioni.interno.applicazione">ComandoInvioComunicazione</a>&nbsp;comando)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>(package private) static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#testo(java.lang.String)" class="member-name-link">testo</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;valore)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Toglie gli spazi ai bordi, lasciando com'è il testo interno; un testo vuoto diventa <code>null</code>.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>(package private) static <a href="../../api/ComunicazioniApi.TipoDestinatari.html" title="enum class in it.unina.picus.comunicazioni.api">ComunicazioniApi.TipoDestinatari</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#tipo(java.lang.String)" class="member-name-link">tipo</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;valore)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>(package private) static <a href="../../api/ComunicazioniApi.TipoDestinatari.html" title="enum class in it.unina.picus.comunicazioni.api">ComunicazioniApi.TipoDestinatari</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#tipo(java.lang.String)" class="member-name-link">tipo</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;valore)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Converte il nome del tipo di destinatari.</div>
 </div>
 </div>
@@ -137,6 +145,17 @@ loadScripts(document, 'script');</script>
 <h3>normalizza</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">static</span>&nbsp;<span class="return-type"><a href="../dominio/BozzaComunicazione.html" title="class in it.unina.picus.comunicazioni.interno.dominio">BozzaComunicazione</a></span>&nbsp;<span class="element-name">normalizza</span><wbr><span class="parameters">(<a href="ComandoInvioComunicazione.html" title="class in it.unina.picus.comunicazioni.interno.applicazione">ComandoInvioComunicazione</a>&nbsp;comando)</span></div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="contenuto(java.lang.String)">
+<h3>contenuto</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">static</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">contenuto</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;valore)</span></div>
+<div class="block">Ripulisce il testo della comunicazione, per l'invio e per l'anteprima allo stesso modo: toglie le righe vuote
+iniziali e gli spazi finali, ma lascia il rientro della prima riga, che in Markdown conta (quattro spazi fanno un
+blocco di codice). Un testo vuoto diventa <code>null</code>.</div>
 </div>
 </section>
 </li>

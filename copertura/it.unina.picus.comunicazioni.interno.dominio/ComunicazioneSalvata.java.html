@@ -12,6 +12,8 @@ import it.unina.picus.comunicazioni.api.ComunicazioniApi.TipoDestinatari;
  * @param id identificativo della comunicazione
  * @param titolo oggetto, se indicato
  * @param contenuto testo della comunicazione
+ * @param formato come si legge il testo: semplice per lo storico e i promemoria, Markdown per quelle scritte con la
+ *                barra di formattazione
  * @param tipo tipo di destinatari scelto
  * @param genere comunicazione scritta dal Banco o promemoria
  * @param inviataIl istante dell'invio
@@ -24,12 +26,12 @@ import it.unina.picus.comunicazioni.api.ComunicazioniApi.TipoDestinatari;
  * @param confermate quanti destinatari hanno confermato la ricezione: solo nell'elenco delle inviate, riservato
  *                   al Banco; altrimenti {@code null}
  */
-public record ComunicazioneSalvata(UUID id, String titolo, String contenuto, TipoDestinatari tipo,
-        GenereComunicazione genere, Instant inviataIl, List&lt;InfoAllegato&gt; allegati, int destinatari,
-        Instant confermataIl, boolean confermataAllApertura, Integer confermate) {
+public record ComunicazioneSalvata(UUID id, String titolo, String contenuto, FormatoTesto formato,
+        TipoDestinatari tipo, GenereComunicazione genere, Instant inviataIl, List&lt;InfoAllegato&gt; allegati,
+        int destinatari, Instant confermataIl, boolean confermataAllApertura, Integer confermate) {
 
-<span class="fc" id="L31">    public ComunicazioneSalvata {</span>
-<span class="fc" id="L32">        allegati = List.copyOf(allegati);</span>
-<span class="fc" id="L33">    }</span>
+<span class="fc" id="L33">    public ComunicazioneSalvata {</span>
+<span class="fc" id="L34">        allegati = List.copyOf(allegati);</span>
+<span class="fc" id="L35">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

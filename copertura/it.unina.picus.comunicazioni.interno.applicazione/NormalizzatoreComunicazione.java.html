@@ -26,17 +26,48 @@ final class NormalizzatoreComunicazione {
         }
 <span class="fc" id="L27">        Set&lt;UUID&gt; gruppo = new HashSet&lt;&gt;();</span>
 <span class="fc" id="L28">        LetturaGruppo lettura = leggiGruppo(comando.gruppo(), gruppo);</span>
-<span class="fc" id="L29">        return new BozzaComunicazione(testo(comando.titolo()), testo(comando.contenuto()),</span>
+<span class="fc" id="L29">        return new BozzaComunicazione(testo(comando.titolo()), contenuto(comando.contenuto()),</span>
 <span class="fc" id="L30">                tipo(comando.destinatariTipo()), gruppo, lettura, allegati(comando.allegati()), genere(comando.genere()));</span>
+    }
+
+    /**
+     * Ripulisce il testo della comunicazione, per l'invio e per l'anteprima allo stesso modo: toglie le righe vuote
+     * iniziali e gli spazi finali, ma lascia il rientro della prima riga, che in Markdown conta (quattro spazi fanno un
+     * blocco di codice). Un testo vuoto diventa {@code null}.
+     */
+    static String contenuto(String valore) {
+<span class="fc bfc" id="L39" title="All 4 branches covered.">        if (valore == null || valore.isBlank()) {</span>
+<span class="fc" id="L40">            return null;</span>
+        }
+<span class="fc" id="L42">        String ripulito = valore.stripTrailing();</span>
+<span class="fc" id="L43">        return ripulito.substring(inizioPrimaRigaPiena(ripulito));</span>
+    }
+
+    /**
+     * Dove comincia la prima riga che contiene qualcosa oltre agli spazi. Avanza un carattere alla volta: un a capo
+     * ({@code \n}, {@code \r} o {@code \r\n}) sposta l'inizio alla riga dopo, uno spazio non lo sposta, il primo
+     * carattere visibile ferma la ricerca. Così il rientro della prima riga piena resta com'è.
+     */
+    private static int inizioPrimaRigaPiena(String testo) {
+<span class="fc" id="L52">        int inizioRiga = 0;</span>
+<span class="pc bpc" id="L53" title="1 of 2 branches missed.">        for (int i = 0; i &lt; testo.length(); i++) {</span>
+<span class="fc" id="L54">            char carattere = testo.charAt(i);</span>
+<span class="fc bfc" id="L55" title="All 4 branches covered.">            if (carattere == '\n' || carattere == '\r') {</span>
+<span class="fc" id="L56">                inizioRiga = i + 1;</span>
+<span class="fc bfc" id="L57" title="All 2 branches covered.">            } else if (!Character.isWhitespace(carattere)) {</span>
+<span class="fc" id="L58">                return inizioRiga;</span>
+            }
+        }
+<span class="nc" id="L61">        return inizioRiga;</span>
     }
 
     /** Toglie gli spazi ai bordi, lasciando com'è il testo interno; un testo vuoto diventa {@code null}. */
     static String testo(String valore) {
-<span class="fc bfc" id="L35" title="All 2 branches covered.">        if (valore == null) {</span>
-<span class="fc" id="L36">            return null;</span>
+<span class="fc bfc" id="L66" title="All 2 branches covered.">        if (valore == null) {</span>
+<span class="fc" id="L67">            return null;</span>
         }
-<span class="fc" id="L38">        String ripulito = valore.strip();</span>
-<span class="fc bfc" id="L39" title="All 2 branches covered.">        return ripulito.isEmpty() ? null : ripulito;</span>
+<span class="fc" id="L69">        String ripulito = valore.strip();</span>
+<span class="pc bpc" id="L70" title="1 of 2 branches missed.">        return ripulito.isEmpty() ? null : ripulito;</span>
     }
 
     /**
@@ -46,14 +77,14 @@ final class NormalizzatoreComunicazione {
      * @return il genere, oppure {@code null} se il nome non esiste
      */
     static GenereComunicazione genere(String valore) {
-<span class="fc" id="L49">        String nome = testo(valore);</span>
-<span class="fc bfc" id="L50" title="All 2 branches covered.">        if (nome == null) {</span>
-<span class="fc" id="L51">            return GenereComunicazione.COMUNICAZIONE;</span>
+<span class="fc" id="L80">        String nome = testo(valore);</span>
+<span class="fc bfc" id="L81" title="All 2 branches covered.">        if (nome == null) {</span>
+<span class="fc" id="L82">            return GenereComunicazione.COMUNICAZIONE;</span>
         }
         try {
-<span class="fc" id="L54">            return GenereComunicazione.valueOf(nome);</span>
-<span class="fc" id="L55">        } catch (IllegalArgumentException e) {</span>
-<span class="fc" id="L56">            return null;</span>
+<span class="fc" id="L85">            return GenereComunicazione.valueOf(nome);</span>
+<span class="fc" id="L86">        } catch (IllegalArgumentException e) {</span>
+<span class="fc" id="L87">            return null;</span>
         }
     }
 
@@ -63,14 +94,14 @@ final class NormalizzatoreComunicazione {
      * @return il tipo, oppure {@code null} se manca o non esiste
      */
     static TipoDestinatari tipo(String valore) {
-<span class="fc" id="L66">        String nome = testo(valore);</span>
-<span class="fc bfc" id="L67" title="All 2 branches covered.">        if (nome == null) {</span>
-<span class="fc" id="L68">            return null;</span>
+<span class="fc" id="L97">        String nome = testo(valore);</span>
+<span class="fc bfc" id="L98" title="All 2 branches covered.">        if (nome == null) {</span>
+<span class="fc" id="L99">            return null;</span>
         }
         try {
-<span class="fc" id="L71">            return TipoDestinatari.valueOf(nome);</span>
-<span class="fc" id="L72">        } catch (IllegalArgumentException e) {</span>
-<span class="fc" id="L73">            return null;</span>
+<span class="fc" id="L102">            return TipoDestinatari.valueOf(nome);</span>
+<span class="fc" id="L103">        } catch (IllegalArgumentException e) {</span>
+<span class="fc" id="L104">            return null;</span>
         }
     }
 
@@ -79,38 +110,38 @@ final class NormalizzatoreComunicazione {
      * le ripetizioni: oltre il limite non se ne converte nessuno.
      */
     private static LetturaGruppo leggiGruppo(List&lt;String&gt; valori, Set&lt;UUID&gt; gruppo) {
-<span class="fc bfc" id="L82" title="All 2 branches covered.">        if (valori == null) {</span>
-<span class="fc" id="L83">            return LetturaGruppo.LEGGIBILE;</span>
+<span class="fc bfc" id="L113" title="All 2 branches covered.">        if (valori == null) {</span>
+<span class="fc" id="L114">            return LetturaGruppo.LEGGIBILE;</span>
         }
-<span class="pc bpc" id="L85" title="1 of 2 branches missed.">        if (valori.size() &gt; RegolaDestinatari.MASSIMO_GRUPPO) {</span>
-<span class="nc" id="L86">            return LetturaGruppo.TROPPO_GRANDE;</span>
+<span class="pc bpc" id="L116" title="1 of 2 branches missed.">        if (valori.size() &gt; RegolaDestinatari.MASSIMO_GRUPPO) {</span>
+<span class="nc" id="L117">            return LetturaGruppo.TROPPO_GRANDE;</span>
         }
-<span class="fc bfc" id="L88" title="All 2 branches covered.">        for (String valore : valori) {</span>
+<span class="fc bfc" id="L119" title="All 2 branches covered.">        for (String valore : valori) {</span>
             try {
-<span class="fc" id="L90">                gruppo.add(UUID.fromString(valore.strip()));</span>
-<span class="nc" id="L91">            } catch (IllegalArgumentException | NullPointerException e) {</span>
-<span class="nc" id="L92">                return LetturaGruppo.ILLEGGIBILE;</span>
-<span class="fc" id="L93">            }</span>
-<span class="fc" id="L94">        }</span>
-<span class="fc" id="L95">        return LetturaGruppo.LEGGIBILE;</span>
+<span class="fc" id="L121">                gruppo.add(UUID.fromString(valore.strip()));</span>
+<span class="nc" id="L122">            } catch (IllegalArgumentException | NullPointerException e) {</span>
+<span class="nc" id="L123">                return LetturaGruppo.ILLEGGIBILE;</span>
+<span class="fc" id="L124">            }</span>
+<span class="fc" id="L125">        }</span>
+<span class="fc" id="L126">        return LetturaGruppo.LEGGIBILE;</span>
     }
 
     /** Tiene del nome del file solo l'ultima parte: un nome come {@code ../../segreto.txt} diventa {@code segreto.txt}. */
     private static List&lt;AllegatoRicevuto&gt; allegati(List&lt;AllegatoRicevuto&gt; allegati) {
-<span class="pc bpc" id="L100" title="1 of 2 branches missed.">        if (allegati == null) {</span>
-<span class="nc" id="L101">            return List.of();</span>
+<span class="pc bpc" id="L131" title="1 of 2 branches missed.">        if (allegati == null) {</span>
+<span class="nc" id="L132">            return List.of();</span>
         }
-<span class="fc" id="L103">        return allegati.stream().filter(Objects::nonNull)</span>
-<span class="fc" id="L104">                .map(allegato -&gt; allegato.conNomeFile(nomeFile(allegato.nomeFile())))</span>
-<span class="fc" id="L105">                .toList();</span>
+<span class="fc" id="L134">        return allegati.stream().filter(Objects::nonNull)</span>
+<span class="fc" id="L135">                .map(allegato -&gt; allegato.conNomeFile(nomeFile(allegato.nomeFile())))</span>
+<span class="fc" id="L136">                .toList();</span>
     }
 
     private static String nomeFile(String nome) {
-<span class="pc bpc" id="L109" title="1 of 2 branches missed.">        if (nome == null) {</span>
-<span class="nc" id="L110">            return null;</span>
+<span class="pc bpc" id="L140" title="1 of 2 branches missed.">        if (nome == null) {</span>
+<span class="nc" id="L141">            return null;</span>
         }
-<span class="fc" id="L112">        int separatore = Math.max(nome.lastIndexOf('/'), nome.lastIndexOf('\\'));</span>
-<span class="fc" id="L113">        return testo(nome.substring(separatore + 1));</span>
+<span class="fc" id="L143">        int separatore = Math.max(nome.lastIndexOf('/'), nome.lastIndexOf('\\'));</span>
+<span class="fc" id="L144">        return testo(nome.substring(separatore + 1));</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

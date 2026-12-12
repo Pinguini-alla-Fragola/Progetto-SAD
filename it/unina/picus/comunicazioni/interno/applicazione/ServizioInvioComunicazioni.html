@@ -67,6 +67,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
 <li><a href="#invia(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.comunicazioni.interno.applicazione.ComandoInvioComunicazione)" tabindex="0">invia(IdentitaAutenticata, ComandoInvioComunicazione)</a></li>
+<li><a href="#anteprima(it.unina.picus.utenze.api.IdentitaAutenticata,java.lang.String)" tabindex="0">anteprima(IdentitaAutenticata, String)</a></li>
 <li><a href="#selezionabili(it.unina.picus.utenze.api.IdentitaAutenticata,java.lang.String)" tabindex="0">selezionabili(IdentitaAutenticata, String)</a></li>
 </ol>
 </li>
@@ -130,16 +131,23 @@ database serve solo per cercare i destinatari e registrare la comunicazione.</di
 <div class="table-header col-first">Modifier and Type</div>
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="ComunicazioneInviata.html" title="class in it.unina.picus.comunicazioni.interno.applicazione">ComunicazioneInviata</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#invia(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.comunicazioni.interno.applicazione.ComandoInvioComunicazione)" class="member-name-link">invia</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
- <a href="ComandoInvioComunicazione.html" title="class in it.unina.picus.comunicazioni.interno.applicazione">ComandoInvioComunicazione</a>&nbsp;comando)</code></div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../dominio/TestoComunicazione.Resa.html" title="class in it.unina.picus.comunicazioni.interno.dominio">TestoComunicazione.Resa</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#anteprima(it.unina.picus.utenze.api.IdentitaAutenticata,java.lang.String)" class="member-name-link">anteprima</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;contenuto)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Rende il testo di una comunicazione come lo leggeranno i destinatari, senza salvare niente: lo ripulisce e lo
+controlla come l'invio, così l'anteprima e la comunicazione inviata coincidono.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="ComunicazioneInviata.html" title="class in it.unina.picus.comunicazioni.interno.applicazione">ComunicazioneInviata</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#invia(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.comunicazioni.interno.applicazione.ComandoInvioComunicazione)" class="member-name-link">invia</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+ <a href="ComandoInvioComunicazione.html" title="class in it.unina.picus.comunicazioni.interno.applicazione">ComandoInvioComunicazione</a>&nbsp;comando)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Controlla la comunicazione, individua gli account destinatari e la registra insieme a loro e agli allegati.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="AccountSelezionabile.html" title="class in it.unina.picus.comunicazioni.interno.applicazione">AccountSelezionabile</a>&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#selezionabili(it.unina.picus.utenze.api.IdentitaAutenticata,java.lang.String)" class="member-name-link">selezionabili</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="AccountSelezionabile.html" title="class in it.unina.picus.comunicazioni.interno.applicazione">AccountSelezionabile</a>&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#selezionabili(it.unina.picus.utenze.api.IdentitaAutenticata,java.lang.String)" class="member-name-link">selezionabili</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;destinatariTipo)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Elenca gli account attivi tra cui il Banco può scegliere il gruppo, con ruolo e comune: senza tipo OPT e
 operatori insieme, altrimenti quelli del tipo di destinatari.</div>
 </div>
@@ -200,6 +208,27 @@ operatori insieme, altrimenti quelli del tipo di destinatari.</div>
 <dd><code>comando</code> - i campi compilati dal Banco</dd>
 <dt>Returns:</dt>
 <dd>l'esito dell'invio</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="anteprima(it.unina.picus.utenze.api.IdentitaAutenticata,java.lang.String)">
+<h3>anteprima</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="../dominio/TestoComunicazione.Resa.html" title="class in it.unina.picus.comunicazioni.interno.dominio">TestoComunicazione.Resa</a></span>&nbsp;<span class="element-name">anteprima</span><wbr><span class="parameters">(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;contenuto)</span></div>
+<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="InvioComunicazioni.html#anteprima(it.unina.picus.utenze.api.IdentitaAutenticata,java.lang.String)">InvioComunicazioni</a></code></span></div>
+<div class="block">Rende il testo di una comunicazione come lo leggeranno i destinatari, senza salvare niente: lo ripulisce e lo
+controlla come l'invio, così l'anteprima e la comunicazione inviata coincidono.</div>
+<dl class="notes">
+<dt>Specified by:</dt>
+<dd><code><a href="InvioComunicazioni.html#anteprima(it.unina.picus.utenze.api.IdentitaAutenticata,java.lang.String)">anteprima</a></code>&nbsp;in interface&nbsp;<code><a href="InvioComunicazioni.html" title="interface in it.unina.picus.comunicazioni.interno.applicazione">InvioComunicazioni</a></code></dd>
+<dt>Parameters:</dt>
+<dd><code>attore</code> - l'utente che fa la richiesta, ricavato dal server dalla sessione</dd>
+<dd><code>contenuto</code> - il testo scritto nel modulo</dd>
+<dt>Returns:</dt>
+<dd>l'HTML del testo e i collegamenti che resteranno testo</dd>
 </dl>
 </div>
 </section>

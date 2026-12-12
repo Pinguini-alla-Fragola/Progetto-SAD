@@ -29,14 +29,15 @@ import it.unina.picus.comunicazioni.interno.dominio.AllegatoRicevuto;
 import it.unina.picus.comunicazioni.interno.dominio.CampoComunicazione;
 import it.unina.picus.comunicazioni.interno.dominio.RegolaAllegati;
 import it.unina.picus.comunicazioni.interno.dominio.RegolaDestinatari;
+import it.unina.picus.comunicazioni.interno.dominio.TestoComunicazione;
 import it.unina.picus.shared.FormatoJson;
 import it.unina.picus.shared.JsonRigoroso;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.RuoloUtente;
 
 /**
- * Riceve l'invio delle comunicazioni del Banco, l'elenco degli account da scegliere per un gruppo e la richiesta
- * del contatore da confermare. I nomi dei campi sono quelli del modulo della pagina del Banco. La lettura delle
+ * Riceve l'invio delle comunicazioni del Banco, l'anteprima del testo, l'elenco degli account da scegliere per un
+ * gruppo e la richiesta del contatore da confermare. I nomi dei campi sono quelli del modulo della pagina del Banco. La lettura delle
  * comunicazioni è in {@link ConsultazioneComunicazioniController}.
  */
 @RestController
@@ -55,7 +56,7 @@ public class ComunicazioniController {
      * @param genere {@code COMUNICAZIONE} o {@code PROMEMORIA}; se manca è una comunicazione
      */
     @JsonRigoroso(campo = &quot;comunicazione&quot;, messaggio = &quot;Sono ammessi solo i campi del modulo&quot;)
-<span class="fc" id="L58">    public record NuovaComunicazioneJson(</span>
+<span class="fc" id="L59">    public record NuovaComunicazioneJson(</span>
             @FormatoJson(NuovaComunicazioneJson.TESTO) String titolo,
             @FormatoJson(NuovaComunicazioneJson.TESTO) String contenuto,
             @FormatoJson(NuovaComunicazioneJson.TESTO) String destinatariTipo,
@@ -65,7 +66,7 @@ public class ComunicazioniController {
         static final String TESTO = &quot;Il campo deve contenere un testo&quot;;
 
         ComandoInvioComunicazione comando() {
-<span class="fc" id="L68">            return new ComandoInvioComunicazione(titolo, contenuto, destinatariTipo, gruppo, List.of(), genere);</span>
+<span class="fc" id="L69">            return new ComandoInvioComunicazione(titolo, contenuto, destinatariTipo, gruppo, List.of(), genere);</span>
         }
     }
 
@@ -78,12 +79,12 @@ public class ComunicazioniController {
      * @param destinatariTipo tipo di destinatari scelto
      * @param destinatari numero di account che l'hanno ricevuta
      */
-<span class="fc" id="L81">    public record ComunicazioneInviataJson(UUID id, String titolo, Instant inviataIl, String destinatariTipo,</span>
+<span class="fc" id="L82">    public record ComunicazioneInviataJson(UUID id, String titolo, Instant inviataIl, String destinatariTipo,</span>
             int destinatari) {
 
         static ComunicazioneInviataJson da(ComunicazioneInviata inviata) {
-<span class="fc" id="L85">            return new ComunicazioneInviataJson(inviata.id(), inviata.titolo(), inviata.inviataIl(),</span>
-<span class="fc" id="L86">                    inviata.tipo().name(), inviata.destinatari());</span>
+<span class="fc" id="L86">            return new ComunicazioneInviataJson(inviata.id(), inviata.titolo(), inviata.inviataIl(),</span>
+<span class="fc" id="L87">                    inviata.tipo().name(), inviata.destinatari());</span>
         }
     }
 
@@ -95,19 +96,36 @@ public class ComunicazioniController {
      * @param tipo {@code OPT} o {@code OPERATORE}
      * @param comune comune della sede o del territorio, {@code null} se non è noto
      */
-<span class="fc" id="L98">    public record AccountJson(UUID id, String nome, RuoloUtente tipo, String comune) {</span>
+<span class="fc" id="L99">    public record AccountJson(UUID id, String nome, RuoloUtente tipo, String comune) {</span>
 
         static AccountJson da(AccountSelezionabile account) {
-<span class="fc" id="L101">            return new AccountJson(account.id(), account.nome(), account.tipo(), account.comune());</span>
+<span class="fc" id="L102">            return new AccountJson(account.id(), account.nome(), account.tipo(), account.comune());</span>
         }
     }
+
+    /**
+     * Testo del modulo da vedere in anteprima, prima dell'invio.
+     *
+     * @param contenuto testo scritto nel modulo, in Markdown
+     */
+    @JsonRigoroso(campo = CampoComunicazione.CONTENUTO, messaggio = &quot;Sono ammessi solo i campi del modulo&quot;)
+<span class="fc" id="L112">    public record AnteprimaJson(@FormatoJson(NuovaComunicazioneJson.TESTO) String contenuto) {}</span>
+
+    /**
+     * Il testo come lo leggeranno i destinatari.
+     *
+     * @param html HTML reso sicuro dal server, lo stesso della pagina della comunicazione; vuoto se il testo manca
+     * @param collegamentiNonValidi testo dei collegamenti senza un indirizzo {@code http}, {@code https} o
+     *         {@code mailto}: i destinatari li leggeranno come testo semplice
+     */
+<span class="fc" id="L121">    public record TestoFormattatoJson(String html, List&lt;String&gt; collegamentiNonValidi) {}</span>
 
     /**
      * Numero di comunicazioni ricevute che aspettano la conferma.
      *
      * @param daConfermare quante sono
      */
-<span class="fc" id="L110">    public record DaConfermareJson(long daConfermare) {}</span>
+<span class="fc" id="L128">    public record DaConfermareJson(long daConfermare) {}</span>
 
     /** Nome della parte JSON che porta i campi del modulo nell'invio con allegati. */
     static final String PARTE_DATI = &quot;dati&quot;;
@@ -115,17 +133,17 @@ public class ComunicazioniController {
     private final InvioComunicazioni invio;
     private final NotificheComunicazioni notifiche;
 
-<span class="fc" id="L118">    public ComunicazioniController(InvioComunicazioni invio, NotificheComunicazioni notifiche) {</span>
-<span class="fc" id="L119">        this.invio = invio;</span>
-<span class="fc" id="L120">        this.notifiche = notifiche;</span>
-<span class="fc" id="L121">    }</span>
+<span class="fc" id="L136">    public ComunicazioniController(InvioComunicazioni invio, NotificheComunicazioni notifiche) {</span>
+<span class="fc" id="L137">        this.invio = invio;</span>
+<span class="fc" id="L138">        this.notifiche = notifiche;</span>
+<span class="fc" id="L139">    }</span>
 
     /** Invio in JSON, senza allegati. Risponde {@code 201}. */
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity&lt;ComunicazioneInviataJson&gt; invia(IdentitaAutenticata attore,
             @RequestBody NuovaComunicazioneJson corpo) {
-<span class="fc" id="L127">        ComunicazioneInviata inviata = invio.invia(attore, corpo.comando());</span>
-<span class="fc" id="L128">        return ResponseEntity.status(HttpStatus.CREATED).body(ComunicazioneInviataJson.da(inviata));</span>
+<span class="fc" id="L145">        ComunicazioneInviata inviata = invio.invia(attore, corpo.comando());</span>
+<span class="fc" id="L146">        return ResponseEntity.status(HttpStatus.CREATED).body(ComunicazioneInviataJson.da(inviata));</span>
     }
 
     /**
@@ -138,44 +156,54 @@ public class ComunicazioniController {
     public ResponseEntity&lt;ComunicazioneInviataJson&gt; inviaConAllegati(IdentitaAutenticata attore,
             @RequestPart(PARTE_DATI) NuovaComunicazioneJson dati,
             @RequestPart(name = CampoComunicazione.ALLEGATI, required = false) List&lt;MultipartFile&gt; files) {
-<span class="fc" id="L141">        ComandoInvioComunicazione comando = dati.comando().conAllegati(allegati(files));</span>
-<span class="fc" id="L142">        ComunicazioneInviata inviata = invio.invia(attore, comando);</span>
-<span class="fc" id="L143">        return ResponseEntity.status(HttpStatus.CREATED).body(ComunicazioneInviataJson.da(inviata));</span>
+<span class="fc" id="L159">        ComandoInvioComunicazione comando = dati.comando().conAllegati(allegati(files));</span>
+<span class="fc" id="L160">        ComunicazioneInviata inviata = invio.invia(attore, comando);</span>
+<span class="fc" id="L161">        return ResponseEntity.status(HttpStatus.CREATED).body(ComunicazioneInviataJson.da(inviata));</span>
+    }
+
+    /**
+     * Anteprima del testo per la scheda «Anteprima» del modulo: lo stesso HTML della pagina della comunicazione, senza
+     * salvare nulla. Il testo è ripulito e controllato come all'invio, e un errore del testo è lo stesso dell'invio.
+     */
+    @PostMapping(value = &quot;/anteprima&quot;, consumes = MediaType.APPLICATION_JSON_VALUE)
+    public TestoFormattatoJson anteprima(IdentitaAutenticata attore, @RequestBody AnteprimaJson corpo) {
+<span class="fc" id="L170">        TestoComunicazione.Resa resa = invio.anteprima(attore, corpo.contenuto());</span>
+<span class="fc" id="L171">        return new TestoFormattatoJson(resa.html(), resa.collegamentiNonValidi());</span>
     }
 
     /** Senza {@code tipo}, OPT e operatori attivi in un solo elenco: ricerca e filtri li applica la pagina. */
     @GetMapping(&quot;/destinatari&quot;)
     public List&lt;AccountJson&gt; selezionabili(IdentitaAutenticata attore,
             @RequestParam(required = false) String tipo) {
-<span class="fc" id="L150">        return invio.selezionabili(attore, tipo).stream().map(AccountJson::da).toList();</span>
+<span class="fc" id="L178">        return invio.selezionabili(attore, tipo).stream().map(AccountJson::da).toList();</span>
     }
 
     @GetMapping(&quot;/da-confermare&quot;)
     public DaConfermareJson daConfermare(IdentitaAutenticata attore) {
-<span class="fc" id="L155">        return new DaConfermareJson(notifiche.daConfermare(attore));</span>
+<span class="fc" id="L183">        return new DaConfermareJson(notifiche.daConfermare(attore));</span>
     }
 
     /** Converte i file ricevuti; un campo file lasciato vuoto dal browser non conta come allegato. */
     private static List&lt;AllegatoRicevuto&gt; allegati(List&lt;MultipartFile&gt; files) {
-<span class="fc bfc" id="L160" title="All 2 branches covered.">        if (files == null) {</span>
-<span class="fc" id="L161">            return List.of();</span>
+<span class="fc bfc" id="L188" title="All 2 branches covered.">        if (files == null) {</span>
+<span class="fc" id="L189">            return List.of();</span>
         }
-<span class="fc" id="L163">        List&lt;MultipartFile&gt; scelti = files.stream()</span>
-<span class="pc bpc" id="L164" title="1 of 4 branches missed.">                .filter(file -&gt; !(file.isEmpty() &amp;&amp; (file.getOriginalFilename() == null</span>
-<span class="pc bpc" id="L165" title="1 of 2 branches missed.">                        || file.getOriginalFilename().isEmpty())))</span>
-<span class="fc" id="L166">                .toList();</span>
-<span class="fc bfc" id="L167" title="All 2 branches covered.">        if (scelti.size() &gt; RegolaAllegati.MASSIMO_ALLEGATI) {</span>
-<span class="fc" id="L168">            throw new DatiComunicazioneNonValidiException(</span>
-<span class="fc" id="L169">                    Map.of(CampoComunicazione.ALLEGATI, RegolaAllegati.MESSAGGIO_TROPPI_ALLEGATI));</span>
+<span class="fc" id="L191">        List&lt;MultipartFile&gt; scelti = files.stream()</span>
+<span class="pc bpc" id="L192" title="1 of 4 branches missed.">                .filter(file -&gt; !(file.isEmpty() &amp;&amp; (file.getOriginalFilename() == null</span>
+<span class="pc bpc" id="L193" title="1 of 2 branches missed.">                        || file.getOriginalFilename().isEmpty())))</span>
+<span class="fc" id="L194">                .toList();</span>
+<span class="fc bfc" id="L195" title="All 2 branches covered.">        if (scelti.size() &gt; RegolaAllegati.MASSIMO_ALLEGATI) {</span>
+<span class="fc" id="L196">            throw new DatiComunicazioneNonValidiException(</span>
+<span class="fc" id="L197">                    Map.of(CampoComunicazione.ALLEGATI, RegolaAllegati.MESSAGGIO_TROPPI_ALLEGATI));</span>
         }
-<span class="fc" id="L171">        return scelti.stream().map(ComunicazioniController::allegato).toList();</span>
+<span class="fc" id="L199">        return scelti.stream().map(ComunicazioniController::allegato).toList();</span>
     }
 
     private static AllegatoRicevuto allegato(MultipartFile file) {
         try {
-<span class="fc" id="L176">            return new AllegatoRicevuto(file.getOriginalFilename(), file.getBytes());</span>
-<span class="nc" id="L177">        } catch (IOException e) {</span>
-<span class="nc" id="L178">            throw new UncheckedIOException(e);</span>
+<span class="fc" id="L204">            return new AllegatoRicevuto(file.getOriginalFilename(), file.getBytes());</span>
+<span class="nc" id="L205">        } catch (IOException e) {</span>
+<span class="nc" id="L206">            throw new UncheckedIOException(e);</span>
         }
     }
 }

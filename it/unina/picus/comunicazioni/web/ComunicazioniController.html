@@ -75,6 +75,7 @@ loadScripts(document, 'script');</script>
 <ol class="toc-list">
 <li><a href="#invia(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.comunicazioni.web.ComunicazioniController.NuovaComunicazioneJson)" tabindex="0">invia(IdentitaAutenticata, ComunicazioniController.NuovaComunicazioneJson)</a></li>
 <li><a href="#inviaConAllegati(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.comunicazioni.web.ComunicazioniController.NuovaComunicazioneJson,java.util.List)" tabindex="0">inviaConAllegati(IdentitaAutenticata, ComunicazioniController.NuovaComunicazioneJson, List)</a></li>
+<li><a href="#anteprima(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.comunicazioni.web.ComunicazioniController.AnteprimaJson)" tabindex="0">anteprima(IdentitaAutenticata, ComunicazioniController.AnteprimaJson)</a></li>
 <li><a href="#selezionabili(it.unina.picus.utenze.api.IdentitaAutenticata,java.lang.String)" tabindex="0">selezionabili(IdentitaAutenticata, String)</a></li>
 <li><a href="#daConfermare(it.unina.picus.utenze.api.IdentitaAutenticata)" tabindex="0">daConfermare(IdentitaAutenticata)</a></li>
 </ol>
@@ -97,8 +98,8 @@ loadScripts(document, 'script');</script>
                 produces="application/json")
 </span><span class="modifiers">public class </span><span class="element-name type-name-label">ComunicazioniController</span>
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a></span></div>
-<div class="block">Riceve l'invio delle comunicazioni del Banco, l'elenco degli account da scegliere per un gruppo e la richiesta
-del contatore da confermare. I nomi dei campi sono quelli del modulo della pagina del Banco. La lettura delle
+<div class="block">Riceve l'invio delle comunicazioni del Banco, l'anteprima del testo, l'elenco degli account da scegliere per un
+gruppo e la richiesta del contatore da confermare. I nomi dei campi sono quelli del modulo della pagina del Banco. La lettura delle
 comunicazioni è in <a href="ConsultazioneComunicazioniController.html" title="class in it.unina.picus.comunicazioni.web"><code>ConsultazioneComunicazioniController</code></a>.</div>
 </div>
 </section>
@@ -119,19 +120,29 @@ comunicazioni è in <a href="ConsultazioneComunicazioniController.html" title="c
 <div class="block">Account che il Banco può scegliere per un gruppo.</div>
 </div>
 <div class="col-first odd-row-color"><code>static final record&nbsp;</code></div>
-<div class="col-second odd-row-color"><code><a href="ComunicazioniController.ComunicazioneInviataJson.html" class="type-name-link" title="class in it.unina.picus.comunicazioni.web">ComunicazioniController.ComunicazioneInviataJson</a></code></div>
+<div class="col-second odd-row-color"><code><a href="ComunicazioniController.AnteprimaJson.html" class="type-name-link" title="class in it.unina.picus.comunicazioni.web">ComunicazioniController.AnteprimaJson</a></code></div>
 <div class="col-last odd-row-color">
-<div class="block">Ciò che il browser riceve dopo l'invio.</div>
+<div class="block">Testo del modulo da vedere in anteprima, prima dell'invio.</div>
 </div>
 <div class="col-first even-row-color"><code>static final record&nbsp;</code></div>
-<div class="col-second even-row-color"><code><a href="ComunicazioniController.DaConfermareJson.html" class="type-name-link" title="class in it.unina.picus.comunicazioni.web">ComunicazioniController.DaConfermareJson</a></code></div>
+<div class="col-second even-row-color"><code><a href="ComunicazioniController.ComunicazioneInviataJson.html" class="type-name-link" title="class in it.unina.picus.comunicazioni.web">ComunicazioniController.ComunicazioneInviataJson</a></code></div>
 <div class="col-last even-row-color">
-<div class="block">Numero di comunicazioni ricevute che aspettano la conferma.</div>
+<div class="block">Ciò che il browser riceve dopo l'invio.</div>
 </div>
 <div class="col-first odd-row-color"><code>static final record&nbsp;</code></div>
-<div class="col-second odd-row-color"><code><a href="ComunicazioniController.NuovaComunicazioneJson.html" class="type-name-link" title="class in it.unina.picus.comunicazioni.web">ComunicazioniController.NuovaComunicazioneJson</a></code></div>
+<div class="col-second odd-row-color"><code><a href="ComunicazioniController.DaConfermareJson.html" class="type-name-link" title="class in it.unina.picus.comunicazioni.web">ComunicazioniController.DaConfermareJson</a></code></div>
 <div class="col-last odd-row-color">
+<div class="block">Numero di comunicazioni ricevute che aspettano la conferma.</div>
+</div>
+<div class="col-first even-row-color"><code>static final record&nbsp;</code></div>
+<div class="col-second even-row-color"><code><a href="ComunicazioniController.NuovaComunicazioneJson.html" class="type-name-link" title="class in it.unina.picus.comunicazioni.web">ComunicazioniController.NuovaComunicazioneJson</a></code></div>
+<div class="col-last even-row-color">
 <div class="block">Campi del modulo di invio così come li manda il browser in JSON, senza allegati.</div>
+</div>
+<div class="col-first odd-row-color"><code>static final record&nbsp;</code></div>
+<div class="col-second odd-row-color"><code><a href="ComunicazioniController.TestoFormattatoJson.html" class="type-name-link" title="class in it.unina.picus.comunicazioni.web">ComunicazioniController.TestoFormattatoJson</a></code></div>
+<div class="col-last odd-row-color">
+<div class="block">Il testo come lo leggeranno i destinatari.</div>
 </div>
 </div>
 </section>
@@ -178,26 +189,33 @@ comunicazioni è in <a href="ConsultazioneComunicazioniController.html" title="c
 <div class="table-header col-first">Modifier and Type</div>
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="ComunicazioniController.DaConfermareJson.html" title="class in it.unina.picus.comunicazioni.web">ComunicazioniController.DaConfermareJson</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#daConfermare(it.unina.picus.utenze.api.IdentitaAutenticata)" class="member-name-link">daConfermare</a><wbr>(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>org.springframework.http.ResponseEntity<wbr>&lt;<a href="ComunicazioniController.ComunicazioneInviataJson.html" title="class in it.unina.picus.comunicazioni.web">ComunicazioniController.ComunicazioneInviataJson</a>&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#invia(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.comunicazioni.web.ComunicazioniController.NuovaComunicazioneJson)" class="member-name-link">invia</a><wbr>(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="ComunicazioniController.TestoFormattatoJson.html" title="class in it.unina.picus.comunicazioni.web">ComunicazioniController.TestoFormattatoJson</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#anteprima(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.comunicazioni.web.ComunicazioniController.AnteprimaJson)" class="member-name-link">anteprima</a><wbr>(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+ <a href="ComunicazioniController.AnteprimaJson.html" title="class in it.unina.picus.comunicazioni.web">ComunicazioniController.AnteprimaJson</a>&nbsp;corpo)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Anteprima del testo per la scheda «Anteprima» del modulo: lo stesso HTML della pagina della comunicazione, senza
+salvare nulla.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="ComunicazioniController.DaConfermareJson.html" title="class in it.unina.picus.comunicazioni.web">ComunicazioniController.DaConfermareJson</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#daConfermare(it.unina.picus.utenze.api.IdentitaAutenticata)" class="member-name-link">daConfermare</a><wbr>(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>org.springframework.http.ResponseEntity<wbr>&lt;<a href="ComunicazioniController.ComunicazioneInviataJson.html" title="class in it.unina.picus.comunicazioni.web">ComunicazioniController.ComunicazioneInviataJson</a>&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#invia(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.comunicazioni.web.ComunicazioniController.NuovaComunicazioneJson)" class="member-name-link">invia</a><wbr>(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  <a href="ComunicazioniController.NuovaComunicazioneJson.html" title="class in it.unina.picus.comunicazioni.web">ComunicazioniController.NuovaComunicazioneJson</a>&nbsp;corpo)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Invio in JSON, senza allegati.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>org.springframework.http.ResponseEntity<wbr>&lt;<a href="ComunicazioniController.ComunicazioneInviataJson.html" title="class in it.unina.picus.comunicazioni.web">ComunicazioniController.ComunicazioneInviataJson</a>&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#inviaConAllegati(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.comunicazioni.web.ComunicazioniController.NuovaComunicazioneJson,java.util.List)" class="member-name-link">inviaConAllegati</a><wbr>(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>org.springframework.http.ResponseEntity<wbr>&lt;<a href="ComunicazioniController.ComunicazioneInviataJson.html" title="class in it.unina.picus.comunicazioni.web">ComunicazioniController.ComunicazioneInviataJson</a>&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#inviaConAllegati(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.comunicazioni.web.ComunicazioniController.NuovaComunicazioneJson,java.util.List)" class="member-name-link">inviaConAllegati</a><wbr>(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  <a href="ComunicazioniController.NuovaComunicazioneJson.html" title="class in it.unina.picus.comunicazioni.web">ComunicazioniController.NuovaComunicazioneJson</a>&nbsp;dati,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;org.springframework.web.multipart.MultipartFile&gt;&nbsp;files)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Invio dal modulo della pagina, con eventuali allegati.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="ComunicazioniController.AccountJson.html" title="class in it.unina.picus.comunicazioni.web">ComunicazioniController.AccountJson</a>&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#selezionabili(it.unina.picus.utenze.api.IdentitaAutenticata,java.lang.String)" class="member-name-link">selezionabili</a><wbr>(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="ComunicazioniController.AccountJson.html" title="class in it.unina.picus.comunicazioni.web">ComunicazioniController.AccountJson</a>&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#selezionabili(it.unina.picus.utenze.api.IdentitaAutenticata,java.lang.String)" class="member-name-link">selezionabili</a><wbr>(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;tipo)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Senza <code>tipo</code>, OPT e operatori attivi in un solo elenco: ricerca e filtri li applica la pagina.</div>
 </div>
 </div>
@@ -285,6 +303,20 @@ comunicazioni è in <a href="ConsultazioneComunicazioniController.html" title="c
 <code>dati</code>, con la stessa forma e gli stessi controlli dell'invio senza allegati: così anche un gruppo di
 <a href="../interno/dominio/RegolaDestinatari.html#MASSIMO_GRUPPO">1000</a> account occupa una sola parte della richiesta, e le parti restano al
 massimo una più i file. Il numero di file si controlla prima di leggerne il contenuto. Risponde <code>201</code>.</div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="anteprima(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.comunicazioni.web.ComunicazioniController.AnteprimaJson)">
+<h3>anteprima</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@PostMapping(value="/anteprima",
+             consumes="application/json")
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="ComunicazioniController.TestoFormattatoJson.html" title="class in it.unina.picus.comunicazioni.web">ComunicazioniController.TestoFormattatoJson</a></span>&nbsp;<span class="element-name">anteprima</span><wbr><span class="parameters">(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+ @RequestBody
+ <a href="ComunicazioniController.AnteprimaJson.html" title="class in it.unina.picus.comunicazioni.web">ComunicazioniController.AnteprimaJson</a>&nbsp;corpo)</span></div>
+<div class="block">Anteprima del testo per la scheda «Anteprima» del modulo: lo stesso HTML della pagina della comunicazione, senza
+salvare nulla. Il testo è ripulito e controllato come all'invio, e un errore del testo è lo stesso dell'invio.</div>
 </div>
 </section>
 </li>

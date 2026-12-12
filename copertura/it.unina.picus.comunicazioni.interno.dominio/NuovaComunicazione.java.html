@@ -38,5 +38,10 @@ public record NuovaComunicazione(UUID id, UUID mittenteId, String titolo, String
         }
 <span class="fc" id="L39">        allegati = List.copyOf(allegati);</span>
 <span class="fc" id="L40">    }</span>
+
+    /** {@return come si leggerà il testo, deciso dal genere al momento dell'invio} */
+    public FormatoTesto formato() {
+<span class="fc" id="L44">        return genere.formatoTesto();</span>
+    }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

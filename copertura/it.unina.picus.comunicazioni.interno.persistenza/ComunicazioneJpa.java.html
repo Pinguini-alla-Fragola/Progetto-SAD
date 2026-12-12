@@ -4,6 +4,7 @@ import java.time.Instant;
 import java.util.UUID;
 
 import it.unina.picus.comunicazioni.api.ComunicazioniApi.TipoDestinatari;
+import it.unina.picus.comunicazioni.interno.dominio.FormatoTesto;
 import it.unina.picus.comunicazioni.interno.dominio.GenereComunicazione;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -28,25 +29,30 @@ class ComunicazioneJpa {
     @Enumerated(EnumType.STRING)
     private GenereComunicazione genere;
 
-<span class="fc" id="L31">    protected ComunicazioneJpa() {</span>
-<span class="fc" id="L32">    }</span>
+    @Enumerated(EnumType.STRING)
+    private FormatoTesto formatoTesto;
+
+<span class="fc" id="L35">    protected ComunicazioneJpa() {</span>
+<span class="fc" id="L36">    }</span>
 
     public ComunicazioneJpa(UUID id, UUID mittenteId, String titolo, String testo, TipoDestinatari tipoDestinatari,
-<span class="fc" id="L35">            Instant inviataIl, GenereComunicazione genere) {</span>
-<span class="fc" id="L36">        this.id = id;</span>
-<span class="fc" id="L37">        this.mittenteId = mittenteId;</span>
-<span class="fc" id="L38">        this.titolo = titolo;</span>
-<span class="fc" id="L39">        this.testo = testo;</span>
-<span class="fc" id="L40">        this.tipoDestinatari = tipoDestinatari;</span>
-<span class="fc" id="L41">        this.inviataIl = inviataIl;</span>
-<span class="fc" id="L42">        this.genere = genere;</span>
-<span class="fc" id="L43">    }</span>
+<span class="fc" id="L39">            Instant inviataIl, GenereComunicazione genere, FormatoTesto formatoTesto) {</span>
+<span class="fc" id="L40">        this.id = id;</span>
+<span class="fc" id="L41">        this.mittenteId = mittenteId;</span>
+<span class="fc" id="L42">        this.titolo = titolo;</span>
+<span class="fc" id="L43">        this.testo = testo;</span>
+<span class="fc" id="L44">        this.tipoDestinatari = tipoDestinatari;</span>
+<span class="fc" id="L45">        this.inviataIl = inviataIl;</span>
+<span class="fc" id="L46">        this.genere = genere;</span>
+<span class="fc" id="L47">        this.formatoTesto = formatoTesto;</span>
+<span class="fc" id="L48">    }</span>
 
-<span class="fc" id="L45">    public UUID getId() { return id; }</span>
-<span class="fc" id="L46">    public String getTitolo() { return titolo; }</span>
-<span class="fc" id="L47">    public String getTesto() { return testo; }</span>
-<span class="fc" id="L48">    public TipoDestinatari getTipoDestinatari() { return tipoDestinatari; }</span>
-<span class="fc" id="L49">    public Instant getInviataIl() { return inviataIl; }</span>
-<span class="fc" id="L50">    public GenereComunicazione getGenere() { return genere; }</span>
+<span class="fc" id="L50">    public UUID getId() { return id; }</span>
+<span class="fc" id="L51">    public String getTitolo() { return titolo; }</span>
+<span class="fc" id="L52">    public String getTesto() { return testo; }</span>
+<span class="fc" id="L53">    public TipoDestinatari getTipoDestinatari() { return tipoDestinatari; }</span>
+<span class="fc" id="L54">    public Instant getInviataIl() { return inviataIl; }</span>
+<span class="fc" id="L55">    public GenereComunicazione getGenere() { return genere; }</span>
+<span class="fc" id="L56">    public FormatoTesto getFormatoTesto() { return formatoTesto; }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

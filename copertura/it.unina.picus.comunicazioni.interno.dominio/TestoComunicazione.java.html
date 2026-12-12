@@ -1,0 +1,454 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>TestoComunicazione.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.comunicazioni.interno.dominio</a> &gt; <span class="el_source">TestoComunicazione.java</span></div><h1>TestoComunicazione.java</h1><pre class="source lang-java linenums">package it.unina.picus.comunicazioni.interno.dominio;
+
+import java.net.IDN;
+import java.net.Inet4Address;
+import java.net.Inet6Address;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
+
+import org.commonmark.Extension;
+import org.commonmark.ext.autolink.AutolinkExtension;
+import org.commonmark.ext.task.list.items.TaskListItemsExtension;
+import org.commonmark.node.AbstractVisitor;
+import org.commonmark.node.Block;
+import org.commonmark.node.Code;
+import org.commonmark.node.FencedCodeBlock;
+import org.commonmark.node.HardLineBreak;
+import org.commonmark.node.Heading;
+import org.commonmark.node.HtmlBlock;
+import org.commonmark.node.HtmlInline;
+import org.commonmark.node.Image;
+import org.commonmark.node.IndentedCodeBlock;
+import org.commonmark.node.Link;
+import org.commonmark.node.LinkReferenceDefinition;
+import org.commonmark.node.Node;
+import org.commonmark.node.Paragraph;
+import org.commonmark.node.SoftLineBreak;
+import org.commonmark.node.SourceSpan;
+import org.commonmark.node.Text;
+import org.commonmark.parser.IncludeSourceSpans;
+import org.commonmark.parser.Parser;
+import org.commonmark.renderer.html.HtmlRenderer;
+import org.commonmark.renderer.html.UrlSanitizer;
+
+/**
+ * Testo delle comunicazioni, come lo leggono Banco e destinatari. Il {@link FormatoTesto formato} registrato all'invio
+ * dice come leggerlo, senza dedurlo dal testo.
+ *
+ * &lt;p&gt;Il testo semplice (le comunicazioni scritte prima della barra e i promemoria) si legge come allora: paragrafi
+ * separati dalle righe vuote, a capo e segni come «1.» o «[…]:» così come sono scritti.
+ *
+ * &lt;p&gt;Il Markdown della barra di formattazione diventa HTML prodotto qui, mai quello scritto nel testo: tag e blocchi
+ * HTML restano testo, un'immagine diventa un collegamento e restano solo i collegamenti {@code http}, {@code https} e
+ * {@code mailto}, che si aprono in un'altra scheda. I titoli scendono di un livello, sotto l'oggetto della pagina. Un
+ * a capo singolo resta un a capo. Niente sparisce in silenzio: una definizione di riferimento come
+ * «[Turno]: 15:00» resta testo e un collegamento senza testo mostra il suo indirizzo.
+ */
+public final class TestoComunicazione {
+
+    /** Profondità massima di citazioni ed elenchi annidati: oltre, i segni restano testo e la pagina non si allunga. */
+    private static final int MASSIMO_BLOCCHI_APERTI = 24;
+    private static final int MASSIMO_ANNIDAMENTO_IN_RIGA = 16;
+<span class="fc" id="L56">    private static final List&lt;String&gt; SCHEMI_WEB = List.of(&quot;http://&quot;, &quot;https://&quot;);</span>
+    private static final String POSTA = &quot;mailto:&quot;;
+    /** Dove finisce host e porta di un indirizzo web: al percorso, alla query o al frammento. */
+    private static final String FINE_HOST = &quot;/?#\\&quot;;
+    private static final int PORTA_MASSIMA = 65_535;
+    private static final int LUNGHEZZA_MASSIMA_NOME = 253;
+    /** Una riga vuota, anche con spazi, divide i paragrafi del testo semplice. */
+<span class="fc" id="L63">    private static final Pattern PARAGRAFI = Pattern.compile(&quot;\\R\\h*+\\R&quot;);</span>
+<span class="fc" id="L64">    private static final Pattern SPAZI = Pattern.compile(&quot;\\s+&quot;);</span>
+<span class="fc" id="L65">    private static final List&lt;Extension&gt; ESTENSIONI = List.of(TaskListItemsExtension.create(),</span>
+<span class="fc" id="L66">            AutolinkExtension.create());</span>
+<span class="fc" id="L67">    private static final Parser LETTORE = Parser.builder().extensions(ESTENSIONI)</span>
+<span class="fc" id="L68">            .includeSourceSpans(IncludeSourceSpans.BLOCKS)</span>
+<span class="fc" id="L69">            .maxOpenBlockParsers(MASSIMO_BLOCCHI_APERTI).maxInlineNesting(MASSIMO_ANNIDAMENTO_IN_RIGA).build();</span>
+<span class="fc" id="L70">    private static final HtmlRenderer HTML = HtmlRenderer.builder().extensions(ESTENSIONI)</span>
+<span class="fc" id="L71">            .escapeHtml(true)</span>
+<span class="fc" id="L72">            .sanitizeUrls(true)</span>
+<span class="fc" id="L73">            .urlSanitizer(new SoloIndirizziAmmessi())</span>
+<span class="fc" id="L74">            .softbreak(&quot;&lt;br&gt;\n&quot;)</span>
+<span class="fc" id="L75">            .attributeProviderFactory(contesto -&gt; TestoComunicazione::attributi)</span>
+<span class="fc" id="L76">            .build();</span>
+
+    private TestoComunicazione() {
+    }
+
+    /**
+     * Il testo pronto per la pagina.
+     *
+     * @param html HTML da mostrare; vuoto se il testo manca
+     * @param collegamentiNonValidi testo dei collegamenti tolti perché l'indirizzo non è ammesso, per esempio «url»
+     *         lasciato dalla barra, un indirizzo senza {@code https://} o senza un host valido: restano testo semplice
+     */
+    public record Resa(String html, List&lt;String&gt; collegamentiNonValidi) {
+
+<span class="fc" id="L90">        public Resa {</span>
+<span class="fc" id="L91">            collegamentiNonValidi = List.copyOf(collegamentiNonValidi);</span>
+<span class="fc" id="L92">        }</span>
+    }
+
+    /** {@return il testo come HTML da mostrare nel formato in cui è stato scritto; vuoto se il testo manca} */
+    public static String html(String testo, FormatoTesto formato) {
+<span class="fc bfc" id="L97" title="All 2 branches covered.">        return formato == FormatoTesto.MARKDOWN ? rendi(testo).html() : paragrafi(testo);</span>
+    }
+
+    /** {@return il testo Markdown come HTML da mostrare, con i collegamenti che non hanno un indirizzo ammesso} */
+    public static Resa rendi(String testo) {
+<span class="fc bfc" id="L102" title="All 4 branches covered.">        if (testo == null || testo.isBlank()) {</span>
+<span class="fc" id="L103">            return new Resa(&quot;&quot;, List.of());</span>
+        }
+<span class="fc" id="L105">        Node documento = LETTORE.parse(testo);</span>
+<span class="fc" id="L106">        AdattaPerLaPagina adatta = new AdattaPerLaPagina(testo);</span>
+<span class="fc" id="L107">        documento.accept(adatta);</span>
+<span class="fc" id="L108">        return new Resa(HTML.render(documento), adatta.collegamentiNonValidi);</span>
+    }
+
+    /**
+     * {@return il testo su una riga sola, per gli elenchi}: il testo semplice com'è, il Markdown senza i segni della
+     * formattazione («**Entro** il [modulo](https://…)» diventa «Entro il modulo»).
+     */
+    public static String anteprima(String testo, FormatoTesto formato) {
+<span class="fc bfc" id="L116" title="All 4 branches covered.">        if (testo == null || testo.isBlank()) {</span>
+<span class="fc" id="L117">            return &quot;&quot;;</span>
+        }
+<span class="fc bfc" id="L119" title="All 2 branches covered.">        if (formato != FormatoTesto.MARKDOWN) {</span>
+<span class="fc" id="L120">            return SPAZI.matcher(testo).replaceAll(&quot; &quot;).strip();</span>
+        }
+<span class="fc" id="L122">        Node documento = LETTORE.parse(testo);</span>
+<span class="fc" id="L123">        documento.accept(new AdattaPerLaPagina(testo));</span>
+<span class="fc" id="L124">        SoloTesto visitatore = new SoloTesto();</span>
+<span class="fc" id="L125">        documento.accept(visitatore);</span>
+<span class="fc" id="L126">        return visitatore.testo();</span>
+    }
+
+    /**
+     * {@return vero se il testo Markdown, una volta formattato, mostra qualcosa da leggere}: falso per un testo fatto
+     * solo di linee orizzontali, elenchi o titoli vuoti, spazi come {@code &amp;nbsp;} o caratteri invisibili.
+     */
+    public static boolean leggibile(String testo) {
+<span class="fc" id="L134">        return anteprima(testo, FormatoTesto.MARKDOWN).codePoints().anyMatch(TestoComunicazione::visibile);</span>
+    }
+
+    /**
+     * {@return vero per gli indirizzi che il testo può collegare}: {@code mailto} con qualcosa dopo i due punti,
+     * {@code http} e {@code https} con un host valido (un nome, un indirizzo IPv4 o un IPv6 fra parentesi quadre) e,
+     * se c'è, una porta da 1 a 65535. «https://:443» o «https://picus.test:abc» restano testo.
+     */
+    public static boolean indirizzoAmmesso(String indirizzo) {
+<span class="pc bpc" id="L143" title="1 of 2 branches missed.">        String ripulito = indirizzo == null ? &quot;&quot; : indirizzo.strip();</span>
+<span class="fc bfc" id="L144" title="All 2 branches covered.">        if (iniziaCon(ripulito, POSTA)) {</span>
+<span class="fc bfc" id="L145" title="All 2 branches covered.">            return ripulito.length() &gt; POSTA.length();</span>
+        }
+<span class="fc" id="L147">        return SCHEMI_WEB.stream().filter(schema -&gt; iniziaCon(ripulito, schema)).findFirst()</span>
+<span class="fc" id="L148">                .map(schema -&gt; hostEPortaValidi(ripulito.substring(schema.length())))</span>
+<span class="fc" id="L149">                .orElse(false);</span>
+    }
+
+    private static boolean iniziaCon(String testo, String prefisso) {
+<span class="fc" id="L153">        return testo.regionMatches(true, 0, prefisso, 0, prefisso.length());</span>
+    }
+
+    /** Host e porta dopo {@code http://} o {@code https://}; un eventuale «utente@» davanti all'host non conta. */
+    private static boolean hostEPortaValidi(String resto) {
+<span class="fc" id="L158">        int fine = 0;</span>
+<span class="fc bfc" id="L159" title="All 4 branches covered.">        while (fine &lt; resto.length() &amp;&amp; FINE_HOST.indexOf(resto.charAt(fine)) &lt; 0) {</span>
+<span class="fc" id="L160">            fine++;</span>
+        }
+<span class="fc" id="L162">        String autorita = resto.substring(0, fine);</span>
+<span class="fc" id="L163">        String hostEPorta = autorita.substring(autorita.lastIndexOf('@') + 1);</span>
+<span class="fc bfc" id="L164" title="All 2 branches covered.">        if (hostEPorta.startsWith(&quot;[&quot;)) {</span>
+<span class="fc" id="L165">            int chiusa = hostEPorta.indexOf(']');</span>
+<span class="fc bfc" id="L166" title="All 4 branches covered.">            return chiusa &gt; 0 &amp;&amp; letterale(hostEPorta.substring(1, chiusa), Inet6Address::ofLiteral)</span>
+<span class="pc bpc" id="L167" title="1 of 2 branches missed.">                    &amp;&amp; portaFacoltativa(hostEPorta.substring(chiusa + 1));</span>
+        }
+<span class="fc" id="L169">        int duePunti = hostEPorta.indexOf(':');</span>
+<span class="fc bfc" id="L170" title="All 2 branches covered.">        return duePunti &lt; 0 ? nomeValido(hostEPorta)</span>
+<span class="fc bfc" id="L171" title="All 4 branches covered.">                : nomeValido(hostEPorta.substring(0, duePunti)) &amp;&amp; portaFacoltativa(hostEPorta.substring(duePunti));</span>
+    }
+
+    /**
+     * {@return vero per un nome di host valido}: etichette di lettere, cifre e trattini (anche accentate, come
+     * «bücher.de»), e un indirizzo IPv4 valido quando l'ultima etichetta è un numero.
+     */
+    private static boolean nomeValido(String host) {
+        String ascii;
+        try {
+<span class="fc" id="L181">            ascii = IDN.toASCII(host, IDN.USE_STD3_ASCII_RULES);</span>
+<span class="fc" id="L182">        } catch (IllegalArgumentException e) {</span>
+<span class="fc" id="L183">            return false;</span>
+<span class="fc" id="L184">        }</span>
+<span class="fc bfc" id="L185" title="All 2 branches covered.">        String nome = ascii.endsWith(&quot;.&quot;) ? ascii.substring(0, ascii.length() - 1) : ascii;</span>
+<span class="pc bpc" id="L186" title="1 of 4 branches missed.">        if (nome.isEmpty() || nome.length() &gt; LUNGHEZZA_MASSIMA_NOME) {</span>
+<span class="fc" id="L187">            return false;</span>
+        }
+<span class="fc bfc" id="L189" title="All 4 branches covered.">        return !soloCifre(nome.substring(nome.lastIndexOf('.') + 1)) || letterale(nome, Inet4Address::ofLiteral);</span>
+    }
+
+    /** {@return vero se il lettore riconosce l'indirizzo IP scritto}, senza interrogare la rete. */
+    private static boolean letterale(String indirizzo, Function&lt;String, ?&gt; lettore) {
+        try {
+<span class="fc" id="L195">            lettore.apply(indirizzo);</span>
+<span class="fc" id="L196">            return true;</span>
+<span class="fc" id="L197">        } catch (IllegalArgumentException e) {</span>
+<span class="fc" id="L198">            return false;</span>
+        }
+    }
+
+    /** {@return vero se dopo l'host non c'è niente, solo «:» o «:» con una porta da 1 a 65535} */
+    private static boolean portaFacoltativa(String dopoHost) {
+<span class="pc bpc" id="L204" title="1 of 4 branches missed.">        if (dopoHost.isEmpty() || &quot;:&quot;.equals(dopoHost)) {</span>
+<span class="fc" id="L205">            return true;</span>
+        }
+<span class="fc" id="L207">        String cifre = dopoHost.substring(1);</span>
+<span class="pc bpc" id="L208" title="1 of 6 branches missed.">        if (dopoHost.charAt(0) != ':' || cifre.length() &gt; 5 || !soloCifre(cifre)) {</span>
+<span class="fc" id="L209">            return false;</span>
+        }
+<span class="fc" id="L211">        int porta = Integer.parseInt(cifre);</span>
+<span class="fc bfc" id="L212" title="All 4 branches covered.">        return porta &gt;= 1 &amp;&amp; porta &lt;= PORTA_MASSIMA;</span>
+    }
+
+    private static boolean soloCifre(String testo) {
+<span class="pc bpc" id="L216" title="1 of 4 branches missed.">        return testo.chars().allMatch(carattere -&gt; carattere &gt;= '0' &amp;&amp; carattere &lt;= '9');</span>
+    }
+
+    private static boolean visibile(int carattere) {
+<span class="pc bpc" id="L220" title="1 of 4 branches missed.">        return !Character.isWhitespace(carattere) &amp;&amp; !Character.isSpaceChar(carattere)</span>
+<span class="pc bpc" id="L221" title="1 of 4 branches missed.">                &amp;&amp; !Character.isISOControl(carattere) &amp;&amp; Character.getType(carattere) != Character.FORMAT;</span>
+    }
+
+    /** Il testo semplice come lo mostrava la pagina prima della barra: un paragrafo per blocco, a capo compresi. */
+    private static String paragrafi(String testo) {
+<span class="fc bfc" id="L226" title="All 2 branches covered.">        if (testo == null) {</span>
+<span class="fc" id="L227">            return &quot;&quot;;</span>
+        }
+<span class="fc bfc" id="L229" title="All 2 branches covered.">        return PARAGRAFI.splitAsStream(testo).map(String::strip).filter(paragrafo -&gt; !paragrafo.isEmpty())</span>
+<span class="fc" id="L230">                .map(paragrafo -&gt; &quot;&lt;p&gt;&quot; + senzaHtml(paragrafo) + &quot;&lt;/p&gt;\n&quot;).collect(Collectors.joining());</span>
+    }
+
+    private static String senzaHtml(String testo) {
+<span class="fc" id="L234">        StringBuilder sicuro = new StringBuilder(testo.length());</span>
+<span class="fc bfc" id="L235" title="All 2 branches covered.">        for (char carattere : testo.toCharArray()) {</span>
+<span class="pc bpc" id="L236" title="1 of 6 branches missed.">            switch (carattere) {</span>
+<span class="nc" id="L237">                case '&amp;' -&gt; sicuro.append(&quot;&amp;amp;&quot;);</span>
+<span class="fc" id="L238">                case '&lt;' -&gt; sicuro.append(&quot;&amp;lt;&quot;);</span>
+<span class="fc" id="L239">                case '&gt;' -&gt; sicuro.append(&quot;&amp;gt;&quot;);</span>
+<span class="fc" id="L240">                case '&quot;' -&gt; sicuro.append(&quot;&amp;quot;&quot;);</span>
+<span class="fc" id="L241">                case '\'' -&gt; sicuro.append(&quot;&amp;#39;&quot;);</span>
+<span class="fc" id="L242">                default -&gt; sicuro.append(carattere);</span>
+            }
+        }
+<span class="fc" id="L245">        return sicuro.toString();</span>
+    }
+
+    /** I collegamenti si aprono in un'altra scheda, senza dare alla pagina aperta un riferimento a PICUS. */
+    private static void attributi(Node nodo, String tag, Map&lt;String, String&gt; attributi) {
+<span class="fc bfc" id="L250" title="All 2 branches covered.">        if (nodo instanceof Link) {</span>
+<span class="fc" id="L251">            attributi.put(&quot;target&quot;, &quot;_blank&quot;);</span>
+<span class="fc" id="L252">            attributi.put(&quot;rel&quot;, &quot;noopener noreferrer&quot;);</span>
+        }
+<span class="fc" id="L254">    }</span>
+
+    /** Seconda difesa: ogni indirizzo che arriva all'HTML è ammesso, altrimenti resta vuoto. */
+    private static final class SoloIndirizziAmmessi implements UrlSanitizer {
+
+        @Override
+        public String sanitizeLinkUrl(String url) {
+<span class="pc bpc" id="L261" title="1 of 2 branches missed.">            return indirizzoAmmesso(url) ? url : &quot;&quot;;</span>
+        }
+
+        @Override
+        public String sanitizeImageUrl(String url) {
+<span class="nc" id="L266">            return &quot;&quot;;</span>
+        }
+    }
+
+    /**
+     * Prepara il documento per la pagina: i titoli scendono di un livello, le immagini diventano collegamenti, i
+     * collegamenti con un indirizzo non ammesso lasciano solo il loro testo e si ricordano per l'anteprima, le
+     * definizioni di riferimento restano testo e un collegamento senza testo mostra il suo indirizzo.
+     */
+    private static final class AdattaPerLaPagina extends AbstractVisitor {
+
+        private final String sorgente;
+<span class="fc" id="L278">        private final List&lt;String&gt; collegamentiNonValidi = new ArrayList&lt;&gt;();</span>
+
+<span class="fc" id="L280">        AdattaPerLaPagina(String sorgente) {</span>
+<span class="fc" id="L281">            this.sorgente = sorgente;</span>
+<span class="fc" id="L282">        }</span>
+
+        @Override
+        public void visit(Heading titolo) {
+<span class="fc" id="L286">            titolo.setLevel(Math.min(6, titolo.getLevel() + 1));</span>
+<span class="fc" id="L287">            visitChildren(titolo);</span>
+<span class="fc" id="L288">        }</span>
+
+        /**
+         * «[Turno]: 15:00» per CommonMark è la definizione di un riferimento e non si vede: nelle comunicazioni resta
+         * la riga scritta, come testo.
+         */
+        @Override
+        public void visit(LinkReferenceDefinition definizione) {
+<span class="fc" id="L296">            Paragraph paragrafo = new Paragraph();</span>
+<span class="fc" id="L297">            List&lt;SourceSpan&gt; righe = definizione.getSourceSpans();</span>
+<span class="fc bfc" id="L298" title="All 2 branches covered.">            for (int i = 0; i &lt; righe.size(); i++) {</span>
+<span class="fc bfc" id="L299" title="All 2 branches covered.">                if (i &gt; 0) {</span>
+<span class="fc" id="L300">                    paragrafo.appendChild(new SoftLineBreak());</span>
+                }
+<span class="fc" id="L302">                SourceSpan riga = righe.get(i);</span>
+<span class="fc" id="L303">                paragrafo.appendChild(new Text(sorgente.substring(riga.getInputIndex(),</span>
+<span class="fc" id="L304">                        riga.getInputIndex() + riga.getLength())));</span>
+            }
+<span class="fc" id="L306">            definizione.insertBefore(paragrafo);</span>
+<span class="fc" id="L307">            definizione.unlink();</span>
+<span class="fc" id="L308">        }</span>
+
+        @Override
+        public void visit(Link collegamento) {
+<span class="fc" id="L312">            visitChildren(collegamento);</span>
+<span class="fc" id="L313">            String indirizzo = collegamento.getDestination();</span>
+<span class="fc" id="L314">            boolean senzaTesto = senzaTesto(collegamento);</span>
+<span class="fc bfc" id="L315" title="All 2 branches covered.">            if (indirizzoAmmesso(indirizzo)) {</span>
+<span class="fc bfc" id="L316" title="All 2 branches covered.">                if (senzaTesto) {</span>
+<span class="fc" id="L317">                    collegamento.appendChild(new Text(indirizzoDaMostrare(indirizzo)));</span>
+                }
+<span class="fc" id="L319">                return;</span>
+            }
+<span class="fc bfc" id="L321" title="All 2 branches covered.">            if (senzaTesto) {</span>
+                // «[](url)» lasciato dalla barra mostra «url», così chi scrive vede che cosa sistemare.
+<span class="fc bfc" id="L323" title="All 2 branches covered.">                if (!indirizzo.isBlank()) {</span>
+<span class="fc" id="L324">                    collegamentiNonValidi.add(indirizzo);</span>
+<span class="fc" id="L325">                    collegamento.insertBefore(new Text(indirizzo));</span>
+                }
+<span class="fc" id="L327">                collegamento.unlink();</span>
+<span class="fc" id="L328">                return;</span>
+            }
+<span class="fc" id="L330">            collegamentiNonValidi.add(testoDi(collegamento));</span>
+<span class="fc" id="L331">            sostituisciConIFigli(collegamento);</span>
+<span class="fc" id="L332">        }</span>
+
+        /** Dentro un collegamento l'immagine lascia solo il suo testo: un collegamento non ne contiene un altro. */
+        @Override
+        public void visit(Image immagine) {
+<span class="fc" id="L337">            visitChildren(immagine);</span>
+<span class="fc bfc" id="L338" title="All 4 branches covered.">            if (!indirizzoAmmesso(immagine.getDestination()) || dentroUnCollegamento(immagine)) {</span>
+<span class="fc" id="L339">                sostituisciConIFigli(immagine);</span>
+<span class="fc" id="L340">                return;</span>
+            }
+<span class="fc" id="L342">            Link collegamento = new Link(immagine.getDestination(), immagine.getTitle());</span>
+<span class="fc" id="L343">            Node figlio = immagine.getFirstChild();</span>
+<span class="fc bfc" id="L344" title="All 2 branches covered.">            while (figlio != null) {</span>
+<span class="fc" id="L345">                Node prossimo = figlio.getNext();</span>
+<span class="fc" id="L346">                collegamento.appendChild(figlio);</span>
+<span class="fc" id="L347">                figlio = prossimo;</span>
+<span class="fc" id="L348">            }</span>
+<span class="fc bfc" id="L349" title="All 2 branches covered.">            if (senzaTesto(collegamento)) {</span>
+<span class="fc" id="L350">                collegamento.appendChild(new Text(indirizzoDaMostrare(immagine.getDestination())));</span>
+            }
+<span class="fc" id="L352">            immagine.insertBefore(collegamento);</span>
+<span class="fc" id="L353">            immagine.unlink();</span>
+<span class="fc" id="L354">        }</span>
+
+        private static String indirizzoDaMostrare(String indirizzo) {
+<span class="fc" id="L357">            String ripulito = indirizzo.strip();</span>
+<span class="fc bfc" id="L358" title="All 2 branches covered.">            return ripulito.regionMatches(true, 0, POSTA, 0, POSTA.length())</span>
+<span class="fc" id="L359">                    ? ripulito.substring(POSTA.length()) : ripulito;</span>
+        }
+
+        private static boolean senzaTesto(Node nodo) {
+<span class="fc" id="L363">            return testoDi(nodo).codePoints().noneMatch(TestoComunicazione::visibile);</span>
+        }
+
+        private static String testoDi(Node nodo) {
+<span class="fc" id="L367">            SoloTesto testo = new SoloTesto();</span>
+<span class="fc" id="L368">            nodo.accept(testo);</span>
+<span class="fc" id="L369">            return testo.testo();</span>
+        }
+
+        private static boolean dentroUnCollegamento(Node nodo) {
+<span class="fc bfc" id="L373" title="All 2 branches covered.">            for (Node genitore = nodo.getParent(); genitore != null; genitore = genitore.getParent()) {</span>
+<span class="fc bfc" id="L374" title="All 2 branches covered.">                if (genitore instanceof Link) {</span>
+<span class="fc" id="L375">                    return true;</span>
+                }
+            }
+<span class="fc" id="L378">            return false;</span>
+        }
+
+        private static void sostituisciConIFigli(Node nodo) {
+<span class="fc" id="L382">            Node figlio = nodo.getFirstChild();</span>
+<span class="fc bfc" id="L383" title="All 2 branches covered.">            while (figlio != null) {</span>
+<span class="fc" id="L384">                Node prossimo = figlio.getNext();</span>
+<span class="fc" id="L385">                nodo.insertBefore(figlio);</span>
+<span class="fc" id="L386">                figlio = prossimo;</span>
+<span class="fc" id="L387">            }</span>
+<span class="fc" id="L388">            nodo.unlink();</span>
+<span class="fc" id="L389">        }</span>
+    }
+
+    /** Raccoglie il testo dei nodi, con uno spazio tra un blocco e l'altro e al posto degli a capo. */
+<span class="fc" id="L393">    private static final class SoloTesto extends AbstractVisitor {</span>
+
+<span class="fc" id="L395">        private final StringBuilder testo = new StringBuilder();</span>
+
+        String testo() {
+<span class="fc" id="L398">            return SPAZI.matcher(testo).replaceAll(&quot; &quot;).strip();</span>
+        }
+
+        @Override
+        public void visit(Text nodo) {
+<span class="fc" id="L403">            testo.append(nodo.getLiteral());</span>
+<span class="fc" id="L404">        }</span>
+
+        @Override
+        public void visit(Code nodo) {
+<span class="fc" id="L408">            testo.append(nodo.getLiteral());</span>
+<span class="fc" id="L409">        }</span>
+
+        @Override
+        public void visit(FencedCodeBlock nodo) {
+<span class="nc" id="L413">            testo.append(' ').append(nodo.getLiteral()).append(' ');</span>
+<span class="nc" id="L414">        }</span>
+
+        @Override
+        public void visit(IndentedCodeBlock nodo) {
+<span class="fc" id="L418">            testo.append(' ').append(nodo.getLiteral()).append(' ');</span>
+<span class="fc" id="L419">        }</span>
+
+        @Override
+        public void visit(HtmlInline nodo) {
+<span class="fc" id="L423">            testo.append(nodo.getLiteral());</span>
+<span class="fc" id="L424">        }</span>
+
+        @Override
+        public void visit(HtmlBlock nodo) {
+<span class="fc" id="L428">            testo.append(' ').append(nodo.getLiteral()).append(' ');</span>
+<span class="fc" id="L429">        }</span>
+
+        @Override
+        public void visit(SoftLineBreak nodo) {
+<span class="fc" id="L433">            testo.append(' ');</span>
+<span class="fc" id="L434">        }</span>
+
+        @Override
+        public void visit(HardLineBreak nodo) {
+<span class="nc" id="L438">            testo.append(' ');</span>
+<span class="nc" id="L439">        }</span>
+
+        @Override
+        protected void visitChildren(Node genitore) {
+<span class="fc" id="L443">            boolean blocco = genitore instanceof Block;</span>
+<span class="fc bfc" id="L444" title="All 2 branches covered.">            if (blocco) {</span>
+<span class="fc" id="L445">                testo.append(' ');</span>
+            }
+<span class="fc" id="L447">            super.visitChildren(genitore);</span>
+<span class="fc bfc" id="L448" title="All 2 branches covered.">            if (blocco) {</span>
+<span class="fc" id="L449">                testo.append(' ');</span>
+            }
+<span class="fc" id="L451">        }</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>
