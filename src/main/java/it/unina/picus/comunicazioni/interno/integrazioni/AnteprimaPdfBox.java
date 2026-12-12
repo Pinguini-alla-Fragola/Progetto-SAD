@@ -24,6 +24,7 @@ import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.common.PDRectangle;
 import org.apache.pdfbox.rendering.ImageType;
 import org.apache.pdfbox.rendering.PDFRenderer;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import it.unina.picus.comunicazioni.interno.dominio.AnteprimaNonDisponibileException;
@@ -69,6 +70,7 @@ class AnteprimaPdfBox implements AnteprimaPdf {
     private final Semaphore turni;
     private final Duration attesaTurno;
 
+    @Autowired
     AnteprimaPdfBox() {
         this(new Semaphore(IN_PREPARAZIONE, true), ATTESA_TURNO);
     }
