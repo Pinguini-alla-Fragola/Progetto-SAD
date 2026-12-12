@@ -10,7 +10,7 @@ import { NodoFinto } from './supporto/dom-finto.mjs';
 import { attendiGiri, rispostaInSospeso, sostituisciGlobali } from './supporto/ambiente.mjs';
 import { ErroreHttp } from '../../main/resources/static/js/area-client.js';
 import {
-    applica, avvisoCollegamenti, collegaEditor, continuaElenco, formatta
+    applica, avvisoCollegamenti, collegaEditor, continuaElenco, formatta, incollaCollegamento
 } from '../../main/resources/static/js/editor-testo.js';
 
 const DASHBOARD = new URL('../../main/resources/templates/banco/dashboard.html', import.meta.url);
@@ -79,8 +79,10 @@ function editorFinto(t, { valore = '', leggi = async () => ({ html: '<p>Testo</p
     const documentoGlobale = { createElement: tag => new NodoFinto(tag), activeElement: null };
     sostituisciGlobali(t, { document: documentoGlobale, navigator: { platform: piattaforma } });
     const contenitore = new NodoFinto('div');
-    const scriviModo = pulsante({ editorModo: 'scrivi' }, { 'aria-pressed': 'true' });
-    const anteprimaModo = pulsante({ editorModo: 'anteprima' }, { 'aria-pressed': 'false' });
+    const scriviModo = pulsante({ editorModo: 'scrivi' },
+        { 'aria-pressed': 'true', title: 'Scrivi (Ctrl+Maiusc+P)', 'aria-keyshortcuts': 'Control+Shift+P' });
+    const anteprimaModo = pulsante({ editorModo: 'anteprima' },
+        { 'aria-pressed': 'false', title: 'Anteprima (Ctrl+Maiusc+P)', 'aria-keyshortcuts': 'Control+Shift+P' });
     const barra = new NodoFinto('div');
     barra.setAttribute('data-editor-barra', '');
     const pulsanti = {
@@ -112,8 +114,8 @@ function editorFinto(t, { valore = '', leggi = async () => ({ html: '<p>Testo</p
             return leggi(indirizzo, opzioni);
         }
     });
-    return { editor, campo, form, barra, pulsanti, scrittura, anteprima, stato, scriviModo, anteprimaModo, documento,
-        letture, documentoGlobale };
+    return { editor, contenitore, campo, form, barra, pulsanti, scrittura, anteprima, stato, scriviModo, anteprimaModo,
+        documento, letture, documentoGlobale };
 }
 
 function tasto(chiave, opzioni = {}) {
@@ -181,6 +183,28 @@ test('un indirizzo selezionato diventa la destinazione del collegamento', () => 
     assert.equal(dopo(posta, formatta('collegamento', posta, 0, posta.length)).valore, '[](mailto:info@banco.example)');
     assert.equal(dopo('javascript:alert(1)', formatta('collegamento', 'javascript:alert(1)', 0, 19)).valore,
         '[javascript:alert(1)](url)', 'un indirizzo non ammesso resta il testo del collegamento');
+});
+
+test('un indirizzo incollato su un testo selezionato fa il collegamento, con il cursore dopo', () => {
+    assert.deepEqual(dopo('vedi il sito', incollaCollegamento('vedi il sito', 5, 12, ' https://banco.example/orari\n')),
+        { valore: 'vedi [il sito](https://banco.example/orari)', scelto: '', cursore: 43 });
+    assert.equal(dopo('scrivi qui', incollaCollegamento('scrivi qui', 0, 10, 'mailto:info@banco.example')).valore,
+        '[scrivi qui](mailto:info@banco.example)');
+    assert.equal(dopo('a il sito b', incollaCollegamento('a il sito b', 1, 10, 'https://x.example')).valore,
+        'a [il sito](https://x.example) b', 'gli spazi ai bordi della selezione restano fuori');
+    assert.equal(dopo('voce', incollaCollegamento('voce', 0, 4, 'https://x.example/a_(b)')).valore,
+        '[voce](https://x.example/a_%28b%29)', 'le parentesi dell’indirizzo non chiudono la destinazione');
+});
+
+test('senza selezione, su più righe, su un indirizzo o con appunti che non sono un indirizzo l’incolla resta normale', () => {
+    const url = 'https://banco.example';
+    assert.equal(incollaCollegamento('testo', 2, 2, url), null);
+    assert.equal(incollaCollegamento('   ', 0, 3, url), null);
+    assert.equal(incollaCollegamento('uno\ndue', 0, 7, url), null);
+    assert.equal(incollaCollegamento('https://vecchio.example', 0, 23, url), null);
+    for (const appunti of ['testo qualsiasi', 'javascript:alert(1)', 'https://a.example e altro', '', undefined]) {
+        assert.equal(incollaCollegamento('il sito', 0, 7, appunti), null, String(appunti));
+    }
 });
 
 /* ---------------------------------------------------------------- Titoli, citazioni ed elenchi */
@@ -394,6 +418,14 @@ test('sul Mac i suggerimenti e aria-keyshortcuts dicono ⌘', async t => {
     assert.equal(pulsanti.titolo.title, 'Titolo');
 });
 
+test('sul Mac anche «Scrivi» e «Anteprima» suggeriscono ⇧⌘P', async t => {
+    const { scriviModo, anteprimaModo } = editorFinto(t, { piattaforma: 'MacIntel' });
+    for (const modo of [scriviModo, anteprimaModo]) {
+        assert.equal(modo.getAttribute('aria-keyshortcuts'), 'Meta+Shift+P');
+        assert.match(modo.title, / \(⇧⌘P\)$/);
+    }
+});
+
 test('altrove restano Ctrl e Control', async t => {
     const { pulsanti } = editorFinto(t);
     assert.equal(pulsanti.grassetto.getAttribute('aria-keyshortcuts'), 'Control+B');
@@ -432,6 +464,84 @@ test('«Anteprima» mostra l’HTML reso dal server al posto del campo; la barra
     assert.equal(anteprima.children.length, 0);
     assert.equal(stato.textContent, '');
     assert.equal(parti.documentoGlobale.activeElement, campo, 'tornando a «Scrivi» si scrive subito');
+});
+
+test('Ctrl o ⌘ con Maiuscole e P passa ad «Anteprima» e torna a «Scrivi» dallo stesso punto', async t => {
+    const parti = editorFinto(t, { valore: 'Una riga\nseconda riga' });
+    const { contenitore, campo, scrittura, anteprima, anteprimaModo, scriviModo, letture, documentoGlobale } = parti;
+    campo.setSelectionRange(4, 8);
+    campo.scrollTop = 120;
+    const avanti = tasto('P', { ctrlKey: true, shiftKey: true });
+    await contenitore.dispatch('keydown', avanti);
+    await attendiGiri();
+    assert.equal(avanti.fermato, true, 'la scorciatoia non arriva al browser');
+    assert.equal(anteprimaModo.getAttribute('aria-pressed'), 'true');
+    assert.equal(scrittura.hidden, true);
+    assert.equal(anteprima.hidden, false);
+    assert.equal(letture.length, 1);
+    assert.equal(documentoGlobale.activeElement, anteprimaModo, 'con il campo nascosto il fuoco resta nell’editor');
+
+    campo.setSelectionRange(0, 0);
+    campo.scrollTop = 0;
+    const indietro = tasto('p', { metaKey: true, shiftKey: true });
+    await contenitore.dispatch('keydown', indietro);
+    assert.equal(indietro.fermato, true);
+    assert.equal(scriviModo.getAttribute('aria-pressed'), 'true');
+    assert.equal(scrittura.hidden, false);
+    assert.equal(documentoGlobale.activeElement, campo);
+    assert.deepEqual([campo.selectionStart, campo.selectionEnd, campo.scrollTop], [4, 8, 120],
+        'si riprende con la stessa selezione e lo stesso scorrimento');
+
+    for (const ignorato of [
+        tasto('p', { ctrlKey: true }),
+        tasto('p', { shiftKey: true }),
+        tasto('p', { ctrlKey: true, shiftKey: true, altKey: true }),
+        tasto('p', { ctrlKey: true, shiftKey: true, isComposing: true }),
+        tasto('o', { ctrlKey: true, shiftKey: true })
+    ]) {
+        await contenitore.dispatch('keydown', ignorato);
+        assert.equal(ignorato.fermato, false, `${ignorato.key} resta al browser`);
+    }
+    assert.equal(scriviModo.getAttribute('aria-pressed'), 'true');
+});
+
+test('con il pulsante «Scrivi» si riprende dallo stesso punto; se si è già in «Scrivi» il cursore resta dov’è', async t => {
+    const { campo, anteprimaModo, scriviModo } = editorFinto(t, { valore: 'Testo da rileggere' });
+    campo.setSelectionRange(6, 9);
+    await anteprimaModo.dispatch('click');
+    await anteprimaModo.dispatch('click');
+    campo.setSelectionRange(0, 0);
+    await scriviModo.dispatch('click');
+    assert.deepEqual([campo.selectionStart, campo.selectionEnd], [6, 9], 'una seconda anteprima non sposta il punto');
+    campo.setSelectionRange(12, 12);
+    await scriviModo.dispatch('click');
+    assert.deepEqual([campo.selectionStart, campo.selectionEnd], [12, 12]);
+});
+
+test('incollare un indirizzo su una selezione fa il collegamento; il resto si incolla come sempre', async t => {
+    const { campo, documento } = editorFinto(t, { valore: 'vedi il sito' });
+    const incolla = testo => {
+        let fermato = false;
+        return { clipboardData: { getData: tipo => (tipo === 'text/plain' ? testo : '') },
+            preventDefault() { fermato = true; }, get fermato() { return fermato; } };
+    };
+    campo.setSelectionRange(5, 12);
+    const collegamento = incolla('https://banco.example/orari');
+    await campo.dispatch('paste', collegamento);
+    assert.equal(collegamento.fermato, true);
+    assert.equal(campo.value, 'vedi [il sito](https://banco.example/orari)');
+    assert.deepEqual(documento.comandi.at(-1), ['insertText', '[il sito](https://banco.example/orari)'],
+        'si annulla con Ctrl+Z');
+
+    campo.setSelectionRange(0, 4);
+    const testo = incolla('guarda');
+    await campo.dispatch('paste', testo);
+    assert.equal(testo.fermato, false);
+    campo.readOnly = true;
+    const sola = incolla('https://banco.example');
+    await campo.dispatch('paste', sola);
+    assert.equal(sola.fermato, false, 'un campo in sola lettura non cambia');
+    assert.equal(campo.value, 'vedi [il sito](https://banco.example/orari)');
 });
 
 test('i collegamenti senza un indirizzo valido si segnalano sopra l’anteprima e al lettore di schermo', async t => {
@@ -550,4 +660,10 @@ test('ogni pulsante della barra nel modulo del Banco ha un comando, e le scorcia
     assert.match(pagina, /<textarea id="comunicazione-testo"[^>]*maxlength="10000"/);
     assert.match(pagina, /role="toolbar"[^>]*aria-controls="comunicazione-testo"/);
     assert.match(pagina, /<p class="sr-only" role="status" data-editor-stato><\/p>/);
+    for (const modo of ['scrivi', 'anteprima']) {
+        assert.match(pagina, new RegExp(`<button[^>]*aria-keyshortcuts="Control\\+Shift\\+P"[^>]*data-editor-modo="${modo}"`),
+            `«${modo}» dice la scorciatoia che cambia scheda`);
+    }
+    assert.doesNotMatch(pagina, /data-editor-anteprima[^>]*tabindex|tabindex[^>]*data-editor-anteprima/,
+        'l’anteprima cresce nella pagina: niente secondo scorrimento da raggiungere col fuoco');
 });
