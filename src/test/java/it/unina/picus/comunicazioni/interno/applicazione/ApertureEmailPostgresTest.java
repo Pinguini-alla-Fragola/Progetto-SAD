@@ -7,6 +7,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
+import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
@@ -16,7 +17,11 @@ import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -24,15 +29,19 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import it.unina.picus.aggiornamenti.api.SegnalazioniApi;
 import it.unina.picus.comunicazioni.interno.applicazione.MisurazioneAperture.RiepilogoMisurazione;
+import it.unina.picus.comunicazioni.interno.applicazione.ServizioApertureEmail.Passaggio;
 import it.unina.picus.comunicazioni.interno.dominio.ArchivioAperture;
 import it.unina.picus.comunicazioni.interno.dominio.CodaAvvisiEmail;
 import it.unina.picus.comunicazioni.interno.dominio.CodaAvvisiEmail.AvvisoPrenotato;
@@ -47,6 +56,8 @@ import it.unina.picus.comunicazioni.interno.dominio.RiepilogoAperture;
 import it.unina.picus.comunicazioni.interno.dominio.RiepilogoAperture.ConteggiAperture;
 import it.unina.picus.comunicazioni.interno.dominio.RiepilogoAperture.Stato;
 import it.unina.picus.comunicazioni.interno.dominio.TentativiAvvisoEmail;
+import it.unina.picus.comunicazioni.interno.integrazioni.PostaAvvisiTrattenuta;
+import it.unina.picus.shared.AttesaLock;
 import it.unina.picus.shared.DatiSintetici;
 import it.unina.picus.shared.IntegrazionePostgresql;
 import it.unina.picus.utenze.api.ConsensiMisurazioneApi;
@@ -60,8 +71,9 @@ import it.unina.picus.utenze.interno.dominio.TestoLegale;
 
 /*
 Misurazione delle aperture (#262, #322) sul database vero, con l'orologio fermo dove serve: codice solo con consenso e
-interruttore, nuovo controllo e recapito riletto prima del passaggio al server di posta, richieste contate solo dal
-passaggio, finestra di 168 ore dal passaggio con l'estremo finale escluso, apertura contata solo per il codice del
+interruttore, nuovo controllo e recapito riletto in una sola preparazione prima del passaggio al server di posta, con
+revoca e cambio di indirizzo concorrenti nei due ordini, richieste contate solo dal passaggio, finestra di 168 ore e
+mese dall'istante preso a fine preparazione con l'estremo finale escluso, apertura contata solo per il codice del
 tentativo riuscito, un invio per i tentativi tecnici e uno nuovo per ogni sollecito anche dopo revoca e spegnimento,
 mese di Roma, soglia di 10 account distinti, revoca e spegnimento che invalidano per sempre i codici, pulizia di invii,
 chiavi e conteggi. Gli invii cadono nel 2031, lontano dai mesi che toccano gli altri test.
@@ -77,6 +89,8 @@ class ApertureEmailPostgresTest {
     private static final GruppoAperture COMUNICAZIONI_DI_MARZO =
             new GruppoAperture(MARZO, GenereComunicazione.COMUNICAZIONE);
     private static final String INFORMATIVA = TestoLegale.INFORMATIVA.versione();
+    private static final String NUOVO_RECAPITO = "nuovo-recapito@picus.test";
+    private static final Pattern CODICE_NELL_HTML = Pattern.compile("/email/aperture/([A-Za-z0-9_-]+)");
 
     @Autowired
     private ArchivioAperture archivio;
@@ -308,6 +322,116 @@ class ApertureEmailPostgresTest {
         assertThat(conteggi(COMUNICAZIONI_DI_MARZO)).isNull();
     }
 
+    @ParameterizedTest(name = "revoca del consenso: {0}")
+    @ValueSource(booleans = {true, false})
+    @DisplayName("Revoca e cambio di indirizzo in corso: la preparazione li aspetta e spedisce con lo stato nuovo")
+    void preparazioneDopoRevocaECambio(boolean revoca) throws Exception {
+        UUID senzaConsenso = destinatario(false);
+        UUID misurato = destinatario(true);
+        CountDownLatch cambioInCorso = new CountDownLatch(1);
+        CountDownLatch rilascia = new CountDownLatch(1);
+        AtomicInteger processoCambio = new AtomicInteger();
+        List<CompletableFuture<Void>> lavori = new ArrayList<>();
+        PostaAvvisiTrattenuta posta = new PostaAvvisiTrattenuta(spedizioni -> {
+            if (!lavori.isEmpty()) {
+                return;
+            }
+            lavori.add(CompletableFuture.runAsync(() -> new TransactionTemplate(transazioni)
+                    .executeWithoutResult(stato -> {
+                        cambiaAccount(misurato, revoca);
+                        processoCambio.set(processo());
+                        cambioInCorso.countDown();
+                        aspetta(rilascia);
+                    })));
+            aspetta(cambioInCorso);
+            lavori.add(CompletableFuture.runAsync(() -> {
+                try {
+                    attendiInCoda(processoCambio.get(), "preparazione del passaggio dietro a revoca e cambio");
+                } finally {
+                    rilascia.countDown();
+                }
+            }));
+        });
+
+        consegnaLotto(posta, senzaConsenso, misurato);
+        CompletableFuture.allOf(lavori.toArray(CompletableFuture[]::new)).get(40, TimeUnit.SECONDS);
+
+        assertThat(posta.indirizzi()).hasSize(2).last().isEqualTo(NUOVO_RECAPITO);
+        assertThat(statoAvviso(misurato)).isEqualTo("INVIATO");
+        if (revoca) {
+            assertThat(posta.html(1)).as("pixel tolto dalla revoca").doesNotContain("/email/aperture/");
+            assertThat(conteggi(COMUNICAZIONI_DI_MARZO)).isNull();
+        } else {
+            assertThat(posta.html(1)).as("consenso invariato").contains("/email/aperture/");
+            assertThat(conteggi(COMUNICAZIONI_DI_MARZO)).isEqualTo(new ConteggiAperture(COMUNICAZIONI_DI_MARZO, 1, 0,
+                    false));
+        }
+    }
+
+    @Test
+    @DisplayName("Revoca e cambio arrivati durante la rilettura aspettano la preparazione: lo stato è quello di prima")
+    void revocaDuranteLaRilettura() throws Exception {
+        UUID senzaConsenso = destinatario(false);
+        UUID misurato = destinatario(true);
+        String vecchio = recapiti.recapitoAttivo(misurato).orElseThrow().email();
+        List<CompletableFuture<Void>> cambi = new ArrayList<>();
+        RecapitiAccountApi rubrica = account -> {
+            if (account.equals(misurato) && TransactionSynchronizationManager.isActualTransactionActive()) {
+                int preparazione = processo();
+                cambi.add(CompletableFuture.runAsync(() -> new TransactionTemplate(transazioni)
+                        .executeWithoutResult(stato -> cambiaAccount(misurato, true))));
+                attendiInCoda(preparazione, "revoca e cambio di indirizzo dietro alla preparazione");
+            }
+            return recapiti.recapitoAttivo(account);
+        };
+        PostaAvvisiTrattenuta posta = new PostaAvvisiTrattenuta(spedizioni -> { });
+
+        consegnaLotto(posta, Clock.fixed(INVIO, ZoneOffset.UTC), rubrica, senzaConsenso, misurato);
+        assertThat(cambi).hasSize(1);
+        cambi.getFirst().get(30, TimeUnit.SECONDS);
+
+        assertThat(posta.indirizzi()).hasSize(2).last().isEqualTo(vecchio);
+        String codice = codice(posta.html(1));
+        assertThat(recapiti.recapitoAttivo(misurato).orElseThrow().email()).isEqualTo(NUOVO_RECAPITO);
+        assertThat(invii(misurato)).as("la revoca arrivata dopo elimina l'invio").isZero();
+        carica(INVIO.plusSeconds(120), codice);
+        ConteggiAperture marzo = conteggi(COMUNICAZIONI_DI_MARZO);
+        assertThat(marzo == null ? 0 : marzo.aperture()).as("il codice spedito non vale più").isZero();
+    }
+
+    @Test
+    @DisplayName("L'istante d'invio si prende a fine preparazione: a cavallo della mezzanotte di fine marzo è aprile")
+    void istanteAFinePreparazione() {
+        Instant inizio = Instant.parse("2031-03-31T21:59:59Z");
+        Instant passaggio = Instant.parse("2031-03-31T22:00:01Z");
+        GruppoAperture aprile = new GruppoAperture(LocalDate.of(2031, 4, 1), GenereComunicazione.COMUNICAZIONE);
+        OrologioRegolabile orologio = new OrologioRegolabile(inizio);
+        UUID senzaConsenso = destinatario(false);
+        UUID misurato = destinatario(true);
+        RecapitiAccountApi rubrica = account -> {
+            if (TransactionSynchronizationManager.isActualTransactionActive()) {
+                orologio.sposta(passaggio);
+            }
+            return recapiti.recapitoAttivo(account);
+        };
+        PostaAvvisiTrattenuta posta = new PostaAvvisiTrattenuta(spedizioni -> { });
+
+        consegnaLotto(posta, orologio, rubrica, senzaConsenso, misurato);
+
+        assertThat(conteggi(COMUNICAZIONI_DI_MARZO)).isNull();
+        assertThat(conteggi(aprile)).isEqualTo(new ConteggiAperture(aprile, 1, 0, false));
+        assertThat(jdbc.queryForObject("""
+                select t.passaggio_il = i.inviato_il and i.inviato_il = ? and i.scade_il = ? and i.mese = ?
+                  from comunicazioni_aperture_invii i
+                  join comunicazioni_aperture_token t on t.invio_id = i.invio_id
+                 where i.destinatario_id = ?
+                """, Boolean.class, OffsetDateTime.ofInstant(passaggio, ZoneOffset.UTC),
+                OffsetDateTime.ofInstant(passaggio.plus(RegoleAperture.FINESTRA), ZoneOffset.UTC),
+                aprile.mese(), misurato)).as("passaggio, invio, scadenza e mese dallo stesso istante").isTrue();
+        carica(passaggio.plus(RegoleAperture.FINESTRA), codice(posta.html(1)));
+        assertThat(conteggi(aprile).aperture()).as("estremo finale escluso").isZero();
+    }
+
     @Test
     @DisplayName("Prima del passaggio al server di posta revoca, spegnimento o errore tolgono l'immagine")
     void controlloPrimaDelPassaggio() {
@@ -526,7 +650,7 @@ class ApertureEmailPostgresTest {
     }
 
     private ServizioApertureEmail alle(Instant istante) {
-        return new ServizioApertureEmail(archivio, consensi, Clock.fixed(istante, ZoneOffset.UTC));
+        return new ServizioApertureEmail(archivio, consensi, recapiti, Clock.fixed(istante, ZoneOffset.UTC));
     }
 
     private <T> T inTransazione(Supplier<T> lavoro) {
@@ -548,7 +672,7 @@ class ApertureEmailPostgresTest {
     }
 
     private boolean passa(Instant istante, AvvisoPrenotato avviso, String codice) {
-        return inTransazione(() -> alle(istante).confermaPassaggio(avviso, codice, istante));
+        return inTransazione(() -> alle(istante).preparaPassaggio(avviso, codice)).istante().isPresent();
     }
 
     private boolean confermaPassaggio(AvvisoPrenotato avviso, String codice) {
@@ -556,16 +680,16 @@ class ApertureEmailPostgresTest {
     }
 
     /** Il servizio come lo usa la consegna, fuori da una transazione: ogni chiamata ha la sua. */
-    private ServizioApertureEmail transazionaleAlle(Instant istante) {
-        return new ServizioApertureEmail(archivio, consensi, Clock.fixed(istante, ZoneOffset.UTC)) {
+    private ServizioApertureEmail transazionale(Clock orologio, RecapitiAccountApi rubrica) {
+        return new ServizioApertureEmail(archivio, consensi, rubrica, orologio) {
             @Override
             public Optional<String> prepara(AvvisoPrenotato avviso) {
                 return inTransazione(() -> super.prepara(avviso));
             }
 
             @Override
-            public boolean confermaPassaggio(AvvisoPrenotato avviso, String codice, Instant passaggio) {
-                return inTransazione(() -> super.confermaPassaggio(avviso, codice, passaggio));
+            public Passaggio preparaPassaggio(AvvisoPrenotato avviso, String codice) {
+                return inTransazione(() -> super.preparaPassaggio(avviso, codice));
             }
 
             @Override
@@ -611,16 +735,23 @@ class ApertureEmailPostgresTest {
      * parte per primo, con gli avvisi senza immagine.
      */
     private void consegnaLotto(PostaAvvisi posta, UUID senzaConsenso, UUID... misurati) {
+        consegnaLotto(posta, Clock.fixed(INVIO, ZoneOffset.UTC), recapiti, senzaConsenso, misurati);
+    }
+
+    /** Come sopra, con l'orologio e la rubrica degli account dati, per la consegna e per la misurazione. */
+    private void consegnaLotto(PostaAvvisi posta, Clock orologio, RecapitiAccountApi rubrica, UUID senzaConsenso,
+            UUID... misurati) {
         UUID[] tutti = new UUID[misurati.length + 1];
         tutti[0] = senzaConsenso;
         System.arraycopy(misurati, 0, tutti, 1, misurati.length);
         comunicazioneInCoda(tutti);
-        List<AvvisoPrenotato> lotto = inTransazione(() -> coda.prenota(INVIO,
-                INVIO.plus(TentativiAvvisoEmail.DURATA_PRENOTAZIONE), TentativiAvvisoEmail.MASSIMO_TENTATIVI,
+        Instant ora = orologio.instant();
+        List<AvvisoPrenotato> lotto = inTransazione(() -> coda.prenota(ora,
+                ora.plus(TentativiAvvisoEmail.DURATA_PRENOTAZIONE), TentativiAvvisoEmail.MASSIMO_TENTATIVI,
                 tutti.length));
         assertThat(lotto).hasSize(tutti.length);
-        ConsegnaAvvisiEmail consegna = new ConsegnaAvvisiEmail(coda, recapiti, posta, transazionaleAlle(INVIO),
-                segnalazioni, Clock.fixed(INVIO, ZoneOffset.UTC));
+        ConsegnaAvvisiEmail consegna = new ConsegnaAvvisiEmail(coda, rubrica, posta,
+                transazionale(orologio, rubrica), segnalazioni, orologio);
         try {
             assertThat(consegna.consegna(lotto)).isTrue();
         } finally {
@@ -665,12 +796,72 @@ class ApertureEmailPostgresTest {
                 Integer.class, genere.name());
     }
 
+    /**
+     * Revoca il consenso, se richiesto, e cambia l'indirizzo dell'account nella transazione in corso: le due modifiche
+     * bloccano l'account fino al commit.
+     */
+    private void cambiaAccount(UUID account, boolean revoca) {
+        if (revoca) {
+            scelte.scegliMisurazione(new IdentitaAutenticata(account, RuoloUtente.OPT), false, INFORMATIVA);
+        }
+        cambioEmail.cambia(banco, RuoloUtente.OPT, account, NUOVO_RECAPITO);
+    }
+
+    /** {@return il processo PostgreSQL della transazione in corso} */
+    private int processo() {
+        return jdbc.queryForObject("select pg_backend_pid()", Integer.class);
+    }
+
+    private void attendiInCoda(int processo, String cosa) {
+        try {
+            AttesaLock.attendiInCoda(jdbc, processo, 1, cosa);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private static String codice(String html) {
+        Matcher immagine = CODICE_NELL_HTML.matcher(html);
+        assertThat(immagine.find()).as("immagine delle aperture nell'HTML").isTrue();
+        return immagine.group(1);
+    }
+
     private static void aspetta(CountDownLatch via) {
         try {
             assertThat(via.await(10, TimeUnit.SECONDS)).isTrue();
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw new IllegalStateException(e);
+        }
+    }
+
+    /** Orologio che il test sposta mentre la consegna lavora. */
+    private static final class OrologioRegolabile extends Clock {
+
+        private final AtomicReference<Instant> adesso;
+
+        OrologioRegolabile(Instant inizio) {
+            adesso = new AtomicReference<>(inizio);
+        }
+
+        void sposta(Instant istante) {
+            adesso.set(istante);
+        }
+
+        @Override
+        public ZoneId getZone() {
+            return ZoneOffset.UTC;
+        }
+
+        @Override
+        public Clock withZone(ZoneId zona) {
+            throw new UnsupportedOperationException("orologio del test in UTC");
+        }
+
+        @Override
+        public Instant instant() {
+            return adesso.get();
         }
     }
 }

@@ -27,6 +27,7 @@ import org.junit.jupiter.api.Test;
 import org.mockito.InOrder;
 
 import it.unina.picus.aggiornamenti.api.SegnalazioniApi;
+import it.unina.picus.comunicazioni.interno.applicazione.ServizioApertureEmail.Passaggio;
 import it.unina.picus.comunicazioni.interno.dominio.CodaAvvisiEmail;
 import it.unina.picus.comunicazioni.interno.dominio.CodaAvvisiEmail.AvvisoPrenotato;
 import it.unina.picus.comunicazioni.interno.dominio.EsitoAvvisoEmail;
@@ -44,14 +45,16 @@ import it.unina.picus.utenze.api.RecapitiAccountApi.Recapito;
  * Consegna degli avvisi email senza Spring né database, con coda, posta e recapiti simulati. Il controllo periodico
  * raro sveglia la consegna anche senza nuovi accodamenti: nei test di integrazione l'intervallo è di un'ora, quindi
  * qui si chiama il metodo pianificato direttamente. Una riserva scaduta durante la spedizione non registra l'esito.
- * Gli avvisi con l'immagine delle aperture (#262) partono uno alla volta, dopo un nuovo controllo e con il recapito
- * riletto.
+ * Gli avvisi con l'immagine delle aperture (#262) partono uno alla volta, con recapito e immagine della preparazione
+ * del passaggio e con mese e finestra dal suo istante, preso dopo le letture.
  */
 @Tag("unit")
 @DisplayName("Consegna degli avvisi email: controllo periodico, riserve scadute e avvisi misurati")
 class ConsegnaAvvisiEmailTest {
 
     private static final Instant ORA = Instant.parse("2026-12-11T09:00:00Z");
+    /** Istante segnato dalla preparazione del passaggio, dopo le letture: diverso da quello della consegna. */
+    private static final Instant PASSAGGIO = ORA.plusSeconds(2);
 
     private final CodaAvvisiEmail coda = mock(CodaAvvisiEmail.class);
     private final PostaAvvisi posta = mock(PostaAvvisi.class);
@@ -105,8 +108,8 @@ class ConsegnaAvvisiEmailTest {
         when(aperture.prepara(semplice)).thenReturn(Optional.empty());
         when(aperture.prepara(misurato)).thenReturn(Optional.of("codice-misurato"));
         when(aperture.prepara(revocato)).thenReturn(Optional.of("codice-revocato"));
-        when(aperture.confermaPassaggio(misurato, "codice-misurato", ORA)).thenReturn(true);
-        when(aperture.confermaPassaggio(revocato, "codice-revocato", ORA)).thenReturn(false);
+        when(aperture.preparaPassaggio(misurato, "codice-misurato")).thenReturn(conImmagine(recapito));
+        when(aperture.preparaPassaggio(revocato, "codice-revocato")).thenReturn(senzaImmagine(recapito));
         when(posta.spedisci(any())).thenReturn(List.of(EsitoSpedizione.INVIATA));
         when(coda.registraEsito(any(), any(), any())).thenReturn(true);
 
@@ -114,26 +117,28 @@ class ConsegnaAvvisiEmailTest {
 
         InOrder ordine = inOrder(aperture, posta);
         ordine.verify(posta).spedisci(List.of(new Spedizione(recapito, semplice)));
-        ordine.verify(aperture).confermaPassaggio(misurato, "codice-misurato", ORA);
+        ordine.verify(aperture).preparaPassaggio(misurato, "codice-misurato");
         ordine.verify(posta).spedisci(List.of(new Spedizione(recapito, misurato, Optional.of("codice-misurato"))));
-        ordine.verify(aperture).riuscito(misurato, "codice-misurato", ORA);
-        ordine.verify(aperture).confermaPassaggio(revocato, "codice-revocato", ORA);
+        ordine.verify(aperture).riuscito(misurato, "codice-misurato", PASSAGGIO);
+        ordine.verify(aperture).preparaPassaggio(revocato, "codice-revocato");
         ordine.verify(posta).spedisci(List.of(new Spedizione(recapito, revocato)));
         verify(aperture, never()).riuscito(eq(revocato), any(), any());
         verify(coda, times(3)).registraEsito(any(), any(), any());
     }
 
     @Test
-    @DisplayName("Un errore nel controllo prima del passaggio toglie l'immagine; un avviso non spedito non si conta")
+    @DisplayName("Un errore nella preparazione toglie l'immagine e rilegge il recapito; un avviso rifiutato non conta")
     void erroreNelControlloEPostaRifiutata() {
         AvvisoPrenotato errore = avviso();
         AvvisoPrenotato rifiutato = avviso();
         Recapito recapito = new Recapito("caritas@picus.test", "Caritas");
+        Recapito nuovo = new Recapito("mensa@picus.test", "Mensa");
         when(recapiti.recapitoAttivo(any())).thenReturn(Optional.of(recapito));
+        when(recapiti.recapitoAttivo(errore.destinatarioId())).thenReturn(Optional.of(recapito), Optional.of(nuovo));
         when(aperture.prepara(any())).thenReturn(Optional.of("codice"));
-        when(aperture.confermaPassaggio(errore, "codice", ORA)).thenThrow(new IllegalStateException("database"));
-        when(aperture.confermaPassaggio(rifiutato, "codice", ORA)).thenReturn(true);
-        when(posta.spedisci(List.of(new Spedizione(recapito, errore)))).thenReturn(List.of(EsitoSpedizione.INVIATA));
+        when(aperture.preparaPassaggio(errore, "codice")).thenThrow(new IllegalStateException("database"));
+        when(aperture.preparaPassaggio(rifiutato, "codice")).thenReturn(conImmagine(recapito));
+        when(posta.spedisci(List.of(new Spedizione(nuovo, errore)))).thenReturn(List.of(EsitoSpedizione.INVIATA));
         when(posta.spedisci(List.of(new Spedizione(recapito, rifiutato, Optional.of("codice")))))
                 .thenReturn(List.of(EsitoSpedizione.NON_RIUSCITA));
         when(coda.registraEsito(any(), any(), any())).thenReturn(true);
@@ -145,21 +150,20 @@ class ConsegnaAvvisiEmailTest {
     }
 
     @Test
-    @DisplayName("Gli avvisi misurati rileggono il recapito: indirizzo cambiato nel lotto, account non più attivo")
+    @DisplayName("Gli avvisi misurati usano il recapito della preparazione: indirizzo cambiato, account non attivo")
     void recapitoRilettoPrimaDelPassaggio() {
         AvvisoPrenotato semplice = avviso();
         AvvisoPrenotato cambiato = avviso();
         AvvisoPrenotato revocato = avviso();
         Recapito recapito = new Recapito("caritas@picus.test", "Caritas");
         Recapito nuovo = new Recapito("mensa@picus.test", "Mensa");
-        when(recapiti.recapitoAttivo(semplice.destinatarioId())).thenReturn(Optional.of(recapito));
-        when(recapiti.recapitoAttivo(cambiato.destinatarioId())).thenReturn(Optional.of(recapito),
-                Optional.of(nuovo));
-        when(recapiti.recapitoAttivo(revocato.destinatarioId())).thenReturn(Optional.of(recapito), Optional.empty());
+        when(recapiti.recapitoAttivo(any())).thenReturn(Optional.of(recapito));
         when(aperture.prepara(semplice)).thenReturn(Optional.empty());
         when(aperture.prepara(cambiato)).thenReturn(Optional.of("codice-cambiato"));
         when(aperture.prepara(revocato)).thenReturn(Optional.of("codice-revocato"));
-        when(aperture.confermaPassaggio(any(), any(), eq(ORA))).thenReturn(true);
+        when(aperture.preparaPassaggio(cambiato, "codice-cambiato")).thenReturn(conImmagine(nuovo));
+        when(aperture.preparaPassaggio(revocato, "codice-revocato"))
+                .thenReturn(new Passaggio(Optional.empty(), Optional.empty()));
         when(posta.spedisci(any())).thenReturn(List.of(EsitoSpedizione.INVIATA));
         when(coda.registraEsito(any(), any(), any())).thenReturn(true);
 
@@ -168,10 +172,18 @@ class ConsegnaAvvisiEmailTest {
         verify(posta).spedisci(List.of(new Spedizione(recapito, semplice)));
         verify(posta).spedisci(List.of(new Spedizione(nuovo, cambiato, Optional.of("codice-cambiato"))));
         verify(posta, times(2)).spedisci(any());
-        verify(aperture).riuscito(cambiato, "codice-cambiato", ORA);
+        verify(aperture).riuscito(cambiato, "codice-cambiato", PASSAGGIO);
         verify(aperture, never()).riuscito(eq(revocato), any(), any());
         verify(coda).registraEsito(eq(revocato),
                 eq(EsitoAvvisoEmail.definitivo(StatoAvvisoEmail.DESTINATARIO_NON_ATTIVO)), any());
+    }
+
+    private static Passaggio conImmagine(Recapito recapito) {
+        return new Passaggio(Optional.of(recapito), Optional.of(PASSAGGIO));
+    }
+
+    private static Passaggio senzaImmagine(Recapito recapito) {
+        return new Passaggio(Optional.of(recapito), Optional.empty());
     }
 
     private static AvvisoPrenotato avviso() {
