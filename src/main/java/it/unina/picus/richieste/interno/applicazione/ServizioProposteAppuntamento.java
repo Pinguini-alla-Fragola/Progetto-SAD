@@ -99,7 +99,7 @@ class ServizioProposteAppuntamento implements ProposteAppuntamentoApi {
         }
         proposte.sostituisciCorrente(trattativa(richiesta).proponi(parte, attore.accountId(), proposta.revisione(),
                 dati, ora));
-        avvisaAltraParte(EventoTrattativa.PROPOSTA, richiesta, parte);
+        avvisaAltraParte(EventoTrattativa.PROPOSTA, richiesta, parte, dati.dataOra());
         return vista(richiesta, parte);
     }
 
@@ -112,7 +112,7 @@ class ServizioProposteAppuntamento implements ProposteAppuntamentoApi {
         richiesta.verificaTrattativaAperta();
         trattativa(richiesta).assenti(parte, attore.accountId(), numero, clock.instant()).ifPresent(accettata -> {
             proposte.registraAssenso(accettata);
-            avvisaAltraParte(EventoTrattativa.ASSENSO, richiesta, parte);
+            avvisaAltraParte(EventoTrattativa.ASSENSO, richiesta, parte, accettata.dati().dataOra());
         });
         return vista(richiesta, parte);
     }
@@ -130,10 +130,14 @@ class ServizioProposteAppuntamento implements ProposteAppuntamentoApi {
         return richiesta.accordoADistanza() ? Modalita.A_DISTANZA : Modalita.IN_PRESENZA;
     }
 
-    /** Il Banco notifica l'erogatore assegnato; l'erogatore notifica tutti gli account attivi del Banco. */
-    private void avvisaAltraParte(EventoTrattativa evento, RichiestaDiMisura richiesta, Parte parte) {
+    /**
+     * Il Banco notifica l'erogatore assegnato; l'erogatore notifica tutti gli account attivi del Banco. La notifica
+     * porta la data proposta o accettata, che l'avviso sul telefono mostra.
+     */
+    private void avvisaAltraParte(EventoTrattativa evento, RichiestaDiMisura richiesta, Parte parte,
+            Instant appuntamento) {
         var pratica = new RiferimentoPratica(richiesta.id(), proiezioni.sintesi(richiesta).nomeMisura(),
-                richiesta.comuneCodice());
+                richiesta.comuneCodice(), appuntamento);
         if (parte == Parte.BANCO) {
             avvisi.avvisaTrattativaAllErogatore(evento, pratica, richiesta.erogatoreId());
         } else {

@@ -16,6 +16,8 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.Statement;
+import java.time.Instant;
+import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -71,6 +73,8 @@ class ProposteAppuntamentoIntegrazioneTest {
 
     private static final String DATA_ORA = "2030-03-14T10:30";
     private static final String CONTRO_DATA_ORA = "2030-03-15T15:00";
+    /** {@link #DATA_ORA} come istante: a Roma, in marzo, è un'ora avanti. */
+    private static final Instant ISTANTE = Instant.parse("2030-03-14T09:30:00Z");
     private static final String LUOGO = "Sede di prova, via Sintetica 1";
     private static final String ALTRO_LUOGO = "Centro civico di prova";
     private static final String PREFERENZE = "Preferibile la mattina, ingresso accessibile";
@@ -165,6 +169,8 @@ class ProposteAppuntamentoIntegrazioneTest {
                     .as("notifiche %s per erogatrice", PROPOSTA).isEqualTo(1);
             softly.assertThat(notifiche(richiestaId, PROPOSTA, banco))
                     .as("notifiche %s per banco", PROPOSTA).isEqualTo(0);
+            softly.assertThat(appuntamenti(richiestaId, PROPOSTA, erogatrice))
+                    .as("data proposta nella notifica, per l'avviso sul telefono").containsExactly(ISTANTE);
             softly.assertThat(operazioniRegistrate("RICHIESTA_PROPOSTA", richiestaId))
                     .as("operazioni RICHIESTA_PROPOSTA registrate").isEqualTo(1);
         });
@@ -227,6 +233,9 @@ class ProposteAppuntamentoIntegrazioneTest {
                     .as("notifiche %s per secondoBanco", PROPOSTA).isEqualTo(1);
             softly.assertThat(notifiche(richiestaId, PROPOSTA, erogatrice))
                     .as("notifiche %s per erogatrice", PROPOSTA).isEqualTo(1);
+            softly.assertThat(appuntamenti(richiestaId, PROPOSTA, banco))
+                    .as("la notifica al Banco porta la data della controproposta")
+                    .containsExactly(Instant.parse("2030-03-15T14:00:00Z"));
             softly.assertThat(dati.stato(richiestaId)).isEqualTo("IN_PROGRAMMAZIONE");
         });
     }
@@ -259,6 +268,8 @@ class ProposteAppuntamentoIntegrazioneTest {
                     .as("notifiche %s per secondoBanco", ASSENSO).isEqualTo(1);
             softly.assertThat(notifiche(richiestaId, ASSENSO, erogatrice))
                     .as("notifiche %s per erogatrice", ASSENSO).isEqualTo(0);
+            softly.assertThat(appuntamenti(richiestaId, ASSENSO, banco))
+                    .as("data accettata nella notifica").containsExactly(ISTANTE);
             softly.assertThat(operazioniRegistrate("RICHIESTA_ASSENSO_PROPOSTA", richiestaId))
                     .as("operazioni RICHIESTA_ASSENSO_PROPOSTA registrate").isEqualTo(2);
         });
@@ -503,6 +514,10 @@ class ProposteAppuntamentoIntegrazioneTest {
         come(banco).post("/api/richieste/{id}/conferma", json(accordoInPresenza()), richiestaId)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.richiesta.stato").value("CONFERMATA"));
+        assertThat(appuntamenti(richiestaId, "ACCORDO_CONFERMATO", titolare))
+                .as("data concordata nella notifica alla OPT titolare").containsExactly(ISTANTE);
+        assertThat(appuntamenti(richiestaId, "ACCORDO_CONFERMATO", erogatrice))
+                .as("data concordata nella notifica all'erogatrice").containsExactly(ISTANTE);
 
         come(erogatrice).get("/api/richieste/{id}/proposte", richiestaId)
                 .andExpect(status().isOk())
@@ -716,6 +731,15 @@ class ProposteAppuntamentoIntegrazioneTest {
                 select count(*) from comunicazioni_avvisi_operativi
                 where richiesta_id = ? and tipo = ? and destinatario_id = ?
                 """, Integer.class, richiestaId, tipo, destinatario);
+    }
+
+    /** {@return date degli appuntamenti conservate nelle notifiche, che l'avviso sul telefono mostra} */
+    private List<Instant> appuntamenti(UUID richiestaId, String tipo, UUID destinatario) {
+        return jdbc.queryForList("""
+                select appuntamento_il from comunicazioni_avvisi_operativi
+                where richiesta_id = ? and tipo = ? and destinatario_id = ?
+                """, OffsetDateTime.class, richiestaId, tipo, destinatario).stream()
+                .map(OffsetDateTime::toInstant).toList();
     }
 
     private int operazioniRegistrate(String operazione, UUID richiestaId) {
