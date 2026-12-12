@@ -2,7 +2,8 @@
  * Pagina di una comunicazione (/comunicazioni/{id}). Testo e allegati arrivano già nella pagina: qui si collegano le
  * parti che cambiano. Al Banco: quanti hanno confermato la lettura, i destinatari con ricerca, comune, tipo e filtro per
  * lettura, dieci alla volta, il promemoria a chi non ha letto tra quelli dei filtri e gli avvisi email non partiti. A
- * chi l'ha ricevuta: «Confermo la lettura», oppure la conferma all'apertura se il Banco l'ha scelta.
+ * chi l'ha ricevuta: la conferma all'apertura, predefinita, oppure «Confermo la lettura» se il Banco ha scelto la
+ * conferma esplicita.
  */
 import { iscrivi } from './aggiornamenti.js';
 import { api } from './area-client.js';
