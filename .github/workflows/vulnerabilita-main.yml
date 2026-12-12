@@ -109,6 +109,8 @@ jobs:
         env:
           PICUS_DB_PASSWORD: solo-per-config
           PICUS_DEMO_PASSWORD: solo-per-config
+          RENDICONTAZIONE_DB_PASSWORD: solo-per-config
+          PICUS_BROKER_PASSWORD: solo-per-config
         run: |
           file=()
           for f in docker-compose*.yml; do file+=(-f "$f"); done
@@ -150,6 +152,8 @@ jobs:
           IMMAGINE: ${{ matrix.immagine }}
           PICUS_DB_PASSWORD: solo-per-config
           PICUS_DEMO_PASSWORD: solo-per-config
+          RENDICONTAZIONE_DB_PASSWORD: solo-per-config
+          PICUS_BROKER_PASSWORD: solo-per-config
         run: |
           mkdir -p osv
           if [[ -n "$SERVIZIO" ]]; then
