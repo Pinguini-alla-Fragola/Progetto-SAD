@@ -1,3 +1,4 @@
+import { api } from './area-client.js';
 import { EVENTI, ascolta } from './eventi-area.js';
 
 /**
@@ -48,4 +49,132 @@ export function seguiImpostazioni(scheda, rileggi, segui) {
     const contenuto = scheda.closest('[data-impostazioni-contenuto]');
     segui('impostazioni', occasione =>
         (sezione?.hidden || contenuto?.hidden || scheda.hidden ? undefined : rileggi(occasione)));
+}
+
+/**
+ * Collega la levetta di una scheda delle impostazioni del Banco a un'impostazione con revisione, come la privacy dei
+ * dati e la conferma di lettura. Legge l'impostazione a ogni apertura e la segue quando la cambia un altro account; al
+ * clic salva il valore opposto con la revisione letta, e un 409 rilegge la scelta in vigore e lo dice.
+ *
+ * Ogni lettura apre un turno e valgono solo i risultati del turno in corso: una lettura o un salvataggio partiti in
+ * un'apertura precedente non mostrano uno stato superato e non toccano la levetta di quella nuova.
+ *
+ * @param {object} scheda
+ * @param {HTMLElement} scheda.pannello pannello della scheda, dentro la sezione Impostazioni
+ * @param {string} scheda.endpoint indirizzo che legge (GET) e salva (PUT) l'impostazione
+ * @param {{leva: HTMLElement, riprova: HTMLElement, esito: HTMLElement}} scheda.nodi levetta, «Riprova» ed esito
+ * @param {(impostazione: object) => boolean} scheda.accesa se la levetta è accesa per l'impostazione letta
+ * @param {(accendere: boolean, versioneRecord: number) => object} scheda.corpo corpo del salvataggio
+ * @param {(impostazione: object) => void} scheda.mostra disegna il resto della scheda per l'impostazione letta
+ * @param {() => void} scheda.nascondi toglie il resto della scheda quando l'impostazione non si è potuta leggere
+ * @param {() => Promise<boolean>} [scheda.confermaSpegnimento] chiede conferma prima di spegnere la levetta
+ * @param {Function} scheda.segui iscrizione agli aggiornamenti automatici
+ */
+export function collegaLevaImpostazione({
+    pannello, endpoint, nodi: { leva, riprova, esito }, accesa, corpo, mostra, nascondi, confermaSpegnimento, segui
+}) {
+    // L'impostazione letta, con la revisione che il server confronta al salvataggio.
+    let impostazione = null;
+    let inCorso = false;
+    let turno = 0;
+    const turnoAttuale = () => {
+        const mio = turno;
+        return () => mio === turno;
+    };
+    const leggiDalServer = opzioni => api(endpoint, { condividi: false, sblocco: true, ...opzioni });
+
+    const disegna = letta => {
+        impostazione = letta;
+        mostra(letta);
+        leva.setAttribute('aria-checked', String(accesa(letta)));
+        leva.hidden = false;
+        riprova.hidden = true;
+    };
+    const nonLetta = messaggio => {
+        impostazione = null;
+        nascondi();
+        esito.textContent = messaggio;
+        leva.hidden = true;
+        riprova.hidden = false;
+    };
+    const occupa = attivo => {
+        inCorso = attivo;
+        leva.disabled = attivo || !impostazione;
+        if (attivo) leva.setAttribute('aria-busy', 'true');
+        else leva.removeAttribute('aria-busy');
+    };
+
+    /** Legge l'impostazione in vigore, anche con un'altra lettura in corso: quella vecchia non conta più. */
+    const leggi = async () => {
+        turno += 1;
+        const attuale = turnoAttuale();
+        occupa(true);
+        esito.textContent = '';
+        riprova.hidden = true;
+        try {
+            const letta = await leggiDalServer();
+            if (attuale()) disegna(letta);
+        } catch (errore) {
+            if (attuale()) nonLetta(errore.message);
+        } finally {
+            if (attuale()) occupa(false);
+        }
+    };
+
+    /** Dopo un 409 mostra l'impostazione in vigore e lo dice, se nel frattempo non è cominciata un'altra lettura. */
+    const rileggiDopoConflitto = async attuale => {
+        try {
+            const letta = await leggiDalServer();
+            if (!attuale()) return;
+            disegna(letta);
+            esito.textContent = 'Un altro account del Banco ha cambiato l’impostazione nel frattempo: ora vedi quella '
+                + 'in vigore. Se serve, ripeti la scelta.';
+        } catch (lettura) {
+            if (attuale()) nonLetta('L’impostazione è cambiata nel frattempo e non si è potuta rileggere. ' + lettura.message);
+        }
+    };
+
+    const salva = async (accendere, attuale) => {
+        occupa(true);
+        esito.textContent = '';
+        try {
+            const salvata = await api(endpoint, {
+                method: 'PUT',
+                sblocco: true,
+                // La revisione letta: se un altro account del Banco l'ha cambiata nel frattempo, il server risponde 409.
+                body: corpo(accendere, impostazione.versioneRecord)
+            });
+            if (attuale()) disegna(salvata);
+        } catch (errore) {
+            if (!attuale()) return;
+            if (errore.stato === 409) await rileggiDopoConflitto(attuale);
+            else esito.textContent = errore.message;
+        } finally {
+            if (attuale()) occupa(false);
+        }
+    };
+
+    leva.addEventListener('click', async () => {
+        if (inCorso || !impostazione) return;
+        const attuale = turnoAttuale();
+        const accendere = !accesa(impostazione);
+        if (!accendere && confermaSpegnimento && !await confermaSpegnimento()) return;
+        // Mentre si confermava può essere cominciata un'altra apertura: la scelta valeva per quella di prima.
+        if (attuale()) await salva(accendere, attuale);
+    });
+    riprova.addEventListener('click', () => void leggi());
+
+    // Un altro account del Banco ha cambiato l'impostazione: si rilegge senza interrompere una scelta in corso.
+    const rileggi = async ({ automatica } = {}) => {
+        if (inCorso || !impostazione) return;
+        const attuale = turnoAttuale();
+        try {
+            const letta = await leggiDalServer({ automatica });
+            if (attuale() && !inCorso) disegna(letta);
+        } catch {
+            // Resta lo stato di prima: la prossima apertura lo rilegge.
+        }
+    };
+    seguiImpostazioni(pannello, rileggi, segui);
+    return leggiAOgniApertura(pannello, leggi);
 }

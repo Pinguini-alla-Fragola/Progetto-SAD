@@ -1,10 +1,8 @@
 import { iscrivi } from './aggiornamenti.js';
-import { api } from './area-client.js';
-import { leggiAOgniApertura, seguiImpostazioni } from './apertura-impostazioni.js';
+import { collegaLevaImpostazione } from './apertura-impostazioni.js';
 import { confermaOperazione } from './conferma.js';
 import { formattaDataOra } from './formato-data.js';
 
-const ENDPOINT = '/api/richieste/privacy';
 const byId = id => document.getElementById(id);
 
 /**
@@ -40,129 +38,36 @@ const mostraStato = (nodo, { testo, tono }) => {
 };
 
 /**
- * Collega la scheda «Privacy dei dati» delle impostazioni del Banco.
+ * Collega la scheda «Privacy dei dati» delle impostazioni del Banco. Disattivare chiede conferma: le descrizioni
+ * successive si salverebbero con i dati personali.
  *
  * @param {{segui?: typeof iscrivi}} [dipendenze] iscrizione agli aggiornamenti, sostituibile nei test
  */
 export function initPrivacyBanco({ segui = iscrivi } = {}) {
     const pannello = byId('impostazioni-privacy');
     if (!pannello) return undefined;
-    const leva = byId('leva-privacy');
     const stato = byId('stato-privacy');
     const rigaServizio = byId('riga-servizio-privacy');
     const spiegaServizio = byId('spiega-servizio-privacy');
     const statoServizio = byId('stato-servizio-privacy');
-    const riprova = byId('riprova-privacy');
-    const esito = byId('privacy-esito');
-    // L'impostazione letta, con la revisione che il server confronta al salvataggio.
-    let impostazione = null;
-    let inCorso = false;
-    // Ogni lettura apre un turno e valgono solo i risultati del turno in corso: una lettura o un salvataggio partiti in
-    // un'apertura precedente non mostrano uno stato superato e non toccano l'interruttore di quella nuova.
-    let turno = 0;
-    const turnoAttuale = () => {
-        const mio = turno;
-        return () => mio === turno;
-    };
-
-    const mostra = letta => {
-        impostazione = letta;
-        const { stato: interruttore, servizio } = descriviPrivacy(letta);
-        mostraStato(stato, interruttore);
-        mostraStato(statoServizio, servizio);
-        spiegaServizio.textContent = servizio.spiega;
-        rigaServizio.hidden = false;
-        leva.setAttribute('aria-checked', String(letta.oscuramentoAttivo));
-        leva.hidden = false;
-        riprova.hidden = true;
-    };
-    const nonLetta = messaggio => {
-        impostazione = null;
-        stato.textContent = '';
-        esito.textContent = messaggio;
-        leva.hidden = true;
-        rigaServizio.hidden = true;
-        riprova.hidden = false;
-    };
-    const occupa = attivo => {
-        inCorso = attivo;
-        leva.disabled = attivo || !impostazione;
-        if (attivo) leva.setAttribute('aria-busy', 'true');
-        else leva.removeAttribute('aria-busy');
-    };
-
-    /** Legge l'impostazione in vigore, anche con un'altra lettura in corso: quella vecchia non conta più. */
-    const leggi = async () => {
-        turno += 1;
-        const attuale = turnoAttuale();
-        occupa(true);
-        esito.textContent = '';
-        riprova.hidden = true;
-        try {
-            const letta = await api(ENDPOINT, { condividi: false, sblocco: true });
-            if (attuale()) mostra(letta);
-        } catch (errore) {
-            if (attuale()) nonLetta(errore.message);
-        } finally {
-            if (attuale()) occupa(false);
-        }
-    };
-
-    /** Dopo un 409 mostra l'impostazione in vigore e lo dice, se nel frattempo non è cominciata un'altra lettura. */
-    const rileggiDopoConflitto = async attuale => {
-        try {
-            const letta = await api(ENDPOINT, { condividi: false, sblocco: true });
-            if (!attuale()) return;
-            mostra(letta);
-            esito.textContent = 'Un altro account del Banco ha cambiato l’impostazione nel frattempo: ora vedi quella '
-                + 'in vigore. Se serve, ripeti la scelta.';
-        } catch (lettura) {
-            if (attuale()) nonLetta('L’impostazione è cambiata nel frattempo e non si è potuta rileggere. ' + lettura.message);
-        }
-    };
-
-    const salva = async (attivare, attuale) => {
-        occupa(true);
-        esito.textContent = '';
-        try {
-            const salvata = await api(ENDPOINT, {
-                method: 'PUT',
-                sblocco: true,
-                // La revisione letta: se un altro account del Banco l'ha cambiata nel frattempo, il server risponde 409.
-                body: { oscuramentoAttivo: attivare, versioneRecord: impostazione.versioneRecord }
-            });
-            if (attuale()) mostra(salvata);
-        } catch (errore) {
-            if (!attuale()) return;
-            if (errore.stato === 409) await rileggiDopoConflitto(attuale);
-            else esito.textContent = errore.message;
-        } finally {
-            if (attuale()) occupa(false);
-        }
-    };
-
-    leva.addEventListener('click', async () => {
-        if (inCorso || !impostazione) return;
-        const attuale = turnoAttuale();
-        const attivare = !impostazione.oscuramentoAttivo;
-        // Disattivare chiede conferma: le descrizioni successive si salverebbero con i dati personali.
-        if (!attivare && !await confermaDisattivazione()) return;
-        // Mentre si confermava può essere cominciata un'altra apertura: la scelta valeva per quella di prima.
-        if (attuale()) await salva(attivare, attuale);
+    return collegaLevaImpostazione({
+        pannello,
+        endpoint: '/api/richieste/privacy',
+        nodi: { leva: byId('leva-privacy'), riprova: byId('riprova-privacy'), esito: byId('privacy-esito') },
+        accesa: ({ oscuramentoAttivo }) => oscuramentoAttivo,
+        corpo: (oscuramentoAttivo, versioneRecord) => ({ oscuramentoAttivo, versioneRecord }),
+        mostra: letta => {
+            const { stato: interruttore, servizio } = descriviPrivacy(letta);
+            mostraStato(stato, interruttore);
+            mostraStato(statoServizio, servizio);
+            spiegaServizio.textContent = servizio.spiega;
+            rigaServizio.hidden = false;
+        },
+        nascondi: () => {
+            stato.textContent = '';
+            rigaServizio.hidden = true;
+        },
+        confermaSpegnimento: confermaDisattivazione,
+        segui
     });
-    riprova.addEventListener('click', () => void leggi());
-
-    // Un altro account del Banco ha cambiato l'impostazione: si rilegge senza interrompere una scelta in corso.
-    const rileggi = async ({ automatica } = {}) => {
-        if (inCorso || !impostazione) return;
-        const attuale = turnoAttuale();
-        try {
-            const letta = await api(ENDPOINT, { condividi: false, sblocco: true, automatica });
-            if (attuale() && !inCorso) mostra(letta);
-        } catch {
-            // Resta lo stato di prima: la prossima apertura lo rilegge.
-        }
-    };
-    seguiImpostazioni(pannello, rileggi, segui);
-    return leggiAOgniApertura(pannello, leggi);
 }
