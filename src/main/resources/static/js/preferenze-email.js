@@ -19,15 +19,15 @@ export const INFORMATIVA_CAMBIATA = 'L’informativa è cambiata da quando hai a
     + 'nuovo.';
 
 /**
- * Stato della misurazione come lo mostra la riga.
+ * Stato della misurazione come lo mostra la riga, con la data dell'ultima scelta se c'è. Lo stato è neutro: la
+ * scelta all'attivazione con la casella lasciata spuntata e una riattivazione dal profilo si leggono allo stesso modo.
  *
  * @param {{attiva: boolean, sceltaIl: string|null}} misurazione scelta letta dal server
  * @returns {{testo: string, tono: string}}
  */
 export function descriviConsenso({ attiva, sceltaIl }) {
-    if (!attiva) return { testo: sceltaIl ? `Esclusa ${dalGiorno(formattaDataOra(sceltaIl))}` : 'Esclusa', tono: '' };
-    if (sceltaIl) return { testo: `Attiva, riattivata ${ilGiorno(formattaDataOra(sceltaIl))}`, tono: 'ok' };
-    return { testo: 'Attiva', tono: 'ok' };
+    const stato = attiva ? 'Attiva' : 'Esclusa';
+    return { testo: sceltaIl ? `${stato} ${dalGiorno(formattaDataOra(sceltaIl))}` : stato, tono: attiva ? 'ok' : '' };
 }
 
 /**
