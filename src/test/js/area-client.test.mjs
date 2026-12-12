@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-    api, dimenticaTokenCsrf, ErroreHttp, INTESTAZIONE_LETTURA_AUTOMATICA, usaChiaveSblocco
+    api, dimenticaTokenCsrf, ErroreHttp, esci, INTESTAZIONE_LETTURA_AUTOMATICA, usaChiaveSblocco
 } from '../../main/resources/static/js/area-client.js';
-import { rispostaInSospeso } from './supporto/ambiente.mjs';
+import { rispostaInSospeso, sostituisciGlobale } from './supporto/ambiente.mjs';
 
 test('conserva messaggio e campi controllati restituiti dal backend', () => {
     const errore = new ErroreHttp(400, { messaggio: 'Controlla i campi della richiesta', campi: { comuneCodice: 'Seleziona un comune' } });
@@ -300,3 +300,47 @@ test('con timeout la chiamata si annulla se il server non risponde in tempo', as
     controllo.abort();
     await assert.rejects(annullabile, causa => causa.name === 'AbortError', 'vale anche il segnale di chi chiama');
 });
+
+/** Server che concede il token CSRF e risponde al logout con lo stato dato; la pagina registra dove si va. */
+function serverDiUscita(t, statoLogout) {
+    dimenticaTokenCsrf();
+    const chiamate = [];
+    t.mock.method(globalThis, 'fetch', async (url, opzioni = {}) => {
+        chiamate.push({ url, metodo: opzioni.method ?? 'GET', intestazioni: opzioni.headers ?? {} });
+        if (url.endsWith('/api/auth/csrf')) return Response.json({ headerName: 'X-CSRF-TOKEN', token: 'token' });
+        return new Response(statoLogout === 204 ? null : '{}', {
+            status: statoLogout, headers: { 'Content-Type': 'application/json' }
+        });
+    });
+    const pagine = [];
+    sostituisciGlobale(t, 'location', { assign: indirizzo => pagine.push(indirizzo) });
+    return { chiamate, pagine };
+}
+
+test('esci chiude la sessione con un POST protetto da CSRF e torna alla pagina di accesso', async t => {
+    const { chiamate, pagine } = serverDiUscita(t, 204);
+
+    await esci();
+
+    const logout = chiamate.find(c => c.url === '/api/auth/logout');
+    assert.equal(logout.metodo, 'POST');
+    assert.equal(logout.intestazioni['X-CSRF-TOKEN'], 'token');
+    assert.deepEqual(pagine, ['/login?logout']);
+});
+
+test('esci con la sessione già scaduta (401) torna comunque alla pagina di accesso', async t => {
+    const { pagine } = serverDiUscita(t, 401);
+
+    await esci();
+
+    assert.deepEqual(pagine, ['/login?logout']);
+});
+
+for (const stato of [403, 500, 503]) {
+    test(`esci con una risposta ${stato} lascia la pagina com’è e passa l’errore al menu`, async t => {
+        const { pagine } = serverDiUscita(t, stato);
+
+        await assert.rejects(esci(), errore => errore.stato === stato);
+        assert.deepEqual(pagine, []);
+    });
+}

@@ -156,6 +156,25 @@ public final class DatiSintetici {
         return id;
     }
 
+    /**
+     * Un account attivo del ruolo, a Napoli: {@code BANCO}, {@code OPT} oppure {@code OPERATORE}, interno al Banco e
+     * con la misura M01.
+     */
+    public UUID accountDelRuolo(String ruolo, String nome) {
+        return switch (ruolo) {
+            case "BANCO" -> banco(nome);
+            case "OPT" -> opt(nome, "napoli");
+            case "OPERATORE" -> operatore(nome, "INTERNO_BANCO", "napoli", false, misura("M01"));
+            default -> throw new IllegalArgumentException("Ruolo sconosciuto: " + ruolo);
+        };
+    }
+
+    /** Tema e aspetto dell'interfaccia salvati per l'account, in quest'ordine. */
+    public List<String> temaEAspetto(UUID account) {
+        return jdbc.queryForObject("select tema, aspetto from utenze_account where id = ?",
+                (riga, n) -> List.of(riga.getString("tema"), riga.getString("aspetto")), account);
+    }
+
     public void offerta(UUID opt, long misuraId) {
         jdbc.update("insert into catalogo_offerte_opt (opt_id, misura_id, attiva) values (?, ?, true)", opt, misuraId);
     }
