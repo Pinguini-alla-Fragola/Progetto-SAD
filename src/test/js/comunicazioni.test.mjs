@@ -949,6 +949,62 @@ test('file diversi con stesso nome, peso e data restano due, lo stesso file scel
         ['uno!', 'due!', 'Documento sintetico nota.txt'], 'partono tutti i file diversi, anche a metadati uguali');
 });
 
+test('il modulo resta fermo fino all’esito: parte quello confermato, un secondo invio non apre altri dialog', async t => {
+    const { form, chiamate } = await moduloPronto(t);
+    const campi = form.querySelector('fieldset.campi-form');
+    const scelta = allegati(form);
+    const scheda = contenuto => new File([contenuto], 'scheda.txt', { type: 'text/plain', lastModified: 7 });
+    await scelta.scegli(scheda('uno!'));
+    // La seconda scheda ha gli stessi metadati: il confronto dei byte resta in sospeso finché il test non lo libera.
+    let liberaLettura;
+    const lettura = new Promise(risolvi => { liberaLettura = risolvi; });
+    const lenta = scheda('due!');
+    lenta.arrayBuffer = () => lettura.then(() => File.prototype.arrayBuffer.call(lenta));
+    void scelta.scegli(lenta);
+    form.elements.titolo.value = 'Oggetto confermato';
+    form.elements.contenuto.value = 'Testo confermato';
+    spunta(form, OPT_A);
+
+    form.dispatchEvent({ type: 'submit', preventDefault() {} });
+    await lasciaCorrere();
+    assert.equal(campi.disabled, true, 'mentre si esaminano gli allegati il modulo non si modifica');
+    form.dispatchEvent({ type: 'submit', preventDefault() {} });
+    liberaLettura();
+    await rispondiAllaConferma('Inviare la comunicazione a 1 OPT?');
+    await attendiChe(() => /^Comunicazione inviata/.test(form.querySelector('.form-submit .picus-esito').textContent),
+        'invio completato');
+    await lasciaCorrere();
+
+    assert.equal(document.dialogAperto, undefined, 'il secondo invio non ha aperto un altro dialog');
+    const post = chiamate.filter(chiamata => chiamata.metodo === 'POST');
+    assert.equal(post.length, 1, 'un solo invio');
+    const dati = JSON.parse(await post[0].body.get('dati').text());
+    assert.equal(dati.titolo, 'Oggetto confermato');
+    assert.equal(dati.contenuto, 'Testo confermato');
+    assert.deepEqual(await Promise.all(post[0].body.getAll('files').map(file => file.text())), ['uno!', 'due!']);
+    assert.equal(campi.disabled, false, 'finito l’invio il modulo torna attivo');
+});
+
+test('annullando il dialog o con un errore di compilazione il modulo torna attivo', async t => {
+    const { form, chiamate } = await moduloPronto(t);
+    const campi = form.querySelector('fieldset.campi-form');
+    form.elements.contenuto.value = 'Testo senza destinatari';
+
+    form.dispatchEvent({ type: 'submit', preventDefault() {} });
+    await lasciaCorrere();
+    assert.equal(campi.disabled, false);
+    assert.match(destinatari(form).riquadro.querySelector('.picus-errore')?.textContent ?? '', /Scegli almeno un destinatario/);
+
+    spunta(form, OPT_A);
+    form.dispatchEvent({ type: 'submit', preventDefault() {} });
+    await attendiChe(() => document.dialogAperto, 'dialog aperto');
+    assert.equal(campi.disabled, true, 'col dialog aperto il modulo resta fermo');
+    await rispondiAllaConferma('Inviare la comunicazione a 1 OPT?', 'annulla');
+    await lasciaCorrere();
+    assert.equal(campi.disabled, false, 'annullando il modulo torna attivo');
+    assert.equal(chiamate.some(chiamata => chiamata.metodo === 'POST'), false);
+});
+
 test('stesso file: stessi metadati e stessi byte, e un file illeggibile conta come diverso', async () => {
     const file = (contenuto, nome = 'scheda.txt', lastModified = 7) => new File([contenuto], nome, { lastModified });
     const unico = file('uno!');
