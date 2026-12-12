@@ -26,13 +26,13 @@ flowchart TB
         SEC["<b>Filtri della webapp</b><br/>Spring Security · sessione, CSRF e ruolo<br/>Registro · esito dei comandi tracciati"]
         DISPATCHER["<b>DispatcherServlet</b><br/>Seleziona il controller<br/>per metodo e percorso HTTP"]
         CONTROLLER["<b>Controller MVC</b><br/>Valida i dati in ingresso"]
-        GATEWAY["<b>InoltroController</b><br/>Gateway per /api/monitoraggio/**<br/>con inoltro remoto attivo"]
+        GATEWAY["<b>InoltroController</b><br/>Rendicontazione remota · M6<br/>inoltra /api/monitoraggio/** se attiva"]
         SEC -->|2. Accesso consentito| DISPATCHER
         DISPATCHER -->|3. Percorso locale| CONTROLLER
         DISPATCHER -->|3. Monitoraggio remoto| GATEWAY
 
         subgraph MODELLO["MODELLO · Regole di dominio"]
-            MODULI["<b>Servizi applicativi dei moduli</b><br/>Utenze · Catalogo · Richieste<br/>Comunicazioni · Registro<br/>Monitoraggio locale"]
+            MODULI["<b>Servizi applicativi dei moduli</b><br/>M1 Utenze · M2 Catalogo · M3 Richieste<br/>M4 Comunicazioni · M5 Monitoraggio<br/>M7 Registro · M8 Aggiornamenti"]
             DATI["<b>Repository dei moduli</b><br/>Spring Data JPA e JDBC"]
             MODULI -->|Accede ai dati| DATI
         end
@@ -49,13 +49,13 @@ flowchart TB
         CONTROLLER -->|"5. Risposta diretta"| API
     end
 
-    REM["<b>Servizio Rendicontazione</b><br/>Schede, rettifiche ed export"]
+    REM["<b>picus-rendicontazione</b><br/>Schede trimestrali ed export"]
     PG[("<b>PostgreSQL</b><br/>Database picus")]
     RISPOSTA["<b>Browser o app PICUS</b><br/>Pagina, dati o download"]
 
     BROWSER -->|"1. Richiesta HTTPS"| SEC
     DATI -->|JDBC| PG
-    GATEWAY <-->|"4. HTTP e JWT"| REM
+    GATEWAY <-->|"4. HTTP"| REM
     GATEWAY -->|"5. Risposta remota"| RISPOSTA
     TEMPLATE -->|6. HTML| RISPOSTA
     API -->|6. Dati o file| RISPOSTA
