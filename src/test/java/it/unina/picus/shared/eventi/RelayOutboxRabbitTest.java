@@ -184,9 +184,9 @@ class RelayOutboxRabbitTest {
             assertThat(inviato(scritto.id())).isFalse();
             assertThat(jdbc.queryForObject("select tentativi from outbox_eventi where id = ?", Integer.class,
                     scritto.id())).isEqualTo(1);
-            assertThat(RelayOutbox.attesaDopo(1)).isEqualTo(Duration.ofSeconds(1));
-            assertThat(RelayOutbox.attesaDopo(4)).isEqualTo(Duration.ofSeconds(8));
-            assertThat(RelayOutbox.attesaDopo(20)).isEqualTo(Duration.ofSeconds(60));
+            assertThat(StatoTentativi.attesaDopo(1)).isEqualTo(Duration.ofSeconds(1));
+            assertThat(StatoTentativi.attesaDopo(4)).isEqualTo(Duration.ofSeconds(8));
+            assertThat(StatoTentativi.attesaDopo(20)).isEqualTo(Duration.ofSeconds(60));
         } finally {
             senzaBroker.chiudi();
             spenta.destroy();
