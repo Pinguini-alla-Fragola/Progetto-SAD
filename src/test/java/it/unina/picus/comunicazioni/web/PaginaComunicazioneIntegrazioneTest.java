@@ -122,13 +122,34 @@ class PaginaComunicazioneIntegrazioneTest {
         UUID id = invia("COMUNICAZIONE", "Ritiro di dicembre", "Testo sintetico", optA, optB);
 
         String daConfermare = pagina(optA, id);
-        assertThat(daConfermare).contains("Dal Banco", "Ritiro di dicembre", "Confermo la lettura",
+        assertThat(daConfermare).contains("Comunicazione dal Banco", "Ritiro di dicembre", "Confermo la lettura",
+                "A te e a un altro destinatario", "data-all-apertura=\"false\"", "Non ancora",
                 "href=\"/opt/dashboard#comunicazioni\"");
-        assertThat(daConfermare).doesNotContain("data-conferme", "data-destinatari", "organizzazioni");
+        assertThat(daConfermare).doesNotContain("data-conferme", "data-destinatari", "organizzazioni",
+                "Aprendo la comunicazione");
 
         come(optA).post(CONFERMA, null, id).andExpect(status().isOk());
 
         assertThat(pagina(optA, id)).contains("Hai confermato la lettura il").doesNotContain("Confermo la lettura");
+    }
+
+    @Test
+    @DisplayName("Con la conferma all'apertura non c'è il pulsante e la data si dice «Lettura confermata»")
+    void confermaAllApertura() throws Exception {
+        UUID id = invia("PROMEMORIA", "Promemoria scheda", "Testo sintetico", optA);
+        come(banco).put("/api/comunicazioni/lettura", "{\"confermaAllApertura\": true, \"versioneRecord\": 0}")
+                .andExpect(status().isOk());
+
+        String daConfermare = pagina(optA, id);
+        assertThat(daConfermare).contains("Promemoria dal Banco", "Solo a te", "data-all-apertura=\"true\"",
+                "Aprendo il promemoria confermi di averlo letto.",
+                "Il Banco ha scelto la conferma all’apertura e ne vede la data.");
+        assertThat(daConfermare).doesNotContain("Confermo la lettura", "Il Banco ti chiede di confermare");
+
+        // La conferma la manda la pagina appena aperta, con la stessa POST del pulsante.
+        come(optA).post(CONFERMA, null, id).andExpect(status().isOk());
+
+        assertThat(pagina(optA, id)).contains("Lettura confermata il").doesNotContain("Hai confermato la lettura");
     }
 
     @Test
