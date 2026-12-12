@@ -1,9 +1,12 @@
 package it.unina.picus.comunicazioni.interno.dominio;
 
+import java.net.IDN;
+import java.net.Inet4Address;
+import java.net.Inet6Address;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
+import java.util.function.Function;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
@@ -50,8 +53,12 @@ public final class TestoComunicazione {
     /** Profondità massima di citazioni ed elenchi annidati: oltre, i segni restano testo e la pagina non si allunga. */
     private static final int MASSIMO_BLOCCHI_APERTI = 24;
     private static final int MASSIMO_ANNIDAMENTO_IN_RIGA = 16;
-    private static final List<String> SCHEMI_AMMESSI = List.of("http://", "https://", "mailto:");
+    private static final List<String> SCHEMI_WEB = List.of("http://", "https://");
     private static final String POSTA = "mailto:";
+    /** Dove finisce host e porta di un indirizzo web: al percorso, alla query o al frammento. */
+    private static final String FINE_HOST = "/?#\\";
+    private static final int PORTA_MASSIMA = 65_535;
+    private static final int LUNGHEZZA_MASSIMA_NOME = 253;
     /** Una riga vuota, anche con spazi, divide i paragrafi del testo semplice. */
     private static final Pattern PARAGRAFI = Pattern.compile("\\R\\h*+\\R");
     private static final Pattern SPAZI = Pattern.compile("\\s+");
@@ -76,7 +83,7 @@ public final class TestoComunicazione {
      *
      * @param html HTML da mostrare; vuoto se il testo manca
      * @param collegamentiNonValidi testo dei collegamenti tolti perché l'indirizzo non è ammesso, per esempio «url»
-     *         lasciato dalla barra o un indirizzo senza {@code https://}: restano testo semplice
+     *         lasciato dalla barra, un indirizzo senza {@code https://} o senza un host valido: restano testo semplice
      */
     public record Resa(String html, List<String> collegamentiNonValidi) {
 
@@ -127,11 +134,86 @@ public final class TestoComunicazione {
         return anteprima(testo, FormatoTesto.MARKDOWN).codePoints().anyMatch(TestoComunicazione::visibile);
     }
 
-    /** {@return vero per gli indirizzi che il testo può collegare: {@code http}, {@code https} e {@code mailto}} */
+    /**
+     * {@return vero per gli indirizzi che il testo può collegare}: {@code mailto} con qualcosa dopo i due punti,
+     * {@code http} e {@code https} con un host valido (un nome, un indirizzo IPv4 o un IPv6 fra parentesi quadre) e,
+     * se c'è, una porta da 1 a 65535. «https://:443» o «https://picus.test:abc» restano testo.
+     */
     public static boolean indirizzoAmmesso(String indirizzo) {
-        String minuscolo = indirizzo == null ? "" : indirizzo.strip().toLowerCase(Locale.ROOT);
-        return SCHEMI_AMMESSI.stream().anyMatch(schema -> minuscolo.startsWith(schema)
-                && minuscolo.length() > schema.length());
+        String ripulito = indirizzo == null ? "" : indirizzo.strip();
+        if (iniziaCon(ripulito, POSTA)) {
+            return ripulito.length() > POSTA.length();
+        }
+        return SCHEMI_WEB.stream().filter(schema -> iniziaCon(ripulito, schema)).findFirst()
+                .map(schema -> hostEPortaValidi(ripulito.substring(schema.length())))
+                .orElse(false);
+    }
+
+    private static boolean iniziaCon(String testo, String prefisso) {
+        return testo.regionMatches(true, 0, prefisso, 0, prefisso.length());
+    }
+
+    /** Host e porta dopo {@code http://} o {@code https://}; un eventuale «utente@» davanti all'host non conta. */
+    private static boolean hostEPortaValidi(String resto) {
+        int fine = 0;
+        while (fine < resto.length() && FINE_HOST.indexOf(resto.charAt(fine)) < 0) {
+            fine++;
+        }
+        String autorita = resto.substring(0, fine);
+        String hostEPorta = autorita.substring(autorita.lastIndexOf('@') + 1);
+        if (hostEPorta.startsWith("[")) {
+            int chiusa = hostEPorta.indexOf(']');
+            return chiusa > 0 && letterale(hostEPorta.substring(1, chiusa), Inet6Address::ofLiteral)
+                    && portaFacoltativa(hostEPorta.substring(chiusa + 1));
+        }
+        int duePunti = hostEPorta.indexOf(':');
+        return duePunti < 0 ? nomeValido(hostEPorta)
+                : nomeValido(hostEPorta.substring(0, duePunti)) && portaFacoltativa(hostEPorta.substring(duePunti));
+    }
+
+    /**
+     * {@return vero per un nome di host valido}: etichette di lettere, cifre e trattini (anche accentate, come
+     * «bücher.de»), e un indirizzo IPv4 valido quando l'ultima etichetta è un numero.
+     */
+    private static boolean nomeValido(String host) {
+        String ascii;
+        try {
+            ascii = IDN.toASCII(host, IDN.USE_STD3_ASCII_RULES);
+        } catch (IllegalArgumentException e) {
+            return false;
+        }
+        String nome = ascii.endsWith(".") ? ascii.substring(0, ascii.length() - 1) : ascii;
+        if (nome.isEmpty() || nome.length() > LUNGHEZZA_MASSIMA_NOME) {
+            return false;
+        }
+        return !soloCifre(nome.substring(nome.lastIndexOf('.') + 1)) || letterale(nome, Inet4Address::ofLiteral);
+    }
+
+    /** {@return vero se il lettore riconosce l'indirizzo IP scritto}, senza interrogare la rete. */
+    private static boolean letterale(String indirizzo, Function<String, ?> lettore) {
+        try {
+            lettore.apply(indirizzo);
+            return true;
+        } catch (IllegalArgumentException e) {
+            return false;
+        }
+    }
+
+    /** {@return vero se dopo l'host non c'è niente, solo «:» o «:» con una porta da 1 a 65535} */
+    private static boolean portaFacoltativa(String dopoHost) {
+        if (dopoHost.isEmpty() || ":".equals(dopoHost)) {
+            return true;
+        }
+        String cifre = dopoHost.substring(1);
+        if (dopoHost.charAt(0) != ':' || cifre.length() > 5 || !soloCifre(cifre)) {
+            return false;
+        }
+        int porta = Integer.parseInt(cifre);
+        return porta >= 1 && porta <= PORTA_MASSIMA;
+    }
+
+    private static boolean soloCifre(String testo) {
+        return testo.chars().allMatch(carattere -> carattere >= '0' && carattere <= '9');
     }
 
     private static boolean visibile(int carattere) {

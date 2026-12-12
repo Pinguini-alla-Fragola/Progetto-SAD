@@ -309,15 +309,16 @@ function nodiAnteprima(html, documento) {
 
 /**
  * {@return l'avviso per i collegamenti che il server ha tolto, o null se non ce ne sono}: senza un indirizzo
- * {@code https://}, {@code http://} o {@code mailto:} (per esempio con «url» lasciato dalla barra) restano testo.
+ * {@code https://}, {@code http://} o {@code mailto:} completo (per esempio con «url» lasciato dalla barra o senza il
+ * nome del sito) restano testo.
  */
 export function avvisoCollegamenti(nonValidi = []) {
     if (!nonValidi.length) return null;
     const nomi = nonValidi.map(testo => `«${testo}»`).join(', ');
     const soggetto = nonValidi.length === 1 ? `Il collegamento ${nomi} non ha` : `I collegamenti ${nomi} non hanno`;
     const lettura = nonValidi.length === 1 ? 'si leggerà come testo' : 'si leggeranno come testo';
-    return `${soggetto} un indirizzo valido e ${lettura}: scrivi tra le parentesi tonde un indirizzo che inizia con `
-        + 'https://, http:// o mailto:.';
+    return `${soggetto} un indirizzo valido e ${lettura}: scrivi tra le parentesi tonde un indirizzo completo che `
+        + 'inizia con https://, http:// o mailto:, per esempio https://www.esempio.it/pagina.';
 }
 
 /**
