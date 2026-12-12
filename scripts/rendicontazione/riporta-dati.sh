@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Riporta in PICUS il monitoraggio trimestrale registrato dal servizio della rendicontazione: schede nuove e
 # rettificate, finestre di rettifica cambiate e avvisi dei passaggi di trimestre ancora nell'outbox. Le scritture su
-# PICUS stanno in una sola transazione; gli eventi dell'outbox si marcano come inviati solo dopo il suo commit.
-# Poi confronta i due database. Si può rilanciare: un'esecuzione ripetuta non cambia nulla e non crea avvisi.
+# PICUS stanno in una sola transazione, che prima del commit controlla i conflitti e che PICUS coincida con il
+# servizio: altrimenti si annulla. Dopo il commit confronta i due database e solo se coincidono marca come inviati
+# gli eventi dell'outbox. Si può rilanciare: un'esecuzione ripetuta non cambia nulla e non crea avvisi.
 set -euo pipefail
 
 uso() {
@@ -17,10 +18,14 @@ sul database di PICUS:
   - per gli eventi TrimestreCompletato e TrimestreRiaperto dell'outbox non ancora inviati, registra gli avvisi
     SCHEDE_TRIMESTRE_COMPLETE e SCHEDE_TRIMESTRE_RIAPERTO per ogni account attivo del Banco, solo se il
     progressivo dell'evento supera l'ultimo già registrato per quel trimestre.
-Dopo il commit marca come inviati quegli eventi nel servizio. Se una scheda ha un autore che non è un account di
-PICUS, lo script si ferma prima di scrivere. Alla fine il numero di righe e l'md5 delle righe di schede e
-finestre devono coincidere sui due database, altrimenti lo script termina con errore. Rilanciarlo non cambia
-nulla e non crea avvisi doppi.
+Prima del commit lo script controlla i conflitti e si ferma senza scrivere nulla se:
+  - una scheda ha un autore che non è un account di PICUS;
+  - una scheda o una finestra ha la stessa versione nei due database ma contenuto diverso, è più recente in PICUS
+    oppure c'è solo in PICUS;
+  - dopo le scritture PICUS non coinciderebbe, riga per riga, con il servizio.
+Dopo il commit il numero di righe e l'md5 delle righe di schede e finestre devono coincidere sui due database:
+solo allora gli eventi consegnati si marcano come inviati nel servizio, altrimenti lo script termina con errore e
+gli eventi restano da inviare. Rilanciarlo non cambia nulla e non crea avvisi doppi.
 
 Variabili d'ambiente (URI libpq, per esempio postgresql://utente@host:5432/picus; la password può stare in
 ~/.pgpass invece che nell'URI):
@@ -81,6 +86,15 @@ SQL
     cat <<'SQL'
 -- Controlli prima di ogni scrittura: un errore annulla la transazione e PICUS resta com'era.
 \set VERBOSITY terse
+create function pg_temp.controlla(riuscito boolean, messaggio text) returns boolean language plpgsql as $controlla$
+begin
+    if not riuscito then
+        raise exception '%', messaggio;
+    end if;
+    return true;
+end
+$controlla$;
+
 do $controlli$
 declare
     quante bigint;
@@ -106,6 +120,50 @@ begin
     end if;
 end
 $controlli$;
+
+-- Il ritorno porta in PICUS solo schede nuove o con numero_versione più alto, e finestre con versione_record più
+-- alto. Le altre differenze sono conflitti: la copia non le sovrascriverebbe e PICUS resterebbe diverso dal servizio.
+with servizio as (
+    select r.id, r.numero_versione, md5(r::text) as impronta
+      from (select :colonne_schede from arrivo_schede) r
+),
+picus as (
+    select r.id, r.numero_versione, md5(r::text) as impronta
+      from (select :colonne_schede from monitoraggio_schede) r
+),
+conflitti as (
+    select p.id, case when s.id is null then 'solo in PICUS'
+                      when p.numero_versione > s.numero_versione then 'versione più recente in PICUS'
+                      else 'stessa versione, contenuto diverso' end as motivo
+      from picus p
+      left join servizio s on s.id = p.id
+     where s.id is null or p.numero_versione > s.numero_versione
+        or (p.numero_versione = s.numero_versione and p.impronta <> s.impronta)
+)
+select pg_temp.controlla(count(*) = 0, format('Schede in conflitto fra PICUS e il servizio: %s',
+           string_agg(format('%s, %s', id, motivo), '; ' order by id))) as controllo
+  from conflitti \gset
+
+with servizio as (
+    select r.tipo, r.versione_record, md5(r::text) as impronta
+      from (select :colonne_finestre from arrivo_finestre) r
+),
+picus as (
+    select r.tipo, r.versione_record, md5(r::text) as impronta
+      from (select :colonne_finestre from monitoraggio_finestre_rettifica) r
+),
+conflitti as (
+    select p.tipo, case when s.tipo is null then 'solo in PICUS'
+                        when p.versione_record > s.versione_record then 'versione più recente in PICUS'
+                        else 'stessa versione, contenuto diverso' end as motivo
+      from picus p
+      left join servizio s on s.tipo = p.tipo
+     where s.tipo is null or p.versione_record > s.versione_record
+        or (p.versione_record = s.versione_record and p.impronta <> s.impronta)
+)
+select pg_temp.controlla(count(*) = 0, format('Finestre di rettifica in conflitto fra PICUS e il servizio: %s',
+           string_agg(format('%s, %s', tipo, motivo), '; ' order by tipo collate "C"))) as controllo
+  from conflitti \gset
 \set VERBOSITY default
 
 with inserite as (
@@ -174,6 +232,29 @@ select count(*) as avvisi_registrati, count(distinct (anno, trimestre, progressi
   from registrati \gset
 select count(*) as eventi_letti from arrivo_eventi \gset
 
+-- Prima del commit: PICUS deve coincidere riga per riga con quello che il servizio ha mandato.
+\set VERBOSITY terse
+with differenze as (
+    (select :colonne_schede from monitoraggio_schede except all select :colonne_schede from arrivo_schede)
+    union all
+    (select :colonne_schede from arrivo_schede except all select :colonne_schede from monitoraggio_schede)
+)
+select pg_temp.controlla(count(*) = 0,
+           format('Dopo il ritorno %s righe delle schede non coinciderebbero con il servizio', count(*))) as controllo
+  from differenze \gset
+with differenze as (
+    (select :colonne_finestre from monitoraggio_finestre_rettifica
+     except all select :colonne_finestre from arrivo_finestre)
+    union all
+    (select :colonne_finestre from arrivo_finestre
+     except all select :colonne_finestre from monitoraggio_finestre_rettifica)
+)
+select pg_temp.controlla(count(*) = 0,
+           format('Dopo il ritorno %s righe delle finestre non coinciderebbero con il servizio', count(*)))
+           as controllo
+  from differenze \gset
+\set VERBOSITY default
+
 commit;
 \echo '  schede inserite:' :schede_inserite
 \echo '  schede aggiornate (numero_versione più alto nel servizio):' :schede_aggiornate
@@ -189,6 +270,15 @@ if ! flusso_ritorno | psql_su "$PICUS_DB_URI" --file=- \
     --set=colonne_schede="$COLONNE_SCHEDE" --set=colonne_dati_schede="$COLONNE_DATI_SCHEDE" \
     --set=colonne_finestre="$COLONNE_FINESTRE" --set=colonne_dati_finestre="$COLONNE_DATI_FINESTRE"; then
     echo "Ritorno non riuscito: il database di PICUS non è stato modificato." >&2
+    exit 1
+fi
+
+# Il commit c'è stato: i due database devono coincidere prima di marcare gli eventi come inviati. Se non coincidono
+# gli eventi restano da inviare; rilanciando, gli avvisi già registrati non si creano di nuovo.
+verifica_dati
+if [ "$DATI_DIVERSI" -ne 0 ]; then
+    echo "Verifica non superata: i dati di PICUS non coincidono con quelli del servizio." >&2
+    echo "Gli eventi dell'outbox non sono stati marcati come inviati." >&2
     exit 1
 fi
 
@@ -211,10 +301,4 @@ SQL
     fi
 fi
 echo "  eventi marcati come inviati nel servizio: $marcati"
-
-verifica_dati
-if [ "$DATI_DIVERSI" -ne 0 ]; then
-    echo "Verifica non superata: i dati di PICUS non coincidono con quelli del servizio." >&2
-    exit 1
-fi
 echo "Ritorno completato e verificato."
