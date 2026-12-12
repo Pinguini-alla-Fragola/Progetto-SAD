@@ -11,23 +11,23 @@ digraph CC03 {
     fontsize=13, penwidth=1.15, color="#7C9BB9", fontcolor="#183957"
   ]
   margine [pos="590,740!", width=0, height=0, style=invis, label=""]
-  JVM [pos="590,365!", width=16.25, height=10, label="", fillcolor="#F7FAFE"]
+  JVM [pos="590,345!", width=16.25, height=10.5556, label="", fillcolor="#F7FAFE"]
   Richieste [pos="165,534!", shape=component, width=3.3889, height=1.4722,
-    fillcolor="#EDF5F0", color="#568573", fontcolor="#1A4A3C", label=<<B>Richieste</B><BR/>Pratiche, contatti e accordi>]
+    fillcolor="#EDF5F0", color="#568573", fontcolor="#1A4A3C", label=<<B>Richieste · M3</B><BR/>Pratiche, contatti e accordi>]
   Catalogo [pos="590,534!", shape=component, width=3.3889, height=1.4722,
-    fillcolor="#EDF5F0", color="#568573", fontcolor="#1A4A3C", label=<<B>Catalogo</B><BR/>Misure, territori e offerte>]
+    fillcolor="#EDF5F0", color="#568573", fontcolor="#1A4A3C", label=<<B>Catalogo · M2</B><BR/>Misure, territori e offerte>]
   Utenze [pos="1015,534!", shape=component, width=3.3889, height=1.4722,
-    fillcolor="#EDF5F0", color="#568573", fontcolor="#1A4A3C", label=<<B>Utenze</B><BR/>Account e profili>]
+    fillcolor="#EDF5F0", color="#568573", fontcolor="#1A4A3C", label=<<B>Utenze · M1</B><BR/>Account e profili>]
   Comunicazioni [pos="590,312!", shape=component, width=3.3889, height=1.5278,
-    fillcolor="#EDF5F0", color="#568573", fontcolor="#1A4A3C", label=<<B>Comunicazioni</B><BR/>Messaggi, allegati e avvisi>]
+    fillcolor="#EDF5F0", color="#568573", fontcolor="#1A4A3C", label=<<B>Comunicazioni · M4</B><BR/>Messaggi, allegati e avvisi>]
   Registro [pos="1015,312!", shape=component, width=2.5833, height=1.3611,
-    fillcolor="#EDF5F0", color="#568573", fontcolor="#1A4A3C", label=<<B>Registro</B><BR/>Operazioni tracciate>]
+    fillcolor="#EDF5F0", color="#568573", fontcolor="#1A4A3C", label=<<B>Registro · M7</B><BR/>Operazioni tracciate>]
   RendicontazioneRemota [pos="165,100!", shape=component, width=3.3889, height=1.4722,
-    fillcolor="#EDF5F0", color="#568573", fontcolor="#1A4A3C", label=<<B>Rendicontazione remota</B><BR/>Eventi ricevuti da RabbitMQ>]
+    fillcolor="#EDF5F0", color="#568573", fontcolor="#1A4A3C", label=<<B>Rendicontazione remota · M6</B><BR/>Inoltro al servizio separato>]
   Aggiornamenti [pos="590,100!", shape=component, width=3.3889, height=1.4722,
-    fillcolor="#EDF5F0", color="#568573", fontcolor="#1A4A3C", label=<<B>Aggiornamenti</B><BR/>Segnali SSE verso i client>]
+    fillcolor="#EDF5F0", color="#568573", fontcolor="#1A4A3C", label=<<B>Aggiornamenti (SSE) · M8</B><BR/>Segnali SSE verso i client>]
   Monitoraggio [pos="1015,100!", shape=component, width=3.3889, height=1.4722,
-    fillcolor="#EDF5F0", color="#568573", fontcolor="#1A4A3C", label=<<B>Monitoraggio locale</B><BR/>Schede e rettifiche>]
+    fillcolor="#EDF5F0", color="#568573", fontcolor="#1A4A3C", label=<<B>Monitoraggio · M5</B><BR/>Schede e rettifiche>]
 
   // Etichette dei collegamenti
   node [shape=plaintext, fixedsize=false, width=0, height=0, style="", margin=0, fontsize=12, fontcolor="#334155"]
@@ -39,16 +39,18 @@ digraph CC03 {
   riferimenti_testo [pos="802,525!", label="Verifica riferimenti"]
   avvisi_testo [pos="329,352!", label="Avvisi operativi"]
   destinatari_testo [pos="327,303!", label="Verifica destinatari"]
-  misure_testo [pos="500,427!", label="Nomi delle misure"]
-  recapiti_testo [pos="752,390!", label="Destinatari e recapiti"]
-  nomi_testo [pos="1065,423!", label="Nomi"]
+  misure_testo [pos="537,427!", label="Nomi delle misure"]
+  recapiti_testo [pos="775,348!", label="Destinatari e recapiti"]
+  nomi_testo [pos="1036,423!", label="Nomi"]
   operatori_testo [pos="1090,214!", label="Operatori attivi"]
   eventi_testo [pos="348,225!", label="Trimestre completato o riaperto"]
-  completezza_testo [pos="802,225!", label="Ultima scheda del trimestre"]
-  segnali_testo [pos="633,188!", label="Avvisi"]
+  completezza_testo [pos="760,222!", label="Ultima scheda del trimestre"]
+  segnali_testo [pos="612,188!", label="Avvisi"]
   regole_testo [pos="377,116!", label="Schede e regole"]
   rettifiche_testo [pos="802,116!", label="Schede e regole"]
-  ambito [pos="590,24!", label="I moduli inviano anche segnali di aggiornamento. Sono mostrati quelli relativi agli avvisi e alla rendicontazione."]
+  ambito [pos="590,-18!", label="Anche il catalogo invia segnali ad Aggiornamenti; non è mostrato per leggibilità."]
+  segnalazioni_testo [pos="840,170!", label="Segnalazioni"]
+  eventiAccount_testo [pos="900,8!", label="Evento UtenzaRevocata"]
 
   // Porte sui bordi dei componenti
   node [shape=box, fixedsize=true, style=filled, width=0.13, height=0.13, label="", color="#334155", fillcolor="#FFFFFF"]
@@ -84,6 +86,10 @@ digraph CC03 {
   regole_a [pos="468,100!"]
   rettifiche_da [pos="893,100!"]
   rettifiche_a [pos="712,100!"]
+  segnalazioni_da [pos="922,285!"]
+  segnalazioni_a [pos="712,135!"]
+  eventiAccount_da [pos="1137,560!"]
+  eventiAccount_a [pos="650,47!"]
 
   // Pieghe ad angolo retto
   node [shape=point, style=invis, width=0, height=0, label=""]
@@ -104,6 +110,11 @@ digraph CC03 {
   eventi_2 [pos="521,208!"]
   completezza_1 [pos="947,208!"]
   completezza_2 [pos="659,208!"]
+  segnalazioni_1 [pos="880,285!"]
+  segnalazioni_2 [pos="880,135!"]
+  eventiAccount_1 [pos="1160,560!"]
+  eventiAccount_2 [pos="1160,22!"]
+  eventiAccount_3 [pos="650,22!"]
 
   // Connettori
   edge [color="#64748B", penwidth=1.25, arrowsize=0.75]
@@ -140,4 +151,11 @@ digraph CC03 {
   segnali_da -> segnali_a
   regole_da -> regole_a
   rettifiche_da -> rettifiche_a
+  segnalazioni_da -> segnalazioni_1 [arrowhead=none, headclip=false]
+  segnalazioni_1 -> segnalazioni_2 [arrowhead=none, headclip=false, tailclip=false]
+  segnalazioni_2 -> segnalazioni_a [tailclip=false]
+  eventiAccount_da -> eventiAccount_1 [arrowhead=none, headclip=false, style=dashed]
+  eventiAccount_1 -> eventiAccount_2 [arrowhead=none, headclip=false, tailclip=false, style=dashed]
+  eventiAccount_2 -> eventiAccount_3 [arrowhead=none, headclip=false, tailclip=false, style=dashed]
+  eventiAccount_3 -> eventiAccount_a [tailclip=false, style=dashed]
 }
