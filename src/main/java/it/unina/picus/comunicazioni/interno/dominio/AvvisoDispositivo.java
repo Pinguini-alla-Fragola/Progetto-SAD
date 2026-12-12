@@ -22,10 +22,11 @@ import it.unina.picus.utenze.api.RuoloUtente;
  * ({@code centro-notifiche.js}).
  *
  * <p>L'avviso passa dai server di Firebase, quindi il testo porta solo dettagli che non riguardano persone e che
- * nessuno scrive a mano: comune della pratica (dal catalogo ISTAT), data e ora dell'appuntamento, numero di allegati
- * della comunicazione, trimestre delle schede. La prima riga è quella che il telefono mostra con l'avviso chiuso.
- * Nomi, recapiti, descrizioni, motivi e i testi che il Banco può scrivere, come il nome della misura e l'oggetto
- * della comunicazione, restano in PICUS, dietro l'accesso. Un avviso senza dettagli ha il testo generico.</p>
+ * nessuno scrive a mano: misura della pratica, con l'etichetta fissa di {@link EtichetteMisure}, comune (dal catalogo
+ * ISTAT), data e ora dell'appuntamento, numero di allegati della comunicazione, trimestre delle schede. La prima riga
+ * è quella che il telefono mostra con l'avviso chiuso. Nomi, recapiti, descrizioni, motivi e i testi che il Banco può
+ * scrivere, come un nome di misura cambiato e l'oggetto della comunicazione, restano in PICUS, dietro l'accesso. Un
+ * avviso senza dettagli ha il testo generico.</p>
  *
  * @param notificaId notifica, che il telefono usa per non mostrare due volte lo stesso avviso
  * @param titolo tipo della notifica, come lo legge chi la riceve
@@ -52,7 +53,8 @@ public record AvvisoDispositivo(UUID notificaId, String titolo, String testo, St
             Map.entry(TipoAvviso.ACCORDO_CONFERMATO, "Accordo confermato"),
             Map.entry(TipoAvviso.COMUNICAZIONE_RICEVUTA, "Nuova comunicazione del Banco"),
             Map.entry(TipoAvviso.PROMEMORIA_RICEVUTO, "Nuovo promemoria del Banco"),
-            Map.entry(TipoAvviso.SCHEDE_TRIMESTRE_COMPLETE, "Schede del trimestre complete")));
+            Map.entry(TipoAvviso.SCHEDE_TRIMESTRE_COMPLETE, "Schede del trimestre complete"),
+            Map.entry(TipoAvviso.SCHEDE_TRIMESTRE_RIAPERTO, "Nuove schede operatore da ricevere")));
 
     /** Vista della dashboard a cui riporta la pratica aperta da una notifica; il Banco torna sempre alla coda. */
     private static final Map<TipoAvviso, String> RITORNI = new EnumMap<>(Map.of(
@@ -105,7 +107,7 @@ public record AvvisoDispositivo(UUID notificaId, String titolo, String testo, St
      */
     static String testo(NotificaDaInviare notifica, RuoloUtente ruolo, String comune) {
         Dettagli dettagli = notifica.dettagli();
-        String pratica = comune == null ? null : "Richiesta da " + comune;
+        String pratica = pratica(dettagli.nomeMisura(), comune);
         String quando = dettagli.appuntamentoIl() == null ? null
                 : quando(dettagli.appuntamentoIl(), notifica.registrataIl());
         return switch (notifica.tipo()) {
@@ -126,6 +128,8 @@ public record AvvisoDispositivo(UUID notificaId, String titolo, String testo, St
             case SCHEDE_TRIMESTRE_COMPLETE -> notifica.anno() == null || notifica.trimestre() == null ? null
                     : "Tutti gli operatori hanno inviato la scheda del " + notifica.trimestre() + "° trimestre "
                             + notifica.anno() + ".";
+            case SCHEDE_TRIMESTRE_RIAPERTO ->
+                    "Per il trimestre indicato risultano nuove schede da ricevere. Consulta il riepilogo aggiornato.";
             case RISPOSTA_TARDIVA -> null;
         };
     }
@@ -158,6 +162,15 @@ public record AvvisoDispositivo(UUID notificaId, String titolo, String testo, St
             return null;
         }
         return righe(maiuscola(quando), frase(pratica, azione));
+    }
+
+    /** {@return etichetta della misura e comune, ciascuno se c'è; senza etichetta, «Richiesta da» e il comune} */
+    private static String pratica(String misura, String comune) {
+        String etichetta = EtichetteMisure.di(misura);
+        if (etichetta == null) {
+            return comune == null ? null : "Richiesta da " + comune;
+        }
+        return unisci(" · ", etichetta, comune);
     }
 
     /** Una frase: la pratica, poi l'azione, ciascuna se c'è. */

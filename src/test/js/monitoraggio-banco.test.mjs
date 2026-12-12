@@ -13,8 +13,8 @@ import { EVENTI, pubblica } from '../../main/resources/static/js/eventi-area.js'
 import { GRUPPI } from '../../main/resources/static/js/scheda-voci.js';
 import { indirizzoNotifica } from '../../main/resources/static/js/centro-notifiche.js';
 import {
-    anniProposti, colonneInvio, initMonitoraggioBanco, periodoAmmesso, periodoDaIndirizzo, righeTotali, statoInvio,
-    trimestreConcluso, trimestreNellAnno
+    anniProposti, colonneInvio, conteggioInVerifica, initMonitoraggioBanco, periodoAmmesso, periodoDaIndirizzo,
+    righeTotali, statoInvio, trimestreConcluso, trimestreNellAnno
 } from '../../main/resources/static/js/monitoraggio-banco.js';
 
 const TRIMESTRE = '/api/monitoraggio/trimestri/2026/3';
@@ -153,7 +153,7 @@ function quadroBanco(t, opzioni = {}) {
     const chiamate = [];
     /** Per ogni chiamata, l'indirizzo e il segnale con cui la lettura si annulla. */
     const segnali = [];
-    /** Indirizzi che rispondono 503, come un servizio momentaneamente giù. */
+    /** Indirizzi che rispondono 503 con il testo del server, come un servizio momentaneamente giù. */
     const guasti = new Set();
     const trattenute = new Set();
     const inAttesa = [];
@@ -166,7 +166,7 @@ function quadroBanco(t, opzioni = {}) {
         if (trattenute.has(indirizzo.pathname)) await new Promise(continua => inAttesa.push(continua));
         if (risposte.has(indirizzo.pathname)) return Response.json(risposte.get(indirizzo.pathname));
         if (guasti.has(indirizzo.pathname)) {
-            return Response.json({ messaggio: 'Servizio non disponibile' }, { status: 503 });
+            return Response.json({ messaggio: 'Servizio non disponibile' }, { status: 503, headers: { 'Retry-After': '60' } });
         }
         if (indirizzo.pathname === '/api/monitoraggio/trimestri') return Response.json(PERIODI);
         if (indirizzo.pathname.startsWith('/api/monitoraggio/trimestri/')) {
@@ -576,4 +576,47 @@ test('la notifica di completamento apre il quadro sul suo trimestre (#485)', asy
     assert.ok(!quadro.chiamate.includes(TRIMESTRE), 'l’ultimo trimestre concluso non si legge');
     assert.equal(quadro.anno.value, '2025');
     assert.equal(quadro.trimestre(2).getAttribute('aria-pressed'), 'true');
+});
+
+test('solo il conteggio degli operatori in attesa di verifica non è definitivo; senza il campo lo è', () => {
+    assert.equal(conteggioInVerifica({ ...RIEPILOGO, verificaCompletezza: 'IN_ATTESA' }, 'operatori'), true);
+    assert.equal(conteggioInVerifica({ ...RIEPILOGO, verificaCompletezza: 'IN_ATTESA' }, 'opt'), false);
+    assert.equal(conteggioInVerifica({ ...RIEPILOGO, verificaCompletezza: 'VERIFICATA' }, 'operatori'), false);
+    assert.equal(conteggioInVerifica(RIEPILOGO, 'operatori'), false, 'il percorso locale non manda il campo');
+    assert.equal(conteggioInVerifica(null, 'operatori'), false);
+});
+
+test('con la completezza degli operatori in attesa di verifica il numero lo dice, così non si legge come definitivo', async t => {
+    const quadro = quadroBanco(t);
+    quadro.risposte.set(TRIMESTRE, { ...RIEPILOGO, verificaCompletezza: 'IN_ATTESA' });
+    await quadro.mostra();
+    assert.equal(quadro.nodo('[data-kpi="OPERATORE"]').textContent, '3 di 4 · In attesa di verifica');
+    assert.equal(quadro.nodo('[data-avanz="OPERATORE"]').style.width, '75%');
+    assert.equal(quadro.nodo('[data-kpi="OPT"]').textContent, '1 di 2', 'i conteggi delle OPT non si verificano');
+
+    quadro.risposte.set(TRIMESTRE, { ...RIEPILOGO, verificaCompletezza: 'VERIFICATA' });
+    await quadro.segnale();
+    assert.equal(quadro.nodo('[data-kpi="OPERATORE"]').textContent, '3 di 4', 'verificato, il conteggio è definitivo');
+});
+
+test('con il monitoraggio non disponibile (503) riepilogo, invii e scheda mostrano il testo del server', async t => {
+    const quadro = quadroBanco(t);
+    quadro.guasti.add(TRIMESTRE);
+    quadro.guasti.add(`${TRIMESTRE}/invii`);
+    await quadro.mostra();
+    assert.equal(quadro.esito.textContent, 'Servizio non disponibile');
+    assert.ok(quadro.esito.classList.contains('picus-errore'));
+    assert.equal(quadro.nodo('[data-kpi="OPERATORE"]').textContent, '—');
+    assert.equal(quadro.invii.querySelector('.picus-errore')?.textContent, 'Servizio non disponibile');
+
+    quadro.guasti.clear();
+    quadro.guasti.add(`/api/monitoraggio/schede/${SCHEDA}`);
+    await quadro.mostra();
+    assert.equal(quadro.esito.textContent, '', 'tornato il servizio, il quadro si rilegge');
+    await quadro.invii.querySelector('.riga-apri').dispatch('click');
+    await attendi();
+    const voci = quadro.pannello.contenuto.corpo.at(-1);
+    assert.equal(voci.querySelector('.picus-errore')?.textContent, 'Servizio non disponibile');
+    assert.equal(quadro.chiamate.some(url => /totali\.xlsx|schede\.zip|\/excel$/.test(url)), false,
+        'i download sono collegamenti del browser, non letture della pagina');
 });

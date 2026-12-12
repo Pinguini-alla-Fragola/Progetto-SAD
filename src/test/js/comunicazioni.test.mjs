@@ -19,7 +19,8 @@ import { readFileSync } from 'node:fs';
 import { OsservatoreFinto } from './supporto/dom-finto.mjs';
 import { attendiChe, attendiGiri, prossimoGiro, sostituisciGlobali } from './supporto/ambiente.mjs';
 import {
-    FILTRO_DESTINATARI, aChiVa, destinatariDaInviare, quantiPerTipo, testoSelezionaTutti
+    FILTRO_DESTINATARI, aChiVa, destinatariDaInviare, pesoLeggibile, quantiPerTipo, siglaFile, stessoFile,
+    testoSelezionaTutti
 } from '../../main/resources/static/js/comunicazioni.js';
 
 const TITOLO_PROMEMORIA = 'Promemoria scheda trimestrale – 3º trimestre 2026';
@@ -840,6 +841,195 @@ test('annullare la conferma non invia nulla e lascia la bozza intatta', async t 
     assert.deepEqual(destinatari(form).scelte(), [OPT_A.nome]);
     assert.equal(form.querySelector('fieldset.campi-form').disabled, false);
     assert.equal(document.body.querySelector('dialog'), null, 'il dialog chiuso esce dal DOM');
+});
+
+/** Allegati del modulo come li vede il Banco: i nomi in elenco, l'etichetta dell'area, l'errore e il pulsante «Togli». */
+function allegati(modulo) {
+    const campo = modulo.elements.files;
+    const area = campo.closest('label');
+    return {
+        campo,
+        /** Sceglie i file e lascia finire l'esame della scelta: i confronti dei byte sono asincroni. */
+        scegli: async (...file) => {
+            campo.files = file;
+            campo.dispatchEvent({ type: 'change' });
+            await lasciaCorrere();
+        },
+        nomi: () => modulo.querySelectorAll('.allegato-scelto').map(riga => riga.querySelector('.scheda-allegato-nome').textContent),
+        pesi: () => modulo.querySelectorAll('.allegato-scelto').map(riga => riga.querySelector('small').textContent),
+        etichetta: () => `${modulo.querySelector('[data-allegati-azione]').textContent} · ${modulo.querySelector('[data-allegati-nota]').textContent}`,
+        errore: () => area.querySelector('.picus-errore')?.textContent ?? null,
+        elenco: modulo.querySelector('[data-allegati-scelti]'),
+        togli: nome => modulo.querySelectorAll('.allegato-scelto button')
+            .find(pulsante => pulsante.getAttribute('aria-label') === 'Togli ' + nome).click()
+    };
+}
+
+const fileDiTesto = nome => new File(['Documento sintetico ' + nome], nome, { type: 'text/plain', lastModified: 1 });
+
+test('gli allegati scelti in più volte si sommano fino a cinque, si tolgono uno per uno e partono tutti', async t => {
+    const { form, chiamate } = await moduloPronto(t);
+    const scelta = allegati(form);
+    const [a, b, c, d, e, f] = ['a.txt', 'b.txt', 'c.txt', 'd.txt', 'e.txt', 'f.txt'].map(fileDiTesto);
+    assert.equal(scelta.elenco.hidden, true);
+    assert.equal(scelta.etichetta(), 'Allega file · PDF, PNG, JPEG o testo, fino a 5');
+
+    await scelta.scegli(a);
+    await scelta.scegli(b, c);
+    assert.deepEqual(scelta.nomi(), ['a.txt', 'b.txt', 'c.txt'], 'la seconda scelta si aggiunge alla prima');
+    assert.equal(scelta.elenco.hidden, false);
+    assert.equal(scelta.campo.value, '', 'il campo si svuota: il browser non sostituisce i file già scelti');
+    assert.equal(scelta.etichetta(), 'Aggiungi file · PDF, PNG, JPEG o testo, ancora 2');
+
+    await scelta.scegli(a);
+    assert.deepEqual(scelta.nomi(), ['a.txt', 'b.txt', 'c.txt'], 'lo stesso file scelto di nuovo resta uno');
+
+    const pesante = new File([new Uint8Array(5 * 1024 * 1024 + 1)], 'pesante.pdf', { type: 'application/pdf' });
+    await scelta.scegli(d, pesante, e, f);
+    assert.deepEqual(scelta.nomi(), ['a.txt', 'b.txt', 'c.txt', 'd.txt', 'e.txt']);
+    assert.equal(scelta.errore(), 'Ogni allegato può pesare al massimo 5 MB: «pesante.pdf» non è stato aggiunto. '
+        + 'Si possono allegare al massimo 5 file: «f.txt» non è stato aggiunto.');
+    assert.equal(scelta.campo.getAttribute('aria-invalid'), 'true');
+    assert.equal(scelta.campo.disabled, true, 'con cinque file non se ne scelgono altri');
+    assert.equal(scelta.etichetta(), 'Allegati al completo · Ne hai scelti 5: togline uno per cambiarlo');
+
+    scelta.togli('b.txt');
+    assert.deepEqual(scelta.nomi(), ['a.txt', 'c.txt', 'd.txt', 'e.txt']);
+    assert.equal(scelta.campo.disabled, false);
+    assert.equal(scelta.errore(), null, 'togliendo un file l’errore della scelta di prima sparisce');
+    assert.equal(scelta.campo.hasAttribute('aria-invalid'), false);
+
+    form.elements.titolo.value = 'Oggetto con allegati';
+    form.elements.contenuto.value = 'Testo con allegati';
+    spunta(form, OPT_A);
+    const post = await invia(form, chiamate, 'Inviare la comunicazione a 1 OPT?');
+
+    assert.deepEqual(post.body.getAll('files').map(file => file.name), ['a.txt', 'c.txt', 'd.txt', 'e.txt'],
+        'partono tutti i file dell’elenco, nell’ordine di scelta');
+    assert.deepEqual(scelta.nomi(), [], 'dopo l’invio l’elenco riparte vuoto');
+    assert.equal(scelta.elenco.hidden, true);
+    assert.equal(scelta.etichetta(), 'Allega file · PDF, PNG, JPEG o testo, fino a 5');
+});
+
+test('se l’invio non riesce gli allegati scelti restano in elenco', async t => {
+    const { form, chiamate } = await moduloPronto(t);
+    const scelta = allegati(form);
+    await scelta.scegli(fileDiTesto('a.txt'), fileDiTesto('b.txt'));
+    form.elements.contenuto.value = 'Testo con allegati';
+    // Nessun destinatario scelto: il modulo si ferma prima della conferma.
+    form.dispatchEvent({ type: 'submit', preventDefault() {} });
+    await lasciaCorrere();
+
+    assert.equal(chiamate.some(chiamata => chiamata.metodo === 'POST'), false);
+    assert.deepEqual(scelta.nomi(), ['a.txt', 'b.txt']);
+});
+
+test('file diversi con stesso nome, peso e data restano due, lo stesso file scelto di nuovo resta uno', async t => {
+    const { form, chiamate } = await moduloPronto(t);
+    const scelta = allegati(form);
+    // Due «scheda.txt» da 4 byte con la stessa data di modifica: per i metadati sono uguali, il contenuto no.
+    const scheda = contenuto => new File([contenuto], 'scheda.txt', { type: 'text/plain', lastModified: 7 });
+
+    await scelta.scegli(scheda('uno!'));
+    await scelta.scegli(scheda('due!'));
+    assert.deepEqual(scelta.nomi(), ['scheda.txt', 'scheda.txt'], 'contenuto diverso: sono due documenti');
+
+    await scelta.scegli(scheda('uno!'), scheda('due!'));
+    assert.deepEqual(scelta.nomi(), ['scheda.txt', 'scheda.txt'], 'gli stessi due file scelti di nuovo restano due');
+    assert.equal(scelta.errore(), null, 'un file già in elenco non è un errore');
+
+    form.elements.titolo.value = 'Due schede';
+    form.elements.contenuto.value = 'Testo con due schede';
+    spunta(form, OPT_A);
+    // L'ultima scelta non ha ancora finito l'esame quando parte l'invio: l'invio la aspetta.
+    void scelta.scegli(fileDiTesto('nota.txt'));
+    const post = await invia(form, chiamate, 'Inviare la comunicazione a 1 OPT?');
+
+    assert.deepEqual(await Promise.all(post.body.getAll('files').map(file => file.text())),
+        ['uno!', 'due!', 'Documento sintetico nota.txt'], 'partono tutti i file diversi, anche a metadati uguali');
+});
+
+test('il modulo resta fermo fino all’esito: parte quello confermato, un secondo invio non apre altri dialog', async t => {
+    const { form, chiamate } = await moduloPronto(t);
+    const campi = form.querySelector('fieldset.campi-form');
+    const scelta = allegati(form);
+    const scheda = contenuto => new File([contenuto], 'scheda.txt', { type: 'text/plain', lastModified: 7 });
+    await scelta.scegli(scheda('uno!'));
+    // La seconda scheda ha gli stessi metadati: il confronto dei byte resta in sospeso finché il test non lo libera.
+    let liberaLettura;
+    const lettura = new Promise(risolvi => { liberaLettura = risolvi; });
+    const lenta = scheda('due!');
+    lenta.arrayBuffer = () => lettura.then(() => File.prototype.arrayBuffer.call(lenta));
+    void scelta.scegli(lenta);
+    form.elements.titolo.value = 'Oggetto confermato';
+    form.elements.contenuto.value = 'Testo confermato';
+    spunta(form, OPT_A);
+
+    form.dispatchEvent({ type: 'submit', preventDefault() {} });
+    await lasciaCorrere();
+    assert.equal(campi.disabled, true, 'mentre si esaminano gli allegati il modulo non si modifica');
+    form.dispatchEvent({ type: 'submit', preventDefault() {} });
+    liberaLettura();
+    await rispondiAllaConferma('Inviare la comunicazione a 1 OPT?');
+    await attendiChe(() => /^Comunicazione inviata/.test(form.querySelector('.form-submit .picus-esito').textContent),
+        'invio completato');
+    await lasciaCorrere();
+
+    assert.equal(document.dialogAperto, undefined, 'il secondo invio non ha aperto un altro dialog');
+    const post = chiamate.filter(chiamata => chiamata.metodo === 'POST');
+    assert.equal(post.length, 1, 'un solo invio');
+    const dati = JSON.parse(await post[0].body.get('dati').text());
+    assert.equal(dati.titolo, 'Oggetto confermato');
+    assert.equal(dati.contenuto, 'Testo confermato');
+    assert.deepEqual(await Promise.all(post[0].body.getAll('files').map(file => file.text())), ['uno!', 'due!']);
+    assert.equal(campi.disabled, false, 'finito l’invio il modulo torna attivo');
+});
+
+test('annullando il dialog o con un errore di compilazione il modulo torna attivo', async t => {
+    const { form, chiamate } = await moduloPronto(t);
+    const campi = form.querySelector('fieldset.campi-form');
+    form.elements.contenuto.value = 'Testo senza destinatari';
+
+    form.dispatchEvent({ type: 'submit', preventDefault() {} });
+    await lasciaCorrere();
+    assert.equal(campi.disabled, false);
+    assert.match(destinatari(form).riquadro.querySelector('.picus-errore')?.textContent ?? '', /Scegli almeno un destinatario/);
+
+    spunta(form, OPT_A);
+    form.dispatchEvent({ type: 'submit', preventDefault() {} });
+    await attendiChe(() => document.dialogAperto, 'dialog aperto');
+    assert.equal(campi.disabled, true, 'col dialog aperto il modulo resta fermo');
+    await rispondiAllaConferma('Inviare la comunicazione a 1 OPT?', 'annulla');
+    await lasciaCorrere();
+    assert.equal(campi.disabled, false, 'annullando il modulo torna attivo');
+    assert.equal(chiamate.some(chiamata => chiamata.metodo === 'POST'), false);
+});
+
+test('stesso file: stessi metadati e stessi byte, e un file illeggibile conta come diverso', async () => {
+    const file = (contenuto, nome = 'scheda.txt', lastModified = 7) => new File([contenuto], nome, { lastModified });
+    const unico = file('uno!');
+    assert.equal(await stessoFile(unico, unico), true);
+    assert.equal(await stessoFile(file('uno!'), file('uno!')), true, 'scelto di nuovo: un altro oggetto, stessi byte');
+    assert.equal(await stessoFile(file('uno!'), file('due!')), false, 'stessi metadati, byte diversi');
+    assert.equal(await stessoFile(file('uno!'), file('uno!', 'altra.txt')), false, 'nome diverso');
+    assert.equal(await stessoFile(file('uno!'), file('uno!', 'scheda.txt', 8)), false, 'data di modifica diversa');
+    assert.equal(await stessoFile(file('uno!'), file('uno!!')), false, 'peso diverso');
+    const illeggibile = {
+        name: 'scheda.txt', size: 4, lastModified: 7, arrayBuffer: () => Promise.reject(new Error('NotReadableError'))
+    };
+    assert.equal(await stessoFile(file('uno!'), illeggibile), false);
+});
+
+test('peso e sigla dei file scelti hanno la forma della pagina della comunicazione', () => {
+    assert.equal(pesoLeggibile(27), '27 B');
+    assert.equal(pesoLeggibile(13_067), '12,8 KB');
+    assert.equal(pesoLeggibile(1024 * 1024), '1 MB');
+    assert.equal(pesoLeggibile(5 * 1024 * 1024 - 1), '5 MB');
+    assert.equal(siglaFile('Circolare.PDF'), 'PDF');
+    assert.equal(siglaFile('foto.jpg'), 'JPEG');
+    assert.equal(siglaFile('foto.jpeg'), 'JPEG');
+    assert.equal(siglaFile('note.txt'), 'TXT');
+    assert.equal(siglaFile('senza-estensione'), 'FILE');
 });
 
 test('quanti per tipo, testo di «Seleziona tutti» e destinatari da inviare', () => {

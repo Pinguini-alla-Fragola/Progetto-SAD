@@ -45,7 +45,16 @@ class PaginaComunicazioneIntegrazioneTest {
     private static final String PAGINA = "/comunicazioni/{id}";
     private static final String SOLLECITO = "/api/comunicazioni/{id}/sollecito";
     private static final String CONFERMA = "/api/comunicazioni/{id}/ricezione";
+    /** La conferma che la pagina manda da sola appena aperta, con la conferma all'apertura. */
+    private static final String CONFERMA_ALL_APERTURA = CONFERMA + "?origine=APERTURA";
     private static final Instant PRIMA = Instant.parse("2026-01-01T08:00:00Z");
+    /** All'apertura la frase dice la data con il mese per esteso, «12 luglio 2026, 07:00». */
+    private static final String DATA_PER_ESTESO = "Lettura confermata il</span> <time data-confermata-il>\\d{1,2} "
+            + "(gennaio|febbraio|marzo|aprile|maggio|giugno|luglio|agosto|settembre|ottobre|novembre|dicembre) "
+            + "\\d{4}, \\d{2}:\\d{2}</time>";
+    /** Con il pulsante la frase resta nel formato breve dell'app, «12 lug 2026, 07:00». */
+    private static final String DATA_BREVE = "Hai confermato la lettura il</span> <time data-confermata-il>\\d{1,2} "
+            + "[a-z]{3} \\d{4}, \\d{2}:\\d{2}</time>";
     /** Attesa massima per gli avvisi email, che partono al commit su un thread a parte. */
     private static final Duration ENTRO = Duration.ofSeconds(10);
 
@@ -117,18 +126,133 @@ class PaginaComunicazioneIntegrazioneTest {
     }
 
     @Test
-    @DisplayName("Il destinatario vede la richiesta di conferma; dopo la conferma, la sua data")
+    @DisplayName("Con la conferma esplicita scelta dal Banco il destinatario vede il pulsante; dopo la conferma,"
+            + " la data")
     void paginaDelDestinatario() throws Exception {
         UUID id = invia("COMUNICAZIONE", "Ritiro di dicembre", "Testo sintetico", optA, optB);
+        come(banco).put("/api/comunicazioni/lettura", "{\"confermaAllApertura\": false, \"versioneRecord\": 0}")
+                .andExpect(status().isOk());
 
         String daConfermare = pagina(optA, id);
-        assertThat(daConfermare).contains("Dal Banco", "Ritiro di dicembre", "Confermo la lettura",
+        assertThat(daConfermare).contains("Comunicazione dal Banco", "Ritiro di dicembre", "Confermo la lettura",
+                "A te e a un altro destinatario", "data-all-apertura=\"false\"", "Non ancora",
                 "href=\"/opt/dashboard#comunicazioni\"");
-        assertThat(daConfermare).doesNotContain("data-conferme", "data-destinatari", "organizzazioni");
+        assertThat(daConfermare).doesNotContain("data-conferme", "data-destinatari", "organizzazioni",
+                "Aprendo la comunicazione");
 
         come(optA).post(CONFERMA, null, id).andExpect(status().isOk());
 
-        assertThat(pagina(optA, id)).contains("Hai confermato la lettura il").doesNotContain("Confermo la lettura");
+        assertThat(pagina(optA, id)).contains("Hai confermato la lettura il").doesNotContain("Confermo la lettura")
+                .containsPattern(DATA_BREVE);
+    }
+
+    @Test
+    @DisplayName("Per impostazione la lettura si conferma all'apertura: niente pulsante e la data si dice «Lettura"
+            + " confermata»")
+    void confermaAllApertura() throws Exception {
+        UUID id = invia("PROMEMORIA", "Promemoria scheda", "Testo sintetico", optA);
+
+        String daConfermare = pagina(optA, id);
+        assertThat(daConfermare).contains("Promemoria dal Banco", "Solo a te", "data-all-apertura=\"true\"",
+                "Aprendo il promemoria confermi di averlo letto.",
+                "Il Banco ha scelto la conferma all’apertura e ne vede la data.");
+        assertThat(daConfermare).doesNotContain("Confermo la lettura", "Il Banco ti chiede di confermare");
+
+        // La conferma la manda la pagina appena aperta, e dice che arriva dall'apertura.
+        come(optA).post(CONFERMA_ALL_APERTURA, null, id).andExpect(status().isOk())
+                .andExpect(jsonPath("$.confermataAllApertura").value(true));
+
+        assertThat(pagina(optA, id)).contains("Lettura confermata il").doesNotContain("Hai confermato la lettura")
+                .containsPattern(DATA_PER_ESTESO);
+    }
+
+    @Test
+    @DisplayName("Una lettura già confermata dice come è arrivata la conferma, anche se poi il Banco cambia scelta")
+    void confermaGiaDataNonCambiaConLaScelta() throws Exception {
+        UUID id = invia("COMUNICAZIONE", "Ritiro di dicembre", "Testo sintetico", optA, optB);
+        sceltaDelBanco(true, 0);
+        come(optA).post(CONFERMA_ALL_APERTURA, null, id).andExpect(status().isOk());
+        sceltaDelBanco(false, 1);
+        come(optB).post(CONFERMA, null, id).andExpect(status().isOk());
+
+        // Adesso serve il pulsante, ma optA ha confermato all'apertura: la sua pagina lo dice ancora.
+        assertThat(pagina(optA, id)).contains("Lettura confermata il", "Il Banco vede la data della conferma.")
+                .doesNotContain("Hai confermato la lettura").containsPattern(DATA_PER_ESTESO);
+
+        sceltaDelBanco(true, 2);
+        // E optB, che ha usato il pulsante, resta «Hai confermato» anche con la conferma all'apertura.
+        assertThat(pagina(optB, id)).contains("Hai confermato la lettura il", "Il Banco vede la data della conferma.")
+                .containsPattern(DATA_BREVE);
+    }
+
+    @Test
+    @DisplayName("Pagina aperta con la conferma all'apertura, poi il Banco sceglie il pulsante: la conferma della"
+            + " pagina non vale, il riscontro resta da dare e la pagina ricaricata chiede il pulsante")
+    void aperturaDopoLaSceltaDelPulsante() throws Exception {
+        UUID id = invia("COMUNICAZIONE", "Ritiro di dicembre", "Testo sintetico", optA);
+        assertThat(pagina(optA, id)).contains("data-all-apertura=\"true\"");
+        sceltaDelBanco(false, 0);
+
+        come(optA).post(CONFERMA_ALL_APERTURA, null, id).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.codice").value("CONFERMA_CON_PULSANTE"));
+        assertThat(riscontro(id, optA)).isEqualTo(new Riscontro(null, false));
+        assertThat(notifiche(id).get(optA).lettaIl()).isNull();
+
+        assertThat(pagina(optA, id)).contains("data-all-apertura=\"false\"", "Confermo la lettura");
+        come(optA).post(CONFERMA, null, id).andExpect(status().isOk())
+                .andExpect(jsonPath("$.confermataAllApertura").value(false));
+        assertThat(pagina(optA, id)).contains("Hai confermato la lettura il").containsPattern(DATA_BREVE);
+    }
+
+    @Test
+    @DisplayName("Pagina aperta con il pulsante, poi il Banco sceglie l'apertura: il pulsante premuto resta una"
+            + " conferma con il pulsante")
+    void pulsanteDopoLaSceltaDellApertura() throws Exception {
+        UUID id = invia("COMUNICAZIONE", "Ritiro di dicembre", "Testo sintetico", optA);
+        sceltaDelBanco(false, 0);
+        assertThat(pagina(optA, id)).contains("Confermo la lettura");
+        sceltaDelBanco(true, 1);
+
+        come(optA).post(CONFERMA, null, id).andExpect(status().isOk())
+                .andExpect(jsonPath("$.confermataAllApertura").value(false));
+
+        assertThat(riscontro(id, optA).allApertura()).isFalse();
+        assertThat(pagina(optA, id)).contains("Hai confermato la lettura il").doesNotContain("Lettura confermata il")
+                .containsPattern(DATA_BREVE);
+    }
+
+    @Test
+    @DisplayName("I ritenti, da qualsiasi origine e con qualsiasi scelta del Banco, restituiscono il primo riscontro e"
+            + " non lo cambiano")
+    void ritentiNonCambianoIlPrimoRiscontro() throws Exception {
+        UUID id = invia("COMUNICAZIONE", "Ritiro di dicembre", "Testo sintetico", optA, optB);
+        come(optA).post(CONFERMA_ALL_APERTURA, null, id).andExpect(status().isOk());
+        sceltaDelBanco(false, 0);
+        come(optB).post(CONFERMA, null, id).andExpect(status().isOk());
+        Riscontro primoA = riscontro(id, optA);
+        Riscontro primoB = riscontro(id, optB);
+
+        for (boolean allApertura : new boolean[] {true, false}) {
+            sceltaDelBanco(allApertura, allApertura ? 1 : 2);
+            for (String conferma : List.of(CONFERMA, CONFERMA_ALL_APERTURA)) {
+                for (UUID destinatario : List.of(optA, optB)) {
+                    Riscontro primo = destinatario.equals(optA) ? primoA : primoB;
+                    come(destinatario).post(conferma, null, id).andExpect(status().isOk())
+                            .andExpect(jsonPath("$.confermataAllApertura").value(primo.allApertura()))
+                            .andExpect(result -> assertThat(Instant.parse(
+                                    JsonPath.read(result.getResponse().getContentAsString(), "$.confermataIl")))
+                                    .isEqualTo(primo.confermataIl()));
+                }
+            }
+        }
+        assertThat(riscontro(id, optA)).isEqualTo(primoA).extracting(Riscontro::allApertura).isEqualTo(true);
+        assertThat(riscontro(id, optB)).isEqualTo(primoB).extracting(Riscontro::allApertura).isEqualTo(false);
+    }
+
+    private void sceltaDelBanco(boolean allApertura, long versione) throws Exception {
+        come(banco).put("/api/comunicazioni/lettura",
+                        "{\"confermaAllApertura\": " + allApertura + ", \"versioneRecord\": " + versione + "}")
+                .andExpect(status().isOk());
     }
 
     @Test
@@ -317,6 +441,20 @@ class PaginaComunicazioneIntegrazioneTest {
 
     /** Notifica di un destinatario: quando è stata registrata e se è stata letta. */
     private record Notifica(Instant registrataIl, Instant lettaIl) {}
+
+    private record Riscontro(Instant confermataIl, boolean allApertura) {}
+
+    /** Riscontro salvato del destinatario: istante della prima conferma, se c'è, e se è arrivata all'apertura. */
+    private Riscontro riscontro(UUID comunicazione, UUID destinatario) {
+        return jdbc.queryForObject("""
+                select confermata_il, confermata_all_apertura from comunicazioni_destinatari
+                where comunicazione_id = ? and destinatario_id = ?
+                """, (rs, riga) -> {
+            OffsetDateTime confermata = rs.getObject("confermata_il", OffsetDateTime.class);
+            return new Riscontro(confermata == null ? null : confermata.toInstant(),
+                    rs.getBoolean("confermata_all_apertura"));
+        }, comunicazione, destinatario);
+    }
 
     private UUID invia(String genere, String titolo, String contenuto, UUID... gruppo) throws Exception {
         String elenco = List.of(gruppo).stream().map(id -> "\"" + id + "\"").collect(Collectors.joining(", "));

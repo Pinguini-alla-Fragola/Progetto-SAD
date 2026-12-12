@@ -296,7 +296,8 @@ class SegnaliPerAzioneIntegrazioneTest {
     }
 
     @Test
-    @DisplayName("Le rettifiche aperte segnalano le impostazioni al Banco e il monitoraggio alle OPT; la privacy al Banco")
+    @DisplayName("Le rettifiche aperte segnalano le impostazioni al Banco e il monitoraggio alle OPT;"
+            + " privacy e conferma di lettura al Banco")
     void impostazioni() throws Exception {
         String regola = come(banco).get("/api/monitoraggio/configurazione-opt").andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
@@ -316,6 +317,12 @@ class SegnaliPerAzioneIntegrazioneTest {
                 .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
         come(banco).put("/api/richieste/privacy", json(Map.of("oscuramentoAttivo", false,
                 "versioneRecord", JsonPath.read(privacy, "$.versioneRecord")))).andExpect(status().isOk());
+        assertThat(arrivati()).isEqualTo(Map.of(banco, Set.of(impostazioni), secondoBanco, Set.of(impostazioni)));
+
+        String lettura = come(banco).get("/api/comunicazioni/lettura").andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        come(banco).put("/api/comunicazioni/lettura", json(Map.of("confermaAllApertura", true,
+                "versioneRecord", JsonPath.read(lettura, "$.versioneRecord")))).andExpect(status().isOk());
         assertThat(arrivati()).isEqualTo(Map.of(banco, Set.of(impostazioni), secondoBanco, Set.of(impostazioni)));
     }
 

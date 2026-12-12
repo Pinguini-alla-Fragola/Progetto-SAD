@@ -231,16 +231,18 @@ class NotificheDispositivoPostgresTest {
     }
 
     @Test
-    @DisplayName("Il testo porta comune, appuntamento e allegati, mai misura, oggetto e testo scritti dal Banco")
+    @DisplayName("Il testo porta misura del progetto, comune, appuntamento e allegati, mai testi scritti dal Banco")
     void testoConIDettagli() throws Exception {
         Account banco = client.nuovoAccount("BANCO");
         String token = "dettagli-" + banco.id();
         registra(accedi(banco), token);
         int anno = 2000 + (int) (Math.abs(banco.id().getMostSignificantBits()) % 900);
-        UUID comunicazione = UUID.randomUUID();
+        // Gli identificativi contengono le cifre del recapito sintetico: le pagine dell'avviso le mostrano.
+        UUID comunicazione = conCifreDelRecapito();
         DatiSintetici dati = new DatiSintetici(jdbc);
-        UUID richiesta = dati.richiesta(dati.opt("OPT delle notifiche " + banco.id(), "pozzuoli"), dati.misura("M01"),
-                "pozzuoli", "PRESA_IN_CARICO", Instant.now());
+        UUID opt = dati.opt("OPT delle notifiche " + banco.id(), "pozzuoli");
+        UUID richiesta = dati.richiesta(conCifreDelRecapito(), opt, dati.misura("M01"), "pozzuoli", "PRESA_IN_CARICO",
+                Instant.now());
 
         transazioni.executeWithoutResult(stato -> {
             jdbc.update("""
@@ -266,19 +268,35 @@ class NotificheDispositivoPostgresTest {
                     values (?, ?, ?, 'ACCORDO_CONFERMATO', now(), 'Spesa per Maria Esposito', 'pozzuoli',
                             '2030-12-19T09:30:00Z')
                     """, UUID.randomUUID(), richiesta, banco.id());
+            jdbc.update("""
+                    insert into comunicazioni_avvisi_operativi
+                        (id, richiesta_id, destinatario_id, tipo, registrato_il, nome_misura, comune_codice,
+                         appuntamento_il)
+                    values (?, ?, ?, 'PROPOSTA_APPUNTAMENTO', now(), 'Accoglienza e ascolto', 'pozzuoli',
+                            '2030-12-20T09:30:00Z')
+                    """, UUID.randomUUID(), richiesta, banco.id());
             monitoraggio.notificaSchedeComplete(anno, 3);
         });
 
-        List<AvvisoDispositivo> avvisi = postino.attesi(token, 3);
+        List<AvvisoDispositivo> avvisi = postino.attesi(token, 4);
         assertThat(avvisi).extracting(AvvisoDispositivo::testo).containsExactlyInAnyOrder(
                 "Con 2 allegati.\nTocca per leggerla in PICUS.",
                 "Appuntamento giovedì 19 dicembre 2030 alle 10:30\nRichiesta da Pozzuoli.",
+                "Venerdì 20 dicembre 2030 alle 10:30\n"
+                        + "Accoglienza e ascolto · Pozzuoli. Accettala o proponi un’altra data.",
                 "Tutti gli operatori hanno inviato la scheda del 3° trimestre " + anno + ".");
-        assertThat(avvisi).as("misura, oggetto e testo scritti dal Banco restano fuori dal messaggio per Firebase")
+        assertThat(avvisi).extracting(AvvisoDispositivo::indirizzo).as("le pagine della pratica e della comunicazione")
+                .filteredOn(indirizzo -> indirizzo.contains("33333333")).hasSize(3);
+        assertThat(avvisi).as("misura scritta dal Banco, oggetto e testo restano fuori dal messaggio per Firebase")
                 .allSatisfy(avviso -> assertThat(List.of(avviso.titolo(), avviso.testo(), avviso.indirizzo()))
-                        .noneMatch(campo -> campo.contains("Esposito") || campo.contains("333")
+                        .noneMatch(campo -> campo.contains("Maria Esposito") || campo.contains("333 000 0000")
                                 || campo.contains("riservato")));
         assertThat(avvisi).allSatisfy(avviso -> assertThat(avviso.avvenutaIl()).isBefore(avviso.scadenza()));
+    }
+
+    /** Un identificativo nuovo che comincia con le cifre del recapito sintetico «333 000 0000». */
+    private static UUID conCifreDelRecapito() {
+        return UUID.fromString("33333333" + UUID.randomUUID().toString().substring(8));
     }
 
     @Test

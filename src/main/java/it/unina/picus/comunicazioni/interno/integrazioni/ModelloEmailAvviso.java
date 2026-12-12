@@ -28,7 +28,7 @@ final class ModelloEmailAvviso {
             DateTimeFormatter.ofPattern("d MMMM", Locale.ITALIAN).withZone(OraDiRoma.FUSO);
 
     private static final List<String> NOTE =
-            List.of("La lettura si conferma solo in PICUS, con «Confermo la lettura»: questa email non basta.");
+            List.of("La lettura si conferma solo in PICUS: questa email non basta.");
 
     private ModelloEmailAvviso() {
     }

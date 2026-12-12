@@ -35,6 +35,7 @@ import it.unina.picus.comunicazioni.interno.dominio.ArchivioComunicazioni;
 import it.unina.picus.comunicazioni.interno.dominio.CodaAvvisiEmail;
 import it.unina.picus.comunicazioni.interno.dominio.GenereComunicazione;
 import it.unina.picus.comunicazioni.interno.dominio.NuovaComunicazione;
+import it.unina.picus.comunicazioni.interno.dominio.RiscontroLettura;
 import it.unina.picus.shared.AttesaLock;
 import it.unina.picus.shared.DatiSintetici;
 import it.unina.picus.shared.IntegrazionePostgresql;
@@ -190,7 +191,8 @@ class SollecitoConfermaConcorrenzaTest {
 
     /** Passi di {@code ServizioConfermaRicezione}, con l'istante della conferma del test. */
     private Optional<Instant> conferma(UUID id, UUID destinatario) {
-        Optional<Instant> confermata = archivio.registraPrimaConferma(id, destinatario, CONFERMA);
+        Optional<Instant> confermata = archivio.registraPrimaConferma(id, destinatario, CONFERMA, false)
+                .map(RiscontroLettura::confermataIl);
         confermata.ifPresent(istante -> notifiche.segnaLettaComunicazione(id, destinatario, CONFERMA));
         return confermata;
     }

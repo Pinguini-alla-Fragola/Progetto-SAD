@@ -82,7 +82,9 @@ management:
   endpoints:
     web:
       exposure:
-        include: health
+        # rendicontazione: sonda per la pagina di stato, fuori da health perché l'healthcheck di Docker non dipenda
+        # dal servizio della rendicontazione.
+        include: health,rendicontazione
       discovery:
         enabled: false
   endpoint:
@@ -97,6 +99,9 @@ management:
     # Il server di posta non decide se l'applicazione è sana: un guasto SMTP non deve renderla "unhealthy",
     # e l'healthcheck non deve aprire una connessione SMTP a ogni controllo.
     mail:
+      enabled: false
+    # Nemmeno il broker degli eventi: se è fermo gli eventi aspettano nell'outbox, l'applicazione resta sana.
+    rabbit:
       enabled: false
 
 picus:
@@ -193,6 +198,22 @@ picus:
       validita: PT1H
       # Attesa massima di una risposta di Firebase.
       timeout: PT10S
+  rendicontazione:
+    # Chi risponde alle API del monitoraggio: false (predefinito) il modulo locale; true il servizio della
+    # rendicontazione, a cui PICUS inoltra /api/monitoraggio/** con un token interno dopo i propri controlli.
+    remota: "${PICUS_RENDICONTAZIONE_REMOTA:false}"
+    # Indirizzo del servizio nella rete interna, per esempio http://picus-rendicontazione:8081. Obbligatorio con
+    # remota=true.
+    url: "${PICUS_RENDICONTAZIONE_URL:}"
+    # true durante il travaso dei dati (scripts/rendicontazione): invii, rettifiche e regole ricevono 503 su entrambi
+    # i percorsi, letture e download continuano.
+    scritture-sospese: "${PICUS_RENDICONTAZIONE_SCRITTURE_SOSPESE:false}"
+    timeout:
+      # Apertura della connessione con il servizio.
+      connessione: PT1S
+      # Ogni lettura dalla risposta: API in JSON e file Excel o ZIP, che il servizio scrive mentre li genera.
+      risposta: PT5S
+      esportazione: PT60S
   aggiornamenti:
     # Flusso SSE degli aggiornamenti (#440, ADR-011): durata di un flusso, poi il browser si ricollega.
     durata-flusso: PT30M
@@ -207,3 +228,15 @@ picus:
     # Mesi per cui il registro delle operazioni conserva le voci, con gli indirizzi IP (#373): proposta da confermare
     # con il committente. Ogni giorno si eliminano le voci più vecchie.
     conservazione-mesi: "${PICUS_REGISTRO_CONSERVAZIONE_MESI:6}"
+  # Broker degli eventi verso gli altri servizi (RabbitMQ). Vuoto: PICUS funziona senza, gli eventi restano
+  # nell'outbox e un avviso nel log ogni minuto dice quanti aspettano.
+  broker:
+    url: ${PICUS_BROKER_URL:}
+  # Chiamate interne tra PICUS e i servizi, con token JWT EdDSA di 60 secondi.
+  interno:
+    # Chiave privata Ed25519 di PICUS (PEM PKCS#8) per i token verso i servizi. Vuota: chiave effimera, nuova a ogni
+    # avvio, con un avviso nel log (i token emessi prima del riavvio non valgono più).
+    chiave: ${PICUS_CHIAVE_INTERNA:}
+    # Chiave pubblica Ed25519 della Rendicontazione (PEM X.509): verifica i suoi token su /interno/**. Vuota: nessun
+    # servizio può chiamare le API interne.
+    rendicontazione-chiave-pubblica: ${PICUS_RENDICONTAZIONE_CHIAVE_PUBBLICA:}
