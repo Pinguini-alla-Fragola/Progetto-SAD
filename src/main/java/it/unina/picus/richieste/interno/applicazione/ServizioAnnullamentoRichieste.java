@@ -6,6 +6,8 @@ import it.unina.picus.richieste.api.DatiRichiestaNonValidiException;
 import it.unina.picus.richieste.api.RichiesteApi.AzioneRichiesta;
 import it.unina.picus.richieste.api.RichiesteApi.RichiestaSintesi;
 import it.unina.picus.richieste.api.RisorsaRichiesteNonTrovataException;
+import it.unina.picus.richieste.interno.dominio.ImpostazioniPrivacyRepository;
+import it.unina.picus.richieste.interno.dominio.MotivoAnnullamento;
 import it.unina.picus.richieste.interno.dominio.OrigineTransizione;
 import it.unina.picus.richieste.interno.dominio.RegoleAccessoRichiesta;
 import it.unina.picus.richieste.interno.dominio.RegoleAccessoRichiesta.Soggetti;
@@ -22,7 +24,11 @@ import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Service Layer per registrare l'annullamento e consegnare gli avvisi nella stessa transazione. */
+/**
+ * Service Layer per registrare l'annullamento e consegnare gli avvisi nella stessa transazione. Il motivo dei comandi
+ * HTTP arriva già oscurato da {@link AnnullamentoConOscuramento}; i metodi pubblici con il motivo di testo lo
+ * registrano come scritto, senza dati identificativi.
+ */
 @Service
 public class ServizioAnnullamentoRichieste {
     private final RichiestaRepository richieste;
@@ -31,6 +37,7 @@ public class ServizioAnnullamentoRichieste {
     private final AvvisiAnnullamentoApi avvisi;
     private final TransizioniPratica transizioni;
     private final ServizioRitiroContatti ritiro;
+    private final ImpostazioniPrivacyRepository impostazioniPrivacy;
     private final Clock clock;
 
     /**
@@ -42,17 +49,20 @@ public class ServizioAnnullamentoRichieste {
      * @param avvisi scrittura degli avvisi operativi
      * @param segnali segnali di aggiornamento per i browser collegati
      * @param ritiro ritiro dei contatti rimasti in attesa
+     * @param impostazioniPrivacy impostazione del Banco, ricontrollata prima di salvare un motivo in chiaro
      * @param clock orologio dello storico dei cambi di stato
      */
     public ServizioAnnullamentoRichieste(RichiestaRepository richieste, ConsultazioneCatalogoApi misure,
                                          UtenzeApi utenze, AvvisiAnnullamentoApi avvisi, SegnaliRichieste segnali,
-                                         ServizioRitiroContatti ritiro, Clock clock) {
+                                         ServizioRitiroContatti ritiro,
+                                         ImpostazioniPrivacyRepository impostazioniPrivacy, Clock clock) {
         this.richieste = richieste;
         this.proiezioni = new ProiezioniRichiesta(misure);
         this.utenze = utenze;
         this.avvisi = avvisi;
         this.transizioni = new TransizioniPratica(richieste, segnali);
         this.ritiro = ritiro;
+        this.impostazioniPrivacy = impostazioniPrivacy;
         this.clock = clock;
     }
 
@@ -67,6 +77,31 @@ public class ServizioAnnullamentoRichieste {
     public void verificaAccesso(IdentitaAutenticata attore, UUID richiestaId) {
         var richiesta = richieste.cercaPerId(richiestaId).orElseThrow(RisorsaRichiesteNonTrovataException::new);
         RegoleAccessoRichiesta.richiedi(AzioneRichiesta.ANNULLA, attore, richiesta.soggetti());
+    }
+
+    /**
+     * Controlla l'accesso e dice se un motivo indicato adesso verrebbe registrato: no se la pratica è già Annullata,
+     * perché la ripetizione ignora il nuovo motivo. Annullata è uno stato finale, quindi la risposta {@code false}
+     * resta vera fino al comando. Una pratica non ancora Annullata deve essere nello stato visto da chi annulla: se è
+     * già cambiata il conflitto arriva prima di oscurare il motivo, come farebbe il comando.
+     *
+     * @param attore identità verificata dalla sessione
+     * @param richiestaId identificativo della richiesta
+     * @param statiVisti stati in cui chi annulla ammette il comando, {@code null} se il client non pone precondizioni
+     * @return {@code true} se la pratica non è ancora Annullata
+     * @throws SecurityException se l'attore non ha il permesso di annullare la richiesta
+     * @throws RisorsaRichiesteNonTrovataException se la richiesta non esiste
+     * @throws ConflittoRichiestaException se la pratica è cambiata dopo la lettura, senza essere già Annullata
+     */
+    @Transactional(readOnly = true)
+    boolean registraIlMotivo(IdentitaAutenticata attore, UUID richiestaId, Set<StatoRichiesta> statiVisti) {
+        var richiesta = richieste.cercaPerId(richiestaId).orElseThrow(RisorsaRichiesteNonTrovataException::new);
+        RegoleAccessoRichiesta.richiedi(AzioneRichiesta.ANNULLA, attore, richiesta.soggetti());
+        if (richiesta.stato() == StatoRichiesta.ANNULLATA) {
+            return false;
+        }
+        richiesta.verificaStatoVisto(statiVisti);
+        return true;
     }
 
     /**
@@ -105,6 +140,29 @@ public class ServizioAnnullamentoRichieste {
     @Transactional
     public RichiestaSintesi annullaRichiesta(IdentitaAutenticata attore, UUID richiestaId, String motivo,
             Set<StatoRichiesta> statiVisti) {
+        return annulla(attore, richiestaId, MotivoAnnullamento.scritto(motivo), false, statiVisti);
+    }
+
+    /**
+     * Annulla la richiesta con un motivo scritto o già oscurato, alle stesse condizioni di
+     * {@link #annullaRichiesta(IdentitaAutenticata, UUID, String, Set)}.
+     *
+     * <p>Un motivo {@code daRicontrollare} si registra in chiaro solo se, subito prima della scrittura, l'oscuramento
+     * risulta ancora disattivato. L'impostazione resta bloccata in modo condiviso fino al commit: il Banco che la
+     * riattiva aspetta la fine dell'annullamento.</p>
+     *
+     * @param attore identità verificata dalla sessione
+     * @param richiestaId identificativo della richiesta
+     * @param motivo motivo da registrare, ignorato in caso di ripetizione autorizzata
+     * @param daRicontrollare {@code true} se il motivo si salva in chiaro perché l'oscuramento risultava disattivato
+     * @param statiVisti stati in cui chi annulla ammette il comando, {@code null} se il client non pone precondizioni
+     * @return sintesi della richiesta Annullata
+     * @throws OscuramentoRiattivatoException se il motivo andava salvato in chiaro ma l'oscuramento è stato
+     *                                        riattivato: non viene registrato nulla
+     */
+    @Transactional
+    RichiestaSintesi annulla(IdentitaAutenticata attore, UUID richiestaId, MotivoAnnullamento motivo,
+            boolean daRicontrollare, Set<StatoRichiesta> statiVisti) {
         var richiesta = richieste.cercaPerAggiornamento(richiestaId)
             .orElseThrow(RisorsaRichiesteNonTrovataException::new);
         var soggetti = richiesta.soggetti();
@@ -112,6 +170,9 @@ public class ServizioAnnullamentoRichieste {
         // La ripetizione dopo un annullamento riuscito risponde con l'esito, qualunque stato avesse visto.
         if (richiesta.stato() != StatoRichiesta.ANNULLATA) {
             richiesta.verificaStatoVisto(statiVisti);
+            if (daRicontrollare && impostazioniPrivacy.bloccaPerRegistrazione().oscuramentoAttivo()) {
+                throw new OscuramentoRiattivatoException();
+            }
         }
 
         var annullata = richiesta.annulla(motivo);
