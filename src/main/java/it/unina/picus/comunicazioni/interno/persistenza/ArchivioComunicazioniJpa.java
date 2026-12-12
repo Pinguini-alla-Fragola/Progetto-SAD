@@ -24,6 +24,7 @@ import it.unina.picus.shared.Paginazione;
 import it.unina.picus.comunicazioni.interno.dominio.InfoAllegato;
 import it.unina.picus.comunicazioni.interno.dominio.NuovaComunicazione;
 import it.unina.picus.comunicazioni.interno.dominio.NuovoAllegato;
+import it.unina.picus.comunicazioni.interno.dominio.RiscontroLettura;
 import it.unina.picus.comunicazioni.interno.dominio.TipoAllegato;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.Query;
@@ -89,8 +90,8 @@ class ArchivioComunicazioniJpa implements ArchivioComunicazioni {
      */
     @Override
     @Transactional(propagation = Propagation.MANDATORY)
-    public Optional<Instant> registraPrimaConferma(UUID comunicazioneId, UUID destinatarioId, Instant istante,
-            boolean allApertura) {
+    public Optional<RiscontroLettura> registraPrimaConferma(UUID comunicazioneId, UUID destinatarioId,
+            Instant istante, boolean allApertura) {
         entityManager.createQuery("""
                 update DestinatarioComunicazioneJpa d set d.confermataIl = :istante,
                        d.confermataAllApertura = :allApertura
@@ -102,16 +103,29 @@ class ArchivioComunicazioniJpa implements ArchivioComunicazioni {
                 .setParameter("comunicazione", comunicazioneId)
                 .setParameter("destinatario", destinatarioId)
                 .executeUpdate();
-        Optional<Instant> confermata = entityManager.createQuery("""
-                select d.confermataIl from DestinatarioComunicazioneJpa d
+        Optional<RiscontroLettura> confermata = riscontro(comunicazioneId, destinatarioId);
+        rileggiSeCaricato(new DestinatarioComunicazioneJpa.Chiave(comunicazioneId, destinatarioId));
+        return confermata;
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * <p>Legge con una query e non dal contesto di persistenza: dopo l'aggiornamento della prima conferma vede il
+     * valore salvato.
+     */
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public Optional<RiscontroLettura> riscontro(UUID comunicazioneId, UUID destinatarioId) {
+        return entityManager.createQuery("""
+                select d.confermataIl, d.confermataAllApertura from DestinatarioComunicazioneJpa d
                 where d.id.comunicazioneId = :comunicazione and d.id.destinatarioId = :destinatario
-                """, Instant.class)
+                """, Object[].class)
                 .setParameter("comunicazione", comunicazioneId)
                 .setParameter("destinatario", destinatarioId)
                 .getResultStream()
-                .findFirst();
-        rileggiSeCaricato(new DestinatarioComunicazioneJpa.Chiave(comunicazioneId, destinatarioId));
-        return confermata;
+                .findFirst()
+                .map(riga -> new RiscontroLettura((Instant) riga[0], (Boolean) riga[1]));
     }
 
     @Override
@@ -195,11 +209,11 @@ class ArchivioComunicazioniJpa implements ArchivioComunicazioni {
         List<Tuple> righe = leggiPagina(elenco.select(criteri.tuple(ricevuta, confermataIl, allApertura)), ricevuta,
                 paginazione);
         List<ComunicazioneJpa> comunicazioni = new ArrayList<>();
-        Map<UUID, ConfermaLettore> conferme = new HashMap<>();
+        Map<UUID, RiscontroLettura> conferme = new HashMap<>();
         for (Tuple riga : righe) {
             ComunicazioneJpa comunicazione = riga.get(ricevuta);
             comunicazioni.add(comunicazione);
-            conferme.put(comunicazione.getId(), new ConfermaLettore(riga.get(confermataIl), riga.get(allApertura)));
+            conferme.put(comunicazione.getId(), new RiscontroLettura(riga.get(confermataIl), riga.get(allApertura)));
         }
 
         CriteriaQuery<Long> conteggio = criteri.createQuery(Long.class);
@@ -233,9 +247,9 @@ class ArchivioComunicazioniJpa implements ArchivioComunicazioni {
         }
         DestinatarioComunicazioneJpa lettore = entityManager.find(DestinatarioComunicazioneJpa.class,
                 new DestinatarioComunicazioneJpa.Chiave(comunicazioneId, lettoreId));
-        Map<UUID, ConfermaLettore> conferme = new HashMap<>();
+        Map<UUID, RiscontroLettura> conferme = new HashMap<>();
         if (lettore != null) {
-            conferme.put(comunicazioneId, new ConfermaLettore(lettore.getConfermataIl(),
+            conferme.put(comunicazioneId, new RiscontroLettura(lettore.getConfermataIl(),
                     lettore.isConfermataAllApertura()));
         }
         return componi(List.of(comunicazione), conferme, false).stream().findFirst();
@@ -298,7 +312,7 @@ class ArchivioComunicazioniJpa implements ArchivioComunicazioni {
      * @param perMittente se aggiungere le conferme di tutti i destinatari, che solo il Banco vede
      */
     private List<ComunicazioneSalvata> componi(List<ComunicazioneJpa> comunicazioni,
-            Map<UUID, ConfermaLettore> conferme, boolean perMittente) {
+            Map<UUID, RiscontroLettura> conferme, boolean perMittente) {
         if (comunicazioni.isEmpty()) {
             return List.of();
         }
@@ -307,10 +321,10 @@ class ArchivioComunicazioniJpa implements ArchivioComunicazioni {
         Map<UUID, Ricezioni> ricezioni = ricezioniDi(id);
         return comunicazioni.stream().map(c -> {
             Ricezioni ricezione = ricezioni.getOrDefault(c.getId(), Ricezioni.NESSUNA);
-            ConfermaLettore conferma = conferme.getOrDefault(c.getId(), ConfermaLettore.NESSUNA);
+            RiscontroLettura conferma = conferme.getOrDefault(c.getId(), RiscontroLettura.NESSUNO);
             return new ComunicazioneSalvata(c.getId(), c.getTitolo(), c.getTesto(), c.getTipoDestinatari(),
                     c.getGenere(), c.getInviataIl(), allegati.getOrDefault(c.getId(), List.of()),
-                    ricezione.destinatari(), conferma.il(), conferma.allApertura(),
+                    ricezione.destinatari(), conferma.confermataIl(), conferma.allApertura(),
                     perMittente ? ricezione.confermate() : null);
         }).toList();
     }
@@ -342,10 +356,5 @@ class ArchivioComunicazioniJpa implements ArchivioComunicazioni {
 
     private record Ricezioni(int destinatari, int confermate) {
         static final Ricezioni NESSUNA = new Ricezioni(0, 0);
-    }
-
-    /** La conferma di chi consulta: quando e se all'apertura; vuota se non l'ha data o non è un destinatario. */
-    private record ConfermaLettore(Instant il, boolean allApertura) {
-        static final ConfermaLettore NESSUNA = new ConfermaLettore(null, false);
     }
 }

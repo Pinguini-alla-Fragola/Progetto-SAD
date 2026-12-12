@@ -10,6 +10,15 @@ public interface ArchivioImpostazioneLettura {
     ImpostazioneLettura leggi();
 
     /**
+     * Legge l'impostazione per una conferma all'apertura e la tiene bloccata in condivisione fino al commit della
+     * transazione del chiamante: un cambio del Banco aspetta che la conferma finisca, e una conferma che arriva durante
+     * un cambio vede la scelta salvata. Più conferme insieme non si aspettano tra loro.
+     *
+     * @return impostazione in vigore, che resta tale fino al commit
+     */
+    ImpostazioneLettura leggiPerConferma();
+
+    /**
      * Cambia l'impostazione solo se è ancora alla revisione letta dal Banco.
      *
      * @param confermaAllApertura nuovo valore
