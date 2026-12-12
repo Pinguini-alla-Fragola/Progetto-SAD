@@ -16,7 +16,7 @@ import org.springframework.stereotype.Component;
 public class ImpostazioniRendicontazione {
 
     /** Proprietà dell'interruttore: {@code true} inoltra al servizio, {@code false} (predefinito) resta locale. */
-    public static final String REMOTA = "picus.rendicontazione.remota";
+    public static final String PROPRIETA_INOLTRO_REMOTO = "picus.rendicontazione.remota";
 
     private static final Set<String> SCHEMI = Set.of("http", "https");
 
@@ -27,7 +27,7 @@ public class ImpostazioniRendicontazione {
     private final Duration risposta;
     private final Duration esportazione;
 
-    ImpostazioniRendicontazione(@Value("${" + REMOTA + ":false}") boolean remota,
+    ImpostazioniRendicontazione(@Value("${" + PROPRIETA_INOLTRO_REMOTO + ":false}") boolean remota,
             @Value("${picus.rendicontazione.url:}") String servizio,
             @Value("${picus.rendicontazione.scritture-sospese:false}") boolean scrittureSospese,
             @Value("${picus.rendicontazione.timeout.connessione:PT1S}") Duration connessione,

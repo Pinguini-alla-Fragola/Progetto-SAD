@@ -38,7 +38,7 @@ import it.unina.picus.utenze.api.IdentitaAutenticata;
  * esportazioni) e arriva al browser così com'è.</p>
  */
 @Component
-@ConditionalOnProperty(name = ImpostazioniRendicontazione.REMOTA, havingValue = "true")
+@ConditionalOnProperty(name = ImpostazioniRendicontazione.PROPRIETA_INOLTRO_REMOTO, havingValue = "true")
 public class InoltroRendicontazione {
 
     private static final Logger LOG = LoggerFactory.getLogger(InoltroRendicontazione.class);

@@ -18,7 +18,7 @@ import it.unina.picus.rendicontazioneremota.interno.applicazione.ImpostazioniRen
  * I due exchange li dichiara la configurazione del broker di PICUS. Senza broker restano definizioni inerti.
  */
 @Configuration(proxyBeanMethods = false)
-@ConditionalOnProperty(name = ImpostazioniRendicontazione.REMOTA, havingValue = "true")
+@ConditionalOnProperty(name = ImpostazioniRendicontazione.PROPRIETA_INOLTRO_REMOTO, havingValue = "true")
 class ConfigurazioneCodaRendicontazione {
 
     static final String EVENTI = "picus.eventi";

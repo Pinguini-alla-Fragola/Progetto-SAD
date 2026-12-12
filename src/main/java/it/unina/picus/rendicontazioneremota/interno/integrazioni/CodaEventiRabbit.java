@@ -14,7 +14,7 @@ import it.unina.picus.rendicontazioneremota.interno.applicazione.ImpostazioniRen
 
 /** Conta i messaggi delle code con una dichiarazione passiva sul broker: nessuna coda viene creata qui. */
 @Component
-@ConditionalOnProperty(name = ImpostazioniRendicontazione.REMOTA, havingValue = "true")
+@ConditionalOnProperty(name = ImpostazioniRendicontazione.PROPRIETA_INOLTRO_REMOTO, havingValue = "true")
 class CodaEventiRabbit implements CodaEventi {
 
     private final ObjectProvider<AmqpAdmin> broker;

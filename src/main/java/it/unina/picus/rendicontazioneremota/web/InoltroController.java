@@ -33,7 +33,7 @@ import jakarta.servlet.http.HttpServletResponse;
  * nei controller locali: un account revocato non arriva al servizio.
  */
 @RestController
-@ConditionalOnProperty(name = ImpostazioniRendicontazione.REMOTA, havingValue = "true")
+@ConditionalOnProperty(name = ImpostazioniRendicontazione.PROPRIETA_INOLTRO_REMOTO, havingValue = "true")
 class InoltroController {
 
     private final InoltroRendicontazione inoltro;

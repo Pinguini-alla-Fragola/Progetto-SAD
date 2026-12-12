@@ -37,7 +37,7 @@ import tools.jackson.databind.json.JsonMapper;
  * sonda ricava l'età del messaggio più vecchio.
  */
 @Component
-@ConditionalOnProperty(name = ImpostazioniRendicontazione.REMOTA, havingValue = "true")
+@ConditionalOnProperty(name = ImpostazioniRendicontazione.PROPRIETA_INOLTRO_REMOTO, havingValue = "true")
 class AscoltoEventiRendicontazione {
 
     private final EventiRendicontazione eventi;

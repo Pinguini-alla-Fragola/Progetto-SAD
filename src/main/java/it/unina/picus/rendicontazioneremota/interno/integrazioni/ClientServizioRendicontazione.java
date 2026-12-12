@@ -26,7 +26,7 @@ import it.unina.picus.rendicontazioneremota.interno.applicazione.ServizioRendico
  * nella rete interna: la connessione è sempre diretta, mai attraverso un proxy della JVM.
  */
 @Component
-@ConditionalOnProperty(name = ImpostazioniRendicontazione.REMOTA, havingValue = "true")
+@ConditionalOnProperty(name = ImpostazioniRendicontazione.PROPRIETA_INOLTRO_REMOTO, havingValue = "true")
 class ClientServizioRendicontazione implements ServizioRendicontazione {
 
     private static final String PRONTEZZA = "/actuator/health/readiness";
