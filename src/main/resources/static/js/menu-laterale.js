@@ -1,9 +1,11 @@
 import { collegaBarraSchede } from './barra-schede.js';
-import { collegaGestoMenu } from './gesto-menu.js';
+import { collegaGestoIndietro } from './gesto-indietro.js';
+import { chiudiPassandoAllaBarra, collegaGestoMenu } from './gesto-menu.js';
 
 /** Menu delle pagine fuori dalla dashboard. Il dialog nativo gestisce tastiera, Escape e ritorno del focus. */
 export function collegaMenuLaterale() {
     collegaBarraSchede();
+    collegaGestoIndietro();
     const apri = document.getElementById('menu-apri');
     const menu = document.getElementById('menu-laterale');
     if (!apri || !menu) return;
@@ -12,6 +14,7 @@ export function collegaMenuLaterale() {
     collegaGestoMenu(() => {
         if (!menu.open) menu.showModal();
     });
+    chiudiPassandoAllaBarra(() => menu.close());
     menu.querySelector('[data-chiudi]').addEventListener('click', () => menu.close());
     menu.addEventListener('click', evento => {
         // Un clic sullo sfondo arriva al dialog, quello su una voce no.

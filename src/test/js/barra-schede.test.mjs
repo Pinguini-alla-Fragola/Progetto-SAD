@@ -81,7 +81,7 @@ test('la soglia del telefono è la stessa del CSS che mostra la barra', () => {
     // Su Windows il checkout può avere CRLF: si confrontano le righe, non le terminazioni.
     const css = readFileSync(new URL('../../main/resources/static/css/scrivania.css', import.meta.url), 'utf8')
         .replace(/\r\n/g, '\n');
-    assert.ok(css.includes(`@media ${SCHERMO_TELEFONO} {\n    body:has(.barra-schede)`),
+    assert.ok(css.includes(`@media ${SCHERMO_TELEFONO} {\n    html:has(.barra-schede)`),
         'scrivania.css mostra la barra con la stessa media query di SCHERMO_TELEFONO');
 });
 

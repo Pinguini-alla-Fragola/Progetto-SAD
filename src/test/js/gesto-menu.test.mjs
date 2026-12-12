@@ -1,7 +1,10 @@
 /** Scorrimento dal bordo sinistro: apre il menu solo nelle app per telefono e solo con un gesto orizzontale dal bordo. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { collegaGestoMenu } from '../../main/resources/static/js/gesto-menu.js';
+import {
+    chiudiPassandoAllaBarra, collegaGestoMenu, sezioniInBasso
+} from '../../main/resources/static/js/gesto-menu.js';
+import { SCHERMO_TELEFONO } from '../../main/resources/static/js/barra-schede.js';
 
 const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 PICUS-App/1.0.2 (iOS)';
 const ANDROID = 'Mozilla/5.0 (Linux; Android 15) Chrome/140 Mobile Safari/537.36 PICUS-App/1.0.2 (Android)';
@@ -131,4 +134,49 @@ test('sul telefono in verticale le sezioni sono nella barra in basso: il gesto n
     barra = false;
     scorri(radice);
     assert.equal(conteggio.aperture, 1);
+});
+
+test('le sezioni sono in basso solo se il server ha messo la barra e lo schermo è quello del telefono', t => {
+    let stretto = true;
+    const prima = Object.getOwnPropertyDescriptor(globalThis, 'matchMedia');
+    globalThis.matchMedia = query => ({ matches: query === SCHERMO_TELEFONO && stretto });
+    t.after(() => {
+        if (prima) Object.defineProperty(globalThis, 'matchMedia', prima);
+        else delete globalThis.matchMedia;
+    });
+    const conBarra = { querySelector: selettore => (selettore === '.barra-schede' ? {} : null) };
+    const senzaBarra = { querySelector: () => null };
+
+    assert.equal(sezioniInBasso(conBarra), true, 'app sul telefono in verticale');
+    assert.equal(sezioniInBasso(senzaBarra), false, 'browser del telefono: resta il menu laterale');
+    stretto = false;
+    assert.equal(sezioniInBasso(conBarra), false, 'schermo largo, come l’iPad o il telefono in orizzontale');
+});
+
+test('passando alla barra in basso il menu laterale aperto si chiude e non blocca lo scorrimento', t => {
+    const schermo = {
+        matches: false,
+        ascoltatori: [],
+        addEventListener(tipo, fn) { if (tipo === 'change') this.ascoltatori.push(fn); }
+    };
+    const prima = Object.getOwnPropertyDescriptor(globalThis, 'matchMedia');
+    globalThis.matchMedia = query => (query === SCHERMO_TELEFONO ? schermo : { matches: false });
+    t.after(() => {
+        if (prima) Object.defineProperty(globalThis, 'matchMedia', prima);
+        else delete globalThis.matchMedia;
+    });
+    const ruota = stretto => {
+        schermo.matches = stretto;
+        for (const fn of schermo.ascoltatori) fn();
+    };
+    let chiusure = 0;
+    chiudiPassandoAllaBarra(() => { chiusure++; }, { querySelector: () => ({}) });
+    let chiusureBrowser = 0;
+    chiudiPassandoAllaBarra(() => { chiusureBrowser++; }, { querySelector: () => null });
+
+    ruota(true);
+    assert.equal(chiusure, 1, 'da 844 a 390 px nell’app: la barra prende il posto del menu');
+    ruota(false);
+    assert.equal(chiusure, 1, 'tornando largo il menu resta come l’ha lasciato chi lo usa');
+    assert.equal(chiusureBrowser, 0, 'nel browser del telefono il menu laterale resta l’unica navigazione');
 });

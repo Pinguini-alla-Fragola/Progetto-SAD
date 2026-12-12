@@ -38,10 +38,11 @@
     <div class="area-nav-brand" aria-hidden="true"><strong>PICUS</strong><p>Coordinare le risorse.<br> Accompagnare le persone.</p></div>
 </th:block>
 
-<!--/* Barra delle sezioni in basso, solo sul telefono, al posto del menu laterale (scrivania.css, barra-schede.js).
-    Cinque voci al massimo, tutte allo stesso livello: nel Banco «Gestione» raccoglie Utenze e Catalogo, che si
-    scelgono in cima alle due sezioni. data-sezioni elenca le sezioni in cui la voce risulta aperta. */-->
-<nav th:fragment="barraSchede(area, base)" class="barra-schede" aria-label="Sezioni dell’area di lavoro">
+<!--/* Barra delle sezioni in basso, solo nell'app per telefono, al posto del menu laterale (shared/AppTelefono,
+    scrivania.css, barra-schede.js); nel browser del telefono resta il menu laterale. Cinque voci al massimo, tutte
+    allo stesso livello: nel Banco «Gestione» raccoglie Utenze e Catalogo, che si scelgono in cima alle due sezioni.
+    data-sezioni elenca le sezioni in cui la voce risulta aperta. */-->
+<nav th:fragment="barraSchede(area, base)" th:if="${appTelefono}" class="barra-schede" aria-label="Sezioni dell’area di lavoro">
     <th:block th:switch="${area}">
     <th:block th:case="'banco'">
         <a href="#panoramica" th:href="${base + '#panoramica'}"><span class="pastiglia"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#home"></use></svg></span><span class="etichetta">Panoramica</span></a>
@@ -64,6 +65,7 @@
         <a href="#schede" th:href="${base + '#schede'}"><span class="pastiglia"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#chart"></use></svg></span><span class="etichetta">Schede</span></a>
     </th:block>
     </th:block>
+    <script th:src="@{/js/margine-app.js}"></script>
 </nav>
 
 <!--/* Testata delle pagine fuori dalla dashboard: stesso menu, aperto come pannello laterale. */-->

@@ -95,7 +95,7 @@
             </div>
         </section>
         <section class="area-panel" id="utenze" tabindex="-1" aria-label="Utenze">
-            <nav class="gestione-scelta" aria-label="Gestione">
+            <nav class="gestione-scelta" th:if="${appTelefono}" aria-label="Gestione">
                 <a href="#utenze"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#people"></use></svg>Utenze</a>
                 <a href="#catalogo"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#book"></use></svg>Catalogo</a>
             </nav>
@@ -169,7 +169,7 @@
             </div>
         </section>
         <section class="area-panel" id="catalogo" tabindex="-1" aria-label="Catalogo">
-            <nav class="gestione-scelta" aria-label="Gestione">
+            <nav class="gestione-scelta" th:if="${appTelefono}" aria-label="Gestione">
                 <a href="#utenze"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#people"></use></svg>Utenze</a>
                 <a href="#catalogo"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#book"></use></svg>Catalogo</a>
             </nav>
