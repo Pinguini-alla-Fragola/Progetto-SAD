@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head><title>Preferenze sulle email</title></head>
+<body>
+<!--/*
+    Scelta di OPT e operatori sulla misurazione delle aperture delle email (#262), nel profilo. Il link delle email
+    misurate (/account/preferenze-email) porta qui. Lo stato arriva da /api/account/consensi (preferenze-email.js).
+*/-->
+<section th:fragment="preferenzeEmail" class="preferenze-email" id="preferenze-email" tabindex="-1"
+         aria-labelledby="titolo-preferenze-email" data-preferenze-email>
+    <h3 class="etichetta-sezione" id="titolo-preferenze-email">Email e privacy</h3>
+    <div class="riga-impostazione">
+        <div class="riga-impostazione-testo">
+            <p class="riga-impostazione-titolo" id="titolo-misurazione-account">Misurazione delle aperture</p>
+            <p id="spiega-misurazione-account">Con il tuo consenso gli avvisi di comunicazioni e promemoria contengono
+                un’immagine invisibile che dice a PICUS se li hai aperti. Se lo revochi, le email che hai già ricevuto
+                smettono subito di essere contate, anche se poi lo dai di nuovo.
+                <a href="/legale/informativa">Leggi l’informativa</a></p>
+            <p class="stato-impostazione" id="stato-misurazione-account"></p>
+        </div>
+        <button class="leva" type="button" role="switch" id="leva-misurazione-account" aria-checked="false" disabled
+                aria-labelledby="titolo-misurazione-account"
+                aria-describedby="spiega-misurazione-account stato-misurazione-account"></button>
+        <button class="btn btn-secondary btn-sm" type="button" id="riprova-misurazione-account" hidden>Riprova</button>
+    </div>
+    <p class="picus-meta preferenze-termini" id="termini-account"><a href="/legale/termini">Termini e condizioni</a></p>
+    <p class="picus-esito" id="preferenze-email-esito" role="status" tabindex="-1"></p>
+</section>
+</body>
+</html>

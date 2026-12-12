@@ -134,12 +134,37 @@ class CodaAvvisiEmailMotivoTest {
     }
 
     @Test
+    @DisplayName("I tentativi tecnici e la ripetizione restano lo stesso invio, il sollecito è un invio nuovo (#262)")
+    void identificativoDellInvio() {
+        UUID id = comunicazione(GenereComunicazione.COMUNICAZIONE);
+        AvvisoPrenotato primo = prenota();
+        assertThat(coda.registraEsito(primo, new EsitoAvvisoEmail(StatoAvvisoEmail.IN_CODA, FUTURO), FUTURO))
+                .isTrue();
+        AvvisoPrenotato secondoTentativo = prenota();
+        chiudi(secondoTentativo, StatoAvvisoEmail.NON_RIUSCITO);
+        coda.rimettiInCoda(id, FUTURO);
+        AvvisoPrenotato ripetizione = prenota();
+        chiudi(ripetizione, StatoAvvisoEmail.INVIATO);
+
+        sollecita(id);
+        AvvisoPrenotato sollecito = prenota();
+        chiudi(sollecito, StatoAvvisoEmail.INVIATO);
+        sollecita(id);
+        AvvisoPrenotato altroSollecito = prenota();
+
+        assertThat(secondoTentativo.tentativo()).isEqualTo(2);
+        assertThat(List.of(secondoTentativo.invioId(), ripetizione.invioId())).containsOnly(primo.invioId());
+        assertThat(Set.of(primo.invioId(), sollecito.invioId(), altroSollecito.invioId())).hasSize(3);
+    }
+
+    @Test
     @DisplayName("L'esito di una riserva sostituita o già chiusa non si registra")
     void esitoDiUnaRiservaNonPiuValida() {
         comunicazione(GenereComunicazione.COMUNICAZIONE);
         AvvisoPrenotato avviso = prenota();
         AvvisoPrenotato altraRiserva = new AvvisoPrenotato(UUID.randomUUID(), avviso.comunicazioneId(),
-                avviso.destinatarioId(), avviso.tentativo(), avviso.genere(), avviso.inviataIl(), avviso.motivo());
+                avviso.destinatarioId(), avviso.tentativo(), avviso.genere(), avviso.inviataIl(), avviso.motivo(),
+                avviso.invioId());
         EsitoAvvisoEmail inviato = EsitoAvvisoEmail.definitivo(StatoAvvisoEmail.INVIATO);
 
         assertThat(coda.registraEsito(altraRiserva, inviato, FUTURO)).as("riserva sostituita").isFalse();

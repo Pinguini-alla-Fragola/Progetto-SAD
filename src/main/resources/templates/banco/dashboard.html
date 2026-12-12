@@ -60,17 +60,16 @@
                     <p class="picus-meta pan-aiuto">Quanti destinatari hanno confermato di aver letto le ultime comunicazioni.</p>
                     <div id="pan-comunicazioni"></div>
                 </section>
-                <section class="pan-riquadro anteprima" data-funzione-inattiva aria-labelledby="comunicazioni-metriche-titolo">
-                    <header><h2 id="comunicazioni-metriche-titolo">Aperture email</h2><span class="badge-anteprima">In arrivo</span></header>
-                    <div class="pan-filtri">
-                        <label class="campo">Dal<input class="form-control" disabled type="date"></label>
-                        <label class="campo">Al<input class="form-control" disabled type="date"></label>
-                        <label class="campo campo-esteso">Tipologia<select class="form-control" disabled>
-                            <option>Tutte le tipologie</option>
-                            <option>Avvisi di comunicazione</option>
-                        </select></label>
-                        <button class="btn btn-secondary btn-sm campo-esteso" type="button" disabled>Consulta le stime</button>
-                    </div>
+                <!--/* Aperture stimate delle email misurate (#262): solo totali per mese d'invio e tipologia. */-->
+                <section class="pan-riquadro pan-principale" aria-labelledby="pan-aperture-titolo">
+                    <header><h2 id="pan-aperture-titolo">Aperture email</h2><span class="badge-stima">Stima</span></header>
+                    <p class="picus-meta pan-aiuto" id="pan-aperture-aiuto">Email misurate e quante risultano aperte nelle 168 ore dopo l’invio, per mese. Contano solo OPT e operatori che hanno acconsentito.</p>
+                    <div id="pan-aperture"></div>
+                    <details class="pan-spiega">
+                        <summary>Come leggere la stima</summary>
+                        <p>Un’email risulta aperta quando il programma di posta scarica l’immagine invisibile. Alcuni programmi la scaricano in anticipo o tramite un loro server, anche senza lettura; altri bloccano le immagini. Per questo il numero è una stima.</p>
+                        <p>Un mese è definitivo 168 ore dopo la sua chiusura. Con meno di 10 destinatari distinti mostra «Dati insufficienti», senza numeri. Le conferme di lettura sono un’altra cosa: richiedono «Confermo la lettura» in PICUS.</p>
+                    </details>
                 </section>
             </div>
         </section>
