@@ -2,8 +2,9 @@
 # Backup di PICUS: dump del database PostgreSQL di PICUS e di quello della Rendicontazione (se esiste) e, se il
 # servizio di stato è avviato, copia del suo storico. Ogni backup è una cartella backup-ISTANTE/ con i dump, lo
 # storico e il manifest, che elenca i database con l'impronta SHA-256 di ogni dump (o dichiara assente quello della
-# Rendicontazione). La cartella si prepara accanto con un nome nascosto e si pubblica con un solo rename: o compare
-# completa o non compare. I dump sciolti picus-DATABASE-ISTANTE.dump sono solo quelli dei backup di prima.
+# Rendicontazione). La cartella si prepara accanto con il nome nascosto .in-corso-ISTANTE, che riserva l'istante a un
+# solo backup, e si pubblica con un solo rename: o compare completa o non compare. I dump sciolti
+# picus-DATABASE-ISTANTE.dump sono solo quelli dei backup di prima.
 # Uso, dalla radice del repository e con lo stack avviato (COMPOSE_FILE indica gli override usati):
 #   scripts/db/backup.sh [cartella]
 # I backup vanno nella sottocartella privata picus/ della cartella indicata (predefinita ./backup), così una
@@ -46,17 +47,31 @@ chmod 700 "$cartella"
 [ -e "$cartella/.gitignore" ] || printf '*\n' > "$cartella/.gitignore"
 
 insieme="backup-$istante"
+
+# Tutto si prepara in una cartella nascosta accanto a quella finale, quindi sullo stesso file system: se un passo
+# fallisce o lo script si interrompe, nella cartella dei backup non compare nessun insieme. Il suo nome contiene
+# l'istante e mkdir fallisce se esiste già: due backup nello stesso secondo non lavorano mai insieme, perché il
+# secondo si ferma qui prima di qualsiasi dump.
+temporaneo="$cartella/.in-corso-$istante"
+if ! mkdir "$temporaneo" 2> /dev/null; then
+    if [ -e "$temporaneo" ]; then
+        echo "Un altro backup con l'istante $istante è in corso o si è interrotto ($temporaneo): riprova tra un secondo." >&2
+    else
+        echo "Backup non riuscito: non riesco a creare $temporaneo." >&2
+    fi
+    exit 1
+fi
+# La pulizia si attiva solo dopo la riserva: chi non l'ha ottenuta non tocca la cartella dell'altro.
+trap 'rm -rf "$temporaneo"' EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM HUP
+
+# Con l'istante riservato basta un controllo: la cartella di lavoro di un backup sparisce solo con il rename che lo
+# pubblica (o con la pulizia di un errore), quindi un insieme con lo stesso istante, se c'è, è già visibile.
 if [ -e "$cartella/$insieme" ]; then
     echo "Esiste già un backup con l'istante $istante: riprova tra un secondo." >&2
     exit 1
 fi
-
-# Tutto si prepara in una cartella nascosta accanto a quella finale, quindi sullo stesso file system: se un passo
-# fallisce o lo script si interrompe, nella cartella dei backup non compare nessun insieme.
-temporaneo=$(mktemp -d "$cartella/.in-corso-XXXXXX")
-trap 'rm -rf "$temporaneo"' EXIT
-trap 'exit 130' INT
-trap 'exit 143' TERM HUP
 
 impronta() {
     if command -v sha256sum > /dev/null 2>&1; then
@@ -116,11 +131,17 @@ fi
     echo "$voce_servizio"
     [ -z "$storico" ] || echo "storico-stato - $storico -"
 } > "$temporaneo/manifest"
-if [ -e "$cartella/$insieme" ]; then
-    echo "Esiste già un backup con l'istante $istante: riprova tra un secondo." >&2
+mv "$temporaneo" "$cartella/$insieme"
+# Da qui la cartella di lavoro è l'insieme pubblicato: la pulizia non deve più toccare .in-corso-ISTANTE.
+trap - EXIT
+# Se la destinazione fosse comparsa per altre vie (non da un backup, che passa per la riserva), mv avrebbe messo la
+# cartella di lavoro dentro quella cartella invece di pubblicarla: si toglie e il backup non vale.
+annidata="$cartella/$insieme/${temporaneo##*/}"
+if [ -e "$annidata" ]; then
+    rm -rf "$annidata"
+    echo "Backup non riuscito: $cartella/$insieme esisteva già, creato da altro. Nessun insieme pubblicato." >&2
     exit 1
 fi
-mv "$temporaneo" "$cartella/$insieme"
 
 echo "Backup $istante: $cartella/$insieme"
 echo "Database $database: $dump"

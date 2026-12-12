@@ -125,6 +125,10 @@ jobs:
         run: |
           docker compose exec -T picus-db psql -X -U picus -d picus -v ON_ERROR_STOP=1 \
             -c 'create table verifica_rotazione (valore integer); insert into verifica_rotazione values (42);'
+          # Come un volume della demo creato prima del servizio: né ruolo né database della Rendicontazione.
+          docker compose stop picus-rendicontazione
+          docker compose exec -T picus-db dropdb --username=picus --force rendicontazione
+          docker compose exec -T picus-db dropuser --username=picus rendicontazione
 
           export PICUS_DEMO_PASSWORD_PRECEDENTE="$PICUS_DEMO_PASSWORD"
           for key in PICUS_DB_PASSWORD PICUS_DEMO_PASSWORD RENDICONTAZIONE_DB_PASSWORD; do
@@ -132,15 +136,19 @@ jobs:
             echo "::add-mask::$value"
             export "$key=$value"
           done
-          # La password del ruolo rendicontazione si riallinea rieseguendo lo script sul volume esistente, prima che
-          # il servizio ripartisca con quella nuova; quella di picus la riallinea picus-db-credenziali.
-          docker compose up --no-build --wait --wait-timeout 90 picus-db
-          docker compose exec -T picus-db sh < scripts/db/crea-database-rendicontazione.sh
+          # Nessun passo a mano: picus-db-credenziali riallinea la password di picus e ricrea ruolo e database della
+          # Rendicontazione con la password nuova prima che webapp e servizio ripartano.
           docker compose up --no-build --wait --wait-timeout 120
 
           risultato="$(docker compose exec -T picus-db psql -XAt -U picus -d picus \
             -c 'select valore from verifica_rotazione;')"
           test "$risultato" = 42
+          proprietario="$(docker compose exec -T picus-db psql -XAt -U picus -d postgres \
+            -c "select pg_get_userbyid(datdba) from pg_database where datname = 'rendicontazione'")"
+          test "$proprietario" = rendicontazione
+          migrazioni="$(docker compose exec -T picus-db psql -XAt -U picus -d rendicontazione \
+            -c 'select count(*) from flyway_schema_history where success')"
+          test "$migrazioni" -ge 1
           python - <<'PY'
           import json
           import os

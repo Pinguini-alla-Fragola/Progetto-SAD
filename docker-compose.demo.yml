@@ -6,18 +6,27 @@ services:
     volumes:
       - picus-db-socket:/var/run/postgresql
 
+  # A ogni avvio allinea la password di picus a PICUS_DB_PASSWORD e crea, o riallinea, ruolo e database della
+  # Rendicontazione: anche un volume della demo creato prima del servizio parte senza passi a mano.
   picus-db-credenziali:
     image: postgres:17@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9
     user: postgres
-    entrypoint: ["/bin/sh", "/opt/picus/allinea-password.sh"]
+    entrypoint:
+      - /bin/sh
+      - -c
+      - sh /opt/picus/allinea-password.sh && sh /opt/picus/crea-database-rendicontazione.sh
     depends_on:
       picus-db:
         condition: service_healthy
     environment:
       POSTGRES_PASSWORD: "${PICUS_DB_PASSWORD:?Imposta PICUS_DB_PASSWORD nel file .env}"
+      # Lo script della Rendicontazione lavora sul socket come picus, il superutente del cluster.
+      POSTGRES_USER: picus
+      RENDICONTAZIONE_DB_PASSWORD: "${RENDICONTAZIONE_DB_PASSWORD:?Imposta RENDICONTAZIONE_DB_PASSWORD nel file .env}"
     volumes:
       - picus-db-socket:/var/run/postgresql
       - ./scripts/db/allinea-password.sh:/opt/picus/allinea-password.sh:ro
+      - ./scripts/db/crea-database-rendicontazione.sh:/opt/picus/crea-database-rendicontazione.sh:ro
 
   picus-webapp:
     depends_on:
@@ -26,6 +35,11 @@ services:
     environment:
       SPRING_PROFILES_ACTIVE: demo
       PICUS_DEMO_PASSWORD: "${PICUS_DEMO_PASSWORD:?Imposta PICUS_DEMO_PASSWORD nel file .env}"
+
+  picus-rendicontazione:
+    depends_on:
+      picus-db-credenziali:
+        condition: service_completed_successfully
 
 volumes:
   picus-db-socket:

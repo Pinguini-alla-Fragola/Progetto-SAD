@@ -55,9 +55,12 @@ il database (il nome viene da `RENDICONTAZIONE_DB_URL` di
 `picus-rendicontazione`, altrimenti `rendicontazione`), lo storico di
 `picus-stato` se è avviato e un `manifest` che elenca i database con nome del
 file e impronta SHA-256 del dump, oppure dichiara assente quello della
-Rendicontazione. La cartella si prepara accanto con un nome nascosto
-(`.in-corso-…`) e si pubblica con un solo rename sullo stesso file system: o
-compare intera o non compare. Se un `pg_dump` fallisce lo script esce con
+Rendicontazione. La cartella si prepara accanto con il nome nascosto
+`.in-corso-AAAAMMGGThhmmssZ`, creato prima del primo dump e solo se non esiste
+già, e si pubblica con un solo rename sullo stesso file system: o compare
+intera o non compare. Così due backup lanciati nello stesso secondo non
+lavorano mai insieme: il secondo si ferma prima di qualsiasi dump e chiede di
+riprovare. Se un `pg_dump` fallisce lo script esce con
 errore e non pubblica nulla. Scrive solo nella sottocartella `picus/` della
 cartella indicata,
 che lascia com'è anche se è condivisa con altri servizi: `picus/` e i suoi file
@@ -87,9 +90,10 @@ stesso istante, ognuno in una sola transazione, e chiede di scrivere
 `RIPRISTINA` prima di cambiare qualcosa. Prima di toccare il primo database
 controlla la cartella `backup-AAAAMMGGThhmmssZ/`: il manifest deve esserci,
 ogni dump elencato deve esistere con la stessa impronta ed essere leggibile da
-`pg_restore --list`, e non ci devono essere altri dump. Se il manifest dichiara
-assente la Rendicontazione ripristina solo PICUS. Rifiuta un backup rimasto
-nella cartella nascosta (script interrotto prima della pubblicazione). Gli
+`pg_restore --list`, e nella cartella non ci deve essere nient'altro, file
+nascosti compresi. Se il manifest dichiara assente la Rendicontazione
+ripristina solo PICUS. Rifiuta un backup ancora nella cartella nascosta
+(in corso, o script interrotto prima della pubblicazione). Gli
 oggetti del database della Rendicontazione restano del ruolo `rendicontazione`.
 
 ```console
