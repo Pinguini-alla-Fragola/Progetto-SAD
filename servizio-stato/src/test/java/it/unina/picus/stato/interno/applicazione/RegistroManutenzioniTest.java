@@ -2,6 +2,7 @@ package it.unina.picus.stato.interno.applicazione;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -117,6 +118,27 @@ class RegistroManutenzioniTest {
         assertThat(registro.elenco(ADESSO).inCorso()).containsExactly("picus");
         assertThat(registro.elenco(ADESSO.plus(Duration.ofMinutes(90))).inCorso())
                 .containsExactlyInAnyOrder("picus", "oscuratore");
+    }
+
+    @Test
+    @DisplayName("Scadenza, ripetizioni e riavvio del primo rilascio sono indipendenti da un secondo intervento")
+    void ripristinoConRilascioSovrapposto() {
+        String primo = pubblica("Primo rilascio", 0, 45);
+        orologio.avanza(Duration.ofMinutes(4));
+        var ripristinata = registro.ripristina(primo);
+        var fine = orologio.instant().plus(Duration.ofMinutes(5));
+        assertThat(ripristinata.fine()).isEqualTo(fine);
+        assertThat(registro.elenco(orologio.instant()).inCorso()).isEmpty();
+
+        orologio.avanza(Duration.ofMinutes(2));
+        String secondo = pubblica("Secondo rilascio", 6, 45);
+        var riavviato = new RegistroManutenzioni(archivio, PROPRIETA, orologio);
+        assertThat(riavviato.ripristina(primo)).isEqualTo(ripristinata);
+        var dopoIlMargine = riavviato.elenco(fine);
+        assertThat(dopoIlMargine.inCorso()).containsExactly("picus");
+        assertThat(dopoIlMargine.manutenzioni()).extracting(StatoPubblico.Manutenzione::id,
+                StatoPubblico.Manutenzione::stato).containsExactly(tuple(secondo, "IN_CORSO"), tuple(primo, "CONCLUSA"));
+        assertThat(riavviato.chiudi(secondo, "Rilascio annullato").ripristinataIl()).isNull();
     }
 
     @Test

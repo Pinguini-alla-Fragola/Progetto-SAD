@@ -5,6 +5,8 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
+
 /**
  * Dati pubblici della pagina di stato, nel formato descritto in {@code docs/pagina-stato-servizi.md}.
  * Contiene solo informazioni sintetiche: niente log, indirizzi interni o dati delle pratiche.
@@ -88,9 +90,13 @@ public record StatoPubblico(
     public record Intervallo(Instant da, Instant a, String impatto) {
     }
 
-    /** Manutenzione programmata; {@code stato} è uno dei valori di {@link StatoManutenzione}. */
+    /**
+     * Manutenzione programmata; {@code stato} è uno dei valori di {@link StatoManutenzione}.
+     * Dopo {@code ripristinataIl} la finestra è solo informativa fino a {@code fine}.
+     */
     public record Manutenzione(String id, String titolo, String motivo, List<String> componenti, Instant inizio,
-                               Instant fine, String fusoOrario, String stato, List<Aggiornamento> aggiornamenti) {
+                               Instant fine, String fusoOrario, String stato, List<Aggiornamento> aggiornamenti,
+                               @JsonInclude(JsonInclude.Include.NON_NULL) Instant ripristinataIl) {
     }
 
     /** Aggiornamento testuale di un incidente o di una manutenzione. */

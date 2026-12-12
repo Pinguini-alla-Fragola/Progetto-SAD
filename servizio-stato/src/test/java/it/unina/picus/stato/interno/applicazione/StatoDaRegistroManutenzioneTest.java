@@ -97,6 +97,29 @@ class StatoDaRegistroManutenzioneTest {
             .containsExactly(List.of("picus"));
     }
 
+    @Test
+    @DisplayName("Il monitoraggio post-rilascio lascia visibili sia la finestra sia i disservizi reali")
+    void monitoraggioNonNascondeGuasto() throws InterruptedException {
+        String id = manutenzioneInCorsoSuPicus();
+        cicli(CAMPIONI_DI_CONFERMA);
+        assertThat(disservizi.elenco().incidenti()).isEmpty();
+
+        var ripristino = orologio.instant();
+        var fine = ripristino.plus(Duration.ofMinutes(5));
+        assertThat(manutenzioni.ripristina(id).fine()).isEqualTo(fine);
+        cicli(CAMPIONI_DI_CONFERMA);
+        var dati = rilevazione.corrente();
+        assertThat(dati.manutenzioni()).singleElement().satisfies(manutenzione -> {
+            assertThat(manutenzione.stato()).isEqualTo("IN_CORSO");
+            assertThat(manutenzione.ripristinataIl()).isEqualTo(ripristino);
+        });
+        assertThat(componente("picus").stato()).isEqualTo(StatoServizio.NON_DISPONIBILE);
+        assertThat(dati.riepilogo()).isEqualTo(StatoPubblico.RiepilogoStato.INTERRUZIONE);
+        assertThat(dati.incidenti()).extracting(StatoPubblico.Incidente::componenti).containsExactly(List.of("picus"));
+        assertThat(manutenzioni.elenco(fine.minusNanos(1)).manutenzioni().getFirst().stato()).isEqualTo("IN_CORSO");
+        assertThat(manutenzioni.elenco(fine).manutenzioni().getFirst().stato()).isEqualTo("CONCLUSA");
+    }
+
     /** Una manutenzione su PICUS iniziata un minuto fa, che dura ancora un'ora. */
     private String manutenzioneInCorsoSuPicus() {
         return manutenzioni.pubblica("Fermo previsto (sintetico)", "Aggiornamento (sintetico)", List.of("picus"),

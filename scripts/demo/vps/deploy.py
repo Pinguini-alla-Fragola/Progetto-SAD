@@ -224,6 +224,15 @@ class Release:
         except (OSError, ValueError, RuntimeError, http.client.HTTPException, subprocess.SubprocessError) as error:
             notice(f"Manutenzione {identifier} da chiudere nello storico: {error}")
 
+    def finish_status_maintenance(self, identifier):
+        if identifier is None:
+            return
+        try:
+            self.status_maintenance_request(f"/gestione/manutenzioni/{identifier}/ripristino", {}, 200)
+        except (OSError, ValueError, RuntimeError, http.client.HTTPException, subprocess.SubprocessError) as error:
+            notice(f"Monitoraggio dopo il rilascio non confermato per {identifier}: {error}")
+            self.close_status_maintenance(identifier, "Rilascio completato. La demo è di nuovo accessibile.")
+
     def caddy(self, verb, config):
         self.run("caddy", verb, "--config", config, "--adapter", "caddyfile")
 
@@ -358,24 +367,32 @@ class Release:
             self.caddy("validate", CADDY)
         except BaseException:
             notice("Ripristino della release precedente prima di riaprire l'accesso.")
-            self.git("checkout", "--detach", previous)
-            for path, saved in backups.items():
-                write(path, saved.read_bytes(), path.stat().st_mode & 0o777)
-            if gateway_changed:
-                self.run("rc-service", "picus-demo-invites", "restart")
-            self.up("picus-db")
-            self.up(*SERVICES)
-            self.wait_invites()
-            self.caddy("reload", CADDY)
+            try:
+                self.git("checkout", "--detach", previous)
+                for path, saved in backups.items():
+                    write(path, saved.read_bytes(), path.stat().st_mode & 0o777)
+                if gateway_changed:
+                    self.run("rc-service", "picus-demo-invites", "restart")
+                self.up("picus-db")
+                self.up(*SERVICES)
+                self.wait_invites()
+                self.caddy("reload", CADDY)
+            except BaseException:
+                self.close_status_maintenance(status_maintenance, "Ripristino della demo non riuscito.")
+                raise
             self.close_status_maintenance(status_maintenance, "Rilascio annullato. Ripristinata la demo precedente.")
             raise
 
         # Da questo punto gli utenti possono scrivere nel nuovo database.
-        self.caddy("reload", CADDY)
-        self.public_status("/invito", 200)
-        self.close_status_maintenance(status_maintenance, "Rilascio completato. La demo è di nuovo accessibile.")
-        self.public_status("/login", 303)
-        self.public_status("/stato/stato.json", 200, "application/json")
+        try:
+            self.caddy("reload", CADDY)
+            self.public_status("/invito", 200)
+            self.public_status("/login", 303)
+            self.public_status("/stato/stato.json", 200, "application/json")
+        except BaseException:
+            self.close_status_maintenance(status_maintenance, "Rilascio interrotto durante la verifica di riapertura.")
+            raise
+        self.finish_status_maintenance(status_maintenance)
         runtime.unlink(missing_ok=True)
         notice(f"Release attiva: {self.release}. Backup: {snapshot}")
 

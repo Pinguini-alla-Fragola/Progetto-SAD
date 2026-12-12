@@ -120,7 +120,8 @@ function eventiNelGiorno(dati, idComponente, giorno, adesso) {
         return tratti.length ? [{ incidente, tratti }] : [];
     });
     const manutenzioni = (dati?.manutenzioni ?? []).filter(intervento => {
-        const fine = intervento.stato === 'IN_CORSO' && !intervento.fine ? adesso : Date.parse(intervento.fine);
+        const fineEffettiva = intervento.ripristinataIl ?? intervento.fine;
+        const fine = intervento.stato === 'IN_CORSO' && !fineEffettiva ? adesso : Date.parse(fineEffettiva);
         return pertinente(intervento) && intervalloNelGiorno(intervento.inizio, fine, giorno);
     });
     return { incidenti, manutenzioni };

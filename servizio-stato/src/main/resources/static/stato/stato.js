@@ -4,7 +4,7 @@
  * qui si rappresentano con testo e segno, leggibili anche senza distinguere i colori. Nessuna dipendenza dal resto
  * dell'applicazione, così la pagina resta consultabile anche quando PICUS non risponde.
  */
-import { calendario, andamento, chiudiGiorno, collegaGiorni, giornoItaliano, ripristinaSelezione } from './andamento.js';
+import { calendario, andamento, chiudiGiorno, collegaGiorni, giornoItaliano, ripristinaSelezione } from './andamento.js?v=5';
 import {
     cronologia, el, etichetta, fatti, FUSO_PREDEFINITO, MANUTENZIONE, nomiServizi, riempi, scheda, SERVIZIO, statoDi,
     statoIncidente
@@ -95,10 +95,14 @@ function schedaIncidente(incidente, dati) {
 
 function schedaManutenzione(manutenzione, dati) {
     const fuso = manutenzione.fusoOrario || FUSO_PREDEFINITO;
-    const quando = el('time', finestra(manutenzione.inizio, manutenzione.fine, fuso));
+    const ripristinataIl = manutenzione.ripristinataIl;
+    const quando = el('time', finestra(manutenzione.inizio, ripristinataIl ?? manutenzione.fine, fuso));
     quando.dateTime = manutenzione.inizio ?? '';
-    return scheda(manutenzione.titolo, statoDi(MANUTENZIONE, manutenzione.stato), fatti([
+    const stato = ripristinataIl && manutenzione.stato === 'IN_CORSO'
+        ? ['In monitoraggio', 'manutenzione'] : statoDi(MANUTENZIONE, manutenzione.stato);
+    return scheda(manutenzione.titolo, stato, fatti([
         ['Finestra', quando],
+        ['Monitoraggio post-rilascio', ripristinataIl ? finestra(ripristinataIl, manutenzione.fine, fuso) : null],
         ['Servizi', nomiServizi(dati.componenti, manutenzione.componenti)],
         ['Motivo', manutenzione.motivo]
     ]), cronologia(manutenzione.aggiornamenti, valore => tempo(valore, fuso)));
@@ -181,10 +185,12 @@ function notaConclusi(incidentiLetti, manutenzioniLette) {
     return manutenzioniLette ? '' : NON_DISPONIBILI.conclusi.manutenzioni;
 }
 
-function mostraEventi(pagina, dati) {
+function mostraEventi(pagina, dati, adesso) {
     const pertinente = evento => !pagina.filtro || !evento.componenti?.length || evento.componenti.includes(pagina.filtro);
     const incidenti = (dati.incidenti ?? []).filter(pertinente);
-    const manutenzioni = (dati.manutenzioni ?? []).filter(pertinente);
+    const manutenzioni = (dati.manutenzioni ?? []).filter(pertinente).map(m => {
+        return m.ripristinataIl && Date.parse(m.fine) <= adesso ? { ...m, stato: 'CONCLUSA' } : m;
+    });
     // Un archivio illeggibile arriva come elenco vuoto con l'indicatore a false (#496).
     const incidentiLetti = dati.incidentiDisponibili !== false;
     const manutenzioniLette = dati.manutenzioniDisponibili !== false;
@@ -238,7 +244,7 @@ export function disegna(pagina, dati, adesso = Date.now()) {
     pagina.servizi.replaceChildren(...componenti.filter(c => !pagina.filtro || c.id === pagina.filtro)
         .map(c => rigaServizio(c, dati, scaduta, date, adesso)));
     ripristinaSelezione(pagina, attivo, aperto);
-    mostraEventi(pagina, dati);
+    mostraEventi(pagina, dati, adesso);
     for (const sezione of pagina.sezioni ?? []) sezione.hidden = false;
 }
 
@@ -277,8 +283,17 @@ export function avviaPagina(documento = document) {
     let ultimiDati;
     let inCaricamento = false;
     let letturaFallita = false;
+    let timerMonitoraggio;
     pagina.aggiornaVista = () => {
-        if (ultimiDati) disegna(pagina, ultimiDati);
+        if (ultimiDati) {
+            const adesso = Date.now();
+            disegna(pagina, ultimiDati, adesso);
+            clearTimeout(timerMonitoraggio);
+            const fine = Math.min(...(ultimiDati.manutenzioni ?? [])
+                .filter(m => m.ripristinataIl && m.stato === 'IN_CORSO')
+                .map(m => Date.parse(m.fine)).filter(ora => ora > adesso));
+            if (Number.isFinite(fine)) timerMonitoraggio = setTimeout(pagina.aggiornaVista, fine - adesso);
+        }
         if (letturaFallita) nonDisponibili(pagina, Boolean(ultimiDati));
     };
 

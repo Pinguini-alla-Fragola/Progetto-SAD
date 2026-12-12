@@ -55,6 +55,11 @@ class GestioneManutenzioniController {
         return gestione.aggiorna(id, richiesta.testo());
     }
 
+    @PostMapping("/{id}/ripristino")
+    Manutenzione ripristina(@PathVariable String id) {
+        return gestione.ripristina(id);
+    }
+
     /** Il messaggio finale è facoltativo: senza corpo la manutenzione si chiude e basta. */
     @PostMapping("/{id}/chiusura")
     Manutenzione chiudi(@PathVariable String id, @RequestBody(required = false) RichiestaTesto richiesta) {

@@ -5,6 +5,8 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
+
 import it.unina.picus.stato.api.OperazioneNonConsentitaException;
 import it.unina.picus.stato.api.StatoPubblico;
 import it.unina.picus.stato.api.StatoPubblico.Aggiornamento;
@@ -22,12 +24,20 @@ import it.unina.picus.stato.api.StatoPubblico.StatoManutenzione;
  * @param inizio        inizio della finestra
  * @param fine          fine della finestra
  * @param aggiornamenti messaggi pubblicati, dal più vecchio al più recente
+ * @param ripristinataIl riapertura del servizio, assente durante l'intervento e nelle vecchie manutenzioni
  */
 public record Manutenzione(String id, String titolo, String motivo, List<String> componenti, Instant inizio,
-                           Instant fine, List<Aggiornamento> aggiornamenti) implements ConId {
+                           Instant fine, List<Aggiornamento> aggiornamenti,
+                           @JsonInclude(JsonInclude.Include.NON_NULL) Instant ripristinataIl) implements ConId {
     static final Duration TOLLERANZA_INIZIO = Duration.ofMinutes(5);
     static final Duration DURATA_MASSIMA = Duration.ofDays(7);
     static final int LUNGHEZZA_MOTIVO = 500;
+    private static final Duration MONITORAGGIO_DOPO_RIPRISTINO = Duration.ofMinutes(5);
+
+    public Manutenzione(String id, String titolo, String motivo, List<String> componenti, Instant inizio,
+                        Instant fine, List<Aggiornamento> aggiornamenti) {
+        this(id, titolo, motivo, componenti, inizio, fine, aggiornamenti, null);
+    }
 
     public Manutenzione {
         if (id == null || id.isBlank()) throw new IllegalArgumentException("La manutenzione non ha un identificativo");
@@ -36,6 +46,9 @@ public record Manutenzione(String id, String titolo, String motivo, List<String>
         componenti = Validazione.servizi(componenti);
         if (inizio == null || fine == null) throw new IllegalArgumentException("Inizio e fine sono obbligatori");
         if (fine.isBefore(inizio)) throw new IllegalArgumentException("La fine non può precedere l'inizio");
+        if (ripristinataIl != null && (ripristinataIl.isBefore(inizio) || ripristinataIl.isAfter(fine))) {
+            throw new IllegalArgumentException("Il ripristino deve cadere nella finestra di manutenzione");
+        }
         aggiornamenti = aggiornamenti == null ? List.of() : List.copyOf(aggiornamenti);
         if (aggiornamenti.size() > Validazione.MAX_AGGIORNAMENTI) {
             throw new IllegalArgumentException("Troppi aggiornamenti per una manutenzione");
@@ -56,6 +69,21 @@ public record Manutenzione(String id, String titolo, String motivo, List<String>
         return ora.isBefore(fine) ? StatoManutenzione.IN_CORSO : StatoManutenzione.CONCLUSA;
     }
 
+    /** La finestra pubblica resta visibile dopo la riapertura, mentre le misure tornano a fare stato. */
+    public boolean interventoInCorso(Instant ora) {
+        return stato(ora) == StatoManutenzione.IN_CORSO && (ripristinataIl == null || ora.isBefore(ripristinataIl));
+    }
+
+    /** Fissa una sola volta la riapertura e la scadenza del monitoraggio informativo. */
+    public Manutenzione ripristina(Instant ora) {
+        if (ripristinataIl != null) return this;
+        if (stato(ora) != StatoManutenzione.IN_CORSO) {
+            throw new OperazioneNonConsentitaException("Si può registrare il ripristino solo per una manutenzione in corso");
+        }
+        return new Manutenzione(id, titolo, motivo, componenti, inizio, ora.plus(MONITORAGGIO_DOPO_RIPRISTINO),
+                aggiornamenti, ora);
+    }
+
     /**
      * Prima dell'inizio si può cambiare tutto. Durante la manutenzione si può cambiare solo la fine. Una volta
      * conclusa non si cambia più nulla.
@@ -65,7 +93,7 @@ public record Manutenzione(String id, String titolo, String motivo, List<String>
         var stato = stato(ora);
         if (stato == StatoManutenzione.CONCLUSA) throw conclusa();
         var modificata = new Manutenzione(id, nuovoTitolo, nuovoMotivo, nuoviComponenti, nuovoInizio, nuovaFine,
-                aggiornamenti);
+                aggiornamenti, ripristinataIl);
         if (stato == StatoManutenzione.PROGRAMMATA) {
             modificata.verificaInizio(ora);
         } else if (!modificata.stessiDatiTranneLaFine(this)) {
@@ -92,13 +120,13 @@ public record Manutenzione(String id, String titolo, String motivo, List<String>
         Instant nuovoInizio = inizio.isBefore(ora) ? inizio : ora;
         boolean conMessaggio = testoFinale != null && !testoFinale.isBlank();
         return conMessaggio ? conAggiornamento(testoFinale, ora, nuovoInizio, ora)
-                : new Manutenzione(id, titolo, motivo, componenti, nuovoInizio, ora, aggiornamenti);
+                : new Manutenzione(id, titolo, motivo, componenti, nuovoInizio, ora, aggiornamenti, ripristinataIl);
     }
 
     /** Forma pubblicata nei dati di stato. */
     public StatoPubblico.Manutenzione pubblico(Instant ora) {
         return new StatoPubblico.Manutenzione(id, titolo, motivo, componenti, inizio, fine, FinestraConservazione.FUSO.getId(),
-                stato(ora).name(), aggiornamenti);
+                stato(ora).name(), aggiornamenti, ripristinataIl);
     }
 
     private Manutenzione conAggiornamento(String testo, Instant ora, Instant nuovoInizio, Instant nuovaFine) {
@@ -107,7 +135,7 @@ public record Manutenzione(String id, String titolo, String motivo, List<String>
         }
         var nuovi = new ArrayList<>(aggiornamenti);
         nuovi.add(new Aggiornamento(ora, Validazione.riga(testo, "Il testo", Validazione.LUNGHEZZA_TESTO)));
-        return new Manutenzione(id, titolo, motivo, componenti, nuovoInizio, nuovaFine, nuovi);
+        return new Manutenzione(id, titolo, motivo, componenti, nuovoInizio, nuovaFine, nuovi, ripristinataIl);
     }
 
     /** Vero se titolo, motivo, servizi, inizio e fine sono quelli indicati. */

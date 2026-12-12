@@ -7,11 +7,14 @@ La Python CI li trova da scripts/ grazie ai file __init__.py di demo/ e demo/vps
 import importlib.util
 import json
 import os
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 import re
 import shutil
 import subprocess
+import tempfile
 import unittest
+from unittest.mock import Mock, call, patch
 
 if importlib.util.find_spec("fcntl") is None:
     # Su Windows la scoperta dei test da scripts/ salta il modulo invece di fallire all'import.
@@ -21,6 +24,103 @@ CARTELLA = Path(__file__).resolve().parent
 _spec = importlib.util.spec_from_file_location("deploy", CARTELLA / "deploy.py")
 deploy = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(deploy)
+
+
+class FinestraRilascioTest(unittest.TestCase):
+    INIZIO = datetime(2026, 12, 12, 15, 0, tzinfo=timezone.utc)
+    ID = "man-00000000-0000-4000-8000-000000000001"
+
+    def setUp(self):
+        base = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        (base / "backups").mkdir()
+        lavoro = base / "lavoro"
+        lavoro.mkdir()
+        self.release = deploy.Release("a" * 40, lavoro)
+        candidati = self.release.candidate / "scripts" / "demo"
+        (candidati / "invites").mkdir(parents=True)
+        (candidati / "vps").mkdir()
+        installati = base / "inviti"
+        installati.mkdir()
+        for path in (candidati / "invites" / "gateway.py", installati / "gateway.py",
+                     candidati / "vps" / "compose", candidati / "vps" / "compose.vps.yml",
+                     base / "runtime.env", base / "compose", base / "compose.vps.yml"):
+            path.write_bytes(b"fixture")
+        self.caddy = base / "Caddyfile"
+        self.manutenzione = lavoro / "Caddyfile.manutenzione"
+        self.enterContext(patch.multiple(deploy, BASE=base, CADDY=self.caddy, SOURCE=self.release.candidate,
+                                       RUNTIME=base / "runtime.env", INSTALLED=installati, INVITE_FILES=("gateway.py",),
+                                       DEPLOY_FILES=(base / "runtime.env", base / "compose", base / "compose.vps.yml")))
+        orologio = self.enterContext(patch.object(deploy, "datetime", wraps=datetime))
+        orologio.now.return_value = self.INIZIO
+        self.enterContext(patch.object(deploy, "notice"))
+        self.enterContext(patch.object(deploy, "write", side_effect=lambda path, dati, *args: path.write_bytes(dati)))
+        self.flusso = Mock()
+        for nome in ("maintenance_config", "require_branch_tip", "compose", "volume_db", "caddy",
+                     "public_status", "status_maintenance_request", "installed_compose", "dump", "db", "restore",
+                     "prepare", "apply_migrations", "git", "up", "run", "verify_webapp", "wait_invites"):
+            self.enterContext(patch.object(self.release, nome, getattr(self.flusso, nome)))
+        self.flusso.maintenance_config.return_value = self.manutenzione
+        self.flusso.volume_db.return_value = "picus-dati"
+        self.flusso.run.return_value = f"jdbc:postgresql://picus-db:5432/picus_cd_aaaaaaaa_{os.getpid()}"
+        self.flusso.status_maintenance_request.side_effect = [{"id": self.ID}, {}]
+
+    def test_il_successo_avvia_il_monitoraggio_dopo_la_riapertura_e_i_controlli(self):
+        self.release.activate("b" * 40, "picus")
+
+        apertura, ripristino = self.flusso.status_maintenance_request.call_args_list
+        self.assertEqual(apertura.args[0], "/gestione/manutenzioni")
+        self.assertEqual(datetime.fromisoformat(apertura.args[1]["fine"]), self.INIZIO + timedelta(minutes=45))
+        self.assertEqual(ripristino, call(f"/gestione/manutenzioni/{self.ID}/ripristino", {}, 200))
+        pubblicazione = call.status_maintenance_request(*ripristino.args)
+        chiamate = self.flusso.mock_calls
+        self.assertLess(chiamate.index(call.caddy("reload", self.caddy)),
+                        chiamate.index(call.public_status("/login", 303)))
+        self.assertGreater(chiamate.index(pubblicazione),
+                           chiamate.index(call.public_status("/stato/stato.json", 200, "application/json"),
+                                          chiamate.index(call.public_status("/login", 303))))
+
+    def test_il_rollback_chiude_la_sola_manutenzione_del_rilascio_annullato(self):
+        self.flusso.verify_webapp.side_effect = RuntimeError("collaudo fallito")
+        with self.assertRaisesRegex(RuntimeError, "collaudo fallito"):
+            self.release.activate("b" * 40, "picus")
+
+        chiusura = call.status_maintenance_request(f"/gestione/manutenzioni/{self.ID}/chiusura",
+            {"testo": "Rilascio annullato. Ripristinata la demo precedente."}, 200)
+        self.assertEqual(self.flusso.mock_calls[-1], chiusura)
+        self.assertLess(self.flusso.mock_calls.index(call.caddy("reload", self.caddy)),
+                        self.flusso.mock_calls.index(chiusura))
+        self.assertEqual(self.flusso.status_maintenance_request.call_count, 2)
+
+    def test_un_errore_dopo_la_riapertura_chiude_la_finestra_e_fa_fallire_il_rilascio(self):
+        self.flusso.public_status.side_effect = [None, None, None, RuntimeError("login non raggiungibile")]
+        with self.assertRaisesRegex(RuntimeError, "login non raggiungibile"):
+            self.release.activate("b" * 40, "picus")
+
+        self.assertEqual(self.flusso.status_maintenance_request.call_count, 2)
+        self.assertEqual(self.flusso.status_maintenance_request.call_args, call(
+            f"/gestione/manutenzioni/{self.ID}/chiusura",
+            {"testo": "Rilascio interrotto durante la verifica di riapertura."}, 200))
+
+    def test_se_il_ripristino_fallisce_la_manutenzione_si_chiude_e_l_errore_emerge(self):
+        self.flusso.verify_webapp.side_effect = RuntimeError("collaudo fallito")
+        self.flusso.git.side_effect = [None, RuntimeError("rollback fallito")]
+        with self.assertRaisesRegex(RuntimeError, "rollback fallito"):
+            self.release.activate("b" * 40, "picus")
+
+        self.assertEqual(self.flusso.status_maintenance_request.call_count, 2)
+        self.assertEqual(self.flusso.status_maintenance_request.call_args, call(
+            f"/gestione/manutenzioni/{self.ID}/chiusura", {"testo": "Ripristino della demo non riuscito."}, 200))
+
+    def test_senza_api_di_monitoraggio_chiude_la_manutenzione_alla_riapertura(self):
+        self.flusso.status_maintenance_request.side_effect = [{"id": self.ID}, RuntimeError("HTTP 404"), {}]
+
+        self.release.activate("b" * 40, "picus")
+
+        self.assertEqual(self.flusso.status_maintenance_request.call_args_list[1:], [
+            call(f"/gestione/manutenzioni/{self.ID}/ripristino", {}, 200),
+            call(f"/gestione/manutenzioni/{self.ID}/chiusura",
+                 {"testo": "Rilascio completato. La demo è di nuovo accessibile."}, 200)
+        ])
 
 
 class BloccoManutenzioneTest(unittest.TestCase):

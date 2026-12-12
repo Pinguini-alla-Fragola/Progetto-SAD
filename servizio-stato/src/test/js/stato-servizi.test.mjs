@@ -149,6 +149,50 @@ test('senza incidenti né manutenzioni le sezioni lo dicono', t => {
     assert.equal(p.manutenzioni.textContent, 'Nessuna manutenzione programmata.');
 });
 
+test('il monitoraggio dopo la riapertura scade senza attendere la prossima lettura e non colora il giorno dopo', async t => {
+    const nodi = new Map();
+    const parte = nome => { if (!nodi.has(nome)) nodi.set(nome, new NodoFinto('div')); return nodi.get(nome); };
+    const documento = {
+        hidden: false, body: { dataset: { sorgente: 'dati.json' } },
+        createElement: tag => new NodoFinto(tag), createElementNS: (_, tag) => new NodoFinto(tag),
+        querySelector: selettore => parte(selettore.slice(6, -1)),
+        addEventListener() {}
+    };
+    const dati = structuredClone(DATI);
+    dati.validoFinoA = '2026-12-05T23:10:00Z';
+    dati.componenti[0].giorni = { '2026-12-06': 'OPERATIVO' };
+    dati.manutenzioni = [{
+        id: 'm-rilascio', titolo: 'Rilascio', motivo: 'Nuova versione', componenti: ['picus', 'rendicontazione'],
+        inizio: '2026-12-05T22:50:00Z', ripristinataIl: '2026-12-05T22:58:00Z', fine: '2026-12-05T23:03:00Z',
+        stato: 'IN_CORSO'
+    }];
+    let ora = Date.parse('2026-12-05T22:59:00Z');
+    let scadenza;
+    let letture = 0;
+    t.mock.method(Date, 'now', () => ora);
+    sostituisciGlobali(t, {
+        document: documento,
+        fetch: async () => { letture += 1; return Response.json(dati); },
+        setInterval: () => 0,
+        setTimeout: (azione, attesa) => { scadenza = { azione, attesa }; return 1; },
+        clearTimeout: () => {}
+    });
+
+    await avviaPagina(documento);
+    assert.match(parte('manutenzioni').textContent, /In monitoraggio/);
+    assert.match(parte('incidenti').textContent, /Rendicontazione ferma/);
+    assert.equal(parte('riepilogo').dataset.stato, 'guasto');
+    assert.equal(scadenza.attesa, 4 * 60_000);
+
+    ora += scadenza.attesa;
+    scadenza.azione();
+    assert.equal(letture, 1);
+    assert.equal(parte('manutenzioni').textContent, 'Nessuna manutenzione programmata.');
+    assert.match(parte('storico').textContent, /RilascioConclusa/);
+    const oggi = parte('servizi').querySelector('[data-servizio="picus"][data-giorno="2026-12-06"]');
+    assert.equal(oggi.dataset.tono, 'ok');
+});
+
 test('archivi illeggibili: la pagina dice che incidenti e manutenzioni non sono disponibili, non che mancano (#496)', t => {
     conDocumento(t);
     const p = pagina();

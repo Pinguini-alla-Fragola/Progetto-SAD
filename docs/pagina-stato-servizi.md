@@ -261,6 +261,7 @@ sola lettura per il pubblico. Le operazioni sono quattro e rispondono con la man
 | Pubblicare | `POST /gestione/manutenzioni` | `titolo`, `motivo`, `componenti`, `inizio`, `fine` | `201` e la manutenzione |
 | Modificare | `PUT /gestione/manutenzioni/{id}` | gli stessi campi e, facoltativo, `precedente` | `200` e la manutenzione |
 | Aggiornare | `POST /gestione/manutenzioni/{id}/aggiornamenti` | `testo` | `200` e la manutenzione |
+| Registrare la riapertura | `POST /gestione/manutenzioni/{id}/ripristino` | assente | `200` e la manutenzione |
 | Chiudere | `POST /gestione/manutenzioni/{id}/chiusura` | `testo` facoltativo, ultimo messaggio | `200` e la manutenzione |
 
 ```bash
@@ -273,9 +274,12 @@ finestra è comunicata nel fuso `Europe/Rome`, indicato nel campo `fusoOrario`.
 **Stato.** Lo stato non si imposta: il servizio lo ricava dall'ora a ogni lettura. È `PROGRAMMATA` prima dell'inizio, `IN_CORSO`
 fra inizio e fine, `CONCLUSA` dopo la fine. Una manutenzione inizia e finisce all'ora prevista anche se nessuno scrive.
 
-**Servizi in manutenzione.** Mentre una manutenzione è in corso i servizi interessati risultano `IN_MANUTENZIONE`, anche se la
+**Servizi in manutenzione.** Durante l'intervento i servizi interessati risultano `IN_MANUTENZIONE`, anche se la
 sonda li vede fermi: il fermo previsto non è un guasto e nello storico dei 90 giorni compare come manutenzione. Il riepilogo
 diventa `MANUTENZIONE` se non c'è nulla di peggio. Un guasto di un servizio non interessato continua a contare come prima.
+La riapertura registra `ripristinataIl` e fissa la fine cinque minuti dopo. In questo intervallo la pagina mostra
+«In monitoraggio» e lo stato dei servizi torna a dipendere dalle sonde. Ripetere la richiesta per lo stesso ID conserva
+gli orari originali.
 
 **Regole.**
 
@@ -353,6 +357,7 @@ chi produce il file.
 | `incidenti[].impatto` | `MINORE`, `RILEVANTE`, `CRITICO`; un incidente con `risoltoIl` passa nello storico |
 | `manutenzioniDisponibili` | come `incidentiDisponibili`, per l'archivio delle manutenzioni: `false` vuol dire che `manutenzioni` è vuoto perché **sconosciuto**. Se manca vale `true`. |
 | `manutenzioni[].stato` | `PROGRAMMATA`, `IN_CORSO`, `CONCLUSA`, calcolato dal servizio dalla finestra; le concluse passano nello storico |
+| `manutenzioni[].ripristinataIl` | istante facoltativo della riapertura, da cui la finestra residua è informativa |
 
 Oltre `validoFinoA` la pagina tratta la rilevazione come scaduta, anche se il
 file non viene più aggiornato.

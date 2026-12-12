@@ -39,6 +39,12 @@ public interface GestioneManutenzioni {
     Manutenzione aggiorna(String id, String testo);
 
     /**
+     * Registra la riapertura di una manutenzione in corso e lascia visibile l'avviso per cinque minuti.
+     * Le sonde tornano a determinare lo stato dalla riapertura. Una ripetizione conserva la scadenza originale.
+     */
+    Manutenzione ripristina(String id);
+
+    /**
      * Chiude subito la manutenzione, con un ultimo messaggio facoltativo.
      *
      * @throws ManutenzioneNonTrovataException  se la manutenzione non esiste

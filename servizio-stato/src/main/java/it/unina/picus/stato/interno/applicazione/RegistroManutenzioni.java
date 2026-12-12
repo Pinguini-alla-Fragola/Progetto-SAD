@@ -17,7 +17,6 @@ import it.unina.picus.stato.api.ManutenzioneNonTrovataException;
 import it.unina.picus.stato.api.ManutenzioniNonDisponibiliException;
 import it.unina.picus.stato.api.StatoPubblico;
 import it.unina.picus.stato.api.OperazioneNonConsentitaException;
-import it.unina.picus.stato.api.StatoPubblico.StatoManutenzione;
 import it.unina.picus.stato.api.VersioneManutenzione;
 import it.unina.picus.stato.interno.dominio.FinestraConservazione;
 import it.unina.picus.stato.interno.dominio.Manutenzione;
@@ -58,7 +57,7 @@ class RegistroManutenzioni implements GestioneManutenzioni {
     ElencoPubblico elenco(Instant ora) {
         return manutenzioni.lettura().map(lista -> new ElencoPubblico(
                         lista.stream().map(m -> m.pubblico(ora)).toList(),
-                        lista.stream().filter(m -> m.stato(ora) == StatoManutenzione.IN_CORSO)
+                        lista.stream().filter(m -> m.interventoInCorso(ora))
                                 .flatMap(m -> m.componenti().stream()).collect(Collectors.toUnmodifiableSet()),
                         true))
                 .orElseGet(() -> new ElencoPubblico(List.of(), Set.of(), false));
@@ -92,6 +91,12 @@ class RegistroManutenzioni implements GestioneManutenzioni {
     public StatoPubblico.Manutenzione aggiorna(String id, String testo) {
         var ora = orologio.instant();
         return manutenzioni.modifica(id, m -> m.aggiorna(testo, ora), "aggiornata").pubblico(ora);
+    }
+
+    @Override
+    public StatoPubblico.Manutenzione ripristina(String id) {
+        var ora = orologio.instant();
+        return manutenzioni.modifica(id, m -> m.ripristina(ora), "ripristinata").pubblico(ora);
     }
 
     @Override

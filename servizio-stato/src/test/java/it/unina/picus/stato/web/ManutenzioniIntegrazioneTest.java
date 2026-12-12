@@ -137,6 +137,35 @@ class ManutenzioniIntegrazioneTest {
     }
 
     @Test
+    @DisplayName("La riapertura richiede il token e il monitoraggio informativo sopravvive al riavvio")
+    void ripristinoPersistente() throws IOException {
+        var ora = adesso();
+        String id;
+        Map<String, Object> ripristinata;
+        try (var primo = avvia("prima-riapertura", picusOperativo, rendicontazioneOperativa)) {
+            var manutenzione = primo.pubblica("Rilascio sintetico", "Aggiornamento", List.of("picus"),
+                    ora.minus(Duration.ofMinutes(1)), ora.plus(Duration.ofMinutes(45)));
+            assertThat(manutenzione).doesNotContainKey("ripristinataIl");
+            assertThat(Files.readString(archivio(), StandardCharsets.UTF_8)).doesNotContain("ripristinataIl");
+            id = (String) manutenzione.get("id");
+            String percorso = PERCORSO + "/" + id + "/ripristino";
+            assertThat(primo.post(percorso, null, null).statusCode()).isEqualTo(401);
+            var risposta = primo.post(percorso, BEARER, null);
+            assertThat(risposta.statusCode()).isEqualTo(200);
+            ripristinata = json(risposta);
+            var riapertura = ServizioStatoAvviato.istante(ripristinata, "ripristinataIl");
+            assertThat(ServizioStatoAvviato.istante(ripristinata, "fine"))
+                    .isEqualTo(riapertura.plus(Duration.ofMinutes(5)));
+        }
+        try (var secondo = avvia("dopo-riapertura", picusFermo, rendicontazioneOperativa)) {
+            var stato = secondo.attendiPrimaRilevazione();
+            assertThat(manutenzioneIn(stato, id)).contains(ripristinata);
+            assertThat(statoComponente(stato, "picus")).isEqualTo("NON_DISPONIBILE");
+            assertThat(stato.get("riepilogo")).isEqualTo("INTERRUZIONE");
+        }
+    }
+
+    @Test
     @DisplayName("Il guasto di un servizio non interessato dalla manutenzione continua a contare nel riepilogo")
     void guastoNonInteressatoConta() {
         try (var servizio = avvia("storico", picusOperativo, rendicontazioneFerma)) {
