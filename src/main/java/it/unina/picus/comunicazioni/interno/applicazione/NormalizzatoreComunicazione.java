@@ -5,7 +5,6 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
-import java.util.regex.Pattern;
 
 import it.unina.picus.comunicazioni.api.ComunicazioniApi.TipoDestinatari;
 import it.unina.picus.comunicazioni.interno.dominio.AllegatoRicevuto;
@@ -16,8 +15,6 @@ import it.unina.picus.comunicazioni.interno.dominio.RegolaDestinatari;
 
 /** Ripulisce i campi ricevuti, così che le regole lavorino sempre su dati nella stessa forma. */
 final class NormalizzatoreComunicazione {
-
-    private static final Pattern RIGHE_VUOTE_INIZIALI = Pattern.compile("\\A(?:\\h*+\\R)+");
 
     private NormalizzatoreComunicazione() {
     }
@@ -42,7 +39,26 @@ final class NormalizzatoreComunicazione {
         if (valore == null || valore.isBlank()) {
             return null;
         }
-        return RIGHE_VUOTE_INIZIALI.matcher(valore.stripTrailing()).replaceFirst("");
+        String ripulito = valore.stripTrailing();
+        return ripulito.substring(inizioPrimaRigaPiena(ripulito));
+    }
+
+    /**
+     * Dove comincia la prima riga che contiene qualcosa oltre agli spazi. Avanza un carattere alla volta: un a capo
+     * ({@code \n}, {@code \r} o {@code \r\n}) sposta l'inizio alla riga dopo, uno spazio non lo sposta, il primo
+     * carattere visibile ferma la ricerca. Così il rientro della prima riga piena resta com'è.
+     */
+    private static int inizioPrimaRigaPiena(String testo) {
+        int inizioRiga = 0;
+        for (int i = 0; i < testo.length(); i++) {
+            char carattere = testo.charAt(i);
+            if (carattere == '\n' || carattere == '\r') {
+                inizioRiga = i + 1;
+            } else if (!Character.isWhitespace(carattere)) {
+                return inizioRiga;
+            }
+        }
+        return inizioRiga;
     }
 
     /** Toglie gli spazi ai bordi, lasciando com'è il testo interno; un testo vuoto diventa {@code null}. */
