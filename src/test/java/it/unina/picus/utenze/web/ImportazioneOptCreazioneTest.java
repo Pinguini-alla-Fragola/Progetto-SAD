@@ -31,6 +31,7 @@ import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.api.UtenzeApi.StatoUtenza;
 import it.unina.picus.utenze.api.UtenzeApi.TipoErogatore;
 import it.unina.picus.utenze.interno.applicazione.AmministrazioneUtenze.AccountAmministrativo;
+import it.unina.picus.utenze.interno.dominio.TestoLegale;
 
 /** Nuove OPT, file non valido e righe scartate. */
 @DisplayName("#24 CA-01/CA-02/CA-03 · Creazione, file non valido e righe scartate")
@@ -89,7 +90,9 @@ class ImportazioneOptCreazioneTest extends ImportazioneOptBlackBox {
         return http.esegui(post("/api/auth/attiva/conferma").session(anonima.sessione())
                 .header(anonima.csrf().header(), anonima.csrf().token())
                 .contentType(MediaType.APPLICATION_JSON).accept(MediaType.APPLICATION_JSON)
-                .content("{\"token\":\"" + token + "\",\"nuovaPassword\":\"" + password + "\"}"));
+                .content("{\"token\":\"" + token + "\",\"nuovaPassword\":\"" + password
+                        + "\",\"accettaTermini\":true,\"versioneTermini\":\"" + TestoLegale.TERMINI.versione()
+                        + "\"}"));
     }
 
     @ParameterizedTest

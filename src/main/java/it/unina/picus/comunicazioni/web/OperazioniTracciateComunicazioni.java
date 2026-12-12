@@ -34,6 +34,8 @@ class OperazioniTracciateComunicazioni implements OperazioniTracciate {
                         "/api/comunicazioni/{comunicazioneId}/avvisi-email/ripetizione").conRisorsa(RISORSA, uuid()),
                 comando(COMUNICAZIONI, "COMUNICAZIONE_SOLLECITO", "Promemoria a chi non ha letto", POST,
                         "/api/comunicazioni/{comunicazioneId}/sollecito").conRisorsa(RISORSA, uuid()),
+                comando(IMPOSTAZIONI, "IMPOSTAZIONI_MISURAZIONE_APERTURE", "Misurazione delle aperture delle email",
+                        PUT, MisurazioneApertureController.PERCORSO_IMPOSTAZIONE),
                 comando(IMPOSTAZIONI, "IMPOSTAZIONI_LETTURA", "Modifica della conferma di lettura", PUT,
                         ImpostazioneLetturaController.PERCORSO));
     }

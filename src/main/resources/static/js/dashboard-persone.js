@@ -6,6 +6,7 @@ import { initOfferteLatoOpt } from './offerte-lato-opt.js';
 import { collegaProfiloOpt } from './profilo-opt.js';
 import { collegaProfiloOperatore } from './profilo-operatore.js';
 import { avviaNotificheComunicazioni } from './notifiche-comunicazioni.js';
+import { collegaPreferenzeEmail } from './preferenze-email.js';
 
 /**
  * Le sezioni delle dashboard delle OPT e degli operatori. Il Banco non scarica questo modulo né quelli che importa.
@@ -25,5 +26,6 @@ export function sezioniArea(area) {
     sezioni.push(['scheda trimestrale', () => import('./scheda-trimestrale.js')
         .then(({ initSchedaTrimestrale }) => initSchedaTrimestrale())]);
     if (area === 'operatore') sezioni.push(['profilo', collegaProfiloOperatore]);
+    sezioni.push(['preferenze sulle email', () => collegaPreferenzeEmail()]);
     return { sezioni, rifiniture: [] };
 }

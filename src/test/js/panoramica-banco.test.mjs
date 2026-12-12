@@ -9,7 +9,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { NodoFinto } from './supporto/dom-finto.mjs';
 import { rispostaInSospeso, sostituisciGlobale } from './supporto/ambiente.mjs';
-import { percentualeConferme, rigaConferme, seguiPanoramica } from '../../main/resources/static/js/area-banco.js';
+import {
+    cellaAperture, nomeMese, percentualeConferme, riepilogoAperture, rigaConferme, seguiPanoramica
+} from '../../main/resources/static/js/area-banco.js';
 import { EVENTI, pubblica } from '../../main/resources/static/js/eventi-area.js';
 
 const DASHBOARD = new URL('../../main/resources/templates/banco/dashboard.html', import.meta.url);
@@ -79,6 +81,62 @@ test('il template chiama la card «Conferme di lettura» e spiega in una riga co
     assert.doesNotMatch(html, /Comunicazioni confermate/);
 });
 
+test('«Aperture email»: un mese per riga dal server, una colonna per tipologia, senza totali', t => {
+    installaDocumento(t);
+    const [tabella, ...altro] = riepilogoAperture({
+        misurazioneAttiva: true,
+        gruppi: [
+            { mese: '2026-12', genere: 'COMUNICAZIONE', stato: 'IN_CORSO', definitivoDal: '2027-01-07T23:00:00Z' },
+            { mese: '2026-11', genere: 'COMUNICAZIONE', stato: 'DEFINITIVO', definitivoDal: '2026-12-07T23:00:00Z',
+                invii: 1240, aperture: 1 },
+            { mese: '2026-11', genere: 'PROMEMORIA', stato: 'DATI_INSUFFICIENTI', definitivoDal: '2026-12-07T23:00:00Z' }
+        ]
+    });
+
+    assert.deepEqual(altro, [], 'con la misurazione accesa nessuna nota');
+    assert.equal(tabella.className, 'pan-tabella');
+    assert.equal(tabella.querySelector('caption').className, 'sr-only');
+    assert.deepEqual(tabella.querySelectorAll('thead th').map(th => [th.textContent, th.scope]),
+        [['Mese', 'col'], ['Comunicazioni', 'col'], ['Promemoria', 'col']]);
+    const righe = tabella.querySelectorAll('tbody tr');
+    assert.deepEqual(righe.map(riga => riga.dataset.mese), ['2026-12', '2026-11'], 'l’ordine è quello del server');
+    assert.deepEqual(righe.map(riga => [riga.querySelector('th').textContent, riga.querySelector('th').scope]),
+        [['Dicembre 2026', 'row'], ['Novembre 2026', 'row']]);
+    const celle = righe.map(riga => riga.querySelectorAll('.pan-cella').map(c => [c.dataset.stato, c.textContent]));
+    assert.deepEqual(celle, [
+        [['IN_CORSO', 'In corsoDefinitivo dall’8 gen'], ['NESSUNA', 'Nessuna email misurata']],
+        [['DEFINITIVO', '1%1 aperta su 1240'], ['DATI_INSUFFICIENTI', 'Dati insufficientiMeno di 10 destinatari']]
+    ]);
+    assert.doesNotMatch(tabella.textContent, /Totale/);
+});
+
+test('«Aperture email» spenta o vuota lo dice invece di mostrare una tabella vuota', t => {
+    installaDocumento(t);
+    assert.deepEqual(riepilogoAperture({ misurazioneAttiva: true, gruppi: [] }).map(p => p.textContent),
+        ['Nessuna email misurata finora.']);
+    const spenta = riepilogoAperture({ misurazioneAttiva: false, gruppi: [] });
+    assert.deepEqual(spenta.map(p => p.textContent),
+        ['La misurazione è spenta: si accende dalle Impostazioni, nella scheda Privacy dei dati.']);
+    const conStorico = riepilogoAperture({ misurazioneAttiva: false, gruppi: [
+        { mese: '2026-10', genere: 'PROMEMORIA', stato: 'DEFINITIVO', definitivoDal: '2026-11-07T23:00:00Z',
+            invii: 12, aperture: 12 }
+    ] });
+    assert.deepEqual(conStorico.map(nodo => nodo.tagName), ['P', 'TABLE'], 'i mesi già misurati restano visibili');
+    assert.equal(conStorico[1].querySelector('.pan-cella strong').textContent, '100%');
+    assert.equal(cellaAperture(undefined).querySelector('.pan-cella').dataset.stato, 'NESSUNA');
+    assert.equal(nomeMese('2027-01'), 'Gennaio 2027');
+});
+
+test('il riquadro «Aperture email» non è più un’anteprima e spiega la stima', () => {
+    const html = readFileSync(DASHBOARD, 'utf8');
+    const card = html.match(/<section[^>]*aria-labelledby="pan-aperture-titolo"[^>]*>([\s\S]*?)<\/section>/)?.[0] ?? '';
+
+    assert.match(card, /<h2 id="pan-aperture-titolo">Aperture email<\/h2><span class="badge-stima">Stima<\/span>/);
+    assert.match(card, /<div id="pan-aperture"><\/div>/);
+    assert.match(card, /<summary>Come leggere la stima<\/summary>/);
+    assert.doesNotMatch(card, /data-funzione-inattiva|anteprima|type="date"/);
+});
+
 test('la panoramica rilegge i segnali solo sullo schermo; nascosta si rilegge tutta quando torna in vista', () => {
     const documento = new EventTarget();
     const panoramica = { hidden: false };
@@ -96,12 +154,14 @@ test('la panoramica rilegge i segnali solo sullo schermo; nascosta si rilegge tu
     gestori.get('richieste')();
     gestori.get('comunicazioni')();
     gestori.get('utenze')();
-    assert.deepEqual(riletture, [['pan-stati', 'pan-lista'], ['pan-comunicazioni'], ['pan-utenze']]);
+    gestori.get('impostazioni')();
+    assert.deepEqual(riletture, [['pan-stati', 'pan-lista'], ['pan-comunicazioni'], ['pan-utenze'], ['pan-aperture']],
+        'l’interruttore della misurazione è un’impostazione');
 
     panoramica.hidden = true;
     gestori.get('richieste')();
     gestori.get('utenze')();
-    assert.equal(riletture.length, 3, 'nascosta non legge');
+    assert.equal(riletture.length, 4, 'nascosta non legge');
     pubblica(EVENTI.SEZIONE_MOSTRATA, { pannello: altra }, documento);
     assert.equal(complete, 0);
 

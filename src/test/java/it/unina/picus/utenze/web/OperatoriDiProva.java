@@ -41,6 +41,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 import it.unina.picus.shared.PostaDiProva;
 import it.unina.picus.utenze.interno.applicazione.ReinvioLinkSuRichiesta;
+import it.unina.picus.utenze.interno.dominio.TestoLegale;
 
 /**
  * Strumenti comuni ai test della #154 (storia #27): modulo di creazione, chiamate HTTP, link ricevuti
@@ -156,6 +157,8 @@ public final class OperatoriDiProva {
         Map<String, Object> corpo = new LinkedHashMap<>();
         corpo.put("token", token);
         corpo.put("nuovaPassword", password);
+        corpo.put("accettaTermini", true);
+        corpo.put("versioneTermini", TestoLegale.TERMINI.versione());
         return mvc.perform(conCorpo(post("/api/auth/attiva/conferma"), corpo).with(csrf()));
     }
 

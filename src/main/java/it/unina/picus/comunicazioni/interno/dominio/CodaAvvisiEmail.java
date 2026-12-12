@@ -25,8 +25,9 @@ public interface CodaAvvisiEmail {
 
     /**
      * Rimette in coda come sollecito l'avviso email dei destinatari indicati, se non è già in coda: un avviso in coda
-     * non è ancora partito e resta il primo invio. Una comunicazione inviata senza avvisi email resta senza. Va
-     * chiamato nella transazione che ha bloccato le righe di quei destinatari
+     * non è ancora partito e resta il primo invio. Ogni sollecito è un invio nuovo, con un suo identificativo. Una
+     * comunicazione inviata senza avvisi email resta senza. Va chiamato nella transazione che ha bloccato le righe di
+     * quei destinatari
      * ({@link ArchivioComunicazioni#bloccaChiNonHaLetto}).
      *
      * @param comunicazioneId comunicazione da ricordare
@@ -101,9 +102,11 @@ public interface CodaAvvisiEmail {
      * @param genere genere della comunicazione
      * @param inviataIl istante in cui il Banco ha inviato la comunicazione
      * @param motivo primo invio o sollecito a chi non ha letto
+     * @param invioId invio di questo avviso: uguale nei tentativi tecnici e nella ripetizione chiesta dal Banco, nuovo
+     *                per il primo invio e per ogni sollecito; misura le aperture (#262)
      */
     record AvvisoPrenotato(UUID prenotazioneId, UUID comunicazioneId, UUID destinatarioId, int tentativo,
-            GenereComunicazione genere, Instant inviataIl, MotivoAvvisoEmail motivo) {}
+            GenereComunicazione genere, Instant inviataIl, MotivoAvvisoEmail motivo, UUID invioId) {}
 
     /**
      * Stato dell'avviso di un destinatario.

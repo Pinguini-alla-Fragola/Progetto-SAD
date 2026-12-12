@@ -40,9 +40,11 @@ import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import it.unina.picus.shared.IntegrazioneTomcat;
 import it.unina.picus.shared.PostaDiProva;
 import it.unina.picus.shared.DatiSintetici;
+import it.unina.picus.utenze.interno.applicazione.AttivazioneUtenzaService.SceltaAttivazione;
 import it.unina.picus.utenze.interno.applicazione.AttivazioneUtenzaService;
 import it.unina.picus.utenze.interno.applicazione.ConsegnaLinkAttivazione;
 import it.unina.picus.utenze.interno.applicazione.GiriInvitiOpt;
+import it.unina.picus.utenze.interno.dominio.TestoLegale;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -50,6 +52,10 @@ import tools.jackson.databind.json.JsonMapper;
 @IntegrazioneTomcat
 @TestPropertySource(properties = "picus.utenze.importazione.intervallo-consegna-inviti=PT1S")
 class ImportazioneOptTomcatTest {
+
+    /** OPT e operatori attivano accettando i Termini, senza consenso alla misurazione delle aperture. */
+    private static final SceltaAttivazione SOLO_TERMINI =
+            new SceltaAttivazione(true, false, TestoLegale.TERMINI.versione(), null);
 
     private static final String INTESTAZIONE = "codice_struttura,nome_opt,comune,email\n";
     private static final String BOUNDARY = "picus-csv-test";
@@ -240,7 +246,7 @@ class ImportazioneOptTomcatTest {
         assertThat(attivazione.isTokenValido(secondoToken.get())).isTrue();
         assertThat(attivazione.isTokenValido(primoToken.get())).isTrue();
 
-        attivazione.attivaAccount(primoToken.get(), PASSWORD);
+        attivazione.attivaAccount(primoToken.get(), PASSWORD, SOLO_TERMINI);
         assertThat(attivazione.isTokenValido(primoToken.get())).isFalse();
         assertThat(attivazione.isTokenValido(secondoToken.get())).isFalse();
     }

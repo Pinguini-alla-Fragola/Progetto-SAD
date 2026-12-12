@@ -46,15 +46,21 @@ import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.api.UtenzeApi;
 import it.unina.picus.utenze.api.UtenzeApi.StatoUtenza;
 import it.unina.picus.utenze.interno.applicazione.AmministrazioneUtenze;
+import it.unina.picus.utenze.interno.applicazione.AttivazioneUtenzaService.SceltaAttivazione;
 import it.unina.picus.utenze.interno.applicazione.AttivazioneUtenzaService;
 import it.unina.picus.utenze.interno.applicazione.RegistrazioneOptService;
 import it.unina.picus.utenze.interno.applicazione.RegistrazioneOptService.ComandoRegistrazioneOpt;
 import it.unina.picus.utenze.interno.applicazione.RegistrazioneOptService.EsitoRegistrazioneOpt;
 import it.unina.picus.utenze.interno.applicazione.TokenAttivazioneNonValidoException;
+import it.unina.picus.utenze.interno.dominio.TestoLegale;
 
 @DisplayName("Registrazione, reinvio e revoca concorrente OPT e Operatore su PostgreSQL (#26, #30, #44)")
 @IntegrazionePostgresql
 class RevocaEConcorrenzaOptPostgresTest {
+
+    /** OPT e operatori attivano accettando i Termini, senza consenso alla misurazione delle aperture. */
+    private static final SceltaAttivazione SOLO_TERMINI =
+            new SceltaAttivazione(true, false, TestoLegale.TERMINI.versione(), null);
 
     private static final String PASSWORD_TEST = "Password-Test-123";
     private static final Pattern PATTERN_ACCOUNT_ID = Pattern.compile("\"accountId\"\\s*:\\s*\"([^\"]+)\"");
@@ -241,7 +247,7 @@ class RevocaEConcorrenzaOptPostgresTest {
                 .findFirst()
                 .orElseThrow();
 
-        attivazioneUtenzaService.attivaAccount(tokenSopravvissuto, "PasswordSicura123!");
+        attivazioneUtenzaService.attivaAccount(tokenSopravvissuto, "PasswordSicura123!", SOLO_TERMINI);
         assertThat(utenzeApi.cercaAccount(accountId).orElseThrow().stato()).isEqualTo(StatoUtenza.ATTIVO);
     }
 
@@ -324,7 +330,7 @@ class RevocaEConcorrenzaOptPostgresTest {
             Callable<Throwable> taskAttivazione = () -> {
                 pronti.countDown();
                 via.await(5, TimeUnit.SECONDS);
-                return esito(() -> attivazioneUtenzaService.attivaAccount(token, "PasswordSicura123!"));
+                return esito(() -> attivazioneUtenzaService.attivaAccount(token, "PasswordSicura123!", SOLO_TERMINI));
             };
 
             Future<Throwable> fRevoca = pool.submit(taskRevoca);
@@ -345,7 +351,7 @@ class RevocaEConcorrenzaOptPostgresTest {
         }
 
         assertThat(utenzeApi.cercaAccount(accountId).orElseThrow().stato()).isEqualTo(StatoUtenza.REVOCATO);
-        assertThatThrownBy(() -> attivazioneUtenzaService.attivaAccount(token, "AltraPassword123!"))
+        assertThatThrownBy(() -> attivazioneUtenzaService.attivaAccount(token, "AltraPassword123!", SOLO_TERMINI))
                 .isInstanceOf(TokenAttivazioneNonValidoException.class);
     }
 
@@ -358,7 +364,7 @@ class RevocaEConcorrenzaOptPostgresTest {
 
         List<Throwable> esiti = inOrdineSulLockDellAccount(accountId,
                 () -> amministrazione.revocaUtenzaOpt(attoreBanco, accountId),
-                () -> attivazioneUtenzaService.attivaAccount(token, "PasswordSicura123!"));
+                () -> attivazioneUtenzaService.attivaAccount(token, "PasswordSicura123!", SOLO_TERMINI));
 
         assertThat(esiti.get(0)).as("la revoca riesce").isNull();
         assertThat(esiti.get(1)).as("l'attivazione dopo la revoca è rifiutata")
@@ -374,13 +380,13 @@ class RevocaEConcorrenzaOptPostgresTest {
         String token = reg.datiInvio().tokenInChiaro();
 
         List<Throwable> esiti = inOrdineSulLockDellAccount(accountId,
-                () -> attivazioneUtenzaService.attivaAccount(token, "PasswordSicura123!"),
+                () -> attivazioneUtenzaService.attivaAccount(token, "PasswordSicura123!", SOLO_TERMINI),
                 () -> amministrazione.revocaUtenzaOpt(attoreBanco, accountId));
 
         assertThat(esiti.get(0)).as("l'attivazione arrivata prima riesce").isNull();
         assertThat(esiti.get(1)).as("la revoca di un account appena attivato riesce").isNull();
         assertThat(utenzeApi.cercaAccount(accountId).orElseThrow().stato()).isEqualTo(StatoUtenza.REVOCATO);
-        assertThatThrownBy(() -> attivazioneUtenzaService.attivaAccount(token, "AltraPassword123!"))
+        assertThatThrownBy(() -> attivazioneUtenzaService.attivaAccount(token, "AltraPassword123!", SOLO_TERMINI))
                 .isInstanceOf(TokenAttivazioneNonValidoException.class);
     }
 

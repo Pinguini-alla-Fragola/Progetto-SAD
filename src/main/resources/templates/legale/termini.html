@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org" th:data-tema="${testataAccount?.tema}"
+      th:data-aspetto="${testataAccount?.aspetto}">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="|${titolo} · PICUS|">Termini e condizioni di PICUS · PICUS</title>
+    <link rel="icon" href="/img/picus.svg" type="image/svg+xml">
+    <link rel="stylesheet" th:href="@{/css/picus.css}">
+    <link rel="stylesheet" th:href="@{/css/scrivania.css}">
+    <link rel="stylesheet" th:href="@{/css/aiuto.css}">
+</head>
+<!--/* Termini e condizioni (#262), versione di prova finché il committente non approva il testo (#422). */-->
+<body class="flow-page">
+<a th:replace="~{fragments/layout :: skip}" href="#contenuto">Vai al contenuto</a>
+<header th:replace="~{legale/comune :: testata}"></header>
+
+<main id="contenuto" class="mobile-wrapper manuale" tabindex="-1">
+    <header th:replace="~{legale/comune :: intestazione}"></header>
+
+    <article class="mobile-body manuale-testo" aria-labelledby="termini-servizio">
+        <p th:replace="~{legale/comune :: prova}"></p>
+
+        <section class="manuale-sezione" aria-labelledby="termini-servizio">
+            <h2 id="termini-servizio">Il servizio</h2>
+            <p>PICUS è il servizio con cui il Banco coordina con le organizzazioni partner (OPT) e con gli operatori
+                le richieste di aiuto, gli appuntamenti, le comunicazioni e la rendicontazione. Il Banco crea gli
+                account e decide chi può usarli.</p>
+        </section>
+
+        <section class="manuale-sezione" aria-labelledby="termini-account">
+            <h2 id="termini-account">Il tuo account</h2>
+            <ul>
+                <li>L’account è personale per gli operatori e dell’organizzazione per le OPT: password e passkey
+                    restano riservate e non si condividono.</li>
+                <li>Usa PICUS solo per le attività previste dal tuo ruolo e per le persone di cui ti occupi.</li>
+                <li>Se pensi che qualcuno abbia usato il tuo account, cambia la password e avvisa il Banco.</li>
+                <li>Il Banco può sospendere o revocare l’account, per esempio quando finisce la collaborazione.</li>
+            </ul>
+        </section>
+
+        <section class="manuale-sezione" aria-labelledby="termini-email">
+            <h2 id="termini-email">Email di PICUS</h2>
+            <p>PICUS ti scrive per attivare l’account, recuperare la password e avvisarti delle comunicazioni e dei
+                promemoria del Banco. Le email contengono solo l’avviso e il link: testi e allegati si leggono in
+                PICUS, dopo l’accesso.</p>
+            <p>Se acconsenti, gli avvisi di comunicazioni e promemoria contengono anche un’immagine invisibile che
+                misura se l’email è stata aperta. Il consenso è facoltativo e si cambia in ogni momento dal profilo:
+                come funziona è spiegato nell’<a th:href="${informativa}" href="/legale/informativa">informativa
+                sulla misurazione delle aperture</a>.</p>
+        </section>
+
+        <section class="manuale-sezione" aria-labelledby="termini-dati">
+            <h2 id="termini-dati">Dati personali</h2>
+            <p>PICUS tratta i dati degli account e delle attività per conto del Banco, titolare del trattamento.
+                Quali dati, per quali finalità e per quanto tempo è scritto nell’informativa sulla privacy, che
+                trovi nel menu Aiuto quando è pubblicata.</p>
+        </section>
+
+        <section class="manuale-sezione" aria-labelledby="termini-modifiche">
+            <h2 id="termini-modifiche">Modifiche</h2>
+            <p>Ogni versione di questi termini ha un suo numero e una sua data. PICUS registra la versione che hai
+                accettato all’attivazione, con data e ora.</p>
+        </section>
+    </article>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

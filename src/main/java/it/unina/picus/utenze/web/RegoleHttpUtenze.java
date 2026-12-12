@@ -7,6 +7,7 @@ import org.springframework.stereotype.Component;
 
 import it.unina.picus.shared.AccessiImpostazioniBanco;
 import it.unina.picus.shared.RegoleHttpModulo;
+import it.unina.picus.utenze.api.ConsensiMisurazioneApi;
 
 /**
  * Ruoli richiesti dai percorsi di utenze: attivazione, recupero password, account, tema, menu Aiuto, rubrica,
@@ -25,6 +26,8 @@ class RegoleHttpUtenze implements RegoleHttpModulo {
     public void applica(
             AuthorizeHttpRequestsConfigurer<HttpSecurity>.AuthorizationManagerRequestMatcherRegistry regole) {
         regole.requestMatchers(HttpMethod.GET, "/api/auth/csrf", "/recupera", "/attiva").permitAll()
+                // Termini e informativa da leggere prima di attivare l'account, quindi anche senza sessione (#262)
+                .requestMatchers(HttpMethod.GET, "/legale/*").permitAll()
                 .requestMatchers(HttpMethod.GET, "/dati/modello-opt.csv").permitAll()
                 // Collegamento dell'app Android al sito (Digital Asset Links): Android lo legge senza sessione
                 .requestMatchers(HttpMethod.GET, "/.well-known/assetlinks.json").permitAll()
@@ -48,6 +51,9 @@ class RegoleHttpUtenze implements RegoleHttpModulo {
                 .requestMatchers("/api/utenze/rubrica", "/api/utenze/account").hasRole("BANCO")
                 // Tema dell'interfaccia: ogni account legge e cambia solo il proprio
                 .requestMatchers("/api/account/tema").hasAnyRole("BANCO", "OPT", "OPERATORE")
+                // Termini e consenso alla misurazione delle aperture: OPT e operatori, solo i propri (#262)
+                .requestMatchers("/api/account/consensi", "/api/account/consensi/**").hasAnyRole("OPT", "OPERATORE")
+                .requestMatchers(HttpMethod.GET, ConsensiMisurazioneApi.PERCORSO_PREFERENZE).hasAnyRole("OPT", "OPERATORE")
                 // Notifiche dell'app sul dispositivo connesso della sessione
                 .requestMatchers("/api/account/dispositivo/notifiche").hasAnyRole("BANCO", "OPT", "OPERATORE")
                 // Manuale e informative del menu Aiuto: solo lettura, per ogni ruolo

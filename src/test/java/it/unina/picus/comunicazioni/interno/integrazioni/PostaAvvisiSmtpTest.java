@@ -120,7 +120,7 @@ class PostaAvvisiSmtpTest {
 
     private static AvvisoPrenotato avviso(GenereComunicazione genere, MotivoAvvisoEmail motivo) {
         return new AvvisoPrenotato(UUID.randomUUID(), COMUNICAZIONE, UUID.randomUUID(), 1, genere,
-                Instant.parse("2026-12-03T09:30:00Z"), motivo);
+                Instant.parse("2026-12-03T09:30:00Z"), motivo, UUID.randomUUID());
     }
 
     private static void raccogli(Part parte, List<Part> parti) throws MessagingException, IOException {

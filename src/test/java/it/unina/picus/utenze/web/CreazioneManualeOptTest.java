@@ -46,6 +46,7 @@ import com.jayway.jsonpath.JsonPath;
 import it.unina.picus.shared.DatiSintetici;
 import it.unina.picus.shared.IntegrazionePostgresql;
 import it.unina.picus.shared.PostaDiProva;
+import it.unina.picus.utenze.interno.dominio.TestoLegale;
 
 /*
  Verifica via HTTP, su PostgreSQL 17 in Docker, dei cinque criteri della storia #44 (task #148): creazione
@@ -619,6 +620,8 @@ class CreazioneManualeOptTest {
         Map<String, Object> corpo = new LinkedHashMap<>();
         corpo.put("token", token);
         corpo.put("nuovaPassword", password);
+        corpo.put("accettaTermini", true);
+        corpo.put("versioneTermini", TestoLegale.TERMINI.versione());
         return mvc.perform(conCorpo(post("/api/auth/attiva/conferma"), corpo).with(csrf()));
     }
 
