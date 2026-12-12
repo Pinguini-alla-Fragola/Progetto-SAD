@@ -22,7 +22,8 @@ archi di questa tabella.
 | Da | A | Comando |
 |---|---|---|
 | Creata | Presa in carico | Il Banco prende in carico |
-| Creata, Presa in carico, In programmazione, Confermata, Rifiutata | Annullata | Annullamento di Banco, OPT titolare o erogatore assegnato; annullamento automatico alla revoca dell’erogatore |
+| Creata, Presa in carico, In programmazione, Confermata, Rifiutata | Annullata | Annullamento di Banco, OPT titolare o erogatore assegnato |
+| In programmazione, Confermata | Annullata | Annullamento automatico alla revoca dell’erogatore assegnato (`annullaPerRevocaErogatore()`) |
 | Presa in carico | In programmazione | Il Banco assegna l’erogatore che ha dato disponibilità |
 | Presa in carico | Rifiutata | Il Banco rifiuta, solo dopo il diniego di tutte le opzioni compatibili e senza contatti in attesa |
 | In programmazione | Confermata | Il Banco conferma l’accordo, con o senza una proposta accettata |

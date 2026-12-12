@@ -23,6 +23,7 @@ Versione 0.5 del **7 dicembre 2026**. Comprende il ciclo a sei stati, le regole 
 | In programmazione | Banco conferma accordo completo | Confermata |
 | Presa in carico o In programmazione | Il Banco conclude che manca una soluzione | Rifiutata, con Nessun erogatore disponibile |
 | Qualsiasi stato | Un account della matrice annulla la richiesta | Annullata |
+| In programmazione o Confermata | L’account dell’erogatore assegnato viene revocato: annullamento automatico | Annullata, con il motivo della revoca |
 
 La rinuncia dell’erogatore già assegnato porta ad Annullata. Il rifiuto finale spetta al Banco e il motivo libero è facoltativo (#36).
 
