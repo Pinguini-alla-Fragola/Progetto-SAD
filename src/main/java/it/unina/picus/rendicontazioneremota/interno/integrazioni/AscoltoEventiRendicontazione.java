@@ -1,6 +1,10 @@
 package it.unina.picus.rendicontazioneremota.interno.integrazioni;
 
+import java.time.Clock;
+import java.time.Instant;
+import java.util.Date;
 import java.util.Locale;
+import java.util.Optional;
 import java.util.UUID;
 
 import org.springframework.amqp.AmqpRejectAndDontRequeueException;
@@ -10,6 +14,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
 import it.unina.picus.comunicazioni.api.NotificheMonitoraggioApi.PassaggioTrimestre;
+import it.unina.picus.rendicontazioneremota.interno.applicazione.AvanzamentoConsumo;
 import it.unina.picus.rendicontazioneremota.interno.applicazione.CodaEventi;
 import it.unina.picus.rendicontazioneremota.interno.applicazione.EventiRendicontazione;
 import it.unina.picus.rendicontazioneremota.interno.applicazione.EventoRendicontazione;
@@ -27,22 +32,36 @@ import tools.jackson.databind.json.JsonMapper;
  * Legge le buste della coda {@code picus.rendicontazione}:
  * {@code {"id":…,"tipo":…,"versioneSchema":1,"occorsoIl":…,"dati":{…}}}. Una busta illeggibile non migliorerà
  * riprovando: va subito tra gli scartati. Un errore nell'elaborazione invece si riprova, con la politica dei tentativi
- * della fabbrica degli ascoltatori.
+ * della fabbrica degli ascoltatori. Ogni elaborazione passa per l'{@linkplain AvanzamentoConsumo avanzamento del
+ * consumatore}, con l'istante di produzione del messaggio (proprietà {@code timestamp} messa dal servizio), da cui la
+ * sonda ricava l'età del messaggio più vecchio.
  */
 @Component
 @ConditionalOnProperty(name = ImpostazioniRendicontazione.REMOTA, havingValue = "true")
 class AscoltoEventiRendicontazione {
 
     private final EventiRendicontazione eventi;
+    private final AvanzamentoConsumo avanzamento;
     private final JsonMapper json;
+    private final Clock clock;
 
-    AscoltoEventiRendicontazione(EventiRendicontazione eventi, JsonMapper json) {
+    AscoltoEventiRendicontazione(EventiRendicontazione eventi, AvanzamentoConsumo avanzamento, JsonMapper json,
+            Clock clock) {
         this.eventi = eventi;
+        this.avanzamento = avanzamento;
         this.json = json;
+        this.clock = clock;
     }
 
     @RabbitListener(queues = CodaEventi.CODA)
     void ricevi(Message messaggio) {
+        Instant prodottoIl = Optional.ofNullable(messaggio.getMessageProperties().getTimestamp())
+                .map(Date::toInstant)
+                .orElseGet(clock::instant);
+        avanzamento.elabora(prodottoIl, () -> elabora(messaggio));
+    }
+
+    private void elabora(Message messaggio) {
         JsonNode busta;
         try {
             busta = json.readTree(messaggio.getBody());
