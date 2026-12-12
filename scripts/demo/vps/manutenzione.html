@@ -242,38 +242,45 @@
         <strong>PinguiniAllaFragola</strong><span class="nascosto"> (si apre in una nuova scheda)</span></a>
 </footer>
 <script>
-    // Ogni 15 secondi, e quando la scheda torna in primo piano, chiede la stessa pagina: finché risponde 503 la
-    // manutenzione continua; qualsiasi altra risposta, anche un rinvio al login, vuol dire che PICUS è tornato.
+    // Ogni 15 secondi, al ritorno della scheda in primo piano e con «Riprova ora» chiede la stessa pagina, e ricarica
+    // solo quando la risposta viene da PICUS acceso: una pagina, un rinvio (anche al login) o un 4xx. 503 è la
+    // manutenzione; 502 e 504 sono il proxy mentre PICUS riparte: la pagina resta e il controllo continua.
     (() => {
         const stato = document.querySelector("[data-controllo]");
         const ora = new Intl.DateTimeFormat("it-IT", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Rome" });
-        const ultimo = () => "Ancora in manutenzione. Ultimo controllo alle " + ora.format(new Date()) + ".";
+        const alle = () => " Ultimo controllo alle " + ora.format(new Date()) + ".";
+        const tornato = risposta => risposta.type === "opaqueredirect"
+            || (risposta.status >= 200 && risposta.status < 500);
         let inCorso = false;
 
         const controlla = async () => {
             if (inCorso) return;
             inCorso = true;
+            let risposta;
             try {
-                const risposta = await fetch(location.href, { method: "HEAD", cache: "no-store", redirect: "manual" });
-                if (risposta.status !== 503) {
-                    stato.textContent = "PICUS è di nuovo disponibile: ricarico la pagina…";
-                    location.reload();
-                    return;
-                }
-                stato.textContent = ultimo();
+                risposta = await fetch(location.href, { method: "HEAD", cache: "no-store", redirect: "manual" });
             } catch (errore) {
                 stato.textContent = "Connessione assente: riprovo tra poco.";
-            } finally {
                 inCorso = false;
+                return;
             }
+            if (tornato(risposta)) {
+                // Resta in corso: mentre la pagina si ricarica non parte un altro controllo.
+                stato.textContent = "PICUS è di nuovo disponibile: ricarico la pagina…";
+                location.reload();
+                return;
+            }
+            const motivo = risposta.status === 503 ? "Ancora in manutenzione." : "PICUS sta ripartendo.";
+            stato.textContent = motivo + alle();
+            inCorso = false;
         };
 
-        document.querySelector("[data-riprova]").addEventListener("click", () => location.reload());
+        document.querySelector("[data-riprova]").addEventListener("click", controlla);
         document.addEventListener("visibilitychange", () => {
             if (document.visibilityState === "visible") controlla();
         });
         // La pagina appena arrivata è già il primo controllo.
-        stato.textContent = ultimo();
+        stato.textContent = "Ancora in manutenzione." + alle();
         setInterval(controlla, 15000);
     })();
 </script>
