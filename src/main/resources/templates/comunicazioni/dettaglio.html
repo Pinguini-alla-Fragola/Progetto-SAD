@@ -49,7 +49,8 @@
 
     <!--/* Chi l'ha ricevuta: il messaggio come una lettera, con mittente, destinatari e allegati in schede; accanto la
         scheda della lettura, con lo stato, l'azione e le tappe. Sul telefono la scheda scende sotto il messaggio. Se il
-        Banco ha scelto la conferma all'apertura, non c'è pulsante: lo script la chiede appena la pagina è pronta. */-->
+        Banco ha scelto la conferma all'apertura, non c'è pulsante: lo script la chiede appena la pagina è pronta. Una
+        lettura già confermata dice come è arrivata la conferma, qualunque sia la scelta del Banco di adesso. */-->
     <div class="lettura" th:unless="${banco}">
         <article class="lettera" aria-labelledby="lettera-mittente">
             <header class="lettera-testa">
@@ -101,7 +102,7 @@
                 <li data-fatta><span class="lettura-tappa-nome" th:text="${promemoria ? 'Inviato dal Banco' : 'Inviata dal Banco'}">Inviata dal Banco</span><time th:datetime="${comunicazione.inviataIl}" th:text="${dataInvio}">15 nov 2026, 10:00</time></li>
                 <li th:attr="data-fatta=${confermataIl != null ? '' : null}" data-tappa-conferma><span class="lettura-tappa-nome">Lettura confermata</span><span data-tappa-quando th:text="${confermataIl != null ? confermataIl : 'Non ancora'}">Non ancora</span></li>
             </ol>
-            <p class="scheda-lettura-nota" th:text="${confermaAllApertura ? 'Il Banco ha scelto la conferma all’apertura e ne vede la data.' : 'Il Banco vede quando confermi la lettura.'}">Il Banco vede quando confermi la lettura.</p>
+            <p class="scheda-lettura-nota" th:text="${confermataIl != null ? 'Il Banco vede la data della conferma.' : (confermaAllApertura ? 'Il Banco ha scelto la conferma all’apertura e ne vede la data.' : 'Il Banco vede quando confermi la lettura.')}">Il Banco vede quando confermi la lettura.</p>
         </aside>
     </div>
 

@@ -1,6 +1,7 @@
 package it.unina.picus.comunicazioni.web;
 
 import java.text.NumberFormat;
+import java.time.Instant;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Locale;
@@ -33,7 +34,7 @@ import it.unina.picus.shared.OraDiRoma;
  * d'uso di consultazione: chi non è il Banco né un destinatario riceve il diniego, senza sapere se la comunicazione
  * esiste. Testo e allegati arrivano già nella pagina; conferme di lettura, destinatari e avvisi email li legge lo
  * script. A chi l'ha ricevuta la pagina dice anche come si conferma la lettura, scelto dal Banco: con il pulsante o
- * all'apertura, che lo script chiede da solo.
+ * all'apertura, che lo script chiede da solo. Una lettura già confermata dice come è stata confermata.
  */
 @Controller
 class PaginaComunicazioneController {
@@ -96,13 +97,16 @@ class PaginaComunicazioneController {
             modello.addAttribute("sezione", promemoria ? "Promemoria dal Banco" : "Comunicazione dal Banco");
             modello.addAttribute("promemoria", promemoria);
             modello.addAttribute("perTe", perTe(comunicazione.tipo(), comunicazione.destinatari()));
-            boolean allApertura = lettura.confermaAllApertura();
+            Instant confermataIl = comunicazione.confermataIl();
+            // Da confermare vale la scelta del Banco di adesso; una conferma già data dice come è arrivata, anche se
+            // nel frattempo il Banco ha cambiato scelta.
+            boolean allApertura = confermataIl == null ? lettura.confermaAllApertura()
+                    : comunicazione.confermataAllApertura();
             modello.addAttribute("confermaAllApertura", allApertura);
-            if (comunicazione.confermataIl() != null) {
-                modello.addAttribute("confermataIl", DATA.format(comunicazione.confermataIl()));
+            if (confermataIl != null) {
+                modello.addAttribute("confermataIl", DATA.format(confermataIl));
                 // All'apertura la frase dice la data per intero: «Lettura confermata il 12 luglio 2026, 07:00».
-                modello.addAttribute("confermataNellaFrase",
-                        (allApertura ? DATA_ESTESA : DATA).format(comunicazione.confermataIl()));
+                modello.addAttribute("confermataNellaFrase", (allApertura ? DATA_ESTESA : DATA).format(confermataIl));
             }
         }
         return "comunicazioni/dettaglio";

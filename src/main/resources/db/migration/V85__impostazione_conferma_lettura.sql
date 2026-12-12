@@ -14,3 +14,8 @@ create table comunicazioni_impostazione_lettura (
 );
 
 insert into comunicazioni_impostazione_lettura (id) values (1);
+
+-- Ogni conferma ricorda come è stata data, con la scelta in vigore in quel momento: cambiare l'impostazione dopo non
+-- cambia chi l'ha data. Le conferme già registrate sono tutte arrivate con il pulsante.
+alter table comunicazioni_destinatari
+    add column confermata_all_apertura boolean not null default false;

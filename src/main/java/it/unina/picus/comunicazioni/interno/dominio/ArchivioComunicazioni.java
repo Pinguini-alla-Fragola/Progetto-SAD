@@ -24,15 +24,17 @@ public interface ArchivioComunicazioni {
 
     /**
      * Registra atomicamente l'istante della prima conferma per la coppia comunicazione e account registrata
-     * all'invio. Una conferma ripetuta o concorrente restituisce l'istante già salvato. L'operazione richiede una
-     * transazione di scrittura aperta dal chiamante.
+     * all'invio, con il modo in cui è arrivata. Una conferma ripetuta o concorrente restituisce l'istante già salvato
+     * e non cambia il modo. L'operazione richiede una transazione di scrittura aperta dal chiamante.
      *
      * @param comunicazioneId identificativo della comunicazione
      * @param destinatarioId account destinatario ricavato dall'identità verificata
      * @param istante istante rilevato dal server per questa conferma
+     * @param allApertura {@code true} se la conferma arriva all'apertura, {@code false} se con il pulsante
      * @return istante salvato della prima conferma, oppure vuoto se manca la riga del destinatario
      */
-    Optional<Instant> registraPrimaConferma(UUID comunicazioneId, UUID destinatarioId, Instant istante);
+    Optional<Instant> registraPrimaConferma(UUID comunicazioneId, UUID destinatarioId, Instant istante,
+            boolean allApertura);
 
     /**
      * Blocca fino al commit, in ordine di account, le righe dei destinatari che non hanno ancora confermato la

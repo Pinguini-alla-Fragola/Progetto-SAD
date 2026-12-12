@@ -5,6 +5,7 @@ import it.unina.picus.aggiornamenti.api.Destinatari;
 import it.unina.picus.aggiornamenti.api.SegnalazioniApi;
 import it.unina.picus.comunicazioni.interno.dominio.ArchivioAvvisi;
 import it.unina.picus.comunicazioni.interno.dominio.ArchivioComunicazioni;
+import it.unina.picus.comunicazioni.interno.dominio.ArchivioImpostazioneLettura;
 import it.unina.picus.comunicazioni.interno.dominio.RegoleAccessoComunicazione;
 import it.unina.picus.shared.AccessoNegatoException;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
@@ -17,12 +18,16 @@ import java.time.Instant;
 import java.util.Objects;
 import java.util.UUID;
 
-/** Registra il riscontro esplicito di un destinatario sulla comunicazione del Banco. */
+/**
+ * Registra il riscontro di un destinatario sulla comunicazione del Banco, con il modo scelto dal Banco in quel
+ * momento: all'apertura o con il pulsante. Cambiare l'impostazione dopo non cambia il modo di una conferma già data.
+ */
 @Service
 public class ServizioConfermaRicezione {
 
     private final ArchivioComunicazioni archivio;
     private final ArchivioAvvisi notifiche;
+    private final ArchivioImpostazioneLettura impostazione;
     private final SegnalazioniApi segnalazioni;
     private final Clock clock;
 
@@ -31,13 +36,15 @@ public class ServizioConfermaRicezione {
      *
      * @param archivio archivio delle comunicazioni, dei destinatari effettivi e dei loro riscontri
      * @param notifiche notifiche in app, da segnare lette con la conferma
+     * @param impostazione scelta del Banco su come si conferma la lettura, registrata con ogni conferma
      * @param segnalazioni segnali di aggiornamento per i browser collegati
      * @param clock orologio usato per datare il primo riscontro
      */
     public ServizioConfermaRicezione(ArchivioComunicazioni archivio, ArchivioAvvisi notifiche,
-            SegnalazioniApi segnalazioni, Clock clock) {
+            ArchivioImpostazioneLettura impostazione, SegnalazioniApi segnalazioni, Clock clock) {
         this.archivio = archivio;
         this.notifiche = notifiche;
+        this.impostazione = impostazione;
         this.segnalazioni = segnalazioni;
         this.clock = clock;
     }
@@ -59,7 +66,8 @@ public class ServizioConfermaRicezione {
         Objects.requireNonNull(comunicazioneId, "comunicazioneId");
 
         Instant istante = clock.instant();
-        Instant confermata = archivio.registraPrimaConferma(comunicazioneId, attore.accountId(), istante)
+        boolean allApertura = impostazione.leggi().confermaAllApertura();
+        Instant confermata = archivio.registraPrimaConferma(comunicazioneId, attore.accountId(), istante, allApertura)
                 .orElseThrow(() -> new AccessoNegatoException("Conferma riservata ai destinatari"));
         // La conferma dice già che l'ha letta: il contatore delle notifiche non glielo chiede una seconda volta.
         notifiche.segnaLettaComunicazione(comunicazioneId, attore.accountId(), istante);
