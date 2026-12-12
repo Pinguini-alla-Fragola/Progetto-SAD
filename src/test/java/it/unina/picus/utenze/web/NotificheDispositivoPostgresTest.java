@@ -231,7 +231,7 @@ class NotificheDispositivoPostgresTest {
     }
 
     @Test
-    @DisplayName("Il testo porta misura, comune, appuntamento e allegati, mai oggetto e testo della comunicazione")
+    @DisplayName("Il testo porta misura del progetto, comune, appuntamento e allegati, mai testi scritti dal Banco")
     void testoConIDettagli() throws Exception {
         Account banco = client.nuovoAccount("BANCO");
         String token = "dettagli-" + banco.id();
@@ -263,18 +263,27 @@ class NotificheDispositivoPostgresTest {
                     insert into comunicazioni_avvisi_operativi
                         (id, richiesta_id, destinatario_id, tipo, registrato_il, nome_misura, comune_codice,
                          appuntamento_il)
-                    values (?, ?, ?, 'ACCORDO_CONFERMATO', now(), 'Accoglienza e ascolto', 'pozzuoli',
+                    values (?, ?, ?, 'ACCORDO_CONFERMATO', now(), 'Spesa per Maria Esposito', 'pozzuoli',
                             '2030-12-19T09:30:00Z')
+                    """, UUID.randomUUID(), richiesta, banco.id());
+            jdbc.update("""
+                    insert into comunicazioni_avvisi_operativi
+                        (id, richiesta_id, destinatario_id, tipo, registrato_il, nome_misura, comune_codice,
+                         appuntamento_il)
+                    values (?, ?, ?, 'PROPOSTA_APPUNTAMENTO', now(), 'Accoglienza e ascolto', 'pozzuoli',
+                            '2030-12-20T09:30:00Z')
                     """, UUID.randomUUID(), richiesta, banco.id());
             monitoraggio.notificaSchedeComplete(anno, 3);
         });
 
-        List<AvvisoDispositivo> avvisi = postino.attesi(token, 3);
+        List<AvvisoDispositivo> avvisi = postino.attesi(token, 4);
         assertThat(avvisi).extracting(AvvisoDispositivo::testo).containsExactlyInAnyOrder(
                 "Con 2 allegati.\nTocca per leggerla in PICUS.",
-                "Appuntamento giovedì 19 dicembre 2030 alle 10:30\nAccoglienza e ascolto · Pozzuoli.",
+                "Appuntamento giovedì 19 dicembre 2030 alle 10:30\nRichiesta da Pozzuoli.",
+                "Venerdì 20 dicembre 2030 alle 10:30\n"
+                        + "Accoglienza e ascolto · Pozzuoli. Accettala o proponi un’altra data.",
                 "Tutti gli operatori hanno inviato la scheda del 3° trimestre " + anno + ".");
-        assertThat(avvisi).as("oggetto e testo della comunicazione restano fuori dal messaggio per Firebase")
+        assertThat(avvisi).as("un nome di misura scritto dal Banco, oggetto e testo restano fuori dal messaggio per Firebase")
                 .allSatisfy(avviso -> assertThat(List.of(avviso.titolo(), avviso.testo(), avviso.indirizzo()))
                         .noneMatch(campo -> campo.contains("Esposito") || campo.contains("333")
                                 || campo.contains("riservato")));

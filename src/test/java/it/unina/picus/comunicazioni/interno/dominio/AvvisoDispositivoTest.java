@@ -170,6 +170,18 @@ class AvvisoDispositivoTest {
     }
 
     @Test
+    @DisplayName("Una misura rinominata dal Banco o fuori dal progetto non compare: resta il comune")
+    void misuraSenzaEtichetta() {
+        assertThat(testo(TipoAvviso.RISPOSTA_DISPONIBILE, new Dettagli("Spesa per Maria Esposito", "F799", null, 0),
+                RuoloUtente.BANCO)).isEqualTo("Richiesta da Pozzuoli\nPuoi assegnargli la richiesta.");
+        assertThat(testo(TipoAvviso.RICHIESTA_RIFIUTATA, new Dettagli("Altro", "F799", null, 0), RuoloUtente.OPT))
+                .isEqualTo("Richiesta da Pozzuoli\nIl Banco non ha trovato una soluzione praticabile.");
+        assertThat(testo(TipoAvviso.CONTATTO_RITIRATO, new Dettagli("  accoglienza   E ascolto ", "F799", null, 0),
+                RuoloUtente.OPERATORE))
+                .isEqualTo("Accoglienza e ascolto · Pozzuoli\nIl Banco non aspetta più la tua risposta.");
+    }
+
+    @Test
     @DisplayName("Un appuntamento di un altro anno mostra anche l'anno")
     void appuntamentoNellAnnoDopo() {
         var gennaio = new Dettagli("Accoglienza e ascolto", "F799", Instant.parse("2027-01-07T08:00:00Z"), 0);
