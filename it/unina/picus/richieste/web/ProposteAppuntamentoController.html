@@ -57,8 +57,15 @@ loadScripts(document, 'script');</script>
 <div class="toc-header">Contents&nbsp;<input type="text" class="filter-input" disabled placeholder="Filter contents (type .)" aria-label="Filter table of contents" autocomplete="off" spellcheck="false"><input type="reset" class="reset-filter" disabled tabindex="-1" value="Reset"></div>
 <ol class="toc-list" tabindex="-1">
 <li><a href="#" tabindex="0">Description</a></li>
+<li><a href="#field-summary" tabindex="0">Field Summary</a></li>
 <li><a href="#constructor-summary" tabindex="0">Constructor Summary</a></li>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
+<li><a href="#field-detail" tabindex="0">Field Details</a>
+<ol class="toc-list">
+<li><a href="#PREFERENZE_NON_REGISTRABILI" tabindex="0">PREFERENZE_NON_REGISTRABILI</a></li>
+<li><a href="#PROPOSTA_NON_DISPONIBILE" tabindex="0">PROPOSTA_NON_DISPONIBILE</a></li>
+</ol>
+</li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
 <li><a href="#%3Cinit%3E(it.unina.picus.richieste.api.ProposteAppuntamentoApi)" tabindex="0">ProposteAppuntamentoController(ProposteAppuntamentoApi)</a></li>
@@ -69,6 +76,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#consulta(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)" tabindex="0">consulta(IdentitaAutenticata, UUID)</a></li>
 <li><a href="#proponi(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,it.unina.picus.richieste.web.PropostaJson)" tabindex="0">proponi(IdentitaAutenticata, UUID, PropostaJson)</a></li>
 <li><a href="#assenti(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,int,it.unina.picus.shared.ComandoSenzaCampiJson)" tabindex="0">assenti(IdentitaAutenticata, UUID, int, ComandoSenzaCampiJson)</a></li>
+<li><a href="#preferenzeNonRegistrabili()" tabindex="0">preferenzeNonRegistrabili()</a></li>
 </ol>
 </li>
 </ol>
@@ -95,6 +103,24 @@ scambio aggiornato, con le azioni ammesse a chi lo consulta.</div>
 </section>
 <section class="summary">
 <ul class="summary-list">
+<!-- =========== FIELD SUMMARY =========== -->
+<li>
+<section class="field-summary" id="field-summary">
+<h2>Field Summary</h2>
+<div class="caption"><span>Fields</span></div>
+<div class="summary-table three-column-summary">
+<div class="table-header col-first">Modifier and Type</div>
+<div class="table-header col-second">Field</div>
+<div class="table-header col-last">Description</div>
+<div class="col-first even-row-color"><code>(package private) static final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second even-row-color"><code><a href="#PREFERENZE_NON_REGISTRABILI" class="member-name-link">PREFERENZE_NON_REGISTRABILI</a></code></div>
+<div class="col-last even-row-color">&nbsp;</div>
+<div class="col-first odd-row-color"><code>(package private) static final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second odd-row-color"><code><a href="#PROPOSTA_NON_DISPONIBILE" class="member-name-link">PROPOSTA_NON_DISPONIBILE</a></code></div>
+<div class="col-last odd-row-color">&nbsp;</div>
+</div>
+</section>
+</li>
 <!-- ======== CONSTRUCTOR SUMMARY ======== -->
 <li>
 <section class="constructor-summary" id="constructor-summary">
@@ -129,11 +155,16 @@ scambio aggiornato, con le azioni ammesse a chi lo consulta.</div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#consulta(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)" class="member-name-link">consulta</a><wbr>(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;id)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="../api/ProposteAppuntamentoApi.Trattativa.html" title="class in it.unina.picus.richieste.api">ProposteAppuntamentoApi.Trattativa</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#proponi(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,it.unina.picus.richieste.web.PropostaJson)" class="member-name-link">proponi</a><wbr>(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) org.springframework.http.ResponseEntity<wbr>&lt;<a href="../../shared/ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#preferenzeNonRegistrabili()" class="member-name-link">preferenzeNonRegistrabili</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Le preferenze non si possono oscurare: la proposta non è registrata.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="../api/ProposteAppuntamentoApi.Trattativa.html" title="class in it.unina.picus.richieste.api">ProposteAppuntamentoApi.Trattativa</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#proponi(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,it.unina.picus.richieste.web.PropostaJson)" class="member-name-link">proponi</a><wbr>(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;id,
  <a href="PropostaJson.html" title="class in it.unina.picus.richieste.web">PropostaJson</a>&nbsp;corpo)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
 </div>
 </div>
 </div>
@@ -146,6 +177,46 @@ scambio aggiornato, con le azioni ammesse a chi lo consulta.</div>
 </section>
 <section class="details">
 <ul class="details-list">
+<!-- ============ FIELD DETAIL =========== -->
+<li>
+<section class="field-details" id="field-detail">
+<h2>Field Details</h2>
+<ul class="member-list">
+<li>
+<section class="detail" id="PREFERENZE_NON_REGISTRABILI">
+<h3>PREFERENZE_NON_REGISTRABILI</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">static final</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">PREFERENZE_NON_REGISTRABILI</span></div>
+<dl class="notes">
+<dt>See Also:</dt>
+<dd>
+<ul class="tag-list">
+<li><a href="../../../../../constant-values.html#it.unina.picus.richieste.web.ProposteAppuntamentoController.PREFERENZE_NON_REGISTRABILI">Constant Field Values</a></li>
+</ul>
+</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="PROPOSTA_NON_DISPONIBILE">
+<h3>PROPOSTA_NON_DISPONIBILE</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">static final</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">PROPOSTA_NON_DISPONIBILE</span></div>
+<dl class="notes">
+<dt>See Also:</dt>
+<dd>
+<ul class="tag-list">
+<li><a href="../../../../../constant-values.html#it.unina.picus.richieste.web.ProposteAppuntamentoController.PROPOSTA_NON_DISPONIBILE">Constant Field Values</a></li>
+</ul>
+</dd>
+</dl>
+</div>
+</section>
+</li>
+</ul>
+</section>
+</li>
 <!-- ========= CONSTRUCTOR DETAIL ======== -->
 <li>
 <section class="constructor-details" id="constructor-detail">
@@ -226,6 +297,21 @@ scambio aggiornato, con le azioni ammesse a chi lo consulta.</div>
 <li><a href="../api/ProposteAppuntamentoApi.html#assenti(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,int)"><code>ProposteAppuntamentoApi.assenti(IdentitaAutenticata, UUID, int)</code></a></li>
 </ul>
 </dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="preferenzeNonRegistrabili()">
+<h3>preferenzeNonRegistrabili</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@ExceptionHandler(<a href="../api/OscuramentoNonDisponibileException.html" title="class in it.unina.picus.richieste.api">OscuramentoNonDisponibileException</a>.class)
+</span><span class="return-type">org.springframework.http.ResponseEntity&lt;<a href="../../shared/ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</span>&nbsp;<span class="element-name">preferenzeNonRegistrabili</span>()</div>
+<div class="block">Le preferenze non si possono oscurare: la proposta non è registrata. Il codice distingue il caso dagli altri
+<code>503</code>, così la pagina può suggerire di inviare la proposta senza preferenze.</div>
+<dl class="notes">
+<dt>Returns:</dt>
+<dd><code>503</code> con il codice <a href="#PREFERENZE_NON_REGISTRABILI">"PREFERENZE_NON_REGISTRABILI"</a></dd>
 </dl>
 </div>
 </section>

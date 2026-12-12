@@ -41,6 +41,7 @@ public interface ProposteAppuntamentoApi {
      *                                     proposta o un assenso) o se la misura non ammette più l'appuntamento a
      *                                     distanza
      * @throws DatiRichiestaNonValidiException se un campo non è valido o la modalità non è quella dell'assegnazione
+     * @throws OscuramentoNonDisponibileException se le preferenze non si possono oscurare: la proposta non si registra
      */
     Trattativa proponi(IdentitaAutenticata attore, UUID richiestaId, NuovaProposta proposta);
 
@@ -60,37 +61,37 @@ public interface ProposteAppuntamentoApi {
     Trattativa assenti(IdentitaAutenticata attore, UUID richiestaId, int numero);
 
     /** Modalità dell'appuntamento, la stessa della conferma dell'accordo. */
-<span class="fc" id="L63">    enum Modalita {</span>
+<span class="fc" id="L64">    enum Modalita {</span>
         /** Incontro in una sede, con il luogo indicato nella proposta. */
-<span class="fc" id="L65">        IN_PRESENZA,</span>
+<span class="fc" id="L66">        IN_PRESENZA,</span>
         /** Incontro a distanza, solo se l'assegnazione e la misura lo consentono. */
-<span class="fc" id="L67">        A_DISTANZA</span>
+<span class="fc" id="L68">        A_DISTANZA</span>
     }
 
     /** Parti dello scambio. */
-<span class="fc" id="L71">    enum Parte {</span>
+<span class="fc" id="L72">    enum Parte {</span>
         /** Banco di coordinamento, che invia la prima proposta e conferma l'accordo. */
-<span class="fc" id="L73">        BANCO,</span>
+<span class="fc" id="L74">        BANCO,</span>
         /** Erogatore assegnato alla richiesta. */
-<span class="fc" id="L75">        EROGATORE</span>
+<span class="fc" id="L76">        EROGATORE</span>
     }
 
     /** Stato di una proposta. */
-<span class="fc" id="L79">    enum StatoProposta {</span>
+<span class="fc" id="L80">    enum StatoProposta {</span>
         /** Proposta corrente in attesa della risposta dell'altra parte. */
-<span class="fc" id="L81">        IN_ATTESA,</span>
+<span class="fc" id="L82">        IN_ATTESA,</span>
         /** Proposta corrente a cui l'altra parte ha dato l'assenso; il Banco può confermare l'accordo. */
-<span class="fc" id="L83">        ACCETTATA,</span>
+<span class="fc" id="L84">        ACCETTATA,</span>
         /** Sostituita da una proposta successiva: non è più modificabile né accettabile. */
-<span class="fc" id="L85">        SUPERATA</span>
+<span class="fc" id="L86">        SUPERATA</span>
     }
 
     /** Azioni che l'attore può eseguire sullo scambio. */
-<span class="fc" id="L89">    enum AzioneTrattativa {</span>
+<span class="fc" id="L90">    enum AzioneTrattativa {</span>
         /** Inviare una proposta, la prima o una che sostituisce quella corrente. */
-<span class="fc" id="L91">        PROPONI,</span>
+<span class="fc" id="L92">        PROPONI,</span>
         /** Dare l'assenso alla proposta corrente dell'altra parte. */
-<span class="fc" id="L93">        ASSENTI</span>
+<span class="fc" id="L94">        ASSENTI</span>
     }
 
     /**
@@ -101,9 +102,11 @@ public interface ProposteAppuntamentoApi {
      * @param modalita modalità, che deve corrispondere all'ambito dell'assegnazione
      * @param dataOra data e ora proposte, non ancora passate
      * @param luogo luogo dell'incontro, obbligatorio in presenza e assente a distanza
-     * @param preferenze preferenze organizzative facoltative, senza dati che identifichino le persone assistite
+     * @param preferenze preferenze organizzative facoltative, fino a 500 caratteri; con l'oscuramento attivo i dati
+     *                   personali si salvano sostituiti da segnaposto, altrimenti non sono ammessi identificativi delle
+     *                   persone assistite
      */
-<span class="fc" id="L106">    record NuovaProposta(int revisione, Modalita modalita, Instant dataOra, String luogo, String preferenze) {}</span>
+<span class="fc" id="L109">    record NuovaProposta(int revisione, Modalita modalita, Instant dataOra, String luogo, String preferenze) {}</span>
 
     /**
      * Proposta dello scambio. Non contiene gli account di chi l'ha inviata o accettata, solo la parte.
@@ -113,12 +116,13 @@ public interface ProposteAppuntamentoApi {
      * @param modalita modalità proposta
      * @param dataOra data e ora proposte
      * @param luogo luogo dell'incontro, solo in presenza
-     * @param preferenze preferenze organizzative, se indicate
+     * @param preferenze preferenze organizzative come salvate, oscurate se l'oscuramento era attivo; {@code null} se
+     *                   non indicate
      * @param propostaIl istante dell'invio
      * @param stato stato della proposta
      * @param accettataIl istante dell'assenso, se c'è
      */
-<span class="fc" id="L121">    record Proposta(int numero, Parte autore, Modalita modalita, Instant dataOra, String luogo, String preferenze,</span>
+<span class="fc" id="L125">    record Proposta(int numero, Parte autore, Modalita modalita, Instant dataOra, String luogo, String preferenze,</span>
             Instant propostaIl, StatoProposta stato, Instant accettataIl) {}
 
     /**
@@ -137,10 +141,10 @@ public interface ProposteAppuntamentoApi {
             List&lt;Proposta&gt; proposte, Set&lt;AzioneTrattativa&gt; azioni) {
 
         /** Copie immutabili di proposte e azioni. */
-<span class="fc" id="L140">        public Trattativa {</span>
-<span class="fc" id="L141">            proposte = List.copyOf(proposte);</span>
-<span class="fc" id="L142">            azioni = Set.copyOf(azioni);</span>
-<span class="fc" id="L143">        }</span>
+<span class="fc" id="L144">        public Trattativa {</span>
+<span class="fc" id="L145">            proposte = List.copyOf(proposte);</span>
+<span class="fc" id="L146">            azioni = Set.copyOf(azioni);</span>
+<span class="fc" id="L147">        }</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

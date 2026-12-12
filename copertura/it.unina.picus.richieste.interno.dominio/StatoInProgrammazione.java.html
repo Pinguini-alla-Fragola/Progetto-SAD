@@ -38,8 +38,8 @@ import java.util.Set;
      */
     @Override
     public RichiestaDiMisura conferma(RichiestaDiMisura pratica, DettagliAccordo dettagli, Instant ora) {
-<span class="pc bpc" id="L41" title="1 of 2 branches missed.">        if (pratica.erogatoreId() == null) {</span>
-<span class="nc" id="L42">            throw new ConflittoRichiestaException(&quot;Serve una richiesta In programmazione con erogatore assegnato&quot;);</span>
+<span class="fc bfc" id="L41" title="All 2 branches covered.">        if (pratica.erogatoreId() == null) {</span>
+<span class="fc" id="L42">            throw new ConflittoRichiestaException(&quot;Serve una richiesta In programmazione con erogatore assegnato&quot;);</span>
         }
 <span class="fc" id="L44">        var accordoValidato = ValidazioneAccordo.valida(dettagli, ora);</span>
 <span class="fc bfc" id="L45" title="All 2 branches covered.">        if (pratica.accordoADistanza() != (accordoValidato instanceof AccordoADistanza)) {</span>

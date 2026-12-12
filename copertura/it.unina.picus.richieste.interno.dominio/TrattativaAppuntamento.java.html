@@ -67,15 +67,27 @@ public final class TrattativaAppuntamento {
      */
     public PropostaAppuntamento proponi(Parte parte, UUID autoreId, int revisioneVista,
             PropostaAppuntamento.Dati dati, Instant ora) {
-<span class="fc bfc" id="L70" title="All 4 branches covered.">        if (corrente().isEmpty() &amp;&amp; parte != Parte.BANCO) {</span>
-<span class="fc" id="L71">            throw new ConflittoRichiestaException(&quot;La prima proposta spetta al Banco&quot;);</span>
-        }
-<span class="fc bfc" id="L73" title="All 2 branches covered.">        if (revisioneVista != revisione()) {</span>
-<span class="fc" id="L74">            throw new ConflittoRichiestaException(&quot;Lo scambio è cambiato dopo la lettura&quot;);</span>
-        }
-<span class="fc bfc" id="L76" title="All 2 branches covered.">        int numero = proposte.isEmpty() ? 1 : proposte.getLast().numero() + 1;</span>
-<span class="fc" id="L77">        return PropostaAppuntamento.nuova(richiestaId, numero, parte, autoreId, dati, ora);</span>
+<span class="fc" id="L70">        verificaProposta(parte, revisioneVista);</span>
+<span class="fc bfc" id="L71" title="All 2 branches covered.">        int numero = proposte.isEmpty() ? 1 : proposte.getLast().numero() + 1;</span>
+<span class="fc" id="L72">        return PropostaAppuntamento.nuova(richiestaId, numero, parte, autoreId, dati, ora);</span>
     }
+
+    /**
+     * Controlla, senza registrare nulla, che la parte possa proporre sullo scambio che ha visto.
+     *
+     * @param parte parte di chi propone
+     * @param revisioneVista revisione dello scambio vista da chi propone, 0 se non vedeva proposte
+     * @throws ConflittoRichiestaException se la prima proposta non viene dal Banco o lo scambio è cambiato, anche solo
+     *                                     per un assenso, dopo la lettura di chi propone
+     */
+    public void verificaProposta(Parte parte, int revisioneVista) {
+<span class="fc bfc" id="L84" title="All 4 branches covered.">        if (corrente().isEmpty() &amp;&amp; parte != Parte.BANCO) {</span>
+<span class="fc" id="L85">            throw new ConflittoRichiestaException(&quot;La prima proposta spetta al Banco&quot;);</span>
+        }
+<span class="fc bfc" id="L87" title="All 2 branches covered.">        if (revisioneVista != revisione()) {</span>
+<span class="fc" id="L88">            throw new ConflittoRichiestaException(&quot;Lo scambio è cambiato dopo la lettura&quot;);</span>
+        }
+<span class="fc" id="L90">    }</span>
 
     /**
      * Assenso alla proposta corrente.
@@ -88,12 +100,12 @@ public final class TrattativaAppuntamento {
      * @throws ConflittoRichiestaException se la proposta non è quella corrente o l'ha inviata la stessa parte
      */
     public Optional&lt;PropostaAppuntamento&gt; assenti(Parte parte, UUID accountId, int numero, Instant ora) {
-<span class="fc bfc" id="L91" title="All 2 branches covered.">        PropostaAppuntamento corrente = corrente().filter(proposta -&gt; proposta.numero() == numero)</span>
-<span class="fc" id="L92">                .orElseThrow(() -&gt; new ConflittoRichiestaException(&quot;La proposta non è più quella corrente&quot;));</span>
-<span class="fc bfc" id="L93" title="All 2 branches covered.">        if (corrente.autore() == parte) {</span>
-<span class="fc" id="L94">            throw new ConflittoRichiestaException(&quot;L'assenso spetta all'altra parte&quot;);</span>
+<span class="fc bfc" id="L103" title="All 2 branches covered.">        PropostaAppuntamento corrente = corrente().filter(proposta -&gt; proposta.numero() == numero)</span>
+<span class="fc" id="L104">                .orElseThrow(() -&gt; new ConflittoRichiestaException(&quot;La proposta non è più quella corrente&quot;));</span>
+<span class="fc bfc" id="L105" title="All 2 branches covered.">        if (corrente.autore() == parte) {</span>
+<span class="fc" id="L106">            throw new ConflittoRichiestaException(&quot;L'assenso spetta all'altra parte&quot;);</span>
         }
-<span class="fc bfc" id="L96" title="All 2 branches covered.">        return corrente.accettata() ? Optional.empty() : Optional.of(corrente.accettataDa(accountId, ora));</span>
+<span class="fc bfc" id="L108" title="All 2 branches covered.">        return corrente.accettata() ? Optional.empty() : Optional.of(corrente.accettataDa(accountId, ora));</span>
     }
 
     /**
@@ -104,18 +116,18 @@ public final class TrattativaAppuntamento {
      * @return azioni ammesse, nessuna se lo scambio è chiuso
      */
     public Set&lt;AzioneTrattativa&gt; azioni(Parte parte, boolean aperta) {
-<span class="fc bfc" id="L107" title="All 2 branches covered.">        if (!aperta) {</span>
-<span class="fc" id="L108">            return Set.of();</span>
+<span class="fc bfc" id="L119" title="All 2 branches covered.">        if (!aperta) {</span>
+<span class="fc" id="L120">            return Set.of();</span>
         }
-<span class="fc" id="L110">        Optional&lt;PropostaAppuntamento&gt; corrente = corrente();</span>
-<span class="fc bfc" id="L111" title="All 2 branches covered.">        if (corrente.isEmpty()) {</span>
-<span class="fc bfc" id="L112" title="All 2 branches covered.">            return parte == Parte.BANCO ? Set.of(AzioneTrattativa.PROPONI) : Set.of();</span>
+<span class="fc" id="L122">        Optional&lt;PropostaAppuntamento&gt; corrente = corrente();</span>
+<span class="fc bfc" id="L123" title="All 2 branches covered.">        if (corrente.isEmpty()) {</span>
+<span class="fc bfc" id="L124" title="All 2 branches covered.">            return parte == Parte.BANCO ? Set.of(AzioneTrattativa.PROPONI) : Set.of();</span>
         }
-<span class="fc" id="L114">        Set&lt;AzioneTrattativa&gt; azioni = EnumSet.of(AzioneTrattativa.PROPONI);</span>
-<span class="fc bfc" id="L115" title="All 4 branches covered.">        if (corrente.get().autore() != parte &amp;&amp; !corrente.get().accettata()) {</span>
-<span class="fc" id="L116">            azioni.add(AzioneTrattativa.ASSENTI);</span>
+<span class="fc" id="L126">        Set&lt;AzioneTrattativa&gt; azioni = EnumSet.of(AzioneTrattativa.PROPONI);</span>
+<span class="fc bfc" id="L127" title="All 4 branches covered.">        if (corrente.get().autore() != parte &amp;&amp; !corrente.get().accettata()) {</span>
+<span class="fc" id="L128">            azioni.add(AzioneTrattativa.ASSENTI);</span>
         }
-<span class="fc" id="L118">        return azioni;</span>
+<span class="fc" id="L130">        return azioni;</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

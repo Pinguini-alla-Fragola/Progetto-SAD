@@ -7,22 +7,21 @@ import java.util.Map;
 import it.unina.picus.richieste.api.DatiRichiestaNonValidiException;
 import it.unina.picus.richieste.api.ProposteAppuntamentoApi.Modalita;
 import it.unina.picus.richieste.api.ProposteAppuntamentoApi.NuovaProposta;
-import it.unina.picus.shared.Testo;
-import it.unina.picus.shared.Testo.Impaginazione;
 
 /**
  * Verifica i campi di una proposta di appuntamento con le stesse regole della conferma dell'accordo e produce i
- * valori da registrare. Le preferenze organizzative non possono contenere identificativi delle persone assistite.
+ * valori da registrare. Le preferenze organizzative seguono le regole di {@link PreferenzeProposta}: senza
+ * identificativi delle persone assistite se scritte, già con i segnaposto se oscurate.
  */
 public final class ValidazioneProposta {
-    /** Lunghezza massima di luogo e preferenze. */
+    /** Lunghezza massima del luogo e delle preferenze scritte. */
     static final int LUNGHEZZA_MASSIMA = 500;
 
     private ValidazioneProposta() {
     }
 
     /**
-     * Valida la proposta e aggrega gli errori per consentire la correzione nello stesso invio.
+     * Valida la proposta con le preferenze come scritte dalla parte.
      *
      * @param proposta dati ricevuti
      * @param ammessa modalità dell'assegnazione
@@ -31,45 +30,46 @@ public final class ValidazioneProposta {
      * @throws DatiRichiestaNonValidiException se la modalità o uno dei campi non è valido
      */
     public static PropostaAppuntamento.Dati valida(NuovaProposta proposta, Modalita ammessa, Instant ora) {
-<span class="fc bfc" id="L34" title="All 4 branches covered.">        if (proposta == null || proposta.modalita() == null) {</span>
-<span class="fc" id="L35">            throw new DatiRichiestaNonValidiException(Map.of(&quot;modalita&quot;, &quot;Seleziona la modalità&quot;));</span>
+<span class="fc bfc" id="L33" title="All 2 branches covered.">        return valida(proposta, PreferenzeProposta.scritte(proposta == null ? null : proposta.preferenze()), ammessa,</span>
+                ora);
+    }
+
+    /**
+     * Valida la proposta e aggrega gli errori per consentire la correzione nello stesso invio.
+     *
+     * @param proposta dati ricevuti
+     * @param preferenze preferenze da registrare al posto di quelle della proposta: scritte, da oscurare o oscurate
+     * @param ammessa modalità dell'assegnazione
+     * @param ora istante dell'invio: un appuntamento già passato non si può proporre
+     * @return dati normalizzati, con l'istante alla precisione del database
+     * @throws DatiRichiestaNonValidiException se la modalità o uno dei campi non è valido
+     */
+    public static PropostaAppuntamento.Dati valida(NuovaProposta proposta, PreferenzeProposta preferenze,
+            Modalita ammessa, Instant ora) {
+<span class="fc bfc" id="L49" title="All 4 branches covered.">        if (proposta == null || proposta.modalita() == null) {</span>
+<span class="fc" id="L50">            throw new DatiRichiestaNonValidiException(Map.of(&quot;modalita&quot;, &quot;Seleziona la modalità&quot;));</span>
         }
-<span class="fc" id="L37">        Map&lt;String, String&gt; errori = new LinkedHashMap&lt;&gt;();</span>
-<span class="fc bfc" id="L38" title="All 2 branches covered.">        if (proposta.modalita() != ammessa) {</span>
-<span class="fc" id="L39">            errori.put(&quot;modalita&quot;, &quot;La modalità deve corrispondere all'ambito dell'assegnazione&quot;);</span>
+<span class="fc" id="L52">        Map&lt;String, String&gt; errori = new LinkedHashMap&lt;&gt;();</span>
+<span class="fc bfc" id="L53" title="All 2 branches covered.">        if (proposta.modalita() != ammessa) {</span>
+<span class="fc" id="L54">            errori.put(&quot;modalita&quot;, &quot;La modalità deve corrispondere all'ambito dell'assegnazione&quot;);</span>
         }
-<span class="fc" id="L41">        Instant dataOra = ValidazioneAccordo.validaData(proposta.dataOra(), ora, errori);</span>
-<span class="fc" id="L42">        String luogo = luogo(proposta, errori);</span>
-<span class="fc" id="L43">        String preferenze = preferenze(proposta.preferenze(), errori);</span>
-<span class="fc bfc" id="L44" title="All 2 branches covered.">        if (!errori.isEmpty()) {</span>
-<span class="fc" id="L45">            throw new DatiRichiestaNonValidiException(errori);</span>
+<span class="fc" id="L56">        Instant dataOra = ValidazioneAccordo.validaData(proposta.dataOra(), ora, errori);</span>
+<span class="fc" id="L57">        String luogo = luogo(proposta, errori);</span>
+<span class="fc" id="L58">        preferenze.controlla(errori);</span>
+<span class="fc bfc" id="L59" title="All 2 branches covered.">        if (!errori.isEmpty()) {</span>
+<span class="fc" id="L60">            throw new DatiRichiestaNonValidiException(errori);</span>
         }
-<span class="fc" id="L47">        return new PropostaAppuntamento.Dati(proposta.modalita(), dataOra, luogo, preferenze);</span>
+<span class="fc" id="L62">        return new PropostaAppuntamento.Dati(proposta.modalita(), dataOra, luogo, preferenze.daRegistrare());</span>
     }
 
     private static String luogo(NuovaProposta proposta, Map&lt;String, String&gt; errori) {
-<span class="fc bfc" id="L51" title="All 2 branches covered.">        if (proposta.modalita() == Modalita.IN_PRESENZA) {</span>
-<span class="fc" id="L52">            return ValidazioneAccordo.testo(proposta.luogo(), &quot;luogo&quot;, &quot;il luogo&quot;, LUNGHEZZA_MASSIMA, errori);</span>
+<span class="fc bfc" id="L66" title="All 2 branches covered.">        if (proposta.modalita() == Modalita.IN_PRESENZA) {</span>
+<span class="fc" id="L67">            return ValidazioneAccordo.testo(proposta.luogo(), &quot;luogo&quot;, &quot;il luogo&quot;, LUNGHEZZA_MASSIMA, errori);</span>
         }
-<span class="pc bpc" id="L54" title="1 of 4 branches missed.">        if (proposta.luogo() != null &amp;&amp; !proposta.luogo().isBlank()) {</span>
-<span class="fc" id="L55">            errori.put(&quot;luogo&quot;, &quot;Il luogo serve solo per un appuntamento in presenza&quot;);</span>
+<span class="pc bpc" id="L69" title="1 of 4 branches missed.">        if (proposta.luogo() != null &amp;&amp; !proposta.luogo().isBlank()) {</span>
+<span class="fc" id="L70">            errori.put(&quot;luogo&quot;, &quot;Il luogo serve solo per un appuntamento in presenza&quot;);</span>
         }
-<span class="fc" id="L57">        return null;</span>
-    }
-
-    private static String preferenze(String valore, Map&lt;String, String&gt; errori) {
-<span class="fc bfc" id="L61" title="All 2 branches covered.">        String pulito = valore == null ? &quot;&quot; : valore.strip();</span>
-<span class="fc bfc" id="L62" title="All 2 branches covered.">        if (pulito.isEmpty()) {</span>
-<span class="fc" id="L63">            return null;</span>
-        }
-<span class="fc bfc" id="L65" title="All 4 branches covered.">        if (pulito.length() &gt; LUNGHEZZA_MASSIMA || Testo.contieneCaratteriDiControllo(pulito, Impaginazione.AMMESSA)) {</span>
-<span class="fc" id="L66">            errori.put(&quot;preferenze&quot;, &quot;Indica le preferenze in testo semplice, fino a &quot; + LUNGHEZZA_MASSIMA</span>
-                    + &quot; caratteri&quot;);
-<span class="fc bfc" id="L68" title="All 2 branches covered.">        } else if (FormatiIdentificativi.contieneIdentificativi(pulito)) {</span>
-<span class="fc" id="L69">            errori.put(&quot;preferenze&quot;, &quot;Togli email, telefoni, codici fiscali e IBAN: le preferenze non riguardano&quot;</span>
-                    + &quot; le persone assistite&quot;);
-        }
-<span class="fc" id="L72">        return pulito;</span>
+<span class="fc" id="L72">        return null;</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

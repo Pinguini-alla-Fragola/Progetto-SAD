@@ -57,19 +57,19 @@ loadScripts(document, 'script');</script>
 <div class="toc-header">Contents&nbsp;<input type="text" class="filter-input" disabled placeholder="Filter contents (type .)" aria-label="Filter table of contents" autocomplete="off" spellcheck="false"><input type="reset" class="reset-filter" disabled tabindex="-1" value="Reset"></div>
 <ol class="toc-list" tabindex="-1">
 <li><a href="#" tabindex="0">Description</a></li>
-<li><a href="#nested-class-summary" tabindex="0">Nested Class Summary</a></li>
 <li><a href="#constructor-summary" tabindex="0">Constructor Summary</a></li>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
-<li><a href="#%3Cinit%3E(it.unina.picus.richieste.interno.dominio.RichiestaRepository,it.unina.picus.richieste.interno.dominio.ProposteRepository,it.unina.picus.catalogo.api.RicercaErogatoriApi,it.unina.picus.catalogo.api.ConsultazioneCatalogoApi,it.unina.picus.comunicazioni.api.AvvisiOperativiApi,it.unina.picus.richieste.interno.applicazione.SegnaliRichieste,java.time.Clock)" tabindex="0">ServizioProposteAppuntamento(RichiestaRepository, ProposteRepository, RicercaErogatoriApi, ConsultazioneCatalogoApi, AvvisiOperativiApi, SegnaliRichieste, Clock)</a></li>
+<li><a href="#%3Cinit%3E(it.unina.picus.richieste.interno.dominio.RichiestaRepository,it.unina.picus.richieste.interno.dominio.ProposteRepository,it.unina.picus.catalogo.api.RicercaErogatoriApi,it.unina.picus.catalogo.api.ConsultazioneCatalogoApi,it.unina.picus.comunicazioni.api.AvvisiOperativiApi,it.unina.picus.richieste.interno.applicazione.SegnaliRichieste,it.unina.picus.richieste.interno.dominio.ImpostazioniPrivacyRepository,java.time.Clock)" tabindex="0">ServizioProposteAppuntamento(RichiestaRepository, ProposteRepository, RicercaErogatoriApi, ConsultazioneCatalogoApi, AvvisiOperativiApi, SegnaliRichieste, ImpostazioniPrivacyRepository, Clock)</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
 <li><a href="#consulta(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)" tabindex="0">consulta(IdentitaAutenticata, UUID)</a></li>
 <li><a href="#consulta(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.richieste.interno.dominio.RichiestaDiMisura)" tabindex="0">consulta(IdentitaAutenticata, RichiestaDiMisura)</a></li>
-<li><a href="#proponi(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,it.unina.picus.richieste.api.ProposteAppuntamentoApi.NuovaProposta)" tabindex="0">proponi(IdentitaAutenticata, UUID, ProposteAppuntamentoApi.NuovaProposta)</a></li>
+<li><a href="#verificaProposta(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,it.unina.picus.richieste.api.ProposteAppuntamentoApi.NuovaProposta)" tabindex="0">verificaProposta(IdentitaAutenticata, UUID, ProposteAppuntamentoApi.NuovaProposta)</a></li>
+<li><a href="#proponi(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,it.unina.picus.richieste.api.ProposteAppuntamentoApi.NuovaProposta,it.unina.picus.richieste.interno.dominio.PreferenzeProposta,boolean)" tabindex="0">proponi(IdentitaAutenticata, UUID, ProposteAppuntamentoApi.NuovaProposta, PreferenzeProposta, boolean)</a></li>
 <li><a href="#assenti(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,int)" tabindex="0">assenti(IdentitaAutenticata, UUID, int)</a></li>
 </ol>
 </li>
@@ -84,33 +84,23 @@ loadScripts(document, 'script');</script>
 <div class="inheritance">it.unina.picus.richieste.interno.applicazione.ServizioProposteAppuntamento</div>
 </div>
 <section class="class-description" id="class-description">
-<dl class="notes">
-<dt>All Implemented Interfaces:</dt>
-<dd><code><a href="../../api/ProposteAppuntamentoApi.html" title="interface in it.unina.picus.richieste.api">ProposteAppuntamentoApi</a></code></dd>
-</dl>
 <hr>
 <div class="horizontal-scroll">
 <div class="type-signature"><span class="annotations">@Service
 @Transactional(readOnly=true)
 </span><span class="modifiers">class </span><span class="element-name type-name-label">ServizioProposteAppuntamento</span>
-<span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>
-implements <a href="../../api/ProposteAppuntamentoApi.html" title="interface in it.unina.picus.richieste.api">ProposteAppuntamentoApi</a></span></div>
+<span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a></span></div>
 <div class="block">Scambio di proposte di appuntamento (#398, #399). Ogni comando blocca la richiesta, così le risposte contemporanee
 si ordinano e la seconda trova la proposta già cambiata; la notifica all'altra parte si registra nella stessa
-transazione. Lo stato della richiesta non cambia: la conferma resta il comando del Banco di #52.</div>
+transazione. Lo stato della richiesta non cambia: la conferma resta il comando del Banco di #52.
+
+<p>Le proposte arrivano da <a href="ProposteConOscuramento.html" title="class in it.unina.picus.richieste.interno.applicazione"><code>ProposteConOscuramento</code></a>, che oscura le preferenze prima di registrarle: per
+questo il servizio non implementa <a href="../../api/ProposteAppuntamentoApi.html" title="interface in it.unina.picus.richieste.api"><code>ProposteAppuntamentoApi</code></a> e il comando che registra è visibile solo nel
+package.</p></div>
 </div>
 </section>
 <section class="summary">
 <ul class="summary-list">
-<!-- ======== NESTED CLASS SUMMARY ======== -->
-<li>
-<section class="nested-class-summary" id="nested-class-summary">
-<h2>Nested Class Summary</h2>
-<div class="inherited-list">
-<h3 id="nested-classes-inherited-from-class-it.unina.picus.richieste.api.ProposteAppuntamentoApi">Nested classes/interfaces inherited from interface&nbsp;<a href="../../api/ProposteAppuntamentoApi.html#nested-class-summary" title="interface in it.unina.picus.richieste.api">ProposteAppuntamentoApi</a></h3>
-<code><a href="../../api/ProposteAppuntamentoApi.AzioneTrattativa.html" title="enum class in it.unina.picus.richieste.api">ProposteAppuntamentoApi.AzioneTrattativa</a>, <a href="../../api/ProposteAppuntamentoApi.Modalita.html" title="enum class in it.unina.picus.richieste.api">ProposteAppuntamentoApi.Modalita</a>, <a href="../../api/ProposteAppuntamentoApi.NuovaProposta.html" title="class in it.unina.picus.richieste.api">ProposteAppuntamentoApi.NuovaProposta</a>, <a href="../../api/ProposteAppuntamentoApi.Parte.html" title="enum class in it.unina.picus.richieste.api">ProposteAppuntamentoApi.Parte</a>, <a href="../../api/ProposteAppuntamentoApi.Proposta.html" title="class in it.unina.picus.richieste.api">ProposteAppuntamentoApi.Proposta</a>, <a href="../../api/ProposteAppuntamentoApi.StatoProposta.html" title="enum class in it.unina.picus.richieste.api">ProposteAppuntamentoApi.StatoProposta</a>, <a href="../../api/ProposteAppuntamentoApi.Trattativa.html" title="class in it.unina.picus.richieste.api">ProposteAppuntamentoApi.Trattativa</a></code></div>
-</section>
-</li>
 <!-- ======== CONSTRUCTOR SUMMARY ======== -->
 <li>
 <section class="constructor-summary" id="constructor-summary">
@@ -119,12 +109,13 @@ transazione. Lo stato della richiesta non cambia: la conferma resta il comando d
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Constructor</div>
 <div class="table-header col-last">Description</div>
-<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.richieste.interno.dominio.RichiestaRepository,it.unina.picus.richieste.interno.dominio.ProposteRepository,it.unina.picus.catalogo.api.RicercaErogatoriApi,it.unina.picus.catalogo.api.ConsultazioneCatalogoApi,it.unina.picus.comunicazioni.api.AvvisiOperativiApi,it.unina.picus.richieste.interno.applicazione.SegnaliRichieste,java.time.Clock)" class="member-name-link">ServizioProposteAppuntamento</a><wbr>(<a href="../dominio/RichiestaRepository.html" title="interface in it.unina.picus.richieste.interno.dominio">RichiestaRepository</a>&nbsp;richieste,
+<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.richieste.interno.dominio.RichiestaRepository,it.unina.picus.richieste.interno.dominio.ProposteRepository,it.unina.picus.catalogo.api.RicercaErogatoriApi,it.unina.picus.catalogo.api.ConsultazioneCatalogoApi,it.unina.picus.comunicazioni.api.AvvisiOperativiApi,it.unina.picus.richieste.interno.applicazione.SegnaliRichieste,it.unina.picus.richieste.interno.dominio.ImpostazioniPrivacyRepository,java.time.Clock)" class="member-name-link">ServizioProposteAppuntamento</a><wbr>(<a href="../dominio/RichiestaRepository.html" title="interface in it.unina.picus.richieste.interno.dominio">RichiestaRepository</a>&nbsp;richieste,
  <a href="../dominio/ProposteRepository.html" title="interface in it.unina.picus.richieste.interno.dominio">ProposteRepository</a>&nbsp;proposte,
  <a href="../../../catalogo/api/RicercaErogatoriApi.html" title="interface in it.unina.picus.catalogo.api">RicercaErogatoriApi</a>&nbsp;abilitazioni,
  <a href="../../../catalogo/api/ConsultazioneCatalogoApi.html" title="interface in it.unina.picus.catalogo.api">ConsultazioneCatalogoApi</a>&nbsp;catalogo,
  <a href="../../../comunicazioni/api/AvvisiOperativiApi.html" title="interface in it.unina.picus.comunicazioni.api">AvvisiOperativiApi</a>&nbsp;avvisi,
  <a href="SegnaliRichieste.html" title="class in it.unina.picus.richieste.interno.applicazione">SegnaliRichieste</a>&nbsp;segnali,
+ <a href="../dominio/ImpostazioniPrivacyRepository.html" title="interface in it.unina.picus.richieste.interno.dominio">ImpostazioniPrivacyRepository</a>&nbsp;impostazioniPrivacy,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Clock.html" title="class or interface in java.time" class="external-link">Clock</a>&nbsp;clock)</code></div>
 <div class="col-last even-row-color">
 <div class="block">Collega lo scambio alle porte di persistenza e degli altri moduli.</div>
@@ -147,9 +138,7 @@ transazione. Lo stato della richiesta non cambia: la conferma resta il comando d
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#assenti(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,int)" class="member-name-link">assenti</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;richiestaId,
  int&nbsp;numero)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Registra l'assenso alla proposta corrente dell'altra parte e lo notifica a chi l'ha inviata.</div>
-</div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../../api/ProposteAppuntamentoApi.Trattativa.html" title="class in it.unina.picus.richieste.api">ProposteAppuntamentoApi.Trattativa</a></code></div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#consulta(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.richieste.interno.dominio.RichiestaDiMisura)" class="member-name-link">consulta</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  <a href="../dominio/RichiestaDiMisura.html" title="class in it.unina.picus.richieste.interno.dominio">RichiestaDiMisura</a>&nbsp;richiesta)</code></div>
@@ -160,15 +149,24 @@ resto della pratica nella stessa lettura.</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../../api/ProposteAppuntamentoApi.Trattativa.html" title="class in it.unina.picus.richieste.api">ProposteAppuntamentoApi.Trattativa</a></code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#consulta(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)" class="member-name-link">consulta</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;richiestaId)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Legge lo scambio della richiesta come lo vede l'attore.</div>
-</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../../api/ProposteAppuntamentoApi.Trattativa.html" title="class in it.unina.picus.richieste.api">ProposteAppuntamentoApi.Trattativa</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#proponi(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,it.unina.picus.richieste.api.ProposteAppuntamentoApi.NuovaProposta)" class="member-name-link">proponi</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="../../api/ProposteAppuntamentoApi.Trattativa.html" title="class in it.unina.picus.richieste.api">ProposteAppuntamentoApi.Trattativa</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#proponi(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,it.unina.picus.richieste.api.ProposteAppuntamentoApi.NuovaProposta,it.unina.picus.richieste.interno.dominio.PreferenzeProposta,boolean)" class="member-name-link">proponi</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;richiestaId,
- <a href="../../api/ProposteAppuntamentoApi.NuovaProposta.html" title="class in it.unina.picus.richieste.api">ProposteAppuntamentoApi.NuovaProposta</a>&nbsp;proposta)</code></div>
+ <a href="../../api/ProposteAppuntamentoApi.NuovaProposta.html" title="class in it.unina.picus.richieste.api">ProposteAppuntamentoApi.NuovaProposta</a>&nbsp;proposta,
+ <a href="../dominio/PreferenzeProposta.html" title="class in it.unina.picus.richieste.interno.dominio">PreferenzeProposta</a>&nbsp;preferenze,
+ boolean&nbsp;daRicontrollare)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Invia una proposta che sostituisce quella corrente e la notifica all'altra parte.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) void</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#verificaProposta(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,it.unina.picus.richieste.api.ProposteAppuntamentoApi.NuovaProposta)" class="member-name-link">verificaProposta</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;richiestaId,
+ <a href="../../api/ProposteAppuntamentoApi.NuovaProposta.html" title="class in it.unina.picus.richieste.api">ProposteAppuntamentoApi.NuovaProposta</a>&nbsp;proposta)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Controlla, senza registrare nulla, che l'attore possa proporre sullo scambio che ha visto e che i campi siano
+validi, con le preferenze controllate nella sola forma: le preferenze di una proposta non ammessa, anche perché
+lo scambio è cambiato dopo la lettura, non arrivano all'oscuramento.</div>
 </div>
 </div>
 </div>
@@ -188,7 +186,7 @@ resto della pratica nella stessa lettura.</div>
 <h2>Constructor Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="&lt;init&gt;(it.unina.picus.richieste.interno.dominio.RichiestaRepository,it.unina.picus.richieste.interno.dominio.ProposteRepository,it.unina.picus.catalogo.api.RicercaErogatoriApi,it.unina.picus.catalogo.api.ConsultazioneCatalogoApi,it.unina.picus.comunicazioni.api.AvvisiOperativiApi,it.unina.picus.richieste.interno.applicazione.SegnaliRichieste,java.time.Clock)">
+<section class="detail" id="&lt;init&gt;(it.unina.picus.richieste.interno.dominio.RichiestaRepository,it.unina.picus.richieste.interno.dominio.ProposteRepository,it.unina.picus.catalogo.api.RicercaErogatoriApi,it.unina.picus.catalogo.api.ConsultazioneCatalogoApi,it.unina.picus.comunicazioni.api.AvvisiOperativiApi,it.unina.picus.richieste.interno.applicazione.SegnaliRichieste,it.unina.picus.richieste.interno.dominio.ImpostazioniPrivacyRepository,java.time.Clock)">
 <h3>ServizioProposteAppuntamento</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="element-name">ServizioProposteAppuntamento</span><wbr><span class="parameters">(<a href="../dominio/RichiestaRepository.html" title="interface in it.unina.picus.richieste.interno.dominio">RichiestaRepository</a>&nbsp;richieste,
@@ -197,6 +195,7 @@ resto della pratica nella stessa lettura.</div>
  <a href="../../../catalogo/api/ConsultazioneCatalogoApi.html" title="interface in it.unina.picus.catalogo.api">ConsultazioneCatalogoApi</a>&nbsp;catalogo,
  <a href="../../../comunicazioni/api/AvvisiOperativiApi.html" title="interface in it.unina.picus.comunicazioni.api">AvvisiOperativiApi</a>&nbsp;avvisi,
  <a href="SegnaliRichieste.html" title="class in it.unina.picus.richieste.interno.applicazione">SegnaliRichieste</a>&nbsp;segnali,
+ <a href="../dominio/ImpostazioniPrivacyRepository.html" title="interface in it.unina.picus.richieste.interno.dominio">ImpostazioniPrivacyRepository</a>&nbsp;impostazioniPrivacy,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Clock.html" title="class or interface in java.time" class="external-link">Clock</a>&nbsp;clock)</span></div>
 <div class="block">Collega lo scambio alle porte di persistenza e degli altri moduli.</div>
 <dl class="notes">
@@ -204,9 +203,10 @@ resto della pratica nella stessa lettura.</div>
 <dd><code>richieste</code> - accesso alle pratiche e al loro lock</dd>
 <dd><code>proposte</code> - accesso alle proposte</dd>
 <dd><code>abilitazioni</code> - abilitazione della misura all'erogazione a distanza</dd>
-<dd><code>catalogo</code> - nomi delle misure riportati nelle notifiche</dd>
+<dd><code>catalogo</code> - nomi delle misure riportati nelle notifiche e abilitazione a distanza letta senza lock</dd>
 <dd><code>avvisi</code> - notifiche all'altra parte</dd>
 <dd><code>segnali</code> - segnali di aggiornamento per i browser collegati</dd>
+<dd><code>impostazioniPrivacy</code> - impostazione dell'oscuramento, ricontrollata prima di salvare preferenze in chiaro</dd>
 <dd><code>clock</code> - istante delle proposte e degli assensi</dd>
 </dl>
 </div>
@@ -226,16 +226,13 @@ resto della pratica nella stessa lettura.</div>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="../../api/ProposteAppuntamentoApi.Trattativa.html" title="class in it.unina.picus.richieste.api">ProposteAppuntamentoApi.Trattativa</a></span>&nbsp;<span class="element-name">consulta</span><wbr><span class="parameters">(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;richiestaId)</span></div>
-<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../../api/ProposteAppuntamentoApi.html#consulta(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)">ProposteAppuntamentoApi</a></code></span></div>
-<div class="block">Legge lo scambio della richiesta come lo vede l'attore.</div>
 <dl class="notes">
-<dt>Specified by:</dt>
-<dd><code><a href="../../api/ProposteAppuntamentoApi.html#consulta(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)">consulta</a></code>&nbsp;in interface&nbsp;<code><a href="../../api/ProposteAppuntamentoApi.html" title="interface in it.unina.picus.richieste.api">ProposteAppuntamentoApi</a></code></dd>
-<dt>Parameters:</dt>
-<dd><code>attore</code> - identità verificata del Banco o dell'erogatore assegnato</dd>
-<dd><code>richiestaId</code> - richiesta</dd>
-<dt>Returns:</dt>
-<dd>proposte dalla più recente, con le azioni ammesse all'attore</dd>
+<dt>See Also:</dt>
+<dd>
+<ul class="tag-list-long">
+<li><a href="../../api/ProposteAppuntamentoApi.html#consulta(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)"><code>ProposteAppuntamentoApi.consulta(IdentitaAutenticata, UUID)</code></a></li>
+</ul>
+</dd>
 </dl>
 </div>
 </section>
@@ -261,24 +258,60 @@ resto della pratica nella stessa lettura.</div>
 </section>
 </li>
 <li>
-<section class="detail" id="proponi(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,it.unina.picus.richieste.api.ProposteAppuntamentoApi.NuovaProposta)">
-<h3>proponi</h3>
+<section class="detail" id="verificaProposta(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,it.unina.picus.richieste.api.ProposteAppuntamentoApi.NuovaProposta)">
+<h3>verificaProposta</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="annotations">@Transactional
-</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="../../api/ProposteAppuntamentoApi.Trattativa.html" title="class in it.unina.picus.richieste.api">ProposteAppuntamentoApi.Trattativa</a></span>&nbsp;<span class="element-name">proponi</span><wbr><span class="parameters">(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+<div class="member-signature"><span class="return-type">void</span>&nbsp;<span class="element-name">verificaProposta</span><wbr><span class="parameters">(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;richiestaId,
  <a href="../../api/ProposteAppuntamentoApi.NuovaProposta.html" title="class in it.unina.picus.richieste.api">ProposteAppuntamentoApi.NuovaProposta</a>&nbsp;proposta)</span></div>
-<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../../api/ProposteAppuntamentoApi.html#proponi(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,it.unina.picus.richieste.api.ProposteAppuntamentoApi.NuovaProposta)">ProposteAppuntamentoApi</a></code></span></div>
-<div class="block">Invia una proposta che sostituisce quella corrente e la notifica all'altra parte.</div>
+<div class="block">Controlla, senza registrare nulla, che l'attore possa proporre sullo scambio che ha visto e che i campi siano
+validi, con le preferenze controllate nella sola forma: le preferenze di una proposta non ammessa, anche perché
+lo scambio è cambiato dopo la lettura, non arrivano all'oscuramento.</div>
 <dl class="notes">
-<dt>Specified by:</dt>
-<dd><code><a href="../../api/ProposteAppuntamentoApi.html#proponi(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,it.unina.picus.richieste.api.ProposteAppuntamentoApi.NuovaProposta)">proponi</a></code>&nbsp;in interface&nbsp;<code><a href="../../api/ProposteAppuntamentoApi.html" title="interface in it.unina.picus.richieste.api">ProposteAppuntamentoApi</a></code></dd>
 <dt>Parameters:</dt>
 <dd><code>attore</code> - identità verificata del Banco o dell'erogatore assegnato</dd>
 <dd><code>richiestaId</code> - richiesta In programmazione</dd>
 <dd><code>proposta</code> - dati della proposta e revisione dello scambio vista dall'attore</dd>
+<dt>Throws:</dt>
+<dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/SecurityException.html" title="class or interface in java.lang" class="external-link">SecurityException</a></code> - se l'attore non è il Banco né l'erogatore assegnato</dd>
+<dd><code><a href="../../api/RisorsaRichiesteNonTrovataException.html" title="class in it.unina.picus.richieste.api">RisorsaRichiesteNonTrovataException</a></code> - se la richiesta non esiste</dd>
+<dd><code><a href="../../api/ConflittoRichiestaException.html" title="class in it.unina.picus.richieste.api">ConflittoRichiestaException</a></code> - se la richiesta non è In programmazione, la misura non è più abilitata a
+                                    distanza, la prima proposta non viene dal Banco o lo scambio è cambiato
+                                    dopo la lettura</dd>
+<dd><code><a href="../../api/DatiRichiestaNonValidiException.html" title="class in it.unina.picus.richieste.api">DatiRichiestaNonValidiException</a></code> - se un campo non è valido</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="proponi(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,it.unina.picus.richieste.api.ProposteAppuntamentoApi.NuovaProposta,it.unina.picus.richieste.interno.dominio.PreferenzeProposta,boolean)">
+<h3>proponi</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@Transactional
+</span><span class="return-type"><a href="../../api/ProposteAppuntamentoApi.Trattativa.html" title="class in it.unina.picus.richieste.api">ProposteAppuntamentoApi.Trattativa</a></span>&nbsp;<span class="element-name">proponi</span><wbr><span class="parameters">(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;richiestaId,
+ <a href="../../api/ProposteAppuntamentoApi.NuovaProposta.html" title="class in it.unina.picus.richieste.api">ProposteAppuntamentoApi.NuovaProposta</a>&nbsp;proposta,
+ <a href="../dominio/PreferenzeProposta.html" title="class in it.unina.picus.richieste.interno.dominio">PreferenzeProposta</a>&nbsp;preferenze,
+ boolean&nbsp;daRicontrollare)</span></div>
+<div class="block">Invia una proposta che sostituisce quella corrente e la notifica all'altra parte.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>attore</code> - identità verificata del Banco o dell'erogatore assegnato</dd>
+<dd><code>richiestaId</code> - richiesta In programmazione</dd>
+<dd><code>proposta</code> - dati della proposta e revisione dello scambio vista dall'attore</dd>
+<dd><code>preferenze</code> - preferenze da registrare: scritte o già oscurate</dd>
+<dd><code>daRicontrollare</code> - <code>true</code> se le preferenze sono in chiaro perché l'oscuramento era disattivato: se
+                       nel frattempo è stato riattivato, non si registra nulla</dd>
 <dt>Returns:</dt>
 <dd>scambio aggiornato</dd>
+<dt>Throws:</dt>
+<dd><code><a href="OscuramentoRiattivatoException.html" title="class in it.unina.picus.richieste.interno.applicazione">OscuramentoRiattivatoException</a></code> - se le preferenze in chiaro andrebbero ora oscurate</dd>
+<dt>See Also:</dt>
+<dd>
+<ul class="tag-list-long">
+<li><a href="../../api/ProposteAppuntamentoApi.html#proponi(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,it.unina.picus.richieste.api.ProposteAppuntamentoApi.NuovaProposta)"><code>ProposteAppuntamentoApi.proponi(IdentitaAutenticata, UUID, ProposteAppuntamentoApi.NuovaProposta)</code></a></li>
+</ul>
+</dd>
 </dl>
 </div>
 </section>
@@ -291,18 +324,13 @@ resto della pratica nella stessa lettura.</div>
 </span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="../../api/ProposteAppuntamentoApi.Trattativa.html" title="class in it.unina.picus.richieste.api">ProposteAppuntamentoApi.Trattativa</a></span>&nbsp;<span class="element-name">assenti</span><wbr><span class="parameters">(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;richiestaId,
  int&nbsp;numero)</span></div>
-<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../../api/ProposteAppuntamentoApi.html#assenti(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,int)">ProposteAppuntamentoApi</a></code></span></div>
-<div class="block">Registra l'assenso alla proposta corrente dell'altra parte e lo notifica a chi l'ha inviata. Un assenso
-ripetuto non cambia nulla.</div>
 <dl class="notes">
-<dt>Specified by:</dt>
-<dd><code><a href="../../api/ProposteAppuntamentoApi.html#assenti(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,int)">assenti</a></code>&nbsp;in interface&nbsp;<code><a href="../../api/ProposteAppuntamentoApi.html" title="interface in it.unina.picus.richieste.api">ProposteAppuntamentoApi</a></code></dd>
-<dt>Parameters:</dt>
-<dd><code>attore</code> - identità verificata del Banco o dell'erogatore assegnato</dd>
-<dd><code>richiestaId</code> - richiesta In programmazione</dd>
-<dd><code>numero</code> - numero della proposta a cui si assente</dd>
-<dt>Returns:</dt>
-<dd>scambio aggiornato</dd>
+<dt>See Also:</dt>
+<dd>
+<ul class="tag-list-long">
+<li><a href="../../api/ProposteAppuntamentoApi.html#assenti(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,int)"><code>ProposteAppuntamentoApi.assenti(IdentitaAutenticata, UUID, int)</code></a></li>
+</ul>
+</dd>
 </dl>
 </div>
 </section>

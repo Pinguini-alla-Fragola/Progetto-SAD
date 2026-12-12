@@ -70,6 +70,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#revisione()" tabindex="0">revisione()</a></li>
 <li><a href="#corrente()" tabindex="0">corrente()</a></li>
 <li><a href="#proponi(it.unina.picus.richieste.api.ProposteAppuntamentoApi.Parte,java.util.UUID,int,it.unina.picus.richieste.interno.dominio.PropostaAppuntamento.Dati,java.time.Instant)" tabindex="0">proponi(ProposteAppuntamentoApi.Parte, UUID, int, PropostaAppuntamento.Dati, Instant)</a></li>
+<li><a href="#verificaProposta(it.unina.picus.richieste.api.ProposteAppuntamentoApi.Parte,int)" tabindex="0">verificaProposta(ProposteAppuntamentoApi.Parte, int)</a></li>
 <li><a href="#assenti(it.unina.picus.richieste.api.ProposteAppuntamentoApi.Parte,java.util.UUID,int,java.time.Instant)" tabindex="0">assenti(ProposteAppuntamentoApi.Parte, UUID, int, Instant)</a></li>
 <li><a href="#azioni(it.unina.picus.richieste.api.ProposteAppuntamentoApi.Parte,boolean)" tabindex="0">azioni(ProposteAppuntamentoApi.Parte, boolean)</a></li>
 </ol>
@@ -160,6 +161,12 @@ contemporanee non si sovrascrivono: la seconda trova lo scambio cambiato e ricev
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Revisione dello scambio: cresce a ogni proposta e a ogni assenso, quindi distingue anche una proposta in attesa
 dalla stessa proposta accettata.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#verificaProposta(it.unina.picus.richieste.api.ProposteAppuntamentoApi.Parte,int)" class="member-name-link">verificaProposta</a><wbr>(<a href="../../api/ProposteAppuntamentoApi.Parte.html" title="enum class in it.unina.picus.richieste.api">ProposteAppuntamentoApi.Parte</a>&nbsp;parte,
+ int&nbsp;revisioneVista)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Controlla, senza registrare nulla, che la parte possa proporre sullo scambio che ha visto.</div>
 </div>
 </div>
 </div>
@@ -260,6 +267,24 @@ accettata, 0 prima della prima proposta.</div>
 <dd><code>ora</code> - istante dell'invio</dd>
 <dt>Returns:</dt>
 <dd>proposta da registrare al posto di quella corrente</dd>
+<dt>Throws:</dt>
+<dd><code><a href="../../api/ConflittoRichiestaException.html" title="class in it.unina.picus.richieste.api">ConflittoRichiestaException</a></code> - se la prima proposta non viene dal Banco o lo scambio è cambiato, anche solo
+                                    per un assenso, dopo la lettura di chi propone</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="verificaProposta(it.unina.picus.richieste.api.ProposteAppuntamentoApi.Parte,int)">
+<h3>verificaProposta</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">verificaProposta</span><wbr><span class="parameters">(<a href="../../api/ProposteAppuntamentoApi.Parte.html" title="enum class in it.unina.picus.richieste.api">ProposteAppuntamentoApi.Parte</a>&nbsp;parte,
+ int&nbsp;revisioneVista)</span></div>
+<div class="block">Controlla, senza registrare nulla, che la parte possa proporre sullo scambio che ha visto.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>parte</code> - parte di chi propone</dd>
+<dd><code>revisioneVista</code> - revisione dello scambio vista da chi propone, 0 se non vedeva proposte</dd>
 <dt>Throws:</dt>
 <dd><code><a href="../../api/ConflittoRichiestaException.html" title="class in it.unina.picus.richieste.api">ConflittoRichiestaException</a></code> - se la prima proposta non viene dal Banco o lo scambio è cambiato, anche solo
                                     per un assenso, dopo la lettura di chi propone</dd>

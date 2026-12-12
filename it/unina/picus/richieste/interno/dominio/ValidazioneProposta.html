@@ -67,6 +67,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
 <li><a href="#valida(it.unina.picus.richieste.api.ProposteAppuntamentoApi.NuovaProposta,it.unina.picus.richieste.api.ProposteAppuntamentoApi.Modalita,java.time.Instant)" tabindex="0">valida(ProposteAppuntamentoApi.NuovaProposta, ProposteAppuntamentoApi.Modalita, Instant)</a></li>
+<li><a href="#valida(it.unina.picus.richieste.api.ProposteAppuntamentoApi.NuovaProposta,it.unina.picus.richieste.interno.dominio.PreferenzeProposta,it.unina.picus.richieste.api.ProposteAppuntamentoApi.Modalita,java.time.Instant)" tabindex="0">valida(ProposteAppuntamentoApi.NuovaProposta, PreferenzeProposta, ProposteAppuntamentoApi.Modalita, Instant)</a></li>
 </ol>
 </li>
 </ol>
@@ -85,7 +86,8 @@ loadScripts(document, 'script');</script>
 <div class="type-signature"><span class="modifiers">public final class </span><span class="element-name type-name-label">ValidazioneProposta</span>
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a></span></div>
 <div class="block">Verifica i campi di una proposta di appuntamento con le stesse regole della conferma dell'accordo e produce i
-valori da registrare. Le preferenze organizzative non possono contenere identificativi delle persone assistite.</div>
+valori da registrare. Le preferenze organizzative seguono le regole di <a href="PreferenzeProposta.html" title="class in it.unina.picus.richieste.interno.dominio"><code>PreferenzeProposta</code></a>: senza
+identificativi delle persone assistite se scritte, già con i segnaposto se oscurate.</div>
 </div>
 </section>
 <section class="summary">
@@ -102,7 +104,7 @@ valori da registrare. Le preferenze organizzative non possono contenere identifi
 <div class="col-first even-row-color"><code>(package private) static final int</code></div>
 <div class="col-second even-row-color"><code><a href="#LUNGHEZZA_MASSIMA" class="member-name-link">LUNGHEZZA_MASSIMA</a></code></div>
 <div class="col-last even-row-color">
-<div class="block">Lunghezza massima di luogo e preferenze.</div>
+<div class="block">Lunghezza massima del luogo e delle preferenze scritte.</div>
 </div>
 </div>
 </section>
@@ -123,6 +125,14 @@ valori da registrare. Le preferenze organizzative non possono contenere identifi
  <a href="../../api/ProposteAppuntamentoApi.Modalita.html" title="enum class in it.unina.picus.richieste.api">ProposteAppuntamentoApi.Modalita</a>&nbsp;ammessa,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;ora)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="block">Valida la proposta con le preferenze come scritte dalla parte.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="PropostaAppuntamento.Dati.html" title="class in it.unina.picus.richieste.interno.dominio">PropostaAppuntamento.Dati</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#valida(it.unina.picus.richieste.api.ProposteAppuntamentoApi.NuovaProposta,it.unina.picus.richieste.interno.dominio.PreferenzeProposta,it.unina.picus.richieste.api.ProposteAppuntamentoApi.Modalita,java.time.Instant)" class="member-name-link">valida</a><wbr>(<a href="../../api/ProposteAppuntamentoApi.NuovaProposta.html" title="class in it.unina.picus.richieste.api">ProposteAppuntamentoApi.NuovaProposta</a>&nbsp;proposta,
+ <a href="PreferenzeProposta.html" title="class in it.unina.picus.richieste.interno.dominio">PreferenzeProposta</a>&nbsp;preferenze,
+ <a href="../../api/ProposteAppuntamentoApi.Modalita.html" title="enum class in it.unina.picus.richieste.api">ProposteAppuntamentoApi.Modalita</a>&nbsp;ammessa,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;ora)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Valida la proposta e aggrega gli errori per consentire la correzione nello stesso invio.</div>
 </div>
 </div>
@@ -147,7 +157,7 @@ valori da registrare. Le preferenze organizzative non possono contenere identifi
 <h3>LUNGHEZZA_MASSIMA</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">static final</span>&nbsp;<span class="return-type">int</span>&nbsp;<span class="element-name">LUNGHEZZA_MASSIMA</span></div>
-<div class="block">Lunghezza massima di luogo e preferenze.</div>
+<div class="block">Lunghezza massima del luogo e delle preferenze scritte.</div>
 <dl class="notes">
 <dt>See Also:</dt>
 <dd>
@@ -174,10 +184,33 @@ valori da registrare. Le preferenze organizzative non possono contenere identifi
 <div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type"><a href="PropostaAppuntamento.Dati.html" title="class in it.unina.picus.richieste.interno.dominio">PropostaAppuntamento.Dati</a></span>&nbsp;<span class="element-name">valida</span><wbr><span class="parameters">(<a href="../../api/ProposteAppuntamentoApi.NuovaProposta.html" title="class in it.unina.picus.richieste.api">ProposteAppuntamentoApi.NuovaProposta</a>&nbsp;proposta,
  <a href="../../api/ProposteAppuntamentoApi.Modalita.html" title="enum class in it.unina.picus.richieste.api">ProposteAppuntamentoApi.Modalita</a>&nbsp;ammessa,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;ora)</span></div>
+<div class="block">Valida la proposta con le preferenze come scritte dalla parte.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>proposta</code> - dati ricevuti</dd>
+<dd><code>ammessa</code> - modalità dell'assegnazione</dd>
+<dd><code>ora</code> - istante dell'invio: un appuntamento già passato non si può proporre</dd>
+<dt>Returns:</dt>
+<dd>dati normalizzati, con l'istante alla precisione del database</dd>
+<dt>Throws:</dt>
+<dd><code><a href="../../api/DatiRichiestaNonValidiException.html" title="class in it.unina.picus.richieste.api">DatiRichiestaNonValidiException</a></code> - se la modalità o uno dei campi non è valido</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="valida(it.unina.picus.richieste.api.ProposteAppuntamentoApi.NuovaProposta,it.unina.picus.richieste.interno.dominio.PreferenzeProposta,it.unina.picus.richieste.api.ProposteAppuntamentoApi.Modalita,java.time.Instant)">
+<h3>valida</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type"><a href="PropostaAppuntamento.Dati.html" title="class in it.unina.picus.richieste.interno.dominio">PropostaAppuntamento.Dati</a></span>&nbsp;<span class="element-name">valida</span><wbr><span class="parameters">(<a href="../../api/ProposteAppuntamentoApi.NuovaProposta.html" title="class in it.unina.picus.richieste.api">ProposteAppuntamentoApi.NuovaProposta</a>&nbsp;proposta,
+ <a href="PreferenzeProposta.html" title="class in it.unina.picus.richieste.interno.dominio">PreferenzeProposta</a>&nbsp;preferenze,
+ <a href="../../api/ProposteAppuntamentoApi.Modalita.html" title="enum class in it.unina.picus.richieste.api">ProposteAppuntamentoApi.Modalita</a>&nbsp;ammessa,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;ora)</span></div>
 <div class="block">Valida la proposta e aggrega gli errori per consentire la correzione nello stesso invio.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>proposta</code> - dati ricevuti</dd>
+<dd><code>preferenze</code> - preferenze da registrare al posto di quelle della proposta: scritte, da oscurare o oscurate</dd>
 <dd><code>ammessa</code> - modalità dell'assegnazione</dd>
 <dd><code>ora</code> - istante dell'invio: un appuntamento già passato non si può proporre</dd>
 <dt>Returns:</dt>

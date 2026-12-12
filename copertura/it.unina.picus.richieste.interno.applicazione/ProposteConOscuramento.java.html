@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ProposteConOscuramento.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.richieste.interno.applicazione</a> &gt; <span class="el_source">ProposteConOscuramento.java</span></div><h1>ProposteConOscuramento.java</h1><pre class="source lang-java linenums">package it.unina.picus.richieste.interno.applicazione;
+
+import java.util.UUID;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Service;
+
+import it.unina.picus.richieste.api.OscuramentoNonDisponibileException;
+import it.unina.picus.richieste.api.ProposteAppuntamentoApi;
+import it.unina.picus.richieste.interno.dominio.DescrizioneOscurata;
+import it.unina.picus.richieste.interno.dominio.PreferenzeProposta;
+import it.unina.picus.richieste.interno.dominio.RichiestaDiMisura;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
+
+/**
+ * Proposte di appuntamento con le preferenze oscurate: decora {@link ServizioProposteAppuntamento} e, prima di
+ * registrare una proposta, sostituisce i dati personali delle preferenze con segnaposto come {@code [Persona 1]},
+ * come per la descrizione di una richiesta (#313) e il motivo di un annullamento. È l'unica implementazione di
+ * {@link ProposteAppuntamentoApi}.
+ *
+ * &lt;p&gt;Accesso, stato della trattativa e forma dei campi si controllano prima del riconoscimento, che avviene fuori
+ * dalla transazione: le preferenze di una proposta non ammessa non arrivano al servizio, e l'attesa non tiene
+ * occupata una connessione al database. Senza preferenze il servizio non si chiama; se non è disponibile la proposta
+ * non si registra.&lt;/p&gt;
+ *
+ * &lt;p&gt;Se il Banco ha disattivato l'oscuramento ({@link ServizioPrivacyDescrizioni}), le preferenze si salvano come
+ * scritte, senza identificativi delle persone assistite. Se il Banco lo riattiva prima del salvataggio, le preferenze
+ * si oscurano e la proposta si registra di nuovo.&lt;/p&gt;
+ */
+@Service
+class ProposteConOscuramento implements ProposteAppuntamentoApi {
+<span class="fc" id="L33">    private static final Logger LOG = LoggerFactory.getLogger(ProposteConOscuramento.class);</span>
+
+    private final ServizioProposteAppuntamento proposte;
+    private final RiconoscimentoDatiPersonali riconoscimento;
+    private final ServizioPrivacyDescrizioni privacy;
+
+    /**
+     * Crea il decoratore.
+     *
+     * @param proposte scambio delle proposte
+     * @param riconoscimento riconoscimento dei dati personali nelle preferenze
+     * @param privacy impostazione del Banco che attiva o disattiva l'oscuramento
+     */
+    ProposteConOscuramento(ServizioProposteAppuntamento proposte, RiconoscimentoDatiPersonali riconoscimento,
+<span class="fc" id="L47">            ServizioPrivacyDescrizioni privacy) {</span>
+<span class="fc" id="L48">        this.proposte = proposte;</span>
+<span class="fc" id="L49">        this.riconoscimento = riconoscimento;</span>
+<span class="fc" id="L50">        this.privacy = privacy;</span>
+<span class="fc" id="L51">    }</span>
+
+    @Override
+    public Trattativa consulta(IdentitaAutenticata attore, UUID richiestaId) {
+<span class="fc" id="L55">        return proposte.consulta(attore, richiestaId);</span>
+    }
+
+    /**
+     * Trattativa di una pratica già letta, per la pagina della richiesta.
+     *
+     * @param attore Banco o erogatore assegnato
+     * @param richiesta pratica letta
+     * @return proposte e comandi che la parte dell'attore può eseguire
+     * @throws SecurityException se l'attore non partecipa alla trattativa
+     */
+    Trattativa consulta(IdentitaAutenticata attore, RichiestaDiMisura richiesta) {
+<span class="fc" id="L67">        return proposte.consulta(attore, richiesta);</span>
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * &lt;p&gt;Le preferenze salvate sono quelle oscurate, o quelle scritte se l'oscuramento è ancora disattivato al momento
+     * del salvataggio.&lt;/p&gt;
+     *
+     * @throws OscuramentoNonDisponibileException se le preferenze non possono essere oscurate: la proposta non si
+     *                                            registra
+     */
+    @Override
+    public Trattativa proponi(IdentitaAutenticata attore, UUID richiestaId, NuovaProposta proposta) {
+<span class="fc bfc" id="L81" title="All 2 branches covered.">        String testo = proposta == null ? null : proposta.preferenze();</span>
+<span class="fc" id="L82">        var scritte = PreferenzeProposta.scritte(testo);</span>
+<span class="fc bfc" id="L83" title="All 2 branches covered.">        if (scritte.vuote()) {</span>
+<span class="fc" id="L84">            return proposte.proponi(attore, richiestaId, proposta, scritte, false);</span>
+        }
+<span class="fc" id="L86">        proposte.verificaProposta(attore, richiestaId, proposta);</span>
+<span class="fc bfc" id="L87" title="All 2 branches covered.">        if (!privacy.oscuramentoAttivo()) {</span>
+            try {
+<span class="fc" id="L89">                return proposte.proponi(attore, richiestaId, proposta, scritte, true);</span>
+<span class="fc" id="L90">            } catch (OscuramentoRiattivatoException e) {</span>
+<span class="fc" id="L91">                LOG.info(&quot;Oscuramento riattivato durante una proposta: le preferenze vengono oscurate prima di &quot;</span>
+                        + &quot;registrarle&quot;);
+            }
+        }
+<span class="fc" id="L95">        var oscurate = PreferenzeProposta.oscurate(testo,</span>
+<span class="fc" id="L96">                scritto -&gt; DescrizioneOscurata.componi(riconoscimento.scomponi(scritto)));</span>
+<span class="fc" id="L97">        return proposte.proponi(attore, richiestaId, proposta, oscurate, false);</span>
+    }
+
+    @Override
+    public Trattativa assenti(IdentitaAutenticata attore, UUID richiestaId, int numero) {
+<span class="fc" id="L102">        return proposte.assenti(attore, richiestaId, numero);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

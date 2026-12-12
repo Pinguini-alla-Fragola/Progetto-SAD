@@ -38,7 +38,8 @@ class PropostaAppuntamentoJpa {
     private Instant dataOra;
     @Column(length = 500)
     private String luogo;
-    @Column(length = 500)
+    /** Testo senza limite nel database: oscurate, le preferenze possono superare i 500 caratteri scritti. */
+    @Column(columnDefinition = &quot;text&quot;)
     private String preferenze;
     @Column(nullable = false)
     private Instant propostaIl;
@@ -47,42 +48,42 @@ class PropostaAppuntamentoJpa {
     private Instant superataIl;
 
     /** Costruttore riservato a JPA. */
-<span class="fc" id="L50">    protected PropostaAppuntamentoJpa() {</span>
-<span class="fc" id="L51">    }</span>
+<span class="fc" id="L51">    protected PropostaAppuntamentoJpa() {</span>
+<span class="fc" id="L52">    }</span>
 
-<span class="fc" id="L53">    PropostaAppuntamentoJpa(PropostaAppuntamento proposta) {</span>
-<span class="fc" id="L54">        id = UUID.randomUUID();</span>
-<span class="fc" id="L55">        richiestaId = proposta.richiestaId();</span>
-<span class="fc" id="L56">        numero = proposta.numero();</span>
-<span class="fc" id="L57">        autore = proposta.autore();</span>
-<span class="fc" id="L58">        autoreId = proposta.autoreId();</span>
-<span class="fc" id="L59">        modalita = proposta.dati().modalita();</span>
-<span class="fc" id="L60">        dataOra = proposta.dati().dataOra();</span>
-<span class="fc" id="L61">        luogo = proposta.dati().luogo();</span>
-<span class="fc" id="L62">        preferenze = proposta.dati().preferenze();</span>
-<span class="fc" id="L63">        propostaIl = proposta.propostaIl();</span>
-<span class="fc" id="L64">    }</span>
+<span class="fc" id="L54">    PropostaAppuntamentoJpa(PropostaAppuntamento proposta) {</span>
+<span class="fc" id="L55">        id = UUID.randomUUID();</span>
+<span class="fc" id="L56">        richiestaId = proposta.richiestaId();</span>
+<span class="fc" id="L57">        numero = proposta.numero();</span>
+<span class="fc" id="L58">        autore = proposta.autore();</span>
+<span class="fc" id="L59">        autoreId = proposta.autoreId();</span>
+<span class="fc" id="L60">        modalita = proposta.dati().modalita();</span>
+<span class="fc" id="L61">        dataOra = proposta.dati().dataOra();</span>
+<span class="fc" id="L62">        luogo = proposta.dati().luogo();</span>
+<span class="fc" id="L63">        preferenze = proposta.dati().preferenze();</span>
+<span class="fc" id="L64">        propostaIl = proposta.propostaIl();</span>
+<span class="fc" id="L65">    }</span>
 
     PropostaAppuntamento aDominio() {
-<span class="fc" id="L67">        return new PropostaAppuntamento(richiestaId, numero, autore, autoreId,</span>
+<span class="fc" id="L68">        return new PropostaAppuntamento(richiestaId, numero, autore, autoreId,</span>
                 new PropostaAppuntamento.Dati(modalita, dataOra, luogo, preferenze), propostaIl, accettataIl,
                 accettataDa, superataIl);
     }
 
     /** {@return progressivo della proposta nella richiesta} */
     int getNumero() {
-<span class="fc" id="L74">        return numero;</span>
+<span class="fc" id="L75">        return numero;</span>
     }
 
     /** La proposta lascia il posto a quella che arriva dopo. */
     void supera(Instant istante) {
-<span class="fc" id="L79">        superataIl = istante;</span>
-<span class="fc" id="L80">    }</span>
+<span class="fc" id="L80">        superataIl = istante;</span>
+<span class="fc" id="L81">    }</span>
 
     /** Assenso dell'altra parte. */
     void accetta(UUID accountId, Instant istante) {
-<span class="fc" id="L84">        accettataDa = accountId;</span>
-<span class="fc" id="L85">        accettataIl = istante;</span>
-<span class="fc" id="L86">    }</span>
+<span class="fc" id="L85">        accettataDa = accountId;</span>
+<span class="fc" id="L86">        accettataIl = istante;</span>
+<span class="fc" id="L87">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>
