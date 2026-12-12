@@ -77,6 +77,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#avvisaTrattativaAlBanco(it.unina.picus.comunicazioni.api.AvvisiOperativiApi.EventoTrattativa,it.unina.picus.comunicazioni.api.RiferimentoPratica)" tabindex="0">avvisaTrattativaAlBanco(AvvisiOperativiApi.EventoTrattativa, RiferimentoPratica)</a></li>
 <li><a href="#avvisaTrattativaAllErogatore(it.unina.picus.comunicazioni.api.AvvisiOperativiApi.EventoTrattativa,it.unina.picus.comunicazioni.api.RiferimentoPratica,java.util.UUID)" tabindex="0">avvisaTrattativaAllErogatore(AvvisiOperativiApi.EventoTrattativa, RiferimentoPratica, UUID)</a></li>
 <li><a href="#notificaSchedeComplete(int,int)" tabindex="0">notificaSchedeComplete(int, int)</a></li>
+<li><a href="#notificaPassaggioTrimestre(it.unina.picus.comunicazioni.api.NotificheMonitoraggioApi.PassaggioTrimestre,int,int,int)" tabindex="0">notificaPassaggioTrimestre(NotificheMonitoraggioApi.PassaggioTrimestre, int, int, int)</a></li>
 <li><a href="#elencoAvvisiOperativi(it.unina.picus.utenze.api.IdentitaAutenticata)" tabindex="0">elencoAvvisiOperativi(IdentitaAutenticata)</a></li>
 </ol>
 </li>
@@ -119,6 +120,9 @@ la campanella e fa partire gli avvisi ai dispositivi, dopo il commit.</div>
 <div class="inherited-list">
 <h3 id="nested-classes-inherited-from-class-it.unina.picus.comunicazioni.api.AvvisiOperativiApi">Nested classes/interfaces inherited from interface&nbsp;<a href="../../api/AvvisiOperativiApi.html#nested-class-summary" title="interface in it.unina.picus.comunicazioni.api">AvvisiOperativiApi</a></h3>
 <code><a href="../../api/AvvisiOperativiApi.EventoTrattativa.html" title="enum class in it.unina.picus.comunicazioni.api">AvvisiOperativiApi.EventoTrattativa</a></code></div>
+<div class="inherited-list">
+<h3 id="nested-classes-inherited-from-class-it.unina.picus.comunicazioni.api.NotificheMonitoraggioApi">Nested classes/interfaces inherited from interface&nbsp;<a href="../../api/NotificheMonitoraggioApi.html#nested-class-summary" title="interface in it.unina.picus.comunicazioni.api">NotificheMonitoraggioApi</a></h3>
+<code><a href="../../api/NotificheMonitoraggioApi.PassaggioTrimestre.html" title="enum class in it.unina.picus.comunicazioni.api">NotificheMonitoraggioApi.PassaggioTrimestre</a></code></div>
 </section>
 </li>
 <!-- ======== CONSTRUCTOR SUMMARY ======== -->
@@ -217,10 +221,19 @@ respinta.</div>
 richieste di disponibilità ancora in attesa di risposta rimaste fuori dal tetto: sono le più vecchie e vengono
 prima.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#notificaSchedeComplete(int,int)" class="member-name-link">notificaSchedeComplete</a><wbr>(int&nbsp;anno,
- int&nbsp;trimestre)</code></div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>boolean</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#notificaPassaggioTrimestre(it.unina.picus.comunicazioni.api.NotificheMonitoraggioApi.PassaggioTrimestre,int,int,int)" class="member-name-link">notificaPassaggioTrimestre</a><wbr>(<a href="../../api/NotificheMonitoraggioApi.PassaggioTrimestre.html" title="enum class in it.unina.picus.comunicazioni.api">NotificheMonitoraggioApi.PassaggioTrimestre</a>&nbsp;passaggio,
+ int&nbsp;anno,
+ int&nbsp;trimestre,
+ int&nbsp;progressivo)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Notifica a ogni account attivo del Banco un passaggio del trimestre tra completo e incompleto, contato dal
+servizio della rendicontazione.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#notificaSchedeComplete(int,int)" class="member-name-link">notificaSchedeComplete</a><wbr>(int&nbsp;anno,
+ int&nbsp;trimestre)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Notifica a ogni account attivo del Banco che le schede del trimestre sono complete.</div>
 </div>
 </div>
@@ -458,6 +471,33 @@ notifica per account.</div>
 <dt>Parameters:</dt>
 <dd><code>anno</code> - anno del trimestre</dd>
 <dd><code>trimestre</code> - numero del trimestre, da 1 a 4</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="notificaPassaggioTrimestre(it.unina.picus.comunicazioni.api.NotificheMonitoraggioApi.PassaggioTrimestre,int,int,int)">
+<h3>notificaPassaggioTrimestre</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@Transactional(propagation=MANDATORY)
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type">boolean</span>&nbsp;<span class="element-name">notificaPassaggioTrimestre</span><wbr><span class="parameters">(<a href="../../api/NotificheMonitoraggioApi.PassaggioTrimestre.html" title="enum class in it.unina.picus.comunicazioni.api">NotificheMonitoraggioApi.PassaggioTrimestre</a>&nbsp;passaggio,
+ int&nbsp;anno,
+ int&nbsp;trimestre,
+ int&nbsp;progressivo)</span></div>
+<div class="block">Notifica a ogni account attivo del Banco un passaggio del trimestre tra completo e incompleto, contato dal
+servizio della rendicontazione. Il passaggio si registra solo se il suo progressivo supera l'ultimo già
+registrato per quel trimestre: un evento consegnato di nuovo, o dopo uno più recente, non crea notifiche. Va
+chiamato in una transazione; la notifica parte al commit.</div>
+<dl class="notes">
+<dt>Specified by:</dt>
+<dd><code><a href="../../api/NotificheMonitoraggioApi.html#notificaPassaggioTrimestre(it.unina.picus.comunicazioni.api.NotificheMonitoraggioApi.PassaggioTrimestre,int,int,int)">notificaPassaggioTrimestre</a></code>&nbsp;in interface&nbsp;<code><a href="../../api/NotificheMonitoraggioApi.html" title="interface in it.unina.picus.comunicazioni.api">NotificheMonitoraggioApi</a></code></dd>
+<dt>Parameters:</dt>
+<dd><code>passaggio</code> - trimestre completato o riaperto</dd>
+<dd><code>anno</code> - anno del trimestre</dd>
+<dd><code>trimestre</code> - numero del trimestre, da 1 a 4</dd>
+<dd><code>progressivo</code> - numero del passaggio per quel trimestre, da 1</dd>
+<dt>Returns:</dt>
+<dd><code>true</code> se il passaggio è nuovo e registrato, <code>false</code> se superato o già registrato</dd>
 </dl>
 </div>
 </section>

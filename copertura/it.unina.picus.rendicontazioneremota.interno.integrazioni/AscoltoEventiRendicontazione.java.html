@@ -1,0 +1,128 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AscoltoEventiRendicontazione.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.rendicontazioneremota.interno.integrazioni</a> &gt; <span class="el_source">AscoltoEventiRendicontazione.java</span></div><h1>AscoltoEventiRendicontazione.java</h1><pre class="source lang-java linenums">package it.unina.picus.rendicontazioneremota.interno.integrazioni;
+
+import java.time.Clock;
+import java.time.Instant;
+import java.util.Date;
+import java.util.Locale;
+import java.util.Optional;
+import java.util.UUID;
+
+import org.springframework.amqp.AmqpRejectAndDontRequeueException;
+import org.springframework.amqp.core.Message;
+import org.springframework.amqp.rabbit.annotation.RabbitListener;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.stereotype.Component;
+
+import it.unina.picus.comunicazioni.api.NotificheMonitoraggioApi.PassaggioTrimestre;
+import it.unina.picus.rendicontazioneremota.interno.applicazione.AvanzamentoConsumo;
+import it.unina.picus.rendicontazioneremota.interno.applicazione.CodaEventi;
+import it.unina.picus.rendicontazioneremota.interno.applicazione.EventiRendicontazione;
+import it.unina.picus.rendicontazioneremota.interno.applicazione.EventoRendicontazione;
+import it.unina.picus.rendicontazioneremota.interno.applicazione.EventoRendicontazione.CambioTrimestre;
+import it.unina.picus.rendicontazioneremota.interno.applicazione.EventoRendicontazione.Ignorato;
+import it.unina.picus.rendicontazioneremota.interno.applicazione.EventoRendicontazione.RegoleCambiate;
+import it.unina.picus.rendicontazioneremota.interno.applicazione.EventoRendicontazione.SchedaCambiata;
+import it.unina.picus.rendicontazioneremota.interno.applicazione.ImpostazioniRendicontazione;
+import it.unina.picus.utenze.api.RuoloUtente;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+
+/**
+ * Legge le buste della coda {@code picus.rendicontazione}:
+ * {@code {&quot;id&quot;:…,&quot;tipo&quot;:…,&quot;versioneSchema&quot;:1,&quot;occorsoIl&quot;:…,&quot;dati&quot;:{…}}}. Una busta illeggibile non migliorerà
+ * riprovando: va subito tra gli scartati. Un errore nell'elaborazione invece si riprova, con la politica dei tentativi
+ * della fabbrica degli ascoltatori. Ogni elaborazione passa per l'{@linkplain AvanzamentoConsumo avanzamento del
+ * consumatore}, con l'istante di produzione del messaggio (proprietà {@code timestamp} messa dal servizio), da cui la
+ * sonda ricava l'età del messaggio più vecchio.
+ */
+@Component
+@ConditionalOnProperty(name = ImpostazioniRendicontazione.PROPRIETA_INOLTRO_REMOTO, havingValue = &quot;true&quot;)
+class AscoltoEventiRendicontazione {
+
+    private final EventiRendicontazione eventi;
+    private final AvanzamentoConsumo avanzamento;
+    private final JsonMapper json;
+    private final Clock clock;
+
+    AscoltoEventiRendicontazione(EventiRendicontazione eventi, AvanzamentoConsumo avanzamento, JsonMapper json,
+<span class="fc" id="L49">            Clock clock) {</span>
+<span class="fc" id="L50">        this.eventi = eventi;</span>
+<span class="fc" id="L51">        this.avanzamento = avanzamento;</span>
+<span class="fc" id="L52">        this.json = json;</span>
+<span class="fc" id="L53">        this.clock = clock;</span>
+<span class="fc" id="L54">    }</span>
+
+    @RabbitListener(queues = CodaEventi.CODA)
+    void ricevi(Message messaggio) {
+<span class="fc" id="L58">        Instant prodottoIl = Optional.ofNullable(messaggio.getMessageProperties().getTimestamp())</span>
+<span class="fc" id="L59">                .map(Date::toInstant)</span>
+<span class="fc" id="L60">                .orElseGet(clock::instant);</span>
+<span class="fc" id="L61">        avanzamento.elabora(prodottoIl, () -&gt; elabora(messaggio));</span>
+<span class="fc" id="L62">    }</span>
+
+    private void elabora(Message messaggio) {
+        JsonNode busta;
+        try {
+<span class="fc" id="L67">            busta = json.readTree(messaggio.getBody());</span>
+<span class="fc" id="L68">        } catch (JacksonException e) {</span>
+<span class="fc" id="L69">            throw new AmqpRejectAndDontRequeueException(&quot;Busta della rendicontazione non leggibile&quot;, e);</span>
+<span class="fc" id="L70">        }</span>
+<span class="fc" id="L71">        eventi.elabora(uuid(busta, &quot;id&quot;), evento(busta));</span>
+<span class="fc" id="L72">    }</span>
+
+    static EventoRendicontazione evento(JsonNode busta) {
+<span class="fc" id="L75">        String tipo = testo(busta, &quot;tipo&quot;);</span>
+<span class="fc" id="L76">        JsonNode dati = busta.path(&quot;dati&quot;);</span>
+<span class="fc bfc" id="L77" title="All 5 branches covered.">        return switch (tipo) {</span>
+<span class="fc" id="L78">            case &quot;SchedaInviata&quot;, &quot;SchedaRettificata&quot; -&gt; new SchedaCambiata(uuid(dati, &quot;schedaId&quot;),</span>
+<span class="fc" id="L79">                    uuid(dati, &quot;autoreId&quot;));</span>
+<span class="fc" id="L80">            case &quot;RegoleRettificaCambiate&quot; -&gt; new RegoleCambiate(compilatori(testo(dati, &quot;tipo&quot;)));</span>
+<span class="fc" id="L81">            case &quot;TrimestreCompletato&quot; -&gt; trimestre(PassaggioTrimestre.COMPLETATO, dati);</span>
+<span class="fc" id="L82">            case &quot;TrimestreRiaperto&quot; -&gt; trimestre(PassaggioTrimestre.RIAPERTO, dati);</span>
+<span class="fc" id="L83">            default -&gt; new Ignorato(tipo);</span>
+        };
+    }
+
+    private static CambioTrimestre trimestre(PassaggioTrimestre passaggio, JsonNode dati) {
+<span class="fc" id="L88">        return new CambioTrimestre(passaggio, intero(dati, &quot;anno&quot;), intero(dati, &quot;trimestre&quot;),</span>
+<span class="fc" id="L89">                intero(dati, &quot;progressivo&quot;));</span>
+    }
+
+    private static RuoloUtente compilatori(String tipoScheda) {
+<span class="fc bfc" id="L93" title="All 3 branches covered.">        return switch (tipoScheda.toUpperCase(Locale.ROOT)) {</span>
+<span class="fc" id="L94">            case &quot;OPT&quot; -&gt; RuoloUtente.OPT;</span>
+<span class="fc" id="L95">            case &quot;OPERATORE&quot; -&gt; RuoloUtente.OPERATORE;</span>
+<span class="fc" id="L96">            default -&gt; throw rifiuto(&quot;tipo di scheda &quot; + tipoScheda);</span>
+        };
+    }
+
+    private static String testo(JsonNode nodo, String campo) {
+<span class="fc" id="L101">        JsonNode valore = nodo.get(campo);</span>
+<span class="pc bpc" id="L102" title="2 of 6 branches missed.">        if (valore == null || !valore.isString() || valore.asString().isBlank()) {</span>
+<span class="fc" id="L103">            throw rifiuto(&quot;campo &quot; + campo);</span>
+        }
+<span class="fc" id="L105">        return valore.asString();</span>
+    }
+
+    private static UUID uuid(JsonNode nodo, String campo) {
+        try {
+<span class="fc" id="L110">            return UUID.fromString(testo(nodo, campo));</span>
+<span class="fc" id="L111">        } catch (IllegalArgumentException e) {</span>
+<span class="fc" id="L112">            throw rifiuto(&quot;campo &quot; + campo);</span>
+        }
+    }
+
+    private static int intero(JsonNode nodo, String campo) {
+<span class="fc" id="L117">        JsonNode valore = nodo.get(campo);</span>
+<span class="pc bpc" id="L118" title="1 of 4 branches missed.">        if (valore == null || !valore.isInt()) {</span>
+<span class="fc" id="L119">            throw rifiuto(&quot;campo &quot; + campo);</span>
+        }
+<span class="fc" id="L121">        return valore.intValue();</span>
+    }
+
+    private static AmqpRejectAndDontRequeueException rifiuto(String cosa) {
+<span class="fc" id="L125">        return new AmqpRejectAndDontRequeueException(&quot;Busta della rendicontazione senza &quot; + cosa + &quot; valido&quot;);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

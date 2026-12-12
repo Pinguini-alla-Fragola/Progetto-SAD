@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>EventiRendicontazione.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.rendicontazioneremota.interno.applicazione</a> &gt; <span class="el_source">EventiRendicontazione.java</span></div><h1>EventiRendicontazione.java</h1><pre class="source lang-java linenums">package it.unina.picus.rendicontazioneremota.interno.applicazione;
+
+import java.time.Clock;
+import java.time.Duration;
+import java.util.UUID;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
+
+import it.unina.picus.aggiornamenti.api.Argomento;
+import it.unina.picus.aggiornamenti.api.Destinatari;
+import it.unina.picus.aggiornamenti.api.SegnalazioniApi;
+import it.unina.picus.comunicazioni.api.NotificheMonitoraggioApi;
+import it.unina.picus.rendicontazioneremota.interno.applicazione.EventoRendicontazione.CambioTrimestre;
+import it.unina.picus.rendicontazioneremota.interno.applicazione.EventoRendicontazione.Ignorato;
+import it.unina.picus.rendicontazioneremota.interno.applicazione.EventoRendicontazione.RegoleCambiate;
+import it.unina.picus.rendicontazioneremota.interno.applicazione.EventoRendicontazione.SchedaCambiata;
+import it.unina.picus.rendicontazioneremota.interno.dominio.MessaggiRicevuti;
+import it.unina.picus.utenze.api.RuoloUtente;
+
+/**
+ * Elabora un evento del servizio in una sola transazione con il segno di messaggio ricevuto: una riconsegna dello
+ * stesso messaggio non produce nulla, un errore lo lascia da elaborare e il broker lo ripresenta. Le schede e le
+ * regole diventano gli stessi segnali che il modulo monitoraggio locale manda dopo un comando
+ * ({@code SegnaliMonitoraggio}); i passaggi del trimestre diventano notifiche del Banco, solo se più recenti
+ * dell'ultimo registrato.
+ */
+@Component
+public class EventiRendicontazione {
+
+<span class="fc" id="L34">    private static final Logger LOG = LoggerFactory.getLogger(EventiRendicontazione.class);</span>
+<span class="fc" id="L35">    private static final Destinatari BANCO = Destinatari.ruolo(RuoloUtente.BANCO);</span>
+    /** Il broker non riconsegna un messaggio dopo così tanto: il segno di ricevuto non serve più. */
+<span class="fc" id="L37">    private static final Duration CONSERVAZIONE = Duration.ofDays(30);</span>
+
+    private final MessaggiRicevuti ricevuti;
+    private final SegnalazioniApi segnalazioni;
+    private final NotificheMonitoraggioApi notifiche;
+    private final Clock clock;
+
+    EventiRendicontazione(MessaggiRicevuti ricevuti, SegnalazioniApi segnalazioni,
+<span class="fc" id="L45">            NotificheMonitoraggioApi notifiche, Clock clock) {</span>
+<span class="fc" id="L46">        this.ricevuti = ricevuti;</span>
+<span class="fc" id="L47">        this.segnalazioni = segnalazioni;</span>
+<span class="fc" id="L48">        this.notifiche = notifiche;</span>
+<span class="fc" id="L49">        this.clock = clock;</span>
+<span class="fc" id="L50">    }</span>
+
+    /**
+     * @param idMessaggio identificativo della busta
+     * @param evento evento letto dalla busta
+     * @return {@code true} se il messaggio era nuovo ed è stato elaborato
+     */
+    @Transactional
+    public boolean elabora(UUID idMessaggio, EventoRendicontazione evento) {
+<span class="fc bfc" id="L59" title="All 2 branches covered.">        if (!ricevuti.primaVolta(idMessaggio, clock.instant())) {</span>
+<span class="fc" id="L60">            LOG.debug(&quot;Messaggio {} della rendicontazione già elaborato&quot;, idMessaggio);</span>
+<span class="fc" id="L61">            return false;</span>
+        }
+<span class="fc bfc" id="L63" title="All 4 branches covered.">        switch (evento) {</span>
+<span class="fc" id="L64">            case SchedaCambiata scheda -&gt; segnalazioni.segnala(Argomento.MONITORAGGIO, scheda.schedaId(),</span>
+<span class="fc" id="L65">                    BANCO.e(Destinatari.account(scheda.autoreId())));</span>
+<span class="fc" id="L66">            case RegoleCambiate regole -&gt; {</span>
+<span class="fc" id="L67">                segnalazioni.segnala(Argomento.IMPOSTAZIONI, null, BANCO);</span>
+<span class="fc" id="L68">                segnalazioni.segnala(Argomento.MONITORAGGIO, null, Destinatari.ruolo(regole.compilatori()));</span>
+<span class="fc" id="L69">            }</span>
+<span class="fc" id="L70">            case CambioTrimestre cambio -&gt; {</span>
+<span class="fc bfc" id="L71" title="All 2 branches covered.">                if (!notifiche.notificaPassaggioTrimestre(cambio.passaggio(), cambio.anno(), cambio.trimestre(),</span>
+<span class="fc" id="L72">                        cambio.progressivo())) {</span>
+<span class="fc" id="L73">                    LOG.info(&quot;Passaggio {} del trimestre {}/{} superato: nessuna notifica&quot;, cambio.progressivo(),</span>
+<span class="fc" id="L74">                            cambio.trimestre(), cambio.anno());</span>
+                }
+            }
+<span class="fc" id="L77">            case Ignorato ignorato -&gt; LOG.info(&quot;Evento {} della rendicontazione ignorato&quot;, ignorato.tipo());</span>
+        }
+<span class="fc" id="L79">        return true;</span>
+    }
+
+    /** Una volta al giorno dimentica i messaggi ricevuti da più di 30 giorni. */
+    @Scheduled(initialDelayString = &quot;PT10M&quot;, fixedDelayString = &quot;P1D&quot;)
+    @Transactional
+    public void dimenticaVecchi() {
+<span class="nc" id="L86">        int cancellati = ricevuti.dimenticaPrimaDi(clock.instant().minus(CONSERVAZIONE));</span>
+<span class="nc bnc" id="L87" title="All 2 branches missed.">        if (cancellati &gt; 0) {</span>
+<span class="nc" id="L88">            LOG.info(&quot;Dimenticati {} messaggi della rendicontazione ricevuti da più di 30 giorni&quot;, cancellati);</span>
+        }
+<span class="nc" id="L90">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

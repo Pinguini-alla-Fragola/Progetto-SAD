@@ -56,71 +56,74 @@ class ArchivioAvvisiOperativiJpa implements ArchivioAvvisi, ArchivioNotifiche, A
     private static final String DA_LEGGERE = &quot;a.lettaIl is null&quot;;
     private static final String APPUNTAMENTO_PERSO = &quot;a.appuntamentoIl is not null&quot;;
 
+    /** Prima chiave dei blocchi consultivi sui passaggi del trimestre; la seconda è anno per dieci più trimestre. */
+    private static final int BLOCCO_TRIMESTRI = 383;
+
     private final EntityManager entityManager;
 
-<span class="fc" id="L61">    ArchivioAvvisiOperativiJpa(EntityManager entityManager) {</span>
-<span class="fc" id="L62">        this.entityManager = entityManager;</span>
-<span class="fc" id="L63">    }</span>
+<span class="fc" id="L64">    ArchivioAvvisiOperativiJpa(EntityManager entityManager) {</span>
+<span class="fc" id="L65">        this.entityManager = entityManager;</span>
+<span class="fc" id="L66">    }</span>
 
     // Avvisi delle pratiche e delle comunicazioni (ArchivioAvvisi)
 
     @Override
     public void registraDisponibilita(RiferimentoPratica pratica, UUID contattoId, UUID destinatarioId,
             Instant istante) {
-<span class="fc" id="L70">        registraAvvisoContatto(TipoAvviso.RICHIESTA_DISPONIBILITA, pratica, contattoId, destinatarioId, istante);</span>
-<span class="fc" id="L71">    }</span>
+<span class="fc" id="L73">        registraAvvisoContatto(TipoAvviso.RICHIESTA_DISPONIBILITA, pratica, contattoId, destinatarioId, istante);</span>
+<span class="fc" id="L74">    }</span>
 
     @Override
     public void registraRitiro(RiferimentoPratica pratica, UUID contattoId, UUID destinatarioId, Instant istante) {
-<span class="fc" id="L75">        registraAvvisoContatto(TipoAvviso.CONTATTO_RITIRATO, pratica, contattoId, destinatarioId, istante);</span>
-<span class="fc" id="L76">    }</span>
+<span class="fc" id="L78">        registraAvvisoContatto(TipoAvviso.CONTATTO_RITIRATO, pratica, contattoId, destinatarioId, istante);</span>
+<span class="fc" id="L79">    }</span>
 
     @Override
     public void registraRispostaTardiva(RiferimentoPratica pratica, UUID contattoId, UUID destinatarioId,
             Instant istante) {
-<span class="fc" id="L81">        registraAvvisoContatto(TipoAvviso.RISPOSTA_TARDIVA, pratica, contattoId, destinatarioId, istante);</span>
-<span class="fc" id="L82">    }</span>
+<span class="fc" id="L84">        registraAvvisoContatto(TipoAvviso.RISPOSTA_TARDIVA, pratica, contattoId, destinatarioId, istante);</span>
+<span class="fc" id="L85">    }</span>
 
     private void registraAvvisoContatto(TipoAvviso tipo, RiferimentoPratica pratica, UUID contattoId,
             UUID destinatarioId, Instant istante) {
-<span class="fc" id="L86">        entityManager.createNativeQuery(&quot;&quot;&quot;</span>
+<span class="fc" id="L89">        entityManager.createNativeQuery(&quot;&quot;&quot;</span>
                 insert into comunicazioni_avvisi_operativi
                     (id, richiesta_id, contatto_id, destinatario_id, tipo, registrato_il, nome_misura, comune_codice)
                 values (:id, :richiesta, :contatto, :destinatario, :tipo, :istante, :misura, :comune)
                 on conflict (contatto_id, tipo) do nothing
-<span class="fc" id="L91">                &quot;&quot;&quot;).setParameter(&quot;id&quot;, UUID.randomUUID()).setParameter(&quot;richiesta&quot;, pratica.richiestaId())</span>
-<span class="fc" id="L92">                .setParameter(&quot;contatto&quot;, contattoId).setParameter(&quot;destinatario&quot;, destinatarioId)</span>
-<span class="fc" id="L93">                .setParameter(&quot;tipo&quot;, tipo.name()).setParameter(&quot;istante&quot;, istante)</span>
-<span class="fc" id="L94">                .setParameter(&quot;misura&quot;, pratica.nomeMisura()).setParameter(&quot;comune&quot;, pratica.comuneCodice())</span>
-<span class="fc" id="L95">                .executeUpdate();</span>
-<span class="fc" id="L96">    }</span>
+<span class="fc" id="L94">                &quot;&quot;&quot;).setParameter(&quot;id&quot;, UUID.randomUUID()).setParameter(&quot;richiesta&quot;, pratica.richiestaId())</span>
+<span class="fc" id="L95">                .setParameter(&quot;contatto&quot;, contattoId).setParameter(&quot;destinatario&quot;, destinatarioId)</span>
+<span class="fc" id="L96">                .setParameter(&quot;tipo&quot;, tipo.name()).setParameter(&quot;istante&quot;, istante)</span>
+<span class="fc" id="L97">                .setParameter(&quot;misura&quot;, pratica.nomeMisura()).setParameter(&quot;comune&quot;, pratica.comuneCodice())</span>
+<span class="fc" id="L98">                .executeUpdate();</span>
+<span class="fc" id="L99">    }</span>
 
     /** Con i riferimenti che l'elenco degli annullamenti mostra e filtra (V68). */
     @Override
     public void registraAnnullamento(RichiestaAnnullata richiesta, UUID destinatarioId, Instant istante) {
-<span class="fc" id="L101">        entityManager.createNativeQuery(&quot;&quot;&quot;</span>
+<span class="fc" id="L104">        entityManager.createNativeQuery(&quot;&quot;&quot;</span>
                 insert into comunicazioni_avvisi_operativi
                     (id, richiesta_id, destinatario_id, tipo, registrato_il, nome_misura, comune_codice,
                      tipo_destinatario, inviata_il, titolare_id, appuntamento_il)
                 values (:id, :richiesta, :destinatario, :tipo, :istante, :misura, :comune,
                         :tipoDestinatario, :inviata, :titolare, :appuntamento)
                 on conflict do nothing
-<span class="fc" id="L108">                &quot;&quot;&quot;).setParameter(&quot;id&quot;, UUID.randomUUID()).setParameter(&quot;richiesta&quot;, richiesta.richiestaId())</span>
-<span class="fc" id="L109">                .setParameter(&quot;destinatario&quot;, destinatarioId).setParameter(&quot;tipo&quot;, TipoAvviso.RICHIESTA_ANNULLATA.name())</span>
-<span class="fc" id="L110">                .setParameter(&quot;istante&quot;, istante).setParameter(&quot;misura&quot;, richiesta.nomeMisura())</span>
-<span class="fc" id="L111">                .setParameter(&quot;comune&quot;, richiesta.comuneCodice())</span>
-<span class="pc bpc" id="L112" title="1 of 2 branches missed.">                .setParameter(&quot;tipoDestinatario&quot;, richiesta.destinatario() == null ? null : richiesta.destinatario().name())</span>
-<span class="fc" id="L113">                .setParameter(&quot;inviata&quot;, richiesta.inviataIl()).setParameter(&quot;titolare&quot;, richiesta.titolareId())</span>
-<span class="fc" id="L114">                .setParameter(&quot;appuntamento&quot;, richiesta.appuntamentoIl()).executeUpdate();</span>
-<span class="fc" id="L115">    }</span>
+<span class="fc" id="L111">                &quot;&quot;&quot;).setParameter(&quot;id&quot;, UUID.randomUUID()).setParameter(&quot;richiesta&quot;, richiesta.richiestaId())</span>
+<span class="fc" id="L112">                .setParameter(&quot;destinatario&quot;, destinatarioId).setParameter(&quot;tipo&quot;, TipoAvviso.RICHIESTA_ANNULLATA.name())</span>
+<span class="fc" id="L113">                .setParameter(&quot;istante&quot;, istante).setParameter(&quot;misura&quot;, richiesta.nomeMisura())</span>
+<span class="fc" id="L114">                .setParameter(&quot;comune&quot;, richiesta.comuneCodice())</span>
+<span class="pc bpc" id="L115" title="1 of 2 branches missed.">                .setParameter(&quot;tipoDestinatario&quot;, richiesta.destinatario() == null ? null : richiesta.destinatario().name())</span>
+<span class="fc" id="L116">                .setParameter(&quot;inviata&quot;, richiesta.inviataIl()).setParameter(&quot;titolare&quot;, richiesta.titolareId())</span>
+<span class="fc" id="L117">                .setParameter(&quot;appuntamento&quot;, richiesta.appuntamentoIl()).executeUpdate();</span>
+<span class="fc" id="L118">    }</span>
 
     @Override
     public void registraEsito(TipoAvviso tipo, RiferimentoPratica pratica, Collection&lt;UUID&gt; destinatari,
             Instant istante) {
-<span class="fc bfc" id="L120" title="All 2 branches covered.">        for (UUID destinatarioId : destinatari) {</span>
-<span class="fc" id="L121">            registraSullaPratica(tipo, pratica, destinatarioId, istante);</span>
-<span class="fc" id="L122">        }</span>
-<span class="fc" id="L123">    }</span>
+<span class="fc bfc" id="L123" title="All 2 branches covered.">        for (UUID destinatarioId : destinatari) {</span>
+<span class="fc" id="L124">            registraSullaPratica(tipo, pratica, destinatarioId, istante);</span>
+<span class="fc" id="L125">        }</span>
+<span class="fc" id="L126">    }</span>
 
     /**
      * Senza un bersaglio esplicito il conflitto vale per ogni indice unico: rifiuto, accordo e annullamento. Proposte,
@@ -128,124 +131,155 @@ class ArchivioAvvisiOperativiJpa implements ArchivioAvvisi, ArchivioNotifiche, A
      */
     private void registraSullaPratica(TipoAvviso tipo, RiferimentoPratica pratica, UUID destinatarioId,
             Instant istante) {
-<span class="fc" id="L131">        entityManager.createNativeQuery(&quot;&quot;&quot;</span>
+<span class="fc" id="L134">        entityManager.createNativeQuery(&quot;&quot;&quot;</span>
                 insert into comunicazioni_avvisi_operativi
                     (id, richiesta_id, destinatario_id, tipo, registrato_il, nome_misura, comune_codice,
                      appuntamento_il)
                 values (:id, :richiesta, :destinatario, :tipo, :istante, :misura, :comune, :appuntamento)
                 on conflict do nothing
-<span class="fc" id="L137">                &quot;&quot;&quot;).setParameter(&quot;id&quot;, UUID.randomUUID()).setParameter(&quot;richiesta&quot;, pratica.richiestaId())</span>
-<span class="fc" id="L138">                .setParameter(&quot;destinatario&quot;, destinatarioId).setParameter(&quot;tipo&quot;, tipo.name())</span>
-<span class="fc" id="L139">                .setParameter(&quot;istante&quot;, istante).setParameter(&quot;misura&quot;, pratica.nomeMisura())</span>
-<span class="fc" id="L140">                .setParameter(&quot;comune&quot;, pratica.comuneCodice())</span>
-<span class="fc" id="L141">                .setParameter(&quot;appuntamento&quot;, pratica.appuntamentoIl()).executeUpdate();</span>
-<span class="fc" id="L142">    }</span>
+<span class="fc" id="L140">                &quot;&quot;&quot;).setParameter(&quot;id&quot;, UUID.randomUUID()).setParameter(&quot;richiesta&quot;, pratica.richiestaId())</span>
+<span class="fc" id="L141">                .setParameter(&quot;destinatario&quot;, destinatarioId).setParameter(&quot;tipo&quot;, tipo.name())</span>
+<span class="fc" id="L142">                .setParameter(&quot;istante&quot;, istante).setParameter(&quot;misura&quot;, pratica.nomeMisura())</span>
+<span class="fc" id="L143">                .setParameter(&quot;comune&quot;, pratica.comuneCodice())</span>
+<span class="fc" id="L144">                .setParameter(&quot;appuntamento&quot;, pratica.appuntamentoIl()).executeUpdate();</span>
+<span class="fc" id="L145">    }</span>
 
     @Override
     public void registraSchedeComplete(int anno, int trimestre, Collection&lt;UUID&gt; destinatari, Instant istante) {
-<span class="fc bfc" id="L146" title="All 2 branches covered.">        for (UUID destinatarioId : destinatari) {</span>
-<span class="fc" id="L147">            entityManager.createNativeQuery(&quot;&quot;&quot;</span>
+<span class="fc bfc" id="L149" title="All 2 branches covered.">        for (UUID destinatarioId : destinatari) {</span>
+<span class="fc" id="L150">            entityManager.createNativeQuery(&quot;&quot;&quot;</span>
                     insert into comunicazioni_avvisi_operativi
                         (id, destinatario_id, tipo, registrato_il, anno, trimestre)
                     values (:id, :destinatario, 'SCHEDE_TRIMESTRE_COMPLETE', :istante, :anno, :trimestre)
                     on conflict do nothing
-<span class="fc" id="L152">                    &quot;&quot;&quot;).setParameter(&quot;id&quot;, UUID.randomUUID()).setParameter(&quot;destinatario&quot;, destinatarioId)</span>
-<span class="fc" id="L153">                    .setParameter(&quot;istante&quot;, istante).setParameter(&quot;anno&quot;, anno)</span>
-<span class="fc" id="L154">                    .setParameter(&quot;trimestre&quot;, trimestre).executeUpdate();</span>
-<span class="fc" id="L155">        }</span>
-<span class="fc" id="L156">    }</span>
+<span class="fc" id="L155">                    &quot;&quot;&quot;).setParameter(&quot;id&quot;, UUID.randomUUID()).setParameter(&quot;destinatario&quot;, destinatarioId)</span>
+<span class="fc" id="L156">                    .setParameter(&quot;istante&quot;, istante).setParameter(&quot;anno&quot;, anno)</span>
+<span class="fc" id="L157">                    .setParameter(&quot;trimestre&quot;, trimestre).executeUpdate();</span>
+<span class="fc" id="L158">        }</span>
+<span class="fc" id="L159">    }</span>
+
+    /**
+     * Il blocco consultivo vale fino alla fine della transazione ed è per trimestre: passaggi di trimestri diversi non
+     * si attendono. Un trimestre senza passaggi registrati vale progressivo zero.
+     */
+    @Override
+    public boolean registraPassaggioTrimestre(TipoAvviso tipo, int anno, int trimestre, int progressivo,
+            Collection&lt;UUID&gt; destinatari, Instant istante) {
+<span class="fc" id="L168">        entityManager.createNativeQuery(&quot;select cast(pg_advisory_xact_lock(:classe, :chiave) as text)&quot;)</span>
+<span class="fc" id="L169">                .setParameter(&quot;classe&quot;, BLOCCO_TRIMESTRI).setParameter(&quot;chiave&quot;, anno * 10 + trimestre)</span>
+<span class="fc" id="L170">                .getSingleResult();</span>
+<span class="fc" id="L171">        Number ultimo = (Number) entityManager.createNativeQuery(&quot;&quot;&quot;</span>
+                select coalesce(max(progressivo), 0) from comunicazioni_avvisi_operativi
+                 where anno = :anno and trimestre = :trimestre
+                   and tipo in ('SCHEDE_TRIMESTRE_COMPLETE', 'SCHEDE_TRIMESTRE_RIAPERTO')
+<span class="fc" id="L175">                &quot;&quot;&quot;).setParameter(&quot;anno&quot;, anno).setParameter(&quot;trimestre&quot;, trimestre).getSingleResult();</span>
+<span class="fc bfc" id="L176" title="All 2 branches covered.">        if (progressivo &lt;= ultimo.intValue()) {</span>
+<span class="fc" id="L177">            return false;</span>
+        }
+<span class="fc bfc" id="L179" title="All 2 branches covered.">        for (UUID destinatarioId : destinatari) {</span>
+<span class="fc" id="L180">            entityManager.createNativeQuery(&quot;&quot;&quot;</span>
+                    insert into comunicazioni_avvisi_operativi
+                        (id, destinatario_id, tipo, registrato_il, anno, trimestre, progressivo)
+                    values (:id, :destinatario, :tipo, :istante, :anno, :trimestre, :progressivo)
+                    on conflict do nothing
+<span class="fc" id="L185">                    &quot;&quot;&quot;).setParameter(&quot;id&quot;, UUID.randomUUID()).setParameter(&quot;destinatario&quot;, destinatarioId)</span>
+<span class="fc" id="L186">                    .setParameter(&quot;tipo&quot;, tipo.name()).setParameter(&quot;istante&quot;, istante).setParameter(&quot;anno&quot;, anno)</span>
+<span class="fc" id="L187">                    .setParameter(&quot;trimestre&quot;, trimestre).setParameter(&quot;progressivo&quot;, progressivo).executeUpdate();</span>
+<span class="fc" id="L188">        }</span>
+<span class="fc" id="L189">        return true;</span>
+    }
 
     /** I destinatari arrivano dal chiamante: questa classe non legge la tabella dei destinatari. */
     @Override
     public void registraComunicazione(UUID comunicazioneId, Set&lt;UUID&gt; destinatari, TipoAvviso tipo,
             Instant istante) {
-<span class="pc bpc" id="L162" title="1 of 2 branches missed.">        if (destinatari.isEmpty()) {</span>
-<span class="nc" id="L163">            return;</span>
+<span class="pc bpc" id="L196" title="1 of 2 branches missed.">        if (destinatari.isEmpty()) {</span>
+<span class="nc" id="L197">            return;</span>
         }
-<span class="fc" id="L165">        entityManager.createNativeQuery(&quot;&quot;&quot;</span>
+<span class="fc" id="L199">        entityManager.createNativeQuery(&quot;&quot;&quot;</span>
                 insert into comunicazioni_avvisi_operativi
                     (id, destinatario_id, tipo, registrato_il, comunicazione_id)
                 select gen_random_uuid(), destinatario, :tipo, :istante, :comunicazione
                   from unnest(:destinatari) destinatario
                 on conflict do nothing
-<span class="fc" id="L171">                &quot;&quot;&quot;).setParameter(&quot;tipo&quot;, tipo.name()).setParameter(&quot;istante&quot;, istante)</span>
-<span class="fc" id="L172">                .setParameter(&quot;comunicazione&quot;, comunicazioneId).setParameter(&quot;destinatari&quot;, comeArray(destinatari))</span>
-<span class="fc" id="L173">                .executeUpdate();</span>
-<span class="fc" id="L174">    }</span>
+<span class="fc" id="L205">                &quot;&quot;&quot;).setParameter(&quot;tipo&quot;, tipo.name()).setParameter(&quot;istante&quot;, istante)</span>
+<span class="fc" id="L206">                .setParameter(&quot;comunicazione&quot;, comunicazioneId).setParameter(&quot;destinatari&quot;, comeArray(destinatari))</span>
+<span class="fc" id="L207">                .executeUpdate();</span>
+<span class="fc" id="L208">    }</span>
 
     /** Un solo parametro di tipo array, qualunque sia il numero di destinatari. */
     private static UUID[] comeArray(Set&lt;UUID&gt; destinatari) {
-<span class="fc" id="L178">        return destinatari.toArray(UUID[]::new);</span>
+<span class="fc" id="L212">        return destinatari.toArray(UUID[]::new);</span>
     }
 
     /** L'indice unico su comunicazione e destinatario tiene una sola notifica a testa, anche dopo più promemoria. */
     @Override
     public int sollecitaComunicazione(UUID comunicazioneId, Set&lt;UUID&gt; destinatari, TipoAvviso tipo, Instant istante) {
-<span class="pc bpc" id="L184" title="1 of 2 branches missed.">        if (destinatari.isEmpty()) {</span>
-<span class="nc" id="L185">            return 0;</span>
+<span class="pc bpc" id="L218" title="1 of 2 branches missed.">        if (destinatari.isEmpty()) {</span>
+<span class="nc" id="L219">            return 0;</span>
         }
-<span class="fc" id="L187">        return entityManager.createNativeQuery(&quot;&quot;&quot;</span>
+<span class="fc" id="L221">        return entityManager.createNativeQuery(&quot;&quot;&quot;</span>
                 insert into comunicazioni_avvisi_operativi
                     (id, destinatario_id, tipo, registrato_il, comunicazione_id)
                 select gen_random_uuid(), destinatario, :tipo, :istante, :comunicazione
                   from unnest(:destinatari) destinatario
                 on conflict (comunicazione_id, destinatario_id) where comunicazione_id is not null
                 do update set letta_il = null, registrato_il = excluded.registrato_il, da_inviare = true
-<span class="fc" id="L194">                &quot;&quot;&quot;).setParameter(&quot;tipo&quot;, tipo.name()).setParameter(&quot;istante&quot;, istante)</span>
-<span class="fc" id="L195">                .setParameter(&quot;comunicazione&quot;, comunicazioneId).setParameter(&quot;destinatari&quot;, comeArray(destinatari))</span>
-<span class="fc" id="L196">                .executeUpdate();</span>
+<span class="fc" id="L228">                &quot;&quot;&quot;).setParameter(&quot;tipo&quot;, tipo.name()).setParameter(&quot;istante&quot;, istante)</span>
+<span class="fc" id="L229">                .setParameter(&quot;comunicazione&quot;, comunicazioneId).setParameter(&quot;destinatari&quot;, comeArray(destinatari))</span>
+<span class="fc" id="L230">                .executeUpdate();</span>
     }
 
     @Override
     public Set&lt;UUID&gt; sollecitatiDal(UUID comunicazioneId, Set&lt;UUID&gt; destinatari, Instant dal) {
-<span class="pc bpc" id="L201" title="1 of 2 branches missed.">        if (destinatari.isEmpty()) {</span>
-<span class="nc" id="L202">            return Set.of();</span>
+<span class="pc bpc" id="L235" title="1 of 2 branches missed.">        if (destinatari.isEmpty()) {</span>
+<span class="nc" id="L236">            return Set.of();</span>
         }
-<span class="fc" id="L204">        List&lt;UUID&gt; sollecitati = entityManager.createQuery(&quot;&quot;&quot;</span>
+<span class="fc" id="L238">        List&lt;UUID&gt; sollecitati = entityManager.createQuery(&quot;&quot;&quot;</span>
                 select a.destinatarioId from AvvisoOperativoJpa a, ComunicazioneJpa c
                  where c.id = :comunicazione and a.comunicazioneId = c.id and a.destinatarioId in :destinatari
                    and a.registratoIl &gt;= :dal and a.registratoIl &gt; c.inviataIl
-<span class="fc" id="L208">                &quot;&quot;&quot;, UUID.class).setParameter(&quot;comunicazione&quot;, comunicazioneId)</span>
-<span class="fc" id="L209">                .setParameter(&quot;destinatari&quot;, destinatari).setParameter(&quot;dal&quot;, dal).getResultList();</span>
-<span class="fc" id="L210">        return Set.copyOf(sollecitati);</span>
+<span class="fc" id="L242">                &quot;&quot;&quot;, UUID.class).setParameter(&quot;comunicazione&quot;, comunicazioneId)</span>
+<span class="fc" id="L243">                .setParameter(&quot;destinatari&quot;, destinatari).setParameter(&quot;dal&quot;, dal).getResultList();</span>
+<span class="fc" id="L244">        return Set.copyOf(sollecitati);</span>
     }
 
     @Override
     public void segnaLettaComunicazione(UUID comunicazioneId, UUID destinatarioId, Instant istante) {
-<span class="fc" id="L215">        entityManager.createQuery(&quot;&quot;&quot;</span>
+<span class="fc" id="L249">        entityManager.createQuery(&quot;&quot;&quot;</span>
                 update AvvisoOperativoJpa a set a.lettaIl = :istante
                  where a.comunicazioneId = :comunicazione and a.destinatarioId = :destinatario and a.lettaIl is null
-<span class="fc" id="L218">                &quot;&quot;&quot;).setParameter(&quot;istante&quot;, istante).setParameter(&quot;comunicazione&quot;, comunicazioneId)</span>
-<span class="fc" id="L219">                .setParameter(&quot;destinatario&quot;, destinatarioId).executeUpdate();</span>
-<span class="fc" id="L220">    }</span>
+<span class="fc" id="L252">                &quot;&quot;&quot;).setParameter(&quot;istante&quot;, istante).setParameter(&quot;comunicazione&quot;, comunicazioneId)</span>
+<span class="fc" id="L253">                .setParameter(&quot;destinatario&quot;, destinatarioId).executeUpdate();</span>
+<span class="fc" id="L254">    }</span>
 
     /** Legge i più recenti dall'indice per destinatario e istante, poi li rimette in ordine di registrazione. */
     @Override
     public List&lt;AvvisoOperativo&gt; elencoPer(UUID destinatarioId) {
-<span class="fc" id="L225">        List&lt;AvvisoOperativo&gt; recenti = new ArrayList&lt;&gt;(entityManager.createQuery(&quot;&quot;&quot;</span>
+<span class="fc" id="L259">        List&lt;AvvisoOperativo&gt; recenti = new ArrayList&lt;&gt;(entityManager.createQuery(&quot;&quot;&quot;</span>
                 select a from AvvisoOperativoJpa a where a.destinatarioId = :account and a.tipo in :tipi
                 order by a.registratoIl desc, a.id desc
-<span class="fc" id="L228">                &quot;&quot;&quot;, AvvisoOperativoJpa.class).setParameter(&quot;account&quot;, destinatarioId)</span>
-<span class="fc" id="L229">                .setParameter(&quot;tipi&quot;, TIPI_ELENCO)</span>
-<span class="fc" id="L230">                .setMaxResults(MASSIMO_ELENCO)</span>
-<span class="fc" id="L231">                .getResultList().stream().map(AvvisoOperativoJpa::aDto).toList());</span>
-<span class="fc" id="L232">        Collections.reverse(recenti);</span>
-<span class="fc" id="L233">        return List.copyOf(recenti);</span>
+<span class="fc" id="L262">                &quot;&quot;&quot;, AvvisoOperativoJpa.class).setParameter(&quot;account&quot;, destinatarioId)</span>
+<span class="fc" id="L263">                .setParameter(&quot;tipi&quot;, TIPI_ELENCO)</span>
+<span class="fc" id="L264">                .setMaxResults(MASSIMO_ELENCO)</span>
+<span class="fc" id="L265">                .getResultList().stream().map(AvvisoOperativoJpa::aDto).toList());</span>
+<span class="fc" id="L266">        Collections.reverse(recenti);</span>
+<span class="fc" id="L267">        return List.copyOf(recenti);</span>
     }
 
     @Override
     public List&lt;AvvisoOperativo&gt; richiesteDisponibilita(UUID destinatarioId, Collection&lt;UUID&gt; contattoIds) {
-<span class="pc bpc" id="L238" title="1 of 2 branches missed.">        if (contattoIds.isEmpty()) {</span>
-<span class="nc" id="L239">            return List.of();</span>
+<span class="pc bpc" id="L272" title="1 of 2 branches missed.">        if (contattoIds.isEmpty()) {</span>
+<span class="nc" id="L273">            return List.of();</span>
         }
-<span class="fc" id="L241">        return entityManager.createQuery(&quot;&quot;&quot;</span>
+<span class="fc" id="L275">        return entityManager.createQuery(&quot;&quot;&quot;</span>
                 select a from AvvisoOperativoJpa a
                  where a.destinatarioId = :account and a.tipo = :tipo and a.contattoId in :contatti
                  order by a.registratoIl, a.id
-<span class="fc" id="L245">                &quot;&quot;&quot;, AvvisoOperativoJpa.class).setParameter(&quot;account&quot;, destinatarioId)</span>
-<span class="fc" id="L246">                .setParameter(&quot;tipo&quot;, TipoAvviso.RICHIESTA_DISPONIBILITA.name())</span>
-<span class="fc" id="L247">                .setParameter(&quot;contatti&quot;, Set.copyOf(contattoIds))</span>
-<span class="fc" id="L248">                .getResultList().stream().map(AvvisoOperativoJpa::aDto).toList();</span>
+<span class="fc" id="L279">                &quot;&quot;&quot;, AvvisoOperativoJpa.class).setParameter(&quot;account&quot;, destinatarioId)</span>
+<span class="fc" id="L280">                .setParameter(&quot;tipo&quot;, TipoAvviso.RICHIESTA_DISPONIBILITA.name())</span>
+<span class="fc" id="L281">                .setParameter(&quot;contatti&quot;, Set.copyOf(contattoIds))</span>
+<span class="fc" id="L282">                .getResultList().stream().map(AvvisoOperativoJpa::aDto).toList();</span>
     }
 
     // Centro notifiche (ArchivioNotifiche)
@@ -253,81 +287,81 @@ class ArchivioAvvisiOperativiJpa implements ArchivioAvvisi, ArchivioNotifiche, A
     @Override
     @Transactional(readOnly = true)
     public List&lt;Notifica&gt; elenco(UUID destinatarioId, FiltroNotifiche filtro, Paginazione pagina) {
-<span class="fc" id="L256">        String query = QueryHql.componi(&quot;select a from AvvisoOperativoJpa a&quot;, DEL_DESTINATARIO,</span>
-<span class="pc bpc" id="L257" title="1 of 2 branches missed.">                filtro.soloNonLette() ? NON_LETTE : &quot;&quot;, &quot; order by a.registratoIl desc, a.id desc&quot;);</span>
-<span class="fc" id="L258">        return entityManager.createQuery(query, AvvisoOperativoJpa.class)</span>
-<span class="fc" id="L259">                .setParameter(&quot;destinatario&quot;, destinatarioId).setParameter(&quot;tipi&quot;, nomi(filtro))</span>
-<span class="fc" id="L260">                .setFirstResult(pagina.primo()).setMaxResults(pagina.dimensione())</span>
-<span class="fc" id="L261">                .getResultList().stream().map(AvvisoOperativoJpa::aNotifica).toList();</span>
+<span class="fc" id="L290">        String query = QueryHql.componi(&quot;select a from AvvisoOperativoJpa a&quot;, DEL_DESTINATARIO,</span>
+<span class="pc bpc" id="L291" title="1 of 2 branches missed.">                filtro.soloNonLette() ? NON_LETTE : &quot;&quot;, &quot; order by a.registratoIl desc, a.id desc&quot;);</span>
+<span class="fc" id="L292">        return entityManager.createQuery(query, AvvisoOperativoJpa.class)</span>
+<span class="fc" id="L293">                .setParameter(&quot;destinatario&quot;, destinatarioId).setParameter(&quot;tipi&quot;, nomi(filtro))</span>
+<span class="fc" id="L294">                .setFirstResult(pagina.primo()).setMaxResults(pagina.dimensione())</span>
+<span class="fc" id="L295">                .getResultList().stream().map(AvvisoOperativoJpa::aNotifica).toList();</span>
     }
 
     @Override
     @Transactional(readOnly = true)
     public long conta(UUID destinatarioId, FiltroNotifiche filtro) {
-<span class="fc" id="L267">        String query = QueryHql.componi(&quot;select count(a) from AvvisoOperativoJpa a&quot;, DEL_DESTINATARIO,</span>
-<span class="pc bpc" id="L268" title="1 of 2 branches missed.">                filtro.soloNonLette() ? NON_LETTE : &quot;&quot;);</span>
-<span class="fc" id="L269">        return entityManager.createQuery(query, Long.class)</span>
-<span class="fc" id="L270">                .setParameter(&quot;destinatario&quot;, destinatarioId).setParameter(&quot;tipi&quot;, nomi(filtro))</span>
-<span class="fc" id="L271">                .getSingleResult();</span>
+<span class="fc" id="L301">        String query = QueryHql.componi(&quot;select count(a) from AvvisoOperativoJpa a&quot;, DEL_DESTINATARIO,</span>
+<span class="pc bpc" id="L302" title="1 of 2 branches missed.">                filtro.soloNonLette() ? NON_LETTE : &quot;&quot;);</span>
+<span class="fc" id="L303">        return entityManager.createQuery(query, Long.class)</span>
+<span class="fc" id="L304">                .setParameter(&quot;destinatario&quot;, destinatarioId).setParameter(&quot;tipi&quot;, nomi(filtro))</span>
+<span class="fc" id="L305">                .getSingleResult();</span>
     }
 
     @Override
     @Transactional
     public boolean segnaLetta(UUID destinatarioId, UUID notificaId, Instant istante) {
-<span class="fc" id="L277">        return entityManager.createQuery(&quot;&quot;&quot;</span>
+<span class="fc" id="L311">        return entityManager.createQuery(&quot;&quot;&quot;</span>
                 update AvvisoOperativoJpa a set a.lettaIl = coalesce(a.lettaIl, :istante)
                  where a.id = :notifica and a.destinatarioId = :destinatario and a.tipo in :tipi
-<span class="fc" id="L280">                &quot;&quot;&quot;).setParameter(&quot;istante&quot;, istante).setParameter(&quot;notifica&quot;, notificaId)</span>
-<span class="fc" id="L281">                .setParameter(&quot;destinatario&quot;, destinatarioId).setParameter(&quot;tipi&quot;, nomi(FiltroNotifiche.TUTTE))</span>
-<span class="pc bpc" id="L282" title="1 of 2 branches missed.">                .executeUpdate() == 1;</span>
+<span class="fc" id="L314">                &quot;&quot;&quot;).setParameter(&quot;istante&quot;, istante).setParameter(&quot;notifica&quot;, notificaId)</span>
+<span class="fc" id="L315">                .setParameter(&quot;destinatario&quot;, destinatarioId).setParameter(&quot;tipi&quot;, nomi(FiltroNotifiche.TUTTE))</span>
+<span class="pc bpc" id="L316" title="1 of 2 branches missed.">                .executeUpdate() == 1;</span>
     }
 
     @Override
     @Transactional
     public int segnaTutteLette(UUID destinatarioId, FiltroNotifiche filtro, Instant fino, Instant istante) {
-<span class="fc" id="L288">        return entityManager.createQuery(&quot;&quot;&quot;</span>
+<span class="fc" id="L322">        return entityManager.createQuery(&quot;&quot;&quot;</span>
                 update AvvisoOperativoJpa a set a.lettaIl = :istante
                  where a.destinatarioId = :destinatario and a.tipo in :tipi and a.lettaIl is null
                    and a.registratoIl &lt;= :fino
-<span class="fc" id="L292">                &quot;&quot;&quot;).setParameter(&quot;istante&quot;, istante).setParameter(&quot;destinatario&quot;, destinatarioId)</span>
-<span class="fc" id="L293">                .setParameter(&quot;tipi&quot;, nomi(filtro)).setParameter(&quot;fino&quot;, fino)</span>
-<span class="fc" id="L294">                .executeUpdate();</span>
+<span class="fc" id="L326">                &quot;&quot;&quot;).setParameter(&quot;istante&quot;, istante).setParameter(&quot;destinatario&quot;, destinatarioId)</span>
+<span class="fc" id="L327">                .setParameter(&quot;tipi&quot;, nomi(filtro)).setParameter(&quot;fino&quot;, fino)</span>
+<span class="fc" id="L328">                .executeUpdate();</span>
     }
 
     private static List&lt;String&gt; nomi(FiltroNotifiche filtro) {
-<span class="fc" id="L298">        return filtro.tipi().stream().map(TipoAvviso::name).toList();</span>
+<span class="fc" id="L332">        return filtro.tipi().stream().map(TipoAvviso::name).toList();</span>
     }
 
     // Avvisi di annullamento (ArchivioAnnullamenti)
 
     @Override
     public ConteggiAnnullamenti conta(UUID destinatarioId, List&lt;ParolaCercata&gt; parole) {
-<span class="fc" id="L305">        Condizioni condizioni = new Condizioni(destinatarioId, parole);</span>
-<span class="fc" id="L306">        Object[] riga = condizioni.parametri(entityManager.createQuery(QueryHql.componi(</span>
+<span class="fc" id="L339">        Condizioni condizioni = new Condizioni(destinatarioId, parole);</span>
+<span class="fc" id="L340">        Object[] riga = condizioni.parametri(entityManager.createQuery(QueryHql.componi(</span>
                 &quot;select count(a), coalesce(sum(case when &quot;, DA_LEGGERE, &quot; then 1 else 0 end), 0),&quot;,
                 &quot; coalesce(sum(case when &quot;, APPUNTAMENTO_PERSO, &quot; then 1 else 0 end), 0)&quot;,
-<span class="fc" id="L309">                &quot; from AvvisoOperativoJpa a where &quot;, condizioni.clausola()), Object[].class)).getSingleResult();</span>
-<span class="fc" id="L310">        return new ConteggiAnnullamenti(numero(riga[0]), numero(riga[1]), numero(riga[2]));</span>
+<span class="fc" id="L343">                &quot; from AvvisoOperativoJpa a where &quot;, condizioni.clausola()), Object[].class)).getSingleResult();</span>
+<span class="fc" id="L344">        return new ConteggiAnnullamenti(numero(riga[0]), numero(riga[1]), numero(riga[2]));</span>
     }
 
     @Override
     public List&lt;AvvisoAnnullamento&gt; pagina(UUID destinatarioId, List&lt;ParolaCercata&gt; parole, FiltroAnnullamenti filtro,
             Paginazione pagina) {
-<span class="fc" id="L316">        Condizioni condizioni = new Condizioni(destinatarioId, parole);</span>
-<span class="fc bfc" id="L317" title="All 4 branches covered.">        String voce = filtro == null ? &quot;&quot; : &quot; and &quot; + switch (filtro) {</span>
-<span class="fc" id="L318">            case DA_LEGGERE -&gt; DA_LEGGERE;</span>
-<span class="fc" id="L319">            case APPUNTAMENTO_PERSO -&gt; APPUNTAMENTO_PERSO;</span>
+<span class="fc" id="L350">        Condizioni condizioni = new Condizioni(destinatarioId, parole);</span>
+<span class="fc bfc" id="L351" title="All 4 branches covered.">        String voce = filtro == null ? &quot;&quot; : &quot; and &quot; + switch (filtro) {</span>
+<span class="fc" id="L352">            case DA_LEGGERE -&gt; DA_LEGGERE;</span>
+<span class="fc" id="L353">            case APPUNTAMENTO_PERSO -&gt; APPUNTAMENTO_PERSO;</span>
         };
-<span class="fc" id="L321">        return condizioni.parametri(entityManager.createQuery(QueryHql.componi(</span>
-<span class="fc" id="L322">                        &quot;select a from AvvisoOperativoJpa a where &quot;, condizioni.clausola(), voce,</span>
+<span class="fc" id="L355">        return condizioni.parametri(entityManager.createQuery(QueryHql.componi(</span>
+<span class="fc" id="L356">                        &quot;select a from AvvisoOperativoJpa a where &quot;, condizioni.clausola(), voce,</span>
                         &quot; order by a.registratoIl desc, a.id desc&quot;), AvvisoOperativoJpa.class))
-<span class="fc" id="L324">                .setFirstResult(pagina.primo())</span>
-<span class="fc" id="L325">                .setMaxResults(pagina.dimensione())</span>
-<span class="fc" id="L326">                .getResultList().stream().map(AvvisoOperativoJpa::aAnnullamento).toList();</span>
+<span class="fc" id="L358">                .setFirstResult(pagina.primo())</span>
+<span class="fc" id="L359">                .setMaxResults(pagina.dimensione())</span>
+<span class="fc" id="L360">                .getResultList().stream().map(AvvisoOperativoJpa::aAnnullamento).toList();</span>
     }
 
     private static long numero(Object valore) {
-<span class="fc" id="L330">        return ((Number) valore).longValue();</span>
+<span class="fc" id="L364">        return ((Number) valore).longValue();</span>
     }
 
     /**
@@ -336,40 +370,40 @@ class ArchivioAvvisiOperativiJpa implements ArchivioAvvisi, ArchivioNotifiche, A
      * valori arrivano a parte.
      */
     private static final class Condizioni {
-<span class="fc" id="L339">        private final StringBuilder clausola = new StringBuilder(&quot;a.destinatarioId = :destinatario and a.tipo = :tipo&quot;);</span>
-<span class="fc" id="L340">        private final Map&lt;String, Object&gt; valori = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L373">        private final StringBuilder clausola = new StringBuilder(&quot;a.destinatarioId = :destinatario and a.tipo = :tipo&quot;);</span>
+<span class="fc" id="L374">        private final Map&lt;String, Object&gt; valori = new HashMap&lt;&gt;();</span>
 
-<span class="fc" id="L342">        Condizioni(UUID destinatarioId, List&lt;ParolaCercata&gt; parole) {</span>
-<span class="fc" id="L343">            valori.put(&quot;destinatario&quot;, destinatarioId);</span>
-<span class="fc" id="L344">            valori.put(&quot;tipo&quot;, TipoAvviso.RICHIESTA_ANNULLATA.name());</span>
-<span class="fc bfc" id="L345" title="All 2 branches covered.">            for (int indice = 0; indice &lt; parole.size(); indice++) {</span>
-<span class="fc" id="L346">                ParolaCercata parola = parole.get(indice);</span>
-<span class="fc" id="L347">                List&lt;String&gt; alternative = new ArrayList&lt;&gt;();</span>
-<span class="fc" id="L348">                alternative.add(RicercaTestuale.contiene(&quot;a.nomeMisura&quot;, &quot;misura&quot; + indice));</span>
-<span class="fc" id="L349">                valori.put(&quot;misura&quot; + indice, RicercaTestuale.modello(parola.parola()));</span>
-<span class="fc" id="L350">                aggiungi(alternative, &quot;a.comuneCodice in :comuni&quot; + indice, &quot;comuni&quot; + indice, parola.comuni());</span>
-<span class="fc" id="L351">                aggiungi(alternative, &quot;a.titolareId in :opt&quot; + indice, &quot;opt&quot; + indice, parola.opt());</span>
-<span class="fc" id="L352">                aggiungi(alternative, &quot;a.tipoDestinatario in :destinatari&quot; + indice, &quot;destinatari&quot; + indice,</span>
-<span class="fc" id="L353">                        parola.destinatari());</span>
-<span class="fc" id="L354">                clausola.append(&quot; and (&quot;).append(String.join(&quot; or &quot;, alternative)).append(')');</span>
+<span class="fc" id="L376">        Condizioni(UUID destinatarioId, List&lt;ParolaCercata&gt; parole) {</span>
+<span class="fc" id="L377">            valori.put(&quot;destinatario&quot;, destinatarioId);</span>
+<span class="fc" id="L378">            valori.put(&quot;tipo&quot;, TipoAvviso.RICHIESTA_ANNULLATA.name());</span>
+<span class="fc bfc" id="L379" title="All 2 branches covered.">            for (int indice = 0; indice &lt; parole.size(); indice++) {</span>
+<span class="fc" id="L380">                ParolaCercata parola = parole.get(indice);</span>
+<span class="fc" id="L381">                List&lt;String&gt; alternative = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L382">                alternative.add(RicercaTestuale.contiene(&quot;a.nomeMisura&quot;, &quot;misura&quot; + indice));</span>
+<span class="fc" id="L383">                valori.put(&quot;misura&quot; + indice, RicercaTestuale.modello(parola.parola()));</span>
+<span class="fc" id="L384">                aggiungi(alternative, &quot;a.comuneCodice in :comuni&quot; + indice, &quot;comuni&quot; + indice, parola.comuni());</span>
+<span class="fc" id="L385">                aggiungi(alternative, &quot;a.titolareId in :opt&quot; + indice, &quot;opt&quot; + indice, parola.opt());</span>
+<span class="fc" id="L386">                aggiungi(alternative, &quot;a.tipoDestinatario in :destinatari&quot; + indice, &quot;destinatari&quot; + indice,</span>
+<span class="fc" id="L387">                        parola.destinatari());</span>
+<span class="fc" id="L388">                clausola.append(&quot; and (&quot;).append(String.join(&quot; or &quot;, alternative)).append(')');</span>
             }
-<span class="fc" id="L356">        }</span>
+<span class="fc" id="L390">        }</span>
 
         String clausola() {
-<span class="fc" id="L359">            return clausola.toString();</span>
+<span class="fc" id="L393">            return clausola.toString();</span>
         }
 
         &lt;T&gt; TypedQuery&lt;T&gt; parametri(TypedQuery&lt;T&gt; query) {
-<span class="fc" id="L363">            valori.forEach(query::setParameter);</span>
-<span class="fc" id="L364">            return query;</span>
+<span class="fc" id="L397">            valori.forEach(query::setParameter);</span>
+<span class="fc" id="L398">            return query;</span>
         }
 
         private void aggiungi(List&lt;String&gt; alternative, String condizione, String nome, Set&lt;?&gt; ammessi) {
-<span class="fc bfc" id="L368" title="All 2 branches covered.">            if (!ammessi.isEmpty()) {</span>
-<span class="fc" id="L369">                alternative.add(condizione);</span>
-<span class="fc" id="L370">                valori.put(nome, ammessi);</span>
+<span class="fc bfc" id="L402" title="All 2 branches covered.">            if (!ammessi.isEmpty()) {</span>
+<span class="fc" id="L403">                alternative.add(condizione);</span>
+<span class="fc" id="L404">                valori.put(nome, ammessi);</span>
             }
-<span class="fc" id="L372">        }</span>
+<span class="fc" id="L406">        }</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

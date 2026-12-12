@@ -28,6 +28,13 @@ it.unina.picus.registro.interno.applicazione
 it.unina.picus.registro.interno.dominio
 it.unina.picus.registro.interno.persistenza
 it.unina.picus.registro.web
+it.unina.picus.rendicontazioneremota
+it.unina.picus.rendicontazioneremota.interno
+it.unina.picus.rendicontazioneremota.interno.applicazione
+it.unina.picus.rendicontazioneremota.interno.dominio
+it.unina.picus.rendicontazioneremota.interno.integrazioni
+it.unina.picus.rendicontazioneremota.interno.persistenza
+it.unina.picus.rendicontazioneremota.web
 it.unina.picus.richieste.api
 it.unina.picus.richieste.interno.applicazione
 it.unina.picus.richieste.interno.dominio

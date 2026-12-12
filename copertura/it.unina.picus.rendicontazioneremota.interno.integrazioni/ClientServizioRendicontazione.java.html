@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ClientServizioRendicontazione.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.rendicontazioneremota.interno.integrazioni</a> &gt; <span class="el_source">ClientServizioRendicontazione.java</span></div><h1>ClientServizioRendicontazione.java</h1><pre class="source lang-java linenums">package it.unina.picus.rendicontazioneremota.interno.integrazioni;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.Proxy;
+import java.net.URI;
+import java.time.Duration;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.stereotype.Component;
+
+import it.unina.picus.rendicontazioneremota.interno.applicazione.ImpostazioniRendicontazione;
+import it.unina.picus.rendicontazioneremota.interno.applicazione.RichiestaInoltrata;
+import it.unina.picus.rendicontazioneremota.interno.applicazione.RispostaInoltrata;
+import it.unina.picus.rendicontazioneremota.interno.applicazione.ServizioRendicontazione;
+
+/**
+ * Chiamate HTTP al servizio della rendicontazione con {@link HttpURLConnection}: il tempo massimo vale per ogni
+ * lettura dal servizio, intestazioni e corpo, così un servizio che si ferma a metà di un file non tiene occupato un
+ * thread di PICUS. I corpi passano in streaming in entrambe le direzioni, senza copie in memoria. Il servizio sta
+ * nella rete interna: la connessione è sempre diretta, mai attraverso un proxy della JVM.
+ */
+@Component
+@ConditionalOnProperty(name = ImpostazioniRendicontazione.PROPRIETA_INOLTRO_REMOTO, havingValue = &quot;true&quot;)
+class ClientServizioRendicontazione implements ServizioRendicontazione {
+
+    private static final String PRONTEZZA = &quot;/actuator/health/readiness&quot;;
+<span class="fc" id="L33">    private static final Duration ATTESA_PRONTEZZA = Duration.ofSeconds(2);</span>
+
+    private final ImpostazioniRendicontazione impostazioni;
+
+<span class="fc" id="L37">    ClientServizioRendicontazione(ImpostazioniRendicontazione impostazioni) {</span>
+<span class="fc" id="L38">        this.impostazioni = impostazioni;</span>
+<span class="fc" id="L39">    }</span>
+
+    @Override
+    public RispostaInoltrata invia(RichiestaInoltrata richiesta, Duration attesaLettura) throws IOException {
+<span class="fc" id="L43">        String indirizzo = impostazioni.servizio() + richiesta.percorso()</span>
+<span class="pc bpc" id="L44" title="3 of 4 branches missed.">                + (richiesta.query() == null || richiesta.query().isEmpty() ? &quot;&quot; : &quot;?&quot; + richiesta.query());</span>
+<span class="fc" id="L45">        HttpURLConnection connessione = apri(URI.create(indirizzo), attesaLettura);</span>
+        try {
+<span class="fc" id="L47">            connessione.setRequestMethod(richiesta.metodo());</span>
+<span class="fc" id="L48">            richiesta.intestazioni().forEach((nome, valori) -&gt; valori</span>
+<span class="fc" id="L49">                    .forEach(valore -&gt; connessione.addRequestProperty(nome, valore)));</span>
+<span class="pc bpc" id="L50" title="1 of 4 branches missed.">            if (richiesta.corpo() != null &amp;&amp; conCorpo(richiesta.metodo())) {</span>
+<span class="fc" id="L51">                invia(connessione, richiesta);</span>
+            }
+<span class="fc" id="L53">            int stato = connessione.getResponseCode();</span>
+<span class="fc" id="L54">            return new RispostaInoltrata(stato, intestazioni(connessione), corpo(connessione, stato));</span>
+<span class="fc" id="L55">        } catch (IOException | RuntimeException e) {</span>
+<span class="fc" id="L56">            connessione.disconnect();</span>
+<span class="fc" id="L57">            throw e;</span>
+        }
+    }
+
+    @Override
+    public boolean pronto() {
+        try {
+<span class="fc" id="L64">            HttpURLConnection connessione = apri(URI.create(impostazioni.servizio() + PRONTEZZA), ATTESA_PRONTEZZA);</span>
+<span class="fc" id="L65">            int stato = connessione.getResponseCode();</span>
+<span class="fc" id="L66">            try (InputStream corpo = corpo(connessione, stato)) {</span>
+<span class="fc" id="L67">                corpo.transferTo(OutputStream.nullOutputStream());</span>
+            }
+<span class="fc bfc" id="L69" title="All 2 branches covered.">            return stato / 100 == 2;</span>
+<span class="fc" id="L70">        } catch (IOException | RuntimeException e) {</span>
+<span class="fc" id="L71">            return false;</span>
+        }
+    }
+
+    private HttpURLConnection apri(URI indirizzo, Duration attesaLettura) throws IOException {
+<span class="fc" id="L76">        HttpURLConnection connessione = (HttpURLConnection) indirizzo.toURL().openConnection(Proxy.NO_PROXY);</span>
+<span class="fc" id="L77">        connessione.setConnectTimeout(Math.toIntExact(impostazioni.connessione().toMillis()));</span>
+<span class="fc" id="L78">        connessione.setReadTimeout(Math.toIntExact(attesaLettura.toMillis()));</span>
+<span class="fc" id="L79">        connessione.setInstanceFollowRedirects(false);</span>
+<span class="fc" id="L80">        connessione.setUseCaches(false);</span>
+<span class="fc" id="L81">        return connessione;</span>
+    }
+
+    private static boolean conCorpo(String metodo) {
+<span class="pc bpc" id="L85" title="5 of 8 branches missed.">        return &quot;POST&quot;.equals(metodo) || &quot;PUT&quot;.equals(metodo) || &quot;PATCH&quot;.equals(metodo) || &quot;DELETE&quot;.equals(metodo);</span>
+    }
+
+    private static void invia(HttpURLConnection connessione, RichiestaInoltrata richiesta) throws IOException {
+<span class="fc" id="L89">        connessione.setDoOutput(true);</span>
+<span class="pc bpc" id="L90" title="1 of 2 branches missed.">        if (richiesta.lunghezza() &gt;= 0) {</span>
+<span class="fc" id="L91">            connessione.setFixedLengthStreamingMode(richiesta.lunghezza());</span>
+        } else {
+<span class="nc" id="L93">            connessione.setChunkedStreamingMode(0);</span>
+        }
+<span class="fc" id="L95">        try (OutputStream uscita = connessione.getOutputStream()) {</span>
+<span class="fc" id="L96">            richiesta.corpo().transferTo(uscita);</span>
+        }
+<span class="fc" id="L98">    }</span>
+
+    private static Map&lt;String, List&lt;String&gt;&gt; intestazioni(HttpURLConnection connessione) {
+<span class="fc" id="L101">        Map&lt;String, List&lt;String&gt;&gt; intestazioni = new LinkedHashMap&lt;&gt;();</span>
+<span class="fc" id="L102">        connessione.getHeaderFields().forEach((nome, valori) -&gt; {</span>
+<span class="fc bfc" id="L103" title="All 2 branches covered.">            if (nome != null) {</span>
+<span class="fc" id="L104">                intestazioni.put(nome, List.copyOf(valori));</span>
+            }
+<span class="fc" id="L106">        });</span>
+<span class="fc" id="L107">        return intestazioni;</span>
+    }
+
+    /** Il corpo degli errori sta nello stream di errore; chiuderlo lascia la connessione al pool della JVM. */
+    private static InputStream corpo(HttpURLConnection connessione, int stato) throws IOException {
+<span class="fc bfc" id="L112" title="All 2 branches covered.">        InputStream corpo = stato &gt;= 400 ? connessione.getErrorStream() : connessione.getInputStream();</span>
+<span class="pc bpc" id="L113" title="1 of 2 branches missed.">        return corpo == null ? InputStream.nullInputStream() : corpo;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

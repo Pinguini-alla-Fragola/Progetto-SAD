@@ -1,0 +1,211 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>InoltroRendicontazione.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.rendicontazioneremota.interno.applicazione</a> &gt; <span class="el_source">InoltroRendicontazione.java</span></div><h1>InoltroRendicontazione.java</h1><pre class="source lang-java linenums">package it.unina.picus.rendicontazioneremota.interno.applicazione;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.security.SecureRandom;
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.HexFormat;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.stereotype.Component;
+
+import io.github.resilience4j.circuitbreaker.CircuitBreaker;
+import io.github.resilience4j.circuitbreaker.CircuitBreakerConfig;
+import io.github.resilience4j.circuitbreaker.CircuitBreakerConfig.SlidingWindowType;
+import it.unina.picus.shared.interno.TokenInterni;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
+
+/**
+ * Inoltra al servizio della rendicontazione le API del monitoraggio chieste dal browser. Il servizio non vede la
+ * sessione: niente cookie, token CSRF né intestazioni interne di PICUS; l'utente arriva con un token interno di 60
+ * secondi, insieme a {@code traceparent} e {@code X-Request-Id} per seguire la richiesta nei log dei due processi.
+ *
+ * &lt;p&gt;Un interruttore automatico protegge PICUS da un servizio fermo o lento: con metà delle ultime 20 chiamate fallite
+ * resta aperto 30 secondi, durante i quali le richieste ricevono subito 503 senza occupare un thread in attesa; poi
+ * 3 chiamate di prova decidono se richiuderlo. Contano come fallite le chiamate senza risposta entro i tempi e le
+ * risposte 5xx diverse da 503: un 503 del servizio è una risposta prevista (dati anagrafici non disponibili, troppe
+ * esportazioni) e arriva al browser così com'è.&lt;/p&gt;
+ */
+@Component
+@ConditionalOnProperty(name = ImpostazioniRendicontazione.PROPRIETA_INOLTRO_REMOTO, havingValue = &quot;true&quot;)
+public class InoltroRendicontazione {
+
+<span class="fc" id="L44">    private static final Logger LOG = LoggerFactory.getLogger(InoltroRendicontazione.class);</span>
+
+    /** Intestazioni del browser che non arrivano al servizio, oltre a quelle interne {@code X-Picus-*}. */
+<span class="fc" id="L47">    private static final Set&lt;String&gt; TOLTE = Set.of(&quot;cookie&quot;, &quot;authorization&quot;, &quot;proxy-authorization&quot;, &quot;host&quot;,</span>
+            &quot;connection&quot;, &quot;keep-alive&quot;, &quot;te&quot;, &quot;trailer&quot;, &quot;transfer-encoding&quot;, &quot;upgrade&quot;, &quot;content-length&quot;,
+            &quot;accept-encoding&quot;, &quot;x-xsrf-token&quot;, &quot;x-csrf-token&quot;, &quot;traceparent&quot;, &quot;tracestate&quot;, &quot;x-request-id&quot;);
+    /** Intestazioni del servizio che arrivano al browser; le altre, sicurezza compresa, le decide PICUS. */
+<span class="fc" id="L51">    private static final Set&lt;String&gt; RESTITUITE = Set.of(&quot;content-type&quot;, &quot;content-disposition&quot;, &quot;content-length&quot;,</span>
+            &quot;location&quot;, &quot;retry-after&quot;, &quot;etag&quot;, &quot;last-modified&quot;);
+    private static final String INTERNE = &quot;x-picus-&quot;;
+<span class="fc" id="L54">    private static final Pattern ESPORTAZIONE = Pattern.compile(</span>
+            &quot;^/api/monitoraggio/(trimestri/[^/]+/[^/]+/(totali\\.xlsx|schede\\.zip)|schede/[^/]+/excel)$&quot;);
+<span class="fc" id="L56">    private static final Pattern TRACCIA = Pattern.compile(&quot;^00-([0-9a-f]{32})-[0-9a-f]{16}-[0-9a-f]{2}$&quot;);</span>
+<span class="fc" id="L57">    private static final Pattern ID_RICHIESTA = Pattern.compile(&quot;^[A-Za-z0-9._-]{1,64}$&quot;);</span>
+<span class="fc" id="L58">    private static final String TRACCIA_NULLA = &quot;0&quot;.repeat(32);</span>
+<span class="fc" id="L59">    private static final SecureRandom CASUALE = new SecureRandom();</span>
+<span class="fc" id="L60">    private static final HexFormat ESADECIMALE = HexFormat.of();</span>
+
+    private static final int NON_AUTENTICATO = 401;
+
+    private final ServizioRendicontazione servizio;
+    private final TokenInterni token;
+    private final ImpostazioniRendicontazione impostazioni;
+    private final CircuitBreaker interruttore;
+
+    InoltroRendicontazione(ServizioRendicontazione servizio, TokenInterni token,
+<span class="fc" id="L70">            ImpostazioniRendicontazione impostazioni) {</span>
+<span class="fc" id="L71">        this.servizio = servizio;</span>
+<span class="fc" id="L72">        this.token = token;</span>
+<span class="fc" id="L73">        this.impostazioni = impostazioni;</span>
+<span class="fc" id="L74">        this.interruttore = CircuitBreaker.of(&quot;rendicontazione&quot;, CircuitBreakerConfig.custom()</span>
+<span class="fc" id="L75">                .slidingWindowType(SlidingWindowType.COUNT_BASED)</span>
+<span class="fc" id="L76">                .slidingWindowSize(20)</span>
+<span class="fc" id="L77">                .minimumNumberOfCalls(20)</span>
+<span class="fc" id="L78">                .failureRateThreshold(50)</span>
+<span class="fc" id="L79">                .waitDurationInOpenState(Duration.ofSeconds(30))</span>
+<span class="fc" id="L80">                .permittedNumberOfCallsInHalfOpenState(3)</span>
+<span class="fc" id="L81">                .build());</span>
+<span class="fc" id="L82">        interruttore.getEventPublisher().onStateTransition(evento -&gt; LOG.warn(</span>
+<span class="fc" id="L83">                &quot;Interruttore verso la rendicontazione: {}&quot;, evento.getStateTransition()));</span>
+<span class="fc" id="L84">    }</span>
+
+    /**
+     * Inoltra la richiesta e restituisce la risposta del servizio, con le sole intestazioni che arrivano al browser.
+     *
+     * @param attore identità verificata dalla sessione di PICUS
+     * @param richiesta richiesta del browser, con tutte le sue intestazioni
+     * @return risposta del servizio da copiare al browser; il chiamante la chiude
+     * @throws RendicontazioneNonDisponibileException se il servizio non risponde o l'interruttore è aperto
+     */
+    public RispostaInoltrata inoltra(IdentitaAutenticata attore, RichiestaInoltrata richiesta) {
+<span class="fc bfc" id="L95" title="All 2 branches covered.">        if (!interruttore.tryAcquirePermission()) {</span>
+<span class="fc" id="L96">            throw new RendicontazioneNonDisponibileException(&quot;Interruttore aperto&quot;, null);</span>
+        }
+<span class="fc" id="L98">        long inizio = interruttore.getCurrentTimestamp();</span>
+        RispostaInoltrata risposta;
+        try {
+<span class="fc" id="L101">            risposta = servizio.invia(perIlServizio(attore, richiesta), attesa(richiesta.percorso()));</span>
+<span class="fc" id="L102">        } catch (IOException | RuntimeException e) {</span>
+<span class="fc" id="L103">            interruttore.onError(trascorso(inizio), interruttore.getTimestampUnit(), e);</span>
+<span class="fc" id="L104">            LOG.warn(&quot;Rendicontazione non raggiunta per {} {}: {}&quot;, richiesta.metodo(), richiesta.percorso(),</span>
+<span class="fc" id="L105">                    e.toString());</span>
+<span class="fc" id="L106">            throw new RendicontazioneNonDisponibileException(&quot;Servizio non raggiunto&quot;, e);</span>
+<span class="fc" id="L107">        }</span>
+<span class="fc bfc" id="L108" title="All 4 branches covered.">        if (risposta.stato() &gt;= 500 &amp;&amp; risposta.stato() != 503) {</span>
+<span class="fc" id="L109">            interruttore.onError(trascorso(inizio), interruttore.getTimestampUnit(),</span>
+<span class="fc" id="L110">                    new IOException(&quot;Risposta &quot; + risposta.stato() + &quot; dal servizio&quot;));</span>
+        } else {
+<span class="fc" id="L112">            interruttore.onSuccess(trascorso(inizio), interruttore.getTimestampUnit());</span>
+        }
+<span class="fc bfc" id="L114" title="All 2 branches covered.">        if (risposta.stato() == NON_AUTENTICATO) {</span>
+<span class="fc" id="L115">            return tokenRifiutato(richiesta, risposta);</span>
+        }
+<span class="fc" id="L117">        return new RispostaInoltrata(risposta.stato(), perIlBrowser(risposta.intestazioni()), risposta.corpo());</span>
+    }
+
+    /**
+     * Il servizio rifiuta il token interno solo se le chiavi o gli orologi non sono allineati: la sessione di PICUS è
+     * già stata verificata. Il browser riceve il 401 di PICUS, a corpo vuoto; il dettaglio resta nel log.
+     */
+    private static RispostaInoltrata tokenRifiutato(RichiestaInoltrata richiesta, RispostaInoltrata risposta) {
+<span class="fc" id="L125">        try (risposta) {</span>
+<span class="fc" id="L126">            LOG.warn(&quot;Il servizio della rendicontazione ha rifiutato il token interno per {} {}&quot;, richiesta.metodo(),</span>
+<span class="fc" id="L127">                    richiesta.percorso());</span>
+<span class="nc" id="L128">        } catch (IOException e) {</span>
+<span class="nc" id="L129">            LOG.debug(&quot;Corpo del 401 del servizio non chiuso&quot;, e);</span>
+<span class="fc" id="L130">        }</span>
+<span class="fc" id="L131">        return new RispostaInoltrata(NON_AUTENTICATO, Map.of(), InputStream.nullInputStream());</span>
+    }
+
+    /** {@return stato dell'interruttore automatico, per la sonda e i test} */
+    public CircuitBreaker.State statoInterruttore() {
+<span class="fc" id="L136">        return interruttore.getState();</span>
+    }
+
+    private RichiestaInoltrata perIlServizio(IdentitaAutenticata attore, RichiestaInoltrata richiesta) {
+<span class="fc" id="L140">        Map&lt;String, List&lt;String&gt;&gt; intestazioni = new LinkedHashMap&lt;&gt;();</span>
+<span class="fc" id="L141">        richiesta.intestazioni().forEach((nome, valori) -&gt; {</span>
+<span class="fc" id="L142">            String minuscolo = nome.toLowerCase(Locale.ROOT);</span>
+<span class="fc bfc" id="L143" title="All 4 branches covered.">            if (!TOLTE.contains(minuscolo) &amp;&amp; !minuscolo.startsWith(INTERNE)) {</span>
+<span class="fc" id="L144">                intestazioni.put(nome, List.copyOf(valori));</span>
+            }
+<span class="fc" id="L146">        });</span>
+<span class="fc" id="L147">        intestazioni.put(&quot;Authorization&quot;,</span>
+<span class="fc" id="L148">                List.of(&quot;Bearer &quot; + token.perRendicontazione(attore.accountId(), attore.ruolo().name())));</span>
+<span class="fc" id="L149">        intestazioni.put(&quot;traceparent&quot;, List.of(traccia(primo(richiesta.intestazioni(), &quot;traceparent&quot;))));</span>
+<span class="fc" id="L150">        intestazioni.put(&quot;X-Request-Id&quot;, List.of(idRichiesta(primo(richiesta.intestazioni(), &quot;x-request-id&quot;))));</span>
+<span class="fc" id="L151">        return new RichiestaInoltrata(richiesta.metodo(), richiesta.percorso(), richiesta.query(), intestazioni,</span>
+<span class="fc" id="L152">                richiesta.corpo(), richiesta.lunghezza());</span>
+    }
+
+    private Duration attesa(String percorso) {
+<span class="fc bfc" id="L156" title="All 2 branches covered.">        return ESPORTAZIONE.matcher(percorso).matches() ? impostazioni.esportazione() : impostazioni.risposta();</span>
+    }
+
+    private long trascorso(long inizio) {
+<span class="fc" id="L160">        return interruttore.getCurrentTimestamp() - inizio;</span>
+    }
+
+    /** Una richiesta già tracciata resta nella stessa traccia, con un nuovo passaggio; le altre ne aprono una. */
+    static String traccia(String ricevuta) {
+<span class="fc bfc" id="L165" title="All 2 branches covered.">        Matcher valida = TRACCIA.matcher(ricevuta == null ? &quot;&quot; : ricevuta.strip());</span>
+<span class="fc bfc" id="L166" title="All 4 branches covered.">        String idTraccia = valida.matches() &amp;&amp; !valida.group(1).equals(TRACCIA_NULLA) ? valida.group(1) : casuale(16);</span>
+<span class="fc" id="L167">        return &quot;00-&quot; + idTraccia + &quot;-&quot; + casuale(8) + &quot;-01&quot;;</span>
+    }
+
+    /** L'identificativo del browser o del proxy si conserva solo se è breve e senza caratteri speciali. */
+    static String idRichiesta(String ricevuto) {
+<span class="fc bfc" id="L172" title="All 4 branches covered.">        return ricevuto != null &amp;&amp; ID_RICHIESTA.matcher(ricevuto).matches() ? ricevuto : UUID.randomUUID().toString();</span>
+    }
+
+    private static String casuale(int byteCasuali) {
+<span class="fc" id="L176">        byte[] valori = new byte[byteCasuali];</span>
+<span class="fc" id="L177">        CASUALE.nextBytes(valori);</span>
+<span class="fc" id="L178">        return ESADECIMALE.formatHex(valori);</span>
+    }
+
+    private static String primo(Map&lt;String, List&lt;String&gt;&gt; intestazioni, String nome) {
+<span class="fc bfc" id="L182" title="All 2 branches covered.">        for (Map.Entry&lt;String, List&lt;String&gt;&gt; voce : intestazioni.entrySet()) {</span>
+<span class="pc bpc" id="L183" title="1 of 4 branches missed.">            if (voce.getKey().equalsIgnoreCase(nome) &amp;&amp; !voce.getValue().isEmpty()) {</span>
+<span class="fc" id="L184">                return voce.getValue().getFirst();</span>
+            }
+<span class="fc" id="L186">        }</span>
+<span class="fc" id="L187">        return null;</span>
+    }
+
+    /** Un {@code Location} assoluto del servizio diventa un percorso di PICUS: il browser non vede il servizio. */
+    private Map&lt;String, List&lt;String&gt;&gt; perIlBrowser(Map&lt;String, List&lt;String&gt;&gt; intestazioni) {
+<span class="fc" id="L192">        String servizioBase = impostazioni.servizio().toString();</span>
+<span class="fc" id="L193">        Map&lt;String, List&lt;String&gt;&gt; restituite = new LinkedHashMap&lt;&gt;();</span>
+<span class="fc" id="L194">        intestazioni.forEach((nome, valori) -&gt; {</span>
+<span class="pc bpc" id="L195" title="1 of 2 branches missed.">            String minuscolo = nome == null ? &quot;&quot; : nome.toLowerCase(Locale.ROOT);</span>
+<span class="fc bfc" id="L196" title="All 2 branches covered.">            if (minuscolo.equals(&quot;location&quot;)) {</span>
+<span class="fc bfc" id="L197" title="All 2 branches covered.">                restituite.put(nome, valori.stream().map(valore -&gt; valore.startsWith(servizioBase + &quot;/&quot;)</span>
+<span class="fc" id="L198">                        ? valore.substring(servizioBase.length()) : valore).toList());</span>
+<span class="fc bfc" id="L199" title="All 2 branches covered.">            } else if (RESTITUITE.contains(minuscolo)) {</span>
+<span class="fc" id="L200">                restituite.put(nome, new ArrayList&lt;&gt;(valori));</span>
+            }
+<span class="fc" id="L202">        });</span>
+<span class="fc" id="L203">        return restituite;</span>
+    }
+
+    /** Richiude subito l'interruttore e ne dimentica le chiamate: dopo un intervento sul servizio e nei test. */
+    public void richiudiInterruttore() {
+<span class="fc" id="L208">        interruttore.reset();</span>
+<span class="fc" id="L209">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

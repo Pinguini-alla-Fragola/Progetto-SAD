@@ -57,10 +57,12 @@ loadScripts(document, 'script');</script>
 <div class="toc-header">Contents&nbsp;<input type="text" class="filter-input" disabled placeholder="Filter contents (type .)" aria-label="Filter table of contents" autocomplete="off" spellcheck="false"><input type="reset" class="reset-filter" disabled tabindex="-1" value="Reset"></div>
 <ol class="toc-list" tabindex="-1">
 <li><a href="#" tabindex="0">Description</a></li>
+<li><a href="#nested-class-summary" tabindex="0">Nested Class Summary</a></li>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
 <li><a href="#notificaSchedeComplete(int,int)" tabindex="0">notificaSchedeComplete(int, int)</a></li>
+<li><a href="#notificaPassaggioTrimestre(it.unina.picus.comunicazioni.api.NotificheMonitoraggioApi.PassaggioTrimestre,int,int,int)" tabindex="0">notificaPassaggioTrimestre(NotificheMonitoraggioApi.PassaggioTrimestre, int, int, int)</a></li>
 </ol>
 </li>
 </ol>
@@ -83,6 +85,23 @@ loadScripts(document, 'script');</script>
 </section>
 <section class="summary">
 <ul class="summary-list">
+<!-- ======== NESTED CLASS SUMMARY ======== -->
+<li>
+<section class="nested-class-summary" id="nested-class-summary">
+<h2>Nested Class Summary</h2>
+<div class="caption"><span>Nested Classes</span></div>
+<div class="summary-table three-column-summary">
+<div class="table-header col-first">Modifier and Type</div>
+<div class="table-header col-second">Interface</div>
+<div class="table-header col-last">Description</div>
+<div class="col-first even-row-color"><code>static enum&nbsp;</code></div>
+<div class="col-second even-row-color"><code><a href="NotificheMonitoraggioApi.PassaggioTrimestre.html" class="type-name-link" title="enum class in it.unina.picus.comunicazioni.api">NotificheMonitoraggioApi.PassaggioTrimestre</a></code></div>
+<div class="col-last even-row-color">
+<div class="block">Passaggi del trimestre che il Banco riceve come notifica.</div>
+</div>
+</div>
+</section>
+</li>
 <!-- ========== METHOD SUMMARY =========== -->
 <li>
 <section class="method-summary" id="method-summary">
@@ -94,10 +113,19 @@ loadScripts(document, 'script');</script>
 <div class="table-header col-first">Modifier and Type</div>
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code>void</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#notificaSchedeComplete(int,int)" class="member-name-link">notificaSchedeComplete</a><wbr>(int&nbsp;anno,
- int&nbsp;trimestre)</code></div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code>boolean</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#notificaPassaggioTrimestre(it.unina.picus.comunicazioni.api.NotificheMonitoraggioApi.PassaggioTrimestre,int,int,int)" class="member-name-link">notificaPassaggioTrimestre</a><wbr>(<a href="NotificheMonitoraggioApi.PassaggioTrimestre.html" title="enum class in it.unina.picus.comunicazioni.api">NotificheMonitoraggioApi.PassaggioTrimestre</a>&nbsp;passaggio,
+ int&nbsp;anno,
+ int&nbsp;trimestre,
+ int&nbsp;progressivo)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
+<div class="block">Notifica a ogni account attivo del Banco un passaggio del trimestre tra completo e incompleto, contato dal
+servizio della rendicontazione.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code>void</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#notificaSchedeComplete(int,int)" class="member-name-link">notificaSchedeComplete</a><wbr>(int&nbsp;anno,
+ int&nbsp;trimestre)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
 <div class="block">Notifica a ogni account attivo del Banco che le schede del trimestre sono complete.</div>
 </div>
 </div>
@@ -129,6 +157,32 @@ notifica per account.</div>
 <dd><code>trimestre</code> - numero del trimestre, da 1 a 4</dd>
 <dt>Throws:</dt>
 <dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/IllegalArgumentException.html" title="class or interface in java.lang" class="external-link">IllegalArgumentException</a></code> - se il trimestre non è tra 1 e 4</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="notificaPassaggioTrimestre(it.unina.picus.comunicazioni.api.NotificheMonitoraggioApi.PassaggioTrimestre,int,int,int)">
+<h3>notificaPassaggioTrimestre</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="return-type">boolean</span>&nbsp;<span class="element-name">notificaPassaggioTrimestre</span><wbr><span class="parameters">(<a href="NotificheMonitoraggioApi.PassaggioTrimestre.html" title="enum class in it.unina.picus.comunicazioni.api">NotificheMonitoraggioApi.PassaggioTrimestre</a>&nbsp;passaggio,
+ int&nbsp;anno,
+ int&nbsp;trimestre,
+ int&nbsp;progressivo)</span></div>
+<div class="block">Notifica a ogni account attivo del Banco un passaggio del trimestre tra completo e incompleto, contato dal
+servizio della rendicontazione. Il passaggio si registra solo se il suo progressivo supera l'ultimo già
+registrato per quel trimestre: un evento consegnato di nuovo, o dopo uno più recente, non crea notifiche. Va
+chiamato in una transazione; la notifica parte al commit.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>passaggio</code> - trimestre completato o riaperto</dd>
+<dd><code>anno</code> - anno del trimestre</dd>
+<dd><code>trimestre</code> - numero del trimestre, da 1 a 4</dd>
+<dd><code>progressivo</code> - numero del passaggio per quel trimestre, da 1</dd>
+<dt>Returns:</dt>
+<dd><code>true</code> se il passaggio è nuovo e registrato, <code>false</code> se superato o già registrato</dd>
+<dt>Throws:</dt>
+<dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/IllegalArgumentException.html" title="class or interface in java.lang" class="external-link">IllegalArgumentException</a></code> - se il trimestre non è tra 1 e 4 o il progressivo non è positivo</dd>
 </dl>
 </div>
 </section>

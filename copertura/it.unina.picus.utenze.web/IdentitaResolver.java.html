@@ -63,7 +63,7 @@ class IdentitaResolver implements WebMvcConfigurer, HandlerMethodArgumentResolve
 <span class="nc" id="L63">                throw new AuthenticationCredentialsNotFoundException(&quot;Sessione non valida&quot;);</span>
 <span class="fc" id="L64">            }</span>
 <span class="fc" id="L65">            return utenze.verificaAccountAttivo(accountId)</span>
-<span class="pc" id="L66">                    .orElseThrow(() -&gt; new AuthenticationCredentialsNotFoundException(&quot;Sessione non valida&quot;));</span>
+<span class="fc" id="L66">                    .orElseThrow(() -&gt; new AuthenticationCredentialsNotFoundException(&quot;Sessione non valida&quot;));</span>
         }
 <span class="nc" id="L68">        throw new AuthenticationCredentialsNotFoundException(&quot;Sessione non autenticata&quot;);</span>
     }

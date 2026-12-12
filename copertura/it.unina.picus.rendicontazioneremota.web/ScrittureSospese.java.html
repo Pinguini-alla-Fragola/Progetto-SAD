@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ScrittureSospese.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.rendicontazioneremota.web</a> &gt; <span class="el_source">ScrittureSospese.java</span></div><h1>ScrittureSospese.java</h1><pre class="source lang-java linenums">package it.unina.picus.rendicontazioneremota.web;
+
+import java.io.IOException;
+import java.util.Map;
+import java.util.Set;
+
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.stereotype.Component;
+import org.springframework.web.servlet.HandlerInterceptor;
+import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
+import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
+
+import it.unina.picus.rendicontazioneremota.interno.applicazione.ImpostazioniRendicontazione;
+import it.unina.picus.shared.ErroreApi;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import tools.jackson.databind.json.JsonMapper;
+
+/**
+ * Durante il travaso dei dati tra PICUS e il servizio ({@code scripts/rendicontazione}) nessuno deve scrivere schede
+ * o regole: con {@code picus.rendicontazione.scritture-sospese} attivo, invii, rettifiche e regole ricevono 503 su
+ * entrambi i percorsi, locale e remoto. Le letture e i download continuano. Il controllo arriva dopo i filtri di
+ * sicurezza: chi non ha accesso riceve comunque 401 o 403, e il registro annota il 503.
+ */
+@Component
+class ScrittureSospese implements WebMvcConfigurer, HandlerInterceptor {
+
+    static final String MESSAGGIO =
+            &quot;Le modifiche alla rendicontazione sono sospese per qualche minuto per manutenzione: riprova più tardi.&quot;;
+    static final int RIPROVA_DOPO_SECONDI = 60;
+<span class="fc" id="L33">    private static final Set&lt;String&gt; SCRITTURE = Set.of(&quot;POST&quot;, &quot;PUT&quot;, &quot;PATCH&quot;, &quot;DELETE&quot;);</span>
+
+    private final ImpostazioniRendicontazione impostazioni;
+    private final JsonMapper json;
+
+<span class="fc" id="L38">    ScrittureSospese(ImpostazioniRendicontazione impostazioni, JsonMapper json) {</span>
+<span class="fc" id="L39">        this.impostazioni = impostazioni;</span>
+<span class="fc" id="L40">        this.json = json;</span>
+<span class="fc" id="L41">    }</span>
+
+    @Override
+    public void addInterceptors(InterceptorRegistry registro) {
+<span class="fc" id="L45">        registro.addInterceptor(this).addPathPatterns(&quot;/api/monitoraggio/**&quot;);</span>
+<span class="fc" id="L46">    }</span>
+
+    @Override
+    public boolean preHandle(HttpServletRequest richiesta, HttpServletResponse risposta, Object gestore)
+            throws IOException {
+<span class="fc bfc" id="L51" title="All 4 branches covered.">        if (!impostazioni.scrittureSospese() || !SCRITTURE.contains(richiesta.getMethod())) {</span>
+<span class="fc" id="L52">            return true;</span>
+        }
+<span class="fc" id="L54">        risposta.setStatus(HttpStatus.SERVICE_UNAVAILABLE.value());</span>
+<span class="fc" id="L55">        risposta.setHeader(HttpHeaders.RETRY_AFTER, String.valueOf(RIPROVA_DOPO_SECONDI));</span>
+<span class="fc" id="L56">        risposta.setContentType(MediaType.APPLICATION_JSON_VALUE);</span>
+<span class="fc" id="L57">        risposta.setCharacterEncoding(&quot;UTF-8&quot;);</span>
+<span class="fc" id="L58">        json.writeValue(risposta.getOutputStream(),</span>
+<span class="fc" id="L59">                new ErroreApi(HttpStatus.SERVICE_UNAVAILABLE.name(), MESSAGGIO, Map.of()));</span>
+<span class="fc" id="L60">        return false;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

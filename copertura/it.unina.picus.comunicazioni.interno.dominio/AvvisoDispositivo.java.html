@@ -53,31 +53,32 @@ public record AvvisoDispositivo(UUID notificaId, String titolo, String testo, St
 <span class="fc" id="L53">            Map.entry(TipoAvviso.ACCORDO_CONFERMATO, &quot;Accordo confermato&quot;),</span>
 <span class="fc" id="L54">            Map.entry(TipoAvviso.COMUNICAZIONE_RICEVUTA, &quot;Nuova comunicazione del Banco&quot;),</span>
 <span class="fc" id="L55">            Map.entry(TipoAvviso.PROMEMORIA_RICEVUTO, &quot;Nuovo promemoria del Banco&quot;),</span>
-<span class="fc" id="L56">            Map.entry(TipoAvviso.SCHEDE_TRIMESTRE_COMPLETE, &quot;Schede del trimestre complete&quot;)));</span>
+<span class="fc" id="L56">            Map.entry(TipoAvviso.SCHEDE_TRIMESTRE_COMPLETE, &quot;Schede del trimestre complete&quot;),</span>
+<span class="fc" id="L57">            Map.entry(TipoAvviso.SCHEDE_TRIMESTRE_RIAPERTO, &quot;Nuove schede operatore da ricevere&quot;)));</span>
 
     /** Vista della dashboard a cui riporta la pratica aperta da una notifica; il Banco torna sempre alla coda. */
-<span class="fc" id="L59">    private static final Map&lt;TipoAvviso, String&gt; RITORNI = new EnumMap&lt;&gt;(Map.of(</span>
+<span class="fc" id="L60">    private static final Map&lt;TipoAvviso, String&gt; RITORNI = new EnumMap&lt;&gt;(Map.of(</span>
             TipoAvviso.RICHIESTA_RIFIUTATA, &quot;mie&quot;, TipoAvviso.RICHIESTA_ANNULLATA, &quot;avvisi&quot;,
             TipoAvviso.PROPOSTA_APPUNTAMENTO, &quot;assegnazioni&quot;, TipoAvviso.PROPOSTA_ACCETTATA, &quot;assegnazioni&quot;));
 
-<span class="fc" id="L63">    private static final Locale ITALIANO = Locale.ITALIAN;</span>
-<span class="fc" id="L64">    private static final DateTimeFormatter GIORNO = DateTimeFormatter.ofPattern(&quot;EEEE d MMMM&quot;, ITALIANO);</span>
-<span class="fc" id="L65">    private static final DateTimeFormatter GIORNO_E_ANNO = DateTimeFormatter.ofPattern(&quot;EEEE d MMMM yyyy&quot;, ITALIANO);</span>
-<span class="fc" id="L66">    private static final DateTimeFormatter ORA = DateTimeFormatter.ofPattern(&quot;HH:mm&quot;, ITALIANO);</span>
+<span class="fc" id="L64">    private static final Locale ITALIANO = Locale.ITALIAN;</span>
+<span class="fc" id="L65">    private static final DateTimeFormatter GIORNO = DateTimeFormatter.ofPattern(&quot;EEEE d MMMM&quot;, ITALIANO);</span>
+<span class="fc" id="L66">    private static final DateTimeFormatter GIORNO_E_ANNO = DateTimeFormatter.ofPattern(&quot;EEEE d MMMM yyyy&quot;, ITALIANO);</span>
+<span class="fc" id="L67">    private static final DateTimeFormatter ORA = DateTimeFormatter.ofPattern(&quot;HH:mm&quot;, ITALIANO);</span>
 
     /**
      * Controlla i campi obbligatori.
      *
      * @throws NullPointerException se manca un campo
      */
-<span class="fc" id="L73">    public AvvisoDispositivo {</span>
-<span class="fc" id="L74">        Objects.requireNonNull(notificaId, &quot;notificaId&quot;);</span>
-<span class="fc" id="L75">        Objects.requireNonNull(titolo, &quot;titolo&quot;);</span>
-<span class="fc" id="L76">        Objects.requireNonNull(testo, &quot;testo&quot;);</span>
-<span class="fc" id="L77">        Objects.requireNonNull(indirizzo, &quot;indirizzo&quot;);</span>
-<span class="fc" id="L78">        Objects.requireNonNull(avvenutaIl, &quot;avvenutaIl&quot;);</span>
-<span class="fc" id="L79">        Objects.requireNonNull(scadenza, &quot;scadenza&quot;);</span>
-<span class="fc" id="L80">    }</span>
+<span class="fc" id="L74">    public AvvisoDispositivo {</span>
+<span class="fc" id="L75">        Objects.requireNonNull(notificaId, &quot;notificaId&quot;);</span>
+<span class="fc" id="L76">        Objects.requireNonNull(titolo, &quot;titolo&quot;);</span>
+<span class="fc" id="L77">        Objects.requireNonNull(testo, &quot;testo&quot;);</span>
+<span class="fc" id="L78">        Objects.requireNonNull(indirizzo, &quot;indirizzo&quot;);</span>
+<span class="fc" id="L79">        Objects.requireNonNull(avvenutaIl, &quot;avvenutaIl&quot;);</span>
+<span class="fc" id="L80">        Objects.requireNonNull(scadenza, &quot;scadenza&quot;);</span>
+<span class="fc" id="L81">    }</span>
 
     /**
      * Avviso di una notifica per un account del ruolo indicato.
@@ -91,13 +92,13 @@ public record AvvisoDispositivo(UUID notificaId, String titolo, String testo, St
      */
     public static AvvisoDispositivo di(NotificaDaInviare notifica, RuoloUtente ruolo, Duration validita,
             String comune) {
-<span class="fc" id="L94">        String titolo = TITOLI.get(notifica.tipo());</span>
-<span class="fc bfc" id="L95" title="All 2 branches covered.">        if (titolo == null) {</span>
-<span class="fc" id="L96">            throw new IllegalArgumentException(&quot;Il tipo &quot; + notifica.tipo() + &quot; non è una notifica&quot;);</span>
+<span class="fc" id="L95">        String titolo = TITOLI.get(notifica.tipo());</span>
+<span class="fc bfc" id="L96" title="All 2 branches covered.">        if (titolo == null) {</span>
+<span class="fc" id="L97">            throw new IllegalArgumentException(&quot;Il tipo &quot; + notifica.tipo() + &quot; non è una notifica&quot;);</span>
         }
-<span class="fc" id="L98">        String testo = testo(notifica, ruolo, comune);</span>
-<span class="fc bfc" id="L99" title="All 2 branches covered.">        return new AvvisoDispositivo(notifica.id(), titolo, testo == null ? TESTO_GENERICO : testo,</span>
-<span class="fc" id="L100">                indirizzo(notifica, area(ruolo)), notifica.registrataIl(), notifica.registrataIl().plus(validita));</span>
+<span class="fc" id="L99">        String testo = testo(notifica, ruolo, comune);</span>
+<span class="fc bfc" id="L100" title="All 2 branches covered.">        return new AvvisoDispositivo(notifica.id(), titolo, testo == null ? TESTO_GENERICO : testo,</span>
+<span class="fc" id="L101">                indirizzo(notifica, area(ruolo)), notifica.registrataIl(), notifica.registrataIl().plus(validita));</span>
     }
 
     /**
@@ -105,29 +106,31 @@ public record AvvisoDispositivo(UUID notificaId, String titolo, String testo, St
      * restano fuori; senza nessun dettaglio il testo è {@code null}, anche quando il tipo ha un'azione da suggerire.
      */
     static String testo(NotificaDaInviare notifica, RuoloUtente ruolo, String comune) {
-<span class="fc" id="L108">        Dettagli dettagli = notifica.dettagli();</span>
-<span class="fc" id="L109">        String pratica = pratica(dettagli.nomeMisura(), comune);</span>
-<span class="fc bfc" id="L110" title="All 2 branches covered.">        String quando = dettagli.appuntamentoIl() == null ? null</span>
-<span class="fc" id="L111">                : quando(dettagli.appuntamentoIl(), notifica.registrataIl());</span>
-<span class="pc bpc" id="L112" title="1 of 13 branches missed.">        return switch (notifica.tipo()) {</span>
-<span class="fc" id="L113">            case RICHIESTA_DISPONIBILITA -&gt; conDettaglio(pratica, &quot;Il Banco ti chiede se puoi occupartene.&quot;);</span>
-<span class="fc" id="L114">            case CONTATTO_RITIRATO -&gt; conDettaglio(pratica, &quot;Il Banco non aspetta più la tua risposta.&quot;);</span>
-<span class="fc" id="L115">            case RISPOSTA_DISPONIBILE -&gt; conDettaglio(pratica, &quot;Puoi assegnargli la richiesta.&quot;);</span>
-<span class="fc" id="L116">            case RISPOSTA_NON_DISPONIBILE -&gt; conDettaglio(pratica, &quot;Interpella un altro erogatore.&quot;);</span>
-<span class="fc" id="L117">            case RICHIESTA_ANNULLATA -&gt; righe(pratica,</span>
-<span class="fc bfc" id="L118" title="All 2 branches covered.">                    quando == null ? null : &quot;Appuntamento annullato: &quot; + quando + &quot;.&quot;);</span>
-<span class="fc" id="L119">            case RICHIESTA_RIFIUTATA -&gt; conDettaglio(pratica, &quot;Il Banco non ha trovato una soluzione praticabile.&quot;);</span>
-<span class="fc" id="L120">            case PROPOSTA_APPUNTAMENTO -&gt; appuntamento(quando, pratica, &quot;Accettala o proponi un’altra data.&quot;);</span>
-<span class="fc bfc" id="L121" title="All 2 branches covered.">            case PROPOSTA_ACCETTATA -&gt; appuntamento(quando, pratica, ruolo == RuoloUtente.BANCO</span>
-<span class="fc" id="L122">                    ? &quot;Ora puoi confermare l’appuntamento.&quot; : &quot;Il Banco confermerà l’appuntamento.&quot;);</span>
-<span class="fc bfc" id="L123" title="All 2 branches covered.">            case ACCORDO_CONFERMATO -&gt; righe(quando == null ? null : &quot;Appuntamento &quot; + quando, frase(pratica, null));</span>
-<span class="fc" id="L124">            case COMUNICAZIONE_RICEVUTA -&gt; conDettaglio(allegati(dettagli.allegati()),</span>
+<span class="fc" id="L109">        Dettagli dettagli = notifica.dettagli();</span>
+<span class="fc" id="L110">        String pratica = pratica(dettagli.nomeMisura(), comune);</span>
+<span class="fc bfc" id="L111" title="All 2 branches covered.">        String quando = dettagli.appuntamentoIl() == null ? null</span>
+<span class="fc" id="L112">                : quando(dettagli.appuntamentoIl(), notifica.registrataIl());</span>
+<span class="pc bpc" id="L113" title="1 of 14 branches missed.">        return switch (notifica.tipo()) {</span>
+<span class="fc" id="L114">            case RICHIESTA_DISPONIBILITA -&gt; conDettaglio(pratica, &quot;Il Banco ti chiede se puoi occupartene.&quot;);</span>
+<span class="fc" id="L115">            case CONTATTO_RITIRATO -&gt; conDettaglio(pratica, &quot;Il Banco non aspetta più la tua risposta.&quot;);</span>
+<span class="fc" id="L116">            case RISPOSTA_DISPONIBILE -&gt; conDettaglio(pratica, &quot;Puoi assegnargli la richiesta.&quot;);</span>
+<span class="fc" id="L117">            case RISPOSTA_NON_DISPONIBILE -&gt; conDettaglio(pratica, &quot;Interpella un altro erogatore.&quot;);</span>
+<span class="fc" id="L118">            case RICHIESTA_ANNULLATA -&gt; righe(pratica,</span>
+<span class="fc bfc" id="L119" title="All 2 branches covered.">                    quando == null ? null : &quot;Appuntamento annullato: &quot; + quando + &quot;.&quot;);</span>
+<span class="fc" id="L120">            case RICHIESTA_RIFIUTATA -&gt; conDettaglio(pratica, &quot;Il Banco non ha trovato una soluzione praticabile.&quot;);</span>
+<span class="fc" id="L121">            case PROPOSTA_APPUNTAMENTO -&gt; appuntamento(quando, pratica, &quot;Accettala o proponi un’altra data.&quot;);</span>
+<span class="fc bfc" id="L122" title="All 2 branches covered.">            case PROPOSTA_ACCETTATA -&gt; appuntamento(quando, pratica, ruolo == RuoloUtente.BANCO</span>
+<span class="fc" id="L123">                    ? &quot;Ora puoi confermare l’appuntamento.&quot; : &quot;Il Banco confermerà l’appuntamento.&quot;);</span>
+<span class="fc bfc" id="L124" title="All 2 branches covered.">            case ACCORDO_CONFERMATO -&gt; righe(quando == null ? null : &quot;Appuntamento &quot; + quando, frase(pratica, null));</span>
+<span class="fc" id="L125">            case COMUNICAZIONE_RICEVUTA -&gt; conDettaglio(allegati(dettagli.allegati()),</span>
                     &quot;Tocca per leggerla in PICUS.&quot;);
-<span class="fc" id="L126">            case PROMEMORIA_RICEVUTO -&gt; conDettaglio(allegati(dettagli.allegati()), &quot;Tocca per leggerlo in PICUS.&quot;);</span>
-<span class="pc bpc" id="L127" title="1 of 4 branches missed.">            case SCHEDE_TRIMESTRE_COMPLETE -&gt; notifica.anno() == null || notifica.trimestre() == null ? null</span>
-<span class="fc" id="L128">                    : &quot;Tutti gli operatori hanno inviato la scheda del &quot; + notifica.trimestre() + &quot;° trimestre &quot;</span>
-<span class="fc" id="L129">                            + notifica.anno() + &quot;.&quot;;</span>
-<span class="nc" id="L130">            case RISPOSTA_TARDIVA -&gt; null;</span>
+<span class="fc" id="L127">            case PROMEMORIA_RICEVUTO -&gt; conDettaglio(allegati(dettagli.allegati()), &quot;Tocca per leggerlo in PICUS.&quot;);</span>
+<span class="pc bpc" id="L128" title="1 of 4 branches missed.">            case SCHEDE_TRIMESTRE_COMPLETE -&gt; notifica.anno() == null || notifica.trimestre() == null ? null</span>
+<span class="fc" id="L129">                    : &quot;Tutti gli operatori hanno inviato la scheda del &quot; + notifica.trimestre() + &quot;° trimestre &quot;</span>
+<span class="fc" id="L130">                            + notifica.anno() + &quot;.&quot;;</span>
+            case SCHEDE_TRIMESTRE_RIAPERTO -&gt;
+<span class="fc" id="L132">                    &quot;Per il trimestre indicato risultano nuove schede da ricevere. Consulta il riepilogo aggiornato.&quot;;</span>
+<span class="nc" id="L133">            case RISPOSTA_TARDIVA -&gt; null;</span>
         };
     }
 
@@ -136,69 +139,69 @@ public record AvvisoDispositivo(UUID notificaId, String titolo, String testo, St
      * della notifica.
      */
     static String quando(Instant appuntamento, Instant riferimento) {
-<span class="fc" id="L139">        ZonedDateTime aRoma = appuntamento.atZone(OraDiRoma.FUSO);</span>
-<span class="fc bfc" id="L140" title="All 2 branches covered.">        boolean stessoAnno = aRoma.getYear() == riferimento.atZone(OraDiRoma.FUSO).getYear();</span>
-<span class="fc bfc" id="L141" title="All 2 branches covered.">        return (stessoAnno ? GIORNO : GIORNO_E_ANNO).format(aRoma) + &quot; alle &quot; + ORA.format(aRoma);</span>
+<span class="fc" id="L142">        ZonedDateTime aRoma = appuntamento.atZone(OraDiRoma.FUSO);</span>
+<span class="fc bfc" id="L143" title="All 2 branches covered.">        boolean stessoAnno = aRoma.getYear() == riferimento.atZone(OraDiRoma.FUSO).getYear();</span>
+<span class="fc bfc" id="L144" title="All 2 branches covered.">        return (stessoAnno ? GIORNO : GIORNO_E_ANNO).format(aRoma) + &quot; alle &quot; + ORA.format(aRoma);</span>
     }
 
     private static String allegati(int numero) {
-<span class="fc bfc" id="L145" title="All 2 branches covered.">        if (numero == 0) {</span>
-<span class="fc" id="L146">            return null;</span>
+<span class="fc bfc" id="L148" title="All 2 branches covered.">        if (numero == 0) {</span>
+<span class="fc" id="L149">            return null;</span>
         }
-<span class="fc bfc" id="L148" title="All 2 branches covered.">        return numero == 1 ? &quot;Con 1 allegato.&quot; : &quot;Con &quot; + numero + &quot; allegati.&quot;;</span>
+<span class="fc bfc" id="L151" title="All 2 branches covered.">        return numero == 1 ? &quot;Con 1 allegato.&quot; : &quot;Con &quot; + numero + &quot; allegati.&quot;;</span>
     }
 
     /** {@return il dettaglio e, nella riga dopo, l'azione che ne segue; null senza dettaglio} */
     private static String conDettaglio(String dettaglio, String azione) {
-<span class="fc bfc" id="L153" title="All 2 branches covered.">        return dettaglio == null ? null : righe(dettaglio, azione);</span>
+<span class="fc bfc" id="L156" title="All 2 branches covered.">        return dettaglio == null ? null : righe(dettaglio, azione);</span>
     }
 
     /** {@return la data in prima riga, poi la pratica con l'azione; null senza data e senza pratica} */
     private static String appuntamento(String quando, String pratica, String azione) {
-<span class="fc bfc" id="L158" title="All 4 branches covered.">        if (quando == null &amp;&amp; pratica == null) {</span>
-<span class="fc" id="L159">            return null;</span>
+<span class="fc bfc" id="L161" title="All 4 branches covered.">        if (quando == null &amp;&amp; pratica == null) {</span>
+<span class="fc" id="L162">            return null;</span>
         }
-<span class="fc" id="L161">        return righe(maiuscola(quando), frase(pratica, azione));</span>
+<span class="fc" id="L164">        return righe(maiuscola(quando), frase(pratica, azione));</span>
     }
 
     /** {@return etichetta della misura e comune, ciascuno se c'è; senza etichetta, «Richiesta da» e il comune} */
     private static String pratica(String misura, String comune) {
-<span class="fc" id="L166">        String etichetta = EtichetteMisure.di(misura);</span>
-<span class="fc bfc" id="L167" title="All 2 branches covered.">        if (etichetta == null) {</span>
-<span class="fc bfc" id="L168" title="All 2 branches covered.">            return comune == null ? null : &quot;Richiesta da &quot; + comune;</span>
+<span class="fc" id="L169">        String etichetta = EtichetteMisure.di(misura);</span>
+<span class="fc bfc" id="L170" title="All 2 branches covered.">        if (etichetta == null) {</span>
+<span class="fc bfc" id="L171" title="All 2 branches covered.">            return comune == null ? null : &quot;Richiesta da &quot; + comune;</span>
         }
-<span class="fc" id="L170">        return unisci(&quot; · &quot;, etichetta, comune);</span>
+<span class="fc" id="L173">        return unisci(&quot; · &quot;, etichetta, comune);</span>
     }
 
     /** Una frase: la pratica, poi l'azione, ciascuna se c'è. */
     private static String frase(String pratica, String azione) {
-<span class="fc bfc" id="L175" title="All 2 branches covered.">        if (pratica == null) {</span>
-<span class="fc" id="L176">            return azione;</span>
+<span class="fc bfc" id="L178" title="All 2 branches covered.">        if (pratica == null) {</span>
+<span class="fc" id="L179">            return azione;</span>
         }
-<span class="fc bfc" id="L178" title="All 2 branches covered.">        return azione == null ? pratica + &quot;.&quot; : pratica + &quot;. &quot; + azione;</span>
+<span class="fc bfc" id="L181" title="All 2 branches covered.">        return azione == null ? pratica + &quot;.&quot; : pratica + &quot;. &quot; + azione;</span>
     }
 
     private static String righe(String... righe) {
-<span class="fc" id="L182">        return unisci(&quot;\n&quot;, righe);</span>
+<span class="fc" id="L185">        return unisci(&quot;\n&quot;, righe);</span>
     }
 
     /** {@return le parti con dati, unite dal separatore, o null se nessuna ne ha} */
     private static String unisci(String separatore, String... parti) {
-<span class="fc" id="L187">        String unite = Stream.of(parti).map(AvvisoDispositivo::pulito).filter(Objects::nonNull)</span>
-<span class="fc" id="L188">                .collect(Collectors.joining(separatore));</span>
-<span class="fc bfc" id="L189" title="All 2 branches covered.">        return unite.isEmpty() ? null : unite;</span>
+<span class="fc" id="L190">        String unite = Stream.of(parti).map(AvvisoDispositivo::pulito).filter(Objects::nonNull)</span>
+<span class="fc" id="L191">                .collect(Collectors.joining(separatore));</span>
+<span class="fc bfc" id="L192" title="All 2 branches covered.">        return unite.isEmpty() ? null : unite;</span>
     }
 
     /** {@return il testo su una riga sola e senza spazi in più, o null se è vuoto} */
     private static String pulito(String testo) {
-<span class="pc bpc" id="L194" title="1 of 4 branches missed.">        if (testo == null || testo.isBlank()) {</span>
-<span class="fc" id="L195">            return null;</span>
+<span class="pc bpc" id="L197" title="1 of 4 branches missed.">        if (testo == null || testo.isBlank()) {</span>
+<span class="fc" id="L198">            return null;</span>
         }
-<span class="fc" id="L197">        return testo.strip().replaceAll(&quot;\\s+&quot;, &quot; &quot;);</span>
+<span class="fc" id="L200">        return testo.strip().replaceAll(&quot;\\s+&quot;, &quot; &quot;);</span>
     }
 
     private static String maiuscola(String testo) {
-<span class="fc bfc" id="L201" title="All 2 branches covered.">        return testo == null ? null : testo.substring(0, 1).toUpperCase(ITALIANO) + testo.substring(1);</span>
+<span class="fc bfc" id="L204" title="All 2 branches covered.">        return testo == null ? null : testo.substring(0, 1).toUpperCase(ITALIANO) + testo.substring(1);</span>
     }
 
     /**
@@ -206,26 +209,26 @@ public record AvvisoDispositivo(UUID notificaId, String titolo, String testo, St
      * comunicazione o del promemoria, o il monitoraggio della dashboard sul trimestre della notifica.
      */
     static String indirizzo(NotificaDaInviare notifica, String area) {
-<span class="fc bfc" id="L209" title="All 2 branches covered.">        if (notifica.contattoId() != null) {</span>
-<span class="fc" id="L210">            return &quot;/richieste/contatti/&quot; + notifica.contattoId();</span>
+<span class="fc bfc" id="L212" title="All 2 branches covered.">        if (notifica.contattoId() != null) {</span>
+<span class="fc" id="L213">            return &quot;/richieste/contatti/&quot; + notifica.contattoId();</span>
         }
-<span class="fc bfc" id="L212" title="All 2 branches covered.">        if (notifica.richiestaId() != null) {</span>
-<span class="fc bfc" id="L213" title="All 2 branches covered.">            String ritorno = &quot;banco&quot;.equals(area) ? &quot;coda&quot; : RITORNI.get(notifica.tipo());</span>
-<span class="fc bfc" id="L214" title="All 2 branches covered.">            return &quot;/richieste/&quot; + notifica.richiestaId() + (ritorno == null ? &quot;&quot; : &quot;?da=&quot; + ritorno);</span>
+<span class="fc bfc" id="L215" title="All 2 branches covered.">        if (notifica.richiestaId() != null) {</span>
+<span class="fc bfc" id="L216" title="All 2 branches covered.">            String ritorno = &quot;banco&quot;.equals(area) ? &quot;coda&quot; : RITORNI.get(notifica.tipo());</span>
+<span class="fc bfc" id="L217" title="All 2 branches covered.">            return &quot;/richieste/&quot; + notifica.richiestaId() + (ritorno == null ? &quot;&quot; : &quot;?da=&quot; + ritorno);</span>
         }
-<span class="fc bfc" id="L216" title="All 2 branches covered.">        if (notifica.comunicazioneId() != null) {</span>
-<span class="fc" id="L217">            return &quot;/comunicazioni/&quot; + notifica.comunicazioneId();</span>
+<span class="fc bfc" id="L219" title="All 2 branches covered.">        if (notifica.comunicazioneId() != null) {</span>
+<span class="fc" id="L220">            return &quot;/comunicazioni/&quot; + notifica.comunicazioneId();</span>
         }
-<span class="pc bpc" id="L219" title="2 of 4 branches missed.">        String periodo = notifica.anno() != null &amp;&amp; notifica.trimestre() != null</span>
-<span class="pc" id="L220">                ? &quot;?anno=&quot; + notifica.anno() + &quot;&amp;trimestre=&quot; + notifica.trimestre() : &quot;&quot;;</span>
-<span class="fc" id="L221">        return &quot;/&quot; + area + &quot;/dashboard&quot; + periodo + &quot;#rendicontazione&quot;;</span>
+<span class="pc bpc" id="L222" title="2 of 4 branches missed.">        String periodo = notifica.anno() != null &amp;&amp; notifica.trimestre() != null</span>
+<span class="pc" id="L223">                ? &quot;?anno=&quot; + notifica.anno() + &quot;&amp;trimestre=&quot; + notifica.trimestre() : &quot;&quot;;</span>
+<span class="fc" id="L224">        return &quot;/&quot; + area + &quot;/dashboard&quot; + periodo + &quot;#rendicontazione&quot;;</span>
     }
 
     private static String area(RuoloUtente ruolo) {
-<span class="fc bfc" id="L225" title="All 3 branches covered.">        return switch (ruolo) {</span>
-<span class="fc" id="L226">            case BANCO -&gt; &quot;banco&quot;;</span>
-<span class="fc" id="L227">            case OPT -&gt; &quot;opt&quot;;</span>
-<span class="fc" id="L228">            case OPERATORE -&gt; &quot;operatore&quot;;</span>
+<span class="fc bfc" id="L228" title="All 3 branches covered.">        return switch (ruolo) {</span>
+<span class="fc" id="L229">            case BANCO -&gt; &quot;banco&quot;;</span>
+<span class="fc" id="L230">            case OPT -&gt; &quot;opt&quot;;</span>
+<span class="fc" id="L231">            case OPERATORE -&gt; &quot;operatore&quot;;</span>
         };
     }
 }

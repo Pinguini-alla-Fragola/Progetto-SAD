@@ -94,6 +94,9 @@ loadScripts(document, 'script');</script>
 <hr>
 <div class="horizontal-scroll">
 <div class="type-signature"><span class="annotations">@RestController
+@ConditionalOnProperty(name="picus.rendicontazione.remota",
+                       havingValue="false",
+                       matchIfMissing=true)
 @RequestMapping(value="/api/monitoraggio/schede",
                 produces="application/json")
 </span><span class="modifiers">class </span><span class="element-name type-name-label">SchedeController</span>

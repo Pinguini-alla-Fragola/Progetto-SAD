@@ -74,6 +74,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#registraAnnullamento(it.unina.picus.comunicazioni.api.AvvisiAnnullamentoApi.RichiestaAnnullata,java.util.UUID,java.time.Instant)" tabindex="0">registraAnnullamento(AvvisiAnnullamentoApi.RichiestaAnnullata, UUID, Instant)</a></li>
 <li><a href="#registraEsito(it.unina.picus.comunicazioni.api.ComunicazioniApi.TipoAvviso,it.unina.picus.comunicazioni.api.RiferimentoPratica,java.util.Collection,java.time.Instant)" tabindex="0">registraEsito(ComunicazioniApi.TipoAvviso, RiferimentoPratica, Collection, Instant)</a></li>
 <li><a href="#registraSchedeComplete(int,int,java.util.Collection,java.time.Instant)" tabindex="0">registraSchedeComplete(int, int, Collection, Instant)</a></li>
+<li><a href="#registraPassaggioTrimestre(it.unina.picus.comunicazioni.api.ComunicazioniApi.TipoAvviso,int,int,int,java.util.Collection,java.time.Instant)" tabindex="0">registraPassaggioTrimestre(ComunicazioniApi.TipoAvviso, int, int, int, Collection, Instant)</a></li>
 <li><a href="#registraComunicazione(java.util.UUID,java.util.Set,it.unina.picus.comunicazioni.api.ComunicazioniApi.TipoAvviso,java.time.Instant)" tabindex="0">registraComunicazione(UUID, Set, ComunicazioniApi.TipoAvviso, Instant)</a></li>
 <li><a href="#sollecitaComunicazione(java.util.UUID,java.util.Set,it.unina.picus.comunicazioni.api.ComunicazioniApi.TipoAvviso,java.time.Instant)" tabindex="0">sollecitaComunicazione(UUID, Set, ComunicazioniApi.TipoAvviso, Instant)</a></li>
 <li><a href="#sollecitatiDal(java.util.UUID,java.util.Set,java.time.Instant)" tabindex="0">sollecitatiDal(UUID, Set, Instant)</a></li>
@@ -228,74 +229,85 @@ annullamenti l'indice parziale per destinatario e istante (V68).</div>
 <div class="block">Registra una notifica sulla pratica per ogni destinatario: rifiuto e accordo una sola volta per pratica e
 account, risposta dell'erogatore una volta per risposta.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#registraRispostaTardiva(it.unina.picus.comunicazioni.api.RiferimentoPratica,java.util.UUID,java.util.UUID,java.time.Instant)" class="member-name-link">registraRispostaTardiva</a><wbr>(<a href="../../api/RiferimentoPratica.html" title="class in it.unina.picus.comunicazioni.api">RiferimentoPratica</a>&nbsp;pratica,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;contattoId,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;destinatarioId,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;istante)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Registra l'avviso della risposta arrivata dopo il ritiro, una sola volta per contatto.</div>
-</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#registraRitiro(it.unina.picus.comunicazioni.api.RiferimentoPratica,java.util.UUID,java.util.UUID,java.time.Instant)" class="member-name-link">registraRitiro</a><wbr>(<a href="../../api/RiferimentoPratica.html" title="class in it.unina.picus.comunicazioni.api">RiferimentoPratica</a>&nbsp;pratica,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;contattoId,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;destinatarioId,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;istante)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Registra l'avviso di ritiro del contatto, una sola volta per contatto.</div>
-</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#registraSchedeComplete(int,int,java.util.Collection,java.time.Instant)" class="member-name-link">registraSchedeComplete</a><wbr>(int&nbsp;anno,
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>boolean</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#registraPassaggioTrimestre(it.unina.picus.comunicazioni.api.ComunicazioniApi.TipoAvviso,int,int,int,java.util.Collection,java.time.Instant)" class="member-name-link">registraPassaggioTrimestre</a><wbr>(<a href="../../api/ComunicazioniApi.TipoAvviso.html" title="enum class in it.unina.picus.comunicazioni.api">ComunicazioniApi.TipoAvviso</a>&nbsp;tipo,
+ int&nbsp;anno,
  int&nbsp;trimestre,
+ int&nbsp;progressivo,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Collection.html" title="class or interface in java.util" class="external-link">Collection</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;&nbsp;destinatari,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;istante)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Registra la notifica delle schede complete, una sola volta per trimestre e account.</div>
-</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="../../api/ComunicazioniApi.AvvisoOperativo.html" title="class in it.unina.picus.comunicazioni.api">ComunicazioniApi.AvvisoOperativo</a>&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#richiesteDisponibilita(java.util.UUID,java.util.Collection)" class="member-name-link">richiesteDisponibilita</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;destinatarioId,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Collection.html" title="class or interface in java.util" class="external-link">Collection</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;&nbsp;contattoIds)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Le notifiche di richiesta di disponibilità dei contatti indicati, in ordine di registrazione: completano
-<a href="../dominio/ArchivioAvvisi.html#elencoPer(java.util.UUID)"><code>ArchivioAvvisi.elencoPer(UUID)</code></a> con i contatti ancora in attesa la cui notifica è rimasta fuori dal tetto.</div>
-</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>boolean</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#segnaLetta(java.util.UUID,java.util.UUID,java.time.Instant)" class="member-name-link">segnaLetta</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;destinatarioId,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;notificaId,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;istante)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Segna come letta una notifica dell'account; una notifica già letta conserva l'istante della prima lettura.</div>
+<div class="block">Il blocco consultivo vale fino alla fine della transazione ed è per trimestre: passaggi di trimestri diversi non
+si attendono.</div>
 </div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#segnaLettaComunicazione(java.util.UUID,java.util.UUID,java.time.Instant)" class="member-name-link">segnaLettaComunicazione</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;comunicazioneId,
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#registraRispostaTardiva(it.unina.picus.comunicazioni.api.RiferimentoPratica,java.util.UUID,java.util.UUID,java.time.Instant)" class="member-name-link">registraRispostaTardiva</a><wbr>(<a href="../../api/RiferimentoPratica.html" title="class in it.unina.picus.comunicazioni.api">RiferimentoPratica</a>&nbsp;pratica,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;contattoId,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;destinatarioId,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;istante)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Registra l'avviso della risposta arrivata dopo il ritiro, una sola volta per contatto.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#registraRitiro(it.unina.picus.comunicazioni.api.RiferimentoPratica,java.util.UUID,java.util.UUID,java.time.Instant)" class="member-name-link">registraRitiro</a><wbr>(<a href="../../api/RiferimentoPratica.html" title="class in it.unina.picus.comunicazioni.api">RiferimentoPratica</a>&nbsp;pratica,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;contattoId,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;destinatarioId,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;istante)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Registra l'avviso di ritiro del contatto, una sola volta per contatto.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#registraSchedeComplete(int,int,java.util.Collection,java.time.Instant)" class="member-name-link">registraSchedeComplete</a><wbr>(int&nbsp;anno,
+ int&nbsp;trimestre,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Collection.html" title="class or interface in java.util" class="external-link">Collection</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;&nbsp;destinatari,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;istante)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Registra la notifica delle schede complete, una sola volta per trimestre e account.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="../../api/ComunicazioniApi.AvvisoOperativo.html" title="class in it.unina.picus.comunicazioni.api">ComunicazioniApi.AvvisoOperativo</a>&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#richiesteDisponibilita(java.util.UUID,java.util.Collection)" class="member-name-link">richiesteDisponibilita</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;destinatarioId,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Collection.html" title="class or interface in java.util" class="external-link">Collection</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;&nbsp;contattoIds)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Le notifiche di richiesta di disponibilità dei contatti indicati, in ordine di registrazione: completano
+<a href="../dominio/ArchivioAvvisi.html#elencoPer(java.util.UUID)"><code>ArchivioAvvisi.elencoPer(UUID)</code></a> con i contatti ancora in attesa la cui notifica è rimasta fuori dal tetto.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>boolean</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#segnaLetta(java.util.UUID,java.util.UUID,java.time.Instant)" class="member-name-link">segnaLetta</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;destinatarioId,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;notificaId,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;istante)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Segna come letta una notifica dell'account; una notifica già letta conserva l'istante della prima lettura.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#segnaLettaComunicazione(java.util.UUID,java.util.UUID,java.time.Instant)" class="member-name-link">segnaLettaComunicazione</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;comunicazioneId,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;destinatarioId,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;istante)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Segna come letta la notifica di una comunicazione quando il destinatario ne conferma la ricezione: la conferma
 dice già che l'ha letta, e il contatore non deve chiederglielo una seconda volta.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>int</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#segnaTutteLette(java.util.UUID,it.unina.picus.comunicazioni.interno.dominio.FiltroNotifiche,java.time.Instant,java.time.Instant)" class="member-name-link">segnaTutteLette</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;destinatarioId,
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>int</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#segnaTutteLette(java.util.UUID,it.unina.picus.comunicazioni.interno.dominio.FiltroNotifiche,java.time.Instant,java.time.Instant)" class="member-name-link">segnaTutteLette</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;destinatarioId,
  <a href="../dominio/FiltroNotifiche.html" title="class in it.unina.picus.comunicazioni.interno.dominio">FiltroNotifiche</a>&nbsp;filtro,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;fino,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;istante)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Segna come lette le notifiche non lette dell'account che rispettano il filtro, registrate fino all'istante
 indicato.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>int</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#sollecitaComunicazione(java.util.UUID,java.util.Set,it.unina.picus.comunicazioni.api.ComunicazioniApi.TipoAvviso,java.time.Instant)" class="member-name-link">sollecitaComunicazione</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;comunicazioneId,
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>int</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#sollecitaComunicazione(java.util.UUID,java.util.Set,it.unina.picus.comunicazioni.api.ComunicazioniApi.TipoAvviso,java.time.Instant)" class="member-name-link">sollecitaComunicazione</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;comunicazioneId,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;&nbsp;destinatari,
  <a href="../../api/ComunicazioniApi.TipoAvviso.html" title="enum class in it.unina.picus.comunicazioni.api">ComunicazioniApi.TipoAvviso</a>&nbsp;tipo,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;istante)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">L'indice unico su comunicazione e destinatario tiene una sola notifica a testa, anche dopo più promemoria.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a><wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#sollecitatiDal(java.util.UUID,java.util.Set,java.time.Instant)" class="member-name-link">sollecitatiDal</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;comunicazioneId,
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a><wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#sollecitatiDal(java.util.UUID,java.util.Set,java.time.Instant)" class="member-name-link">sollecitatiDal</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;comunicazioneId,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;&nbsp;destinatari,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;dal)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Tra i destinatari indicati, quelli che hanno ricevuto un promemoria della comunicazione da <code>dal</code> in poi.</div>
 </div>
 </div>
@@ -459,6 +471,34 @@ account, risposta dell'erogatore una volta per risposta.</div>
 <dd><code>trimestre</code> - numero del trimestre, da 1 a 4</dd>
 <dd><code>destinatari</code> - account da notificare</dd>
 <dd><code>istante</code> - istante dell'invio che ha completato le schede</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="registraPassaggioTrimestre(it.unina.picus.comunicazioni.api.ComunicazioniApi.TipoAvviso,int,int,int,java.util.Collection,java.time.Instant)">
+<h3>registraPassaggioTrimestre</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">boolean</span>&nbsp;<span class="element-name">registraPassaggioTrimestre</span><wbr><span class="parameters">(<a href="../../api/ComunicazioniApi.TipoAvviso.html" title="enum class in it.unina.picus.comunicazioni.api">ComunicazioniApi.TipoAvviso</a>&nbsp;tipo,
+ int&nbsp;anno,
+ int&nbsp;trimestre,
+ int&nbsp;progressivo,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Collection.html" title="class or interface in java.util" class="external-link">Collection</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;&nbsp;destinatari,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;istante)</span></div>
+<div class="block">Il blocco consultivo vale fino alla fine della transazione ed è per trimestre: passaggi di trimestri diversi non
+si attendono. Un trimestre senza passaggi registrati vale progressivo zero.</div>
+<dl class="notes">
+<dt>Specified by:</dt>
+<dd><code><a href="../dominio/ArchivioAvvisi.html#registraPassaggioTrimestre(it.unina.picus.comunicazioni.api.ComunicazioniApi.TipoAvviso,int,int,int,java.util.Collection,java.time.Instant)">registraPassaggioTrimestre</a></code>&nbsp;in interface&nbsp;<code><a href="../dominio/ArchivioAvvisi.html" title="interface in it.unina.picus.comunicazioni.interno.dominio">ArchivioAvvisi</a></code></dd>
+<dt>Parameters:</dt>
+<dd><code>tipo</code> - <a href="../../api/ComunicazioniApi.TipoAvviso.html#SCHEDE_TRIMESTRE_COMPLETE"><code>ComunicazioniApi.TipoAvviso.SCHEDE_TRIMESTRE_COMPLETE</code></a> o <a href="../../api/ComunicazioniApi.TipoAvviso.html#SCHEDE_TRIMESTRE_RIAPERTO"><code>ComunicazioniApi.TipoAvviso.SCHEDE_TRIMESTRE_RIAPERTO</code></a></dd>
+<dd><code>anno</code> - anno del trimestre</dd>
+<dd><code>trimestre</code> - numero del trimestre, da 1 a 4</dd>
+<dd><code>progressivo</code> - numero del passaggio, da 1</dd>
+<dd><code>destinatari</code> - account da notificare</dd>
+<dd><code>istante</code> - istante della registrazione</dd>
+<dt>Returns:</dt>
+<dd><code>true</code> se il passaggio è stato registrato</dd>
 </dl>
 </div>
 </section>

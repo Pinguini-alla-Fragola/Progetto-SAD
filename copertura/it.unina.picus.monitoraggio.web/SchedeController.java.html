@@ -3,6 +3,7 @@
 import java.net.URI;
 import java.util.UUID;
 
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -32,6 +33,7 @@ import it.unina.picus.utenze.api.IdentitaAutenticata;
  * delle proprie schede, lettura e download in Excel. Il Banco legge e scarica ogni scheda ma non la cambia.
  */
 @RestController
+@ConditionalOnProperty(name = &quot;picus.rendicontazione.remota&quot;, havingValue = &quot;false&quot;, matchIfMissing = true)
 @RequestMapping(value = SchedeController.PERCORSO, produces = MediaType.APPLICATION_JSON_VALUE)
 class SchedeController {
 
@@ -42,11 +44,11 @@ class SchedeController {
     private final EsportazioneSchede esportazione;
 
     SchedeController(CompilazioneSchede compilazione, ConsultazioneSchede consultazione,
-<span class="fc" id="L45">            EsportazioneSchede esportazione) {</span>
-<span class="fc" id="L46">        this.compilazione = compilazione;</span>
-<span class="fc" id="L47">        this.consultazione = consultazione;</span>
-<span class="fc" id="L48">        this.esportazione = esportazione;</span>
-<span class="fc" id="L49">    }</span>
+<span class="fc" id="L47">            EsportazioneSchede esportazione) {</span>
+<span class="fc" id="L48">        this.compilazione = compilazione;</span>
+<span class="fc" id="L49">        this.consultazione = consultazione;</span>
+<span class="fc" id="L50">        this.esportazione = esportazione;</span>
+<span class="fc" id="L51">    }</span>
 
     /**
      * @param anno anno del trimestre; senza anno e trimestre vale l'ultimo trimestre concluso
@@ -56,15 +58,15 @@ class SchedeController {
     @GetMapping(&quot;/modulo&quot;)
     ModuloJson modulo(IdentitaAutenticata attore, @RequestParam(required = false) Integer anno,
             @RequestParam(required = false) Integer trimestre) {
-<span class="pc bpc" id="L59" title="1 of 4 branches missed.">        Trimestre scelto = anno == null &amp;&amp; trimestre == null ? null : Trimestre.leggi(anno, trimestre);</span>
-<span class="fc" id="L60">        return ModuloJson.da(compilazione.modulo(attore, scelto));</span>
+<span class="pc bpc" id="L61" title="1 of 4 branches missed.">        Trimestre scelto = anno == null &amp;&amp; trimestre == null ? null : Trimestre.leggi(anno, trimestre);</span>
+<span class="fc" id="L62">        return ModuloJson.da(compilazione.modulo(attore, scelto));</span>
     }
 
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
     ResponseEntity&lt;SchedaJson&gt; invia(IdentitaAutenticata attore, @RequestParam(required = false) Integer anno,
             @RequestParam(required = false) Integer trimestre, @RequestBody DatiJson corpo) {
-<span class="fc" id="L66">        Scheda scheda = compilazione.invia(attore, Trimestre.leggi(anno, trimestre), corpo.dati());</span>
-<span class="fc" id="L67">        return ResponseEntity.created(URI.create(PERCORSO + &quot;/&quot; + scheda.sintesi().id())).body(SchedaJson.da(scheda));</span>
+<span class="fc" id="L68">        Scheda scheda = compilazione.invia(attore, Trimestre.leggi(anno, trimestre), corpo.dati());</span>
+<span class="fc" id="L69">        return ResponseEntity.created(URI.create(PERCORSO + &quot;/&quot; + scheda.sintesi().id())).body(SchedaJson.da(scheda));</span>
     }
 
     /**
@@ -76,16 +78,16 @@ class SchedeController {
     @GetMapping(&quot;/mie&quot;)
     StoricoJson mie(IdentitaAutenticata attore, @RequestParam(required = false) String anno,
             @RequestParam(required = false) String pagina, @RequestParam(required = false) String dimensione) {
-<span class="fc" id="L79">        ParametriElenco parametri = new ParametriElenco();</span>
-<span class="fc" id="L80">        Integer filtroAnno = parametri.numero(&quot;anno&quot;, anno, Trimestre.ANNO_MASSIMO);</span>
-<span class="fc" id="L81">        Paginazione paginazione = parametri.paginazione(pagina, dimensione);</span>
-<span class="fc" id="L82">        parametri.verifica();</span>
-<span class="fc" id="L83">        return StoricoJson.da(consultazione.mie(attore, filtroAnno, paginazione));</span>
+<span class="fc" id="L81">        ParametriElenco parametri = new ParametriElenco();</span>
+<span class="fc" id="L82">        Integer filtroAnno = parametri.numero(&quot;anno&quot;, anno, Trimestre.ANNO_MASSIMO);</span>
+<span class="fc" id="L83">        Paginazione paginazione = parametri.paginazione(pagina, dimensione);</span>
+<span class="fc" id="L84">        parametri.verifica();</span>
+<span class="fc" id="L85">        return StoricoJson.da(consultazione.mie(attore, filtroAnno, paginazione));</span>
     }
 
     @GetMapping(&quot;/{id}&quot;)
     SchedaJson scheda(IdentitaAutenticata attore, @PathVariable UUID id) {
-<span class="fc" id="L88">        return SchedaJson.da(consultazione.scheda(attore, id));</span>
+<span class="fc" id="L90">        return SchedaJson.da(consultazione.scheda(attore, id));</span>
     }
 
     /**
@@ -95,12 +97,12 @@ class SchedeController {
     @PutMapping(value = &quot;/{id}&quot;, consumes = MediaType.APPLICATION_JSON_VALUE)
     SchedaJson rettifica(IdentitaAutenticata attore, @PathVariable UUID id,
             @RequestParam(required = false) Integer versione, @RequestBody DatiJson corpo) {
-<span class="fc" id="L98">        return SchedaJson.da(compilazione.rettifica(attore, id, versione, corpo.dati()));</span>
+<span class="fc" id="L100">        return SchedaJson.da(compilazione.rettifica(attore, id, versione, corpo.dati()));</span>
     }
 
     @GetMapping(value = &quot;/{id}/excel&quot;, produces = MediaType.ALL_VALUE)
     ResponseEntity&lt;byte[]&gt; excel(IdentitaAutenticata attore, @PathVariable UUID id) {
-<span class="fc" id="L103">        return Download.di(esportazione.scheda(attore, id));</span>
+<span class="fc" id="L105">        return Download.di(esportazione.scheda(attore, id));</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

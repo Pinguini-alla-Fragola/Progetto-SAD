@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ImpostazioniRendicontazione.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.rendicontazioneremota.interno.applicazione</a> &gt; <span class="el_source">ImpostazioniRendicontazione.java</span></div><h1>ImpostazioniRendicontazione.java</h1><pre class="source lang-java linenums">package it.unina.picus.rendicontazioneremota.interno.applicazione;
+
+import java.net.URI;
+import java.time.Duration;
+import java.util.Objects;
+import java.util.Set;
+
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Component;
+
+/**
+ * Configurazione {@code picus.rendicontazione}: quale percorso risponde alle API del monitoraggio, dove sta il
+ * servizio, se le scritture sono sospese per il travaso dei dati e i tempi massimi dell'inoltro.
+ */
+@Component
+public class ImpostazioniRendicontazione {
+
+    /** Proprietà dell'interruttore: {@code true} inoltra al servizio, {@code false} (predefinito) resta locale. */
+    public static final String PROPRIETA_INOLTRO_REMOTO = &quot;picus.rendicontazione.remota&quot;;
+
+<span class="fc" id="L21">    private static final Set&lt;String&gt; SCHEMI = Set.of(&quot;http&quot;, &quot;https&quot;);</span>
+
+    private final boolean remota;
+    private final URI servizio;
+    private final boolean scrittureSospese;
+    private final Duration connessione;
+    private final Duration risposta;
+    private final Duration esportazione;
+
+    ImpostazioniRendicontazione(@Value(&quot;${&quot; + PROPRIETA_INOLTRO_REMOTO + &quot;:false}&quot;) boolean remota,
+            @Value(&quot;${picus.rendicontazione.url:}&quot;) String servizio,
+            @Value(&quot;${picus.rendicontazione.scritture-sospese:false}&quot;) boolean scrittureSospese,
+            @Value(&quot;${picus.rendicontazione.timeout.connessione:PT1S}&quot;) Duration connessione,
+            @Value(&quot;${picus.rendicontazione.timeout.risposta:PT5S}&quot;) Duration risposta,
+<span class="fc" id="L35">            @Value(&quot;${picus.rendicontazione.timeout.esportazione:PT60S}&quot;) Duration esportazione) {</span>
+<span class="fc" id="L36">        this.remota = remota;</span>
+<span class="fc bfc" id="L37" title="All 2 branches covered.">        this.servizio = remota ? indirizzo(servizio) : null;</span>
+<span class="fc" id="L38">        this.scrittureSospese = scrittureSospese;</span>
+<span class="fc" id="L39">        this.connessione = positiva(connessione, &quot;connessione&quot;);</span>
+<span class="fc" id="L40">        this.risposta = positiva(risposta, &quot;risposta&quot;);</span>
+<span class="fc" id="L41">        this.esportazione = positiva(esportazione, &quot;esportazione&quot;);</span>
+<span class="fc" id="L42">    }</span>
+
+    /** {@return se le API del monitoraggio vanno al servizio} */
+    public boolean remota() {
+<span class="fc" id="L46">        return remota;</span>
+    }
+
+    /** {@return indirizzo base del servizio, senza barra finale; solo con l'interruttore acceso} */
+    public URI servizio() {
+<span class="fc" id="L51">        return Objects.requireNonNull(servizio, &quot;Rendicontazione locale: nessun servizio configurato&quot;);</span>
+    }
+
+    /** {@return se invii, rettifiche e regole sono sospesi su entrambi i percorsi} */
+    public boolean scrittureSospese() {
+<span class="fc" id="L56">        return scrittureSospese;</span>
+    }
+
+    /** {@return attesa massima per aprire la connessione con il servizio} */
+    public Duration connessione() {
+<span class="fc" id="L61">        return connessione;</span>
+    }
+
+    /** {@return attesa massima di ogni lettura dal servizio per le API in JSON} */
+    public Duration risposta() {
+<span class="fc" id="L66">        return risposta;</span>
+    }
+
+    /** {@return attesa massima di ogni lettura dal servizio per i file Excel e ZIP} */
+    public Duration esportazione() {
+<span class="fc" id="L71">        return esportazione;</span>
+    }
+
+    private static URI indirizzo(String valore) {
+<span class="pc bpc" id="L75" title="1 of 4 branches missed.">        if (valore == null || valore.isBlank()) {</span>
+<span class="fc" id="L76">            throw new IllegalStateException(</span>
+                    &quot;PICUS_RENDICONTAZIONE_REMOTA è attivo: imposta PICUS_RENDICONTAZIONE_URL con l'indirizzo del servizio&quot;);
+        }
+        URI uri;
+        try {
+<span class="fc" id="L81">            uri = URI.create(senzaBarreFinali(valore.strip()));</span>
+<span class="fc" id="L82">        } catch (IllegalArgumentException e) {</span>
+<span class="fc" id="L83">            throw new IllegalStateException(&quot;PICUS_RENDICONTAZIONE_URL non è un indirizzo valido&quot;, e);</span>
+<span class="fc" id="L84">        }</span>
+<span class="pc bpc" id="L85" title="1 of 6 branches missed.">        if (uri.getHost() == null || uri.getScheme() == null || !SCHEMI.contains(uri.getScheme())) {</span>
+<span class="fc" id="L86">            throw new IllegalStateException(&quot;PICUS_RENDICONTAZIONE_URL deve essere un indirizzo http o https&quot;);</span>
+        }
+<span class="fc" id="L88">        return uri;</span>
+    }
+
+    private static String senzaBarreFinali(String valore) {
+<span class="fc" id="L92">        int fine = valore.length();</span>
+<span class="fc bfc" id="L93" title="All 4 branches covered.">        while (fine &gt; 0 &amp;&amp; valore.charAt(fine - 1) == '/') {</span>
+<span class="fc" id="L94">            fine--;</span>
+        }
+<span class="fc" id="L96">        return valore.substring(0, fine);</span>
+    }
+
+    private static Duration positiva(Duration durata, String nome) {
+<span class="pc bpc" id="L100" title="3 of 6 branches missed.">        if (durata == null || durata.isNegative() || durata.isZero()) {</span>
+<span class="nc" id="L101">            throw new IllegalStateException(&quot;picus.rendicontazione.timeout.&quot; + nome + &quot; deve essere positivo&quot;);</span>
+        }
+<span class="fc" id="L103">        return durata;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

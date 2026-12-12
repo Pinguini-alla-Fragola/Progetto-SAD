@@ -4,6 +4,7 @@ import java.time.Instant;
 import java.time.format.DateTimeParseException;
 import java.util.Map;
 
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -25,6 +26,7 @@ import it.unina.picus.utenze.api.IdentitaAutenticata;
  * una finestra per le schede delle OPT e una per quelle degli operatori.
  */
 @RestController
+@ConditionalOnProperty(name = &quot;picus.rendicontazione.remota&quot;, havingValue = &quot;false&quot;, matchIfMissing = true)
 @RequestMapping(value = &quot;/api/monitoraggio&quot;, produces = MediaType.APPLICATION_JSON_VALUE)
 class ConfigurazioneMonitoraggioController {
 
@@ -32,30 +34,30 @@ class ConfigurazioneMonitoraggioController {
 
     private final RegoleRettificheService regole;
 
-<span class="fc" id="L35">    ConfigurazioneMonitoraggioController(RegoleRettificheService regole) {</span>
-<span class="fc" id="L36">        this.regole = regole;</span>
-<span class="fc" id="L37">    }</span>
+<span class="fc" id="L37">    ConfigurazioneMonitoraggioController(RegoleRettificheService regole) {</span>
+<span class="fc" id="L38">        this.regole = regole;</span>
+<span class="fc" id="L39">    }</span>
 
     @GetMapping(&quot;/configurazione-opt&quot;)
     CorrezioniJson leggiCorrezioni(IdentitaAutenticata attore) {
-<span class="fc" id="L41">        return CorrezioniJson.da(regole.leggi(attore, TipoScheda.OPT));</span>
+<span class="fc" id="L43">        return CorrezioniJson.da(regole.leggi(attore, TipoScheda.OPT));</span>
     }
 
     @PutMapping(value = &quot;/configurazione-opt&quot;, consumes = MediaType.APPLICATION_JSON_VALUE)
     CorrezioniJson aggiornaCorrezioni(@RequestBody RegoleCorrezioniJson corpo, IdentitaAutenticata attore) {
-<span class="fc" id="L46">        return CorrezioniJson.da(regole.aggiorna(attore, TipoScheda.OPT, corpo.abilitate(), corpo.istanteScadenza(),</span>
-<span class="fc" id="L47">                corpo.versioneRecord()));</span>
+<span class="fc" id="L48">        return CorrezioniJson.da(regole.aggiorna(attore, TipoScheda.OPT, corpo.abilitate(), corpo.istanteScadenza(),</span>
+<span class="fc" id="L49">                corpo.versioneRecord()));</span>
     }
 
     @GetMapping(&quot;/configurazione-schede&quot;)
     CorrezioniJson leggiRettificheSchede(IdentitaAutenticata attore) {
-<span class="fc" id="L52">        return CorrezioniJson.da(regole.leggi(attore, TipoScheda.OPERATORE));</span>
+<span class="fc" id="L54">        return CorrezioniJson.da(regole.leggi(attore, TipoScheda.OPERATORE));</span>
     }
 
     @PutMapping(value = &quot;/configurazione-schede&quot;, consumes = MediaType.APPLICATION_JSON_VALUE)
     CorrezioniJson aggiornaRettificheSchede(@RequestBody RegoleCorrezioniJson corpo, IdentitaAutenticata attore) {
-<span class="fc" id="L57">        return CorrezioniJson.da(regole.aggiorna(attore, TipoScheda.OPERATORE, corpo.abilitate(),</span>
-<span class="fc" id="L58">                corpo.istanteScadenza(), corpo.versioneRecord()));</span>
+<span class="fc" id="L59">        return CorrezioniJson.da(regole.aggiorna(attore, TipoScheda.OPERATORE, corpo.abilitate(),</span>
+<span class="fc" id="L60">                corpo.istanteScadenza(), corpo.versioneRecord()));</span>
     }
 
     /**
@@ -69,7 +71,7 @@ class ConfigurazioneMonitoraggioController {
      */
     @JsonRigoroso(campo = &quot;regole&quot;,
             messaggio = &quot;Usa solo i campi correzioniAbilitate, scadenzaCorrezioni e versioneRecord.&quot;)
-<span class="fc" id="L72">    record RegoleCorrezioniJson(</span>
+<span class="fc" id="L74">    record RegoleCorrezioniJson(</span>
             @FormatoJson(RegoleCorrezioniJson.BOOLEANO) Boolean correzioniAbilitate,
             @FormatoJson(RegoleCorrezioniJson.SCADENZA) String scadenzaCorrezioni,
             @FormatoJson(REVISIONE) Long versioneRecord) {
@@ -83,11 +85,11 @@ class ConfigurazioneMonitoraggioController {
          * @throws DatiSchedaNonValidiException se il campo manca
          */
         boolean abilitate() {
-<span class="fc bfc" id="L86" title="All 2 branches covered.">            if (correzioniAbilitate == null) {</span>
-<span class="fc" id="L87">                throw new DatiSchedaNonValidiException(</span>
-<span class="fc" id="L88">                    &quot;Indica se le correzioni sono abilitate.&quot;, Map.of(&quot;correzioniAbilitate&quot;, BOOLEANO));</span>
+<span class="fc bfc" id="L88" title="All 2 branches covered.">            if (correzioniAbilitate == null) {</span>
+<span class="fc" id="L89">                throw new DatiSchedaNonValidiException(</span>
+<span class="fc" id="L90">                    &quot;Indica se le correzioni sono abilitate.&quot;, Map.of(&quot;correzioniAbilitate&quot;, BOOLEANO));</span>
             }
-<span class="fc" id="L90">            return correzioniAbilitate;</span>
+<span class="fc" id="L92">            return correzioniAbilitate;</span>
         }
 
         /**
@@ -95,26 +97,26 @@ class ConfigurazioneMonitoraggioController {
          * @throws DatiSchedaNonValidiException se il testo è vuoto o non indica un istante esistente
          */
         Instant istanteScadenza() {
-<span class="fc bfc" id="L98" title="All 2 branches covered.">            if (scadenzaCorrezioni == null) {</span>
-<span class="fc" id="L99">                return null;</span>
+<span class="fc bfc" id="L100" title="All 2 branches covered.">            if (scadenzaCorrezioni == null) {</span>
+<span class="fc" id="L101">                return null;</span>
             }
-<span class="fc bfc" id="L101" title="All 2 branches covered.">            if (scadenzaCorrezioni.isBlank()) {</span>
-<span class="fc" id="L102">                throw new DatiSchedaNonValidiException(SCADENZA_NON_VALIDA, Map.of(&quot;scadenzaCorrezioni&quot;, SCADENZA));</span>
+<span class="fc bfc" id="L103" title="All 2 branches covered.">            if (scadenzaCorrezioni.isBlank()) {</span>
+<span class="fc" id="L104">                throw new DatiSchedaNonValidiException(SCADENZA_NON_VALIDA, Map.of(&quot;scadenzaCorrezioni&quot;, SCADENZA));</span>
             }
             try {
-<span class="fc" id="L105">                return OraDiRoma.leggi(scadenzaCorrezioni);</span>
-<span class="fc" id="L106">            } catch (DateTimeParseException ex) {</span>
-<span class="fc" id="L107">                throw new DatiSchedaNonValidiException(SCADENZA_NON_VALIDA,</span>
-<span class="fc" id="L108">                    Map.of(&quot;scadenzaCorrezioni&quot;, &quot;Usa una data e un orario esistenti.&quot;));</span>
+<span class="fc" id="L107">                return OraDiRoma.leggi(scadenzaCorrezioni);</span>
+<span class="fc" id="L108">            } catch (DateTimeParseException ex) {</span>
+<span class="fc" id="L109">                throw new DatiSchedaNonValidiException(SCADENZA_NON_VALIDA,</span>
+<span class="fc" id="L110">                    Map.of(&quot;scadenzaCorrezioni&quot;, &quot;Usa una data e un orario esistenti.&quot;));</span>
             }
         }
     }
 
     /** Stato di una finestra di rettifica, con la revisione da rimandare al salvataggio. */
-<span class="fc" id="L114">    record CorrezioniJson(boolean correzioniAbilitate, Instant scadenzaCorrezioni, long versioneRecord) {</span>
+<span class="fc" id="L116">    record CorrezioniJson(boolean correzioniAbilitate, Instant scadenzaCorrezioni, long versioneRecord) {</span>
 
         static CorrezioniJson da(StatoRegoleRettifica stato) {
-<span class="fc" id="L117">            return new CorrezioniJson(stato.correzioniAbilitate(), stato.scadenzaCorrezioni(), stato.versioneRecord());</span>
+<span class="fc" id="L119">            return new CorrezioniJson(stato.correzioniAbilitate(), stato.scadenzaCorrezioni(), stato.versioneRecord());</span>
         }
     }
 }
