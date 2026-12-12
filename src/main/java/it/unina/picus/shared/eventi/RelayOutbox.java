@@ -3,13 +3,13 @@ package it.unina.picus.shared.eventi;
 import java.nio.charset.StandardCharsets;
 import java.sql.Types;
 import java.time.Clock;
-import java.time.Duration;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.Date;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicReference;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -41,8 +41,6 @@ class RelayOutbox implements SvegliaRelay {
     static final int VERSIONE_SCHEMA = 1;
     private static final int LOTTO = 100;
     private static final long ATTESA_CONFERME_MS = 10_000;
-    private static final Duration PRIMA_ATTESA = Duration.ofSeconds(1);
-    private static final Duration ATTESA_MASSIMA = Duration.ofSeconds(60);
 
     private final JdbcClient jdbc;
     private final RabbitTemplate rabbit;
@@ -51,8 +49,7 @@ class RelayOutbox implements SvegliaRelay {
     private final Clock orologio;
     private final LavoroSvegliabile lavoro;
 
-    private volatile Instant nonPrimaDi = Instant.MIN;
-    private volatile int fallimentiDiFila;
+    private final AtomicReference<StatoTentativi> tentativi = new AtomicReference<>(StatoTentativi.INIZIALE);
 
     RelayOutbox(JdbcClient jdbc, RabbitTemplate rabbit, TransactionTemplate transazioni, JsonMapper json,
                 Clock orologio) {
@@ -80,35 +77,36 @@ class RelayOutbox implements SvegliaRelay {
     }
 
     /**
-     * Un giro di pubblicazione.
+     * Un giro di pubblicazione. I giri del lavoro svegliabile non si sovrappongono; lo stato dei tentativi cambia
+     * comunque con una sola sostituzione atomica, anche se il giro viene chiamato direttamente.
      *
      * @return vero se il lotto era pieno e possono esserci altre righe
      */
     boolean giro() {
-        if (Instant.now(orologio).isBefore(nonPrimaDi)) {
+        if (tentativi.get().inAttesa(Instant.now(orologio))) {
             return false;
         }
         try {
             Integer pubblicati = transazioni.execute(stato -> pubblicaLotto());
-            if (fallimentiDiFila > 0) {
-                LOG.info("Pubblicazione degli eventi ripresa dopo {} tentativi non riusciti", fallimentiDiFila);
+            StatoTentativi precedente = tentativi.getAndSet(StatoTentativi.INIZIALE);
+            if (precedente.fallimentiDiFila() > 0) {
+                LOG.info("Pubblicazione degli eventi ripresa dopo {} tentativi non riusciti",
+                        precedente.fallimentiDiFila());
             }
-            fallimentiDiFila = 0;
             return pubblicati != null && pubblicati == LOTTO;
         } catch (RuntimeException e) {
-            Duration attesa = attesaDopo(++fallimentiDiFila);
-            nonPrimaDi = Instant.now(orologio).plus(attesa);
+            Instant fallito = Instant.now(orologio);
+            StatoTentativi dopo = tentativi.updateAndGet(stato -> stato.dopoFallimento(fallito));
             contaTentativo();
             LOG.warn("Pubblicazione degli eventi non riuscita ({}), nuovo tentativo tra {} s",
-                    e.getMessage(), attesa.toSeconds());
+                    e.getMessage(), dopo.attesa().toSeconds());
             return false;
         }
     }
 
-    /** Attesa prima del prossimo giro: 1, 2, 4… secondi, al massimo un minuto. */
-    static Duration attesaDopo(int fallimenti) {
-        long secondi = PRIMA_ATTESA.toSeconds() << Math.min(Math.max(fallimenti - 1, 0), 6);
-        return secondi >= ATTESA_MASSIMA.toSeconds() ? ATTESA_MASSIMA : Duration.ofSeconds(secondi);
+    /** Lo stato dei tentativi in questo momento. */
+    StatoTentativi statoTentativi() {
+        return tentativi.get();
     }
 
     private int pubblicaLotto() {

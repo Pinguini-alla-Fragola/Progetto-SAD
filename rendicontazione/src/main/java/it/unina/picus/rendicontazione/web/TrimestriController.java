@@ -137,8 +137,8 @@ class TrimestriController {
      * @param opt schede delle OPT
      * @param tipologie ore e costo per figura professionale, sempre tutte e tre
      * @param complessive schede, ore e costo di tutte le figure insieme, come nel file dei totali
-     * @param verificaCompletezza {@code IN_ATTESA} se la completezza delle schede degli operatori aspetta la conferma
-     *        di Utenze, altrimenti {@code VERIFICATA}
+     * @param verificaCompletezza {@code VERIFICATA} se ricevute e attese degli operatori sono quelle dell'ultima
+     *        verifica confermata da Utenze; {@code IN_ATTESA} se il quadro è provvisorio, con i numeri della replica
      */
     record RiepilogoJson(Trimestre trimestre, SommeJson operatori, SommeJson opt, List<TipologiaJson> tipologie,
             ComplessiveJson complessive, String verificaCompletezza) {

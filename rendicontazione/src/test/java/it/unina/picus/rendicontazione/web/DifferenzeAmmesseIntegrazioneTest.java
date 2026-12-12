@@ -264,17 +264,22 @@ class DifferenzeAmmesseIntegrazioneTest {
     }
 
     @Test
-    @DisplayName("Il riepilogo del Banco dice se la completezza è verificata o in attesa di Utenze")
+    @DisplayName("Il riepilogo del Banco dice se i numeri degli operatori vengono da una verifica confermata da Utenze")
     void verificaCompletezzaNelRiepilogo() throws Exception {
         come(banco, get(TRIMESTRE)).andExpect(status().isOk())
-                .andExpect(jsonPath("$.verificaCompletezza").value("VERIFICATA"));
+                .andExpect(jsonPath("$.verificaCompletezza").value("IN_ATTESA"));
 
         jdbc.update("""
-                insert into completezza_trimestri (anno, trimestre, stato, attesi, ricevuti, progressivo)
-                values (2026, 2, 'IN_ATTESA_DI_VERIFICA', 0, 0, 0)
-                on conflict (anno, trimestre) do update set stato = 'IN_ATTESA_DI_VERIFICA'
+                insert into completezza_trimestri (anno, trimestre, stato, attesi, ricevuti, progressivo, verificato_il)
+                values (2026, 2, 'INCOMPLETO', 3, 0, 0, now())
                 """);
         come(banco, get(TRIMESTRE)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.operatori.attese").value(3))
+                .andExpect(jsonPath("$.verificaCompletezza").value("VERIFICATA"));
+
+        jdbc.update("update completezza_trimestri set stato = 'IN_ATTESA_DI_VERIFICA' where anno = 2026 and trimestre = 2");
+        come(banco, get(TRIMESTRE)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.operatori.attese").value(1))
                 .andExpect(jsonPath("$.verificaCompletezza").value("IN_ATTESA"));
     }
 

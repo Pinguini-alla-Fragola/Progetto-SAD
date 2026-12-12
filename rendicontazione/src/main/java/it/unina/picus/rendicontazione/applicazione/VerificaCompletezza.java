@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -81,9 +82,10 @@ public class VerificaCompletezza {
      */
     @Transactional(propagation = Propagation.MANDATORY)
     public void dopoIlCommit(Collection<Trimestre> trimestri) {
-        List<Trimestre> ordinati = new TreeSet<>(trimestri).descendingSet().stream().toList();
-        // Sempre nello stesso ordine: due comandi che segnano gli stessi trimestri non si bloccano a vicenda.
-        for (Trimestre trimestre : ordinati.reversed()) {
+        List<Trimestre> ordinati = dalPiuVecchio(trimestri);
+        // Dal trimestre più vecchio, come la verifica: due comandi che segnano gli stessi trimestri non si bloccano
+        // a vicenda.
+        for (Trimestre trimestre : ordinati) {
             completezze.salva(completezze.blocca(trimestre).inAttesa());
         }
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
@@ -118,38 +120,54 @@ public class VerificaCompletezza {
     }
 
     /**
-     * Verifica i trimestri indicati con una sola lettura degli operatori attivi; ogni trimestre si registra nella
-     * propria transazione, con la sua riga bloccata.
+     * Verifica i trimestri indicati con una sola lettura degli operatori attivi. Ogni trimestre si registra nella
+     * propria transazione, con la sola sua riga bloccata, dal più vecchio; un esito registrato da una verifica partita
+     * dopo questa resta com'è, sia che questa riesca sia che Utenze non risponda.
      *
      * @param trimestri trimestri da verificare
      */
-    public void verifica(List<Trimestre> trimestri) {
+    public void verifica(Collection<Trimestre> trimestri) {
         if (trimestri.isEmpty()) {
             return;
         }
+        List<Trimestre> ordinati = dalPiuVecchio(trimestri);
         Instant inizio = orologio.instant();
         Set<UUID> attivi;
         try {
             attivi = operatori.confermati();
         } catch (UtenzeNonDisponibiliException ex) {
-            LOG.warn("Completezza di {} trimestri in attesa: Utenze non disponibile ({})", trimestri.size(),
+            LOG.warn("Completezza di {} trimestri in attesa: Utenze non disponibile ({})", ordinati.size(),
                     ex.getMessage());
-            transazione.executeWithoutResult(stato -> trimestri.forEach(this::inAttesa));
+            for (Trimestre trimestre : ordinati) {
+                transazione.executeWithoutResult(stato -> inAttesa(trimestre, inizio));
+            }
             return;
         }
-        for (Trimestre trimestre : trimestri) {
+        for (Trimestre trimestre : ordinati) {
             transazione.executeWithoutResult(stato -> registra(trimestre, attivi, inizio));
         }
     }
 
-    /** Riprova ogni minuto i trimestri rimasti in attesa, per esempio dopo un guasto di Utenze. */
+    /**
+     * Ogni minuto verifica i trimestri rimasti in attesa, per esempio dopo un guasto di Utenze, e quelli che non sono
+     * mai stati verificati, come al primo avvio del servizio: i compilabili e quelli con schede degli operatori.
+     */
     @Scheduled(fixedDelayString = "${rendicontazione.completezza.intervallo:60s}",
             initialDelayString = "${rendicontazione.completezza.intervallo:60s}")
-    public void riprovaInAttesa() {
-        List<Trimestre> inAttesa = transazione.execute(stato -> completezze.inAttesa());
-        if (inAttesa != null && !inAttesa.isEmpty()) {
-            verifica(inAttesa);
+    public void verificaInSospeso() {
+        List<Trimestre> inSospeso = transazione.execute(stato -> inSospeso());
+        if (inSospeso != null && !inSospeso.isEmpty()) {
+            verifica(inSospeso);
         }
+    }
+
+    private List<Trimestre> inSospeso() {
+        Set<Trimestre> registrati = Set.copyOf(completezze.registrati());
+        Set<Trimestre> trimestri = new TreeSet<>(completezze.inAttesa());
+        Stream.concat(compilabili().stream(), archivio.trimestriConSchede(TipoScheda.OPERATORE).stream())
+                .filter(trimestre -> !registrati.contains(trimestre))
+                .forEach(trimestri::add);
+        return List.copyOf(trimestri);
     }
 
     private void verificaDopoIlCommit(List<Trimestre> trimestri) {
@@ -160,8 +178,17 @@ public class VerificaCompletezza {
         }
     }
 
-    private void inAttesa(Trimestre trimestre) {
-        completezze.salva(completezze.blocca(trimestre).inAttesa());
+    private void inAttesa(Trimestre trimestre, Instant inizio) {
+        Completezza registrata = completezze.blocca(trimestre);
+        if (registrata.superataDa(inizio)) {
+            // Una verifica partita dopo questa è riuscita: il suo esito resta, anche se questa non ha avuto risposta.
+            return;
+        }
+        completezze.salva(registrata.inAttesa());
+    }
+
+    private static List<Trimestre> dalPiuVecchio(Collection<Trimestre> trimestri) {
+        return List.copyOf(new TreeSet<>(trimestri));
     }
 
     private void registra(Trimestre trimestre, Set<UUID> attivi, Instant inizio) {

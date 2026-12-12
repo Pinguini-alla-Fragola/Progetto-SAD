@@ -16,6 +16,7 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import it.unina.picus.rendicontazione.comune.IdentitaAutenticata;
@@ -63,6 +64,17 @@ public abstract class ProvaConServizio {
         @GetMapping("/api/prova/identita")
         public Map<String, String> identita(IdentitaAutenticata identita) {
             return Map.of("accountId", identita.accountId().toString(), "ruolo", identita.ruolo().name());
+        }
+
+        /**
+         * Scrittura di prova: risponde come la lettura se la catena di sicurezza la lascia passare.
+         *
+         * @param identita utente del token
+         * @return account e ruolo
+         */
+        @PostMapping("/api/prova/identita")
+        public Map<String, String> scrivi(IdentitaAutenticata identita) {
+            return identita(identita);
         }
     }
 

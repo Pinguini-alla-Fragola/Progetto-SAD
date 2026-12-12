@@ -111,7 +111,7 @@ class CompletezzaDopoInvioIntegrazioneTest {
                 .andExpect(jsonPath("$.verificaCompletezza").value("IN_ATTESA"));
 
         UtenzeDiProva.riparata();
-        verifica.riprovaInAttesa();
+        verifica.verificaInSospeso();
         assertThat(statoCompletezza()).isEqualTo("COMPLETO");
         assertThat(passaggi()).containsExactly("TrimestreCompletato");
     }

@@ -1,6 +1,7 @@
 name: Python CI
 
-# Test degli script in scripts/: burndown, avvio locale e doctor, generatori dei dati, verifica dei diagrammi.
+# Test degli script in scripts/: burndown, avvio locale e doctor, generatori dei dati, verifica dei diagrammi,
+# backup e ripristino dei database (con un Compose simulato).
 # Girano in meno di un secondo e senza rete; Pillow serve ai test della verifica dei diagrammi.
 
 on:
