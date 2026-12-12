@@ -44,6 +44,8 @@ final class ComunicazioniHttp {
     static final String RICEVUTE = "/api/comunicazioni/ricevute";
     static final String CONSULTA = "/api/comunicazioni/{id}";
     static final String ALLEGATO = "/api/comunicazioni/allegati/{id}";
+    static final String PAGINE_ALLEGATO = ALLEGATO + "/pagine";
+    static final String PAGINA_ALLEGATO = PAGINE_ALLEGATO + "/{numero}";
     static final String DA_CONFERMARE = "/api/comunicazioni/da-confermare";
 
     /** Nome della parte JSON con i campi del modulo nell'invio multipart. */
@@ -380,6 +382,16 @@ final class ComunicazioniHttp {
 
     MockHttpServletResponse scarica(Account attore, UUID allegatoId) throws Exception {
         return esegui(attore, get(ALLEGATO, allegatoId).accept(MediaType.ALL));
+    }
+
+    /** Pagine di un PDF allegato per l'anteprima: quante sono e quanto è grande l'immagine di ciascuna. */
+    MockHttpServletResponse pagine(Account attore, UUID allegatoId) throws Exception {
+        return esegui(attore, get(PAGINE_ALLEGATO, allegatoId).accept(MediaType.APPLICATION_JSON));
+    }
+
+    /** Immagine di una pagina di un PDF allegato, chiesta come la chiede un {@code <img>} del browser. */
+    MockHttpServletResponse pagina(Account attore, UUID allegatoId, Object numero) throws Exception {
+        return esegui(attore, get(PAGINA_ALLEGATO, allegatoId, numero).accept(MediaType.ALL));
     }
 
     // ------------------------------------------------------------------ pagine e script
