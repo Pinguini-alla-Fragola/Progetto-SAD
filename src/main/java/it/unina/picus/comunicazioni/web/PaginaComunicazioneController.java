@@ -20,8 +20,10 @@ import it.unina.picus.comunicazioni.interno.applicazione.ConsultazioneComunicazi
 import it.unina.picus.comunicazioni.interno.applicazione.RisorsaComunicazioniNonTrovataException;
 import it.unina.picus.comunicazioni.interno.applicazione.ServizioImpostazioneLettura;
 import it.unina.picus.comunicazioni.interno.dominio.ComunicazioneSalvata;
+import it.unina.picus.comunicazioni.interno.dominio.FormatoTesto;
 import it.unina.picus.comunicazioni.interno.dominio.GenereComunicazione;
 import it.unina.picus.comunicazioni.interno.dominio.InfoAllegato;
+import it.unina.picus.comunicazioni.interno.dominio.TestoComunicazione;
 import it.unina.picus.comunicazioni.interno.dominio.TipoAllegato;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.RuoloUtente;
@@ -79,7 +81,8 @@ class PaginaComunicazioneController {
         modello.addAttribute("banco", banco);
         modello.addAttribute("comunicazione", comunicazione);
         modello.addAttribute("dataInvio", DATA.format(comunicazione.inviataIl()));
-        modello.addAttribute("testo", TestoComunicazione.html(comunicazione.contenuto()));
+        modello.addAttribute("testo", TestoComunicazione.html(comunicazione.contenuto(), comunicazione.formato()));
+        modello.addAttribute("formattato", comunicazione.formato() == FormatoTesto.MARKDOWN);
         modello.addAttribute("allegati",
                 comunicazione.allegati().stream().map(PaginaComunicazioneController::allegato).toList());
         if (banco) {

@@ -1,9 +1,11 @@
-package it.unina.picus.comunicazioni.web;
+package it.unina.picus.comunicazioni.interno.dominio;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 import org.commonmark.Extension;
 import org.commonmark.ext.autolink.AutolinkExtension;
@@ -19,29 +21,44 @@ import org.commonmark.node.HtmlInline;
 import org.commonmark.node.Image;
 import org.commonmark.node.IndentedCodeBlock;
 import org.commonmark.node.Link;
+import org.commonmark.node.LinkReferenceDefinition;
 import org.commonmark.node.Node;
+import org.commonmark.node.Paragraph;
 import org.commonmark.node.SoftLineBreak;
+import org.commonmark.node.SourceSpan;
 import org.commonmark.node.Text;
+import org.commonmark.parser.IncludeSourceSpans;
 import org.commonmark.parser.Parser;
 import org.commonmark.renderer.html.HtmlRenderer;
 import org.commonmark.renderer.html.UrlSanitizer;
 
 /**
- * Testo delle comunicazioni. Il Banco lo scrive in Markdown con la barra di formattazione del modulo; chi lo legge
- * riceve HTML prodotto qui, mai quello scritto nel testo: tag e blocchi HTML restano testo, un'immagine diventa un
- * collegamento e restano solo i collegamenti {@code http}, {@code https} e {@code mailto}, che si aprono in un'altra
- * scheda. I titoli scendono di un livello, sotto l'oggetto della pagina. Un a capo singolo resta un a capo, come nelle
- * comunicazioni scritte prima della barra: il loro testo semplice si legge come allora.
+ * Testo delle comunicazioni, come lo leggono Banco e destinatari. Il {@link FormatoTesto formato} registrato all'invio
+ * dice come leggerlo, senza dedurlo dal testo.
+ *
+ * <p>Il testo semplice (le comunicazioni scritte prima della barra e i promemoria) si legge come allora: paragrafi
+ * separati dalle righe vuote, a capo e segni come «1.» o «[…]:» così come sono scritti.
+ *
+ * <p>Il Markdown della barra di formattazione diventa HTML prodotto qui, mai quello scritto nel testo: tag e blocchi
+ * HTML restano testo, un'immagine diventa un collegamento e restano solo i collegamenti {@code http}, {@code https} e
+ * {@code mailto}, che si aprono in un'altra scheda. I titoli scendono di un livello, sotto l'oggetto della pagina. Un
+ * a capo singolo resta un a capo. Niente sparisce in silenzio: una definizione di riferimento come
+ * «[Turno]: 15:00» resta testo e un collegamento senza testo mostra il suo indirizzo.
  */
-final class TestoComunicazione {
+public final class TestoComunicazione {
 
     /** Profondità massima di citazioni ed elenchi annidati: oltre, i segni restano testo e la pagina non si allunga. */
     private static final int MASSIMO_BLOCCHI_APERTI = 24;
     private static final int MASSIMO_ANNIDAMENTO_IN_RIGA = 16;
     private static final List<String> SCHEMI_AMMESSI = List.of("http://", "https://", "mailto:");
+    private static final String POSTA = "mailto:";
+    /** Una riga vuota, anche con spazi, divide i paragrafi del testo semplice. */
+    private static final Pattern PARAGRAFI = Pattern.compile("\\R\\h*+\\R");
+    private static final Pattern SPAZI = Pattern.compile("\\s+");
     private static final List<Extension> ESTENSIONI = List.of(TaskListItemsExtension.create(),
             AutolinkExtension.create());
     private static final Parser LETTORE = Parser.builder().extensions(ESTENSIONI)
+            .includeSourceSpans(IncludeSourceSpans.BLOCKS)
             .maxOpenBlockParsers(MASSIMO_BLOCCHI_APERTI).maxInlineNesting(MASSIMO_ANNIDAMENTO_IN_RIGA).build();
     private static final HtmlRenderer HTML = HtmlRenderer.builder().extensions(ESTENSIONI)
             .escapeHtml(true)
@@ -61,47 +78,89 @@ final class TestoComunicazione {
      * @param collegamentiNonValidi testo dei collegamenti tolti perché l'indirizzo non è ammesso, per esempio «url»
      *         lasciato dalla barra o un indirizzo senza {@code https://}: restano testo semplice
      */
-    record Resa(String html, List<String> collegamentiNonValidi) {
+    public record Resa(String html, List<String> collegamentiNonValidi) {
 
-        Resa {
+        public Resa {
             collegamentiNonValidi = List.copyOf(collegamentiNonValidi);
         }
     }
 
-    /** {@return il testo come HTML da mostrare; vuoto se il testo manca} */
-    static String html(String testo) {
-        return rendi(testo).html();
+    /** {@return il testo come HTML da mostrare nel formato in cui è stato scritto; vuoto se il testo manca} */
+    public static String html(String testo, FormatoTesto formato) {
+        return formato == FormatoTesto.MARKDOWN ? rendi(testo).html() : paragrafi(testo);
     }
 
-    /** {@return il testo come HTML da mostrare, con i collegamenti che non hanno un indirizzo ammesso} */
-    static Resa rendi(String testo) {
+    /** {@return il testo Markdown come HTML da mostrare, con i collegamenti che non hanno un indirizzo ammesso} */
+    public static Resa rendi(String testo) {
         if (testo == null || testo.isBlank()) {
             return new Resa("", List.of());
         }
         Node documento = LETTORE.parse(testo);
-        AdattaPerLaPagina adatta = new AdattaPerLaPagina();
+        AdattaPerLaPagina adatta = new AdattaPerLaPagina(testo);
         documento.accept(adatta);
         return new Resa(HTML.render(documento), adatta.collegamentiNonValidi);
     }
 
     /**
-     * {@return il testo senza i segni della formattazione, su una riga sola, per gli elenchi}: «**Entro** il
-     * [modulo](https://…)» diventa «Entro il modulo».
+     * {@return il testo su una riga sola, per gli elenchi}: il testo semplice com'è, il Markdown senza i segni della
+     * formattazione («**Entro** il [modulo](https://…)» diventa «Entro il modulo»).
      */
-    static String anteprima(String testo) {
+    public static String anteprima(String testo, FormatoTesto formato) {
         if (testo == null || testo.isBlank()) {
             return "";
         }
+        if (formato != FormatoTesto.MARKDOWN) {
+            return SPAZI.matcher(testo).replaceAll(" ").strip();
+        }
+        Node documento = LETTORE.parse(testo);
+        documento.accept(new AdattaPerLaPagina(testo));
         SoloTesto visitatore = new SoloTesto();
-        LETTORE.parse(testo).accept(visitatore);
+        documento.accept(visitatore);
         return visitatore.testo();
     }
 
+    /**
+     * {@return vero se il testo Markdown, una volta formattato, mostra qualcosa da leggere}: falso per un testo fatto
+     * solo di linee orizzontali, elenchi o titoli vuoti, spazi come {@code &nbsp;} o caratteri invisibili.
+     */
+    public static boolean leggibile(String testo) {
+        return anteprima(testo, FormatoTesto.MARKDOWN).codePoints().anyMatch(TestoComunicazione::visibile);
+    }
+
     /** {@return vero per gli indirizzi che il testo può collegare: {@code http}, {@code https} e {@code mailto}} */
-    static boolean indirizzoAmmesso(String indirizzo) {
+    public static boolean indirizzoAmmesso(String indirizzo) {
         String minuscolo = indirizzo == null ? "" : indirizzo.strip().toLowerCase(Locale.ROOT);
         return SCHEMI_AMMESSI.stream().anyMatch(schema -> minuscolo.startsWith(schema)
                 && minuscolo.length() > schema.length());
+    }
+
+    private static boolean visibile(int carattere) {
+        return !Character.isWhitespace(carattere) && !Character.isSpaceChar(carattere)
+                && !Character.isISOControl(carattere) && Character.getType(carattere) != Character.FORMAT;
+    }
+
+    /** Il testo semplice come lo mostrava la pagina prima della barra: un paragrafo per blocco, a capo compresi. */
+    private static String paragrafi(String testo) {
+        if (testo == null) {
+            return "";
+        }
+        return PARAGRAFI.splitAsStream(testo).map(String::strip).filter(paragrafo -> !paragrafo.isEmpty())
+                .map(paragrafo -> "<p>" + senzaHtml(paragrafo) + "</p>\n").collect(Collectors.joining());
+    }
+
+    private static String senzaHtml(String testo) {
+        StringBuilder sicuro = new StringBuilder(testo.length());
+        for (char carattere : testo.toCharArray()) {
+            switch (carattere) {
+                case '&' -> sicuro.append("&amp;");
+                case '<' -> sicuro.append("&lt;");
+                case '>' -> sicuro.append("&gt;");
+                case '"' -> sicuro.append("&quot;");
+                case '\'' -> sicuro.append("&#39;");
+                default -> sicuro.append(carattere);
+            }
+        }
+        return sicuro.toString();
     }
 
     /** I collegamenti si aprono in un'altra scheda, senza dare alla pagina aperta un riferimento a PICUS. */
@@ -127,12 +186,18 @@ final class TestoComunicazione {
     }
 
     /**
-     * Prepara il documento per la pagina: i titoli scendono di un livello, le immagini diventano collegamenti e i
-     * collegamenti con un indirizzo non ammesso lasciano solo il loro testo, e si ricordano per l'anteprima.
+     * Prepara il documento per la pagina: i titoli scendono di un livello, le immagini diventano collegamenti, i
+     * collegamenti con un indirizzo non ammesso lasciano solo il loro testo e si ricordano per l'anteprima, le
+     * definizioni di riferimento restano testo e un collegamento senza testo mostra il suo indirizzo.
      */
     private static final class AdattaPerLaPagina extends AbstractVisitor {
 
+        private final String sorgente;
         private final List<String> collegamentiNonValidi = new ArrayList<>();
+
+        AdattaPerLaPagina(String sorgente) {
+            this.sorgente = sorgente;
+        }
 
         @Override
         public void visit(Heading titolo) {
@@ -140,15 +205,48 @@ final class TestoComunicazione {
             visitChildren(titolo);
         }
 
+        /**
+         * «[Turno]: 15:00» per CommonMark è la definizione di un riferimento e non si vede: nelle comunicazioni resta
+         * la riga scritta, come testo.
+         */
+        @Override
+        public void visit(LinkReferenceDefinition definizione) {
+            Paragraph paragrafo = new Paragraph();
+            List<SourceSpan> righe = definizione.getSourceSpans();
+            for (int i = 0; i < righe.size(); i++) {
+                if (i > 0) {
+                    paragrafo.appendChild(new SoftLineBreak());
+                }
+                SourceSpan riga = righe.get(i);
+                paragrafo.appendChild(new Text(sorgente.substring(riga.getInputIndex(),
+                        riga.getInputIndex() + riga.getLength())));
+            }
+            definizione.insertBefore(paragrafo);
+            definizione.unlink();
+        }
+
         @Override
         public void visit(Link collegamento) {
             visitChildren(collegamento);
-            if (!indirizzoAmmesso(collegamento.getDestination())) {
-                SoloTesto testo = new SoloTesto();
-                collegamento.accept(testo);
-                collegamentiNonValidi.add(testo.testo().isEmpty() ? collegamento.getDestination() : testo.testo());
-                sostituisciConIFigli(collegamento);
+            String indirizzo = collegamento.getDestination();
+            boolean senzaTesto = senzaTesto(collegamento);
+            if (indirizzoAmmesso(indirizzo)) {
+                if (senzaTesto) {
+                    collegamento.appendChild(new Text(indirizzoDaMostrare(indirizzo)));
+                }
+                return;
             }
+            if (senzaTesto) {
+                // «[](url)» lasciato dalla barra mostra «url», così chi scrive vede che cosa sistemare.
+                if (!indirizzo.isBlank()) {
+                    collegamentiNonValidi.add(indirizzo);
+                    collegamento.insertBefore(new Text(indirizzo));
+                }
+                collegamento.unlink();
+                return;
+            }
+            collegamentiNonValidi.add(testoDi(collegamento));
+            sostituisciConIFigli(collegamento);
         }
 
         /** Dentro un collegamento l'immagine lascia solo il suo testo: un collegamento non ne contiene un altro. */
@@ -161,16 +259,32 @@ final class TestoComunicazione {
             }
             Link collegamento = new Link(immagine.getDestination(), immagine.getTitle());
             Node figlio = immagine.getFirstChild();
-            if (figlio == null) {
-                collegamento.appendChild(new Text(immagine.getDestination()));
-            }
             while (figlio != null) {
                 Node prossimo = figlio.getNext();
                 collegamento.appendChild(figlio);
                 figlio = prossimo;
             }
+            if (senzaTesto(collegamento)) {
+                collegamento.appendChild(new Text(indirizzoDaMostrare(immagine.getDestination())));
+            }
             immagine.insertBefore(collegamento);
             immagine.unlink();
+        }
+
+        private static String indirizzoDaMostrare(String indirizzo) {
+            String ripulito = indirizzo.strip();
+            return ripulito.regionMatches(true, 0, POSTA, 0, POSTA.length())
+                    ? ripulito.substring(POSTA.length()) : ripulito;
+        }
+
+        private static boolean senzaTesto(Node nodo) {
+            return testoDi(nodo).codePoints().noneMatch(TestoComunicazione::visibile);
+        }
+
+        private static String testoDi(Node nodo) {
+            SoloTesto testo = new SoloTesto();
+            nodo.accept(testo);
+            return testo.testo();
         }
 
         private static boolean dentroUnCollegamento(Node nodo) {
@@ -199,7 +313,7 @@ final class TestoComunicazione {
         private final StringBuilder testo = new StringBuilder();
 
         String testo() {
-            return testo.toString().replaceAll("\\s+", " ").strip();
+            return SPAZI.matcher(testo).replaceAll(" ").strip();
         }
 
         @Override

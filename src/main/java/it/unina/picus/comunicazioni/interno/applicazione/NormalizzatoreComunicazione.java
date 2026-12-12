@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
+import java.util.regex.Pattern;
 
 import it.unina.picus.comunicazioni.api.ComunicazioniApi.TipoDestinatari;
 import it.unina.picus.comunicazioni.interno.dominio.AllegatoRicevuto;
@@ -16,6 +17,8 @@ import it.unina.picus.comunicazioni.interno.dominio.RegolaDestinatari;
 /** Ripulisce i campi ricevuti, così che le regole lavorino sempre su dati nella stessa forma. */
 final class NormalizzatoreComunicazione {
 
+    private static final Pattern RIGHE_VUOTE_INIZIALI = Pattern.compile("\\A(?:\\h*+\\R)+");
+
     private NormalizzatoreComunicazione() {
     }
 
@@ -26,8 +29,20 @@ final class NormalizzatoreComunicazione {
         }
         Set<UUID> gruppo = new HashSet<>();
         LetturaGruppo lettura = leggiGruppo(comando.gruppo(), gruppo);
-        return new BozzaComunicazione(testo(comando.titolo()), testo(comando.contenuto()),
+        return new BozzaComunicazione(testo(comando.titolo()), contenuto(comando.contenuto()),
                 tipo(comando.destinatariTipo()), gruppo, lettura, allegati(comando.allegati()), genere(comando.genere()));
+    }
+
+    /**
+     * Ripulisce il testo della comunicazione, per l'invio e per l'anteprima allo stesso modo: toglie le righe vuote
+     * iniziali e gli spazi finali, ma lascia il rientro della prima riga, che in Markdown conta (quattro spazi fanno un
+     * blocco di codice). Un testo vuoto diventa {@code null}.
+     */
+    static String contenuto(String valore) {
+        if (valore == null || valore.isBlank()) {
+            return null;
+        }
+        return RIGHE_VUOTE_INIZIALI.matcher(valore.stripTrailing()).replaceFirst("");
     }
 
     /** Toglie gli spazi ai bordi, lasciando com'è il testo interno; un testo vuoto diventa {@code null}. */

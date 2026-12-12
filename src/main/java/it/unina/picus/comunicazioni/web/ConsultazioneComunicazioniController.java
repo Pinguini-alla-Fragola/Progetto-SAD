@@ -24,6 +24,7 @@ import it.unina.picus.comunicazioni.interno.applicazione.RichiestaElenco;
 import it.unina.picus.comunicazioni.interno.dominio.ComunicazioneSalvata;
 import it.unina.picus.comunicazioni.interno.dominio.FileSalvato;
 import it.unina.picus.comunicazioni.interno.dominio.InfoAllegato;
+import it.unina.picus.comunicazioni.interno.dominio.TestoComunicazione;
 import it.unina.picus.comunicazioni.interno.dominio.TipoAllegato;
 import it.unina.picus.shared.Pagina;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
@@ -58,9 +59,9 @@ public class ConsultazioneComunicazioniController {
             Instant confermataIl, @JsonInclude(JsonInclude.Include.NON_NULL) Integer confermate) {
 
         static ComunicazioneJson da(ComunicazioneSalvata comunicazione) {
+            String anteprima = TestoComunicazione.anteprima(comunicazione.contenuto(), comunicazione.formato());
             return new ComunicazioneJson(comunicazione.id(), comunicazione.titolo(), comunicazione.contenuto(),
-                    TestoComunicazione.anteprima(comunicazione.contenuto()), comunicazione.inviataIl(),
-                    comunicazione.tipo().name(), comunicazione.destinatari(),
+                    anteprima, comunicazione.inviataIl(), comunicazione.tipo().name(), comunicazione.destinatari(),
                     comunicazione.allegati().stream().map(InfoAllegato::id).toList(),
                     comunicazione.allegati().stream().map(AllegatoJson::da).toList(),
                     comunicazione.confermataIl(), comunicazione.confermate());

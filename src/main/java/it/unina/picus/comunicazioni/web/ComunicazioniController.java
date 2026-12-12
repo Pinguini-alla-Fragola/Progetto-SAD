@@ -28,11 +28,10 @@ import it.unina.picus.comunicazioni.interno.applicazione.NotificheComunicazioni;
 import it.unina.picus.comunicazioni.interno.dominio.AllegatoRicevuto;
 import it.unina.picus.comunicazioni.interno.dominio.CampoComunicazione;
 import it.unina.picus.comunicazioni.interno.dominio.RegolaAllegati;
-import it.unina.picus.comunicazioni.interno.dominio.RegolaContenuto;
 import it.unina.picus.comunicazioni.interno.dominio.RegolaDestinatari;
+import it.unina.picus.comunicazioni.interno.dominio.TestoComunicazione;
 import it.unina.picus.shared.FormatoJson;
 import it.unina.picus.shared.JsonRigoroso;
-import it.unina.picus.shared.Testo;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.RuoloUtente;
 
@@ -164,16 +163,11 @@ public class ComunicazioniController {
 
     /**
      * Anteprima del testo per la scheda «Anteprima» del modulo: lo stesso HTML della pagina della comunicazione, senza
-     * salvare nulla. Un testo oltre il limite dell'invio riceve lo stesso errore dell'invio.
+     * salvare nulla. Il testo è ripulito e controllato come all'invio, e un errore del testo è lo stesso dell'invio.
      */
     @PostMapping(value = "/anteprima", consumes = MediaType.APPLICATION_JSON_VALUE)
-    public TestoFormattatoJson anteprima(@RequestBody AnteprimaJson corpo) {
-        String contenuto = corpo.contenuto();
-        if (contenuto != null && Testo.lunghezza(contenuto) > RegolaContenuto.LUNGHEZZA_MAX_CONTENUTO) {
-            throw new DatiComunicazioneNonValidiException(
-                    Map.of(CampoComunicazione.CONTENUTO, RegolaContenuto.MESSAGGIO_TESTO_LUNGO));
-        }
-        TestoComunicazione.Resa resa = TestoComunicazione.rendi(contenuto);
+    public TestoFormattatoJson anteprima(IdentitaAutenticata attore, @RequestBody AnteprimaJson corpo) {
+        TestoComunicazione.Resa resa = invio.anteprima(attore, corpo.contenuto());
         return new TestoFormattatoJson(resa.html(), resa.collegamentiNonValidi());
     }
 
