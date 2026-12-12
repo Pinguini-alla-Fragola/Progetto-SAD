@@ -72,22 +72,23 @@ class ImpostazioneLetturaIntegrazioneTest {
     }
 
     @Test
-    @DisplayName("Per impostazione serve il pulsante; il Banco la cambia dalla revisione letta e ne resta l'autore")
+    @DisplayName("Per impostazione la lettura si conferma all'apertura; il Banco sceglie il pulsante dalla revisione"
+            + " letta e ne resta l'autore")
     void leggeECambia() throws Exception {
         come(banco).get(LETTURA).andExpect(status().isOk())
-                .andExpect(jsonPath("$.confermaAllApertura").value(false))
+                .andExpect(jsonPath("$.confermaAllApertura").value(true))
                 .andExpect(jsonPath("$.versioneRecord").value(0))
                 .andExpect(jsonPath("$.aggiornataIl").doesNotExist());
 
-        come(banco).put(LETTURA, "{\"confermaAllApertura\": true, \"versioneRecord\": 0}")
+        come(banco).put(LETTURA, "{\"confermaAllApertura\": false, \"versioneRecord\": 0}")
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.confermaAllApertura").value(true))
+                .andExpect(jsonPath("$.confermaAllApertura").value(false))
                 .andExpect(jsonPath("$.versioneRecord").value(1))
                 .andExpect(jsonPath("$.aggiornataIl").isString());
 
         assertThat(jdbc.queryForObject("select aggiornata_da from comunicazioni_impostazione_lettura", UUID.class))
                 .isEqualTo(banco);
-        come(banco).get(LETTURA).andExpect(jsonPath("$.confermaAllApertura").value(true))
+        come(banco).get(LETTURA).andExpect(jsonPath("$.confermaAllApertura").value(false))
                 .andExpect(jsonPath("$.versioneRecord").value(1));
         assertThat(registrate()).isEqualTo(1);
     }
@@ -95,16 +96,16 @@ class ImpostazioneLetturaIntegrazioneTest {
     @Test
     @DisplayName("Una modifica da una revisione superata dà 409 e lascia la scelta in vigore")
     void conflitto() throws Exception {
-        come(banco).put(LETTURA, "{\"confermaAllApertura\": true, \"versioneRecord\": 0}").andExpect(status().isOk());
+        come(banco).put(LETTURA, "{\"confermaAllApertura\": false, \"versioneRecord\": 0}").andExpect(status().isOk());
 
-        come(banco).put(LETTURA, "{\"confermaAllApertura\": false, \"versioneRecord\": 0}")
+        come(banco).put(LETTURA, "{\"confermaAllApertura\": true, \"versioneRecord\": 0}")
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.codice").value("CONFLICT"))
                 .andExpect(jsonPath("$.messaggio").value("Impostazione della conferma di lettura modificata da un"
                         + " altro utente"));
 
         assertThat(jdbc.queryForObject("select conferma_all_apertura from comunicazioni_impostazione_lettura",
-                Boolean.class)).isTrue();
+                Boolean.class)).isFalse();
     }
 
     @Test
@@ -130,11 +131,11 @@ class ImpostazioneLetturaIntegrazioneTest {
     void soloIlBanco() throws Exception {
         for (UUID account : new UUID[] {opt, operatore}) {
             come(account).get(LETTURA).andExpect(status().isForbidden());
-            come(account).put(LETTURA, "{\"confermaAllApertura\": true, \"versioneRecord\": 0}")
+            come(account).put(LETTURA, "{\"confermaAllApertura\": false, \"versioneRecord\": 0}")
                     .andExpect(status().isForbidden());
         }
         assertThat(jdbc.queryForObject("select conferma_all_apertura from comunicazioni_impostazione_lettura",
-                Boolean.class)).isFalse();
+                Boolean.class)).isTrue();
     }
 
     private SessioneDiProva come(UUID account) throws Exception {

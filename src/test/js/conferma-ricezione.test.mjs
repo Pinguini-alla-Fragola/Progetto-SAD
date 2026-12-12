@@ -98,6 +98,15 @@ test('una comunicazione già confermata non offre il pulsante e non chiede nulla
     assert.deepEqual(pagina.chiamate, []);
 });
 
+test('con la conferma esplicita la sola apertura non chiede nulla al server: resta il pulsante', t => {
+    const pagina = prepara(t, () => assert.fail('nessuna richiesta attesa'));
+    avviaComunicazione();
+    assert.deepEqual(pagina.chiamate, []);
+    assert.equal(pagina.richiesta.hidden, false);
+    assert.equal(pagina.fatta.hidden, true);
+    assert.equal(pagina.avvisi(), 0);
+});
+
 test('con il pulsante la data si legge «Hai confermato la lettura il» e la tappa della conferma si compie', async t => {
     const pagina = prepara(t, () => Response.json('2026-07-12T05:00:00Z'));
     avviaComunicazione();

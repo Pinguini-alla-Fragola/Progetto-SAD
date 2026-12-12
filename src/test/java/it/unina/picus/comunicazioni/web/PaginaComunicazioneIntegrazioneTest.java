@@ -124,9 +124,12 @@ class PaginaComunicazioneIntegrazioneTest {
     }
 
     @Test
-    @DisplayName("Il destinatario vede la richiesta di conferma; dopo la conferma, la sua data")
+    @DisplayName("Con la conferma esplicita scelta dal Banco il destinatario vede il pulsante; dopo la conferma,"
+            + " la data")
     void paginaDelDestinatario() throws Exception {
         UUID id = invia("COMUNICAZIONE", "Ritiro di dicembre", "Testo sintetico", optA, optB);
+        come(banco).put("/api/comunicazioni/lettura", "{\"confermaAllApertura\": false, \"versioneRecord\": 0}")
+                .andExpect(status().isOk());
 
         String daConfermare = pagina(optA, id);
         assertThat(daConfermare).contains("Comunicazione dal Banco", "Ritiro di dicembre", "Confermo la lettura",
@@ -142,11 +145,10 @@ class PaginaComunicazioneIntegrazioneTest {
     }
 
     @Test
-    @DisplayName("Con la conferma all'apertura non c'è il pulsante e la data si dice «Lettura confermata»")
+    @DisplayName("Per impostazione la lettura si conferma all'apertura: niente pulsante e la data si dice «Lettura"
+            + " confermata»")
     void confermaAllApertura() throws Exception {
         UUID id = invia("PROMEMORIA", "Promemoria scheda", "Testo sintetico", optA);
-        come(banco).put("/api/comunicazioni/lettura", "{\"confermaAllApertura\": true, \"versioneRecord\": 0}")
-                .andExpect(status().isOk());
 
         String daConfermare = pagina(optA, id);
         assertThat(daConfermare).contains("Promemoria dal Banco", "Solo a te", "data-all-apertura=\"true\"",

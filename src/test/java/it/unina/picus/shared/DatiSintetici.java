@@ -73,7 +73,7 @@ public final class DatiSintetici {
                         + " versione_record = 0",
                 "update richieste_impostazioni_privacy set oscuramento_attivo = true, versione_record = 0,"
                         + " aggiornata_il = null, aggiornata_da = null",
-                "update comunicazioni_impostazione_lettura set conferma_all_apertura = false, versione_record = 0,"
+                "update comunicazioni_impostazione_lettura set conferma_all_apertura = true, versione_record = 0,"
                         + " aggiornata_il = null, aggiornata_da = null",
                 "update catalogo_misure set attiva = true, erogabile_a_distanza = false");
         jdbc.update("""
