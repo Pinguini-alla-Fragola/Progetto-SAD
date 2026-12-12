@@ -174,12 +174,13 @@ Le notifiche della campanella arrivano anche fuori da PICUS:
   legato al dispositivo di «Resta connesso»: uscita, revoca, cambio delle
   credenziali o scadenza lo tolgono. L’avviso ha per titolo il tipo della
   notifica, per esempio «Nuova proposta di appuntamento», e nel testo i
-  dettagli che non riguardano persone: misura e comune della richiesta (nomi
-  dei cataloghi, uguali per tutte le richieste), data e ora dell’appuntamento,
-  numero di allegati della comunicazione, trimestre delle schede. Nomi,
-  recapiti, descrizioni, motivi, oggetto e testo delle comunicazioni restano in
-  PICUS, perché l’avviso passa da Google. Senza dettagli l’avviso dice «Tocca
-  per aprire PICUS.». Il tocco apre
+  dettagli che non riguardano persone e che nessuno scrive a mano: misura della
+  richiesta, con un’etichetta fissa per le misure del progetto, comune, data e
+  ora dell’appuntamento, numero di allegati della comunicazione, trimestre delle
+  schede. Una misura nuova o rinominata dal Banco non ha etichetta: l’avviso dice
+  solo il comune («Richiesta da Pozzuoli»). Nomi, recapiti, descrizioni, motivi,
+  oggetto e testo delle comunicazioni restano in PICUS, perché l’avviso passa da
+  Google. Senza dettagli l’avviso dice «Tocca per aprire PICUS.». Il tocco apre
   la pagina della notifica e la segna come letta. Android mostra gli avvisi nel
   canale «Notifiche di PICUS», che l’utente può regolare dalle impostazioni
   dell’app.

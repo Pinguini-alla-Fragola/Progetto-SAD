@@ -60,10 +60,11 @@ public record NotificaDaInviare(UUID id, UUID destinatarioId, TipoAvviso tipo, I
 
     /**
      * Dettagli della notifica che non riguardano persone: misura e comune della pratica, data dell'appuntamento e
-     * numero degli allegati. Nessun nome, recapito, descrizione o motivo, e nessun testo scritto per la singola
-     * comunicazione: l'oggetto lo scrive il Banco e può contenere dati personali.
+     * numero degli allegati. Nessun nome, recapito, descrizione o motivo, e nessun oggetto della comunicazione: lo
+     * scrive il Banco e può contenere dati personali.
      *
-     * @param nomeMisura misura della pratica, come la chiama il catalogo, o {@code null}
+     * @param nomeMisura nome della misura registrato sull'avviso, o {@code null}: l'avviso sul telefono ne mostra solo
+     *     l'etichetta fissa, se la misura è del progetto
      * @param comuneCodice comune della pratica, o {@code null}
      * @param appuntamentoIl appuntamento proposto, accettato, concordato o annullato, o {@code null}
      * @param allegati numero di allegati della comunicazione

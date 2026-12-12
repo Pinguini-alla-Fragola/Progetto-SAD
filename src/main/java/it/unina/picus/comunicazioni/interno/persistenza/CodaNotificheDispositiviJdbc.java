@@ -32,7 +32,8 @@ class CodaNotificheDispositiviJdbc implements CodaNotificheDispositivi {
 
     /**
      * La presa e la lettura sono una sola istruzione: l'aggiornamento restituisce le righe prese, con i dettagli
-     * dell'avviso. Della comunicazione si legge solo il numero degli allegati: oggetto e testo restano fuori.
+     * dell'avviso. Della comunicazione si legge solo il numero degli allegati: oggetto e testo restano fuori. Il nome
+     * della misura serve solo a scegliere un'etichetta fissa ({@code EtichetteMisure}).
      */
     @Override
     @Transactional
