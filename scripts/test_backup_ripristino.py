@@ -231,17 +231,21 @@ class BackupRipristino(unittest.TestCase):
                                      stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
                     for _ in range(2)]
         try:
-            scadenza = time.monotonic() + 20
-            while all(processo.poll() is None for processo in processi) and time.monotonic() < scadenza:
+            # Si aspetta che una delle due esca e che l'altra sia ferma nel dump: sui runner lenti l'avvio dei due
+            # processi può richiedere qualche secondo, quindi il limite serve solo a non restare bloccati.
+            scadenza = time.monotonic() + 60
+            while time.monotonic() < scadenza and not (
+                    any(processo.poll() is not None for processo in processi) and any(barriera.iterdir())):
                 time.sleep(0.05)
             primo_uscito = [processo.poll() is not None for processo in processi]
-            arrivati = sorted(p.name for p in barriera.iterdir())
+            arrivati = sorted(p.name for p in barriera.iterdir() if p.name != "via")
         finally:
             (barriera / "via").touch()
-            esiti = [(processo.communicate(timeout=30), processo.returncode) for processo in processi]
+            esiti = [(processo.communicate(timeout=60), processo.returncode) for processo in processi]
 
-        self.assertEqual(primo_uscito.count(True), 1, "una delle due esecuzioni doveva fermarsi subito")
-        self.assertEqual(len(arrivati), 1, "solo chi ha riservato l'istante arriva al dump")
+        dettagli = f"arrivati al dump: {arrivati}; esiti: {esiti}"
+        self.assertEqual(primo_uscito.count(True), 1, f"una delle due esecuzioni doveva fermarsi subito ({dettagli})")
+        self.assertEqual(len(arrivati), 1, f"solo chi ha riservato l'istante arriva al dump ({dettagli})")
         codici = sorted(codice for _, codice in esiti)
         self.assertEqual(codici, [0, 1], esiti)
         (uscita_ok, _), _ = next(esito for esito in esiti if esito[1] == 0)
