@@ -5,9 +5,10 @@ import { APP_IOS, sezioniInBasso } from './gesto-menu.js';
  * gesto indietro delle app di sistema: vale da qualunque punto dello schermo, non solo dal bordo. Sul telefono l'app
  * non ha il menu laterale (le sezioni sono nella barra in basso), quindi il gesto non contende il bordo sinistro al
  * menu di gesto-menu.js; sugli schermi più larghi, come l'iPad, il bordo resta al menu e questo gesto non c'è.
- * Il gesto non parte dove il trascinamento ha già un significato: la mappa, la testa del pannello, i campi di testo,
- * gli elenchi che scorrono di lato e le finestre aperte. Le sezioni della dashboard entrano nella cronologia
- * (navigazione.js), così «indietro» riporta anche alla sezione aperta prima.
+ * Il gesto non parte dove il trascinamento ha già un significato: la mappa, la testa del pannello, i campi di testo
+ * e gli elenchi che scorrono di lato. Non parte nemmeno con una finestra o un pannello della testata aperti, come il
+ * menu dell'account e le notifiche. Le sezioni della dashboard entrano nella cronologia (navigazione.js), così
+ * «indietro» riporta anche alla sezione aperta prima.
  */
 
 /** Il dito deve spostarsi verso destra almeno di tanto per tornare indietro... */
@@ -20,6 +21,15 @@ const DIREZIONE_PX = 12;
 const ATTESA_MAX_MS = 400;
 /** Elementi che usano già il trascinamento o la selezione del testo. */
 const GESTI_PROPRI = '.mappa-svg, .pannello-testa, input, textarea, select, [contenteditable]';
+
+/**
+ * {@return il selettore delle finestre e dei pannelli aperti sopra la pagina: i dialog e i popover della testata,
+ * come il menu dell'account e le notifiche. :popover-open si usa solo dove il browser lo conosce}
+ */
+function selettorePannelliAperti(radice) {
+    const conPopover = radice.defaultView?.CSS?.supports?.('selector(:popover-open)') === true;
+    return conPopover ? 'dialog[open], :popover-open' : 'dialog[open]';
+}
 
 /** {@return se il tocco parte da un elenco che scorre di lato, come le pillole dei filtri o le schede} */
 function scorreDiLato(elemento, stile) {
@@ -64,6 +74,8 @@ export function collegaGestoIndietro(indietro = () => globalThis.history.back(),
 } = {}) {
     if (!APP_IOS.test(agente)) return;
     const stile = nodo => radice.defaultView?.getComputedStyle?.(nodo);
+    const aperti = selettorePannelliAperti(radice);
+    const pannelloAperto = () => Boolean(radice.querySelector(aperti));
     let gesto = null;
     let segno = null;
 
@@ -83,7 +95,7 @@ export function collegaGestoIndietro(indietro = () => globalThis.history.back(),
     radice.addEventListener('touchstart', evento => {
         gesto = null;
         const bersaglio = evento.target;
-        if (evento.touches.length !== 1 || !barraInBasso() || radice.querySelector('dialog[open]')
+        if (evento.touches.length !== 1 || !barraInBasso() || pannelloAperto()
             || bersaglio?.closest?.(GESTI_PROPRI) || scorreDiLato(bersaglio, stile)) return;
         const tocco = evento.touches[0];
         gesto = { x: tocco.clientX, y: tocco.clientY, inizio: adesso(), orizzontale: false, dx: 0, dy: 0 };
@@ -110,8 +122,9 @@ export function collegaGestoIndietro(indietro = () => globalThis.history.back(),
     }, { passive: true });
 
     radice.addEventListener('touchend', () => {
+        // Un pannello aperto durante il gesto lo annulla: la sezione sotto il pannello non deve cambiare.
         const torna = gesto?.orizzontale && gesto.dx >= DISTANZA_PX && gesto.dx >= RAPPORTO * gesto.dy
-            && !radice.getSelection?.()?.toString();
+            && !radice.getSelection?.()?.toString() && !pannelloAperto();
         annulla();
         if (torna) indietro();
     }, { passive: true });
