@@ -6,8 +6,10 @@ import { SCHERMO_TELEFONO } from './barra-schede.js';
  * Sullo schermo stretto del telefono il menu laterale non c'è, perché le sezioni sono nella barra in basso.
  */
 
-/** Le app aggiungono questo segno allo user agent (app/mobile/capacitor.config.js). */
+/** Le app aggiungono questo segno allo user agent (app/mobile/capacitor.config.js), lo stesso di shared/AppTelefono. */
 const APP_TELEFONO = /PICUS-App\/\S+ \((?:iOS|Android)\)/;
+/** Segno dell'app per iPhone e iPad. */
+export const APP_IOS = /PICUS-App\/\S+ \(iOS\)/;
 /** Il dito deve partire entro questa distanza dal bordo sinistro... */
 const BORDO_PX = 24;
 /** ...e spostarsi verso destra almeno di tanto, più in orizzontale che in verticale. */
