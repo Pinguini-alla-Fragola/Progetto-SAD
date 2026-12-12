@@ -93,7 +93,7 @@
             <div class="scheda-lettura-fatta" th:hidden="${confermataIl == null}" tabindex="-1" data-confermata>
                 <p class="scheda-lettura-stato"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#check"></use></svg>Lettura confermata</p>
                 <div class="scheda-lettura-corpo">
-                    <p><span data-confermata-frase th:text="${confermaAllApertura ? 'Lettura confermata il' : 'Hai confermato la lettura il'}">Hai confermato la lettura il</span> <time data-confermata-il th:text="${confermataIl}">15 nov 2026, 10:42</time>.</p>
+                    <p><span data-confermata-frase th:text="${confermaAllApertura ? 'Lettura confermata il' : 'Hai confermato la lettura il'}">Hai confermato la lettura il</span> <time data-confermata-il th:text="${confermataNellaFrase}">15 nov 2026, 10:42</time>.</p>
                 </div>
             </div>
             <p class="picus-esito" role="status" data-conferma-esito></p>

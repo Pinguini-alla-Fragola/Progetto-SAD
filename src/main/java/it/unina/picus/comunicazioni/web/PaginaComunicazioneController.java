@@ -40,6 +40,8 @@ class PaginaComunicazioneController {
 
     private static final DateTimeFormatter DATA = DateTimeFormatter.ofPattern("d MMM uuuu, HH:mm", Locale.ITALIAN)
             .withZone(OraDiRoma.FUSO);
+    private static final DateTimeFormatter DATA_ESTESA = DateTimeFormatter
+            .ofPattern("d MMMM uuuu, HH:mm", Locale.ITALIAN).withZone(OraDiRoma.FUSO);
     private static final Map<TipoDestinatari, String> PLATEE = Map.of(
             TipoDestinatari.TUTTE_LE_OPT, "Tutte le OPT", TipoDestinatari.GRUPPO_OPT, "Gruppo di OPT",
             TipoDestinatari.TUTTI_GLI_OPERATORI, "Tutti gli operatori",
@@ -94,9 +96,13 @@ class PaginaComunicazioneController {
             modello.addAttribute("sezione", promemoria ? "Promemoria dal Banco" : "Comunicazione dal Banco");
             modello.addAttribute("promemoria", promemoria);
             modello.addAttribute("perTe", perTe(comunicazione.tipo(), comunicazione.destinatari()));
-            modello.addAttribute("confermaAllApertura", lettura.confermaAllApertura());
+            boolean allApertura = lettura.confermaAllApertura();
+            modello.addAttribute("confermaAllApertura", allApertura);
             if (comunicazione.confermataIl() != null) {
                 modello.addAttribute("confermataIl", DATA.format(comunicazione.confermataIl()));
+                // All'apertura la frase dice la data per intero: «Lettura confermata il 12 luglio 2026, 07:00».
+                modello.addAttribute("confermataNellaFrase",
+                        (allApertura ? DATA_ESTESA : DATA).format(comunicazione.confermataIl()));
             }
         }
         return "comunicazioni/dettaglio";

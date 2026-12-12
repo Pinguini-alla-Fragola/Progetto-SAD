@@ -9,7 +9,7 @@ import { api } from './area-client.js';
 import { avvisiEmail } from './avvisi-email.js';
 import { el } from './dom.js';
 import { DESTINATARI_PER_PAGINA, ElencoDestinatari, descriviDestinatario } from './elenco-destinatari.js';
-import { formattaDataOra } from './formato-data.js';
+import { formattaDataOra, formattaDataOraEstesa } from './formato-data.js';
 
 export { DESTINATARI_PER_PAGINA };
 
@@ -259,7 +259,8 @@ function collegaConfermaLettura(pagina, id) {
         try {
             const confermataIl = await api(percorso(id, '/ricezione'), { method: 'POST' });
             const data = formattaDataOra(confermataIl);
-            quando.textContent = data;
+            // All'apertura la frase dice la data per intero: «Lettura confermata il 12 luglio 2026, 07:00».
+            quando.textContent = allApertura ? formattaDataOraEstesa(confermataIl) : data;
             quando.dateTime = confermataIl;
             if (frase) frase.textContent = testoConferma(allApertura);
             if (tappa) {
