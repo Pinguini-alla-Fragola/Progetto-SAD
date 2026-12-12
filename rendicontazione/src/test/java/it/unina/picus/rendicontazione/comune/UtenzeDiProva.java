@@ -14,12 +14,20 @@ import java.util.Collection;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
+import org.springframework.http.HttpHeaders;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
+
 import com.github.tomakehurst.wiremock.WireMockServer;
 import com.github.tomakehurst.wiremock.http.Fault;
 
+import it.unina.picus.rendicontazione.TokenUtenteDiProva;
+import it.unina.picus.rendicontazione.infrastruttura.SicurezzaConfig;
+
 /**
- * Le API interne di Utenze in PICUS simulate con WireMock: anagrafica degli operatori, operatori attivi e fotografia
- * dei compilatori. Un solo server per processo; ogni test lo {@linkplain #ripristina() ripristina}.
+ * PICUS simulato con WireMock: le API interne di Utenze (anagrafica degli operatori, operatori attivi e fotografia dei
+ * compilatori) e il JWKS con cui il servizio verifica i token utente. Un solo server per processo; ogni test lo
+ * {@linkplain #ripristina() ripristina}. I guasti simulati non toccano il JWKS, che il servizio tiene comunque in
+ * cache.
  */
 public final class UtenzeDiProva {
 
@@ -28,6 +36,10 @@ public final class UtenzeDiProva {
     /** Priorità delle risposte dei singoli test: vincono sulle predefinite. */
     private static final int PRIORITA_TEST = 5;
     private static final int PRIORITA_PREDEFINITA = 10;
+    /** Le API interne di Utenze, tutte tranne il JWKS. */
+    private static final String API_DI_UTENZE = "/interno/(?!jwks\\.json$).*";
+    /** Chiavi con cui PICUS simulato firma i token utente. */
+    private static final TokenUtenteDiProva TOKEN = new TokenUtenteDiProva();
 
     private static volatile WireMockServer server;
 
@@ -88,9 +100,23 @@ public final class UtenzeDiProva {
                 .willReturn(okJson("{\"ruolo\":\"%s\",\"ids\":[%s],\"sequenza\":1}".formatted(ruolo, ids))));
     }
 
-    /** Ogni API interna risponde 503: Utenze è giù. */
+    /**
+     * Token utente firmato come lo firma PICUS, nuovo a ogni richiesta, nell'intestazione {@code Authorization}.
+     *
+     * @param account account dell'utente
+     * @param ruolo ruolo dell'utente
+     * @return la richiesta con {@code Authorization: Bearer}
+     */
+    public static RequestPostProcessor bearer(UUID account, String ruolo) {
+        return richiesta -> {
+            richiesta.addHeader(HttpHeaders.AUTHORIZATION, "Bearer " + TOKEN.token(account, ruolo));
+            return richiesta;
+        };
+    }
+
+    /** Ogni API interna di Utenze risponde 503: Utenze è giù. */
     public static void giu() {
-        server().stubFor(get(urlPathMatching("/interno/.*")).atPriority(PRIORITA_GUASTO)
+        server().stubFor(get(urlPathMatching(API_DI_UTENZE)).atPriority(PRIORITA_GUASTO)
                 .willReturn(aResponse().withStatus(503)));
     }
 
@@ -100,19 +126,19 @@ public final class UtenzeDiProva {
                 .willReturn(aResponse().withStatus(503)));
     }
 
-    /** Ogni API interna chiude la connessione senza rispondere. */
+    /** Ogni API interna di Utenze chiude la connessione senza rispondere. */
     public static void connessioneInterrotta() {
-        server().stubFor(get(urlPathMatching("/interno/.*")).atPriority(PRIORITA_GUASTO)
+        server().stubFor(get(urlPathMatching(API_DI_UTENZE)).atPriority(PRIORITA_GUASTO)
                 .willReturn(aResponse().withFault(Fault.CONNECTION_RESET_BY_PEER)));
     }
 
     /**
-     * Ogni API interna risponde dopo il ritardo indicato.
+     * Ogni API interna di Utenze risponde dopo il ritardo indicato.
      *
      * @param millisecondi ritardo della risposta
      */
     public static void lenta(int millisecondi) {
-        server().stubFor(get(urlPathMatching("/interno/.*")).atPriority(PRIORITA_GUASTO)
+        server().stubFor(get(urlPathMatching(API_DI_UTENZE)).atPriority(PRIORITA_GUASTO)
                 .willReturn(okJson("{}").withFixedDelay(millisecondi)));
     }
 
@@ -140,6 +166,8 @@ public final class UtenzeDiProva {
     }
 
     private static void predefinite(WireMockServer attuale) {
+        attuale.stubFor(get(urlPathEqualTo(SicurezzaConfig.PERCORSO_JWKS)).atPriority(PRIORITA_PREDEFINITA)
+                .willReturn(okJson(TOKEN.jwks().toString())));
         attuale.stubFor(get(urlPathEqualTo("/interno/compilatori")).atPriority(PRIORITA_PREDEFINITA)
                 .willReturn(okJson("{\"sequenza\":0,\"pagina\":0,\"totalePagine\":0,\"compilatori\":[]}")));
         for (String ruolo : new String[] {"OPERATORE", "OPT"}) {

@@ -161,8 +161,7 @@ class CompletezzaTrimestriIntegrazioneTest {
     }
 
     private org.springframework.test.web.servlet.request.RequestPostProcessor tokenDi(UUID operatore) {
-        return org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt()
-                .jwt(token -> token.subject(operatore.toString()).claim("ruolo", "OPERATORE"));
+        return UtenzeDiProva.bearer(operatore, "OPERATORE");
     }
 
     private org.springframework.test.web.servlet.request.RequestPostProcessor tokenBanco() {
