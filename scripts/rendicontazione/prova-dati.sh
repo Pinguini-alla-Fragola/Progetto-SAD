@@ -2,8 +2,9 @@
 # Prova ripetibile di copia-dati.sh e riporta-dati.sh. Avvia un PostgreSQL 17 usa e getta in Docker, crea i
 # database picus e rendicontazione, applica a picus le migrazioni di PICUS (le cartelle che Flyway usa con
 # PostgreSQL, in ordine di versione) e a rendicontazione quelle del servizio, carica i dati di prova e controlla
-# copia, completezza dei trimestri, ritorno, conflitti, avvisi del trimestre e ripetibilità. Il container si elimina alla fine, anche se la
-# prova fallisce. Uso, da qualsiasi cartella: scripts/rendicontazione/prova-dati.sh
+# copia, completezza dei trimestri, attesa della verifica, ritorno, conflitti, avvisi del trimestre e ripetibilità.
+# Il servizio non gira: la sua verifica si simula. Il container si elimina alla fine, anche se la prova fallisce.
+# Uso, da qualsiasi cartella: scripts/rendicontazione/prova-dati.sh
 # PROVA_POSTGRES_IMMAGINE indica un'altra immagine di PostgreSQL (predefinita postgres:17).
 set -euo pipefail
 
@@ -148,7 +149,8 @@ atteso "il servizio è ancora vuoto" rendicontazione 'select count(*) from sched
 atteso "PICUS ha ancora le sue 6 schede" picus 'select count(*) from monitoraggio_schede' 6
 
 passo "Copia da PICUS al servizio"
-"$cartella/copia-dati.sh" --scritture-sospese || fallita "copia-dati.sh non è riuscito"
+# Il servizio non gira: niente attesa della sua verifica, provata più avanti.
+"$cartella/copia-dati.sh" --scritture-sospese --attesa-verifica=0 || fallita "copia-dati.sh non è riuscito"
 stessi_dati "schede e finestre uguali sui due database"
 atteso "6 schede nel servizio" rendicontazione 'select count(*) from schede' 6
 atteso "scheda rettificata copiata con versione e data" rendicontazione \
@@ -158,13 +160,17 @@ atteso "finestra degli operatori copiata" rendicontazione \
     "select format('%s %s', correzioni_abilitate, versione_record) from finestre_rettifica where tipo = 'OPERATORE'" \
     't 3'
 # Terzo trimestre: annunciato completo (progressivo 1), Anna e Nicolò attivi e entrambi hanno inviato. Secondo
-# trimestre: mai annunciato, ha inviato Anna e Ciro (ora revocato), manca Nicolò.
-atteso "completezza del terzo trimestre allineata all'avviso di PICUS" rendicontazione \
-    "select format('%s %s %s %s %s', stato, attesi, ricevuti, progressivo, verificato_il is not null)
-       from completezza_trimestri where anno = 2026 and trimestre = 3" 'COMPLETO 2 2 1 t'
-atteso "completezza del secondo trimestre senza passaggi annunciati" rendicontazione \
-    "select format('%s %s %s %s', stato, attesi, ricevuti, progressivo)
-       from completezza_trimestri where anno = 2026 and trimestre = 2" 'INCOMPLETO 3 2 0'
+# trimestre: mai annunciato, ha inviato Anna e Ciro (ora revocato), manca Nicolò: lo rivaluta il servizio.
+completezza_di() {
+    valore rendicontazione "select format('%s %s %s %s %s', stato, attesi, ricevuti, progressivo,
+        verificato_il is not null) from completezza_trimestri where anno = $1 and trimestre = $2"
+}
+[ "$(completezza_di 2026 3)" = 'COMPLETO 2 2 1 t' ] ||
+    fallita "terzo trimestre: atteso «COMPLETO 2 2 1 t», ottenuto «$(completezza_di 2026 3)»"
+ok "completezza del terzo trimestre confermata: il completamento è già annunciato da PICUS"
+[ "$(completezza_di 2026 2)" = 'IN_ATTESA_DI_VERIFICA 3 2 0 f' ] ||
+    fallita "secondo trimestre: atteso «IN_ATTESA_DI_VERIFICA 3 2 0 f», ottenuto «$(completezza_di 2026 2)»"
+ok "completezza del secondo trimestre in attesa della verifica del servizio, con il progressivo di PICUS"
 atteso "una riga per ogni trimestre con schede o avvisi" rendicontazione \
     'select count(*) from completezza_trimestri' 2
 
@@ -175,11 +181,38 @@ completezza_servizio() {
 }
 prima=$(contenuto rendicontazione schede id && contenuto rendicontazione finestre_rettifica tipo &&
     completezza_servizio)
-"$cartella/copia-dati.sh" --scritture-sospese || fallita "la seconda esecuzione di copia-dati.sh non è riuscita"
+"$cartella/copia-dati.sh" --scritture-sospese --attesa-verifica=0 ||
+    fallita "la seconda esecuzione di copia-dati.sh non è riuscita"
 dopo=$(contenuto rendicontazione schede id && contenuto rendicontazione finestre_rettifica tipo &&
     completezza_servizio)
 [ "$prima" = "$dopo" ] || fallita "la seconda copia ha cambiato i dati del servizio"
 ok "il servizio è identico a prima della seconda copia"
+
+passo "La copia aspetta la verifica del servizio"
+if uscita=$("$cartella/copia-dati.sh" --scritture-sospese --attesa-verifica=2 2>&1); then
+    fallita "copia-dati.sh è riuscito con un trimestre ancora in attesa di verifica"
+fi
+case $uscita in
+    *'Dopo 2 secondi i trimestri in attesa della verifica del servizio sono ancora 1'*'Non riattivare le scritture'*)
+        ok "senza la verifica del servizio la copia termina con errore" ;;
+    *) fallita "copia-dati.sh non ha spiegato l'attesa: $uscita" ;;
+esac
+uscita_copia=$(mktemp)
+"$cartella/copia-dati.sh" --scritture-sospese --attesa-verifica=60 > "$uscita_copia" 2>&1 &
+copia=$!
+for _ in $(seq 1 60); do
+    grep -q 'trimestri da verificare dal servizio: 1' "$uscita_copia" && break
+    sleep 1
+done
+grep -q 'trimestri da verificare dal servizio: 1' "$uscita_copia" || fallita "la copia non è arrivata all'attesa"
+# Come il lavoro periodico del servizio: il secondo trimestre resta incompleto, senza passaggi da annunciare.
+sql rendicontazione --command="update completezza_trimestri set stato = 'INCOMPLETO', verificato_il = now()
+    where stato = 'IN_ATTESA_DI_VERIFICA'"
+wait "$copia" || fallita "copia-dati.sh non è riuscito dopo la verifica: $(cat "$uscita_copia")"
+grep -q 'Nessun trimestre in attesa della verifica del servizio' "$uscita_copia" ||
+    fallita "copia-dati.sh non ha segnalato la verifica: $(cat "$uscita_copia")"
+rm -f "$uscita_copia"
+ok "verificato il trimestre, la copia termina senza errori"
 
 passo "Attività nel servizio: scheda nuova, rettifica, finestra ed eventi dell'outbox"
 sql rendicontazione --single-transaction --file="$prova/attivita-servizio.sql"
@@ -284,5 +317,21 @@ case $uscita in
     *'avvisi registrati per il Banco: 0'*) ok "nessun avviso nuovo, PICUS e outbox identici a prima" ;;
     *) fallita "il secondo ritorno ha registrato avvisi" ;;
 esac
+
+passo "Di nuovo al servizio dopo il ritorno"
+# PICUS ha ora la riapertura del terzo trimestre (progressivo 2) con il trimestre di nuovo completo, e la scheda del
+# quarto trimestre registrata dal servizio: nessuno dei due ha un completamento annunciato.
+uscita=$("$cartella/copia-dati.sh" --scritture-sospese --attesa-verifica=0) ||
+    fallita "la copia dopo il ritorno non è riuscita"
+case $uscita in
+    *'trimestri da verificare dal servizio: 3'*) ok "tre trimestri da verificare dal servizio" ;;
+    *) fallita "copia-dati.sh non ha contato i trimestri da verificare: $uscita" ;;
+esac
+[ "$(completezza_di 2026 3)" = 'IN_ATTESA_DI_VERIFICA 2 2 2 f' ] ||
+    fallita "terzo trimestre: atteso «IN_ATTESA_DI_VERIFICA 2 2 2 f», ottenuto «$(completezza_di 2026 3)»"
+ok "terzo trimestre completo ma con la riapertura come ultimo passaggio: da verificare, progressivo 2"
+[ "$(completezza_di 2026 4)" = 'IN_ATTESA_DI_VERIFICA 2 1 0 f' ] ||
+    fallita "quarto trimestre: atteso «IN_ATTESA_DI_VERIFICA 2 1 0 f», ottenuto «$(completezza_di 2026 4)»"
+ok "quarto trimestre da verificare, senza passaggi"
 
 printf '\nProva superata\n'
