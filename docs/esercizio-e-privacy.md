@@ -253,8 +253,35 @@ chiude la chiave di idempotenza: nessun tentativo con la stessa chiave,
 nemmeno uno già in corso, può più creare la richiesta, quindi si riprova con
 una chiave nuova. Se la chiave appartiene già a una richiesta registrata in un
 tentativo precedente, il codice resta `SERVICE_UNAVAILABLE`. Il log di
-`picus-webapp` riporta solo il motivo, mai la descrizione. Le richieste senza
-descrizione non interrogano il servizio.
+`picus-webapp` riporta solo la causa del rifiuto («Testo non oscurato,
+salvataggio rifiutato: …»), mai il testo. Le richieste senza descrizione non
+interrogano il servizio.
+
+Lo stesso oscuramento vale per il motivo con cui il Banco, la OPT titolare o
+l'erogatore assegnato annullano una richiesta
+(`POST /api/richieste/{id}/annullamento`): il motivo salvato, quello del
+dettaglio e quello degli avvisi di annullamento hanno i segnaposto, e il
+limite di 500 caratteri vale per il testo scritto. Un annullamento senza
+motivo, o ripetuto su una richiesta già annullata, non interroga il servizio.
+Se il servizio non risponde la richiesta non si annulla e PICUS risponde `503`
+con codice `MOTIVO_NON_REGISTRABILE`; dove il motivo è facoltativo il dialog
+propone di annullare senza. Con l'oscuramento disattivato il motivo si salva
+come scritto, ma resta rifiutato (`400`) se contiene email, telefoni, codici
+fiscali o IBAN. Se il Banco riattiva l'oscuramento mentre un annullamento sta
+per salvarne il motivo in chiaro, PICUS lo oscura prima di salvarlo.
+
+Allo stesso modo si oscurano le preferenze organizzative che il Banco o
+l'erogatore assegnato scrivono in una proposta di appuntamento
+(`POST /api/richieste/{id}/proposte`): le preferenze salvate e quelle della
+pagina della richiesta hanno i segnaposto, e il limite di 500 caratteri vale
+per il testo scritto (la colonna `preferenze` è `text` dalla V82). Accesso,
+stato della trattativa e campi si controllano prima di interrogare il
+servizio; una proposta senza preferenze non lo interroga. Se il servizio non
+risponde la proposta non si registra e PICUS risponde `503` con codice
+`PREFERENZE_NON_REGISTRABILI`; la pagina propone di inviarla senza
+preferenze. Con l'oscuramento disattivato le preferenze si salvano come
+scritte, ma restano rifiutate (`400`) se contengono email, telefoni, codici
+fiscali o IBAN, e una riattivazione durante l'invio le fa oscurare.
 
 Due descrizioni diverse possono dare lo stesso testo oscurato. Per riconoscere
 il ritento dello stesso invio PICUS salva, accanto alla richiesta, un'impronta

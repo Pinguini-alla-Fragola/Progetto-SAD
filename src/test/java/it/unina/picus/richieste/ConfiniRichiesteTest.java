@@ -10,7 +10,10 @@ import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.core.importer.ImportOption;
 
-/** Confini interni del modulo richieste: l'invio passa dall'oscuramento e l'applicazione non scrive SQL. */
+/**
+ * Confini interni del modulo richieste: invio, annullamento e proposte passano dall'oscuramento e l'applicazione non
+ * scrive SQL.
+ */
 @Tag("unit")
 @DisplayName("Architettura: confini interni del modulo richieste")
 class ConfiniRichiesteTest {
@@ -29,6 +32,26 @@ class ConfiniRichiesteTest {
                 .and().doNotHaveFullyQualifiedName(APPLICAZIONE + ".ServizioInvioRichieste")
                 .should().dependOnClassesThat().haveFullyQualifiedName(APPLICAZIONE + ".ServizioInvioRichieste")
                 .because("una descrizione registrata senza InvioConOscuramento salterebbe l'oscuramento (SEC-108)")
+                .check(CLASSI);
+    }
+
+    @Test
+    @DisplayName("Solo l'annullamento con oscuramento usa il servizio che annulla")
+    void soloLOscuramentoAnnullaLeRichieste() {
+        noClasses().that().doNotHaveFullyQualifiedName(APPLICAZIONE + ".AnnullamentoConOscuramento")
+                .and().doNotHaveFullyQualifiedName(APPLICAZIONE + ".ServizioAnnullamentoRichieste")
+                .should().dependOnClassesThat().haveFullyQualifiedName(APPLICAZIONE + ".ServizioAnnullamentoRichieste")
+                .because("un motivo registrato senza AnnullamentoConOscuramento salterebbe l'oscuramento")
+                .check(CLASSI);
+    }
+
+    @Test
+    @DisplayName("Solo le proposte con oscuramento usano il servizio che registra le proposte")
+    void soloLOscuramentoRegistraLeProposte() {
+        noClasses().that().doNotHaveFullyQualifiedName(APPLICAZIONE + ".ProposteConOscuramento")
+                .and().doNotHaveFullyQualifiedName(APPLICAZIONE + ".ServizioProposteAppuntamento")
+                .should().dependOnClassesThat().haveFullyQualifiedName(APPLICAZIONE + ".ServizioProposteAppuntamento")
+                .because("preferenze registrate senza ProposteConOscuramento salterebbero l'oscuramento")
                 .check(CLASSI);
     }
 

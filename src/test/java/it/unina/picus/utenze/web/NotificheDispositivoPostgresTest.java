@@ -33,6 +33,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 import it.unina.picus.comunicazioni.api.NotificheMonitoraggioApi;
 import it.unina.picus.comunicazioni.interno.dominio.AvvisoDispositivo;
 import it.unina.picus.comunicazioni.interno.dominio.PostinoNotifiche;
+import it.unina.picus.shared.DatiSintetici;
 import it.unina.picus.shared.IntegrazionePostgresql;
 import it.unina.picus.utenze.api.DispositiviNotificheApi;
 import it.unina.picus.utenze.api.RuoloUtente;
@@ -44,9 +45,10 @@ import jakarta.servlet.http.Cookie;
 Notifiche dell'app sul dispositivo connesso con la catena di sicurezza reale e PostgreSQL reale: registrazione del
 token di Firebase, legame con il dispositivo di «Resta connesso», invio dopo il commit di una notifica. Firebase è
 sostituito da un postino che registra gli avvisi.
-Tecniche: classi di equivalenza sulle sessioni (con dispositivo, senza, anonima) e sui token (valido, vuoto, troppo
-lungo); transizioni di stato del dispositivo (registrato, token spostato, tolto, uscita, cambio delle credenziali,
-scadenza, revoca dell'account); controlli negativi accanto ai positivi.
+Tecniche: classi di equivalenza sulle sessioni (con dispositivo, senza, anonima), sui token (valido, vuoto, troppo
+lungo) e sui dettagli del testo (pratica con appuntamento, comunicazione con allegati, trimestre); transizioni di
+stato del dispositivo (registrato, token spostato, tolto, uscita, cambio delle credenziali, scadenza, revoca
+dell'account); controlli negativi accanto ai positivi.
 */
 @DisplayName("Notifiche dell'app sul dispositivo connesso su PostgreSQL")
 @IntegrazionePostgresql
@@ -229,6 +231,57 @@ class NotificheDispositivoPostgresTest {
     }
 
     @Test
+    @DisplayName("Il testo porta comune, appuntamento e allegati, mai misura, oggetto e testo scritti dal Banco")
+    void testoConIDettagli() throws Exception {
+        Account banco = client.nuovoAccount("BANCO");
+        String token = "dettagli-" + banco.id();
+        registra(accedi(banco), token);
+        int anno = 2000 + (int) (Math.abs(banco.id().getMostSignificantBits()) % 900);
+        UUID comunicazione = UUID.randomUUID();
+        DatiSintetici dati = new DatiSintetici(jdbc);
+        UUID richiesta = dati.richiesta(dati.opt("OPT delle notifiche " + banco.id(), "pozzuoli"), dati.misura("M01"),
+                "pozzuoli", "PRESA_IN_CARICO", Instant.now());
+
+        transazioni.executeWithoutResult(stato -> {
+            jdbc.update("""
+                    insert into comunicazioni (id, mittente_id, titolo, testo, tipo_destinatari, inviata_il, genere)
+                    values (?, ?, 'Pacco per Maria Esposito, tel. 333 000 0000', 'Testo riservato a PICUS',
+                            'TUTTE_LE_OPT', now(), 'COMUNICAZIONE')
+                    """, comunicazione, banco.id());
+            for (String nome : List.of("orari.pdf", "mappa.png")) {
+                jdbc.update("""
+                        insert into comunicazioni_allegati
+                            (id, comunicazione_id, nome_file, tipo_mime, dimensione_byte, contenuto)
+                        values (?, ?, ?, 'application/pdf', 1, '\\x25'::bytea)
+                        """, UUID.randomUUID(), comunicazione, nome);
+            }
+            jdbc.update("""
+                    insert into comunicazioni_avvisi_operativi (id, destinatario_id, tipo, registrato_il, comunicazione_id)
+                    values (?, ?, 'COMUNICAZIONE_RICEVUTA', now(), ?)
+                    """, UUID.randomUUID(), banco.id(), comunicazione);
+            jdbc.update("""
+                    insert into comunicazioni_avvisi_operativi
+                        (id, richiesta_id, destinatario_id, tipo, registrato_il, nome_misura, comune_codice,
+                         appuntamento_il)
+                    values (?, ?, ?, 'ACCORDO_CONFERMATO', now(), 'Spesa per Maria Esposito', 'pozzuoli',
+                            '2030-12-19T09:30:00Z')
+                    """, UUID.randomUUID(), richiesta, banco.id());
+            monitoraggio.notificaSchedeComplete(anno, 3);
+        });
+
+        List<AvvisoDispositivo> avvisi = postino.attesi(token, 3);
+        assertThat(avvisi).extracting(AvvisoDispositivo::testo).containsExactlyInAnyOrder(
+                "Con 2 allegati.\nTocca per leggerla in PICUS.",
+                "Appuntamento giovedì 19 dicembre 2030 alle 10:30\nRichiesta da Pozzuoli.",
+                "Tutti gli operatori hanno inviato la scheda del 3° trimestre " + anno + ".");
+        assertThat(avvisi).as("misura, oggetto e testo scritti dal Banco restano fuori dal messaggio per Firebase")
+                .allSatisfy(avviso -> assertThat(List.of(avviso.titolo(), avviso.testo(), avviso.indirizzo()))
+                        .noneMatch(campo -> campo.contains("Esposito") || campo.contains("333")
+                                || campo.contains("riservato")));
+        assertThat(avvisi).allSatisfy(avviso -> assertThat(avviso.avvenutaIl()).isBefore(avviso.scadenza()));
+    }
+
+    @Test
     @DisplayName("Le righe che esistevano prima della migrazione non partono: la colonna nasce falsa")
     void righeEsistenti() {
         assertThat(jdbc.queryForObject("""
@@ -271,6 +324,19 @@ class NotificheDispositivoPostgresTest {
 
         List<AvvisoDispositivo> per(String token) {
             return consegne.stream().filter(c -> c.token().equals(token)).map(Consegna::avviso).toList();
+        }
+
+        /** Aspetta gli avvisi al più cinque secondi: il giro parte su un altro thread dopo il commit. */
+        List<AvvisoDispositivo> attesi(String token, int quanti) throws InterruptedException {
+            Instant limite = Instant.now().plusSeconds(5);
+            while (Instant.now().isBefore(limite)) {
+                List<AvvisoDispositivo> arrivati = per(token);
+                if (arrivati.size() >= quanti) {
+                    return arrivati;
+                }
+                Thread.sleep(50);
+            }
+            throw new AssertionError("Meno di " + quanti + " avvisi per il dispositivo entro 5 secondi");
         }
 
         /** Aspetta l'avviso al più cinque secondi: il giro parte su un altro thread dopo il commit. */

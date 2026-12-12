@@ -4,6 +4,9 @@ import { avviaEsitoRichiesta } from './accordo.js';
 import { messaggioErrore } from './esiti-form.js';
 
 const LIMITE_MOTIVO = 500;
+/** Codice del 503 di un motivo che il server non ha potuto controllare: la richiesta non è stata annullata. */
+const MOTIVO_NON_REGISTRABILE = 'MOTIVO_NON_REGISTRABILE';
+const SENZA_MOTIVO = 'Puoi anche annullare senza motivo: svuota il campo e riprova.';
 const SOLO_SPAZI = /^[\s\u00A0\u202F]*$/u;
 const UN_GIORNO = 86400000;
 const GIORNO_DI_ROMA = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Rome', year: 'numeric', month: 'numeric', day: 'numeric' });
@@ -140,7 +143,8 @@ export function avviaAnnullamentoRichiesta(pagina) {
                 esito.append(' ', loginLink);
             }
 
-            const messaggioCampo = causa?.campi?.motivo || causa?.campi?.comando;
+            const messaggioCampo = causa?.campi?.motivo || causa?.campi?.comando
+                || (causa?.codice === MOTIVO_NON_REGISTRABILE && !motivoObbligatorio ? SENZA_MOTIVO : '');
             if (messaggioCampo && erroreMotivo) {
                 segnalaMotivo(messaggioCampo);
             } else {

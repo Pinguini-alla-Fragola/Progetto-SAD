@@ -208,7 +208,7 @@ final class RiconoscimentoRizzoPii implements RiconoscimentoDatiPersonali {
     }
 
     private static OscuramentoNonDisponibileException nonDisponibile(String motivo) {
-        LOG.warn("Descrizione non oscurata, invio rifiutato: {}", motivo);
+        LOG.warn("Testo non oscurato, salvataggio rifiutato: {}", motivo);
         return new OscuramentoNonDisponibileException();
     }
 

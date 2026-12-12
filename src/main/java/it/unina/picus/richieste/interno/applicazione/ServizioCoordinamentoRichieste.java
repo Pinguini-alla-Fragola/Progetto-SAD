@@ -10,6 +10,7 @@ import it.unina.picus.richieste.api.DatiRichiestaNonValidiException;
 import it.unina.picus.richieste.api.RichiesteApi.AmbitoContatto;
 import it.unina.picus.richieste.api.RisorsaRichiesteNonTrovataException;
 import it.unina.picus.richieste.api.RichiesteApi.AccordoADistanza;
+import it.unina.picus.richieste.api.RichiesteApi.AccordoInPresenza;
 import it.unina.picus.richieste.api.RichiesteApi.AzioneRichiesta;
 import it.unina.picus.richieste.api.RichiesteApi.Candidato;
 import it.unina.picus.richieste.api.RichiesteApi.ContattoDisponibilita;
@@ -218,8 +219,8 @@ class ServizioCoordinamentoRichieste implements CoordinamentoRichiesteApi {
         }
         var confermataIl = salva(attore, richiesta, confermata);
         var dettaglio = proiezioni.dettaglio(attore, confermata, confermataIl);
-        avvisi.avvisaAccordo(riferimento(confermata, dettaglio.richiesta().nomeMisura()), confermata.titolareId(),
-                confermata.erogatoreId());
+        avvisi.avvisaAccordo(riferimento(confermata, dettaglio.richiesta().nomeMisura())
+                .conAppuntamento(dataOra(confermata.accordo())), confermata.titolareId(), confermata.erogatoreId());
         return dettaglio;
     }
 
@@ -260,6 +261,14 @@ class ServizioCoordinamentoRichieste implements CoordinamentoRichiesteApi {
 
     private static RiferimentoPratica riferimento(RichiestaDiMisura richiesta, String nomeMisura) {
         return new RiferimentoPratica(richiesta.id(), nomeMisura, richiesta.comuneCodice());
+    }
+
+    /** {@return data e ora concordate, in presenza o a distanza} */
+    private static Instant dataOra(DettagliAccordo accordo) {
+        return switch (accordo) {
+            case AccordoInPresenza inPresenza -> inPresenza.dataOra();
+            case AccordoADistanza aDistanza -> aDistanza.dataOra();
+        };
     }
 
     /**
