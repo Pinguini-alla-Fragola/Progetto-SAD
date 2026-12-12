@@ -265,8 +265,61 @@ test('PDF: una pagina che non arriva si dice e si riprova senza ricaricare le al
     assert.equal(voce.querySelector('.anteprima-pagina-guasta p').textContent, 'La pagina 1 non si è caricata.');
     voce.querySelector('button').dispatchEvent({ type: 'click' });
 
-    assert.equal(voce.children[0].src, '/api/comunicazioni/allegati/a-pdf/pagine/1?tentativo=1');
+    const nuova = voce.querySelector('img');
+    assert.equal(nuova.src, '/api/comunicazioni/allegati/a-pdf/pagine/1?tentativo=1');
+    assert.equal(nuova.hidden, true, 'finché non arriva resta il riquadro con «Riprova»');
+    nuova.dispatchEvent({ type: 'load' });
+    assert.deepEqual(voce.children, [nuova]);
+    assert.equal(nuova.hidden, false);
     assert.equal(altra.children[0], seconda);
+});
+
+test('PDF: una pagina che non arriva lo annuncia senza togliere il fuoco a chi usa altri comandi', async t => {
+    const documento = installaDocumento(t);
+    simulaServer(t, { '/api/comunicazioni/allegati/a-pdf/pagine': () => Response.json({ totale: 2, pagine: pagineDi(2) }) });
+    new VisoreAllegati([PDF], { finestra: finestraFinta() }).apri(0);
+    const dialog = documento.body.querySelector('dialog');
+    await attendiChe(() => parte(dialog, 'ol.anteprima-pagine'), 'elenco delle pagine');
+    const scarica = parte(dialog, '.anteprima-scarica');
+    scarica.focus();
+
+    const seconda = parte(dialog, 'ol.anteprima-pagine').children[1];
+    seconda.children[0].dispatchEvent({ type: 'error' });
+
+    assert.equal(documento.activeElement, scarica, 'Invio scarica ancora il file');
+    assert.equal(parte(dialog, '[role="status"]').textContent, 'La pagina 2 non si è caricata.');
+});
+
+test('PDF: dopo «Riprova» il fuoco resta nella finestra, che la pagina arrivi o no', async t => {
+    const documento = installaDocumento(t);
+    simulaServer(t, { '/api/comunicazioni/allegati/a-pdf/pagine': () => Response.json({ totale: 1, pagine: pagineDi(1) }) });
+    new VisoreAllegati([PDF], { finestra: finestraFinta() }).apri(0);
+    const dialog = documento.body.querySelector('dialog');
+    await attendiChe(() => parte(dialog, 'ol.anteprima-pagine'), 'elenco delle pagine');
+    const voce = parte(dialog, 'ol.anteprima-pagine').children[0];
+    voce.children[0].dispatchEvent({ type: 'error' });
+
+    const ritenta = voce.querySelector('button');
+    ritenta.focus();
+    ritenta.dispatchEvent({ type: 'click' });
+    assert.equal(ritenta.getAttribute('aria-disabled'), 'true');
+    assert.equal(ritenta.textContent, 'Caricamento…');
+    assert.equal(documento.activeElement, ritenta, 'il pulsante resta finché non si sa com’è andata');
+    ritenta.dispatchEvent({ type: 'click' });
+    assert.equal(voce.querySelectorAll('img').length, 1, 'un secondo clic non chiede la pagina un’altra volta');
+
+    voce.querySelector('img').dispatchEvent({ type: 'error' });
+    const ancora = voce.querySelector('button');
+    assert.notEqual(ancora, ritenta);
+    assert.equal(documento.activeElement, ancora, 'di nuovo «Riprova», nello stesso posto');
+
+    ancora.dispatchEvent({ type: 'click' });
+    const arrivata = voce.querySelector('img');
+    assert.equal(arrivata.src, '/api/comunicazioni/allegati/a-pdf/pagine/1?tentativo=2');
+    arrivata.dispatchEvent({ type: 'load' });
+    assert.deepEqual(voce.children, [arrivata]);
+    assert.equal(documento.activeElement, parte(dialog, '.anteprima-scarica'), 'il fuoco va su Scarica, sempre in vista');
+    assert.equal(parte(dialog, '[role="status"]').textContent, 'Pagina 1 caricata.');
 });
 
 test('PDF: con il server occupato si mostra il suo messaggio e si offre lo scaricamento', async t => {
@@ -370,14 +423,35 @@ test('un’immagine già alle sue dimensioni vere non offre l’ingrandimento', 
     assert.equal(zoom.disabled, true);
 });
 
-test('un’immagine che non si carica lascia lo scaricamento', t => {
+test('un’immagine che non si carica lascia lo scaricamento, con il fuoco se era sull’immagine', t => {
     const documento = installaDocumento(t);
     new VisoreAllegati([PNG], { finestra: finestraFinta() }).apri(0);
     const dialog = documento.body.querySelector('dialog');
+    parte(dialog, 'button.anteprima-zoom').focus();
 
     parte(dialog, 'button.anteprima-zoom img').dispatchEvent({ type: 'error' });
 
-    assert.equal(parte(dialog, '.anteprima-guasta a').href, '/api/comunicazioni/allegati/a-png');
+    const scarica = parte(dialog, '.anteprima-guasta a');
+    assert.equal(scarica.href, '/api/comunicazioni/allegati/a-png');
+    assert.equal(documento.activeElement, scarica);
+});
+
+test('la risposta tardiva di un’immagine lasciata non tocca l’allegato aperto dopo', async t => {
+    const documento = installaDocumento(t);
+    simulaServer(t, { '/api/comunicazioni/allegati/a-txt': () => new Response('testo') });
+    new VisoreAllegati([PNG, TXT], { finestra: finestraFinta() }).apri(0);
+    const dialog = documento.body.querySelector('dialog');
+    const lasciata = parte(dialog, 'button.anteprima-zoom img');
+
+    dialog.dispatchEvent(tasto('ArrowRight'));
+    await attendiChe(() => parte(dialog, 'pre.anteprima-testo'), 'testo mostrato');
+    lasciata.dispatchEvent({ type: 'error' });
+    lasciata.dispatchEvent({ type: 'load' });
+
+    assert.equal(parte(dialog, '.anteprima-nome').textContent, 'Istruzioni.txt');
+    assert.equal(parte(dialog, 'pre.anteprima-testo').textContent, 'testo');
+    assert.equal(parte(dialog, '.anteprima-guasta'), null);
+    assert.equal(parte(dialog, '.anteprima-scarica').href, '/api/comunicazioni/allegati/a-txt');
 });
 
 /* ---------------------------------------------------------------- frecce e chiusura */
@@ -408,6 +482,43 @@ test('le frecce scorrono gli allegati nell’ordine della pagina e si fermano ai
     assert.equal(successivo.disabled, true);
     assert.equal(parte(dialog, '.anteprima-nome').textContent, 'Istruzioni.txt');
     await attendiChe(() => parte(dialog, 'pre.anteprima-testo'), 'testo mostrato');
+});
+
+test('arrivati a un’estremità il fuoco passa alla freccia opposta, e ← e → continuano senza Tab', async t => {
+    const documento = installaDocumento(t);
+    simulaServer(t, { '/api/comunicazioni/allegati/a-txt': () => new Response('testo') });
+    new VisoreAllegati([PNG, TXT], { finestra: finestraFinta() }).apri(0);
+    const dialog = documento.body.querySelector('dialog');
+    const posizione = () => parte(dialog, '.anteprima-posizione').textContent;
+    const [precedente, successivo] = parte(dialog, '.anteprima-scorri').querySelectorAll('button');
+
+    successivo.focus();
+    successivo.dispatchEvent({ type: 'click' });
+    assert.equal(posizione(), '2 di 2');
+    assert.equal(successivo.disabled, true);
+    assert.equal(documento.activeElement, precedente);
+
+    dialog.dispatchEvent(tasto('ArrowLeft'));
+    assert.equal(posizione(), '1 di 2');
+    assert.equal(documento.activeElement, successivo);
+    await attendiGiri();
+});
+
+test('se il fuoco era nel contenuto lasciato, va sulla freccia che porta ancora da qualche parte', t => {
+    const documento = installaDocumento(t);
+    simulaServer(t, { '/api/comunicazioni/allegati/a-txt': () => new Response('testo') });
+    new VisoreAllegati([PNG, TXT, PNG], { finestra: finestraFinta() }).apri(0);
+    const dialog = documento.body.querySelector('dialog');
+    const [, successivo] = parte(dialog, '.anteprima-scorri').querySelectorAll('button');
+    const chiudi = parte(dialog, '.anteprima-chiudi');
+
+    parte(dialog, 'button.anteprima-zoom').focus();
+    dialog.dispatchEvent(tasto('ArrowRight'));
+    assert.equal(documento.activeElement, successivo);
+
+    chiudi.focus();
+    dialog.dispatchEvent(tasto('ArrowRight'));
+    assert.equal(documento.activeElement, chiudi, 'un comando che resta utilizzabile tiene il fuoco');
 });
 
 test('Chiudi toglie la finestra, la voce di cronologia e rimette il fuoco sull’allegato', t => {
