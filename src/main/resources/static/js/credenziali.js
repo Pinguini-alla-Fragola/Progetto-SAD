@@ -5,11 +5,19 @@ import { collegaVerificaDelLink, messaggiDelLink, scriviEsito as scrivi } from '
 const { descriviErrore, descriviRichiestaNonInviata } =
     messaggiDelLink('hai chiesto troppi link per questo indirizzo');
 
+/** Codice del server per un consenso dato su un testo cambiato dopo l'apertura della pagina (#262). */
+const CODICE_TESTI_CAMBIATI = 'TESTI_CAMBIATI';
+const TESTI_CAMBIATI = 'I testi sono cambiati da quando hai aperto la pagina: rileggili e scegli di nuovo.';
+
+/** Versioni dei testi mostrati, come le dà la verifica del link: tornano al server con le scelte. */
+const versioniDa = ({ versioneTermini, versioneInformativa } = {}) => ({ versioneTermini, versioneInformativa });
+
 /**
  * Attivazione dell'account o richiesta di un nuovo link. Senza link, o con un link non più valido, il modulo chiede
  * l'email; con un link valido mostra l'email dell'account in sola lettura e chiede la password due volte, con occhio,
  * robustezza e verifica della conferma. La password parte insieme al token, che resta in memoria e non passa dal
- * server con la pagina; la conferma non lascia la pagina.
+ * server con la pagina; la conferma non lascia la pagina. Le scelte di OPT e operatori partono con le versioni dei
+ * testi mostrati: se nel frattempo sono cambiati, le caselle tornano vuote e la pagina chiede di rileggerli.
  */
 export async function avviaCredenziali(form = document.getElementById('credenziali')) {
     if (!form) return;
@@ -27,6 +35,7 @@ export async function avviaCredenziali(form = document.getElementById('credenzia
     const aggiornaConferma = collegaConferma(password, conferma, document.getElementById('verifica-password'));
     collegaOcchi(form);
     let tokenLink = null;
+    let versioni = versioniDa();
 
     const scriviEsito = (testo, errore = false) => scrivi(esito, testo, errore);
 
@@ -82,6 +91,7 @@ export async function avviaCredenziali(form = document.getElementById('credenzia
         if (conLink && gruppoConsensi && !gruppoConsensi.disabled) {
             corpo.accettaTermini = accettaTermini.checked;
             corpo.consensoMisurazione = consensoMisurazione.checked;
+            Object.assign(corpo, versioni);
         }
         button.disabled = true;
         scriviEsito('');
@@ -99,18 +109,39 @@ export async function avviaCredenziali(form = document.getElementById('credenzia
                 document.getElementById('vai-al-login').hidden = false;
             }
         } catch (causa) {
-            scriviEsito(conLink ? descriviErrore(causa) : descriviRichiestaNonInviata(causa), true);
+            if (conLink && causa?.codice === CODICE_TESTI_CAMBIATI) await testiCambiati(causa);
+            else scriviEsito(conLink ? descriviErrore(causa) : descriviRichiestaNonInviata(causa), true);
         } finally {
             // dopo l'attivazione il modulo resta chiuso: il pulsante torna attivo solo se si può riprovare
             if (!campi.disabled) button.disabled = false;
         }
     });
 
+    /**
+     * I testi sono cambiati dopo l'apertura della pagina: nessuna scelta è registrata e il link vale ancora. Le caselle
+     * tornano vuote e le nuove versioni arrivano da una nuova verifica del link; i collegamenti aprono i testi nuovi.
+     */
+    async function testiCambiati(causa) {
+        accettaTermini.checked = false;
+        consensoMisurazione.checked = false;
+        scriviEsito(causa.messaggioServer || TESTI_CAMBIATI, true);
+        try {
+            const risposta = await verificaLink(tokenLink);
+            if (risposta?.valido === true) versioni = versioniDa(risposta);
+        } catch {
+            // restano le versioni lette: un nuovo invio riceve di nuovo lo stesso avviso
+        }
+        accettaTermini.focus();
+    }
+
+    const verificaLink = token => api('/api/auth/attiva/verifica', { method: 'POST', body: { token } });
+
     await collegaVerificaDelLink({
-        verifica: token => api('/api/auth/attiva/verifica', { method: 'POST', body: { token } }),
-        valido(token, { email, consensiRichiesti }) {
+        verifica: verificaLink,
+        valido(token, risposta) {
             tokenLink = token;
-            mostraSceltaPassword(email, consensiRichiesti);
+            versioni = versioniDa(risposta);
+            mostraSceltaPassword(risposta.email, risposta.consensiRichiesti);
         },
         avviso: mostraAvviso,
         esito: scriviEsito,

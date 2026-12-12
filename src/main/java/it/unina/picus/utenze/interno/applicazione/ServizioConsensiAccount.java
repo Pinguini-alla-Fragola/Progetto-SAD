@@ -49,12 +49,15 @@ class ServizioConsensiAccount implements ConsensiAccount, ConsensiMisurazioneApi
 
     @Override
     @Transactional
-    public StatoConsensi scegliMisurazione(IdentitaAutenticata account, boolean consenso) {
+    public StatoConsensi scegliMisurazione(IdentitaAutenticata account, boolean consenso, String versioneLetta) {
         verificaDestinatario(account);
+        String inVigore = TipoConsenso.MISURAZIONE_APERTURE.testo().versione();
+        if (consenso && !inVigore.equals(versioneLetta)) {
+            throw new TestiCambiatiException();
+        }
         UUID accountId = account.accountId();
         archivio.bloccaAccount(accountId);
-        archivio.registra(accountId, TipoConsenso.MISURAZIONE_APERTURE, consenso,
-                TipoConsenso.MISURAZIONE_APERTURE.testo().versione(), clock.instant());
+        archivio.registra(accountId, TipoConsenso.MISURAZIONE_APERTURE, consenso, inVigore, clock.instant());
         if (!consenso) {
             eventi.publishEvent(new ConsensoMisurazioneRevocato(accountId));
         }

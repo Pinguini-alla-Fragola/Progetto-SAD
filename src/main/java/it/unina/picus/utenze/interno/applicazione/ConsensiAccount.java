@@ -21,15 +21,17 @@ public interface ConsensiAccount {
     StatoConsensi stato(IdentitaAutenticata account);
 
     /**
-     * Registra il consenso o la sua revoca sulla versione dell'informativa in vigore. La revoca rende subito
-     * inutilizzabili le immagini delle email già spedite all'account.
+     * Registra il consenso o la sua revoca. Il consenso vale solo sull'informativa letta, che deve essere quella in
+     * vigore; la revoca vale sempre e rende subito inutilizzabili le immagini delle email già spedite all'account.
      *
      * @param account identità della sessione
      * @param consenso {@code true} per acconsentire, {@code false} per revocare
+     * @param versioneLetta versione dell'informativa che la pagina ha mostrato; per la revoca non conta
      * @return le scelte dopo la registrazione
      * @throws it.unina.picus.shared.AccessoNegatoException se l'account non è un'OPT o un operatore
+     * @throws TestiCambiatiException se il consenso arriva su un'informativa non più in vigore
      */
-    StatoConsensi scegliMisurazione(IdentitaAutenticata account, boolean consenso);
+    StatoConsensi scegliMisurazione(IdentitaAutenticata account, boolean consenso, String versioneLetta);
 
     /**
      * Ultime scelte dell'account.

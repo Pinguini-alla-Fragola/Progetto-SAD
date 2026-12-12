@@ -19,6 +19,7 @@ import it.unina.picus.utenze.interno.applicazione.AttivazioneUtenzaService;
 import it.unina.picus.utenze.interno.applicazione.AttivazioneUtenzaService.SceltaAttivazione;
 import it.unina.picus.utenze.interno.applicazione.PasswordNonValidaException;
 import it.unina.picus.utenze.interno.applicazione.TerminiNonAccettatiException;
+import it.unina.picus.utenze.interno.applicazione.TestiCambiatiException;
 import it.unina.picus.utenze.interno.applicazione.TokenAttivazioneNonValidoException;
 import jakarta.servlet.http.HttpServletRequest;
 
@@ -30,8 +31,10 @@ import jakarta.servlet.http.HttpServletRequest;
  * legge e lo verifica con {@code POST /api/auth/attiva/verifica}; la richiesta {@code GET /attiva} non riceve mai
  * il token. Gli errori seguono il formato comune delle API, anche per un corpo JSON illeggibile.</p>
  *
- * <p>Per OPT e operatori la verifica dice di mostrare i Termini e l'informativa con le due caselle (#262): la conferma
- * porta le scelte e senza i Termini accettati l'account resta in attesa.</p>
+ * <p>Per OPT e operatori la verifica dice di mostrare i Termini e l'informativa con le due caselle (#262), con le
+ * versioni dei due testi: la conferma porta le scelte con quelle versioni. Senza i Termini accettati l'account resta in
+ * attesa; un consenso su un testo cambiato nel frattempo risponde 409 {@code TESTI_CAMBIATI} e il link resta
+ * valido.</p>
  */
 @RestController
 class AttivazioneController {
@@ -41,6 +44,7 @@ class AttivazioneController {
     static final String MESSAGGIO_TOKEN = "Indica il token del link come testo.";
     static final String MESSAGGIO_PASSWORD = "Inserisci la nuova password.";
     static final String MESSAGGIO_SCELTA = "Indica la scelta con vero o falso.";
+    static final String MESSAGGIO_VERSIONE = "Indica la versione del testo letto.";
     static final String CAMPO_TERMINI = "accettaTermini";
 
     private final AttivazioneUtenzaService attivazioneService;
@@ -72,7 +76,8 @@ class AttivazioneController {
         }
         String token = corpo.token() instanceof String testo ? testo : null;
         return ResponseEntity.ok(attivazioneService.daAttivare(token)
-                .map(account -> new EsitoVerifica(true, account.email(), account.consensiRichiesti()))
+                .map(account -> new EsitoVerifica(true, account.email(), account.consensiRichiesti(),
+                        account.versioneTermini(), account.versioneInformativa()))
                 .orElse(EsitoVerifica.NON_VALIDO));
     }
 
@@ -84,10 +89,13 @@ class AttivazioneController {
      * @param email email dell'account da attivare, assente se il link non è valido
      * @param consensiRichiesti {@code true} se la pagina mostra Termini, informativa e le due caselle (OPT e
      *                          operatori), assente se il link non è valido
+     * @param versioneTermini versione dei Termini mostrati, solo con le caselle
+     * @param versioneInformativa versione dell'informativa mostrata, solo con le caselle
      */
     @JsonInclude(JsonInclude.Include.NON_NULL)
-    record EsitoVerifica(boolean valido, String email, Boolean consensiRichiesti) {
-        static final EsitoVerifica NON_VALIDO = new EsitoVerifica(false, null, null);
+    record EsitoVerifica(boolean valido, String email, Boolean consensiRichiesti, String versioneTermini,
+            String versioneInformativa) {
+        static final EsitoVerifica NON_VALIDO = new EsitoVerifica(false, null, null, null, null);
     }
 
     /**
@@ -98,15 +106,20 @@ class AttivazioneController {
      * @param nuovaPassword password scelta
      * @param accettaTermini {@code true} se accetta i Termini e condizioni
      * @param consensoMisurazione {@code true} se acconsente alla misurazione delle aperture delle email
+     * @param versioneTermini versione dei Termini mostrata dalla verifica del link
+     * @param versioneInformativa versione dell'informativa mostrata dalla verifica del link
      */
     @JsonRigoroso(campo = "token", messaggio = MESSAGGIO_TOKEN)
     record RichiestaAttivazione(@FormatoJson(MESSAGGIO_TOKEN) String token,
             @FormatoJson(MESSAGGIO_PASSWORD) String nuovaPassword,
             @FormatoJson(MESSAGGIO_SCELTA) Boolean accettaTermini,
-            @FormatoJson(MESSAGGIO_SCELTA) Boolean consensoMisurazione) {
+            @FormatoJson(MESSAGGIO_SCELTA) Boolean consensoMisurazione,
+            @FormatoJson(MESSAGGIO_VERSIONE) String versioneTermini,
+            @FormatoJson(MESSAGGIO_VERSIONE) String versioneInformativa) {
 
         SceltaAttivazione scelte() {
-            return new SceltaAttivazione(Boolean.TRUE.equals(accettaTermini), Boolean.TRUE.equals(consensoMisurazione));
+            return new SceltaAttivazione(Boolean.TRUE.equals(accettaTermini), Boolean.TRUE.equals(consensoMisurazione),
+                    versioneTermini, versioneInformativa);
         }
 
         @Override
@@ -124,6 +137,9 @@ class AttivazioneController {
             return ErroreApi.risposta(HttpStatus.BAD_REQUEST, ex.getMessage());
         } catch (TerminiNonAccettatiException ex) {
             return ErroreApi.risposta(HttpStatus.BAD_REQUEST, ex.getMessage(), Map.of(CAMPO_TERMINI, ex.getMessage()));
+        } catch (TestiCambiatiException ex) {
+            return ResponseEntity.status(HttpStatus.CONFLICT)
+                    .body(new ErroreApi(TestiCambiatiException.CODICE, ex.getMessage(), Map.of()));
         }
     }
 }

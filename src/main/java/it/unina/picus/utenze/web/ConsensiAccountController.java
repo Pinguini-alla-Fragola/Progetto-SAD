@@ -20,6 +20,7 @@ import it.unina.picus.utenze.api.ConsensiMisurazioneApi;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.interno.applicazione.ConsensiAccount;
 import it.unina.picus.utenze.interno.applicazione.ConsensiAccount.StatoConsensi;
+import it.unina.picus.utenze.interno.applicazione.TestiCambiatiException;
 import it.unina.picus.utenze.interno.dominio.SceltaConsenso;
 import it.unina.picus.utenze.interno.dominio.TestoLegale;
 
@@ -33,6 +34,7 @@ import it.unina.picus.utenze.interno.dominio.TestoLegale;
 class ConsensiAccountController {
 
     static final String MESSAGGIO_CONSENSO = "Indica se acconsenti con vero o falso.";
+    static final String MESSAGGIO_VERSIONE = "Indica la versione dell'informativa letta.";
 
     private final ConsensiAccount consensi;
 
@@ -47,10 +49,12 @@ class ConsensiAccountController {
     }
 
     /**
-     * Dà o revoca il consenso alla misurazione, sulla versione dell'informativa in vigore.
+     * Dà o revoca il consenso alla misurazione. Il consenso porta la versione dell'informativa mostrata
+     * ({@code versioneInVigore} della lettura): se nel frattempo è cambiata risponde 409 {@code TESTI_CAMBIATI} e la
+     * pagina rilegge le scelte. La revoca vale su qualunque versione.
      *
      * @param account identità della sessione
-     * @param corpo oggetto con il solo campo {@code consenso}
+     * @param corpo oggetto con i campi {@code consenso} e {@code versione}
      * @return le scelte dopo la registrazione
      */
     @PutMapping(value = "/api/account/consensi/misurazione", consumes = MediaType.APPLICATION_JSON_VALUE,
@@ -60,7 +64,7 @@ class ConsensiAccountController {
         if (corpo.consenso() == null) {
             throw new SceltaMancanteException();
         }
-        return ConsensiJson.da(consensi.scegliMisurazione(account, corpo.consenso()));
+        return ConsensiJson.da(consensi.scegliMisurazione(account, corpo.consenso(), corpo.versione()));
     }
 
     /** Il link delle email misurate apre la sezione del profilo dove si cambia la scelta. */
@@ -74,9 +78,21 @@ class ConsensiAccountController {
         return ErroreApi.risposta(HttpStatus.BAD_REQUEST, MESSAGGIO_CONSENSO, Map.of("consenso", MESSAGGIO_CONSENSO));
     }
 
-    /** Corpo della scelta: un booleano obbligatorio. */
-    @JsonRigoroso(campo = "consenso", messaggio = "Indica soltanto il campo consenso.")
-    record SceltaMisurazioneJson(@FormatoJson(MESSAGGIO_CONSENSO) Boolean consenso) {}
+    @ExceptionHandler(TestiCambiatiException.class)
+    ResponseEntity<ErroreApi> testiCambiati(TestiCambiatiException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(new ErroreApi(TestiCambiatiException.CODICE, ex.getMessage(), Map.of()));
+    }
+
+    /**
+     * Corpo della scelta: un booleano obbligatorio e la versione dell'informativa mostrata.
+     *
+     * @param consenso {@code true} per acconsentire, {@code false} per revocare
+     * @param versione versione dell'informativa letta, necessaria al consenso
+     */
+    @JsonRigoroso(campo = "consenso", messaggio = "Indica soltanto i campi consenso e versione.")
+    record SceltaMisurazioneJson(@FormatoJson(MESSAGGIO_CONSENSO) Boolean consenso,
+            @FormatoJson(MESSAGGIO_VERSIONE) String versione) {}
 
     /** La scelta non è arrivata. */
     static final class SceltaMancanteException extends RuntimeException {
