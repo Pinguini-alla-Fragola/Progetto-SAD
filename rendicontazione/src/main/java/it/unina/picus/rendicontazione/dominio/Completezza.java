@@ -61,6 +61,14 @@ public record Completezza(Trimestre trimestre, StatoCompletezza stato, int attes
         return new Verifica(aggiornata, passaggio);
     }
 
+    /**
+     * {@return se attesi, ricevuti e stato vengono da una verifica riuscita che nessun invio o evento successivo ha
+     * rimesso in attesa}
+     */
+    public boolean confermata() {
+        return stato != StatoCompletezza.IN_ATTESA_DI_VERIFICA && verificatoIl != null;
+    }
+
     /** {@return la stessa completezza in attesa di una verifica, con gli ultimi numeri confermati} */
     public Completezza inAttesa() {
         return new Completezza(trimestre, StatoCompletezza.IN_ATTESA_DI_VERIFICA, attesi, ricevuti, progressivo,

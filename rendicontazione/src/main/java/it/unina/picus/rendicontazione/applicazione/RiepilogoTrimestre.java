@@ -11,8 +11,10 @@ import it.unina.picus.rendicontazione.dominio.Trimestre;
  *
  * @param trimestre trimestre riepilogato
  * @param totali somme delle schede in vigore
- * @param avanzamento schede ricevute e attese, per tipo
- * @param completezzaInAttesa se la completezza delle schede degli operatori aspetta la conferma di Utenze
+ * @param avanzamento schede ricevute e attese, per tipo; per gli operatori quelle dell'ultima verifica confermata,
+ *        se c'è
+ * @param completezzaInAttesa se il quadro degli operatori è provvisorio: il trimestre non ha una verifica confermata
+ *        da Utenze, perché non è mai stato verificato o perché un invio o un evento lo ha rimesso in attesa
  */
 public record RiepilogoTrimestre(Trimestre trimestre, TotaliTrimestre totali, Map<TipoScheda, Avanzamento> avanzamento,
         boolean completezzaInAttesa) {
