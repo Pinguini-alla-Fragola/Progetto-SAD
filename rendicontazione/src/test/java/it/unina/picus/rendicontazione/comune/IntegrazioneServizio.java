@@ -14,7 +14,8 @@ import org.springframework.test.context.ActiveProfiles;
 
 /**
  * Suite di integrazione del servizio: contesto Spring completo con MockMvc, PostgreSQL di prova e Utenze simulata.
- * Le richieste portano il token dell'utente con {@code jwt()}; senza token il servizio risponde 401. Il profilo
+ * Le richieste portano in {@code Authorization: Bearer} un token utente firmato come lo firma PICUS, verificato con
+ * il JWKS di PICUS simulato; senza token il servizio risponde 401. Il profilo
  * {@code test} è quello delle prove dell'infrastruttura: relay fermo, niente esportazione OTLP.
  */
 @Tag("integrazione")
