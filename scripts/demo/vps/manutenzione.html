@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="it">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex">
+    <title>PICUS in manutenzione</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23253f4c'/%3E%3Cpath d='M7 24V8h11a5 5 0 0 1 0 10h-5v6' fill='none' stroke='%23fff9ef' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='24' cy='24' r='2' fill='%23f8ad48'/%3E%3C/svg%3E">
+    <!--
+        Pagina della finestra di manutenzione della demo. Caddy la risponde con 503 a ogni richiesta mentre il
+        rilascio è in corso, quando PICUS è spento: niente risorse esterne, stili e script stanno qui. Colori e
+        caratteri sono quelli di PICUS (tema Pinguini alla Fragola, chiaro o scuro come il dispositivo).
+    -->
+    <style>
+        :root {
+            color-scheme: light dark;
+            --primario: #253f4c;
+            --profondo: #192c3a;
+            --accento: #f8ad48;
+            --carta: #fff9ef;
+            --fondo: #f5f3ed;
+            --bianco: #fff;
+            --linea: #d5ddda;
+            --nebbia: #e6eef0;
+            --ardesia: #536971;
+            --fuoco: #116782;
+            --titoli: Newsreader, Georgia, "Times New Roman", serif;
+            --testo: "Segoe UI", system-ui, sans-serif;
+        }
+
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --primario: #8ccbe0;
+                --profondo: #e6eef0;
+                --carta: #13232c;
+                --fondo: #0d181f;
+                --bianco: #172a34;
+                --linea: #2e4855;
+                --nebbia: #203a46;
+                --ardesia: #a5b8be;
+                --fuoco: #7cc8e3;
+            }
+        }
+
+        * { box-sizing: border-box; }
+
+        html { height: 100%; }
+
+        body {
+            display: flex;
+            flex-direction: column;
+            min-height: 100%;
+            margin: 0;
+            background: var(--bianco);
+            color: var(--profondo);
+            font: 1rem/1.55 var(--testo);
+        }
+
+        main {
+            display: grid;
+            flex: 1;
+            grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
+        }
+
+        .avviso {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            gap: 1.25rem;
+            padding: clamp(2rem, 6vw, 4rem) clamp(1.5rem, 4vw, 3rem);
+        }
+
+        .marchio {
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 2rem;
+            padding: clamp(2rem, 4vw, 3rem) clamp(1.5rem, 8vw, 7.5rem);
+            background: var(--carta);
+        }
+
+        .logo {
+            display: inline-flex;
+            align-items: center;
+            gap: .875rem;
+            color: var(--profondo);
+            font-size: 1.5rem;
+            font-weight: 750;
+            letter-spacing: .14em;
+        }
+
+        .logo svg { display: block; width: 3rem; height: 3rem; }
+
+        .motto {
+            margin: 0 0 auto;
+            padding-top: 15vh;
+            font: 400 clamp(2rem, 3.6vw, 3.25rem)/1.1 var(--titoli);
+            letter-spacing: -.02em;
+            text-align: center;
+        }
+
+        .etichetta {
+            display: inline-flex;
+            align-items: center;
+            gap: .625rem;
+            width: fit-content;
+            margin: 0;
+            padding: .375rem .875rem .375rem .75rem;
+            border: 1px solid var(--linea);
+            border-radius: 999px;
+            color: var(--ardesia);
+            font-size: .875rem;
+            font-weight: 650;
+        }
+
+        .etichetta::before {
+            width: .5rem;
+            height: .5rem;
+            border-radius: 50%;
+            background: var(--accento);
+            box-shadow: 0 0 0 0 rgb(248 173 72 / .55);
+            animation: battito 2.4s ease-out infinite;
+            content: "";
+        }
+
+        @keyframes battito {
+            70% { box-shadow: 0 0 0 .5rem rgb(248 173 72 / 0); }
+            100% { box-shadow: 0 0 0 0 rgb(248 173 72 / 0); }
+        }
+
+        h1 {
+            max-width: 14ch;
+            margin: 0;
+            font: 400 clamp(2.25rem, 4vw, 3rem)/1.1 var(--titoli);
+            letter-spacing: -.025em;
+        }
+
+        p { max-width: 42ch; margin: 0; }
+
+        .spiega { color: var(--ardesia); line-height: 1.65; }
+
+        .controllo { min-height: 1.5em; color: var(--ardesia); font-size: .875rem; }
+
+        .azioni { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: .25rem; }
+
+        .pulsante {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: .5rem;
+            min-height: 2.75rem;
+            padding: .6rem 1.125rem;
+            border: 1px solid var(--ardesia);
+            border-radius: 6px;
+            background: var(--bianco);
+            color: var(--primario);
+            font: 700 .9375rem/1.28 var(--testo);
+            text-decoration: none;
+            cursor: pointer;
+            transition: background-color .15s ease-out, border-color .15s ease-out;
+        }
+
+        .pulsante:hover { border-color: var(--primario); background: var(--nebbia); }
+
+        .pulsante-primario { border-color: transparent; background: var(--primario); color: var(--bianco); }
+
+        .pulsante-primario:hover { border-color: transparent; background: var(--profondo); }
+
+        .pulsante svg { width: 1rem; height: 1rem; }
+
+        :where(a, button):focus-visible { outline: 2px solid var(--fuoco); outline-offset: 2px; }
+
+        footer {
+            display: flex;
+            justify-content: flex-end;
+            padding: 1rem clamp(1.5rem, 4vw, 1.5rem);
+            border-top: 1px solid var(--linea);
+            color: var(--ardesia);
+            font-size: .875rem;
+        }
+
+        footer a { color: inherit; text-decoration: none; }
+
+        footer strong { color: var(--profondo); }
+
+        .nascosto {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            overflow: hidden;
+            clip-path: inset(50%);
+            white-space: nowrap;
+        }
+
+        @media (max-width: 860px) {
+            main { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
+            .marchio { order: -1; padding-block: 1.25rem; }
+            .motto { display: none; }
+            .avviso { justify-content: flex-start; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .etichetta::before { animation: none; }
+            .pulsante { transition: none; }
+        }
+    </style>
+</head>
+<body>
+<main>
+    <section class="avviso" aria-labelledby="titolo">
+        <p class="etichetta">Manutenzione in corso</p>
+        <h1 id="titolo">Stiamo aggiornando PICUS</h1>
+        <p class="spiega">Durante l’aggiornamento PICUS non è raggiungibile. Di solito bastano pochi minuti.</p>
+        <p class="spiega">Non devi fare nulla: questa pagina controlla da sola e ti riporta in PICUS appena è di nuovo
+            disponibile.</p>
+        <p class="controllo" role="status" data-controllo></p>
+        <noscript><p class="controllo">Ricarica la pagina tra qualche minuto.</p></noscript>
+        <div class="azioni">
+            <button class="pulsante pulsante-primario" type="button" data-riprova>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                     stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>
+                Riprova ora
+            </button>
+            <a class="pulsante" href="/stato">Stato dei servizi</a>
+        </div>
+    </section>
+    <aside class="marchio" aria-label="PICUS">
+        <span class="logo">
+            <svg viewBox="0 0 32 32" aria-hidden="true">
+                <rect width="32" height="32" rx="8" fill="#253f4c"/>
+                <path d="M7 24V8h11a5 5 0 0 1 0 10h-5v6" fill="none" stroke="#fff9ef" stroke-width="2.5"
+                      stroke-linecap="round" stroke-linejoin="round"/>
+                <circle cx="24" cy="24" r="2" fill="#f8ad48"/>
+            </svg>
+            PICUS
+        </span>
+        <p class="motto">Coordinare le risorse.<br>Accompagnare le persone.</p>
+    </aside>
+</main>
+<footer>
+    <a href="https://strawberrypenguin.it" target="_blank" rel="noopener noreferrer">Designed by
+        <strong>PinguiniAllaFragola</strong><span class="nascosto"> (si apre in una nuova scheda)</span></a>
+</footer>
+<script>
+    // Ogni 15 secondi, e quando la scheda torna in primo piano, chiede la stessa pagina: finché risponde 503 la
+    // manutenzione continua; qualsiasi altra risposta, anche un rinvio al login, vuol dire che PICUS è tornato.
+    (() => {
+        const stato = document.querySelector("[data-controllo]");
+        const ora = new Intl.DateTimeFormat("it-IT", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Rome" });
+        const ultimo = () => "Ancora in manutenzione. Ultimo controllo alle " + ora.format(new Date()) + ".";
+        let inCorso = false;
+
+        const controlla = async () => {
+            if (inCorso) return;
+            inCorso = true;
+            try {
+                const risposta = await fetch(location.href, { method: "HEAD", cache: "no-store", redirect: "manual" });
+                if (risposta.status !== 503) {
+                    stato.textContent = "PICUS è di nuovo disponibile: ricarico la pagina…";
+                    location.reload();
+                    return;
+                }
+                stato.textContent = ultimo();
+            } catch (errore) {
+                stato.textContent = "Connessione assente: riprovo tra poco.";
+            } finally {
+                inCorso = false;
+            }
+        };
+
+        document.querySelector("[data-riprova]").addEventListener("click", () => location.reload());
+        document.addEventListener("visibilitychange", () => {
+            if (document.visibilityState === "visible") controlla();
+        });
+        // La pagina appena arrivata è già il primo controllo.
+        stato.textContent = ultimo();
+        setInterval(controlla, 15000);
+    })();
+</script>
+</body>
+</html>
