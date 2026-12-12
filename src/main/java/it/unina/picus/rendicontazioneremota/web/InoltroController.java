@@ -13,6 +13,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RestController;
 
 import it.unina.picus.rendicontazioneremota.interno.applicazione.ImpostazioniRendicontazione;
@@ -30,7 +31,9 @@ import jakarta.servlet.http.HttpServletResponse;
  * servizio. Prima di arrivare qui la richiesta ha già passato i filtri di PICUS: sessione, CSRF, limiti, ruoli del
  * percorso ({@code RegoleHttpMonitoraggio}), sblocco delle impostazioni del Banco e registro delle operazioni, che
  * annota l'esito ricevuto dal servizio. Il parametro {@link IdentitaAutenticata} verifica ancora la sessione, come
- * nei controller locali: un account revocato non arriva al servizio.
+ * nei controller locali: un account revocato non arriva al servizio. Si inoltrano solo i metodi del contratto (GET,
+ * HEAD, POST e PUT): gli altri non arrivano al servizio, e PICUS risponde da sé 405 o, per OPTIONS, l'elenco dei
+ * metodi ammessi.
  */
 @RestController
 @ConditionalOnProperty(name = ImpostazioniRendicontazione.PROPRIETA_INOLTRO_REMOTO, havingValue = "true")
@@ -42,7 +45,8 @@ class InoltroController {
         this.inoltro = inoltro;
     }
 
-    @RequestMapping("/api/monitoraggio/**")
+    @RequestMapping(path = "/api/monitoraggio/**",
+            method = {RequestMethod.GET, RequestMethod.HEAD, RequestMethod.POST, RequestMethod.PUT})
     void inoltra(IdentitaAutenticata attore, HttpServletRequest richiesta, HttpServletResponse risposta)
             throws IOException {
         String percorso = richiesta.getRequestURI().substring(richiesta.getContextPath().length());
