@@ -338,7 +338,7 @@
 <!-- sql_testo -->
 <g id="node52" class="node">
 <title>sql_testo</title>
-<text xml:space="preserve" text-anchor="middle" x="765" y="-249.85" font-family="Arial" font-size="12.00" fill="#334155">JDBC</text>
+<text xml:space="preserve" text-anchor="middle" x="725" y="-275.85" font-family="Arial" font-size="12.00" fill="#334155">JDBC</text>
 </g>
 <!-- uno_remoto_da -->
 <g id="node53" class="node">
@@ -368,7 +368,7 @@
 <!-- sqlServizio_testo -->
 <g id="node58" class="node">
 <title>sqlServizio_testo</title>
-<text xml:space="preserve" text-anchor="middle" x="1087" y="-172.85" font-family="Arial" font-size="12.00" fill="#334155">JDBC · rendicontazione</text>
+<text xml:space="preserve" text-anchor="middle" x="1087" y="-168.85" font-family="Arial" font-size="12.00" fill="#334155">JDBC</text>
 </g>
 <!-- stessoContainer -->
 <g id="node59" class="node">
