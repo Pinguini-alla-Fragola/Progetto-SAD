@@ -14,39 +14,39 @@ digraph CC01 {
   Client [pos="585,672!", shape=component, width=4.0278, height=1.3333,
     fillcolor="#F1F5F9", color="#94A3B8", fontcolor="#142B46", label=<<B>Browser web o app</B><BR/>OPT · Banco · Operatori<BR/>1..* istanze>]
   Webapp [pos="585,440!", shape=component, width=4.0278, height=2.6667,
-    fillcolor="#E9F2FC", color="#5480B0", fontcolor="#143C65", label=<<B>picus-webapp</B><BR/>Spring Boot · Sessione e API<BR/>Gateway in modalità remota>]
+    fillcolor="#E9F2FC", color="#5480B0", fontcolor="#143C65", label=<<B>picus-webapp</B><BR/>Monolite modulare · Java 25<BR/>Spring Boot 4.1.3 · porta 8080<BR/>Gateway verso la Rendicontazione>]
   Stato [pos="145,440!", shape=component, width=3.6111, height=1.8611,
-    fillcolor="#E9F2FC", color="#5480B0", fontcolor="#143C65", label=<<B>picus-stato</B><BR/>Pagina pubblica e sonde<BR/>Controlla anche RizzoPII<BR/>e la posta se configurata>]
+    fillcolor="#E9F2FC", color="#5480B0", fontcolor="#143C65", label=<<B>picus-stato</B><BR/>Controlla che tutti i microservizi<BR/>siano in funzione>]
   Archivio [pos="145,672!", shape=component, width=3.6111, height=1.3333,
     fillcolor="#E9F7F5", color="#3D867D", fontcolor="#153D38", label=<<B>Archivi dello stato</B><BR/>Storico, incidenti e manutenzioni<BR/>File JSON>]
   Firebase [pos="1030,672!", shape=component, width=3.3333, height=1.3333,
-    fillcolor="#EDF5F0", color="#568573", fontcolor="#1A4A3C", label=<<B>Firebase Cloud Messaging</B><BR/>Notifiche Android opzionali>]
+    fillcolor="#EDF5F0", color="#568573", fontcolor="#1A4A3C", label=<<B>Firebase Cloud Messaging</B><BR/>Servizio esterno<BR/>Notifiche Android>]
   Geocodifica [pos="1030,529!", shape=component, width=3.3333, height=1.3333,
-    fillcolor="#EDF5F0", color="#568573", fontcolor="#1A4A3C", label=<<B>Photon · OpenStreetMap</B><BR/>Ricerca degli indirizzi>]
+    fillcolor="#EDF5F0", color="#568573", fontcolor="#1A4A3C", label=<<B>Photon · OpenStreetMap</B><BR/>Servizio esterno<BR/>Ricerca degli indirizzi>]
   Email [pos="1030,386!", shape=component, width=3.3333, height=1.3333,
-    fillcolor="#EDF5F0", color="#568573", fontcolor="#1A4A3C", label=<<B>Servizio email</B><BR/>Account e avvisi operativi>]
+    fillcolor="#EDF5F0", color="#568573", fontcolor="#1A4A3C", label=<<B>Servizio email</B><BR/>Server SMTP esterno<BR/>Link di attivazione e recupero<BR/>e avvisi del Banco>]
   Oscuratore [pos="1030,243!", shape=component, width=3.3333, height=1.3333,
-    fillcolor="#EDF5F0", color="#568573", fontcolor="#1A4A3C", label=<<B>RizzoPII</B><BR/>Oscuramento opzionale>]
+    fillcolor="#EDF5F0", color="#568573", fontcolor="#1A4A3C", label=<<B>picus-oscuramento</B><BR/>RizzoPII · porta 5005<BR/>Rete interna senza uscita>]
   PostgreSQL [pos="145,62!", shape=component, width=3.6111, height=1.5278,
-    fillcolor="#E9F7F5", color="#3D867D", fontcolor="#153D38", label=<<B>picus-db · PostgreSQL</B><BR/>Database picus<BR/>Database rendicontazione>]
+    fillcolor="#E9F7F5", color="#3D867D", fontcolor="#153D38", label=<<B>picus-db · PostgreSQL 17</B><BR/>Database picus<BR/>Database rendicontazione>]
   Servizio [pos="585,62!", shape=component, width=4.0278, height=1.5278,
-    fillcolor="#E9F2FC", color="#5480B0", fontcolor="#143C65", label=<<B>picus-rendicontazione</B><BR/>Schede, rettifiche ed export<BR/>Processo Spring Boot separato>]
+    fillcolor="#E9F2FC", color="#5480B0", fontcolor="#143C65", label=<<B>picus-rendicontazione</B><BR/>Java 25 · Spring Boot · porta 8081<BR/>Schede trimestrali ed export<BR/>Solo rete interna>]
   Broker [pos="1030,62!", shape=component, width=3.3333, height=1.5278,
-    fillcolor="#E9F7F5", color="#3D867D", fontcolor="#153D38", label=<<B>picus-broker · RabbitMQ</B><BR/>Eventi di account e schede<BR/>Exchange picus.eventi>]
+    fillcolor="#E9F7F5", color="#3D867D", fontcolor="#153D38", label=<<B>picus-broker · RabbitMQ 4</B><BR/>Eventi di account e schede>]
 
   // Etichette dei collegamenti
   node [shape=plaintext, fixedsize=false, width=0, height=0, style="", margin=0, fontsize=12, fontcolor="#334155"]
-  accesso_testo [pos="658,582!", label="HTTP(S) · SSE"]
-  pagina_testo [pos="353,593!", label="HTTP(S) · Stato"]
+  accesso_testo [pos="658,582!", label="HTTPS"]
+  pagina_testo [pos="353,593!", label="HTTPS"]
   archivi_testo [pos="133,572!", label="File JSON"]
-  sonde_testo [pos="356,457!", label="Sonde HTTP"]
+  sonde_testo [pos="356,457!", label="HTTP"]
   push_testo [pos="838,688!", label="HTTPS"]
   indirizzi_testo [pos="859,545!", label="HTTPS"]
   email_testo [pos="863,403!", label="SMTP"]
   oscuramento_testo [pos="838,260!", label="HTTP"]
   dbWeb_testo [pos="305,220!", label="JDBC · picus"]
-  inoltro_testo [pos="565,275!", label="HTTP · JWT"]
-  utenze_testo [pos="598,197!", label="HTTP · /interno/**"]
+  inoltro_testo [pos="565,275!", label="HTTP"]
+  utenze_testo [pos="598,197!", label="HTTP"]
   eventiWeb_testo [pos="861,175!", label="AMQP"]
   dbServizio_testo [pos="356,85!", label="JDBC · rendicontazione"]
   eventiServizio_testo [pos="820,85!", label="AMQP"]
