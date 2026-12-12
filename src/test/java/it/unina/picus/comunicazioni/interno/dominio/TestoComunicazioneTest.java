@@ -1,4 +1,4 @@
-package it.unina.picus.comunicazioni.web;
+package it.unina.picus.comunicazioni.interno.dominio;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
@@ -15,43 +15,56 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
 
-/** Testo delle comunicazioni: Markdown della barra di formattazione reso come HTML sicuro e come anteprima. */
+/**
+ * Testo delle comunicazioni nei due formati: il testo semplice di prima della barra e dei promemoria, letto come allora,
+ * e il Markdown della barra di formattazione reso come HTML sicuro; per entrambi l'anteprima degli elenchi.
+ */
 @Tag("unit")
 @DisplayName("Testo della comunicazione")
 class TestoComunicazioneTest {
 
     @Nested
-    @DisplayName("Comunicazioni scritte prima della barra, in testo semplice")
+    @DisplayName("Testo semplice: comunicazioni scritte prima della barra e promemoria")
     class TestoSemplice {
 
         @Test
-        @DisplayName("Le righe vuote dividono i paragrafi; gli a capo singoli restano a capo nel paragrafo")
+        @DisplayName("Le righe vuote dividono i paragrafi; gli a capo singoli restano nel paragrafo, come prima")
         void paragrafi() {
             String testo = "  Primo paragrafo\ncon un a capo.\r\n \r\nSecondo.\n\n\n\nTerzo.\n\n";
 
-            assertThat(TestoComunicazione.html(testo)).isEqualTo(
-                    "<p>Primo paragrafo<br>\ncon un a capo.</p>\n<p>Secondo.</p>\n<p>Terzo.</p>\n");
+            assertThat(semplice(testo)).isEqualTo(
+                    "<p>Primo paragrafo\ncon un a capo.</p>\n<p>Secondo.</p>\n<p>Terzo.</p>\n");
         }
 
         @ParameterizedTest(name = "«{0}»")
         @NullAndEmptySource
         @ValueSource(strings = {" \n \n ", "\t"})
-        @DisplayName("Un testo vuoto o di soli spazi non produce paragrafi")
+        @DisplayName("Un testo vuoto o di soli spazi non produce paragrafi, in nessun formato")
         void testoVuoto(String testo) {
-            assertThat(TestoComunicazione.html(testo)).isEmpty();
-            assertThat(TestoComunicazione.anteprima(testo)).isEmpty();
+            for (FormatoTesto formato : FormatoTesto.values()) {
+                assertThat(TestoComunicazione.html(testo, formato)).isEmpty();
+                assertThat(TestoComunicazione.anteprima(testo, formato)).isEmpty();
+            }
         }
 
         @Test
         @DisplayName("Un tag scritto nel testo resta testo, come prima")
         void htmlScrittoNelTesto() {
-            String testo = "Ciao <script>alert(1)</script> <b>a tutti</b>\n\n<div onclick=\"x()\">blocco</div>";
+            String testo = "Ciao <script>alert(1)</script> <b>a tutti</b>\n\n<div onclick=\"x('y')\">blocco</div>";
 
-            String html = TestoComunicazione.html(testo);
+            String html = semplice(testo);
 
             assertThat(html).doesNotContain("<script", "<b>", "<div")
                     .contains("&lt;script&gt;alert(1)&lt;/script&gt;", "&lt;b&gt;a tutti&lt;/b&gt;",
-                            "&lt;div onclick=&quot;x()&quot;&gt;blocco&lt;/div&gt;");
+                            "&lt;div onclick=&quot;x(&#39;y&#39;)&quot;&gt;blocco&lt;/div&gt;");
+        }
+
+        @Test
+        @DisplayName("Numeri, definizioni e altri segni del Markdown restano come sono scritti, anche nell'anteprima")
+        void segniComeScritti() {
+            assertThat(semplice(TURNI)).isEqualTo("<p>1. Napoli\n3. Portici</p>\n<p>[Turno]: 15:00 **sabato**</p>\n");
+            assertThat(TestoComunicazione.anteprima(TURNI, FormatoTesto.TESTO))
+                    .isEqualTo("1. Napoli 3. Portici [Turno]: 15:00 **sabato**");
         }
     }
 
@@ -62,21 +75,21 @@ class TestoComunicazioneTest {
         @Test
         @DisplayName("Grassetto, corsivo e codice")
         void inRiga() {
-            assertThat(TestoComunicazione.html("**Entro** _venerdì_ il `modulo`"))
+            assertThat(markdown("**Entro** _venerdì_ il `modulo`"))
                     .isEqualTo("<p><strong>Entro</strong> <em>venerdì</em> il <code>modulo</code></p>\n");
         }
 
         @Test
         @DisplayName("Il titolo scende di un livello, sotto l'oggetto della pagina, e non oltre h6")
         void titoli() {
-            assertThat(TestoComunicazione.html("# Uno\n\n### Tre\n\n###### Sei"))
+            assertThat(markdown("# Uno\n\n### Tre\n\n###### Sei"))
                     .isEqualTo("<h2>Uno</h2>\n<h4>Tre</h4>\n<h6>Sei</h6>\n");
         }
 
         @Test
         @DisplayName("Citazione, elenco puntato, elenco numerato ed elenco di cose da fare")
         void blocchi() {
-            String html = TestoComunicazione.html("> Nota del Banco\n\n- pane\n- latte\n\n1. primo\n2. secondo\n\n"
+            String html = markdown("> Nota del Banco\n\n- pane\n- latte\n\n1. primo\n2. secondo\n\n"
                     + "- [ ] da portare\n- [x] portato");
 
             assertThat(html).contains("<blockquote>\n<p>Nota del Banco</p>\n</blockquote>",
@@ -88,24 +101,74 @@ class TestoComunicazioneTest {
         @Test
         @DisplayName("Un blocco di codice resta testo, anche se contiene HTML")
         void bloccoDiCodice() {
-            assertThat(TestoComunicazione.html("```\n<img src=x onerror=alert(1)>\n```"))
+            assertThat(markdown("```\n<img src=x onerror=alert(1)>\n```"))
                     .isEqualTo("<pre><code>&lt;img src=x onerror=alert(1)&gt;\n</code></pre>\n");
         }
 
         @Test
         @DisplayName("I collegamenti si aprono in un'altra scheda, senza riferimento a PICUS")
         void collegamento() {
-            assertThat(TestoComunicazione.html("[Il modulo](https://example.org/modulo?a=1&b=2)"))
+            assertThat(markdown("[Il modulo](https://example.org/modulo?a=1&b=2)"))
                     .matches(paragrafoCon(collegamentoEsterno("https://example.org/modulo?a=1&amp;b=2", "Il modulo")));
         }
 
         @Test
         @DisplayName("Indirizzi e email scritti per intero diventano collegamenti")
         void collegamentiAutomatici() {
-            String html = TestoComunicazione.html("Scrivete a banco@example.org o visitate https://example.org");
+            String html = markdown("Scrivete a banco@example.org o visitate https://example.org");
 
             assertThat(html).matches(paragrafoCon("Scrivete a " + collegamentoEsterno("mailto:banco@example.org",
                     "banco@example.org") + " o visitate " + collegamentoEsterno("https://example.org", "https://example.org")));
+        }
+    }
+
+    @Nested
+    @DisplayName("Niente sparisce in silenzio")
+    class NienteSparisce {
+
+        @Test
+        @DisplayName("Lo stesso testo in Markdown diventa un elenco numerato e la definizione resta scritta")
+        void dueFormati() {
+            assertThat(markdown(TURNI)).isEqualTo("<ol>\n<li>Napoli</li>\n<li>Portici</li>\n</ol>\n"
+                    + "<p>[Turno]: 15:00 <strong>sabato</strong></p>\n");
+        }
+
+        @Test
+        @DisplayName("Una definizione di riferimento resta la riga scritta, anche in una citazione o su due righe,"
+                + " e il riferimento che la usa resta un collegamento")
+        void definizioni() {
+            assertThat(markdown("[Turno]: 15:00")).isEqualTo("<p>[Turno]: 15:00</p>\n");
+            assertThat(markdown("> [Ritiro]: sabato"))
+                    .isEqualTo("<blockquote>\n<p>[Ritiro]: sabato</p>\n</blockquote>\n");
+            assertThat(markdown("[modulo]: https://banco.example/m\n'Modulo'\n\nCompila il [modulo]."))
+                    .startsWith("<p>[modulo]: https://banco.example/m<br>\n'Modulo'</p>\n<p>Compila il <a ")
+                    .contains(">modulo</a>.</p>");
+        }
+
+        @Test
+        @DisplayName("Un collegamento senza testo mostra il suo indirizzo, senza «mailto:»")
+        void collegamentoSenzaTesto() {
+            String indirizzo = "https://picus.test/ritiro";
+            assertThat(markdown("[](" + indirizzo + ")")).matches(paragrafoCon(collegamentoEsterno(indirizzo, indirizzo)));
+            assertThat(markdown("Scrivi a [ ](mailto:banco@example.org)"))
+                    .matches(paragrafoCon("Scrivi a " + collegamentoEsterno("mailto:banco@example.org",
+                            " banco@example.org")));
+        }
+
+        @ParameterizedTest(name = "«{0}»")
+        @ValueSource(strings = {"---", "&nbsp;", "#", "> ", "-", "[]()", "![](javascript:alert(1))", "\u200B",
+                "***\n\n- \n\n&#32;"})
+        @DisplayName("Un testo che formattato non mostra niente non è leggibile")
+        void nonLeggibile(String testo) {
+            assertThat(TestoComunicazione.leggibile(testo)).isFalse();
+        }
+
+        @ParameterizedTest(name = "«{0}»")
+        @ValueSource(strings = {"x", "[Turno]: 15:00", "[](https://picus.test)", "[](url)", "`a`", "- [ ] pane",
+                "![Logo](javascript:alert(1))"})
+        @DisplayName("Basta un carattere visibile perché il testo sia leggibile")
+        void leggibile(String testo) {
+            assertThat(TestoComunicazione.leggibile(testo)).isTrue();
         }
     }
 
@@ -118,7 +181,7 @@ class TestoComunicazioneTest {
                 "vbscript:x", "/relativo", "//altro.example.org", "ftp://example.org", "https:", "mailto:"})
         @DisplayName("Un collegamento con un indirizzo non ammesso lascia solo il suo testo")
         void indirizzoNonAmmesso(String indirizzo) {
-            String html = TestoComunicazione.html("[clicca **qui**](" + indirizzo + ")");
+            String html = markdown("[clicca **qui**](" + indirizzo + ")");
 
             assertThat(html).isEqualTo("<p>clicca <strong>qui</strong></p>\n").doesNotContain("href");
         }
@@ -131,7 +194,7 @@ class TestoComunicazioneTest {
                     + " [](modulo.pdf), [buono](https://banco.example) e https://banco.example/altro");
 
             assertThat(resa.collegamentiNonValidi()).containsExactly("il sito", "orari", "modulo.pdf");
-            assertThat(resa.html()).isEqualTo(TestoComunicazione.html("Vedi [il **sito**](url), [orari](www.banco.it),"
+            assertThat(resa.html()).isEqualTo(markdown("Vedi [il **sito**](url), [orari](www.banco.it),"
                     + " [](modulo.pdf), [buono](https://banco.example) e https://banco.example/altro"));
             assertThat(TestoComunicazione.rendi("[buono](https://banco.example)").collegamentiNonValidi()).isEmpty();
             assertThat(TestoComunicazione.rendi(" ")).isEqualTo(new TestoComunicazione.Resa("", List.of()));
@@ -140,17 +203,17 @@ class TestoComunicazioneTest {
         @Test
         @DisplayName("Un'immagine diventa un collegamento all'indirizzo, con il suo testo alternativo")
         void immagine() {
-            assertThat(TestoComunicazione.html("![Locandina](https://example.org/l.png)"))
+            assertThat(markdown("![Locandina](https://example.org/l.png)"))
                     .matches(paragrafoCon(collegamentoEsterno("https://example.org/l.png", "Locandina")));
-            assertThat(TestoComunicazione.html("![](https://example.org/l.png)"))
+            assertThat(markdown("![](https://example.org/l.png)"))
                     .matches(paragrafoCon(collegamentoEsterno("https://example.org/l.png", "https://example.org/l.png")));
         }
 
         @Test
         @DisplayName("Un'immagine non ammessa o dentro un collegamento lascia solo il testo alternativo")
         void immagineSenzaCollegamento() {
-            assertThat(TestoComunicazione.html("![x](javascript:alert(1))")).isEqualTo("<p>x</p>\n");
-            assertThat(TestoComunicazione.html("[![Logo](https://example.org/l.png)](https://example.org)"))
+            assertThat(markdown("![x](javascript:alert(1))")).isEqualTo("<p>x</p>\n");
+            assertThat(markdown("[![Logo](https://example.org/l.png)](https://example.org)"))
                     .matches(paragrafoCon(collegamentoEsterno("https://example.org", "Logo")));
         }
 
@@ -163,11 +226,12 @@ class TestoComunicazioneTest {
             String parentesi = "[".repeat(3_000) + "x" + "](https://example.org)".repeat(3_000);
 
             for (String testo : new String[] {citazioni, elenchi, enfasi, parentesi}) {
-                assertThatCode(() -> TestoComunicazione.html(testo)).doesNotThrowAnyException();
-                assertThatCode(() -> TestoComunicazione.anteprima(testo)).doesNotThrowAnyException();
+                assertThatCode(() -> markdown(testo)).doesNotThrowAnyException();
+                assertThatCode(() -> TestoComunicazione.anteprima(testo, FormatoTesto.MARKDOWN))
+                        .doesNotThrowAnyException();
             }
-            assertThat(TestoComunicazione.html(citazioni)).contains("fondo");
-            assertThat(TestoComunicazione.anteprima(elenchi)).endsWith("fondo");
+            assertThat(markdown(citazioni)).contains("fondo");
+            assertThat(TestoComunicazione.anteprima(elenchi, FormatoTesto.MARKDOWN)).endsWith("fondo");
         }
     }
 
@@ -181,16 +245,34 @@ class TestoComunicazioneTest {
             String testo = "### Raccolta\n\n**Entro** _venerdì_ consegnate il [modulo](https://example.org).\n\n"
                     + "- [ ] pane\n- latte\n\n> nota\n\n`codice`";
 
-            assertThat(TestoComunicazione.anteprima(testo))
+            assertThat(TestoComunicazione.anteprima(testo, FormatoTesto.MARKDOWN))
                     .isEqualTo("Raccolta Entro venerdì consegnate il modulo. pane latte nota codice");
         }
 
         @Test
-        @DisplayName("Un testo semplice resta com'è, con gli a capo diventati spazi")
+        @DisplayName("Un testo senza segni resta com'è, con gli a capo diventati spazi")
         void testoSemplice() {
-            assertThat(TestoComunicazione.anteprima("Primo\nsecondo.\n\nTerzo <b>."))
+            assertThat(TestoComunicazione.anteprima("Primo\nsecondo.\n\nTerzo <b>.", FormatoTesto.MARKDOWN))
                     .isEqualTo("Primo secondo. Terzo <b>.");
         }
+
+        @Test
+        @DisplayName("Lo stesso testo dà l'anteprima del formato in cui è stato scritto")
+        void dueFormati() {
+            assertThat(TestoComunicazione.anteprima(TURNI, FormatoTesto.MARKDOWN))
+                    .isEqualTo("Napoli Portici [Turno]: 15:00 sabato");
+        }
+    }
+
+    /** Righe che in Markdown cambiano: un elenco numerato che riparte, una definizione di riferimento, un grassetto. */
+    private static final String TURNI = "1. Napoli\n3. Portici\n\n[Turno]: 15:00 **sabato**";
+
+    private static String markdown(String testo) {
+        return TestoComunicazione.html(testo, FormatoTesto.MARKDOWN);
+    }
+
+    private static String semplice(String testo) {
+        return TestoComunicazione.html(testo, FormatoTesto.TESTO);
     }
 
     /** {@return un paragrafo che contiene solo il frammento indicato, come espressione regolare} */
