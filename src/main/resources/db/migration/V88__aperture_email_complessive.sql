@@ -19,6 +19,11 @@ alter table comunicazioni_avvisi_email alter column campagna_id set not null;
 
 create index ix_comunicazioni_avvisi_email_campagna on comunicazioni_avvisi_email (campagna_id);
 
+-- La prima preparazione di una campagna decide una volta sola se misurarla, dalla platea dei suoi avvisi, e lo segna su
+-- tutte le sue voci di coda: un avviso ripetuto dopo che la pulizia ha eliminato la campagna senza invii riusciti non
+-- la fa rinascere e parte senza immagine. Un sollecito è una campagna nuova e torna da valutare.
+alter table comunicazioni_avvisi_email add column campagna_valutata boolean not null default false;
+
 -- Campagna misurata: un codice casuale per l'immagine di tutti i suoi avvisi e i soli totali, senza account. Una
 -- campagna con meno di 10 destinatari misurabili nasce senza codice e i suoi avvisi partono senza immagine. Contano
 -- solo gli invii riusciti: il mese (ora di Roma) viene dal primo passaggio riuscito al server di posta e i caricamenti

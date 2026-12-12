@@ -26,7 +26,8 @@ import it.unina.picus.utenze.api.RecapitiAccountApi.Recapito;
  * <p>Tutte le email di una campagna, cioè del primo invio di una comunicazione o di un suo sollecito, portano la stessa
  * immagine: PICUS conta quante email sono partite e quante volte l'immagine è stata caricata, senza sapere chi apre.
  * Il conteggio non deve poter descrivere poche persone: una campagna con meno di {@link RegoleAperture#SOGLIA_EMAIL}
- * destinatari misurabili alla sua prima preparazione non riceve un codice e i suoi avvisi partono senza immagine; i
+ * destinatari misurabili alla sua prima preparazione non riceve un codice e i suoi avvisi partono senza immagine, anche
+ * quando un avviso si ripete dopo che la pulizia ha eliminato la campagna: la decisione resta sulle voci di coda. I
  * caricamenti contano solo quando la campagna ha già almeno quella soglia di invii riusciti, così esclusioni ed errori
  * che riducono gli invii non lasciano conteggi di poche persone.</p>
  *
@@ -69,7 +70,7 @@ class ServizioApertureEmail implements ApertureEmail {
      * @return il codice della campagna da mettere nella parte HTML; vuoto se l'interruttore è spento, se il
      *         destinatario si è escluso o non è un'OPT o un operatore attivo, se l'avviso non è di quelli misurabili,
      *         se è già contato, per esempio quando riparte dopo un arresto, se la campagna è sotto soglia o se è
-     *         chiusa
+     *         chiusa, anche quando la pulizia l'ha già eliminata e l'avviso viene ripetuto
      */
     @Transactional
     public Optional<String> prepara(AvvisoPrenotato avviso) {
@@ -81,6 +82,9 @@ class ServizioApertureEmail implements ApertureEmail {
         }
         UUID campagna = avviso.campagnaId();
         if (!archivio.campagnaRegistrata(campagna)) {
+            if (archivio.campagnaGiaValutata(avviso.invioId())) {
+                return Optional.empty();
+            }
             boolean sopraSoglia = consensi.quantiMisurabili(archivio.destinatariDellaCampagna(campagna))
                     >= RegoleAperture.SOGLIA_EMAIL;
             archivio.registraCampagna(campagna, avviso.genere(),

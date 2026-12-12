@@ -26,7 +26,8 @@ public interface CodaAvvisiEmail {
     /**
      * Rimette in coda come sollecito l'avviso email dei destinatari indicati, se non è già in coda: un avviso in coda
      * non è ancora partito e resta il primo invio. Ogni sollecito è un invio nuovo, con un suo identificativo, e tutti
-     * gli avvisi rimessi in coda con una chiamata formano una campagna nuova delle aperture (#262). Una comunicazione
+     * gli avvisi rimessi in coda con una chiamata formano una campagna nuova delle aperture (#262), da valutare da
+     * capo alla sua prima preparazione. Una comunicazione
      * inviata senza avvisi email resta senza. Va chiamato nella transazione che ha bloccato le righe di quei
      * destinatari ({@link ArchivioComunicazioni#bloccaChiNonHaLetto}).
      *

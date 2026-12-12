@@ -104,15 +104,32 @@ class ArchivioApertureJdbc implements ArchivioAperture {
                 .list());
     }
 
-    /** Una registrazione concorrente della stessa campagna aspetta il commit dell'altra e poi non inserisce nulla. */
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public boolean campagnaGiaValutata(UUID invioId) {
+        return jdbc.sql("select campagna_valutata from comunicazioni_avvisi_email where invio_id = :invio")
+                .param("invio", invioId)
+                .query(Boolean.class)
+                .optional()
+                .orElse(false);
+    }
+
+    /**
+     * Una registrazione concorrente della stessa campagna aspetta il commit dell'altra e poi non inserisce nulla, né
+     * segna le voci di coda: solo chi inserisce la campagna le segna, nella stessa istruzione.
+     */
     @Override
     @Transactional(propagation = Propagation.MANDATORY)
     public void registraCampagna(UUID campagnaId, GenereComunicazione genere, Optional<String> codice,
             Instant istante) {
         jdbc.sql("""
-                insert into comunicazioni_aperture_campagne (campagna_id, genere, codice, creata_il)
-                values (:campagna, :genere, :codice, :istante)
-                on conflict (campagna_id) do nothing
+                with registrata as (
+                    insert into comunicazioni_aperture_campagne (campagna_id, genere, codice, creata_il)
+                    values (:campagna, :genere, :codice, :istante)
+                    on conflict (campagna_id) do nothing
+                    returning campagna_id)
+                update comunicazioni_avvisi_email set campagna_valutata = true
+                 where campagna_id in (select campagna_id from registrata)
                 """)
                 .param("campagna", campagnaId)
                 .param("genere", genere.name())

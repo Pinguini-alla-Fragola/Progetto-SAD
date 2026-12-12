@@ -13,7 +13,8 @@ import it.unina.picus.comunicazioni.interno.dominio.RiepilogoAperture.ConteggiAp
  * Dati della misurazione delle aperture (#262): interruttore del Banco e campagne misurate, ciascuna con il codice
  * dell'immagine comune a tutte le sue email e i soli totali. Una campagna resta legata alle voci di coda dei suoi
  * avvisi, quindi ai destinatari: per questo una campagna con meno destinatari misurabili della soglia nasce senza
- * codice e i caricamenti contano solo quando la campagna ha già almeno la soglia di email riuscite.
+ * codice e i caricamenti contano solo quando la campagna ha già almeno la soglia di email riuscite. La decisione resta
+ * anche sulle voci di coda, così una campagna eliminata dalla pulizia non rinasce con un avviso ripetuto.
  */
 public interface ArchivioAperture {
 
@@ -65,8 +66,19 @@ public interface ArchivioAperture {
     Set<UUID> destinatariDellaCampagna(UUID campagnaId);
 
     /**
-     * Registra una campagna alla sua prima preparazione. Due registrazioni concorrenti della stessa campagna ne
-     * lasciano una: la seconda aspetta il commit della prima e non cambia nulla.
+     * Dice se la campagna dell'avviso è già stata valutata, anche se nel frattempo la pulizia l'ha eliminata perché
+     * senza invii riusciti.
+     *
+     * @param invioId invio dell'avviso
+     * @return vero se la voce di coda dell'avviso porta già la decisione della sua campagna; falso anche per un avviso
+     *         senza voce di coda
+     */
+    boolean campagnaGiaValutata(UUID invioId);
+
+    /**
+     * Registra una campagna alla sua prima preparazione e segna la decisione su tutte le sue voci di coda. Due
+     * registrazioni concorrenti della stessa campagna ne lasciano una: la seconda aspetta il commit della prima e non
+     * cambia nulla.
      *
      * @param campagnaId campagna dell'avviso
      * @param genere genere della comunicazione
