@@ -30,6 +30,8 @@ INVITE_FILES = ("Caddyfile.routes", "gateway.py", "invito.html", "invito.js",
 DEPLOY_FILES = (RUNTIME, BASE / "compose", BASE / "compose.vps.yml",
                 *(INSTALLED / name for name in INVITE_FILES))
 SERVICES = ("picus-webapp", "picus-stato")
+MAINTENANCE_PAGE = Path("scripts/demo/vps/manutenzione.html")
+HEREDOC = "MANUTENZIONE"
 ENV = {key: value for key, value in os.environ.items()
        if not key.startswith(("PICUS_", "SPRING_", "COMPOSE_", "STATO_", "DOCKER_"))}
 
@@ -48,6 +50,35 @@ def write(path, data, mode=0o600):
             os.replace(temp.name, path)
         finally:
             Path(temp.name).unlink(missing_ok=True)
+
+
+def maintenance_block(page):
+    """Blocco Caddy della finestra di manutenzione al posto delle rotte della demo.
+
+    Lo stato dei servizi resta raggiungibile; tutto il resto riceve 503 con la pagina di manutenzione, scritta nel
+    Caddyfile come heredoc perché in quel momento PICUS è spento. Senza pagina resta il testo semplice.
+    """
+    indent = " " * 8
+    reply = ['header Retry-After 120', 'header Cache-Control "no-store"']
+    if page is None:
+        reply.append('respond "PICUS in manutenzione. Riprova tra pochi minuti." 503')
+    else:
+        lines = page.rstrip("\n").splitlines()
+        if any(line.strip() == HEREDOC for line in lines):
+            raise RuntimeError(f"La pagina di manutenzione contiene il marcatore {HEREDOC}")
+        if "{$" in page:
+            raise RuntimeError("La pagina di manutenzione contiene {$, che Caddy legge come variabile d'ambiente")
+        reply.append('header Content-Type "text/html; charset=utf-8"')
+        # Caddy toglie a ogni riga il rientro del marcatore di chiusura: anche le righe vuote lo devono avere.
+        body = "\n".join((indent + line).rstrip() or indent for line in lines)
+        reply.append(f"respond <<{HEREDOC}\n{body}\n{indent}{HEREDOC} 503")
+    return ("@stato_manutenzione path /stato /stato/*\n"
+            "    handle @stato_manutenzione {\n"
+            "        reverse_proxy 127.0.0.1:8090\n"
+            "    }\n"
+            "    handle {\n"
+            + "".join(f"{indent}{line}\n" for line in reply)
+            + "    }")
 
 
 def verify_login(port, password):
@@ -207,15 +238,9 @@ class Release:
         directive = f"import {INSTALLED}/Caddyfile.routes"
         if config.count(directive) != 1:
             raise RuntimeError("Import Caddy inatteso")
-        block = """@stato_manutenzione path /stato /stato/*
-    handle @stato_manutenzione {
-        reverse_proxy 127.0.0.1:8090
-    }
-    handle {
-        header Retry-After 120
-        header Cache-Control "no-store"
-        respond "PICUS in manutenzione. Riprova tra pochi minuti." 503
-    }"""
+        # La pagina è quella della release che si sta installando, così cambia con il resto della demo.
+        page = self.candidate / MAINTENANCE_PAGE
+        block = maintenance_block(page.read_text(encoding="utf-8") if page.is_file() else None)
         maintenance = self.work / "Caddyfile.manutenzione"
         write(maintenance, config.replace(directive, block).encode())
         self.caddy("validate", maintenance)
