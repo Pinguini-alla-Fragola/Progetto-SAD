@@ -149,7 +149,7 @@ test('senza incidenti né manutenzioni le sezioni lo dicono', t => {
     assert.equal(p.manutenzioni.textContent, 'Nessuna manutenzione programmata.');
 });
 
-test('il monitoraggio dopo la riapertura scade senza attendere la prossima lettura e non colora il giorno dopo', async t => {
+test('la manutenzione scade dopo 300 secondi senza attendere la prossima lettura e non colora il giorno dopo', async t => {
     const nodi = new Map();
     const parte = nome => { if (!nodi.has(nome)) nodi.set(nome, new NodoFinto('div')); return nodi.get(nome); };
     const documento = {
@@ -166,7 +166,7 @@ test('il monitoraggio dopo la riapertura scade senza attendere la prossima lettu
         inizio: '2026-12-05T22:50:00Z', ripristinataIl: '2026-12-05T22:58:00Z', fine: '2026-12-05T23:03:00Z',
         stato: 'IN_CORSO'
     }];
-    let ora = Date.parse('2026-12-05T22:59:00Z');
+    let ora = Date.parse(dati.manutenzioni[0].ripristinataIl);
     let scadenza;
     let letture = 0;
     t.mock.method(Date, 'now', () => ora);
@@ -179,10 +179,12 @@ test('il monitoraggio dopo la riapertura scade senza attendere la prossima lettu
     });
 
     await avviaPagina(documento);
-    assert.match(parte('manutenzioni').textContent, /In monitoraggio/);
+    const scheda = parte('manutenzioni').querySelector('.scheda');
+    assert.equal(scheda.querySelector('.etichetta').textContent, 'In manutenzione');
+    assert.deepEqual(scheda.querySelectorAll('dt').map(n => n.textContent), ['Finestra', 'Servizi', 'Motivo']);
     assert.match(parte('incidenti').textContent, /Rendicontazione ferma/);
     assert.equal(parte('riepilogo').dataset.stato, 'guasto');
-    assert.equal(scadenza.attesa, 4 * 60_000);
+    assert.equal(scadenza.attesa, 300_000);
 
     ora += scadenza.attesa;
     scadenza.azione();
@@ -191,6 +193,40 @@ test('il monitoraggio dopo la riapertura scade senza attendere la prossima lettu
     assert.match(parte('storico').textContent, /RilascioConclusa/);
     const oggi = parte('servizi').querySelector('[data-servizio="picus"][data-giorno="2026-12-06"]');
     assert.equal(oggi.dataset.tono, 'ok');
+});
+
+test('il riepilogo conserva la manutenzione fino alla scadenza e lo storico mostra una sola finestra come nel #236', t => {
+    conDocumento(t);
+    const p = pagina();
+    const componente = { id: 'picus', nome: 'PICUS', stato: 'OPERATIVO' };
+    const manutenzione = {
+        id: 'm-rilascio', titolo: 'Rilascio', motivo: 'Aggiornamento', componenti: ['picus'], stato: 'IN_CORSO',
+        inizio: '2026-12-12T21:12:52.462292Z', ripristinataIl: '2026-12-12T21:13:46.530417071Z',
+        fine: '2026-12-12T21:18:46.530417071Z', fusoOrario: 'Europe/Rome'
+    };
+    const dati = { riepilogo: 'OPERATIVO', componenti: [componente], manutenzioni: [manutenzione] };
+    const fine = Date.parse(manutenzione.fine);
+    const unicaFinestra = '12 dic 2026, 22:12–22:18 (ora italiana)';
+
+    disegna(p, dati, fine - 1);
+    assert.equal(p.riepilogoTesto.textContent, 'In manutenzione');
+    assert.equal(p.servizi.querySelector('.etichetta').textContent, 'Operativo');
+    assert.equal(p.manutenzioni.querySelector('.etichetta').textContent, 'In manutenzione');
+    assert.equal(p.manutenzioni.querySelector('dd').textContent, unicaFinestra);
+
+    const incidenteAperto = { ...DATI.incidenti[0], titolo: 'Problema di accesso', componenti: ['picus'] };
+    disegna(p, { ...dati, incidenti: [incidenteAperto] }, fine - 1);
+    assert.equal(p.riepilogo.dataset.stato, 'ok', 'prevale il riepilogo delle sonde con un incidente del team aperto');
+    assert.match(p.incidenti.textContent, /Problema di accesso/);
+    assert.equal(p.manutenzioni.querySelector('.etichetta').textContent, 'In manutenzione');
+
+    disegna(p, dati, fine);
+    assert.equal(p.riepilogoTesto.textContent, 'Tutti i servizi funzionano');
+    assert.equal(p.manutenzioni.textContent, 'Nessuna manutenzione programmata.');
+    const conclusa = p.storico.querySelector('.scheda');
+    assert.equal(conclusa.querySelector('.etichetta').textContent, 'Conclusa');
+    assert.deepEqual(conclusa.querySelectorAll('dt').map(n => n.textContent), ['Finestra', 'Servizi', 'Motivo']);
+    assert.equal(conclusa.querySelector('dd').textContent, unicaFinestra);
 });
 
 test('archivi illeggibili: la pagina dice che incidenti e manutenzioni non sono disponibili, non che mancano (#496)', t => {

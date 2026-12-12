@@ -213,9 +213,9 @@ Il VPS costruisce le immagini, prova la release su una copia PostgreSQL a posta 
 I comandi SSH e di rilascio sono installati come `/usr/local/sbin/picus-demo-cd-ssh` e `/usr/local/sbin/picus-demo-cd`. Un aggiornamento di questi comandi richiede l’installazione amministrativa sul VPS. Per interventi su firewall, Postfix e unità OpenRC usa i rispettivi comandi operativi.
 
 Con `STATO_GESTIONE_TOKEN` configurato, il rilascio pubblica una stima iniziale di 45 minuti. Dopo la riapertura
-e le verifiche di un rilascio riuscito, la pagina di stato mostra il monitoraggio per cinque minuti mentre le
-sonde tornano a determinare lo stato dei servizi. Il servizio di stato chiude l'avviso alla scadenza. In caso di
-rollback il rilascio chiude la manutenzione al ripristino della demo precedente.
+e le verifiche di un rilascio riuscito, la scheda resta «In manutenzione» per cinque minuti mentre le sonde
+tornano a determinare lo stato dei servizi. La finestra mostrata va dall'inizio dell'intervento alla scadenza
+dell'avviso. In caso di rollback il rilascio chiude la manutenzione al ripristino della demo precedente.
 
 I dump si trovano in `/opt/picus-demo/backups/`. Per una nuova copia del database prima di un aggiornamento, esegui sul VPS:
 
