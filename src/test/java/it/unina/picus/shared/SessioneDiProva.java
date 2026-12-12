@@ -54,6 +54,11 @@ public final class SessioneDiProva {
         return esegui(MockMvcRequestBuilders.get(percorso, variabili));
     }
 
+    /** GET con intestazioni in più, come lo {@code User-Agent} dell'app per telefono. */
+    public ResultActions get(String percorso, HttpHeaders intestazioni, Object... variabili) throws Exception {
+        return esegui(MockMvcRequestBuilders.get(percorso, variabili).headers(intestazioni));
+    }
+
     /** POST con il token CSRF della sessione. Il corpo JSON è facoltativo: {@code null} per i comandi senza campi. */
     public ResultActions post(String percorso, String json, Object... variabili) throws Exception {
         MockHttpServletRequestBuilder richiesta =
