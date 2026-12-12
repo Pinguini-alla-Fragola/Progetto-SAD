@@ -65,8 +65,10 @@ flowchart LR
   PICUS usa il codice locale. Si cambia con le scritture sospese
   (`PICUS_RENDICONTAZIONE_SCRITTURE_SOSPESE`) e gli script di copia e di ritorno
   dei dati: la copia fa ripartire la completezza di ogni trimestre dall'ultimo
-  passaggio annunciato da PICUS; il ritorno controlla conflitti e coincidenza
-  prima del commit e marca gli eventi come inviati solo dopo.
+  passaggio annunciato da PICUS, lascia da verificare quelli senza un
+  completamento annunciato e finisce quando il lavoro periodico del servizio li
+  ha verificati; il ritorno controlla conflitti e coincidenza prima del commit e
+  marca gli eventi come inviati solo dopo.
 - **Osservabilità.** Sonda `/actuator/rendicontazione` per la pagina di stato
   (429 se il messaggio più vecchio non ancora gestito ha 2 minuti o se ci sono
   messaggi scartati), readiness senza broker, log ECS, tracce OpenTelemetry con `traceparent`
