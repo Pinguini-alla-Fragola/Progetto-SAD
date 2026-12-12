@@ -4,8 +4,11 @@ Si eseguono da questa cartella: python3 -m unittest test_deploy_manutenzione
 """
 
 import importlib.util
+import json
 from pathlib import Path
 import re
+import shutil
+import subprocess
 import unittest
 
 CARTELLA = Path(__file__).resolve().parent
@@ -58,10 +61,105 @@ class PaginaManutenzioneTest(unittest.TestCase):
         self.assertEqual(caricate, [])
         self.assertNotIn("<link rel=\"stylesheet\"", self.PAGINA)
 
-    def test_torna_in_picus_solo_quando_la_risposta_non_e_piu_503(self):
-        self.assertIn("risposta.status !== 503", self.PAGINA)
-        self.assertIn('method: "HEAD"', self.PAGINA)
+    def test_lo_script_sta_tutto_nella_pagina(self):
+        self.assertEqual(len(re.findall(r"<script>", self.PAGINA)), 1)
 
+
+# Lo script della pagina gira in Node con documento, fetch, location e timer finti. Ogni passo fa partire un controllo
+# (dal timer, dal ritorno in primo piano o da «Riprova ora») e consuma la risposta successiva; "rete" è una fetch
+# che fallisce. Restituisce, dopo ogni passo, le ricariche fatte, le richieste partite e il testo dello stato.
+SIMULAZIONE = r"""
+const { script, passi } = JSON.parse(require("fs").readFileSync(0, "utf8"));
+const nodo = () => ({ textContent: "", ascolti: {}, addEventListener(tipo, f) { this.ascolti[tipo] = f; } });
+const stato = nodo();
+const riprova = nodo();
+const documento = Object.assign(nodo(), {
+    visibilityState: "visible",
+    querySelector: selettore => ({ "[data-controllo]": stato, "[data-riprova]": riprova })[selettore]
+});
+let ricariche = 0;
+const posizione = { href: "https://demo.test/banco/coda", reload: () => { ricariche += 1; } };
+const richieste = [];
+const risposte = passi.map(passo => passo.risposta);
+const prendi = async (url, opzioni) => {
+    richieste.push({ url, ...opzioni });
+    const risposta = risposte.shift();
+    if (risposta === "rete") throw new TypeError("Failed to fetch");
+    return { status: risposta.status, type: risposta.type ?? "basic" };
+};
+let timer;
+new Function("document", "location", "fetch", "setInterval", script)(
+    documento, posizione, prendi, (f, ms) => { timer = { f, ms }; });
+const avvia = {
+    timer: () => timer.f(),
+    "primo-piano": () => documento.ascolti.visibilitychange(),
+    riprova: () => riprova.ascolti.click()
+};
+(async () => {
+    const esiti = [{ ricariche, richieste: 0, stato: stato.textContent, ogni: timer.ms }];
+    for (const passo of passi) {
+        avvia[passo.via]();
+        await new Promise(fatto => setTimeout(fatto, 0));
+        esiti.push({ ricariche, richieste: richieste.length, stato: stato.textContent });
+    }
+    process.stdout.write(JSON.stringify({ esiti, richieste }));
+})();
+"""
+
+
+@unittest.skipUnless(shutil.which("node"), "serve Node.js per eseguire lo script della pagina")
+class ControlloDellaPaginaTest(unittest.TestCase):
+    SCRIPT = re.search(r"<script>(.*?)</script>", PaginaManutenzioneTest.PAGINA, re.S).group(1)
+
+    def simula(self, *passi):
+        uscita = subprocess.run(["node", "-e", SIMULAZIONE], input=json.dumps({"script": self.SCRIPT, "passi": passi}),
+                                capture_output=True, text=True, timeout=30, check=True)
+        return json.loads(uscita.stdout)
+
+    def test_503_poi_502_poi_200_ricarica_una_volta_sola_alla_fine(self):
+        simulazione = self.simula({"via": "timer", "risposta": {"status": 503}},
+                                  {"via": "timer", "risposta": {"status": 502}},
+                                  {"via": "timer", "risposta": {"status": 200}},
+                                  {"via": "timer", "risposta": {"status": 200}})
+        esiti = simulazione["esiti"]
+
+        self.assertEqual(esiti[0]["ogni"], 15000)
+        self.assertEqual([esito["ricariche"] for esito in esiti], [0, 0, 0, 1, 1])
+        self.assertRegex(esiti[1]["stato"], r"^Ancora in manutenzione\. Ultimo controllo alle \d\d:\d\d\.$")
+        self.assertRegex(esiti[2]["stato"], r"^PICUS sta ripartendo\. Ultimo controllo alle \d\d:\d\d\.$")
+        self.assertEqual(esiti[3]["stato"], "PICUS è di nuovo disponibile: ricarico la pagina…")
+        # Mentre la pagina si ricarica non parte un'altra richiesta.
+        self.assertEqual(esiti[4]["richieste"], 3)
+        self.assertEqual({(r["url"], r["method"], r["cache"], r["redirect"]) for r in simulazione["richieste"]},
+                         {("https://demo.test/banco/coda", "HEAD", "no-store", "manual")})
+
+    def test_504_al_ritorno_in_primo_piano_lascia_la_pagina(self):
+        esiti = self.simula({"via": "primo-piano", "risposta": {"status": 503}},
+                            {"via": "primo-piano", "risposta": {"status": 504}},
+                            {"via": "primo-piano", "risposta": {"status": 500}})["esiti"]
+
+        self.assertEqual([esito["ricariche"] for esito in esiti], [0, 0, 0, 0])
+        self.assertTrue(esiti[3]["stato"].startswith("PICUS sta ripartendo."))
+
+    def test_il_rinvio_al_login_riporta_in_picus(self):
+        esiti = self.simula({"via": "timer", "risposta": {"status": 0, "type": "opaqueredirect"}})["esiti"]
+
+        self.assertEqual(esiti[1]["ricariche"], 1)
+
+    def test_una_risposta_4xx_viene_da_picus_acceso(self):
+        esiti = self.simula({"via": "timer", "risposta": {"status": 404}})["esiti"]
+
+        self.assertEqual(esiti[1]["ricariche"], 1)
+
+    def test_riprova_ora_controlla_e_non_ricarica_a_vuoto(self):
+        esiti = self.simula({"via": "riprova", "risposta": {"status": 503}},
+                            {"via": "riprova", "risposta": "rete"},
+                            {"via": "riprova", "risposta": {"status": 502}},
+                            {"via": "riprova", "risposta": {"status": 204}})["esiti"]
+
+        self.assertEqual([esito["ricariche"] for esito in esiti], [0, 0, 0, 0, 1])
+        self.assertEqual(esiti[2]["stato"], "Connessione assente: riprovo tra poco.")
+        self.assertEqual(esiti[4]["richieste"], 4)
 
 if __name__ == "__main__":
     unittest.main()
