@@ -277,8 +277,10 @@ fra inizio e fine, `CONCLUSA` dopo la fine. Una manutenzione inizia e finisce al
 **Servizi in manutenzione.** Durante l'intervento i servizi interessati risultano `IN_MANUTENZIONE`, anche se la
 sonda li vede fermi: il fermo previsto non è un guasto e nello storico dei 90 giorni compare come manutenzione. Il riepilogo
 diventa `MANUTENZIONE` se non c'è nulla di peggio. Un guasto di un servizio non interessato continua a contare come prima.
-La riapertura registra `ripristinataIl` e fissa la fine cinque minuti dopo. In questo intervallo la pagina mostra
-«In monitoraggio» e lo stato dei servizi torna a dipendere dalle sonde. Ripetere la richiesta per lo stesso ID conserva
+La riapertura registra `ripristinataIl` e fissa la fine cinque minuti dopo. La scheda continua a mostrare
+«In manutenzione» fino alla fine, con un'unica finestra dall'inizio alla scadenza. Dalla riapertura i singoli servizi
+riflettono le sonde e le barre usano la fine effettiva dell'intervento. Il riepilogo mostra la manutenzione informativa
+quando i servizi risultano operativi e non ci sono incidenti aperti. Ripetere la richiesta per lo stesso ID conserva
 gli orari originali.
 
 **Regole.**

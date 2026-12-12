@@ -95,17 +95,19 @@ function schedaIncidente(incidente, dati) {
 
 function schedaManutenzione(manutenzione, dati) {
     const fuso = manutenzione.fusoOrario || FUSO_PREDEFINITO;
-    const ripristinataIl = manutenzione.ripristinataIl;
-    const quando = el('time', finestra(manutenzione.inizio, ripristinataIl ?? manutenzione.fine, fuso));
+    const quando = el('time', finestra(manutenzione.inizio, manutenzione.fine, fuso));
     quando.dateTime = manutenzione.inizio ?? '';
-    const stato = ripristinataIl && manutenzione.stato === 'IN_CORSO'
-        ? ['In monitoraggio', 'manutenzione'] : statoDi(MANUTENZIONE, manutenzione.stato);
+    const stato = manutenzione.ripristinataIl && manutenzione.stato === 'IN_CORSO'
+        ? SERVIZIO.IN_MANUTENZIONE : statoDi(MANUTENZIONE, manutenzione.stato);
     return scheda(manutenzione.titolo, stato, fatti([
         ['Finestra', quando],
-        ['Monitoraggio post-rilascio', ripristinataIl ? finestra(ripristinataIl, manutenzione.fine, fuso) : null],
         ['Servizi', nomiServizi(dati.componenti, manutenzione.componenti)],
         ['Motivo', manutenzione.motivo]
     ]), cronologia(manutenzione.aggiornamenti, valore => tempo(valore, fuso)));
+}
+
+function fineDopoRiapertura(manutenzione) {
+    return manutenzione.ripristinataIl && manutenzione.stato === 'IN_CORSO' ? Date.parse(manutenzione.fine) : NaN;
 }
 
 const piuRecenti = chiave => (a, b) => (Date.parse(b[chiave]) || 0) - (Date.parse(a[chiave]) || 0);
@@ -188,9 +190,8 @@ function notaConclusi(incidentiLetti, manutenzioniLette) {
 function mostraEventi(pagina, dati, adesso) {
     const pertinente = evento => !pagina.filtro || !evento.componenti?.length || evento.componenti.includes(pagina.filtro);
     const incidenti = (dati.incidenti ?? []).filter(pertinente);
-    const manutenzioni = (dati.manutenzioni ?? []).filter(pertinente).map(m => {
-        return m.ripristinataIl && Date.parse(m.fine) <= adesso ? { ...m, stato: 'CONCLUSA' } : m;
-    });
+    const manutenzioni = (dati.manutenzioni ?? []).filter(pertinente)
+        .map(m => fineDopoRiapertura(m) <= adesso ? { ...m, stato: 'CONCLUSA' } : m);
     // Un archivio illeggibile arriva come elenco vuoto con l'indicatore a false (#496).
     const incidentiLetti = dati.incidentiDisponibili !== false;
     const manutenzioniLette = dati.manutenzioniDisponibili !== false;
@@ -231,7 +232,7 @@ export function disegna(pagina, dati, adesso = Date.now()) {
     const scaduta = rilevazioneScaduta(dati, adesso);
     const componenti = dati.componenti ?? [];
     aggiornaFiltri(pagina, componenti);
-    const [testo, tono] = scaduta ? RIEPILOGO.RILEVAZIONE_SCADUTA : statoDi(RIEPILOGO, dati.riepilogo);
+    const [testo, tono] = statoRiepilogo(dati, scaduta, adesso);
     mostraRiepilogo(pagina, pagina.filtro ? `Stato complessivo · ${testo}` : testo, tono);
     pagina.riepilogoOrario.replaceChildren(...(dati.ultimaRilevazione ? ['Ultima rilevazione: ', tempo(dati.ultimaRilevazione), ` (ora italiana). ${AGGIORNAMENTO}`] : [AGGIORNAMENTO]));
     mostraAvviso(pagina, scaduta ? MESSAGGI.scaduti : '');
@@ -246,6 +247,15 @@ export function disegna(pagina, dati, adesso = Date.now()) {
     ripristinaSelezione(pagina, attivo, aperto);
     mostraEventi(pagina, dati, adesso);
     for (const sezione of pagina.sezioni ?? []) sezione.hidden = false;
+}
+
+function statoRiepilogo(dati, scaduta, adesso) {
+    if (scaduta) return RIEPILOGO.RILEVAZIONE_SCADUTA;
+    // Il margine cambia solo il riepilogo operativo. I guasti rilevati e gli incidenti aperti hanno precedenza.
+    if (dati.riepilogo === 'OPERATIVO' && dati.incidentiDisponibili !== false
+        && !(dati.incidenti ?? []).some(i => !i.risoltoIl)
+        && (dati.manutenzioni ?? []).some(m => fineDopoRiapertura(m) > adesso)) return SERVIZIO.IN_MANUTENZIONE;
+    return statoDi(RIEPILOGO, dati.riepilogo);
 }
 
 function mostraRiepilogo(pagina, testo, tono) {
@@ -290,8 +300,7 @@ export function avviaPagina(documento = document) {
             disegna(pagina, ultimiDati, adesso);
             clearTimeout(timerMonitoraggio);
             const fine = Math.min(...(ultimiDati.manutenzioni ?? [])
-                .filter(m => m.ripristinataIl && m.stato === 'IN_CORSO')
-                .map(m => Date.parse(m.fine)).filter(ora => ora > adesso));
+                .map(fineDopoRiapertura).filter(ora => ora > adesso));
             if (Number.isFinite(fine)) timerMonitoraggio = setTimeout(pagina.aggiornaVista, fine - adesso);
         }
         if (letturaFallita) nonDisponibili(pagina, Boolean(ultimiDati));
