@@ -13,21 +13,30 @@ ci:
           - 'mvnw.cmd'
           - 'Dockerfile'
           - 'docker-compose*.yml'
+          - 'scripts/demo/vps/{deploy-ssh,compose,compose*.yml,Caddyfile}'
+          # Gli script di esercizio ricevono ci. I test hanno la propria regola.
+          - 'scripts/demo/vps/**/!(test_*|__init__).py'
+          - 'scripts/demo/vps/**/{Dockerfile,*.sh,*.jq,*.nft,*.regexp,*.cf,*.conf}'
+          - 'scripts/demo/**/*.openrc'
+          - 'scripts/demo/invites/Caddyfile.routes'
 
 frontend:
   - changed-files:
       - any-glob-to-any-file:
           - 'src/main/resources/static/**'
           - 'src/main/resources/templates/**'
+          - 'scripts/demo/**/*.{html,css,js,svg,woff2}'
 
 backend:
   - changed-files:
       - any-glob-to-any-file:
           - 'src/main/java/**'
           - 'src/main/resources/db/**'
+          - 'scripts/demo/invites/gateway.py'
 
 test:
   - changed-files:
       - any-glob-to-any-file:
           - 'src/test/**'
           - 'scripts/test_*.py'
+          - 'scripts/demo/**/test_*.py'
