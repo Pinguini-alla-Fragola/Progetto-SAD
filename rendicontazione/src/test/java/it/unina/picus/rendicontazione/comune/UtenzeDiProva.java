@@ -94,6 +94,12 @@ public final class UtenzeDiProva {
                 .willReturn(aResponse().withStatus(503)));
     }
 
+    /** Solo l'API degli operatori attivi risponde 503: l'anagrafica resta disponibile, la verifica di completezza no. */
+    public static void attiviGiu() {
+        server().stubFor(get(urlPathEqualTo("/interno/compilatori/attivi")).atPriority(PRIORITA_GUASTO)
+                .willReturn(aResponse().withStatus(503)));
+    }
+
     /** Ogni API interna chiude la connessione senza rispondere. */
     public static void connessioneInterrotta() {
         server().stubFor(get(urlPathMatching("/interno/.*")).atPriority(PRIORITA_GUASTO)
