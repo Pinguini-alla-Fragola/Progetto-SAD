@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { formattaDataOra } from '../../main/resources/static/js/formato-data.js';
+import { formattaDataOra, formattaDataOraEstesa } from '../../main/resources/static/js/formato-data.js';
 
 test('usa un unico formato con giorno, mese breve, anno e ora di Roma', () => {
     assert.equal(formattaDataOra('2026-11-28T16:46:00Z'), '28 nov 2026, 17:46');
@@ -10,4 +10,11 @@ test('usa un unico formato con giorno, mese breve, anno e ora di Roma', () => {
 test('mostra un trattino per valori assenti o non validi', () => {
     assert.equal(formattaDataOra(null), '—');
     assert.equal(formattaDataOra('non-una-data'), '—');
+});
+
+test('la data per esteso ha il mese intero e l’ora dopo la virgola, senza «alle ore»', () => {
+    assert.equal(formattaDataOraEstesa('2026-07-12T05:00:00Z'), '12 luglio 2026, 07:00');
+    assert.equal(formattaDataOraEstesa('2026-12-01T16:46:00Z'), '1 dicembre 2026, 17:46');
+    assert.equal(formattaDataOraEstesa(null), '—');
+    assert.equal(formattaDataOraEstesa('non-una-data'), '—');
 });

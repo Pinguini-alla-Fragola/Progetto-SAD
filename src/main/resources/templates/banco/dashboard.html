@@ -231,7 +231,9 @@
                             <fieldset class="modulo-riquadro"><legend class="sr-only">Messaggio</legend><div class="modulo-campi modulo-campi-uno">
                                 <label class="campo">Oggetto (facoltativo)<input class="form-control" name="titolo" type="text" maxlength="150" data-character-count data-caratteri-unicode></label>
                                 <label class="campo">Testo<textarea class="form-control testo-messaggio" name="contenuto" rows="7" maxlength="10000" data-caratteri-unicode required></textarea></label>
-                                <label class="area-file area-file-bassa"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#clip"></use></svg><span><strong>Allega file</strong> PDF, PNG, JPEG o testo, fino a 5</span><input class="form-control" name="files" type="file" multiple accept=".pdf,.png,.jpg,.jpeg,.txt"></label>
+                                <label class="area-file area-file-bassa area-file-allegati"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#clip"></use></svg><span><strong data-allegati-azione>Allega file</strong> <span data-allegati-nota>PDF, PNG, JPEG o testo, fino a 5</span></span><input class="form-control" name="files" type="file" multiple accept=".pdf,.png,.jpg,.jpeg,.txt"></label>
+                                <!--/* I file scelti li elenca lo script: ogni scelta si somma alle precedenti, fino a cinque. */-->
+                                <ul class="allegati-scelti" data-allegati-scelti aria-label="Allegati scelti" hidden></ul>
                             </div></fieldset>
                             <!--/* Ricerca, comune, tipo, selezione e pagine li aggiunge lo script. */-->
                             <fieldset class="modulo-riquadro destinatari scelta-destinatari" data-destinatari data-gruppo><legend>Destinatari</legend>

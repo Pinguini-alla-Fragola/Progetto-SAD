@@ -1,9 +1,9 @@
 import { iscrivi } from './aggiornamenti.js';
 import { api } from './area-client.js';
 import { confermaOperazione } from './conferma.js';
-import { el } from './dom.js';
+import { el, pulsante } from './dom.js';
 import { ElencoDestinatari, descriviDestinatario } from './elenco-destinatari.js';
-import { messaggioErrore, mostraErroriForm, pulisciErroriForm } from './esiti-form.js';
+import { messaggioErrore, mostraErroreSuControllo, mostraErroriForm, pulisciErroriForm } from './esiti-form.js';
 import { communicationRows } from './communication-view.js';
 import { formattaDataOra } from './formato-data.js';
 import { leggiPeriodi } from './periodo-monitoraggio.js';
@@ -50,6 +50,140 @@ function problemaAllegati(files) {
     if (files.length > MASSIMO_ALLEGATI) return 'Si possono allegare al massimo ' + MASSIMO_ALLEGATI + ' file';
     if ([...files].some(file => file.size > DIMENSIONE_MASSIMA)) return 'Ogni allegato può pesare al massimo 5 MB';
     return null;
+}
+
+const FORMATO_PESO = new Intl.NumberFormat('it-IT', { maximumFractionDigits: 1 });
+
+/** {@return il peso di un file come sulla pagina della comunicazione: byte, KB o MB con al più un decimale} */
+export function pesoLeggibile(byte) {
+    if (byte < 1024) return `${byte} B`;
+    return byte < 1024 * 1024 ? `${FORMATO_PESO.format(byte / 1024)} KB` : `${FORMATO_PESO.format(byte / (1024 * 1024))} MB`;
+}
+
+/** {@return la sigla del formato, come sulla pagina della comunicazione: PDF, PNG, JPEG o TXT} */
+export function siglaFile(nome) {
+    const estensione = nome.includes('.') ? nome.slice(nome.lastIndexOf('.') + 1).toLowerCase() : '';
+    if (estensione === 'jpg' || estensione === 'jpeg') return 'JPEG';
+    if (estensione === 'txt') return 'TXT';
+    return estensione.toUpperCase() || 'FILE';
+}
+
+/**
+ * {@return se il file è lo stesso scelto di nuovo}. Nome, peso e data di modifica uguali non bastano, perché due
+ * documenti diversi possono averli in comune: in quel caso si confrontano anche i byte. Un file che non si riesce a
+ * leggere conta come diverso: resta in elenco e sarà l'invio a dire che non è andato.
+ */
+export async function stessoFile(uno, altro) {
+    if (uno === altro) return true;
+    if (uno.name !== altro.name || uno.size !== altro.size || uno.lastModified !== altro.lastModified) return false;
+    try {
+        const [primo, secondo] = await Promise.all([uno.arrayBuffer(), altro.arrayBuffer()]);
+        const byteAltro = new Uint8Array(secondo);
+        return new Uint8Array(primo).every((byte, indice) => byte === byteAltro[indice]);
+    } catch {
+        return false;
+    }
+}
+
+/** {@return il testo per i file non aggiunti: troppi o troppo pesanti, con i nomi quando sono pochi} */
+function nonAggiunti(troppi, pesanti) {
+    const nomi = elenco => elenco.length === 1 ? `«${elenco[0].name}» non è stato aggiunto`
+        : `${elenco.length} file non sono stati aggiunti`;
+    const frasi = [];
+    if (pesanti.length) frasi.push(`Ogni allegato può pesare al massimo 5 MB: ${nomi(pesanti)}.`);
+    if (troppi.length) frasi.push(`Si possono allegare al massimo ${MASSIMO_ALLEGATI} file: ${nomi(troppi)}.`);
+    return frasi.join(' ');
+}
+
+/**
+ * Gli allegati del modulo di invio. Il campo file del browser, a ogni nuova scelta, sostituisce i file di prima: qui
+ * invece ogni scelta si somma alle precedenti, fino a {@link MASSIMO_ALLEGATI}, e ogni file si toglie da solo. Il
+ * campo si svuota dopo ogni scelta, così l'elenco vero è uno solo, questo, ed è quello che parte con l'invio.
+ * Le scelte si esaminano una dopo l'altra, nell'ordine in cui arrivano: lo stesso file scelto di nuovo resta uno
+ * ({@link stessoFile}), e l'elenco da inviare arriva dopo l'ultima scelta esaminata.
+ *
+ * @return {{elenco: () => Promise<File[]>, azzera: () => void} | null} null se il modulo non ha allegati
+ */
+export function collegaAllegati(form) {
+    const campo = form.elements.files;
+    const scelti = form.querySelector('[data-allegati-scelti]');
+    if (!campo || !scelti) return null;
+    const azione = form.querySelector('[data-allegati-azione]');
+    const nota = form.querySelector('[data-allegati-nota]');
+    const etichetta = campo.closest('label');
+    let file = [];
+
+    const pulisciErrore = () => {
+        for (const errore of etichetta?.querySelectorAll('.picus-errore') ?? []) errore.remove();
+        campo.removeAttribute('aria-invalid');
+    };
+    const voce = allegato => {
+        const sigla = el('span', siglaFile(allegato.name), 'scheda-allegato-sigla');
+        sigla.setAttribute('data-tipo', sigla.textContent);
+        sigla.setAttribute('aria-hidden', 'true');
+        const testo = el('span', null, 'scheda-allegato-testo');
+        testo.append(el('span', allegato.name, 'scheda-allegato-nome'), el('small', pesoLeggibile(allegato.size)));
+        const togli = pulsante('Togli', () => {
+            file = file.filter(altro => altro !== allegato);
+            pulisciErrore();
+            mostra();
+            campo.focus();
+        });
+        togli.setAttribute('aria-label', `Togli ${allegato.name}`);
+        const riga = el('li', null, 'allegato-scelto');
+        riga.append(sigla, testo, togli);
+        return riga;
+    };
+    const mostra = () => {
+        scelti.replaceChildren(...file.map(voce));
+        scelti.hidden = !file.length;
+        const pieno = file.length >= MASSIMO_ALLEGATI;
+        campo.disabled = pieno;
+        if (azione) azione.textContent = pieno ? 'Allegati al completo' : file.length ? 'Aggiungi file' : 'Allega file';
+        if (nota) {
+            nota.textContent = pieno ? `Ne hai scelti ${MASSIMO_ALLEGATI}: togline uno per cambiarlo`
+                : `PDF, PNG, JPEG o testo, ${file.length ? 'ancora ' + (MASSIMO_ALLEGATI - file.length) : 'fino a ' + MASSIMO_ALLEGATI}`;
+        }
+    };
+
+    const giaScelto = async nuovo => {
+        for (const presente of file) {
+            if (await stessoFile(presente, nuovo)) return true;
+        }
+        return false;
+    };
+    const aggiungi = async scelta => {
+        const pesanti = [];
+        const troppi = [];
+        for (const nuovo of scelta) {
+            if (await giaScelto(nuovo)) continue;
+            if (nuovo.size > DIMENSIONE_MASSIMA) pesanti.push(nuovo);
+            else if (file.length >= MASSIMO_ALLEGATI) troppi.push(nuovo);
+            else file.push(nuovo);
+        }
+        mostra();
+        if (pesanti.length || troppi.length) mostraErroreSuControllo(campo, nonAggiunti(troppi, pesanti));
+    };
+    let esame = Promise.resolve();
+
+    campo.addEventListener('change', () => {
+        pulisciErrore();
+        const scelta = [...campo.files ?? []];
+        campo.value = '';
+        esame = esame.then(() => aggiungi(scelta));
+    });
+    mostra();
+    return {
+        elenco: async () => {
+            await esame;
+            return [...file];
+        },
+        azzera: () => {
+            file = [];
+            pulisciErrore();
+            mostra();
+        }
+    };
 }
 
 /** {@return «3 OPT e 1 operatore»: quanti sono per tipo, solo i tipi presenti} */
@@ -339,42 +473,49 @@ function confermaInvio(aChi, promemoria) {
     });
 }
 
-async function inviaComunicazione(form, { esito, campi, modello, scelta, elenco }) {
+/**
+ * Invia il modulo dopo la conferma del Banco. Dal primo controllo all'esito il modulo resta disattivato: l'esame degli
+ * allegati e il dialog sono asincroni, e intanto testo, file e destinatari non cambiano, così parte proprio quello che
+ * il Banco ha confermato. Un secondo invio nel frattempo non apre un altro dialog. Gli errori si mostrano con il modulo
+ * di nuovo attivo, perché il fuoco possa arrivare sul primo campo da correggere.
+ */
+async function inviaComunicazione(form, parti) {
+    const { campi } = parti;
     if (campi.disabled) return;
+    campi.disabled = true;
+    let errori = null;
+    try {
+        errori = await controllaEInvia(form, parti);
+    } finally {
+        campi.disabled = false;
+    }
+    if (errori) mostraErroriForm(form, errori.campi, errori.mappa);
+}
+
+/** {@return gli errori da mostrare sui campi, oppure null se non ce ne sono o se il Banco annulla} */
+async function controllaEInvia(form, { esito, modello, scelta, elenco, allegati }) {
     pulisciErroriForm(form);
     esito.textContent = '';
     const messaggio = modello ? modello.aggiornaMessaggio()
         : { titolo: form.elements.titolo.value, contenuto: form.elements.contenuto.value };
-    if (!messaggio) return;
-    const files = form.elements.files?.files ?? [];
+    if (!messaggio) return null;
+    const files = allegati ? await allegati.elenco() : [];
     const problema = problemaAllegati(files);
-    if (problema) {
-        mostraErroriForm(form, { files: problema });
-        return;
-    }
+    if (problema) return { campi: { files: problema } };
     // Mentre l'elenco si rilegge le scelte di prima non valgono più: si invia solo con l'elenco dell'ultima lettura.
-    if (!scelta.pronta) {
-        mostraErroriForm(form, { gruppo: NON_PRONTO });
-        return;
-    }
+    if (!scelta.pronta) return { campi: { gruppo: NON_PRONTO } };
     const scelti = scelta.selezionati();
-    if (!scelti.length) {
-        mostraErroriForm(form, { gruppo: 'Scegli almeno un destinatario' });
-        return;
-    }
+    if (!scelti.length) return { campi: { gruppo: 'Scegli almeno un destinatario' } };
     const lettura = scelta.lettura;
     const destinatari = destinatariDaInviare(scelti, scelta.elenco.voci);
-    if (!await confermaInvio(aChiVa(destinatari, scelti), Boolean(modello))) return;
-    if (!scelta.attuale(lettura)) {
-        mostraErroriForm(form, { gruppo: NON_PRONTO });
-        return;
-    }
+    if (!await confermaInvio(aChiVa(destinatari, scelti), Boolean(modello))) return null;
+    if (!scelta.attuale(lettura)) return { campi: { gruppo: NON_PRONTO } };
     const corpo = datiModulo(messaggio, destinatari, files, modello ? 'PROMEMORIA' : 'COMUNICAZIONE');
-    campi.disabled = true;
     esito.textContent = 'Invio in corso…';
     try {
         const dati = await api('/api/comunicazioni', { method: 'POST', body: corpo });
         form.reset();
+        allegati?.azzera();
         void modello?.ripristinaPeriodo();
         scelta.azzera();
         await scelta.aggiorna();
@@ -382,12 +523,11 @@ async function inviaComunicazione(form, { esito, campi, modello, scelta, elenco 
             ? 'Comunicazione inviata a 1 destinatario.'
             : 'Comunicazione inviata a ' + dati.destinatari + ' destinatari.';
         elenco.vaiA(0);
+        return null;
     } catch (causa) {
         esito.textContent = descriviErrore(causa);
         // Tipo e gruppo li sceglie l'elenco: i loro errori vanno sui destinatari.
-        mostraErroriForm(form, causa.campi, { destinatariTipo: 'gruppo' });
-    } finally {
-        campi.disabled = false;
+        return { campi: causa.campi, mappa: { destinatariTipo: 'gruppo' } };
     }
 }
 
@@ -398,7 +538,10 @@ async function inviaComunicazione(form, { esito, campi, modello, scelta, elenco 
 function avviaModulo(form, elenco, modello) {
     const campi = form.querySelector('fieldset.campi-form');
     const scelta = modello ? sceltaPromemoria(form) : sceltaComunicazione(form);
-    const parti = { esito: form.querySelector('.form-submit .picus-esito'), campi, modello, scelta, elenco };
+    const parti = {
+        esito: form.querySelector('.form-submit .picus-esito'), campi, modello, scelta, elenco,
+        allegati: collegaAllegati(form)
+    };
     form.addEventListener('submit', evento => {
         evento.preventDefault();
         void inviaComunicazione(form, parti);

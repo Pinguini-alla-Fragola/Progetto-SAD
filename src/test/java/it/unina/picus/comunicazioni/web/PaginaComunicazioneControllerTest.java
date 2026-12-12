@@ -15,8 +15,9 @@ import org.junit.jupiter.params.provider.CsvSource;
 import it.unina.picus.comunicazioni.api.ComunicazioniApi.TipoDestinatari;
 import it.unina.picus.comunicazioni.interno.dominio.ComunicazioneSalvata;
 import it.unina.picus.comunicazioni.interno.dominio.GenereComunicazione;
+import it.unina.picus.comunicazioni.interno.dominio.TipoAllegato;
 
-/** Testi calcolati dalla pagina della comunicazione: platea, peso degli allegati e paragrafi. */
+/** Testi calcolati dalla pagina della comunicazione: platea, destinatari per chi la riceve, allegati e paragrafi. */
 @Tag("unit")
 @DisplayName("Pagina della comunicazione: testi")
 class PaginaComunicazioneControllerTest {
@@ -32,9 +33,29 @@ class PaginaComunicazioneControllerTest {
     })
     void platea(TipoDestinatari tipo, int destinatari, String atteso) {
         var comunicazione = new ComunicazioneSalvata(UUID.randomUUID(), "Oggetto", "Testo", tipo,
-                GenereComunicazione.COMUNICAZIONE, Instant.EPOCH, List.of(), destinatari, null, null);
+                GenereComunicazione.COMUNICAZIONE, Instant.EPOCH, List.of(), destinatari, null, false, null);
 
         assertThat(PaginaComunicazioneController.platea(comunicazione)).isEqualTo(atteso);
+    }
+
+    @ParameterizedTest(name = "{0} a {1}: «{2}»")
+    @CsvSource({
+            "TUTTE_LE_OPT, 12, A tutte le OPT",
+            "TUTTI_GLI_OPERATORI, 1, A tutti gli operatori",
+            "GRUPPO_OPT, 1, Solo a te",
+            "GRUPPO_OPERATORI, 2, A te e a un altro destinatario",
+            "GRUPPO_OPT_E_OPERATORI, 5, A te e ad altri 4 destinatari"
+    })
+    @DisplayName("Chi riceve la comunicazione legge a chi è andata, partendo da sé")
+    void perTe(TipoDestinatari tipo, int destinatari, String atteso) {
+        assertThat(PaginaComunicazioneController.perTe(tipo, destinatari)).isEqualTo(atteso);
+    }
+
+    @ParameterizedTest(name = "{0}: {1}")
+    @CsvSource({"PDF, PDF", "PNG, PNG", "JPEG, JPEG", "TESTO, TXT"})
+    @DisplayName("La sigla di un allegato è quella del formato, TXT per il testo")
+    void sigla(TipoAllegato tipo, String attesa) {
+        assertThat(PaginaComunicazioneController.sigla(tipo)).isEqualTo(attesa);
     }
 
     @ParameterizedTest(name = "{0} byte: {1}")

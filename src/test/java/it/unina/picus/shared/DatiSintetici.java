@@ -38,6 +38,7 @@ public final class DatiSintetici {
             "catalogo_adiacenze",
             "catalogo_comuni",
             "catalogo_misure",
+            "comunicazioni_impostazione_lettura",
             "monitoraggio_finestre_rettifica",
             "richieste_impostazioni_privacy");
 
@@ -71,6 +72,8 @@ public final class DatiSintetici {
                 "update monitoraggio_finestre_rettifica set correzioni_abilitate = false, scadenza_correzioni = null,"
                         + " versione_record = 0",
                 "update richieste_impostazioni_privacy set oscuramento_attivo = true, versione_record = 0,"
+                        + " aggiornata_il = null, aggiornata_da = null",
+                "update comunicazioni_impostazione_lettura set conferma_all_apertura = true, versione_record = 0,"
                         + " aggiornata_il = null, aggiornata_da = null",
                 "update catalogo_misure set attiva = true, erogabile_a_distanza = false");
         jdbc.update("""

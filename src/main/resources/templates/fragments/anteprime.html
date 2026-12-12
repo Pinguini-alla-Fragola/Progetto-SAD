@@ -7,6 +7,8 @@
     <div class="tab-list" role="tablist" aria-label="Impostazioni">
         <span class="tab-gruppo" role="presentation">Rendicontazione</span>
         <button type="button" role="tab" id="impostazioni-tab-rettifiche" aria-controls="impostazioni-rettifiche" aria-selected="true" tabindex="0">Rettifiche</button>
+        <span class="tab-gruppo" role="presentation">Comunicazioni</span>
+        <button type="button" role="tab" id="impostazioni-tab-lettura" aria-controls="impostazioni-lettura" aria-selected="false" tabindex="-1">Conferma di lettura</button>
         <span class="tab-gruppo" role="presentation">Sicurezza</span>
         <button type="button" role="tab" id="impostazioni-tab-privacy" aria-controls="impostazioni-privacy" aria-selected="false" tabindex="-1">Privacy dei dati</button>
         <button type="button" role="tab" id="impostazioni-tab-registro" aria-controls="impostazioni-registro" aria-selected="false" tabindex="-1">Registro delle operazioni</button>
@@ -58,6 +60,26 @@
             <p class="campo-aiuto" id="aiuto-correzioni-schede">Lasciala vuota per non fissare una scadenza. Il giorno scelto è compreso.</p>
         </form>
         <p class="picus-esito" id="config-correzioni-schede-esito" role="status"></p>
+    </section>
+    <!--/* Conferma di lettura: appena chi riceve la comunicazione la apre (accesa, predefinita) o con il pulsante (spenta). */-->
+    <section id="impostazioni-lettura" class="impostazioni-vista" role="tabpanel" aria-labelledby="impostazioni-tab-lettura" tabindex="0" hidden>
+        <header class="impostazioni-intro">
+            <h2>Conferma di lettura</h2>
+            <p>Decidi come OPT e operatori confermano di aver letto le comunicazioni e i promemoria del Banco.</p>
+        </header>
+        <div class="impostazioni-righe">
+            <div class="riga-impostazione">
+                <div class="riga-impostazione-testo">
+                    <h3 id="titolo-lettura">Conferma all’apertura</h3>
+                    <p id="spiega-lettura">Accesa, come per impostazione, la lettura si conferma appena chi la riceve apre la comunicazione. Spenta, serve il pulsante «Confermo la lettura». Vale anche per le comunicazioni già inviate, alla prossima apertura; le conferme già date non cambiano.</p>
+                    <p class="stato-impostazione" id="stato-lettura"></p>
+                </div>
+                <button class="leva" type="button" role="switch" id="leva-lettura" aria-checked="false" disabled
+                        aria-labelledby="titolo-lettura" aria-describedby="spiega-lettura stato-lettura"></button>
+                <button class="btn btn-secondary btn-sm" type="button" id="riprova-lettura" hidden>Riprova</button>
+            </div>
+        </div>
+        <p class="picus-esito" id="lettura-esito" role="status"></p>
     </section>
     <section id="impostazioni-privacy" class="impostazioni-vista" role="tabpanel" aria-labelledby="impostazioni-tab-privacy" tabindex="0" hidden>
         <header class="impostazioni-intro">
