@@ -21,6 +21,8 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -363,13 +365,14 @@ class PaginaComunicazioneIntegrazioneTest {
         assertThat(anteprimaDi(elenco, nuova)).isEqualTo("Napoli Portici [Turno]: 15:00 <b>sabato</b>");
     }
 
-    @Test
-    @DisplayName("L'anteprima ripulisce il testo come l'invio: righe vuote iniziali e spazi finali tolti, rientro"
-            + " della prima riga tenuto; la pagina mostra lo stesso HTML")
-    void anteprimaComeLInvio() throws Exception {
-        String testo = "\n \n    - latte\n    - pane\n\n  ";
+    @ParameterizedTest(name = "L'anteprima ripulisce il testo come l'invio con gli a capo «{0}»: righe vuote iniziali"
+            + " e spazi finali tolti, rientro della prima riga tenuto; la pagina mostra lo stesso HTML")
+    @ValueSource(strings = {"\\n", "\\r\\n"})
+    void anteprimaComeLInvio(String acapo) throws Exception {
+        String separatore = acapo.replace("\\n", "\n").replace("\\r", "\r");
+        String testo = String.join(separatore, "", " ", "    - latte", "    - pane", "", "  ");
         String html = JsonPath.read(come(banco).post("/api/comunicazioni/anteprima",
-                        "{\"contenuto\": \"" + testo.replace("\n", "\\n") + "\"}")
+                        "{\"contenuto\": \"" + testo.replace("\r", "\\r").replace("\n", "\\n") + "\"}")
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString(), "$.html");
 
         UUID id = invia("COMUNICAZIONE", "Spesa", testo, optA);
@@ -377,7 +380,7 @@ class PaginaComunicazioneIntegrazioneTest {
         assertThat(html).isEqualTo("<pre><code>- latte\n- pane\n</code></pre>\n");
         assertThat(pagina(banco, id)).contains(html);
         assertThat(jdbc.queryForObject("select testo from comunicazioni where id = ?", String.class, id))
-                .isEqualTo("    - latte\n    - pane");
+                .isEqualTo("    - latte" + separatore + "    - pane");
     }
 
     @Test
@@ -580,7 +583,7 @@ class PaginaComunicazioneIntegrazioneTest {
         String elenco = List.of(gruppo).stream().map(id -> "\"" + id + "\"").collect(Collectors.joining(", "));
         String json = """
                 {"titolo": "%s", "contenuto": "%s", "genere": "%s", "destinatariTipo": "GRUPPO_OPT", "gruppo": [%s]}
-                """.formatted(titolo, contenuto.replace("\n", "\\n"), genere, elenco);
+                """.formatted(titolo, contenuto.replace("\r", "\\r").replace("\n", "\\n"), genere, elenco);
         String corpo = come(banco).post("/api/comunicazioni", json)
                 .andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
