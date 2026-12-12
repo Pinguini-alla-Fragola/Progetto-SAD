@@ -91,6 +91,17 @@ DATE_FINTO = """#!/bin/sh
 [ -n "${{FINTO_ISTANTE:-}}" ] && {{ echo "$FINTO_ISTANTE"; exit 0; }}
 exec {date} "$@"
 """
+# Con FINTO_MKDIR_CORSA il mkdir senza opzioni si comporta come quello dei coreutils in Rust (uutils): controlla che la
+# cartella manchi, aspetta i secondi indicati, poi la crea e non segnala l'errore se nel frattempo l'ha creata un altro.
+MKDIR_FINTO = """#!/bin/sh
+if [ -n "${{FINTO_MKDIR_CORSA:-}}" ] && [ "$#" = 1 ]; then
+    if [ -e "$1" ]; then echo "mkdir: $1: esiste già" >&2; exit 1; fi
+    sleep "$FINTO_MKDIR_CORSA"
+    {mkdir} "$1" 2> /dev/null || [ -d "$1" ]
+    exit
+fi
+exec {mkdir} "$@"
+"""
 MV_FINTO = """#!/bin/sh
 for ultimo; do :; done
 case "${{FINTO_MV:-}}:${{ultimo##*/}}" in
@@ -112,7 +123,8 @@ class BackupRipristino(unittest.TestCase):
         comandi = self.lavoro / "bin"
         comandi.mkdir()
         for nome, testo in (("date", DATE_FINTO.format(date=shutil.which("date"))),
-                            ("mv", MV_FINTO.format(mv=shutil.which("mv")))):
+                            ("mv", MV_FINTO.format(mv=shutil.which("mv"))),
+                            ("mkdir", MKDIR_FINTO.format(mkdir=shutil.which("mkdir")))):
             comando = comandi / nome
             comando.write_text(testo)
             comando.chmod(comando.stat().st_mode | stat.S_IXUSR)
@@ -255,12 +267,17 @@ class BackupRipristino(unittest.TestCase):
         # il primo deve essere ancora fermo nel primo dump, non arrivato al dump della Rendicontazione.
         self.verifica_due_backup_concorrenti(ritardo_secondo=7, limite=10, attese_dump=400)
 
-    def verifica_due_backup_concorrenti(self, ritardo_secondo, limite, attese_dump):
+    def test_riserva_dell_istante_regge_un_mkdir_che_ignora_la_corsa(self):
+        # Sui runner Ubuntu 26.04 mkdir è quello di uutils: due esecuzioni che lo chiamano insieme riescono entrambe.
+        # La riserva deve comunque lasciar passare una sola delle due.
+        self.verifica_due_backup_concorrenti(ritardo_secondo=0, limite=60, attese_dump=2400, FINTO_MKDIR_CORSA="0.5")
+
+    def verifica_due_backup_concorrenti(self, ritardo_secondo, limite, attese_dump, **finto):
         istante = "20261212T010000Z"
         barriera = self.lavoro / "barriera"
         barriera.mkdir()
         ambiente = {**self.ambiente, "FINTO_ISTANTE": istante, "FINTO_DUMP_ATTENDE": str(barriera),
-                    "FINTO_DUMP_ATTESE_MAX": str(attese_dump)}
+                    "FINTO_DUMP_ATTESE_MAX": str(attese_dump), **finto}
 
         def avvia():
             return subprocess.Popen(["sh", str(BACKUP), str(self.radice_backup)], env=ambiente,
