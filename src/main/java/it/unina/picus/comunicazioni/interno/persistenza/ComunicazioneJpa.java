@@ -4,6 +4,7 @@ import java.time.Instant;
 import java.util.UUID;
 
 import it.unina.picus.comunicazioni.api.ComunicazioniApi.TipoDestinatari;
+import it.unina.picus.comunicazioni.interno.dominio.FormatoTesto;
 import it.unina.picus.comunicazioni.interno.dominio.GenereComunicazione;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -28,11 +29,14 @@ class ComunicazioneJpa {
     @Enumerated(EnumType.STRING)
     private GenereComunicazione genere;
 
+    @Enumerated(EnumType.STRING)
+    private FormatoTesto formatoTesto;
+
     protected ComunicazioneJpa() {
     }
 
     public ComunicazioneJpa(UUID id, UUID mittenteId, String titolo, String testo, TipoDestinatari tipoDestinatari,
-            Instant inviataIl, GenereComunicazione genere) {
+            Instant inviataIl, GenereComunicazione genere, FormatoTesto formatoTesto) {
         this.id = id;
         this.mittenteId = mittenteId;
         this.titolo = titolo;
@@ -40,6 +44,7 @@ class ComunicazioneJpa {
         this.tipoDestinatari = tipoDestinatari;
         this.inviataIl = inviataIl;
         this.genere = genere;
+        this.formatoTesto = formatoTesto;
     }
 
     public UUID getId() { return id; }
@@ -48,4 +53,5 @@ class ComunicazioneJpa {
     public TipoDestinatari getTipoDestinatari() { return tipoDestinatari; }
     public Instant getInviataIl() { return inviataIl; }
     public GenereComunicazione getGenere() { return genere; }
+    public FormatoTesto getFormatoTesto() { return formatoTesto; }
 }
