@@ -11,6 +11,7 @@ import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -70,13 +71,14 @@ import it.unina.picus.utenze.interno.applicazione.ConsensiAccount;
 import it.unina.picus.utenze.interno.dominio.TestoLegale;
 
 /*
-Misurazione delle aperture (#262, #322) sul database vero, con l'orologio fermo dove serve: codice solo con consenso e
-interruttore, nuovo controllo e recapito riletto in una sola preparazione prima del passaggio al server di posta, con
-revoca e cambio di indirizzo concorrenti nei due ordini, richieste contate solo dal passaggio, finestra di 168 ore e
-mese dall'istante preso a fine preparazione con l'estremo finale escluso, apertura contata solo per il codice del
-tentativo riuscito, un invio per i tentativi tecnici e uno nuovo per ogni sollecito anche dopo revoca e spegnimento,
-mese di Roma, soglia di 10 account distinti, revoca e spegnimento che invalidano per sempre i codici, pulizia di invii,
-chiavi e conteggi. Gli invii cadono nel 2031, lontano dai mesi che toccano gli altri test.
+Misurazione delle aperture complessive (#262) sul database vero, con l'orologio fermo dove serve: misurazione attiva di
+default per OPT e operatori che non si escludono, con l'interruttore del Banco acceso; un codice uguale per tutte le
+email di una campagna (primo invio o sollecito), anche quando due consegne la creano insieme; nuovo controllo e
+recapito riletto in una sola preparazione prima del passaggio al server di posta, con esclusione e cambio di indirizzo
+concorrenti nei due ordini; caricamenti contati tutti, anche ripetuti e concorrenti, dal primo passaggio a 168 ore
+dall'ultimo con l'estremo finale escluso; un invio contato una volta per avviso; mese di Roma del primo passaggio;
+soglia di 10 email per campagna; totali subito, senza attendere la fine del mese; spegnimento che chiude per sempre le
+campagne; pulizia di codici e campagne. Gli invii cadono nel 2031, lontano dai mesi che toccano gli altri test.
 */
 @IntegrazionePostgresql
 @Tag("issue-322")
@@ -133,7 +135,6 @@ class ApertureEmailPostgresTest {
         svuota();
         dati = new DatiSintetici(jdbc);
         banco = new IdentitaAutenticata(dati.banco("Banco di prova"), RuoloUtente.BANCO);
-        interruttore(true);
     }
 
     @AfterEach
@@ -142,28 +143,29 @@ class ApertureEmailPostgresTest {
     }
 
     @Test
-    @DisplayName("Il codice nasce solo per OPT e operatori attivi con consenso sul testo in vigore e interruttore acceso")
-    void codiceSoloConConsensoEInterruttore() {
-        UUID opt = destinatario(true);
+    @DisplayName("Di default si misurano OPT e operatori attivi; non chi si è escluso, il Banco o un account revocato")
+    void attivaDiDefault() {
+        assertThat(misurazione.impostazione(banco).impostazione().attiva()).as("interruttore acceso di default")
+                .isTrue();
+        UUID opt = destinatario();
         UUID operatore = dati.operatore("Operatore", "INTERNO_BANCO", "napoli", false);
-        scelte.scegliMisurazione(new IdentitaAutenticata(operatore, RuoloUtente.OPERATORE), true, INFORMATIVA);
-        UUID senzaConsenso = destinatario(false);
-        UUID revocato = destinatario(true);
-        scelte.scegliMisurazione(new IdentitaAutenticata(revocato, RuoloUtente.OPT), false, INFORMATIVA);
-        UUID testoVecchio = destinatario(false);
-        jdbc.update("""
-                insert into utenze_consensi (account_id, tipo, accettato, versione, scelto_il)
-                values (?, 'MISURAZIONE_APERTURE', true, 'prova-2020-01-01', now())
-                """, testoVecchio);
-        UUID sospeso = destinatario(true);
+        UUID escluso = escluso();
+        UUID tornato = escluso();
+        scelte.scegliMisurazione(new IdentitaAutenticata(tornato, RuoloUtente.OPT), true, INFORMATIVA);
+        UUID consensoVecchio = destinatario();
+        UUID esclusoSulTestoVecchio = destinatario();
+        sceltaSulTestoVecchio(consensoVecchio, true);
+        sceltaSulTestoVecchio(esclusoSulTestoVecchio, false);
+        UUID sospeso = destinatario();
         dati.impostaStatoAccount(sospeso, "REVOCATO");
 
-        assertThat(prepara(INVIO, avviso(opt))).isPresent();
+        assertThat(prepara(INVIO, avviso(opt))).as("nessuna scelta").isPresent();
         assertThat(prepara(INVIO, avviso(operatore, GenereComunicazione.PROMEMORIA, MotivoAvvisoEmail.SOLLECITO)))
                 .isPresent();
-        assertThat(prepara(INVIO, avviso(senzaConsenso))).as("mai acconsentito").isEmpty();
-        assertThat(prepara(INVIO, avviso(revocato))).as("consenso revocato").isEmpty();
-        assertThat(prepara(INVIO, avviso(testoVecchio))).as("consenso su un'informativa superata").isEmpty();
+        assertThat(prepara(INVIO, avviso(tornato))).as("tornato nella misurazione").isPresent();
+        assertThat(prepara(INVIO, avviso(consensoVecchio))).as("scelta su un'informativa superata").isPresent();
+        assertThat(prepara(INVIO, avviso(escluso))).as("escluso dal profilo").isEmpty();
+        assertThat(prepara(INVIO, avviso(esclusoSulTestoVecchio))).as("l'esclusione vale su ogni versione").isEmpty();
         assertThat(prepara(INVIO, avviso(sospeso))).as("account non più attivo").isEmpty();
         assertThat(prepara(INVIO, avviso(banco.accountId()))).as("il Banco non riceve email misurate").isEmpty();
 
@@ -172,162 +174,153 @@ class ApertureEmailPostgresTest {
     }
 
     @Test
-    @DisplayName("Conta il primo caricamento entro 168 ore dall'invio riuscito: a 168 ore esatte non conta più")
-    void finestraDi168Ore() {
-        UUID opt = destinatario(true);
-        String primo = spedisci(INVIO, avviso(opt));
-        String secondo = spedisci(INVIO, avviso(opt));
-        Instant fine = INVIO.plus(RegoleAperture.FINESTRA);
+    @DisplayName("Tutte le email di una campagna hanno lo stesso codice; un'altra campagna ne ha un altro")
+    void stessoCodicePerLaCampagna() {
+        UUID campagna = UUID.randomUUID();
+        String primo = prepara(INVIO, avviso(destinatario(), campagna)).orElseThrow();
+        String secondo = prepara(INVIO.plusSeconds(30), avviso(destinatario(), campagna)).orElseThrow();
+        String sollecito = prepara(INVIO.plusSeconds(60), avviso(destinatario(), GenereComunicazione.COMUNICAZIONE,
+                MotivoAvvisoEmail.SOLLECITO)).orElseThrow();
 
-        carica(fine.minus(Duration.ofMillis(1)), primo);
-        carica(fine.minus(Duration.ofMillis(1)), primo);
-        carica(fine, primo);
-        carica(fine, secondo);
+        assertThat(secondo).isEqualTo(primo);
+        assertThat(sollecito).isNotEqualTo(primo);
+        assertThat(RegoleAperture.formaValida(primo)).isTrue();
+        assertThat(campagna(campagna)).containsEntry("genere", "COMUNICAZIONE").containsEntry("invii", 0)
+                .containsEntry("mese", null);
+    }
+
+    @Test
+    @DisplayName("Nel lotto le email della stessa comunicazione portano la stessa immagine e contano tutte")
+    void stessaImmagineNelLotto() {
+        UUID escluso = escluso();
+        PostaAvvisiTrattenuta posta = new PostaAvvisiTrattenuta(spedizioni -> { });
+
+        consegnaLotto(posta, escluso, destinatario(), destinatario(), destinatario());
+
+        assertThat(posta.indirizzi()).hasSize(4);
+        assertThat(posta.html(0)).as("chi si è escluso riceve l'email senza immagine")
+                .doesNotContain("/email/aperture/");
+        String codice = codice(posta.html(1));
+        assertThat(List.of(codice(posta.html(2)), codice(posta.html(3)))).containsOnly(codice);
+        assertThat(totali(COMUNICAZIONI_DI_MARZO)).isEqualTo(new ConteggiAperture(COMUNICAZIONI_DI_MARZO, 3, 0,
+                true));
+    }
+
+    @Test
+    @DisplayName("Contano tutti i caricamenti dal primo passaggio a 168 ore dall'ultimo, esclusa la fine")
+    void finestraDallUltimoPassaggio() {
+        UUID campagna = UUID.randomUUID();
+        String codice = spedisci(INVIO, avviso(destinatario(), campagna));
+        Instant ultimo = INVIO.plus(Duration.ofDays(1));
+        spedisci(ultimo, avviso(destinatario(), campagna));
+        Instant fine = ultimo.plus(RegoleAperture.FINESTRA);
+
+        carica(INVIO.minusSeconds(1), codice);
+        carica(INVIO, codice);
+        carica(INVIO.plusSeconds(5), codice);
+        carica(fine.minus(Duration.ofMillis(1)), codice);
+        carica(fine, codice);
         carica(INVIO, "codice-inventato");
         carica(INVIO, RegoleAperture.nuovoCodice());
 
-        assertThat(conteggi(COMUNICAZIONI_DI_MARZO)).isEqualTo(new ConteggiAperture(COMUNICAZIONI_DI_MARZO, 2, 1,
-                false));
+        assertThat(totali(COMUNICAZIONI_DI_MARZO)).as("tre caricamenti dentro la finestra, anche ripetuti")
+                .isEqualTo(new ConteggiAperture(COMUNICAZIONI_DI_MARZO, 2, 3, true));
     }
 
     @Test
-    @DisplayName("I tentativi tecnici dello stesso invio contano una volta; il sollecito è un invio a parte")
-    void tentativiESolleciti() {
-        UUID opt = destinatario(true);
-        AvvisoPrenotato primoTentativo = avviso(opt);
-        String codiceFallito = prepara(INVIO, primoTentativo).orElseThrow();
-        AvvisoPrenotato secondoTentativo = new AvvisoPrenotato(UUID.randomUUID(), primoTentativo.comunicazioneId(),
-                opt, 2, primoTentativo.genere(), INVIO, primoTentativo.motivo(), primoTentativo.invioId());
-        String codice = prepara(INVIO.plusSeconds(60), secondoTentativo).orElseThrow();
-        riuscito(INVIO.plusSeconds(60), secondoTentativo, codice);
-        riuscito(INVIO.plusSeconds(120), secondoTentativo, codice);
-        carica(INVIO.plusSeconds(180), codiceFallito);
-        carica(INVIO.plusSeconds(240), codice);
+    @DisplayName("I tentativi dello stesso avviso hanno lo stesso codice e contano una volta")
+    void tentativiDelloStessoAvviso() {
+        UUID opt = destinatario();
+        comunicazioneInCoda(opt);
+        AvvisoPrenotato primoTentativo = prenota(INVIO);
+        String codice = prepara(INVIO, primoTentativo).orElseThrow();
+        assertThat(passa(INVIO, primoTentativo, codice)).as("il primo tentativo non riesce").isTrue();
+        Instant secondoIl = INVIO.plus(TentativiAvvisoEmail.DURATA_PRENOTAZIONE).plusSeconds(1);
+        AvvisoPrenotato secondoTentativo = prenota(secondoIl);
+        assertThat(secondoTentativo.tentativo()).isEqualTo(2);
 
-        spedisci(INVIO.plus(Duration.ofDays(3)), avviso(opt, GenereComunicazione.COMUNICAZIONE,
-                MotivoAvvisoEmail.SOLLECITO));
+        assertThat(prepara(secondoIl, secondoTentativo)).hasValue(codice);
+        assertThat(passa(secondoIl, secondoTentativo, codice)).isTrue();
+        riuscito(secondoTentativo);
+        riuscito(secondoTentativo);
 
-        assertThat(conteggi(COMUNICAZIONI_DI_MARZO)).isEqualTo(new ConteggiAperture(COMUNICAZIONI_DI_MARZO, 2, 1,
-                false));
-        assertThat(jdbc.queryForObject("select count(*) from comunicazioni_aperture_destinatari", Integer.class))
-                .as("una OPT conta una volta fra gli account distinti").isOne();
+        assertThat(totali(COMUNICAZIONI_DI_MARZO)).isEqualTo(new ConteggiAperture(COMUNICAZIONI_DI_MARZO, 1, 0,
+                true));
+        assertThat(campagne()).isOne();
     }
 
     @Test
-    @DisplayName("Il codice riuscito caricato prima che se ne registri l'esito conta con l'invio, una volta")
-    void caricamentoPrimaDellEsito() {
-        UUID opt = destinatario(true);
-        AvvisoPrenotato avviso = avviso(opt);
-        String codice = prepara(INVIO, avviso).orElseThrow();
-        passa(INVIO, avviso, codice);
-        carica(INVIO.plusSeconds(1), codice);
-        riuscito(INVIO, avviso, codice);
-        carica(INVIO.plusSeconds(2), codice);
-
-        assertThat(conteggi(COMUNICAZIONI_DI_MARZO)).isEqualTo(new ConteggiAperture(COMUNICAZIONI_DI_MARZO, 1, 1,
-                false));
-    }
-
-    @Test
-    @DisplayName("Non conta il caricamento di un tentativo precedente o arrivato prima del passaggio alla posta")
-    void caricamentoDiUnTentativoPrecedente() {
-        UUID opt = destinatario(true);
-        AvvisoPrenotato primoTentativo = avviso(opt);
-        String primo = prepara(INVIO, primoTentativo).orElseThrow();
-        AvvisoPrenotato secondoTentativo = new AvvisoPrenotato(UUID.randomUUID(), primoTentativo.comunicazioneId(),
-                opt, 2, primoTentativo.genere(), INVIO, primoTentativo.motivo(), primoTentativo.invioId());
-        String secondo = prepara(INVIO.plusSeconds(300), secondoTentativo).orElseThrow();
-        carica(INVIO.plusSeconds(5), primo);
-        carica(INVIO.plusSeconds(400), secondo);
-        riuscito(INVIO.plusSeconds(600), secondoTentativo, secondo);
-
-        assertThat(conteggi(COMUNICAZIONI_DI_MARZO)).as("un invio senza apertura")
-                .isEqualTo(new ConteggiAperture(COMUNICAZIONI_DI_MARZO, 1, 0, false));
-        assertThat(jdbc.queryForObject("select count(*) from comunicazioni_aperture_token", Integer.class))
-                .as("resta solo il codice riuscito").isOne();
-
-        carica(INVIO.plusSeconds(700), primo);
-        assertThat(conteggi(COMUNICAZIONI_DI_MARZO)).isEqualTo(new ConteggiAperture(COMUNICAZIONI_DI_MARZO, 1, 0,
-                false));
-        carica(INVIO.plusSeconds(700), secondo);
-        assertThat(conteggi(COMUNICAZIONI_DI_MARZO)).as("richiesta del codice riuscito dopo il passaggio")
-                .isEqualTo(new ConteggiAperture(COMUNICAZIONI_DI_MARZO, 1, 1, false));
-    }
-
-    @Test
-    @DisplayName("Una richiesta prima del passaggio alla posta non conta e non toglie il posto alla prima valida")
-    void richiestaPrimaDelPassaggio() {
-        UUID opt = destinatario(true);
-        AvvisoPrenotato avviso = avviso(opt);
+    @DisplayName("Un caricamento prima che si registri l'esito conta; prima del passaggio alla posta no")
+    void caricamentiAttornoAlPassaggio() {
+        AvvisoPrenotato avviso = avviso(destinatario());
         String codice = prepara(INVIO, avviso).orElseThrow();
         carica(INVIO.plusSeconds(5), codice);
-        passa(INVIO.plusSeconds(60), avviso, codice);
+        assertThat(passa(INVIO.plusSeconds(60), avviso, codice)).isTrue();
         carica(INVIO.plusSeconds(61), codice);
-        new TransactionTemplate(transazioni).executeWithoutResult(stato -> alle(INVIO.plusSeconds(62))
-                .riuscito(avviso, codice, INVIO.plusSeconds(60)));
+        riuscito(avviso);
 
-        assertThat(conteggi(COMUNICAZIONI_DI_MARZO)).isEqualTo(new ConteggiAperture(COMUNICAZIONI_DI_MARZO, 1, 1,
-                false));
+        assertThat(totali(COMUNICAZIONI_DI_MARZO)).isEqualTo(new ConteggiAperture(COMUNICAZIONI_DI_MARZO, 1, 1,
+                true));
     }
 
     @Test
     @DisplayName("Nel lotto misto l'avviso misurato parte al nuovo indirizzo e non parte all'account revocato")
     void lottoMistoConRecapitoRiletto() {
-        UUID senzaConsenso = destinatario(false);
-        UUID cambiato = destinatario(true);
-        UUID revocato = destinatario(true);
+        UUID escluso = escluso();
+        UUID cambiato = destinatario();
+        UUID revocato = destinatario();
         String vecchio = recapiti.recapitoAttivo(cambiato).orElseThrow().email();
         List<Spedizione> spedite = new ArrayList<>();
         PostaAvvisi posta = spedizioni -> {
             if (spedite.isEmpty()) {
-                cambioEmail.cambia(banco, RuoloUtente.OPT, cambiato, "nuovo-recapito@picus.test");
+                cambioEmail.cambia(banco, RuoloUtente.OPT, cambiato, NUOVO_RECAPITO);
                 amministrazione.revocaUtenzaOpt(banco, revocato);
             }
             spedite.addAll(spedizioni);
             return spedizioni.stream().map(spedizione -> EsitoSpedizione.INVIATA).toList();
         };
 
-        consegnaLotto(posta, senzaConsenso, cambiato, revocato);
+        consegnaLotto(posta, escluso, cambiato, revocato);
 
         assertThat(spedite).extracting(spedizione -> spedizione.avviso().destinatarioId())
-                .containsExactly(senzaConsenso, cambiato);
+                .containsExactly(escluso, cambiato);
         Spedizione misurata = spedite.get(1);
-        assertThat(misurata.destinatario().email()).isEqualTo("nuovo-recapito@picus.test").isNotEqualTo(vecchio);
+        assertThat(misurata.destinatario().email()).isEqualTo(NUOVO_RECAPITO).isNotEqualTo(vecchio);
         assertThat(misurata.codiceApertura()).isPresent();
         assertThat(statoAvviso(revocato)).isEqualTo("DESTINATARIO_NON_ATTIVO");
-        assertThat(conteggi(COMUNICAZIONI_DI_MARZO)).isEqualTo(new ConteggiAperture(COMUNICAZIONI_DI_MARZO, 1, 0,
-                false));
+        assertThat(totali(COMUNICAZIONI_DI_MARZO)).isEqualTo(new ConteggiAperture(COMUNICAZIONI_DI_MARZO, 1, 0,
+                true));
     }
 
     @Test
-    @DisplayName("Nel lotto misto la sola revoca del consenso fa partire l'avviso senza immagine e senza conteggio")
-    void lottoMistoConConsensoRevocato() {
-        UUID senzaConsenso = destinatario(false);
-        UUID revoca = destinatario(true);
+    @DisplayName("Nel lotto misto un'esclusione arrivata dopo la preparazione fa partire l'avviso senza immagine")
+    void lottoMistoConEsclusione() {
+        UUID escluso = escluso();
+        UUID esclusione = destinatario();
         List<Spedizione> spedite = new ArrayList<>();
         PostaAvvisi posta = spedizioni -> {
             if (spedite.isEmpty()) {
-                scelte.scegliMisurazione(new IdentitaAutenticata(revoca, RuoloUtente.OPT), false, INFORMATIVA);
+                escludi(esclusione);
             }
             spedite.addAll(spedizioni);
             return spedizioni.stream().map(spedizione -> EsitoSpedizione.INVIATA).toList();
         };
 
-        consegnaLotto(posta, senzaConsenso, revoca);
+        consegnaLotto(posta, escluso, esclusione);
 
         assertThat(spedite).extracting(spedizione -> spedizione.avviso().destinatarioId())
-                .containsExactly(senzaConsenso, revoca);
-        assertThat(spedite.get(1).codiceApertura()).as("immagine tolta dalla revoca").isEmpty();
-        assertThat(statoAvviso(revoca)).isEqualTo("INVIATO");
-        assertThat(conteggi(COMUNICAZIONI_DI_MARZO)).isNull();
+                .containsExactly(escluso, esclusione);
+        assertThat(spedite.get(1).codiceApertura()).as("immagine tolta dall'esclusione").isEmpty();
+        assertThat(statoAvviso(esclusione)).isEqualTo("INVIATO");
+        assertThat(totali(COMUNICAZIONI_DI_MARZO)).isNull();
     }
 
-    @ParameterizedTest(name = "revoca del consenso: {0}")
+    @ParameterizedTest(name = "esclusione: {0}")
     @ValueSource(booleans = {true, false})
-    @DisplayName("Revoca e cambio di indirizzo in corso: la preparazione li aspetta e spedisce con lo stato nuovo")
-    void preparazioneDopoRevocaECambio(boolean revoca) throws Exception {
-        UUID senzaConsenso = destinatario(false);
-        UUID misurato = destinatario(true);
+    @DisplayName("Esclusione e cambio di indirizzo in corso: la preparazione li aspetta e spedisce con lo stato nuovo")
+    void preparazioneDopoEsclusioneECambio(boolean esclusione) throws Exception {
+        UUID escluso = escluso();
+        UUID misurato = destinatario();
         CountDownLatch cambioInCorso = new CountDownLatch(1);
         CountDownLatch rilascia = new CountDownLatch(1);
         AtomicInteger processoCambio = new AtomicInteger();
@@ -338,7 +331,7 @@ class ApertureEmailPostgresTest {
             }
             lavori.add(CompletableFuture.runAsync(() -> new TransactionTemplate(transazioni)
                     .executeWithoutResult(stato -> {
-                        cambiaAccount(misurato, revoca);
+                        cambiaAccount(misurato, esclusione);
                         processoCambio.set(processo());
                         cambioInCorso.countDown();
                         aspetta(rilascia);
@@ -346,33 +339,33 @@ class ApertureEmailPostgresTest {
             aspetta(cambioInCorso);
             lavori.add(CompletableFuture.runAsync(() -> {
                 try {
-                    attendiInCoda(processoCambio.get(), "preparazione del passaggio dietro a revoca e cambio");
+                    attendiInCoda(processoCambio.get(), "preparazione del passaggio dietro a esclusione e cambio");
                 } finally {
                     rilascia.countDown();
                 }
             }));
         });
 
-        consegnaLotto(posta, senzaConsenso, misurato);
+        consegnaLotto(posta, escluso, misurato);
         CompletableFuture.allOf(lavori.toArray(CompletableFuture[]::new)).get(40, TimeUnit.SECONDS);
 
         assertThat(posta.indirizzi()).hasSize(2).last().isEqualTo(NUOVO_RECAPITO);
         assertThat(statoAvviso(misurato)).isEqualTo("INVIATO");
-        if (revoca) {
-            assertThat(posta.html(1)).as("pixel tolto dalla revoca").doesNotContain("/email/aperture/");
-            assertThat(conteggi(COMUNICAZIONI_DI_MARZO)).isNull();
+        if (esclusione) {
+            assertThat(posta.html(1)).as("pixel tolto dall'esclusione").doesNotContain("/email/aperture/");
+            assertThat(totali(COMUNICAZIONI_DI_MARZO)).isNull();
         } else {
-            assertThat(posta.html(1)).as("consenso invariato").contains("/email/aperture/");
-            assertThat(conteggi(COMUNICAZIONI_DI_MARZO)).isEqualTo(new ConteggiAperture(COMUNICAZIONI_DI_MARZO, 1, 0,
-                    false));
+            assertThat(posta.html(1)).as("scelta invariata").contains("/email/aperture/");
+            assertThat(totali(COMUNICAZIONI_DI_MARZO)).isEqualTo(new ConteggiAperture(COMUNICAZIONI_DI_MARZO, 1, 0,
+                    true));
         }
     }
 
     @Test
-    @DisplayName("Revoca e cambio arrivati durante la rilettura aspettano la preparazione: lo stato è quello di prima")
-    void revocaDuranteLaRilettura() throws Exception {
-        UUID senzaConsenso = destinatario(false);
-        UUID misurato = destinatario(true);
+    @DisplayName("Esclusione e cambio durante la rilettura aspettano la preparazione: l'email parte come prima e conta")
+    void esclusioneDuranteLaRilettura() throws Exception {
+        UUID escluso = escluso();
+        UUID misurato = destinatario();
         String vecchio = recapiti.recapitoAttivo(misurato).orElseThrow().email();
         List<CompletableFuture<Void>> cambi = new ArrayList<>();
         RecapitiAccountApi rubrica = account -> {
@@ -380,23 +373,22 @@ class ApertureEmailPostgresTest {
                 int preparazione = processo();
                 cambi.add(CompletableFuture.runAsync(() -> new TransactionTemplate(transazioni)
                         .executeWithoutResult(stato -> cambiaAccount(misurato, true))));
-                attendiInCoda(preparazione, "revoca e cambio di indirizzo dietro alla preparazione");
+                attendiInCoda(preparazione, "esclusione e cambio di indirizzo dietro alla preparazione");
             }
             return recapiti.recapitoAttivo(account);
         };
         PostaAvvisiTrattenuta posta = new PostaAvvisiTrattenuta(spedizioni -> { });
 
-        consegnaLotto(posta, Clock.fixed(INVIO, ZoneOffset.UTC), rubrica, senzaConsenso, misurato);
+        consegnaLotto(posta, Clock.fixed(INVIO, ZoneOffset.UTC), rubrica, escluso, misurato);
         assertThat(cambi).hasSize(1);
         cambi.getFirst().get(30, TimeUnit.SECONDS);
 
         assertThat(posta.indirizzi()).hasSize(2).last().isEqualTo(vecchio);
         String codice = codice(posta.html(1));
         assertThat(recapiti.recapitoAttivo(misurato).orElseThrow().email()).isEqualTo(NUOVO_RECAPITO);
-        assertThat(invii(misurato)).as("la revoca arrivata dopo elimina l'invio").isZero();
         carica(INVIO.plusSeconds(120), codice);
-        ConteggiAperture marzo = conteggi(COMUNICAZIONI_DI_MARZO);
-        assertThat(marzo == null ? 0 : marzo.aperture()).as("il codice spedito non vale più").isZero();
+        assertThat(totali(COMUNICAZIONI_DI_MARZO)).as("l'esclusione vale per le email successive")
+                .isEqualTo(new ConteggiAperture(COMUNICAZIONI_DI_MARZO, 1, 1, true));
     }
 
     @Test
@@ -406,8 +398,8 @@ class ApertureEmailPostgresTest {
         Instant passaggio = Instant.parse("2031-03-31T22:00:01Z");
         GruppoAperture aprile = new GruppoAperture(LocalDate.of(2031, 4, 1), GenereComunicazione.COMUNICAZIONE);
         OrologioRegolabile orologio = new OrologioRegolabile(inizio);
-        UUID senzaConsenso = destinatario(false);
-        UUID misurato = destinatario(true);
+        UUID escluso = escluso();
+        UUID misurato = destinatario();
         RecapitiAccountApi rubrica = account -> {
             if (TransactionSynchronizationManager.isActualTransactionActive()) {
                 orologio.sposta(passaggio);
@@ -416,65 +408,60 @@ class ApertureEmailPostgresTest {
         };
         PostaAvvisiTrattenuta posta = new PostaAvvisiTrattenuta(spedizioni -> { });
 
-        consegnaLotto(posta, orologio, rubrica, senzaConsenso, misurato);
+        consegnaLotto(posta, orologio, rubrica, escluso, misurato);
 
-        assertThat(conteggi(COMUNICAZIONI_DI_MARZO)).isNull();
-        assertThat(conteggi(aprile)).isEqualTo(new ConteggiAperture(aprile, 1, 0, false));
+        assertThat(totali(COMUNICAZIONI_DI_MARZO)).isNull();
+        assertThat(totali(aprile)).isEqualTo(new ConteggiAperture(aprile, 1, 0, true));
         assertThat(jdbc.queryForObject("""
-                select t.passaggio_il = i.inviato_il and i.inviato_il = ? and i.scade_il = ? and i.mese = ?
-                  from comunicazioni_aperture_invii i
-                  join comunicazioni_aperture_token t on t.invio_id = i.invio_id
-                 where i.destinatario_id = ?
+                select primo_passaggio_il = ? and scade_il = ? and mese = ? from comunicazioni_aperture_campagne
                 """, Boolean.class, OffsetDateTime.ofInstant(passaggio, ZoneOffset.UTC),
                 OffsetDateTime.ofInstant(passaggio.plus(RegoleAperture.FINESTRA), ZoneOffset.UTC),
-                aprile.mese(), misurato)).as("passaggio, invio, scadenza e mese dallo stesso istante").isTrue();
+                aprile.mese())).as("passaggio, scadenza e mese dallo stesso istante").isTrue();
         carica(passaggio.plus(RegoleAperture.FINESTRA), codice(posta.html(1)));
-        assertThat(conteggi(aprile).aperture()).as("estremo finale escluso").isZero();
+        assertThat(totali(aprile).aperture()).as("estremo finale escluso").isZero();
     }
 
     @Test
-    @DisplayName("Prima del passaggio al server di posta revoca, spegnimento o errore tolgono l'immagine")
+    @DisplayName("Prima del passaggio al server di posta esclusione, spegnimento o un codice diverso tolgono l'immagine")
     void controlloPrimaDelPassaggio() {
-        UUID opt = destinatario(true);
+        UUID opt = destinatario();
         AvvisoPrenotato avviso = avviso(opt);
         String codice = prepara(INVIO, avviso).orElseThrow();
-        assertThat(confermaPassaggio(avviso, codice)).isTrue();
-        assertThat(confermaPassaggio(avviso, RegoleAperture.nuovoCodice())).as("codice mai preparato").isFalse();
+        assertThat(passa(INVIO, avviso, codice)).isTrue();
+        assertThat(passa(INVIO, avviso, RegoleAperture.nuovoCodice())).as("codice di un'altra campagna").isFalse();
 
         interruttore(false);
-        assertThat(confermaPassaggio(avviso, codice)).as("spegnimento dopo la preparazione").isFalse();
+        assertThat(passa(INVIO, avviso, codice)).as("spegnimento dopo la preparazione").isFalse();
         interruttore(true);
-        assertThat(confermaPassaggio(avviso, codice)).as("il codice non torna valido con la riaccensione").isFalse();
+        assertThat(passa(INVIO, avviso, codice)).as("la campagna resta chiusa dopo la riaccensione").isFalse();
+        assertThat(prepara(INVIO, avviso(destinatario(), avviso.campagnaId()))).as("nessun codice per la campagna chiusa")
+                .isEmpty();
 
         AvvisoPrenotato altro = avviso(opt);
         String altroCodice = prepara(INVIO, altro).orElseThrow();
-        scelte.scegliMisurazione(new IdentitaAutenticata(opt, RuoloUtente.OPT), false, INFORMATIVA);
-        assertThat(confermaPassaggio(altro, altroCodice)).as("revoca dopo la preparazione").isFalse();
+        escludi(opt);
+        assertThat(passa(INVIO, altro, altroCodice)).as("esclusione dopo la preparazione").isFalse();
         scelte.scegliMisurazione(new IdentitaAutenticata(opt, RuoloUtente.OPT), true, INFORMATIVA);
-        assertThat(confermaPassaggio(altro, altroCodice)).as("il codice non torna valido con un nuovo consenso")
-                .isFalse();
+        assertThat(passa(INVIO, altro, altroCodice)).as("l'esclusione non chiude la campagna").isTrue();
     }
 
     @Test
-    @DisplayName("Un invio contato resta contato dopo arresto, revoca e spegnimento; il sollecito è un invio nuovo")
+    @DisplayName("Un avviso contato resta contato alla ripresa dopo un arresto; il sollecito è una campagna nuova")
     void invioContatoSullaCoda() {
-        UUID opt = destinatario(true);
-        IdentitaAutenticata identita = new IdentitaAutenticata(opt, RuoloUtente.OPT);
+        UUID opt = destinatario();
         UUID comunicazione = comunicazioneInCoda(opt);
         AvvisoPrenotato avviso = prenota(INVIO);
         String codice = prepara(INVIO, avviso).orElseThrow();
-        riuscito(INVIO, avviso, codice);
+        assertThat(passa(INVIO, avviso, codice)).isTrue();
+        riuscito(avviso);
 
-        scelte.scegliMisurazione(identita, false, INFORMATIVA);
-        scelte.scegliMisurazione(identita, true, INFORMATIVA);
         AvvisoPrenotato ripresa = prenota(INVIO.plus(TentativiAvvisoEmail.DURATA_PRENOTAZIONE).plusSeconds(1));
         assertThat(ripresa.invioId()).as("stesso invio dopo l'arresto").isEqualTo(avviso.invioId());
-        assertThat(prepara(INVIO.plusSeconds(400), ripresa)).as("ripresa dopo revoca e nuovo consenso").isEmpty();
-        interruttore(false);
-        interruttore(true);
-        assertThat(prepara(INVIO.plusSeconds(500), ripresa)).as("ripresa dopo spegnimento e riaccensione").isEmpty();
-        assertThat(conteggi(COMUNICAZIONI_DI_MARZO)).isEqualTo(new ConteggiAperture(COMUNICAZIONI_DI_MARZO, 1, 0,
-                false));
+        assertThat(ripresa.campagnaId()).as("stessa campagna dopo l'arresto").isEqualTo(avviso.campagnaId());
+        assertThat(prepara(INVIO.plusSeconds(400), ripresa)).as("ripresa di un avviso già contato").isEmpty();
+        riuscito(ripresa);
+        assertThat(totali(COMUNICAZIONI_DI_MARZO)).isEqualTo(new ConteggiAperture(COMUNICAZIONI_DI_MARZO, 1, 0,
+                true));
 
         new TransactionTemplate(transazioni).executeWithoutResult(stato -> coda.registraEsito(ripresa,
                 TentativiAvvisoEmail.dopo(EsitoSpedizione.INVIATA, ripresa.tentativo(), INVIO.plusSeconds(500)),
@@ -484,111 +471,113 @@ class ApertureEmailPostgresTest {
                 comunicazione, Set.of(opt), sollecitoIl));
         AvvisoPrenotato sollecito = prenota(sollecitoIl);
         assertThat(sollecito.motivo()).isEqualTo(MotivoAvvisoEmail.SOLLECITO);
-        String codiceSollecito = prepara(sollecitoIl, sollecito).orElseThrow();
-        riuscito(sollecitoIl, sollecito, codiceSollecito);
+        assertThat(sollecito.campagnaId()).isNotEqualTo(avviso.campagnaId());
+        String codiceSollecito = spedisci(sollecitoIl, sollecito);
 
-        assertThat(conteggi(COMUNICAZIONI_DI_MARZO)).isEqualTo(new ConteggiAperture(COMUNICAZIONI_DI_MARZO, 2, 0,
-                false));
+        assertThat(codiceSollecito).isNotEqualTo(codice);
+        assertThat(totali(COMUNICAZIONI_DI_MARZO)).isEqualTo(new ConteggiAperture(COMUNICAZIONI_DI_MARZO, 2, 0,
+                true));
     }
 
     @Test
-    @DisplayName("Il mese è quello di Roma dell'invio, anche se l'immagine si carica il mese dopo")
+    @DisplayName("Il mese è quello di Roma del primo passaggio della campagna, anche per le email e i caricamenti dopo")
     void meseDiRoma() {
-        UUID opt = destinatario(true);
-        String ultimoDiMarzo = spedisci(Instant.parse("2031-03-31T21:30:00Z"), avviso(opt));
-        spedisci(Instant.parse("2031-03-31T22:30:00Z"), avviso(opt));
+        UUID marzo = UUID.randomUUID();
+        String ultimoDiMarzo = spedisci(Instant.parse("2031-03-31T21:30:00Z"), avviso(destinatario(), marzo));
+        spedisci(Instant.parse("2031-03-31T22:30:00Z"), avviso(destinatario(), marzo));
+        spedisci(Instant.parse("2031-03-31T22:30:00Z"), avviso(destinatario()));
 
         carica(Instant.parse("2031-04-02T08:00:00Z"), ultimoDiMarzo);
 
         GruppoAperture aprile = new GruppoAperture(LocalDate.of(2031, 4, 1), GenereComunicazione.COMUNICAZIONE);
-        assertThat(conteggi(COMUNICAZIONI_DI_MARZO)).isEqualTo(new ConteggiAperture(COMUNICAZIONI_DI_MARZO, 1, 1,
-                false));
-        assertThat(conteggi(aprile)).isEqualTo(new ConteggiAperture(aprile, 1, 0, false));
+        assertThat(totali(COMUNICAZIONI_DI_MARZO)).isEqualTo(new ConteggiAperture(COMUNICAZIONI_DI_MARZO, 2, 1,
+                true));
+        assertThat(totali(aprile)).isEqualTo(new ConteggiAperture(aprile, 1, 0, true));
     }
 
     @Test
-    @DisplayName("10 invii a 9 account restano «Dati insufficienti»; 10 account distinti mostrano i conteggi, anche zero")
-    void sogliaDiDieciAccount() {
-        List<UUID> nove = new ArrayList<>();
+    @DisplayName("Subito, senza attendere la fine del mese: entrano solo le campagne da 10 email, le altre restano fuori")
+    void sogliaDiDieciEmail() {
+        UUID piccola = UUID.randomUUID();
+        UUID grande = UUID.randomUUID();
+        String codicePiccola = null;
+        String codiceGrande = null;
         for (int i = 0; i < 9; i++) {
-            nove.add(destinatario(true));
+            codicePiccola = spedisci(INVIO, avviso(destinatario(), piccola));
+            spedisci(INVIO, avviso(destinatario(), GenereComunicazione.PROMEMORIA, MotivoAvvisoEmail.INVIO,
+                    UUID.randomUUID()));
         }
-        for (UUID opt : nove) {
-            spedisci(INVIO, avviso(opt));
-        }
-        String aperta = spedisci(INVIO, avviso(nove.getFirst()));
-        carica(INVIO.plusSeconds(30), aperta);
         for (int i = 0; i < 10; i++) {
-            spedisci(INVIO, avviso(destinatario(true), GenereComunicazione.PROMEMORIA, MotivoAvvisoEmail.INVIO));
+            codiceGrande = spedisci(INVIO, avviso(destinatario(), grande));
         }
+        carica(INVIO.plusSeconds(120), codicePiccola);
+        carica(INVIO.plusSeconds(120), codicePiccola);
+        carica(INVIO.plusSeconds(120), codiceGrande);
 
-        RiepilogoMisurazione prima = riepilogoAlle(RegoleAperture.definitivoDal(MARZO).minusNanos(1));
-        RiepilogoMisurazione definitivo = riepilogoAlle(RegoleAperture.definitivoDal(MARZO));
+        RiepilogoMisurazione subito = riepilogoAlle(INVIO.plusSeconds(180));
 
-        assertThat(prima.gruppi()).extracting(RiepilogoAperture::stato).containsOnly(Stato.IN_CORSO);
-        assertThat(definitivo.misurazioneAttiva()).isTrue();
-        assertThat(definitivo.gruppi()).hasSize(2);
-        RiepilogoAperture comunicazioni = gruppo(definitivo, GenereComunicazione.COMUNICAZIONE);
-        assertThat(comunicazioni.stato()).isEqualTo(Stato.DATI_INSUFFICIENTI);
-        assertThat(comunicazioni.invii()).isEmpty();
-        assertThat(comunicazioni.aperture()).isEmpty();
-        RiepilogoAperture promemoria = gruppo(definitivo, GenereComunicazione.PROMEMORIA);
-        assertThat(promemoria.stato()).isEqualTo(Stato.DEFINITIVO);
-        assertThat(promemoria.invii()).hasValue(10);
-        assertThat(promemoria.aperture()).hasValue(0);
-        assertThat(chiavi(GenereComunicazione.PROMEMORIA)).as("chiavi eliminate alla soglia").isZero();
-        assertThat(chiavi(GenereComunicazione.COMUNICAZIONE)).as("chiavi sotto la soglia").isEqualTo(9);
+        assertThat(subito.misurazioneAttiva()).isTrue();
+        RiepilogoAperture comunicazioni = gruppo(subito, GenereComunicazione.COMUNICAZIONE);
+        assertThat(comunicazioni.stato()).isEqualTo(Stato.DISPONIBILE);
+        assertThat(comunicazioni.invii()).as("solo la campagna da 10 email").hasValue(10);
+        assertThat(comunicazioni.aperture()).hasValue(1);
+        RiepilogoAperture promemoria = gruppo(subito, GenereComunicazione.PROMEMORIA);
+        assertThat(promemoria.stato()).as("nove campagne da una email").isEqualTo(Stato.DATI_INSUFFICIENTI);
+        assertThat(promemoria.invii()).isEmpty();
+        assertThat(promemoria.aperture()).isEmpty();
+
+        spedisci(INVIO.plusSeconds(240), avviso(destinatario(), piccola));
+        RiepilogoAperture dopo = gruppo(riepilogoAlle(INVIO.plusSeconds(300)), GenereComunicazione.COMUNICAZIONE);
+        assertThat(dopo.invii()).as("la decima email porta dentro la campagna piccola").hasValue(20);
+        assertThat(dopo.aperture()).hasValue(3);
     }
 
     @Test
-    @DisplayName("La revoca invalida per sempre i codici già spediti e quelli in coda; i conteggi restano")
-    void revocaDallePreferenze(CapturedOutput log) {
-        UUID opt = destinatario(true);
-        IdentitaAutenticata identita = new IdentitaAutenticata(opt, RuoloUtente.OPT);
-        String spedito = spedisci(INVIO, avviso(opt));
-        AvvisoPrenotato inCoda = avviso(opt);
-        String preparato = prepara(INVIO, inCoda).orElseThrow();
+    @DisplayName("L'esclusione toglie l'immagine alle email successive; quelle già spedite contano come le altre")
+    void esclusioneDalleEmailSuccessive(CapturedOutput log) {
+        UUID opt = destinatario();
+        UUID campagna = UUID.randomUUID();
+        String codice = spedisci(INVIO, avviso(opt, campagna));
 
-        scelte.scegliMisurazione(identita, false, INFORMATIVA);
-        riuscito(INVIO.plusSeconds(10), inCoda, preparato);
-        scelte.scegliMisurazione(identita, true, INFORMATIVA);
-        carica(INVIO.plusSeconds(20), spedito);
-        carica(INVIO.plusSeconds(20), preparato);
+        escludi(opt);
+        assertThat(prepara(INVIO.plusSeconds(10), avviso(opt, campagna))).as("email successiva dell'escluso")
+                .isEmpty();
+        assertThat(prepara(INVIO.plusSeconds(10), avviso(destinatario(), campagna))).hasValue(codice);
+        carica(INVIO.plusSeconds(20), codice);
 
-        assertThat(conteggi(COMUNICAZIONI_DI_MARZO)).isEqualTo(new ConteggiAperture(COMUNICAZIONI_DI_MARZO, 1, 0,
-                false));
-        assertThat(invii(opt)).isZero();
-        assertThat(log).contains("Misurazione delle aperture revocata").doesNotContain(spedito, preparato,
-                RegoleAperture.impronta(spedito), RegoleAperture.impronta(preparato));
+        assertThat(totali(COMUNICAZIONI_DI_MARZO)).isEqualTo(new ConteggiAperture(COMUNICAZIONI_DI_MARZO, 1, 1,
+                true));
+        assertThat(log).contains("Misurazione delle aperture esclusa").doesNotContain(codice);
     }
 
     @Test
-    @DisplayName("Lo spegnimento del Banco invalida tutti i codici, anche dopo la riaccensione; i conteggi restano")
-    void spegnimentoGlobale() {
-        UUID opt = destinatario(true);
-        String codice = spedisci(INVIO, avviso(opt));
+    @DisplayName("Lo spegnimento del Banco chiude tutte le campagne, anche dopo la riaccensione; i totali restano")
+    void spegnimentoGlobale(CapturedOutput log) {
+        UUID opt = destinatario();
+        AvvisoPrenotato avviso = avviso(opt);
+        String codice = spedisci(INVIO, avviso);
 
         interruttore(false);
         interruttore(true);
         carica(INVIO.plusSeconds(20), codice);
 
-        assertThat(conteggi(COMUNICAZIONI_DI_MARZO)).isEqualTo(new ConteggiAperture(COMUNICAZIONI_DI_MARZO, 1, 0,
-                false));
-        assertThat(invii(opt)).isZero();
+        assertThat(totali(COMUNICAZIONI_DI_MARZO)).isEqualTo(new ConteggiAperture(COMUNICAZIONI_DI_MARZO, 1, 0,
+                true));
+        assertThat(campagna(avviso.campagnaId())).containsEntry("codice", null);
+        String nuovo = spedisci(INVIO.plusSeconds(30), avviso(opt));
+        carica(INVIO.plusSeconds(40), nuovo);
+        assertThat(totali(COMUNICAZIONI_DI_MARZO)).as("una campagna nuova dopo la riaccensione")
+                .isEqualTo(new ConteggiAperture(COMUNICAZIONI_DI_MARZO, 2, 1, true));
+        assertThat(log).contains("Misurazione delle aperture spenta").doesNotContain(codice);
     }
 
     @Test
-    @DisplayName("Caricamenti concorrenti dello stesso invio contano una volta; il codice di un altro tentativo no")
+    @DisplayName("Caricamenti concorrenti dello stesso codice contano tutti")
     void caricamentiConcorrenti() throws Exception {
-        UUID opt = destinatario(true);
-        AvvisoPrenotato avviso = avviso(opt);
-        String primo = prepara(INVIO, avviso).orElseThrow();
-        String secondo = prepara(INVIO, avviso).orElseThrow();
-        riuscito(INVIO, avviso, secondo);
+        String codice = spedisci(INVIO, avviso(destinatario()));
         CountDownLatch via = new CountDownLatch(1);
         List<CompletableFuture<Void>> caricamenti = new ArrayList<>();
         for (int i = 0; i < 8; i++) {
-            String codice = i % 2 == 0 ? primo : secondo;
             caricamenti.add(CompletableFuture.runAsync(() -> {
                 aspetta(via);
                 carica(INVIO.plusSeconds(5), codice);
@@ -597,43 +586,87 @@ class ApertureEmailPostgresTest {
         via.countDown();
         CompletableFuture.allOf(caricamenti.toArray(CompletableFuture[]::new)).get(30, TimeUnit.SECONDS);
 
-        assertThat(conteggi(COMUNICAZIONI_DI_MARZO)).isEqualTo(new ConteggiAperture(COMUNICAZIONI_DI_MARZO, 1, 1,
-                false));
+        assertThat(totali(COMUNICAZIONI_DI_MARZO)).isEqualTo(new ConteggiAperture(COMUNICAZIONI_DI_MARZO, 1, 8,
+                true));
     }
 
     @Test
-    @DisplayName("La pulizia elimina invii e codici a 168 ore, le chiavi a fine mese e i conteggi dopo 12 mesi")
-    void pulizia() {
-        UUID opt = destinatario(true);
-        spedisci(INVIO, avviso(opt));
-        prepara(INVIO, avviso(opt)).orElseThrow();
-        Instant fine = INVIO.plus(RegoleAperture.FINESTRA);
-        Instant aprile = RegoleAperture.inizio(LocalDate.of(2031, 4, 1));
-        Instant oltreLaConservazione = RegoleAperture.inizio(LocalDate.of(2032, 4, 1));
+    @DisplayName("Due consegne che creano insieme la stessa campagna usano lo stesso codice")
+    void creazioneConcorrenteDellaCampagna() throws Exception {
+        UUID campagna = UUID.randomUUID();
+        AvvisoPrenotato primo = avviso(destinatario(), campagna);
+        AvvisoPrenotato secondo = avviso(destinatario(), campagna);
+        CountDownLatch creata = new CountDownLatch(1);
+        CountDownLatch rilascia = new CountDownLatch(1);
+        AtomicInteger processoPrima = new AtomicInteger();
+        CompletableFuture<Optional<String>> prima = CompletableFuture.supplyAsync(() -> inTransazione(() -> {
+            Optional<String> codice = alle(INVIO).prepara(primo);
+            processoPrima.set(processo());
+            creata.countDown();
+            aspetta(rilascia);
+            return codice;
+        }));
+        aspetta(creata);
+        CompletableFuture<Optional<String>> seconda = CompletableFuture.supplyAsync(() -> prepara(INVIO, secondo));
+        try {
+            attendiInCoda(processoPrima.get(), "seconda creazione della campagna dietro alla prima");
+        } finally {
+            rilascia.countDown();
+        }
 
-        pulisciAlle(fine.minusNanos(1000));
-        assertThat(invii(opt)).as("prima delle 168 ore").isEqualTo(2);
-        pulisciAlle(fine);
-        assertThat(invii(opt)).as("a 168 ore, anche l'invio mai riuscito").isZero();
-        assertThat(jdbc.queryForObject("select count(*) from comunicazioni_aperture_token", Integer.class)).isZero();
-
-        pulisciAlle(aprile.minusNanos(1000));
-        assertThat(chiavi(GenereComunicazione.COMUNICAZIONE)).as("mese ancora aperto").isOne();
-        pulisciAlle(aprile);
-        assertThat(chiavi(GenereComunicazione.COMUNICAZIONE)).as("mese chiuso").isZero();
-
-        pulisciAlle(oltreLaConservazione.minusNanos(1000));
-        assertThat(conteggi(COMUNICAZIONI_DI_MARZO)).as("ancora nei 12 mesi").isNotNull();
-        pulisciAlle(oltreLaConservazione);
-        assertThat(archivio.conteggi()).isEmpty();
+        String codice = prima.get(30, TimeUnit.SECONDS).orElseThrow();
+        assertThat(seconda.get(30, TimeUnit.SECONDS)).hasValue(codice);
+        assertThat(jdbc.queryForObject("select count(*) from comunicazioni_aperture_campagne", Integer.class))
+                .isOne();
     }
 
-    private UUID destinatario(boolean consenso) {
-        UUID opt = dati.opt("OPT misurata", "napoli");
-        if (consenso) {
-            scelte.scegliMisurazione(new IdentitaAutenticata(opt, RuoloUtente.OPT), true, INFORMATIVA);
-        }
+    @Test
+    @DisplayName("La pulizia chiude il codice a 168 ore, elimina le campagne senza invii e i totali dopo 12 mesi")
+    void pulizia() {
+        UUID opt = destinatario();
+        AvvisoPrenotato contato = avviso(opt);
+        String codice = spedisci(INVIO, contato);
+        AvvisoPrenotato maiPassato = avviso(opt);
+        prepara(INVIO, maiPassato).orElseThrow();
+        AvvisoPrenotato nonRiuscito = avviso(opt);
+        assertThat(passa(INVIO, nonRiuscito, prepara(INVIO, nonRiuscito).orElseThrow())).isTrue();
+        Instant fine = INVIO.plus(RegoleAperture.FINESTRA);
+        Instant oltreLaConservazione = LocalDate.of(2032, 4, 1).atStartOfDay(ZoneId.of("Europe/Rome")).toInstant();
+
+        pulisciAlle(fine.minusNanos(1000));
+        assertThat(campagne()).as("prima delle 168 ore").isEqualTo(3);
+        assertThat(campagna(contato.campagnaId()).get("codice")).isEqualTo(codice);
+        pulisciAlle(fine);
+        assertThat(campagne()).as("a 168 ore restano solo le campagne con invii").isOne();
+        assertThat(campagna(contato.campagnaId())).containsEntry("codice", null).containsEntry("invii", 1);
+        carica(fine.minusNanos(1000), codice);
+        assertThat(totali(COMUNICAZIONI_DI_MARZO).aperture()).as("codice chiuso").isZero();
+
+        pulisciAlle(oltreLaConservazione.minusNanos(1000));
+        assertThat(totali(COMUNICAZIONI_DI_MARZO)).as("ancora nei 12 mesi").isNotNull();
+        pulisciAlle(oltreLaConservazione);
+        assertThat(archivio.conteggi(1)).isEmpty();
+    }
+
+    private UUID destinatario() {
+        return dati.opt("OPT misurata", "napoli");
+    }
+
+    private UUID escluso() {
+        UUID opt = destinatario();
+        escludi(opt);
         return opt;
+    }
+
+    private void escludi(UUID opt) {
+        scelte.scegliMisurazione(new IdentitaAutenticata(opt, RuoloUtente.OPT), false, INFORMATIVA);
+    }
+
+    private void sceltaSulTestoVecchio(UUID account, boolean accettato) {
+        jdbc.update("""
+                insert into utenze_consensi (account_id, tipo, accettato, versione, scelto_il)
+                values (?, 'MISURAZIONE_APERTURE', ?, 'prova-2020-01-01', now())
+                """, account, accettato);
     }
 
     private void interruttore(boolean attiva) {
@@ -641,12 +674,21 @@ class ApertureEmailPostgresTest {
     }
 
     private static AvvisoPrenotato avviso(UUID destinatario) {
-        return avviso(destinatario, GenereComunicazione.COMUNICAZIONE, MotivoAvvisoEmail.INVIO);
+        return avviso(destinatario, UUID.randomUUID());
+    }
+
+    private static AvvisoPrenotato avviso(UUID destinatario, UUID campagna) {
+        return avviso(destinatario, GenereComunicazione.COMUNICAZIONE, MotivoAvvisoEmail.INVIO, campagna);
     }
 
     private static AvvisoPrenotato avviso(UUID destinatario, GenereComunicazione genere, MotivoAvvisoEmail motivo) {
+        return avviso(destinatario, genere, motivo, UUID.randomUUID());
+    }
+
+    private static AvvisoPrenotato avviso(UUID destinatario, GenereComunicazione genere, MotivoAvvisoEmail motivo,
+            UUID campagna) {
         return new AvvisoPrenotato(UUID.randomUUID(), UUID.randomUUID(), destinatario, 1, genere, INVIO, motivo,
-                UUID.randomUUID());
+                UUID.randomUUID(), campagna);
     }
 
     private ServizioApertureEmail alle(Instant istante) {
@@ -661,22 +703,20 @@ class ApertureEmailPostgresTest {
         return inTransazione(() -> alle(istante).prepara(avviso));
     }
 
-    /**
-     * Come la consegna: segna il passaggio al server di posta, da cui parte la finestra, e registra l'esito un minuto
-     * dopo.
-     */
-    private void riuscito(Instant inviatoIl, AvvisoPrenotato avviso, String codice) {
-        passa(inviatoIl, avviso, codice);
-        new TransactionTemplate(transazioni).executeWithoutResult(
-                stato -> alle(inviatoIl.plusSeconds(60)).riuscito(avviso, codice, inviatoIl));
-    }
-
     private boolean passa(Instant istante, AvvisoPrenotato avviso, String codice) {
         return inTransazione(() -> alle(istante).preparaPassaggio(avviso, codice)).istante().isPresent();
     }
 
-    private boolean confermaPassaggio(AvvisoPrenotato avviso, String codice) {
-        return passa(INVIO, avviso, codice);
+    private void riuscito(AvvisoPrenotato avviso) {
+        new TransactionTemplate(transazioni).executeWithoutResult(stato -> alle(INVIO).riuscito(avviso));
+    }
+
+    /** Come la consegna: prepara il codice, segna il passaggio al server di posta e conta l'invio riuscito. */
+    private String spedisci(Instant istante, AvvisoPrenotato avviso) {
+        String codice = prepara(istante, avviso).orElseThrow();
+        assertThat(passa(istante, avviso, codice)).isTrue();
+        riuscito(avviso);
+        return codice;
     }
 
     /** Il servizio come lo usa la consegna, fuori da una transazione: ogni chiamata ha la sua. */
@@ -693,17 +733,10 @@ class ApertureEmailPostgresTest {
             }
 
             @Override
-            public void riuscito(AvvisoPrenotato avviso, String codice, Instant inviatoIl) {
-                new TransactionTemplate(transazioni).executeWithoutResult(
-                        stato -> super.riuscito(avviso, codice, inviatoIl));
+            public void riuscito(AvvisoPrenotato avviso) {
+                new TransactionTemplate(transazioni).executeWithoutResult(stato -> super.riuscito(avviso));
             }
         };
-    }
-
-    private String spedisci(Instant istante, AvvisoPrenotato avviso) {
-        String codice = prepara(istante, avviso).orElseThrow();
-        riuscito(istante, avviso, codice);
-        return codice;
     }
 
     /** Comunicazione del Banco con gli avvisi in coda per le OPT, come la accoda il Banco. */
@@ -731,18 +764,18 @@ class ApertureEmailPostgresTest {
     }
 
     /**
-     * Accoda una comunicazione per i destinatari e ne consegna il lotto con la posta simulata: chi non ha consenso
-     * parte per primo, con gli avvisi senza immagine.
+     * Accoda una comunicazione per i destinatari e ne consegna il lotto con la posta simulata: chi si è escluso parte
+     * per primo, con gli avvisi senza immagine.
      */
-    private void consegnaLotto(PostaAvvisi posta, UUID senzaConsenso, UUID... misurati) {
-        consegnaLotto(posta, Clock.fixed(INVIO, ZoneOffset.UTC), recapiti, senzaConsenso, misurati);
+    private void consegnaLotto(PostaAvvisi posta, UUID escluso, UUID... misurati) {
+        consegnaLotto(posta, Clock.fixed(INVIO, ZoneOffset.UTC), recapiti, escluso, misurati);
     }
 
     /** Come sopra, con l'orologio e la rubrica degli account dati, per la consegna e per la misurazione. */
-    private void consegnaLotto(PostaAvvisi posta, Clock orologio, RecapitiAccountApi rubrica, UUID senzaConsenso,
+    private void consegnaLotto(PostaAvvisi posta, Clock orologio, RecapitiAccountApi rubrica, UUID escluso,
             UUID... misurati) {
         UUID[] tutti = new UUID[misurati.length + 1];
-        tutti[0] = senzaConsenso;
+        tutti[0] = escluso;
         System.arraycopy(misurati, 0, tutti, 1, misurati.length);
         comunicazioneInCoda(tutti);
         Instant ora = orologio.instant();
@@ -750,6 +783,8 @@ class ApertureEmailPostgresTest {
                 ora.plus(TentativiAvvisoEmail.DURATA_PRENOTAZIONE), TentativiAvvisoEmail.MASSIMO_TENTATIVI,
                 tutti.length));
         assertThat(lotto).hasSize(tutti.length);
+        assertThat(lotto).extracting(AvvisoPrenotato::campagnaId).as("una campagna per la comunicazione")
+                .containsOnly(lotto.getFirst().campagnaId());
         ConsegnaAvvisiEmail consegna = new ConsegnaAvvisiEmail(coda, rubrica, posta,
                 transazionale(orologio, rubrica), segnalazioni, orologio);
         try {
@@ -782,27 +817,28 @@ class ApertureEmailPostgresTest {
         return riepilogo.gruppi().stream().filter(g -> g.genere() == genere).findFirst().orElseThrow();
     }
 
-    private ConteggiAperture conteggi(GruppoAperture gruppo) {
-        return archivio.conteggi().stream().filter(c -> c.gruppo().equals(gruppo)).findFirst().orElse(null);
+    /** Totali grezzi del gruppo, senza soglia: ogni campagna con almeno un invio. */
+    private ConteggiAperture totali(GruppoAperture gruppo) {
+        return archivio.conteggi(1).stream().filter(c -> c.gruppo().equals(gruppo)).findFirst().orElse(null);
     }
 
-    private int invii(UUID destinatario) {
-        return jdbc.queryForObject("select count(*) from comunicazioni_aperture_invii where destinatario_id = ?",
-                Integer.class, destinatario);
+    private Map<String, Object> campagna(UUID campagna) {
+        return jdbc.queryForMap("""
+                select genere, codice, mese, invii, aperture from comunicazioni_aperture_campagne where campagna_id = ?
+                """, campagna);
     }
 
-    private int chiavi(GenereComunicazione genere) {
-        return jdbc.queryForObject("select count(*) from comunicazioni_aperture_destinatari where genere = ?",
-                Integer.class, genere.name());
+    private int campagne() {
+        return jdbc.queryForObject("select count(*) from comunicazioni_aperture_campagne", Integer.class);
     }
 
     /**
-     * Revoca il consenso, se richiesto, e cambia l'indirizzo dell'account nella transazione in corso: le due modifiche
-     * bloccano l'account fino al commit.
+     * Esclude l'account, se richiesto, e cambia il suo indirizzo nella transazione in corso: le due modifiche bloccano
+     * l'account fino al commit.
      */
-    private void cambiaAccount(UUID account, boolean revoca) {
-        if (revoca) {
-            scelte.scegliMisurazione(new IdentitaAutenticata(account, RuoloUtente.OPT), false, INFORMATIVA);
+    private void cambiaAccount(UUID account, boolean esclusione) {
+        if (esclusione) {
+            escludi(account);
         }
         cambioEmail.cambia(banco, RuoloUtente.OPT, account, NUOVO_RECAPITO);
     }

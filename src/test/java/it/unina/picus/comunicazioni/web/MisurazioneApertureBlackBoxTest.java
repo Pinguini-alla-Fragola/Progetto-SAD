@@ -16,6 +16,7 @@ import java.util.UUID;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import org.assertj.core.api.InstanceOfAssertFactories;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -47,9 +48,10 @@ import it.unina.picus.utenze.api.UtenzeApi.TipoErogatore;
 
 /*
 Misurazione delle aperture via HTTP (#262, #322, #323), nello stesso contesto della suite degli avvisi email (#261):
-posta di prova al posto del server SMTP e orologio di prova. L'immagine finisce solo nella parte HTML degli avvisi di
-chi ha acconsentito, con l'interruttore del Banco acceso; si carica senza sessione e risponde sempre con la stessa
-immagine. Impostazione e riepilogo sono del solo Banco, e il riepilogo non dà numeri per i gruppi sotto soglia.
+posta di prova al posto del server SMTP e orologio di prova. L'interruttore del Banco nasce acceso e l'immagine, uguale
+per tutti i destinatari dello stesso invio, finisce solo nella parte HTML degli avvisi di chi non si è escluso dal
+profilo; si carica senza sessione, risponde sempre con la stessa immagine e conta ogni caricamento. Impostazione e
+riepilogo sono del solo Banco; il riepilogo dà subito i totali, ma solo degli invii con almeno 10 email.
 */
 @Tag("issue-322")
 @Tag("issue-323")
@@ -92,41 +94,40 @@ class MisurazioneApertureBlackBoxTest extends BlackBoxPostgresTest {
         meseCorrente = RegoleAperture.meseDi(orologio.instant());
     }
 
-    /** L'interruttore torna spento e i gruppi inseriti dal test escono: le altre classi partono come dalle migrazioni. */
+    /** L'interruttore torna acceso e le campagne inserite dal test escono: le altre classi partono dalle migrazioni. */
     @AfterEach
     void ripristina() {
-        jdbc.update("update comunicazioni_impostazioni_misurazione set attiva = false");
-        jdbc.update("delete from comunicazioni_aperture_mensili where mese < ?", Date.valueOf(meseCorrente));
+        jdbc.update("update comunicazioni_impostazioni_misurazione set attiva = true");
+        jdbc.update("delete from comunicazioni_aperture_campagne where mese < ?", Date.valueOf(meseCorrente));
         posta.ripristinaTutti();
     }
 
     @Test
-    @DisplayName("L'immagine è solo nell'HTML di chi ha acconsentito; caricata senza sessione conta un'apertura")
-    void emailMisurataSoloConConsenso() throws Exception {
+    @DisplayName("Senza scelte l'email è misurata, con la stessa immagine per tutti; chi si è escluso non la riceve")
+    void emailMisurataDiDefault() throws Exception {
         Account banco = scenario.banco();
-        Account consenziente = scenario.optRichiedente();
-        Account senzaConsenso = scenario.optRichiedente();
+        Account opt = scenario.optRichiedente();
+        Account escluso = scenario.optRichiedente();
         Account operatore = scenario.operatore(TipoErogatore.INTERNO_BANCO);
-        accendi(banco);
-        acconsenti(consenziente);
-        acconsenti(operatore);
-        int[] prima = conteggiDelMese();
+        escludi(escluso);
 
-        UUID id = invia(banco, List.of(consenziente, senzaConsenso, operatore));
+        UUID id = invia(banco, List.of(opt, escluso, operatore));
         attendiInviati(banco, id, 3);
 
-        Email misurata = unica(consenziente);
-        String html = misurata.testi().stream().filter(testo -> testo.contains("<html")).findFirst().orElseThrow();
+        Email misurata = unica(opt);
+        String html = html(misurata);
         Matcher immagine = IMMAGINE.matcher(html);
         assertThat(immagine.find()).as("immagine nella parte HTML").isTrue();
         String codice = immagine.group(1);
-        assertThat(immagine.group()).doesNotContain(consenziente.email(), consenziente.id().toString());
-        assertThat(html).contains("/account/preferenze-email");
+        assertThat(immagine.group()).doesNotContain(opt.email(), opt.id().toString());
+        assertThat(html).contains("/account/preferenze-email", "uguale per tutti i destinatari");
         assertThat(misurata.testi()).filteredOn(testo -> !testo.contains("<html")).isNotEmpty()
                 .allSatisfy(testo -> assertThat(testo).doesNotContain("/email/aperture/", "preferenze-email"));
-        assertThat(String.join("\n", unica(senzaConsenso).testi())).doesNotContain("/email/aperture/",
+        assertThat(String.join("\n", unica(escluso).testi())).doesNotContain("/email/aperture/",
                 "preferenze-email");
-        assertThat(String.join("\n", unica(operatore).testi())).contains("/email/aperture/");
+        Matcher altra = IMMAGINE.matcher(html(unica(operatore)));
+        assertThat(altra.find()).isTrue();
+        assertThat(altra.group(1)).as("stessa immagine per l'operatore").isEqualTo(codice);
 
         for (int i = 0; i < 3; i++) {
             MockHttpServletResponse pixel = http.esegui(get("/email/aperture/{codice}", codice));
@@ -135,19 +136,31 @@ class MisurazioneApertureBlackBoxTest extends BlackBoxPostgresTest {
             assertThat(pixel.getHeader("Cache-Control")).isEqualTo("no-store");
             assertThat(new String(pixel.getContentAsByteArray(), StandardCharsets.ISO_8859_1)).startsWith("GIF89a");
         }
-        int[] dopo = conteggiDelMese();
-        assertThat(dopo[0] - prima[0]).as("invii con immagine").isEqualTo(2);
-        assertThat(dopo[1] - prima[1]).as("tre caricamenti valgono uno").isEqualTo(1);
+        assertThat(conteggi(codice)).as("invii con immagine e caricamenti, anche ripetuti").containsExactly(2, 3);
 
         Map<String, Object> gruppo = gruppo(json(api(banco, get(RIEPILOGO)), 200), meseCorrente, "COMUNICAZIONE");
-        assertThat(gruppo).containsEntry("stato", "IN_CORSO").containsKey("definitivoDal")
-                .doesNotContainKeys("invii", "aperture");
+        assertThat(gruppo).containsEntry("stato", "DATI_INSUFFICIENTI").doesNotContainKeys("invii", "aperture",
+                "definitivoDal");
+    }
+
+    @Test
+    @DisplayName("Con l'interruttore spento le email partono senza immagine")
+    void interruttoreSpento() throws Exception {
+        Account banco = scenario.banco();
+        Account opt = scenario.optRichiedente();
+        int versione = (Integer) json(api(banco, get(IMPOSTAZIONE)), 200).get("versioneRecord");
+        json(modifica(banco, "{\"attiva\":false,\"versioneRecord\":" + versione + "}"), 200);
+
+        UUID id = invia(banco, List.of(opt));
+        attendiInviati(banco, id, 1);
+
+        assertThat(String.join("\n", unica(opt).testi())).doesNotContain("/email/aperture/", "preferenze-email");
     }
 
     @Test
     @DisplayName("Un codice inventato o scaduto riceve la stessa immagine e non cambia nulla")
     void codiceSconosciuto() throws Exception {
-        int[] prima = conteggiDelMese();
+        List<Map<String, Object>> prima = campagne();
 
         for (String codice : List.of(RegoleAperture.nuovoCodice(), "abc", "A".repeat(44), "codice.con.punti")) {
             MockHttpServletResponse pixel = http.esegui(get("/email/aperture/{codice}", codice));
@@ -155,28 +168,27 @@ class MisurazioneApertureBlackBoxTest extends BlackBoxPostgresTest {
             assertThat(pixel.getContentType()).isEqualTo(MediaType.IMAGE_GIF_VALUE);
         }
 
-        assertThat(conteggiDelMese()).isEqualTo(prima);
+        assertThat(campagne()).isEqualTo(prima);
     }
 
     @Test
-    @DisplayName("Il riepilogo dà invii e aperture solo ai gruppi definitivi con almeno 10 account, mai i totali")
+    @DisplayName("Il riepilogo somma subito gli invii con almeno 10 email e non dà numeri agli altri gruppi")
     void riepilogoSenzaNumeriSottoSoglia() throws Exception {
         Account banco = scenario.banco();
         LocalDate sufficiente = meseCorrente.minusMonths(3);
         LocalDate insufficiente = meseCorrente.minusMonths(2);
-        jdbc.update("""
-                insert into comunicazioni_aperture_mensili (mese, genere, invii, aperture, destinatari_sufficienti)
-                values (?, 'PROMEMORIA', 14, 6, true), (?, 'PROMEMORIA', 12, 5, false)
-                """, Date.valueOf(sufficiente), Date.valueOf(insufficiente));
+        campagna(sufficiente, 14, 6);
+        campagna(sufficiente, 5, 4);
+        campagna(insufficiente, 9, 5);
 
         Map<String, Object> riepilogo = json(api(banco, get(RIEPILOGO)), 200);
 
         assertThat(riepilogo.keySet()).containsExactlyInAnyOrder("misurazioneAttiva", "gruppi");
-        assertThat(gruppo(riepilogo, sufficiente, "PROMEMORIA")).containsEntry("stato", "DEFINITIVO")
-                .containsEntry("invii", 14).containsEntry("aperture", 6);
+        assertThat(gruppo(riepilogo, sufficiente, "PROMEMORIA")).containsEntry("stato", "DISPONIBILE")
+                .containsEntry("invii", 14).containsEntry("aperture", 6).doesNotContainKey("definitivoDal");
         assertThat(gruppo(riepilogo, insufficiente, "PROMEMORIA")).containsEntry("stato", "DATI_INSUFFICIENTI")
                 .doesNotContainKeys("invii", "aperture");
-        assertThat(JsonPath.<List<Object>>read(riepilogo, "$.gruppi[*].invii")).doesNotContain(12);
+        assertThat(JsonPath.<List<Object>>read(riepilogo, "$.gruppi[*].invii")).doesNotContain(19, 9);
     }
 
     @Test
@@ -188,43 +200,38 @@ class MisurazioneApertureBlackBoxTest extends BlackBoxPostgresTest {
         for (Account account : List.of(opt, operatore)) {
             assertThat(api(account, get(IMPOSTAZIONE)).getStatus()).isEqualTo(403);
             assertThat(api(account, put(IMPOSTAZIONE).contentType(MediaType.APPLICATION_JSON)
-                    .content("{\"attiva\":true,\"versioneRecord\":0}")).getStatus()).isEqualTo(403);
+                    .content("{\"attiva\":false,\"versioneRecord\":0}")).getStatus()).isEqualTo(403);
             assertThat(api(account, get(RIEPILOGO)).getStatus()).isEqualTo(403);
         }
         assertThat(http.esegui(get(IMPOSTAZIONE).accept(MediaType.APPLICATION_JSON)).getStatus()).isEqualTo(401);
         assertThat(http.esegui(get(RIEPILOGO).accept(MediaType.APPLICATION_JSON)).getStatus()).isEqualTo(401);
         assertThat(jdbc.queryForObject("select attiva from comunicazioni_impostazioni_misurazione", Boolean.class))
-                .isFalse();
+                .isTrue();
     }
 
     @Test
-    @DisplayName("L'interruttore nasce spento, si cambia con la versione letta e rifiuta corpi non validi")
+    @DisplayName("L'interruttore nasce acceso, si cambia con la versione letta e rifiuta corpi non validi")
     void interruttore() throws Exception {
         Account banco = scenario.banco();
         Map<String, Object> letta = json(api(banco, get(IMPOSTAZIONE)), 200);
-        assertThat(letta).containsEntry("attiva", false).containsEntry("testiDiProva", true);
+        assertThat(letta).containsEntry("attiva", true).containsEntry("testiDiProva", true);
         int versione = (Integer) letta.get("versioneRecord");
 
-        assertThat(modifica(banco, "{\"attiva\":\"si\",\"versioneRecord\":" + versione + "}").getStatus())
+        assertThat(modifica(banco, "{\"attiva\":\"no\",\"versioneRecord\":" + versione + "}").getStatus())
                 .isEqualTo(400);
-        assertThat(modifica(banco, "{\"attiva\":true}").getStatus()).isEqualTo(400);
-        assertThat(modifica(banco, "{\"attiva\":true,\"versioneRecord\":-1}").getStatus()).isEqualTo(400);
-        assertThat(modifica(banco, "{\"attiva\":true,\"versioneRecord\":" + (versione + 1) + "}").getStatus())
+        assertThat(modifica(banco, "{\"attiva\":false}").getStatus()).isEqualTo(400);
+        assertThat(modifica(banco, "{\"attiva\":false,\"versioneRecord\":-1}").getStatus()).isEqualTo(400);
+        assertThat(modifica(banco, "{\"attiva\":false,\"versioneRecord\":" + (versione + 1) + "}").getStatus())
                 .as("versione superata").isEqualTo(409);
 
-        Map<String, Object> accesa = json(modifica(banco, "{\"attiva\":true,\"versioneRecord\":" + versione + "}"),
+        Map<String, Object> spenta = json(modifica(banco, "{\"attiva\":false,\"versioneRecord\":" + versione + "}"),
                 200);
-        assertThat(accesa).containsEntry("attiva", true).containsEntry("versioneRecord", versione + 1)
+        assertThat(spenta).containsEntry("attiva", false).containsEntry("versioneRecord", versione + 1)
                 .containsKey("aggiornataIl");
-        assertThat(json(api(banco, get(RIEPILOGO)), 200)).containsEntry("misurazioneAttiva", true);
+        assertThat(json(api(banco, get(RIEPILOGO)), 200)).containsEntry("misurazioneAttiva", false);
     }
 
     // ================================================================== supporto
-
-    private void accendi(Account banco) throws Exception {
-        int versione = (Integer) json(api(banco, get(IMPOSTAZIONE)), 200).get("versioneRecord");
-        json(modifica(banco, "{\"attiva\":true,\"versioneRecord\":" + versione + "}"), 200);
-    }
 
     private MockHttpServletResponse modifica(Account banco, String corpo) throws Exception {
         return api(banco, put(IMPOSTAZIONE).contentType(MediaType.APPLICATION_JSON).content(corpo));
@@ -260,11 +267,27 @@ class MisurazioneApertureBlackBoxTest extends BlackBoxPostgresTest {
         return ricevute.getFirst();
     }
 
-    private int[] conteggiDelMese() {
-        return jdbc.query("""
-                select invii, aperture from comunicazioni_aperture_mensili where mese = ? and genere = 'COMUNICAZIONE'
-                """, riga -> riga.next() ? new int[] {riga.getInt(1), riga.getInt(2)} : new int[] {0, 0},
-                Date.valueOf(meseCorrente));
+    private static String html(Email email) {
+        return email.testi().stream().filter(testo -> testo.contains("<html")).findFirst().orElseThrow();
+    }
+
+    /** {@return invii e aperture della campagna che usa il codice} */
+    private List<Integer> conteggi(String codice) {
+        return jdbc.queryForObject("select invii, aperture from comunicazioni_aperture_campagne where codice = ?",
+                (riga, n) -> List.of(riga.getInt(1), riga.getInt(2)), codice);
+    }
+
+    private List<Map<String, Object>> campagne() {
+        return jdbc.queryForList("select * from comunicazioni_aperture_campagne order by campagna_id");
+    }
+
+    /** Campagna di promemoria già chiusa del mese indicato, con i soli totali. */
+    private void campagna(LocalDate mese, int invii, int aperture) {
+        jdbc.update("""
+                insert into comunicazioni_aperture_campagne
+                    (campagna_id, genere, codice, creata_il, mese, primo_passaggio_il, scade_il, invii, aperture)
+                values (?, 'PROMEMORIA', null, now(), ?, now(), now(), ?, ?)
+                """, UUID.randomUUID(), Date.valueOf(mese), invii, aperture);
     }
 
     @SuppressWarnings("unchecked")
@@ -281,12 +304,14 @@ class MisurazioneApertureBlackBoxTest extends BlackBoxPostgresTest {
         return JsonPath.read(corpo, "$");
     }
 
-    /** Consenso dal profilo sull'informativa che la lettura delle scelte indica come in vigore. */
-    private void acconsenti(Account account) throws Exception {
+    /** Esclusione dal profilo: vale su qualunque versione dell'informativa. */
+    private void escludi(Account account) throws Exception {
         Map<String, Object> consensi = json(api(account, get(CONSENSI)), 200);
+        assertThat(consensi).extractingByKey("misurazione").asInstanceOf(InstanceOfAssertFactories.MAP)
+                .containsEntry("attiva", true);
         String versione = JsonPath.read(consensi, "$.misurazione.versioneInVigore");
         assertThat(api(account, put(CONSENSO).contentType(MediaType.APPLICATION_JSON)
-                .content("{\"consenso\":true,\"versione\":\"" + versione + "\"}")).getStatus()).isEqualTo(200);
+                .content("{\"consenso\":false,\"versione\":\"" + versione + "\"}")).getStatus()).isEqualTo(200);
     }
 
     /** Richiesta API con la sessione dell'account e, per i comandi, il suo token CSRF. */
