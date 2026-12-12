@@ -342,6 +342,31 @@ class PaginaComunicazioneIntegrazioneTest {
     }
 
     @Test
+    @DisplayName("Un collegamento senza host o con una porta non valida resta testo nel dettaglio e l'anteprima lo"
+            + " segnala; quello con host, porta, percorso e query resta un collegamento")
+    void collegamentiConHostOPortaNonValidi() throws Exception {
+        String testo = "[Turno](https://:443), [Porta](https://picus.test:abc/ritiro) e"
+                + " [Modulo](https://picus.test:8443/moduli/ritiro?giorno=sabato)";
+        String valido = "<a (?=[^>]*href=\"https://picus\\.test:8443/moduli/ritiro\\?giorno=sabato\")"
+                + "(?=[^>]*target=\"_blank\")(?=[^>]*rel=\"noopener noreferrer\")[^>]*>Modulo</a>";
+
+        String anteprima = come(banco).post("/api/comunicazioni/anteprima", "{\"contenuto\": \"" + testo + "\"}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.collegamentiNonValidi.length()").value(2))
+                .andExpect(jsonPath("$.collegamentiNonValidi[0]").value("Turno"))
+                .andExpect(jsonPath("$.collegamentiNonValidi[1]").value("Porta"))
+                .andReturn().getResponse().getContentAsString();
+        assertThat(JsonPath.<String>read(anteprima, "$.html")).startsWith("<p>Turno, Porta e <a ")
+                .containsPattern(valido);
+
+        UUID id = invia("COMUNICAZIONE", "Turni di dicembre", testo, optA);
+        for (UUID lettore : List.of(banco, optA)) {
+            assertThat(pagina(lettore, id)).contains("Turno, Porta e <a ").containsPattern(valido)
+                    .doesNotContain("https://:443", "picus.test:abc");
+        }
+    }
+
+    @Test
     @DisplayName("Una comunicazione inviata prima della barra resta testo semplice: numeri e definizioni come scritti,"
             + " nella pagina e nell'anteprima degli elenchi; la stessa inviata dalla barra è Markdown")
     void testoStoricoESuccessivo() throws Exception {

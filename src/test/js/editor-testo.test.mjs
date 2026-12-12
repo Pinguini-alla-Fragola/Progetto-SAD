@@ -675,7 +675,8 @@ test('i collegamenti senza un indirizzo valido si segnalano sopra l’anteprima 
     const [avviso, testo] = anteprima.children;
     assert.equal(avviso.className, 'picus-esito editor-avviso');
     assert.equal(avviso.textContent, 'Il collegamento «il sito» non ha un indirizzo valido e si leggerà come testo: '
-        + 'scrivi tra le parentesi tonde un indirizzo che inizia con https://, http:// o mailto:.');
+        + 'scrivi tra le parentesi tonde un indirizzo completo che inizia con https://, http:// o mailto:, '
+        + 'per esempio https://www.esempio.it/pagina.');
     assert.equal(testo.html, '<p>Vedi il sito</p>\n');
     assert.equal(stato.textContent, `Anteprima pronta. ${avviso.textContent}`);
 });
@@ -684,8 +685,8 @@ test('l’avviso sui collegamenti li nomina tutti, al singolare o al plurale', (
     assert.equal(avvisoCollegamenti([]), null);
     assert.equal(avvisoCollegamenti(), null);
     assert.equal(avvisoCollegamenti(['orari', 'modulo.pdf']), 'I collegamenti «orari», «modulo.pdf» non hanno un '
-        + 'indirizzo valido e si leggeranno come testo: scrivi tra le parentesi tonde un indirizzo che inizia con '
-        + 'https://, http:// o mailto:.');
+        + 'indirizzo valido e si leggeranno come testo: scrivi tra le parentesi tonde un indirizzo completo che '
+        + 'inizia con https://, http:// o mailto:, per esempio https://www.esempio.it/pagina.');
 });
 
 test('con il testo vuoto l’anteprima lo dice senza chiamare il server', async t => {

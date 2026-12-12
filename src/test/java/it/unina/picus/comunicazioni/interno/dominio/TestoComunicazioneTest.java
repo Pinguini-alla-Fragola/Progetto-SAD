@@ -201,6 +201,22 @@ class TestoComunicazioneTest {
         }
 
         @Test
+        @DisplayName("Un indirizzo senza host o con una porta non valida resta testo e l'anteprima lo segnala;"
+                + " quello con host, porta, percorso e query resta un collegamento")
+        void hostEPortaNonValidi() {
+            String testo = "[Turno](https://:443), [Porta](https://picus.test:abc/ritiro) e"
+                    + " [Modulo](https://picus.test:8443/moduli/ritiro?giorno=sabato)";
+
+            TestoComunicazione.Resa resa = TestoComunicazione.rendi(testo);
+
+            assertThat(resa.collegamentiNonValidi()).containsExactly("Turno", "Porta");
+            assertThat(resa.html()).startsWith("<p>Turno, Porta e <a").doesNotContain("https://:443")
+                    .doesNotContain("picus.test:abc")
+                    .containsPattern(collegamentoEsterno("https://picus.test:8443/moduli/ritiro?giorno=sabato",
+                            "Modulo"));
+        }
+
+        @Test
         @DisplayName("Un'immagine diventa un collegamento all'indirizzo, con il suo testo alternativo")
         void immagine() {
             assertThat(markdown("![Locandina](https://example.org/l.png)"))
@@ -292,8 +308,16 @@ class TestoComunicazioneTest {
     @ParameterizedTest(name = "{0}: {1}")
     @CsvSource({
             "https://example.org, true", "HTTP://example.org, true", "mailto:banco@example.org, true",
-            "javascript:alert(1), false", "https:, false", "'', false", "/pagina, false"})
-    @DisplayName("Indirizzi ammessi nei collegamenti")
+            "javascript:alert(1), false", "https:, false", "'', false", "/pagina, false",
+            "https://picus.test:8443/moduli/ritiro?giorno=sabato#orari, true", "http://192.168.1.1, true",
+            "https://[::1]:8080/x, true", "https://bücher.de, true", "https://picus.test:/x, true",
+            "https://utente@picus.test, true", "https://picus.test., true", "HTTPS://Picus.Test:65535, true",
+            "https://:443, false", "https://picus.test:abc/ritiro, false", "https://, false",
+            "https:///pagina, false", "https://picus.test:0, false", "https://picus.test:65536, false",
+            "https://picus.test:000443, false", "https://-picus.test, false", "https://picus..test, false",
+            "https://300.1.1.1, false", "https://[zz::1], false", "https://[::1, false",
+            "https://picus test, false", "https://utente@:443, false", "mailto:, false"})
+    @DisplayName("Indirizzi ammessi nei collegamenti: http e https solo con un host valido e una porta da 1 a 65535")
     void indirizzoAmmesso(String indirizzo, boolean ammesso) {
         assertThat(TestoComunicazione.indirizzoAmmesso(indirizzo)).isEqualTo(ammesso);
     }
