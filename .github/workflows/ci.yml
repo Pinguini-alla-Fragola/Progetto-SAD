@@ -3,7 +3,7 @@ name: Java CI
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, ops/demo-vps]
   workflow_dispatch:
     inputs:
       coverage:
@@ -19,13 +19,16 @@ concurrency:
   cancel-in-progress: true
 
 # I test Java girano divisi in PARTI job paralleli (matrice di «test»). Per cambiarne il numero vanno
-# aggiornati insieme PARTI e la matrice. Copertura e Sonar servono su main e nelle PR verso main.
+# aggiornati insieme PARTI e la matrice. Solo main pubblica in automatico il report JaCoCo.
+# L'avvio manuale sulla demo permette la prima analisi dopo l'allineamento da main.
 env:
   PARTI: 3
   COVERAGE: ${{ github.ref == 'refs/heads/main' || (github.event_name == 'workflow_dispatch' && inputs.coverage) }}
   SONAR_ANALYSIS: >-
-    ${{ (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
-        (github.event_name == 'pull_request' && github.base_ref == 'main' &&
+    ${{ github.event_name == 'push' ||
+        (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/ops/demo-vps') ||
+        (github.event_name == 'pull_request' &&
+         (github.base_ref == 'main' || github.base_ref == 'ops/demo-vps') &&
          github.event.pull_request.head.repo.full_name == github.repository) }}
 
 jobs:
@@ -512,14 +515,19 @@ jobs:
           for classe in "${copie_di_shared[@]}"; do
             duplicati_esclusi+=",$comune/$classe.java"
           done
+          # scripts/demo esiste solo sul ramo VPS. I test Python sono accanto ai sorgenti.
+          demo=""
+          if [[ -d scripts/demo ]]; then
+            demo=",scripts/demo"
+          fi
           cat > "$PROPRIETA" <<FINE
           sonar.projectName=PICUS
           sonar.projectVersion=$versione
           sonar.sourceEncoding=UTF-8
           sonar.java.source=25
           sonar.java.jdkHome=$JAVA_HOME
-          sonar.sources=pom.xml,src/main/java,src/main/resources,servizio-stato/pom.xml,servizio-stato/src/main/java,servizio-stato/src/main/resources,rendicontazione/pom.xml,rendicontazione/src/main/java,rendicontazione/src/main/resources
-          sonar.tests=src/test/java,rendicontazione/src/test/java
+          sonar.sources=pom.xml,src/main/java,src/main/resources,servizio-stato/pom.xml,servizio-stato/src/main/java,servizio-stato/src/main/resources,rendicontazione/pom.xml,rendicontazione/src/main/java,rendicontazione/src/main/resources$demo
+          sonar.tests=src/test/java,rendicontazione/src/test/java$demo
           sonar.java.binaries=target/classes,servizio-stato/target/classes,rendicontazione/target/classes
           sonar.java.test.binaries=target/test-classes,rendicontazione/target/test-classes
           sonar.java.libraries=$librerie
@@ -530,6 +538,10 @@ jobs:
           sonar.coverage.jacoco.xmlReportPaths=target/site/jacoco/jacoco.xml,servizio-stato/target/site/jacoco/jacoco.xml,rendicontazione/target/site/jacoco/jacoco.xml
           sonar.javascript.lcov.reportPaths=target/lcov.info
           FINE
+          if [[ -n "$demo" ]]; then
+            # Sonar esclude automaticamente dai sorgenti i file inclusi come test.
+            echo 'sonar.test.inclusions=src/test/java/**,rendicontazione/src/test/java/**,scripts/demo/**/test_*.py' >> "$PROPRIETA"
+          fi
 
       - name: Autenticati a SonarQube Cloud
         id: sonar-auth

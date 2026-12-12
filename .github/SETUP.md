@@ -92,8 +92,13 @@ ai file sotto `src/main/resources/db/` e può comparire insieme a `test`.
 `documentation` richiede percorsi documentali per tutti i file elencati da
 GitHub. Il job aggiunge le etichette corrispondenti all'apertura,
 alla riapertura e a ogni push sulla PR. Le etichette già presenti si conservano
-e chi fa la review può rimuovere quelle non più pertinenti. La configurazione
-è letta tramite API dal ramo base.
+e chi fa la review può rimuovere quelle non più pertinenti. L'azione legge
+la configurazione via API allo SHA dell'evento, senza checkout.
+
+Il job copre le PR interne verso qualsiasi ramo, incluso `ops/demo-vps`.
+In `scripts/demo/` riconosce i file del deploy e del proxy (`ci`), le pagine
+e le risorse web (`frontend`), il gateway degli inviti (`backend`) e i file
+`test_*.py` (`test`). La destinazione da sola non determina le etichette.
 
 [Java CI](workflows/ci.yml) esige il Maven Wrapper e usa Java 25 con `verify`;
 sulle PR che modificano soltanto documentazione salta la suite. I test Java
@@ -120,8 +125,8 @@ non lascia agli altri una cache incompleta. `.mvn/maven.config` fa ripetere
 fino a sei volte, a intervalli crescenti, i download che Maven Central rifiuta
 con 429 o 503.
 
-Per i push su `main` e le PR del repository verso `main`, Java CI invia anche
-l'analisi a SonarQube Cloud con la copertura JaCoCo e quella JavaScript, cioè
+Per i push su `main` e `ops/demo-vps` e le PR interne verso questi rami,
+Java CI invia l'analisi a SonarQube Cloud con la copertura JaCoCo e quella JavaScript, cioè
 il report lcov di `node --test` misurato nel job di build. Se il report manca
 o non contiene sorgenti JavaScript, il job di build fallisce. L'analisi gira nel
 job **Analisi SonarQube Cloud**, l'unico con il permesso `id-token`, sulle
@@ -135,6 +140,18 @@ soltanto. È l'unica analisi del
 progetto: l'analisi automatica di SonarQube Cloud deve restare disattivata,
 altrimenti quella della CI viene rifiutata. Sorgenti analizzati ed esclusioni
 dalle duplicazioni sono indicati nel workflow.
+
+Per attivare l'analisi di `ops/demo-vps`, verificare che il
+[piano SonarQube Cloud](https://docs.sonarsource.com/sonarqube-cloud/administering-sonarcloud/managing-subscription/subscription-plans)
+consenta analisi su più rami. Free copre solo il ramo principale e le PR
+dirette a quel ramo. Prima di analizzare la demo, in **Branches** includere
+`ops/demo-vps` nel [modello dei rami di lunga durata](https://docs.sonarsource.com/sonarqube-cloud/managing-your-projects/project-analysis/long-lived-branch-pattern),
+ad esempio `(branch|release)-.*|ops/demo-vps` se si parte dal valore predefinito.
+Dopo l'allineamento da `main`, eseguire **Actions → Java CI → Run workflow**
+su `ops/demo-vps` per inizializzare la base di confronto senza avviare un deploy.
+Controllare che il ramo compaia in Sonar prima di verificare le PR.
+Quando presente, `scripts/demo/` entra nell'analisi con i test Python separati
+dai sorgenti. I report di copertura restano quelli di Java e JavaScript.
 
 [Avvio Docker](workflows/docker-smoke.yml) costruisce l'immagine con la cache
 di GitHub Actions, avvia lo stack Compose con un database vuoto e verifica
