@@ -1,8 +1,6 @@
 package it.unina.picus.parita;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatCode;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.UUID;
 
@@ -51,7 +49,7 @@ class ConfrontoParitaTest {
                 "{\"codice\":\"CONFLICT\",\"schedaRegistrata\":{\"id\":\"<id-1>\"}}", "stessa-impronta");
         RisultatoParita locale = risultato("{\"anagrafica\":null}", "{\"codice\":\"CONFLICT\"}", "stessa-impronta");
 
-        assertThatCode(() -> ConfrontoParita.verifica(locale, servizio)).doesNotThrowAnyException();
+        assertThat(ConfrontoParita.differenze(locale, servizio)).isEmpty();
     }
 
     @Test
@@ -60,9 +58,8 @@ class ConfrontoParitaTest {
         RisultatoParita servizio = risultato("{}", "{}", "impronta-del-servizio");
         RisultatoParita locale = risultato("{}", "{}", "impronta-locale");
 
-        assertThatThrownBy(() -> ConfrontoParita.verifica(locale, servizio))
-                .hasMessageContaining("Primo passo diverso: n. 3 «file»")
-                .hasMessageContaining("impronta-locale");
+        assertThat(ConfrontoParita.differenze(locale, servizio)).singleElement().asString()
+                .contains("Primo passo diverso: n. 3 «file»", "impronta-locale");
     }
 
     @Test
@@ -71,12 +68,9 @@ class ConfrontoParitaTest {
         RisultatoParita locale = risultato("{\"anagrafica\":null}", "{\"codice\":\"CONFLICT\"}", "x");
         RisultatoParita servizio = risultato("{\"anagrafica\":null}", "{\"codice\":\"BAD_REQUEST\"}", "x");
 
-        assertThatThrownBy(() -> ConfrontoParita.verifica(locale, servizio))
-                .isInstanceOf(AssertionError.class)
-                .hasMessageContaining("Primo passo diverso: n. 2 «secondo»")
-                .hasMessageContaining("CONFLICT")
-                .hasMessageContaining("BAD_REQUEST")
-                .hasMessageNotContaining("Segnali SSE diversi");
+        assertThat(ConfrontoParita.differenze(locale, servizio)).singleElement().asString()
+                .contains("Primo passo diverso: n. 2 «secondo»", "CONFLICT", "BAD_REQUEST", "Passi diversi (1)")
+                .doesNotContain("Segnali SSE diversi");
     }
 
     @Test
@@ -88,9 +82,9 @@ class ConfrontoParitaTest {
         avvisi.addObject().put("tipo", "SCHEDE_TRIMESTRE_COMPLETE").put("destinatario", "banco");
         servizio.completa(NODI.arrayNode(), avvisi);
 
-        assertThatThrownBy(() -> ConfrontoParita.verifica(locale, servizio))
-                .hasMessageContaining("Avvisi del trimestre diversi")
-                .hasMessageNotContaining("Primo passo diverso");
+        assertThat(ConfrontoParita.differenze(locale, servizio)).singleElement().asString()
+                .startsWith("Avvisi del trimestre diversi")
+                .doesNotContain("Primo passo diverso");
     }
 
     private static RisultatoParita risultato(String primo, String secondo, String impronta) {

@@ -1,5 +1,6 @@
 package it.unina.picus.parita;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.fail;
 
 import java.nio.file.Files;
@@ -118,6 +119,9 @@ class ParitaServizioTest {
         servizio.scrivi(RisultatoParita.SERVIZIO);
         dati.svuota();
 
-        ConfrontoParita.verifica(locale, servizio);
+        assertThat(ConfrontoParita.differenze(locale, servizio))
+                .as("differenze fra il servizio e il percorso locale (file in %s)",
+                        RisultatoParita.CARTELLA.toAbsolutePath())
+                .isEmpty();
     }
 }

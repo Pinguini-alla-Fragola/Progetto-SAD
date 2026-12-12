@@ -9,8 +9,8 @@ import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
 
 /**
- * Confronta il risultato del servizio con quello del percorso locale e fallisce al primo passo diverso, mostrando
- * entrambi i valori. Prima toglie da entrambi solo le differenze ammesse da CONTRATTI §8 ({@code anagraficaDisponibile},
+ * Confronta il risultato del servizio con quello del percorso locale e restituisce le differenze: il primo passo
+ * diverso con entrambi i valori e l'elenco degli altri, poi segnali e avvisi se differiscono. Prima toglie da entrambi solo le differenze ammesse da CONTRATTI §8 ({@code anagraficaDisponibile},
  * {@code verificaCompletezza}, {@code schedaRegistrata} nelle risposte 409). I file scaricati devono coincidere byte per
  * byte (impronta SHA-256), come chiede §8; il contenuto delle celle resta nel rapporto per capire dove differiscono.
  */
@@ -26,10 +26,11 @@ final class ConfrontoParita {
     /**
      * @param locale risultato del percorso locale
      * @param servizio risultato del servizio estratto
-     * @throws AssertionError al primo passo diverso, o se segnali e avvisi differiscono
+     * @return le differenze, una voce per i passi, una per i segnali e una per gli avvisi; vuoto se il servizio è alla
+     *         pari
      */
-    static void verifica(RisultatoParita locale, RisultatoParita servizio) {
-        List<String> differenze = new ArrayList<>();
+    static List<String> differenze(RisultatoParita locale, RisultatoParita servizio) {
+        List<String> passiDiversi = new ArrayList<>();
         ArrayNode passiLocali = locale.passi();
         ArrayNode passiServizio = servizio.passi();
         String primo = null;
@@ -39,30 +40,26 @@ final class ConfrontoParita {
             if (atteso == null || !atteso.equals(ottenuto)) {
                 String nome = atteso != null ? atteso.get("passo").stringValue()
                         : ottenuto.get("passo").stringValue();
-                differenze.add(nome);
+                passiDiversi.add(nome);
                 if (primo == null) {
                     primo = "Primo passo diverso: n. " + (i + 1) + " «" + nome + "»\n--- percorso locale ---\n"
                             + testo(atteso) + "\n--- servizio ---\n" + testo(ottenuto);
                 }
             }
         }
-        StringBuilder rapporto = new StringBuilder();
+        List<String> differenze = new ArrayList<>();
         if (primo != null) {
-            rapporto.append(primo).append("\nPassi diversi (").append(differenze.size()).append("): ")
-                    .append(differenze).append('\n');
+            differenze.add(primo + "\nPassi diversi (" + passiDiversi.size() + "): " + passiDiversi);
         }
         if (!locale.segnali().equals(servizio.segnali())) {
-            rapporto.append("Segnali SSE diversi\n--- percorso locale ---\n").append(testo(locale.segnali()))
-                    .append("\n--- servizio ---\n").append(testo(servizio.segnali())).append('\n');
+            differenze.add("Segnali SSE diversi\n--- percorso locale ---\n" + testo(locale.segnali())
+                    + "\n--- servizio ---\n" + testo(servizio.segnali()));
         }
         if (!locale.avvisi().equals(servizio.avvisi())) {
-            rapporto.append("Avvisi del trimestre diversi\n--- percorso locale ---\n").append(testo(locale.avvisi()))
-                    .append("\n--- servizio ---\n").append(testo(servizio.avvisi())).append('\n');
+            differenze.add("Avvisi del trimestre diversi\n--- percorso locale ---\n" + testo(locale.avvisi())
+                    + "\n--- servizio ---\n" + testo(servizio.avvisi()));
         }
-        if (!rapporto.isEmpty()) {
-            throw new AssertionError("Il servizio non è alla pari con il percorso locale (file in "
-                    + RisultatoParita.CARTELLA.toAbsolutePath() + ")\n" + rapporto);
-        }
+        return differenze;
     }
 
     /**
