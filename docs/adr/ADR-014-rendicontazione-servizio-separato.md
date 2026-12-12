@@ -60,7 +60,7 @@ flowchart LR
   con il servizio giù il browser riceve 503 e PICUS resta sano.
 - **Avvisi del Banco.** Il servizio pubblica `TrimestreCompletato` e
   `TrimestreRiaperto` con un `progressivo`; PICUS registra l'avviso solo se il
-  progressivo è nuovo (V83), così non ci sono doppioni né avvisi superati.
+  progressivo è nuovo (V84), così non ci sono doppioni né avvisi superati.
 - **Interruttore** `PICUS_RENDICONTAZIONE_REMOTA` (predefinito `false`): spento,
   PICUS usa il codice locale. Script di copia e di ritorno dei dati.
 - **Osservabilità.** Sonda `/actuator/rendicontazione` per la pagina di stato,

@@ -9,7 +9,7 @@ import org.springframework.stereotype.Repository;
 import it.unina.picus.rendicontazioneremota.interno.dominio.MessaggiRicevuti;
 
 /**
- * Messaggi elaborati nella tabella {@code rendicontazione_messaggi_ricevuti} (V83). L'inserimento con
+ * Messaggi elaborati nella tabella {@code rendicontazione_messaggi_ricevuti} (V84). L'inserimento con
  * {@code on conflict do nothing} è atomico: due consegne dello stesso messaggio su thread diversi ne elaborano una.
  */
 @Repository

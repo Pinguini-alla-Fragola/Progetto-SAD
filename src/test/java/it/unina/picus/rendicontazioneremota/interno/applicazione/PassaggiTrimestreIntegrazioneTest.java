@@ -22,7 +22,7 @@ import it.unina.picus.shared.DatiSintetici;
 import it.unina.picus.shared.IntegrazionePostgresql;
 
 /**
- * Avvisi del trimestre che arrivano dal servizio, su PostgreSQL con V83: un avviso per passaggio e per account del
+ * Avvisi del trimestre che arrivano dal servizio, su PostgreSQL con V84: un avviso per passaggio e per account del
  * Banco, nessun doppione per un messaggio ripetuto, nessun avviso per un passaggio superato, e gli avvisi scritti dal
  * percorso locale valgono come primo passaggio.
  */
@@ -142,7 +142,7 @@ class PassaggiTrimestreIntegrazioneTest {
     }
 
     @Test
-    @DisplayName("Il vincolo di V83 rifiuta un progressivo nullo o negativo")
+    @DisplayName("Il vincolo di V84 rifiuta un progressivo nullo o negativo")
     void vincoloProgressivo() {
         elabora(UUID.randomUUID(), COMPLETATO, 1);
         assertThatThrownBy(() -> jdbc.update("update comunicazioni_avvisi_operativi set progressivo = 0"))

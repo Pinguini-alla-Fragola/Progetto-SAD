@@ -134,7 +134,7 @@ with aggiornate as (
 )
 select count(*) as finestre_aggiornate from aggiornate \gset
 
--- Avvisi dei passaggi di trimestre (V83). Elaborare gli eventi uno alla volta, in ordine di progressivo, e
+-- Avvisi dei passaggi di trimestre (V84). Elaborare gli eventi uno alla volta, in ordine di progressivo, e
 -- registrarne uno solo se supera l'ultimo progressivo registrato per il suo trimestre equivale a tenere un evento
 -- per progressivo (il primo creato) e soltanto i progressivi oltre l'ultimo già registrato: ognuno di essi, una
 -- volta registrato, è superato dal successivo.
