@@ -237,10 +237,12 @@ class NotificheDispositivoPostgresTest {
         String token = "dettagli-" + banco.id();
         registra(accedi(banco), token);
         int anno = 2000 + (int) (Math.abs(banco.id().getMostSignificantBits()) % 900);
-        UUID comunicazione = UUID.randomUUID();
+        // Gli identificativi contengono le cifre del recapito sintetico: le pagine dell'avviso le mostrano.
+        UUID comunicazione = conCifreDelRecapito();
         DatiSintetici dati = new DatiSintetici(jdbc);
-        UUID richiesta = dati.richiesta(dati.opt("OPT delle notifiche " + banco.id(), "pozzuoli"), dati.misura("M01"),
-                "pozzuoli", "PRESA_IN_CARICO", Instant.now());
+        UUID opt = dati.opt("OPT delle notifiche " + banco.id(), "pozzuoli");
+        UUID richiesta = dati.richiesta(conCifreDelRecapito(), opt, dati.misura("M01"), "pozzuoli", "PRESA_IN_CARICO",
+                Instant.now());
 
         transazioni.executeWithoutResult(stato -> {
             jdbc.update("""
@@ -283,11 +285,18 @@ class NotificheDispositivoPostgresTest {
                 "Venerdì 20 dicembre 2030 alle 10:30\n"
                         + "Accoglienza e ascolto · Pozzuoli. Accettala o proponi un’altra data.",
                 "Tutti gli operatori hanno inviato la scheda del 3° trimestre " + anno + ".");
-        assertThat(avvisi).as("un nome di misura scritto dal Banco, oggetto e testo restano fuori dal messaggio per Firebase")
+        assertThat(avvisi).extracting(AvvisoDispositivo::indirizzo).as("le pagine della pratica e della comunicazione")
+                .filteredOn(indirizzo -> indirizzo.contains("33333333")).hasSize(3);
+        assertThat(avvisi).as("misura scritta dal Banco, oggetto e testo restano fuori dal messaggio per Firebase")
                 .allSatisfy(avviso -> assertThat(List.of(avviso.titolo(), avviso.testo(), avviso.indirizzo()))
-                        .noneMatch(campo -> campo.contains("Esposito") || campo.contains("333")
+                        .noneMatch(campo -> campo.contains("Maria Esposito") || campo.contains("333 000 0000")
                                 || campo.contains("riservato")));
         assertThat(avvisi).allSatisfy(avviso -> assertThat(avviso.avvenutaIl()).isBefore(avviso.scadenza()));
+    }
+
+    /** Un identificativo nuovo che comincia con le cifre del recapito sintetico «333 000 0000». */
+    private static UUID conCifreDelRecapito() {
+        return UUID.fromString("33333333" + UUID.randomUUID().toString().substring(8));
     }
 
     @Test

@@ -192,7 +192,11 @@ public final class DatiSintetici {
 
     /** Richiesta senza assegnazione né accordo, nello stato indicato. */
     public UUID richiesta(UUID titolare, long misuraId, String comune, String stato, Instant inviataIl) {
-        UUID id = UUID.randomUUID();
+        return richiesta(UUID.randomUUID(), titolare, misuraId, comune, stato, inviataIl);
+    }
+
+    /** Richiesta senza assegnazione né accordo, nello stato indicato, con l'identificativo scelto dal test. */
+    public UUID richiesta(UUID id, UUID titolare, long misuraId, String comune, String stato, Instant inviataIl) {
         jdbc.update("""
                 insert into richieste (id, titolare_id, misura_id, comune_codice, tipo_destinatario,
                                        description, inviata_il, stato)
