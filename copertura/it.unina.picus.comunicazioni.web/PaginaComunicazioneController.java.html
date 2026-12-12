@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>PaginaComunicazioneController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.comunicazioni.web</a> &gt; <span class="el_source">PaginaComunicazioneController.java</span></div><h1>PaginaComunicazioneController.java</h1><pre class="source lang-java linenums">package it.unina.picus.comunicazioni.web;
 
 import java.text.NumberFormat;
+import java.time.Instant;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Locale;
@@ -19,9 +20,11 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import it.unina.picus.comunicazioni.api.ComunicazioniApi.TipoDestinatari;
 import it.unina.picus.comunicazioni.interno.applicazione.ConsultazioneComunicazioni;
 import it.unina.picus.comunicazioni.interno.applicazione.RisorsaComunicazioniNonTrovataException;
+import it.unina.picus.comunicazioni.interno.applicazione.ServizioImpostazioneLettura;
 import it.unina.picus.comunicazioni.interno.dominio.ComunicazioneSalvata;
 import it.unina.picus.comunicazioni.interno.dominio.GenereComunicazione;
 import it.unina.picus.comunicazioni.interno.dominio.InfoAllegato;
+import it.unina.picus.comunicazioni.interno.dominio.TipoAllegato;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.shared.OraDiRoma;
@@ -30,19 +33,22 @@ import it.unina.picus.shared.OraDiRoma;
  * Pagina di una comunicazione, per il Banco che l'ha inviata e per chi l'ha ricevuta. Il permesso è quello del caso
  * d'uso di consultazione: chi non è il Banco né un destinatario riceve il diniego, senza sapere se la comunicazione
  * esiste. Testo e allegati arrivano già nella pagina; conferme di lettura, destinatari e avvisi email li legge lo
- * script.
+ * script. A chi l'ha ricevuta la pagina dice anche come si conferma la lettura, scelto dal Banco: con il pulsante o
+ * all'apertura, che lo script chiede da solo. Una lettura già confermata dice come è stata confermata.
  */
 @Controller
 class PaginaComunicazioneController {
 
-<span class="fc" id="L38">    private static final DateTimeFormatter DATA = DateTimeFormatter.ofPattern(&quot;d MMM uuuu, HH:mm&quot;, Locale.ITALIAN)</span>
-<span class="fc" id="L39">            .withZone(OraDiRoma.FUSO);</span>
-<span class="fc" id="L40">    private static final Map&lt;TipoDestinatari, String&gt; PLATEE = Map.of(</span>
+<span class="fc" id="L42">    private static final DateTimeFormatter DATA = DateTimeFormatter.ofPattern(&quot;d MMM uuuu, HH:mm&quot;, Locale.ITALIAN)</span>
+<span class="fc" id="L43">            .withZone(OraDiRoma.FUSO);</span>
+<span class="fc" id="L44">    private static final DateTimeFormatter DATA_ESTESA = DateTimeFormatter</span>
+<span class="fc" id="L45">            .ofPattern(&quot;d MMMM uuuu, HH:mm&quot;, Locale.ITALIAN).withZone(OraDiRoma.FUSO);</span>
+<span class="fc" id="L46">    private static final Map&lt;TipoDestinatari, String&gt; PLATEE = Map.of(</span>
             TipoDestinatari.TUTTE_LE_OPT, &quot;Tutte le OPT&quot;, TipoDestinatari.GRUPPO_OPT, &quot;Gruppo di OPT&quot;,
             TipoDestinatari.TUTTI_GLI_OPERATORI, &quot;Tutti gli operatori&quot;,
             TipoDestinatari.GRUPPO_OPERATORI, &quot;Gruppo di operatori&quot;,
             TipoDestinatari.GRUPPO_OPT_E_OPERATORI, &quot;OPT e operatori&quot;);
-<span class="fc" id="L45">    private static final Pattern PARAGRAFI = Pattern.compile(&quot;\\R\\h*+\\R&quot;);</span>
+<span class="fc" id="L51">    private static final Pattern PARAGRAFI = Pattern.compile(&quot;\\R\\h*+\\R&quot;);</span>
     private static final long KB = 1024;
     private static final long MB = KB * KB;
 
@@ -52,84 +58,118 @@ class PaginaComunicazioneController {
      * @param id identificativo, per lo scaricamento
      * @param nome nome del file
      * @param dimensione dimensione leggibile, per esempio {@code 240 KB}
+     * @param tipo sigla del tipo di file, per esempio {@code PDF}
+     * @param immagine {@code true} per PNG e JPEG, che chi l'ha ricevuta vede in anteprima
      */
-<span class="nc" id="L56">    record AllegatoPagina(UUID id, String nome, String dimensione) {}</span>
+<span class="nc" id="L64">    record AllegatoPagina(UUID id, String nome, String dimensione, String tipo, boolean immagine) {}</span>
 
     private final ConsultazioneComunicazioni consultazione;
+    private final ServizioImpostazioneLettura lettura;
 
-<span class="fc" id="L60">    PaginaComunicazioneController(ConsultazioneComunicazioni consultazione) {</span>
-<span class="fc" id="L61">        this.consultazione = consultazione;</span>
-<span class="fc" id="L62">    }</span>
+<span class="fc" id="L69">    PaginaComunicazioneController(ConsultazioneComunicazioni consultazione, ServizioImpostazioneLettura lettura) {</span>
+<span class="fc" id="L70">        this.consultazione = consultazione;</span>
+<span class="fc" id="L71">        this.lettura = lettura;</span>
+<span class="fc" id="L72">    }</span>
 
     @GetMapping(&quot;/comunicazioni/{comunicazioneId}&quot;)
     String pagina(IdentitaAutenticata attore, @PathVariable UUID comunicazioneId, Model modello) {
-<span class="fc" id="L66">        ComunicazioneSalvata comunicazione = consultazione.consulta(attore, comunicazioneId);</span>
-<span class="fc bfc" id="L67" title="All 2 branches covered.">        boolean banco = attore.ruolo() == RuoloUtente.BANCO;</span>
-<span class="fc bfc" id="L68" title="All 2 branches covered.">        boolean promemoria = comunicazione.genere() == GenereComunicazione.PROMEMORIA;</span>
-<span class="fc" id="L69">        String area = attore.ruolo().name().toLowerCase(Locale.ROOT);</span>
-<span class="fc" id="L70">        modello.addAttribute(&quot;area&quot;, area);</span>
-<span class="fc" id="L71">        modello.addAttribute(&quot;banco&quot;, banco);</span>
-<span class="fc" id="L72">        modello.addAttribute(&quot;comunicazione&quot;, comunicazione);</span>
-<span class="fc" id="L73">        modello.addAttribute(&quot;dataInvio&quot;, DATA.format(comunicazione.inviataIl()));</span>
-<span class="fc" id="L74">        modello.addAttribute(&quot;paragrafi&quot;, paragrafi(comunicazione.contenuto()));</span>
-<span class="fc" id="L75">        modello.addAttribute(&quot;allegati&quot;,</span>
-<span class="fc" id="L76">                comunicazione.allegati().stream().map(PaginaComunicazioneController::allegato).toList());</span>
-<span class="fc bfc" id="L77" title="All 2 branches covered.">        if (banco) {</span>
+<span class="fc" id="L76">        ComunicazioneSalvata comunicazione = consultazione.consulta(attore, comunicazioneId);</span>
+<span class="fc bfc" id="L77" title="All 2 branches covered.">        boolean banco = attore.ruolo() == RuoloUtente.BANCO;</span>
+<span class="fc bfc" id="L78" title="All 2 branches covered.">        boolean promemoria = comunicazione.genere() == GenereComunicazione.PROMEMORIA;</span>
+<span class="fc" id="L79">        String area = attore.ruolo().name().toLowerCase(Locale.ROOT);</span>
+<span class="fc" id="L80">        modello.addAttribute(&quot;area&quot;, area);</span>
+<span class="fc" id="L81">        modello.addAttribute(&quot;banco&quot;, banco);</span>
+<span class="fc" id="L82">        modello.addAttribute(&quot;comunicazione&quot;, comunicazione);</span>
+<span class="fc" id="L83">        modello.addAttribute(&quot;dataInvio&quot;, DATA.format(comunicazione.inviataIl()));</span>
+<span class="fc" id="L84">        modello.addAttribute(&quot;paragrafi&quot;, paragrafi(comunicazione.contenuto()));</span>
+<span class="fc" id="L85">        modello.addAttribute(&quot;allegati&quot;,</span>
+<span class="fc" id="L86">                comunicazione.allegati().stream().map(PaginaComunicazioneController::allegato).toList());</span>
+<span class="fc bfc" id="L87" title="All 2 branches covered.">        if (banco) {</span>
             // Il ritorno riapre la scheda dell'elenco da cui il Banco è arrivato.
-<span class="fc" id="L79">            modello.addAttribute(&quot;ritorno&quot;,</span>
-<span class="fc bfc" id="L80" title="All 2 branches covered.">                    &quot;/banco/dashboard?vista=&quot; + (promemoria ? &quot;promemoria-inviati&quot; : &quot;inviate&quot;) + &quot;#comunicazioni&quot;);</span>
-<span class="fc bfc" id="L81" title="All 2 branches covered.">            modello.addAttribute(&quot;etichettaRitorno&quot;, promemoria ? &quot;Promemoria inviati&quot; : &quot;Comunicazioni inviate&quot;);</span>
-<span class="fc bfc" id="L82" title="All 2 branches covered.">            modello.addAttribute(&quot;sezione&quot;, promemoria ? &quot;Promemoria inviato&quot; : &quot;Comunicazione inviata&quot;);</span>
-<span class="fc" id="L83">            modello.addAttribute(&quot;platea&quot;, platea(comunicazione));</span>
+<span class="fc" id="L89">            modello.addAttribute(&quot;ritorno&quot;,</span>
+<span class="fc bfc" id="L90" title="All 2 branches covered.">                    &quot;/banco/dashboard?vista=&quot; + (promemoria ? &quot;promemoria-inviati&quot; : &quot;inviate&quot;) + &quot;#comunicazioni&quot;);</span>
+<span class="fc bfc" id="L91" title="All 2 branches covered.">            modello.addAttribute(&quot;etichettaRitorno&quot;, promemoria ? &quot;Promemoria inviati&quot; : &quot;Comunicazioni inviate&quot;);</span>
+<span class="fc bfc" id="L92" title="All 2 branches covered.">            modello.addAttribute(&quot;sezione&quot;, promemoria ? &quot;Promemoria inviato&quot; : &quot;Comunicazione inviata&quot;);</span>
+<span class="fc" id="L93">            modello.addAttribute(&quot;platea&quot;, platea(comunicazione));</span>
         } else {
-<span class="fc" id="L85">            modello.addAttribute(&quot;ritorno&quot;, &quot;/&quot; + area + &quot;/dashboard#comunicazioni&quot;);</span>
-<span class="fc" id="L86">            modello.addAttribute(&quot;etichettaRitorno&quot;, &quot;Comunicazioni&quot;);</span>
-<span class="fc" id="L87">            modello.addAttribute(&quot;sezione&quot;, &quot;Dal Banco&quot;);</span>
-<span class="fc bfc" id="L88" title="All 2 branches covered.">            if (comunicazione.confermataIl() != null) {</span>
-<span class="fc" id="L89">                modello.addAttribute(&quot;confermataIl&quot;, DATA.format(comunicazione.confermataIl()));</span>
+<span class="fc" id="L95">            modello.addAttribute(&quot;ritorno&quot;, &quot;/&quot; + area + &quot;/dashboard#comunicazioni&quot;);</span>
+<span class="fc" id="L96">            modello.addAttribute(&quot;etichettaRitorno&quot;, &quot;Comunicazioni&quot;);</span>
+<span class="fc bfc" id="L97" title="All 2 branches covered.">            modello.addAttribute(&quot;sezione&quot;, promemoria ? &quot;Promemoria dal Banco&quot; : &quot;Comunicazione dal Banco&quot;);</span>
+<span class="fc" id="L98">            modello.addAttribute(&quot;promemoria&quot;, promemoria);</span>
+<span class="fc" id="L99">            modello.addAttribute(&quot;perTe&quot;, perTe(comunicazione.tipo(), comunicazione.destinatari()));</span>
+<span class="fc" id="L100">            Instant confermataIl = comunicazione.confermataIl();</span>
+            // Da confermare vale la scelta del Banco di adesso; una conferma già data dice come è arrivata, anche se
+            // nel frattempo il Banco ha cambiato scelta.
+<span class="fc bfc" id="L103" title="All 2 branches covered.">            boolean allApertura = confermataIl == null ? lettura.confermaAllApertura()</span>
+<span class="fc" id="L104">                    : comunicazione.confermataAllApertura();</span>
+<span class="fc" id="L105">            modello.addAttribute(&quot;confermaAllApertura&quot;, allApertura);</span>
+<span class="fc bfc" id="L106" title="All 2 branches covered.">            if (confermataIl != null) {</span>
+<span class="fc" id="L107">                modello.addAttribute(&quot;confermataIl&quot;, DATA.format(confermataIl));</span>
+                // All'apertura la frase dice la data per intero: «Lettura confermata il 12 luglio 2026, 07:00».
+<span class="fc bfc" id="L109" title="All 2 branches covered.">                modello.addAttribute(&quot;confermataNellaFrase&quot;, (allApertura ? DATA_ESTESA : DATA).format(confermataIl));</span>
             }
         }
-<span class="fc" id="L92">        return &quot;comunicazioni/dettaglio&quot;;</span>
+<span class="fc" id="L112">        return &quot;comunicazioni/dettaglio&quot;;</span>
     }
 
     /** Le pagine mostrano un errore HTML; le API delle comunicazioni conservano il proprio contratto JSON. */
     @ExceptionHandler(RisorsaComunicazioniNonTrovataException.class)
     @ResponseStatus(HttpStatus.NOT_FOUND)
     String nonTrovata() {
-<span class="fc" id="L99">        return &quot;error/404&quot;;</span>
+<span class="fc" id="L119">        return &quot;error/404&quot;;</span>
     }
 
     /** {@return a chi è andata e quanti l'hanno ricevuta, per esempio «Gruppo di operatori · 20 persone»} */
     static String platea(ComunicazioneSalvata comunicazione) {
-<span class="fc" id="L104">        return PLATEE.get(comunicazione.tipo()) + &quot; · &quot; + quanti(comunicazione.tipo(), comunicazione.destinatari());</span>
+<span class="fc" id="L124">        return PLATEE.get(comunicazione.tipo()) + &quot; · &quot; + quanti(comunicazione.tipo(), comunicazione.destinatari());</span>
+    }
+
+    /** {@return a chi è andata, detto a chi l'ha ricevuta: «A tutte le OPT», «Solo a te», «A te e ad altri 4»} */
+    static String perTe(TipoDestinatari tipo, int numero) {
+<span class="fc bfc" id="L129" title="All 3 branches covered.">        return switch (tipo) {</span>
+<span class="fc" id="L130">            case TUTTE_LE_OPT -&gt; &quot;A tutte le OPT&quot;;</span>
+<span class="fc" id="L131">            case TUTTI_GLI_OPERATORI -&gt; &quot;A tutti gli operatori&quot;;</span>
+<span class="fc bfc" id="L132" title="All 3 branches covered.">            case GRUPPO_OPT, GRUPPO_OPERATORI, GRUPPO_OPT_E_OPERATORI -&gt; switch (numero) {</span>
+<span class="fc" id="L133">                case 0, 1 -&gt; &quot;Solo a te&quot;;</span>
+<span class="fc" id="L134">                case 2 -&gt; &quot;A te e a un altro destinatario&quot;;</span>
+<span class="fc" id="L135">                default -&gt; &quot;A te e ad altri &quot; + (numero - 1) + &quot; destinatari&quot;;</span>
+            };
+        };
     }
 
     private static String quanti(TipoDestinatari tipo, int numero) {
-<span class="fc bfc" id="L108" title="All 3 branches covered.">        return switch (tipo) {</span>
-<span class="fc bfc" id="L109" title="All 2 branches covered.">            case TUTTI_GLI_OPERATORI, GRUPPO_OPERATORI -&gt; numero == 1 ? &quot;1 persona&quot; : numero + &quot; persone&quot;;</span>
-<span class="fc bfc" id="L110" title="All 2 branches covered.">            case TUTTE_LE_OPT, GRUPPO_OPT -&gt; numero == 1 ? &quot;1 organizzazione&quot; : numero + &quot; organizzazioni&quot;;</span>
-<span class="fc bfc" id="L111" title="All 2 branches covered.">            case GRUPPO_OPT_E_OPERATORI -&gt; numero == 1 ? &quot;1 destinatario&quot; : numero + &quot; destinatari&quot;;</span>
+<span class="fc bfc" id="L141" title="All 3 branches covered.">        return switch (tipo) {</span>
+<span class="fc bfc" id="L142" title="All 2 branches covered.">            case TUTTI_GLI_OPERATORI, GRUPPO_OPERATORI -&gt; numero == 1 ? &quot;1 persona&quot; : numero + &quot; persone&quot;;</span>
+<span class="fc bfc" id="L143" title="All 2 branches covered.">            case TUTTE_LE_OPT, GRUPPO_OPT -&gt; numero == 1 ? &quot;1 organizzazione&quot; : numero + &quot; organizzazioni&quot;;</span>
+<span class="fc bfc" id="L144" title="All 2 branches covered.">            case GRUPPO_OPT_E_OPERATORI -&gt; numero == 1 ? &quot;1 destinatario&quot; : numero + &quot; destinatari&quot;;</span>
         };
     }
 
     /** {@return testo diviso nei paragrafi separati da righe vuote; gli a capo singoli restano nel paragrafo} */
     static List&lt;String&gt; paragrafi(String testo) {
-<span class="fc bfc" id="L117" title="All 2 branches covered.">        return PARAGRAFI.splitAsStream(testo).map(String::strip).filter(paragrafo -&gt; !paragrafo.isEmpty()).toList();</span>
+<span class="fc bfc" id="L150" title="All 2 branches covered.">        return PARAGRAFI.splitAsStream(testo).map(String::strip).filter(paragrafo -&gt; !paragrafo.isEmpty()).toList();</span>
     }
 
     private static AllegatoPagina allegato(InfoAllegato allegato) {
-<span class="nc" id="L121">        return new AllegatoPagina(allegato.id(), allegato.nomeFile(), dimensione(allegato.dimensioneByte()));</span>
+<span class="nc" id="L154">        TipoAllegato tipo = allegato.tipo();</span>
+<span class="nc" id="L155">        return new AllegatoPagina(allegato.id(), allegato.nomeFile(), dimensione(allegato.dimensioneByte()),</span>
+<span class="nc bnc" id="L156" title="All 4 branches missed.">                sigla(tipo), tipo == TipoAllegato.PNG || tipo == TipoAllegato.JPEG);</span>
+    }
+
+    /** {@return sigla del tipo di file mostrata accanto al nome: PDF, PNG, JPEG o TXT} */
+    static String sigla(TipoAllegato tipo) {
+<span class="fc bfc" id="L161" title="All 2 branches covered.">        return tipo == TipoAllegato.TESTO ? &quot;TXT&quot; : tipo.name();</span>
     }
 
     /** Stessa forma dei pesi mostrati negli elenchi: byte, KB o MB con al più un decimale. */
     static String dimensione(long byteFile) {
-<span class="fc bfc" id="L126" title="All 2 branches covered.">        if (byteFile &lt; KB) {</span>
-<span class="fc" id="L127">            return byteFile + &quot; B&quot;;</span>
+<span class="fc bfc" id="L166" title="All 2 branches covered.">        if (byteFile &lt; KB) {</span>
+<span class="fc" id="L167">            return byteFile + &quot; B&quot;;</span>
         }
-<span class="fc" id="L129">        NumberFormat formato = NumberFormat.getNumberInstance(Locale.ITALIAN);</span>
-<span class="fc" id="L130">        formato.setMaximumFractionDigits(1);</span>
-<span class="fc bfc" id="L131" title="All 2 branches covered.">        return byteFile &lt; MB ? formato.format((double) byteFile / KB) + &quot; KB&quot;</span>
-<span class="fc" id="L132">                : formato.format((double) byteFile / MB) + &quot; MB&quot;;</span>
+<span class="fc" id="L169">        NumberFormat formato = NumberFormat.getNumberInstance(Locale.ITALIAN);</span>
+<span class="fc" id="L170">        formato.setMaximumFractionDigits(1);</span>
+<span class="fc bfc" id="L171" title="All 2 branches covered.">        return byteFile &lt; MB ? formato.format((double) byteFile / KB) + &quot; KB&quot;</span>
+<span class="fc" id="L172">                : formato.format((double) byteFile / MB) + &quot; MB&quot;;</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

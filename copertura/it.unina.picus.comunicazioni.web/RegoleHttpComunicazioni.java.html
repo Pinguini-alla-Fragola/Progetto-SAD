@@ -5,28 +5,37 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AuthorizeHttpRequestsConfigurer;
 import org.springframework.stereotype.Component;
 
+import it.unina.picus.shared.AccessiImpostazioniBanco;
 import it.unina.picus.shared.RegoleHttpModulo;
 
 /**
  * Ruoli richiesti dai percorsi delle comunicazioni: invio, riscontri e promemoria del Banco, ricevute di OPT e
- * Operatori, pagina di una comunicazione e centro notifiche di ogni account.
+ * Operatori, pagina di una comunicazione e centro notifiche di ogni account. Come si conferma la lettura è
+ * un'impostazione del Banco: servono le impostazioni sbloccate.
  */
 @Component
-<span class="fc" id="L15">class RegoleHttpComunicazioni implements RegoleHttpModulo {</span>
+class RegoleHttpComunicazioni implements RegoleHttpModulo {
+
+    private final AccessiImpostazioniBanco impostazioni;
+
+<span class="fc" id="L21">    RegoleHttpComunicazioni(AccessiImpostazioniBanco impostazioni) {</span>
+<span class="fc" id="L22">        this.impostazioni = impostazioni;</span>
+<span class="fc" id="L23">    }</span>
 
     @Override
     public void applica(
             AuthorizeHttpRequestsConfigurer&lt;HttpSecurity&gt;.AuthorizationManagerRequestMatcherRegistry regole) {
+<span class="fc" id="L28">        regole.requestMatchers(ImpostazioneLetturaController.PERCORSO).access(impostazioni.soloBancoSbloccato());</span>
         // Il ruolo si controlla prima di leggere il modulo, allegati compresi.
-<span class="fc" id="L21">        regole.requestMatchers(HttpMethod.POST, &quot;/api/comunicazioni&quot;).hasRole(&quot;BANCO&quot;)</span>
-<span class="fc" id="L22">                .requestMatchers(HttpMethod.GET, &quot;/api/comunicazioni/inviate&quot;,</span>
+<span class="fc" id="L30">        regole.requestMatchers(HttpMethod.POST, &quot;/api/comunicazioni&quot;).hasRole(&quot;BANCO&quot;)</span>
+<span class="fc" id="L31">                .requestMatchers(HttpMethod.GET, &quot;/api/comunicazioni/inviate&quot;,</span>
                         &quot;/api/comunicazioni/destinatari&quot;,
-<span class="fc" id="L24">                        &quot;/api/comunicazioni/*/riscontri&quot;).hasRole(&quot;BANCO&quot;)</span>
-<span class="fc" id="L25">                .requestMatchers(HttpMethod.GET, &quot;/api/comunicazioni/ricevute&quot;).hasAnyRole(&quot;OPT&quot;, &quot;OPERATORE&quot;)</span>
-<span class="fc" id="L26">                .requestMatchers(&quot;/api/comunicazioni/*/avvisi-email/**&quot;).hasRole(&quot;BANCO&quot;)</span>
-<span class="fc" id="L27">                .requestMatchers(HttpMethod.POST, &quot;/api/comunicazioni/*/sollecito&quot;).hasRole(&quot;BANCO&quot;)</span>
-<span class="fc" id="L28">                .requestMatchers(HttpMethod.GET, &quot;/comunicazioni/*&quot;).hasAnyRole(&quot;BANCO&quot;, &quot;OPT&quot;, &quot;OPERATORE&quot;)</span>
-<span class="fc" id="L29">                .requestMatchers(&quot;/api/notifiche&quot;, &quot;/api/notifiche/**&quot;).hasAnyRole(&quot;BANCO&quot;, &quot;OPT&quot;, &quot;OPERATORE&quot;);</span>
-<span class="fc" id="L30">    }</span>
+<span class="fc" id="L33">                        &quot;/api/comunicazioni/*/riscontri&quot;).hasRole(&quot;BANCO&quot;)</span>
+<span class="fc" id="L34">                .requestMatchers(HttpMethod.GET, &quot;/api/comunicazioni/ricevute&quot;).hasAnyRole(&quot;OPT&quot;, &quot;OPERATORE&quot;)</span>
+<span class="fc" id="L35">                .requestMatchers(&quot;/api/comunicazioni/*/avvisi-email/**&quot;).hasRole(&quot;BANCO&quot;)</span>
+<span class="fc" id="L36">                .requestMatchers(HttpMethod.POST, &quot;/api/comunicazioni/*/sollecito&quot;).hasRole(&quot;BANCO&quot;)</span>
+<span class="fc" id="L37">                .requestMatchers(HttpMethod.GET, &quot;/comunicazioni/*&quot;).hasAnyRole(&quot;BANCO&quot;, &quot;OPT&quot;, &quot;OPERATORE&quot;)</span>
+<span class="fc" id="L38">                .requestMatchers(&quot;/api/notifiche&quot;, &quot;/api/notifiche/**&quot;).hasAnyRole(&quot;BANCO&quot;, &quot;OPT&quot;, &quot;OPERATORE&quot;);</span>
+<span class="fc" id="L39">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

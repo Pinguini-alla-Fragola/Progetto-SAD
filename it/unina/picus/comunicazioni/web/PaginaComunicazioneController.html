@@ -62,7 +62,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
-<li><a href="#%3Cinit%3E(it.unina.picus.comunicazioni.interno.applicazione.ConsultazioneComunicazioni)" tabindex="0">PaginaComunicazioneController(ConsultazioneComunicazioni)</a></li>
+<li><a href="#%3Cinit%3E(it.unina.picus.comunicazioni.interno.applicazione.ConsultazioneComunicazioni,it.unina.picus.comunicazioni.interno.applicazione.ServizioImpostazioneLettura)" tabindex="0">PaginaComunicazioneController(ConsultazioneComunicazioni, ServizioImpostazioneLettura)</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
@@ -70,7 +70,9 @@ loadScripts(document, 'script');</script>
 <li><a href="#pagina(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,org.springframework.ui.Model)" tabindex="0">pagina(IdentitaAutenticata, UUID, Model)</a></li>
 <li><a href="#nonTrovata()" tabindex="0">nonTrovata()</a></li>
 <li><a href="#platea(it.unina.picus.comunicazioni.interno.dominio.ComunicazioneSalvata)" tabindex="0">platea(ComunicazioneSalvata)</a></li>
+<li><a href="#perTe(it.unina.picus.comunicazioni.api.ComunicazioniApi.TipoDestinatari,int)" tabindex="0">perTe(ComunicazioniApi.TipoDestinatari, int)</a></li>
 <li><a href="#paragrafi(java.lang.String)" tabindex="0">paragrafi(String)</a></li>
+<li><a href="#sigla(it.unina.picus.comunicazioni.interno.dominio.TipoAllegato)" tabindex="0">sigla(TipoAllegato)</a></li>
 <li><a href="#dimensione(long)" tabindex="0">dimensione(long)</a></li>
 </ol>
 </li>
@@ -93,7 +95,8 @@ loadScripts(document, 'script');</script>
 <div class="block">Pagina di una comunicazione, per il Banco che l'ha inviata e per chi l'ha ricevuta. Il permesso è quello del caso
 d'uso di consultazione: chi non è il Banco né un destinatario riceve il diniego, senza sapere se la comunicazione
 esiste. Testo e allegati arrivano già nella pagina; conferme di lettura, destinatari e avvisi email li legge lo
-script.</div>
+script. A chi l'ha ricevuta la pagina dice anche come si conferma la lettura, scelto dal Banco: con il pulsante o
+all'apertura, che lo script chiede da solo. Una lettura già confermata dice come è stata confermata.</div>
 </div>
 </section>
 <section class="summary">
@@ -123,7 +126,8 @@ script.</div>
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Constructor</div>
 <div class="table-header col-last">Description</div>
-<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.comunicazioni.interno.applicazione.ConsultazioneComunicazioni)" class="member-name-link">PaginaComunicazioneController</a><wbr>(<a href="../interno/applicazione/ConsultazioneComunicazioni.html" title="interface in it.unina.picus.comunicazioni.interno.applicazione">ConsultazioneComunicazioni</a>&nbsp;consultazione)</code></div>
+<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.comunicazioni.interno.applicazione.ConsultazioneComunicazioni,it.unina.picus.comunicazioni.interno.applicazione.ServizioImpostazioneLettura)" class="member-name-link">PaginaComunicazioneController</a><wbr>(<a href="../interno/applicazione/ConsultazioneComunicazioni.html" title="interface in it.unina.picus.comunicazioni.interno.applicazione">ConsultazioneComunicazioni</a>&nbsp;consultazione,
+ <a href="../interno/applicazione/ServizioImpostazioneLettura.html" title="class in it.unina.picus.comunicazioni.interno.applicazione">ServizioImpostazioneLettura</a>&nbsp;lettura)</code></div>
 <div class="col-last even-row-color">&nbsp;</div>
 </div>
 </section>
@@ -160,9 +164,20 @@ script.</div>
 <div class="block">Returns testo diviso nei paragrafi separati da righe vuote; gli a capo singoli restano nel paragrafo.</div>
 </div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>(package private) static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#platea(it.unina.picus.comunicazioni.interno.dominio.ComunicazioneSalvata)" class="member-name-link">platea</a><wbr>(<a href="../interno/dominio/ComunicazioneSalvata.html" title="class in it.unina.picus.comunicazioni.interno.dominio">ComunicazioneSalvata</a>&nbsp;comunicazione)</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#perTe(it.unina.picus.comunicazioni.api.ComunicazioniApi.TipoDestinatari,int)" class="member-name-link">perTe</a><wbr>(<a href="../api/ComunicazioniApi.TipoDestinatari.html" title="enum class in it.unina.picus.comunicazioni.api">ComunicazioniApi.TipoDestinatari</a>&nbsp;tipo,
+ int&nbsp;numero)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="block">Returns a chi è andata, detto a chi l'ha ricevuta: «A tutte le OPT», «Solo a te», «A te e ad altri 4».</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>(package private) static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#platea(it.unina.picus.comunicazioni.interno.dominio.ComunicazioneSalvata)" class="member-name-link">platea</a><wbr>(<a href="../interno/dominio/ComunicazioneSalvata.html" title="class in it.unina.picus.comunicazioni.interno.dominio">ComunicazioneSalvata</a>&nbsp;comunicazione)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Returns a chi è andata e quanti l'hanno ricevuta, per esempio «Gruppo di operatori · 20 persone».</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>(package private) static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#sigla(it.unina.picus.comunicazioni.interno.dominio.TipoAllegato)" class="member-name-link">sigla</a><wbr>(<a href="../interno/dominio/TipoAllegato.html" title="enum class in it.unina.picus.comunicazioni.interno.dominio">TipoAllegato</a>&nbsp;tipo)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="block">Returns sigla del tipo di file mostrata accanto al nome: PDF, PNG, JPEG o TXT.</div>
 </div>
 </div>
 </div>
@@ -182,10 +197,11 @@ script.</div>
 <h2>Constructor Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="&lt;init&gt;(it.unina.picus.comunicazioni.interno.applicazione.ConsultazioneComunicazioni)">
+<section class="detail" id="&lt;init&gt;(it.unina.picus.comunicazioni.interno.applicazione.ConsultazioneComunicazioni,it.unina.picus.comunicazioni.interno.applicazione.ServizioImpostazioneLettura)">
 <h3>PaginaComunicazioneController</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="element-name">PaginaComunicazioneController</span><wbr><span class="parameters">(<a href="../interno/applicazione/ConsultazioneComunicazioni.html" title="interface in it.unina.picus.comunicazioni.interno.applicazione">ConsultazioneComunicazioni</a>&nbsp;consultazione)</span></div>
+<div class="member-signature"><span class="element-name">PaginaComunicazioneController</span><wbr><span class="parameters">(<a href="../interno/applicazione/ConsultazioneComunicazioni.html" title="interface in it.unina.picus.comunicazioni.interno.applicazione">ConsultazioneComunicazioni</a>&nbsp;consultazione,
+ <a href="../interno/applicazione/ServizioImpostazioneLettura.html" title="class in it.unina.picus.comunicazioni.interno.applicazione">ServizioImpostazioneLettura</a>&nbsp;lettura)</span></div>
 </div>
 </section>
 </li>
@@ -234,6 +250,20 @@ script.</div>
 </section>
 </li>
 <li>
+<section class="detail" id="perTe(it.unina.picus.comunicazioni.api.ComunicazioniApi.TipoDestinatari,int)">
+<h3>perTe</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">static</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">perTe</span><wbr><span class="parameters">(<a href="../api/ComunicazioniApi.TipoDestinatari.html" title="enum class in it.unina.picus.comunicazioni.api">ComunicazioniApi.TipoDestinatari</a>&nbsp;tipo,
+ int&nbsp;numero)</span></div>
+<div class="block">Returns a chi è andata, detto a chi l'ha ricevuta: «A tutte le OPT», «Solo a te», «A te e ad altri 4».</div>
+<dl class="notes">
+<dt>Returns:</dt>
+<dd>a chi è andata, detto a chi l'ha ricevuta: «A tutte le OPT», «Solo a te», «A te e ad altri 4»</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
 <section class="detail" id="paragrafi(java.lang.String)">
 <h3>paragrafi</h3>
 <div class="horizontal-scroll">
@@ -242,6 +272,19 @@ script.</div>
 <dl class="notes">
 <dt>Returns:</dt>
 <dd>testo diviso nei paragrafi separati da righe vuote; gli a capo singoli restano nel paragrafo</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="sigla(it.unina.picus.comunicazioni.interno.dominio.TipoAllegato)">
+<h3>sigla</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">static</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">sigla</span><wbr><span class="parameters">(<a href="../interno/dominio/TipoAllegato.html" title="enum class in it.unina.picus.comunicazioni.interno.dominio">TipoAllegato</a>&nbsp;tipo)</span></div>
+<div class="block">Returns sigla del tipo di file mostrata accanto al nome: PDF, PNG, JPEG o TXT.</div>
+<dl class="notes">
+<dt>Returns:</dt>
+<dd>sigla del tipo di file mostrata accanto al nome: PDF, PNG, JPEG o TXT</dd>
 </dl>
 </div>
 </section>

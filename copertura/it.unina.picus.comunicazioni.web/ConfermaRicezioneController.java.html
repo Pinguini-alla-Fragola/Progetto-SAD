@@ -1,12 +1,21 @@
 <?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ConfermaRicezioneController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.comunicazioni.web</a> &gt; <span class="el_source">ConfermaRicezioneController.java</span></div><h1>ConfermaRicezioneController.java</h1><pre class="source lang-java linenums">package it.unina.picus.comunicazioni.web;
 
+import it.unina.picus.comunicazioni.interno.applicazione.ConfermaConPulsanteException;
 import it.unina.picus.comunicazioni.interno.applicazione.ServizioConfermaRicezione;
+import it.unina.picus.comunicazioni.interno.dominio.OrigineConferma;
+import it.unina.picus.comunicazioni.interno.dominio.RiscontroLettura;
+import it.unina.picus.shared.ErroreApi;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.time.Instant;
+import java.util.Map;
 import java.util.UUID;
 
 /** Espone il comando di conferma di ricezione per il destinatario in sessione. */
@@ -20,20 +29,45 @@ public class ConfermaRicezioneController {
      *
      * @param servizio servizio applicativo di conferma
      */
-<span class="fc" id="L23">    public ConfermaRicezioneController(ServizioConfermaRicezione servizio) {</span>
-<span class="fc" id="L24">        this.servizio = servizio;</span>
-<span class="fc" id="L25">    }</span>
+<span class="fc" id="L32">    public ConfermaRicezioneController(ServizioConfermaRicezione servizio) {</span>
+<span class="fc" id="L33">        this.servizio = servizio;</span>
+<span class="fc" id="L34">    }</span>
 
     /**
-     * Registra il riscontro tramite il comando esplicito del destinatario.
+     * Registra il riscontro del destinatario in sessione. Il corpo della richiesta non conta: si conferma sempre e
+     * solo per l'account della sessione.
      *
      * @param attore identità ricavata dal resolver della sessione
      * @param comunicazioneId identificativo della comunicazione indicato nella rotta
-     * @return istante della prima conferma per l'account in sessione
+     * @param origine {@code APERTURA} se la chiede la pagina appena aperta, {@code PULSANTE} (predefinita) se chi
+     *                legge ha premuto «Confermo la lettura»
+     * @return istante della prima conferma per l'account in sessione e modo in cui è arrivata
      */
     @PostMapping(&quot;/api/comunicazioni/{comunicazioneId}/ricezione&quot;)
-    public Instant confermaRicezione(IdentitaAutenticata attore, @PathVariable UUID comunicazioneId) {
-<span class="fc" id="L36">        return servizio.confermaRicezione(attore, comunicazioneId);</span>
+    public ConfermaLetturaJson confermaRicezione(IdentitaAutenticata attore, @PathVariable UUID comunicazioneId,
+            @RequestParam(defaultValue = &quot;PULSANTE&quot;) OrigineConferma origine) {
+<span class="fc" id="L49">        return ConfermaLetturaJson.da(servizio.confermaRicezione(attore, comunicazioneId, origine));</span>
+    }
+
+    /** La pagina aperta voleva confermare da sola, ma il Banco ora chiede il pulsante: niente riscontro. */
+    @ExceptionHandler(ConfermaConPulsanteException.class)
+    ResponseEntity&lt;ErroreApi&gt; confermaConPulsante() {
+<span class="fc" id="L55">        return ResponseEntity.status(HttpStatus.CONFLICT).body(new ErroreApi(ConfermaConPulsanteException.CODICE,</span>
+<span class="fc" id="L56">                ConfermaConPulsanteException.MESSAGGIO, Map.of()));</span>
+    }
+
+    /**
+     * Riscontro registrato, come lo legge la pagina della comunicazione.
+     *
+     * @param confermataIl istante della prima conferma
+     * @param confermataAllApertura {@code true} se la conferma è arrivata all'apertura, {@code false} se con il
+     *                              pulsante
+     */
+<span class="fc" id="L66">    public record ConfermaLetturaJson(Instant confermataIl, boolean confermataAllApertura) {</span>
+
+        static ConfermaLetturaJson da(RiscontroLettura riscontro) {
+<span class="fc" id="L69">            return new ConfermaLetturaJson(riscontro.confermataIl(), riscontro.allApertura());</span>
+        }
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

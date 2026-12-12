@@ -576,6 +576,12 @@ riattivazione, cambio dell'email) prendono il lock dell'account e ne controllano
 <dd>
 <div class="block">Returns dettagli di dominio ricostruiti dalle colonne, oppure <code>null</code> se assenti.</div>
 </dd>
+<dt><a href="it/unina/picus/comunicazioni/interno/dominio/ArchivioImpostazioneLettura.html#aggiorna(boolean,long,java.util.UUID,java.time.Instant)" class="member-name-link">aggiorna(boolean, long, UUID, Instant)</a> - Method in interface it.unina.picus.comunicazioni.interno.dominio.<a href="it/unina/picus/comunicazioni/interno/dominio/ArchivioImpostazioneLettura.html" title="interface in it.unina.picus.comunicazioni.interno.dominio">ArchivioImpostazioneLettura</a></dt>
+<dd>
+<div class="block">Cambia l'impostazione solo se è ancora alla revisione letta dal Banco.</div>
+</dd>
+<dt><a href="it/unina/picus/comunicazioni/interno/persistenza/ArchivioImpostazioneLetturaJpa.html#aggiorna(boolean,long,java.util.UUID,java.time.Instant)" class="member-name-link">aggiorna(boolean, long, UUID, Instant)</a> - Method in class it.unina.picus.comunicazioni.interno.persistenza.<a href="it/unina/picus/comunicazioni/interno/persistenza/ArchivioImpostazioneLetturaJpa.html" title="class in it.unina.picus.comunicazioni.interno.persistenza">ArchivioImpostazioneLetturaJpa</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/richieste/interno/dominio/ImpostazioniPrivacyRepository.html#aggiorna(boolean,long,java.util.UUID,java.time.Instant)" class="member-name-link">aggiorna(boolean, long, UUID, Instant)</a> - Method in interface it.unina.picus.richieste.interno.dominio.<a href="it/unina/picus/richieste/interno/dominio/ImpostazioniPrivacyRepository.html" title="interface in it.unina.picus.richieste.interno.dominio">ImpostazioniPrivacyRepository</a></dt>
 <dd>
 <div class="block">Modifica l'impostazione solo se è ancora alla revisione letta dal Banco.</div>
@@ -598,6 +604,8 @@ oppure restituisce vuoto se il nuovo codice è già usato da un'altra misura.</d
 </dd>
 <dt><a href="it/unina/picus/catalogo/interno/persistenza/MisuraRepositoryJpa.html#aggiorna(it.unina.picus.catalogo.interno.dominio.MisuraDiCatalogo)" class="member-name-link">aggiorna(MisuraDiCatalogo)</a> - Method in class it.unina.picus.catalogo.interno.persistenza.<a href="it/unina/picus/catalogo/interno/persistenza/MisuraRepositoryJpa.html" title="class in it.unina.picus.catalogo.interno.persistenza">MisuraRepositoryJpa</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/comunicazioni/web/ImpostazioneLetturaController.html#aggiorna(it.unina.picus.comunicazioni.web.ImpostazioneLetturaController.ModificaLetturaJson,it.unina.picus.utenze.api.IdentitaAutenticata)" class="member-name-link">aggiorna(ImpostazioneLetturaController.ModificaLetturaJson, IdentitaAutenticata)</a> - Method in class it.unina.picus.comunicazioni.web.<a href="it/unina/picus/comunicazioni/web/ImpostazioneLetturaController.html" title="class in it.unina.picus.comunicazioni.web">ImpostazioneLetturaController</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/monitoraggio/interno/dominio/FinestreRettifica.html#aggiorna(it.unina.picus.monitoraggio.interno.dominio.TipoScheda,long,it.unina.picus.monitoraggio.interno.dominio.FinestraCorrezioni)" class="member-name-link">aggiorna(TipoScheda, long, FinestraCorrezioni)</a> - Method in interface it.unina.picus.monitoraggio.interno.dominio.<a href="it/unina/picus/monitoraggio/interno/dominio/FinestreRettifica.html" title="interface in it.unina.picus.monitoraggio.interno.dominio">FinestreRettifica</a></dt>
 <dd>
 <div class="block">Salva le regole soltanto se la revisione salvata è quella attesa; salvataggi concorrenti si susseguono.</div>
@@ -618,6 +626,10 @@ esito precedente.</div>
 </dd>
 <dt><a href="it/unina/picus/richieste/web/PrivacyDescrizioniController.html#aggiorna(it.unina.picus.richieste.web.PrivacyDescrizioniController.ModificaPrivacyJson,it.unina.picus.utenze.api.IdentitaAutenticata)" class="member-name-link">aggiorna(PrivacyDescrizioniController.ModificaPrivacyJson, IdentitaAutenticata)</a> - Method in class it.unina.picus.richieste.web.<a href="it/unina/picus/richieste/web/PrivacyDescrizioniController.html" title="class in it.unina.picus.richieste.web">PrivacyDescrizioniController</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/comunicazioni/interno/applicazione/ServizioImpostazioneLettura.html#aggiorna(it.unina.picus.utenze.api.IdentitaAutenticata,boolean,long)" class="member-name-link">aggiorna(IdentitaAutenticata, boolean, long)</a> - Method in class it.unina.picus.comunicazioni.interno.applicazione.<a href="it/unina/picus/comunicazioni/interno/applicazione/ServizioImpostazioneLettura.html" title="class in it.unina.picus.comunicazioni.interno.applicazione">ServizioImpostazioneLettura</a></dt>
+<dd>
+<div class="block">Sceglie come si conferma la lettura, partendo dalla revisione letta.</div>
+</dd>
 <dt><a href="it/unina/picus/richieste/interno/applicazione/ServizioPrivacyDescrizioni.html#aggiorna(it.unina.picus.utenze.api.IdentitaAutenticata,boolean,long)" class="member-name-link">aggiorna(IdentitaAutenticata, boolean, long)</a> - Method in class it.unina.picus.richieste.interno.applicazione.<a href="it/unina/picus/richieste/interno/applicazione/ServizioPrivacyDescrizioni.html" title="class in it.unina.picus.richieste.interno.applicazione">ServizioPrivacyDescrizioni</a></dt>
 <dd>
 <div class="block">Attiva o disattiva l'oscuramento delle descrizioni nuove, partendo dalla revisione letta.</div>
@@ -721,6 +733,14 @@ sotto il lock della misura.</div>
 </dd>
 <dt><a href="it/unina/picus/utenze/interno/applicazione/ReportImportazioneOpt.Esito.html#AGGIORNATA" class="member-name-link">AGGIORNATA</a> - Enum constant in enum class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/ReportImportazioneOpt.Esito.html" title="enum class in it.unina.picus.utenze.interno.applicazione">ReportImportazioneOpt.Esito</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/comunicazioni/interno/dominio/ImpostazioneLettura.html#aggiornataIl()" class="member-name-link">aggiornataIl()</a> - Method in record class it.unina.picus.comunicazioni.interno.dominio.<a href="it/unina/picus/comunicazioni/interno/dominio/ImpostazioneLettura.html" title="class in it.unina.picus.comunicazioni.interno.dominio">ImpostazioneLettura</a></dt>
+<dd>
+<div class="block">Returns the value of the <a href="./it/unina/picus/comunicazioni/interno/dominio/ImpostazioneLettura.html#param-aggiornataIl"><code>aggiornataIl</code></a> record component.</div>
+</dd>
+<dt><a href="it/unina/picus/comunicazioni/web/ImpostazioneLetturaController.LetturaJson.html#aggiornataIl()" class="member-name-link">aggiornataIl()</a> - Method in record class it.unina.picus.comunicazioni.web.<a href="it/unina/picus/comunicazioni/web/ImpostazioneLetturaController.LetturaJson.html" title="class in it.unina.picus.comunicazioni.web">ImpostazioneLetturaController.LetturaJson</a></dt>
+<dd>
+<div class="block">Returns the value of the <a href="./it/unina/picus/comunicazioni/web/ImpostazioneLetturaController.LetturaJson.html#param-aggiornataIl"><code>aggiornataIl</code></a> record component.</div>
+</dd>
 <dt><a href="it/unina/picus/richieste/interno/dominio/ImpostazioniPrivacy.html#aggiornataIl()" class="member-name-link">aggiornataIl()</a> - Method in record class it.unina.picus.richieste.interno.dominio.<a href="it/unina/picus/richieste/interno/dominio/ImpostazioniPrivacy.html" title="class in it.unina.picus.richieste.interno.dominio">ImpostazioniPrivacy</a></dt>
 <dd>
 <div class="block">Returns the value of the <a href="./it/unina/picus/richieste/interno/dominio/ImpostazioniPrivacy.html#param-aggiornataIl"><code>aggiornataIl</code></a> record component.</div>
@@ -791,6 +811,10 @@ sotto il lock della misura.</div>
 <dd>
 <div class="block">Testo dopo la creazione di un account.</div>
 </dd>
+<dt><a href="it/unina/picus/comunicazioni/interno/dominio/RiscontroLettura.html#allApertura()" class="member-name-link">allApertura()</a> - Method in record class it.unina.picus.comunicazioni.interno.dominio.<a href="it/unina/picus/comunicazioni/interno/dominio/RiscontroLettura.html" title="class in it.unina.picus.comunicazioni.interno.dominio">RiscontroLettura</a></dt>
+<dd>
+<div class="block">Returns the value of the <a href="./it/unina/picus/comunicazioni/interno/dominio/RiscontroLettura.html#param-allApertura"><code>allApertura</code></a> record component.</div>
+</dd>
 <dt><a href="it/unina/picus/comunicazioni/interno/applicazione/ComandoInvioComunicazione.html#allegati()" class="member-name-link">allegati()</a> - Method in record class it.unina.picus.comunicazioni.interno.applicazione.<a href="it/unina/picus/comunicazioni/interno/applicazione/ComandoInvioComunicazione.html" title="class in it.unina.picus.comunicazioni.interno.applicazione">ComandoInvioComunicazione</a></dt>
 <dd>
 <div class="block">Returns the value of the <a href="./it/unina/picus/comunicazioni/interno/applicazione/ComandoInvioComunicazione.html#param-allegati"><code>allegati</code></a> record component.</div>
@@ -845,7 +869,7 @@ sotto il lock della misura.</div>
 <dd>
 <div class="block">Creates an instance of a <code>AllegatoJson</code> record class.</div>
 </dd>
-<dt><a href="it/unina/picus/comunicazioni/web/PaginaComunicazioneController.AllegatoPagina.html#%3Cinit%3E(java.util.UUID,java.lang.String,java.lang.String)" class="member-name-link">AllegatoPagina(UUID, String, String)</a> - Constructor for record class it.unina.picus.comunicazioni.web.<a href="it/unina/picus/comunicazioni/web/PaginaComunicazioneController.AllegatoPagina.html" title="class in it.unina.picus.comunicazioni.web">PaginaComunicazioneController.AllegatoPagina</a></dt>
+<dt><a href="it/unina/picus/comunicazioni/web/PaginaComunicazioneController.AllegatoPagina.html#%3Cinit%3E(java.util.UUID,java.lang.String,java.lang.String,java.lang.String,boolean)" class="member-name-link">AllegatoPagina(UUID, String, String, String, boolean)</a> - Constructor for record class it.unina.picus.comunicazioni.web.<a href="it/unina/picus/comunicazioni/web/PaginaComunicazioneController.AllegatoPagina.html" title="class in it.unina.picus.comunicazioni.web">PaginaComunicazioneController.AllegatoPagina</a></dt>
 <dd>
 <div class="block">Creates an instance of a <code>AllegatoPagina</code> record class.</div>
 </dd>
@@ -1300,6 +1324,10 @@ nella transazione corrente del chiamante.</div>
 <dd>
 <div class="block">Canale con il commento di apertura già in coda.</div>
 </dd>
+<dt><a href="it/unina/picus/comunicazioni/interno/dominio/OrigineConferma.html#APERTURA" class="member-name-link">APERTURA</a> - Enum constant in enum class it.unina.picus.comunicazioni.interno.dominio.<a href="it/unina/picus/comunicazioni/interno/dominio/OrigineConferma.html" title="enum class in it.unina.picus.comunicazioni.interno.dominio">OrigineConferma</a></dt>
+<dd>
+<div class="block">La pagina aperta con la conferma all'apertura, compreso il suo «Riprova».</div>
+</dd>
 <dt><a href="it/unina/picus/aggiornamenti/web/CanaleSse.html#APERTURA" class="member-name-link">APERTURA</a> - Static variable in class it.unina.picus.aggiornamenti.web.<a href="it/unina/picus/aggiornamenti/web/CanaleSse.html" title="class in it.unina.picus.aggiornamenti.web">CanaleSse</a></dt>
 <dd>
 <div class="block">Testo del commento che apre il flusso.</div>
@@ -1541,6 +1569,16 @@ loro esito attuale.</div>
 <dd>
 <div class="block">Riga dell'archivio, senza descrizione né dati sulle persone assistite.</div>
 </dd>
+<dt><a href="it/unina/picus/comunicazioni/interno/dominio/ArchivioImpostazioneLettura.html" class="type-name-link" title="interface in it.unina.picus.comunicazioni.interno.dominio">ArchivioImpostazioneLettura</a> - Interface in <a href="it/unina/picus/comunicazioni/interno/dominio/package-summary.html">it.unina.picus.comunicazioni.interno.dominio</a></dt>
+<dd>
+<div class="block">Dove si legge e si cambia l'impostazione del Banco sulla conferma di lettura delle comunicazioni.</div>
+</dd>
+<dt><a href="it/unina/picus/comunicazioni/interno/persistenza/ArchivioImpostazioneLetturaJpa.html" class="type-name-link" title="class in it.unina.picus.comunicazioni.interno.persistenza">ArchivioImpostazioneLetturaJpa</a> - Class in <a href="it/unina/picus/comunicazioni/interno/persistenza/package-summary.html">it.unina.picus.comunicazioni.interno.persistenza</a></dt>
+<dd>
+<div class="block">Persistenza JPA dell'impostazione sulla conferma di lettura, sull'unica riga creata dalla migrazione V85.</div>
+</dd>
+<dt><a href="it/unina/picus/comunicazioni/interno/persistenza/ArchivioImpostazioneLetturaJpa.html#%3Cinit%3E(jakarta.persistence.EntityManager)" class="member-name-link">ArchivioImpostazioneLetturaJpa(EntityManager)</a> - Constructor for class it.unina.picus.comunicazioni.interno.persistenza.<a href="it/unina/picus/comunicazioni/interno/persistenza/ArchivioImpostazioneLetturaJpa.html" title="class in it.unina.picus.comunicazioni.interno.persistenza">ArchivioImpostazioneLetturaJpa</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/comunicazioni/interno/dominio/ArchivioNotifiche.html" class="type-name-link" title="interface in it.unina.picus.comunicazioni.interno.dominio">ArchivioNotifiche</a> - Interface in <a href="it/unina/picus/comunicazioni/interno/dominio/package-summary.html">it.unina.picus.comunicazioni.interno.dominio</a></dt>
 <dd>
 <div class="block">Casella delle notifiche di ogni account: elenco, conteggi e stato di lettura.</div>
@@ -2556,6 +2594,8 @@ valutare.</div>
 </dd>
 <dt><a href="it/unina/picus/richieste/interno/dominio/StatoPresaInCarico.html#bloccoRifiuto(it.unina.picus.richieste.interno.dominio.RicercaPratica)" class="member-name-link">bloccoRifiuto(RicercaPratica)</a> - Method in record class it.unina.picus.richieste.interno.dominio.<a href="it/unina/picus/richieste/interno/dominio/StatoPresaInCarico.html" title="class in it.unina.picus.richieste.interno.dominio">StatoPresaInCarico</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/comunicazioni/web/ImpostazioneLetturaController.ModificaLetturaJson.html#BOOLEANO" class="member-name-link">BOOLEANO</a> - Static variable in record class it.unina.picus.comunicazioni.web.<a href="it/unina/picus/comunicazioni/web/ImpostazioneLetturaController.ModificaLetturaJson.html" title="class in it.unina.picus.comunicazioni.web">ImpostazioneLetturaController.ModificaLetturaJson</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/monitoraggio/web/ConfigurazioneMonitoraggioController.RegoleCorrezioniJson.html#BOOLEANO" class="member-name-link">BOOLEANO</a> - Static variable in record class it.unina.picus.monitoraggio.web.<a href="it/unina/picus/monitoraggio/web/ConfigurazioneMonitoraggioController.RegoleCorrezioniJson.html" title="class in it.unina.picus.monitoraggio.web">ConfigurazioneMonitoraggioController.RegoleCorrezioniJson</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/richieste/web/PrivacyDescrizioniController.ModificaPrivacyJson.html#BOOLEANO" class="member-name-link">BOOLEANO</a> - Static variable in record class it.unina.picus.richieste.web.<a href="it/unina/picus/richieste/web/PrivacyDescrizioniController.ModificaPrivacyJson.html" title="class in it.unina.picus.richieste.web">PrivacyDescrizioniController.ModificaPrivacyJson</a></dt>
@@ -2687,6 +2727,8 @@ trimestre concluso» per il Banco, per operatori e OPT e per il browser, che lo 
 <dd>
 <div class="block">Returns se la pratica cambia stato; la ripetizione di un annullamento no.</div>
 </dd>
+<dt><a href="it/unina/picus/comunicazioni/web/ImpostazioneLetturaController.html#cambiata(it.unina.picus.comunicazioni.interno.applicazione.ImpostazioneLetturaCambiataException)" class="member-name-link">cambiata(ImpostazioneLetturaCambiataException)</a> - Method in class it.unina.picus.comunicazioni.web.<a href="it/unina/picus/comunicazioni/web/ImpostazioneLetturaController.html" title="class in it.unina.picus.comunicazioni.web">ImpostazioneLetturaController</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/utenze/interno/applicazione/CambioCredenziali.html" class="type-name-link" title="class in it.unina.picus.utenze.interno.applicazione">CambioCredenziali</a> - Record Class in <a href="it/unina/picus/utenze/interno/applicazione/package-summary.html">it.unina.picus.utenze.interno.applicazione</a></dt>
 <dd>
 <div class="block">Evento pubblicato nella transazione che cambia le credenziali di un account, perché il titolare ne riceva l'avviso
@@ -3579,6 +3621,10 @@ password, nuovo link di attivazione).</div>
 </dd>
 <dt><a href="it/unina/picus/catalogo/web/MisuraJson.html#CODICE" class="member-name-link">CODICE</a> - Static variable in class it.unina.picus.catalogo.web.<a href="it/unina/picus/catalogo/web/MisuraJson.html" title="class in it.unina.picus.catalogo.web">MisuraJson</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/comunicazioni/interno/applicazione/ConfermaConPulsanteException.html#CODICE" class="member-name-link">CODICE</a> - Static variable in exception class it.unina.picus.comunicazioni.interno.applicazione.<a href="it/unina/picus/comunicazioni/interno/applicazione/ConfermaConPulsanteException.html" title="class in it.unina.picus.comunicazioni.interno.applicazione">ConfermaConPulsanteException</a></dt>
+<dd>
+<div class="block">Codice del 409 che il browser riconosce per ricaricare la pagina.</div>
+</dd>
 <dt><a href="it/unina/picus/richieste/api/PraticaCambiataException.html#CODICE" class="member-name-link">CODICE</a> - Static variable in exception class it.unina.picus.richieste.api.<a href="it/unina/picus/richieste/api/PraticaCambiataException.html" title="class in it.unina.picus.richieste.api">PraticaCambiataException</a></dt>
 <dd>
 <div class="block">Codice della risposta 409, distinto dal conflitto generico.</div>
@@ -3857,6 +3903,8 @@ si accetta solo l'assenza del corpo o un oggetto JSON vuoto.</div>
 <dd>
 <div class="block">Returns riquadro nel formato <code>bbox</code> di Photon: longitudine e latitudine minime, poi massime.</div>
 </dd>
+<dt><a href="it/unina/picus/comunicazioni/interno/persistenza/ImpostazioneLetturaJpa.html#comeDominio()" class="member-name-link">comeDominio()</a> - Method in class it.unina.picus.comunicazioni.interno.persistenza.<a href="it/unina/picus/comunicazioni/interno/persistenza/ImpostazioneLetturaJpa.html" title="class in it.unina.picus.comunicazioni.interno.persistenza">ImpostazioneLetturaJpa</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/richieste/interno/persistenza/ImpostazioniPrivacyJpa.html#comeDominio()" class="member-name-link">comeDominio()</a> - Method in class it.unina.picus.richieste.interno.persistenza.<a href="it/unina/picus/richieste/interno/persistenza/ImpostazioniPrivacyJpa.html" title="class in it.unina.picus.richieste.interno.persistenza">ImpostazioniPrivacyJpa</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/monitoraggio/interno/dominio/Trimestre.html#compareTo(it.unina.picus.monitoraggio.interno.dominio.Trimestre)" class="member-name-link">compareTo(Trimestre)</a> - Method in record class it.unina.picus.monitoraggio.interno.dominio.<a href="it/unina/picus/monitoraggio/interno/dominio/Trimestre.html" title="class in it.unina.picus.monitoraggio.interno.dominio">Trimestre</a></dt>
@@ -4279,7 +4327,7 @@ per un operatore.</div>
 <dd>
 <div class="block">Comunicazione già inviata, come la vede chi la consulta.</div>
 </dd>
-<dt><a href="it/unina/picus/comunicazioni/interno/dominio/ComunicazioneSalvata.html#%3Cinit%3E(java.util.UUID,java.lang.String,java.lang.String,it.unina.picus.comunicazioni.api.ComunicazioniApi.TipoDestinatari,it.unina.picus.comunicazioni.interno.dominio.GenereComunicazione,java.time.Instant,java.util.List,int,java.time.Instant,java.lang.Integer)" class="member-name-link">ComunicazioneSalvata(UUID, String, String, ComunicazioniApi.TipoDestinatari, GenereComunicazione, Instant, List, int, Instant, Integer)</a> - Constructor for record class it.unina.picus.comunicazioni.interno.dominio.<a href="it/unina/picus/comunicazioni/interno/dominio/ComunicazioneSalvata.html" title="class in it.unina.picus.comunicazioni.interno.dominio">ComunicazioneSalvata</a></dt>
+<dt><a href="it/unina/picus/comunicazioni/interno/dominio/ComunicazioneSalvata.html#%3Cinit%3E(java.util.UUID,java.lang.String,java.lang.String,it.unina.picus.comunicazioni.api.ComunicazioniApi.TipoDestinatari,it.unina.picus.comunicazioni.interno.dominio.GenereComunicazione,java.time.Instant,java.util.List,int,java.time.Instant,boolean,java.lang.Integer)" class="member-name-link">ComunicazioneSalvata(UUID, String, String, ComunicazioniApi.TipoDestinatari, GenereComunicazione, Instant, List, int, Instant, boolean, Integer)</a> - Constructor for record class it.unina.picus.comunicazioni.interno.dominio.<a href="it/unina/picus/comunicazioni/interno/dominio/ComunicazioneSalvata.html" title="class in it.unina.picus.comunicazioni.interno.dominio">ComunicazioneSalvata</a></dt>
 <dd>
 <div class="block">Creates an instance of a <code>ComunicazioneSalvata</code> record class.</div>
 </dd>
@@ -4492,11 +4540,44 @@ dopo la lettura non viene confermata con i dati di quella precedente.</div>
 </dd>
 <dt><a href="it/unina/picus/richieste/interno/applicazione/ServizioCoordinamentoRichieste.html#confermaAccordo(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,it.unina.picus.richieste.api.RichiesteApi.DettagliAccordo,it.unina.picus.richieste.api.VersioneVista)" class="member-name-link">confermaAccordo(IdentitaAutenticata, UUID, RichiesteApi.DettagliAccordo, VersioneVista)</a> - Method in class it.unina.picus.richieste.interno.applicazione.<a href="it/unina/picus/richieste/interno/applicazione/ServizioCoordinamentoRichieste.html" title="class in it.unina.picus.richieste.interno.applicazione">ServizioCoordinamentoRichieste</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/comunicazioni/interno/applicazione/ServizioImpostazioneLettura.html#confermaAllApertura()" class="member-name-link">confermaAllApertura()</a> - Method in class it.unina.picus.comunicazioni.interno.applicazione.<a href="it/unina/picus/comunicazioni/interno/applicazione/ServizioImpostazioneLettura.html" title="class in it.unina.picus.comunicazioni.interno.applicazione">ServizioImpostazioneLettura</a></dt>
+<dd>
+<div class="block">Returns <code>true</code> se la lettura si conferma appena chi riceve la comunicazione la apre.</div>
+</dd>
+<dt><a href="it/unina/picus/comunicazioni/interno/dominio/ImpostazioneLettura.html#confermaAllApertura()" class="member-name-link">confermaAllApertura()</a> - Method in record class it.unina.picus.comunicazioni.interno.dominio.<a href="it/unina/picus/comunicazioni/interno/dominio/ImpostazioneLettura.html" title="class in it.unina.picus.comunicazioni.interno.dominio">ImpostazioneLettura</a></dt>
+<dd>
+<div class="block">Returns the value of the <a href="./it/unina/picus/comunicazioni/interno/dominio/ImpostazioneLettura.html#param-confermaAllApertura"><code>confermaAllApertura</code></a> record component.</div>
+</dd>
+<dt><a href="it/unina/picus/comunicazioni/web/ImpostazioneLetturaController.LetturaJson.html#confermaAllApertura()" class="member-name-link">confermaAllApertura()</a> - Method in record class it.unina.picus.comunicazioni.web.<a href="it/unina/picus/comunicazioni/web/ImpostazioneLetturaController.LetturaJson.html" title="class in it.unina.picus.comunicazioni.web">ImpostazioneLetturaController.LetturaJson</a></dt>
+<dd>
+<div class="block">Returns the value of the <a href="./it/unina/picus/comunicazioni/web/ImpostazioneLetturaController.LetturaJson.html#param-confermaAllApertura"><code>confermaAllApertura</code></a> record component.</div>
+</dd>
+<dt><a href="it/unina/picus/comunicazioni/web/ImpostazioneLetturaController.ModificaLetturaJson.html#confermaAllApertura()" class="member-name-link">confermaAllApertura()</a> - Method in record class it.unina.picus.comunicazioni.web.<a href="it/unina/picus/comunicazioni/web/ImpostazioneLetturaController.ModificaLetturaJson.html" title="class in it.unina.picus.comunicazioni.web">ImpostazioneLetturaController.ModificaLetturaJson</a></dt>
+<dd>
+<div class="block">Returns the value of the <a href="./it/unina/picus/comunicazioni/web/ImpostazioneLetturaController.ModificaLetturaJson.html#param-confermaAllApertura"><code>confermaAllApertura</code></a> record component.</div>
+</dd>
 <dt><a href="it/unina/picus/utenze/web/AttivazioneController.html#confermaAttivazione(it.unina.picus.utenze.web.AttivazioneController.RichiestaAttivazione)" class="member-name-link">confermaAttivazione(AttivazioneController.RichiestaAttivazione)</a> - Method in class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/AttivazioneController.html" title="class in it.unina.picus.utenze.web">AttivazioneController</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/comunicazioni/web/ConfermaRicezioneController.html#confermaConPulsante()" class="member-name-link">confermaConPulsante()</a> - Method in class it.unina.picus.comunicazioni.web.<a href="it/unina/picus/comunicazioni/web/ConfermaRicezioneController.html" title="class in it.unina.picus.comunicazioni.web">ConfermaRicezioneController</a></dt>
+<dd>
+<div class="block">La pagina aperta voleva confermare da sola, ma il Banco ora chiede il pulsante: niente riscontro.</div>
+</dd>
+<dt><a href="it/unina/picus/comunicazioni/interno/applicazione/ConfermaConPulsanteException.html" class="type-name-link" title="class in it.unina.picus.comunicazioni.interno.applicazione">ConfermaConPulsanteException</a> - Exception Class in <a href="it/unina/picus/comunicazioni/interno/applicazione/package-summary.html">it.unina.picus.comunicazioni.interno.applicazione</a></dt>
+<dd>
+<div class="block">La pagina ha chiesto la conferma all'apertura, ma nel frattempo il Banco ha scelto il pulsante: il riscontro resta
+in attesa e la pagina, riconosciuto il codice, si ricarica e mostra «Confermo la lettura».</div>
+</dd>
+<dt><a href="it/unina/picus/comunicazioni/interno/applicazione/ConfermaConPulsanteException.html#%3Cinit%3E()" class="member-name-link">ConfermaConPulsanteException()</a> - Constructor for exception class it.unina.picus.comunicazioni.interno.applicazione.<a href="it/unina/picus/comunicazioni/interno/applicazione/ConfermaConPulsanteException.html" title="class in it.unina.picus.comunicazioni.interno.applicazione">ConfermaConPulsanteException</a></dt>
+<dd>
+<div class="block">Crea l'eccezione con il messaggio per chi legge.</div>
+</dd>
 <dt><a href="it/unina/picus/utenze/interno/applicazione/RecuperoPasswordService.html#confermaConsegna(java.util.UUID)" class="member-name-link">confermaConsegna(UUID)</a> - Method in class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/RecuperoPasswordService.html" title="class in it.unina.picus.utenze.interno.applicazione">RecuperoPasswordService</a></dt>
 <dd>
 <div class="block">La posta ha accettato l'email: da ora il link nuovo sostituisce quelli emessi prima.</div>
+</dd>
+<dt><a href="it/unina/picus/comunicazioni/web/ConfermaRicezioneController.ConfermaLetturaJson.html#%3Cinit%3E(java.time.Instant,boolean)" class="member-name-link">ConfermaLetturaJson(Instant, boolean)</a> - Constructor for record class it.unina.picus.comunicazioni.web.<a href="it/unina/picus/comunicazioni/web/ConfermaRicezioneController.ConfermaLetturaJson.html" title="class in it.unina.picus.comunicazioni.web">ConfermaRicezioneController.ConfermaLetturaJson</a></dt>
+<dd>
+<div class="block">Creates an instance of a <code>ConfermaLetturaJson</code> record class.</div>
 </dd>
 <dt><a href="it/unina/picus/utenze/web/SbloccoImpostazioniController.html#confermaNonRiuscita(it.unina.picus.utenze.web.SbloccoImpostazioniController.ConfermaNonRiuscitaException)" class="member-name-link">confermaNonRiuscita(SbloccoImpostazioniController.ConfermaNonRiuscitaException)</a> - Method in class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/SbloccoImpostazioniController.html" title="class in it.unina.picus.utenze.web">SbloccoImpostazioniController</a></dt>
 <dd>&nbsp;</dd>
@@ -4511,13 +4592,13 @@ del Banco.</div>
 <dd>
 <div class="block">Creates an instance of a <code>ConfermaPasswordJson</code> record class.</div>
 </dd>
-<dt><a href="it/unina/picus/comunicazioni/interno/applicazione/ServizioConfermaRicezione.html#confermaRicezione(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)" class="member-name-link">confermaRicezione(IdentitaAutenticata, UUID)</a> - Method in class it.unina.picus.comunicazioni.interno.applicazione.<a href="it/unina/picus/comunicazioni/interno/applicazione/ServizioConfermaRicezione.html" title="class in it.unina.picus.comunicazioni.interno.applicazione">ServizioConfermaRicezione</a></dt>
+<dt><a href="it/unina/picus/comunicazioni/interno/applicazione/ServizioConfermaRicezione.html#confermaRicezione(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,it.unina.picus.comunicazioni.interno.dominio.OrigineConferma)" class="member-name-link">confermaRicezione(IdentitaAutenticata, UUID, OrigineConferma)</a> - Method in class it.unina.picus.comunicazioni.interno.applicazione.<a href="it/unina/picus/comunicazioni/interno/applicazione/ServizioConfermaRicezione.html" title="class in it.unina.picus.comunicazioni.interno.applicazione">ServizioConfermaRicezione</a></dt>
 <dd>
 <div class="block">Conferma la ricezione per l'account verificato della sessione.</div>
 </dd>
-<dt><a href="it/unina/picus/comunicazioni/web/ConfermaRicezioneController.html#confermaRicezione(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)" class="member-name-link">confermaRicezione(IdentitaAutenticata, UUID)</a> - Method in class it.unina.picus.comunicazioni.web.<a href="it/unina/picus/comunicazioni/web/ConfermaRicezioneController.html" title="class in it.unina.picus.comunicazioni.web">ConfermaRicezioneController</a></dt>
+<dt><a href="it/unina/picus/comunicazioni/web/ConfermaRicezioneController.html#confermaRicezione(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,it.unina.picus.comunicazioni.interno.dominio.OrigineConferma)" class="member-name-link">confermaRicezione(IdentitaAutenticata, UUID, OrigineConferma)</a> - Method in class it.unina.picus.comunicazioni.web.<a href="it/unina/picus/comunicazioni/web/ConfermaRicezioneController.html" title="class in it.unina.picus.comunicazioni.web">ConfermaRicezioneController</a></dt>
 <dd>
-<div class="block">Registra il riscontro tramite il comando esplicito del destinatario.</div>
+<div class="block">Registra il riscontro del destinatario in sessione.</div>
 </dd>
 <dt><a href="it/unina/picus/comunicazioni/web/ConfermaRicezioneController.html" class="type-name-link" title="class in it.unina.picus.comunicazioni.web">ConfermaRicezioneController</a> - Class in <a href="it/unina/picus/comunicazioni/web/package-summary.html">it.unina.picus.comunicazioni.web</a></dt>
 <dd>
@@ -4527,11 +4608,27 @@ del Banco.</div>
 <dd>
 <div class="block">Collega la rotta di conferma al relativo caso d'uso.</div>
 </dd>
+<dt><a href="it/unina/picus/comunicazioni/web/ConfermaRicezioneController.ConfermaLetturaJson.html" class="type-name-link" title="class in it.unina.picus.comunicazioni.web">ConfermaRicezioneController.ConfermaLetturaJson</a> - Record Class in <a href="it/unina/picus/comunicazioni/web/package-summary.html">it.unina.picus.comunicazioni.web</a></dt>
+<dd>
+<div class="block">Riscontro registrato, come lo legge la pagina della comunicazione.</div>
+</dd>
+<dt><a href="it/unina/picus/comunicazioni/interno/dominio/RiscontroLettura.html#confermata()" class="member-name-link">confermata()</a> - Method in record class it.unina.picus.comunicazioni.interno.dominio.<a href="it/unina/picus/comunicazioni/interno/dominio/RiscontroLettura.html" title="class in it.unina.picus.comunicazioni.interno.dominio">RiscontroLettura</a></dt>
+<dd>
+<div class="block">Returns <code>true</code> se il destinatario ha già confermato la lettura.</div>
+</dd>
 <dt><a href="it/unina/picus/comunicazioni/interno/dominio/FiltroComunicazioni.FiltroRicezione.html#CONFERMATA" class="member-name-link">CONFERMATA</a> - Enum constant in enum class it.unina.picus.comunicazioni.interno.dominio.<a href="it/unina/picus/comunicazioni/interno/dominio/FiltroComunicazioni.FiltroRicezione.html" title="enum class in it.unina.picus.comunicazioni.interno.dominio">FiltroComunicazioni.FiltroRicezione</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/richieste/api/RichiesteApi.StatoRichiesta.html#CONFERMATA" class="member-name-link">CONFERMATA</a> - Enum constant in enum class it.unina.picus.richieste.api.<a href="it/unina/picus/richieste/api/RichiesteApi.StatoRichiesta.html" title="enum class in it.unina.picus.richieste.api">RichiesteApi.StatoRichiesta</a></dt>
 <dd>
 <div class="block">Accordo confermato dal Banco.</div>
+</dd>
+<dt><a href="it/unina/picus/comunicazioni/interno/dominio/ComunicazioneSalvata.html#confermataAllApertura()" class="member-name-link">confermataAllApertura()</a> - Method in record class it.unina.picus.comunicazioni.interno.dominio.<a href="it/unina/picus/comunicazioni/interno/dominio/ComunicazioneSalvata.html" title="class in it.unina.picus.comunicazioni.interno.dominio">ComunicazioneSalvata</a></dt>
+<dd>
+<div class="block">Returns the value of the <a href="./it/unina/picus/comunicazioni/interno/dominio/ComunicazioneSalvata.html#param-confermataAllApertura"><code>confermataAllApertura</code></a> record component.</div>
+</dd>
+<dt><a href="it/unina/picus/comunicazioni/web/ConfermaRicezioneController.ConfermaLetturaJson.html#confermataAllApertura()" class="member-name-link">confermataAllApertura()</a> - Method in record class it.unina.picus.comunicazioni.web.<a href="it/unina/picus/comunicazioni/web/ConfermaRicezioneController.ConfermaLetturaJson.html" title="class in it.unina.picus.comunicazioni.web">ConfermaRicezioneController.ConfermaLetturaJson</a></dt>
+<dd>
+<div class="block">Returns the value of the <a href="./it/unina/picus/comunicazioni/web/ConfermaRicezioneController.ConfermaLetturaJson.html#param-confermataAllApertura"><code>confermataAllApertura</code></a> record component.</div>
 </dd>
 <dt><a href="it/unina/picus/comunicazioni/api/ComunicazioniApi.Riscontro.html#confermataIl()" class="member-name-link">confermataIl()</a> - Method in record class it.unina.picus.comunicazioni.api.<a href="it/unina/picus/comunicazioni/api/ComunicazioniApi.Riscontro.html" title="class in it.unina.picus.comunicazioni.api">ComunicazioniApi.Riscontro</a></dt>
 <dd>
@@ -4544,6 +4641,14 @@ del Banco.</div>
 <dt><a href="it/unina/picus/comunicazioni/interno/dominio/ComunicazioneSalvata.html#confermataIl()" class="member-name-link">confermataIl()</a> - Method in record class it.unina.picus.comunicazioni.interno.dominio.<a href="it/unina/picus/comunicazioni/interno/dominio/ComunicazioneSalvata.html" title="class in it.unina.picus.comunicazioni.interno.dominio">ComunicazioneSalvata</a></dt>
 <dd>
 <div class="block">Returns the value of the <a href="./it/unina/picus/comunicazioni/interno/dominio/ComunicazioneSalvata.html#param-confermataIl"><code>confermataIl</code></a> record component.</div>
+</dd>
+<dt><a href="it/unina/picus/comunicazioni/interno/dominio/RiscontroLettura.html#confermataIl()" class="member-name-link">confermataIl()</a> - Method in record class it.unina.picus.comunicazioni.interno.dominio.<a href="it/unina/picus/comunicazioni/interno/dominio/RiscontroLettura.html" title="class in it.unina.picus.comunicazioni.interno.dominio">RiscontroLettura</a></dt>
+<dd>
+<div class="block">Returns the value of the <a href="./it/unina/picus/comunicazioni/interno/dominio/RiscontroLettura.html#param-confermataIl"><code>confermataIl</code></a> record component.</div>
+</dd>
+<dt><a href="it/unina/picus/comunicazioni/web/ConfermaRicezioneController.ConfermaLetturaJson.html#confermataIl()" class="member-name-link">confermataIl()</a> - Method in record class it.unina.picus.comunicazioni.web.<a href="it/unina/picus/comunicazioni/web/ConfermaRicezioneController.ConfermaLetturaJson.html" title="class in it.unina.picus.comunicazioni.web">ConfermaRicezioneController.ConfermaLetturaJson</a></dt>
+<dd>
+<div class="block">Returns the value of the <a href="./it/unina/picus/comunicazioni/web/ConfermaRicezioneController.ConfermaLetturaJson.html#param-confermataIl"><code>confermataIl</code></a> record component.</div>
 </dd>
 <dt><a href="it/unina/picus/comunicazioni/web/ConsultazioneComunicazioniController.ComunicazioneJson.html#confermataIl()" class="member-name-link">confermataIl()</a> - Method in record class it.unina.picus.comunicazioni.web.<a href="it/unina/picus/comunicazioni/web/ConsultazioneComunicazioniController.ComunicazioneJson.html" title="class in it.unina.picus.comunicazioni.web">ConsultazioneComunicazioniController.ComunicazioneJson</a></dt>
 <dd>
@@ -5890,7 +5995,11 @@ rimozione di una passkey.</div>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/comunicazioni/web/ConsultazioneComunicazioniController.ComunicazioneJson.html#da(it.unina.picus.comunicazioni.interno.dominio.ComunicazioneSalvata)" class="member-name-link">da(ComunicazioneSalvata)</a> - Static method in record class it.unina.picus.comunicazioni.web.<a href="it/unina/picus/comunicazioni/web/ConsultazioneComunicazioniController.ComunicazioneJson.html" title="class in it.unina.picus.comunicazioni.web">ConsultazioneComunicazioniController.ComunicazioneJson</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/comunicazioni/web/ImpostazioneLetturaController.LetturaJson.html#da(it.unina.picus.comunicazioni.interno.dominio.ImpostazioneLettura)" class="member-name-link">da(ImpostazioneLettura)</a> - Static method in record class it.unina.picus.comunicazioni.web.<a href="it/unina/picus/comunicazioni/web/ImpostazioneLetturaController.LetturaJson.html" title="class in it.unina.picus.comunicazioni.web">ImpostazioneLetturaController.LetturaJson</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/comunicazioni/web/ConsultazioneComunicazioniController.AllegatoJson.html#da(it.unina.picus.comunicazioni.interno.dominio.InfoAllegato)" class="member-name-link">da(InfoAllegato)</a> - Static method in record class it.unina.picus.comunicazioni.web.<a href="it/unina/picus/comunicazioni/web/ConsultazioneComunicazioniController.AllegatoJson.html" title="class in it.unina.picus.comunicazioni.web">ConsultazioneComunicazioniController.AllegatoJson</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/comunicazioni/web/ConfermaRicezioneController.ConfermaLetturaJson.html#da(it.unina.picus.comunicazioni.interno.dominio.RiscontroLettura)" class="member-name-link">da(RiscontroLettura)</a> - Static method in record class it.unina.picus.comunicazioni.web.<a href="it/unina/picus/comunicazioni/web/ConfermaRicezioneController.ConfermaLetturaJson.html" title="class in it.unina.picus.comunicazioni.web">ConfermaRicezioneController.ConfermaLetturaJson</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/monitoraggio/web/DisponibilitaRettificaJson.html#da(it.unina.picus.monitoraggio.interno.applicazione.DisponibilitaRettifica)" class="member-name-link">da(DisponibilitaRettifica)</a> - Static method in record class it.unina.picus.monitoraggio.web.<a href="it/unina/picus/monitoraggio/web/DisponibilitaRettificaJson.html" title="class in it.unina.picus.monitoraggio.web">DisponibilitaRettificaJson</a></dt>
 <dd>&nbsp;</dd>
@@ -7937,6 +8046,10 @@ costante, come con <a href="https://docs.oracle.com/en/java/javase/25/docs/api/j
 <dd>
 <div class="block">Indicates whether some other object is "equal to" this one.</div>
 </dd>
+<dt><a href="it/unina/picus/comunicazioni/interno/dominio/ImpostazioneLettura.html#equals(java.lang.Object)" class="member-name-link">equals(Object)</a> - Method in record class it.unina.picus.comunicazioni.interno.dominio.<a href="it/unina/picus/comunicazioni/interno/dominio/ImpostazioneLettura.html" title="class in it.unina.picus.comunicazioni.interno.dominio">ImpostazioneLettura</a></dt>
+<dd>
+<div class="block">Indicates whether some other object is "equal to" this one.</div>
+</dd>
 <dt><a href="it/unina/picus/comunicazioni/interno/dominio/InfoAllegato.html#equals(java.lang.Object)" class="member-name-link">equals(Object)</a> - Method in record class it.unina.picus.comunicazioni.interno.dominio.<a href="it/unina/picus/comunicazioni/interno/dominio/InfoAllegato.html" title="class in it.unina.picus.comunicazioni.interno.dominio">InfoAllegato</a></dt>
 <dd>
 <div class="block">Indicates whether some other object is "equal to" this one.</div>
@@ -7960,6 +8073,10 @@ costante, come con <a href="https://docs.oracle.com/en/java/javase/25/docs/api/j
 <div class="block">Indicates whether some other object is "equal to" this one.</div>
 </dd>
 <dt><a href="it/unina/picus/comunicazioni/interno/dominio/PostaAvvisi.Spedizione.html#equals(java.lang.Object)" class="member-name-link">equals(Object)</a> - Method in record class it.unina.picus.comunicazioni.interno.dominio.<a href="it/unina/picus/comunicazioni/interno/dominio/PostaAvvisi.Spedizione.html" title="class in it.unina.picus.comunicazioni.interno.dominio">PostaAvvisi.Spedizione</a></dt>
+<dd>
+<div class="block">Indicates whether some other object is "equal to" this one.</div>
+</dd>
+<dt><a href="it/unina/picus/comunicazioni/interno/dominio/RiscontroLettura.html#equals(java.lang.Object)" class="member-name-link">equals(Object)</a> - Method in record class it.unina.picus.comunicazioni.interno.dominio.<a href="it/unina/picus/comunicazioni/interno/dominio/RiscontroLettura.html" title="class in it.unina.picus.comunicazioni.interno.dominio">RiscontroLettura</a></dt>
 <dd>
 <div class="block">Indicates whether some other object is "equal to" this one.</div>
 </dd>
@@ -7999,11 +8116,23 @@ costante, come con <a href="https://docs.oracle.com/en/java/javase/25/docs/api/j
 <dd>
 <div class="block">Indicates whether some other object is "equal to" this one.</div>
 </dd>
+<dt><a href="it/unina/picus/comunicazioni/web/ConfermaRicezioneController.ConfermaLetturaJson.html#equals(java.lang.Object)" class="member-name-link">equals(Object)</a> - Method in record class it.unina.picus.comunicazioni.web.<a href="it/unina/picus/comunicazioni/web/ConfermaRicezioneController.ConfermaLetturaJson.html" title="class in it.unina.picus.comunicazioni.web">ConfermaRicezioneController.ConfermaLetturaJson</a></dt>
+<dd>
+<div class="block">Indicates whether some other object is "equal to" this one.</div>
+</dd>
 <dt><a href="it/unina/picus/comunicazioni/web/ConsultazioneComunicazioniController.AllegatoJson.html#equals(java.lang.Object)" class="member-name-link">equals(Object)</a> - Method in record class it.unina.picus.comunicazioni.web.<a href="it/unina/picus/comunicazioni/web/ConsultazioneComunicazioniController.AllegatoJson.html" title="class in it.unina.picus.comunicazioni.web">ConsultazioneComunicazioniController.AllegatoJson</a></dt>
 <dd>
 <div class="block">Indicates whether some other object is "equal to" this one.</div>
 </dd>
 <dt><a href="it/unina/picus/comunicazioni/web/ConsultazioneComunicazioniController.ComunicazioneJson.html#equals(java.lang.Object)" class="member-name-link">equals(Object)</a> - Method in record class it.unina.picus.comunicazioni.web.<a href="it/unina/picus/comunicazioni/web/ConsultazioneComunicazioniController.ComunicazioneJson.html" title="class in it.unina.picus.comunicazioni.web">ConsultazioneComunicazioniController.ComunicazioneJson</a></dt>
+<dd>
+<div class="block">Indicates whether some other object is "equal to" this one.</div>
+</dd>
+<dt><a href="it/unina/picus/comunicazioni/web/ImpostazioneLetturaController.LetturaJson.html#equals(java.lang.Object)" class="member-name-link">equals(Object)</a> - Method in record class it.unina.picus.comunicazioni.web.<a href="it/unina/picus/comunicazioni/web/ImpostazioneLetturaController.LetturaJson.html" title="class in it.unina.picus.comunicazioni.web">ImpostazioneLetturaController.LetturaJson</a></dt>
+<dd>
+<div class="block">Indicates whether some other object is "equal to" this one.</div>
+</dd>
+<dt><a href="it/unina/picus/comunicazioni/web/ImpostazioneLetturaController.ModificaLetturaJson.html#equals(java.lang.Object)" class="member-name-link">equals(Object)</a> - Method in record class it.unina.picus.comunicazioni.web.<a href="it/unina/picus/comunicazioni/web/ImpostazioneLetturaController.ModificaLetturaJson.html" title="class in it.unina.picus.comunicazioni.web">ImpostazioneLetturaController.ModificaLetturaJson</a></dt>
 <dd>
 <div class="block">Indicates whether some other object is "equal to" this one.</div>
 </dd>
@@ -10942,6 +11071,10 @@ rispettando il limite di lunghezza ed escludendo gli spazi ASCII.</div>
 <dd>
 <div class="block">Returns a hash code value for this object.</div>
 </dd>
+<dt><a href="it/unina/picus/comunicazioni/interno/dominio/ImpostazioneLettura.html#hashCode()" class="member-name-link">hashCode()</a> - Method in record class it.unina.picus.comunicazioni.interno.dominio.<a href="it/unina/picus/comunicazioni/interno/dominio/ImpostazioneLettura.html" title="class in it.unina.picus.comunicazioni.interno.dominio">ImpostazioneLettura</a></dt>
+<dd>
+<div class="block">Returns a hash code value for this object.</div>
+</dd>
 <dt><a href="it/unina/picus/comunicazioni/interno/dominio/InfoAllegato.html#hashCode()" class="member-name-link">hashCode()</a> - Method in record class it.unina.picus.comunicazioni.interno.dominio.<a href="it/unina/picus/comunicazioni/interno/dominio/InfoAllegato.html" title="class in it.unina.picus.comunicazioni.interno.dominio">InfoAllegato</a></dt>
 <dd>
 <div class="block">Returns a hash code value for this object.</div>
@@ -10965,6 +11098,10 @@ rispettando il limite di lunghezza ed escludendo gli spazi ASCII.</div>
 <div class="block">Returns a hash code value for this object.</div>
 </dd>
 <dt><a href="it/unina/picus/comunicazioni/interno/dominio/PostaAvvisi.Spedizione.html#hashCode()" class="member-name-link">hashCode()</a> - Method in record class it.unina.picus.comunicazioni.interno.dominio.<a href="it/unina/picus/comunicazioni/interno/dominio/PostaAvvisi.Spedizione.html" title="class in it.unina.picus.comunicazioni.interno.dominio">PostaAvvisi.Spedizione</a></dt>
+<dd>
+<div class="block">Returns a hash code value for this object.</div>
+</dd>
+<dt><a href="it/unina/picus/comunicazioni/interno/dominio/RiscontroLettura.html#hashCode()" class="member-name-link">hashCode()</a> - Method in record class it.unina.picus.comunicazioni.interno.dominio.<a href="it/unina/picus/comunicazioni/interno/dominio/RiscontroLettura.html" title="class in it.unina.picus.comunicazioni.interno.dominio">RiscontroLettura</a></dt>
 <dd>
 <div class="block">Returns a hash code value for this object.</div>
 </dd>
@@ -11004,11 +11141,23 @@ rispettando il limite di lunghezza ed escludendo gli spazi ASCII.</div>
 <dd>
 <div class="block">Returns a hash code value for this object.</div>
 </dd>
+<dt><a href="it/unina/picus/comunicazioni/web/ConfermaRicezioneController.ConfermaLetturaJson.html#hashCode()" class="member-name-link">hashCode()</a> - Method in record class it.unina.picus.comunicazioni.web.<a href="it/unina/picus/comunicazioni/web/ConfermaRicezioneController.ConfermaLetturaJson.html" title="class in it.unina.picus.comunicazioni.web">ConfermaRicezioneController.ConfermaLetturaJson</a></dt>
+<dd>
+<div class="block">Returns a hash code value for this object.</div>
+</dd>
 <dt><a href="it/unina/picus/comunicazioni/web/ConsultazioneComunicazioniController.AllegatoJson.html#hashCode()" class="member-name-link">hashCode()</a> - Method in record class it.unina.picus.comunicazioni.web.<a href="it/unina/picus/comunicazioni/web/ConsultazioneComunicazioniController.AllegatoJson.html" title="class in it.unina.picus.comunicazioni.web">ConsultazioneComunicazioniController.AllegatoJson</a></dt>
 <dd>
 <div class="block">Returns a hash code value for this object.</div>
 </dd>
 <dt><a href="it/unina/picus/comunicazioni/web/ConsultazioneComunicazioniController.ComunicazioneJson.html#hashCode()" class="member-name-link">hashCode()</a> - Method in record class it.unina.picus.comunicazioni.web.<a href="it/unina/picus/comunicazioni/web/ConsultazioneComunicazioniController.ComunicazioneJson.html" title="class in it.unina.picus.comunicazioni.web">ConsultazioneComunicazioniController.ComunicazioneJson</a></dt>
+<dd>
+<div class="block">Returns a hash code value for this object.</div>
+</dd>
+<dt><a href="it/unina/picus/comunicazioni/web/ImpostazioneLetturaController.LetturaJson.html#hashCode()" class="member-name-link">hashCode()</a> - Method in record class it.unina.picus.comunicazioni.web.<a href="it/unina/picus/comunicazioni/web/ImpostazioneLetturaController.LetturaJson.html" title="class in it.unina.picus.comunicazioni.web">ImpostazioneLetturaController.LetturaJson</a></dt>
+<dd>
+<div class="block">Returns a hash code value for this object.</div>
+</dd>
+<dt><a href="it/unina/picus/comunicazioni/web/ImpostazioneLetturaController.ModificaLetturaJson.html#hashCode()" class="member-name-link">hashCode()</a> - Method in record class it.unina.picus.comunicazioni.web.<a href="it/unina/picus/comunicazioni/web/ImpostazioneLetturaController.ModificaLetturaJson.html" title="class in it.unina.picus.comunicazioni.web">ImpostazioneLetturaController.ModificaLetturaJson</a></dt>
 <dd>
 <div class="block">Returns a hash code value for this object.</div>
 </dd>
@@ -12478,6 +12627,10 @@ ogni altro corpo illeggibile, la risposta ha solo il messaggio comune.</div>
 <dd>
 <div class="block">Almeno un identificativo manca o non è un UUID.</div>
 </dd>
+<dt><a href="it/unina/picus/comunicazioni/web/PaginaComunicazioneController.AllegatoPagina.html#immagine()" class="member-name-link">immagine()</a> - Method in record class it.unina.picus.comunicazioni.web.<a href="it/unina/picus/comunicazioni/web/PaginaComunicazioneController.AllegatoPagina.html" title="class in it.unina.picus.comunicazioni.web">PaginaComunicazioneController.AllegatoPagina</a></dt>
+<dd>
+<div class="block">Returns the value of the <a href="./it/unina/picus/comunicazioni/web/PaginaComunicazioneController.AllegatoPagina.html#param-immagine"><code>immagine</code></a> record component.</div>
+</dd>
 <dt><a href="it/unina/picus/utenze/interno/applicazione/ImportazioneOptService.html#importa(it.unina.picus.utenze.api.IdentitaAutenticata,java.io.InputStream)" class="member-name-link">importa(IdentitaAutenticata, InputStream)</a> - Method in class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/ImportazioneOptService.html" title="class in it.unina.picus.utenze.interno.applicazione">ImportazioneOptService</a></dt>
 <dd>
 <div class="block">Verifica l'intero file prima di elaborare separatamente le righe valide.</div>
@@ -12499,6 +12652,43 @@ ogni altro corpo illeggibile, la risposta ha solo il messaggio comune.</div>
 <dt><a href="it/unina/picus/utenze/interno/applicazione/ImportazioneOptService.html#%3Cinit%3E(it.unina.picus.utenze.interno.applicazione.ElaborazioneRigaOpt,org.springframework.context.ApplicationEventPublisher)" class="member-name-link">ImportazioneOptService(ElaborazioneRigaOpt, ApplicationEventPublisher)</a> - Constructor for class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/ImportazioneOptService.html" title="class in it.unina.picus.utenze.interno.applicazione">ImportazioneOptService</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/registro/interno/dominio/FiltroRegistro.html#impossibile()" class="member-name-link">impossibile()</a> - Method in record class it.unina.picus.registro.interno.dominio.<a href="it/unina/picus/registro/interno/dominio/FiltroRegistro.html" title="class in it.unina.picus.registro.interno.dominio">FiltroRegistro</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/comunicazioni/interno/dominio/ImpostazioneLettura.html" class="type-name-link" title="class in it.unina.picus.comunicazioni.interno.dominio">ImpostazioneLettura</a> - Record Class in <a href="it/unina/picus/comunicazioni/interno/dominio/package-summary.html">it.unina.picus.comunicazioni.interno.dominio</a></dt>
+<dd>
+<div class="block">Impostazione del Banco su come OPT e operatori confermano di aver letto una comunicazione o un promemoria.</div>
+</dd>
+<dt><a href="it/unina/picus/comunicazioni/interno/dominio/ImpostazioneLettura.html#%3Cinit%3E(boolean,long,java.time.Instant)" class="member-name-link">ImpostazioneLettura(boolean, long, Instant)</a> - Constructor for record class it.unina.picus.comunicazioni.interno.dominio.<a href="it/unina/picus/comunicazioni/interno/dominio/ImpostazioneLettura.html" title="class in it.unina.picus.comunicazioni.interno.dominio">ImpostazioneLettura</a></dt>
+<dd>
+<div class="block">Creates an instance of a <code>ImpostazioneLettura</code> record class.</div>
+</dd>
+<dt><a href="it/unina/picus/comunicazioni/interno/applicazione/ImpostazioneLetturaCambiataException.html" class="type-name-link" title="class in it.unina.picus.comunicazioni.interno.applicazione">ImpostazioneLetturaCambiataException</a> - Exception Class in <a href="it/unina/picus/comunicazioni/interno/applicazione/package-summary.html">it.unina.picus.comunicazioni.interno.applicazione</a></dt>
+<dd>
+<div class="block">Un altro utente del Banco ha cambiato l'impostazione sulla conferma di lettura dopo che il Banco l'aveva letta.</div>
+</dd>
+<dt><a href="it/unina/picus/comunicazioni/interno/applicazione/ImpostazioneLetturaCambiataException.html#%3Cinit%3E()" class="member-name-link">ImpostazioneLetturaCambiataException()</a> - Constructor for exception class it.unina.picus.comunicazioni.interno.applicazione.<a href="it/unina/picus/comunicazioni/interno/applicazione/ImpostazioneLetturaCambiataException.html" title="class in it.unina.picus.comunicazioni.interno.applicazione">ImpostazioneLetturaCambiataException</a></dt>
+<dd>
+<div class="block">Crea l'eccezione con il messaggio mostrato al Banco.</div>
+</dd>
+<dt><a href="it/unina/picus/comunicazioni/web/ImpostazioneLetturaController.html" class="type-name-link" title="class in it.unina.picus.comunicazioni.web">ImpostazioneLetturaController</a> - Class in <a href="it/unina/picus/comunicazioni/web/package-summary.html">it.unina.picus.comunicazioni.web</a></dt>
+<dd>
+<div class="block">Impostazione del Banco su come OPT e operatori confermano di aver letto una comunicazione: con il pulsante o appena
+la aprono.</div>
+</dd>
+<dt><a href="it/unina/picus/comunicazioni/web/ImpostazioneLetturaController.html#%3Cinit%3E(it.unina.picus.comunicazioni.interno.applicazione.ServizioImpostazioneLettura)" class="member-name-link">ImpostazioneLetturaController(ServizioImpostazioneLettura)</a> - Constructor for class it.unina.picus.comunicazioni.web.<a href="it/unina/picus/comunicazioni/web/ImpostazioneLetturaController.html" title="class in it.unina.picus.comunicazioni.web">ImpostazioneLetturaController</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/comunicazioni/web/ImpostazioneLetturaController.LetturaJson.html" class="type-name-link" title="class in it.unina.picus.comunicazioni.web">ImpostazioneLetturaController.LetturaJson</a> - Record Class in <a href="it/unina/picus/comunicazioni/web/package-summary.html">it.unina.picus.comunicazioni.web</a></dt>
+<dd>
+<div class="block">Impostazione per il Banco.</div>
+</dd>
+<dt><a href="it/unina/picus/comunicazioni/web/ImpostazioneLetturaController.ModificaLetturaJson.html" class="type-name-link" title="class in it.unina.picus.comunicazioni.web">ImpostazioneLetturaController.ModificaLetturaJson</a> - Record Class in <a href="it/unina/picus/comunicazioni/web/package-summary.html">it.unina.picus.comunicazioni.web</a></dt>
+<dd>
+<div class="block">Modifica dell'impostazione.</div>
+</dd>
+<dt><a href="it/unina/picus/comunicazioni/interno/persistenza/ImpostazioneLetturaJpa.html" class="type-name-link" title="class in it.unina.picus.comunicazioni.interno.persistenza">ImpostazioneLetturaJpa</a> - Class in <a href="it/unina/picus/comunicazioni/interno/persistenza/package-summary.html">it.unina.picus.comunicazioni.interno.persistenza</a></dt>
+<dd>
+<div class="block">Unica riga dell'impostazione sulla conferma di lettura; si modifica solo con la revisione letta.</div>
+</dd>
+<dt><a href="it/unina/picus/comunicazioni/interno/persistenza/ImpostazioneLetturaJpa.html#%3Cinit%3E()" class="member-name-link">ImpostazioneLetturaJpa()</a> - Constructor for class it.unina.picus.comunicazioni.interno.persistenza.<a href="it/unina/picus/comunicazioni/interno/persistenza/ImpostazioneLetturaJpa.html" title="class in it.unina.picus.comunicazioni.interno.persistenza">ImpostazioneLetturaJpa</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/richieste/interno/applicazione/SegnaliRichieste.html#impostazioni()" class="member-name-link">impostazioni()</a> - Method in class it.unina.picus.richieste.interno.applicazione.<a href="it/unina/picus/richieste/interno/applicazione/SegnaliRichieste.html" title="class in it.unina.picus.richieste.interno.applicazione">SegnaliRichieste</a></dt>
 <dd>
@@ -13363,6 +13553,8 @@ richiesta: l'app Android le mostra anche quando è chiusa.</div>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/utenze/interno/persistenza/ProfiloOperatoreRepository.ProfiloCompatibile.html#isCentroPicus()" class="member-name-link">isCentroPicus()</a> - Method in interface it.unina.picus.utenze.interno.persistenza.<a href="it/unina/picus/utenze/interno/persistenza/ProfiloOperatoreRepository.ProfiloCompatibile.html" title="interface in it.unina.picus.utenze.interno.persistenza">ProfiloOperatoreRepository.ProfiloCompatibile</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/comunicazioni/interno/persistenza/DestinatarioComunicazioneJpa.html#isConfermataAllApertura()" class="member-name-link">isConfermataAllApertura()</a> - Method in class it.unina.picus.comunicazioni.interno.persistenza.<a href="it/unina/picus/comunicazioni/interno/persistenza/DestinatarioComunicazioneJpa.html" title="class in it.unina.picus.comunicazioni.interno.persistenza">DestinatarioComunicazioneJpa</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/utenze/interno/persistenza/TokenAttivazioneJpa.html#isDaImportazioneOpt()" class="member-name-link">isDaImportazioneOpt()</a> - Method in class it.unina.picus.utenze.interno.persistenza.<a href="it/unina/picus/utenze/interno/persistenza/TokenAttivazioneJpa.html" title="class in it.unina.picus.utenze.interno.persistenza">TokenAttivazioneJpa</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/utenze/interno/persistenza/AccountJpa.html#isInAttesaDiAttivazione()" class="member-name-link">isInAttesaDiAttivazione()</a> - Method in class it.unina.picus.utenze.interno.persistenza.<a href="it/unina/picus/utenze/interno/persistenza/AccountJpa.html" title="class in it.unina.picus.utenze.interno.persistenza">AccountJpa</a></dt>
@@ -13724,6 +13916,12 @@ brevi.</div>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/rendicontazioneremota/interno/integrazioni/ConfigurazioneCodaRendicontazione.html#legameRendicontazioneScartati()" class="member-name-link">legameRendicontazioneScartati()</a> - Method in class it.unina.picus.rendicontazioneremota.interno.integrazioni.<a href="it/unina/picus/rendicontazioneremota/interno/integrazioni/ConfigurazioneCodaRendicontazione.html" title="class in it.unina.picus.rendicontazioneremota.interno.integrazioni">ConfigurazioneCodaRendicontazione</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/comunicazioni/interno/dominio/ArchivioImpostazioneLettura.html#leggi()" class="member-name-link">leggi()</a> - Method in interface it.unina.picus.comunicazioni.interno.dominio.<a href="it/unina/picus/comunicazioni/interno/dominio/ArchivioImpostazioneLettura.html" title="interface in it.unina.picus.comunicazioni.interno.dominio">ArchivioImpostazioneLettura</a></dt>
+<dd>
+<div class="block">Returns impostazione corrente.</div>
+</dd>
+<dt><a href="it/unina/picus/comunicazioni/interno/persistenza/ArchivioImpostazioneLetturaJpa.html#leggi()" class="member-name-link">leggi()</a> - Method in class it.unina.picus.comunicazioni.interno.persistenza.<a href="it/unina/picus/comunicazioni/interno/persistenza/ArchivioImpostazioneLetturaJpa.html" title="class in it.unina.picus.comunicazioni.interno.persistenza">ArchivioImpostazioneLetturaJpa</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/richieste/interno/dominio/ImpostazioniPrivacyRepository.html#leggi()" class="member-name-link">leggi()</a> - Method in interface it.unina.picus.richieste.interno.dominio.<a href="it/unina/picus/richieste/interno/dominio/ImpostazioniPrivacyRepository.html" title="interface in it.unina.picus.richieste.interno.dominio">ImpostazioniPrivacyRepository</a></dt>
 <dd>
 <div class="block">Returns impostazione corrente.</div>
@@ -13734,6 +13932,12 @@ brevi.</div>
 <dd>
 <div class="block">Criteri del registro; i parametri non ammessi restano in <code>parametri</code> fino alla verifica.</div>
 </dd>
+<dt><a href="it/unina/picus/comunicazioni/interno/applicazione/ServizioImpostazioneLettura.html#leggi(it.unina.picus.utenze.api.IdentitaAutenticata)" class="member-name-link">leggi(IdentitaAutenticata)</a> - Method in class it.unina.picus.comunicazioni.interno.applicazione.<a href="it/unina/picus/comunicazioni/interno/applicazione/ServizioImpostazioneLettura.html" title="class in it.unina.picus.comunicazioni.interno.applicazione">ServizioImpostazioneLettura</a></dt>
+<dd>
+<div class="block">Legge l'impostazione per il Banco.</div>
+</dd>
+<dt><a href="it/unina/picus/comunicazioni/web/ImpostazioneLetturaController.html#leggi(it.unina.picus.utenze.api.IdentitaAutenticata)" class="member-name-link">leggi(IdentitaAutenticata)</a> - Method in class it.unina.picus.comunicazioni.web.<a href="it/unina/picus/comunicazioni/web/ImpostazioneLetturaController.html" title="class in it.unina.picus.comunicazioni.web">ImpostazioneLetturaController</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/richieste/interno/applicazione/ServizioPrivacyDescrizioni.html#leggi(it.unina.picus.utenze.api.IdentitaAutenticata)" class="member-name-link">leggi(IdentitaAutenticata)</a> - Method in class it.unina.picus.richieste.interno.applicazione.<a href="it/unina/picus/richieste/interno/applicazione/ServizioPrivacyDescrizioni.html" title="class in it.unina.picus.richieste.interno.applicazione">ServizioPrivacyDescrizioni</a></dt>
 <dd>
 <div class="block">Legge l'impostazione e la disponibilità del servizio.</div>
@@ -13793,6 +13997,18 @@ brevi.</div>
 <dt><a href="it/unina/picus/shared/LettoreJsonRigoroso.html#leggiFacoltativo(jakarta.servlet.http.HttpServletRequest,java.lang.Class)" class="member-name-link">leggiFacoltativo(HttpServletRequest, Class)</a> - Method in class it.unina.picus.shared.<a href="it/unina/picus/shared/LettoreJsonRigoroso.html" title="class in it.unina.picus.shared">LettoreJsonRigoroso</a></dt>
 <dd>
 <div class="block">Legge il corpo facoltativo di un comando dopo i controlli di accesso, che così precedono gli errori di formato.</div>
+</dd>
+<dt><a href="it/unina/picus/comunicazioni/interno/dominio/ArchivioImpostazioneLettura.html#leggiPerConferma()" class="member-name-link">leggiPerConferma()</a> - Method in interface it.unina.picus.comunicazioni.interno.dominio.<a href="it/unina/picus/comunicazioni/interno/dominio/ArchivioImpostazioneLettura.html" title="interface in it.unina.picus.comunicazioni.interno.dominio">ArchivioImpostazioneLettura</a></dt>
+<dd>
+<div class="block">Legge l'impostazione per una conferma all'apertura e la tiene bloccata in condivisione fino al commit della
+transazione del chiamante: un cambio del Banco aspetta che la conferma finisca, e una conferma che arriva durante
+un cambio vede la scelta salvata.</div>
+</dd>
+<dt><a href="it/unina/picus/comunicazioni/interno/persistenza/ArchivioImpostazioneLetturaJpa.html#leggiPerConferma()" class="member-name-link">leggiPerConferma()</a> - Method in class it.unina.picus.comunicazioni.interno.persistenza.<a href="it/unina/picus/comunicazioni/interno/persistenza/ArchivioImpostazioneLetturaJpa.html" title="class in it.unina.picus.comunicazioni.interno.persistenza">ArchivioImpostazioneLetturaJpa</a></dt>
+<dd>
+<div class="block">Legge l'impostazione per una conferma all'apertura e la tiene bloccata in condivisione fino al commit della
+transazione del chiamante: un cambio del Banco aspetta che la conferma finisca, e una conferma che arriva durante
+un cambio vede la scelta salvata.</div>
 </dd>
 <dt><a href="it/unina/picus/monitoraggio/web/ConfigurazioneMonitoraggioController.html#leggiRettificheSchede(it.unina.picus.utenze.api.IdentitaAutenticata)" class="member-name-link">leggiRettificheSchede(IdentitaAutenticata)</a> - Method in class it.unina.picus.monitoraggio.web.<a href="it/unina/picus/monitoraggio/web/ConfigurazioneMonitoraggioController.html" title="class in it.unina.picus.monitoraggio.web">ConfigurazioneMonitoraggioController</a></dt>
 <dd>&nbsp;</dd>
@@ -13875,6 +14091,10 @@ quotato oppure subito dopo la chiusura di un campo quotato.</div>
 <dt><a href="it/unina/picus/comunicazioni/interno/dominio/LetturaGruppo.html" class="type-name-link" title="enum class in it.unina.picus.comunicazioni.interno.dominio">LetturaGruppo</a> - Enum Class in <a href="it/unina/picus/comunicazioni/interno/dominio/package-summary.html">it.unina.picus.comunicazioni.interno.dominio</a></dt>
 <dd>
 <div class="block">Esito della lettura degli account del gruppo ricevuti dal modulo.</div>
+</dd>
+<dt><a href="it/unina/picus/comunicazioni/web/ImpostazioneLetturaController.LetturaJson.html#%3Cinit%3E(boolean,long,java.time.Instant)" class="member-name-link">LetturaJson(boolean, long, Instant)</a> - Constructor for record class it.unina.picus.comunicazioni.web.<a href="it/unina/picus/comunicazioni/web/ImpostazioneLetturaController.LetturaJson.html" title="class in it.unina.picus.comunicazioni.web">ImpostazioneLetturaController.LetturaJson</a></dt>
+<dd>
+<div class="block">Creates an instance of a <code>LetturaJson</code> record class.</div>
 </dd>
 <dt><a href="it/unina/picus/utenze/interno/dominio/DisponibilitaEmail.html#LIBERA" class="member-name-link">LIBERA</a> - Enum constant in enum class it.unina.picus.utenze.interno.dominio.<a href="it/unina/picus/utenze/interno/dominio/DisponibilitaEmail.html" title="enum class in it.unina.picus.utenze.interno.dominio">DisponibilitaEmail</a></dt>
 <dd>&nbsp;</dd>
@@ -14515,6 +14735,10 @@ un argomento con l'identificativo della risorsa cambiata.</div>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/catalogo/web/OfferteJson.html#MESSAGGIO" class="member-name-link">MESSAGGIO</a> - Static variable in record class it.unina.picus.catalogo.web.<a href="it/unina/picus/catalogo/web/OfferteJson.html" title="class in it.unina.picus.catalogo.web">OfferteJson</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/comunicazioni/interno/applicazione/ConfermaConPulsanteException.html#MESSAGGIO" class="member-name-link">MESSAGGIO</a> - Static variable in exception class it.unina.picus.comunicazioni.interno.applicazione.<a href="it/unina/picus/comunicazioni/interno/applicazione/ConfermaConPulsanteException.html" title="class in it.unina.picus.comunicazioni.interno.applicazione">ConfermaConPulsanteException</a></dt>
+<dd>
+<div class="block">Testo mostrato se la pagina non si ricarica da sola.</div>
+</dd>
 <dt><a href="it/unina/picus/comunicazioni/web/SollecitoLetturaController.SollecitoJsonRichiesta.html#MESSAGGIO" class="member-name-link">MESSAGGIO</a> - Static variable in record class it.unina.picus.comunicazioni.web.<a href="it/unina/picus/comunicazioni/web/SollecitoLetturaController.SollecitoJsonRichiesta.html" title="class in it.unina.picus.comunicazioni.web">SollecitoLetturaController.SollecitoJsonRichiesta</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/rendicontazioneremota/interno/applicazione/RendicontazioneNonDisponibileException.html#MESSAGGIO" class="member-name-link">MESSAGGIO</a> - Static variable in exception class it.unina.picus.rendicontazioneremota.interno.applicazione.<a href="it/unina/picus/rendicontazioneremota/interno/applicazione/RendicontazioneNonDisponibileException.html" title="class in it.unina.picus.rendicontazioneremota.interno.applicazione">RendicontazioneNonDisponibileException</a></dt>
@@ -14917,6 +15141,10 @@ chi non ha letto, con l'impaginazione comune delle email di PICUS.</div>
 <dd>
 <div class="block">Valori da scrivere nel modello, cella per cella.</div>
 </dd>
+<dt><a href="it/unina/picus/comunicazioni/web/ImpostazioneLetturaController.ModificaLetturaJson.html#%3Cinit%3E(java.lang.Boolean,java.lang.Long)" class="member-name-link">ModificaLetturaJson(Boolean, Long)</a> - Constructor for record class it.unina.picus.comunicazioni.web.<a href="it/unina/picus/comunicazioni/web/ImpostazioneLetturaController.ModificaLetturaJson.html" title="class in it.unina.picus.comunicazioni.web">ImpostazioneLetturaController.ModificaLetturaJson</a></dt>
+<dd>
+<div class="block">Creates an instance of a <code>ModificaLetturaJson</code> record class.</div>
+</dd>
 <dt><a href="it/unina/picus/richieste/web/PrivacyDescrizioniController.ModificaPrivacyJson.html#%3Cinit%3E(java.lang.Boolean,java.lang.Long)" class="member-name-link">ModificaPrivacyJson(Boolean, Long)</a> - Constructor for record class it.unina.picus.richieste.web.<a href="it/unina/picus/richieste/web/PrivacyDescrizioniController.ModificaPrivacyJson.html" title="class in it.unina.picus.richieste.web">PrivacyDescrizioniController.ModificaPrivacyJson</a></dt>
 <dd>
 <div class="block">Creates an instance of a <code>ModificaPrivacyJson</code> record class.</div>
@@ -15112,6 +15340,10 @@ giro partito nel test precedente non scrive su tabelle già svuotate.</div>
 <dt><a href="it/unina/picus/comunicazioni/interno/dominio/NotificaDaInviare.Dettagli.html#NESSUNO" class="member-name-link">NESSUNO</a> - Static variable in record class it.unina.picus.comunicazioni.interno.dominio.<a href="it/unina/picus/comunicazioni/interno/dominio/NotificaDaInviare.Dettagli.html" title="class in it.unina.picus.comunicazioni.interno.dominio">NotificaDaInviare.Dettagli</a></dt>
 <dd>
 <div class="block">Nessun dettaglio: l'avviso mostra solo il titolo del tipo.</div>
+</dd>
+<dt><a href="it/unina/picus/comunicazioni/interno/dominio/RiscontroLettura.html#NESSUNO" class="member-name-link">NESSUNO</a> - Static variable in record class it.unina.picus.comunicazioni.interno.dominio.<a href="it/unina/picus/comunicazioni/interno/dominio/RiscontroLettura.html" title="class in it.unina.picus.comunicazioni.interno.dominio">RiscontroLettura</a></dt>
+<dd>
+<div class="block">Nessuna conferma: il destinatario non ha ancora confermato, oppure chi consulta non è un destinatario.</div>
 </dd>
 <dt><a href="it/unina/picus/monitoraggio/interno/dominio/DatiRicevuti.InquadramentoRicevuto.html#NESSUNO" class="member-name-link">NESSUNO</a> - Static variable in record class it.unina.picus.monitoraggio.interno.dominio.<a href="it/unina/picus/monitoraggio/interno/dominio/DatiRicevuti.InquadramentoRicevuto.html" title="class in it.unina.picus.monitoraggio.interno.dominio">DatiRicevuti.InquadramentoRicevuto</a></dt>
 <dd>&nbsp;</dd>
@@ -16264,7 +16496,8 @@ la sessione come il login con password.</div>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/comunicazioni/web/OperazioniTracciateComunicazioni.html" class="type-name-link" title="class in it.unina.picus.comunicazioni.web">OperazioniTracciateComunicazioni</a> - Class in <a href="it/unina/picus/comunicazioni/web/package-summary.html">it.unina.picus.comunicazioni.web</a></dt>
 <dd>
-<div class="block">Comandi di Comunicazioni annotati nel registro delle operazioni.</div>
+<div class="block">Comandi di Comunicazioni annotati nel registro delle operazioni, e l'impostazione del Banco sulla conferma di
+lettura.</div>
 </dd>
 <dt><a href="it/unina/picus/comunicazioni/web/OperazioniTracciateComunicazioni.html#%3Cinit%3E()" class="member-name-link">OperazioniTracciateComunicazioni()</a> - Constructor for class it.unina.picus.comunicazioni.web.<a href="it/unina/picus/comunicazioni/web/OperazioniTracciateComunicazioni.html" title="class in it.unina.picus.comunicazioni.web">OperazioniTracciateComunicazioni</a></dt>
 <dd>&nbsp;</dd>
@@ -16452,6 +16685,11 @@ dell'immagine.</div>
 <dt><a href="it/unina/picus/richieste/interno/persistenza/TransizioneRichiestaJpa.html#origine()" class="member-name-link">origine()</a> - Method in class it.unina.picus.richieste.interno.persistenza.<a href="it/unina/picus/richieste/interno/persistenza/TransizioneRichiestaJpa.html" title="class in it.unina.picus.richieste.interno.persistenza">TransizioneRichiestaJpa</a></dt>
 <dd>
 <div class="block">Returns autore e istante del cambio, come li ha registrati il comando.</div>
+</dd>
+<dt><a href="it/unina/picus/comunicazioni/interno/dominio/OrigineConferma.html" class="type-name-link" title="enum class in it.unina.picus.comunicazioni.interno.dominio">OrigineConferma</a> - Enum Class in <a href="it/unina/picus/comunicazioni/interno/dominio/package-summary.html">it.unina.picus.comunicazioni.interno.dominio</a></dt>
+<dd>
+<div class="block">Da dove arriva la conferma di lettura di un destinatario: la pagina che la chiede da sola appena si apre, se il
+Banco ha scelto la conferma all'apertura, oppure il pulsante «Confermo la lettura» premuto da chi legge.</div>
 </dd>
 <dt><a href="it/unina/picus/richieste/interno/dominio/RichiestaRepository.html#origineIngresso(java.util.UUID,it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta)" class="member-name-link">origineIngresso(UUID, RichiesteApi.StatoRichiesta)</a> - Method in interface it.unina.picus.richieste.interno.dominio.<a href="it/unina/picus/richieste/interno/dominio/RichiestaRepository.html" title="interface in it.unina.picus.richieste.interno.dominio">RichiestaRepository</a></dt>
 <dd>
@@ -16672,7 +16910,7 @@ quante pagine ci sono.</div>
 <dd>
 <div class="block">Pagina di una comunicazione, per il Banco che l'ha inviata e per chi l'ha ricevuta.</div>
 </dd>
-<dt><a href="it/unina/picus/comunicazioni/web/PaginaComunicazioneController.html#%3Cinit%3E(it.unina.picus.comunicazioni.interno.applicazione.ConsultazioneComunicazioni)" class="member-name-link">PaginaComunicazioneController(ConsultazioneComunicazioni)</a> - Constructor for class it.unina.picus.comunicazioni.web.<a href="it/unina/picus/comunicazioni/web/PaginaComunicazioneController.html" title="class in it.unina.picus.comunicazioni.web">PaginaComunicazioneController</a></dt>
+<dt><a href="it/unina/picus/comunicazioni/web/PaginaComunicazioneController.html#%3Cinit%3E(it.unina.picus.comunicazioni.interno.applicazione.ConsultazioneComunicazioni,it.unina.picus.comunicazioni.interno.applicazione.ServizioImpostazioneLettura)" class="member-name-link">PaginaComunicazioneController(ConsultazioneComunicazioni, ServizioImpostazioneLettura)</a> - Constructor for class it.unina.picus.comunicazioni.web.<a href="it/unina/picus/comunicazioni/web/PaginaComunicazioneController.html" title="class in it.unina.picus.comunicazioni.web">PaginaComunicazioneController</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/comunicazioni/web/PaginaComunicazioneController.AllegatoPagina.html" class="type-name-link" title="class in it.unina.picus.comunicazioni.web">PaginaComunicazioneController.AllegatoPagina</a> - Record Class in <a href="it/unina/picus/comunicazioni/web/package-summary.html">it.unina.picus.comunicazioni.web</a></dt>
 <dd>
@@ -16957,6 +17195,8 @@ Banco.</div>
 </dd>
 <dt><a href="it/unina/picus/aggiornamenti/web/EventiController.html#PERCORSO" class="member-name-link">PERCORSO</a> - Static variable in class it.unina.picus.aggiornamenti.web.<a href="it/unina/picus/aggiornamenti/web/EventiController.html" title="class in it.unina.picus.aggiornamenti.web">EventiController</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/comunicazioni/web/ImpostazioneLetturaController.html#PERCORSO" class="member-name-link">PERCORSO</a> - Static variable in class it.unina.picus.comunicazioni.web.<a href="it/unina/picus/comunicazioni/web/ImpostazioneLetturaController.html" title="class in it.unina.picus.comunicazioni.web">ImpostazioneLetturaController</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/monitoraggio/web/SchedeController.html#PERCORSO" class="member-name-link">PERCORSO</a> - Static variable in class it.unina.picus.monitoraggio.web.<a href="it/unina/picus/monitoraggio/web/SchedeController.html" title="class in it.unina.picus.monitoraggio.web">SchedeController</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/rendicontazioneremota/web/SondaRendicontazione.html#PERCORSO" class="member-name-link">PERCORSO</a> - Static variable in class it.unina.picus.rendicontazioneremota.web.<a href="it/unina/picus/rendicontazioneremota/web/SondaRendicontazione.html" title="class in it.unina.picus.rendicontazioneremota.web">SondaRendicontazione</a></dt>
@@ -17054,6 +17294,10 @@ Banco.</div>
 <dt><a href="it/unina/picus/utenze/web/AccountBancoController.PaginaAccountJson.html#perStato()" class="member-name-link">perStato()</a> - Method in record class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/AccountBancoController.PaginaAccountJson.html" title="class in it.unina.picus.utenze.web">AccountBancoController.PaginaAccountJson</a></dt>
 <dd>
 <div class="block">Returns the value of the <a href="./it/unina/picus/utenze/web/AccountBancoController.PaginaAccountJson.html#param-perStato"><code>perStato</code></a> record component.</div>
+</dd>
+<dt><a href="it/unina/picus/comunicazioni/web/PaginaComunicazioneController.html#perTe(it.unina.picus.comunicazioni.api.ComunicazioniApi.TipoDestinatari,int)" class="member-name-link">perTe(ComunicazioniApi.TipoDestinatari, int)</a> - Static method in class it.unina.picus.comunicazioni.web.<a href="it/unina/picus/comunicazioni/web/PaginaComunicazioneController.html" title="class in it.unina.picus.comunicazioni.web">PaginaComunicazioneController</a></dt>
+<dd>
+<div class="block">Returns a chi è andata, detto a chi l'ha ricevuta: «A tutte le OPT», «Solo a te», «A te e ad altri 4».</div>
 </dd>
 <dt><a href="it/unina/picus/monitoraggio/interno/dominio/TotaliTrimestre.html#perTipo()" class="member-name-link">perTipo()</a> - Method in record class it.unina.picus.monitoraggio.interno.dominio.<a href="it/unina/picus/monitoraggio/interno/dominio/TotaliTrimestre.html" title="class in it.unina.picus.monitoraggio.interno.dominio">TotaliTrimestre</a></dt>
 <dd>
@@ -17879,6 +18123,10 @@ come per la descrizione di una richiesta (#313) e il motivo di un annullamento.<
 <dd>
 <div class="block">Ripulisce un nome e ne annota l'errore, se c'è, senza mai riportare il valore inserito.</div>
 </dd>
+<dt><a href="it/unina/picus/comunicazioni/interno/dominio/OrigineConferma.html#PULSANTE" class="member-name-link">PULSANTE</a> - Enum constant in enum class it.unina.picus.comunicazioni.interno.dominio.<a href="it/unina/picus/comunicazioni/interno/dominio/OrigineConferma.html" title="enum class in it.unina.picus.comunicazioni.interno.dominio">OrigineConferma</a></dt>
+<dd>
+<div class="block">Il pulsante «Confermo la lettura», premuto da chi legge.</div>
+</dd>
 <dt><a href="it/unina/picus/utenze/interno/applicazione/Geocodificatore.IndirizzoTrovato.html#punto()" class="member-name-link">punto()</a> - Method in record class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/Geocodificatore.IndirizzoTrovato.html" title="class in it.unina.picus.utenze.interno.applicazione">Geocodificatore.IndirizzoTrovato</a></dt>
 <dd>
 <div class="block">Returns the value of the <a href="./it/unina/picus/utenze/interno/applicazione/Geocodificatore.IndirizzoTrovato.html#param-punto"><code>punto</code></a> record component.</div>
@@ -18259,15 +18507,15 @@ schede complete e trimestre riaperto.</div>
 <div class="block">Il blocco consultivo vale fino alla fine della transazione ed è per trimestre: passaggi di trimestri diversi non
 si attendono.</div>
 </dd>
-<dt><a href="it/unina/picus/comunicazioni/interno/dominio/ArchivioComunicazioni.html#registraPrimaConferma(java.util.UUID,java.util.UUID,java.time.Instant)" class="member-name-link">registraPrimaConferma(UUID, UUID, Instant)</a> - Method in interface it.unina.picus.comunicazioni.interno.dominio.<a href="it/unina/picus/comunicazioni/interno/dominio/ArchivioComunicazioni.html" title="interface in it.unina.picus.comunicazioni.interno.dominio">ArchivioComunicazioni</a></dt>
+<dt><a href="it/unina/picus/comunicazioni/interno/dominio/ArchivioComunicazioni.html#registraPrimaConferma(java.util.UUID,java.util.UUID,java.time.Instant,boolean)" class="member-name-link">registraPrimaConferma(UUID, UUID, Instant, boolean)</a> - Method in interface it.unina.picus.comunicazioni.interno.dominio.<a href="it/unina/picus/comunicazioni/interno/dominio/ArchivioComunicazioni.html" title="interface in it.unina.picus.comunicazioni.interno.dominio">ArchivioComunicazioni</a></dt>
 <dd>
 <div class="block">Registra atomicamente l'istante della prima conferma per la coppia comunicazione e account registrata
-all'invio.</div>
+all'invio, con il modo in cui è arrivata.</div>
 </dd>
-<dt><a href="it/unina/picus/comunicazioni/interno/persistenza/ArchivioComunicazioniJpa.html#registraPrimaConferma(java.util.UUID,java.util.UUID,java.time.Instant)" class="member-name-link">registraPrimaConferma(UUID, UUID, Instant)</a> - Method in class it.unina.picus.comunicazioni.interno.persistenza.<a href="it/unina/picus/comunicazioni/interno/persistenza/ArchivioComunicazioniJpa.html" title="class in it.unina.picus.comunicazioni.interno.persistenza">ArchivioComunicazioniJpa</a></dt>
+<dt><a href="it/unina/picus/comunicazioni/interno/persistenza/ArchivioComunicazioniJpa.html#registraPrimaConferma(java.util.UUID,java.util.UUID,java.time.Instant,boolean)" class="member-name-link">registraPrimaConferma(UUID, UUID, Instant, boolean)</a> - Method in class it.unina.picus.comunicazioni.interno.persistenza.<a href="it/unina/picus/comunicazioni/interno/persistenza/ArchivioComunicazioniJpa.html" title="class in it.unina.picus.comunicazioni.interno.persistenza">ArchivioComunicazioniJpa</a></dt>
 <dd>
 <div class="block">Registra atomicamente l'istante della prima conferma per la coppia comunicazione e account registrata
-all'invio.</div>
+all'invio, con il modo in cui è arrivata.</div>
 </dd>
 <dt><a href="it/unina/picus/richieste/interno/applicazione/AnnullamentoSuRevocaUtenza.html#registraRevoca(it.unina.picus.utenze.api.UtenzaRevocata)" class="member-name-link">registraRevoca(UtenzaRevocata)</a> - Method in class it.unina.picus.richieste.interno.applicazione.<a href="it/unina/picus/richieste/interno/applicazione/AnnullamentoSuRevocaUtenza.html" title="class in it.unina.picus.richieste.interno.applicazione">AnnullamentoSuRevocaUtenza</a></dt>
 <dd>
@@ -18570,7 +18818,7 @@ e un invio a tutti non accetta un gruppo, per non lasciare dubbi su chi ricever�
 <div class="block">Ruoli richiesti dai percorsi delle comunicazioni: invio, riscontri e promemoria del Banco, ricevute di OPT e
 Operatori, pagina di una comunicazione e centro notifiche di ogni account.</div>
 </dd>
-<dt><a href="it/unina/picus/comunicazioni/web/RegoleHttpComunicazioni.html#%3Cinit%3E()" class="member-name-link">RegoleHttpComunicazioni()</a> - Constructor for class it.unina.picus.comunicazioni.web.<a href="it/unina/picus/comunicazioni/web/RegoleHttpComunicazioni.html" title="class in it.unina.picus.comunicazioni.web">RegoleHttpComunicazioni</a></dt>
+<dt><a href="it/unina/picus/comunicazioni/web/RegoleHttpComunicazioni.html#%3Cinit%3E(it.unina.picus.shared.AccessiImpostazioniBanco)" class="member-name-link">RegoleHttpComunicazioni(AccessiImpostazioniBanco)</a> - Constructor for class it.unina.picus.comunicazioni.web.<a href="it/unina/picus/comunicazioni/web/RegoleHttpComunicazioni.html" title="class in it.unina.picus.comunicazioni.web">RegoleHttpComunicazioni</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/shared/RegoleHttpModulo.html" class="type-name-link" title="interface in it.unina.picus.shared">RegoleHttpModulo</a> - Interface in <a href="it/unina/picus/shared/package-summary.html">it.unina.picus.shared</a></dt>
 <dd>
@@ -18840,6 +19088,8 @@ dalla stessa proposta accettata.</div>
 <dd>
 <div class="block">Returns the value of the <a href="./it/unina/picus/richieste/web/PropostaJson.html#param-revisione"><code>revisione</code></a> record component.</div>
 </dd>
+<dt><a href="it/unina/picus/comunicazioni/web/ImpostazioneLetturaController.ModificaLetturaJson.html#REVISIONE" class="member-name-link">REVISIONE</a> - Static variable in record class it.unina.picus.comunicazioni.web.<a href="it/unina/picus/comunicazioni/web/ImpostazioneLetturaController.ModificaLetturaJson.html" title="class in it.unina.picus.comunicazioni.web">ImpostazioneLetturaController.ModificaLetturaJson</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/richieste/web/PrivacyDescrizioniController.ModificaPrivacyJson.html#REVISIONE" class="member-name-link">REVISIONE</a> - Static variable in record class it.unina.picus.richieste.web.<a href="it/unina/picus/richieste/web/PrivacyDescrizioniController.ModificaPrivacyJson.html" title="class in it.unina.picus.richieste.web">PrivacyDescrizioniController.ModificaPrivacyJson</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/monitoraggio/interno/applicazione/RegoleRettificheService.html#REVISIONE_NON_NEGATIVA" class="member-name-link">REVISIONE_NON_NEGATIVA</a> - Static variable in class it.unina.picus.monitoraggio.interno.applicazione.<a href="it/unina/picus/monitoraggio/interno/applicazione/RegoleRettificheService.html" title="class in it.unina.picus.monitoraggio.interno.applicazione">RegoleRettificheService</a></dt>
@@ -19677,6 +19927,10 @@ trattativa hanno regole ed esiti diversi.</div>
 <dd>
 <div class="block">Creates an instance of a <code>Riga</code> record class.</div>
 </dd>
+<dt><a href="it/unina/picus/comunicazioni/interno/persistenza/ImpostazioneLetturaJpa.html#RIGA" class="member-name-link">RIGA</a> - Static variable in class it.unina.picus.comunicazioni.interno.persistenza.<a href="it/unina/picus/comunicazioni/interno/persistenza/ImpostazioneLetturaJpa.html" title="class in it.unina.picus.comunicazioni.interno.persistenza">ImpostazioneLetturaJpa</a></dt>
+<dd>
+<div class="block">Identificativo dell'unica riga, fissato dalla migrazione.</div>
+</dd>
 <dt><a href="it/unina/picus/richieste/interno/persistenza/ImpostazioniPrivacyJpa.html#RIGA" class="member-name-link">RIGA</a> - Static variable in class it.unina.picus.richieste.interno.persistenza.<a href="it/unina/picus/richieste/interno/persistenza/ImpostazioniPrivacyJpa.html" title="class in it.unina.picus.richieste.interno.persistenza">ImpostazioniPrivacyJpa</a></dt>
 <dd>
 <div class="block">Identificativo dell'unica riga, fissato dalla migrazione.</div>
@@ -19890,9 +20144,26 @@ i riscontri.</div>
 <dd>
 <div class="block">Restituisce al Banco lo stato di ricezione per ciascun account destinatario dell'invio.</div>
 </dd>
+<dt><a href="it/unina/picus/comunicazioni/interno/dominio/ArchivioComunicazioni.html#riscontro(java.util.UUID,java.util.UUID)" class="member-name-link">riscontro(UUID, UUID)</a> - Method in interface it.unina.picus.comunicazioni.interno.dominio.<a href="it/unina/picus/comunicazioni/interno/dominio/ArchivioComunicazioni.html" title="interface in it.unina.picus.comunicazioni.interno.dominio">ArchivioComunicazioni</a></dt>
+<dd>
+<div class="block">Legge il riscontro del destinatario senza registrarne uno nuovo, nella transazione del chiamante.</div>
+</dd>
+<dt><a href="it/unina/picus/comunicazioni/interno/persistenza/ArchivioComunicazioniJpa.html#riscontro(java.util.UUID,java.util.UUID)" class="member-name-link">riscontro(UUID, UUID)</a> - Method in class it.unina.picus.comunicazioni.interno.persistenza.<a href="it/unina/picus/comunicazioni/interno/persistenza/ArchivioComunicazioniJpa.html" title="class in it.unina.picus.comunicazioni.interno.persistenza">ArchivioComunicazioniJpa</a></dt>
+<dd>
+<div class="block">Legge il riscontro del destinatario senza registrarne uno nuovo, nella transazione del chiamante.</div>
+</dd>
 <dt><a href="it/unina/picus/comunicazioni/api/ComunicazioniApi.Riscontro.html#%3Cinit%3E(java.util.UUID,java.lang.String,it.unina.picus.utenze.api.RuoloUtente,java.lang.String,java.time.Instant)" class="member-name-link">Riscontro(UUID, String, RuoloUtente, String, Instant)</a> - Constructor for record class it.unina.picus.comunicazioni.api.<a href="it/unina/picus/comunicazioni/api/ComunicazioniApi.Riscontro.html" title="class in it.unina.picus.comunicazioni.api">ComunicazioniApi.Riscontro</a></dt>
 <dd>
 <div class="block">Creates an instance of a <code>Riscontro</code> record class.</div>
+</dd>
+<dt><a href="it/unina/picus/comunicazioni/interno/dominio/RiscontroLettura.html" class="type-name-link" title="class in it.unina.picus.comunicazioni.interno.dominio">RiscontroLettura</a> - Record Class in <a href="it/unina/picus/comunicazioni/interno/dominio/package-summary.html">it.unina.picus.comunicazioni.interno.dominio</a></dt>
+<dd>
+<div class="block">Riscontro di un destinatario su una comunicazione: quando ha confermato la lettura e se la conferma è arrivata
+all'apertura o con il pulsante.</div>
+</dd>
+<dt><a href="it/unina/picus/comunicazioni/interno/dominio/RiscontroLettura.html#%3Cinit%3E(java.time.Instant,boolean)" class="member-name-link">RiscontroLettura(Instant, boolean)</a> - Constructor for record class it.unina.picus.comunicazioni.interno.dominio.<a href="it/unina/picus/comunicazioni/interno/dominio/RiscontroLettura.html" title="class in it.unina.picus.comunicazioni.interno.dominio">RiscontroLettura</a></dt>
+<dd>
+<div class="block">Creates an instance of a <code>RiscontroLettura</code> record class.</div>
 </dd>
 <dt><a href="it/unina/picus/comunicazioni/interno/applicazione/DestinatariComunicazione.html#risolvi(it.unina.picus.comunicazioni.interno.dominio.BozzaComunicazione,it.unina.picus.shared.Errori)" class="member-name-link">risolvi(BozzaComunicazione, Errori)</a> - Method in class it.unina.picus.comunicazioni.interno.applicazione.<a href="it/unina/picus/comunicazioni/interno/applicazione/DestinatariComunicazione.html" title="class in it.unina.picus.comunicazioni.interno.applicazione">DestinatariComunicazione</a></dt>
 <dd>
@@ -21120,9 +21391,10 @@ al momento della revoca dell'account dell'erogatore assegnato (#67).</div>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/comunicazioni/interno/applicazione/ServizioConfermaRicezione.html" class="type-name-link" title="class in it.unina.picus.comunicazioni.interno.applicazione">ServizioConfermaRicezione</a> - Class in <a href="it/unina/picus/comunicazioni/interno/applicazione/package-summary.html">it.unina.picus.comunicazioni.interno.applicazione</a></dt>
 <dd>
-<div class="block">Registra il riscontro esplicito di un destinatario sulla comunicazione del Banco.</div>
+<div class="block">Registra il riscontro di un destinatario sulla comunicazione del Banco, con il modo in cui è arrivato: all'apertura
+della pagina o con il pulsante.</div>
 </dd>
-<dt><a href="it/unina/picus/comunicazioni/interno/applicazione/ServizioConfermaRicezione.html#%3Cinit%3E(it.unina.picus.comunicazioni.interno.dominio.ArchivioComunicazioni,it.unina.picus.comunicazioni.interno.dominio.ArchivioAvvisi,it.unina.picus.aggiornamenti.api.SegnalazioniApi,java.time.Clock)" class="member-name-link">ServizioConfermaRicezione(ArchivioComunicazioni, ArchivioAvvisi, SegnalazioniApi, Clock)</a> - Constructor for class it.unina.picus.comunicazioni.interno.applicazione.<a href="it/unina/picus/comunicazioni/interno/applicazione/ServizioConfermaRicezione.html" title="class in it.unina.picus.comunicazioni.interno.applicazione">ServizioConfermaRicezione</a></dt>
+<dt><a href="it/unina/picus/comunicazioni/interno/applicazione/ServizioConfermaRicezione.html#%3Cinit%3E(it.unina.picus.comunicazioni.interno.dominio.ArchivioComunicazioni,it.unina.picus.comunicazioni.interno.dominio.ArchivioAvvisi,it.unina.picus.comunicazioni.interno.dominio.ArchivioImpostazioneLettura,it.unina.picus.aggiornamenti.api.SegnalazioniApi,java.time.Clock)" class="member-name-link">ServizioConfermaRicezione(ArchivioComunicazioni, ArchivioAvvisi, ArchivioImpostazioneLettura, SegnalazioniApi, Clock)</a> - Constructor for class it.unina.picus.comunicazioni.interno.applicazione.<a href="it/unina/picus/comunicazioni/interno/applicazione/ServizioConfermaRicezione.html" title="class in it.unina.picus.comunicazioni.interno.applicazione">ServizioConfermaRicezione</a></dt>
 <dd>
 <div class="block">Collega il caso d'uso all'archivio dei destinatari e all'orologio dell'applicazione.</div>
 </dd>
@@ -21188,6 +21460,13 @@ per i nomi dei comuni della pagina.</div>
 <div class="block">Registrazione, rinomina e rimozione delle passkey da un account autenticato.</div>
 </dd>
 <dt><a href="it/unina/picus/utenze/interno/applicazione/ServizioGestionePasskey.html#%3Cinit%3E(it.unina.picus.utenze.interno.applicazione.CerimonieWebAuthn,it.unina.picus.utenze.interno.applicazione.RegolePasskey,it.unina.picus.utenze.interno.persistenza.AccountRepository,it.unina.picus.utenze.interno.persistenza.PasskeyRepository,it.unina.picus.utenze.interno.persistenza.UserHandlePasskeyRepository,org.springframework.security.crypto.password.PasswordEncoder,org.springframework.context.ApplicationEventPublisher,java.time.Clock,org.springframework.transaction.PlatformTransactionManager,int)" class="member-name-link">ServizioGestionePasskey(CerimonieWebAuthn, RegolePasskey, AccountRepository, PasskeyRepository, UserHandlePasskeyRepository, PasswordEncoder, ApplicationEventPublisher, Clock, PlatformTransactionManager, int)</a> - Constructor for class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/ServizioGestionePasskey.html" title="class in it.unina.picus.utenze.interno.applicazione">ServizioGestionePasskey</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/comunicazioni/interno/applicazione/ServizioImpostazioneLettura.html" class="type-name-link" title="class in it.unina.picus.comunicazioni.interno.applicazione">ServizioImpostazioneLettura</a> - Class in <a href="it/unina/picus/comunicazioni/interno/applicazione/package-summary.html">it.unina.picus.comunicazioni.interno.applicazione</a></dt>
+<dd>
+<div class="block">Impostazione del Banco su come si conferma la lettura delle comunicazioni: con il pulsante «Confermo la lettura» o
+appena chi le riceve le apre.</div>
+</dd>
+<dt><a href="it/unina/picus/comunicazioni/interno/applicazione/ServizioImpostazioneLettura.html#%3Cinit%3E(it.unina.picus.comunicazioni.interno.dominio.ArchivioImpostazioneLettura,it.unina.picus.aggiornamenti.api.SegnalazioniApi,java.time.Clock)" class="member-name-link">ServizioImpostazioneLettura(ArchivioImpostazioneLettura, SegnalazioniApi, Clock)</a> - Constructor for class it.unina.picus.comunicazioni.interno.applicazione.<a href="it/unina/picus/comunicazioni/interno/applicazione/ServizioImpostazioneLettura.html" title="class in it.unina.picus.comunicazioni.interno.applicazione">ServizioImpostazioneLettura</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/comunicazioni/interno/applicazione/ServizioInvioComunicazioni.html" class="type-name-link" title="class in it.unina.picus.comunicazioni.interno.applicazione">ServizioInvioComunicazioni</a> - Class in <a href="it/unina/picus/comunicazioni/interno/applicazione/package-summary.html">it.unina.picus.comunicazioni.interno.applicazione</a></dt>
 <dd>
@@ -21430,6 +21709,10 @@ pagina si compone.</div>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/utenze/web/VerificaSessioneFilter.html#shouldNotFilter(jakarta.servlet.http.HttpServletRequest)" class="member-name-link">shouldNotFilter(HttpServletRequest)</a> - Method in class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/VerificaSessioneFilter.html" title="class in it.unina.picus.utenze.web">VerificaSessioneFilter</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/comunicazioni/web/PaginaComunicazioneController.html#sigla(it.unina.picus.comunicazioni.interno.dominio.TipoAllegato)" class="member-name-link">sigla(TipoAllegato)</a> - Static method in class it.unina.picus.comunicazioni.web.<a href="it/unina/picus/comunicazioni/web/PaginaComunicazioneController.html" title="class in it.unina.picus.comunicazioni.web">PaginaComunicazioneController</a></dt>
+<dd>
+<div class="block">Returns sigla del tipo di file mostrata accanto al nome: PDF, PNG, JPEG o TXT.</div>
+</dd>
 <dt><a href="it/unina/picus/catalogo/api/CatalogoApi.Comune.html#siglaProvincia()" class="member-name-link">siglaProvincia()</a> - Method in record class it.unina.picus.catalogo.api.<a href="it/unina/picus/catalogo/api/CatalogoApi.Comune.html" title="class in it.unina.picus.catalogo.api">CatalogoApi.Comune</a></dt>
 <dd>
 <div class="block">Returns the value of the <a href="./it/unina/picus/catalogo/api/CatalogoApi.Comune.html#param-siglaProvincia"><code>siglaProvincia</code></a> record component.</div>
@@ -22522,6 +22805,10 @@ e <a href="it/unina/picus/shared/RicercaTestuale.html#PAROLE_MASSIME">10</a> par
 <dd>
 <div class="block">Returns the value of the <a href="./it/unina/picus/comunicazioni/web/ComunicazioniController.AccountJson.html#param-tipo"><code>tipo</code></a> record component.</div>
 </dd>
+<dt><a href="it/unina/picus/comunicazioni/web/PaginaComunicazioneController.AllegatoPagina.html#tipo()" class="member-name-link">tipo()</a> - Method in record class it.unina.picus.comunicazioni.web.<a href="it/unina/picus/comunicazioni/web/PaginaComunicazioneController.AllegatoPagina.html" title="class in it.unina.picus.comunicazioni.web">PaginaComunicazioneController.AllegatoPagina</a></dt>
+<dd>
+<div class="block">Returns the value of the <a href="./it/unina/picus/comunicazioni/web/PaginaComunicazioneController.AllegatoPagina.html#param-tipo"><code>tipo</code></a> record component.</div>
+</dd>
 <dt><a href="it/unina/picus/monitoraggio/interno/applicazione/FileScaricabile.html#tipo()" class="member-name-link">tipo()</a> - Method in record class it.unina.picus.monitoraggio.interno.applicazione.<a href="it/unina/picus/monitoraggio/interno/applicazione/FileScaricabile.html" title="class in it.unina.picus.monitoraggio.interno.applicazione">FileScaricabile</a></dt>
 <dd>
 <div class="block">Returns the value of the <a href="./it/unina/picus/monitoraggio/interno/applicazione/FileScaricabile.html#param-tipo"><code>tipo</code></a> record component.</div>
@@ -23107,6 +23394,10 @@ l'impronta del token, valida fino alla scadenza e utilizzabile una volta.</div>
 <dd>
 <div class="block">Returns a string representation of this record class.</div>
 </dd>
+<dt><a href="it/unina/picus/comunicazioni/interno/dominio/ImpostazioneLettura.html#toString()" class="member-name-link">toString()</a> - Method in record class it.unina.picus.comunicazioni.interno.dominio.<a href="it/unina/picus/comunicazioni/interno/dominio/ImpostazioneLettura.html" title="class in it.unina.picus.comunicazioni.interno.dominio">ImpostazioneLettura</a></dt>
+<dd>
+<div class="block">Returns a string representation of this record class.</div>
+</dd>
 <dt><a href="it/unina/picus/comunicazioni/interno/dominio/InfoAllegato.html#toString()" class="member-name-link">toString()</a> - Method in record class it.unina.picus.comunicazioni.interno.dominio.<a href="it/unina/picus/comunicazioni/interno/dominio/InfoAllegato.html" title="class in it.unina.picus.comunicazioni.interno.dominio">InfoAllegato</a></dt>
 <dd>
 <div class="block">Returns a string representation of this record class.</div>
@@ -23132,6 +23423,10 @@ l'impronta del token, valida fino alla scadenza e utilizzabile una volta.</div>
 <div class="block">Returns a string representation of this record class.</div>
 </dd>
 <dt><a href="it/unina/picus/comunicazioni/interno/dominio/PostaAvvisi.Spedizione.html#toString()" class="member-name-link">toString()</a> - Method in record class it.unina.picus.comunicazioni.interno.dominio.<a href="it/unina/picus/comunicazioni/interno/dominio/PostaAvvisi.Spedizione.html" title="class in it.unina.picus.comunicazioni.interno.dominio">PostaAvvisi.Spedizione</a></dt>
+<dd>
+<div class="block">Returns a string representation of this record class.</div>
+</dd>
+<dt><a href="it/unina/picus/comunicazioni/interno/dominio/RiscontroLettura.html#toString()" class="member-name-link">toString()</a> - Method in record class it.unina.picus.comunicazioni.interno.dominio.<a href="it/unina/picus/comunicazioni/interno/dominio/RiscontroLettura.html" title="class in it.unina.picus.comunicazioni.interno.dominio">RiscontroLettura</a></dt>
 <dd>
 <div class="block">Returns a string representation of this record class.</div>
 </dd>
@@ -23171,11 +23466,23 @@ l'impronta del token, valida fino alla scadenza e utilizzabile una volta.</div>
 <dd>
 <div class="block">Returns a string representation of this record class.</div>
 </dd>
+<dt><a href="it/unina/picus/comunicazioni/web/ConfermaRicezioneController.ConfermaLetturaJson.html#toString()" class="member-name-link">toString()</a> - Method in record class it.unina.picus.comunicazioni.web.<a href="it/unina/picus/comunicazioni/web/ConfermaRicezioneController.ConfermaLetturaJson.html" title="class in it.unina.picus.comunicazioni.web">ConfermaRicezioneController.ConfermaLetturaJson</a></dt>
+<dd>
+<div class="block">Returns a string representation of this record class.</div>
+</dd>
 <dt><a href="it/unina/picus/comunicazioni/web/ConsultazioneComunicazioniController.AllegatoJson.html#toString()" class="member-name-link">toString()</a> - Method in record class it.unina.picus.comunicazioni.web.<a href="it/unina/picus/comunicazioni/web/ConsultazioneComunicazioniController.AllegatoJson.html" title="class in it.unina.picus.comunicazioni.web">ConsultazioneComunicazioniController.AllegatoJson</a></dt>
 <dd>
 <div class="block">Returns a string representation of this record class.</div>
 </dd>
 <dt><a href="it/unina/picus/comunicazioni/web/ConsultazioneComunicazioniController.ComunicazioneJson.html#toString()" class="member-name-link">toString()</a> - Method in record class it.unina.picus.comunicazioni.web.<a href="it/unina/picus/comunicazioni/web/ConsultazioneComunicazioniController.ComunicazioneJson.html" title="class in it.unina.picus.comunicazioni.web">ConsultazioneComunicazioniController.ComunicazioneJson</a></dt>
+<dd>
+<div class="block">Returns a string representation of this record class.</div>
+</dd>
+<dt><a href="it/unina/picus/comunicazioni/web/ImpostazioneLetturaController.LetturaJson.html#toString()" class="member-name-link">toString()</a> - Method in record class it.unina.picus.comunicazioni.web.<a href="it/unina/picus/comunicazioni/web/ImpostazioneLetturaController.LetturaJson.html" title="class in it.unina.picus.comunicazioni.web">ImpostazioneLetturaController.LetturaJson</a></dt>
+<dd>
+<div class="block">Returns a string representation of this record class.</div>
+</dd>
+<dt><a href="it/unina/picus/comunicazioni/web/ImpostazioneLetturaController.ModificaLetturaJson.html#toString()" class="member-name-link">toString()</a> - Method in record class it.unina.picus.comunicazioni.web.<a href="it/unina/picus/comunicazioni/web/ImpostazioneLetturaController.ModificaLetturaJson.html" title="class in it.unina.picus.comunicazioni.web">ImpostazioneLetturaController.ModificaLetturaJson</a></dt>
 <dd>
 <div class="block">Returns a string representation of this record class.</div>
 </dd>
@@ -25062,6 +25369,10 @@ valori da registrare.</div>
 <dd>
 <div class="block">Returns the enum constant of this class with the specified name.</div>
 </dd>
+<dt><a href="it/unina/picus/comunicazioni/interno/dominio/OrigineConferma.html#valueOf(java.lang.String)" class="member-name-link">valueOf(String)</a> - Static method in enum class it.unina.picus.comunicazioni.interno.dominio.<a href="it/unina/picus/comunicazioni/interno/dominio/OrigineConferma.html" title="enum class in it.unina.picus.comunicazioni.interno.dominio">OrigineConferma</a></dt>
+<dd>
+<div class="block">Returns the enum constant of this class with the specified name.</div>
+</dd>
 <dt><a href="it/unina/picus/comunicazioni/interno/dominio/PostaAvvisi.EsitoSpedizione.html#valueOf(java.lang.String)" class="member-name-link">valueOf(String)</a> - Static method in enum class it.unina.picus.comunicazioni.interno.dominio.<a href="it/unina/picus/comunicazioni/interno/dominio/PostaAvvisi.EsitoSpedizione.html" title="enum class in it.unina.picus.comunicazioni.interno.dominio">PostaAvvisi.EsitoSpedizione</a></dt>
 <dd>
 <div class="block">Returns the enum constant of this class with the specified name.</div>
@@ -25308,6 +25619,11 @@ the order they are declared.</div>
 the order they are declared.</div>
 </dd>
 <dt><a href="it/unina/picus/comunicazioni/interno/dominio/MotivoAvvisoEmail.html#values()" class="member-name-link">values()</a> - Static method in enum class it.unina.picus.comunicazioni.interno.dominio.<a href="it/unina/picus/comunicazioni/interno/dominio/MotivoAvvisoEmail.html" title="enum class in it.unina.picus.comunicazioni.interno.dominio">MotivoAvvisoEmail</a></dt>
+<dd>
+<div class="block">Returns an array containing the constants of this enum class, in
+the order they are declared.</div>
+</dd>
+<dt><a href="it/unina/picus/comunicazioni/interno/dominio/OrigineConferma.html#values()" class="member-name-link">values()</a> - Static method in enum class it.unina.picus.comunicazioni.interno.dominio.<a href="it/unina/picus/comunicazioni/interno/dominio/OrigineConferma.html" title="enum class in it.unina.picus.comunicazioni.interno.dominio">OrigineConferma</a></dt>
 <dd>
 <div class="block">Returns an array containing the constants of this enum class, in
 the order they are declared.</div>
@@ -25876,6 +26192,18 @@ con 5 secondi di tolleranza tra gli orologi e durata non oltre due minuti.</div>
 <dt><a href="it/unina/picus/utenze/web/PrincipalePicus.html#versioneCredenziali()" class="member-name-link">versioneCredenziali()</a> - Method in record class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/PrincipalePicus.html" title="class in it.unina.picus.utenze.web">PrincipalePicus</a></dt>
 <dd>
 <div class="block">Returns the value of the <code>versioneCredenziali</code> record component.</div>
+</dd>
+<dt><a href="it/unina/picus/comunicazioni/interno/dominio/ImpostazioneLettura.html#versioneRecord()" class="member-name-link">versioneRecord()</a> - Method in record class it.unina.picus.comunicazioni.interno.dominio.<a href="it/unina/picus/comunicazioni/interno/dominio/ImpostazioneLettura.html" title="class in it.unina.picus.comunicazioni.interno.dominio">ImpostazioneLettura</a></dt>
+<dd>
+<div class="block">Returns the value of the <a href="./it/unina/picus/comunicazioni/interno/dominio/ImpostazioneLettura.html#param-versioneRecord"><code>versioneRecord</code></a> record component.</div>
+</dd>
+<dt><a href="it/unina/picus/comunicazioni/web/ImpostazioneLetturaController.LetturaJson.html#versioneRecord()" class="member-name-link">versioneRecord()</a> - Method in record class it.unina.picus.comunicazioni.web.<a href="it/unina/picus/comunicazioni/web/ImpostazioneLetturaController.LetturaJson.html" title="class in it.unina.picus.comunicazioni.web">ImpostazioneLetturaController.LetturaJson</a></dt>
+<dd>
+<div class="block">Returns the value of the <a href="./it/unina/picus/comunicazioni/web/ImpostazioneLetturaController.LetturaJson.html#param-versioneRecord"><code>versioneRecord</code></a> record component.</div>
+</dd>
+<dt><a href="it/unina/picus/comunicazioni/web/ImpostazioneLetturaController.ModificaLetturaJson.html#versioneRecord()" class="member-name-link">versioneRecord()</a> - Method in record class it.unina.picus.comunicazioni.web.<a href="it/unina/picus/comunicazioni/web/ImpostazioneLetturaController.ModificaLetturaJson.html" title="class in it.unina.picus.comunicazioni.web">ImpostazioneLetturaController.ModificaLetturaJson</a></dt>
+<dd>
+<div class="block">Returns the value of the <a href="./it/unina/picus/comunicazioni/web/ImpostazioneLetturaController.ModificaLetturaJson.html#param-versioneRecord"><code>versioneRecord</code></a> record component.</div>
 </dd>
 <dt><a href="it/unina/picus/monitoraggio/interno/applicazione/StatoRegoleRettifica.html#versioneRecord()" class="member-name-link">versioneRecord()</a> - Method in record class it.unina.picus.monitoraggio.interno.applicazione.<a href="it/unina/picus/monitoraggio/interno/applicazione/StatoRegoleRettifica.html" title="class in it.unina.picus.monitoraggio.interno.applicazione">StatoRegoleRettifica</a></dt>
 <dd>

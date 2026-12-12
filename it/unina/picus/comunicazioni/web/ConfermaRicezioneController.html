@@ -57,6 +57,7 @@ loadScripts(document, 'script');</script>
 <div class="toc-header">Contents&nbsp;<input type="text" class="filter-input" disabled placeholder="Filter contents (type .)" aria-label="Filter table of contents" autocomplete="off" spellcheck="false"><input type="reset" class="reset-filter" disabled tabindex="-1" value="Reset"></div>
 <ol class="toc-list" tabindex="-1">
 <li><a href="#" tabindex="0">Description</a></li>
+<li><a href="#nested-class-summary" tabindex="0">Nested Class Summary</a></li>
 <li><a href="#constructor-summary" tabindex="0">Constructor Summary</a></li>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
@@ -66,7 +67,8 @@ loadScripts(document, 'script');</script>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
-<li><a href="#confermaRicezione(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)" tabindex="0">confermaRicezione(IdentitaAutenticata, UUID)</a></li>
+<li><a href="#confermaRicezione(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,it.unina.picus.comunicazioni.interno.dominio.OrigineConferma)" tabindex="0">confermaRicezione(IdentitaAutenticata, UUID, OrigineConferma)</a></li>
+<li><a href="#confermaConPulsante()" tabindex="0">confermaConPulsante()</a></li>
 </ol>
 </li>
 </ol>
@@ -90,6 +92,23 @@ loadScripts(document, 'script');</script>
 </section>
 <section class="summary">
 <ul class="summary-list">
+<!-- ======== NESTED CLASS SUMMARY ======== -->
+<li>
+<section class="nested-class-summary" id="nested-class-summary">
+<h2>Nested Class Summary</h2>
+<div class="caption"><span>Nested Classes</span></div>
+<div class="summary-table three-column-summary">
+<div class="table-header col-first">Modifier and Type</div>
+<div class="table-header col-second">Class</div>
+<div class="table-header col-last">Description</div>
+<div class="col-first even-row-color"><code>static final record&nbsp;</code></div>
+<div class="col-second even-row-color"><code><a href="ConfermaRicezioneController.ConfermaLetturaJson.html" class="type-name-link" title="class in it.unina.picus.comunicazioni.web">ConfermaRicezioneController.ConfermaLetturaJson</a></code></div>
+<div class="col-last even-row-color">
+<div class="block">Riscontro registrato, come lo legge la pagina della comunicazione.</div>
+</div>
+</div>
+</section>
+</li>
 <!-- ======== CONSTRUCTOR SUMMARY ======== -->
 <li>
 <section class="constructor-summary" id="constructor-summary">
@@ -116,11 +135,17 @@ loadScripts(document, 'script');</script>
 <div class="table-header col-first">Modifier and Type</div>
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#confermaRicezione(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)" class="member-name-link">confermaRicezione</a><wbr>(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;comunicazioneId)</code></div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) org.springframework.http.ResponseEntity<wbr>&lt;<a href="../../shared/ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#confermaConPulsante()" class="member-name-link">confermaConPulsante</a>()</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Registra il riscontro tramite il comando esplicito del destinatario.</div>
+<div class="block">La pagina aperta voleva confermare da sola, ma il Banco ora chiede il pulsante: niente riscontro.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="ConfermaRicezioneController.ConfermaLetturaJson.html" title="class in it.unina.picus.comunicazioni.web">ConfermaRicezioneController.ConfermaLetturaJson</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#confermaRicezione(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,it.unina.picus.comunicazioni.interno.dominio.OrigineConferma)" class="member-name-link">confermaRicezione</a><wbr>(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;comunicazioneId,
+ <a href="../interno/dominio/OrigineConferma.html" title="enum class in it.unina.picus.comunicazioni.interno.dominio">OrigineConferma</a>&nbsp;origine)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Registra il riscontro del destinatario in sessione.</div>
 </div>
 </div>
 </div>
@@ -161,21 +186,36 @@ loadScripts(document, 'script');</script>
 <h2>Method Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="confermaRicezione(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)">
+<section class="detail" id="confermaRicezione(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,it.unina.picus.comunicazioni.interno.dominio.OrigineConferma)">
 <h3>confermaRicezione</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@PostMapping("/api/comunicazioni/{comunicazioneId}/ricezione")
-</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a></span>&nbsp;<span class="element-name">confermaRicezione</span><wbr><span class="parameters">(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="ConfermaRicezioneController.ConfermaLetturaJson.html" title="class in it.unina.picus.comunicazioni.web">ConfermaRicezioneController.ConfermaLetturaJson</a></span>&nbsp;<span class="element-name">confermaRicezione</span><wbr><span class="parameters">(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  @PathVariable
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;comunicazioneId)</span></div>
-<div class="block">Registra il riscontro tramite il comando esplicito del destinatario.</div>
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;comunicazioneId,
+ @RequestParam(defaultValue="PULSANTE")
+ <a href="../interno/dominio/OrigineConferma.html" title="enum class in it.unina.picus.comunicazioni.interno.dominio">OrigineConferma</a>&nbsp;origine)</span></div>
+<div class="block">Registra il riscontro del destinatario in sessione. Il corpo della richiesta non conta: si conferma sempre e
+solo per l'account della sessione.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>attore</code> - identità ricavata dal resolver della sessione</dd>
 <dd><code>comunicazioneId</code> - identificativo della comunicazione indicato nella rotta</dd>
+<dd><code>origine</code> - <code>APERTURA</code> se la chiede la pagina appena aperta, <code>PULSANTE</code> (predefinita) se chi
+               legge ha premuto «Confermo la lettura»</dd>
 <dt>Returns:</dt>
-<dd>istante della prima conferma per l'account in sessione</dd>
+<dd>istante della prima conferma per l'account in sessione e modo in cui è arrivata</dd>
 </dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="confermaConPulsante()">
+<h3>confermaConPulsante</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@ExceptionHandler(<a href="../interno/applicazione/ConfermaConPulsanteException.html" title="class in it.unina.picus.comunicazioni.interno.applicazione">ConfermaConPulsanteException</a>.class)
+</span><span class="return-type">org.springframework.http.ResponseEntity&lt;<a href="../../shared/ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</span>&nbsp;<span class="element-name">confermaConPulsante</span>()</div>
+<div class="block">La pagina aperta voleva confermare da sola, ma il Banco ora chiede il pulsante: niente riscontro.</div>
 </div>
 </section>
 </li>

@@ -68,7 +68,8 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
 <li><a href="#registra(it.unina.picus.comunicazioni.interno.dominio.NuovaComunicazione)" tabindex="0">registra(NuovaComunicazione)</a></li>
-<li><a href="#registraPrimaConferma(java.util.UUID,java.util.UUID,java.time.Instant)" tabindex="0">registraPrimaConferma(UUID, UUID, Instant)</a></li>
+<li><a href="#registraPrimaConferma(java.util.UUID,java.util.UUID,java.time.Instant,boolean)" tabindex="0">registraPrimaConferma(UUID, UUID, Instant, boolean)</a></li>
+<li><a href="#riscontro(java.util.UUID,java.util.UUID)" tabindex="0">riscontro(UUID, UUID)</a></li>
 <li><a href="#bloccaChiNonHaLetto(java.util.UUID,java.util.Set)" tabindex="0">bloccaChiNonHaLetto(UUID, Set)</a></li>
 <li><a href="#contaDaConfermare(java.util.UUID)" tabindex="0">contaDaConfermare(UUID)</a></li>
 <li><a href="#elencoInviate(it.unina.picus.comunicazioni.interno.dominio.FiltroComunicazioni,it.unina.picus.shared.Paginazione)" tabindex="0">elencoInviate(FiltroComunicazioni, Paginazione)</a></li>
@@ -196,18 +197,25 @@ recente, ciascuna con la conferma di quell'account.</div>
 <div class="block">Salva la comunicazione, i suoi destinatari e i suoi allegati, tutti insieme, e li scrive subito nel database:
 notifiche in app e avvisi email, registrati dopo nella stessa transazione, leggono i destinatari salvati.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a><wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#registraPrimaConferma(java.util.UUID,java.util.UUID,java.time.Instant)" class="member-name-link">registraPrimaConferma</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;comunicazioneId,
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a><wbr>&lt;<a href="../dominio/RiscontroLettura.html" title="class in it.unina.picus.comunicazioni.interno.dominio">RiscontroLettura</a>&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#registraPrimaConferma(java.util.UUID,java.util.UUID,java.time.Instant,boolean)" class="member-name-link">registraPrimaConferma</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;comunicazioneId,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;destinatarioId,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;istante)</code></div>
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;istante,
+ boolean&nbsp;allApertura)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Registra atomicamente l'istante della prima conferma per la coppia comunicazione e account registrata
-all'invio.</div>
+all'invio, con il modo in cui è arrivata.</div>
 </div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a><wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="../dominio/ArchivioComunicazioni.RicezioneDestinatario.html" title="class in it.unina.picus.comunicazioni.interno.dominio">ArchivioComunicazioni.RicezioneDestinatario</a>&gt;&gt;</code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#ricezioni(java.util.UUID)" class="member-name-link">ricezioni</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;comunicazioneId)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Legge lo stato di ricezione di tutti i destinatari registrati all'invio.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a><wbr>&lt;<a href="../dominio/RiscontroLettura.html" title="class in it.unina.picus.comunicazioni.interno.dominio">RiscontroLettura</a>&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#riscontro(java.util.UUID,java.util.UUID)" class="member-name-link">riscontro</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;comunicazioneId,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;destinatarioId)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Legge il riscontro del destinatario senza registrarne uno nuovo, nella transazione del chiamante.</div>
 </div>
 </div>
 </div>
@@ -260,29 +268,55 @@ notifiche in app e avvisi email, registrati dopo nella stessa transazione, leggo
 </section>
 </li>
 <li>
-<section class="detail" id="registraPrimaConferma(java.util.UUID,java.util.UUID,java.time.Instant)">
+<section class="detail" id="registraPrimaConferma(java.util.UUID,java.util.UUID,java.time.Instant,boolean)">
 <h3>registraPrimaConferma</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@Transactional(propagation=MANDATORY)
-</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&gt;</span>&nbsp;<span class="element-name">registraPrimaConferma</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;comunicazioneId,
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a>&lt;<a href="../dominio/RiscontroLettura.html" title="class in it.unina.picus.comunicazioni.interno.dominio">RiscontroLettura</a>&gt;</span>&nbsp;<span class="element-name">registraPrimaConferma</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;comunicazioneId,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;destinatarioId,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;istante)</span></div>
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;istante,
+ boolean&nbsp;allApertura)</span></div>
 <div class="block">Registra atomicamente l'istante della prima conferma per la coppia comunicazione e account registrata
-all'invio. Una conferma ripetuta o concorrente restituisce l'istante già salvato. L'operazione richiede una
-transazione di scrittura aperta dal chiamante.
+all'invio, con il modo in cui è arrivata. Una conferma ripetuta o concorrente restituisce il riscontro già
+salvato e non ne cambia né l'istante né il modo. L'operazione richiede una transazione di scrittura aperta dal
+chiamante.
 
 <p>A isolamento <code>READ COMMITTED</code> un aggiornamento concorrente rilegge la condizione dopo il commit di
 chi ha scritto per primo. La lettura successiva restituisce il valore salvato con la precisione del database,
 anche per la prima conferma, e un destinatario già caricato nella stessa transazione viene riletto.</div>
 <dl class="notes">
 <dt>Specified by:</dt>
-<dd><code><a href="../dominio/ArchivioComunicazioni.html#registraPrimaConferma(java.util.UUID,java.util.UUID,java.time.Instant)">registraPrimaConferma</a></code>&nbsp;in interface&nbsp;<code><a href="../dominio/ArchivioComunicazioni.html" title="interface in it.unina.picus.comunicazioni.interno.dominio">ArchivioComunicazioni</a></code></dd>
+<dd><code><a href="../dominio/ArchivioComunicazioni.html#registraPrimaConferma(java.util.UUID,java.util.UUID,java.time.Instant,boolean)">registraPrimaConferma</a></code>&nbsp;in interface&nbsp;<code><a href="../dominio/ArchivioComunicazioni.html" title="interface in it.unina.picus.comunicazioni.interno.dominio">ArchivioComunicazioni</a></code></dd>
 <dt>Parameters:</dt>
 <dd><code>comunicazioneId</code> - identificativo della comunicazione</dd>
 <dd><code>destinatarioId</code> - account destinatario ricavato dall'identità verificata</dd>
 <dd><code>istante</code> - istante rilevato dal server per questa conferma</dd>
+<dd><code>allApertura</code> - <code>true</code> se la conferma arriva all'apertura, <code>false</code> se con il pulsante</dd>
 <dt>Returns:</dt>
-<dd>istante salvato della prima conferma, oppure vuoto se manca la riga del destinatario</dd>
+<dd>riscontro salvato, già confermato, oppure vuoto se manca la riga del destinatario</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="riscontro(java.util.UUID,java.util.UUID)">
+<h3>riscontro</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@Transactional(propagation=MANDATORY)
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a>&lt;<a href="../dominio/RiscontroLettura.html" title="class in it.unina.picus.comunicazioni.interno.dominio">RiscontroLettura</a>&gt;</span>&nbsp;<span class="element-name">riscontro</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;comunicazioneId,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;destinatarioId)</span></div>
+<div class="block">Legge il riscontro del destinatario senza registrarne uno nuovo, nella transazione del chiamante.
+
+<p>Legge con una query e non dal contesto di persistenza: dopo l'aggiornamento della prima conferma vede il
+valore salvato.</div>
+<dl class="notes">
+<dt>Specified by:</dt>
+<dd><code><a href="../dominio/ArchivioComunicazioni.html#riscontro(java.util.UUID,java.util.UUID)">riscontro</a></code>&nbsp;in interface&nbsp;<code><a href="../dominio/ArchivioComunicazioni.html" title="interface in it.unina.picus.comunicazioni.interno.dominio">ArchivioComunicazioni</a></code></dd>
+<dt>Parameters:</dt>
+<dd><code>comunicazioneId</code> - identificativo della comunicazione</dd>
+<dd><code>destinatarioId</code> - account destinatario ricavato dall'identità verificata</dd>
+<dt>Returns:</dt>
+<dd>riscontro salvato, eventualmente non ancora confermato, oppure vuoto se manca la riga del destinatario</dd>
 </dl>
 </div>
 </section>

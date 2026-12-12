@@ -5,7 +5,10 @@ import it.unina.picus.aggiornamenti.api.Destinatari;
 import it.unina.picus.aggiornamenti.api.SegnalazioniApi;
 import it.unina.picus.comunicazioni.interno.dominio.ArchivioAvvisi;
 import it.unina.picus.comunicazioni.interno.dominio.ArchivioComunicazioni;
+import it.unina.picus.comunicazioni.interno.dominio.ArchivioImpostazioneLettura;
+import it.unina.picus.comunicazioni.interno.dominio.OrigineConferma;
 import it.unina.picus.comunicazioni.interno.dominio.RegoleAccessoComunicazione;
+import it.unina.picus.comunicazioni.interno.dominio.RiscontroLettura;
 import it.unina.picus.shared.AccessoNegatoException;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.RuoloUtente;
@@ -17,12 +20,17 @@ import java.time.Instant;
 import java.util.Objects;
 import java.util.UUID;
 
-/** Registra il riscontro esplicito di un destinatario sulla comunicazione del Banco. */
+/**
+ * Registra il riscontro di un destinatario sulla comunicazione del Banco, con il modo in cui è arrivato: all'apertura
+ * della pagina o con il pulsante. La pagina aperta conferma solo se il Banco chiede ancora la conferma all'apertura;
+ * il pulsante conferma sempre. Cambiare l'impostazione dopo non cambia il modo di una conferma già data.
+ */
 @Service
 public class ServizioConfermaRicezione {
 
     private final ArchivioComunicazioni archivio;
     private final ArchivioAvvisi notifiche;
+    private final ArchivioImpostazioneLettura impostazione;
     private final SegnalazioniApi segnalazioni;
     private final Clock clock;
 
@@ -31,44 +39,62 @@ public class ServizioConfermaRicezione {
      *
      * @param archivio archivio delle comunicazioni, dei destinatari effettivi e dei loro riscontri
      * @param notifiche notifiche in app, da segnare lette con la conferma
+     * @param impostazione scelta del Banco su come si conferma la lettura, controllata a ogni conferma all'apertura
      * @param segnalazioni segnali di aggiornamento per i browser collegati
      * @param clock orologio usato per datare il primo riscontro
      */
     public ServizioConfermaRicezione(ArchivioComunicazioni archivio, ArchivioAvvisi notifiche,
-<span class="fc" id="L38">            SegnalazioniApi segnalazioni, Clock clock) {</span>
-<span class="fc" id="L39">        this.archivio = archivio;</span>
-<span class="fc" id="L40">        this.notifiche = notifiche;</span>
-<span class="fc" id="L41">        this.segnalazioni = segnalazioni;</span>
-<span class="fc" id="L42">        this.clock = clock;</span>
-<span class="fc" id="L43">    }</span>
+<span class="fc" id="L47">            ArchivioImpostazioneLettura impostazione, SegnalazioniApi segnalazioni, Clock clock) {</span>
+<span class="fc" id="L48">        this.archivio = archivio;</span>
+<span class="fc" id="L49">        this.notifiche = notifiche;</span>
+<span class="fc" id="L50">        this.impostazione = impostazione;</span>
+<span class="fc" id="L51">        this.segnalazioni = segnalazioni;</span>
+<span class="fc" id="L52">        this.clock = clock;</span>
+<span class="fc" id="L53">    }</span>
 
     /**
-     * Conferma la ricezione per l'account verificato della sessione. La verifica dei
-     * destinatari e la registrazione avvengono nella stessa transazione. Un ritento
-     * restituisce l'istante già registrato per la coppia comunicazione e destinatario.
+     * Conferma la ricezione per l'account verificato della sessione. La verifica dei destinatari e la registrazione
+     * avvengono nella stessa transazione. Un ritento, da qualsiasi origine, restituisce il riscontro già registrato
+     * per la coppia comunicazione e destinatario, con il suo istante e il suo modo.
+     *
+     * &lt;p&gt;Una conferma all'apertura legge la scelta del Banco con un lock fino al commit: se nel frattempo il Banco ha
+     * scelto il pulsante, il riscontro resta in attesa e la pagina viene aggiornata. Il pulsante, premuto da chi legge,
+     * vale con entrambe le scelte e resta una conferma con il pulsante.
      *
      * @param attore identità verificata della sessione
      * @param comunicazioneId identificativo della comunicazione ricevuta
-     * @return istante persistito del primo riscontro
+     * @param origine da dove arriva la conferma: la pagina aperta o il pulsante
+     * @return riscontro persistito: istante della prima conferma e modo in cui è arrivata
      * @throws AccessoNegatoException se l'attore non può confermare per la comunicazione indicata
-     * @throws NullPointerException se manca l'identificativo della comunicazione
+     * @throws ConfermaConPulsanteException se la pagina conferma all'apertura ma il Banco ora chiede il pulsante
+     * @throws NullPointerException se manca l'identificativo della comunicazione o l'origine
      */
     @Transactional
-    public Instant confermaRicezione(IdentitaAutenticata attore, UUID comunicazioneId) {
-<span class="fc" id="L58">        RegoleAccessoComunicazione.verificaPossibileDestinatario(attore);</span>
-<span class="fc" id="L59">        Objects.requireNonNull(comunicazioneId, &quot;comunicazioneId&quot;);</span>
+    public RiscontroLettura confermaRicezione(IdentitaAutenticata attore, UUID comunicazioneId,
+            OrigineConferma origine) {
+<span class="fc" id="L75">        RegoleAccessoComunicazione.verificaPossibileDestinatario(attore);</span>
+<span class="fc" id="L76">        Objects.requireNonNull(comunicazioneId, &quot;comunicazioneId&quot;);</span>
+<span class="fc" id="L77">        Objects.requireNonNull(origine, &quot;origine&quot;);</span>
 
-<span class="fc" id="L61">        Instant istante = clock.instant();</span>
-<span class="fc" id="L62">        Instant confermata = archivio.registraPrimaConferma(comunicazioneId, attore.accountId(), istante)</span>
-<span class="fc" id="L63">                .orElseThrow(() -&gt; new AccessoNegatoException(&quot;Conferma riservata ai destinatari&quot;));</span>
+<span class="fc" id="L79">        Instant istante = clock.instant();</span>
+<span class="fc bfc" id="L80" title="All 2 branches covered.">        boolean allApertura = origine == OrigineConferma.APERTURA;</span>
+<span class="fc bfc" id="L81" title="All 4 branches covered.">        boolean ammessa = !allApertura || impostazione.leggiPerConferma().confermaAllApertura();</span>
+        // Un'apertura non più ammessa non registra nulla: restituisce solo il riscontro già dato, se c'è.
+<span class="fc bfc" id="L83" title="All 2 branches covered.">        RiscontroLettura riscontro = (ammessa</span>
+<span class="fc" id="L84">                ? archivio.registraPrimaConferma(comunicazioneId, attore.accountId(), istante, allApertura)</span>
+<span class="fc" id="L85">                : archivio.riscontro(comunicazioneId, attore.accountId()))</span>
+<span class="fc" id="L86">                .orElseThrow(() -&gt; new AccessoNegatoException(&quot;Conferma riservata ai destinatari&quot;));</span>
+<span class="fc bfc" id="L87" title="All 2 branches covered.">        if (!riscontro.confermata()) {</span>
+<span class="fc" id="L88">            throw new ConfermaConPulsanteException();</span>
+        }
         // La conferma dice già che l'ha letta: il contatore delle notifiche non glielo chiede una seconda volta.
-<span class="fc" id="L65">        notifiche.segnaLettaComunicazione(comunicazioneId, attore.accountId(), istante);</span>
+<span class="fc" id="L91">        notifiche.segnaLettaComunicazione(comunicazioneId, attore.accountId(), istante);</span>
         // Il Banco vede il riscontro; le altre schede del destinatario vedono la conferma e la notifica letta.
-<span class="fc" id="L67">        Destinatari destinatario = Destinatari.account(attore.accountId());</span>
-<span class="fc" id="L68">        segnalazioni.segnala(Argomento.COMUNICAZIONI, comunicazioneId,</span>
-<span class="fc" id="L69">                destinatario.e(Destinatari.ruolo(RuoloUtente.BANCO)));</span>
-<span class="fc" id="L70">        segnalazioni.segnala(Argomento.NOTIFICHE, null, destinatario);</span>
-<span class="fc" id="L71">        return confermata;</span>
+<span class="fc" id="L93">        Destinatari destinatario = Destinatari.account(attore.accountId());</span>
+<span class="fc" id="L94">        segnalazioni.segnala(Argomento.COMUNICAZIONI, comunicazioneId,</span>
+<span class="fc" id="L95">                destinatario.e(Destinatari.ruolo(RuoloUtente.BANCO)));</span>
+<span class="fc" id="L96">        segnalazioni.segnala(Argomento.NOTIFICHE, null, destinatario);</span>
+<span class="fc" id="L97">        return riscontro;</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

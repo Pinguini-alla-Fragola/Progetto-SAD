@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ServizioImpostazioneLettura.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.comunicazioni.interno.applicazione</a> &gt; <span class="el_source">ServizioImpostazioneLettura.java</span></div><h1>ServizioImpostazioneLettura.java</h1><pre class="source lang-java linenums">package it.unina.picus.comunicazioni.interno.applicazione;
+
+import java.time.Clock;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import it.unina.picus.aggiornamenti.api.Argomento;
+import it.unina.picus.aggiornamenti.api.Destinatari;
+import it.unina.picus.aggiornamenti.api.SegnalazioniApi;
+import it.unina.picus.comunicazioni.interno.dominio.ArchivioImpostazioneLettura;
+import it.unina.picus.comunicazioni.interno.dominio.ImpostazioneLettura;
+import it.unina.picus.comunicazioni.interno.dominio.RegoleAccessoComunicazione;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
+import it.unina.picus.utenze.api.RuoloUtente;
+
+/**
+ * Impostazione del Banco su come si conferma la lettura delle comunicazioni: con il pulsante «Confermo la lettura» o
+ * appena chi le riceve le apre. La pagina della comunicazione la legge per sapere se mostrare il pulsante; la conferma
+ * resta quella di {@link ServizioConfermaRicezione}, che la pagina chiede da sola all'apertura.
+ */
+@Service
+public class ServizioImpostazioneLettura {
+<span class="fc" id="L26">    private static final Logger LOG = LoggerFactory.getLogger(ServizioImpostazioneLettura.class);</span>
+
+    private final ArchivioImpostazioneLettura impostazione;
+    private final SegnalazioniApi segnalazioni;
+    private final Clock clock;
+
+<span class="fc" id="L32">    ServizioImpostazioneLettura(ArchivioImpostazioneLettura impostazione, SegnalazioniApi segnalazioni, Clock clock) {</span>
+<span class="fc" id="L33">        this.impostazione = impostazione;</span>
+<span class="fc" id="L34">        this.segnalazioni = segnalazioni;</span>
+<span class="fc" id="L35">        this.clock = clock;</span>
+<span class="fc" id="L36">    }</span>
+
+    /**
+     * Legge l'impostazione per il Banco.
+     *
+     * @param attore identità verificata
+     * @return impostazione corrente, con la revisione da indicare per cambiarla
+     * @throws it.unina.picus.shared.AccessoNegatoException se l'attore non è del Banco
+     */
+    @Transactional(readOnly = true)
+    public ImpostazioneLettura leggi(IdentitaAutenticata attore) {
+<span class="fc" id="L47">        RegoleAccessoComunicazione.verificaBanco(attore);</span>
+<span class="fc" id="L48">        return impostazione.leggi();</span>
+    }
+
+    /**
+     * Sceglie come si conferma la lettura, partendo dalla revisione letta. Vale per le aperture successive, anche
+     * delle comunicazioni già inviate; le conferme già registrate non cambiano.
+     *
+     * @param attore identità verificata
+     * @param confermaAllApertura {@code true} per confermare la lettura all'apertura, {@code false} per il pulsante
+     * @param versioneRecord revisione letta dal Banco
+     * @throws it.unina.picus.shared.AccessoNegatoException se l'attore non è del Banco
+     * @throws ImpostazioneLetturaCambiataException se un altro utente l'ha cambiata dopo la lettura
+     */
+    @Transactional
+    public void aggiorna(IdentitaAutenticata attore, boolean confermaAllApertura, long versioneRecord) {
+<span class="fc" id="L63">        RegoleAccessoComunicazione.verificaBanco(attore);</span>
+<span class="fc bfc" id="L64" title="All 2 branches covered.">        if (!impostazione.aggiorna(confermaAllApertura, versioneRecord, attore.accountId(), clock.instant())) {</span>
+<span class="fc" id="L65">            throw new ImpostazioneLetturaCambiataException();</span>
+        }
+        // Le altre schede del Banco aperte sulle impostazioni rileggono la scelta.
+<span class="fc" id="L68">        segnalazioni.segnala(Argomento.IMPOSTAZIONI, null, Destinatari.ruolo(RuoloUtente.BANCO));</span>
+<span class="fc bfc" id="L69" title="All 2 branches covered.">        LOG.info(&quot;Conferma di lettura {} dall'account {}&quot;, confermaAllApertura ? &quot;all'apertura&quot; : &quot;con il pulsante&quot;,</span>
+<span class="fc" id="L70">                attore.accountId());</span>
+<span class="fc" id="L71">    }</span>
+
+    /** {@return {@code true} se la lettura si conferma appena chi riceve la comunicazione la apre} */
+    @Transactional(readOnly = true)
+    public boolean confermaAllApertura() {
+<span class="fc" id="L76">        return impostazione.leggi().confermaAllApertura();</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>
