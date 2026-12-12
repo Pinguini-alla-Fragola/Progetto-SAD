@@ -523,7 +523,11 @@ components:
         verificaCompletezza:
           type: string
           enum: [IN_ATTESA, VERIFICATA]
-          description: 'Differenza ammessa: IN_ATTESA mentre Utenze non conferma gli operatori attivi'
+          description: >-
+            Differenza ammessa. VERIFICATA: ricevute e attese di operatori vengono dall'ultima verifica di completezza
+            confermata da Utenze. IN_ATTESA: il trimestre non ha ancora una verifica confermata (mai verificato, come
+            al primo avvio, o in attesa dopo un invio o un evento) e il quadro degli operatori è provvisorio, con i
+            numeri della replica.
     PaginaInvii:
       type: object
       properties:

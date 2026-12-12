@@ -5,6 +5,7 @@ import java.util.EnumMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
@@ -17,10 +18,10 @@ import it.unina.picus.rendicontazione.applicazione.RiepilogoTrimestre.Avanzament
 import it.unina.picus.rendicontazione.dominio.ArchivioSchede;
 import it.unina.picus.rendicontazione.dominio.Compilatori;
 import it.unina.picus.rendicontazione.dominio.Compilatori.Nominativo;
+import it.unina.picus.rendicontazione.dominio.Completezza;
 import it.unina.picus.rendicontazione.dominio.CompletezzeTrimestri;
 import it.unina.picus.rendicontazione.dominio.RegoleAccessoMonitoraggio;
 import it.unina.picus.rendicontazione.dominio.SchedaInElenco;
-import it.unina.picus.rendicontazione.dominio.StatoCompletezza;
 import it.unina.picus.rendicontazione.dominio.TipoScheda;
 import it.unina.picus.rendicontazione.dominio.Trimestre;
 import it.unina.picus.rendicontazione.comune.Pagina;
@@ -32,6 +33,10 @@ import it.unina.picus.rendicontazione.comune.IdentitaAutenticata;
  * Quadro di un trimestre per il Banco: totali, schede ricevute e attese, chi ha inviato e chi no. Sono attesi gli
  * account attivi e quelli, ora revocati, che hanno inviato la scheda del trimestre. Gli account vengono dalla replica
  * dei compilatori, aggiornata dagli eventi di Utenze.
+ *
+ * <p>Ricevute, attese e stato delle schede degli operatori vengono insieme dall'ultima verifica di completezza
+ * confermata da Utenze. Finché il trimestre non ne ha una (mai verificato, come al primo avvio, o in attesa dopo un
+ * invio o un evento) il quadro è provvisorio: numeri dalla replica e verifica {@code IN_ATTESA}.</p>
  */
 @Service
 public class RiepilogoTrimestri {
@@ -61,7 +66,8 @@ public class RiepilogoTrimestri {
     /**
      * @param attore identità verificata del Banco
      * @param trimestre trimestre da riepilogare
-     * @return totali e avanzamento del trimestre, con l'esito della verifica della completezza
+     * @return totali e avanzamento del trimestre; per gli operatori i numeri dell'ultima verifica confermata o, se
+     *         manca, quelli provvisori della replica
      * @throws SecurityException se l'attore non è il Banco
      * @throws it.unina.picus.rendicontazione.dominio.DatiSchedaNonValidiException se il trimestre non è concluso
      */
@@ -76,10 +82,10 @@ public class RiepilogoTrimestri {
             attesi.addAll(autori);
             avanzamento.put(tipo, new Avanzamento(autori.size(), attesi.size()));
         }
-        boolean inAttesa = completezze.di(trimestre)
-                .map(completezza -> completezza.stato() == StatoCompletezza.IN_ATTESA_DI_VERIFICA)
-                .orElse(false);
-        return new RiepilogoTrimestre(trimestre, archivio.totali(trimestre), avanzamento, inAttesa);
+        Optional<Completezza> confermata = completezze.di(trimestre).filter(Completezza::confermata);
+        confermata.ifPresent(completezza -> avanzamento.put(TipoScheda.OPERATORE,
+                new Avanzamento(completezza.ricevuti(), completezza.attesi())));
+        return new RiepilogoTrimestre(trimestre, archivio.totali(trimestre), avanzamento, confermata.isEmpty());
     }
 
     /**
