@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Prova ripetibile di copia-dati.sh e riporta-dati.sh. Avvia un PostgreSQL 17 usa e getta in Docker, crea i
 # database picus e rendicontazione, applica a picus le migrazioni di PICUS (le cartelle che Flyway usa con
-# PostgreSQL, in ordine di versione) e a rendicontazione lo schema di prova del servizio, carica i dati di prova e
-# controlla copia, ritorno, avvisi del trimestre e ripetibilità. Il container si elimina alla fine, anche se la
+# PostgreSQL, in ordine di versione) e a rendicontazione quelle del servizio, carica i dati di prova e controlla
+# copia, completezza dei trimestri, ritorno, conflitti, avvisi del trimestre e ripetibilità. Il container si elimina alla fine, anche se la
 # prova fallisce. Uso, da qualsiasi cartella: scripts/rendicontazione/prova-dati.sh
 # PROVA_POSTGRES_IMMAGINE indica un'altra immagine di PostgreSQL (predefinita postgres:17).
 set -euo pipefail
@@ -104,24 +104,33 @@ ok "PostgreSQL $(valore postgres 'show server_version') sulla porta $porta"
 
 passo "Database, migrazioni e dati di prova"
 sql postgres --command='create database picus' --command='create database rendicontazione'
-# Flyway legge db/migration e db/{vendor} (application.yml); db/demo serve solo al profilo demo. Le versioni si
-# ordinano come fa Flyway: V22_1 è la versione 22.1, dopo V22 e prima di V23.
-mapfile -t migrazioni < <(
-    for file in "$radice"/src/main/resources/db/migration/V*__*.sql \
-        "$radice"/src/main/resources/db/postgresql/V*__*.sql; do
-        versione=${file##*/V}
-        versione=${versione%%__*}
-        printf '%s\t%s\n' "${versione//_/.}" "$file"
-    done | sort -t "$(printf '\t')" -k1,1V | cut -f2-
-)
-[ "${#migrazioni[@]}" -gt 0 ] || fallita "nessuna migrazione trovata in $radice/src/main/resources/db"
-for file in "${migrazioni[@]}"; do
-    PGOPTIONS='-c client_min_messages=warning' sql picus --single-transaction --file="$file" ||
-        fallita "migrazione ${file##*/} non applicata"
-done
-ok "${#migrazioni[@]} migrazioni applicate a picus, da ${migrazioni[0]##*/} a ${migrazioni[-1]##*/}"
-sql rendicontazione --single-transaction --file="$prova/schema-servizio.sql"
-ok "schema di prova del servizio applicato a rendicontazione"
+# Applica al database $1 i file V*__*.sql delle cartelle indicate, in ordine di versione come fa Flyway: V22_1 è la
+# versione 22.1, dopo V22 e prima di V23.
+migra() {
+    local database=$1 file versione
+    shift
+    mapfile -t migrazioni < <(
+        for cartella_migrazioni in "$@"; do
+            for file in "$cartella_migrazioni"/V*__*.sql; do
+                [ -e "$file" ] || continue
+                versione=${file##*/V}
+                versione=${versione%%__*}
+                printf '%s\t%s\n' "${versione//_/.}" "$file"
+            done
+        done | sort -t "$(printf '\t')" -k1,1V | cut -f2-
+    )
+    [ "${#migrazioni[@]}" -gt 0 ] || fallita "nessuna migrazione trovata per $database"
+    for file in "${migrazioni[@]}"; do
+        PGOPTIONS='-c client_min_messages=warning' sql "$database" --single-transaction --file="$file" ||
+            fallita "migrazione ${file##*/} non applicata a $database"
+    done
+    ok "${#migrazioni[@]} migrazioni applicate a $database, da ${migrazioni[0]##*/} a ${migrazioni[-1]##*/}"
+}
+
+# PICUS: Flyway legge db/migration e db/{vendor} (application.yml); db/demo serve solo al profilo demo. Il servizio
+# ha solo db/migration.
+migra picus "$radice/src/main/resources/db/migration" "$radice/src/main/resources/db/postgresql"
+migra rendicontazione "$radice/rendicontazione/src/main/resources/db/migration"
 sql picus --single-transaction --file="$prova/dati-monolite.sql"
 ok "dati di prova caricati in picus"
 
@@ -148,11 +157,27 @@ atteso "scheda rettificata copiata con versione e data" rendicontazione \
 atteso "finestra degli operatori copiata" rendicontazione \
     "select format('%s %s', correzioni_abilitate, versione_record) from finestre_rettifica where tipo = 'OPERATORE'" \
     't 3'
+# Terzo trimestre: annunciato completo (progressivo 1), Anna e Nicolò attivi e entrambi hanno inviato. Secondo
+# trimestre: mai annunciato, ha inviato Anna e Ciro (ora revocato), manca Nicolò.
+atteso "completezza del terzo trimestre allineata all'avviso di PICUS" rendicontazione \
+    "select format('%s %s %s %s %s', stato, attesi, ricevuti, progressivo, verificato_il is not null)
+       from completezza_trimestri where anno = 2026 and trimestre = 3" 'COMPLETO 2 2 1 t'
+atteso "completezza del secondo trimestre senza passaggi annunciati" rendicontazione \
+    "select format('%s %s %s %s', stato, attesi, ricevuti, progressivo)
+       from completezza_trimestri where anno = 2026 and trimestre = 2" 'INCOMPLETO 3 2 0'
+atteso "una riga per ogni trimestre con schede o avvisi" rendicontazione \
+    'select count(*) from completezza_trimestri' 2
 
 passo "Seconda copia: stesso risultato"
-prima=$(contenuto rendicontazione schede id && contenuto rendicontazione finestre_rettifica tipo)
+completezza_servizio() {
+    contenuto rendicontazione \
+        '(select anno, trimestre, stato, attesi, ricevuti, progressivo from completezza_trimestri) c' 'anno, trimestre'
+}
+prima=$(contenuto rendicontazione schede id && contenuto rendicontazione finestre_rettifica tipo &&
+    completezza_servizio)
 "$cartella/copia-dati.sh" --scritture-sospese || fallita "la seconda esecuzione di copia-dati.sh non è riuscita"
-dopo=$(contenuto rendicontazione schede id && contenuto rendicontazione finestre_rettifica tipo)
+dopo=$(contenuto rendicontazione schede id && contenuto rendicontazione finestre_rettifica tipo &&
+    completezza_servizio)
 [ "$prima" = "$dopo" ] || fallita "la seconda copia ha cambiato i dati del servizio"
 ok "il servizio è identico a prima della seconda copia"
 
