@@ -112,8 +112,9 @@ class ControlloDellaPaginaTest(unittest.TestCase):
     SCRIPT = re.search(r"<script>(.*?)</script>", PaginaManutenzioneTest.PAGINA, re.S).group(1)
 
     def simula(self, *passi):
+        # UTF-8 esplicito: la pagina ha accenti e su Windows la codifica predefinita del processo non lo è.
         uscita = subprocess.run(["node", "-e", SIMULAZIONE], input=json.dumps({"script": self.SCRIPT, "passi": passi}),
-                                capture_output=True, text=True, timeout=30, check=True)
+                                capture_output=True, encoding="utf-8", timeout=30, check=True)
         return json.loads(uscita.stdout)
 
     def test_503_poi_502_poi_200_ricarica_una_volta_sola_alla_fine(self):
