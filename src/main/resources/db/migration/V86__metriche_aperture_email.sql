@@ -19,9 +19,15 @@ create table utenze_consensi (
 create index ix_utenze_consensi_account_tipo on utenze_consensi (account_id, tipo, id);
 
 -- Ogni invio di un avviso ha un suo identificativo: lo stesso per i tentativi tecnici e per la ripetizione chiesta dal
--- Banco, uno nuovo per il primo invio e per ogni sollecito. Gli avvisi già in tabella ricevono un identificativo a testa.
+-- Banco, uno nuovo per il primo invio e per ogni sollecito. Gli avvisi già in tabella ricevono un identificativo a
+-- testa.
+-- invio_contato dice soltanto che l'invio è già entrato nei conteggi: resta sulla voce di coda anche quando revoca o
+-- spegnimento eliminano il legame con l'account, così una ripresa dello stesso invio non lo conta di nuovo.
 alter table comunicazioni_avvisi_email
-    add column invio_id uuid not null default gen_random_uuid();
+    add column invio_id uuid not null default gen_random_uuid(),
+    add column invio_contato boolean not null default false;
+
+create unique index uk_comunicazioni_avvisi_email_invio_id on comunicazioni_avvisi_email (invio_id);
 
 -- Interruttore del Banco, nelle impostazioni protette: spento finché il Banco non lo accende. Spegnerlo rende subito
 -- inutilizzabili le immagini delle email già spedite.
@@ -39,7 +45,9 @@ create table comunicazioni_impostazioni_misurazione (
 insert into comunicazioni_impostazioni_misurazione (id) values (1);
 
 -- Invio misurato: lega l'invio all'account destinatario finché si può contare l'apertura, poi si elimina. Il mese (ora
--- di Roma) e la scadenza nascono con l'invio riuscito; caricato_il è la prima richiesta valida dell'immagine.
+-- di Roma), la scadenza e il codice del tentativo riuscito nascono con l'invio riuscito, all'istante in cui il
+-- messaggio è passato al server di posta; caricato_il è la prima richiesta valida di quel codice, contata come
+-- apertura.
 create table comunicazioni_aperture_invii (
     invio_id uuid primary key,
     destinatario_id uuid not null,
@@ -48,12 +56,16 @@ create table comunicazioni_aperture_invii (
     inviato_il timestamp with time zone,
     mese date,
     scade_il timestamp with time zone,
+    impronta_riuscita varchar(64),
     caricato_il timestamp with time zone,
     constraint fk_comunicazioni_aperture_invii_destinatario foreign key (destinatario_id)
         references utenze_account (id) on delete cascade,
     constraint ck_comunicazioni_aperture_invii_genere check (genere in ('COMUNICAZIONE', 'PROMEMORIA')),
     constraint ck_comunicazioni_aperture_invii_riuscito
-        check ((inviato_il is null) = (scade_il is null) and (inviato_il is null) = (mese is null))
+        check ((inviato_il is null) = (scade_il is null) and (inviato_il is null) = (mese is null)
+            and (inviato_il is null) = (impronta_riuscita is null)),
+    constraint ck_comunicazioni_aperture_invii_caricato
+        check (caricato_il is null or (caricato_il >= inviato_il and caricato_il < scade_il))
 );
 
 create index ix_comunicazioni_aperture_invii_destinatario on comunicazioni_aperture_invii (destinatario_id);
@@ -62,9 +74,13 @@ create index ix_comunicazioni_aperture_invii_creato_il on comunicazioni_aperture
     where inviato_il is null;
 
 -- Token delle immagini, solo come impronta SHA-256: uno per tentativo di spedizione, tutti dello stesso invio.
+-- caricato_il è la prima richiesta del codice, anche prima che si registri l'esito del tentativo; all'invio riuscito
+-- resta solo il codice del tentativo riuscito, e conta solo una richiesta arrivata dopo il passaggio al server di
+-- posta.
 create table comunicazioni_aperture_token (
     impronta varchar(64) primary key,
     invio_id uuid not null,
+    caricato_il timestamp with time zone,
     constraint fk_comunicazioni_aperture_token_invio foreign key (invio_id)
         references comunicazioni_aperture_invii (invio_id) on delete cascade
 );

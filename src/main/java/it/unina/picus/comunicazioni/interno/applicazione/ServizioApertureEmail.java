@@ -2,6 +2,7 @@ package it.unina.picus.comunicazioni.interno.applicazione;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.EnumSet;
 import java.util.Optional;
 import java.util.Set;
@@ -29,8 +30,10 @@ import it.unina.picus.utenze.api.ConsensoMisurazioneRevocato;
  * <p>Prima di ogni tentativo di spedizione {@link #prepara} ricontrolla interruttore e consenso e crea un codice nuovo,
  * legato all'invio: i tentativi tecnici e la ripetizione chiesta dal Banco restano lo stesso invio, ogni sollecito è un
  * invio nuovo. La preparazione blocca in condivisione l'interruttore e l'account destinatario fino al commit: uno
- * spegnimento o una revoca concorrenti aspettano e poi eliminano anche il codice appena nato. Quando la spedizione
- * riesce, {@link #riuscito} conta l'invio nel suo gruppo, una volta sola; la prima richiesta valida dell'immagine conta
+ * spegnimento o una revoca concorrenti aspettano e poi eliminano anche il codice appena nato. Appena prima di passare
+ * il messaggio al server di posta, {@link #ancoraMisurabile} ricontrolla interruttore, consenso e codice, senza tenere
+ * blocchi durante la spedizione. Quando la spedizione riesce, {@link #riuscito} conta l'invio nel suo gruppo, una volta
+ * sola, dall'istante del passaggio al server di posta; la prima richiesta del codice riuscito dentro la finestra conta
  * l'apertura.</p>
  *
  * <p>Gli account distinti di un gruppo si contano con chiavi temporanee, eliminate appena il gruppo raggiunge la
@@ -62,11 +65,13 @@ class ServizioApertureEmail implements ApertureEmail {
      *
      * @param avviso avviso riservato per il tentativo
      * @return il codice da mettere nella parte HTML; vuoto se l'interruttore è spento, se il destinatario non ha un
-     *         consenso valido o se l'avviso non è di quelli misurabili
+     *         consenso valido, se l'avviso non è di quelli misurabili o se l'invio è già contato, per esempio quando
+     *         riparte dopo un arresto
      */
     @Transactional
     public Optional<String> prepara(AvvisoPrenotato avviso) {
         if (!GENERI.contains(avviso.genere()) || !MOTIVI.contains(avviso.motivo())
+                || archivio.invioGiaContato(avviso.invioId())
                 || !archivio.misurazioneAttivaBloccata()
                 || !consensi.misurazioneConsentita(avviso.destinatarioId())) {
             return Optional.empty();
@@ -78,16 +83,33 @@ class ServizioApertureEmail implements ApertureEmail {
     }
 
     /**
+     * Ricontrolla un avviso misurato appena prima del passaggio al server di posta: una revoca o uno spegnimento
+     * arrivati dopo la preparazione tolgono l'immagine. La transazione finisce prima della spedizione.
+     *
+     * @param avviso avviso da spedire
+     * @param codice codice preparato per il tentativo
+     * @return vero se interruttore, consenso e codice valgono ancora
+     */
+    @Transactional
+    public boolean ancoraMisurabile(AvvisoPrenotato avviso, String codice) {
+        return archivio.impostazione().attiva() && consensi.misurazioneConsentita(avviso.destinatarioId())
+                && archivio.codiceValido(RegoleAperture.impronta(codice));
+    }
+
+    /**
      * Conta l'invio riuscito di un avviso misurato. Un tentativo successivo dello stesso invio non lo conta di nuovo;
      * un invio eliminato da una revoca non si conta.
      *
      * @param avviso avviso appena spedito con l'immagine
+     * @param codice codice del tentativo riuscito, l'unico che può contare l'apertura
+     * @param inviatoIl istante in cui il messaggio è passato al server di posta: mese e finestra partono da qui
      */
     @Transactional
-    public void riuscito(AvvisoPrenotato avviso) {
-        Instant ora = clock.instant();
-        archivio.segnaRiuscito(avviso.invioId(), ora, RegoleAperture.meseDi(ora), ora.plus(RegoleAperture.FINESTRA))
-                .ifPresent(invio -> conta(invio, new GruppoAperture(RegoleAperture.meseDi(ora), invio.genere())));
+    public void riuscito(AvvisoPrenotato avviso, String codice, Instant inviatoIl) {
+        LocalDate mese = RegoleAperture.meseDi(inviatoIl);
+        archivio.segnaRiuscito(avviso.invioId(), RegoleAperture.impronta(codice), inviatoIl, mese,
+                inviatoIl.plus(RegoleAperture.FINESTRA))
+                .ifPresent(invio -> conta(invio, new GruppoAperture(mese, invio.genere())));
     }
 
     @Override
@@ -117,8 +139,11 @@ class ServizioApertureEmail implements ApertureEmail {
 
     private void conta(InvioRiuscito invio, GruppoAperture gruppo) {
         boolean giaSufficiente = archivio.contaInvio(gruppo, invio.caricato());
-        if (!giaSufficiente && archivio.aggiungiDestinatario(gruppo,
-                RegoleAperture.chiaveDestinatario(gruppo, invio.destinatarioId())) >= RegoleAperture.SOGLIA_DESTINATARI) {
+        if (giaSufficiente) {
+            return;
+        }
+        String chiave = RegoleAperture.chiaveDestinatario(gruppo, invio.destinatarioId());
+        if (archivio.aggiungiDestinatario(gruppo, chiave) >= RegoleAperture.SOGLIA_DESTINATARI) {
             archivio.segnaSufficiente(gruppo);
         }
     }

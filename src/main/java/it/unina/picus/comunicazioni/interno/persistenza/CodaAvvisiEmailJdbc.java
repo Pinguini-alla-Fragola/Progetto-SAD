@@ -66,7 +66,8 @@ class CodaAvvisiEmailJdbc implements CodaAvvisiEmail {
         return jdbc.sql("""
                 update comunicazioni_avvisi_email
                    set stato = 'IN_CODA', tentativi = 0, disponibile_dal = :istante, prenotazione_id = null,
-                       aggiornato_il = :istante, motivo = 'SOLLECITO', invio_id = gen_random_uuid()
+                       aggiornato_il = :istante, motivo = 'SOLLECITO', invio_id = gen_random_uuid(),
+                       invio_contato = false
                  where comunicazione_id = :comunicazione and stato <> 'IN_CODA'
                    and destinatario_id in (:destinatari)
                 """)

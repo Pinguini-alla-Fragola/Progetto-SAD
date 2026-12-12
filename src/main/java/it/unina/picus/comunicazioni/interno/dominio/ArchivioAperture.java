@@ -51,23 +51,45 @@ public interface ArchivioAperture {
             Instant istante);
 
     /**
-     * Segna l'invio come riuscito, se non lo era già, con mese e fine della finestra.
+     * Dice se l'invio è già entrato nei conteggi, secondo la sua voce nella coda degli avvisi. L'informazione resta
+     * anche quando una revoca o uno spegnimento eliminano il legame tra invio e account: una ripresa dello stesso invio
+     * parte senza immagine.
      *
      * @param invioId invio dell'avviso
-     * @param istante istante dell'invio riuscito
+     * @return vero se l'invio è già contato
+     */
+    boolean invioGiaContato(UUID invioId);
+
+    /**
+     * Dice se il codice vale ancora: revoca, spegnimento e pulizia lo eliminano.
+     *
+     * @param impronta impronta del codice
+     * @return vero se il codice c'è ancora
+     */
+    boolean codiceValido(String impronta);
+
+    /**
+     * Segna l'invio come riuscito con il codice del tentativo riuscito, se non lo era già e se il codice vale ancora, e
+     * lo segna come contato sulla sua voce di coda. Elimina i codici degli altri tentativi, che non contano più. Blocca
+     * prima la riga del codice, poi la voce di coda e la riga dell'invio, nell'ordine dei caricamenti e delle revoche.
+     *
+     * @param invioId invio dell'avviso
+     * @param impronta impronta del codice del tentativo riuscito
+     * @param inviatoIl istante in cui il messaggio è passato al server di posta, da cui parte la finestra
      * @param mese mese dell'invio, ora di Roma
      * @param scadeIl fine della finestra, esclusa
-     * @return destinatario, genere e caricamento già avvenuto; vuoto se l'invio era già riuscito o non c'è più, per
-     *         esempio dopo una revoca
+     * @return destinatario, genere e richiesta del codice già arrivata dentro la finestra; vuoto se l'invio era già
+     *         riuscito o contato, o se il codice non c'è più, per esempio dopo una revoca
      */
-    Optional<InvioRiuscito> segnaRiuscito(UUID invioId, Instant istante, LocalDate mese, Instant scadeIl);
+    Optional<InvioRiuscito> segnaRiuscito(UUID invioId, String impronta, Instant inviatoIl, LocalDate mese,
+            Instant scadeIl);
 
     /**
      * Conta un invio riuscito nel gruppo, con la sua apertura se l'immagine era già stata caricata. Blocca la riga del
      * gruppo fino alla fine della transazione.
      *
      * @param gruppo mese e genere
-     * @param aperto vero se l'immagine è stata caricata prima che l'invio risultasse riuscito
+     * @param aperto vero se il codice riuscito è stato richiesto prima che se ne registrasse l'esito
      * @return vero se il gruppo aveva già raggiunto la soglia di account distinti
      */
     boolean contaInvio(GruppoAperture gruppo, boolean aperto);
@@ -89,12 +111,15 @@ public interface ArchivioAperture {
     void segnaSufficiente(GruppoAperture gruppo);
 
     /**
-     * Registra la prima richiesta valida dell'immagine: un codice sconosciuto, revocato o fuori finestra, o un invio
-     * già caricato, non cambia nulla. Due richieste concorrenti dello stesso invio ne registrano una.
+     * Registra la prima richiesta di un codice e, se è il codice del tentativo riuscito e la richiesta cade nella
+     * finestra, l'apertura dell'invio. Un codice sconosciuto, revocato o di un tentativo non riuscito, una richiesta
+     * fuori finestra o un invio già aperto non cambiano i conteggi. Due richieste concorrenti dello stesso codice ne
+     * registrano una. Se l'esito del tentativo non è ancora registrato, la richiesta resta sul codice e conta con
+     * l'esito ({@link #segnaRiuscito}).
      *
      * @param impronta impronta del codice arrivato
      * @param istante istante della richiesta
-     * @return il gruppo in cui contare l'apertura, se l'invio è già riuscito; vuoto se non c'è nulla da contare ora
+     * @return il gruppo in cui contare l'apertura; vuoto se non c'è nulla da contare ora
      */
     Optional<GruppoAperture> registraCaricamento(String impronta, Instant istante);
 
@@ -153,7 +178,7 @@ public interface ArchivioAperture {
      *
      * @param destinatarioId account destinatario
      * @param genere genere della comunicazione
-     * @param caricato vero se l'immagine era già stata caricata
+     * @param caricato vero se il codice riuscito era già stato richiesto dentro la finestra
      */
     record InvioRiuscito(UUID destinatarioId, GenereComunicazione genere, boolean caricato) {}
 }

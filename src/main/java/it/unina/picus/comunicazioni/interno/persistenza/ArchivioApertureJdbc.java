@@ -21,9 +21,10 @@ import it.unina.picus.comunicazioni.interno.dominio.ImpostazioneMisurazione;
 import it.unina.picus.comunicazioni.interno.dominio.RiepilogoAperture.ConteggiAperture;
 
 /**
- * Misurazione delle aperture su PostgreSQL, con SQL esplicito. Invio e caricamento aggiornano prima la riga dell'invio
- * e poi quella del gruppo, sempre in quest'ordine: due richieste concorrenti dello stesso invio si mettono in fila
- * sulla riga dell'invio e solo la prima trova il caricamento ancora da registrare.
+ * Misurazione delle aperture su PostgreSQL, con SQL esplicito. Chi tocca più righe le blocca sempre nello stesso
+ * ordine: codice, voce di coda, invio, gruppo. Invio riuscito e caricamento partono dalla riga del codice; revoca,
+ * spegnimento e pulizia eliminano prima i codici e poi gli invii. Due richieste concorrenti dello stesso codice si
+ * mettono in fila sulla sua riga e solo la prima trova il caricamento ancora da registrare.
  */
 @Repository
 class ArchivioApertureJdbc implements ArchivioAperture {
@@ -43,7 +44,8 @@ class ArchivioApertureJdbc implements ArchivioAperture {
                  where id = 1
                 """)
                 .query((riga, numero) -> new ImpostazioneMisurazione(riga.getBoolean("attiva"),
-                        riga.getLong("versione_record"), istante(riga.getObject("aggiornata_il", OffsetDateTime.class))))
+                        riga.getLong("versione_record"),
+                        istante(riga.getObject("aggiornata_il", OffsetDateTime.class))))
                 .single();
     }
 
@@ -93,20 +95,82 @@ class ArchivioApertureJdbc implements ArchivioAperture {
 
     @Override
     @Transactional(propagation = Propagation.MANDATORY)
-    public Optional<InvioRiuscito> segnaRiuscito(UUID invioId, Instant istante, LocalDate mese, Instant scadeIl) {
-        return jdbc.sql("""
+    public boolean invioGiaContato(UUID invioId) {
+        return jdbc.sql("select invio_contato from comunicazioni_avvisi_email where invio_id = :invio")
+                .param("invio", invioId)
+                .query(Boolean.class)
+                .optional()
+                .orElse(false);
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public boolean codiceValido(String impronta) {
+        return jdbc.sql("select exists (select 1 from comunicazioni_aperture_token where impronta = :impronta)")
+                .param("impronta", impronta)
+                .query(Boolean.class)
+                .single();
+    }
+
+    /**
+     * Un invio senza voce di coda, che nella consegna non capita, si conta lo stesso: la voce serve solo a ricordare
+     * l'invio contato dopo una revoca.
+     */
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public Optional<InvioRiuscito> segnaRiuscito(UUID invioId, String impronta, Instant inviatoIl, LocalDate mese,
+            Instant scadeIl) {
+        List<Optional<Instant>> codice = jdbc.sql("""
+                select caricato_il from comunicazioni_aperture_token
+                 where impronta = :impronta and invio_id = :invio
+                   for update
+                """)
+                .param("impronta", impronta)
+                .param("invio", invioId)
+                .query((riga, numero) -> Optional.ofNullable(istante(riga.getObject("caricato_il",
+                        OffsetDateTime.class))))
+                .list();
+        if (codice.isEmpty() || giaContato(invioId)) {
+            return Optional.empty();
+        }
+        Instant caricatoIl = codice.getFirst()
+                .filter(caricato -> !caricato.isBefore(inviatoIl) && caricato.isBefore(scadeIl))
+                .orElse(null);
+        Optional<InvioRiuscito> riuscito = jdbc.sql("""
                 update comunicazioni_aperture_invii
-                   set inviato_il = :istante, mese = :mese, scade_il = :scade
+                   set inviato_il = :inviato, mese = :mese, scade_il = :scade, impronta_riuscita = :impronta,
+                       caricato_il = :caricato
                  where invio_id = :invio and inviato_il is null
                 returning destinatario_id, genere, caricato_il is not null as caricato
                 """)
-                .param("istante", istante(istante), Types.TIMESTAMP_WITH_TIMEZONE)
+                .param("inviato", istante(inviatoIl), Types.TIMESTAMP_WITH_TIMEZONE)
                 .param("mese", mese)
                 .param("scade", istante(scadeIl), Types.TIMESTAMP_WITH_TIMEZONE)
+                .param("impronta", impronta)
+                .param("caricato", istante(caricatoIl), Types.TIMESTAMP_WITH_TIMEZONE)
                 .param("invio", invioId)
                 .query((riga, numero) -> new InvioRiuscito(riga.getObject("destinatario_id", UUID.class),
                         GenereComunicazione.valueOf(riga.getString("genere")), riga.getBoolean("caricato")))
                 .optional();
+        if (riuscito.isPresent()) {
+            jdbc.sql("update comunicazioni_avvisi_email set invio_contato = true where invio_id = :invio")
+                    .param("invio", invioId)
+                    .update();
+            jdbc.sql("delete from comunicazioni_aperture_token where invio_id = :invio and impronta <> :impronta")
+                    .param("invio", invioId)
+                    .param("impronta", impronta)
+                    .update();
+        }
+        return riuscito;
+    }
+
+    /** Legge e blocca la voce di coda dell'invio: vero se l'invio è già contato. */
+    private boolean giaContato(UUID invioId) {
+        return jdbc.sql("select invio_contato from comunicazioni_avvisi_email where invio_id = :invio for update")
+                .param("invio", invioId)
+                .query(Boolean.class)
+                .optional()
+                .orElse(false);
     }
 
     /** L'inserimento con {@code on conflict do update} blocca la riga del gruppo, anche quando la crea. */
@@ -165,30 +229,37 @@ class ArchivioApertureJdbc implements ArchivioAperture {
     }
 
     /**
-     * Una sola istruzione trova l'invio dal codice e registra il caricamento: in {@code read committed} una richiesta
-     * concorrente aspetta la riga e, rilette le condizioni, non trova più il caricamento da registrare.
+     * La prima istruzione blocca la riga del codice e ne registra la prima richiesta: in {@code read committed} una
+     * richiesta concorrente dello stesso codice aspetta e poi non trova più l'apertura da registrare. La seconda conta
+     * l'apertura solo per il codice del tentativo riuscito, dentro la finestra.
      */
     @Override
     @Transactional(propagation = Propagation.MANDATORY)
     public Optional<GruppoAperture> registraCaricamento(String impronta, Instant istante) {
-        List<Optional<GruppoAperture>> righe = jdbc.sql("""
-                update comunicazioni_aperture_invii i
-                   set caricato_il = :istante
-                  from comunicazioni_aperture_token t
-                 where t.impronta = :impronta and i.invio_id = t.invio_id and i.caricato_il is null
-                   and (i.scade_il is null or :istante < i.scade_il)
-                returning i.mese, i.genere
+        Optional<UUID> invio = jdbc.sql("""
+                update comunicazioni_aperture_token set caricato_il = coalesce(caricato_il, :istante)
+                 where impronta = :impronta
+                returning invio_id
                 """)
                 .param("istante", istante(istante), Types.TIMESTAMP_WITH_TIMEZONE)
                 .param("impronta", impronta)
-                .query((riga, numero) -> {
-                    LocalDate mese = riga.getObject("mese", LocalDate.class);
-                    return mese == null ? Optional.<GruppoAperture>empty()
-                            : Optional.of(new GruppoAperture(mese,
-                                    GenereComunicazione.valueOf(riga.getString("genere"))));
-                })
-                .list();
-        return righe.stream().flatMap(Optional::stream).findFirst();
+                .query(UUID.class)
+                .optional();
+        if (invio.isEmpty()) {
+            return Optional.empty();
+        }
+        return jdbc.sql("""
+                update comunicazioni_aperture_invii set caricato_il = :istante
+                 where invio_id = :invio and impronta_riuscita = :impronta and caricato_il is null
+                   and inviato_il <= :istante and :istante < scade_il
+                returning mese, genere
+                """)
+                .param("istante", istante(istante), Types.TIMESTAMP_WITH_TIMEZONE)
+                .param("invio", invio.get())
+                .param("impronta", impronta)
+                .query((riga, numero) -> new GruppoAperture(riga.getObject("mese", LocalDate.class),
+                        GenereComunicazione.valueOf(riga.getString("genere"))))
+                .optional();
     }
 
     @Override
@@ -206,6 +277,13 @@ class ArchivioApertureJdbc implements ArchivioAperture {
     @Override
     @Transactional(propagation = Propagation.MANDATORY)
     public int eliminaInviiDi(UUID destinatarioId) {
+        jdbc.sql("""
+                delete from comunicazioni_aperture_token t
+                 using comunicazioni_aperture_invii i
+                 where t.invio_id = i.invio_id and i.destinatario_id = :destinatario
+                """)
+                .param("destinatario", destinatarioId)
+                .update();
         return jdbc.sql("delete from comunicazioni_aperture_invii where destinatario_id = :destinatario")
                 .param("destinatario", destinatarioId)
                 .update();
@@ -214,12 +292,22 @@ class ArchivioApertureJdbc implements ArchivioAperture {
     @Override
     @Transactional(propagation = Propagation.MANDATORY)
     public int eliminaTuttiGliInvii() {
+        jdbc.sql("delete from comunicazioni_aperture_token").update();
         return jdbc.sql("delete from comunicazioni_aperture_invii").update();
     }
 
     @Override
     @Transactional
     public int eliminaInviiScaduti(Instant ora, Instant preparatiPrima) {
+        jdbc.sql("""
+                delete from comunicazioni_aperture_token t
+                 using comunicazioni_aperture_invii i
+                 where t.invio_id = i.invio_id
+                   and (i.scade_il <= :ora or (i.inviato_il is null and i.creato_il <= :limite))
+                """)
+                .param("ora", istante(ora), Types.TIMESTAMP_WITH_TIMEZONE)
+                .param("limite", istante(preparatiPrima), Types.TIMESTAMP_WITH_TIMEZONE)
+                .update();
         return jdbc.sql("""
                 delete from comunicazioni_aperture_invii
                  where scade_il <= :ora or (inviato_il is null and creato_il <= :limite)
