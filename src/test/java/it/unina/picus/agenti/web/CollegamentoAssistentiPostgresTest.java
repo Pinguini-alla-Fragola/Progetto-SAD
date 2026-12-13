@@ -93,6 +93,9 @@ class CollegamentoAssistentiPostgresTest {
     @MockitoSpyBean
     private ServizioCollegamenti collegamenti;
 
+    @MockitoSpyBean
+    private AutorizzazioniAssistenti autorizzazioni;
+
     private DatiSintetici dati;
     private AccessoDiProva accesso;
     private SessioneDiProva banco;
@@ -340,6 +343,22 @@ class CollegamentoAssistentiPostgresTest {
     }
 
     @Test
+    @DisplayName("Due scambi dello stesso codice creano un solo collegamento e restituiscono invalid_grant al secondo")
+    void scambiConcorrenti() throws Exception {
+        var richiesta = assistente.chiedi(browserOpt, LETTURA);
+        String codice = AssistenteDiProva.parametri(assistente.acconsenti(browserOpt, richiesta, LETTURA)
+                .andExpect(status().isFound()).andReturn().getResponse().getRedirectedUrl()).get("code");
+        // Entrambi gli scambi hanno già letto e validato il codice quando arrivano a save.
+        var barriera = new CyclicBarrier(2);
+        Mockito.doAnswer(invocazione -> {
+            barriera.await(10, TimeUnit.SECONDS);
+            return invocazione.callRealMethod();
+        }).when(autorizzazioni).save(Mockito.any());
+
+        verificaUsoSingolo(() -> assistente.scambia(codice, richiesta.verificatore()).andReturn().getResponse());
+    }
+
+    @Test
     @DisplayName("Due rinnovi già autorizzati ruotano una sola volta e restituiscono invalid_grant al secondo")
     void rinnoviConcorrenti() throws Exception {
         var primo = assistente.collega(browserOpt, LETTURA);
@@ -350,13 +369,16 @@ class CollegamentoAssistentiPostgresTest {
         }).when(collegamenti).ruota(Mockito.anyString(), Mockito.anyString(), Mockito.anyString(),
                 Mockito.any(), Mockito.any());
 
-        Callable<MockHttpServletResponse> rinnova = () -> assistente.rinnova(primo.rinnovo()).andReturn().getResponse();
+        verificaUsoSingolo(() -> assistente.rinnova(primo.rinnovo()).andReturn().getResponse());
+    }
+
+    private void verificaUsoSingolo(Callable<MockHttpServletResponse> richiesta) throws Exception {
         try (var esecutore = Executors.newFixedThreadPool(2)) {
-            var chiamate = esecutore.invokeAll(List.of(rinnova, rinnova));
+            var chiamate = esecutore.invokeAll(List.of(richiesta, richiesta));
             var risposte = List.of(chiamate.getFirst().get(), chiamate.getLast().get());
             assertThat(risposte).extracting(MockHttpServletResponse::getStatus).containsExactlyInAnyOrder(200, 400);
             var errore = risposte.stream().filter(r -> r.getStatus() == 400).findFirst().orElseThrow();
-            assertThat(errore.getContentAsString()).contains("invalid_grant");
+            assertThat(JsonPath.<String>read(errore.getContentAsString(), "$.error")).isEqualTo("invalid_grant");
             assertThat(collegamentiAperti()).isOne();
         }
     }
