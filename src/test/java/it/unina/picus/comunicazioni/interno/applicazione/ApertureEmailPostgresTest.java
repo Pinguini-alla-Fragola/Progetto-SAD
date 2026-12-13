@@ -2,6 +2,8 @@ package it.unina.picus.comunicazioni.interno.applicazione;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Proxy;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -814,6 +816,31 @@ class ApertureEmailPostgresTest {
     }
 
     @Test
+    @DisplayName("Una consegna che trova la campagna appena registrata da un'altra ne usa il codice")
+    void campagnaRegistrataDuranteLaPreparazione() throws Exception {
+        comunicazioneInCoda(conAltre(SOGLIA));
+        List<AvvisoPrenotato> lotto = inTransazione(() -> coda.prenota(INVIO,
+                INVIO.plus(TentativiAvvisoEmail.DURATA_PRENOTAZIONE), TentativiAvvisoEmail.MASSIMO_TENTATIVI, 2));
+        assertThat(lotto).hasSize(2);
+        CountDownLatch letta = new CountDownLatch(1);
+        CountDownLatch rilascia = new CountDownLatch(1);
+        ServizioApertureEmail ferma = new ServizioApertureEmail(fermoDopoLaLettura(letta, rilascia), consensi,
+                recapiti, Clock.fixed(INVIO, ZoneOffset.UTC));
+        CompletableFuture<Optional<String>> prima = CompletableFuture.supplyAsync(
+                () -> inTransazione(() -> ferma.prepara(lotto.getFirst())));
+        String codice;
+        try {
+            aspetta(letta);
+            codice = prepara(INVIO, lotto.getLast()).orElseThrow();
+        } finally {
+            rilascia.countDown();
+        }
+
+        assertThat(prima.get(30, TimeUnit.SECONDS)).as("la campagna mancava alla prima lettura").hasValue(codice);
+        assertThat(campagne()).isOne();
+    }
+
+    @Test
     @DisplayName("La pulizia chiude il codice a 168 ore, elimina le campagne senza invii e i totali dopo 12 mesi")
     void pulizia() {
         UUID opt = destinatario();
@@ -949,6 +976,26 @@ class ApertureEmailPostgresTest {
         return jdbc.queryForObject("""
                 select distinct campagna_id from comunicazioni_avvisi_email where comunicazione_id = ?
                 """, UUID.class, comunicazione);
+    }
+
+    /** L'archivio vero, che si ferma dopo la prima lettura di una campagna non ancora registrata. */
+    private ArchivioAperture fermoDopoLaLettura(CountDownLatch letta, CountDownLatch rilascia) {
+        AtomicBoolean fermo = new AtomicBoolean(true);
+        return (ArchivioAperture) Proxy.newProxyInstance(ArchivioAperture.class.getClassLoader(),
+                new Class<?>[] {ArchivioAperture.class}, (proxy, metodo, argomenti) -> {
+                    Object esito;
+                    try {
+                        esito = metodo.invoke(archivio, argomenti);
+                    } catch (InvocationTargetException e) {
+                        throw e.getCause();
+                    }
+                    if ("campagnaRegistrata".equals(metodo.getName()) && Boolean.FALSE.equals(esito)
+                            && fermo.getAndSet(false)) {
+                        letta.countDown();
+                        aspetta(rilascia);
+                    }
+                    return esito;
+                });
     }
 
     /** Il servizio come lo usa la consegna, fuori da una transazione: ogni chiamata ha la sua. */
