@@ -1,0 +1,212 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ServizioCollegamenti.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.agenti.interno.applicazione</a> &gt; <span class="el_source">ServizioCollegamenti.java</span></div><h1>ServizioCollegamenti.java</h1><pre class="source lang-java linenums">package it.unina.picus.agenti.interno.applicazione;
+
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.HexFormat;
+import java.util.List;
+import java.util.Optional;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+
+import it.unina.picus.agenti.interno.dominio.Collegamento;
+import it.unina.picus.shared.ControlloAccesso;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
+
+/**
+ * Collegamenti degli assistenti: un consenso di un account a un client. Il server di autorizzazione li crea e ne ruota
+ * il token di rinnovo; ogni chiamata dell'assistente controlla che il suo collegamento sia ancora attivo; ogni account
+ * vede e scollega i propri. Del token di rinnovo si conserva solo l'impronta.
+ */
+@Service
+public class ServizioCollegamenti {
+
+<span class="fc" id="L32">    private static final Logger LOG = LoggerFactory.getLogger(ServizioCollegamenti.class);</span>
+    /** Un collegamento letto da poco vale per le chiamate successive fino a questo tempo. */
+<span class="fc" id="L34">    private static final Duration VALIDITA_COPIA = Duration.ofSeconds(2);</span>
+    /** L'ultimo uso si aggiorna al più una volta al minuto per collegamento. */
+<span class="fc" id="L36">    private static final Duration PASSO_ULTIMO_USO = Duration.ofMinutes(1);</span>
+
+    private final ArchivioAssistenti archivio;
+    private final Clock clock;
+<span class="fc" id="L40">    private final CacheLimitata&lt;Letto&gt; letti = new CacheLimitata&lt;&gt;(10_000);</span>
+<span class="fc" id="L41">    private final CacheLimitata&lt;Instant&gt; usiSegnati = new CacheLimitata&lt;&gt;(10_000);</span>
+
+<span class="fc" id="L43">    ServizioCollegamenti(ArchivioAssistenti archivio, Clock clock) {</span>
+<span class="fc" id="L44">        this.archivio = archivio;</span>
+<span class="fc" id="L45">        this.clock = clock;</span>
+<span class="fc" id="L46">    }</span>
+
+    /**
+     * Impronta di un token di rinnovo: la sola forma in cui entra nel database.
+     *
+     * @param token valore del token
+     * @return SHA-256 in esadecimale
+     */
+    public static String impronta(String token) {
+        try {
+<span class="fc" id="L56">            return HexFormat.of().formatHex(</span>
+<span class="fc" id="L57">                    MessageDigest.getInstance(&quot;SHA-256&quot;).digest(token.getBytes(StandardCharsets.UTF_8)));</span>
+<span class="nc" id="L58">        } catch (NoSuchAlgorithmException e) {</span>
+<span class="nc" id="L59">            throw new IllegalStateException(&quot;SHA-256 non disponibile&quot;, e);</span>
+        }
+    }
+
+    /**
+     * Assistenti collegati dell'account.
+     *
+     * @param attore identità verificata
+     * @return collegamenti attivi, dal più recente
+     */
+    @Transactional(readOnly = true)
+    public List&lt;Collegamento&gt; miei(IdentitaAutenticata attore) {
+<span class="fc" id="L71">        Instant adesso = clock.instant();</span>
+<span class="fc" id="L72">        return archivio.collegamentiDi(attore.accountId()).stream().filter(c -&gt; c.attivoIl(adesso)).toList();</span>
+    }
+
+    /**
+     * Scollega un assistente dell'account: il suo token di rinnovo e quelli di accesso già emessi non valgono più.
+     *
+     * @param attore identità verificata
+     * @param id collegamento da chiudere
+     * @throws it.unina.picus.shared.AccessoNegatoException se il collegamento non è dell'account
+     */
+    @Transactional
+    public void scollega(IdentitaAutenticata attore, String id) {
+<span class="fc" id="L84">        Optional&lt;Collegamento&gt; collegamento = archivio.collegamento(id);</span>
+<span class="fc" id="L85">        ControlloAccesso.richiedi(collegamento.map(c -&gt; c.accountId().equals(attore.accountId())).orElse(false),</span>
+                &quot;Assistente non collegato a questo account&quot;);
+        // Nel log l'identificativo salvato, non quello arrivato nel percorso.
+<span class="fc" id="L88">        String salvato = collegamento.orElseThrow().id();</span>
+<span class="pc bpc" id="L89" title="1 of 2 branches missed.">        if (archivio.revoca(salvato, clock.instant())) {</span>
+<span class="fc" id="L90">            LOG.info(&quot;Assistente {} scollegato dall'account {}&quot;, salvato, attore.accountId());</span>
+        }
+<span class="fc" id="L92">        invalidaDopoCommit(id);</span>
+<span class="fc" id="L93">    }</span>
+
+    /**
+     * Registra un nuovo collegamento, appena l'account ha dato il consenso e il client ha ricevuto i token.
+     *
+     * @param collegamento collegamento da salvare
+     * @param tokenRinnovo valore del primo token di rinnovo, di cui si salva l'impronta
+     * @param emessoIl emissione del token di rinnovo
+     */
+    @Transactional
+    public void aggiungi(Collegamento collegamento, String tokenRinnovo, Instant emessoIl) {
+<span class="fc" id="L104">        archivio.aggiungi(collegamento, impronta(tokenRinnovo), emessoIl);</span>
+<span class="fc" id="L105">    }</span>
+
+    /**
+     * Sostituisce il token di rinnovo dopo un rinnovo riuscito.
+     *
+     * @param id collegamento
+     * @param improntaAttuale impronta del token appena usato
+     * @param nuovoToken token appena emesso
+     * @param emessoIl emissione del nuovo token
+     * @param scadeIl scadenza del nuovo token
+     * @return falso se nel frattempo il collegamento è stato revocato o il token già sostituito
+     */
+    @Transactional
+    public boolean ruota(String id, String improntaAttuale, String nuovoToken, Instant emessoIl, Instant scadeIl) {
+<span class="fc" id="L119">        return archivio.ruota(id, improntaAttuale, impronta(nuovoToken), emessoIl, scadeIl);</span>
+    }
+
+    /**
+     * Accetta solo il token di rinnovo corrente. Il riuso del token immediatamente precedente revoca
+     * il collegamento. I token più vecchi sono rifiutati e, senza impronta conservata, non causano revoca.
+     *
+     * @param tokenRinnovo token presentato
+     * @return collegamento attivo; vuoto se il token non vale
+     */
+    @Transactional
+    public Optional&lt;Collegamento&gt; perRinnovo(String tokenRinnovo) {
+<span class="fc" id="L131">        String impronta = impronta(tokenRinnovo);</span>
+<span class="fc" id="L132">        Instant adesso = clock.instant();</span>
+<span class="fc" id="L133">        Optional&lt;Collegamento&gt; trovato = archivio.perRinnovo(impronta);</span>
+<span class="fc bfc" id="L134" title="All 2 branches covered.">        if (trovato.isPresent()) {</span>
+<span class="fc" id="L135">            return trovato.filter(c -&gt; c.attivoIl(adesso));</span>
+        }
+<span class="fc" id="L137">        archivio.perRinnovoPrecedente(impronta).ifPresent(id -&gt; {</span>
+<span class="pc bpc" id="L138" title="1 of 2 branches missed.">            if (archivio.revoca(id, adesso)) {</span>
+<span class="fc" id="L139">                LOG.warn(&quot;Token di rinnovo già sostituito usato di nuovo: collegamento {} chiuso&quot;, id);</span>
+            }
+<span class="fc" id="L141">            invalidaDopoCommit(id);</span>
+<span class="fc" id="L142">        });</span>
+<span class="fc" id="L143">        return Optional.empty();</span>
+    }
+
+    /**
+     * Collegamento letto per una chiamata dell'assistente, da una copia di al più due secondi.
+     *
+     * @param id identificativo del claim {@code cid}
+     * @return collegamento attivo; vuoto se revocato, scaduto o sconosciuto
+     */
+    public Optional&lt;Collegamento&gt; attivo(String id) {
+<span class="fc" id="L153">        Instant adesso = clock.instant();</span>
+<span class="fc" id="L154">        Letto letto = letti.get(id);</span>
+<span class="pc bpc" id="L155" title="1 of 4 branches missed.">        if (letto == null || !adesso.isBefore(letto.letto().plus(VALIDITA_COPIA))) {</span>
+<span class="fc" id="L156">            letto = new Letto(adesso, archivio.collegamento(id));</span>
+<span class="fc" id="L157">            letti.put(id, letto);</span>
+        }
+<span class="fc" id="L159">        return letto.collegamento().filter(c -&gt; c.attivoIl(adesso));</span>
+    }
+
+    /**
+     * Chiude un collegamento per conto di PICUS, per esempio quando l'account non passa più la verifica.
+     *
+     * @param id collegamento da chiudere
+     * @param motivo motivo per il log, senza dati personali
+     */
+    @Transactional
+    public void revoca(String id, String motivo) {
+<span class="fc bfc" id="L170" title="All 2 branches covered.">        if (archivio.revoca(id, clock.instant())) {</span>
+<span class="fc" id="L171">            LOG.info(&quot;Collegamento {} chiuso: {}&quot;, id, motivo);</span>
+        }
+<span class="fc" id="L173">        invalidaDopoCommit(id);</span>
+<span class="fc" id="L174">    }</span>
+
+    /**
+     * Segna l'uso del collegamento, al più una volta al minuto: l'account vede quando il suo assistente ha chiamato.
+     *
+     * @param id collegamento della chiamata
+     */
+    public void segnaUso(String id) {
+<span class="fc" id="L182">        Instant adesso = clock.instant();</span>
+<span class="fc" id="L183">        Instant ultimo = usiSegnati.get(id);</span>
+<span class="pc bpc" id="L184" title="1 of 4 branches missed.">        if (ultimo != null &amp;&amp; adesso.isBefore(ultimo.plus(PASSO_ULTIMO_USO))) {</span>
+<span class="fc" id="L185">            return;</span>
+        }
+<span class="fc" id="L187">        usiSegnati.put(id, adesso);</span>
+<span class="fc" id="L188">        archivio.segnaUso(id, adesso);</span>
+<span class="fc" id="L189">    }</span>
+
+    /** Invalida entrambe le copie quando la revoca è visibile alle altre transazioni. */
+    private void invalidaDopoCommit(String id) {
+<span class="pc bpc" id="L193" title="1 of 2 branches missed.">        if (!TransactionSynchronizationManager.isSynchronizationActive()) {</span>
+<span class="nc" id="L194">            dimentica(id);</span>
+<span class="nc" id="L195">            return;</span>
+        }
+<span class="fc" id="L197">        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {</span>
+            @Override
+            public void afterCommit() {
+<span class="fc" id="L200">                dimentica(id);</span>
+<span class="fc" id="L201">            }</span>
+        });
+<span class="fc" id="L203">    }</span>
+
+    private void dimentica(String id) {
+<span class="fc" id="L206">        letti.remove(id);</span>
+<span class="fc" id="L207">        usiSegnati.remove(id);</span>
+<span class="fc" id="L208">    }</span>
+
+<span class="fc" id="L210">    private record Letto(Instant letto, Optional&lt;Collegamento&gt; collegamento) {}</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

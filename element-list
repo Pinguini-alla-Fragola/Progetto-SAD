@@ -1,4 +1,12 @@
 it.unina.picus
+it.unina.picus.agenti
+it.unina.picus.agenti.interno
+it.unina.picus.agenti.interno.applicazione
+it.unina.picus.agenti.interno.applicazione.strumenti
+it.unina.picus.agenti.interno.dominio
+it.unina.picus.agenti.interno.integrazioni
+it.unina.picus.agenti.interno.persistenza
+it.unina.picus.agenti.web
 it.unina.picus.aggiornamenti
 it.unina.picus.aggiornamenti.api
 it.unina.picus.aggiornamenti.interno
@@ -23,6 +31,7 @@ it.unina.picus.monitoraggio.interno.esportazione
 it.unina.picus.monitoraggio.interno.persistenza
 it.unina.picus.monitoraggio.web
 it.unina.picus.registro
+it.unina.picus.registro.api
 it.unina.picus.registro.interno
 it.unina.picus.registro.interno.applicazione
 it.unina.picus.registro.interno.dominio

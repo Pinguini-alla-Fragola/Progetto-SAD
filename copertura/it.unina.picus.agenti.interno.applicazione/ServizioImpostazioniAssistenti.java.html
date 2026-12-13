@@ -1,0 +1,175 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ServizioImpostazioniAssistenti.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.agenti.interno.applicazione</a> &gt; <span class="el_source">ServizioImpostazioniAssistenti.java</span></div><h1>ServizioImpostazioniAssistenti.java</h1><pre class="source lang-java linenums">package it.unina.picus.agenti.interno.applicazione;
+
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.stream.Collectors;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import it.unina.picus.aggiornamenti.api.Argomento;
+import it.unina.picus.aggiornamenti.api.Destinatari;
+import it.unina.picus.aggiornamenti.api.SegnalazioniApi;
+import it.unina.picus.agenti.interno.dominio.DominiAmmessi;
+import it.unina.picus.agenti.interno.dominio.DominioAmmesso;
+import it.unina.picus.agenti.interno.dominio.ImpostazioneRuolo;
+import it.unina.picus.shared.ControlloAccesso;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
+import it.unina.picus.utenze.api.RuoloUtente;
+
+/**
+ * Impostazioni del Banco sugli assistenti AI: un interruttore per ruolo, spento finché il Banco non lo accende, e i
+ * domini dei client ammessi. Le chiamate degli assistenti le leggono a ogni richiesta da una copia che dura al più due
+ * secondi: uno spegnimento vale entro due secondi (QS-19), subito su questo processo.
+ */
+@Service
+public class ServizioImpostazioniAssistenti {
+
+<span class="fc" id="L35">    private static final Logger LOG = LoggerFactory.getLogger(ServizioImpostazioniAssistenti.class);</span>
+<span class="fc" id="L36">    private static final Duration VALIDITA_COPIA = Duration.ofSeconds(2);</span>
+
+    private final ArchivioAssistenti archivio;
+    private final SegnalazioniApi segnalazioni;
+    private final Clock clock;
+    private volatile Copia copia;
+
+<span class="fc" id="L43">    ServizioImpostazioniAssistenti(ArchivioAssistenti archivio, SegnalazioniApi segnalazioni, Clock clock) {</span>
+<span class="fc" id="L44">        this.archivio = archivio;</span>
+<span class="fc" id="L45">        this.segnalazioni = segnalazioni;</span>
+<span class="fc" id="L46">        this.clock = clock;</span>
+<span class="fc" id="L47">    }</span>
+
+    /**
+     * Interruttori dei tre ruoli, per il Banco.
+     *
+     * @param attore identità verificata
+     * @return interruttori con la revisione da indicare per cambiarli
+     */
+    @Transactional(readOnly = true)
+    public List&lt;ImpostazioneRuolo&gt; ruoli(IdentitaAutenticata attore) {
+<span class="fc" id="L57">        verificaBanco(attore);</span>
+<span class="fc" id="L58">        return archivio.ruoli();</span>
+    }
+
+    /**
+     * Accende o spegne gli assistenti di un ruolo. Spegnere non chiude i collegamenti: restano fermi e ripartono se il
+     * Banco riaccende, finché il loro token di rinnovo vale.
+     *
+     * @param attore identità verificata del Banco
+     * @param ruolo ruolo da cambiare
+     * @param attivi nuovo stato
+     * @param versioneRecord revisione letta
+     * @return interruttore aggiornato
+     * @throws ImpostazioneAssistentiCambiataException se un altro utente l'ha cambiato dopo la lettura
+     */
+    @Transactional
+    public ImpostazioneRuolo aggiornaRuolo(IdentitaAutenticata attore, RuoloUtente ruolo, boolean attivi,
+            long versioneRecord) {
+<span class="fc" id="L75">        verificaBanco(attore);</span>
+<span class="fc bfc" id="L76" title="All 2 branches covered.">        if (!archivio.aggiornaRuolo(ruolo, attivi, versioneRecord, attore.accountId(), clock.instant())) {</span>
+<span class="fc" id="L77">            throw new ImpostazioneAssistentiCambiataException();</span>
+        }
+<span class="fc" id="L79">        copia = null;</span>
+<span class="fc" id="L80">        segnalazioni.segnala(Argomento.IMPOSTAZIONI, null, Destinatari.ruolo(RuoloUtente.BANCO));</span>
+<span class="fc bfc" id="L81" title="All 2 branches covered.">        LOG.info(&quot;Assistenti AI {} per il ruolo {} dall'account {}&quot;, attivi ? &quot;accesi&quot; : &quot;spenti&quot;, ruolo,</span>
+<span class="fc" id="L82">                attore.accountId());</span>
+<span class="fc bfc" id="L83" title="All 2 branches covered.">        return archivio.ruoli().stream().filter(r -&gt; r.ruolo() == ruolo).findFirst().orElseThrow();</span>
+    }
+
+    /**
+     * Domini dei client ammessi, per il Banco.
+     *
+     * @param attore identità verificata
+     * @return domini in ordine alfabetico
+     */
+    @Transactional(readOnly = true)
+    public List&lt;DominioAmmesso&gt; domini(IdentitaAutenticata attore) {
+<span class="fc" id="L94">        verificaBanco(attore);</span>
+<span class="fc" id="L95">        return archivio.domini();</span>
+    }
+
+    /**
+     * Ammette un dominio.
+     *
+     * @param attore identità verificata del Banco
+     * @param scritto dominio come scritto dal Banco
+     * @return elenco aggiornato
+     * @throws IllegalArgumentException se non è un nome di dominio pubblico
+     */
+    @Transactional
+    public List&lt;DominioAmmesso&gt; aggiungiDominio(IdentitaAutenticata attore, String scritto) {
+<span class="fc" id="L108">        verificaBanco(attore);</span>
+<span class="fc" id="L109">        String host = DominiAmmessi.normalizza(scritto);</span>
+<span class="fc bfc" id="L110" title="All 2 branches covered.">        if (archivio.aggiungiDominio(host, attore.accountId(), clock.instant())) {</span>
+<span class="fc" id="L111">            copia = null;</span>
+<span class="fc" id="L112">            segnalazioni.segnala(Argomento.IMPOSTAZIONI, null, Destinatari.ruolo(RuoloUtente.BANCO));</span>
+<span class="fc" id="L113">            LOG.info(&quot;Dominio {} ammesso per gli assistenti AI dall'account {}&quot;, host, attore.accountId());</span>
+        }
+<span class="fc" id="L115">        return archivio.domini();</span>
+    }
+
+    /**
+     * Toglie un dominio: i client di quel dominio non si collegano più e i loro token non passano più.
+     *
+     * @param attore identità verificata del Banco
+     * @param host dominio da togliere
+     * @return elenco aggiornato
+     */
+    @Transactional
+    public List&lt;DominioAmmesso&gt; togliDominio(IdentitaAutenticata attore, String host) {
+<span class="fc" id="L127">        verificaBanco(attore);</span>
+        // Si toglie e si annota il dominio come è salvato, non il testo arrivato nel percorso.
+<span class="fc" id="L129">        Optional&lt;String&gt; salvato = archivio.domini().stream().map(DominioAmmesso::host).filter(host::equals)</span>
+<span class="fc" id="L130">                .findFirst();</span>
+<span class="pc bpc" id="L131" title="2 of 4 branches missed.">        if (salvato.isPresent() &amp;&amp; archivio.togliDominio(salvato.get())) {</span>
+<span class="fc" id="L132">            copia = null;</span>
+<span class="fc" id="L133">            segnalazioni.segnala(Argomento.IMPOSTAZIONI, null, Destinatari.ruolo(RuoloUtente.BANCO));</span>
+<span class="fc" id="L134">            LOG.info(&quot;Dominio {} tolto dagli assistenti AI dall'account {}&quot;, salvato.get(), attore.accountId());</span>
+        }
+<span class="fc" id="L136">        return archivio.domini();</span>
+    }
+
+    /**
+     * Se gli account del ruolo possono usare un assistente in questo momento.
+     *
+     * @param ruolo ruolo dell'account
+     * @return stato dell'interruttore, letto al più due secondi fa
+     */
+    public boolean attivi(RuoloUtente ruolo) {
+<span class="fc" id="L146">        return copiaRecente().attivi().getOrDefault(ruolo, false);</span>
+    }
+
+    /** {@return i domini ammessi, letti al più due secondi fa} */
+    public DominiAmmessi dominiAmmessi() {
+<span class="fc" id="L151">        return copiaRecente().domini();</span>
+    }
+
+    private Copia copiaRecente() {
+<span class="fc" id="L155">        Instant adesso = clock.instant();</span>
+<span class="fc" id="L156">        Copia attuale = copia;</span>
+<span class="pc bpc" id="L157" title="1 of 4 branches missed.">        if (attuale == null || !adesso.isBefore(attuale.letta().plus(VALIDITA_COPIA))) {</span>
+<span class="fc" id="L158">            Map&lt;RuoloUtente, Boolean&gt; attivi = new EnumMap&lt;&gt;(RuoloUtente.class);</span>
+<span class="fc" id="L159">            archivio.ruoli().forEach(r -&gt; attivi.put(r.ruolo(), r.attivi()));</span>
+<span class="fc" id="L160">            DominiAmmessi domini = new DominiAmmessi(</span>
+<span class="fc" id="L161">                    archivio.domini().stream().map(DominioAmmesso::host).collect(Collectors.toSet()));</span>
+<span class="fc" id="L162">            attuale = new Copia(adesso, Map.copyOf(attivi), domini);</span>
+<span class="fc" id="L163">            copia = attuale;</span>
+        }
+<span class="fc" id="L165">        return attuale;</span>
+    }
+
+    private static void verificaBanco(IdentitaAutenticata attore) {
+<span class="pc bpc" id="L169" title="2 of 4 branches missed.">        ControlloAccesso.richiedi(attore != null &amp;&amp; attore.ruolo() == RuoloUtente.BANCO,</span>
+                &quot;Impostazioni degli assistenti riservate al Banco&quot;);
+<span class="fc" id="L171">    }</span>
+
+<span class="fc" id="L173">    private record Copia(Instant letta, Map&lt;RuoloUtente, Boolean&gt; attivi, DominiAmmessi domini) {}</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

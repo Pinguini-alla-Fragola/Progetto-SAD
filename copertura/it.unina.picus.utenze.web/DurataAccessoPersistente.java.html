@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>DurataAccessoPersistente.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.utenze.web</a> &gt; <span class="el_source">DurataAccessoPersistente.java</span></div><h1>DurataAccessoPersistente.java</h1><pre class="source lang-java linenums">package it.unina.picus.utenze.web;
+
+import java.text.ListFormat;
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.Locale;
+
+import org.springframework.web.bind.annotation.ControllerAdvice;
+import org.springframework.web.bind.annotation.ModelAttribute;
+
+import it.unina.picus.utenze.interno.applicazione.AccessiPersistenti;
+
+/** Login, manuale e informative mostrano la stessa durata usata per emettere il cookie del dispositivo. */
+@ControllerAdvice(assignableTypes = {AreaController.class, AiutoController.class})
+class DurataAccessoPersistente {
+
+    private final String testo;
+
+<span class="fc" id="L19">    DurataAccessoPersistente(AccessiPersistenti accessi) {</span>
+<span class="fc" id="L20">        testo = inItaliano(accessi.durata());</span>
+<span class="fc" id="L21">    }</span>
+
+    @ModelAttribute(&quot;durataAccessoPersistente&quot;)
+    String testo() {
+<span class="fc" id="L25">        return testo;</span>
+    }
+
+    /** Il Max-Age del cookie è espresso in secondi interi. Usiamo i giorni solo per multipli di 24 ore. */
+    static String inItaliano(Duration durata) {
+<span class="fc bfc" id="L30" title="All 2 branches covered.">        if (durata.getSeconds() == 0) {</span>
+<span class="fc" id="L31">            return &quot;meno di un secondo&quot;;</span>
+        }
+<span class="fc bfc" id="L33" title="All 2 branches covered.">        if (durata.getSeconds() % Duration.ofDays(1).getSeconds() == 0) {</span>
+<span class="fc bfc" id="L34" title="All 2 branches covered.">            return durata.toDays() == 1 ? &quot;1 giorno&quot; : durata.toDays() + &quot; giorni&quot;;</span>
+        }
+<span class="fc" id="L36">        var parti = new ArrayList&lt;String&gt;();</span>
+<span class="fc bfc" id="L37" title="All 2 branches covered.">        if (durata.toHours() &gt; 0) {</span>
+<span class="fc bfc" id="L38" title="All 2 branches covered.">            parti.add(durata.toHours() == 1 ? &quot;1 ora&quot; : durata.toHours() + &quot; ore&quot;);</span>
+        }
+<span class="fc bfc" id="L40" title="All 2 branches covered.">        if (durata.toMinutesPart() &gt; 0) {</span>
+<span class="fc bfc" id="L41" title="All 2 branches covered.">            parti.add(durata.toMinutesPart() == 1 ? &quot;1 minuto&quot; : durata.toMinutesPart() + &quot; minuti&quot;);</span>
+        }
+<span class="fc bfc" id="L43" title="All 2 branches covered.">        if (durata.toSecondsPart() &gt; 0) {</span>
+<span class="fc bfc" id="L44" title="All 2 branches covered.">            parti.add(durata.toSecondsPart() == 1 ? &quot;1 secondo&quot; : durata.toSecondsPart() + &quot; secondi&quot;);</span>
+        }
+<span class="fc" id="L46">        return ListFormat.getInstance(Locale.ITALIAN, ListFormat.Type.STANDARD, ListFormat.Style.FULL).format(parti);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

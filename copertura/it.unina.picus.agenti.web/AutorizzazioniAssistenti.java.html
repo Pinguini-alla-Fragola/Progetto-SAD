@@ -1,0 +1,244 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AutorizzazioniAssistenti.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.agenti.web</a> &gt; <span class="el_source">AutorizzazioniAssistenti.java</span></div><h1>AutorizzazioniAssistenti.java</h1><pre class="source lang-java linenums">package it.unina.picus.agenti.web;
+
+import java.security.Principal;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.Comparator;
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Predicate;
+import java.util.stream.Collectors;
+
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.oauth2.core.AuthorizationGrantType;
+import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
+import org.springframework.security.oauth2.core.OAuth2ErrorCodes;
+import org.springframework.security.oauth2.core.OAuth2RefreshToken;
+import org.springframework.security.oauth2.core.endpoint.OAuth2AuthorizationRequest;
+import org.springframework.security.oauth2.core.endpoint.OAuth2ParameterNames;
+import org.springframework.security.oauth2.server.authorization.OAuth2Authorization;
+import org.springframework.security.oauth2.server.authorization.OAuth2AuthorizationCode;
+import org.springframework.security.oauth2.server.authorization.OAuth2AuthorizationService;
+import org.springframework.security.oauth2.server.authorization.OAuth2TokenType;
+import org.springframework.security.oauth2.server.authorization.client.RegisteredClient;
+import org.springframework.security.oauth2.server.authorization.client.RegisteredClientRepository;
+
+import it.unina.picus.agenti.interno.applicazione.ServizioCollegamenti;
+import it.unina.picus.agenti.interno.dominio.Ambito;
+import it.unina.picus.agenti.interno.dominio.Collegamento;
+import it.unina.picus.registro.api.AnnotazioniApi;
+import it.unina.picus.utenze.api.AccessiAssistentiApi;
+
+/**
+ * Autorizzazioni del server di autorizzazione degli assistenti. Quelle in corso (consenso da dare, codice da scambiare)
+ * restano in memoria al più dieci minuti; appena il client riceve i token diventano un {@link Collegamento} nel
+ * database, di cui si conserva solo l'impronta del token di rinnovo. Al rinnovo l'autorizzazione si ricostruisce dal
+ * collegamento, con il titolare del consenso.
+ */
+final class AutorizzazioniAssistenti implements OAuth2AuthorizationService {
+
+    /** Impronta del token di rinnovo con cui l'autorizzazione è stata riletta, per sostituirlo al rinnovo. */
+<span class="fc" id="L49">    static final String ATTRIBUTO_IMPRONTA = AutorizzazioniAssistenti.class.getName() + &quot;.impronta&quot;;</span>
+<span class="fc" id="L50">    private static final Duration DURATA_IN_CORSO = Duration.ofMinutes(10);</span>
+    private static final int MASSIMO_IN_CORSO = 1000;
+
+    private final ServizioCollegamenti collegamenti;
+    private final RegisteredClientRepository client;
+    private final AccessiAssistentiApi accessi;
+    private final AnnotazioniApi registro;
+    private final Clock clock;
+<span class="fc" id="L58">    private final Map&lt;String, InCorso&gt; inCorso = new ConcurrentHashMap&lt;&gt;();</span>
+
+    AutorizzazioniAssistenti(ServizioCollegamenti collegamenti, RegisteredClientRepository client,
+<span class="fc" id="L61">            AccessiAssistentiApi accessi, AnnotazioniApi registro, Clock clock) {</span>
+<span class="fc" id="L62">        this.collegamenti = collegamenti;</span>
+<span class="fc" id="L63">        this.client = client;</span>
+<span class="fc" id="L64">        this.accessi = accessi;</span>
+<span class="fc" id="L65">        this.registro = registro;</span>
+<span class="fc" id="L66">        this.clock = clock;</span>
+<span class="fc" id="L67">    }</span>
+
+    @Override
+    public void save(OAuth2Authorization autorizzazione) {
+<span class="fc" id="L71">        Instant adesso = clock.instant();</span>
+<span class="fc" id="L72">        OAuth2Authorization.Token&lt;OAuth2RefreshToken&gt; rinnovo = autorizzazione.getRefreshToken();</span>
+<span class="fc bfc" id="L73" title="All 2 branches covered.">        if (rinnovo == null) {</span>
+<span class="fc" id="L74">            pulisci(adesso);</span>
+<span class="fc" id="L75">            inCorso.put(autorizzazione.getId(), new InCorso(adesso, autorizzazione));</span>
+<span class="fc" id="L76">            return;</span>
+        }
+<span class="fc bfc" id="L78" title="All 2 branches covered.">        if (rinnovo.isInvalidated()) {</span>
+<span class="fc" id="L79">            collegamenti.revoca(autorizzazione.getId(), &quot;token di rinnovo revocato dal client&quot;);</span>
+<span class="fc" id="L80">            return;</span>
+        }
+<span class="fc" id="L82">        String improntaLetta = autorizzazione.getAttribute(ATTRIBUTO_IMPRONTA);</span>
+<span class="fc" id="L83">        OAuth2RefreshToken token = rinnovo.getToken();</span>
+<span class="fc bfc" id="L84" title="All 2 branches covered.">        if (improntaLetta != null) {</span>
+<span class="fc bfc" id="L85" title="All 2 branches covered.">            if (!collegamenti.ruota(autorizzazione.getId(), improntaLetta, token.getTokenValue(),</span>
+<span class="fc" id="L86">                    token.getIssuedAt(), token.getExpiresAt())) {</span>
+<span class="fc" id="L87">                throw new OAuth2AuthenticationException(OAuth2ErrorCodes.INVALID_GRANT);</span>
+            }
+<span class="fc" id="L89">            return;</span>
+        }
+<span class="fc" id="L91">        nuovoCollegamento(autorizzazione, token, adesso);</span>
+<span class="fc" id="L92">    }</span>
+
+    @Override
+    public void remove(OAuth2Authorization autorizzazione) {
+<span class="fc" id="L96">        inCorso.remove(autorizzazione.getId());</span>
+<span class="fc" id="L97">        collegamenti.revoca(autorizzazione.getId(), &quot;autorizzazione rimossa&quot;);</span>
+<span class="fc" id="L98">    }</span>
+
+    @Override
+    public OAuth2Authorization findById(String id) {
+<span class="nc" id="L102">        InCorso trovata = inCorso.get(id);</span>
+<span class="nc bnc" id="L103" title="All 4 branches missed.">        return trovata == null || scaduta(trovata, clock.instant()) ? null : trovata.autorizzazione();</span>
+    }
+
+    @Override
+    public OAuth2Authorization findByToken(String token, OAuth2TokenType tipo) {
+<span class="pc bpc" id="L108" title="1 of 2 branches missed.">        if (token == null) {</span>
+<span class="nc" id="L109">            return null;</span>
+        }
+<span class="fc bfc" id="L111" title="All 2 branches covered.">        if (tipo == null) {</span>
+<span class="fc" id="L112">            return Optional.ofNullable(cercaInCorso(perStato(token).or(perCodice(token))))</span>
+<span class="fc" id="L113">                    .orElseGet(() -&gt; rinnovo(token));</span>
+        }
+<span class="pc bpc" id="L115" title="1 of 4 branches missed.">        return switch (tipo.getValue()) {</span>
+<span class="fc" id="L116">            case OAuth2ParameterNames.STATE -&gt; cercaInCorso(perStato(token));</span>
+<span class="fc" id="L117">            case OAuth2ParameterNames.CODE -&gt; cercaInCorso(perCodice(token));</span>
+<span class="fc" id="L118">            case OAuth2ParameterNames.REFRESH_TOKEN -&gt; rinnovo(token);</span>
+<span class="nc" id="L119">            default -&gt; null;</span>
+        };
+    }
+
+    /**
+     * Richiesta di autorizzazione che aspetta il consenso di questo utente. La pagina di consenso si apre solo per
+     * lei e ne prende il client e l'indirizzo a cui il browser torna dopo la risposta.
+     *
+     * @param stato valore {@code state} che il server di autorizzazione ha passato alla pagina di consenso
+     * @param principale nome di chi ha la sessione del browser
+     * @return la richiesta; vuoto se non c'è, è scaduta o aspetta il consenso di un altro utente
+     */
+    Optional&lt;OAuth2AuthorizationRequest&gt; inAttesaDiConsenso(String stato, String principale) {
+<span class="pc bpc" id="L132" title="2 of 4 branches missed.">        if (stato == null || principale == null) {</span>
+<span class="nc" id="L133">            return Optional.empty();</span>
+        }
+<span class="fc" id="L135">        return Optional.ofNullable(cercaInCorso(perStato(stato)))</span>
+<span class="fc" id="L136">                .filter(autorizzazione -&gt; principale.equals(autorizzazione.getPrincipalName()))</span>
+<span class="fc" id="L137">                .map(autorizzazione -&gt; autorizzazione.getAttribute(OAuth2AuthorizationRequest.class.getName()));</span>
+    }
+
+    /**
+     * Consuma l'autorizzazione con una rimozione atomica. Anche se più richieste hanno già validato lo stesso
+     * codice, solo quella che lo rimuove può registrare il collegamento.
+     */
+    private void nuovoCollegamento(OAuth2Authorization autorizzazione, OAuth2RefreshToken token, Instant adesso) {
+<span class="fc" id="L145">        InCorso consumata = inCorso.remove(autorizzazione.getId());</span>
+<span class="pc bpc" id="L146" title="1 of 4 branches missed.">        if (consumata == null || scaduta(consumata, adesso)) {</span>
+<span class="fc" id="L147">            throw new OAuth2AuthenticationException(OAuth2ErrorCodes.INVALID_GRANT);</span>
+        }
+<span class="fc" id="L149">        Authentication principale = autorizzazione.getAttribute(Principal.class.getName());</span>
+<span class="fc" id="L150">        TitolareCollegamento titolare = titolare(principale)</span>
+<span class="pc" id="L151">                .orElseThrow(() -&gt; new OAuth2AuthenticationException(OAuth2ErrorCodes.INVALID_GRANT));</span>
+<span class="fc" id="L152">        RegisteredClient registrato = client.findById(autorizzazione.getRegisteredClientId());</span>
+<span class="pc bpc" id="L153" title="1 of 2 branches missed.">        if (registrato == null) {</span>
+<span class="nc" id="L154">            throw new OAuth2AuthenticationException(OAuth2ErrorCodes.INVALID_GRANT);</span>
+        }
+<span class="fc" id="L156">        Set&lt;Ambito&gt; ambiti = EnumSet.noneOf(Ambito.class);</span>
+<span class="fc" id="L157">        autorizzazione.getAuthorizedScopes().stream().map(Ambito::da).flatMap(Optional::stream).forEach(ambiti::add);</span>
+<span class="fc" id="L158">        collegamenti.aggiungi(new Collegamento(autorizzazione.getId(), titolare.accountId(), titolare.ruolo(),</span>
+<span class="fc" id="L159">                titolare.versioneCredenziali(), registrato.getClientId(), registrato.getClientName(), ambiti, adesso,</span>
+<span class="fc" id="L160">                null, token.getExpiresAt(), null), token.getTokenValue(), token.getIssuedAt());</span>
+<span class="fc" id="L161">        registro.annota(adesso, OperazioniTracciateAgenti.COLLEGATO, 200, titolare.accountId(), titolare.ruolo(),</span>
+                null, null);
+<span class="fc" id="L163">    }</span>
+
+    /**
+     * Titolare del consenso: la sessione del browser al primo scambio, quello riletto dal collegamento ai rinnovi.
+     *
+     * @param principale principale dell'autorizzazione
+     * @return titolare; vuoto se il principale non è di PICUS
+     */
+    Optional&lt;TitolareCollegamento&gt; titolare(Authentication principale) {
+<span class="pc bpc" id="L172" title="1 of 2 branches missed.">        if (principale == null) {</span>
+<span class="nc" id="L173">            return Optional.empty();</span>
+        }
+<span class="fc bfc" id="L175" title="All 2 branches covered.">        if (principale.getPrincipal() instanceof TitolareCollegamento titolare) {</span>
+<span class="fc" id="L176">            return Optional.of(titolare);</span>
+        }
+<span class="fc" id="L178">        return accessi.titolare(principale.getPrincipal())</span>
+<span class="fc" id="L179">                .map(sessione -&gt; new TitolareCollegamento(sessione.identita().accountId(),</span>
+<span class="fc" id="L180">                        sessione.identita().ruolo(), sessione.versioneCredenziali()));</span>
+    }
+
+    private OAuth2Authorization rinnovo(String token) {
+<span class="fc" id="L184">        Optional&lt;Collegamento&gt; trovato = collegamenti.perRinnovo(token);</span>
+<span class="fc bfc" id="L185" title="All 2 branches covered.">        if (trovato.isEmpty()) {</span>
+<span class="fc" id="L186">            return null;</span>
+        }
+<span class="fc" id="L188">        Collegamento collegamento = trovato.get();</span>
+<span class="fc" id="L189">        RegisteredClient registrato = client.findByClientId(collegamento.clientId());</span>
+<span class="pc bpc" id="L190" title="1 of 2 branches missed.">        if (registrato == null) {</span>
+<span class="nc" id="L191">            return null;</span>
+        }
+<span class="fc" id="L193">        TitolareCollegamento titolare = new TitolareCollegamento(collegamento.accountId(), collegamento.ruolo(),</span>
+<span class="fc" id="L194">                collegamento.versioneCredenziali());</span>
+<span class="fc" id="L195">        Authentication principale = UsernamePasswordAuthenticationToken.authenticated(titolare, null,</span>
+<span class="fc" id="L196">                List.of(new SimpleGrantedAuthority(&quot;ROLE_&quot; + collegamento.ruolo().name())));</span>
+<span class="fc" id="L197">        Instant emesso = collegamento.creatoIl();</span>
+<span class="fc" id="L198">        return OAuth2Authorization.withRegisteredClient(registrato)</span>
+<span class="fc" id="L199">                .id(collegamento.id())</span>
+<span class="fc" id="L200">                .principalName(titolare.getName())</span>
+<span class="fc" id="L201">                .authorizationGrantType(AuthorizationGrantType.AUTHORIZATION_CODE)</span>
+<span class="fc" id="L202">                .authorizedScopes(collegamento.ambiti().stream().map(Ambito::valore)</span>
+<span class="fc" id="L203">                        .collect(Collectors.toSet()))</span>
+<span class="fc" id="L204">                .refreshToken(new OAuth2RefreshToken(token, emesso, collegamento.scadeIl()))</span>
+<span class="fc" id="L205">                .attribute(Principal.class.getName(), principale)</span>
+<span class="fc" id="L206">                .attribute(ATTRIBUTO_IMPRONTA, ServizioCollegamenti.impronta(token))</span>
+<span class="fc" id="L207">                .build();</span>
+    }
+
+    private OAuth2Authorization cercaInCorso(Predicate&lt;OAuth2Authorization&gt; criterio) {
+<span class="fc" id="L211">        Instant adesso = clock.instant();</span>
+<span class="pc bpc" id="L212" title="1 of 2 branches missed.">        return inCorso.values().stream().filter(voce -&gt; !scaduta(voce, adesso))</span>
+<span class="fc" id="L213">                .map(InCorso::autorizzazione).filter(criterio).findFirst().orElse(null);</span>
+    }
+
+    private static Predicate&lt;OAuth2Authorization&gt; perStato(String token) {
+<span class="fc" id="L217">        return autorizzazione -&gt; token.equals(autorizzazione.getAttribute(OAuth2ParameterNames.STATE));</span>
+    }
+
+    private static Predicate&lt;OAuth2Authorization&gt; perCodice(String token) {
+<span class="fc" id="L221">        return autorizzazione -&gt; {</span>
+<span class="fc" id="L222">            OAuth2Authorization.Token&lt;OAuth2AuthorizationCode&gt; codice =</span>
+<span class="fc" id="L223">                    autorizzazione.getToken(OAuth2AuthorizationCode.class);</span>
+<span class="fc bfc" id="L224" title="All 4 branches covered.">            return codice != null &amp;&amp; Objects.equals(token, codice.getToken().getTokenValue());</span>
+        };
+    }
+
+    private void pulisci(Instant adesso) {
+<span class="fc" id="L229">        inCorso.values().removeIf(voce -&gt; scaduta(voce, adesso));</span>
+<span class="pc bpc" id="L230" title="1 of 2 branches missed.">        if (inCorso.size() &gt;= MASSIMO_IN_CORSO) {</span>
+            // Troppi consensi lasciati a metà: si scartano i più vecchi piuttosto che crescere senza limite.
+<span class="nc" id="L232">            inCorso.entrySet().stream().sorted(Map.Entry.comparingByValue(</span>
+<span class="nc" id="L233">                            Comparator.comparing(InCorso::iniziata)))</span>
+<span class="nc" id="L234">                    .limit(MASSIMO_IN_CORSO / 10).map(Map.Entry::getKey).toList().forEach(inCorso::remove);</span>
+        }
+<span class="fc" id="L236">    }</span>
+
+    private static boolean scaduta(InCorso voce, Instant adesso) {
+<span class="pc bpc" id="L239" title="1 of 2 branches missed.">        return !adesso.isBefore(voce.iniziata().plus(DURATA_IN_CORSO));</span>
+    }
+
+<span class="fc" id="L242">    private record InCorso(Instant iniziata, OAuth2Authorization autorizzazione) {}</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

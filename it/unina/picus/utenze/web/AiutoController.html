@@ -61,12 +61,12 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
-<li><a href="#%3Cinit%3E()" tabindex="0">AiutoController()</a></li>
+<li><a href="#%3Cinit%3E(it.unina.picus.utenze.web.InformativeAiuto)" tabindex="0">AiutoController(InformativeAiuto)</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
-<li><a href="#contenuto(java.lang.String,it.unina.picus.utenze.api.IdentitaAutenticata,org.springframework.ui.Model)" tabindex="0">contenuto(String, IdentitaAutenticata, Model)</a></li>
+<li><a href="#contenuto(java.lang.String,org.springframework.ui.Model)" tabindex="0">contenuto(String, Model)</a></li>
 </ol>
 </li>
 </ol>
@@ -85,8 +85,8 @@ loadScripts(document, 'script');</script>
 <div class="type-signature"><span class="annotations">@Controller
 </span><span class="modifiers">class </span><span class="element-name type-name-label">AiutoController</span>
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a></span></div>
-<div class="block">Pagine del menu Aiuto (#422) per gli account di ogni ruolo. Il manuale mostra il capitolo del ruolo della sessione;
-un contenuto non ancora pubblicato, come un nome sconosciuto, risponde 404.</div>
+<div class="block">Pagine del menu Aiuto (#422). In demo le informative sono leggibili anche prima dell'accesso. Il manuale rimane
+riservato e legge l'area dalla testata dell'account verificato. Un nome fuori elenco risponde 404.</div>
 </div>
 </section>
 <section class="summary">
@@ -99,7 +99,7 @@ un contenuto non ancora pubblicato, come un nome sconosciuto, risponde 404.</div
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Constructor</div>
 <div class="table-header col-last">Description</div>
-<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E()" class="member-name-link">AiutoController</a>()</code></div>
+<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.utenze.web.InformativeAiuto)" class="member-name-link">AiutoController</a><wbr>(<a href="InformativeAiuto.html" title="class in it.unina.picus.utenze.web">InformativeAiuto</a>&nbsp;informative)</code></div>
 <div class="col-last even-row-color">&nbsp;</div>
 </div>
 </section>
@@ -116,8 +116,7 @@ un contenuto non ancora pubblicato, come un nome sconosciuto, risponde 404.</div
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#contenuto(java.lang.String,it.unina.picus.utenze.api.IdentitaAutenticata,org.springframework.ui.Model)" class="member-name-link">contenuto</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;nome,
- <a href="../api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;identita,
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#contenuto(java.lang.String,org.springframework.ui.Model)" class="member-name-link">contenuto</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;nome,
  org.springframework.ui.Model&nbsp;modello)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
 </div>
@@ -138,10 +137,10 @@ un contenuto non ancora pubblicato, come un nome sconosciuto, risponde 404.</div
 <h2>Constructor Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="&lt;init&gt;()">
+<section class="detail" id="&lt;init&gt;(it.unina.picus.utenze.web.InformativeAiuto)">
 <h3>AiutoController</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="element-name">AiutoController</span>()</div>
+<div class="member-signature"><span class="element-name">AiutoController</span><wbr><span class="parameters">(<a href="InformativeAiuto.html" title="class in it.unina.picus.utenze.web">InformativeAiuto</a>&nbsp;informative)</span></div>
 </div>
 </section>
 </li>
@@ -154,13 +153,12 @@ un contenuto non ancora pubblicato, come un nome sconosciuto, risponde 404.</div
 <h2>Method Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="contenuto(java.lang.String,it.unina.picus.utenze.api.IdentitaAutenticata,org.springframework.ui.Model)">
+<section class="detail" id="contenuto(java.lang.String,org.springframework.ui.Model)">
 <h3>contenuto</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@GetMapping("/aiuto/{nome}")
 </span><span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">contenuto</span><wbr><span class="parameters">(@PathVariable
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;nome,
- <a href="../api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;identita,
  org.springframework.ui.Model&nbsp;modello)</span></div>
 </div>
 </section>

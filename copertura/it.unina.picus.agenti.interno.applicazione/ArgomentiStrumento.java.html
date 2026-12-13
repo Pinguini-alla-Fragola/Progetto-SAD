@@ -1,0 +1,137 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ArgomentiStrumento.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.agenti.interno.applicazione</a> &gt; <span class="el_source">ArgomentiStrumento.java</span></div><h1>ArgomentiStrumento.java</h1><pre class="source lang-java linenums">package it.unina.picus.agenti.interno.applicazione;
+
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
+import java.util.Collection;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import java.util.stream.Collectors;
+
+/**
+ * Argomenti di una chiamata, letti con il tipo che lo strumento si aspetta. Un argomento mancante, di tipo sbagliato o
+ * fuori dai limiti ferma la chiamata con un messaggio per il modello. Gli argomenti non dichiarati nello schema sono
+ * respinti, così un errore di battitura del modello non passa inosservato.
+ */
+public final class ArgomentiStrumento {
+
+    private final Map&lt;String, Object&gt; valori;
+
+    /**
+     * @param valori argomenti ricevuti; {@code null} per nessuno
+     */
+<span class="fc" id="L24">    public ArgomentiStrumento(Map&lt;String, Object&gt; valori) {</span>
+<span class="fc bfc" id="L25" title="All 2 branches covered.">        this.valori = valori == null ? Map.of() : Map.copyOf(valori.entrySet().stream()</span>
+<span class="pc bpc" id="L26" title="1 of 4 branches missed.">                .filter(voce -&gt; voce.getKey() != null &amp;&amp; voce.getValue() != null)</span>
+<span class="fc" id="L27">                .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue)));</span>
+<span class="fc" id="L28">    }</span>
+
+    /**
+     * Respinge gli argomenti che lo strumento non dichiara.
+     *
+     * @param ammessi nomi dichiarati nello schema
+     * @return questi argomenti
+     */
+    public ArgomentiStrumento soloTra(Collection&lt;String&gt; ammessi) {
+<span class="fc bfc" id="L37" title="All 2 branches covered.">        valori.keySet().stream().filter(nome -&gt; !ammessi.contains(nome)).sorted().findFirst().ifPresent(nome -&gt; {</span>
+<span class="fc" id="L38">            throw new StrumentoNonEseguibileException(&quot;Argomento non previsto: &quot; + nome + &quot;.&quot;);</span>
+        });
+<span class="fc" id="L40">        return this;</span>
+    }
+
+    /**
+     * @param nome nome dell'argomento
+     * @return testo, se presente e non vuoto
+     */
+    public Optional&lt;String&gt; testo(String nome) {
+<span class="fc" id="L48">        Object valore = valori.get(nome);</span>
+<span class="fc bfc" id="L49" title="All 2 branches covered.">        if (valore == null) {</span>
+<span class="fc" id="L50">            return Optional.empty();</span>
+        }
+<span class="fc bfc" id="L52" title="All 2 branches covered.">        if (!(valore instanceof String testo)) {</span>
+<span class="fc" id="L53">            throw new StrumentoNonEseguibileException(&quot;L'argomento &quot; + nome + &quot; deve essere un testo.&quot;);</span>
+        }
+<span class="fc bfc" id="L55" title="All 2 branches covered.">        return testo.isBlank() ? Optional.empty() : Optional.of(testo.strip());</span>
+    }
+
+    /**
+     * @param nome nome dell'argomento
+     * @return identificativo letto dall'argomento obbligatorio
+     */
+    public UUID identificativo(String nome) {
+<span class="fc" id="L63">        String testo = testo(nome).orElseThrow(() -&gt; new StrumentoNonEseguibileException(</span>
+                &quot;Manca l'argomento &quot; + nome + &quot;.&quot;));
+        try {
+<span class="fc" id="L66">            return UUID.fromString(testo);</span>
+<span class="fc" id="L67">        } catch (IllegalArgumentException e) {</span>
+<span class="fc" id="L68">            throw new StrumentoNonEseguibileException(&quot;L'argomento &quot; + nome + &quot; non è un identificativo valido.&quot;);</span>
+        }
+    }
+
+    /**
+     * @param nome nome dell'argomento
+     * @param minimo valore minimo
+     * @param massimo valore massimo
+     * @param predefinito valore se l'argomento manca
+     * @return numero intero nei limiti
+     */
+    public int intero(String nome, int minimo, int massimo, int predefinito) {
+<span class="fc" id="L80">        Object valore = valori.get(nome);</span>
+<span class="fc bfc" id="L81" title="All 2 branches covered.">        if (valore == null) {</span>
+<span class="fc" id="L82">            return predefinito;</span>
+        }
+<span class="fc bfc" id="L84" title="All 4 branches covered.">        if (!(valore instanceof Number numero) || numero.doubleValue() != Math.rint(numero.doubleValue())) {</span>
+<span class="fc" id="L85">            throw new StrumentoNonEseguibileException(&quot;L'argomento &quot; + nome + &quot; deve essere un numero intero.&quot;);</span>
+        }
+<span class="fc" id="L87">        long intero = numero.longValue();</span>
+<span class="pc bpc" id="L88" title="1 of 4 branches missed.">        if (intero &lt; minimo || intero &gt; massimo) {</span>
+<span class="fc" id="L89">            throw new StrumentoNonEseguibileException(</span>
+                    &quot;L'argomento &quot; + nome + &quot; deve essere tra &quot; + minimo + &quot; e &quot; + massimo + &quot;.&quot;);
+        }
+<span class="fc" id="L92">        return (int) intero;</span>
+    }
+
+    /**
+     * @param nome nome dell'argomento
+     * @param ammessi valori ammessi
+     * @return valore scelto, se presente
+     */
+    public Optional&lt;String&gt; scelta(String nome, Set&lt;String&gt; ammessi) {
+<span class="fc" id="L101">        Optional&lt;String&gt; scelto = testo(nome);</span>
+<span class="pc bpc" id="L102" title="1 of 4 branches missed.">        if (scelto.isPresent() &amp;&amp; !ammessi.contains(scelto.get())) {</span>
+<span class="fc" id="L103">            throw new StrumentoNonEseguibileException(&quot;L'argomento &quot; + nome + &quot; ammette solo: &quot;</span>
+<span class="fc" id="L104">                    + String.join(&quot;, &quot;, ammessi.stream().sorted().toList()) + &quot;.&quot;);</span>
+        }
+<span class="fc" id="L106">        return scelto;</span>
+    }
+
+    /**
+     * @param nome nome dell'argomento
+     * @return data nel formato AAAA-MM-GG, se presente
+     */
+    public Optional&lt;LocalDate&gt; data(String nome) {
+        try {
+<span class="fc" id="L115">            return testo(nome).map(LocalDate::parse);</span>
+<span class="fc" id="L116">        } catch (DateTimeParseException e) {</span>
+<span class="fc" id="L117">            throw new StrumentoNonEseguibileException(&quot;L'argomento &quot; + nome + &quot; deve essere una data AAAA-MM-GG.&quot;);</span>
+        }
+    }
+
+    /**
+     * @param nome nome dell'argomento
+     * @param predefinito valore se l'argomento manca
+     * @return valore vero o falso
+     */
+    public boolean vero(String nome, boolean predefinito) {
+<span class="fc" id="L127">        Object valore = valori.get(nome);</span>
+<span class="fc bfc" id="L128" title="All 2 branches covered.">        if (valore == null) {</span>
+<span class="fc" id="L129">            return predefinito;</span>
+        }
+<span class="fc bfc" id="L131" title="All 2 branches covered.">        if (!(valore instanceof Boolean booleano)) {</span>
+<span class="fc" id="L132">            throw new StrumentoNonEseguibileException(&quot;L'argomento &quot; + nome + &quot; deve essere true o false.&quot;);</span>
+        }
+<span class="fc" id="L134">        return booleano;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

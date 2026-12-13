@@ -1,0 +1,268 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ServerMcp.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.agenti.web</a> &gt; <span class="el_source">ServerMcp.java</span></div><h1>ServerMcp.java</h1><pre class="source lang-java linenums">package it.unina.picus.agenti.web;
+
+import java.io.IOException;
+import java.security.SecureRandom;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpHeaders;
+import org.springframework.web.HttpRequestHandler;
+
+import io.modelcontextprotocol.common.McpTransportContext;
+import io.modelcontextprotocol.json.McpJsonDefaults;
+import io.modelcontextprotocol.json.McpJsonMapper;
+import io.modelcontextprotocol.modern.McpSchema;
+import io.modelcontextprotocol.modern.server.HmacRequestStateCodec;
+import io.modelcontextprotocol.modern.server.McpRequestContext;
+import io.modelcontextprotocol.modern.server.McpServer;
+import io.modelcontextprotocol.modern.server.McpSyncResponse;
+import io.modelcontextprotocol.modern.server.feature.McpSyncTool;
+import io.modelcontextprotocol.modern.server.feature.McpSyncToolRepository;
+import io.modelcontextprotocol.modern.server.feature.ToolsFeature;
+import io.modelcontextprotocol.modern.server.feature.ToolsPage;
+import io.modelcontextprotocol.modern.server.transport.HttpServletMcpTransport;
+import io.modelcontextprotocol.server.McpStatelessServerFeatures;
+import io.modelcontextprotocol.server.McpStatelessSyncServer;
+import io.modelcontextprotocol.server.transport.DefaultServerTransportSecurityValidator;
+import io.modelcontextprotocol.server.transport.HttpServletStatelessServerTransport;
+import io.modelcontextprotocol.server.transport.ServerHttpHeaderValidator;
+
+import it.unina.picus.agenti.interno.applicazione.ChiamataAssistente;
+import it.unina.picus.agenti.interno.applicazione.EsitoStrumento;
+import it.unina.picus.agenti.interno.applicazione.StrumentiAssistenti;
+import it.unina.picus.agenti.interno.applicazione.StrumentoAssistente;
+import it.unina.picus.agenti.interno.dominio.Ambito;
+
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.json.JsonMapper;
+
+import jakarta.servlet.Servlet;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+
+/**
+ * Il server MCP di PICUS su {@code /mcp}, senza stato. Parla la versione 2026-07-28 del protocollo e, per i client che
+ * non la conoscono ancora, la 2025-11-25 e le precedenti senza sessione: una richiesta con
+ * {@code MCP-Protocol-Version: 2026-07-28} va al server nuovo, tutte le altre al precedente. Gli strumenti sono gli
+ * stessi; l'identità della chiamata arriva dal filtro di sicurezza come attributo della richiesta.
+ */
+final class ServerMcp implements HttpRequestHandler {
+
+<span class="fc" id="L55">    private static final Logger LOG = LoggerFactory.getLogger(ServerMcp.class);</span>
+
+    /** Attributo della richiesta con la {@link ChiamataAssistente} verificata. */
+<span class="fc" id="L58">    static final String ATTRIBUTO_CHIAMATA = ChiamataAssistente.class.getName();</span>
+    /** Versione del protocollo servita dal server nuovo. */
+    static final String VERSIONE_MODERNA = McpSchema.LATEST_PROTOCOL_VERSION;
+    /** Intestazione con la versione del protocollo. */
+    static final String INTESTAZIONE_VERSIONE = &quot;MCP-Protocol-Version&quot;;
+
+    /** Generatore della chiave del sigillo, uno per tutto il processo. */
+<span class="fc" id="L65">    private static final SecureRandom CASUALE = new SecureRandom();</span>
+    private static final String ISTRUZIONI = &quot;&quot;&quot;
+            PICUS è la piattaforma con cui il Banco Alimentare, le organizzazioni partner territoriali (OPT) e gli \
+            operatori dei servizi sociali coordinano le richieste di aiuto alimentare. Lavori per un solo account e \
+            vedi solo quello che quell'account vede in PICUS. Non ricevi dati personali di persone: richieste e \
+            appuntamenti hanno solo stati, date, enti e conteggi. Le azioni non si eseguono da qui: uno strumento di \
+            azione prepara una proposta che l'utente conferma in PICUS entro dieci minuti. Rispondi in italiano e \
+            chiama chi_sono prima degli altri strumenti.&quot;&quot;&quot;;
+
+    private final StrumentiAssistenti strumenti;
+    private final JsonMapper json;
+    private final HttpServletMcpTransport moderno;
+    private final HttpServletStatelessServerTransport precedente;
+    private final McpServer serverModerno;
+    private final McpStatelessSyncServer serverPrecedente;
+
+<span class="fc" id="L81">    ServerMcp(StrumentiAssistenti strumenti, JsonMapper json, IndirizziAssistenti indirizzi, String versione) {</span>
+<span class="fc" id="L82">        this.strumenti = strumenti;</span>
+<span class="fc" id="L83">        this.json = json;</span>
+<span class="fc" id="L84">        McpJsonMapper mapper = McpJsonDefaults.getMapper();</span>
+<span class="fc" id="L85">        ServerHttpHeaderValidator origine = DefaultServerTransportSecurityValidator.builder()</span>
+<span class="fc" id="L86">                .allowedOrigin(OrigineAssistenti.di(indirizzi.emittente())).build();</span>
+<span class="fc" id="L87">        this.serverModerno = McpServer.builder()</span>
+<span class="fc" id="L88">                .serverInfo(new McpSchema.Implementation(&quot;picus&quot;, &quot;PICUS&quot;, versione,</span>
+                        &quot;Richieste di aiuto alimentare del Banco Alimentare&quot;, null, null))
+<span class="fc" id="L90">                .instructions(ISTRUZIONI)</span>
+<span class="fc" id="L91">                .jsonMapper(mapper)</span>
+<span class="fc" id="L92">                .requestStateCodec(statoDelleRichieste(mapper))</span>
+<span class="fc" id="L93">                .feature(ToolsFeature.ofSync(new StrumentiModerni()))</span>
+<span class="fc" id="L94">                .build();</span>
+<span class="fc" id="L95">        this.moderno = HttpServletMcpTransport.builder(serverModerno)</span>
+<span class="fc" id="L96">                .jsonMapper(mapper)</span>
+<span class="fc" id="L97">                .endpoint(IndirizziAssistenti.PERCORSO_MCP)</span>
+<span class="fc" id="L98">                .contextExtractor(ServerMcp::contesto)</span>
+<span class="fc" id="L99">                .httpHeaderValidator(origine)</span>
+<span class="fc" id="L100">                .maxRequestSize(FiltroChiamateAssistenti.DIMENSIONE_MASSIMA)</span>
+<span class="fc" id="L101">                .build();</span>
+<span class="fc" id="L102">        this.precedente = HttpServletStatelessServerTransport.builder()</span>
+<span class="fc" id="L103">                .jsonMapper(mapper)</span>
+<span class="fc" id="L104">                .messageEndpoint(IndirizziAssistenti.PERCORSO_MCP)</span>
+<span class="fc" id="L105">                .contextExtractor(ServerMcp::contesto)</span>
+<span class="fc" id="L106">                .httpHeaderValidator(origine)</span>
+<span class="fc" id="L107">                .maxRequestSize(FiltroChiamateAssistenti.DIMENSIONE_MASSIMA)</span>
+<span class="fc" id="L108">                .build();</span>
+<span class="fc" id="L109">        this.serverPrecedente = io.modelcontextprotocol.server.McpServer.sync(precedente)</span>
+<span class="fc" id="L110">                .serverInfo(new io.modelcontextprotocol.spec.McpSchema.Implementation(&quot;picus&quot;, &quot;PICUS&quot;, versione,</span>
+                        &quot;Richieste di aiuto alimentare del Banco Alimentare&quot;, null, null))
+<span class="fc" id="L112">                .instructions(ISTRUZIONI)</span>
+<span class="fc" id="L113">                .capabilities(io.modelcontextprotocol.spec.McpSchema.ServerCapabilities.builder().tools(false)</span>
+<span class="fc" id="L114">                        .build())</span>
+<span class="fc" id="L115">                .jsonMapper(mapper)</span>
+<span class="fc" id="L116">                .immediateExecution(true)</span>
+<span class="fc" id="L117">                .tools(strumenti.tutti().stream().map(this::specificaPrecedente).toList())</span>
+<span class="fc" id="L118">                .addToolFilter((contesto, strumento) -&gt; chiamata(contesto)</span>
+<span class="fc" id="L119">                        .flatMap(chi -&gt; strumenti.trova(chi.identita().ruolo(), strumento.name())).isPresent())</span>
+<span class="fc" id="L120">                .build();</span>
+<span class="fc" id="L121">    }</span>
+
+    /**
+     * Serve le chiamate POST a {@code /mcp}. Il server è senza stato e non offre flussi da riprendere
+     * o sessioni da eliminare. Al servlet consegna solo le intestazioni del protocollo. I log interni dell'SDK
+     * sono disattivati in {@code application.yml}. Per entrambi i trasporti il solo evento tecnico contiene
+     * il nome locale del trasporto e l'esito HTTP, senza campi del client né messaggi delle eccezioni.
+     *
+     * @param richiesta richiesta HTTP, già autenticata
+     * @param risposta risposta HTTP
+     * @throws IOException se la risposta non si può scrivere
+     * @throws ServletException se il trasporto fallisce
+     */
+    @Override
+    public void handleRequest(HttpServletRequest richiesta, HttpServletResponse risposta)
+            throws IOException, ServletException {
+<span class="fc bfc" id="L137" title="All 2 branches covered.">        if (!&quot;POST&quot;.equals(richiesta.getMethod())) {</span>
+<span class="fc" id="L138">            risposta.setHeader(HttpHeaders.ALLOW, &quot;POST, OPTIONS&quot;);</span>
+<span class="pc bpc" id="L139" title="1 of 2 branches missed.">            if (!&quot;OPTIONS&quot;.equals(richiesta.getMethod())) {</span>
+<span class="fc" id="L140">                risposta.setStatus(HttpServletResponse.SC_METHOD_NOT_ALLOWED);</span>
+            }
+<span class="fc" id="L142">            return;</span>
+        }
+<span class="fc" id="L144">        var messaggio = new RichiestaTrasportoMcp(richiesta);</span>
+<span class="fc" id="L145">        boolean usaModerno = VERSIONE_MODERNA.equals(messaggio.getHeader(INTESTAZIONE_VERSIONE));</span>
+<span class="fc bfc" id="L146" title="All 2 branches covered.">        Servlet trasporto = usaModerno ? moderno : precedente;</span>
+<span class="fc bfc" id="L147" title="All 2 branches covered.">        String protocollo = usaModerno ? &quot;moderno&quot; : &quot;precedente&quot;;</span>
+        try {
+<span class="fc" id="L149">            trasporto.service(messaggio, risposta);</span>
+<span class="fc" id="L150">            LOG.info(&quot;MCP trasporto={} statoHttp={}&quot;, protocollo, risposta.getStatus());</span>
+<span class="nc" id="L151">        } catch (IOException | ServletException | RuntimeException errore) {</span>
+<span class="nc" id="L152">            LOG.error(&quot;MCP trasporto={} errore di trasporto&quot;, protocollo);</span>
+<span class="nc" id="L153">            throw errore;</span>
+<span class="fc" id="L154">        }</span>
+<span class="fc" id="L155">    }</span>
+
+    /** Chiude i due server all'arresto, lasciando finire le chiamate in corso. */
+    void chiudi() {
+<span class="fc" id="L159">        serverModerno.closeGracefully();</span>
+<span class="fc" id="L160">        serverPrecedente.closeGracefully();</span>
+<span class="fc" id="L161">    }</span>
+
+    /**
+     * Sigillo dello stato che il server nuovo affida al client tra due richieste: chiave di questo processo (PICUS ha
+     * un solo processo applicativo) e stato legato all'account della chiamata, così non passa a un altro account.
+     */
+    private static HmacRequestStateCodec statoDelleRichieste(McpJsonMapper mapper) {
+<span class="fc" id="L168">        byte[] chiave = new byte[32];</span>
+<span class="fc" id="L169">        CASUALE.nextBytes(chiave);</span>
+<span class="fc" id="L170">        return HmacRequestStateCodec.builder()</span>
+<span class="fc" id="L171">                .key(chiave)</span>
+<span class="fc" id="L172">                .jsonMapper(mapper)</span>
+<span class="pc" id="L173">                .principalExtractor(contesto -&gt; chiamata(contesto)</span>
+<span class="nc" id="L174">                        .map(chi -&gt; chi.identita().accountId().toString()).orElse(null))</span>
+<span class="fc" id="L175">                .build();</span>
+    }
+
+    private static McpTransportContext contesto(HttpServletRequest richiesta) {
+<span class="fc" id="L179">        Object chiamata = richiesta.getAttribute(ATTRIBUTO_CHIAMATA);</span>
+<span class="pc bpc" id="L180" title="1 of 2 branches missed.">        return chiamata == null ? McpTransportContext.EMPTY</span>
+<span class="fc" id="L181">                : McpTransportContext.create(Map.of(ATTRIBUTO_CHIAMATA, chiamata));</span>
+    }
+
+    private static Optional&lt;ChiamataAssistente&gt; chiamata(McpTransportContext contesto) {
+<span class="pc bpc" id="L185" title="2 of 4 branches missed.">        return contesto != null &amp;&amp; contesto.get(ATTRIBUTO_CHIAMATA) instanceof ChiamataAssistente chiamata</span>
+<span class="pc" id="L186">                ? Optional.of(chiamata) : Optional.empty();</span>
+    }
+
+    private Map&lt;String, Object&gt; strutturato(Object dati) {
+<span class="fc" id="L190">        return json.convertValue(dati, new TypeReference&lt;Map&lt;String, Object&gt;&gt;() {</span>
+        });
+    }
+
+    private String testo(Map&lt;String, Object&gt; strutturato) {
+<span class="fc" id="L195">        return json.writeValueAsString(strutturato);</span>
+    }
+
+    // Server nuovo (2026-07-28): gli strumenti si cercano per ruolo a ogni richiesta.
+
+<span class="fc" id="L200">    private final class StrumentiModerni implements McpSyncToolRepository {</span>
+
+        @Override
+        public ToolsPage list(McpRequestContext contesto, String cursore) {
+<span class="fc" id="L204">            return ToolsPage.of(chiamata(contesto.transportContext())</span>
+<span class="fc" id="L205">                    .map(chi -&gt; strumenti.per(chi.identita().ruolo()).stream().map(ServerMcp::definizioneModerna)</span>
+<span class="fc" id="L206">                            .toList())</span>
+<span class="fc" id="L207">                    .orElse(List.of()));</span>
+        }
+
+        @Override
+        public McpSyncTool find(McpRequestContext contesto, String nome) {
+<span class="fc" id="L212">            Optional&lt;ChiamataAssistente&gt; chi = chiamata(contesto.transportContext());</span>
+<span class="fc" id="L213">            return chi.flatMap(chiamata -&gt; strumenti.trova(chiamata.identita().ruolo(), nome))</span>
+<span class="fc" id="L214">                    .map(strumento -&gt; McpSyncTool.of(definizioneModerna(strumento), (ctx, richiesta) -&gt;</span>
+<span class="fc" id="L215">                            McpSyncResponse.&lt;McpSchema.CallToolOutcome&gt;result(risultatoModerno(</span>
+<span class="fc" id="L216">                                    strumenti.esegui(chi.get(), strumento.nome(), richiesta.arguments())))))</span>
+<span class="fc" id="L217">                    .orElse(null);</span>
+        }
+    }
+
+    private static McpSchema.Tool definizioneModerna(StrumentoAssistente strumento) {
+<span class="pc bpc" id="L222" title="1 of 2 branches missed.">        boolean lettura = strumento.ambito() == Ambito.LETTURA;</span>
+<span class="fc" id="L223">        return McpSchema.Tool.builder(strumento.nome(), strumento.schemaArgomenti())</span>
+<span class="fc" id="L224">                .title(strumento.titolo())</span>
+<span class="fc" id="L225">                .description(strumento.descrizione())</span>
+<span class="fc" id="L226">                .annotations(McpSchema.ToolAnnotations.builder().title(strumento.titolo()).readOnlyHint(lettura)</span>
+<span class="fc" id="L227">                        .destructiveHint(false).idempotentHint(lettura).openWorldHint(false).build())</span>
+<span class="fc" id="L228">                .build();</span>
+    }
+
+    private McpSchema.CallToolResult risultatoModerno(EsitoStrumento esito) {
+<span class="pc bpc" id="L232" title="1 of 2 branches missed.">        if (esito.errata()) {</span>
+<span class="nc" id="L233">            return McpSchema.CallToolResult.builder()</span>
+<span class="nc" id="L234">                    .addContent(McpSchema.TextContent.builder(esito.errore()).build()).isError(true).build();</span>
+        }
+<span class="fc" id="L236">        Map&lt;String, Object&gt; dati = strutturato(esito.dati());</span>
+<span class="fc" id="L237">        return McpSchema.CallToolResult.builder()</span>
+<span class="fc" id="L238">                .addContent(McpSchema.TextContent.builder(testo(dati)).build()).structuredContent(dati).build();</span>
+    }
+
+    // Server precedente (2025-11-25 e prima): tutti gli strumenti registrati, filtrati per ruolo.
+
+    private McpStatelessServerFeatures.SyncToolSpecification specificaPrecedente(StrumentoAssistente strumento) {
+<span class="pc bpc" id="L244" title="1 of 2 branches missed.">        boolean lettura = strumento.ambito() == Ambito.LETTURA;</span>
+<span class="fc" id="L245">        var definizione = io.modelcontextprotocol.spec.McpSchema.Tool.builder(strumento.nome(),</span>
+<span class="fc" id="L246">                        strumento.schemaArgomenti())</span>
+<span class="fc" id="L247">                .title(strumento.titolo())</span>
+<span class="fc" id="L248">                .description(strumento.descrizione())</span>
+<span class="fc" id="L249">                .annotations(io.modelcontextprotocol.spec.McpSchema.ToolAnnotations.builder()</span>
+<span class="fc" id="L250">                        .title(strumento.titolo()).readOnlyHint(lettura).destructiveHint(false)</span>
+<span class="fc" id="L251">                        .idempotentHint(lettura).openWorldHint(false).build())</span>
+<span class="fc" id="L252">                .build();</span>
+<span class="fc" id="L253">        return new McpStatelessServerFeatures.SyncToolSpecification(definizione, (contesto, richiesta) -&gt;</span>
+<span class="fc" id="L254">                risultatoPrecedente(chiamata(contesto)</span>
+<span class="fc" id="L255">                        .map(chi -&gt; strumenti.esegui(chi, strumento.nome(), richiesta.arguments()))</span>
+<span class="pc" id="L256">                        .orElseGet(() -&gt; new EsitoStrumento(null, &quot;Chiamata senza un account di PICUS.&quot;))));</span>
+    }
+
+    private io.modelcontextprotocol.spec.McpSchema.CallToolResult risultatoPrecedente(EsitoStrumento esito) {
+<span class="fc" id="L260">        var risultato = io.modelcontextprotocol.spec.McpSchema.CallToolResult.builder();</span>
+<span class="pc bpc" id="L261" title="1 of 2 branches missed.">        if (esito.errata()) {</span>
+<span class="nc" id="L262">            return risultato.addTextContent(esito.errore()).isError(true).build();</span>
+        }
+<span class="fc" id="L264">        Map&lt;String, Object&gt; dati = strutturato(esito.dati());</span>
+<span class="fc" id="L265">        return risultato.addTextContent(testo(dati)).structuredContent(dati).isError(false).build();</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

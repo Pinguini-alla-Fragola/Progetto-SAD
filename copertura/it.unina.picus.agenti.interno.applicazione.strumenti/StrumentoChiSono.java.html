@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>StrumentoChiSono.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.agenti.interno.applicazione.strumenti</a> &gt; <span class="el_source">StrumentoChiSono.java</span></div><h1>StrumentoChiSono.java</h1><pre class="source lang-java linenums">package it.unina.picus.agenti.interno.applicazione.strumenti;
+
+import java.time.Clock;
+import java.time.LocalDate;
+import java.util.Arrays;
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+import org.springframework.stereotype.Component;
+
+import it.unina.picus.agenti.interno.applicazione.ArgomentiStrumento;
+import it.unina.picus.agenti.interno.applicazione.ChiamataAssistente;
+import it.unina.picus.agenti.interno.applicazione.SchemaArgomenti;
+import it.unina.picus.agenti.interno.applicazione.StrumentoAssistente;
+import it.unina.picus.agenti.interno.dominio.Ambito;
+import it.unina.picus.shared.OraDiRoma;
+import it.unina.picus.utenze.api.RuoloUtente;
+
+/**
+ * Dice all'assistente per quale ruolo lavora, quali permessi ha e che giorno è a Roma. Non restituisce il nome né
+ * l'email dell'account.
+ */
+@Component
+class StrumentoChiSono implements StrumentoAssistente {
+
+<span class="fc" id="L28">    private static final Map&lt;RuoloUtente, String&gt; DESCRIZIONI = Map.of(</span>
+            RuoloUtente.BANCO, &quot;Banco Alimentare: coordina le richieste di aiuto, le comunicazioni e la rendicontazione&quot;,
+            RuoloUtente.OPT, &quot;Organizzazione partner territoriale (OPT): riceve le richieste, offre disponibilità e &quot;
+                    + &quot;invia i conteggi&quot;,
+            RuoloUtente.OPERATORE, &quot;Operatore di un servizio sociale: invia le richieste di aiuto e segue gli &quot;
+                    + &quot;appuntamenti&quot;);
+
+    private final Clock clock;
+
+<span class="fc" id="L37">    StrumentoChiSono(Clock clock) {</span>
+<span class="fc" id="L38">        this.clock = clock;</span>
+<span class="fc" id="L39">    }</span>
+
+    @Override
+    public String nome() {
+<span class="fc" id="L43">        return &quot;chi_sono&quot;;</span>
+    }
+
+    @Override
+    public String titolo() {
+<span class="fc" id="L48">        return &quot;Chi sono in PICUS&quot;;</span>
+    }
+
+    @Override
+    public String descrizione() {
+<span class="fc" id="L53">        return &quot;Restituisce il ruolo dell'account PICUS per cui lavori, i permessi che l'utente ti ha concesso e la &quot;</span>
+                + &quot;data di oggi a Roma. Chiamalo all'inizio per sapere quali domande hanno senso.&quot;;
+    }
+
+    @Override
+    public Map&lt;String, Object&gt; schemaArgomenti() {
+<span class="fc" id="L59">        return SchemaArgomenti.oggetto().mappa();</span>
+    }
+
+    @Override
+    public Ambito ambito() {
+<span class="fc" id="L64">        return Ambito.LETTURA;</span>
+    }
+
+    @Override
+    public Set&lt;RuoloUtente&gt; ruoli() {
+<span class="fc" id="L69">        return EnumSet.allOf(RuoloUtente.class);</span>
+    }
+
+    @Override
+    public Object esegui(ChiamataAssistente chiamata, ArgomentiStrumento argomenti) {
+<span class="fc" id="L74">        RuoloUtente ruolo = chiamata.identita().ruolo();</span>
+<span class="fc" id="L75">        List&lt;Permesso&gt; permessi = Arrays.stream(Ambito.values()).filter(chiamata::concede)</span>
+<span class="fc" id="L76">                .map(ambito -&gt; new Permesso(ambito.valore(), ambito.descrizione())).toList();</span>
+<span class="fc" id="L77">        return new Profilo(ruolo.name(), DESCRIZIONI.get(ruolo), permessi, chiamata.concede(Ambito.AZIONI),</span>
+<span class="fc" id="L78">                LocalDate.now(clock.withZone(OraDiRoma.FUSO)), OraDiRoma.FUSO.getId());</span>
+    }
+
+    /**
+     * @param ruolo ruolo dell'account
+     * @param descrizioneRuolo cosa fa quel ruolo in PICUS
+     * @param permessi permessi concessi all'assistente
+     * @param azioniPreparabili se l'assistente può preparare azioni da confermare in PICUS
+     * @param oggi data di oggi a Roma
+     * @param fusoOrario fuso delle date e degli orari di PICUS
+     */
+<span class="fc" id="L89">    record Profilo(String ruolo, String descrizioneRuolo, List&lt;Permesso&gt; permessi, boolean azioniPreparabili,</span>
+            LocalDate oggi, String fusoOrario) {
+    }
+
+    /**
+     * @param ambito valore OAuth del permesso
+     * @param descrizione cosa permette
+     */
+<span class="fc" id="L97">    record Permesso(String ambito, String descrizione) {</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

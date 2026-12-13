@@ -1,0 +1,141 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>DocumentiClientHttp.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.agenti.interno.integrazioni</a> &gt; <span class="el_source">DocumentiClientHttp.java</span></div><h1>DocumentiClientHttp.java</h1><pre class="source lang-java linenums">package it.unina.picus.agenti.interno.integrazioni;
+
+import java.net.Inet4Address;
+import java.net.Inet6Address;
+import java.net.InetAddress;
+import java.net.URI;
+import java.net.UnknownHostException;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.net.http.HttpTimeoutException;
+import java.time.Duration;
+import java.util.Locale;
+import java.util.Map;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
+
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Component;
+
+import it.unina.picus.agenti.interno.applicazione.DocumentiClient;
+import it.unina.picus.agenti.interno.dominio.DocumentoClient;
+import it.unina.picus.agenti.interno.dominio.DocumentoClientNonValidoException;
+import it.unina.picus.agenti.interno.dominio.DominiAmmessi;
+import tools.jackson.core.JacksonException;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.json.JsonMapper;
+
+/**
+ * Legge i documenti dei client in HTTPS, con le cautele contro le richieste verso la rete interna: solo domini ammessi
+ * dal Banco (controllati di nuovo qui), verifica preliminare degli indirizzi risolti (limiti in ADR-022), nessun reindirizzamento,
+ * tempo massimo breve e documento piccolo.
+ */
+@Component
+class DocumentiClientHttp implements DocumentiClient {
+
+<span class="fc" id="L38">    private static final TypeReference&lt;Map&lt;String, Object&gt;&gt; OGGETTO = new TypeReference&lt;&gt;() {</span>
+    };
+
+    private final HttpClient http;
+    private final Duration attesa;
+    private final int dimensioneMassima;
+<span class="fc" id="L44">    private final JsonMapper json = JsonMapper.builder().build();</span>
+
+    DocumentiClientHttp(@Value(&quot;${picus.agenti.client.attesa:PT3S}&quot;) Duration attesa,
+<span class="fc" id="L47">            @Value(&quot;${picus.agenti.client.dimensione-massima:5120}&quot;) int dimensioneMassima) {</span>
+<span class="fc" id="L48">        this.attesa = attesa;</span>
+<span class="fc" id="L49">        this.dimensioneMassima = dimensioneMassima;</span>
+<span class="fc" id="L50">        this.http = HttpClient.newBuilder().connectTimeout(attesa).followRedirects(HttpClient.Redirect.NEVER)</span>
+<span class="fc" id="L51">                .build();</span>
+<span class="fc" id="L52">    }</span>
+
+    @Override
+    public DocumentoClient leggi(URI clientId, DominiAmmessi ammessi) {
+<span class="pc bpc" id="L56" title="1 of 2 branches missed.">        if (!ammessi.contains(clientId)) {</span>
+<span class="fc" id="L57">            throw new DocumentoClientNonValidoException(&quot;dominio non ammesso&quot;);</span>
+        }
+<span class="nc" id="L59">        controllaIndirizzi(clientId.getHost());</span>
+<span class="nc" id="L60">        byte[] corpo = scarica(clientId);</span>
+        try {
+<span class="nc" id="L62">            return DocumentoClient.leggi(clientId, json.readValue(corpo, OGGETTO));</span>
+<span class="nc" id="L63">        } catch (JacksonException e) {</span>
+<span class="nc" id="L64">            throw new DocumentoClientNonValidoException(&quot;JSON non leggibile&quot;);</span>
+        }
+    }
+
+    /**
+     * Scarica il documento dopo i controlli sul dominio e sugli indirizzi. La stessa scadenza copre
+     * intestazioni e corpo, anche se il server continua a inviare piccoli frammenti.
+     *
+     * @param indirizzo indirizzo già verificato
+     * @return corpo JSON entro il limite di byte configurato
+     */
+    byte[] scarica(URI indirizzo) {
+<span class="fc" id="L76">        HttpRequest richiesta = HttpRequest.newBuilder(indirizzo).timeout(attesa)</span>
+<span class="fc" id="L77">                .header(&quot;Accept&quot;, &quot;application/json&quot;).GET().build();</span>
+<span class="fc" id="L78">        var invio = http.sendAsync(richiesta, HttpResponse.BodyHandlers.limiting(</span>
+<span class="fc" id="L79">                HttpResponse.BodyHandlers.ofByteArray(), dimensioneMassima));</span>
+        HttpResponse&lt;byte[]&gt; risposta;
+        try {
+<span class="fc" id="L82">            risposta = invio.get(attesa.toNanos(), TimeUnit.NANOSECONDS);</span>
+<span class="fc" id="L83">        } catch (TimeoutException e) {</span>
+<span class="fc" id="L84">            invio.cancel(true);</span>
+<span class="fc" id="L85">            throw new DocumentoClientNonValidoException(&quot;documento troppo lento&quot;);</span>
+<span class="nc" id="L86">        } catch (InterruptedException e) {</span>
+<span class="nc" id="L87">            invio.cancel(true);</span>
+<span class="nc" id="L88">            Thread.currentThread().interrupt();</span>
+<span class="nc" id="L89">            throw new DocumentoClientNonValidoException(&quot;lettura interrotta&quot;);</span>
+<span class="fc" id="L90">        } catch (ExecutionException e) {</span>
+<span class="pc bpc" id="L91" title="1 of 2 branches missed.">            throw new DocumentoClientNonValidoException(e.getCause() instanceof HttpTimeoutException</span>
+<span class="pc" id="L92">                    ? &quot;documento troppo lento&quot; : &quot;lettura non riuscita (limite &quot; + dimensioneMassima + &quot; byte)&quot;);</span>
+<span class="fc" id="L93">        }</span>
+<span class="pc bpc" id="L94" title="1 of 2 branches missed.">        if (risposta.statusCode() != 200) {</span>
+<span class="nc" id="L95">            throw new DocumentoClientNonValidoException(&quot;risposta &quot; + risposta.statusCode());</span>
+        }
+<span class="fc" id="L97">        String tipo = risposta.headers().firstValue(&quot;Content-Type&quot;).orElse(&quot;&quot;).toLowerCase(Locale.ROOT);</span>
+<span class="pc bpc" id="L98" title="1 of 2 branches missed.">        if (!tipo.contains(&quot;json&quot;)) {</span>
+<span class="nc" id="L99">            throw new DocumentoClientNonValidoException(&quot;il documento non è JSON&quot;);</span>
+        }
+<span class="fc" id="L101">        return risposta.body();</span>
+    }
+
+    /** Rifiuta un host che punta, anche solo in parte, a indirizzi non pubblici. */
+    private static void controllaIndirizzi(String host) {
+        InetAddress[] indirizzi;
+        try {
+<span class="nc" id="L108">            indirizzi = InetAddress.getAllByName(host);</span>
+<span class="nc" id="L109">        } catch (UnknownHostException e) {</span>
+<span class="nc" id="L110">            throw new DocumentoClientNonValidoException(&quot;host sconosciuto&quot;);</span>
+<span class="nc" id="L111">        }</span>
+<span class="nc bnc" id="L112" title="All 2 branches missed.">        for (InetAddress indirizzo : indirizzi) {</span>
+<span class="nc bnc" id="L113" title="All 2 branches missed.">            if (!pubblico(indirizzo)) {</span>
+<span class="nc" id="L114">                throw new DocumentoClientNonValidoException(&quot;host con un indirizzo non pubblico&quot;);</span>
+            }
+        }
+<span class="nc" id="L117">    }</span>
+
+    static boolean pubblico(InetAddress indirizzo) {
+<span class="fc bfc" id="L120" title="All 6 branches covered.">        if (indirizzo.isAnyLocalAddress() || indirizzo.isLoopbackAddress() || indirizzo.isLinkLocalAddress()</span>
+<span class="pc bpc" id="L121" title="1 of 4 branches missed.">                || indirizzo.isSiteLocalAddress() || indirizzo.isMulticastAddress()) {</span>
+<span class="fc" id="L122">            return false;</span>
+        }
+<span class="fc" id="L124">        byte[] b = indirizzo.getAddress();</span>
+<span class="fc bfc" id="L125" title="All 2 branches covered.">        if (indirizzo instanceof Inet4Address) {</span>
+<span class="fc" id="L126">            int primo = b[0] &amp; 0xff;</span>
+<span class="fc" id="L127">            int secondo = b[1] &amp; 0xff;</span>
+            // 0/8, 100.64/10 (CGNAT), 192.0.0/24, 198.18/15 (prove), 240/4 (riservati)
+<span class="pc bpc" id="L129" title="11 of 22 branches missed.">            return primo != 0 &amp;&amp; !(primo == 100 &amp;&amp; secondo &gt;= 64 &amp;&amp; secondo &lt;= 127)</span>
+                    &amp;&amp; !(primo == 192 &amp;&amp; secondo == 0 &amp;&amp; (b[2] &amp; 0xff) == 0)
+                    &amp;&amp; !(primo == 198 &amp;&amp; (secondo == 18 || secondo == 19)) &amp;&amp; primo &lt; 240;
+        }
+<span class="pc bpc" id="L133" title="1 of 2 branches missed.">        if (indirizzo instanceof Inet6Address) {</span>
+<span class="fc" id="L134">            int primo = b[0] &amp; 0xff;</span>
+            // Solo unicast globale 2000::/3. Esclude anche NAT64 e indirizzi compatibili IPv4.
+<span class="fc bfc" id="L136" title="All 2 branches covered.">            return (primo &amp; 0xe0) == 0x20;</span>
+        }
+<span class="nc" id="L138">        return false;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

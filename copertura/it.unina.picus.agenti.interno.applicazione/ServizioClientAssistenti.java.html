@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ServizioClientAssistenti.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.agenti.interno.applicazione</a> &gt; <span class="el_source">ServizioClientAssistenti.java</span></div><h1>ServizioClientAssistenti.java</h1><pre class="source lang-java linenums">package it.unina.picus.agenti.interno.applicazione;
+
+import java.net.URI;
+import java.net.URISyntaxException;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.concurrent.CompletableFuture;
+import java.util.Optional;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.Semaphore;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Service;
+
+import it.unina.picus.agenti.interno.dominio.DocumentoClient;
+import it.unina.picus.agenti.interno.dominio.DocumentoClientNonValidoException;
+import it.unina.picus.agenti.interno.dominio.DominiAmmessi;
+
+/**
+ * Client degli assistenti riconosciuti da PICUS: niente registrazione dinamica, solo client che pubblicano il proprio
+ * documento a un indirizzo HTTPS di un dominio ammesso dal Banco. Il documento letto vale dieci minuti; un dominio tolto
+ * dall'elenco vale subito, anche per i documenti già letti.
+ */
+@Service
+public class ServizioClientAssistenti {
+
+<span class="fc" id="L29">    private static final Logger LOG = LoggerFactory.getLogger(ServizioClientAssistenti.class);</span>
+<span class="fc" id="L30">    private static final Duration VALIDITA_DOCUMENTO = Duration.ofMinutes(10);</span>
+    private static final int DOCUMENTI_IN_MEMORIA = 200;
+
+    private final DocumentiClient documenti;
+    private final ServizioImpostazioniAssistenti impostazioni;
+    private final Clock clock;
+<span class="fc" id="L36">    private final CacheLimitata&lt;Letto&gt; validi = new CacheLimitata&lt;&gt;(DOCUMENTI_IN_MEMORIA);</span>
+<span class="fc" id="L37">    private final CacheLimitata&lt;Letto&gt; rifiutati = new CacheLimitata&lt;&gt;(DOCUMENTI_IN_MEMORIA);</span>
+<span class="fc" id="L38">    private final ConcurrentHashMap&lt;String, CompletableFuture&lt;Optional&lt;DocumentoClient&gt;&gt;&gt; inCorso =</span>
+            new ConcurrentHashMap&lt;&gt;();
+<span class="fc" id="L40">    private final Semaphore posti = new Semaphore(16);</span>
+
+<span class="fc" id="L42">    ServizioClientAssistenti(DocumentiClient documenti, ServizioImpostazioniAssistenti impostazioni, Clock clock) {</span>
+<span class="fc" id="L43">        this.documenti = documenti;</span>
+<span class="fc" id="L44">        this.impostazioni = impostazioni;</span>
+<span class="fc" id="L45">        this.clock = clock;</span>
+<span class="fc" id="L46">    }</span>
+
+    /**
+     * Client con questo identificativo, se è ammesso e il suo documento è valido.
+     *
+     * @param clientId identificativo indicato dal client: l'indirizzo del suo documento
+     * @return il client; vuoto se il dominio non è ammesso o il documento non vale
+     */
+    public Optional&lt;DocumentoClient&gt; client(String clientId) {
+<span class="fc" id="L55">        URI indirizzo = indirizzo(clientId);</span>
+<span class="fc" id="L56">        DominiAmmessi ammessi = impostazioni.dominiAmmessi();</span>
+<span class="pc bpc" id="L57" title="1 of 4 branches missed.">        if (indirizzo == null || !ammessi.contains(indirizzo)) {</span>
+<span class="fc" id="L58">            return Optional.empty();</span>
+        }
+<span class="fc" id="L60">        var lettura = new CompletableFuture&lt;Optional&lt;DocumentoClient&gt;&gt;();</span>
+<span class="fc" id="L61">        var avviata = inCorso.putIfAbsent(clientId, lettura);</span>
+<span class="pc bpc" id="L62" title="1 of 2 branches missed.">        if (avviata != null) {</span>
+<span class="nc" id="L63">            return avviata.join();</span>
+        }
+        try {
+<span class="fc" id="L66">            var esito = consulta(indirizzo, ammessi);</span>
+<span class="fc" id="L67">            lettura.complete(esito);</span>
+<span class="fc" id="L68">            return esito;</span>
+        } finally {
+<span class="fc" id="L70">            lettura.complete(Optional.empty());</span>
+<span class="fc" id="L71">            inCorso.remove(clientId, lettura);</span>
+        }
+    }
+
+    /** Un percorso inesistente non può espellere un documento valido dalla cache. */
+    private Optional&lt;DocumentoClient&gt; consulta(URI indirizzo, DominiAmmessi ammessi) {
+<span class="fc" id="L77">        String id = indirizzo.toString();</span>
+<span class="fc" id="L78">        Instant adesso = clock.instant();</span>
+<span class="fc" id="L79">        Letto valido = validi.get(id);</span>
+<span class="pc bpc" id="L80" title="1 of 4 branches missed.">        if (valido != null &amp;&amp; adesso.isBefore(valido.scadenza())) {</span>
+<span class="fc" id="L81">            return valido.documento();</span>
+        }
+<span class="fc" id="L83">        Letto errore = rifiutati.get(id);</span>
+<span class="pc bpc" id="L84" title="2 of 6 branches missed.">        if ((errore != null &amp;&amp; adesso.isBefore(errore.scadenza())) || !posti.tryAcquire()) {</span>
+<span class="fc" id="L85">            return Optional.empty();</span>
+        }
+        try {
+<span class="fc" id="L88">            var documento = Optional.of(documenti.leggi(indirizzo, ammessi));</span>
+<span class="fc" id="L89">            validi.put(id, new Letto(adesso.plus(VALIDITA_DOCUMENTO), documento));</span>
+<span class="fc" id="L90">            return documento;</span>
+<span class="fc" id="L91">        } catch (DocumentoClientNonValidoException e) {</span>
+<span class="fc" id="L92">            rifiutati.put(id, new Letto(adesso.plus(Duration.ofMinutes(2)), Optional.empty()));</span>
+<span class="fc" id="L93">            LOG.warn(&quot;Client {} non accettato: {}&quot;, indirizzo.getHost(), e.getMessage());</span>
+<span class="fc" id="L94">            return Optional.empty();</span>
+        } finally {
+<span class="fc" id="L96">            posti.release();</span>
+        }
+    }
+
+    private static URI indirizzo(String clientId) {
+<span class="pc bpc" id="L101" title="2 of 4 branches missed.">        if (clientId == null || clientId.length() &gt; 2048) {</span>
+<span class="nc" id="L102">            return null;</span>
+        }
+        try {
+<span class="fc" id="L105">            URI uri = new URI(clientId);</span>
+<span class="pc bpc" id="L106" title="1 of 2 branches missed.">            return DominiAmmessi.indirizzoDocumento(uri) ? uri : null;</span>
+<span class="nc" id="L107">        } catch (URISyntaxException e) {</span>
+<span class="nc" id="L108">            return null;</span>
+        }
+    }
+
+<span class="fc" id="L112">    private record Letto(Instant scadenza, Optional&lt;DocumentoClient&gt; documento) {}</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

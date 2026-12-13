@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>PoliticaConsenso.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.agenti.web</a> &gt; <span class="el_source">PoliticaConsenso.java</span></div><h1>PoliticaConsenso.java</h1><pre class="source lang-java linenums">package it.unina.picus.agenti.web;
+
+import java.net.URI;
+import java.util.Locale;
+import java.util.Set;
+
+/**
+ * Content Security Policy della pagina di consenso. È quella di tutte le pagine, con una differenza: il modulo del
+ * consenso va a {@code /oauth2/authorize}, che risponde con un redirect all'assistente, e i browser applicano
+ * {@code form-action} anche a quel redirect. Per questo la pagina ammette, oltre a PICUS, solo l'origine a cui torna
+ * la richiesta in attesa.
+ */
+final class PoliticaConsenso {
+
+    /** Intestazione della politica, scritta dalla pagina prima che Spring Security metta quella comune. */
+    static final String INTESTAZIONE = &quot;Content-Security-Policy&quot;;
+
+<span class="fc" id="L18">    private static final Set&lt;String&gt; SCHEMI_WEB = Set.of(&quot;http&quot;, &quot;https&quot;);</span>
+
+    private PoliticaConsenso() {
+    }
+
+    /**
+     * Politica della pagina per una richiesta che torna a questo indirizzo.
+     *
+     * @param ritorno {@code redirect_uri} della richiesta in attesa, già confrontato con il documento del client
+     * @return le direttive della politica
+     */
+    static String per(String ritorno) {
+<span class="fc" id="L30">        return String.join(&quot;; &quot;,</span>
+                &quot;default-src 'self'&quot;,
+                &quot;img-src 'self' data:&quot;,
+                &quot;object-src 'none'&quot;,
+                &quot;base-uri 'self'&quot;,
+<span class="fc" id="L35">                &quot;form-action 'self' &quot; + destinazione(URI.create(ritorno)),</span>
+                &quot;frame-ancestors 'none'&quot;);
+    }
+
+    /**
+     * Origine dell'indirizzo di ritorno come sorgente CSP: schema, host e porta per http e https; solo lo schema per
+     * gli schemi privati delle app e per gli host IPv6, che le sorgenti CSP non sanno scrivere.
+     */
+    private static String destinazione(URI ritorno) {
+<span class="fc" id="L44">        String schema = ritorno.getScheme().toLowerCase(Locale.ROOT);</span>
+<span class="fc" id="L45">        String host = ritorno.getHost();</span>
+<span class="pc bpc" id="L46" title="1 of 6 branches missed.">        if (!SCHEMI_WEB.contains(schema) || host == null || host.startsWith(&quot;[&quot;)) {</span>
+<span class="fc" id="L47">            return schema + &quot;:&quot;;</span>
+        }
+<span class="fc bfc" id="L49" title="All 2 branches covered.">        String porta = ritorno.getPort() &lt; 0 ? &quot;&quot; : &quot;:&quot; + ritorno.getPort();</span>
+<span class="fc" id="L50">        return schema + &quot;://&quot; + host.toLowerCase(Locale.ROOT) + porta;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

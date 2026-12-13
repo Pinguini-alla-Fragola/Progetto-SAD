@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>OperazioniTracciateAgenti.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.agenti.web</a> &gt; <span class="el_source">OperazioniTracciateAgenti.java</span></div><h1>OperazioniTracciateAgenti.java</h1><pre class="source lang-java linenums">package it.unina.picus.agenti.web;
+
+import static it.unina.picus.shared.operazioni.GruppoOperazioni.ASSISTENTI;
+import static it.unina.picus.shared.operazioni.GruppoOperazioni.IMPOSTAZIONI;
+import static it.unina.picus.shared.operazioni.OperazioneTracciata.comando;
+import static org.springframework.http.HttpMethod.DELETE;
+import static org.springframework.http.HttpMethod.POST;
+import static org.springframework.http.HttpMethod.PUT;
+
+import java.util.Arrays;
+import java.util.List;
+
+import org.springframework.stereotype.Component;
+
+import it.unina.picus.agenti.interno.applicazione.StrumentiAssistenti;
+import it.unina.picus.shared.operazioni.FormaRisorsa;
+import it.unina.picus.shared.operazioni.OperazioneTracciata;
+import it.unina.picus.shared.operazioni.OperazioniTracciate;
+import it.unina.picus.utenze.api.RuoloUtente;
+
+/**
+ * Operazioni degli assistenti AI nel registro. Il collegamento e gli strumenti non passano dal filtro del registro
+ * (hanno catene di sicurezza proprie e gli strumenti arrivano tutti su {@code POST /mcp}): si annotano direttamente e
+ * qui si dichiarano solo per dare loro un nome. Scollegamento e impostazioni del Banco passano invece dal filtro.
+ */
+@Component
+<span class="fc" id="L27">class OperazioniTracciateAgenti implements OperazioniTracciate {</span>
+
+    /** Un assistente riceve i primi token dopo il consenso. */
+    static final String COLLEGATO = &quot;ASSISTENTE_COLLEGATO&quot;;
+
+    private static final String ID = &quot;id&quot;;
+    private static final String RUOLO = &quot;ruolo&quot;;
+
+    @Override
+    public List&lt;OperazioneTracciata&gt; operazioni() {
+<span class="fc" id="L37">        return List.of(</span>
+<span class="fc" id="L38">                comando(ASSISTENTI, COLLEGATO, &quot;Collegamento di un assistente AI&quot;, POST, &quot;/oauth2/token&quot;),</span>
+<span class="fc" id="L39">                comando(ASSISTENTI, StrumentiAssistenti.OPERAZIONE, &quot;Uso di uno strumento da un assistente AI&quot;, POST,</span>
+                        IndirizziAssistenti.PERCORSO_MCP),
+<span class="fc" id="L41">                comando(ASSISTENTI, &quot;ASSISTENTE_SCOLLEGATO&quot;, &quot;Scollegamento di un assistente AI&quot;, DELETE,</span>
+<span class="fc" id="L42">                        &quot;/api/assistenti/collegamenti/{id}&quot;).conRisorsa(ID, FormaRisorsa.uuid()),</span>
+<span class="fc" id="L43">                comando(IMPOSTAZIONI, &quot;IMPOSTAZIONI_ASSISTENTI_RUOLO&quot;, &quot;Assistenti AI accesi o spenti per un ruolo&quot;,</span>
+                        PUT, &quot;/api/assistenti/impostazioni/ruoli/{ruolo}&quot;)
+<span class="fc" id="L45">                        .conRisorsa(RUOLO, FormaRisorsa.codice(Arrays.stream(RuoloUtente.values())</span>
+<span class="fc" id="L46">                                .map(RuoloUtente::name).toList())),</span>
+<span class="fc" id="L47">                comando(IMPOSTAZIONI, &quot;IMPOSTAZIONI_ASSISTENTI_DOMINIO&quot;, &quot;Dominio ammesso per gli assistenti AI&quot;,</span>
+                        POST, &quot;/api/assistenti/impostazioni/domini&quot;),
+<span class="fc" id="L49">                comando(IMPOSTAZIONI, &quot;IMPOSTAZIONI_ASSISTENTI_DOMINIO_RIMOSSO&quot;,</span>
+                        &quot;Dominio tolto dagli assistenti AI&quot;, DELETE, &quot;/api/assistenti/impostazioni/domini/{host}&quot;));
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

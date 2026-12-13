@@ -28,21 +28,20 @@ import it.unina.picus.utenze.web.OpzioniInterfaccia.Opzione;
 <span class="fc" id="L28">record TestataAccount(String nome, String iniziali, String urlFoto, String ruolo, String area, SezioneAccount sezione,</span>
         String tema, String aspetto, List&lt;Opzione&gt; temi, List&lt;Opzione&gt; aspetti, List&lt;VoceAiuto&gt; aiuto) {
 
-    static TestataAccount di(Intestazione intestazione) {
+    static TestataAccount di(Intestazione intestazione, List&lt;VoceAiuto&gt; aiuto) {
 <span class="fc" id="L32">        RuoloUtente ruolo = intestazione.ruolo();</span>
 <span class="pc bpc" id="L33" title="1 of 2 branches missed.">        String urlFoto = intestazione.fotoVersione() == null ? null</span>
 <span class="pc" id="L34">                : &quot;/api/erogatori/opt/&quot; + intestazione.accountId() + &quot;/foto?v=&quot; + intestazione.fotoVersione();</span>
 <span class="fc" id="L35">        return new TestataAccount(intestazione.nome(), intestazione.iniziali(), urlFoto, nomeRuolo(ruolo),</span>
 <span class="fc" id="L36">                ruolo.name().toLowerCase(Locale.ROOT), SezioneAccount.di(ruolo), intestazione.tema().name(),</span>
-<span class="fc" id="L37">                intestazione.aspetto().name(), OpzioniInterfaccia.TEMI, OpzioniInterfaccia.ASPETTI,</span>
-                ContenutoAiuto.VOCI);
+<span class="fc" id="L37">                intestazione.aspetto().name(), OpzioniInterfaccia.TEMI, OpzioniInterfaccia.ASPETTI, aiuto);</span>
     }
 
     private static String nomeRuolo(RuoloUtente ruolo) {
-<span class="fc bfc" id="L42" title="All 3 branches covered.">        return switch (ruolo) {</span>
-<span class="fc" id="L43">            case BANCO -&gt; &quot;Banco&quot;;</span>
-<span class="fc" id="L44">            case OPT -&gt; &quot;Organizzazione partner&quot;;</span>
-<span class="fc" id="L45">            case OPERATORE -&gt; &quot;Operatore&quot;;</span>
+<span class="fc bfc" id="L41" title="All 3 branches covered.">        return switch (ruolo) {</span>
+<span class="fc" id="L42">            case BANCO -&gt; &quot;Banco&quot;;</span>
+<span class="fc" id="L43">            case OPT -&gt; &quot;Organizzazione partner&quot;;</span>
+<span class="fc" id="L44">            case OPERATORE -&gt; &quot;Operatore&quot;;</span>
         };
     }
 
@@ -53,13 +52,13 @@ import it.unina.picus.utenze.web.OpzioniInterfaccia.Opzione;
      * @param indirizzo pagina e sezione della dashboard
      * @param icona simbolo di {@code icons.svg}
      */
-<span class="fc" id="L56">    record SezioneAccount(String etichetta, String indirizzo, String icona) {</span>
+<span class="fc" id="L55">    record SezioneAccount(String etichetta, String indirizzo, String icona) {</span>
 
         static SezioneAccount di(RuoloUtente ruolo) {
-<span class="fc bfc" id="L59" title="All 3 branches covered.">            return switch (ruolo) {</span>
-<span class="fc" id="L60">                case BANCO -&gt; new SezioneAccount(&quot;Impostazioni&quot;, &quot;/banco/dashboard#impostazioni&quot;, &quot;settings&quot;);</span>
-<span class="fc" id="L61">                case OPT -&gt; new SezioneAccount(&quot;Profilo&quot;, &quot;/opt/dashboard#profilo&quot;, &quot;profile&quot;);</span>
-<span class="fc" id="L62">                case OPERATORE -&gt; new SezioneAccount(&quot;Profilo&quot;, &quot;/operatore/dashboard#sicurezza&quot;, &quot;profile&quot;);</span>
+<span class="fc bfc" id="L58" title="All 3 branches covered.">            return switch (ruolo) {</span>
+<span class="fc" id="L59">                case BANCO -&gt; new SezioneAccount(&quot;Impostazioni&quot;, &quot;/banco/dashboard#impostazioni&quot;, &quot;settings&quot;);</span>
+<span class="fc" id="L60">                case OPT -&gt; new SezioneAccount(&quot;Profilo&quot;, &quot;/opt/dashboard#profilo&quot;, &quot;profile&quot;);</span>
+<span class="fc" id="L61">                case OPERATORE -&gt; new SezioneAccount(&quot;Profilo&quot;, &quot;/operatore/dashboard#sicurezza&quot;, &quot;profile&quot;);</span>
             };
         }
     }

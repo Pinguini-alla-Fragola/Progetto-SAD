@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>OrigineAssistenti.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.agenti.web</a> &gt; <span class="el_source">OrigineAssistenti.java</span></div><h1>OrigineAssistenti.java</h1><pre class="source lang-java linenums">package it.unina.picus.agenti.web;
+
+import java.io.IOException;
+import java.net.URI;
+import java.util.Locale;
+
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.filter.OncePerRequestFilter;
+
+import jakarta.servlet.FilterChain;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+
+/**
+ * Controllo dell'intestazione {@code Origin} sull'endpoint MCP, prima di ogni altro controllo: il protocollo lo chiede
+ * contro il DNS rebinding. Gli assistenti chiamano da un server o da un'app, senza {@code Origin}; una pagina web può
+ * chiamare solo se è di PICUS. Le altre ricevono {@code 403}.
+ */
+final class OrigineAssistenti extends OncePerRequestFilter {
+
+    private final String ammessa;
+
+<span class="fc" id="L25">    OrigineAssistenti(String ammessa) {</span>
+<span class="fc" id="L26">        this.ammessa = ammessa;</span>
+<span class="fc" id="L27">    }</span>
+
+    /**
+     * @param indirizzo indirizzo pubblico di PICUS
+     * @return la sua origine: schema, host e porta se non è quella predefinita
+     */
+    static String di(String indirizzo) {
+<span class="fc" id="L34">        URI uri = URI.create(indirizzo.strip());</span>
+<span class="fc" id="L35">        String schema = uri.getScheme().toLowerCase(Locale.ROOT);</span>
+<span class="pc bpc" id="L36" title="1 of 2 branches missed.">        String porta = uri.getPort() &lt; 0 ? &quot;&quot; : &quot;:&quot; + uri.getPort();</span>
+<span class="fc" id="L37">        return schema + &quot;://&quot; + uri.getHost().toLowerCase(Locale.ROOT) + porta;</span>
+    }
+
+    @Override
+    protected void doFilterInternal(HttpServletRequest richiesta, HttpServletResponse risposta, FilterChain catena)
+            throws ServletException, IOException {
+<span class="fc" id="L43">        String origine = richiesta.getHeader(HttpHeaders.ORIGIN);</span>
+<span class="pc bpc" id="L44" title="1 of 4 branches missed.">        if (origine != null &amp;&amp; !ammessa.equalsIgnoreCase(origine.strip())) {</span>
+<span class="fc" id="L45">            risposta.sendError(HttpStatus.FORBIDDEN.value(), &quot;Origine non ammessa&quot;);</span>
+<span class="fc" id="L46">            return;</span>
+        }
+<span class="fc" id="L48">        catena.doFilter(richiesta, risposta);</span>
+<span class="fc" id="L49">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

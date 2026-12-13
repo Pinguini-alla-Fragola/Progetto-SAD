@@ -59,7 +59,6 @@ loadScripts(document, 'script');</script>
 <li><a href="#" tabindex="0">Description</a></li>
 <li><a href="#nested-class-summary" tabindex="0">Nested Class Summary</a></li>
 <li><a href="#enum-constant-summary" tabindex="0">Enum Constant Summary</a></li>
-<li><a href="#field-summary" tabindex="0">Field Summary</a></li>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
 <li><a href="#enum-constant-detail" tabindex="0">Enum Constant Details</a>
 <ol class="toc-list">
@@ -68,16 +67,12 @@ loadScripts(document, 'script');</script>
 <li><a href="#PRIVACY_POLICY" tabindex="0">PRIVACY_POLICY</a></li>
 </ol>
 </li>
-<li><a href="#field-detail" tabindex="0">Field Details</a>
-<ol class="toc-list">
-<li><a href="#VOCI" tabindex="0">VOCI</a></li>
-</ol>
-</li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
 <li><a href="#values()" tabindex="0">values()</a></li>
 <li><a href="#valueOf(java.lang.String)" tabindex="0">valueOf(String)</a></li>
-<li><a href="#pagina(java.lang.String)" tabindex="0">pagina(String)</a></li>
+<li><a href="#voci(boolean)" tabindex="0">voci(boolean)</a></li>
+<li><a href="#pagina(java.lang.String,boolean)" tabindex="0">pagina(String, boolean)</a></li>
 </ol>
 </li>
 </ol>
@@ -103,8 +98,8 @@ loadScripts(document, 'script');</script>
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Enum.html" title="class or interface in java.lang" class="external-link">Enum</a>&lt;<a href="ContenutoAiuto.html" title="enum class in it.unina.picus.utenze.web">ContenutoAiuto</a>&gt;</span></div>
 <div class="block">Contenuti del menu Aiuto (#422), nell'ordine del menu. Ognuno ha un indirizzo stabile sotto <code>/aiuto/</code> e un
 template omonimo in <code>templates/aiuto/</code>. Un contenuto pubblicato ha la data dell'ultimo aggiornamento,
-mostrata dalla pagina; uno ancora da approvare non la ha: il menu lo indica «In arrivo» senza collegamento e il suo
-indirizzo risponde 404. Quando cambia il testo del template si aggiorna anche la data.</div>
+mostrata dalla pagina. La disponibilità delle informative di prova non implica l'approvazione per l'esercizio.
+Quando cambia il testo del template si aggiorna anche la data.</div>
 </div>
 </section>
 <section class="summary">
@@ -156,23 +151,6 @@ indirizzo risponde 404. Quando cambia il testo del template si aggiorna anche la
 </div>
 </section>
 </li>
-<!-- =========== FIELD SUMMARY =========== -->
-<li>
-<section class="field-summary" id="field-summary">
-<h2>Field Summary</h2>
-<div class="caption"><span>Fields</span></div>
-<div class="summary-table three-column-summary">
-<div class="table-header col-first">Modifier and Type</div>
-<div class="table-header col-second">Field</div>
-<div class="table-header col-last">Description</div>
-<div class="col-first even-row-color"><code>(package private) static final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="ContenutoAiuto.VoceAiuto.html" title="class in it.unina.picus.utenze.web">ContenutoAiuto.VoceAiuto</a>&gt;</code></div>
-<div class="col-second even-row-color"><code><a href="#VOCI" class="member-name-link">VOCI</a></code></div>
-<div class="col-last even-row-color">
-<div class="block">Voci del menu Aiuto: uguali per ogni account e ogni pagina, quindi calcolate una volta sola.</div>
-</div>
-</div>
-</section>
-</li>
 <!-- ========== METHOD SUMMARY =========== -->
 <li>
 <section class="method-summary" id="method-summary">
@@ -185,7 +163,8 @@ indirizzo risponde 404. Quando cambia il testo del template si aggiorna anche la
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>(package private) static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a><wbr>&lt;<a href="ContenutoAiuto.PaginaAiuto.html" title="class in it.unina.picus.utenze.web">ContenutoAiuto.PaginaAiuto</a>&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#pagina(java.lang.String)" class="member-name-link">pagina</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;nome)</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#pagina(java.lang.String,boolean)" class="member-name-link">pagina</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;nome,
+ boolean&nbsp;informativeDisponibili)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Pagina del contenuto pubblicato con questo nome.</div>
 </div>
@@ -200,6 +179,9 @@ indirizzo risponde 404. Quando cambia il testo del template si aggiorna anche la
 <div class="block">Returns an array containing the constants of this enum class, in
 the order they are declared.</div>
 </div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>(package private) static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="ContenutoAiuto.VoceAiuto.html" title="class in it.unina.picus.utenze.web">ContenutoAiuto.VoceAiuto</a>&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#voci(boolean)" class="member-name-link">voci</a><wbr>(boolean&nbsp;informativeDisponibili)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">&nbsp;</div>
 </div>
 </div>
 </div>
@@ -247,23 +229,6 @@ the order they are declared.</div>
 </ul>
 </section>
 </li>
-<!-- ============ FIELD DETAIL =========== -->
-<li>
-<section class="field-details" id="field-detail">
-<h2>Field Details</h2>
-<ul class="member-list">
-<li>
-<section class="detail" id="VOCI">
-<h3>VOCI</h3>
-<div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">static final</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="ContenutoAiuto.VoceAiuto.html" title="class in it.unina.picus.utenze.web">ContenutoAiuto.VoceAiuto</a>&gt;</span>&nbsp;<span class="element-name">VOCI</span></div>
-<div class="block">Voci del menu Aiuto: uguali per ogni account e ogni pagina, quindi calcolate una volta sola.</div>
-</div>
-</section>
-</li>
-</ul>
-</section>
-</li>
 <!-- ============ METHOD DETAIL ========== -->
 <li>
 <section class="method-details" id="method-detail">
@@ -305,15 +270,25 @@ not permitted.)</div>
 </section>
 </li>
 <li>
-<section class="detail" id="pagina(java.lang.String)">
+<section class="detail" id="voci(boolean)">
+<h3>voci</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">static</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="ContenutoAiuto.VoceAiuto.html" title="class in it.unina.picus.utenze.web">ContenutoAiuto.VoceAiuto</a>&gt;</span>&nbsp;<span class="element-name">voci</span><wbr><span class="parameters">(boolean&nbsp;informativeDisponibili)</span></div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="pagina(java.lang.String,boolean)">
 <h3>pagina</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">static</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a>&lt;<a href="ContenutoAiuto.PaginaAiuto.html" title="class in it.unina.picus.utenze.web">ContenutoAiuto.PaginaAiuto</a>&gt;</span>&nbsp;<span class="element-name">pagina</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;nome)</span></div>
+<div class="member-signature"><span class="modifiers">static</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a>&lt;<a href="ContenutoAiuto.PaginaAiuto.html" title="class in it.unina.picus.utenze.web">ContenutoAiuto.PaginaAiuto</a>&gt;</span>&nbsp;<span class="element-name">pagina</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;nome,
+ boolean&nbsp;informativeDisponibili)</span></div>
 <div class="block">Pagina del contenuto pubblicato con questo nome. Un nome sconosciuto e un contenuto in arrivo non hanno pagina:
 il nome arriva dall'indirizzo e non sceglie mai un template fuori da questo elenco.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>nome</code> - ultimo segmento dell'indirizzo, per esempio <code>manuale</code></dd>
+<dd><code>informativeDisponibili</code> - se il profilo attivo ammette i testi di collaudo</dd>
 <dt>Returns:</dt>
 <dd>la pagina, se il contenuto esiste ed è pubblicato</dd>
 </dl>

@@ -40,9 +40,10 @@ class RegoleHttpRichieste implements RegoleHttpModulo {
                         &quot;/api/richieste/archivio&quot;, &quot;/api/richieste/*/esito&quot;,
                         &quot;/api/richieste/*/candidati&quot;, &quot;/api/richieste/*/contatti&quot;, &quot;/api/richieste/*/contatti/*&quot;)
 <span class="fc" id="L42">                        .hasRole(&quot;BANCO&quot;)</span>
-<span class="fc" id="L43">                .requestMatchers(HttpMethod.GET, &quot;/api/richieste/*/proposte&quot;).hasAnyRole(&quot;BANCO&quot;, &quot;OPT&quot;, &quot;OPERATORE&quot;)</span>
-<span class="fc" id="L44">                .requestMatchers(HttpMethod.POST, &quot;/api/richieste/*/proposte&quot;, &quot;/api/richieste/*/proposte/*/assenso&quot;)</span>
-<span class="fc" id="L45">                        .hasAnyRole(&quot;BANCO&quot;, &quot;OPT&quot;, &quot;OPERATORE&quot;);</span>
-<span class="fc" id="L46">    }</span>
+<span class="fc" id="L43">                .requestMatchers(HttpMethod.GET, &quot;/api/richieste/*/proposte&quot;, &quot;/api/richieste/*/proposte/orari&quot;)</span>
+<span class="fc" id="L44">                        .hasAnyRole(&quot;BANCO&quot;, &quot;OPT&quot;, &quot;OPERATORE&quot;)</span>
+<span class="fc" id="L45">                .requestMatchers(HttpMethod.POST, &quot;/api/richieste/*/proposte&quot;, &quot;/api/richieste/*/proposte/*/assenso&quot;)</span>
+<span class="fc" id="L46">                        .hasAnyRole(&quot;BANCO&quot;, &quot;OPT&quot;, &quot;OPERATORE&quot;);</span>
+<span class="fc" id="L47">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

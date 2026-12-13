@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>TokenAssistenti.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.agenti.web</a> &gt; <span class="el_source">TokenAssistenti.java</span></div><h1>TokenAssistenti.java</h1><pre class="source lang-java linenums">package it.unina.picus.agenti.web;
+
+import java.security.SecureRandom;
+import java.time.Clock;
+import java.time.Instant;
+import java.util.Base64;
+import java.util.List;
+import java.util.Optional;
+
+import org.springframework.security.core.Authentication;
+import org.springframework.security.oauth2.core.AuthorizationGrantType;
+import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
+import org.springframework.security.oauth2.core.OAuth2Error;
+import org.springframework.security.oauth2.core.OAuth2ErrorCodes;
+import org.springframework.security.oauth2.core.OAuth2RefreshToken;
+import org.springframework.security.oauth2.jose.jws.SignatureAlgorithm;
+import org.springframework.security.oauth2.server.authorization.OAuth2TokenType;
+import org.springframework.security.oauth2.server.authorization.token.JwtEncodingContext;
+import org.springframework.security.oauth2.server.authorization.token.OAuth2TokenContext;
+import org.springframework.security.oauth2.server.authorization.token.OAuth2TokenCustomizer;
+import org.springframework.security.oauth2.server.authorization.token.OAuth2TokenGenerator;
+
+import it.unina.picus.agenti.interno.applicazione.ServizioCollegamenti;
+import it.unina.picus.agenti.interno.applicazione.ServizioImpostazioniAssistenti;
+import it.unina.picus.utenze.api.AccessiAssistentiApi;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
+
+/**
+ * Contenuto dei token degli assistenti e regole per emetterli. Il token di accesso è un JWT per l'endpoint MCP, con
+ * l'account come soggetto e il collegamento ({@code cid}); si emette solo se l'account è attivo, con le credenziali del
+ * consenso, e se il Banco tiene accesi gli assistenti del suo ruolo. Il token di rinnovo è opaco e si emette anche ai
+ * client pubblici: OAuth 2.1 lo consente se cambia a ogni uso, come qui.
+ */
+final class TokenAssistenti {
+
+    /** Claim con l'identificativo del collegamento. */
+    static final String CLAIM_COLLEGAMENTO = &quot;cid&quot;;
+    /** Claim con il ruolo dell'account. */
+    static final String CLAIM_RUOLO = &quot;ruolo&quot;;
+    /** Claim con la versione delle credenziali al consenso. */
+    static final String CLAIM_VERSIONE = &quot;ver&quot;;
+    /** Claim con l'identificativo del client. */
+    static final String CLAIM_CLIENT = &quot;client_id&quot;;
+
+    private TokenAssistenti() {
+    }
+
+    /**
+     * Personalizza il token di accesso e decide se emetterlo.
+     *
+     * @param autorizzazioni archivio delle autorizzazioni, che riconosce il titolare del consenso
+     * @param accessi verifica degli account
+     * @param impostazioni interruttori del Banco
+     * @param collegamenti collegamenti, chiusi se l'account non passa più la verifica
+     * @param indirizzi pubblico dei token
+     * @return il personalizzatore per il generatore JWT
+     */
+    static OAuth2TokenCustomizer&lt;JwtEncodingContext&gt; contenuto(AutorizzazioniAssistenti autorizzazioni,
+            AccessiAssistentiApi accessi, ServizioImpostazioniAssistenti impostazioni,
+            ServizioCollegamenti collegamenti, IndirizziAssistenti indirizzi) {
+<span class="fc" id="L61">        return contesto -&gt; {</span>
+<span class="pc bpc" id="L62" title="1 of 2 branches missed.">            if (!OAuth2TokenType.ACCESS_TOKEN.equals(contesto.getTokenType())) {</span>
+<span class="nc" id="L63">                return;</span>
+            }
+<span class="fc" id="L65">            Authentication principale = contesto.getPrincipal();</span>
+<span class="fc" id="L66">            TitolareCollegamento titolare = autorizzazioni.titolare(principale)</span>
+<span class="pc" id="L67">                    .orElseThrow(() -&gt; errore(OAuth2ErrorCodes.ACCESS_DENIED, &quot;Consenso non riconosciuto&quot;));</span>
+<span class="fc" id="L68">            Optional&lt;IdentitaAutenticata&gt; verificata = accessi.verifica(titolare.accountId(),</span>
+<span class="fc" id="L69">                    titolare.versioneCredenziali());</span>
+<span class="pc bpc" id="L70" title="1 of 2 branches missed.">            String collegamento = contesto.getAuthorization() == null ? null : contesto.getAuthorization().getId();</span>
+<span class="pc bpc" id="L71" title="2 of 4 branches missed.">            if (verificata.isEmpty() || verificata.get().ruolo() != titolare.ruolo()) {</span>
+<span class="nc bnc" id="L72" title="All 2 branches missed.">                if (collegamento != null) {</span>
+<span class="nc" id="L73">                    collegamenti.revoca(collegamento, &quot;account non più valido o password cambiata&quot;);</span>
+                }
+<span class="nc" id="L75">                throw errore(OAuth2ErrorCodes.INVALID_GRANT, &quot;Account non più valido&quot;);</span>
+            }
+<span class="fc bfc" id="L77" title="All 2 branches covered.">            if (!impostazioni.attivi(titolare.ruolo())) {</span>
+<span class="fc" id="L78">                throw errore(OAuth2ErrorCodes.ACCESS_DENIED, &quot;Il Banco ha spento gli assistenti AI per questo ruolo&quot;);</span>
+            }
+<span class="fc" id="L80">            contesto.getJwsHeader().algorithm(SignatureAlgorithm.ES256);</span>
+<span class="fc" id="L81">            contesto.getClaims()</span>
+<span class="fc" id="L82">                    .subject(titolare.accountId().toString())</span>
+<span class="fc" id="L83">                    .audience(List.of(indirizzi.risorsa()))</span>
+<span class="fc" id="L84">                    .claim(CLAIM_RUOLO, titolare.ruolo().name())</span>
+<span class="fc" id="L85">                    .claim(CLAIM_VERSIONE, titolare.versioneCredenziali())</span>
+<span class="fc" id="L86">                    .claim(CLAIM_CLIENT, contesto.getRegisteredClient().getClientId());</span>
+<span class="pc bpc" id="L87" title="1 of 2 branches missed.">            if (collegamento != null) {</span>
+<span class="fc" id="L88">                contesto.getClaims().claim(CLAIM_COLLEGAMENTO, collegamento);</span>
+            }
+<span class="fc" id="L90">        };</span>
+    }
+
+    private static OAuth2AuthenticationException errore(String codice, String descrizione) {
+<span class="fc" id="L94">        return new OAuth2AuthenticationException(new OAuth2Error(codice, descrizione, null));</span>
+    }
+
+    /**
+     * Generatore dei token di rinnovo: 96 byte casuali, anche per i client pubblici, se il client ha il permesso di
+     * rinnovare.
+     */
+    static final class Rinnovi implements OAuth2TokenGenerator&lt;OAuth2RefreshToken&gt; {
+
+        private static final int BYTE = 96;
+<span class="fc" id="L104">        private final SecureRandom casuale = new SecureRandom();</span>
+        private final Clock clock;
+
+<span class="fc" id="L107">        Rinnovi(Clock clock) {</span>
+<span class="fc" id="L108">            this.clock = clock;</span>
+<span class="fc" id="L109">        }</span>
+
+        @Override
+        public OAuth2RefreshToken generate(OAuth2TokenContext contesto) {
+<span class="pc bpc" id="L113" title="1 of 2 branches missed.">            if (!OAuth2TokenType.REFRESH_TOKEN.equals(contesto.getTokenType())</span>
+<span class="fc" id="L114">                    || !contesto.getRegisteredClient().getAuthorizationGrantTypes()</span>
+<span class="pc bpc" id="L115" title="1 of 2 branches missed.">                    .contains(AuthorizationGrantType.REFRESH_TOKEN)) {</span>
+<span class="nc" id="L116">                return null;</span>
+            }
+<span class="fc" id="L118">            byte[] valore = new byte[BYTE];</span>
+<span class="fc" id="L119">            casuale.nextBytes(valore);</span>
+<span class="fc" id="L120">            Instant emesso = clock.instant();</span>
+<span class="fc" id="L121">            Instant scade = emesso.plus(contesto.getRegisteredClient().getTokenSettings().getRefreshTokenTimeToLive());</span>
+<span class="fc" id="L122">            return new OAuth2RefreshToken(Base64.getUrlEncoder().withoutPadding().encodeToString(valore), emesso,</span>
+                    scade);
+        }
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>
