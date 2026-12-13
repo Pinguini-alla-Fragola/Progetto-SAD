@@ -59,6 +59,7 @@ class ConfermaAzioniTest {
                 ADESSO.minusSeconds(60).plus(AzionePreparata.DURATA), StatoAzione.IN_ATTESA, null, null);
         when(archivio.azione(azione.id())).thenReturn(Optional.of(azione));
         when(archivio.avvia(azione.id(), attore.accountId(), RuoloUtente.OPT, ADESSO)).thenReturn(true);
+        when(archivio.respingi(eq(azione.id()), any(), eq(ADESSO))).thenReturn(true);
         when(assistenti.collegamento(COLLEGAMENTO)).thenReturn(Optional.of(collegamento(null)));
         when(impostazioni.attivi(RuoloUtente.OPT)).thenReturn(true);
     }
@@ -78,9 +79,9 @@ class ConfermaAzioniTest {
     void rifiuti() {
         Map<Supplier<RuntimeException>, Integer> attesi = Map.of(
                 () -> new SecurityException("segreto"), 403,
-                () -> new NoSuchElementException("segreto"), 404,
-                () -> new IllegalStateException("segreto"), 409,
-                () -> new IllegalArgumentException("segreto"), 400,
+                () -> new NoSuchElementException("segreto"), 500,
+                () -> new IllegalStateException("segreto"), 500,
+                () -> new IllegalArgumentException("segreto"), 500,
                 () -> new UnsupportedOperationException("segreto"), 500,
                 () -> new AzioneRespintaException(409, "Già fatto oggi."), 409);
         attesi.forEach((errore, stato) -> {
@@ -90,7 +91,7 @@ class ConfermaAzioniTest {
             assertThat(esito.stato()).isEqualTo(stato);
             assertThat(esito.messaggio()).doesNotContain("segreto");
         });
-        verify(archivio).concludi(azione.id(), StatoAzione.NON_RIUSCITA, "Già fatto oggi.", ADESSO);
+        verify(archivio).respingi(azione.id(), "Già fatto oggi.", ADESSO);
     }
 
     @Test
@@ -110,7 +111,7 @@ class ConfermaAzioniTest {
         EsitoConferma esito = conferme.conferma(attore, azione.id(), Map.of("luogo", "Sede", "altro", "ignorato"));
         assertThat(esito.tipo()).isEqualTo(EsitoConferma.Tipo.DA_CORREGGERE);
         assertThat(esecutore.scritti).containsExactly(Map.entry("luogo", "Sede"));
-        verify(archivio).riapri(azione.id());
+        verify(archivio, never()).respingi(any(), any(), any());
     }
 
     @Test
@@ -203,12 +204,12 @@ class ConfermaAzioniTest {
         }
 
         @Override
-        public String esegui(IdentitaAutenticata attore, AzionePreparata azione, Map<String, String> campi) {
+        public Esito esegui(IdentitaAutenticata attore, AzionePreparata azione, Map<String, String> campi) {
             scritti = campi;
             if (errore != null) {
                 throw errore.get();
             }
-            return "Fatto.";
+            return Esito.eseguita("Fatto.");
         }
     }
 }

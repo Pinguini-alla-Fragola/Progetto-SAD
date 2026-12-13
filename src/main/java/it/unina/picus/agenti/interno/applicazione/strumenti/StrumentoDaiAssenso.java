@@ -19,7 +19,6 @@ import it.unina.picus.agenti.interno.dominio.AzionePreparata;
 import it.unina.picus.agenti.interno.dominio.TipoAzione;
 import it.unina.picus.richieste.api.ProposteAppuntamentoApi;
 import it.unina.picus.richieste.api.ProposteAppuntamentoApi.AzioneTrattativa;
-import it.unina.picus.richieste.api.ProposteAppuntamentoApi.Modalita;
 import it.unina.picus.richieste.api.ProposteAppuntamentoApi.Parte;
 import it.unina.picus.richieste.api.ProposteAppuntamentoApi.Proposta;
 import it.unina.picus.richieste.api.ProposteAppuntamentoApi.StatoProposta;
@@ -92,18 +91,14 @@ class StrumentoDaiAssenso extends StrumentoDiAzione {
     }
 
     @Override
-    public String esegui(IdentitaAutenticata attore, AzionePreparata azione, Map<String, String> campi) {
+    public Esito esegui(IdentitaAutenticata attore, AzionePreparata azione, Map<String, String> campi) {
         int numero = Integer.parseInt(azione.parametro(NUMERO));
         proposte.assenti(attore, id(azione, RICHIESTA), numero);
-        return "Assenso dato alla proposta n. " + numero + ".";
+        return Esito.eseguita("Assenso dato alla proposta n. " + numero + ".");
     }
 
     private static Optional<Proposta> corrente(Trattativa trattativa) {
         return trattativa.proposte().stream().filter(p -> p.stato() == StatoProposta.IN_ATTESA)
                 .filter(p -> p.autore() != trattativa.parte()).findFirst();
-    }
-
-    static String modalita(Modalita modalita) {
-        return modalita == Modalita.A_DISTANZA ? "a distanza" : "in presenza";
     }
 }

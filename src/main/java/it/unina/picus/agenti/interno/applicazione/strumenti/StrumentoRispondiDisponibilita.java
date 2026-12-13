@@ -81,10 +81,12 @@ class StrumentoRispondiDisponibilita extends StrumentoDiAzione {
     }
 
     @Override
-    public String esegui(IdentitaAutenticata attore, AzionePreparata azione, Map<String, String> campi) {
+    public Esito esegui(IdentitaAutenticata attore, AzionePreparata azione, Map<String, String> campi) {
         boolean disponibile = DISPONIBILE.equals(azione.parametro(RISPOSTA));
-        risposte.rispondiDisponibilita(attore, id(azione, CONTATTO), disponibile);
-        return disponibile ? "Risposta registrata: disponibile." : "Risposta registrata: non disponibile.";
+        if (risposte.rispondiSeNonRitirato(attore, id(azione, CONTATTO), disponibile).isEmpty()) {
+            return new Esito(409, "Il Banco ha già ritirato il contatto. La risposta non è stata registrata.");
+        }
+        return Esito.eseguita(disponibile ? "Risposta registrata: disponibile." : "Risposta registrata: non disponibile.");
     }
 
     private DettaglioContatto contatto(IdentitaAutenticata attore, UUID id) {

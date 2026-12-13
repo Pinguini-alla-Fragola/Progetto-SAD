@@ -66,8 +66,8 @@ class StrumentoConfermaLettura extends StrumentoDiAzione {
     }
 
     @Override
-    public String esegui(IdentitaAutenticata attore, AzionePreparata azione, Map<String, String> campi) {
+    public Esito esegui(IdentitaAutenticata attore, AzionePreparata azione, Map<String, String> campi) {
         azioni.confermaLettura(attore, id(azione, COMUNICAZIONE));
-        return "Lettura confermata.";
+        return Esito.eseguita("Lettura confermata.");
     }
 }

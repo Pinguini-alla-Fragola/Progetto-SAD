@@ -380,6 +380,50 @@ class AzioniAssistentiPostgresTest {
     }
 
     @Test
+    @DisplayName("La conferma dopo il ritiro conserva l’avviso di risposta tardiva e il rifiuto una volta sola")
+    void rispostaDopoRitiro() throws Exception {
+        UUID richiesta = presaInCarico();
+        UUID contatto = contatta(richiesta);
+        String token = collega(operatore);
+        UUID azione = prepara(token, "rispondi_disponibilita",
+                Map.of("contatto", contatto.toString(), "risposta", "DISPONIBILE"));
+        come(banco).post("/api/richieste/{id}/contatti/{contatto}/ritiro", null, richiesta, contatto)
+                .andExpect(status().isOk());
+
+        conferma(operatore, azione, Map.of()).andExpect(status().isConflict());
+        conferma(operatore, azione, Map.of()).andExpect(status().isConflict());
+        assertThat(jdbc.queryForObject("""
+                select count(*) from comunicazioni_avvisi_operativi
+                where contatto_id = ? and tipo = 'RISPOSTA_TARDIVA'
+                """, Integer.class, contatto)).isOne();
+        assertThat(jdbc.queryForObject("select esito from richieste_contatti_disponibilita where id = ?",
+                String.class, contatto)).isEqualTo("RITIRATO");
+        assertThat(JsonPath.<String>read(esito(token, azione), "$.result.structuredContent.stato"))
+                .isEqualTo("NON_RIUSCITA");
+    }
+
+    @Test
+    @DisplayName("Se anche la registrazione del fallimento si interrompe, la conferma torna disponibile")
+    void interruzioneDopoAvvio() throws Exception {
+        UUID richiesta = invia();
+        UUID azione = prepara(collega(banco), "prendi_in_carico", Map.of("richiesta", richiesta.toString()));
+        jdbc.execute("""
+                alter table agenti_azioni add constraint ck_prova_interruzione
+                check (stato not in ('ESEGUITA', 'NON_RIUSCITA')) not valid
+                """);
+        try {
+            conferma(banco, azione, Map.of()).andExpect(status().isInternalServerError());
+        } finally {
+            jdbc.execute("alter table agenti_azioni drop constraint ck_prova_interruzione");
+        }
+        assertThat(stato(richiesta)).isEqualTo("CREATA");
+        assertThat(jdbc.queryForObject("select stato from agenti_azioni where id = ?", String.class, azione))
+                .isEqualTo("IN_ATTESA");
+        conferma(banco, azione, Map.of()).andExpect(status().isSeeOther());
+        assertThat(stato(richiesta)).isEqualTo("PRESA_IN_CARICO");
+    }
+
+    @Test
     @DisplayName("Con 19 azioni in attesa soltanto una di due preparazioni concorrenti occupa il ventesimo posto")
     void limiteConcorrente() throws Exception {
         UUID richiesta = invia();

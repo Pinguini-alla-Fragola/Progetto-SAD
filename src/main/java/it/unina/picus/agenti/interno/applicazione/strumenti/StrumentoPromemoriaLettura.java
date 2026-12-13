@@ -73,7 +73,7 @@ class StrumentoPromemoriaLettura extends StrumentoDiAzione {
     }
 
     @Override
-    public String esegui(IdentitaAutenticata attore, AzionePreparata azione, Map<String, String> campi) {
+    public Esito esegui(IdentitaAutenticata attore, AzionePreparata azione, Map<String, String> campi) {
         int ricordati;
         try {
             ricordati = azioni.ricordaLettura(attore, id(azione, COMUNICAZIONE));
@@ -82,9 +82,9 @@ class StrumentoPromemoriaLettura extends StrumentoDiAzione {
                     + "ricevuto uno nelle ultime 24 ore.");
         }
         if (ricordati == 0) {
-            return "Nessun promemoria inviato: tutti avevano già confermato la lettura.";
+            return Esito.eseguita("Nessun promemoria inviato: tutti avevano già confermato la lettura.");
         }
-        return ricordati == 1 ? "Promemoria inviato a 1 destinatario." : "Promemoria inviato a " + ricordati
-                + " destinatari.";
+        return Esito.eseguita(ricordati == 1 ? "Promemoria inviato a 1 destinatario." : "Promemoria inviato a " + ricordati
+                + " destinatari.");
     }
 }

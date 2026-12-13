@@ -61,11 +61,11 @@ class StrumentoSegnaNotificheLette extends StrumentoDiAzione {
     }
 
     @Override
-    public String esegui(IdentitaAutenticata attore, AzionePreparata azione, Map<String, String> campi) {
+    public Esito esegui(IdentitaAutenticata attore, AzionePreparata azione, Map<String, String> campi) {
         int segnate = azioni.segnaNotificheLette(attore, Instant.parse(azione.parametro(FINO)));
         if (segnate == 0) {
-            return "Nessuna notifica da segnare: erano già lette.";
+            return Esito.eseguita("Nessuna notifica da segnare: erano già lette.");
         }
-        return segnate == 1 ? "1 notifica segnata come letta." : segnate + " notifiche segnate come lette.";
+        return Esito.eseguita(segnate == 1 ? "1 notifica segnata come letta." : segnate + " notifiche segnate come lette.");
     }
 }

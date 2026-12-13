@@ -109,10 +109,13 @@ ArchUnit lo controlla.
   nella sessione di PICUS e con il token CSRF, mostra cosa farà l’azione con i
   dati letti in quel momento; «Conferma» la passa a in corso con un solo
   comando condizionato (account, ruolo, in attesa, non scaduta, collegamento
-  attivo). Le API del modulo e il salvataggio di `ESEGUITA` partecipano alla
-  stessa transazione. Se la scrittura fallisce, l’effetto viene annullato
-  prima di registrare `NON_RIUSCITA`. Il link resta consumato. «Annulla»
-  chiude un’azione in attesa. Il ruolo spento dal Banco ferma anche le conferme.
+  attivo). La riserva, l’effetto e il suo esito condividono la stessa
+  transazione. Una risposta dopo il ritiro conferma insieme l’avviso di
+  risposta tardiva e il rifiuto, lasciando invariato il contatto. In caso
+  di errore il rollback ripristina lo stato in attesa. Una seconda transazione
+  registra il fallimento solo se l’azione è ancora in attesa. Anche se questa
+  scrittura fallisce, l’azione resta disponibile fino alla scadenza.
+  «Annulla» chiude un’azione in attesa. Il ruolo spento dal Banco ferma anche le conferme.
   PICUS restituisce all’assistente una frase prestabilita tramite `esito_azione`.
   Un blocco transazionale per account serializza il conteggio e l’inserimento
   per rispettare il limite di 20 azioni in attesa. Il conteggio esclude le

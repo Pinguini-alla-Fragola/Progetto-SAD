@@ -3,6 +3,7 @@ package it.unina.picus.richieste.interno.applicazione;
 import java.util.Collection;
 import java.util.List;
 import java.util.NoSuchElementException;
+import java.util.Optional;
 import java.util.UUID;
 
 import it.unina.picus.shared.Pagina;
@@ -116,6 +117,19 @@ public class DisponibilitaService implements ConsultazioneContattiApi, RispostaC
     @Transactional(noRollbackFor = RispostaDopoIlRitiroException.class)
     public ContattoDisponibilita rispondiDisponibilita(IdentitaAutenticata attore, UUID contattoId,
             boolean disponibile) {
+        return registraRisposta(attore, contattoId, disponibile).orElseThrow(RispostaDopoIlRitiroException::new);
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    @Transactional
+    public Optional<ContattoDisponibilita> rispondiSeNonRitirato(IdentitaAutenticata attore, UUID contattoId,
+            boolean disponibile) {
+        return registraRisposta(attore, contattoId, disponibile);
+    }
+
+    private Optional<ContattoDisponibilita> registraRisposta(IdentitaAutenticata attore, UUID contattoId,
+            boolean disponibile) {
         RegoleAccessoRichiesta.verificaErogatore(attore);
         var riferimento = contatti.cercaRiferimento(contattoId)
                 .orElseThrow(RisorsaRichiesteNonTrovataException::new);
@@ -127,7 +141,7 @@ public class DisponibilitaService implements ConsultazioneContattiApi, RispostaC
         var contatto = dettaglio.contatto();
         if (contatto.esito() == EsitoContatto.RITIRATO) {
             avvisi.avvisaRispostaTardiva(contatto.richiestaId(), contatto.id(), contatto.erogatoreId());
-            throw new RispostaDopoIlRitiroException();
+            return Optional.empty();
         }
         if (!richiesta.statoPratica().consenteRispostaAiContatti()) {
             throw new ConflittoRichiestaException("La richiesta non è Presa in carico");
@@ -140,7 +154,7 @@ public class DisponibilitaService implements ConsultazioneContattiApi, RispostaC
         avvisi.avvisaRisposta(new RiferimentoPratica(richiesta.id(), dettaglio.nomeMisura(), richiesta.comuneCodice()),
                 disponibile);
         segnali.contatto(registrato);
-        return registrato;
+        return Optional.of(registrato);
     }
 
     /**

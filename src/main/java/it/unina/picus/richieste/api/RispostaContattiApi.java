@@ -1,5 +1,6 @@
 package it.unina.picus.richieste.api;
 
+import java.util.Optional;
 import java.util.UUID;
 
 import it.unina.picus.richieste.api.RichiesteApi.ContattoDisponibilita;
@@ -24,4 +25,15 @@ public interface RispostaContattiApi {
      *         la richiesta non è Presa in carico
      */
     ContattoDisponibilita rispondiDisponibilita(IdentitaAutenticata attore, UUID contattoId, boolean disponibile);
+
+    /**
+     * Applica le stesse regole della pagina conservando l’avviso di risposta tardiva nella transazione chiamante.
+     *
+     * @param attore destinatario autenticato
+     * @param contattoId contatto a cui si risponde
+     * @param disponibile disponibilità indicata
+     * @return risposta registrata, oppure vuoto quando il Banco ha già ritirato il contatto
+     */
+    Optional<ContattoDisponibilita> rispondiSeNonRitirato(IdentitaAutenticata attore, UUID contattoId,
+            boolean disponibile);
 }

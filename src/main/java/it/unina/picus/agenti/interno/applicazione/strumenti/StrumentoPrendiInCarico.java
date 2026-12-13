@@ -75,8 +75,8 @@ class StrumentoPrendiInCarico extends StrumentoDiAzione {
     }
 
     @Override
-    public String esegui(IdentitaAutenticata attore, AzionePreparata azione, Map<String, String> campi) {
+    public Esito esegui(IdentitaAutenticata attore, AzionePreparata azione, Map<String, String> campi) {
         coordinamento.prendiInCarico(attore, id(azione, RICHIESTA));
-        return "Richiesta presa in carico.";
+        return Esito.eseguita("Richiesta presa in carico.");
     }
 }

@@ -17,6 +17,7 @@ import it.unina.picus.agenti.interno.applicazione.StrumentoAssistente;
 import it.unina.picus.agenti.interno.dominio.Ambito;
 import it.unina.picus.agenti.interno.dominio.AzionePreparata;
 import it.unina.picus.agenti.interno.dominio.TipoAzione;
+import it.unina.picus.richieste.api.ProposteAppuntamentoApi.Modalita;
 import it.unina.picus.shared.OraDiRoma;
 import it.unina.picus.utenze.api.RuoloUtente;
 
@@ -157,5 +158,10 @@ abstract class StrumentoDiAzione implements StrumentoAssistente, EsecutoreAzione
      */
     record AzioneDaConfermare(UUID azione, String strumento, String riepilogo, String conferma,
             OffsetDateTime scadeIl, String stato, String istruzioni) {
+    }
+
+    /** Etichetta condivisa da proposta e assenso. */
+    static String modalita(Modalita modalita) {
+        return modalita == Modalita.A_DISTANZA ? "a distanza" : "in presenza";
     }
 }

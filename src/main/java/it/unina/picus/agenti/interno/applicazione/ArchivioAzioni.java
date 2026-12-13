@@ -48,8 +48,8 @@ public interface ArchivioAzioni {
     /** Registra l'esito di un'azione in corso: eseguita o non riuscita. */
     void concludi(UUID id, StatoAzione stato, String esito, Instant istante);
 
-    /** Rimette in attesa un'azione in corso che non è partita: l'utente può correggere i campi e confermare di nuovo. */
-    void riapri(UUID id);
+    /** Dopo un rollback registra il rifiuto solo se l’azione non è stata consumata nel frattempo. */
+    boolean respingi(UUID id, String esito, Instant istante);
 
     /**
      * Annulla un'azione dell'account ancora in attesa.

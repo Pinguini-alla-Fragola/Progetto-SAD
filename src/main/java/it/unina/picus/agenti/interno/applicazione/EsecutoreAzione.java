@@ -31,10 +31,26 @@ public interface EsecutoreAzione {
      * @param attore account della sessione
      * @param azione azione preparata
      * @param campi valori dei campi della pagina di conferma, solo quelli dichiarati dalla descrizione
-     * @return frase dell'esito, senza dati personali: la legge anche l'assistente
+     * @return esito da confermare nella stessa transazione, con una frase priva di dati personali
      * @throws CampiAzioneNonValidiException se un campo va corretto: l'azione torna in attesa
      */
-    String esegui(IdentitaAutenticata attore, AzionePreparata azione, Map<String, String> campi);
+    Esito esegui(IdentitaAutenticata attore, AzionePreparata azione, Map<String, String> campi);
+
+    /**
+     * Risultato che il modulo vuole conservare anche quando l’operazione è stata respinta.
+     *
+     * @param stato codice HTTP per la conferma
+     * @param frase messaggio prestabilito che può leggere anche l’assistente
+     */
+    record Esito(int stato, String frase) {
+        public static Esito eseguita(String frase) {
+            return new Esito(200, frase);
+        }
+
+        public boolean riuscita() {
+            return stato == 200;
+        }
+    }
 
     /**
      * Azione come la mostra la pagina di conferma.

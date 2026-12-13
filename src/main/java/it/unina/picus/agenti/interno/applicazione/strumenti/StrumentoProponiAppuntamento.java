@@ -85,7 +85,7 @@ class StrumentoProponiAppuntamento extends StrumentoDiAzione {
         }
         return new Preparazione(Map.of(RICHIESTA, id.toString(), DATA_ORA, dataOra.toString(), MODALITA,
                 trattativa.modalita().name(), REVISIONE, String.valueOf(trattativa.revisione())),
-                "Proposta di appuntamento " + StrumentoDaiAssenso.modalita(trattativa.modalita()) + " per "
+                "Proposta di appuntamento " + modalita(trattativa.modalita()) + " per "
                         + dataOra(dataOra) + ". Luogo e preferenze li scrive l'utente nella pagina di conferma.");
     }
 
@@ -96,7 +96,7 @@ class StrumentoProponiAppuntamento extends StrumentoDiAzione {
         Trattativa trattativa = proposte.consulta(attore, id);
         List<Dato> dati = new ArrayList<>();
         dati.add(new Dato("Giorno e ora", dataOra(Instant.parse(azione.parametro(DATA_ORA)))));
-        dati.add(new Dato("Modalità", StrumentoDaiAssenso.modalita(modalita)));
+        dati.add(new Dato("Modalità", modalita(modalita)));
         corrente(trattativa).ifPresent(proposta -> dati.add(new Dato("Sostituisce", "la proposta n. "
                 + proposta.numero() + " per " + dataOra(proposta.dataOra()))));
         List<CampoAzione> campi = new ArrayList<>();
@@ -115,15 +115,15 @@ class StrumentoProponiAppuntamento extends StrumentoDiAzione {
     }
 
     @Override
-    public String esegui(IdentitaAutenticata attore, AzionePreparata azione, Map<String, String> campi) {
+    public Esito esegui(IdentitaAutenticata attore, AzionePreparata azione, Map<String, String> campi) {
         Instant dataOra = Instant.parse(azione.parametro(DATA_ORA));
         NuovaProposta proposta = new NuovaProposta(Integer.parseInt(azione.parametro(REVISIONE)),
                 Modalita.valueOf(azione.parametro(MODALITA)), dataOra, campi.get(LUOGO), campi.get(PREFERENZE));
         try {
             Trattativa trattativa = proposte.proponi(attore, id(azione, RICHIESTA), proposta);
-            return trattativa.proposte().isEmpty() ? "Proposta inviata."
+            return Esito.eseguita(trattativa.proposte().isEmpty() ? "Proposta inviata."
                     : "Proposta n. " + trattativa.proposte().getFirst().numero() + " inviata per "
-                            + dataOra(dataOra) + ".";
+                            + dataOra(dataOra) + ".");
         } catch (DatiRichiestaNonValidiException e) {
             for (String campo : List.of(LUOGO, PREFERENZE)) {
                 if (e.campi().containsKey(campo)) {

@@ -21,6 +21,8 @@ import it.unina.picus.agenti.interno.dominio.AzionePreparata;
 import it.unina.picus.agenti.interno.dominio.Collegamento;
 import it.unina.picus.agenti.interno.dominio.StatoAzione;
 import it.unina.picus.agenti.interno.dominio.TipoAzione;
+import it.unina.picus.richieste.api.ConflittoRichiestaException;
+import it.unina.picus.richieste.api.RisorsaRichiesteNonTrovataException;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 
 /**
@@ -28,9 +30,10 @@ import it.unina.picus.utenze.api.IdentitaAutenticata;
  * conferma solo dall'account e dal ruolo per cui è stata preparata, prima della scadenza, una volta sola, se
  * l'assistente è ancora collegato e il Banco non ha spento gli assistenti del ruolo.
  *
- * <p>Il passaggio condizionato a in corso riserva la conferma. L'effetto del modulo e il suo esito positivo
+ * <p>La riserva della conferma, l'effetto del modulo e il suo esito
  * condividono una transazione. Se la scrittura dell'esito fallisce, anche l'effetto viene annullato prima di
- * registrare il fallimento. L'assistente riceve solo frasi prestabilite.</p>
+ * registrare il fallimento. Una risposta tardiva conserva avviso e rifiuto insieme. L'assistente
+ * riceve solo frasi prestabilite.</p>
  */
 @Service
 public class ConfermaAzioni {
@@ -41,7 +44,6 @@ public class ConfermaAzioni {
     private static final String ASSENTE = "PICUS non l'ha eseguita: quello a cui si riferiva non c'è più.";
     private static final String CAMBIATA = "PICUS non l'ha eseguita: la situazione è cambiata dopo la preparazione e "
             + "l'azione non è più possibile.";
-    private static final String NON_ACCETTATA = "PICUS non l'ha eseguita: non accetta i valori dell'azione.";
     private static final String ERRORE = "PICUS non è riuscito a eseguire l'azione.";
     private static final String SCOLLEGATO = "L'assistente che l'ha preparata è stato scollegato: l'azione non si può "
             + "più confermare.";
@@ -115,10 +117,6 @@ public class ConfermaAzioni {
                 campi.put(campo.nome(), valore);
             }
         }
-        if (!archivio.avvia(id, attore.accountId(), attore.ruolo(), adesso)) {
-            return EsitoConferma.nonConfermabile("L'azione non è più in attesa: è già stata confermata, annullata o "
-                    + "è scaduta.");
-        }
         return esegui(attore, azione, campi);
     }
 
@@ -157,33 +155,54 @@ public class ConfermaAzioni {
 
     private EsitoConferma esegui(IdentitaAutenticata attore, AzionePreparata azione, Map<String, String> campi) {
         try {
-            return transazioni.execute(stato -> {
-                String esito = esecutori.get(azione.tipo()).esegui(attore, azione, campi);
-                archivio.concludi(azione.id(), StatoAzione.ESEGUITA, esito, clock.instant());
-                return new EsitoConferma(EsitoConferma.Tipo.ESEGUITA, 200, esito, null);
-            });
+            return transazioni.execute(stato -> applica(attore, azione, campi));
         } catch (CampiAzioneNonValidiException e) {
-            archivio.riapri(azione.id());
             return EsitoConferma.daCorreggere(e.campo(), e.getMessage());
         } catch (AzioneRespintaException e) {
             return nonRiuscita(azione, e.stato(), e.getMessage());
         } catch (SecurityException e) {
             return nonRiuscita(azione, 403, NEGATA);
-        } catch (NoSuchElementException e) {
+        } catch (RisorsaRichiesteNonTrovataException e) {
             return nonRiuscita(azione, 404, ASSENTE);
-        } catch (IllegalStateException e) {
+        } catch (ConflittoRichiestaException e) {
             return nonRiuscita(azione, 409, CAMBIATA);
-        } catch (IllegalArgumentException e) {
-            return nonRiuscita(azione, 400, NON_ACCETTATA);
         } catch (RuntimeException e) {
-            LOG.error("Azione {} {} non eseguita per l'account {}", azione.tipo(), azione.id(), attore.accountId(), e);
+            diagnostica(azione, e);
             return nonRiuscita(azione, 500, ERRORE);
         }
     }
 
+    /** L’UPDATE condizionato mantiene la riserva solo fino al commit o al rollback dell’intera conferma. */
+    private EsitoConferma applica(IdentitaAutenticata attore, AzionePreparata azione, Map<String, String> campi) {
+        if (!archivio.avvia(azione.id(), attore.accountId(), attore.ruolo(), clock.instant())) {
+            return EsitoConferma.nonConfermabile("L’azione non è più in attesa.");
+        }
+        var esito = esecutori.get(azione.tipo()).esegui(attore, azione, campi);
+        var stato = esito.riuscita() ? StatoAzione.ESEGUITA : StatoAzione.NON_RIUSCITA;
+        archivio.concludi(azione.id(), stato, esito.frase(), clock.instant());
+        var tipo = esito.riuscita() ? EsitoConferma.Tipo.ESEGUITA : EsitoConferma.Tipo.NON_RIUSCITA;
+        return new EsitoConferma(tipo, esito.stato(), esito.frase(), null);
+    }
+
     private EsitoConferma nonRiuscita(AzionePreparata azione, int stato, String frase) {
-        archivio.concludi(azione.id(), StatoAzione.NON_RIUSCITA, frase, clock.instant());
-        return new EsitoConferma(EsitoConferma.Tipo.NON_RIUSCITA, stato, frase, null);
+        try {
+            boolean registrata = Boolean.TRUE.equals(transazioni.execute(
+                    tx -> archivio.respingi(azione.id(), frase, clock.instant())));
+            if (!registrata) {
+                return EsitoConferma.nonConfermabile("L’azione non è più in attesa.");
+            }
+            return new EsitoConferma(EsitoConferma.Tipo.NON_RIUSCITA, stato, frase, null);
+        } catch (RuntimeException e) {
+            diagnostica(azione, e);
+            return new EsitoConferma(EsitoConferma.Tipo.NON_RIUSCITA, 500, ERRORE, null);
+        }
+    }
+
+    /** Il messaggio o la causa potrebbero contenere valori del modulo. */
+    private static void diagnostica(AzionePreparata azione, RuntimeException e) {
+        var traccia = e.getStackTrace();
+        LOG.warn("Azione {} {} per account {}, eccezione {} in {}", azione.tipo(), azione.id(), azione.accountId(),
+                e.getClass().getName(), traccia.length == 0 ? "origine sconosciuta" : traccia[0]);
     }
 
     private Optional<AzionePreparata> propria(IdentitaAutenticata attore, UUID id) {
@@ -219,8 +238,7 @@ public class ConfermaAzioni {
             return null;
         } catch (RuntimeException e) {
             if (stato == StatoAzione.IN_ATTESA) {
-                LOG.warn("Azione {} {} non descritta per l'account {}", azione.tipo(), azione.id(),
-                        attore.accountId(), e);
+                diagnostica(azione, e);
             }
             return null;
         }

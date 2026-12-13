@@ -110,9 +110,12 @@ class ArchivioAzioniJdbc implements ArchivioAzioni {
     }
 
     @Override
-    public void riapri(UUID id) {
-        jdbc.sql("update agenti_azioni set stato = 'IN_ATTESA' where id = :id and stato = 'IN_CORSO'")
-                .param("id", id).update();
+    public boolean respingi(UUID id, String esito, Instant istante) {
+        return jdbc.sql("""
+                update agenti_azioni set stato = 'NON_RIUSCITA', esito = :esito, esito_il = :istante
+                where id = :id and stato = 'IN_ATTESA'
+                """)
+                .param("id", id).param("esito", esito).param("istante", tempo(istante)).update() == 1;
     }
 
     @Override
