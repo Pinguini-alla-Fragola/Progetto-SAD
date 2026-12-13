@@ -19,7 +19,7 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { NodoFinto } from './supporto/dom-finto.mjs';
+import { NodoFinto, OsservatoreFinto } from './supporto/dom-finto.mjs';
 import { attendiGiri, rispostaInSospeso, sostituisciGlobali } from './supporto/ambiente.mjs';
 import { dimenticaElenchi } from '../../main/resources/static/js/catalogo-condiviso.js';
 import { dimenticaTokenCsrf } from '../../main/resources/static/js/area-client.js';
@@ -351,6 +351,30 @@ test('#655 · gli errori restano sulla misura incompleta e la pausa sopravvive a
     });
     assert.match(ui.riga(1).textContent, /Lunedì 09:00–11:00, 14:00–16:00/);
     assert.match(ui.riga(2).textContent, /Mercoledì 09:15–11:30/);
+});
+
+test('#655 · una rilettura automatica non stacca i campi orari durante la digitazione', async t => {
+    const server = serverFinto();
+    const ui = await preparaVistaOpt(t, server);
+    await ui.spunta('1', '2');
+    const dalle = ui.orari.children[1].querySelector('input');
+    dalle.focus();
+    dalle.value = '10:15';
+    // Il DOM finto conserva il focus anche se si stacca e reinserisce lo stesso nodo.
+    const modifiche = t.mock.fn();
+    new OsservatoreFinto(modifiche).observe(ui.orari, { childList: true });
+
+    await ui.iscrizioni[0].aggiorna({ automatica: true });
+    assert.equal(modifiche.mock.callCount(), 0);
+    assert.equal(ui.doc.activeElement, dalle);
+    assert.equal(dalle.value, '10:15');
+
+    server.misure[0].attiva = false;
+    await ui.iscrizioni[0].aggiorna({ automatica: true });
+    assert.equal(ui.orari.children.length, 1);
+    assert.equal(ui.orari.querySelector('input'), dalle);
+    assert.equal(ui.doc.activeElement, dalle);
+    assert.equal(ui.conteggio.textContent, '1 misura selezionata');
 });
 
 test('lato OPT: una novità del catalogo rilegge offerta e misure senza messaggi né modulo spento', async t => {

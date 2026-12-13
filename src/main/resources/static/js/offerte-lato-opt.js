@@ -51,17 +51,33 @@ class OffertaOpt {
         this.dom.form.setAttribute('aria-busy', String(bloccato));
     }
 
-    /** Il pulsante dice quante misure salva; senza misure scelte resta spento. */
-    aggiornaScelte() {
-        const scelte = this.misureScelte();
-        const gruppi = new Map([...this.orari.children].map(gruppo => [gruppo.dataset.misuraId, gruppo]));
-        this.orari.replaceChildren(...scelte.map(id => {
-            if (gruppi.has(id)) return gruppi.get(id);
+    /**
+     * Mantiene nel DOM i campi ancora in uso: staccarli anche solo per reinserirli interrompe la digitazione.
+     * @param {string[]} scelte identificativi delle misure selezionate, in ordine di catalogo
+     */
+    aggiornaGruppiOrari(scelte) {
+        const rimasti = new Map([...this.orari.children].map(gruppo => [gruppo.dataset.misuraId, gruppo]));
+        const ordinati = scelte.map(id => {
+            const esistente = rimasti.get(id);
+            if (esistente) {
+                rimasti.delete(id);
+                return esistente;
+            }
             const titolo = risolviEtichettaMisura(id, this.mappaMisure).titolo;
             const gruppo = moduloOrari(titolo);
             gruppo.dataset.misuraId = id;
             return gruppo;
-        }));
+        });
+        for (const escluso of rimasti.values()) escluso.remove();
+        if (ordinati.some((gruppo, i) => gruppo !== this.orari.children[i])) {
+            this.orari.replaceChildren(...ordinati);
+        }
+    }
+
+    /** Il pulsante dice quante misure salva; senza misure scelte resta spento. */
+    aggiornaScelte() {
+        const scelte = this.misureScelte();
+        this.aggiornaGruppiOrari(scelte);
         const quante = scelte.length;
         if (this.conteggioScelte) {
             this.conteggioScelte.textContent = quante === 0 ? 'Nessuna misura selezionata'
