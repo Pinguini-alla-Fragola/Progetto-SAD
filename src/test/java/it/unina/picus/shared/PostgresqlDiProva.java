@@ -56,6 +56,16 @@ public class PostgresqlDiProva {
     }
 
     /**
+     * Le prove non leggono mai il documento di un client degli assistenti dalla rete: rispondono solo quelli che
+     * pubblicano in {@link DocumentiClientDiProva}.
+     */
+    @Bean
+    @Primary
+    DocumentiClientDiProva documentiClientDiProva() {
+        return new DocumentiClientDiProva();
+    }
+
+    /**
      * Nessuna prova spedisce email: i link arrivano a {@link PostaDiProva}, che li registra per i test. Un solo bean
      * per tutti i contesti, al posto dei mock di Mockito che ne creerebbero uno per ogni combinazione.
      *

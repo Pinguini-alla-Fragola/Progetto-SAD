@@ -100,7 +100,11 @@ public final class SessioneDiProva {
         sessione.invalidate();
     }
 
-    private ResultActions esegui(MockHttpServletRequestBuilder richiesta) throws Exception {
+    /**
+     * Richiesta qualsiasi con la sessione dell'utente e senza token CSRF, come quelle del browser verso il server di
+     * autorizzazione degli assistenti.
+     */
+    public ResultActions esegui(MockHttpServletRequestBuilder richiesta) throws Exception {
         // l'identità deve arrivare soltanto dalla sessione, mai da un contesto di sicurezza di test
         TestSecurityContextHolder.clearContext();
         return mvc.perform(richiesta.session(sessione));
