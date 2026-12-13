@@ -6,7 +6,6 @@ import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 
 import org.springframework.stereotype.Component;
@@ -69,11 +68,10 @@ class StrumentoDettaglioRichiesta extends StrumentoDiLettura {
         account.add(dettaglio.titolareId());
         account.add(dettaglio.erogatoreAssegnatoId());
         elencoContatti.forEach(contatto -> account.add(contatto.erogatoreId()));
-        Map<UUID, String> nomi = riferimenti.account(account);
-        Map<UUID, RuoloUtente> ruoli = riferimenti.ruoli(account);
+        var nomi = riferimenti.accountConRuolo(account);
         Instant adesso = clock.instant();
         List<VoceContatto> voci = elencoContatti.stream().map(contatto -> new VoceContatto(
-                nomi.get(contatto.erogatoreId()), nome(ruoli.get(contatto.erogatoreId())), contatto.ambito().name(),
+                nomi.get(contatto.erogatoreId()).nome(), nomi.get(contatto.erogatoreId()).ruolo(), contatto.ambito().name(),
                 contatto.esito().name(), Riferimenti.roma(contatto.inviatoIl()),
                 contatto.esito() == EsitoContatto.IN_ATTESA ? Riferimenti.giorni(contatto.inviatoIl(), adesso) : null))
                 .toList();
@@ -84,16 +82,12 @@ class StrumentoDettaglioRichiesta extends StrumentoDiLettura {
                 ProiezioniRichieste.destinatario(dettaglio), dettaglio.personeNucleo(),
                 dettaglio.richiesta().stato().name(), dettaglio.richiesta().etichettaStato(),
                 Riferimenti.roma(dettaglio.richiesta().inviataIl()), Riferimenti.roma(dettaglio.esitoIl()),
-                nomi.get(dettaglio.titolareId()),
-                dettaglio.erogatoreAssegnatoId() == null ? null : nomi.get(dettaglio.erogatoreAssegnatoId()),
+                dettaglio.titolareId() == null ? null : nomi.get(dettaglio.titolareId()).nome(),
+                dettaglio.erogatoreAssegnatoId() == null ? null : nomi.get(dettaglio.erogatoreAssegnatoId()).nome(),
                 ProiezioniRichieste.descrizionePresente(dettaglio),
                 ProiezioniRichieste.appuntamento(dettaglio.accordo()),
-                StrumentoProposteAppuntamento.proposteVisibili(proposte, chiamata.identita(), id), voci, azioni,
+                ProiezioniRichieste.proposteVisibili(proposte, chiamata.identita(), id), voci, azioni,
                 riferimenti.pagina("/richieste/" + id));
-    }
-
-    private static String nome(RuoloUtente ruolo) {
-        return ruolo == null ? null : ruolo.name();
     }
 
     /**
@@ -117,7 +111,7 @@ class StrumentoDettaglioRichiesta extends StrumentoDiLettura {
      */
     record Dettaglio(UUID id, String misura, String comune, String destinatario, Integer personeNucleo, String stato,
             String etichettaStato, OffsetDateTime inviataIl, OffsetDateTime esitoIl, String opt, String erogatore,
-            Boolean descrizionePresente, Appuntamento appuntamento, StrumentoProposteAppuntamento.Trattativa proposte,
+            Boolean descrizionePresente, Appuntamento appuntamento, ProiezioniRichieste.Trattativa proposte,
             List<VoceContatto> contatti, List<String> azioni, String pagina) {
     }
 

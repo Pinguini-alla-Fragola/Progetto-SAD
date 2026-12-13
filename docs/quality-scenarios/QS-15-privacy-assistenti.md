@@ -18,6 +18,7 @@
 
 | Dato con il canarino | Dove sta in PICUS | Esito atteso nelle risposte |
 | --- | --- | --- |
+| Titolo e testo delle comunicazioni. | Comunicazione inviata dal Banco, con canarini nei due campi. | Assenti in elenco, dettaglio, invii e riepilogo. La pagina di PICUS resta raggiungibile. |
 | Nome, cognome, email, telefono e codice fiscale dell’operatore. | Account e profilo dell’operatore, anagrafica della scheda. | Assenti: l’operatore è «Operatore» seguito da sei cifre esadecimali. |
 | Email dell’account, referente e sede della OPT. | Account e profilo della OPT. | Assenti: della OPT esce solo il nome dell’organizzazione. |
 | Descrizione della richiesta. | Richiesta. | Assente: `descrizionePresente` dice solo se c’è. |

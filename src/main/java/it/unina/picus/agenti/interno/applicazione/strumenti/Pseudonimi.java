@@ -39,10 +39,13 @@ class Pseudonimi {
         if (configurata == null || configurata.isBlank()) {
             byteChiave = new byte[32];
             CASUALE.nextBytes(byteChiave);
-            LOG.info("Chiave degli pseudonimi degli assistenti non impostata: ne uso una nuova, gli pseudonimi degli "
+            LOG.warn("Chiave degli pseudonimi degli assistenti non impostata: ne uso una nuova, gli pseudonimi degli "
                     + "operatori cambiano a ogni avvio (picus.agenti.chiave-pseudonimi).");
         } else {
             byteChiave = configurata.strip().getBytes(StandardCharsets.UTF_8);
+            if (byteChiave.length < 32) {
+                throw new IllegalArgumentException("La chiave degli pseudonimi richiede almeno 32 byte");
+            }
         }
         this.chiave = new SecretKeySpec(byteChiave, ALGORITMO);
     }

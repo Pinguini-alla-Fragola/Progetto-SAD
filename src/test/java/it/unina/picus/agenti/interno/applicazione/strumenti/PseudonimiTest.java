@@ -23,7 +23,7 @@ class PseudonimiTest {
 
         assertThat(primo).matches("Operatore [0-9A-F]{6}").isEqualTo(new Pseudonimi(" " + CHIAVE + " ")
                 .operatore(account));
-        assertThat(new Pseudonimi("un'altra chiave del server").operatore(account)).isNotEqualTo(primo);
+        assertThat(new Pseudonimi("un'altra chiave del server di almeno 32 byte").operatore(account)).isNotEqualTo(primo);
     }
 
     @Test
@@ -45,5 +45,13 @@ class PseudonimiTest {
         }
 
         assertThat(visti).hasSizeGreaterThan(990);
+    }
+
+    @Test
+    void sogliaInByteUtf8() {
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> new Pseudonimi("x".repeat(31)))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThat(new Pseudonimi("x".repeat(32)).codice(UUID.randomUUID())).hasSize(Pseudonimi.CIFRE);
+        assertThat(new Pseudonimi("è".repeat(16)).codice(UUID.randomUUID())).hasSize(Pseudonimi.CIFRE);
     }
 }

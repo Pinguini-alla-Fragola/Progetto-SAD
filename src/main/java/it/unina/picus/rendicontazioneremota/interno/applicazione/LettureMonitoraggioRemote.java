@@ -1,7 +1,6 @@
 package it.unina.picus.rendicontazioneremota.interno.applicazione;
 
 import java.io.IOException;
-import java.io.UncheckedIOException;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -16,6 +15,7 @@ import org.springframework.stereotype.Service;
 import it.unina.picus.monitoraggio.api.LettureMonitoraggioApi;
 import it.unina.picus.shared.AccessoNegatoException;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
+import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -79,20 +79,28 @@ class LettureMonitoraggioRemote implements LettureMonitoraggioApi {
     private JsonNode leggi(IdentitaAutenticata attore, String percorso, String query) {
         RichiestaInoltrata richiesta = new RichiestaInoltrata("GET", percorso, query, ACCETTA_JSON, null, -1);
         try (RispostaInoltrata risposta = inoltro.inoltra(attore, richiesta)) {
-            JsonNode corpo = risposta.corpo() == null ? null : json.readTree(risposta.corpo());
-            if (risposta.stato() == 200 && corpo != null) {
-                return corpo;
-            }
-            String messaggio = corpo == null ? "" : corpo.path("messaggio").asString("");
-            throw switch (risposta.stato()) {
-                case 400, 409 -> new IllegalArgumentException(messaggio);
-                case 401, 403 -> new AccessoNegatoException(messaggio);
-                case 404 -> new NoSuchElementException(messaggio);
-                default -> new RendicontazioneNonDisponibileException("Risposta " + risposta.stato(), null);
+            return switch (risposta.stato()) {
+                case 200 -> oggetto(risposta);
+                case 400, 409 -> throw new IllegalArgumentException(messaggio(risposta));
+                case 401, 403 -> throw new AccessoNegatoException("Accesso al monitoraggio negato");
+                case 404 -> throw new NoSuchElementException(messaggio(risposta));
+                default -> throw new RendicontazioneNonDisponibileException("Risposta " + risposta.stato(), null);
             };
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
+        } catch (IOException | JacksonException e) {
+            throw new RendicontazioneNonDisponibileException("Risposta non leggibile", e);
         }
+    }
+
+    private String messaggio(RispostaInoltrata risposta) {
+        return oggetto(risposta).path("messaggio").asString("");
+    }
+
+    private JsonNode oggetto(RispostaInoltrata risposta) {
+        JsonNode corpo = risposta.corpo() == null ? null : json.readTree(risposta.corpo());
+        if (corpo == null || !corpo.isObject()) {
+            throw new RendicontazioneNonDisponibileException("Risposta senza oggetto JSON", null);
+        }
+        return corpo;
     }
 
     private static Avanzamento avanzamento(JsonNode somme) {

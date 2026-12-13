@@ -18,7 +18,6 @@ import it.unina.picus.catalogo.api.ConsultazioneCatalogoApi;
 import it.unina.picus.shared.OraDiRoma;
 import it.unina.picus.utenze.api.NomiAccountApi;
 import it.unina.picus.utenze.api.NomiAccountApi.NomeERuolo;
-import it.unina.picus.utenze.api.RuoloUtente;
 
 /**
  * Nomi e indirizzi che gli strumenti aggiungono ai dati delle API: il nome del comune, il nome dell'organizzazione per
@@ -74,24 +73,24 @@ class Riferimenti {
      * @return nome da mostrare, per account
      */
     Map<UUID, String> account(Collection<UUID> accountIds) {
-        Map<UUID, NomeERuolo> letti = nomi.nomiERuoli(new HashSet<>(accountIds.stream().filter(Objects::nonNull)
-                .toList()));
-        Map<UUID, String> mostrati = new HashMap<>();
-        for (UUID id : accountIds) {
-            if (id != null) {
-                mostrati.put(id, mostrato(id, letti.get(id)));
-            }
+        Map<UUID, String> nomiMostrati = new HashMap<>();
+        accountConRuolo(accountIds).forEach((id, valore) -> nomiMostrati.put(id, valore.nome()));
+        return nomiMostrati;
+    }
+
+    /** Un solo accesso alla rubrica per nomi mostrabili e ruoli, compresi gli account non più disponibili. */
+    Map<UUID, Mostrato> accountConRuolo(Collection<UUID> accountIds) {
+        var ids = new HashSet<>(accountIds.stream().filter(Objects::nonNull).toList());
+        Map<UUID, NomeERuolo> letti = nomi.nomiERuoli(ids);
+        Map<UUID, Mostrato> mostrati = new HashMap<>();
+        for (UUID id : ids) {
+            var letto = letti.get(id);
+            mostrati.put(id, new Mostrato(mostrato(id, letto), letto == null ? null : letto.ruolo().name()));
         }
         return mostrati;
     }
 
-    /**
-     * @param accountIds account
-     * @return ruolo di ciascun account trovato
-     */
-    Map<UUID, RuoloUtente> ruoli(Collection<UUID> accountIds) {
-        return nomi.ruoli(new HashSet<>(accountIds.stream().filter(Objects::nonNull).toList()));
-    }
+    record Mostrato(String nome, String ruolo) {}
 
     /**
      * @param percorso percorso della pagina, con la barra iniziale

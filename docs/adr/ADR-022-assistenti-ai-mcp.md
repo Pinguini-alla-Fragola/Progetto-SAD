@@ -75,7 +75,10 @@ ArchUnit lo controlla.
   voce con strumento ed esito, mai argomenti o risultati.
 - **Privacy.** Gli strumenti restituiscono proiezioni ridotte: niente dati
   degli assistiti e niente dati personali degli utenti, con pseudonimi per gli
-  operatori (QS-15).
+  operatori (QS-15). Titolo e testo delle comunicazioni sono campi liberi.
+  Restano in PICUS anche nel dettaglio, negli invii e nel riepilogo del Banco.
+  In esercizio la chiave degli pseudonimi deve essere stabile e di almeno
+  32 byte UTF-8. Il controllo di esercizio ne verifica la presenza.
 - **Strumenti di lettura.** Nome, descrizione e argomenti sono scritti nel
   codice; ogni strumento chiama le API degli altri moduli con l’identità
   dell’account, quindi vede quello che l’account vede nel sito. I rifiuti dei

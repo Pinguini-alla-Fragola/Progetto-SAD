@@ -35,14 +35,12 @@ class StrumentoArchivioEsiti extends StrumentoDiLettura {
                 "Elenca le richieste concluse (Confermata, Rifiutata, Annullata) con i conteggi di ogni esito per le "
                         + "stesse parole e lo stesso periodo. Per ogni richiesta: misura, comune, OPT richiedente, "
                         + "esito e data dell'esito. I motivi di rifiuto e annullamento non sono mai inclusi.",
-                conPagina(SchemaArgomenti.oggetto()
+                conPagina(conOrdine(SchemaArgomenti.oggetto()
                         .scelta("esito", "Solo le richieste con questo esito.", ProiezioniRichieste.nomiStati(ESITI),
                                 false)
                         .data("dal", "Primo giorno dell'esito, AAAA-MM-GG.", false)
                         .data("al", "Ultimo giorno dell'esito, AAAA-MM-GG.", false)
-                        .testo("cerca", "Parole da cercare nel nome della misura, dell'OPT o del comune.", false)
-                        .scelta("ordine", "piu_recenti (predefinito) o piu_vecchie.", List.of("piu_recenti",
-                                "piu_vecchie"), false)),
+                        .testo("cerca", "Parole da cercare nel nome della misura, dell'OPT o del comune.", false), true)),
                 EnumSet.of(RuoloUtente.BANCO));
         this.archivio = archivio;
         this.riferimenti = riferimenti;
@@ -54,8 +52,7 @@ class StrumentoArchivioEsiti extends StrumentoDiLettura {
                 .map(ProiezioniRichieste.STATI::get).orElse(null);
         LocalDate dal = argomenti.data("dal").orElse(null);
         LocalDate al = argomenti.data("al").orElse(null);
-        boolean recenti = argomenti.scelta("ordine", StrumentoCodaRichieste.ORDINI).map("piu_recenti"::equals)
-                .orElse(true);
+        boolean recenti = piuRecenti(argomenti, true);
         var elenco = archivio.archivio(chiamata.identita(), new RicercaArchivio(argomenti.testo("cerca").orElse(""),
                 esito, dal, al, recenti, pagina(argomenti)));
         List<VoceArchivio> voci = elenco.pagina().elementi();

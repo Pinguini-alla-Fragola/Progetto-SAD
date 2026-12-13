@@ -25,7 +25,7 @@ import it.unina.picus.shared.Paginazione;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.RuoloUtente;
 
-@DisplayName("Assistenti AI: comunicazioni ricevute, in elenco e per intero")
+@DisplayName("Assistenti AI: comunicazioni ricevute, in elenco e nel dettaglio")
 class StrumentoComunicazioniRicevuteTest {
 
     private static final IdentitaAutenticata OPERATORE = new IdentitaAutenticata(UUID.randomUUID(),
@@ -35,13 +35,13 @@ class StrumentoComunicazioniRicevuteTest {
 
     private final LettureComunicazioniApi letture = mock(LettureComunicazioniApi.class);
     private final StrumentoComunicazioniRicevute strumento = new StrumentoComunicazioniRicevute(letture,
-            new Riferimenti(null, null, new Pseudonimi("chiave"), "https://picus.example/"));
+            new Riferimenti(null, null, new Pseudonimi("x".repeat(32)), "https://picus.example/"));
 
     @Test
-    @DisplayName("In elenco il testo lungo si taglia senza spezzare un'emoji; per intero arriva fino al limite")
-    void testoTagliato() {
-        String lungo = "a".repeat(StrumentoComunicazioniRicevute.TESTO_IN_ELENCO - 1) + "😀" + "b".repeat(50);
-        SintesiComunicazione comunicazione = new SintesiComunicazione(UUID.randomUUID(), "Avviso", lungo, false,
+    @DisplayName("Titolo e testo liberi restano in PICUS anche nella lettura di un solo messaggio")
+    void soloMetadati() {
+        SintesiComunicazione comunicazione = new SintesiComunicazione(UUID.randomUUID(), "TitoloCanarino",
+                "TestoCanarino", false,
                 Instant.parse("2026-12-01T09:00:00Z"), 1, 2, null, null);
         when(letture.ricevute(eq(OPERATORE), eq(false), any())).thenReturn(Pagina.di(List.of(comunicazione),
                 new Paginazione(0, 20), 1));
@@ -52,11 +52,9 @@ class StrumentoComunicazioniRicevuteTest {
         var intera = (StrumentoComunicazioniRicevute.VoceRicevuta) strumento.esegui(CHIAMATA,
                 new ArgomentiStrumento(Map.of("comunicazione", comunicazione.id().toString())));
 
-        assertThat(voce.testoTroncato()).isTrue();
-        assertThat(voce.testo()).isEqualTo("a".repeat(StrumentoComunicazioniRicevute.TESTO_IN_ELENCO - 1) + "…");
+        assertThat(intera).isEqualTo(voce);
+        assertThat(voce.toString()).doesNotContain("TitoloCanarino", "TestoCanarino");
         assertThat(voce.pagina()).isEqualTo("https://picus.example/comunicazioni/" + comunicazione.id());
         assertThat(voce.confermata()).isFalse();
-        assertThat(intera.testoTroncato()).isFalse();
-        assertThat(intera.testo()).isEqualTo(lungo);
     }
 }

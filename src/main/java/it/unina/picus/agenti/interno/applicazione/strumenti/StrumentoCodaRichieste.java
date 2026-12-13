@@ -28,7 +28,6 @@ class StrumentoCodaRichieste extends StrumentoDiLettura {
 
     private static final Set<StatoRichiesta> APERTE = EnumSet.of(StatoRichiesta.CREATA,
             StatoRichiesta.PRESA_IN_CARICO, StatoRichiesta.IN_PROGRAMMAZIONE);
-    static final Set<String> ORDINI = Set.of("piu_vecchie", "piu_recenti");
 
     private final ConsultazioneRichiesteApi richieste;
     private final Riferimenti riferimenti;
@@ -41,12 +40,10 @@ class StrumentoCodaRichieste extends StrumentoDiLettura {
                         + "la coda. Per ogni richiesta: misura, comune, persona o nucleo, stato, giorni in coda, OPT "
                         + "richiedente, se c'è una descrizione e le azioni possibili ora. La descrizione non è mai "
                         + "inclusa: si legge solo in PICUS.",
-                conPagina(SchemaArgomenti.oggetto()
+                conPagina(conOrdine(SchemaArgomenti.oggetto()
                         .scelta("stato", "Solo le richieste in questo stato.", ProiezioniRichieste.nomiStati(APERTE),
                                 false)
-                        .testo("cerca", "Parole da cercare nel nome della misura, dell'OPT o del comune.", false)
-                        .scelta("ordine", "piu_vecchie (predefinito) o piu_recenti.", List.of("piu_vecchie",
-                                "piu_recenti"), false)),
+                        .testo("cerca", "Parole da cercare nel nome della misura, dell'OPT o del comune.", false), false)),
                 EnumSet.of(RuoloUtente.BANCO));
         this.richieste = richieste;
         this.riferimenti = riferimenti;
@@ -57,7 +54,7 @@ class StrumentoCodaRichieste extends StrumentoDiLettura {
     public Object esegui(ChiamataAssistente chiamata, ArgomentiStrumento argomenti) {
         StatoRichiesta stato = argomenti.scelta("stato", Set.copyOf(ProiezioniRichieste.nomiStati(APERTE)))
                 .map(ProiezioniRichieste.STATI::get).orElse(null);
-        boolean recenti = argomenti.scelta("ordine", ORDINI).map("piu_recenti"::equals).orElse(false);
+        boolean recenti = piuRecenti(argomenti, false);
         var coda = richieste.codaBancoConRiferimenti(chiamata.identita(),
                 new RicercaRichieste(argomenti.testo("cerca").orElse(""), stato, recenti, pagina(argomenti)));
         List<VoceCodaBanco> voci = coda.voci().elementi();

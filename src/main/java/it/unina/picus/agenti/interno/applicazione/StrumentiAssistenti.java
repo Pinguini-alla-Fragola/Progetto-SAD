@@ -114,20 +114,29 @@ public class StrumentiAssistenti {
             annota(chiamata, strumento.nome(), e.stato());
             return EsitoStrumento.fallito(e.getMessage());
         } catch (SecurityException e) {
+            diagnostica(strumento, chiamata, e);
             annota(chiamata, strumento.nome(), 403);
             return EsitoStrumento.fallito(NON_CONSULTABILE);
         } catch (NoSuchElementException e) {
+            diagnostica(strumento, chiamata, e);
             annota(chiamata, strumento.nome(), 404);
             return EsitoStrumento.fallito(NON_TROVATO);
         } catch (IllegalArgumentException e) {
+            diagnostica(strumento, chiamata, e);
             annota(chiamata, strumento.nome(), 400);
             return EsitoStrumento.fallito(RIFIUTATO);
         } catch (RuntimeException e) {
-            LOG.error("Strumento {} non riuscito per l'account {}", strumento.nome(), chiamata.identita().accountId(),
-                    e);
+            diagnostica(strumento, chiamata, e);
             annota(chiamata, strumento.nome(), 500);
             return EsitoStrumento.fallito("PICUS non è riuscito a rispondere. Riprova tra poco.");
         }
+    }
+
+    /** Conserva il punto di origine senza registrare messaggi, parametri o contenuti delle risposte. */
+    private static void diagnostica(StrumentoAssistente strumento, ChiamataAssistente chiamata, RuntimeException errore) {
+        StackTraceElement[] traccia = errore.getStackTrace();
+        LOG.info("Strumento {} per account {}, eccezione {} in {}", strumento.nome(), chiamata.identita().accountId(),
+                errore.getClass().getName(), traccia.length == 0 ? "origine sconosciuta" : traccia[0]);
     }
 
     @SuppressWarnings("unchecked")
