@@ -1295,6 +1295,23 @@ textarea.testo-messaggio { max-height: 24rem; }
 @media (max-width: 480px) {
     .campo-con-azione { grid-template-columns: minmax(0, 1fr); }
 }
+/* Figure professionali delle schede trimestrali: titolo con «Nuova» a destra, una riga per figura con nome, «Rinomina» e
+   levetta; una figura spenta ha il nome più chiaro. Sul telefono il pulsante dice solo «Nuova». */
+.figure-titolo { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: .375rem; }
+.impostazioni-intro .figure-titolo h2 { min-width: 0; margin: 0; }
+.figure-titolo .btn { flex: none; }
+.figure-elenco { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--color-line); }
+.figure-elenco[aria-busy="true"]:empty { min-height: 3.5rem; }
+.figura { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 3.5rem; padding-block: .5rem; border-bottom: 1px solid var(--color-line); }
+.area-panel .figura h3 { min-width: 0; margin: 0; font-size: 1rem; font-weight: 650; overflow-wrap: anywhere; }
+.area-panel .figura-spenta h3 { color: var(--color-slate-600); font-weight: 500; }
+.figura-azioni { display: flex; flex: none; align-items: center; gap: .5rem; }
+.figura-dialogo-azioni .elimina-figura { margin-right: auto; color: var(--color-danger); }
+.figura-dialogo-azioni .elimina-figura:hover { background: var(--color-danger-bg); }
+#impostazioni-figure > #riprova-figure { margin-top: 1rem; }
+@media (max-width: 660px) {
+    .figure-titolo .solo-largo { display: none; }
+}
 .dettagli-pubblicazione { margin-block: 1rem; }
 .dettagli-pubblicazione h3, .dettagli-pubblicazione h4 { margin-block: .75rem .25rem; }
 

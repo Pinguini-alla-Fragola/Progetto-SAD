@@ -342,7 +342,11 @@ chi produce il file.
 | Campo | Valori |
 | --- | --- |
 | `riepilogo` | `OPERATIVO`, `DEGRADATO`, `GUASTO_PARZIALE`, `INTERRUZIONE`, `MANUTENZIONE`, `RILEVAZIONE_SCADUTA` |
+| `ultimaRilevazione` | Istante dell'ultimo ciclo di rilevazione. La chiave è presente con valore `null` prima del primo ciclo completato. |
+| `validoFinoA` | Istante fino al quale vale la rilevazione. La chiave è presente con valore `null` prima del primo ciclo completato. |
+| `componenti[].id`, `componenti[].nome` | Identificativo stabile e nome mostrato nella pagina. Il componente `oscuratore` ha il nome pubblico «Oscuramento dati personali», che identifica la funzione anche se cambia il modello utilizzato. |
 | `componenti[].stato` | `OPERATIVO`, `DEGRADATO`, `NON_DISPONIBILE`, `IN_MANUTENZIONE`, `SCONOSCIUTO` |
+| `componenti[].rilevatoIl` | Istante della rilevazione del singolo componente. La chiave è presente con valore `null` prima della prima rilevazione. |
 | `componenti[].giorni` | mappa facoltativa da data italiana `YYYY-MM-DD` a stato confermato. Se il produttore omette la mappa, la pagina usa il singolo campione datato disponibile. |
 | `incidentiDisponibili` | `true` se l'archivio degli incidenti è leggibile: `incidenti` vuoto vuol dire allora «nessun incidente». `false` se non lo è: `incidenti` è vuoto perché **sconosciuto**, e la pagina deve dire «Dati sugli incidenti temporaneamente non disponibili» invece di «Nessun incidente in corso». Torna `true` appena l'archivio è di nuovo valido. Se il campo manca (file di versioni precedenti) vale `true`. |
 | `incidenti[].impatto` | `MINORE`, `RILEVANTE`, `CRITICO`; un incidente con `risoltoIl` passa nello storico |

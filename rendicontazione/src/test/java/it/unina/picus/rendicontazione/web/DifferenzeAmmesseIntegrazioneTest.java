@@ -62,8 +62,9 @@ class DifferenzeAmmesseIntegrazioneTest {
             "I dati anagrafici non sono disponibili in questo momento: riprova tra qualche minuto.";
     private static final String TROPPE_ESPORTAZIONI = "Troppe esportazioni in corso: riprova tra qualche secondo.";
     private static final String SCHEDA_OPERATORE = """
-            {"inquadramento":{"luogoNascita":"Napoli","dataNascita":"1985-08-01","tipologia":"ASSISTENTE_SOCIALE",
-            "contratto":"PART_TIME_INDETERMINATO","livello":"D1","costoOrario":18.4},"ore":126.5,
+            {"inquadramento":{"luogoNascita":"Napoli","dataNascita":"1985-08-01",
+            "contratto":"PART_TIME_INDETERMINATO","livello":"D1","costoOrario":18.4},
+            "figure":[{"figura":"6f1c1a52-6a8f-4c1e-9b0a-0f6d2a1e0001","ore":126.5}],
             "attivita":{"nuclei":{"incontrati":%d,"serviziPubblici":9,"serviziPrivati":3},
             "destinatari":{"donne":31,"uomini":27},"eta":{"minori":12,"da18a29":9,"da30a64":29,"da65":8},
             "diCui":{"disabilita":4,"paesiTerzi":6,"stranieriMinoranze":9,"senzaDimora":2}}}""";

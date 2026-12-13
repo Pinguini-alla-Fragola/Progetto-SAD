@@ -1,26 +1,25 @@
 package it.unina.picus.rendicontazione.dominio;
 
 import java.math.BigDecimal;
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
-import java.util.function.Function;
-import java.util.stream.Collectors;
+import java.util.UUID;
 
 /**
  * Somme delle schede in vigore in un trimestre: per una scheda rettificata conta solo l'ultima versione. Le somme sono
  * sempre complete, con zero dove non ci sono schede, così chi le mostra o le scrive non deve completarle.
  *
  * @param perTipo schede e somma di ogni voce, per ogni tipo di scheda
- * @param perTipologia ore e costo degli operatori per ogni figura professionale, nell'ordine delle figure
+ * @param perFigura ore e costo degli operatori per figura professionale, nell'ordine dell'elenco del Banco: le figure
+ *        attive, anche senza schede, e quelle disattivate che una scheda del trimestre dichiara
  */
-public record TotaliTrimestre(Map<TipoScheda, Somme> perTipo, List<OreTipologia> perTipologia) {
+public record TotaliTrimestre(Map<TipoScheda, Somme> perTipo, List<TotaleFigura> perFigura) {
 
     /**
      * @param perTipo schede e somme per tipo
-     * @param perTipologia ore e costo per figura professionale
+     * @param perFigura ore e costo per figura professionale, già in ordine
      */
     public TotaliTrimestre {
         Map<TipoScheda, Somme> tipi = new EnumMap<>(TipoScheda.class);
@@ -28,11 +27,7 @@ public record TotaliTrimestre(Map<TipoScheda, Somme> perTipo, List<OreTipologia>
             tipi.put(tipo, perTipo.getOrDefault(tipo, Somme.NESSUNA));
         }
         perTipo = Collections.unmodifiableMap(tipi);
-        Map<TipologiaOperatore, OreTipologia> lette = perTipologia.stream()
-                .collect(Collectors.toMap(OreTipologia::tipologia, Function.identity()));
-        perTipologia = Arrays.stream(TipologiaOperatore.values())
-                .map(tipologia -> lette.getOrDefault(tipologia, OreTipologia.nessuna(tipologia)))
-                .toList();
+        perFigura = List.copyOf(perFigura);
     }
 
     /**
@@ -70,42 +65,47 @@ public record TotaliTrimestre(Map<TipoScheda, Somme> perTipo, List<OreTipologia>
         }
     }
 
-    /** {@return schede, ore e costo di tutte le figure professionali insieme} */
-    public OreTipologia.Complessive complessive() {
-        long schede = 0;
+    /**
+     * Schede, ore e costo di tutte le figure professionali insieme. Una scheda che dichiara due figure conta in
+     * entrambe le righe ma una volta sola qui: ogni scheda di un operatore dichiara almeno una figura, quindi le schede
+     * sono quelle degli operatori.
+     *
+     * @return le somme di tutte le figure
+     */
+    public Complessive complessive() {
         BigDecimal ore = BigDecimal.ZERO;
         BigDecimal costo = BigDecimal.ZERO;
-        for (OreTipologia riga : perTipologia) {
-            schede += riga.schede();
+        for (TotaleFigura riga : perFigura) {
             ore = ore.add(riga.ore());
             costo = costo.add(riga.costo());
         }
-        return new OreTipologia.Complessive(schede, ore, costo);
+        return new Complessive(perTipo.get(TipoScheda.OPERATORE).schede(), ore, costo);
     }
 
     /**
-     * @param tipologia figura professionale
-     * @param schede schede di operatori con questa figura
-     * @param ore ore prestate nel trimestre
+     * @param figura identificativo della figura professionale
+     * @param nome nome della figura com'è oggi nell'elenco del Banco
+     * @param schede schede di operatori che dichiarano questa figura
+     * @param ore ore prestate nel trimestre in questa figura
      * @param costo somma di ore per costo orario lordo di ogni scheda, in euro arrotondati al centesimo
      */
-    public record OreTipologia(TipologiaOperatore tipologia, long schede, BigDecimal ore, BigDecimal costo) {
+    public record TotaleFigura(UUID figura, String nome, long schede, BigDecimal ore, BigDecimal costo) {
 
         /**
-         * @param tipologia figura professionale
-         * @return la figura senza schede, con ore e costo a zero
+         * @param figura figura professionale senza schede nel trimestre
+         * @return la figura con ore e costo a zero
          */
-        public static OreTipologia nessuna(TipologiaOperatore tipologia) {
-            return new OreTipologia(tipologia, 0, BigDecimal.ZERO, BigDecimal.ZERO);
+        public static TotaleFigura nessuna(FiguraProfessionale figura) {
+            return new TotaleFigura(figura.id(), figura.nome(), 0, BigDecimal.ZERO, BigDecimal.ZERO);
         }
-
-        /**
-         * Somma di tutte le figure professionali.
-         *
-         * @param schede schede degli operatori
-         * @param ore ore prestate nel trimestre
-         * @param costo costo lordo in euro
-         */
-        public record Complessive(long schede, BigDecimal ore, BigDecimal costo) {}
     }
+
+    /**
+     * Somma di tutte le figure professionali.
+     *
+     * @param schede schede degli operatori, ognuna contata una volta
+     * @param ore ore prestate nel trimestre
+     * @param costo costo lordo in euro
+     */
+    public record Complessive(long schede, BigDecimal ore, BigDecimal costo) {}
 }
