@@ -1,0 +1,453 @@
+package it.unina.picus.agenti.web;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.hasItem;
+import static org.hamcrest.Matchers.not;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.net.URI;
+import java.util.List;
+import java.util.UUID;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
+
+import com.jayway.jsonpath.JsonPath;
+
+import it.unina.picus.agenti.interno.dominio.DocumentoClient;
+import it.unina.picus.shared.AccessoDiProva;
+import it.unina.picus.shared.DatiSintetici;
+import it.unina.picus.shared.DocumentiClientDiProva;
+import it.unina.picus.shared.IntegrazionePostgresql;
+import it.unina.picus.shared.SessioneDiProva;
+
+/**
+ * Collegamento di un assistente AI dall'inizio alla fine, con il server di autorizzazione e l'endpoint MCP reali: il
+ * consenso nel browser dell'utente, lo scambio del codice con PKCE, gli strumenti sui due protocolli, il rinnovo che
+ * cambia il token a ogni uso e tutti i modi in cui un collegamento si ferma.
+ */
+@IntegrazionePostgresql
+@DisplayName("Assistenti AI: collegamento OAuth e chiamate a /mcp")
+class CollegamentoAssistentiPostgresTest {
+
+    private static final String DOMINIO = "assistente.example";
+    private static final String CLIENT_ID = "https://" + DOMINIO + "/picus/client.json";
+    private static final String RITORNO = "https://" + DOMINIO + "/callback";
+    private static final String NOME = "Assistente di prova";
+    private static final String LETTURA = "picus.lettura";
+    private static final String AZIONI = "picus.azioni";
+
+    @Autowired
+    private MockMvc mvc;
+
+    @Autowired
+    private JdbcTemplate jdbc;
+
+    @Autowired
+    private PasswordEncoder encoder;
+
+    @Autowired
+    private DocumentiClientDiProva documenti;
+
+    private DatiSintetici dati;
+    private AccessoDiProva accesso;
+    private SessioneDiProva banco;
+    private UUID opt;
+    private SessioneDiProva browserOpt;
+    private AssistenteDiProva assistente;
+
+    @BeforeEach
+    void prepara() throws Exception {
+        dati = new DatiSintetici(jdbc);
+        dati.svuota();
+        accesso = new AccessoDiProva(mvc, jdbc, encoder);
+        banco = accesso.accedi(dati.banco("Banco di prova"));
+        opt = dati.opt("OPT di prova", "napoli");
+        browserOpt = accesso.accedi(opt);
+        documenti.pubblica(new DocumentoClient(URI.create(CLIENT_ID), NOME, List.of(RITORNO)));
+        assistente = new AssistenteDiProva(mvc, CLIENT_ID, RITORNO);
+        cambiaRuolo("OPT", true);
+        banco.post("/api/assistenti/impostazioni/domini", "{\"dominio\": \"" + DOMINIO + "\"}")
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    @DisplayName("Consenso, codice con PKCE, strumenti sui due protocolli e voci nel registro")
+    void collegamentoCompleto() throws Exception {
+        AssistenteDiProva.Token token = assistente.collega(browserOpt, LETTURA, AZIONI);
+
+        assertThat(token.ambiti()).containsExactlyInAnyOrder(LETTURA, AZIONI);
+        assertThat(token.durata()).isBetween(1, 600);
+        assertThat(collegamentiAperti()).isEqualTo(1);
+        assertThat(jdbc.queryForObject("select refresh_impronta from agenti_collegamenti where account_id = ?",
+                String.class, opt)).as("del token di rinnovo resta solo l'impronta")
+                .hasSize(64).isNotEqualTo(token.rinnovo());
+
+        assistente.precedente(token.accesso(), "tools/list", "{}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.result.tools[*].name", hasItem("chi_sono")));
+        assistente.precedente(token.accesso(), "tools/call", "{\"name\":\"chi_sono\",\"arguments\":{}}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.result.isError").value(false))
+                .andExpect(jsonPath("$.result.structuredContent.ruolo").value("OPT"));
+        assistente.strumenti(token.accesso())
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.result.tools[*].name", hasItem("chi_sono")));
+        assistente.strumento(token.accesso(), "chi_sono", "{}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.result.structuredContent.ruolo").value("OPT"))
+                .andExpect(jsonPath("$.result.structuredContent.azioniPreparabili").value(true))
+                .andExpect(jsonPath("$.result.structuredContent.fusoOrario").value("Europe/Rome"));
+
+        assertThat(registro()).containsExactly(
+                List.of("ASSISTENTE_COLLEGATO", "RIUSCITA", "OPT", "-"),
+                List.of("ASSISTENTE_STRUMENTO", "RIUSCITA", "OPT", "chi_sono"),
+                List.of("ASSISTENTE_STRUMENTO", "RIUSCITA", "OPT", "chi_sono"));
+        browserOpt.get("/api/assistenti/collegamenti")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].nome").value(NOME))
+                .andExpect(jsonPath("$[0].dominio").value(DOMINIO))
+                .andExpect(jsonPath("$[0].ultimoUsoIl").isNotEmpty());
+    }
+
+    @Test
+    @DisplayName("Senza il permesso delle azioni l'assistente riceve la sola lettura")
+    void soloLettura() throws Exception {
+        AssistenteDiProva.Token token = assistente.collega(browserOpt, LETTURA);
+
+        assertThat(token.ambiti()).containsExactly(LETTURA);
+        assistente.strumento(token.accesso(), "chi_sono", "{}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.result.structuredContent.azioniPreparabili").value(false));
+    }
+
+    @Test
+    @DisplayName("Un client che non chiede ambiti ha la lettura")
+    void letturaPredefinita() throws Exception {
+        AssistenteDiProva.Richiesta richiesta = assistente.chiedi(browserOpt, "");
+
+        assertThat(AssistenteDiProva.parametri(richiesta.consenso())).containsEntry("scope", LETTURA);
+    }
+
+    @Test
+    @DisplayName("La pagina del consenso si apre solo per chi l'ha chiesto, con il ritorno all'assistente nella CSP")
+    void paginaDelConsenso() throws Exception {
+        AssistenteDiProva.Richiesta richiesta = assistente.chiedi(browserOpt, LETTURA + " " + AZIONI);
+
+        browserOpt.esegui(get(URI.create(richiesta.consenso())))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Content-Security-Policy",
+                        containsString("form-action 'self' https://" + DOMINIO + ";")))
+                .andExpect(content().string(containsString("Collegare " + NOME + "?")))
+                .andExpect(content().string(containsString("name=\"scope\" value=\"" + AZIONI + "\"")));
+
+        SessioneDiProva altraOpt = accesso.accedi(dati.opt("Altra OPT", "napoli"));
+        altraOpt.esegui(get(URI.create(richiesta.consenso())))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Content-Security-Policy", not(containsString(DOMINIO))))
+                .andExpect(content().string(containsString("Collegamento non valido")));
+        browserOpt.get(ConfigurazioneAssistenti.PAGINA_CONSENSO + "?client_id={c}&state=sconosciuto", CLIENT_ID)
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Collegamento non valido")));
+        mvc.perform(get(URI.create(richiesta.consenso()))).andExpect(status().is3xxRedirection());
+    }
+
+    @Test
+    @DisplayName("L'autorizzazione senza sessione manda al login di PICUS")
+    void autorizzazioneSenzaSessione() throws Exception {
+        String verificatore = AssistenteDiProva.verificatore();
+
+        mvc.perform(assistente.autorizzazione(verificatore, "s", LETTURA, AssistenteDiProva.RISORSA, RITORNO))
+                .andExpect(status().isFound())
+                .andExpect(redirectedUrl("/login"));
+    }
+
+    @Test
+    @DisplayName("Rifiutare il consenso torna all'assistente con access_denied e non collega nulla")
+    void consensoRifiutato() throws Exception {
+        AssistenteDiProva.Richiesta richiesta = assistente.chiedi(browserOpt, LETTURA);
+
+        MvcResult risposta = assistente.acconsenti(browserOpt, richiesta)
+                .andExpect(status().isFound()).andReturn();
+
+        String indirizzo = risposta.getResponse().getRedirectedUrl();
+        assertThat(indirizzo).startsWith(RITORNO + "?");
+        assertThat(AssistenteDiProva.parametri(indirizzo)).containsEntry("error", "access_denied")
+                .containsEntry("state", richiesta.statoClient());
+        assertThat(collegamentiAperti()).isZero();
+    }
+
+    @Test
+    @DisplayName("Indirizzo di ritorno non registrato, risorsa sbagliata o PKCE mancante: niente codice")
+    void richiesteNonValide() throws Exception {
+        String verificatore = AssistenteDiProva.verificatore();
+
+        browserOpt.esegui(assistente.autorizzazione(verificatore, "s", LETTURA, AssistenteDiProva.RISORSA,
+                        "https://" + DOMINIO + "/altro"))
+                .andExpect(status().isBadRequest());
+        String errore = browserOpt.esegui(assistente.autorizzazione(verificatore, "s", LETTURA,
+                        "https://altro.example/mcp", RITORNO))
+                .andExpect(status().isFound()).andReturn().getResponse().getRedirectedUrl();
+        assertThat(AssistenteDiProva.parametri(errore)).containsEntry("error", "invalid_target");
+        String senzaPkce = browserOpt.esegui(get("/oauth2/authorize").queryParam("response_type", "code")
+                        .queryParam("client_id", CLIENT_ID).queryParam("redirect_uri", RITORNO)
+                        .queryParam("scope", LETTURA).queryParam("state", "s"))
+                .andExpect(status().isFound()).andReturn().getResponse().getRedirectedUrl();
+        assertThat(AssistenteDiProva.parametri(senzaPkce)).containsEntry("error", "invalid_request");
+    }
+
+    @Test
+    @DisplayName("Un client di un dominio non ammesso non arriva al consenso")
+    void dominioNonAmmesso() throws Exception {
+        String altro = "https://altro.example/client.json";
+        documenti.pubblica(new DocumentoClient(URI.create(altro), "Altro assistente",
+                List.of("https://altro.example/callback")));
+        AssistenteDiProva sconosciuto = new AssistenteDiProva(mvc, altro, "https://altro.example/callback");
+
+        browserOpt.esegui(sconosciuto.autorizzazione(AssistenteDiProva.verificatore(), "s", LETTURA,
+                        AssistenteDiProva.RISORSA, "https://altro.example/callback"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    @DisplayName("Il token di rinnovo cambia a ogni uso; quello vecchio, riusato, chiude il collegamento")
+    void rinnovoARotazione() throws Exception {
+        AssistenteDiProva.Token primo = assistente.collega(browserOpt, LETTURA);
+
+        AssistenteDiProva.Token secondo = AssistenteDiProva.Token.da(assistente.rinnova(primo.rinnovo())
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+
+        assertThat(secondo.rinnovo()).isNotEqualTo(primo.rinnovo());
+        assertThat(secondo.ambiti()).containsExactly(LETTURA);
+        assistente.strumento(secondo.accesso(), "chi_sono", "{}").andExpect(status().isOk());
+
+        assistente.rinnova(primo.rinnovo())
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("invalid_grant"));
+        assertThat(collegamentiAperti()).as("il riuso chiude il collegamento").isZero();
+        assistente.rinnova(secondo.rinnovo()).andExpect(status().isBadRequest());
+        assistente.strumento(secondo.accesso(), "chi_sono", "{}").andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    @DisplayName("L'assistente che revoca il proprio token di rinnovo chiude il collegamento")
+    void revocaDalClient() throws Exception {
+        AssistenteDiProva.Token token = assistente.collega(browserOpt, LETTURA);
+
+        assistente.revoca(token.rinnovo()).andExpect(status().isOk());
+
+        assertThat(collegamentiAperti()).isZero();
+        assistente.strumento(token.accesso(), "chi_sono", "{}").andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    @DisplayName("Scollegare dalla pagina ferma subito anche il token di accesso già emesso")
+    void scollegaDallaPagina() throws Exception {
+        AssistenteDiProva.Token token = assistente.collega(browserOpt, LETTURA);
+        String id = JsonPath.read(browserOpt.get("/api/assistenti/collegamenti").andReturn().getResponse()
+                .getContentAsString(), "$[0].id");
+
+        accesso.accedi(dati.opt("Altra OPT", "napoli")).delete("/api/assistenti/collegamenti/{id}", id)
+                .andExpect(status().isForbidden());
+        browserOpt.delete("/api/assistenti/collegamenti/{id}", id).andExpect(status().isNoContent());
+
+        assistente.strumento(token.accesso(), "chi_sono", "{}")
+                .andExpect(status().isUnauthorized())
+                .andExpect(header().string(HttpHeaders.WWW_AUTHENTICATE, containsString("invalid_token")));
+        assistente.rinnova(token.rinnovo()).andExpect(status().isBadRequest());
+        browserOpt.get("/api/assistenti/collegamenti").andExpect(jsonPath("$.length()").value(0));
+    }
+
+    @Test
+    @DisplayName("Gli assistenti spenti per il ruolo ricevono 403; riaccesi, ripartono con lo stesso collegamento")
+    void spentiDalBanco() throws Exception {
+        AssistenteDiProva.Token token = assistente.collega(browserOpt, LETTURA);
+
+        cambiaRuolo("OPT", false);
+
+        assistente.strumento(token.accesso(), "chi_sono", "{}")
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.error").value("assistenti_spenti"));
+        assistente.rinnova(token.rinnovo())
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("access_denied"));
+        assertThat(collegamentiAperti()).as("spegnere non scollega").isEqualTo(1);
+
+        cambiaRuolo("OPT", true);
+        assistente.strumento(token.accesso(), "chi_sono", "{}").andExpect(status().isOk());
+    }
+
+    @Test
+    @DisplayName("Un ruolo spento non arriva ai token: lo scambio del codice è rifiutato")
+    void ruoloSpentoAlConsenso() throws Exception {
+        AssistenteDiProva.Richiesta richiesta = assistente.chiedi(browserOpt, LETTURA);
+        String codice = AssistenteDiProva.parametri(assistente.acconsenti(browserOpt, richiesta, LETTURA)
+                .andReturn().getResponse().getRedirectedUrl()).get("code");
+
+        cambiaRuolo("OPT", false);
+
+        assistente.scambia(codice, richiesta.verificatore())
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("access_denied"));
+        assertThat(collegamentiAperti()).isZero();
+    }
+
+    @Test
+    @DisplayName("Un dominio tolto dal Banco ferma anche i token già emessi")
+    void dominioTolto() throws Exception {
+        AssistenteDiProva.Token token = assistente.collega(browserOpt, LETTURA);
+
+        banco.delete("/api/assistenti/impostazioni/domini/{host}", DOMINIO).andExpect(status().isOk());
+
+        assistente.strumento(token.accesso(), "chi_sono", "{}").andExpect(status().isUnauthorized());
+        assistente.rinnova(token.rinnovo()).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    @DisplayName("Un cambio di password chiude il collegamento alla prima chiamata")
+    void credenzialiCambiate() throws Exception {
+        AssistenteDiProva.Token token = assistente.collega(browserOpt, LETTURA);
+
+        jdbc.update("update utenze_account set versione_credenziali = versione_credenziali + 1 where id = ?", opt);
+
+        assistente.strumento(token.accesso(), "chi_sono", "{}").andExpect(status().isUnauthorized());
+        assertThat(collegamentiAperti()).isZero();
+        assistente.rinnova(token.rinnovo()).andExpect(status().isBadRequest());
+    }
+
+    @Test
+    @DisplayName("Un account revocato non usa più l'assistente: 401 e collegamento chiuso")
+    void accountRevocato() throws Exception {
+        AssistenteDiProva.Token token = assistente.collega(browserOpt, LETTURA);
+
+        dati.impostaStatoAccount(opt, "REVOCATO");
+
+        assistente.strumento(token.accesso(), "chi_sono", "{}").andExpect(status().isUnauthorized());
+        assertThat(collegamentiAperti()).isZero();
+        assistente.rinnova(token.rinnovo()).andExpect(status().isBadRequest());
+    }
+
+    @Test
+    @DisplayName("Senza token: 401 con l'indirizzo dei metadati; metadati pubblici della risorsa e del server")
+    void senzaTokenEMetadati() throws Exception {
+        mvc.perform(post("/mcp").contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(header().string(HttpHeaders.WWW_AUTHENTICATE, containsString(
+                        "resource_metadata=\"http://localhost:8080/.well-known/oauth-protected-resource/mcp\"")));
+        mvc.perform(post("/mcp").header(HttpHeaders.AUTHORIZATION, "Bearer non-un-token")
+                        .contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isUnauthorized());
+
+        mvc.perform(get("/.well-known/oauth-protected-resource/mcp"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.resource").value(AssistenteDiProva.RISORSA))
+                .andExpect(jsonPath("$.authorization_servers[0]").value("http://localhost:8080"))
+                .andExpect(jsonPath("$.scopes_supported", hasItem(AZIONI)));
+        mvc.perform(get("/.well-known/oauth-authorization-server"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.issuer").value("http://localhost:8080"))
+                .andExpect(jsonPath("$.code_challenge_methods_supported", hasItem("S256")))
+                .andExpect(jsonPath("$.token_endpoint_auth_methods_supported").value("none"))
+                .andExpect(jsonPath("$.grant_types_supported.length()").value(2))
+                .andExpect(jsonPath("$.client_id_metadata_document_supported").value(true));
+    }
+
+    @Test
+    @DisplayName("Una pagina di un altro sito non chiama /mcp, nemmeno con un token valido")
+    void origineDiUnAltroSito() throws Exception {
+        AssistenteDiProva.Token token = assistente.collega(browserOpt, LETTURA);
+
+        mvc.perform(post("/mcp").header(HttpHeaders.AUTHORIZATION, "Bearer " + token.accesso())
+                        .header(HttpHeaders.ORIGIN, "https://sito.example")
+                        .header(HttpHeaders.ACCEPT, "application/json, text/event-stream")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\",\"params\":{}}"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @DisplayName("Oltre sessanta chiamate in un minuto: 429 con Retry-After")
+    void troppeChiamate() throws Exception {
+        AssistenteDiProva.Token token = assistente.collega(browserOpt, LETTURA);
+
+        for (int i = 0; i < 60; i++) {
+            assistente.precedente(token.accesso(), "tools/list", "{}").andExpect(status().isOk());
+        }
+
+        assistente.precedente(token.accesso(), "tools/list", "{}")
+                .andExpect(status().isTooManyRequests())
+                .andExpect(header().exists(HttpHeaders.RETRY_AFTER))
+                .andExpect(jsonPath("$.error").value("troppe_chiamate"));
+    }
+
+    @Test
+    @DisplayName("Uno strumento di un altro ruolo o inesistente risponde con un errore per il modello")
+    void strumentoSconosciuto() throws Exception {
+        AssistenteDiProva.Token token = assistente.collega(browserOpt, LETTURA);
+
+        assistente.precedente(token.accesso(), "tools/call", "{\"name\":\"non_esiste\",\"arguments\":{}}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.error").exists());
+        // la versione 2026-07-28 risponde agli errori JSON-RPC con 400
+        assistente.strumento(token.accesso(), "non_esiste", "{}")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error.message").exists());
+    }
+
+    @Test
+    @DisplayName("La pagina «Assistenti AI» mostra l'indirizzo da dare all'assistente e quelli collegati")
+    void paginaAssistenti() throws Exception {
+        browserOpt.get("/assistenti")
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("value=\"" + AssistenteDiProva.RISORSA + "\"")))
+                .andExpect(content().string(containsString("data-assistenti-vuoto")))
+                .andExpect(content().string(not(containsString("data-scollega"))));
+
+        assistente.collega(browserOpt, LETTURA, AZIONI);
+
+        browserOpt.get("/assistenti")
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString(NOME)))
+                .andExpect(content().string(containsString("Azioni da confermare")))
+                .andExpect(content().string(containsString("data-scollega")));
+    }
+
+    private void cambiaRuolo(String ruolo, boolean attivi) throws Exception {
+        String letto = banco.get("/api/assistenti/impostazioni/ruoli/{r}", ruolo)
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        int versione = JsonPath.read(letto, "$.versioneRecord");
+        banco.put("/api/assistenti/impostazioni/ruoli/{r}",
+                        "{\"attivi\": " + attivi + ", \"versioneRecord\": " + versione + "}", ruolo)
+                .andExpect(status().isOk());
+    }
+
+    private int collegamentiAperti() {
+        return jdbc.queryForObject("select count(*) from agenti_collegamenti where account_id = ? and revocato_il"
+                + " is null", Integer.class, opt);
+    }
+
+    private List<List<String>> registro() {
+        return jdbc.query("""
+                        select operazione, esito, ruolo, coalesce(risorsa, '-') as risorsa
+                        from registro_operazioni where account_id = ? and operazione like 'ASSISTENTE%' order by id
+                        """,
+                (riga, n) -> List.of(riga.getString(1), riga.getString(2), riga.getString(3), riga.getString(4)),
+                opt);
+    }
+}

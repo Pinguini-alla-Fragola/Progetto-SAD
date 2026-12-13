@@ -90,12 +90,21 @@ public final class SessioneDiProva {
         return esegui(richiesta);
     }
 
+    /** DELETE con il token CSRF della sessione. */
+    public ResultActions delete(String percorso, Object... variabili) throws Exception {
+        return esegui(MockMvcRequestBuilders.delete(percorso, variabili).header(intestazioneCsrf, tokenCsrf));
+    }
+
     /** Invalida la sessione come farebbe il server alla scadenza; il client continua a presentarla. */
     public void scade() {
         sessione.invalidate();
     }
 
-    private ResultActions esegui(MockHttpServletRequestBuilder richiesta) throws Exception {
+    /**
+     * Richiesta qualsiasi con la sessione dell'utente e senza token CSRF, come quelle del browser verso il server di
+     * autorizzazione degli assistenti.
+     */
+    public ResultActions esegui(MockHttpServletRequestBuilder richiesta) throws Exception {
         // l'identità deve arrivare soltanto dalla sessione, mai da un contesto di sicurezza di test
         TestSecurityContextHolder.clearContext();
         return mvc.perform(richiesta.session(sessione));
