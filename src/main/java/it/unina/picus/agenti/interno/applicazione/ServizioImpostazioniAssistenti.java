@@ -6,6 +6,7 @@ import java.time.Instant;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 import org.slf4j.Logger;
@@ -124,10 +125,13 @@ public class ServizioImpostazioniAssistenti {
     @Transactional
     public List<DominioAmmesso> togliDominio(IdentitaAutenticata attore, String host) {
         verificaBanco(attore);
-        if (archivio.togliDominio(host)) {
+        // Si toglie e si annota il dominio come è salvato, non il testo arrivato nel percorso.
+        Optional<String> salvato = archivio.domini().stream().map(DominioAmmesso::host).filter(host::equals)
+                .findFirst();
+        if (salvato.isPresent() && archivio.togliDominio(salvato.get())) {
             copia = null;
             segnalazioni.segnala(Argomento.IMPOSTAZIONI, null, Destinatari.ruolo(RuoloUtente.BANCO));
-            LOG.info("Dominio {} tolto dagli assistenti AI dall'account {}", host, attore.accountId());
+            LOG.info("Dominio {} tolto dagli assistenti AI dall'account {}", salvato.get(), attore.accountId());
         }
         return archivio.domini();
     }

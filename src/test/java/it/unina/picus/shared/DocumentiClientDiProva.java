@@ -7,10 +7,11 @@ import java.util.concurrent.ConcurrentHashMap;
 import it.unina.picus.agenti.interno.applicazione.DocumentiClient;
 import it.unina.picus.agenti.interno.dominio.DocumentoClient;
 import it.unina.picus.agenti.interno.dominio.DocumentoClientNonValidoException;
+import it.unina.picus.agenti.interno.dominio.DominiAmmessi;
 
 /**
- * Documenti dei client degli assistenti, senza rete: rispondono solo quelli che i test pubblicano. Gli altri indirizzi
- * si comportano come un documento che non si legge.
+ * Documenti dei client degli assistenti, senza rete: rispondono solo quelli che i test pubblicano, se il loro dominio
+ * è ammesso. Gli altri indirizzi si comportano come un documento che non si legge.
  */
 public class DocumentiClientDiProva implements DocumentiClient {
 
@@ -26,8 +27,8 @@ public class DocumentiClientDiProva implements DocumentiClient {
     }
 
     @Override
-    public DocumentoClient leggi(URI clientId) {
-        DocumentoClient documento = pubblicati.get(clientId);
+    public DocumentoClient leggi(URI clientId, DominiAmmessi ammessi) {
+        DocumentoClient documento = ammessi.contains(clientId) ? pubblicati.get(clientId) : null;
         if (documento == null) {
             throw new DocumentoClientNonValidoException("documento di prova non pubblicato");
         }

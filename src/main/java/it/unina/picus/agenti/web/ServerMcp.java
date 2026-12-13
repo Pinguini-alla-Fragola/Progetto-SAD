@@ -53,6 +53,8 @@ final class ServerMcp {
     /** Intestazione con la versione del protocollo. */
     static final String INTESTAZIONE_VERSIONE = "MCP-Protocol-Version";
 
+    /** Generatore della chiave del sigillo, uno per tutto il processo. */
+    private static final SecureRandom CASUALE = new SecureRandom();
     private static final String ISTRUZIONI = """
             PICUS è la piattaforma con cui il Banco Alimentare, le organizzazioni partner territoriali (OPT) e gli \
             operatori dei servizi sociali coordinano le richieste di aiuto alimentare. Lavori per un solo account e \
@@ -138,7 +140,7 @@ final class ServerMcp {
      */
     private static HmacRequestStateCodec statoDelleRichieste(McpJsonMapper mapper) {
         byte[] chiave = new byte[32];
-        new SecureRandom().nextBytes(chiave);
+        CASUALE.nextBytes(chiave);
         return HmacRequestStateCodec.builder()
                 .key(chiave)
                 .jsonMapper(mapper)

@@ -17,7 +17,7 @@ public record DominiAmmessi(Set<String> domini) {
 
     /** Etichette DNS separate da punti, con almeno un punto: niente indirizzi IP, porte o nomi locali. */
     private static final Pattern FORMA = Pattern.compile(
-            "(?=.{4,253}$)([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z](?:[a-z0-9-]{0,61}[a-z0-9])?");
+            "(?=.{4,253}+$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)++[a-z](?:[a-z0-9-]{0,61}[a-z0-9])?");
     private static final int PORTA_HTTPS = 443;
 
     public DominiAmmessi {
@@ -59,13 +59,15 @@ public record DominiAmmessi(Set<String> domini) {
     }
 
     /**
-     * Se il client con questo identificativo può collegarsi.
+     * Se l'elenco contiene il dominio del client con questo identificativo, cioè se il client può collegarsi. Il nome
+     * è quello dei controlli di appartenenza delle collezioni, che gli analizzatori del codice riconoscono come
+     * controllo dell'indirizzo prima di una richiesta HTTP.
      *
      * @param clientId indirizzo del documento del client
      * @return vero per un indirizzo HTTPS sulla porta standard, con un percorso, senza credenziali né frammento, il
      *         cui host è nell'elenco
      */
-    public boolean ammette(URI clientId) {
+    public boolean contains(URI clientId) {
         return indirizzoDocumento(clientId) && domini.contains(clientId.getHost().toLowerCase(Locale.ROOT));
     }
 

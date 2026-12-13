@@ -84,8 +84,10 @@ public class ServizioCollegamenti {
         Optional<Collegamento> collegamento = archivio.collegamento(id);
         ControlloAccesso.richiedi(collegamento.map(c -> c.accountId().equals(attore.accountId())).orElse(false),
                 "Assistente non collegato a questo account");
-        if (archivio.revoca(id, clock.instant())) {
-            LOG.info("Assistente {} scollegato dall'account {}", id, attore.accountId());
+        // Nel log l'identificativo salvato, non quello arrivato nel percorso.
+        String salvato = collegamento.orElseThrow().id();
+        if (archivio.revoca(salvato, clock.instant())) {
+            LOG.info("Assistente {} scollegato dall'account {}", salvato, attore.accountId());
         }
         letti.remove(id);
     }

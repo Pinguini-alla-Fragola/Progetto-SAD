@@ -70,7 +70,7 @@ class ImpostazioniAssistentiController {
     @PostMapping(value = "/domini", consumes = MediaType.APPLICATION_JSON_VALUE)
     ResponseEntity<?> aggiungiDominio(@RequestBody NuovoDominioJson corpo, IdentitaAutenticata attore) {
         if (corpo.dominio() == null || corpo.dominio().isBlank()) {
-            return nonValida("dominio", NuovoDominioJson.DOMINIO);
+            return nonValida("dominio", NuovoDominioJson.MESSAGGIO);
         }
         try {
             return ResponseEntity.ok(servizio.aggiungiDominio(attore, corpo.dominio()).stream()
@@ -114,9 +114,9 @@ class ImpostazioniAssistentiController {
      * @param dominio nome di dominio, per esempio {@code assistente.example}
      */
     @JsonRigoroso(campo = "dominio", messaggio = "Usa solo il campo dominio.")
-    record NuovoDominioJson(@FormatoJson(NuovoDominioJson.DOMINIO) String dominio) {
+    record NuovoDominioJson(@FormatoJson(NuovoDominioJson.MESSAGGIO) String dominio) {
 
-        static final String DOMINIO = "Scrivi il dominio dell'assistente, per esempio assistente.example.";
+        static final String MESSAGGIO = "Scrivi il dominio dell'assistente, per esempio assistente.example.";
     }
 
     /**

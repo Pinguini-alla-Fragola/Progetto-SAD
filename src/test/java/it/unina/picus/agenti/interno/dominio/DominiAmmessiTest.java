@@ -35,18 +35,18 @@ class DominiAmmessiTest {
     @Test
     @DisplayName("Il client è ammesso solo con l'indirizzo HTTPS di un documento sull'host esatto")
     void clientAmmessi() {
-        assertThat(ammessi.ammette(URI.create("https://assistente.example/picus/client.json"))).isTrue();
-        assertThat(ammessi.ammette(URI.create("https://ASSISTENTE.example/c"))).isTrue();
-        assertThat(ammessi.ammette(URI.create("https://assistente.example:443/c"))).isTrue();
+        assertThat(ammessi.contains(URI.create("https://assistente.example/picus/client.json"))).isTrue();
+        assertThat(ammessi.contains(URI.create("https://ASSISTENTE.example/c"))).isTrue();
+        assertThat(ammessi.contains(URI.create("https://assistente.example:443/c"))).isTrue();
 
-        assertThat(ammessi.ammette(URI.create("https://sotto.assistente.example/c"))).as("sottodominio").isFalse();
-        assertThat(ammessi.ammette(URI.create("http://assistente.example/c"))).as("HTTP").isFalse();
-        assertThat(ammessi.ammette(URI.create("https://assistente.example:8443/c"))).as("porta").isFalse();
-        assertThat(ammessi.ammette(URI.create("https://assistente.example/"))).as("senza percorso").isFalse();
-        assertThat(ammessi.ammette(URI.create("https://utente@assistente.example/c"))).as("credenziali").isFalse();
-        assertThat(ammessi.ammette(URI.create("https://assistente.example/c#x"))).as("frammento").isFalse();
-        assertThat(ammessi.ammette(URI.create("https://assistente.example/a/../c"))).as("percorso").isFalse();
-        assertThat(new DominiAmmessi(Set.of()).ammette(URI.create("https://assistente.example/c")))
+        assertThat(ammessi.contains(URI.create("https://sotto.assistente.example/c"))).as("sottodominio").isFalse();
+        assertThat(ammessi.contains(URI.create("http://assistente.example/c"))).as("HTTP").isFalse();
+        assertThat(ammessi.contains(URI.create("https://assistente.example:8443/c"))).as("porta").isFalse();
+        assertThat(ammessi.contains(URI.create("https://assistente.example/"))).as("senza percorso").isFalse();
+        assertThat(ammessi.contains(URI.create("https://utente@assistente.example/c"))).as("credenziali").isFalse();
+        assertThat(ammessi.contains(URI.create("https://assistente.example/c#x"))).as("frammento").isFalse();
+        assertThat(ammessi.contains(URI.create("https://assistente.example/a/../c"))).as("percorso").isFalse();
+        assertThat(new DominiAmmessi(Set.of()).contains(URI.create("https://assistente.example/c")))
                 .as("elenco vuoto").isFalse();
     }
 }

@@ -25,6 +25,7 @@ import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.springframework.test.web.servlet.MvcResult;
 
 import com.jayway.jsonpath.JsonPath;
@@ -379,6 +380,26 @@ class CollegamentoAssistentiPostgresTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\",\"params\":{}}"))
                 .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @DisplayName("Senza Bearer, una chiamata che porta una sessione del browser vuole il token CSRF")
+    void protezioneCsrfConSessione() throws Exception {
+        AssistenteDiProva.Token token = assistente.collega(browserOpt, LETTURA);
+        String elenco = "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\",\"params\":{}}";
+        RequestPostProcessor conSessione = richiesta -> {
+            richiesta.setRequestedSessionId("sessione-del-browser");
+            return richiesta;
+        };
+
+        mvc.perform(post("/mcp").contentType(MediaType.APPLICATION_JSON).content(elenco).with(conSessione))
+                .andExpect(status().isForbidden())
+                .andExpect(header().doesNotExist(HttpHeaders.WWW_AUTHENTICATE));
+        // Con il Bearer, che un altro sito non può allegare, il token CSRF non serve.
+        mvc.perform(post("/mcp").header(HttpHeaders.AUTHORIZATION, "Bearer " + token.accesso())
+                        .header(HttpHeaders.ACCEPT, "application/json, text/event-stream")
+                        .contentType(MediaType.APPLICATION_JSON).content(elenco).with(conSessione))
+                .andExpect(status().isOk());
     }
 
     @Test

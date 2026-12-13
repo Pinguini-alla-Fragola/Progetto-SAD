@@ -20,13 +20,14 @@ import org.springframework.stereotype.Component;
 import it.unina.picus.agenti.interno.applicazione.DocumentiClient;
 import it.unina.picus.agenti.interno.dominio.DocumentoClient;
 import it.unina.picus.agenti.interno.dominio.DocumentoClientNonValidoException;
+import it.unina.picus.agenti.interno.dominio.DominiAmmessi;
 import tools.jackson.core.JacksonException;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Legge i documenti dei client in HTTPS, con le cautele contro le richieste verso la rete interna: solo domini ammessi
- * dal Banco (controllati prima di arrivare qui), nessun indirizzo privato, di loopback o locale, nessun reindirizzamento,
+ * dal Banco (controllati di nuovo qui), nessun indirizzo privato, di loopback o locale, nessun reindirizzamento,
  * tempo massimo breve e documento piccolo.
  */
 @Component
@@ -49,7 +50,10 @@ class DocumentiClientHttp implements DocumentiClient {
     }
 
     @Override
-    public DocumentoClient leggi(URI clientId) {
+    public DocumentoClient leggi(URI clientId, DominiAmmessi ammessi) {
+        if (!ammessi.contains(clientId)) {
+            throw new DocumentoClientNonValidoException("dominio non ammesso");
+        }
         controllaIndirizzi(clientId.getHost());
         HttpRequest richiesta = HttpRequest.newBuilder(clientId).timeout(attesa)
                 .header("Accept", "application/json").GET().build();
