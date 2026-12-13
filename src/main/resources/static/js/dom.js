@@ -13,6 +13,24 @@ export function el(tag, testo, classe) {
     return nodo;
 }
 
+/**
+ * Riordina i figli esistenti senza ricreare pulsanti e gestori. Nei browser privi di moveBefore
+ * ripristina il fuoco sullo stesso elemento se l'inserimento lo ha scollegato.
+ */
+export function riordinaFigli(elenco, ordinati) {
+    const attivo = document.activeElement;
+    const interno = attivo && elenco.contains(attivo);
+    const posizione = elenco.scrollTop;
+    ordinati.forEach((nodo, indice) => {
+        const attuale = elenco.children[indice];
+        if (nodo === attuale) return;
+        if (elenco.moveBefore) elenco.moveBefore(nodo, attuale);
+        else attuale.before(nodo);
+    });
+    if (interno && document.activeElement !== attivo) attivo.focus({ preventScroll: true });
+    elenco.scrollTop = posizione;
+}
+
 /** Spazio dei nomi degli elementi SVG creati dagli script. */
 const SVG_NS = 'http://www.w3.org/2000/svg';
 

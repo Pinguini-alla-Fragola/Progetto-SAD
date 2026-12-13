@@ -2,6 +2,7 @@ package it.unina.picus.richieste.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.SoftAssertions.assertSoftly;
+import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.empty;
@@ -130,6 +131,32 @@ class ProposteAppuntamentoIntegrazioneTest {
     }
 
     // ------------------------------------------------------------------ proposta iniziale
+
+    @Test
+    @DisplayName("Due sessioni del Banco: l'altra pratica conta una sola volta tra proposte, conferma e annullamento")
+    void caricoTraSessioni() throws Exception {
+        UUID osservata = inviaEPrendiInCarico(misuraId);
+        UUID altra = richiestaInProgrammazione(erogatrice);
+        proponi(banco, altra, inPresenza(null)).andExpect(status().isOk());
+        proponi(erogatrice, altra, inPresenza(1)).andExpect(status().isOk());
+        verificaCarico(osservata, 0, 1);
+        assenti(banco, altra, 2).andExpect(status().isOk());
+        come(banco).post("/api/richieste/{id}/conferma", json(accordoInPresenza()), altra)
+                .andExpect(status().isOk());
+        verificaCarico(osservata, 1, 0);
+        come(banco).post("/api/richieste/{id}/annullamento", json(Map.of("motivo", "Imprevisto di prova")), altra)
+                .andExpect(status().isOk());
+        verificaCarico(osservata, 0, 0);
+        assertThat(dati.contatti(osservata)).isZero();
+    }
+
+    private void verificaCarico(UUID osservata, int confermati, int daFissare) throws Exception {
+        String candidato = "$[?(@.erogatore.accountId == '" + erogatrice + "')]";
+        come(secondoBanco).get("/api/richieste/{id}/candidati", osservata)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath(candidato + ".caricoAppuntamenti", contains(confermati)))
+                .andExpect(jsonPath(candidato + ".praticheDaFissare", contains(daFissare)));
+    }
 
     @Test
     @DisplayName("Dopo l'assegnazione il Banco propone: la proposta è corrente, l'erogatore è avvisato e può rispondere")

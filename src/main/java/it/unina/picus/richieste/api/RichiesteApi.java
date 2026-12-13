@@ -142,9 +142,19 @@ public final class RichiesteApi {
      * Candidato presentato al Banco per una specifica opzione compatibile.
      *
      * @param erogatore erogatore e opzione compatibile con la richiesta
-     * @param caricoAppuntamenti conteggio degli appuntamenti assegnati usato per l'ordinamento
+     * @param caricoAppuntamenti appuntamenti confermati con inizio uguale o successivo alla lettura
+     * @param praticheDaFissare pratiche assegnate in programmazione, escluse dall'ordinamento
+     * @param caricoMinore minimo a pari merito nel gruppo completo, solo se esiste un carico superiore
+     * @param ricalcoloTraMs attesa comune alla lista fino al primo inizio superato, in millisecondi.
+     *        Vale {@code null} se nessun candidato ha appuntamenti da iniziare
      */
-    public record Candidato(ErogatoreCandidato erogatore, int caricoAppuntamenti) {}
+    public record Candidato(ErogatoreCandidato erogatore, int caricoAppuntamenti, int praticheDaFissare,
+            boolean caricoMinore, Long ricalcoloTraMs) {
+        /** Mantiene il costruttore delle proiezioni che conoscono solo i confermati. */
+        public Candidato(ErogatoreCandidato erogatore, int caricoAppuntamenti) {
+            this(erogatore, caricoAppuntamenti, 0, false, null);
+        }
+    }
 
     /**
      * Erogatore compatibile con misura e comune della richiesta, nei termini di questo modulo: un cambiamento ai tipi

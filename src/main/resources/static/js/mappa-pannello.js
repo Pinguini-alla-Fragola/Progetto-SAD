@@ -3,7 +3,8 @@
  * dell'elenco (chiedere la disponibilità, assegnare). Sul telefono è un foglio che sale dal basso, sul computer una
  * scheda in basso a sinistra: in entrambi i casi la mappa resta visibile e si può continuare a spostarla.
  */
-import { el } from './dom.js';
+import { el, riordinaFigli } from './dom.js';
+import { guidaCarico, mostraCarico } from './carico-erogatori.js';
 
 const SIMBOLI = { banco: 'building', municipio: 'building', opt: 'people', gruppo: 'people' };
 
@@ -23,10 +24,12 @@ function simbolo(nome) {
  * @param {object} opzioni
  * @param {(voce: object) => {meta: string, esito?: string, testoEsito?: string}} opzioni.descriviVoce
  * @param {(voce: object) => HTMLElement[]} opzioni.azioniVoce pulsanti per l'erogatore della voce
+ * @param {Function} [opzioni.carichi] quadro completo prima dei filtri
+ * @param {Function} [opzioni.riprova] rilegge insieme lista e mappa
  * @param {() => void} [opzioni.onChiudi]
  * @param {AbortSignal} [opzioni.signal]
  */
-export function creaPannelloSede(contenitore, { descriviVoce, azioniVoce, onChiudi = () => {}, signal } = {}) {
+export function creaPannelloSede(contenitore, { descriviVoce, azioniVoce, carichi, riprova, onChiudi = () => {}, signal } = {}) {
     const pannello = el('section', null, 'mappa-pannello');
     pannello.id = 'mappa-pannello';
     pannello.hidden = true;
@@ -36,10 +39,25 @@ export function creaPannelloSede(contenitore, { descriviVoce, azioniVoce, onChiu
     contenitore.append(pannello);
     let sedeAperta = null;
     let origine = null;
+    const guida = carichi ? guidaCarico(riprova) : null;
+    const righe = new Map();
+    const aggiornaCarichi = () => {
+        if (!sedeAperta || !guida) return;
+        const quadro = carichi();
+        guida.aggiorna(quadro);
+        for (const [riga, candidato] of righe) {
+            mostraCarico(riga.querySelector('.erogatore-carico'), candidato, quadro);
+        }
+        if (!quadro.aggiornato || !righe.size) return;
+        const ordine = riga => quadro.posizione(righe.get(riga));
+        riordinaFigli(pannello.querySelector('.mappa-pannello-elenco'),
+            [...righe.keys()].sort((a, b) => ordine(a) - ordine(b)));
+    };
 
     const chiudi = ({ restituisciFocus = true } = {}) => {
         if (!sedeAperta) return;
         sedeAperta = null;
+        righe.clear();
         pannello.hidden = true;
         pannello.replaceChildren();
         onChiudi();
@@ -49,6 +67,7 @@ export function creaPannelloSede(contenitore, { descriviVoce, azioniVoce, onChiu
 
     const apri = (sede, elementoOrigine = null) => {
         sedeAperta = sede;
+        righe.clear();
         origine = elementoOrigine;
         const testata = el('header', null, 'mappa-pannello-testata');
         const segno = el('span', null, 'mappa-pannello-segno mappa-pannello-segno-' + sede.tipo);
@@ -87,6 +106,10 @@ export function creaPannelloSede(contenitore, { descriviVoce, azioniVoce, onChiu
             const riga = el('li', null, 'mappa-pannello-voce');
             const testo = el('div', null, 'mappa-pannello-voce-testo');
             testo.append(el('strong', voce.candidato.erogatore.nomeVisualizzato), el('p', meta, 'picus-meta'));
+            if (guida) {
+                testo.append(el('p', null, 'erogatore-carico'));
+                righe.set(riga, voce.candidato);
+            }
             if (esito) {
                 const stato = el('span', testoEsito, 'badge-stato');
                 stato.dataset.esito = esito;
@@ -98,6 +121,9 @@ export function creaPannelloSede(contenitore, { descriviVoce, azioniVoce, onChiu
             elenco.append(riga);
         }
         pannello.replaceChildren(testata, elenco);
+        if (guida) elenco.before(guida.box);
+        pannello.scrollTop = 0;
+        aggiornaCarichi();
         pannello.hidden = false;
         chiudiBtn.focus({ preventScroll: true });
     };
@@ -113,5 +139,5 @@ export function creaPannelloSede(contenitore, { descriviVoce, azioniVoce, onChiu
     pannello.addEventListener('pointerdown', event => event.stopPropagation(), { signal });
     pannello.addEventListener('wheel', event => event.stopPropagation(), { signal });
 
-    return { apri, chiudi, sedeAperta: () => sedeAperta, elemento: pannello };
+    return { apri, chiudi, aggiornaCarichi, sedeAperta: () => sedeAperta, elemento: pannello };
 }

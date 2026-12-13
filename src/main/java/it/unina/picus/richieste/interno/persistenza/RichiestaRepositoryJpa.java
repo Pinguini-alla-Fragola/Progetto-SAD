@@ -1,6 +1,7 @@
 package it.unina.picus.richieste.interno.persistenza;
 
 import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
+import it.unina.picus.richieste.interno.dominio.CaricoErogatore;
 import it.unina.picus.richieste.interno.dominio.EsitoArchiviato;
 import it.unina.picus.richieste.interno.dominio.FiltroArchivio;
 import it.unina.picus.richieste.interno.dominio.FiltroRichieste;
@@ -225,16 +226,30 @@ class RichiestaRepositoryJpa implements RichiestaRepository {
         entityManager.persist(new TransizioneRichiestaJpa(richiestaId, da, a, origine));
     }
 
+    /**
+     * Una sola lettura delle pratiche, senza join con proposte, sedi o comuni. Il passaggio alla conferma
+     * sposta la pratica tra i due conteggi anche se un altro utente la modifica durante la lettura.
+     */
     @Override
-    public Map<UUID, Integer> carichiConfermati(Instant da) {
+    public Map<UUID, CaricoErogatore> carichi(Instant da) {
+        // PostgreSQL salva microsecondi. Arrotondare per difetto conterebbe un inizio già superato.
+        int resto = da.getNano() % 1_000;
+        Instant soglia = resto == 0 ? da : da.plusNanos(1_000 - resto);
         var righe = entityManager.createQuery("""
-                select r.erogatoreId, count(r) from RichiestaJpa r
-                where r.stato in :stati and r.accordo.dataOra >= :da and r.erogatoreId is not null
+                select r.erogatoreId, count(r) filter (where r.stato in :stati),
+                       count(r) filter (where r.stato = :programmazione),
+                       min(r.accordo.dataOra) filter (where r.stato in :stati)
+                from RichiestaJpa r
+                where r.erogatoreId is not null and (r.stato = :programmazione
+                    or (r.stato in :stati and r.accordo.dataOra >= :da))
                 group by r.erogatoreId
                 """, Object[].class)
-                .setParameter("stati", CON_APPUNTAMENTO).setParameter("da", da).getResultList();
-        Map<UUID, Integer> risultato = new HashMap<>();
-        righe.forEach(r -> risultato.put((UUID) r[0], Math.toIntExact((Long) r[1])));
+                .setParameter("stati", CON_APPUNTAMENTO)
+                .setParameter("programmazione", StatoRichiesta.IN_PROGRAMMAZIONE)
+                .setParameter("da", soglia).getResultList();
+        Map<UUID, CaricoErogatore> risultato = new HashMap<>();
+        righe.forEach(r -> risultato.put((UUID) r[0], new CaricoErogatore(
+                Math.toIntExact((Long) r[1]), Math.toIntExact((Long) r[2]), (Instant) r[3])));
         return Map.copyOf(risultato);
     }
 
