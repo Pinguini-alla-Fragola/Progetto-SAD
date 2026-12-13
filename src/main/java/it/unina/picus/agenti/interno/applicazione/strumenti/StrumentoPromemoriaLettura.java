@@ -53,8 +53,8 @@ class StrumentoPromemoriaLettura extends StrumentoDiAzione {
             throw new StrumentoNonEseguibileException(
                     "Tutti i destinatari hanno già confermato la lettura: il promemoria non serve.", 409);
         }
-        return new Preparazione(Map.of(COMUNICAZIONE, id.toString()), "Promemoria della comunicazione «"
-                + comunicazione.titolo() + "» a chi non ne ha ancora confermato la lettura: " + mancanti + " su "
+        return new Preparazione(Map.of(COMUNICAZIONE, id.toString()), "Promemoria della comunicazione inviata il "
+                + dataOra(comunicazione.inviataIl()) + " per chi deve ancora confermare la lettura. " + mancanti + " su "
                 + comunicazione.destinatari() + " destinatari.");
     }
 

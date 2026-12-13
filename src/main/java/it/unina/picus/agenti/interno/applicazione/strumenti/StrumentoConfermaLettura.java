@@ -49,7 +49,7 @@ class StrumentoConfermaLettura extends StrumentoDiAzione {
             throw new StrumentoNonEseguibileException("La lettura di questa comunicazione è già confermata.", 409);
         }
         return new Preparazione(Map.of(COMUNICAZIONE, id.toString()),
-                "Conferma di lettura della comunicazione «" + comunicazione.titolo() + "».");
+                "Conferma di lettura della comunicazione inviata il " + dataOra(comunicazione.inviataIl()) + ".");
     }
 
     @Override

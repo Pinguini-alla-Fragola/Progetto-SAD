@@ -77,6 +77,8 @@ ArchUnit lo controlla.
   degli assistiti e niente dati personali degli utenti, con pseudonimi per gli
   operatori (QS-15). Titolo e testo delle comunicazioni sono campi liberi.
   Restano in PICUS anche nel dettaglio, negli invii e nel riepilogo del Banco.
+  Per conferme di lettura e promemoria il riepilogo dell’assistente indica
+  la data di invio. La pagina autenticata mostra anche il titolo.
   In esercizio la chiave degli pseudonimi deve essere stabile e di almeno
   32 byte UTF-8. Il controllo di esercizio ne verifica la presenza.
 - **Strumenti di lettura.** Nome, descrizione e argomenti sono scritti nel

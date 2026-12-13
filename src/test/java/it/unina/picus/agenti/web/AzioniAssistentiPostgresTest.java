@@ -250,6 +250,8 @@ class AzioniAssistentiPostgresTest {
 
         UUID lettura = prepara(token, "conferma_lettura", Map.of("comunicazione", comunicazione.toString()));
         assertThat(confermataIl(comunicazione, operatore)).isNull();
+        pagina(operatore, lettura).andExpect(content().string(containsString("Riunione Canarino")));
+        assertNessunCanarino();
         conferma(operatore, lettura, Map.of()).andExpect(status().isSeeOther());
         assertThat(confermataIl(comunicazione, operatore)).isNotNull();
         assistente.strumento(token, "conferma_lettura", json(Map.of("comunicazione", comunicazione.toString())))
@@ -316,6 +318,8 @@ class AzioniAssistentiPostgresTest {
         String token = collega(banco);
 
         UUID primo = prepara(token, "promemoria_lettura", Map.of("comunicazione", comunicazione.toString()));
+        pagina(banco, primo).andExpect(content().string(containsString("Riunione Canarino")));
+        assertNessunCanarino();
         conferma(banco, primo, Map.of()).andExpect(status().isSeeOther());
         assertThat(JsonPath.<String>read(esito(token, primo), "$.result.structuredContent.esito"))
                 .isEqualTo("Promemoria inviato a 2 destinatari.");
@@ -569,8 +573,8 @@ class AzioniAssistentiPostgresTest {
 
     private UUID comunica() throws Exception {
         Map<String, Object> corpo = new LinkedHashMap<>();
-        corpo.put("titolo", "Riunione di coordinamento");
-        corpo.put("contenuto", "Ci vediamo giovedì alle 10 in sede.");
+        corpo.put("titolo", "Riunione Canarino");
+        corpo.put("contenuto", "Testo Canarino riservato");
         corpo.put("destinatariTipo", "GRUPPO_OPT_E_OPERATORI");
         corpo.put("gruppo", List.of(opt.toString(), operatore.toString()));
         return UUID.fromString(JsonPath.read(come(banco).post("/api/comunicazioni", json(corpo))
