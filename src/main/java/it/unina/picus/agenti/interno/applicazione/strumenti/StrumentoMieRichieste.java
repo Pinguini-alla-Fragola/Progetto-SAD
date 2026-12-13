@@ -33,7 +33,7 @@ class StrumentoMieRichieste extends StrumentoDiLettura {
                 conPagina(conOrdine(SchemaArgomenti.oggetto()
                         .scelta("stato", "Solo le richieste in questo stato.",
                                 ProiezioniRichieste.nomiStati(EnumSet.allOf(StatoRichiesta.class)), false)
-                        .testo("cerca", "Parole da cercare nel nome della misura.", false), true)),
+                        .ricerca("cerca", "Parole da cercare nel nome della misura."), true)),
                 EnumSet.of(RuoloUtente.OPT));
         this.richieste = richieste;
         this.riferimenti = riferimenti;
@@ -45,7 +45,7 @@ class StrumentoMieRichieste extends StrumentoDiLettura {
                 .map(ProiezioniRichieste.STATI::get).orElse(null);
         boolean recenti = piuRecenti(argomenti, true);
         var pagina = richieste.elencoRichiesteOpt(chiamata.identita(),
-                new RicercaRichieste(argomenti.testo("cerca").orElse(""), stato, recenti, pagina(argomenti)));
+                new RicercaRichieste(argomenti.ricerca("cerca"), stato, recenti, pagina(argomenti)));
         Map<UUID, RichiestaDettaglio> dettagli = ProiezioniRichieste.dettagli(richieste, chiamata.identita(),
                 pagina.elementi().stream().map(RichiestaSintesi::id).toList());
         Map<String, String> comuni = riferimenti.comuni(dettagli.values().stream()

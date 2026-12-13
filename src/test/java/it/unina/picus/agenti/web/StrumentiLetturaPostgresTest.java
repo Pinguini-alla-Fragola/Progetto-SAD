@@ -1,6 +1,7 @@
 package it.unina.picus.agenti.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.containsString;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -28,6 +29,7 @@ import com.jayway.jsonpath.JsonPath;
 
 import it.unina.picus.agenti.interno.dominio.DocumentoClient;
 import it.unina.picus.monitoraggio.CalendarioMonitoraggioDiProva;
+import it.unina.picus.monitoraggio.interno.dominio.FigureDiProva;
 import it.unina.picus.shared.AccessoDiProva;
 import it.unina.picus.shared.DatiSintetici;
 import it.unina.picus.shared.DocumentiClientDiProva;
@@ -309,6 +311,36 @@ class StrumentiLetturaPostgresTest {
     }
 
     @Test
+    @DisplayName("I tre elenchi dichiarano e applicano i limiti di ricerca del sito")
+    void limitiRicerca() throws Exception {
+        String tokenBanco = collega(banco);
+        String tokenOpt = collega(opt);
+        for (String nome : List.of("coda_richieste", "archivio_esiti", "mie_richieste")) {
+            String token = nome.equals("mie_richieste") ? tokenOpt : tokenBanco;
+            String strumenti = assistente.strumenti(token).andExpect(status().isOk()).andReturn().getResponse()
+                    .getContentAsString(StandardCharsets.UTF_8);
+            String limite = "$.result.tools[?(@.name == '" + nome + "')].inputSchema.properties.cerca.maxLength";
+            assertThat(JsonPath.<List<Integer>>read(strumenti, limite)).as(nome).containsExactly(100);
+
+            chiama(token, nome, Map.of("cerca", "a b c d e f g h i " + "z".repeat(82)));
+            // Il protocollo applica maxLength prima dello strumento e localizza il messaggio autonomamente.
+            assistente.strumento(token, nome, json(Map.of("cerca", "x".repeat(101))))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.result.isError").value(true))
+                    .andExpect(jsonPath("$.result.content[0].text", containsString("100")));
+            ricercaRifiutata(token, nome, "a b c d e f g h i j k", "Cerca al massimo 10 parole");
+            ricercaRifiutata(token, nome, "buono\npasto", "Il testo da cercare contiene caratteri non ammessi");
+        }
+    }
+
+    private void ricercaRifiutata(String token, String nome, String testo, String messaggio) throws Exception {
+        assistente.strumento(token, nome, json(Map.of("cerca", testo)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.result.isError").value(true))
+                .andExpect(jsonPath("$.result.content[0].text").value(messaggio));
+    }
+
+    @Test
     @DisplayName("Una richiesta di un altro o inesistente torna come errore per il modello, senza dettagli")
     void richiestaNonConsultabile() throws Exception {
         UUID altraOpt = dati.opt("OPT Borea", "napoli");
@@ -421,11 +453,12 @@ class StrumentiLetturaPostgresTest {
     private static String schedaOperatore() {
         return """
                 {"inquadramento":{"luogoNascita":"Borgo Canarino","dataNascita":"1980-01-01",
-                "tipologia":"ASSISTENTE_SOCIALE","contratto":"PART_TIME_INDETERMINATO","livello":"D1",
-                "costoOrario":18.4},"ore":126.5,
+                "contratto":"PART_TIME_INDETERMINATO","livello":"D1","costoOrario":18.4},
+                "figure":[{"figura":"%s","ore":126.5}],
                 "attivita":{"nuclei":{"incontrati":24,"serviziPubblici":9,"serviziPrivati":3},
                 "destinatari":{"donne":31,"uomini":27},"eta":{"minori":12,"da18a29":9,"da30a64":29,"da65":8},
-                "diCui":{"disabilita":4,"paesiTerzi":6,"stranieriMinoranze":9,"senzaDimora":2}}}""";
+                "diCui":{"disabilita":4,"paesiTerzi":6,"stranieriMinoranze":9,"senzaDimora":2}}}"""
+                .formatted(FigureDiProva.ASSISTENTE_SOCIALE);
     }
 
     private static String schedaOpt() {

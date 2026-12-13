@@ -40,7 +40,7 @@ class StrumentoArchivioEsiti extends StrumentoDiLettura {
                                 false)
                         .data("dal", "Primo giorno dell'esito, AAAA-MM-GG.", false)
                         .data("al", "Ultimo giorno dell'esito, AAAA-MM-GG.", false)
-                        .testo("cerca", "Parole da cercare nel nome della misura, dell'OPT o del comune.", false), true)),
+                        .ricerca("cerca", "Parole da cercare nel nome della misura, dell'OPT o del comune."), true)),
                 EnumSet.of(RuoloUtente.BANCO));
         this.archivio = archivio;
         this.riferimenti = riferimenti;
@@ -53,7 +53,7 @@ class StrumentoArchivioEsiti extends StrumentoDiLettura {
         LocalDate dal = argomenti.data("dal").orElse(null);
         LocalDate al = argomenti.data("al").orElse(null);
         boolean recenti = piuRecenti(argomenti, true);
-        var elenco = archivio.archivio(chiamata.identita(), new RicercaArchivio(argomenti.testo("cerca").orElse(""),
+        var elenco = archivio.archivio(chiamata.identita(), new RicercaArchivio(argomenti.ricerca("cerca"),
                 esito, dal, al, recenti, pagina(argomenti)));
         List<VoceArchivio> voci = elenco.pagina().elementi();
         Map<String, String> comuni = riferimenti.comuni(voci.stream().map(VoceArchivio::comuneCodice).toList());
