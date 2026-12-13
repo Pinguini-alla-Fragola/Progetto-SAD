@@ -85,7 +85,8 @@ class ConsegnaAvvisiEmailTest {
     @DisplayName("Se la riserva è scaduta durante la spedizione l'esito non si registra e il Banco non viene avvisato")
     void riservaScaduta() {
         AvvisoPrenotato avviso = new AvvisoPrenotato(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), 1,
-                GenereComunicazione.COMUNICAZIONE, ORA, MotivoAvvisoEmail.INVIO, UUID.randomUUID());
+                GenereComunicazione.COMUNICAZIONE, ORA, MotivoAvvisoEmail.INVIO, UUID.randomUUID(),
+                UUID.randomUUID());
         when(recapiti.recapitoAttivo(avviso.destinatarioId()))
                 .thenReturn(Optional.of(new Recapito("caritas@picus.test", "Caritas")));
         when(posta.spedisci(any())).thenReturn(List.of(EsitoSpedizione.INVIATA));
@@ -98,7 +99,7 @@ class ConsegnaAvvisiEmailTest {
     }
 
     @Test
-    @DisplayName("Gli avvisi misurati partono uno alla volta; revocati prima del passaggio, senza immagine")
+    @DisplayName("Gli avvisi misurati partono uno alla volta; esclusi prima del passaggio, senza immagine")
     void avvisiMisuratiRicontrollatiUnoAllaVolta() {
         AvvisoPrenotato semplice = avviso();
         AvvisoPrenotato misurato = avviso();
@@ -119,10 +120,10 @@ class ConsegnaAvvisiEmailTest {
         ordine.verify(posta).spedisci(List.of(new Spedizione(recapito, semplice)));
         ordine.verify(aperture).preparaPassaggio(misurato, "codice-misurato");
         ordine.verify(posta).spedisci(List.of(new Spedizione(recapito, misurato, Optional.of("codice-misurato"))));
-        ordine.verify(aperture).riuscito(misurato, "codice-misurato", PASSAGGIO);
+        ordine.verify(aperture).riuscito(misurato, PASSAGGIO);
         ordine.verify(aperture).preparaPassaggio(revocato, "codice-revocato");
         ordine.verify(posta).spedisci(List.of(new Spedizione(recapito, revocato)));
-        verify(aperture, never()).riuscito(eq(revocato), any(), any());
+        verify(aperture, never()).riuscito(eq(revocato), any());
         verify(coda, times(3)).registraEsito(any(), any(), any());
     }
 
@@ -145,7 +146,7 @@ class ConsegnaAvvisiEmailTest {
 
         assertThat(consegna.consegna(List.of(errore, rifiutato))).as("la posta ha rifiutato un avviso").isFalse();
 
-        verify(aperture, never()).riuscito(any(), any(), any());
+        verify(aperture, never()).riuscito(any(), any());
         verify(coda, times(2)).registraEsito(any(), any(), any());
     }
 
@@ -172,8 +173,8 @@ class ConsegnaAvvisiEmailTest {
         verify(posta).spedisci(List.of(new Spedizione(recapito, semplice)));
         verify(posta).spedisci(List.of(new Spedizione(nuovo, cambiato, Optional.of("codice-cambiato"))));
         verify(posta, times(2)).spedisci(any());
-        verify(aperture).riuscito(cambiato, "codice-cambiato", PASSAGGIO);
-        verify(aperture, never()).riuscito(eq(revocato), any(), any());
+        verify(aperture).riuscito(cambiato, PASSAGGIO);
+        verify(aperture, never()).riuscito(eq(revocato), any());
         verify(coda).registraEsito(eq(revocato),
                 eq(EsitoAvvisoEmail.definitivo(StatoAvvisoEmail.DESTINATARIO_NON_ATTIVO)), any());
     }
@@ -188,6 +189,7 @@ class ConsegnaAvvisiEmailTest {
 
     private static AvvisoPrenotato avviso() {
         return new AvvisoPrenotato(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), 1,
-                GenereComunicazione.COMUNICAZIONE, ORA, MotivoAvvisoEmail.INVIO, UUID.randomUUID());
+                GenereComunicazione.COMUNICAZIONE, ORA, MotivoAvvisoEmail.INVIO, UUID.randomUUID(),
+                UUID.randomUUID());
     }
 }

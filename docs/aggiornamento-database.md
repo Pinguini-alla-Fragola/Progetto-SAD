@@ -134,6 +134,7 @@ quei dati servono ancora, esportarli dal backup prima di aggiornare.
 | V71 | Le schede e i conteggi del monitoraggio trimestrale nel modello precedente e le categorie configurate dal Banco (sette tabelle `monitoraggio_*`). Erano dati di prova (decisione del 7 dicembre 2026). |
 | V75 | La colonna `orari_apertura` dei profili OPT. |
 | V76 | La colonna `referente_email` dei profili OPT: gli avvisi arrivano all'email di accesso. |
+| V88 | I conteggi delle aperture delle email per account della V86 (tabelle `comunicazioni_aperture_destinatari`, `comunicazioni_aperture_mensili`, `comunicazioni_aperture_token` e `comunicazioni_aperture_invii`): la misurazione conta ora le aperture complessive di ogni invio. Erano dati di collaudo. |
 
 Una nuova migrazione con `drop table` o `drop column` aggiunge la sua riga a
 questa tabella nella stessa PR.

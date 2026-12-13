@@ -6,8 +6,8 @@ import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.interno.dominio.SceltaConsenso;
 
 /**
- * Scelte dell'account della sessione sui testi (#262): i Termini accettati all'attivazione e il consenso facoltativo
- * alla misurazione delle aperture delle email, che OPT e operatori cambiano dal profilo.
+ * Scelte dell'account della sessione sui testi (#262): i Termini accettati all'attivazione e la misurazione delle
+ * aperture complessive delle email, attiva finché OPT e operatori non se ne escludono dal profilo.
  */
 public interface ConsensiAccount {
 
@@ -21,15 +21,16 @@ public interface ConsensiAccount {
     StatoConsensi stato(IdentitaAutenticata account);
 
     /**
-     * Registra il consenso o la sua revoca. Il consenso vale solo sull'informativa letta, che deve essere quella in
-     * vigore; la revoca vale sempre e rende subito inutilizzabili le immagini delle email già spedite all'account.
+     * Registra la scelta sulla misurazione. La riattivazione vale solo sull'informativa letta, che deve essere quella
+     * in vigore; l'esclusione vale sempre e toglie l'immagine dalle email successive. Le email già spedite contano come
+     * prima, perché la loro immagine è uguale per tutti i destinatari.
      *
      * @param account identità della sessione
-     * @param consenso {@code true} per acconsentire, {@code false} per revocare
-     * @param versioneLetta versione dell'informativa che la pagina ha mostrato; per la revoca non conta
+     * @param consenso {@code true} per restare o tornare nella misurazione, {@code false} per escludersi
+     * @param versioneLetta versione dell'informativa che la pagina ha mostrato; per l'esclusione non conta
      * @return le scelte dopo la registrazione
      * @throws it.unina.picus.shared.AccessoNegatoException se l'account non è un'OPT o un operatore
-     * @throws TestiCambiatiException se il consenso arriva su un'informativa non più in vigore
+     * @throws TestiCambiatiException se la riattivazione arriva su un'informativa non più in vigore
      */
     StatoConsensi scegliMisurazione(IdentitaAutenticata account, boolean consenso, String versioneLetta);
 
@@ -41,9 +42,20 @@ public interface ConsensiAccount {
      */
     record StatoConsensi(Optional<SceltaConsenso> termini, Optional<SceltaConsenso> misurazione) {
 
-        /** {@return {@code true} se la misurazione vale per le prossime email: consenso sul testo in vigore} */
+        /** {@return {@code true} se la misurazione vale per le prossime email: l'account non se n'è escluso} */
         public boolean misurazioneAttiva() {
-            return misurazione.filter(SceltaConsenso::valida).isPresent();
+            return misurazioneNonEsclusa(misurazione);
+        }
+
+        /**
+         * Regola dell'esclusione: senza scelte la misurazione vale; vale l'ultima scelta, su qualunque versione
+         * dell'informativa.
+         *
+         * @param ultima ultima scelta dell'account sulla misurazione
+         * @return {@code true} se l'ultima scelta non è un'esclusione
+         */
+        static boolean misurazioneNonEsclusa(Optional<SceltaConsenso> ultima) {
+            return ultima.map(SceltaConsenso::accettato).orElse(true);
         }
     }
 }

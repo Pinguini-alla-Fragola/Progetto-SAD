@@ -86,10 +86,9 @@ test('«Aperture email»: un mese per riga dal server, una colonna per tipologia
     const [tabella, ...altro] = riepilogoAperture({
         misurazioneAttiva: true,
         gruppi: [
-            { mese: '2026-12', genere: 'COMUNICAZIONE', stato: 'IN_CORSO', definitivoDal: '2027-01-07T23:00:00Z' },
-            { mese: '2026-11', genere: 'COMUNICAZIONE', stato: 'DEFINITIVO', definitivoDal: '2026-12-07T23:00:00Z',
-                invii: 1240, aperture: 1 },
-            { mese: '2026-11', genere: 'PROMEMORIA', stato: 'DATI_INSUFFICIENTI', definitivoDal: '2026-12-07T23:00:00Z' }
+            { mese: '2026-12', genere: 'COMUNICAZIONE', stato: 'DATI_INSUFFICIENTI' },
+            { mese: '2026-11', genere: 'COMUNICAZIONE', stato: 'DISPONIBILE', invii: 1240, aperture: 1 },
+            { mese: '2026-11', genere: 'PROMEMORIA', stato: 'DISPONIBILE', invii: 12, aperture: 30 }
         ]
     });
 
@@ -104,9 +103,9 @@ test('«Aperture email»: un mese per riga dal server, una colonna per tipologia
         [['Dicembre 2026', 'row'], ['Novembre 2026', 'row']]);
     const celle = righe.map(riga => riga.querySelectorAll('.pan-cella').map(c => [c.dataset.stato, c.textContent]));
     assert.deepEqual(celle, [
-        [['IN_CORSO', 'In corsoDefinitivo dall’8 gen'], ['NESSUNA', 'Nessuna email misurata']],
-        [['DEFINITIVO', '1%1 aperta su 1240'], ['DATI_INSUFFICIENTI', 'Dati insufficientiMeno di 10 destinatari']]
-    ]);
+        [['DATI_INSUFFICIENTI', 'Dati insufficientiInvii con meno di 10 email'], ['NESSUNA', 'Nessuna email misurata']],
+        [['DISPONIBILE', '1apertura su 1240 email'], ['DISPONIBILE', '30aperture su 12 email']]
+    ], 'le aperture ripetute possono superare le email');
     assert.doesNotMatch(tabella.textContent, /Totale/);
 });
 
@@ -118,11 +117,10 @@ test('«Aperture email» spenta o vuota lo dice invece di mostrare una tabella v
     assert.deepEqual(spenta.map(p => p.textContent),
         ['La misurazione è spenta: si accende dalle Impostazioni, nella scheda Privacy dei dati.']);
     const conStorico = riepilogoAperture({ misurazioneAttiva: false, gruppi: [
-        { mese: '2026-10', genere: 'PROMEMORIA', stato: 'DEFINITIVO', definitivoDal: '2026-11-07T23:00:00Z',
-            invii: 12, aperture: 12 }
+        { mese: '2026-10', genere: 'PROMEMORIA', stato: 'DISPONIBILE', invii: 12, aperture: 12 }
     ] });
     assert.deepEqual(conStorico.map(nodo => nodo.tagName), ['P', 'TABLE'], 'i mesi già misurati restano visibili');
-    assert.equal(conStorico[1].querySelector('.pan-cella strong').textContent, '100%');
+    assert.equal(conStorico[1].querySelector('.pan-cella strong').textContent, '12');
     assert.equal(cellaAperture(undefined).querySelector('.pan-cella').dataset.stato, 'NESSUNA');
     assert.equal(nomeMese('2027-01'), 'Gennaio 2027');
 });

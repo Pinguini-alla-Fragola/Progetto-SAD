@@ -7,8 +7,8 @@ import it.unina.picus.comunicazioni.interno.dominio.RiepilogoAperture;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 
 /**
- * Caso d'uso del Banco: accende o spegne per tutti la misurazione delle aperture delle email (#262) e ne consulta il
- * riepilogo per mese d'invio e genere.
+ * Caso d'uso del Banco: accende o spegne per tutti la misurazione delle aperture delle email (#262), accesa finché il
+ * Banco non la spegne, e ne consulta il riepilogo per mese d'invio e genere, aggiornato a ogni lettura.
  */
 public interface MisurazioneAperture {
 
@@ -35,7 +35,8 @@ public interface MisurazioneAperture {
     StatoMisurazione aggiorna(IdentitaAutenticata attore, boolean attiva, long versioneRecord);
 
     /**
-     * Riepilogo dei gruppi conservati, dal mese più recente. I conteggi compaiono solo nei gruppi definitivi.
+     * Riepilogo dei gruppi conservati, dal mese più recente. I numeri vengono solo dalle campagne con almeno
+     * {@value it.unina.picus.comunicazioni.interno.dominio.RegoleAperture#SOGLIA_EMAIL} email misurate.
      *
      * @param attore identità verificata della sessione
      * @return l'interruttore e un riepilogo per mese e genere con almeno un invio misurato
@@ -55,7 +56,7 @@ public interface MisurazioneAperture {
     /**
      * Riepilogo per il Banco.
      *
-     * @param misurazioneAttiva vero se le email di chi ha dato il consenso si misurano adesso
+     * @param misurazioneAttiva vero se le email si misurano adesso
      * @param gruppi riepilogo dei gruppi conservati, dal mese più recente
      */
     record RiepilogoMisurazione(boolean misurazioneAttiva, List<RiepilogoAperture> gruppi) {
