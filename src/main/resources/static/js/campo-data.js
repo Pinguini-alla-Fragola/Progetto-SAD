@@ -322,7 +322,6 @@ class CampoData {
         }
         this.aggiornaAvviso();
         this.aggiornaAttributi();
-        if (this.aperto()) this.metti();
     }
 
     aggiornaAvviso() {
@@ -349,7 +348,31 @@ class CampoData {
         const descrizioni = [originale.getAttribute('aria-describedby'), this.aiuto.id, this.nota?.id].filter(Boolean).join(' ');
         testo.setAttribute('aria-describedby', descrizioni);
         if (apri.disabled && this.aperto()) this.chiudi();
-        else if (this.aperto()) this.disegna();
+        else if (this.aperto()) this.ridisegnaConFocus();
+    }
+
+    /**
+     * Una risposta tardiva può cambiare le ore disponibili mentre si naviga con le frecce.
+     * Ritrova il pulsante per valore, indipendentemente dalla posizione e dall'ora scelta nella bozza.
+     */
+    ridisegnaConFocus() {
+        const attivo = this.documento.activeElement;
+        const dati = this.cal.contains(attivo) ? attivo.dataset : null;
+        this.disegna();
+        if (!dati) return;
+
+        const chiave = ['ora', 'giorno', 'anno', 'comando'].find(nome => dati[nome]);
+        if (!chiave) return;
+        const voci = [...this.cal.querySelectorAll(`[data-${chiave}]`)];
+        const corrente = voci.find(voce => voce.dataset[chiave] === dati[chiave] && !voce.disabled);
+        if (!corrente) {
+            this.metti();
+            return;
+        }
+        if (chiave !== 'comando') {
+            for (const voce of voci) voce.tabIndex = voce === corrente ? 0 : -1;
+        }
+        corrente.focus();
     }
 
     /** {@return il primo e l'ultimo giorno che il campo accetta} */
@@ -463,6 +486,7 @@ class CampoData {
         const freccia = (etichetta, mesi) => {
             const pulsante = documento.createElement('button');
             pulsante.type = 'button';
+            pulsante.dataset.comando = mesi < 0 ? 'precedente' : 'successivo';
             pulsante.setAttribute('aria-label', etichetta);
             pulsante.append(icona(documento, 'arrow'));
             const vicino = spostaMesi({ ...mostrato, giorno: 1 }, mesi);
@@ -477,6 +501,7 @@ class CampoData {
         const mese = documento.createElement('button');
         mese.type = 'button';
         mese.className = 'cal-mese';
+        mese.dataset.comando = 'mese';
         mese.setAttribute('aria-expanded', String(this.vista === 'anni'));
         const scritta = documento.createElement('span');
         scritta.setAttribute('aria-live', 'polite');
@@ -639,6 +664,7 @@ class CampoData {
         const pulsante = (testo, classe, azione) => {
             const elemento = documento.createElement('button');
             elemento.type = 'button';
+            elemento.dataset.comando = testo;
             elemento.className = `btn ${classe} btn-sm`;
             elemento.textContent = testo;
             elemento.addEventListener('click', azione);

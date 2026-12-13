@@ -322,6 +322,49 @@ function appuntamento(opzioni = {}, adesso = '2026-12-28T07:00:00Z') {
     return { ...campo, ora, avviso: () => campo.pannello.querySelector('.cal-avviso')?.textContent };
 }
 
+test('#659 · le fasce arrivate dopo la freccia conservano l’ora a fuoco senza confermare la bozza', () => {
+    const { documento, originale, apri, pannello, eventi } = prepara({
+        type: 'datetime-local', valore: '2026-12-28T13:30'
+    });
+    const ora = valore => pannello.querySelector(`.cal-ora[data-ora="${valore}"]`);
+    apri.clic();
+    ora('13:30').focus();
+    documento.activeElement.tasto('ArrowRight');
+    assert.equal(documento.activeElement, ora('14:00'));
+
+    impostaOrariCampo(originale, new OrariAppuntamento(FASCE, () => new Date('2026-12-28T07:00Z')));
+    assert.equal(documento.activeElement?.dataset.ora, '14:00');
+    assert.equal(documento.activeElement, ora('14:00'));
+    assert.deepEqual(pannello.querySelectorAll('.cal-ora[tabindex="0"]').map(n => n.dataset.ora), ['14:00']);
+    assert.equal(ora('13:30').getAttribute('aria-pressed'), 'true');
+    assert.equal(ora('14:00').getAttribute('aria-pressed'), 'false');
+
+    // Il DOM finto richiede il clic che il browser genera premendo Invio sul pulsante attivo.
+    documento.activeElement.clic();
+    assert.equal(ora('14:00').getAttribute('aria-pressed'), 'true');
+    assert.equal(originale.value, '2026-12-28T13:30');
+    assert.deepEqual(eventi, []);
+    pulsante(pannello, 'Conferma').clic();
+    assert.equal(originale.value, '2026-12-28T14:00');
+    assert.deepEqual(eventi, ['input', 'change']);
+});
+
+test('#659 · la rilettura conserva i comandi e non rimette il focus su un’ora disabilitata', () => {
+    const { documento, originale, pannello, ora } = appuntamento({ valore: '2026-12-28T13:30' });
+    pulsante(pannello, 'Annulla').focus();
+    impostaOrariCampo(originale, null);
+    assert.equal(documento.activeElement, pulsante(pannello, 'Annulla'));
+    assert.equal(pulsante(pannello, 'Conferma').tabIndex, 0);
+
+    ora('14:00').focus();
+    originale.max = '2026-12-28T13:30';
+    impostaOrariCampo(originale, new OrariAppuntamento(FASCE, () => new Date('2026-12-28T07:00Z')));
+    assert.equal(ora('14:00').disabled, true);
+    assert.equal(ora('14:00').tabIndex, -1);
+    assert.equal(documento.activeElement, giorno(pannello, '2026-12-28'));
+    assert.equal(ora('13:30').tabIndex, 0);
+});
+
 test('#659 · pausa, fine esclusa, inizio preciso, cambio giorno e conferma separata', () => {
     const { pannello, ora, originale, avviso, eventi } = appuntamento();
     assert.equal(giorno(pannello, '2026-12-27').disabled, true);
