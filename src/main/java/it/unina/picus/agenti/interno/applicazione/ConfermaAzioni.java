@@ -1,0 +1,298 @@
+package it.unina.picus.agenti.interno.applicazione;
+
+import java.time.Clock;
+import java.time.Instant;
+import java.util.EnumMap;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.NoSuchElementException;
+import java.util.Optional;
+import java.util.UUID;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Service;
+
+import it.unina.picus.agenti.interno.applicazione.EsecutoreAzione.CampoAzione;
+import it.unina.picus.agenti.interno.applicazione.EsecutoreAzione.DescrizioneAzione;
+import it.unina.picus.agenti.interno.dominio.AzionePreparata;
+import it.unina.picus.agenti.interno.dominio.Collegamento;
+import it.unina.picus.agenti.interno.dominio.StatoAzione;
+import it.unina.picus.agenti.interno.dominio.TipoAzione;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
+
+/**
+ * Conferma e annullamento, nella sessione di PICUS, delle azioni preparate dagli assistenti. Un'azione si vede e si
+ * conferma solo dall'account e dal ruolo per cui è stata preparata, prima della scadenza, una volta sola, se
+ * l'assistente è ancora collegato e il Banco non ha spento gli assistenti del ruolo.
+ *
+ * <p>La conferma passa l'azione a in corso con un solo comando condizionato, poi la esegue con le API del modulo, nella
+ * loro transazione, e infine ne registra l'esito. L'esito è una frase fissa: il messaggio di un rifiuto resta fuori,
+ * perché lo legge anche l'assistente.</p>
+ */
+@Service
+public class ConfermaAzioni {
+
+    private static final Logger LOG = LoggerFactory.getLogger(ConfermaAzioni.class);
+    private static final String ANNULLATA = "Annullata dall'utente in PICUS.";
+    private static final String NEGATA = "PICUS non l'ha eseguita: il tuo account non può più fare questa azione.";
+    private static final String ASSENTE = "PICUS non l'ha eseguita: quello a cui si riferiva non c'è più.";
+    private static final String CAMBIATA = "PICUS non l'ha eseguita: la situazione è cambiata dopo la preparazione e "
+            + "l'azione non è più possibile.";
+    private static final String NON_ACCETTATA = "PICUS non l'ha eseguita: non accetta i valori dell'azione.";
+    private static final String ERRORE = "PICUS non è riuscito a eseguirla. Riprova dalla pagina in PICUS.";
+    private static final String SCOLLEGATO = "L'assistente che l'ha preparata è stato scollegato: l'azione non si può "
+            + "più confermare.";
+    private static final String SPENTI = "Il Banco ha spento gli assistenti AI per il tuo ruolo: l'azione non si può "
+            + "confermare.";
+    private static final String NON_CONSULTABILE = "I dati di questa azione non sono più consultabili dal tuo account.";
+
+    private final ArchivioAzioni archivio;
+    private final ArchivioAssistenti assistenti;
+    private final ServizioImpostazioniAssistenti impostazioni;
+    private final Map<TipoAzione, EsecutoreAzione> esecutori = new EnumMap<>(TipoAzione.class);
+    private final Clock clock;
+
+    ConfermaAzioni(ArchivioAzioni archivio, ArchivioAssistenti assistenti,
+            ServizioImpostazioniAssistenti impostazioni, List<EsecutoreAzione> esecutori, Clock clock) {
+        this.archivio = archivio;
+        this.assistenti = assistenti;
+        this.impostazioni = impostazioni;
+        this.clock = clock;
+        for (EsecutoreAzione esecutore : esecutori) {
+            if (this.esecutori.putIfAbsent(esecutore.tipo(), esecutore) != null) {
+                throw new IllegalStateException("Azione eseguita da due componenti: " + esecutore.tipo());
+            }
+        }
+    }
+
+    /**
+     * Azione come la vede l'account nella pagina di conferma.
+     *
+     * @param attore account della sessione
+     * @param id identificativo dell'azione
+     * @return l'azione; vuoto se non esiste o è di un altro account o ruolo
+     */
+    public Optional<VistaAzione> vista(IdentitaAutenticata attore, UUID id) {
+        return propria(attore, id).map(azione -> vista(attore, azione, clock.instant()));
+    }
+
+    /**
+     * Conferma ed esegue un'azione.
+     *
+     * @param attore account della sessione
+     * @param id identificativo dell'azione
+     * @param scritti valori dei campi del modulo; quelli che l'azione non dichiara si ignorano
+     * @return esito della conferma
+     */
+    public EsitoConferma conferma(IdentitaAutenticata attore, UUID id, Map<String, String> scritti) {
+        Optional<AzionePreparata> trovata = propria(attore, id);
+        if (trovata.isEmpty()) {
+            return EsitoConferma.nonTrovata();
+        }
+        AzionePreparata azione = trovata.get();
+        Instant adesso = clock.instant();
+        VistaAzione vista = vista(attore, azione, adesso);
+        if (!vista.confermabile()) {
+            return EsitoConferma.nonConfermabile(vista.motivo());
+        }
+        Map<String, String> campi = new HashMap<>();
+        for (CampoAzione campo : vista.descrizione().campi()) {
+            String valore = scritti.getOrDefault(campo.nome(), "").strip();
+            if (campo.obbligatorio() && valore.isEmpty()) {
+                return EsitoConferma.daCorreggere(campo.nome(), campo.etichetta() + ": campo obbligatorio.");
+            }
+            if (valore.length() > campo.massimo()) {
+                return EsitoConferma.daCorreggere(campo.nome(),
+                        campo.etichetta() + ": al massimo " + campo.massimo() + " caratteri.");
+            }
+            if (!valore.isEmpty()) {
+                campi.put(campo.nome(), valore);
+            }
+        }
+        if (!archivio.avvia(id, attore.accountId(), attore.ruolo(), adesso)) {
+            return EsitoConferma.nonConfermabile("L'azione non è più in attesa: è già stata confermata, annullata o "
+                    + "è scaduta.");
+        }
+        return esegui(attore, azione, campi);
+    }
+
+    /**
+     * Annulla un'azione in attesa.
+     *
+     * @param attore account della sessione
+     * @param id identificativo dell'azione
+     * @return esito: annullata, già conclusa o non trovata
+     */
+    public EsitoConferma annulla(IdentitaAutenticata attore, UUID id) {
+        if (propria(attore, id).isEmpty()) {
+            return EsitoConferma.nonTrovata();
+        }
+        if (archivio.annulla(id, attore.accountId(), ANNULLATA, clock.instant())) {
+            return new EsitoConferma(EsitoConferma.Tipo.ANNULLATA, 200, ANNULLATA, null);
+        }
+        return EsitoConferma.nonConfermabile("L'azione non è più in attesa: non si può annullare.");
+    }
+
+    /**
+     * Azioni dell'account che aspettano conferma, per la pagina «Assistenti AI».
+     *
+     * @param attore account della sessione
+     * @return azioni in attesa, dalla più recente
+     */
+    public List<AzioneInAttesa> inAttesa(IdentitaAutenticata attore) {
+        Map<String, String> nomi = new HashMap<>();
+        return archivio.inAttesaDi(attore.accountId(), clock.instant()).stream()
+                .filter(azione -> azione.ruolo() == attore.ruolo())
+                .map(azione -> new AzioneInAttesa(azione.id(), azione.tipo().etichetta(),
+                        nomi.computeIfAbsent(azione.collegamentoId(), this::nomeAssistente), azione.creataIl(),
+                        azione.scadeIl()))
+                .toList();
+    }
+
+    private EsitoConferma esegui(IdentitaAutenticata attore, AzionePreparata azione, Map<String, String> campi) {
+        try {
+            String esito = esecutori.get(azione.tipo()).esegui(attore, azione, campi);
+            archivio.concludi(azione.id(), StatoAzione.ESEGUITA, esito, clock.instant());
+            return new EsitoConferma(EsitoConferma.Tipo.ESEGUITA, 200, esito, null);
+        } catch (CampiAzioneNonValidiException e) {
+            archivio.riapri(azione.id());
+            return EsitoConferma.daCorreggere(e.campo(), e.getMessage());
+        } catch (AzioneRespintaException e) {
+            return nonRiuscita(azione, e.stato(), e.getMessage());
+        } catch (SecurityException e) {
+            return nonRiuscita(azione, 403, NEGATA);
+        } catch (NoSuchElementException e) {
+            return nonRiuscita(azione, 404, ASSENTE);
+        } catch (IllegalStateException e) {
+            return nonRiuscita(azione, 409, CAMBIATA);
+        } catch (IllegalArgumentException e) {
+            return nonRiuscita(azione, 400, NON_ACCETTATA);
+        } catch (RuntimeException e) {
+            LOG.error("Azione {} {} non eseguita per l'account {}", azione.tipo(), azione.id(), attore.accountId(), e);
+            return nonRiuscita(azione, 500, ERRORE);
+        }
+    }
+
+    private EsitoConferma nonRiuscita(AzionePreparata azione, int stato, String frase) {
+        archivio.concludi(azione.id(), StatoAzione.NON_RIUSCITA, frase, clock.instant());
+        return new EsitoConferma(EsitoConferma.Tipo.NON_RIUSCITA, stato, frase, null);
+    }
+
+    private Optional<AzionePreparata> propria(IdentitaAutenticata attore, UUID id) {
+        return archivio.azione(id).filter(azione -> azione.accountId().equals(attore.accountId())
+                && azione.ruolo() == attore.ruolo());
+    }
+
+    private VistaAzione vista(IdentitaAutenticata attore, AzionePreparata azione, Instant adesso) {
+        StatoAzione stato = azione.statoIl(adesso);
+        Optional<Collegamento> collegamento = assistenti.collegamento(azione.collegamentoId());
+        String assistente = collegamento.map(Collegamento::clientNome).orElse("Assistente scollegato");
+        DescrizioneAzione descrizione = descrizione(attore, azione, stato);
+        String motivo = null;
+        if (stato == StatoAzione.IN_ATTESA) {
+            if (collegamento.map(c -> c.revocatoIl() != null).orElse(true)) {
+                motivo = SCOLLEGATO;
+            } else if (!impostazioni.attivi(attore.ruolo())) {
+                motivo = SPENTI;
+            } else if (descrizione == null) {
+                motivo = NON_CONSULTABILE;
+            }
+        }
+        return new VistaAzione(azione.id(), azione.tipo().etichetta(), stato, descrizione, assistente,
+                azione.creataIl(), azione.scadeIl(), azione.esitoIl(), azione.esito(),
+                stato == StatoAzione.IN_ATTESA && motivo == null, motivo);
+    }
+
+    /** Descrizione dell'azione; per un'azione conclusa può mancare se i dati non sono più consultabili. */
+    private DescrizioneAzione descrizione(IdentitaAutenticata attore, AzionePreparata azione, StatoAzione stato) {
+        try {
+            return esecutori.get(azione.tipo()).descrivi(attore, azione);
+        } catch (SecurityException | NoSuchElementException e) {
+            return null;
+        } catch (RuntimeException e) {
+            if (stato == StatoAzione.IN_ATTESA) {
+                LOG.warn("Azione {} {} non descritta per l'account {}", azione.tipo(), azione.id(),
+                        attore.accountId(), e);
+            }
+            return null;
+        }
+    }
+
+    private String nomeAssistente(String collegamentoId) {
+        return assistenti.collegamento(collegamentoId).map(Collegamento::clientNome).orElse("Assistente");
+    }
+
+    /**
+     * Azione nella pagina di conferma.
+     *
+     * @param id identificativo
+     * @param etichetta nome dell'azione
+     * @param stato stato visto ora
+     * @param descrizione dati e campi; {@code null} se i dati non sono più consultabili
+     * @param assistente nome dell'assistente che l'ha preparata
+     * @param preparataIl istante della preparazione
+     * @param scadeIl scadenza della conferma
+     * @param esitoIl istante dell'esito; {@code null} finché non c'è
+     * @param esito frase dell'esito; {@code null} finché non c'è
+     * @param confermabile se l'account la può confermare adesso
+     * @param motivo perché un'azione in attesa non si può confermare; {@code null} se si può
+     */
+    public record VistaAzione(UUID id, String etichetta, StatoAzione stato, DescrizioneAzione descrizione,
+            String assistente, Instant preparataIl, Instant scadeIl, Instant esitoIl, String esito,
+            boolean confermabile, String motivo) {
+    }
+
+    /**
+     * Azione in attesa, in elenco.
+     *
+     * @param id identificativo
+     * @param etichetta nome dell'azione
+     * @param assistente nome dell'assistente che l'ha preparata
+     * @param preparataIl istante della preparazione
+     * @param scadeIl scadenza della conferma
+     */
+    public record AzioneInAttesa(UUID id, String etichetta, String assistente, Instant preparataIl,
+            Instant scadeIl) {
+    }
+
+    /**
+     * Esito di una conferma o di un annullamento, con lo stato HTTP della risposta.
+     *
+     * @param tipo come è finita
+     * @param stato stato HTTP: 200 per un'azione eseguita o annullata, 4xx o 5xx per le altre
+     * @param messaggio frase da mostrare
+     * @param campo campo da correggere; {@code null} se non riguarda un campo
+     */
+    public record EsitoConferma(Tipo tipo, int stato, String messaggio, String campo) {
+
+        static EsitoConferma nonTrovata() {
+            return new EsitoConferma(Tipo.NON_TROVATA, 404, "Azione non trovata.", null);
+        }
+
+        static EsitoConferma nonConfermabile(String motivo) {
+            return new EsitoConferma(Tipo.NON_CONFERMABILE, 409, motivo, null);
+        }
+
+        static EsitoConferma daCorreggere(String campo, String messaggio) {
+            return new EsitoConferma(Tipo.DA_CORREGGERE, 400, messaggio, campo);
+        }
+
+        /** Come è finita la richiesta dell'utente. */
+        public enum Tipo {
+            /** Confermata ed eseguita. */
+            ESEGUITA,
+            /** Annullata dall'utente. */
+            ANNULLATA,
+            /** Confermata, ma PICUS l'ha respinta: resta non riuscita. */
+            NON_RIUSCITA,
+            /** Un campo va corretto: l'azione resta in attesa. */
+            DA_CORREGGERE,
+            /** Non è in attesa, è scaduta, l'assistente è scollegato o il ruolo è spento. */
+            NON_CONFERMABILE,
+            /** Non esiste o non è dell'account. */
+            NON_TROVATA
+        }
+    }
+}

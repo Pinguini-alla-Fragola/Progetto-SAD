@@ -21,7 +21,8 @@ import it.unina.picus.utenze.api.RuoloUtente;
 /**
  * Operazioni degli assistenti AI nel registro. Il collegamento e gli strumenti non passano dal filtro del registro
  * (hanno catene di sicurezza proprie e gli strumenti arrivano tutti su {@code POST /mcp}): si annotano direttamente e
- * qui si dichiarano solo per dare loro un nome. Scollegamento e impostazioni del Banco passano invece dal filtro.
+ * qui si dichiarano solo per dare loro un nome. Scollegamento, conferma e annullamento delle azioni e impostazioni del
+ * Banco passano invece dal filtro.
  */
 @Component
 class OperazioniTracciateAgenti implements OperazioniTracciate {
@@ -40,6 +41,12 @@ class OperazioniTracciateAgenti implements OperazioniTracciate {
                         IndirizziAssistenti.PERCORSO_MCP),
                 comando(ASSISTENTI, "ASSISTENTE_SCOLLEGATO", "Scollegamento di un assistente AI", DELETE,
                         "/api/assistenti/collegamenti/{id}").conRisorsa(ID, FormaRisorsa.uuid()),
+                comando(ASSISTENTI, "ASSISTENTE_AZIONE_CONFERMATA",
+                        "Conferma di un'azione preparata da un assistente AI", POST,
+                        PagineAzioniController.PAGINA + "/{id}/conferma").conRisorsa(ID, FormaRisorsa.uuid()),
+                comando(ASSISTENTI, "ASSISTENTE_AZIONE_ANNULLATA",
+                        "Annullamento di un'azione preparata da un assistente AI", POST,
+                        PagineAzioniController.PAGINA + "/{id}/annullamento").conRisorsa(ID, FormaRisorsa.uuid()),
                 comando(IMPOSTAZIONI, "IMPOSTAZIONI_ASSISTENTI_RUOLO", "Assistenti AI accesi o spenti per un ruolo",
                         PUT, "/api/assistenti/impostazioni/ruoli/{ruolo}")
                         .conRisorsa(RUOLO, FormaRisorsa.codice(Arrays.stream(RuoloUtente.values())

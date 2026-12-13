@@ -16,6 +16,7 @@ import it.unina.picus.richieste.api.RichiesteApi.ContattoDisponibilita;
 import it.unina.picus.richieste.api.RichiesteApi.DettaglioContatto;
 import it.unina.picus.richieste.api.RichiesteApi.EsitoContatto;
 import it.unina.picus.richieste.api.RisorsaRichiesteNonTrovataException;
+import it.unina.picus.richieste.api.RispostaContattiApi;
 import it.unina.picus.richieste.interno.dominio.ContattiRepository;
 import it.unina.picus.richieste.interno.dominio.RegoleAccessoRichiesta;
 import it.unina.picus.richieste.interno.dominio.RichiestaRepository;
@@ -29,7 +30,7 @@ import it.unina.picus.utenze.api.IdentitaAutenticata;
  */
 @Service
 @Transactional(readOnly = true)
-public class DisponibilitaService implements ConsultazioneContattiApi {
+public class DisponibilitaService implements ConsultazioneContattiApi, RispostaContattiApi {
 
     private final RichiestaRepository richieste;
     private final ContattiRepository contatti;
@@ -108,6 +109,7 @@ public class DisponibilitaService implements ConsultazioneContattiApi {
      * @throws ConflittoRichiestaException se il contatto non è in attesa, anche perché il Banco
      *         l'ha ritirato, o la richiesta non è in presa in carico
      */
+    @Override
     @Transactional(noRollbackFor = RispostaDopoIlRitiroException.class)
     public ContattoDisponibilita rispondiDisponibilita(IdentitaAutenticata attore, UUID contattoId,
             boolean disponibile) {

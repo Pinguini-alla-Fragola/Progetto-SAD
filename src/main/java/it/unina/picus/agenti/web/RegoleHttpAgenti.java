@@ -9,7 +9,8 @@ import it.unina.picus.shared.RegoleHttpModulo;
 
 /**
  * Nella catena del browser: le impostazioni degli assistenti sono del Banco con le impostazioni sbloccate; la pagina
- * del consenso e gli assistenti collegati sono di ogni account. {@code /mcp} e {@code /oauth2/**} hanno catene proprie.
+ * del consenso, gli assistenti collegati e le pagine delle azioni da confermare sono di ogni account. {@code /mcp} e
+ * {@code /oauth2/**} hanno catene proprie.
  */
 @Component
 class RegoleHttpAgenti implements RegoleHttpModulo {
@@ -26,7 +27,8 @@ class RegoleHttpAgenti implements RegoleHttpModulo {
         regole.requestMatchers(ImpostazioniAssistentiController.PERCORSO + "/**")
                 .access(impostazioni.soloBancoSbloccato())
                 .requestMatchers("/api/assistenti/collegamenti", "/api/assistenti/collegamenti/**",
-                        PagineAssistentiController.PAGINA, ConfigurazioneAssistenti.PAGINA_CONSENSO)
+                        PagineAssistentiController.PAGINA, PagineAzioniController.PAGINA + "/**",
+                        ConfigurazioneAssistenti.PAGINA_CONSENSO)
                 .hasAnyRole("BANCO", "OPT", "OPERATORE");
     }
 }
