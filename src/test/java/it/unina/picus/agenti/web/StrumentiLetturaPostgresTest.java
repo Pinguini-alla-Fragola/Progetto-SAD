@@ -154,7 +154,8 @@ class StrumentiLetturaPostgresTest {
 
         assertThat(nomiStrumenti(token)).containsExactlyInAnyOrder("chi_sono", "notifiche", "catalogo",
                 "dettaglio_richiesta", "riepilogo_banco", "coda_richieste", "archivio_esiti",
-                "comunicazioni_inviate", "quadro_trimestre", "invii_mancanti");
+                "comunicazioni_inviate", "quadro_trimestre", "invii_mancanti", "prendi_in_carico",
+                "promemoria_lettura", "dai_assenso", "proponi_appuntamento", "segna_notifiche_lette", "esito_azione");
 
         String riepilogo = chiama(token, "riepilogo_banco", Map.of());
         assertThat(JsonPath.<Integer>read(riepilogo, "$.result.structuredContent.aperte")).isEqualTo(3);
@@ -212,7 +213,9 @@ class StrumentiLetturaPostgresTest {
 
         assertThat(nomiStrumenti(token)).containsExactlyInAnyOrder("chi_sono", "notifiche", "catalogo",
                 "dettaglio_richiesta", "mie_richieste", "proposte_appuntamento", "calendario",
-                "richieste_disponibilita", "comunicazioni_ricevute", "scheda_trimestre", "mia_offerta");
+                "richieste_disponibilita", "comunicazioni_ricevute", "scheda_trimestre", "mia_offerta",
+                "rispondi_disponibilita", "conferma_lettura", "dai_assenso", "proponi_appuntamento",
+                "segna_notifiche_lette", "esito_azione");
 
         String mie = chiama(token, "mie_richieste", Map.of());
         assertThat(JsonPath.<Integer>read(mie, "$.result.structuredContent.totale")).isEqualTo(5);
@@ -255,7 +258,8 @@ class StrumentiLetturaPostgresTest {
 
         assertThat(nomiStrumenti(token)).containsExactlyInAnyOrder("chi_sono", "notifiche", "catalogo",
                 "dettaglio_richiesta", "proposte_appuntamento", "calendario", "richieste_disponibilita",
-                "comunicazioni_ricevute", "scheda_trimestre");
+                "comunicazioni_ricevute", "scheda_trimestre", "rispondi_disponibilita", "conferma_lettura",
+                "dai_assenso", "proponi_appuntamento", "segna_notifiche_lette", "esito_azione");
 
         String disponibilita = chiama(token, "richieste_disponibilita", Map.of());
         assertThat(JsonPath.<List<String>>read(disponibilita,

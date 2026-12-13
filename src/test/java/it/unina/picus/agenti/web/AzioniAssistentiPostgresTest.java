@@ -1,0 +1,507 @@
+package it.unina.picus.agenti.web;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.net.URI;
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.UUID;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
+
+import com.jayway.jsonpath.JsonPath;
+
+import it.unina.picus.agenti.interno.applicazione.ArchivioAzioni;
+import it.unina.picus.agenti.interno.applicazione.PreparazioneAzioni;
+import it.unina.picus.agenti.interno.dominio.DocumentoClient;
+import it.unina.picus.shared.AccessoDiProva;
+import it.unina.picus.shared.DatiSintetici;
+import it.unina.picus.shared.DocumentiClientDiProva;
+import it.unina.picus.shared.IntegrazionePostgresql;
+import it.unina.picus.shared.SessioneDiProva;
+import tools.jackson.databind.json.JsonMapper;
+
+/**
+ * Le azioni preparate dagli assistenti, dalla chiamata dello strumento alla conferma nella pagina di PICUS: l'azione
+ * non parte senza la conferma dell'account che l'ha chiesta, parte una volta sola, entro dieci minuti, con l'assistente
+ * ancora collegato e il ruolo acceso, e lascia la riga nel registro. Luoghi e preferenze li scrive l'utente in PICUS e
+ * non tornano mai all'assistente (QS-16).
+ */
+@IntegrazionePostgresql
+@DisplayName("Assistenti AI: azioni preparate dall'assistente e confermate in PICUS (QS-16)")
+class AzioniAssistentiPostgresTest {
+
+    private static final String DOMINIO = "assistente.example";
+    private static final String CLIENT_ID = "https://" + DOMINIO + "/picus/client.json";
+    private static final String RITORNO = "https://" + DOMINIO + "/callback";
+    private static final String LETTURA = "picus.lettura";
+    private static final String AZIONI = "picus.azioni";
+    private static final JsonMapper JSON = JsonMapper.builder().build();
+    private static final Pattern CSRF = Pattern.compile("name=\"_csrf\"\\s+value=\"([^\"]+)\"");
+    private static final String LUOGO = "Sala Canarino, piazza Riservata 5";
+    private static final String PREFERENZE = "Chiedere del signor Canarone";
+
+    @Autowired
+    private MockMvc mvc;
+    @Autowired
+    private JdbcTemplate jdbc;
+    @Autowired
+    private PasswordEncoder encoder;
+    @Autowired
+    private DocumentiClientDiProva documenti;
+    @Autowired
+    private ArchivioAzioni archivio;
+
+    private DatiSintetici dati;
+    private AccessoDiProva accesso;
+    private final Map<UUID, SessioneDiProva> sessioni = new HashMap<>();
+    private AssistenteDiProva assistente;
+    private final List<String> risposte = new ArrayList<>();
+
+    private long misura;
+    private UUID banco;
+    private UUID opt;
+    private UUID operatore;
+
+    @BeforeEach
+    void prepara() throws Exception {
+        dati = new DatiSintetici(jdbc);
+        dati.svuota();
+        accesso = new AccessoDiProva(mvc, jdbc, encoder);
+        sessioni.clear();
+        risposte.clear();
+
+        misura = dati.misura("M01");
+        banco = dati.banco("Banco di prova");
+        opt = dati.opt("OPT Aurora", "napoli");
+        operatore = dati.operatore("Canarino Riservatissimo", "INTERNO_BANCO", "napoli", false, misura);
+
+        documenti.pubblica(new DocumentoClient(URI.create(CLIENT_ID), "Assistente di prova", List.of(RITORNO)));
+        assistente = new AssistenteDiProva(mvc, CLIENT_ID, RITORNO);
+        come(banco).post("/api/assistenti/impostazioni/domini", "{\"dominio\": \"" + DOMINIO + "\"}")
+                .andExpect(status().isOk());
+        for (String ruolo : List.of("BANCO", "OPT", "OPERATORE")) {
+            imposta(ruolo, true);
+        }
+    }
+
+    @Test
+    @DisplayName("La presa in carico parte solo dopo la conferma del Banco, una volta sola, e resta nel registro")
+    void presaInCaricoConfermata() throws Exception {
+        UUID richiesta = invia();
+        String token = collega(banco);
+
+        assertThat(nomiStrumenti(token)).contains("prendi_in_carico", "promemoria_lettura", "dai_assenso",
+                "proponi_appuntamento", "segna_notifiche_lette", "esito_azione")
+                .doesNotContain("rispondi_disponibilita", "conferma_lettura");
+
+        UUID azione = prepara(token, "prendi_in_carico", Map.of("richiesta", richiesta.toString()));
+        assertThat(stato(richiesta)).as("preparare non cambia la richiesta").isEqualTo("CREATA");
+        assertThat(JsonPath.<String>read(esito(token, azione), "$.result.structuredContent.stato"))
+                .isEqualTo("DA_CONFERMARE");
+
+        come(banco).get("/assistenti").andExpect(status().isOk())
+                .andExpect(content().string(containsString("id=\"titolo-attesa\"")))
+                .andExpect(content().string(containsString("/assistenti/azioni/" + azione)));
+        pagina(banco, azione).andExpect(status().isOk())
+                .andExpect(content().string(containsString("Prendere in carico la richiesta?")))
+                .andExpect(content().string(containsString("Assistente di prova")))
+                .andExpect(content().string(containsString("name=\"_csrf\"")));
+
+        conferma(banco, azione, Map.of())
+                .andExpect(status().isSeeOther())
+                .andExpect(header().string("Location", "/assistenti/azioni/" + azione));
+        assertThat(stato(richiesta)).isEqualTo("PRESA_IN_CARICO");
+        pagina(banco, azione).andExpect(status().isOk())
+                .andExpect(content().string(containsString("Richiesta presa in carico.")));
+        String esito = esito(token, azione);
+        assertThat(JsonPath.<String>read(esito, "$.result.structuredContent.stato")).isEqualTo("ESEGUITA");
+        assertThat(JsonPath.<Object>read(esito, "$.result.structuredContent.conferma")).isNull();
+
+        conferma(banco, azione, Map.of()).andExpect(status().isConflict());
+        come(banco).get("/assistenti").andExpect(status().isOk())
+                .andExpect(content().string(not(containsString("id=\"titolo-attesa\""))));
+
+        assertThat(jdbc.queryForList("""
+                select esito from registro_operazioni
+                where account_id = ? and operazione = 'ASSISTENTE_AZIONE_CONFERMATA' and risorsa = ? order by id
+                """, String.class, banco, azione.toString())).containsExactly("RIUSCITA", "CONFLITTO");
+    }
+
+    @Test
+    @DisplayName("Senza il permesso delle azioni lo strumento chiede il permesso e non prepara nulla")
+    void senzaPermessoDelleAzioni() throws Exception {
+        UUID richiesta = invia();
+        String token = assistente.collega(come(banco), LETTURA).accesso();
+
+        assistente.strumento(token, "prendi_in_carico", json(Map.of("richiesta", richiesta.toString())))
+                .andExpect(status().isForbidden())
+                .andExpect(header().string("WWW-Authenticate", containsString("insufficient_scope")));
+        assertThat(jdbc.queryForObject("select count(*) from agenti_azioni", Integer.class)).isZero();
+    }
+
+    @Test
+    @DisplayName("Un'azione si vede e si conferma solo dall'account che l'ha chiesta e dallo stesso collegamento")
+    void soloDellAccount() throws Exception {
+        UUID richiesta = invia();
+        UUID azione = prepara(collega(banco), "prendi_in_carico", Map.of("richiesta", richiesta.toString()));
+
+        pagina(opt, azione).andExpect(status().isNotFound());
+        conferma(opt, azione, Map.of()).andExpect(status().isNotFound());
+        annulla(opt, azione).andExpect(status().isNotFound());
+        pagina(operatore, UUID.randomUUID()).andExpect(status().isNotFound());
+
+        String altroCollegamento = collega(banco);
+        assistente.strumento(altroCollegamento, "esito_azione", json(Map.of("azione", azione.toString())))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.result.isError").value(true));
+        assertThat(stato(richiesta)).isEqualTo("CREATA");
+    }
+
+    @Test
+    @DisplayName("Scaduta, con l'assistente scollegato o con il ruolo spento l'azione non si conferma; si annulla")
+    void nonConfermabile() throws Exception {
+        UUID richiesta = invia();
+        String token = collega(banco);
+        UUID scaduta = prepara(token, "prendi_in_carico", Map.of("richiesta", richiesta.toString()));
+        UUID scollegata = prepara(token, "prendi_in_carico", Map.of("richiesta", richiesta.toString()));
+
+        jdbc.update("""
+                update agenti_azioni set creata_il = creata_il - interval '20 minutes',
+                       scade_il = scade_il - interval '20 minutes' where id = ?
+                """, scaduta);
+        pagina(banco, scaduta).andExpect(status().isOk()).andExpect(content().string(containsString("Scaduta")));
+        conferma(banco, scaduta, Map.of()).andExpect(status().isConflict());
+        assertThat(JsonPath.<String>read(esito(token, scaduta), "$.result.structuredContent.stato"))
+                .isEqualTo("SCADUTA");
+
+        String collegamento = jdbc.queryForObject("""
+                select id from agenti_collegamenti where account_id = ? and revocato_il is null
+                """, String.class, banco);
+        come(banco).delete("/api/assistenti/collegamenti/{id}", collegamento).andExpect(status().isNoContent());
+        pagina(banco, scollegata).andExpect(status().isOk())
+                .andExpect(content().string(containsString("è stato scollegato")));
+        conferma(banco, scollegata, Map.of()).andExpect(status().isConflict());
+        annulla(banco, scollegata).andExpect(status().isSeeOther());
+        pagina(banco, scollegata).andExpect(status().isOk())
+                .andExpect(content().string(containsString("Annullata")));
+        assertThat(jdbc.queryForObject("select stato from agenti_azioni where id = ?", String.class, scollegata))
+                .isEqualTo("ANNULLATA");
+        assertThat(stato(richiesta)).isEqualTo("CREATA");
+
+        UUID comunicazione = comunica();
+        UUID spenta = prepara(collega(operatore), "conferma_lettura",
+                Map.of("comunicazione", comunicazione.toString()));
+        imposta("OPERATORE", false);
+        pagina(operatore, spenta).andExpect(status().isOk())
+                .andExpect(content().string(containsString("ha spento gli assistenti AI")));
+        conferma(operatore, spenta, Map.of()).andExpect(status().isConflict());
+        assertThat(confermataIl(comunicazione, operatore)).isNull();
+    }
+
+    @Test
+    @DisplayName("L'operatore risponde a una richiesta di disponibilità, conferma una lettura e segna le notifiche")
+    void azioniDellOperatore() throws Exception {
+        UUID richiesta = presaInCarico();
+        UUID contatto = contatta(richiesta);
+        UUID comunicazione = comunica();
+        String token = collega(operatore);
+
+        assertThat(nomiStrumenti(token)).contains("rispondi_disponibilita", "conferma_lettura", "dai_assenso",
+                "proponi_appuntamento", "segna_notifiche_lette", "esito_azione")
+                .doesNotContain("prendi_in_carico", "promemoria_lettura");
+
+        UUID risposta = prepara(token, "rispondi_disponibilita",
+                Map.of("contatto", contatto.toString(), "risposta", "DISPONIBILE"));
+        pagina(operatore, risposta).andExpect(status().isOk())
+                .andExpect(content().string(containsString("Dare la tua disponibilità?")));
+        conferma(operatore, risposta, Map.of()).andExpect(status().isSeeOther());
+        assertThat(jdbc.queryForObject("select esito from richieste_contatti_disponibilita where id = ?",
+                String.class, contatto)).isEqualTo("DISPONIBILE");
+
+        UUID lettura = prepara(token, "conferma_lettura", Map.of("comunicazione", comunicazione.toString()));
+        assertThat(confermataIl(comunicazione, operatore)).isNull();
+        conferma(operatore, lettura, Map.of()).andExpect(status().isSeeOther());
+        assertThat(confermataIl(comunicazione, operatore)).isNotNull();
+        assistente.strumento(token, "conferma_lettura", json(Map.of("comunicazione", comunicazione.toString())))
+                .andExpect(jsonPath("$.result.isError").value(true));
+
+        UUID notifiche = prepara(token, "segna_notifiche_lette", Map.of());
+        conferma(operatore, notifiche, Map.of()).andExpect(status().isSeeOther());
+        assertThat(JsonPath.<String>read(esito(token, notifiche), "$.result.structuredContent.esito"))
+                .contains("segnat");
+        assistente.strumento(token, "segna_notifiche_lette", json(Map.of()))
+                .andExpect(jsonPath("$.result.isError").value(true))
+                .andExpect(jsonPath("$.result.content[0].text").value("Non ci sono notifiche da leggere."));
+
+        assertNessunCanarino();
+    }
+
+    @Test
+    @DisplayName("Il Banco propone l'appuntamento scrivendo il luogo in PICUS, l'operatore dà l'assenso; il luogo "
+            + "non torna all'assistente")
+    void propostaEAssenso() throws Exception {
+        UUID richiesta = inProgrammazione();
+        String perBanco = collega(banco);
+
+        assistente.strumento(perBanco, "proponi_appuntamento",
+                        json(Map.of("richiesta", richiesta.toString(), "data_ora", "2020-01-01T10:00")))
+                .andExpect(jsonPath("$.result.isError").value(true));
+        UUID proposta = prepara(perBanco, "proponi_appuntamento",
+                Map.of("richiesta", richiesta.toString(), "data_ora", "2030-04-10T09:30"));
+        pagina(banco, proposta).andExpect(status().isOk())
+                .andExpect(content().string(containsString("name=\"luogo\"")))
+                .andExpect(content().string(containsString("name=\"preferenze\"")));
+
+        conferma(banco, proposta, Map.of("preferenze", PREFERENZE))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().string(containsString("aria-invalid=\"true\"")))
+                .andExpect(content().string(containsString(PREFERENZE)));
+        assertThat(JsonPath.<String>read(esito(perBanco, proposta), "$.result.structuredContent.stato"))
+                .as("un campo da correggere lascia l'azione da confermare").isEqualTo("DA_CONFERMARE");
+        conferma(banco, proposta, Map.of("luogo", LUOGO, "preferenze", PREFERENZE))
+                .andExpect(status().isSeeOther());
+        assertThat(jdbc.queryForObject("select luogo from richieste_proposte where richiesta_id = ?", String.class,
+                richiesta)).isEqualTo(LUOGO);
+        esito(perBanco, proposta);
+
+        String perOperatore = collega(operatore);
+        UUID assenso = prepara(perOperatore, "dai_assenso", Map.of("richiesta", richiesta.toString()));
+        pagina(operatore, assenso).andExpect(status().isOk())
+                .andExpect(content().string(containsString(LUOGO)));
+        conferma(operatore, assenso, Map.of()).andExpect(status().isSeeOther());
+        assertThat(jdbc.queryForObject("""
+                select accettata_il is not null from richieste_proposte where richiesta_id = ? and numero = 1
+                """, Boolean.class, richiesta)).isTrue();
+        esito(perOperatore, assenso);
+        assistente.strumento(perOperatore, "dai_assenso", json(Map.of("richiesta", richiesta.toString())))
+                .andExpect(jsonPath("$.result.isError").value(true));
+
+        assertNessunCanarino();
+    }
+
+    @Test
+    @DisplayName("Il promemoria di lettura parte una volta al giorno: il secondo non riesce e lo dice")
+    void promemoriaUnaVoltaAlGiorno() throws Exception {
+        UUID comunicazione = comunica();
+        String token = collega(banco);
+
+        UUID primo = prepara(token, "promemoria_lettura", Map.of("comunicazione", comunicazione.toString()));
+        conferma(banco, primo, Map.of()).andExpect(status().isSeeOther());
+        assertThat(JsonPath.<String>read(esito(token, primo), "$.result.structuredContent.esito"))
+                .isEqualTo("Promemoria inviato a 2 destinatari.");
+
+        UUID secondo = prepara(token, "promemoria_lettura", Map.of("comunicazione", comunicazione.toString()));
+        conferma(banco, secondo, Map.of()).andExpect(status().isConflict());
+        String esito = esito(token, secondo);
+        assertThat(JsonPath.<String>read(esito, "$.result.structuredContent.stato")).isEqualTo("NON_RIUSCITA");
+        assertThat(JsonPath.<String>read(esito, "$.result.structuredContent.esito")).contains("24 ore");
+    }
+
+    @Test
+    @DisplayName("Senza il token CSRF della pagina la conferma è respinta; oltre 20 azioni in attesa non se ne "
+            + "preparano altre; dopo 30 giorni le azioni si cancellano a lotti")
+    void csrfLimiteEPulizia() throws Exception {
+        UUID richiesta = invia();
+        String token = collega(banco);
+        UUID azione = prepara(token, "prendi_in_carico", Map.of("richiesta", richiesta.toString()));
+
+        come(banco).esegui(MockMvcRequestBuilders.post("/assistenti/azioni/{id}/conferma", azione)
+                        .contentType(MediaType.APPLICATION_FORM_URLENCODED))
+                .andExpect(status().isForbidden());
+        assertThat(stato(richiesta)).isEqualTo("CREATA");
+
+        for (int i = 1; i < PreparazioneAzioni.MASSIMO_IN_ATTESA; i++) {
+            prepara(token, "prendi_in_carico", Map.of("richiesta", richiesta.toString()));
+        }
+        assistente.strumento(token, "prendi_in_carico", json(Map.of("richiesta", richiesta.toString())))
+                .andExpect(jsonPath("$.result.isError").value(true));
+        assertThat(jdbc.queryForObject("select count(*) from agenti_azioni", Integer.class))
+                .isEqualTo(PreparazioneAzioni.MASSIMO_IN_ATTESA);
+
+        jdbc.update("""
+                update agenti_azioni set creata_il = creata_il - interval '31 days',
+                       scade_il = scade_il - interval '31 days' where id <> ?
+                """, azione);
+        Instant limite = Instant.now().minus(Duration.ofDays(30));
+        assertThat(archivio.eliminaPrimaDi(limite, 15)).isEqualTo(15);
+        assertThat(archivio.eliminaPrimaDi(limite, 15)).isEqualTo(4);
+        assertThat(jdbc.queryForList("select id from agenti_azioni", UUID.class)).containsExactly(azione);
+    }
+
+    // ------------------------------------------------------------------ assistente
+
+    private String collega(UUID account) throws Exception {
+        return assistente.collega(come(account), LETTURA, AZIONI).accesso();
+    }
+
+    private List<String> nomiStrumenti(String token) throws Exception {
+        String corpo = assistente.strumenti(token).andExpect(status().isOk()).andReturn().getResponse()
+                .getContentAsString(StandardCharsets.UTF_8);
+        return JsonPath.read(corpo, "$.result.tools[*].name");
+    }
+
+    /** Prepara un'azione e controlla la risposta: in attesa, con il link della pagina di conferma. */
+    private UUID prepara(String token, String nome, Map<String, Object> argomenti) throws Exception {
+        String corpo = chiama(token, nome, argomenti);
+        assertThat(JsonPath.<String>read(corpo, "$.result.structuredContent.stato")).isEqualTo("IN_ATTESA");
+        UUID azione = UUID.fromString(JsonPath.read(corpo, "$.result.structuredContent.azione"));
+        assertThat(URI.create(JsonPath.read(corpo, "$.result.structuredContent.conferma")).getPath())
+                .isEqualTo("/assistenti/azioni/" + azione);
+        return azione;
+    }
+
+    private String esito(String token, UUID azione) throws Exception {
+        return chiama(token, "esito_azione", Map.of("azione", azione.toString()));
+    }
+
+    private String chiama(String token, String nome, Map<String, Object> argomenti) throws Exception {
+        String corpo = assistente.strumento(token, nome, json(argomenti))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        assertThat(JsonPath.<List<Boolean>>read(corpo, "$..isError")).as("%s: %s", nome, corpo)
+                .doesNotContain(true);
+        risposte.add(corpo);
+        return corpo;
+    }
+
+    private void assertNessunCanarino() {
+        assertThat(risposte).isNotEmpty();
+        for (String risposta : risposte) {
+            assertThat(risposta.toLowerCase(Locale.ROOT)).as(risposta).doesNotContain("canar");
+        }
+    }
+
+    // ------------------------------------------------------------------ pagina di conferma
+
+    private ResultActions pagina(UUID account, UUID azione) throws Exception {
+        return come(account).get("/assistenti/azioni/{id}", azione);
+    }
+
+    private ResultActions conferma(UUID account, UUID azione, Map<String, String> campi) throws Exception {
+        MockHttpServletRequestBuilder richiesta = MockMvcRequestBuilders.post("/assistenti/azioni/{id}/conferma",
+                azione).contentType(MediaType.APPLICATION_FORM_URLENCODED).param("_csrf", csrf(account, azione));
+        campi.forEach(richiesta::param);
+        return come(account).esegui(richiesta);
+    }
+
+    private ResultActions annulla(UUID account, UUID azione) throws Exception {
+        return come(account).esegui(MockMvcRequestBuilders.post("/assistenti/azioni/{id}/annullamento", azione)
+                .contentType(MediaType.APPLICATION_FORM_URLENCODED).param("_csrf", csrf(account, azione)));
+    }
+
+    /**
+     * Il token CSRF come lo trova il browser, nei moduli della pagina dell'azione. Una pagina senza moduli (azione
+     * conclusa, di un altro account o inesistente) non ne ha: si chiede alla sessione, come fa lo script delle API.
+     */
+    private String csrf(UUID account, UUID azione) throws Exception {
+        Matcher trovato = CSRF.matcher(pagina(account, azione).andReturn().getResponse()
+                .getContentAsString(StandardCharsets.UTF_8));
+        if (trovato.find()) {
+            return trovato.group(1);
+        }
+        return JsonPath.read(come(account).get("/api/auth/csrf").andExpect(status().isOk()).andReturn()
+                .getResponse().getContentAsString(), "$.token");
+    }
+
+    // ------------------------------------------------------------------ pratiche
+
+    private String stato(UUID richiesta) {
+        return jdbc.queryForObject("select stato from richieste where id = ?", String.class, richiesta);
+    }
+
+    private Object confermataIl(UUID comunicazione, UUID destinatario) {
+        return jdbc.queryForObject("""
+                select confermata_il from comunicazioni_destinatari where comunicazione_id = ? and destinatario_id = ?
+                """, Object.class, comunicazione, destinatario);
+    }
+
+    private UUID invia() throws Exception {
+        String corpo = json(Map.of("misuraId", misura, "tipoDestinatario", "PERSONA", "comuneCodice", "napoli",
+                "description", "Il signor Gennaro Canarinuzzo chiede aiuto per la spesa"));
+        return UUID.fromString(JsonPath.read(come(opt).post("/api/richieste", corpo)
+                .andExpect(status().isCreated()).andReturn().getResponse()
+                .getContentAsString(StandardCharsets.UTF_8), "$.id"));
+    }
+
+    private UUID presaInCarico() throws Exception {
+        UUID richiesta = invia();
+        come(banco).post("/api/richieste/{id}/presa-in-carico", null, richiesta).andExpect(status().isOk());
+        return richiesta;
+    }
+
+    private UUID contatta(UUID richiesta) throws Exception {
+        return UUID.fromString(JsonPath.read(come(banco).post("/api/richieste/{id}/contatti",
+                        json(Map.of("erogatoreId", operatore.toString(), "ambito", "STESSO_COMUNE")), richiesta)
+                .andExpect(status().isCreated()).andReturn().getResponse()
+                .getContentAsString(StandardCharsets.UTF_8), "$.id"));
+    }
+
+    private UUID inProgrammazione() throws Exception {
+        UUID richiesta = presaInCarico();
+        UUID contatto = contatta(richiesta);
+        come(operatore).post("/api/contatti-disponibilita/{id}/risposta", "{\"disponibile\": true}", contatto)
+                .andExpect(status().isOk());
+        come(banco).post("/api/contatti-disponibilita/{id}/assegnazione", null, contatto)
+                .andExpect(status().isOk());
+        return richiesta;
+    }
+
+    private UUID comunica() throws Exception {
+        Map<String, Object> corpo = new LinkedHashMap<>();
+        corpo.put("titolo", "Riunione di coordinamento");
+        corpo.put("contenuto", "Ci vediamo giovedì alle 10 in sede.");
+        corpo.put("destinatariTipo", "GRUPPO_OPT_E_OPERATORI");
+        corpo.put("gruppo", List.of(opt.toString(), operatore.toString()));
+        return UUID.fromString(JsonPath.read(come(banco).post("/api/comunicazioni", json(corpo))
+                .andExpect(status().isCreated()).andReturn().getResponse()
+                .getContentAsString(StandardCharsets.UTF_8), "$.id"));
+    }
+
+    private void imposta(String ruolo, boolean attivi) throws Exception {
+        String letto = come(banco).get("/api/assistenti/impostazioni/ruoli/{r}", ruolo)
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        int versione = JsonPath.read(letto, "$.versioneRecord");
+        come(banco).put("/api/assistenti/impostazioni/ruoli/{r}",
+                        "{\"attivi\": " + attivi + ", \"versioneRecord\": " + versione + "}", ruolo)
+                .andExpect(status().isOk());
+    }
+
+    private SessioneDiProva come(UUID account) throws Exception {
+        SessioneDiProva sessione = sessioni.get(account);
+        if (sessione == null) {
+            sessione = accesso.accedi(account);
+            sessioni.put(account, sessione);
+        }
+        return sessione;
+    }
+
+    private static String json(Object corpo) {
+        return JSON.writeValueAsString(corpo);
+    }
+}
