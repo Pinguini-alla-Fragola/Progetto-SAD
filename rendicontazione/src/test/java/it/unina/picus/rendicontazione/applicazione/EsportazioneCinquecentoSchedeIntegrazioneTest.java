@@ -121,6 +121,9 @@ class EsportazioneCinquecentoSchedeIntegrazioneTest {
                 nomi.add(voce.getName());
                 zip.transferTo(OutputStream.nullOutputStream());
             }
+            // Le voci finiscono all'inizio dell'indice centrale, che l'archivio sta ancora scrivendo: chi scarica legge
+            // fino in fondo, altrimenti la chiusura del tubo interrompe la scrittura.
+            lettura.transferTo(OutputStream.nullOutputStream());
         }
         return nomi;
     }
