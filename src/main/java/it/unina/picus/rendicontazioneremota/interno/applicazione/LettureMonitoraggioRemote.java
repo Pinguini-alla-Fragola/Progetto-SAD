@@ -91,12 +91,18 @@ class LettureMonitoraggioRemote implements LettureMonitoraggioApi {
         }
     }
 
+    /** Per i rifiuti lo stato HTTP è sufficiente anche quando il proxy omette o sostituisce il corpo JSON. */
     private String messaggio(RispostaInoltrata risposta) {
-        return oggetto(risposta).path("messaggio").asString("");
+        try {
+            JsonNode corpo = json.readTree(risposta.corpo());
+            return corpo != null && corpo.isObject() ? corpo.path("messaggio").asString("") : "";
+        } catch (JacksonException ignorata) {
+            return "";
+        }
     }
 
     private JsonNode oggetto(RispostaInoltrata risposta) {
-        JsonNode corpo = risposta.corpo() == null ? null : json.readTree(risposta.corpo());
+        JsonNode corpo = json.readTree(risposta.corpo());
         if (corpo == null || !corpo.isObject()) {
             throw new RendicontazioneNonDisponibileException("Risposta senza oggetto JSON", null);
         }

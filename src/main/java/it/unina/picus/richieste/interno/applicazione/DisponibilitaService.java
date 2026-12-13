@@ -177,7 +177,6 @@ public class DisponibilitaService implements ConsultazioneContattiApi, RispostaC
 
     /** {@inheritDoc} */
     @Override
-    @Transactional(readOnly = true)
     public Pagina<DettaglioContatto> ricevuti(IdentitaAutenticata attore, boolean tutte, Paginazione pagina) {
         RegoleAccessoRichiesta.verificaErogatore(attore);
         return contatti.ricevuti(attore.accountId(), tutte, pagina);
