@@ -135,6 +135,7 @@ quei dati servono ancora, esportarli dal backup prima di aggiornare.
 | V75 | La colonna `orari_apertura` dei profili OPT. |
 | V76 | La colonna `referente_email` dei profili OPT: gli avvisi arrivano all'email di accesso. |
 | V88 | I conteggi delle aperture delle email per account della V86 (tabelle `comunicazioni_aperture_destinatari`, `comunicazioni_aperture_mensili`, `comunicazioni_aperture_token` e `comunicazioni_aperture_invii`): la misurazione conta ora le aperture complessive di ogni invio. Erano dati di collaudo. |
+| V89 | La colonna `tipologia_operatore` delle schede trimestrali. Prima di toglierla la migrazione la copia in `monitoraggio_schede_figure`: ogni scheda di operatore già inviata dichiara la sua tipologia come unica figura professionale, con tutte le ore del trimestre. Lo stesso fa la V3 del servizio di rendicontazione. |
 
 Una nuova migrazione con `drop table` o `drop column` aggiunge la sua riga a
 questa tabella nella stessa PR.

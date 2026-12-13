@@ -67,8 +67,8 @@ class EsempiEventiIntegrazioneTest {
     }
 
     @ParameterizedTest(name = "{0}")
-    @ValueSource(strings = {"SchedaInviata", "SchedaRettificata", "RegoleRettificaCambiate", "TrimestreCompletato",
-        "TrimestreRiaperto"})
+    @ValueSource(strings = {"SchedaInviata", "SchedaRettificata", "RegoleRettificaCambiate",
+        "FigureProfessionaliCambiate", "TrimestreCompletato", "TrimestreRiaperto"})
     void esempioUgualeAllEvento(String tipo) throws IOException {
         JsonNode esempio = json.readTree(Files.readString(EVENTI.resolve(tipo + ".json")));
         assertThat(esempio.get("tipo").asString()).isEqualTo(tipo);
@@ -90,6 +90,7 @@ class EsempiEventiIntegrazioneTest {
             case "SchedaInviata" -> eventi.schedaInviata(scheda(1));
             case "SchedaRettificata" -> eventi.schedaRettificata(scheda(2));
             case "RegoleRettificaCambiate" -> eventi.regoleCambiate(TipoScheda.OPT);
+            case "FigureProfessionaliCambiate" -> eventi.figureCambiate(4);
             case "TrimestreCompletato" -> eventi.trimestre(Passaggio.COMPLETATO,
                     new Completezza(trimestre, StatoCompletezza.COMPLETO, 100, 100, 1, null));
             case "TrimestreRiaperto" -> eventi.trimestre(Passaggio.RIAPERTO,

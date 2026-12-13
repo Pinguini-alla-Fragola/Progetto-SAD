@@ -9,10 +9,10 @@ import { formattaDataOra } from './formato-data.js';
 import { linkScarica } from './monitoraggio-dom.js';
 import { descriviDisponibilita } from './rettifiche-disponibilita.js';
 import {
-    CONTRATTI, GRUPPI, LIVELLI, TIPOLOGIE, campoDelModulo, formattaData, formattaEuro, formattaNumero,
-    leggiDecimale, leggiIntero, mesiTrimestre, nomeTrimestre, nomeVoce, periodiApribili, quadrature, scriviDecimale,
-    verificaEta
+    CONTRATTI, GRUPPI, LIVELLI, campoDelModulo, formattaData, formattaEuro, formattaNumero, leggiDecimale, leggiIntero,
+    mesiTrimestre, nomeTrimestre, nomeVoce, periodiApribili, quadrature, scriviDecimale, verificaEta
 } from './scheda-voci.js';
+import { VociFigure } from './voci-figure.js';
 
 const SCHEDE = '/api/monitoraggio/schede';
 
@@ -32,7 +32,7 @@ const TESTI = Object.freeze({
         vuoto: 'Non hai ancora inviato conteggi: dopo il primo invio li trovi qui.'
     }
 });
-const INQUADRAMENTO = ['luogoNascita', 'dataNascita', 'tipologia', 'contratto', 'livello', 'costoOrario'];
+const INQUADRAMENTO = ['luogoNascita', 'dataNascita', 'contratto', 'livello', 'costoOrario'];
 const ERRORE_INTERO = 'Usa un numero intero, anche 0.';
 const ERRORE_DECIMALE = 'Usa un numero, per esempio 126,5.';
 const DATO_MANCANTE = 'Manca: chiedi al Banco di aggiungerlo al tuo profilo.';
@@ -131,6 +131,11 @@ class ModuloScheda {
         this.nodi.trimestri = [...this.nodi.periodo.querySelectorAll('[data-trimestre]')];
         this.periodi = null;
         this.verifiche = costruisciAttivita(nodo('attivita'));
+        const figure = nodo('figure');
+        this.voci = tipo === 'OPERATORE' && figure ? new VociFigure(figure, { cambiate: () => {
+            this.modificato = true;
+            this.aggiornaVerifiche();
+        } }) : null;
         this.costruisciScelte();
         this.collega();
     }
@@ -165,7 +170,6 @@ class ModuloScheda {
         if (this.tipo !== 'OPERATORE') return;
         const scelte = (nome, voci, vuota) => this.form.elements.namedItem(nome)
             .replaceChildren(opzione(vuota, ''), ...voci.map(([valore, testo]) => opzione(testo, valore)));
-        scelte('tipologia', Object.entries(TIPOLOGIE), 'Scegli');
         scelte('contratto', Object.entries(CONTRATTI), 'Scegli');
         scelte('livello', LIVELLI.map(livello => [livello, livello]), 'Nessuno');
     }
@@ -345,8 +349,8 @@ class ModuloScheda {
             : [['Nome, cognome e codice fiscale', null, ANAGRAFICA_NON_DISPONIBILE]];
         if (noto && !aperto) {
             voci.push(['Nato a', `${noto.luogoNascita}, ${formattaData(noto.dataNascita)}`],
-                ['Tipologia', TIPOLOGIE[noto.tipologia]], ['Contratto', CONTRATTI[noto.contratto]],
-                ['Livello', noto.livello ?? 'Nessuno'], ['Costo orario lordo', formattaEuro(noto.costoOrario)]);
+                ['Contratto', CONTRATTI[noto.contratto]], ['Livello', noto.livello ?? 'Nessuno'],
+                ['Costo orario lordo', formattaEuro(noto.costoOrario)]);
         }
         nodi.datiFissi.replaceChildren(...voci.map(([termine, valore, assente = DATO_MANCANTE]) => {
             const riga = el('div');
@@ -370,7 +374,7 @@ class ModuloScheda {
                 const valore = inquadramento[nome];
                 campi.namedItem(nome).value = nome === 'costoOrario' ? scriviDecimale(valore) : valore ?? '';
             }
-            campi.namedItem('ore').value = scriviDecimale(dati?.ore);
+            this.voci?.mostra(this.modulo?.figure ?? [], dati?.figure ?? []);
         }
         this.aggiornaVerifiche();
     }
@@ -395,12 +399,13 @@ class ModuloScheda {
         const testo = nome => campi.namedItem(nome).value.trim() || null;
         const inquadramento = Object.fromEntries(INQUADRAMENTO.map(nome => [nome, nome === 'costoOrario'
             ? numero('inquadramento.costoOrario', nome, leggiDecimale, ERRORE_DECIMALE) : testo(nome)]));
-        const ore = numero('ore', 'ore', leggiDecimale, ERRORE_DECIMALE);
-        return { dati: { inquadramento, ore, attivita }, errori };
+        const voci = this.voci?.leggi() ?? { figure: [], errori: {} };
+        return { dati: { inquadramento, figure: voci.figure, attivita }, errori: { ...errori, ...voci.errori } };
     }
 
-    /** Somma dei destinatari, verifica delle fasce d'età e limite dei «di cui», mentre si scrive. */
+    /** Somma dei destinatari, verifica delle fasce d'età, limite dei «di cui» e ore delle figure, mentre si scrive. */
     aggiornaVerifiche() {
+        this.voci?.aggiorna();
         const { somma, verifica, nota } = this.verifiche;
         const totali = quadrature(this.leggiValori().dati.attivita);
         somma.textContent = totali.destinatari == null ? '—' : formattaNumero(totali.destinatari);

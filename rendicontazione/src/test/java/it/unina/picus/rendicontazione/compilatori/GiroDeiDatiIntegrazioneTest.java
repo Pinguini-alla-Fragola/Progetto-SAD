@@ -37,6 +37,7 @@ import it.unina.picus.rendicontazione.comune.CompilatoriDiProva;
 import it.unina.picus.rendicontazione.comune.IntegrazioneServizio;
 import it.unina.picus.rendicontazione.comune.PostgresqlDiProva;
 import it.unina.picus.rendicontazione.comune.UtenzeDiProva;
+import it.unina.picus.rendicontazione.dominio.FigureDiProva;
 
 /**
  * Giro dei dati fra PICUS e il servizio con gli script del passaggio ({@code scripts/rendicontazione}), sulle
@@ -59,8 +60,9 @@ class GiroDeiDatiIntegrazioneTest {
     private static final Path SCRIPT = RADICE.resolve("scripts/rendicontazione");
     private static final Duration ENTRO_UN_MINUTO = Duration.ofSeconds(60);
     private static final String SCHEDA = """
-            {"inquadramento":{"luogoNascita":"Napoli","dataNascita":"1990-01-01","tipologia":"ASSISTENTE_SOCIALE",
-            "contratto":"PART_TIME_INDETERMINATO","livello":"D1","costoOrario":18.4},"ore":10,
+            {"inquadramento":{"luogoNascita":"Napoli","dataNascita":"1990-01-01",
+            "contratto":"PART_TIME_INDETERMINATO","livello":"D1","costoOrario":18.4},
+            "figure":[{"figura":"6f1c1a52-6a8f-4c1e-9b0a-0f6d2a1e0001","ore":10}],
             "attivita":{"nuclei":{"incontrati":1,"serviziPubblici":0,"serviziPrivati":0},
             "destinatari":{"donne":1,"uomini":0},"eta":{"minori":0,"da18a29":1,"da30a64":0,"da65":0},
             "diCui":{"disabilita":0,"paesiTerzi":0,"stranieriMinoranze":0,"senzaDimora":0}}}""";
@@ -231,14 +233,16 @@ class GiroDeiDatiIntegrazioneTest {
     private static void scheda(JdbcTemplate dati, String id, UUID autore) {
         dati.update("""
                 insert into monitoraggio_schede (id, autore_id, tipo, anno, trimestre, inviata_il, numero_versione,
-                    nome, cognome, codice_fiscale, luogo_nascita, data_nascita, tipologia_operatore,
-                    tipologia_contratto, livello, costo_orario, ore, nuclei_incontrati, nuclei_servizi_pubblici,
-                    nuclei_servizi_privati, donne, uomini, eta_minori, eta_18_29, eta_30_64, eta_da_65, disabilita,
-                    paesi_terzi, stranieri_minoranze, senza_dimora)
+                    nome, cognome, codice_fiscale, luogo_nascita, data_nascita, tipologia_contratto, livello,
+                    costo_orario, ore, nuclei_incontrati, nuclei_servizi_pubblici, nuclei_servizi_privati, donne,
+                    uomini, eta_minori, eta_18_29, eta_30_64, eta_da_65, disabilita, paesi_terzi,
+                    stranieri_minoranze, senza_dimora)
                 values (?, ?, 'OPERATORE', 2026, 3, '2026-10-02 10:00:00+02', 1, 'Nome', 'Cognome',
-                    'SPSNNA85M41F839X', 'Napoli', '1985-08-01', 'ASSISTENTE_SOCIALE', 'FULL_TIME_INDETERMINATO',
+                    'SPSNNA85M41F839X', 'Napoli', '1985-08-01', 'FULL_TIME_INDETERMINATO',
                     'D1', 23.50, 120.00, 2, 1, 1, 2, 1, 0, 1, 2, 0, 0, 0, 0, 0)
                 """, UUID.fromString(id), autore);
+        dati.update("insert into monitoraggio_schede_figure (scheda_id, figura_id, ore) values (?, ?, 120.00)",
+                UUID.fromString(id), FigureDiProva.ASSISTENTE_SOCIALE);
     }
 
     /** L'{@code AccountAggiornato} di Utenze per un operatore appena attivato. */

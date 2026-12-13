@@ -25,6 +25,8 @@ public class EventiRendicontazione {
     public static final String SCHEDA_RETTIFICATA = "SchedaRettificata";
     /** Tipo dell'evento di cambio delle regole delle rettifiche. */
     public static final String REGOLE_RETTIFICA_CAMBIATE = "RegoleRettificaCambiate";
+    /** Tipo dell'evento di cambio dell'elenco delle figure professionali. */
+    public static final String FIGURE_PROFESSIONALI_CAMBIATE = "FigureProfessionaliCambiate";
     /** Tipo dell'evento di trimestre completo. */
     public static final String TRIMESTRE_COMPLETATO = "TrimestreCompletato";
     /** Tipo dell'evento di trimestre completo che torna ad avere schede da ricevere. */
@@ -55,6 +57,13 @@ public class EventiRendicontazione {
     @Transactional(propagation = Propagation.MANDATORY)
     void regoleCambiate(TipoScheda tipo) {
         outbox.scrivi(REGOLE_RETTIFICA_CAMBIATE, tipo.name(), new RegoleRettificaCambiate(tipo));
+    }
+
+    /** Elenco delle figure professionali salvato dal Banco, con la nuova revisione. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    void figureCambiate(long revisione) {
+        outbox.scrivi(FIGURE_PROFESSIONALI_CAMBIATE, "figure-professionali",
+                new FigureProfessionaliCambiate(revisione));
     }
 
     /** Passaggio confermato di un trimestre fra completo e incompleto. */
@@ -96,6 +105,13 @@ public class EventiRendicontazione {
      * @param tipo schede a cui valgono le regole cambiate
      */
     public record RegoleRettificaCambiate(TipoScheda tipo) {}
+
+    /**
+     * Dati di {@value #FIGURE_PROFESSIONALI_CAMBIATE}.
+     *
+     * @param revisione revisione dell'elenco dopo il salvataggio
+     */
+    public record FigureProfessionaliCambiate(long revisione) {}
 
     /**
      * Dati di {@value #TRIMESTRE_COMPLETATO} e {@value #TRIMESTRE_RIAPERTO}.
