@@ -95,13 +95,13 @@ public final class CompilatoriDiProva {
         jdbc.update("delete from schede");
         jdbc.update("delete from figure where id not in (?, ?, ?)", FigureDiProva.ASSISTENTE_SOCIALE,
                 FigureDiProva.PSICOLOGO, FigureDiProva.MEDIATORE);
+        // Anche le tre del modello si eliminano: chi l'ha tolta in un test la ritrova nel successivo.
         jdbc.update("""
-                update figure set attiva = true,
-                    nome = case id when ? then 'Assistente sociale' when ? then 'Psicologo'
-                        else 'Mediatore socio culturale' end,
-                    posizione = case id when ? then 1 when ? then 2 else 3 end
-                """, FigureDiProva.ASSISTENTE_SOCIALE, FigureDiProva.PSICOLOGO, FigureDiProva.ASSISTENTE_SOCIALE,
-                FigureDiProva.PSICOLOGO);
+                insert into figure (id, nome, posizione, attiva)
+                values (?, 'Assistente sociale', 1, true), (?, 'Psicologo', 2, true),
+                    (?, 'Mediatore socio culturale', 3, true)
+                on conflict (id) do update set nome = excluded.nome, posizione = excluded.posizione, attiva = true
+                """, FigureDiProva.ASSISTENTE_SOCIALE, FigureDiProva.PSICOLOGO, FigureDiProva.MEDIATORE);
         jdbc.update("update elenco_figure set versione_record = 0");
         jdbc.update("delete from completezza_trimestri");
         jdbc.update("delete from outbox");

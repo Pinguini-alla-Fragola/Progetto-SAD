@@ -85,12 +85,13 @@ public final class DatiSintetici {
                         + " aggiornata_il = null, aggiornata_da = null",
                 "delete from monitoraggio_figure where id not in ('" + FigureDiProva.ASSISTENTE_SOCIALE + "', '"
                         + FigureDiProva.PSICOLOGO + "', '" + FigureDiProva.MEDIATORE + "')",
-                "update monitoraggio_figure set attiva = true, nome = case id"
-                        + " when '" + FigureDiProva.ASSISTENTE_SOCIALE + "' then 'Assistente sociale'"
-                        + " when '" + FigureDiProva.PSICOLOGO + "' then 'Psicologo'"
-                        + " else 'Mediatore socio culturale' end, posizione = case id"
-                        + " when '" + FigureDiProva.ASSISTENTE_SOCIALE + "' then 1"
-                        + " when '" + FigureDiProva.PSICOLOGO + "' then 2 else 3 end",
+                // Anche le tre del modello si eliminano: chi l'ha tolta in un test la ritrova nel successivo.
+                "insert into monitoraggio_figure (id, nome, posizione, attiva) values"
+                        + " ('" + FigureDiProva.ASSISTENTE_SOCIALE + "', 'Assistente sociale', 1, true),"
+                        + " ('" + FigureDiProva.PSICOLOGO + "', 'Psicologo', 2, true),"
+                        + " ('" + FigureDiProva.MEDIATORE + "', 'Mediatore socio culturale', 3, true)"
+                        + " on conflict (id) do update set nome = excluded.nome, posizione = excluded.posizione,"
+                        + " attiva = true",
                 "update monitoraggio_elenco_figure set versione_record = 0");
         jdbc.update("""
                 insert into catalogo_comuni (codice, nome) values (?, 'Comune lontano')
