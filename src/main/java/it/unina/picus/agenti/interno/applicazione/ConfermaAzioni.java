@@ -175,7 +175,7 @@ public class ConfermaAzioni {
     /** L’UPDATE condizionato mantiene la riserva solo fino al commit o al rollback dell’intera conferma. */
     private EsitoConferma applica(IdentitaAutenticata attore, AzionePreparata azione, Map<String, String> campi) {
         if (!archivio.avvia(azione.id(), attore.accountId(), attore.ruolo(), clock.instant())) {
-            return EsitoConferma.nonConfermabile("L’azione non è più in attesa.");
+            return EsitoConferma.nonConfermabile("L’azione non può più essere confermata. Ricarica la pagina.");
         }
         var esito = esecutori.get(azione.tipo()).esegui(attore, azione, campi);
         var stato = esito.riuscita() ? StatoAzione.ESEGUITA : StatoAzione.NON_RIUSCITA;

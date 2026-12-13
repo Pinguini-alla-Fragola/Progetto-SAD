@@ -29,14 +29,19 @@ import java.util.regex.Pattern;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import com.jayway.jsonpath.JsonPath;
 
@@ -48,6 +53,7 @@ import it.unina.picus.shared.DatiSintetici;
 import it.unina.picus.shared.DocumentiClientDiProva;
 import it.unina.picus.shared.IntegrazionePostgresql;
 import it.unina.picus.shared.SessioneDiProva;
+import it.unina.picus.utenze.api.RuoloUtente;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
@@ -79,6 +85,8 @@ class AzioniAssistentiPostgresTest {
     @Autowired
     private DocumentiClientDiProva documenti;
     @Autowired
+    private PlatformTransactionManager transazioni;
+    @MockitoSpyBean
     private ArchivioAzioni archivio;
 
     private DatiSintetici dati;
@@ -226,6 +234,31 @@ class AzioniAssistentiPostgresTest {
                 .andExpect(content().string(containsString("ha spento gli assistenti AI")));
         conferma(operatore, spenta, Map.of()).andExpect(status().isConflict());
         assertThat(confermataIl(comunicazione, operatore)).isNull();
+    }
+
+    @Test
+    @DisplayName("Lo spegnimento salvato dopo la lettura iniziale impedisce la presa in carico")
+    void spegnimentoPrimaDiAvviare() throws Exception {
+        UUID richiesta = invia();
+        UUID azione = prepara(collega(banco), "prendi_in_carico", Map.of("richiesta", richiesta.toString()));
+
+        // Il Banco salva in una transazione distinta, dopo il controllo della vista e prima dell'UPDATE.
+        var modifica = new TransactionTemplate(transazioni);
+        modifica.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+        Mockito.doAnswer(chiamata -> {
+            modifica.executeWithoutResult(tx -> assertThat(jdbc.update("""
+                    update agenti_ruoli set attivi = false, versione_record = versione_record + 1
+                    where ruolo = 'BANCO' and attivi
+                    """)).isOne());
+            return chiamata.callRealMethod();
+        }).when(archivio).avvia(Mockito.eq(azione), Mockito.eq(banco), Mockito.eq(RuoloUtente.BANCO), Mockito.any());
+
+        conferma(banco, azione, Map.of()).andExpect(status().isConflict());
+        assertThat(jdbc.queryForObject("select attivi from agenti_ruoli where ruolo = 'BANCO'", Boolean.class))
+                .isFalse();
+        assertThat(jdbc.queryForObject("select stato from agenti_azioni where id = ?", String.class, azione))
+                .isEqualTo("IN_ATTESA");
+        assertThat(stato(richiesta)).isEqualTo("CREATA");
     }
 
     @Test

@@ -25,6 +25,7 @@
 | Due preparazioni concorrenti per un account con 19 azioni in attesa. | Una sola occupa il ventesimo posto. L’altra segnala il limite, senza effetti sulla pratica. |
 | Pagina o conferma da un altro account, esito chiesto da un altro collegamento. | 404 per la pagina e per la conferma; errore per il modello. |
 | Azione scaduta, assistente scollegato, ruolo spento dal Banco. | La pagina lo dice, la conferma risponde 409, l’annullamento resta possibile. |
+| Il Banco spegne il ruolo in una transazione separata dopo la lettura iniziale e prima di `avvia`. | La conferma risponde 409, l’azione resta `IN_ATTESA` e la richiesta resta `CREATA`. |
 | Proposta di appuntamento senza luogo. | 400 con l’errore sul campo e i valori scritti ancora nel modulo; l’azione resta da confermare. |
 | Secondo promemoria entro 24 ore. | L’azione non riesce e l’esito lo spiega. |
 | Conferma senza token CSRF; ventunesima azione in attesa. | 403; lo strumento rifiuta la preparazione. |

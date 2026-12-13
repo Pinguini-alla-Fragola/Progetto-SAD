@@ -38,8 +38,8 @@ public interface ArchivioAzioni {
     List<AzionePreparata> inAttesaDi(UUID accountId, Instant adesso);
 
     /**
-     * Passa un'azione da in attesa a in corso, se è dell'account e del ruolo indicati, non è scaduta e l'assistente
-     * che l'ha preparata è ancora collegato.
+     * Passa un'azione da in attesa a in corso se appartiene all'account e al ruolo indicati, è ancora valida
+     * e l'assistente è collegato. Verifica nella stessa operazione che il ruolo sia attivo nel database.
      *
      * @return falso se una di queste condizioni non vale, anche perché un'altra conferma è arrivata prima
      */
