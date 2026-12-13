@@ -57,7 +57,6 @@ loadScripts(document, 'script');</script>
 <div class="toc-header">Contents&nbsp;<input type="text" class="filter-input" disabled placeholder="Filter contents (type .)" aria-label="Filter table of contents" autocomplete="off" spellcheck="false"><input type="reset" class="reset-filter" disabled tabindex="-1" value="Reset"></div>
 <ol class="toc-list" tabindex="-1">
 <li><a href="#" tabindex="0">Description</a></li>
-<li><a href="#nested-class-summary" tabindex="0">Nested Class Summary</a></li>
 <li><a href="#constructor-summary" tabindex="0">Constructor Summary</a></li>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
@@ -70,21 +69,19 @@ loadScripts(document, 'script');</script>
 <li><a href="#impostazione()" tabindex="0">impostazione()</a></li>
 <li><a href="#misurazioneAttivaBloccata()" tabindex="0">misurazioneAttivaBloccata()</a></li>
 <li><a href="#aggiornaImpostazione(boolean,long,java.util.UUID,java.time.Instant)" tabindex="0">aggiornaImpostazione(boolean, long, UUID, Instant)</a></li>
-<li><a href="#preparaInvio(java.util.UUID,java.util.UUID,it.unina.picus.comunicazioni.interno.dominio.GenereComunicazione,java.lang.String,java.time.Instant)" tabindex="0">preparaInvio(UUID, UUID, GenereComunicazione, String, Instant)</a></li>
 <li><a href="#invioGiaContato(java.util.UUID)" tabindex="0">invioGiaContato(UUID)</a></li>
-<li><a href="#segnaPassaggio(java.lang.String,java.time.Instant)" tabindex="0">segnaPassaggio(String, Instant)</a></li>
-<li><a href="#segnaRiuscito(java.util.UUID,java.lang.String,java.time.Instant,java.time.LocalDate,java.time.Instant)" tabindex="0">segnaRiuscito(UUID, String, Instant, LocalDate, Instant)</a></li>
-<li><a href="#contaInvio(it.unina.picus.comunicazioni.interno.dominio.GruppoAperture,boolean)" tabindex="0">contaInvio(GruppoAperture, boolean)</a></li>
-<li><a href="#aggiungiDestinatario(it.unina.picus.comunicazioni.interno.dominio.GruppoAperture,java.lang.String)" tabindex="0">aggiungiDestinatario(GruppoAperture, String)</a></li>
-<li><a href="#segnaSufficiente(it.unina.picus.comunicazioni.interno.dominio.GruppoAperture)" tabindex="0">segnaSufficiente(GruppoAperture)</a></li>
-<li><a href="#registraCaricamento(java.lang.String,java.time.Instant)" tabindex="0">registraCaricamento(String, Instant)</a></li>
-<li><a href="#contaApertura(it.unina.picus.comunicazioni.interno.dominio.GruppoAperture)" tabindex="0">contaApertura(GruppoAperture)</a></li>
-<li><a href="#eliminaInviiDi(java.util.UUID)" tabindex="0">eliminaInviiDi(UUID)</a></li>
-<li><a href="#eliminaTuttiGliInvii()" tabindex="0">eliminaTuttiGliInvii()</a></li>
-<li><a href="#eliminaInviiScaduti(java.time.Instant,java.time.Instant)" tabindex="0">eliminaInviiScaduti(Instant, Instant)</a></li>
-<li><a href="#eliminaChiaviPrima(java.time.LocalDate)" tabindex="0">eliminaChiaviPrima(LocalDate)</a></li>
-<li><a href="#eliminaConteggiPrima(java.time.LocalDate)" tabindex="0">eliminaConteggiPrima(LocalDate)</a></li>
-<li><a href="#conteggi()" tabindex="0">conteggi()</a></li>
+<li><a href="#campagnaRegistrata(java.util.UUID)" tabindex="0">campagnaRegistrata(UUID)</a></li>
+<li><a href="#destinatariDellaCampagna(java.util.UUID)" tabindex="0">destinatariDellaCampagna(UUID)</a></li>
+<li><a href="#campagnaGiaValutata(java.util.UUID)" tabindex="0">campagnaGiaValutata(UUID)</a></li>
+<li><a href="#registraCampagna(java.util.UUID,it.unina.picus.comunicazioni.interno.dominio.GenereComunicazione,java.util.Optional,java.time.Instant)" tabindex="0">registraCampagna(UUID, GenereComunicazione, Optional, Instant)</a></li>
+<li><a href="#codiceCampagna(java.util.UUID)" tabindex="0">codiceCampagna(UUID)</a></li>
+<li><a href="#codiceValido(java.util.UUID,java.lang.String)" tabindex="0">codiceValido(UUID, String)</a></li>
+<li><a href="#contaInvio(java.util.UUID,java.util.UUID,java.time.Instant,java.time.LocalDate,java.time.Instant)" tabindex="0">contaInvio(UUID, UUID, Instant, LocalDate, Instant)</a></li>
+<li><a href="#contaCaricamento(java.lang.String,java.time.Instant,int)" tabindex="0">contaCaricamento(String, Instant, int)</a></li>
+<li><a href="#chiudiTutteLeCampagne()" tabindex="0">chiudiTutteLeCampagne()</a></li>
+<li><a href="#chiudiCampagneScadute(java.time.Instant,java.time.Instant)" tabindex="0">chiudiCampagneScadute(Instant, Instant)</a></li>
+<li><a href="#eliminaCampagnePrima(java.time.LocalDate)" tabindex="0">eliminaCampagnePrima(LocalDate)</a></li>
+<li><a href="#conteggi(int)" tabindex="0">conteggi(int)</a></li>
 </ol>
 </li>
 </ol>
@@ -108,23 +105,14 @@ loadScripts(document, 'script');</script>
 </span><span class="modifiers">class </span><span class="element-name type-name-label">ArchivioApertureJdbc</span>
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>
 implements <a href="../dominio/ArchivioAperture.html" title="interface in it.unina.picus.comunicazioni.interno.dominio">ArchivioAperture</a></span></div>
-<div class="block">Misurazione delle aperture su PostgreSQL, con SQL esplicito. Chi tocca più righe le blocca sempre nello stesso
-ordine: codice, voce di coda, invio, gruppo. Invio riuscito e caricamento partono dalla riga del codice; revoca,
-spegnimento e pulizia eliminano prima i codici e poi gli invii. Due richieste concorrenti dello stesso codice si
-mettono in fila sulla sua riga e solo la prima trova il caricamento ancora da registrare.</div>
+<div class="block">Misurazione delle aperture su PostgreSQL, con SQL esplicito. I conteggi crescono con un aggiornamento atomico della
+riga della campagna, così caricamenti concorrenti non si perdono. Il conteggio di un invio blocca prima la voce di
+coda e poi la campagna; spegnimento e pulizia bloccano le campagne nell'ordine del loro identificativo, così non si
+bloccano a vicenda.</div>
 </div>
 </section>
 <section class="summary">
 <ul class="summary-list">
-<!-- ======== NESTED CLASS SUMMARY ======== -->
-<li>
-<section class="nested-class-summary" id="nested-class-summary">
-<h2>Nested Class Summary</h2>
-<div class="inherited-list">
-<h3 id="nested-classes-inherited-from-class-it.unina.picus.comunicazioni.interno.dominio.ArchivioAperture">Nested classes/interfaces inherited from interface&nbsp;<a href="../dominio/ArchivioAperture.html#nested-class-summary" title="interface in it.unina.picus.comunicazioni.interno.dominio">ArchivioAperture</a></h3>
-<code><a href="../dominio/ArchivioAperture.InvioRiuscito.html" title="class in it.unina.picus.comunicazioni.interno.dominio">ArchivioAperture.InvioRiuscito</a></code></div>
-</section>
-</li>
 <!-- ======== CONSTRUCTOR SUMMARY ======== -->
 <li>
 <section class="constructor-summary" id="constructor-summary">
@@ -157,53 +145,73 @@ mettono in fila sulla sua riga e solo la prima trova il caricamento ancora da re
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Cambia l'interruttore se nessuno l'ha cambiato dopo la lettura.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>int</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#aggiungiDestinatario(it.unina.picus.comunicazioni.interno.dominio.GruppoAperture,java.lang.String)" class="member-name-link">aggiungiDestinatario</a><wbr>(<a href="../dominio/GruppoAperture.html" title="class in it.unina.picus.comunicazioni.interno.dominio">GruppoAperture</a>&nbsp;gruppo,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;chiave)</code></div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>boolean</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#campagnaGiaValutata(java.util.UUID)" class="member-name-link">campagnaGiaValutata</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;invioId)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Aggiunge un account alle chiavi del gruppo, se non c'è già.</div>
+<div class="block">Dice se la campagna dell'avviso è già stata valutata, anche se nel frattempo la pulizia l'ha eliminata perché
+senza invii riusciti.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#contaApertura(it.unina.picus.comunicazioni.interno.dominio.GruppoAperture)" class="member-name-link">contaApertura</a><wbr>(<a href="../dominio/GruppoAperture.html" title="class in it.unina.picus.comunicazioni.interno.dominio">GruppoAperture</a>&nbsp;gruppo)</code></div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>boolean</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#campagnaRegistrata(java.util.UUID)" class="member-name-link">campagnaRegistrata</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;campagnaId)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Conta un'apertura nel gruppo.</div>
+<div class="block">Dice se la campagna è già registrata, con o senza codice.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>int</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#chiudiCampagneScadute(java.time.Instant,java.time.Instant)" class="member-name-link">chiudiCampagneScadute</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;ora,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;preparatePrima)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Chiude le campagne la cui finestra è finita ed elimina quelle senza invii riusciti preparate prima del limite.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>int</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#chiudiTutteLeCampagne()" class="member-name-link">chiudiTutteLeCampagne</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Chiude tutte le campagne, cancellandone il codice: le immagini delle email già spedite non contano più.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a><wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#codiceCampagna(java.util.UUID)" class="member-name-link">codiceCampagna</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;campagnaId)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Returns il codice dell'immagine della campagna; vuoto se la campagna non si misura o è chiusa, per scadenza o
+spegnimento.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>boolean</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#codiceValido(java.util.UUID,java.lang.String)" class="member-name-link">codiceValido</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;campagnaId,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;codice)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Ricontrolla il codice appena prima del passaggio di un'email al server di posta.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>boolean</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#contaInvio(it.unina.picus.comunicazioni.interno.dominio.GruppoAperture,boolean)" class="member-name-link">contaInvio</a><wbr>(<a href="../dominio/GruppoAperture.html" title="class in it.unina.picus.comunicazioni.interno.dominio">GruppoAperture</a>&nbsp;gruppo,
- boolean&nbsp;aperto)</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#contaCaricamento(java.lang.String,java.time.Instant,int)" class="member-name-link">contaCaricamento</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;codice,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;istante,
+ int&nbsp;soglia)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">L'inserimento con <code>on conflict do update</code> blocca la riga del gruppo, anche quando la crea.</div>
+<div class="block">Conta un caricamento dell'immagine, se il codice è quello di una campagna aperta che ha già almeno la soglia di
+invii riusciti e l'istante cade tra il primo passaggio riuscito e la fine della finestra, esclusa.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="../dominio/RiepilogoAperture.ConteggiAperture.html" title="class in it.unina.picus.comunicazioni.interno.dominio">RiepilogoAperture.ConteggiAperture</a>&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#conteggi()" class="member-name-link">conteggi</a>()</code></div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>boolean</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#contaInvio(java.util.UUID,java.util.UUID,java.time.Instant,java.time.LocalDate,java.time.Instant)" class="member-name-link">contaInvio</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;invioId,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;campagnaId,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;istante,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/LocalDate.html" title="class or interface in java.time" class="external-link">LocalDate</a>&nbsp;mese,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;scadeIl)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Returns i conteggi di tutti i gruppi conservati, dal mese più recente.</div>
+<div class="block">La voce di coda si segna nella stessa istruzione: due conteggi concorrenti dello stesso avviso si mettono in fila
+sulla sua riga e solo il primo la trova da contare.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="../dominio/RiepilogoAperture.ConteggiAperture.html" title="class in it.unina.picus.comunicazioni.interno.dominio">RiepilogoAperture.ConteggiAperture</a>&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#conteggi(int)" class="member-name-link">conteggi</a><wbr>(int&nbsp;soglia)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Totali per mese e genere delle campagne con almeno un invio, dal mese più recente: entrano solo le campagne che
+hanno raggiunto la soglia.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a><wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#destinatariDellaCampagna(java.util.UUID)" class="member-name-link">destinatariDellaCampagna</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;campagnaId)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Returns i destinatari degli avvisi della campagna, dalle voci di coda.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>int</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#eliminaChiaviPrima(java.time.LocalDate)" class="member-name-link">eliminaChiaviPrima</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/LocalDate.html" title="class or interface in java.time" class="external-link">LocalDate</a>&nbsp;mese)</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#eliminaCampagnePrima(java.time.LocalDate)" class="member-name-link">eliminaCampagnePrima</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/LocalDate.html" title="class or interface in java.time" class="external-link">LocalDate</a>&nbsp;mese)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Elimina le chiavi degli account dei mesi chiusi.</div>
-</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>int</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#eliminaConteggiPrima(java.time.LocalDate)" class="member-name-link">eliminaConteggiPrima</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/LocalDate.html" title="class or interface in java.time" class="external-link">LocalDate</a>&nbsp;mese)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Elimina i conteggi dei mesi da non conservare più.</div>
-</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>int</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#eliminaInviiDi(java.util.UUID)" class="member-name-link">eliminaInviiDi</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;destinatarioId)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Elimina gli invii misurati di un account con i loro codici, che non tornano più validi.</div>
-</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>int</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#eliminaInviiScaduti(java.time.Instant,java.time.Instant)" class="member-name-link">eliminaInviiScaduti</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;ora,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;preparatiPrima)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Elimina gli invii la cui finestra è finita e quelli mai riusciti preparati prima del limite.</div>
-</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>int</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#eliminaTuttiGliInvii()" class="member-name-link">eliminaTuttiGliInvii</a>()</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Elimina tutti gli invii misurati con i loro codici.</div>
+<div class="block">Elimina le campagne dei mesi da non conservare più.</div>
 </div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../dominio/ImpostazioneMisurazione.html" title="class in it.unina.picus.comunicazioni.interno.dominio">ImpostazioneMisurazione</a></code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#impostazione()" class="member-name-link">impostazione</a>()</code></div>
@@ -213,52 +221,23 @@ mettono in fila sulla sua riga e solo la prima trova il caricamento ancora da re
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>boolean</code></div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#invioGiaContato(java.util.UUID)" class="member-name-link">invioGiaContato</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;invioId)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Dice se l'invio è già entrato nei conteggi, secondo la sua voce nella coda degli avvisi.</div>
+<div class="block">Dice se l'avviso è già entrato nel conteggio degli invii della sua campagna, secondo la sua voce nella coda degli
+avvisi: una ripresa dello stesso avviso parte senza immagine.</div>
 </div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>boolean</code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#misurazioneAttivaBloccata()" class="member-name-link">misurazioneAttivaBloccata</a>()</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Legge l'interruttore e lo blocca in condivisione fino alla fine della transazione: uno spegnimento concorrente
-aspetta, così nessun codice nasce o passa al server di posta dopo che lo spegnimento ha eliminato gli altri.</div>
+aspetta, così nessun codice nasce o passa al server di posta dopo che lo spegnimento ha chiuso le campagne.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#preparaInvio(java.util.UUID,java.util.UUID,it.unina.picus.comunicazioni.interno.dominio.GenereComunicazione,java.lang.String,java.time.Instant)" class="member-name-link">preparaInvio</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;invioId,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;destinatarioId,
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#registraCampagna(java.util.UUID,it.unina.picus.comunicazioni.interno.dominio.GenereComunicazione,java.util.Optional,java.time.Instant)" class="member-name-link">registraCampagna</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;campagnaId,
  <a href="../dominio/GenereComunicazione.html" title="enum class in it.unina.picus.comunicazioni.interno.dominio">GenereComunicazione</a>&nbsp;genere,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;impronta,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;codice,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;istante)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Registra il codice di un tentativo di spedizione.</div>
-</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a><wbr>&lt;<a href="../dominio/GruppoAperture.html" title="class in it.unina.picus.comunicazioni.interno.dominio">GruppoAperture</a>&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#registraCaricamento(java.lang.String,java.time.Instant)" class="member-name-link">registraCaricamento</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;impronta,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;istante)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">La prima istruzione blocca la riga del codice e ne registra la prima richiesta dal passaggio al server di posta:
-in <code>read committed</code> una richiesta concorrente dello stesso codice aspetta e poi non la trova più da
-registrare.</div>
-</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>boolean</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#segnaPassaggio(java.lang.String,java.time.Instant)" class="member-name-link">segnaPassaggio</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;impronta,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;istante)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Segna l'istante in cui il tentativo passa al server di posta, se il codice vale ancora: revoca, spegnimento e
-pulizia lo eliminano.</div>
-</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a><wbr>&lt;<a href="../dominio/ArchivioAperture.InvioRiuscito.html" title="class in it.unina.picus.comunicazioni.interno.dominio">ArchivioAperture.InvioRiuscito</a>&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#segnaRiuscito(java.util.UUID,java.lang.String,java.time.Instant,java.time.LocalDate,java.time.Instant)" class="member-name-link">segnaRiuscito</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;invioId,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;impronta,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;inviatoIl,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/LocalDate.html" title="class or interface in java.time" class="external-link">LocalDate</a>&nbsp;mese,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;scadeIl)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Un invio senza voce di coda, che nella consegna non capita, si conta lo stesso: la voce serve solo a ricordare
-l'invio contato dopo una revoca.</div>
-</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#segnaSufficiente(it.unina.picus.comunicazioni.interno.dominio.GruppoAperture)" class="member-name-link">segnaSufficiente</a><wbr>(<a href="../dominio/GruppoAperture.html" title="class in it.unina.picus.comunicazioni.interno.dominio">GruppoAperture</a>&nbsp;gruppo)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Segna che il gruppo ha raggiunto la soglia ed elimina le sue chiavi, che non servono più.</div>
+<div class="block">Una registrazione concorrente della stessa campagna aspetta il commit dell'altra e poi non inserisce nulla, né
+segna le voci di coda: solo chi inserisce la campagna le segna, nella stessa istruzione.</div>
 </div>
 </div>
 </div>
@@ -318,7 +297,7 @@ l'invio contato dopo una revoca.</div>
 </span><span class="modifiers">public</span>&nbsp;<span class="return-type">boolean</span>&nbsp;<span class="element-name">misurazioneAttivaBloccata</span>()</div>
 <div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../dominio/ArchivioAperture.html#misurazioneAttivaBloccata()">ArchivioAperture</a></code></span></div>
 <div class="block">Legge l'interruttore e lo blocca in condivisione fino alla fine della transazione: uno spegnimento concorrente
-aspetta, così nessun codice nasce o passa al server di posta dopo che lo spegnimento ha eliminato gli altri. Va
+aspetta, così nessun codice nasce o passa al server di posta dopo che lo spegnimento ha chiuso le campagne. Va
 chiamato in una transazione.</div>
 <dl class="notes">
 <dt>Specified by:</dt>
@@ -355,307 +334,277 @@ chiamato in una transazione.</div>
 </section>
 </li>
 <li>
-<section class="detail" id="preparaInvio(java.util.UUID,java.util.UUID,it.unina.picus.comunicazioni.interno.dominio.GenereComunicazione,java.lang.String,java.time.Instant)">
-<h3>preparaInvio</h3>
-<div class="horizontal-scroll">
-<div class="member-signature"><span class="annotations">@Transactional(propagation=MANDATORY)
-</span><span class="modifiers">public</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">preparaInvio</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;invioId,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;destinatarioId,
- <a href="../dominio/GenereComunicazione.html" title="enum class in it.unina.picus.comunicazioni.interno.dominio">GenereComunicazione</a>&nbsp;genere,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;impronta,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;istante)</span></div>
-<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../dominio/ArchivioAperture.html#preparaInvio(java.util.UUID,java.util.UUID,it.unina.picus.comunicazioni.interno.dominio.GenereComunicazione,java.lang.String,java.time.Instant)">ArchivioAperture</a></code></span></div>
-<div class="block">Registra il codice di un tentativo di spedizione. Il primo tentativo di un invio ne crea la riga; i tentativi
-successivi dello stesso invio aggiungono il loro codice alla stessa riga, così l'invio conta una volta.</div>
-<dl class="notes">
-<dt>Specified by:</dt>
-<dd><code><a href="../dominio/ArchivioAperture.html#preparaInvio(java.util.UUID,java.util.UUID,it.unina.picus.comunicazioni.interno.dominio.GenereComunicazione,java.lang.String,java.time.Instant)">preparaInvio</a></code>&nbsp;in interface&nbsp;<code><a href="../dominio/ArchivioAperture.html" title="interface in it.unina.picus.comunicazioni.interno.dominio">ArchivioAperture</a></code></dd>
-<dt>Parameters:</dt>
-<dd><code>invioId</code> - invio dell'avviso, uguale per i tentativi tecnici e nuovo per ogni sollecito</dd>
-<dd><code>destinatarioId</code> - account destinatario</dd>
-<dd><code>genere</code> - genere della comunicazione</dd>
-<dd><code>impronta</code> - impronta del codice</dd>
-<dd><code>istante</code> - istante della preparazione</dd>
-</dl>
-</div>
-</section>
-</li>
-<li>
 <section class="detail" id="invioGiaContato(java.util.UUID)">
 <h3>invioGiaContato</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@Transactional(propagation=MANDATORY)
 </span><span class="modifiers">public</span>&nbsp;<span class="return-type">boolean</span>&nbsp;<span class="element-name">invioGiaContato</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;invioId)</span></div>
 <div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../dominio/ArchivioAperture.html#invioGiaContato(java.util.UUID)">ArchivioAperture</a></code></span></div>
-<div class="block">Dice se l'invio è già entrato nei conteggi, secondo la sua voce nella coda degli avvisi. L'informazione resta
-anche quando una revoca o uno spegnimento eliminano il legame tra invio e account: una ripresa dello stesso invio
-parte senza immagine.</div>
+<div class="block">Dice se l'avviso è già entrato nel conteggio degli invii della sua campagna, secondo la sua voce nella coda degli
+avvisi: una ripresa dello stesso avviso parte senza immagine.</div>
 <dl class="notes">
 <dt>Specified by:</dt>
 <dd><code><a href="../dominio/ArchivioAperture.html#invioGiaContato(java.util.UUID)">invioGiaContato</a></code>&nbsp;in interface&nbsp;<code><a href="../dominio/ArchivioAperture.html" title="interface in it.unina.picus.comunicazioni.interno.dominio">ArchivioAperture</a></code></dd>
 <dt>Parameters:</dt>
-<dd><code>invioId</code> - invio dell'avviso</dd>
+<dd><code>invioId</code> - invio dell'avviso, uguale per i tentativi tecnici e nuovo per ogni sollecito</dd>
 <dt>Returns:</dt>
-<dd>vero se l'invio è già contato</dd>
+<dd>vero se l'avviso è già contato</dd>
 </dl>
 </div>
 </section>
 </li>
 <li>
-<section class="detail" id="segnaPassaggio(java.lang.String,java.time.Instant)">
-<h3>segnaPassaggio</h3>
+<section class="detail" id="campagnaRegistrata(java.util.UUID)">
+<h3>campagnaRegistrata</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@Transactional(propagation=MANDATORY)
-</span><span class="modifiers">public</span>&nbsp;<span class="return-type">boolean</span>&nbsp;<span class="element-name">segnaPassaggio</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;impronta,
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type">boolean</span>&nbsp;<span class="element-name">campagnaRegistrata</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;campagnaId)</span></div>
+<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../dominio/ArchivioAperture.html#campagnaRegistrata(java.util.UUID)">ArchivioAperture</a></code></span></div>
+<div class="block">Dice se la campagna è già registrata, con o senza codice.</div>
+<dl class="notes">
+<dt>Specified by:</dt>
+<dd><code><a href="../dominio/ArchivioAperture.html#campagnaRegistrata(java.util.UUID)">campagnaRegistrata</a></code>&nbsp;in interface&nbsp;<code><a href="../dominio/ArchivioAperture.html" title="interface in it.unina.picus.comunicazioni.interno.dominio">ArchivioAperture</a></code></dd>
+<dt>Parameters:</dt>
+<dd><code>campagnaId</code> - campagna dell'avviso</dd>
+<dt>Returns:</dt>
+<dd>vero se la prima preparazione della campagna è già avvenuta</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="destinatariDellaCampagna(java.util.UUID)">
+<h3>destinatariDellaCampagna</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@Transactional(propagation=MANDATORY)
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;</span>&nbsp;<span class="element-name">destinatariDellaCampagna</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;campagnaId)</span></div>
+<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../dominio/ArchivioAperture.html#destinatariDellaCampagna(java.util.UUID)">ArchivioAperture</a></code></span></div>
+<div class="block">Returns i destinatari degli avvisi della campagna, dalle voci di coda.</div>
+<dl class="notes">
+<dt>Specified by:</dt>
+<dd><code><a href="../dominio/ArchivioAperture.html#destinatariDellaCampagna(java.util.UUID)">destinatariDellaCampagna</a></code>&nbsp;in interface&nbsp;<code><a href="../dominio/ArchivioAperture.html" title="interface in it.unina.picus.comunicazioni.interno.dominio">ArchivioAperture</a></code></dd>
+<dt>Parameters:</dt>
+<dd><code>campagnaId</code> - campagna dell'avviso</dd>
+<dt>Returns:</dt>
+<dd>i destinatari degli avvisi della campagna, dalle voci di coda</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="campagnaGiaValutata(java.util.UUID)">
+<h3>campagnaGiaValutata</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@Transactional(propagation=MANDATORY)
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type">boolean</span>&nbsp;<span class="element-name">campagnaGiaValutata</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;invioId)</span></div>
+<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../dominio/ArchivioAperture.html#campagnaGiaValutata(java.util.UUID)">ArchivioAperture</a></code></span></div>
+<div class="block">Dice se la campagna dell'avviso è già stata valutata, anche se nel frattempo la pulizia l'ha eliminata perché
+senza invii riusciti. Serve solo a non registrarla di nuovo: il codice va riletto comunque, perché la campagna
+può essere appena stata registrata da un'altra consegna.</div>
+<dl class="notes">
+<dt>Specified by:</dt>
+<dd><code><a href="../dominio/ArchivioAperture.html#campagnaGiaValutata(java.util.UUID)">campagnaGiaValutata</a></code>&nbsp;in interface&nbsp;<code><a href="../dominio/ArchivioAperture.html" title="interface in it.unina.picus.comunicazioni.interno.dominio">ArchivioAperture</a></code></dd>
+<dt>Parameters:</dt>
+<dd><code>invioId</code> - invio dell'avviso</dd>
+<dt>Returns:</dt>
+<dd>vero se la voce di coda dell'avviso porta già la decisione della sua campagna; falso anche per un avviso
+        senza voce di coda</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="registraCampagna(java.util.UUID,it.unina.picus.comunicazioni.interno.dominio.GenereComunicazione,java.util.Optional,java.time.Instant)">
+<h3>registraCampagna</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@Transactional(propagation=MANDATORY)
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">registraCampagna</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;campagnaId,
+ <a href="../dominio/GenereComunicazione.html" title="enum class in it.unina.picus.comunicazioni.interno.dominio">GenereComunicazione</a>&nbsp;genere,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;codice,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;istante)</span></div>
-<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../dominio/ArchivioAperture.html#segnaPassaggio(java.lang.String,java.time.Instant)">ArchivioAperture</a></code></span></div>
-<div class="block">Segna l'istante in cui il tentativo passa al server di posta, se il codice vale ancora: revoca, spegnimento e
-pulizia lo eliminano. Le richieste del codice contano solo da questo istante.</div>
+<div class="block">Una registrazione concorrente della stessa campagna aspetta il commit dell'altra e poi non inserisce nulla, né
+segna le voci di coda: solo chi inserisce la campagna le segna, nella stessa istruzione.</div>
 <dl class="notes">
 <dt>Specified by:</dt>
-<dd><code><a href="../dominio/ArchivioAperture.html#segnaPassaggio(java.lang.String,java.time.Instant)">segnaPassaggio</a></code>&nbsp;in interface&nbsp;<code><a href="../dominio/ArchivioAperture.html" title="interface in it.unina.picus.comunicazioni.interno.dominio">ArchivioAperture</a></code></dd>
+<dd><code><a href="../dominio/ArchivioAperture.html#registraCampagna(java.util.UUID,it.unina.picus.comunicazioni.interno.dominio.GenereComunicazione,java.util.Optional,java.time.Instant)">registraCampagna</a></code>&nbsp;in interface&nbsp;<code><a href="../dominio/ArchivioAperture.html" title="interface in it.unina.picus.comunicazioni.interno.dominio">ArchivioAperture</a></code></dd>
 <dt>Parameters:</dt>
-<dd><code>impronta</code> - impronta del codice</dd>
-<dd><code>istante</code> - istante appena prima del passaggio al server di posta</dd>
-<dt>Returns:</dt>
-<dd>vero se il codice c'è ancora</dd>
+<dd><code>campagnaId</code> - campagna dell'avviso</dd>
+<dd><code>genere</code> - genere della comunicazione</dd>
+<dd><code>codice</code> - codice dell'immagine, vuoto se la campagna non si misura perché sotto soglia</dd>
+<dd><code>istante</code> - istante della preparazione</dd>
 </dl>
 </div>
 </section>
 </li>
 <li>
-<section class="detail" id="segnaRiuscito(java.util.UUID,java.lang.String,java.time.Instant,java.time.LocalDate,java.time.Instant)">
-<h3>segnaRiuscito</h3>
+<section class="detail" id="codiceCampagna(java.util.UUID)">
+<h3>codiceCampagna</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@Transactional(propagation=MANDATORY)
-</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a>&lt;<a href="../dominio/ArchivioAperture.InvioRiuscito.html" title="class in it.unina.picus.comunicazioni.interno.dominio">ArchivioAperture.InvioRiuscito</a>&gt;</span>&nbsp;<span class="element-name">segnaRiuscito</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;invioId,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;impronta,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;inviatoIl,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/LocalDate.html" title="class or interface in java.time" class="external-link">LocalDate</a>&nbsp;mese,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;scadeIl)</span></div>
-<div class="block">Un invio senza voce di coda, che nella consegna non capita, si conta lo stesso: la voce serve solo a ricordare
-l'invio contato dopo una revoca.</div>
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;</span>&nbsp;<span class="element-name">codiceCampagna</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;campagnaId)</span></div>
+<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../dominio/ArchivioAperture.html#codiceCampagna(java.util.UUID)">ArchivioAperture</a></code></span></div>
+<div class="block">Returns il codice dell'immagine della campagna; vuoto se la campagna non si misura o è chiusa, per scadenza o
+spegnimento.</div>
 <dl class="notes">
 <dt>Specified by:</dt>
-<dd><code><a href="../dominio/ArchivioAperture.html#segnaRiuscito(java.util.UUID,java.lang.String,java.time.Instant,java.time.LocalDate,java.time.Instant)">segnaRiuscito</a></code>&nbsp;in interface&nbsp;<code><a href="../dominio/ArchivioAperture.html" title="interface in it.unina.picus.comunicazioni.interno.dominio">ArchivioAperture</a></code></dd>
+<dd><code><a href="../dominio/ArchivioAperture.html#codiceCampagna(java.util.UUID)">codiceCampagna</a></code>&nbsp;in interface&nbsp;<code><a href="../dominio/ArchivioAperture.html" title="interface in it.unina.picus.comunicazioni.interno.dominio">ArchivioAperture</a></code></dd>
 <dt>Parameters:</dt>
-<dd><code>invioId</code> - invio dell'avviso</dd>
-<dd><code>impronta</code> - impronta del codice del tentativo riuscito</dd>
-<dd><code>inviatoIl</code> - istante in cui il messaggio è passato al server di posta, da cui parte la finestra</dd>
-<dd><code>mese</code> - mese dell'invio, ora di Roma</dd>
-<dd><code>scadeIl</code> - fine della finestra, esclusa</dd>
+<dd><code>campagnaId</code> - campagna dell'avviso</dd>
 <dt>Returns:</dt>
-<dd>destinatario, genere e richiesta del codice già arrivata dentro la finestra; vuoto se l'invio era già
-        riuscito o contato, o se il codice non c'è più, per esempio dopo una revoca</dd>
+<dd>il codice dell'immagine della campagna; vuoto se la campagna non si misura o è chiusa, per scadenza o
+spegnimento</dd>
 </dl>
 </div>
 </section>
 </li>
 <li>
-<section class="detail" id="contaInvio(it.unina.picus.comunicazioni.interno.dominio.GruppoAperture,boolean)">
+<section class="detail" id="codiceValido(java.util.UUID,java.lang.String)">
+<h3>codiceValido</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@Transactional(propagation=MANDATORY)
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type">boolean</span>&nbsp;<span class="element-name">codiceValido</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;campagnaId,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;codice)</span></div>
+<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../dominio/ArchivioAperture.html#codiceValido(java.util.UUID,java.lang.String)">ArchivioAperture</a></code></span></div>
+<div class="block">Ricontrolla il codice appena prima del passaggio di un'email al server di posta.</div>
+<dl class="notes">
+<dt>Specified by:</dt>
+<dd><code><a href="../dominio/ArchivioAperture.html#codiceValido(java.util.UUID,java.lang.String)">codiceValido</a></code>&nbsp;in interface&nbsp;<code><a href="../dominio/ArchivioAperture.html" title="interface in it.unina.picus.comunicazioni.interno.dominio">ArchivioAperture</a></code></dd>
+<dt>Parameters:</dt>
+<dd><code>campagnaId</code> - campagna dell'avviso</dd>
+<dd><code>codice</code> - codice preparato per l'email</dd>
+<dt>Returns:</dt>
+<dd>vero se il codice è ancora quello della campagna</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="contaInvio(java.util.UUID,java.util.UUID,java.time.Instant,java.time.LocalDate,java.time.Instant)">
 <h3>contaInvio</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@Transactional(propagation=MANDATORY)
-</span><span class="modifiers">public</span>&nbsp;<span class="return-type">boolean</span>&nbsp;<span class="element-name">contaInvio</span><wbr><span class="parameters">(<a href="../dominio/GruppoAperture.html" title="class in it.unina.picus.comunicazioni.interno.dominio">GruppoAperture</a>&nbsp;gruppo,
- boolean&nbsp;aperto)</span></div>
-<div class="block">L'inserimento con <code>on conflict do update</code> blocca la riga del gruppo, anche quando la crea.</div>
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type">boolean</span>&nbsp;<span class="element-name">contaInvio</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;invioId,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;campagnaId,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;istante,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/LocalDate.html" title="class or interface in java.time" class="external-link">LocalDate</a>&nbsp;mese,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;scadeIl)</span></div>
+<div class="block">La voce di coda si segna nella stessa istruzione: due conteggi concorrenti dello stesso avviso si mettono in fila
+sulla sua riga e solo il primo la trova da contare. Un avviso senza voce di coda, che nella consegna non capita,
+si conta lo stesso. Il mese segue il primo passaggio riuscito anche quando i conteggi arrivano fuori ordine.</div>
 <dl class="notes">
 <dt>Specified by:</dt>
-<dd><code><a href="../dominio/ArchivioAperture.html#contaInvio(it.unina.picus.comunicazioni.interno.dominio.GruppoAperture,boolean)">contaInvio</a></code>&nbsp;in interface&nbsp;<code><a href="../dominio/ArchivioAperture.html" title="interface in it.unina.picus.comunicazioni.interno.dominio">ArchivioAperture</a></code></dd>
+<dd><code><a href="../dominio/ArchivioAperture.html#contaInvio(java.util.UUID,java.util.UUID,java.time.Instant,java.time.LocalDate,java.time.Instant)">contaInvio</a></code>&nbsp;in interface&nbsp;<code><a href="../dominio/ArchivioAperture.html" title="interface in it.unina.picus.comunicazioni.interno.dominio">ArchivioAperture</a></code></dd>
 <dt>Parameters:</dt>
-<dd><code>gruppo</code> - mese e genere</dd>
-<dd><code>aperto</code> - vero se il codice riuscito è stato richiesto prima che se ne registrasse l'esito</dd>
+<dd><code>invioId</code> - invio dell'avviso appena spedito con l'immagine</dd>
+<dd><code>campagnaId</code> - campagna dell'avviso</dd>
+<dd><code>istante</code> - istante appena prima del passaggio dell'email al server di posta</dd>
+<dd><code>mese</code> - mese dell'istante, ora di Roma</dd>
+<dd><code>scadeIl</code> - fine della finestra per questa email, esclusa</dd>
 <dt>Returns:</dt>
-<dd>vero se il gruppo aveva già raggiunto la soglia di account distinti</dd>
+<dd>vero se l'invio è stato contato ora, falso se lo era già o se la campagna non ha più il codice</dd>
 </dl>
 </div>
 </section>
 </li>
 <li>
-<section class="detail" id="aggiungiDestinatario(it.unina.picus.comunicazioni.interno.dominio.GruppoAperture,java.lang.String)">
-<h3>aggiungiDestinatario</h3>
+<section class="detail" id="contaCaricamento(java.lang.String,java.time.Instant,int)">
+<h3>contaCaricamento</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@Transactional(propagation=MANDATORY)
-</span><span class="modifiers">public</span>&nbsp;<span class="return-type">int</span>&nbsp;<span class="element-name">aggiungiDestinatario</span><wbr><span class="parameters">(<a href="../dominio/GruppoAperture.html" title="class in it.unina.picus.comunicazioni.interno.dominio">GruppoAperture</a>&nbsp;gruppo,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;chiave)</span></div>
-<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../dominio/ArchivioAperture.html#aggiungiDestinatario(it.unina.picus.comunicazioni.interno.dominio.GruppoAperture,java.lang.String)">ArchivioAperture</a></code></span></div>
-<div class="block">Aggiunge un account alle chiavi del gruppo, se non c'è già.</div>
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type">boolean</span>&nbsp;<span class="element-name">contaCaricamento</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;codice,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;istante,
+ int&nbsp;soglia)</span></div>
+<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../dominio/ArchivioAperture.html#contaCaricamento(java.lang.String,java.time.Instant,int)">ArchivioAperture</a></code></span></div>
+<div class="block">Conta un caricamento dell'immagine, se il codice è quello di una campagna aperta che ha già almeno la soglia di
+invii riusciti e l'istante cade tra il primo passaggio riuscito e la fine della finestra, esclusa. Ogni
+caricamento conta, anche ripetuto; quelli arrivati prima della soglia non lasciano traccia.</div>
 <dl class="notes">
 <dt>Specified by:</dt>
-<dd><code><a href="../dominio/ArchivioAperture.html#aggiungiDestinatario(it.unina.picus.comunicazioni.interno.dominio.GruppoAperture,java.lang.String)">aggiungiDestinatario</a></code>&nbsp;in interface&nbsp;<code><a href="../dominio/ArchivioAperture.html" title="interface in it.unina.picus.comunicazioni.interno.dominio">ArchivioAperture</a></code></dd>
+<dd><code><a href="../dominio/ArchivioAperture.html#contaCaricamento(java.lang.String,java.time.Instant,int)">contaCaricamento</a></code>&nbsp;in interface&nbsp;<code><a href="../dominio/ArchivioAperture.html" title="interface in it.unina.picus.comunicazioni.interno.dominio">ArchivioAperture</a></code></dd>
 <dt>Parameters:</dt>
-<dd><code>gruppo</code> - mese e genere, già bloccato da <a href="../dominio/ArchivioAperture.html#contaInvio(it.unina.picus.comunicazioni.interno.dominio.GruppoAperture,boolean)"><code>ArchivioAperture.contaInvio(GruppoAperture, boolean)</code></a></dd>
-<dd><code>chiave</code> - chiave del destinatario (<a href="../dominio/RegoleAperture.html#chiaveDestinatario(it.unina.picus.comunicazioni.interno.dominio.GruppoAperture,java.util.UUID)"><code>RegoleAperture.chiaveDestinatario(GruppoAperture, UUID)</code></a>)</dd>
-<dt>Returns:</dt>
-<dd>account distinti del gruppo, compreso questo</dd>
-</dl>
-</div>
-</section>
-</li>
-<li>
-<section class="detail" id="segnaSufficiente(it.unina.picus.comunicazioni.interno.dominio.GruppoAperture)">
-<h3>segnaSufficiente</h3>
-<div class="horizontal-scroll">
-<div class="member-signature"><span class="annotations">@Transactional(propagation=MANDATORY)
-</span><span class="modifiers">public</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">segnaSufficiente</span><wbr><span class="parameters">(<a href="../dominio/GruppoAperture.html" title="class in it.unina.picus.comunicazioni.interno.dominio">GruppoAperture</a>&nbsp;gruppo)</span></div>
-<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../dominio/ArchivioAperture.html#segnaSufficiente(it.unina.picus.comunicazioni.interno.dominio.GruppoAperture)">ArchivioAperture</a></code></span></div>
-<div class="block">Segna che il gruppo ha raggiunto la soglia ed elimina le sue chiavi, che non servono più.</div>
-<dl class="notes">
-<dt>Specified by:</dt>
-<dd><code><a href="../dominio/ArchivioAperture.html#segnaSufficiente(it.unina.picus.comunicazioni.interno.dominio.GruppoAperture)">segnaSufficiente</a></code>&nbsp;in interface&nbsp;<code><a href="../dominio/ArchivioAperture.html" title="interface in it.unina.picus.comunicazioni.interno.dominio">ArchivioAperture</a></code></dd>
-<dt>Parameters:</dt>
-<dd><code>gruppo</code> - mese e genere</dd>
-</dl>
-</div>
-</section>
-</li>
-<li>
-<section class="detail" id="registraCaricamento(java.lang.String,java.time.Instant)">
-<h3>registraCaricamento</h3>
-<div class="horizontal-scroll">
-<div class="member-signature"><span class="annotations">@Transactional(propagation=MANDATORY)
-</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a>&lt;<a href="../dominio/GruppoAperture.html" title="class in it.unina.picus.comunicazioni.interno.dominio">GruppoAperture</a>&gt;</span>&nbsp;<span class="element-name">registraCaricamento</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;impronta,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;istante)</span></div>
-<div class="block">La prima istruzione blocca la riga del codice e ne registra la prima richiesta dal passaggio al server di posta:
-in <code>read committed</code> una richiesta concorrente dello stesso codice aspetta e poi non la trova più da
-registrare. La seconda conta l'apertura solo per il codice del tentativo riuscito, dentro la finestra.</div>
-<dl class="notes">
-<dt>Specified by:</dt>
-<dd><code><a href="../dominio/ArchivioAperture.html#registraCaricamento(java.lang.String,java.time.Instant)">registraCaricamento</a></code>&nbsp;in interface&nbsp;<code><a href="../dominio/ArchivioAperture.html" title="interface in it.unina.picus.comunicazioni.interno.dominio">ArchivioAperture</a></code></dd>
-<dt>Parameters:</dt>
-<dd><code>impronta</code> - impronta del codice arrivato</dd>
+<dd><code>codice</code> - codice arrivato nell'indirizzo dell'immagine</dd>
 <dd><code>istante</code> - istante della richiesta</dd>
+<dd><code>soglia</code> - invii riusciti che la campagna deve avere</dd>
 <dt>Returns:</dt>
-<dd>il gruppo in cui contare l'apertura; vuoto se non c'è nulla da contare ora</dd>
+<dd>vero se il caricamento è contato</dd>
 </dl>
 </div>
 </section>
 </li>
 <li>
-<section class="detail" id="contaApertura(it.unina.picus.comunicazioni.interno.dominio.GruppoAperture)">
-<h3>contaApertura</h3>
+<section class="detail" id="chiudiTutteLeCampagne()">
+<h3>chiudiTutteLeCampagne</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@Transactional(propagation=MANDATORY)
-</span><span class="modifiers">public</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">contaApertura</span><wbr><span class="parameters">(<a href="../dominio/GruppoAperture.html" title="class in it.unina.picus.comunicazioni.interno.dominio">GruppoAperture</a>&nbsp;gruppo)</span></div>
-<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../dominio/ArchivioAperture.html#contaApertura(it.unina.picus.comunicazioni.interno.dominio.GruppoAperture)">ArchivioAperture</a></code></span></div>
-<div class="block">Conta un'apertura nel gruppo.</div>
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type">int</span>&nbsp;<span class="element-name">chiudiTutteLeCampagne</span>()</div>
+<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../dominio/ArchivioAperture.html#chiudiTutteLeCampagne()">ArchivioAperture</a></code></span></div>
+<div class="block">Chiude tutte le campagne, cancellandone il codice: le immagini delle email già spedite non contano più. I totali
+restano.</div>
 <dl class="notes">
 <dt>Specified by:</dt>
-<dd><code><a href="../dominio/ArchivioAperture.html#contaApertura(it.unina.picus.comunicazioni.interno.dominio.GruppoAperture)">contaApertura</a></code>&nbsp;in interface&nbsp;<code><a href="../dominio/ArchivioAperture.html" title="interface in it.unina.picus.comunicazioni.interno.dominio">ArchivioAperture</a></code></dd>
-<dt>Parameters:</dt>
-<dd><code>gruppo</code> - mese e genere</dd>
-</dl>
-</div>
-</section>
-</li>
-<li>
-<section class="detail" id="eliminaInviiDi(java.util.UUID)">
-<h3>eliminaInviiDi</h3>
-<div class="horizontal-scroll">
-<div class="member-signature"><span class="annotations">@Transactional(propagation=MANDATORY)
-</span><span class="modifiers">public</span>&nbsp;<span class="return-type">int</span>&nbsp;<span class="element-name">eliminaInviiDi</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;destinatarioId)</span></div>
-<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../dominio/ArchivioAperture.html#eliminaInviiDi(java.util.UUID)">ArchivioAperture</a></code></span></div>
-<div class="block">Elimina gli invii misurati di un account con i loro codici, che non tornano più validi.</div>
-<dl class="notes">
-<dt>Specified by:</dt>
-<dd><code><a href="../dominio/ArchivioAperture.html#eliminaInviiDi(java.util.UUID)">eliminaInviiDi</a></code>&nbsp;in interface&nbsp;<code><a href="../dominio/ArchivioAperture.html" title="interface in it.unina.picus.comunicazioni.interno.dominio">ArchivioAperture</a></code></dd>
-<dt>Parameters:</dt>
-<dd><code>destinatarioId</code> - account che ha revocato il consenso</dd>
+<dd><code><a href="../dominio/ArchivioAperture.html#chiudiTutteLeCampagne()">chiudiTutteLeCampagne</a></code>&nbsp;in interface&nbsp;<code><a href="../dominio/ArchivioAperture.html" title="interface in it.unina.picus.comunicazioni.interno.dominio">ArchivioAperture</a></code></dd>
 <dt>Returns:</dt>
-<dd>invii eliminati</dd>
+<dd>campagne chiuse</dd>
 </dl>
 </div>
 </section>
 </li>
 <li>
-<section class="detail" id="eliminaTuttiGliInvii()">
-<h3>eliminaTuttiGliInvii</h3>
-<div class="horizontal-scroll">
-<div class="member-signature"><span class="annotations">@Transactional(propagation=MANDATORY)
-</span><span class="modifiers">public</span>&nbsp;<span class="return-type">int</span>&nbsp;<span class="element-name">eliminaTuttiGliInvii</span>()</div>
-<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../dominio/ArchivioAperture.html#eliminaTuttiGliInvii()">ArchivioAperture</a></code></span></div>
-<div class="block">Elimina tutti gli invii misurati con i loro codici.</div>
-<dl class="notes">
-<dt>Specified by:</dt>
-<dd><code><a href="../dominio/ArchivioAperture.html#eliminaTuttiGliInvii()">eliminaTuttiGliInvii</a></code>&nbsp;in interface&nbsp;<code><a href="../dominio/ArchivioAperture.html" title="interface in it.unina.picus.comunicazioni.interno.dominio">ArchivioAperture</a></code></dd>
-<dt>Returns:</dt>
-<dd>invii eliminati</dd>
-</dl>
-</div>
-</section>
-</li>
-<li>
-<section class="detail" id="eliminaInviiScaduti(java.time.Instant,java.time.Instant)">
-<h3>eliminaInviiScaduti</h3>
+<section class="detail" id="chiudiCampagneScadute(java.time.Instant,java.time.Instant)">
+<h3>chiudiCampagneScadute</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@Transactional
-</span><span class="modifiers">public</span>&nbsp;<span class="return-type">int</span>&nbsp;<span class="element-name">eliminaInviiScaduti</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;ora,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;preparatiPrima)</span></div>
-<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../dominio/ArchivioAperture.html#eliminaInviiScaduti(java.time.Instant,java.time.Instant)">ArchivioAperture</a></code></span></div>
-<div class="block">Elimina gli invii la cui finestra è finita e quelli mai riusciti preparati prima del limite.</div>
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type">int</span>&nbsp;<span class="element-name">chiudiCampagneScadute</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;ora,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;preparatePrima)</span></div>
+<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../dominio/ArchivioAperture.html#chiudiCampagneScadute(java.time.Instant,java.time.Instant)">ArchivioAperture</a></code></span></div>
+<div class="block">Chiude le campagne la cui finestra è finita ed elimina quelle senza invii riusciti preparate prima del limite.</div>
 <dl class="notes">
 <dt>Specified by:</dt>
-<dd><code><a href="../dominio/ArchivioAperture.html#eliminaInviiScaduti(java.time.Instant,java.time.Instant)">eliminaInviiScaduti</a></code>&nbsp;in interface&nbsp;<code><a href="../dominio/ArchivioAperture.html" title="interface in it.unina.picus.comunicazioni.interno.dominio">ArchivioAperture</a></code></dd>
+<dd><code><a href="../dominio/ArchivioAperture.html#chiudiCampagneScadute(java.time.Instant,java.time.Instant)">chiudiCampagneScadute</a></code>&nbsp;in interface&nbsp;<code><a href="../dominio/ArchivioAperture.html" title="interface in it.unina.picus.comunicazioni.interno.dominio">ArchivioAperture</a></code></dd>
 <dt>Parameters:</dt>
 <dd><code>ora</code> - istante della pulizia</dd>
-<dd><code>preparatiPrima</code> - limite per gli invii mai riusciti</dd>
+<dd><code>preparatePrima</code> - limite per le campagne senza invii riusciti</dd>
 <dt>Returns:</dt>
-<dd>invii eliminati</dd>
+<dd>campagne chiuse o eliminate</dd>
 </dl>
 </div>
 </section>
 </li>
 <li>
-<section class="detail" id="eliminaChiaviPrima(java.time.LocalDate)">
-<h3>eliminaChiaviPrima</h3>
+<section class="detail" id="eliminaCampagnePrima(java.time.LocalDate)">
+<h3>eliminaCampagnePrima</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@Transactional
-</span><span class="modifiers">public</span>&nbsp;<span class="return-type">int</span>&nbsp;<span class="element-name">eliminaChiaviPrima</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/LocalDate.html" title="class or interface in java.time" class="external-link">LocalDate</a>&nbsp;mese)</span></div>
-<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../dominio/ArchivioAperture.html#eliminaChiaviPrima(java.time.LocalDate)">ArchivioAperture</a></code></span></div>
-<div class="block">Elimina le chiavi degli account dei mesi chiusi.</div>
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type">int</span>&nbsp;<span class="element-name">eliminaCampagnePrima</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/LocalDate.html" title="class or interface in java.time" class="external-link">LocalDate</a>&nbsp;mese)</span></div>
+<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../dominio/ArchivioAperture.html#eliminaCampagnePrima(java.time.LocalDate)">ArchivioAperture</a></code></span></div>
+<div class="block">Elimina le campagne dei mesi da non conservare più.</div>
 <dl class="notes">
 <dt>Specified by:</dt>
-<dd><code><a href="../dominio/ArchivioAperture.html#eliminaChiaviPrima(java.time.LocalDate)">eliminaChiaviPrima</a></code>&nbsp;in interface&nbsp;<code><a href="../dominio/ArchivioAperture.html" title="interface in it.unina.picus.comunicazioni.interno.dominio">ArchivioAperture</a></code></dd>
-<dt>Parameters:</dt>
-<dd><code>mese</code> - primo mese ancora aperto</dd>
-<dt>Returns:</dt>
-<dd>chiavi eliminate</dd>
-</dl>
-</div>
-</section>
-</li>
-<li>
-<section class="detail" id="eliminaConteggiPrima(java.time.LocalDate)">
-<h3>eliminaConteggiPrima</h3>
-<div class="horizontal-scroll">
-<div class="member-signature"><span class="annotations">@Transactional
-</span><span class="modifiers">public</span>&nbsp;<span class="return-type">int</span>&nbsp;<span class="element-name">eliminaConteggiPrima</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/LocalDate.html" title="class or interface in java.time" class="external-link">LocalDate</a>&nbsp;mese)</span></div>
-<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../dominio/ArchivioAperture.html#eliminaConteggiPrima(java.time.LocalDate)">ArchivioAperture</a></code></span></div>
-<div class="block">Elimina i conteggi dei mesi da non conservare più.</div>
-<dl class="notes">
-<dt>Specified by:</dt>
-<dd><code><a href="../dominio/ArchivioAperture.html#eliminaConteggiPrima(java.time.LocalDate)">eliminaConteggiPrima</a></code>&nbsp;in interface&nbsp;<code><a href="../dominio/ArchivioAperture.html" title="interface in it.unina.picus.comunicazioni.interno.dominio">ArchivioAperture</a></code></dd>
+<dd><code><a href="../dominio/ArchivioAperture.html#eliminaCampagnePrima(java.time.LocalDate)">eliminaCampagnePrima</a></code>&nbsp;in interface&nbsp;<code><a href="../dominio/ArchivioAperture.html" title="interface in it.unina.picus.comunicazioni.interno.dominio">ArchivioAperture</a></code></dd>
 <dt>Parameters:</dt>
 <dd><code>mese</code> - primo mese da conservare</dd>
 <dt>Returns:</dt>
-<dd>gruppi eliminati</dd>
+<dd>campagne eliminate</dd>
 </dl>
 </div>
 </section>
 </li>
 <li>
-<section class="detail" id="conteggi()">
+<section class="detail" id="conteggi(int)">
 <h3>conteggi</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@Transactional(readOnly=true)
-</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="../dominio/RiepilogoAperture.ConteggiAperture.html" title="class in it.unina.picus.comunicazioni.interno.dominio">RiepilogoAperture.ConteggiAperture</a>&gt;</span>&nbsp;<span class="element-name">conteggi</span>()</div>
-<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../dominio/ArchivioAperture.html#conteggi()">ArchivioAperture</a></code></span></div>
-<div class="block">Returns i conteggi di tutti i gruppi conservati, dal mese più recente.</div>
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="../dominio/RiepilogoAperture.ConteggiAperture.html" title="class in it.unina.picus.comunicazioni.interno.dominio">RiepilogoAperture.ConteggiAperture</a>&gt;</span>&nbsp;<span class="element-name">conteggi</span><wbr><span class="parameters">(int&nbsp;soglia)</span></div>
+<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../dominio/ArchivioAperture.html#conteggi(int)">ArchivioAperture</a></code></span></div>
+<div class="block">Totali per mese e genere delle campagne con almeno un invio, dal mese più recente: entrano solo le campagne che
+hanno raggiunto la soglia.</div>
 <dl class="notes">
 <dt>Specified by:</dt>
-<dd><code><a href="../dominio/ArchivioAperture.html#conteggi()">conteggi</a></code>&nbsp;in interface&nbsp;<code><a href="../dominio/ArchivioAperture.html" title="interface in it.unina.picus.comunicazioni.interno.dominio">ArchivioAperture</a></code></dd>
+<dd><code><a href="../dominio/ArchivioAperture.html#conteggi(int)">conteggi</a></code>&nbsp;in interface&nbsp;<code><a href="../dominio/ArchivioAperture.html" title="interface in it.unina.picus.comunicazioni.interno.dominio">ArchivioAperture</a></code></dd>
+<dt>Parameters:</dt>
+<dd><code>soglia</code> - email misurate che una campagna deve avere per entrare nei totali</dd>
 <dt>Returns:</dt>
-<dd>i conteggi di tutti i gruppi conservati, dal mese più recente</dd>
+<dd>i totali di ogni gruppo con almeno una campagna</dd>
 </dl>
 </div>
 </section>

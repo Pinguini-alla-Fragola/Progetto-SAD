@@ -100,9 +100,9 @@ loadScripts(document, 'script');</script>
 <div class="block">Servizio comune per la generazione dei token monouso di attivazione utenza e
 l'impostazione iniziale della password (Task #147). Vale per OPT e Operatori: il link dura 72 ore
 (regole degli accessi) e un nuovo link rende inutilizzabile il precedente. OPT e operatori attivano l'account solo
-accettando i Termini e scelgono se acconsentire alla misurazione delle aperture delle email (#262): le due scelte si
-registrano con l'attivazione, ciascuna con la versione del testo che la pagina ha mostrato. Un consenso dato su un
-testo poi cambiato non si registra.</div>
+accettando i Termini e possono escludersi dalla misurazione delle aperture delle email (#262), che resta attiva se
+non la escludono: le due scelte si registrano con l'attivazione, ciascuna con la versione del testo che la pagina ha
+mostrato. Una scelta fatta su un testo poi cambiato non si registra, tranne l'esclusione.</div>
 </div>
 </section>
 <section class="summary">
@@ -424,13 +424,13 @@ testi da leggere con le due caselle e le loro versioni, che tornano con le scelt
 una connessione né il lock dell'account.</p>
 
 <p>OPT e operatori attivano solo accettando i Termini: senza, il link resta valido e l'account in attesa. Le due
-scelte si registrano nella transazione dell'attivazione. Un consenso vale solo sul testo mostrato: se i Termini
-accettati o l'informativa del consenso non sono più quelli in vigore, il link resta valido e la pagina chiede di
-rileggerli. Il rifiuto della misurazione vale su qualunque versione.</p></div>
+scelte si registrano nella transazione dell'attivazione. Accettazione e misurazione valgono solo sul testo
+mostrato: se i Termini o l'informativa non sono più quelli in vigore, il link resta valido e la pagina chiede di
+rileggerli. L'esclusione dalla misurazione vale su qualunque versione.</p></div>
 <dl class="notes">
 <dt>Throws:</dt>
 <dd><code><a href="TerminiNonAccettatiException.html" title="class in it.unina.picus.utenze.interno.applicazione">TerminiNonAccettatiException</a></code> - se un'OPT o un operatore non accetta i Termini</dd>
-<dd><code><a href="TestiCambiatiException.html" title="class in it.unina.picus.utenze.interno.applicazione">TestiCambiatiException</a></code> - se un consenso è stato dato su un testo che non è più in vigore</dd>
+<dd><code><a href="TestiCambiatiException.html" title="class in it.unina.picus.utenze.interno.applicazione">TestiCambiatiException</a></code> - se una scelta è stata fatta su un testo che non è più in vigore</dd>
 </dl>
 </div>
 </section>

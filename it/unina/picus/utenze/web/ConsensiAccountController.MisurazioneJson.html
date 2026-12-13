@@ -93,8 +93,10 @@ loadScripts(document, 'script');</script>
 <section class="class-description" id="class-description">
 <dl class="notes">
 <dt>Record Components:</dt>
-<dd><code><span id="param-attiva">attiva</span></code> - <code>true</code> se le prossime email dell'account si misurano: consenso sulla versione in vigore</dd>
-<dd><code><span id="param-consenso">consenso</span></code> - <code>true</code> se l'ultima scelta è un consenso, anche su una versione precedente del testo</dd>
+<dd><code><span id="param-attiva">attiva</span></code> - <code>true</code> se le prossime email dell'account si misurano: nessuna scelta o ultima scelta non di
+              esclusione</dd>
+<dd><code><span id="param-consenso">consenso</span></code> - <code>true</code> se l'ultima scelta è di restare nella misurazione, anche su una versione precedente
+                del testo</dd>
 <dd><code><span id="param-versione">versione</span></code> - versione su cui l'account ha scelto, <code>null</code> se non ha mai scelto</dd>
 <dd><code><span id="param-sceltaIl">sceltaIl</span></code> - istante dell'ultima scelta, <code>null</code> se non ha mai scelto</dd>
 <dd><code><span id="param-versioneInVigore">versioneInVigore</span></code> - versione dell'informativa in vigore</dd>
@@ -108,7 +110,7 @@ loadScripts(document, 'script');</script>
 <div class="horizontal-scroll">
 <div class="type-signature"><span class="modifiers">static record </span><span class="element-name type-name-label">ConsensiAccountController.MisurazioneJson</span>(boolean&nbsp;attiva, boolean&nbsp;consenso, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;versione, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;sceltaIl, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;versioneInVigore, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;indirizzo)
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Record.html" title="class or interface in java.lang" class="external-link">Record</a></span></div>
-<div class="block">Consenso alla misurazione delle aperture.</div>
+<div class="block">Misurazione delle aperture delle email dell'account.</div>
 </div>
 </section>
 <section class="summary">

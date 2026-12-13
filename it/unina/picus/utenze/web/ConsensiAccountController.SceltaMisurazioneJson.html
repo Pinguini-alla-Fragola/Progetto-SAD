@@ -89,8 +89,8 @@ loadScripts(document, 'script');</script>
 <section class="class-description" id="class-description">
 <dl class="notes">
 <dt>Record Components:</dt>
-<dd><code><span id="param-consenso">consenso</span></code> - <code>true</code> per acconsentire, <code>false</code> per revocare</dd>
-<dd><code><span id="param-versione">versione</span></code> - versione dell'informativa letta, necessaria al consenso</dd>
+<dd><code><span id="param-consenso">consenso</span></code> - <code>true</code> per misurare le proprie email, <code>false</code> per escludersi</dd>
+<dd><code><span id="param-versione">versione</span></code> - versione dell'informativa letta, necessaria alla riattivazione</dd>
 </dl>
 <dl class="notes">
 <dt>Enclosing class:</dt>
@@ -100,7 +100,7 @@ loadScripts(document, 'script');</script>
 <div class="horizontal-scroll">
 <div class="type-signature"><span class="annotations"><a href="../../shared/JsonRigoroso.html" title="annotation interface in it.unina.picus.shared">@JsonRigoroso</a>(<a href="../../shared/JsonRigoroso.html#campo()">campo</a>="consenso",
               <a href="../../shared/JsonRigoroso.html#messaggio()">messaggio</a>="Indica soltanto i campi consenso e versione.")
-</span><span class="modifiers">static record </span><span class="element-name type-name-label">ConsensiAccountController.SceltaMisurazioneJson</span>(<a href="../../shared/FormatoJson.html" title="annotation interface in it.unina.picus.shared">@FormatoJson</a>("Indica se acconsenti con vero o falso.") <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Boolean.html" title="class or interface in java.lang" class="external-link">Boolean</a>&nbsp;consenso, <a href="../../shared/FormatoJson.html" title="annotation interface in it.unina.picus.shared">@FormatoJson</a>("Indica la versione dell'informativa letta.") <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;versione)
+</span><span class="modifiers">static record </span><span class="element-name type-name-label">ConsensiAccountController.SceltaMisurazioneJson</span>(<a href="../../shared/FormatoJson.html" title="annotation interface in it.unina.picus.shared">@FormatoJson</a>("Indica con vero o falso se le tue email si misurano.") <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Boolean.html" title="class or interface in java.lang" class="external-link">Boolean</a>&nbsp;consenso, <a href="../../shared/FormatoJson.html" title="annotation interface in it.unina.picus.shared">@FormatoJson</a>("Indica la versione dell'informativa letta.") <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;versione)
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Record.html" title="class or interface in java.lang" class="external-link">Record</a></span></div>
 <div class="block">Corpo della scelta: un booleano obbligatorio e la versione dell'informativa mostrata.</div>
 </div>

@@ -81,8 +81,8 @@ loadScripts(document, 'script');</script>
 <hr>
 <div class="horizontal-scroll">
 <div class="type-signature"><span class="modifiers">public interface </span><span class="element-name type-name-label">MisurazioneAperture</span></div>
-<div class="block">Caso d'uso del Banco: accende o spegne per tutti la misurazione delle aperture delle email (#262) e ne consulta il
-riepilogo per mese d'invio e genere.</div>
+<div class="block">Caso d'uso del Banco: accende o spegne per tutti la misurazione delle aperture delle email (#262), accesa finché il
+Banco non la spegne, e ne consulta il riepilogo per mese d'invio e genere, aggiornato a ogni lettura.</div>
 </div>
 </section>
 <section class="summary">
@@ -196,7 +196,8 @@ delle email già spedite, anche se poi si riaccende; i conteggi già fatti resta
 <h3>riepilogo</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="return-type"><a href="MisurazioneAperture.RiepilogoMisurazione.html" title="class in it.unina.picus.comunicazioni.interno.applicazione">MisurazioneAperture.RiepilogoMisurazione</a></span>&nbsp;<span class="element-name">riepilogo</span><wbr><span class="parameters">(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore)</span></div>
-<div class="block">Riepilogo dei gruppi conservati, dal mese più recente. I conteggi compaiono solo nei gruppi definitivi.</div>
+<div class="block">Riepilogo dei gruppi conservati, dal mese più recente. I numeri vengono solo dalle campagne con almeno
+<a href="../dominio/RegoleAperture.html#SOGLIA_EMAIL">10</a> email misurate.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>attore</code> - identità verificata della sessione</dd>

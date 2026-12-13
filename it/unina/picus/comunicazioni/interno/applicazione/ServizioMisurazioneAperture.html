@@ -93,9 +93,9 @@ loadScripts(document, 'script');</script>
 </span><span class="modifiers">class </span><span class="element-name type-name-label">ServizioMisurazioneAperture</span>
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>
 implements <a href="MisurazioneAperture.html" title="interface in it.unina.picus.comunicazioni.interno.applicazione">MisurazioneAperture</a></span></div>
-<div class="block">Interruttore e riepilogo della misurazione delle aperture per il Banco (#262). Lo spegnimento elimina, nella stessa
-transazione, tutti gli invii misurati con i loro codici: le immagini delle email già spedite non contano più, anche
-dopo una riaccensione.</div>
+<div class="block">Interruttore e riepilogo della misurazione delle aperture per il Banco (#262). Lo spegnimento chiude, nella stessa
+transazione, tutte le campagne: le immagini delle email già spedite non contano più, anche dopo una riaccensione. Il
+riepilogo legge i totali a ogni richiesta, senza attendere la fine del mese.</div>
 </div>
 </section>
 <section class="summary">
@@ -237,7 +237,8 @@ delle email già spedite, anche se poi si riaccende; i conteggi già fatti resta
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="MisurazioneAperture.RiepilogoMisurazione.html" title="class in it.unina.picus.comunicazioni.interno.applicazione">MisurazioneAperture.RiepilogoMisurazione</a></span>&nbsp;<span class="element-name">riepilogo</span><wbr><span class="parameters">(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore)</span></div>
 <div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="MisurazioneAperture.html#riepilogo(it.unina.picus.utenze.api.IdentitaAutenticata)">MisurazioneAperture</a></code></span></div>
-<div class="block">Riepilogo dei gruppi conservati, dal mese più recente. I conteggi compaiono solo nei gruppi definitivi.</div>
+<div class="block">Riepilogo dei gruppi conservati, dal mese più recente. I numeri vengono solo dalle campagne con almeno
+<a href="../dominio/RegoleAperture.html#SOGLIA_EMAIL">10</a> email misurate.</div>
 <dl class="notes">
 <dt>Specified by:</dt>
 <dd><code><a href="MisurazioneAperture.html#riepilogo(it.unina.picus.utenze.api.IdentitaAutenticata)">riepilogo</a></code>&nbsp;in interface&nbsp;<code><a href="MisurazioneAperture.html" title="interface in it.unina.picus.comunicazioni.interno.applicazione">MisurazioneAperture</a></code></dd>

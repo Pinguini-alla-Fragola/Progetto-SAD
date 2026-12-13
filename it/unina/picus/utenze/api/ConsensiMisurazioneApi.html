@@ -67,6 +67,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
 <li><a href="#misurazioneConsentita(java.util.UUID)" tabindex="0">misurazioneConsentita(UUID)</a></li>
+<li><a href="#quantiMisurabili(java.util.Set)" tabindex="0">quantiMisurabili(Set)</a></li>
 <li><a href="#testiDiProva()" tabindex="0">testiDiProva()</a></li>
 </ol>
 </li>
@@ -85,9 +86,9 @@ loadScripts(document, 'script');</script>
 <hr>
 <div class="horizontal-scroll">
 <div class="type-signature"><span class="modifiers">public interface </span><span class="element-name type-name-label">ConsensiMisurazioneApi</span></div>
-<div class="block">Dice a un modulo che spedisce email se un account ha acconsentito alla misurazione delle aperture con un'immagine
-(#262). Il consenso si dà all'attivazione e si cambia dal profilo; la sua revoca arriva come
-<a href="ConsensoMisurazioneRevocato.html" title="class in it.unina.picus.utenze.api"><code>ConsensoMisurazioneRevocato</code></a>.</div>
+<div class="block">Dice a un modulo che spedisce email se le email di un account possono portare l'immagine che conta le aperture
+complessive (#262). La misurazione vale per tutte le OPT e gli operatori attivi, finché non si escludono dal
+profilo; non distingue chi apre, perché l'immagine è uguale per tutti i destinatari di un invio.</div>
 </div>
 </section>
 <section class="summary">
@@ -123,13 +124,19 @@ loadScripts(document, 'script');</script>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code>boolean</code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#misurazioneConsentita(java.util.UUID)" class="member-name-link">misurazioneConsentita</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;accountId)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
-<div class="block">Controlla il consenso al momento dell'invio.</div>
+<div class="block">Controlla l'esclusione al momento dell'invio.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code>boolean</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#testiDiProva()" class="member-name-link">testiDiProva</a>()</code></div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code>int</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#quantiMisurabili(java.util.Set)" class="member-name-link">quantiMisurabili</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;&nbsp;accountIds)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
+<div class="block">Conta quanti degli account indicati si possono misurare, senza bloccarli: serve a decidere se un invio raggiunge
+la soglia sotto la quale le email partono senza immagine.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code>boolean</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#testiDiProva()" class="member-name-link">testiDiProva</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
 <div class="block">Dice se Termini e informativa in vigore sono ancora versioni di prova: il Banco lo vede accanto all'interruttore,
-perché la misurazione non va accesa per l'uso reale prima dei testi approvati.</div>
+perché la misurazione non va usata per l'uso reale prima dei testi approvati.</div>
 </div>
 </div>
 </div>
@@ -175,14 +182,29 @@ perché la misurazione non va accesa per l'uso reale prima dei testi approvati.<
 <h3>misurazioneConsentita</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="return-type">boolean</span>&nbsp;<span class="element-name">misurazioneConsentita</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;accountId)</span></div>
-<div class="block">Controlla il consenso al momento dell'invio. Va chiamato nella transazione che prepara l'immagine: fino al suo
-commit una revoca dello stesso account aspetta, così non lascia un'immagine valida preparata dopo la revoca.</div>
+<div class="block">Controlla l'esclusione al momento dell'invio. Va chiamato nella transazione che prepara l'immagine: fino al suo
+commit un'esclusione dello stesso account aspetta, così nessuna immagine nasce dopo l'esclusione.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>accountId</code> - account destinatario</dd>
 <dt>Returns:</dt>
-<dd><code>true</code> solo per un'OPT o un operatore attivo la cui ultima scelta è il consenso, dato sul testo
-        dell'informativa in vigore</dd>
+<dd><code>true</code> per un'OPT o un operatore attivo che non si è escluso: senza scelte la misurazione vale</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="quantiMisurabili(java.util.Set)">
+<h3>quantiMisurabili</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="return-type">int</span>&nbsp;<span class="element-name">quantiMisurabili</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;&nbsp;accountIds)</span></div>
+<div class="block">Conta quanti degli account indicati si possono misurare, senza bloccarli: serve a decidere se un invio raggiunge
+la soglia sotto la quale le email partono senza immagine. Va chiamato in una transazione.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>accountIds</code> - destinatari dell'invio</dd>
+<dt>Returns:</dt>
+<dd>quante OPT e quanti operatori attivi fra gli indicati non si sono esclusi</dd>
 </dl>
 </div>
 </section>
@@ -193,7 +215,7 @@ commit una revoca dello stesso account aspetta, così non lascia un'immagine val
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="return-type">boolean</span>&nbsp;<span class="element-name">testiDiProva</span>()</div>
 <div class="block">Dice se Termini e informativa in vigore sono ancora versioni di prova: il Banco lo vede accanto all'interruttore,
-perché la misurazione non va accesa per l'uso reale prima dei testi approvati.</div>
+perché la misurazione non va usata per l'uso reale prima dei testi approvati.</div>
 <dl class="notes">
 <dt>Returns:</dt>
 <dd><code>true</code> se almeno uno dei due testi è una versione di prova</dd>

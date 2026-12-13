@@ -73,7 +73,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#gruppo()" tabindex="0">gruppo()</a></li>
 <li><a href="#invii()" tabindex="0">invii()</a></li>
 <li><a href="#aperture()" tabindex="0">aperture()</a></li>
-<li><a href="#destinatariSufficienti()" tabindex="0">destinatariSufficienti()</a></li>
+<li><a href="#sufficienti()" tabindex="0">sufficienti()</a></li>
 </ol>
 </li>
 </ol>
@@ -92,9 +92,9 @@ loadScripts(document, 'script');</script>
 <dl class="notes">
 <dt>Record Components:</dt>
 <dd><code><span id="param-gruppo">gruppo</span></code> - mese e genere</dd>
-<dd><code><span id="param-invii">invii</span></code> - invii riusciti con l'immagine</dd>
-<dd><code><span id="param-aperture">aperture</span></code> - invii con almeno un caricamento valido</dd>
-<dd><code><span id="param-destinatariSufficienti">destinatariSufficienti</span></code> - vero se il gruppo ha raggiunto la soglia di account distinti</dd>
+<dd><code><span id="param-invii">invii</span></code> - email misurate</dd>
+<dd><code><span id="param-aperture">aperture</span></code> - caricamenti dell'immagine, anche ripetuti</dd>
+<dd><code><span id="param-sufficienti">sufficienti</span></code> - vero se almeno una campagna del gruppo ha raggiunto la soglia</dd>
 </dl>
 <dl class="notes">
 <dt>Enclosing class:</dt>
@@ -102,9 +102,9 @@ loadScripts(document, 'script');</script>
 </dl>
 <hr>
 <div class="horizontal-scroll">
-<div class="type-signature"><span class="modifiers">public static record </span><span class="element-name type-name-label">RiepilogoAperture.ConteggiAperture</span>(<a href="GruppoAperture.html" title="class in it.unina.picus.comunicazioni.interno.dominio">GruppoAperture</a>&nbsp;gruppo, int&nbsp;invii, int&nbsp;aperture, boolean&nbsp;destinatariSufficienti)
+<div class="type-signature"><span class="modifiers">public static record </span><span class="element-name type-name-label">RiepilogoAperture.ConteggiAperture</span>(<a href="GruppoAperture.html" title="class in it.unina.picus.comunicazioni.interno.dominio">GruppoAperture</a>&nbsp;gruppo, int&nbsp;invii, int&nbsp;aperture, boolean&nbsp;sufficienti)
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Record.html" title="class or interface in java.lang" class="external-link">Record</a></span></div>
-<div class="block">Conteggi salvati di un gruppo.</div>
+<div class="block">Totali salvati di un gruppo, delle sole campagne sopra la soglia.</div>
 </div>
 </section>
 <section class="summary">
@@ -120,7 +120,7 @@ loadScripts(document, 'script');</script>
 <div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.comunicazioni.interno.dominio.GruppoAperture,int,int,boolean)" class="member-name-link">ConteggiAperture</a><wbr>(<a href="GruppoAperture.html" title="class in it.unina.picus.comunicazioni.interno.dominio">GruppoAperture</a>&nbsp;gruppo,
  int&nbsp;invii,
  int&nbsp;aperture,
- boolean&nbsp;destinatariSufficienti)</code></div>
+ boolean&nbsp;sufficienti)</code></div>
 <div class="col-last even-row-color">
 <div class="block">Creates an instance of a <code>ConteggiAperture</code> record class.</div>
 </div>
@@ -143,30 +143,30 @@ loadScripts(document, 'script');</script>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns the value of the <a href="#param-aperture"><code>aperture</code></a> record component.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>boolean</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#destinatariSufficienti()" class="member-name-link">destinatariSufficienti</a>()</code></div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>final boolean</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#equals(java.lang.Object)" class="member-name-link">equals</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>&nbsp;o)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Returns the value of the <a href="#param-destinatariSufficienti"><code>destinatariSufficienti</code></a> record component.</div>
-</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>final boolean</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#equals(java.lang.Object)" class="member-name-link">equals</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>&nbsp;o)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Indicates whether some other object is "equal to" this one.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="GruppoAperture.html" title="class in it.unina.picus.comunicazioni.interno.dominio">GruppoAperture</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#gruppo()" class="member-name-link">gruppo</a>()</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="GruppoAperture.html" title="class in it.unina.picus.comunicazioni.interno.dominio">GruppoAperture</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#gruppo()" class="member-name-link">gruppo</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns the value of the <a href="#param-gruppo"><code>gruppo</code></a> record component.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>final int</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#hashCode()" class="member-name-link">hashCode</a>()</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>final int</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#hashCode()" class="member-name-link">hashCode</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns a hash code value for this object.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>int</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#invii()" class="member-name-link">invii</a>()</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>int</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#invii()" class="member-name-link">invii</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns the value of the <a href="#param-invii"><code>invii</code></a> record component.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>boolean</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#sufficienti()" class="member-name-link">sufficienti</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Returns the value of the <a href="#param-sufficienti"><code>sufficienti</code></a> record component.</div>
 </div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#toString()" class="member-name-link">toString</a>()</code></div>
@@ -197,14 +197,14 @@ loadScripts(document, 'script');</script>
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="element-name">ConteggiAperture</span><wbr><span class="parameters">(<a href="GruppoAperture.html" title="class in it.unina.picus.comunicazioni.interno.dominio">GruppoAperture</a>&nbsp;gruppo,
  int&nbsp;invii,
  int&nbsp;aperture,
- boolean&nbsp;destinatariSufficienti)</span></div>
+ boolean&nbsp;sufficienti)</span></div>
 <div class="block">Creates an instance of a <code>ConteggiAperture</code> record class.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>gruppo</code> - the value for the <a href="#param-gruppo"><code>gruppo</code></a> record component</dd>
 <dd><code>invii</code> - the value for the <a href="#param-invii"><code>invii</code></a> record component</dd>
 <dd><code>aperture</code> - the value for the <a href="#param-aperture"><code>aperture</code></a> record component</dd>
-<dd><code>destinatariSufficienti</code> - the value for the <a href="#param-destinatariSufficienti"><code>destinatariSufficienti</code></a> record component</dd>
+<dd><code>sufficienti</code> - the value for the <a href="#param-sufficienti"><code>sufficienti</code></a> record component</dd>
 </dl>
 </div>
 </section>
@@ -304,14 +304,14 @@ loadScripts(document, 'script');</script>
 </section>
 </li>
 <li>
-<section class="detail" id="destinatariSufficienti()">
-<h3>destinatariSufficienti</h3>
+<section class="detail" id="sufficienti()">
+<h3>sufficienti</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">boolean</span>&nbsp;<span class="element-name">destinatariSufficienti</span>()</div>
-<div class="block">Returns the value of the <a href="#param-destinatariSufficienti"><code>destinatariSufficienti</code></a> record component.</div>
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">boolean</span>&nbsp;<span class="element-name">sufficienti</span>()</div>
+<div class="block">Returns the value of the <a href="#param-sufficienti"><code>sufficienti</code></a> record component.</div>
 <dl class="notes">
 <dt>Returns:</dt>
-<dd>the value of the <a href="#param-destinatariSufficienti"><code>destinatariSufficienti</code></a> record component</dd>
+<dd>the value of the <a href="#param-sufficienti"><code>sufficienti</code></a> record component</dd>
 </dl>
 </div>
 </section>

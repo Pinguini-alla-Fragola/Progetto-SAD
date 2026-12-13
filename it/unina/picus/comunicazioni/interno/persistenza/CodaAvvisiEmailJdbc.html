@@ -141,7 +141,7 @@ più istanze dell'applicazione non spediscono lo stesso avviso, e il lavoro peri
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;&nbsp;destinatari,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;istante)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Un avviso per ogni destinatario, con una sola istruzione.</div>
+<div class="block">Un avviso per ogni destinatario, con una sola istruzione e una sola campagna per tutti.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a><wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="../dominio/CodaAvvisiEmail.AvvisoDestinatario.html" title="class in it.unina.picus.comunicazioni.interno.dominio">CodaAvvisiEmail.AvvisoDestinatario</a>&gt;&gt;</code></div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#avvisi(java.util.UUID)" class="member-name-link">avvisi</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;comunicazioneId)</code></div>
@@ -228,8 +228,8 @@ non è ancora partito e resta il primo invio.</div>
 </span><span class="modifiers">public</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">accoda</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;comunicazioneId,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;&nbsp;destinatari,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;istante)</span></div>
-<div class="block">Un avviso per ogni destinatario, con una sola istruzione. I destinatari arrivano dal chiamante: questa classe non
-legge la tabella dei destinatari.</div>
+<div class="block">Un avviso per ogni destinatario, con una sola istruzione e una sola campagna per tutti. I destinatari arrivano
+dal chiamante: questa classe non legge la tabella dei destinatari.</div>
 <dl class="notes">
 <dt>Specified by:</dt>
 <dd><code><a href="../dominio/CodaAvvisiEmail.html#accoda(java.util.UUID,java.util.Set,java.time.Instant)">accoda</a></code>&nbsp;in interface&nbsp;<code><a href="../dominio/CodaAvvisiEmail.html" title="interface in it.unina.picus.comunicazioni.interno.dominio">CodaAvvisiEmail</a></code></dd>
@@ -251,10 +251,11 @@ legge la tabella dei destinatari.</div>
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;istante)</span></div>
 <div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../dominio/CodaAvvisiEmail.html#rimettiInCodaNonConfermati(java.util.UUID,java.util.Set,java.time.Instant)">CodaAvvisiEmail</a></code></span></div>
 <div class="block">Rimette in coda come sollecito l'avviso email dei destinatari indicati, se non è già in coda: un avviso in coda
-non è ancora partito e resta il primo invio. Ogni sollecito è un invio nuovo, con un suo identificativo. Una
-comunicazione inviata senza avvisi email resta senza. Va chiamato nella transazione che ha bloccato le righe di
-quei destinatari
-(<a href="../dominio/ArchivioComunicazioni.html#bloccaChiNonHaLetto(java.util.UUID,java.util.Set)"><code>ArchivioComunicazioni.bloccaChiNonHaLetto(UUID, Set)</code></a>).</div>
+non è ancora partito e resta il primo invio. Ogni sollecito è un invio nuovo, con un suo identificativo, e tutti
+gli avvisi rimessi in coda con una chiamata formano una campagna nuova delle aperture (#262), da valutare da
+capo alla sua prima preparazione. Una comunicazione
+inviata senza avvisi email resta senza. Va chiamato nella transazione che ha bloccato le righe di quei
+destinatari (<a href="../dominio/ArchivioComunicazioni.html#bloccaChiNonHaLetto(java.util.UUID,java.util.Set)"><code>ArchivioComunicazioni.bloccaChiNonHaLetto(UUID, Set)</code></a>).</div>
 <dl class="notes">
 <dt>Specified by:</dt>
 <dd><code><a href="../dominio/CodaAvvisiEmail.html#rimettiInCodaNonConfermati(java.util.UUID,java.util.Set,java.time.Instant)">rimettiInCodaNonConfermati</a></code>&nbsp;in interface&nbsp;<code><a href="../dominio/CodaAvvisiEmail.html" title="interface in it.unina.picus.comunicazioni.interno.dominio">CodaAvvisiEmail</a></code></dd>

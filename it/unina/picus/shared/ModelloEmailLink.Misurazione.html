@@ -89,7 +89,7 @@ loadScripts(document, 'script');</script>
 <section class="class-description" id="class-description">
 <dl class="notes">
 <dt>Record Components:</dt>
-<dd><code><span id="param-immagine">immagine</span></code> - indirizzo completo dell'immagine, con il codice casuale dell'invio</dd>
+<dd><code><span id="param-immagine">immagine</span></code> - indirizzo completo dell'immagine, con il codice casuale della campagna, uguale per tutti</dd>
 <dd><code><span id="param-preferenze">preferenze</span></code> - indirizzo completo delle preferenze dell'account</dd>
 </dl>
 <dl class="notes">
@@ -101,8 +101,8 @@ loadScripts(document, 'script');</script>
 <div class="type-signature"><span class="modifiers">public static record </span><span class="element-name type-name-label">ModelloEmailLink.Misurazione</span>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;immagine, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;preferenze)
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Record.html" title="class or interface in java.lang" class="external-link">Record</a></span></div>
 <div class="block">Misurazione dell'apertura di un'email (#262), solo nella versione HTML: un'immagine trasparente di un pixel, che
-il programma di posta chiede quando mostra le immagini, e una nota con il link alle preferenze dove revocare il
-consenso. Il testo semplice resta senza.</div>
+il programma di posta chiede quando mostra le immagini, e una nota con il link alle preferenze dove escludersi
+dalla misurazione. Il testo semplice resta senza.</div>
 </div>
 </section>
 <section class="summary">

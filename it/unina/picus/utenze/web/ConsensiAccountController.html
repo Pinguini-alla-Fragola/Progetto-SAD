@@ -97,10 +97,10 @@ loadScripts(document, 'script');</script>
 <div class="type-signature"><span class="annotations">@Controller
 </span><span class="modifiers">class </span><span class="element-name type-name-label">ConsensiAccountController</span>
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a></span></div>
-<div class="block">Scelte di OPT e operatori sui testi (#262): i Termini accettati all'attivazione e il consenso alla misurazione delle
-aperture delle email, che si dà o si revoca dal profilo. Il percorso non contiene un account: valgono sempre per
-l'account della sessione. Il link delle email misurate porta a <code>/account/preferenze-email</code>, che apre il profilo
-del ruolo.</div>
+<div class="block">Scelte di OPT e operatori sui testi (#262): i Termini accettati all'attivazione e la misurazione delle aperture
+complessive delle email, attiva finché l'account non se ne esclude dal profilo. Il percorso non contiene un account:
+valgono sempre per l'account della sessione. Il link delle email misurate porta a <code>/account/preferenze-email</code>,
+che apre il profilo del ruolo.</div>
 </div>
 </section>
 <section class="summary">
@@ -122,7 +122,7 @@ del ruolo.</div>
 <div class="col-first odd-row-color"><code>(package private) static final record&nbsp;</code></div>
 <div class="col-second odd-row-color"><code><a href="ConsensiAccountController.MisurazioneJson.html" class="type-name-link" title="class in it.unina.picus.utenze.web">ConsensiAccountController.MisurazioneJson</a></code></div>
 <div class="col-last odd-row-color">
-<div class="block">Consenso alla misurazione delle aperture.</div>
+<div class="block">Misurazione delle aperture delle email dell'account.</div>
 </div>
 <div class="col-first even-row-color"><code>(package private) static final record&nbsp;</code></div>
 <div class="col-second even-row-color"><code><a href="ConsensiAccountController.SceltaJson.html" class="type-name-link" title="class in it.unina.picus.utenze.web">ConsensiAccountController.SceltaJson</a></code></div>
@@ -196,7 +196,7 @@ del ruolo.</div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#scegli(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.utenze.web.ConsensiAccountController.SceltaMisurazioneJson)" class="member-name-link">scegli</a><wbr>(<a href="../api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;account,
  <a href="ConsensiAccountController.SceltaMisurazioneJson.html" title="class in it.unina.picus.utenze.web">ConsensiAccountController.SceltaMisurazioneJson</a>&nbsp;corpo)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Dà o revoca il consenso alla misurazione.</div>
+<div class="block">Esclude l'account dalla misurazione o ce lo riporta.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) org.springframework.http.ResponseEntity<wbr>&lt;<a href="../../shared/ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</code></div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#sceltaMancante()" class="member-name-link">sceltaMancante</a>()</code></div>
@@ -299,9 +299,9 @@ del ruolo.</div>
 </span><span class="return-type"><a href="ConsensiAccountController.ConsensiJson.html" title="class in it.unina.picus.utenze.web">ConsensiAccountController.ConsensiJson</a></span>&nbsp;<span class="element-name">scegli</span><wbr><span class="parameters">(<a href="../api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;account,
  @RequestBody
  <a href="ConsensiAccountController.SceltaMisurazioneJson.html" title="class in it.unina.picus.utenze.web">ConsensiAccountController.SceltaMisurazioneJson</a>&nbsp;corpo)</span></div>
-<div class="block">Dà o revoca il consenso alla misurazione. Il consenso porta la versione dell'informativa mostrata
+<div class="block">Esclude l'account dalla misurazione o ce lo riporta. La riattivazione porta la versione dell'informativa mostrata
 (<code>versioneInVigore</code> della lettura): se nel frattempo è cambiata risponde 409 <code>TESTI_CAMBIATI</code> e la
-pagina rilegge le scelte. La revoca vale su qualunque versione.</div>
+pagina rilegge le scelte. L'esclusione vale su qualunque versione.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>account</code> - identità della sessione</dd>

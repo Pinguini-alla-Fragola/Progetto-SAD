@@ -7,6 +7,7 @@ import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -21,340 +22,264 @@ import it.unina.picus.comunicazioni.interno.dominio.ImpostazioneMisurazione;
 import it.unina.picus.comunicazioni.interno.dominio.RiepilogoAperture.ConteggiAperture;
 
 /**
- * Misurazione delle aperture su PostgreSQL, con SQL esplicito. Chi tocca più righe le blocca sempre nello stesso
- * ordine: codice, voce di coda, invio, gruppo. Invio riuscito e caricamento partono dalla riga del codice; revoca,
- * spegnimento e pulizia eliminano prima i codici e poi gli invii. Due richieste concorrenti dello stesso codice si
- * mettono in fila sulla sua riga e solo la prima trova il caricamento ancora da registrare.
+ * Misurazione delle aperture su PostgreSQL, con SQL esplicito. I conteggi crescono con un aggiornamento atomico della
+ * riga della campagna, così caricamenti concorrenti non si perdono. Il conteggio di un invio blocca prima la voce di
+ * coda e poi la campagna; spegnimento e pulizia bloccano le campagne nell'ordine del loro identificativo, così non si
+ * bloccano a vicenda.
  */
 @Repository
 class ArchivioApertureJdbc implements ArchivioAperture {
 
     private final JdbcClient jdbc;
 
-<span class="fc" id="L34">    ArchivioApertureJdbc(JdbcClient jdbc) {</span>
-<span class="fc" id="L35">        this.jdbc = jdbc;</span>
-<span class="fc" id="L36">    }</span>
+<span class="fc" id="L35">    ArchivioApertureJdbc(JdbcClient jdbc) {</span>
+<span class="fc" id="L36">        this.jdbc = jdbc;</span>
+<span class="fc" id="L37">    }</span>
 
     @Override
     @Transactional(readOnly = true)
     public ImpostazioneMisurazione impostazione() {
-<span class="fc" id="L41">        return jdbc.sql(&quot;&quot;&quot;</span>
+<span class="fc" id="L42">        return jdbc.sql(&quot;&quot;&quot;</span>
                 select attiva, versione_record, aggiornata_il
                   from comunicazioni_impostazioni_misurazione
                  where id = 1
                 &quot;&quot;&quot;)
-<span class="fc" id="L46">                .query((riga, numero) -&gt; new ImpostazioneMisurazione(riga.getBoolean(&quot;attiva&quot;),</span>
-<span class="fc" id="L47">                        riga.getLong(&quot;versione_record&quot;),</span>
-<span class="fc" id="L48">                        istante(riga.getObject(&quot;aggiornata_il&quot;, OffsetDateTime.class))))</span>
-<span class="fc" id="L49">                .single();</span>
+<span class="fc" id="L47">                .query((riga, numero) -&gt; new ImpostazioneMisurazione(riga.getBoolean(&quot;attiva&quot;),</span>
+<span class="fc" id="L48">                        riga.getLong(&quot;versione_record&quot;),</span>
+<span class="fc" id="L49">                        istante(riga.getObject(&quot;aggiornata_il&quot;, OffsetDateTime.class))))</span>
+<span class="fc" id="L50">                .single();</span>
     }
 
     @Override
     @Transactional(propagation = Propagation.MANDATORY)
     public boolean misurazioneAttivaBloccata() {
-<span class="fc" id="L55">        return jdbc.sql(&quot;select attiva from comunicazioni_impostazioni_misurazione where id = 1 for share&quot;)</span>
-<span class="fc" id="L56">                .query(Boolean.class)</span>
-<span class="fc" id="L57">                .single();</span>
+<span class="fc" id="L56">        return jdbc.sql(&quot;select attiva from comunicazioni_impostazioni_misurazione where id = 1 for share&quot;)</span>
+<span class="fc" id="L57">                .query(Boolean.class)</span>
+<span class="fc" id="L58">                .single();</span>
     }
 
     @Override
     @Transactional(propagation = Propagation.MANDATORY)
     public boolean aggiornaImpostazione(boolean attiva, long versioneRecord, UUID autoreId, Instant istante) {
-<span class="fc" id="L63">        return jdbc.sql(&quot;&quot;&quot;</span>
+<span class="fc" id="L64">        return jdbc.sql(&quot;&quot;&quot;</span>
                 update comunicazioni_impostazioni_misurazione
                    set attiva = :attiva, versione_record = versione_record + 1, aggiornata_il = :istante,
                        aggiornata_da = :autore
                  where id = 1 and versione_record = :versione
                 &quot;&quot;&quot;)
-<span class="fc" id="L69">                .param(&quot;attiva&quot;, attiva)</span>
-<span class="fc" id="L70">                .param(&quot;istante&quot;, istante(istante), Types.TIMESTAMP_WITH_TIMEZONE)</span>
-<span class="fc" id="L71">                .param(&quot;autore&quot;, autoreId)</span>
-<span class="fc" id="L72">                .param(&quot;versione&quot;, versioneRecord)</span>
-<span class="fc bfc" id="L73" title="All 2 branches covered.">                .update() == 1;</span>
+<span class="fc" id="L70">                .param(&quot;attiva&quot;, attiva)</span>
+<span class="fc" id="L71">                .param(&quot;istante&quot;, istante(istante), Types.TIMESTAMP_WITH_TIMEZONE)</span>
+<span class="fc" id="L72">                .param(&quot;autore&quot;, autoreId)</span>
+<span class="fc" id="L73">                .param(&quot;versione&quot;, versioneRecord)</span>
+<span class="fc bfc" id="L74" title="All 2 branches covered.">                .update() == 1;</span>
     }
-
-    @Override
-    @Transactional(propagation = Propagation.MANDATORY)
-    public void preparaInvio(UUID invioId, UUID destinatarioId, GenereComunicazione genere, String impronta,
-            Instant istante) {
-<span class="fc" id="L80">        jdbc.sql(&quot;&quot;&quot;</span>
-                insert into comunicazioni_aperture_invii (invio_id, destinatario_id, genere, creato_il)
-                values (:invio, :destinatario, :genere, :istante)
-                on conflict (invio_id) do nothing
-                &quot;&quot;&quot;)
-<span class="fc" id="L85">                .param(&quot;invio&quot;, invioId)</span>
-<span class="fc" id="L86">                .param(&quot;destinatario&quot;, destinatarioId)</span>
-<span class="fc" id="L87">                .param(&quot;genere&quot;, genere.name())</span>
-<span class="fc" id="L88">                .param(&quot;istante&quot;, istante(istante), Types.TIMESTAMP_WITH_TIMEZONE)</span>
-<span class="fc" id="L89">                .update();</span>
-<span class="fc" id="L90">        jdbc.sql(&quot;insert into comunicazioni_aperture_token (impronta, invio_id) values (:impronta, :invio)&quot;)</span>
-<span class="fc" id="L91">                .param(&quot;impronta&quot;, impronta)</span>
-<span class="fc" id="L92">                .param(&quot;invio&quot;, invioId)</span>
-<span class="fc" id="L93">                .update();</span>
-<span class="fc" id="L94">    }</span>
 
     @Override
     @Transactional(propagation = Propagation.MANDATORY)
     public boolean invioGiaContato(UUID invioId) {
-<span class="fc" id="L99">        return jdbc.sql(&quot;select invio_contato from comunicazioni_avvisi_email where invio_id = :invio&quot;)</span>
-<span class="fc" id="L100">                .param(&quot;invio&quot;, invioId)</span>
-<span class="fc" id="L101">                .query(Boolean.class)</span>
-<span class="fc" id="L102">                .optional()</span>
-<span class="fc" id="L103">                .orElse(false);</span>
+<span class="fc" id="L80">        return jdbc.sql(&quot;select invio_contato from comunicazioni_avvisi_email where invio_id = :invio&quot;)</span>
+<span class="fc" id="L81">                .param(&quot;invio&quot;, invioId)</span>
+<span class="fc" id="L82">                .query(Boolean.class)</span>
+<span class="fc" id="L83">                .optional()</span>
+<span class="fc" id="L84">                .orElse(false);</span>
     }
 
     @Override
     @Transactional(propagation = Propagation.MANDATORY)
-    public boolean segnaPassaggio(String impronta, Instant istante) {
-<span class="fc" id="L109">        return jdbc.sql(&quot;update comunicazioni_aperture_token set passaggio_il = :istante where impronta = :impronta&quot;)</span>
-<span class="fc" id="L110">                .param(&quot;istante&quot;, istante(istante), Types.TIMESTAMP_WITH_TIMEZONE)</span>
-<span class="fc" id="L111">                .param(&quot;impronta&quot;, impronta)</span>
-<span class="fc bfc" id="L112" title="All 2 branches covered.">                .update() == 1;</span>
+    public boolean campagnaRegistrata(UUID campagnaId) {
+<span class="fc" id="L90">        return jdbc.sql(&quot;select exists (select 1 from comunicazioni_aperture_campagne where campagna_id = :campagna)&quot;)</span>
+<span class="fc" id="L91">                .param(&quot;campagna&quot;, campagnaId)</span>
+<span class="fc" id="L92">                .query(Boolean.class)</span>
+<span class="fc" id="L93">                .single();</span>
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public Set&lt;UUID&gt; destinatariDellaCampagna(UUID campagnaId) {
+<span class="fc" id="L99">        return Set.copyOf(jdbc.sql(&quot;&quot;&quot;</span>
+                select destinatario_id from comunicazioni_avvisi_email where campagna_id = :campagna
+                &quot;&quot;&quot;)
+<span class="fc" id="L102">                .param(&quot;campagna&quot;, campagnaId)</span>
+<span class="fc" id="L103">                .query(UUID.class)</span>
+<span class="fc" id="L104">                .list());</span>
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public boolean campagnaGiaValutata(UUID invioId) {
+<span class="fc" id="L110">        return jdbc.sql(&quot;select campagna_valutata from comunicazioni_avvisi_email where invio_id = :invio&quot;)</span>
+<span class="fc" id="L111">                .param(&quot;invio&quot;, invioId)</span>
+<span class="fc" id="L112">                .query(Boolean.class)</span>
+<span class="fc" id="L113">                .optional()</span>
+<span class="fc" id="L114">                .orElse(false);</span>
     }
 
     /**
-     * Un invio senza voce di coda, che nella consegna non capita, si conta lo stesso: la voce serve solo a ricordare
-     * l'invio contato dopo una revoca.
+     * Una registrazione concorrente della stessa campagna aspetta il commit dell'altra e poi non inserisce nulla, né
+     * segna le voci di coda: solo chi inserisce la campagna le segna, nella stessa istruzione.
      */
     @Override
     @Transactional(propagation = Propagation.MANDATORY)
-    public Optional&lt;InvioRiuscito&gt; segnaRiuscito(UUID invioId, String impronta, Instant inviatoIl, LocalDate mese,
-            Instant scadeIl) {
-<span class="fc" id="L123">        List&lt;Optional&lt;Instant&gt;&gt; codice = jdbc.sql(&quot;&quot;&quot;</span>
-                select caricato_il from comunicazioni_aperture_token
-                 where impronta = :impronta and invio_id = :invio
-                   for update
+    public void registraCampagna(UUID campagnaId, GenereComunicazione genere, Optional&lt;String&gt; codice,
+            Instant istante) {
+<span class="fc" id="L125">        jdbc.sql(&quot;&quot;&quot;</span>
+                with registrata as (
+                    insert into comunicazioni_aperture_campagne (campagna_id, genere, codice, creata_il)
+                    values (:campagna, :genere, :codice, :istante)
+                    on conflict (campagna_id) do nothing
+                    returning campagna_id)
+                update comunicazioni_avvisi_email set campagna_valutata = true
+                 where campagna_id in (select campagna_id from registrata)
                 &quot;&quot;&quot;)
-<span class="fc" id="L128">                .param(&quot;impronta&quot;, impronta)</span>
-<span class="fc" id="L129">                .param(&quot;invio&quot;, invioId)</span>
-<span class="fc" id="L130">                .query((riga, numero) -&gt; Optional.ofNullable(istante(riga.getObject(&quot;caricato_il&quot;,</span>
-                        OffsetDateTime.class))))
-<span class="fc" id="L132">                .list();</span>
-<span class="pc bpc" id="L133" title="1 of 4 branches missed.">        if (codice.isEmpty() || giaContato(invioId)) {</span>
-<span class="fc" id="L134">            return Optional.empty();</span>
-        }
-<span class="fc" id="L136">        Instant caricatoIl = codice.getFirst()</span>
-<span class="pc bpc" id="L137" title="2 of 4 branches missed.">                .filter(caricato -&gt; !caricato.isBefore(inviatoIl) &amp;&amp; caricato.isBefore(scadeIl))</span>
-<span class="fc" id="L138">                .orElse(null);</span>
-<span class="fc" id="L139">        Optional&lt;InvioRiuscito&gt; riuscito = jdbc.sql(&quot;&quot;&quot;</span>
-                update comunicazioni_aperture_invii
-                   set inviato_il = :inviato, mese = :mese, scade_il = :scade, impronta_riuscita = :impronta,
-                       caricato_il = :caricato
-                 where invio_id = :invio and inviato_il is null
-                returning destinatario_id, genere, caricato_il is not null as caricato
-                &quot;&quot;&quot;)
-<span class="fc" id="L146">                .param(&quot;inviato&quot;, istante(inviatoIl), Types.TIMESTAMP_WITH_TIMEZONE)</span>
-<span class="fc" id="L147">                .param(&quot;mese&quot;, mese)</span>
-<span class="fc" id="L148">                .param(&quot;scade&quot;, istante(scadeIl), Types.TIMESTAMP_WITH_TIMEZONE)</span>
-<span class="fc" id="L149">                .param(&quot;impronta&quot;, impronta)</span>
-<span class="fc" id="L150">                .param(&quot;caricato&quot;, istante(caricatoIl), Types.TIMESTAMP_WITH_TIMEZONE)</span>
-<span class="fc" id="L151">                .param(&quot;invio&quot;, invioId)</span>
-<span class="fc" id="L152">                .query((riga, numero) -&gt; new InvioRiuscito(riga.getObject(&quot;destinatario_id&quot;, UUID.class),</span>
-<span class="fc" id="L153">                        GenereComunicazione.valueOf(riga.getString(&quot;genere&quot;)), riga.getBoolean(&quot;caricato&quot;)))</span>
-<span class="fc" id="L154">                .optional();</span>
-<span class="fc bfc" id="L155" title="All 2 branches covered.">        if (riuscito.isPresent()) {</span>
-<span class="fc" id="L156">            jdbc.sql(&quot;update comunicazioni_avvisi_email set invio_contato = true where invio_id = :invio&quot;)</span>
-<span class="fc" id="L157">                    .param(&quot;invio&quot;, invioId)</span>
-<span class="fc" id="L158">                    .update();</span>
-<span class="fc" id="L159">            jdbc.sql(&quot;delete from comunicazioni_aperture_token where invio_id = :invio and impronta &lt;&gt; :impronta&quot;)</span>
-<span class="fc" id="L160">                    .param(&quot;invio&quot;, invioId)</span>
-<span class="fc" id="L161">                    .param(&quot;impronta&quot;, impronta)</span>
-<span class="fc" id="L162">                    .update();</span>
-        }
-<span class="fc" id="L164">        return riuscito;</span>
-    }
+<span class="fc" id="L134">                .param(&quot;campagna&quot;, campagnaId)</span>
+<span class="fc" id="L135">                .param(&quot;genere&quot;, genere.name())</span>
+<span class="fc" id="L136">                .param(&quot;codice&quot;, codice.orElse(null), Types.VARCHAR)</span>
+<span class="fc" id="L137">                .param(&quot;istante&quot;, istante(istante), Types.TIMESTAMP_WITH_TIMEZONE)</span>
+<span class="fc" id="L138">                .update();</span>
+<span class="fc" id="L139">    }</span>
 
-    /** Legge e blocca la voce di coda dell'invio: vero se l'invio è già contato. */
-    private boolean giaContato(UUID invioId) {
-<span class="fc" id="L169">        return jdbc.sql(&quot;select invio_contato from comunicazioni_avvisi_email where invio_id = :invio for update&quot;)</span>
-<span class="fc" id="L170">                .param(&quot;invio&quot;, invioId)</span>
-<span class="fc" id="L171">                .query(Boolean.class)</span>
-<span class="fc" id="L172">                .optional()</span>
-<span class="fc" id="L173">                .orElse(false);</span>
-    }
-
-    /** L'inserimento con {@code on conflict do update} blocca la riga del gruppo, anche quando la crea. */
     @Override
     @Transactional(propagation = Propagation.MANDATORY)
-    public boolean contaInvio(GruppoAperture gruppo, boolean aperto) {
-<span class="fc" id="L180">        return jdbc.sql(&quot;&quot;&quot;</span>
-                insert into comunicazioni_aperture_mensili as m (mese, genere, invii, aperture)
-                values (:mese, :genere, 1, :aperture)
-                on conflict (mese, genere) do update
-                   set invii = m.invii + 1, aperture = m.aperture + excluded.aperture
-                returning m.destinatari_sufficienti
+    public Optional&lt;String&gt; codiceCampagna(UUID campagnaId) {
+<span class="fc" id="L144">        return jdbc.sql(&quot;&quot;&quot;</span>
+                select codice from comunicazioni_aperture_campagne where campagna_id = :campagna and codice is not null
                 &quot;&quot;&quot;)
-<span class="fc" id="L187">                .param(&quot;mese&quot;, gruppo.mese())</span>
-<span class="fc" id="L188">                .param(&quot;genere&quot;, gruppo.genere().name())</span>
-<span class="fc bfc" id="L189" title="All 2 branches covered.">                .param(&quot;aperture&quot;, aperto ? 1 : 0)</span>
-<span class="fc" id="L190">                .query(Boolean.class)</span>
-<span class="fc" id="L191">                .single();</span>
+<span class="fc" id="L147">                .param(&quot;campagna&quot;, campagnaId)</span>
+<span class="fc" id="L148">                .query(String.class)</span>
+<span class="fc" id="L149">                .optional();</span>
     }
 
     @Override
     @Transactional(propagation = Propagation.MANDATORY)
-    public int aggiungiDestinatario(GruppoAperture gruppo, String chiave) {
-<span class="fc" id="L197">        jdbc.sql(&quot;&quot;&quot;</span>
-                insert into comunicazioni_aperture_destinatari (mese, genere, chiave)
-                values (:mese, :genere, :chiave)
-                on conflict do nothing
+    public boolean codiceValido(UUID campagnaId, String codice) {
+<span class="fc" id="L155">        return jdbc.sql(&quot;&quot;&quot;</span>
+                select exists (select 1 from comunicazioni_aperture_campagne
+                                where campagna_id = :campagna and codice = :codice)
                 &quot;&quot;&quot;)
-<span class="fc" id="L202">                .param(&quot;mese&quot;, gruppo.mese())</span>
-<span class="fc" id="L203">                .param(&quot;genere&quot;, gruppo.genere().name())</span>
-<span class="fc" id="L204">                .param(&quot;chiave&quot;, chiave)</span>
-<span class="fc" id="L205">                .update();</span>
-<span class="fc" id="L206">        return jdbc.sql(&quot;&quot;&quot;</span>
-                select count(*) from comunicazioni_aperture_destinatari where mese = :mese and genere = :genere
-                &quot;&quot;&quot;)
-<span class="fc" id="L209">                .param(&quot;mese&quot;, gruppo.mese())</span>
-<span class="fc" id="L210">                .param(&quot;genere&quot;, gruppo.genere().name())</span>
-<span class="fc" id="L211">                .query(Integer.class)</span>
-<span class="fc" id="L212">                .single();</span>
+<span class="fc" id="L159">                .param(&quot;campagna&quot;, campagnaId)</span>
+<span class="fc" id="L160">                .param(&quot;codice&quot;, codice)</span>
+<span class="fc" id="L161">                .query(Boolean.class)</span>
+<span class="fc" id="L162">                .single();</span>
     }
-
-    @Override
-    @Transactional(propagation = Propagation.MANDATORY)
-    public void segnaSufficiente(GruppoAperture gruppo) {
-<span class="fc" id="L218">        jdbc.sql(&quot;&quot;&quot;</span>
-                update comunicazioni_aperture_mensili set destinatari_sufficienti = true
-                 where mese = :mese and genere = :genere
-                &quot;&quot;&quot;)
-<span class="fc" id="L222">                .param(&quot;mese&quot;, gruppo.mese())</span>
-<span class="fc" id="L223">                .param(&quot;genere&quot;, gruppo.genere().name())</span>
-<span class="fc" id="L224">                .update();</span>
-<span class="fc" id="L225">        jdbc.sql(&quot;delete from comunicazioni_aperture_destinatari where mese = :mese and genere = :genere&quot;)</span>
-<span class="fc" id="L226">                .param(&quot;mese&quot;, gruppo.mese())</span>
-<span class="fc" id="L227">                .param(&quot;genere&quot;, gruppo.genere().name())</span>
-<span class="fc" id="L228">                .update();</span>
-<span class="fc" id="L229">    }</span>
 
     /**
-     * La prima istruzione blocca la riga del codice e ne registra la prima richiesta dal passaggio al server di posta:
-     * in {@code read committed} una richiesta concorrente dello stesso codice aspetta e poi non la trova più da
-     * registrare. La seconda conta l'apertura solo per il codice del tentativo riuscito, dentro la finestra.
+     * La voce di coda si segna nella stessa istruzione: due conteggi concorrenti dello stesso avviso si mettono in fila
+     * sulla sua riga e solo il primo la trova da contare. Un avviso senza voce di coda, che nella consegna non capita,
+     * si conta lo stesso. Il mese segue il primo passaggio riuscito anche quando i conteggi arrivano fuori ordine.
      */
     @Override
     @Transactional(propagation = Propagation.MANDATORY)
-    public Optional&lt;GruppoAperture&gt; registraCaricamento(String impronta, Instant istante) {
-<span class="fc" id="L239">        Optional&lt;UUID&gt; invio = jdbc.sql(&quot;&quot;&quot;</span>
-                update comunicazioni_aperture_token set caricato_il = :istante
-                 where impronta = :impronta and caricato_il is null and passaggio_il &lt;= :istante
-                returning invio_id
+    public boolean contaInvio(UUID invioId, UUID campagnaId, Instant istante, LocalDate mese, Instant scadeIl) {
+<span class="fc" id="L173">        return jdbc.sql(&quot;&quot;&quot;</span>
+                with contato as (
+                    update comunicazioni_avvisi_email set invio_contato = true
+                     where invio_id = :invio and not invio_contato
+                    returning invio_id)
+                update comunicazioni_aperture_campagne
+                   set invii = invii + 1,
+                       mese = case when primo_passaggio_il is null or :istante &lt; primo_passaggio_il
+                                   then :mese else mese end,
+                       primo_passaggio_il = least(coalesce(primo_passaggio_il, :istante), :istante),
+                       scade_il = greatest(coalesce(scade_il, :scade), :scade)
+                 where campagna_id = :campagna and codice is not null
+                   and (exists (select 1 from contato)
+                        or not exists (select 1 from comunicazioni_avvisi_email where invio_id = :invio))
                 &quot;&quot;&quot;)
-<span class="fc" id="L244">                .param(&quot;istante&quot;, istante(istante), Types.TIMESTAMP_WITH_TIMEZONE)</span>
-<span class="fc" id="L245">                .param(&quot;impronta&quot;, impronta)</span>
-<span class="fc" id="L246">                .query(UUID.class)</span>
-<span class="fc" id="L247">                .optional();</span>
-<span class="fc bfc" id="L248" title="All 2 branches covered.">        if (invio.isEmpty()) {</span>
-<span class="fc" id="L249">            return Optional.empty();</span>
-        }
-<span class="fc" id="L251">        return jdbc.sql(&quot;&quot;&quot;</span>
-                update comunicazioni_aperture_invii set caricato_il = :istante
-                 where invio_id = :invio and impronta_riuscita = :impronta and caricato_il is null
-                   and inviato_il &lt;= :istante and :istante &lt; scade_il
-                returning mese, genere
-                &quot;&quot;&quot;)
-<span class="fc" id="L257">                .param(&quot;istante&quot;, istante(istante), Types.TIMESTAMP_WITH_TIMEZONE)</span>
-<span class="fc" id="L258">                .param(&quot;invio&quot;, invio.get())</span>
-<span class="fc" id="L259">                .param(&quot;impronta&quot;, impronta)</span>
-<span class="fc" id="L260">                .query((riga, numero) -&gt; new GruppoAperture(riga.getObject(&quot;mese&quot;, LocalDate.class),</span>
-<span class="fc" id="L261">                        GenereComunicazione.valueOf(riga.getString(&quot;genere&quot;))))</span>
-<span class="fc" id="L262">                .optional();</span>
+<span class="fc" id="L188">                .param(&quot;invio&quot;, invioId)</span>
+<span class="fc" id="L189">                .param(&quot;istante&quot;, istante(istante), Types.TIMESTAMP_WITH_TIMEZONE)</span>
+<span class="fc" id="L190">                .param(&quot;mese&quot;, mese)</span>
+<span class="fc" id="L191">                .param(&quot;scade&quot;, istante(scadeIl), Types.TIMESTAMP_WITH_TIMEZONE)</span>
+<span class="fc" id="L192">                .param(&quot;campagna&quot;, campagnaId)</span>
+<span class="fc bfc" id="L193" title="All 2 branches covered.">                .update() == 1;</span>
     }
 
     @Override
     @Transactional(propagation = Propagation.MANDATORY)
-    public void contaApertura(GruppoAperture gruppo) {
-<span class="fc" id="L268">        jdbc.sql(&quot;&quot;&quot;</span>
-                update comunicazioni_aperture_mensili set aperture = aperture + 1
-                 where mese = :mese and genere = :genere
+    public boolean contaCaricamento(String codice, Instant istante, int soglia) {
+<span class="fc" id="L199">        return jdbc.sql(&quot;&quot;&quot;</span>
+                update comunicazioni_aperture_campagne set aperture = aperture + 1
+                 where codice = :codice and invii &gt;= :soglia
+                   and primo_passaggio_il &lt;= :istante and scade_il &gt; :istante
                 &quot;&quot;&quot;)
-<span class="fc" id="L272">                .param(&quot;mese&quot;, gruppo.mese())</span>
-<span class="fc" id="L273">                .param(&quot;genere&quot;, gruppo.genere().name())</span>
-<span class="fc" id="L274">                .update();</span>
-<span class="fc" id="L275">    }</span>
-
-    @Override
-    @Transactional(propagation = Propagation.MANDATORY)
-    public int eliminaInviiDi(UUID destinatarioId) {
-<span class="fc" id="L280">        jdbc.sql(&quot;&quot;&quot;</span>
-                delete from comunicazioni_aperture_token t
-                 using comunicazioni_aperture_invii i
-                 where t.invio_id = i.invio_id and i.destinatario_id = :destinatario
-                &quot;&quot;&quot;)
-<span class="fc" id="L285">                .param(&quot;destinatario&quot;, destinatarioId)</span>
-<span class="fc" id="L286">                .update();</span>
-<span class="fc" id="L287">        return jdbc.sql(&quot;delete from comunicazioni_aperture_invii where destinatario_id = :destinatario&quot;)</span>
-<span class="fc" id="L288">                .param(&quot;destinatario&quot;, destinatarioId)</span>
-<span class="fc" id="L289">                .update();</span>
+<span class="fc" id="L204">                .param(&quot;codice&quot;, codice)</span>
+<span class="fc" id="L205">                .param(&quot;soglia&quot;, soglia)</span>
+<span class="fc" id="L206">                .param(&quot;istante&quot;, istante(istante), Types.TIMESTAMP_WITH_TIMEZONE)</span>
+<span class="fc bfc" id="L207" title="All 2 branches covered.">                .update() == 1;</span>
     }
 
     @Override
     @Transactional(propagation = Propagation.MANDATORY)
-    public int eliminaTuttiGliInvii() {
-<span class="fc" id="L295">        jdbc.sql(&quot;delete from comunicazioni_aperture_token&quot;).update();</span>
-<span class="fc" id="L296">        return jdbc.sql(&quot;delete from comunicazioni_aperture_invii&quot;).update();</span>
-    }
-
-    @Override
-    @Transactional
-    public int eliminaInviiScaduti(Instant ora, Instant preparatiPrima) {
-<span class="fc" id="L302">        jdbc.sql(&quot;&quot;&quot;</span>
-                delete from comunicazioni_aperture_token t
-                 using comunicazioni_aperture_invii i
-                 where t.invio_id = i.invio_id
-                   and (i.scade_il &lt;= :ora or (i.inviato_il is null and i.creato_il &lt;= :limite))
+    public int chiudiTutteLeCampagne() {
+<span class="fc" id="L213">        return jdbc.sql(&quot;&quot;&quot;</span>
+                update comunicazioni_aperture_campagne set codice = null
+                 where campagna_id in (select campagna_id from comunicazioni_aperture_campagne
+                                        where codice is not null
+                                        order by campagna_id
+                                          for update)
                 &quot;&quot;&quot;)
-<span class="fc" id="L308">                .param(&quot;ora&quot;, istante(ora), Types.TIMESTAMP_WITH_TIMEZONE)</span>
-<span class="fc" id="L309">                .param(&quot;limite&quot;, istante(preparatiPrima), Types.TIMESTAMP_WITH_TIMEZONE)</span>
-<span class="fc" id="L310">                .update();</span>
-<span class="fc" id="L311">        return jdbc.sql(&quot;&quot;&quot;</span>
-                delete from comunicazioni_aperture_invii
-                 where scade_il &lt;= :ora or (inviato_il is null and creato_il &lt;= :limite)
+<span class="fc" id="L220">                .update();</span>
+    }
+
+    @Override
+    @Transactional
+    public int chiudiCampagneScadute(Instant ora, Instant preparatePrima) {
+<span class="fc" id="L226">        int eliminate = jdbc.sql(&quot;&quot;&quot;</span>
+                delete from comunicazioni_aperture_campagne
+                 where campagna_id in (select campagna_id from comunicazioni_aperture_campagne
+                                        where invii = 0 and creata_il &lt;= :limite
+                                        order by campagna_id
+                                          for update)
                 &quot;&quot;&quot;)
-<span class="fc" id="L315">                .param(&quot;ora&quot;, istante(ora), Types.TIMESTAMP_WITH_TIMEZONE)</span>
-<span class="fc" id="L316">                .param(&quot;limite&quot;, istante(preparatiPrima), Types.TIMESTAMP_WITH_TIMEZONE)</span>
-<span class="fc" id="L317">                .update();</span>
+<span class="fc" id="L233">                .param(&quot;limite&quot;, istante(preparatePrima), Types.TIMESTAMP_WITH_TIMEZONE)</span>
+<span class="fc" id="L234">                .update();</span>
+<span class="fc" id="L235">        int chiuse = jdbc.sql(&quot;&quot;&quot;</span>
+                update comunicazioni_aperture_campagne set codice = null
+                 where campagna_id in (select campagna_id from comunicazioni_aperture_campagne
+                                        where codice is not null and scade_il &lt;= :ora
+                                        order by campagna_id
+                                          for update)
+                &quot;&quot;&quot;)
+<span class="fc" id="L242">                .param(&quot;ora&quot;, istante(ora), Types.TIMESTAMP_WITH_TIMEZONE)</span>
+<span class="fc" id="L243">                .update();</span>
+<span class="fc" id="L244">        return eliminate + chiuse;</span>
     }
 
     @Override
     @Transactional
-    public int eliminaChiaviPrima(LocalDate mese) {
-<span class="fc" id="L323">        return jdbc.sql(&quot;delete from comunicazioni_aperture_destinatari where mese &lt; :mese&quot;)</span>
-<span class="fc" id="L324">                .param(&quot;mese&quot;, mese)</span>
-<span class="fc" id="L325">                .update();</span>
-    }
-
-    @Override
-    @Transactional
-    public int eliminaConteggiPrima(LocalDate mese) {
-<span class="fc" id="L331">        return jdbc.sql(&quot;delete from comunicazioni_aperture_mensili where mese &lt; :mese&quot;)</span>
-<span class="fc" id="L332">                .param(&quot;mese&quot;, mese)</span>
-<span class="fc" id="L333">                .update();</span>
+    public int eliminaCampagnePrima(LocalDate mese) {
+<span class="fc" id="L250">        return jdbc.sql(&quot;delete from comunicazioni_aperture_campagne where mese &lt; :mese&quot;)</span>
+<span class="fc" id="L251">                .param(&quot;mese&quot;, mese)</span>
+<span class="fc" id="L252">                .update();</span>
     }
 
     @Override
     @Transactional(readOnly = true)
-    public List&lt;ConteggiAperture&gt; conteggi() {
-<span class="fc" id="L339">        return jdbc.sql(&quot;&quot;&quot;</span>
-                select mese, genere, invii, aperture, destinatari_sufficienti
-                  from comunicazioni_aperture_mensili
+    public List&lt;ConteggiAperture&gt; conteggi(int soglia) {
+<span class="fc" id="L258">        return jdbc.sql(&quot;&quot;&quot;</span>
+                select mese, genere,
+                       coalesce(sum(invii) filter (where invii &gt;= :soglia), 0) as invii,
+                       coalesce(sum(aperture) filter (where invii &gt;= :soglia), 0) as aperture,
+                       bool_or(invii &gt;= :soglia) as sufficienti
+                  from comunicazioni_aperture_campagne
+                 where invii &gt; 0
+                 group by mese, genere
                  order by mese desc, genere
                 &quot;&quot;&quot;)
-<span class="fc" id="L344">                .query((riga, numero) -&gt; new ConteggiAperture(</span>
-<span class="fc" id="L345">                        new GruppoAperture(riga.getObject(&quot;mese&quot;, LocalDate.class),</span>
-<span class="fc" id="L346">                                GenereComunicazione.valueOf(riga.getString(&quot;genere&quot;))),</span>
-<span class="fc" id="L347">                        riga.getInt(&quot;invii&quot;), riga.getInt(&quot;aperture&quot;), riga.getBoolean(&quot;destinatari_sufficienti&quot;)))</span>
-<span class="fc" id="L348">                .list();</span>
+<span class="fc" id="L268">                .param(&quot;soglia&quot;, soglia)</span>
+<span class="fc" id="L269">                .query((riga, numero) -&gt; new ConteggiAperture(</span>
+<span class="fc" id="L270">                        new GruppoAperture(riga.getObject(&quot;mese&quot;, LocalDate.class),</span>
+<span class="fc" id="L271">                                GenereComunicazione.valueOf(riga.getString(&quot;genere&quot;))),</span>
+<span class="fc" id="L272">                        riga.getInt(&quot;invii&quot;), riga.getInt(&quot;aperture&quot;), riga.getBoolean(&quot;sufficienti&quot;)))</span>
+<span class="fc" id="L273">                .list();</span>
     }
 
     /** Il driver di PostgreSQL legge e scrive gli istanti come {@link OffsetDateTime}. */
     private static OffsetDateTime istante(Instant istante) {
-<span class="fc bfc" id="L353" title="All 2 branches covered.">        return istante == null ? null : istante.atOffset(ZoneOffset.UTC);</span>
+<span class="pc bpc" id="L278" title="1 of 2 branches missed.">        return istante == null ? null : istante.atOffset(ZoneOffset.UTC);</span>
     }
 
     private static Instant istante(OffsetDateTime istante) {
-<span class="fc bfc" id="L357" title="All 2 branches covered.">        return istante == null ? null : istante.toInstant();</span>
+<span class="fc bfc" id="L282" title="All 2 branches covered.">        return istante == null ? null : istante.toInstant();</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

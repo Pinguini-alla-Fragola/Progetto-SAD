@@ -85,11 +85,10 @@ loadScripts(document, 'script');</script>
 <div class="type-signature"><span class="annotations">@Component
 </span><span class="modifiers">class </span><span class="element-name type-name-label">PuliziaApertureEmail</span>
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a></span></div>
-<div class="block">Elimina i dati della misurazione delle aperture che non servono più (#262): ogni minuto, se non diversamente
-configurato con <code>picus.comunicazioni.aperture-email.pulizia</code>, gli invii la cui finestra di 168 ore è finita,
-con i codici e il legame all'account, e quelli mai riusciti preparati da più di 168 ore; le chiavi degli account dei
-mesi chiusi; i conteggi dei mesi chiusi da più di 12 mesi. Più istanze possono eseguirla insieme: eliminare due volte
-gli stessi dati non ha effetti.</div>
+<div class="block">Chiude e conserva entro i tempi le campagne della misurazione delle aperture (#262): ogni minuto, se non diversamente
+configurato con <code>picus.comunicazioni.aperture-email.pulizia</code>, cancella il codice delle campagne la cui finestra
+di 168 ore è finita, elimina quelle rimaste senza invii riusciti e i totali dei mesi chiusi da più di 12 mesi. Più
+istanze possono eseguirla insieme: ripetere le stesse operazioni non ha effetti.</div>
 </div>
 </section>
 <section class="summary">

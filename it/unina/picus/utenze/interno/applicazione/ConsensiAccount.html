@@ -80,8 +80,8 @@ loadScripts(document, 'script');</script>
 <hr>
 <div class="horizontal-scroll">
 <div class="type-signature"><span class="modifiers">public interface </span><span class="element-name type-name-label">ConsensiAccount</span></div>
-<div class="block">Scelte dell'account della sessione sui testi (#262): i Termini accettati all'attivazione e il consenso facoltativo
-alla misurazione delle aperture delle email, che OPT e operatori cambiano dal profilo.</div>
+<div class="block">Scelte dell'account della sessione sui testi (#262): i Termini accettati all'attivazione e la misurazione delle
+aperture complessive delle email, attiva finché OPT e operatori non se ne escludono dal profilo.</div>
 </div>
 </section>
 <section class="summary">
@@ -119,7 +119,7 @@ alla misurazione delle aperture delle email, che OPT e operatori cambiano dal pr
  boolean&nbsp;consenso,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;versioneLetta)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
-<div class="block">Registra il consenso o la sua revoca.</div>
+<div class="block">Registra la scelta sulla misurazione.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="ConsensiAccount.StatoConsensi.html" title="class in it.unina.picus.utenze.interno.applicazione">ConsensiAccount.StatoConsensi</a></code></div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#stato(it.unina.picus.utenze.api.IdentitaAutenticata)" class="member-name-link">stato</a><wbr>(<a href="../../api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;account)</code></div>
@@ -164,18 +164,19 @@ alla misurazione delle aperture delle email, che OPT e operatori cambiano dal pr
 <div class="member-signature"><span class="return-type"><a href="ConsensiAccount.StatoConsensi.html" title="class in it.unina.picus.utenze.interno.applicazione">ConsensiAccount.StatoConsensi</a></span>&nbsp;<span class="element-name">scegliMisurazione</span><wbr><span class="parameters">(<a href="../../api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;account,
  boolean&nbsp;consenso,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;versioneLetta)</span></div>
-<div class="block">Registra il consenso o la sua revoca. Il consenso vale solo sull'informativa letta, che deve essere quella in
-vigore; la revoca vale sempre e rende subito inutilizzabili le immagini delle email già spedite all'account.</div>
+<div class="block">Registra la scelta sulla misurazione. La riattivazione vale solo sull'informativa letta, che deve essere quella
+in vigore; l'esclusione vale sempre e toglie l'immagine dalle email successive. Le email già spedite contano come
+prima, perché la loro immagine è uguale per tutti i destinatari.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>account</code> - identità della sessione</dd>
-<dd><code>consenso</code> - <code>true</code> per acconsentire, <code>false</code> per revocare</dd>
-<dd><code>versioneLetta</code> - versione dell'informativa che la pagina ha mostrato; per la revoca non conta</dd>
+<dd><code>consenso</code> - <code>true</code> per restare o tornare nella misurazione, <code>false</code> per escludersi</dd>
+<dd><code>versioneLetta</code> - versione dell'informativa che la pagina ha mostrato; per l'esclusione non conta</dd>
 <dt>Returns:</dt>
 <dd>le scelte dopo la registrazione</dd>
 <dt>Throws:</dt>
 <dd><code><a href="../../../shared/AccessoNegatoException.html" title="class in it.unina.picus.shared">AccessoNegatoException</a></code> - se l'account non è un'OPT o un operatore</dd>
-<dd><code><a href="TestiCambiatiException.html" title="class in it.unina.picus.utenze.interno.applicazione">TestiCambiatiException</a></code> - se il consenso arriva su un'informativa non più in vigore</dd>
+<dd><code><a href="TestiCambiatiException.html" title="class in it.unina.picus.utenze.interno.applicazione">TestiCambiatiException</a></code> - se la riattivazione arriva su un'informativa non più in vigore</dd>
 </dl>
 </div>
 </section>

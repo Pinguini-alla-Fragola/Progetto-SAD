@@ -33,7 +33,7 @@ import jakarta.servlet.http.HttpServletRequest;
  *
  * &lt;p&gt;Per OPT e operatori la verifica dice di mostrare i Termini e l'informativa con le due caselle (#262), con le
  * versioni dei due testi: la conferma porta le scelte con quelle versioni. Senza i Termini accettati l'account resta in
- * attesa; un consenso su un testo cambiato nel frattempo risponde 409 {@code TESTI_CAMBIATI} e il link resta
+ * attesa; una scelta su un testo cambiato nel frattempo risponde 409 {@code TESTI_CAMBIATI} e il link resta
  * valido.&lt;/p&gt;
  */
 @RestController
@@ -105,12 +105,13 @@ class AttivazioneController {
      * @param token token del link
      * @param nuovaPassword password scelta
      * @param accettaTermini {@code true} se accetta i Termini e condizioni
-     * @param consensoMisurazione {@code true} se acconsente alla misurazione delle aperture delle email
+     * @param consensoMisurazione {@code true} se resta nella misurazione delle aperture delle email, {@code false} se
+     *                            se ne esclude
      * @param versioneTermini versione dei Termini mostrata dalla verifica del link
      * @param versioneInformativa versione dell'informativa mostrata dalla verifica del link
      */
     @JsonRigoroso(campo = &quot;token&quot;, messaggio = MESSAGGIO_TOKEN)
-<span class="fc" id="L113">    record RichiestaAttivazione(@FormatoJson(MESSAGGIO_TOKEN) String token,</span>
+<span class="fc" id="L114">    record RichiestaAttivazione(@FormatoJson(MESSAGGIO_TOKEN) String token,</span>
             @FormatoJson(MESSAGGIO_PASSWORD) String nuovaPassword,
             @FormatoJson(MESSAGGIO_SCELTA) Boolean accettaTermini,
             @FormatoJson(MESSAGGIO_SCELTA) Boolean consensoMisurazione,
@@ -118,28 +119,28 @@ class AttivazioneController {
             @FormatoJson(MESSAGGIO_VERSIONE) String versioneInformativa) {
 
         SceltaAttivazione scelte() {
-<span class="fc" id="L121">            return new SceltaAttivazione(Boolean.TRUE.equals(accettaTermini), Boolean.TRUE.equals(consensoMisurazione),</span>
+<span class="fc" id="L122">            return new SceltaAttivazione(Boolean.TRUE.equals(accettaTermini), Boolean.TRUE.equals(consensoMisurazione),</span>
                     versioneTermini, versioneInformativa);
         }
 
         @Override
         public String toString() {
-<span class="nc" id="L127">            return &quot;RichiestaAttivazione[...]&quot;;</span>
+<span class="nc" id="L128">            return &quot;RichiestaAttivazione[...]&quot;;</span>
         }
     }
 
     @PostMapping(&quot;/api/auth/attiva/conferma&quot;)
     ResponseEntity&lt;?&gt; confermaAttivazione(@RequestBody RichiestaAttivazione body) {
         try {
-<span class="fc" id="L134">            attivazioneService.attivaAccount(body.token(), body.nuovaPassword(), body.scelte());</span>
-<span class="fc" id="L135">            return ResponseEntity.ok(new MessaggioJson(&quot;Account attivato con successo. Ora puoi accedere da Accedi.&quot;));</span>
-<span class="fc" id="L136">        } catch (TokenAttivazioneNonValidoException | PasswordNonValidaException ex) {</span>
-<span class="fc" id="L137">            return ErroreApi.risposta(HttpStatus.BAD_REQUEST, ex.getMessage());</span>
-<span class="fc" id="L138">        } catch (TerminiNonAccettatiException ex) {</span>
-<span class="fc" id="L139">            return ErroreApi.risposta(HttpStatus.BAD_REQUEST, ex.getMessage(), Map.of(CAMPO_TERMINI, ex.getMessage()));</span>
-<span class="fc" id="L140">        } catch (TestiCambiatiException ex) {</span>
-<span class="fc" id="L141">            return ResponseEntity.status(HttpStatus.CONFLICT)</span>
-<span class="fc" id="L142">                    .body(new ErroreApi(TestiCambiatiException.CODICE, ex.getMessage(), Map.of()));</span>
+<span class="fc" id="L135">            attivazioneService.attivaAccount(body.token(), body.nuovaPassword(), body.scelte());</span>
+<span class="fc" id="L136">            return ResponseEntity.ok(new MessaggioJson(&quot;Account attivato con successo. Ora puoi accedere da Accedi.&quot;));</span>
+<span class="fc" id="L137">        } catch (TokenAttivazioneNonValidoException | PasswordNonValidaException ex) {</span>
+<span class="fc" id="L138">            return ErroreApi.risposta(HttpStatus.BAD_REQUEST, ex.getMessage());</span>
+<span class="fc" id="L139">        } catch (TerminiNonAccettatiException ex) {</span>
+<span class="fc" id="L140">            return ErroreApi.risposta(HttpStatus.BAD_REQUEST, ex.getMessage(), Map.of(CAMPO_TERMINI, ex.getMessage()));</span>
+<span class="fc" id="L141">        } catch (TestiCambiatiException ex) {</span>
+<span class="fc" id="L142">            return ResponseEntity.status(HttpStatus.CONFLICT)</span>
+<span class="fc" id="L143">                    .body(new ErroreApi(TestiCambiatiException.CODICE, ex.getMessage(), Map.of()));</span>
         }
     }
 }

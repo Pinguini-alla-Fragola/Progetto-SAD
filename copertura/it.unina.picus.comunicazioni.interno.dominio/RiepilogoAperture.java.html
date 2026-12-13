@@ -1,74 +1,63 @@
 <?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>RiepilogoAperture.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.comunicazioni.interno.dominio</a> &gt; <span class="el_source">RiepilogoAperture.java</span></div><h1>RiepilogoAperture.java</h1><pre class="source lang-java linenums">package it.unina.picus.comunicazioni.interno.dominio;
 
-import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Objects;
 import java.util.OptionalInt;
 
 /**
- * Riepilogo di un gruppo per il Banco. I conteggi ci sono solo quando il riepilogo è definitivo: un mese in corso e un
- * gruppo sotto la soglia non ne mostrano, neppure come totali.
+ * Riepilogo di un gruppo per il Banco, aggiornato a ogni lettura. I numeri vengono solo dalle campagne che hanno
+ * raggiunto la soglia di email misurate; un gruppo senza campagne di quel tipo non ne mostra, neppure come zero.
  *
  * @param mese primo giorno del mese d'invio, ora di Roma
  * @param genere comunicazione o promemoria, solleciti compresi
- * @param stato in corso, dati insufficienti o definitivo
- * @param definitivoDal istante da cui il mese è chiuso, più la finestra dell'ultimo invio
- * @param invii invii riusciti con l'immagine, solo se definitivo
- * @param aperture invii con almeno un caricamento valido, solo se definitivo
+ * @param stato disponibile o dati insufficienti
+ * @param invii email misurate delle campagne sopra la soglia, solo se disponibile
+ * @param aperture caricamenti dell'immagine di quelle campagne, anche ripetuti, solo se disponibile
  */
-public record RiepilogoAperture(LocalDate mese, GenereComunicazione genere, Stato stato, Instant definitivoDal,
-        OptionalInt invii, OptionalInt aperture) {
+public record RiepilogoAperture(LocalDate mese, GenereComunicazione genere, Stato stato, OptionalInt invii,
+        OptionalInt aperture) {
 
-<span class="fc" id="L22">    public RiepilogoAperture {</span>
-<span class="fc" id="L23">        Objects.requireNonNull(mese, &quot;mese&quot;);</span>
-<span class="fc" id="L24">        Objects.requireNonNull(genere, &quot;genere&quot;);</span>
-<span class="fc" id="L25">        Objects.requireNonNull(stato, &quot;stato&quot;);</span>
-<span class="fc" id="L26">        Objects.requireNonNull(definitivoDal, &quot;definitivoDal&quot;);</span>
-<span class="pc bpc" id="L27" title="1 of 8 branches missed.">        if ((stato == Stato.DEFINITIVO) != (invii.isPresent() &amp;&amp; aperture.isPresent())) {</span>
-<span class="fc" id="L28">            throw new IllegalArgumentException(&quot;I conteggi ci sono solo nel riepilogo definitivo&quot;);</span>
+<span class="fc" id="L20">    public RiepilogoAperture {</span>
+<span class="fc" id="L21">        Objects.requireNonNull(mese, &quot;mese&quot;);</span>
+<span class="fc" id="L22">        Objects.requireNonNull(genere, &quot;genere&quot;);</span>
+<span class="fc" id="L23">        Objects.requireNonNull(stato, &quot;stato&quot;);</span>
+<span class="fc bfc" id="L24" title="All 8 branches covered.">        if ((stato == Stato.DISPONIBILE) != (invii.isPresent() &amp;&amp; aperture.isPresent())) {</span>
+<span class="fc" id="L25">            throw new IllegalArgumentException(&quot;I numeri ci sono solo nel riepilogo disponibile&quot;);</span>
         }
-<span class="fc" id="L30">    }</span>
+<span class="fc" id="L27">    }</span>
 
     /**
-     * Riepilogo di un gruppo a un certo istante.
+     * Riepilogo di un gruppo.
      *
-     * @param conteggi conteggi salvati del gruppo
-     * @param ora istante della consultazione
-     * @return il riepilogo da mostrare, senza conteggi se il mese non è chiuso o il gruppo è sotto la soglia
+     * @param conteggi totali salvati del gruppo
+     * @return il riepilogo da mostrare, senza numeri se nessuna campagna del gruppo ha raggiunto la soglia
      */
-    public static RiepilogoAperture di(ConteggiAperture conteggi, Instant ora) {
-<span class="fc" id="L40">        GruppoAperture gruppo = conteggi.gruppo();</span>
-<span class="fc" id="L41">        Instant definitivo = RegoleAperture.definitivoDal(gruppo.mese());</span>
-<span class="fc bfc" id="L42" title="All 2 branches covered.">        if (ora.isBefore(definitivo)) {</span>
-<span class="fc" id="L43">            return new RiepilogoAperture(gruppo.mese(), gruppo.genere(), Stato.IN_CORSO, definitivo,</span>
-<span class="fc" id="L44">                    OptionalInt.empty(), OptionalInt.empty());</span>
+    public static RiepilogoAperture di(ConteggiAperture conteggi) {
+<span class="fc" id="L36">        GruppoAperture gruppo = conteggi.gruppo();</span>
+<span class="fc bfc" id="L37" title="All 2 branches covered.">        if (!conteggi.sufficienti()) {</span>
+<span class="fc" id="L38">            return new RiepilogoAperture(gruppo.mese(), gruppo.genere(), Stato.DATI_INSUFFICIENTI,</span>
+<span class="fc" id="L39">                    OptionalInt.empty(), OptionalInt.empty());</span>
         }
-<span class="fc bfc" id="L46" title="All 2 branches covered.">        if (!conteggi.destinatariSufficienti()) {</span>
-<span class="fc" id="L47">            return new RiepilogoAperture(gruppo.mese(), gruppo.genere(), Stato.DATI_INSUFFICIENTI, definitivo,</span>
-<span class="fc" id="L48">                    OptionalInt.empty(), OptionalInt.empty());</span>
-        }
-<span class="fc" id="L50">        return new RiepilogoAperture(gruppo.mese(), gruppo.genere(), Stato.DEFINITIVO, definitivo,</span>
-<span class="fc" id="L51">                OptionalInt.of(conteggi.invii()), OptionalInt.of(conteggi.aperture()));</span>
+<span class="fc" id="L41">        return new RiepilogoAperture(gruppo.mese(), gruppo.genere(), Stato.DISPONIBILE,</span>
+<span class="fc" id="L42">                OptionalInt.of(conteggi.invii()), OptionalInt.of(conteggi.aperture()));</span>
     }
 
     /** Stato del riepilogo di un gruppo. */
-<span class="fc" id="L55">    public enum Stato {</span>
-        /** Il mese non è chiuso o non sono passate le 168 ore dopo la chiusura: i conteggi possono ancora cambiare. */
-<span class="fc" id="L57">        IN_CORSO,</span>
-        /** Sotto la soglia di account destinatari distinti: i conteggi restano nascosti. */
-<span class="fc" id="L59">        DATI_INSUFFICIENTI,</span>
-        /** Conteggi definitivi, anche zero aperture. */
-<span class="fc" id="L61">        DEFINITIVO</span>
+<span class="fc" id="L46">    public enum Stato {</span>
+        /** Nessuna campagna del gruppo ha raggiunto la soglia di email misurate: i numeri restano nascosti. */
+<span class="fc" id="L48">        DATI_INSUFFICIENTI,</span>
+        /** Numeri delle campagne sopra la soglia, anche zero aperture; possono crescere a ogni lettura. */
+<span class="fc" id="L50">        DISPONIBILE</span>
     }
 
     /**
-     * Conteggi salvati di un gruppo.
+     * Totali salvati di un gruppo, delle sole campagne sopra la soglia.
      *
      * @param gruppo mese e genere
-     * @param invii invii riusciti con l'immagine
-     * @param aperture invii con almeno un caricamento valido
-     * @param destinatariSufficienti vero se il gruppo ha raggiunto la soglia di account distinti
+     * @param invii email misurate
+     * @param aperture caricamenti dell'immagine, anche ripetuti
+     * @param sufficienti vero se almeno una campagna del gruppo ha raggiunto la soglia
      */
-<span class="fc" id="L72">    public record ConteggiAperture(GruppoAperture gruppo, int invii, int aperture, boolean destinatariSufficienti) {}</span>
+<span class="fc" id="L61">    public record ConteggiAperture(GruppoAperture gruppo, int invii, int aperture, boolean sufficienti) {}</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

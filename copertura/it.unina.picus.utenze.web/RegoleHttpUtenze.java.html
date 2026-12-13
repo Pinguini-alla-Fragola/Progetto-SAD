@@ -51,7 +51,7 @@ class RegoleHttpUtenze implements RegoleHttpModulo {
 <span class="fc" id="L51">                .requestMatchers(&quot;/api/utenze/rubrica&quot;, &quot;/api/utenze/account&quot;).hasRole(&quot;BANCO&quot;)</span>
                 // Tema dell'interfaccia: ogni account legge e cambia solo il proprio
 <span class="fc" id="L53">                .requestMatchers(&quot;/api/account/tema&quot;).hasAnyRole(&quot;BANCO&quot;, &quot;OPT&quot;, &quot;OPERATORE&quot;)</span>
-                // Termini e consenso alla misurazione delle aperture: OPT e operatori, solo i propri (#262)
+                // Termini e misurazione delle aperture: OPT e operatori, solo i propri (#262)
 <span class="fc" id="L55">                .requestMatchers(&quot;/api/account/consensi&quot;, &quot;/api/account/consensi/**&quot;).hasAnyRole(&quot;OPT&quot;, &quot;OPERATORE&quot;)</span>
 <span class="fc" id="L56">                .requestMatchers(HttpMethod.GET, ConsensiMisurazioneApi.PERCORSO_PREFERENZE).hasAnyRole(&quot;OPT&quot;, &quot;OPERATORE&quot;)</span>
                 // Notifiche dell'app sul dispositivo connesso della sessione

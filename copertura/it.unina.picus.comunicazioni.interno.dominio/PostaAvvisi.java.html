@@ -29,8 +29,8 @@ public interface PostaAvvisi {
      *
      * @param destinatario indirizzo e nome dell'account da avvisare
      * @param avviso avviso riservato: comunicazione, genere, data d'invio e motivo decidono testo e link
-     * @param codiceApertura codice dell'immagine che misura l'apertura (#262), solo per chi ha dato il consenso con la
-     *                       misurazione accesa; va nella sola parte HTML, con il link alle preferenze
+     * @param codiceApertura codice dell'immagine che conta le aperture della campagna (#262), solo per chi non si è
+     *                       escluso, con la misurazione accesa; va nella sola parte HTML, con il link alle preferenze
      */
     record Spedizione(Recapito destinatario, AvvisoPrenotato avviso, Optional&lt;String&gt; codiceApertura) {
 

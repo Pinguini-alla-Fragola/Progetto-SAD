@@ -63,7 +63,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
-<li><a href="#%3Cinit%3E(it.unina.picus.utenze.interno.dominio.ArchivioConsensi,org.springframework.context.ApplicationEventPublisher,java.time.Clock)" tabindex="0">ServizioConsensiAccount(ArchivioConsensi, ApplicationEventPublisher, Clock)</a></li>
+<li><a href="#%3Cinit%3E(it.unina.picus.utenze.interno.dominio.ArchivioConsensi,java.time.Clock)" tabindex="0">ServizioConsensiAccount(ArchivioConsensi, Clock)</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
@@ -71,6 +71,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#stato(it.unina.picus.utenze.api.IdentitaAutenticata)" tabindex="0">stato(IdentitaAutenticata)</a></li>
 <li><a href="#scegliMisurazione(it.unina.picus.utenze.api.IdentitaAutenticata,boolean,java.lang.String)" tabindex="0">scegliMisurazione(IdentitaAutenticata, boolean, String)</a></li>
 <li><a href="#misurazioneConsentita(java.util.UUID)" tabindex="0">misurazioneConsentita(UUID)</a></li>
+<li><a href="#quantiMisurabili(java.util.Set)" tabindex="0">quantiMisurabili(Set)</a></li>
 <li><a href="#testiDiProva()" tabindex="0">testiDiProva()</a></li>
 </ol>
 </li>
@@ -95,9 +96,9 @@ loadScripts(document, 'script');</script>
 </span><span class="modifiers">class </span><span class="element-name type-name-label">ServizioConsensiAccount</span>
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>
 implements <a href="ConsensiAccount.html" title="interface in it.unina.picus.utenze.interno.applicazione">ConsensiAccount</a>, <a href="../../api/ConsensiMisurazioneApi.html" title="interface in it.unina.picus.utenze.api">ConsensiMisurazioneApi</a></span></div>
-<div class="block">Consensi di OPT e operatori sui testi (#262). La scelta sulla misurazione delle aperture si aggiunge alle precedenti;
-una revoca pubblica <a href="../../api/ConsensoMisurazioneRevocato.html" title="class in it.unina.picus.utenze.api"><code>ConsensoMisurazioneRevocato</code></a> nella stessa transazione, dopo il lock dell'account, così chi
-spedisce email misurate elimina subito le immagini già spedite.</div>
+<div class="block">Scelte di OPT e operatori sui testi (#262). La misurazione delle aperture complessive vale finché l'account non si
+esclude; la scelta si aggiunge alle precedenti dopo il lock dell'account, così una spedizione che la sta leggendo
+finisce prima e le email successive partono senza immagine.</div>
 </div>
 </section>
 <section class="summary">
@@ -128,8 +129,7 @@ spedisce email misurate elimina subito le immagini già spedite.</div>
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Constructor</div>
 <div class="table-header col-last">Description</div>
-<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.utenze.interno.dominio.ArchivioConsensi,org.springframework.context.ApplicationEventPublisher,java.time.Clock)" class="member-name-link">ServizioConsensiAccount</a><wbr>(<a href="../dominio/ArchivioConsensi.html" title="interface in it.unina.picus.utenze.interno.dominio">ArchivioConsensi</a>&nbsp;archivio,
- org.springframework.context.ApplicationEventPublisher&nbsp;eventi,
+<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.utenze.interno.dominio.ArchivioConsensi,java.time.Clock)" class="member-name-link">ServizioConsensiAccount</a><wbr>(<a href="../dominio/ArchivioConsensi.html" title="interface in it.unina.picus.utenze.interno.dominio">ArchivioConsensi</a>&nbsp;archivio,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Clock.html" title="class or interface in java.time" class="external-link">Clock</a>&nbsp;clock)</code></div>
 <div class="col-last even-row-color">&nbsp;</div>
 </div>
@@ -149,25 +149,31 @@ spedisce email misurate elimina subito le immagini già spedite.</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>boolean</code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#misurazioneConsentita(java.util.UUID)" class="member-name-link">misurazioneConsentita</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;accountId)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Controlla il consenso al momento dell'invio.</div>
+<div class="block">Controlla l'esclusione al momento dell'invio.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="ConsensiAccount.StatoConsensi.html" title="class in it.unina.picus.utenze.interno.applicazione">ConsensiAccount.StatoConsensi</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#scegliMisurazione(it.unina.picus.utenze.api.IdentitaAutenticata,boolean,java.lang.String)" class="member-name-link">scegliMisurazione</a><wbr>(<a href="../../api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;account,
- boolean&nbsp;consenso,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;versioneLetta)</code></div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>int</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#quantiMisurabili(java.util.Set)" class="member-name-link">quantiMisurabili</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;&nbsp;accountIds)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Registra il consenso o la sua revoca.</div>
+<div class="block">Conta quanti degli account indicati si possono misurare, senza bloccarli: serve a decidere se un invio raggiunge
+la soglia sotto la quale le email partono senza immagine.</div>
 </div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="ConsensiAccount.StatoConsensi.html" title="class in it.unina.picus.utenze.interno.applicazione">ConsensiAccount.StatoConsensi</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#stato(it.unina.picus.utenze.api.IdentitaAutenticata)" class="member-name-link">stato</a><wbr>(<a href="../../api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;account)</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#scegliMisurazione(it.unina.picus.utenze.api.IdentitaAutenticata,boolean,java.lang.String)" class="member-name-link">scegliMisurazione</a><wbr>(<a href="../../api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;account,
+ boolean&nbsp;consenso,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;versioneLetta)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Registra la scelta sulla misurazione.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="ConsensiAccount.StatoConsensi.html" title="class in it.unina.picus.utenze.interno.applicazione">ConsensiAccount.StatoConsensi</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#stato(it.unina.picus.utenze.api.IdentitaAutenticata)" class="member-name-link">stato</a><wbr>(<a href="../../api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;account)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Legge le scelte dell'account.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>boolean</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#testiDiProva()" class="member-name-link">testiDiProva</a>()</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>boolean</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#testiDiProva()" class="member-name-link">testiDiProva</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Dice se Termini e informativa in vigore sono ancora versioni di prova: il Banco lo vede accanto all'interruttore,
-perché la misurazione non va accesa per l'uso reale prima dei testi approvati.</div>
+perché la misurazione non va usata per l'uso reale prima dei testi approvati.</div>
 </div>
 </div>
 </div>
@@ -187,11 +193,10 @@ perché la misurazione non va accesa per l'uso reale prima dei testi approvati.<
 <h2>Constructor Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="&lt;init&gt;(it.unina.picus.utenze.interno.dominio.ArchivioConsensi,org.springframework.context.ApplicationEventPublisher,java.time.Clock)">
+<section class="detail" id="&lt;init&gt;(it.unina.picus.utenze.interno.dominio.ArchivioConsensi,java.time.Clock)">
 <h3>ServizioConsensiAccount</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="element-name">ServizioConsensiAccount</span><wbr><span class="parameters">(<a href="../dominio/ArchivioConsensi.html" title="interface in it.unina.picus.utenze.interno.dominio">ArchivioConsensi</a>&nbsp;archivio,
- org.springframework.context.ApplicationEventPublisher&nbsp;eventi,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Clock.html" title="class or interface in java.time" class="external-link">Clock</a>&nbsp;clock)</span></div>
 </div>
 </section>
@@ -232,15 +237,16 @@ perché la misurazione non va accesa per l'uso reale prima dei testi approvati.<
  boolean&nbsp;consenso,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;versioneLetta)</span></div>
 <div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="ConsensiAccount.html#scegliMisurazione(it.unina.picus.utenze.api.IdentitaAutenticata,boolean,java.lang.String)">ConsensiAccount</a></code></span></div>
-<div class="block">Registra il consenso o la sua revoca. Il consenso vale solo sull'informativa letta, che deve essere quella in
-vigore; la revoca vale sempre e rende subito inutilizzabili le immagini delle email già spedite all'account.</div>
+<div class="block">Registra la scelta sulla misurazione. La riattivazione vale solo sull'informativa letta, che deve essere quella
+in vigore; l'esclusione vale sempre e toglie l'immagine dalle email successive. Le email già spedite contano come
+prima, perché la loro immagine è uguale per tutti i destinatari.</div>
 <dl class="notes">
 <dt>Specified by:</dt>
 <dd><code><a href="ConsensiAccount.html#scegliMisurazione(it.unina.picus.utenze.api.IdentitaAutenticata,boolean,java.lang.String)">scegliMisurazione</a></code>&nbsp;in interface&nbsp;<code><a href="ConsensiAccount.html" title="interface in it.unina.picus.utenze.interno.applicazione">ConsensiAccount</a></code></dd>
 <dt>Parameters:</dt>
 <dd><code>account</code> - identità della sessione</dd>
-<dd><code>consenso</code> - <code>true</code> per acconsentire, <code>false</code> per revocare</dd>
-<dd><code>versioneLetta</code> - versione dell'informativa che la pagina ha mostrato; per la revoca non conta</dd>
+<dd><code>consenso</code> - <code>true</code> per restare o tornare nella misurazione, <code>false</code> per escludersi</dd>
+<dd><code>versioneLetta</code> - versione dell'informativa che la pagina ha mostrato; per l'esclusione non conta</dd>
 <dt>Returns:</dt>
 <dd>le scelte dopo la registrazione</dd>
 </dl>
@@ -254,16 +260,35 @@ vigore; la revoca vale sempre e rende subito inutilizzabili le immagini delle em
 <div class="member-signature"><span class="annotations">@Transactional(propagation=MANDATORY)
 </span><span class="modifiers">public</span>&nbsp;<span class="return-type">boolean</span>&nbsp;<span class="element-name">misurazioneConsentita</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;accountId)</span></div>
 <div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../../api/ConsensiMisurazioneApi.html#misurazioneConsentita(java.util.UUID)">ConsensiMisurazioneApi</a></code></span></div>
-<div class="block">Controlla il consenso al momento dell'invio. Va chiamato nella transazione che prepara l'immagine: fino al suo
-commit una revoca dello stesso account aspetta, così non lascia un'immagine valida preparata dopo la revoca.</div>
+<div class="block">Controlla l'esclusione al momento dell'invio. Va chiamato nella transazione che prepara l'immagine: fino al suo
+commit un'esclusione dello stesso account aspetta, così nessuna immagine nasce dopo l'esclusione.</div>
 <dl class="notes">
 <dt>Specified by:</dt>
 <dd><code><a href="../../api/ConsensiMisurazioneApi.html#misurazioneConsentita(java.util.UUID)">misurazioneConsentita</a></code>&nbsp;in interface&nbsp;<code><a href="../../api/ConsensiMisurazioneApi.html" title="interface in it.unina.picus.utenze.api">ConsensiMisurazioneApi</a></code></dd>
 <dt>Parameters:</dt>
 <dd><code>accountId</code> - account destinatario</dd>
 <dt>Returns:</dt>
-<dd><code>true</code> solo per un'OPT o un operatore attivo la cui ultima scelta è il consenso, dato sul testo
-        dell'informativa in vigore</dd>
+<dd><code>true</code> per un'OPT o un operatore attivo che non si è escluso: senza scelte la misurazione vale</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="quantiMisurabili(java.util.Set)">
+<h3>quantiMisurabili</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@Transactional(propagation=MANDATORY)
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type">int</span>&nbsp;<span class="element-name">quantiMisurabili</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;&nbsp;accountIds)</span></div>
+<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../../api/ConsensiMisurazioneApi.html#quantiMisurabili(java.util.Set)">ConsensiMisurazioneApi</a></code></span></div>
+<div class="block">Conta quanti degli account indicati si possono misurare, senza bloccarli: serve a decidere se un invio raggiunge
+la soglia sotto la quale le email partono senza immagine. Va chiamato in una transazione.</div>
+<dl class="notes">
+<dt>Specified by:</dt>
+<dd><code><a href="../../api/ConsensiMisurazioneApi.html#quantiMisurabili(java.util.Set)">quantiMisurabili</a></code>&nbsp;in interface&nbsp;<code><a href="../../api/ConsensiMisurazioneApi.html" title="interface in it.unina.picus.utenze.api">ConsensiMisurazioneApi</a></code></dd>
+<dt>Parameters:</dt>
+<dd><code>accountIds</code> - destinatari dell'invio</dd>
+<dt>Returns:</dt>
+<dd>quante OPT e quanti operatori attivi fra gli indicati non si sono esclusi</dd>
 </dl>
 </div>
 </section>
@@ -275,7 +300,7 @@ commit una revoca dello stesso account aspetta, così non lascia un'immagine val
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">boolean</span>&nbsp;<span class="element-name">testiDiProva</span>()</div>
 <div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../../api/ConsensiMisurazioneApi.html#testiDiProva()">ConsensiMisurazioneApi</a></code></span></div>
 <div class="block">Dice se Termini e informativa in vigore sono ancora versioni di prova: il Banco lo vede accanto all'interruttore,
-perché la misurazione non va accesa per l'uso reale prima dei testi approvati.</div>
+perché la misurazione non va usata per l'uso reale prima dei testi approvati.</div>
 <dl class="notes">
 <dt>Specified by:</dt>
 <dd><code><a href="../../api/ConsensiMisurazioneApi.html#testiDiProva()">testiDiProva</a></code>&nbsp;in interface&nbsp;<code><a href="../../api/ConsensiMisurazioneApi.html" title="interface in it.unina.picus.utenze.api">ConsensiMisurazioneApi</a></code></dd>

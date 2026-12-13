@@ -6,15 +6,9 @@ import java.time.Instant;
  * Scelta registrata da un account su un testo.
  *
  * @param tipo testo e scelta
- * @param accettato {@code true} per l'accettazione o il consenso, {@code false} per il rifiuto o la revoca
+ * @param accettato {@code true} per l'accettazione o la misurazione, {@code false} per l'esclusione
  * @param versione versione del testo letto
  * @param sceltoIl istante della scelta
  */
-<span class="fc" id="L13">public record SceltaConsenso(TipoConsenso tipo, boolean accettato, String versione, Instant sceltoIl) {</span>
-
-    /** {@return {@code true} se è un consenso dato sulla versione del testo in vigore} */
-    public boolean valida() {
-<span class="fc bfc" id="L17" title="All 4 branches covered.">        return accettato &amp;&amp; tipo.testo().versione().equals(versione);</span>
-    }
-}
+<span class="fc" id="L13">public record SceltaConsenso(TipoConsenso tipo, boolean accettato, String versione, Instant sceltoIl) {}</span>
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

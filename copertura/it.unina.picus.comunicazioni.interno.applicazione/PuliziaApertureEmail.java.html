@@ -12,36 +12,34 @@ import it.unina.picus.comunicazioni.interno.dominio.ArchivioAperture;
 import it.unina.picus.comunicazioni.interno.dominio.RegoleAperture;
 
 /**
- * Elimina i dati della misurazione delle aperture che non servono più (#262): ogni minuto, se non diversamente
- * configurato con {@code picus.comunicazioni.aperture-email.pulizia}, gli invii la cui finestra di 168 ore è finita,
- * con i codici e il legame all'account, e quelli mai riusciti preparati da più di 168 ore; le chiavi degli account dei
- * mesi chiusi; i conteggi dei mesi chiusi da più di 12 mesi. Più istanze possono eseguirla insieme: eliminare due volte
- * gli stessi dati non ha effetti.
+ * Chiude e conserva entro i tempi le campagne della misurazione delle aperture (#262): ogni minuto, se non diversamente
+ * configurato con {@code picus.comunicazioni.aperture-email.pulizia}, cancella il codice delle campagne la cui finestra
+ * di 168 ore è finita, elimina quelle rimaste senza invii riusciti e i totali dei mesi chiusi da più di 12 mesi. Più
+ * istanze possono eseguirla insieme: ripetere le stesse operazioni non ha effetti.
  */
 @Component
 class PuliziaApertureEmail {
 
-<span class="fc" id="L24">    private static final Logger LOG = LoggerFactory.getLogger(PuliziaApertureEmail.class);</span>
+<span class="fc" id="L23">    private static final Logger LOG = LoggerFactory.getLogger(PuliziaApertureEmail.class);</span>
 
     private final ArchivioAperture archivio;
     private final Clock clock;
 
-<span class="fc" id="L29">    PuliziaApertureEmail(ArchivioAperture archivio, Clock clock) {</span>
-<span class="fc" id="L30">        this.archivio = archivio;</span>
-<span class="fc" id="L31">        this.clock = clock;</span>
-<span class="fc" id="L32">    }</span>
+<span class="fc" id="L28">    PuliziaApertureEmail(ArchivioAperture archivio, Clock clock) {</span>
+<span class="fc" id="L29">        this.archivio = archivio;</span>
+<span class="fc" id="L30">        this.clock = clock;</span>
+<span class="fc" id="L31">    }</span>
 
     @Scheduled(fixedDelayString = &quot;${picus.comunicazioni.aperture-email.pulizia}&quot;,
             initialDelayString = &quot;${picus.comunicazioni.aperture-email.pulizia}&quot;)
     void pulisci() {
-<span class="fc" id="L37">        Instant ora = clock.instant();</span>
-<span class="fc" id="L38">        int invii = archivio.eliminaInviiScaduti(ora, ora.minus(RegoleAperture.FINESTRA));</span>
-<span class="fc" id="L39">        int chiavi = archivio.eliminaChiaviPrima(RegoleAperture.meseDi(ora));</span>
-<span class="fc" id="L40">        int gruppi = archivio.eliminaConteggiPrima(RegoleAperture.primoMeseConservato(ora));</span>
-<span class="fc bfc" id="L41" title="All 2 branches covered.">        if (invii + chiavi + gruppi &gt; 0) {</span>
-<span class="fc" id="L42">            LOG.debug(&quot;Misurazione delle aperture: eliminati {} invii scaduti, {} chiavi di mesi chiusi, {} gruppi &quot;</span>
-<span class="fc" id="L43">                    + &quot;oltre la conservazione&quot;, invii, chiavi, gruppi);</span>
+<span class="fc" id="L36">        Instant ora = clock.instant();</span>
+<span class="fc" id="L37">        int chiuse = archivio.chiudiCampagneScadute(ora, ora.minus(RegoleAperture.FINESTRA));</span>
+<span class="fc" id="L38">        int eliminate = archivio.eliminaCampagnePrima(RegoleAperture.primoMeseConservato(ora));</span>
+<span class="fc bfc" id="L39" title="All 2 branches covered.">        if (chiuse + eliminate &gt; 0) {</span>
+<span class="fc" id="L40">            LOG.debug(&quot;Misurazione delle aperture: {} campagne chiuse o senza invii, {} oltre la conservazione&quot;,</span>
+<span class="fc" id="L41">                    chiuse, eliminate);</span>
         }
-<span class="fc" id="L45">    }</span>
+<span class="fc" id="L43">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

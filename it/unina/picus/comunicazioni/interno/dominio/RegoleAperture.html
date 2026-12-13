@@ -62,7 +62,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#field-detail" tabindex="0">Field Details</a>
 <ol class="toc-list">
 <li><a href="#FINESTRA" tabindex="0">FINESTRA</a></li>
-<li><a href="#SOGLIA_DESTINATARI" tabindex="0">SOGLIA_DESTINATARI</a></li>
+<li><a href="#SOGLIA_EMAIL" tabindex="0">SOGLIA_EMAIL</a></li>
 <li><a href="#MESI_CONSERVAZIONE" tabindex="0">MESI_CONSERVAZIONE</a></li>
 </ol>
 </li>
@@ -70,11 +70,7 @@ loadScripts(document, 'script');</script>
 <ol class="toc-list">
 <li><a href="#nuovoCodice()" tabindex="0">nuovoCodice()</a></li>
 <li><a href="#formaValida(java.lang.String)" tabindex="0">formaValida(String)</a></li>
-<li><a href="#impronta(java.lang.String)" tabindex="0">impronta(String)</a></li>
-<li><a href="#chiaveDestinatario(it.unina.picus.comunicazioni.interno.dominio.GruppoAperture,java.util.UUID)" tabindex="0">chiaveDestinatario(GruppoAperture, UUID)</a></li>
 <li><a href="#meseDi(java.time.Instant)" tabindex="0">meseDi(Instant)</a></li>
-<li><a href="#inizio(java.time.LocalDate)" tabindex="0">inizio(LocalDate)</a></li>
-<li><a href="#definitivoDal(java.time.LocalDate)" tabindex="0">definitivoDal(LocalDate)</a></li>
 <li><a href="#primoMeseConservato(java.time.Instant)" tabindex="0">primoMeseConservato(Instant)</a></li>
 </ol>
 </li>
@@ -93,13 +89,14 @@ loadScripts(document, 'script');</script>
 <div class="horizontal-scroll">
 <div class="type-signature"><span class="modifiers">public final class </span><span class="element-name type-name-label">RegoleAperture</span>
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a></span></div>
-<div class="block">Regole della misurazione delle aperture delle email (#262): codici delle immagini, finestra di conteggio, mesi e
-soglia dei gruppi, tempi di conservazione.
+<div class="block">Regole della misurazione delle aperture delle email (#262): codici delle immagini, finestra di conteggio, mesi,
+soglia delle campagne e tempi di conservazione.
 
-<p>Ogni email misurata porta un codice casuale, che non dice nulla dell'account né dell'indirizzo; il database ne
-conserva solo l'impronta SHA-256. Un invio conta una volta, quando la spedizione riesce, e la prima richiesta
-dell'immagine conta se arriva prima che passino <a href="#FINESTRA"><code>FINESTRA</code></a> dall'invio. Mese e genere dell'invio formano il
-gruppo del riepilogo: sotto <a href="#SOGLIA_DESTINATARI"><code>SOGLIA_DESTINATARI</code></a> account distinti il Banco vede solo «Dati insufficienti».</p></div>
+<p>Ogni campagna, cioè il primo invio di una comunicazione o un suo sollecito, ha un solo codice casuale, uguale per
+tutte le sue email: non dice nulla dei destinatari e conta soltanto le aperture complessive, anche ripetute, senza
+sapere chi apre. I caricamenti contano dal primo passaggio di un'email della campagna al server di posta fino a
+<a href="#FINESTRA"><code>FINESTRA</code></a> dall'ultimo. Una campagna con meno di <a href="#SOGLIA_EMAIL"><code>SOGLIA_EMAIL</code></a> email misurate non entra nei totali del
+Banco, perché i suoi numeri potrebbero dire qualcosa di una persona.</p></div>
 </div>
 </section>
 <section class="summary">
@@ -116,17 +113,17 @@ gruppo del riepilogo: sotto <a href="#SOGLIA_DESTINATARI"><code>SOGLIA_DESTINATA
 <div class="col-first even-row-color"><code>static final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Duration.html" title="class or interface in java.time" class="external-link">Duration</a></code></div>
 <div class="col-second even-row-color"><code><a href="#FINESTRA" class="member-name-link">FINESTRA</a></code></div>
 <div class="col-last even-row-color">
-<div class="block">Durata della finestra in cui la prima richiesta dell'immagine conta, dall'invio riuscito: estremo escluso.</div>
+<div class="block">Finestra in cui i caricamenti contano, dall'ultimo passaggio al server di posta: estremo escluso.</div>
 </div>
 <div class="col-first odd-row-color"><code>static final int</code></div>
 <div class="col-second odd-row-color"><code><a href="#MESI_CONSERVAZIONE" class="member-name-link">MESI_CONSERVAZIONE</a></code></div>
 <div class="col-last odd-row-color">
-<div class="block">Mesi per cui si conservano i conteggi di un gruppo, dalla chiusura del suo mese.</div>
+<div class="block">Mesi per cui si conservano i totali di una campagna, dalla chiusura del suo mese.</div>
 </div>
 <div class="col-first even-row-color"><code>static final int</code></div>
-<div class="col-second even-row-color"><code><a href="#SOGLIA_DESTINATARI" class="member-name-link">SOGLIA_DESTINATARI</a></code></div>
+<div class="col-second even-row-color"><code><a href="#SOGLIA_EMAIL" class="member-name-link">SOGLIA_EMAIL</a></code></div>
 <div class="col-last even-row-color">
-<div class="block">Account destinatari distinti che un gruppo deve raggiungere perché il Banco ne veda i conteggi.</div>
+<div class="block">Email misurate che una campagna deve raggiungere perché i suoi numeri entrino nei totali del Banco.</div>
 </div>
 </div>
 </section>
@@ -142,33 +139,10 @@ gruppo del riepilogo: sotto <a href="#SOGLIA_DESTINATARI"><code>SOGLIA_DESTINATA
 <div class="table-header col-first">Modifier and Type</div>
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#chiaveDestinatario(it.unina.picus.comunicazioni.interno.dominio.GruppoAperture,java.util.UUID)" class="member-name-link">chiaveDestinatario</a><wbr>(<a href="GruppoAperture.html" title="class in it.unina.picus.comunicazioni.interno.dominio">GruppoAperture</a>&nbsp;gruppo,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;destinatarioId)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
-<div class="block">Chiave di un destinatario nel conteggio degli account distinti di un gruppo: un'impronta che vale solo per quel
-mese e genere e non contiene istanti.</div>
-</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#definitivoDal(java.time.LocalDate)" class="member-name-link">definitivoDal</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/LocalDate.html" title="class or interface in java.time" class="external-link">LocalDate</a>&nbsp;mese)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
-<div class="block">Istante da cui i conteggi di un mese sono definitivi: la chiusura del mese più <a href="#FINESTRA"><code>FINESTRA</code></a>, quando anche
-l'ultimo invio del mese non può più registrare un caricamento.</div>
-</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static boolean</code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#formaValida(java.lang.String)" class="member-name-link">formaValida</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;codice)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Dice se un testo ha la forma di un codice: un indirizzo inventato o troncato si scarta senza cercarlo.</div>
-</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#impronta(java.lang.String)" class="member-name-link">impronta</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;codice)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
-<div class="block">Impronta con cui il database conserva un codice, al posto del codice.</div>
-</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#inizio(java.time.LocalDate)" class="member-name-link">inizio</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/LocalDate.html" title="class or interface in java.time" class="external-link">LocalDate</a>&nbsp;mese)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
-<div class="block">Istante in cui un mese comincia, nell'ora di Roma.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/LocalDate.html" title="class or interface in java.time" class="external-link">LocalDate</a></code></div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#meseDi(java.time.Instant)" class="member-name-link">meseDi</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;istante)</code></div>
@@ -178,13 +152,13 @@ l'ultimo invio del mese non può più registrare un caricamento.</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#nuovoCodice()" class="member-name-link">nuovoCodice</a>()</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
-<div class="block">Returns un nuovo codice casuale per l'immagine di un'email, da non scrivere mai nei log.</div>
+<div class="block">Returns un nuovo codice casuale per l'immagine di una campagna, da non scrivere mai nei log.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/LocalDate.html" title="class or interface in java.time" class="external-link">LocalDate</a></code></div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#primoMeseConservato(java.time.Instant)" class="member-name-link">primoMeseConservato</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;ora)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
-<div class="block">Primo mese i cui conteggi si conservano ancora: quelli precedenti hanno passato <a href="#MESI_CONSERVAZIONE"><code>MESI_CONSERVAZIONE</code></a>
-mesi dalla chiusura.</div>
+<div class="block">Primo mese i cui totali si conservano ancora: quelli precedenti hanno passato <a href="#MESI_CONSERVAZIONE"><code>MESI_CONSERVAZIONE</code></a> mesi
+dalla chiusura.</div>
 </div>
 </div>
 </div>
@@ -208,21 +182,21 @@ mesi dalla chiusura.</div>
 <h3>FINESTRA</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public static final</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Duration.html" title="class or interface in java.time" class="external-link">Duration</a></span>&nbsp;<span class="element-name">FINESTRA</span></div>
-<div class="block">Durata della finestra in cui la prima richiesta dell'immagine conta, dall'invio riuscito: estremo escluso.</div>
+<div class="block">Finestra in cui i caricamenti contano, dall'ultimo passaggio al server di posta: estremo escluso.</div>
 </div>
 </section>
 </li>
 <li>
-<section class="detail" id="SOGLIA_DESTINATARI">
-<h3>SOGLIA_DESTINATARI</h3>
+<section class="detail" id="SOGLIA_EMAIL">
+<h3>SOGLIA_EMAIL</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public static final</span>&nbsp;<span class="return-type">int</span>&nbsp;<span class="element-name">SOGLIA_DESTINATARI</span></div>
-<div class="block">Account destinatari distinti che un gruppo deve raggiungere perché il Banco ne veda i conteggi.</div>
+<div class="member-signature"><span class="modifiers">public static final</span>&nbsp;<span class="return-type">int</span>&nbsp;<span class="element-name">SOGLIA_EMAIL</span></div>
+<div class="block">Email misurate che una campagna deve raggiungere perché i suoi numeri entrino nei totali del Banco.</div>
 <dl class="notes">
 <dt>See Also:</dt>
 <dd>
 <ul class="tag-list">
-<li><a href="../../../../../../constant-values.html#it.unina.picus.comunicazioni.interno.dominio.RegoleAperture.SOGLIA_DESTINATARI">Constant Field Values</a></li>
+<li><a href="../../../../../../constant-values.html#it.unina.picus.comunicazioni.interno.dominio.RegoleAperture.SOGLIA_EMAIL">Constant Field Values</a></li>
 </ul>
 </dd>
 </dl>
@@ -234,7 +208,7 @@ mesi dalla chiusura.</div>
 <h3>MESI_CONSERVAZIONE</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public static final</span>&nbsp;<span class="return-type">int</span>&nbsp;<span class="element-name">MESI_CONSERVAZIONE</span></div>
-<div class="block">Mesi per cui si conservano i conteggi di un gruppo, dalla chiusura del suo mese.</div>
+<div class="block">Mesi per cui si conservano i totali di una campagna, dalla chiusura del suo mese.</div>
 <dl class="notes">
 <dt>See Also:</dt>
 <dd>
@@ -259,10 +233,10 @@ mesi dalla chiusura.</div>
 <h3>nuovoCodice</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">nuovoCodice</span>()</div>
-<div class="block">Returns un nuovo codice casuale per l'immagine di un'email, da non scrivere mai nei log.</div>
+<div class="block">Returns un nuovo codice casuale per l'immagine di una campagna, da non scrivere mai nei log.</div>
 <dl class="notes">
 <dt>Returns:</dt>
-<dd>un nuovo codice casuale per l'immagine di un'email, da non scrivere mai nei log</dd>
+<dd>un nuovo codice casuale per l'immagine di una campagna, da non scrivere mai nei log</dd>
 </dl>
 </div>
 </section>
@@ -283,39 +257,6 @@ mesi dalla chiusura.</div>
 </section>
 </li>
 <li>
-<section class="detail" id="impronta(java.lang.String)">
-<h3>impronta</h3>
-<div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">impronta</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;codice)</span></div>
-<div class="block">Impronta con cui il database conserva un codice, al posto del codice.</div>
-<dl class="notes">
-<dt>Parameters:</dt>
-<dd><code>codice</code> - codice dell'immagine</dd>
-<dt>Returns:</dt>
-<dd>SHA-256 del codice, in 64 cifre esadecimali</dd>
-</dl>
-</div>
-</section>
-</li>
-<li>
-<section class="detail" id="chiaveDestinatario(it.unina.picus.comunicazioni.interno.dominio.GruppoAperture,java.util.UUID)">
-<h3>chiaveDestinatario</h3>
-<div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">chiaveDestinatario</span><wbr><span class="parameters">(<a href="GruppoAperture.html" title="class in it.unina.picus.comunicazioni.interno.dominio">GruppoAperture</a>&nbsp;gruppo,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;destinatarioId)</span></div>
-<div class="block">Chiave di un destinatario nel conteggio degli account distinti di un gruppo: un'impronta che vale solo per quel
-mese e genere e non contiene istanti.</div>
-<dl class="notes">
-<dt>Parameters:</dt>
-<dd><code>gruppo</code> - mese e genere dell'invio</dd>
-<dd><code>destinatarioId</code> - account destinatario</dd>
-<dt>Returns:</dt>
-<dd>SHA-256 di mese, genere e account, in 64 cifre esadecimali</dd>
-</dl>
-</div>
-</section>
-</li>
-<li>
 <section class="detail" id="meseDi(java.time.Instant)">
 <h3>meseDi</h3>
 <div class="horizontal-scroll">
@@ -323,40 +264,9 @@ mese e genere e non contiene istanti.</div>
 <div class="block">Mese di un invio, nell'ora di Roma.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
-<dd><code>istante</code> - istante dell'invio riuscito</dd>
+<dd><code>istante</code> - istante del passaggio al server di posta</dd>
 <dt>Returns:</dt>
 <dd>il primo giorno del mese</dd>
-</dl>
-</div>
-</section>
-</li>
-<li>
-<section class="detail" id="inizio(java.time.LocalDate)">
-<h3>inizio</h3>
-<div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a></span>&nbsp;<span class="element-name">inizio</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/LocalDate.html" title="class or interface in java.time" class="external-link">LocalDate</a>&nbsp;mese)</span></div>
-<div class="block">Istante in cui un mese comincia, nell'ora di Roma.</div>
-<dl class="notes">
-<dt>Parameters:</dt>
-<dd><code>mese</code> - primo giorno del mese</dd>
-<dt>Returns:</dt>
-<dd>la mezzanotte di Roma del primo giorno</dd>
-</dl>
-</div>
-</section>
-</li>
-<li>
-<section class="detail" id="definitivoDal(java.time.LocalDate)">
-<h3>definitivoDal</h3>
-<div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a></span>&nbsp;<span class="element-name">definitivoDal</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/LocalDate.html" title="class or interface in java.time" class="external-link">LocalDate</a>&nbsp;mese)</span></div>
-<div class="block">Istante da cui i conteggi di un mese sono definitivi: la chiusura del mese più <a href="#FINESTRA"><code>FINESTRA</code></a>, quando anche
-l'ultimo invio del mese non può più registrare un caricamento.</div>
-<dl class="notes">
-<dt>Parameters:</dt>
-<dd><code>mese</code> - primo giorno del mese</dd>
-<dt>Returns:</dt>
-<dd>l'istante da cui il riepilogo del mese si pubblica</dd>
 </dl>
 </div>
 </section>
@@ -366,8 +276,8 @@ l'ultimo invio del mese non può più registrare un caricamento.</div>
 <h3>primoMeseConservato</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/LocalDate.html" title="class or interface in java.time" class="external-link">LocalDate</a></span>&nbsp;<span class="element-name">primoMeseConservato</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;ora)</span></div>
-<div class="block">Primo mese i cui conteggi si conservano ancora: quelli precedenti hanno passato <a href="#MESI_CONSERVAZIONE"><code>MESI_CONSERVAZIONE</code></a>
-mesi dalla chiusura.</div>
+<div class="block">Primo mese i cui totali si conservano ancora: quelli precedenti hanno passato <a href="#MESI_CONSERVAZIONE"><code>MESI_CONSERVAZIONE</code></a> mesi
+dalla chiusura.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>ora</code> - istante della verifica</dd>

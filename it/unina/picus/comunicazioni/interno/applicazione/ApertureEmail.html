@@ -79,7 +79,8 @@ loadScripts(document, 'script');</script>
 <div class="horizontal-scroll">
 <div class="type-signature"><span class="modifiers">public interface </span><span class="element-name type-name-label">ApertureEmail</span></div>
 <div class="block">Caso d'uso: il programma di posta di un destinatario chiede l'immagine di un avviso misurato (#262). La richiesta
-non ha un'identità: vale solo il codice dell'immagine, che PICUS non scrive nei log.</div>
+non ha un'identità: vale solo il codice dell'immagine, uguale per tutte le email della campagna, che PICUS non scrive
+nei log.</div>
 </div>
 </section>
 <section class="summary">
@@ -98,7 +99,7 @@ non ha un'identità: vale solo il codice dell'immagine, che PICUS non scrive nei
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code>void</code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#registraCaricamento(java.lang.String)" class="member-name-link">registraCaricamento</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;codice)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
-<div class="block">Registra la prima richiesta valida dell'immagine di un invio.</div>
+<div class="block">Conta un caricamento dell'immagine di una campagna, anche ripetuto.</div>
 </div>
 </div>
 </div>
@@ -119,8 +120,9 @@ non ha un'identità: vale solo il codice dell'immagine, che PICUS non scrive nei
 <h3>registraCaricamento</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="return-type">void</span>&nbsp;<span class="element-name">registraCaricamento</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;codice)</span></div>
-<div class="block">Registra la prima richiesta valida dell'immagine di un invio. Un codice malformato, sconosciuto, revocato o
-arrivato dopo 168 ore dall'invio non cambia nulla, e neppure le richieste dopo la prima.</div>
+<div class="block">Conta un caricamento dell'immagine di una campagna, anche ripetuto. Un codice malformato, sconosciuto, di una
+campagna chiusa o con meno di 10 invii riusciti, o arrivato dopo 168 ore dall'ultimo invio riuscito della
+campagna non cambia nulla.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>codice</code> - codice arrivato nell'indirizzo dell'immagine</dd>

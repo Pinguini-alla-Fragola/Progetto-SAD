@@ -69,9 +69,8 @@ loadScripts(document, 'script');</script>
 <ol class="toc-list">
 <li><a href="#prepara(it.unina.picus.comunicazioni.interno.dominio.CodaAvvisiEmail.AvvisoPrenotato)" tabindex="0">prepara(CodaAvvisiEmail.AvvisoPrenotato)</a></li>
 <li><a href="#preparaPassaggio(it.unina.picus.comunicazioni.interno.dominio.CodaAvvisiEmail.AvvisoPrenotato,java.lang.String)" tabindex="0">preparaPassaggio(CodaAvvisiEmail.AvvisoPrenotato, String)</a></li>
-<li><a href="#riuscito(it.unina.picus.comunicazioni.interno.dominio.CodaAvvisiEmail.AvvisoPrenotato,java.lang.String,java.time.Instant)" tabindex="0">riuscito(CodaAvvisiEmail.AvvisoPrenotato, String, Instant)</a></li>
+<li><a href="#riuscito(it.unina.picus.comunicazioni.interno.dominio.CodaAvvisiEmail.AvvisoPrenotato,java.time.Instant)" tabindex="0">riuscito(CodaAvvisiEmail.AvvisoPrenotato, Instant)</a></li>
 <li><a href="#registraCaricamento(java.lang.String)" tabindex="0">registraCaricamento(String)</a></li>
-<li><a href="#consensoRevocato(it.unina.picus.utenze.api.ConsensoMisurazioneRevocato)" tabindex="0">consensoRevocato(ConsensoMisurazioneRevocato)</a></li>
 </ol>
 </li>
 </ol>
@@ -95,21 +94,26 @@ loadScripts(document, 'script');</script>
 </span><span class="modifiers">class </span><span class="element-name type-name-label">ServizioApertureEmail</span>
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>
 implements <a href="ApertureEmail.html" title="interface in it.unina.picus.comunicazioni.interno.applicazione">ApertureEmail</a></span></div>
-<div class="block">Misura le aperture degli avvisi email di comunicazioni e promemoria del Banco (#262), solo per chi ha dato il
-consenso e solo con l'interruttore del Banco acceso.
+<div class="block">Misura le aperture complessive degli avvisi email di comunicazioni e promemoria del Banco (#262), con l'interruttore
+del Banco acceso e per OPT e operatori che non si sono esclusi dal profilo.
 
-<p>Prima di ogni tentativo di spedizione <a href="#prepara(it.unina.picus.comunicazioni.interno.dominio.CodaAvvisiEmail.AvvisoPrenotato)"><code>prepara(CodaAvvisiEmail.AvvisoPrenotato)</code></a> ricontrolla interruttore e consenso e crea un codice nuovo,
-legato all'invio: i tentativi tecnici e la ripetizione chiesta dal Banco restano lo stesso invio, ogni sollecito è un
-invio nuovo. La preparazione blocca in condivisione l'interruttore e l'account destinatario fino al commit: uno
-spegnimento o una revoca concorrenti aspettano e poi eliminano anche il codice appena nato. Appena prima di passare
-il messaggio al server di posta, <a href="#preparaPassaggio(it.unina.picus.comunicazioni.interno.dominio.CodaAvvisiEmail.AvvisoPrenotato,java.lang.String)"><code>preparaPassaggio(CodaAvvisiEmail.AvvisoPrenotato, String)</code></a> ricontrolla interruttore, consenso e codice, rilegge il
-recapito e segna l'istante del passaggio in una sola transazione breve, senza tenere blocchi durante la spedizione:
-le richieste del codice contano solo da lì. Quando la spedizione riesce, <a href="#riuscito(it.unina.picus.comunicazioni.interno.dominio.CodaAvvisiEmail.AvvisoPrenotato,java.lang.String,java.time.Instant)"><code>riuscito(CodaAvvisiEmail.AvvisoPrenotato, String, Instant)</code></a> conta l'invio nel suo
-gruppo, una volta sola, dall'istante del passaggio al server di posta; la prima richiesta del codice riuscito dentro
-la finestra conta l'apertura.</p>
+<p>Tutte le email di una campagna, cioè del primo invio di una comunicazione o di un suo sollecito, portano la stessa
+immagine: PICUS conta quante email sono partite e quante volte l'immagine è stata caricata, senza sapere chi apre.
+Il conteggio non deve poter descrivere poche persone: una campagna con meno di <a href="../dominio/RegoleAperture.html#SOGLIA_EMAIL"><code>RegoleAperture.SOGLIA_EMAIL</code></a>
+destinatari misurabili alla sua prima preparazione non riceve un codice e i suoi avvisi partono senza immagine, anche
+quando un avviso si ripete dopo che la pulizia ha eliminato la campagna: la decisione resta sulle voci di coda. I
+caricamenti contano solo quando la campagna ha già almeno quella soglia di invii riusciti, così esclusioni ed errori
+che riducono gli invii non lasciano conteggi di poche persone.</p>
 
-<p>Gli account distinti di un gruppo si contano con chiavi temporanee, eliminate appena il gruppo raggiunge la
-soglia. Nei log finiscono solo identificativi interni e numeri, mai i codici.</p></div>
+<p>Prima di ogni tentativo di spedizione <a href="#prepara(it.unina.picus.comunicazioni.interno.dominio.CodaAvvisiEmail.AvvisoPrenotato)"><code>prepara(CodaAvvisiEmail.AvvisoPrenotato)</code></a> ricontrolla interruttore ed esclusione e ritrova o registra
+la campagna. La preparazione blocca in condivisione l'interruttore e l'account destinatario fino al commit: uno
+spegnimento o un'esclusione concorrenti aspettano. Appena prima di passare il messaggio al server di posta,
+<a href="#preparaPassaggio(it.unina.picus.comunicazioni.interno.dominio.CodaAvvisiEmail.AvvisoPrenotato,java.lang.String)"><code>preparaPassaggio(CodaAvvisiEmail.AvvisoPrenotato, String)</code></a> ricontrolla interruttore, esclusione e codice, rilegge il recapito e prende l'istante del
+passaggio in una sola transazione breve, senza tenere blocchi durante la spedizione. Quando la spedizione riesce,
+<a href="#riuscito(it.unina.picus.comunicazioni.interno.dominio.CodaAvvisiEmail.AvvisoPrenotato,java.time.Instant)"><code>riuscito(CodaAvvisiEmail.AvvisoPrenotato, Instant)</code></a> conta l'email nella sua campagna, una volta sola, e solo allora l'istante del passaggio fissa mese
+e finestra: un tentativo rifiutato non sposta nulla.</p>
+
+<p>Nei log finiscono solo identificativi interni e numeri, mai i codici.</p></div>
 </div>
 </section>
 <section class="summary">
@@ -158,35 +162,29 @@ soglia. Nei log finiscono solo identificativi interni e numeri, mai i codici.</p
 <div class="table-header col-first">Modifier and Type</div>
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) void</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#consensoRevocato(it.unina.picus.utenze.api.ConsensoMisurazioneRevocato)" class="member-name-link">consensoRevocato</a><wbr>(<a href="../../../utenze/api/ConsensoMisurazioneRevocato.html" title="class in it.unina.picus.utenze.api">ConsensoMisurazioneRevocato</a>&nbsp;revoca)</code></div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a><wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#prepara(it.unina.picus.comunicazioni.interno.dominio.CodaAvvisiEmail.AvvisoPrenotato)" class="member-name-link">prepara</a><wbr>(<a href="../dominio/CodaAvvisiEmail.AvvisoPrenotato.html" title="class in it.unina.picus.comunicazioni.interno.dominio">CodaAvvisiEmail.AvvisoPrenotato</a>&nbsp;avviso)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Revoca del consenso, nella stessa transazione che la registra: i codici delle email già spedite all'account
-smettono subito di valere e non tornano validi con un nuovo consenso.</div>
-</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a><wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#prepara(it.unina.picus.comunicazioni.interno.dominio.CodaAvvisiEmail.AvvisoPrenotato)" class="member-name-link">prepara</a><wbr>(<a href="../dominio/CodaAvvisiEmail.AvvisoPrenotato.html" title="class in it.unina.picus.comunicazioni.interno.dominio">CodaAvvisiEmail.AvvisoPrenotato</a>&nbsp;avviso)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Prepara il codice dell'immagine per un tentativo di spedizione, se l'avviso si può misurare.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="ServizioApertureEmail.Passaggio.html" title="class in it.unina.picus.comunicazioni.interno.applicazione">ServizioApertureEmail.Passaggio</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#preparaPassaggio(it.unina.picus.comunicazioni.interno.dominio.CodaAvvisiEmail.AvvisoPrenotato,java.lang.String)" class="member-name-link">preparaPassaggio</a><wbr>(<a href="../dominio/CodaAvvisiEmail.AvvisoPrenotato.html" title="class in it.unina.picus.comunicazioni.interno.dominio">CodaAvvisiEmail.AvvisoPrenotato</a>&nbsp;avviso,
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="ServizioApertureEmail.Passaggio.html" title="class in it.unina.picus.comunicazioni.interno.applicazione">ServizioApertureEmail.Passaggio</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#preparaPassaggio(it.unina.picus.comunicazioni.interno.dominio.CodaAvvisiEmail.AvvisoPrenotato,java.lang.String)" class="member-name-link">preparaPassaggio</a><wbr>(<a href="../dominio/CodaAvvisiEmail.AvvisoPrenotato.html" title="class in it.unina.picus.comunicazioni.interno.dominio">CodaAvvisiEmail.AvvisoPrenotato</a>&nbsp;avviso,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;codice)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Prepara il passaggio al server di posta di un avviso misurato, in una transazione breve che finisce prima della
 spedizione.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#registraCaricamento(java.lang.String)" class="member-name-link">registraCaricamento</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;codice)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Registra la prima richiesta valida dell'immagine di un invio.</div>
-</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#riuscito(it.unina.picus.comunicazioni.interno.dominio.CodaAvvisiEmail.AvvisoPrenotato,java.lang.String,java.time.Instant)" class="member-name-link">riuscito</a><wbr>(<a href="../dominio/CodaAvvisiEmail.AvvisoPrenotato.html" title="class in it.unina.picus.comunicazioni.interno.dominio">CodaAvvisiEmail.AvvisoPrenotato</a>&nbsp;avviso,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;codice,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;inviatoIl)</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#registraCaricamento(java.lang.String)" class="member-name-link">registraCaricamento</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;codice)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Conta l'invio riuscito di un avviso misurato.</div>
+<div class="block">Conta un caricamento dell'immagine di una campagna, anche ripetuto.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#riuscito(it.unina.picus.comunicazioni.interno.dominio.CodaAvvisiEmail.AvvisoPrenotato,java.time.Instant)" class="member-name-link">riuscito</a><wbr>(<a href="../dominio/CodaAvvisiEmail.AvvisoPrenotato.html" title="class in it.unina.picus.comunicazioni.interno.dominio">CodaAvvisiEmail.AvvisoPrenotato</a>&nbsp;avviso,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;istante)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Conta nella sua campagna l'invio riuscito di un avviso spedito con l'immagine: l'istante del passaggio fissa il
+mese e l'inizio del conteggio se è il primo riuscito, e sposta la fine della finestra se la allunga.</div>
 </div>
 </div>
 </div>
@@ -235,9 +233,10 @@ spedizione.</div>
 <dt>Parameters:</dt>
 <dd><code>avviso</code> - avviso riservato per il tentativo</dd>
 <dt>Returns:</dt>
-<dd>il codice da mettere nella parte HTML; vuoto se l'interruttore è spento, se il destinatario non ha un
-        consenso valido, se l'avviso non è di quelli misurabili o se l'invio è già contato, per esempio quando
-        riparte dopo un arresto</dd>
+<dd>il codice della campagna da mettere nella parte HTML; vuoto se l'interruttore è spento, se il
+        destinatario si è escluso o non è un'OPT o un operatore attivo, se l'avviso non è di quelli misurabili,
+        se è già contato, per esempio quando riparte dopo un arresto, se la campagna è sotto soglia o se è
+        chiusa, anche quando la pulizia l'ha già eliminata e l'avviso viene ripetuto</dd>
 </dl>
 </div>
 </section>
@@ -250,36 +249,36 @@ spedizione.</div>
 </span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="ServizioApertureEmail.Passaggio.html" title="class in it.unina.picus.comunicazioni.interno.applicazione">ServizioApertureEmail.Passaggio</a></span>&nbsp;<span class="element-name">preparaPassaggio</span><wbr><span class="parameters">(<a href="../dominio/CodaAvvisiEmail.AvvisoPrenotato.html" title="class in it.unina.picus.comunicazioni.interno.dominio">CodaAvvisiEmail.AvvisoPrenotato</a>&nbsp;avviso,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;codice)</span></div>
 <div class="block">Prepara il passaggio al server di posta di un avviso misurato, in una transazione breve che finisce prima della
-spedizione. Blocca in condivisione l'interruttore e l'account destinatario, poi rilegge consenso e recapito e, se
-l'immagine resta, segna sul codice l'istante del passaggio, da cui contano le richieste. Uno spegnimento
-concorrente aspetta la fine della preparazione; con l'interruttore acceso aspettano anche una revoca del consenso
-o dell'account e un cambio di indirizzo, che altrimenti la precedono per intero: immagine e recapito vengono
+spedizione. Blocca in condivisione l'interruttore e l'account destinatario, poi rilegge esclusione, recapito e
+codice della campagna e, se l'immagine resta, prende l'istante del passaggio, che conterà solo se la spedizione
+riesce. Uno spegnimento
+concorrente aspetta la fine della preparazione; con l'interruttore acceso aspettano anche un'esclusione, una
+revoca dell'account e un cambio di indirizzo, che altrimenti la precedono per intero: immagine e recapito vengono
 sempre dallo stesso stato. L'istante si prende per ultimo, dopo le letture che possono aspettare.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>avviso</code> - avviso da spedire</dd>
-<dd><code>codice</code> - codice preparato per il tentativo</dd>
+<dd><code>codice</code> - codice della campagna preparato per il tentativo</dd>
 <dt>Returns:</dt>
-<dd>il recapito da usare e, se l'immagine resta, l'istante del passaggio, da cui partono mese e finestra</dd>
+<dd>il recapito da usare e, se l'immagine resta, l'istante del passaggio, da passare a <a href="#riuscito(it.unina.picus.comunicazioni.interno.dominio.CodaAvvisiEmail.AvvisoPrenotato,java.time.Instant)"><code>riuscito(CodaAvvisiEmail.AvvisoPrenotato, Instant)</code></a></dd>
 </dl>
 </div>
 </section>
 </li>
 <li>
-<section class="detail" id="riuscito(it.unina.picus.comunicazioni.interno.dominio.CodaAvvisiEmail.AvvisoPrenotato,java.lang.String,java.time.Instant)">
+<section class="detail" id="riuscito(it.unina.picus.comunicazioni.interno.dominio.CodaAvvisiEmail.AvvisoPrenotato,java.time.Instant)">
 <h3>riuscito</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@Transactional
 </span><span class="modifiers">public</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">riuscito</span><wbr><span class="parameters">(<a href="../dominio/CodaAvvisiEmail.AvvisoPrenotato.html" title="class in it.unina.picus.comunicazioni.interno.dominio">CodaAvvisiEmail.AvvisoPrenotato</a>&nbsp;avviso,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;codice,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;inviatoIl)</span></div>
-<div class="block">Conta l'invio riuscito di un avviso misurato. Un tentativo successivo dello stesso invio non lo conta di nuovo;
-un invio eliminato da una revoca non si conta.</div>
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;istante)</span></div>
+<div class="block">Conta nella sua campagna l'invio riuscito di un avviso spedito con l'immagine: l'istante del passaggio fissa il
+mese e l'inizio del conteggio se è il primo riuscito, e sposta la fine della finestra se la allunga. Un tentativo
+successivo dello stesso avviso non lo conta di nuovo.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>avviso</code> - avviso appena spedito con l'immagine</dd>
-<dd><code>codice</code> - codice del tentativo riuscito, l'unico che può contare l'apertura</dd>
-<dd><code>inviatoIl</code> - istante in cui il messaggio è passato al server di posta: mese e finestra partono da qui</dd>
+<dd><code>istante</code> - istante del passaggio preparato da <a href="#preparaPassaggio(it.unina.picus.comunicazioni.interno.dominio.CodaAvvisiEmail.AvvisoPrenotato,java.lang.String)"><code>preparaPassaggio(CodaAvvisiEmail.AvvisoPrenotato, String)</code></a></dd>
 </dl>
 </div>
 </section>
@@ -291,28 +290,14 @@ un invio eliminato da una revoca non si conta.</div>
 <div class="member-signature"><span class="annotations">@Transactional
 </span><span class="modifiers">public</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">registraCaricamento</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;codice)</span></div>
 <div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="ApertureEmail.html#registraCaricamento(java.lang.String)">ApertureEmail</a></code></span></div>
-<div class="block">Registra la prima richiesta valida dell'immagine di un invio. Un codice malformato, sconosciuto, revocato o
-arrivato dopo 168 ore dall'invio non cambia nulla, e neppure le richieste dopo la prima.</div>
+<div class="block">Conta un caricamento dell'immagine di una campagna, anche ripetuto. Un codice malformato, sconosciuto, di una
+campagna chiusa o con meno di 10 invii riusciti, o arrivato dopo 168 ore dall'ultimo invio riuscito della
+campagna non cambia nulla.</div>
 <dl class="notes">
 <dt>Specified by:</dt>
 <dd><code><a href="ApertureEmail.html#registraCaricamento(java.lang.String)">registraCaricamento</a></code>&nbsp;in interface&nbsp;<code><a href="ApertureEmail.html" title="interface in it.unina.picus.comunicazioni.interno.applicazione">ApertureEmail</a></code></dd>
 <dt>Parameters:</dt>
 <dd><code>codice</code> - codice arrivato nell'indirizzo dell'immagine</dd>
-</dl>
-</div>
-</section>
-</li>
-<li>
-<section class="detail" id="consensoRevocato(it.unina.picus.utenze.api.ConsensoMisurazioneRevocato)">
-<h3>consensoRevocato</h3>
-<div class="horizontal-scroll">
-<div class="member-signature"><span class="annotations">@EventListener
-</span><span class="return-type">void</span>&nbsp;<span class="element-name">consensoRevocato</span><wbr><span class="parameters">(<a href="../../../utenze/api/ConsensoMisurazioneRevocato.html" title="class in it.unina.picus.utenze.api">ConsensoMisurazioneRevocato</a>&nbsp;revoca)</span></div>
-<div class="block">Revoca del consenso, nella stessa transazione che la registra: i codici delle email già spedite all'account
-smettono subito di valere e non tornano validi con un nuovo consenso. I conteggi restano.</div>
-<dl class="notes">
-<dt>Parameters:</dt>
-<dd><code>revoca</code> - account che ha revocato il consenso</dd>
 </dl>
 </div>
 </section>

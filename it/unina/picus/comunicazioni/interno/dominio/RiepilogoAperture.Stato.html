@@ -63,9 +63,8 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
 <li><a href="#enum-constant-detail" tabindex="0">Enum Constant Details</a>
 <ol class="toc-list">
-<li><a href="#IN_CORSO" tabindex="0">IN_CORSO</a></li>
 <li><a href="#DATI_INSUFFICIENTI" tabindex="0">DATI_INSUFFICIENTI</a></li>
-<li><a href="#DEFINITIVO" tabindex="0">DEFINITIVO</a></li>
+<li><a href="#DISPONIBILE" tabindex="0">DISPONIBILE</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
@@ -123,15 +122,11 @@ loadScripts(document, 'script');</script>
 <div class="table-header col-last">Description</div>
 <div class="col-first even-row-color"><code><a href="#DATI_INSUFFICIENTI" class="member-name-link">DATI_INSUFFICIENTI</a></code></div>
 <div class="col-last even-row-color">
-<div class="block">Sotto la soglia di account destinatari distinti: i conteggi restano nascosti.</div>
+<div class="block">Nessuna campagna del gruppo ha raggiunto la soglia di email misurate: i numeri restano nascosti.</div>
 </div>
-<div class="col-first odd-row-color"><code><a href="#DEFINITIVO" class="member-name-link">DEFINITIVO</a></code></div>
+<div class="col-first odd-row-color"><code><a href="#DISPONIBILE" class="member-name-link">DISPONIBILE</a></code></div>
 <div class="col-last odd-row-color">
-<div class="block">Conteggi definitivi, anche zero aperture.</div>
-</div>
-<div class="col-first even-row-color"><code><a href="#IN_CORSO" class="member-name-link">IN_CORSO</a></code></div>
-<div class="col-last even-row-color">
-<div class="block">Il mese non è chiuso o non sono passate le 168 ore dopo la chiusura: i conteggi possono ancora cambiare.</div>
+<div class="block">Numeri delle campagne sopra la soglia, anche zero aperture; possono crescere a ogni lettura.</div>
 </div>
 </div>
 </section>
@@ -179,29 +174,20 @@ the order they are declared.</div>
 <h2>Enum Constant Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="IN_CORSO">
-<h3>IN_CORSO</h3>
-<div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public static final</span>&nbsp;<span class="return-type"><a href="RiepilogoAperture.Stato.html" title="enum class in it.unina.picus.comunicazioni.interno.dominio">RiepilogoAperture.Stato</a></span>&nbsp;<span class="element-name">IN_CORSO</span></div>
-<div class="block">Il mese non è chiuso o non sono passate le 168 ore dopo la chiusura: i conteggi possono ancora cambiare.</div>
-</div>
-</section>
-</li>
-<li>
 <section class="detail" id="DATI_INSUFFICIENTI">
 <h3>DATI_INSUFFICIENTI</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public static final</span>&nbsp;<span class="return-type"><a href="RiepilogoAperture.Stato.html" title="enum class in it.unina.picus.comunicazioni.interno.dominio">RiepilogoAperture.Stato</a></span>&nbsp;<span class="element-name">DATI_INSUFFICIENTI</span></div>
-<div class="block">Sotto la soglia di account destinatari distinti: i conteggi restano nascosti.</div>
+<div class="block">Nessuna campagna del gruppo ha raggiunto la soglia di email misurate: i numeri restano nascosti.</div>
 </div>
 </section>
 </li>
 <li>
-<section class="detail" id="DEFINITIVO">
-<h3>DEFINITIVO</h3>
+<section class="detail" id="DISPONIBILE">
+<h3>DISPONIBILE</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public static final</span>&nbsp;<span class="return-type"><a href="RiepilogoAperture.Stato.html" title="enum class in it.unina.picus.comunicazioni.interno.dominio">RiepilogoAperture.Stato</a></span>&nbsp;<span class="element-name">DEFINITIVO</span></div>
-<div class="block">Conteggi definitivi, anche zero aperture.</div>
+<div class="member-signature"><span class="modifiers">public static final</span>&nbsp;<span class="return-type"><a href="RiepilogoAperture.Stato.html" title="enum class in it.unina.picus.comunicazioni.interno.dominio">RiepilogoAperture.Stato</a></span>&nbsp;<span class="element-name">DISPONIBILE</span></div>
+<div class="block">Numeri delle campagne sopra la soglia, anche zero aperture; possono crescere a ogni lettura.</div>
 </div>
 </section>
 </li>

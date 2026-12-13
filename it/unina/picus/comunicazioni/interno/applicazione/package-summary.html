@@ -200,8 +200,8 @@ richiesta: l'app Android le mostra anche quando è chiusa.</div>
 </div>
 <div class="col-first even-row-color class-summary class-summary-tab1"><a href="MisurazioneAperture.html" title="interface in it.unina.picus.comunicazioni.interno.applicazione">MisurazioneAperture</a></div>
 <div class="col-last even-row-color class-summary class-summary-tab1">
-<div class="block">Caso d'uso del Banco: accende o spegne per tutti la misurazione delle aperture delle email (#262) e ne consulta il
-riepilogo per mese d'invio e genere.</div>
+<div class="block">Caso d'uso del Banco: accende o spegne per tutti la misurazione delle aperture delle email (#262), accesa finché il
+Banco non la spegne, e ne consulta il riepilogo per mese d'invio e genere, aggiornato a ogni lettura.</div>
 </div>
 <div class="col-first odd-row-color class-summary class-summary-tab4"><a href="MisurazioneAperture.RiepilogoMisurazione.html" title="class in it.unina.picus.comunicazioni.interno.applicazione">MisurazioneAperture.RiepilogoMisurazione</a></div>
 <div class="col-last odd-row-color class-summary class-summary-tab4">
@@ -239,10 +239,9 @@ destinatari (<a href="InvioNotificheDispositivi.html" title="class in it.unina.p
 </div>
 <div class="col-first odd-row-color class-summary class-summary-tab2"><a href="PuliziaApertureEmail.html" title="class in it.unina.picus.comunicazioni.interno.applicazione">PuliziaApertureEmail</a></div>
 <div class="col-last odd-row-color class-summary class-summary-tab2">
-<div class="block">Elimina i dati della misurazione delle aperture che non servono più (#262): ogni minuto, se non diversamente
-configurato con <code>picus.comunicazioni.aperture-email.pulizia</code>, gli invii la cui finestra di 168 ore è finita,
-con i codici e il legame all'account, e quelli mai riusciti preparati da più di 168 ore; le chiavi degli account dei
-mesi chiusi; i conteggi dei mesi chiusi da più di 12 mesi.</div>
+<div class="block">Chiude e conserva entro i tempi le campagne della misurazione delle aperture (#262): ogni minuto, se non diversamente
+configurato con <code>picus.comunicazioni.aperture-email.pulizia</code>, cancella il codice delle campagne la cui finestra
+di 168 ore è finita, elimina quelle rimaste senza invii riusciti e i totali dei mesi chiusi da più di 12 mesi.</div>
 </div>
 <div class="col-first even-row-color class-summary class-summary-tab4"><a href="RichiestaElenco.html" title="class in it.unina.picus.comunicazioni.interno.applicazione">RichiestaElenco</a></div>
 <div class="col-last even-row-color class-summary class-summary-tab4">
@@ -254,8 +253,8 @@ mesi chiusi; i conteggi dei mesi chiusi da più di 12 mesi.</div>
 </div>
 <div class="col-first even-row-color class-summary class-summary-tab2"><a href="ServizioApertureEmail.html" title="class in it.unina.picus.comunicazioni.interno.applicazione">ServizioApertureEmail</a></div>
 <div class="col-last even-row-color class-summary class-summary-tab2">
-<div class="block">Misura le aperture degli avvisi email di comunicazioni e promemoria del Banco (#262), solo per chi ha dato il
-consenso e solo con l'interruttore del Banco acceso.</div>
+<div class="block">Misura le aperture complessive degli avvisi email di comunicazioni e promemoria del Banco (#262), con l'interruttore
+del Banco acceso e per OPT e operatori che non si sono esclusi dal profilo.</div>
 </div>
 <div class="col-first odd-row-color class-summary class-summary-tab4"><a href="ServizioApertureEmail.Passaggio.html" title="class in it.unina.picus.comunicazioni.interno.applicazione">ServizioApertureEmail.Passaggio</a></div>
 <div class="col-last odd-row-color class-summary class-summary-tab4">
