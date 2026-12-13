@@ -94,4 +94,23 @@ Non allegare foto o video del dispositivo che mostrino impronte o volti.
 
 | Data | Chi | Ambiente e indirizzo | Dispositivo e sistema | Browser | Metodo di verifica | Ruolo | Passi superati | Note |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| | | | | | | | | |
+| 13/12/2026 | AlessandroFontana04 | Locale, `http://localhost:8080`, `main` aggiornato al 13/12/2026 | Dispositivo fisico con Windows 11 | Chrome | Verifica utente sul dispositivo | Banco, OPT, Operatore | 1, 2, 3, 4, 5, 7 | Passo 6 (facoltativo) non eseguito sul dispositivo |
+
+### Esiti della prova su dispositivo fisico
+
+| Caso | Ruoli | Esito |
+| --- | --- | --- |
+| Accesso con passkey e apertura dell'area del ruolo | Banco, OPT, Operatore | Superato |
+| Annullamento della registrazione e dell'accesso | Banco, OPT, Operatore | Superato |
+| Tentativo con account revocato | | Non eseguito sul dispositivo, coperto dal test automatico |
+
+### Esiti con autenticatore virtuale
+
+Test `Passkey*PostgresTest` eseguiti su `main` aggiornato: tutti superati.
+Usano `AutenticatoreVirtuale`, senza dispositivo fisico né browser.
+
+| Caso | Test in `PasskeyAccessoPostgresTest` | Esito |
+| --- | --- | --- |
+| Accesso con passkey per ruolo | `accessoPerRuolo` | Superato |
+| Annullamento e ritorno alla password | `annullataPoiPassword` | Superato |
+| Account revocato | `accountRevocato` | Superato |
