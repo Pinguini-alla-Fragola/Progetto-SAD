@@ -20,6 +20,7 @@ Le priorità in tabella sono quelle proposte dal team.
 | [QS-06 Aggiornamento del catalogo senza rilascio software](QS-06-modificabilita.md) | Modificabilità | P2 |
 | [QS-07 Ripetere un invio dopo un’interruzione della connessione](QS-07-ritentativo-invio.md) | Affidabilità | P2 |
 | [QS-15 Un assistente AI non riceve dati personali](QS-15-privacy-assistenti.md) | Privacy | P1 |
+| [QS-16 Un’azione preparata da un assistente AI parte solo con la conferma in PICUS](QS-16-azioni-assistenti.md) | Sicurezza | P1 |
 | [QS-17 Un assistente AI resta nel perimetro del suo account](QS-17-isolamento-assistenti.md) | Sicurezza | P1 |
 | [QS-18 Gli assistenti AI non rallentano la coda del Banco](QS-18-carico-assistenti.md) | Performance | P2 |
 | [QS-19 Il Banco spegne gli assistenti AI di un ruolo](QS-19-spegnimento-assistenti.md) | Disponibilità | P2 |

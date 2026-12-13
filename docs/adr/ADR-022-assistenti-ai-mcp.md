@@ -2,7 +2,7 @@
 
 - **Stato** Proposta
 - **Data di registrazione** 2026-12-13
-- **Riferimenti** [ADR-001](ADR-001-monolite-modulare-mvc.md) · [ADR-008](ADR-008-chiusura-sessioni-revoca-password.md) · [ADR-013](ADR-013-resta-connesso-sul-dispositivo.md) · [ADR-014](ADR-014-rendicontazione-servizio-separato.md) · [QS-03](../quality-scenarios/QS-03-performance.md) · [QS-15](../quality-scenarios/QS-15-privacy-assistenti.md) · [QS-17](../quality-scenarios/QS-17-isolamento-assistenti.md) · [QS-18](../quality-scenarios/QS-18-carico-assistenti.md) · [QS-19](../quality-scenarios/QS-19-spegnimento-assistenti.md) · [QS-20](../quality-scenarios/QS-20-registro-assistenti.md) · specifica MCP 2026-07-28
+- **Riferimenti** [ADR-001](ADR-001-monolite-modulare-mvc.md) · [ADR-008](ADR-008-chiusura-sessioni-revoca-password.md) · [ADR-013](ADR-013-resta-connesso-sul-dispositivo.md) · [ADR-014](ADR-014-rendicontazione-servizio-separato.md) · [QS-03](../quality-scenarios/QS-03-performance.md) · [QS-15](../quality-scenarios/QS-15-privacy-assistenti.md) · [QS-16](../quality-scenarios/QS-16-azioni-assistenti.md) · [QS-17](../quality-scenarios/QS-17-isolamento-assistenti.md) · [QS-18](../quality-scenarios/QS-18-carico-assistenti.md) · [QS-19](../quality-scenarios/QS-19-spegnimento-assistenti.md) · [QS-20](../quality-scenarios/QS-20-registro-assistenti.md) · specifica MCP 2026-07-28
 
 ## Problema
 
@@ -78,6 +78,29 @@ ArchUnit lo controlla.
   dall’assistente non ne conferma la ricezione.
 - **Scritture.** Uno strumento di azione prepara una proposta che la persona
   conferma in PICUS entro 10 minuti; l’assistente non cambia nulla da solo.
+  Lo strumento controlla con le letture dell’account che l’azione sia
+  possibile, la salva in `agenti_azioni` con i soli identificativi e codici
+  che servono e restituisce il link di `/assistenti/azioni/{id}`. La pagina,
+  nella sessione di PICUS e con il token CSRF, mostra cosa farà l’azione con i
+  dati letti in quel momento; «Conferma» la passa a in corso con un solo
+  comando condizionato (account, ruolo, in attesa, non scaduta, collegamento
+  attivo) e la esegue con le API del modulo, «Annulla» la chiude. Il ruolo
+  spento dal Banco ferma anche le conferme. L’esito è una frase scritta da
+  PICUS, che `esito_azione` restituisce all’assistente; al massimo 20 azioni
+  in attesa per account, cancellate dopo 30 giorni.
+
+  | Ruolo | Strumenti di azione |
+  | --- | --- |
+  | Tutti | `segna_notifiche_lette`, `dai_assenso`, `proponi_appuntamento`, `esito_azione` |
+  | Banco | `prendi_in_carico`, `promemoria_lettura` |
+  | OPT e operatori | `rispondi_disponibilita`, `conferma_lettura` |
+
+  L’assistente indica solo identificativi, scelte e date. Luogo e preferenze
+  di una proposta, testi liberi che possono contenere dati personali, li
+  scrive la persona nella pagina di conferma, con le regole e l’oscuramento
+  del modulo delle richieste; non tornano all’assistente. Conferme e
+  annullamenti passano dal filtro del registro come
+  `ASSISTENTE_AZIONE_CONFERMATA` e `ASSISTENTE_AZIONE_ANNULLATA`.
 
 ### Alternative scartate
 
@@ -108,5 +131,6 @@ ArchUnit lo controlla.
 - Le autorizzazioni in attesa di consenso vivono in memoria per 10 minuti:
   PICUS resta a una sola istanza, come per i limitatori e i flussi SSE.
 - Tabelle nuove (`agenti_ruoli`, `agenti_client_ammessi`,
-  `agenti_collegamenti`), una voce nel menu dell’account, una scheda nelle
-  Impostazioni del Banco; l’informativa sulla privacy va aggiornata.
+  `agenti_collegamenti`, `agenti_azioni`), una voce nel menu dell’account, una
+  pagina di conferma delle azioni, una scheda nelle Impostazioni del Banco;
+  l’informativa sulla privacy va aggiornata.
