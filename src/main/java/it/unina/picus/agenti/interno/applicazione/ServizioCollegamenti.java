@@ -8,14 +8,14 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.HexFormat;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
-import java.util.concurrent.ConcurrentHashMap;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import it.unina.picus.agenti.interno.dominio.Collegamento;
 import it.unina.picus.shared.ControlloAccesso;
@@ -37,8 +37,8 @@ public class ServizioCollegamenti {
 
     private final ArchivioAssistenti archivio;
     private final Clock clock;
-    private final Map<String, Letto> letti = new ConcurrentHashMap<>();
-    private final Map<String, Instant> usiSegnati = new ConcurrentHashMap<>();
+    private final CacheLimitata<Letto> letti = new CacheLimitata<>(10_000);
+    private final CacheLimitata<Instant> usiSegnati = new CacheLimitata<>(10_000);
 
     ServizioCollegamenti(ArchivioAssistenti archivio, Clock clock) {
         this.archivio = archivio;
@@ -89,7 +89,7 @@ public class ServizioCollegamenti {
         if (archivio.revoca(salvato, clock.instant())) {
             LOG.info("Assistente {} scollegato dall'account {}", salvato, attore.accountId());
         }
-        letti.remove(id);
+        invalidaDopoCommit(id);
     }
 
     /**
@@ -138,7 +138,7 @@ public class ServizioCollegamenti {
             if (archivio.revoca(id, adesso)) {
                 LOG.warn("Token di rinnovo già sostituito usato di nuovo: collegamento {} chiuso", id);
             }
-            letti.remove(id);
+            invalidaDopoCommit(id);
         });
         return Optional.empty();
     }
@@ -170,7 +170,7 @@ public class ServizioCollegamenti {
         if (archivio.revoca(id, clock.instant())) {
             LOG.info("Collegamento {} chiuso: {}", id, motivo);
         }
-        letti.remove(id);
+        invalidaDopoCommit(id);
     }
 
     /**
@@ -186,6 +186,25 @@ public class ServizioCollegamenti {
         }
         usiSegnati.put(id, adesso);
         archivio.segnaUso(id, adesso);
+    }
+
+    /** Invalida entrambe le copie quando la revoca è visibile alle altre transazioni. */
+    private void invalidaDopoCommit(String id) {
+        if (!TransactionSynchronizationManager.isSynchronizationActive()) {
+            dimentica(id);
+            return;
+        }
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                dimentica(id);
+            }
+        });
+    }
+
+    private void dimentica(String id) {
+        letti.remove(id);
+        usiSegnati.remove(id);
     }
 
     private record Letto(Instant letto, Optional<Collegamento> collegamento) {}

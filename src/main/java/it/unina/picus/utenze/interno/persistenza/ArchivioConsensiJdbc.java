@@ -8,6 +8,7 @@ import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -62,11 +63,11 @@ class ArchivioConsensiJdbc implements ArchivioConsensi {
                 .optional();
     }
 
-    /** Il lock condiviso è sull'account, che la revoca blocca prima di aggiungere la sua scelta. */
+    /** Il lock condiviso è sull'account, che l'esclusione blocca prima di aggiungere la sua scelta. */
     @Override
     @Transactional(propagation = Propagation.MANDATORY)
-    public Optional<SceltaConsenso> misurazioneDiUnDestinatario(UUID accountId) {
-        boolean destinatario = jdbc.sql("""
+    public boolean destinatarioAttivoBloccato(UUID accountId) {
+        return jdbc.sql("""
                 select a.id
                   from utenze_account a
                  where a.id = :account and a.stato = :attivo and a.ruolo in (:ruoli)
@@ -78,7 +79,31 @@ class ArchivioConsensiJdbc implements ArchivioConsensi {
                 .query(UUID.class)
                 .optional()
                 .isPresent();
-        return destinatario ? ultima(accountId, TipoConsenso.MISURAZIONE_APERTURE) : Optional.empty();
+    }
+
+    /** Senza scelte sulla misurazione un account attivo è misurabile, come in {@code misurazioneConsentita}. */
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public int misurabili(Set<UUID> accountIds) {
+        if (accountIds.isEmpty()) {
+            return 0;
+        }
+        return jdbc.sql("""
+                select count(*)
+                  from utenze_account a
+                 where a.id in (:account) and a.stato = :attivo and a.ruolo in (:ruoli)
+                   and coalesce((select c.accettato
+                                   from utenze_consensi c
+                                  where c.account_id = a.id and c.tipo = :tipo
+                                  order by c.id desc
+                                  fetch first 1 row only), true)
+                """)
+                .param("account", accountIds)
+                .param("attivo", StatoUtenza.ATTIVO.name())
+                .param("ruoli", List.of(RuoloUtente.OPT.name(), RuoloUtente.OPERATORE.name()))
+                .param("tipo", TipoConsenso.MISURAZIONE_APERTURE.name())
+                .query(Integer.class)
+                .single();
     }
 
     @Override

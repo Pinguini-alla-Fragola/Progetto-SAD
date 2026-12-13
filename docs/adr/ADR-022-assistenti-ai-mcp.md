@@ -28,6 +28,14 @@ ArchUnit lo controlla.
   Si riconoscono dal documento pubblicato al loro `client_id` (Client ID
   Metadata Document); niente registrazione dinamica. Il documento vale solo se
   il suo host è tra i domini ammessi dal Banco, e l’elenco parte vuoto.
+  Ogni IP ha 180 richieste OAuth al minuto e quattro simultanee. Per i
+  documenti si condividono le letture in corso, fino a 16 indirizzi insieme.
+  Due cache LRU da 200 voci distinguono documenti validi (10 minuti) ed
+  errori (2 minuti). Il controllo DNS preliminare esclude gli indirizzi
+  locali, NAT64 e IPv4 compatibili. Il client HTTPS può risolvere nuovamente
+  il nome in connessione. Rimane quindi il rischio di DNS rebinding, da
+  contenere ammettendo solo domini fidati e limitando in rete le destinazioni
+  raggiungibili dal servizio.
 - **Token.** Il token di accesso è un JWT ES256 di 10 minuti con audience
   `/mcp`, firmato con una chiave che vive solo nel processo: un riavvio chiede
   ai client un rinnovo. Il token di rinnovo è opaco, dura 30 giorni come

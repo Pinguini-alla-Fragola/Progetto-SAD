@@ -28,8 +28,8 @@ import it.unina.picus.utenze.api.IdentitaAutenticata;
 
 /**
  * Misurazione delle aperture delle email per il solo Banco (#262): l'interruttore, nelle impostazioni protette, e il
- * riepilogo per mese d'invio e genere. Il riepilogo non dà mai dettagli per destinatario né totali: un gruppo in corso
- * o sotto la soglia arriva senza conteggi.
+ * riepilogo per mese d'invio e genere, aggiornato a ogni lettura. Il riepilogo non dà mai dettagli per destinatario o
+ * per campagna: un gruppo senza campagne sopra la soglia arriva senza numeri.
  */
 @RestController
 @RequestMapping(value = "/api/comunicazioni", produces = MediaType.APPLICATION_JSON_VALUE)
@@ -81,7 +81,7 @@ class MisurazioneApertureController {
     /**
      * Modifica dell'interruttore. La revisione è un intero: un numero con decimali o un testo danno 400.
      *
-     * @param attiva {@code true} per misurare le email di chi ha dato il consenso
+     * @param attiva {@code true} per misurare le email di OPT e operatori che non si sono esclusi
      * @param versioneRecord revisione letta, che il Banco modifica
      */
     @JsonRigoroso(campo = "misurazione", messaggio = "Usa solo i campi attiva e versioneRecord.")
@@ -91,7 +91,7 @@ class MisurazioneApertureController {
     /**
      * Interruttore per il Banco.
      *
-     * @param attiva {@code true} se le email di chi ha dato il consenso si misurano
+     * @param attiva {@code true} se le email di OPT e operatori che non si sono esclusi si misurano
      * @param versioneRecord revisione da indicare per cambiarlo
      * @param aggiornataIl istante dell'ultima modifica, {@code null} se vale quella iniziale
      * @param testiDiProva {@code true} se Termini e informativa sono ancora versioni di prova
@@ -108,7 +108,7 @@ class MisurazioneApertureController {
     /**
      * Riepilogo per il Banco.
      *
-     * @param misurazioneAttiva {@code true} se le email di chi ha dato il consenso si misurano adesso
+     * @param misurazioneAttiva {@code true} se le email si misurano adesso
      * @param gruppi un gruppo per mese d'invio e genere con almeno un invio misurato, dal mese più recente
      */
     record ApertureJson(boolean misurazioneAttiva, List<RiepilogoJson> gruppi) {
@@ -120,22 +120,20 @@ class MisurazioneApertureController {
     }
 
     /**
-     * Riepilogo di un gruppo. I conteggi mancano, non valgono zero, se lo stato non è {@code DEFINITIVO}.
+     * Riepilogo di un gruppo. I numeri mancano, non valgono zero, se lo stato non è {@code DISPONIBILE}.
      *
      * @param mese mese d'invio nell'ora di Roma, per esempio {@code 2026-12}
      * @param genere {@code COMUNICAZIONE} o {@code PROMEMORIA}, solleciti compresi
-     * @param stato {@code IN_CORSO}, {@code DATI_INSUFFICIENTI} o {@code DEFINITIVO}
-     * @param definitivoDal istante da cui il riepilogo del mese è definitivo
-     * @param invii invii riusciti con l'immagine, solo se definitivo
-     * @param aperture invii con almeno un caricamento valido nelle prime 168 ore, solo se definitivo
+     * @param stato {@code DISPONIBILE} o {@code DATI_INSUFFICIENTI}
+     * @param invii email misurate delle campagne con almeno 10 email, solo se disponibile
+     * @param aperture caricamenti dell'immagine di quelle campagne entro 168 ore, anche ripetuti, solo se disponibile
      */
     @JsonInclude(JsonInclude.Include.NON_NULL)
-    record RiepilogoJson(String mese, String genere, String stato, Instant definitivoDal, Integer invii,
-            Integer aperture) {
+    record RiepilogoJson(String mese, String genere, String stato, Integer invii, Integer aperture) {
 
         static RiepilogoJson da(RiepilogoAperture riepilogo) {
             return new RiepilogoJson(riepilogo.mese().toString().substring(0, 7), riepilogo.genere().name(),
-                    riepilogo.stato().name(), riepilogo.definitivoDal(),
+                    riepilogo.stato().name(),
                     riepilogo.invii().isPresent() ? riepilogo.invii().getAsInt() : null,
                     riepilogo.aperture().isPresent() ? riepilogo.aperture().getAsInt() : null);
         }
