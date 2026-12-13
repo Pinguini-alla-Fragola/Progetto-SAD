@@ -322,6 +322,15 @@ function appuntamento(opzioni = {}, adesso = '2026-12-28T07:00:00Z') {
     return { ...campo, ora, avviso: () => campo.pannello.querySelector('.cal-avviso')?.textContent };
 }
 
+test('#659 · i suggerimenti ordinano aperture, mezze ore e minuti fuori griglia senza doppioni', () => {
+    const orari = new OrariAppuntamento(FASCE);
+    const griglia = ['09:00', '10:00', '13:37', '21:45'];
+    assert.deepEqual(orari.suggerimenti('2026-12-30', griglia, '09:17'), [
+        '09:00', '09:15', '09:17', '09:30', '10:00', '10:30', '11:00',
+        '13:37', '21:45', '22:00', '22:30', '23:00'
+    ]);
+});
+
 test('#659 · le fasce arrivate dopo la freccia conservano l’ora a fuoco senza confermare la bozza', () => {
     const { documento, originale, apri, pannello, eventi } = prepara({
         type: 'datetime-local', valore: '2026-12-28T13:30'

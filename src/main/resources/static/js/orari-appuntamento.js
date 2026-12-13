@@ -75,7 +75,7 @@ export class OrariAppuntamento {
                 if (contiene(fascia, ora)) valori.add(ora);
             }
         }
-        return [...valori].sort();
+        return [...valori].sort((a, b) => a.localeCompare(b));
     }
 
     inFascia(data, ora) {
