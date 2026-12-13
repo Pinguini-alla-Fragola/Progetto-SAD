@@ -1,4 +1,5 @@
 import { seguiCodaBanco } from './coda-banco.js';
+import { initFigureProfessionaliBanco } from './impostazioni-figure.js';
 import { initImpostazioniMonitoraggioBanco } from './impostazioni-monitoraggio.js';
 import { initPrivacyBanco } from './impostazioni-privacy.js';
 import { initMisurazioneBanco } from './impostazioni-misurazione.js';
@@ -31,6 +32,7 @@ export function sezioniArea() {
                 .then(({ initMonitoraggioBanco }) => initMonitoraggioBanco())],
             ['sblocco delle impostazioni', () => collegaSbloccoImpostazioni()],
             ['impostazioni del monitoraggio', initImpostazioniMonitoraggioBanco],
+            ['figure professionali', () => initFigureProfessionaliBanco()],
             ['conferma di lettura', initLetturaBanco],
             ['privacy dei dati', initPrivacyBanco],
             ['misurazione delle aperture', initMisurazioneBanco],

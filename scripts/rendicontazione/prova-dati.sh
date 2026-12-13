@@ -2,7 +2,8 @@
 # Prova ripetibile di copia-dati.sh e riporta-dati.sh. Avvia un PostgreSQL 17 usa e getta in Docker, crea i
 # database picus e rendicontazione, applica a picus le migrazioni di PICUS (le cartelle che Flyway usa con
 # PostgreSQL, in ordine di versione) e a rendicontazione quelle del servizio, carica i dati di prova e controlla
-# copia, completezza dei trimestri, attesa della verifica, ritorno, conflitti, avvisi del trimestre e ripetibilità.
+# copia, figure professionali, completezza dei trimestri, attesa della verifica, ritorno, conflitti, avvisi del
+# trimestre e ripetibilità.
 # Il servizio non gira: la sua verifica si simula. Il container si elimina alla fine, anche se la prova fallisce.
 # Uso, da qualsiasi cartella: scripts/rendicontazione/prova-dati.sh
 # PROVA_POSTGRES_IMMAGINE indica un'altra immagine di PostgreSQL (predefinita postgres:17).
@@ -74,6 +75,12 @@ stessi_dati() {
     picus=$(contenuto picus monitoraggio_finestre_rettifica tipo)
     servizio=$(contenuto rendicontazione finestre_rettifica tipo)
     [ "$picus" = "$servizio" ] || fallita "$1: le finestre di rettifica non coincidono"
+    picus=$(contenuto picus monitoraggio_figure id && contenuto picus monitoraggio_elenco_figure id)
+    servizio=$(contenuto rendicontazione figure id && contenuto rendicontazione elenco_figure id)
+    [ "$picus" = "$servizio" ] || fallita "$1: le figure professionali non coincidono"
+    picus=$(contenuto picus monitoraggio_schede_figure 'scheda_id, figura_id')
+    servizio=$(contenuto rendicontazione schede_figure 'scheda_id, figura_id')
+    [ "$picus" = "$servizio" ] || fallita "$1: le figure dichiarate nelle schede non coincidono"
     ok "$1"
 }
 
@@ -151,8 +158,15 @@ atteso "PICUS ha ancora le sue 6 schede" picus 'select count(*) from monitoraggi
 passo "Copia da PICUS al servizio"
 # Il servizio non gira: niente attesa della sua verifica, provata più avanti.
 "$cartella/copia-dati.sh" --scritture-sospese --attesa-verifica=0 || fallita "copia-dati.sh non è riuscito"
-stessi_dati "schede e finestre uguali sui due database"
+stessi_dati "schede, finestre e figure uguali sui due database"
 atteso "6 schede nel servizio" rendicontazione 'select count(*) from schede' 6
+atteso "figure del Banco copiate, con la revisione e la figura spenta" rendicontazione \
+    "select format('%s %s %s', count(*), count(*) filter (where not attiva),
+        (select versione_record from elenco_figure)) from figure" '4 1 2'
+atteso "due figure nella scheda di Anna del terzo trimestre" rendicontazione \
+    "select string_agg(format('%s %s', f.nome, v.ore), ', ' order by f.posizione) from schede_figure v
+       join figure f on f.id = v.figura_id where v.scheda_id = '20000000-0000-4000-8000-000000000002'" \
+    "Assistente sociale 100.50, Educatrice d'àmbito 30.00"
 atteso "scheda rettificata copiata con versione e data" rendicontazione \
     "select format('%s %s', numero_versione, rettificata_il is not null) from schede
       where id = '20000000-0000-4000-8000-000000000002'" '2 t'
@@ -180,10 +194,12 @@ completezza_servizio() {
         '(select anno, trimestre, stato, attesi, ricevuti, progressivo from completezza_trimestri) c' 'anno, trimestre'
 }
 prima=$(contenuto rendicontazione schede id && contenuto rendicontazione finestre_rettifica tipo &&
+    contenuto rendicontazione figure id && contenuto rendicontazione schede_figure 'scheda_id, figura_id' &&
     completezza_servizio)
 "$cartella/copia-dati.sh" --scritture-sospese --attesa-verifica=0 ||
     fallita "la seconda esecuzione di copia-dati.sh non è riuscita"
 dopo=$(contenuto rendicontazione schede id && contenuto rendicontazione finestre_rettifica tipo &&
+    contenuto rendicontazione figure id && contenuto rendicontazione schede_figure 'scheda_id, figura_id' &&
     completezza_servizio)
 [ "$prima" = "$dopo" ] || fallita "la seconda copia ha cambiato i dati del servizio"
 ok "il servizio è identico a prima della seconda copia"
@@ -272,7 +288,7 @@ ok "servizio identico a prima della copia annullata"
 sql rendicontazione --command="drop trigger importazione_errata on completezza_trimestri;
     drop function importazione_errata()"
 
-passo "Attività nel servizio: scheda nuova, rettifica, finestra ed eventi dell'outbox"
+passo "Attività nel servizio: scheda nuova, rettifiche, figura nuova, finestra ed eventi dell'outbox"
 sql rendicontazione --single-transaction --file="$prova/attivita-servizio.sql"
 avvisi_prima=$(conta_avvisi_trimestre)
 ok "attività registrata; avvisi del trimestre in PICUS: $avvisi_prima"
@@ -302,6 +318,9 @@ passo "Una scheda con la stessa versione ma contenuto diverso ferma il ritorno p
 istantanea_ritorno() {
     contenuto picus monitoraggio_schede id &&
         contenuto picus monitoraggio_finestre_rettifica tipo &&
+        contenuto picus monitoraggio_figure id &&
+        contenuto picus monitoraggio_elenco_figure id &&
+        contenuto picus monitoraggio_schede_figure 'scheda_id, figura_id' &&
         contenuto picus comunicazioni_avvisi_operativi id &&
         contenuto rendicontazione outbox id
 }
@@ -318,7 +337,7 @@ case $uscita in
 esac
 dopo=$(istantanea_ritorno)
 [ "$prima" = "$dopo" ] || fallita "il ritorno fallito ha cambiato PICUS o l'outbox"
-ok "PICUS (schede, finestre, avvisi) e outbox identici a prima"
+ok "PICUS (schede, finestre, figure, avvisi) e outbox identici a prima"
 atteso "i tre eventi restano da inviare" rendicontazione 'select count(*) from outbox where inviato_il is null' 3
 sql rendicontazione --command="update schede set ore = 120.00 where id = '20000000-0000-4000-8000-000000000001'"
 
@@ -338,10 +357,52 @@ dopo=$(istantanea_ritorno)
 ok "PICUS e outbox identici a prima"
 sql picus --command="update monitoraggio_finestre_rettifica set versione_record = 3 where tipo = 'OPERATORE'"
 
+passo "Le figure dichiarate fanno parte della scheda: una differenza a pari versione ferma il ritorno"
+sql rendicontazione --command="update schede_figure set ore = 99.00
+    where scheda_id = '20000000-0000-4000-8000-000000000001'"
+prima=$(istantanea_ritorno)
+if uscita=$("$cartella/riporta-dati.sh" --scritture-sospese 2>&1); then
+    fallita "riporta-dati.sh è riuscito con le figure di una scheda in conflitto a pari versione"
+fi
+case $uscita in
+    *'Schede in conflitto'*'20000000-0000-4000-8000-000000000001, stessa versione, contenuto diverso'*)
+        ok "riporta-dati.sh si è fermato con la scheda in conflitto nel messaggio" ;;
+    *) fallita "riporta-dati.sh non ha spiegato il conflitto sulle figure: $uscita" ;;
+esac
+dopo=$(istantanea_ritorno)
+[ "$prima" = "$dopo" ] || fallita "il ritorno fallito ha cambiato PICUS o l'outbox"
+ok "PICUS e outbox identici a prima"
+sql rendicontazione --command="update schede_figure set ore = 120.00
+    where scheda_id = '20000000-0000-4000-8000-000000000001'"
+
+passo "Un elenco delle figure più recente in PICUS ferma il ritorno prima di scrivere"
+sql picus --command="update monitoraggio_elenco_figure set versione_record = 9"
+prima=$(istantanea_ritorno)
+if uscita=$("$cartella/riporta-dati.sh" --scritture-sospese 2>&1); then
+    fallita "riporta-dati.sh è riuscito con un elenco delle figure più recente in PICUS"
+fi
+case $uscita in
+    *'Figure professionali in conflitto fra PICUS e il servizio: versione 9 in PICUS, 3 nel servizio'*)
+        ok "riporta-dati.sh si è fermato con le versioni dell'elenco nel messaggio" ;;
+    *) fallita "riporta-dati.sh non ha spiegato il conflitto sulle figure: $uscita" ;;
+esac
+dopo=$(istantanea_ritorno)
+[ "$prima" = "$dopo" ] || fallita "il ritorno fallito ha cambiato PICUS o l'outbox"
+ok "PICUS e outbox identici a prima"
+sql picus --command="update monitoraggio_elenco_figure set versione_record = 2"
+
 passo "Ritorno dal servizio a PICUS"
 "$cartella/riporta-dati.sh" --scritture-sospese || fallita "riporta-dati.sh non è riuscito"
-stessi_dati "schede e finestre uguali sui due database"
+stessi_dati "schede, finestre e figure uguali sui due database"
 atteso "scheda nuova riportata: 7 schede in PICUS" picus 'select count(*) from monitoraggio_schede' 7
+atteso "figura nuova del servizio riportata, con la revisione" picus \
+    "select format('%s %s', string_agg(nome, ', ' order by posizione),
+        (select versione_record from monitoraggio_elenco_figure)) from monitoraggio_figure where posizione >= 4" \
+    "Educatrice d'àmbito, Pedagogista 3"
+atteso "figure della rettifica di Nicolò riportate" picus \
+    "select string_agg(format('%s %s', f.nome, v.ore), ', ' order by f.posizione) from monitoraggio_schede_figure v
+       join monitoraggio_figure f on f.id = v.figura_id where v.scheda_id = '20000000-0000-4000-8000-000000000003'" \
+    'Psicologo 40.25, Pedagogista 8.00'
 atteso "rettifica riportata" picus \
     "select format('%s %s', numero_versione, nuclei_incontrati) from monitoraggio_schede
       where id = '20000000-0000-4000-8000-000000000006'" '2 9'

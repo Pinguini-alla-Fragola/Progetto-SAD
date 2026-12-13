@@ -14,7 +14,10 @@ import it.unina.picus.rendicontazione.dominio.TipoScheda;
 import it.unina.picus.rendicontazione.dominio.Trimestre;
 import it.unina.picus.rendicontazione.web.DatiSchedaJson.AnagraficaJson;
 import it.unina.picus.rendicontazione.web.DatiSchedaJson.AttivitaJson;
+import it.unina.picus.rendicontazione.web.DatiSchedaJson.FiguraDichiarataJson;
+import it.unina.picus.rendicontazione.web.DatiSchedaJson.FiguraJson;
 import it.unina.picus.rendicontazione.web.DatiSchedaJson.InquadramentoJson;
+import it.unina.picus.rendicontazione.web.DatiSchedaJson.OreFiguraJson;
 import it.unina.picus.rendicontazione.comune.FormatoJson;
 import it.unina.picus.rendicontazione.comune.JsonRigoroso;
 
@@ -29,18 +32,19 @@ final class SchedeJson {
      * d'uso, che lo segnala sul suo campo insieme agli altri errori.
      *
      * @param inquadramento dati di nascita e inquadramento dell'operatore
-     * @param ore ore prestate nel trimestre dall'operatore
+     * @param figure figure professionali dell'operatore, ciascuna con le ore prestate nel trimestre
      * @param attivita numeri dell'attività del trimestre
      */
-    @JsonRigoroso(campo = "scheda", messaggio = "Usa solo i campi inquadramento, ore e attivita.")
+    @JsonRigoroso(campo = "scheda", messaggio = "Usa solo i campi inquadramento, figure e attivita.")
     record DatiJson(
             @FormatoJson("Controlla data di nascita e inquadramento.") InquadramentoJson inquadramento,
-            @FormatoJson("Indica le ore con un numero, al massimo con due decimali.") BigDecimal ore,
+            @FormatoJson("Indica le figure professionali come elenco, ciascuna con figura e ore.")
+            List<OreFiguraJson> figure,
             @FormatoJson("Usa numeri interi, anche 0.") AttivitaJson attivita) {
 
         DatiRicevuti dati() {
-            return new DatiRicevuti(inquadramento == null ? null : inquadramento.ricevuto(), ore,
-                    attivita == null ? null : attivita.ricevuta());
+            return new DatiRicevuti(inquadramento == null ? null : inquadramento.ricevuto(),
+                    OreFiguraJson.ricevute(figure), attivita == null ? null : attivita.ricevuta());
         }
     }
 
@@ -55,12 +59,13 @@ final class SchedeJson {
      * @param rettificataIl istante dell'ultima rettifica; {@code null} se non è mai stata rettificata
      * @param anagrafica nome, cognome e codice fiscale all'invio; {@code null} per le OPT
      * @param inquadramento dati di nascita e inquadramento; {@code null} per le OPT
-     * @param ore ore del trimestre; {@code null} per le OPT
+     * @param figure figure professionali con le loro ore, nell'ordine dell'elenco del Banco; vuoto per le OPT
+     * @param ore ore del trimestre, somma delle ore delle figure; {@code null} per le OPT
      * @param attivita numeri dell'attività
      */
     record SchedaJson(UUID id, TipoScheda tipo, Trimestre trimestre, Instant inviataIl, int versione,
-            Instant rettificataIl, AnagraficaJson anagrafica, InquadramentoJson inquadramento, BigDecimal ore,
-            AttivitaJson attivita) {
+            Instant rettificataIl, AnagraficaJson anagrafica, InquadramentoJson inquadramento,
+            List<FiguraDichiarataJson> figure, BigDecimal ore, AttivitaJson attivita) {
 
         static SchedaJson da(Scheda scheda) {
             if (scheda == null) {
@@ -70,7 +75,8 @@ final class SchedeJson {
             return new SchedaJson(sintesi.id(), sintesi.tipo(), sintesi.trimestre(), sintesi.inviataIl(),
                     sintesi.versione().numero(), sintesi.versione().rettificataIl(),
                     AnagraficaJson.da(scheda.anagrafica()), InquadramentoJson.da(scheda.dati().inquadramento()),
-                    scheda.dati().ore(), AttivitaJson.da(scheda.dati().attivita()));
+                    FiguraDichiarataJson.da(scheda.dati().figure()), scheda.dati().ore(),
+                    AttivitaJson.da(scheda.dati().attivita()));
         }
     }
 
@@ -100,6 +106,8 @@ final class SchedeJson {
      *        risponde
      * @param anagraficaDisponibile se l'anagrafica è arrivata da Utenze; sempre vero per le OPT
      * @param inquadramento inquadramento da proporre; {@code null} per le OPT e al primo invio
+     * @param figure figure professionali da cui l'operatore sceglie, nell'ordine dell'elenco del Banco: le attive e
+     *        quelle già dichiarate nella scheda inviata; vuoto per le OPT
      * @param inviata scheda già inviata; {@code null} se manca
      * @param rettifica se ora le schede inviate si possono rettificare
      * @param ultimoConcluso trimestre concluso più recente, il solo che si invia per la prima volta fuori dalle rettifiche
@@ -107,14 +115,14 @@ final class SchedeJson {
      * @param inviati trimestri di cui l'account ha già inviato la scheda, dal più recente
      */
     record ModuloJson(TipoScheda tipo, Trimestre trimestre, AnagraficaJson anagrafica, boolean anagraficaDisponibile,
-            InquadramentoJson inquadramento,
+            InquadramentoJson inquadramento, List<FiguraJson> figure,
             SchedaJson inviata, DisponibilitaRettificaJson rettifica, Trimestre ultimoConcluso, Trimestre primo,
             List<Trimestre> inviati) {
 
         static ModuloJson da(ModuloScheda modulo) {
             return new ModuloJson(modulo.tipo(), modulo.trimestre(), AnagraficaJson.da(modulo.anagrafica()),
                     modulo.anagraficaDisponibile(), InquadramentoJson.da(modulo.inquadramento()),
-                    SchedaJson.da(modulo.inviata()), DisponibilitaRettificaJson.da(modulo.rettifica()),
+                    FiguraJson.da(modulo.figure()), SchedaJson.da(modulo.inviata()), DisponibilitaRettificaJson.da(modulo.rettifica()),
                     modulo.ultimoConcluso(), Trimestre.primo(), modulo.inviati());
         }
     }

@@ -43,16 +43,24 @@
                         <div class="numeri numeri-larghi">
                             <label class="campo">Luogo di nascita<input class="form-control" name="luogoNascita" type="text" maxlength="100" autocomplete="off"></label>
                             <label class="campo">Data di nascita<input class="form-control" name="dataNascita" type="date" min="1900-01-01"></label>
-                            <label class="campo">Tipologia di operatore<select class="form-control" name="tipologia"></select></label>
                             <label class="campo">Tipologia di contratto<select class="form-control" name="contratto"></select></label>
                             <label class="campo">Livello<select class="form-control" name="livello" aria-describedby="scheda-livello-nota"></select><span class="picus-meta" id="scheda-livello-nota">Serve per i contratti da dipendente.</span></label>
                             <label class="campo">Costo orario lordo<span class="con-unita"><input class="form-control" name="costoOrario" type="text" inputmode="decimal" autocomplete="off"><span aria-hidden="true">€</span></span></label>
                         </div>
                     </fieldset>
-                    <fieldset class="mon-sezione">
-                        <legend>Ore nel trimestre</legend>
-                        <div class="numeri">
-                            <label class="campo">Ore prestate<span class="con-unita"><input class="form-control" name="ore" type="text" inputmode="decimal" autocomplete="off"><span aria-hidden="true">ore</span></span></label>
+                    <!--/* Una voce per figura professionale, con le sue ore: le figure le gestisce il Banco. Le voci le costruisce voci-figure.js. */-->
+                    <fieldset class="mon-sezione" data-figure>
+                        <legend>Figure professionali e ore</legend>
+                        <div class="voci-vuote" data-voci-vuote>
+                            <p>Ancora nessuna voce. Aggiungi una voce per ogni figura in cui hai lavorato nel trimestre, con le sue ore.</p>
+                            <button type="button" class="btn btn-secondary btn-sm" data-aggiungi-figura><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#plus"></use></svg>Aggiungi una figura</button>
+                        </div>
+                        <p class="figure-aiuto" data-voci-aiuto hidden>Una voce per ogni figura in cui hai lavorato nel trimestre, con le sue ore.</p>
+                        <div class="voci-intestazione" data-voci-intestazione aria-hidden="true" hidden><span>Figura professionale</span><span>Ore</span><span></span></div>
+                        <ul class="voci-figure" data-voci hidden></ul>
+                        <div class="voci-piede" data-voci-piede hidden>
+                            <button type="button" class="btn btn-secondary btn-sm" data-aggiungi-figura><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#plus"></use></svg>Aggiungi una figura</button>
+                            <p class="ore-totale">Ore prestate nel trimestre<strong data-ore-totale>0</strong></p>
                         </div>
                     </fieldset>
                 </th:block>

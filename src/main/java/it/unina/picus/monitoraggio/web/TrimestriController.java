@@ -22,7 +22,6 @@ import it.unina.picus.monitoraggio.interno.applicazione.RiepilogoTrimestre;
 import it.unina.picus.monitoraggio.interno.applicazione.RiepilogoTrimestre.Avanzamento;
 import it.unina.picus.monitoraggio.interno.applicazione.RiepilogoTrimestri;
 import it.unina.picus.monitoraggio.interno.dominio.TipoScheda;
-import it.unina.picus.monitoraggio.interno.dominio.TipologiaOperatore;
 import it.unina.picus.monitoraggio.interno.dominio.TotaliTrimestre.Somme;
 import it.unina.picus.monitoraggio.interno.dominio.Trimestre;
 import it.unina.picus.monitoraggio.interno.dominio.Voce;
@@ -112,17 +111,18 @@ class TrimestriController {
     /**
      * Ore e costo di una figura professionale.
      *
-     * @param tipologia figura professionale
-     * @param schede schede degli operatori con quella figura
-     * @param ore ore prestate
+     * @param figura identificativo della figura
+     * @param nome nome della figura
+     * @param schede schede degli operatori che la dichiarano
+     * @param ore ore prestate in questa figura
      * @param costo costo lordo, ore per costo orario, in euro
      */
-    record TipologiaJson(TipologiaOperatore tipologia, long schede, BigDecimal ore, BigDecimal costo) {}
+    record FiguraTotaleJson(UUID figura, String nome, long schede, BigDecimal ore, BigDecimal costo) {}
 
     /**
      * Ore e costo di tutte le figure professionali, sommati dal server.
      *
-     * @param schede schede degli operatori
+     * @param schede schede degli operatori, ciascuna contata una volta anche se dichiara più figure
      * @param ore ore prestate
      * @param costo costo lordo in euro
      */
@@ -134,19 +134,21 @@ class TrimestriController {
      * @param trimestre trimestre riepilogato
      * @param operatori schede degli operatori
      * @param opt schede delle OPT
-     * @param tipologie ore e costo per figura professionale, sempre tutte e tre
+     * @param figure ore e costo per figura professionale, nell'ordine dell'elenco del Banco: le figure attive e quelle
+     *        spente dichiarate in almeno una scheda del trimestre
      * @param complessive schede, ore e costo di tutte le figure insieme, come nel file dei totali
      */
-    record RiepilogoJson(Trimestre trimestre, SommeJson operatori, SommeJson opt, List<TipologiaJson> tipologie,
+    record RiepilogoJson(Trimestre trimestre, SommeJson operatori, SommeJson opt, List<FiguraTotaleJson> figure,
             ComplessiveJson complessive) {
 
         static RiepilogoJson da(RiepilogoTrimestre riepilogo) {
-            List<TipologiaJson> tipologie = riepilogo.totali().perTipologia().stream()
-                    .map(riga -> new TipologiaJson(riga.tipologia(), riga.schede(), riga.ore(), riga.costo()))
+            List<FiguraTotaleJson> figure = riepilogo.totali().perFigura().stream()
+                    .map(riga -> new FiguraTotaleJson(riga.figura(), riga.nome(), riga.schede(), riga.ore(),
+                            riga.costo()))
                     .toList();
             var complessive = riepilogo.totali().complessive();
             return new RiepilogoJson(riepilogo.trimestre(), somme(riepilogo, TipoScheda.OPERATORE),
-                    somme(riepilogo, TipoScheda.OPT), tipologie,
+                    somme(riepilogo, TipoScheda.OPT), figure,
                     new ComplessiveJson(complessive.schede(), complessive.ore(), complessive.costo()));
         }
 
@@ -162,21 +164,22 @@ class TrimestriController {
      * @param nome nome dell'account
      * @param riferimento codice della struttura per le OPT, rapporto con il Banco per gli operatori
      * @param omonimo se un altro account dello stesso ruolo ha lo stesso nome
-     * @param tipologia figura professionale dichiarata nella scheda; {@code null} per le OPT e se la scheda manca
+     * @param figure nomi delle figure professionali dichiarate nella scheda, nell'ordine dell'elenco del Banco; vuoto
+     *        per le OPT e se la scheda manca
      * @param schedaId scheda inviata; {@code null} se manca
      * @param inviataIl istante del primo invio; {@code null} se la scheda manca
      * @param rettificataIl istante dell'ultima rettifica; {@code null} se non c'è
      */
-    record InvioJson(UUID id, String nome, String riferimento, boolean omonimo, TipologiaOperatore tipologia,
+    record InvioJson(UUID id, String nome, String riferimento, boolean omonimo, List<String> figure,
             UUID schedaId, Instant inviataIl, Instant rettificataIl) {
 
         static InvioJson da(Invio invio) {
             if (invio.scheda() == null) {
-                return new InvioJson(invio.accountId(), invio.nome(), invio.riferimento(), invio.omonimo(), null, null,
-                        null, null);
+                return new InvioJson(invio.accountId(), invio.nome(), invio.riferimento(), invio.omonimo(), List.of(),
+                        null, null, null);
             }
             return new InvioJson(invio.accountId(), invio.nome(), invio.riferimento(), invio.omonimo(),
-                    invio.tipologia(), invio.scheda().id(), invio.scheda().inviataIl(),
+                    invio.figure(), invio.scheda().id(), invio.scheda().inviataIl(),
                     invio.scheda().versione().rettificataIl());
         }
     }
