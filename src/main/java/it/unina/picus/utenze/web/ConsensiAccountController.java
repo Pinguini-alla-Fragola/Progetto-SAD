@@ -25,15 +25,15 @@ import it.unina.picus.utenze.interno.dominio.SceltaConsenso;
 import it.unina.picus.utenze.interno.dominio.TestoLegale;
 
 /**
- * Scelte di OPT e operatori sui testi (#262): i Termini accettati all'attivazione e il consenso alla misurazione delle
- * aperture delle email, che si dà o si revoca dal profilo. Il percorso non contiene un account: valgono sempre per
- * l'account della sessione. Il link delle email misurate porta a {@code /account/preferenze-email}, che apre il profilo
- * del ruolo.
+ * Scelte di OPT e operatori sui testi (#262): i Termini accettati all'attivazione e la misurazione delle aperture
+ * complessive delle email, attiva finché l'account non se ne esclude dal profilo. Il percorso non contiene un account:
+ * valgono sempre per l'account della sessione. Il link delle email misurate porta a {@code /account/preferenze-email},
+ * che apre il profilo del ruolo.
  */
 @Controller
 class ConsensiAccountController {
 
-    static final String MESSAGGIO_CONSENSO = "Indica se acconsenti con vero o falso.";
+    static final String MESSAGGIO_CONSENSO = "Indica con vero o falso se le tue email si misurano.";
     static final String MESSAGGIO_VERSIONE = "Indica la versione dell'informativa letta.";
 
     private final ConsensiAccount consensi;
@@ -49,9 +49,9 @@ class ConsensiAccountController {
     }
 
     /**
-     * Dà o revoca il consenso alla misurazione. Il consenso porta la versione dell'informativa mostrata
+     * Esclude l'account dalla misurazione o ce lo riporta. La riattivazione porta la versione dell'informativa mostrata
      * ({@code versioneInVigore} della lettura): se nel frattempo è cambiata risponde 409 {@code TESTI_CAMBIATI} e la
-     * pagina rilegge le scelte. La revoca vale su qualunque versione.
+     * pagina rilegge le scelte. L'esclusione vale su qualunque versione.
      *
      * @param account identità della sessione
      * @param corpo oggetto con i campi {@code consenso} e {@code versione}
@@ -87,8 +87,8 @@ class ConsensiAccountController {
     /**
      * Corpo della scelta: un booleano obbligatorio e la versione dell'informativa mostrata.
      *
-     * @param consenso {@code true} per acconsentire, {@code false} per revocare
-     * @param versione versione dell'informativa letta, necessaria al consenso
+     * @param consenso {@code true} per misurare le proprie email, {@code false} per escludersi
+     * @param versione versione dell'informativa letta, necessaria alla riattivazione
      */
     @JsonRigoroso(campo = "consenso", messaggio = "Indica soltanto i campi consenso e versione.")
     record SceltaMisurazioneJson(@FormatoJson(MESSAGGIO_CONSENSO) Boolean consenso,
@@ -142,10 +142,12 @@ class ConsensiAccountController {
             String indirizzo) {}
 
     /**
-     * Consenso alla misurazione delle aperture.
+     * Misurazione delle aperture delle email dell'account.
      *
-     * @param attiva {@code true} se le prossime email dell'account si misurano: consenso sulla versione in vigore
-     * @param consenso {@code true} se l'ultima scelta è un consenso, anche su una versione precedente del testo
+     * @param attiva {@code true} se le prossime email dell'account si misurano: nessuna scelta o ultima scelta non di
+     *               esclusione
+     * @param consenso {@code true} se l'ultima scelta è di restare nella misurazione, anche su una versione precedente
+     *                 del testo
      * @param versione versione su cui l'account ha scelto, {@code null} se non ha mai scelto
      * @param sceltaIl istante dell'ultima scelta, {@code null} se non ha mai scelto
      * @param versioneInVigore versione dell'informativa in vigore

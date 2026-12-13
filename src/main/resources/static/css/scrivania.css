@@ -745,6 +745,22 @@ textarea.testo-messaggio { max-height: 24rem; }
 :is(.misura-riga, .offerta-riga) .btn { min-height: 2.25rem; padding-block: .25rem; }
 .misura-riga .btn-secondary { border-color: transparent; background: transparent; }
 .misura-riga .btn-secondary:hover { background: var(--color-mist); }
+.offerta-orari, .orari-riepilogo { display: grid; gap: .75rem; }
+.offerta-orari:empty, .orari-riga .picus-esito:empty { display: none; }
+.orari-riepilogo, .orari-mancanti { margin-top: .375rem; font-size: .875rem; line-height: 1.5; }
+.orari-riepilogo { gap: .125rem; color: var(--color-slate-700); font-variant-numeric: tabular-nums; }
+.orari-mancanti { display: block; color: var(--color-slate-700); font-weight: 600; }
+.orari-riga { display: grid; grid-template-columns: minmax(8rem, 1fr) repeat(2, minmax(7rem, .75fr)) auto; align-items: end; gap: .75rem; margin-bottom: 1rem; }
+.orari-riga .campo { display: grid; min-width: 0; gap: .25rem; font-size: .875rem; }
+.orari-riga .form-control { width: 100%; min-width: 0; }
+.orari-riga .picus-esito { grid-column: 1 / -1; margin: 0; }
+.orari-dialogo { background: var(--color-white); }
+.orari-misura { container-type: inline-size; }
+@container (max-width: 32rem) {
+    .orari-riga { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .orari-riga > :first-child, .orari-riga > button { grid-column: 1 / -1; }
+    .orari-riga > button { justify-self: start; }
+}
 .offerta-riga { display: grid; grid-template-columns: 3.5rem minmax(0, 1fr) auto auto; align-items: center; gap: 1rem; }
 .offerta-riga .picus-actions { flex-wrap: nowrap; margin: 0; }
 .modalita-scelta { display: inline-flex; gap: .25rem; padding: .25rem; border-radius: .5rem; background: var(--color-slate-100); font-size: .875rem; }
@@ -1279,6 +1295,23 @@ textarea.testo-messaggio { max-height: 24rem; }
 .impostazioni-vista > .picus-esito:empty { display: none; }
 @media (max-width: 480px) {
     .campo-con-azione { grid-template-columns: minmax(0, 1fr); }
+}
+/* Figure professionali delle schede trimestrali: titolo con «Nuova» a destra, una riga per figura con nome, «Rinomina» e
+   levetta; una figura spenta ha il nome più chiaro. Sul telefono il pulsante dice solo «Nuova». */
+.figure-titolo { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: .375rem; }
+.impostazioni-intro .figure-titolo h2 { min-width: 0; margin: 0; }
+.figure-titolo .btn { flex: none; }
+.figure-elenco { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--color-line); }
+.figure-elenco[aria-busy="true"]:empty { min-height: 3.5rem; }
+.figura { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 3.5rem; padding-block: .5rem; border-bottom: 1px solid var(--color-line); }
+.area-panel .figura h3 { min-width: 0; margin: 0; font-size: 1rem; font-weight: 650; overflow-wrap: anywhere; }
+.area-panel .figura-spenta h3 { color: var(--color-slate-600); font-weight: 500; }
+.figura-azioni { display: flex; flex: none; align-items: center; gap: .5rem; }
+.figura-dialogo-azioni .elimina-figura { margin-right: auto; color: var(--color-danger); }
+.figura-dialogo-azioni .elimina-figura:hover { background: var(--color-danger-bg); }
+#impostazioni-figure > #riprova-figure { margin-top: 1rem; }
+@media (max-width: 660px) {
+    .figure-titolo .solo-largo { display: none; }
 }
 .dettagli-pubblicazione { margin-block: 1rem; }
 .dettagli-pubblicazione h3, .dettagli-pubblicazione h4 { margin-block: .75rem .25rem; }

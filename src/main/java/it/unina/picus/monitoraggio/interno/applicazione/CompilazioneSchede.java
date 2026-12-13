@@ -2,6 +2,7 @@ package it.unina.picus.monitoraggio.interno.applicazione;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -11,10 +12,12 @@ import org.springframework.transaction.annotation.Transactional;
 
 import it.unina.picus.monitoraggio.interno.dominio.Anagrafica;
 import it.unina.picus.monitoraggio.interno.dominio.ArchivioSchede;
+import it.unina.picus.monitoraggio.interno.dominio.CatalogoFigure;
 import it.unina.picus.monitoraggio.interno.dominio.ConflittoMonitoraggioException;
 import it.unina.picus.monitoraggio.interno.dominio.DatiRicevuti;
 import it.unina.picus.monitoraggio.interno.dominio.DatiScheda;
 import it.unina.picus.monitoraggio.interno.dominio.DatiSchedaNonValidiException;
+import it.unina.picus.monitoraggio.interno.dominio.FiguraProfessionale;
 import it.unina.picus.monitoraggio.interno.dominio.FinestraCorrezioni;
 import it.unina.picus.monitoraggio.interno.dominio.FinestreRettifica;
 import it.unina.picus.monitoraggio.interno.dominio.Inquadramento;
@@ -32,12 +35,15 @@ import it.unina.picus.utenze.api.IdentitaAutenticata;
  * Compilazione della scheda trimestrale da parte di operatori e OPT: modulo, primo invio e rettifiche. Ogni account
  * invia una sola scheda per trimestre, e per la prima volta solo per l'ultimo concluso: un trimestre precedente mai
  * inviato non si rendiconta più, uno già inviato si rettifica nella finestra aperta dal Banco. L'operatore invia con
- * l'anagrafica registrata dal Banco, che resta quella dell'invio anche se il profilo cambia dopo.
+ * l'anagrafica registrata dal Banco, che resta quella dell'invio anche se il profilo cambia dopo. Le figure
+ * professionali si scelgono fra quelle attive nell'elenco del Banco; una rettifica tiene anche quelle che la scheda
+ * dichiarava, se nel frattempo il Banco le ha disattivate.
  */
 @Service
 public class CompilazioneSchede {
 
     private final ArchivioSchede archivio;
+    private final CatalogoFigure catalogo;
     private final FinestreRettifica finestre;
     private final AnagraficheOperatoriApi anagrafiche;
     private final AvvisoSchedeComplete avviso;
@@ -45,10 +51,11 @@ public class CompilazioneSchede {
     private final CalendarioMonitoraggio calendario;
     private final Clock orologio;
 
-    CompilazioneSchede(ArchivioSchede archivio, FinestreRettifica finestre, AnagraficheOperatoriApi anagrafiche,
-            AvvisoSchedeComplete avviso, SegnaliMonitoraggio segnali, CalendarioMonitoraggio calendario,
-            Clock orologio) {
+    CompilazioneSchede(ArchivioSchede archivio, CatalogoFigure catalogo, FinestreRettifica finestre,
+            AnagraficheOperatoriApi anagrafiche, AvvisoSchedeComplete avviso, SegnaliMonitoraggio segnali,
+            CalendarioMonitoraggio calendario, Clock orologio) {
         this.archivio = archivio;
+        this.catalogo = catalogo;
         this.finestre = finestre;
         this.anagrafiche = anagrafiche;
         this.avviso = avviso;
@@ -77,13 +84,15 @@ public class CompilazioneSchede {
         }
         Anagrafica anagrafica = null;
         Inquadramento inquadramento = null;
+        List<FiguraProfessionale> figure = List.of();
         if (tipo == TipoScheda.OPERATORE) {
             anagrafica = anagraficaDelProfilo(attore.accountId());
             inquadramento = inviata.or(() -> archivio.piuRecente(attore.accountId()))
                     .map(scheda -> scheda.dati().inquadramento())
                     .orElse(null);
+            figure = catalogo.figure().perScheda(inviata.map(Scheda::dati).orElse(null));
         }
-        return new ModuloScheda(tipo, trimestre, anagrafica, inquadramento, inviata.orElse(null),
+        return new ModuloScheda(tipo, trimestre, anagrafica, inquadramento, figure, inviata.orElse(null),
                 DisponibilitaRettifica.di(finestra, adesso), calendario.ultimoConcluso(),
                 archivio.trimestriPerAutore(attore.accountId()));
     }
@@ -124,7 +133,7 @@ public class CompilazioneSchede {
         } else {
             verificaPrimoInvio(trimestre, finestre.bloccaPerRettifica(tipo), adesso);
         }
-        DatiScheda dati = RegoleScheda.verifica(tipo, ricevuti, calendario.oggi());
+        DatiScheda dati = RegoleScheda.verifica(tipo, ricevuti, calendario.oggi(), figurePerScheda(tipo, null));
         Anagrafica anagrafica = tipo == TipoScheda.OPERATORE ? anagraficaCompleta(attore.accountId()) : null;
         Scheda scheda = new Scheda(new SchedaSintesi(UUID.randomUUID(), attore.accountId(), tipo, trimestre, adesso,
                 VersioneScheda.PRIMO_INVIO), anagrafica, dati);
@@ -167,9 +176,20 @@ public class CompilazioneSchede {
             throw new ConflittoMonitoraggioException(
                     "La scheda è stata rettificata dopo che l'hai aperta: riaprila per vedere i dati in vigore.");
         }
-        archivio.rettifica(schedaId, RegoleScheda.verifica(tipo, ricevuti, calendario.oggi()), adesso);
+        List<FiguraProfessionale> ammesse = figurePerScheda(tipo, archivio.cerca(schedaId).orElseThrow());
+        archivio.rettifica(schedaId, RegoleScheda.verifica(tipo, ricevuti, calendario.oggi(), ammesse), adesso);
         segnali.scheda(schedaId, sintesi.autoreId());
         return archivio.cerca(schedaId).orElseThrow();
+    }
+
+    /**
+     * Le figure che un operatore può dichiarare, con l'elenco bloccato fino al commit: una figura scelta non sparisce
+     * prima che la scheda sia salvata. Le OPT non dichiarano figure.
+     */
+    private List<FiguraProfessionale> figurePerScheda(TipoScheda tipo, Scheda inVigore) {
+        return tipo == TipoScheda.OPERATORE
+                ? catalogo.bloccaPerScheda().perScheda(inVigore == null ? null : inVigore.dati())
+                : List.of();
     }
 
     private Anagrafica anagraficaDelProfilo(UUID operatoreId) {

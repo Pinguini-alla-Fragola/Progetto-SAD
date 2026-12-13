@@ -62,7 +62,7 @@ function pagina(t) {
         'gruppo-password': nodo('div', 'gruppo-password', { hidden: true, disabled: true }),
         'gruppo-consensi': nodo('fieldset', 'gruppo-consensi', { hidden: true, disabled: true }),
         'accetta-termini': nodo('input', 'accetta-termini', { type: 'checkbox', checked: false }),
-        'consenso-misurazione': nodo('input', 'consenso-misurazione', { type: 'checkbox', checked: false }),
+        'consenso-misurazione': nodo('input', 'consenso-misurazione', { type: 'checkbox', checked: true }),
         'gruppo-email': nodo('div', 'gruppo-email'),
         'email-account': campo('email-account', 'email'),
         password: campo('password'),
@@ -268,7 +268,7 @@ test('password salvata con il link: invia token e password, chiude il modulo e p
 
 const VERSIONI = { versioneTermini: 'prova-2026-12-12', versioneInformativa: 'prova-2026-12-12' };
 
-test('OPT e operatori: Termini e misurazione con le caselle vuote, le scelte partono con la password', async t => {
+test('OPT e operatori: Termini da spuntare, misurazione già spuntata, le scelte partono con la password', async t => {
     formDataFinto(t, { nuovaPassword: PASSWORD });
     const p = pagina(t);
     const chiamate = await caricaPagina(t, p, url => url === VERIFICA
@@ -277,8 +277,8 @@ test('OPT e operatori: Termini e misurazione con le caselle vuote, le scelte par
 
     assert.equal(p['gruppo-consensi'].hidden, false);
     assert.equal(p['gruppo-consensi'].disabled, false, 'la casella dei Termini si valida prima dell’invio');
-    assert.equal(p['accetta-termini'].checked, false, 'nessuna casella spuntata in anticipo');
-    assert.equal(p['consenso-misurazione'].checked, false);
+    assert.equal(p['accetta-termini'].checked, false, 'i Termini non sono accettati in anticipo');
+    assert.equal(p['consenso-misurazione'].checked, true, 'la misurazione vale finché non si toglie la spunta');
 
     scriviPassword(p, PASSWORD);
     p['accetta-termini'].checked = true;
@@ -286,12 +286,12 @@ test('OPT e operatori: Termini e misurazione con le caselle vuote, le scelte par
 
     const conferme = chiamate.filter(c => c.url === CONFERMA);
     assert.deepEqual(conferme.map(c => c.corpo), [{
-        nuovaPassword: PASSWORD, token: TOKEN, accettaTermini: true, consensoMisurazione: false, ...VERSIONI
-    }], 'la misurazione è facoltativa: parte la scelta, anche se è no, con le versioni dei testi mostrati');
+        nuovaPassword: PASSWORD, token: TOKEN, accettaTermini: true, consensoMisurazione: true, ...VERSIONI
+    }], 'le due scelte partono con le versioni dei testi mostrati');
     assert.equal(p['vai-al-login'].hidden, false);
 });
 
-test('testi cambiati dopo l’apertura: caselle vuote, versioni rilette, il link resta utilizzabile', async t => {
+test('testi cambiati dopo l’apertura: caselle ripristinate, versioni rilette, il link resta utilizzabile', async t => {
     formDataFinto(t, { nuovaPassword: PASSWORD });
     const p = pagina(t);
     const nuove = { versioneTermini: 'prova-2027-01-10', versioneInformativa: 'prova-2027-01-10' };
@@ -310,13 +310,13 @@ test('testi cambiati dopo l’apertura: caselle vuote, versioni rilette, il link
 
     scriviPassword(p, PASSWORD);
     p['accetta-termini'].checked = true;
-    p['consenso-misurazione'].checked = true;
+    p['consenso-misurazione'].checked = false;
     await invia(p.form);
     await attendiGiri(3);
 
     assert.equal(p.esito.textContent, 'I testi sono cambiati: rileggili.');
     assert.equal(p['accetta-termini'].checked, false, 'le scelte vanno rifatte sui testi nuovi');
-    assert.equal(p['consenso-misurazione'].checked, false);
+    assert.equal(p['consenso-misurazione'].checked, true, 'anche l’esclusione va rifatta');
     assert.equal(p.fieldset.disabled, false);
     assert.equal(p.pulsante.disabled, false);
     assert.equal(verifiche, 2, 'una nuova verifica del link porta le versioni nuove');

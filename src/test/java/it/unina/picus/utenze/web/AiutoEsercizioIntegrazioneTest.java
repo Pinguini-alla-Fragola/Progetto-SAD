@@ -22,6 +22,7 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import it.unina.picus.shared.AccessoDiProva;
 import it.unina.picus.shared.DatiSintetici;
+import it.unina.picus.shared.DocumentoHtml;
 import it.unina.picus.shared.IntegrazionePostgresql;
 
 @IntegrazionePostgresql

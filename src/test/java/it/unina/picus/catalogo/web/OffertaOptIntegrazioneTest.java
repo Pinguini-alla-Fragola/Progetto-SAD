@@ -1,5 +1,6 @@
 package it.unina.picus.catalogo.web;
 
+import static it.unina.picus.shared.OrariOfferta.singola;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
@@ -43,8 +44,8 @@ import it.unina.picus.shared.IntegrazionePostgresql;
  *
  * <p>I blocchi {@code @Nested} «Criterio 1..5» seguono gli Acceptance Criteria della #47; il blocco
  * «Dopo il ritiro» copre il terzo criterio di completamento della #168 (ricerca, riferimenti storici
- * e richiesta di disponibilità sulla singola pratica). Il criterio della #168 che chiede la verifica
- * da interfaccia resta aperto: le schermate dell'offerta (#167) sono ancora disattivate.</p>
+ * e richiesta di disponibilità sulla singola pratica). Per il criterio 4 la #652 distingue gli orari
+ * abituali dell'offerta dalla disponibilità che si richiede per ciascuna pratica.</p>
  *
  * <p>Gli endpoint sono quelli reali di {@link OffertaOptController} e del modulo Richieste, con la
  * catena di sicurezza attiva: l'utente è simulato con l'UUID del proprio account, che esiste nel
@@ -149,7 +150,7 @@ class OffertaOptIntegrazioneTest {
                 "{\"tramiteProfessionista\":null}",
                 "{\"tramiteProfessionista\":1}",
                 "{\"tramiteProfessionista\":true,\"altro\":1}"})
-        @DisplayName("Un corpo diverso dal solo booleano tramiteProfessionista è rifiutato e non salva nulla")
+        @DisplayName("Una modalità non booleana o un campo estraneo sono rifiutati")
         void rifiutaCorpoNonValido(String corpo) throws Exception {
             dichiaraConCorpo(optA, m01, corpo)
                     .andExpect(status().isBadRequest())
@@ -296,12 +297,12 @@ class OffertaOptIntegrazioneTest {
     }
 
     @Nested
-    @DisplayName("Criterio 4: il Banco vede l'offerta fra i compatibili senza disponibilità preventive")
+    @DisplayName("Criterio 4 · Il Banco distingue gli orari dell'offerta dalla disponibilità per la pratica")
     class OffertaNellaRicerca {
 
         @Test
-        @DisplayName("La OPT con offerta è candidata con i dati usati dal Banco e senza giorni o fasce orarie")
-        void candidatoSenzaDisponibilitaPreventive() throws Exception {
+        @DisplayName("La ricerca elenca la OPT senza fasce e il dettaglio dell'offerta mostra gli orari settimanali")
+        void orariSoloNelDettaglioOfferta() throws Exception {
             dichiara(optA, m01, true).andExpect(status().isNoContent());
             UUID richiesta = dati.richiesta(titolare, m01, "napoli", "PRESA_IN_CARICO", INVIATA_IL);
 
@@ -317,12 +318,15 @@ class OffertaOptIntegrazioneTest {
 
             assertThat(candidati(esito)).containsExactly(optA);
             senzaDisponibilitaPreventive(esito, "$[0]", "$[0].erogatore");
+            jsonPath("$[0].fasce").doesNotHaveJsonPath().match(esito);
+            jsonPath("$[0].erogatore.fasce").doesNotHaveJsonPath().match(esito);
 
             MvcResult offerta = mvc.perform(get(OFFERTA, optA).with(user(banco.toString()).roles("BANCO")))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.length()").value(1))
                     .andExpect(jsonPath("$[0].misuraId").value(m01))
                     .andExpect(jsonPath("$[0].tramiteProfessionista").value(true))
+                    .andExpect(jsonPath("$[0].fasce.length()").value(3))
                     .andReturn();
             senzaDisponibilitaPreventive(offerta, "$[0]");
         }
@@ -382,7 +386,7 @@ class OffertaOptIntegrazioneTest {
             for (var attore : List.of(new Attore(banco, "BANCO"), new Attore(operatore, "OPERATORE"))) {
                 mvc.perform(put(MISURA_OFFERTA, m01).with(user(attore.id().toString()).roles(attore.ruolo()))
                         .with(csrf()).contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"tramiteProfessionista\":false}"))
+                        .content(singola(false)))
                         .andExpect(status().isForbidden());
                 mvc.perform(delete(MISURA_OFFERTA, m01).with(user(attore.id().toString()).roles(attore.ruolo()))
                         .with(csrf()))
@@ -400,12 +404,12 @@ class OffertaOptIntegrazioneTest {
         void senzaSessioneOToken() throws Exception {
             mvc.perform(get(OFFERTA, optA)).andExpect(status().isUnauthorized());
             mvc.perform(put(MISURA_OFFERTA, m01).with(csrf()).contentType(MediaType.APPLICATION_JSON)
-                    .content("{\"tramiteProfessionista\":false}"))
+                    .content(singola(false)))
                     .andExpect(status().isUnauthorized());
             mvc.perform(delete(MISURA_OFFERTA, m01).with(csrf())).andExpect(status().isUnauthorized());
 
             mvc.perform(put(MISURA_OFFERTA, m01).with(user(optA.toString()).roles("OPT"))
-                    .contentType(MediaType.APPLICATION_JSON).content("{\"tramiteProfessionista\":false}"))
+                    .contentType(MediaType.APPLICATION_JSON).content(singola(false)))
                     .andExpect(status().isForbidden());
             mvc.perform(delete(MISURA_OFFERTA, m01).with(user(optA.toString()).roles("OPT")))
                     .andExpect(status().isForbidden());
@@ -511,7 +515,7 @@ class OffertaOptIntegrazioneTest {
     }
 
     private ResultActions dichiara(UUID opt, long misura, boolean tramiteProfessionista) throws Exception {
-        return dichiaraConCorpo(opt, misura, "{\"tramiteProfessionista\":" + tramiteProfessionista + "}");
+        return dichiaraConCorpo(opt, misura, singola(tramiteProfessionista));
     }
 
     private ResultActions dichiaraConCorpo(UUID opt, long misura, String corpo) throws Exception {
@@ -562,9 +566,8 @@ class OffertaOptIntegrazioneTest {
     }
 
     /**
-     * Campi che descriverebbero una disponibilità preventiva dell'erogatore: calendario, giorni e fasce
-     * orarie. Sono nomi esatti, cercati solo negli oggetti indicati: le altre estensioni compatibili del
-     * JSON (per esempio una data di aggiornamento) restano libere.
+     * Campi del vecchio calendario di disponibilità preventiva, esclusi sia dai candidati sia dall'offerta.
+     * Gli orari abituali della #652 sono nel campo {@code fasce}, verificato separatamente per le due risposte.
      */
     private static final List<String> CAMPI_DISPONIBILITA_PREVENTIVA = List.of(
             "disponibilita", "disponibilitaPreventiva", "calendario", "giorni", "giorniDisponibili",

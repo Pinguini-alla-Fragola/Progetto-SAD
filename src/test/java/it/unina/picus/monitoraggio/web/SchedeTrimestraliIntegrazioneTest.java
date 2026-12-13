@@ -38,6 +38,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 
 import it.unina.picus.monitoraggio.CalendarioMonitoraggioDiProva;
 import it.unina.picus.monitoraggio.interno.applicazione.FileScaricabile;
+import it.unina.picus.monitoraggio.interno.dominio.FigureDiProva;
 import it.unina.picus.monitoraggio.interno.dominio.Trimestre;
 import it.unina.picus.shared.OraDiRoma;
 import it.unina.picus.shared.DatiSintetici;
@@ -68,8 +69,9 @@ class SchedeTrimestraliIntegrazioneTest {
             "destinatari":{"donne":5,"uomini":4},"eta":{"minori":2,"da18a29":3,"da30a64":4,"da65":0},
             "diCui":{"disabilita":1,"paesiTerzi":1,"stranieriMinoranze":1,"senzaDimora":1}}}""";
     private static final String INQUADRAMENTO = """
-            "inquadramento":{"luogoNascita":"Napoli","dataNascita":"1985-08-01","tipologia":"ASSISTENTE_SOCIALE",
-            "contratto":"PART_TIME_INDETERMINATO","livello":"D1","costoOrario":18.4},"ore":126.5""";
+            "inquadramento":{"luogoNascita":"Napoli","dataNascita":"1985-08-01",
+            "contratto":"PART_TIME_INDETERMINATO","livello":"D1","costoOrario":18.4},
+            "figure":[{"figura":"%s","ore":126.5}]""".formatted(FigureDiProva.ASSISTENTE_SOCIALE);
 
     @Autowired
     private MockMvc mvc;
@@ -121,6 +123,11 @@ class SchedeTrimestraliIntegrazioneTest {
                 .andExpect(jsonPath("$.anagrafica.cognome").value("Esposito"))
                 .andExpect(jsonPath("$.anagrafica.codiceFiscale").value(CODICE_FISCALE))
                 .andExpect(jsonPath("$.inquadramento").value(nullValue()))
+                .andExpect(jsonPath("$.figure.length()").value(3))
+                .andExpect(jsonPath("$.figure[0].id").value(FigureDiProva.ASSISTENTE_SOCIALE.toString()))
+                .andExpect(jsonPath("$.figure[0].nome").value("Assistente sociale"))
+                .andExpect(jsonPath("$.figure[2].nome").value("Mediatore socio culturale"))
+                .andExpect(jsonPath("$.figure[2].attiva").value(true))
                 .andExpect(jsonPath("$.inviata").value(nullValue()))
                 .andExpect(jsonPath("$.rettifica.stato").value("CHIUSA"))
                 .andExpect(jsonPath("$.rettifica.aperta").value(false));
@@ -131,6 +138,11 @@ class SchedeTrimestraliIntegrazioneTest {
                 .andExpect(jsonPath("$.versione").value(1))
                 .andExpect(jsonPath("$.rettificataIl").value(nullValue()))
                 .andExpect(jsonPath("$.ore").value(126.5))
+                .andExpect(jsonPath("$.figure.length()").value(1))
+                .andExpect(jsonPath("$.figure[0].figura").value(FigureDiProva.ASSISTENTE_SOCIALE.toString()))
+                .andExpect(jsonPath("$.figure[0].nome").value("Assistente sociale"))
+                .andExpect(jsonPath("$.figure[0].ore").value(126.5))
+                .andExpect(jsonPath("$.inquadramento.tipologia").doesNotExist())
                 .andExpect(jsonPath("$.inquadramento.costoOrario").value(18.4))
                 .andExpect(jsonPath("$.attivita.eta.da65").value(8))
                 .andExpect(jsonPath("$.anagrafica.cognome").value("Esposito"));
@@ -279,21 +291,23 @@ class SchedeTrimestraliIntegrazioneTest {
     }
 
     @Test
-    @DisplayName("L'OPT invia solo i conteggi: niente anagrafica, inquadramento né ore")
+    @DisplayName("L'OPT invia solo i conteggi: niente anagrafica, inquadramento né figure professionali")
     void optInviaIConteggi() throws Exception {
         come(optA, json(post(SCHEDE).param("anno", "2026").param("trimestre", "2"), schedaOperatore(24)))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.campi.inquadramento").isString())
-                .andExpect(jsonPath("$.campi.ore").isString());
+                .andExpect(jsonPath("$.campi.figure").value("Le OPT non indicano figure professionali e ore."));
 
         come(optA, get(SCHEDE + "/modulo").param("anno", "2026").param("trimestre", "2"))
                 .andExpect(jsonPath("$.tipo").value("OPT"))
+                .andExpect(jsonPath("$.figure").isEmpty())
                 .andExpect(jsonPath("$.anagrafica").value(nullValue()));
         UUID id = invia(optA, 2026, 2, ATTIVITA_OPT);
         come(optA, get(SCHEDE + "/" + id))
                 .andExpect(jsonPath("$.tipo").value("OPT"))
                 .andExpect(jsonPath("$.anagrafica").value(nullValue()))
                 .andExpect(jsonPath("$.ore").value(nullValue()))
+                .andExpect(jsonPath("$.figure").isEmpty())
                 .andExpect(jsonPath("$.attivita.destinatari.donne").value(5));
     }
 
@@ -372,12 +386,14 @@ class SchedeTrimestraliIntegrazioneTest {
                 .andExpect(jsonPath("$.opt.attese").value(2))
                 .andExpect(jsonPath("$.opt.voci.DONNE").value(5))
                 .andExpect(jsonPath("$.opt.voci.SENZA_DIMORA").value(1))
-                .andExpect(jsonPath("$.tipologie.length()").value(3))
-                .andExpect(jsonPath("$.tipologie[0].tipologia").value("ASSISTENTE_SOCIALE"))
-                .andExpect(jsonPath("$.tipologie[0].schede").value(1))
-                .andExpect(jsonPath("$.tipologie[0].ore").value(126.5))
-                .andExpect(jsonPath("$.tipologie[0].costo").value(2327.6))
-                .andExpect(jsonPath("$.tipologie[1].schede").value(0))
+                .andExpect(jsonPath("$.figure.length()").value(3))
+                .andExpect(jsonPath("$.figure[0].figura").value(FigureDiProva.ASSISTENTE_SOCIALE.toString()))
+                .andExpect(jsonPath("$.figure[0].nome").value("Assistente sociale"))
+                .andExpect(jsonPath("$.figure[0].schede").value(1))
+                .andExpect(jsonPath("$.figure[0].ore").value(126.5))
+                .andExpect(jsonPath("$.figure[0].costo").value(2327.6))
+                .andExpect(jsonPath("$.figure[1].nome").value("Psicologo"))
+                .andExpect(jsonPath("$.figure[1].schede").value(0))
                 .andExpect(jsonPath("$.operatori.destinatari").value(58))
                 .andExpect(jsonPath("$.opt.destinatari").value(9))
                 .andExpect(jsonPath("$.complessive.schede").value(1))
@@ -389,9 +405,10 @@ class SchedeTrimestraliIntegrazioneTest {
                 .andExpect(jsonPath("$.totale").value(2))
                 .andExpect(jsonPath("$.elementi[0].nome").value("Anna Russo"))
                 .andExpect(jsonPath("$.elementi[0].schedaId").value(nullValue()))
+                .andExpect(jsonPath("$.elementi[0].figure").isEmpty())
                 .andExpect(jsonPath("$.elementi[0].riferimento").value("ESTERNO_PAGATO_BANCO"))
                 .andExpect(jsonPath("$.elementi[1].id").value(marco.toString()))
-                .andExpect(jsonPath("$.elementi[1].tipologia").value("ASSISTENTE_SOCIALE"))
+                .andExpect(jsonPath("$.elementi[1].figure[0]").value("Assistente sociale"))
                 .andExpect(jsonPath("$.elementi[1].schedaId").isNotEmpty());
         come(banco, get(TRIMESTRE + "/invii").param("tipo", "opt").param("stato", "mancanti"))
                 .andExpect(jsonPath("$.totale").value(1))

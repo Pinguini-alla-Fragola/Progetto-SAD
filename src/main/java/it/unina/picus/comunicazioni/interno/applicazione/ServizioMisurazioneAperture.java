@@ -1,7 +1,6 @@
 package it.unina.picus.comunicazioni.interno.applicazione;
 
 import java.time.Clock;
-import java.time.Instant;
 import java.util.List;
 
 import org.slf4j.Logger;
@@ -15,15 +14,16 @@ import it.unina.picus.aggiornamenti.api.SegnalazioniApi;
 import it.unina.picus.comunicazioni.interno.dominio.ArchivioAperture;
 import it.unina.picus.comunicazioni.interno.dominio.ImpostazioneMisurazione;
 import it.unina.picus.comunicazioni.interno.dominio.RegoleAccessoComunicazione;
+import it.unina.picus.comunicazioni.interno.dominio.RegoleAperture;
 import it.unina.picus.comunicazioni.interno.dominio.RiepilogoAperture;
 import it.unina.picus.utenze.api.ConsensiMisurazioneApi;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.RuoloUtente;
 
 /**
- * Interruttore e riepilogo della misurazione delle aperture per il Banco (#262). Lo spegnimento elimina, nella stessa
- * transazione, tutti gli invii misurati con i loro codici: le immagini delle email già spedite non contano più, anche
- * dopo una riaccensione.
+ * Interruttore e riepilogo della misurazione delle aperture per il Banco (#262). Lo spegnimento chiude, nella stessa
+ * transazione, tutte le campagne: le immagini delle email già spedite non contano più, anche dopo una riaccensione. Il
+ * riepilogo legge i totali a ogni richiesta, senza attendere la fine del mese.
  */
 @Service
 class ServizioMisurazioneAperture implements MisurazioneAperture {
@@ -57,9 +57,9 @@ class ServizioMisurazioneAperture implements MisurazioneAperture {
             throw new ImpostazioneModificataException();
         }
         if (!attiva) {
-            int eliminati = archivio.eliminaTuttiGliInvii();
-            LOG.info("Misurazione delle aperture spenta dall'account {}: {} invii non più misurati",
-                    attore.accountId(), eliminati);
+            int chiuse = archivio.chiudiTutteLeCampagne();
+            LOG.info("Misurazione delle aperture spenta dall'account {}: {} campagne non più misurate",
+                    attore.accountId(), chiuse);
         } else {
             LOG.info("Misurazione delle aperture accesa dall'account {}", attore.accountId());
         }
@@ -70,9 +70,8 @@ class ServizioMisurazioneAperture implements MisurazioneAperture {
     @Override
     public RiepilogoMisurazione riepilogo(IdentitaAutenticata attore) {
         RegoleAccessoComunicazione.verificaBanco(attore);
-        Instant ora = clock.instant();
-        List<RiepilogoAperture> gruppi = archivio.conteggi().stream()
-                .map(conteggi -> RiepilogoAperture.di(conteggi, ora))
+        List<RiepilogoAperture> gruppi = archivio.conteggi(RegoleAperture.SOGLIA_EMAIL).stream()
+                .map(RiepilogoAperture::di)
                 .toList();
         return new RiepilogoMisurazione(archivio.impostazione().attiva(), gruppi);
     }

@@ -104,6 +104,12 @@ management:
     rabbit:
       enabled: false
 
+logging:
+  level:
+    # Un PDF allegato che non incorpora i caratteri si disegna, nell'anteprima, con quelli di riserva di PDFBox:
+    # è normale, e PDFBox lo segnalerebbe come avviso a ogni pagina.
+    org.apache.pdfbox.pdmodel.font: error
+
 picus:
   utenze:
     sessione:

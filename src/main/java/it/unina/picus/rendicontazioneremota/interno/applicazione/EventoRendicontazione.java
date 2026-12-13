@@ -23,6 +23,9 @@ public sealed interface EventoRendicontazione {
      */
     record RegoleCambiate(RuoloUtente compilatori) implements EventoRendicontazione {}
 
+    /** Elenco delle figure professionali cambiato dal Banco: lo rileggono il Banco e gli operatori. */
+    record FigureCambiate() implements EventoRendicontazione {}
+
     /**
      * Trimestre diventato completo o di nuovo incompleto.
      *

@@ -34,6 +34,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import it.unina.picus.shared.AccessoDiProva;
 import it.unina.picus.shared.DatiSintetici;
+import it.unina.picus.shared.DocumentoHtml;
 import it.unina.picus.shared.IntegrazionePostgresql;
 import it.unina.picus.shared.SessioneDiProva;
 import it.unina.picus.utenze.api.RuoloUtente;
@@ -41,14 +42,15 @@ import it.unina.picus.utenze.interno.applicazione.AttivazioneUtenzaService;
 import it.unina.picus.utenze.interno.dominio.TestoLegale;
 
 /*
-Termini e consenso alla misurazione delle aperture (#262, #322): OPT e operatori li vedono all'attivazione con due
-caselle deselezionate, i Termini obbligatori e la misurazione facoltativa; le scelte si registrano separate, con la
-versione del testo mostrato e l'istante, e un consenso su un testo cambiato nel frattempo si rifiuta con 409. Il Banco
-attiva come prima. Dal profilo OPT e operatori cambiano la scelta sulla misurazione; i testi di prova sono pubblici.
+Termini e misurazione delle aperture (#262, #322): OPT e operatori li vedono all'attivazione con due caselle, i Termini
+obbligatori e la misurazione già selezionata, da togliere per escludersi; le scelte si registrano separate, con la
+versione del testo mostrato e l'istante, e un'accettazione su un testo cambiato nel frattempo si rifiuta con 409. Il
+Banco attiva come prima. Senza scelte la misurazione vale; dal profilo OPT e operatori se ne escludono o ci tornano. I
+testi di prova sono pubblici.
 */
 @IntegrazionePostgresql
 @Tag("issue-322")
-@DisplayName("Termini e consenso alla misurazione delle aperture")
+@DisplayName("Termini e misurazione delle aperture")
 class ConsensiAccountTest {
 
     private static final String PASSWORD = "Password-consensi-262";
@@ -140,7 +142,7 @@ class ConsensiAccountTest {
         verifica(link).andExpect(jsonPath("$.valido").value(true));
 
         attiva(link, true, false, TERMINI, SUPERATA).andExpect(status().isOk());
-        assertThat(scelte(opt)).as("il rifiuto vale su ogni versione").containsExactly(
+        assertThat(scelte(opt)).as("l'esclusione vale su ogni versione").containsExactly(
                 List.of("TERMINI", true, TERMINI), List.of("MISURAZIONE_APERTURE", false, INFORMATIVA));
     }
 
@@ -159,13 +161,17 @@ class ConsensiAccountTest {
     }
 
     @Test
-    @DisplayName("Dal profilo l'operatore acconsente sull'informativa letta e revoca; ogni scelta resta nello storico")
+    @DisplayName("Dal profilo l'operatore si esclude su ogni versione e torna sull'informativa letta, con lo storico")
     void sceltaDalProfilo() throws Exception {
         UUID operatore = dati.operatore("Operatore", "INTERNO_BANCO", "napoli", false);
         SessioneDiProva sessione = sessione(operatore);
 
-        sessione.get(CONSENSI).andExpect(jsonPath("$.misurazione.attiva").value(false))
+        sessione.get(CONSENSI).andExpect(jsonPath("$.misurazione.attiva").value(true))
+                .andExpect(jsonPath("$.misurazione.versione").doesNotExist())
                 .andExpect(jsonPath("$.termini.accettati").value(false));
+        sessione.put(MISURAZIONE, "{\"consenso\":false,\"versione\":\"" + SUPERATA + "\"}").andExpect(status().isOk())
+                .andExpect(jsonPath("$.misurazione.attiva").value(false))
+                .andExpect(jsonPath("$.misurazione.consenso").value(false));
         sessione.put(MISURAZIONE, "{\"consenso\":true,\"versione\":\"" + SUPERATA + "\"}")
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.codice").value("TESTI_CAMBIATI"));
@@ -174,15 +180,12 @@ class ConsensiAccountTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.misurazione.attiva").value(true))
                 .andExpect(jsonPath("$.misurazione.versione").value(INFORMATIVA));
-        sessione.put(MISURAZIONE, "{\"consenso\":false,\"versione\":\"" + SUPERATA + "\"}").andExpect(status().isOk())
-                .andExpect(jsonPath("$.misurazione.attiva").value(false))
-                .andExpect(jsonPath("$.misurazione.consenso").value(false));
         sessione.put(MISURAZIONE, "{\"consenso\":\"si\"}").andExpect(status().isBadRequest());
         sessione.put(MISURAZIONE, "{}").andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.campi.consenso").isNotEmpty());
         sessione.put(MISURAZIONE, "{\"consenso\":true,\"altro\":1}").andExpect(status().isBadRequest());
 
-        assertThat(scelte(operatore)).extracting(scelta -> scelta.get(1)).containsExactly(true, false);
+        assertThat(scelte(operatore)).extracting(scelta -> scelta.get(1)).containsExactly(false, true);
     }
 
     @Test
@@ -231,7 +234,7 @@ class ConsensiAccountTest {
         assertThat(pagina.tutti("p")).extracting(DocumentoHtml::testo).anySatisfy(testo -> assertThat(testo)
                 .contains("pixel nell’email non vale come conferma di lettura",
                         "Di norma, PICUS registra la conferma quando apri per la prima volta",
-                        "conferma esplicita", "«Confermo la lettura»", "anche se hai rifiutato la misurazione"));
+                        "conferma esplicita", "«Confermo la lettura»", "anche se hai scelto di escluderti"));
     }
 
     private UUID inAttesa(RuoloUtente ruolo) {

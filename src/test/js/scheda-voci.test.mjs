@@ -90,10 +90,14 @@ test('ogni campo segnalato dal server trova il suo controllo; il resto va accant
     assert.equal(campoDelModulo('attivita.nuclei.incontrati'), 'nuclei-incontrati');
     assert.equal(campoDelModulo('attivita.diCui.paesiTerzi'), 'diCui-paesiTerzi');
     assert.equal(campoDelModulo('inquadramento.costoOrario'), 'costoOrario');
-    assert.equal(campoDelModulo('ore'), 'ore');
+    assert.equal(campoDelModulo('figure'), 'figure', 'un errore sull’elenco delle figure va sul suo gruppo');
+    assert.equal(campoDelModulo('figure[0].figura'), 'figura-0');
+    assert.equal(campoDelModulo('figure[12].ore'), 'ore-12');
+    assert.equal(campoDelModulo('figure[1]'), 'figura-1', 'una voce scritta male va sulla scelta della sua figura');
     assert.equal(campoDelModulo('anno'), 'invio');
     assert.equal(campoDelModulo('trimestre'), 'invio');
-    for (const altro of ['attivita', 'attivita.nuclei', 'inquadramento', 'scheda', 'versione', 'a.b.c.d']) {
+    for (const altro of ['attivita', 'attivita.nuclei', 'inquadramento', 'scheda', 'versione', 'a.b.c.d', 'ore',
+        'figure[x].ore', 'figure[0].nome']) {
         assert.equal(campoDelModulo(altro), 'invio', altro);
     }
 });
@@ -113,25 +117,29 @@ const ATTIVITA = {
     diCui: { disabilita: 4, paesiTerzi: 6, stranieriMinoranze: 9, senzaDimora: 2 }
 };
 
-test('la scheda di un operatore si legge con dati personali, inquadramento e attività', () => {
+test('la scheda di un operatore si legge con dati personali, inquadramento, figure con le ore e attività', () => {
     const gruppi = descriviScheda({
         anagrafica: { nome: 'Marco', cognome: 'Esposito', codiceFiscale: 'SPSMRC85M01F839K' },
-        inquadramento: { luogoNascita: 'Napoli', dataNascita: '1985-08-01', tipologia: 'ASSISTENTE_SOCIALE',
-            contratto: 'PART_TIME_INDETERMINATO', livello: 'D1', costoOrario: 18.4 },
+        inquadramento: { luogoNascita: 'Napoli', dataNascita: '1985-08-01', contratto: 'PART_TIME_INDETERMINATO',
+            livello: 'D1', costoOrario: 18.4 },
+        figure: [{ figura: 'f-1', nome: 'Psicologo', ore: 90 }, { figura: 'f-2', nome: 'Educatore professionale', ore: 36.5 }],
         ore: 126.5,
         attivita: ATTIVITA
     });
-    assert.deepEqual(gruppi.map(({ titolo }) => titolo),
-        ['Dati personali', 'Inquadramento', 'Nuclei familiari', 'Destinatari finali', 'Età', 'Di cui']);
+    assert.deepEqual(gruppi.map(({ titolo }) => titolo), ['Dati personali', 'Inquadramento', 'Figure professionali e ore',
+        'Nuclei familiari', 'Destinatari finali', 'Età', 'Di cui']);
     assert.deepEqual(gruppi[0].voci, [['Codice fiscale', 'SPSMRC85M01F839K'], ['Nato a', 'Napoli'], ['Il', '1 agosto 1985']]);
-    assert.deepEqual(gruppi[1].voci, [['Tipologia', 'Assistente sociale'], ['Contratto', 'Dipendente part-time, indeterminato'],
-        ['Livello', 'D1'], ['Costo orario lordo', '18,40 €'], ['Ore nel trimestre', '126,5']]);
-    assert.deepEqual(gruppi[3].voci, [['Donne', '31'], ['Uomini', '27'], ['Totale', '58']]);
+    assert.deepEqual(gruppi[1].voci, [['Contratto', 'Dipendente part-time, indeterminato'], ['Livello', 'D1'],
+        ['Costo orario lordo', '18,40 €']]);
+    assert.deepEqual(gruppi[2].voci, [['Psicologo', '90'], ['Educatore professionale', '36,5'],
+        ['Ore nel trimestre', '126,5']], 'le figure nell’ordine della scheda, poi la loro somma');
+    assert.deepEqual(gruppi[4].voci, [['Donne', '31'], ['Uomini', '27'], ['Totale', '58']]);
 });
 
 test('la scheda di un’OPT ha solo l’attività, e un livello assente si legge come trattino', () => {
     const gruppi = descriviScheda({ anagrafica: null, inquadramento: null, ore: null, attivita: ATTIVITA });
     assert.deepEqual(gruppi.map(({ titolo }) => titolo), ['Nuclei familiari', 'Destinatari finali', 'Età', 'Di cui']);
     const operatore = descriviScheda({ anagrafica: { codiceFiscale: 'X' }, inquadramento: { livello: null }, attivita: ATTIVITA });
-    assert.deepEqual(operatore[1].voci[2], ['Livello', '—']);
+    assert.deepEqual(operatore[1].voci[1], ['Livello', '—']);
+    assert.deepEqual(operatore[2].voci, [['Ore nel trimestre', '—']], 'senza figure resta solo la somma');
 });

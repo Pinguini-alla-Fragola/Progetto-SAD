@@ -37,6 +37,7 @@ import org.thymeleaf.templatemode.TemplateMode;
 import org.thymeleaf.templateresolver.ClassLoaderTemplateResolver;
 import org.thymeleaf.web.servlet.JakartaServletWebApplication;
 
+import it.unina.picus.shared.DocumentoHtml;
 import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.web.ContenutoAiuto.VoceAiuto;
 import it.unina.picus.utenze.web.TestataAccount.SezioneAccount;
@@ -105,7 +106,10 @@ class PagineAiutoTest {
         DocumentoHtml pagina = contenuto(nome, new ExtendedModelMap());
         assertThat(pagina.tutti("h1")).extracting(DocumentoHtml::testo).containsExactly(titolo);
         assertThat(pagina.tutti("time")).extracting(t -> t.getAttributeValue("datetime")).contains("2026-12-13");
-        assertThat(DocumentoHtml.testo(pagina.tutti("main").getFirst())).contains("Versione di prova");
+        assertThat(DocumentoHtml.testo(pagina.tutti("main").getFirst()))
+            .contains("Versione di prova", "attiva per impostazione predefinita",
+                "codice comune a tutti i destinatari dello stesso invio", "anche ripetuto",
+                "L’esclusione vale per le email successive", "Le email già ricevute");
         assertThat(pagina.tutti("a")).extracting(a -> a.getAttributeValue("href"))
             .contains(altra, "/legale/informativa");
         verificaAccessibilita(pagina);

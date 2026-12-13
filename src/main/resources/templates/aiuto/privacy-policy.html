@@ -41,12 +41,12 @@
                 nome, dati tecnici e date d’uso. Non riceve l’impronta digitale, il volto o il PIN usati per
                 sbloccarla.</li>
             <li><strong>Organizzazioni e referenti.</strong> Il Banco e l’OPT forniscono denominazione, codice
-                struttura, comune, email, sede e coordinate, eventuale foto e misure offerte. L’OPT può indicare
+                struttura, comune, email, sede e coordinate, eventuale foto e misure offerte con i relativi orari. L’OPT può indicare
                 nome, cognome e telefono di un referente. Il Banco può indicare un referente per l’appuntamento.</li>
             <li><strong>Operatori.</strong> Il Banco e l’operatore forniscono nome, cognome, codice fiscale,
                 email, eventuale telefono, tipologia, comuni di lavoro e misure. Le schede trimestrali includono
-                luogo e data di nascita, qualifica, contratto, area e livello se previsti, ore, costo orario
-                lordo e conteggi delle attività.</li>
+                luogo e data di nascita, figure professionali svolte e ore per ciascuna figura, contratto,
+                area e livello se previsti, costo orario lordo e conteggi delle attività.</li>
             <li><strong>Attività.</strong> Chi partecipa inserisce richieste, disponibilità, proposte, accordi,
                 motivi di annullamento, comunicazioni, allegati e rendiconti. PICUS registra anche date,
                 destinatari, notifiche, riscontri e lo storico delle scelte sui termini e sulle email.</li>
@@ -86,8 +86,9 @@
             <li><strong>Proteggere accessi e dati.</strong> Per prevenire abusi, ricostruire operazioni e gestire
                 incidenti si valuta l’interesse legittimo del Banco alla sicurezza (art. 6.1.f), limitando
                 informazioni, accessi e tempi di conservazione.</li>
-            <li><strong>Stimare le aperture delle email.</strong> La base prevista è il tuo consenso facoltativo
-                (artt. 6.1.a e 7 GDPR e art. 122 del Codice privacy). Puoi rifiutarlo senza perdere gli avvisi.</li>
+            <li><strong>Stimare le aperture delle email.</strong> PICUS raccoglie statistiche complessive senza
+                chiedere il consenso. Come indicato dal Garante, questa modalità presuppone che sia impedita
+                la misurazione del comportamento del singolo destinatario. Puoi escluderti senza perdere gli avvisi.</li>
         </ul>
         <p>Senza i dati di accesso non puoi usare l’area riservata. Per OPT e operatori l’attivazione richiede
             l’accettazione dei Termini. Se mancano dati necessari a una pratica o alla scheda, per esempio
@@ -140,14 +141,16 @@
             degli avvisi HTML di comunicazioni, promemoria e solleciti. Non vale come conferma di lettura.
             Alcuni programmi scaricano le immagini in anticipo o le bloccano. Attivazione, recupero, messaggi
             di sicurezza e versioni solo testo sono esclusi.</p>
-        <p>Nella versione di prova la misurazione richiede sia l’abilitazione del Banco sia il consenso di OPT
-            o operatore. Il codice dell’immagine è collegabile temporaneamente all’account. Conta il primo
-            caricamento valido per invio. Il Banco vede solo totali per mese e tipo di messaggio con almeno
-            10 account destinatari distinti. La misurazione non conserva IP o dati del programma di posta.</p>
-        <p>Puoi scegliere all’attivazione e cambiare idea in <strong>Profilo → Email e privacy → Misurazione
-            delle aperture</strong>. La revoca ferma anche il conteggio futuro delle vecchie email.
-            Restano invariati i totali già calcolati e resta lecito il trattamento svolto sulla base del consenso
-            prima della revoca. Leggi
+        <p>La misurazione delle aperture è attiva per impostazione predefinita. Il Banco può disattivarla.
+            Il pixel ha un codice comune a tutti i destinatari dello stesso invio. Viene inserito solo se
+            ci sono almeno 10 destinatari misurabili. Il conteggio inizia quando almeno 10 email con il pixel
+            sono state inviate con successo. Ogni caricamento valido, anche ripetuto, aumenta il totale.
+            Le aperture possono quindi superare gli invii.</p>
+        <p>Il Banco vede i totali per mese di invio e tipo di messaggio. La misurazione non associa le aperture
+            agli account e non conserva IP o dati del programma di posta.</p>
+        <p>OPT e operatori possono escludersi all’attivazione o in <strong>Profilo → Email e privacy → Misurazione
+            delle aperture</strong> e riattivare la funzione in seguito. L’esclusione vale per le email successive.
+            Le email già ricevute conservano l’immagine comune e possono ancora contribuire ai totali. Leggi
             l’<a href="/legale/informativa">informativa sulla misurazione delle aperture</a>.</p>
         <p th:replace="~{legale/comune :: sceltaEmail}"></p>
     </section>
@@ -165,10 +168,9 @@
                 prevede 5 anni dalla revoca per lo storico. Nella versione attuale quel termine limita il
                 ripristino del profilo e la visibilità di alcune pratiche. Le schede già inviate restano nei
                 riepiloghi e la cancellazione automatica completa non è ancora garantita.</li>
-            <li><strong>Aperture email.</strong> Il collegamento tra codice, account e primo caricamento
-                scade dopo 168 ore dall’invio riuscito e viene rimosso alla pulizia periodica. Le impronte
-                usate per contare i destinatari distinti restano fino al raggiungimento della soglia o alla
-                chiusura del mese. I totali si conservano per 12 mesi dalla fine del mese d’invio.</li>
+            <li><strong>Aperture email.</strong> Il codice comune scade 168 ore dopo l’ultima email
+                inviata con successo per quella campagna. I totali si conservano per 12 mesi dalla fine
+                del mese d’invio. La preferenza dell’account è registrata separatamente.</li>
             <li><strong>Altre copie.</strong> La procedura standard di backup, se eseguita, rimuove le copie
                 locali più vecchie di 14 giorni. Il titolare deve ancora fissare e verificare i tempi per
                 comunicazioni, allegati, prove delle scelte, registri tecnici e copie esterne in base alle

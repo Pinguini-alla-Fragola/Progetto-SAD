@@ -1,6 +1,6 @@
 # Cookie, memoria del dispositivo e pixel
 
-**Analisi del 13 dicembre 2026** sulla base `67641efaa` di PICUS.
+**Analisi del 13 dicembre 2026** sulla base `252aad410` di PICUS.
 [Testo mostrato nell’app](../../src/main/resources/templates/aiuto/cookie-policy.html)
 · [Trattamento dei dati personali](privacy-policy.md).
 
@@ -85,49 +85,45 @@ indicato dal Garante era il [29 ottobre 2026](https://www.garanteprivacy.it/web/
 La richiesta di un’immagine può rivelare il comportamento di un destinatario
 anche senza cookie. Il caricamento dipende da filtri, proxy e anteprime.
 
-**Modello presente nella base esaminata** ([#573](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/pull/573)).
-La funzione parte spenta. Servono l’attivazione del Banco e la scelta positiva
-di OPT o operatore sulla versione corrente. La scelta è distinta dai Termini.
-Sono interessati gli avvisi HTML di comunicazioni, promemoria e solleciti.
-Sono esclusi inviti, recupero, sicurezza e testo semplice.
+**Misurazione complessiva per invio** ([#587](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/pull/587),
+[#262](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/262)).
+La funzione è attiva per impostazione predefinita. Il Banco può spegnerla.
+Il primo invio e ciascun sollecito costituiscono campagne distinte. Il pixel
+può comparire solo negli avvisi HTML di comunicazioni, promemoria e solleciti.
+Sono esclusi attivazione, recupero, sicurezza e messaggi di solo testo.
 
-- Un codice casuale individua l’invio. Il server conserva l’impronta, il nesso
-  con l’account e il primo caricamento valido entro 168 ore dall’invio riuscito.
-  La pulizia è periodica, normalmente ogni minuto. Il registro delle preferenze
-  conserva separatamente versione, data, ora, tipo e scelta.
-- I raggruppamenti sono per mese di invio e genere. Le chiavi pseudonime
-  contano gli account fino alla soglia di 10 o a fine mese. I risultati
-  definitivi sono disponibili dopo la chiusura del mese più 168 ore e solo
-  sopra o alla soglia. I totali durano 12 mesi dalla fine del mese.
+- **Preferenza.** All’attivazione la casella è già selezionata. OPT e operatori
+  possono escludersi allora o dal profilo e tornare a partecipare in seguito.
+  L’esclusione vale per le email successive, anche se cambia la versione
+  dell’informativa. Le email già ricevute mantengono il codice comune
+  e i loro caricamenti possono ancora contare. Uscire o cancellare i cookie
+  non modifica la scelta. Lo [storico delle preferenze](../../src/main/java/it/unina/picus/utenze/interno/persistenza/ArchivioConsensiJdbc.java)
+  è separato dalle statistiche.
+- **Soglie.** Con almeno 10 destinatari misurabili alla preparazione,
+  [il servizio](../../src/main/java/it/unina/picus/comunicazioni/interno/applicazione/ServizioApertureEmail.java)
+  usa un codice casuale comune alla campagna. Il conteggio parte dal decimo
+  invio misurato riuscito. Ogni caricamento valido, anche ripetuto, aumenta
+  il totale. Il Banco vede le stime per mese e tipo di messaggio. Le aperture
+  possono superare le email inviate e non indicano quanti lettori ci sono.
+- **Tempi.** Il mese si determina dal primo invio riuscito, nell’ora di Roma.
+  Il codice scade 168 ore dopo l’ultimo invio riuscito della campagna.
+  Lo spegnimento da parte del Banco invalida i codici. I totali restano
+  per 12 mesi dalla fine del mese d’invio.
   [Regole](../../src/main/java/it/unina/picus/comunicazioni/interno/dominio/RegoleAperture.java)
   e [persistenza](../../src/main/java/it/unina/picus/comunicazioni/interno/persistenza/ArchivioApertureJdbc.java).
-- La revoca nel profilo invalida anche i vecchi codici senza sottrarre totali
-  già formati. L’uscita o la cancellazione dei cookie non cambiano la scelta.
-  Verificare che il rifiuto non penalizzi nessuno, soprattutto in un rapporto
-  di lavoro o con caselle condivise, e che revocare sia facile quanto aderire.
-  [EDPB 05/2020, §§ 21–23 e 113–117](https://www.edpb.europa.eu/system/files/documents/files/file1/edpb_guidelines_202005_consent_en.pdf).
 
-La soglia nella dashboard non impedisce l’associazione individuale a monte.
-Per la versione esaminata mantenere il consenso preventivo. Il semplice
-fatto che il messaggio sia un avviso di servizio non dimostra che serva
-tracciarlo. La conferma nominativa nell’app ha regole proprie, di norma alla
-prima apertura, oppure tramite pulsante se configurato dal Banco (migrazione
-V85). Il [testo specifico](../../src/main/resources/templates/legale/informativa.html)
-distingue le due modalità dalla stima delle aperture email. Questo chiarimento
-lascia invariati il trattamento per la misurazione e la versione del consenso.
-Un cambio di versione rende necessaria una nuova scelta.
+La conferma nominativa in PICUS segue regole indipendenti dalla preferenza
+email. Di norma vale la prima apertura nell’app. Il Banco può richiedere
+la conferma esplicita tramite pulsante. Il [testo specifico](../../src/main/resources/templates/legale/informativa.html)
+descrive entrambe le modalità.
 
-**Modello proposto nella [PR #587](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/pull/587)**
-per [#262](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/262).
-Se entra nel ramo di rilascio occorre aggiornare insieme le due pagine,
-l’informativa specifica e i test. L’immagine condivisa per campagna e il
-conteggio ripetuto cambiano il significato della metrica e l’effetto
-dell’esclusione. Verificare con dati sintetici dimensione effettiva dei
-gruppi, correlabilità tramite orari, IP, URL, log del proxy e della posta,
-tentativi ripetuti e differenze fra totali successivi. Una soglia fissa da
-sola non prova l’anonimato. Documentare la deroga soltanto se è davvero
-impedita la misura del comportamento individuale. Una preselezione non può
-essere presentata come consenso.
+**Verifica prima dell’esercizio.** PICUS non chiede consenso per la sola
+statistica complessiva. La casella preselezionata consente di escludersi.
+Come indicato dal Garante, occorre impedire la misurazione del comportamento
+del singolo destinatario. La soglia numerica da sola non basta. Verificare
+con dati sintetici la correlabilità tramite orari, IP, URL, log del proxy
+e della posta, tentativi ripetuti e differenze fra totali successivi.
+Documentare l’esito e sottoporlo al titolare prima del rilascio.
 
 ## Verifica su ogni ambiente
 
@@ -138,7 +134,7 @@ essere presentata come consenso.
    separatamente aggiornamenti GitHub, preferenze dell’app installata, WebView,
    permessi, inizializzazione del software Firebase, token e anteprime di sistema.
    Il permesso di mostrare notifiche non equivale a consenso generale al trattamento.
-3. Per la posta provare rifiuto, consenso, revoca, nuova adesione, spegnimento,
+3. Per la posta provare impostazione iniziale, esclusione, riattivazione, spegnimento,
    testo semplice, soglia e scadenza. Ispezionare anche eventuali tracce nel
    proxy, nel sistema di invio e nei backup. Il fatto che la tabella delle
    metriche non registri IP e programma di posta non esclude altri log.

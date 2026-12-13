@@ -37,7 +37,7 @@ Le richieste di modifica alla misurazione delle email sono trattate nella
 | --- | --- |
 | Identificare il gestore della demo anche per IP e log. Confermare denominazione, ruoli, recapiti e RPD per il servizio in Campania. | Gestore della demo e Banco |
 | Fissare una base per ogni finalità e rapporto, verificare gli obblighi sul lavoro, le condizioni per dati particolari e la necessità della valutazione d’impatto. | Titolare con referente legale ed eventuale RPD |
-| Risolvere l’accesso persistente automatico, verificare preferenze locali, pixel e rifiuto, controllare i log effettivi. | PO, sviluppo e gestore |
+| Risolvere l’accesso persistente automatico, verificare preferenze locali, pixel ed esclusione dalle email successive, controllare i log effettivi. | PO, sviluppo e gestore |
 | Censire fornitori, Paesi e garanzie. Approvare e collaudare tempi, cancellazioni e ripristini su entrambe le basi dati. | Banco e gestore |
 | Informare anche chi non ha account. Approvare, datare e archiviare ogni testo, con prova della decisione e relativa configurazione. | Banco e PO |
 

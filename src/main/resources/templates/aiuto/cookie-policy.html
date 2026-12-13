@@ -88,10 +88,13 @@
 
     <section class="manuale-sezione" id="email" aria-labelledby="titolo-email">
         <h2 id="titolo-email">Immagini nelle email</h2>
-        <p>Se il Banco abilita la funzione e dai il consenso, alcuni avvisi HTML includono una piccola immagine
-            invisibile, detta pixel. Il suo caricamento permette di stimare l’apertura. Non conferma che tu abbia
-            letto la comunicazione. OPT e operatori possono cambiare scelta in <strong>Profilo → Email e privacy</strong>.
-            Eliminare i cookie non revoca questa scelta. Consulta
+        <p>La misurazione delle aperture è attiva per impostazione predefinita. Il Banco può disattivarla.
+            Gli avvisi HTML di comunicazioni, promemoria e solleciti possono contenere un’immagine invisibile
+            (pixel) con un codice comune a tutti i destinatari dello stesso invio. Ogni caricamento valido,
+            anche ripetuto, contribuisce alla stima complessiva. Non conferma la lettura in PICUS.</p>
+        <p>OPT e operatori possono escludersi all’attivazione o in <strong>Profilo → Email e privacy</strong>.
+            L’esclusione vale per le email successive. Le email già ricevute conservano l’immagine comune.
+            Eliminare i cookie non cambia questa preferenza. Consulta
             l’<a href="/legale/informativa">informativa sulla misurazione delle aperture</a>.</p>
         <p th:replace="~{legale/comune :: sceltaEmail}"></p>
     </section>

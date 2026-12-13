@@ -30,6 +30,7 @@ import org.springframework.test.web.servlet.ResultActions;
 
 import it.unina.picus.shared.AccessoDiProva;
 import it.unina.picus.shared.DatiSintetici;
+import it.unina.picus.shared.DocumentoHtml;
 import it.unina.picus.shared.IntegrazionePostgresql;
 import it.unina.picus.shared.SessioneDiProva;
 import it.unina.picus.utenze.api.RuoloUtente;
