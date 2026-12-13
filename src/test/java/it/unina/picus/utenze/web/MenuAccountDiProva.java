@@ -9,6 +9,7 @@ import java.util.UUID;
 import org.attoparser.dom.Element;
 
 import it.unina.picus.shared.DatiSintetici;
+import it.unina.picus.shared.DocumentoHtml;
 import it.unina.picus.shared.SessioneDiProva;
 import it.unina.picus.utenze.api.RuoloUtente;
 

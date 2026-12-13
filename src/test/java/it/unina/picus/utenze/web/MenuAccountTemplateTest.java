@@ -1,6 +1,6 @@
 package it.unina.picus.utenze.web;
 
-import static it.unina.picus.utenze.web.DocumentoHtml.interni;
+import static it.unina.picus.shared.DocumentoHtml.interni;
 import static it.unina.picus.utenze.web.MenuAccountDiProva.nomeRuolo;
 import static it.unina.picus.utenze.web.MenuAccountDiProva.pannello;
 import static it.unina.picus.utenze.web.MenuAccountDiProva.vociDelMenu;
@@ -23,6 +23,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import it.unina.picus.shared.DocumentoHtml;
 import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.interno.applicazione.PreferenzeAccount.Intestazione;
 import it.unina.picus.utenze.interno.dominio.AspettoInterfaccia;
