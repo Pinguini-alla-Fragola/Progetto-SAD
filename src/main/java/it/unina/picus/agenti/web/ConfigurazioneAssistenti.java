@@ -93,7 +93,8 @@ class ConfigurazioneAssistenti {
         return new AutorizzazioniAssistenti(collegamenti, client, accessi, registro, clock);
     }
 
-    @Bean(destroyMethod = "chiudi")
+    /** Spring MVC associa il percorso al gestore HTTP del protocollo dopo la catena di sicurezza MCP. */
+    @Bean(name = IndirizziAssistenti.PERCORSO_MCP, destroyMethod = "chiudi")
     ServerMcp serverMcp(StrumentiAssistenti strumenti, JsonMapper json, IndirizziAssistenti indirizzi) {
         String versione = ConfigurazioneAssistenti.class.getPackage().getImplementationVersion();
         return new ServerMcp(strumenti, json, indirizzi, versione == null ? "sviluppo" : versione);

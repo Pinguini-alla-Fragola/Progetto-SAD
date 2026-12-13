@@ -120,8 +120,8 @@ public class ServizioCollegamenti {
     }
 
     /**
-     * Collegamento attivo per un token di rinnovo. Un token già sostituito che torna può essere stato rubato: il
-     * collegamento si chiude, come chiede OAuth 2.1 per i client pubblici.
+     * Accetta solo il token di rinnovo corrente. Il riuso del token immediatamente precedente revoca
+     * il collegamento. I token più vecchi sono rifiutati e, senza impronta conservata, non causano revoca.
      *
      * @param tokenRinnovo token presentato
      * @return collegamento attivo; vuoto se il token non vale
