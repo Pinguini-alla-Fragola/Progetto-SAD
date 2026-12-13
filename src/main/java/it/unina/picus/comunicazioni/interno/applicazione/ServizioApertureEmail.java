@@ -81,10 +81,9 @@ class ServizioApertureEmail implements ApertureEmail {
             return Optional.empty();
         }
         UUID campagna = avviso.campagnaId();
-        if (!archivio.campagnaRegistrata(campagna)) {
-            if (archivio.campagnaGiaValutata(avviso.invioId())) {
-                return Optional.empty();
-            }
+        // Il segno sulla coda impedisce solo di registrare di nuovo: il codice si rilegge sempre per ultimo, così una
+        // campagna eliminata dalla pulizia resta senza immagine e una appena registrata da un'altra consegna dà il suo.
+        if (!archivio.campagnaRegistrata(campagna) && !archivio.campagnaGiaValutata(avviso.invioId())) {
             boolean sopraSoglia = consensi.quantiMisurabili(archivio.destinatariDellaCampagna(campagna))
                     >= RegoleAperture.SOGLIA_EMAIL;
             archivio.registraCampagna(campagna, avviso.genere(),

@@ -67,7 +67,8 @@ public interface ArchivioAperture {
 
     /**
      * Dice se la campagna dell'avviso è già stata valutata, anche se nel frattempo la pulizia l'ha eliminata perché
-     * senza invii riusciti.
+     * senza invii riusciti. Serve solo a non registrarla di nuovo: il codice va riletto comunque, perché la campagna
+     * può essere appena stata registrata da un'altra consegna.
      *
      * @param invioId invio dell'avviso
      * @return vero se la voce di coda dell'avviso porta già la decisione della sua campagna; falso anche per un avviso
