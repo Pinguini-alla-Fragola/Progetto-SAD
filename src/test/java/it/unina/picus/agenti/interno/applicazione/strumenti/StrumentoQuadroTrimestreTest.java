@@ -13,8 +13,7 @@ import java.util.Set;
 import java.util.UUID;
 
 import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.api.Test;
 
 import it.unina.picus.agenti.interno.applicazione.ArgomentiStrumento;
 import it.unina.picus.agenti.interno.applicazione.ChiamataAssistente;
@@ -37,20 +36,26 @@ class StrumentoQuadroTrimestreTest {
     private final LettureMonitoraggioApi monitoraggio = mock(LettureMonitoraggioApi.class);
     private final StrumentoQuadroTrimestre strumento = new StrumentoQuadroTrimestre(monitoraggio, OROLOGIO);
 
-    @ParameterizedTest(name = "{0} schede degli operatori: ore e costo mostrati = {1}")
-    @CsvSource({"0, false", "2, false", "3, true", "12, true"})
-    @DisplayName("Ore e costo complessivi solo con almeno tre schede degli operatori")
-    void soglia(long schede, boolean mostrati) {
-        Avanzamento vuoto = new Avanzamento(schede, 12, Map.of(), 0);
-        when(monitoraggio.quadro(BANCO, 2026, 4)).thenReturn(new QuadroTrimestre(new Periodo(2026, 4), vuoto,
-                vuoto, new OreECosto(schede, new BigDecimal("380.5"), new BigDecimal("7001.20"))));
+    @Test
+    @DisplayName("Invio della quarta scheda e successiva rettifica non rivelano ore e costo per differenza")
+    void lettureSuccessive() {
+        when(monitoraggio.quadro(BANCO, 2026, 4)).thenReturn(totali(3, "380.5", "7001.20"),
+                totali(4, "460.5", "8601.20"), totali(4, "462.5", "8641.20"));
+        var chiamata = new ChiamataAssistente(BANCO, "c1", "https://assistente.example/client.json",
+                Set.of(Ambito.LETTURA), "203.0.113.7");
 
-        var quadro = (StrumentoQuadroTrimestre.Quadro) strumento.esegui(new ChiamataAssistente(BANCO, "c1",
-                "https://assistente.example/client.json", Set.of(Ambito.LETTURA), "203.0.113.7"),
-                new ArgomentiStrumento(Map.of()));
+        for (long ricevute : new long[] {3, 4, 4}) {
+            var quadro = (StrumentoQuadroTrimestre.Quadro) strumento.esegui(chiamata,
+                    new ArgomentiStrumento(Map.of()));
+            assertThat(quadro.periodo()).isEqualTo(new Periodo(2026, 4));
+            assertThat(quadro.operatori().ricevute()).isEqualTo(ricevute);
+            assertThat(quadro.oreECosto()).isNull();
+            assertThat(quadro.nota()).contains("rettifiche");
+        }
+    }
 
-        assertThat(quadro.periodo()).isEqualTo(new Periodo(2026, 4));
-        assertThat(quadro.oreECosto() != null).isEqualTo(mostrati);
-        assertThat(quadro.nota() == null).isEqualTo(mostrati);
+    private static QuadroTrimestre totali(long schede, String ore, String costo) {
+        return new QuadroTrimestre(new Periodo(2026, 4), new Avanzamento(schede, 4, Map.of(), 0),
+                new Avanzamento(0, 0, Map.of(), 0), new OreECosto(schede, new BigDecimal(ore), new BigDecimal(costo)));
     }
 }
