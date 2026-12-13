@@ -191,10 +191,21 @@ export async function initFigureProfessionaliBanco({ segui = iscrivi, documento 
      *
      * @returns {Promise<string>} come si è chiusa: «conferma», «elimina» o vuoto
      */
-    const chiedi = ({ titolo, azione, nome, eliminabile, salvaNome }) => {
+    const chiedi = ({ titolo, azione, nome, eliminabile, schede = 0, salvaNome }) => {
         titoloDialogo.textContent = titolo;
         conferma.textContent = azione;
         elimina.hidden = !eliminabile;
+        const avviso = form.querySelector('[data-storico]');
+        avviso.hidden = !schede;
+        if (schede) {
+            const quante = schede === 1 ? 'una scheda già inviata' : schede + ' schede già inviate';
+            avviso.textContent = 'Il nuovo nome comparirà anche in ' + quante
+                + ', nei file Excel generati e nei totali dei trimestri chiusi. '
+                + 'Se cambia la figura, disattiva questa e creane una nuova.';
+            dialogo.setAttribute('aria-describedby', avviso.id);
+        } else {
+            dialogo.removeAttribute('aria-describedby');
+        }
         campoNome.value = nome;
         pulisciErroriForm(form);
         dialogo.returnValue = '';
@@ -272,7 +283,7 @@ export async function initFigureProfessionaliBanco({ segui = iscrivi, documento 
         const base = stato;
         const indice = stato.figure.findIndex(({ id }) => id === figura.id);
         const chiusura = await chiedi({
-            titolo: 'Rinomina la figura', azione: 'Salva', nome: figura.nome, eliminabile: figura.schede === 0,
+            titolo: 'Rinomina la figura', azione: 'Salva', nome: figura.nome, schede: figura.schede, eliminabile: figura.schede === 0,
             salvaNome: async nome => {
                 if (nome === figura.nome) return null;
                 const risultato = await salva(stato.figure.map(voce => (voce.id === figura.id ? { ...voce, nome } : voce)));

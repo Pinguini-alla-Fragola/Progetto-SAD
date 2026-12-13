@@ -94,7 +94,7 @@ function paginaFigure(t, server) {
     const annulla = conDato('button', 'annulla', { type: 'button' });
     const conferma = nodo('button', null, { type: 'submit' });
     form.elements = { namedItem: nome => (nome === 'nome' ? campo : null) };
-    form.append(nodo('h2'), etichetta, elimina, annulla, conferma);
+    form.append(nodo('h2'), conDato('p', 'storico', { id: 'avviso-storico-figura' }), etichetta, elimina, annulla, conferma);
     dialogo.append(form);
     pannello.append(elenco, nuova, riprova, esito, dialogo);
     const perId = new Map([pannello, elenco, nuova, riprova, esito, dialogo].map(n => [n.id, n]));
@@ -272,6 +272,9 @@ test('«Rinomina» cambia solo il nome; senza cambi non salva; «Annulla» chiud
     await pagina.avvia();
     await pagina.clic(pagina.rinomina('Psicologo'));
     assert.equal(pagina.dialogo.querySelector('h2').textContent, 'Rinomina la figura');
+    const avviso = pagina.dialogo.querySelector('[data-storico]');
+    assert.equal(avviso.hidden, false);
+    assert.match(avviso.textContent, /2 schede già inviate.*Excel.*trimestri chiusi/);
     assert.equal(pagina.conferma.textContent, 'Salva');
     assert.equal(pagina.campo.value, 'Psicologo');
     assert.equal(pagina.elimina.hidden, true, 'una figura usata in qualche scheda non si elimina, si spegne');

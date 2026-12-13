@@ -1,5 +1,6 @@
 package it.unina.picus.rendicontazione.dominio;
 
+import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -101,10 +102,12 @@ public final class RegoleFigure {
     }
 
     private static String nome(String ricevuto, Set<String> visti, String campo, ErroriCampi errori) {
-        String nome = ricevuto == null ? "" : ricevuto.strip().replaceAll("\\s+", " ");
+        String nome = ricevuto == null ? "" : Normalizer.normalize(ricevuto, Normalizer.Form.NFC)
+                .replaceAll("[\\p{Z}\\s]+", " ").strip();
         if (nome.isEmpty()) {
             errori.aggiungi(campo + "nome", "Indica il nome della figura.");
         } else if (Testo.lunghezza(nome) > LUNGHEZZA_NOME
+                || nome.codePoints().anyMatch(c -> Character.getType(c) == Character.FORMAT)
                 || Testo.contieneCaratteriDiControllo(nome, Impaginazione.VIETATA)) {
             errori.aggiungi(campo + "nome",
                     "Usa al massimo " + LUNGHEZZA_NOME + " caratteri, senza caratteri speciali.");

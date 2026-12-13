@@ -119,4 +119,17 @@ class RegoleFigureTest {
         assertThat(errori(troppe.toArray(FiguraRicevuta[]::new)))
                 .containsExactly(Map.entry("figure", "Usa al massimo 50 figure professionali."));
     }
+
+    @Test
+    @DisplayName("Spazi Unicode, caratteri invisibili e accenti equivalenti non distinguono due figure")
+    void nomeVisibileUnico() {
+        var psicologo = esistente(FigureDiProva.PSICOLOGO, "Psicologo", true);
+        for (String nome : List.of("Psicologo\u200B", "Psicologo\u00A0")) {
+            assertThat(errori(psicologo, new FiguraRicevuta(null, nome, true))).containsKey("figure[1].nome");
+        }
+        var composta = esistente(FigureDiProva.PSICOLOGO, "Café", true);
+        assertThat(errori(composta, new FiguraRicevuta(null, "Cafe\u0301", true))).containsKey("figure[1].nome");
+        assertThat(verifica(Map.of(), new FiguraRicevuta(null, "Cafe\u0301\u00A0 sociale", true)))
+                .extracting(FiguraProfessionale::nome).containsExactly("Café sociale");
+    }
 }
