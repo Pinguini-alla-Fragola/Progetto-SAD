@@ -330,11 +330,11 @@ test('#659 · le fasce arrivate dopo la freccia conservano l’ora a fuoco senza
     apri.clic();
     ora('13:30').focus();
     documento.activeElement.tasto('ArrowRight');
-    assert.equal(documento.activeElement, ora('14:00'));
+    assert.ok(documento.activeElement === ora('14:00'), 'focus sulle 14:00 dopo la freccia');
 
     impostaOrariCampo(originale, new OrariAppuntamento(FASCE, () => new Date('2026-12-28T07:00Z')));
     assert.equal(documento.activeElement?.dataset.ora, '14:00');
-    assert.equal(documento.activeElement, ora('14:00'));
+    assert.ok(documento.activeElement === ora('14:00'), 'focus sulle 14:00 dopo la rilettura');
     assert.deepEqual(pannello.querySelectorAll('.cal-ora[tabindex="0"]').map(n => n.dataset.ora), ['14:00']);
     assert.equal(ora('13:30').getAttribute('aria-pressed'), 'true');
     assert.equal(ora('14:00').getAttribute('aria-pressed'), 'false');
@@ -353,7 +353,7 @@ test('#659 · la rilettura conserva i comandi e non rimette il focus su un’ora
     const { documento, originale, pannello, ora } = appuntamento({ valore: '2026-12-28T13:30' });
     pulsante(pannello, 'Annulla').focus();
     impostaOrariCampo(originale, null);
-    assert.equal(documento.activeElement, pulsante(pannello, 'Annulla'));
+    assert.ok(documento.activeElement === pulsante(pannello, 'Annulla'), 'focus su Annulla');
     assert.equal(pulsante(pannello, 'Conferma').tabIndex, 0);
 
     ora('14:00').focus();
@@ -361,7 +361,7 @@ test('#659 · la rilettura conserva i comandi e non rimette il focus su un’ora
     impostaOrariCampo(originale, new OrariAppuntamento(FASCE, () => new Date('2026-12-28T07:00Z')));
     assert.equal(ora('14:00').disabled, true);
     assert.equal(ora('14:00').tabIndex, -1);
-    assert.equal(documento.activeElement, giorno(pannello, '2026-12-28'));
+    assert.ok(documento.activeElement === giorno(pannello, '2026-12-28'), 'focus sul giorno se l’ora è disabilitata');
     assert.equal(ora('13:30').tabIndex, 0);
 });
 
@@ -405,7 +405,7 @@ test('#659 · digitazione, avviso identico, tastiera, annullamento e nuovo mese'
     assert.ok(testo.getAttribute('aria-describedby').includes(nota.id));
     assert.equal(ora('13:37').getAttribute('aria-pressed'), 'true');
     ora('13:37').tasto('ArrowRight');
-    assert.equal(documento.activeElement, ora('14:00'));
+    assert.ok(documento.activeElement === ora('14:00'), 'focus sulla prima ora successiva alle 13:37');
     ora('14:00').clic();
     giorno(pannello, '2026-12-28').tasto('PageDown');
     assert.ok(giorno(pannello, '2027-01-04').classList.contains('in-fascia'));
@@ -440,11 +440,11 @@ test('#659 · orari da completare, errore e ripristino del campo ordinario', () 
     for (const [fasce, messaggio] of [[[], 'Orari da completare'], [null, 'Orari non disponibili']]) {
         impostaOrariCampo(originale, new OrariAppuntamento(fasce, () => new Date('2026-12-28T07:00Z')));
         assert.ok(pannello.textContent.includes(messaggio));
-        assert.equal(pannello.querySelector('.in-fascia'), null);
+        assert.ok(pannello.querySelector('.in-fascia') === null, 'nessuna fascia evidenziata');
         assert.equal(pulsante(pannello, 'Conferma').disabled, false);
     }
     impostaOrariCampo(originale, null);
-    assert.equal(pannello.querySelector('.cal-legenda'), null);
+    assert.ok(pannello.querySelector('.cal-legenda') === null, 'legenda rimossa dal calendario ordinario');
     assert.equal(originale.parentElement.querySelector('.data-orari').hidden, true);
     assert.equal(originale.value, '2026-12-28T14:00');
 });
