@@ -32,7 +32,7 @@ handle @associazioneApp {
 }
 
 # L'immagine che misura le aperture delle email la carica il programma di posta, senza invito né sessione.
-# Senza cookie PICUS non sa chi l'ha caricata: conta solo il totale dell'invio.
+# Caddy la inoltra a PICUS senza cookie, Authorization e Forwarded: PICUS non riceve la sessione di chi la carica.
 @aperturaEmail {
 	method GET
 	path_regexp ^/email/aperture/[^/]+$

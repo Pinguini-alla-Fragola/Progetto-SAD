@@ -113,7 +113,7 @@ vi /opt/picus-demo/mail/destinatari.txt
 
 Dopo il riavvio, registra l'account di prova o reinvia il suo invito dal Banco. Controlla la ricezione e gli esiti di SPF, DKIM e DMARC nelle intestazioni del messaggio. La chiave privata, l'elenco reale e le credenziali restano nei file del VPS. Sulla rete Docker dedicata, la porta 25 di Postfix accetta tutti gli indirizzi dei domini studenti.unina.it, unina.it e gmail.com, i destinatari di collaudo configurati e gli indirizzi interni picus.test. Il gateway invia gli OTP dall’endpoint SMTP autenticato su 127.0.0.1:2525, utilizzabile solo con la credenziale locale del servizio.
 
-Le email degli avvisi possono contenere l'immagine che misura le aperture. Caddy inoltra `GET /email/aperture/{codice}` a PICUS senza passare dagli inviti e senza cookie: i programmi di posta e i loro proxy la caricano senza sessione, e PICUS conta solo il totale di ogni invio.
+Le email degli avvisi possono contenere l'immagine che misura le aperture. Caddy inoltra `GET /email/aperture/{codice}` a PICUS senza passare dagli inviti e toglie cookie, `Authorization` e `Forwarded`: i programmi di posta e i loro proxy la caricano senza sessione e PICUS non riceve quella di chi la carica. Caddy non cambia il codice: che cosa PICUS ricava da un caricamento dipende dalla versione della webapp in esecuzione.
 
 ### File di deploy versionati
 
