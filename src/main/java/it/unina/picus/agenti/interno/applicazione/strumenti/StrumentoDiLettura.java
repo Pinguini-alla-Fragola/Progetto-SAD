@@ -76,8 +76,8 @@ abstract class StrumentoDiLettura implements StrumentoAssistente {
                 Paginazione.PAGINA_MASSIMA);
     }
 
-    /** Legge l'argomento della pagina. */
-    static Paginazione pagina(ArgomentiStrumento argomenti) {
+    /** Converte il numero di pagina esposto dallo strumento, da 1, nell'indice interno da 0. */
+    static Paginazione leggiPaginazione(ArgomentiStrumento argomenti) {
         return new Paginazione(argomenti.intero(PAGINA, 1, Paginazione.PAGINA_MASSIMA, 1) - 1, PER_PAGINA);
     }
 

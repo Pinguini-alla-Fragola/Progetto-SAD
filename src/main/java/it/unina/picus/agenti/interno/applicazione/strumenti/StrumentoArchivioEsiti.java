@@ -54,7 +54,7 @@ class StrumentoArchivioEsiti extends StrumentoDiLettura {
         LocalDate al = argomenti.data("al").orElse(null);
         boolean recenti = piuRecenti(argomenti, true);
         var elenco = archivio.archivio(chiamata.identita(), new RicercaArchivio(argomenti.ricerca("cerca"),
-                esito, dal, al, recenti, pagina(argomenti)));
+                esito, dal, al, recenti, leggiPaginazione(argomenti)));
         List<VoceArchivio> voci = elenco.pagina().elementi();
         Map<String, String> comuni = riferimenti.comuni(voci.stream().map(VoceArchivio::comuneCodice).toList());
         Map<UUID, String> opt = riferimenti.account(voci.stream().map(VoceArchivio::titolareId).toList());

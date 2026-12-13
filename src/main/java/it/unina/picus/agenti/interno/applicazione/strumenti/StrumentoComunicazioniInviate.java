@@ -31,7 +31,7 @@ class StrumentoComunicazioniInviate extends StrumentoDiLettura {
 
     @Override
     public Object esegui(ChiamataAssistente chiamata, ArgomentiStrumento argomenti) {
-        return Elenco.di(letture.inviate(chiamata.identita(), pagina(argomenti)), elementi -> elementi.stream()
+        return Elenco.di(letture.inviate(chiamata.identita(), leggiPaginazione(argomenti)), elementi -> elementi.stream()
                 .map(comunicazione -> {
                     int confermate = comunicazione.confermate() == null ? 0 : comunicazione.confermate();
                     return new VoceInviata(comunicazione.id(), comunicazione.promemoria(),
