@@ -77,8 +77,8 @@ import it.unina.picus.utenze.interno.dominio.TemaInterfaccia;
  * documentato dalla prova esplorativa manuale allegata alla PR. Il criterio 5 è misurato da ContrastiTemiTest sui
  * fogli del classpath; qui si verifica che la pagina usi proprio quei fogli. Applicazione immediata del tema e
  * ritorno alla pagina di accesso dopo Esci sono coperti dai test JavaScript menu-account.test.mjs,
- * pannello-testata.test.mjs e area-client.test.mjs. I casi con più sessioni aperte insieme e l'account indicato nella query stanno in
- * MenuAccountIntegrazioneTest.
+ * pannello-testata.test.mjs e area-client.test.mjs. I casi con più sessioni aperte insieme e l'account indicato
+ * nella query stanno in MenuAccountIntegrazioneTest.
  *
  * Tecniche. Classi di equivalenza su ruolo (Banco, OPT, Operatore, anonimo), su tema e aspetto (valori dell'elenco,
  * valori sconosciuti) e sullo stato della sessione (aperta, chiusa, nuovo accesso); test negativi sempre affiancati

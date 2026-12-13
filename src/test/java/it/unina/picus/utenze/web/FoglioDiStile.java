@@ -1,6 +1,8 @@
 package it.unina.picus.utenze.web;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -14,24 +16,40 @@ import it.unina.picus.utenze.interno.dominio.TemaInterfaccia;
  * Supporto dei test della #381: lettura minima di un foglio di stile di PICUS per ricavare i colori di ogni tema e
  * aspetto e le misure dei controlli del menu dell'account.
  *
- * Copre solo ciò che usano i fogli di PICUS: regole semplici anche dentro le media query, proprietà personalizzate,
- * var(--token) e light-dark(chiaro, scuro). I colori del tema predefinito stanno in :root; un altro tema ridefinisce
- * i suoi token in :root[data-tema="CODICE"]. Il contrasto segue la definizione di WCAG 2.2 (luminanza relativa
- * sRGB, rapporto (L1 + 0.05) / (L2 + 0.05)).
+ * Copre solo ciò che usano i fogli di PICUS: regole semplici, anche dentro blocchi condizionali come @media,
+ * proprietà personalizzate, var(--token) e light-dark(chiaro, scuro). I colori del tema predefinito stanno in :root;
+ * un altro tema ridefinisce i suoi token in :root[data-tema="CODICE"]. Il contrasto segue la definizione di WCAG 2.2
+ * (luminanza relativa sRGB, rapporto (L1 + 0.05) / (L2 + 0.05)).
+ *
+ * Il foglio si legge con una sola scansione carattere per carattere, senza espressioni regolari: graffe, punti e
+ * virgola e due punti contano solo fuori da commenti, stringhe e parentesi, così url(), var() e light-dark()
+ * restano interi. Un blocco senza graffa di chiusura viene scartato. Come nella cascata CSS, più regole con lo stesso
+ * selettore nello stesso contesto si uniscono in ordine di sorgente e l'ultima dichiarazione di una proprietà vince;
+ * le regole dentro un blocco condizionale restano separate e si leggono indicando quel contesto.
  */
 final class FoglioDiStile {
 
-    private static final Pattern COMMENTI = Pattern.compile("/\\*.*?\\*/", Pattern.DOTALL);
-    private static final Pattern REGOLA = Pattern.compile("([^{}]+)\\{([^{}]*)}");
-    private static final Pattern DICHIARAZIONE = Pattern.compile("([\\w-]+)\\s*:\\s*([^;]+?)\\s*(?:;|$)");
     private static final Pattern VAR = Pattern.compile("^var\\((--[\\w-]+)\\)$");
     private static final Pattern LIGHT_DARK = Pattern.compile("^light-dark\\((.+)\\)$");
     private static final Pattern ESADECIMALE = Pattern.compile("^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$");
 
-    /** Regole nell'ordine del foglio: selettore normalizzato e dichiarazioni. */
-    private final List<Map.Entry<String, Map<String, String>>> regole;
+    /** Regola del foglio: blocchi che la contengono (dal più esterno), selettore e dichiarazioni. */
+    private record Regola(List<String> contesto, String selettore, Map<String, String> dichiarazioni) {}
 
-    private FoglioDiStile(List<Map.Entry<String, Map<String, String>>> regole) {
+    /** Blocco aperto durante la scansione: il suo preludio e se contiene altri blocchi. */
+    private static final class Aperto {
+        private final String preludio;
+        private boolean haFigli;
+
+        private Aperto(String preludio) {
+            this.preludio = preludio;
+        }
+    }
+
+    /** Regole nell'ordine del foglio. */
+    private final List<Regola> regole;
+
+    private FoglioDiStile(List<Regola> regole) {
         this.regole = regole;
     }
 
@@ -42,24 +60,159 @@ final class FoglioDiStile {
 
     /** Foglio dal suo testo. */
     static FoglioDiStile di(String css) {
-        String pulito = COMMENTI.matcher(css).replaceAll("");
-        List<Map.Entry<String, Map<String, String>>> regole = new ArrayList<>();
-        Matcher regola = REGOLA.matcher(pulito);
-        while (regola.find()) {
-            String selettore = regola.group(1).strip().replaceAll("\\s+", " ");
-            Map<String, String> dichiarazioni = new LinkedHashMap<>();
-            Matcher dichiarazione = DICHIARAZIONE.matcher(regola.group(2));
-            while (dichiarazione.find()) {
-                dichiarazioni.put(dichiarazione.group(1), dichiarazione.group(2).strip());
+        List<Regola> regole = new ArrayList<>();
+        Deque<Aperto> aperti = new ArrayDeque<>();
+        StringBuilder testo = new StringBuilder();
+        char virgolette = 0;
+        int parentesi = 0;
+        int i = 0;
+        while (i < css.length()) {
+            char c = css.charAt(i);
+            if (virgolette == 0 && c == '/' && i + 1 < css.length() && css.charAt(i + 1) == '*') {
+                int fine = css.indexOf("*/", i + 2);
+                i = fine < 0 ? css.length() : fine + 2;
+                continue;
             }
-            regole.add(Map.entry(selettore, dichiarazioni));
+            if (virgolette != 0) {
+                testo.append(c);
+                if (c == '\\' && i + 1 < css.length()) {
+                    testo.append(css.charAt(++i));
+                } else if (c == virgolette) {
+                    virgolette = 0;
+                }
+            } else if (c == '"' || c == '\'') {
+                virgolette = c;
+                testo.append(c);
+            } else if (c == '(' || c == ')') {
+                parentesi = Math.max(0, parentesi + (c == '(' ? 1 : -1));
+                testo.append(c);
+            } else if (c == '{' && parentesi == 0) {
+                if (!aperti.isEmpty()) {
+                    aperti.peek().haFigli = true;
+                }
+                aperti.push(new Aperto(normalizza(dopoUltimoPuntoEVirgola(testo.toString()))));
+                testo.setLength(0);
+            } else if (c == '}' && parentesi == 0) {
+                if (!aperti.isEmpty()) {
+                    Aperto chiuso = aperti.pop();
+                    if (!chiuso.haFigli) {
+                        regole.add(new Regola(contesto(aperti), chiuso.preludio, dichiarazioni(testo.toString())));
+                    }
+                }
+                testo.setLength(0);
+            } else {
+                testo.append(c);
+            }
+            i++;
         }
-        return new FoglioDiStile(regole);
+        return new FoglioDiStile(List.copyOf(regole));
     }
 
-    /** Dichiarazioni della prima regola con esattamente questo selettore, se c'è. */
+    /**
+     * Dichiarazioni del selettore fuori da ogni blocco condizionale, unite in ordine di sorgente: se il selettore
+     * ricompare, le sue proprietà si aggiungono e quelle ripetute prendono l'ultimo valore.
+     */
     Optional<Map<String, String>> regola(String selettore) {
-        return regole.stream().filter(r -> r.getKey().equals(selettore)).map(Map.Entry::getValue).findFirst();
+        return regola(List.of(), selettore);
+    }
+
+    /**
+     * Dichiarazioni del selettore dentro un contesto preciso, per esempio
+     * {@code List.of("@media (max-width: 660px)")}, unite in ordine di sorgente.
+     */
+    Optional<Map<String, String>> regola(List<String> contesto, String selettore) {
+        Map<String, String> unite = new LinkedHashMap<>();
+        boolean trovata = false;
+        for (Regola regola : regole) {
+            if (regola.contesto().equals(contesto) && regola.selettore().equals(selettore)) {
+                unite.putAll(regola.dichiarazioni());
+                trovata = true;
+            }
+        }
+        return trovata ? Optional.of(Map.copyOf(unite)) : Optional.empty();
+    }
+
+    /** Preludi dei blocchi aperti, dal più esterno al più interno. */
+    private static List<String> contesto(Deque<Aperto> aperti) {
+        List<String> contesto = new ArrayList<>();
+        aperti.descendingIterator().forEachRemaining(aperto -> contesto.add(aperto.preludio));
+        return List.copyOf(contesto);
+    }
+
+    /** Il preludio comincia dopo l'ultima istruzione chiusa da un punto e virgola, come un @import. */
+    private static String dopoUltimoPuntoEVirgola(String testo) {
+        List<String> parti = separa(testo);
+        return parti.isEmpty() ? "" : parti.getLast();
+    }
+
+    /**
+     * Dichiarazioni di un blocco: proprietà e valore separati al primo due punti, spazi ridotti dopo la separazione.
+     */
+    private static Map<String, String> dichiarazioni(String corpo) {
+        Map<String, String> dichiarazioni = new LinkedHashMap<>();
+        for (String dichiarazione : separa(corpo)) {
+            int duePunti = dichiarazione.indexOf(':');
+            if (duePunti <= 0) {
+                continue;
+            }
+            String proprieta = dichiarazione.substring(0, duePunti).strip();
+            String valore = normalizza(dichiarazione.substring(duePunti + 1));
+            if (!proprieta.isEmpty() && !valore.isEmpty()) {
+                dichiarazioni.put(proprieta, valore);
+            }
+        }
+        return dichiarazioni;
+    }
+
+    /** Parti separate dai punti e virgola di primo livello, fuori da parentesi e stringhe; l'ultima può non averlo. */
+    private static List<String> separa(String testo) {
+        List<String> parti = new ArrayList<>();
+        int parentesi = 0;
+        char virgolette = 0;
+        int inizio = 0;
+        int i = 0;
+        while (i < testo.length()) {
+            char c = testo.charAt(i);
+            if (virgolette != 0) {
+                if (c == '\\') {
+                    i++;
+                } else if (c == virgolette) {
+                    virgolette = 0;
+                }
+            } else if (c == '"' || c == '\'') {
+                virgolette = c;
+            } else if (c == '(') {
+                parentesi++;
+            } else if (c == ')') {
+                parentesi = Math.max(0, parentesi - 1);
+            } else if (c == ';' && parentesi == 0) {
+                parti.add(testo.substring(inizio, i));
+                inizio = i + 1;
+            }
+            i++;
+        }
+        parti.add(testo.substring(inizio));
+        parti.removeIf(String::isBlank);
+        return parti;
+    }
+
+    /** Spazi iniziali e finali tolti, sequenze di spazi, tabulazioni e a capo ridotte a uno spazio. */
+    private static String normalizza(String testo) {
+        StringBuilder risultato = new StringBuilder(testo.length());
+        boolean spazio = false;
+        for (int i = 0; i < testo.length(); i++) {
+            char c = testo.charAt(i);
+            if (Character.isWhitespace(c)) {
+                spazio = !risultato.isEmpty();
+            } else {
+                if (spazio) {
+                    risultato.append(' ');
+                    spazio = false;
+                }
+                risultato.append(c);
+            }
+        }
+        return risultato.toString();
     }
 
     /** Selettore del blocco con i token di un tema; il tema predefinito usa :root. */

@@ -88,7 +88,8 @@ class PagineAiutoTest {
         }
 
         private static DocumentoHtml menu(RuoloUtente ruolo, List<VoceAiuto> voci) {
-            return DocumentoHtml.di(rendi("fragments/azioni-testata", Map.of(TestataAccountInterceptor.ATTRIBUTO, testata(ruolo, voci))));
+            return DocumentoHtml.di(rendi("fragments/azioni-testata",
+                Map.of(TestataAccountInterceptor.ATTRIBUTO, testata(ruolo, voci))));
         }
 
         private static List<Element> righeAiuto(DocumentoHtml menu) {

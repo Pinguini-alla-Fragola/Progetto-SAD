@@ -71,7 +71,8 @@ class MenuAccountTemplateTest {
 
         @ParameterizedTest(name = "{0}")
         @EnumSource(RuoloUtente.class)
-        @DisplayName("CA-01 Il pannello è un popover con ruolo di dialogo, nome e ruolo dell'account, una sola istanza")
+        @DisplayName("CA-01 Il pannello è un popover con ruolo di dialogo, nome e ruolo dell'account, in una sola"
+            + " istanza")
         void pannelloDelMenu(RuoloUtente ruolo) {
             DocumentoHtml menu = menuPredefinito(ruolo);
 
@@ -109,8 +110,10 @@ class MenuAccountTemplateTest {
         @EnumSource(RuoloUtente.class)
         @DisplayName("CA-01 Il menu ha, in ordine, la voce personale, Tema, Aspetto, Aiuto ed Esci")
         void ordineDelleVoci(RuoloUtente ruolo) {
-            assertThat(vociDelMenu(menuPredefinito(ruolo))).containsExactly(TestataAccount.SezioneAccount.di(ruolo).etichetta(), "Tema", "Aspetto",
-                "Aiuto", "Esci");
+            String vocePersonale = TestataAccount.SezioneAccount.di(ruolo).etichetta();
+
+            assertThat(vociDelMenu(menuPredefinito(ruolo)))
+                .containsExactly(vocePersonale, "Tema", "Aspetto", "Aiuto", "Esci");
         }
 
         @Test

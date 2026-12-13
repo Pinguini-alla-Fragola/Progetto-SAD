@@ -66,7 +66,8 @@ class ContrastiTemiTest {
 
     private static final Uso PANNELLO = scrivania(".pannello-testata", "background", "color-raised");
     private static final Uso SEGMENTI = scrivania(".menu-account-segmenti", "background", "color-slate-100");
-    private static final Uso PAGINA_AREA = picus("body[data-area]", "background", "color-white");
+    private static final Uso PAGINA_AREA = picus("body[data-area]", "background", "color-ground");
+    private static final Uso TESTATA = picus(".workspace-navbar", "background", "color-paper");
 
     private static final List<Coppia> COPPIE = List.of(
         // menu dell'account
@@ -111,7 +112,7 @@ class ContrastiTemiTest {
             scrivania(".menu-account-tema:has(:checked)", "border-color", "color-primary"),
             scrivania(".menu-account-tema", "background", "color-raised"), NON_TESTO),
         new Coppia("icone dei pulsanti della testata",
-            scrivania(".testata-pulsante", "color", "color-primary"), PAGINA_AREA, NON_TESTO),
+            scrivania(".testata-pulsante", "color", "color-primary"), TESTATA, NON_TESTO),
         new Coppia("icone dei pulsanti della testata al passaggio del puntatore",
             scrivania(".testata-pulsante", "color", "color-primary"),
             scrivania(".testata-pulsante:hover", "background", "color-mist"), NON_TESTO),
