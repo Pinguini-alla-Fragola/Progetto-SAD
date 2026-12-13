@@ -289,18 +289,22 @@ export class VisoreAllegati {
         immagine.decoding = 'async';
         const zoom = el('button', null, 'anteprima-zoom');
         zoom.type = 'button';
+        // Durante il caricamento Tab resta sui comandi utilizzabili del dialogo.
+        zoom.disabled = true;
         zoom.setAttribute('aria-pressed', 'false');
         zoom.setAttribute('aria-label', 'Ingrandisci l’immagine');
         zoom.append(immagine);
-        zoom.addEventListener('click', evento => this.#ingrandisci(zoom, immagine, evento));
         immagine.addEventListener('error', () => {
             if (!signal.aborted) this.#nonDisponibile(allegato);
         }, { once: true, signal });
         // Un'immagine già mostrata alle sue dimensioni vere non ha niente da ingrandire.
         immagine.addEventListener('load', () => {
             if (signal.aborted) return;
-            zoom.disabled = immagine.naturalWidth <= immagine.clientWidth + 1
-                && immagine.naturalHeight <= immagine.clientHeight + 1;
+            const ingrandibile = immagine.naturalWidth > immagine.clientWidth + 1
+                || immagine.naturalHeight > immagine.clientHeight + 1;
+            if (!ingrandibile) return;
+            zoom.disabled = false;
+            zoom.addEventListener('click', evento => this.#ingrandisci(zoom, immagine, evento), { signal });
         }, { once: true, signal });
         immagine.src = percorsoAllegato(allegato.id);
         this.#corpo.append(zoom);

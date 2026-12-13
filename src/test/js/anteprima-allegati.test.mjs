@@ -396,6 +396,8 @@ test('immagine: un clic la ingrandisce e un altro la adatta; ingrandita, le frec
     const zoom = parte(dialog, 'button.anteprima-zoom');
     const immagine = zoom.children[0];
     immagine.naturalWidth = 3000;
+    immagine.dispatchEvent({ type: 'load' });
+    assert.equal(zoom.disabled, false);
 
     zoom.dispatchEvent({ type: 'click', detail: 0 });
     assert.equal(zoom.getAttribute('aria-pressed'), 'true');
@@ -410,6 +412,32 @@ test('immagine: un clic la ingrandisce e un altro la adatta; ingrandita, le frec
     assert.equal(corpo.classList.contains('ingrandita'), false);
     assert.equal(immagine.style.width, '');
 });
+
+for (const [larghezza, altezza] of [[1800, 1000], [128, 64]]) {
+    test('caricamento ritardato del PNG ' + larghezza + ' × ' + altezza + ': zoom, fuoco e freccia destra', async t => {
+        const documento = installaDocumento(t);
+        simulaServer(t, { '/api/comunicazioni/allegati/a-txt': () => new Response('testo') });
+        new VisoreAllegati([PNG, TXT], { finestra: finestraFinta() }).apri(0);
+        const dialog = documento.body.querySelector('dialog');
+        const zoom = parte(dialog, 'button.anteprima-zoom');
+        const immagine = zoom.children[0];
+        const chiudi = parte(dialog, '.anteprima-chiudi');
+        chiudi.focus();
+        assert.equal(zoom.disabled, true);
+        for (const detail of [0, 1]) zoom.dispatchEvent({ type: 'click', detail });
+        assert.equal(zoom.getAttribute('aria-pressed'), 'false');
+        assert.equal(immagine.style.width, undefined);
+
+        Object.assign(immagine, { naturalWidth: larghezza, naturalHeight: altezza });
+        immagine.dispatchEvent({ type: 'load' });
+        assert.equal(zoom.disabled, larghezza <= immagine.clientWidth);
+        assert.equal(immagine.style.width, undefined);
+        assert.equal(documento.activeElement, chiudi);
+        dialog.dispatchEvent(tasto('ArrowRight'));
+        await attendiChe(() => parte(dialog, 'pre.anteprima-testo'), 'testo mostrato');
+        assert.equal(documento.activeElement, chiudi);
+    });
+}
 
 test('un’immagine già alle sue dimensioni vere non offre l’ingrandimento', t => {
     const documento = installaDocumento(t);
@@ -427,6 +455,9 @@ test('un’immagine che non si carica lascia lo scaricamento, con il fuoco se er
     const documento = installaDocumento(t);
     new VisoreAllegati([PNG], { finestra: finestraFinta() }).apri(0);
     const dialog = documento.body.querySelector('dialog');
+    const immagine = parte(dialog, 'button.anteprima-zoom img');
+    immagine.naturalWidth = 1800;
+    immagine.dispatchEvent({ type: 'load' });
     parte(dialog, 'button.anteprima-zoom').focus();
 
     parte(dialog, 'button.anteprima-zoom img').dispatchEvent({ type: 'error' });
@@ -512,6 +543,9 @@ test('se il fuoco era nel contenuto lasciato, va sulla freccia che porta ancora 
     const [, successivo] = parte(dialog, '.anteprima-scorri').querySelectorAll('button');
     const chiudi = parte(dialog, '.anteprima-chiudi');
 
+    const immagine = parte(dialog, 'button.anteprima-zoom img');
+    immagine.naturalWidth = 1800;
+    immagine.dispatchEvent({ type: 'load' });
     parte(dialog, 'button.anteprima-zoom').focus();
     dialog.dispatchEvent(tasto('ArrowRight'));
     assert.equal(documento.activeElement, successivo);
