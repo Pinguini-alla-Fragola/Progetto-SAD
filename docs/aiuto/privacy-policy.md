@@ -20,7 +20,8 @@ dei dati, se nominato, e suoi contatti.]
   sede (via e numero civico) e offerta di misure.
 - **Operatori**: nome, cognome, codice fiscale, email, telefono facoltativo, tipologia,
   comune e misure; nella scheda trimestrale anche luogo e data di nascita,
-  qualifica, contratto, area e livello, ore lavorate e costo orario lordo.
+  figure professionali svolte, contratto, area e livello, ore lavorate in ogni
+  figura e costo orario lordo.
 - **Attività nel servizio**: richieste, contatti, accordi, comunicazioni e
   conferme di ricezione, notifiche, conteggi trimestrali.
 - **Registro delle operazioni**: operazione, esito, data e ora, account,

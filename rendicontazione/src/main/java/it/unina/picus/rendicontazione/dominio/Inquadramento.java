@@ -9,10 +9,9 @@ import java.time.LocalDate;
  *
  * @param luogoNascita comune o stato di nascita
  * @param dataNascita data di nascita
- * @param tipologia figura professionale
  * @param contratto tipologia contrattuale
  * @param livello livello di inquadramento; facoltativo per i contratti non dipendenti
  * @param costoOrario costo orario lordo in euro, con al massimo due decimali
  */
-public record Inquadramento(String luogoNascita, LocalDate dataNascita, TipologiaOperatore tipologia,
-        TipologiaContratto contratto, Livello livello, BigDecimal costoOrario) {}
+public record Inquadramento(String luogoNascita, LocalDate dataNascita, TipologiaContratto contratto,
+        Livello livello, BigDecimal costoOrario) {}

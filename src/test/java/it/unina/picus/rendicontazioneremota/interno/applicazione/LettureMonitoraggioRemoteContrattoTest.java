@@ -32,6 +32,7 @@ import org.springframework.test.web.servlet.MvcResult;
 
 import it.unina.picus.monitoraggio.CalendarioMonitoraggioDiProva;
 import it.unina.picus.monitoraggio.api.LettureMonitoraggioApi;
+import it.unina.picus.monitoraggio.interno.dominio.FigureDiProva;
 import it.unina.picus.shared.DatiSintetici;
 import it.unina.picus.shared.IntegrazionePostgresql;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
@@ -54,9 +55,10 @@ class LettureMonitoraggioRemoteContrattoTest {
             "attivita":{"nuclei":{"incontrati":%d,"serviziPubblici":9,"serviziPrivati":3},
             "destinatari":{"donne":31,"uomini":27},"eta":{"minori":12,"da18a29":9,"da30a64":29,"da65":8},
             "diCui":{"disabilita":4,"paesiTerzi":6,"stranieriMinoranze":9,"senzaDimora":2}}""";
-    private static final String INQUADRAMENTO = """
-            "inquadramento":{"luogoNascita":"Napoli","dataNascita":"1985-08-01","tipologia":"ASSISTENTE_SOCIALE",
-            "contratto":"PART_TIME_INDETERMINATO","livello":"D1","costoOrario":18.4},"ore":126.5""";
+    private static final String DATI_OPERATORE = """
+            "inquadramento":{"luogoNascita":"Napoli","dataNascita":"1985-08-01",
+            "contratto":"PART_TIME_INDETERMINATO","livello":"D1","costoOrario":18.4},
+            "figure":[{"figura":"%s","ore":126.5}]""".formatted(FigureDiProva.ASSISTENTE_SOCIALE);
     private static final String SCHEDA_OPT = """
             {"attivita":{"nuclei":{"incontrati":10,"serviziPubblici":2,"serviziPrivati":1},
             "destinatari":{"donne":5,"uomini":4},"eta":{"minori":2,"da18a29":3,"da30a64":4,"da65":0},
@@ -113,8 +115,8 @@ class LettureMonitoraggioRemoteContrattoTest {
     void stessiRisultati() throws Exception {
         confronta();
 
-        invia(marco, "{" + INQUADRAMENTO + "," + ATTIVITA.formatted(24) + "}");
-        invia(anna, "{" + INQUADRAMENTO + "," + ATTIVITA.formatted(30) + "}");
+        invia(marco, "{" + DATI_OPERATORE + "," + ATTIVITA.formatted(24) + "}");
+        invia(anna, "{" + DATI_OPERATORE + "," + ATTIVITA.formatted(30) + "}");
         invia(optA, SCHEDA_OPT);
 
         confronta();

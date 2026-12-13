@@ -43,7 +43,7 @@ class StrumentoCodaRichieste extends StrumentoDiLettura {
                 conPagina(conOrdine(SchemaArgomenti.oggetto()
                         .scelta("stato", "Solo le richieste in questo stato.", ProiezioniRichieste.nomiStati(APERTE),
                                 false)
-                        .testo("cerca", "Parole da cercare nel nome della misura, dell'OPT o del comune.", false), false)),
+                        .ricerca("cerca", "Parole da cercare nel nome della misura, dell'OPT o del comune."), false)),
                 EnumSet.of(RuoloUtente.BANCO));
         this.richieste = richieste;
         this.riferimenti = riferimenti;
@@ -56,7 +56,7 @@ class StrumentoCodaRichieste extends StrumentoDiLettura {
                 .map(ProiezioniRichieste.STATI::get).orElse(null);
         boolean recenti = piuRecenti(argomenti, false);
         var coda = richieste.codaBancoConRiferimenti(chiamata.identita(),
-                new RicercaRichieste(argomenti.testo("cerca").orElse(""), stato, recenti, pagina(argomenti)));
+                new RicercaRichieste(argomenti.ricerca("cerca"), stato, recenti, pagina(argomenti)));
         List<VoceCodaBanco> voci = coda.voci().elementi();
         Map<UUID, RichiestaDettaglio> dettagli = ProiezioniRichieste.dettagli(richieste, chiamata.identita(),
                 voci.stream().map(voce -> voce.richiesta().id()).toList());

@@ -1,5 +1,8 @@
 package it.unina.picus.agenti.web;
 
+import static org.springframework.security.oauth2.server.authorization.OAuth2AuthorizationServerMetadataClaimNames.INTROSPECTION_ENDPOINT;
+import static org.springframework.security.oauth2.server.authorization.OAuth2AuthorizationServerMetadataClaimNames.INTROSPECTION_ENDPOINT_AUTH_METHODS_SUPPORTED;
+
 import java.time.Clock;
 import java.time.Duration;
 
@@ -61,7 +64,6 @@ class ConfigurazioneAssistenti {
 
     /** Pagina del consenso, servita dalla catena del browser. */
     static final String PAGINA_CONSENSO = "/assistenti/consenso";
-    private static final String REVOCA = "/oauth2/revoke";
     private static final String AUTORIZZAZIONE = "/oauth2/authorize";
 
     @Bean
@@ -112,6 +114,8 @@ class ConfigurazioneAssistenti {
         accesso.setJwtCustomizer(TokenAssistenti.contenuto(autorizzazioni, accessi, impostazioni, collegamenti,
                 indirizzi));
         var richiesteAutorizzazione = RichiesteAutorizzazioneAssistenti.validatore(indirizzi);
+        var percorsi = AuthorizationServerSettings.builder().issuer(indirizzi.emittente())
+                .authorizationEndpoint(AUTORIZZAZIONE).build();
         OAuth2AuthorizationServerConfigurer server = new OAuth2AuthorizationServerConfigurer();
         http.securityMatcher(server.getEndpointsMatcher())
                 .addFilterBefore(new LimiteRichiesteOAuth(clock), SecurityContextHolderFilter.class)
@@ -119,14 +123,12 @@ class ConfigurazioneAssistenti {
                         .registeredClientRepository(client)
                         .authorizationService(autorizzazioni)
                         .authorizationConsentService(new ConsensiNonRicordati())
-                        .authorizationServerSettings(AuthorizationServerSettings.builder()
-                                .issuer(indirizzi.emittente()).tokenRevocationEndpoint(REVOCA)
-                                .authorizationEndpoint(AUTORIZZAZIONE).build())
+                        .authorizationServerSettings(percorsi)
                         .tokenGenerator(new DelegatingOAuth2TokenGenerator(accesso,
                                 new TokenAssistenti.Rinnovi(clock)))
                         .clientAuthentication(autenticazione -> autenticazione
                                 .authenticationConverters(convertitori ->
-                                        convertitori.addFirst(new RinnovoClientPubblico.Convertitore(REVOCA)))
+                                        convertitori.addFirst(new RinnovoClientPubblico.Convertitore(percorsi)))
                                 .authenticationProviders(verifiche ->
                                         verifiche.addFirst(new RinnovoClientPubblico.Verifica(client))))
                         .authorizationEndpoint(autorizzazione -> autorizzazione
@@ -140,6 +142,10 @@ class ConfigurazioneAssistenti {
                                 })))
                         .authorizationServerMetadataEndpoint(metadati -> metadati
                                 .authorizationServerMetadataCustomizer(dati -> dati
+                                        .claims(campi -> {
+                                            campi.remove(INTROSPECTION_ENDPOINT);
+                                            campi.remove(INTROSPECTION_ENDPOINT_AUTH_METHODS_SUPPORTED);
+                                        })
                                         .grantTypes(tipi -> {
                                             tipi.clear();
                                             tipi.add(AuthorizationGrantType.AUTHORIZATION_CODE.getValue());

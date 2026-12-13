@@ -500,8 +500,22 @@ class CollegamentoAssistentiPostgresTest {
                 .andExpect(jsonPath("$.issuer").value("http://localhost:8080"))
                 .andExpect(jsonPath("$.code_challenge_methods_supported", hasItem("S256")))
                 .andExpect(jsonPath("$.token_endpoint_auth_methods_supported").value("none"))
+                .andExpect(jsonPath("$.introspection_endpoint").doesNotExist())
+                .andExpect(jsonPath("$.introspection_endpoint_auth_methods_supported").doesNotExist())
                 .andExpect(jsonPath("$.grant_types_supported.length()").value(2))
                 .andExpect(jsonPath("$.client_id_metadata_document_supported").value(true));
+    }
+
+    @Test
+    @DisplayName("Il client pubblico può rinnovare il collegamento ma non consultare i token")
+    void nienteIntrospezionePerIlClientPubblico() throws Exception {
+        var token = assistente.collega(browserOpt, LETTURA);
+        mvc.perform(post("/oauth2/introspect").contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                        .param("client_id", CLIENT_ID).param("grant_type", "refresh_token")
+                        .param("token", token.rinnovo()))
+                .andExpect(status().is4xxClientError())
+                .andExpect(jsonPath("$.active").doesNotExist());
+        assistente.rinnova(token.rinnovo()).andExpect(status().isOk());
     }
 
     @Test

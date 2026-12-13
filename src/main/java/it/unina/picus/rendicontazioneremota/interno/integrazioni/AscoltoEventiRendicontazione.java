@@ -19,6 +19,7 @@ import it.unina.picus.rendicontazioneremota.interno.applicazione.CodaEventi;
 import it.unina.picus.rendicontazioneremota.interno.applicazione.EventiRendicontazione;
 import it.unina.picus.rendicontazioneremota.interno.applicazione.EventoRendicontazione;
 import it.unina.picus.rendicontazioneremota.interno.applicazione.EventoRendicontazione.CambioTrimestre;
+import it.unina.picus.rendicontazioneremota.interno.applicazione.EventoRendicontazione.FigureCambiate;
 import it.unina.picus.rendicontazioneremota.interno.applicazione.EventoRendicontazione.Ignorato;
 import it.unina.picus.rendicontazioneremota.interno.applicazione.EventoRendicontazione.RegoleCambiate;
 import it.unina.picus.rendicontazioneremota.interno.applicazione.EventoRendicontazione.SchedaCambiata;
@@ -78,6 +79,7 @@ class AscoltoEventiRendicontazione {
             case "SchedaInviata", "SchedaRettificata" -> new SchedaCambiata(uuid(dati, "schedaId"),
                     uuid(dati, "autoreId"));
             case "RegoleRettificaCambiate" -> new RegoleCambiate(compilatori(testo(dati, "tipo")));
+            case "FigureProfessionaliCambiate" -> new FigureCambiate();
             case "TrimestreCompletato" -> trimestre(PassaggioTrimestre.COMPLETATO, dati);
             case "TrimestreRiaperto" -> trimestre(PassaggioTrimestre.RIAPERTO, dati);
             default -> new Ignorato(tipo);

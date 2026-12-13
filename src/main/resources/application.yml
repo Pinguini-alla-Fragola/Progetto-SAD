@@ -1,8 +1,3 @@
-# L'SDK include nei messaggi ID, metadati ed eccezioni del client. ServerMcp registra gli esiti HTTP.
-logging:
-  level:
-    io.modelcontextprotocol: "OFF"
-
 spring:
   application:
     name: picus
@@ -108,6 +103,14 @@ management:
     # Nemmeno il broker degli eventi: se è fermo gli eventi aspettano nell'outbox, l'applicazione resta sana.
     rabbit:
       enabled: false
+
+logging:
+  level:
+    # L'SDK include nei messaggi ID, metadati ed eccezioni del client. ServerMcp registra gli esiti HTTP.
+    io.modelcontextprotocol: "OFF"
+    # Un PDF allegato che non incorpora i caratteri si disegna, nell'anteprima, con quelli di riserva di PDFBox:
+    # è normale, e PDFBox lo segnalerebbe come avviso a ogni pagina.
+    org.apache.pdfbox.pdmodel.font: error
 
 picus:
   utenze:

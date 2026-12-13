@@ -68,8 +68,12 @@ class ParitaLocaleTest {
         assertThat(risultato.passo("anni-finali").at("/corpo/anni").size()).isEqualTo(1);
         assertThat(risultato.passo("quadro-completo").at("/corpo/operatori/ricevute").asInt()).isEqualTo(3);
         assertThat(risultato.passo("rettifica-operatore1").at("/corpo/versione").asInt()).isEqualTo(2);
+        assertThat(risultato.passo("figure-salvate").at("/corpo/figure/3/id").stringValue())
+                .as("la figura nuova è il primo identificativo generato").isEqualTo("<id-1>");
         assertThat(risultato.passo("invio-operatore1").at("/intestazioni/Location").stringValue())
-                .isEqualTo(ScenarioParita.SCHEDE + "/<id-1>");
+                .isEqualTo(ScenarioParita.SCHEDE + "/<id-2>");
+        assertThat(risultato.passo("quadro-completo").at("/corpo/figure").size()).as("figure del quadro").isEqualTo(4);
+        assertThat(risultato.passo("quadro-completo").at("/corpo/complessive/schede").asInt()).isEqualTo(3);
         for (String download : new String[] {"excel-scheda-operatore1", "excel-scheda-opt1-banco",
                 "totali-trimestre"}) {
             JsonNode corpo = risultato.passo(download).get("corpo");

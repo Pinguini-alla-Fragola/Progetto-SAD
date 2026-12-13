@@ -1,4 +1,4 @@
-package it.unina.picus.utenze.web;
+package it.unina.picus.shared;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -13,14 +13,14 @@ import org.attoparser.dom.INode;
 import org.attoparser.dom.Text;
 
 /** Lettura di una pagina resa, con il parser dei template Thymeleaf: elementi, classi, id e testo visibile. */
-final class DocumentoHtml {
+public final class DocumentoHtml {
     private final List<Element> elementi;
 
     private DocumentoHtml(List<Element> elementi) {
         this.elementi = elementi;
     }
 
-    static DocumentoHtml di(String html) {
+    public static DocumentoHtml di(String html) {
         try {
             return new DocumentoHtml(discendenti(new DOMMarkupParser(ParseConfiguration.htmlConfiguration())
                 .parse("pagina", html)));
@@ -30,32 +30,32 @@ final class DocumentoHtml {
     }
 
     /** Elementi con questo nome, in ordine di documento. */
-    List<Element> tutti(String nome) {
+    public List<Element> tutti(String nome) {
         return elementi.stream().filter(e -> e.elementNameMatches(nome)).toList();
     }
 
     /** Elementi che hanno la classe, in ordine di documento. */
-    List<Element> conClasse(String classe) {
+    public List<Element> conClasse(String classe) {
         return elementi.stream().filter(e -> haClasse(e, classe)).toList();
     }
 
     /** Valori degli attributi {@code id}, in ordine di documento, ripetizioni comprese. */
-    List<String> id() {
+    public List<String> id() {
         return elementi.stream().filter(e -> e.hasAttribute("id")).map(e -> e.getAttributeValue("id")).toList();
     }
 
-    static boolean haClasse(Element elemento, String classe) {
+    public static boolean haClasse(Element elemento, String classe) {
         String classi = elemento.getAttributeValue("class");
         return classi != null && Arrays.asList(classi.strip().split("\\s+")).contains(classe);
     }
 
     /** Elementi con questo nome contenuti nella radice, radice esclusa. */
-    static List<Element> dentro(Element radice, String nome) {
+    public static List<Element> dentro(Element radice, String nome) {
         return discendenti(radice).stream().filter(e -> e != radice && e.elementNameMatches(nome)).toList();
     }
 
     /** Testo visibile dell'elemento come lo legge il browser, con gli spazi ridotti a uno: i commenti non contano. */
-    static String testo(INestableNode radice) {
+    public static String testo(INestableNode radice) {
         return testoGrezzo(radice).replaceAll("\\s+", " ").strip();
     }
 
