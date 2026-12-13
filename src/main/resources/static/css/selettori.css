@@ -190,6 +190,35 @@
 }
 .cal-ora:hover { border-color: var(--color-slate-600); }
 .cal-ora[aria-pressed="true"] { border-color: var(--color-primary); background: var(--color-primary); color: var(--color-white); font-weight: 650; }
+/* Le finestre abituali dell’OPT sono indicative. Il punto resta visibile anche sul giorno selezionato. */
+.cal-giorno.in-fascia { position: relative; }
+.cal-giorno.in-fascia[aria-pressed="false"], .cal-ora.in-fascia[aria-pressed="false"] {
+    background: var(--color-success-bg);
+    color: var(--color-success);
+    font-weight: 650;
+}
+.cal-giorno.in-fascia::after, .cal-legenda::before {
+    content: "";
+    width: .35rem;
+    height: .35rem;
+    border-radius: 50%;
+    background: currentColor;
+}
+.cal-giorno.in-fascia::after { position: absolute; bottom: .25rem; }
+.cal-legenda { display: flex; align-items: center; justify-content: center; gap: .375rem; font-size: .8125rem; color: var(--color-success); }
+.cal-ora.in-fascia { border-color: var(--color-success); text-decoration: underline; text-underline-offset: .2em; }
+.cal:has(.cal-legenda) .cal-giorno.oggi[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--color-primary), inset 0 0 0 4px var(--color-white); }
+.cal-legenda + .cal-ore .cal-ore-scelte { padding: .25rem; }
+.cal-ore > .cal-avviso, .data-orari:not([hidden]) {
+    display: block;
+    padding: .5rem .625rem;
+    border-radius: var(--radius-sm);
+    background: var(--color-warning-bg);
+    color: var(--color-warning);
+    font-size: .8125rem;
+    line-height: 1.4;
+    font-weight: 500;
+}
 /* In un pannello che scorre, «Annulla» e «Conferma» restano in vista in fondo. */
 .cal-piede { position: sticky; bottom: -.75rem; display: flex; align-items: center; justify-content: space-between; gap: .5rem; margin-bottom: -.75rem; padding: .5rem 0 .75rem; border-top: 1px solid var(--color-line); background: var(--color-raised); }
 .cal-piede .btn { min-height: 2.25rem; }

@@ -7,6 +7,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { sostituisciGlobale } from './supporto/ambiente.mjs';
+import { creaCampoData, creaDocumento } from './supporto/documento-componenti.mjs';
 import { NodoFinto } from './supporto/dom-finto.mjs';
 import { ErroreHttp } from '../../main/resources/static/js/area-client.js';
 import { preparaAccordo } from '../../main/resources/static/js/accordo.js';
@@ -553,4 +554,33 @@ test('con l’assenso la conferma usa la proposta accettata e il suo istante esa
     assert.deepEqual([remoto.link.hidden, remoto.referente.hidden], [false, true]);
     assert.equal(remoto.campi.modalita.nodo.value, 'A_DISTANZA');
     assert.equal(remoto.campi.luogo.nodo.value, '');
+});
+
+test('#659 · la lettura delle fasce serve proposta e accordo manuale e segue anche la controproposta', async t => {
+    const fasce = [{ giorno: 1, inizio: '09:00', fine: '11:00' }];
+    for (const parte of ['BANCO', 'EROGATORE']) {
+        const accordo = parte === 'BANCO' ? moduloAccordo() : null;
+        const proposte = accordo ? [] : [proposta(1, 'BANCO')];
+        const vista = trattativa(parte, proposte, ['PROPONI']);
+        const ui = sezione(t, [vista, fasce, vista, new Error('offline')], { accordo: accordo?.form });
+        ui.sezioneNodo.dataset.orariOpt = 'true';
+        const documento = creaDocumento();
+        const campi = [ui.campi, accordo?.campi].filter(Boolean);
+        for (const gruppo of campi) gruppo.dataOra.nodo = creaCampoData(documento, { type: 'datetime-local' });
+        await ui.scambio.rileggi();
+        assert.equal(ui.chiamate[1].url, URL_PROPOSTE + '/orari');
+        for (const gruppo of campi) {
+            const etichetta = gruppo.dataOra.nodo.parentElement;
+            gruppo.dataOra.nodo.value = '2030-03-04T13:30';
+            assert.match(etichetta.querySelector('.data-orari').textContent, /fuori dalle fasce/);
+        }
+        await ui.scambio.rileggi();
+        for (const gruppo of campi) {
+            assert.equal(gruppo.dataOra.nodo.parentElement.querySelector('.data-orari').textContent, 'Orari non disponibili');
+            assert.equal(gruppo.dataOra.nodo.value, '2030-03-04T13:30');
+        }
+        ui.sezioneNodo.dataset.orariOpt = 'false';
+        ui.scambio.mostra(vista);
+        assert.equal(ui.campi.dataOra.nodo.parentElement.querySelector('.data-orari').hidden, true);
+    }
 });

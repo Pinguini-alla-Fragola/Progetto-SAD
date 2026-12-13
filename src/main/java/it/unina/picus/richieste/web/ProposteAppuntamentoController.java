@@ -1,5 +1,6 @@
 package it.unina.picus.richieste.web;
 
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -14,6 +15,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import it.unina.picus.catalogo.api.CatalogoApi.FasciaSettimanale;
+import it.unina.picus.richieste.api.OrariTrattativaApi;
 import it.unina.picus.richieste.api.OscuramentoNonDisponibileException;
 import it.unina.picus.richieste.api.ProposteAppuntamentoApi;
 import it.unina.picus.richieste.api.ProposteAppuntamentoApi.Trattativa;
@@ -33,9 +36,17 @@ class ProposteAppuntamentoController {
             "Non riusciamo a inviare la proposta in questo momento: riprova tra qualche minuto";
 
     private final ProposteAppuntamentoApi proposte;
+    private final OrariTrattativaApi orari;
 
-    ProposteAppuntamentoController(ProposteAppuntamentoApi proposte) {
+    ProposteAppuntamentoController(ProposteAppuntamentoApi proposte, OrariTrattativaApi orari) {
         this.proposte = proposte;
+        this.orari = orari;
+    }
+
+    /** Risponde 204 quando il selettore ordinario è sufficiente, 200 con gli orari anche se da completare. */
+    @GetMapping("/orari")
+    ResponseEntity<List<FasciaSettimanale>> orari(IdentitaAutenticata attore, @PathVariable UUID id) {
+        return orari.orari(attore, id).map(ResponseEntity::ok).orElseGet(() -> ResponseEntity.noContent().build());
     }
 
     /**
