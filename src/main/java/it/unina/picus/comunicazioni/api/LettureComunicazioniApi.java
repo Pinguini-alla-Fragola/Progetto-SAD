@@ -29,6 +29,8 @@ public interface LettureComunicazioniApi {
             Paginazione pagina);
 
     /**
+     * Conta le notifiche dell'account ancora da leggere, di ogni categoria.
+     *
      * @param attore identità verificata
      * @return numero delle notifiche non lette dell'account
      */
