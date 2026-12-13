@@ -90,7 +90,7 @@ public final class SessioneDiProva {
         return esegui(richiesta);
     }
 
-    /** Invia una DELETE autenticata con il token CSRF della sessione corrente. */
+    /** DELETE con il token CSRF della sessione. */
     public ResultActions delete(String percorso, Object... variabili) throws Exception {
         return esegui(MockMvcRequestBuilders.delete(percorso, variabili).header(intestazioneCsrf, tokenCsrf));
     }
