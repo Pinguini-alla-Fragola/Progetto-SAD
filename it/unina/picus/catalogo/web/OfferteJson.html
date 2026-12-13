@@ -72,18 +72,19 @@ loadScripts(document, 'script');</script>
 </li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
-<li><a href="#%3Cinit%3E(java.util.List,java.lang.Boolean)" tabindex="0">OfferteJson(List, Boolean)</a></li>
+<li><a href="#%3Cinit%3E(java.util.List,java.lang.Boolean,java.util.Map)" tabindex="0">OfferteJson(List, Boolean, Map)</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
 <li><a href="#misureScelte()" tabindex="0">misureScelte()</a></li>
-<li><a href="#valore()" tabindex="0">valore()</a></li>
+<li><a href="#offerte()" tabindex="0">offerte()</a></li>
 <li><a href="#toString()" tabindex="0">toString()</a></li>
 <li><a href="#hashCode()" tabindex="0">hashCode()</a></li>
 <li><a href="#equals(java.lang.Object)" tabindex="0">equals(Object)</a></li>
 <li><a href="#misure()" tabindex="0">misure()</a></li>
 <li><a href="#tramiteProfessionista()" tabindex="0">tramiteProfessionista()</a></li>
+<li><a href="#fascePerMisura()" tabindex="0">fascePerMisura()</a></li>
 </ol>
 </li>
 </ol>
@@ -103,12 +104,13 @@ loadScripts(document, 'script');</script>
 <dt>Record Components:</dt>
 <dd><code><span id="param-misure">misure</span></code> - identificativi delle misure da aggiungere, almeno uno</dd>
 <dd><code><span id="param-tramiteProfessionista">tramiteProfessionista</span></code> - erogazione tramite un professionista esterno</dd>
+<dd><code><span id="param-fascePerMisura">fascePerMisura</span></code> - orari distinti per identificativo della misura</dd>
 </dl>
 <hr>
 <div class="horizontal-scroll">
 <div class="type-signature"><span class="annotations"><a href="../../shared/JsonRigoroso.html" title="annotation interface in it.unina.picus.shared">@JsonRigoroso</a>(<a href="../../shared/JsonRigoroso.html#campo()">campo</a>="offerta",
-              <a href="../../shared/JsonRigoroso.html#messaggio()">messaggio</a>="Indica soltanto misure e tramiteProfessionista")
-</span><span class="modifiers">record </span><span class="element-name type-name-label">OfferteJson</span>(<a href="../../shared/FormatoJson.html" title="annotation interface in it.unina.picus.shared">@FormatoJson</a>("Indica le misure con i loro identificativi numerici") <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Long.html" title="class or interface in java.lang" class="external-link">Long</a>&gt;&nbsp;misure, <a href="../../shared/FormatoJson.html" title="annotation interface in it.unina.picus.shared">@FormatoJson</a>("Indica soltanto tramiteProfessionista come valore booleano") <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Boolean.html" title="class or interface in java.lang" class="external-link">Boolean</a>&nbsp;tramiteProfessionista)
+              <a href="../../shared/JsonRigoroso.html#messaggio()">messaggio</a>="Indica soltanto misure, tramiteProfessionista e fascePerMisura")
+</span><span class="modifiers">record </span><span class="element-name type-name-label">OfferteJson</span>(<a href="../../shared/FormatoJson.html" title="annotation interface in it.unina.picus.shared">@FormatoJson</a>("Indica le misure con i loro identificativi numerici") <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Long.html" title="class or interface in java.lang" class="external-link">Long</a>&gt;&nbsp;misure, <a href="../../shared/FormatoJson.html" title="annotation interface in it.unina.picus.shared">@FormatoJson</a>("Indica tramiteProfessionista come valore booleano") <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Boolean.html" title="class or interface in java.lang" class="external-link">Boolean</a>&nbsp;tramiteProfessionista, <a href="../../shared/FormatoJson.html" title="annotation interface in it.unina.picus.shared">@FormatoJson</a>("Indica giorno, inizio e fine in HH:mm con fine successiva all\u2019inizio") <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="../api/CatalogoApi.FasciaSettimanale.html" title="class in it.unina.picus.catalogo.api">CatalogoApi.FasciaSettimanale</a>&gt;&gt;&nbsp;fascePerMisura)
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Record.html" title="class or interface in java.lang" class="external-link">Record</a></span></div>
 <div class="block">Corpo con cui una OPT aggiunge più misure all'offerta in una volta: le misure e la modalità, uguale per tutte.</div>
 </div>
@@ -155,8 +157,9 @@ loadScripts(document, 'script');</script>
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Constructor</div>
 <div class="table-header col-last">Description</div>
-<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(java.util.List,java.lang.Boolean)" class="member-name-link">OfferteJson</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Long.html" title="class or interface in java.lang" class="external-link">Long</a>&gt;&nbsp;misure,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Boolean.html" title="class or interface in java.lang" class="external-link">Boolean</a>&nbsp;tramiteProfessionista)</code></div>
+<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(java.util.List,java.lang.Boolean,java.util.Map)" class="member-name-link">OfferteJson</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Long.html" title="class or interface in java.lang" class="external-link">Long</a>&gt;&nbsp;misure,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Boolean.html" title="class or interface in java.lang" class="external-link">Boolean</a>&nbsp;tramiteProfessionista,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="../api/CatalogoApi.FasciaSettimanale.html" title="class in it.unina.picus.catalogo.api">CatalogoApi.FasciaSettimanale</a>&gt;&gt;&nbsp;fascePerMisura)</code></div>
 <div class="col-last even-row-color">
 <div class="block">Creates an instance of a <code>OfferteJson</code> record class.</div>
 </div>
@@ -179,20 +182,30 @@ loadScripts(document, 'script');</script>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Indicates whether some other object is "equal to" this one.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>final int</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#hashCode()" class="member-name-link">hashCode</a>()</code></div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a><wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="../api/CatalogoApi.FasciaSettimanale.html" title="class in it.unina.picus.catalogo.api">CatalogoApi.FasciaSettimanale</a>&gt;&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#fascePerMisura()" class="member-name-link">fascePerMisura</a>()</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Returns the value of the <a href="#param-fascePerMisura"><code>fascePerMisura</code></a> record component.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>final int</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#hashCode()" class="member-name-link">hashCode</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns a hash code value for this object.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Long.html" title="class or interface in java.lang" class="external-link">Long</a>&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#misure()" class="member-name-link">misure</a>()</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Long.html" title="class or interface in java.lang" class="external-link">Long</a>&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#misure()" class="member-name-link">misure</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns the value of the <a href="#param-misure"><code>misure</code></a> record component.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Long.html" title="class or interface in java.lang" class="external-link">Long</a>&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#misureScelte()" class="member-name-link">misureScelte</a>()</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Long.html" title="class or interface in java.lang" class="external-link">Long</a>&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#misureScelte()" class="member-name-link">misureScelte</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Misure da aggiungere, così come sono state indicate.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="../api/CatalogoApi.OffertaOpt.html" title="class in it.unina.picus.catalogo.api">CatalogoApi.OffertaOpt</a>&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#offerte()" class="member-name-link">offerte</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Abbina gli orari per identificativo, indipendentemente dall'ordine delle caselle nel modulo.</div>
 </div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#toString()" class="member-name-link">toString</a>()</code></div>
@@ -203,11 +216,6 @@ loadScripts(document, 'script');</script>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#tramiteProfessionista()" class="member-name-link">tramiteProfessionista</a>()</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns the value of the <a href="#param-tramiteProfessionista"><code>tramiteProfessionista</code></a> record component.</div>
-</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) boolean</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#valore()" class="member-name-link">valore</a>()</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Modalità dichiarata per tutte le misure.</div>
 </div>
 </div>
 </div>
@@ -332,16 +340,18 @@ loadScripts(document, 'script');</script>
 <h2>Constructor Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="&lt;init&gt;(java.util.List,java.lang.Boolean)">
+<section class="detail" id="&lt;init&gt;(java.util.List,java.lang.Boolean,java.util.Map)">
 <h3>OfferteJson</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="element-name">OfferteJson</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Long.html" title="class or interface in java.lang" class="external-link">Long</a>&gt;&nbsp;misure,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Boolean.html" title="class or interface in java.lang" class="external-link">Boolean</a>&nbsp;tramiteProfessionista)</span></div>
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Boolean.html" title="class or interface in java.lang" class="external-link">Boolean</a>&nbsp;tramiteProfessionista,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="../api/CatalogoApi.FasciaSettimanale.html" title="class in it.unina.picus.catalogo.api">CatalogoApi.FasciaSettimanale</a>&gt;&gt;&nbsp;fascePerMisura)</span></div>
 <div class="block">Creates an instance of a <code>OfferteJson</code> record class.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>misure</code> - the value for the <a href="#param-misure"><code>misure</code></a> record component</dd>
 <dd><code>tramiteProfessionista</code> - the value for the <a href="#param-tramiteProfessionista"><code>tramiteProfessionista</code></a> record component</dd>
+<dd><code>fascePerMisura</code> - the value for the <a href="#param-fascePerMisura"><code>fascePerMisura</code></a> record component</dd>
 </dl>
 </div>
 </section>
@@ -370,17 +380,11 @@ loadScripts(document, 'script');</script>
 </section>
 </li>
 <li>
-<section class="detail" id="valore()">
-<h3>valore</h3>
+<section class="detail" id="offerte()">
+<h3>offerte</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="return-type">boolean</span>&nbsp;<span class="element-name">valore</span>()</div>
-<div class="block">Modalità dichiarata per tutte le misure.</div>
-<dl class="notes">
-<dt>Returns:</dt>
-<dd>vero se l'erogazione avviene tramite professionista</dd>
-<dt>Throws:</dt>
-<dd><code><a href="../../shared/DatiJsonNonValidiException.html" title="class in it.unina.picus.shared">DatiJsonNonValidiException</a></code> - se il campo manca</dd>
-</dl>
+<div class="member-signature"><span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="../api/CatalogoApi.OffertaOpt.html" title="class in it.unina.picus.catalogo.api">CatalogoApi.OffertaOpt</a>&gt;</span>&nbsp;<span class="element-name">offerte</span>()</div>
+<div class="block">Abbina gli orari per identificativo, indipendentemente dall'ordine delle caselle nel modulo.</div>
 </div>
 </section>
 </li>
@@ -453,6 +457,19 @@ loadScripts(document, 'script');</script>
 <dl class="notes">
 <dt>Returns:</dt>
 <dd>the value of the <a href="#param-tramiteProfessionista"><code>tramiteProfessionista</code></a> record component</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="fascePerMisura()">
+<h3>fascePerMisura</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="../api/CatalogoApi.FasciaSettimanale.html" title="class in it.unina.picus.catalogo.api">CatalogoApi.FasciaSettimanale</a>&gt;&gt;</span>&nbsp;<span class="element-name">fascePerMisura</span>()</div>
+<div class="block">Returns the value of the <a href="#param-fascePerMisura"><code>fascePerMisura</code></a> record component.</div>
+<dl class="notes">
+<dt>Returns:</dt>
+<dd>the value of the <a href="#param-fascePerMisura"><code>fascePerMisura</code></a> record component</dd>
 </dl>
 </div>
 </section>

@@ -15,6 +15,7 @@ import it.unina.picus.utenze.api.UtenzeApi.TipoErogatore;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
 
@@ -36,60 +37,46 @@ class ServizioOffertaOpt implements GestioneOffertaOptApi {
      * @param segnali segnali per chi legge l'offerta
      */
     ServizioOffertaOpt(OffertaTerritoriale offerta, MisuraRepository misure, UtenzeApi utenze,
-<span class="fc" id="L39">            SegnaliCatalogo segnali) {</span>
-<span class="fc" id="L40">        this.offerta = offerta;</span>
-<span class="fc" id="L41">        this.misure = misure;</span>
-<span class="fc" id="L42">        this.utenze = utenze;</span>
-<span class="fc" id="L43">        this.segnali = segnali;</span>
-<span class="fc" id="L44">    }</span>
+<span class="fc" id="L40">            SegnaliCatalogo segnali) {</span>
+<span class="fc" id="L41">        this.offerta = offerta;</span>
+<span class="fc" id="L42">        this.misure = misure;</span>
+<span class="fc" id="L43">        this.utenze = utenze;</span>
+<span class="fc" id="L44">        this.segnali = segnali;</span>
+<span class="fc" id="L45">    }</span>
 
     /** {@inheritDoc} */
     @Override
     public List&lt;OffertaOpt&gt; elencoOffertaOpt(IdentitaAutenticata attore, UUID optId) {
-<span class="fc" id="L49">        RegoleAccessoCatalogo.verificaLetturaOfferta(attore, optId);</span>
-<span class="fc bfc" id="L50" title="All 2 branches covered.">        utenze.cercaAccount(optId).filter(account -&gt; account.ruolo() == RuoloUtente.OPT)</span>
-<span class="fc" id="L51">                .orElseThrow(() -&gt; new OffertaNonTrovataException(&quot;OPT non trovata&quot;));</span>
-<span class="fc" id="L52">        return offerta.elencoOffertaOpt(optId);</span>
+<span class="fc" id="L50">        RegoleAccessoCatalogo.verificaLetturaOfferta(attore, optId);</span>
+<span class="fc bfc" id="L51" title="All 2 branches covered.">        utenze.cercaAccount(optId).filter(account -&gt; account.ruolo() == RuoloUtente.OPT)</span>
+<span class="fc" id="L52">                .orElseThrow(() -&gt; new OffertaNonTrovataException(&quot;OPT non trovata&quot;));</span>
+<span class="fc" id="L53">        return offerta.elencoOffertaOpt(optId);</span>
     }
 
     /**
      * {@inheritDoc}
      *
-     * &lt;p&gt;Mantiene il lock condiviso ({@code PESSIMISTIC_READ}) della misura fino al termine della
-     * transazione e blocca poi il profilo OPT, seguendo l'ordine della ricerca erogatori.&lt;/p&gt;
+     * &lt;p&gt;Blocca le misure in ordine crescente, poi i profili, prima di sostituire gli orari.
+     * Un errore annulla l'intera dichiarazione.&lt;/p&gt;
      */
     @Override
     @Transactional
-    public void registraOffertaOpt(IdentitaAutenticata attore, long misuraId, boolean tramiteProfessionista) {
-<span class="fc" id="L64">        UUID optId = RegoleAccessoCatalogo.verificaOpt(attore);</span>
-<span class="fc" id="L65">        misure.bloccaInLettura(misuraId).filter(MisuraDiCatalogo::attiva)</span>
-<span class="fc" id="L66">                .orElseThrow(MisuraNonOffribileException::new);</span>
-<span class="fc" id="L67">        bloccaProfiloOpt(optId, misuraId);</span>
-<span class="fc" id="L68">        offerta.registraOffertaOpt(optId, misuraId, tramiteProfessionista);</span>
-<span class="fc" id="L69">        segnali.offerta(optId);</span>
-<span class="fc" id="L70">    }</span>
-
-    /**
-     * {@inheritDoc}
-     *
-     * &lt;p&gt;Blocca le misure in ordine crescente di identificativo, come una dichiarazione alla volta, così due
-     * comandi sulle stesse misure non restano bloccati l'uno sull'altro; registra solo dopo averle verificate tutte.&lt;/p&gt;
-     */
-    @Override
-    @Transactional
-    public void registraOfferteOpt(IdentitaAutenticata attore, List&lt;Long&gt; misureIds, boolean tramiteProfessionista) {
-<span class="fc" id="L81">        UUID optId = RegoleAccessoCatalogo.verificaOpt(attore);</span>
-<span class="fc" id="L82">        List&lt;Long&gt; ordinate = misureIds.stream().distinct().sorted().toList();</span>
-<span class="fc bfc" id="L83" title="All 2 branches covered.">        for (long misuraId : ordinate) {</span>
-<span class="fc" id="L84">            misure.bloccaInLettura(misuraId).filter(MisuraDiCatalogo::attiva)</span>
-<span class="fc" id="L85">                    .orElseThrow(MisuraNonOffribileException::new);</span>
-<span class="fc" id="L86">        }</span>
-<span class="fc bfc" id="L87" title="All 2 branches covered.">        for (long misuraId : ordinate) {</span>
-<span class="fc" id="L88">            bloccaProfiloOpt(optId, misuraId);</span>
-<span class="fc" id="L89">            offerta.registraOffertaOpt(optId, misuraId, tramiteProfessionista);</span>
-<span class="fc" id="L90">        }</span>
-<span class="fc" id="L91">        segnali.offerta(optId);</span>
-<span class="fc" id="L92">    }</span>
+    public void registraOfferteOpt(IdentitaAutenticata attore, List&lt;OffertaOpt&gt; offerte) {
+<span class="fc" id="L65">        UUID optId = RegoleAccessoCatalogo.verificaOpt(attore);</span>
+<span class="pc bpc" id="L66" title="2 of 4 branches missed.">        if (offerte.isEmpty() || offerte.stream().anyMatch(voce -&gt; voce.fasce().isEmpty())) {</span>
+<span class="nc" id="L67">            throw new IllegalArgumentException(&quot;Indica almeno una fascia per ogni misura&quot;);</span>
+        }
+<span class="fc" id="L69">        var ordinate = offerte.stream().sorted(Comparator.comparingLong(OffertaOpt::misuraId)).toList();</span>
+<span class="fc bfc" id="L70" title="All 2 branches covered.">        for (OffertaOpt voce : ordinate) {</span>
+<span class="fc" id="L71">            misure.bloccaInLettura(voce.misuraId()).filter(MisuraDiCatalogo::attiva)</span>
+<span class="fc" id="L72">                    .orElseThrow(MisuraNonOffribileException::new);</span>
+<span class="fc" id="L73">        }</span>
+<span class="fc bfc" id="L74" title="All 2 branches covered.">        for (OffertaOpt voce : ordinate) {</span>
+<span class="fc" id="L75">            bloccaProfiloOpt(optId, voce.misuraId());</span>
+<span class="fc" id="L76">            offerta.registraOffertaOpt(optId, voce);</span>
+<span class="fc" id="L77">        }</span>
+<span class="fc" id="L78">        segnali.offerta(optId);</span>
+<span class="fc" id="L79">    }</span>
 
     /**
      * {@inheritDoc}
@@ -99,17 +86,17 @@ class ServizioOffertaOpt implements GestioneOffertaOptApi {
     @Override
     @Transactional
     public void ritiraOffertaOpt(IdentitaAutenticata attore, long misuraId) {
-<span class="fc" id="L102">        UUID optId = RegoleAccessoCatalogo.verificaOpt(attore);</span>
-<span class="fc" id="L103">        bloccaProfiloOpt(optId, misuraId);</span>
-<span class="fc bfc" id="L104" title="All 2 branches covered.">        if (!offerta.ritiraOffertaOpt(optId, misuraId)) {</span>
-<span class="fc" id="L105">            throw new OffertaNonTrovataException(&quot;Offerta corrente non trovata&quot;);</span>
+<span class="fc" id="L89">        UUID optId = RegoleAccessoCatalogo.verificaOpt(attore);</span>
+<span class="fc" id="L90">        bloccaProfiloOpt(optId, misuraId);</span>
+<span class="fc bfc" id="L91" title="All 2 branches covered.">        if (!offerta.ritiraOffertaOpt(optId, misuraId)) {</span>
+<span class="fc" id="L92">            throw new OffertaNonTrovataException(&quot;Offerta corrente non trovata&quot;);</span>
         }
-<span class="fc" id="L107">        segnali.offerta(optId);</span>
-<span class="fc" id="L108">    }</span>
+<span class="fc" id="L94">        segnali.offerta(optId);</span>
+<span class="fc" id="L95">    }</span>
 
     private void bloccaProfiloOpt(UUID optId, long misuraId) {
-<span class="fc" id="L111">        RegoleAccessoCatalogo.verificaProfiloOpt(utenze.bloccaProfiloPerMisura(optId, misuraId)</span>
-<span class="pc bpc" id="L112" title="1 of 2 branches missed.">                .filter(profilo -&gt; profilo.tipo() == TipoErogatore.OPT).isPresent());</span>
-<span class="fc" id="L113">    }</span>
+<span class="fc" id="L98">        RegoleAccessoCatalogo.verificaProfiloOpt(utenze.bloccaProfiloPerMisura(optId, misuraId)</span>
+<span class="pc bpc" id="L99" title="1 of 2 branches missed.">                .filter(profilo -&gt; profilo.tipo() == TipoErogatore.OPT).isPresent());</span>
+<span class="fc" id="L100">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

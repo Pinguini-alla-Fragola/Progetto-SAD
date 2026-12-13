@@ -61,13 +61,13 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
-<li><a href="#%3Cinit%3E(jakarta.persistence.EntityManager)" tabindex="0">OffertaTerritorialeJpa(EntityManager)</a></li>
+<li><a href="#%3Cinit%3E(jakarta.persistence.EntityManager,org.springframework.jdbc.core.JdbcTemplate)" tabindex="0">OffertaTerritorialeJpa(EntityManager, JdbcTemplate)</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
 <li><a href="#elencoOffertaOpt(java.util.UUID)" tabindex="0">elencoOffertaOpt(UUID)</a></li>
-<li><a href="#registraOffertaOpt(java.util.UUID,long,boolean)" tabindex="0">registraOffertaOpt(UUID, long, boolean)</a></li>
+<li><a href="#registraOffertaOpt(java.util.UUID,it.unina.picus.catalogo.api.CatalogoApi.OffertaOpt)" tabindex="0">registraOffertaOpt(UUID, CatalogoApi.OffertaOpt)</a></li>
 <li><a href="#ritiraOffertaOpt(java.util.UUID,long)" tabindex="0">ritiraOffertaOpt(UUID, long)</a></li>
 <li><a href="#optAttivePerMisura(long)" tabindex="0">optAttivePerMisura(long)</a></li>
 <li><a href="#comuniLimitrofi(java.lang.String)" tabindex="0">comuniLimitrofi(String)</a></li>
@@ -97,7 +97,7 @@ loadScripts(document, 'script');</script>
 </span><span class="modifiers">class </span><span class="element-name type-name-label">OffertaTerritorialeJpa</span>
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>
 implements <a href="../dominio/OffertaTerritoriale.html" title="interface in it.unina.picus.catalogo.interno.dominio">OffertaTerritoriale</a></span></div>
-<div class="block">Adattatore JPA della porta <a href="../dominio/OffertaTerritoriale.html" title="interface in it.unina.picus.catalogo.interno.dominio"><code>OffertaTerritoriale</code></a>.</div>
+<div class="block">JPA per le entità e JDBC per le offerte con orari, nella stessa transazione.</div>
 </div>
 </section>
 <section class="summary">
@@ -110,7 +110,8 @@ implements <a href="../dominio/OffertaTerritoriale.html" title="interface in it.
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Constructor</div>
 <div class="table-header col-last">Description</div>
-<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(jakarta.persistence.EntityManager)" class="member-name-link">OffertaTerritorialeJpa</a><wbr>(jakarta.persistence.EntityManager&nbsp;entityManager)</code></div>
+<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(jakarta.persistence.EntityManager,org.springframework.jdbc.core.JdbcTemplate)" class="member-name-link">OffertaTerritorialeJpa</a><wbr>(jakarta.persistence.EntityManager&nbsp;entityManager,
+ org.springframework.jdbc.core.JdbcTemplate&nbsp;jdbc)</code></div>
 <div class="col-last even-row-color">
 <div class="block">Collega l'adattatore alla persistenza del catalogo.</div>
 </div>
@@ -156,11 +157,10 @@ implements <a href="../dominio/OffertaTerritoriale.html" title="interface in it.
 <div class="block">Cerca le OPT che hanno una dichiarazione corrente per la misura.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#registraOffertaOpt(java.util.UUID,long,boolean)" class="member-name-link">registraOffertaOpt</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;optId,
- long&nbsp;misuraId,
- boolean&nbsp;tramiteProfessionista)</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#registraOffertaOpt(java.util.UUID,it.unina.picus.catalogo.api.CatalogoApi.OffertaOpt)" class="member-name-link">registraOffertaOpt</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;optId,
+ <a href="../../api/CatalogoApi.OffertaOpt.html" title="class in it.unina.picus.catalogo.api">CatalogoApi.OffertaOpt</a>&nbsp;voce)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Registra o riattiva una dichiarazione.</div>
+<div class="block">L'upsert serializza le sostituzioni concorrenti degli orari della stessa coppia OPT e misura.</div>
 </div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>boolean</code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#ritiraOffertaOpt(java.util.UUID,long)" class="member-name-link">ritiraOffertaOpt</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;optId,
@@ -186,14 +186,16 @@ implements <a href="../dominio/OffertaTerritoriale.html" title="interface in it.
 <h2>Constructor Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="&lt;init&gt;(jakarta.persistence.EntityManager)">
+<section class="detail" id="&lt;init&gt;(jakarta.persistence.EntityManager,org.springframework.jdbc.core.JdbcTemplate)">
 <h3>OffertaTerritorialeJpa</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="element-name">OffertaTerritorialeJpa</span><wbr><span class="parameters">(jakarta.persistence.EntityManager&nbsp;entityManager)</span></div>
+<div class="member-signature"><span class="element-name">OffertaTerritorialeJpa</span><wbr><span class="parameters">(jakarta.persistence.EntityManager&nbsp;entityManager,
+ org.springframework.jdbc.core.JdbcTemplate&nbsp;jdbc)</span></div>
 <div class="block">Collega l'adattatore alla persistenza del catalogo.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>entityManager</code> - gestore delle entità del catalogo</dd>
+<dd><code>jdbc</code> - lettura congiunta e scrittura in blocco degli orari nella stessa transazione</dd>
 </dl>
 </div>
 </section>
@@ -225,24 +227,19 @@ implements <a href="../dominio/OffertaTerritoriale.html" title="interface in it.
 </section>
 </li>
 <li>
-<section class="detail" id="registraOffertaOpt(java.util.UUID,long,boolean)">
+<section class="detail" id="registraOffertaOpt(java.util.UUID,it.unina.picus.catalogo.api.CatalogoApi.OffertaOpt)">
 <h3>registraOffertaOpt</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@Transactional(propagation=MANDATORY)
 </span><span class="modifiers">public</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">registraOffertaOpt</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;optId,
- long&nbsp;misuraId,
- boolean&nbsp;tramiteProfessionista)</span></div>
-<div class="block">Registra o riattiva una dichiarazione. Richiede una transazione attiva.
-
-<p>Usa un'unica istruzione: la chiave primaria serializza dichiarazioni concorrenti per la
-stessa coppia OPT e misura.</p></div>
+ <a href="../../api/CatalogoApi.OffertaOpt.html" title="class in it.unina.picus.catalogo.api">CatalogoApi.OffertaOpt</a>&nbsp;voce)</span></div>
+<div class="block">L'upsert serializza le sostituzioni concorrenti degli orari della stessa coppia OPT e misura.</div>
 <dl class="notes">
 <dt>Specified by:</dt>
-<dd><code><a href="../dominio/OffertaTerritoriale.html#registraOffertaOpt(java.util.UUID,long,boolean)">registraOffertaOpt</a></code>&nbsp;in interface&nbsp;<code><a href="../dominio/OffertaTerritoriale.html" title="interface in it.unina.picus.catalogo.interno.dominio">OffertaTerritoriale</a></code></dd>
+<dd><code><a href="../dominio/OffertaTerritoriale.html#registraOffertaOpt(java.util.UUID,it.unina.picus.catalogo.api.CatalogoApi.OffertaOpt)">registraOffertaOpt</a></code>&nbsp;in interface&nbsp;<code><a href="../dominio/OffertaTerritoriale.html" title="interface in it.unina.picus.catalogo.interno.dominio">OffertaTerritoriale</a></code></dd>
 <dt>Parameters:</dt>
 <dd><code>optId</code> - account organizzativo titolare</dd>
-<dd><code>misuraId</code> - misura da offrire, già verificata e bloccata dal chiamante</dd>
-<dd><code>tramiteProfessionista</code> - indica il ricorso a un professionista esterno</dd>
+<dd><code>voce</code> - misura già verificata, con modalità e orari da sostituire</dd>
 </dl>
 </div>
 </section>

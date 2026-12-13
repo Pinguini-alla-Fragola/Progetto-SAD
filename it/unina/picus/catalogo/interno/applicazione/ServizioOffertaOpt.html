@@ -67,8 +67,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
 <li><a href="#elencoOffertaOpt(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)" tabindex="0">elencoOffertaOpt(IdentitaAutenticata, UUID)</a></li>
-<li><a href="#registraOffertaOpt(it.unina.picus.utenze.api.IdentitaAutenticata,long,boolean)" tabindex="0">registraOffertaOpt(IdentitaAutenticata, long, boolean)</a></li>
-<li><a href="#registraOfferteOpt(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.List,boolean)" tabindex="0">registraOfferteOpt(IdentitaAutenticata, List, boolean)</a></li>
+<li><a href="#registraOfferteOpt(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.List)" tabindex="0">registraOfferteOpt(IdentitaAutenticata, List)</a></li>
 <li><a href="#ritiraOffertaOpt(it.unina.picus.utenze.api.IdentitaAutenticata,long)" tabindex="0">ritiraOffertaOpt(IdentitaAutenticata, long)</a></li>
 </ol>
 </li>
@@ -135,24 +134,15 @@ implements <a href="../../api/GestioneOffertaOptApi.html" title="interface in it
 <div class="block">Consulta l'offerta corrente di una OPT come titolare o Banco.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#registraOffertaOpt(it.unina.picus.utenze.api.IdentitaAutenticata,long,boolean)" class="member-name-link">registraOffertaOpt</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
- long&nbsp;misuraId,
- boolean&nbsp;tramiteProfessionista)</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#registraOfferteOpt(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.List)" class="member-name-link">registraOfferteOpt</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="../../api/CatalogoApi.OffertaOpt.html" title="class in it.unina.picus.catalogo.api">CatalogoApi.OffertaOpt</a>&gt;&nbsp;offerte)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Dichiara o aggiorna l'offerta della OPT autenticata per una misura attiva.</div>
+<div class="block">Salva in una transazione la modalità e gli orari delle misure indicate.</div>
 </div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#registraOfferteOpt(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.List,boolean)" class="member-name-link">registraOfferteOpt</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Long.html" title="class or interface in java.lang" class="external-link">Long</a>&gt;&nbsp;misureIds,
- boolean&nbsp;tramiteProfessionista)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Aggiunge all'offerta della OPT autenticata più misure attive con la stessa modalità, tutte o nessuna: se una
-misura non è offribile l'offerta resta com'era.</div>
-</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#ritiraOffertaOpt(it.unina.picus.utenze.api.IdentitaAutenticata,long)" class="member-name-link">ritiraOffertaOpt</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#ritiraOffertaOpt(it.unina.picus.utenze.api.IdentitaAutenticata,long)" class="member-name-link">ritiraOffertaOpt</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  long&nbsp;misuraId)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Ritira l'offerta della OPT autenticata per la misura, conservando i riferimenti storici.</div>
 </div>
 </div>
@@ -219,48 +209,22 @@ misura non è offribile l'offerta resta com'era.</div>
 </section>
 </li>
 <li>
-<section class="detail" id="registraOffertaOpt(it.unina.picus.utenze.api.IdentitaAutenticata,long,boolean)">
-<h3>registraOffertaOpt</h3>
-<div class="horizontal-scroll">
-<div class="member-signature"><span class="annotations">@Transactional
-</span><span class="modifiers">public</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">registraOffertaOpt</span><wbr><span class="parameters">(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
- long&nbsp;misuraId,
- boolean&nbsp;tramiteProfessionista)</span></div>
-<div class="block">Dichiara o aggiorna l'offerta della OPT autenticata per una misura attiva.
-
-<p>Mantiene il lock condiviso (<code>PESSIMISTIC_READ</code>) della misura fino al termine della
-transazione e blocca poi il profilo OPT, seguendo l'ordine della ricerca erogatori.</p></div>
-<dl class="notes">
-<dt>Specified by:</dt>
-<dd><code><a href="../../api/GestioneOffertaOptApi.html#registraOffertaOpt(it.unina.picus.utenze.api.IdentitaAutenticata,long,boolean)">registraOffertaOpt</a></code>&nbsp;in interface&nbsp;<code><a href="../../api/GestioneOffertaOptApi.html" title="interface in it.unina.picus.catalogo.api">GestioneOffertaOptApi</a></code></dd>
-<dt>Parameters:</dt>
-<dd><code>attore</code> - identità verificata dell'account organizzativo titolare</dd>
-<dd><code>misuraId</code> - identificativo della misura offerta</dd>
-<dd><code>tramiteProfessionista</code> - indica se la OPT si avvale di un professionista esterno</dd>
-</dl>
-</div>
-</section>
-</li>
-<li>
-<section class="detail" id="registraOfferteOpt(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.List,boolean)">
+<section class="detail" id="registraOfferteOpt(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.List)">
 <h3>registraOfferteOpt</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@Transactional
 </span><span class="modifiers">public</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">registraOfferteOpt</span><wbr><span class="parameters">(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Long.html" title="class or interface in java.lang" class="external-link">Long</a>&gt;&nbsp;misureIds,
- boolean&nbsp;tramiteProfessionista)</span></div>
-<div class="block">Aggiunge all'offerta della OPT autenticata più misure attive con la stessa modalità, tutte o nessuna: se una
-misura non è offribile l'offerta resta com'era. Una misura già dichiarata prende la modalità indicata.
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="../../api/CatalogoApi.OffertaOpt.html" title="class in it.unina.picus.catalogo.api">CatalogoApi.OffertaOpt</a>&gt;&nbsp;offerte)</span></div>
+<div class="block">Salva in una transazione la modalità e gli orari delle misure indicate.
 
-<p>Blocca le misure in ordine crescente di identificativo, come una dichiarazione alla volta, così due
-comandi sulle stesse misure non restano bloccati l'uno sull'altro; registra solo dopo averle verificate tutte.</p></div>
+<p>Blocca le misure in ordine crescente, poi i profili, prima di sostituire gli orari.
+Un errore annulla l'intera dichiarazione.</p></div>
 <dl class="notes">
 <dt>Specified by:</dt>
-<dd><code><a href="../../api/GestioneOffertaOptApi.html#registraOfferteOpt(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.List,boolean)">registraOfferteOpt</a></code>&nbsp;in interface&nbsp;<code><a href="../../api/GestioneOffertaOptApi.html" title="interface in it.unina.picus.catalogo.api">GestioneOffertaOptApi</a></code></dd>
+<dd><code><a href="../../api/GestioneOffertaOptApi.html#registraOfferteOpt(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.List)">registraOfferteOpt</a></code>&nbsp;in interface&nbsp;<code><a href="../../api/GestioneOffertaOptApi.html" title="interface in it.unina.picus.catalogo.api">GestioneOffertaOptApi</a></code></dd>
 <dt>Parameters:</dt>
-<dd><code>attore</code> - identità verificata dell'account organizzativo titolare</dd>
-<dd><code>misureIds</code> - identificativi delle misure offerte; i doppioni contano una volta</dd>
-<dd><code>tramiteProfessionista</code> - indica se la OPT si avvale di un professionista esterno</dd>
+<dd><code>attore</code> - identità verificata della OPT titolare</dd>
+<dd><code>offerte</code> - misure attive, ciascuna con almeno una fascia</dd>
 </dl>
 </div>
 </section>

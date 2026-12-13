@@ -61,7 +61,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
 <li><a href="#elencoOffertaOpt(java.util.UUID)" tabindex="0">elencoOffertaOpt(UUID)</a></li>
-<li><a href="#registraOffertaOpt(java.util.UUID,long,boolean)" tabindex="0">registraOffertaOpt(UUID, long, boolean)</a></li>
+<li><a href="#registraOffertaOpt(java.util.UUID,it.unina.picus.catalogo.api.CatalogoApi.OffertaOpt)" tabindex="0">registraOffertaOpt(UUID, CatalogoApi.OffertaOpt)</a></li>
 <li><a href="#ritiraOffertaOpt(java.util.UUID,long)" tabindex="0">ritiraOffertaOpt(UUID, long)</a></li>
 <li><a href="#optAttivePerMisura(long)" tabindex="0">optAttivePerMisura(long)</a></li>
 <li><a href="#comuniLimitrofi(java.lang.String)" tabindex="0">comuniLimitrofi(String)</a></li>
@@ -131,9 +131,8 @@ misura, profilo, offerta, adiacenza, lo stesso della ricerca erogatori.</p></div
 <div class="block">Cerca le OPT che hanno una dichiarazione corrente per la misura.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code>void</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#registraOffertaOpt(java.util.UUID,long,boolean)" class="member-name-link">registraOffertaOpt</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;optId,
- long&nbsp;misuraId,
- boolean&nbsp;tramiteProfessionista)</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#registraOffertaOpt(java.util.UUID,it.unina.picus.catalogo.api.CatalogoApi.OffertaOpt)" class="member-name-link">registraOffertaOpt</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;optId,
+ <a href="../../api/CatalogoApi.OffertaOpt.html" title="class in it.unina.picus.catalogo.api">CatalogoApi.OffertaOpt</a>&nbsp;voce)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
 <div class="block">Registra o riattiva una dichiarazione.</div>
 </div>
@@ -173,18 +172,16 @@ misura, profilo, offerta, adiacenza, lo stesso della ricerca erogatori.</p></div
 </section>
 </li>
 <li>
-<section class="detail" id="registraOffertaOpt(java.util.UUID,long,boolean)">
+<section class="detail" id="registraOffertaOpt(java.util.UUID,it.unina.picus.catalogo.api.CatalogoApi.OffertaOpt)">
 <h3>registraOffertaOpt</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="return-type">void</span>&nbsp;<span class="element-name">registraOffertaOpt</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;optId,
- long&nbsp;misuraId,
- boolean&nbsp;tramiteProfessionista)</span></div>
+ <a href="../../api/CatalogoApi.OffertaOpt.html" title="class in it.unina.picus.catalogo.api">CatalogoApi.OffertaOpt</a>&nbsp;voce)</span></div>
 <div class="block">Registra o riattiva una dichiarazione. Richiede una transazione attiva.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>optId</code> - account organizzativo titolare</dd>
-<dd><code>misuraId</code> - misura da offrire, già verificata e bloccata dal chiamante</dd>
-<dd><code>tramiteProfessionista</code> - indica il ricorso a un professionista esterno</dd>
+<dd><code>voce</code> - misura già verificata, con modalità e orari da sostituire</dd>
 </dl>
 </div>
 </section>

@@ -4,6 +4,7 @@ import it.unina.picus.utenze.api.UtenzeApi.TipoErogatore;
 
 import java.util.List;
 import java.util.UUID;
+import java.util.regex.Pattern;
 
 /**
  * Tipi condivisi di misure, comuni e offerta territoriale. Non è un servizio: le operazioni sono nei
@@ -24,7 +25,7 @@ public final class CatalogoApi {
      * @param descrizione descrizione della misura
      * @param erogabileADistanza indica se la misura ammette l'erogazione a distanza
      */
-<span class="fc" id="L27">    public record DatiMisura(String codice, String nome, String descrizione, boolean erogabileADistanza) {}</span>
+<span class="fc" id="L28">    public record DatiMisura(String codice, String nome, String descrizione, boolean erogabileADistanza) {}</span>
 
     /**
      * Misura di catalogo selezionabile quando attiva e risolvibile anche per le consultazioni storiche.
@@ -33,7 +34,7 @@ public final class CatalogoApi {
      * @param dati dati di catalogo della misura
      * @param attiva indica se la misura è attualmente selezionabile
      */
-<span class="fc" id="L36">    public record Misura(long id, DatiMisura dati, boolean attiva) {}</span>
+<span class="fc" id="L37">    public record Misura(long id, DatiMisura dati, boolean attiva) {}</span>
 
     /**
      * Comune censito da Catalogo.
@@ -45,7 +46,7 @@ public final class CatalogoApi {
      * @param siglaProvincia sigla automobilistica a due lettere, oppure {@code null}
      * @param cittaMetropolitana indica se l'ente sovracomunale è una città metropolitana
      */
-<span class="fc" id="L48">    public record Comune(</span>
+<span class="fc" id="L49">    public record Comune(</span>
             String codice,
             String nome,
             String codiceIstat,
@@ -60,8 +61,8 @@ public final class CatalogoApi {
          * @param nome denominazione visualizzata
          */
         public Comune(String codice, String nome) {
-<span class="fc" id="L63">            this(codice, nome, null, null, null, false);</span>
-<span class="fc" id="L64">        }</span>
+<span class="fc" id="L64">            this(codice, nome, null, null, null, false);</span>
+<span class="fc" id="L65">        }</span>
 
         /**
          * Restituisce la descrizione della provincia o città metropolitana per distinguere eventuali omonimie.
@@ -69,13 +70,13 @@ public final class CatalogoApi {
          * @return descrizione territoriale formattata oppure stringa vuota se assente
          */
         public String descrizioneTerritoriale() {
-<span class="pc bpc" id="L72" title="1 of 4 branches missed.">            if (provincia == null || provincia.isBlank()) {</span>
-<span class="fc" id="L73">                return &quot;&quot;;</span>
+<span class="pc bpc" id="L73" title="1 of 4 branches missed.">            if (provincia == null || provincia.isBlank()) {</span>
+<span class="fc" id="L74">                return &quot;&quot;;</span>
             }
-<span class="fc bfc" id="L75" title="All 2 branches covered.">            String prefisso = cittaMetropolitana ? &quot;Città metropolitana di &quot; : &quot;Provincia di &quot;;</span>
-<span class="pc bpc" id="L76" title="2 of 4 branches missed.">            return siglaProvincia != null &amp;&amp; !siglaProvincia.isBlank()</span>
-<span class="fc" id="L77">                    ? prefisso + provincia + &quot; (&quot; + siglaProvincia + &quot;)&quot;</span>
-<span class="nc" id="L78">                    : prefisso + provincia;</span>
+<span class="fc bfc" id="L76" title="All 2 branches covered.">            String prefisso = cittaMetropolitana ? &quot;Città metropolitana di &quot; : &quot;Provincia di &quot;;</span>
+<span class="pc bpc" id="L77" title="2 of 4 branches missed.">            return siglaProvincia != null &amp;&amp; !siglaProvincia.isBlank()</span>
+<span class="fc" id="L78">                    ? prefisso + provincia + &quot; (&quot; + siglaProvincia + &quot;)&quot;</span>
+<span class="nc" id="L79">                    : prefisso + provincia;</span>
         }
 
         /**
@@ -84,8 +85,8 @@ public final class CatalogoApi {
          * @return nome del comune con provincia o città metropolitana quando disponibile
          */
         public String etichettaCompleta() {
-<span class="fc" id="L87">            String territorio = descrizioneTerritoriale();</span>
-<span class="fc bfc" id="L88" title="All 2 branches covered.">            return territorio.isEmpty() ? nome : nome + &quot; — &quot; + territorio;</span>
+<span class="fc" id="L88">            String territorio = descrizioneTerritoriale();</span>
+<span class="fc bfc" id="L89" title="All 2 branches covered.">            return territorio.isEmpty() ? nome : nome + &quot; — &quot; + territorio;</span>
         }
     }
 
@@ -105,9 +106,9 @@ public final class CatalogoApi {
             AmbitoErogazione ambito, List&lt;String&gt; altriComuni) {
 
         /** Crea una copia immutabile degli altri comuni di lavoro. */
-<span class="fc" id="L108">        public ErogatoreCompatibile {</span>
-<span class="fc" id="L109">            altriComuni = List.copyOf(altriComuni);</span>
-<span class="fc" id="L110">        }</span>
+<span class="fc" id="L109">        public ErogatoreCompatibile {</span>
+<span class="fc" id="L110">            altriComuni = List.copyOf(altriComuni);</span>
+<span class="fc" id="L111">        }</span>
 
         /**
          * Opzione di un erogatore che lavora in un solo comune del territorio.
@@ -120,8 +121,8 @@ public final class CatalogoApi {
          */
         public ErogatoreCompatibile(UUID accountId, String nomeVisualizzato, TipoErogatore tipo, String comuneCodice,
                 AmbitoErogazione ambito) {
-<span class="fc" id="L123">            this(accountId, nomeVisualizzato, tipo, comuneCodice, ambito, List.of());</span>
-<span class="fc" id="L124">        }</span>
+<span class="fc" id="L124">            this(accountId, nomeVisualizzato, tipo, comuneCodice, ambito, List.of());</span>
+<span class="fc" id="L125">        }</span>
     }
 
     /**
@@ -129,17 +130,52 @@ public final class CatalogoApi {
      *
      * @param misuraId identificativo stabile della misura offerta
      * @param tramiteProfessionista indica se la OPT si avvale di un professionista esterno
+     * @param fasce orari settimanali, vuoti per le sole offerte storiche da completare
      */
-<span class="fc" id="L133">    public record OffertaOpt(long misuraId, boolean tramiteProfessionista) {}</span>
+    public record OffertaOpt(long misuraId, boolean tramiteProfessionista, List&lt;FasciaSettimanale&gt; fasce) {
+        /** Conserva una copia immutabile degli orari dichiarati. */
+<span class="fc" id="L137">        public OffertaOpt {</span>
+<span class="fc" id="L138">            fasce = List.copyOf(fasce);</span>
+<span class="fc" id="L139">        }</span>
+    }
+
+    /**
+     * Intervallo settimanale in ora civile di Roma, con precisione al minuto.
+     *
+     * @param giorno giorno ISO, da 1 (lunedì) a 7 (domenica)
+     * @param inizio apertura inclusa in formato HH:mm
+     * @param fine chiusura esclusa in formato HH:mm
+     */
+    public record FasciaSettimanale(int giorno, String inizio, String fine) {
+<span class="fc" id="L150">        private static final Pattern ORA = Pattern.compile(&quot;(?:[01][0-9]|2[0-3]):[0-5][0-9]&quot;);</span>
+
+        /** Rifiuta giorni inesistenti, estremi incompleti e intervalli vuoti o invertiti. */
+<span class="fc" id="L153">        public FasciaSettimanale {</span>
+<span class="pc bpc" id="L154" title="1 of 4 branches missed.">            if (giorno &lt; 1 || giorno &gt; 7) {</span>
+<span class="fc" id="L155">                throw new IllegalArgumentException(&quot;Indica un giorno della settimana&quot;);</span>
+            }
+<span class="fc bfc" id="L157" title="All 4 branches covered.">            if (!orarioValido(inizio) || !orarioValido(fine)) {</span>
+<span class="fc" id="L158">                throw new IllegalArgumentException(&quot;Indica gli orari in HH:mm&quot;);</span>
+            }
+<span class="fc bfc" id="L160" title="All 2 branches covered.">            if (inizio.compareTo(fine) &gt;= 0) {</span>
+<span class="fc" id="L161">                throw new IllegalArgumentException(&quot;La fine deve essere successiva all’inizio&quot;);</span>
+            }
+<span class="fc" id="L163">        }</span>
+
+        /** Il formato canonico HH:mm mantiene anche l'ordine cronologico nel confronto fra stringhe. */
+        private static boolean orarioValido(String ora) {
+<span class="fc bfc" id="L167" title="All 4 branches covered.">            return ora != null &amp;&amp; ORA.matcher(ora).matches();</span>
+        }
+    }
 
     /** Opzioni di ricerca compatibili con il comune della richiesta. */
-<span class="fc" id="L136">    public enum AmbitoErogazione {</span>
+<span class="fc" id="L172">    public enum AmbitoErogazione {</span>
         /** Erogatore nello stesso comune. */
-<span class="fc" id="L138">        STESSO_COMUNE,</span>
+<span class="fc" id="L174">        STESSO_COMUNE,</span>
         /** Erogatore in un comune confinante. */
-<span class="fc" id="L140">        COMUNE_LIMITROFO,</span>
+<span class="fc" id="L176">        COMUNE_LIMITROFO,</span>
         /** Centro PICUS in modalità a distanza. */
-<span class="fc" id="L142">        CENTRO_PICUS_A_DISTANZA</span>
+<span class="fc" id="L178">        CENTRO_PICUS_A_DISTANZA</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>
