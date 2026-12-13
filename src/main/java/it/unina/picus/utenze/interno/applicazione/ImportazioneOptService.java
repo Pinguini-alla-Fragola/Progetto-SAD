@@ -2,6 +2,7 @@ package it.unina.picus.utenze.interno.applicazione;
 
 import java.io.InputStream;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 
 import org.slf4j.Logger;
@@ -84,11 +85,21 @@ public class ImportazioneOptService {
      * @throws CsvOptNonValidoException se il file non può essere elaborato
      * @throws it.unina.picus.shared.AccessoNegatoException se l'attore non è il Banco
      */
-    public ReportImportazioneOpt verifica(IdentitaAutenticata attore, InputStream file) {
+    public AnteprimaImportazioneOpt verifica(IdentitaAutenticata attore, InputStream file) {
         RegoleAccessoUtenze.verificaBanco(attore);
-        return new ReportImportazioneOpt(LettoreCsvOpt.leggi(file).stream()
-                .map(riga -> elabora(riga, elaborazione::prevedi))
-                .toList());
+        var confronti = new HashMap<Long, AnteprimaImportazioneOpt.Confronto>();
+        var esiti = new ArrayList<RisultatoRiga>();
+        PassoRiga verifica = (numero, dati) -> {
+            var prevista = elaborazione.prevedi(numero, dati);
+            if (prevista.confronto() != null) {
+                confronti.put(numero, prevista.confronto());
+            }
+            return prevista.risultato();
+        };
+        for (Riga riga : LettoreCsvOpt.leggi(file)) {
+            esiti.add(elabora(riga, verifica));
+        }
+        return new AnteprimaImportazioneOpt(esiti, confronti);
     }
 
     private static RisultatoRiga elabora(Riga riga, PassoRiga passo) {

@@ -41,8 +41,45 @@ function impostaErroreCampo(input, messaggio) {
     input.focus?.();
 }
 
-function renderReport(rapportoEl, righe, etichette = ETICHETTE_ESITO) {
+/** Il comune è già disponibile nel modulo di creazione, anche se il CSV usava un codice ISTAT. */
+function nomiComuni() {
+    const opzioni = document.getElementById('nuova-opt-comune')?.options ?? [];
+    return new Map(Array.from(opzioni, o => [o.value, o.dataset.nome || o.textContent]));
+}
+
+/** I valori sono sempre testo, anche se una cella del file contiene markup. */
+function campoConfrontato(titolo, valori, descrivi = valore => valore) {
+    const campo = el('div', null, 'csv-campo');
+    const nome = el('strong', titolo);
+    if (valori.attuale === valori.nelFile) nome.append(' · nessuna modifica');
+    const coppia = el('dl');
+    for (const [etichetta, valore] of [['Attuale in PICUS', valori.attuale], ['Nel file', valori.nelFile]]) {
+        const colonna = el('div');
+        colonna.append(el('dt', etichetta), el('dd', descrivi(valore)));
+        coppia.append(colonna);
+    }
+    campo.append(nome, coppia);
+    return campo;
+}
+
+/** La modifica dell'email rimane distinta dai due campi che il Banco può importare. */
+function mostraConfronto(cella, confronto, comuni) {
+    const comune = codice => comuni.get(codice) ?? codice;
+    cella.append(el('strong', confronto.codiceStruttura, 'csv-codice'),
+        campoConfrontato('Denominazione', confronto.nome),
+        campoConfrontato('Comune', confronto.comune, comune));
+    if (confronto.rimuoveSede) {
+        cella.append(el('p', 'Attenzione. Il cambio di comune rimuoverà indirizzo e coordinate della sede registrata.', 'csv-avviso'));
+    }
+    if (confronto.email) {
+        cella.append(campoConfrontato('Email · da gestire separatamente', confronto.email),
+            el('p', 'L’importazione conserva l’email attuale. Per cambiarla apri il dettaglio dell’account.', 'csv-avviso'));
+    }
+}
+
+function renderReport(rapportoEl, righe, etichette = ETICHETTE_ESITO, confronti = {}) {
     if (!rapportoEl) return;
+    const comuni = nomiComuni();
     const rows = (Array.isArray(righe) ? righe : []).map(voce => {
         const riga = el('article', null, 'account-row');
         const numero = voce?.numeroRiga ?? '—';
@@ -61,11 +98,17 @@ function renderReport(rapportoEl, righe, etichette = ETICHETTE_ESITO) {
         );
 
         const cellaMotivi = el('div', null, 'account-cell');
-        cellaMotivi.append(el('span', 'Motivi e segnalazioni', 'cell-label'), el('span', motivi));
+        cellaMotivi.append(el('span', 'Motivi e segnalazioni', 'cell-label'));
+        const confronto = confronti[numero];
+        if (confronto && (esitoCode === 'AGGIORNATA' || esitoCode === 'INVARIATA')) {
+            mostraConfronto(cellaMotivi, confronto, comuni);
+        } else {
+            cellaMotivi.append(el('span', motivi));
+        }
 
         riga.append(cellaRiga, cellaEsito, cellaMotivi);
         return listRow(riga, {
-            text: `Riga ${numero} ${etichette[esitoCode] || esitoCode} ${motivi}`,
+            text: `Riga ${numero} ${etichette[esitoCode] || esitoCode} ${cellaMotivi.textContent}`,
             filters: { esito: esitoCode },
             data: voce
         });
@@ -74,7 +117,7 @@ function renderReport(rapportoEl, righe, etichette = ETICHETTE_ESITO) {
     rapportoEl.hidden = false;
     renderList(rapportoEl, rows, {
         searchLabel: 'Cerca nel report CSV',
-        placeholder: 'Numero riga, esito o motivo',
+        placeholder: 'Riga, esito o segnalazione',
         filters: [{ key: 'esito', label: 'Esito', labels: etichette }],
         columns: ['Riga', 'Esito', 'Motivi e segnalazioni'],
         empty: 'Il file CSV non contiene righe dati da importare.'
@@ -90,6 +133,8 @@ function contaEsiti(righe) {
     return totali;
 }
 
+const conteggio = (numero, singolare, plurale) => numero + ' ' + (numero === 1 ? singolare : plurale);
+
 /**
  * Riepilogo del controllo: quante righe l'importazione creerebbe, aggiornerebbe, lascerebbe com'erano o scarterebbe.
  *
@@ -102,9 +147,13 @@ export function riepilogoVerifica(righe) {
     }
     const totali = contaEsiti(righe);
     const daImportare = totali.CREATA + totali.AGGIORNATA;
-    const testo = `Su ${righe.length} ${righe.length === 1 ? 'riga' : 'righe'}: ${totali.CREATA} nuove, `
-        + `${totali.AGGIORNATA} da aggiornare, ${totali.INVARIATA} invariate, ${totali.SCARTATA} con errori.`
-        + (daImportare ? '' : ' Non c’è niente da importare: correggi il file e caricalo di nuovo.');
+    let testo = `Su ${conteggio(righe.length, 'riga', 'righe')}: ${conteggio(totali.CREATA, 'nuova', 'nuove')}, `
+        + `${totali.AGGIORNATA} da aggiornare, ${conteggio(totali.INVARIATA, 'invariata', 'invariate')}, `
+        + `${totali.SCARTATA} con errori.`;
+    if (!daImportare) {
+        testo += totali.SCARTATA ? ' Non c’è niente da importare. Correggi il file e caricalo di nuovo.'
+            : ' Non c’è niente da importare.';
+    }
     return { testo, daImportare };
 }
 
@@ -113,9 +162,9 @@ function riepilogoConteggi(righe) {
         return 'File elaborato: nessuna riga dati presente.';
     }
     const totali = contaEsiti(righe);
-    return `Importazione completata su ${righe.length} ${righe.length === 1 ? 'riga' : 'righe'}: `
-        + `${totali.CREATA} create, ${totali.AGGIORNATA} aggiornate, `
-        + `${totali.INVARIATA} invariate, ${totali.SCARTATA} scartate.`;
+    return `Importazione completata su ${conteggio(righe.length, 'riga', 'righe')}: `
+        + [conteggio(totali.CREATA, 'creata', 'create'), conteggio(totali.AGGIORNATA, 'aggiornata', 'aggiornate'),
+            conteggio(totali.INVARIATA, 'invariata', 'invariate'), conteggio(totali.SCARTATA, 'scartata', 'scartate')].join(', ') + '.';
 }
 
 /** Esito incerto dopo un errore del server o della rete: l'elenco Account dice che cosa è stato importato. */
@@ -152,6 +201,7 @@ class ImportazioneOpt {
         this.onMutazioneConfermata = onMutazioneConfermata;
         this.campoFile = form.querySelector('input[type="file"][name="file"]') || form.querySelector('input[type="file"]');
         this.invio = form.querySelector('button[type="submit"]');
+        this.annulla = form.querySelector('#csv-annulla');
         this.esito = form.querySelector('.picus-esito');
         this.passo = form.querySelector('#csv-file-pronto');
         this.nomeFile = form.querySelector('[data-nome-file]');
@@ -169,6 +219,7 @@ class ImportazioneOpt {
     aggiornaStatoFile() {
         const { file } = this;
         if (this.invio) this.invio.disabled = this.invioInCorso || !file || file !== this.fileVerificato;
+        if (this.annulla) this.annulla.hidden = this.invioInCorso || !file;
     }
 
     /** Il campo file è invisibile sopra la zona: il nome del file scelto si legge qui. */
@@ -185,6 +236,21 @@ class ImportazioneOpt {
     nascondiRapporto() {
         this.rapporto.hidden = true;
         this.rapporto.replaceChildren();
+    }
+
+    /** Interrompe anche una verifica in corso, senza inviare il file alla rotta di conferma. */
+    annullaControllo() {
+        if (this.invioInCorso) return;
+        this.controlli.annulla();
+        this.fileVerificato = null;
+        this.form.reset();
+        this.mostraNomeFile(null);
+        pulisciErroriForm(this.form);
+        this.nascondiRapporto();
+        this.scriviPasso(TESTO_PASSO_CONTROLLO);
+        this.aggiornaStatoFile();
+        mostraEsito(this.esito, 'Controllo annullato. Nessuna modifica salvata.');
+        this.campoFile.focus();
     }
 
     /** Controlla il file scelto senza registrare nulla e mostra che cosa succederebbe a ogni riga. */
@@ -217,8 +283,13 @@ class ImportazioneOpt {
     mostraVerifica(risultato, file) {
         const righe = Array.isArray(risultato?.righe) ? risultato.righe : [];
         const { testo, daImportare } = riepilogoVerifica(righe);
-        this.scriviPasso(testo);
-        if (righe.length) renderReport(this.rapporto, righe, ETICHETTE_PREVISTE);
+        const confronti = risultato?.confronti ?? {};
+        const modifiche = Object.values(confronti);
+        const note = [testo];
+        if (modifiche.some(c => c.rimuoveSede)) note.push('Verifica le sedi che verranno rimosse.');
+        if (modifiche.some(c => c.email)) note.push('Le email diverse vanno corrette dal dettaglio dell’account.');
+        this.scriviPasso(note.join(' '));
+        if (righe.length) renderReport(this.rapporto, righe, ETICHETTE_PREVISTE, confronti);
         this.fileVerificato = daImportare ? file : null;
     }
 
@@ -311,6 +382,7 @@ class ImportazioneOpt {
         if (campi) campi.disabled = false;
         this.aggiornaStatoFile();
         this.campoFile?.addEventListener('change', () => void this.verificaFile());
+        this.annulla?.addEventListener('click', () => this.annullaControllo());
         this.form.addEventListener('submit', evento => {
             evento.preventDefault();
             return this.importa();

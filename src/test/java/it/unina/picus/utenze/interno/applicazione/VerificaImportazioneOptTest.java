@@ -47,15 +47,15 @@ class VerificaImportazioneOptTest {
         when(elaborazione.prevedi(anyLong(), any(DatiOpt.class))).thenAnswer(chiamata -> {
             long numero = chiamata.getArgument(0);
             DatiOpt dati = chiamata.getArgument(1);
-            return new RisultatoRiga(numero, "OPT-A".equals(dati.codiceStruttura()) ? Esito.CREATA : Esito.AGGIORNATA,
-                    List.of());
+            Esito esito = "OPT-A".equals(dati.codiceStruttura()) ? Esito.CREATA : Esito.AGGIORNATA;
+            return new ElaborazioneRigaOpt.Previsione(new RisultatoRiga(numero, esito, List.of()), null);
         });
         String csv = INTESTAZIONE
                 + "OPT-A,Ente A,napoli,ente-a@picus.test\n"
                 + "OPT-B,Ente B,napoli,ente-b@picus.test\n"
                 + "OPT-C,Ente C,napoli,non-un-indirizzo\n";
 
-        ReportImportazioneOpt report = importazione.verifica(BANCO, csv(csv));
+        AnteprimaImportazioneOpt report = importazione.verifica(BANCO, csv(csv));
 
         assertThat(report.righe())
                 .extracting(RisultatoRiga::numeroRiga, RisultatoRiga::esito, RisultatoRiga::motivi)
@@ -70,7 +70,8 @@ class VerificaImportazioneOptTest {
     @DisplayName("Una colonna del vecchio modello, come il codice fiscale, non serve più: la riga si legge lo stesso")
     void colonnaInPiuIgnorata() {
         when(elaborazione.prevedi(anyLong(), any(DatiOpt.class)))
-                .thenAnswer(chiamata -> new RisultatoRiga(chiamata.getArgument(0), Esito.CREATA, List.of()));
+                .thenAnswer(chiamata -> new ElaborazioneRigaOpt.Previsione(
+                        new RisultatoRiga(chiamata.getArgument(0), Esito.CREATA, List.of()), null));
         String csv = "codice_struttura,nome_opt,comune,codice_fiscale,email\n"
                 + "OPT-A,Ente A,napoli,12345678903,ente-a@picus.test\n";
 

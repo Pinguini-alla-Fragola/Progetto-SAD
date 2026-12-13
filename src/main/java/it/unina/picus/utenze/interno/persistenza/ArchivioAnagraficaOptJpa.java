@@ -1,5 +1,6 @@
 package it.unina.picus.utenze.interno.persistenza;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -20,18 +21,42 @@ class ArchivioAnagraficaOptJpa implements ArchivioAnagraficaOpt {
     }
 
     @Override
+    public List<AnagraficaCsv> anagraficheEsportabili() {
+        return profili.anagraficheEsportabili();
+    }
+
+    @Override
+    public Optional<UUID> cercaAccountPerCodiceStruttura(String codiceStruttura) {
+        return profili.cercaAccountPerCodiceStruttura(codiceStruttura);
+    }
+
+    @Override
+    public boolean emailOccupata(String email) {
+        return accounts.existsByEmailIgnoreCase(email);
+    }
+
+    @Override
+    public Optional<AnagraficaAttuale> leggi(UUID accountId) {
+        return accounts.findById(accountId).map(this::anagrafica);
+    }
+
+    @Override
     public Optional<AnagraficaAttuale> bloccaPerAggiornare(UUID accountId) {
-        return accounts.findByIdForUpdate(accountId).map(account -> {
-            Optional<ProfiloOptJpa> profilo = profili.findById(accountId);
-            return new AnagraficaAttuale(account.getRuolo(), account.isRevocato(), account.getNome(),
-                    account.getEmail(), profilo.map(ProfiloOptJpa::getCodiceStruttura).orElse(null),
-                    profilo.map(ProfiloOptJpa::getComuneCodice).orElse(null));
-        });
+        return accounts.findByIdForUpdate(accountId).map(this::anagrafica);
+    }
+
+    private AnagraficaAttuale anagrafica(AccountJpa account) {
+        var profilo = profili.findById(account.getId());
+        return new AnagraficaAttuale(account.getRuolo(), account.isRevocato(), account.getNome(),
+                account.getEmail(), profilo.map(ProfiloOptJpa::getCodiceStruttura).orElse(null),
+                profilo.map(ProfiloOptJpa::getComuneCodice).orElse(null), profilo.filter(ProfiloOptJpa::haSede).isPresent());
     }
 
     @Override
     public boolean salva(UUID accountId, String nome, String comuneCodice) {
         accounts.findById(accountId).orElseThrow().rinomina(nome);
-        return profili.findById(accountId).orElseThrow().aggiornaComune(comuneCodice);
+        boolean rimossa = profili.findById(accountId).orElseThrow().aggiornaComune(comuneCodice);
+        profili.flush();
+        return rimossa;
     }
 }

@@ -45,6 +45,7 @@ class RegoleHttpUtenze implements RegoleHttpModulo {
                         "/api/operatori/*/riattiva").hasRole("BANCO")
                 .requestMatchers(HttpMethod.PUT, "/api/opt/*/email", "/api/opt/*/anagrafica", "/api/operatori/*/email")
                 .hasRole("BANCO")
+                .requestMatchers(HttpMethod.GET, "/api/opt/anagrafica.csv").hasRole("BANCO")
                 .requestMatchers(HttpMethod.POST, "/api/opt/importazioni", "/api/opt/importazioni/verifica")
                 .hasRole("BANCO")
                 .requestMatchers(HttpMethod.POST, "/api/utenze/operatori").hasRole("BANCO")
