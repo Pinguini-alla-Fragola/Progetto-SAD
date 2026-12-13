@@ -5,8 +5,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-    collegaCampoData, isoDaTesto, maschera, orariProposti, scorriConRotella, settimaneDelMese, spostaMesi, testoDaIso
+    collegaCampoData, impostaOrariCampo, isoDaTesto, maschera, orariProposti, scorriConRotella, settimaneDelMese, spostaMesi, testoDaIso
 } from '../../main/resources/static/js/campo-data.js';
+import { OrariAppuntamento } from '../../main/resources/static/js/orari-appuntamento.js';
 import { ElementoFinto, creaCampoData, creaDocumento, registraEventi } from './supporto/documento-componenti.mjs';
 
 const OGGI = { anno: 2026, mese: 12, giorno: 11 };
@@ -303,4 +304,104 @@ test('il clic sul testo dell’etichetta porta al campo di PICUS, non al calenda
 
     const sulPulsante = clicCheRisale(contenitore.querySelector('.data-apri'));
     assert.equal(sulPulsante.defaultPrevented, false, 'il pulsante del calendario fa il suo lavoro');
+});
+
+const FASCE = [
+    { giorno: 1, inizio: '09:00', fine: '11:00' },
+    { giorno: 1, inizio: '14:00', fine: '16:00' },
+    { giorno: 3, inizio: '09:15', fine: '11:30' },
+    { giorno: 3, inizio: '21:45', fine: '23:15' }
+];
+const AVVISO = 'Orario fuori dalle fasce dell’OPT. Verifica l’accordo con l’erogatore';
+
+function appuntamento(opzioni = {}, adesso = '2026-12-28T07:00:00Z') {
+    const campo = prepara({ type: 'datetime-local', min: '2026-12-28T08:00', ...opzioni });
+    impostaOrariCampo(campo.originale, new OrariAppuntamento(FASCE, () => new Date(adesso)));
+    campo.apri.clic();
+    const ora = valore => campo.pannello.querySelector('.cal-ora[data-ora="' + valore + '"]');
+    return { ...campo, ora, avviso: () => campo.pannello.querySelector('.cal-avviso')?.textContent };
+}
+
+test('#659 · pausa, fine esclusa, inizio preciso, cambio giorno e conferma separata', () => {
+    const { pannello, ora, originale, avviso, eventi } = appuntamento();
+    assert.equal(giorno(pannello, '2026-12-27').disabled, true);
+    const lunedi = giorno(pannello, '2026-12-28');
+    assert.match(lunedi.getAttribute('aria-label'), /orari dell’OPT/);
+    assert.ok(lunedi.classList.contains('in-fascia'));
+    lunedi.clic();
+    assert.match(pannello.textContent, /09:00–11:00, 14:00–16:00/);
+    assert.equal(ora('09:00').tabIndex, 0);
+    assert.equal(ora('09:00').getAttribute('aria-pressed'), 'false');
+    for (const fuori of ['11:00', '13:30', '16:00']) {
+        assert.equal(ora(fuori).classList.contains('in-fascia'), false);
+        ora(fuori).clic();
+        assert.equal(avviso(), AVVISO);
+    }
+    ora('14:00').clic();
+    assert.match(ora('14:00').getAttribute('aria-label'), /in fascia/);
+    assert.equal(avviso(), undefined);
+    giorno(pannello, '2026-12-29').clic();
+    assert.match(pannello.textContent, /Nessuna fascia/);
+    assert.equal(ora('14:00').getAttribute('aria-pressed'), 'true');
+    assert.equal(avviso(), AVVISO);
+    giorno(pannello, '2026-12-30').clic();
+    assert.ok(ora('21:45').classList.contains('in-fascia'));
+    assert.ok(ora('23:00').classList.contains('in-fascia'));
+    ora('09:15').clic();
+    assert.equal(avviso(), undefined);
+    assert.deepEqual(eventi, []);
+    pulsante(pannello, 'Conferma').clic();
+    assert.equal(originale.value, '2026-12-30T09:15');
+    assert.deepEqual(eventi, ['input', 'change']);
+});
+
+test('#659 · digitazione, avviso identico, tastiera, annullamento e nuovo mese', () => {
+    const { originale, testo, ora, pannello, apri, documento } = appuntamento({ valore: '2026-12-28T13:37' });
+    const nota = originale.parentElement.querySelector('.data-orari');
+    assert.equal(nota.textContent, AVVISO);
+    assert.ok(testo.getAttribute('aria-describedby').includes(nota.id));
+    assert.equal(ora('13:37').getAttribute('aria-pressed'), 'true');
+    ora('13:37').tasto('ArrowRight');
+    assert.equal(documento.activeElement, ora('14:00'));
+    ora('14:00').clic();
+    giorno(pannello, '2026-12-28').tasto('PageDown');
+    assert.ok(giorno(pannello, '2027-01-04').classList.contains('in-fascia'));
+    pulsante(pannello, 'Annulla').clic();
+    assert.equal(originale.value, '2026-12-28T13:37');
+    for (const orario of ['16:00', '13:30', '14:00']) {
+        testo.value = '28/12/2026 ' + orario;
+        testo.dispatchEvent({ type: 'input' });
+        assert.equal(nota.textContent, orario === '14:00' ? '' : AVVISO);
+        testo.dispatchEvent({ type: 'change' });
+    }
+    apri.clic();
+    assert.equal(ora('14:00').getAttribute('aria-pressed'), 'true');
+});
+
+test('#659 · limite al minuto, cambio d’ora di Roma e nessuna apertura residua', () => {
+    const parziale = appuntamento({ min: '2026-12-28T10:42', max: '2026-12-28T10:49' });
+    giorno(parziale.pannello, '2026-12-28').clic();
+    assert.equal(parziale.ora('10:42').tabIndex, 0);
+    assert.equal(parziale.ora('10:30').disabled, true);
+    assert.equal(parziale.ora('14:00').disabled, true);
+    const tardi = appuntamento({}, '2026-12-28T14:59:01Z');
+    assert.equal(giorno(tardi.pannello, '2026-12-28').classList.contains('in-fascia'), false);
+    const domenica = new OrariAppuntamento([{ giorno: 7, inizio: '02:15', fine: '02:45' }],
+        () => new Date('2026-01-01T00:00Z'));
+    assert.equal(domenica.primaUtile('2026-03-29'), null, 'ora saltata');
+    assert.equal(domenica.primaUtile('2026-10-25'), '02:15', 'prima occorrenza');
+});
+
+test('#659 · orari da completare, errore e ripristino del campo ordinario', () => {
+    const { originale, pannello } = appuntamento({ valore: '2026-12-28T14:00' });
+    for (const [fasce, messaggio] of [[[], 'Orari da completare'], [null, 'Orari non disponibili']]) {
+        impostaOrariCampo(originale, new OrariAppuntamento(fasce, () => new Date('2026-12-28T07:00Z')));
+        assert.ok(pannello.textContent.includes(messaggio));
+        assert.equal(pannello.querySelector('.in-fascia'), null);
+        assert.equal(pulsante(pannello, 'Conferma').disabled, false);
+    }
+    impostaOrariCampo(originale, null);
+    assert.equal(pannello.querySelector('.cal-legenda'), null);
+    assert.equal(originale.parentElement.querySelector('.data-orari').hidden, true);
+    assert.equal(originale.value, '2026-12-28T14:00');
 });
