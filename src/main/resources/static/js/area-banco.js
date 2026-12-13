@@ -1,6 +1,6 @@
 import { iscrivi } from './aggiornamenti.js';
 import { api } from './area-client.js';
-import { dalGiorno, formattaDataOra } from './formato-data.js';
+import { formattaDataOra } from './formato-data.js';
 import { el } from './dom.js';
 import { EVENTI, ascolta } from './eventi-area.js';
 import { EVENTO_ESITO } from './esiti-form.js';
@@ -150,7 +150,6 @@ async function mostraRicezioni({ automatica = false, primaDelRidisegno = null } 
 /** Tipologie del riepilogo delle aperture, nell'ordine delle colonne. */
 const TIPOLOGIE_APERTURE = Object.freeze([['COMUNICAZIONE', 'Comunicazioni'], ['PROMEMORIA', 'Promemoria']]);
 const MESE = new Intl.DateTimeFormat('it-IT', { month: 'long', year: 'numeric', timeZone: 'UTC' });
-const GIORNO = new Intl.DateTimeFormat('it-IT', { day: 'numeric', month: 'short', timeZone: 'Europe/Rome' });
 
 /** «Novembre 2026» da «2026-11», il mese d'invio nell'ora di Roma che arriva dal server. */
 export function nomeMese(mese) {
@@ -159,8 +158,9 @@ export function nomeMese(mese) {
 }
 
 /**
- * Cella del riepilogo delle aperture (#262). I numeri compaiono solo nel riepilogo definitivo; altrimenti la cella dice
- * perché mancano, così il dato nascosto non si confonde con zero aperture né con il mese in corso.
+ * Cella del riepilogo delle aperture (#262), aggiornata a ogni lettura. I numeri compaiono solo quando almeno un invio
+ * del mese ha 10 email misurate; altrimenti la cella dice perché mancano, così il dato nascosto non si confonde con
+ * zero aperture. Le aperture contano ogni caricamento dell'immagine, anche ripetuto, e possono superare le email.
  *
  * @param {object|undefined} gruppo riepilogo di un mese e una tipologia, assente se non ci sono email misurate
  */
@@ -170,16 +170,13 @@ export function cellaAperture(gruppo) {
     contenuto.dataset.stato = gruppo?.stato ?? 'NESSUNA';
     if (!gruppo) {
         contenuto.append(el('span', 'Nessuna email misurata'));
-    } else if (gruppo.stato === 'DEFINITIVO') {
+    } else if (gruppo.stato === 'DISPONIBILE') {
         const aperture = Number(gruppo.aperture) || 0;
         const invii = Number(gruppo.invii) || 0;
-        contenuto.append(el('strong', `${percentualeConferme(aperture, invii)}%`),
-            el('span', `${NUMERO.format(aperture)} ${aperture === 1 ? 'aperta' : 'aperte'} su ${NUMERO.format(invii)}`));
-    } else if (gruppo.stato === 'DATI_INSUFFICIENTI') {
-        contenuto.append(el('strong', 'Dati insufficienti'), el('span', 'Meno di 10 destinatari'));
+        contenuto.append(el('strong', NUMERO.format(aperture)),
+            el('span', `${aperture === 1 ? 'apertura' : 'aperture'} su ${NUMERO.format(invii)} email`));
     } else {
-        contenuto.append(el('strong', 'In corso'),
-            el('span', `Definitivo ${dalGiorno(GIORNO.format(new Date(gruppo.definitivoDal)))}`));
+        contenuto.append(el('strong', 'Dati insufficienti'), el('span', 'Invii con meno di 10 email'));
     }
     cella.append(contenuto);
     return cella;

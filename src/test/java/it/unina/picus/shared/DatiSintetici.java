@@ -77,7 +77,7 @@ public final class DatiSintetici {
                 "update comunicazioni_impostazione_lettura set conferma_all_apertura = true, versione_record = 0,"
                         + " aggiornata_il = null, aggiornata_da = null",
                 "update catalogo_misure set attiva = true, erogabile_a_distanza = false",
-                "update comunicazioni_impostazioni_misurazione set attiva = false, versione_record = 0,"
+                "update comunicazioni_impostazioni_misurazione set attiva = true, versione_record = 0,"
                         + " aggiornata_il = null, aggiornata_da = null");
         jdbc.update("""
                 insert into catalogo_comuni (codice, nome) values (?, 'Comune lontano')

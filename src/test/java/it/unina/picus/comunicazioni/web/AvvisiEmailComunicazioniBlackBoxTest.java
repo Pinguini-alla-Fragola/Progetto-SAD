@@ -147,6 +147,8 @@ class AvvisiEmailComunicazioniBlackBoxTest extends BlackBoxPostgresTest {
     private static final Set<String> CAMPI_AVVISO =
             Set.of("destinatarioId", "nomeVisualizzato", "stato", "tentativi", "aggiornatoIl");
     private static final Pattern LINK = Pattern.compile("https?://[^\\s\"'<>]+");
+    /** Percorsi della misurazione delle aperture (#262), attiva di default: immagine e preferenze dell'account. */
+    private static final List<String> MISURAZIONE = List.of("/email/aperture/", "/account/preferenze-email");
 
     /** Ruoli della matrice ruolo × risorsa. */
     enum Attore {
@@ -268,6 +270,9 @@ class AvvisiEmailComunicazioniBlackBoxTest extends BlackBoxPostgresTest {
                     .noneMatch(nome -> nome.contains(marcatore) || nome.endsWith(".txt"));
             Set<String> link = linkDi(email);
             assertThat(link).as(() -> "un solo link, a PICUS: " + link).hasSize(1);
+            assertThat(indirizziDi(email)).filteredOn(AvvisiEmailComunicazioniBlackBoxTest::dellaMisurazione)
+                    .as("oltre all'avviso solo immagine e preferenze della misurazione, su PICUS")
+                    .allSatisfy(altro -> assertThat(altro).startsWith(senzaBarraFinale(baseUrl) + "/"));
             String indirizzo = link.iterator().next();
             assertThat(indirizzo)
                     .as(() -> "link fuori da PICUS: " + indirizzo).startsWith(senzaBarraFinale(baseUrl) + "/");
@@ -839,7 +844,19 @@ class AvvisiEmailComunicazioniBlackBoxTest extends BlackBoxPostgresTest {
         }
     }
 
+    /** Link dell'avviso: gli indirizzi dell'email tranne quelli della misurazione delle aperture. */
     private static Set<String> linkDi(Email email) {
+        Set<String> link = indirizziDi(email);
+        link.removeIf(AvvisiEmailComunicazioniBlackBoxTest::dellaMisurazione);
+        return link;
+    }
+
+    private static boolean dellaMisurazione(String indirizzo) {
+        String percorso = URI.create(indirizzo).getRawPath();
+        return MISURAZIONE.stream().anyMatch(percorso::startsWith);
+    }
+
+    private static Set<String> indirizziDi(Email email) {
         Set<String> link = new LinkedHashSet<>();
         for (String testo : email.testi()) {
             Matcher trovato = LINK.matcher(testo);
