@@ -7,34 +7,7 @@ import {
 } from '../../main/resources/static/js/aggiornamenti.js';
 import { NodoFinto } from './supporto/dom-finto.mjs';
 import { sostituisciGlobale } from './supporto/ambiente.mjs';
-
-/** EventSource finto: il test sceglie quali eventi arrivano e quando il browser lo chiude. */
-class FlussoFinto extends EventTarget {
-    readyState = 0;
-    chiuso = false;
-
-    constructor(percorso) {
-        super();
-        this.percorso = percorso;
-    }
-
-    close() {
-        this.chiuso = true;
-        this.readyState = 2;
-    }
-
-    invia(nome, dati = {}) {
-        const evento = new Event(nome);
-        evento.data = JSON.stringify(dati);
-        this.readyState = 1;
-        this.dispatchEvent(evento);
-    }
-
-    errore(stato) {
-        this.readyState = stato;
-        this.dispatchEvent(new Event('error'));
-    }
-}
+import { FlussoFinto } from './supporto/flusso-finto.mjs';
 
 /** Nodo con un attributo segnaposto, come quelli che il modulo cerca nella pagina. */
 function conAttributo(attributo) {
