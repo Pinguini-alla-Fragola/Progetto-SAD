@@ -10,6 +10,8 @@ import java.util.UUID;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
+import it.unina.picus.rendicontazione.dominio.FigureDiProva;
+
 /**
  * Account sintetici dei test: la replica dei compilatori come la scriverebbero gli eventi di Utenze, le anagrafiche
  * e gli operatori attivi esposti da Utenze simulata, e il token dell'utente che PICUS firmerebbe per ognuno.
@@ -85,9 +87,22 @@ public final class CompilatoriDiProva {
         return UtenzeDiProva.bearer(id, ruoli.get(id).name());
     }
 
-    /** Svuota schede, completezze, eventi e replica, e chiude le rettifiche; la fotografia resta caricata. */
+    /**
+     * Svuota schede, completezze, eventi e replica, chiude le rettifiche e riporta le figure professionali alle tre
+     * della migrazione; la fotografia resta caricata.
+     */
     public void svuota() {
         jdbc.update("delete from schede");
+        jdbc.update("delete from figure where id not in (?, ?, ?)", FigureDiProva.ASSISTENTE_SOCIALE,
+                FigureDiProva.PSICOLOGO, FigureDiProva.MEDIATORE);
+        jdbc.update("""
+                update figure set attiva = true,
+                    nome = case id when ? then 'Assistente sociale' when ? then 'Psicologo'
+                        else 'Mediatore socio culturale' end,
+                    posizione = case id when ? then 1 when ? then 2 else 3 end
+                """, FigureDiProva.ASSISTENTE_SOCIALE, FigureDiProva.PSICOLOGO, FigureDiProva.ASSISTENTE_SOCIALE,
+                FigureDiProva.PSICOLOGO);
+        jdbc.update("update elenco_figure set versione_record = 0");
         jdbc.update("delete from completezza_trimestri");
         jdbc.update("delete from outbox");
         jdbc.update("delete from messaggi_ricevuti");

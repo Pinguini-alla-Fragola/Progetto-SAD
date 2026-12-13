@@ -27,8 +27,16 @@ const SCRITTI = {
     'eta-minori': '12', 'eta-da18a29': '9', 'eta-da30a64': '29', 'eta-da65': '8',
     'diCui-disabilita': '4', 'diCui-paesiTerzi': '6', 'diCui-stranieriMinoranze': '9', 'diCui-senzaDimora': '2'
 };
-const INQUADRAMENTO = { luogoNascita: 'Napoli', dataNascita: '1985-08-01', tipologia: 'ASSISTENTE_SOCIALE',
-    contratto: 'PART_TIME_INDETERMINATO', livello: 'D1', costoOrario: 18.4 };
+const INQUADRAMENTO = { luogoNascita: 'Napoli', dataNascita: '1985-08-01', contratto: 'PART_TIME_INDETERMINATO',
+    livello: 'D1', costoOrario: 18.4 };
+/** Figure professionali del Banco, nell'ordine del suo elenco. */
+const ASSISTENTE = '6f1c1a52-6a8f-4c1e-9b0a-0f6d2a1e0001';
+const PSICOLOGO = '6f1c1a52-6a8f-4c1e-9b0a-0f6d2a1e0002';
+const EDUCATORE = '50000000-0000-4000-8000-000000000001';
+const FIGURE = [{ id: ASSISTENTE, nome: 'Assistente sociale', attiva: true },
+    { id: PSICOLOGO, nome: 'Psicologo', attiva: true }, { id: EDUCATORE, nome: 'Educatore professionale', attiva: true }];
+const DICHIARATE = [{ figura: PSICOLOGO, nome: 'Psicologo', ore: 90 },
+    { figura: EDUCATORE, nome: 'Educatore professionale', ore: 36.5 }];
 const ANAGRAFICA = { nome: 'Marco', cognome: 'Esposito', codiceFiscale: 'SPSMRC85M01F839K' };
 const CHIUSA = { stato: 'CHIUSA', scadenza: null, aperta: false };
 
@@ -58,9 +66,17 @@ function formScheda(tipo) {
         fissi.append(dato('button', 'modifica-inquadramento', { hidden: true }), dato('dl', 'dati-fissi'));
         const inquadramento = dato('fieldset', 'inquadramento', { hidden: true });
         inquadramento.append(campo('input', 'luogoNascita'), campo('input', 'dataNascita', 'date'),
-            campo('select', 'tipologia'), campo('select', 'contratto'), campo('select', 'livello'),
-            campo('input', 'costoOrario'));
-        campi.append(fissi, inquadramento, campo('input', 'ore'));
+            campo('select', 'contratto'), campo('select', 'livello'), campo('input', 'costoOrario'));
+        // Figure professionali e ore: la vista vuota e quella con le voci, ognuna con «Aggiungi una figura».
+        const aggiungi = () => dato('button', 'aggiungi-figura', { type: 'button' });
+        const vuote = dato('div', 'voci-vuote');
+        vuote.append(aggiungi());
+        const piede = dato('div', 'voci-piede', { hidden: true });
+        piede.append(aggiungi(), dato('strong', 'ore-totale'));
+        const figure = dato('fieldset', 'figure');
+        figure.append(vuote, dato('p', 'voci-aiuto', { hidden: true }), dato('div', 'voci-intestazione', { hidden: true }),
+            dato('ul', 'voci', { hidden: true }), piede);
+        campi.append(fissi, inquadramento, figure);
     }
     const invio = new NodoFinto('div', { classe: 'form-submit invio' });
     invio.append(dato('p', 'invio-nota'), dato('button', 'annulla-rettifica', { hidden: true }), dato('button', 'invia'));
@@ -137,6 +153,19 @@ function paginaScheda(t, tipo, risposte) {
             await form.dispatch('submit');
             await attendi();
         },
+        /** «Aggiungi una figura», quello che si vede: nella vista vuota o sotto le voci. */
+        aggiungi: async () => {
+            const pulsante = form.querySelectorAll('[data-aggiungi-figura]').find(nodo => !nodo.parentElement.hidden);
+            await pulsante.dispatch('click');
+            await attendi();
+        },
+        /** Il pulsante che toglie la voce in quella posizione. */
+        togli: async indice => {
+            await form.querySelector('[data-voci]').children[indice].querySelector('.togli').dispatch('click');
+            await attendi();
+        },
+        voci: () => form.querySelector('[data-voci]').children,
+        totale: () => form.querySelector('[data-ore-totale]').textContent,
         errore: nome => controllo(nome).parentElement.querySelector('.picus-errore')?.textContent ?? null
     };
 }
@@ -145,8 +174,9 @@ function paginaScheda(t, tipo, risposte) {
  * Il server manda con il modulo l'ultimo trimestre concluso, qui il terzo del 2026, e i trimestri già inviati, qui il
  * secondo: sono i soli che si aprono.
  */
-const modulo = (tipo, campi = {}) => ({ tipo, trimestre: TERZO, anagrafica: null, inquadramento: null, inviata: null,
-    rettifica: CHIUSA, ultimoConcluso: TERZO, primo: { anno: 2000, numero: 1 }, inviati: [SECONDO], ...campi });
+const modulo = (tipo, campi = {}) => ({ tipo, trimestre: TERZO, anagrafica: null, inquadramento: null,
+    figure: tipo === 'OPERATORE' ? FIGURE : [], inviata: null, rettifica: CHIUSA, ultimoConcluso: TERZO,
+    primo: { anno: 2000, numero: 1 }, inviati: [SECONDO], ...campi });
 /** Il pulsante di un trimestre, da 1 a 4. */
 const pulsante = (pagina, numero) => pagina.nodo('periodo').querySelector(`[data-trimestre="${numero}"]`);
 /** Anno e trimestre scelti nel selettore, come «2026-3». */
@@ -156,7 +186,7 @@ const periodoScelto = pagina => {
     return `${pagina.nodo('periodo-anno').value}-${premuto?.dataset.trimestre}`;
 };
 const scheda = (tipo, campi = {}) => ({ id: ID, tipo, trimestre: TERZO, inviataIl: '2026-10-05T08:30:00Z', versione: 1,
-    rettificataIl: null, anagrafica: null, inquadramento: null, ore: null, attivita: ATTIVITA, ...campi });
+    rettificataIl: null, anagrafica: null, inquadramento: null, figure: [], ore: null, attivita: ATTIVITA, ...campi });
 
 test('un’OPT legge il trimestre alla prima apertura, invia i conteggi e li vede in sola lettura', async t => {
     const pagina = paginaScheda(t, 'OPT', {
@@ -229,15 +259,17 @@ test('l’operatore ritrova i suoi dati, e gli errori del server vanno sulle fas
     assert.equal(pagina.nodo('modifica-inquadramento').hidden, false);
     const fissi = pagina.nodo('dati-fissi').children.map(riga => riga.children.map(nodo => nodo.textContent));
     assert.deepEqual(fissi, [['Nome e cognome', 'Marco Esposito'], ['Codice fiscale', 'SPSMRC85M01F839K'],
-        ['Nato a', 'Napoli, 1 agosto 1985'], ['Tipologia', 'Assistente sociale'],
-        ['Contratto', 'Dipendente part-time, indeterminato'], ['Livello', 'D1'], ['Costo orario lordo', '18,40 €']]);
+        ['Nato a', 'Napoli, 1 agosto 1985'], ['Contratto', 'Dipendente part-time, indeterminato'], ['Livello', 'D1'],
+        ['Costo orario lordo', '18,40 €']]);
     assert.equal(pagina.controllo('costoOrario').value, '18,4', 'il costo si riscrive con la virgola');
 
-    await pagina.scrivi({ ...SCRITTI, ore: '126,5' });
+    await pagina.aggiungi();
+    await pagina.scrivi({ ...SCRITTI, 'figura-0': PSICOLOGO, 'ore-0': '126,5' });
     await pagina.invia();
     const invio = pagina.chiamate.at(-1);
     assert.equal(invio.metodo, 'POST');
-    assert.deepEqual(invio.corpo, { inquadramento: INQUADRAMENTO, ore: 126.5, attivita: ATTIVITA });
+    assert.deepEqual(invio.corpo, { inquadramento: INQUADRAMENTO, figure: [{ figura: PSICOLOGO, ore: 126.5 }],
+        attivita: ATTIVITA });
 
     const verifica = pagina.form.querySelector('.verifica');
     assert.equal(verifica.textContent, 'Le fasce d\'età fanno 57: devono fare 58, come donne più uomini.');
@@ -250,7 +282,8 @@ test('l’operatore ritrova i suoi dati, e gli errori del server vanno sulle fas
 });
 
 test('con le rettifiche aperte la scheda inviata si corregge con la versione letta, e Annulla la ripristina', async t => {
-    const inviata = scheda('OPERATORE', { versione: 2, anagrafica: ANAGRAFICA, inquadramento: INQUADRAMENTO, ore: 126.5 });
+    const inviata = scheda('OPERATORE', { versione: 2, anagrafica: ANAGRAFICA, inquadramento: INQUADRAMENTO,
+        figure: DICHIARATE, ore: 126.5 });
     const aperta = { stato: 'APERTA', scadenza: null, aperta: true };
     const pagina = paginaScheda(t, 'OPERATORE', {
         GET: () => Response.json(modulo('OPERATORE', { anagrafica: ANAGRAFICA, inquadramento: INQUADRAMENTO, inviata,
@@ -263,14 +296,21 @@ test('con le rettifiche aperte la scheda inviata si corregge con la versione let
         'Puoi correggere la scheda inviata: il Banco non ha fissato una scadenza.');
     assert.equal(pagina.nodo('rettifica').disabled, false);
     assert.equal(String(pagina.controllo('nuclei-incontrati').value), '1056');
+    assert.deepEqual([pagina.controllo('figura-0').value, pagina.controllo('ore-0').value], [PSICOLOGO, '90']);
+    assert.deepEqual([pagina.controllo('figura-1').value, pagina.controllo('ore-1').value], [EDUCATORE, '36,5']);
+    assert.equal(pagina.totale(), '126,5');
 
     await pagina.nodo('rettifica').dispatch('click');
     assert.equal(pagina.nodo('scheda-campi').disabled, false);
     assert.equal(pagina.nodo('invia').textContent, 'Salva la rettifica');
     assert.equal(pagina.nodo('annulla-rettifica').hidden, false);
     await pagina.scrivi({ 'nuclei-serviziPubblici': '10' });
+    await pagina.togli(0);
+    assert.equal(pagina.voci().length, 1);
     await pagina.nodo('annulla-rettifica').dispatch('click');
     assert.equal(String(pagina.controllo('nuclei-serviziPubblici').value), '9', 'Annulla rimette i dati inviati');
+    assert.equal(pagina.voci().length, 2, 'e anche la voce tolta');
+    assert.equal(pagina.controllo('figura-0').value, PSICOLOGO);
     assert.equal(pagina.nodo('scheda-campi').disabled, true);
 
     await pagina.nodo('rettifica').dispatch('click');
@@ -473,7 +513,7 @@ test('senza i dati anagrafici l’operatore lo legge al posto di nome e codice f
     assert.equal(pagina.nodo('scheda-campi').disabled, false, 'i numeri si scrivono lo stesso');
     assert.equal(pagina.nodo('invia').disabled, true);
 
-    await pagina.scrivi({ ...SCRITTI, ore: '126,5' });
+    await pagina.scrivi(SCRITTI);
     assert.equal(pagina.nodo('invia').disabled, true, 'scrivere non riaccende «Invia»');
     await pagina.invia();
     assert.deepEqual(pagina.chiamate.map(({ metodo }) => metodo), ['GET'], 'nessun invio parte, neppure con Invio');
@@ -490,7 +530,8 @@ for (const [tipo, testo] of [['OPERATORE', 'La tua scheda è stata ricevuta il']
     ['OPT', 'I tuoi conteggi sono stati ricevuti il']]) {
     test(`${tipo}: se il trimestre era già stato ricevuto (409), si vede quanto è arrivato e quando, ora di Roma`, async t => {
         const conDati = tipo === 'OPERATORE' ? { anagrafica: ANAGRAFICA, inquadramento: INQUADRAMENTO } : {};
-        const registrata = scheda(tipo, { ...conDati, ...(tipo === 'OPERATORE' ? { ore: 126.5 } : {}) });
+        const registrata = scheda(tipo, { ...conDati,
+            ...(tipo === 'OPERATORE' ? { figure: [DICHIARATE[0]], ore: 90 } : {}) });
         const pagina = paginaScheda(t, tipo, {
             GET: () => Response.json(modulo(tipo, conDati)),
             POST: () => conflitto('La scheda di questo trimestre è già stata inviata.', registrata)
@@ -508,7 +549,7 @@ for (const [tipo, testo] of [['OPERATORE', 'La tua scheda è stata ricevuta il']
         assert.equal(pagina.nodo('scheda-campi').disabled, true);
         assert.equal(pagina.form.querySelector('.invio').hidden, true);
         assert.equal(String(pagina.controllo('nuclei-incontrati').value), '1056', 'i numeri sono quelli ricevuti');
-        if (tipo === 'OPERATORE') assert.equal(pagina.controllo('ore').value, '126,5');
+        if (tipo === 'OPERATORE') assert.equal(pagina.controllo('ore-0').value, '90');
         assert.equal(pagina.nodo('scarica').href, `${SCHEDE}/${ID}/excel`);
     });
 }
@@ -543,7 +584,8 @@ test('un conflitto senza scheda registrata resta l’errore di sempre: testo del
 });
 
 test('una rettifica rifiutata (409) mostra i dati in vigore, con il testo di sempre, e la prossima parte dalla loro versione', async t => {
-    const inviata = scheda('OPERATORE', { versione: 2, anagrafica: ANAGRAFICA, inquadramento: INQUADRAMENTO, ore: 126.5 });
+    const inviata = scheda('OPERATORE', { versione: 2, anagrafica: ANAGRAFICA, inquadramento: INQUADRAMENTO,
+        figure: DICHIARATE, ore: 126.5 });
     const inVigore = { ...inviata, versione: 4, rettificataIl: '2026-10-20T09:00:00Z',
         attivita: { ...ATTIVITA, nuclei: { ...ATTIVITA.nuclei, serviziPubblici: 12 } } };
     const messaggio = 'La scheda è stata rettificata nel frattempo: controlla i dati e riprova.';
@@ -619,4 +661,111 @@ test('l’elenco delle schede inviate con il servizio non disponibile (503) most
     await pagina.mostra();
     assert.ok(pagina.chiamate.some(({ url }) => url.startsWith(`${SCHEDE}/mie`)));
     assert.equal(pagina.elenco.querySelector('.picus-errore')?.textContent, SERVIZIO_GIU);
+});
+
+test('l’operatore parte senza voci, ne aggiunge una per figura con le sue ore e il totale è la somma', async t => {
+    const pagina = paginaScheda(t, 'OPERATORE', {
+        GET: () => Response.json(modulo('OPERATORE', { anagrafica: ANAGRAFICA, inquadramento: INQUADRAMENTO })),
+        POST: (_, corpo) => Response.json(scheda('OPERATORE', { ...corpo, anagrafica: ANAGRAFICA }), { status: 201 })
+    });
+    await pagina.mostra();
+    assert.equal(pagina.voci().length, 0, 'la scheda nuova non ha voci');
+    assert.equal(pagina.nodo('voci-vuote').hidden, false);
+    assert.equal(pagina.nodo('voci').hidden, true);
+    assert.equal(pagina.totale(), '0');
+
+    await pagina.aggiungi();
+    assert.equal(pagina.nodo('voci-vuote').hidden, true);
+    assert.equal(pagina.nodo('voci').hidden, false);
+    assert.equal(pagina.nodo('voci-piede').hidden, false);
+    assert.deepEqual(pagina.controllo('figura-0').options.map(voce => voce.textContent),
+        ['Scegli', 'Assistente sociale', 'Psicologo', 'Educatore professionale'], 'le figure nell’ordine del Banco');
+    assert.equal(document.activeElement, pagina.controllo('figura-0'), 'il fuoco va sulla scelta della figura');
+    assert.equal(pagina.modulo.modificato, true, 'una voce aggiunta è un dato da non perdere');
+    await pagina.scrivi({ 'figura-0': PSICOLOGO, 'ore-0': '90' });
+    assert.equal(pagina.totale(), '90');
+
+    await pagina.aggiungi();
+    const psicologo = pagina.controllo('figura-1').options.find(voce => voce.value === PSICOLOGO);
+    assert.equal(psicologo.disabled, true, 'una figura già nella scheda non si sceglie di nuovo');
+    assert.equal(psicologo.dataset.descrizione, 'già nella scheda');
+    await pagina.scrivi({ 'figura-1': EDUCATORE, 'ore-1': '36,5' });
+    assert.equal(pagina.totale(), '126,5');
+    assert.equal(pagina.voci()[1].querySelector('.togli').getAttribute('aria-label'),
+        'Togli la voce Educatore professionale');
+
+    await pagina.togli(0);
+    assert.equal(pagina.voci().length, 1);
+    assert.deepEqual([pagina.controllo('figura-0').value, pagina.controllo('ore-0').value], [EDUCATORE, '36,5'],
+        'la voce rimasta prende la prima posizione, come negli errori del server');
+    assert.equal(pagina.controllo('figura-1'), null);
+    assert.equal(pagina.totale(), '36,5');
+    assert.equal(pagina.controllo('figura-0').options.find(voce => voce.value === PSICOLOGO).disabled, false,
+        'la figura tolta torna sceglibile');
+    assert.equal(document.activeElement, pagina.controllo('figura-0'), 'il fuoco va sulla voce che prende il posto');
+
+    await pagina.scrivi(SCRITTI);
+    await pagina.invia();
+    assert.deepEqual(pagina.chiamate.at(-1).corpo.figure, [{ figura: EDUCATORE, ore: 36.5 }]);
+    assert.equal(pagina.nodo('scheda-esito').textContent, 'Scheda inviata.');
+    assert.equal(pagina.voci().length, 1, 'la scheda inviata mostra le sue voci');
+});
+
+test('con tutte le figure nella scheda «Aggiungi una figura» si spegne; togliendo l’ultima voce torna la vista vuota', async t => {
+    const pagina = paginaScheda(t, 'OPERATORE', { GET: () => Response.json(modulo('OPERATORE')) });
+    await pagina.mostra();
+    for (let voce = 0; voce < FIGURE.length; voce++) await pagina.aggiungi();
+    const pulsanti = pagina.form.querySelectorAll('[data-aggiungi-figura]');
+    assert.ok(pulsanti.every(pulsante => pulsante.disabled), 'non ci sono altre figure da aggiungere');
+
+    for (let voce = FIGURE.length - 1; voce >= 0; voce--) await pagina.togli(voce);
+    assert.equal(pagina.nodo('voci-vuote').hidden, false);
+    assert.equal(pagina.nodo('voci').hidden, true);
+    assert.ok(pulsanti.every(pulsante => !pulsante.disabled));
+    assert.equal(document.activeElement, pulsanti[0], 'il fuoco va su «Aggiungi una figura» della vista vuota');
+});
+
+test('ore scritte male restano sulla voce senza rete; gli errori del server vanno sulla voce o sull’elenco', async t => {
+    const pagina = paginaScheda(t, 'OPERATORE', {
+        GET: () => Response.json(modulo('OPERATORE', { anagrafica: ANAGRAFICA, inquadramento: INQUADRAMENTO })),
+        POST: () => Response.json({ messaggio: 'Controlla i campi evidenziati.', campi: {
+            'figure[1].figura': 'Scegli la figura professionale.',
+            figure: 'Le ore delle figure fanno 2.300,00: in un trimestre non possono superare 2.208.'
+        } }, { status: 400 })
+    });
+    await pagina.mostra();
+    await pagina.aggiungi();
+    await pagina.aggiungi();
+    await pagina.scrivi({ ...SCRITTI, 'figura-0': ASSISTENTE, 'ore-0': 'tante' });
+    await pagina.invia();
+    assert.deepEqual(pagina.chiamate.map(({ metodo }) => metodo), ['GET'], 'nessun invio con ore scritte male');
+    assert.equal(pagina.controllo('ore-0').getAttribute('aria-invalid'), 'true');
+    assert.equal(pagina.errore('ore-0'), 'Usa un numero, per esempio 126,5.');
+
+    await pagina.scrivi({ 'ore-0': '2.300' });
+    await pagina.invia();
+    assert.deepEqual(pagina.chiamate.at(-1).corpo.figure, [{ figura: ASSISTENTE, ore: 2300 }, { figura: null, ore: null }],
+        'una voce senza figura parte vuota: lo dice il server');
+    assert.equal(pagina.controllo('figura-1').getAttribute('aria-invalid'), 'true');
+    assert.equal(pagina.errore('figura-1'), 'Scegli la figura professionale.');
+    assert.equal(pagina.nodo('figure').children.find(nodo => nodo.classList.contains('picus-errore'))?.textContent,
+        'Le ore delle figure fanno 2.300,00: in un trimestre non possono superare 2.208.', 'l’errore dell’elenco sotto le voci');
+
+    await pagina.togli(1);
+    assert.equal(pagina.form.querySelectorAll('[data-voci] .picus-errore').length, 0, 'la voce tolta porta via il suo errore');
+});
+
+test('una figura spenta dal Banco resta nella scheda che la dichiara, con il suo nome', async t => {
+    const SPENTA = '50000000-0000-4000-8000-000000000009';
+    const inviata = scheda('OPERATORE', { anagrafica: ANAGRAFICA, inquadramento: INQUADRAMENTO, ore: 12,
+        figure: [{ figura: SPENTA, nome: 'Animatore di comunità', ore: 12 }] });
+    const pagina = paginaScheda(t, 'OPERATORE', {
+        GET: () => Response.json(modulo('OPERATORE', { anagrafica: ANAGRAFICA, inquadramento: INQUADRAMENTO, inviata,
+            figure: [...FIGURE, { id: SPENTA, nome: 'Animatore di comunità', attiva: false }] }))
+    });
+    await pagina.mostra();
+    const scelta = pagina.controllo('figura-0');
+    assert.equal(scelta.value, SPENTA);
+    assert.equal(scelta.options.find(voce => voce.value === SPENTA).textContent, 'Animatore di comunità');
+    assert.equal(pagina.totale(), '12');
 });
