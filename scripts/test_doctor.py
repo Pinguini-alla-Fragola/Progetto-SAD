@@ -101,7 +101,7 @@ class ControlliEsercizio(unittest.TestCase):
     def esiti(self, demo=False, **variabili):
         configurazione = doctor.ConfigurazioneCompose(demo=demo)
         with mock.patch.object(doctor, "esegui", return_value=configurazione_json(**variabili)):
-            return {nome: riuscito for nome, riuscito, _ in doctor.controlli_esercizio(configurazione, True)}
+            return {nome: riuscito for nome, riuscito, _ in doctor.controlli_variabili(configurazione, True)}
 
     def test_env_minimale_elenca_le_variabili_obbligatorie(self):
         esiti = self.esiti(PICUS_APP_BASE_URL=None, PICUS_IMPOSTAZIONI_PASSWORD=None,
@@ -129,15 +129,22 @@ class ControlliEsercizio(unittest.TestCase):
     def test_la_demo_non_controlla_le_variabili_di_esercizio(self):
         self.assertEqual(self.esiti(demo=True), {})
 
+    def test_in_demo_la_chiave_puo_mancare_ma_non_essere_corta(self):
+        nome = "PICUS_AGENTI_CHIAVE_PSEUDONIMI"
+        for valore in (None, "", "  "):
+            self.assertEqual(self.esiti(demo=True, **{nome: valore}), {})
+        self.assertEqual(self.esiti(demo=True, **{nome: "x" * 31 + " "}), {nome: False})
+        self.assertEqual(self.esiti(demo=True, **{nome: "è" * 16}), {nome: True})
+
     def test_compose_non_configurata_non_controlla_le_variabili(self):
         configurazione = doctor.ConfigurazioneCompose(demo=False)
-        self.assertEqual(doctor.controlli_esercizio(configurazione, False), [])
+        self.assertEqual(doctor.controlli_variabili(configurazione, False), [])
 
     def test_configurazione_illeggibile_segnala_la_mancata_verifica(self):
         configurazione = doctor.ConfigurazioneCompose(demo=False)
         with mock.patch.object(doctor, "esegui", return_value=None):
-            esiti = doctor.controlli_esercizio(configurazione, True)
-        self.assertEqual([(nome, riuscito) for nome, riuscito, _ in esiti], [("Variabili di esercizio", False)])
+            esiti = doctor.controlli_variabili(configurazione, True)
+        self.assertEqual([(nome, riuscito) for nome, riuscito, _ in esiti], [("Variabili della webapp", False)])
 
     def verifica_soglia(self, variabile, casi):
         for valore, valido in casi:

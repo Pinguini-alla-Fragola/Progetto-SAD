@@ -176,18 +176,25 @@ def chiave_impronte_valida(chiave):
     return bool(chiave.strip()) and len(chiave.encode("utf-8")) >= CHIAVE_IMPRONTE_MIN_BYTE
 
 
-def controlli_esercizio(configurazione, compose_configurata):
-    """Valori che in esercizio non possono restare quelli comodi per lo sviluppo."""
-    if configurazione.demo or not compose_configurata:
+def controlli_variabili(configurazione, compose_configurata):
+    """Controlla le chiavi configurate anche in demo e richiede valori stabili in esercizio."""
+    if not compose_configurata:
         return []
     variabili = variabili_webapp(configurazione)
     if variabili is None:
-        return [("Variabili di esercizio", False,
+        return [("Variabili della webapp", False,
                  "Non riesco a leggere la configurazione Compose, quindi non le ho verificate: "
                  "controlla docker compose config e riprova.")]
 
     def valore(nome):
         return variabili.get(nome) or ""
+
+    nome = "PICUS_AGENTI_CHIAVE_PSEUDONIMI"
+    chiave = valore(nome).strip()
+    controllo_chiave = (nome, len(chiave.encode("utf-8")) >= 32,
+                        "Imposta in .env una chiave stabile di almeno 32 byte per gli pseudonimi degli operatori.")
+    if configurazione.demo:
+        return [controllo_chiave] if chiave else []
 
     indirizzo = valore("PICUS_APP_BASE_URL").strip()
     return [
@@ -198,8 +205,7 @@ def controlli_esercizio(configurazione, compose_configurata):
         ("PICUS_IMPOSTAZIONI_PASSWORD", password_impostazioni_valida(valore("PICUS_IMPOSTAZIONI_PASSWORD")),
          f"Imposta in .env la password delle impostazioni del Banco: almeno {PASSWORD_IMPOSTAZIONI_MIN_CARATTERI} "
          f"caratteri e al massimo {PASSWORD_IMPOSTAZIONI_MAX_BYTE} byte, altrimenti l'applicazione non si avvia."),
-        ("PICUS_AGENTI_CHIAVE_PSEUDONIMI", len(valore("PICUS_AGENTI_CHIAVE_PSEUDONIMI").strip().encode("utf-8")) >= 32,
-         "Imposta in .env una chiave stabile di almeno 32 byte per gli pseudonimi degli operatori."),
+        controllo_chiave,
         ("PICUS_OSCURAMENTO_CHIAVE_IMPRONTE", chiave_impronte_valida(valore("PICUS_OSCURAMENTO_CHIAVE_IMPRONTE")),
          f"Imposta in .env una chiave di almeno {CHIAVE_IMPRONTE_MIN_BYTE} byte, "
          "per esempio da openssl rand -base64 32."),
@@ -231,7 +237,7 @@ def controlla(configurazione, *, solo_avvio=False):
     esiti = [] if solo_avvio else controlli_strumenti()
     esiti_compose, compose_pronto = controlli_compose(configurazione)
     esiti.extend(esiti_compose)
-    esiti.extend(controlli_esercizio(configurazione, esiti_compose[-1][1]))
+    esiti.extend(controlli_variabili(configurazione, esiti_compose[-1][1]))
     esiti.append(esito_porta(configurazione, "picus-webapp", 8080, PORTA_PICUS, compose_pronto))
     if configurazione.mailpit:
         esiti.append(esito_porta(configurazione, "mailpit", 8025, PORTA_MAILPIT, compose_pronto))

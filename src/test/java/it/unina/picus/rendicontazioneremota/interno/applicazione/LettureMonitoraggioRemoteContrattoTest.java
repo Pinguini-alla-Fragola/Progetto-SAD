@@ -149,6 +149,20 @@ class LettureMonitoraggioRemoteContrattoTest {
         }
     }
 
+    @Test
+    @DisplayName("I rifiuti HTTP conservano il loro significato anche senza un messaggio JSON")
+    void rifiutiSenzaMessaggio() {
+        InoltroRendicontazione inoltro = mock(InoltroRendicontazione.class);
+        when(inoltro.inoltra(any(), any())).thenReturn(risposta(404, ""), risposta(404, "<html>Errore</html>"),
+                risposta(400, "null"), risposta(409, "[]"));
+        var letture = new LettureMonitoraggioRemote(inoltro, JsonMapper.builder().build());
+
+        for (var tipo : List.of(NoSuchElementException.class, NoSuchElementException.class,
+                IllegalArgumentException.class, IllegalArgumentException.class)) {
+            assertThatThrownBy(() -> letture.quadro(banco, 2026, 2)).isInstanceOf(tipo).hasMessage("");
+        }
+    }
+
     private void confronta() {
         assertThat(remote.quadro(banco, 2026, 2)).usingRecursiveComparison()
                 .withComparatorForType(BigDecimal::compareTo, BigDecimal.class)

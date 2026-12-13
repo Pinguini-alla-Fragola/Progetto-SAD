@@ -103,8 +103,9 @@ class StrumentiAssistentiTest {
     }
 
     @Test
+    @ExtendWith(OutputCaptureExtension.class)
     @DisplayName("Un errore inatteso torna come messaggio generico, senza dettagli interni")
-    void erroreInatteso() {
+    void erroreInatteso(CapturedOutput log) {
         StrumentiAssistenti strumenti = new StrumentiAssistenti(List.of(strumento("rotto", Ambito.LETTURA,
                 Set.of(RuoloUtente.OPT), (c, a) -> {
                     throw new IllegalStateException("tabella mancante: utenze_account");
@@ -112,6 +113,8 @@ class StrumentiAssistentiTest {
 
         EsitoStrumento esito = strumenti.esegui(chiamata(RuoloUtente.OPT, Ambito.LETTURA), "rotto", null);
 
+        assertThat(log.getAll()).contains("ERROR", "IllegalStateException", "StrumentiAssistentiTest.java")
+                .doesNotContain("utenze_account");
         assertThat(esito.errore()).doesNotContain("utenze_account").contains("Riprova");
         assertThat(voci).containsExactly("ASSISTENTE_STRUMENTO 500 OPT rotto 203.0.113.7");
     }
@@ -124,8 +127,8 @@ class StrumentiAssistentiTest {
                 (c, a) -> java.util.Optional.empty().get());
         var strumenti = new StrumentiAssistenti(List.of(rotto), registro, OROLOGIO);
         strumenti.esegui(chiamata(RuoloUtente.OPT, Ambito.LETTURA), "inatteso", Map.of());
-        assertThat(log.getAll()).contains("inatteso", "NoSuchElementException", "Optional.get")
-                .doesNotContain("No value present");
+        assertThat(log.getAll()).contains("inatteso", "NoSuchElementException", "StrumentiAssistentiTest.java")
+                .doesNotContain("Optional.get", "No value present");
     }
 
     @Test
