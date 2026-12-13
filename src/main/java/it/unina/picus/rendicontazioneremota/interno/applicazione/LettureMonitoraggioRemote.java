@@ -3,6 +3,7 @@ package it.unina.picus.rendicontazioneremota.interno.applicazione;
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -30,6 +31,15 @@ class LettureMonitoraggioRemote implements LettureMonitoraggioApi {
 
     private static final String TRIMESTRI = "/api/monitoraggio/trimestri/";
     private static final Map<String, List<String>> ACCETTA_JSON = Map.of("Accept", List.of("application/json"));
+    /** Il servizio restituisce tutte le voci anche con zero schede. Si leggono solo i campi del contratto. */
+    private static final List<String> VOCI = List.of("NUCLEI_INCONTRATI", "NUCLEI_SERVIZI_PUBBLICI",
+            "NUCLEI_SERVIZI_PRIVATI", "DONNE", "UOMINI", "ETA_MINORI", "ETA_18_29", "ETA_30_64", "ETA_DA_65",
+            "DISABILITA", "PAESI_TERZI", "STRANIERI_MINORANZE", "SENZA_DIMORA");
+    private static final Map<String, List<String>> ATTIVITA = Map.of(
+            "nuclei", List.of("incontrati", "serviziPubblici", "serviziPrivati"),
+            "destinatari", List.of("donne", "uomini"),
+            "eta", List.of("minori", "da18a29", "da30a64", "da65"),
+            "diCui", List.of("disabilita", "paesiTerzi", "stranieriMinoranze", "senzaDimora"));
 
     private final InoltroRendicontazione inoltro;
     private final JsonMapper json;
@@ -43,8 +53,10 @@ class LettureMonitoraggioRemote implements LettureMonitoraggioApi {
     public QuadroTrimestre quadro(IdentitaAutenticata attore, int anno, int trimestre) {
         JsonNode riepilogo = leggi(attore, TRIMESTRI + anno + "/" + trimestre, null);
         JsonNode complessive = riepilogo.path("complessive");
-        return new QuadroTrimestre(periodo(riepilogo.path("trimestre")), avanzamento(riepilogo.path("operatori")),
-                avanzamento(riepilogo.path("opt")), new OreECosto(complessive.path("schede").asLong(),
+        Periodo periodo = periodo(riepilogo.path("trimestre"));
+        verifica(periodo.equals(new Periodo(anno, trimestre)));
+        return new QuadroTrimestre(periodo, avanzamento(riepilogo.path("operatori")),
+                avanzamento(riepilogo.path("opt")), new OreECosto(conteggio(complessive.path("schede")),
                         decimale(complessive.path("ore")), decimale(complessive.path("costo"))));
     }
 
@@ -54,9 +66,10 @@ class LettureMonitoraggioRemote implements LettureMonitoraggioApi {
         JsonNode opt = leggi(attore, percorso, "tipo=opt&stato=mancanti&pagina=0&dimensione=" + OPT_MANCANTI_MASSIME);
         JsonNode operatori = leggi(attore, percorso, "tipo=operatori&stato=mancanti&pagina=0&dimensione=1");
         List<String> nomi = new ArrayList<>();
-        opt.path("elementi").forEach(invio -> nomi.add(invio.path("nome").asString()));
-        return new InviiMancanti(new Periodo(anno, trimestre), nomi, opt.path("totale").asLong(),
-                operatori.path("totale").asLong());
+        elenco(opt.path("elementi")).forEach(invio -> nomi.add(testo(invio.path("nome"))));
+        long totale = conteggio(opt.path("totale"));
+        verifica(nomi.size() == Math.min(totale, OPT_MANCANTI_MASSIME));
+        return new InviiMancanti(new Periodo(anno, trimestre), nomi, totale, conteggio(operatori.path("totale")));
     }
 
     @Override
@@ -66,14 +79,17 @@ class LettureMonitoraggioRemote implements LettureMonitoraggioApi {
         JsonNode inviata = modulo.path("inviata");
         JsonNode rettifica = modulo.path("rettifica");
         List<Periodo> inviati = new ArrayList<>();
-        modulo.path("inviati").forEach(periodo -> inviati.add(periodo(periodo)));
+        elenco(modulo.path("inviati")).forEach(periodo -> inviati.add(periodo(periodo)));
+        verifica(inviata.isNull() || inviata.isObject());
+        String stato = testo(rettifica.path("stato"));
+        verifica(List.of("APERTA", "CHIUSA", "SCADUTA").contains(stato));
         boolean presente = inviata.isObject();
         return new StatoScheda(periodo(modulo.path("trimestre")), presente,
-                presente ? inviata.path("versione").asInt() : null,
+                presente ? intero(inviata.path("versione"), 1, Integer.MAX_VALUE) : null,
                 presente ? istante(inviata.path("inviataIl")) : null,
-                presente ? istante(inviata.path("rettificataIl")) : null,
-                presente ? attivita(inviata.path("attivita")) : Map.of(), testo(rettifica.path("stato")),
-                istante(rettifica.path("scadenza")), periodo(modulo.path("ultimoConcluso")), inviati);
+                presente ? istanteFacoltativo(inviata.path("rettificataIl")) : null,
+                presente ? attivita(inviata.path("attivita")) : Map.of(), stato,
+                istanteFacoltativo(rettifica.path("scadenza")), periodo(modulo.path("ultimoConcluso")), inviati);
     }
 
     private JsonNode leggi(IdentitaAutenticata attore, String percorso, String query) {
@@ -111,32 +127,69 @@ class LettureMonitoraggioRemote implements LettureMonitoraggioApi {
 
     private static Avanzamento avanzamento(JsonNode somme) {
         Map<String, Long> voci = new LinkedHashMap<>();
-        somme.path("voci").properties().forEach(voce -> voci.put(voce.getKey(), voce.getValue().asLong()));
-        return new Avanzamento(somme.path("ricevute").asLong(), somme.path("attese").asLong(), voci,
-                somme.path("destinatari").asLong());
+        JsonNode valori = somme.path("voci");
+        VOCI.forEach(voce -> voci.put(voce, conteggio(valori.path(voce))));
+        return new Avanzamento(conteggio(somme.path("ricevute")), conteggio(somme.path("attese")), voci,
+                conteggio(somme.path("destinatari")));
     }
 
     /** I numeri dell'attività con i nomi del contratto JSON, per esempio {@code nuclei.incontrati}. */
     private static Map<String, Integer> attivita(JsonNode attivita) {
         Map<String, Integer> numeri = new LinkedHashMap<>();
-        attivita.properties().forEach(gruppo -> gruppo.getValue().properties().forEach(
-                numero -> numeri.put(gruppo.getKey() + "." + numero.getKey(), numero.getValue().asInt())));
+        ATTIVITA.forEach((gruppo, campi) -> campi.forEach(campo -> numeri.put(gruppo + "." + campo,
+                intero(attivita.path(gruppo).path(campo), 0, Integer.MAX_VALUE))));
         return numeri;
     }
 
     private static Periodo periodo(JsonNode trimestre) {
-        return new Periodo(trimestre.path("anno").asInt(), trimestre.path("numero").asInt());
+        return new Periodo(intero(trimestre.path("anno"), 2000, 2100), intero(trimestre.path("numero"), 1, 4));
+    }
+
+    /** Nessuna conversione implicita di valori mancanti, stringhe o frazioni in conteggi validi. */
+    private static long conteggio(JsonNode nodo) {
+        verifica(nodo.isIntegralNumber() && nodo.canConvertToLong() && nodo.longValue() >= 0);
+        return nodo.longValue();
+    }
+
+    private static int intero(JsonNode nodo, int minimo, int massimo) {
+        long valore = conteggio(nodo);
+        verifica(valore >= minimo && valore <= massimo);
+        return (int) valore;
     }
 
     private static BigDecimal decimale(JsonNode numero) {
-        return numero.isNumber() ? numero.decimalValue() : BigDecimal.ZERO;
+        verifica(numero.isNumber() && Double.isFinite(numero.doubleValue()));
+        BigDecimal valore = numero.decimalValue();
+        verifica(valore.signum() >= 0);
+        return valore;
+    }
+
+    private static JsonNode elenco(JsonNode valore) {
+        verifica(valore.isArray());
+        return valore;
+    }
+
+    private static Instant istanteFacoltativo(JsonNode valore) {
+        return valore.isNull() || valore.isMissingNode() ? null : istante(valore);
     }
 
     private static Instant istante(JsonNode valore) {
-        return valore.isString() ? Instant.parse(valore.asString()) : null;
+        try {
+            return Instant.parse(testo(valore));
+        } catch (DateTimeParseException e) {
+            throw new RendicontazioneNonDisponibileException("Data di rendicontazione non valida", e);
+        }
     }
 
     private static String testo(JsonNode valore) {
-        return valore.isString() ? valore.asString() : null;
+        verifica(valore.isString() && !valore.asString().isBlank());
+        return valore.asString();
+    }
+
+    /** Una risposta HTTP 200 fuori contratto indica indisponibilità del servizio, come un JSON illeggibile. */
+    private static void verifica(boolean valida) {
+        if (!valida) {
+            throw new RendicontazioneNonDisponibileException("Dati di rendicontazione incompleti o non validi", null);
+        }
     }
 }

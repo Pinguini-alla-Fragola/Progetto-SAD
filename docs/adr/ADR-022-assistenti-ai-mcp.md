@@ -98,8 +98,10 @@ ArchUnit lo controlla.
   dell’appuntamento solo giorno, ora e modalità; della descrizione solo se
   c’è. Le OPT escono con il nome dell’organizzazione, gli operatori come
   «Operatore» più sei cifre esadecimali, un HMAC dell’account con la chiave
-  `PICUS_AGENTI_CHIAVE_PSEUDONIMI`. Ore e costo degli operatori escono solo
-  come totale del trimestre con almeno tre schede. Il monitoraggio si legge
+  `PICUS_AGENTI_CHIAVE_PSEUDONIMI`. L’assistente omette ore e costo degli
+  operatori anche con tre o più schede. Il Banco può riaprire le rettifiche
+  e la differenza tra due totali può rivelare i dati di una singola scheda.
+  I totali restano consultabili dal Banco in PICUS. Il monitoraggio si legge
   dal modulo locale o, con la rendicontazione separata (ADR-014), dalle API
   del servizio con lo stesso risultato. Leggere una comunicazione
   dall’assistente non ne conferma la ricezione.

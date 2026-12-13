@@ -15,13 +15,11 @@ import it.unina.picus.monitoraggio.api.LettureMonitoraggioApi.Periodo;
 import it.unina.picus.utenze.api.RuoloUtente;
 
 /**
- * Il quadro di un trimestre del monitoraggio per il Banco. Ore e costo escono solo come totali di almeno
- * {@value #SCHEDE_MINIME} schede, così non si risale alla scheda di un operatore.
+ * Il Banco può riaprire le rettifiche anche per trimestri passati. Due letture dei totali prima e dopo
+ * un invio o una rettifica rivelerebbero per differenza ore e costo di un singolo operatore.
  */
 @Component
 class StrumentoQuadroTrimestre extends StrumentoDiLettura {
-
-    static final int SCHEDE_MINIME = 3;
 
     private final LettureMonitoraggioApi monitoraggio;
     private final Clock clock;
@@ -29,9 +27,8 @@ class StrumentoQuadroTrimestre extends StrumentoDiLettura {
     StrumentoQuadroTrimestre(LettureMonitoraggioApi monitoraggio, Clock clock) {
         super("quadro_trimestre", "Quadro del trimestre",
                 "Restituisce il quadro di un trimestre del monitoraggio: schede ricevute e attese di operatori e OPT, "
-                        + "somme di ogni voce dell'attività (nuclei, destinatari, fasce d'età, di cui) e ore e costo "
-                        + "complessivi degli operatori, questi solo con almeno " + SCHEDE_MINIME + " schede. Senza "
-                        + "argomenti vale l'ultimo trimestre concluso.",
+                        + "somme di ogni voce dell'attività (nuclei, destinatari, fasce d'età, di cui). "
+                        + "Esclude ore e costo. Senza argomenti vale l'ultimo trimestre concluso.",
                 Trimestri.argomenti(SchemaArgomenti.oggetto()), EnumSet.of(RuoloUtente.BANCO));
         this.monitoraggio = monitoraggio;
         this.clock = clock;
@@ -41,19 +38,15 @@ class StrumentoQuadroTrimestre extends StrumentoDiLettura {
     public Object esegui(ChiamataAssistente chiamata, ArgomentiStrumento argomenti) {
         Trimestri.Scelta scelto = Trimestri.sceltoOUltimo(argomenti, clock);
         var quadro = monitoraggio.quadro(chiamata.identita(), scelto.anno(), scelto.numero());
-        OreECosto complessive = quadro.complessive();
-        boolean mostrate = complessive != null && complessive.schede() >= SCHEDE_MINIME;
-        return new Quadro(quadro.periodo(), quadro.operatori(), quadro.opt(), mostrate ? complessive : null,
-                mostrate ? null : "Ore e costo si mostrano solo con almeno " + SCHEDE_MINIME + " schede degli "
-                        + "operatori.");
+        return new Quadro(quadro.periodo(), quadro.operatori(), quadro.opt(), null,
+                "Ore e costo sono consultabili in PICUS. I totali possono ancora cambiare per invii e rettifiche.");
     }
 
     /**
      * @param periodo trimestre
      * @param operatori schede degli operatori
      * @param opt schede delle OPT
-     * @param oreECosto ore e costo complessivi degli operatori; {@code null} con meno di {@value #SCHEDE_MINIME}
-     *        schede
+     * @param oreECosto campo mantenuto per compatibilità, {@code null} in assenza di totali definitivi
      * @param nota perché ore e costo mancano
      */
     record Quadro(Periodo periodo, Avanzamento operatori, Avanzamento opt, OreECosto oreECosto, String nota) {

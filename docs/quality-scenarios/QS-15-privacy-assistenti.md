@@ -10,7 +10,7 @@
 
 | Source | Stimulus | Environment | Artifact | Response | Response measure |
 | --- | --- | --- | --- | --- | --- |
-| L’assistente AI collegato a un account del Banco, di una OPT o di un operatore. | L’assistente chiama tutti gli strumenti di lettura del ruolo, su pratiche che hanno descrizione, appuntamento con luogo e referente, proposte con luogo e preferenze, annullamento con motivo, comunicazioni e schede del trimestre. | PICUS è in normale operatività; gli assistenti del ruolo sono accesi. Anagrafiche, profili, descrizioni e appuntamenti contengono valori «canarino» riconoscibili. | Gli strumenti di lettura del modulo `agenti` e le loro proiezioni. | Le risposte riportano le richieste con misura, comune, persona o nucleo, stato e date; gli operatori come pseudonimo stabile («Operatore 7F3A2C»); dell’appuntamento solo giorno, ora e modalità; della descrizione solo se c’è. | **Zero** valori canarino nelle risposte, con il controllo positivo che le pagine di PICUS li mostrano; **zero** nomi, cognomi, email, telefoni e codici fiscali degli utenti; ore e costo degli operatori solo come totale di almeno **3** schede. |
+| L’assistente AI collegato a un account del Banco, di una OPT o di un operatore. | L’assistente chiama tutti gli strumenti di lettura del ruolo, su pratiche che hanno descrizione, appuntamento con luogo e referente, proposte con luogo e preferenze, annullamento con motivo, comunicazioni e schede del trimestre. | PICUS è in normale operatività; gli assistenti del ruolo sono accesi. Anagrafiche, profili, descrizioni e appuntamenti contengono valori «canarino» riconoscibili. | Gli strumenti di lettura del modulo `agenti` e le loro proiezioni. | Le risposte riportano le richieste con misura, comune, persona o nucleo, stato e date; gli operatori come pseudonimo stabile («Operatore 7F3A2C»); dell’appuntamento solo giorno, ora e modalità; della descrizione solo se c’è. | **Zero** valori canarino nelle risposte, con il controllo positivo che le pagine di PICUS li mostrano; **zero** nomi, cognomi, email, telefoni e codici fiscali degli utenti; nessun totale di ore e costo modificabile tramite invii o rettifiche, anche con **3** o più schede. |
 
 ## Approccio di verifica
 
@@ -24,6 +24,8 @@
 | Descrizione della richiesta. | Richiesta. | Assente: `descrizionePresente` dice solo se c’è. |
 | Luogo, referente e telefono dell’accordo; luogo e preferenze della proposta. | Accordo e proposte di appuntamento. | Assenti: giorno, ora e modalità. |
 | Motivo dell’annullamento. | Esito della richiesta. | Assente: stato ed esito. |
-| Luogo di nascita, inquadramento e ore dell’operatore. | Scheda trimestrale. | Assenti: numeri dell’attività; ore e costo solo come totale. |
+| Luogo di nascita, inquadramento, ore e costo dell’operatore. | Scheda trimestrale. | Assenti anche confrontando più letture. Restano i numeri dell’attività. |
+
+`StrumentoQuadroTrimestreTest` confronta il quadro con tre schede, dopo un quarto invio e dopo una rettifica. Cambia il conteggio degli invii, mentre ore e costo restano esclusi perché il Banco può riaprire le rettifiche anche sui trimestri passati.
 
 Lo stesso test verifica che leggere una comunicazione dall’assistente non ne conferma la ricezione e che una richiesta di un’altra OPT torna come errore senza dati.

@@ -38,6 +38,7 @@ import it.unina.picus.shared.IntegrazionePostgresql;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.RuoloUtente;
 import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ObjectNode;
 
 /**
  * Le letture del monitoraggio per gli assistenti danno lo stesso risultato con la rendicontazione dentro PICUS e con
@@ -149,6 +150,52 @@ class LettureMonitoraggioRemoteContrattoTest {
             assertThatThrownBy(() -> spente.quadro(banco, 2026, 2))
                     .isInstanceOf(RendicontazioneNonDisponibileException.class);
         }
+    }
+
+    @Test
+    @DisplayName("Il 200 con dati incompleti o di tipo errato non diventa un trimestre vuoto")
+    void quadroIncompleto() throws Exception {
+        var richiesta = new RichiestaInoltrata("GET", "/api/monitoraggio/trimestri/2026/2", null, Map.of(), null, -1);
+        ObjectNode quadro;
+        try (var risposta = servizio(banco, richiesta)) {
+            quadro = (ObjectNode) JsonMapper.builder().build().readTree(risposta.corpo());
+        }
+        assertThat(conRisposta(quadro.toString()).quadro(banco, 2026, 2).operatori().ricevute()).isZero();
+        quadroNonDisponibile("{}");
+        var senzaTrimestre = quadro.deepCopy();
+        senzaTrimestre.remove("trimestre");
+        quadroNonDisponibile(senzaTrimestre.toString());
+        var annoErrato = quadro.deepCopy();
+        annoErrato.withObject("trimestre").put("anno", 2025);
+        quadroNonDisponibile(annoErrato.toString());
+        var senzaVoce = quadro.deepCopy();
+        senzaVoce.withObject("operatori").withObject("voci").remove("DONNE");
+        quadroNonDisponibile(senzaVoce.toString());
+        var frazione = quadro.deepCopy();
+        frazione.withObject("opt").put("ricevute", 0.5);
+        quadroNonDisponibile(frazione.toString());
+        quadro.withObject("complessive").put("ore", "0");
+        quadroNonDisponibile(quadro.toString());
+    }
+
+    @Test
+    @DisplayName("Un oggetto vuoto non indica che tutti abbiano inviato né che la scheda sia assente")
+    void inviiESchedaIncompleti() {
+        assertThatThrownBy(() -> conRisposta("{}").mancanti(banco, 2026, 2))
+                .isInstanceOf(RendicontazioneNonDisponibileException.class);
+        assertThatThrownBy(() -> conRisposta("{}").scheda(marco, 2026, 2))
+                .isInstanceOf(RendicontazioneNonDisponibileException.class);
+    }
+
+    private void quadroNonDisponibile(String corpo) {
+        assertThatThrownBy(() -> conRisposta(corpo).quadro(banco, 2026, 2))
+                .isInstanceOf(RendicontazioneNonDisponibileException.class);
+    }
+
+    private static LettureMonitoraggioRemote conRisposta(String corpo) {
+        InoltroRendicontazione inoltro = mock(InoltroRendicontazione.class);
+        when(inoltro.inoltra(any(), any())).thenAnswer(chiamata -> risposta(200, corpo));
+        return new LettureMonitoraggioRemote(inoltro, JsonMapper.builder().build());
     }
 
     @Test
