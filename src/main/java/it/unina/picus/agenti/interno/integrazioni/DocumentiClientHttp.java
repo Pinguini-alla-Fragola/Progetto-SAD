@@ -1,7 +1,5 @@
 package it.unina.picus.agenti.interno.integrazioni;
 
-import java.io.IOException;
-import java.io.InputStream;
 import java.net.Inet4Address;
 import java.net.Inet6Address;
 import java.net.InetAddress;
@@ -10,9 +8,13 @@ import java.net.UnknownHostException;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.net.http.HttpTimeoutException;
 import java.time.Duration;
 import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
@@ -55,32 +57,48 @@ class DocumentiClientHttp implements DocumentiClient {
             throw new DocumentoClientNonValidoException("dominio non ammesso");
         }
         controllaIndirizzi(clientId.getHost());
-        HttpRequest richiesta = HttpRequest.newBuilder(clientId).timeout(attesa)
-                .header("Accept", "application/json").GET().build();
+        byte[] corpo = scarica(clientId);
         try {
-            HttpResponse<InputStream> risposta = http.send(richiesta, HttpResponse.BodyHandlers.ofInputStream());
-            try (InputStream corpo = risposta.body()) {
-                if (risposta.statusCode() != 200) {
-                    throw new DocumentoClientNonValidoException("risposta " + risposta.statusCode());
-                }
-                String tipo = risposta.headers().firstValue("Content-Type").orElse("").toLowerCase(Locale.ROOT);
-                if (!tipo.contains("json")) {
-                    throw new DocumentoClientNonValidoException("il documento non è JSON");
-                }
-                byte[] letti = corpo.readNBytes(dimensioneMassima + 1);
-                if (letti.length > dimensioneMassima) {
-                    throw new DocumentoClientNonValidoException("documento oltre " + dimensioneMassima + " byte");
-                }
-                return DocumentoClient.leggi(clientId, json.readValue(letti, OGGETTO));
-            }
+            return DocumentoClient.leggi(clientId, json.readValue(corpo, OGGETTO));
         } catch (JacksonException e) {
             throw new DocumentoClientNonValidoException("JSON non leggibile");
-        } catch (IOException e) {
-            throw new DocumentoClientNonValidoException("documento non raggiungibile");
+        }
+    }
+
+    /**
+     * Scarica il documento dopo i controlli sul dominio e sugli indirizzi. La stessa scadenza copre
+     * intestazioni e corpo, anche se il server continua a inviare piccoli frammenti.
+     *
+     * @param indirizzo indirizzo già verificato
+     * @return corpo JSON entro il limite di byte configurato
+     */
+    byte[] scarica(URI indirizzo) {
+        HttpRequest richiesta = HttpRequest.newBuilder(indirizzo).timeout(attesa)
+                .header("Accept", "application/json").GET().build();
+        var invio = http.sendAsync(richiesta, HttpResponse.BodyHandlers.limiting(
+                HttpResponse.BodyHandlers.ofByteArray(), dimensioneMassima));
+        HttpResponse<byte[]> risposta;
+        try {
+            risposta = invio.get(attesa.toNanos(), TimeUnit.NANOSECONDS);
+        } catch (TimeoutException e) {
+            invio.cancel(true);
+            throw new DocumentoClientNonValidoException("documento troppo lento");
         } catch (InterruptedException e) {
+            invio.cancel(true);
             Thread.currentThread().interrupt();
             throw new DocumentoClientNonValidoException("lettura interrotta");
+        } catch (ExecutionException e) {
+            throw new DocumentoClientNonValidoException(e.getCause() instanceof HttpTimeoutException
+                    ? "documento troppo lento" : "lettura non riuscita (limite " + dimensioneMassima + " byte)");
         }
+        if (risposta.statusCode() != 200) {
+            throw new DocumentoClientNonValidoException("risposta " + risposta.statusCode());
+        }
+        String tipo = risposta.headers().firstValue("Content-Type").orElse("").toLowerCase(Locale.ROOT);
+        if (!tipo.contains("json")) {
+            throw new DocumentoClientNonValidoException("il documento non è JSON");
+        }
+        return risposta.body();
     }
 
     /** Rifiuta un host che punta, anche solo in parte, a indirizzi non pubblici. */
