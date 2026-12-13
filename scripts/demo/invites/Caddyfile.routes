@@ -31,6 +31,20 @@ handle @associazioneApp {
 	}
 }
 
+# L'immagine che misura le aperture delle email la carica il programma di posta, senza invito né sessione.
+# Senza cookie PICUS non sa chi l'ha caricata: conta solo il totale dell'invio.
+@aperturaEmail {
+	method GET
+	path_regexp ^/email/aperture/[^/]+$
+}
+handle @aperturaEmail {
+	reverse_proxy 127.0.0.1:8080 {
+		header_up -Authorization
+		header_up -Cookie
+		header_up -Forwarded
+	}
+}
+
 handle {
 	forward_auth 127.0.0.1:8787 {
 		uri /verifica
