@@ -27,7 +27,8 @@ export function corpoFigure(figure, versioneRecord) {
  * una finestra con il solo nome. Una figura che nessuna scheda dichiara si elimina dalla finestra «Rinomina»; una
  * usata si spegne. Ogni modifica salva tutto l'elenco con la revisione letta: un 409 rilegge quello in vigore.
  *
- * Ogni lettura apre un turno e valgono solo i risultati del turno in corso, come nelle altre schede delle impostazioni.
+ * Ogni lettura e ogni salvataggio aprono un turno e valgono solo i risultati del turno in corso: una rilettura partita
+ * prima di un salvataggio non riporta a video l'elenco di prima.
  *
  * @param {{segui?: typeof iscrivi, documento?: Document}} [dipendenze] sostituibili nei test
  */
@@ -128,18 +129,21 @@ export async function initFigureProfessionaliBanco({ segui = iscrivi, documento 
     };
 
     /**
-     * Salva l'elenco con la revisione letta. Un 409 rilegge quello in vigore e lo dice (per un'eliminazione con il
-     * testo del server, che spiega perché non si può); gli errori dei campi tornano a chi ha chiamato.
+     * Salva l'elenco con la revisione di {@code base}, l'elenco su cui l'utente ha deciso: di norma quello a video. Un
+     * 409 rilegge quello in vigore e lo dice; per un'eliminazione rifiutata a revisione invariata usa il testo del
+     * server, che spiega perché non si può. Gli errori dei campi tornano a chi ha chiamato.
      *
-     * @returns {Promise<{salvato: boolean, campi?: Record<string, string>, messaggio?: string}>}
+     * @returns {Promise<{salvato: boolean, conflitto?: boolean, campi?: Record<string, string>, messaggio?: string}>}
      */
-    const salva = async (figure, { eliminazione = false } = {}) => {
+    const salva = async (figure, { eliminazione = false, base = stato } = {}) => {
+        // Un salvataggio apre un turno: la rilettura automatica già in volo porta l'elenco di prima e non conta più.
+        turno += 1;
         const attuale = turnoAttuale();
         occupa(true);
         esito.textContent = '';
         try {
             const salvato = await api(ENDPOINT_FIGURE, {
-                method: 'PUT', sblocco: true, body: corpoFigure(figure, stato.versioneRecord)
+                method: 'PUT', sblocco: true, body: corpoFigure(figure, base.versioneRecord)
             });
             if (!attuale()) return { salvato: false };
             disegna(salvato);
@@ -147,8 +151,9 @@ export async function initFigureProfessionaliBanco({ segui = iscrivi, documento 
         } catch (errore) {
             if (!attuale()) return { salvato: false };
             if (errore.stato === 409) {
-                const testo = eliminazione && errore.messaggioServer ? errore.messaggioServer : CONFLITTO;
-                await rileggiDopoConflitto(attuale, testo);
+                await rileggiDopoConflitto(attuale, letto =>
+                    (eliminazione && errore.messaggioServer && letto.versioneRecord === base.versioneRecord
+                        ? errore.messaggioServer : CONFLITTO));
                 return { salvato: false, conflitto: true };
             }
             return { salvato: false, campi: errore.campi ?? {}, messaggio: messaggioErrore(errore) };
@@ -157,12 +162,12 @@ export async function initFigureProfessionaliBanco({ segui = iscrivi, documento 
         }
     };
 
-    const rileggiDopoConflitto = async (attuale, testo) => {
+    const rileggiDopoConflitto = async (attuale, testoPer) => {
         try {
             const letto = await leggiDalServer();
             if (!attuale()) return;
             disegna(letto);
-            esito.textContent = testo;
+            esito.textContent = testoPer(letto);
         } catch (lettura) {
             if (attuale()) nonLetto('Le figure sono cambiate nel frattempo e non si sono potute rileggere. ' + lettura.message);
         }
@@ -263,6 +268,8 @@ export async function initFigureProfessionaliBanco({ segui = iscrivi, documento 
 
     const apriRinomina = async (figura, pulsante) => {
         if (inCorso || !stato) return;
+        // L'elenco da cui si è partiti: un'eliminazione confermata vale per questo e per la sua revisione.
+        const base = stato;
         const indice = stato.figure.findIndex(({ id }) => id === figura.id);
         const chiusura = await chiedi({
             titolo: 'Rinomina la figura', azione: 'Salva', nome: figura.nome, eliminabile: figura.schede === 0,
@@ -274,13 +281,18 @@ export async function initFigureProfessionaliBanco({ segui = iscrivi, documento 
             }
         });
         if (chiusura === 'elimina') {
-            await eliminaFigura(figura);
+            await eliminaFigura(figura, base);
             return;
         }
         (elenco.querySelector(`[data-fuoco="rinomina-${figura.id}"]`) ?? pulsante).focus?.();
     };
 
-    const eliminaFigura = async figura => {
+    /**
+     * Chiede conferma e toglie la figura dall'elenco {@code base}, con la sua revisione. Se mentre si conferma un altro
+     * account cambia le figure (anche solo il nome di questa), il server risponde 409 e non si elimina nulla: la
+     * conferma valeva per il nome e l'elenco mostrati nella domanda.
+     */
+    const eliminaFigura = async (figura, base) => {
         const confermata = await confermaOperazione({
             titolo: `Eliminare «${figura.nome}»?`,
             testo: 'Nessuna scheda la usa: sparisce dalle figure che gli operatori possono aggiungere.',
@@ -290,7 +302,7 @@ export async function initFigureProfessionaliBanco({ segui = iscrivi, documento 
             elenco.querySelector(`[data-fuoco="rinomina-${figura.id}"]`)?.focus();
             return;
         }
-        const risultato = await salva(stato.figure.filter(({ id }) => id !== figura.id), { eliminazione: true });
+        const risultato = await salva(base.figure.filter(({ id }) => id !== figura.id), { eliminazione: true, base });
         if (risultato.salvato) esito.textContent = `Figura eliminata: ${figura.nome}.`;
         else if (!risultato.conflitto) esito.textContent = testoErrore(risultato, -1);
         nuova.focus();
