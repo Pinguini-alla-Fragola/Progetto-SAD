@@ -150,7 +150,12 @@ public final class RichiesteApi {
      */
     public record Candidato(ErogatoreCandidato erogatore, int caricoAppuntamenti, int praticheDaFissare,
             boolean caricoMinore, Long ricalcoloTraMs) {
-        /** Mantiene il costruttore delle proiezioni che conoscono solo i confermati. */
+        /**
+         * Mantiene il costruttore delle proiezioni che conoscono solo i confermati.
+         *
+         * @param erogatore erogatore e opzione compatibile con la richiesta
+         * @param caricoAppuntamenti numero di appuntamenti confermati da iniziare
+         */
         public Candidato(ErogatoreCandidato erogatore, int caricoAppuntamenti) {
             this(erogatore, caricoAppuntamenti, 0, false, null);
         }
