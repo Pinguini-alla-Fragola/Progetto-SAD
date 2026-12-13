@@ -2,11 +2,9 @@ package it.unina.picus.agenti.interno.applicazione.strumenti;
 
 import java.time.Clock;
 import java.time.OffsetDateTime;
-import java.util.Comparator;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.UUID;
 
 import org.springframework.stereotype.Component;
@@ -14,9 +12,6 @@ import org.springframework.stereotype.Component;
 import it.unina.picus.agenti.interno.applicazione.ArgomentiStrumento;
 import it.unina.picus.agenti.interno.applicazione.ChiamataAssistente;
 import it.unina.picus.agenti.interno.applicazione.SchemaArgomenti;
-import it.unina.picus.comunicazioni.api.AvvisiOperativiApi;
-import it.unina.picus.comunicazioni.api.ComunicazioniApi.AvvisoOperativo;
-import it.unina.picus.comunicazioni.api.ComunicazioniApi.TipoAvviso;
 import it.unina.picus.richieste.api.ConsultazioneContattiApi;
 import it.unina.picus.richieste.api.RichiesteApi.DettaglioContatto;
 import it.unina.picus.richieste.api.RichiesteApi.EsitoContatto;
@@ -31,12 +26,11 @@ class StrumentoRichiesteDisponibilita extends StrumentoDiLettura {
 
     private static final String TUTTE = "tutte";
 
-    private final AvvisiOperativiApi avvisi;
     private final ConsultazioneContattiApi contatti;
     private final Riferimenti riferimenti;
     private final Clock clock;
 
-    StrumentoRichiesteDisponibilita(AvvisiOperativiApi avvisi, ConsultazioneContattiApi contatti,
+    StrumentoRichiesteDisponibilita(ConsultazioneContattiApi contatti,
             Riferimenti riferimenti, Clock clock) {
         super("richieste_disponibilita", "Richieste di disponibilità",
                 "Elenca le richieste di disponibilità che il Banco ti ha inviato e a cui puoi ancora rispondere, "
@@ -47,7 +41,6 @@ class StrumentoRichiesteDisponibilita extends StrumentoDiLettura {
                 conPagina(SchemaArgomenti.oggetto().vero(TUTTE,
                         "true per includere le richieste già risposte, ritirate o chiuse.")),
                 EnumSet.of(RuoloUtente.OPT, RuoloUtente.OPERATORE));
-        this.avvisi = avvisi;
         this.contatti = contatti;
         this.riferimenti = riferimenti;
         this.clock = clock;
@@ -56,19 +49,14 @@ class StrumentoRichiesteDisponibilita extends StrumentoDiLettura {
     @Override
     public Object esegui(ChiamataAssistente chiamata, ArgomentiStrumento argomenti) {
         boolean tutte = argomenti.vero(TUTTE, false);
-        List<UUID> ids = avvisi.elencoAvvisiOperativi(chiamata.identita()).stream()
-                .filter(avviso -> avviso.tipo() == TipoAvviso.RICHIESTA_DISPONIBILITA)
-                .map(AvvisoOperativo::contattoId).filter(Objects::nonNull).distinct().toList();
-        List<DettaglioContatto> letti = ids.isEmpty() ? List.of()
-                : contatti.consultaContatti(chiamata.identita(), ids);
-        Comparator<DettaglioContatto> perInvio = Comparator.comparing(
-                (DettaglioContatto dettaglio) -> dettaglio.contatto().inviatoIl(),
-                Comparator.nullsLast(Comparator.naturalOrder()));
-        List<DettaglioContatto> scelti = letti.stream().filter(dettaglio -> tutte || dettaglio.rispondibile())
-                .sorted(tutte ? perInvio.reversed() : perInvio).toList();
+        var letti = contatti.ricevuti(chiamata.identita(), tutte, pagina(argomenti));
+        return Elenco.di(letti, this::voci);
+    }
+
+    private List<VoceDisponibilita> voci(List<DettaglioContatto> scelti) {
         Map<String, String> comuni = riferimenti.comuni(scelti.stream().map(DettaglioContatto::comuneCodice).toList());
         var adesso = clock.instant();
-        List<VoceDisponibilita> voci = scelti.stream().map(dettaglio -> {
+        return scelti.stream().map(dettaglio -> {
             var contatto = dettaglio.contatto();
             boolean inAttesa = contatto.esito() == EsitoContatto.IN_ATTESA;
             String comune = dettaglio.comuneCodice() == null ? null
@@ -80,7 +68,6 @@ class StrumentoRichiesteDisponibilita extends StrumentoDiLettura {
                     inAttesa && contatto.inviatoIl() != null ? Riferimenti.giorni(contatto.inviatoIl(), adesso) : null,
                     riferimenti.pagina("/richieste/contatti/" + contatto.id()));
         }).toList();
-        return Elenco.di(voci, pagina(argomenti));
     }
 
     /**

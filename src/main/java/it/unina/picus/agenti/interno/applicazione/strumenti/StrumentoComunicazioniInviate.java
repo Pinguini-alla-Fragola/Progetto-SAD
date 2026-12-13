@@ -21,7 +21,7 @@ class StrumentoComunicazioniInviate extends StrumentoDiLettura {
 
     StrumentoComunicazioniInviate(LettureComunicazioniApi letture, Riferimenti riferimenti) {
         super("comunicazioni_inviate", "Comunicazioni inviate",
-                "Elenca le comunicazioni e i promemoria inviati dal Banco, dal più recente: oggetto, data, numero di "
+                "Elenca le comunicazioni e i promemoria inviati dal Banco, dal più recente: data, numero di "
                         + "destinatari, quanti hanno confermato la ricezione e quanti no, numero di allegati. Non dice "
                         + "chi non ha confermato: si vede in PICUS.",
                 conPagina(SchemaArgomenti.oggetto()), EnumSet.of(RuoloUtente.BANCO));
@@ -34,7 +34,7 @@ class StrumentoComunicazioniInviate extends StrumentoDiLettura {
         return Elenco.di(letture.inviate(chiamata.identita(), pagina(argomenti)), elementi -> elementi.stream()
                 .map(comunicazione -> {
                     int confermate = comunicazione.confermate() == null ? 0 : comunicazione.confermate();
-                    return new VoceInviata(comunicazione.id(), comunicazione.titolo(), comunicazione.promemoria(),
+                    return new VoceInviata(comunicazione.id(), comunicazione.promemoria(),
                             Riferimenti.roma(comunicazione.inviataIl()), comunicazione.destinatari(), confermate,
                             Math.max(0, comunicazione.destinatari() - confermate), comunicazione.allegati(),
                             riferimenti.pagina("/comunicazioni/" + comunicazione.id()));
@@ -43,7 +43,6 @@ class StrumentoComunicazioniInviate extends StrumentoDiLettura {
 
     /**
      * @param id identificativo
-     * @param titolo oggetto
      * @param promemoria se è un promemoria
      * @param inviataIl data e ora dell'invio, a Roma
      * @param destinatari destinatari
@@ -52,7 +51,7 @@ class StrumentoComunicazioniInviate extends StrumentoDiLettura {
      * @param allegati numero degli allegati
      * @param pagina pagina della comunicazione in PICUS
      */
-    record VoceInviata(UUID id, String titolo, boolean promemoria, OffsetDateTime inviataIl, int destinatari,
+    record VoceInviata(UUID id, boolean promemoria, OffsetDateTime inviataIl, int destinatari,
             int confermate, int daConfermare, int allegati, String pagina) {
     }
 }

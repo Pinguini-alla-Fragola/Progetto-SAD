@@ -198,6 +198,8 @@ def controlli_esercizio(configurazione, compose_configurata):
         ("PICUS_IMPOSTAZIONI_PASSWORD", password_impostazioni_valida(valore("PICUS_IMPOSTAZIONI_PASSWORD")),
          f"Imposta in .env la password delle impostazioni del Banco: almeno {PASSWORD_IMPOSTAZIONI_MIN_CARATTERI} "
          f"caratteri e al massimo {PASSWORD_IMPOSTAZIONI_MAX_BYTE} byte, altrimenti l'applicazione non si avvia."),
+        ("PICUS_AGENTI_CHIAVE_PSEUDONIMI", len(valore("PICUS_AGENTI_CHIAVE_PSEUDONIMI").strip().encode("utf-8")) >= 32,
+         "Imposta in .env una chiave stabile di almeno 32 byte per gli pseudonimi degli operatori."),
         ("PICUS_OSCURAMENTO_CHIAVE_IMPRONTE", chiave_impronte_valida(valore("PICUS_OSCURAMENTO_CHIAVE_IMPRONTE")),
          f"Imposta in .env una chiave di almeno {CHIAVE_IMPRONTE_MIN_BYTE} byte, "
          "per esempio da openssl rand -base64 32."),

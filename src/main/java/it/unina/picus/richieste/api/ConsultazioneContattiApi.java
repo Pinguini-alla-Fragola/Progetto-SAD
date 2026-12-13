@@ -4,6 +4,9 @@ import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 
+import it.unina.picus.shared.Pagina;
+import it.unina.picus.shared.Paginazione;
+
 import it.unina.picus.richieste.api.RichiesteApi.ContattoDisponibilita;
 import it.unina.picus.richieste.api.RichiesteApi.DettaglioContatto;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
@@ -34,4 +37,14 @@ public interface ConsultazioneContattiApi {
      * @throws java.util.NoSuchElementException se la richiesta non esiste
      */
     List<ContattoDisponibilita> elencoContatti(IdentitaAutenticata attore, UUID richiestaId);
+
+    /**
+     * Elenca i contatti dell'erogatore senza dipendere dalla conservazione delle notifiche.
+     *
+     * @param attore erogatore autenticato
+     * @param tutte include risposte e ritiri dal più recente, altrimenti solo i rispondibili dal più vecchio
+     * @param pagina porzione dello storico da consultare
+     * @return pagina e totale dei contatti corrispondenti
+     */
+    Pagina<DettaglioContatto> ricevuti(IdentitaAutenticata attore, boolean tutte, Paginazione pagina);
 }

@@ -1,5 +1,6 @@
 package it.unina.picus.agenti.interno.applicazione.strumenti;
 
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -20,6 +21,9 @@ abstract class StrumentoDiLettura implements StrumentoAssistente {
     static final int PER_PAGINA = 20;
     /** Argomento della pagina, da 1. */
     static final String PAGINA = "pagina";
+
+    private static final String ORDINE = "ordine";
+    private static final List<String> ORDINI = List.of("piu_recenti", "piu_vecchie");
 
     private final String nome;
     private final String titolo;
@@ -75,5 +79,15 @@ abstract class StrumentoDiLettura implements StrumentoAssistente {
     /** Legge l'argomento della pagina. */
     static Paginazione pagina(ArgomentiStrumento argomenti) {
         return new Paginazione(argomenti.intero(PAGINA, 1, Paginazione.PAGINA_MASSIMA, 1) - 1, PER_PAGINA);
+    }
+
+    /** Espone le stesse scelte che il lettore accetta, indicando il valore predefinito. */
+    static SchemaArgomenti conOrdine(SchemaArgomenti schema, boolean recenti) {
+        var valori = recenti ? ORDINI : ORDINI.reversed();
+        return schema.scelta(ORDINE, valori.getFirst() + " (predefinito) o " + valori.getLast() + ".", valori, false);
+    }
+
+    static boolean piuRecenti(ArgomentiStrumento argomenti, boolean predefinito) {
+        return argomenti.scelta(ORDINE, Set.copyOf(ORDINI)).map(ORDINI.getFirst()::equals).orElse(predefinito);
     }
 }

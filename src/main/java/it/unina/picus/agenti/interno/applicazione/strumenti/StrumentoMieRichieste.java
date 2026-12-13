@@ -30,12 +30,10 @@ class StrumentoMieRichieste extends StrumentoDiLettura {
                 "Elenca le richieste di aiuto inviate dalla tua organizzazione, dalla più recente salvo "
                         + "ordine=piu_vecchie: misura, comune, persona o nucleo, stato, data di invio e se ha un "
                         + "esito. La descrizione non è mai inclusa.",
-                conPagina(SchemaArgomenti.oggetto()
+                conPagina(conOrdine(SchemaArgomenti.oggetto()
                         .scelta("stato", "Solo le richieste in questo stato.",
                                 ProiezioniRichieste.nomiStati(EnumSet.allOf(StatoRichiesta.class)), false)
-                        .testo("cerca", "Parole da cercare nel nome della misura.", false)
-                        .scelta("ordine", "piu_recenti (predefinito) o piu_vecchie.", List.of("piu_recenti",
-                                "piu_vecchie"), false)),
+                        .testo("cerca", "Parole da cercare nel nome della misura.", false), true)),
                 EnumSet.of(RuoloUtente.OPT));
         this.richieste = richieste;
         this.riferimenti = riferimenti;
@@ -45,8 +43,7 @@ class StrumentoMieRichieste extends StrumentoDiLettura {
     public Object esegui(ChiamataAssistente chiamata, ArgomentiStrumento argomenti) {
         StatoRichiesta stato = argomenti.scelta("stato", ProiezioniRichieste.STATI.keySet())
                 .map(ProiezioniRichieste.STATI::get).orElse(null);
-        boolean recenti = argomenti.scelta("ordine", StrumentoCodaRichieste.ORDINI).map("piu_recenti"::equals)
-                .orElse(true);
+        boolean recenti = piuRecenti(argomenti, true);
         var pagina = richieste.elencoRichiesteOpt(chiamata.identita(),
                 new RicercaRichieste(argomenti.testo("cerca").orElse(""), stato, recenti, pagina(argomenti)));
         Map<UUID, RichiestaDettaglio> dettagli = ProiezioniRichieste.dettagli(richieste, chiamata.identita(),

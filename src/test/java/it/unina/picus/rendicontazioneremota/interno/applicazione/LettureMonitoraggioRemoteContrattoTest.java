@@ -138,12 +138,15 @@ class LettureMonitoraggioRemoteContrattoTest {
     void servizioCheNonRisponde() {
         InoltroRendicontazione inoltro = mock(InoltroRendicontazione.class);
         when(inoltro.inoltra(any(), any())).thenReturn(risposta(404, "{\"messaggio\":\"Trimestre non trovato\"}"),
-                risposta(502, ""));
+                risposta(502, ""), risposta(503, "<html>Errore</html>"), risposta(200, ""),
+                risposta(200, "null"), risposta(200, "<html>Errore</html>"), risposta(200, "[]"));
         LettureMonitoraggioRemote spente = new LettureMonitoraggioRemote(inoltro, JsonMapper.builder().build());
 
         assertThatThrownBy(() -> spente.quadro(banco, 2026, 2)).isInstanceOf(NoSuchElementException.class);
-        assertThatThrownBy(() -> spente.quadro(banco, 2026, 2))
-                .isInstanceOf(RendicontazioneNonDisponibileException.class);
+        for (int i = 0; i < 6; i++) {
+            assertThatThrownBy(() -> spente.quadro(banco, 2026, 2))
+                    .isInstanceOf(RendicontazioneNonDisponibileException.class);
+        }
     }
 
     private void confronta() {

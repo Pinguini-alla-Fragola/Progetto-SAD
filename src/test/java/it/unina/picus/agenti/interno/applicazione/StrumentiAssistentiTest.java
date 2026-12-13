@@ -17,6 +17,9 @@ import java.util.function.BiFunction;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 
 import it.unina.picus.agenti.interno.dominio.Ambito;
 import it.unina.picus.registro.api.AnnotazioniApi;
@@ -111,6 +114,18 @@ class StrumentiAssistentiTest {
 
         assertThat(esito.errore()).doesNotContain("utenze_account").contains("Riprova");
         assertThat(voci).containsExactly("ASSISTENTE_STRUMENTO 500 OPT rotto 203.0.113.7");
+    }
+
+    @Test
+    @ExtendWith(OutputCaptureExtension.class)
+    @DisplayName("Una lettura inattesa lascia solo tipo, origine e contesto tecnico nel log")
+    void origineErrore(CapturedOutput log) {
+        var rotto = strumento("inatteso", Ambito.LETTURA, Set.of(RuoloUtente.OPT),
+                (c, a) -> java.util.Optional.empty().get());
+        var strumenti = new StrumentiAssistenti(List.of(rotto), registro, OROLOGIO);
+        strumenti.esegui(chiamata(RuoloUtente.OPT, Ambito.LETTURA), "inatteso", Map.of());
+        assertThat(log.getAll()).contains("inatteso", "NoSuchElementException", "Optional.get")
+                .doesNotContain("No value present");
     }
 
     @Test

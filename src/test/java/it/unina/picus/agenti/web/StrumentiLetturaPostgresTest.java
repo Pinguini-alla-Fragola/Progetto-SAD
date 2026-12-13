@@ -32,6 +32,7 @@ import it.unina.picus.shared.AccessoDiProva;
 import it.unina.picus.shared.DatiSintetici;
 import it.unina.picus.shared.DocumentiClientDiProva;
 import it.unina.picus.shared.IntegrazionePostgresql;
+import it.unina.picus.shared.OraDiRoma;
 import it.unina.picus.shared.SessioneDiProva;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -130,7 +131,7 @@ class StrumentiLetturaPostgresTest {
                 json(Map.of("motivo", "La signora Canarina ha trovato aiuto altrove")), annullata)
                 .andExpect(status().isOk());
         comunicazione = UUID.fromString(JsonPath.read(come(banco).post("/api/comunicazioni", json(Map.of(
-                        "titolo", "Riunione di coordinamento", "contenuto", "Ci vediamo giovedì alle 10 in sede.",
+                        "titolo", "Riunione Canarino", "contenuto", "Testo Canarino riservato",
                         "destinatariTipo", "GRUPPO_OPT_E_OPERATORI",
                         "gruppo", List.of(opt.toString(), operatore.toString()))))
                 .andExpect(status().isCreated()).andReturn().getResponse()
@@ -144,6 +145,33 @@ class StrumentiLetturaPostgresTest {
     @AfterEach
     void ripristina() {
         calendario.ripristina();
+    }
+
+    @Test
+    @DisplayName("Gli ultimi trenta giorni includono oggi e iniziano alla mezzanotte italiana del ventinovesimo giorno prima")
+    void trentaGiorniInclusivi() throws Exception {
+        var inizio = java.time.LocalDate.now(OraDiRoma.FUSO).minusDays(29).atStartOfDay(OraDiRoma.FUSO)
+                .toOffsetDateTime();
+        jdbc.update("update richieste set esito_il = ? where id = ?", inizio, confermata);
+        jdbc.update("update richieste set esito_il = ? where id = ?", inizio.minusSeconds(1), annullata);
+        String risposta = chiama(collega(banco), "riepilogo_banco", Map.of());
+        assertThat(JsonPath.<Integer>read(risposta, "$.result.structuredContent.esiti.confermate")).isOne();
+        assertThat(JsonPath.<Integer>read(risposta, "$.result.structuredContent.esiti.annullate")).isZero();
+    }
+
+    @Test
+    @DisplayName("I contatti si paginano nel modulo richieste anche quando non ci sono più notifiche")
+    void pagineContatti() throws Exception {
+        for (int i = 0; i < 20; i++) {
+            contatta(presaInCarico());
+        }
+        jdbc.update("delete from comunicazioni_avvisi_operativi");
+        String token = collega(operatore);
+        for (boolean tutte : List.of(false, true)) {
+            String elenco = chiama(token, "richieste_disponibilita", Map.of("tutte", tutte, "pagina", 2));
+            assertThat(JsonPath.<Integer>read(elenco, "$.result.structuredContent.totale")).isEqualTo(tutte ? 23 : 21);
+            assertThat(JsonPath.<List<?>>read(elenco, "$.result.structuredContent.elementi")).hasSize(tutte ? 3 : 1);
+        }
     }
 
     @Test
@@ -233,8 +261,8 @@ class StrumentiLetturaPostgresTest {
         String ricevute = chiama(token, "comunicazioni_ricevute", Map.of());
         assertThat(JsonPath.<Boolean>read(ricevute, "$.result.structuredContent.elementi[0].confermata")).isFalse();
         String letta = chiama(token, "comunicazioni_ricevute", Map.of("comunicazione", comunicazione.toString()));
-        assertThat(JsonPath.<String>read(letta, "$.result.structuredContent.testo"))
-                .isEqualTo("Ci vediamo giovedì alle 10 in sede.");
+        assertThat(JsonPath.<String>read(letta, "$.result.structuredContent.pagina"))
+                .endsWith("/comunicazioni/" + comunicazione);
         String scheda = chiama(token, "scheda_trimestre", Map.of("anno", 2026, "trimestre", 2));
         assertThat(JsonPath.<Boolean>read(scheda, "$.result.structuredContent.inviata")).isTrue();
         String offerta = chiama(token, "mia_offerta", Map.of());

@@ -5,6 +5,9 @@ import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.UUID;
 
+import it.unina.picus.shared.Pagina;
+import it.unina.picus.shared.Paginazione;
+
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -156,5 +159,13 @@ public class DisponibilitaService implements ConsultazioneContattiApi, RispostaC
             throw new RisorsaRichiesteNonTrovataException();
         }
         return contatti.storico(richiestaId);
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    @Transactional(readOnly = true)
+    public Pagina<DettaglioContatto> ricevuti(IdentitaAutenticata attore, boolean tutte, Paginazione pagina) {
+        RegoleAccessoRichiesta.verificaErogatore(attore);
+        return contatti.ricevuti(attore.accountId(), tutte, pagina);
     }
 }

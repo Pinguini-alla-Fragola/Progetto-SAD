@@ -15,6 +15,7 @@ import it.unina.picus.agenti.interno.dominio.DominiAmmessi;
  */
 public class DocumentiClientDiProva implements DocumentiClient {
 
+    private final Map<URI, Integer> letture = new ConcurrentHashMap<>();
     private final Map<URI, DocumentoClient> pubblicati = new ConcurrentHashMap<>();
 
     /**
@@ -26,8 +27,14 @@ public class DocumentiClientDiProva implements DocumentiClient {
         pubblicati.put(documento.clientId(), documento);
     }
 
+    /** Numero di letture effettive, inclusi i documenti non pubblicati. */
+    public int letture(URI indirizzo) {
+        return letture.getOrDefault(indirizzo, 0);
+    }
+
     @Override
     public DocumentoClient leggi(URI clientId, DominiAmmessi ammessi) {
+        letture.merge(clientId, 1, Integer::sum);
         DocumentoClient documento = ammessi.contains(clientId) ? pubblicati.get(clientId) : null;
         if (documento == null) {
             throw new DocumentoClientNonValidoException("documento di prova non pubblicato");

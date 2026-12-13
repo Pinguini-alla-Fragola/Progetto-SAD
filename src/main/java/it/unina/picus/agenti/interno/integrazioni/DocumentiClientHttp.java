@@ -27,7 +27,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Legge i documenti dei client in HTTPS, con le cautele contro le richieste verso la rete interna: solo domini ammessi
- * dal Banco (controllati di nuovo qui), nessun indirizzo privato, di loopback o locale, nessun reindirizzamento,
+ * dal Banco (controllati di nuovo qui), verifica preliminare degli indirizzi risolti (limiti in ADR-022), nessun reindirizzamento,
  * tempo massimo breve e documento piccolo.
  */
 @Component
@@ -114,8 +114,8 @@ class DocumentiClientHttp implements DocumentiClient {
         }
         if (indirizzo instanceof Inet6Address) {
             int primo = b[0] & 0xff;
-            // fc00::/7 indirizzi locali unici
-            return (primo & 0xfe) != 0xfc;
+            // Solo unicast globale 2000::/3. Esclude anche NAT64 e indirizzi compatibili IPv4.
+            return (primo & 0xe0) == 0x20;
         }
         return false;
     }

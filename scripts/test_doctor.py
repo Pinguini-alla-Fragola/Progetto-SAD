@@ -105,11 +105,11 @@ class ControlliEsercizio(unittest.TestCase):
 
     def test_env_minimale_elenca_le_variabili_obbligatorie(self):
         esiti = self.esiti(PICUS_APP_BASE_URL=None, PICUS_IMPOSTAZIONI_PASSWORD=None,
-                           PICUS_OSCURAMENTO_CHIAVE_IMPRONTE="", PICUS_MAIL_HOST="smtp.esempio.it")
+                           PICUS_AGENTI_CHIAVE_PSEUDONIMI="", PICUS_OSCURAMENTO_CHIAVE_IMPRONTE="", PICUS_MAIL_HOST="smtp.esempio.it")
         self.assertEqual(
             [nome for nome, riuscito in esiti.items() if not riuscito],
             ["PICUS_APP_BASE_URL in https", "PICUS_MAIL_FROM", "PICUS_IMPOSTAZIONI_PASSWORD",
-             "PICUS_OSCURAMENTO_CHIAVE_IMPRONTE"],
+             "PICUS_AGENTI_CHIAVE_PSEUDONIMI", "PICUS_OSCURAMENTO_CHIAVE_IMPRONTE"],
         )
 
     def test_indirizzo_in_http_non_basta(self):
@@ -122,7 +122,7 @@ class ControlliEsercizio(unittest.TestCase):
         esiti = self.esiti(
             PICUS_APP_BASE_URL="https://picus.esempio.it", PICUS_MAIL_HOST="smtp.esempio.it",
             PICUS_MAIL_FROM="noreply@esempio.it", PICUS_IMPOSTAZIONI_PASSWORD="impostazioni-42",
-            PICUS_OSCURAMENTO_CHIAVE_IMPRONTE="x" * 32,
+            PICUS_OSCURAMENTO_CHIAVE_IMPRONTE="x" * 32, PICUS_AGENTI_CHIAVE_PSEUDONIMI="y" * 32,
         )
         self.assertTrue(all(esiti.values()))
 
@@ -149,6 +149,11 @@ class ControlliEsercizio(unittest.TestCase):
         self.verifica_soglia("PICUS_IMPOSTAZIONI_PASSWORD", [
             ("x", False), ("x" * 11, False), ("x" * 12, True), (" " * 12, False),
             ("\U0001F353" * 11, False), ("\U0001F353" * 12, True), ("x" * 72, True), ("x" * 73, False),
+        ])
+
+    def test_chiave_pseudonimi_in_byte(self):
+        self.verifica_soglia("PICUS_AGENTI_CHIAVE_PSEUDONIMI", [
+            ("x" * 31, False), ("x" * 32, True), ("è" * 16, True), (" " * 32, False),
         ])
 
     def test_chiave_impronte_alla_soglia_del_server(self):

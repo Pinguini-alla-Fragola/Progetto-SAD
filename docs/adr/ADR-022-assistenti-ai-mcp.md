@@ -28,6 +28,14 @@ ArchUnit lo controlla.
   Si riconoscono dal documento pubblicato al loro `client_id` (Client ID
   Metadata Document); niente registrazione dinamica. Il documento vale solo se
   il suo host è tra i domini ammessi dal Banco, e l’elenco parte vuoto.
+  Ogni IP ha 180 richieste OAuth al minuto e quattro simultanee. Per i
+  documenti si condividono le letture in corso, fino a 16 indirizzi insieme.
+  Due cache LRU da 200 voci distinguono documenti validi (10 minuti) ed
+  errori (2 minuti). Il controllo DNS preliminare esclude gli indirizzi
+  locali, NAT64 e IPv4 compatibili. Il client HTTPS può risolvere nuovamente
+  il nome in connessione. Rimane quindi il rischio di DNS rebinding, da
+  contenere ammettendo solo domini fidati e limitando in rete le destinazioni
+  raggiungibili dal servizio.
 - **Token.** Il token di accesso è un JWT ES256 di 10 minuti con audience
   `/mcp`, firmato con una chiave che vive solo nel processo: un riavvio chiede
   ai client un rinnovo. Il token di rinnovo è opaco, dura 30 giorni come
@@ -67,7 +75,10 @@ ArchUnit lo controlla.
   voce con strumento ed esito, mai argomenti o risultati.
 - **Privacy.** Gli strumenti restituiscono proiezioni ridotte: niente dati
   degli assistiti e niente dati personali degli utenti, con pseudonimi per gli
-  operatori (QS-15).
+  operatori (QS-15). Titolo e testo delle comunicazioni sono campi liberi.
+  Restano in PICUS anche nel dettaglio, negli invii e nel riepilogo del Banco.
+  In esercizio la chiave degli pseudonimi deve essere stabile e di almeno
+  32 byte UTF-8. Il controllo di esercizio ne verifica la presenza.
 - **Strumenti di lettura.** Nome, descrizione e argomenti sono scritti nel
   codice; ogni strumento chiama le API degli altri moduli con l’identità
   dell’account, quindi vede quello che l’account vede nel sito. I rifiuti dei

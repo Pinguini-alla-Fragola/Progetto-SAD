@@ -1,29 +1,27 @@
 package it.unina.picus.utenze.interno.applicazione;
 
 import java.time.Clock;
+import java.util.Set;
 import java.util.UUID;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import it.unina.picus.shared.ControlloAccesso;
 import it.unina.picus.utenze.api.ConsensiMisurazioneApi;
-import it.unina.picus.utenze.api.ConsensoMisurazioneRevocato;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.interno.dominio.ArchivioConsensi;
-import it.unina.picus.utenze.interno.dominio.SceltaConsenso;
 import it.unina.picus.utenze.interno.dominio.TestoLegale;
 import it.unina.picus.utenze.interno.dominio.TipoConsenso;
 
 /**
- * Consensi di OPT e operatori sui testi (#262). La scelta sulla misurazione delle aperture si aggiunge alle precedenti;
- * una revoca pubblica {@link ConsensoMisurazioneRevocato} nella stessa transazione, dopo il lock dell'account, così chi
- * spedisce email misurate elimina subito le immagini già spedite.
+ * Scelte di OPT e operatori sui testi (#262). La misurazione delle aperture complessive vale finché l'account non si
+ * esclude; la scelta si aggiunge alle precedenti dopo il lock dell'account, così una spedizione che la sta leggendo
+ * finisce prima e le email successive partono senza immagine.
  */
 @Service
 class ServizioConsensiAccount implements ConsensiAccount, ConsensiMisurazioneApi {
@@ -31,12 +29,10 @@ class ServizioConsensiAccount implements ConsensiAccount, ConsensiMisurazioneApi
     private static final Logger LOG = LoggerFactory.getLogger(ServizioConsensiAccount.class);
 
     private final ArchivioConsensi archivio;
-    private final ApplicationEventPublisher eventi;
     private final Clock clock;
 
-    ServizioConsensiAccount(ArchivioConsensi archivio, ApplicationEventPublisher eventi, Clock clock) {
+    ServizioConsensiAccount(ArchivioConsensi archivio, Clock clock) {
         this.archivio = archivio;
-        this.eventi = eventi;
         this.clock = clock;
     }
 
@@ -58,17 +54,21 @@ class ServizioConsensiAccount implements ConsensiAccount, ConsensiMisurazioneApi
         UUID accountId = account.accountId();
         archivio.bloccaAccount(accountId);
         archivio.registra(accountId, TipoConsenso.MISURAZIONE_APERTURE, consenso, inVigore, clock.instant());
-        if (!consenso) {
-            eventi.publishEvent(new ConsensoMisurazioneRevocato(accountId));
-        }
-        LOG.info("Misurazione delle aperture {} dall'account {}", consenso ? "consentita" : "revocata", accountId);
+        LOG.info("Misurazione delle aperture {} dall'account {}", consenso ? "riattivata" : "esclusa", accountId);
         return leggi(accountId);
     }
 
     @Override
     @Transactional(propagation = Propagation.MANDATORY)
     public boolean misurazioneConsentita(UUID accountId) {
-        return archivio.misurazioneDiUnDestinatario(accountId).filter(SceltaConsenso::valida).isPresent();
+        return archivio.destinatarioAttivoBloccato(accountId)
+                && StatoConsensi.misurazioneNonEsclusa(archivio.ultima(accountId, TipoConsenso.MISURAZIONE_APERTURE));
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public int quantiMisurabili(Set<UUID> accountIds) {
+        return archivio.misurabili(accountIds);
     }
 
     @Override

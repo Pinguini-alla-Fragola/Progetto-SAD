@@ -33,7 +33,7 @@ import jakarta.servlet.http.HttpServletRequest;
  *
  * <p>Per OPT e operatori la verifica dice di mostrare i Termini e l'informativa con le due caselle (#262), con le
  * versioni dei due testi: la conferma porta le scelte con quelle versioni. Senza i Termini accettati l'account resta in
- * attesa; un consenso su un testo cambiato nel frattempo risponde 409 {@code TESTI_CAMBIATI} e il link resta
+ * attesa; una scelta su un testo cambiato nel frattempo risponde 409 {@code TESTI_CAMBIATI} e il link resta
  * valido.</p>
  */
 @RestController
@@ -105,7 +105,8 @@ class AttivazioneController {
      * @param token token del link
      * @param nuovaPassword password scelta
      * @param accettaTermini {@code true} se accetta i Termini e condizioni
-     * @param consensoMisurazione {@code true} se acconsente alla misurazione delle aperture delle email
+     * @param consensoMisurazione {@code true} se resta nella misurazione delle aperture delle email, {@code false} se
+     *                            se ne esclude
      * @param versioneTermini versione dei Termini mostrata dalla verifica del link
      * @param versioneInformativa versione dell'informativa mostrata dalla verifica del link
      */

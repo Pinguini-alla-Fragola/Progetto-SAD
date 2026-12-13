@@ -67,10 +67,10 @@ class StrumentoRiepilogoBanco extends StrumentoDiLettura {
                 .map(sintesi -> Riferimenti.giorni(sintesi.inviataIl(), clock.instant())).orElse(null);
         LocalDate oggi = LocalDate.now(clock.withZone(OraDiRoma.FUSO));
         var esiti = archivio.archivio(banco,
-                new RicercaArchivio("", null, oggi.minusDays(GIORNI_ESITI), oggi, true, UNA)).conteggi();
+                new RicercaArchivio("", null, oggi.minusDays(GIORNI_ESITI - 1L), oggi, true, UNA)).conteggi();
         List<LetturaComunicazione> letture = comunicazioni.inviate(banco, new Paginazione(0, COMUNICAZIONI_RECENTI))
                 .elementi().stream().map(comunicazione -> new LetturaComunicazione(comunicazione.id(),
-                        comunicazione.titolo(), Riferimenti.roma(comunicazione.inviataIl()),
+                        Riferimenti.roma(comunicazione.inviataIl()),
                         comunicazione.destinatari(),
                         comunicazione.confermate() == null ? 0 : comunicazione.confermate(),
                         riferimenti.pagina("/comunicazioni/" + comunicazione.id())))
@@ -106,13 +106,12 @@ class StrumentoRiepilogoBanco extends StrumentoDiLettura {
 
     /**
      * @param id identificativo della comunicazione
-     * @param titolo oggetto
      * @param inviataIl data e ora dell'invio, a Roma
      * @param destinatari destinatari
      * @param confermate destinatari che hanno confermato la ricezione
      * @param pagina pagina della comunicazione in PICUS
      */
-    record LetturaComunicazione(UUID id, String titolo, OffsetDateTime inviataIl, int destinatari,
+    record LetturaComunicazione(UUID id, OffsetDateTime inviataIl, int destinatari,
             int confermate, String pagina) {
     }
 }
