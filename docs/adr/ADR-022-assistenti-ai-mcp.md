@@ -47,7 +47,10 @@ ArchUnit lo controlla.
   `Retry-After`.
 - **Protocollo.** L’SDK Java di MCP 2.2 serve la versione 2026-07-28 senza
   stato e, per i client che non la conoscono ancora, la 2025-11-25 senza
-  sessione, sullo stesso `/mcp`. Gli strumenti sono gli stessi.
+  sessione, sullo stesso `/mcp`. Gli strumenti sono gli stessi. Il gestore HTTP di
+  Spring MVC passa all’SDK gli header necessari al protocollo e alla verifica
+  dell’origine. L’identità è quella già verificata dal filtro. Le intestazioni
+  di autorizzazione e i cookie restano fuori dalla vista del trasporto.
 - **Diagnostica dei trasporti.** Nell’SDK 2.2.1 il trasporto moderno scrive
   a livello DEBUG e il server può riportare l’ID della richiesta a livello WARN.
   Il precedente può riportare i metadati del client a livello INFO e dettagli

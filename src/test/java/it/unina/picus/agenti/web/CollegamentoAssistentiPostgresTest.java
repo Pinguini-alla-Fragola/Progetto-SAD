@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.not;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -13,6 +14,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.net.URI;
+import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 
@@ -26,12 +28,15 @@ import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
 import com.jayway.jsonpath.JsonPath;
+
+import jakarta.servlet.http.Cookie;
 
 import it.unina.picus.agenti.interno.dominio.DocumentoClient;
 import it.unina.picus.shared.AccessoDiProva;
@@ -227,6 +232,34 @@ class CollegamentoAssistentiPostgresTest {
         browserOpt.esegui(sconosciuto.autorizzazione(AssistenteDiProva.verificatore(), "s", LETTURA,
                         AssistenteDiProva.RISORSA, "https://altro.example/callback"))
                 .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    @DisplayName("Il trasporto riceve il protocollo e l'origine senza le credenziali HTTP")
+    void metadatiDelTrasporto() {
+        var richiesta = new MockHttpServletRequest();
+        richiesta.addHeader("Authorization", "Bearer valore-sintetico");
+        richiesta.addHeader("X-Nota", "NOTA_SINTETICA");
+        richiesta.addHeader("Origin", "https://picus.example");
+        richiesta.addHeader("Mcp-Method", "tools/list");
+        richiesta.setCookies(new Cookie("sessione", "esempio"));
+        var trasporto = new RichiestaTrasportoMcp(richiesta);
+        assertThat(trasporto.getCookies()).isNull();
+        assertThat(trasporto.getHeader("authorization")).isNull();
+        assertThat(Collections.list(trasporto.getHeaders("Authorization"))).isEmpty();
+        assertThat(Collections.list(trasporto.getHeaderNames())).containsExactlyInAnyOrder("Origin", "Mcp-Method");
+        assertThat(trasporto.getHeader("ORIGIN")).isEqualTo("https://picus.example");
+        assertThat(Collections.list(trasporto.getHeaders("mcp-method"))).containsExactly("tools/list");
+    }
+
+    @Test
+    @DisplayName("Il server senza sessione rifiuta la ripresa dei flussi e la cancellazione della sessione")
+    void soloPost() throws Exception {
+        var token = assistente.collega(browserOpt, LETTURA);
+        for (var richiesta : List.of(get("/mcp"), delete("/mcp"))) {
+            mvc.perform(richiesta.header(HttpHeaders.AUTHORIZATION, "Bearer " + token.accesso()))
+                    .andExpect(status().isMethodNotAllowed()).andExpect(header().string(HttpHeaders.ALLOW, "POST, OPTIONS"));
+        }
     }
 
     @Test
