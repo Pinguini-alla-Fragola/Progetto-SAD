@@ -5,15 +5,15 @@ import java.time.LocalDate;
 /**
  * Testi che OPT e operatori leggono prima di attivare l'account (#262), con la versione registrata insieme alla
  * scelta. Finché il committente non approva i testi definitivi (#422) valgono versioni di prova, per sviluppo e
- * collaudo con dati sintetici: la pagina lo dice. Una nuova versione dell'informativa fa decadere i consensi dati sulla
- * precedente, che l'account rinnova dal profilo.
+ * collaudo con dati sintetici: la pagina lo dice. Ogni scelta registra la versione letta; l'esclusione dalla
+ * misurazione vale su qualunque versione.
  */
 public enum TestoLegale {
 
     /** Termini e condizioni di PICUS: si accettano per attivare l'account. */
-    TERMINI("Termini e condizioni di PICUS", "termini", "prova-2026-12-12", LocalDate.of(2026, 12, 12)),
-    /** Informativa sulla misurazione delle aperture delle email: il consenso è facoltativo. */
-    INFORMATIVA("Informativa sulla misurazione delle aperture delle email", "informativa", "prova-2026-12-12",
+    TERMINI("Termini e condizioni di PICUS", "termini", "prova-2026-12-12-2", LocalDate.of(2026, 12, 12)),
+    /** Informativa sulla misurazione delle aperture delle email: attiva per tutti, con l'esclusione dal profilo. */
+    INFORMATIVA("Informativa sulla misurazione delle aperture delle email", "informativa", "prova-2026-12-12-2",
             LocalDate.of(2026, 12, 12));
 
     /** Percorso comune delle pagine dei testi, aperte anche senza accesso. */

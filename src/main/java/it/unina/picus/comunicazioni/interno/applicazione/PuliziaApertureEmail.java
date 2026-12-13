@@ -12,11 +12,10 @@ import it.unina.picus.comunicazioni.interno.dominio.ArchivioAperture;
 import it.unina.picus.comunicazioni.interno.dominio.RegoleAperture;
 
 /**
- * Elimina i dati della misurazione delle aperture che non servono più (#262): ogni minuto, se non diversamente
- * configurato con {@code picus.comunicazioni.aperture-email.pulizia}, gli invii la cui finestra di 168 ore è finita,
- * con i codici e il legame all'account, e quelli mai riusciti preparati da più di 168 ore; le chiavi degli account dei
- * mesi chiusi; i conteggi dei mesi chiusi da più di 12 mesi. Più istanze possono eseguirla insieme: eliminare due volte
- * gli stessi dati non ha effetti.
+ * Chiude e conserva entro i tempi le campagne della misurazione delle aperture (#262): ogni minuto, se non diversamente
+ * configurato con {@code picus.comunicazioni.aperture-email.pulizia}, cancella il codice delle campagne la cui finestra
+ * di 168 ore è finita, elimina quelle rimaste senza invii riusciti e i totali dei mesi chiusi da più di 12 mesi. Più
+ * istanze possono eseguirla insieme: ripetere le stesse operazioni non ha effetti.
  */
 @Component
 class PuliziaApertureEmail {
@@ -35,12 +34,11 @@ class PuliziaApertureEmail {
             initialDelayString = "${picus.comunicazioni.aperture-email.pulizia}")
     void pulisci() {
         Instant ora = clock.instant();
-        int invii = archivio.eliminaInviiScaduti(ora, ora.minus(RegoleAperture.FINESTRA));
-        int chiavi = archivio.eliminaChiaviPrima(RegoleAperture.meseDi(ora));
-        int gruppi = archivio.eliminaConteggiPrima(RegoleAperture.primoMeseConservato(ora));
-        if (invii + chiavi + gruppi > 0) {
-            LOG.debug("Misurazione delle aperture: eliminati {} invii scaduti, {} chiavi di mesi chiusi, {} gruppi "
-                    + "oltre la conservazione", invii, chiavi, gruppi);
+        int chiuse = archivio.chiudiCampagneScadute(ora, ora.minus(RegoleAperture.FINESTRA));
+        int eliminate = archivio.eliminaCampagnePrima(RegoleAperture.primoMeseConservato(ora));
+        if (chiuse + eliminate > 0) {
+            LOG.debug("Misurazione delle aperture: {} campagne chiuse o senza invii, {} oltre la conservazione",
+                    chiuse, eliminate);
         }
     }
 }

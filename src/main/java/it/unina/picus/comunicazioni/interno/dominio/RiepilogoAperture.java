@@ -1,73 +1,62 @@
 package it.unina.picus.comunicazioni.interno.dominio;
 
-import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Objects;
 import java.util.OptionalInt;
 
 /**
- * Riepilogo di un gruppo per il Banco. I conteggi ci sono solo quando il riepilogo è definitivo: un mese in corso e un
- * gruppo sotto la soglia non ne mostrano, neppure come totali.
+ * Riepilogo di un gruppo per il Banco, aggiornato a ogni lettura. I numeri vengono solo dalle campagne che hanno
+ * raggiunto la soglia di email misurate; un gruppo senza campagne di quel tipo non ne mostra, neppure come zero.
  *
  * @param mese primo giorno del mese d'invio, ora di Roma
  * @param genere comunicazione o promemoria, solleciti compresi
- * @param stato in corso, dati insufficienti o definitivo
- * @param definitivoDal istante da cui il mese è chiuso, più la finestra dell'ultimo invio
- * @param invii invii riusciti con l'immagine, solo se definitivo
- * @param aperture invii con almeno un caricamento valido, solo se definitivo
+ * @param stato disponibile o dati insufficienti
+ * @param invii email misurate delle campagne sopra la soglia, solo se disponibile
+ * @param aperture caricamenti dell'immagine di quelle campagne, anche ripetuti, solo se disponibile
  */
-public record RiepilogoAperture(LocalDate mese, GenereComunicazione genere, Stato stato, Instant definitivoDal,
-        OptionalInt invii, OptionalInt aperture) {
+public record RiepilogoAperture(LocalDate mese, GenereComunicazione genere, Stato stato, OptionalInt invii,
+        OptionalInt aperture) {
 
     public RiepilogoAperture {
         Objects.requireNonNull(mese, "mese");
         Objects.requireNonNull(genere, "genere");
         Objects.requireNonNull(stato, "stato");
-        Objects.requireNonNull(definitivoDal, "definitivoDal");
-        if ((stato == Stato.DEFINITIVO) != (invii.isPresent() && aperture.isPresent())) {
-            throw new IllegalArgumentException("I conteggi ci sono solo nel riepilogo definitivo");
+        if ((stato == Stato.DISPONIBILE) != (invii.isPresent() && aperture.isPresent())) {
+            throw new IllegalArgumentException("I numeri ci sono solo nel riepilogo disponibile");
         }
     }
 
     /**
-     * Riepilogo di un gruppo a un certo istante.
+     * Riepilogo di un gruppo.
      *
-     * @param conteggi conteggi salvati del gruppo
-     * @param ora istante della consultazione
-     * @return il riepilogo da mostrare, senza conteggi se il mese non è chiuso o il gruppo è sotto la soglia
+     * @param conteggi totali salvati del gruppo
+     * @return il riepilogo da mostrare, senza numeri se nessuna campagna del gruppo ha raggiunto la soglia
      */
-    public static RiepilogoAperture di(ConteggiAperture conteggi, Instant ora) {
+    public static RiepilogoAperture di(ConteggiAperture conteggi) {
         GruppoAperture gruppo = conteggi.gruppo();
-        Instant definitivo = RegoleAperture.definitivoDal(gruppo.mese());
-        if (ora.isBefore(definitivo)) {
-            return new RiepilogoAperture(gruppo.mese(), gruppo.genere(), Stato.IN_CORSO, definitivo,
+        if (!conteggi.sufficienti()) {
+            return new RiepilogoAperture(gruppo.mese(), gruppo.genere(), Stato.DATI_INSUFFICIENTI,
                     OptionalInt.empty(), OptionalInt.empty());
         }
-        if (!conteggi.destinatariSufficienti()) {
-            return new RiepilogoAperture(gruppo.mese(), gruppo.genere(), Stato.DATI_INSUFFICIENTI, definitivo,
-                    OptionalInt.empty(), OptionalInt.empty());
-        }
-        return new RiepilogoAperture(gruppo.mese(), gruppo.genere(), Stato.DEFINITIVO, definitivo,
+        return new RiepilogoAperture(gruppo.mese(), gruppo.genere(), Stato.DISPONIBILE,
                 OptionalInt.of(conteggi.invii()), OptionalInt.of(conteggi.aperture()));
     }
 
     /** Stato del riepilogo di un gruppo. */
     public enum Stato {
-        /** Il mese non è chiuso o non sono passate le 168 ore dopo la chiusura: i conteggi possono ancora cambiare. */
-        IN_CORSO,
-        /** Sotto la soglia di account destinatari distinti: i conteggi restano nascosti. */
+        /** Nessuna campagna del gruppo ha raggiunto la soglia di email misurate: i numeri restano nascosti. */
         DATI_INSUFFICIENTI,
-        /** Conteggi definitivi, anche zero aperture. */
-        DEFINITIVO
+        /** Numeri delle campagne sopra la soglia, anche zero aperture; possono crescere a ogni lettura. */
+        DISPONIBILE
     }
 
     /**
-     * Conteggi salvati di un gruppo.
+     * Totali salvati di un gruppo, delle sole campagne sopra la soglia.
      *
      * @param gruppo mese e genere
-     * @param invii invii riusciti con l'immagine
-     * @param aperture invii con almeno un caricamento valido
-     * @param destinatariSufficienti vero se il gruppo ha raggiunto la soglia di account distinti
+     * @param invii email misurate
+     * @param aperture caricamenti dell'immagine, anche ripetuti
+     * @param sufficienti vero se almeno una campagna del gruppo ha raggiunto la soglia
      */
-    public record ConteggiAperture(GruppoAperture gruppo, int invii, int aperture, boolean destinatariSufficienti) {}
+    public record ConteggiAperture(GruppoAperture gruppo, int invii, int aperture, boolean sufficienti) {}
 }
