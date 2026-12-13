@@ -113,6 +113,14 @@ vi /opt/picus-demo/mail/destinatari.txt
 
 Dopo il riavvio, registra l'account di prova o reinvia il suo invito dal Banco. Controlla la ricezione e gli esiti di SPF, DKIM e DMARC nelle intestazioni del messaggio. La chiave privata, l'elenco reale e le credenziali restano nei file del VPS. Sulla rete Docker dedicata, la porta 25 di Postfix accetta tutti gli indirizzi dei domini studenti.unina.it, unina.it e gmail.com, i destinatari di collaudo configurati e gli indirizzi interni picus.test. Il gateway invia gli OTP dall’endpoint SMTP autenticato su 127.0.0.1:2525, utilizzabile solo con la credenziale locale del servizio.
 
+Le email degli avvisi possono contenere l'immagine che misura le aperture. Caddy inoltra `GET /email/aperture/{codice}` a PICUS senza passare dagli inviti e toglie cookie, `Authorization` e `Forwarded`: i programmi di posta e i loro proxy la caricano senza sessione e PICUS non riceve quella di chi la carica. Il percorso originale deve già contenere il prefisso esatto e un solo codice nell’alfabeto Base64 URL. La query è facoltativa. Il corpo è limitato a 1 KB. Dalla V88 il codice è condiviso dalla campagna. Nei log di errore Caddy oscura il codice di apertura e il parametro `token` degli inviti. Possono restare IP e User-Agent nel file corrente e in tre copie ruotate a 10 MiB.
+
+**Prima del merge in `ops/demo-vps`**, aggiornare manualmente il filtro dei log di `scripts/demo/vps/Caddyfile` in `/etc/caddy/Caddyfile` sul VPS, preservando eventuali impostazioni locali. Il push sul ramo avvia il deploy, che installa `Caddyfile.routes` e ricarica Caddy. Se il filtro è ancora quello precedente, un errore della webapp può lasciare il codice in chiaro nei log.
+
+1. Validare con `caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile`.
+2. Se la verifica riesce, applicare con `caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile`.
+3. Prima del merge provare la configurazione candidata in isolamento con il backend indisponibile e codici sintetici. Per `GET /email/aperture/CODICEPROVA` il log di errore deve riportare `/email/aperture/REDACTED`. Anche il valore del parametro `token` degli inviti deve risultare oscurato.
+
 ### File di deploy versionati
 
 La directory [scripts/demo/vps](../../scripts/demo/vps/) contiene Caddy, l'overlay Compose, il firewall OpenRC e le build di SMTP e Photon. `runtime.env`, i dump, i log, l'archivio inviti e la chiave DKIM privata sono stato locale del VPS. Conserva le copie operative con permessi riservati.

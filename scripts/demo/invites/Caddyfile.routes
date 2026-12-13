@@ -31,6 +31,27 @@ handle @associazioneApp {
 	}
 }
 
+# L'immagine che misura le aperture delle email la carica il programma di posta, senza invito né sessione.
+# Caddy la inoltra a PICUS senza cookie, Authorization e Forwarded: PICUS non riceve la sessione di chi la carica.
+@aperturaEmail {
+	method GET
+	path_regexp ^/email/aperture/[^/]+$
+	# Prima della normalizzazione serve già il percorso dell'immagine, con un solo codice Base64 URL.
+	expression `{http.request.orig_uri}.matches("^/email/aperture/[A-Za-z0-9_-]+([?].*)?$")`
+}
+handle @aperturaEmail {
+	@troppoGrande expression `{http.request.header.Content-Length} != "" && int({http.request.header.Content-Length}) > 1000`
+	respond @troppoGrande 413
+	request_body {
+		max_size 1KB
+	}
+	reverse_proxy 127.0.0.1:8080 {
+		header_up -Authorization
+		header_up -Cookie
+		header_up -Forwarded
+	}
+}
+
 handle {
 	forward_auth 127.0.0.1:8787 {
 		uri /verifica
