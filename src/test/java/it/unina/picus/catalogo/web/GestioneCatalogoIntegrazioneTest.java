@@ -1,5 +1,6 @@
 package it.unina.picus.catalogo.web;
 
+import static it.unina.picus.shared.OrariOfferta.singola;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
@@ -811,7 +812,7 @@ class GestioneCatalogoIntegrazioneTest {
         void ricercaErogatoriSuRichiestaStorica() throws Exception {
             long id = creaMisura("T01", "Misura di prova", "Descrizione", false);
             UUID erogatrice = dati.opt("OPT erogatrice di prova", "napoli");
-            mvc.perform(conCorpo(put(OFFERTA_MISURA, id), "{\"tramiteProfessionista\":false}")
+            mvc.perform(conCorpo(put(OFFERTA_MISURA, id), singola(false))
                             .with(come(erogatrice, "OPT")).with(csrf()))
                     .andExpect(status().isNoContent());
             UUID richiesta = idRichiesta(inviaRichiesta(id).andExpect(status().isCreated()).andReturn());
@@ -874,7 +875,7 @@ class GestioneCatalogoIntegrazioneTest {
     }
 
     private ResultActions dichiaraOfferta(long misura) throws Exception {
-        return mvc.perform(conCorpo(put(OFFERTA_MISURA, misura), "{\"tramiteProfessionista\":true}")
+        return mvc.perform(conCorpo(put(OFFERTA_MISURA, misura), singola(true))
                 .with(come(opt, "OPT")).with(csrf()));
     }
 
