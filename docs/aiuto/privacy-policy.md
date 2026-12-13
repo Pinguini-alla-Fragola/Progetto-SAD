@@ -55,7 +55,20 @@ La presa visione di un’informativa non costituisce consenso.
 | Richieste e appuntamenti · [dettaglio per ruolo](../../src/main/java/it/unina/picus/richieste/interno/applicazione/ProiezioniRichiesta.java) e [calendario](../../src/main/java/it/unina/picus/richieste/web/CalendarioAppuntamento.java) | Banco e OPT richiedente accedono nel dettaglio a descrizione, numero dei componenti e motivo di annullamento. All’erogatore servono misura, comune, tipo di destinatario e informazioni successive per l’incontro. Il file calendario può contenere referente, telefono, luogo e link. | Verificare necessità contrattuale o interesse specifico al coordinamento. Ridurre riconoscibilità indiretta, limitare accesso dopo la pratica e avvertire sui calendari sincronizzati. |
 | Comunicazioni · [consultazione](../../src/main/java/it/unina/picus/comunicazioni/interno/applicazione/ServizioConsultazioneComunicazioni.java) | Testi, nomi, metadati e contenuto degli allegati, destinatari, promemoria e primo riscontro. Il Banco può vedere account e istante della conferma in app. | Motivare separatamente consegna, prova di ricezione e sollecito. Verificare se serve la conferma automatica, distinguendola dalle metriche facoltative. Limitare il pubblico prima dell’invio e le informazioni nel nome dei file. |
 | Rendicontazione · [modello dei conteggi](../../src/main/resources/static/js/scheda-voci.js), [riepiloghi](../../src/main/java/it/unina/picus/monitoraggio/interno/applicazione/RiepilogoTrimestri.java) | Identità, nascita, figure professionali svolte, ore per ciascuna figura, contratto, area e livello, costo orario lordo e conteggi. Versioni, rettifiche, Excel e ZIP. Database interno aggiuntivo se attivo il servizio separato. | Per l’art. 6.1.c identificare la disposizione vincolante per il titolare e i campi imposti. Una convenzione da sola non equivale a legge. Valutare 6.1.b o 6.1.f solo alle rispettive condizioni. Evitare trasmissioni nominative dove bastano totali. |
-| Misurazione email · [storico scelte](../../src/main/java/it/unina/picus/utenze/interno/persistenza/ArchivioConsensiJdbc.java) | Preferenza di esclusione per account, tipo, versione e istante separati dai conteggi. Un codice per campagna e tutti i caricamenti validi, anche ripetuti. | Statistiche complessive senza richiesta di consenso. Prima dell’esercizio verificare che sia impedita la misurazione del comportamento individuale, anche tramite i log. Documentare separatamente base e durata della preferenza. [Analisi e soglie](cookie-policy.md#aperture-delle-email). |
+| Misurazione email · [storico scelte](../../src/main/java/it/unina/picus/utenze/interno/persistenza/ArchivioConsensiJdbc.java) | Preferenza di esclusione per account, tipo, versione e istante separati dai conteggi. Un codice per campagna e tutti i caricamenti validi, anche ripetuti. | Per i dati personali trattati per produrre le statistiche si propone l’interesse legittimo del Banco a valutare l’utilità degli avvisi via email (art. 6.1.f GDPR). Il titolare deve confermare la base dopo aver documentato necessità, alternative e bilanciamento. [Analisi e soglie](cookie-policy.md#aperture-delle-email). |
+
+Per le aperture email, indicare nell’informativa lo scopo, la base e
+l’interesse perseguito (art. 13.1.c–d GDPR). Valutare se bastino i dati
+di consegna. Per l’uso del pixel verificare separatamente le condizioni
+dell’art. 122 del Codice privacy. La statistica complessiva senza consenso
+presuppone che sia impedita la misurazione individuale anche incrociando
+i log. L’art. 6.1.f non sostituisce un consenso necessario.
+
+Il profilo permette di opporsi alla misurazione per gli invii successivi
+senza perdere gli avvisi. Le email già ricevute mantengono il codice
+comune fino alla scadenza. Resta possibile rivolgersi al titolare per
+esercitare il diritto di opposizione (art. 21 GDPR). Documentare a parte
+la base e la durata dello storico delle preferenze prima dell’esercizio.
 
 Per ogni interesse legittimo esplicitare **interesse attuale, necessità e
 bilanciamento**. Confrontare misure meno invasive, come accessi più brevi,
