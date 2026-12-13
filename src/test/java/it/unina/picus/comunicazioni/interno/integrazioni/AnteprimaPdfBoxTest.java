@@ -16,6 +16,9 @@ import java.util.concurrent.Semaphore;
 
 import javax.imageio.ImageIO;
 
+import org.apache.pdfbox.cos.COSArray;
+import org.apache.pdfbox.cos.COSDictionary;
+import org.apache.pdfbox.cos.COSName;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.PDPageContentStream;
@@ -53,7 +56,7 @@ class AnteprimaPdfBoxTest {
         byte[] pdf = pdf(List.of(pagina(PDRectangle.A4, 0), pagina(A4_ORIZZONTALE, 0), pagina(PDRectangle.A4, 90),
                 pagina(PDRectangle.A0, 0)));
 
-        PaginePdf pagine = anteprima.pagine(pdf);
+        PaginePdf pagine = anteprima.pagine(() -> pdf);
 
         assertThat(pagine.totale()).isEqualTo(4);
         assertThat(pagine.pagine()).containsExactly(
@@ -62,7 +65,7 @@ class AnteprimaPdfBoxTest {
                 new PaginePdf.Dimensioni(1600, 1131),
                 new PaginePdf.Dimensioni(1600, 2262));
         for (int numero = 1; numero <= 4; numero++) {
-            BufferedImage immagine = leggi(anteprima.pagina(pdf, numero).orElseThrow());
+            BufferedImage immagine = leggi(anteprima.pagina(() -> pdf, numero).orElseThrow());
             PaginePdf.Dimensioni attese = pagine.pagine().get(numero - 1);
             assertThat(immagine.getWidth()).as("larghezza della pagina %d", numero).isEqualTo(attese.larghezza());
             assertThat(immagine.getHeight()).as("altezza della pagina %d", numero).isEqualTo(attese.altezza());
@@ -87,7 +90,7 @@ class AnteprimaPdfBoxTest {
             pdf = uscita.toByteArray();
         }
 
-        ImmaginePagina pagina = anteprima.pagina(pdf, 1).orElseThrow();
+        ImmaginePagina pagina = anteprima.pagina(() -> pdf, 1).orElseThrow();
         BufferedImage immagine = leggi(pagina);
 
         assertThat(pagina.tipoMime()).isEqualTo("image/png");
@@ -117,7 +120,7 @@ class AnteprimaPdfBoxTest {
             pdf = uscita.toByteArray();
         }
 
-        ImmaginePagina pagina = anteprima.pagina(pdf, 1).orElseThrow();
+        ImmaginePagina pagina = anteprima.pagina(() -> pdf, 1).orElseThrow();
 
         assertThat(pagina.tipoMime()).isEqualTo("image/jpeg");
         assertThat(leggi(pagina).getWidth()).isEqualTo(1190);
@@ -129,7 +132,7 @@ class AnteprimaPdfBoxTest {
     void paginaInesistente(int numero) throws IOException {
         byte[] pdf = pdf(List.of(pagina(PDRectangle.A4, 0), pagina(PDRectangle.A4, 0)));
 
-        assertThat(anteprima.pagina(pdf, numero)).isEmpty();
+        assertThat(anteprima.pagina(() -> pdf, numero)).isEmpty();
     }
 
     @Test
@@ -138,12 +141,12 @@ class AnteprimaPdfBoxTest {
         int totale = AnteprimaPdf.MASSIMO_PAGINE + 5;
         byte[] pdf = pdf(java.util.Collections.nCopies(totale, pagina(PDRectangle.A4, 0)));
 
-        PaginePdf pagine = anteprima.pagine(pdf);
+        PaginePdf pagine = anteprima.pagine(() -> pdf);
 
         assertThat(pagine.totale()).isEqualTo(totale);
         assertThat(pagine.pagine()).hasSize(AnteprimaPdf.MASSIMO_PAGINE);
-        assertThat(anteprima.pagina(pdf, AnteprimaPdf.MASSIMO_PAGINE)).isPresent();
-        assertThat(anteprima.pagina(pdf, AnteprimaPdf.MASSIMO_PAGINE + 1)).isEmpty();
+        assertThat(anteprima.pagina(() -> pdf, AnteprimaPdf.MASSIMO_PAGINE)).isPresent();
+        assertThat(anteprima.pagina(() -> pdf, AnteprimaPdf.MASSIMO_PAGINE + 1)).isEmpty();
     }
 
     @Test
@@ -154,13 +157,13 @@ class AnteprimaPdfBoxTest {
         byte[] valido = pdf(List.of(pagina(PDRectangle.A4, 0)));
         byte[] rovinato = Arrays.copyOf(valido, valido.length / 3);
 
-        assertThatThrownBy(() -> unaAllaVolta.pagine(rovinato))
+        assertThatThrownBy(() -> unaAllaVolta.pagine(() -> rovinato))
                 .isInstanceOf(AnteprimaNonDisponibileException.class)
                 .hasMessage(AnteprimaPdfBox.MESSAGGIO_NON_RIUSCITA);
-        assertThatThrownBy(() -> unaAllaVolta.pagina(rovinato, 1))
+        assertThatThrownBy(() -> unaAllaVolta.pagina(() -> rovinato, 1))
                 .isInstanceOf(AnteprimaNonDisponibileException.class);
         assertThat(turni.availablePermits()).as("turno restituito dopo l'errore").isEqualTo(1);
-        assertThat(unaAllaVolta.pagine(valido).totale()).isEqualTo(1);
+        assertThat(unaAllaVolta.pagine(() -> valido).totale()).isEqualTo(1);
     }
 
     @Test
@@ -171,15 +174,15 @@ class AnteprimaPdfBoxTest {
         byte[] pdf = pdf(List.of(pagina(PDRectangle.A4, 0)));
         turni.acquireUninterruptibly();
 
-        assertThatThrownBy(() -> occupata.pagina(pdf, 1))
+        assertThatThrownBy(() -> occupata.pagina(() -> { throw new AssertionError("Lettura prima del turno"); }, 1))
                 .isInstanceOf(AnteprimaNonDisponibileException.class)
                 .hasMessage(AnteprimaPdfBox.MESSAGGIO_OCCUPATO);
-        assertThatThrownBy(() -> occupata.pagine(pdf))
+        assertThatThrownBy(() -> occupata.pagine(() -> pdf))
                 .isInstanceOf(AnteprimaNonDisponibileException.class)
                 .hasMessage(AnteprimaPdfBox.MESSAGGIO_OCCUPATO);
 
         turni.release();
-        assertThat(occupata.pagina(pdf, 1)).isPresent();
+        assertThat(occupata.pagina(() -> pdf, 1)).isPresent();
         assertThat(turni.availablePermits()).isEqualTo(1);
     }
 
@@ -191,13 +194,43 @@ class AnteprimaPdfBoxTest {
         byte[] pdf = pdf(List.of(pagina(PDRectangle.A4, 0)));
         Thread.currentThread().interrupt();
         try {
-            assertThatThrownBy(() -> occupata.pagine(pdf))
+            assertThatThrownBy(() -> occupata.pagine(() -> pdf))
                     .isInstanceOf(AnteprimaNonDisponibileException.class)
                     .hasMessage(AnteprimaPdfBox.MESSAGGIO_OCCUPATO);
             assertThat(Thread.currentThread().isInterrupted()).isTrue();
         } finally {
             Thread.interrupted();
         }
+    }
+
+    @Test
+    @DisplayName("Se indice e iteratore individuano fogli diversi il disegno viene rifiutato")
+    void indiceIncoerente() throws IOException {
+        var uscita = new ByteArrayOutputStream();
+        try (var documento = new PDDocument()) {
+            var radice = documento.getPages().getCOSObject();
+            var figli = new COSArray();
+            figli.add(ramo(radice, 0, PDRectangle.A5));
+            figli.add(ramo(radice, 1, PDRectangle.A4));
+            radice.setItem(COSName.KIDS, figli);
+            radice.setInt(COSName.COUNT, 2);
+            documento.save(uscita);
+        }
+        assertThatThrownBy(() -> anteprima.pagina(uscita::toByteArray, 1))
+                .isInstanceOf(AnteprimaNonDisponibileException.class).hasRootCauseMessage("Indice delle pagine incoerente");
+    }
+
+    private static COSDictionary ramo(COSDictionary radice, int conteggio, PDRectangle formato) {
+        var ramo = new COSDictionary();
+        ramo.setItem(COSName.TYPE, COSName.PAGES);
+        ramo.setItem(COSName.PARENT, radice);
+        ramo.setInt(COSName.COUNT, conteggio);
+        var pagina = new PDPage(formato);
+        pagina.getCOSObject().setItem(COSName.PARENT, ramo);
+        var figli = new COSArray();
+        figli.add(pagina);
+        ramo.setItem(COSName.KIDS, figli);
+        return ramo;
     }
 
     private record Pagina(PDRectangle formato, int rotazione) {}

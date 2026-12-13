@@ -8,6 +8,7 @@ import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Supplier;
 import java.util.concurrent.Semaphore;
 import java.util.concurrent.TimeUnit;
 
@@ -87,9 +88,9 @@ class AnteprimaPdfBox implements AnteprimaPdf {
     }
 
     @Override
-    public PaginePdf pagine(byte[] pdf) {
-        return conTurno(() -> {
-            try (PDDocument documento = apri(pdf)) {
+    public PaginePdf pagine(Supplier<byte[]> pdf) {
+        return conTurno(pdf, contenuto -> {
+            try (PDDocument documento = apri(contenuto)) {
                 List<PaginePdf.Dimensioni> dimensioni = new ArrayList<>();
                 Iterator<PDPage> pagine = documento.getPages().iterator();
                 while (pagine.hasNext() && dimensioni.size() < MASSIMO_PAGINE) {
@@ -102,20 +103,25 @@ class AnteprimaPdfBox implements AnteprimaPdf {
     }
 
     @Override
-    public Optional<ImmaginePagina> pagina(byte[] pdf, int numero) {
+    public Optional<ImmaginePagina> pagina(Supplier<byte[]> pdf, int numero) {
         if (numero < 1 || numero > MASSIMO_PAGINE) {
             return Optional.empty();
         }
-        return conTurno(() -> {
-            try (PDDocument documento = apri(pdf)) {
+        return conTurno(pdf, contenuto -> {
+            try (PDDocument documento = apri(contenuto)) {
                 Optional<PDPage> trovata = cerca(documento, numero);
                 if (trovata.isEmpty()) {
                     return Optional.empty();
                 }
+                // Il renderer cerca per indice. Con conteggi intermedi incoerenti può arrivare a un altro foglio.
+                PDPage effettiva = documento.getPage(numero - 1);
+                if (effettiva.getCOSObject() != trovata.get().getCOSObject()) {
+                    throw new IOException("Indice delle pagine incoerente");
+                }
                 PDFRenderer disegno = new PDFRenderer(documento);
                 // Una fotografia grande dentro la pagina si legge già ridotta alla dimensione dell'immagine finale.
                 disegno.setSubsamplingAllowed(true);
-                BufferedImage immagine = disegno.renderImage(numero - 1, scala(trovata.get()), ImageType.RGB);
+                BufferedImage immagine = disegno.renderImage(numero - 1, scala(effettiva), ImageType.RGB);
                 return Optional.of(codifica(immagine));
             }
         });
@@ -195,7 +201,7 @@ class AnteprimaPdfBox implements AnteprimaPdf {
      * Esegue il lavoro quando c'è un posto libero. Un documento che non si apre o non si disegna, per qualunque
      * motivo, dà l'anteprima non disponibile: il file resta da scaricare.
      */
-    private <T> T conTurno(Lavoro<T> lavoro) {
+    private <T> T conTurno(Supplier<byte[]> pdf, Lavoro<T> lavoro) {
         boolean preso;
         try {
             preso = turni.tryAcquire(attesaTurno.toMillis(), TimeUnit.MILLISECONDS);
@@ -207,17 +213,24 @@ class AnteprimaPdfBox implements AnteprimaPdf {
             throw new AnteprimaNonDisponibileException(MESSAGGIO_OCCUPATO, null);
         }
         try {
-            return lavoro.esegui();
-        } catch (IOException | RuntimeException e) {
-            throw new AnteprimaNonDisponibileException(MESSAGGIO_NON_RIUSCITA, e);
+            return prepara(pdf.get(), lavoro);
         } finally {
             turni.release();
+        }
+    }
+
+    /** Solo gli errori di elaborazione del documento diventano errori di anteprima. */
+    private static <T> T prepara(byte[] pdf, Lavoro<T> lavoro) {
+        try {
+            return lavoro.esegui(pdf);
+        } catch (IOException | RuntimeException e) {
+            throw new AnteprimaNonDisponibileException(MESSAGGIO_NON_RIUSCITA, e);
         }
     }
 
     /** Lavoro su un documento, che può fallire leggendolo. */
     @FunctionalInterface
     private interface Lavoro<T> {
-        T esegui() throws IOException;
+        T esegui(byte[] pdf) throws IOException;
     }
 }

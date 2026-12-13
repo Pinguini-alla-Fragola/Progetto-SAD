@@ -12,7 +12,7 @@ import it.unina.picus.comunicazioni.interno.dominio.TipoAllegato;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 
 /**
- * Mostra le pagine di un allegato PDF con i permessi dello scaricamento. Permesso e file si leggono nella transazione
+ * Mostra le pagine di un allegato PDF con i permessi dello scaricamento. Prima del turno controlla solo il permesso. Dopo l’attesa lo ricontrolla nella transazione
  * di {@link ConsultazioneComunicazioni#scarica}, che si chiude prima del disegno: mentre si prepara una pagina nessuna
  * connessione al database resta occupata.
  */
@@ -29,12 +29,14 @@ class ServizioAnteprimaAllegati implements AnteprimaAllegati {
 
     @Override
     public PaginePdf pagine(IdentitaAutenticata attore, UUID allegatoId) {
-        return anteprima.pagine(pdf(attore, allegatoId));
+        consultazione.verificaAccessoAllegato(attore, allegatoId);
+        return anteprima.pagine(() -> pdf(attore, allegatoId));
     }
 
     @Override
     public ImmaginePagina pagina(IdentitaAutenticata attore, UUID allegatoId, int numero) {
-        return anteprima.pagina(pdf(attore, allegatoId), numero)
+        consultazione.verificaAccessoAllegato(attore, allegatoId);
+        return anteprima.pagina(() -> pdf(attore, allegatoId), numero)
                 .orElseThrow(RisorsaComunicazioniNonTrovataException::new);
     }
 
