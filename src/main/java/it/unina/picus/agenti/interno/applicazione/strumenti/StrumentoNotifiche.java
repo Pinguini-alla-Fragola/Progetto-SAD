@@ -49,7 +49,7 @@ class StrumentoNotifiche extends StrumentoDiLettura {
         CategoriaNotifica categoria = argomenti.scelta("categoria", CATEGORIE.keySet()).map(CATEGORIE::get)
                 .orElse(null);
         var lette = letture.notifiche(chiamata.identita(), categoria, argomenti.vero("solo_non_lette", false),
-                pagina(argomenti));
+                leggiPaginazione(argomenti));
         Map<String, String> comuni = riferimenti.comuni(lette.elementi().stream().map(Notifica::comuneCodice)
                 .toList());
         return new Notifiche(letture.notificheNonLette(chiamata.identita()),

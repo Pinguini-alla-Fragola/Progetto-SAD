@@ -56,7 +56,7 @@ class StrumentoCodaRichieste extends StrumentoDiLettura {
                 .map(ProiezioniRichieste.STATI::get).orElse(null);
         boolean recenti = piuRecenti(argomenti, false);
         var coda = richieste.codaBancoConRiferimenti(chiamata.identita(),
-                new RicercaRichieste(argomenti.ricerca("cerca"), stato, recenti, pagina(argomenti)));
+                new RicercaRichieste(argomenti.ricerca("cerca"), stato, recenti, leggiPaginazione(argomenti)));
         List<VoceCodaBanco> voci = coda.voci().elementi();
         Map<UUID, RichiestaDettaglio> dettagli = ProiezioniRichieste.dettagli(richieste, chiamata.identita(),
                 voci.stream().map(voce -> voce.richiesta().id()).toList());

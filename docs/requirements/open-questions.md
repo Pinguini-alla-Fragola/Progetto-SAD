@@ -67,9 +67,30 @@ resta del Banco (#52). Regole in
 
 ## Q-10 Priorità degli erogatori
 
-Il Banco sceglie e contatta un erogatore alla volta. Il team deve chiarire con
-il PO quali stati e quale periodo usare per calcolare il carico e come
-sciogliere le parità. [#49](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/49)
+**Chiusa il 13 dicembre 2026.** Il Product Owner (CapHello) ha confermato
+le regole per la [scelta dell’erogatore](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/49)
+e il [confronto dei carichi](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/662).
+
+Il Banco sceglie chi contattare, un erogatore alla volta. Fra i candidati
+compatibili si applicano prima le precedenze territoriali e di tipologia
+descritte nelle [regole funzionali](regole-funzionali.md#richiesta-e-accordo).
+Fra candidati equivalenti precede chi ha meno appuntamenti confermati.
+A parità di carico si usa l’ordine alfabetico del nome visualizzato e,
+a parità di nome, l’identificativo univoco. Questi ultimi due criteri
+rendono stabile la lista e lasciano i candidati a pari merito.
+
+- **Confermati.** Per ciascun erogatore si contano tutti gli appuntamenti
+  confermati con inizio uguale o successivo all’istante corrente, senza
+  limite futuro. L’appuntamento esce dal conteggio appena si supera l’ora
+  di inizio o appena viene annullato.
+- **Da fissare.** Ogni pratica assegnata in programmazione compare una
+  volta, indipendentemente dalle proposte, e non influisce sull’ordine.
+  Alla conferma passa fra i confermati. Il rifiuto della pratica o
+  l’annullamento la escludono dal conteggio.
+
+I due valori tornano a zero indipendentemente quando esce l’ultimo impegno
+del rispettivo insieme. Il cambio di giorno non azzera il carico. Lo storico
+resta invariato.
 
 ## Q-11 Account degli operatori
 

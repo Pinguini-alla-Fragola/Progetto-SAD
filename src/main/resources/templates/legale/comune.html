@@ -22,9 +22,24 @@
         <ol>
             <li><a th:href="${termini}" href="/legale/termini">Termini e condizioni</a></li>
             <li><a th:href="${informativa}" href="/legale/informativa">Informativa sulla misurazione delle aperture</a></li>
+            <th:block th:if="${informativeDisponibili}">
+                <li><a href="/aiuto/cookie-policy">Cookie policy</a></li>
+                <li><a href="/aiuto/privacy-policy">Privacy policy</a></li>
+            </th:block>
         </ol>
     </nav>
 </header>
+
+<!--/* Mantiene aperto il modulo, anche quando il link di attivazione è già stato verificato. */-->
+<nav th:fragment="informative" th:if="${informativeDisponibili}" class="auth-help" aria-label="Informative di PICUS">
+    <a href="/aiuto/cookie-policy" target="_blank" rel="noopener noreferrer">Cookie policy<span class="sr-only"> (si apre in una nuova scheda)</span></a>
+    <span aria-hidden="true">·</span>
+    <a href="/aiuto/privacy-policy" target="_blank" rel="noopener noreferrer">Privacy policy<span class="sr-only"> (si apre in una nuova scheda)</span></a>
+</nav>
+
+<p th:fragment="sceltaEmail" th:if="${testataAccount?.area == 'opt' or testataAccount?.area == 'operatore'}">
+    <a href="/account/preferenze-email">Gestisci la misurazione delle aperture nel tuo profilo</a>
+</p>
 
 <p th:fragment="prova" class="legale-prova" role="note" th:if="${diProva}">
     <strong>Versione di prova.</strong> Questo testo serve al collaudo di PICUS con dati inventati e non è ancora stato

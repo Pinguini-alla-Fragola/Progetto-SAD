@@ -45,7 +45,7 @@ class StrumentoMieRichieste extends StrumentoDiLettura {
                 .map(ProiezioniRichieste.STATI::get).orElse(null);
         boolean recenti = piuRecenti(argomenti, true);
         var pagina = richieste.elencoRichiesteOpt(chiamata.identita(),
-                new RicercaRichieste(argomenti.ricerca("cerca"), stato, recenti, pagina(argomenti)));
+                new RicercaRichieste(argomenti.ricerca("cerca"), stato, recenti, leggiPaginazione(argomenti)));
         Map<UUID, RichiestaDettaglio> dettagli = ProiezioniRichieste.dettagli(richieste, chiamata.identita(),
                 pagina.elementi().stream().map(RichiestaSintesi::id).toList());
         Map<String, String> comuni = riferimenti.comuni(dettagli.values().stream()

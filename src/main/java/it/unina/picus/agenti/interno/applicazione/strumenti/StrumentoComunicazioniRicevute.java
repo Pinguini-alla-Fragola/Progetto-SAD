@@ -45,7 +45,7 @@ class StrumentoComunicazioniRicevute extends StrumentoDiLettura {
         if (argomenti.testo(COMUNICAZIONE).isPresent()) {
             return voce(letture.consulta(chiamata.identita(), argomenti.identificativo(COMUNICAZIONE)));
         }
-        var ricevute = letture.ricevute(chiamata.identita(), argomenti.vero(DA_CONFERMARE, false), pagina(argomenti));
+        var ricevute = letture.ricevute(chiamata.identita(), argomenti.vero(DA_CONFERMARE, false), leggiPaginazione(argomenti));
         return Elenco.di(ricevute, elementi -> elementi.stream()
                 .map(this::voce).toList());
     }

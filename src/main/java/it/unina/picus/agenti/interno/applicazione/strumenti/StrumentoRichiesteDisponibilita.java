@@ -49,7 +49,7 @@ class StrumentoRichiesteDisponibilita extends StrumentoDiLettura {
     @Override
     public Object esegui(ChiamataAssistente chiamata, ArgomentiStrumento argomenti) {
         boolean tutte = argomenti.vero(TUTTE, false);
-        var letti = contatti.ricevuti(chiamata.identita(), tutte, pagina(argomenti));
+        var letti = contatti.ricevuti(chiamata.identita(), tutte, leggiPaginazione(argomenti));
         return Elenco.di(letti, this::voci);
     }
 

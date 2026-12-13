@@ -34,6 +34,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import it.unina.picus.shared.AccessoDiProva;
 import it.unina.picus.shared.DatiSintetici;
+import it.unina.picus.shared.DocumentoHtml;
 import it.unina.picus.shared.IntegrazionePostgresql;
 import it.unina.picus.shared.SessioneDiProva;
 import it.unina.picus.utenze.api.RuoloUtente;
@@ -222,6 +223,18 @@ class ConsensiAccountTest {
                 .andExpect(content().string(containsString("href=\"/legale/informativa\"")))
                 .andExpect(content().string(not(containsString("th:"))));
         mvc.perform(get("/legale/privacy")).andExpect(status().isNotFound());
+    }
+
+    @Test
+    @DisplayName("L’informativa distingue il pixel dalle due modalità di conferma della lettura in PICUS")
+    void informativaDistingueApertureEConferme() throws Exception {
+        DocumentoHtml pagina = DocumentoHtml.di(mvc.perform(get(TestoLegale.INFORMATIVA.indirizzo()))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+
+        assertThat(pagina.tutti("p")).extracting(DocumentoHtml::testo).anySatisfy(testo -> assertThat(testo)
+                .contains("pixel nell’email non vale come conferma di lettura",
+                        "Di norma, PICUS registra la conferma quando apri per la prima volta",
+                        "conferma esplicita", "«Confermo la lettura»", "anche se hai scelto di escluderti"));
     }
 
     private UUID inAttesa(RuoloUtente ruolo) {
