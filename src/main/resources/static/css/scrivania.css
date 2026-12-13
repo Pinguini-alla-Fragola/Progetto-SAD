@@ -1279,6 +1279,23 @@ textarea.testo-messaggio { max-height: 24rem; }
 @media (max-width: 480px) {
     .campo-con-azione { grid-template-columns: minmax(0, 1fr); }
 }
+/* Assistenti AI nelle impostazioni del Banco: i domini ammessi, una riga per dominio con «Togli». */
+.domini-assistenti { display: grid; gap: .5rem; margin-top: 2rem; }
+.domini-assistenti .campo-aiuto { max-width: 46rem; margin: 0; text-wrap: pretty; }
+.domini-elenco { margin: 0; padding: 0; list-style: none; }
+.domini-elenco:not(:empty) { border-top: 1px solid var(--color-line); }
+.domini-riga { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .75rem; padding-block: .625rem; border-bottom: 1px solid var(--color-line); }
+.domini-testo { display: grid; gap: .125rem; min-width: 0; overflow-wrap: anywhere; }
+.domini-testo strong { font: 600 .9375rem/1.35 var(--font-mono); }
+.domini-testo .picus-meta { margin: 0; font-size: .8125rem; }
+.domini-assistenti > .btn { justify-self: start; }
+.dominio-nuovo { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: .5rem; max-width: 34rem; margin-top: .5rem; }
+.domini-assistenti > .picus-esito { margin: 0; }
+.domini-assistenti > .picus-esito:empty { display: none; }
+@media (max-width: 480px) {
+    .dominio-nuovo { grid-template-columns: minmax(0, 1fr); }
+    .dominio-nuovo .btn { justify-self: start; }
+}
 .dettagli-pubblicazione { margin-block: 1rem; }
 .dettagli-pubblicazione h3, .dettagli-pubblicazione h4 { margin-block: .75rem .25rem; }
 

@@ -11,6 +11,7 @@
         <button type="button" role="tab" id="impostazioni-tab-lettura" aria-controls="impostazioni-lettura" aria-selected="false" tabindex="-1">Conferma di lettura</button>
         <span class="tab-gruppo" role="presentation">Sicurezza</span>
         <button type="button" role="tab" id="impostazioni-tab-privacy" aria-controls="impostazioni-privacy" aria-selected="false" tabindex="-1">Privacy dei dati</button>
+        <button type="button" role="tab" id="impostazioni-tab-assistenti" aria-controls="impostazioni-assistenti" aria-selected="false" tabindex="-1">Assistenti AI</button>
         <button type="button" role="tab" id="impostazioni-tab-registro" aria-controls="impostazioni-registro" aria-selected="false" tabindex="-1">Registro delle operazioni</button>
         <button type="button" role="tab" id="impostazioni-tab-sicurezza" aria-controls="impostazioni-sicurezza" aria-selected="false" tabindex="-1">Accesso all’account</button>
     </div>
@@ -121,6 +122,63 @@
             </div>
         </div>
         <p class="picus-esito" id="misurazione-esito" role="status"></p>
+    </section>
+    <!--/* Assistenti AI (ADR-022): una levetta per ruolo, spenta finché il Banco non la accende, e i domini da cui un
+         assistente può collegarsi. Spegnere un ruolo ferma le risposte senza scollegare; togliere un dominio chiede
+         conferma. */-->
+    <section id="impostazioni-assistenti" class="impostazioni-vista" role="tabpanel" aria-labelledby="impostazioni-tab-assistenti" tabindex="0" hidden>
+        <header class="impostazioni-intro">
+            <h2>Assistenti AI</h2>
+            <p>Decidi chi può collegare al proprio account un assistente AI. L’assistente legge solo i dati di lavoro del ruolo, senza i dati personali delle persone assistite, e ogni azione che prepara la conferma la persona in PICUS.</p>
+        </header>
+        <div class="impostazioni-righe">
+            <div class="riga-impostazione">
+                <div class="riga-impostazione-testo">
+                    <h3 id="titolo-assistenti-banco">Banco</h3>
+                    <p id="spiega-assistenti-banco">Gli account del Banco collegano un assistente dal menu dell’account.</p>
+                    <p class="stato-impostazione" id="stato-assistenti-banco"></p>
+                </div>
+                <button class="leva" type="button" role="switch" id="leva-assistenti-banco" aria-checked="false" disabled
+                        aria-labelledby="titolo-assistenti-banco" aria-describedby="spiega-assistenti-banco stato-assistenti-banco"></button>
+                <button class="btn btn-secondary btn-sm" type="button" id="riprova-assistenti-banco" hidden>Riprova</button>
+            </div>
+            <div class="riga-impostazione">
+                <div class="riga-impostazione-testo">
+                    <h3 id="titolo-assistenti-opt">OPT</h3>
+                    <p id="spiega-assistenti-opt">Le OPT collegano un assistente dal menu dell’account.</p>
+                    <p class="stato-impostazione" id="stato-assistenti-opt"></p>
+                </div>
+                <button class="leva" type="button" role="switch" id="leva-assistenti-opt" aria-checked="false" disabled
+                        aria-labelledby="titolo-assistenti-opt" aria-describedby="spiega-assistenti-opt stato-assistenti-opt"></button>
+                <button class="btn btn-secondary btn-sm" type="button" id="riprova-assistenti-opt" hidden>Riprova</button>
+            </div>
+            <div class="riga-impostazione">
+                <div class="riga-impostazione-testo">
+                    <h3 id="titolo-assistenti-operatore">Operatori</h3>
+                    <p id="spiega-assistenti-operatore">Gli operatori collegano un assistente dal menu dell’account.</p>
+                    <p class="stato-impostazione" id="stato-assistenti-operatore"></p>
+                </div>
+                <button class="leva" type="button" role="switch" id="leva-assistenti-operatore" aria-checked="false" disabled
+                        aria-labelledby="titolo-assistenti-operatore" aria-describedby="spiega-assistenti-operatore stato-assistenti-operatore"></button>
+                <button class="btn btn-secondary btn-sm" type="button" id="riprova-assistenti-operatore" hidden>Riprova</button>
+            </div>
+        </div>
+        <p class="picus-esito" id="assistenti-esito" role="status"></p>
+        <section class="domini-assistenti" aria-labelledby="titolo-domini-assistenti">
+            <h3 class="etichetta-sezione" id="titolo-domini-assistenti">Domini ammessi</h3>
+            <p class="campo-aiuto">Un assistente si collega solo se il documento che lo descrive sta su uno di questi domini. Un sottodominio va aggiunto a parte.</p>
+            <ul class="domini-elenco" id="domini-assistenti" aria-labelledby="titolo-domini-assistenti" aria-busy="true"></ul>
+            <p class="picus-meta" id="domini-assistenti-vuoto" hidden>Nessun dominio: nessun assistente può collegarsi.</p>
+            <button class="btn btn-secondary btn-sm" type="button" id="riprova-domini-assistenti" hidden>Riprova</button>
+            <form class="dominio-nuovo" id="modulo-dominio-assistenti" novalidate>
+                <label class="campo">Nuovo dominio
+                    <input class="form-control" name="dominio" type="text" inputmode="url" autocomplete="off" spellcheck="false"
+                           maxlength="253" placeholder="assistente.example">
+                </label>
+                <button class="btn btn-primary" type="submit"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#plus"></use></svg>Aggiungi</button>
+            </form>
+            <p class="picus-esito" id="domini-assistenti-esito" role="status"></p>
+        </section>
     </section>
     <section id="impostazioni-registro" class="impostazioni-registro" role="tabpanel" aria-labelledby="impostazioni-tab-registro" tabindex="0" hidden>
         <header class="impostazioni-intro registro-testata">
