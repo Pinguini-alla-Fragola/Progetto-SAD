@@ -31,8 +31,10 @@ ArchUnit lo controlla.
 - **Token.** Il token di accesso è un JWT ES256 di 10 minuti con audience
   `/mcp`, firmato con una chiave che vive solo nel processo: un riavvio chiede
   ai client un rinnovo. Il token di rinnovo è opaco, dura 30 giorni come
-  «Resta connesso» e cambia a ogni uso. Nel database resta solo la sua
-  impronta SHA-256; un token già sostituito che torna chiude il collegamento.
+  «Resta connesso» e cambia a ogni uso. V90 conserva le impronte SHA-256 del
+  token corrente e di quello immediatamente precedente. Solo il corrente
+  consente il rinnovo. Il riuso del precedente chiude il collegamento. Un token
+  più vecchio viene rifiutato senza revoca, perché la sua impronta non è più disponibile.
 - **Ambiti.** `picus.lettura` serve sempre; `picus.azioni` è facoltativo nel
   consenso. Uno strumento di azione chiamato senza `picus.azioni` riceve
   `403 insufficient_scope`, così il client lo chiede all’utente (step-up).
@@ -45,7 +47,19 @@ ArchUnit lo controlla.
   `Retry-After`.
 - **Protocollo.** L’SDK Java di MCP 2.2 serve la versione 2026-07-28 senza
   stato e, per i client che non la conoscono ancora, la 2025-11-25 senza
-  sessione, sullo stesso `/mcp`. Gli strumenti sono gli stessi.
+  sessione, sullo stesso `/mcp`. Gli strumenti sono gli stessi. Il gestore HTTP di
+  Spring MVC passa all’SDK gli header necessari al protocollo e alla verifica
+  dell’origine. L’identità è quella già verificata dal filtro. Le intestazioni
+  di autorizzazione e i cookie restano fuori dalla vista del trasporto.
+- **Diagnostica dei trasporti.** Nell’SDK 2.2.1 il trasporto moderno scrive
+  a livello DEBUG e il server può riportare l’ID della richiesta a livello WARN.
+  Il precedente può riportare i metadati del client a livello INFO e dettagli
+  delle eccezioni di lettura a livello ERROR. In PICUS il logger
+  `io.modelcontextprotocol` è spento a tutti i livelli. Per entrambi i percorsi
+  `ServerMcp` registra una riga con il trasporto (`moderno` o `precedente`) e lo
+  stato HTTP, oppure un errore di trasporto con testo fisso. Non riporta
+  identificativi, intestazioni, corpo o messaggi del client. Il registro
+  applicativo degli strumenti resta separato.
 - **Interruttori.** Il Banco accende gli assistenti per ruolo dalle
   Impostazioni protette; nascono tutti spenti. Uno spegnimento vale entro 2
   secondi e non chiude i collegamenti.

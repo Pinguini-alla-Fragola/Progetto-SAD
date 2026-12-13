@@ -1,3 +1,8 @@
+# L'SDK include nei messaggi ID, metadati ed eccezioni del client. ServerMcp registra gli esiti HTTP.
+logging:
+  level:
+    io.modelcontextprotocol: "OFF"
+
 spring:
   application:
     name: picus

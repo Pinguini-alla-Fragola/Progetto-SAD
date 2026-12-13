@@ -6,6 +6,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpHeaders;
+import org.springframework.web.HttpRequestHandler;
+
 import io.modelcontextprotocol.common.McpTransportContext;
 import io.modelcontextprotocol.json.McpJsonDefaults;
 import io.modelcontextprotocol.json.McpJsonMapper;
@@ -34,6 +39,7 @@ import it.unina.picus.agenti.interno.dominio.Ambito;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.json.JsonMapper;
 
+import jakarta.servlet.Servlet;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -44,7 +50,9 @@ import jakarta.servlet.http.HttpServletResponse;
  * {@code MCP-Protocol-Version: 2026-07-28} va al server nuovo, tutte le altre al precedente. Gli strumenti sono gli
  * stessi; l'identità della chiamata arriva dal filtro di sicurezza come attributo della richiesta.
  */
-final class ServerMcp {
+final class ServerMcp implements HttpRequestHandler {
+
+    private static final Logger LOG = LoggerFactory.getLogger(ServerMcp.class);
 
     /** Attributo della richiesta con la {@link ChiamataAssistente} verificata. */
     static final String ATTRIBUTO_CHIAMATA = ChiamataAssistente.class.getName();
@@ -113,18 +121,36 @@ final class ServerMcp {
     }
 
     /**
-     * Serve una richiesta a {@code /mcp} con il server della versione indicata.
+     * Serve le chiamate POST a {@code /mcp}. Il server è senza stato e non offre flussi da riprendere
+     * o sessioni da eliminare. Al servlet consegna solo le intestazioni del protocollo. I log interni dell'SDK
+     * sono disattivati in {@code application.yml}. Per entrambi i trasporti il solo evento tecnico contiene
+     * il nome locale del trasporto e l'esito HTTP, senza campi del client né messaggi delle eccezioni.
      *
      * @param richiesta richiesta HTTP, già autenticata
      * @param risposta risposta HTTP
      * @throws IOException se la risposta non si può scrivere
      * @throws ServletException se il trasporto fallisce
      */
-    void servi(HttpServletRequest richiesta, HttpServletResponse risposta) throws IOException, ServletException {
-        if (VERSIONE_MODERNA.equals(richiesta.getHeader(INTESTAZIONE_VERSIONE))) {
-            moderno.service(richiesta, risposta);
-        } else {
-            precedente.service(richiesta, risposta);
+    @Override
+    public void handleRequest(HttpServletRequest richiesta, HttpServletResponse risposta)
+            throws IOException, ServletException {
+        if (!"POST".equals(richiesta.getMethod())) {
+            risposta.setHeader(HttpHeaders.ALLOW, "POST, OPTIONS");
+            if (!"OPTIONS".equals(richiesta.getMethod())) {
+                risposta.setStatus(HttpServletResponse.SC_METHOD_NOT_ALLOWED);
+            }
+            return;
+        }
+        var messaggio = new RichiestaTrasportoMcp(richiesta);
+        boolean usaModerno = VERSIONE_MODERNA.equals(messaggio.getHeader(INTESTAZIONE_VERSIONE));
+        Servlet trasporto = usaModerno ? moderno : precedente;
+        String protocollo = usaModerno ? "moderno" : "precedente";
+        try {
+            trasporto.service(messaggio, risposta);
+            LOG.info("MCP trasporto={} statoHttp={}", protocollo, risposta.getStatus());
+        } catch (IOException | ServletException | RuntimeException errore) {
+            LOG.error("MCP trasporto={} errore di trasporto", protocollo);
+            throw errore;
         }
     }
 
