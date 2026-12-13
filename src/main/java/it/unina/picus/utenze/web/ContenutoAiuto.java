@@ -10,31 +10,27 @@ import java.util.Optional;
 /**
  * Contenuti del menu Aiuto (#422), nell'ordine del menu. Ognuno ha un indirizzo stabile sotto {@code /aiuto/} e un
  * template omonimo in {@code templates/aiuto/}. Un contenuto pubblicato ha la data dell'ultimo aggiornamento,
- * mostrata dalla pagina; uno ancora da approvare non la ha: il menu lo indica «In arrivo» senza collegamento e il suo
- * indirizzo risponde 404. Quando cambia il testo del template si aggiorna anche la data.
+ * mostrata dalla pagina. La disponibilità delle informative di prova non implica l'approvazione per l'esercizio.
+ * Quando cambia il testo del template si aggiorna anche la data.
  */
 enum ContenutoAiuto {
 
     MANUALE("manuale", "Manuale d’uso", new Pubblicazione(LocalDate.of(2026, 12, 7))),
-    COOKIE_POLICY("cookie-policy", "Cookie policy"),
-    PRIVACY_POLICY("privacy-policy", "Privacy policy");
+    COOKIE_POLICY("cookie-policy", "Cookie policy", new Pubblicazione(LocalDate.of(2026, 12, 13))),
+    PRIVACY_POLICY("privacy-policy", "Privacy policy", new Pubblicazione(LocalDate.of(2026, 12, 13)));
 
     /** Voci del menu Aiuto: uguali per ogni account e ogni pagina, quindi calcolate una volta sola. */
     static final List<VoceAiuto> VOCI = Arrays.stream(values()).map(ContenutoAiuto::voce).toList();
 
     private final String nome;
     private final String titolo;
-    /** Assente finché il committente non approva il testo. */
+    /** Assente per le voci ancora prive di una pagina. */
     private final Pubblicazione pubblicazione;
 
     ContenutoAiuto(String nome, String titolo, Pubblicazione pubblicazione) {
         this.nome = nome;
         this.titolo = titolo;
         this.pubblicazione = pubblicazione;
-    }
-
-    ContenutoAiuto(String nome, String titolo) {
-        this(nome, titolo, null);
     }
 
     /**

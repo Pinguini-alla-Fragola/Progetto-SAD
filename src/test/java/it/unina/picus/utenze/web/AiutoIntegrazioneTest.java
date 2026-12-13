@@ -1,5 +1,6 @@
 package it.unina.picus.utenze.web;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.allOf;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
@@ -32,14 +33,16 @@ import it.unina.picus.shared.SessioneDiProva;
 import it.unina.picus.utenze.api.RuoloUtente;
 
 /**
- * #425: il menu Aiuto con la catena di sicurezza reale, il login reale e PostgreSQL. Ogni ruolo raggiunge il manuale
- * dal menu della propria dashboard e legge solo il proprio capitolo; le informative in arrivo non hanno pagina e
- * senza sessione il manuale rimanda all'accesso.
+ * #425: il menu Aiuto con la catena di sicurezza reale, il login reale e PostgreSQL. Ogni ruolo raggiunge dalla
+ * propria dashboard i tre contenuti. Prima dell'accesso sono disponibili soltanto le informative.
  */
 @IntegrazionePostgresql
 @DisplayName("#425 · Menu Aiuto su HTTP e PostgreSQL")
 class AiutoIntegrazioneTest {
     private static final List<String> AREE = List.of("banco", "opt", "operatore");
+    private static final String COOKIE = "/aiuto/cookie-policy";
+    private static final String PRIVACY = "/aiuto/privacy-policy";
+    private static final String PREFERENZE_EMAIL = "/account/preferenze-email";
 
     @Autowired
     private MockMvc mvc;
@@ -62,15 +65,22 @@ class AiutoIntegrazioneTest {
 
     @ParameterizedTest(name = "{0}")
     @EnumSource(RuoloUtente.class)
-    @DisplayName("Il menu della dashboard collega il manuale senza versione e lascia «In arrivo» le informative")
+    @DisplayName("Ogni dashboard collega i tre contenuti e le informative conservano il menu e il ritorno all'area")
     void menuDellaDashboard(RuoloUtente ruolo) throws Exception {
-        accedi(ruolo).get("/" + area(ruolo) + "/dashboard")
-            .andExpect(status().isOk())
-            .andExpect(content().string(allOf(containsString("href=\"/aiuto/manuale\""),
-                not(containsString("menu-account-versione")), containsString("Cookie policy"),
-                containsString("Privacy policy"),
-                containsString("In arrivo"), not(containsString("href=\"/aiuto/cookie-policy\"")),
-                not(containsString("href=\"/aiuto/privacy-policy\"")))));
+        SessioneDiProva sessione = accedi(ruolo);
+        String dashboard = "/" + area(ruolo) + "/dashboard";
+        assertThat(pagina(sessione.get(dashboard)).conClasse("menu-account-aiuto-voce"))
+            .extracting(a -> a.getAttributeValue("href")).containsExactly("/aiuto/manuale", COOKIE, PRIVACY);
+
+        for (String percorso : List.of(COOKIE, PRIVACY)) {
+            DocumentoHtml informativa = pagina(sessione.get(percorso));
+            assertThat(informativa.id()).as(percorso).contains("menu-account");
+            assertThat(informativa.conClasse("nav-link")).as(percorso)
+                .extracting(a -> a.getAttributeValue("href")).contains(dashboard);
+            assertThat(informativa.tutti("a").stream()
+                .anyMatch(a -> PREFERENZE_EMAIL.equals(a.getAttributeValue("href"))))
+                .as("preferenze email per %s in %s", ruolo, percorso).isEqualTo(ruolo != RuoloUtente.BANCO);
+        }
     }
 
     @ParameterizedTest(name = "{0}")
@@ -93,10 +103,27 @@ class AiutoIntegrazioneTest {
     }
 
     @ParameterizedTest(name = "{0}")
-    @ValueSource(strings = {"/aiuto/cookie-policy", "/aiuto/privacy-policy", "/aiuto/inesistente"})
-    @DisplayName("Un contenuto in arrivo o sconosciuto risponde 404 anche con la sessione")
-    void contenutoNonPubblicato(String percorso) throws Exception {
-        accedi(RuoloUtente.OPT).get(percorso).andExpect(status().isNotFound());
+    @ValueSource(strings = {"/login", "/attiva", "/recupera", "/legale/termini", "/legale/informativa"})
+    @DisplayName("Le pagine di accesso e i testi legali collegano entrambe le informative")
+    void collegamentiPubblici(String percorso) throws Exception {
+        DocumentoHtml pagina = pagina(mvc.perform(get(percorso).accept(MediaType.TEXT_HTML)));
+        assertThat(pagina.tutti("a")).extracting(a -> a.getAttributeValue("href")).contains(COOKIE, PRIVACY);
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @ValueSource(strings = {COOKIE, PRIVACY})
+    @DisplayName("Le informative si aprono prima dell'accesso senza menu personale né collegamenti alle dashboard")
+    void informativaPubblica(String percorso) throws Exception {
+        DocumentoHtml pagina = pagina(mvc.perform(get(percorso).accept(MediaType.TEXT_HTML)));
+        assertThat(pagina.id()).doesNotContain("menu-account");
+        assertThat(pagina.tutti("a")).extracting(a -> a.getAttributeValue("href"))
+            .doesNotContain(PREFERENZE_EMAIL).noneMatch(href -> href != null && href.contains("/dashboard"));
+    }
+
+    @Test
+    @DisplayName("Un contenuto sconosciuto risponde 404 anche con la sessione")
+    void contenutoSconosciuto() throws Exception {
+        accedi(RuoloUtente.OPT).get("/aiuto/inesistente").andExpect(status().isNotFound());
     }
 
     @Test
@@ -105,6 +132,12 @@ class AiutoIntegrazioneTest {
         mvc.perform(get("/aiuto/manuale").accept(MediaType.TEXT_HTML))
             .andExpect(status().isFound())
             .andExpect(redirectedUrl("/login"));
+    }
+
+    private static DocumentoHtml pagina(ResultActions risposta) throws Exception {
+        return DocumentoHtml.di(risposta.andExpect(status().isOk())
+            .andExpect(content().contentTypeCompatibleWith(MediaType.TEXT_HTML))
+            .andReturn().getResponse().getContentAsString());
     }
 
     private SessioneDiProva accedi(RuoloUtente ruolo) throws Exception {

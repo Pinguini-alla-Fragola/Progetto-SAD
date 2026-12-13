@@ -56,7 +56,8 @@ class RegoleHttpUtenze implements RegoleHttpModulo {
                 .requestMatchers(HttpMethod.GET, ConsensiMisurazioneApi.PERCORSO_PREFERENZE).hasAnyRole("OPT", "OPERATORE")
                 // Notifiche dell'app sul dispositivo connesso della sessione
                 .requestMatchers("/api/account/dispositivo/notifiche").hasAnyRole("BANCO", "OPT", "OPERATORE")
-                // Manuale e informative del menu Aiuto: solo lettura, per ogni ruolo
+                // Le due informative si leggono anche prima di accedere. Il manuale resta riservato.
+                .requestMatchers(HttpMethod.GET, "/aiuto/cookie-policy", "/aiuto/privacy-policy").permitAll()
                 .requestMatchers(HttpMethod.GET, "/aiuto/*").hasAnyRole("BANCO", "OPT", "OPERATORE")
                 // Profilo dell'OPT autenticata: sede, referente e foto
                 .requestMatchers("/api/opt/profilo", "/api/opt/profilo/**").hasRole("OPT")

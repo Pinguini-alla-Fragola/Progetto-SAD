@@ -18,7 +18,7 @@
     frammento del ruolo della sessione, così ogni account legge solo i flussi che può usare. La data dell'ultimo
     aggiornamento viene da ContenutoAiuto: si aggiorna lì insieme al testo.
 */-->
-<body class="flow-page">
+<body class="flow-page" th:with="area=${testataAccount.area}">
 <a th:replace="~{fragments/layout :: skip}" href="#contenuto">Vai al contenuto</a>
 <header th:replace="~{fragments/layout :: testata(${area}, ${'/' + area + '/dashboard'}, 'Area di lavoro')}"></header>
 
