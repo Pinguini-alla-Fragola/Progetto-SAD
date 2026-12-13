@@ -30,7 +30,6 @@ import org.springframework.security.web.context.SecurityContextHolderFilter;
 import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.security.web.csrf.CsrfFilter;
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
-import org.springframework.security.web.util.matcher.AndRequestMatcher;
 import org.springframework.security.web.util.matcher.OrRequestMatcher;
 
 import it.unina.picus.agenti.interno.applicazione.ServizioClientAssistenti;
@@ -186,11 +185,11 @@ class ConfigurazioneAssistenti {
                         percorso.matcher("/.well-known/oauth-protected-resource/**")))
                 .sessionManagement(sessione -> sessione.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .requestCache(AbstractHttpConfigurer::disable)
-                // Le chiamate si autenticano solo con il token Bearer, che un altro sito non può allegare, e il server
-                // delle risorse le esclude già dalla protezione CSRF. Senza Bearer la protezione vale per una richiesta
-                // che porta una sessione del browser; le altre ricevono 401 con l'indirizzo dei metadati.
-                .csrf(csrf -> csrf.requireCsrfProtectionMatcher(new AndRequestMatcher(CsrfFilter.DEFAULT_CSRF_MATCHER,
-                        richiesta -> richiesta.getRequestedSessionId() != null)))
+                // Protezione CSRF predefinita: le chiamate senza token Bearer si fermano prima con 401 e l'indirizzo
+                // dei metadati; quelle con il token, che un altro sito non può allegare, il server delle risorse le
+                // esclude già dalla protezione.
+                .addFilterBefore(new ChiamateConToken(percorso.matcher(IndirizziAssistenti.PERCORSO_MCP),
+                        nonAutenticato), CsrfFilter.class)
                 .formLogin(AbstractHttpConfigurer::disable)
                 .httpBasic(AbstractHttpConfigurer::disable)
                 .logout(AbstractHttpConfigurer::disable)
