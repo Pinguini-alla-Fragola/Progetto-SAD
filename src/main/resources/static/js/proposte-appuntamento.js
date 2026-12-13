@@ -1,5 +1,8 @@
 import { api, ErroreHttp } from './area-client.js';
+import { impostaOrariCampo } from './campo-data.js';
 import { el } from './dom.js';
+import { LetturaRecente } from './lettura-recente.js';
+import { OrariAppuntamento } from './orari-appuntamento.js';
 import { messaggioErrore, mostraErroriForm, mostraEsito, pulisciErroriForm } from './esiti-form.js';
 import { formattaDataOra } from './formato-data.js';
 import { daIsoAOraDiRoma } from './fuso-roma.js';
@@ -276,6 +279,7 @@ export class ScambioProposte {
             esito: byId('esito-proposte'), precedenti: byId('proposte-precedenti'), accordo: byId('form-accordo'),
             passo: byId('coordinamento-esito'), titoloLato: byId('titolo-da-accettare'), notaLato: byId('nota-da-accettare')
         };
+        this.letturaOrari = new LetturaRecente();
         this.trattativa = null;
         this.compilataPer = undefined;
         this.accordoPer = undefined;
@@ -309,7 +313,37 @@ export class ScambioProposte {
         this.mostraForm();
         this.mostraAccordo();
         this.mostraPrecedenti();
+        void this.aggiornaOrari();
         if (trattativa.aperta && this.nodi.passo) this.nodi.passo.textContent = passoPerLaParte(trattativa);
+    }
+
+    /** Una lettura per proposta e accordo. Un errore degli orari lascia operativa la trattativa. */
+    async aggiornaOrari() {
+        const { form, accordo } = this.nodi;
+        const proposta = form.elements.namedItem('dataOra');
+        const manuale = accordo?.elements.namedItem('dataOra');
+        this.letturaOrari.annulla();
+        impostaOrariCampo(proposta, null);
+        impostaOrariCampo(manuale, null);
+        if (!this.trattativa.aperta || this.sezione.dataset.orariOpt !== 'true') return;
+        const campi = [];
+        if (!form.hidden) campi.push(proposta);
+        if (manuale && propostaCorrente(this.trattativa)?.stato !== 'ACCETTATA') campi.push(manuale);
+        if (!campi.length) return;
+        const lettura = this.letturaOrari.avvia();
+        let orari;
+        try {
+            const fasce = await this.leggi(this.url + '/orari', { signal: lettura.signal, condividi: false });
+            if (fasce === null) return;
+            orari = new OrariAppuntamento(fasce, this.adesso);
+        } catch {
+            orari = new OrariAppuntamento(null, this.adesso);
+        } finally {
+            this.letturaOrari.conclusa(lettura);
+        }
+        if (lettura.attuale()) {
+            for (const campo of campi) impostaOrariCampo(campo, orari);
+        }
     }
 
     mostraCorrente() {

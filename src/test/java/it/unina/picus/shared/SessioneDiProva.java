@@ -90,6 +90,11 @@ public final class SessioneDiProva {
         return esegui(richiesta);
     }
 
+    /** DELETE con il token CSRF della sessione. */
+    public ResultActions delete(String percorso, Object... variabili) throws Exception {
+        return esegui(MockMvcRequestBuilders.delete(percorso, variabili).header(intestazioneCsrf, tokenCsrf));
+    }
+
     /** Invalida la sessione come farebbe il server alla scadenza; il client continua a presentarla. */
     public void scade() {
         sessione.invalidate();

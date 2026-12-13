@@ -206,7 +206,7 @@
        anche senza una proposta accettata; per l'erogatore i passi. Lo script mostra le azioni che il server consente
        alla parte e scrive il tagliando in #proposta-corrente. */-->
 <section th:fragment="proposte" id="proposte-appuntamento" class="trattativa" aria-labelledby="titolo-proposte" tabindex="-1"
-         th:attr="data-parte=${banco ? 'BANCO' : 'EROGATORE'}">
+         th:attr="data-parte=${banco ? 'BANCO' : 'EROGATORE'},data-orari-opt=${ruoloErogatore == 'OPT'}">
     <h2 id="titolo-proposte" class="sr-only">Appuntamento</h2>
     <section class="lato-richiesta" th:classappend="${banco ? 'lato-richiesta-banco' : null}" aria-label="La richiesta">
         <th:block th:if="${banco}">
