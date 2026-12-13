@@ -188,10 +188,16 @@ class OfferteMultipleIntegrazioneTest {
     @Test
     @DisplayName("#655 · Una misura senza orari blocca l'intero salvataggio")
     void mancaUnaMisura() throws Exception {
+        for (String chiave : List.of("0" + m01, String.valueOf(m02))) {
+            aggiungi(optA, """
+                    {"misure":[%d],"tramiteProfessionista":true,"fascePerMisura":{"%s":%s}}
+                    """.formatted(m01, chiave, SETTIMANA)).andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.campi.fascePerMisura").value("Usa gli identificativi esatti delle misure selezionate"));
+        }
         aggiungi(optA, """
                 {"misure":[%d,%d],"tramiteProfessionista":true,"fascePerMisura":{"%d":%s}}
                 """.formatted(m01, m02, m01, SETTIMANA)).andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.campi.fasce").value("Aggiungi almeno una fascia per la misura " + m02));
+                .andExpect(jsonPath("$.campi.fascePerMisura").value("Aggiungi almeno una fascia per la misura " + m02));
         assertThat(righe(optA)).isEmpty();
     }
 

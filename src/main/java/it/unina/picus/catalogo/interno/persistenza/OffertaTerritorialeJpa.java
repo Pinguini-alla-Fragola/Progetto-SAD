@@ -13,10 +13,11 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalTime;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.UUID;
 
-/** Adattatore JPA della porta {@link OffertaTerritoriale}. */
+/** JPA per le entità e JDBC per le offerte con orari, nella stessa transazione. */
 @Repository
 @Transactional(readOnly = true)
 class OffertaTerritorialeJpa implements OffertaTerritoriale {
@@ -43,24 +44,25 @@ class OffertaTerritorialeJpa implements OffertaTerritoriale {
                 where o.opt_id = ? and o.attiva
                 order by o.misura_id, f.giorno, f.inizio, f.fine
                 """, righe -> {
-            List<OffertaOpt> offerte = new ArrayList<>();
-            boolean presente = righe.next();
-            while (presente) {
-                long misura = righe.getLong("misura_id");
-                boolean esterna = righe.getBoolean("tramite_professionista");
-                List<FasciaSettimanale> fasce = new ArrayList<>();
-                do {
-                    if (righe.getObject("giorno") != null) {
-                        fasce.add(new FasciaSettimanale(righe.getInt("giorno"),
-                                righe.getObject("inizio", LocalTime.class).toString(),
-                                righe.getObject("fine", LocalTime.class).toString()));
-                    }
-                    presente = righe.next();
-                } while (presente && righe.getLong("misura_id") == misura);
-                offerte.add(new OffertaOpt(misura, esterna, fasce));
+            var gruppi = new LinkedHashMap<Misura, List<FasciaSettimanale>>();
+            while (righe.next()) {
+                var misura = new Misura(righe.getLong("misura_id"), righe.getBoolean("tramite_professionista"));
+                var fasce = gruppi.computeIfAbsent(misura, chiave -> new ArrayList<>());
+                if (righe.getObject("giorno") != null) {
+                    fasce.add(new FasciaSettimanale(righe.getInt("giorno"),
+                            righe.getObject("inizio", LocalTime.class).toString(),
+                            righe.getObject("fine", LocalTime.class).toString()));
+                }
             }
-            return List.copyOf(offerte);
+            return gruppi.entrySet().stream().map(voce -> voce.getKey().offerta(voce.getValue())).toList();
         }, optId);
+    }
+
+    /** La LEFT JOIN conserva anche le misure storiche senza orari. */
+    private record Misura(long id, boolean esterna) {
+        OffertaOpt offerta(List<FasciaSettimanale> fasce) {
+            return new OffertaOpt(id, esterna, fasce);
+        }
     }
 
     /** L'upsert serializza le sostituzioni concorrenti degli orari della stessa coppia OPT e misura. */

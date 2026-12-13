@@ -3,13 +3,25 @@ import { el, pulsante } from './dom.js';
 
 const GIORNI = ['Lunedì', 'Martedì', 'Mercoledì', 'Giovedì', 'Venerdì', 'Sabato', 'Domenica'];
 
+/** Unisce le sovrapposizioni nella sola vista, senza cambiare le fasce modificabili. */
+export function intervalliDelGiorno(fasce, giorno) {
+    const uniti = [];
+    const ordinati = fasce.filter(f => f.giorno === giorno).sort((a, b) => a.inizio.localeCompare(b.inizio));
+    for (const fascia of ordinati) {
+        const ultimo = uniti.at(-1);
+        if (!ultimo || ultimo.fine <= fascia.inizio) uniti.push({ ...fascia });
+        else if (fascia.fine > ultimo.fine) ultimo.fine = fascia.fine;
+    }
+    return uniti;
+}
+
 /** Una riga per giorno, conservando la pausa tra aperture distinte. */
 export function riepilogoOrari(fasce) {
     if (!fasce?.length) return el('span', 'Orari da completare', 'orari-mancanti');
     const vista = el('div', null, 'orari-riepilogo');
     for (const [indice, nome] of GIORNI.entries()) {
-        const intervalli = fasce.filter(f => f.giorno === indice + 1)
-            .map(f => `${f.inizio}–${f.fine}`).sort();
+        const intervalli = intervalliDelGiorno(fasce, indice + 1)
+            .map(f => `${f.inizio}–${f.fine}`);
         if (intervalli.length) vista.append(el('span', nome + ' ' + intervalli.join(', ')));
     }
     return vista;
@@ -84,7 +96,7 @@ export function leggiOrari(gruppo) {
 }
 
 /** La bozza resta nel dialogo anche se la lista sottostante viene riletta in automatico. */
-export function modificaOrari(titolo, fasce, salva) {
+export function modificaOrari(titolo, fasce, salva, allaChiusura) {
     const dialogo = el('dialog', null, 'picus-dialog orari-dialogo');
     dialogo.setAttribute('aria-label', titolo);
     const gruppo = moduloOrari(titolo, fasce);
@@ -114,7 +126,10 @@ export function modificaOrari(titolo, fasce, salva) {
     dialogo.addEventListener('cancel', evento => {
         if (conferma.disabled) evento.preventDefault();
     });
-    dialogo.addEventListener('close', () => dialogo.remove(), { once: true });
+    dialogo.addEventListener('close', () => {
+        dialogo.remove();
+        allaChiusura();
+    }, { once: true });
     document.body.append(dialogo);
     dialogo.showModal();
 }

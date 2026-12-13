@@ -513,6 +513,25 @@ test('lato OPT: il rifiuto del server su una misura non più attiva è mostrato 
     assert.equal(ui.campi.disabled, false, 'il modulo resta utilizzabile');
 });
 
+test('lato OPT: il dialogo conserva la modalità aggiornata e non riattiva una misura ritirata', async t => {
+    const server = serverFinto({ offerte: offerteIniziali() });
+    const ui = await preparaVistaOpt(t, server);
+    const voci = server.offerte['opt-a'];
+    for (const ritirata of [false, true]) {
+        await ui.pulsante(1, 'Modifica orari').dispatch('click');
+        const dialogo = ui.doc._dialog;
+        dialogo.close = () => dialogo.dispatch('close');
+        compila(dialogo.querySelector('.orari-riga'), pomeriggio);
+        if (ritirata) voci.delete('1');
+        else voci.get('1').tramiteProfessionista = true;
+        await ui.iscrizioni[0].aggiorna({ automatica: true });
+        await dialogo.querySelectorAll('button').find(b => b.textContent === 'Salva orari').dispatch('click');
+        assert.equal(server.comandi().length, 1);
+        assert.deepEqual(JSON.parse(server.comandi()[0].body), { tramiteProfessionista: true, fasce: [pomeriggio] });
+        if (ritirata) assert.match(dialogo.textContent, /Misura ritirata/);
+    }
+});
+
 test('lato OPT: cambiare la modalità dalla riga invia la nuova modalità per quella misura', async t => {
     const server = serverFinto({ offerte: offerteIniziali() });
     const ui = await preparaVistaOpt(t, server);
