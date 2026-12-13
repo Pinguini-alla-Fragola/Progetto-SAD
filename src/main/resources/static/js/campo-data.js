@@ -430,7 +430,7 @@ class CampoData {
         if (this.orari && !this.orari.stato && this.vista === 'giorni') {
             const legenda = this.documento.createElement('span');
             legenda.className = 'cal-legenda';
-            legenda.textContent = 'Orari abituali dell’OPT';
+            legenda.textContent = this.orari.legenda;
             parti.push(legenda);
         }
         if (this.conOra && this.vista === 'giorni') parti.push(this.disegnaOre());
@@ -538,7 +538,7 @@ class CampoData {
                 pulsante.disabled = !this.ammesso(giorno);
                 if (!pulsante.disabled && this.orari?.primaUtile(iso, this.originale.min, this.originale.max)) {
                     pulsante.classList.add('in-fascia');
-                    pulsante.setAttribute('aria-label', pulsante.getAttribute('aria-label') + ', orari dell’OPT disponibili');
+                    pulsante.setAttribute('aria-label', pulsante.getAttribute('aria-label') + ', ' + this.orari.etichettaGiorno);
                 }
                 pulsante.addEventListener('click', () => this.scegliGiorno(giorno));
                 pulsante.addEventListener('keydown', evento => this.tastoGiorno(evento));
@@ -603,7 +603,7 @@ class CampoData {
             voce.disabled = !abilitati.has(ora);
             if (!voce.disabled && this.orari?.inFascia(data, ora)) {
                 voce.classList.add('in-fascia');
-                voce.setAttribute('aria-label', ora + ', in fascia dell’OPT');
+                voce.setAttribute('aria-label', ora + ', ' + this.orari.etichettaOra);
             }
             voce.tabIndex = ora === attivo ? 0 : -1;
             voce.addEventListener('click', () => {
@@ -617,17 +617,19 @@ class CampoData {
         const descrizione = this.orari?.descrizione(data);
         if (descrizione) nome.textContent += ' · ' + descrizione;
         ore.append(nome, scelte);
-        if (data && this.oraScelta && this.orari && this.oraAmmessa(this.oraScelta)) {
-            const avviso = this.orari.avviso(data + 'T' + this.oraScelta);
-            if (avviso) {
-                const nota = documento.createElement('span');
-                nota.className = 'cal-avviso';
-                nota.setAttribute('role', 'status');
-                nota.textContent = avviso;
-                ore.append(nota);
-            }
-        }
+        this.aggiungiAvviso(ore, data);
         return ore;
+    }
+
+    aggiungiAvviso(ore, data) {
+        if (!data || !this.oraScelta || !this.orari || !this.oraAmmessa(this.oraScelta)) return;
+        const avviso = this.orari.avviso(data + 'T' + this.oraScelta);
+        if (!avviso) return;
+        const nota = this.documento.createElement('span');
+        nota.className = 'cal-avviso';
+        nota.setAttribute('role', 'status');
+        nota.textContent = avviso;
+        ore.append(nota);
     }
 
     disegnaPiede() {

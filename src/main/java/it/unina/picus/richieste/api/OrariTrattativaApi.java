@@ -14,7 +14,7 @@ public interface OrariTrattativaApi {
      *
      * @param attore Banco o erogatore assegnato
      * @param richiestaId pratica da consultare
-     * @return vuoto se la trattativa è chiusa o l'erogatore è un operatore, lista vuota per un'offerta storica
+     * @return vuoto per trattativa chiusa, operatore o offerta ritirata, lista vuota per un'offerta storica
      * @throws SecurityException se l'attore non partecipa alla trattativa
      */
     Optional<List<FasciaSettimanale>> orari(IdentitaAutenticata attore, UUID richiestaId);

@@ -45,10 +45,9 @@ class ServizioOrariTrattativa implements OrariTrattativaApi {
         if (erogatore.ruolo() != RuoloUtente.OPT) {
             return Optional.empty();
         }
-        var orari = offerte.elencoOffertaOpt(attore, pratica.erogatoreId()).stream()
+        return offerte.elencoOffertaOpt(attore, pratica.erogatoreId()).stream()
                 .filter(voce -> voce.misuraId() == pratica.misuraId())
                 .map(OffertaOpt::fasce)
-                .findFirst().orElseThrow(RisorsaRichiesteNonTrovataException::new);
-        return Optional.of(orari);
+                .findFirst();
     }
 }

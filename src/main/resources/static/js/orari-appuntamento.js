@@ -1,3 +1,4 @@
+import { intervalliDelGiorno } from './orari-offerta.js';
 import { daIsoAOraDiRoma, istanteDaOraDiRoma } from './fuso-roma.js';
 
 const FUORI_FASCIA = 'Orario fuori dalle fasce dell’OPT. Verifica l’accordo con l’erogatore';
@@ -11,7 +12,10 @@ const contiene = (fascia, ora) => fascia.inizio <= ora && ora < fascia.fine;
  */
 export class OrariAppuntamento {
     constructor(fasce, adesso = () => new Date()) {
-        this.fasce = fasce ?? [];
+        this.legenda = 'Orari abituali dell’OPT';
+        this.etichettaGiorno = 'orari dell’OPT disponibili';
+        this.etichettaOra = 'in fascia dell’OPT';
+        this.settimana = Array.from({ length: 7 }, (_, i) => intervalliDelGiorno(fasce ?? [], i + 1));
         this.adesso = adesso;
         this.stato = fasce == null ? 'Orari non disponibili' : '';
         if (fasce?.length === 0) this.stato = 'Orari da completare';
@@ -21,7 +25,7 @@ export class OrariAppuntamento {
     delGiorno(data) {
         if (!data) return [];
         const giorno = new Date(data + 'T00:00Z').getUTCDay() || 7;
-        return this.fasce.filter(f => f.giorno === giorno);
+        return this.settimana[giorno - 1] ?? [];
     }
 
     /** Verifica l'esistenza dell'istante anche al cambio d'ora e applica il limite temporale del server. */

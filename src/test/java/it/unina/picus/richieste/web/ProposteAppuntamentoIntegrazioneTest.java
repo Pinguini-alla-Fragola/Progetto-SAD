@@ -155,6 +155,11 @@ class ProposteAppuntamentoIntegrazioneTest {
         for (UUID terzo : List.of(titolare, optEstranea, altraErogatrice, operatoreEstraneo)) {
             come(terzo).get(ORARI, id).andExpect(status().isForbidden());
         }
+        come(erogatrice).delete(OFFERTA, misuraId).andExpect(status().isNoContent());
+        come(banco).get(ORARI, id).andExpect(status().isNoContent());
+        come(erogatrice).get(ORARI, id).andExpect(status().isNoContent());
+        come(titolare).get(ORARI, id).andExpect(status().isForbidden());
+
         // Simula un cambio di assegnazione tra due letture della stessa pagina.
         jdbc.update("update richieste set erogatore_id = ? where id = ?", altraErogatrice, id);
         come(erogatrice).get(ORARI, id).andExpect(status().isForbidden());
