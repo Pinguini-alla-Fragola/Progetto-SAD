@@ -23,9 +23,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.springframework.test.web.servlet.MvcResult;
 
 import com.jayway.jsonpath.JsonPath;
@@ -383,22 +383,24 @@ class CollegamentoAssistentiPostgresTest {
     }
 
     @Test
-    @DisplayName("Senza Bearer, una chiamata che porta una sessione del browser vuole il token CSRF")
-    void protezioneCsrfConSessione() throws Exception {
+    @DisplayName("Senza token Bearer, anche con la sessione del browser, /mcp risponde 401 con i metadati; con il "
+            + "token il CSRF non serve")
+    void senzaTokenSempre401() throws Exception {
         AssistenteDiProva.Token token = assistente.collega(browserOpt, LETTURA);
         String elenco = "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\",\"params\":{}}";
-        RequestPostProcessor conSessione = richiesta -> {
-            richiesta.setRequestedSessionId("sessione-del-browser");
-            return richiesta;
-        };
+        MockHttpSession sessione = new MockHttpSession();
 
-        mvc.perform(post("/mcp").contentType(MediaType.APPLICATION_JSON).content(elenco).with(conSessione))
-                .andExpect(status().isForbidden())
-                .andExpect(header().doesNotExist(HttpHeaders.WWW_AUTHENTICATE));
+        mvc.perform(post("/mcp").contentType(MediaType.APPLICATION_JSON).content(elenco).session(sessione))
+                .andExpect(status().isUnauthorized())
+                .andExpect(header().string(HttpHeaders.WWW_AUTHENTICATE, containsString("resource_metadata=")));
+        mvc.perform(post("/mcp").header(HttpHeaders.AUTHORIZATION, "Bearer !!!")
+                        .contentType(MediaType.APPLICATION_JSON).content(elenco))
+                .andExpect(status().isUnauthorized())
+                .andExpect(header().string(HttpHeaders.WWW_AUTHENTICATE, containsString("invalid_token")));
         // Con il Bearer, che un altro sito non può allegare, il token CSRF non serve.
         mvc.perform(post("/mcp").header(HttpHeaders.AUTHORIZATION, "Bearer " + token.accesso())
                         .header(HttpHeaders.ACCEPT, "application/json, text/event-stream")
-                        .contentType(MediaType.APPLICATION_JSON).content(elenco).with(conSessione))
+                        .contentType(MediaType.APPLICATION_JSON).content(elenco).session(sessione))
                 .andExpect(status().isOk());
     }
 
