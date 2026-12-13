@@ -151,10 +151,20 @@ public final class CatalogoApi {
 
         /** Rifiuta giorni inesistenti, estremi incompleti e intervalli vuoti o invertiti. */
         public FasciaSettimanale {
-            if (giorno < 1 || giorno > 7 || inizio == null || fine == null
-                    || !ORA.matcher(inizio).matches() || !ORA.matcher(fine).matches() || inizio.compareTo(fine) >= 0) {
-                throw new IllegalArgumentException("Indica il giorno e due orari con la fine successiva all’inizio");
+            if (giorno < 1 || giorno > 7) {
+                throw new IllegalArgumentException("Indica un giorno della settimana");
             }
+            if (!orarioValido(inizio) || !orarioValido(fine)) {
+                throw new IllegalArgumentException("Indica gli orari in HH:mm");
+            }
+            if (inizio.compareTo(fine) >= 0) {
+                throw new IllegalArgumentException("La fine deve essere successiva all’inizio");
+            }
+        }
+
+        /** Il formato canonico HH:mm mantiene anche l'ordine cronologico nel confronto fra stringhe. */
+        private static boolean orarioValido(String ora) {
+            return ora != null && ORA.matcher(ora).matches();
         }
     }
 

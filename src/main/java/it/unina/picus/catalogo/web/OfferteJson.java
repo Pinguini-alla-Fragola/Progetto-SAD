@@ -9,6 +9,7 @@ import it.unina.picus.shared.JsonRigoroso;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.stream.Collectors;
 
 /**
  * Corpo con cui una OPT aggiunge più misure all'offerta in una volta: le misure e la modalità, uguale per tutte.
@@ -54,11 +55,12 @@ record OfferteJson(
     List<OffertaOpt> offerte() {
         var scelte = misureScelte().stream().distinct().toList();
         var orari = fascePerMisura == null ? Map.<String, List<FasciaSettimanale>>of() : fascePerMisura;
-        var offerte = scelte.stream().map(id -> new OffertaJson(tramiteProfessionista,
-                orari.get(id.toString())).perMisura(id)).toList();
-        if (orari.size() != offerte.size()) {
-            throw new DatiJsonNonValidiException("fascePerMisura", "Indica orari solo per le misure selezionate");
+        var chiavi = scelte.stream().map(String::valueOf).collect(Collectors.toSet());
+        String campo = "fascePerMisura";
+        if (!chiavi.containsAll(orari.keySet())) {
+            throw new DatiJsonNonValidiException(campo, "Usa gli identificativi esatti delle misure selezionate");
         }
-        return offerte;
+        return scelte.stream().map(id -> new OffertaJson(tramiteProfessionista,
+                orari.get(id.toString())).perMisura(id, campo)).toList();
     }
 }

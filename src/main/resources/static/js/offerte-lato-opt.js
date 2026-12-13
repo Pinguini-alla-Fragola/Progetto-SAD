@@ -109,8 +109,16 @@ class OffertaOpt {
         this.aggiornaScelte();
     }
 
-    /** Riutilizza la stessa operazione atomica per il cambio di modalità e la modifica degli orari. */
-    async aggiornaMisura(id, tramiteProfessionista, fasce, messaggio) {
+    /** Rilegge anche le modifiche di altre schede e sostituisce solo il dato scelto dall’utente. */
+    async aggiornaMisura(id, modifica, messaggio) {
+        const offerte = await api('/api/catalogo/offerte-opt/' + encodeURIComponent(this.optId), { condividi: false });
+        const corrente = offerte.find(voce => String(voce.misuraId) === id);
+        if (!corrente || !this.mappaOfferte.has(id)) {
+            const avviso = 'Misura ritirata. Nessuna modifica salvata.';
+            await this.carica({ preservaMessaggio: avviso });
+            throw new Error(avviso);
+        }
+        const { tramiteProfessionista, fasce } = { ...corrente, ...modifica };
         await api('/api/catalogo/offerte-opt/misure/' + encodeURIComponent(id), {
             method: 'PUT', body: { tramiteProfessionista, fasce }
         });
@@ -138,7 +146,7 @@ class OffertaOpt {
             mostraEsito(riga.esito, `Aggiornamento di ${info.titolo}…`);
             try {
                 const msg = `${info.titolo}: ${descrizioneModalita(prossimoValore)}.`;
-                await this.aggiornaMisura(id, prossimoValore, offerta.fasce, msg);
+                await this.aggiornaMisura(id, { tramiteProfessionista: prossimoValore }, msg);
             } catch (causa) {
                 mostraEsito(riga.esito, causa?.campi?.misuraId || causa?.message || 'Aggiornamento non riuscito.', {
                     errore: true,
@@ -183,6 +191,12 @@ class OffertaOpt {
         return btnRitira;
     }
 
+    ripristinaFocusOrari(id) {
+        const riga = [...this.dom.lista.querySelectorAll('article.record')].find(n => n.dataset.misuraId === id);
+        const pulsanteOrari = riga?.querySelector('.modifica-orari') ?? document.getElementById('offerta-tab-attuale');
+        pulsanteOrari?.focus({ preventScroll: true });
+    }
+
     rigaOfferta(offerta) {
         const id = String(offerta.misuraId);
         const info = risolviEtichettaMisura(id, this.mappaMisure);
@@ -213,8 +227,11 @@ class OffertaOpt {
         if (info.attiva) {
             this.sceltaModalita(modalita, { id, info, offerta, riga });
             const testo = offerta.fasce?.length ? 'Modifica orari' : 'Completa orari';
-            azioni.append(pulsante(testo, () => modificaOrari(info.titolo, offerta.fasce,
-                fasce => this.aggiornaMisura(id, offerta.tramiteProfessionista, fasce, 'Orari aggiornati per ' + info.titolo + '.'))));
+            const modifica = pulsante(testo, () => modificaOrari(info.titolo, offerta.fasce,
+                fasce => this.aggiornaMisura(id, { fasce }, 'Orari aggiornati per ' + info.titolo + '.'),
+                () => this.ripristinaFocusOrari(id)));
+            modifica.classList.add('modifica-orari');
+            azioni.append(modifica);
         } else {
             modalita.append(el('span', descModalita));
         }

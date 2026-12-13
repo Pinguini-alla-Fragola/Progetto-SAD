@@ -25,11 +25,16 @@ record OffertaJson(Boolean tramiteProfessionista,
 
     /** Associa la dichiarazione alla misura indicata nel percorso o nella selezione multipla. */
     OffertaOpt perMisura(long misuraId) {
+        return perMisura(misuraId, "fasce");
+    }
+
+    /** Riferisce gli errori degli orari al campo effettivo della richiesta. */
+    OffertaOpt perMisura(long misuraId, String campoOrari) {
         if (tramiteProfessionista == null) {
             throw new DatiJsonNonValidiException(CAMPO, MESSAGGIO);
         }
         if (fasce == null || fasce.isEmpty()) {
-            throw new DatiJsonNonValidiException("fasce", "Aggiungi almeno una fascia per la misura " + misuraId);
+            throw new DatiJsonNonValidiException(campoOrari, "Aggiungi almeno una fascia per la misura " + misuraId);
         }
         return new OffertaOpt(misuraId, tramiteProfessionista, fasce);
     }
