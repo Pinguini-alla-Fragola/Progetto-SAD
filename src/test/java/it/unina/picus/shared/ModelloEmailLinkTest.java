@@ -150,12 +150,12 @@ class ModelloEmailLinkTest {
         assertThat(misurata.testo()).as("il testo semplice non ha immagini né note").isEqualTo(normale.testo());
         assertThat(misurata.html())
                 .contains("<img src=\"" + immagine + "\" width=\"1\" height=\"1\" alt=\"\"",
-                        "Hai acconsentito alla misurazione delle aperture",
+                        "uguale per tutti i destinatari, che conta in forma anonima",
                         "href=\"" + preferenze + "\"",
                         "border:0;\">\n</body>");
         assertThat(misurata.html().indexOf(immagine)).as("immagine in fondo, dopo la nota")
-                .isGreaterThan(misurata.html().indexOf("Hai acconsentito"));
-        assertThat(normale.html()).doesNotContain("width=\"1\"", "Hai acconsentito", "preferenze");
+                .isGreaterThan(misurata.html().indexOf("in forma anonima"));
+        assertThat(normale.html()).doesNotContain("width=\"1\"", "in forma anonima", "preferenze");
     }
 
     /** Aggiunge a {@code parti} la parte e, se è composta, tutte le sue sottoparti. */

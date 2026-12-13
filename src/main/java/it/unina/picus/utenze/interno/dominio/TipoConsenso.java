@@ -5,7 +5,7 @@ public enum TipoConsenso {
 
     /** Accettazione dei Termini e condizioni, obbligatoria per attivare l'account. */
     TERMINI(TestoLegale.TERMINI),
-    /** Consenso facoltativo alla misurazione delle aperture delle email con un'immagine. */
+    /** Misurazione delle aperture complessive delle email, attiva finché l'account non se ne esclude. */
     MISURAZIONE_APERTURE(TestoLegale.INFORMATIVA);
 
     private final TestoLegale testo;

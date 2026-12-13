@@ -164,7 +164,7 @@ class CodaAvvisiEmailMotivoTest {
         AvvisoPrenotato avviso = prenota();
         AvvisoPrenotato altraRiserva = new AvvisoPrenotato(UUID.randomUUID(), avviso.comunicazioneId(),
                 avviso.destinatarioId(), avviso.tentativo(), avviso.genere(), avviso.inviataIl(), avviso.motivo(),
-                avviso.invioId());
+                avviso.invioId(), avviso.campagnaId());
         EsitoAvvisoEmail inviato = EsitoAvvisoEmail.definitivo(StatoAvvisoEmail.INVIATO);
 
         assertThat(coda.registraEsito(altraRiserva, inviato, FUTURO)).as("riserva sostituita").isFalse();

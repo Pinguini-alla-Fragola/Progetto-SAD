@@ -81,7 +81,7 @@ public final class DatiSintetici {
                 "update comunicazioni_impostazione_lettura set conferma_all_apertura = true, versione_record = 0,"
                         + " aggiornata_il = null, aggiornata_da = null",
                 "update catalogo_misure set attiva = true, erogabile_a_distanza = false",
-                "update comunicazioni_impostazioni_misurazione set attiva = false, versione_record = 0,"
+                "update comunicazioni_impostazioni_misurazione set attiva = true, versione_record = 0,"
                         + " aggiornata_il = null, aggiornata_da = null",
                 "delete from monitoraggio_figure where id not in ('" + FigureDiProva.ASSISTENTE_SOCIALE + "', '"
                         + FigureDiProva.PSICOLOGO + "', '" + FigureDiProva.MEDIATORE + "')",
