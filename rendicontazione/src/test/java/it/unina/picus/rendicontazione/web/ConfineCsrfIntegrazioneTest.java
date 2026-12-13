@@ -47,8 +47,9 @@ class ConfineCsrfIntegrazioneTest {
 
     private static final String SCHEDE = "/api/monitoraggio/schede";
     private static final String SCHEDA = """
-            {"inquadramento":{"luogoNascita":"Napoli","dataNascita":"1985-08-01","tipologia":"ASSISTENTE_SOCIALE",
-            "contratto":"PART_TIME_INDETERMINATO","livello":"D1","costoOrario":18.4},"ore":%d,
+            {"inquadramento":{"luogoNascita":"Napoli","dataNascita":"1985-08-01",
+            "contratto":"PART_TIME_INDETERMINATO","livello":"D1","costoOrario":18.4},
+            "figure":[{"figura":"6f1c1a52-6a8f-4c1e-9b0a-0f6d2a1e0001","ore":%d}],
             "attivita":{"nuclei":{"incontrati":1,"serviziPubblici":0,"serviziPrivati":0},
             "destinatari":{"donne":1,"uomini":0},"eta":{"minori":0,"da18a29":1,"da30a64":0,"da65":0},
             "diCui":{"disabilita":0,"paesiTerzi":0,"stranieriMinoranze":0,"senzaDimora":0}}}""";

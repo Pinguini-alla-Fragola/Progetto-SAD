@@ -22,6 +22,8 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Stream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
@@ -51,6 +53,7 @@ import org.springframework.web.context.WebApplicationContext;
 import com.jayway.jsonpath.JsonPath;
 
 import it.unina.picus.monitoraggio.CalendarioMonitoraggioDiProva;
+import it.unina.picus.monitoraggio.interno.dominio.FigureDiProva;
 import it.unina.picus.shared.BlackBoxPostgresTest;
 import it.unina.picus.shared.ClientHttp;
 import it.unina.picus.shared.ClientHttp.Csrf;
@@ -101,6 +104,14 @@ class SchedaTrimestraleBancoBlackBoxTest extends BlackBoxPostgresTest {
     private static final String FINESTRA = "/api/monitoraggio/configurazione-schede";
     private static final String PROFILO = "/api/operatore/profilo";
     private static final ZoneId ROMA = ZoneId.of("Europe/Rome");
+    /** Figura e ore dell'unica figura professionale del corpo dell'operatore. */
+    private static final String FIGURA = "figure[0].figura";
+    private static final String ORE = "figure[0].ore";
+    /** Le tre figure che la migrazione mette nell'elenco del Banco, con i loro identificativi. */
+    private static final String ASSISTENTE_SOCIALE = FigureDiProva.ASSISTENTE_SOCIALE.toString();
+    private static final String PSICOLOGO = FigureDiProva.PSICOLOGO.toString();
+    private static final String MEDIATORE = FigureDiProva.MEDIATORE.toString();
+    private static final Pattern ELEMENTO = Pattern.compile("(\\w+)\\[(\\d+)]");
 
     /** Trimestre già concluso dei test che non leggono totali: fuori dall'intervallo riservato 2001-2019. */
     private static final int[] SENZA_TOTALI = {2020, 1};
@@ -172,9 +183,9 @@ class SchedaTrimestraleBancoBlackBoxTest extends BlackBoxPostgresTest {
         Map<String, Object> corpo = corpo(new int[] {6, 2, 3, 5, 4, 1, 2, 3, 3, 1, 2, 3, 0});
         imposta(corpo, "inquadramento.contratto", "PART_TIME_DETERMINATO");
         imposta(corpo, "inquadramento.livello", "D2");
-        imposta(corpo, "inquadramento.tipologia", "MEDIATORE_SOCIO_CULTURALE");
+        imposta(corpo, FIGURA, MEDIATORE);
         imposta(corpo, "inquadramento.costoOrario", new BigDecimal("23.45"));
-        imposta(corpo, "ore", new BigDecimal("120.75"));
+        imposta(corpo, ORE, new BigDecimal("120.75"));
         MockHttpServletResponse inviata = invia(operatore, SENZA_TOTALI, corpo);
         assertThat(inviata.getStatus()).as(inviata.getContentAsString()).isEqualTo(201);
         String id = JsonPath.read(inviata.getContentAsString(), "$.id");
@@ -270,11 +281,12 @@ class SchedaTrimestraleBancoBlackBoxTest extends BlackBoxPostgresTest {
     }
 
     @ParameterizedTest(name = "{0} = {1}")
-    @CsvSource({"inquadramento.tipologia, ASSISTENTE_SOCIALE", "inquadramento.tipologia, PSICOLOGO",
-            "inquadramento.tipologia, MEDIATORE_SOCIO_CULTURALE", "inquadramento.livello, C3",
+    @CsvSource({"figure[0].figura, 6f1c1a52-6a8f-4c1e-9b0a-0f6d2a1e0001",
+            "figure[0].figura, 6f1c1a52-6a8f-4c1e-9b0a-0f6d2a1e0002",
+            "figure[0].figura, 6f1c1a52-6a8f-4c1e-9b0a-0f6d2a1e0003", "inquadramento.livello, C3",
             "inquadramento.livello, D1", "inquadramento.livello, D2", "inquadramento.livello, D3",
             "inquadramento.livello, E1", "inquadramento.livello, E2"})
-    @DisplayName("C1 · Le 3 tipologie di operatore e i 6 livelli sono accettati")
+    @DisplayName("C1 · Le 3 figure professionali iniziali dell'elenco e i 6 livelli sono accettati")
     void tipologieELivelliAccettati(String campo, String valore) throws Exception {
         Account operatore = operatore(TipoErogatore.INTERNO_BANCO);
         Map<String, Object> corpo = corpo(BASE);
@@ -289,8 +301,8 @@ class SchedaTrimestraleBancoBlackBoxTest extends BlackBoxPostgresTest {
     }
 
     @ParameterizedTest(name = "{0} = {1}")
-    @CsvSource({"inquadramento.tipologia, INFERMIERE", "inquadramento.livello, F1",
-            "inquadramento.contratto, TIROCINIO", "inquadramento.tipologia, psicologo"})
+    @CsvSource({"figure[0].figura, 6f1c1a52-6a8f-4c1e-9b0a-0f6d2a1e0099", "inquadramento.livello, F1",
+            "inquadramento.contratto, TIROCINIO", "figure[0].figura, psicologo"})
     @DisplayName("C1 · Un valore fuori elenco è rifiutato sul proprio campo, senza scheda")
     void valoreFuoriElencoRifiutato(String campo, String valore) throws Exception {
         Account operatore = operatore(TipoErogatore.INTERNO_BANCO);
@@ -304,8 +316,9 @@ class SchedaTrimestraleBancoBlackBoxTest extends BlackBoxPostgresTest {
     }
 
     @ParameterizedTest(name = "{0} = {1} → accettato: {2}")
-    @CsvSource({"ore, 0, true", "ore, 0.01, true", "ore, 2208, true", "ore, 2208.01, false", "ore, -0.01, false",
-            "ore, 1.125, false", "inquadramento.costoOrario, 0, true", "inquadramento.costoOrario, 9999.99, true",
+    @CsvSource({"figure[0].ore, 0, true", "figure[0].ore, 0.01, true", "figure[0].ore, 2208, true",
+            "figure[0].ore, 2208.01, false", "figure[0].ore, -0.01, false", "figure[0].ore, 1.125, false",
+            "inquadramento.costoOrario, 0, true", "inquadramento.costoOrario, 9999.99, true",
             "inquadramento.costoOrario, 10000, false", "inquadramento.costoOrario, -0.01, false",
             "inquadramento.costoOrario, 18.505, false"})
     @DisplayName("C1 · Valori limite di ore (0-2.208) e costo orario (0-9.999,99), al massimo due decimali")
@@ -511,7 +524,7 @@ class SchedaTrimestraleBancoBlackBoxTest extends BlackBoxPostgresTest {
         Account operatore = operatore(TipoErogatore.INTERNO_BANCO);
         // età 1+1+2+2 = 6 su 5 destinatari; paesi terzi 6 su 5; servizi privati 5 su 4 incontrati
         Map<String, Object> corpo = corpo(new int[] {4, 1, 5, 3, 2, 1, 1, 2, 2, 0, 6, 1, 0});
-        imposta(corpo, "ore", new BigDecimal("2500"));
+        imposta(corpo, ORE, new BigDecimal("2500"));
         imposta(corpo, "inquadramento.costoOrario", new BigDecimal("12.345"));
         imposta(corpo, "inquadramento.contratto", "FULL_TIME_DETERMINATO");
         imposta(corpo, "inquadramento.livello", null);
@@ -519,8 +532,8 @@ class SchedaTrimestraleBancoBlackBoxTest extends BlackBoxPostgresTest {
         MockHttpServletResponse esito = invia(operatore, SENZA_TOTALI, corpo);
 
         assertThat(esito.getStatus()).as(esito.getContentAsString()).isEqualTo(400);
-        assertThat(campiErrore(esito)).containsOnlyKeys("attivita.eta", "attivita.diCui.paesiTerzi", "attivita.nuclei.serviziPrivati", "ore",
-                "inquadramento.costoOrario", "inquadramento.livello");
+        assertThat(campiErrore(esito)).containsOnlyKeys("attivita.eta", "attivita.diCui.paesiTerzi",
+                "attivita.nuclei.serviziPrivati", ORE, "inquadramento.costoOrario", "inquadramento.livello");
         assertNessunaScheda(operatore, SENZA_TOTALI);
     }
 
@@ -623,9 +636,9 @@ class SchedaTrimestraleBancoBlackBoxTest extends BlackBoxPostgresTest {
         int[] numeriPrimo = {10, 3, 2, 7, 5, 1, 2, 6, 3, 1, 2, 3, 4};
         int[] numeriSecondo = {31, 9, 8, 13, 17, 4, 7, 11, 8, 5, 6, 7, 9};
         Map<String, Object> corpoPrimo = corpo(numeriPrimo);
-        imposta(corpoPrimo, "ore", new BigDecimal("15"));
+        imposta(corpoPrimo, ORE, new BigDecimal("15"));
         Map<String, Object> corpoSecondo = corpo(numeriSecondo);
-        imposta(corpoSecondo, "ore", new BigDecimal("40"));
+        imposta(corpoSecondo, ORE, new BigDecimal("40"));
 
         String idPrimo = inviaOk(operatore, primo, corpoPrimo);
         String idSecondo = inviaOk(operatore, secondo, corpoSecondo);
@@ -645,14 +658,14 @@ class SchedaTrimestraleBancoBlackBoxTest extends BlackBoxPostgresTest {
             assertThat(numero(quadro, "$.operatori.ricevute")).isEqualTo(1L);
             assertVociOperatori(quadro, numeri);
         }
-        assertDecimale(new BigDecimal("15"), tipologia(riepilogo(primo), "PSICOLOGO").get("ore"));
-        assertDecimale(new BigDecimal("40"), tipologia(riepilogo(secondo), "PSICOLOGO").get("ore"));
+        assertDecimale(new BigDecimal("15"), figura(riepilogo(primo), "Psicologo").get("ore"));
+        assertDecimale(new BigDecimal("40"), figura(riepilogo(secondo), "Psicologo").get("ore"));
     }
 
     @Test
     @DisplayName("C3 · Due psicologi (interno ed esterno), un'assistente sociale esterna e due OPT nello stesso "
             + "trimestre: ogni voce dei totali è la somma delle schede, separata fra operatori e OPT; ore e costo per "
-            + "tipologia sommano le schede della stessa tipologia (costo = Σ ore × costo orario)")
+            + "figura professionale sommano le schede della stessa figura (costo = Σ ore × costo orario)")
     void totaliDiInternoEsternoEOpt() throws Exception {
         int[] trimestre = {2005, 1};
         Account interno = operatore(TipoErogatore.INTERNO_BANCO);
@@ -669,16 +682,16 @@ class SchedaTrimestraleBancoBlackBoxTest extends BlackBoxPostgresTest {
         int[] numeriSecondaOpt = {88, 62, 63, 77, 68, 30, 32, 34, 49, 64, 66, 69, 74};
 
         Map<String, Object> corpoInterno = corpo(numeriInterno);
-        imposta(corpoInterno, "inquadramento.tipologia", "PSICOLOGO");
-        imposta(corpoInterno, "ore", new BigDecimal("12.5"));
+        imposta(corpoInterno, FIGURA, PSICOLOGO);
+        imposta(corpoInterno, ORE, new BigDecimal("12.5"));
         imposta(corpoInterno, "inquadramento.costoOrario", new BigDecimal("20.40"));
         Map<String, Object> corpoEsterno = corpo(numeriEsterno);
-        imposta(corpoEsterno, "inquadramento.tipologia", "ASSISTENTE_SOCIALE");
-        imposta(corpoEsterno, "ore", new BigDecimal("7.25"));
+        imposta(corpoEsterno, FIGURA, ASSISTENTE_SOCIALE);
+        imposta(corpoEsterno, ORE, new BigDecimal("7.25"));
         imposta(corpoEsterno, "inquadramento.costoOrario", new BigDecimal("32"));
         Map<String, Object> corpoSecondoPsicologo = corpo(numeriSecondoPsicologo);
-        imposta(corpoSecondoPsicologo, "inquadramento.tipologia", "PSICOLOGO");
-        imposta(corpoSecondoPsicologo, "ore", new BigDecimal("3"));
+        imposta(corpoSecondoPsicologo, FIGURA, PSICOLOGO);
+        imposta(corpoSecondoPsicologo, ORE, new BigDecimal("3"));
         imposta(corpoSecondoPsicologo, "inquadramento.costoOrario", new BigDecimal("10"));
         inviaOk(interno, trimestre, corpoInterno);
         inviaOk(esterno, trimestre, corpoEsterno);
@@ -700,15 +713,15 @@ class SchedaTrimestraleBancoBlackBoxTest extends BlackBoxPostgresTest {
         }
 
         // 12,5 ore × 20,40 € + 3 ore × 10 € = 255 € + 30 €
-        Map<String, Object> psicologo = tipologia(quadro, "PSICOLOGO");
+        Map<String, Object> psicologo = figura(quadro, "Psicologo");
         assertThat(((Number) psicologo.get("schede")).longValue()).isEqualTo(2L);
         assertDecimale(new BigDecimal("15.5"), psicologo.get("ore"));
         assertDecimale(new BigDecimal("285.00"), psicologo.get("costo"));
-        Map<String, Object> assistente = tipologia(quadro, "ASSISTENTE_SOCIALE");
+        Map<String, Object> assistente = figura(quadro, "Assistente sociale");
         assertThat(((Number) assistente.get("schede")).longValue()).isEqualTo(1L);
         assertDecimale(new BigDecimal("7.25"), assistente.get("ore"));
         assertDecimale(new BigDecimal("232.00"), assistente.get("costo"));
-        Map<String, Object> mediatore = tipologia(quadro, "MEDIATORE_SOCIO_CULTURALE");
+        Map<String, Object> mediatore = figura(quadro, "Mediatore socio culturale");
         assertThat(((Number) mediatore.get("schede")).longValue()).isEqualTo(0L);
         assertDecimale(BigDecimal.ZERO, mediatore.get("ore"));
         assertDecimale(BigDecimal.ZERO, mediatore.get("costo"));
@@ -730,9 +743,9 @@ class SchedaTrimestraleBancoBlackBoxTest extends BlackBoxPostgresTest {
             assertThat(voce(quadro, "operatori", voce)).as("operatori · " + voce).isEqualTo(0L);
             assertThat(voce(quadro, "opt", voce)).as("OPT · " + voce).isEqualTo(0L);
         }
-        for (String tipologia : List.of("ASSISTENTE_SOCIALE", "PSICOLOGO", "MEDIATORE_SOCIO_CULTURALE")) {
-            Map<String, Object> riga = tipologia(quadro, tipologia);
-            assertThat(((Number) riga.get("schede")).longValue()).as(tipologia).isEqualTo(0L);
+        for (String nome : List.of("Assistente sociale", "Psicologo", "Mediatore socio culturale")) {
+            Map<String, Object> riga = figura(quadro, nome);
+            assertThat(((Number) riga.get("schede")).longValue()).as(nome).isEqualTo(0L);
             assertDecimale(BigDecimal.ZERO, riga.get("ore"));
             assertDecimale(BigDecimal.ZERO, riga.get("costo"));
         }
@@ -767,29 +780,30 @@ class SchedaTrimestraleBancoBlackBoxTest extends BlackBoxPostgresTest {
     }
 
     @Test
-    @DisplayName("C3 · Una rettifica che cambia tipologia sposta ore e costo, senza lasciarli nella precedente")
+    @DisplayName("C3 · Una rettifica che cambia figura professionale sposta ore e costo, senza lasciarli nella "
+            + "precedente")
     void rettificaCambiaTipologia() throws Exception {
         int[] trimestre = {2007, 2};
         Account operatore = operatore(TipoErogatore.INTERNO_BANCO);
         Map<String, Object> prima = corpo(BASE);
-        imposta(prima, "inquadramento.tipologia", "PSICOLOGO");
-        imposta(prima, "ore", new BigDecimal("10"));
+        imposta(prima, FIGURA, PSICOLOGO);
+        imposta(prima, ORE, new BigDecimal("10"));
         imposta(prima, "inquadramento.costoOrario", new BigDecimal("20"));
         String id = inviaOk(operatore, trimestre, prima);
         impostaFinestra(true, null);
         Map<String, Object> dopo = corpo(BASE);
-        imposta(dopo, "inquadramento.tipologia", "MEDIATORE_SOCIO_CULTURALE");
-        imposta(dopo, "ore", new BigDecimal("5"));
+        imposta(dopo, FIGURA, MEDIATORE);
+        imposta(dopo, ORE, new BigDecimal("5"));
         imposta(dopo, "inquadramento.costoOrario", new BigDecimal("30"));
 
         assertThat(rettifica(operatore, id, 1, dopo).getStatus()).isEqualTo(200);
 
         String quadro = riepilogo(trimestre);
-        Map<String, Object> psicologo = tipologia(quadro, "PSICOLOGO");
+        Map<String, Object> psicologo = figura(quadro, "Psicologo");
         assertThat(((Number) psicologo.get("schede")).longValue()).isEqualTo(0L);
         assertDecimale(BigDecimal.ZERO, psicologo.get("ore"));
         assertDecimale(BigDecimal.ZERO, psicologo.get("costo"));
-        Map<String, Object> mediatore = tipologia(quadro, "MEDIATORE_SOCIO_CULTURALE");
+        Map<String, Object> mediatore = figura(quadro, "Mediatore socio culturale");
         assertThat(((Number) mediatore.get("schede")).longValue()).isEqualTo(1L);
         assertDecimale(new BigDecimal("5"), mediatore.get("ore"));
         assertDecimale(new BigDecimal("150"), mediatore.get("costo"));
@@ -1019,24 +1033,27 @@ class SchedaTrimestraleBancoBlackBoxTest extends BlackBoxPostgresTest {
     }
 
     @Test
-    @DisplayName("C4 · La pagina operatore ha il modulo OPERATORE, quella OPT il modulo OPT senza campi di "
-            + "inquadramento; il Banco ha il quadro")
+    @DisplayName("C4 · La pagina operatore ha il modulo OPERATORE con le voci delle figure professionali, quella OPT "
+            + "il modulo OPT senza inquadramento né figure; il Banco ha il quadro")
     void moduliDelleDashboard() throws Exception {
         String operatore = paginaOk(operatore(TipoErogatore.INTERNO_BANCO), "/operatore/dashboard");
         String formOperatore = form(operatore);
         assertThat(formOperatore).as("modulo OPERATORE").contains("data-tipo=\"OPERATORE\"");
-        for (String campo : List.of("luogoNascita", "dataNascita", "tipologia", "contratto", "livello", "costoOrario",
-                "ore")) {
+        for (String campo : List.of("luogoNascita", "dataNascita", "contratto", "livello", "costoOrario")) {
             assertThat(formOperatore).as("campo " + campo + " nel modulo operatore").contains("name=\"" + campo + "\"");
         }
+        assertThat(formOperatore).as("le voci delle figure professionali").contains("data-figure", "data-voci",
+                "data-aggiungi-figura", "data-ore-totale");
+        assertThat(formOperatore).as("la tipologia e le ore uniche non ci sono più")
+                .doesNotContain("name=\"tipologia\"", "name=\"ore\"");
 
         String formOpt = form(paginaOk(scenario.opt(ScenarioAccessi.COMUNE_RICHIESTA), "/opt/dashboard"));
         assertThat(formOpt).as("modulo OPT").contains("data-tipo=\"OPT\"");
-        for (String campo : List.of("luogoNascita", "dataNascita", "tipologia", "contratto", "livello", "costoOrario",
-                "ore")) {
+        for (String campo : List.of("luogoNascita", "dataNascita", "contratto", "livello", "costoOrario")) {
             assertThat(formOpt)
                     .as("nessun campo " + campo + " nel modulo OPT").doesNotContain("name=\"" + campo + "\"");
         }
+        assertThat(formOpt).as("nessuna voce delle figure nel modulo OPT").doesNotContain("data-figure");
 
         String banco = paginaOk(scenario.banco(), "/banco/dashboard");
         assertThat(banco).as("il Banco ha il quadro del monitoraggio").contains("id=\"monitoraggio-banco\"");
@@ -1230,18 +1247,25 @@ class SchedaTrimestraleBancoBlackBoxTest extends BlackBoxPostgresTest {
 
     // =================================================================================== supporto: corpi JSON
 
-    /** Corpo dell'operatore: inquadramento senza livello (Co.Co.Co.), ore e attività dai 13 numeri. */
+    /**
+     * Corpo dell'operatore: inquadramento senza livello (Co.Co.Co.), una figura professionale (psicologo, 10 ore) e
+     * attività dai 13 numeri.
+     */
     private static Map<String, Object> corpo(int[] numeri) {
         Map<String, Object> inquadramento = new LinkedHashMap<>();
         inquadramento.put("luogoNascita", "Napoli");
         inquadramento.put("dataNascita", "1980-01-01");
-        inquadramento.put("tipologia", "PSICOLOGO");
         inquadramento.put("contratto", "CO_CO_CO");
         inquadramento.put("livello", null);
         inquadramento.put("costoOrario", new BigDecimal("20.00"));
+        Map<String, Object> figura = new LinkedHashMap<>();
+        figura.put("figura", PSICOLOGO);
+        figura.put("ore", new BigDecimal("10"));
+        List<Object> figure = new ArrayList<>();
+        figure.add(figura);
         Map<String, Object> corpo = new LinkedHashMap<>();
         corpo.put("inquadramento", inquadramento);
-        corpo.put("ore", new BigDecimal("10"));
+        corpo.put("figure", figure);
         corpo.put("attivita", attivita(numeri));
         return corpo;
     }
@@ -1263,24 +1287,32 @@ class SchedaTrimestraleBancoBlackBoxTest extends BlackBoxPostgresTest {
         return attivita;
     }
 
-    @SuppressWarnings("unchecked")
+    /** Imposta un valore lungo il percorso, come {@code inquadramento.livello} o {@code figure[0].ore}. */
     private static void imposta(Map<String, Object> corpo, String percorso, Object valore) {
         String[] parti = percorso.split("\\.");
-        Map<String, Object> nodo = corpo;
-        for (int i = 0; i < parti.length - 1; i++) {
-            nodo = (Map<String, Object>) nodo.computeIfAbsent(parti[i], k -> new LinkedHashMap<String, Object>());
-        }
-        nodo.put(parti[parti.length - 1], valore);
+        padre(corpo, parti).put(parti[parti.length - 1], valore);
     }
 
-    @SuppressWarnings("unchecked")
     private static void rimuovi(Map<String, Object> corpo, String percorso) {
         String[] parti = percorso.split("\\.");
+        assertThat(padre(corpo, parti).remove(parti[parti.length - 1]))
+                .as("campo da omettere presente: " + percorso).isNotNull();
+    }
+
+    /** L'oggetto che contiene l'ultimo campo del percorso; un elemento di lista si indica come {@code figure[0]}. */
+    @SuppressWarnings("unchecked")
+    private static Map<String, Object> padre(Map<String, Object> corpo, String[] parti) {
         Map<String, Object> nodo = corpo;
         for (int i = 0; i < parti.length - 1; i++) {
-            nodo = (Map<String, Object>) nodo.get(parti[i]);
+            Matcher elemento = ELEMENTO.matcher(parti[i]);
+            if (elemento.matches()) {
+                List<Object> lista = (List<Object>) nodo.get(elemento.group(1));
+                nodo = (Map<String, Object>) lista.get(Integer.parseInt(elemento.group(2)));
+            } else {
+                nodo = (Map<String, Object>) nodo.computeIfAbsent(parti[i], k -> new LinkedHashMap<String, Object>());
+            }
         }
-        assertThat(nodo.remove(parti[parti.length - 1])).as("campo da omettere presente: " + percorso).isNotNull();
+        return nodo;
     }
 
     private static String json(Object valore) {
@@ -1296,6 +1328,9 @@ class SchedaTrimestraleBancoBlackBoxTest extends BlackBoxPostgresTest {
                 testo.append(json(String.valueOf(voce.getKey()))).append(':').append(json(voce.getValue()));
             }
             return testo.append('}').toString();
+        }
+        if (valore instanceof List<?> lista) {
+            return "[" + String.join(",", lista.stream().map(SchedaTrimestraleBancoBlackBoxTest::json).toList()) + "]";
         }
         if (valore instanceof BigDecimal decimale) {
             return decimale.toPlainString();
@@ -1337,12 +1372,17 @@ class SchedaTrimestraleBancoBlackBoxTest extends BlackBoxPostgresTest {
     @SuppressWarnings("unchecked")
     private static void assertSchedaConDati(String scheda, Map<String, Object> corpo) {
         Map<String, Object> inquadramento = (Map<String, Object>) corpo.get("inquadramento");
-        for (String campo : List.of("luogoNascita", "dataNascita", "tipologia", "contratto", "livello")) {
+        for (String campo : List.of("luogoNascita", "dataNascita", "contratto", "livello")) {
             assertThat(JsonPath.<Object>read(scheda, "$.inquadramento." + campo))
                     .as(campo).isEqualTo(inquadramento.get(campo));
         }
-        assertDecimale((BigDecimal) inquadramento.get("costoOrario"), JsonPath.read(scheda, "$.inquadramento.costoOrario"));
-        assertDecimale((BigDecimal) corpo.get("ore"), JsonPath.read(scheda, "$.ore"));
+        assertDecimale((BigDecimal) inquadramento.get("costoOrario"),
+                JsonPath.read(scheda, "$.inquadramento.costoOrario"));
+        Map<String, Object> figura = (Map<String, Object>) ((List<Object>) corpo.get("figure")).get(0);
+        assertThat(JsonPath.<Object>read(scheda, "$.figure.length()")).as("una figura professionale").isEqualTo(1);
+        assertThat(JsonPath.<Object>read(scheda, "$.figure[0].figura")).isEqualTo(figura.get("figura"));
+        assertDecimale((BigDecimal) figura.get("ore"), JsonPath.read(scheda, "$.figure[0].ore"));
+        assertDecimale((BigDecimal) figura.get("ore"), JsonPath.read(scheda, "$.ore"));
         int[] numeri = new int[CAMPI.size()];
         Map<String, Object> radice = new LinkedHashMap<>();
         radice.put("attivita", corpo.get("attivita"));
@@ -1373,9 +1413,9 @@ class SchedaTrimestraleBancoBlackBoxTest extends BlackBoxPostgresTest {
         return ((Number) JsonPath.read(json, percorso)).longValue();
     }
 
-    private static Map<String, Object> tipologia(String quadro, String tipologia) {
-        List<Map<String, Object>> righe = JsonPath.read(quadro, "$.tipologie[?(@.tipologia == '" + tipologia + "')]");
-        assertThat(righe).as("una riga per " + tipologia).hasSize(1);
+    private static Map<String, Object> figura(String quadro, String nome) {
+        List<Map<String, Object>> righe = JsonPath.read(quadro, "$.figure[?(@.nome == '" + nome + "')]");
+        assertThat(righe).as("una riga per " + nome).hasSize(1);
         return righe.get(0);
     }
 

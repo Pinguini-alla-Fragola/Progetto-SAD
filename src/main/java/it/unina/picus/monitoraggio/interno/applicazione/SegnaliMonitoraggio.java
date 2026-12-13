@@ -31,6 +31,15 @@ class SegnaliMonitoraggio {
         segnalazioni.segnala(Argomento.MONITORAGGIO, schedaId, BANCO.e(Destinatari.account(autoreId)));
     }
 
+    /**
+     * Elenco delle figure professionali cambiato: lo rilegge il Banco, nelle impostazioni e nel monitoraggio, e chi
+     * compila la scheda di un operatore.
+     */
+    void figure() {
+        segnalazioni.segnala(Argomento.IMPOSTAZIONI, null, BANCO);
+        segnalazioni.segnala(Argomento.MONITORAGGIO, null, BANCO.e(Destinatari.ruolo(RuoloUtente.OPERATORE)));
+    }
+
     /** Regole delle rettifiche cambiate per un tipo di scheda. */
     void regole(TipoScheda tipo) {
         RuoloUtente compilatori = tipo == TipoScheda.OPT ? RuoloUtente.OPT : RuoloUtente.OPERATORE;

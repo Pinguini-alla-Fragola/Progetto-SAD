@@ -12,6 +12,7 @@ import org.springframework.amqp.AmqpRejectAndDontRequeueException;
 
 import it.unina.picus.comunicazioni.api.NotificheMonitoraggioApi.PassaggioTrimestre;
 import it.unina.picus.rendicontazioneremota.interno.applicazione.EventoRendicontazione.CambioTrimestre;
+import it.unina.picus.rendicontazioneremota.interno.applicazione.EventoRendicontazione.FigureCambiate;
 import it.unina.picus.rendicontazioneremota.interno.applicazione.EventoRendicontazione.Ignorato;
 import it.unina.picus.rendicontazioneremota.interno.applicazione.EventoRendicontazione.RegoleCambiate;
 import it.unina.picus.rendicontazioneremota.interno.applicazione.EventoRendicontazione.SchedaCambiata;
@@ -46,6 +47,12 @@ class AscoltoEventiRendicontazioneTest {
                 .isEqualTo(new RegoleCambiate(RuoloUtente.OPT));
         assertThat(evento("RegoleRettificaCambiate", "{\"tipo\":\"OPERATORE\"}"))
                 .isEqualTo(new RegoleCambiate(RuoloUtente.OPERATORE));
+    }
+
+    @Test
+    @DisplayName("Figure professionali cambiate: la revisione non serve, conta solo il tipo")
+    void figure() {
+        assertThat(evento("FigureProfessionaliCambiate", "{\"revisione\":4}")).isEqualTo(new FigureCambiate());
     }
 
     @Test

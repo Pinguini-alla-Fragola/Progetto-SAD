@@ -7,6 +7,7 @@
     <div class="tab-list" role="tablist" aria-label="Impostazioni">
         <span class="tab-gruppo" role="presentation">Rendicontazione</span>
         <button type="button" role="tab" id="impostazioni-tab-rettifiche" aria-controls="impostazioni-rettifiche" aria-selected="true" tabindex="0">Rettifiche</button>
+        <button type="button" role="tab" id="impostazioni-tab-figure" aria-controls="impostazioni-figure" aria-selected="false" tabindex="-1">Figure professionali</button>
         <span class="tab-gruppo" role="presentation">Comunicazioni</span>
         <button type="button" role="tab" id="impostazioni-tab-lettura" aria-controls="impostazioni-lettura" aria-selected="false" tabindex="-1">Conferma di lettura</button>
         <span class="tab-gruppo" role="presentation">Sicurezza</span>
@@ -60,6 +61,34 @@
             <p class="campo-aiuto" id="aiuto-correzioni-schede">Lasciala vuota per non fissare una scadenza. Il giorno scelto è compreso.</p>
         </form>
         <p class="picus-esito" id="config-correzioni-schede-esito" role="status"></p>
+    </section>
+    <!--/* Figure professionali: le voci che gli operatori aggiungono nella scheda trimestrale, ognuna con le sue ore. Una
+         riga per figura con «Rinomina» e la levetta che la rende sceglibile; la costruisce impostazioni-figure.js. */-->
+    <section id="impostazioni-figure" class="impostazioni-vista" role="tabpanel" aria-labelledby="impostazioni-tab-figure" tabindex="0" hidden>
+        <header class="impostazioni-intro">
+            <div class="figure-titolo">
+                <h2 id="titolo-figure">Figure professionali</h2>
+                <button class="btn btn-primary btn-sm" type="button" id="nuova-figura" aria-label="Nuova figura professionale" disabled><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#plus"></use></svg><span>Nuova<span class="solo-largo"> figura professionale</span></span></button>
+            </div>
+            <p>Le figure che gli operatori aggiungono come voci nella scheda trimestrale, ognuna con le sue ore.</p>
+        </header>
+        <ul class="figure-elenco" id="figure-elenco" aria-labelledby="titolo-figure" aria-busy="true"></ul>
+        <button class="btn btn-secondary btn-sm" type="button" id="riprova-figure" hidden>Riprova</button>
+        <p class="picus-esito" id="figure-esito" role="status"></p>
+        <dialog class="picus-dialog confirmation-dialog" id="dialogo-figura" aria-labelledby="titolo-dialogo-figura">
+            <form method="dialog" novalidate>
+                <h2 id="titolo-dialogo-figura">Nuova figura professionale</h2>
+                <p id="avviso-storico-figura" data-storico hidden></p>
+                <label class="campo">Nome
+                    <input class="form-control" type="text" name="nome" maxlength="80" autocomplete="off">
+                </label>
+                <div class="picus-actions figura-dialogo-azioni">
+                    <button class="btn btn-ghost btn-sm elimina-figura" type="button" data-elimina hidden>Elimina la figura</button>
+                    <button class="btn btn-secondary" type="button" data-annulla>Annulla</button>
+                    <button class="btn btn-primary" type="submit" value="conferma">Aggiungi</button>
+                </div>
+            </form>
+        </dialog>
     </section>
     <!--/* Conferma di lettura: appena chi riceve la comunicazione la apre (accesa, predefinita) o con il pulsante (spenta). */-->
     <section id="impostazioni-lettura" class="impostazioni-vista" role="tabpanel" aria-labelledby="impostazioni-tab-lettura" tabindex="0" hidden>

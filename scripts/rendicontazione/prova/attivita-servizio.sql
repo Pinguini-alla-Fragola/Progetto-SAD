@@ -1,17 +1,34 @@
 -- Attività registrata dal servizio della rendicontazione dopo la copia, per la prova di riporta-dati.sh: una
--- scheda nuova, una rettifica, una finestra di rettifica cambiata ed eventi dell'outbox sul terzo trimestre 2026.
+-- scheda nuova, due rettifiche (una cambia le figure dichiarate), una figura professionale nuova, una finestra di
+-- rettifica cambiata ed eventi dell'outbox sul terzo trimestre 2026.
 
 -- Scheda nuova del quarto trimestre.
 insert into schede (id, autore_id, tipo, anno, trimestre, inviata_il, numero_versione, rettificata_il,
-        nome, cognome, codice_fiscale, luogo_nascita, data_nascita, tipologia_operatore, tipologia_contratto,
-        livello, costo_orario, ore, nuclei_incontrati, nuclei_servizi_pubblici, nuclei_servizi_privati, donne,
-        uomini, eta_minori, eta_18_29, eta_30_64, eta_da_65, disabilita, paesi_terzi, stranieri_minoranze,
-        senza_dimora) values
+        nome, cognome, codice_fiscale, luogo_nascita, data_nascita, tipologia_contratto, livello, costo_orario, ore,
+        nuclei_incontrati, nuclei_servizi_pubblici, nuclei_servizi_privati, donne, uomini, eta_minori, eta_18_29,
+        eta_30_64, eta_da_65, disabilita, paesi_terzi, stranieri_minoranze, senza_dimora) values
     ('20000000-0000-4000-8000-000000000007', '10000000-0000-4000-8000-000000000003', 'OPERATORE', 2026, 4,
         '2026-12-10 16:20:00+01', 1, null,
-        'Nicolò', 'D''Angelo', 'DNGNCL90A01I208K', 'Sant''Anastasia', '1990-01-01', 'PSICOLOGO',
+        'Nicolò', 'D''Angelo', 'DNGNCL90A01I208K', 'Sant''Anastasia', '1990-01-01',
         'CO_CO_CO', 'D3', 31.00, 52.00,
         7, 3, 1, 5, 4, 1, 2, 5, 1, 1, 2, 1, 0);
+
+-- Il Banco aggiunge una figura nel servizio: l'elenco passa alla terza revisione.
+insert into figure (id, nome, posizione, attiva) values
+    ('50000000-0000-4000-8000-000000000002', 'Pedagogista', 5, true);
+update elenco_figure set versione_record = versione_record + 1;
+
+insert into schede_figure (scheda_id, figura_id, ore) values
+    ('20000000-0000-4000-8000-000000000007', '6f1c1a52-6a8f-4c1e-9b0a-0f6d2a1e0002', 52.00);
+
+-- Rettifica della scheda di Nicolò nel terzo trimestre: stesse ore, divise fra lo psicologo e la figura nuova.
+update schede
+   set numero_versione = 2, rettificata_il = '2026-11-20 15:00:00+01'
+ where id = '20000000-0000-4000-8000-000000000003';
+delete from schede_figure where scheda_id = '20000000-0000-4000-8000-000000000003';
+insert into schede_figure (scheda_id, figura_id, ore) values
+    ('20000000-0000-4000-8000-000000000003', '6f1c1a52-6a8f-4c1e-9b0a-0f6d2a1e0002', 40.25),
+    ('20000000-0000-4000-8000-000000000003', '50000000-0000-4000-8000-000000000002', 8.00);
 
 -- Rettifica della scheda di OPT La Vela: la versione del servizio è più recente di quella di PICUS.
 update schede

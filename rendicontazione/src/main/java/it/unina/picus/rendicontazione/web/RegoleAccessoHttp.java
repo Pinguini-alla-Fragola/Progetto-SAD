@@ -37,7 +37,8 @@ class RegoleAccessoHttp extends OncePerRequestFilter {
 
     /** Prima regola che corrisponde alla richiesta, come in Spring Security. */
     private static final List<Regola> REGOLE = List.of(
-            new Regola(null, BANCO, "/api/monitoraggio/configurazione-opt", "/api/monitoraggio/configurazione-schede"),
+            new Regola(null, BANCO, "/api/monitoraggio/configurazione-opt", "/api/monitoraggio/configurazione-schede",
+                    FigureProfessionaliController.PERCORSO),
             new Regola(null, BANCO, "/api/monitoraggio/trimestri/**"),
             new Regola(HttpMethod.POST, COMPILATORI, SCHEDE),
             new Regola(HttpMethod.PUT, COMPILATORI, SCHEDE + "/*"),
