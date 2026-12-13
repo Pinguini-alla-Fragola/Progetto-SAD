@@ -3,6 +3,7 @@ package it.unina.picus.agenti.interno.applicazione;
 import java.time.Clock;
 import java.util.List;
 import java.util.Map;
+import java.util.NoSuchElementException;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
@@ -18,8 +19,9 @@ import it.unina.picus.utenze.api.RuoloUtente;
 
 /**
  * Gli strumenti degli assistenti, divisi per ruolo, e la loro esecuzione. Ogni chiamata lascia una voce nel registro
- * delle operazioni con il nome dello strumento e l'esito, mai gli argomenti o il risultato. Un errore inatteso torna
- * all'assistente come messaggio generico: i dettagli restano nel log.
+ * delle operazioni con il nome dello strumento e l'esito, mai gli argomenti o il risultato. I rifiuti dei moduli
+ * (accesso negato, dato assente, valori non accettati) tornano all'assistente come frasi fisse, mai con il messaggio
+ * dell'eccezione; un errore inatteso torna come messaggio generico e i dettagli restano nel log.
  */
 @Service
 public class StrumentiAssistenti {
@@ -30,6 +32,9 @@ public class StrumentiAssistenti {
     private static final Logger LOG = LoggerFactory.getLogger(StrumentiAssistenti.class);
     private static final Pattern FORMA_NOME = Pattern.compile("[a-z][a-z0-9_]{2,63}");
     private static final String NON_DISPONIBILE = "Strumento non disponibile per questo account.";
+    private static final String NON_CONSULTABILE = "Questo dato non è consultabile dal tuo account.";
+    private static final String NON_TROVATO = "Non c'è niente con questo identificativo tra i dati del tuo account.";
+    private static final String RIFIUTATO = "PICUS non accetta questi valori: controlla gli argomenti e riprova.";
 
     private final Map<String, StrumentoAssistente> perNome = new TreeMap<>();
     private final AnnotazioniApi registro;
@@ -108,6 +113,15 @@ public class StrumentiAssistenti {
         } catch (StrumentoNonEseguibileException e) {
             annota(chiamata, strumento.nome(), e.stato());
             return EsitoStrumento.fallito(e.getMessage());
+        } catch (SecurityException e) {
+            annota(chiamata, strumento.nome(), 403);
+            return EsitoStrumento.fallito(NON_CONSULTABILE);
+        } catch (NoSuchElementException e) {
+            annota(chiamata, strumento.nome(), 404);
+            return EsitoStrumento.fallito(NON_TROVATO);
+        } catch (IllegalArgumentException e) {
+            annota(chiamata, strumento.nome(), 400);
+            return EsitoStrumento.fallito(RIFIUTATO);
         } catch (RuntimeException e) {
             LOG.error("Strumento {} non riuscito per l'account {}", strumento.nome(), chiamata.identita().accountId(),
                     e);
