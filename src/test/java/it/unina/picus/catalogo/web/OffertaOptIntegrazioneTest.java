@@ -44,8 +44,8 @@ import it.unina.picus.shared.IntegrazionePostgresql;
  *
  * <p>I blocchi {@code @Nested} «Criterio 1..5» seguono gli Acceptance Criteria della #47; il blocco
  * «Dopo il ritiro» copre il terzo criterio di completamento della #168 (ricerca, riferimenti storici
- * e richiesta di disponibilità sulla singola pratica). Il criterio della #168 che chiede la verifica
- * da interfaccia resta aperto: le schermate dell'offerta (#167) sono ancora disattivate.</p>
+ * e richiesta di disponibilità sulla singola pratica). Per il criterio 4 la #652 distingue gli orari
+ * abituali dell'offerta dalla disponibilità che si richiede per ciascuna pratica.</p>
  *
  * <p>Gli endpoint sono quelli reali di {@link OffertaOptController} e del modulo Richieste, con la
  * catena di sicurezza attiva: l'utente è simulato con l'UUID del proprio account, che esiste nel
@@ -297,12 +297,12 @@ class OffertaOptIntegrazioneTest {
     }
 
     @Nested
-    @DisplayName("Criterio 4: il Banco vede l'offerta fra i compatibili senza disponibilità preventive")
+    @DisplayName("Criterio 4 · Il Banco distingue gli orari dell'offerta dalla disponibilità per la pratica")
     class OffertaNellaRicerca {
 
         @Test
-        @DisplayName("La OPT con offerta è candidata con i dati usati dal Banco e senza giorni o fasce orarie")
-        void candidatoSenzaDisponibilitaPreventive() throws Exception {
+        @DisplayName("La ricerca elenca la OPT senza fasce e il dettaglio dell'offerta mostra gli orari settimanali")
+        void orariSoloNelDettaglioOfferta() throws Exception {
             dichiara(optA, m01, true).andExpect(status().isNoContent());
             UUID richiesta = dati.richiesta(titolare, m01, "napoli", "PRESA_IN_CARICO", INVIATA_IL);
 
@@ -318,13 +318,17 @@ class OffertaOptIntegrazioneTest {
 
             assertThat(candidati(esito)).containsExactly(optA);
             senzaDisponibilitaPreventive(esito, "$[0]", "$[0].erogatore");
+            jsonPath("$[0].fasce").doesNotHaveJsonPath().match(esito);
+            jsonPath("$[0].erogatore.fasce").doesNotHaveJsonPath().match(esito);
 
-            mvc.perform(get(OFFERTA, optA).with(user(banco.toString()).roles("BANCO")))
+            MvcResult offerta = mvc.perform(get(OFFERTA, optA).with(user(banco.toString()).roles("BANCO")))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.length()").value(1))
                     .andExpect(jsonPath("$[0].misuraId").value(m01))
                     .andExpect(jsonPath("$[0].tramiteProfessionista").value(true))
-                    .andExpect(jsonPath("$[0].fasce.length()").value(3));
+                    .andExpect(jsonPath("$[0].fasce.length()").value(3))
+                    .andReturn();
+            senzaDisponibilitaPreventive(offerta, "$[0]");
         }
 
         @Test
@@ -562,9 +566,8 @@ class OffertaOptIntegrazioneTest {
     }
 
     /**
-     * Campi che descriverebbero una disponibilità preventiva dell'erogatore: calendario, giorni e fasce
-     * orarie. Sono nomi esatti, cercati solo negli oggetti indicati: le altre estensioni compatibili del
-     * JSON (per esempio una data di aggiornamento) restano libere.
+     * Campi del vecchio calendario di disponibilità preventiva, esclusi sia dai candidati sia dall'offerta.
+     * Gli orari abituali della #652 sono nel campo {@code fasce}, verificato separatamente per le due risposte.
      */
     private static final List<String> CAMPI_DISPONIBILITA_PREVENTIVA = List.of(
             "disponibilita", "disponibilitaPreventiva", "calendario", "giorni", "giorniDisponibili",
