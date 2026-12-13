@@ -27,6 +27,8 @@ class Pseudonimi {
     private static final Logger LOG = LoggerFactory.getLogger(Pseudonimi.class);
     private static final String ALGORITMO = "HmacSHA256";
     private static final HexFormat ESADECIMALE = HexFormat.of().withUpperCase();
+    /** Generatore della chiave quando non è configurata, uno per tutto il processo. */
+    private static final SecureRandom CASUALE = new SecureRandom();
     /** Cifre esadecimali dello pseudonimo. */
     static final int CIFRE = 6;
 
@@ -36,7 +38,7 @@ class Pseudonimi {
         byte[] byteChiave;
         if (configurata == null || configurata.isBlank()) {
             byteChiave = new byte[32];
-            new SecureRandom().nextBytes(byteChiave);
+            CASUALE.nextBytes(byteChiave);
             LOG.info("Chiave degli pseudonimi degli assistenti non impostata: ne uso una nuova, gli pseudonimi degli "
                     + "operatori cambiano a ogni avvio (picus.agenti.chiave-pseudonimi).");
         } else {
