@@ -86,10 +86,15 @@ class ServizioConsultazioneComunicazioni implements ConsultazioneComunicazioni {
 
     @Override
     public FileSalvato scarica(IdentitaAutenticata attore, UUID allegatoId) {
-<span class="fc" id="L89">        Set&lt;UUID&gt; destinatari = archivio.comunicazioneDellAllegato(allegatoId)</span>
-<span class="fc" id="L90">                .map(archivio::destinatari).orElse(Set.of());</span>
-<span class="fc" id="L91">        RegoleAccessoComunicazione.verificaConsultazione(attore, destinatari);</span>
-<span class="fc" id="L92">        return archivio.allegato(allegatoId).orElseThrow(RisorsaComunicazioniNonTrovataException::new);</span>
+<span class="fc" id="L89">        verificaAccessoAllegato(attore, allegatoId);</span>
+<span class="fc" id="L90">        return archivio.allegato(allegatoId).orElseThrow(RisorsaComunicazioniNonTrovataException::new);</span>
     }
+
+    @Override
+    public void verificaAccessoAllegato(IdentitaAutenticata attore, UUID allegatoId) {
+<span class="fc" id="L95">        Set&lt;UUID&gt; destinatari = archivio.comunicazioneDellAllegato(allegatoId)</span>
+<span class="fc" id="L96">                .map(archivio::destinatari).orElse(Set.of());</span>
+<span class="fc" id="L97">        RegoleAccessoComunicazione.verificaConsultazione(attore, destinatari);</span>
+<span class="fc" id="L98">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

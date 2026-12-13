@@ -1,0 +1,237 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AnteprimaPdfBox.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.comunicazioni.interno.integrazioni</a> &gt; <span class="el_source">AnteprimaPdfBox.java</span></div><h1>AnteprimaPdfBox.java</h1><pre class="source lang-java linenums">package it.unina.picus.comunicazioni.interno.integrazioni;
+
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Optional;
+import java.util.function.Supplier;
+import java.util.concurrent.Semaphore;
+import java.util.concurrent.TimeUnit;
+
+import javax.imageio.IIOImage;
+import javax.imageio.ImageIO;
+import javax.imageio.ImageWriteParam;
+import javax.imageio.ImageWriter;
+import javax.imageio.stream.ImageOutputStream;
+
+import org.apache.pdfbox.Loader;
+import org.apache.pdfbox.io.MemoryUsageSetting;
+import org.apache.pdfbox.pdmodel.PDDocument;
+import org.apache.pdfbox.pdmodel.PDPage;
+import org.apache.pdfbox.pdmodel.common.PDRectangle;
+import org.apache.pdfbox.rendering.ImageType;
+import org.apache.pdfbox.rendering.PDFRenderer;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Component;
+
+import it.unina.picus.comunicazioni.interno.dominio.AnteprimaNonDisponibileException;
+import it.unina.picus.comunicazioni.interno.dominio.AnteprimaPdf;
+import it.unina.picus.comunicazioni.interno.dominio.ImmaginePagina;
+import it.unina.picus.comunicazioni.interno.dominio.PaginePdf;
+
+/**
+ * Disegna con Apache PDFBox le pagine di un PDF allegato, una alla volta, quando l'anteprima le chiede. PDFBox legge
+ * il documento e lo disegna: non esegue il codice che un PDF può contenere e non apre collegamenti.
+ *
+ * &lt;p&gt;Il lavoro resta limitato anche con un documento costruito apposta: l'allegato pesa già al massimo pochi MB, la
+ * cache dei flussi del documento ha un tetto, le immagini contenute si leggono ridotte quando basta, e ogni pagina
+ * diventa un'immagine di al più {@value #LARGHEZZA_MASSIMA}×{@value #ALTEZZA_MASSIMA} pixel. Le pagine si
+ * disegnano al massimo {@value #IN_PREPARAZIONE} alla volta: le altre richieste aspettano il loro turno per qualche
+ * secondo, poi ricevono l'anteprima non disponibile, così l'anteprima non toglie il processore al resto di
+ * PICUS.&lt;/p&gt;
+ */
+@Component
+class AnteprimaPdfBox implements AnteprimaPdf {
+
+    /** 144 punti per pollice, il doppio della stampa: il testo resta nitido anche sugli schermi ad alta densità. */
+    static final float SCALA_MASSIMA = 2f;
+    /** Un foglio più grande di un A4 si riduce fino a starci, invece di occupare decine di MB. */
+    static final int LARGHEZZA_MASSIMA = 1600;
+    static final int ALTEZZA_MASSIMA = 2400;
+    /** Pagine disegnate insieme: il disegno occupa il processore e, finché dura, tiene l'immagine in memoria. */
+    static final int IN_PREPARAZIONE = 2;
+    /** Attesa massima del turno, prima di rispondere che l'anteprima non è disponibile. */
+<span class="fc" id="L58">    static final Duration ATTESA_TURNO = Duration.ofSeconds(10);</span>
+    /**
+     * Oltre questa dimensione il PNG è quasi sempre una scansione o una fotografia, che in JPEG pesa molto meno; le
+     * pagine di testo restano in PNG, più nitide.
+     */
+    static final int PNG_MASSIMO_BYTE = 512 * 1024;
+    private static final float QUALITA_JPEG = .85f;
+    /** Lo stesso tetto della verifica all'invio ({@link VerificaStrutturaPdfBox}): tutto in memoria, mai su disco. */
+    private static final long CACHE_FLUSSI_PDF_BYTE = 32L * 1024 * 1024;
+
+    static final String MESSAGGIO_OCCUPATO = &quot;Anteprima non disponibile in questo momento: riprova tra poco&quot;;
+    static final String MESSAGGIO_NON_RIUSCITA = &quot;Anteprima non disponibile per questo file: puoi scaricarlo&quot;;
+
+    private final Semaphore turni;
+    private final Duration attesaTurno;
+
+    @Autowired
+    AnteprimaPdfBox() {
+<span class="fc" id="L76">        this(new Semaphore(IN_PREPARAZIONE, true), ATTESA_TURNO);</span>
+<span class="fc" id="L77">    }</span>
+
+    /**
+     * Crea l'anteprima con turni e attesa scelti da chi la usa.
+     *
+     * @param turni posti per disegnare insieme
+     * @param attesaTurno attesa massima di un posto libero
+     */
+<span class="fc" id="L85">    AnteprimaPdfBox(Semaphore turni, Duration attesaTurno) {</span>
+<span class="fc" id="L86">        this.turni = turni;</span>
+<span class="fc" id="L87">        this.attesaTurno = attesaTurno;</span>
+<span class="fc" id="L88">    }</span>
+
+    @Override
+    public PaginePdf pagine(Supplier&lt;byte[]&gt; pdf) {
+<span class="fc" id="L92">        return conTurno(pdf, contenuto -&gt; {</span>
+<span class="fc" id="L93">            try (PDDocument documento = apri(contenuto)) {</span>
+<span class="fc" id="L94">                List&lt;PaginePdf.Dimensioni&gt; dimensioni = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L95">                Iterator&lt;PDPage&gt; pagine = documento.getPages().iterator();</span>
+<span class="fc bfc" id="L96" title="All 4 branches covered.">                while (pagine.hasNext() &amp;&amp; dimensioni.size() &lt; MASSIMO_PAGINE) {</span>
+<span class="fc" id="L97">                    dimensioni.add(dimensioni(pagine.next()));</span>
+                }
+                // Il numero dichiarato dal documento può essere sbagliato: le pagine trovate contano comunque.
+<span class="fc" id="L100">                return new PaginePdf(Math.max(documento.getNumberOfPages(), dimensioni.size()), dimensioni);</span>
+            }
+        });
+    }
+
+    @Override
+    public Optional&lt;ImmaginePagina&gt; pagina(Supplier&lt;byte[]&gt; pdf, int numero) {
+<span class="fc bfc" id="L107" title="All 4 branches covered.">        if (numero &lt; 1 || numero &gt; MASSIMO_PAGINE) {</span>
+<span class="fc" id="L108">            return Optional.empty();</span>
+        }
+<span class="fc" id="L110">        return conTurno(pdf, contenuto -&gt; {</span>
+<span class="fc" id="L111">            try (PDDocument documento = apri(contenuto)) {</span>
+<span class="fc" id="L112">                Optional&lt;PDPage&gt; trovata = cerca(documento, numero);</span>
+<span class="fc bfc" id="L113" title="All 2 branches covered.">                if (trovata.isEmpty()) {</span>
+<span class="fc" id="L114">                    return Optional.empty();</span>
+                }
+                // Il renderer cerca per indice. Con conteggi intermedi incoerenti può arrivare a un altro foglio.
+<span class="fc" id="L117">                PDPage effettiva = documento.getPage(numero - 1);</span>
+<span class="fc bfc" id="L118" title="All 2 branches covered.">                if (effettiva.getCOSObject() != trovata.get().getCOSObject()) {</span>
+<span class="fc" id="L119">                    throw new IOException(&quot;Indice delle pagine incoerente&quot;);</span>
+                }
+<span class="fc" id="L121">                PDFRenderer disegno = new PDFRenderer(documento);</span>
+                // Una fotografia grande dentro la pagina si legge già ridotta alla dimensione dell'immagine finale.
+<span class="fc" id="L123">                disegno.setSubsamplingAllowed(true);</span>
+<span class="fc" id="L124">                BufferedImage immagine = disegno.renderImage(numero - 1, scala(effettiva), ImageType.RGB);</span>
+<span class="fc" id="L125">                return Optional.of(codifica(immagine));</span>
+<span class="pc bpc" id="L126" title="1 of 2 branches missed.">            }</span>
+        });
+    }
+
+    /** {@return la pagina con quel numero, cercata tra quelle che il documento ha davvero, come fa {@link #pagine}} */
+    private static Optional&lt;PDPage&gt; cerca(PDDocument documento, int numero) {
+<span class="fc" id="L132">        Iterator&lt;PDPage&gt; pagine = documento.getPages().iterator();</span>
+<span class="fc bfc" id="L133" title="All 2 branches covered.">        for (int letta = 1; pagine.hasNext(); letta++) {</span>
+<span class="fc" id="L134">            PDPage pagina = pagine.next();</span>
+<span class="fc bfc" id="L135" title="All 2 branches covered.">            if (letta == numero) {</span>
+<span class="fc" id="L136">                return Optional.of(pagina);</span>
+            }
+        }
+<span class="fc" id="L139">        return Optional.empty();</span>
+    }
+
+    /**
+     * {@return scala del disegno: {@value #SCALA_MASSIMA}, ridotta quanto basta perché la pagina, girata come la si
+     * legge, stia in {@value #LARGHEZZA_MASSIMA}×{@value #ALTEZZA_MASSIMA} pixel}
+     */
+    static float scala(PDPage pagina) {
+<span class="fc" id="L147">        PDRectangle ritaglio = pagina.getCropBox();</span>
+<span class="fc" id="L148">        boolean girata = girata(pagina);</span>
+<span class="fc bfc" id="L149" title="All 2 branches covered.">        float larghezza = girata ? ritaglio.getHeight() : ritaglio.getWidth();</span>
+<span class="fc bfc" id="L150" title="All 2 branches covered.">        float altezza = girata ? ritaglio.getWidth() : ritaglio.getHeight();</span>
+<span class="fc" id="L151">        return Math.min(SCALA_MASSIMA, Math.min(LARGHEZZA_MASSIMA / larghezza, ALTEZZA_MASSIMA / altezza));</span>
+    }
+
+    /** Le dimensioni calcolate come le calcola PDFBox per l'immagine della pagina, comprese le pagine girate. */
+    static PaginePdf.Dimensioni dimensioni(PDPage pagina) {
+<span class="fc" id="L156">        PDRectangle ritaglio = pagina.getCropBox();</span>
+<span class="fc" id="L157">        float scala = scala(pagina);</span>
+<span class="fc" id="L158">        int larghezza = (int) Math.max(Math.floor(ritaglio.getWidth() * scala), 1);</span>
+<span class="fc" id="L159">        int altezza = (int) Math.max(Math.floor(ritaglio.getHeight() * scala), 1);</span>
+<span class="fc bfc" id="L160" title="All 2 branches covered.">        return girata(pagina) ? new PaginePdf.Dimensioni(altezza, larghezza)</span>
+<span class="fc" id="L161">                : new PaginePdf.Dimensioni(larghezza, altezza);</span>
+    }
+
+    /** {@return se la pagina si legge girata di 90 o 270 gradi, con larghezza e altezza scambiate} */
+    private static boolean girata(PDPage pagina) {
+<span class="fc" id="L166">        int rotazione = pagina.getRotation();</span>
+<span class="pc bpc" id="L167" title="1 of 4 branches missed.">        return rotazione == 90 || rotazione == 270;</span>
+    }
+
+    private static PDDocument apri(byte[] pdf) throws IOException {
+<span class="fc" id="L171">        return Loader.loadPDF(pdf, &quot;&quot;, null, null,</span>
+<span class="fc" id="L172">                MemoryUsageSetting.setupMainMemoryOnly(CACHE_FLUSSI_PDF_BYTE).streamCache);</span>
+    }
+
+    /** PNG per le pagine di testo; JPEG se il PNG viene troppo pesante, come per una scansione. */
+    static ImmaginePagina codifica(BufferedImage immagine) throws IOException {
+<span class="fc" id="L177">        ByteArrayOutputStream png = new ByteArrayOutputStream();</span>
+<span class="fc" id="L178">        ImageIO.write(immagine, &quot;png&quot;, png);</span>
+<span class="fc bfc" id="L179" title="All 2 branches covered.">        if (png.size() &lt;= PNG_MASSIMO_BYTE) {</span>
+<span class="fc" id="L180">            return new ImmaginePagina(&quot;image/png&quot;, png.toByteArray());</span>
+        }
+<span class="fc" id="L182">        return new ImmaginePagina(&quot;image/jpeg&quot;, jpeg(immagine));</span>
+    }
+
+    private static byte[] jpeg(BufferedImage immagine) throws IOException {
+<span class="fc" id="L186">        ImageWriter scrittore = ImageIO.getImageWritersByFormatName(&quot;jpeg&quot;).next();</span>
+<span class="fc" id="L187">        ImageWriteParam parametri = scrittore.getDefaultWriteParam();</span>
+<span class="fc" id="L188">        parametri.setCompressionMode(ImageWriteParam.MODE_EXPLICIT);</span>
+<span class="fc" id="L189">        parametri.setCompressionQuality(QUALITA_JPEG);</span>
+<span class="fc" id="L190">        ByteArrayOutputStream jpeg = new ByteArrayOutputStream();</span>
+<span class="fc" id="L191">        try (ImageOutputStream uscita = ImageIO.createImageOutputStream(jpeg)) {</span>
+<span class="fc" id="L192">            scrittore.setOutput(uscita);</span>
+<span class="fc" id="L193">            scrittore.write(null, new IIOImage(immagine, null, null), parametri);</span>
+        } finally {
+<span class="fc" id="L195">            scrittore.dispose();</span>
+        }
+<span class="fc" id="L197">        return jpeg.toByteArray();</span>
+    }
+
+    /**
+     * Esegue il lavoro quando c'è un posto libero. Un documento che non si apre o non si disegna, per qualunque
+     * motivo, dà l'anteprima non disponibile: il file resta da scaricare.
+     */
+    private &lt;T&gt; T conTurno(Supplier&lt;byte[]&gt; pdf, Lavoro&lt;T&gt; lavoro) {
+        boolean preso;
+        try {
+<span class="fc" id="L207">            preso = turni.tryAcquire(attesaTurno.toMillis(), TimeUnit.MILLISECONDS);</span>
+<span class="fc" id="L208">        } catch (InterruptedException e) {</span>
+<span class="fc" id="L209">            Thread.currentThread().interrupt();</span>
+<span class="fc" id="L210">            throw new AnteprimaNonDisponibileException(MESSAGGIO_OCCUPATO, e);</span>
+<span class="fc" id="L211">        }</span>
+<span class="fc bfc" id="L212" title="All 2 branches covered.">        if (!preso) {</span>
+<span class="fc" id="L213">            throw new AnteprimaNonDisponibileException(MESSAGGIO_OCCUPATO, null);</span>
+        }
+        try {
+<span class="fc" id="L216">            return prepara(pdf.get(), lavoro);</span>
+        } finally {
+<span class="fc" id="L218">            turni.release();</span>
+        }
+    }
+
+    /** Solo gli errori di elaborazione del documento diventano errori di anteprima. */
+    private static &lt;T&gt; T prepara(byte[] pdf, Lavoro&lt;T&gt; lavoro) {
+        try {
+<span class="fc" id="L225">            return lavoro.esegui(pdf);</span>
+<span class="fc" id="L226">        } catch (IOException | RuntimeException e) {</span>
+<span class="fc" id="L227">            throw new AnteprimaNonDisponibileException(MESSAGGIO_NON_RIUSCITA, e);</span>
+        }
+    }
+
+    /** Lavoro su un documento, che può fallire leggendolo. */
+    @FunctionalInterface
+    private interface Lavoro&lt;T&gt; {
+        T esegui(byte[] pdf) throws IOException;
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

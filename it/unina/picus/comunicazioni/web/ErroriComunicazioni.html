@@ -76,6 +76,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#moduloTroppoGrande(org.springframework.web.multipart.MultipartException)" tabindex="0">moduloTroppoGrande(MultipartException)</a></li>
 <li><a href="#parteMancante()" tabindex="0">parteMancante()</a></li>
 <li><a href="#promemoriaRavvicinato(it.unina.picus.comunicazioni.interno.applicazione.PromemoriaRavvicinatoException)" tabindex="0">promemoriaRavvicinato(PromemoriaRavvicinatoException)</a></li>
+<li><a href="#anteprimaNonDisponibile(it.unina.picus.comunicazioni.interno.dominio.AnteprimaNonDisponibileException)" tabindex="0">anteprimaNonDisponibile(AnteprimaNonDisponibileException)</a></li>
 <li><a href="#nonTrovata()" tabindex="0">nonTrovata()</a></li>
 </ol>
 </li>
@@ -92,7 +93,7 @@ loadScripts(document, 'script');</script>
 <section class="class-description" id="class-description">
 <hr>
 <div class="horizontal-scroll">
-<div class="type-signature"><span class="annotations">@RestControllerAdvice(assignableTypes={<a href="ComunicazioniController.html" title="class in it.unina.picus.comunicazioni.web">ComunicazioniController</a>.class,<a href="ConsultazioneComunicazioniController.html" title="class in it.unina.picus.comunicazioni.web">ConsultazioneComunicazioniController</a>.class,<a href="AvvisiEmailComunicazioniController.html" title="class in it.unina.picus.comunicazioni.web">AvvisiEmailComunicazioniController</a>.class,<a href="SollecitoLetturaController.html" title="class in it.unina.picus.comunicazioni.web">SollecitoLetturaController</a>.class})
+<div class="type-signature"><span class="annotations">@RestControllerAdvice(assignableTypes={<a href="ComunicazioniController.html" title="class in it.unina.picus.comunicazioni.web">ComunicazioniController</a>.class,<a href="ConsultazioneComunicazioniController.html" title="class in it.unina.picus.comunicazioni.web">ConsultazioneComunicazioniController</a>.class,<a href="AvvisiEmailComunicazioniController.html" title="class in it.unina.picus.comunicazioni.web">AvvisiEmailComunicazioniController</a>.class,<a href="SollecitoLetturaController.html" title="class in it.unina.picus.comunicazioni.web">SollecitoLetturaController</a>.class,<a href="AnteprimaAllegatiController.html" title="class in it.unina.picus.comunicazioni.web">AnteprimaAllegatiController</a>.class})
 </span><span class="modifiers">class </span><span class="element-name type-name-label">ErroriComunicazioni</span>
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a></span></div>
 <div class="block">Trasforma gli errori delle comunicazioni in risposte con messaggi controllati, senza mai i valori inseriti.
@@ -142,24 +143,29 @@ Il JSON illeggibile, i campi del tipo sbagliato e i parametri del tipo sbagliato
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>org.springframework.http.ResponseEntity<wbr>&lt;<a href="../../shared/ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#datiNonValidi(it.unina.picus.comunicazioni.interno.applicazione.DatiComunicazioneNonValidiException)" class="member-name-link">datiNonValidi</a><wbr>(<a href="../interno/applicazione/DatiComunicazioneNonValidiException.html" title="class in it.unina.picus.comunicazioni.interno.applicazione">DatiComunicazioneNonValidiException</a>&nbsp;ex)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#anteprimaNonDisponibile(it.unina.picus.comunicazioni.interno.dominio.AnteprimaNonDisponibileException)" class="member-name-link">anteprimaNonDisponibile</a><wbr>(<a href="../interno/dominio/AnteprimaNonDisponibileException.html" title="class in it.unina.picus.comunicazioni.interno.dominio">AnteprimaNonDisponibileException</a>&nbsp;ex)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">L'anteprima di un PDF non si prepara adesso: la pagina lo dice e offre lo scaricamento.</div>
+</div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>org.springframework.http.ResponseEntity<wbr>&lt;<a href="../../shared/ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#moduloTroppoGrande(org.springframework.web.multipart.MultipartException)" class="member-name-link">moduloTroppoGrande</a><wbr>(org.springframework.web.multipart.MultipartException&nbsp;ex)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#datiNonValidi(it.unina.picus.comunicazioni.interno.applicazione.DatiComunicazioneNonValidiException)" class="member-name-link">datiNonValidi</a><wbr>(<a href="../interno/applicazione/DatiComunicazioneNonValidiException.html" title="class in it.unina.picus.comunicazioni.interno.applicazione">DatiComunicazioneNonValidiException</a>&nbsp;ex)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>org.springframework.http.ResponseEntity<wbr>&lt;<a href="../../shared/ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#moduloTroppoGrande(org.springframework.web.multipart.MultipartException)" class="member-name-link">moduloTroppoGrande</a><wbr>(org.springframework.web.multipart.MultipartException&nbsp;ex)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Il server ferma la richiesta mentre arriva, prima delle regole, se supera uno dei limiti del modulo.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>org.springframework.http.ResponseEntity<wbr>&lt;<a href="../../shared/ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#nonTrovata()" class="member-name-link">nonTrovata</a>()</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>org.springframework.http.ResponseEntity<wbr>&lt;<a href="../../shared/ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#parteMancante()" class="member-name-link">parteMancante</a>()</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#nonTrovata()" class="member-name-link">nonTrovata</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>org.springframework.http.ResponseEntity<wbr>&lt;<a href="../../shared/ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#parteMancante()" class="member-name-link">parteMancante</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Manca la parte con i campi del modulo: la pagina la manda sempre, quindi la richiesta non viene da lì.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>org.springframework.http.ResponseEntity<wbr>&lt;<a href="../../shared/ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#promemoriaRavvicinato(it.unina.picus.comunicazioni.interno.applicazione.PromemoriaRavvicinatoException)" class="member-name-link">promemoriaRavvicinato</a><wbr>(<a href="../interno/applicazione/PromemoriaRavvicinatoException.html" title="class in it.unina.picus.comunicazioni.interno.applicazione">PromemoriaRavvicinatoException</a>&nbsp;ex)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>org.springframework.http.ResponseEntity<wbr>&lt;<a href="../../shared/ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#promemoriaRavvicinato(it.unina.picus.comunicazioni.interno.applicazione.PromemoriaRavvicinatoException)" class="member-name-link">promemoriaRavvicinato</a><wbr>(<a href="../interno/applicazione/PromemoriaRavvicinatoException.html" title="class in it.unina.picus.comunicazioni.interno.applicazione">PromemoriaRavvicinatoException</a>&nbsp;ex)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Tutti i destinatari scelti hanno avuto un promemoria da poco: non parte nulla.</div>
 </div>
 </div>
@@ -259,6 +265,16 @@ limite superato riguarda la dimensione dei file.</div>
 <div class="member-signature"><span class="annotations">@ExceptionHandler(<a href="../interno/applicazione/PromemoriaRavvicinatoException.html" title="class in it.unina.picus.comunicazioni.interno.applicazione">PromemoriaRavvicinatoException</a>.class)
 </span><span class="modifiers">public</span>&nbsp;<span class="return-type">org.springframework.http.ResponseEntity&lt;<a href="../../shared/ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</span>&nbsp;<span class="element-name">promemoriaRavvicinato</span><wbr><span class="parameters">(<a href="../interno/applicazione/PromemoriaRavvicinatoException.html" title="class in it.unina.picus.comunicazioni.interno.applicazione">PromemoriaRavvicinatoException</a>&nbsp;ex)</span></div>
 <div class="block">Tutti i destinatari scelti hanno avuto un promemoria da poco: non parte nulla.</div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="anteprimaNonDisponibile(it.unina.picus.comunicazioni.interno.dominio.AnteprimaNonDisponibileException)">
+<h3>anteprimaNonDisponibile</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@ExceptionHandler(<a href="../interno/dominio/AnteprimaNonDisponibileException.html" title="class in it.unina.picus.comunicazioni.interno.dominio">AnteprimaNonDisponibileException</a>.class)
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type">org.springframework.http.ResponseEntity&lt;<a href="../../shared/ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</span>&nbsp;<span class="element-name">anteprimaNonDisponibile</span><wbr><span class="parameters">(<a href="../interno/dominio/AnteprimaNonDisponibileException.html" title="class in it.unina.picus.comunicazioni.interno.dominio">AnteprimaNonDisponibileException</a>&nbsp;ex)</span></div>
+<div class="block">L'anteprima di un PDF non si prepara adesso: la pagina lo dice e offre lo scaricamento.</div>
 </div>
 </section>
 </li>

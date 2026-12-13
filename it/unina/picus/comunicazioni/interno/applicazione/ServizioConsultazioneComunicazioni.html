@@ -71,6 +71,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#consulta(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)" tabindex="0">consulta(IdentitaAutenticata, UUID)</a></li>
 <li><a href="#elencoRiscontri(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)" tabindex="0">elencoRiscontri(IdentitaAutenticata, UUID)</a></li>
 <li><a href="#scarica(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)" tabindex="0">scarica(IdentitaAutenticata, UUID)</a></li>
+<li><a href="#verificaAccessoAllegato(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)" tabindex="0">verificaAccessoAllegato(IdentitaAutenticata, UUID)</a></li>
 </ol>
 </li>
 </ol>
@@ -156,6 +157,12 @@ tutto lo storico.</div>
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;allegatoId)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Scarica un allegato, con gli stessi permessi della comunicazione a cui appartiene.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#verificaAccessoAllegato(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)" class="member-name-link">verificaAccessoAllegato</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;allegatoId)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Verifica il permesso di lettura senza materializzare il contenuto dell'allegato.</div>
 </div>
 </div>
 </div>
@@ -287,6 +294,21 @@ tutto lo storico.</div>
 <dd><code>allegatoId</code> - allegato da scaricare</dd>
 <dt>Returns:</dt>
 <dd>il file</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="verificaAccessoAllegato(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)">
+<h3>verificaAccessoAllegato</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">verificaAccessoAllegato</span><wbr><span class="parameters">(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;allegatoId)</span></div>
+<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="ConsultazioneComunicazioni.html#verificaAccessoAllegato(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)">ConsultazioneComunicazioni</a></code></span></div>
+<div class="block">Verifica il permesso di lettura senza materializzare il contenuto dell'allegato.</div>
+<dl class="notes">
+<dt>Specified by:</dt>
+<dd><code><a href="ConsultazioneComunicazioni.html#verificaAccessoAllegato(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)">verificaAccessoAllegato</a></code>&nbsp;in interface&nbsp;<code><a href="ConsultazioneComunicazioni.html" title="interface in it.unina.picus.comunicazioni.interno.applicazione">ConsultazioneComunicazioni</a></code></dd>
 </dl>
 </div>
 </section>
