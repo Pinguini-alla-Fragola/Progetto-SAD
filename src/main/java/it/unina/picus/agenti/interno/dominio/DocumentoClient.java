@@ -28,7 +28,7 @@ public record DocumentoClient(URI clientId, String nome, List<String> redirectUr
     private static final int REDIRECT_LUNGHEZZA_MASSIMA = 512;
     private static final Set<String> HOST_LOCALI = Set.of("localhost", "127.0.0.1", "[::1]");
     /** Schema privato di un'app installata (RFC 8252, 7.1): un nome di dominio rovesciato, con almeno un punto. */
-    private static final Pattern SCHEMA_PRIVATO = Pattern.compile("[a-z][a-z0-9+-]*(\\.[a-z0-9+-]+)+");
+    private static final Pattern SCHEMA_PRIVATO = Pattern.compile("[a-z][a-z0-9+-]*+(?:\\.[a-z0-9+-]++)++");
     private static final Pattern CONTROLLO = Pattern.compile("[\\p{Cc}\\p{Cf}\\p{Zl}\\p{Zp}]");
 
     public DocumentoClient {

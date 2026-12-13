@@ -152,7 +152,7 @@ final class FiltroChiamateAssistenti extends OncePerRequestFilter {
 
     private boolean clientAmmesso(String clientId) {
         try {
-            return clientId != null && impostazioni.dominiAmmessi().ammette(URI.create(clientId));
+            return clientId != null && impostazioni.dominiAmmessi().contains(URI.create(clientId));
         } catch (IllegalArgumentException e) {
             return false;
         }

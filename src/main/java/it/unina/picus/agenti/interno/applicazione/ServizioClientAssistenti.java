@@ -48,7 +48,8 @@ public class ServizioClientAssistenti {
      */
     public Optional<DocumentoClient> client(String clientId) {
         URI indirizzo = indirizzo(clientId);
-        if (indirizzo == null || !impostazioni.dominiAmmessi().ammette(indirizzo)) {
+        DominiAmmessi ammessi = impostazioni.dominiAmmessi();
+        if (indirizzo == null || !ammessi.contains(indirizzo)) {
             return Optional.empty();
         }
         Instant adesso = clock.instant();
@@ -57,7 +58,7 @@ public class ServizioClientAssistenti {
             return Optional.of(letto.documento());
         }
         try {
-            DocumentoClient documento = documenti.leggi(indirizzo);
+            DocumentoClient documento = documenti.leggi(indirizzo, ammessi);
             if (letti.size() >= DOCUMENTI_IN_MEMORIA) {
                 letti.clear();
             }

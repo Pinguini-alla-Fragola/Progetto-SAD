@@ -22,7 +22,7 @@ class DocumentoClientTest {
     @DisplayName("Un documento valido dà nome e indirizzi di ritorno del client")
     void documentoValido() {
         DocumentoClient documento = DocumentoClient.leggi(INDIRIZZO, documento(Map.of(
-                "client_name", "Assistente\u0000 di prova‮",
+                "client_name", "Assistente\u0000 di prova\u202E",
                 "redirect_uris", List.of("https://assistente.example/callback", "http://127.0.0.1/cb",
                         "com.example.app:/cb"))));
 
