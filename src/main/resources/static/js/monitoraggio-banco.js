@@ -10,7 +10,7 @@ import { annullata, LetturaRecente } from './lettura-recente.js';
 import { leggiPeriodi } from './periodo-monitoraggio.js';
 import { registraErrore } from './registro-errori.js';
 import {
-    GRUPPI, TIPOLOGIE, descriviScheda, formattaEuro, formattaGiorno, formattaImporto, formattaNumero, mesiTrimestre,
+    GRUPPI, descriviScheda, formattaEuro, formattaGiorno, formattaImporto, formattaNumero, mesiTrimestre,
     nomeTrimestre
 } from './scheda-voci.js';
 
@@ -20,7 +20,7 @@ const RAPPORTI = Object.freeze({ INTERNO_BANCO: 'Interno del Banco', ESTERNO_PAG
 const TIPI = Object.freeze({
     operatori: { chiave: 'OPERATORE', etichetta: 'Operatori', nomi: ['operatore', 'operatori'],
         scheda: 'Scheda operatore', vuoto: 'Nessun operatore attivo in questo trimestre.', promemoria: 'SCHEDE',
-        colonne: ['Operatore', 'Tipologia', 'Ultimo invio', 'Stato'] },
+        colonne: ['Operatore', 'Figure professionali', 'Ultimo invio', 'Stato'] },
     opt: { chiave: 'OPT', etichetta: 'OPT', nomi: ['OPT', 'OPT'], scheda: 'Conteggi OPT',
         vuoto: 'Nessuna OPT attiva in questo trimestre.', promemoria: 'CONTEGGI',
         colonne: ['OPT', 'Codice struttura', 'Ultimo invio', 'Stato'] }
@@ -102,8 +102,8 @@ export function statoInvio(invio) {
 }
 
 /**
- * Le colonne di un invio dopo il nome: per gli operatori il rapporto con il Banco sotto il nome e la tipologia
- * dichiarata, per le OPT il codice della struttura; poi il giorno dell'ultimo invio. Un dato che manca è vuoto. Due
+ * Le colonne di un invio dopo il nome: per gli operatori il rapporto con il Banco sotto il nome e le figure
+ * professionali dichiarate, per le OPT il codice della struttura; poi il giorno dell'ultimo invio. Un dato che manca è vuoto. Due
  * account con lo stesso nome si distinguono dall'ID dell'account, sotto il nome.
  *
  * @returns {{sotto: string, dettaglio: string, giorno: string}}
@@ -113,7 +113,7 @@ export function colonneInvio(invio, tipo) {
     const omonimo = invio.omonimo && invio.id ? 'ID account ' + invio.id : '';
     if (tipo === 'opt') return { sotto: omonimo, dettaglio: invio.riferimento ?? '', giorno };
     const sotto = [RAPPORTI[invio.riferimento], omonimo].filter(Boolean).join(' · ');
-    return { sotto, dettaglio: TIPOLOGIE[invio.tipologia] ?? '', giorno };
+    return { sotto, dettaglio: (invio.figure ?? []).join(', '), giorno };
 }
 
 /**
@@ -144,14 +144,14 @@ function rigaTotali(riga, conDati = true) {
     return tr;
 }
 
-/** Ore e costo di ogni tipologia, una voce ciascuna; il totale è già nel numero in alto. */
-function vociTipologie(tipologie) {
-    return tipologie.map(({ tipologia, schede, ore, costo }) => {
+/** Ore e costo di ogni figura professionale, una voce ciascuna; il totale è già nel numero in alto. */
+function vociFigure(figure) {
+    return figure.map(({ nome, schede, ore, costo }) => {
         const voce = el('li');
-        const testa = el('div', null, 'mon-tipologia-testa');
-        testa.append(el('strong', TIPOLOGIE[tipologia] ?? tipologia),
+        const testa = el('div', null, 'mon-figura-testa');
+        testa.append(el('strong', nome),
             el('span', `${formattaNumero(schede)} ${schede === 1 ? 'scheda' : 'schede'}`, 'picus-meta'));
-        const valori = el('p', null, 'mon-tipologia-valori');
+        const valori = el('p', null, 'mon-figura-valori');
         valori.append(el('span', `${formattaNumero(ore)} ore`), el('span', formattaEuro(costo)));
         voce.append(testa, valori);
         return voce;
@@ -395,6 +395,22 @@ class QuadroMonitoraggio {
         }
     }
 
+    /**
+     * Ore e costo per figura professionale. Chi ha lavorato in più figure conta in ognuna: quando succede, una nota
+     * dice quante sono le schede in tutto, che sono quelle del numero in alto.
+     */
+    #mostraFigure(riepilogo) {
+        const figure = riepilogo?.figure ?? [];
+        this.#nodo('#monitoraggio-figure').replaceChildren(...vociFigure(figure));
+        const nota = this.#nodo('#monitoraggio-figure-nota');
+        if (!nota) return;
+        const schede = riepilogo?.complessive?.schede ?? 0;
+        const contate = figure.reduce((somma, figura) => somma + figura.schede, 0);
+        nota.hidden = contate <= schede;
+        nota.textContent = nota.hidden ? ''
+            : `Chi ha lavorato in più figure conta una volta in ognuna: le schede in tutto sono ${formattaNumero(schede)}.`;
+    }
+
     /** Totali, conteggi e promemoria: dal riepilogo del periodo, o trattini se il riepilogo non c'è. */
     #mostraRiepilogo(riepilogo = null) {
         this.#stato.mancano = {};
@@ -402,7 +418,7 @@ class QuadroMonitoraggio {
             const righe = righeTotali(riepilogo ?? {}, gruppo).map(riga => rigaTotali(riga, Boolean(riepilogo)));
             this.#nodo(`[data-totali="${gruppo.gruppo}"] tbody`).replaceChildren(...righe);
         }
-        this.#nodo('#monitoraggio-tipologie').replaceChildren(...(riepilogo ? vociTipologie(riepilogo.tipologie) : []));
+        this.#mostraFigure(riepilogo);
         for (const tipo of Object.keys(TIPI)) {
             this.#mostraConteggio(tipo, riepilogo?.[tipo], conteggioInVerifica(riepilogo, tipo));
         }
@@ -538,8 +554,8 @@ class QuadroMonitoraggio {
 }
 
 /**
- * Monitoraggio del Banco: un trimestre scelto per anno e numero, con i totali di operatori e OPT, ore e costo per
- * tipologia, chi ha inviato e chi no, il pannello di ogni scheda e i download in Excel. La prima lettura parte quando
+ * Monitoraggio del Banco: un trimestre scelto per anno e numero, con i totali di operatori e OPT, ore e costo per figura
+ * professionale, chi ha inviato e chi no, il pannello di ogni scheda e i download in Excel. La prima lettura parte quando
  * la sezione si vede; quando si torna nella sezione il quadro si rilegge, perché nel frattempo possono essere arrivate
  * altre schede. Con la sezione in vista una scheda inviata o rettificata aggiorna il quadro da sola (#441).
  *

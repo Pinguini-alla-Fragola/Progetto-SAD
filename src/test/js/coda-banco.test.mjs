@@ -15,6 +15,7 @@ import { EVENTI, pubblica } from '../../main/resources/static/js/eventi-area.js'
 import {
     API_APERTURA_CODA, API_RICHIESTE_NUOVE, CODA_APERTA, avviaRichiesteNuove, segnaCodaAperta
 } from '../../main/resources/static/js/richieste-nuove.js';
+import { FlussoFinto } from './supporto/flusso-finto.mjs';
 
 function documentoFinto() {
     const body = new NodoFinto('body');
@@ -208,18 +209,6 @@ test('una pagina caricata in background con la Coda scelta non la rilegge quando
     await attendiGiri();
     assert.equal(d.letture.length, 1, 'la Coda era già la vista scelta');
 });
-
-/** Flusso degli aggiornamenti finto: il test sceglie quando arrivano «pronto» e «sostituito». */
-class FlussoFinto extends EventTarget {
-    readyState = 0;
-
-    close() { this.readyState = 2; }
-
-    invia(nome) {
-        this.readyState = 1;
-        this.dispatchEvent(new Event(nome));
-    }
-}
 
 /**
  * Coda collegata agli aggiornamenti veri, con flussi, timer e server finti. Le chiamate registrano letture della Coda

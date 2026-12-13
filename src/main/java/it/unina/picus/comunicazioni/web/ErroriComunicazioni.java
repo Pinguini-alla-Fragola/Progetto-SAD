@@ -14,6 +14,7 @@ import org.springframework.web.multipart.support.MissingServletRequestPartExcept
 import it.unina.picus.comunicazioni.interno.applicazione.DatiComunicazioneNonValidiException;
 import it.unina.picus.comunicazioni.interno.applicazione.PromemoriaRavvicinatoException;
 import it.unina.picus.comunicazioni.interno.applicazione.RisorsaComunicazioniNonTrovataException;
+import it.unina.picus.comunicazioni.interno.dominio.AnteprimaNonDisponibileException;
 import it.unina.picus.comunicazioni.interno.dominio.CampoComunicazione;
 import it.unina.picus.comunicazioni.interno.dominio.RegolaAllegati;
 import it.unina.picus.shared.ErroreApi;
@@ -24,7 +25,7 @@ import it.unina.picus.shared.ErroreApi;
  * {@code shared}.
  */
 @RestControllerAdvice(assignableTypes = {ComunicazioniController.class, ConsultazioneComunicazioniController.class,
-        AvvisiEmailComunicazioniController.class, SollecitoLetturaController.class})
+        AvvisiEmailComunicazioniController.class, SollecitoLetturaController.class, AnteprimaAllegatiController.class})
 class ErroriComunicazioni {
 
     private static final String CONTROLLA_CAMPI = "Controlla i campi della comunicazione";
@@ -66,6 +67,12 @@ class ErroriComunicazioni {
     @ExceptionHandler(PromemoriaRavvicinatoException.class)
     public ResponseEntity<ErroreApi> promemoriaRavvicinato(PromemoriaRavvicinatoException ex) {
         return ErroreApi.risposta(HttpStatus.CONFLICT, ex.getMessage());
+    }
+
+    /** L'anteprima di un PDF non si prepara adesso: la pagina lo dice e offre lo scaricamento. */
+    @ExceptionHandler(AnteprimaNonDisponibileException.class)
+    public ResponseEntity<ErroreApi> anteprimaNonDisponibile(AnteprimaNonDisponibileException ex) {
+        return ErroreApi.risposta(HttpStatus.SERVICE_UNAVAILABLE, ex.getMessage());
     }
 
     @ExceptionHandler(RisorsaComunicazioniNonTrovataException.class)

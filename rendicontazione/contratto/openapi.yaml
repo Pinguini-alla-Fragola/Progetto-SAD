@@ -3,9 +3,9 @@ info:
   title: Rendicontazione PICUS
   version: 1.0.0
   description: |
-    Le 15 API del browser per schede trimestrali, rettifiche ed esportazioni, servite dal servizio di
-    rendicontazione e inoltrate da PICUS. Percorsi, metodi, JSON, codici e intestazioni sono quelli del modulo
-    monitoraggio del monolite; le sole differenze ammesse sono segnate con «Differenza ammessa».
+    Le 17 API del browser per schede trimestrali, rettifiche, figure professionali ed esportazioni, servite dal
+    servizio di rendicontazione e inoltrate da PICUS. Percorsi, metodi, JSON, codici e intestazioni sono quelli del
+    modulo monitoraggio del monolite; le sole differenze ammesse sono segnate con «Differenza ammessa».
 
     Identità: `Authorization: Bearer <token>` firmato da PICUS (EdDSA, 60 s) con `sub` = account e claim
     `ruolo` (`BANCO`, `OPT`, `OPERATORE`). Il servizio non vede cookie né CSRF. `X-Request-Id` e `traceparent`
@@ -20,6 +20,7 @@ security:
 tags:
   - name: trimestri
   - name: regole
+  - name: figure
   - name: schede
 
 paths:
@@ -73,6 +74,49 @@ paths:
       requestBody: {$ref: '#/components/requestBodies/Regole'}
       responses:
         '200': {$ref: '#/components/responses/Regole'}
+        '400': {$ref: '#/components/responses/Errore'}
+        '401': {$ref: '#/components/responses/NonAutenticato'}
+        '403': {$ref: '#/components/responses/Negato'}
+        '409': {$ref: '#/components/responses/Errore'}
+
+  /api/monitoraggio/configurazione-figure:
+    get:
+      tags: [figure]
+      summary: Figure professionali delle schede degli operatori, con le schede che le dichiarano (solo Banco)
+      responses:
+        '200': {$ref: '#/components/responses/Figure'}
+        '401': {$ref: '#/components/responses/NonAutenticato'}
+        '403': {$ref: '#/components/responses/Negato'}
+    put:
+      tags: [figure]
+      summary: Salva tutto l'elenco delle figure sulla revisione letta (solo Banco)
+      description: |
+        Una figura senza `id` è nuova; una che manca si elimina, solo se nessuna scheda la dichiara (altrimenti 409:
+        si può disattivare); l'ordine è quello dell'elenco. Nomi da 1 a 80 caratteri, unici senza badare alle
+        maiuscole. Scrive l'evento `FigureProfessionaliCambiate`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [figure, versioneRecord]
+              properties:
+                figure:
+                  type: array
+                  maxItems: 50
+                  items:
+                    type: object
+                    additionalProperties: false
+                    required: [nome, attiva]
+                    properties:
+                      id: {type: [string, 'null'], format: uuid}
+                      nome: {type: string, maxLength: 80}
+                      attiva: {type: boolean}
+                versioneRecord: {type: integer, minimum: 0, description: revisione letta; senza revisione 409}
+      responses:
+        '200': {$ref: '#/components/responses/Figure'}
         '400': {$ref: '#/components/responses/Errore'}
         '401': {$ref: '#/components/responses/NonAutenticato'}
         '403': {$ref: '#/components/responses/Negato'}
@@ -325,6 +369,23 @@ components:
       content:
         application/json:
           schema: {$ref: '#/components/schemas/Correzioni'}
+    Figure:
+      description: Elenco delle figure in ordine, con la revisione da rimandare al salvataggio
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              figure:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id: {type: string, format: uuid}
+                    nome: {type: string}
+                    attiva: {type: boolean}
+                    schede: {type: integer, description: schede che la dichiarano; con almeno una non si elimina}
+              versioneRecord: {type: integer}
     Xlsx:
       description: File Excel sui modelli del committente
       headers:
@@ -403,13 +464,18 @@ components:
       properties:
         luogoNascita: {type: string}
         dataNascita: {type: string, format: date}
-        tipologia: {type: string, enum: [ASSISTENTE_SOCIALE, PSICOLOGO, MEDIATORE_SOCIO_CULTURALE]}
         contratto:
           type: string
           enum: [FULL_TIME_INDETERMINATO, PART_TIME_INDETERMINATO, FULL_TIME_DETERMINATO, PART_TIME_DETERMINATO,
             CO_CO_CO, PRESTAZIONE_OPERA, PRESTAZIONE_OCCASIONALE]
         livello: {type: string, enum: [C3, D1, D2, D3, E1, E2]}
         costoOrario: {type: number}
+    FiguraDichiarata:
+      type: object
+      properties:
+        figura: {type: string, format: uuid}
+        nome: {type: string, description: nome attuale della figura}
+        ore: {type: number}
     Attivita:
       type: object
       properties:
@@ -437,11 +503,20 @@ components:
       type: object
       additionalProperties: false
       description: |
-        Operatore: inquadramento, ore e attività. OPT: solo attività. Errori sui campi in `campi` con chiavi come
-        `attivita.eta` o `attivita.nuclei.incontrati`.
+        Operatore: inquadramento, almeno una figura professionale con le sue ore (senza ripetizioni, fra quelle
+        attive o già dichiarate nella scheda) e attività; le ore del trimestre sono la somma delle figure. OPT: solo
+        attività. Errori sui campi in `campi` con chiavi come `figure[0].ore`, `attivita.eta` o
+        `attivita.nuclei.incontrati`.
       properties:
         inquadramento: {$ref: '#/components/schemas/Inquadramento'}
-        ore: {type: [number, 'null']}
+        figure:
+          type: [array, 'null']
+          items:
+            type: object
+            additionalProperties: false
+            properties:
+              figura: {type: string, format: uuid}
+              ore: {type: number}
         attivita: {$ref: '#/components/schemas/Attivita'}
     Scheda:
       type: object
@@ -454,7 +529,8 @@ components:
         rettificataIl: {type: [string, 'null'], format: date-time}
         anagrafica: {$ref: '#/components/schemas/Anagrafica'}
         inquadramento: {$ref: '#/components/schemas/Inquadramento'}
-        ore: {type: [number, 'null']}
+        figure: {type: array, items: {$ref: '#/components/schemas/FiguraDichiarata'}, description: vuoto per le OPT}
+        ore: {type: [number, 'null'], description: somma delle ore delle figure}
         attivita: {$ref: '#/components/schemas/Attivita'}
     Modulo:
       type: object
@@ -464,6 +540,15 @@ components:
         anagrafica: {$ref: '#/components/schemas/Anagrafica'}
         anagraficaDisponibile: {type: boolean, description: 'Differenza ammessa: false se Utenze non risponde'}
         inquadramento: {$ref: '#/components/schemas/Inquadramento'}
+        figure:
+          type: array
+          description: Figure che l'operatore può scegliere, in ordine; vuoto per le OPT
+          items:
+            type: object
+            properties:
+              id: {type: string, format: uuid}
+              nome: {type: string}
+              attiva: {type: boolean, description: false solo per una figura spenta già dichiarata nella scheda}
         inviata: {oneOf: [{$ref: '#/components/schemas/Scheda'}, {type: 'null'}]}
         rettifica: {$ref: '#/components/schemas/Rettifica'}
         ultimoConcluso: {$ref: '#/components/schemas/Trimestre'}
@@ -505,12 +590,14 @@ components:
         trimestre: {$ref: '#/components/schemas/Trimestre'}
         operatori: {$ref: '#/components/schemas/Somme'}
         opt: {$ref: '#/components/schemas/Somme'}
-        tipologie:
+        figure:
           type: array
+          description: Una riga per figura dichiarata nel trimestre, nell'ordine dell'elenco
           items:
             type: object
             properties:
-              tipologia: {type: string, enum: [ASSISTENTE_SOCIALE, PSICOLOGO, MEDIATORE_SOCIO_CULTURALE]}
+              figura: {type: string, format: uuid}
+              nome: {type: string}
               schede: {type: integer}
               ore: {type: number}
               costo: {type: number}
@@ -540,7 +627,7 @@ components:
               nome: {type: string}
               riferimento: {type: [string, 'null']}
               omonimo: {type: boolean}
-              tipologia: {type: [string, 'null']}
+              figure: {type: array, items: {type: string}, description: nomi delle figure dichiarate nella scheda}
               schedaId: {type: [string, 'null'], format: uuid}
               inviataIl: {type: [string, 'null'], format: date-time}
               rettificataIl: {type: [string, 'null'], format: date-time}

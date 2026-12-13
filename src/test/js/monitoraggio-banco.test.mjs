@@ -28,20 +28,21 @@ const RIEPILOGO = {
     operatori: { ricevute: 3, attese: 4, voci: { NUCLEI_INCONTRATI: 24, DONNE: 31, UOMINI: 27, ETA_DA_65: 8 },
         destinatari: 58 },
     opt: { ricevute: 1, attese: 2, voci: { NUCLEI_INCONTRATI: 10, DONNE: 5, UOMINI: 4 }, destinatari: 9 },
-    tipologie: [
-        { tipologia: 'ASSISTENTE_SOCIALE', schede: 2, ore: 250.5, costo: 4609.2 },
-        { tipologia: 'PSICOLOGO', schede: 1, ore: 40, costo: 1000 }
+    // Marco ha lavorato da assistente sociale e da psicologo: conta in entrambe le figure, una volta nelle schede.
+    figure: [
+        { figura: '6f1c1a52-6a8f-4c1e-9b0a-0f6d2a1e0001', nome: 'Assistente sociale', schede: 2, ore: 250.5, costo: 4609.2 },
+        { figura: '6f1c1a52-6a8f-4c1e-9b0a-0f6d2a1e0002', nome: 'Psicologo', schede: 2, ore: 40, costo: 1000 }
     ],
     // Le somme le fa il server, con i decimali esatti: la pagina le mostra e basta.
     complessive: { schede: 3, ore: 290.5, costo: 5609.2 }
 };
 const MARCO = { id: '00000000-0000-4000-8000-000000000551', nome: 'Marco Esposito', riferimento: 'ESTERNO_PAGATO_BANCO',
-    omonimo: false, tipologia: 'ASSISTENTE_SOCIALE', schedaId: SCHEDA, inviataIl: '2026-10-05T08:30:00Z',
+    omonimo: false, figure: ['Assistente sociale', 'Psicologo'], schedaId: SCHEDA, inviataIl: '2026-10-05T08:30:00Z',
     rettificataIl: null };
 const ANNA = { id: '00000000-0000-4000-8000-000000000552', nome: 'Anna Russo', riferimento: 'INTERNO_BANCO',
-    omonimo: false, tipologia: null, schedaId: null, inviataIl: null, rettificataIl: null };
+    omonimo: false, figure: [], schedaId: null, inviataIl: null, rettificataIl: null };
 const OPT_A = { id: '00000000-0000-4000-8000-000000000553', nome: 'OPT sintetica A', riferimento: 'OPT-0042',
-    omonimo: false, tipologia: null, schedaId: null, inviataIl: null, rettificataIl: null };
+    omonimo: false, figure: [], schedaId: null, inviataIl: null, rettificataIl: null };
 
 const attendi = () => attendiGiri(8);
 
@@ -82,11 +83,11 @@ test('ogni invio è da inviare, inviato o rettificato', () => {
     assert.deepEqual(statoInvio({ ...MARCO, rettificataIl: '2026-10-20T09:00:00Z' }), { stato: 'rett', etichetta: 'Rettificata' });
 });
 
-test('colonne di un invio: rapporto con il Banco sotto il nome, tipologia e giorno; per le OPT il codice', () => {
+test('colonne di un invio: rapporto con il Banco sotto il nome, figure professionali e giorno; per le OPT il codice', () => {
     assert.deepEqual(colonneInvio(MARCO, 'operatori'),
-        { sotto: 'Esterno pagato dal Banco', dettaglio: 'Assistente sociale', giorno: '5 ottobre 2026' });
+        { sotto: 'Esterno pagato dal Banco', dettaglio: 'Assistente sociale, Psicologo', giorno: '5 ottobre 2026' });
     assert.deepEqual(colonneInvio(ANNA, 'operatori'), { sotto: 'Interno del Banco', dettaglio: '', giorno: '' },
-        'prima dell’invio la tipologia non c’è ancora');
+        'prima dell’invio le figure non ci sono ancora');
     assert.equal(colonneInvio({ ...MARCO, rettificataIl: '2026-10-20T22:30:00Z' }, 'operatori').giorno,
         '21 ottobre 2026', 'conta l’ultimo invio, nel giorno di Roma');
     assert.deepEqual(colonneInvio(OPT_A, 'opt'), { sotto: '', dettaglio: 'OPT-0042', giorno: '' });
@@ -127,7 +128,8 @@ function quadroBanco(t, opzioni = {}) {
     }
     kpi.append(conDato('span', { kpi: 'costo' }));
     radice.append(titolo, conDato('p', { monMesi: '' }), anno, trimestri, avvisoAnni, esito, kpi, conDato('a', { scaricaTotali: '' }),
-        ...GRUPPI.map(tabella), new NodoFinto('ul', { id: 'monitoraggio-tipologie' }),
+        ...GRUPPI.map(tabella), new NodoFinto('ul', { id: 'monitoraggio-figure' }),
+        new NodoFinto('p', { id: 'monitoraggio-figure-nota' }),
         conDato('a', { scaricaTutte: '' }), segmenti, promemoria, invii);
     // Il pannello laterale ha i suoi test: qui basta sapere che cosa gli si chiede di mostrare.
     const pannello = { open: false, aperture: 0, contenuto: null, apri(contenuto) {
@@ -245,19 +247,22 @@ test('il quadro si legge quando la sezione si vede, con totali, avanzamento, cos
     assert.deepEqual(tabella('eta').map(([nome]) => nome),
         ['Meno di 18 anni', 'Da 18 a 29 anni', 'Da 30 a 64 anni', '65 anni e più']);
     assert.deepEqual(tabella('diCui').at(-1), ['Senza dimora', '0', '0', '0']);
-    assert.deepEqual(testi(quadro.nodo('#monitoraggio-tipologie')), [
-        ['Assistente sociale2 schede', '250,5 ore4.609,20 €'], ['Psicologo1 scheda', '40 ore1.000,00 €']]);
+    assert.deepEqual(testi(quadro.nodo('#monitoraggio-figure')), [
+        ['Assistente sociale2 schede', '250,5 ore4.609,20 €'], ['Psicologo2 schede', '40 ore1.000,00 €']]);
+    const nota = quadro.nodo('#monitoraggio-figure-nota');
+    assert.equal(nota.hidden, false, 'una scheda con più figure conta in ognuna: la nota lo dice');
+    assert.equal(nota.textContent, 'Chi ha lavorato in più figure conta una volta in ognuna: le schede in tutto sono 3.');
 
     const righe = quadro.invii.querySelectorAll('.mon-invio');
     assert.deepEqual(righe.map(riga => riga.querySelector('.chip').textContent), ['Inviata', 'Da inviare']);
     assert.deepEqual(righe[0].querySelector('.mon-invio-dati').children.map(cella => cella.textContent),
-        ['Assistente sociale', '5 ottobre 2026']);
+        ['Assistente sociale, Psicologo', '5 ottobre 2026']);
     assert.deepEqual(righe[1].querySelector('.mon-invio-dati').children.map(cella => cella.className),
-        ['mon-invio-dettaglio mon-vuoto', 'mon-invio-giorno mon-vuoto'], 'senza scheda tipologia e giorno restano vuoti');
+        ['mon-invio-dettaglio mon-vuoto', 'mon-invio-giorno mon-vuoto'], 'senza scheda figure e giorno restano vuoti');
     assert.equal(righe[0].querySelector('a').href, `/api/monitoraggio/schede/${SCHEDA}/excel`);
     assert.equal(righe[1].querySelector('.riga-apri'), null, 'chi non ha inviato non ha una scheda da aprire');
     assert.deepEqual(quadro.invii.querySelector('.list-columns').children.map(colonna => colonna.textContent),
-        ['Operatore', 'Tipologia', 'Ultimo invio', 'Stato']);
+        ['Operatore', 'Figure professionali', 'Ultimo invio', 'Stato']);
 });
 
 test('anno e trimestre: gli anni con schede nel menu, il trimestre in corso spento, il cambio rilegge il quadro', async t => {
@@ -383,7 +388,8 @@ test('cambiando periodo i numeri del precedente spariscono e il promemoria resta
     const nuclei = testi(quadro.nodo('[data-totali="nuclei"] tbody'));
     assert.deepEqual(nuclei[0], ['Incontrati', '—', '—', '—'], 'le voci restano, i numeri del 2026 no');
     assert.deepEqual(testi(quadro.nodo('[data-totali="destinatari"] tbody')).at(-1), ['Totale', '—', '—', '—']);
-    assert.deepEqual(testi(quadro.nodo('#monitoraggio-tipologie')), []);
+    assert.deepEqual(testi(quadro.nodo('#monitoraggio-figure')), []);
+    assert.equal(quadro.nodo('#monitoraggio-figure-nota').hidden, true, 'senza riepilogo nessuna nota');
 
     quadro.guasti.clear();
     await quadro.trimestre(4).dispatch('click');

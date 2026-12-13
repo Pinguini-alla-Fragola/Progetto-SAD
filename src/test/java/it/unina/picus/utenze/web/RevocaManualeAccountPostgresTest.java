@@ -112,10 +112,11 @@ class RevocaManualeAccountPostgresTest {
     private static final String QUADRO = "/api/monitoraggio/trimestri/" + ANNO + "/" + TRIMESTRE;
     private static final Duration ATTESA_MASSIMA = Duration.ofSeconds(20);
 
-    /** Scheda trimestrale sintetica di un operatore, con inquadramento, ore e attività. */
+    /** Scheda trimestrale sintetica di un operatore, con inquadramento, ore da psicologo e attività. */
     private static final String SCHEDA_VALIDA = """
-            {"inquadramento":{"luogoNascita":"Napoli","dataNascita":"1980-01-01","tipologia":"PSICOLOGO",
-             "contratto":"CO_CO_CO","livello":null,"costoOrario":20},"ore":12.5,
+            {"inquadramento":{"luogoNascita":"Napoli","dataNascita":"1980-01-01",
+             "contratto":"CO_CO_CO","livello":null,"costoOrario":20},
+             "figure":[{"figura":"6f1c1a52-6a8f-4c1e-9b0a-0f6d2a1e0002","ore":12.5}],
              "attivita":{"nuclei":{"incontrati":3,"serviziPubblici":1,"serviziPrivati":0},
              "destinatari":{"donne":2,"uomini":1},"eta":{"minori":1,"da18a29":0,"da30a64":2,"da65":0},
              "diCui":{"disabilita":0,"paesiTerzi":1,"stranieriMinoranze":0,"senzaDimora":0}}}

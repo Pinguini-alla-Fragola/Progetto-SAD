@@ -11,6 +11,7 @@ import { prossimoGiro, sostituisciGlobale } from './supporto/ambiente.mjs';
 import { ACCORPAMENTO, RIPIEGO_OGNI, creaAggiornamenti } from '../../main/resources/static/js/aggiornamenti.js';
 import { RIPRESA_VALIDA_MS, RITARDO_ANNUNCIO_MS, indirizzoImpronta, seguiDatiDellaPagina, seguiPagina }
     from '../../main/resources/static/js/pagina-aggiornata.js';
+import { FlussoFinto } from './supporto/flusso-finto.mjs';
 
 const INDIRIZZO = 'https://picus.test/richieste/r1?da=coda';
 /** Stato del flusso come lo chiede la pagina nel momento in cui deciderebbe di ricaricarsi. */
@@ -208,20 +209,6 @@ test('«Ricarica» della testata ricarica sempre, anche con un campo toccato', t
     p.segnale({ chiesta: true });
     assert.deepEqual(p.esiti, { ricariche: 1, indietro: 0 });
 });
-
-/** EventSource finto per gli aggiornamenti veri: il test sceglie quali eventi arrivano. */
-class FlussoFinto extends EventTarget {
-    readyState = 0;
-
-    close() {
-        this.readyState = 2;
-    }
-
-    invia(nome) {
-        this.readyState = 1;
-        this.dispatchEvent(new Event(nome));
-    }
-}
 
 /** Aggiornamenti veri con flussi finti, timer finti e una testata ridotta all'avviso «Non aggiornato». */
 function aggiornamentiVeri(t) {
