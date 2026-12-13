@@ -20,19 +20,19 @@
     <section class="manuale-sezione" id="accesso" aria-labelledby="titolo-accesso">
         <h2 id="titolo-accesso">Cookie di accesso</h2>
         <p>Un cookie è un piccolo dato che il browser conserva e rimanda al sito. PICUS usa due cookie propri.
-            I codici possono essere collegati al tuo account, anche se non contengono la password.
-            Le durate indicate sono quelle della configurazione standard.</p>
+            I codici possono essere collegati al tuo account, anche se non contengono la password.</p>
         <h3><code>JSESSIONID</code></h3>
         <p>Identifica la sessione sul server. Può essere creato già nella pagina di accesso per proteggere
             i moduli dalle richieste contraffatte. È necessario per accedere e passare da una pagina all’altra.</p>
         <p>Non ha una scadenza fissa nel browser. Di solito scompare alla chiusura, ma il browser può
-            ripristinarlo. Sul server la sessione autenticata scade dopo 30 minuti di inattività e comunque
-            dopo 8 ore. Il cookie descritto qui sotto può aprire una nuova sessione.</p>
+            ripristinarlo. Nella configurazione standard la sessione sul server scade dopo 30 minuti
+            di inattività e comunque dopo 8 ore. Il cookie descritto qui sotto può aprire una nuova sessione.</p>
         <h3><code>PICUS_RESTA_CONNESSO</code></h3>
         <p>PICUS lo imposta <strong>automaticamente</strong> dopo l’accesso con password o passkey, senza una
             casella di scelta. Contiene un identificativo del dispositivo e un codice casuale di cui il server
-            conserva l’impronta. Dura <strong>30 giorni</strong>. A ogni ripristino dell’accesso il codice cambia
-            e i 30 giorni ripartono. Una pagina lasciata aperta non prolunga da sola l’accesso. Il server
+            conserva l’impronta. Il cookie dura <strong th:text="${durataAccessoPersistente}"></strong>.
+            A ogni ripristino dell’accesso il codice cambia e il periodo ricomincia.
+            Una pagina lasciata aperta non prolunga da sola l’accesso. Il server
             elimina ogni giorno le registrazioni scadute dei dispositivi.</p>
         <p>Entrambi i cookie sono riservati alle richieste HTTP, quindi gli script della pagina non possono
             leggerli. Nella configurazione standard viaggiano solo su HTTPS e il browser limita l’invio nelle
@@ -40,8 +40,8 @@
         <h3>Quando serve il consenso</h3>
         <p>L’art. 122 del Codice privacy consente, fra l’altro, di usare senza consenso gli strumenti strettamente
             necessari a un servizio richiesto, come la sessione di accesso. Restare connessi dopo la chiusura è
-            una funzione ulteriore. In questa versione manca una scelta preventiva separata per il cookie di
-            30 giorni. L’accesso non equivale al consenso alla sua installazione.</p>
+            una funzione ulteriore. In questa versione manca una scelta preventiva separata per il cookie
+            persistente. L’accesso non equivale al consenso alla sua installazione.</p>
         <p>Le pagine di PICUS non integrano pubblicità, strumenti di analisi delle visite o cookie di profilazione.
             L’eventuale misurazione delle email ha una scelta distinta.</p>
     </section>

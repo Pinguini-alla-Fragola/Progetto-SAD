@@ -22,14 +22,16 @@
         <ol>
             <li><a th:href="${termini}" href="/legale/termini">Termini e condizioni</a></li>
             <li><a th:href="${informativa}" href="/legale/informativa">Informativa sulla misurazione delle aperture</a></li>
-            <li><a href="/aiuto/cookie-policy">Cookie policy</a></li>
-            <li><a href="/aiuto/privacy-policy">Privacy policy</a></li>
+            <th:block th:if="${informativeDisponibili}">
+                <li><a href="/aiuto/cookie-policy">Cookie policy</a></li>
+                <li><a href="/aiuto/privacy-policy">Privacy policy</a></li>
+            </th:block>
         </ol>
     </nav>
 </header>
 
 <!--/* Mantiene aperto il modulo, anche quando il link di attivazione è già stato verificato. */-->
-<nav th:fragment="informative" class="auth-help" aria-label="Informative di PICUS">
+<nav th:fragment="informative" th:if="${informativeDisponibili}" class="auth-help" aria-label="Informative di PICUS">
     <a href="/aiuto/cookie-policy" target="_blank" rel="noopener noreferrer">Cookie policy<span class="sr-only"> (si apre in una nuova scheda)</span></a>
     <span aria-hidden="true">·</span>
     <a href="/aiuto/privacy-policy" target="_blank" rel="noopener noreferrer">Privacy policy<span class="sr-only"> (si apre in una nuova scheda)</span></a>

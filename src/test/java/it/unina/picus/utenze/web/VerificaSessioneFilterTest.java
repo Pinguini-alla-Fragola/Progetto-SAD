@@ -25,8 +25,10 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.mock.env.MockEnvironment;
 import org.springframework.mock.web.MockFilterChain;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
@@ -55,8 +57,9 @@ class VerificaSessioneFilterTest {
     private static final Duration DIECI_MINUTI = Duration.ofMinutes(10);
 
     private final AutenticazioneUtenze utenze = mock(AutenticazioneUtenze.class);
+    private final InformativeAiuto informative = new InformativeAiuto(new MockEnvironment());
     private final VerificaSessioneFilter filtro = new VerificaSessioneFilter(utenze, Clock.fixed(T0, ZoneOffset.UTC),
-            DURATA_MASSIMA);
+            DURATA_MASSIMA, informative);
     private final UUID accountId = UUID.randomUUID();
 
     @BeforeEach
@@ -85,7 +88,8 @@ class VerificaSessioneFilterTest {
     }
 
     @ParameterizedTest(name = "GET {0}")
-    @ValueSource(strings = {"/api/richieste/mie", "/area-opt", "/css-finto", "/api/js/elenco"})
+    @ValueSource(strings = {"/api/richieste/mie", "/area-opt", "/css-finto", "/api/js/elenco",
+            "/aiuto/cookie-policy", "/aiuto/privacy-policy"})
     @DisplayName("Pagine e API verificano l'account: una sessione revocata si chiude")
     void pagineEApiVerificate(String percorso) throws Exception {
         var catena = new MockFilterChain();
@@ -97,11 +101,46 @@ class VerificaSessioneFilterTest {
     }
 
     @Test
+    @DisplayName("Anche in demo, dopo la revoca il manuale resta protetto")
+    void manualeRiservato() throws Exception {
+        var risposta = new MockHttpServletResponse();
+        var catena = new MockFilterChain();
+        filtroDemo().doFilter(new MockHttpServletRequest("GET", "/aiuto/manuale"), risposta, catena);
+        assertThat(catena.getRequest()).isNull();
+        assertThat(risposta.getRedirectedUrl()).isEqualTo("/login?error");
+    }
+
+    @ParameterizedTest(name = "{0} {1}")
+    @CsvSource({"GET, /aiuto/cookie-policy, true", "GET, /aiuto/privacy-policy, true",
+            "POST, /aiuto/privacy-policy, false", "GET, /aiuto/cookie-policy-extra, false"})
+    @DisplayName("Con sessione scaduta solo i due GET pubblici proseguono e perdono l’identità")
+    void scadenzaInDemo(String metodo, String percorso, boolean continua) throws Exception {
+        var sessione = sessioneIniziataIl(T0.minus(DURATA_MASSIMA).minusSeconds(1));
+        var richiesta = new MockHttpServletRequest(metodo, percorso);
+        richiesta.setSession(sessione);
+        var catena = new MockFilterChain();
+
+        filtroDemo().doFilter(richiesta, new MockHttpServletResponse(), catena);
+
+        assertThat(sessione.isInvalid()).isTrue();
+        assertThat(SecurityContextHolder.getContext().getAuthentication()).isNull();
+        assertThat(catena.getRequest() != null).isEqualTo(continua);
+        verifyNoInteractions(utenze);
+    }
+
+    private VerificaSessioneFilter filtroDemo() {
+        var ambiente = new MockEnvironment();
+        ambiente.setActiveProfiles("demo");
+        return new VerificaSessioneFilter(utenze, Clock.fixed(T0, ZoneOffset.UTC), DURATA_MASSIMA,
+                new InformativeAiuto(ambiente));
+    }
+
+    @Test
     @DisplayName("La prima richiesta autenticata fissa l'inizio della sessione")
     void primaRichiestaFissaLInizio() throws Exception {
         accountValido();
         var sessione = new MockHttpSession();
-        var adesso = new VerificaSessioneFilter(utenze, Clock.fixed(T0, ZoneOffset.UTC), DURATA_MASSIMA);
+        var adesso = filtroAlle(T0);
 
         adesso.doFilter(api(sessione), new MockHttpServletResponse(), new MockFilterChain());
 
@@ -298,7 +337,7 @@ class VerificaSessioneFilterTest {
     }
 
     private VerificaSessioneFilter filtroAlle(Instant ora) {
-        return new VerificaSessioneFilter(utenze, Clock.fixed(ora, ZoneOffset.UTC), DURATA_MASSIMA);
+        return new VerificaSessioneFilter(utenze, Clock.fixed(ora, ZoneOffset.UTC), DURATA_MASSIMA, informative);
     }
 
     private static MockHttpSession sessioneIniziataIl(Instant inizio) {

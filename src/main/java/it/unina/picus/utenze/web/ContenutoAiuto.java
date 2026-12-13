@@ -15,16 +15,16 @@ import java.util.Optional;
  */
 enum ContenutoAiuto {
 
-    MANUALE("manuale", "Manuale d’uso", new Pubblicazione(LocalDate.of(2026, 12, 7))),
+    MANUALE("manuale", "Manuale d’uso", new Pubblicazione(LocalDate.of(2026, 12, 13))),
     COOKIE_POLICY("cookie-policy", "Cookie policy", new Pubblicazione(LocalDate.of(2026, 12, 13))),
     PRIVACY_POLICY("privacy-policy", "Privacy policy", new Pubblicazione(LocalDate.of(2026, 12, 13)));
 
-    /** Voci del menu Aiuto: uguali per ogni account e ogni pagina, quindi calcolate una volta sola. */
-    static final List<VoceAiuto> VOCI = Arrays.stream(values()).map(ContenutoAiuto::voce).toList();
+    static List<VoceAiuto> voci(boolean informativeDisponibili) {
+        return Arrays.stream(values()).map(contenuto -> contenuto.voce(informativeDisponibili)).toList();
+    }
 
     private final String nome;
     private final String titolo;
-    /** Assente per le voci ancora prive di una pagina. */
     private final Pubblicazione pubblicazione;
 
     ContenutoAiuto(String nome, String titolo, Pubblicazione pubblicazione) {
@@ -38,20 +38,25 @@ enum ContenutoAiuto {
      * il nome arriva dall'indirizzo e non sceglie mai un template fuori da questo elenco.
      *
      * @param nome ultimo segmento dell'indirizzo, per esempio {@code manuale}
+     * @param informativeDisponibili se il profilo attivo ammette i testi di collaudo
      * @return la pagina, se il contenuto esiste ed è pubblicato
      */
-    static Optional<PaginaAiuto> pagina(String nome) {
+    static Optional<PaginaAiuto> pagina(String nome, boolean informativeDisponibili) {
         return Arrays.stream(values())
-                .filter(contenuto -> contenuto.nome.equals(nome) && contenuto.pubblicazione != null)
+                .filter(contenuto -> contenuto.nome.equals(nome) && contenuto.visibile(informativeDisponibili))
                 .findFirst()
                 .map(contenuto -> new PaginaAiuto(contenuto.titolo, "aiuto/" + contenuto.nome,
                         contenuto.pubblicazione));
     }
 
-    private VoceAiuto voce() {
-        return pubblicazione == null
-                ? new VoceAiuto(titolo, false, "")
-                : new VoceAiuto(titolo, true, "/aiuto/" + nome);
+    private boolean visibile(boolean informativeDisponibili) {
+        return this == MANUALE || informativeDisponibili;
+    }
+
+    private VoceAiuto voce(boolean informativeDisponibili) {
+        return visibile(informativeDisponibili)
+                ? new VoceAiuto(titolo, true, "/aiuto/" + nome)
+                : new VoceAiuto(titolo, false, "");
     }
 
     /**

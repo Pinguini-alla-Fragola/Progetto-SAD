@@ -222,6 +222,18 @@ class ConsensiAccountTest {
         mvc.perform(get("/legale/privacy")).andExpect(status().isNotFound());
     }
 
+    @Test
+    @DisplayName("L’informativa distingue il pixel dalle due modalità di conferma della lettura in PICUS")
+    void informativaDistingueApertureEConferme() throws Exception {
+        DocumentoHtml pagina = DocumentoHtml.di(mvc.perform(get(TestoLegale.INFORMATIVA.indirizzo()))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+
+        assertThat(pagina.tutti("p")).extracting(DocumentoHtml::testo).anySatisfy(testo -> assertThat(testo)
+                .contains("pixel nell’email non vale come conferma di lettura",
+                        "Di norma, PICUS registra la conferma quando apri per la prima volta",
+                        "conferma esplicita", "«Confermo la lettura»", "anche se hai rifiutato la misurazione"));
+    }
+
     private UUID inAttesa(RuoloUtente ruolo) {
         UUID id = switch (ruolo) {
             case OPT -> dati.opt("OPT da attivare", "napoli");

@@ -12,6 +12,9 @@ risolvere prima dell’esercizio. L’avviso al login rende il comportamento
 visibile senza cambiare la scelta di prodotto descritta in
 [ADR-013](../adr/ADR-013-resta-connesso-sul-dispositivo.md).
 L’avviso e l’uscita successiva non raccolgono un consenso preventivo.
+Login, manuale e informative mostrano la durata configurata in
+`picus.utenze.resta-connesso.durata`, la stessa usata per il cookie.
+I 30 giorni riportati nell’analisi sono il valore predefinito.
 
 La verifica ha riguardato il codice, la configurazione standard e il flusso
 web locale. Non copre i cookie eventualmente aggiunti a monte da accesso alla
@@ -109,9 +112,10 @@ Per la versione esaminata mantenere il consenso preventivo. Il semplice
 fatto che il messaggio sia un avviso di servizio non dimostra che serva
 tracciarlo. La conferma nominativa nell’app ha regole proprie, di norma alla
 prima apertura, oppure tramite pulsante se configurato dal Banco (migrazione
-V85). Allineare a questa regola anche il passaggio sul solo pulsante nella
-prossima versione del [testo specifico](../../src/main/resources/templates/legale/informativa.html).
-Cambiarne la versione richiede di rivalutare i consensi esistenti.
+V85). Il [testo specifico](../../src/main/resources/templates/legale/informativa.html)
+distingue le due modalità dalla stima delle aperture email. Questo chiarimento
+lascia invariati il trattamento per la misurazione e la versione del consenso.
+Un cambio di versione rende necessaria una nuova scelta.
 
 **Modello proposto nella [PR #587](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/pull/587)**
 per [#262](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/262).

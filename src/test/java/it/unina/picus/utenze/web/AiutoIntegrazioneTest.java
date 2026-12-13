@@ -23,6 +23,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
@@ -37,7 +39,9 @@ import it.unina.picus.utenze.api.RuoloUtente;
  * propria dashboard i tre contenuti. Prima dell'accesso sono disponibili soltanto le informative.
  */
 @IntegrazionePostgresql
-@DisplayName("#425 · Menu Aiuto su HTTP e PostgreSQL")
+@ActiveProfiles("demo")
+@TestPropertySource(properties = {"PICUS_DEMO_PASSWORD=Password-di-prova-1", "picus.utenze.resta-connesso.durata=36h"})
+@DisplayName("#425 · Menu Aiuto in demo su HTTP e PostgreSQL")
 class AiutoIntegrazioneTest {
     private static final List<String> AREE = List.of("banco", "opt", "operatore");
     private static final String COOKIE = "/aiuto/cookie-policy";
@@ -93,7 +97,7 @@ class AiutoIntegrazioneTest {
             .andExpect(status().isOk())
             .andExpect(content().contentTypeCompatibleWith(MediaType.TEXT_HTML))
             .andExpect(content().string(allOf(containsString("<h1>Manuale d’uso</h1>"),
-                containsString("datetime=\"2026-12-07\""), not(containsString("manuale-versione")),
+                containsString("datetime=\"2026-12-13\""), not(containsString("manuale-versione")),
                 containsString("id=\"" + area + "-"))));
         for (String altra : AREE) {
             if (!altra.equals(area)) {
@@ -114,7 +118,36 @@ class AiutoIntegrazioneTest {
     @ValueSource(strings = {COOKIE, PRIVACY})
     @DisplayName("Le informative si aprono prima dell'accesso senza menu personale né collegamenti alle dashboard")
     void informativaPubblica(String percorso) throws Exception {
-        DocumentoHtml pagina = pagina(mvc.perform(get(percorso).accept(MediaType.TEXT_HTML)));
+        verificaAnonima(pagina(mvc.perform(get(percorso).accept(MediaType.TEXT_HTML))));
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @ValueSource(strings = {COOKIE, PRIVACY})
+    @DisplayName("Una sessione revocata si chiude prima di mostrare l’informativa come anonimo")
+    void informativaDopoRevoca(String percorso) throws Exception {
+        UUID account = dati.opt("OPT revocata", "napoli");
+        SessioneDiProva sessione = accesso.accedi(account);
+        jdbc.update("update utenze_account set stato = 'REVOCATO' where id = ?", account);
+
+        ResultActions risposta = sessione.get(percorso);
+        verificaAnonima(pagina(risposta));
+        assertThat(risposta.andReturn().getRequest().getUserPrincipal()).isNull();
+        assertThat(risposta.andReturn().getRequest().getAttribute(IdentitaResolver.ATTRIBUTO_IDENTITA)).isNull();
+    }
+
+    @Test
+    @DisplayName("Login, manuale e informative seguono la durata configurata per il cookie di accesso")
+    void durataConfigurata() throws Exception {
+        for (String percorso : List.of("/login", COOKIE, PRIVACY)) {
+            mvc.perform(get(percorso)).andExpect(status().isOk())
+                .andExpect(content().string(allOf(containsString("36 ore"), not(containsString("30 giorni")))));
+        }
+        accedi(RuoloUtente.OPT).get("/aiuto/manuale").andExpect(status().isOk())
+            .andExpect(content().string(allOf(containsString("36 ore"), not(containsString("30 giorni")))));
+    }
+
+    private static void verificaAnonima(DocumentoHtml pagina) {
+        assertThat(DocumentoHtml.testo(pagina.tutti("main").getFirst())).contains("Versione di prova");
         assertThat(pagina.id()).doesNotContain("menu-account");
         assertThat(pagina.tutti("a")).extracting(a -> a.getAttributeValue("href"))
             .doesNotContain(PREFERENZE_EMAIL).noneMatch(href -> href != null && href.contains("/dashboard"));

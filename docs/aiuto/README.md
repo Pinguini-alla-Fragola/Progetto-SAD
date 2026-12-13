@@ -7,22 +7,25 @@ giuridica sono separate, così non si mantengono due copie delle informative.
 
 | Pagina | Accesso | Versione | Materiale di revisione |
 | --- | --- | --- | --- |
-| [Manuale d’uso](../../src/main/resources/templates/aiuto/manuale.html) · `/aiuto/manuale` | Riservato, per ruolo | 7 dicembre 2026 | Parti comuni e capitolo del proprio ruolo |
-| [Cookie policy](../../src/main/resources/templates/aiuto/cookie-policy.html) · `/aiuto/cookie-policy` | Anche senza account | 13 dicembre 2026, prova | [Cookie, memoria locale e pixel](cookie-policy.md) |
-| [Privacy policy](../../src/main/resources/templates/aiuto/privacy-policy.html) · `/aiuto/privacy-policy` | Anche senza account | 13 dicembre 2026, prova | [Trattamenti, basi giuridiche e rischi](privacy-policy.md) |
+| [Manuale d’uso](../../src/main/resources/templates/aiuto/manuale.html) · `/aiuto/manuale` | Riservato, per ruolo | 13 dicembre 2026 | Parti comuni e capitolo del proprio ruolo |
+| [Cookie policy](../../src/main/resources/templates/aiuto/cookie-policy.html) · `/aiuto/cookie-policy` | Solo in demo, anche senza account | 13 dicembre 2026, prova | [Cookie, memoria locale e pixel](cookie-policy.md) |
+| [Privacy policy](../../src/main/resources/templates/aiuto/privacy-policy.html) · `/aiuto/privacy-policy` | Solo in demo, anche senza account | 13 dicembre 2026, prova | [Trattamenti, basi giuridiche e rischi](privacy-policy.md) |
 
-## Ambito della proposta
+## Disponibilità delle informative
 
-Le due pagine sono consultabili per il **collaudo con dati sintetici**. Il
-progetto prevede l’approvazione dei testi d’esercizio da parte del committente
-con il PO ([#423](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/423)).
-Questa PR propone di rendere visibili già i testi di prova, con lo stesso
-avviso di stato delle pagine legali di prova. È una scelta da validare in
-review rispetto al criterio «In arrivo» della #422. Nessuna approvazione
-ufficiale o autorizzazione all’uso di dati reali è implicita nel merge.
+Solo il profilo Spring `demo` espone i testi per il **collaudo con dati sintetici**.
+Fuori dalla demo il menu mostra «In arrivo» per entrambe le voci e le altre
+pagine omettono i collegamenti. Un accesso diretto senza sessione rimanda
+al login. Per chi ha effettuato l’accesso il server risponde 404.
+Per pubblicare i testi in esercizio occorre acquisire la versione approvata
+dal committente con il PO ([#423](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/423))
+e aggiornare la regola di pubblicazione. Il profilo `demo` crea account di
+prova e va mantenuto fuori dall’esercizio.
 
-Le pagine sono raggiungibili anche da accesso, attivazione, recupero password
-e dai due testi legali. Leggerle non registra consensi. Termini e informativa
+In demo le pagine sono raggiungibili anche da accesso, attivazione, recupero
+password e dai due testi legali. Una sessione scaduta o revocata viene chiusa
+prima di servire le informative senza dati personali dell’account.
+Leggerle non registra consensi. Termini e informativa
 specifica sulle aperture mantengono i propri identificativi in
 [`TestoLegale`](../../src/main/java/it/unina/picus/utenze/interno/dominio/TestoLegale.java).
 Le richieste di modifica alla misurazione delle email sono trattate nella
@@ -47,11 +50,12 @@ Le richieste di modifica alla misurazione delle email sono trattate nella
 2. Aggiornare la data in [`ContenutoAiuto`](../../src/main/java/it/unina/picus/utenze/web/ContenutoAiuto.java),
    la tabella e i test. Rimuovere l’avviso di prova soltanto sui testi
    approvati. Conservare traccia della versione comunicata agli interessati.
-3. Controllare le due eccezioni GET in `RegoleHttpUtenze` e l’eventuale accesso
+3. Controllare i due GET di [InformativeAiuto](../../src/main/java/it/unina/picus/utenze/web/InformativeAiuto.java),
+   condivisi da `RegoleHttpUtenze` e `VerificaSessioneFilter`, e l’eventuale accesso
    preliminare imposto dal proxy. Verificare anche la consegna dell’informativa
    nell’invito iniziale e tramite i canali delle OPT per i referenti esterni.
 4. Eseguire `./mvnw verify` con Java 25 e Docker. Per un controllo mirato
-   usare `./mvnw "-Dtest=ContenutoAiutoTest,PagineAiutoTest,AiutoIntegrazioneTest,ConsensiAccountTest,FirmaMenuLateraleTest" test`.
+   usare `./mvnw "-Dtest=ContenutoAiutoTest,PagineAiutoTest,AiutoIntegrazioneTest,AiutoEsercizioIntegrazioneTest,ConsensiAccountTest,FirmaMenuLateraleTest,VerificaSessioneFilterTest,DurataAccessoPersistenteTest" test`.
    Su Windows usare `.\mvnw.cmd`. Provare le pagine con e senza sessione,
    da tastiera e su schermo piccolo, compreso il ritorno alla dashboard.
    Controllare che il manuale anonimo rimandi al login.

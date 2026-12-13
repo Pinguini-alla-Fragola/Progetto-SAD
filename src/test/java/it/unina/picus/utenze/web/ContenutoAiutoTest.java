@@ -21,20 +21,32 @@ import it.unina.picus.utenze.web.ContenutoAiuto.VoceAiuto;
 class ContenutoAiutoTest {
 
     @Test
-    @DisplayName("Il menu collega in ordine il manuale e le due informative, senza numeri di versione")
+    @DisplayName("In demo il menu collega in ordine il manuale e le due informative")
     void vociNellOrdineDelMenu() {
-        assertThat(ContenutoAiuto.VOCI).containsExactly(
+        assertThat(ContenutoAiuto.voci(true)).containsExactly(
             new VoceAiuto("Manuale d’uso", true, "/aiuto/manuale"),
             new VoceAiuto("Cookie policy", true, "/aiuto/cookie-policy"),
             new VoceAiuto("Privacy policy", true, "/aiuto/privacy-policy"));
     }
 
+    @Test
+    @DisplayName("Fuori dalla demo il manuale rimane disponibile e le informative non hanno indirizzo né pagina")
+    void informativeInArrivo() {
+        assertThat(ContenutoAiuto.voci(false)).containsExactly(
+            new VoceAiuto("Manuale d’uso", true, "/aiuto/manuale"),
+            new VoceAiuto("Cookie policy", false, ""),
+            new VoceAiuto("Privacy policy", false, ""));
+        assertThat(ContenutoAiuto.pagina("manuale", false)).isPresent();
+        assertThat(ContenutoAiuto.pagina("cookie-policy", false)).isEmpty();
+        assertThat(ContenutoAiuto.pagina("privacy-policy", false)).isEmpty();
+    }
+
     @ParameterizedTest(name = "{1}")
-    @CsvSource({"manuale, Manuale d’uso, 2026-12-07", "cookie-policy, Cookie policy, 2026-12-13",
+    @CsvSource({"manuale, Manuale d’uso, 2026-12-13", "cookie-policy, Cookie policy, 2026-12-13",
         "privacy-policy, Privacy policy, 2026-12-13"})
     @DisplayName("Ogni pagina ha il proprio titolo, il template omonimo e la data di aggiornamento")
     void paginaDelMenu(String nome, String titolo, LocalDate data) {
-        assertThat(ContenutoAiuto.pagina(nome)).contains(
+        assertThat(ContenutoAiuto.pagina(nome, true)).contains(
             new PaginaAiuto(titolo, "aiuto/" + nome, new Pubblicazione(data)));
     }
 
@@ -43,16 +55,16 @@ class ContenutoAiutoTest {
         "../login", "aiuto/manuale", "fragments/layout"})
     @DisplayName("Un nome fuori elenco non ha pagina e non può scegliere un template")
     void nessunaPagina(String nome) {
-        assertThat(ContenutoAiuto.pagina(nome)).isEmpty();
+        assertThat(ContenutoAiuto.pagina(nome, true)).isEmpty();
     }
 
     @Test
     @DisplayName("Ogni voce pubblicata apre una pagina e il suo template esiste: nessun collegamento inattivo")
     void vociPubblicateRaggiungibili() {
-        assertThat(ContenutoAiuto.VOCI).filteredOn(VoceAiuto::pubblicata).isNotEmpty().allSatisfy(voce -> {
+        assertThat(ContenutoAiuto.voci(true)).filteredOn(VoceAiuto::pubblicata).isNotEmpty().allSatisfy(voce -> {
             assertThat(voce.indirizzo()).as("indirizzo della voce").matches("/aiuto/[a-z-]+");
             String nome = voce.indirizzo().substring("/aiuto/".length());
-            assertThat(ContenutoAiuto.pagina(nome)).hasValueSatisfying(pagina -> {
+            assertThat(ContenutoAiuto.pagina(nome, true)).hasValueSatisfying(pagina -> {
                 assertThat(pagina.titolo()).as("titolo della pagina").isEqualTo(voce.titolo());
                 assertThat(getClass().getResource("/templates/" + pagina.vista() + ".html")).as("template")
                         .isNotNull();

@@ -25,6 +25,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.http.HttpStatus;
+import org.springframework.mock.env.MockEnvironment;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.mock.web.MockServletContext;
@@ -63,7 +64,7 @@ class PagineAiutoTest {
         @EnumSource(RuoloUtente.class)
         @DisplayName("Ogni ruolo trova tre collegamenti con il solo titolo e nessuna voce «In arrivo»")
         void collegamentiDelMenu(RuoloUtente ruolo) {
-            DocumentoHtml menu = menu(ruolo, ContenutoAiuto.VOCI);
+            DocumentoHtml menu = menu(ruolo, ContenutoAiuto.voci(true));
             List<Element> link = linkAiuto(menu);
 
             assertThat(link).extracting(a -> a.getAttributeValue("href"))
@@ -115,7 +116,7 @@ class PagineAiutoTest {
     @Test
     @DisplayName("Un contenuto sconosciuto risponde 404")
     void sconosciuto() {
-        assertThatThrownBy(() -> new AiutoController().contenuto("inesistente", new ExtendedModelMap()))
+        assertThatThrownBy(() -> controllerDemo().contenuto("inesistente", new ExtendedModelMap()))
             .isInstanceOfSatisfying(ResponseStatusException.class,
                 e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND));
     }
@@ -134,9 +135,9 @@ class PagineAiutoTest {
             assertThat(pagina.tutti("h1")).extracting(DocumentoHtml::testo).containsExactly("Manuale d’uso");
             assertThat(pagina.conClasse("manuale-versione")).as("nessuna versione").isEmpty();
             Element aggiornamento = pagina.conClasse("manuale-aggiornamento").getFirst();
-            assertThat(DocumentoHtml.testo(aggiornamento)).isEqualTo("Aggiornato il 7 dicembre 2026");
+            assertThat(DocumentoHtml.testo(aggiornamento)).isEqualTo("Aggiornato il 13 dicembre 2026");
             assertThat(DocumentoHtml.dentro(aggiornamento, "time"))
-                .extracting(t -> t.getAttributeValue("datetime")).containsExactly("2026-12-07");
+                .extracting(t -> t.getAttributeValue("datetime")).containsExactly("2026-12-13");
         }
 
         @ParameterizedTest(name = "{0}")
@@ -241,13 +242,20 @@ class PagineAiutoTest {
         /** Il manuale come lo prepara il controller per un account del ruolo, reso dal template vero. */
         private static DocumentoHtml rendiManuale(RuoloUtente ruolo) {
             var modello = new ExtendedModelMap();
-            modello.addAttribute("testataAccount", testata(ruolo, ContenutoAiuto.VOCI));
+            modello.addAttribute("testataAccount", testata(ruolo, ContenutoAiuto.voci(true)));
             return contenuto("manuale", modello);
         }
     }
 
+    private static AiutoController controllerDemo() {
+        var ambiente = new MockEnvironment();
+        ambiente.setActiveProfiles("demo");
+        return new AiutoController(new InformativeAiuto(ambiente));
+    }
+
     private static DocumentoHtml contenuto(String nome, ExtendedModelMap modello) {
-        String vista = new AiutoController().contenuto(nome, modello);
+        modello.addAttribute("durataAccessoPersistente", "30 giorni");
+        String vista = controllerDemo().contenuto(nome, modello);
         assertThat(vista).isEqualTo("aiuto/" + nome);
         return DocumentoHtml.di(rendi(vista, modello));
     }
