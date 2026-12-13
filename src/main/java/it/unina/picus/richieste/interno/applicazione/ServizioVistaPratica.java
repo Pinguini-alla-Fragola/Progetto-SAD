@@ -38,7 +38,7 @@ import it.unina.picus.utenze.api.RuoloUtente;
 public class ServizioVistaPratica {
     private final RichiestaRepository richieste;
     private final ContattiRepository contatti;
-    private final ServizioProposteAppuntamento proposte;
+    private final ProposteConOscuramento proposte;
     private final ProiezioniRichiesta proiezioni;
 
     /**
@@ -50,7 +50,7 @@ public class ServizioVistaPratica {
      * @param catalogo nomi delle misure
      */
     public ServizioVistaPratica(RichiestaRepository richieste, ContattiRepository contatti,
-            ServizioProposteAppuntamento proposte, ConsultazioneCatalogoApi catalogo) {
+            ProposteConOscuramento proposte, ConsultazioneCatalogoApi catalogo) {
         this.richieste = richieste;
         this.contatti = contatti;
         this.proposte = proposte;

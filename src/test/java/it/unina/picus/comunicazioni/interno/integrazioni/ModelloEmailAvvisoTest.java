@@ -44,7 +44,7 @@ class ModelloEmailAvvisoTest {
 
                 Inviata: martedì 8 dicembre 2026, 10:30
 
-                La lettura si conferma solo in PICUS, con «Confermo la lettura»: questa email non basta.
+                La lettura si conferma solo in PICUS: questa email non basta.
 
                 --
                 Email automatica di PICUS. Le risposte a questo indirizzo non vengono lette.

@@ -73,8 +73,10 @@ function formScheda(tipo) {
         pulsante.dataset.trimestre = String(numero);
         return pulsante;
     }));
+    // Stato ed esito hanno la classe del frammento: pulire gli errori dei campi non li toglie.
     form.append(dato('h2', 'scheda-titolo'), dato('p', 'scheda-mesi'), periodo,
-        dato('p', 'scheda-stato'), inviata, campi, dato('p', 'scheda-esito'));
+        dato('p', 'scheda-stato', { className: 'picus-esito' }), inviata, campi,
+        dato('p', 'scheda-esito', { className: 'picus-esito' }));
     return form;
 }
 
@@ -88,8 +90,9 @@ function paginaScheda(t, tipo, risposte) {
     const sezione = new NodoFinto('section', { id: tipo === 'OPT' ? 'monitoraggio' : 'schede' });
     form.closest = selettore => (selettore === '.area-panel' ? sezione : null);
     const vista = Object.assign(new NodoFinto('div', { id: 'scheda-view-inviate' }), { hidden: true });
-    const perId = new Map([form, vista, new NodoFinto('div', { id: 'schede-inviate' }),
-        new NodoFinto('button', { id: 'scheda-tab-compila' })].map(nodo => [nodo.id, nodo]));
+    const elenco = new NodoFinto('div', { id: 'schede-inviate' });
+    const perId = new Map([form, vista, elenco, new NodoFinto('button', { id: 'scheda-tab-compila' })]
+        .map(nodo => [nodo.id, nodo]));
     const documento = {
         getElementById: id => perId.get(id) ?? null,
         createElement: tag => new NodoFinto(tag),
@@ -118,7 +121,7 @@ function paginaScheda(t, tipo, risposte) {
     const controllo = nome => form.elements.namedItem(nome);
     const nodo = nome => form.querySelector(`[data-${nome}]`);
     return {
-        form, modulo, chiamate, controllo, nodo, iscrizioni,
+        form, modulo, chiamate, controllo, nodo, iscrizioni, vista, elenco,
         /** Novità del monitoraggio segnalata dal server. */
         segnale: () => Promise.all(iscrizioni.map(({ aggiorna }) => aggiorna({ automatica: true, segnale: true }))),
         /** La sezione diventa visibile: il modulo si legge la prima volta. */
@@ -445,4 +448,175 @@ test('un invio da un altro dispositivo si vede da solo, ma i numeri che si stann
     await altra.scrivi(SCRITTI);
     await altra.segnale();
     assert.equal(altra.chiamate.length, 1, 'con numeri scritti e non inviati il modulo non si rilegge');
+});
+
+/** Testo del server quando il servizio del monitoraggio non risponde: 503 con Retry-After. */
+const SERVIZIO_GIU = 'Il monitoraggio non è disponibile in questo momento. Riprova tra qualche minuto.';
+const nonDisponibile = () => Response.json({ messaggio: SERVIZIO_GIU }, { status: 503, headers: { 'Retry-After': '120' } });
+const APERTA = { stato: 'APERTA', scadenza: null, aperta: true };
+/** Il conflitto di un invio o di una rettifica, con la scheda che il server ha già registrato se c'è. */
+const conflitto = (messaggio, schedaRegistrata) => Response.json(
+    { codice: 'CONFLICT', messaggio, campi: {}, ...(schedaRegistrata ? { schedaRegistrata } : {}) }, { status: 409 });
+
+test('senza i dati anagrafici l’operatore lo legge al posto di nome e codice fiscale, e «Invia» resta spento', async t => {
+    let risposta = modulo('OPERATORE', { anagraficaDisponibile: false, anagrafica: null, inquadramento: INQUADRAMENTO });
+    const pagina = paginaScheda(t, 'OPERATORE', {
+        GET: () => Response.json(risposta),
+        POST: () => Response.json(scheda('OPERATORE'), { status: 201 })
+    });
+    await pagina.mostra();
+    const fissi = () => pagina.nodo('dati-fissi').children.map(riga => riga.children.map(nodo => nodo.textContent));
+    assert.deepEqual(fissi()[0], ['Nome, cognome e codice fiscale', 'Dati anagrafici non disponibili in questo momento']);
+    assert.equal(pagina.nodo('dati-fissi').children[0].children[1].className, 'manca');
+    assert.equal(fissi().flat().some(testo => testo.startsWith('Manca')), false,
+        'non si chiede al Banco di aggiungere dati che il profilo ha già');
+    assert.equal(pagina.nodo('scheda-campi').disabled, false, 'i numeri si scrivono lo stesso');
+    assert.equal(pagina.nodo('invia').disabled, true);
+
+    await pagina.scrivi({ ...SCRITTI, ore: '126,5' });
+    assert.equal(pagina.nodo('invia').disabled, true, 'scrivere non riaccende «Invia»');
+    await pagina.invia();
+    assert.deepEqual(pagina.chiamate.map(({ metodo }) => metodo), ['GET'], 'nessun invio parte, neppure con Invio');
+
+    // Il percorso locale non manda il campo: i dati ci sono.
+    risposta = modulo('OPERATORE', { anagrafica: ANAGRAFICA, inquadramento: INQUADRAMENTO });
+    await pagina.modulo.carica(TERZO);
+    await attendi();
+    assert.deepEqual(fissi().slice(0, 2), [['Nome e cognome', 'Marco Esposito'], ['Codice fiscale', 'SPSMRC85M01F839K']]);
+    assert.equal(pagina.nodo('invia').disabled, false);
+});
+
+for (const [tipo, testo] of [['OPERATORE', 'La tua scheda è stata ricevuta il'],
+    ['OPT', 'I tuoi conteggi sono stati ricevuti il']]) {
+    test(`${tipo}: se il trimestre era già stato ricevuto (409), si vede quanto è arrivato e quando, ora di Roma`, async t => {
+        const conDati = tipo === 'OPERATORE' ? { anagrafica: ANAGRAFICA, inquadramento: INQUADRAMENTO } : {};
+        const registrata = scheda(tipo, { ...conDati, ...(tipo === 'OPERATORE' ? { ore: 126.5 } : {}) });
+        const pagina = paginaScheda(t, tipo, {
+            GET: () => Response.json(modulo(tipo, conDati)),
+            POST: () => conflitto('La scheda di questo trimestre è già stata inviata.', registrata)
+        });
+        await pagina.mostra();
+        await pagina.scrivi({ ...SCRITTI, 'nuclei-incontrati': '7' });
+        await pagina.invia();
+
+        const esito = pagina.nodo('scheda-esito');
+        assert.equal(esito.textContent, `${testo} 5 ott 2026, 10:30`);
+        assert.equal(esito.classList.contains('picus-errore'), false, 'non è un errore: la scheda c’è');
+        assert.equal(document.activeElement, esito);
+        assert.equal(pagina.nodo('scheda-inviata').hidden, false, 'come una scheda già inviata letta con il modulo');
+        assert.equal(pagina.nodo('inviata-quando').textContent, 'Inviata il 5 ott 2026, 10:30');
+        assert.equal(pagina.nodo('scheda-campi').disabled, true);
+        assert.equal(pagina.form.querySelector('.invio').hidden, true);
+        assert.equal(String(pagina.controllo('nuclei-incontrati').value), '1056', 'i numeri sono quelli ricevuti');
+        if (tipo === 'OPERATORE') assert.equal(pagina.controllo('ore').value, '126,5');
+        assert.equal(pagina.nodo('scarica').href, `${SCHEDE}/${ID}/excel`);
+    });
+}
+
+test('un conflitto senza scheda registrata resta l’errore di sempre: testo del server e dati scritti da correggere', async t => {
+    const messaggio = 'I dati sono cambiati nel frattempo.';
+    const inviata = scheda('OPT', { versione: 2 });
+    const pagina = paginaScheda(t, 'OPT', {
+        GET: url => Response.json(modulo('OPT', url.includes('trimestre=2')
+            ? { trimestre: SECONDO, inviata, rettifica: APERTA } : {})),
+        POST: () => conflitto(messaggio),
+        PUT: () => conflitto(messaggio)
+    });
+    await pagina.mostra();
+    await pagina.scrivi({ ...SCRITTI, 'nuclei-incontrati': '7' });
+    await pagina.invia();
+    assert.equal(pagina.nodo('scheda-esito').textContent, messaggio);
+    assert.ok(pagina.nodo('scheda-esito').classList.contains('picus-errore'));
+    assert.equal(pagina.nodo('scheda-campi').disabled, false);
+    assert.equal(pagina.nodo('scheda-inviata').hidden, true);
+    assert.equal(String(pagina.controllo('nuclei-incontrati').value), '7');
+
+    await pagina.modulo.carica(SECONDO);
+    await attendi();
+    await pagina.nodo('rettifica').dispatch('click');
+    await pagina.scrivi({ 'nuclei-incontrati': '8' });
+    await pagina.invia();
+    assert.equal(pagina.nodo('scheda-esito').textContent, messaggio);
+    assert.equal(pagina.nodo('invia').textContent, 'Salva la rettifica', 'la rettifica resta aperta');
+    assert.equal(String(pagina.controllo('nuclei-incontrati').value), '8');
+    assert.equal(pagina.modulo.modulo.inviata.versione, 2);
+});
+
+test('una rettifica rifiutata (409) mostra i dati in vigore, con il testo di sempre, e la prossima parte dalla loro versione', async t => {
+    const inviata = scheda('OPERATORE', { versione: 2, anagrafica: ANAGRAFICA, inquadramento: INQUADRAMENTO, ore: 126.5 });
+    const inVigore = { ...inviata, versione: 4, rettificataIl: '2026-10-20T09:00:00Z',
+        attivita: { ...ATTIVITA, nuclei: { ...ATTIVITA.nuclei, serviziPubblici: 12 } } };
+    const messaggio = 'La scheda è stata rettificata nel frattempo: controlla i dati e riprova.';
+    let rifiuta = true;
+    const pagina = paginaScheda(t, 'OPERATORE', {
+        GET: () => Response.json(modulo('OPERATORE', { anagrafica: ANAGRAFICA, inquadramento: INQUADRAMENTO, inviata,
+            rettifica: APERTA })),
+        PUT: (_, corpo) => (rifiuta ? conflitto(messaggio, inVigore)
+            : Response.json({ ...inVigore, ...corpo, versione: 5, rettificataIl: '2026-10-21T09:00:00Z' }))
+    });
+    await pagina.mostra();
+    await pagina.nodo('rettifica').dispatch('click');
+    await pagina.scrivi({ 'nuclei-serviziPubblici': '10' });
+    await pagina.invia();
+
+    assert.equal(pagina.chiamate.at(-1).url, `${SCHEDE}/${ID}?versione=2`);
+    assert.equal(pagina.nodo('scheda-esito').textContent, messaggio);
+    assert.ok(pagina.nodo('scheda-esito').classList.contains('picus-errore'));
+    assert.equal(String(pagina.controllo('nuclei-serviziPubblici').value), '12', 'si vedono i dati in vigore');
+    assert.equal(pagina.nodo('inviata-quando').textContent, 'Inviata il 5 ott 2026, 10:30, rettificata il 20 ott 2026, 11:00');
+    assert.equal(pagina.modulo.modulo.inviata.versione, 4);
+    assert.equal(pagina.nodo('scheda-campi').disabled, true, 'si torna a leggere la scheda in vigore');
+    assert.equal(pagina.nodo('rettifica').hidden, false);
+    assert.equal(pagina.nodo('rettifica').disabled, false, 'le rettifiche restano aperte');
+
+    rifiuta = false;
+    await pagina.nodo('rettifica').dispatch('click');
+    await pagina.scrivi({ 'nuclei-serviziPubblici': '10' });
+    await pagina.invia();
+    assert.equal(pagina.chiamate.at(-1).url, `${SCHEDE}/${ID}?versione=4`);
+    assert.equal(pagina.nodo('scheda-esito').textContent, 'Rettifica salvata.');
+});
+
+test('con il monitoraggio non disponibile (503) il modulo mostra il testo del server, non un errore generico', async t => {
+    const pagina = paginaScheda(t, 'OPERATORE', { GET: () => nonDisponibile() });
+    await pagina.mostra();
+    assert.equal(pagina.nodo('scheda-stato').textContent, SERVIZIO_GIU);
+    assert.ok(pagina.nodo('scheda-stato').classList.contains('picus-errore'));
+    assert.equal(pagina.nodo('scheda-campi').disabled, true);
+});
+
+test('un invio o una rettifica con il servizio non disponibile (503) mostrano il testo del server e i dati restano', async t => {
+    const inviata = scheda('OPT', { versione: 2 });
+    const pagina = paginaScheda(t, 'OPT', {
+        GET: url => Response.json(modulo('OPT', url.includes('trimestre=2')
+            ? { trimestre: SECONDO, inviata, rettifica: APERTA } : {})),
+        POST: () => nonDisponibile(),
+        PUT: () => nonDisponibile()
+    });
+    await pagina.mostra();
+    await pagina.scrivi(SCRITTI);
+    await pagina.invia();
+    assert.equal(pagina.nodo('scheda-esito').textContent, SERVIZIO_GIU);
+    assert.ok(pagina.nodo('scheda-esito').classList.contains('picus-errore'));
+    assert.equal(pagina.nodo('scheda-campi').disabled, false, 'si può riprovare senza riscrivere');
+    assert.equal(String(pagina.controllo('nuclei-incontrati').value), '1.056');
+
+    await pagina.modulo.carica(SECONDO);
+    await attendi();
+    await pagina.nodo('rettifica').dispatch('click');
+    await pagina.scrivi({ 'nuclei-incontrati': '8' });
+    await pagina.invia();
+    assert.equal(pagina.chiamate.at(-1).metodo, 'PUT');
+    assert.equal(pagina.nodo('scheda-esito').textContent, SERVIZIO_GIU);
+    assert.equal(String(pagina.controllo('nuclei-incontrati').value), '8');
+});
+
+test('l’elenco delle schede inviate con il servizio non disponibile (503) mostra il testo del server', async t => {
+    const pagina = paginaScheda(t, 'OPERATORE', {
+        GET: url => (url.startsWith(`${SCHEDE}/mie`) ? nonDisponibile() : Response.json(modulo('OPERATORE')))
+    });
+    pagina.vista.hidden = false;
+    await pagina.mostra();
+    assert.ok(pagina.chiamate.some(({ url }) => url.startsWith(`${SCHEDE}/mie`)));
+    assert.equal(pagina.elenco.querySelector('.picus-errore')?.textContent, SERVIZIO_GIU);
 });

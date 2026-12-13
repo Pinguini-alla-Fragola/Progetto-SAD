@@ -31,7 +31,9 @@ import tools.jackson.databind.json.JsonMapper;
  * della scadenza. Nessuna libreria di Google: solo il client HTTP del JDK.
  *
  * <p>L'avviso su Android usa il canale {@value #CANALE} creato dall'app; il {@code tag} è la notifica, così un
- * promemoria ripetuto sostituisce l'avviso di prima invece di aggiungerne un altro.</p>
+ * promemoria ripetuto sostituisce l'avviso di prima invece di aggiungerne un altro. L'ora mostrata è quella
+ * dell'evento ({@code event_time}), non quella dell'arrivo. Il testo può avere più righe: Firebase lo mostra intero
+ * quando l'avviso si apre.</p>
  */
 final class PostinoFcm implements PostinoNotifiche {
 
@@ -135,7 +137,8 @@ final class PostinoFcm implements PostinoNotifiche {
         messaggio.put("notification", Map.of("title", avviso.titolo(), "body", avviso.testo()));
         messaggio.put("data", Map.of("indirizzo", avviso.indirizzo(), "notifica", avviso.notificaId().toString()));
         messaggio.put("android", Map.of("priority", "HIGH", "ttl", ttl(avviso, ora),
-                "notification", Map.of("channel_id", CANALE, "tag", avviso.notificaId().toString())));
+                "notification", Map.of("channel_id", CANALE, "tag", avviso.notificaId().toString(),
+                        "event_time", avviso.avvenutaIl().toString())));
         return Map.of("message", messaggio);
     }
 

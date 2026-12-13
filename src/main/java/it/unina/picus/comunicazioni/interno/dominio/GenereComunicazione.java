@@ -18,4 +18,14 @@ public enum GenereComunicazione {
     public TipoAvviso tipoNotifica() {
         return this == PROMEMORIA ? TipoAvviso.PROMEMORIA_RICEVUTO : TipoAvviso.COMUNICAZIONE_RICEVUTA;
     }
+
+    /**
+     * Formato del testo inviato con questo genere: la comunicazione si scrive con la barra di formattazione, il
+     * promemoria parte dal modello della pagina, in testo semplice.
+     *
+     * @return {@link FormatoTesto#TESTO} per i promemoria, altrimenti {@link FormatoTesto#MARKDOWN}
+     */
+    public FormatoTesto formatoTesto() {
+        return this == PROMEMORIA ? FormatoTesto.TESTO : FormatoTesto.MARKDOWN;
+    }
 }

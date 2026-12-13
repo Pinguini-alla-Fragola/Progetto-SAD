@@ -55,9 +55,28 @@ class RegolaContenutoTest {
                 .containsKey(CampoComunicazione.CONTENUTO);
     }
 
+    @Test
+    @DisplayName("Una comunicazione che formattata non mostra niente da leggere è respinta sul testo")
+    void comunicazioneSenzaNienteDaLeggere() {
+        assertThat(verifica(null, "---\n\n&nbsp;").perCampo()).containsEntry(CampoComunicazione.CONTENUTO,
+                "Una volta formattato il testo non mostra niente da leggere: scrivi qualcosa oltre ai segni della"
+                        + " formattazione");
+        assertThat(verifica(null, "[Turno]: 15:00").perCampo()).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Un promemoria è testo semplice: i segni si leggono come sono scritti e non vengono controllati")
+    void promemoriaInTestoSemplice() {
+        assertThat(verifica(null, "---", GenereComunicazione.PROMEMORIA).perCampo()).isEmpty();
+    }
+
     private static Errori verifica(String titolo, String contenuto) {
+        return verifica(titolo, contenuto, GenereComunicazione.COMUNICAZIONE);
+    }
+
+    private static Errori verifica(String titolo, String contenuto, GenereComunicazione genere) {
         var bozza = new BozzaComunicazione(titolo, contenuto, TipoDestinatari.TUTTE_LE_OPT, Set.of(),
-                LetturaGruppo.LEGGIBILE, List.of(), GenereComunicazione.COMUNICAZIONE);
+                LetturaGruppo.LEGGIBILE, List.of(), genere);
         var errori = new Errori();
         new RegolaContenuto().verifica(bozza, errori);
         return errori;

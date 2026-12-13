@@ -60,17 +60,17 @@
                     <p class="picus-meta pan-aiuto">Quanti destinatari hanno confermato di aver letto le ultime comunicazioni.</p>
                     <div id="pan-comunicazioni"></div>
                 </section>
-                <section class="pan-riquadro anteprima" data-funzione-inattiva aria-labelledby="comunicazioni-metriche-titolo">
-                    <header><h2 id="comunicazioni-metriche-titolo">Aperture email</h2><span class="badge-anteprima">In arrivo</span></header>
-                    <div class="pan-filtri">
-                        <label class="campo">Dal<input class="form-control" disabled type="date"></label>
-                        <label class="campo">Al<input class="form-control" disabled type="date"></label>
-                        <label class="campo campo-esteso">Tipologia<select class="form-control" disabled>
-                            <option>Tutte le tipologie</option>
-                            <option>Avvisi di comunicazione</option>
-                        </select></label>
-                        <button class="btn btn-secondary btn-sm campo-esteso" type="button" disabled>Consulta le stime</button>
-                    </div>
+                <!--/* Aperture stimate delle email misurate (#262): solo totali per mese d'invio e tipologia, subito. */-->
+                <section class="pan-riquadro pan-principale" aria-labelledby="pan-aperture-titolo">
+                    <header><h2 id="pan-aperture-titolo">Aperture email</h2><span class="badge-stima">Stima</span></header>
+                    <p class="picus-meta pan-aiuto" id="pan-aperture-aiuto">Email misurate e quante volte sono state aperte nei 7 giorni dopo l’invio, per mese, aggiornate a ogni apertura. Non contano OPT e operatori che si sono esclusi.</p>
+                    <div id="pan-aperture"></div>
+                    <details class="pan-spiega">
+                        <summary>Come leggere la stima</summary>
+                        <p>Un’apertura conta quando il programma di posta scarica l’immagine invisibile, uguale per tutte le email di un invio: PICUS non sa chi apre e conta anche le aperture ripetute della stessa email, quindi le aperture possono superare le email. Alcuni programmi scaricano l’immagine in anticipo o tramite un loro server, anche senza lettura; altri la bloccano. Per questo il numero è una stima.</p>
+                        <p>Le email partono con l’immagine solo negli invii con almeno 10 destinatari misurabili: se nel mese ci sono solo invii più piccoli vedi «Nessuna email misurata». Le aperture contano da quando almeno 10 email con l’immagine dello stesso invio sono partite: se nel mese sono partite email con l’immagine ma nessun invio ne ha ancora 10, vedi «Dati insufficienti».</p>
+                        <p>Il caricamento dell’immagine non conferma la lettura: in PICUS la conferma avviene all’apertura della comunicazione o con il pulsante, secondo l’impostazione del Banco.</p>
+                    </details>
                 </section>
             </div>
         </section>
@@ -95,7 +95,7 @@
             </div>
         </section>
         <section class="area-panel" id="utenze" tabindex="-1" aria-label="Utenze">
-            <nav class="gestione-scelta" aria-label="Gestione">
+            <nav class="gestione-scelta" th:if="${appTelefono}" aria-label="Gestione">
                 <a href="#utenze"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#people"></use></svg>Utenze</a>
                 <a href="#catalogo"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#book"></use></svg>Catalogo</a>
             </nav>
@@ -169,7 +169,7 @@
             </div>
         </section>
         <section class="area-panel" id="catalogo" tabindex="-1" aria-label="Catalogo">
-            <nav class="gestione-scelta" aria-label="Gestione">
+            <nav class="gestione-scelta" th:if="${appTelefono}" aria-label="Gestione">
                 <a href="#utenze"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#people"></use></svg>Utenze</a>
                 <a href="#catalogo"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#book"></use></svg>Catalogo</a>
             </nav>
@@ -230,8 +230,40 @@
                         <fieldset class="campi-form modulo modulo-messaggio" disabled>
                             <fieldset class="modulo-riquadro"><legend class="sr-only">Messaggio</legend><div class="modulo-campi modulo-campi-uno">
                                 <label class="campo">Oggetto (facoltativo)<input class="form-control" name="titolo" type="text" maxlength="150" data-character-count data-caratteri-unicode></label>
-                                <label class="campo">Testo<textarea class="form-control testo-messaggio" name="contenuto" rows="7" maxlength="10000" data-caratteri-unicode required></textarea></label>
-                                <label class="area-file area-file-bassa"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#clip"></use></svg><span><strong>Allega file</strong> PDF, PNG, JPEG o testo, fino a 5</span><input class="form-control" name="files" type="file" multiple accept=".pdf,.png,.jpg,.jpeg,.txt"></label>
+                                <!--/* Il testo si scrive in Markdown: la barra aggiunge i segni, «Anteprima» lo mostra come lo leggeranno i
+                                    destinatari. Barra e anteprima le collega editor-testo.js. */-->
+                                <div class="campo campo-editor" data-editor-testo>
+                                    <label for="comunicazione-testo">Testo</label>
+                                    <div class="editor-testo">
+                                        <div class="editor-testa">
+                                            <div class="segmenti editor-modi" role="group" aria-label="Scrittura o anteprima">
+                                                <button type="button" aria-pressed="true" title="Scrivi (Ctrl+Maiusc+P)" aria-keyshortcuts="Control+Shift+P" data-editor-modo="scrivi">Scrivi</button>
+                                                <button type="button" aria-pressed="false" title="Anteprima (Ctrl+Maiusc+P)" aria-keyshortcuts="Control+Shift+P" data-editor-modo="anteprima">Anteprima</button>
+                                            </div>
+                                            <div class="editor-barra" role="toolbar" aria-label="Formattazione del testo" aria-controls="comunicazione-testo" data-editor-barra>
+                                                <button type="button" data-formato="titolo" aria-label="Titolo" title="Titolo"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#testo-titolo"></use></svg></button>
+                                                <button type="button" data-formato="grassetto" aria-label="Grassetto" title="Grassetto (Ctrl+B)" aria-keyshortcuts="Control+B"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#testo-grassetto"></use></svg></button>
+                                                <button type="button" data-formato="corsivo" aria-label="Corsivo" title="Corsivo (Ctrl+I)" aria-keyshortcuts="Control+I"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#testo-corsivo"></use></svg></button>
+                                                <span class="editor-separatore" aria-hidden="true"></span>
+                                                <button type="button" data-formato="citazione" aria-label="Citazione" title="Citazione (Ctrl+Maiusc+.)" aria-keyshortcuts="Control+Shift+Period"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#testo-citazione"></use></svg></button>
+                                                <button type="button" data-formato="codice" aria-label="Codice" title="Codice (Ctrl+E)" aria-keyshortcuts="Control+E"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#testo-codice"></use></svg></button>
+                                                <button type="button" data-formato="collegamento" aria-label="Collegamento" title="Collegamento (Ctrl+K)" aria-keyshortcuts="Control+K"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#testo-collegamento"></use></svg></button>
+                                                <span class="editor-separatore" aria-hidden="true"></span>
+                                                <button type="button" data-formato="puntato" aria-label="Elenco puntato" title="Elenco puntato (Ctrl+Maiusc+8)" aria-keyshortcuts="Control+Shift+8"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#testo-elenco"></use></svg></button>
+                                                <button type="button" data-formato="numerato" aria-label="Elenco numerato" title="Elenco numerato (Ctrl+Maiusc+7)" aria-keyshortcuts="Control+Shift+7"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#testo-numerato"></use></svg></button>
+                                                <button type="button" data-formato="attivita" aria-label="Elenco di cose da fare" title="Elenco di cose da fare"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#testo-attivita"></use></svg></button>
+                                            </div>
+                                        </div>
+                                        <div class="editor-scrittura" data-editor-scrittura>
+                                            <textarea id="comunicazione-testo" class="form-control testo-messaggio" name="contenuto" rows="7" maxlength="10000" data-caratteri-unicode required></textarea>
+                                        </div>
+                                        <div class="editor-anteprima testo-lungo testo-formattato" role="region" aria-label="Anteprima del testo" data-editor-anteprima hidden></div>
+                                        <p class="sr-only" role="status" data-editor-stato></p>
+                                    </div>
+                                </div>
+                                <label class="area-file area-file-bassa area-file-allegati"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#clip"></use></svg><span><strong data-allegati-azione>Allega file</strong> <span data-allegati-nota>PDF, PNG, JPEG o testo, fino a 5</span></span><input class="form-control" name="files" type="file" multiple accept=".pdf,.png,.jpg,.jpeg,.txt"></label>
+                                <!--/* I file scelti li elenca lo script: ogni scelta si somma alle precedenti, fino a cinque. */-->
+                                <ul class="allegati-scelti" data-allegati-scelti aria-label="Allegati scelti" hidden></ul>
                             </div></fieldset>
                             <!--/* Ricerca, comune, tipo, selezione e pagine li aggiunge lo script. */-->
                             <fieldset class="modulo-riquadro destinatari scelta-destinatari" data-destinatari data-gruppo><legend>Destinatari</legend>
@@ -355,6 +387,5 @@
     </div>
 </main>
 <script th:src="@{/js/prima-vista.js}"></script>
-<footer th:replace="~{fragments/layout :: footer}"></footer>
 </body>
 </html>

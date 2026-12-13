@@ -24,6 +24,7 @@ import it.unina.picus.comunicazioni.interno.applicazione.RichiestaElenco;
 import it.unina.picus.comunicazioni.interno.dominio.ComunicazioneSalvata;
 import it.unina.picus.comunicazioni.interno.dominio.FileSalvato;
 import it.unina.picus.comunicazioni.interno.dominio.InfoAllegato;
+import it.unina.picus.comunicazioni.interno.dominio.TestoComunicazione;
 import it.unina.picus.comunicazioni.interno.dominio.TipoAllegato;
 import it.unina.picus.shared.Pagina;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
@@ -42,7 +43,8 @@ public class ConsultazioneComunicazioniController {
      *
      * @param id identificativo della comunicazione
      * @param titolo oggetto, se indicato
-     * @param contenuto testo della comunicazione
+     * @param contenuto testo della comunicazione, come l'ha scritto il Banco (Markdown)
+     * @param anteprima testo senza i segni della formattazione, su una riga, per le righe degli elenchi
      * @param inviataIl istante dell'invio
      * @param destinatariTipo tipo di destinatari scelto
      * @param destinatari numero di account che l'hanno ricevuta
@@ -52,13 +54,14 @@ public class ConsultazioneComunicazioniController {
      * @param confermate destinatari che hanno confermato la ricezione: solo nell'elenco delle inviate del Banco,
      *                   assente altrove
      */
-    public record ComunicazioneJson(UUID id, String titolo, String contenuto, Instant inviataIl,
+    public record ComunicazioneJson(UUID id, String titolo, String contenuto, String anteprima, Instant inviataIl,
             String destinatariTipo, int destinatari, List<UUID> allegati, List<AllegatoJson> dettagliAllegati,
             Instant confermataIl, @JsonInclude(JsonInclude.Include.NON_NULL) Integer confermate) {
 
         static ComunicazioneJson da(ComunicazioneSalvata comunicazione) {
+            String anteprima = TestoComunicazione.anteprima(comunicazione.contenuto(), comunicazione.formato());
             return new ComunicazioneJson(comunicazione.id(), comunicazione.titolo(), comunicazione.contenuto(),
-                    comunicazione.inviataIl(), comunicazione.tipo().name(), comunicazione.destinatari(),
+                    anteprima, comunicazione.inviataIl(), comunicazione.tipo().name(), comunicazione.destinatari(),
                     comunicazione.allegati().stream().map(InfoAllegato::id).toList(),
                     comunicazione.allegati().stream().map(AllegatoJson::da).toList(),
                     comunicazione.confermataIl(), comunicazione.confermate());

@@ -17,6 +17,8 @@ class DestinatarioComunicazioneJpa {
     private Chiave id;
     /** Vuota finché il destinatario non conferma la ricezione. */
     private Instant confermataIl;
+    /** Come è arrivata la conferma: all'apertura o, se {@code false}, con il pulsante. */
+    private boolean confermataAllApertura;
 
     protected DestinatarioComunicazioneJpa() {
     }
@@ -26,6 +28,8 @@ class DestinatarioComunicazioneJpa {
     }
 
     public Instant getConfermataIl() { return confermataIl; }
+
+    public boolean isConfermataAllApertura() { return confermataAllApertura; }
 
     /** Coppia comunicazione e account destinatario. */
     @Embeddable

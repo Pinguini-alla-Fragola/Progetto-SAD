@@ -20,7 +20,9 @@ gli account di prova.
 ## Backup e ripristino
 
 Il database PostgreSQL è l'unica copia di richieste, account, comunicazioni e
-loro allegati, registro delle operazioni e monitoraggio. Lo storico del
+loro allegati, registro delle operazioni e monitoraggio. Il servizio di
+Rendicontazione ha un database proprio, `rendicontazione`, nello stesso
+PostgreSQL: i due si salvano e si ripristinano insieme. Lo storico del
 servizio di stato (90 giorni di barre, incidenti e manutenzioni) sta invece nel
 volume `storico-stato` del container `picus-stato`. Lo scenario
 [QS-05B](quality-scenarios/QS-05B-ripristino-da-backup.md) chiede di perdere al
@@ -47,20 +49,34 @@ configurazione non si legge o se il container avviato usa un database diverso
 (`picus` quando il container non ha la variabile). Esegue
 `pg_dump --format=custom` dentro il container del database, quindi non legge
 password, e controlla con `pg_restore --list` che il dump sia leggibile prima di
-tenerlo. Il nome del dump contiene il database, per esempio
-`picus-picus-AAAAMMGGThhmmssZ.dump`. Se `picus-stato` è avviato copia anche il
-suo storico. Scrive solo nella sottocartella `picus/` della cartella indicata,
+tenerlo. Ogni backup è una cartella `backup-AAAAMMGGThhmmssZ/` con il dump di
+PICUS (`picus-DATABASE.dump`), quello della Rendicontazione se il cluster ne ha
+il database (il nome viene da `RENDICONTAZIONE_DB_URL` di
+`picus-rendicontazione`, altrimenti `rendicontazione`), lo storico di
+`picus-stato` se è avviato e un `manifest` che elenca i database con nome del
+file e impronta SHA-256 del dump, oppure dichiara assente quello della
+Rendicontazione. La cartella si prepara accanto con il nome nascosto
+`.in-corso-AAAAMMGGThhmmssZ`, creato prima del primo dump e solo se non esiste
+già, e si pubblica con un solo rename sullo stesso file system: o compare
+intera o non compare. Prima di crearla lo script riserva l'istante con il file
+`.riserva-AAAAMMGGThhmmssZ`, creato in modo esclusivo dalla shell (noclobber) e
+tolto solo all'uscita, dopo la pubblicazione: non basta `mkdir`, che con i
+coreutils in Rust di Ubuntu 26.04 può riuscire per due processi insieme. Così
+due backup lanciati nello stesso secondo non lavorano mai insieme: il secondo
+si ferma prima di qualsiasi dump e chiede di riprovare. Se un `pg_dump` fallisce lo script esce con
+errore e non pubblica nulla. Scrive solo nella sottocartella `picus/` della
+cartella indicata,
 che lascia com'è anche se è condivisa con altri servizi: `picus/` e i suoi file
 sono leggibili solo dall'utente che esegue lo script, il lavoro in corso sta in
 una cartella temporanea che sparisce anche se lo script si interrompe, e
 `picus/` riceve un `.gitignore` che esclude tutto (`/backup/`, la cartella
 predefinita, è comunque escluso dal repository). Cancella i backup di `picus/`
 più vecchi di `PICUS_BACKUP_GIORNI` giorni (14 se non è impostata; 0 li
-conserva tutti). Equivale a:
+conserva tutti). Per ogni database equivale a:
 
 ```console
-docker compose exec -T picus-db pg_dump --format=custom --username=picus --dbname=DATABASE > picus-DATABASE-AAAAMMGG.dump
-docker compose cp picus-stato:/var/lib/picus-stato storico-stato-AAAAMMGG
+docker compose exec -T picus-db pg_dump --format=custom --username=picus --dbname=DATABASE > picus-DATABASE.dump
+docker compose cp picus-stato:/var/lib/picus-stato storico-stato
 ```
 
 Per rispettare le 24 ore pianificare il backup almeno una volta al giorno sul
@@ -71,16 +87,48 @@ contengono dati personali e vanno protetti come il database. Il backup va fatto
 anche subito prima di ogni aggiornamento di PICUS, in particolare quelli con le
 [migrazioni che eliminano dati](aggiornamento-database.md#migrazioni-che-eliminano-dati).
 
-**Ripristino.** Si ripristina su un database vuoto, con la webapp ferma.
+**Ripristino insieme dei due database.** Con webapp e servizio fermi,
+`scripts/db/ripristina.sh` sostituisce entrambi i database con i dump dello
+stesso istante, ognuno in una sola transazione, e chiede di scrivere
+`RIPRISTINA` prima di cambiare qualcosa. Prima di toccare il primo database
+controlla la cartella `backup-AAAAMMGGThhmmssZ/`: il manifest deve esserci,
+ogni dump elencato deve esistere con la stessa impronta ed essere leggibile da
+`pg_restore --list`, e nella cartella non ci deve essere nient'altro, file
+nascosti compresi. Se il manifest dichiara assente la Rendicontazione
+ripristina solo PICUS. Rifiuta un backup ancora nella cartella nascosta
+(in corso, o script interrotto prima della pubblicazione). Gli
+oggetti del database della Rendicontazione restano del ruolo `rendicontazione`.
+
+```console
+docker compose stop picus-webapp picus-rendicontazione
+sh scripts/db/ripristina.sh AAAAMMGGThhmmssZ /percorso/dei/backup
+docker compose up -d
+```
+
+I backup di prima della Rendicontazione sono dump sciolti
+`picus-DATABASE-AAAAMMGGThhmmssZ.dump` in `picus/`, un formato che `backup.sh`
+non scrive più. Lo script li ripristina solo se lo si chiede con
+`--solo-picus`, e solo se per lo stesso istante non c'è nient'altro (una
+cartella di backup, anche interrotta, un dump della Rendicontazione o un
+manifest):
+
+```console
+sh scripts/db/ripristina.sh --solo-picus AAAAMMGGThhmmssZ /percorso/dei/backup
+```
+
+Su un database della Rendicontazione assente lo script si ferma: si crea con
+`docker compose exec -T picus-db sh < scripts/db/crea-database-rendicontazione.sh`.
+
+**Ripristino manuale.** Si ripristina su un database vuoto, con la webapp ferma.
 `DATABASE` è il database attivo, quello che il backup stampa e mette nel nome
-del dump (`picus` nello stack standard; sul VPS demo usare
+del dump dentro `backup-AAAAMMGGThhmmssZ/` (`picus` nello stack standard; sul VPS demo usare
 `/opt/picus-demo/compose` al posto di `docker compose`):
 
 ```console
 docker compose stop picus-webapp
 docker compose exec -T picus-db dropdb --username=picus --force DATABASE
 docker compose exec -T picus-db createdb --username=picus DATABASE
-docker compose exec -T picus-db pg_restore --username=picus --dbname=DATABASE --no-owner --exit-on-error < picus-DATABASE-AAAAMMGG.dump
+docker compose exec -T picus-db pg_restore --username=picus --dbname=DATABASE --no-owner --exit-on-error < backup-AAAAMMGGThhmmssZ/picus-DATABASE.dump
 docker compose up -d
 ```
 
@@ -88,7 +136,7 @@ Se il database non si può ricreare, `pg_restore --clean --if-exists` sostituisc
 gli oggetti del dump in quello esistente. Il dump porta con sé la tabella di
 Flyway: all'avvio la webapp applica solo le migrazioni successive al backup.
 Per lo storico del servizio di stato fermare `picus-stato`, ricopiare la
-cartella con `docker compose cp storico-stato-AAAAMMGG/. picus-stato:/var/lib/picus-stato`
+cartella con `docker compose cp backup-AAAAMMGGThhmmssZ/storico-stato/. picus-stato:/var/lib/picus-stato`
 e riavviarlo.
 
 **Prova di ripristino.** Almeno una volta al mese, e dopo ogni cambio della
@@ -253,8 +301,35 @@ chiude la chiave di idempotenza: nessun tentativo con la stessa chiave,
 nemmeno uno già in corso, può più creare la richiesta, quindi si riprova con
 una chiave nuova. Se la chiave appartiene già a una richiesta registrata in un
 tentativo precedente, il codice resta `SERVICE_UNAVAILABLE`. Il log di
-`picus-webapp` riporta solo il motivo, mai la descrizione. Le richieste senza
-descrizione non interrogano il servizio.
+`picus-webapp` riporta solo la causa del rifiuto («Testo non oscurato,
+salvataggio rifiutato: …»), mai il testo. Le richieste senza descrizione non
+interrogano il servizio.
+
+Lo stesso oscuramento vale per il motivo con cui il Banco, la OPT titolare o
+l'erogatore assegnato annullano una richiesta
+(`POST /api/richieste/{id}/annullamento`): il motivo salvato, quello del
+dettaglio e quello degli avvisi di annullamento hanno i segnaposto, e il
+limite di 500 caratteri vale per il testo scritto. Un annullamento senza
+motivo, o ripetuto su una richiesta già annullata, non interroga il servizio.
+Se il servizio non risponde la richiesta non si annulla e PICUS risponde `503`
+con codice `MOTIVO_NON_REGISTRABILE`; dove il motivo è facoltativo il dialog
+propone di annullare senza. Con l'oscuramento disattivato il motivo si salva
+come scritto, ma resta rifiutato (`400`) se contiene email, telefoni, codici
+fiscali o IBAN. Se il Banco riattiva l'oscuramento mentre un annullamento sta
+per salvarne il motivo in chiaro, PICUS lo oscura prima di salvarlo.
+
+Allo stesso modo si oscurano le preferenze organizzative che il Banco o
+l'erogatore assegnato scrivono in una proposta di appuntamento
+(`POST /api/richieste/{id}/proposte`): le preferenze salvate e quelle della
+pagina della richiesta hanno i segnaposto, e il limite di 500 caratteri vale
+per il testo scritto (la colonna `preferenze` è `text` dalla V82). Accesso,
+stato della trattativa e campi si controllano prima di interrogare il
+servizio; una proposta senza preferenze non lo interroga. Se il servizio non
+risponde la proposta non si registra e PICUS risponde `503` con codice
+`PREFERENZE_NON_REGISTRABILI`; la pagina propone di inviarla senza
+preferenze. Con l'oscuramento disattivato le preferenze si salvano come
+scritte, ma restano rifiutate (`400`) se contengono email, telefoni, codici
+fiscali o IBAN, e una riattivazione durante l'invio le fa oscurare.
 
 Due descrizioni diverse possono dare lo stesso testo oscurato. Per riconoscere
 il ritento dello stesso invio PICUS salva, accanto alla richiesta, un'impronta

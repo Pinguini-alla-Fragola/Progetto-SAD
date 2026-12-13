@@ -83,8 +83,16 @@ tema dei Javadoc.
 ## Avvio locale
 
 Installa Python 3.10 o successivo e avvia Docker con Docker Compose. Copia
-[`.env.example`](.env.example) in `.env` e imposta `PICUS_DB_PASSWORD`. Per usare
-gli account di prova, imposta anche `PICUS_DEMO_PASSWORD`.
+[`.env.example`](.env.example) in `.env` e imposta le tre password senza le
+quali Docker Compose non avvia lo stack:
+
+- `PICUS_DB_PASSWORD`, del database di PICUS;
+- `RENDICONTAZIONE_DB_PASSWORD`, del database del servizio di Rendicontazione;
+- `PICUS_BROKER_PASSWORD`, di RabbitMQ, il broker degli eventi.
+
+Le ultime due vanno scritte solo con lettere e cifre, per esempio con
+`openssl rand -hex 24`. Per usare gli account di prova, imposta anche
+`PICUS_DEMO_PASSWORD`.
 
 Dalla radice del progetto, esegui:
 
@@ -104,6 +112,23 @@ password delle impostazioni, chiave delle impronte).
 
 Su un server puoi avviare direttamente lo stack di esercizio con
 `docker compose up -d --build` e arrestarlo con `docker compose --profile "*" down`.
+
+Il primo avvio di un volume nuovo crea anche il database della Rendicontazione.
+Nella demo lo crea pure su un volume già esistente, e ne riallinea la password,
+a ogni avvio. Nello stack di esercizio, se il volume del database esisteva già
+prima del servizio di Rendicontazione, crea ruolo e database una sola volta
+prima di avviare il resto. Ripeti gli stessi passi dopo ogni cambio di
+`RENDICONTAZIONE_DB_PASSWORD`:
+
+```console
+docker compose up -d --wait picus-db
+docker compose exec -T picus-db sh < scripts/db/crea-database-rendicontazione.sh
+docker compose up -d --build --wait
+```
+
+In PowerShell, al posto del secondo comando usa
+`docker compose exec picus-db sh /docker-entrypoint-initdb.d/20-rendicontazione.sh`,
+lo stesso script già montato nel container.
 PICUS va eseguito come una sola istanza: aggiornamenti in tempo reale, limiti
 di accesso e sessioni vivono nella memoria del processo (vedi i
 [vincoli di esercizio](docs/adr/ADR-001-monolite-modulare-mvc.md#vincoli-di-esercizio-una-sola-istanza)).
