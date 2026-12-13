@@ -2,6 +2,7 @@ package it.unina.picus.agenti.interno.applicazione.strumenti;
 
 import java.util.List;
 import java.util.Map;
+import java.util.NoSuchElementException;
 import java.util.Set;
 import java.util.UUID;
 
@@ -74,9 +75,12 @@ class StrumentoPromemoriaLettura extends StrumentoDiAzione {
 
     @Override
     public Esito esegui(IdentitaAutenticata attore, AzionePreparata azione, Map<String, String> campi) {
+        UUID comunicazione = id(azione, COMUNICAZIONE);
         int ricordati;
         try {
-            ricordati = azioni.ricordaLettura(attore, id(azione, COMUNICAZIONE));
+            ricordati = azioni.ricordaLettura(attore, comunicazione);
+        } catch (NoSuchElementException e) {
+            throw new AzioneRespintaException(404, "Promemoria non inviato. La comunicazione non esiste più.");
         } catch (IllegalStateException e) {
             throw new AzioneRespintaException(409, "Nessun promemoria inviato: chi non ha confermato ne ha già "
                     + "ricevuto uno nelle ultime 24 ore.");

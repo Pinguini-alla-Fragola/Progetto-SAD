@@ -11,7 +11,8 @@ import it.unina.picus.utenze.api.IdentitaAutenticata;
 
 /**
  * Espone agli altri moduli la conferma di lettura, il promemoria del Banco e la lettura delle notifiche, con i casi
- * d'uso e i controlli delle pagine. Ognuno ha la propria transazione.
+ * d'uso e i controlli delle pagine. I servizi delegati partecipano alla transazione aperta dalla conferma
+ * dell'azione, così l'effetto e l'esito vengono registrati insieme.
  */
 @Service
 class ServizioAzioniComunicazioni implements AzioniComunicazioniApi {
