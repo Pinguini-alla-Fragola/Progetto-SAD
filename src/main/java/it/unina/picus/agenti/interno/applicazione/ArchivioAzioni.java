@@ -15,6 +15,14 @@ import it.unina.picus.utenze.api.RuoloUtente;
  */
 public interface ArchivioAzioni {
 
+    /**
+     * Serializza le preparazioni dello stesso account fino al termine della transazione.
+     * Il blocco precede il conteggio e vale anche quando non ci sono ancora righe in attesa.
+     *
+     * @param accountId account per cui si prenota il posto
+     */
+    void bloccaPreparazione(UUID accountId);
+
     /** Salva un'azione appena preparata, in attesa di conferma. */
     void aggiungi(AzionePreparata azione);
 

@@ -13,6 +13,7 @@ import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionOperations;
 
 import it.unina.picus.agenti.interno.applicazione.EsecutoreAzione.CampoAzione;
 import it.unina.picus.agenti.interno.applicazione.EsecutoreAzione.DescrizioneAzione;
@@ -27,9 +28,9 @@ import it.unina.picus.utenze.api.IdentitaAutenticata;
  * conferma solo dall'account e dal ruolo per cui è stata preparata, prima della scadenza, una volta sola, se
  * l'assistente è ancora collegato e il Banco non ha spento gli assistenti del ruolo.
  *
- * <p>La conferma passa l'azione a in corso con un solo comando condizionato, poi la esegue con le API del modulo, nella
- * loro transazione, e infine ne registra l'esito. L'esito è una frase fissa: il messaggio di un rifiuto resta fuori,
- * perché lo legge anche l'assistente.</p>
+ * <p>Il passaggio condizionato a in corso riserva la conferma. L'effetto del modulo e il suo esito positivo
+ * condividono una transazione. Se la scrittura dell'esito fallisce, anche l'effetto viene annullato prima di
+ * registrare il fallimento. L'assistente riceve solo frasi prestabilite.</p>
  */
 @Service
 public class ConfermaAzioni {
@@ -41,7 +42,7 @@ public class ConfermaAzioni {
     private static final String CAMBIATA = "PICUS non l'ha eseguita: la situazione è cambiata dopo la preparazione e "
             + "l'azione non è più possibile.";
     private static final String NON_ACCETTATA = "PICUS non l'ha eseguita: non accetta i valori dell'azione.";
-    private static final String ERRORE = "PICUS non è riuscito a eseguirla. Riprova dalla pagina in PICUS.";
+    private static final String ERRORE = "PICUS non è riuscito a eseguire l'azione.";
     private static final String SCOLLEGATO = "L'assistente che l'ha preparata è stato scollegato: l'azione non si può "
             + "più confermare.";
     private static final String SPENTI = "Il Banco ha spento gli assistenti AI per il tuo ruolo: l'azione non si può "
@@ -53,13 +54,16 @@ public class ConfermaAzioni {
     private final ServizioImpostazioniAssistenti impostazioni;
     private final Map<TipoAzione, EsecutoreAzione> esecutori = new EnumMap<>(TipoAzione.class);
     private final Clock clock;
+    private final TransactionOperations transazioni;
 
     ConfermaAzioni(ArchivioAzioni archivio, ArchivioAssistenti assistenti,
-            ServizioImpostazioniAssistenti impostazioni, List<EsecutoreAzione> esecutori, Clock clock) {
+            ServizioImpostazioniAssistenti impostazioni, List<EsecutoreAzione> esecutori, Clock clock,
+            TransactionOperations transazioni) {
         this.archivio = archivio;
         this.assistenti = assistenti;
         this.impostazioni = impostazioni;
         this.clock = clock;
+        this.transazioni = transazioni;
         for (EsecutoreAzione esecutore : esecutori) {
             if (this.esecutori.putIfAbsent(esecutore.tipo(), esecutore) != null) {
                 throw new IllegalStateException("Azione eseguita da due componenti: " + esecutore.tipo());
@@ -153,9 +157,11 @@ public class ConfermaAzioni {
 
     private EsitoConferma esegui(IdentitaAutenticata attore, AzionePreparata azione, Map<String, String> campi) {
         try {
-            String esito = esecutori.get(azione.tipo()).esegui(attore, azione, campi);
-            archivio.concludi(azione.id(), StatoAzione.ESEGUITA, esito, clock.instant());
-            return new EsitoConferma(EsitoConferma.Tipo.ESEGUITA, 200, esito, null);
+            return transazioni.execute(stato -> {
+                String esito = esecutori.get(azione.tipo()).esegui(attore, azione, campi);
+                archivio.concludi(azione.id(), StatoAzione.ESEGUITA, esito, clock.instant());
+                return new EsitoConferma(EsitoConferma.Tipo.ESEGUITA, 200, esito, null);
+            });
         } catch (CampiAzioneNonValidiException e) {
             archivio.riapri(azione.id());
             return EsitoConferma.daCorreggere(e.campo(), e.getMessage());

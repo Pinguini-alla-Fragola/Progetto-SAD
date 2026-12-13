@@ -19,6 +19,10 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -352,6 +356,53 @@ class AzioniAssistentiPostgresTest {
         assertThat(archivio.eliminaPrimaDi(limite, 15)).isEqualTo(15);
         assertThat(archivio.eliminaPrimaDi(limite, 15)).isEqualTo(4);
         assertThat(jdbc.queryForList("select id from agenti_azioni", UUID.class)).containsExactly(azione);
+    }
+
+    @Test
+    @DisplayName("Se fallisce il salvataggio di ESEGUITA la presa in carico viene annullata e il link resta consumato")
+    void esitoEdEffettoAtomici() throws Exception {
+        UUID richiesta = invia();
+        String token = collega(banco);
+        UUID azione = prepara(token, "prendi_in_carico", Map.of("richiesta", richiesta.toString()));
+        // La scrittura di IN_CORSO e quella di NON_RIUSCITA restano possibili.
+        jdbc.execute("alter table agenti_azioni add constraint ck_prova_esito check (stato <> 'ESEGUITA') not valid");
+        try {
+            conferma(banco, azione, Map.of()).andExpect(status().isInternalServerError());
+        } finally {
+            jdbc.execute("alter table agenti_azioni drop constraint ck_prova_esito");
+        }
+        assertThat(stato(richiesta)).isEqualTo("CREATA");
+        String esito = esito(token, azione);
+        assertThat(JsonPath.<String>read(esito, "$.result.structuredContent.stato")).isEqualTo("NON_RIUSCITA");
+        assertThat(JsonPath.<Object>read(esito, "$.result.structuredContent.conferma")).isNull();
+        conferma(banco, azione, Map.of()).andExpect(status().isConflict());
+        assertThat(stato(richiesta)).isEqualTo("CREATA");
+    }
+
+    @Test
+    @DisplayName("Con 19 azioni in attesa soltanto una di due preparazioni concorrenti occupa il ventesimo posto")
+    void limiteConcorrente() throws Exception {
+        UUID richiesta = invia();
+        String token = collega(banco);
+        Map<String, Object> datiRichiesta = Map.of("richiesta", richiesta.toString());
+        for (int i = 0; i < PreparazioneAzioni.MASSIMO_IN_ATTESA - 1; i++) {
+            prepara(token, "prendi_in_carico", datiRichiesta);
+        }
+        CyclicBarrier partenza = new CyclicBarrier(2);
+        Callable<String> ultima = () -> {
+            partenza.await(10, TimeUnit.SECONDS);
+            return assistente.strumento(token, "prendi_in_carico", json(datiRichiesta))
+                    .andExpect(status().isOk()).andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        };
+        try (var esecutore = Executors.newFixedThreadPool(2)) {
+            var prima = esecutore.submit(ultima);
+            var seconda = esecutore.submit(ultima);
+            var risposteFinali = List.of(prima.get(15, TimeUnit.SECONDS), seconda.get(15, TimeUnit.SECONDS));
+            assertThat(risposteFinali).filteredOn(r -> r.contains("IN_ATTESA")).hasSize(1);
+            assertThat(risposteFinali).filteredOn(r -> r.contains("20 azioni da confermare")).hasSize(1);
+        }
+        assertThat(archivio.inAttesaDi(banco, Instant.now())).hasSize(PreparazioneAzioni.MASSIMO_IN_ATTESA);
+        assertThat(stato(richiesta)).isEqualTo("CREATA");
     }
 
     // ------------------------------------------------------------------ assistente

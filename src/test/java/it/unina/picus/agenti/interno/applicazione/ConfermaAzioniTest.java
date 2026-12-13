@@ -23,6 +23,7 @@ import java.util.function.Supplier;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.transaction.support.TransactionOperations;
 
 import it.unina.picus.agenti.interno.applicazione.ConfermaAzioni.EsitoConferma;
 import it.unina.picus.agenti.interno.applicazione.EsecutoreAzione.CampoAzione;
@@ -52,7 +53,7 @@ class ConfermaAzioniTest {
     @BeforeEach
     void prepara() {
         conferme = new ConfermaAzioni(archivio, assistenti, impostazioni, List.of(esecutore),
-                Clock.fixed(ADESSO, ZoneOffset.UTC));
+                Clock.fixed(ADESSO, ZoneOffset.UTC), TransactionOperations.withoutTransaction());
         azione = new AzionePreparata(UUID.randomUUID(), attore.accountId(), RuoloUtente.OPT, COLLEGAMENTO,
                 TipoAzione.CONFERMA_LETTURA, Map.of(), ADESSO.minusSeconds(60),
                 ADESSO.minusSeconds(60).plus(AzionePreparata.DURATA), StatoAzione.IN_ATTESA, null, null);
@@ -155,7 +156,8 @@ class ConfermaAzioniTest {
                 .satisfies(voce -> assertThat(voce.assistente()).isEqualTo("Assistente di prova"));
 
         assertThatThrownBy(() -> new ConfermaAzioni(archivio, assistenti, impostazioni,
-                List.of(esecutore, new Esecutore()), Clock.systemUTC())).isInstanceOf(IllegalStateException.class);
+                List.of(esecutore, new Esecutore()), Clock.systemUTC(), TransactionOperations.withoutTransaction()))
+                .isInstanceOf(IllegalStateException.class);
     }
 
     @Test

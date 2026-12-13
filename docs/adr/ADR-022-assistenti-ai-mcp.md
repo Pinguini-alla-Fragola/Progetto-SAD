@@ -84,10 +84,14 @@ ArchUnit lo controlla.
   nella sessione di PICUS e con il token CSRF, mostra cosa farà l’azione con i
   dati letti in quel momento; «Conferma» la passa a in corso con un solo
   comando condizionato (account, ruolo, in attesa, non scaduta, collegamento
-  attivo) e la esegue con le API del modulo, «Annulla» la chiude. Il ruolo
-  spento dal Banco ferma anche le conferme. L’esito è una frase scritta da
-  PICUS, che `esito_azione` restituisce all’assistente; al massimo 20 azioni
-  in attesa per account, cancellate dopo 30 giorni.
+  attivo). Le API del modulo e il salvataggio di `ESEGUITA` partecipano alla
+  stessa transazione. Se la scrittura fallisce, l’effetto viene annullato
+  prima di registrare `NON_RIUSCITA`. Il link resta consumato. «Annulla»
+  chiude un’azione in attesa. Il ruolo spento dal Banco ferma anche le conferme.
+  PICUS restituisce all’assistente una frase prestabilita tramite `esito_azione`.
+  Un blocco transazionale per account serializza il conteggio e l’inserimento
+  per rispettare il limite di 20 azioni in attesa. Il conteggio esclude le
+  azioni scadute e i collegamenti revocati. Le azioni si cancellano dopo 30 giorni.
 
   | Ruolo | Strumenti di azione |
   | --- | --- |

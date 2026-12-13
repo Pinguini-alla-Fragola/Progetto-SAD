@@ -21,6 +21,8 @@
 | Azione preparata e non ancora confermata. | La pratica non cambia; `esito_azione` dice `DA_CONFERMARE` e la pagina «Assistenti AI» la elenca. |
 | Conferma riuscita, poi una seconda conferma. | La prima esegue l’azione e risponde 303; la seconda risponde 409. Il registro ha `ASSISTENTE_AZIONE_CONFERMATA` riuscita e poi in conflitto. |
 | Strumento di azione con il solo permesso di lettura. | 403 con `insufficient_scope`, nessuna azione salvata. |
+| Scrittura di `ESEGUITA` rifiutata dal database dopo la presa in carico. | La richiesta resta `CREATA`, l’azione risulta `NON_RIUSCITA` e una seconda conferma risponde 409. |
+| Due preparazioni concorrenti per un account con 19 azioni in attesa. | Una sola occupa il ventesimo posto. L’altra segnala il limite, senza effetti sulla pratica. |
 | Pagina o conferma da un altro account, esito chiesto da un altro collegamento. | 404 per la pagina e per la conferma; errore per il modello. |
 | Azione scaduta, assistente scollegato, ruolo spento dal Banco. | La pagina lo dice, la conferma risponde 409, l’annullamento resta possibile. |
 | Proposta di appuntamento senza luogo. | 400 con l’errore sul campo e i valori scritti ancora nel modulo; l’azione resta da confermare. |

@@ -38,6 +38,13 @@ class ArchivioAzioniJdbc implements ArchivioAzioni {
         this.jdbc = jdbc;
     }
 
+    /** La chiave dipende dall'account, anche se le due chiamate arrivano da assistenti diversi. */
+    @Override
+    public void bloccaPreparazione(UUID accountId) {
+        jdbc.sql("select 1 from pg_advisory_xact_lock(hashtextextended(:chiave, 0))")
+                .param("chiave", "agenti_azioni:" + accountId).query(Integer.class).single();
+    }
+
     @Override
     public void aggiungi(AzionePreparata azione) {
         jdbc.sql("""
@@ -91,12 +98,15 @@ class ArchivioAzioniJdbc implements ArchivioAzioni {
 
     @Override
     public void concludi(UUID id, StatoAzione stato, String esito, Instant istante) {
-        jdbc.sql("""
+        int modificate = jdbc.sql("""
                 update agenti_azioni set stato = :stato, esito = :esito, esito_il = :istante
                 where id = :id and stato = 'IN_CORSO'
                 """)
                 .param("stato", stato.name()).param("esito", esito).param("istante", tempo(istante)).param("id", id)
                 .update();
+        if (modificate != 1) {
+            throw new IllegalStateException("L'azione non è in corso");
+        }
     }
 
     @Override

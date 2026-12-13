@@ -7,6 +7,7 @@ import java.util.NoSuchElementException;
 import java.util.UUID;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import it.unina.picus.agenti.interno.dominio.AzionePreparata;
 import it.unina.picus.agenti.interno.dominio.StatoAzione;
@@ -33,6 +34,8 @@ public class PreparazioneAzioni {
 
     /**
      * Salva un'azione in attesa della conferma dell'account della chiamata.
+     * La verifica della quota e il salvataggio avvengono sotto lo stesso blocco transazionale.
+     * Le scadenze si valutano dopo l'eventuale attesa del blocco.
      *
      * @param chiamata chi chiama
      * @param tipo azione
@@ -40,13 +43,16 @@ public class PreparazioneAzioni {
      * @return l'azione salvata, con la scadenza
      * @throws StrumentoNonEseguibileException se l'account ha già troppe azioni in attesa
      */
+    @Transactional
     public AzionePreparata prepara(ChiamataAssistente chiamata, TipoAzione tipo, Map<String, String> parametri) {
+        UUID accountId = chiamata.identita().accountId();
+        archivio.bloccaPreparazione(accountId);
         Instant adesso = clock.instant();
-        if (archivio.inAttesaDi(chiamata.identita().accountId(), adesso).size() >= MASSIMO_IN_ATTESA) {
+        if (archivio.inAttesaDi(accountId, adesso).size() >= MASSIMO_IN_ATTESA) {
             throw new StrumentoNonEseguibileException("Ci sono già " + MASSIMO_IN_ATTESA + " azioni da confermare: "
                     + "chiedi all'utente di confermarle o annullarle in PICUS prima di prepararne altre.", 429);
         }
-        AzionePreparata azione = new AzionePreparata(UUID.randomUUID(), chiamata.identita().accountId(),
+        AzionePreparata azione = new AzionePreparata(UUID.randomUUID(), accountId,
                 chiamata.identita().ruolo(), chiamata.collegamento(), tipo, parametri, adesso,
                 adesso.plus(AzionePreparata.DURATA), StatoAzione.IN_ATTESA, null, null);
         archivio.aggiungi(azione);
