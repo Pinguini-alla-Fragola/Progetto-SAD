@@ -1,5 +1,6 @@
 package it.unina.picus.richieste.web;
 
+import static it.unina.picus.shared.OrariOfferta.singola;
 import static it.unina.picus.richieste.web.CorpiConfermaAccordo.LINK;
 import static it.unina.picus.richieste.web.CorpiConfermaAccordo.LUOGO;
 import static it.unina.picus.richieste.web.CorpiConfermaAccordo.aDistanza;
@@ -173,7 +174,7 @@ class AccordoSenzaFasceBlackBoxTest {
         UUID richiesta = confermataInPresenza();
         Map<String, Map<String, Object>> approvato = accordoPerOgniParte(richiesta, erogatrice);
 
-        come(erogatrice).put("/api/catalogo/offerte-opt/misure/{id}", "{\"tramiteProfessionista\": true}", misura)
+        come(erogatrice).put("/api/catalogo/offerte-opt/misure/{id}", singola(true), misura)
             .andExpect(status().isNoContent());
         come(banco).get("/api/catalogo/offerte-opt/{optId}", erogatrice)
             .andExpect(status().isOk())
@@ -223,7 +224,7 @@ class AccordoSenzaFasceBlackBoxTest {
             .andExpect(status().isOk()), "$");
         Map<String, Map<String, Object>> approvato = accordoPerOgniParte(richiesta, erogatrice);
 
-        come(optEstranea).put("/api/catalogo/offerte-opt/misure/{id}", "{\"tramiteProfessionista\": true}", misura)
+        come(optEstranea).put("/api/catalogo/offerte-opt/misure/{id}", singola(true), misura)
             .andExpect(status().isNoContent());
 
         come(banco).get("/api/catalogo/offerte-opt/{optId}", optEstranea)

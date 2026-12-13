@@ -5,6 +5,7 @@ import { leggiElenco, ricordaElenco } from './catalogo-condiviso.js';
 import { renderList, listRow } from './list-view.js';
 import { leggiRubrica, rubricaPerId } from './rubrica-banco.js';
 import { el } from './dom.js';
+import { riepilogoOrari } from './orari-offerta.js';
 import { mostraEsito, mostraErroriForm, pulisciErroriForm } from './esiti-form.js';
 import { descrizioneModalita, risolviEtichettaMisura, risolviMisureSconosciute, URL_RUBRICA_OPT } from './offerte-comune.js';
 import { LetturaRecente } from './lettura-recente.js';
@@ -48,7 +49,9 @@ function rigaOfferta(voce, catalogo) {
     const nodo = el('article', null, 'offerta-voce');
     const misura = el('div', null, 'offerta-misura');
     misura.append(el('span', info.codice, 'misura-codice'), el('strong', info.nome));
-    nodo.append(misura, cella('Modalità dichiarata', el('span', modalita)),
+    const dettaglio = el('div', null, 'misura-identita');
+    dettaglio.append(misura, riepilogoOrari(voce.fasce));
+    nodo.append(dettaglio, cella('Modalità dichiarata', el('span', modalita)),
         cella('Stato in catalogo', el('span', stato, 'badge-stato ' + (info.attiva ? 'badge-confermata' : 'badge-annullata'))));
     return listRow(nodo, { text: `${info.titolo} ${modalita} ${stato}`, data: voce });
 }

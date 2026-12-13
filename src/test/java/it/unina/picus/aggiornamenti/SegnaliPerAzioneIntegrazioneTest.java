@@ -1,5 +1,6 @@
 package it.unina.picus.aggiornamenti;
 
+import static it.unina.picus.shared.OrariOfferta.singola;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -277,7 +278,7 @@ class SegnaliPerAzioneIntegrazioneTest {
                 banco, Set.of(catalogo), secondoBanco, Set.of(catalogo), titolare, Set.of(catalogo),
                 erogatrice, Set.of(catalogo), optEstranea, Set.of(catalogo), operatoreEstraneo, Set.of(catalogo)));
 
-        come(titolare).put("/api/catalogo/offerte-opt/misure/{id}", json(Map.of("tramiteProfessionista", false)),
+        come(titolare).put("/api/catalogo/offerte-opt/misure/{id}", singola(false),
                 misuraId).andExpect(status().isNoContent());
         Messaggio offerta = new Messaggio("catalogo", titolare);
         assertThat(arrivati()).isEqualTo(Map.of(
