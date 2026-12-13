@@ -45,13 +45,13 @@ import jakarta.servlet.http.HttpServletResponse;
 
 /**
  * Controlli di ogni chiamata autenticata all'endpoint MCP, dopo la verifica della firma del token. Il token dura dieci
- * minuti, ma uno spegnimento, una revoca o un account chiuso valgono subito:
+ * minuti. Le copie di impostazioni e collegamenti durano al massimo due secondi.
  * <ol>
+ *   <li>l'account resta nei limiti di chiamate, altrimenti {@code 429} con {@code Retry-After};</li>
  *   <li>il collegamento è ancora aperto e il client ancora ammesso dal Banco, altrimenti {@code 401};</li>
  *   <li>l'account è attivo con le stesse credenziali e lo stesso ruolo del consenso, altrimenti il collegamento si
  *       chiude e la risposta è {@code 401};</li>
  *   <li>il Banco tiene accesi gli assistenti del ruolo, altrimenti {@code 403};</li>
- *   <li>l'account resta nei limiti di chiamate, altrimenti {@code 429} con {@code Retry-After};</li>
  *   <li>uno strumento di azione richiede il permesso delle azioni, altrimenti {@code 403 insufficient_scope}, così il
  *       client chiede all'utente di concederlo (step-up).</li>
  * </ol>
@@ -69,13 +69,13 @@ final class FiltroChiamateAssistenti extends OncePerRequestFilter {
     private final ServizioImpostazioniAssistenti impostazioni;
     private final StrumentiAssistenti strumenti;
     private final AccessiAssistentiApi accessi;
-    private final LimitiChiamate limiti;
+    private final LimitiChiamate<UUID> limiti;
     private final AuthenticationEntryPoint nonAutenticato;
     private final IndirizziAssistenti indirizzi;
     private final JsonMapper json;
 
     FiltroChiamateAssistenti(ServizioCollegamenti collegamenti, ServizioImpostazioniAssistenti impostazioni,
-            StrumentiAssistenti strumenti, AccessiAssistentiApi accessi, LimitiChiamate limiti,
+            StrumentiAssistenti strumenti, AccessiAssistentiApi accessi, LimitiChiamate<UUID> limiti,
             AuthenticationEntryPoint nonAutenticato, IndirizziAssistenti indirizzi, JsonMapper json) {
         this.collegamenti = collegamenti;
         this.impostazioni = impostazioni;
@@ -96,11 +96,31 @@ final class FiltroChiamateAssistenti extends OncePerRequestFilter {
             return;
         }
         Optional<TokenLetto> letto = TokenLetto.da(token);
-        if (letto.isEmpty() || !collegamentoAperto(letto.get()) || !clientAmmesso(letto.get().clientId())) {
-            nonValido(richiesta, risposta, "Collegamento chiuso: ricollega l'assistente a PICUS.");
+        if (letto.isEmpty()) {
+            nonValido(richiesta, risposta, "Token non valido");
             return;
         }
         TokenLetto valido = letto.get();
+        Optional<LimitiChiamate.Permesso> permesso = limiti.prenota(valido.account());
+        if (permesso.isEmpty()) {
+            risposta.setHeader(HttpHeaders.RETRY_AFTER, Long.toString(limiti.attesaSecondi(valido.account())));
+            errore(risposta, HttpStatus.TOO_MANY_REQUESTS, "troppe_chiamate",
+                    "Troppe chiamate a PICUS: riprova tra poco.");
+            return;
+        }
+        try {
+            verificaChiamata(valido, richiesta, risposta, catena);
+        } finally {
+            permesso.get().rilascia();
+        }
+    }
+
+    private void verificaChiamata(TokenLetto valido, HttpServletRequest richiesta, HttpServletResponse risposta,
+            FilterChain catena) throws IOException, ServletException {
+        if (!collegamentoAperto(valido) || !clientAmmesso(valido.clientId())) {
+            nonValido(richiesta, risposta, "Collegamento chiuso: ricollega l'assistente a PICUS.");
+            return;
+        }
         Optional<IdentitaAutenticata> identita = accessi.verifica(valido.account(), valido.versione())
                 .filter(verificata -> verificata.ruolo() == valido.ruolo());
         if (identita.isEmpty()) {
@@ -113,34 +133,28 @@ final class FiltroChiamateAssistenti extends OncePerRequestFilter {
                     "Il Banco Alimentare ha spento gli assistenti AI per questo ruolo.");
             return;
         }
-        Optional<LimitiChiamate.Permesso> permesso = limiti.prenota(valido.account());
-        if (permesso.isEmpty()) {
-            risposta.setHeader(HttpHeaders.RETRY_AFTER, Long.toString(limiti.attesaSecondi(valido.account())));
-            errore(risposta, HttpStatus.TOO_MANY_REQUESTS, "troppe_chiamate",
-                    "Troppe chiamate a PICUS: riprova tra poco.");
-            return;
-        }
-        try {
-            HttpServletRequest daServire = richiesta;
-            if ("POST".equals(richiesta.getMethod())) {
-                byte[] corpo = richiesta.getInputStream().readNBytes(DIMENSIONE_MASSIMA + 1);
-                if (corpo.length > DIMENSIONE_MASSIMA) {
-                    risposta.sendError(HttpStatus.CONTENT_TOO_LARGE.value());
-                    return;
-                }
-                if (richiedeAzioni(corpo) && !valido.ambiti().contains(Ambito.AZIONI)) {
-                    ambitoInsufficiente(risposta);
-                    return;
-                }
-                daServire = new CorpoGiaLetto(richiesta, corpo);
+        inoltra(valido, identita.get(), richiesta, risposta, catena);
+    }
+
+    private void inoltra(TokenLetto valido, IdentitaAutenticata identita, HttpServletRequest richiesta,
+            HttpServletResponse risposta, FilterChain catena) throws IOException, ServletException {
+        HttpServletRequest daServire = richiesta;
+        if ("POST".equals(richiesta.getMethod())) {
+            byte[] corpo = richiesta.getInputStream().readNBytes(DIMENSIONE_MASSIMA + 1);
+            if (corpo.length > DIMENSIONE_MASSIMA) {
+                risposta.sendError(HttpStatus.CONTENT_TOO_LARGE.value());
+                return;
             }
-            daServire.setAttribute(ServerMcp.ATTRIBUTO_CHIAMATA, new ChiamataAssistente(identita.get(),
-                    valido.collegamento(), valido.clientId(), valido.ambiti(), richiesta.getRemoteAddr()));
-            collegamenti.segnaUso(valido.collegamento());
-            catena.doFilter(daServire, risposta);
-        } finally {
-            permesso.get().rilascia();
+            if (richiedeAzioni(corpo) && !valido.ambiti().contains(Ambito.AZIONI)) {
+                ambitoInsufficiente(risposta);
+                return;
+            }
+            daServire = new CorpoGiaLetto(richiesta, corpo);
         }
+        daServire.setAttribute(ServerMcp.ATTRIBUTO_CHIAMATA, new ChiamataAssistente(identita,
+                valido.collegamento(), valido.clientId(), valido.ambiti(), richiesta.getRemoteAddr()));
+        collegamenti.segnaUso(valido.collegamento());
+        catena.doFilter(daServire, risposta);
     }
 
     private boolean collegamentoAperto(TokenLetto token) {

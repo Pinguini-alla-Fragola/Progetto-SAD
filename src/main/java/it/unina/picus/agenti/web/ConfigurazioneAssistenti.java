@@ -114,6 +114,7 @@ class ConfigurazioneAssistenti {
         var richiesteAutorizzazione = RichiesteAutorizzazioneAssistenti.validatore(indirizzi);
         OAuth2AuthorizationServerConfigurer server = new OAuth2AuthorizationServerConfigurer();
         http.securityMatcher(server.getEndpointsMatcher())
+                .addFilterBefore(new LimiteRichiesteOAuth(clock), SecurityContextHolderFilter.class)
                 .with(server, as -> as
                         .registeredClientRepository(client)
                         .authorizationService(autorizzazioni)
@@ -179,7 +180,7 @@ class ConfigurazioneAssistenti {
         BearerTokenAuthenticationEntryPoint nonAutenticato = new BearerTokenAuthenticationEntryPoint();
         nonAutenticato.setResourceMetadataParameterResolver(richiesta -> indirizzi.metadatiRisorsa());
         FiltroChiamateAssistenti chiamate = new FiltroChiamateAssistenti(collegamenti, impostazioni, strumenti,
-                accessi, new LimitiChiamate(clock), nonAutenticato, indirizzi, json);
+                accessi, new LimitiChiamate<>(clock), nonAutenticato, indirizzi, json);
         PathPatternRequestMatcher.Builder percorso = PathPatternRequestMatcher.withDefaults();
         http.securityMatcher(new OrRequestMatcher(percorso.matcher(IndirizziAssistenti.PERCORSO_MCP),
                         percorso.matcher("/.well-known/oauth-protected-resource"),

@@ -17,6 +17,17 @@ import java.net.URI;
 import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+
+import org.mockito.Mockito;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
+import org.springframework.mock.web.MockHttpServletResponse;
+import it.unina.picus.agenti.interno.applicazione.ServizioClientAssistenti;
+import it.unina.picus.agenti.interno.applicazione.ServizioCollegamenti;
+import it.unina.picus.utenze.api.AccessiAssistentiApi;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -72,6 +83,15 @@ class CollegamentoAssistentiPostgresTest {
 
     @Autowired
     private DocumentiClientDiProva documenti;
+
+    @Autowired
+    private ServizioClientAssistenti client;
+
+    @MockitoSpyBean
+    private AccessiAssistentiApi accessi;
+
+    @MockitoSpyBean
+    private ServizioCollegamenti collegamenti;
 
     private DatiSintetici dati;
     private AccessoDiProva accesso;
@@ -304,6 +324,44 @@ class CollegamentoAssistentiPostgresTest {
     }
 
     @Test
+    @DisplayName("Le letture negative non si ripetono e non espellono i documenti validi")
+    void cacheSeparata() {
+        URI valido = URI.create(CLIENT_ID + "/attivo");
+        documenti.pubblica(new DocumentoClient(valido, NOME, List.of(RITORNO)));
+        assertThat(client.client(valido.toString())).isPresent();
+        for (int i = 0; i <= 200; i++) {
+            URI mancante = URI.create(CLIENT_ID + "/assente-" + i);
+            assertThat(client.client(mancante.toString())).isEmpty();
+            assertThat(client.client(mancante.toString())).isEmpty();
+            assertThat(documenti.letture(mancante)).isOne();
+        }
+        assertThat(client.client(valido.toString())).isPresent();
+        assertThat(documenti.letture(valido)).isOne();
+    }
+
+    @Test
+    @DisplayName("Due rinnovi già autorizzati ruotano una sola volta e restituiscono invalid_grant al secondo")
+    void rinnoviConcorrenti() throws Exception {
+        var primo = assistente.collega(browserOpt, LETTURA);
+        var barriera = new CyclicBarrier(2);
+        Mockito.doAnswer(invocazione -> {
+            barriera.await(10, TimeUnit.SECONDS);
+            return invocazione.callRealMethod();
+        }).when(collegamenti).ruota(Mockito.anyString(), Mockito.anyString(), Mockito.anyString(),
+                Mockito.any(), Mockito.any());
+
+        Callable<MockHttpServletResponse> rinnova = () -> assistente.rinnova(primo.rinnovo()).andReturn().getResponse();
+        try (var esecutore = Executors.newFixedThreadPool(2)) {
+            var chiamate = esecutore.invokeAll(List.of(rinnova, rinnova));
+            var risposte = List.of(chiamate.getFirst().get(), chiamate.getLast().get());
+            assertThat(risposte).extracting(MockHttpServletResponse::getStatus).containsExactlyInAnyOrder(200, 400);
+            var errore = risposte.stream().filter(r -> r.getStatus() == 400).findFirst().orElseThrow();
+            assertThat(errore.getContentAsString()).contains("invalid_grant");
+            assertThat(collegamentiAperti()).isOne();
+        }
+    }
+
+    @Test
     @DisplayName("Il riuso del token di rinnovo immediatamente precedente chiude il collegamento")
     void rinnovoARotazione() throws Exception {
         AssistenteDiProva.Token primo = assistente.collega(browserOpt, LETTURA);
@@ -490,10 +548,12 @@ class CollegamentoAssistentiPostgresTest {
             assistente.precedente(token.accesso(), "tools/list", "{}").andExpect(status().isOk());
         }
 
+        Mockito.clearInvocations(accessi);
         assistente.precedente(token.accesso(), "tools/list", "{}")
                 .andExpect(status().isTooManyRequests())
                 .andExpect(header().exists(HttpHeaders.RETRY_AFTER))
                 .andExpect(jsonPath("$.error").value("troppe_chiamate"));
+        Mockito.verifyNoInteractions(accessi);
     }
 
     @Test

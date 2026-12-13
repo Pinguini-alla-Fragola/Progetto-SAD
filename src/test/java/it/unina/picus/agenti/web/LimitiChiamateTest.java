@@ -19,7 +19,7 @@ import org.junit.jupiter.api.Test;
 class LimitiChiamateTest {
 
     private final OrologioMobile orologio = new OrologioMobile(Instant.parse("2026-12-13T09:00:00Z"));
-    private final LimitiChiamate limiti = new LimitiChiamate(orologio);
+    private final LimitiChiamate<UUID> limiti = new LimitiChiamate<>(orologio);
     private final UUID account = UUID.randomUUID();
 
     @Test

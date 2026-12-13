@@ -19,6 +19,8 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.oauth2.core.AuthorizationGrantType;
+import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
+import org.springframework.security.oauth2.core.OAuth2ErrorCodes;
 import org.springframework.security.oauth2.core.OAuth2RefreshToken;
 import org.springframework.security.oauth2.core.endpoint.OAuth2AuthorizationRequest;
 import org.springframework.security.oauth2.core.endpoint.OAuth2ParameterNames;
@@ -83,7 +85,7 @@ final class AutorizzazioniAssistenti implements OAuth2AuthorizationService {
         if (improntaLetta != null) {
             if (!collegamenti.ruota(autorizzazione.getId(), improntaLetta, token.getTokenValue(),
                     token.getIssuedAt(), token.getExpiresAt())) {
-                throw new IllegalStateException("Collegamento chiuso durante il rinnovo");
+                throw new OAuth2AuthenticationException(OAuth2ErrorCodes.INVALID_GRANT);
             }
             return;
         }
@@ -139,10 +141,10 @@ final class AutorizzazioniAssistenti implements OAuth2AuthorizationService {
     private void nuovoCollegamento(OAuth2Authorization autorizzazione, OAuth2RefreshToken token, Instant adesso) {
         Authentication principale = autorizzazione.getAttribute(Principal.class.getName());
         TitolareCollegamento titolare = titolare(principale)
-                .orElseThrow(() -> new IllegalStateException("Consenso senza una sessione di PICUS"));
+                .orElseThrow(() -> new OAuth2AuthenticationException(OAuth2ErrorCodes.INVALID_GRANT));
         RegisteredClient registrato = client.findById(autorizzazione.getRegisteredClientId());
         if (registrato == null) {
-            throw new IllegalStateException("Client non più ammesso");
+            throw new OAuth2AuthenticationException(OAuth2ErrorCodes.INVALID_GRANT);
         }
         Set<Ambito> ambiti = EnumSet.noneOf(Ambito.class);
         autorizzazione.getAuthorizedScopes().stream().map(Ambito::da).flatMap(Optional::stream).forEach(ambiti::add);

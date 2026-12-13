@@ -5,9 +5,10 @@ import java.net.URISyntaxException;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.Map;
+import java.util.concurrent.CompletableFuture;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.Semaphore;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -32,7 +33,11 @@ public class ServizioClientAssistenti {
     private final DocumentiClient documenti;
     private final ServizioImpostazioniAssistenti impostazioni;
     private final Clock clock;
-    private final Map<String, Letto> letti = new ConcurrentHashMap<>();
+    private final CacheLimitata<Letto> validi = new CacheLimitata<>(DOCUMENTI_IN_MEMORIA);
+    private final CacheLimitata<Letto> rifiutati = new CacheLimitata<>(DOCUMENTI_IN_MEMORIA);
+    private final ConcurrentHashMap<String, CompletableFuture<Optional<DocumentoClient>>> inCorso =
+            new ConcurrentHashMap<>();
+    private final Semaphore posti = new Semaphore(16);
 
     ServizioClientAssistenti(DocumentiClient documenti, ServizioImpostazioniAssistenti impostazioni, Clock clock) {
         this.documenti = documenti;
@@ -52,21 +57,43 @@ public class ServizioClientAssistenti {
         if (indirizzo == null || !ammessi.contains(indirizzo)) {
             return Optional.empty();
         }
-        Instant adesso = clock.instant();
-        Letto letto = letti.get(clientId);
-        if (letto != null && adesso.isBefore(letto.letto().plus(VALIDITA_DOCUMENTO))) {
-            return Optional.of(letto.documento());
+        var lettura = new CompletableFuture<Optional<DocumentoClient>>();
+        var avviata = inCorso.putIfAbsent(clientId, lettura);
+        if (avviata != null) {
+            return avviata.join();
         }
         try {
-            DocumentoClient documento = documenti.leggi(indirizzo, ammessi);
-            if (letti.size() >= DOCUMENTI_IN_MEMORIA) {
-                letti.clear();
-            }
-            letti.put(clientId, new Letto(adesso, documento));
-            return Optional.of(documento);
+            var esito = consulta(indirizzo, ammessi);
+            lettura.complete(esito);
+            return esito;
+        } finally {
+            lettura.complete(Optional.empty());
+            inCorso.remove(clientId, lettura);
+        }
+    }
+
+    /** Un percorso inesistente non può espellere un documento valido dalla cache. */
+    private Optional<DocumentoClient> consulta(URI indirizzo, DominiAmmessi ammessi) {
+        String id = indirizzo.toString();
+        Instant adesso = clock.instant();
+        Letto valido = validi.get(id);
+        if (valido != null && adesso.isBefore(valido.scadenza())) {
+            return valido.documento();
+        }
+        Letto errore = rifiutati.get(id);
+        if ((errore != null && adesso.isBefore(errore.scadenza())) || !posti.tryAcquire()) {
+            return Optional.empty();
+        }
+        try {
+            var documento = Optional.of(documenti.leggi(indirizzo, ammessi));
+            validi.put(id, new Letto(adesso.plus(VALIDITA_DOCUMENTO), documento));
+            return documento;
         } catch (DocumentoClientNonValidoException e) {
+            rifiutati.put(id, new Letto(adesso.plus(Duration.ofMinutes(2)), Optional.empty()));
             LOG.warn("Client {} non accettato: {}", indirizzo.getHost(), e.getMessage());
             return Optional.empty();
+        } finally {
+            posti.release();
         }
     }
 
@@ -82,5 +109,5 @@ public class ServizioClientAssistenti {
         }
     }
 
-    private record Letto(Instant letto, DocumentoClient documento) {}
+    private record Letto(Instant scadenza, Optional<DocumentoClient> documento) {}
 }
