@@ -38,6 +38,11 @@ handle @associazioneApp {
 	path_regexp ^/email/aperture/[^/]+$
 }
 handle @aperturaEmail {
+	@troppoGrande expression `{http.request.header.Content-Length} != "" && int({http.request.header.Content-Length}) > 1000`
+	respond @troppoGrande 413
+	request_body {
+		max_size 1KB
+	}
 	reverse_proxy 127.0.0.1:8080 {
 		header_up -Authorization
 		header_up -Cookie

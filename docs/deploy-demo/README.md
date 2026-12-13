@@ -113,7 +113,9 @@ vi /opt/picus-demo/mail/destinatari.txt
 
 Dopo il riavvio, registra l'account di prova o reinvia il suo invito dal Banco. Controlla la ricezione e gli esiti di SPF, DKIM e DMARC nelle intestazioni del messaggio. La chiave privata, l'elenco reale e le credenziali restano nei file del VPS. Sulla rete Docker dedicata, la porta 25 di Postfix accetta tutti gli indirizzi dei domini studenti.unina.it, unina.it e gmail.com, i destinatari di collaudo configurati e gli indirizzi interni picus.test. Il gateway invia gli OTP dall’endpoint SMTP autenticato su 127.0.0.1:2525, utilizzabile solo con la credenziale locale del servizio.
 
-Le email degli avvisi possono contenere l'immagine che misura le aperture. Caddy inoltra `GET /email/aperture/{codice}` a PICUS senza passare dagli inviti e toglie cookie, `Authorization` e `Forwarded`: i programmi di posta e i loro proxy la caricano senza sessione e PICUS non riceve quella di chi la carica. Caddy non cambia il codice: che cosa PICUS ricava da un caricamento dipende dalla versione della webapp in esecuzione.
+Le email degli avvisi possono contenere l'immagine che misura le aperture. Caddy inoltra `GET /email/aperture/{codice}` a PICUS senza passare dagli inviti e toglie cookie, `Authorization` e `Forwarded`: i programmi di posta e i loro proxy la caricano senza sessione e PICUS non riceve quella di chi la carica. Il corpo è limitato a 1 KB. Dalla V88 il codice è condiviso dalla campagna. Nei log di errore Caddy oscura il codice di apertura e il parametro `token` degli inviti. Possono restare IP e User-Agent nel file corrente e in tre copie ruotate a 10 MiB.
+
+Prima di attivare la rotta, aggiornare manualmente il filtro di `scripts/demo/vps/Caddyfile` in `/etc/caddy/Caddyfile` sul VPS, preservando eventuali impostazioni locali. Il rilascio automatico aggiorna solo `Caddyfile.routes`. Verificare con `caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile` e, se la verifica riesce, applicare con `caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile`. Verificare con codici sintetici che gli errori riportino `REDACTED` al posto del codice e del token.
 
 ### File di deploy versionati
 
