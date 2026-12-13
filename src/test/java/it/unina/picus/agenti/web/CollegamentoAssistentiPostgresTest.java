@@ -19,7 +19,10 @@ import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -227,7 +230,48 @@ class CollegamentoAssistentiPostgresTest {
     }
 
     @Test
-    @DisplayName("Il token di rinnovo cambia a ogni uso; quello vecchio, riusato, chiude il collegamento")
+    @ExtendWith(OutputCaptureExtension.class)
+    @DisplayName("I due trasporti registrano eventi separati senza contenuti del client o del messaggio")
+    void logDeiTrasporti(CapturedOutput output) throws Exception {
+        var token = assistente.collega(browserOpt, LETTURA);
+        String dati = """
+                {"protocolVersion":"2025-11-25","capabilities":{},
+                 "clientInfo":{"name":"CLIENTE_SINTETICO","version":"VERSIONE_SINTETICA"}}
+                """;
+        assistente.precedente(token.accesso(), "initialize", dati).andExpect(status().isOk());
+        assistente.strumento(token.accesso(), "chi_sono", "{}").andExpect(status().isOk());
+        for (String versione : List.of("2025-11-25", AssistenteDiProva.VERSIONE_MODERNA)) {
+            mvc.perform(post("/mcp").header(HttpHeaders.AUTHORIZATION, "Bearer " + token.accesso())
+                            .header(HttpHeaders.ACCEPT, "application/json, text/event-stream")
+                            .header("MCP-Protocol-Version", versione).header("Mcp-Method", "tools/list")
+                            .contentType(MediaType.APPLICATION_JSON).content("MESSAGGIO_SINTETICO"))
+                    .andExpect(status().is4xxClientError());
+        }
+        assertThat(output.getAll()).doesNotContain("CLIENTE_SINTETICO", "VERSIONE_SINTETICA", "MESSAGGIO_SINTETICO",
+                token.accesso(), token.rinnovo());
+        assertThat(output.getAll().lines().filter(riga -> riga.contains("MCP trasporto="))
+                .map(riga -> riga.substring(riga.indexOf("MCP trasporto="))).toList())
+                .containsExactly("MCP trasporto=precedente statoHttp=200", "MCP trasporto=moderno statoHttp=200",
+                        "MCP trasporto=precedente statoHttp=400", "MCP trasporto=moderno statoHttp=400");
+    }
+
+    @Test
+    @DisplayName("Dopo due rinnovi un token più vecchio viene respinto senza revocare il collegamento")
+    void rinnovoNonPiuRiconoscibile() throws Exception {
+        var primo = assistente.collega(browserOpt, LETTURA);
+        var secondo = AssistenteDiProva.Token.da(assistente.rinnova(primo.rinnovo())
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        var terzo = AssistenteDiProva.Token.da(assistente.rinnova(secondo.rinnovo())
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+
+        assistente.rinnova(primo.rinnovo()).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("invalid_grant"));
+        assertThat(collegamentiAperti()).isOne();
+        assistente.rinnova(terzo.rinnovo()).andExpect(status().isOk());
+    }
+
+    @Test
+    @DisplayName("Il riuso del token di rinnovo immediatamente precedente chiude il collegamento")
     void rinnovoARotazione() throws Exception {
         AssistenteDiProva.Token primo = assistente.collega(browserOpt, LETTURA);
 

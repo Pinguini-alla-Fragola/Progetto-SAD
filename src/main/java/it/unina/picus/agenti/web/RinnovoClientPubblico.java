@@ -21,7 +21,8 @@ import jakarta.servlet.http.HttpServletRequest;
 /**
  * Riconosce un client pubblico che rinnova o revoca i propri token: il server di autorizzazione di Spring Security
  * autentica i client pubblici solo nello scambio del codice con PKCE. Qui basta il {@code client_id}: il token di rinnovo
- * è legato al client e cambia a ogni uso, e se ne torna uno già sostituito il collegamento si chiude.
+ * è legato al client e cambia a ogni uso. Solo il riuso del token immediatamente precedente provoca
+ * la revoca automatica del collegamento. I token più vecchi sono rifiutati.
  */
 final class RinnovoClientPubblico {
 
