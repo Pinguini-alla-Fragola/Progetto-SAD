@@ -10,6 +10,9 @@ import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import org.attoparser.dom.Element;
+
+import it.unina.picus.shared.DocumentoHtml;
 import it.unina.picus.utenze.interno.dominio.TemaInterfaccia;
 
 /**
@@ -23,9 +26,14 @@ import it.unina.picus.utenze.interno.dominio.TemaInterfaccia;
  *
  * Il foglio si legge con una sola scansione carattere per carattere, senza espressioni regolari: graffe, punti e
  * virgola e due punti contano solo fuori da commenti, stringhe e parentesi, così url(), var() e light-dark()
- * restano interi. Un blocco senza graffa di chiusura viene scartato. Come nella cascata CSS, più regole con lo stesso
- * selettore nello stesso contesto si uniscono in ordine di sorgente e l'ultima dichiarazione di una proprietà vince;
- * le regole dentro un blocco condizionale restano separate e si leggono indicando quel contesto.
+ * restano interi. Un blocco senza graffa di chiusura viene scartato. Un gruppo di selettori separati da virgole,
+ * come body[data-area], .workspace-navbar, vale per ognuno dei selettori del gruppo.
+ *
+ * Una pagina carica più fogli: diPagina li legge nell'ordine dei collegamenti del suo template e li unisce come un
+ * foglio solo. Come nella cascata CSS, più regole con lo stesso selettore nello stesso contesto si uniscono in ordine
+ * di sorgente, anche fra fogli diversi, e l'ultima dichiarazione di una proprietà vince. Il confronto è sul
+ * selettore esatto: regole con selettori diversi che colpiscono lo stesso elemento, e quindi la specificità, non sono
+ * considerate. Le regole dentro un blocco condizionale restano separate e si leggono indicando quel contesto.
  */
 final class FoglioDiStile {
 
@@ -33,8 +41,8 @@ final class FoglioDiStile {
     private static final Pattern LIGHT_DARK = Pattern.compile("^light-dark\\((.+)\\)$");
     private static final Pattern ESADECIMALE = Pattern.compile("^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$");
 
-    /** Regola del foglio: blocchi che la contengono (dal più esterno), selettore e dichiarazioni. */
-    private record Regola(List<String> contesto, String selettore, Map<String, String> dichiarazioni) {}
+    /** Regola del foglio: blocchi che la contengono (dal più esterno), selettori del gruppo e dichiarazioni. */
+    private record Regola(List<String> contesto, List<String> selettori, Map<String, String> dichiarazioni) {}
 
     /** Blocco aperto durante la scansione: il suo preludio e se contiene altri blocchi. */
     private static final class Aperto {
@@ -56,6 +64,40 @@ final class FoglioDiStile {
     /** Foglio servito dall'applicazione, letto dal classpath: per esempio {@code /css/picus.css}. */
     static FoglioDiStile risorsa(String percorso) {
         return di(TemplateDiProva.risorsa("static" + percorso));
+    }
+
+    /**
+     * Tutti i fogli che una pagina carica, uniti nell'ordine dei collegamenti rel="stylesheet" del suo template, per
+     * esempio {@code banco/dashboard}. Solo i fogli locali in /css/ scritti come @{/css/...}.
+     */
+    static FoglioDiStile diPagina(String template) {
+        return unione(fogliDellaPagina(template).stream().map(FoglioDiStile::risorsa).toArray(FoglioDiStile[]::new));
+    }
+
+    /** Percorsi dei fogli di stile collegati dal template, nell'ordine in cui la pagina li carica. */
+    static List<String> fogliDellaPagina(String template) {
+        DocumentoHtml pagina = DocumentoHtml.di(TemplateDiProva.risorsa("templates/" + template + ".html"));
+        List<String> fogli = new ArrayList<>();
+        for (Element link : pagina.tutti("link")) {
+            String href = link.getAttributeValue("th:href");
+            if ("stylesheet".equals(link.getAttributeValue("rel")) && href != null && href.startsWith("@{/css/")
+                && href.endsWith("}")) {
+                fogli.add(href.substring(2, href.length() - 1));
+            }
+        }
+        if (fogli.isEmpty()) {
+            throw new IllegalStateException("Il template " + template + " non collega fogli in /css/");
+        }
+        return List.copyOf(fogli);
+    }
+
+    /** Più fogli come li vede una pagina che li carica in questo ordine: le regole dei successivi vengono dopo. */
+    static FoglioDiStile unione(FoglioDiStile... fogli) {
+        List<Regola> regole = new ArrayList<>();
+        for (FoglioDiStile foglio : fogli) {
+            regole.addAll(foglio.regole);
+        }
+        return new FoglioDiStile(List.copyOf(regole));
     }
 
     /** Foglio dal suo testo. */
@@ -96,7 +138,8 @@ final class FoglioDiStile {
                 if (!aperti.isEmpty()) {
                     Aperto chiuso = aperti.pop();
                     if (!chiuso.haFigli) {
-                        regole.add(new Regola(contesto(aperti), chiuso.preludio, dichiarazioni(testo.toString())));
+                        regole.add(new Regola(contesto(aperti), selettori(chiuso.preludio),
+                            dichiarazioni(testo.toString())));
                     }
                 }
                 testo.setLength(0);
@@ -110,7 +153,8 @@ final class FoglioDiStile {
 
     /**
      * Dichiarazioni del selettore fuori da ogni blocco condizionale, unite in ordine di sorgente: se il selettore
-     * ricompare, le sue proprietà si aggiungono e quelle ripetute prendono l'ultimo valore.
+     * ricompare, da solo o dentro un gruppo, le sue proprietà si aggiungono e quelle ripetute prendono l'ultimo
+     * valore.
      */
     Optional<Map<String, String>> regola(String selettore) {
         return regola(List.of(), selettore);
@@ -124,7 +168,7 @@ final class FoglioDiStile {
         Map<String, String> unite = new LinkedHashMap<>();
         boolean trovata = false;
         for (Regola regola : regole) {
-            if (regola.contesto().equals(contesto) && regola.selettore().equals(selettore)) {
+            if (regola.contesto().equals(contesto) && regola.selettori().contains(normalizza(selettore))) {
                 unite.putAll(regola.dichiarazioni());
                 trovata = true;
             }
@@ -137,6 +181,41 @@ final class FoglioDiStile {
         List<String> contesto = new ArrayList<>();
         aperti.descendingIterator().forEachRemaining(aperto -> contesto.add(aperto.preludio));
         return List.copyOf(contesto);
+    }
+
+    /**
+     * Selettori di un gruppo, separati dalle virgole di primo livello: quelle dentro :is(), :not() o fra parentesi
+     * quadre e virgolette restano nel selettore.
+     */
+    private static List<String> selettori(String preludio) {
+        List<String> selettori = new ArrayList<>();
+        int annidamento = 0;
+        char virgolette = 0;
+        int inizio = 0;
+        int i = 0;
+        while (i < preludio.length()) {
+            char c = preludio.charAt(i);
+            if (virgolette != 0) {
+                if (c == '\\') {
+                    i++;
+                } else if (c == virgolette) {
+                    virgolette = 0;
+                }
+            } else if (c == '"' || c == '\'') {
+                virgolette = c;
+            } else if (c == '(' || c == '[') {
+                annidamento++;
+            } else if (c == ')' || c == ']') {
+                annidamento = Math.max(0, annidamento - 1);
+            } else if (c == ',' && annidamento == 0) {
+                selettori.add(normalizza(preludio.substring(inizio, i)));
+                inizio = i + 1;
+            }
+            i++;
+        }
+        selettori.add(normalizza(preludio.substring(inizio)));
+        selettori.removeIf(String::isEmpty);
+        return List.copyOf(selettori);
     }
 
     /** Il preludio comincia dopo l'ultima istruzione chiusa da un punto e virgola, come un @import. */

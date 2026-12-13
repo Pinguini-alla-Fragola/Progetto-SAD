@@ -40,7 +40,7 @@ import it.unina.picus.utenze.interno.dominio.TemaInterfaccia;
  * con legenda; i bersagli e la larghezza del pannello, letti da scrivania.css, stanno nelle misure di telefono,
  * tablet e computer. Il comportamento che il browser costruisce su questa struttura (Esc, ritorno del focus al
  * cerchio, frecce sulle radio, tocco fuori dal pannello) non è esercitato qui: lo documenta la prova esplorativa
- * manuale allegata alla PR.
+ * manuale allegata alla task.
  */
 @Tag("task-381")
 @Tag("unit")

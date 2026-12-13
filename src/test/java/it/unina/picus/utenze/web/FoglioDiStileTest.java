@@ -20,10 +20,11 @@ import it.unina.picus.utenze.interno.dominio.TemaInterfaccia;
  * Test di unità della #381 sul supporto FoglioDiStile, che i test dei contrasti e delle misure usano per leggere i
  * fogli di stile.
  *
- * Coprono le due correzioni chieste in review sulla PR #560: la cascata (un selettore che ricompare nello stesso
- * contesto unisce le sue dichiarazioni in ordine di sorgente, mentre le regole dei blocchi condizionali restano nel
- * loro contesto) e la lettura senza espressioni regolari (dichiarazioni separate dai punti e virgola di primo livello,
- * proprietà e valore separati al primo due punti, blocchi incompleti scartati in tempo lineare).
+ * Coprono le correzioni chieste in review sulla PR #560: la cascata (un selettore che ricompare nello stesso
+ * contesto unisce le sue dichiarazioni in ordine di sorgente, anche dentro un gruppo di selettori e fra più fogli
+ * caricati dalla stessa pagina, mentre le regole dei blocchi condizionali restano nel loro contesto) e la lettura
+ * senza espressioni regolari (dichiarazioni separate dai punti e virgola di primo livello, proprietà e valore
+ * separati al primo due punti, blocchi incompleti scartati in tempo lineare).
  */
 @Tag("task-381")
 @Tag("unit")
@@ -102,6 +103,60 @@ class FoglioDiStileTest {
             assertThat(foglio.regola(List.of("@supports (color: light-dark(red, blue))", "@media print"), ".menu"))
                 .contains(Map.of("width", "auto"));
             assertThat(foglio.regola(List.of("@media print"), ".menu")).isEmpty();
+        }
+
+        @Test
+        @DisplayName("Un gruppo di selettori vale per ognuno, ma le virgole dentro :is() e le stringhe non dividono")
+        void gruppoDiSelettori() {
+            FoglioDiStile foglio = FoglioDiStile.di("""
+                body[data-area], body[data-area] .piede,
+                .workspace-navbar { background: var(--color-white); }
+                :is(.a, .b) legend, [data-x="1,2"] { color: red; }
+                """);
+
+            assertThat(foglio.regola("body[data-area]")).contains(Map.of("background", "var(--color-white)"));
+            assertThat(foglio.regola("body[data-area] .piede")).contains(Map.of("background", "var(--color-white)"));
+            assertThat(foglio.regola(".workspace-navbar")).contains(Map.of("background", "var(--color-white)"));
+            assertThat(foglio.regola(":is(.a, .b) legend")).contains(Map.of("color", "red"));
+            assertThat(foglio.regola("[data-x=\"1,2\"]")).contains(Map.of("color", "red"));
+            assertThat(foglio.regola(":is(.a")).isEmpty();
+        }
+
+        @Test
+        @DisplayName("Più fogli si uniscono nell'ordine di caricamento: il secondo, anche con un gruppo, vince sul"
+            + " primo")
+        void secondoFoglioSovrascriveIlPrimo() {
+            FoglioDiStile primo = FoglioDiStile.di("""
+                :root { --color-deep: #192c3a; --color-white: #ffffff; --color-ground: #f4f7f8; }
+                body { color: var(--color-deep); }
+                body[data-area] { background: var(--color-white); }
+                body[data-area] { background: var(--color-ground); }
+                """);
+            FoglioDiStile secondo = FoglioDiStile.di(
+                "body[data-area], .workspace-navbar { background: var(--color-deep); }");
+
+            FoglioDiStile pagina = FoglioDiStile.unione(primo, secondo);
+            String sfondoDichiarato = pagina.regola("body[data-area]").orElseThrow().get("background");
+            String testo = pagina.colore(TemaInterfaccia.PREDEFINITO, false, "color-deep");
+            String sfondo = pagina.colore(TemaInterfaccia.PREDEFINITO, false,
+                sfondoDichiarato.substring("var(--".length(), sfondoDichiarato.length() - 1));
+
+            assertThat(primo.regola("body[data-area]")).contains(Map.of("background", "var(--color-ground)"));
+            assertThat(sfondoDichiarato).isEqualTo("var(--color-deep)");
+            assertThat(FoglioDiStile.contrasto(testo, sfondo)).isCloseTo(1.0, offset(0.001));
+            assertThat(FoglioDiStile.unione(secondo, primo).regola("body[data-area]"))
+                .as("con l'ordine inverso vince il primo foglio")
+                .contains(Map.of("background", "var(--color-ground)"));
+        }
+
+        @Test
+        @DisplayName("I fogli di una pagina si leggono dal suo template, nell'ordine dei collegamenti")
+        void fogliDellaPagina() {
+            assertThat(FoglioDiStile.fogliDellaPagina("banco/dashboard"))
+                .startsWith("/css/picus.css")
+                .containsSubsequence("/css/picus.css", "/css/scrivania.css")
+                .allSatisfy(foglio -> assertThat(foglio).startsWith("/css/").endsWith(".css"));
+            assertThat(FoglioDiStile.fogliDellaPagina("login")).contains("/css/picus.css");
         }
 
         @Test
