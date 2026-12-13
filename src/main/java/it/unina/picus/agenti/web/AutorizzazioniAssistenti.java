@@ -75,7 +75,6 @@ final class AutorizzazioniAssistenti implements OAuth2AuthorizationService {
             inCorso.put(autorizzazione.getId(), new InCorso(adesso, autorizzazione));
             return;
         }
-        inCorso.remove(autorizzazione.getId());
         if (rinnovo.isInvalidated()) {
             collegamenti.revoca(autorizzazione.getId(), "token di rinnovo revocato dal client");
             return;
@@ -138,7 +137,15 @@ final class AutorizzazioniAssistenti implements OAuth2AuthorizationService {
                 .map(autorizzazione -> autorizzazione.getAttribute(OAuth2AuthorizationRequest.class.getName()));
     }
 
+    /**
+     * Consuma l'autorizzazione con una rimozione atomica. Anche se più richieste hanno già validato lo stesso
+     * codice, solo quella che lo rimuove può registrare il collegamento.
+     */
     private void nuovoCollegamento(OAuth2Authorization autorizzazione, OAuth2RefreshToken token, Instant adesso) {
+        InCorso consumata = inCorso.remove(autorizzazione.getId());
+        if (consumata == null || scaduta(consumata, adesso)) {
+            throw new OAuth2AuthenticationException(OAuth2ErrorCodes.INVALID_GRANT);
+        }
         Authentication principale = autorizzazione.getAttribute(Principal.class.getName());
         TitolareCollegamento titolare = titolare(principale)
                 .orElseThrow(() -> new OAuth2AuthenticationException(OAuth2ErrorCodes.INVALID_GRANT));
