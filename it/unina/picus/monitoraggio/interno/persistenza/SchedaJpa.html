@@ -68,8 +68,9 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
 <li><a href="#rettifica(it.unina.picus.monitoraggio.interno.dominio.DatiScheda,java.time.Instant)" tabindex="0">rettifica(DatiScheda, Instant)</a></li>
+<li><a href="#id()" tabindex="0">id()</a></li>
 <li><a href="#aSintesi()" tabindex="0">aSintesi()</a></li>
-<li><a href="#aScheda()" tabindex="0">aScheda()</a></li>
+<li><a href="#aScheda(java.util.List)" tabindex="0">aScheda(List)</a></li>
 </ol>
 </li>
 </ol>
@@ -89,7 +90,8 @@ loadScripts(document, 'script');</script>
 </span><span class="modifiers">class </span><span class="element-name type-name-label">SchedaJpa</span>
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a></span></div>
 <div class="block">Riga di una scheda trimestrale: una colonna per ogni dato del modello. Le colonne dell'operatore restano vuote
-nelle schede delle OPT, come impone il vincolo <code>ck_monitoraggio_schede_tipo</code> di V71.</div>
+nelle schede delle OPT, come impone il vincolo <code>ck_monitoraggio_schede_tipo</code> di V89. Le figure professionali
+dell'operatore stanno in <code>monitoraggio_schede_figure</code>; qui restano le ore del trimestre, loro somma.</div>
 </div>
 </section>
 <section class="summary">
@@ -126,15 +128,18 @@ nelle schede delle OPT, come impone il vincolo <code>ck_monitoraggio_schede_tipo
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="../dominio/Scheda.html" title="class in it.unina.picus.monitoraggio.interno.dominio">Scheda</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#aScheda()" class="member-name-link">aScheda</a>()</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#aScheda(java.util.List)" class="member-name-link">aScheda</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="../dominio/OreFigura.html" title="class in it.unina.picus.monitoraggio.interno.dominio">OreFigura</a>&gt;&nbsp;figure)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="../dominio/SchedaSintesi.html" title="class in it.unina.picus.monitoraggio.interno.dominio">SchedaSintesi</a></code></div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#aSintesi()" class="member-name-link">aSintesi</a>()</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) void</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#rettifica(it.unina.picus.monitoraggio.interno.dominio.DatiScheda,java.time.Instant)" class="member-name-link">rettifica</a><wbr>(<a href="../dominio/DatiScheda.html" title="class in it.unina.picus.monitoraggio.interno.dominio">DatiScheda</a>&nbsp;dati,
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#id()" class="member-name-link">id</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) void</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#rettifica(it.unina.picus.monitoraggio.interno.dominio.DatiScheda,java.time.Instant)" class="member-name-link">rettifica</a><wbr>(<a href="../dominio/DatiScheda.html" title="class in it.unina.picus.monitoraggio.interno.dominio">DatiScheda</a>&nbsp;dati,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;istante)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Sostituisce i dati con quelli rettificati; l'anagrafica resta quella del primo invio.</div>
 </div>
 </div>
@@ -199,6 +204,14 @@ nelle schede delle OPT, come impone il vincolo <code>ck_monitoraggio_schede_tipo
 </section>
 </li>
 <li>
+<section class="detail" id="id()">
+<h3>id</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a></span>&nbsp;<span class="element-name">id</span>()</div>
+</div>
+</section>
+</li>
+<li>
 <section class="detail" id="aSintesi()">
 <h3>aSintesi</h3>
 <div class="horizontal-scroll">
@@ -207,10 +220,16 @@ nelle schede delle OPT, come impone il vincolo <code>ck_monitoraggio_schede_tipo
 </section>
 </li>
 <li>
-<section class="detail" id="aScheda()">
+<section class="detail" id="aScheda(java.util.List)">
 <h3>aScheda</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="return-type"><a href="../dominio/Scheda.html" title="class in it.unina.picus.monitoraggio.interno.dominio">Scheda</a></span>&nbsp;<span class="element-name">aScheda</span>()</div>
+<div class="member-signature"><span class="return-type"><a href="../dominio/Scheda.html" title="class in it.unina.picus.monitoraggio.interno.dominio">Scheda</a></span>&nbsp;<span class="element-name">aScheda</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="../dominio/OreFigura.html" title="class in it.unina.picus.monitoraggio.interno.dominio">OreFigura</a>&gt;&nbsp;figure)</span></div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>figure</code> - figure dichiarate con le loro ore, lette da <code>monitoraggio_schede_figure</code>; vuote per le OPT</dd>
+<dt>Returns:</dt>
+<dd>la scheda con i dati in vigore</dd>
+</dl>
 </div>
 </section>
 </li>

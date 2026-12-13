@@ -61,7 +61,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
-<li><a href="#%3Cinit%3E(java.util.UUID,java.lang.String,java.lang.String,boolean,it.unina.picus.monitoraggio.interno.dominio.SchedaSintesi,it.unina.picus.monitoraggio.interno.dominio.TipologiaOperatore)" tabindex="0">Invio(UUID, String, String, boolean, SchedaSintesi, TipologiaOperatore)</a></li>
+<li><a href="#%3Cinit%3E(java.util.UUID,java.lang.String,java.lang.String,boolean,it.unina.picus.monitoraggio.interno.dominio.SchedaSintesi,java.util.List)" tabindex="0">Invio(UUID, String, String, boolean, SchedaSintesi, List)</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
@@ -76,7 +76,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#riferimento()" tabindex="0">riferimento()</a></li>
 <li><a href="#omonimo()" tabindex="0">omonimo()</a></li>
 <li><a href="#scheda()" tabindex="0">scheda()</a></li>
-<li><a href="#tipologia()" tabindex="0">tipologia()</a></li>
+<li><a href="#figure()" tabindex="0">figure()</a></li>
 </ol>
 </li>
 </ol>
@@ -99,11 +99,12 @@ loadScripts(document, 'script');</script>
 <dd><code><span id="param-riferimento">riferimento</span></code> - codice della struttura per le OPT, rapporto con il Banco per gli operatori; <code>null</code> se manca</dd>
 <dd><code><span id="param-omonimo">omonimo</span></code> - se un altro account dello stesso ruolo ha lo stesso nome</dd>
 <dd><code><span id="param-scheda">scheda</span></code> - scheda inviata; <code>null</code> se manca</dd>
-<dd><code><span id="param-tipologia">tipologia</span></code> - figura professionale dichiarata nella scheda dell'operatore; <code>null</code> per le OPT e se manca</dd>
+<dd><code><span id="param-figure">figure</span></code> - nomi delle figure professionali dichiarate nella scheda dell'operatore; vuoti per le OPT e se la
+       scheda manca</dd>
 </dl>
 <hr>
 <div class="horizontal-scroll">
-<div class="type-signature"><span class="modifiers">public record </span><span class="element-name type-name-label">Invio</span>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;accountId, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;nome, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;riferimento, boolean&nbsp;omonimo, <a href="../dominio/SchedaSintesi.html" title="class in it.unina.picus.monitoraggio.interno.dominio">SchedaSintesi</a>&nbsp;scheda, <a href="../dominio/TipologiaOperatore.html" title="enum class in it.unina.picus.monitoraggio.interno.dominio">TipologiaOperatore</a>&nbsp;tipologia)
+<div class="type-signature"><span class="modifiers">public record </span><span class="element-name type-name-label">Invio</span>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;accountId, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;nome, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;riferimento, boolean&nbsp;omonimo, <a href="../dominio/SchedaSintesi.html" title="class in it.unina.picus.monitoraggio.interno.dominio">SchedaSintesi</a>&nbsp;scheda, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;figure)
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Record.html" title="class or interface in java.lang" class="external-link">Record</a></span></div>
 <div class="block">Riga dell'elenco degli invii di un trimestre: un account che doveva inviare la scheda, con la scheda se l'ha inviata.</div>
 </div>
@@ -118,12 +119,12 @@ loadScripts(document, 'script');</script>
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Constructor</div>
 <div class="table-header col-last">Description</div>
-<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(java.util.UUID,java.lang.String,java.lang.String,boolean,it.unina.picus.monitoraggio.interno.dominio.SchedaSintesi,it.unina.picus.monitoraggio.interno.dominio.TipologiaOperatore)" class="member-name-link">Invio</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;accountId,
+<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(java.util.UUID,java.lang.String,java.lang.String,boolean,it.unina.picus.monitoraggio.interno.dominio.SchedaSintesi,java.util.List)" class="member-name-link">Invio</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;accountId,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;nome,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;riferimento,
  boolean&nbsp;omonimo,
  <a href="../dominio/SchedaSintesi.html" title="class in it.unina.picus.monitoraggio.interno.dominio">SchedaSintesi</a>&nbsp;scheda,
- <a href="../dominio/TipologiaOperatore.html" title="enum class in it.unina.picus.monitoraggio.interno.dominio">TipologiaOperatore</a>&nbsp;tipologia)</code></div>
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;figure)</code></div>
 <div class="col-last even-row-color">
 <div class="block">Creates an instance of a <code>Invio</code> record class.</div>
 </div>
@@ -158,35 +159,35 @@ loadScripts(document, 'script');</script>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Indicates whether some other object is "equal to" this one.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>final int</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#hashCode()" class="member-name-link">hashCode</a>()</code></div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#figure()" class="member-name-link">figure</a>()</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Returns the value of the <a href="#param-figure"><code>figure</code></a> record component.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>final int</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#hashCode()" class="member-name-link">hashCode</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns a hash code value for this object.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#nome()" class="member-name-link">nome</a>()</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#nome()" class="member-name-link">nome</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns the value of the <a href="#param-nome"><code>nome</code></a> record component.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>boolean</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#omonimo()" class="member-name-link">omonimo</a>()</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>boolean</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#omonimo()" class="member-name-link">omonimo</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns the value of the <a href="#param-omonimo"><code>omonimo</code></a> record component.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#riferimento()" class="member-name-link">riferimento</a>()</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#riferimento()" class="member-name-link">riferimento</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns the value of the <a href="#param-riferimento"><code>riferimento</code></a> record component.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../dominio/SchedaSintesi.html" title="class in it.unina.picus.monitoraggio.interno.dominio">SchedaSintesi</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#scheda()" class="member-name-link">scheda</a>()</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Returns the value of the <a href="#param-scheda"><code>scheda</code></a> record component.</div>
-</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../dominio/TipologiaOperatore.html" title="enum class in it.unina.picus.monitoraggio.interno.dominio">TipologiaOperatore</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#tipologia()" class="member-name-link">tipologia</a>()</code></div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../dominio/SchedaSintesi.html" title="class in it.unina.picus.monitoraggio.interno.dominio">SchedaSintesi</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#scheda()" class="member-name-link">scheda</a>()</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Returns the value of the <a href="#param-tipologia"><code>tipologia</code></a> record component.</div>
+<div class="block">Returns the value of the <a href="#param-scheda"><code>scheda</code></a> record component.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#toString()" class="member-name-link">toString</a>()</code></div>
@@ -216,7 +217,7 @@ loadScripts(document, 'script');</script>
 <h2>Constructor Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="&lt;init&gt;(java.util.UUID,java.lang.String,java.lang.String,boolean,it.unina.picus.monitoraggio.interno.dominio.SchedaSintesi,it.unina.picus.monitoraggio.interno.dominio.TipologiaOperatore)">
+<section class="detail" id="&lt;init&gt;(java.util.UUID,java.lang.String,java.lang.String,boolean,it.unina.picus.monitoraggio.interno.dominio.SchedaSintesi,java.util.List)">
 <h3>Invio</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="element-name">Invio</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;accountId,
@@ -224,7 +225,7 @@ loadScripts(document, 'script');</script>
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;riferimento,
  boolean&nbsp;omonimo,
  <a href="../dominio/SchedaSintesi.html" title="class in it.unina.picus.monitoraggio.interno.dominio">SchedaSintesi</a>&nbsp;scheda,
- <a href="../dominio/TipologiaOperatore.html" title="enum class in it.unina.picus.monitoraggio.interno.dominio">TipologiaOperatore</a>&nbsp;tipologia)</span></div>
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;figure)</span></div>
 <div class="block">Creates an instance of a <code>Invio</code> record class.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
@@ -233,7 +234,7 @@ loadScripts(document, 'script');</script>
 <dd><code>riferimento</code> - the value for the <a href="#param-riferimento"><code>riferimento</code></a> record component</dd>
 <dd><code>omonimo</code> - the value for the <a href="#param-omonimo"><code>omonimo</code></a> record component</dd>
 <dd><code>scheda</code> - the value for the <a href="#param-scheda"><code>scheda</code></a> record component</dd>
-<dd><code>tipologia</code> - the value for the <a href="#param-tipologia"><code>tipologia</code></a> record component</dd>
+<dd><code>figure</code> - the value for the <a href="#param-figure"><code>figure</code></a> record component</dd>
 </dl>
 </div>
 </section>
@@ -384,14 +385,14 @@ loadScripts(document, 'script');</script>
 </section>
 </li>
 <li>
-<section class="detail" id="tipologia()">
-<h3>tipologia</h3>
+<section class="detail" id="figure()">
+<h3>figure</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="../dominio/TipologiaOperatore.html" title="enum class in it.unina.picus.monitoraggio.interno.dominio">TipologiaOperatore</a></span>&nbsp;<span class="element-name">tipologia</span>()</div>
-<div class="block">Returns the value of the <a href="#param-tipologia"><code>tipologia</code></a> record component.</div>
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;</span>&nbsp;<span class="element-name">figure</span>()</div>
+<div class="block">Returns the value of the <a href="#param-figure"><code>figure</code></a> record component.</div>
 <dl class="notes">
 <dt>Returns:</dt>
-<dd>the value of the <a href="#param-tipologia"><code>tipologia</code></a> record component</dd>
+<dd>the value of the <a href="#param-figure"><code>figure</code></a> record component</dd>
 </dl>
 </div>
 </section>

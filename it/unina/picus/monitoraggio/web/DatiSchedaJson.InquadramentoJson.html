@@ -62,7 +62,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
-<li><a href="#%3Cinit%3E(java.lang.String,java.time.LocalDate,it.unina.picus.monitoraggio.interno.dominio.TipologiaOperatore,it.unina.picus.monitoraggio.interno.dominio.TipologiaContratto,it.unina.picus.monitoraggio.interno.dominio.Livello,java.math.BigDecimal)" tabindex="0">InquadramentoJson(String, LocalDate, TipologiaOperatore, TipologiaContratto, Livello, BigDecimal)</a></li>
+<li><a href="#%3Cinit%3E(java.lang.String,java.time.LocalDate,it.unina.picus.monitoraggio.interno.dominio.TipologiaContratto,it.unina.picus.monitoraggio.interno.dominio.Livello,java.math.BigDecimal)" tabindex="0">InquadramentoJson(String, LocalDate, TipologiaContratto, Livello, BigDecimal)</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
@@ -74,7 +74,6 @@ loadScripts(document, 'script');</script>
 <li><a href="#equals(java.lang.Object)" tabindex="0">equals(Object)</a></li>
 <li><a href="#luogoNascita()" tabindex="0">luogoNascita()</a></li>
 <li><a href="#dataNascita()" tabindex="0">dataNascita()</a></li>
-<li><a href="#tipologia()" tabindex="0">tipologia()</a></li>
 <li><a href="#contratto()" tabindex="0">contratto()</a></li>
 <li><a href="#livello()" tabindex="0">livello()</a></li>
 <li><a href="#costoOrario()" tabindex="0">costoOrario()</a></li>
@@ -97,7 +96,6 @@ loadScripts(document, 'script');</script>
 <dt>Record Components:</dt>
 <dd><code><span id="param-luogoNascita">luogoNascita</span></code> - comune o stato di nascita</dd>
 <dd><code><span id="param-dataNascita">dataNascita</span></code> - data di nascita</dd>
-<dd><code><span id="param-tipologia">tipologia</span></code> - figura professionale</dd>
 <dd><code><span id="param-contratto">contratto</span></code> - tipologia contrattuale</dd>
 <dd><code><span id="param-livello">livello</span></code> - livello di inquadramento</dd>
 <dd><code><span id="param-costoOrario">costoOrario</span></code> - costo orario lordo in euro</dd>
@@ -108,7 +106,7 @@ loadScripts(document, 'script');</script>
 </dl>
 <hr>
 <div class="horizontal-scroll">
-<div class="type-signature"><span class="modifiers">static record </span><span class="element-name type-name-label">DatiSchedaJson.InquadramentoJson</span>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;luogoNascita, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/LocalDate.html" title="class or interface in java.time" class="external-link">LocalDate</a>&nbsp;dataNascita, <a href="../interno/dominio/TipologiaOperatore.html" title="enum class in it.unina.picus.monitoraggio.interno.dominio">TipologiaOperatore</a>&nbsp;tipologia, <a href="../interno/dominio/TipologiaContratto.html" title="enum class in it.unina.picus.monitoraggio.interno.dominio">TipologiaContratto</a>&nbsp;contratto, <a href="../interno/dominio/Livello.html" title="enum class in it.unina.picus.monitoraggio.interno.dominio">Livello</a>&nbsp;livello, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/math/BigDecimal.html" title="class or interface in java.math" class="external-link">BigDecimal</a>&nbsp;costoOrario)
+<div class="type-signature"><span class="modifiers">static record </span><span class="element-name type-name-label">DatiSchedaJson.InquadramentoJson</span>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;luogoNascita, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/LocalDate.html" title="class or interface in java.time" class="external-link">LocalDate</a>&nbsp;dataNascita, <a href="../interno/dominio/TipologiaContratto.html" title="enum class in it.unina.picus.monitoraggio.interno.dominio">TipologiaContratto</a>&nbsp;contratto, <a href="../interno/dominio/Livello.html" title="enum class in it.unina.picus.monitoraggio.interno.dominio">Livello</a>&nbsp;livello, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/math/BigDecimal.html" title="class or interface in java.math" class="external-link">BigDecimal</a>&nbsp;costoOrario)
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Record.html" title="class or interface in java.lang" class="external-link">Record</a></span></div>
 <div class="block">Dati di nascita e inquadramento dell'operatore.</div>
 </div>
@@ -123,9 +121,8 @@ loadScripts(document, 'script');</script>
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Constructor</div>
 <div class="table-header col-last">Description</div>
-<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(java.lang.String,java.time.LocalDate,it.unina.picus.monitoraggio.interno.dominio.TipologiaOperatore,it.unina.picus.monitoraggio.interno.dominio.TipologiaContratto,it.unina.picus.monitoraggio.interno.dominio.Livello,java.math.BigDecimal)" class="member-name-link">InquadramentoJson</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;luogoNascita,
+<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(java.lang.String,java.time.LocalDate,it.unina.picus.monitoraggio.interno.dominio.TipologiaContratto,it.unina.picus.monitoraggio.interno.dominio.Livello,java.math.BigDecimal)" class="member-name-link">InquadramentoJson</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;luogoNascita,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/LocalDate.html" title="class or interface in java.time" class="external-link">LocalDate</a>&nbsp;dataNascita,
- <a href="../interno/dominio/TipologiaOperatore.html" title="enum class in it.unina.picus.monitoraggio.interno.dominio">TipologiaOperatore</a>&nbsp;tipologia,
  <a href="../interno/dominio/TipologiaContratto.html" title="enum class in it.unina.picus.monitoraggio.interno.dominio">TipologiaContratto</a>&nbsp;contratto,
  <a href="../interno/dominio/Livello.html" title="enum class in it.unina.picus.monitoraggio.interno.dominio">Livello</a>&nbsp;livello,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/math/BigDecimal.html" title="class or interface in java.math" class="external-link">BigDecimal</a>&nbsp;costoOrario)</code></div>
@@ -187,14 +184,9 @@ loadScripts(document, 'script');</script>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="../interno/dominio/DatiRicevuti.InquadramentoRicevuto.html" title="class in it.unina.picus.monitoraggio.interno.dominio">DatiRicevuti.InquadramentoRicevuto</a></code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#ricevuto()" class="member-name-link">ricevuto</a>()</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../interno/dominio/TipologiaOperatore.html" title="enum class in it.unina.picus.monitoraggio.interno.dominio">TipologiaOperatore</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#tipologia()" class="member-name-link">tipologia</a>()</code></div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#toString()" class="member-name-link">toString</a>()</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Returns the value of the <a href="#param-tipologia"><code>tipologia</code></a> record component.</div>
-</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#toString()" class="member-name-link">toString</a>()</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns a string representation of this record class.</div>
 </div>
 </div>
@@ -215,12 +207,11 @@ loadScripts(document, 'script');</script>
 <h2>Constructor Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="&lt;init&gt;(java.lang.String,java.time.LocalDate,it.unina.picus.monitoraggio.interno.dominio.TipologiaOperatore,it.unina.picus.monitoraggio.interno.dominio.TipologiaContratto,it.unina.picus.monitoraggio.interno.dominio.Livello,java.math.BigDecimal)">
+<section class="detail" id="&lt;init&gt;(java.lang.String,java.time.LocalDate,it.unina.picus.monitoraggio.interno.dominio.TipologiaContratto,it.unina.picus.monitoraggio.interno.dominio.Livello,java.math.BigDecimal)">
 <h3>InquadramentoJson</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="element-name">InquadramentoJson</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;luogoNascita,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/LocalDate.html" title="class or interface in java.time" class="external-link">LocalDate</a>&nbsp;dataNascita,
- <a href="../interno/dominio/TipologiaOperatore.html" title="enum class in it.unina.picus.monitoraggio.interno.dominio">TipologiaOperatore</a>&nbsp;tipologia,
  <a href="../interno/dominio/TipologiaContratto.html" title="enum class in it.unina.picus.monitoraggio.interno.dominio">TipologiaContratto</a>&nbsp;contratto,
  <a href="../interno/dominio/Livello.html" title="enum class in it.unina.picus.monitoraggio.interno.dominio">Livello</a>&nbsp;livello,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/math/BigDecimal.html" title="class or interface in java.math" class="external-link">BigDecimal</a>&nbsp;costoOrario)</span></div>
@@ -229,7 +220,6 @@ loadScripts(document, 'script');</script>
 <dt>Parameters:</dt>
 <dd><code>luogoNascita</code> - the value for the <a href="#param-luogoNascita"><code>luogoNascita</code></a> record component</dd>
 <dd><code>dataNascita</code> - the value for the <a href="#param-dataNascita"><code>dataNascita</code></a> record component</dd>
-<dd><code>tipologia</code> - the value for the <a href="#param-tipologia"><code>tipologia</code></a> record component</dd>
 <dd><code>contratto</code> - the value for the <a href="#param-contratto"><code>contratto</code></a> record component</dd>
 <dd><code>livello</code> - the value for the <a href="#param-livello"><code>livello</code></a> record component</dd>
 <dd><code>costoOrario</code> - the value for the <a href="#param-costoOrario"><code>costoOrario</code></a> record component</dd>
@@ -330,19 +320,6 @@ loadScripts(document, 'script');</script>
 <dl class="notes">
 <dt>Returns:</dt>
 <dd>the value of the <a href="#param-dataNascita"><code>dataNascita</code></a> record component</dd>
-</dl>
-</div>
-</section>
-</li>
-<li>
-<section class="detail" id="tipologia()">
-<h3>tipologia</h3>
-<div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="../interno/dominio/TipologiaOperatore.html" title="enum class in it.unina.picus.monitoraggio.interno.dominio">TipologiaOperatore</a></span>&nbsp;<span class="element-name">tipologia</span>()</div>
-<div class="block">Returns the value of the <a href="#param-tipologia"><code>tipologia</code></a> record component.</div>
-<dl class="notes">
-<dt>Returns:</dt>
-<dd>the value of the <a href="#param-tipologia"><code>tipologia</code></a> record component</dd>
 </dl>
 </div>
 </section>

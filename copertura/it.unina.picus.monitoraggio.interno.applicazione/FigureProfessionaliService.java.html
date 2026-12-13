@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>FigureProfessionaliService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.monitoraggio.interno.applicazione</a> &gt; <span class="el_source">FigureProfessionaliService.java</span></div><h1>FigureProfessionaliService.java</h1><pre class="source lang-java linenums">package it.unina.picus.monitoraggio.interno.applicazione;
+
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import it.unina.picus.monitoraggio.interno.dominio.CatalogoFigure;
+import it.unina.picus.monitoraggio.interno.dominio.ConflittoMonitoraggioException;
+import it.unina.picus.monitoraggio.interno.dominio.DatiSchedaNonValidiException;
+import it.unina.picus.monitoraggio.interno.dominio.FiguraProfessionale;
+import it.unina.picus.monitoraggio.interno.dominio.FigureProfessionali;
+import it.unina.picus.monitoraggio.interno.dominio.RegoleAccessoMonitoraggio;
+import it.unina.picus.monitoraggio.interno.dominio.RegoleFigure;
+import it.unina.picus.monitoraggio.interno.dominio.RegoleFigure.FiguraRicevuta;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
+
+/**
+ * Elenco delle figure professionali che il Banco decide nelle impostazioni e che gli operatori dichiarano nella scheda.
+ * Il Banco lo salva tutto insieme, con la revisione letta: aggiungere, rinominare, disattivare ed eliminare sono
+ * tutti un nuovo elenco.
+ */
+@Service
+public class FigureProfessionaliService {
+
+    private final CatalogoFigure catalogo;
+    private final SegnaliMonitoraggio segnali;
+
+<span class="fc" id="L31">    FigureProfessionaliService(CatalogoFigure catalogo, SegnaliMonitoraggio segnali) {</span>
+<span class="fc" id="L32">        this.catalogo = catalogo;</span>
+<span class="fc" id="L33">        this.segnali = segnali;</span>
+<span class="fc" id="L34">    }</span>
+
+    /**
+     * @param attore identità verificata del Banco
+     * @return l'elenco in vigore, con le schede che dichiarano ogni figura e la revisione
+     * @throws SecurityException se l'attore non è il Banco
+     */
+    @Transactional(readOnly = true)
+    public StatoFigure leggi(IdentitaAutenticata attore) {
+<span class="fc" id="L43">        RegoleAccessoMonitoraggio.verificaBanco(attore);</span>
+<span class="fc" id="L44">        return StatoFigure.di(catalogo.figure(), catalogo.schedePerFigura());</span>
+    }
+
+    /**
+     * Salva il nuovo elenco soltanto se la revisione attesa è quella registrata. L'elenco resta bloccato fino al
+     * commit: le schede in corso di salvataggio finiscono prima, così una figura appena dichiarata non si elimina.
+     *
+     * @param attore identità verificata del Banco
+     * @param ricevute elenco inviato, nell'ordine voluto
+     * @param versioneAttesa revisione letta dal client
+     * @return l'elenco salvato con la nuova revisione
+     * @throws SecurityException se l'attore non è il Banco
+     * @throws ConflittoMonitoraggioException se la revisione manca o è superata, oppure se l'elenco toglie una figura
+     *         che una scheda dichiara
+     * @throws DatiSchedaNonValidiException se l'elenco non rispetta le regole
+     */
+    @Transactional
+    public StatoFigure aggiorna(IdentitaAutenticata attore, List&lt;FiguraRicevuta&gt; ricevute, Long versioneAttesa) {
+<span class="fc" id="L62">        RegoleAccessoMonitoraggio.verificaBanco(attore);</span>
+<span class="fc" id="L63">        long attesa = revisioneAttesa(versioneAttesa);</span>
+<span class="fc" id="L64">        FigureProfessionali attuali = catalogo.bloccaInScrittura();</span>
+<span class="fc bfc" id="L65" title="All 2 branches covered.">        if (attuali.revisione() != attesa) {</span>
+<span class="fc" id="L66">            throw new ConflittoMonitoraggioException(&quot;Le figure professionali sono cambiate. Ricaricale e riprova.&quot;);</span>
+        }
+<span class="fc" id="L68">        Map&lt;UUID, Long&gt; usi = catalogo.schedePerFigura();</span>
+<span class="fc" id="L69">        List&lt;FiguraProfessionale&gt; figure = RegoleFigure.verifica(ricevute, attuali, usi, UUID::randomUUID);</span>
+<span class="fc" id="L70">        StatoFigure stato = StatoFigure.di(catalogo.salva(figure), usi);</span>
+<span class="fc" id="L71">        segnali.figure();</span>
+<span class="fc" id="L72">        return stato;</span>
+    }
+
+    private static long revisioneAttesa(Long attesa) {
+<span class="fc bfc" id="L76" title="All 2 branches covered.">        if (attesa == null) {</span>
+<span class="fc" id="L77">            throw new ConflittoMonitoraggioException(</span>
+                    &quot;La pagina è stata aperta prima di un aggiornamento. Ricaricala e ripeti l'operazione.&quot;);
+        }
+<span class="fc bfc" id="L80" title="All 2 branches covered.">        if (attesa &lt; 0) {</span>
+<span class="fc" id="L81">            throw new DatiSchedaNonValidiException(&quot;Revisione delle figure non valida.&quot;,</span>
+<span class="fc" id="L82">                    Map.of(&quot;versioneRecord&quot;, RegoleRettificheService.REVISIONE_NON_NEGATIVA));</span>
+        }
+<span class="fc" id="L84">        return attesa;</span>
+    }
+
+    /**
+     * Elenco delle figure per il Banco, con la revisione da rimandare al salvataggio.
+     *
+     * @param figure figure in ordine, ognuna con le schede che la dichiarano
+     * @param versioneRecord revisione dell'elenco
+     */
+    public record StatoFigure(List&lt;FiguraInUso&gt; figure, long versioneRecord) {
+
+        /**
+         * @param figure figure in ordine
+         * @param versioneRecord revisione dell'elenco
+         */
+<span class="fc" id="L99">        public StatoFigure {</span>
+<span class="fc" id="L100">            figure = List.copyOf(figure);</span>
+<span class="fc" id="L101">        }</span>
+
+        static StatoFigure di(FigureProfessionali elenco, Map&lt;UUID, Long&gt; usi) {
+<span class="fc" id="L104">            return new StatoFigure(elenco.figure().stream()</span>
+<span class="fc" id="L105">                    .map(figura -&gt; new FiguraInUso(figura, usi.getOrDefault(figura.id(), 0L)))</span>
+<span class="fc" id="L106">                    .toList(), elenco.revisione());</span>
+        }
+    }
+
+    /**
+     * @param figura figura professionale
+     * @param schede schede che la dichiarano: se ce n'è almeno una, la figura non si elimina
+     */
+<span class="fc" id="L114">    public record FiguraInUso(FiguraProfessionale figura, long schede) {}</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

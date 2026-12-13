@@ -67,6 +67,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
 <li><a href="#scheda(java.util.UUID,java.util.UUID)" tabindex="0">scheda(UUID, UUID)</a></li>
+<li><a href="#figure()" tabindex="0">figure()</a></li>
 <li><a href="#regole(it.unina.picus.monitoraggio.interno.dominio.TipoScheda)" tabindex="0">regole(TipoScheda)</a></li>
 </ol>
 </li>
@@ -118,14 +119,20 @@ segnali partono dopo il commit.</div>
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) void</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#regole(it.unina.picus.monitoraggio.interno.dominio.TipoScheda)" class="member-name-link">regole</a><wbr>(<a href="../dominio/TipoScheda.html" title="enum class in it.unina.picus.monitoraggio.interno.dominio">TipoScheda</a>&nbsp;tipo)</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#figure()" class="member-name-link">figure</a>()</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Regole delle rettifiche cambiate per un tipo di scheda.</div>
+<div class="block">Elenco delle figure professionali cambiato: lo rilegge il Banco, nelle impostazioni e nel monitoraggio, e chi
+compila la scheda di un operatore.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) void</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#scheda(java.util.UUID,java.util.UUID)" class="member-name-link">scheda</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;schedaId,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;autoreId)</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#regole(it.unina.picus.monitoraggio.interno.dominio.TipoScheda)" class="member-name-link">regole</a><wbr>(<a href="../dominio/TipoScheda.html" title="enum class in it.unina.picus.monitoraggio.interno.dominio">TipoScheda</a>&nbsp;tipo)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Regole delle rettifiche cambiate per un tipo di scheda.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) void</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#scheda(java.util.UUID,java.util.UUID)" class="member-name-link">scheda</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;schedaId,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;autoreId)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Scheda inviata o rettificata.</div>
 </div>
 </div>
@@ -168,6 +175,16 @@ segnali partono dopo il commit.</div>
 <div class="member-signature"><span class="return-type">void</span>&nbsp;<span class="element-name">scheda</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;schedaId,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;autoreId)</span></div>
 <div class="block">Scheda inviata o rettificata.</div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="figure()">
+<h3>figure</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="return-type">void</span>&nbsp;<span class="element-name">figure</span>()</div>
+<div class="block">Elenco delle figure professionali cambiato: lo rilegge il Banco, nelle impostazioni e nel monitoraggio, e chi
+compila la scheda di un operatore.</div>
 </div>
 </section>
 </li>

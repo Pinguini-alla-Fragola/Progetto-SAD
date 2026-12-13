@@ -69,7 +69,7 @@ loadScripts(document, 'script');</script>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
-<li><a href="#verifica(it.unina.picus.monitoraggio.interno.dominio.TipoScheda,it.unina.picus.monitoraggio.interno.dominio.DatiRicevuti,java.time.LocalDate)" tabindex="0">verifica(TipoScheda, DatiRicevuti, LocalDate)</a></li>
+<li><a href="#verifica(it.unina.picus.monitoraggio.interno.dominio.TipoScheda,it.unina.picus.monitoraggio.interno.dominio.DatiRicevuti,java.time.LocalDate,java.util.List)" tabindex="0">verifica(TipoScheda, DatiRicevuti, LocalDate, List)</a></li>
 </ol>
 </li>
 </ol>
@@ -90,8 +90,9 @@ loadScripts(document, 'script');</script>
 <div class="block">Regole della scheda, uguali al primo invio e nelle rettifiche. Ogni numero è un intero da 0 a
 <a href="#MASSIMO_NUMERO">999999</a>, zero compreso: un numero mancante è un errore, mai uno zero. Le quadrature sono quelle del
 modello del committente: le fasce d'età fanno il totale dei destinatari (donne più uomini), ogni «di cui» non lo
-supera e i nuclei accompagnati non superano quelli incontrati. Gli errori arrivano tutti insieme, ciascuno con il
-percorso del campo nel corpo JSON.</div>
+supera e i nuclei accompagnati non superano quelli incontrati. L'operatore dichiara almeno una figura professionale,
+ciascuna una volta sola e con le sue ore; le ore del trimestre sono la loro somma. Gli errori arrivano tutti
+insieme, ciascuno con il percorso del campo nel corpo JSON.</div>
 </div>
 </section>
 <section class="summary">
@@ -140,9 +141,10 @@ percorso del campo nel corpo JSON.</div>
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="DatiScheda.html" title="class in it.unina.picus.monitoraggio.interno.dominio">DatiScheda</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#verifica(it.unina.picus.monitoraggio.interno.dominio.TipoScheda,it.unina.picus.monitoraggio.interno.dominio.DatiRicevuti,java.time.LocalDate)" class="member-name-link">verifica</a><wbr>(<a href="TipoScheda.html" title="enum class in it.unina.picus.monitoraggio.interno.dominio">TipoScheda</a>&nbsp;tipo,
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#verifica(it.unina.picus.monitoraggio.interno.dominio.TipoScheda,it.unina.picus.monitoraggio.interno.dominio.DatiRicevuti,java.time.LocalDate,java.util.List)" class="member-name-link">verifica</a><wbr>(<a href="TipoScheda.html" title="enum class in it.unina.picus.monitoraggio.interno.dominio">TipoScheda</a>&nbsp;tipo,
  <a href="DatiRicevuti.html" title="class in it.unina.picus.monitoraggio.interno.dominio">DatiRicevuti</a>&nbsp;ricevuti,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/LocalDate.html" title="class or interface in java.time" class="external-link">LocalDate</a>&nbsp;oggi)</code></div>
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/LocalDate.html" title="class or interface in java.time" class="external-link">LocalDate</a>&nbsp;oggi,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="FiguraProfessionale.html" title="class in it.unina.picus.monitoraggio.interno.dominio">FiguraProfessionale</a>&gt;&nbsp;ammesse)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Controlla i dati ricevuti per il tipo di scheda di chi li invia.</div>
 </div>
@@ -224,20 +226,24 @@ percorso del campo nel corpo JSON.</div>
 <h2>Method Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="verifica(it.unina.picus.monitoraggio.interno.dominio.TipoScheda,it.unina.picus.monitoraggio.interno.dominio.DatiRicevuti,java.time.LocalDate)">
+<section class="detail" id="verifica(it.unina.picus.monitoraggio.interno.dominio.TipoScheda,it.unina.picus.monitoraggio.interno.dominio.DatiRicevuti,java.time.LocalDate,java.util.List)">
 <h3>verifica</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type"><a href="DatiScheda.html" title="class in it.unina.picus.monitoraggio.interno.dominio">DatiScheda</a></span>&nbsp;<span class="element-name">verifica</span><wbr><span class="parameters">(<a href="TipoScheda.html" title="enum class in it.unina.picus.monitoraggio.interno.dominio">TipoScheda</a>&nbsp;tipo,
  <a href="DatiRicevuti.html" title="class in it.unina.picus.monitoraggio.interno.dominio">DatiRicevuti</a>&nbsp;ricevuti,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/LocalDate.html" title="class or interface in java.time" class="external-link">LocalDate</a>&nbsp;oggi)</span></div>
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/LocalDate.html" title="class or interface in java.time" class="external-link">LocalDate</a>&nbsp;oggi,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="FiguraProfessionale.html" title="class in it.unina.picus.monitoraggio.interno.dominio">FiguraProfessionale</a>&gt;&nbsp;ammesse)</span></div>
 <div class="block">Controlla i dati ricevuti per il tipo di scheda di chi li invia.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>tipo</code> - tipo di scheda di chi la invia</dd>
 <dd><code>ricevuti</code> - dati ricevuti, anche incompleti</dd>
 <dd><code>oggi</code> - giorno corrente a Roma, per la data di nascita</dd>
+<dd><code>ammesse</code> - figure professionali che l'operatore può dichiarare, nell'ordine dell'elenco del Banco: le attive
+       e, in una rettifica, quelle che la scheda dichiara già</dd>
 <dt>Returns:</dt>
-<dd>i dati controllati, con il luogo di nascita senza spazi ai bordi e ore e costo con due decimali</dd>
+<dd>i dati controllati, con il luogo di nascita senza spazi ai bordi, ore e costo con due decimali e le
+        figure nell'ordine dell'elenco</dd>
 <dt>Throws:</dt>
 <dd><code><a href="DatiSchedaNonValidiException.html" title="class in it.unina.picus.monitoraggio.interno.dominio">DatiSchedaNonValidiException</a></code> - con un messaggio per ogni campo da correggere</dd>
 </dl>

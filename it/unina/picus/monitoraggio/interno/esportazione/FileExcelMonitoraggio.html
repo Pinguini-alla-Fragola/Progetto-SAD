@@ -66,7 +66,8 @@ loadScripts(document, 'script');</script>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
-<li><a href="#schedaOperatore(it.unina.picus.monitoraggio.interno.dominio.Scheda)" tabindex="0">schedaOperatore(Scheda)</a></li>
+<li><a href="#schedaOperatore(it.unina.picus.monitoraggio.interno.dominio.Scheda,java.util.List)" tabindex="0">schedaOperatore(Scheda, List)</a></li>
+<li><a href="#testoOre(java.math.BigDecimal)" tabindex="0">testoOre(BigDecimal)</a></li>
 <li><a href="#schedaOpt(it.unina.picus.monitoraggio.interno.dominio.Scheda,java.lang.String,java.lang.String)" tabindex="0">schedaOpt(Scheda, String, String)</a></li>
 <li><a href="#totali(it.unina.picus.monitoraggio.interno.dominio.Trimestre,it.unina.picus.monitoraggio.interno.dominio.TotaliTrimestre)" tabindex="0">totali(Trimestre, TotaliTrimestre)</a></li>
 </ol>
@@ -88,8 +89,10 @@ loadScripts(document, 'script');</script>
 </span><span class="modifiers">public class </span><span class="element-name type-name-label">FileExcelMonitoraggio</span>
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a></span></div>
 <div class="block">File Excel del monitoraggio sui modelli del committente. La scheda dell'operatore usa il modello «Scheda operatore»
-così com'è, con una X sulle caselle scelte; quella dell'OPT lo stesso modello senza dati personali, inquadramento,
-ore, costo e firma; i totali del trimestre hanno una colonna per gli operatori, una per le OPT e il totale.</div>
+con una X sulle caselle scelte; quella dell'OPT lo stesso modello senza dati personali, inquadramento, ore, costo e
+firma; i totali del trimestre hanno una colonna per gli operatori, una per le OPT e il totale. Le figure
+professionali sono quelle dell'elenco del Banco, nel suo ordine, al posto delle tre del modello: nella scheda ogni
+figura dichiarata ha la X e, accanto, le sue ore; nei totali ogni figura ha una riga prima del totale.</div>
 </div>
 </section>
 <section class="summary">
@@ -112,24 +115,30 @@ ore, costo e firma; i totali del trimestre hanno una colonna per gli operatori, 
 <section class="method-summary" id="method-summary">
 <h2>Method Summary</h2>
 <div id="method-summary-table">
-<div class="table-tabs" role="tablist" aria-orientation="horizontal"><button id="method-summary-table-tab0" role="tab" aria-selected="true" aria-controls="method-summary-table.tabpanel" tabindex="0" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table', 3)" class="active-table-tab">All Methods</button><button id="method-summary-table-tab2" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab2', 3)" class="table-tab">Instance Methods</button><button id="method-summary-table-tab4" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab4', 3)" class="table-tab">Concrete Methods</button></div>
+<div class="table-tabs" role="tablist" aria-orientation="horizontal"><button id="method-summary-table-tab0" role="tab" aria-selected="true" aria-controls="method-summary-table.tabpanel" tabindex="0" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table', 3)" class="active-table-tab">All Methods</button><button id="method-summary-table-tab1" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab1', 3)" class="table-tab">Static Methods</button><button id="method-summary-table-tab2" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab2', 3)" class="table-tab">Instance Methods</button><button id="method-summary-table-tab4" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab4', 3)" class="table-tab">Concrete Methods</button></div>
 <div id="method-summary-table.tabpanel" role="tabpanel" aria-labelledby="method-summary-table-tab0">
 <div class="summary-table three-column-summary">
 <div class="table-header col-first">Modifier and Type</div>
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>byte[]</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#schedaOperatore(it.unina.picus.monitoraggio.interno.dominio.Scheda)" class="member-name-link">schedaOperatore</a><wbr>(<a href="../dominio/Scheda.html" title="class in it.unina.picus.monitoraggio.interno.dominio">Scheda</a>&nbsp;scheda)</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#schedaOperatore(it.unina.picus.monitoraggio.interno.dominio.Scheda,java.util.List)" class="member-name-link">schedaOperatore</a><wbr>(<a href="../dominio/Scheda.html" title="class in it.unina.picus.monitoraggio.interno.dominio">Scheda</a>&nbsp;scheda,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="../dominio/FiguraProfessionale.html" title="class in it.unina.picus.monitoraggio.interno.dominio">FiguraProfessionale</a>&gt;&nbsp;figure)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>byte[]</code></div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#schedaOpt(it.unina.picus.monitoraggio.interno.dominio.Scheda,java.lang.String,java.lang.String)" class="member-name-link">schedaOpt</a><wbr>(<a href="../dominio/Scheda.html" title="class in it.unina.picus.monitoraggio.interno.dominio">Scheda</a>&nbsp;scheda,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;denominazione,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;codiceStruttura)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>byte[]</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#totali(it.unina.picus.monitoraggio.interno.dominio.Trimestre,it.unina.picus.monitoraggio.interno.dominio.TotaliTrimestre)" class="member-name-link">totali</a><wbr>(<a href="../dominio/Trimestre.html" title="class in it.unina.picus.monitoraggio.interno.dominio">Trimestre</a>&nbsp;trimestre,
+<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>(package private) static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#testoOre(java.math.BigDecimal)" class="member-name-link">testoOre</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/math/BigDecimal.html" title="class or interface in java.math" class="external-link">BigDecimal</a>&nbsp;ore)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="block">Le ore come le legge una persona, con la virgola dei decimali: «1 ora», «36 ore», «12,5 ore».</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>byte[]</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#totali(it.unina.picus.monitoraggio.interno.dominio.Trimestre,it.unina.picus.monitoraggio.interno.dominio.TotaliTrimestre)" class="member-name-link">totali</a><wbr>(<a href="../dominio/Trimestre.html" title="class in it.unina.picus.monitoraggio.interno.dominio">Trimestre</a>&nbsp;trimestre,
  <a href="../dominio/TotaliTrimestre.html" title="class in it.unina.picus.monitoraggio.interno.dominio">TotaliTrimestre</a>&nbsp;somme)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
 </div>
 </div>
 </div>
@@ -164,16 +173,27 @@ ore, costo e firma; i totali del trimestre hanno una colonna per gli operatori, 
 <h2>Method Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="schedaOperatore(it.unina.picus.monitoraggio.interno.dominio.Scheda)">
+<section class="detail" id="schedaOperatore(it.unina.picus.monitoraggio.interno.dominio.Scheda,java.util.List)">
 <h3>schedaOperatore</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">byte[]</span>&nbsp;<span class="element-name">schedaOperatore</span><wbr><span class="parameters">(<a href="../dominio/Scheda.html" title="class in it.unina.picus.monitoraggio.interno.dominio">Scheda</a>&nbsp;scheda)</span></div>
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">byte[]</span>&nbsp;<span class="element-name">schedaOperatore</span><wbr><span class="parameters">(<a href="../dominio/Scheda.html" title="class in it.unina.picus.monitoraggio.interno.dominio">Scheda</a>&nbsp;scheda,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="../dominio/FiguraProfessionale.html" title="class in it.unina.picus.monitoraggio.interno.dominio">FiguraProfessionale</a>&gt;&nbsp;figure)</span></div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>scheda</code> - scheda di un operatore</dd>
+<dd><code>figure</code> - figure da elencare, nell'ordine dell'elenco del Banco: le attive e quelle che la scheda dichiara</dd>
 <dt>Returns:</dt>
 <dd>la scheda compilata sul modello del committente</dd>
 </dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="testoOre(java.math.BigDecimal)">
+<h3>testoOre</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">static</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">testoOre</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/math/BigDecimal.html" title="class or interface in java.math" class="external-link">BigDecimal</a>&nbsp;ore)</span></div>
+<div class="block">Le ore come le legge una persona, con la virgola dei decimali: «1 ora», «36 ore», «12,5 ore».</div>
 </div>
 </section>
 </li>

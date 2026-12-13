@@ -62,7 +62,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
-<li><a href="#%3Cinit%3E(it.unina.picus.monitoraggio.web.DatiSchedaJson.InquadramentoJson,java.math.BigDecimal,it.unina.picus.monitoraggio.web.DatiSchedaJson.AttivitaJson)" tabindex="0">DatiJson(DatiSchedaJson.InquadramentoJson, BigDecimal, DatiSchedaJson.AttivitaJson)</a></li>
+<li><a href="#%3Cinit%3E(it.unina.picus.monitoraggio.web.DatiSchedaJson.InquadramentoJson,java.util.List,it.unina.picus.monitoraggio.web.DatiSchedaJson.AttivitaJson)" tabindex="0">DatiJson(DatiSchedaJson.InquadramentoJson, List, DatiSchedaJson.AttivitaJson)</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
@@ -72,7 +72,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#hashCode()" tabindex="0">hashCode()</a></li>
 <li><a href="#equals(java.lang.Object)" tabindex="0">equals(Object)</a></li>
 <li><a href="#inquadramento()" tabindex="0">inquadramento()</a></li>
-<li><a href="#ore()" tabindex="0">ore()</a></li>
+<li><a href="#figure()" tabindex="0">figure()</a></li>
 <li><a href="#attivita()" tabindex="0">attivita()</a></li>
 </ol>
 </li>
@@ -92,7 +92,7 @@ loadScripts(document, 'script');</script>
 <dl class="notes">
 <dt>Record Components:</dt>
 <dd><code><span id="param-inquadramento">inquadramento</span></code> - dati di nascita e inquadramento dell'operatore</dd>
-<dd><code><span id="param-ore">ore</span></code> - ore prestate nel trimestre dall'operatore</dd>
+<dd><code><span id="param-figure">figure</span></code> - figure professionali dell'operatore, ciascuna con le ore prestate nel trimestre</dd>
 <dd><code><span id="param-attivita">attivita</span></code> - numeri dell'attività del trimestre</dd>
 </dl>
 <dl class="notes">
@@ -102,8 +102,8 @@ loadScripts(document, 'script');</script>
 <hr>
 <div class="horizontal-scroll">
 <div class="type-signature"><span class="annotations"><a href="../../shared/JsonRigoroso.html" title="annotation interface in it.unina.picus.shared">@JsonRigoroso</a>(<a href="../../shared/JsonRigoroso.html#campo()">campo</a>="scheda",
-              <a href="../../shared/JsonRigoroso.html#messaggio()">messaggio</a>="Usa solo i campi inquadramento, ore e attivita.")
-</span><span class="modifiers">static record </span><span class="element-name type-name-label">SchedeJson.DatiJson</span>(<a href="../../shared/FormatoJson.html" title="annotation interface in it.unina.picus.shared">@FormatoJson</a>("Controlla data di nascita e inquadramento.") <a href="DatiSchedaJson.InquadramentoJson.html" title="class in it.unina.picus.monitoraggio.web">DatiSchedaJson.InquadramentoJson</a>&nbsp;inquadramento, <a href="../../shared/FormatoJson.html" title="annotation interface in it.unina.picus.shared">@FormatoJson</a>("Indica le ore con un numero, al massimo con due decimali.") <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/math/BigDecimal.html" title="class or interface in java.math" class="external-link">BigDecimal</a>&nbsp;ore, <a href="../../shared/FormatoJson.html" title="annotation interface in it.unina.picus.shared">@FormatoJson</a>("Usa numeri interi, anche 0.") <a href="DatiSchedaJson.AttivitaJson.html" title="class in it.unina.picus.monitoraggio.web">DatiSchedaJson.AttivitaJson</a>&nbsp;attivita)
+              <a href="../../shared/JsonRigoroso.html#messaggio()">messaggio</a>="Usa solo i campi inquadramento, figure e attivita.")
+</span><span class="modifiers">static record </span><span class="element-name type-name-label">SchedeJson.DatiJson</span>(<a href="../../shared/FormatoJson.html" title="annotation interface in it.unina.picus.shared">@FormatoJson</a>("Controlla data di nascita e inquadramento.") <a href="DatiSchedaJson.InquadramentoJson.html" title="class in it.unina.picus.monitoraggio.web">DatiSchedaJson.InquadramentoJson</a>&nbsp;inquadramento, <a href="../../shared/FormatoJson.html" title="annotation interface in it.unina.picus.shared">@FormatoJson</a>("Indica le figure professionali come elenco, ciascuna con figura e ore.") <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="DatiSchedaJson.OreFiguraJson.html" title="class in it.unina.picus.monitoraggio.web">DatiSchedaJson.OreFiguraJson</a>&gt;&nbsp;figure, <a href="../../shared/FormatoJson.html" title="annotation interface in it.unina.picus.shared">@FormatoJson</a>("Usa numeri interi, anche 0.") <a href="DatiSchedaJson.AttivitaJson.html" title="class in it.unina.picus.monitoraggio.web">DatiSchedaJson.AttivitaJson</a>&nbsp;attivita)
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Record.html" title="class or interface in java.lang" class="external-link">Record</a></span></div>
 <div class="block">Dati della scheda inviati da operatori e OPT. Le OPT mandano solo l'attività. Un numero mancante arriva al caso
 d'uso, che lo segnala sul suo campo insieme agli altri errori.</div>
@@ -119,8 +119,8 @@ d'uso, che lo segnala sul suo campo insieme agli altri errori.</div>
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Constructor</div>
 <div class="table-header col-last">Description</div>
-<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.monitoraggio.web.DatiSchedaJson.InquadramentoJson,java.math.BigDecimal,it.unina.picus.monitoraggio.web.DatiSchedaJson.AttivitaJson)" class="member-name-link">DatiJson</a><wbr>(<a href="DatiSchedaJson.InquadramentoJson.html" title="class in it.unina.picus.monitoraggio.web">DatiSchedaJson.InquadramentoJson</a>&nbsp;inquadramento,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/math/BigDecimal.html" title="class or interface in java.math" class="external-link">BigDecimal</a>&nbsp;ore,
+<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.monitoraggio.web.DatiSchedaJson.InquadramentoJson,java.util.List,it.unina.picus.monitoraggio.web.DatiSchedaJson.AttivitaJson)" class="member-name-link">DatiJson</a><wbr>(<a href="DatiSchedaJson.InquadramentoJson.html" title="class in it.unina.picus.monitoraggio.web">DatiSchedaJson.InquadramentoJson</a>&nbsp;inquadramento,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="DatiSchedaJson.OreFiguraJson.html" title="class in it.unina.picus.monitoraggio.web">DatiSchedaJson.OreFiguraJson</a>&gt;&nbsp;figure,
  <a href="DatiSchedaJson.AttivitaJson.html" title="class in it.unina.picus.monitoraggio.web">DatiSchedaJson.AttivitaJson</a>&nbsp;attivita)</code></div>
 <div class="col-last even-row-color">
 <div class="block">Creates an instance of a <code>DatiJson</code> record class.</div>
@@ -152,20 +152,20 @@ d'uso, che lo segnala sul suo campo insieme agli altri errori.</div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Indicates whether some other object is "equal to" this one.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>final int</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#hashCode()" class="member-name-link">hashCode</a>()</code></div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="DatiSchedaJson.OreFiguraJson.html" title="class in it.unina.picus.monitoraggio.web">DatiSchedaJson.OreFiguraJson</a>&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#figure()" class="member-name-link">figure</a>()</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Returns the value of the <a href="#param-figure"><code>figure</code></a> record component.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>final int</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#hashCode()" class="member-name-link">hashCode</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns a hash code value for this object.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="DatiSchedaJson.InquadramentoJson.html" title="class in it.unina.picus.monitoraggio.web">DatiSchedaJson.InquadramentoJson</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#inquadramento()" class="member-name-link">inquadramento</a>()</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Returns the value of the <a href="#param-inquadramento"><code>inquadramento</code></a> record component.</div>
-</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/math/BigDecimal.html" title="class or interface in java.math" class="external-link">BigDecimal</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#ore()" class="member-name-link">ore</a>()</code></div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="DatiSchedaJson.InquadramentoJson.html" title="class in it.unina.picus.monitoraggio.web">DatiSchedaJson.InquadramentoJson</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#inquadramento()" class="member-name-link">inquadramento</a>()</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Returns the value of the <a href="#param-ore"><code>ore</code></a> record component.</div>
+<div class="block">Returns the value of the <a href="#param-inquadramento"><code>inquadramento</code></a> record component.</div>
 </div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#toString()" class="member-name-link">toString</a>()</code></div>
@@ -190,17 +190,17 @@ d'uso, che lo segnala sul suo campo insieme agli altri errori.</div>
 <h2>Constructor Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="&lt;init&gt;(it.unina.picus.monitoraggio.web.DatiSchedaJson.InquadramentoJson,java.math.BigDecimal,it.unina.picus.monitoraggio.web.DatiSchedaJson.AttivitaJson)">
+<section class="detail" id="&lt;init&gt;(it.unina.picus.monitoraggio.web.DatiSchedaJson.InquadramentoJson,java.util.List,it.unina.picus.monitoraggio.web.DatiSchedaJson.AttivitaJson)">
 <h3>DatiJson</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="element-name">DatiJson</span><wbr><span class="parameters">(<a href="DatiSchedaJson.InquadramentoJson.html" title="class in it.unina.picus.monitoraggio.web">DatiSchedaJson.InquadramentoJson</a>&nbsp;inquadramento,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/math/BigDecimal.html" title="class or interface in java.math" class="external-link">BigDecimal</a>&nbsp;ore,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="DatiSchedaJson.OreFiguraJson.html" title="class in it.unina.picus.monitoraggio.web">DatiSchedaJson.OreFiguraJson</a>&gt;&nbsp;figure,
  <a href="DatiSchedaJson.AttivitaJson.html" title="class in it.unina.picus.monitoraggio.web">DatiSchedaJson.AttivitaJson</a>&nbsp;attivita)</span></div>
 <div class="block">Creates an instance of a <code>DatiJson</code> record class.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>inquadramento</code> - the value for the <a href="#param-inquadramento"><code>inquadramento</code></a> record component</dd>
-<dd><code>ore</code> - the value for the <a href="#param-ore"><code>ore</code></a> record component</dd>
+<dd><code>figure</code> - the value for the <a href="#param-figure"><code>figure</code></a> record component</dd>
 <dd><code>attivita</code> - the value for the <a href="#param-attivita"><code>attivita</code></a> record component</dd>
 </dl>
 </div>
@@ -283,14 +283,14 @@ d'uso, che lo segnala sul suo campo insieme agli altri errori.</div>
 </section>
 </li>
 <li>
-<section class="detail" id="ore()">
-<h3>ore</h3>
+<section class="detail" id="figure()">
+<h3>figure</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/math/BigDecimal.html" title="class or interface in java.math" class="external-link">BigDecimal</a></span>&nbsp;<span class="element-name">ore</span>()</div>
-<div class="block">Returns the value of the <a href="#param-ore"><code>ore</code></a> record component.</div>
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="DatiSchedaJson.OreFiguraJson.html" title="class in it.unina.picus.monitoraggio.web">DatiSchedaJson.OreFiguraJson</a>&gt;</span>&nbsp;<span class="element-name">figure</span>()</div>
+<div class="block">Returns the value of the <a href="#param-figure"><code>figure</code></a> record component.</div>
 <dl class="notes">
 <dt>Returns:</dt>
-<dd>the value of the <a href="#param-ore"><code>ore</code></a> record component</dd>
+<dd>the value of the <a href="#param-figure"><code>figure</code></a> record component</dd>
 </dl>
 </div>
 </section>

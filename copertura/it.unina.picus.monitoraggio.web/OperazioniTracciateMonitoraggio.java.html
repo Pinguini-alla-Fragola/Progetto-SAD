@@ -15,8 +15,8 @@ import it.unina.picus.shared.operazioni.OperazioneTracciata;
 import it.unina.picus.shared.operazioni.OperazioniTracciate;
 
 /**
- * Comandi del Monitoraggio annotati nel registro delle operazioni: invio e rettifica delle schede e regole sulle
- * rettifiche. La voce indica la scheda, mai i valori inviati.
+ * Comandi del Monitoraggio annotati nel registro delle operazioni: invio e rettifica delle schede, regole sulle
+ * rettifiche e figure professionali. La voce indica la scheda, mai i valori inviati.
  */
 @Component
 <span class="fc" id="L22">class OperazioniTracciateMonitoraggio implements OperazioniTracciate {</span>
@@ -32,7 +32,10 @@ import it.unina.picus.shared.operazioni.OperazioniTracciate;
                         &quot;/api/monitoraggio/configurazione-opt&quot;),
 <span class="fc" id="L33">                comando(IMPOSTAZIONI, &quot;RETTIFICHE_SCHEDE_REGOLE&quot;,</span>
                         &quot;Modifica delle regole sulle rettifiche delle schede degli operatori&quot;, PUT,
-                        &quot;/api/monitoraggio/configurazione-schede&quot;));
+                        &quot;/api/monitoraggio/configurazione-schede&quot;),
+<span class="fc" id="L36">                comando(IMPOSTAZIONI, &quot;FIGURE_PROFESSIONALI&quot;,</span>
+                        &quot;Modifica delle figure professionali delle schede degli operatori&quot;, PUT,
+                        FigureProfessionaliController.PERCORSO));
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

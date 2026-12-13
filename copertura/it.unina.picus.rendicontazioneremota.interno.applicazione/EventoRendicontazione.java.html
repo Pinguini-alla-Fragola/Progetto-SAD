@@ -23,6 +23,9 @@ public sealed interface EventoRendicontazione {
      */
 <span class="fc" id="L24">    record RegoleCambiate(RuoloUtente compilatori) implements EventoRendicontazione {}</span>
 
+    /** Elenco delle figure professionali cambiato dal Banco: lo rileggono il Banco e gli operatori. */
+<span class="fc" id="L27">    record FigureCambiate() implements EventoRendicontazione {}</span>
+
     /**
      * Trimestre diventato completo o di nuovo incompleto.
      *
@@ -31,7 +34,7 @@ public sealed interface EventoRendicontazione {
      * @param trimestre numero del trimestre, da 1 a 4
      * @param progressivo numero del passaggio per quel trimestre
      */
-<span class="fc" id="L34">    record CambioTrimestre(PassaggioTrimestre passaggio, int anno, int trimestre, int progressivo)</span>
+<span class="fc" id="L37">    record CambioTrimestre(PassaggioTrimestre passaggio, int anno, int trimestre, int progressivo)</span>
             implements EventoRendicontazione {}
 
     /**
@@ -39,6 +42,6 @@ public sealed interface EventoRendicontazione {
      *
      * @param tipo tipo dichiarato nella busta
      */
-<span class="fc" id="L42">    record Ignorato(String tipo) implements EventoRendicontazione {}</span>
+<span class="fc" id="L45">    record Ignorato(String tipo) implements EventoRendicontazione {}</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

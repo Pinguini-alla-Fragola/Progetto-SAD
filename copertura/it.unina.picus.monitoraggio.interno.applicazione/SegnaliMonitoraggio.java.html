@@ -31,11 +31,20 @@ class SegnaliMonitoraggio {
 <span class="fc" id="L31">        segnalazioni.segnala(Argomento.MONITORAGGIO, schedaId, BANCO.e(Destinatari.account(autoreId)));</span>
 <span class="fc" id="L32">    }</span>
 
+    /**
+     * Elenco delle figure professionali cambiato: lo rilegge il Banco, nelle impostazioni e nel monitoraggio, e chi
+     * compila la scheda di un operatore.
+     */
+    void figure() {
+<span class="fc" id="L39">        segnalazioni.segnala(Argomento.IMPOSTAZIONI, null, BANCO);</span>
+<span class="fc" id="L40">        segnalazioni.segnala(Argomento.MONITORAGGIO, null, BANCO.e(Destinatari.ruolo(RuoloUtente.OPERATORE)));</span>
+<span class="fc" id="L41">    }</span>
+
     /** Regole delle rettifiche cambiate per un tipo di scheda. */
     void regole(TipoScheda tipo) {
-<span class="fc bfc" id="L36" title="All 2 branches covered.">        RuoloUtente compilatori = tipo == TipoScheda.OPT ? RuoloUtente.OPT : RuoloUtente.OPERATORE;</span>
-<span class="fc" id="L37">        segnalazioni.segnala(Argomento.IMPOSTAZIONI, null, BANCO);</span>
-<span class="fc" id="L38">        segnalazioni.segnala(Argomento.MONITORAGGIO, null, Destinatari.ruolo(compilatori));</span>
-<span class="fc" id="L39">    }</span>
+<span class="fc bfc" id="L45" title="All 2 branches covered.">        RuoloUtente compilatori = tipo == TipoScheda.OPT ? RuoloUtente.OPT : RuoloUtente.OPERATORE;</span>
+<span class="fc" id="L46">        segnalazioni.segnala(Argomento.IMPOSTAZIONI, null, BANCO);</span>
+<span class="fc" id="L47">        segnalazioni.segnala(Argomento.MONITORAGGIO, null, Destinatari.ruolo(compilatori));</span>
+<span class="fc" id="L48">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

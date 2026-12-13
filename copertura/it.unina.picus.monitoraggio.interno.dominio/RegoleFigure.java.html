@@ -1,0 +1,131 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>RegoleFigure.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.monitoraggio.interno.dominio</a> &gt; <span class="el_source">RegoleFigure.java</span></div><h1>RegoleFigure.java</h1><pre class="source lang-java linenums">package it.unina.picus.monitoraggio.interno.dominio;
+
+import java.text.Normalizer;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.function.Supplier;
+
+import it.unina.picus.shared.Testo;
+import it.unina.picus.shared.Testo.Impaginazione;
+
+/**
+ * Regole dell'elenco delle figure professionali che il Banco salva tutto insieme: ogni figura ha un nome, unico senza
+ * badare alle maiuscole, e uno stato; almeno una resta attiva, altrimenti gli operatori non potrebbero inviare la
+ * scheda. Una figura che manca nell'elenco ricevuto si elimina, ma solo se nessuna scheda la dichiara: una figura usata
+ * si disattiva. Le tre del modello del committente seguono le stesse regole delle altre.
+ */
+public final class RegoleFigure {
+
+    /** Figure al massimo nell'elenco. */
+    public static final int MASSIMO_FIGURE = 50;
+    /** Caratteri al massimo del nome di una figura. */
+    public static final int LUNGHEZZA_NOME = 80;
+
+    private static final String FIGURE = &quot;figure&quot;;
+
+    private RegoleFigure() {
+    }
+
+    /**
+     * Una figura dell'elenco così come la invia il Banco: ogni valore può mancare.
+     *
+     * @param id figura già nell'elenco; {@code null} per una figura nuova
+     * @param nome nome della figura
+     * @param attiva se gli operatori la possono scegliere
+     */
+<span class="fc" id="L41">    public record FiguraRicevuta(UUID id, String nome, Boolean attiva) {}</span>
+
+    /**
+     * Controlla l'elenco ricevuto rispetto a quello in vigore.
+     *
+     * @param ricevute elenco inviato dal Banco, nell'ordine voluto
+     * @param attuali elenco in vigore
+     * @param usi schede che dichiarano ogni figura
+     * @param nuovoId identificativo per ogni figura nuova
+     * @return il nuovo elenco, con i nomi senza spazi superflui
+     * @throws DatiSchedaNonValidiException con un messaggio per ogni campo da correggere
+     * @throws ConflittoMonitoraggioException se l'elenco toglie una figura che una scheda dichiara
+     */
+    public static List&lt;FiguraProfessionale&gt; verifica(List&lt;FiguraRicevuta&gt; ricevute, FigureProfessionali attuali,
+            Map&lt;UUID, Long&gt; usi, Supplier&lt;UUID&gt; nuovoId) {
+<span class="fc" id="L56">        ErroriCampi errori = new ErroriCampi();</span>
+<span class="fc bfc" id="L57" title="All 2 branches covered.">        if (ricevute == null) {</span>
+<span class="fc" id="L58">            errori.aggiungi(FIGURE, &quot;Indica l'elenco delle figure professionali.&quot;);</span>
+<span class="nc" id="L59">            errori.lancia();</span>
+        }
+<span class="fc bfc" id="L61" title="All 2 branches covered.">        if (ricevute.size() &gt; MASSIMO_FIGURE) {</span>
+<span class="fc" id="L62">            errori.aggiungi(FIGURE, &quot;Usa al massimo &quot; + MASSIMO_FIGURE + &quot; figure professionali.&quot;);</span>
+<span class="nc" id="L63">            errori.lancia();</span>
+        }
+<span class="fc" id="L65">        List&lt;FiguraProfessionale&gt; figure = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L66">        Set&lt;UUID&gt; idVisti = new HashSet&lt;&gt;();</span>
+<span class="fc" id="L67">        Set&lt;String&gt; nomiVisti = new HashSet&lt;&gt;();</span>
+<span class="fc bfc" id="L68" title="All 2 branches covered.">        for (int indice = 0; indice &lt; ricevute.size(); indice++) {</span>
+<span class="fc" id="L69">            FiguraRicevuta ricevuta = ricevute.get(indice);</span>
+<span class="fc" id="L70">            String campo = FIGURE + &quot;[&quot; + indice + &quot;].&quot;;</span>
+<span class="fc bfc" id="L71" title="All 2 branches covered.">            if (ricevuta == null) {</span>
+<span class="fc" id="L72">                errori.aggiungi(FIGURE + &quot;[&quot; + indice + &quot;]&quot;, &quot;Indica nome e stato della figura.&quot;);</span>
+<span class="fc" id="L73">                continue;</span>
+            }
+<span class="fc" id="L75">            UUID id = id(ricevuta.id(), attuali, idVisti, campo, errori);</span>
+<span class="fc" id="L76">            String nome = nome(ricevuta.nome(), nomiVisti, campo, errori);</span>
+<span class="fc bfc" id="L77" title="All 2 branches covered.">            if (ricevuta.attiva() == null) {</span>
+<span class="fc" id="L78">                errori.aggiungi(campo + &quot;attiva&quot;, &quot;Indica se la figura si può scegliere.&quot;);</span>
+            }
+<span class="fc bfc" id="L80" title="All 2 branches covered.">            figure.add(new FiguraProfessionale(id == null ? nuovoId.get() : id, nome,</span>
+<span class="fc" id="L81">                    Boolean.TRUE.equals(ricevuta.attiva())));</span>
+        }
+<span class="fc bfc" id="L83" title="All 2 branches covered.">        if (figure.stream().noneMatch(FiguraProfessionale::attiva)) {</span>
+<span class="fc" id="L84">            errori.aggiungi(FIGURE,</span>
+                    &quot;Lascia attiva almeno una figura: senza, gli operatori non possono inviare la scheda.&quot;);
+        }
+<span class="fc" id="L87">        errori.lancia();</span>
+<span class="fc" id="L88">        verificaEliminate(attuali, idVisti, usi);</span>
+<span class="fc" id="L89">        return List.copyOf(figure);</span>
+    }
+
+    private static UUID id(UUID id, FigureProfessionali attuali, Set&lt;UUID&gt; visti, String campo, ErroriCampi errori) {
+<span class="fc bfc" id="L93" title="All 2 branches covered.">        if (id == null) {</span>
+<span class="fc" id="L94">            return null;</span>
+        }
+<span class="fc bfc" id="L96" title="All 2 branches covered.">        if (attuali.cerca(id).isEmpty()) {</span>
+<span class="fc" id="L97">            errori.aggiungi(campo + &quot;id&quot;, &quot;Questa figura non è più nell'elenco: ricarica le figure.&quot;);</span>
+<span class="fc bfc" id="L98" title="All 2 branches covered.">        } else if (!visti.add(id)) {</span>
+<span class="fc" id="L99">            errori.aggiungi(campo + &quot;id&quot;, &quot;Questa figura compare due volte.&quot;);</span>
+        }
+<span class="fc" id="L101">        return id;</span>
+    }
+
+    private static String nome(String ricevuto, Set&lt;String&gt; visti, String campo, ErroriCampi errori) {
+<span class="fc bfc" id="L105" title="All 2 branches covered.">        String nome = ricevuto == null ? &quot;&quot; : Normalizer.normalize(ricevuto, Normalizer.Form.NFC)</span>
+<span class="fc" id="L106">                .replaceAll(&quot;[\\p{Z}\\s]+&quot;, &quot; &quot;).strip();</span>
+<span class="fc bfc" id="L107" title="All 2 branches covered.">        if (nome.isEmpty()) {</span>
+<span class="fc" id="L108">            errori.aggiungi(campo + &quot;nome&quot;, &quot;Indica il nome della figura.&quot;);</span>
+<span class="fc bfc" id="L109" title="All 2 branches covered.">        } else if (Testo.lunghezza(nome) &gt; LUNGHEZZA_NOME</span>
+<span class="fc bfc" id="L110" title="All 4 branches covered.">                || nome.codePoints().anyMatch(c -&gt; Character.getType(c) == Character.FORMAT)</span>
+<span class="fc bfc" id="L111" title="All 2 branches covered.">                || Testo.contieneCaratteriDiControllo(nome, Impaginazione.VIETATA)) {</span>
+<span class="fc" id="L112">            errori.aggiungi(campo + &quot;nome&quot;,</span>
+                    &quot;Usa al massimo &quot; + LUNGHEZZA_NOME + &quot; caratteri, senza caratteri speciali.&quot;);
+<span class="fc bfc" id="L114" title="All 2 branches covered.">        } else if (!visti.add(nome.toLowerCase(Locale.ROOT))) {</span>
+<span class="fc" id="L115">            errori.aggiungi(campo + &quot;nome&quot;, &quot;C'è già una figura con questo nome.&quot;);</span>
+        }
+<span class="fc" id="L117">        return nome;</span>
+    }
+
+    private static void verificaEliminate(FigureProfessionali attuali, Set&lt;UUID&gt; rimaste, Map&lt;UUID, Long&gt; usi) {
+<span class="fc bfc" id="L121" title="All 2 branches covered.">        for (FiguraProfessionale figura : attuali.figure()) {</span>
+<span class="fc" id="L122">            long schede = usi.getOrDefault(figura.id(), 0L);</span>
+<span class="fc bfc" id="L123" title="All 4 branches covered.">            if (!rimaste.contains(figura.id()) &amp;&amp; schede &gt; 0) {</span>
+<span class="fc" id="L124">                throw new ConflittoMonitoraggioException(&quot;«&quot; + figura.nome() + &quot;» è dichiarata in &quot;</span>
+<span class="fc bfc" id="L125" title="All 2 branches covered.">                        + (schede == 1 ? &quot;una scheda&quot; : schede + &quot; schede&quot;)</span>
+                        + &quot;: non si può eliminare, si può disattivare. Ricarica le figure e riprova.&quot;);
+            }
+<span class="fc" id="L128">        }</span>
+<span class="fc" id="L129">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

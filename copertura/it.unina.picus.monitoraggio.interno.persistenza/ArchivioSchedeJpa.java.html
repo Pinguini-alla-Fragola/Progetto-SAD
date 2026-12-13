@@ -5,12 +5,16 @@ import java.math.RoundingMode;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
@@ -25,14 +29,14 @@ import org.springframework.stereotype.Repository;
 
 import it.unina.picus.monitoraggio.interno.dominio.ArchivioSchede;
 import it.unina.picus.monitoraggio.interno.dominio.DatiScheda;
+import it.unina.picus.monitoraggio.interno.dominio.OreFigura;
 import it.unina.picus.monitoraggio.interno.dominio.Scheda;
 import it.unina.picus.monitoraggio.interno.dominio.SchedaGiaInviataException;
 import it.unina.picus.monitoraggio.interno.dominio.SchedaInElenco;
 import it.unina.picus.monitoraggio.interno.dominio.SchedaSintesi;
 import it.unina.picus.monitoraggio.interno.dominio.TipoScheda;
-import it.unina.picus.monitoraggio.interno.dominio.TipologiaOperatore;
 import it.unina.picus.monitoraggio.interno.dominio.TotaliTrimestre;
-import it.unina.picus.monitoraggio.interno.dominio.TotaliTrimestre.OreTipologia;
+import it.unina.picus.monitoraggio.interno.dominio.TotaliTrimestre.TotaleFigura;
 import it.unina.picus.monitoraggio.interno.dominio.TotaliTrimestre.Somme;
 import it.unina.picus.monitoraggio.interno.dominio.Trimestre;
 import it.unina.picus.monitoraggio.interno.dominio.VersioneScheda;
@@ -40,7 +44,11 @@ import it.unina.picus.monitoraggio.interno.dominio.Voce;
 import it.unina.picus.shared.MappaCompleta;
 import it.unina.picus.shared.Paginazione;
 
-/** Adattatore JPA dell'archivio delle schede. Il vincolo unico su autore e trimestre arbitra gli invii concorrenti. */
+/**
+ * Adattatore JPA dell'archivio delle schede. Il vincolo unico su autore e trimestre arbitra gli invii concorrenti. Le
+ * figure professionali di una scheda stanno in {@code monitoraggio_schede_figure} e si leggono insieme per tutte le
+ * schede di un elenco, con il nome che hanno oggi.
+ */
 @Repository
 class ArchivioSchedeJpa implements ArchivioSchede {
 
@@ -55,24 +63,30 @@ class ArchivioSchedeJpa implements ArchivioSchede {
             + PIU_RECENTI_PRIMA;
     private static final String CONTEGGIO_DELL_AUTORE = &quot;select count(s) from SchedaJpa s&quot; + DELL_AUTORE;
     private static final String CONTEGGIO_DELL_AUTORE_NELL_ANNO = CONTEGGIO_DELL_AUTORE + NELL_ANNO;
+    /** Figure di un gruppo di schede con il loro nome, nell'ordine dell'elenco del Banco. */
+    private static final String FIGURE_DELLE_SCHEDE = &quot;select v.schedaId, v.figuraId, f.nome, v.ore&quot;
+            + &quot; from OreFiguraJpa v, FiguraJpa f where f.id = v.figuraId and v.schedaId in :schede&quot;
+            + &quot; order by f.posizione, f.nome&quot;;
+    private static final String SCHEDE_DEL_TRIMESTRE =
+            &quot; and s.anno = :anno and s.trimestre = :trimestre and s.tipo = :tipo&quot;;
 
     /** Attributo di {@link SchedaJpa} di ogni voce: manca una voce e la classe non si carica. */
-<span class="fc" id="L60">    private static final Map&lt;Voce, String&gt; ATTRIBUTI = MappaCompleta.di(Voce.class, Map.ofEntries(</span>
-<span class="fc" id="L61">            Map.entry(Voce.NUCLEI_INCONTRATI, &quot;nucleiIncontrati&quot;),</span>
-<span class="fc" id="L62">            Map.entry(Voce.NUCLEI_SERVIZI_PUBBLICI, &quot;nucleiServiziPubblici&quot;),</span>
-<span class="fc" id="L63">            Map.entry(Voce.NUCLEI_SERVIZI_PRIVATI, &quot;nucleiServiziPrivati&quot;),</span>
-<span class="fc" id="L64">            Map.entry(Voce.DONNE, &quot;donne&quot;),</span>
-<span class="fc" id="L65">            Map.entry(Voce.UOMINI, &quot;uomini&quot;),</span>
-<span class="fc" id="L66">            Map.entry(Voce.ETA_MINORI, &quot;etaMinori&quot;),</span>
-<span class="fc" id="L67">            Map.entry(Voce.ETA_18_29, &quot;eta18a29&quot;),</span>
-<span class="fc" id="L68">            Map.entry(Voce.ETA_30_64, &quot;eta30a64&quot;),</span>
-<span class="fc" id="L69">            Map.entry(Voce.ETA_DA_65, &quot;etaDa65&quot;),</span>
-<span class="fc" id="L70">            Map.entry(Voce.DISABILITA, &quot;disabilita&quot;),</span>
-<span class="fc" id="L71">            Map.entry(Voce.PAESI_TERZI, &quot;paesiTerzi&quot;),</span>
-<span class="fc" id="L72">            Map.entry(Voce.STRANIERI_MINORANZE, &quot;stranieriMinoranze&quot;),</span>
-<span class="fc" id="L73">            Map.entry(Voce.SENZA_DIMORA, &quot;senzaDimora&quot;)));</span>
+<span class="fc" id="L74">    private static final Map&lt;Voce, String&gt; ATTRIBUTI = MappaCompleta.di(Voce.class, Map.ofEntries(</span>
+<span class="fc" id="L75">            Map.entry(Voce.NUCLEI_INCONTRATI, &quot;nucleiIncontrati&quot;),</span>
+<span class="fc" id="L76">            Map.entry(Voce.NUCLEI_SERVIZI_PUBBLICI, &quot;nucleiServiziPubblici&quot;),</span>
+<span class="fc" id="L77">            Map.entry(Voce.NUCLEI_SERVIZI_PRIVATI, &quot;nucleiServiziPrivati&quot;),</span>
+<span class="fc" id="L78">            Map.entry(Voce.DONNE, &quot;donne&quot;),</span>
+<span class="fc" id="L79">            Map.entry(Voce.UOMINI, &quot;uomini&quot;),</span>
+<span class="fc" id="L80">            Map.entry(Voce.ETA_MINORI, &quot;etaMinori&quot;),</span>
+<span class="fc" id="L81">            Map.entry(Voce.ETA_18_29, &quot;eta18a29&quot;),</span>
+<span class="fc" id="L82">            Map.entry(Voce.ETA_30_64, &quot;eta30a64&quot;),</span>
+<span class="fc" id="L83">            Map.entry(Voce.ETA_DA_65, &quot;etaDa65&quot;),</span>
+<span class="fc" id="L84">            Map.entry(Voce.DISABILITA, &quot;disabilita&quot;),</span>
+<span class="fc" id="L85">            Map.entry(Voce.PAESI_TERZI, &quot;paesiTerzi&quot;),</span>
+<span class="fc" id="L86">            Map.entry(Voce.STRANIERI_MINORANZE, &quot;stranieriMinoranze&quot;),</span>
+<span class="fc" id="L87">            Map.entry(Voce.SENZA_DIMORA, &quot;senzaDimora&quot;)));</span>
     /** Colonne dopo tipo e conteggio: una per voce, nell'ordine di {@link #ATTRIBUTI}. */
-<span class="fc" id="L75">    private static final List&lt;Voce&gt; VOCI_IN_COLONNA = List.copyOf(ATTRIBUTI.keySet());</span>
+<span class="fc" id="L89">    private static final List&lt;Voce&gt; VOCI_IN_COLONNA = List.copyOf(ATTRIBUTI.keySet());</span>
     private static final int PRIMA_COLONNA_VOCI = 2;
 
     private final EntityManager entita;
@@ -80,187 +94,246 @@ class ArchivioSchedeJpa implements ArchivioSchede {
     /**
      * @param entita gestore JPA condiviso della transazione corrente
      */
-<span class="fc" id="L83">    public ArchivioSchedeJpa(EntityManager entita) {</span>
-<span class="fc" id="L84">        this.entita = entita;</span>
-<span class="fc" id="L85">    }</span>
+<span class="fc" id="L97">    public ArchivioSchedeJpa(EntityManager entita) {</span>
+<span class="fc" id="L98">        this.entita = entita;</span>
+<span class="fc" id="L99">    }</span>
 
     @Override
     public void registra(Scheda scheda) {
-<span class="fc" id="L89">        entita.persist(new SchedaJpa(scheda));</span>
+<span class="fc" id="L103">        entita.persist(new SchedaJpa(scheda));</span>
+<span class="fc" id="L104">        UUID id = scheda.sintesi().id();</span>
+<span class="fc" id="L105">        scheda.dati().figure().forEach(figura -&gt; entita.persist(new OreFiguraJpa(id, figura.figura(), figura.ore())));</span>
         try {
-<span class="fc" id="L91">            entita.flush();</span>
-<span class="fc" id="L92">        } catch (ConstraintViolationException ex) {</span>
-<span class="pc bpc" id="L93" title="1 of 2 branches missed.">            if (VINCOLO_TRIMESTRE.equalsIgnoreCase(ex.getConstraintName())) {</span>
-<span class="fc" id="L94">                throw new SchedaGiaInviataException();</span>
+<span class="fc" id="L107">            entita.flush();</span>
+<span class="fc" id="L108">        } catch (ConstraintViolationException ex) {</span>
+<span class="pc bpc" id="L109" title="1 of 2 branches missed.">            if (VINCOLO_TRIMESTRE.equalsIgnoreCase(ex.getConstraintName())) {</span>
+<span class="fc" id="L110">                throw new SchedaGiaInviataException();</span>
             }
-<span class="nc" id="L96">            throw ex;</span>
-<span class="fc" id="L97">        }</span>
-<span class="fc" id="L98">    }</span>
+<span class="nc" id="L112">            throw ex;</span>
+<span class="fc" id="L113">        }</span>
+<span class="fc" id="L114">    }</span>
 
     @Override
     public Optional&lt;Scheda&gt; cerca(UUID id) {
-<span class="fc" id="L102">        return Optional.ofNullable(entita.find(SchedaJpa.class, id)).map(SchedaJpa::aScheda);</span>
+<span class="fc" id="L118">        return Optional.ofNullable(entita.find(SchedaJpa.class, id)).map(this::conFigure);</span>
     }
 
     @Override
     public Optional&lt;SchedaSintesi&gt; bloccaPerRettifica(UUID id) {
-<span class="fc" id="L107">        return Optional.ofNullable(entita.find(SchedaJpa.class, id, LockModeType.PESSIMISTIC_WRITE))</span>
-<span class="fc" id="L108">                .map(SchedaJpa::aSintesi);</span>
+<span class="fc" id="L123">        return Optional.ofNullable(entita.find(SchedaJpa.class, id, LockModeType.PESSIMISTIC_WRITE))</span>
+<span class="fc" id="L124">                .map(SchedaJpa::aSintesi);</span>
     }
 
     @Override
     public void rettifica(UUID id, DatiScheda dati, Instant istante) {
-<span class="fc" id="L113">        SchedaJpa scheda = Optional.ofNullable(entita.find(SchedaJpa.class, id))</span>
-<span class="pc" id="L114">                .orElseThrow(() -&gt; new IllegalStateException(&quot;Scheda da rettificare non bloccata&quot;));</span>
-<span class="fc" id="L115">        scheda.rettifica(dati, istante);</span>
-<span class="fc" id="L116">        entita.flush();</span>
-<span class="fc" id="L117">    }</span>
+<span class="fc" id="L129">        SchedaJpa scheda = Optional.ofNullable(entita.find(SchedaJpa.class, id))</span>
+<span class="pc" id="L130">                .orElseThrow(() -&gt; new IllegalStateException(&quot;Scheda da rettificare non bloccata&quot;));</span>
+<span class="fc" id="L131">        scheda.rettifica(dati, istante);</span>
+<span class="fc" id="L132">        sostituisciFigure(id, dati.figure());</span>
+<span class="fc" id="L133">        entita.flush();</span>
+<span class="fc" id="L134">    }</span>
+
+    /** Le figure che restano cambiano solo le ore: la chiave della riga non si riscrive. */
+    private void sostituisciFigure(UUID schedaId, List&lt;OreFigura&gt; figure) {
+<span class="fc" id="L138">        Map&lt;UUID, OreFiguraJpa&gt; salvate = entita.createQuery(&quot;select v from OreFiguraJpa v where v.schedaId = :scheda&quot;,</span>
+                        OreFiguraJpa.class)
+<span class="fc" id="L140">                .setParameter(&quot;scheda&quot;, schedaId)</span>
+<span class="fc" id="L141">                .getResultStream().collect(Collectors.toMap(OreFiguraJpa::figuraId, Function.identity()));</span>
+<span class="fc bfc" id="L142" title="All 2 branches covered.">        for (OreFigura figura : figure) {</span>
+<span class="fc" id="L143">            OreFiguraJpa salvata = salvate.remove(figura.figura());</span>
+<span class="fc bfc" id="L144" title="All 2 branches covered.">            if (salvata == null) {</span>
+<span class="fc" id="L145">                entita.persist(new OreFiguraJpa(schedaId, figura.figura(), figura.ore()));</span>
+            } else {
+<span class="fc" id="L147">                salvata.cambiaOre(figura.ore());</span>
+            }
+<span class="fc" id="L149">        }</span>
+<span class="fc" id="L150">        salvate.values().forEach(entita::remove);</span>
+<span class="fc" id="L151">    }</span>
 
     @Override
     public Optional&lt;Scheda&gt; piuRecente(UUID autoreId) {
-<span class="fc" id="L121">        return entita.createQuery(ELENCO_DELL_AUTORE, SchedaJpa.class)</span>
-<span class="fc" id="L122">                .setParameter(&quot;autore&quot;, autoreId)</span>
-<span class="fc" id="L123">                .setMaxResults(1)</span>
-<span class="fc" id="L124">                .getResultStream().findFirst().map(SchedaJpa::aScheda);</span>
+<span class="fc" id="L155">        return entita.createQuery(ELENCO_DELL_AUTORE, SchedaJpa.class)</span>
+<span class="fc" id="L156">                .setParameter(&quot;autore&quot;, autoreId)</span>
+<span class="fc" id="L157">                .setMaxResults(1)</span>
+<span class="fc" id="L158">                .getResultStream().findFirst().map(this::conFigure);</span>
     }
 
     @Override
     public Optional&lt;Scheda&gt; delTrimestre(UUID autoreId, Trimestre trimestre) {
-<span class="fc" id="L129">        return trimestre(entita.createQuery(&quot;select s from SchedaJpa s&quot; + DEL_TRIMESTRE + &quot; and s.autoreId = :autore&quot;,</span>
+<span class="fc" id="L163">        return trimestre(entita.createQuery(&quot;select s from SchedaJpa s&quot; + DEL_TRIMESTRE + &quot; and s.autoreId = :autore&quot;,</span>
                         SchedaJpa.class), trimestre)
-<span class="fc" id="L131">                .setParameter(&quot;autore&quot;, autoreId)</span>
-<span class="fc" id="L132">                .getResultStream().findFirst().map(SchedaJpa::aScheda);</span>
+<span class="fc" id="L165">                .setParameter(&quot;autore&quot;, autoreId)</span>
+<span class="fc" id="L166">                .getResultStream().findFirst().map(this::conFigure);</span>
     }
 
     @Override
     public List&lt;SchedaSintesi&gt; perAutore(UUID autoreId, Integer anno, Paginazione pagina) {
-<span class="fc bfc" id="L137" title="All 2 branches covered.">        String jpql = anno == null ? ELENCO_DELL_AUTORE : ELENCO_DELL_AUTORE_NELL_ANNO;</span>
-<span class="fc" id="L138">        return dellAutore(entita.createQuery(jpql, SchedaJpa.class), autoreId, anno)</span>
-<span class="fc" id="L139">                .setFirstResult(pagina.primo())</span>
-<span class="fc" id="L140">                .setMaxResults(pagina.dimensione())</span>
-<span class="fc" id="L141">                .getResultList().stream().map(SchedaJpa::aSintesi).toList();</span>
+<span class="fc bfc" id="L171" title="All 2 branches covered.">        String jpql = anno == null ? ELENCO_DELL_AUTORE : ELENCO_DELL_AUTORE_NELL_ANNO;</span>
+<span class="fc" id="L172">        return dellAutore(entita.createQuery(jpql, SchedaJpa.class), autoreId, anno)</span>
+<span class="fc" id="L173">                .setFirstResult(pagina.primo())</span>
+<span class="fc" id="L174">                .setMaxResults(pagina.dimensione())</span>
+<span class="fc" id="L175">                .getResultList().stream().map(SchedaJpa::aSintesi).toList();</span>
     }
 
     @Override
     public long contaPerAutore(UUID autoreId, Integer anno) {
-<span class="nc bnc" id="L146" title="All 2 branches missed.">        String jpql = anno == null ? CONTEGGIO_DELL_AUTORE : CONTEGGIO_DELL_AUTORE_NELL_ANNO;</span>
-<span class="nc" id="L147">        return dellAutore(entita.createQuery(jpql, Long.class), autoreId, anno).getSingleResult();</span>
+<span class="nc bnc" id="L180" title="All 2 branches missed.">        String jpql = anno == null ? CONTEGGIO_DELL_AUTORE : CONTEGGIO_DELL_AUTORE_NELL_ANNO;</span>
+<span class="nc" id="L181">        return dellAutore(entita.createQuery(jpql, Long.class), autoreId, anno).getSingleResult();</span>
     }
 
     /** Schede di un autore, di un anno se indicato: senza anno la query non lo filtra, invece di un parametro nullo. */
     private static &lt;T&gt; TypedQuery&lt;T&gt; dellAutore(TypedQuery&lt;T&gt; query, UUID autoreId, Integer anno) {
-<span class="fc" id="L152">        query.setParameter(&quot;autore&quot;, autoreId);</span>
-<span class="fc bfc" id="L153" title="All 2 branches covered.">        return anno == null ? query : query.setParameter(&quot;anno&quot;, anno);</span>
+<span class="fc" id="L186">        query.setParameter(&quot;autore&quot;, autoreId);</span>
+<span class="fc bfc" id="L187" title="All 2 branches covered.">        return anno == null ? query : query.setParameter(&quot;anno&quot;, anno);</span>
     }
 
     @Override
     public List&lt;Integer&gt; anniPerAutore(UUID autoreId) {
-<span class="fc" id="L158">        return entita.createQuery(&quot;select distinct s.anno from SchedaJpa s&quot; + DELL_AUTORE + &quot; order by s.anno desc&quot;,</span>
+<span class="fc" id="L192">        return entita.createQuery(&quot;select distinct s.anno from SchedaJpa s&quot; + DELL_AUTORE + &quot; order by s.anno desc&quot;,</span>
                         Integer.class)
-<span class="fc" id="L160">                .setParameter(&quot;autore&quot;, autoreId)</span>
-<span class="fc" id="L161">                .getResultList();</span>
+<span class="fc" id="L194">                .setParameter(&quot;autore&quot;, autoreId)</span>
+<span class="fc" id="L195">                .getResultList();</span>
     }
 
     @Override
     public List&lt;Trimestre&gt; trimestriPerAutore(UUID autoreId) {
-<span class="fc" id="L166">        return entita.createQuery(&quot;select s.anno, s.trimestre from SchedaJpa s&quot; + DELL_AUTORE + PIU_RECENTI_PRIMA,</span>
+<span class="fc" id="L200">        return entita.createQuery(&quot;select s.anno, s.trimestre from SchedaJpa s&quot; + DELL_AUTORE + PIU_RECENTI_PRIMA,</span>
                         Object[].class)
-<span class="fc" id="L168">                .setParameter(&quot;autore&quot;, autoreId)</span>
-<span class="fc" id="L169">                .getResultStream()</span>
-<span class="fc" id="L170">                .map(riga -&gt; new Trimestre(((Number) riga[0]).intValue(), ((Number) riga[1]).intValue()))</span>
-<span class="fc" id="L171">                .toList();</span>
+<span class="fc" id="L202">                .setParameter(&quot;autore&quot;, autoreId)</span>
+<span class="fc" id="L203">                .getResultStream()</span>
+<span class="fc" id="L204">                .map(riga -&gt; new Trimestre(((Number) riga[0]).intValue(), ((Number) riga[1]).intValue()))</span>
+<span class="fc" id="L205">                .toList();</span>
     }
 
     @Override
     public List&lt;Integer&gt; anni() {
-<span class="fc" id="L176">        return entita.createQuery(&quot;select distinct s.anno from SchedaJpa s order by s.anno desc&quot;, Integer.class)</span>
-<span class="fc" id="L177">                .getResultList();</span>
+<span class="fc" id="L210">        return entita.createQuery(&quot;select distinct s.anno from SchedaJpa s order by s.anno desc&quot;, Integer.class)</span>
+<span class="fc" id="L211">                .getResultList();</span>
     }
 
     @Override
     public List&lt;Scheda&gt; schedeDelTrimestre(Trimestre trimestre, TipoScheda tipo) {
-<span class="fc" id="L182">        return trimestre(entita.createQuery(&quot;select s from SchedaJpa s&quot; + DEL_TRIMESTRE</span>
+<span class="fc" id="L216">        List&lt;SchedaJpa&gt; schede = trimestre(entita.createQuery(&quot;select s from SchedaJpa s&quot; + DEL_TRIMESTRE</span>
                         + &quot; and s.tipo = :tipo order by s.inviataIl, s.id&quot;, SchedaJpa.class), trimestre)
-<span class="fc" id="L184">                .setParameter(&quot;tipo&quot;, tipo)</span>
-<span class="fc" id="L185">                .getResultList().stream().map(SchedaJpa::aScheda).toList();</span>
+<span class="fc" id="L218">                .setParameter(&quot;tipo&quot;, tipo)</span>
+<span class="fc" id="L219">                .getResultList();</span>
+<span class="fc" id="L220">        Map&lt;UUID, List&lt;OreFigura&gt;&gt; figure = figureDi(schede.stream().map(SchedaJpa::id).toList());</span>
+<span class="fc" id="L221">        return schede.stream()</span>
+<span class="fc" id="L222">                .map(scheda -&gt; scheda.aScheda(figure.getOrDefault(scheda.id(), List.of())))</span>
+<span class="fc" id="L223">                .toList();</span>
     }
 
     @Override
     public List&lt;SchedaInElenco&gt; inElencoDelTrimestre(Trimestre trimestre, TipoScheda tipo) {
-<span class="fc" id="L190">        return trimestre(entita.createQuery(&quot;select s.id, s.autoreId, s.inviataIl, s.numeroVersione, s.rettificataIl,&quot;</span>
-                        + &quot; s.tipologiaOperatore from SchedaJpa s&quot; + DEL_TRIMESTRE + &quot; and s.tipo = :tipo&quot;,
-                        Object[].class), trimestre)
-<span class="fc" id="L193">                .setParameter(&quot;tipo&quot;, tipo)</span>
-<span class="fc" id="L194">                .getResultList().stream()</span>
-<span class="fc" id="L195">                .map(riga -&gt; new SchedaInElenco(new SchedaSintesi((UUID) riga[0], (UUID) riga[1], tipo, trimestre,</span>
-<span class="fc" id="L196">                        (Instant) riga[2], new VersioneScheda((Integer) riga[3], (Instant) riga[4])),</span>
-                        (TipologiaOperatore) riga[5]))
-<span class="fc" id="L198">                .toList();</span>
+<span class="fc" id="L228">        Map&lt;UUID, List&lt;String&gt;&gt; nomi = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L229">        trimestre(entita.createQuery(&quot;select v.schedaId, f.nome from OreFiguraJpa v, FiguraJpa f, SchedaJpa s&quot;</span>
+                        + &quot; where f.id = v.figuraId and s.id = v.schedaId&quot; + SCHEDE_DEL_TRIMESTRE
+                        + &quot; order by f.posizione, f.nome&quot;, Object[].class), trimestre)
+<span class="fc" id="L232">                .setParameter(&quot;tipo&quot;, tipo)</span>
+<span class="fc" id="L233">                .getResultStream()</span>
+<span class="fc" id="L234">                .forEach(riga -&gt; nomi.computeIfAbsent((UUID) riga[0], id -&gt; new ArrayList&lt;&gt;()).add((String) riga[1]));</span>
+<span class="fc" id="L235">        return trimestre(entita.createQuery(&quot;select s.id, s.autoreId, s.inviataIl, s.numeroVersione, s.rettificataIl&quot;</span>
+                        + &quot; from SchedaJpa s&quot; + DEL_TRIMESTRE + &quot; and s.tipo = :tipo&quot;, Object[].class), trimestre)
+<span class="fc" id="L237">                .setParameter(&quot;tipo&quot;, tipo)</span>
+<span class="fc" id="L238">                .getResultList().stream()</span>
+<span class="fc" id="L239">                .map(riga -&gt; new SchedaInElenco(new SchedaSintesi((UUID) riga[0], (UUID) riga[1], tipo, trimestre,</span>
+<span class="fc" id="L240">                        (Instant) riga[2], new VersioneScheda((Integer) riga[3], (Instant) riga[4])),</span>
+<span class="fc" id="L241">                        nomi.getOrDefault((UUID) riga[0], List.of())))</span>
+<span class="fc" id="L242">                .toList();</span>
     }
 
     @Override
     public TotaliTrimestre totali(Trimestre trimestre) {
-<span class="fc" id="L203">        Map&lt;TipoScheda, Somme&gt; perTipo = new EnumMap&lt;&gt;(TipoScheda.class);</span>
-<span class="fc bfc" id="L204" title="All 2 branches covered.">        for (Object[] riga : entita.createQuery(sommePerTipo(trimestre)).getResultList()) {</span>
-<span class="fc" id="L205">            Map&lt;Voce, Long&gt; voci = new EnumMap&lt;&gt;(Voce.class);</span>
-<span class="fc bfc" id="L206" title="All 2 branches covered.">            for (int colonna = 0; colonna &lt; VOCI_IN_COLONNA.size(); colonna++) {</span>
-<span class="fc" id="L207">                voci.put(VOCI_IN_COLONNA.get(colonna), ((Number) riga[PRIMA_COLONNA_VOCI + colonna]).longValue());</span>
+<span class="fc" id="L247">        Map&lt;TipoScheda, Somme&gt; perTipo = new EnumMap&lt;&gt;(TipoScheda.class);</span>
+<span class="fc bfc" id="L248" title="All 2 branches covered.">        for (Object[] riga : entita.createQuery(sommePerTipo(trimestre)).getResultList()) {</span>
+<span class="fc" id="L249">            Map&lt;Voce, Long&gt; voci = new EnumMap&lt;&gt;(Voce.class);</span>
+<span class="fc bfc" id="L250" title="All 2 branches covered.">            for (int colonna = 0; colonna &lt; VOCI_IN_COLONNA.size(); colonna++) {</span>
+<span class="fc" id="L251">                voci.put(VOCI_IN_COLONNA.get(colonna), ((Number) riga[PRIMA_COLONNA_VOCI + colonna]).longValue());</span>
             }
-<span class="fc" id="L209">            perTipo.put((TipoScheda) riga[0], new Somme(((Number) riga[1]).longValue(), voci));</span>
-<span class="fc" id="L210">        }</span>
-<span class="fc" id="L211">        return new TotaliTrimestre(perTipo, orePerTipologia(trimestre));</span>
+<span class="fc" id="L253">            perTipo.put((TipoScheda) riga[0], new Somme(((Number) riga[1]).longValue(), voci));</span>
+<span class="fc" id="L254">        }</span>
+<span class="fc" id="L255">        return new TotaliTrimestre(perTipo, orePerFigura(trimestre));</span>
     }
 
-    private List&lt;OreTipologia&gt; orePerTipologia(Trimestre trimestre) {
-<span class="fc" id="L215">        return trimestre(entita.createQuery(&quot;select s.tipologiaOperatore, count(s), sum(s.ore), sum(s.ore * s.costoOrario)&quot;</span>
-                        + &quot; from SchedaJpa s&quot; + DEL_TRIMESTRE + &quot; and s.tipo = :tipo&quot;
-                        + &quot; group by s.tipologiaOperatore order by s.tipologiaOperatore&quot;, Object[].class), trimestre)
-<span class="fc" id="L218">                .setParameter(&quot;tipo&quot;, TipoScheda.OPERATORE)</span>
-<span class="fc" id="L219">                .getResultList().stream()</span>
-<span class="fc" id="L220">                .map(riga -&gt; new OreTipologia((TipologiaOperatore) riga[0], ((Number) riga[1]).longValue(),</span>
-<span class="fc" id="L221">                        euro(riga[2]), euro(riga[3])))</span>
-<span class="fc" id="L222">                .toList();</span>
+    /**
+     * Ore e costo per figura, nell'ordine dell'elenco: ogni figura attiva, anche senza schede, e ogni figura
+     * disattivata che una scheda del trimestre dichiara. Il costo di una figura somma le sue ore per il costo orario
+     * di ogni scheda.
+     */
+    private List&lt;TotaleFigura&gt; orePerFigura(Trimestre trimestre) {
+<span class="fc" id="L264">        Map&lt;UUID, TotaleFigura&gt; sommate = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L265">        trimestre(entita.createQuery(&quot;select v.figuraId, f.nome, count(v), sum(v.ore), sum(v.ore * s.costoOrario)&quot;</span>
+                        + &quot; from OreFiguraJpa v, FiguraJpa f, SchedaJpa s where f.id = v.figuraId and s.id = v.schedaId&quot;
+                        + SCHEDE_DEL_TRIMESTRE + &quot; group by v.figuraId, f.nome&quot;, Object[].class), trimestre)
+<span class="fc" id="L268">                .setParameter(&quot;tipo&quot;, TipoScheda.OPERATORE)</span>
+<span class="fc" id="L269">                .getResultStream()</span>
+<span class="fc" id="L270">                .forEach(riga -&gt; sommate.put((UUID) riga[0], new TotaleFigura((UUID) riga[0], (String) riga[1],</span>
+<span class="fc" id="L271">                        ((Number) riga[2]).longValue(), euro(riga[3]), euro(riga[4]))));</span>
+<span class="fc" id="L272">        return entita.createQuery(CatalogoFigureJpa.IN_ORDINE, FiguraJpa.class).getResultStream()</span>
+<span class="fc" id="L273">                .map(FiguraJpa::aFigura)</span>
+<span class="pc bpc" id="L274" title="1 of 4 branches missed.">                .filter(figura -&gt; figura.attiva() || sommate.containsKey(figura.id()))</span>
+<span class="fc" id="L275">                .map(figura -&gt; sommate.getOrDefault(figura.id(), TotaleFigura.nessuna(figura)))</span>
+<span class="fc" id="L276">                .toList();</span>
+    }
+
+    private Scheda conFigure(SchedaJpa scheda) {
+<span class="fc" id="L280">        UUID id = scheda.id();</span>
+<span class="fc" id="L281">        return scheda.aScheda(figureDi(List.of(id)).getOrDefault(id, List.of()));</span>
+    }
+
+    /** Le figure di ogni scheda, lette in una sola query; una scheda senza figure, come quella di un'OPT, manca. */
+    private Map&lt;UUID, List&lt;OreFigura&gt;&gt; figureDi(Collection&lt;UUID&gt; schede) {
+<span class="fc bfc" id="L286" title="All 2 branches covered.">        if (schede.isEmpty()) {</span>
+<span class="fc" id="L287">            return Map.of();</span>
+        }
+<span class="fc" id="L289">        Map&lt;UUID, List&lt;OreFigura&gt;&gt; figure = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L290">        entita.createQuery(FIGURE_DELLE_SCHEDE, Object[].class)</span>
+<span class="fc" id="L291">                .setParameter(&quot;schede&quot;, schede)</span>
+<span class="fc" id="L292">                .getResultStream()</span>
+<span class="fc" id="L293">                .forEach(riga -&gt; figure.computeIfAbsent((UUID) riga[0], id -&gt; new ArrayList&lt;&gt;())</span>
+<span class="fc" id="L294">                        .add(new OreFigura((UUID) riga[1], (String) riga[2], ((BigDecimal) riga[3]).setScale(2))));</span>
+<span class="fc" id="L295">        return figure;</span>
     }
 
     @Override
     public void bloccaTrimestre(Trimestre trimestre) {
         // Chiave derivata dal periodo: una collisione fa solo attendere l'invio di un altro trimestre.
-<span class="fc" id="L228">        long chiave = UUID.nameUUIDFromBytes((&quot;monitoraggio.schede:&quot; + trimestre.anno() + &quot;:&quot; + trimestre.numero())</span>
-<span class="fc" id="L229">                .getBytes(StandardCharsets.UTF_8)).getMostSignificantBits();</span>
-<span class="fc" id="L230">        entita.createNativeQuery(&quot;select 1 from pg_advisory_xact_lock(:chiave)&quot;, Integer.class)</span>
-<span class="fc" id="L231">                .setParameter(&quot;chiave&quot;, chiave)</span>
-<span class="fc" id="L232">                .getSingleResult();</span>
-<span class="fc" id="L233">    }</span>
+<span class="fc" id="L301">        long chiave = UUID.nameUUIDFromBytes((&quot;monitoraggio.schede:&quot; + trimestre.anno() + &quot;:&quot; + trimestre.numero())</span>
+<span class="fc" id="L302">                .getBytes(StandardCharsets.UTF_8)).getMostSignificantBits();</span>
+<span class="fc" id="L303">        entita.createNativeQuery(&quot;select 1 from pg_advisory_xact_lock(:chiave)&quot;, Integer.class)</span>
+<span class="fc" id="L304">                .setParameter(&quot;chiave&quot;, chiave)</span>
+<span class="fc" id="L305">                .getSingleResult();</span>
+<span class="fc" id="L306">    }</span>
 
     @Override
     public Set&lt;UUID&gt; autoriDelTrimestre(Trimestre trimestre, TipoScheda tipo) {
-<span class="fc" id="L237">        return Set.copyOf(trimestre(entita.createQuery(&quot;select s.autoreId from SchedaJpa s&quot; + DEL_TRIMESTRE</span>
+<span class="fc" id="L310">        return Set.copyOf(trimestre(entita.createQuery(&quot;select s.autoreId from SchedaJpa s&quot; + DEL_TRIMESTRE</span>
                         + &quot; and s.tipo = :tipo&quot;, UUID.class), trimestre)
-<span class="fc" id="L239">                .setParameter(&quot;tipo&quot;, tipo)</span>
-<span class="fc" id="L240">                .getResultList());</span>
+<span class="fc" id="L312">                .setParameter(&quot;tipo&quot;, tipo)</span>
+<span class="fc" id="L313">                .getResultList());</span>
     }
 
     /** Somme del trimestre per tipo di scheda: tipo, conteggio, poi una colonna per voce, come {@link #VOCI_IN_COLONNA}. */
     private CriteriaQuery&lt;Object[]&gt; sommePerTipo(Trimestre trimestre) {
-<span class="fc" id="L245">        CriteriaBuilder criteri = entita.getCriteriaBuilder();</span>
-<span class="fc" id="L246">        CriteriaQuery&lt;Object[]&gt; query = criteri.createQuery(Object[].class);</span>
-<span class="fc" id="L247">        Root&lt;SchedaJpa&gt; s = query.from(SchedaJpa.class);</span>
-<span class="fc" id="L248">        List&lt;Selection&lt;?&gt;&gt; colonne = new ArrayList&lt;&gt;(List.of(s.get(&quot;tipo&quot;), criteri.count(s)));</span>
-<span class="fc bfc" id="L249" title="All 2 branches covered.">        for (Voce voce : VOCI_IN_COLONNA) {</span>
-<span class="fc" id="L250">            colonne.add(criteri.sum(s.&lt;Integer&gt;get(ATTRIBUTI.get(voce))));</span>
-<span class="fc" id="L251">        }</span>
-<span class="fc" id="L252">        return query.multiselect(colonne)</span>
-<span class="fc" id="L253">                .where(criteri.equal(s.get(&quot;anno&quot;), trimestre.anno()),</span>
-<span class="fc" id="L254">                        criteri.equal(s.get(&quot;trimestre&quot;), trimestre.numero()))</span>
-<span class="fc" id="L255">                .groupBy(s.get(&quot;tipo&quot;));</span>
+<span class="fc" id="L318">        CriteriaBuilder criteri = entita.getCriteriaBuilder();</span>
+<span class="fc" id="L319">        CriteriaQuery&lt;Object[]&gt; query = criteri.createQuery(Object[].class);</span>
+<span class="fc" id="L320">        Root&lt;SchedaJpa&gt; s = query.from(SchedaJpa.class);</span>
+<span class="fc" id="L321">        List&lt;Selection&lt;?&gt;&gt; colonne = new ArrayList&lt;&gt;(List.of(s.get(&quot;tipo&quot;), criteri.count(s)));</span>
+<span class="fc bfc" id="L322" title="All 2 branches covered.">        for (Voce voce : VOCI_IN_COLONNA) {</span>
+<span class="fc" id="L323">            colonne.add(criteri.sum(s.&lt;Integer&gt;get(ATTRIBUTI.get(voce))));</span>
+<span class="fc" id="L324">        }</span>
+<span class="fc" id="L325">        return query.multiselect(colonne)</span>
+<span class="fc" id="L326">                .where(criteri.equal(s.get(&quot;anno&quot;), trimestre.anno()),</span>
+<span class="fc" id="L327">                        criteri.equal(s.get(&quot;trimestre&quot;), trimestre.numero()))</span>
+<span class="fc" id="L328">                .groupBy(s.get(&quot;tipo&quot;));</span>
     }
 
     private static &lt;T&gt; TypedQuery&lt;T&gt; trimestre(TypedQuery&lt;T&gt; query, Trimestre trimestre) {
-<span class="fc" id="L259">        return query.setParameter(&quot;anno&quot;, trimestre.anno()).setParameter(&quot;trimestre&quot;, trimestre.numero());</span>
+<span class="fc" id="L332">        return query.setParameter(&quot;anno&quot;, trimestre.anno()).setParameter(&quot;trimestre&quot;, trimestre.numero());</span>
     }
 
     private static BigDecimal euro(Object somma) {
-<span class="pc bpc" id="L263" title="1 of 2 branches missed.">        return somma == null ? BigDecimal.ZERO.setScale(2) : ((BigDecimal) somma).setScale(2, RoundingMode.HALF_UP);</span>
+<span class="pc bpc" id="L336" title="1 of 2 branches missed.">        return somma == null ? BigDecimal.ZERO.setScale(2) : ((BigDecimal) somma).setScale(2, RoundingMode.HALF_UP);</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

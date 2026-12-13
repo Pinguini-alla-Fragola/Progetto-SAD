@@ -61,7 +61,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
-<li><a href="#%3Cinit%3E(it.unina.picus.monitoraggio.interno.dominio.ArchivioSchede,it.unina.picus.monitoraggio.interno.applicazione.ConsultazioneSchede,it.unina.picus.utenze.api.NomiAccountApi,it.unina.picus.monitoraggio.interno.esportazione.FileExcelMonitoraggio,it.unina.picus.monitoraggio.interno.applicazione.CalendarioMonitoraggio,org.springframework.transaction.PlatformTransactionManager)" tabindex="0">EsportazioneSchede(ArchivioSchede, ConsultazioneSchede, NomiAccountApi, FileExcelMonitoraggio, CalendarioMonitoraggio, PlatformTransactionManager)</a></li>
+<li><a href="#%3Cinit%3E(it.unina.picus.monitoraggio.interno.dominio.ArchivioSchede,it.unina.picus.monitoraggio.interno.dominio.CatalogoFigure,it.unina.picus.monitoraggio.interno.applicazione.ConsultazioneSchede,it.unina.picus.utenze.api.NomiAccountApi,it.unina.picus.monitoraggio.interno.esportazione.FileExcelMonitoraggio,it.unina.picus.monitoraggio.interno.applicazione.CalendarioMonitoraggio,org.springframework.transaction.PlatformTransactionManager)" tabindex="0">EsportazioneSchede(ArchivioSchede, CatalogoFigure, ConsultazioneSchede, NomiAccountApi, FileExcelMonitoraggio, CalendarioMonitoraggio, PlatformTransactionManager)</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
@@ -104,7 +104,8 @@ l'anagrafica registrata all'invio; quella dell'OPT il nome e il codice della str
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Constructor</div>
 <div class="table-header col-last">Description</div>
-<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.monitoraggio.interno.dominio.ArchivioSchede,it.unina.picus.monitoraggio.interno.applicazione.ConsultazioneSchede,it.unina.picus.utenze.api.NomiAccountApi,it.unina.picus.monitoraggio.interno.esportazione.FileExcelMonitoraggio,it.unina.picus.monitoraggio.interno.applicazione.CalendarioMonitoraggio,org.springframework.transaction.PlatformTransactionManager)" class="member-name-link">EsportazioneSchede</a><wbr>(<a href="../dominio/ArchivioSchede.html" title="interface in it.unina.picus.monitoraggio.interno.dominio">ArchivioSchede</a>&nbsp;archivio,
+<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.monitoraggio.interno.dominio.ArchivioSchede,it.unina.picus.monitoraggio.interno.dominio.CatalogoFigure,it.unina.picus.monitoraggio.interno.applicazione.ConsultazioneSchede,it.unina.picus.utenze.api.NomiAccountApi,it.unina.picus.monitoraggio.interno.esportazione.FileExcelMonitoraggio,it.unina.picus.monitoraggio.interno.applicazione.CalendarioMonitoraggio,org.springframework.transaction.PlatformTransactionManager)" class="member-name-link">EsportazioneSchede</a><wbr>(<a href="../dominio/ArchivioSchede.html" title="interface in it.unina.picus.monitoraggio.interno.dominio">ArchivioSchede</a>&nbsp;archivio,
+ <a href="../dominio/CatalogoFigure.html" title="interface in it.unina.picus.monitoraggio.interno.dominio">CatalogoFigure</a>&nbsp;catalogo,
  <a href="ConsultazioneSchede.html" title="class in it.unina.picus.monitoraggio.interno.applicazione">ConsultazioneSchede</a>&nbsp;consultazione,
  <a href="../../../utenze/api/NomiAccountApi.html" title="interface in it.unina.picus.utenze.api">NomiAccountApi</a>&nbsp;nomi,
  <a href="../esportazione/FileExcelMonitoraggio.html" title="class in it.unina.picus.monitoraggio.interno.esportazione">FileExcelMonitoraggio</a>&nbsp;excel,
@@ -168,10 +169,11 @@ l'anagrafica registrata all'invio; quella dell'OPT il nome e il codice della str
 <h2>Constructor Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="&lt;init&gt;(it.unina.picus.monitoraggio.interno.dominio.ArchivioSchede,it.unina.picus.monitoraggio.interno.applicazione.ConsultazioneSchede,it.unina.picus.utenze.api.NomiAccountApi,it.unina.picus.monitoraggio.interno.esportazione.FileExcelMonitoraggio,it.unina.picus.monitoraggio.interno.applicazione.CalendarioMonitoraggio,org.springframework.transaction.PlatformTransactionManager)">
+<section class="detail" id="&lt;init&gt;(it.unina.picus.monitoraggio.interno.dominio.ArchivioSchede,it.unina.picus.monitoraggio.interno.dominio.CatalogoFigure,it.unina.picus.monitoraggio.interno.applicazione.ConsultazioneSchede,it.unina.picus.utenze.api.NomiAccountApi,it.unina.picus.monitoraggio.interno.esportazione.FileExcelMonitoraggio,it.unina.picus.monitoraggio.interno.applicazione.CalendarioMonitoraggio,org.springframework.transaction.PlatformTransactionManager)">
 <h3>EsportazioneSchede</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="element-name">EsportazioneSchede</span><wbr><span class="parameters">(<a href="../dominio/ArchivioSchede.html" title="interface in it.unina.picus.monitoraggio.interno.dominio">ArchivioSchede</a>&nbsp;archivio,
+ <a href="../dominio/CatalogoFigure.html" title="interface in it.unina.picus.monitoraggio.interno.dominio">CatalogoFigure</a>&nbsp;catalogo,
  <a href="ConsultazioneSchede.html" title="class in it.unina.picus.monitoraggio.interno.applicazione">ConsultazioneSchede</a>&nbsp;consultazione,
  <a href="../../../utenze/api/NomiAccountApi.html" title="interface in it.unina.picus.utenze.api">NomiAccountApi</a>&nbsp;nomi,
  <a href="../esportazione/FileExcelMonitoraggio.html" title="class in it.unina.picus.monitoraggio.interno.esportazione">FileExcelMonitoraggio</a>&nbsp;excel,

@@ -14,7 +14,10 @@ import it.unina.picus.monitoraggio.interno.dominio.TipoScheda;
 import it.unina.picus.monitoraggio.interno.dominio.Trimestre;
 import it.unina.picus.monitoraggio.web.DatiSchedaJson.AnagraficaJson;
 import it.unina.picus.monitoraggio.web.DatiSchedaJson.AttivitaJson;
+import it.unina.picus.monitoraggio.web.DatiSchedaJson.FiguraDichiarataJson;
+import it.unina.picus.monitoraggio.web.DatiSchedaJson.FiguraJson;
 import it.unina.picus.monitoraggio.web.DatiSchedaJson.InquadramentoJson;
+import it.unina.picus.monitoraggio.web.DatiSchedaJson.OreFiguraJson;
 import it.unina.picus.shared.FormatoJson;
 import it.unina.picus.shared.JsonRigoroso;
 
@@ -29,18 +32,19 @@ final class SchedeJson {
      * d'uso, che lo segnala sul suo campo insieme agli altri errori.
      *
      * @param inquadramento dati di nascita e inquadramento dell'operatore
-     * @param ore ore prestate nel trimestre dall'operatore
+     * @param figure figure professionali dell'operatore, ciascuna con le ore prestate nel trimestre
      * @param attivita numeri dell'attività del trimestre
      */
-    @JsonRigoroso(campo = &quot;scheda&quot;, messaggio = &quot;Usa solo i campi inquadramento, ore e attivita.&quot;)
-<span class="fc" id="L36">    record DatiJson(</span>
+    @JsonRigoroso(campo = &quot;scheda&quot;, messaggio = &quot;Usa solo i campi inquadramento, figure e attivita.&quot;)
+<span class="fc" id="L39">    record DatiJson(</span>
             @FormatoJson(&quot;Controlla data di nascita e inquadramento.&quot;) InquadramentoJson inquadramento,
-            @FormatoJson(&quot;Indica le ore con un numero, al massimo con due decimali.&quot;) BigDecimal ore,
+            @FormatoJson(&quot;Indica le figure professionali come elenco, ciascuna con figura e ore.&quot;)
+            List&lt;OreFiguraJson&gt; figure,
             @FormatoJson(&quot;Usa numeri interi, anche 0.&quot;) AttivitaJson attivita) {
 
         DatiRicevuti dati() {
-<span class="fc bfc" id="L42" title="All 2 branches covered.">            return new DatiRicevuti(inquadramento == null ? null : inquadramento.ricevuto(), ore,</span>
-<span class="fc bfc" id="L43" title="All 2 branches covered.">                    attivita == null ? null : attivita.ricevuta());</span>
+<span class="fc bfc" id="L46" title="All 2 branches covered.">            return new DatiRicevuti(inquadramento == null ? null : inquadramento.ricevuto(),</span>
+<span class="fc bfc" id="L47" title="All 2 branches covered.">                    OreFiguraJson.ricevute(figure), attivita == null ? null : attivita.ricevuta());</span>
         }
     }
 
@@ -55,22 +59,24 @@ final class SchedeJson {
      * @param rettificataIl istante dell'ultima rettifica; {@code null} se non è mai stata rettificata
      * @param anagrafica nome, cognome e codice fiscale all'invio; {@code null} per le OPT
      * @param inquadramento dati di nascita e inquadramento; {@code null} per le OPT
-     * @param ore ore del trimestre; {@code null} per le OPT
+     * @param figure figure professionali con le loro ore, nell'ordine dell'elenco del Banco; vuoto per le OPT
+     * @param ore ore del trimestre, somma delle ore delle figure; {@code null} per le OPT
      * @param attivita numeri dell'attività
      */
-<span class="fc" id="L61">    record SchedaJson(UUID id, TipoScheda tipo, Trimestre trimestre, Instant inviataIl, int versione,</span>
-            Instant rettificataIl, AnagraficaJson anagrafica, InquadramentoJson inquadramento, BigDecimal ore,
-            AttivitaJson attivita) {
+<span class="fc" id="L66">    record SchedaJson(UUID id, TipoScheda tipo, Trimestre trimestre, Instant inviataIl, int versione,</span>
+            Instant rettificataIl, AnagraficaJson anagrafica, InquadramentoJson inquadramento,
+            List&lt;FiguraDichiarataJson&gt; figure, BigDecimal ore, AttivitaJson attivita) {
 
         static SchedaJson da(Scheda scheda) {
-<span class="fc bfc" id="L66" title="All 2 branches covered.">            if (scheda == null) {</span>
-<span class="fc" id="L67">                return null;</span>
+<span class="fc bfc" id="L71" title="All 2 branches covered.">            if (scheda == null) {</span>
+<span class="fc" id="L72">                return null;</span>
             }
-<span class="fc" id="L69">            SchedaSintesi sintesi = scheda.sintesi();</span>
-<span class="fc" id="L70">            return new SchedaJson(sintesi.id(), sintesi.tipo(), sintesi.trimestre(), sintesi.inviataIl(),</span>
-<span class="fc" id="L71">                    sintesi.versione().numero(), sintesi.versione().rettificataIl(),</span>
-<span class="fc" id="L72">                    AnagraficaJson.da(scheda.anagrafica()), InquadramentoJson.da(scheda.dati().inquadramento()),</span>
-<span class="fc" id="L73">                    scheda.dati().ore(), AttivitaJson.da(scheda.dati().attivita()));</span>
+<span class="fc" id="L74">            SchedaSintesi sintesi = scheda.sintesi();</span>
+<span class="fc" id="L75">            return new SchedaJson(sintesi.id(), sintesi.tipo(), sintesi.trimestre(), sintesi.inviataIl(),</span>
+<span class="fc" id="L76">                    sintesi.versione().numero(), sintesi.versione().rettificataIl(),</span>
+<span class="fc" id="L77">                    AnagraficaJson.da(scheda.anagrafica()), InquadramentoJson.da(scheda.dati().inquadramento()),</span>
+<span class="fc" id="L78">                    FiguraDichiarataJson.da(scheda.dati().figure()), scheda.dati().ore(),</span>
+<span class="fc" id="L79">                    AttivitaJson.da(scheda.dati().attivita()));</span>
         }
     }
 
@@ -83,11 +89,11 @@ final class SchedeJson {
      * @param versione numero della versione in vigore
      * @param rettificataIl istante dell'ultima rettifica; {@code null} se non è mai stata rettificata
      */
-<span class="fc" id="L86">    record SintesiJson(UUID id, Trimestre trimestre, Instant inviataIl, int versione, Instant rettificataIl) {</span>
+<span class="fc" id="L92">    record SintesiJson(UUID id, Trimestre trimestre, Instant inviataIl, int versione, Instant rettificataIl) {</span>
 
         static SintesiJson da(SchedaSintesi sintesi) {
-<span class="fc" id="L89">            return new SintesiJson(sintesi.id(), sintesi.trimestre(), sintesi.inviataIl(), sintesi.versione().numero(),</span>
-<span class="fc" id="L90">                    sintesi.versione().rettificataIl());</span>
+<span class="fc" id="L95">            return new SintesiJson(sintesi.id(), sintesi.trimestre(), sintesi.inviataIl(), sintesi.versione().numero(),</span>
+<span class="fc" id="L96">                    sintesi.versione().rettificataIl());</span>
         }
     }
 
@@ -98,21 +104,23 @@ final class SchedeJson {
      * @param trimestre trimestre della scheda
      * @param anagrafica nome, cognome e codice fiscale registrati dal Banco; {@code null} per le OPT
      * @param inquadramento inquadramento da proporre; {@code null} per le OPT e al primo invio
+     * @param figure figure professionali da cui l'operatore sceglie, nell'ordine dell'elenco del Banco: le attive e
+     *        quelle già dichiarate nella scheda inviata; vuoto per le OPT
      * @param inviata scheda già inviata; {@code null} se manca
      * @param rettifica se ora le schede inviate si possono rettificare
      * @param ultimoConcluso trimestre concluso più recente, il solo che si invia per la prima volta fuori dalle rettifiche
      * @param primo primo trimestre rendicontabile: con le rettifiche aperte si recuperano i trimestri da qui in poi
      * @param inviati trimestri di cui l'account ha già inviato la scheda, dal più recente
      */
-<span class="fc" id="L107">    record ModuloJson(TipoScheda tipo, Trimestre trimestre, AnagraficaJson anagrafica, InquadramentoJson inquadramento,</span>
-            SchedaJson inviata, DisponibilitaRettificaJson rettifica, Trimestre ultimoConcluso, Trimestre primo,
-            List&lt;Trimestre&gt; inviati) {
+<span class="fc" id="L115">    record ModuloJson(TipoScheda tipo, Trimestre trimestre, AnagraficaJson anagrafica, InquadramentoJson inquadramento,</span>
+            List&lt;FiguraJson&gt; figure, SchedaJson inviata, DisponibilitaRettificaJson rettifica, Trimestre ultimoConcluso,
+            Trimestre primo, List&lt;Trimestre&gt; inviati) {
 
         static ModuloJson da(ModuloScheda modulo) {
-<span class="fc" id="L112">            return new ModuloJson(modulo.tipo(), modulo.trimestre(), AnagraficaJson.da(modulo.anagrafica()),</span>
-<span class="fc" id="L113">                    InquadramentoJson.da(modulo.inquadramento()),</span>
-<span class="fc" id="L114">                    SchedaJson.da(modulo.inviata()), DisponibilitaRettificaJson.da(modulo.rettifica()),</span>
-<span class="fc" id="L115">                    modulo.ultimoConcluso(), Trimestre.primo(), modulo.inviati());</span>
+<span class="fc" id="L120">            return new ModuloJson(modulo.tipo(), modulo.trimestre(), AnagraficaJson.da(modulo.anagrafica()),</span>
+<span class="fc" id="L121">                    InquadramentoJson.da(modulo.inquadramento()), FiguraJson.da(modulo.figure()),</span>
+<span class="fc" id="L122">                    SchedaJson.da(modulo.inviata()), DisponibilitaRettificaJson.da(modulo.rettifica()),</span>
+<span class="fc" id="L123">                    modulo.ultimoConcluso(), Trimestre.primo(), modulo.inviati());</span>
         }
     }
 
@@ -126,13 +134,13 @@ final class SchedeJson {
      * @param anni anni con almeno una scheda
      * @param rettifica se ora le schede inviate si possono rettificare
      */
-<span class="fc" id="L129">    record StoricoJson(List&lt;SintesiJson&gt; elementi, int pagina, int dimensione, long totale, List&lt;Integer&gt; anni,</span>
+<span class="fc" id="L137">    record StoricoJson(List&lt;SintesiJson&gt; elementi, int pagina, int dimensione, long totale, List&lt;Integer&gt; anni,</span>
             DisponibilitaRettificaJson rettifica) {
 
         static StoricoJson da(StoricoSchede storico) {
-<span class="fc" id="L133">            return new StoricoJson(storico.schede().elementi().stream().map(SintesiJson::da).toList(),</span>
-<span class="fc" id="L134">                    storico.schede().pagina(), storico.schede().dimensione(), storico.schede().totale(), storico.anni(),</span>
-<span class="fc" id="L135">                    DisponibilitaRettificaJson.da(storico.rettifica()));</span>
+<span class="fc" id="L141">            return new StoricoJson(storico.schede().elementi().stream().map(SintesiJson::da).toList(),</span>
+<span class="fc" id="L142">                    storico.schede().pagina(), storico.schede().dimensione(), storico.schede().totale(), storico.anni(),</span>
+<span class="fc" id="L143">                    DisponibilitaRettificaJson.da(storico.rettifica()));</span>
         }
     }
 }

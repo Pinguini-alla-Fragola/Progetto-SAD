@@ -74,7 +74,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#trimestre()" tabindex="0">trimestre()</a></li>
 <li><a href="#operatori()" tabindex="0">operatori()</a></li>
 <li><a href="#opt()" tabindex="0">opt()</a></li>
-<li><a href="#tipologie()" tabindex="0">tipologie()</a></li>
+<li><a href="#figure()" tabindex="0">figure()</a></li>
 <li><a href="#complessive()" tabindex="0">complessive()</a></li>
 </ol>
 </li>
@@ -96,7 +96,8 @@ loadScripts(document, 'script');</script>
 <dd><code><span id="param-trimestre">trimestre</span></code> - trimestre riepilogato</dd>
 <dd><code><span id="param-operatori">operatori</span></code> - schede degli operatori</dd>
 <dd><code><span id="param-opt">opt</span></code> - schede delle OPT</dd>
-<dd><code><span id="param-tipologie">tipologie</span></code> - ore e costo per figura professionale, sempre tutte e tre</dd>
+<dd><code><span id="param-figure">figure</span></code> - ore e costo per figura professionale, nell'ordine dell'elenco del Banco: le figure attive e quelle
+       spente dichiarate in almeno una scheda del trimestre</dd>
 <dd><code><span id="param-complessive">complessive</span></code> - schede, ore e costo di tutte le figure insieme, come nel file dei totali</dd>
 </dl>
 <dl class="notes">
@@ -105,7 +106,7 @@ loadScripts(document, 'script');</script>
 </dl>
 <hr>
 <div class="horizontal-scroll">
-<div class="type-signature"><span class="modifiers">static record </span><span class="element-name type-name-label">TrimestriController.RiepilogoJson</span>(<a href="../interno/dominio/Trimestre.html" title="class in it.unina.picus.monitoraggio.interno.dominio">Trimestre</a>&nbsp;trimestre, <a href="TrimestriController.SommeJson.html" title="class in it.unina.picus.monitoraggio.web">TrimestriController.SommeJson</a>&nbsp;operatori, <a href="TrimestriController.SommeJson.html" title="class in it.unina.picus.monitoraggio.web">TrimestriController.SommeJson</a>&nbsp;opt, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="TrimestriController.TipologiaJson.html" title="class in it.unina.picus.monitoraggio.web">TrimestriController.TipologiaJson</a>&gt;&nbsp;tipologie, <a href="TrimestriController.ComplessiveJson.html" title="class in it.unina.picus.monitoraggio.web">TrimestriController.ComplessiveJson</a>&nbsp;complessive)
+<div class="type-signature"><span class="modifiers">static record </span><span class="element-name type-name-label">TrimestriController.RiepilogoJson</span>(<a href="../interno/dominio/Trimestre.html" title="class in it.unina.picus.monitoraggio.interno.dominio">Trimestre</a>&nbsp;trimestre, <a href="TrimestriController.SommeJson.html" title="class in it.unina.picus.monitoraggio.web">TrimestriController.SommeJson</a>&nbsp;operatori, <a href="TrimestriController.SommeJson.html" title="class in it.unina.picus.monitoraggio.web">TrimestriController.SommeJson</a>&nbsp;opt, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="TrimestriController.FiguraTotaleJson.html" title="class in it.unina.picus.monitoraggio.web">TrimestriController.FiguraTotaleJson</a>&gt;&nbsp;figure, <a href="TrimestriController.ComplessiveJson.html" title="class in it.unina.picus.monitoraggio.web">TrimestriController.ComplessiveJson</a>&nbsp;complessive)
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Record.html" title="class or interface in java.lang" class="external-link">Record</a></span></div>
 <div class="block">Quadro del trimestre.</div>
 </div>
@@ -123,7 +124,7 @@ loadScripts(document, 'script');</script>
 <div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.monitoraggio.interno.dominio.Trimestre,it.unina.picus.monitoraggio.web.TrimestriController.SommeJson,it.unina.picus.monitoraggio.web.TrimestriController.SommeJson,java.util.List,it.unina.picus.monitoraggio.web.TrimestriController.ComplessiveJson)" class="member-name-link">RiepilogoJson</a><wbr>(<a href="../interno/dominio/Trimestre.html" title="class in it.unina.picus.monitoraggio.interno.dominio">Trimestre</a>&nbsp;trimestre,
  <a href="TrimestriController.SommeJson.html" title="class in it.unina.picus.monitoraggio.web">TrimestriController.SommeJson</a>&nbsp;operatori,
  <a href="TrimestriController.SommeJson.html" title="class in it.unina.picus.monitoraggio.web">TrimestriController.SommeJson</a>&nbsp;opt,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="TrimestriController.TipologiaJson.html" title="class in it.unina.picus.monitoraggio.web">TrimestriController.TipologiaJson</a>&gt;&nbsp;tipologie,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="TrimestriController.FiguraTotaleJson.html" title="class in it.unina.picus.monitoraggio.web">TrimestriController.FiguraTotaleJson</a>&gt;&nbsp;figure,
  <a href="TrimestriController.ComplessiveJson.html" title="class in it.unina.picus.monitoraggio.web">TrimestriController.ComplessiveJson</a>&nbsp;complessive)</code></div>
 <div class="col-last even-row-color">
 <div class="block">Creates an instance of a <code>RiepilogoJson</code> record class.</div>
@@ -155,25 +156,25 @@ loadScripts(document, 'script');</script>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Indicates whether some other object is "equal to" this one.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>final int</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#hashCode()" class="member-name-link">hashCode</a>()</code></div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="TrimestriController.FiguraTotaleJson.html" title="class in it.unina.picus.monitoraggio.web">TrimestriController.FiguraTotaleJson</a>&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#figure()" class="member-name-link">figure</a>()</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Returns the value of the <a href="#param-figure"><code>figure</code></a> record component.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>final int</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#hashCode()" class="member-name-link">hashCode</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns a hash code value for this object.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="TrimestriController.SommeJson.html" title="class in it.unina.picus.monitoraggio.web">TrimestriController.SommeJson</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#operatori()" class="member-name-link">operatori</a>()</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="TrimestriController.SommeJson.html" title="class in it.unina.picus.monitoraggio.web">TrimestriController.SommeJson</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#operatori()" class="member-name-link">operatori</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns the value of the <a href="#param-operatori"><code>operatori</code></a> record component.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="TrimestriController.SommeJson.html" title="class in it.unina.picus.monitoraggio.web">TrimestriController.SommeJson</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#opt()" class="member-name-link">opt</a>()</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Returns the value of the <a href="#param-opt"><code>opt</code></a> record component.</div>
-</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="TrimestriController.TipologiaJson.html" title="class in it.unina.picus.monitoraggio.web">TrimestriController.TipologiaJson</a>&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#tipologie()" class="member-name-link">tipologie</a>()</code></div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="TrimestriController.SommeJson.html" title="class in it.unina.picus.monitoraggio.web">TrimestriController.SommeJson</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#opt()" class="member-name-link">opt</a>()</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Returns the value of the <a href="#param-tipologie"><code>tipologie</code></a> record component.</div>
+<div class="block">Returns the value of the <a href="#param-opt"><code>opt</code></a> record component.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#toString()" class="member-name-link">toString</a>()</code></div>
@@ -209,7 +210,7 @@ loadScripts(document, 'script');</script>
 <div class="member-signature"><span class="element-name">RiepilogoJson</span><wbr><span class="parameters">(<a href="../interno/dominio/Trimestre.html" title="class in it.unina.picus.monitoraggio.interno.dominio">Trimestre</a>&nbsp;trimestre,
  <a href="TrimestriController.SommeJson.html" title="class in it.unina.picus.monitoraggio.web">TrimestriController.SommeJson</a>&nbsp;operatori,
  <a href="TrimestriController.SommeJson.html" title="class in it.unina.picus.monitoraggio.web">TrimestriController.SommeJson</a>&nbsp;opt,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="TrimestriController.TipologiaJson.html" title="class in it.unina.picus.monitoraggio.web">TrimestriController.TipologiaJson</a>&gt;&nbsp;tipologie,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="TrimestriController.FiguraTotaleJson.html" title="class in it.unina.picus.monitoraggio.web">TrimestriController.FiguraTotaleJson</a>&gt;&nbsp;figure,
  <a href="TrimestriController.ComplessiveJson.html" title="class in it.unina.picus.monitoraggio.web">TrimestriController.ComplessiveJson</a>&nbsp;complessive)</span></div>
 <div class="block">Creates an instance of a <code>RiepilogoJson</code> record class.</div>
 <dl class="notes">
@@ -217,7 +218,7 @@ loadScripts(document, 'script');</script>
 <dd><code>trimestre</code> - the value for the <a href="#param-trimestre"><code>trimestre</code></a> record component</dd>
 <dd><code>operatori</code> - the value for the <a href="#param-operatori"><code>operatori</code></a> record component</dd>
 <dd><code>opt</code> - the value for the <a href="#param-opt"><code>opt</code></a> record component</dd>
-<dd><code>tipologie</code> - the value for the <a href="#param-tipologie"><code>tipologie</code></a> record component</dd>
+<dd><code>figure</code> - the value for the <a href="#param-figure"><code>figure</code></a> record component</dd>
 <dd><code>complessive</code> - the value for the <a href="#param-complessive"><code>complessive</code></a> record component</dd>
 </dl>
 </div>
@@ -326,14 +327,14 @@ loadScripts(document, 'script');</script>
 </section>
 </li>
 <li>
-<section class="detail" id="tipologie()">
-<h3>tipologie</h3>
+<section class="detail" id="figure()">
+<h3>figure</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="TrimestriController.TipologiaJson.html" title="class in it.unina.picus.monitoraggio.web">TrimestriController.TipologiaJson</a>&gt;</span>&nbsp;<span class="element-name">tipologie</span>()</div>
-<div class="block">Returns the value of the <a href="#param-tipologie"><code>tipologie</code></a> record component.</div>
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="TrimestriController.FiguraTotaleJson.html" title="class in it.unina.picus.monitoraggio.web">TrimestriController.FiguraTotaleJson</a>&gt;</span>&nbsp;<span class="element-name">figure</span>()</div>
+<div class="block">Returns the value of the <a href="#param-figure"><code>figure</code></a> record component.</div>
 <dl class="notes">
 <dt>Returns:</dt>
-<dd>the value of the <a href="#param-tipologie"><code>tipologie</code></a> record component</dd>
+<dd>the value of the <a href="#param-figure"><code>figure</code></a> record component</dd>
 </dl>
 </div>
 </section>

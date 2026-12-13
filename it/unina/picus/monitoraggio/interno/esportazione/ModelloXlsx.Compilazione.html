@@ -67,6 +67,10 @@ loadScripts(document, 'script');</script>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
+<li><a href="#ripeti(int,int,int,int,java.lang.String...)" tabindex="0">ripeti(int, int, int, int, String...)</a></li>
+<li><a href="#riga(int)" tabindex="0">riga(int)</a></li>
+<li><a href="#rigaDellaVoce(int)" tabindex="0">rigaDellaVoce(int)</a></li>
+<li><a href="#formula(java.lang.String,java.lang.String,java.lang.Number)" tabindex="0">formula(String, String, Number)</a></li>
 <li><a href="#testo(java.lang.String,java.lang.String)" tabindex="0">testo(String, String)</a></li>
 <li><a href="#numero(java.lang.String,java.lang.Number)" tabindex="0">numero(String, Number)</a></li>
 <li><a href="#numero(java.lang.String,java.lang.Number,java.lang.Integer)" tabindex="0">numero(String, Number, Integer)</a></li>
@@ -125,14 +129,35 @@ loadScripts(document, 'script');</script>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#file()" class="member-name-link">file</a>()</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="ModelloXlsx.Compilazione.html" title="class in it.unina.picus.monitoraggio.interno.esportazione">ModelloXlsx.Compilazione</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#numero(java.lang.String,java.lang.Number)" class="member-name-link">numero</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;cella,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Number.html" title="class or interface in java.lang" class="external-link">Number</a>&nbsp;numero)</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#formula(java.lang.String,java.lang.String,java.lang.Number)" class="member-name-link">formula</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;cella,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;espressione,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Number.html" title="class or interface in java.lang" class="external-link">Number</a>&nbsp;risultato)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="ModelloXlsx.Compilazione.html" title="class in it.unina.picus.monitoraggio.interno.esportazione">ModelloXlsx.Compilazione</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#numero(java.lang.String,java.lang.Number,java.lang.Integer)" class="member-name-link">numero</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;cella,
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#numero(java.lang.String,java.lang.Number)" class="member-name-link">numero</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;cella,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Number.html" title="class or interface in java.lang" class="external-link">Number</a>&nbsp;numero)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="ModelloXlsx.Compilazione.html" title="class in it.unina.picus.monitoraggio.interno.esportazione">ModelloXlsx.Compilazione</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#numero(java.lang.String,java.lang.Number,java.lang.Integer)" class="member-name-link">numero</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;cella,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Number.html" title="class or interface in java.lang" class="external-link">Number</a>&nbsp;numero,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&nbsp;stile)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) int</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#riga(int)" class="member-name-link">riga</a><wbr>(int&nbsp;rigaDelModello)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) int</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#rigaDellaVoce(int)" class="member-name-link">rigaDellaVoce</a><wbr>(int&nbsp;voce)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="ModelloXlsx.Compilazione.html" title="class in it.unina.picus.monitoraggio.interno.esportazione">ModelloXlsx.Compilazione</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#ripeti(int,int,int,int,java.lang.String...)" class="member-name-link">ripeti</a><wbr>(int&nbsp;prima,
+ int&nbsp;righePerVoce,
+ int&nbsp;voci,
+ int&nbsp;volte,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>...&nbsp;colonne)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Ripete un elenco del modello, prima di scrivere le celle: le righe sotto l'elenco si indicano poi con
+<a href="#riga(int)"><code>riga(int)</code></a> e le voci con <a href="#rigaDellaVoce(int)"><code>rigaDellaVoce(int)</code></a>.</div>
+</div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="ModelloXlsx.Compilazione.html" title="class in it.unina.picus.monitoraggio.interno.esportazione">ModelloXlsx.Compilazione</a></code></div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#testo(java.lang.String,java.lang.String)" class="member-name-link">testo</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;cella,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;testo)</code></div>
@@ -170,6 +195,78 @@ loadScripts(document, 'script');</script>
 <section class="method-details" id="method-detail">
 <h2>Method Details</h2>
 <ul class="member-list">
+<li>
+<section class="detail" id="ripeti(int,int,int,int,java.lang.String...)">
+<h3>ripeti</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="return-type"><a href="ModelloXlsx.Compilazione.html" title="class in it.unina.picus.monitoraggio.interno.esportazione">ModelloXlsx.Compilazione</a></span>&nbsp;<span class="element-name">ripeti</span><wbr><span class="parameters">(int&nbsp;prima,
+ int&nbsp;righePerVoce,
+ int&nbsp;voci,
+ int&nbsp;volte,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>...&nbsp;colonne)</span></div>
+<div class="block">Ripete un elenco del modello, prima di scrivere le celle: le righe sotto l'elenco si indicano poi con
+<a href="#riga(int)"><code>riga(int)</code></a> e le voci con <a href="#rigaDellaVoce(int)"><code>rigaDellaVoce(int)</code></a>.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>prima</code> - prima riga dell'elenco nel modello</dd>
+<dd><code>righePerVoce</code> - righe di una voce, compresa quella vuota che la separa dalla successiva</dd>
+<dd><code>voci</code> - voci dell'elenco nel modello</dd>
+<dd><code>volte</code> - voci da scrivere</dd>
+<dd><code>colonne</code> - colonne che la prima riga di ogni voce deve avere, anche se il modello non ha la cella</dd>
+<dt>Returns:</dt>
+<dd>questa compilazione</dd>
+<dt>Throws:</dt>
+<dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/IllegalStateException.html" title="class or interface in java.lang" class="external-link">IllegalStateException</a></code> - se la compilazione ha già un elenco ripetuto o celle scritte</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="riga(int)">
+<h3>riga</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="return-type">int</span>&nbsp;<span class="element-name">riga</span><wbr><span class="parameters">(int&nbsp;rigaDelModello)</span></div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>rigaDelModello</code> - riga fuori dall'elenco ripetuto, come nel modello</dd>
+<dt>Returns:</dt>
+<dd>la stessa riga nel file compilato</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="rigaDellaVoce(int)">
+<h3>rigaDellaVoce</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="return-type">int</span>&nbsp;<span class="element-name">rigaDellaVoce</span><wbr><span class="parameters">(int&nbsp;voce)</span></div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>voce</code> - voce dell'elenco ripetuto, da 0</dd>
+<dt>Returns:</dt>
+<dd>la prima riga della voce nel file compilato</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="formula(java.lang.String,java.lang.String,java.lang.Number)">
+<h3>formula</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="return-type"><a href="ModelloXlsx.Compilazione.html" title="class in it.unina.picus.monitoraggio.interno.esportazione">ModelloXlsx.Compilazione</a></span>&nbsp;<span class="element-name">formula</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;cella,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;espressione,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Number.html" title="class or interface in java.lang" class="external-link">Number</a>&nbsp;risultato)</span></div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>cella</code> - riferimento della cella</dd>
+<dd><code>espressione</code> - formula senza il segno uguale, al posto di quella del modello</dd>
+<dd><code>risultato</code> - risultato già calcolato</dd>
+<dt>Returns:</dt>
+<dd>questa compilazione</dd>
+</dl>
+</div>
+</section>
+</li>
 <li>
 <section class="detail" id="testo(java.lang.String,java.lang.String)">
 <h3>testo</h3>

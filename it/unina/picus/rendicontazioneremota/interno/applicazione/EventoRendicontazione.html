@@ -68,12 +68,12 @@ loadScripts(document, 'script');</script>
 <section class="class-description" id="class-description">
 <dl class="notes">
 <dt>All Known Implementing Classes:</dt>
-<dd><code><a href="EventoRendicontazione.CambioTrimestre.html" title="class in it.unina.picus.rendicontazioneremota.interno.applicazione">EventoRendicontazione.CambioTrimestre</a>, <a href="EventoRendicontazione.Ignorato.html" title="class in it.unina.picus.rendicontazioneremota.interno.applicazione">EventoRendicontazione.Ignorato</a>, <a href="EventoRendicontazione.RegoleCambiate.html" title="class in it.unina.picus.rendicontazioneremota.interno.applicazione">EventoRendicontazione.RegoleCambiate</a>, <a href="EventoRendicontazione.SchedaCambiata.html" title="class in it.unina.picus.rendicontazioneremota.interno.applicazione">EventoRendicontazione.SchedaCambiata</a></code></dd>
+<dd><code><a href="EventoRendicontazione.CambioTrimestre.html" title="class in it.unina.picus.rendicontazioneremota.interno.applicazione">EventoRendicontazione.CambioTrimestre</a>, <a href="EventoRendicontazione.FigureCambiate.html" title="class in it.unina.picus.rendicontazioneremota.interno.applicazione">EventoRendicontazione.FigureCambiate</a>, <a href="EventoRendicontazione.Ignorato.html" title="class in it.unina.picus.rendicontazioneremota.interno.applicazione">EventoRendicontazione.Ignorato</a>, <a href="EventoRendicontazione.RegoleCambiate.html" title="class in it.unina.picus.rendicontazioneremota.interno.applicazione">EventoRendicontazione.RegoleCambiate</a>, <a href="EventoRendicontazione.SchedaCambiata.html" title="class in it.unina.picus.rendicontazioneremota.interno.applicazione">EventoRendicontazione.SchedaCambiata</a></code></dd>
 </dl>
 <hr>
 <div class="horizontal-scroll">
 <div class="type-signature"><span class="modifiers">public sealed interface </span><span class="element-name type-name-label">EventoRendicontazione</span>
-<span class="permits">permits <a href="EventoRendicontazione.SchedaCambiata.html" title="class in it.unina.picus.rendicontazioneremota.interno.applicazione">EventoRendicontazione.SchedaCambiata</a>, <a href="EventoRendicontazione.RegoleCambiate.html" title="class in it.unina.picus.rendicontazioneremota.interno.applicazione">EventoRendicontazione.RegoleCambiate</a>, <a href="EventoRendicontazione.CambioTrimestre.html" title="class in it.unina.picus.rendicontazioneremota.interno.applicazione">EventoRendicontazione.CambioTrimestre</a>, <a href="EventoRendicontazione.Ignorato.html" title="class in it.unina.picus.rendicontazioneremota.interno.applicazione">EventoRendicontazione.Ignorato</a></span></div>
+<span class="permits">permits <a href="EventoRendicontazione.SchedaCambiata.html" title="class in it.unina.picus.rendicontazioneremota.interno.applicazione">EventoRendicontazione.SchedaCambiata</a>, <a href="EventoRendicontazione.RegoleCambiate.html" title="class in it.unina.picus.rendicontazioneremota.interno.applicazione">EventoRendicontazione.RegoleCambiate</a>, <a href="EventoRendicontazione.FigureCambiate.html" title="class in it.unina.picus.rendicontazioneremota.interno.applicazione">EventoRendicontazione.FigureCambiate</a>, <a href="EventoRendicontazione.CambioTrimestre.html" title="class in it.unina.picus.rendicontazioneremota.interno.applicazione">EventoRendicontazione.CambioTrimestre</a>, <a href="EventoRendicontazione.Ignorato.html" title="class in it.unina.picus.rendicontazioneremota.interno.applicazione">EventoRendicontazione.Ignorato</a></span></div>
 <div class="block">Eventi del servizio della rendicontazione che PICUS trasforma in segnali per i browser e notifiche del Banco.</div>
 </div>
 </section>
@@ -94,18 +94,23 @@ loadScripts(document, 'script');</script>
 <div class="block">Trimestre diventato completo o di nuovo incompleto.</div>
 </div>
 <div class="col-first odd-row-color"><code>static final record&nbsp;</code></div>
-<div class="col-second odd-row-color"><code><a href="EventoRendicontazione.Ignorato.html" class="type-name-link" title="class in it.unina.picus.rendicontazioneremota.interno.applicazione">EventoRendicontazione.Ignorato</a></code></div>
+<div class="col-second odd-row-color"><code><a href="EventoRendicontazione.FigureCambiate.html" class="type-name-link" title="class in it.unina.picus.rendicontazioneremota.interno.applicazione">EventoRendicontazione.FigureCambiate</a></code></div>
 <div class="col-last odd-row-color">
-<div class="block">Evento di un tipo che questa versione di PICUS non conosce: si conferma e si ignora.</div>
+<div class="block">Elenco delle figure professionali cambiato dal Banco: lo rileggono il Banco e gli operatori.</div>
 </div>
 <div class="col-first even-row-color"><code>static final record&nbsp;</code></div>
-<div class="col-second even-row-color"><code><a href="EventoRendicontazione.RegoleCambiate.html" class="type-name-link" title="class in it.unina.picus.rendicontazioneremota.interno.applicazione">EventoRendicontazione.RegoleCambiate</a></code></div>
+<div class="col-second even-row-color"><code><a href="EventoRendicontazione.Ignorato.html" class="type-name-link" title="class in it.unina.picus.rendicontazioneremota.interno.applicazione">EventoRendicontazione.Ignorato</a></code></div>
 <div class="col-last even-row-color">
-<div class="block">Regole delle rettifiche cambiate per un tipo di scheda.</div>
+<div class="block">Evento di un tipo che questa versione di PICUS non conosce: si conferma e si ignora.</div>
 </div>
 <div class="col-first odd-row-color"><code>static final record&nbsp;</code></div>
-<div class="col-second odd-row-color"><code><a href="EventoRendicontazione.SchedaCambiata.html" class="type-name-link" title="class in it.unina.picus.rendicontazioneremota.interno.applicazione">EventoRendicontazione.SchedaCambiata</a></code></div>
+<div class="col-second odd-row-color"><code><a href="EventoRendicontazione.RegoleCambiate.html" class="type-name-link" title="class in it.unina.picus.rendicontazioneremota.interno.applicazione">EventoRendicontazione.RegoleCambiate</a></code></div>
 <div class="col-last odd-row-color">
+<div class="block">Regole delle rettifiche cambiate per un tipo di scheda.</div>
+</div>
+<div class="col-first even-row-color"><code>static final record&nbsp;</code></div>
+<div class="col-second even-row-color"><code><a href="EventoRendicontazione.SchedaCambiata.html" class="type-name-link" title="class in it.unina.picus.rendicontazioneremota.interno.applicazione">EventoRendicontazione.SchedaCambiata</a></code></div>
+<div class="col-last even-row-color">
 <div class="block">Scheda inviata o rettificata: la rileggono il Banco e l'autore.</div>
 </div>
 </div>

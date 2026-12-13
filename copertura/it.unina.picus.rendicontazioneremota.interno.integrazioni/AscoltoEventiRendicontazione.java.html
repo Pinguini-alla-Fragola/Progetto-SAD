@@ -19,6 +19,7 @@ import it.unina.picus.rendicontazioneremota.interno.applicazione.CodaEventi;
 import it.unina.picus.rendicontazioneremota.interno.applicazione.EventiRendicontazione;
 import it.unina.picus.rendicontazioneremota.interno.applicazione.EventoRendicontazione;
 import it.unina.picus.rendicontazioneremota.interno.applicazione.EventoRendicontazione.CambioTrimestre;
+import it.unina.picus.rendicontazioneremota.interno.applicazione.EventoRendicontazione.FigureCambiate;
 import it.unina.picus.rendicontazioneremota.interno.applicazione.EventoRendicontazione.Ignorato;
 import it.unina.picus.rendicontazioneremota.interno.applicazione.EventoRendicontazione.RegoleCambiate;
 import it.unina.picus.rendicontazioneremota.interno.applicazione.EventoRendicontazione.SchedaCambiata;
@@ -46,83 +47,84 @@ class AscoltoEventiRendicontazione {
     private final Clock clock;
 
     AscoltoEventiRendicontazione(EventiRendicontazione eventi, AvanzamentoConsumo avanzamento, JsonMapper json,
-<span class="fc" id="L49">            Clock clock) {</span>
-<span class="fc" id="L50">        this.eventi = eventi;</span>
-<span class="fc" id="L51">        this.avanzamento = avanzamento;</span>
-<span class="fc" id="L52">        this.json = json;</span>
-<span class="fc" id="L53">        this.clock = clock;</span>
-<span class="fc" id="L54">    }</span>
+<span class="fc" id="L50">            Clock clock) {</span>
+<span class="fc" id="L51">        this.eventi = eventi;</span>
+<span class="fc" id="L52">        this.avanzamento = avanzamento;</span>
+<span class="fc" id="L53">        this.json = json;</span>
+<span class="fc" id="L54">        this.clock = clock;</span>
+<span class="fc" id="L55">    }</span>
 
     @RabbitListener(queues = CodaEventi.CODA)
     void ricevi(Message messaggio) {
-<span class="fc" id="L58">        Instant prodottoIl = Optional.ofNullable(messaggio.getMessageProperties().getTimestamp())</span>
-<span class="fc" id="L59">                .map(Date::toInstant)</span>
-<span class="fc" id="L60">                .orElseGet(clock::instant);</span>
-<span class="fc" id="L61">        avanzamento.elabora(prodottoIl, () -&gt; elabora(messaggio));</span>
-<span class="fc" id="L62">    }</span>
+<span class="fc" id="L59">        Instant prodottoIl = Optional.ofNullable(messaggio.getMessageProperties().getTimestamp())</span>
+<span class="fc" id="L60">                .map(Date::toInstant)</span>
+<span class="fc" id="L61">                .orElseGet(clock::instant);</span>
+<span class="fc" id="L62">        avanzamento.elabora(prodottoIl, () -&gt; elabora(messaggio));</span>
+<span class="fc" id="L63">    }</span>
 
     private void elabora(Message messaggio) {
         JsonNode busta;
         try {
-<span class="fc" id="L67">            busta = json.readTree(messaggio.getBody());</span>
-<span class="fc" id="L68">        } catch (JacksonException e) {</span>
-<span class="fc" id="L69">            throw new AmqpRejectAndDontRequeueException(&quot;Busta della rendicontazione non leggibile&quot;, e);</span>
-<span class="fc" id="L70">        }</span>
-<span class="fc" id="L71">        eventi.elabora(uuid(busta, &quot;id&quot;), evento(busta));</span>
-<span class="fc" id="L72">    }</span>
+<span class="fc" id="L68">            busta = json.readTree(messaggio.getBody());</span>
+<span class="fc" id="L69">        } catch (JacksonException e) {</span>
+<span class="fc" id="L70">            throw new AmqpRejectAndDontRequeueException(&quot;Busta della rendicontazione non leggibile&quot;, e);</span>
+<span class="fc" id="L71">        }</span>
+<span class="fc" id="L72">        eventi.elabora(uuid(busta, &quot;id&quot;), evento(busta));</span>
+<span class="fc" id="L73">    }</span>
 
     static EventoRendicontazione evento(JsonNode busta) {
-<span class="fc" id="L75">        String tipo = testo(busta, &quot;tipo&quot;);</span>
-<span class="fc" id="L76">        JsonNode dati = busta.path(&quot;dati&quot;);</span>
-<span class="fc bfc" id="L77" title="All 5 branches covered.">        return switch (tipo) {</span>
-<span class="fc" id="L78">            case &quot;SchedaInviata&quot;, &quot;SchedaRettificata&quot; -&gt; new SchedaCambiata(uuid(dati, &quot;schedaId&quot;),</span>
-<span class="fc" id="L79">                    uuid(dati, &quot;autoreId&quot;));</span>
-<span class="fc" id="L80">            case &quot;RegoleRettificaCambiate&quot; -&gt; new RegoleCambiate(compilatori(testo(dati, &quot;tipo&quot;)));</span>
-<span class="fc" id="L81">            case &quot;TrimestreCompletato&quot; -&gt; trimestre(PassaggioTrimestre.COMPLETATO, dati);</span>
-<span class="fc" id="L82">            case &quot;TrimestreRiaperto&quot; -&gt; trimestre(PassaggioTrimestre.RIAPERTO, dati);</span>
-<span class="fc" id="L83">            default -&gt; new Ignorato(tipo);</span>
+<span class="fc" id="L76">        String tipo = testo(busta, &quot;tipo&quot;);</span>
+<span class="fc" id="L77">        JsonNode dati = busta.path(&quot;dati&quot;);</span>
+<span class="fc bfc" id="L78" title="All 6 branches covered.">        return switch (tipo) {</span>
+<span class="fc" id="L79">            case &quot;SchedaInviata&quot;, &quot;SchedaRettificata&quot; -&gt; new SchedaCambiata(uuid(dati, &quot;schedaId&quot;),</span>
+<span class="fc" id="L80">                    uuid(dati, &quot;autoreId&quot;));</span>
+<span class="fc" id="L81">            case &quot;RegoleRettificaCambiate&quot; -&gt; new RegoleCambiate(compilatori(testo(dati, &quot;tipo&quot;)));</span>
+<span class="fc" id="L82">            case &quot;FigureProfessionaliCambiate&quot; -&gt; new FigureCambiate();</span>
+<span class="fc" id="L83">            case &quot;TrimestreCompletato&quot; -&gt; trimestre(PassaggioTrimestre.COMPLETATO, dati);</span>
+<span class="fc" id="L84">            case &quot;TrimestreRiaperto&quot; -&gt; trimestre(PassaggioTrimestre.RIAPERTO, dati);</span>
+<span class="fc" id="L85">            default -&gt; new Ignorato(tipo);</span>
         };
     }
 
     private static CambioTrimestre trimestre(PassaggioTrimestre passaggio, JsonNode dati) {
-<span class="fc" id="L88">        return new CambioTrimestre(passaggio, intero(dati, &quot;anno&quot;), intero(dati, &quot;trimestre&quot;),</span>
-<span class="fc" id="L89">                intero(dati, &quot;progressivo&quot;));</span>
+<span class="fc" id="L90">        return new CambioTrimestre(passaggio, intero(dati, &quot;anno&quot;), intero(dati, &quot;trimestre&quot;),</span>
+<span class="fc" id="L91">                intero(dati, &quot;progressivo&quot;));</span>
     }
 
     private static RuoloUtente compilatori(String tipoScheda) {
-<span class="fc bfc" id="L93" title="All 3 branches covered.">        return switch (tipoScheda.toUpperCase(Locale.ROOT)) {</span>
-<span class="fc" id="L94">            case &quot;OPT&quot; -&gt; RuoloUtente.OPT;</span>
-<span class="fc" id="L95">            case &quot;OPERATORE&quot; -&gt; RuoloUtente.OPERATORE;</span>
-<span class="fc" id="L96">            default -&gt; throw rifiuto(&quot;tipo di scheda &quot; + tipoScheda);</span>
+<span class="fc bfc" id="L95" title="All 3 branches covered.">        return switch (tipoScheda.toUpperCase(Locale.ROOT)) {</span>
+<span class="fc" id="L96">            case &quot;OPT&quot; -&gt; RuoloUtente.OPT;</span>
+<span class="fc" id="L97">            case &quot;OPERATORE&quot; -&gt; RuoloUtente.OPERATORE;</span>
+<span class="fc" id="L98">            default -&gt; throw rifiuto(&quot;tipo di scheda &quot; + tipoScheda);</span>
         };
     }
 
     private static String testo(JsonNode nodo, String campo) {
-<span class="fc" id="L101">        JsonNode valore = nodo.get(campo);</span>
-<span class="pc bpc" id="L102" title="2 of 6 branches missed.">        if (valore == null || !valore.isString() || valore.asString().isBlank()) {</span>
-<span class="fc" id="L103">            throw rifiuto(&quot;campo &quot; + campo);</span>
+<span class="fc" id="L103">        JsonNode valore = nodo.get(campo);</span>
+<span class="pc bpc" id="L104" title="2 of 6 branches missed.">        if (valore == null || !valore.isString() || valore.asString().isBlank()) {</span>
+<span class="fc" id="L105">            throw rifiuto(&quot;campo &quot; + campo);</span>
         }
-<span class="fc" id="L105">        return valore.asString();</span>
+<span class="fc" id="L107">        return valore.asString();</span>
     }
 
     private static UUID uuid(JsonNode nodo, String campo) {
         try {
-<span class="fc" id="L110">            return UUID.fromString(testo(nodo, campo));</span>
-<span class="fc" id="L111">        } catch (IllegalArgumentException e) {</span>
-<span class="fc" id="L112">            throw rifiuto(&quot;campo &quot; + campo);</span>
+<span class="fc" id="L112">            return UUID.fromString(testo(nodo, campo));</span>
+<span class="fc" id="L113">        } catch (IllegalArgumentException e) {</span>
+<span class="fc" id="L114">            throw rifiuto(&quot;campo &quot; + campo);</span>
         }
     }
 
     private static int intero(JsonNode nodo, String campo) {
-<span class="fc" id="L117">        JsonNode valore = nodo.get(campo);</span>
-<span class="pc bpc" id="L118" title="1 of 4 branches missed.">        if (valore == null || !valore.isInt()) {</span>
-<span class="fc" id="L119">            throw rifiuto(&quot;campo &quot; + campo);</span>
+<span class="fc" id="L119">        JsonNode valore = nodo.get(campo);</span>
+<span class="pc bpc" id="L120" title="1 of 4 branches missed.">        if (valore == null || !valore.isInt()) {</span>
+<span class="fc" id="L121">            throw rifiuto(&quot;campo &quot; + campo);</span>
         }
-<span class="fc" id="L121">        return valore.intValue();</span>
+<span class="fc" id="L123">        return valore.intValue();</span>
     }
 
     private static AmqpRejectAndDontRequeueException rifiuto(String cosa) {
-<span class="fc" id="L125">        return new AmqpRejectAndDontRequeueException(&quot;Busta della rendicontazione senza &quot; + cosa + &quot; valido&quot;);</span>
+<span class="fc" id="L127">        return new AmqpRejectAndDontRequeueException(&quot;Busta della rendicontazione senza &quot; + cosa + &quot; valido&quot;);</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

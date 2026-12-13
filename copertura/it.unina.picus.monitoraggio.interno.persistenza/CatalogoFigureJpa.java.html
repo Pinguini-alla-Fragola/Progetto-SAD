@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>CatalogoFigureJpa.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.monitoraggio.interno.persistenza</a> &gt; <span class="el_source">CatalogoFigureJpa.java</span></div><h1>CatalogoFigureJpa.java</h1><pre class="source lang-java linenums">package it.unina.picus.monitoraggio.interno.persistenza;
+
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.stream.Collectors;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
+import org.springframework.stereotype.Repository;
+
+import it.unina.picus.monitoraggio.interno.dominio.CatalogoFigure;
+import it.unina.picus.monitoraggio.interno.dominio.FiguraProfessionale;
+import it.unina.picus.monitoraggio.interno.dominio.FigureProfessionali;
+
+/**
+ * Elenco delle figure professionali in {@code monitoraggio_figure}, con la revisione nella riga unica di
+ * {@code monitoraggio_elenco_figure} (V89). I vincoli unici su nome e posizione si verificano al commit: un salvataggio
+ * può scambiare due nomi o due posizioni.
+ */
+@Repository
+class CatalogoFigureJpa implements CatalogoFigure {
+
+    /** Ordine dell'elenco: la posizione decisa dal Banco. */
+    static final String IN_ORDINE = &quot;select f from FiguraJpa f order by f.posizione, f.nome&quot;;
+
+    private final EntityManager entita;
+
+<span class="fc" id="L30">    CatalogoFigureJpa(EntityManager entita) {</span>
+<span class="fc" id="L31">        this.entita = entita;</span>
+<span class="fc" id="L32">    }</span>
+
+    @Override
+    public FigureProfessionali figure() {
+<span class="fc" id="L36">        return leggi(elenco(LockModeType.NONE));</span>
+    }
+
+    @Override
+    public FigureProfessionali bloccaPerScheda() {
+<span class="fc" id="L41">        return leggi(elenco(LockModeType.PESSIMISTIC_READ));</span>
+    }
+
+    @Override
+    public FigureProfessionali bloccaInScrittura() {
+<span class="fc" id="L46">        return leggi(elenco(LockModeType.PESSIMISTIC_WRITE));</span>
+    }
+
+    @Override
+    public Map&lt;UUID, Long&gt; schedePerFigura() {
+<span class="fc" id="L51">        return entita.createQuery(&quot;select v.figuraId, count(v) from OreFiguraJpa v group by v.figuraId&quot;, Object[].class)</span>
+<span class="fc" id="L52">                .getResultStream()</span>
+<span class="fc" id="L53">                .collect(Collectors.toMap(riga -&gt; (UUID) riga[0], riga -&gt; ((Number) riga[1]).longValue()));</span>
+    }
+
+    @Override
+    public FigureProfessionali salva(List&lt;FiguraProfessionale&gt; figure) {
+<span class="fc" id="L58">        ElencoFigureJpa elenco = elenco(LockModeType.PESSIMISTIC_WRITE);</span>
+<span class="fc" id="L59">        Map&lt;UUID, FiguraJpa&gt; salvate = salvate().stream().collect(Collectors.toMap(FiguraJpa::id, figura -&gt; figura));</span>
+<span class="fc" id="L60">        Set&lt;UUID&gt; rimaste = new HashSet&lt;&gt;();</span>
+<span class="fc bfc" id="L61" title="All 2 branches covered.">        for (int indice = 0; indice &lt; figure.size(); indice++) {</span>
+<span class="fc" id="L62">            FiguraProfessionale figura = figure.get(indice);</span>
+<span class="fc" id="L63">            rimaste.add(figura.id());</span>
+<span class="fc" id="L64">            FiguraJpa salvata = salvate.get(figura.id());</span>
+<span class="fc bfc" id="L65" title="All 2 branches covered.">            if (salvata == null) {</span>
+<span class="fc" id="L66">                entita.persist(new FiguraJpa(figura, indice + 1));</span>
+            } else {
+<span class="fc" id="L68">                salvata.aggiorna(figura, indice + 1);</span>
+            }
+        }
+<span class="fc bfc" id="L71" title="All 2 branches covered.">        salvate.values().stream().filter(salvata -&gt; !rimaste.contains(salvata.id())).forEach(entita::remove);</span>
+<span class="fc" id="L72">        elenco.avanza();</span>
+<span class="fc" id="L73">        entita.flush();</span>
+<span class="fc" id="L74">        return leggi(elenco);</span>
+    }
+
+    private ElencoFigureJpa elenco(LockModeType blocco) {
+<span class="fc" id="L78">        ElencoFigureJpa elenco = entita.find(ElencoFigureJpa.class, ElencoFigureJpa.UNICO, blocco);</span>
+<span class="pc bpc" id="L79" title="1 of 2 branches missed.">        if (elenco == null) {</span>
+<span class="nc" id="L80">            throw new IllegalStateException(&quot;Elenco delle figure professionali assente&quot;);</span>
+        }
+<span class="fc" id="L82">        return elenco;</span>
+    }
+
+    private List&lt;FiguraJpa&gt; salvate() {
+<span class="fc" id="L86">        return entita.createQuery(IN_ORDINE, FiguraJpa.class).getResultList();</span>
+    }
+
+    private FigureProfessionali leggi(ElencoFigureJpa elenco) {
+<span class="fc" id="L90">        return new FigureProfessionali(salvate().stream().map(FiguraJpa::aFigura).toList(), elenco.revisione());</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

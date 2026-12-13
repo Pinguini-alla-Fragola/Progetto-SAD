@@ -10,6 +10,7 @@ import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Set;
 import java.util.Objects;
 import java.util.regex.MatchResult;
 import java.util.regex.Matcher;
@@ -23,26 +24,28 @@ import java.util.zip.ZipOutputStream;
  * foglio che il programma riempie, mentre stili, larghezze, unioni e impostazioni di stampa restano quelli del modello,
  * così il file scaricato ha lo stesso aspetto. Ogni cella da riempire esiste già nel modello, con il suo stile; i
  * testi sono stringhe in linea e mai formule, qualunque carattere contengano. Le formule del modello restano e ricevono
- * il risultato già calcolato, per i programmi che non le ricalcolano all'apertura.
+ * il risultato già calcolato, per i programmi che non le ricalcolano all'apertura. Un elenco del modello, come le
+ * figure professionali, si può ripetere tante volte quante servono: le righe sotto scorrono con i loro riferimenti.
  */
 final class ModelloXlsx {
 
     private static final String PARTE_FOGLIO = &quot;xl/worksheets/sheet1.xml&quot;;
-<span class="fc" id="L31">    private static final Pattern CELLA = Pattern.compile(</span>
+    private static final String PARTE_CATENA = &quot;xl/calcChain.xml&quot;;
+<span class="fc" id="L34">    private static final Pattern CELLA = Pattern.compile(</span>
             &quot;&lt;c r=\&quot;([A-Z]{1,3}[0-9]{1,7})\&quot;([^&gt;]*?)(?:/&gt;|&gt;(.*?)&lt;/c&gt;)&quot;, Pattern.DOTALL);
-<span class="fc" id="L33">    private static final Pattern STILE = Pattern.compile(&quot; s=\&quot;([0-9]+)\&quot;&quot;);</span>
-<span class="fc" id="L34">    private static final Pattern FORMULA = Pattern.compile(&quot;&lt;f&gt;[^&lt;]*&lt;/f&gt;&quot;);</span>
+<span class="fc" id="L36">    private static final Pattern STILE = Pattern.compile(&quot; s=\&quot;([0-9]+)\&quot;&quot;);</span>
+<span class="fc" id="L37">    private static final Pattern FORMULA = Pattern.compile(&quot;&lt;f&gt;[^&lt;]*&lt;/f&gt;&quot;);</span>
     /** Data delle voci dell'archivio: fissa, così due file con gli stessi dati sono identici. */
-<span class="fc" id="L36">    private static final LocalDateTime DATA_VOCI = LocalDateTime.of(2026, 1, 1, 0, 0);</span>
+<span class="fc" id="L39">    private static final LocalDateTime DATA_VOCI = LocalDateTime.of(2026, 1, 1, 0, 0);</span>
 
     private final Map&lt;String, byte[]&gt; parti;
     private final String foglio;
 
-<span class="fc" id="L41">    private ModelloXlsx(Map&lt;String, byte[]&gt; parti) {</span>
-<span class="fc" id="L42">        this.parti = parti;</span>
-<span class="fc" id="L43">        this.foglio = new String(Objects.requireNonNull(parti.get(PARTE_FOGLIO), &quot;Foglio assente nel modello&quot;),</span>
+<span class="fc" id="L44">    private ModelloXlsx(Map&lt;String, byte[]&gt; parti) {</span>
+<span class="fc" id="L45">        this.parti = parti;</span>
+<span class="fc" id="L46">        this.foglio = new String(Objects.requireNonNull(parti.get(PARTE_FOGLIO), &quot;Foglio assente nel modello&quot;),</span>
                 StandardCharsets.UTF_8);
-<span class="fc" id="L45">    }</span>
+<span class="fc" id="L48">    }</span>
 
     /**
      * @param risorsa percorso del modello nel classpath
@@ -50,31 +53,79 @@ final class ModelloXlsx {
      * @throws IllegalStateException se il modello manca o non è leggibile
      */
     static ModelloXlsx carica(String risorsa) {
-<span class="fc" id="L53">        try (InputStream file = ModelloXlsx.class.getResourceAsStream(risorsa)) {</span>
-<span class="fc bfc" id="L54" title="All 2 branches covered.">            if (file == null) {</span>
-<span class="fc" id="L55">                throw new IllegalStateException(&quot;Modello Excel assente: &quot; + risorsa);</span>
+<span class="fc" id="L56">        try (InputStream file = ModelloXlsx.class.getResourceAsStream(risorsa)) {</span>
+<span class="fc bfc" id="L57" title="All 2 branches covered.">            if (file == null) {</span>
+<span class="fc" id="L58">                throw new IllegalStateException(&quot;Modello Excel assente: &quot; + risorsa);</span>
             }
-<span class="fc" id="L57">            Map&lt;String, byte[]&gt; parti = new LinkedHashMap&lt;&gt;();</span>
-<span class="fc" id="L58">            try (ZipInputStream archivio = new ZipInputStream(file)) {</span>
-<span class="fc bfc" id="L59" title="All 2 branches covered.">                for (ZipEntry voce = archivio.getNextEntry(); voce != null; voce = archivio.getNextEntry()) {</span>
-<span class="fc" id="L60">                    parti.put(voce.getName(), archivio.readAllBytes());</span>
+<span class="fc" id="L60">            Map&lt;String, byte[]&gt; parti = new LinkedHashMap&lt;&gt;();</span>
+<span class="fc" id="L61">            try (ZipInputStream archivio = new ZipInputStream(file)) {</span>
+<span class="fc bfc" id="L62" title="All 2 branches covered.">                for (ZipEntry voce = archivio.getNextEntry(); voce != null; voce = archivio.getNextEntry()) {</span>
+<span class="fc" id="L63">                    parti.put(voce.getName(), archivio.readAllBytes());</span>
                 }
             }
-<span class="fc" id="L63">            return new ModelloXlsx(parti);</span>
-<span class="nc" id="L64">        } catch (IOException ex) {</span>
-<span class="nc" id="L65">            throw new UncheckedIOException(&quot;Modello Excel illeggibile: &quot; + risorsa, ex);</span>
+<span class="fc" id="L66">            return new ModelloXlsx(parti);</span>
+<span class="nc" id="L67">        } catch (IOException ex) {</span>
+<span class="nc" id="L68">            throw new UncheckedIOException(&quot;Modello Excel illeggibile: &quot; + risorsa, ex);</span>
         }
     }
 
     /** {@return una compilazione vuota del modello} */
     Compilazione compila() {
-<span class="fc" id="L71">        return new Compilazione();</span>
+<span class="fc" id="L74">        return new Compilazione();</span>
     }
 
     /** Valori da scrivere nel modello, cella per cella. Una compilazione serve per un solo file. */
-<span class="fc" id="L75">    final class Compilazione {</span>
+<span class="fc" id="L78">    final class Compilazione {</span>
 
-<span class="fc" id="L77">        private final Map&lt;String, Valore&gt; celle = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L80">        private final Map&lt;String, Valore&gt; celle = new HashMap&lt;&gt;();</span>
+        private ElencoRipetuto elenco;
+
+        /**
+         * Ripete un elenco del modello, prima di scrivere le celle: le righe sotto l'elenco si indicano poi con
+         * {@link #riga} e le voci con {@link #rigaDellaVoce}.
+         *
+         * @param prima prima riga dell'elenco nel modello
+         * @param righePerVoce righe di una voce, compresa quella vuota che la separa dalla successiva
+         * @param voci voci dell'elenco nel modello
+         * @param volte voci da scrivere
+         * @param colonne colonne che la prima riga di ogni voce deve avere, anche se il modello non ha la cella
+         * @return questa compilazione
+         * @throws IllegalStateException se la compilazione ha già un elenco ripetuto o celle scritte
+         */
+        Compilazione ripeti(int prima, int righePerVoce, int voci, int volte, String... colonne) {
+<span class="pc bpc" id="L96" title="2 of 4 branches missed.">            if (elenco != null || !celle.isEmpty()) {</span>
+<span class="nc" id="L97">                throw new IllegalStateException(&quot;L'elenco si ripete una volta sola, prima di scrivere le celle&quot;);</span>
+            }
+<span class="fc" id="L99">            elenco = new ElencoRipetuto(prima, righePerVoce, voci, volte, Set.of(colonne));</span>
+<span class="fc" id="L100">            return this;</span>
+        }
+
+        /**
+         * @param rigaDelModello riga fuori dall'elenco ripetuto, come nel modello
+         * @return la stessa riga nel file compilato
+         */
+        int riga(int rigaDelModello) {
+<span class="pc bpc" id="L108" title="1 of 2 branches missed.">            return elenco == null ? rigaDelModello : elenco.riga(rigaDelModello);</span>
+        }
+
+        /**
+         * @param voce voce dell'elenco ripetuto, da 0
+         * @return la prima riga della voce nel file compilato
+         */
+        int rigaDellaVoce(int voce) {
+<span class="fc" id="L116">            return elenco.rigaDellaVoce(voce);</span>
+        }
+
+        /**
+         * @param cella riferimento della cella
+         * @param espressione formula senza il segno uguale, al posto di quella del modello
+         * @param risultato risultato già calcolato
+         * @return questa compilazione
+         */
+        Compilazione formula(String cella, String espressione, Number risultato) {
+<span class="fc" id="L126">            celle.put(cella, new Valore(null, numerico(risultato), null, XmlSicuro.testo(espressione)));</span>
+<span class="fc" id="L127">            return this;</span>
+        }
 
         /**
          * @param cella riferimento della cella, come B3
@@ -82,8 +133,8 @@ final class ModelloXlsx {
          * @return questa compilazione
          */
         Compilazione testo(String cella, String testo) {
-<span class="pc bpc" id="L85" title="1 of 4 branches missed.">            celle.put(cella, new Valore(testo == null || testo.isEmpty() ? null : testo, null, null));</span>
-<span class="fc" id="L86">            return this;</span>
+<span class="pc bpc" id="L136" title="1 of 4 branches missed.">            celle.put(cella, new Valore(testo == null || testo.isEmpty() ? null : testo, null, null, null));</span>
+<span class="fc" id="L137">            return this;</span>
         }
 
         /**
@@ -92,7 +143,7 @@ final class ModelloXlsx {
          * @return questa compilazione
          */
         Compilazione numero(String cella, Number numero) {
-<span class="fc" id="L95">            return numero(cella, numero, null);</span>
+<span class="fc" id="L146">            return numero(cella, numero, null);</span>
         }
 
         /**
@@ -102,8 +153,8 @@ final class ModelloXlsx {
          * @return questa compilazione
          */
         Compilazione numero(String cella, Number numero, Integer stile) {
-<span class="pc bpc" id="L105" title="1 of 2 branches missed.">            celle.put(cella, new Valore(null, numero == null ? null : numerico(numero), stile));</span>
-<span class="fc" id="L106">            return this;</span>
+<span class="pc bpc" id="L156" title="1 of 2 branches missed.">            celle.put(cella, new Valore(null, numero == null ? null : numerico(numero), stile, null));</span>
+<span class="fc" id="L157">            return this;</span>
         }
 
         /**
@@ -111,37 +162,48 @@ final class ModelloXlsx {
          * @throws IllegalStateException se una cella indicata non è nel modello
          */
         byte[] file() {
-<span class="fc" id="L114">            Map&lt;String, Valore&gt; daScrivere = new HashMap&lt;&gt;(celle);</span>
-<span class="fc" id="L115">            Matcher cella = CELLA.matcher(foglio);</span>
-<span class="fc" id="L116">            String compilato = cella.replaceAll(trovata -&gt; {</span>
-<span class="fc" id="L117">                Valore valore = daScrivere.remove(trovata.group(1));</span>
-<span class="fc bfc" id="L118" title="All 2 branches covered.">                return Matcher.quoteReplacement(valore == null ? trovata.group() : valore.xml(trovata));</span>
-            });
-<span class="fc bfc" id="L120" title="All 2 branches covered.">            if (!daScrivere.isEmpty()) {</span>
-<span class="fc" id="L121">                throw new IllegalStateException(&quot;Celle assenti nel modello: &quot; + daScrivere.keySet());</span>
+<span class="fc" id="L165">            Map&lt;String, byte[]&gt; cambiate = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L166">            String daCompilare = foglio;</span>
+<span class="fc bfc" id="L167" title="All 2 branches covered.">            if (elenco != null) {</span>
+<span class="fc" id="L168">                daCompilare = elenco.applicaAlFoglio(foglio);</span>
+<span class="fc" id="L169">                byte[] catena = parti.get(PARTE_CATENA);</span>
+<span class="pc bpc" id="L170" title="1 of 2 branches missed.">                if (catena != null) {</span>
+<span class="fc" id="L171">                    cambiate.put(PARTE_CATENA, elenco.applicaAllaCatena(new String(catena, StandardCharsets.UTF_8))</span>
+<span class="fc" id="L172">                            .getBytes(StandardCharsets.UTF_8));</span>
+                }
             }
-<span class="fc" id="L123">            return archivio(compilato.getBytes(StandardCharsets.UTF_8));</span>
+<span class="fc" id="L175">            Map&lt;String, Valore&gt; daScrivere = new HashMap&lt;&gt;(celle);</span>
+<span class="fc" id="L176">            Matcher cella = CELLA.matcher(daCompilare);</span>
+<span class="fc" id="L177">            String compilato = cella.replaceAll(trovata -&gt; {</span>
+<span class="fc" id="L178">                Valore valore = daScrivere.remove(trovata.group(1));</span>
+<span class="fc bfc" id="L179" title="All 2 branches covered.">                return Matcher.quoteReplacement(valore == null ? trovata.group() : valore.xml(trovata));</span>
+            });
+<span class="fc bfc" id="L181" title="All 2 branches covered.">            if (!daScrivere.isEmpty()) {</span>
+<span class="fc" id="L182">                throw new IllegalStateException(&quot;Celle assenti nel modello: &quot; + daScrivere.keySet());</span>
+            }
+<span class="fc" id="L184">            cambiate.put(PARTE_FOGLIO, compilato.getBytes(StandardCharsets.UTF_8));</span>
+<span class="fc" id="L185">            return archivio(cambiate);</span>
         }
     }
 
-    private byte[] archivio(byte[] foglioCompilato) {
-<span class="fc" id="L128">        ByteArrayOutputStream uscita = new ByteArrayOutputStream();</span>
-<span class="fc" id="L129">        try (ZipOutputStream archivio = new ZipOutputStream(uscita)) {</span>
-<span class="fc bfc" id="L130" title="All 2 branches covered.">            for (Map.Entry&lt;String, byte[]&gt; parte : parti.entrySet()) {</span>
-<span class="fc" id="L131">                ZipEntry voce = new ZipEntry(parte.getKey());</span>
-<span class="fc" id="L132">                voce.setTimeLocal(DATA_VOCI);</span>
-<span class="fc" id="L133">                archivio.putNextEntry(voce);</span>
-<span class="fc bfc" id="L134" title="All 2 branches covered.">                archivio.write(PARTE_FOGLIO.equals(parte.getKey()) ? foglioCompilato : parte.getValue());</span>
-<span class="fc" id="L135">                archivio.closeEntry();</span>
-<span class="fc" id="L136">            }</span>
-<span class="nc" id="L137">        } catch (IOException ex) {</span>
-<span class="nc" id="L138">            throw new UncheckedIOException(&quot;File Excel non scritto&quot;, ex);</span>
-<span class="fc" id="L139">        }</span>
-<span class="fc" id="L140">        return uscita.toByteArray();</span>
+    private byte[] archivio(Map&lt;String, byte[]&gt; cambiate) {
+<span class="fc" id="L190">        ByteArrayOutputStream uscita = new ByteArrayOutputStream();</span>
+<span class="fc" id="L191">        try (ZipOutputStream archivio = new ZipOutputStream(uscita)) {</span>
+<span class="fc bfc" id="L192" title="All 2 branches covered.">            for (Map.Entry&lt;String, byte[]&gt; parte : parti.entrySet()) {</span>
+<span class="fc" id="L193">                ZipEntry voce = new ZipEntry(parte.getKey());</span>
+<span class="fc" id="L194">                voce.setTimeLocal(DATA_VOCI);</span>
+<span class="fc" id="L195">                archivio.putNextEntry(voce);</span>
+<span class="fc" id="L196">                archivio.write(cambiate.getOrDefault(parte.getKey(), parte.getValue()));</span>
+<span class="fc" id="L197">                archivio.closeEntry();</span>
+<span class="fc" id="L198">            }</span>
+<span class="nc" id="L199">        } catch (IOException ex) {</span>
+<span class="nc" id="L200">            throw new UncheckedIOException(&quot;File Excel non scritto&quot;, ex);</span>
+<span class="fc" id="L201">        }</span>
+<span class="fc" id="L202">        return uscita.toByteArray();</span>
     }
 
     private static String numerico(Number numero) {
-<span class="fc bfc" id="L144" title="All 2 branches covered.">        return numero instanceof BigDecimal decimale ? decimale.stripTrailingZeros().toPlainString() : numero.toString();</span>
+<span class="fc bfc" id="L206" title="All 2 branches covered.">        return numero instanceof BigDecimal decimale ? decimale.stripTrailingZeros().toPlainString() : numero.toString();</span>
     }
 
     /**
@@ -150,29 +212,31 @@ final class ModelloXlsx {
      * @param testo testo in linea
      * @param numero numero già in notazione XML
      * @param stile stile al posto di quello della cella del modello
+     * @param nuovaFormula formula già pronta per l'XML al posto di quella del modello; {@code null} per tenerla
      */
-<span class="fc" id="L154">    private record Valore(String testo, String numero, Integer stile) {</span>
+<span class="fc" id="L217">    private record Valore(String testo, String numero, Integer stile, String nuovaFormula) {</span>
 
         String xml(MatchResult trovata) {
-<span class="fc" id="L157">            String apertura = &quot;&lt;c r=\&quot;&quot; + trovata.group(1) + &quot;\&quot;&quot; + attributoStile(trovata.group(2));</span>
-<span class="fc bfc" id="L158" title="All 2 branches covered.">            String formula = trovata.group(3) == null ? &quot;&quot; : primo(FORMULA, trovata.group(3));</span>
-<span class="fc bfc" id="L159" title="All 2 branches covered.">            if (testo != null) {</span>
-<span class="fc" id="L160">                return apertura + &quot; t=\&quot;inlineStr\&quot;&gt;&lt;is&gt;&lt;t xml:space=\&quot;preserve\&quot;&gt;&quot; + XmlSicuro.testo(testo)</span>
+<span class="fc" id="L220">            String apertura = &quot;&lt;c r=\&quot;&quot; + trovata.group(1) + &quot;\&quot;&quot; + attributoStile(trovata.group(2));</span>
+<span class="fc bfc" id="L221" title="All 2 branches covered.">            String formula = nuovaFormula != null ? &quot;&lt;f&gt;&quot; + nuovaFormula + &quot;&lt;/f&gt;&quot;</span>
+<span class="fc bfc" id="L222" title="All 2 branches covered.">                    : trovata.group(3) == null ? &quot;&quot; : primo(FORMULA, trovata.group(3));</span>
+<span class="fc bfc" id="L223" title="All 2 branches covered.">            if (testo != null) {</span>
+<span class="fc" id="L224">                return apertura + &quot; t=\&quot;inlineStr\&quot;&gt;&lt;is&gt;&lt;t xml:space=\&quot;preserve\&quot;&gt;&quot; + XmlSicuro.testo(testo)</span>
                         + &quot;&lt;/t&gt;&lt;/is&gt;&lt;/c&gt;&quot;;
             }
-<span class="fc bfc" id="L163" title="All 2 branches covered.">            if (numero != null) {</span>
-<span class="fc" id="L164">                return apertura + &quot;&gt;&quot; + formula + &quot;&lt;v&gt;&quot; + numero + &quot;&lt;/v&gt;&lt;/c&gt;&quot;;</span>
+<span class="fc bfc" id="L227" title="All 2 branches covered.">            if (numero != null) {</span>
+<span class="fc" id="L228">                return apertura + &quot;&gt;&quot; + formula + &quot;&lt;v&gt;&quot; + numero + &quot;&lt;/v&gt;&lt;/c&gt;&quot;;</span>
             }
-<span class="pc bpc" id="L166" title="1 of 2 branches missed.">            return formula.isEmpty() ? apertura + &quot;/&gt;&quot; : apertura + &quot;&gt;&quot; + formula + &quot;&lt;/c&gt;&quot;;</span>
+<span class="pc bpc" id="L230" title="1 of 2 branches missed.">            return formula.isEmpty() ? apertura + &quot;/&gt;&quot; : apertura + &quot;&gt;&quot; + formula + &quot;&lt;/c&gt;&quot;;</span>
         }
 
         private String attributoStile(String attributiModello) {
-<span class="fc bfc" id="L170" title="All 2 branches covered.">            return stile == null ? primo(STILE, attributiModello) : &quot; s=\&quot;&quot; + stile + &quot;\&quot;&quot;;</span>
+<span class="fc bfc" id="L234" title="All 2 branches covered.">            return stile == null ? primo(STILE, attributiModello) : &quot; s=\&quot;&quot; + stile + &quot;\&quot;&quot;;</span>
         }
 
         private static String primo(Pattern cercato, String testo) {
-<span class="fc" id="L174">            Matcher trovato = cercato.matcher(testo);</span>
-<span class="fc bfc" id="L175" title="All 2 branches covered.">            return trovato.find() ? trovato.group() : &quot;&quot;;</span>
+<span class="fc" id="L238">            Matcher trovato = cercato.matcher(testo);</span>
+<span class="fc bfc" id="L239" title="All 2 branches covered.">            return trovato.find() ? trovato.group() : &quot;&quot;;</span>
         }
     }
 }

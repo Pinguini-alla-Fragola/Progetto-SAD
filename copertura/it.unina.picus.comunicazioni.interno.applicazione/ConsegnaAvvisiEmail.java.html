@@ -132,9 +132,9 @@ class ConsegnaAvvisiEmail {
 <span class="fc" id="L132">        List&lt;Spedizione&gt; misurate = new ArrayList&lt;&gt;();</span>
 <span class="fc bfc" id="L133" title="All 2 branches covered.">        for (AvvisoPrenotato avviso : lotto) {</span>
 <span class="fc" id="L134">            Optional&lt;Recapito&gt; recapito = recapiti.recapitoAttivo(avviso.destinatarioId());</span>
-<span class="fc bfc" id="L135" title="All 2 branches covered.">            if (recapito.isEmpty()) {</span>
-<span class="fc" id="L136">                registra(avviso, EsitoAvvisoEmail.definitivo(StatoAvvisoEmail.DESTINATARIO_NON_ATTIVO));</span>
-<span class="fc" id="L137">                continue;</span>
+<span class="pc bpc" id="L135" title="1 of 2 branches missed.">            if (recapito.isEmpty()) {</span>
+<span class="nc" id="L136">                registra(avviso, EsitoAvvisoEmail.definitivo(StatoAvvisoEmail.DESTINATARIO_NON_ATTIVO));</span>
+<span class="nc" id="L137">                continue;</span>
             }
 <span class="fc" id="L139">            Spedizione spedizione = new Spedizione(recapito.get(), avviso, codiceApertura(avviso));</span>
 <span class="fc bfc" id="L140" title="All 2 branches covered.">            (spedizione.codiceApertura().isPresent() ? misurate : semplici).add(spedizione);</span>
