@@ -134,6 +134,7 @@ quei dati servono ancora, esportarli dal backup prima di aggiornare.
 | V71 | Le schede e i conteggi del monitoraggio trimestrale nel modello precedente e le categorie configurate dal Banco (sette tabelle `monitoraggio_*`). Erano dati di prova (decisione del 7 dicembre 2026). |
 | V75 | La colonna `orari_apertura` dei profili OPT. |
 | V76 | La colonna `referente_email` dei profili OPT: gli avvisi arrivano all'email di accesso. |
+| V89 | La colonna `tipologia_operatore` delle schede trimestrali. Prima di toglierla la migrazione la copia in `monitoraggio_schede_figure`: ogni scheda di operatore già inviata dichiara la sua tipologia come unica figura professionale, con tutte le ore del trimestre. Lo stesso fa la V3 del servizio di rendicontazione. |
 
 Una nuova migrazione con `drop table` o `drop column` aggiunge la sua riga a
 questa tabella nella stessa PR.
