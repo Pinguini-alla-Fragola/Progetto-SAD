@@ -27,6 +27,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
+import it.unina.picus.monitoraggio.interno.dominio.FigureDiProva;
 import it.unina.picus.shared.DatiSintetici;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
@@ -43,12 +44,14 @@ import tools.jackson.databind.node.ObjectNode;
  * trimestre è l'ultimo concluso secondo l'orologio vero del server, letto dalla prima risposta: è il solo che operatori
  * e OPT inviano per la prima volta, e il servizio non ha un calendario da spostare.</p>
  *
- * <p>Passi: periodi e regole del Banco; moduli; invii di due operatori e di una OPT (più un invio ripetuto, 409);
+ * <p>Passi: periodi, regole e figure professionali del Banco (una rinominata e una nuova, dichiarata con un'altra
+ * nella scheda dell'operatore 1; accesso negato a un operatore); moduli; invii di due operatori e di una OPT (più un
+ * invio ripetuto, 409);
  * scheda, storico, quadro e invii del trimestre; revoca dell'operatore 2, che ha già inviato, con l'API del Banco
  * (così sul percorso remoto il servizio riceve {@code AccountAggiornato}); invio dell'operatore 3, che completa il
  * trimestre e produce l'avviso {@code SCHEDE_TRIMESTRE_COMPLETE}; rettifica rifiutata, apertura delle rettifiche degli
  * operatori con scadenza, rettifica accettata, rettifica su versione superata e rettifica OPT rifiutata; salvataggio
- * delle regole delle OPT; accesso negato a una OPT; i tre download e gli anni con schede. Le 15 API del browser sono
+ * delle regole delle OPT; accesso negato a una OPT; i tre download e gli anni con schede. Le 17 API del browser sono
  * tutte coperte.</p>
  */
 final class ScenarioParita {
@@ -57,6 +60,7 @@ final class ScenarioParita {
     static final String TRIMESTRI = "/api/monitoraggio/trimestri";
     static final String REGOLE_OPT = "/api/monitoraggio/configurazione-opt";
     static final String REGOLE_SCHEDE = "/api/monitoraggio/configurazione-schede";
+    static final String FIGURE = "/api/monitoraggio/configurazione-figure";
     /** Scadenza delle rettifiche degli operatori scelta dal Banco: futura e conservata nel risultato. */
     static final String SCADENZA_RETTIFICHE = "2027-06-30T16:00:00Z";
 
@@ -74,8 +78,11 @@ final class ScenarioParita {
             "destinatari":{"donne":5,"uomini":4},"eta":{"minori":2,"da18a29":3,"da30a64":4,"da65":0},
             "diCui":{"disabilita":1,"paesiTerzi":1,"stranieriMinoranze":1,"senzaDimora":1}}}""";
     private static final String INQUADRAMENTO = """
-            "inquadramento":{"luogoNascita":"Napoli","dataNascita":"%s","tipologia":"%s",
-            "contratto":"%s","livello":"%s","costoOrario":%s},"ore":%s""";
+            "inquadramento":{"luogoNascita":"Napoli","dataNascita":"%s",
+            "contratto":"%s","livello":"%s","costoOrario":%s},"figure":[%s]""";
+    private static final String ASSISTENTE = FigureDiProva.ASSISTENTE_SOCIALE.toString();
+    private static final String PSICOLOGO = FigureDiProva.PSICOLOGO.toString();
+    private static final String MEDIATORE = FigureDiProva.MEDIATORE.toString();
 
     private final MockMvc mvc;
     private final JdbcTemplate jdbc;
@@ -95,6 +102,9 @@ final class ScenarioParita {
         this.jdbc = jdbc;
         this.segnali = segnali;
         normalizzatore.conserva(SCADENZA_RETTIFICHE);
+        normalizzatore.nomina(FigureDiProva.ASSISTENTE_SOCIALE, "figura-assistente-sociale");
+        normalizzatore.nomina(FigureDiProva.PSICOLOGO, "figura-psicologo");
+        normalizzatore.nomina(FigureDiProva.MEDIATORE, "figura-mediatore");
     }
 
     /**
@@ -136,16 +146,25 @@ final class ScenarioParita {
         long revisioneOpt = numero(chiama("regole-opt-lette", "banco", get(REGOLE_OPT), 200), "$.versioneRecord");
         long revisioneSchede = numero(chiama("regole-schede-lette", "banco", get(REGOLE_SCHEDE), 200),
                 "$.versioneRecord");
+        long revisioneFigure = numero(chiama("figure-lette", "banco", get(FIGURE), 200), "$.versioneRecord");
+        chiama("figure-negate-operatore1", "operatore1", get(FIGURE), 403);
+        String educatore = JsonPath.read(chiama("figure-salvate", "banco", json(put(FIGURE), """
+                {"figure":[{"id":"%s","nome":"Assistente sociale","attiva":true},
+                {"id":"%s","nome":"Psicologa o psicologo","attiva":true},
+                {"id":"%s","nome":"Mediatore socio culturale","attiva":true},
+                {"nome":"Educatore professionale","attiva":true}],"versioneRecord":%d}"""
+                .formatted(ASSISTENTE, PSICOLOGO, MEDIATORE, revisioneFigure)), 200).getResponse()
+                .getContentAsString(), "$.figure[3].id");
         chiama("modulo-operatore1", "operatore1", get(SCHEDE + "/modulo" + trimestre), 200);
         chiama("modulo-opt1-predefinito", "opt1", get(SCHEDE + "/modulo"), 200);
 
-        String schedaUno = schedaOperatore(24, "1980-01-01", "ASSISTENTE_SOCIALE", "PART_TIME_INDETERMINATO", "D1",
-                "18.4", "126.5");
+        String schedaUno = schedaOperatore(24, "1980-01-01", "PART_TIME_INDETERMINATO", "D1", "18.4",
+                voce(ASSISTENTE, "100"), voce(educatore, "26.5"));
         String schedaOperatore1 = id(chiama("invio-operatore1", "operatore1", json(post(SCHEDE + trimestre),
                 schedaUno), 201));
         chiama("invio-operatore1-ripetuto", "operatore1", json(post(SCHEDE + trimestre), schedaUno), 409);
         chiama("invio-operatore2", "operatore2", json(post(SCHEDE + trimestre), schedaOperatore(18, "1981-02-02",
-                "PSICOLOGO", "FULL_TIME_INDETERMINATO", "D2", "21.5", "150")), 201);
+                "FULL_TIME_INDETERMINATO", "D2", "21.5", voce(PSICOLOGO, "150"))), 201);
         String schedaOpt = id(chiama("invio-opt1", "opt1", json(post(SCHEDE + trimestre),
                 ATTIVITA_OPT.formatted(10)), 201));
 
@@ -159,12 +178,12 @@ final class ScenarioParita {
         chiama("revoca-operatore2", "banco", post("/api/operatori/" + account.get("operatore2") + "/revoca"), 200);
         attesa.dopoRevoca(account.get("operatore2"));
         chiama("invio-operatore3", "operatore3", json(post(SCHEDE + trimestre), schedaOperatore(31, "1982-03-03",
-                "MEDIATORE_SOCIO_CULTURALE", "FULL_TIME_DETERMINATO", "C3", "16.2", "98.25")), 201);
+                "FULL_TIME_DETERMINATO", "C3", "16.2", voce(MEDIATORE, "98.25"))), 201);
         chiama("quadro-completo", "banco", get(quadro), 200);
         chiama("invii-operatori-completi", "banco", get(quadro + "/invii"), 200);
 
-        String rettifica = schedaOperatore(30, "1980-01-01", "ASSISTENTE_SOCIALE", "PART_TIME_INDETERMINATO", "D1",
-                "18.4", "130");
+        String rettifica = schedaOperatore(30, "1980-01-01", "PART_TIME_INDETERMINATO", "D1", "18.4",
+                voce(ASSISTENTE, "103.5"), voce(educatore, "26.5"));
         chiama("rettifica-chiusa", "operatore1", json(put(SCHEDE + "/" + schedaOperatore1 + "?versione=1"),
                 rettifica), 409);
         chiama("regole-schede-aperte", "banco", json(put(REGOLE_SCHEDE),
@@ -174,7 +193,7 @@ final class ScenarioParita {
         chiama("rettifica-operatore1", "operatore1", json(put(SCHEDE + "/" + schedaOperatore1 + "?versione=1"),
                 rettifica), 200);
         chiama("rettifica-superata", "operatore1", json(put(SCHEDE + "/" + schedaOperatore1 + "?versione=1"),
-                rettifica.replace("\"ore\":130", "\"ore\":131")), 409);
+                rettifica.replace("\"ore\":103.5", "\"ore\":104.5")), 409);
         chiama("rettifica-opt-chiusa", "opt1", json(put(SCHEDE + "/" + schedaOpt + "?versione=1"),
                 ATTIVITA_OPT.formatted(11)), 409);
         chiama("regole-opt-salvate", "banco", json(put(REGOLE_OPT),
@@ -326,10 +345,14 @@ final class ScenarioParita {
         return attore.startsWith("opt") ? "OPT" : "OPERATORE";
     }
 
-    private static String schedaOperatore(int incontrati, String dataNascita, String tipologia, String contratto,
-            String livello, String costoOrario, String ore) {
-        return "{" + INQUADRAMENTO.formatted(dataNascita, tipologia, contratto, livello, costoOrario, ore) + ","
-                + ATTIVITA.formatted(incontrati) + "}";
+    private static String schedaOperatore(int incontrati, String dataNascita, String contratto, String livello,
+            String costoOrario, String... figure) {
+        return "{" + INQUADRAMENTO.formatted(dataNascita, contratto, livello, costoOrario, String.join(",", figure))
+                + "," + ATTIVITA.formatted(incontrati) + "}";
+    }
+
+    private static String voce(String figura, String ore) {
+        return "{\"figura\":\"%s\",\"ore\":%s}".formatted(figura, ore);
     }
 
     private static MockHttpServletRequestBuilder json(MockHttpServletRequestBuilder richiesta, String corpo) {

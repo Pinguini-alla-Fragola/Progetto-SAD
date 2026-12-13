@@ -29,6 +29,7 @@ import it.unina.picus.aggiornamenti.api.SegnalazioniApi;
 import it.unina.picus.comunicazioni.api.NotificheMonitoraggioApi;
 import it.unina.picus.comunicazioni.api.NotificheMonitoraggioApi.PassaggioTrimestre;
 import it.unina.picus.rendicontazioneremota.interno.applicazione.EventoRendicontazione.CambioTrimestre;
+import it.unina.picus.rendicontazioneremota.interno.applicazione.EventoRendicontazione.FigureCambiate;
 import it.unina.picus.rendicontazioneremota.interno.applicazione.EventoRendicontazione.Ignorato;
 import it.unina.picus.rendicontazioneremota.interno.applicazione.EventoRendicontazione.RegoleCambiate;
 import it.unina.picus.rendicontazioneremota.interno.applicazione.EventoRendicontazione.SchedaCambiata;
@@ -80,6 +81,18 @@ class EventiRendicontazioneTest {
 
         verify(segnalazioni).segnala(Argomento.IMPOSTAZIONI, null, Destinatari.ruolo(RuoloUtente.BANCO));
         verify(segnalazioni).segnala(Argomento.MONITORAGGIO, null, Destinatari.ruolo(RuoloUtente.OPT));
+    }
+
+    @Test
+    @DisplayName("Figure cambiate: impostazioni al Banco, monitoraggio al Banco e agli operatori")
+    void figure() {
+        when(ricevuti.primaVolta(MESSAGGIO, ORA)).thenReturn(true);
+
+        eventi.elabora(MESSAGGIO, new FigureCambiate());
+
+        verify(segnalazioni).segnala(Argomento.IMPOSTAZIONI, null, Destinatari.ruolo(RuoloUtente.BANCO));
+        verify(segnalazioni).segnala(Argomento.MONITORAGGIO, null,
+                Destinatari.ruolo(RuoloUtente.BANCO).e(Destinatari.ruolo(RuoloUtente.OPERATORE)));
     }
 
     @Test

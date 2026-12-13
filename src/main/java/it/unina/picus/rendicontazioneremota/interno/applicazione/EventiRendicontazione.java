@@ -15,6 +15,7 @@ import it.unina.picus.aggiornamenti.api.Destinatari;
 import it.unina.picus.aggiornamenti.api.SegnalazioniApi;
 import it.unina.picus.comunicazioni.api.NotificheMonitoraggioApi;
 import it.unina.picus.rendicontazioneremota.interno.applicazione.EventoRendicontazione.CambioTrimestre;
+import it.unina.picus.rendicontazioneremota.interno.applicazione.EventoRendicontazione.FigureCambiate;
 import it.unina.picus.rendicontazioneremota.interno.applicazione.EventoRendicontazione.Ignorato;
 import it.unina.picus.rendicontazioneremota.interno.applicazione.EventoRendicontazione.RegoleCambiate;
 import it.unina.picus.rendicontazioneremota.interno.applicazione.EventoRendicontazione.SchedaCambiata;
@@ -66,6 +67,11 @@ public class EventiRendicontazione {
             case RegoleCambiate regole -> {
                 segnalazioni.segnala(Argomento.IMPOSTAZIONI, null, BANCO);
                 segnalazioni.segnala(Argomento.MONITORAGGIO, null, Destinatari.ruolo(regole.compilatori()));
+            }
+            case FigureCambiate figure -> {
+                segnalazioni.segnala(Argomento.IMPOSTAZIONI, null, BANCO);
+                segnalazioni.segnala(Argomento.MONITORAGGIO, null,
+                        BANCO.e(Destinatari.ruolo(RuoloUtente.OPERATORE)));
             }
             case CambioTrimestre cambio -> {
                 if (!notifiche.notificaPassaggioTrimestre(cambio.passaggio(), cambio.anno(), cambio.trimestre(),

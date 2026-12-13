@@ -14,6 +14,7 @@ import org.springframework.security.oauth2.core.endpoint.OAuth2ParameterNames;
 import org.springframework.security.oauth2.server.authorization.authentication.OAuth2ClientAuthenticationToken;
 import org.springframework.security.oauth2.server.authorization.client.RegisteredClient;
 import org.springframework.security.oauth2.server.authorization.client.RegisteredClientRepository;
+import org.springframework.security.oauth2.server.authorization.settings.AuthorizationServerSettings;
 import org.springframework.security.web.authentication.AuthenticationConverter;
 
 import jakarta.servlet.http.HttpServletRequest;
@@ -33,21 +34,22 @@ final class RinnovoClientPubblico {
     private RinnovoClientPubblico() {
     }
 
-    /** Legge {@code client_id} da una richiesta di rinnovo senza altre credenziali del client. */
+    /** Riconosce il client senza segreto solo sui percorsi di rinnovo e revoca configurati dal server. */
     static final class Convertitore implements AuthenticationConverter {
 
-        private final String revoca;
+        private final AuthorizationServerSettings percorsi;
 
-        /** @param revoca percorso dell'endpoint di revoca, dove il client pubblico chiude il proprio token */
-        Convertitore(String revoca) {
-            this.revoca = revoca;
+        Convertitore(AuthorizationServerSettings percorsi) {
+            this.percorsi = percorsi;
         }
 
         @Override
         public Authentication convert(HttpServletRequest richiesta) {
-            boolean rinnovo = AuthorizationGrantType.REFRESH_TOKEN.getValue()
-                    .equals(richiesta.getParameter(OAuth2ParameterNames.GRANT_TYPE));
-            boolean revocaToken = revoca.equals(richiesta.getRequestURI())
+            String percorso = richiesta.getRequestURI().substring(richiesta.getContextPath().length());
+            boolean rinnovo = percorsi.getTokenEndpoint().equals(percorso)
+                    && AuthorizationGrantType.REFRESH_TOKEN.getValue()
+                            .equals(richiesta.getParameter(OAuth2ParameterNames.GRANT_TYPE));
+            boolean revocaToken = percorsi.getTokenRevocationEndpoint().equals(percorso)
                     && richiesta.getParameter(OAuth2ParameterNames.TOKEN) != null;
             if (!rinnovo && !revocaToken) {
                 return null;

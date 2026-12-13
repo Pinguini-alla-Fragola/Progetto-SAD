@@ -31,6 +31,7 @@ import it.unina.picus.rendicontazione.comune.CompilatoriDiProva;
 import it.unina.picus.rendicontazione.comune.IdentitaAutenticata;
 import it.unina.picus.rendicontazione.comune.IntegrazioneServizio;
 import it.unina.picus.rendicontazione.comune.Ruolo;
+import it.unina.picus.rendicontazione.dominio.FigureDiProva;
 import it.unina.picus.rendicontazione.dominio.Trimestre;
 
 /**
@@ -75,13 +76,15 @@ class EsportazioneCinquecentoSchedeIntegrazioneTest {
                 """, compilatori);
         jdbc.batchUpdate("""
                 insert into schede (id, autore_id, tipo, anno, trimestre, inviata_il, nome, cognome, codice_fiscale,
-                    luogo_nascita, data_nascita, tipologia_operatore, tipologia_contratto, livello, costo_orario, ore,
+                    luogo_nascita, data_nascita, tipologia_contratto, livello, costo_orario, ore,
                     nuclei_incontrati, nuclei_servizi_pubblici, nuclei_servizi_privati, donne, uomini, eta_minori,
                     eta_18_29, eta_30_64, eta_da_65, disabilita, paesi_terzi, stranieri_minoranze, senza_dimora)
                 values (?, ?, 'OPERATORE', 2026, 2, ?, ?, ?, 'SPSMRC85M01F839K', 'Napoli', date '1985-08-01',
-                    'ASSISTENTE_SOCIALE', 'PART_TIME_INDETERMINATO', 'D1', 18.40, 126.50,
+                    'PART_TIME_INDETERMINATO', 'D1', 18.40, 126.50,
                     24, 9, 3, 31, 27, 12, 9, 29, 8, 4, 6, 9, 2)
                 """, righe);
+        jdbc.batchUpdate("insert into schede_figure (scheda_id, figura_id, ore) values (?, ?, 126.50)",
+                righe.stream().map(riga -> new Object[] {riga[0], FigureDiProva.ASSISTENTE_SOCIALE}).toList());
     }
 
     @AfterEach
@@ -118,6 +121,9 @@ class EsportazioneCinquecentoSchedeIntegrazioneTest {
                 nomi.add(voce.getName());
                 zip.transferTo(OutputStream.nullOutputStream());
             }
+            // Le voci finiscono all'inizio dell'indice centrale, che l'archivio sta ancora scrivendo: chi scarica legge
+            // fino in fondo, altrimenti la chiusura del tubo interrompe la scrittura.
+            lettura.transferTo(OutputStream.nullOutputStream());
         }
         return nomi;
     }

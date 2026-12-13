@@ -2,16 +2,19 @@ package it.unina.picus.monitoraggio.interno.dominio;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.List;
+import java.util.UUID;
 
 /**
  * Dati della scheda così come arrivano da chi la compila, prima dei controlli di {@link RegoleScheda}: ogni valore può
  * mancare. Dopo i controlli diventano una {@link DatiScheda}.
  *
  * @param inquadramento dati di nascita e inquadramento; per le OPT deve mancare
- * @param ore ore prestate nel trimestre; per le OPT devono mancare
+ * @param figure figure professionali con le loro ore, nell'ordine in cui l'operatore le ha aggiunte; per le OPT
+ *        devono mancare
  * @param attivita numeri dell'attività; se manca tutta, mancano tutti i suoi numeri
  */
-public record DatiRicevuti(InquadramentoRicevuto inquadramento, BigDecimal ore, AttivitaRicevuta attivita) {
+public record DatiRicevuti(InquadramentoRicevuto inquadramento, List<OreRicevute> figure, AttivitaRicevuta attivita) {
 
     /** Nessun dato: ogni campo obbligatorio è da indicare. */
     public static final DatiRicevuti NESSUNO = new DatiRicevuti(null, null, null);
@@ -25,16 +28,23 @@ public record DatiRicevuti(InquadramentoRicevuto inquadramento, BigDecimal ore, 
      *
      * @param luogoNascita comune o stato di nascita
      * @param dataNascita data di nascita
-     * @param tipologia figura professionale
      * @param contratto tipologia contrattuale
      * @param livello livello di inquadramento
      * @param costoOrario costo orario lordo in euro
      */
-    public record InquadramentoRicevuto(String luogoNascita, LocalDate dataNascita, TipologiaOperatore tipologia,
-            TipologiaContratto contratto, Livello livello, BigDecimal costoOrario) {
+    public record InquadramentoRicevuto(String luogoNascita, LocalDate dataNascita, TipologiaContratto contratto,
+            Livello livello, BigDecimal costoOrario) {
 
-        static final InquadramentoRicevuto NESSUNO = new InquadramentoRicevuto(null, null, null, null, null, null);
+        static final InquadramentoRicevuto NESSUNO = new InquadramentoRicevuto(null, null, null, null, null);
     }
+
+    /**
+     * Una figura professionale ricevuta, come {@link OreFigura} ma con ogni valore facoltativo.
+     *
+     * @param figura identificativo della figura scelta
+     * @param ore ore del trimestre in questa figura
+     */
+    public record OreRicevute(UUID figura, BigDecimal ore) {}
 
     /**
      * Attività ricevuta: un gruppo che manca vale come un gruppo con tutti i numeri mancanti.
