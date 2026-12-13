@@ -4,6 +4,7 @@ import it.unina.picus.utenze.api.UtenzeApi.TipoErogatore;
 
 import java.util.List;
 import java.util.UUID;
+import java.util.regex.Pattern;
 
 /**
  * Tipi condivisi di misure, comuni e offerta territoriale. Non è un servizio: le operazioni sono nei
@@ -129,8 +130,33 @@ public final class CatalogoApi {
      *
      * @param misuraId identificativo stabile della misura offerta
      * @param tramiteProfessionista indica se la OPT si avvale di un professionista esterno
+     * @param fasce orari settimanali, vuoti per le sole offerte storiche da completare
      */
-    public record OffertaOpt(long misuraId, boolean tramiteProfessionista) {}
+    public record OffertaOpt(long misuraId, boolean tramiteProfessionista, List<FasciaSettimanale> fasce) {
+        /** Conserva una copia immutabile degli orari dichiarati. */
+        public OffertaOpt {
+            fasce = List.copyOf(fasce);
+        }
+    }
+
+    /**
+     * Intervallo settimanale in ora civile di Roma, con precisione al minuto.
+     *
+     * @param giorno giorno ISO, da 1 (lunedì) a 7 (domenica)
+     * @param inizio apertura inclusa in formato HH:mm
+     * @param fine chiusura esclusa in formato HH:mm
+     */
+    public record FasciaSettimanale(int giorno, String inizio, String fine) {
+        private static final Pattern ORA = Pattern.compile("(?:[01][0-9]|2[0-3]):[0-5][0-9]");
+
+        /** Rifiuta giorni inesistenti, estremi incompleti e intervalli vuoti o invertiti. */
+        public FasciaSettimanale {
+            if (giorno < 1 || giorno > 7 || inizio == null || fine == null
+                    || !ORA.matcher(inizio).matches() || !ORA.matcher(fine).matches() || inizio.compareTo(fine) >= 0) {
+                throw new IllegalArgumentException("Indica il giorno e due orari con la fine successiva all’inizio");
+            }
+        }
+    }
 
     /** Opzioni di ricerca compatibili con il comune della richiesta. */
     public enum AmbitoErogazione {

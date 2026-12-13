@@ -1,27 +1,32 @@
 package it.unina.picus.catalogo.web;
 
+import it.unina.picus.catalogo.api.CatalogoApi.FasciaSettimanale;
+import it.unina.picus.catalogo.api.CatalogoApi.OffertaOpt;
 import it.unina.picus.shared.DatiJsonNonValidiException;
 import it.unina.picus.shared.FormatoJson;
 import it.unina.picus.shared.JsonRigoroso;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 
 /**
  * Corpo con cui una OPT aggiunge più misure all'offerta in una volta: le misure e la modalità, uguale per tutte.
  *
  * @param misure identificativi delle misure da aggiungere, almeno uno
+ * @param fascePerMisura orari distinti per identificativo della misura
  * @param tramiteProfessionista erogazione tramite un professionista esterno
  */
 @JsonRigoroso(campo = OfferteJson.CAMPO, messaggio = OfferteJson.MESSAGGIO)
 record OfferteJson(
         @FormatoJson(OfferteJson.MISURE_NON_VALIDE) List<Long> misure,
-        @FormatoJson(OffertaJson.MESSAGGIO) Boolean tramiteProfessionista) {
+        @FormatoJson(OffertaJson.MESSAGGIO) Boolean tramiteProfessionista,
+        @FormatoJson(OffertaJson.ORARI_NON_VALIDI) Map<String, List<FasciaSettimanale>> fascePerMisura) {
 
     /** Misure accettate in un solo comando: più di quante ne abbia il catalogo. */
     static final int MASSIMO = 200;
     static final String CAMPO = "offerta";
-    static final String MESSAGGIO = "Indica soltanto misure e tramiteProfessionista";
+    static final String MESSAGGIO = "Indica soltanto misure, tramiteProfessionista e fascePerMisura";
     static final String MISURE_NON_VALIDE = "Indica le misure con i loro identificativi numerici";
     static final String NESSUNA_MISURA = "Seleziona almeno una misura";
     static final String TROPPE_MISURE = "Puoi aggiungere al massimo " + MASSIMO + " misure insieme";
@@ -45,16 +50,15 @@ record OfferteJson(
         return List.copyOf(misure);
     }
 
-    /**
-     * Modalità dichiarata per tutte le misure.
-     *
-     * @return vero se l'erogazione avviene tramite professionista
-     * @throws DatiJsonNonValidiException se il campo manca
-     */
-    boolean valore() {
-        if (tramiteProfessionista == null) {
-            throw new DatiJsonNonValidiException(OffertaJson.CAMPO, OffertaJson.MESSAGGIO);
+    /** Abbina gli orari per identificativo, indipendentemente dall'ordine delle caselle nel modulo. */
+    List<OffertaOpt> offerte() {
+        var scelte = misureScelte().stream().distinct().toList();
+        var orari = fascePerMisura == null ? Map.<String, List<FasciaSettimanale>>of() : fascePerMisura;
+        var offerte = scelte.stream().map(id -> new OffertaJson(tramiteProfessionista,
+                orari.get(id.toString())).perMisura(id)).toList();
+        if (orari.size() != offerte.size()) {
+            throw new DatiJsonNonValidiException("fascePerMisura", "Indica orari solo per le misure selezionate");
         }
-        return tramiteProfessionista;
+        return offerte;
     }
 }

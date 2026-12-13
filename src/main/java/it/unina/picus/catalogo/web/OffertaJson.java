@@ -1,29 +1,36 @@
 package it.unina.picus.catalogo.web;
 
+import it.unina.picus.catalogo.api.CatalogoApi.FasciaSettimanale;
+import it.unina.picus.catalogo.api.CatalogoApi.OffertaOpt;
 import it.unina.picus.shared.DatiJsonNonValidiException;
+import it.unina.picus.shared.FormatoJson;
 import it.unina.picus.shared.JsonRigoroso;
 
+import java.util.List;
+
 /**
- * Corpo della dichiarazione di offerta di una OPT: il solo booleano {@code tramiteProfessionista}, obbligatorio.
+ * Modalità e orari di una misura dell'OPT autenticata.
  *
  * @param tramiteProfessionista erogazione tramite un professionista esterno
+ * @param fasce intervalli settimanali in ora locale di Roma
  */
 @JsonRigoroso(campo = OffertaJson.CAMPO, messaggio = OffertaJson.MESSAGGIO)
-record OffertaJson(Boolean tramiteProfessionista) {
+record OffertaJson(Boolean tramiteProfessionista,
+                   @FormatoJson(OffertaJson.ORARI_NON_VALIDI) List<FasciaSettimanale> fasce) {
+
+    static final String ORARI_NON_VALIDI = "Indica giorno, inizio e fine in HH:mm con fine successiva all’inizio";
 
     static final String CAMPO = "tramiteProfessionista";
-    static final String MESSAGGIO = "Indica soltanto tramiteProfessionista come valore booleano";
+    static final String MESSAGGIO = "Indica tramiteProfessionista come valore booleano";
 
-    /**
-     * Valore dichiarato.
-     *
-     * @return vero se l'erogazione avviene tramite professionista
-     * @throws DatiJsonNonValidiException se il campo manca
-     */
-    boolean valore() {
+    /** Associa la dichiarazione alla misura indicata nel percorso o nella selezione multipla. */
+    OffertaOpt perMisura(long misuraId) {
         if (tramiteProfessionista == null) {
             throw new DatiJsonNonValidiException(CAMPO, MESSAGGIO);
         }
-        return tramiteProfessionista;
+        if (fasce == null || fasce.isEmpty()) {
+            throw new DatiJsonNonValidiException("fasce", "Aggiungi almeno una fascia per la misura " + misuraId);
+        }
+        return new OffertaOpt(misuraId, tramiteProfessionista, fasce);
     }
 }

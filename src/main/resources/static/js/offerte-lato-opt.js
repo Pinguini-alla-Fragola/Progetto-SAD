@@ -4,7 +4,8 @@ import { api, ErroreHttp } from './area-client.js';
 import { leggiElenco, ricordaElenco } from './catalogo-condiviso.js';
 import { renderList, listRow } from './list-view.js';
 import { confermaOperazione } from './conferma.js';
-import { el } from './dom.js';
+import { el, pulsante } from './dom.js';
+import { leggiOrari, modificaOrari, moduloOrari, riepilogoOrari } from './orari-offerta.js';
 import { mostraEsito, mostraErroriForm, pulisciErroriForm } from './esiti-form.js';
 import { LetturaRecente } from './lettura-recente.js';
 import { descrizioneModalita, risolviEtichettaMisura, risolviMisureSconosciute } from './offerte-comune.js';
@@ -20,6 +21,7 @@ class OffertaOpt {
         this.fieldset = form.querySelector('fieldset.campi-form');
         this.sceltaMisure = form.querySelector('#offerta-misure');
         this.conteggioScelte = form.querySelector('#offerta-selezionate');
+        this.orari = form.querySelector('#offerta-orari');
         this.selectMod = form.elements.tramiteProfessionista;
         this.submitBtn = form.querySelector('button[type="submit"]');
         this.esitoForm = form.querySelector('.picus-esito');
@@ -51,7 +53,16 @@ class OffertaOpt {
 
     /** Il pulsante dice quante misure salva; senza misure scelte resta spento. */
     aggiornaScelte() {
-        const quante = this.misureScelte().length;
+        const scelte = this.misureScelte();
+        const gruppi = new Map([...this.orari.children].map(gruppo => [gruppo.dataset.misuraId, gruppo]));
+        this.orari.replaceChildren(...scelte.map(id => {
+            if (gruppi.has(id)) return gruppi.get(id);
+            const titolo = risolviEtichettaMisura(id, this.mappaMisure).titolo;
+            const gruppo = moduloOrari(titolo);
+            gruppo.dataset.misuraId = id;
+            return gruppo;
+        }));
+        const quante = scelte.length;
         if (this.conteggioScelte) {
             this.conteggioScelte.textContent = quante === 0 ? 'Nessuna misura selezionata'
                 : (quante === 1 ? '1 misura selezionata' : `${quante} misure selezionate`);
@@ -98,6 +109,14 @@ class OffertaOpt {
         this.aggiornaScelte();
     }
 
+    /** Riutilizza la stessa operazione atomica per il cambio di modalità e la modifica degli orari. */
+    async aggiornaMisura(id, tramiteProfessionista, fasce, messaggio) {
+        await api('/api/catalogo/offerte-opt/misure/' + encodeURIComponent(id), {
+            method: 'PUT', body: { tramiteProfessionista, fasce }
+        });
+        await this.carica({ preservaMessaggio: messaggio });
+    }
+
     /** Diretta o tramite professionista: si preme la modalità non in vigore per cambiarla. */
     sceltaModalita(modalita, { id, info, offerta, riga }) {
         const prossimoValore = !offerta.tramiteProfessionista;
@@ -111,16 +130,15 @@ class OffertaOpt {
         modalita.append(btnDiretta, btnEsterna);
         btnCambia.addEventListener('click', async () => {
             if (riga.occupata) return;
+            if (!offerta.fasce?.length) {
+                mostraEsito(riga.esito, 'Completa gli orari prima di cambiare la modalità.', { errore: true });
+                return;
+            }
             riga.occupa(true);
             mostraEsito(riga.esito, `Aggiornamento di ${info.titolo}…`);
             try {
-                await api(`/api/catalogo/offerte-opt/misure/${encodeURIComponent(id)}`, {
-                    method: 'PUT',
-                    body: { tramiteProfessionista: prossimoValore }
-                });
                 const msg = `${info.titolo}: ${descrizioneModalita(prossimoValore)}.`;
-                mostraEsito(this.dom.esitoLista, msg);
-                await this.carica({ preservaMessaggio: msg });
+                await this.aggiornaMisura(id, prossimoValore, offerta.fasce, msg);
             } catch (causa) {
                 mostraEsito(riga.esito, causa?.campi?.misuraId || causa?.message || 'Aggiornamento non riuscito.', {
                     errore: true,
@@ -194,13 +212,16 @@ class OffertaOpt {
         };
         if (info.attiva) {
             this.sceltaModalita(modalita, { id, info, offerta, riga });
+            const testo = offerta.fasce?.length ? 'Modifica orari' : 'Completa orari';
+            azioni.append(pulsante(testo, () => modificaOrari(info.titolo, offerta.fasce,
+                fasce => this.aggiornaMisura(id, offerta.tramiteProfessionista, fasce, 'Orari aggiornati per ' + info.titolo + '.'))));
         } else {
             modalita.append(el('span', descModalita));
         }
         azioni.append(this.pulsanteRitira({ id, info, riga }));
         heading.classList.add('offerta-riga');
         heading.append(el('span', info.codice, 'misura-codice'), identita, modalita, azioni);
-        nodo.append(heading, esitoRiga);
+        nodo.append(heading, riepilogoOrari(offerta.fasce), esitoRiga);
         return listRow(nodo, {
             text: `${info.titolo} ${descModalita} ${info.attiva ? 'Attiva' : 'Disattivata'}`,
             filters: { modalita: offerta.tramiteProfessionista ? 'PROFESSIONISTA' : 'DIRETTA' },
@@ -290,6 +311,16 @@ class OffertaOpt {
             mostraErroriForm(form, { misuraId: 'Seleziona almeno una misura da aggiungere.' });
             return;
         }
+        const fascePerMisura = {};
+        for (const gruppo of this.orari.children) {
+            const fasce = leggiOrari(gruppo);
+            if (!fasce) {
+                mostraEsito(esitoForm, 'Completa gli orari di ' + gruppo.querySelector('legend').textContent + '.',
+                    { errore: true });
+                return;
+            }
+            fascePerMisura[gruppo.dataset.misuraId] = fasce;
+        }
         const tramiteProfessionista = selectMod?.value === 'true';
         const inviate = new Set(scelte);
         this.invioInCorso = true;
@@ -299,7 +330,7 @@ class OffertaOpt {
         try {
             await api('/api/catalogo/offerte-opt/misure', {
                 method: 'PUT',
-                body: { misure: scelte.map(Number), tramiteProfessionista }
+                body: { misure: scelte.map(Number), tramiteProfessionista, fascePerMisura }
             });
             const conferma = scelte.length === 1
                 ? `${risolviEtichettaMisura(scelte[0], this.mappaMisure).titolo} aggiunta all’offerta (${descrizioneModalita(tramiteProfessionista)}).`

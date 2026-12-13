@@ -1,5 +1,6 @@
 package it.unina.picus.catalogo.web;
 
+import static it.unina.picus.shared.OrariOfferta.singola;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
@@ -149,7 +150,7 @@ class OffertaOptIntegrazioneTest {
                 "{\"tramiteProfessionista\":null}",
                 "{\"tramiteProfessionista\":1}",
                 "{\"tramiteProfessionista\":true,\"altro\":1}"})
-        @DisplayName("Un corpo diverso dal solo booleano tramiteProfessionista è rifiutato e non salva nulla")
+        @DisplayName("Una modalità non booleana o un campo estraneo sono rifiutati")
         void rifiutaCorpoNonValido(String corpo) throws Exception {
             dichiaraConCorpo(optA, m01, corpo)
                     .andExpect(status().isBadRequest())
@@ -318,13 +319,12 @@ class OffertaOptIntegrazioneTest {
             assertThat(candidati(esito)).containsExactly(optA);
             senzaDisponibilitaPreventive(esito, "$[0]", "$[0].erogatore");
 
-            MvcResult offerta = mvc.perform(get(OFFERTA, optA).with(user(banco.toString()).roles("BANCO")))
+            mvc.perform(get(OFFERTA, optA).with(user(banco.toString()).roles("BANCO")))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.length()").value(1))
                     .andExpect(jsonPath("$[0].misuraId").value(m01))
                     .andExpect(jsonPath("$[0].tramiteProfessionista").value(true))
-                    .andReturn();
-            senzaDisponibilitaPreventive(offerta, "$[0]");
+                    .andExpect(jsonPath("$[0].fasce.length()").value(3));
         }
 
         @Test
@@ -382,7 +382,7 @@ class OffertaOptIntegrazioneTest {
             for (var attore : List.of(new Attore(banco, "BANCO"), new Attore(operatore, "OPERATORE"))) {
                 mvc.perform(put(MISURA_OFFERTA, m01).with(user(attore.id().toString()).roles(attore.ruolo()))
                         .with(csrf()).contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"tramiteProfessionista\":false}"))
+                        .content(singola(false)))
                         .andExpect(status().isForbidden());
                 mvc.perform(delete(MISURA_OFFERTA, m01).with(user(attore.id().toString()).roles(attore.ruolo()))
                         .with(csrf()))
@@ -400,12 +400,12 @@ class OffertaOptIntegrazioneTest {
         void senzaSessioneOToken() throws Exception {
             mvc.perform(get(OFFERTA, optA)).andExpect(status().isUnauthorized());
             mvc.perform(put(MISURA_OFFERTA, m01).with(csrf()).contentType(MediaType.APPLICATION_JSON)
-                    .content("{\"tramiteProfessionista\":false}"))
+                    .content(singola(false)))
                     .andExpect(status().isUnauthorized());
             mvc.perform(delete(MISURA_OFFERTA, m01).with(csrf())).andExpect(status().isUnauthorized());
 
             mvc.perform(put(MISURA_OFFERTA, m01).with(user(optA.toString()).roles("OPT"))
-                    .contentType(MediaType.APPLICATION_JSON).content("{\"tramiteProfessionista\":false}"))
+                    .contentType(MediaType.APPLICATION_JSON).content(singola(false)))
                     .andExpect(status().isForbidden());
             mvc.perform(delete(MISURA_OFFERTA, m01).with(user(optA.toString()).roles("OPT")))
                     .andExpect(status().isForbidden());
@@ -511,7 +511,7 @@ class OffertaOptIntegrazioneTest {
     }
 
     private ResultActions dichiara(UUID opt, long misura, boolean tramiteProfessionista) throws Exception {
-        return dichiaraConCorpo(opt, misura, "{\"tramiteProfessionista\":" + tramiteProfessionista + "}");
+        return dichiaraConCorpo(opt, misura, singola(tramiteProfessionista));
     }
 
     private ResultActions dichiaraConCorpo(UUID opt, long misura, String corpo) throws Exception {
