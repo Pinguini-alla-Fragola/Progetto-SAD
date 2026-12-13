@@ -6,7 +6,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { NodoFinto } from './supporto/dom-finto.mjs';
-import { attendiGiri, sostituisciGlobali } from './supporto/ambiente.mjs';
+import { attendiGiri, rispostaInSospeso, sostituisciGlobali } from './supporto/ambiente.mjs';
 import { conEventi } from './supporto/documento-eventi.mjs';
 import { corpoFigure, ENDPOINT_FIGURE, initFigureProfessionaliBanco } from '../../main/resources/static/js/impostazioni-figure.js';
 import { EVENTI, pubblica } from '../../main/resources/static/js/eventi-area.js';
@@ -351,6 +351,97 @@ test('con l’elenco cambiato da un altro account (409) si rilegge quello in vig
     assert.match(pagina.esito.textContent, /^Un altro account del Banco ha cambiato le figure nel frattempo/);
     await pagina.clic(pagina.leva('Psicologo'));
     assert.equal(pagina.salvataggi().at(-1).corpo.versioneRecord, 9, 'si riparte dalla revisione riletta');
+});
+
+/**
+ * Trattiene la prossima lettura finché il test non la consegna. Con {@code fotografia} la risposta è quella del momento
+ * della richiesta (una GET lenta che arriva tardi); senza, il server la prepara alla consegna (una GET partita prima
+ * di un cambio e servita dopo).
+ */
+function trattieniLettura(server, { fotografia = false } = {}) {
+    const originale = server.rispondi;
+    const sospesa = rispostaInSospeso();
+    let richiesta = null;
+    server.rispondi = (metodo, corpo) => {
+        if (metodo !== 'GET') return originale(metodo, corpo);
+        server.rispondi = originale;
+        richiesta = { pronta: fotografia ? originale(metodo, corpo) : null };
+        return sospesa.risposta;
+    };
+    return {
+        partita: () => richiesta !== null,
+        consegna: async () => {
+            sospesa.consegna(richiesta.pronta ?? originale('GET'));
+            await attendiGiri(6);
+        }
+    };
+}
+
+/** Il segnale di un cambio senza aspettarne la fine: la rilettura può restare in volo. */
+const segnaleInVolo = async pagina => {
+    for (const { aggiorna } of pagina.iscrizioni) void aggiorna({ automatica: true, segnale: true });
+    await attendiGiri(6);
+};
+
+test('se durante la conferma un altro account rinomina la figura, l’eliminazione non tocca quella rinominata', async t => {
+    const server = serverFigure();
+    const pagina = paginaFigure(t, server);
+    await pagina.avvia();
+    await pagina.clic(pagina.rinomina('Mediatore socio culturale'));
+    await pagina.clic(pagina.elimina);
+    assert.match(pagina.documento._dialog.textContent, /Eliminare «Mediatore socio culturale»\?/);
+
+    server.stato.figure[2].nome = 'Educatore';
+    server.stato.versioneRecord += 1;
+    await pagina.segnale();
+    assert.equal(pagina.righe()[2].nome, 'Educatore', 'la rilettura automatica arriva mentre si conferma');
+
+    await pagina.rispondiConferma('conferma');
+    assert.equal(pagina.salvataggi().at(-1).corpo.versioneRecord, 3,
+        'la conferma vale per l’elenco su cui è stata chiesta: il server risponde 409');
+    assert.deepEqual(server.stato.figure.map(({ nome }) => nome), ['Assistente sociale', 'Psicologo', 'Educatore']);
+    assert.deepEqual(pagina.righe().map(({ nome }) => nome), ['Assistente sociale', 'Psicologo', 'Educatore']);
+    assert.match(pagina.esito.textContent, /^Un altro account del Banco ha cambiato le figure nel frattempo/);
+});
+
+test('anche con una rilettura già in volo quando si apre la conferma, l’eliminazione usa la revisione confermata', async t => {
+    const server = serverFigure();
+    const pagina = paginaFigure(t, server);
+    await pagina.avvia();
+    const lettura = trattieniLettura(server);
+    await segnaleInVolo(pagina);
+    assert.equal(lettura.partita(), true);
+
+    await pagina.clic(pagina.rinomina('Mediatore socio culturale'));
+    await pagina.clic(pagina.elimina);
+    server.stato.figure[2].nome = 'Educatore';
+    server.stato.versioneRecord += 1;
+    await lettura.consegna();
+    assert.equal(pagina.righe()[2].nome, 'Educatore');
+
+    await pagina.rispondiConferma('conferma');
+    assert.equal(pagina.salvataggi().at(-1).corpo.versioneRecord, 3);
+    assert.equal(server.stato.figure.length, 3, 'la figura rinominata resta');
+    assert.match(pagina.esito.textContent, /^Un altro account del Banco ha cambiato le figure nel frattempo/);
+});
+
+test('una rilettura lenta partita prima di un salvataggio non riporta a video lo stato di prima', async t => {
+    const server = serverFigure();
+    const pagina = paginaFigure(t, server);
+    await pagina.avvia();
+    const lettura = trattieniLettura(server, { fotografia: true });
+    await segnaleInVolo(pagina);
+
+    await pagina.clic(pagina.leva('Psicologo'));
+    assert.equal(server.stato.versioneRecord, 4);
+    assert.deepEqual(pagina.righe()[1], { nome: 'Psicologo', spenta: true, accesa: false });
+
+    await lettura.consegna();
+    assert.deepEqual(pagina.righe()[1], { nome: 'Psicologo', spenta: true, accesa: false },
+        'la risposta della revisione 3 arriva dopo il salvataggio della 4 e non conta più');
+    await pagina.clic(pagina.leva('Assistente sociale'));
+    assert.equal(pagina.salvataggi().at(-1).corpo.versioneRecord, 4, 'la modifica dopo parte dalla revisione 4');
+    assert.equal(pagina.salvataggi().at(-1).corpo.figure[1].attiva, false);
 });
 
 test('un cambio di un altro account si vede da solo, ma non con la finestra aperta', async t => {
