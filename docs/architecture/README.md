@@ -42,6 +42,7 @@ a V2 ha 7 tabelle. I riferimenti agli account sono identificativi logici.
 | CC-01 · Struttura runtime | ![Struttura runtime](diagrams/C%26C/Diagramma-C%26C.png) | Protocolli fra client, webapp, Rendicontazione, RabbitMQ, PostgreSQL, servizio di stato e servizi esterni. |
 | CC-02 · Ingresso web e accesso ai dati | ![Ingresso web e accesso ai dati](diagrams/C%26C/Monolite-C%26C.png) | Passaggio delle richieste dal web ai moduli e accesso a PostgreSQL. |
 | CC-03 · Collaborazioni tra componenti | ![Collaborazioni tra componenti](diagrams/C%26C/Collaborazioni-C%26C.png) | Collaborazioni dei moduli applicativi, inclusa la notifica al Banco al completamento delle schede trimestrali. |
+| CC-04 · Assistenti AI | ![Assistenti AI](diagrams/C%26C/Assistenti-C%26C.png) | Collegamento degli assistenti AI con MCP e OAuth 2.1 e componenti che gli strumenti usano per conto dell’account. |
 | Rendicontazione · Consultazione del trimestre | ![Consultazione del trimestre](diagrams/rendicontazione/PICUS-Consultazione-Trimestre.svg) | Percorso locale, inoltro via gateway e risposta al Banco in caso di guasto del servizio. |
 | Walking skeleton 1 · Accesso e invio | ![Accesso e invio](diagrams/walking-skeleton/01-accesso-invio/PICUS-Walking-Skeleton.png) | Accesso della OPT e invio di una richiesta. |
 | Walking skeleton 2 · Presa in carico e contatto | ![Presa in carico e contatto](diagrams/walking-skeleton/02-presa-in-carico/PICUS-Walking-Skeleton-2-Presa-in-carico.png) | Presa in carico, ricerca e contatto degli erogatori. |
