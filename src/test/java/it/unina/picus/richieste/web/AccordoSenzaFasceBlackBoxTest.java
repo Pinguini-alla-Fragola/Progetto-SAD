@@ -169,6 +169,7 @@ class AccordoSenzaFasceBlackBoxTest {
     // ------------------------------------------------------------------ CA-05
 
     @Test
+    @Tag("task-655")
     @DisplayName("CA-05 - dopo la conferma l'OPT cambia la propria offerta: l'accordo in presenza resta quello approvato")
     void ca05_modificaDellOffertaDopoLaConferma() throws Exception {
         UUID richiesta = confermataInPresenza();
@@ -217,6 +218,7 @@ class AccordoSenzaFasceBlackBoxTest {
     // ------------------------------------------------------------------ CA-06
 
     @Test
+    @Tag("task-655")
     @DisplayName("CA-06 - un'OPT estranea che dichiara la stessa misura non cambia l'offerta dell'erogatrice né l'accordo")
     void ca06_optEstraneaNonTocca() throws Exception {
         UUID richiesta = confermataInPresenza();
