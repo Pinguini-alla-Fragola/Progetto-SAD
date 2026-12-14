@@ -97,6 +97,20 @@ test('un indirizzo appena scritto si riconosce, la punteggiatura dopo no', () =>
     assert.equal(indirizzoPrimaDi('nessun link qui', 15), null);
 });
 
+test('l\'indirizzo si cerca solo nella parola che finisce al cursore', () => {
+    const testo = 'apri https://www.esempio.it/a e poi scrivi';
+    assert.deepEqual(indirizzoPrimaDi(testo, 29), { inizio: 5, fine: 29, indirizzo: 'https://www.esempio.it/a' },
+        'cursore a metà testo');
+    assert.deepEqual(indirizzoPrimaDi('prima riga\nwww.esempio.it', 25), { inizio: 11, fine: 25, indirizzo: 'www.esempio.it' },
+        'link dopo un a capo');
+    assert.equal(indirizzoPrimaDi('vedi https://www.esempio.it ', 28), null, 'cursore subito dopo uno spazio');
+    assert.equal(indirizzoPrimaDi('', 0), null, 'testo vuoto');
+    const lungo = 'a'.repeat(100_000) + ' ';
+    const inizioMisura = performance.now();
+    assert.equal(indirizzoPrimaDi(lungo, lungo.length), null);
+    assert.ok(performance.now() - inizioMisura < 50, 'una sequenza lunga che finisce con uno spazio resta immediata');
+});
+
 test('la bozza si salva per account, si cancella vuota e sopravvive a una memoria rotta', () => {
     const dati = new Map();
     const memoria = { getItem: k => dati.get(k) ?? null, setItem: (k, v) => dati.set(k, v), removeItem: k => dati.delete(k) };
