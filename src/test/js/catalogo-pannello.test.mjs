@@ -105,6 +105,27 @@ for (const [come, chiudi] of [
     });
 }
 
+test('un clic fuori dal pannello lo chiude senza salvare; un trascinamento iniziato dentro no', async t => {
+    const pagina = paginaCatalogo(t);
+    const [pannello] = await apriModifica(pagina);
+    pannello.getBoundingClientRect = () => ({ left: 500, right: 900, top: 0, bottom: 800 });
+    const evento = (type, clientX, target = pannello) => ({ type, target, clientX, clientY: 300, preventDefault() {} });
+    const campo = pannello.querySelector('[name="codice"]');
+
+    pannello.dispatchEvent(evento('pointerdown', 600, campo));
+    pannello.dispatchEvent(evento('click', 100));
+    assert.equal(pannelloAperto(pagina.lista).length, 1, 'la selezione rilasciata fuori non chiude');
+    pannello.dispatchEvent(evento('pointerdown', 600));
+    pannello.dispatchEvent(evento('click', 600));
+    assert.equal(pannelloAperto(pagina.lista).length, 1, 'un clic dentro il riquadro non chiude');
+
+    pannello.dispatchEvent(evento('pointerdown', 100));
+    pannello.dispatchEvent(evento('click', 100));
+    await attendi();
+    assert.deepEqual(pannelloAperto(pagina.lista), []);
+    assert.equal(pagina.chiamate.filter(({ metodo }) => metodo === 'PUT').length, 0);
+});
+
 test('una rilettura automatica dell’elenco lascia aperto il pannello con la bozza', async t => {
     const pagina = paginaCatalogo(t);
     const [pannello] = await apriModifica(pagina);

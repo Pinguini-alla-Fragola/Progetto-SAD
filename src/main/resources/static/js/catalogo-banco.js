@@ -7,6 +7,7 @@ import { messaggioErrore, messaggioRete, mostraErroriForm, pulisciErroriForm } f
 import { confermaOperazione } from './conferma.js';
 import { EVENTI, pubblica } from './eventi-area.js';
 import { LetturaRecente } from './lettura-recente.js';
+import { chiudiConClicSulVelo } from './pannello-laterale.js';
 
 const URL_CATALOGO = '/api/catalogo/misure/tutte';
 
@@ -132,7 +133,8 @@ function pulsanteAzione(testo, classe, tipo, azione) {
 
 /**
  * Modulo di modifica di una misura, con i valori della bozza in corso, in un pannello che si apre da destra: l'elenco
- * resta visibile dietro. Il pannello è un dialog modale, quindi Esc e il focus intrappolato li gestisce il browser.
+ * resta visibile dietro. Il pannello è un dialog modale, quindi Esc e il focus intrappolato li gestisce il browser;
+ * un clic sul velo lo chiude come «Annulla».
  */
 function editorMisura(misura, bozza, aperto) {
     const pannello = el('dialog', null, 'pannello-laterale');
@@ -298,11 +300,13 @@ class CatalogoBanco {
         };
         btnAnnulla.addEventListener('click', annulla);
         btnChiudi.addEventListener('click', annulla);
-        // Esc chiude il pannello come «Annulla»: l'elenco si ridisegna e il focus torna su «Modifica».
+        // Esc e un clic fuori dal pannello lo chiudono come «Annulla»: l'elenco si ridisegna e il focus torna su
+        // «Modifica».
         pannello.addEventListener('cancel', event => {
             event.preventDefault();
             annulla();
         });
+        chiudiConClicSulVelo(pannello, annulla);
         let salvataggioInCorso = false;
         editor.addEventListener('submit', async event => {
             event.preventDefault();
