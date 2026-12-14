@@ -140,6 +140,12 @@ class OrariOffertaIntegrazioneTest {
         comando(ORARI, m02, "{\"versione\":0,\"fasce\":" + SETTIMANA + "}").andExpect(status().isNotFound());
         assertThat(jdbc.queryForObject("select count(*) from catalogo_offerte_opt where misura_id = ?",
                 Integer.class, m02)).isZero();
+
+        new DatiSintetici(jdbc).ritiraOfferta(opt, m01);
+        comando(ORARI, m01, "{\"versione\":0,\"fasce\":[{\"giorno\":5,\"inizio\":\"08:00\",\"fine\":\"09:00\"}]}")
+                .andExpect(status().isNotFound());
+        assertThat(versione(m01)).isZero();
+        assertThat(fasce(m01)).isEqualTo(3);
     }
 
     @ParameterizedTest

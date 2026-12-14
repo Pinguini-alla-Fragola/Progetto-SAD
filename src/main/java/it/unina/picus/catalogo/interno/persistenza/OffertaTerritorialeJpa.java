@@ -110,10 +110,11 @@ class OffertaTerritorialeJpa implements OffertaTerritoriale {
                 where opt_id = ? and misura_id = ? and attiva and versione_orari = ?
                 """, optId, misuraId, versioneLetta);
         if (aggiornate == 0) {
-            Integer corrente = jdbc.query("""
+            // L'offerta attiva c'è ma su un'altra versione, oppure manca o è ritirata.
+            return jdbc.query("""
                     select 1 from catalogo_offerte_opt where opt_id = ? and misura_id = ? and attiva
-                    """, righe -> righe.next() ? 1 : null, optId, misuraId);
-            return corrente == null ? EsitoOrari.OFFERTA_ASSENTE : EsitoOrari.VERSIONE_SUPERATA;
+                    """, righe -> righe.next() ? EsitoOrari.VERSIONE_SUPERATA : EsitoOrari.OFFERTA_ASSENTE,
+                    optId, misuraId);
         }
         scriviOrari(optId, misuraId, fasce);
         return EsitoOrari.SALVATI;
