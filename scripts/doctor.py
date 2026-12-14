@@ -159,50 +159,92 @@ def controlli_compose(configurazione):
     return esiti, configurata and motore, informazioni
 
 
-def cartella_dati_docker_desktop():
-    """Individua il disco fisico che ospita i dati della VM di Docker Desktop."""
-    casa = Path.home()
-    if sys.platform == "win32":
-        impostazioni = Path(os.environ.get("APPDATA") or casa / "AppData/Roaming") / "Docker"
-        dati = Path(os.environ.get("LOCALAPPDATA") or casa / "AppData/Local") / "Docker"
-        dati_hyperv = Path(os.environ.get("PROGRAMDATA") or r"C:\ProgramData") / "DockerDesktop"
-        immagini_wsl = [dati / "wsl/disk/docker_data.vhdx", dati / "wsl/data/ext4.vhdx"]
-        immagini_vm = [dati / "vm-data/DockerDesktop.vhdx", dati_hyperv / "vm-data/DockerDesktop.vhdx"]
-        immagini = immagini_wsl + immagini_vm
-    elif sys.platform == "darwin":
-        impostazioni = casa / "Library/Group Containers/group.com.docker"
-        immagini = [casa / "Library/Containers/com.docker.docker/Data/vms/0/data/Docker.raw"]
-    elif sys.platform.startswith("linux"):
-        impostazioni = casa / ".docker/desktop"
-        immagini = [impostazioni / "vms/0/data/Docker.raw"]
-    else:
+def casa():
+    """Cartella dell'utente; None se il sistema non la indica (per esempio senza USERPROFILE su Windows)."""
+    try:
+        return Path.home()
+    except RuntimeError:
         return None
 
+
+def cartella_di_sistema(variabile, ripiego):
+    """Cartella indicata dalla variabile d'ambiente; altrimenti quella sotto la home, se nota."""
+    valore = os.environ.get(variabile)
+    if valore:
+        return Path(valore)
+    utente = casa()
+    return utente / ripiego if utente else None
+
+
+def posizioni_docker_desktop():
+    """Impostazioni e immagini disco (WSL 2, VM) di Docker Desktop; None se non si possono individuare."""
+    if sys.platform == "win32":
+        roaming = cartella_di_sistema("APPDATA", "AppData/Roaming")
+        locale = cartella_di_sistema("LOCALAPPDATA", "AppData/Local")
+        if roaming is None or locale is None:
+            return None
+        dati = locale / "Docker"
+        dati_hyperv = Path(os.environ.get("PROGRAMDATA") or r"C:\ProgramData") / "DockerDesktop"
+        return (roaming / "Docker",
+                [dati / "wsl/disk/docker_data.vhdx", dati / "wsl/data/ext4.vhdx"],
+                [dati / "vm-data/DockerDesktop.vhdx", dati_hyperv / "vm-data/DockerDesktop.vhdx"])
+    utente = casa()
+    if utente is None:
+        return None
+    if sys.platform == "darwin":
+        return (utente / "Library/Group Containers/group.com.docker", [],
+                [utente / "Library/Containers/com.docker.docker/Data/vms/0/data/Docker.raw"])
+    if sys.platform.startswith("linux"):
+        impostazioni = utente / ".docker/desktop"
+        return impostazioni, [], [impostazioni / "vms/0/data/Docker.raw"]
+    return None
+
+
+def impostazioni_docker_desktop(cartella):
+    """Prima configurazione trovata, con le chiavi senza distinzione di maiuscole; {} se manca, None se non valida."""
     for nome in ("settings-store.json", "settings.json"):
         try:
-            configurazione = json.loads((impostazioni / nome).read_text(encoding="utf-8-sig"))
+            configurazione = json.loads((cartella / nome).read_text(encoding="utf-8-sig"))
         except FileNotFoundError:
             continue
         if not isinstance(configurazione, dict):
             return None
-        chiavi = {chiave.casefold(): valore for chiave, valore in configurazione.items()}
-        posizione = chiavi.get("datafolder")
-        if sys.platform == "win32":
-            posizione_wsl = chiavi.get("customwsldistrodir")
-            usa_wsl = chiavi.get("wslengineenabled")
-            if usa_wsl is True:
-                posizione = posizione_wsl
-                immagini = immagini_wsl
-            elif usa_wsl is False:
-                immagini = immagini_vm
-            elif posizione_wsl:
-                if posizione and posizione != posizione_wsl:
-                    return None
-                posizione = posizione_wsl
-        if posizione:
-            return Path(posizione) if isinstance(posizione, str) else None
-        break
+        return {chiave.casefold(): valore for chiave, valore in configurazione.items()}
+    return {}
 
+
+def backend_windows(chiavi, immagini_wsl, immagini_vm):
+    """Posizione configurata e immagini del backend attivo (WSL 2 o Hyper-V).
+
+    Senza indicazione del backend e con due posizioni discordanti restituisce None."""
+    posizione = chiavi.get("datafolder")
+    posizione_wsl = chiavi.get("customwsldistrodir")
+    usa_wsl = chiavi.get("wslengineenabled")
+    if usa_wsl is True:
+        return posizione_wsl, immagini_wsl
+    if usa_wsl is False:
+        return posizione, immagini_vm
+    if posizione_wsl and posizione and posizione != posizione_wsl:
+        return None
+    return posizione_wsl or posizione, immagini_wsl + immagini_vm
+
+
+def cartella_dati_docker_desktop():
+    """Individua il disco fisico che ospita i dati della VM di Docker Desktop."""
+    posizioni = posizioni_docker_desktop()
+    if posizioni is None:
+        return None
+    impostazioni, immagini_wsl, immagini_vm = posizioni
+    chiavi = impostazioni_docker_desktop(impostazioni)
+    if chiavi is None:
+        return None
+    scelta = (backend_windows(chiavi, immagini_wsl, immagini_vm) if sys.platform == "win32"
+              else (chiavi.get("datafolder"), immagini_wsl + immagini_vm))
+    if scelta is None:
+        return None
+    posizione, immagini = scelta
+    if posizione:
+        return Path(posizione) if isinstance(posizione, str) else None
     dischi = [immagine for immagine in immagini if immagine.is_file()]
     return dischi[0].resolve(strict=True).parent if len(dischi) == 1 else None
 
@@ -232,7 +274,8 @@ def segnala_spazio_docker(informazioni):
         if cartella is not None and cartella.is_absolute():
             cartella = cartella.resolve(strict=True)
             spazio = shutil.disk_usage(cartella).free
-    except (OSError, ValueError):
+    except (OSError, ValueError, RuntimeError):
+        # Il controllo è solo informativo: non deve mai fermare l'avvio.
         pass
     if spazio is None:
         print(f"{avviso}  Spazio disco Docker non verificato per il contesto corrente.", flush=True)
