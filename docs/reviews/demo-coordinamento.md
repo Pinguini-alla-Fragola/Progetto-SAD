@@ -93,8 +93,22 @@ Usa la password `PICUS_DEMO_PASSWORD` per questi percorsi:
 | --- | --- |
 | `banco@picus.test` | Filtra la coda per stato, apri una pratica presa in carico e visualizza i candidati sulla mappa. Controlla i riscontri mancanti e il riepilogo dei quattro trimestri conclusi. |
 | `opt-a@picus.test` | Apri le richieste già presenti, consulta un accordo e conferma una comunicazione ricevuta. |
-| `opt-mappa-001@example.invalid` | Consulta la cronologia, le offerte e i conteggi trimestrali di una OPT del dataset. Sono disponibili anche le OPT `002` e `003`. |
+| Da `opt-mappa-001@example.invalid` a `opt-mappa-450@example.invalid` | Accedi come una delle 450 OPT sintetiche. Il numero della mail corrisponde al codice struttura `OPT-MAPPA-NNN`. |
 | `operatore@picus.test` | Apri gli avvisi operativi e consulta le schede trimestrali. Sono disponibili anche gli account da `operatore-demo-01@example.invalid` a `operatore-demo-03@example.invalid`. |
+
+Per le prove sugli orari e sul carico parti dalle OPT sintetiche di Napoli.
+Le pratiche dedicate sono visibili anche a `opt-a@picus.test`, che le ha inviate.
+
+| Caso | Percorso |
+| --- | --- |
+| Due fasce nello stesso giorno | Accedi con `opt-mappa-265@example.invalid`. Nell’offerta `M01` (Accoglienza e ascolto) trovi il martedì 09:00–12:00 e 14:00–17:00. Nel calendario trovi due conferme il martedì e una proposta il giovedì alle 11:00. |
+| Orari diversi per misura | Apri «Orientamento da fissare con orari diversi» con l’OPT 265 o il Banco. Nella misura `M02` il mercoledì è evidenziato dalle 15:00 alle 18:00. Prova a selezionare le 10:00 di un mercoledì futuro per vedere l’avviso fuori fascia. |
+| Orari da completare | Apri «Accoglienza da fissare con orari da completare» con `opt-mappa-256@example.invalid` o il Banco. La misura `M01` usa il selettore ordinario e indica che gli orari sono da completare. |
+| Carico degli erogatori | Come Banco, apri «Confronto del carico degli erogatori di Napoli». Confronta in elenco e sulla mappa le OPT 265, 255 e 256. La fixture aggiunge due conferme future alla 265, una alla 255 e pratiche da fissare alle OPT 265 e 256, oltre allo storico già presente. |
+| Confronto CSV | Come Banco, esporta l’anagrafica OPT. In una copia del CSV mantieni l’intestazione e la riga dell’OPT 265 e cambia il nome lasciando la stessa email. Carica la copia da «Nuova OPT» → «Da file CSV» e controlla il confronto in anteprima. |
+
+Gli appuntamenti di questi casi sono datati rispetto al primo caricamento
+e si consultano nel calendario della settimana in cui sono stati fissati.
 
 Gli avvisi e le comunicazioni dello storico compaiono nell’app. Mailpit mostra
 le email generate dalle azioni che esegui durante la prova.
@@ -106,6 +120,11 @@ preservando gli account e i riferimenti esistenti.
 
 Al primo caricamento delle sedi e delle foto vengono compilati anche i profili dei
 volumi già popolati. Sedi e foto già presenti vengono conservate.
+
+Al primo caricamento dei casi sugli orari vengono aggiunte fasce alle sole offerte
+del campione ancora vuote e nuove pratiche. Nei volumi già popolati le OPT
+sintetiche attive senza password ricevono quella configurata in
+`PICUS_DEMO_PASSWORD`. Le credenziali personalizzate rimangono valide.
 
 ## Cambiare la password degli account demo
 

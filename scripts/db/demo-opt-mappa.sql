@@ -3,6 +3,13 @@ begin;
 set local time zone 'Europe/Rome';
 select pg_advisory_xact_lock(250, 230000);
 
+do $$
+begin
+    if not exists (select 1 from picus_demo.credenziali) then
+        raise exception 'Avvia prima PICUS con il profilo demo';
+    end if;
+end $$;
+
 select not exists (
     select 1 from picus_demo.fixture where nome = 'simulazione-campania-v1'
 ) as carica_simulazione \gset
@@ -41,7 +48,7 @@ with quote (sigla, comuni, opt) as (
     select sedi.*, row_number() over (order by sigla, codice_istat, slot)::integer as numero
     from sedi where posizione <= opt
 )
-select numero, numero <= 3 as account_di_prova, codice as comune, 'OPT-MAPPA-' || lpad(numero::text, 3, '0') as codice,
+select numero, codice as comune, 'OPT-MAPPA-' || lpad(numero::text, 3, '0') as codice,
        'OPT sintetica ' || lpad(numero::text, 3, '0') || ' – ' || nome as nome,
        'opt-mappa-' || lpad(numero::text, 3, '0') || '@example.invalid' as email,
        130 + (numero * 137 % 640) + case when rango = 1 then 500 else 0 end as peso
@@ -66,18 +73,11 @@ begin
     end if;
 end $$;
 
-insert into utenze_account (id, email, password_hash, nome, ruolo, stato)
-select gen_random_uuid(), f.email, case when f.account_di_prova then base.password_hash end,
-       f.nome, 'OPT', 'ATTIVO'
-from demo_opt f cross join utenze_account base where base.email = 'opt-a@picus.test'
+insert into utenze_account (id, email, nome, ruolo, stato)
+select gen_random_uuid(), f.email, f.nome, 'OPT', 'ATTIVO'
+from demo_opt f
 on conflict ((lower(email))) do update set nome = excluded.nome,
-    password_hash = coalesce(utenze_account.password_hash, excluded.password_hash),
     stato = case when utenze_account.stato = 'IN_ATTESA_DI_ATTIVAZIONE' then 'ATTIVO' else utenze_account.stato end;
-
-insert into picus_demo.account_di_prova (account_id)
-select a.id from demo_opt f join utenze_account a on a.email = f.email
-where f.account_di_prova
-on conflict do nothing;
 
 insert into utenze_profili_opt (account_id, codice_struttura, comune_codice)
 select a.id, f.codice, f.comune from demo_opt f join utenze_account a on a.email = f.email
@@ -404,5 +404,126 @@ from voci v join figure f on f.indice in (v.prima, v.seconda);
 insert into picus_demo.fixture (nome) values ('simulazione-campania-v1');
 \else
 \echo Simulazione Campania gia caricata in questo volume.
+\endif
+
+-- Integra la simulazione anche sui volumi che hanno già caricato lo storico v1.
+select not exists (
+    select 1 from picus_demo.fixture where nome = 'simulazione-campania-orari-v1'
+) as carica_orari \gset
+
+\if :carica_orari
+create temporary table demo_opt_campania on commit drop as
+select a.id, n.numero, p.comune_codice
+from generate_series(1, 450) n(numero)
+join utenze_account a on a.email = 'opt-mappa-' || lpad(n.numero::text, 3, '0') || '@example.invalid'
+join utenze_profili_opt p on p.account_id = a.id
+    and p.codice_struttura = 'OPT-MAPPA-' || lpad(n.numero::text, 3, '0')
+where a.ruolo = 'OPT';
+
+-- Le OPT del vecchio dataset senza credenziali ricevono la password del profilo demo.
+-- Una password già impostata e lo stato dell'account restano come sono.
+update utenze_account a set password_hash = c.password_hash
+from demo_opt_campania f cross join picus_demo.credenziali c
+where a.id = f.id and a.stato = 'ATTIVO' and a.password_hash is null;
+
+insert into picus_demo.account_di_prova (account_id)
+select id from demo_opt_campania
+on conflict do nothing;
+
+create temporary table demo_offerte_orari on commit drop as
+select f.numero, f.comune_codice, o.opt_id, o.misura_id, m.codice
+from demo_opt_campania f
+join utenze_account a on a.id = f.id and a.stato = 'ATTIVO'
+join catalogo_offerte_opt o on o.opt_id = f.id and o.attiva
+join catalogo_misure m on m.id = o.misura_id and m.attiva
+where f.comune_codice = 'napoli'
+  and ((f.numero in (265, 255, 256) and m.codice = 'M01')
+       or (f.numero = 265 and m.codice = 'M02'))
+order by o.opt_id, o.misura_id
+for update of o;
+
+-- Lo stesso lock della modifica dell'offerta serializza il controllo degli orari già presenti.
+-- A OPT-MAPPA-256 serve un'offerta senza fasce per provare il calendario con orari da completare.
+insert into catalogo_orari_settimanali (opt_id, misura_id, giorno, inizio, fine)
+select o.opt_id, o.misura_id, f.giorno, f.inizio, f.fine
+from (values
+    (265, 'M01', 2, time '09:00', time '12:00'),
+    (265, 'M01', 2, time '14:00', time '17:00'),
+    (265, 'M01', 4, time '09:00', time '12:00'),
+    (265, 'M02', 3, time '15:00', time '18:00'),
+    (265, 'M02', 5, time '10:00', time '12:00'),
+    (255, 'M01', 2, time '14:00', time '18:00'),
+    (255, 'M01', 5, time '09:30', time '12:30')
+) f(numero, codice, giorno, inizio, fine)
+join demo_offerte_orari o using (numero, codice)
+where not exists (
+    select 1 from catalogo_orari_settimanali s where s.opt_id = o.opt_id and s.misura_id = o.misura_id
+);
+
+-- Un gruppo ristretto di pratiche riconoscibili, con appuntamenti nella settimana dopo il caricamento.
+create temporary table demo_pratiche_orari on commit drop as
+select gen_random_uuid() as id, titolare.id as titolare_id, banco.id as banco_id,
+       m.id as misura_id, m.nome as nome_misura, titolare.comune_codice,
+       o.opt_id as erogatore_id, f.stato, '[Demo] ' || f.titolo as descrizione, f.proposta,
+       current_timestamp - interval '1 day' as inviata_il,
+       (current_date + (1 + (6 + f.giorno - extract(isodow from current_date)::integer) % 7)
+           + f.ora)::timestamptz as incontro
+from (values
+    (265, 'M01', 'CONFERMATA', 2, time '10:00', false, 'Colloquio di accoglienza del martedì mattina'),
+    (265, 'M01', 'CONFERMATA', 2, time '15:00', false, 'Secondo colloquio di accoglienza del martedì'),
+    (255, 'M01', 'CONFERMATA', 5, time '10:00', false, 'Colloquio di accoglienza del venerdì'),
+    (265, 'M01', 'IN_PROGRAMMAZIONE', 4, time '11:00', true, 'Proposta di accoglienza nella fascia del giovedì'),
+    (265, 'M02', 'IN_PROGRAMMAZIONE', null, null, false, 'Orientamento da fissare con orari diversi'),
+    (256, 'M01', 'IN_PROGRAMMAZIONE', null, null, false, 'Accoglienza da fissare con orari da completare'),
+    (null, 'M01', 'PRESA_IN_CARICO', null, null, false, 'Confronto del carico degli erogatori di Napoli')
+) f(numero, codice, stato, giorno, ora, proposta, titolo)
+join catalogo_misure m on m.codice = f.codice and m.attiva
+left join demo_offerte_orari o on o.numero = f.numero and o.misura_id = m.id
+cross join lateral (
+    select a.id, p.comune_codice from utenze_account a
+    join utenze_profili_opt p on p.account_id = a.id
+    where a.email = 'opt-a@picus.test' and a.ruolo = 'OPT' and a.stato = 'ATTIVO' and p.comune_codice = 'napoli'
+) titolare
+cross join utenze_account banco
+where banco.email = 'banco@picus.test' and banco.ruolo = 'BANCO' and banco.stato = 'ATTIVO'
+  and (f.numero is null or o.opt_id is not null);
+
+insert into richieste (
+    id, titolare_id, misura_id, comune_codice, tipo_destinatario, description, inviata_il, stato, riferimento_invio,
+    erogatore_id, erogatore_ambito, accordo_modalita, accordo_data_ora, accordo_luogo,
+    accordo_nome_referente, accordo_cognome_referente, accordo_telefono_referente, esito_il
+)
+select id, titolare_id, misura_id, comune_codice, 'PERSONA', descrizione, inviata_il, stato, gen_random_uuid(),
+       erogatore_id, case when erogatore_id is not null then 'STESSO_COMUNE' end,
+       case when stato = 'CONFERMATA' then 'IN_PRESENZA' end,
+       case when stato = 'CONFERMATA' then incontro end,
+       case when stato = 'CONFERMATA' then 'Sportello demo – Napoli' end,
+       case when stato = 'CONFERMATA' then 'Referente' end,
+       case when stato = 'CONFERMATA' then 'Dimostrativo' end,
+       case when stato = 'CONFERMATA' then '0000000000' end,
+       case when stato = 'CONFERMATA' then inviata_il + interval '4 hours' end
+from demo_pratiche_orari;
+
+insert into richieste_transizioni (id, richiesta_id, stato_da, stato_a, attore_id, ruolo_attore, avvenuta_il)
+select gen_random_uuid(), p.id, t.stato_da, t.stato_a, t.attore, t.ruolo, p.inviata_il + t.attesa
+from demo_pratiche_orari p
+cross join lateral (values
+    (null, 'CREATA', p.titolare_id, 'OPT', interval '0', true),
+    ('CREATA', 'PRESA_IN_CARICO', p.banco_id, 'BANCO', interval '1 hour', true),
+    ('PRESA_IN_CARICO', 'IN_PROGRAMMAZIONE', p.banco_id, 'BANCO', interval '3 hours', p.erogatore_id is not null),
+    ('IN_PROGRAMMAZIONE', 'CONFERMATA', p.banco_id, 'BANCO', interval '4 hours', p.stato = 'CONFERMATA')
+) t(stato_da, stato_a, attore, ruolo, attesa, presente)
+where t.presente;
+
+insert into richieste_contatti_disponibilita (id, richiesta_id, erogatore_id, ambito, nome_misura, inviato_il, esito)
+select gen_random_uuid(), id, erogatore_id, 'STESSO_COMUNE', nome_misura, inviata_il + interval '2 hours', 'DISPONIBILE'
+from demo_pratiche_orari where erogatore_id is not null;
+
+insert into richieste_proposte (id, richiesta_id, numero, autore, autore_id, modalita, data_ora, luogo, proposta_il)
+select gen_random_uuid(), id, 1, 'BANCO', banco_id, 'IN_PRESENZA', incontro, 'Sportello demo – Napoli',
+       inviata_il + interval '4 hours'
+from demo_pratiche_orari where proposta;
+
+insert into picus_demo.fixture (nome) values ('simulazione-campania-orari-v1');
 \endif
 commit;
