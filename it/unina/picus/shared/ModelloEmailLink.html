@@ -68,7 +68,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
 <li><a href="#componi(it.unina.picus.shared.ModelloEmailLink.Testi,it.unina.picus.shared.ModelloEmailLink.Introduzione,java.util.List,java.lang.String)" tabindex="0">componi(ModelloEmailLink.Testi, ModelloEmailLink.Introduzione, List, String)</a></li>
-<li><a href="#componiMisurata(it.unina.picus.shared.ModelloEmailLink.Testi,it.unina.picus.shared.ModelloEmailLink.Introduzione,java.util.List,java.lang.String,it.unina.picus.shared.ModelloEmailLink.Misurazione)" tabindex="0">componiMisurata(ModelloEmailLink.Testi, ModelloEmailLink.Introduzione, List, String, ModelloEmailLink.Misurazione)</a></li>
+<li><a href="#componiSoloPulsante(it.unina.picus.shared.ModelloEmailLink.Testi,it.unina.picus.shared.ModelloEmailLink.Introduzione,java.util.List,java.lang.String)" tabindex="0">componiSoloPulsante(ModelloEmailLink.Testi, ModelloEmailLink.Introduzione, List, String)</a></li>
 <li><a href="#scrivi(org.springframework.mail.javamail.MimeMessageHelper,it.unina.picus.shared.ModelloEmailLink.Contenuto)" tabindex="0">scrivi(MimeMessageHelper, ModelloEmailLink.Contenuto)</a></li>
 <li><a href="#inParole(java.time.Duration)" tabindex="0">inParole(Duration)</a></li>
 </ol>
@@ -122,15 +122,8 @@ persona, come un nome, e il link sono resi sicuri per l'HTML. Gli altri moduli c
 <div class="block">Frase d'apertura, con una parte in evidenza (per esempio il nome dell'organizzazione) che può essere vuota.</div>
 </div>
 <div class="col-first odd-row-color"><code>static final record&nbsp;</code></div>
-<div class="col-second odd-row-color"><code><a href="ModelloEmailLink.Misurazione.html" class="type-name-link" title="class in it.unina.picus.shared">ModelloEmailLink.Misurazione</a></code></div>
+<div class="col-second odd-row-color"><code><a href="ModelloEmailLink.Testi.html" class="type-name-link" title="class in it.unina.picus.shared">ModelloEmailLink.Testi</a></code></div>
 <div class="col-last odd-row-color">
-<div class="block">Misurazione dell'apertura di un'email (#262), solo nella versione HTML: un'immagine trasparente di un pixel, che
-il programma di posta chiede quando mostra le immagini, e una nota con il link alle preferenze dove escludersi
-dalla misurazione.</div>
-</div>
-<div class="col-first even-row-color"><code>static final record&nbsp;</code></div>
-<div class="col-second even-row-color"><code><a href="ModelloEmailLink.Testi.html" class="type-name-link" title="class in it.unina.picus.shared">ModelloEmailLink.Testi</a></code></div>
-<div class="col-last even-row-color">
 <div class="block">Testi fissi di un'email, scritti dal sistema e non da una persona.</div>
 </div>
 </div>
@@ -173,14 +166,13 @@ dalla misurazione.</div>
 <div class="block">Compone un'email: titolo, frase d'apertura, dati, pulsante verso il link e note.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="ModelloEmailLink.Contenuto.html" title="class in it.unina.picus.shared">ModelloEmailLink.Contenuto</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#componiMisurata(it.unina.picus.shared.ModelloEmailLink.Testi,it.unina.picus.shared.ModelloEmailLink.Introduzione,java.util.List,java.lang.String,it.unina.picus.shared.ModelloEmailLink.Misurazione)" class="member-name-link">componiMisurata</a><wbr>(<a href="ModelloEmailLink.Testi.html" title="class in it.unina.picus.shared">ModelloEmailLink.Testi</a>&nbsp;testi,
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#componiSoloPulsante(it.unina.picus.shared.ModelloEmailLink.Testi,it.unina.picus.shared.ModelloEmailLink.Introduzione,java.util.List,java.lang.String)" class="member-name-link">componiSoloPulsante</a><wbr>(<a href="ModelloEmailLink.Testi.html" title="class in it.unina.picus.shared">ModelloEmailLink.Testi</a>&nbsp;testi,
  <a href="ModelloEmailLink.Introduzione.html" title="class in it.unina.picus.shared">ModelloEmailLink.Introduzione</a>&nbsp;introduzione,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="ModelloEmailLink.Dato.html" title="class in it.unina.picus.shared">ModelloEmailLink.Dato</a>&gt;&nbsp;dati,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;link,
- <a href="ModelloEmailLink.Misurazione.html" title="class in it.unina.picus.shared">ModelloEmailLink.Misurazione</a>&nbsp;misurazione)</code></div>
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;link)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
-<div class="block">Compone un'email come <a href="#componi(it.unina.picus.shared.ModelloEmailLink.Testi,it.unina.picus.shared.ModelloEmailLink.Introduzione,java.util.List,java.lang.String)"><code>componi(ModelloEmailLink.Testi, ModelloEmailLink.Introduzione, List, String)</code></a>, con la misurazione dell'apertura nella sola versione HTML: immagine in
-fondo e nota con il link alle preferenze sotto il pulsante.</div>
+<div class="block">Compone un'email come <a href="#componi(it.unina.picus.shared.ModelloEmailLink.Testi,it.unina.picus.shared.ModelloEmailLink.Introduzione,java.util.List,java.lang.String)"><code>componi(ModelloEmailLink.Testi, ModelloEmailLink.Introduzione, List, String)</code></a>, ma nella versione HTML senza l'indirizzo da copiare sotto il pulsante: il
+link porta un codice personale che non serve mostrare.</div>
 </div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#inParole(java.time.Duration)" class="member-name-link">inParole</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Duration.html" title="class or interface in java.time" class="external-link">Duration</a>&nbsp;durata)</code></div>
@@ -258,23 +250,21 @@ fondo e nota con il link alle preferenze sotto il pulsante.</div>
 </section>
 </li>
 <li>
-<section class="detail" id="componiMisurata(it.unina.picus.shared.ModelloEmailLink.Testi,it.unina.picus.shared.ModelloEmailLink.Introduzione,java.util.List,java.lang.String,it.unina.picus.shared.ModelloEmailLink.Misurazione)">
-<h3>componiMisurata</h3>
+<section class="detail" id="componiSoloPulsante(it.unina.picus.shared.ModelloEmailLink.Testi,it.unina.picus.shared.ModelloEmailLink.Introduzione,java.util.List,java.lang.String)">
+<h3>componiSoloPulsante</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type"><a href="ModelloEmailLink.Contenuto.html" title="class in it.unina.picus.shared">ModelloEmailLink.Contenuto</a></span>&nbsp;<span class="element-name">componiMisurata</span><wbr><span class="parameters">(<a href="ModelloEmailLink.Testi.html" title="class in it.unina.picus.shared">ModelloEmailLink.Testi</a>&nbsp;testi,
+<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type"><a href="ModelloEmailLink.Contenuto.html" title="class in it.unina.picus.shared">ModelloEmailLink.Contenuto</a></span>&nbsp;<span class="element-name">componiSoloPulsante</span><wbr><span class="parameters">(<a href="ModelloEmailLink.Testi.html" title="class in it.unina.picus.shared">ModelloEmailLink.Testi</a>&nbsp;testi,
  <a href="ModelloEmailLink.Introduzione.html" title="class in it.unina.picus.shared">ModelloEmailLink.Introduzione</a>&nbsp;introduzione,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="ModelloEmailLink.Dato.html" title="class in it.unina.picus.shared">ModelloEmailLink.Dato</a>&gt;&nbsp;dati,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;link,
- <a href="ModelloEmailLink.Misurazione.html" title="class in it.unina.picus.shared">ModelloEmailLink.Misurazione</a>&nbsp;misurazione)</span></div>
-<div class="block">Compone un'email come <a href="#componi(it.unina.picus.shared.ModelloEmailLink.Testi,it.unina.picus.shared.ModelloEmailLink.Introduzione,java.util.List,java.lang.String)"><code>componi(ModelloEmailLink.Testi, ModelloEmailLink.Introduzione, List, String)</code></a>, con la misurazione dell'apertura nella sola versione HTML: immagine in
-fondo e nota con il link alle preferenze sotto il pulsante.</div>
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;link)</span></div>
+<div class="block">Compone un'email come <a href="#componi(it.unina.picus.shared.ModelloEmailLink.Testi,it.unina.picus.shared.ModelloEmailLink.Introduzione,java.util.List,java.lang.String)"><code>componi(ModelloEmailLink.Testi, ModelloEmailLink.Introduzione, List, String)</code></a>, ma nella versione HTML senza l'indirizzo da copiare sotto il pulsante: il
+link porta un codice personale che non serve mostrare. Il testo semplice riporta comunque il link.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>testi</code> - testi fissi dell'email</dd>
 <dd><code>introduzione</code> - frase d'apertura</dd>
 <dd><code>dati</code> - dati mostrati sopra il pulsante, anche nessuno</dd>
 <dd><code>link</code> - indirizzo completo del link</dd>
-<dd><code>misurazione</code> - immagine e preferenze, solo per chi non si è escluso dalla misurazione</dd>
 <dt>Returns:</dt>
 <dd>oggetto e corpo dell'email</dd>
 </dl>

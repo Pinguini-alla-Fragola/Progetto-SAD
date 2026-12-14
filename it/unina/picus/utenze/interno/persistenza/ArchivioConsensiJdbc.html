@@ -68,9 +68,6 @@ loadScripts(document, 'script');</script>
 <ol class="toc-list">
 <li><a href="#registra(java.util.UUID,it.unina.picus.utenze.interno.dominio.TipoConsenso,boolean,java.lang.String,java.time.Instant)" tabindex="0">registra(UUID, TipoConsenso, boolean, String, Instant)</a></li>
 <li><a href="#ultima(java.util.UUID,it.unina.picus.utenze.interno.dominio.TipoConsenso)" tabindex="0">ultima(UUID, TipoConsenso)</a></li>
-<li><a href="#destinatarioAttivoBloccato(java.util.UUID)" tabindex="0">destinatarioAttivoBloccato(UUID)</a></li>
-<li><a href="#misurabili(java.util.Set)" tabindex="0">misurabili(Set)</a></li>
-<li><a href="#bloccaAccount(java.util.UUID)" tabindex="0">bloccaAccount(UUID)</a></li>
 </ol>
 </li>
 </ol>
@@ -124,34 +121,18 @@ implements <a href="../dominio/ArchivioConsensi.html" title="interface in it.uni
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#bloccaAccount(java.util.UUID)" class="member-name-link">bloccaAccount</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;accountId)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Blocca l'account fino al termine della transazione, prima di cambiare la sua scelta sulla misurazione: una
-spedizione che sta leggendo la scelta finisce prima.</div>
-</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>boolean</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#destinatarioAttivoBloccato(java.util.UUID)" class="member-name-link">destinatarioAttivoBloccato</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;accountId)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Il lock condiviso è sull'account, che l'esclusione blocca prima di aggiungere la sua scelta.</div>
-</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>int</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#misurabili(java.util.Set)" class="member-name-link">misurabili</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;&nbsp;accountIds)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Senza scelte sulla misurazione un account attivo è misurabile, come in <code>misurazioneConsentita</code>.</div>
-</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#registra(java.util.UUID,it.unina.picus.utenze.interno.dominio.TipoConsenso,boolean,java.lang.String,java.time.Instant)" class="member-name-link">registra</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;accountId,
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#registra(java.util.UUID,it.unina.picus.utenze.interno.dominio.TipoConsenso,boolean,java.lang.String,java.time.Instant)" class="member-name-link">registra</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;accountId,
  <a href="../dominio/TipoConsenso.html" title="enum class in it.unina.picus.utenze.interno.dominio">TipoConsenso</a>&nbsp;tipo,
  boolean&nbsp;accettato,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;versione,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;istante)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Aggiunge una scelta dell'account.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a><wbr>&lt;<a href="../dominio/SceltaConsenso.html" title="class in it.unina.picus.utenze.interno.dominio">SceltaConsenso</a>&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#ultima(java.util.UUID,it.unina.picus.utenze.interno.dominio.TipoConsenso)" class="member-name-link">ultima</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;accountId,
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a><wbr>&lt;<a href="../dominio/SceltaConsenso.html" title="class in it.unina.picus.utenze.interno.dominio">SceltaConsenso</a>&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#ultima(java.util.UUID,it.unina.picus.utenze.interno.dominio.TipoConsenso)" class="member-name-link">ultima</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;accountId,
  <a href="../dominio/TipoConsenso.html" title="enum class in it.unina.picus.utenze.interno.dominio">TipoConsenso</a>&nbsp;tipo)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Ultima scelta dell'account sul testo.</div>
 </div>
 </div>
@@ -229,60 +210,6 @@ spedizione che sta leggendo la scelta finisce prima.</div>
 <dd><code>tipo</code> - testo e scelta</dd>
 <dt>Returns:</dt>
 <dd>la scelta, vuota se l'account non ha mai scelto</dd>
-</dl>
-</div>
-</section>
-</li>
-<li>
-<section class="detail" id="destinatarioAttivoBloccato(java.util.UUID)">
-<h3>destinatarioAttivoBloccato</h3>
-<div class="horizontal-scroll">
-<div class="member-signature"><span class="annotations">@Transactional(propagation=MANDATORY)
-</span><span class="modifiers">public</span>&nbsp;<span class="return-type">boolean</span>&nbsp;<span class="element-name">destinatarioAttivoBloccato</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;accountId)</span></div>
-<div class="block">Il lock condiviso è sull'account, che l'esclusione blocca prima di aggiungere la sua scelta.</div>
-<dl class="notes">
-<dt>Specified by:</dt>
-<dd><code><a href="../dominio/ArchivioConsensi.html#destinatarioAttivoBloccato(java.util.UUID)">destinatarioAttivoBloccato</a></code>&nbsp;in interface&nbsp;<code><a href="../dominio/ArchivioConsensi.html" title="interface in it.unina.picus.utenze.interno.dominio">ArchivioConsensi</a></code></dd>
-<dt>Parameters:</dt>
-<dd><code>accountId</code> - account destinatario</dd>
-<dt>Returns:</dt>
-<dd><code>true</code> se l'account è un'OPT o un operatore attivo</dd>
-</dl>
-</div>
-</section>
-</li>
-<li>
-<section class="detail" id="misurabili(java.util.Set)">
-<h3>misurabili</h3>
-<div class="horizontal-scroll">
-<div class="member-signature"><span class="annotations">@Transactional(propagation=MANDATORY)
-</span><span class="modifiers">public</span>&nbsp;<span class="return-type">int</span>&nbsp;<span class="element-name">misurabili</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;&nbsp;accountIds)</span></div>
-<div class="block">Senza scelte sulla misurazione un account attivo è misurabile, come in <code>misurazioneConsentita</code>.</div>
-<dl class="notes">
-<dt>Specified by:</dt>
-<dd><code><a href="../dominio/ArchivioConsensi.html#misurabili(java.util.Set)">misurabili</a></code>&nbsp;in interface&nbsp;<code><a href="../dominio/ArchivioConsensi.html" title="interface in it.unina.picus.utenze.interno.dominio">ArchivioConsensi</a></code></dd>
-<dt>Parameters:</dt>
-<dd><code>accountIds</code> - account da contare, anche vuoto</dd>
-<dt>Returns:</dt>
-<dd>quanti sono misurabili</dd>
-</dl>
-</div>
-</section>
-</li>
-<li>
-<section class="detail" id="bloccaAccount(java.util.UUID)">
-<h3>bloccaAccount</h3>
-<div class="horizontal-scroll">
-<div class="member-signature"><span class="annotations">@Transactional(propagation=MANDATORY)
-</span><span class="modifiers">public</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">bloccaAccount</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;accountId)</span></div>
-<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../dominio/ArchivioConsensi.html#bloccaAccount(java.util.UUID)">ArchivioConsensi</a></code></span></div>
-<div class="block">Blocca l'account fino al termine della transazione, prima di cambiare la sua scelta sulla misurazione: una
-spedizione che sta leggendo la scelta finisce prima.</div>
-<dl class="notes">
-<dt>Specified by:</dt>
-<dd><code><a href="../dominio/ArchivioConsensi.html#bloccaAccount(java.util.UUID)">bloccaAccount</a></code>&nbsp;in interface&nbsp;<code><a href="../dominio/ArchivioConsensi.html" title="interface in it.unina.picus.utenze.interno.dominio">ArchivioConsensi</a></code></dd>
-<dt>Parameters:</dt>
-<dd><code>accountId</code> - account della sessione</dd>
 </dl>
 </div>
 </section>

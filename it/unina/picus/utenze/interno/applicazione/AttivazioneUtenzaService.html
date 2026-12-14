@@ -100,9 +100,8 @@ loadScripts(document, 'script');</script>
 <div class="block">Servizio comune per la generazione dei token monouso di attivazione utenza e
 l'impostazione iniziale della password (Task #147). Vale per OPT e Operatori: il link dura 72 ore
 (regole degli accessi) e un nuovo link rende inutilizzabile il precedente. OPT e operatori attivano l'account solo
-accettando i Termini e possono escludersi dalla misurazione delle aperture delle email (#262), che resta attiva se
-non la escludono: le due scelte si registrano con l'attivazione, ciascuna con la versione del testo che la pagina ha
-mostrato. Una scelta fatta su un testo poi cambiato non si registra, tranne l'esclusione.</div>
+accettando i Termini (#262): l'accettazione si registra con l'attivazione, con la versione del testo che la pagina
+ha mostrato. Un'accettazione fatta su un testo poi cambiato non si registra.</div>
 </div>
 </section>
 <section class="summary">
@@ -134,7 +133,7 @@ mostrato. Una scelta fatta su un testo poi cambiato non si registra, tranne l'es
 <div class="col-first odd-row-color"><code>static final record&nbsp;</code></div>
 <div class="col-second odd-row-color"><code><a href="AttivazioneUtenzaService.SceltaAttivazione.html" class="type-name-link" title="class in it.unina.picus.utenze.interno.applicazione">AttivazioneUtenzaService.SceltaAttivazione</a></code></div>
 <div class="col-last odd-row-color">
-<div class="block">Scelte fatte nella pagina di attivazione (#262), con le versioni dei testi che la pagina ha mostrato.</div>
+<div class="block">Scelta fatta nella pagina di attivazione (#262), con la versione dei Termini che la pagina ha mostrato.</div>
 </div>
 </div>
 </section>
@@ -190,7 +189,7 @@ viene scartato e restano validi quelli di prima.</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>(package private) static boolean</code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#consensiRichiesti(it.unina.picus.utenze.api.RuoloUtente)" class="member-name-link">consensiRichiesti</a><wbr>(<a href="../../api/RuoloUtente.html" title="enum class in it.unina.picus.utenze.api">RuoloUtente</a>&nbsp;ruolo)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
-<div class="block">OPT e operatori ricevono le email misurate e accettano i Termini; il Banco no.</div>
+<div class="block">OPT e operatori accettano i Termini; il Banco no.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a><wbr>&lt;<a href="AttivazioneUtenzaService.AccountDaAttivare.html" title="class in it.unina.picus.utenze.interno.applicazione">AttivazioneUtenzaService.AccountDaAttivare</a>&gt;</code></div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#daAttivare(java.lang.String)" class="member-name-link">daAttivare</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;tokenInChiaro)</code></div>
@@ -289,7 +288,7 @@ primo link, alla creazione, sia per i reinvii, che sostituiscono il link precede
 <h3>consensiRichiesti</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">static</span>&nbsp;<span class="return-type">boolean</span>&nbsp;<span class="element-name">consensiRichiesti</span><wbr><span class="parameters">(<a href="../../api/RuoloUtente.html" title="enum class in it.unina.picus.utenze.api">RuoloUtente</a>&nbsp;ruolo)</span></div>
-<div class="block">OPT e operatori ricevono le email misurate e accettano i Termini; il Banco no.</div>
+<div class="block">OPT e operatori accettano i Termini; il Banco no.</div>
 </div>
 </section>
 </li>
@@ -423,14 +422,13 @@ testi da leggere con le due caselle e le loro versioni, che tornano con le scelt
 <p>L'hash si calcola prima di aprire la transazione: BCrypt dura centinaia di millisecondi e non deve tenere
 una connessione né il lock dell'account.</p>
 
-<p>OPT e operatori attivano solo accettando i Termini: senza, il link resta valido e l'account in attesa. Le due
-scelte si registrano nella transazione dell'attivazione. Accettazione e misurazione valgono solo sul testo
-mostrato: se i Termini o l'informativa non sono più quelli in vigore, il link resta valido e la pagina chiede di
-rileggerli. L'esclusione dalla misurazione vale su qualunque versione.</p></div>
+<p>OPT e operatori attivano solo accettando i Termini: senza, il link resta valido e l'account in attesa.
+L'accettazione si registra nella transazione dell'attivazione e vale solo sul testo mostrato: se i Termini non
+sono più quelli in vigore, il link resta valido e la pagina chiede di rileggerli.</p></div>
 <dl class="notes">
 <dt>Throws:</dt>
 <dd><code><a href="TerminiNonAccettatiException.html" title="class in it.unina.picus.utenze.interno.applicazione">TerminiNonAccettatiException</a></code> - se un'OPT o un operatore non accetta i Termini</dd>
-<dd><code><a href="TestiCambiatiException.html" title="class in it.unina.picus.utenze.interno.applicazione">TestiCambiatiException</a></code> - se una scelta è stata fatta su un testo che non è più in vigore</dd>
+<dd><code><a href="TestiCambiatiException.html" title="class in it.unina.picus.utenze.interno.applicazione">TestiCambiatiException</a></code> - se i Termini accettati non sono più quelli in vigore</dd>
 </dl>
 </div>
 </section>

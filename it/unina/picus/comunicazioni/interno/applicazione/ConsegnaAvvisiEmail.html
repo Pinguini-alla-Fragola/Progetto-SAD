@@ -68,7 +68,7 @@ loadScripts(document, 'script');</script>
 </li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
-<li><a href="#%3Cinit%3E(it.unina.picus.comunicazioni.interno.dominio.CodaAvvisiEmail,it.unina.picus.utenze.api.RecapitiAccountApi,it.unina.picus.comunicazioni.interno.dominio.PostaAvvisi,it.unina.picus.comunicazioni.interno.applicazione.ServizioApertureEmail,it.unina.picus.aggiornamenti.api.SegnalazioniApi,java.time.Clock)" tabindex="0">ConsegnaAvvisiEmail(CodaAvvisiEmail, RecapitiAccountApi, PostaAvvisi, ServizioApertureEmail, SegnalazioniApi, Clock)</a></li>
+<li><a href="#%3Cinit%3E(it.unina.picus.comunicazioni.interno.dominio.CodaAvvisiEmail,it.unina.picus.utenze.api.RecapitiAccountApi,it.unina.picus.comunicazioni.interno.dominio.PostaAvvisi,it.unina.picus.aggiornamenti.api.SegnalazioniApi,java.time.Clock)" tabindex="0">ConsegnaAvvisiEmail(CodaAvvisiEmail, RecapitiAccountApi, PostaAvvisi, SegnalazioniApi, Clock)</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
@@ -99,7 +99,7 @@ loadScripts(document, 'script');</script>
 <div class="block">Spedisce gli avvisi email accodati con le comunicazioni del Banco (#261), dopo il commit e fuori dalla richiesta.
 
 <p>A ogni ciclo riserva un lotto di avvisi, cerca gli indirizzi degli account, spedisce il lotto su una sola
-connessione (uno alla volta gli avvisi con l'immagine delle aperture) e registra l'esito di ciascun avviso, senza
+connessione e registra l'esito di ciascun avviso, senza
 tenere aperta una transazione durante la spedizione. Un account non più attivo non riceve l'avviso. Se il server di
 posta rifiuta qualche avviso il ciclo si ferma: gli altri restano in coda per il ciclo successivo, così un server
 guasto non tiene occupato il lavoro. La spedizione è "almeno una volta": se il processo si ferma tra la spedizione e
@@ -142,10 +142,9 @@ di un riavvio.</p></div>
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Constructor</div>
 <div class="table-header col-last">Description</div>
-<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.comunicazioni.interno.dominio.CodaAvvisiEmail,it.unina.picus.utenze.api.RecapitiAccountApi,it.unina.picus.comunicazioni.interno.dominio.PostaAvvisi,it.unina.picus.comunicazioni.interno.applicazione.ServizioApertureEmail,it.unina.picus.aggiornamenti.api.SegnalazioniApi,java.time.Clock)" class="member-name-link">ConsegnaAvvisiEmail</a><wbr>(<a href="../dominio/CodaAvvisiEmail.html" title="interface in it.unina.picus.comunicazioni.interno.dominio">CodaAvvisiEmail</a>&nbsp;coda,
+<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.comunicazioni.interno.dominio.CodaAvvisiEmail,it.unina.picus.utenze.api.RecapitiAccountApi,it.unina.picus.comunicazioni.interno.dominio.PostaAvvisi,it.unina.picus.aggiornamenti.api.SegnalazioniApi,java.time.Clock)" class="member-name-link">ConsegnaAvvisiEmail</a><wbr>(<a href="../dominio/CodaAvvisiEmail.html" title="interface in it.unina.picus.comunicazioni.interno.dominio">CodaAvvisiEmail</a>&nbsp;coda,
  <a href="../../../utenze/api/RecapitiAccountApi.html" title="interface in it.unina.picus.utenze.api">RecapitiAccountApi</a>&nbsp;recapiti,
  <a href="../dominio/PostaAvvisi.html" title="interface in it.unina.picus.comunicazioni.interno.dominio">PostaAvvisi</a>&nbsp;posta,
- <a href="ServizioApertureEmail.html" title="class in it.unina.picus.comunicazioni.interno.applicazione">ServizioApertureEmail</a>&nbsp;aperture,
  <a href="../../../aggiornamenti/api/SegnalazioniApi.html" title="interface in it.unina.picus.aggiornamenti.api">SegnalazioniApi</a>&nbsp;segnalazioni,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Clock.html" title="class or interface in java.time" class="external-link">Clock</a>&nbsp;clock)</code></div>
 <div class="col-last even-row-color">&nbsp;</div>
@@ -169,7 +168,8 @@ di un riavvio.</p></div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) boolean</code></div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#consegna(java.util.List)" class="member-name-link">consegna</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="../dominio/CodaAvvisiEmail.AvvisoPrenotato.html" title="class in it.unina.picus.comunicazioni.interno.dominio">CodaAvvisiEmail.AvvisoPrenotato</a>&gt;&nbsp;lotto)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Tratta un lotto di avvisi riservati: chi non ha più un account attivo non riceve l'avviso.</div>
+<div class="block">Tratta un lotto di avvisi riservati: chi non ha più un account attivo non riceve l'avviso; gli altri partono
+insieme su una sola connessione.</div>
 </div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) boolean</code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#consegnaDovuti()" class="member-name-link">consegnaDovuti</a>()</code></div>
@@ -244,13 +244,12 @@ di un riavvio.</p></div>
 <h2>Constructor Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="&lt;init&gt;(it.unina.picus.comunicazioni.interno.dominio.CodaAvvisiEmail,it.unina.picus.utenze.api.RecapitiAccountApi,it.unina.picus.comunicazioni.interno.dominio.PostaAvvisi,it.unina.picus.comunicazioni.interno.applicazione.ServizioApertureEmail,it.unina.picus.aggiornamenti.api.SegnalazioniApi,java.time.Clock)">
+<section class="detail" id="&lt;init&gt;(it.unina.picus.comunicazioni.interno.dominio.CodaAvvisiEmail,it.unina.picus.utenze.api.RecapitiAccountApi,it.unina.picus.comunicazioni.interno.dominio.PostaAvvisi,it.unina.picus.aggiornamenti.api.SegnalazioniApi,java.time.Clock)">
 <h3>ConsegnaAvvisiEmail</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="element-name">ConsegnaAvvisiEmail</span><wbr><span class="parameters">(<a href="../dominio/CodaAvvisiEmail.html" title="interface in it.unina.picus.comunicazioni.interno.dominio">CodaAvvisiEmail</a>&nbsp;coda,
  <a href="../../../utenze/api/RecapitiAccountApi.html" title="interface in it.unina.picus.utenze.api">RecapitiAccountApi</a>&nbsp;recapiti,
  <a href="../dominio/PostaAvvisi.html" title="interface in it.unina.picus.comunicazioni.interno.dominio">PostaAvvisi</a>&nbsp;posta,
- <a href="ServizioApertureEmail.html" title="class in it.unina.picus.comunicazioni.interno.applicazione">ServizioApertureEmail</a>&nbsp;aperture,
  <a href="../../../aggiornamenti/api/SegnalazioniApi.html" title="interface in it.unina.picus.aggiornamenti.api">SegnalazioniApi</a>&nbsp;segnalazioni,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Clock.html" title="class or interface in java.time" class="external-link">Clock</a>&nbsp;clock)</span></div>
 </div>
@@ -315,14 +314,8 @@ di un riavvio.</p></div>
 <h3>consegna</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="return-type">boolean</span>&nbsp;<span class="element-name">consegna</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="../dominio/CodaAvvisiEmail.AvvisoPrenotato.html" title="class in it.unina.picus.comunicazioni.interno.dominio">CodaAvvisiEmail.AvvisoPrenotato</a>&gt;&nbsp;lotto)</span></div>
-<div class="block">Tratta un lotto di avvisi riservati: chi non ha più un account attivo non riceve l'avviso. Prima della
-spedizione ogni avviso riceve, se si può misurare, il codice dell'immagine (#262). Gli avvisi senza immagine
-partono insieme su una sola connessione; quelli con l'immagine partono dopo, uno alla volta, ciascuno subito dopo
-una preparazione che in una sola transazione ricontrolla interruttore, esclusione e codice e rilegge il recapito
-dell'account: un'esclusione o uno spegnimento arrivati durante il lotto tolgono l'immagine ai messaggi non ancora
-passati al server di posta, un indirizzo cambiato vale già per questi messaggi e un account non più attivo non
-li riceve. Un avviso spedito con l'immagine conta come invio misurato prima che se ne registri l'esito, così un
-nuovo tentativo dopo un arresto non lo conta due volte.</div>
+<div class="block">Tratta un lotto di avvisi riservati: chi non ha più un account attivo non riceve l'avviso; gli altri partono
+insieme su una sola connessione.</div>
 <dl class="notes">
 <dt>Returns:</dt>
 <dd>falso se il server di posta ha rifiutato qualche avviso o non ha risposto</dd>

@@ -7,7 +7,6 @@ import org.springframework.stereotype.Component;
 
 import it.unina.picus.shared.AccessiImpostazioniBanco;
 import it.unina.picus.shared.RegoleHttpModulo;
-import it.unina.picus.utenze.api.ConsensiMisurazioneApi;
 
 /**
  * Ruoli richiesti dai percorsi di utenze: attivazione, recupero password, account, tema, menu Aiuto, rubrica,
@@ -19,55 +18,52 @@ class RegoleHttpUtenze implements RegoleHttpModulo {
     private final AccessiImpostazioniBanco impostazioni;
     private final InformativeAiuto informative;
 
-<span class="fc" id="L22">    RegoleHttpUtenze(AccessiImpostazioniBanco impostazioni, InformativeAiuto informative) {</span>
-<span class="fc" id="L23">        this.impostazioni = impostazioni;</span>
-<span class="fc" id="L24">        this.informative = informative;</span>
-<span class="fc" id="L25">    }</span>
+<span class="fc" id="L21">    RegoleHttpUtenze(AccessiImpostazioniBanco impostazioni, InformativeAiuto informative) {</span>
+<span class="fc" id="L22">        this.impostazioni = impostazioni;</span>
+<span class="fc" id="L23">        this.informative = informative;</span>
+<span class="fc" id="L24">    }</span>
 
     @Override
     public void applica(
             AuthorizeHttpRequestsConfigurer&lt;HttpSecurity&gt;.AuthorizationManagerRequestMatcherRegistry regole) {
-<span class="fc" id="L30">        regole.requestMatchers(HttpMethod.GET, &quot;/api/auth/csrf&quot;, &quot;/recupera&quot;, &quot;/attiva&quot;).permitAll()</span>
-                // Termini e informativa da leggere prima di attivare l'account, quindi anche senza sessione (#262)
-<span class="fc" id="L32">                .requestMatchers(HttpMethod.GET, &quot;/legale/*&quot;).permitAll()</span>
-<span class="fc" id="L33">                .requestMatchers(HttpMethod.GET, &quot;/dati/modello-opt.csv&quot;).permitAll()</span>
+<span class="fc" id="L29">        regole.requestMatchers(HttpMethod.GET, &quot;/api/auth/csrf&quot;, &quot;/recupera&quot;, &quot;/attiva&quot;).permitAll()</span>
+                // Termini da leggere prima di attivare l'account, quindi anche senza sessione (#262)
+<span class="fc" id="L31">                .requestMatchers(HttpMethod.GET, &quot;/legale/*&quot;).permitAll()</span>
+<span class="fc" id="L32">                .requestMatchers(HttpMethod.GET, &quot;/dati/modello-opt.csv&quot;).permitAll()</span>
                 // Collegamento dell'app Android al sito (Digital Asset Links): Android lo legge senza sessione
-<span class="fc" id="L35">                .requestMatchers(HttpMethod.GET, &quot;/.well-known/assetlinks.json&quot;).permitAll()</span>
-<span class="fc" id="L36">                .requestMatchers(HttpMethod.POST, &quot;/api/auth/attiva/**&quot;, &quot;/api/auth/recupera&quot;,</span>
-<span class="fc" id="L37">                        &quot;/api/auth/recupera/verifica&quot;, &quot;/api/auth/recupera/conferma&quot;).permitAll()</span>
+<span class="fc" id="L34">                .requestMatchers(HttpMethod.GET, &quot;/.well-known/assetlinks.json&quot;).permitAll()</span>
+<span class="fc" id="L35">                .requestMatchers(HttpMethod.POST, &quot;/api/auth/attiva/**&quot;, &quot;/api/auth/recupera&quot;,</span>
+<span class="fc" id="L36">                        &quot;/api/auth/recupera/verifica&quot;, &quot;/api/auth/recupera/conferma&quot;).permitAll()</span>
                 // Accesso con passkey: avvio e completamento della cerimonia, senza sessione (#316)
-<span class="fc" id="L39">                .requestMatchers(HttpMethod.POST, &quot;/api/auth/passkey/opzioni&quot;, &quot;/api/auth/passkey/accesso&quot;)</span>
-<span class="fc" id="L40">                .permitAll()</span>
+<span class="fc" id="L38">                .requestMatchers(HttpMethod.POST, &quot;/api/auth/passkey/opzioni&quot;, &quot;/api/auth/passkey/accesso&quot;)</span>
+<span class="fc" id="L39">                .permitAll()</span>
                 // Passkey dell'account: ogni ruolo gestisce le proprie, il Banco solo con le impostazioni sbloccate
-<span class="fc" id="L42">                .requestMatchers(&quot;/api/utenze/passkey/**&quot;).access(impostazioni.ogniAccountBancoSbloccato())</span>
+<span class="fc" id="L41">                .requestMatchers(&quot;/api/utenze/passkey/**&quot;).access(impostazioni.ogniAccountBancoSbloccato())</span>
                 // Sblocco delle impostazioni del Banco: password o passkey, prima di avere la chiave
-<span class="fc" id="L44">                .requestMatchers(&quot;/api/impostazioni/**&quot;).hasRole(&quot;BANCO&quot;)</span>
-<span class="fc" id="L45">                .requestMatchers(HttpMethod.POST, &quot;/api/opt&quot;, &quot;/api/opt/*/revoca&quot;, &quot;/api/opt/*/reinvia-invito&quot;,</span>
+<span class="fc" id="L43">                .requestMatchers(&quot;/api/impostazioni/**&quot;).hasRole(&quot;BANCO&quot;)</span>
+<span class="fc" id="L44">                .requestMatchers(HttpMethod.POST, &quot;/api/opt&quot;, &quot;/api/opt/*/revoca&quot;, &quot;/api/opt/*/reinvia-invito&quot;,</span>
                         &quot;/api/opt/*/riattiva&quot;, &quot;/api/operatori/*/revoca&quot;, &quot;/api/operatori/*/reinvia-invito&quot;,
-<span class="fc" id="L47">                        &quot;/api/operatori/*/riattiva&quot;).hasRole(&quot;BANCO&quot;)</span>
-<span class="fc" id="L48">                .requestMatchers(HttpMethod.PUT, &quot;/api/opt/*/email&quot;, &quot;/api/opt/*/anagrafica&quot;, &quot;/api/operatori/*/email&quot;)</span>
-<span class="fc" id="L49">                .hasRole(&quot;BANCO&quot;)</span>
-<span class="fc" id="L50">                .requestMatchers(HttpMethod.GET, &quot;/api/opt/anagrafica.csv&quot;).hasRole(&quot;BANCO&quot;)</span>
-<span class="fc" id="L51">                .requestMatchers(HttpMethod.POST, &quot;/api/opt/importazioni&quot;, &quot;/api/opt/importazioni/verifica&quot;)</span>
-<span class="fc" id="L52">                .hasRole(&quot;BANCO&quot;)</span>
-<span class="fc" id="L53">                .requestMatchers(HttpMethod.POST, &quot;/api/utenze/operatori&quot;).hasRole(&quot;BANCO&quot;)</span>
-<span class="fc" id="L54">                .requestMatchers(&quot;/api/utenze/rubrica&quot;, &quot;/api/utenze/account&quot;).hasRole(&quot;BANCO&quot;)</span>
+<span class="fc" id="L46">                        &quot;/api/operatori/*/riattiva&quot;).hasRole(&quot;BANCO&quot;)</span>
+<span class="fc" id="L47">                .requestMatchers(HttpMethod.PUT, &quot;/api/opt/*/email&quot;, &quot;/api/opt/*/anagrafica&quot;, &quot;/api/operatori/*/email&quot;)</span>
+<span class="fc" id="L48">                .hasRole(&quot;BANCO&quot;)</span>
+<span class="fc" id="L49">                .requestMatchers(HttpMethod.GET, &quot;/api/opt/anagrafica.csv&quot;).hasRole(&quot;BANCO&quot;)</span>
+<span class="fc" id="L50">                .requestMatchers(HttpMethod.POST, &quot;/api/opt/importazioni&quot;, &quot;/api/opt/importazioni/verifica&quot;)</span>
+<span class="fc" id="L51">                .hasRole(&quot;BANCO&quot;)</span>
+<span class="fc" id="L52">                .requestMatchers(HttpMethod.POST, &quot;/api/utenze/operatori&quot;).hasRole(&quot;BANCO&quot;)</span>
+<span class="fc" id="L53">                .requestMatchers(&quot;/api/utenze/rubrica&quot;, &quot;/api/utenze/account&quot;).hasRole(&quot;BANCO&quot;)</span>
                 // Tema dell'interfaccia: ogni account legge e cambia solo il proprio
-<span class="fc" id="L56">                .requestMatchers(&quot;/api/account/tema&quot;).hasAnyRole(&quot;BANCO&quot;, &quot;OPT&quot;, &quot;OPERATORE&quot;)</span>
-                // Termini e misurazione delle aperture: OPT e operatori, solo i propri (#262)
-<span class="fc" id="L58">                .requestMatchers(&quot;/api/account/consensi&quot;, &quot;/api/account/consensi/**&quot;).hasAnyRole(&quot;OPT&quot;, &quot;OPERATORE&quot;)</span>
-<span class="fc" id="L59">                .requestMatchers(HttpMethod.GET, ConsensiMisurazioneApi.PERCORSO_PREFERENZE).hasAnyRole(&quot;OPT&quot;, &quot;OPERATORE&quot;)</span>
+<span class="fc" id="L55">                .requestMatchers(&quot;/api/account/tema&quot;).hasAnyRole(&quot;BANCO&quot;, &quot;OPT&quot;, &quot;OPERATORE&quot;)</span>
                 // Notifiche dell'app sul dispositivo connesso della sessione
-<span class="fc" id="L61">                .requestMatchers(&quot;/api/account/dispositivo/notifiche&quot;).hasAnyRole(&quot;BANCO&quot;, &quot;OPT&quot;, &quot;OPERATORE&quot;)</span>
+<span class="fc" id="L57">                .requestMatchers(&quot;/api/account/dispositivo/notifiche&quot;).hasAnyRole(&quot;BANCO&quot;, &quot;OPT&quot;, &quot;OPERATORE&quot;)</span>
                 // In demo le due informative si leggono anche prima di accedere. Il manuale resta riservato.
-<span class="fc" id="L63">                .requestMatchers(informative).permitAll()</span>
-<span class="fc" id="L64">                .requestMatchers(HttpMethod.GET, &quot;/aiuto/*&quot;).hasAnyRole(&quot;BANCO&quot;, &quot;OPT&quot;, &quot;OPERATORE&quot;)</span>
+<span class="fc" id="L59">                .requestMatchers(informative).permitAll()</span>
+<span class="fc" id="L60">                .requestMatchers(HttpMethod.GET, &quot;/aiuto/*&quot;).hasAnyRole(&quot;BANCO&quot;, &quot;OPT&quot;, &quot;OPERATORE&quot;)</span>
                 // Profilo dell'OPT autenticata: sede, referente e foto
-<span class="fc" id="L66">                .requestMatchers(&quot;/api/opt/profilo&quot;, &quot;/api/opt/profilo/**&quot;).hasRole(&quot;OPT&quot;)</span>
+<span class="fc" id="L62">                .requestMatchers(&quot;/api/opt/profilo&quot;, &quot;/api/opt/profilo/**&quot;).hasRole(&quot;OPT&quot;)</span>
                 // Profilo dell'operatore autenticato: nome e cognome
-<span class="fc" id="L68">                .requestMatchers(&quot;/api/operatore/profilo&quot;).hasRole(&quot;OPERATORE&quot;)</span>
-<span class="fc" id="L69">                .requestMatchers(HttpMethod.GET, &quot;/api/erogatori/opt/posizioni&quot;).hasRole(&quot;BANCO&quot;)</span>
-<span class="fc" id="L70">                .requestMatchers(HttpMethod.GET, &quot;/api/erogatori/opt/*/foto&quot;).hasAnyRole(&quot;OPT&quot;, &quot;BANCO&quot;);</span>
-<span class="fc" id="L71">    }</span>
+<span class="fc" id="L64">                .requestMatchers(&quot;/api/operatore/profilo&quot;).hasRole(&quot;OPERATORE&quot;)</span>
+<span class="fc" id="L65">                .requestMatchers(HttpMethod.GET, &quot;/api/erogatori/opt/posizioni&quot;).hasRole(&quot;BANCO&quot;)</span>
+<span class="fc" id="L66">                .requestMatchers(HttpMethod.GET, &quot;/api/erogatori/opt/*/foto&quot;).hasAnyRole(&quot;OPT&quot;, &quot;BANCO&quot;);</span>
+<span class="fc" id="L67">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

@@ -68,7 +68,7 @@ loadScripts(document, 'script');</script>
 </li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
-<li><a href="#%3Cinit%3E(boolean,java.lang.String,java.lang.Boolean,java.lang.String,java.lang.String)" tabindex="0">EsitoVerifica(boolean, String, Boolean, String, String)</a></li>
+<li><a href="#%3Cinit%3E(boolean,java.lang.String,java.lang.Boolean,java.lang.String)" tabindex="0">EsitoVerifica(boolean, String, Boolean, String)</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
@@ -80,7 +80,6 @@ loadScripts(document, 'script');</script>
 <li><a href="#email()" tabindex="0">email()</a></li>
 <li><a href="#consensiRichiesti()" tabindex="0">consensiRichiesti()</a></li>
 <li><a href="#versioneTermini()" tabindex="0">versioneTermini()</a></li>
-<li><a href="#versioneInformativa()" tabindex="0">versioneInformativa()</a></li>
 </ol>
 </li>
 </ol>
@@ -100,10 +99,9 @@ loadScripts(document, 'script');</script>
 <dt>Record Components:</dt>
 <dd><code><span id="param-valido">valido</span></code> - se il link si può ancora usare</dd>
 <dd><code><span id="param-email">email</span></code> - email dell'account da attivare, assente se il link non è valido</dd>
-<dd><code><span id="param-consensiRichiesti">consensiRichiesti</span></code> - <code>true</code> se la pagina mostra Termini, informativa e le due caselle (OPT e
+<dd><code><span id="param-consensiRichiesti">consensiRichiesti</span></code> - <code>true</code> se la pagina mostra i Termini con la casella da spuntare (OPT e
                          operatori), assente se il link non è valido</dd>
-<dd><code><span id="param-versioneTermini">versioneTermini</span></code> - versione dei Termini mostrati, solo con le caselle</dd>
-<dd><code><span id="param-versioneInformativa">versioneInformativa</span></code> - versione dell'informativa mostrata, solo con le caselle</dd>
+<dd><code><span id="param-versioneTermini">versioneTermini</span></code> - versione dei Termini mostrati, solo con la casella</dd>
 </dl>
 <dl class="notes">
 <dt>Enclosing class:</dt>
@@ -111,7 +109,7 @@ loadScripts(document, 'script');</script>
 </dl>
 <hr>
 <div class="horizontal-scroll">
-<div class="type-signature"><span class="modifiers">static record </span><span class="element-name type-name-label">AttivazioneController.EsitoVerifica</span>(boolean&nbsp;valido, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;email, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Boolean.html" title="class or interface in java.lang" class="external-link">Boolean</a>&nbsp;consensiRichiesti, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;versioneTermini, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;versioneInformativa)
+<div class="type-signature"><span class="modifiers">static record </span><span class="element-name type-name-label">AttivazioneController.EsitoVerifica</span>(boolean&nbsp;valido, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;email, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Boolean.html" title="class or interface in java.lang" class="external-link">Boolean</a>&nbsp;consensiRichiesti, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;versioneTermini)
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Record.html" title="class or interface in java.lang" class="external-link">Record</a></span></div>
 <div class="block">Esito della verifica del link. Email e testi da accettare ci sono solo con un link valido: un link non valido
 non dice nulla dell'account.</div>
@@ -142,11 +140,10 @@ non dice nulla dell'account.</div>
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Constructor</div>
 <div class="table-header col-last">Description</div>
-<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(boolean,java.lang.String,java.lang.Boolean,java.lang.String,java.lang.String)" class="member-name-link">EsitoVerifica</a><wbr>(boolean&nbsp;valido,
+<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(boolean,java.lang.String,java.lang.Boolean,java.lang.String)" class="member-name-link">EsitoVerifica</a><wbr>(boolean&nbsp;valido,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;email,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Boolean.html" title="class or interface in java.lang" class="external-link">Boolean</a>&nbsp;consensiRichiesti,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;versioneTermini,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;versioneInformativa)</code></div>
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;versioneTermini)</code></div>
 <div class="col-last even-row-color">
 <div class="block">Creates an instance of a <code>EsitoVerifica</code> record class.</div>
 </div>
@@ -195,13 +192,8 @@ non dice nulla dell'account.</div>
 <div class="block">Returns the value of the <a href="#param-valido"><code>valido</code></a> record component.</div>
 </div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#versioneInformativa()" class="member-name-link">versioneInformativa</a>()</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#versioneTermini()" class="member-name-link">versioneTermini</a>()</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Returns the value of the <a href="#param-versioneInformativa"><code>versioneInformativa</code></a> record component.</div>
-</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#versioneTermini()" class="member-name-link">versioneTermini</a>()</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns the value of the <a href="#param-versioneTermini"><code>versioneTermini</code></a> record component.</div>
 </div>
 </div>
@@ -238,14 +230,13 @@ non dice nulla dell'account.</div>
 <h2>Constructor Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="&lt;init&gt;(boolean,java.lang.String,java.lang.Boolean,java.lang.String,java.lang.String)">
+<section class="detail" id="&lt;init&gt;(boolean,java.lang.String,java.lang.Boolean,java.lang.String)">
 <h3>EsitoVerifica</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="element-name">EsitoVerifica</span><wbr><span class="parameters">(boolean&nbsp;valido,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;email,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Boolean.html" title="class or interface in java.lang" class="external-link">Boolean</a>&nbsp;consensiRichiesti,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;versioneTermini,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;versioneInformativa)</span></div>
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;versioneTermini)</span></div>
 <div class="block">Creates an instance of a <code>EsitoVerifica</code> record class.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
@@ -253,7 +244,6 @@ non dice nulla dell'account.</div>
 <dd><code>email</code> - the value for the <a href="#param-email"><code>email</code></a> record component</dd>
 <dd><code>consensiRichiesti</code> - the value for the <a href="#param-consensiRichiesti"><code>consensiRichiesti</code></a> record component</dd>
 <dd><code>versioneTermini</code> - the value for the <a href="#param-versioneTermini"><code>versioneTermini</code></a> record component</dd>
-<dd><code>versioneInformativa</code> - the value for the <a href="#param-versioneInformativa"><code>versioneInformativa</code></a> record component</dd>
 </dl>
 </div>
 </section>
@@ -361,19 +351,6 @@ non dice nulla dell'account.</div>
 <dl class="notes">
 <dt>Returns:</dt>
 <dd>the value of the <a href="#param-versioneTermini"><code>versioneTermini</code></a> record component</dd>
-</dl>
-</div>
-</section>
-</li>
-<li>
-<section class="detail" id="versioneInformativa()">
-<h3>versioneInformativa</h3>
-<div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">versioneInformativa</span>()</div>
-<div class="block">Returns the value of the <a href="#param-versioneInformativa"><code>versioneInformativa</code></a> record component.</div>
-<dl class="notes">
-<dt>Returns:</dt>
-<dd>the value of the <a href="#param-versioneInformativa"><code>versioneInformativa</code></a> record component</dd>
 </dl>
 </div>
 </section>

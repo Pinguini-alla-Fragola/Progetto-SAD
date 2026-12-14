@@ -31,9 +31,9 @@ import jakarta.servlet.http.HttpServletRequest;
  * legge e lo verifica con {@code POST /api/auth/attiva/verifica}; la richiesta {@code GET /attiva} non riceve mai
  * il token. Gli errori seguono il formato comune delle API, anche per un corpo JSON illeggibile.&lt;/p&gt;
  *
- * &lt;p&gt;Per OPT e operatori la verifica dice di mostrare i Termini e l'informativa con le due caselle (#262), con le
- * versioni dei due testi: la conferma porta le scelte con quelle versioni. Senza i Termini accettati l'account resta in
- * attesa; una scelta su un testo cambiato nel frattempo risponde 409 {@code TESTI_CAMBIATI} e il link resta
+ * &lt;p&gt;Per OPT e operatori la verifica dice di mostrare i Termini con la casella da spuntare (#262), con la
+ * loro versione: la conferma porta l'accettazione di quella versione. Senza i Termini accettati l'account resta in
+ * attesa; un'accettazione di un testo cambiato nel frattempo risponde 409 {@code TESTI_CAMBIATI} e il link resta
  * valido.&lt;/p&gt;
  */
 @RestController
@@ -77,7 +77,7 @@ class AttivazioneController {
 <span class="fc bfc" id="L77" title="All 2 branches covered.">        String token = corpo.token() instanceof String testo ? testo : null;</span>
 <span class="fc" id="L78">        return ResponseEntity.ok(attivazioneService.daAttivare(token)</span>
 <span class="fc" id="L79">                .map(account -&gt; new EsitoVerifica(true, account.email(), account.consensiRichiesti(),</span>
-<span class="fc" id="L80">                        account.versioneTermini(), account.versioneInformativa()))</span>
+<span class="fc" id="L80">                        account.versioneTermini()))</span>
 <span class="fc" id="L81">                .orElse(EsitoVerifica.NON_VALIDO));</span>
     }
 
@@ -87,60 +87,52 @@ class AttivazioneController {
      *
      * @param valido se il link si può ancora usare
      * @param email email dell'account da attivare, assente se il link non è valido
-     * @param consensiRichiesti {@code true} se la pagina mostra Termini, informativa e le due caselle (OPT e
+     * @param consensiRichiesti {@code true} se la pagina mostra i Termini con la casella da spuntare (OPT e
      *                          operatori), assente se il link non è valido
-     * @param versioneTermini versione dei Termini mostrati, solo con le caselle
-     * @param versioneInformativa versione dell'informativa mostrata, solo con le caselle
+     * @param versioneTermini versione dei Termini mostrati, solo con la casella
      */
     @JsonInclude(JsonInclude.Include.NON_NULL)
-<span class="fc" id="L96">    record EsitoVerifica(boolean valido, String email, Boolean consensiRichiesti, String versioneTermini,</span>
-            String versioneInformativa) {
-<span class="fc" id="L98">        static final EsitoVerifica NON_VALIDO = new EsitoVerifica(false, null, null, null, null);</span>
+<span class="fc" id="L95">    record EsitoVerifica(boolean valido, String email, Boolean consensiRichiesti, String versioneTermini) {</span>
+<span class="fc" id="L96">        static final EsitoVerifica NON_VALIDO = new EsitoVerifica(false, null, null, null);</span>
     }
 
     /**
      * Corpo della scelta della password con il link. Token e password non compaiono nel testo del record, così non
-     * finiscono nei log. Le due scelte valgono per OPT e operatori; una scelta assente vale come casella non spuntata.
+     * finiscono nei log. L'accettazione dei Termini vale per OPT e operatori; assente vale come casella non spuntata.
      *
      * @param token token del link
      * @param nuovaPassword password scelta
      * @param accettaTermini {@code true} se accetta i Termini e condizioni
-     * @param consensoMisurazione {@code true} se resta nella misurazione delle aperture delle email, {@code false} se
-     *                            se ne esclude
      * @param versioneTermini versione dei Termini mostrata dalla verifica del link
-     * @param versioneInformativa versione dell'informativa mostrata dalla verifica del link
      */
     @JsonRigoroso(campo = &quot;token&quot;, messaggio = MESSAGGIO_TOKEN)
-<span class="fc" id="L114">    record RichiestaAttivazione(@FormatoJson(MESSAGGIO_TOKEN) String token,</span>
+<span class="fc" id="L109">    record RichiestaAttivazione(@FormatoJson(MESSAGGIO_TOKEN) String token,</span>
             @FormatoJson(MESSAGGIO_PASSWORD) String nuovaPassword,
             @FormatoJson(MESSAGGIO_SCELTA) Boolean accettaTermini,
-            @FormatoJson(MESSAGGIO_SCELTA) Boolean consensoMisurazione,
-            @FormatoJson(MESSAGGIO_VERSIONE) String versioneTermini,
-            @FormatoJson(MESSAGGIO_VERSIONE) String versioneInformativa) {
+            @FormatoJson(MESSAGGIO_VERSIONE) String versioneTermini) {
 
         SceltaAttivazione scelte() {
-<span class="fc" id="L122">            return new SceltaAttivazione(Boolean.TRUE.equals(accettaTermini), Boolean.TRUE.equals(consensoMisurazione),</span>
-                    versioneTermini, versioneInformativa);
+<span class="fc" id="L115">            return new SceltaAttivazione(Boolean.TRUE.equals(accettaTermini), versioneTermini);</span>
         }
 
         @Override
         public String toString() {
-<span class="nc" id="L128">            return &quot;RichiestaAttivazione[...]&quot;;</span>
+<span class="nc" id="L120">            return &quot;RichiestaAttivazione[...]&quot;;</span>
         }
     }
 
     @PostMapping(&quot;/api/auth/attiva/conferma&quot;)
     ResponseEntity&lt;?&gt; confermaAttivazione(@RequestBody RichiestaAttivazione body) {
         try {
-<span class="fc" id="L135">            attivazioneService.attivaAccount(body.token(), body.nuovaPassword(), body.scelte());</span>
-<span class="fc" id="L136">            return ResponseEntity.ok(new MessaggioJson(&quot;Account attivato con successo. Ora puoi accedere da Accedi.&quot;));</span>
-<span class="fc" id="L137">        } catch (TokenAttivazioneNonValidoException | PasswordNonValidaException ex) {</span>
-<span class="fc" id="L138">            return ErroreApi.risposta(HttpStatus.BAD_REQUEST, ex.getMessage());</span>
-<span class="fc" id="L139">        } catch (TerminiNonAccettatiException ex) {</span>
-<span class="fc" id="L140">            return ErroreApi.risposta(HttpStatus.BAD_REQUEST, ex.getMessage(), Map.of(CAMPO_TERMINI, ex.getMessage()));</span>
-<span class="fc" id="L141">        } catch (TestiCambiatiException ex) {</span>
-<span class="fc" id="L142">            return ResponseEntity.status(HttpStatus.CONFLICT)</span>
-<span class="fc" id="L143">                    .body(new ErroreApi(TestiCambiatiException.CODICE, ex.getMessage(), Map.of()));</span>
+<span class="fc" id="L127">            attivazioneService.attivaAccount(body.token(), body.nuovaPassword(), body.scelte());</span>
+<span class="fc" id="L128">            return ResponseEntity.ok(new MessaggioJson(&quot;Account attivato con successo. Ora puoi accedere da Accedi.&quot;));</span>
+<span class="fc" id="L129">        } catch (TokenAttivazioneNonValidoException | PasswordNonValidaException ex) {</span>
+<span class="fc" id="L130">            return ErroreApi.risposta(HttpStatus.BAD_REQUEST, ex.getMessage());</span>
+<span class="nc" id="L131">        } catch (TerminiNonAccettatiException ex) {</span>
+<span class="nc" id="L132">            return ErroreApi.risposta(HttpStatus.BAD_REQUEST, ex.getMessage(), Map.of(CAMPO_TERMINI, ex.getMessage()));</span>
+<span class="nc" id="L133">        } catch (TestiCambiatiException ex) {</span>
+<span class="nc" id="L134">            return ResponseEntity.status(HttpStatus.CONFLICT)</span>
+<span class="nc" id="L135">                    .body(new ErroreApi(TestiCambiatiException.CODICE, ex.getMessage(), Map.of()));</span>
         }
     }
 }

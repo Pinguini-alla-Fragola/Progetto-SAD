@@ -15,9 +15,7 @@ import org.springframework.mail.MailSendException;
 import it.unina.picus.comunicazioni.interno.dominio.CodaAvvisiEmail.AvvisoPrenotato;
 import it.unina.picus.comunicazioni.interno.dominio.PostaAvvisi;
 import it.unina.picus.shared.ModelloEmailLink.Contenuto;
-import it.unina.picus.shared.ModelloEmailLink.Misurazione;
 import it.unina.picus.shared.SpedizioneEmail;
-import it.unina.picus.utenze.api.ConsensiMisurazioneApi;
 import jakarta.mail.MessagingException;
 import jakarta.mail.internet.MimeMessage;
 
@@ -32,13 +30,10 @@ import jakarta.mail.internet.MimeMessage;
  */
 final class PostaAvvisiSmtp implements PostaAvvisi {
 
-<span class="fc" id="L35">    private static final Logger LOG = LoggerFactory.getLogger(PostaAvvisiSmtp.class);</span>
+<span class="fc" id="L33">    private static final Logger LOG = LoggerFactory.getLogger(PostaAvvisiSmtp.class);</span>
 
-    /** Pagina di una comunicazione; dopo l'accesso si torna qui. */
+    /** Pagina di una comunicazione; dopo l'accesso si torna qui, con il codice del pulsante che conta l'apertura. */
     private static final String PERCORSO_COMUNICAZIONI = &quot;/comunicazioni/&quot;;
-
-    /** Immagine che misura l'apertura (#262), seguita dal codice casuale dell'invio. */
-    static final String PERCORSO_IMMAGINE = &quot;/email/aperture/&quot;;
 
     private final SpedizioneEmail spedizione;
 
@@ -47,54 +42,50 @@ final class PostaAvvisiSmtp implements PostaAvvisi {
      *
      * @param spedizione infrastruttura comune delle email
      */
-<span class="fc" id="L50">    PostaAvvisiSmtp(SpedizioneEmail spedizione) {</span>
-<span class="fc" id="L51">        this.spedizione = spedizione;</span>
-<span class="fc" id="L52">    }</span>
+<span class="fc" id="L45">    PostaAvvisiSmtp(SpedizioneEmail spedizione) {</span>
+<span class="fc" id="L46">        this.spedizione = spedizione;</span>
+<span class="fc" id="L47">    }</span>
 
     @Override
     public List&lt;EsitoSpedizione&gt; spedisci(List&lt;Spedizione&gt; spedizioni) {
-<span class="fc" id="L56">        List&lt;EsitoSpedizione&gt; esiti = new ArrayList&lt;&gt;(Collections.nCopies(spedizioni.size(),</span>
+<span class="fc" id="L51">        List&lt;EsitoSpedizione&gt; esiti = new ArrayList&lt;&gt;(Collections.nCopies(spedizioni.size(),</span>
                 EsitoSpedizione.NON_RIUSCITA));
-<span class="fc" id="L58">        List&lt;MimeMessage&gt; messaggi = new ArrayList&lt;&gt;();</span>
-<span class="fc" id="L59">        List&lt;Integer&gt; posizioni = new ArrayList&lt;&gt;();</span>
-<span class="fc bfc" id="L60" title="All 2 branches covered.">        for (int i = 0; i &lt; spedizioni.size(); i++) {</span>
-<span class="fc" id="L61">            MimeMessage messaggio = prepara(spedizioni.get(i));</span>
-<span class="pc bpc" id="L62" title="1 of 2 branches missed.">            if (messaggio != null) {</span>
-<span class="fc" id="L63">                messaggi.add(messaggio);</span>
-<span class="fc" id="L64">                posizioni.add(i);</span>
+<span class="fc" id="L53">        List&lt;MimeMessage&gt; messaggi = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L54">        List&lt;Integer&gt; posizioni = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L55" title="All 2 branches covered.">        for (int i = 0; i &lt; spedizioni.size(); i++) {</span>
+<span class="fc" id="L56">            MimeMessage messaggio = prepara(spedizioni.get(i));</span>
+<span class="pc bpc" id="L57" title="1 of 2 branches missed.">            if (messaggio != null) {</span>
+<span class="fc" id="L58">                messaggi.add(messaggio);</span>
+<span class="fc" id="L59">                posizioni.add(i);</span>
             }
         }
-<span class="pc bpc" id="L67" title="1 of 2 branches missed.">        if (messaggi.isEmpty()) {</span>
-<span class="nc" id="L68">            return esiti;</span>
+<span class="pc bpc" id="L62" title="1 of 2 branches missed.">        if (messaggi.isEmpty()) {</span>
+<span class="nc" id="L63">            return esiti;</span>
         }
-<span class="fc" id="L70">        Map&lt;Object, Exception&gt; rifiutati = rifiutati(messaggi);</span>
-<span class="fc bfc" id="L71" title="All 2 branches covered.">        for (int i = 0; i &lt; messaggi.size(); i++) {</span>
-<span class="fc bfc" id="L72" title="All 2 branches covered.">            if (!rifiutati.containsKey(messaggi.get(i))) {</span>
-<span class="fc" id="L73">                esiti.set(posizioni.get(i), EsitoSpedizione.INVIATA);</span>
+<span class="fc" id="L65">        Map&lt;Object, Exception&gt; rifiutati = rifiutati(messaggi);</span>
+<span class="fc bfc" id="L66" title="All 2 branches covered.">        for (int i = 0; i &lt; messaggi.size(); i++) {</span>
+<span class="fc bfc" id="L67" title="All 2 branches covered.">            if (!rifiutati.containsKey(messaggi.get(i))) {</span>
+<span class="fc" id="L68">                esiti.set(posizioni.get(i), EsitoSpedizione.INVIATA);</span>
             }
         }
-<span class="fc" id="L76">        return esiti;</span>
+<span class="fc" id="L71">        return esiti;</span>
     }
 
     /** Il messaggio dell'avviso, oppure {@code null} se non si riesce a scriverlo. */
     private MimeMessage prepara(Spedizione daSpedire) {
-<span class="fc" id="L81">        AvvisoPrenotato avviso = daSpedire.avviso();</span>
+<span class="fc" id="L76">        AvvisoPrenotato avviso = daSpedire.avviso();</span>
         try {
-<span class="fc" id="L83">            String link = spedizione.link(PERCORSO_COMUNICAZIONI + avviso.comunicazioneId());</span>
-<span class="fc" id="L84">            Contenuto contenuto = daSpedire.codiceApertura()</span>
-<span class="fc" id="L85">                    .map(codice -&gt; ModelloEmailAvviso.misurata(avviso.genere(), avviso.motivo(), avviso.inviataIl(),</span>
-<span class="fc" id="L86">                            link, new Misurazione(spedizione.link(PERCORSO_IMMAGINE + codice),</span>
-<span class="fc" id="L87">                                    spedizione.link(ConsensiMisurazioneApi.PERCORSO_PREFERENZE))))</span>
-<span class="fc" id="L88">                    .orElseGet(() -&gt; ModelloEmailAvviso.per(avviso.genere(), avviso.motivo(), avviso.inviataIl(),</span>
-                            link));
-<span class="fc" id="L90">            return spedizione.messaggio(daSpedire.destinatario().email(), contenuto);</span>
-<span class="nc" id="L91">        } catch (MessagingException | UnsupportedEncodingException e) {</span>
-<span class="nc" id="L92">            LOG.warn(&quot;Avviso email non spedito (trasporto=SMTP, causa={})&quot;, e.getClass().getSimpleName());</span>
-<span class="nc" id="L93">            return null;</span>
-<span class="nc" id="L94">        } catch (RuntimeException e) {</span>
+<span class="fc" id="L78">            String link = spedizione.link(PERCORSO_COMUNICAZIONI + avviso.comunicazioneId() + &quot;?&quot; + PARAMETRO_LINK</span>
+<span class="fc" id="L79">                    + &quot;=&quot; + avviso.codiceLink());</span>
+<span class="fc" id="L80">            Contenuto contenuto = ModelloEmailAvviso.per(avviso.genere(), avviso.motivo(), avviso.inviataIl(), link);</span>
+<span class="fc" id="L81">            return spedizione.messaggio(daSpedire.destinatario().email(), contenuto);</span>
+<span class="nc" id="L82">        } catch (MessagingException | UnsupportedEncodingException e) {</span>
+<span class="nc" id="L83">            LOG.warn(&quot;Avviso email non spedito (trasporto=SMTP, causa={})&quot;, e.getClass().getSimpleName());</span>
+<span class="nc" id="L84">            return null;</span>
+<span class="nc" id="L85">        } catch (RuntimeException e) {</span>
             // Errore inatteso, per esempio un difetto del modello: il messaggio può contenere l'indirizzo.
-<span class="nc" id="L96">            LOG.error(&quot;Avviso email non spedito per un errore inatteso (causa={})&quot;, e.getClass().getSimpleName());</span>
-<span class="nc" id="L97">            return null;</span>
+<span class="nc" id="L87">            LOG.error(&quot;Avviso email non spedito per un errore inatteso (causa={})&quot;, e.getClass().getSimpleName());</span>
+<span class="nc" id="L88">            return null;</span>
         }
     }
 
@@ -105,25 +96,25 @@ final class PostaAvvisiSmtp implements PostaAvvisi {
      */
     private Map&lt;Object, Exception&gt; rifiutati(List&lt;MimeMessage&gt; messaggi) {
         try {
-<span class="fc" id="L108">            spedizione.spedisci(messaggi.toArray(MimeMessage[]::new));</span>
-<span class="fc" id="L109">            return Map.of();</span>
-<span class="fc" id="L110">        } catch (MailSendException e) {</span>
-<span class="fc" id="L111">            LOG.warn(&quot;Avvisi email non spediti (trasporto=SMTP, causa={}, rifiutati={} su {})&quot;,</span>
-<span class="fc" id="L112">                    e.getClass().getSimpleName(), e.getFailedMessages().size(), messaggi.size());</span>
-<span class="fc bfc" id="L113" title="All 2 branches covered.">            return e.getFailedMessages().isEmpty() ? tutti(messaggi, e) : e.getFailedMessages();</span>
-<span class="nc" id="L114">        } catch (MailException e) {</span>
-<span class="nc" id="L115">            LOG.warn(&quot;Avvisi email non spediti (trasporto=SMTP, causa={})&quot;, e.getClass().getSimpleName());</span>
-<span class="nc" id="L116">            return tutti(messaggi, e);</span>
-<span class="nc" id="L117">        } catch (RuntimeException e) {</span>
-<span class="nc" id="L118">            LOG.error(&quot;Avvisi email non spediti per un errore inatteso (causa={})&quot;, e.getClass().getSimpleName());</span>
-<span class="nc" id="L119">            return tutti(messaggi, e);</span>
+<span class="fc" id="L99">            spedizione.spedisci(messaggi.toArray(MimeMessage[]::new));</span>
+<span class="fc" id="L100">            return Map.of();</span>
+<span class="fc" id="L101">        } catch (MailSendException e) {</span>
+<span class="fc" id="L102">            LOG.warn(&quot;Avvisi email non spediti (trasporto=SMTP, causa={}, rifiutati={} su {})&quot;,</span>
+<span class="fc" id="L103">                    e.getClass().getSimpleName(), e.getFailedMessages().size(), messaggi.size());</span>
+<span class="fc bfc" id="L104" title="All 2 branches covered.">            return e.getFailedMessages().isEmpty() ? tutti(messaggi, e) : e.getFailedMessages();</span>
+<span class="nc" id="L105">        } catch (MailException e) {</span>
+<span class="nc" id="L106">            LOG.warn(&quot;Avvisi email non spediti (trasporto=SMTP, causa={})&quot;, e.getClass().getSimpleName());</span>
+<span class="nc" id="L107">            return tutti(messaggi, e);</span>
+<span class="nc" id="L108">        } catch (RuntimeException e) {</span>
+<span class="nc" id="L109">            LOG.error(&quot;Avvisi email non spediti per un errore inatteso (causa={})&quot;, e.getClass().getSimpleName());</span>
+<span class="nc" id="L110">            return tutti(messaggi, e);</span>
         }
     }
 
     private static Map&lt;Object, Exception&gt; tutti(List&lt;MimeMessage&gt; messaggi, Exception causa) {
-<span class="fc" id="L124">        Map&lt;Object, Exception&gt; rifiutati = new IdentityHashMap&lt;&gt;();</span>
-<span class="fc" id="L125">        messaggi.forEach(messaggio -&gt; rifiutati.put(messaggio, causa));</span>
-<span class="fc" id="L126">        return rifiutati;</span>
+<span class="fc" id="L115">        Map&lt;Object, Exception&gt; rifiutati = new IdentityHashMap&lt;&gt;();</span>
+<span class="fc" id="L116">        messaggi.forEach(messaggio -&gt; rifiutati.put(messaggio, causa));</span>
+<span class="fc" id="L117">        return rifiutati;</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

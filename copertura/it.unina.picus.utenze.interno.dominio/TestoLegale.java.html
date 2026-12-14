@@ -5,16 +5,12 @@ import java.time.LocalDate;
 /**
  * Testi che OPT e operatori leggono prima di attivare l'account (#262), con la versione registrata insieme alla
  * scelta. Finché il committente non approva i testi definitivi (#422) valgono versioni di prova, per sviluppo e
- * collaudo con dati sintetici: la pagina lo dice. Ogni scelta registra la versione letta; l'esclusione dalla
- * misurazione vale su qualunque versione.
+ * collaudo con dati sintetici: la pagina lo dice. L'accettazione registra la versione letta.
  */
-<span class="fc" id="L11">public enum TestoLegale {</span>
+<span class="fc" id="L10">public enum TestoLegale {</span>
 
     /** Termini e condizioni di PICUS: si accettano per attivare l'account. */
-<span class="fc" id="L14">    TERMINI(&quot;Termini e condizioni di PICUS&quot;, &quot;termini&quot;, &quot;prova-2026-12-12-2&quot;, LocalDate.of(2026, 12, 12)),</span>
-    /** Informativa sulla misurazione delle aperture delle email: attiva per tutti, con l'esclusione dal profilo. */
-<span class="fc" id="L16">    INFORMATIVA(&quot;Informativa sulla misurazione delle aperture delle email&quot;, &quot;informativa&quot;, &quot;prova-2026-12-12-2&quot;,</span>
-<span class="fc" id="L17">            LocalDate.of(2026, 12, 12));</span>
+<span class="fc" id="L13">    TERMINI(&quot;Termini e condizioni di PICUS&quot;, &quot;termini&quot;, &quot;prova-2026-12-14&quot;, LocalDate.of(2026, 12, 14));</span>
 
     /** Percorso comune delle pagine dei testi, aperte anche senza accesso. */
     public static final String PERCORSO = &quot;/legale/&quot;;
@@ -24,41 +20,41 @@ import java.time.LocalDate;
     private final String versione;
     private final LocalDate data;
 
-<span class="fc" id="L27">    TestoLegale(String titolo, String nome, String versione, LocalDate data) {</span>
-<span class="fc" id="L28">        this.titolo = titolo;</span>
-<span class="fc" id="L29">        this.nome = nome;</span>
-<span class="fc" id="L30">        this.versione = versione;</span>
-<span class="fc" id="L31">        this.data = data;</span>
-<span class="fc" id="L32">    }</span>
+<span class="fc" id="L23">    TestoLegale(String titolo, String nome, String versione, LocalDate data) {</span>
+<span class="fc" id="L24">        this.titolo = titolo;</span>
+<span class="fc" id="L25">        this.nome = nome;</span>
+<span class="fc" id="L26">        this.versione = versione;</span>
+<span class="fc" id="L27">        this.data = data;</span>
+<span class="fc" id="L28">    }</span>
 
     /** {@return titolo del testo} */
     public String titolo() {
-<span class="fc" id="L36">        return titolo;</span>
+<span class="fc" id="L32">        return titolo;</span>
     }
 
     /** {@return ultimo segmento dell'indirizzo della pagina e nome del template} */
     public String nome() {
-<span class="fc" id="L41">        return nome;</span>
+<span class="fc" id="L37">        return nome;</span>
     }
 
     /** {@return versione in vigore, registrata con la scelta dell'account} */
     public String versione() {
-<span class="fc" id="L46">        return versione;</span>
+<span class="fc" id="L42">        return versione;</span>
     }
 
     /** {@return giorno dell'ultimo aggiornamento del testo} */
     public LocalDate data() {
-<span class="fc" id="L51">        return data;</span>
+<span class="fc" id="L47">        return data;</span>
     }
 
     /** {@return indirizzo della pagina del testo} */
     public String indirizzo() {
-<span class="fc" id="L56">        return PERCORSO + nome;</span>
+<span class="fc" id="L52">        return PERCORSO + nome;</span>
     }
 
     /** {@return {@code true} finché il testo è una versione di prova, non approvata dal committente} */
     public boolean diProva() {
-<span class="fc" id="L61">        return versione.startsWith(&quot;prova-&quot;);</span>
+<span class="fc" id="L57">        return versione.startsWith(&quot;prova-&quot;);</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

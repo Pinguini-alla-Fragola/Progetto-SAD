@@ -14,7 +14,7 @@ import org.springframework.web.server.ResponseStatusException;
 import it.unina.picus.utenze.interno.dominio.TestoLegale;
 
 /**
- * Termini e informativa che OPT e operatori leggono prima di attivare l'account e ritrovano dal profilo (#262). Le
+ * Termini che OPT e operatori leggono prima di attivare l'account e ritrovano dal profilo (#262). Le
  * pagine si aprono anche senza sessione: chi attiva l'account non ha ancora la password. Il nome arriva
  * dall'indirizzo e sceglie solo fra i testi di {@link TestoLegale}; un nome sconosciuto risponde 404.
  */
@@ -28,15 +28,14 @@ import it.unina.picus.utenze.interno.dominio.TestoLegale;
 <span class="fc" id="L28">        TestoLegale testo = Arrays.stream(TestoLegale.values())</span>
 <span class="fc" id="L29">                .filter(candidato -&gt; candidato.nome().equals(nome))</span>
 <span class="fc" id="L30">                .findFirst()</span>
-<span class="fc" id="L31">                .orElseThrow(() -&gt; new ResponseStatusException(HttpStatus.NOT_FOUND));</span>
+<span class="pc" id="L31">                .orElseThrow(() -&gt; new ResponseStatusException(HttpStatus.NOT_FOUND));</span>
 <span class="fc" id="L32">        modello.addAttribute(&quot;titolo&quot;, testo.titolo());</span>
 <span class="fc" id="L33">        modello.addAttribute(&quot;versione&quot;, testo.versione());</span>
 <span class="fc" id="L34">        modello.addAttribute(&quot;diProva&quot;, testo.diProva());</span>
 <span class="fc" id="L35">        modello.addAttribute(&quot;data&quot;, testo.data());</span>
 <span class="fc" id="L36">        modello.addAttribute(&quot;dataEstesa&quot;, DATA_ESTESA.format(testo.data()));</span>
 <span class="fc" id="L37">        modello.addAttribute(&quot;termini&quot;, TestoLegale.TERMINI.indirizzo());</span>
-<span class="fc" id="L38">        modello.addAttribute(&quot;informativa&quot;, TestoLegale.INFORMATIVA.indirizzo());</span>
-<span class="fc" id="L39">        return &quot;legale/&quot; + testo.nome();</span>
+<span class="fc" id="L38">        return &quot;legale/&quot; + testo.nome();</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

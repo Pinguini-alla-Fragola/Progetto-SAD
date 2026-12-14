@@ -105,9 +105,9 @@ token non finisce nei log di accesso né nell'header Referer. La pagina (<a href
 legge e lo verifica con <code>POST /api/auth/attiva/verifica</code>; la richiesta <code>GET /attiva</code> non riceve mai
 il token. Gli errori seguono il formato comune delle API, anche per un corpo JSON illeggibile.</p>
 
-<p>Per OPT e operatori la verifica dice di mostrare i Termini e l'informativa con le due caselle (#262), con le
-versioni dei due testi: la conferma porta le scelte con quelle versioni. Senza i Termini accettati l'account resta in
-attesa; una scelta su un testo cambiato nel frattempo risponde 409 <code>TESTI_CAMBIATI</code> e il link resta
+<p>Per OPT e operatori la verifica dice di mostrare i Termini con la casella da spuntare (#262), con la
+loro versione: la conferma porta l'accettazione di quella versione. Senza i Termini accettati l'account resta in
+attesa; un'accettazione di un testo cambiato nel frattempo risponde 409 <code>TESTI_CAMBIATI</code> e il link resta
 valido.</p></div>
 </div>
 </section>

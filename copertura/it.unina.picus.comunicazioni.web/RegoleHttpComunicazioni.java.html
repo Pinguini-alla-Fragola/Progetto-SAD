@@ -11,8 +11,8 @@ import it.unina.picus.shared.RegoleHttpModulo;
 /**
  * Ruoli richiesti dai percorsi delle comunicazioni: invio, anteprima del testo, riscontri e promemoria del Banco,
  * ricevute di OPT e Operatori, pagina di una comunicazione e centro notifiche di ogni account. Come si conferma la
- * lettura è un'impostazione del Banco: servono le impostazioni sbloccate. La misurazione delle aperture (#262) ha
- * l'interruttore nelle impostazioni protette del Banco, il riepilogo per il Banco e l'immagine pubblica delle email.
+ * lettura è un'impostazione del Banco: servono le impostazioni sbloccate. Il riepilogo della lettura, con le
+ * aperture dal pulsante delle email, è del solo Banco.
  */
 @Component
 class RegoleHttpComunicazioni implements RegoleHttpModulo {
@@ -31,17 +31,13 @@ class RegoleHttpComunicazioni implements RegoleHttpModulo {
 <span class="fc" id="L31">        regole.requestMatchers(HttpMethod.POST, &quot;/api/comunicazioni&quot;, &quot;/api/comunicazioni/anteprima&quot;)</span>
 <span class="fc" id="L32">                .hasRole(&quot;BANCO&quot;)</span>
 <span class="fc" id="L33">                .requestMatchers(HttpMethod.GET, &quot;/api/comunicazioni/inviate&quot;,</span>
-                        &quot;/api/comunicazioni/destinatari&quot;,
+                        &quot;/api/comunicazioni/destinatari&quot;, LetturaComunicazioniController.PERCORSO,
 <span class="fc" id="L35">                        &quot;/api/comunicazioni/*/riscontri&quot;).hasRole(&quot;BANCO&quot;)</span>
 <span class="fc" id="L36">                .requestMatchers(HttpMethod.GET, &quot;/api/comunicazioni/ricevute&quot;).hasAnyRole(&quot;OPT&quot;, &quot;OPERATORE&quot;)</span>
-<span class="fc" id="L37">                .requestMatchers(MisurazioneApertureController.PERCORSO_IMPOSTAZIONE)</span>
-<span class="fc" id="L38">                .access(impostazioni.soloBancoSbloccato())</span>
-<span class="fc" id="L39">                .requestMatchers(HttpMethod.GET, MisurazioneApertureController.PERCORSO_RIEPILOGO).hasRole(&quot;BANCO&quot;)</span>
-<span class="fc" id="L40">                .requestMatchers(HttpMethod.GET, &quot;/email/aperture/*&quot;).permitAll()</span>
-<span class="fc" id="L41">                .requestMatchers(&quot;/api/comunicazioni/*/avvisi-email/**&quot;).hasRole(&quot;BANCO&quot;)</span>
-<span class="fc" id="L42">                .requestMatchers(HttpMethod.POST, &quot;/api/comunicazioni/*/sollecito&quot;).hasRole(&quot;BANCO&quot;)</span>
-<span class="fc" id="L43">                .requestMatchers(HttpMethod.GET, &quot;/comunicazioni/*&quot;).hasAnyRole(&quot;BANCO&quot;, &quot;OPT&quot;, &quot;OPERATORE&quot;)</span>
-<span class="fc" id="L44">                .requestMatchers(&quot;/api/notifiche&quot;, &quot;/api/notifiche/**&quot;).hasAnyRole(&quot;BANCO&quot;, &quot;OPT&quot;, &quot;OPERATORE&quot;);</span>
-<span class="fc" id="L45">    }</span>
+<span class="fc" id="L37">                .requestMatchers(&quot;/api/comunicazioni/*/avvisi-email/**&quot;).hasRole(&quot;BANCO&quot;)</span>
+<span class="fc" id="L38">                .requestMatchers(HttpMethod.POST, &quot;/api/comunicazioni/*/sollecito&quot;).hasRole(&quot;BANCO&quot;)</span>
+<span class="fc" id="L39">                .requestMatchers(HttpMethod.GET, &quot;/comunicazioni/*&quot;).hasAnyRole(&quot;BANCO&quot;, &quot;OPT&quot;, &quot;OPERATORE&quot;)</span>
+<span class="fc" id="L40">                .requestMatchers(&quot;/api/notifiche&quot;, &quot;/api/notifiche/**&quot;).hasAnyRole(&quot;BANCO&quot;, &quot;OPT&quot;, &quot;OPERATORE&quot;);</span>
+<span class="fc" id="L41">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

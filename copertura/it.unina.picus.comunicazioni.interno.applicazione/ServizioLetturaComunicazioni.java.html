@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ServizioLetturaComunicazioni.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.comunicazioni.interno.applicazione</a> &gt; <span class="el_source">ServizioLetturaComunicazioni.java</span></div><h1>ServizioLetturaComunicazioni.java</h1><pre class="source lang-java linenums">package it.unina.picus.comunicazioni.interno.applicazione;
+
+import java.time.Clock;
+import java.time.YearMonth;
+import java.time.format.DateTimeParseException;
+import java.util.Arrays;
+import java.util.Locale;
+import java.util.Map;
+import java.util.UUID;
+import java.util.function.Function;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Service;
+
+import it.unina.picus.comunicazioni.api.ComunicazioniApi.TipoDestinatari;
+import it.unina.picus.comunicazioni.interno.dominio.CodaAvvisiEmail;
+import it.unina.picus.comunicazioni.interno.dominio.GenereComunicazione;
+import it.unina.picus.comunicazioni.interno.dominio.RegoleAccessoComunicazione;
+import it.unina.picus.comunicazioni.interno.dominio.RiepilogoLettura;
+import it.unina.picus.comunicazioni.interno.dominio.RiepilogoLettura.FiltroLettura;
+import it.unina.picus.comunicazioni.interno.dominio.RiepilogoLettura.OrdineLettura;
+import it.unina.picus.shared.Paginazione;
+import it.unina.picus.shared.ParametriElenco;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
+import it.unina.picus.utenze.api.RuoloUtente;
+
+/** Lettura delle comunicazioni per il Banco e conteggio delle aperture dal pulsante delle email. */
+@Service
+class ServizioLetturaComunicazioni implements LetturaComunicazioni {
+
+<span class="fc" id="L34">    private static final Logger LOG = LoggerFactory.getLogger(ServizioLetturaComunicazioni.class);</span>
+
+    static final String CAMPO_MESE = &quot;mese&quot;;
+    static final String CAMPO_ORDINE = &quot;ordine&quot;;
+
+    /** Forma del codice del pulsante: 64 cifre esadecimali, come lo genera il database. */
+<span class="fc" id="L40">    private static final Pattern FORMA_CODICE = Pattern.compile(&quot;[0-9a-f]{64}&quot;);</span>
+<span class="fc" id="L41">    private static final Pattern FORMA_MESE = Pattern.compile(&quot;\\d{4}-\\d{2}&quot;);</span>
+
+<span class="fc" id="L43">    private static final Map&lt;String, TipoDestinatari&gt; DESTINATARI = Arrays.stream(TipoDestinatari.values())</span>
+<span class="fc" id="L44">            .collect(Collectors.toUnmodifiableMap(tipo -&gt; tipo.name().toLowerCase(Locale.ROOT), Function.identity()));</span>
+<span class="fc" id="L45">    private static final Map&lt;String, GenereComunicazione&gt; GENERE =</span>
+<span class="fc" id="L46">            Map.of(&quot;comunicazioni&quot;, GenereComunicazione.COMUNICAZIONE, &quot;promemoria&quot;, GenereComunicazione.PROMEMORIA);</span>
+<span class="fc" id="L47">    private static final Map&lt;String, OrdineLettura&gt; ORDINE = Map.of(&quot;recenti&quot;, OrdineLettura.RECENTI,</span>
+            &quot;meno-lette&quot;, OrdineLettura.MENO_LETTE, &quot;meno-aperte-email&quot;, OrdineLettura.MENO_APERTE_EMAIL);
+
+    private final RiepilogoLettura riepilogo;
+    private final CodaAvvisiEmail coda;
+    private final Clock clock;
+
+<span class="fc" id="L54">    ServizioLetturaComunicazioni(RiepilogoLettura riepilogo, CodaAvvisiEmail coda, Clock clock) {</span>
+<span class="fc" id="L55">        this.riepilogo = riepilogo;</span>
+<span class="fc" id="L56">        this.coda = coda;</span>
+<span class="fc" id="L57">        this.clock = clock;</span>
+<span class="fc" id="L58">    }</span>
+
+    @Override
+    public Lettura leggi(IdentitaAutenticata attore, RichiestaLettura richiesta) {
+<span class="fc" id="L62">        RegoleAccessoComunicazione.verificaBanco(attore);</span>
+<span class="fc" id="L63">        ParametriElenco parametri = new ParametriElenco();</span>
+<span class="fc" id="L64">        String testo = parametri.testo(richiesta.testo());</span>
+<span class="fc" id="L65">        YearMonth mese = mese(parametri, richiesta.mese());</span>
+<span class="fc" id="L66">        TipoDestinatari destinatari = parametri.scelta(NormalizzatoreFiltro.CAMPO_DESTINATARI,</span>
+<span class="fc" id="L67">                richiesta.destinatari(), DESTINATARI);</span>
+<span class="fc" id="L68">        GenereComunicazione genere = parametri.scelta(NormalizzatoreFiltro.CAMPO_GENERE, richiesta.genere(), GENERE);</span>
+<span class="fc" id="L69">        OrdineLettura ordine = parametri.scelta(CAMPO_ORDINE, richiesta.ordine(), ORDINE);</span>
+<span class="fc" id="L70">        Paginazione paginazione = parametri.paginazione(richiesta.pagina(), richiesta.dimensione());</span>
+<span class="fc" id="L71">        parametri.verifica();</span>
+<span class="fc" id="L72">        FiltroLettura filtro = new FiltroLettura(testo, mese, destinatari, genere,</span>
+<span class="pc bpc" id="L73" title="1 of 2 branches missed.">                ordine != null ? ordine : OrdineLettura.RECENTI);</span>
+<span class="fc" id="L74">        return new Lettura(riepilogo.leggi(filtro, paginazione), riepilogo.perGenere(filtro), riepilogo.mesi());</span>
+    }
+
+    @Override
+    public void apertaDallEmail(IdentitaAutenticata attore, UUID comunicazioneId, String codice) {
+<span class="pc bpc" id="L79" title="2 of 6 branches missed.">        if (attore.ruolo() == RuoloUtente.BANCO || codice == null || !FORMA_CODICE.matcher(codice).matches()) {</span>
+<span class="fc" id="L80">            return;</span>
+        }
+        try {
+<span class="fc bfc" id="L83" title="All 2 branches covered.">            if (coda.registraClic(comunicazioneId, attore.accountId(), codice, clock.instant())) {</span>
+<span class="fc" id="L84">                LOG.debug(&quot;Comunicazione aperta dall'email (comunicazioneId={})&quot;, comunicazioneId);</span>
+            }
+<span class="nc" id="L86">        } catch (RuntimeException e) {</span>
+<span class="nc" id="L87">            LOG.warn(&quot;Apertura dall'email non registrata (comunicazioneId={}, causa={})&quot;, comunicazioneId,</span>
+<span class="nc" id="L88">                    e.getClass().getSimpleName());</span>
+<span class="fc" id="L89">        }</span>
+<span class="fc" id="L90">    }</span>
+
+    private static YearMonth mese(ParametriElenco parametri, String valore) {
+<span class="pc bpc" id="L93" title="3 of 4 branches missed.">        if (valore == null || valore.isBlank()) {</span>
+<span class="fc" id="L94">            return null;</span>
+        }
+<span class="nc bnc" id="L96" title="All 2 branches missed.">        if (FORMA_MESE.matcher(valore.strip()).matches()) {</span>
+            try {
+<span class="nc" id="L98">                return YearMonth.parse(valore.strip());</span>
+<span class="nc" id="L99">            } catch (DateTimeParseException e) {</span>
+                // Un mese come 2026-13 ha la forma giusta ma non esiste: si segnala come gli altri.
+            }
+        }
+<span class="nc" id="L103">        parametri.segnala(CAMPO_MESE, &quot;Mese non valido&quot;);</span>
+<span class="nc" id="L104">        return null;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

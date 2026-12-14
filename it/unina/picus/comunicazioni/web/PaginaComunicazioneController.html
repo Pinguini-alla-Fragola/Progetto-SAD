@@ -62,11 +62,12 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
-<li><a href="#%3Cinit%3E(it.unina.picus.comunicazioni.interno.applicazione.ConsultazioneComunicazioni,it.unina.picus.comunicazioni.interno.applicazione.ServizioImpostazioneLettura)" tabindex="0">PaginaComunicazioneController(ConsultazioneComunicazioni, ServizioImpostazioneLettura)</a></li>
+<li><a href="#%3Cinit%3E(it.unina.picus.comunicazioni.interno.applicazione.ConsultazioneComunicazioni,it.unina.picus.comunicazioni.interno.applicazione.ServizioImpostazioneLettura,it.unina.picus.comunicazioni.interno.applicazione.LetturaComunicazioni)" tabindex="0">PaginaComunicazioneController(ConsultazioneComunicazioni, ServizioImpostazioneLettura, LetturaComunicazioni)</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
+<li><a href="#dallEmail(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,java.lang.String)" tabindex="0">dallEmail(IdentitaAutenticata, UUID, String)</a></li>
 <li><a href="#pagina(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,org.springframework.ui.Model)" tabindex="0">pagina(IdentitaAutenticata, UUID, Model)</a></li>
 <li><a href="#nonTrovata()" tabindex="0">nonTrovata()</a></li>
 <li><a href="#platea(it.unina.picus.comunicazioni.interno.dominio.ComunicazioneSalvata)" tabindex="0">platea(ComunicazioneSalvata)</a></li>
@@ -126,8 +127,9 @@ confermata dice come è stata confermata.</div>
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Constructor</div>
 <div class="table-header col-last">Description</div>
-<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.comunicazioni.interno.applicazione.ConsultazioneComunicazioni,it.unina.picus.comunicazioni.interno.applicazione.ServizioImpostazioneLettura)" class="member-name-link">PaginaComunicazioneController</a><wbr>(<a href="../interno/applicazione/ConsultazioneComunicazioni.html" title="interface in it.unina.picus.comunicazioni.interno.applicazione">ConsultazioneComunicazioni</a>&nbsp;consultazione,
- <a href="../interno/applicazione/ServizioImpostazioneLettura.html" title="class in it.unina.picus.comunicazioni.interno.applicazione">ServizioImpostazioneLettura</a>&nbsp;lettura)</code></div>
+<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.comunicazioni.interno.applicazione.ConsultazioneComunicazioni,it.unina.picus.comunicazioni.interno.applicazione.ServizioImpostazioneLettura,it.unina.picus.comunicazioni.interno.applicazione.LetturaComunicazioni)" class="member-name-link">PaginaComunicazioneController</a><wbr>(<a href="../interno/applicazione/ConsultazioneComunicazioni.html" title="interface in it.unina.picus.comunicazioni.interno.applicazione">ConsultazioneComunicazioni</a>&nbsp;consultazione,
+ <a href="../interno/applicazione/ServizioImpostazioneLettura.html" title="class in it.unina.picus.comunicazioni.interno.applicazione">ServizioImpostazioneLettura</a>&nbsp;lettura,
+ <a href="../interno/applicazione/LetturaComunicazioni.html" title="interface in it.unina.picus.comunicazioni.interno.applicazione">LetturaComunicazioni</a>&nbsp;aperture)</code></div>
 <div class="col-last even-row-color">&nbsp;</div>
 </div>
 </section>
@@ -143,35 +145,43 @@ confermata dice come è stata confermata.</div>
 <div class="table-header col-first">Modifier and Type</div>
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>(package private) static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#dimensione(long)" class="member-name-link">dimensione</a><wbr>(long&nbsp;byteFile)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#dallEmail(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,java.lang.String)" class="member-name-link">dallEmail</a><wbr>(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;comunicazioneId,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;codice)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Pagina della comunicazione aperta dal pulsante dell'email: conta l'apertura, la prima volta e solo per
+l'account destinatario, poi torna all'indirizzo senza il codice, che così non resta nella cronologia.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>(package private) static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#dimensione(long)" class="member-name-link">dimensione</a><wbr>(long&nbsp;byteFile)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Stessa forma dei pesi mostrati negli elenchi: byte, KB o MB con al più un decimale.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#nonTrovata()" class="member-name-link">nonTrovata</a>()</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#nonTrovata()" class="member-name-link">nonTrovata</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Le pagine mostrano un errore HTML; le API delle comunicazioni conservano il proprio contratto JSON.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#pagina(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,org.springframework.ui.Model)" class="member-name-link">pagina</a><wbr>(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#pagina(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,org.springframework.ui.Model)" class="member-name-link">pagina</a><wbr>(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;comunicazioneId,
  org.springframework.ui.Model&nbsp;modello)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>(package private) static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#perTe(it.unina.picus.comunicazioni.api.ComunicazioniApi.TipoDestinatari,int)" class="member-name-link">perTe</a><wbr>(<a href="../api/ComunicazioniApi.TipoDestinatari.html" title="enum class in it.unina.picus.comunicazioni.api">ComunicazioniApi.TipoDestinatari</a>&nbsp;tipo,
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>(package private) static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#perTe(it.unina.picus.comunicazioni.api.ComunicazioniApi.TipoDestinatari,int)" class="member-name-link">perTe</a><wbr>(<a href="../api/ComunicazioniApi.TipoDestinatari.html" title="enum class in it.unina.picus.comunicazioni.api">ComunicazioniApi.TipoDestinatari</a>&nbsp;tipo,
  int&nbsp;numero)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Returns a chi è andata, detto a chi l'ha ricevuta: «A tutte le OPT», «Solo a te», «A te e ad altri 4».</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>(package private) static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#platea(it.unina.picus.comunicazioni.interno.dominio.ComunicazioneSalvata)" class="member-name-link">platea</a><wbr>(<a href="../interno/dominio/ComunicazioneSalvata.html" title="class in it.unina.picus.comunicazioni.interno.dominio">ComunicazioneSalvata</a>&nbsp;comunicazione)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>(package private) static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#platea(it.unina.picus.comunicazioni.interno.dominio.ComunicazioneSalvata)" class="member-name-link">platea</a><wbr>(<a href="../interno/dominio/ComunicazioneSalvata.html" title="class in it.unina.picus.comunicazioni.interno.dominio">ComunicazioneSalvata</a>&nbsp;comunicazione)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Returns a chi è andata e quanti l'hanno ricevuta, per esempio «Gruppo di operatori · 20 persone».</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>(package private) static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#sigla(it.unina.picus.comunicazioni.interno.dominio.TipoAllegato)" class="member-name-link">sigla</a><wbr>(<a href="../interno/dominio/TipoAllegato.html" title="enum class in it.unina.picus.comunicazioni.interno.dominio">TipoAllegato</a>&nbsp;tipo)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>(package private) static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#sigla(it.unina.picus.comunicazioni.interno.dominio.TipoAllegato)" class="member-name-link">sigla</a><wbr>(<a href="../interno/dominio/TipoAllegato.html" title="enum class in it.unina.picus.comunicazioni.interno.dominio">TipoAllegato</a>&nbsp;tipo)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Returns sigla del tipo di file mostrata accanto al nome: PDF, PNG, JPEG o TXT.</div>
 </div>
 </div>
@@ -192,11 +202,12 @@ confermata dice come è stata confermata.</div>
 <h2>Constructor Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="&lt;init&gt;(it.unina.picus.comunicazioni.interno.applicazione.ConsultazioneComunicazioni,it.unina.picus.comunicazioni.interno.applicazione.ServizioImpostazioneLettura)">
+<section class="detail" id="&lt;init&gt;(it.unina.picus.comunicazioni.interno.applicazione.ConsultazioneComunicazioni,it.unina.picus.comunicazioni.interno.applicazione.ServizioImpostazioneLettura,it.unina.picus.comunicazioni.interno.applicazione.LetturaComunicazioni)">
 <h3>PaginaComunicazioneController</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="element-name">PaginaComunicazioneController</span><wbr><span class="parameters">(<a href="../interno/applicazione/ConsultazioneComunicazioni.html" title="interface in it.unina.picus.comunicazioni.interno.applicazione">ConsultazioneComunicazioni</a>&nbsp;consultazione,
- <a href="../interno/applicazione/ServizioImpostazioneLettura.html" title="class in it.unina.picus.comunicazioni.interno.applicazione">ServizioImpostazioneLettura</a>&nbsp;lettura)</span></div>
+ <a href="../interno/applicazione/ServizioImpostazioneLettura.html" title="class in it.unina.picus.comunicazioni.interno.applicazione">ServizioImpostazioneLettura</a>&nbsp;lettura,
+ <a href="../interno/applicazione/LetturaComunicazioni.html" title="interface in it.unina.picus.comunicazioni.interno.applicazione">LetturaComunicazioni</a>&nbsp;aperture)</span></div>
 </div>
 </section>
 </li>
@@ -208,6 +219,22 @@ confermata dice come è stata confermata.</div>
 <section class="method-details" id="method-detail">
 <h2>Method Details</h2>
 <ul class="member-list">
+<li>
+<section class="detail" id="dallEmail(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,java.lang.String)">
+<h3>dallEmail</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@GetMapping(value="/comunicazioni/{comunicazioneId}",
+            params="da-email")
+</span><span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">dallEmail</span><wbr><span class="parameters">(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+ @PathVariable
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;comunicazioneId,
+ @RequestParam("da-email")
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;codice)</span></div>
+<div class="block">Pagina della comunicazione aperta dal pulsante dell'email: conta l'apertura, la prima volta e solo per
+l'account destinatario, poi torna all'indirizzo senza il codice, che così non resta nella cronologia.</div>
+</div>
+</section>
+</li>
 <li>
 <section class="detail" id="pagina(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,org.springframework.ui.Model)">
 <h3>pagina</h3>

@@ -1,0 +1,159 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>RiepilogoLetturaJdbc.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.comunicazioni.interno.persistenza</a> &gt; <span class="el_source">RiepilogoLetturaJdbc.java</span></div><h1>RiepilogoLetturaJdbc.java</h1><pre class="source lang-java linenums">package it.unina.picus.comunicazioni.interno.persistenza;
+
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.time.OffsetDateTime;
+import java.time.YearMonth;
+import java.time.ZoneOffset;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
+
+import it.unina.picus.comunicazioni.api.ComunicazioniApi.TipoDestinatari;
+import it.unina.picus.comunicazioni.interno.dominio.GenereComunicazione;
+import it.unina.picus.comunicazioni.interno.dominio.RiepilogoLettura;
+import it.unina.picus.shared.OraDiRoma;
+import it.unina.picus.shared.Pagina;
+import it.unina.picus.shared.Paginazione;
+import it.unina.picus.shared.RicercaTestuale;
+
+/**
+ * Lettura delle comunicazioni inviate su PostgreSQL, con SQL esplicito: conferme e aperture dall'email si contano nel
+ * database con una sottoquery per comunicazione, sugli indici delle due tabelle, e la pagina arriva già ordinata.
+ *
+ * &lt;p&gt;Il testo delle query è costante: ricerca, filtri e ordine arrivano tutti come parametri legati. Un filtro assente
+ * vale {@code null} e la sua condizione è vera; i termini della ricerca sono un array, e ognuno deve comparire
+ * nell'oggetto o nel testo. La ricerca usa la stessa regola degli altri elenchi ({@link RicercaTestuale}).&lt;/p&gt;
+ */
+@Repository
+class RiepilogoLetturaJdbc implements RiepilogoLettura {
+
+    /** Condizioni comuni a pagina, totale e conteggi per genere; {@code :genere} è nullo per i conteggi. */
+    private static final String FILTRO = &quot;&quot;&quot;
+             where not exists (
+                     select 1 from unnest(cast(:termini as text[])) as termine
+                      where regexp_replace(translate(normalize(lower(coalesce(c.titolo, '')), NFD), :sigmaFinale,
+                                :sigma), :segniDiacritici, '', 'g') not like termine escape '!'
+                        and regexp_replace(translate(normalize(lower(c.testo), NFD), :sigmaFinale, :sigma),
+                                :segniDiacritici, '', 'g') not like termine escape '!')
+               and (cast(:dal as timestamptz) is null
+                    or (c.inviata_il &gt;= cast(:dal as timestamptz) and c.inviata_il &lt; cast(:al as timestamptz)))
+               and (cast(:destinatari as varchar) is null or c.tipo_destinatari = cast(:destinatari as varchar))
+               and (cast(:genere as varchar) is null or c.genere = cast(:genere as varchar))
+            &quot;&quot;&quot;;
+
+    private static final String PAGINA = &quot;&quot;&quot;
+            with righe as (
+                select c.id, c.titolo, c.genere, c.inviata_il, c.tipo_destinatari,
+                       (select count(*) from comunicazioni_destinatari d where d.comunicazione_id = c.id) as persone,
+                       (select count(*) from comunicazioni_destinatari d
+                         where d.comunicazione_id = c.id and d.confermata_il is not null) as confermate,
+                       (select count(*) from comunicazioni_avvisi_email a
+                         where a.comunicazione_id = c.id and a.link_consegnato) as email_consegnate,
+                       (select count(*) from comunicazioni_avvisi_email a
+                         where a.comunicazione_id = c.id and a.primo_clic_il is not null) as email_aperte
+                  from comunicazioni c
+            &quot;&quot;&quot; + FILTRO + &quot;&quot;&quot;
+            )
+            select r.*, count(*) over () as totale
+              from righe r
+             order by case when :ordine = 'MENO_LETTE'
+                           then r.confermate::numeric / nullif(r.persone, 0) end asc nulls last,
+                      case when :ordine = 'MENO_APERTE_EMAIL'
+                           then r.email_aperte::numeric / nullif(r.email_consegnate, 0) end asc nulls last,
+                      r.inviata_il desc, r.id
+             limit :quante offset :prima
+            &quot;&quot;&quot;;
+
+    private static final String TOTALE = &quot;select count(*) from comunicazioni c&quot; + FILTRO;
+
+    private static final String PER_GENERE = &quot;select c.genere, count(*) as quante from comunicazioni c&quot; + FILTRO
+            + &quot; group by c.genere&quot;;
+
+    private static final String MESI = &quot;&quot;&quot;
+            select distinct to_char(inviata_il at time zone :fuso, 'YYYY-MM') as mese
+              from comunicazioni order by mese desc
+            &quot;&quot;&quot;;
+
+    private final JdbcClient jdbc;
+
+<span class="fc" id="L86">    RiepilogoLetturaJdbc(JdbcClient jdbc) {</span>
+<span class="fc" id="L87">        this.jdbc = jdbc;</span>
+<span class="fc" id="L88">    }</span>
+
+    @Override
+    @Transactional(readOnly = true)
+    public Pagina&lt;RigaLettura&gt; leggi(FiltroLettura filtro, Paginazione paginazione) {
+<span class="fc" id="L93">        List&lt;RigaLettura&gt; righe = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L94">        long[] totale = {0};</span>
+<span class="fc" id="L95">        jdbc.sql(PAGINA).params(parametri(filtro, filtro.genere()))</span>
+<span class="fc" id="L96">                .param(&quot;ordine&quot;, filtro.ordine().name())</span>
+<span class="fc" id="L97">                .param(&quot;quante&quot;, paginazione.dimensione())</span>
+<span class="fc" id="L98">                .param(&quot;prima&quot;, paginazione.primo())</span>
+<span class="fc" id="L99">                .query((ResultSet riga) -&gt; {</span>
+<span class="fc" id="L100">                    righe.add(riga(riga));</span>
+<span class="fc" id="L101">                    totale[0] = riga.getLong(&quot;totale&quot;);</span>
+<span class="fc" id="L102">                });</span>
+<span class="pc bpc" id="L103" title="3 of 4 branches missed.">        if (righe.isEmpty() &amp;&amp; paginazione.pagina() &gt; 0) {</span>
+<span class="nc" id="L104">            return Pagina.letta(righe, paginazione, () -&gt; conta(filtro));</span>
+        }
+<span class="fc" id="L106">        return Pagina.di(righe, paginazione, totale[0]);</span>
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public ConteggiGenere perGenere(FiltroLettura filtro) {
+<span class="fc" id="L112">        Map&lt;String, Long&gt; conteggi = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L113">        jdbc.sql(PER_GENERE).params(parametri(filtro, null))</span>
+<span class="fc" id="L114">                .query((ResultSet riga) -&gt; {</span>
+<span class="fc" id="L115">                    conteggi.put(riga.getString(&quot;genere&quot;), riga.getLong(&quot;quante&quot;));</span>
+<span class="fc" id="L116">                });</span>
+<span class="fc" id="L117">        return new ConteggiGenere(conteggi.getOrDefault(GenereComunicazione.COMUNICAZIONE.name(), 0L),</span>
+<span class="fc" id="L118">                conteggi.getOrDefault(GenereComunicazione.PROMEMORIA.name(), 0L));</span>
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List&lt;YearMonth&gt; mesi() {
+<span class="fc" id="L124">        return jdbc.sql(MESI)</span>
+<span class="fc" id="L125">                .param(&quot;fuso&quot;, OraDiRoma.FUSO.getId())</span>
+<span class="fc" id="L126">                .query((riga, numero) -&gt; YearMonth.parse(riga.getString(&quot;mese&quot;)))</span>
+<span class="fc" id="L127">                .list();</span>
+    }
+
+    private long conta(FiltroLettura filtro) {
+<span class="nc" id="L131">        return jdbc.sql(TOTALE).params(parametri(filtro, filtro.genere())).query(Long.class).single();</span>
+    }
+
+    /** Parametri del filtro: ogni valore dell'utente è legato, un filtro assente vale {@code null}. */
+    private static Map&lt;String, Object&gt; parametri(FiltroLettura filtro, GenereComunicazione genere) {
+<span class="fc" id="L136">        Map&lt;String, Object&gt; parametri = new HashMap&lt;&gt;(RicercaTestuale.parametriSenzaAccenti());</span>
+<span class="fc" id="L137">        parametri.put(&quot;termini&quot;, RicercaTestuale.termini(filtro.testo()).stream()</span>
+<span class="fc" id="L138">                .map(RicercaTestuale::modello).toArray(String[]::new));</span>
+<span class="fc" id="L139">        YearMonth mese = filtro.mese();</span>
+<span class="pc bpc" id="L140" title="1 of 2 branches missed.">        parametri.put(&quot;dal&quot;, mese == null ? null : inizio(mese));</span>
+<span class="pc bpc" id="L141" title="1 of 2 branches missed.">        parametri.put(&quot;al&quot;, mese == null ? null : inizio(mese.plusMonths(1)));</span>
+<span class="pc bpc" id="L142" title="1 of 2 branches missed.">        parametri.put(&quot;destinatari&quot;, filtro.destinatari() == null ? null : filtro.destinatari().name());</span>
+<span class="pc bpc" id="L143" title="1 of 2 branches missed.">        parametri.put(&quot;genere&quot;, genere == null ? null : genere.name());</span>
+<span class="fc" id="L144">        return parametri;</span>
+    }
+
+    private static OffsetDateTime inizio(YearMonth mese) {
+<span class="nc" id="L148">        return mese.atDay(1).atStartOfDay(OraDiRoma.FUSO).toOffsetDateTime().withOffsetSameInstant(ZoneOffset.UTC);</span>
+    }
+
+    private static RigaLettura riga(ResultSet riga) throws SQLException {
+<span class="fc" id="L152">        return new RigaLettura(riga.getObject(&quot;id&quot;, UUID.class), riga.getString(&quot;titolo&quot;),</span>
+<span class="fc" id="L153">                GenereComunicazione.valueOf(riga.getString(&quot;genere&quot;)),</span>
+<span class="fc" id="L154">                riga.getObject(&quot;inviata_il&quot;, OffsetDateTime.class).toInstant(),</span>
+<span class="fc" id="L155">                TipoDestinatari.valueOf(riga.getString(&quot;tipo_destinatari&quot;)), riga.getInt(&quot;persone&quot;),</span>
+<span class="fc" id="L156">                riga.getInt(&quot;confermate&quot;), riga.getInt(&quot;email_consegnate&quot;), riga.getInt(&quot;email_aperte&quot;));</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

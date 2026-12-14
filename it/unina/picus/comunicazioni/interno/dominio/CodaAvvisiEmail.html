@@ -66,6 +66,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#prenota(java.time.Instant,java.time.Instant,int,int)" tabindex="0">prenota(Instant, Instant, int, int)</a></li>
 <li><a href="#chiudiEsauriti(java.time.Instant,int)" tabindex="0">chiudiEsauriti(Instant, int)</a></li>
 <li><a href="#registraEsito(it.unina.picus.comunicazioni.interno.dominio.CodaAvvisiEmail.AvvisoPrenotato,it.unina.picus.comunicazioni.interno.dominio.EsitoAvvisoEmail,java.time.Instant)" tabindex="0">registraEsito(CodaAvvisiEmail.AvvisoPrenotato, EsitoAvvisoEmail, Instant)</a></li>
+<li><a href="#registraClic(java.util.UUID,java.util.UUID,java.lang.String,java.time.Instant)" tabindex="0">registraClic(UUID, UUID, String, Instant)</a></li>
 <li><a href="#avvisi(java.util.UUID)" tabindex="0">avvisi(UUID)</a></li>
 <li><a href="#rimettiInCoda(java.util.UUID,java.time.Instant)" tabindex="0">rimettiInCoda(UUID, Instant)</a></li>
 </ol>
@@ -153,26 +154,35 @@ per esempio perché il processo si è fermato durante l'ultimo.</div>
 <div class="block">Riserva i prossimi avvisi dovuti, fino a <code>quanti</code>, e ne conta il tentativo.</div>
 </div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code>boolean</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#registraEsito(it.unina.picus.comunicazioni.interno.dominio.CodaAvvisiEmail.AvvisoPrenotato,it.unina.picus.comunicazioni.interno.dominio.EsitoAvvisoEmail,java.time.Instant)" class="member-name-link">registraEsito</a><wbr>(<a href="CodaAvvisiEmail.AvvisoPrenotato.html" title="class in it.unina.picus.comunicazioni.interno.dominio">CodaAvvisiEmail.AvvisoPrenotato</a>&nbsp;avviso,
- <a href="EsitoAvvisoEmail.html" title="class in it.unina.picus.comunicazioni.interno.dominio">EsitoAvvisoEmail</a>&nbsp;esito,
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#registraClic(java.util.UUID,java.util.UUID,java.lang.String,java.time.Instant)" class="member-name-link">registraClic</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;comunicazioneId,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;destinatarioId,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;codice,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;ora)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
+<div class="block">Registra la prima apertura della comunicazione dal pulsante dell'email: conta solo se il codice è quello
+dell'avviso di quell'account per quella comunicazione.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code>boolean</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#registraEsito(it.unina.picus.comunicazioni.interno.dominio.CodaAvvisiEmail.AvvisoPrenotato,it.unina.picus.comunicazioni.interno.dominio.EsitoAvvisoEmail,java.time.Instant)" class="member-name-link">registraEsito</a><wbr>(<a href="CodaAvvisiEmail.AvvisoPrenotato.html" title="class in it.unina.picus.comunicazioni.interno.dominio">CodaAvvisiEmail.AvvisoPrenotato</a>&nbsp;avviso,
+ <a href="EsitoAvvisoEmail.html" title="class in it.unina.picus.comunicazioni.interno.dominio">EsitoAvvisoEmail</a>&nbsp;esito,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;ora)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
 <div class="block">Registra l'esito del tentativo solo se l'avviso ha ancora la stessa prenotazione, che poi si chiude: un esito
 arrivato dopo la fine della riserva, quando l'avviso è stato ripreso da altri, chiuso o rimesso in coda dal
 Banco, non lo sovrascrive.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code>int</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#rimettiInCoda(java.util.UUID,java.time.Instant)" class="member-name-link">rimettiInCoda</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;comunicazioneId,
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code>int</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#rimettiInCoda(java.util.UUID,java.time.Instant)" class="member-name-link">rimettiInCoda</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;comunicazioneId,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;ora)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
 <div class="block">Rimette in coda, con un nuovo giro di tentativi e senza prenotazioni del giro precedente, gli avvisi non
 riusciti della comunicazione, con il loro motivo.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code>int</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#rimettiInCodaNonConfermati(java.util.UUID,java.util.Set,java.time.Instant)" class="member-name-link">rimettiInCodaNonConfermati</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;comunicazioneId,
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code>int</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#rimettiInCodaNonConfermati(java.util.UUID,java.util.Set,java.time.Instant)" class="member-name-link">rimettiInCodaNonConfermati</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;comunicazioneId,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;&nbsp;destinatari,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;istante)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
 <div class="block">Rimette in coda come sollecito l'avviso email dei destinatari indicati, se non è già in coda: un avviso in coda
 non è ancora partito e resta il primo invio.</div>
 </div>
@@ -216,10 +226,8 @@ comunicazione, dopo <a href="ArchivioComunicazioni.html#registra(it.unina.picus.
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;&nbsp;destinatari,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;istante)</span></div>
 <div class="block">Rimette in coda come sollecito l'avviso email dei destinatari indicati, se non è già in coda: un avviso in coda
-non è ancora partito e resta il primo invio. Ogni sollecito è un invio nuovo, con un suo identificativo, e tutti
-gli avvisi rimessi in coda con una chiamata formano una campagna nuova delle aperture (#262), da valutare da
-capo alla sua prima preparazione. Una comunicazione
-inviata senza avvisi email resta senza. Va chiamato nella transazione che ha bloccato le righe di quei
+non è ancora partito e resta il primo invio. Il codice del pulsante resta lo stesso del primo invio. Una
+comunicazione inviata senza avvisi email resta senza. Va chiamato nella transazione che ha bloccato le righe di quei
 destinatari (<a href="ArchivioComunicazioni.html#bloccaChiNonHaLetto(java.util.UUID,java.util.Set)"><code>ArchivioComunicazioni.bloccaChiNonHaLetto(UUID, Set)</code></a>).</div>
 <dl class="notes">
 <dt>Parameters:</dt>
@@ -290,6 +298,28 @@ Banco, non lo sovrascrive.</div>
 <dd><code>ora</code> - istante dell'esito</dd>
 <dt>Returns:</dt>
 <dd>vero se l'esito è stato registrato</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="registraClic(java.util.UUID,java.util.UUID,java.lang.String,java.time.Instant)">
+<h3>registraClic</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="return-type">boolean</span>&nbsp;<span class="element-name">registraClic</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;comunicazioneId,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;destinatarioId,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;codice,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;ora)</span></div>
+<div class="block">Registra la prima apertura della comunicazione dal pulsante dell'email: conta solo se il codice è quello
+dell'avviso di quell'account per quella comunicazione. Le aperture successive non cambiano nulla.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>comunicazioneId</code> - comunicazione aperta</dd>
+<dd><code>destinatarioId</code> - account della sessione che la apre</dd>
+<dd><code>codice</code> - codice arrivato con il link dell'email</dd>
+<dd><code>ora</code> - istante dell'apertura</dd>
+<dt>Returns:</dt>
+<dd>vero se questa è la prima apertura dal pulsante</dd>
 </dl>
 </div>
 </section>

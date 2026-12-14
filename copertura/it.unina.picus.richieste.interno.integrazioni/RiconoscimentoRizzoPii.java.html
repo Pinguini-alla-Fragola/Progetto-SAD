@@ -186,8 +186,8 @@ final class RiconoscimentoRizzoPii implements RiconoscimentoDatiPersonali {
      * del timeout.
      */
     private static String motivo(Throwable causa, Duration attesa) {
-<span class="fc bfc" id="L189" title="All 2 branches covered.">        return causa instanceof HttpTimeoutException</span>
-<span class="fc" id="L190">                ? scaduto(attesa)</span>
+<span class="pc bpc" id="L189" title="1 of 2 branches missed.">        return causa instanceof HttpTimeoutException</span>
+<span class="nc" id="L190">                ? scaduto(attesa)</span>
 <span class="fc" id="L191">                : &quot;servizio non raggiungibile (&quot; + causa.getClass().getSimpleName() + &quot;)&quot;;</span>
     }
 

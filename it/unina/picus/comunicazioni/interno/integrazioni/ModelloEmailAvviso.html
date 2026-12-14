@@ -61,7 +61,6 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
 <li><a href="#per(it.unina.picus.comunicazioni.interno.dominio.GenereComunicazione,it.unina.picus.comunicazioni.interno.dominio.MotivoAvvisoEmail,java.time.Instant,java.lang.String)" tabindex="0">per(GenereComunicazione, MotivoAvvisoEmail, Instant, String)</a></li>
-<li><a href="#misurata(it.unina.picus.comunicazioni.interno.dominio.GenereComunicazione,it.unina.picus.comunicazioni.interno.dominio.MotivoAvvisoEmail,java.time.Instant,java.lang.String,it.unina.picus.shared.ModelloEmailLink.Misurazione)" tabindex="0">misurata(GenereComunicazione, MotivoAvvisoEmail, Instant, String, ModelloEmailLink.Misurazione)</a></li>
 </ol>
 </li>
 </ol>
@@ -98,21 +97,11 @@ pagina in PICUS: niente titolo, testo o allegati, che restano riservati ai desti
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>(package private) static <a href="../../../shared/ModelloEmailLink.Contenuto.html" title="class in it.unina.picus.shared">ModelloEmailLink.Contenuto</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#misurata(it.unina.picus.comunicazioni.interno.dominio.GenereComunicazione,it.unina.picus.comunicazioni.interno.dominio.MotivoAvvisoEmail,java.time.Instant,java.lang.String,it.unina.picus.shared.ModelloEmailLink.Misurazione)" class="member-name-link">misurata</a><wbr>(<a href="../dominio/GenereComunicazione.html" title="enum class in it.unina.picus.comunicazioni.interno.dominio">GenereComunicazione</a>&nbsp;genere,
- <a href="../dominio/MotivoAvvisoEmail.html" title="enum class in it.unina.picus.comunicazioni.interno.dominio">MotivoAvvisoEmail</a>&nbsp;motivo,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;inviataIl,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;link,
- <a href="../../../shared/ModelloEmailLink.Misurazione.html" title="class in it.unina.picus.shared">ModelloEmailLink.Misurazione</a>&nbsp;misurazione)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
-<div class="block">Email di avviso con la misurazione dell'apertura (#262): stessi testi, più l'immagine e la nota con il link alle
-preferenze nella sola parte HTML.</div>
-</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>(package private) static <a href="../../../shared/ModelloEmailLink.Contenuto.html" title="class in it.unina.picus.shared">ModelloEmailLink.Contenuto</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#per(it.unina.picus.comunicazioni.interno.dominio.GenereComunicazione,it.unina.picus.comunicazioni.interno.dominio.MotivoAvvisoEmail,java.time.Instant,java.lang.String)" class="member-name-link">per</a><wbr>(<a href="../dominio/GenereComunicazione.html" title="enum class in it.unina.picus.comunicazioni.interno.dominio">GenereComunicazione</a>&nbsp;genere,
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#per(it.unina.picus.comunicazioni.interno.dominio.GenereComunicazione,it.unina.picus.comunicazioni.interno.dominio.MotivoAvvisoEmail,java.time.Instant,java.lang.String)" class="member-name-link">per</a><wbr>(<a href="../dominio/GenereComunicazione.html" title="enum class in it.unina.picus.comunicazioni.interno.dominio">GenereComunicazione</a>&nbsp;genere,
  <a href="../dominio/MotivoAvvisoEmail.html" title="enum class in it.unina.picus.comunicazioni.interno.dominio">MotivoAvvisoEmail</a>&nbsp;motivo,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;inviataIl,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;link)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Email di avviso.</div>
 </div>
 </div>
@@ -146,33 +135,9 @@ preferenze nella sola parte HTML.</div>
 <dd><code>genere</code> - comunicazione o promemoria</dd>
 <dd><code>motivo</code> - primo invio o sollecito a chi non ha letto</dd>
 <dd><code>inviataIl</code> - istante in cui il Banco l'ha inviata</dd>
-<dd><code>link</code> - indirizzo della pagina della comunicazione</dd>
+<dd><code>link</code> - indirizzo della pagina della comunicazione, con il codice del pulsante</dd>
 <dt>Returns:</dt>
-<dd>oggetto e corpo dell'email</dd>
-</dl>
-</div>
-</section>
-</li>
-<li>
-<section class="detail" id="misurata(it.unina.picus.comunicazioni.interno.dominio.GenereComunicazione,it.unina.picus.comunicazioni.interno.dominio.MotivoAvvisoEmail,java.time.Instant,java.lang.String,it.unina.picus.shared.ModelloEmailLink.Misurazione)">
-<h3>misurata</h3>
-<div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">static</span>&nbsp;<span class="return-type"><a href="../../../shared/ModelloEmailLink.Contenuto.html" title="class in it.unina.picus.shared">ModelloEmailLink.Contenuto</a></span>&nbsp;<span class="element-name">misurata</span><wbr><span class="parameters">(<a href="../dominio/GenereComunicazione.html" title="enum class in it.unina.picus.comunicazioni.interno.dominio">GenereComunicazione</a>&nbsp;genere,
- <a href="../dominio/MotivoAvvisoEmail.html" title="enum class in it.unina.picus.comunicazioni.interno.dominio">MotivoAvvisoEmail</a>&nbsp;motivo,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;inviataIl,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;link,
- <a href="../../../shared/ModelloEmailLink.Misurazione.html" title="class in it.unina.picus.shared">ModelloEmailLink.Misurazione</a>&nbsp;misurazione)</span></div>
-<div class="block">Email di avviso con la misurazione dell'apertura (#262): stessi testi, più l'immagine e la nota con il link alle
-preferenze nella sola parte HTML.</div>
-<dl class="notes">
-<dt>Parameters:</dt>
-<dd><code>genere</code> - comunicazione o promemoria</dd>
-<dd><code>motivo</code> - primo invio o sollecito a chi non ha letto</dd>
-<dd><code>inviataIl</code> - istante in cui il Banco l'ha inviata</dd>
-<dd><code>link</code> - indirizzo della pagina della comunicazione</dd>
-<dd><code>misurazione</code> - indirizzi dell'immagine e delle preferenze</dd>
-<dt>Returns:</dt>
-<dd>oggetto e corpo dell'email</dd>
+<dd>oggetto e corpo dell'email, senza l'indirizzo da copiare sotto il pulsante</dd>
 </dl>
 </div>
 </section>

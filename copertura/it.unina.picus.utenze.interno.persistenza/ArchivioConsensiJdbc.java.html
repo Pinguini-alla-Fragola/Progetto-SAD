@@ -6,9 +6,7 @@ import java.sql.Types;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
-import java.util.List;
 import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
 
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -16,8 +14,6 @@ import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
-import it.unina.picus.utenze.api.RuoloUtente;
-import it.unina.picus.utenze.api.UtenzeApi.StatoUtenza;
 import it.unina.picus.utenze.interno.dominio.ArchivioConsensi;
 import it.unina.picus.utenze.interno.dominio.SceltaConsenso;
 import it.unina.picus.utenze.interno.dominio.TipoConsenso;
@@ -28,96 +24,44 @@ class ArchivioConsensiJdbc implements ArchivioConsensi {
 
     private final JdbcClient jdbc;
 
-<span class="fc" id="L31">    ArchivioConsensiJdbc(JdbcClient jdbc) {</span>
-<span class="fc" id="L32">        this.jdbc = jdbc;</span>
-<span class="fc" id="L33">    }</span>
+<span class="fc" id="L27">    ArchivioConsensiJdbc(JdbcClient jdbc) {</span>
+<span class="fc" id="L28">        this.jdbc = jdbc;</span>
+<span class="fc" id="L29">    }</span>
 
     @Override
     @Transactional(propagation = Propagation.MANDATORY)
     public void registra(UUID accountId, TipoConsenso tipo, boolean accettato, String versione, Instant istante) {
-<span class="fc" id="L38">        jdbc.sql(&quot;&quot;&quot;</span>
+<span class="fc" id="L34">        jdbc.sql(&quot;&quot;&quot;</span>
                 insert into utenze_consensi (account_id, tipo, accettato, versione, scelto_il)
                 values (:account, :tipo, :accettato, :versione, :istante)
                 &quot;&quot;&quot;)
-<span class="fc" id="L42">                .param(&quot;account&quot;, accountId)</span>
-<span class="fc" id="L43">                .param(&quot;tipo&quot;, tipo.name())</span>
-<span class="fc" id="L44">                .param(&quot;accettato&quot;, accettato)</span>
-<span class="fc" id="L45">                .param(&quot;versione&quot;, versione)</span>
-<span class="fc" id="L46">                .param(&quot;istante&quot;, istante.atOffset(ZoneOffset.UTC), Types.TIMESTAMP_WITH_TIMEZONE)</span>
-<span class="fc" id="L47">                .update();</span>
-<span class="fc" id="L48">    }</span>
+<span class="fc" id="L38">                .param(&quot;account&quot;, accountId)</span>
+<span class="fc" id="L39">                .param(&quot;tipo&quot;, tipo.name())</span>
+<span class="fc" id="L40">                .param(&quot;accettato&quot;, accettato)</span>
+<span class="fc" id="L41">                .param(&quot;versione&quot;, versione)</span>
+<span class="fc" id="L42">                .param(&quot;istante&quot;, istante.atOffset(ZoneOffset.UTC), Types.TIMESTAMP_WITH_TIMEZONE)</span>
+<span class="fc" id="L43">                .update();</span>
+<span class="fc" id="L44">    }</span>
 
     @Override
     @Transactional(readOnly = true)
     public Optional&lt;SceltaConsenso&gt; ultima(UUID accountId, TipoConsenso tipo) {
-<span class="fc" id="L53">        return jdbc.sql(&quot;&quot;&quot;</span>
+<span class="nc" id="L49">        return jdbc.sql(&quot;&quot;&quot;</span>
                 select tipo, accettato, versione, scelto_il
                   from utenze_consensi
                  where account_id = :account and tipo = :tipo
                  order by id desc
                  fetch first 1 row only
                 &quot;&quot;&quot;)
-<span class="fc" id="L60">                .param(&quot;account&quot;, accountId)</span>
-<span class="fc" id="L61">                .param(&quot;tipo&quot;, tipo.name())</span>
-<span class="fc" id="L62">                .query((riga, numero) -&gt; scelta(riga))</span>
-<span class="fc" id="L63">                .optional();</span>
+<span class="nc" id="L56">                .param(&quot;account&quot;, accountId)</span>
+<span class="nc" id="L57">                .param(&quot;tipo&quot;, tipo.name())</span>
+<span class="nc" id="L58">                .query((riga, numero) -&gt; scelta(riga))</span>
+<span class="nc" id="L59">                .optional();</span>
     }
-
-    /** Il lock condiviso è sull'account, che l'esclusione blocca prima di aggiungere la sua scelta. */
-    @Override
-    @Transactional(propagation = Propagation.MANDATORY)
-    public boolean destinatarioAttivoBloccato(UUID accountId) {
-<span class="fc" id="L70">        return jdbc.sql(&quot;&quot;&quot;</span>
-                select a.id
-                  from utenze_account a
-                 where a.id = :account and a.stato = :attivo and a.ruolo in (:ruoli)
-                   for share
-                &quot;&quot;&quot;)
-<span class="fc" id="L76">                .param(&quot;account&quot;, accountId)</span>
-<span class="fc" id="L77">                .param(&quot;attivo&quot;, StatoUtenza.ATTIVO.name())</span>
-<span class="fc" id="L78">                .param(&quot;ruoli&quot;, List.of(RuoloUtente.OPT.name(), RuoloUtente.OPERATORE.name()))</span>
-<span class="fc" id="L79">                .query(UUID.class)</span>
-<span class="fc" id="L80">                .optional()</span>
-<span class="fc" id="L81">                .isPresent();</span>
-    }
-
-    /** Senza scelte sulla misurazione un account attivo è misurabile, come in {@code misurazioneConsentita}. */
-    @Override
-    @Transactional(propagation = Propagation.MANDATORY)
-    public int misurabili(Set&lt;UUID&gt; accountIds) {
-<span class="fc bfc" id="L88" title="All 2 branches covered.">        if (accountIds.isEmpty()) {</span>
-<span class="fc" id="L89">            return 0;</span>
-        }
-<span class="fc" id="L91">        return jdbc.sql(&quot;&quot;&quot;</span>
-                select count(*)
-                  from utenze_account a
-                 where a.id in (:account) and a.stato = :attivo and a.ruolo in (:ruoli)
-                   and coalesce((select c.accettato
-                                   from utenze_consensi c
-                                  where c.account_id = a.id and c.tipo = :tipo
-                                  order by c.id desc
-                                  fetch first 1 row only), true)
-                &quot;&quot;&quot;)
-<span class="fc" id="L101">                .param(&quot;account&quot;, accountIds)</span>
-<span class="fc" id="L102">                .param(&quot;attivo&quot;, StatoUtenza.ATTIVO.name())</span>
-<span class="fc" id="L103">                .param(&quot;ruoli&quot;, List.of(RuoloUtente.OPT.name(), RuoloUtente.OPERATORE.name()))</span>
-<span class="fc" id="L104">                .param(&quot;tipo&quot;, TipoConsenso.MISURAZIONE_APERTURE.name())</span>
-<span class="fc" id="L105">                .query(Integer.class)</span>
-<span class="fc" id="L106">                .single();</span>
-    }
-
-    @Override
-    @Transactional(propagation = Propagation.MANDATORY)
-    public void bloccaAccount(UUID accountId) {
-<span class="fc" id="L112">        jdbc.sql(&quot;select id from utenze_account where id = :account for no key update&quot;)</span>
-<span class="fc" id="L113">                .param(&quot;account&quot;, accountId)</span>
-<span class="fc" id="L114">                .query(UUID.class)</span>
-<span class="fc" id="L115">                .optional();</span>
-<span class="fc" id="L116">    }</span>
 
     private static SceltaConsenso scelta(ResultSet riga) throws SQLException {
-<span class="fc" id="L119">        return new SceltaConsenso(TipoConsenso.valueOf(riga.getString(&quot;tipo&quot;)), riga.getBoolean(&quot;accettato&quot;),</span>
-<span class="fc" id="L120">                riga.getString(&quot;versione&quot;), riga.getObject(&quot;scelto_il&quot;, OffsetDateTime.class).toInstant());</span>
+<span class="nc" id="L63">        return new SceltaConsenso(TipoConsenso.valueOf(riga.getString(&quot;tipo&quot;)), riga.getBoolean(&quot;accettato&quot;),</span>
+<span class="nc" id="L64">                riga.getString(&quot;versione&quot;), riga.getObject(&quot;scelto_il&quot;, OffsetDateTime.class).toInstant());</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

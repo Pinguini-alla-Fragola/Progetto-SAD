@@ -75,6 +75,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#modello(java.lang.String)" tabindex="0">modello(String)</a></li>
 <li><a href="#contieneParola(java.lang.String,java.lang.String)" tabindex="0">contieneParola(String, String)</a></li>
 <li><a href="#contiene(java.lang.String,java.lang.String)" tabindex="0">contiene(String, String)</a></li>
+<li><a href="#parametriSenzaAccenti()" tabindex="0">parametriSenzaAccenti()</a></li>
 <li><a href="#contiene(jakarta.persistence.criteria.CriteriaBuilder,jakarta.persistence.criteria.Expression,java.lang.String)" tabindex="0">contiene(CriteriaBuilder, Expression, String)</a></li>
 </ol>
 </li>
@@ -183,14 +184,21 @@ i punti dell'ebraico.</div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Modello da confrontare con la condizione di <a href="#contiene(java.lang.String,java.lang.String)"><code>contiene(String, String)</code></a>.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#parole(java.lang.String)" class="member-name-link">parole</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;testo)</code></div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a><wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>,<wbr><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#parametriSenzaAccenti()" class="member-name-link">parametriSenzaAccenti</a>()</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
-<div class="block">Parole diverse del testo, senza accenti e in minuscolo.</div>
+<div class="block">Valori della trasformazione senza accenti come parametri di una query SQL nativa, per le letture che scrivono
+l'espressione nel testo statico della query: <code>regexp_replace(translate(normalize(lower(colonna), NFD),
+:sigmaFinale, :sigma), :segniDiacritici, '', 'g')</code>.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#termini(java.lang.String)" class="member-name-link">termini</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;testo)</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#parole(java.lang.String)" class="member-name-link">parole</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;testo)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="block">Parole diverse del testo, senza accenti e in minuscolo.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#termini(java.lang.String)" class="member-name-link">termini</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;testo)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Parole da cercare, senza accenti e in minuscolo.</div>
 </div>
 </div>
@@ -374,6 +382,22 @@ lunga trova anche lei.</div>
 <dd><code>parametro</code> - nome del parametro che riceve <a href="#modello(java.lang.String)"><code>modello(String)</code></a></dd>
 <dt>Returns:</dt>
 <dd>condizione da inserire nella clausola <code>where</code></dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="parametriSenzaAccenti()">
+<h3>parametriSenzaAccenti</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>,<wbr><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>&gt;</span>&nbsp;<span class="element-name">parametriSenzaAccenti</span>()</div>
+<div class="block">Valori della trasformazione senza accenti come parametri di una query SQL nativa, per le letture che scrivono
+l'espressione nel testo statico della query: <code>regexp_replace(translate(normalize(lower(colonna), NFD),
+:sigmaFinale, :sigma), :segniDiacritici, '', 'g')</code>. Il testo della query resta costante e i valori arrivano
+legati come gli altri parametri.</div>
+<dl class="notes">
+<dt>Returns:</dt>
+<dd>parametri <code>sigmaFinale</code>, <code>sigma</code> e <code>segniDiacritici</code></dd>
 </dl>
 </div>
 </section>
