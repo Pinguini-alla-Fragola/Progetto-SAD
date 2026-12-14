@@ -109,19 +109,23 @@ function preparaDettaglio(t, {
     }
 
     const chiamate = [];
+    // Si confronta solo il percorso: i file statici possono arrivare con un parametro di versione (?versione=2).
     const risposte = url => {
-        if (url.endsWith('/candidati')) return candidati;
-        if (url.endsWith('/contatti')) return contatti;
-        if (url.endsWith('/azioni')) return { stato: 'PRESA_IN_CARICO', azioni: [], bloccoInterpelloADistanza: bloccoDistanza };
-        if (url === '/api/catalogo/comuni') return COMUNI;
-        if (url === '/api/auth/csrf') return { headerName: 'X-CSRF-TOKEN', token: 'token-di-prova' };
-        if (url.endsWith('/dati/comuni-campania-istat-2026.json')) return GEOJSON;
-        if (url.endsWith('/dati/municipi-campania.json')) return { municipi: MUNICIPI };
-        if (url.includes('/dati/strade/')) return { type: 'FeatureCollection', features: [] };
-        if (url.startsWith('/api/erogatori/opt/posizioni')) {
-            return new URL(url, 'http://picus.test').searchParams.getAll('id').filter(id => sedi.has(id)).map(id => sedi.get(id));
+        const { pathname: percorso, searchParams } = new URL(url, 'http://picus.test');
+        if (percorso.endsWith('/candidati')) return candidati;
+        if (percorso.endsWith('/contatti')) return contatti;
+        if (percorso.endsWith('/azioni')) return { stato: 'PRESA_IN_CARICO', azioni: [], bloccoInterpelloADistanza: bloccoDistanza };
+        if (percorso === '/api/catalogo/comuni') return COMUNI;
+        if (percorso === '/api/auth/csrf') return { headerName: 'X-CSRF-TOKEN', token: 'token-di-prova' };
+        if (percorso === '/dati/comuni-campania-istat-2026.json') return GEOJSON;
+        if (percorso === '/dati/municipi-campania.json') return { municipi: MUNICIPI };
+        if (percorso.startsWith('/dati/strade/')) return { type: 'FeatureCollection', features: [] };
+        if (percorso === '/api/erogatori/opt/posizioni') {
+            // Come il server reale: ogni OPT chiesta torna, con coordinate e indirizzo vuoti se non ha indicato la sede.
+            return searchParams.getAll('id').map(id => sedi.get(id)
+                ?? { accountId: id, indirizzo: null, latitudine: null, longitudine: null, fotoVersione: null });
         }
-        if (url.includes('/contatti') || url.includes('/assegnazione')) return {};
+        if (percorso.includes('/contatti') || percorso.includes('/assegnazione')) return {};
         throw new Error('URL imprevisto: ' + url);
     };
 
@@ -183,6 +187,11 @@ const bottoniComuni = nodi => nodi.get('elenco-territoriale-comuni').children;
 const numeroComune = bottone => testo(bottone.querySelector('.mappa-comune-numero'));
 const bottoneComune = (nodi, chiave) => bottoniComuni(nodi).find(b => b.dataset.comuneChiave === chiave);
 const sedi = nodi => nodi.get('mappa-strato-sedi').children;
+// Un'icona senza coordinate valide finirebbe in translate(NaN NaN), fuori dalla mappa.
+const posizioneFinita = nodo => {
+    const [, x, y] = /translate\(([^ ]+) ([^)]+)\)/.exec(nodo.getAttribute('transform') ?? '') ?? [];
+    return Number.isFinite(Number(x)) && Number.isFinite(Number(y));
+};
 const tasto = (nodo, key) => nodo.dispatchEvent({ type: 'keydown', key, preventDefault() {}, stopPropagation() {} });
 
 describe('Punto 1: candidati in più comuni', () => {
@@ -324,6 +333,21 @@ describe('Punto 1: candidati in più comuni', () => {
         assert.equal(perId.get('municipio:' + SAN_NICOLA), 'Municipio di San Nicola la Strada: 1 erogatore');
         assert.equal(perId.get('municipio:' + MADDALONI), 'Municipio di Maddaloni: 1 erogatore');
         assert.equal(perId.get('opt:opt-caserta'), 'OPT Caserta Centro: 1 erogatore');
+    });
+
+    test('una OPT senza sede indicata va sul municipio del suo comune, e il pannello lo dice', async t => {
+        const senzaSede = new Map([[optCaserta.erogatore.accountId, sedeOpt(optCaserta, 0.002)]]);
+        const { pagina, nodi } = preparaDettaglio(t, { candidati, sedi: senzaSede, bloccoDistanza: BLOCCO_DISTANZA });
+        await avviaCoordinamento(pagina);
+
+        const sede = sedi(nodi).find(s => s.getAttribute('data-sede') === 'opt:opt-casagiove');
+        assert.ok(sede, 'la OPT senza sede resta sulla mappa');
+        assert.ok(posizioneFinita(sede), sede.getAttribute('transform'));
+        tasto(sede, 'Enter');
+        const pannello = nodi.get('mappa-quadro').querySelector('.mappa-pannello');
+        assert.equal(testo(pannello.querySelector('h3')), 'OPT Casagiove');
+        assert.equal(testo(pannello.querySelector('.mappa-pannello-nota')),
+            'Sede non ancora indicata: l’icona è sul municipio del comune.');
     });
 });
 
@@ -544,6 +568,7 @@ describe('Punto 4: molti candidati', () => {
 
         const disegnate = sedi(nodi).flatMap(idOpt).filter(id => id.startsWith('opt:'));
         assert.equal(disegnate.length, opt.length, 'nessuna OPT persa o ripetuta, anche quelle senza sede indicata');
+        assert.ok(sedi(nodi).every(posizioneFinita), 'ogni icona ha una posizione sulla mappa');
         assert.deepEqual(new Set(disegnate), new Set(opt.map(c => 'opt:' + c.erogatore.accountId)));
         const gruppi = sedi(nodi).filter(s => s.classList.contains('sede-gruppo'));
         assert.ok(gruppi.length > 0, 'alla vista iniziale le OPT vicine si riuniscono');

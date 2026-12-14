@@ -91,6 +91,10 @@ class MappaErogatoriRegoleTest {
 
             assertThatNoException().isThrownBy(() -> presa.verificaInterpello(opt.accountId(), opt.ambito(), ricerca));
             assertThat(ricerca.ultimoPer(opt.accountId(), opt.ambito())).isEmpty();
+            // Una disponibilità che lo storico della pratica non registra non basta per assegnare.
+            var nonRegistrata = contatto(opt, EsitoContatto.DISPONIBILE);
+            assertThatThrownBy(() -> presa.assegna(nonRegistrata, ricerca))
+                .isInstanceOf(ConflittoRichiestaException.class);
         }
 
         @Test

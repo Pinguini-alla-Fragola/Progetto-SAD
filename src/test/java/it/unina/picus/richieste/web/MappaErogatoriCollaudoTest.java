@@ -369,7 +369,7 @@ class MappaErogatoriCollaudoTest {
         }
 
         @Test
-        @DisplayName("Candidati, sedi e interpelli sono del solo Banco: OPT e operatori ricevono 403, gli anonimi 401")
+        @DisplayName("Candidati, contatti, sedi e interpelli sono del solo Banco: OPT e operatori 403, anonimi 401")
         void soloIlBanco() throws Exception {
             UUID locale = dati.operatore("Operatore Caserta", "INTERNO_BANCO", CASERTA, false, m01);
             UUID optCandidata = optConOfferta("OPT Casagiove", CASAGIOVE);
@@ -380,6 +380,8 @@ class MappaErogatoriCollaudoTest {
             }
             verificaNegato(locale, "OPERATORE", richiesta, locale, optCandidata);
             mvc.perform(get("/api/richieste/{id}/candidati", richiesta)).andExpect(status().isUnauthorized());
+            mvc.perform(get("/api/richieste/{id}/contatti", richiesta)).andExpect(status().isUnauthorized());
+            mvc.perform(get("/api/richieste/{id}/azioni", richiesta)).andExpect(status().isUnauthorized());
             mvc.perform(posizioni(List.of(optCandidata))).andExpect(status().isUnauthorized());
             assertThat(dati.contatti(richiesta)).isZero();
 
@@ -389,9 +391,40 @@ class MappaErogatoriCollaudoTest {
                 .andExpect(content().string(not(containsString("Operatore Caserta"))));
         }
 
+        @Test
+        @DisplayName("I comandi della pratica: la titolare li legge senza quelli del Banco, gli estranei ricevono 403")
+        void comandiDellaPratica() throws Exception {
+            dati.abilitaADistanza(m01);
+            UUID locale = dati.operatore("Operatore Caserta", "INTERNO_BANCO", CASERTA, false, m01);
+            UUID optCandidata = optConOfferta("OPT Casagiove", CASAGIOVE);
+            UUID optEstranea = dati.opt("OPT estranea", SALERNO);
+            dati.operatore("Centro PICUS", "INTERNO_BANCO", "napoli", true, m01);
+            UUID richiesta = dati.richiesta(titolare, m01, CASERTA, "PRESA_IN_CARICO", INVIO);
+
+            // GET /azioni non è tra le regole HTTP del Banco: la consultazione la decide il servizio, che la
+            // concede al Banco, alla OPT titolare e all'erogatore assegnato.
+            String json = mvc.perform(get("/api/richieste/{id}/azioni", richiesta)
+                    .with(user(titolare.toString()).roles("OPT")))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+            List<String> azioniTitolare = JsonPath.read(json, "$.azioni[*].azione");
+            assertThat(azioniTitolare).doesNotContain("INTERPELLA", "RITIRA_CONTATTO", "ASSEGNA", "RIFIUTA");
+            assertThat((Object) JsonPath.read(json, "$.bloccoInterpelloADistanza")).isNull();
+            assertThat(bloccoDistanza(richiesta)).as("il Banco invece vede il blocco").isEqualTo(BLOCCO_DISTANZA);
+
+            for (UUID opt : List.of(optEstranea, optCandidata)) {
+                mvc.perform(get("/api/richieste/{id}/azioni", richiesta).with(user(opt.toString()).roles("OPT")))
+                    .andExpect(status().isForbidden());
+            }
+            mvc.perform(get("/api/richieste/{id}/azioni", richiesta).with(user(locale.toString()).roles("OPERATORE")))
+                .andExpect(status().isForbidden());
+        }
+
         private void verificaNegato(UUID account, String ruolo, UUID richiesta, UUID locale, UUID optCandidata)
             throws Exception {
             mvc.perform(get("/api/richieste/{id}/candidati", richiesta).with(user(account.toString()).roles(ruolo)))
+                .andExpect(status().isForbidden());
+            mvc.perform(get("/api/richieste/{id}/contatti", richiesta).with(user(account.toString()).roles(ruolo)))
                 .andExpect(status().isForbidden());
             mvc.perform(posizioni(List.of(optCandidata)).with(user(account.toString()).roles(ruolo)))
                 .andExpect(status().isForbidden());
@@ -498,7 +531,9 @@ class MappaErogatoriCollaudoTest {
                 .andExpect(jsonPath("$.length()").value(100));
             cento.add(titolare);
             mvc.perform(posizioni(cento).with(user(banco.toString()).roles("BANCO")))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.codice").value("BAD_REQUEST"))
+                .andExpect(jsonPath("$.messaggio").value("Troppe OPT in una sola richiesta"));
         }
     }
 
