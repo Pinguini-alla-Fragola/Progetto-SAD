@@ -238,8 +238,8 @@ picus:
     conservazione-mesi: "${PICUS_REGISTRO_CONSERVAZIONE_MESI:6}"
   # Assistenti AI collegati con MCP (ADR-022): PICUS è anche il server di autorizzazione OAuth 2.1 dei loro client.
   agenti:
-    # Token di accesso (JWT firmato con una chiave effimera, nuova a ogni avvio) e token di rinnovo, che cambia a ogni
-    # uso: un collegamento non usato per questo tempo si chiude da solo.
+    # Token di accesso (JWT firmato con la chiave di chiave-firma) e token di rinnovo, che cambia a ogni uso: un
+    # collegamento non usato per questo tempo si chiude da solo.
     token-accesso: PT10M
     token-rinnovo: P30D
     client:
@@ -249,6 +249,9 @@ picus:
     # Chiave degli pseudonimi con cui gli operatori arrivano agli assistenti («Operatore 7F3A2C»). Vuota: una chiave
     # nuova a ogni avvio, quindi gli pseudonimi cambiano dopo un riavvio.
     chiave-pseudonimi: ${PICUS_AGENTI_CHIAVE_PSEUDONIMI:}
+    # Chiave (almeno 32 byte) che cifra nel database la chiave di firma dei token: i token restano validi dopo un
+    # riavvio. Vuota: chiave di firma nuova a ogni avvio, come in sviluppo.
+    chiave-firma: ${PICUS_AGENTI_CHIAVE_FIRMA:}
   # Broker degli eventi verso gli altri servizi (RabbitMQ). Vuoto: PICUS funziona senza, gli eventi restano
   # nell'outbox e un avviso nel log ogni minuto dice quanti aspettano.
   broker:

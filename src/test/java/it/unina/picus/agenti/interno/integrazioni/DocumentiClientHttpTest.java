@@ -95,6 +95,17 @@ class DocumentiClientHttpTest {
     }
 
     @Test
+    @DisplayName("Un nome che si risolve anche in un indirizzo privato è respinto: la connessione usa l'indirizzo "
+            + "controllato, non una seconda risoluzione (DNS rebinding)")
+    void nomeConIndirizzoPrivato() {
+        assertThatThrownBy(() -> DocumentiClientHttp.indirizzoPubblico("localhost"))
+                .isInstanceOf(DocumentoClientNonValidoException.class);
+        assertThatThrownBy(() -> DocumentiClientHttp.indirizzoPubblico("10.0.0.7"))
+                .isInstanceOf(DocumentoClientNonValidoException.class);
+        assertThat(DocumentiClientHttp.indirizzoPubblico("93.184.215.14").getHostAddress()).isEqualTo("93.184.215.14");
+    }
+
+    @Test
     @DisplayName("Solo gli indirizzi pubblici sono raggiungibili")
     void indirizziPubblici() throws UnknownHostException {
         assertThat(DocumentiClientHttp.pubblico(InetAddress.getByName("93.184.215.14"))).isTrue();
