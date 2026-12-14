@@ -9,6 +9,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
+import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Tag;
@@ -41,6 +42,7 @@ import it.unina.picus.utenze.api.UtenzeApi.TipoErogatore;
 class MappaErogatoriRegoleTest {
 
     private static final Instant INVIO = Instant.parse("2026-12-01T09:00:00Z");
+    private static final int MOLTE_OPZIONI = 150;
 
     private final RichiestaDiMisura presa = richiesta(StatoRichiesta.PRESA_IN_CARICO);
 
@@ -74,8 +76,7 @@ class MappaErogatoriRegoleTest {
             var ricerca = ricerca(List.of(locale));
 
             assertThatNoException().isThrownBy(creata::verificaCandidatiConsultabili);
-            assertThatThrownBy(() -> creata.verificaInterpello(locale.accountId(), locale.ambito(), ricerca))
-                .isInstanceOf(ConflittoRichiestaException.class);
+            assertThatThrownBy(interpello(creata, locale, ricerca)).isInstanceOf(ConflittoRichiestaException.class);
         }
     }
 
@@ -84,16 +85,22 @@ class MappaErogatoriRegoleTest {
     class AzioneCoerenteConLoStato {
 
         @Test
-        @DisplayName("Candidato compatibile mai contattato: si può chiedere la disponibilità, non assegnare")
+        @DisplayName("Candidato compatibile mai contattato: nessun esito e si può chiedere la disponibilità")
         void compatibileSiInterpella() {
             var opt = locale(TipoErogatore.OPT);
             var ricerca = ricerca(List.of(opt));
 
-            assertThatNoException().isThrownBy(() -> presa.verificaInterpello(opt.accountId(), opt.ambito(), ricerca));
             assertThat(ricerca.ultimoPer(opt.accountId(), opt.ambito())).isEmpty();
-            // Una disponibilità che lo storico della pratica non registra non basta per assegnare.
+            assertThatNoException().isThrownBy(interpello(presa, opt, ricerca));
+        }
+
+        @Test
+        @DisplayName("Candidato compatibile mai contattato: una disponibilità che lo storico non registra non basta")
+        void compatibileNonSiAssegna() {
+            var opt = locale(TipoErogatore.OPT);
             var nonRegistrata = contatto(opt, EsitoContatto.DISPONIBILE);
-            assertThatThrownBy(() -> presa.assegna(nonRegistrata, ricerca))
+
+            assertThatThrownBy(() -> presa.assegna(nonRegistrata, ricerca(List.of(opt))))
                 .isInstanceOf(ConflittoRichiestaException.class);
         }
 
@@ -108,15 +115,9 @@ class MappaErogatoriRegoleTest {
                 disponibile, contatto(inAttesa, EsitoContatto.IN_ATTESA));
 
             assertThat(ricerca.contattoInAttesa()).isTrue();
-            assertThatThrownBy(() -> presa.verificaInterpello(altro.accountId(), altro.ambito(), ricerca))
-                .isInstanceOf(ConflittoRichiestaException.class)
-                .hasMessage(BloccoRicerca.CONTATTO_IN_ATTESA.messaggio());
-            assertThatThrownBy(() -> presa.verificaInterpello(inAttesa.accountId(), inAttesa.ambito(), ricerca))
-                .isInstanceOf(ConflittoRichiestaException.class)
-                .hasMessage(BloccoRicerca.CONTATTO_IN_ATTESA.messaggio());
-            assertThatThrownBy(() -> presa.assegna(disponibile, ricerca))
-                .isInstanceOf(ConflittoRichiestaException.class)
-                .hasMessage(BloccoRicerca.CONTATTO_IN_ATTESA.messaggio());
+            assertBloccato(interpello(presa, altro, ricerca), BloccoRicerca.CONTATTO_IN_ATTESA);
+            assertBloccato(interpello(presa, inAttesa, ricerca), BloccoRicerca.CONTATTO_IN_ATTESA);
+            assertBloccato(() -> presa.assegna(disponibile, ricerca), BloccoRicerca.CONTATTO_IN_ATTESA);
         }
 
         @Test
@@ -140,8 +141,7 @@ class MappaErogatoriRegoleTest {
             var ricerca = ricerca(List.of(operatore), diniego);
 
             assertThatThrownBy(() -> presa.assegna(diniego, ricerca)).isInstanceOf(ConflittoRichiestaException.class);
-            assertThatNoException().isThrownBy(
-                () -> presa.verificaInterpello(operatore.accountId(), operatore.ambito(), ricerca));
+            assertThatNoException().isThrownBy(interpello(presa, operatore, ricerca));
         }
 
         @Test
@@ -152,10 +152,8 @@ class MappaErogatoriRegoleTest {
             var ricerca = ricerca(List.of(ritirato, restante), contatto(ritirato, EsitoContatto.RITIRATO));
 
             assertThat(ricerca.compatibili()).containsExactly(restante);
-            assertThatThrownBy(() -> presa.verificaInterpello(ritirato.accountId(), ritirato.ambito(), ricerca))
-                .isInstanceOf(ConflittoRichiestaException.class);
-            assertThatNoException().isThrownBy(
-                () -> presa.verificaInterpello(restante.accountId(), restante.ambito(), ricerca));
+            assertThatThrownBy(interpello(presa, ritirato, ricerca)).isInstanceOf(ConflittoRichiestaException.class);
+            assertThatNoException().isThrownBy(interpello(presa, restante, ricerca));
         }
 
         @Test
@@ -183,8 +181,7 @@ class MappaErogatoriRegoleTest {
 
             assertThat(ricerca.localiEsauriti()).isTrue();
             assertThat(ricerca.bloccoInterpelloADistanza()).isEmpty();
-            assertThatNoException().isThrownBy(
-                () -> presa.verificaInterpello(centro.accountId(), centro.ambito(), ricerca));
+            assertThatNoException().isThrownBy(interpello(presa, centro, ricerca));
             assertThat(ricerca.bloccoRifiuto()).contains(BloccoRicerca.OPZIONI_DA_VALUTARE);
         }
 
@@ -207,9 +204,7 @@ class MappaErogatoriRegoleTest {
             var ricerca = ricerca(List.of(opt, centro));
 
             assertThat(ricerca.bloccoInterpelloADistanza()).contains(BloccoRicerca.LOCALI_DA_VALUTARE);
-            assertThatThrownBy(() -> presa.verificaInterpello(centro.accountId(), centro.ambito(), ricerca))
-                .isInstanceOf(ConflittoRichiestaException.class)
-                .hasMessage(BloccoRicerca.LOCALI_DA_VALUTARE.messaggio());
+            assertBloccato(interpello(presa, centro, ricerca), BloccoRicerca.LOCALI_DA_VALUTARE);
         }
 
         @Test
@@ -234,8 +229,7 @@ class MappaErogatoriRegoleTest {
                 contatto(opt, EsitoContatto.NON_DISPONIBILE), contatto(operatore, EsitoContatto.NON_DISPONIBILE));
 
             assertThat(ricerca.bloccoInterpelloADistanza()).isEmpty();
-            assertThatNoException().isThrownBy(
-                () -> presa.verificaInterpello(centro.accountId(), centro.ambito(), ricerca));
+            assertThatNoException().isThrownBy(interpello(presa, centro, ricerca));
         }
 
         @Test
@@ -251,11 +245,10 @@ class MappaErogatoriRegoleTest {
         @Test
         @DisplayName("Stesso operatore del Centro locale e a distanza: la distanza aspetta il suo diniego locale")
         void stessoCentroLocaleEDistanza() {
-            UUID centroId = UUID.randomUUID();
-            var comeLocale = new ErogatoreCandidato(centroId, "Centro PICUS", TipoErogatore.INTERNO_BANCO, "napoli",
-                AmbitoContatto.STESSO_COMUNE);
-            var aDistanza = new ErogatoreCandidato(centroId, "Centro PICUS", TipoErogatore.INTERNO_BANCO, "napoli",
-                AmbitoContatto.CENTRO_PICUS_A_DISTANZA);
+            var aDistanza = distanza();
+            UUID centroId = aDistanza.accountId();
+            var comeLocale = new ErogatoreCandidato(centroId, aDistanza.nomeVisualizzato(), aDistanza.tipo(),
+                aDistanza.comuneCodice(), AmbitoContatto.STESSO_COMUNE);
 
             var primaDelDiniego = ricerca(List.of(comeLocale, aDistanza));
             var dopoIlDiniego = ricerca(List.of(comeLocale, aDistanza),
@@ -275,29 +268,42 @@ class MappaErogatoriRegoleTest {
         @Test
         @DisplayName("Con 150 opzioni ogni esito resta legato alla propria opzione e il blocco si calcola su tutte")
         void esitiPerOpzioneSuMoltiCandidati() {
-            List<ErogatoreCandidato> opzioni = new ArrayList<>();
-            List<ContattoDisponibilita> storico = new ArrayList<>();
-            for (int i = 0; i < 150; i++) {
+            List<ErogatoreCandidato> locali = new ArrayList<>();
+            List<ContattoDisponibilita> dinieghi = new ArrayList<>();
+            for (int i = 0; i < MOLTE_OPZIONI; i++) {
                 var opzione = i % 2 == 0 ? locale(TipoErogatore.OPT) : limitrofo(TipoErogatore.OPT);
-                opzioni.add(opzione);
-                storico.add(contatto(opzione, EsitoContatto.NON_DISPONIBILE));
+                locali.add(opzione);
+                dinieghi.add(contatto(opzione, EsitoContatto.NON_DISPONIBILE));
             }
-            var ultimo = opzioni.get(149);
-            var centro = distanza();
-            opzioni.add(centro);
+            var primo = locali.getFirst();
+            var ultimo = locali.getLast();
+            List<ErogatoreCandidato> opzioni = new ArrayList<>(locali);
+            opzioni.add(distanza());
+            // Lo stesso storico, ma l'ultima opzione locale ha confermato la disponibilità invece di negarla.
+            List<ContattoDisponibilita> conUnaDisponibilita = new ArrayList<>(dinieghi);
+            conUnaDisponibilita.set(MOLTE_OPZIONI - 1, contatto(ultimo, EsitoContatto.DISPONIBILE));
 
-            var tuttiNo = ricerca(opzioni, storico.toArray(ContattoDisponibilita[]::new));
-            storico.set(149, contatto(ultimo, EsitoContatto.DISPONIBILE));
-            var unoSi = ricerca(opzioni, storico.toArray(ContattoDisponibilita[]::new));
+            var tuttiNo = ricerca(opzioni, dinieghi.toArray(ContattoDisponibilita[]::new));
+            var unoSi = ricerca(opzioni, conUnaDisponibilita.toArray(ContattoDisponibilita[]::new));
 
-            assertThat(tuttiNo.compatibili()).hasSize(151);
+            assertThat(tuttiNo.compatibili()).hasSize(MOLTE_OPZIONI + 1);
             assertThat(tuttiNo.bloccoInterpelloADistanza()).isEmpty();
             assertThat(unoSi.bloccoInterpelloADistanza()).contains(BloccoRicerca.LOCALI_DA_VALUTARE);
-            assertThat(unoSi.ultimoPer(ultimo.accountId(), ultimo.ambito()))
-                .hasValueSatisfying(c -> assertThat(c.esito()).isEqualTo(EsitoContatto.DISPONIBILE));
-            assertThat(unoSi.ultimoPer(opzioni.get(0).accountId(), opzioni.get(0).ambito()))
-                .hasValueSatisfying(c -> assertThat(c.esito()).isEqualTo(EsitoContatto.NON_DISPONIBILE));
+            assertThat(unoSi.ultimoPer(ultimo.accountId(), ultimo.ambito())).map(ContattoDisponibilita::esito)
+                .contains(EsitoContatto.DISPONIBILE);
+            assertThat(unoSi.ultimoPer(primo.accountId(), primo.ambito())).map(ContattoDisponibilita::esito)
+                .contains(EsitoContatto.NON_DISPONIBILE);
         }
+    }
+
+    /** Il comando con cui il Banco chiede la disponibilità all'opzione, verificato dalla pratica. */
+    private static ThrowingCallable interpello(RichiestaDiMisura pratica, ErogatoreCandidato opzione,
+        RicercaPratica ricerca) {
+        return () -> pratica.verificaInterpello(opzione.accountId(), opzione.ambito(), ricerca);
+    }
+
+    private static void assertBloccato(ThrowingCallable comando, BloccoRicerca blocco) {
+        assertThatThrownBy(comando).isInstanceOf(ConflittoRichiestaException.class).hasMessage(blocco.messaggio());
     }
 
     private static ErogatoreCandidato locale(TipoErogatore tipo) {

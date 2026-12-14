@@ -2,25 +2,22 @@ package it.unina.picus.richieste.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
-import static org.hamcrest.Matchers.containsString;
-import static org.hamcrest.Matchers.not;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.time.Instant;
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
+import java.util.Optional;
 import java.util.UUID;
-import java.util.stream.Collectors;
 
+import org.assertj.core.groups.Tuple;
+import org.attoparser.dom.Element;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -32,10 +29,12 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 import com.jayway.jsonpath.JsonPath;
 
 import it.unina.picus.shared.DatiSintetici;
+import it.unina.picus.shared.DocumentoHtml;
 import it.unina.picus.shared.IntegrazionePostgresql;
 
 /**
@@ -71,6 +70,7 @@ class MappaErogatoriCollaudoTest {
         "063041", "063045", "063048", "063063", "063067", "063070", "063089", "portici", "pozzuoli");
 
     private static final String BLOCCO_DISTANZA = "Si sblocca dopo aver sentito gli erogatori locali.";
+    private static final String SOLA_LETTURA = "Potrai chiedere la disponibilità dopo la presa in carico.";
     private static final Instant INVIO = Instant.parse("2026-12-01T09:00:00Z");
 
     @Autowired
@@ -144,34 +144,33 @@ class MappaErogatoriCollaudoTest {
         @Test
         @DisplayName("La sezione della mappa riceve il comune della richiesta, la legenda e l'elenco dei comuni")
         void sezioneDellaMappa() throws Exception {
-            String pagina = pagina(richiesta, banco, "BANCO");
+            DocumentoHtml pagina = paginaDelBanco(richiesta);
 
-            assertThat(pagina).contains("id=\"sezione-mappa-erogatori\"", "data-sola-lettura=\"false\"",
-                "data-comune-codice=\"" + CASERTA + "\"", "data-comune-istat=\"" + CASERTA + "\"",
-                "data-comune-nome=\"Caserta\"", "data-comune-territorio=\"Provincia di Caserta (CE)\"",
-                "id=\"mappa-legenda\"", "aria-label=\"Legenda della mappa\"",
-                "id=\"elenco-territoriale-comuni\"", "aria-label=\"Filtra per comune\"",
-                "id=\"mappa-controlli\"", "role=\"toolbar\"", "id=\"candidati\"");
-            assertThat(attributo(pagina, "data-azioni")).contains("INTERPELLA");
-            assertThat(pagina).doesNotContain("Potrai chiedere la disponibilità dopo la presa in carico.");
+            assertThat(sezioneMappa(pagina)).hasValueSatisfying(sezione -> assertThat(sezione.getAttributeMap())
+                .containsEntry("data-sola-lettura", "false")
+                .containsEntry("data-comune-codice", CASERTA)
+                .containsEntry("data-comune-istat", CASERTA)
+                .containsEntry("data-comune-nome", "Caserta")
+                .containsEntry("data-comune-territorio", "Provincia di Caserta (CE)"));
+            assertThat(elemento(pagina, "ul", "mappa-legenda").getAttributeValue("aria-label"))
+                .isEqualTo("Legenda della mappa");
+            assertThat(elemento(pagina, "div", "elenco-territoriale-comuni").getAttributeValue("aria-label"))
+                .isEqualTo("Filtra per comune");
+            assertThat(elemento(pagina, "div", "mappa-controlli").getAttributeValue("role")).isEqualTo("toolbar");
+            assertThat(pagina.id()).contains("candidati");
+            assertThat(azioniDellaPagina(pagina)).contains("INTERPELLA");
+            assertThat(DocumentoHtml.testo(contenuto(pagina))).doesNotContain(SOLA_LETTURA);
         }
 
         @Test
         @DisplayName("Le sedi delle OPT candidate si leggono in una volta: indicate, oppure vuote per il municipio")
         void sediDelleOptCandidate() throws Exception {
-            jdbc.update("""
-                    update utenze_profili_opt set sede_indirizzo = 'Via Roma 1', sede_latitudine = 41.0745,
-                           sede_longitudine = 14.3324 where account_id = ?
-                    """, optCaserta);
+            impostaSede(optCaserta, "Via Roma 1", 41.0745, 14.3324);
 
-            String json = mvc.perform(posizioni(List.of(optCaserta, optCasagiove, internoCaserta, centro))
-                    .with(user(banco.toString()).roles("BANCO")))
-                .andExpect(status().isOk())
-                .andReturn().getResponse().getContentAsString();
+            List<Map<String, Object>> sedi = sedi(List.of(optCaserta, optCasagiove, internoCaserta, centro));
 
-            List<Map<String, Object>> sedi = JsonPath.read(json, "$");
-            assertThat(sedi).extracting(s -> UUID.fromString((String) s.get("accountId")), s -> s.get("indirizzo"),
-                    s -> s.get("latitudine"), s -> s.get("longitudine"))
+            assertThat(sedi).extracting(s -> uuid(s, "accountId"), s -> s.get("indirizzo"), s -> s.get("latitudine"),
+                    s -> s.get("longitudine"))
                 .containsExactlyInAnyOrder(
                     tuple(optCaserta, "Via Roma 1", 41.0745, 14.3324),
                     tuple(optCasagiove, null, null, null));
@@ -216,9 +215,8 @@ class MappaErogatoriCollaudoTest {
         @Test
         @DisplayName("Compatibile mai contattato: nessun contatto, interpello ammesso, distanza bloccata con il motivo")
         void compatibile() throws Exception {
-            mvc.perform(get("/api/richieste/{id}/contatti", richiesta).with(user(banco.toString()).roles("BANCO")))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(0));
+            assertThat(JsonPath.<List<?>>read(corpo(get("/api/richieste/{id}/contatti", richiesta).with(comeBanco())),
+                "$")).isEmpty();
             // I comandi dipendono dallo stato della pratica; quale proporre su ogni riga lo decide il browser
             // dall'ultimo contatto dell'opzione, e il server lo ricontrolla a ogni comando.
             assertThat(azioni(richiesta)).contains("INTERPELLA");
@@ -240,9 +238,7 @@ class MappaErogatoriCollaudoTest {
             assertThat(ultimoEsito(richiesta, operatore)).isEqualTo("IN_ATTESA");
             interpella(richiesta, opt, "COMUNE_LIMITROFO").andExpect(status().isConflict());
             interpella(richiesta, operatore, "STESSO_COMUNE").andExpect(status().isConflict());
-            mvc.perform(post("/api/contatti-disponibilita/{id}/assegnazione", contatto)
-                    .with(user(banco.toString()).roles("BANCO")).with(csrf()))
-                .andExpect(status().isConflict());
+            assegna(contatto).andExpect(status().isConflict());
             assertThat(dati.contatti(richiesta)).isEqualTo(1);
             assertThat(dati.stato(richiesta)).isEqualTo("PRESA_IN_CARICO");
         }
@@ -255,16 +251,14 @@ class MappaErogatoriCollaudoTest {
 
             assertThat(ultimoEsito(richiesta, opt)).isEqualTo("DISPONIBILE");
             assertThat(azioni(richiesta)).contains("ASSEGNA");
-            mvc.perform(post("/api/contatti-disponibilita/{id}/assegnazione", contatto)
-                    .with(user(banco.toString()).roles("BANCO")).with(csrf()))
-                .andExpect(status().isOk());
+            assegna(contatto).andExpect(status().isOk());
 
             assertThat(dati.stato(richiesta)).isEqualTo("IN_PROGRAMMAZIONE");
             assertThat(dati.erogatoreAssegnato(richiesta)).isEqualTo(opt);
             assertThat(dati.ambitoAssegnato(richiesta)).isEqualTo("COMUNE_LIMITROFO");
-            mvc.perform(get("/api/richieste/{id}/candidati", richiesta).with(user(banco.toString()).roles("BANCO")))
+            mvc.perform(get("/api/richieste/{id}/candidati", richiesta).with(comeBanco()))
                 .andExpect(status().isConflict());
-            assertThat(pagina(richiesta, banco, "BANCO")).doesNotContain("id=\"sezione-mappa-erogatori\"");
+            assertThat(sezioneMappa(paginaDelBanco(richiesta))).isEmpty();
         }
 
         @Test
@@ -274,9 +268,7 @@ class MappaErogatoriCollaudoTest {
             rispondi(contatto, operatore, false);
 
             assertThat(ultimoEsito(richiesta, operatore)).isEqualTo("NON_DISPONIBILE");
-            mvc.perform(post("/api/contatti-disponibilita/{id}/assegnazione", contatto)
-                    .with(user(banco.toString()).roles("BANCO")).with(csrf()))
-                .andExpect(status().isConflict());
+            assegna(contatto).andExpect(status().isConflict());
             interpella(richiesta, opt, "COMUNE_LIMITROFO").andExpect(status().isCreated());
             rispondi(idContattoInAttesa(richiesta), opt, false);
             interpella(richiesta, operatore, "STESSO_COMUNE").andExpect(status().isCreated());
@@ -291,7 +283,7 @@ class MappaErogatoriCollaudoTest {
             UUID contatto = idContatto(interpella(richiesta, opt, "COMUNE_LIMITROFO"));
 
             mvc.perform(post("/api/richieste/{id}/contatti/{c}/ritiro", richiesta, contatto)
-                    .with(user(banco.toString()).roles("BANCO")).with(csrf()))
+                    .with(comeBanco()).with(csrf()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.esito").value("RITIRATO"));
 
@@ -315,8 +307,9 @@ class MappaErogatoriCollaudoTest {
             assertThat(candidati(richiesta)).extracting(c -> id(c, "accountId"), c -> testo(c, "ambito"))
                 .containsExactly(tuple(centro, "CENTRO_PICUS_A_DISTANZA"));
             assertThat(bloccoDistanza(richiesta)).isNull();
-            assertThat(pagina(richiesta, banco, "BANCO")).contains("data-comune-istat=\"" + PROCIDA + "\"",
-                "data-comune-nome=\"Procida\"");
+            assertThat(sezioneMappa(paginaDelBanco(richiesta))).hasValueSatisfying(sezione -> assertThat(
+                sezione.getAttributeMap()).containsEntry("data-comune-istat", PROCIDA)
+                .containsEntry("data-comune-nome", "Procida"));
             interpella(richiesta, centro, "CENTRO_PICUS_A_DISTANZA").andExpect(status().isCreated());
         }
 
@@ -329,7 +322,7 @@ class MappaErogatoriCollaudoTest {
             assertThat(candidati(richiesta)).isEmpty();
             assertThat(motivoBloccoRifiuto(richiesta)).isNull();
             mvc.perform(post("/api/richieste/{id}/rifiuta", richiesta)
-                    .with(user(banco.toString()).roles("BANCO")).with(csrf()))
+                    .with(comeBanco()).with(csrf()))
                 .andExpect(status().isOk());
             assertThat(dati.stato(richiesta)).isEqualTo("RIFIUTATA");
         }
@@ -359,36 +352,61 @@ class MappaErogatoriCollaudoTest {
             UUID locale = dati.operatore("Operatore Caserta", "INTERNO_BANCO", CASERTA, false, m01);
             UUID richiesta = dati.richiesta(titolare, m01, CASERTA, "CREATA", INVIO);
 
-            String pagina = pagina(richiesta, banco, "BANCO");
-            assertThat(pagina).contains("id=\"sezione-mappa-erogatori\"", "data-sola-lettura=\"true\"",
-                "Potrai chiedere la disponibilità dopo la presa in carico.");
-            assertThat(attributo(pagina, "data-azioni")).contains("PRENDI_IN_CARICO").doesNotContain("INTERPELLA");
+            DocumentoHtml pagina = paginaDelBanco(richiesta);
+            assertThat(sezioneMappa(pagina)).hasValueSatisfying(sezione -> assertThat(
+                sezione.getAttributeValue("data-sola-lettura")).isEqualTo("true"));
+            assertThat(DocumentoHtml.testo(contenuto(pagina))).contains(SOLA_LETTURA);
+            assertThat(azioniDellaPagina(pagina)).contains("PRENDI_IN_CARICO").doesNotContain("INTERPELLA");
             assertThat(candidati(richiesta)).extracting(c -> id(c, "accountId")).containsExactly(locale);
             interpella(richiesta, locale, "STESSO_COMUNE").andExpect(status().isConflict());
             assertThat(dati.contatti(richiesta)).isZero();
         }
 
         @Test
-        @DisplayName("Candidati, contatti, sedi e interpelli sono del solo Banco: OPT e operatori 403, anonimi 401")
-        void soloIlBanco() throws Exception {
+        @DisplayName("Candidati, contatti, sedi e interpelli sono negati con 403 alle OPT e agli operatori")
+        void negatiAgliAltriRuoli() throws Exception {
             UUID locale = dati.operatore("Operatore Caserta", "INTERNO_BANCO", CASERTA, false, m01);
             UUID optCandidata = optConOfferta("OPT Casagiove", CASAGIOVE);
             UUID optEstranea = dati.opt("OPT estranea", SALERNO);
             UUID richiesta = dati.richiesta(titolare, m01, CASERTA, "PRESA_IN_CARICO", INVIO);
-            for (UUID opt : List.of(titolare, optEstranea, optCandidata)) {
-                verificaNegato(opt, "OPT", richiesta, locale, optCandidata);
-            }
-            verificaNegato(locale, "OPERATORE", richiesta, locale, optCandidata);
-            mvc.perform(get("/api/richieste/{id}/candidati", richiesta)).andExpect(status().isUnauthorized());
-            mvc.perform(get("/api/richieste/{id}/contatti", richiesta)).andExpect(status().isUnauthorized());
-            mvc.perform(get("/api/richieste/{id}/azioni", richiesta)).andExpect(status().isUnauthorized());
-            mvc.perform(posizioni(List.of(optCandidata))).andExpect(status().isUnauthorized());
-            assertThat(dati.contatti(richiesta)).isZero();
+            Map<UUID, String> altri = Map.of(titolare, "OPT", optEstranea, "OPT", optCandidata, "OPT",
+                locale, "OPERATORE");
 
-            mvc.perform(get("/richieste/{id}", richiesta).with(user(titolare.toString()).roles("OPT")))
-                .andExpect(status().isOk())
-                .andExpect(content().string(not(containsString("id=\"sezione-mappa-erogatori\""))))
-                .andExpect(content().string(not(containsString("Operatore Caserta"))));
+            for (var account : altri.entrySet()) {
+                var chi = user(account.getKey().toString()).roles(account.getValue());
+                for (var lettura : List.of(get("/api/richieste/{id}/candidati", richiesta),
+                    get("/api/richieste/{id}/contatti", richiesta), posizioni(List.of(optCandidata)))) {
+                    mvc.perform(lettura.with(chi)).andExpect(status().isForbidden());
+                }
+                mvc.perform(post("/api/richieste/{id}/contatti", richiesta).with(chi).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON).content(corpoInterpello(locale, "STESSO_COMUNE")))
+                    .andExpect(status().isForbidden());
+            }
+            assertThat(dati.contatti(richiesta)).isZero();
+        }
+
+        @Test
+        @DisplayName("Candidati, contatti, comandi e sedi chiedono l'accesso: anonimi 401")
+        void negatiAgliAnonimi() throws Exception {
+            UUID optCandidata = optConOfferta("OPT Casagiove", CASAGIOVE);
+            UUID richiesta = dati.richiesta(titolare, m01, CASERTA, "PRESA_IN_CARICO", INVIO);
+
+            for (var lettura : List.of(get("/api/richieste/{id}/candidati", richiesta),
+                get("/api/richieste/{id}/contatti", richiesta), get("/api/richieste/{id}/azioni", richiesta),
+                posizioni(List.of(optCandidata)))) {
+                mvc.perform(lettura).andExpect(status().isUnauthorized());
+            }
+        }
+
+        @Test
+        @DisplayName("Nel dettaglio della OPT titolare non ci sono né la mappa né i candidati")
+        void dettaglioDellaTitolareSenzaMappa() throws Exception {
+            dati.operatore("Operatore Caserta", "INTERNO_BANCO", CASERTA, false, m01);
+            UUID richiesta = dati.richiesta(titolare, m01, CASERTA, "PRESA_IN_CARICO", INVIO);
+
+            String pagina = corpo(get("/richieste/{id}", richiesta).with(user(titolare.toString()).roles("OPT")));
+
+            assertThat(pagina).doesNotContain("id=\"sezione-mappa-erogatori\"", "Operatore Caserta");
         }
 
         @Test
@@ -403,10 +421,8 @@ class MappaErogatoriCollaudoTest {
 
             // GET /azioni non è tra le regole HTTP del Banco: la consultazione la decide il servizio, che la
             // concede al Banco, alla OPT titolare e all'erogatore assegnato.
-            String json = mvc.perform(get("/api/richieste/{id}/azioni", richiesta)
-                    .with(user(titolare.toString()).roles("OPT")))
-                .andExpect(status().isOk())
-                .andReturn().getResponse().getContentAsString();
+            String json = corpo(get("/api/richieste/{id}/azioni", richiesta)
+                .with(user(titolare.toString()).roles("OPT")));
             List<String> azioniTitolare = JsonPath.read(json, "$.azioni[*].azione");
             assertThat(azioniTitolare).doesNotContain("INTERPELLA", "RITIRA_CONTATTO", "ASSEGNA", "RIFIUTA");
             assertThat((Object) JsonPath.read(json, "$.bloccoInterpelloADistanza")).isNull();
@@ -417,20 +433,6 @@ class MappaErogatoriCollaudoTest {
                     .andExpect(status().isForbidden());
             }
             mvc.perform(get("/api/richieste/{id}/azioni", richiesta).with(user(locale.toString()).roles("OPERATORE")))
-                .andExpect(status().isForbidden());
-        }
-
-        private void verificaNegato(UUID account, String ruolo, UUID richiesta, UUID locale, UUID optCandidata)
-            throws Exception {
-            mvc.perform(get("/api/richieste/{id}/candidati", richiesta).with(user(account.toString()).roles(ruolo)))
-                .andExpect(status().isForbidden());
-            mvc.perform(get("/api/richieste/{id}/contatti", richiesta).with(user(account.toString()).roles(ruolo)))
-                .andExpect(status().isForbidden());
-            mvc.perform(posizioni(List.of(optCandidata)).with(user(account.toString()).roles(ruolo)))
-                .andExpect(status().isForbidden());
-            mvc.perform(post("/api/richieste/{id}/contatti", richiesta).with(user(account.toString()).roles(ruolo))
-                    .with(csrf()).contentType(MediaType.APPLICATION_JSON)
-                    .content(corpoInterpello(locale, "STESSO_COMUNE")))
                 .andExpect(status().isForbidden());
         }
     }
@@ -449,12 +451,8 @@ class MappaErogatoriCollaudoTest {
             comuni.addAll(VICINI_DI_NAPOLI);
             for (int i = 0; i < 90; i++) {
                 UUID id = optConOfferta("OPT %03d".formatted(i), comuni.get(i % comuni.size()));
-                // Una OPT su tre ha indicato la sede: le altre vanno sul municipio del loro comune.
-                if (i % 3 == 0) {
-                    jdbc.update("""
-                            update utenze_profili_opt set sede_indirizzo = ?, sede_latitudine = ?,
-                                   sede_longitudine = ? where account_id = ?
-                            """, "Via di prova " + i, 40.80 + i * 0.001, 14.20 + i * 0.001, id);
+                if (conSede(i)) {
+                    impostaSede(id, indirizzoDiProva(i), latitudineDiProva(i), longitudineDiProva(i));
                 }
                 opt.add(id);
             }
@@ -480,43 +478,36 @@ class MappaErogatoriCollaudoTest {
             assertThat(candidati).hasSize(100);
             assertThat(candidati).extracting(c -> id(c, "accountId")).doesNotHaveDuplicates()
                 .containsAll(opt).doesNotContainAnyElementsOf(esclusi).doesNotContain(titolare);
-            Set<String> mappa = new HashSet<>(VICINI_DI_NAPOLI);
-            mappa.add("napoli");
-            for (Map<String, Object> c : candidati) {
-                assertThat(mappa).as(testo(c, "nomeVisualizzato")).contains(testo(c, "comuneCodice"));
-                assertThat(testo(c, "ambito")).isEqualTo("napoli".equals(testo(c, "comuneCodice"))
-                    ? "STESSO_COMUNE" : "COMUNE_LIMITROFO");
-            }
+            assertThat(candidati).allSatisfy(c -> assertThat(testo(c, "ambito")).as(testo(c, "nomeVisualizzato"))
+                .isEqualTo("napoli".equals(testo(c, "comuneCodice")) ? "STESSO_COMUNE" : "COMUNE_LIMITROFO"));
+            List<String> comuniDellaMappa = new ArrayList<>(VICINI_DI_NAPOLI);
+            comuniDellaMappa.add("napoli");
+            assertThat(candidati).extracting(c -> testo(c, "comuneCodice")).as("tutti e soli i 15 comuni della mappa")
+                .containsOnlyElementsOf(comuniDellaMappa).containsAll(comuniDellaMappa);
             List<String> ambiti = candidati.stream().map(c -> testo(c, "ambito")).toList();
-            assertThat(ambiti.lastIndexOf("STESSO_COMUNE")).isLessThan(ambiti.indexOf("COMUNE_LIMITROFO"));
-            Map<String, Long> perComune = candidati.stream()
-                .collect(Collectors.groupingBy(c -> testo(c, "comuneCodice"), Collectors.counting()));
-            assertThat(perComune).hasSize(15);
+            assertThat(ambiti.lastIndexOf("STESSO_COMUNE")).as("prima lo stesso comune, poi i limitrofi")
+                .isLessThan(ambiti.indexOf("COMUNE_LIMITROFO"));
         }
 
         @Test
         @DisplayName("Le sedi di 40 OPT si leggono in una richiesta: coordinate salvate o vuote, solo OPT attive")
         void sediABlocchi() throws Exception {
-            dati.impostaStatoAccount(opt.get(3), "REVOCATO");
-            List<UUID> blocco = opt.subList(0, 40);
+            int revocata = 3;
+            dati.impostaStatoAccount(opt.get(revocata), "REVOCATO");
 
-            String json = mvc.perform(posizioni(blocco).with(user(banco.toString()).roles("BANCO")))
-                .andExpect(status().isOk())
-                .andReturn().getResponse().getContentAsString();
+            List<Map<String, Object>> sedi = sedi(opt.subList(0, 40));
 
-            List<Map<String, Object>> sedi = JsonPath.read(json, "$");
-            assertThat(sedi).extracting(s -> UUID.fromString((String) s.get("accountId")))
-                .containsExactlyInAnyOrderElementsOf(blocco.stream().filter(id -> !id.equals(opt.get(3))).toList());
-            for (Map<String, Object> sede : sedi) {
-                int i = opt.indexOf(UUID.fromString((String) sede.get("accountId")));
-                if (i % 3 == 0) {
-                    assertThat(sede).containsEntry("indirizzo", "Via di prova " + i)
-                        .containsEntry("latitudine", 40.80 + i * 0.001)
-                        .containsEntry("longitudine", 14.20 + i * 0.001);
-                } else {
-                    assertThat(sede).containsEntry("latitudine", null).containsEntry("longitudine", null);
+            var attese = new ArrayList<Tuple>();
+            for (int i = 0; i < 40; i++) {
+                if (i != revocata) {
+                    attese.add(conSede(i)
+                        ? tuple(opt.get(i), latitudineDiProva(i), longitudineDiProva(i), indirizzoDiProva(i))
+                        : tuple(opt.get(i), null, null, null));
                 }
             }
+            assertThat(sedi).extracting(s -> uuid(s, "accountId"), s -> s.get("latitudine"),
+                    s -> s.get("longitudine"), s -> s.get("indirizzo"))
+                .containsExactlyInAnyOrderElementsOf(attese);
         }
 
         @Test
@@ -526,11 +517,11 @@ class MappaErogatoriCollaudoTest {
             cento.addAll(esclusi);
             assertThat(cento).hasSize(100);
 
-            mvc.perform(posizioni(cento).with(user(banco.toString()).roles("BANCO")))
+            mvc.perform(posizioni(cento).with(comeBanco()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(100));
             cento.add(titolare);
-            mvc.perform(posizioni(cento).with(user(banco.toString()).roles("BANCO")))
+            mvc.perform(posizioni(cento).with(comeBanco()))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.codice").value("BAD_REQUEST"))
                 .andExpect(jsonPath("$.messaggio").value("Troppe OPT in una sola richiesta"));
@@ -539,6 +530,39 @@ class MappaErogatoriCollaudoTest {
 
     // Supporto: le richieste HTTP del Banco e la lettura delle risposte.
 
+    private RequestPostProcessor comeBanco() {
+        return user(banco.toString()).roles("BANCO");
+    }
+
+    /** Corpo di una risposta 200. */
+    private String corpo(MockHttpServletRequestBuilder richiesta) throws Exception {
+        return mvc.perform(richiesta).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+    }
+
+    /** Una OPT su tre ha indicato la sede: le altre vanno sul municipio del loro comune. */
+    private static boolean conSede(int i) {
+        return i % 3 == 0;
+    }
+
+    private static String indirizzoDiProva(int i) {
+        return "Via di prova " + i;
+    }
+
+    private static double latitudineDiProva(int i) {
+        return 40.80 + i * 0.001;
+    }
+
+    private static double longitudineDiProva(int i) {
+        return 14.20 + i * 0.001;
+    }
+
+    private void impostaSede(UUID opt, String indirizzo, double latitudine, double longitudine) {
+        jdbc.update("""
+                update utenze_profili_opt set sede_indirizzo = ?, sede_latitudine = ?, sede_longitudine = ?
+                 where account_id = ?
+                """, indirizzo, latitudine, longitudine, opt);
+    }
+
     private UUID optConOfferta(String nome, String comune) {
         UUID id = dati.opt(nome, comune);
         dati.offerta(id, m01);
@@ -546,11 +570,11 @@ class MappaErogatoriCollaudoTest {
     }
 
     private List<Map<String, Object>> candidati(UUID richiesta) throws Exception {
-        String json = mvc.perform(get("/api/richieste/{id}/candidati", richiesta)
-                .with(user(banco.toString()).roles("BANCO")))
-            .andExpect(status().isOk())
-            .andReturn().getResponse().getContentAsString();
-        return JsonPath.read(json, "$");
+        return JsonPath.read(corpo(get("/api/richieste/{id}/candidati", richiesta).with(comeBanco())), "$");
+    }
+
+    private List<Map<String, Object>> sedi(List<UUID> opt) throws Exception {
+        return JsonPath.read(corpo(posizioni(opt).with(comeBanco())), "$");
     }
 
     @SuppressWarnings("unchecked")
@@ -566,11 +590,20 @@ class MappaErogatoriCollaudoTest {
         return UUID.fromString(testo(candidato, campo));
     }
 
+    private static UUID uuid(Map<String, Object> voce, String campo) {
+        return UUID.fromString((String) voce.get(campo));
+    }
+
     private ResultActions interpella(UUID richiesta, UUID erogatore, String ambito) throws Exception {
         return mvc.perform(post("/api/richieste/{id}/contatti", richiesta)
-            .with(user(banco.toString()).roles("BANCO")).with(csrf())
+            .with(comeBanco()).with(csrf())
             .contentType(MediaType.APPLICATION_JSON)
             .content(corpoInterpello(erogatore, ambito)));
+    }
+
+    private ResultActions assegna(UUID contatto) throws Exception {
+        return mvc.perform(post("/api/contatti-disponibilita/{id}/assegnazione", contatto).with(comeBanco())
+            .with(csrf()));
     }
 
     private static String corpoInterpello(UUID erogatore, String ambito) {
@@ -598,18 +631,13 @@ class MappaErogatoriCollaudoTest {
     }
 
     private String ultimoEsito(UUID richiesta, UUID erogatore) throws Exception {
-        String json = mvc.perform(get("/api/richieste/{id}/contatti", richiesta)
-                .with(user(banco.toString()).roles("BANCO")))
-            .andExpect(status().isOk())
-            .andReturn().getResponse().getContentAsString();
+        String json = corpo(get("/api/richieste/{id}/contatti", richiesta).with(comeBanco()));
         List<String> esiti = JsonPath.read(json, "$[?(@.erogatoreId == '%s')].esito".formatted(erogatore));
         return esiti.getLast();
     }
 
     private String comandi(UUID richiesta) throws Exception {
-        return mvc.perform(get("/api/richieste/{id}/azioni", richiesta).with(user(banco.toString()).roles("BANCO")))
-            .andExpect(status().isOk())
-            .andReturn().getResponse().getContentAsString();
+        return corpo(get("/api/richieste/{id}/azioni", richiesta).with(comeBanco()));
     }
 
     private List<String> azioni(UUID richiesta) throws Exception {
@@ -626,17 +654,29 @@ class MappaErogatoriCollaudoTest {
         return motivi.getFirst();
     }
 
-    private String pagina(UUID richiesta, UUID account, String ruolo) throws Exception {
-        return mvc.perform(get("/richieste/{id}", richiesta).with(user(account.toString()).roles(ruolo)))
-            .andExpect(status().isOk())
-            .andReturn().getResponse().getContentAsString();
+    private DocumentoHtml paginaDelBanco(UUID richiesta) throws Exception {
+        return DocumentoHtml.di(corpo(get("/richieste/{id}", richiesta).with(comeBanco())));
     }
 
-    private static String attributo(String pagina, String nome) {
-        int inizio = pagina.indexOf(nome + "=\"");
-        assertThat(inizio).as(nome).isNotNegative();
-        int valore = inizio + nome.length() + 2;
-        return pagina.substring(valore, pagina.indexOf('"', valore));
+    private static Optional<Element> elementoConId(DocumentoHtml pagina, String tag, String id) {
+        return pagina.tutti(tag).stream().filter(e -> id.equals(e.getAttributeValue("id"))).findFirst();
+    }
+
+    private static Element elemento(DocumentoHtml pagina, String tag, String id) {
+        return elementoConId(pagina, tag, id).orElseThrow(() -> new AssertionError("manca " + tag + "#" + id));
+    }
+
+    private static Optional<Element> sezioneMappa(DocumentoHtml pagina) {
+        return elementoConId(pagina, "section", "sezione-mappa-erogatori");
+    }
+
+    private static Element contenuto(DocumentoHtml pagina) {
+        return elemento(pagina, "main", "contenuto");
+    }
+
+    /** I comandi che il dettaglio passa al browser nell'attributo data-azioni del contenuto. */
+    private static List<String> azioniDellaPagina(DocumentoHtml pagina) {
+        return List.of(contenuto(pagina).getAttributeValue("data-azioni").split(" "));
     }
 
     private static MockHttpServletRequestBuilder posizioni(List<UUID> ids) {
