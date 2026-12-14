@@ -15,8 +15,8 @@ import it.unina.picus.shared.PostgresqlDiProva;
  * di server.tomcat.remoteip.internal-proxies, qui ristretto a un indirizzo diverso da quello del test.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
-        "server.forward-headers-strategy=native",
-        "server.tomcat.remoteip.internal-proxies=10\\.255\\.255\\.254"
+    "server.forward-headers-strategy=native",
+    "server.tomcat.remoteip.internal-proxies=10\\.255\\.255\\.254"
 })
 @Import(PostgresqlDiProva.class)
 @DisplayName("#376 Indirizzo IP da un proxy non fidato: X-Forwarded-For ignorato (Tomcat reale)")
