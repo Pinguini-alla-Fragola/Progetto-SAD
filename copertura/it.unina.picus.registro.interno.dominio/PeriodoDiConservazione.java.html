@@ -15,8 +15,8 @@ public record PeriodoDiConservazione(int mesi) {
     public static final int MESI_MASSIMI = 120;
 
 <span class="fc" id="L17">    public PeriodoDiConservazione {</span>
-<span class="pc bpc" id="L18" title="2 of 4 branches missed.">        if (mesi &lt; 1 || mesi &gt; MESI_MASSIMI) {</span>
-<span class="nc" id="L19">            throw new IllegalArgumentException(</span>
+<span class="fc bfc" id="L18" title="All 4 branches covered.">        if (mesi &lt; 1 || mesi &gt; MESI_MASSIMI) {</span>
+<span class="fc" id="L19">            throw new IllegalArgumentException(</span>
                     &quot;Il registro delle operazioni conserva le voci da 1 a &quot; + MESI_MASSIMI + &quot; mesi, non &quot; + mesi);
         }
 <span class="fc" id="L22">    }</span>
@@ -29,7 +29,7 @@ public record PeriodoDiConservazione(int mesi) {
      * @return primo istante ancora da conservare
      */
     public Instant limite(Instant ora) {
-<span class="nc" id="L32">        return ora.atZone(OraDiRoma.FUSO).minusMonths(mesi).toInstant();</span>
+<span class="fc" id="L32">        return ora.atZone(OraDiRoma.FUSO).minusMonths(mesi).toInstant();</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

@@ -45,8 +45,8 @@ final class CriteriRegistro {
     static FiltroRegistro leggi(ParametriElenco parametri, PercorsiTracciati percorsi, Richiesta richiesta) {
 <span class="fc" id="L46">        LocalDate dal = parametri.data(&quot;dal&quot;, richiesta.dal());</span>
 <span class="fc" id="L47">        LocalDate al = parametri.data(&quot;al&quot;, richiesta.al());</span>
-<span class="pc bpc" id="L48" title="5 of 6 branches missed.">        if (dal != null &amp;&amp; al != null &amp;&amp; al.isBefore(dal)) {</span>
-<span class="nc" id="L49">            parametri.segnala(&quot;al&quot;, &quot;La data finale precede quella iniziale&quot;);</span>
+<span class="fc bfc" id="L48" title="All 6 branches covered.">        if (dal != null &amp;&amp; al != null &amp;&amp; al.isBefore(dal)) {</span>
+<span class="fc" id="L49">            parametri.segnala(&quot;al&quot;, &quot;La data finale precede quella iniziale&quot;);</span>
         }
 <span class="fc" id="L51">        GruppoOperazioni gruppo = parametri.scelta(&quot;gruppo&quot;, richiesta.gruppo(), GRUPPI);</span>
 <span class="fc" id="L52">        String operazione = parametri.scelta(&quot;operazione&quot;, richiesta.operazione(),</span>
@@ -54,23 +54,23 @@ final class CriteriRegistro {
 <span class="fc" id="L54">        Set&lt;EsitoOperazione&gt; esiti = parametri.scelta(&quot;esito&quot;, richiesta.esito(), ESITI);</span>
 <span class="fc" id="L55">        RuoloUtente ruolo = parametri.scelta(&quot;ruolo&quot;, richiesta.ruolo(), RUOLI);</span>
 <span class="fc" id="L56">        UUID account = parametri.identificativo(&quot;account&quot;, richiesta.account());</span>
-<span class="pc bpc" id="L57" title="1 of 2 branches missed.">        return new FiltroRegistro(inizio(dal), inizio(al == null ? null : al.plusDays(1)),</span>
+<span class="fc bfc" id="L57" title="All 2 branches covered.">        return new FiltroRegistro(inizio(dal), inizio(al == null ? null : al.plusDays(1)),</span>
 <span class="fc" id="L58">                operazioni(percorsi, gruppo, operazione), esiti, ruolo, account);</span>
     }
 
     private static Instant inizio(LocalDate giorno) {
-<span class="pc bpc" id="L62" title="1 of 2 branches missed.">        return giorno == null ? null : giorno.atStartOfDay(OraDiRoma.FUSO).toInstant();</span>
+<span class="fc bfc" id="L62" title="All 2 branches covered.">        return giorno == null ? null : giorno.atStartOfDay(OraDiRoma.FUSO).toInstant();</span>
     }
 
     private static Set&lt;String&gt; operazioni(PercorsiTracciati percorsi, GruppoOperazioni gruppo, String operazione) {
-<span class="pc bpc" id="L66" title="1 of 2 branches missed.">        if (gruppo == null) {</span>
-<span class="pc bpc" id="L67" title="1 of 2 branches missed.">            return operazione == null ? null : Set.of(operazione);</span>
+<span class="fc bfc" id="L66" title="All 2 branches covered.">        if (gruppo == null) {</span>
+<span class="fc bfc" id="L67" title="All 2 branches covered.">            return operazione == null ? null : Set.of(operazione);</span>
         }
-<span class="nc" id="L69">        Set&lt;String&gt; delGruppo = percorsi.codici(gruppo);</span>
-<span class="nc bnc" id="L70" title="All 2 branches missed.">        if (operazione == null) {</span>
-<span class="nc" id="L71">            return delGruppo;</span>
+<span class="fc" id="L69">        Set&lt;String&gt; delGruppo = percorsi.codici(gruppo);</span>
+<span class="fc bfc" id="L70" title="All 2 branches covered.">        if (operazione == null) {</span>
+<span class="fc" id="L71">            return delGruppo;</span>
         }
-<span class="nc bnc" id="L73" title="All 2 branches missed.">        return delGruppo.contains(operazione) ? Set.of(operazione) : Set.of();</span>
+<span class="fc bfc" id="L73" title="All 2 branches covered.">        return delGruppo.contains(operazione) ? Set.of(operazione) : Set.of();</span>
     }
 
     private static Map&lt;String, Set&lt;EsitoOperazione&gt;&gt; esiti() {

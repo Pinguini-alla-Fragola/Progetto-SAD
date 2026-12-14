@@ -38,17 +38,17 @@ class ConservazioneRegistro {
     @Scheduled(fixedDelayString = &quot;${picus.registro.pulizia.intervallo:P1D}&quot;,
             initialDelayString = &quot;${picus.registro.pulizia.attesa-iniziale:PT10M}&quot;)
     void eliminaVociScadute() {
-<span class="nc" id="L41">        Instant limite = periodo.limite(clock.instant());</span>
-<span class="nc" id="L42">        long eliminate = 0;</span>
+<span class="fc" id="L41">        Instant limite = periodo.limite(clock.instant());</span>
+<span class="fc" id="L42">        long eliminate = 0;</span>
         int lotto;
         do {
-<span class="nc" id="L45">            lotto = archivio.eliminaPrimaDi(limite, LOTTO);</span>
-<span class="nc" id="L46">            eliminate += lotto;</span>
-<span class="nc bnc" id="L47" title="All 2 branches missed.">        } while (lotto == LOTTO);</span>
-<span class="nc bnc" id="L48" title="All 2 branches missed.">        if (eliminate &gt; 0) {</span>
-<span class="nc" id="L49">            LOG.info(&quot;Registro delle operazioni: {} voci precedenti a {} eliminate&quot;, eliminate, limite);</span>
+<span class="fc" id="L45">            lotto = archivio.eliminaPrimaDi(limite, LOTTO);</span>
+<span class="fc" id="L46">            eliminate += lotto;</span>
+<span class="fc bfc" id="L47" title="All 2 branches covered.">        } while (lotto == LOTTO);</span>
+<span class="fc bfc" id="L48" title="All 2 branches covered.">        if (eliminate &gt; 0) {</span>
+<span class="fc" id="L49">            LOG.info(&quot;Registro delle operazioni: {} voci precedenti a {} eliminate&quot;, eliminate, limite);</span>
         }
-<span class="nc" id="L51">    }</span>
+<span class="fc" id="L51">    }</span>
 
     /** Periodo letto una volta all'avvio: un valore fuori dai limiti ferma l'applicazione. */
     @Configuration(proxyBeanMethods = false)

@@ -84,16 +84,16 @@ class ArchivioRegistroJdbc implements ArchivioRegistro {
 
     @Override
     public int eliminaPrimaDi(Instant limite, int lotto) {
-<span class="nc" id="L87">        return jdbc.sql(&quot;&quot;&quot;</span>
+<span class="fc" id="L87">        return jdbc.sql(&quot;&quot;&quot;</span>
                 delete from registro_operazioni
                  where id in (select id from registro_operazioni
                                where istante &lt; :limite
                                order by istante, id
                                limit :lotto)
                 &quot;&quot;&quot;)
-<span class="nc" id="L94">                .param(&quot;limite&quot;, istante(limite), Types.TIMESTAMP_WITH_TIMEZONE)</span>
-<span class="nc" id="L95">                .param(&quot;lotto&quot;, lotto)</span>
-<span class="nc" id="L96">                .update();</span>
+<span class="fc" id="L94">                .param(&quot;limite&quot;, istante(limite), Types.TIMESTAMP_WITH_TIMEZONE)</span>
+<span class="fc" id="L95">                .param(&quot;lotto&quot;, lotto)</span>
+<span class="fc" id="L96">                .update();</span>
     }
 
     private static VoceArchiviata voce(ResultSet riga, int numero) throws SQLException {
@@ -119,7 +119,7 @@ class ArchivioRegistroJdbc implements ArchivioRegistro {
 <span class="fc bfc" id="L119" title="All 2 branches covered.">                .param(&quot;al&quot;, filtro.al() == null ? null : istante(filtro.al()), Types.TIMESTAMP_WITH_TIMEZONE)</span>
 <span class="fc" id="L120">                .param(&quot;operazioni&quot;, testi(filtro.operazioni(), Function.identity()), Types.ARRAY)</span>
 <span class="fc" id="L121">                .param(&quot;esiti&quot;, testi(filtro.esiti(), EsitoOperazione::name), Types.ARRAY)</span>
-<span class="pc bpc" id="L122" title="1 of 2 branches missed.">                .param(&quot;ruolo&quot;, filtro.ruolo() == null ? null : filtro.ruolo().name(), Types.VARCHAR)</span>
+<span class="fc bfc" id="L122" title="All 2 branches covered.">                .param(&quot;ruolo&quot;, filtro.ruolo() == null ? null : filtro.ruolo().name(), Types.VARCHAR)</span>
 <span class="fc" id="L123">                .param(&quot;account&quot;, filtro.accountId(), Types.OTHER);</span>
     }
 

@@ -50,7 +50,7 @@ class TemaAccountController {
     @GetMapping
     TemaAccount leggi(IdentitaAutenticata account) {
 <span class="fc" id="L52">        Intestazione intestazione = preferenze.intestazione(account.accountId())</span>
-<span class="pc" id="L53">                .orElseThrow(() -&gt; new UtenzaNonTrovataException(&quot;Account non trovato.&quot;));</span>
+<span class="fc" id="L53">                .orElseThrow(() -&gt; new UtenzaNonTrovataException(&quot;Account non trovato.&quot;));</span>
 <span class="fc" id="L54">        return TemaAccount.di(intestazione.tema(), intestazione.aspetto());</span>
     }
 
@@ -80,7 +80,7 @@ class TemaAccountController {
 
     @ExceptionHandler(UtenzaNonTrovataException.class)
     ResponseEntity&lt;ErroreApi&gt; accountNonTrovato(UtenzaNonTrovataException ex) {
-<span class="nc" id="L83">        return ErroreApi.risposta(HttpStatus.NOT_FOUND, ex.getMessage());</span>
+<span class="fc" id="L83">        return ErroreApi.risposta(HttpStatus.NOT_FOUND, ex.getMessage());</span>
     }
 
     /**

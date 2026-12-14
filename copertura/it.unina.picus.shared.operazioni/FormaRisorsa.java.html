@@ -46,7 +46,7 @@ public interface FormaRisorsa {
     static FormaRisorsa numero() {
 <span class="fc" id="L47">        return valore -&gt; {</span>
 <span class="fc" id="L48">            Long numero = converti(valore, Long.class);</span>
-<span class="pc bpc" id="L49" title="2 of 4 branches missed.">            return numero == null || numero &lt;= 0 ? null : numero.toString();</span>
+<span class="fc bfc" id="L49" title="All 4 branches covered.">            return numero == null || numero &lt;= 0 ? null : numero.toString();</span>
         };
     }
 
@@ -58,7 +58,7 @@ public interface FormaRisorsa {
      */
     static FormaRisorsa codice(Collection&lt;String&gt; ammessi) {
 <span class="fc" id="L60">        Set&lt;String&gt; codici = Set.copyOf(ammessi);</span>
-<span class="pc bpc" id="L61" title="2 of 4 branches missed.">        return valore -&gt; valore != null &amp;&amp; codici.contains(valore) ? valore : null;</span>
+<span class="pc bpc" id="L61" title="1 of 4 branches missed.">        return valore -&gt; valore != null &amp;&amp; codici.contains(valore) ? valore : null;</span>
     }
 
     /** Conversione dei convertitori predefiniti di Spring, gli stessi che legano i parametri del percorso. */

@@ -57,10 +57,10 @@ class ServizioRegistroOperazioni implements RegistroOperazioni, ConsultazioneReg
     @Override
     @Transactional(readOnly = true)
     public Pagina&lt;VoceConsultata&gt; consulta(IdentitaAutenticata attore, FiltroRegistro filtro, Paginazione pagina) {
-<span class="pc bpc" id="L60" title="2 of 4 branches missed.">        ControlloAccesso.richiedi(attore != null &amp;&amp; attore.ruolo() == RuoloUtente.BANCO,</span>
+<span class="fc bfc" id="L60" title="All 4 branches covered.">        ControlloAccesso.richiedi(attore != null &amp;&amp; attore.ruolo() == RuoloUtente.BANCO,</span>
                 &quot;Registro delle operazioni riservato al Banco&quot;);
-<span class="pc bpc" id="L62" title="1 of 2 branches missed.">        if (filtro.impossibile()) {</span>
-<span class="nc" id="L63">            return Pagina.vuota(pagina);</span>
+<span class="fc bfc" id="L62" title="All 2 branches covered.">        if (filtro.impossibile()) {</span>
+<span class="fc" id="L63">            return Pagina.vuota(pagina);</span>
         }
 <span class="fc" id="L65">        return Pagina.letta(archivio.cerca(filtro, pagina), pagina, () -&gt; archivio.conta(filtro))</span>
 <span class="fc" id="L66">                .mapElenco(this::conNomi);</span>
@@ -68,7 +68,7 @@ class ServizioRegistroOperazioni implements RegistroOperazioni, ConsultazioneReg
 
     @Override
     public int mesiDiConservazione() {
-<span class="nc" id="L71">        return conservazione.mesi();</span>
+<span class="fc" id="L71">        return conservazione.mesi();</span>
     }
 
     private List&lt;VoceConsultata&gt; conNomi(List&lt;VoceArchiviata&gt; voci) {

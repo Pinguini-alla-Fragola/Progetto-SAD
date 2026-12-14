@@ -221,7 +221,7 @@ final class AutorizzazioniAssistenti implements OAuth2AuthorizationService {
 <span class="fc" id="L221">        return autorizzazione -&gt; {</span>
 <span class="fc" id="L222">            OAuth2Authorization.Token&lt;OAuth2AuthorizationCode&gt; codice =</span>
 <span class="fc" id="L223">                    autorizzazione.getToken(OAuth2AuthorizationCode.class);</span>
-<span class="fc bfc" id="L224" title="All 4 branches covered.">            return codice != null &amp;&amp; Objects.equals(token, codice.getToken().getTokenValue());</span>
+<span class="pc bpc" id="L224" title="1 of 4 branches missed.">            return codice != null &amp;&amp; Objects.equals(token, codice.getToken().getTokenValue());</span>
         };
     }
 

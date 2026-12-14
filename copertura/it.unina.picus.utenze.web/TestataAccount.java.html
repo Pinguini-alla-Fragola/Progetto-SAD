@@ -30,8 +30,8 @@ import it.unina.picus.utenze.web.OpzioniInterfaccia.Opzione;
 
     static TestataAccount di(Intestazione intestazione, List&lt;VoceAiuto&gt; aiuto) {
 <span class="fc" id="L32">        RuoloUtente ruolo = intestazione.ruolo();</span>
-<span class="pc bpc" id="L33" title="1 of 2 branches missed.">        String urlFoto = intestazione.fotoVersione() == null ? null</span>
-<span class="pc" id="L34">                : &quot;/api/erogatori/opt/&quot; + intestazione.accountId() + &quot;/foto?v=&quot; + intestazione.fotoVersione();</span>
+<span class="fc bfc" id="L33" title="All 2 branches covered.">        String urlFoto = intestazione.fotoVersione() == null ? null</span>
+<span class="fc" id="L34">                : &quot;/api/erogatori/opt/&quot; + intestazione.accountId() + &quot;/foto?v=&quot; + intestazione.fotoVersione();</span>
 <span class="fc" id="L35">        return new TestataAccount(intestazione.nome(), intestazione.iniziali(), urlFoto, nomeRuolo(ruolo),</span>
 <span class="fc" id="L36">                ruolo.name().toLowerCase(Locale.ROOT), SezioneAccount.di(ruolo), intestazione.tema().name(),</span>
 <span class="fc" id="L37">                intestazione.aspetto().name(), OpzioniInterfaccia.TEMI, OpzioniInterfaccia.ASPETTI, aiuto);</span>

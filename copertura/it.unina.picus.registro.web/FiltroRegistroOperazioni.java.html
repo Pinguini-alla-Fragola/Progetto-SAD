@@ -75,8 +75,8 @@ class FiltroRegistroOperazioni extends OncePerRequestFilter implements Registraz
             String indirizzoIp, Instant istante) {
         try {
 <span class="fc" id="L77">            AnnotazioneComando.voce(comando, prima, dopo, stato, indirizzoIp, istante).ifPresent(registro::registra);</span>
-<span class="nc" id="L78">        } catch (RuntimeException e) {</span>
-<span class="nc" id="L79">            LOG.error(&quot;Voce del registro delle operazioni non scritta per {}&quot;, comando.operazione().codice(), e);</span>
+<span class="fc" id="L78">        } catch (RuntimeException e) {</span>
+<span class="fc" id="L79">            LOG.error(&quot;Voce del registro delle operazioni non scritta per {}&quot;, comando.operazione().codice(), e);</span>
 <span class="fc" id="L80">        }</span>
 <span class="fc" id="L81">    }</span>
 

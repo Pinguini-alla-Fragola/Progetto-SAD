@@ -83,25 +83,25 @@ class RegistroOperazioniController {
      */
     @GetMapping(&quot;/catalogo&quot;)
     public CatalogoJson catalogo(IdentitaAutenticata attore) {
-<span class="nc bnc" id="L86" title="All 2 branches missed.">        ControlloAccesso.richiedi(attore.ruolo() == RuoloUtente.BANCO, &quot;Registro delle operazioni riservato al Banco&quot;);</span>
-<span class="nc" id="L87">        List&lt;GruppoJson&gt; gruppi = percorsi.catalogo().entrySet().stream()</span>
-<span class="nc" id="L88">                .map(gruppo -&gt; new GruppoJson(gruppo.getKey().name(), gruppo.getKey().etichetta(),</span>
-<span class="nc" id="L89">                        gruppo.getValue().stream().map(op -&gt; new SceltaJson(op.codice(), op.etichetta())).toList()))</span>
-<span class="nc" id="L90">                .toList();</span>
-<span class="nc" id="L91">        List&lt;SceltaJson&gt; esiti = Arrays.stream(EsitoOperazione.values())</span>
-<span class="nc" id="L92">                .map(esito -&gt; new SceltaJson(esito.name(), esito.etichetta())).toList();</span>
-<span class="nc" id="L93">        List&lt;SceltaJson&gt; ruoli = Arrays.stream(RuoloUtente.values())</span>
-<span class="nc" id="L94">                .map(ruolo -&gt; new SceltaJson(ruolo.name(), RUOLI.get(ruolo))).toList();</span>
-<span class="nc" id="L95">        return new CatalogoJson(gruppi, esiti, ruoli, registro.mesiDiConservazione());</span>
+<span class="pc bpc" id="L86" title="1 of 2 branches missed.">        ControlloAccesso.richiedi(attore.ruolo() == RuoloUtente.BANCO, &quot;Registro delle operazioni riservato al Banco&quot;);</span>
+<span class="fc" id="L87">        List&lt;GruppoJson&gt; gruppi = percorsi.catalogo().entrySet().stream()</span>
+<span class="fc" id="L88">                .map(gruppo -&gt; new GruppoJson(gruppo.getKey().name(), gruppo.getKey().etichetta(),</span>
+<span class="fc" id="L89">                        gruppo.getValue().stream().map(op -&gt; new SceltaJson(op.codice(), op.etichetta())).toList()))</span>
+<span class="fc" id="L90">                .toList();</span>
+<span class="fc" id="L91">        List&lt;SceltaJson&gt; esiti = Arrays.stream(EsitoOperazione.values())</span>
+<span class="fc" id="L92">                .map(esito -&gt; new SceltaJson(esito.name(), esito.etichetta())).toList();</span>
+<span class="fc" id="L93">        List&lt;SceltaJson&gt; ruoli = Arrays.stream(RuoloUtente.values())</span>
+<span class="fc" id="L94">                .map(ruolo -&gt; new SceltaJson(ruolo.name(), RUOLI.get(ruolo))).toList();</span>
+<span class="fc" id="L95">        return new CatalogoJson(gruppi, esiti, ruoli, registro.mesiDiConservazione());</span>
     }
 
     private VoceJson voce(VoceConsultata voce) {
 <span class="fc" id="L99">        String etichetta = percorsi.operazione(voce.operazione()).map(OperazioneTracciata::etichetta)</span>
 <span class="fc" id="L100">                .orElse(OPERAZIONE_RITIRATA);</span>
-<span class="pc bpc" id="L101" title="1 of 2 branches missed.">        AccountJson account = voce.accountId() == null ? null : new AccountJson(voce.accountId(), voce.nomeAccount());</span>
+<span class="fc bfc" id="L101" title="All 2 branches covered.">        AccountJson account = voce.accountId() == null ? null : new AccountJson(voce.accountId(), voce.nomeAccount());</span>
 <span class="fc" id="L102">        return new VoceJson(voce.id(), voce.istante(), voce.operazione(), etichetta, voce.esito().name(),</span>
-<span class="pc bpc" id="L103" title="1 of 2 branches missed.">                voce.esito().etichetta(), account, voce.ruolo() == null ? null : voce.ruolo().name(),</span>
-<span class="pc bpc" id="L104" title="1 of 2 branches missed.">                voce.ruolo() == null ? null : RUOLI.get(voce.ruolo()), voce.indirizzoIp(), voce.risorsa());</span>
+<span class="fc bfc" id="L103" title="All 2 branches covered.">                voce.esito().etichetta(), account, voce.ruolo() == null ? null : voce.ruolo().name(),</span>
+<span class="fc bfc" id="L104" title="All 2 branches covered.">                voce.ruolo() == null ? null : RUOLI.get(voce.ruolo()), voce.indirizzoIp(), voce.risorsa());</span>
     }
 
     /**
@@ -141,7 +141,7 @@ class RegistroOperazioniController {
      * @param ruoli ruoli degli account
      * @param conservazioneMesi mesi per cui il registro conserva le voci
      */
-<span class="nc" id="L144">    record CatalogoJson(List&lt;GruppoJson&gt; gruppi, List&lt;SceltaJson&gt; esiti, List&lt;SceltaJson&gt; ruoli,</span>
+<span class="fc" id="L144">    record CatalogoJson(List&lt;GruppoJson&gt; gruppi, List&lt;SceltaJson&gt; esiti, List&lt;SceltaJson&gt; ruoli,</span>
             int conservazioneMesi) {
     }
 
@@ -152,7 +152,7 @@ class RegistroOperazioniController {
      * @param etichetta nome del gruppo
      * @param operazioni operazioni del gruppo, per nome
      */
-<span class="nc" id="L155">    record GruppoJson(String codice, String etichetta, List&lt;SceltaJson&gt; operazioni) {</span>
+<span class="fc" id="L155">    record GruppoJson(String codice, String etichetta, List&lt;SceltaJson&gt; operazioni) {</span>
     }
 
     /**
@@ -161,7 +161,7 @@ class RegistroOperazioniController {
      * @param codice valore da inviare
      * @param etichetta nome da mostrare
      */
-<span class="nc" id="L164">    record SceltaJson(String codice, String etichetta) {</span>
+<span class="fc" id="L164">    record SceltaJson(String codice, String etichetta) {</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

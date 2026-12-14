@@ -118,7 +118,7 @@ import it.unina.picus.shared.Testo.Impaginazione;
      * @return data indicata, oppure {@code null} se il parametro manca o non è una data esistente
      */
     public LocalDate data(String campo, String valore) {
-<span class="pc bpc" id="L121" title="1 of 4 branches missed.">        if (valore == null || valore.isBlank()) {</span>
+<span class="fc bfc" id="L121" title="All 4 branches covered.">        if (valore == null || valore.isBlank()) {</span>
 <span class="fc" id="L122">            return null;</span>
         }
 <span class="fc" id="L124">        String testo = valore.strip();</span>
@@ -137,15 +137,15 @@ import it.unina.picus.shared.Testo.Impaginazione;
      * @return identificativo indicato, oppure {@code null} se il parametro manca o non è un identificativo
      */
     public UUID identificativo(String campo, String valore) {
-<span class="pc bpc" id="L140" title="3 of 4 branches missed.">        if (valore == null || valore.isBlank()) {</span>
+<span class="fc bfc" id="L140" title="All 4 branches covered.">        if (valore == null || valore.isBlank()) {</span>
 <span class="fc" id="L141">            return null;</span>
         }
-<span class="nc" id="L143">        String testo = valore.strip();</span>
-<span class="nc bnc" id="L144" title="All 2 branches missed.">        if (!IDENTIFICATIVO.matcher(testo).matches()) {</span>
-<span class="nc" id="L145">            errori.put(campo, &quot;Identificativo non valido&quot;);</span>
-<span class="nc" id="L146">            return null;</span>
+<span class="fc" id="L143">        String testo = valore.strip();</span>
+<span class="fc bfc" id="L144" title="All 2 branches covered.">        if (!IDENTIFICATIVO.matcher(testo).matches()) {</span>
+<span class="fc" id="L145">            errori.put(campo, &quot;Identificativo non valido&quot;);</span>
+<span class="fc" id="L146">            return null;</span>
         }
-<span class="nc" id="L148">        return UUID.fromString(testo);</span>
+<span class="fc" id="L148">        return UUID.fromString(testo);</span>
     }
 
     /**

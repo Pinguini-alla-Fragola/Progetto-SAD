@@ -33,7 +33,7 @@ import it.unina.picus.utenze.api.RuoloUtente;
      * @return attore; vuoto senza autenticazione o per un utente anonimo
      */
     static Optional&lt;AttoreRichiesta&gt; da(Authentication autenticazione) {
-<span class="pc bpc" id="L36" title="1 of 6 branches missed.">        if (autenticazione == null || !autenticazione.isAuthenticated()</span>
+<span class="fc bfc" id="L36" title="All 6 branches covered.">        if (autenticazione == null || !autenticazione.isAuthenticated()</span>
                 || autenticazione instanceof AnonymousAuthenticationToken) {
 <span class="fc" id="L38">            return Optional.empty();</span>
         }
@@ -44,8 +44,8 @@ import it.unina.picus.utenze.api.RuoloUtente;
     private static UUID account(String nome) {
         try {
 <span class="pc bpc" id="L46" title="1 of 2 branches missed.">            return nome == null ? null : UUID.fromString(nome);</span>
-<span class="nc" id="L47">        } catch (IllegalArgumentException nonIdentificativo) {</span>
-<span class="nc" id="L48">            return null;</span>
+<span class="fc" id="L47">        } catch (IllegalArgumentException nonIdentificativo) {</span>
+<span class="fc" id="L48">            return null;</span>
         }
     }
 

@@ -29,8 +29,8 @@ public record FiltroRegistro(Instant dal, Instant al, Set&lt;String&gt; operazio
 
     /** @return {@code true} se nessuna voce può rispettare i criteri */
     public boolean impossibile() {
-<span class="pc bpc" id="L32" title="5 of 6 branches missed.">        boolean periodoVuoto = dal != null &amp;&amp; al != null &amp;&amp; !dal.isBefore(al);</span>
-<span class="pc bpc" id="L33" title="5 of 10 branches missed.">        return periodoVuoto || (operazioni != null &amp;&amp; operazioni.isEmpty()) || (esiti != null &amp;&amp; esiti.isEmpty());</span>
+<span class="fc bfc" id="L32" title="All 6 branches covered.">        boolean periodoVuoto = dal != null &amp;&amp; al != null &amp;&amp; !dal.isBefore(al);</span>
+<span class="fc bfc" id="L33" title="All 10 branches covered.">        return periodoVuoto || (operazioni != null &amp;&amp; operazioni.isEmpty()) || (esiti != null &amp;&amp; esiti.isEmpty());</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

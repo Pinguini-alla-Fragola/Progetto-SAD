@@ -24,13 +24,13 @@ public final class InizialiAccount {
      * @return una o due iniziali maiuscole, oppure {@value #SENZA_INIZIALI}
      */
     public static String di(String nome) {
-<span class="pc bpc" id="L27" title="1 of 2 branches missed.">        List&lt;Integer&gt; iniziali = SPAZI.splitAsStream(nome == null ? &quot;&quot; : nome)</span>
+<span class="fc bfc" id="L27" title="All 2 branches covered.">        List&lt;Integer&gt; iniziali = SPAZI.splitAsStream(nome == null ? &quot;&quot; : nome)</span>
 <span class="fc" id="L28">                .map(InizialiAccount::iniziale)</span>
 <span class="fc" id="L29">                .filter(OptionalInt::isPresent)</span>
 <span class="fc" id="L30">                .map(OptionalInt::getAsInt)</span>
 <span class="fc" id="L31">                .toList();</span>
-<span class="pc bpc" id="L32" title="1 of 2 branches missed.">        if (iniziali.isEmpty()) {</span>
-<span class="nc" id="L33">            return SENZA_INIZIALI;</span>
+<span class="fc bfc" id="L32" title="All 2 branches covered.">        if (iniziali.isEmpty()) {</span>
+<span class="fc" id="L33">            return SENZA_INIZIALI;</span>
         }
 <span class="fc" id="L35">        String prima = Character.toString(iniziali.getFirst());</span>
 <span class="fc bfc" id="L36" title="All 2 branches covered.">        String ultima = iniziali.size() &gt; 1 ? Character.toString(iniziali.getLast()) : &quot;&quot;;</span>

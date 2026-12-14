@@ -33,9 +33,9 @@ class ServizioPreferenzeAccount implements PreferenzeAccount {
     @Override
     @Transactional
     public void scegliInterfaccia(UUID accountId, TemaInterfaccia tema, AspettoInterfaccia aspetto) {
-<span class="pc bpc" id="L36" title="1 of 2 branches missed.">        if (account.aggiornaInterfaccia(accountId, Objects.requireNonNull(tema, &quot;tema obbligatorio&quot;),</span>
+<span class="fc bfc" id="L36" title="All 2 branches covered.">        if (account.aggiornaInterfaccia(accountId, Objects.requireNonNull(tema, &quot;tema obbligatorio&quot;),</span>
 <span class="fc" id="L37">                Objects.requireNonNull(aspetto, &quot;aspetto obbligatorio&quot;)) == 0) {</span>
-<span class="nc" id="L38">            throw new UtenzaNonTrovataException(&quot;Account non trovato.&quot;);</span>
+<span class="fc" id="L38">            throw new UtenzaNonTrovataException(&quot;Account non trovato.&quot;);</span>
         }
 <span class="fc" id="L40">    }</span>
 }

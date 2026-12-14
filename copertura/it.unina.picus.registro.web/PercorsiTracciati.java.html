@@ -43,14 +43,14 @@ class PercorsiTracciati {
 <span class="fc" id="L43">    PercorsiTracciati(List&lt;OperazioneTracciata&gt; operazioni) {</span>
 <span class="fc" id="L44">        Set&lt;String&gt; comandi = new HashSet&lt;&gt;();</span>
 <span class="fc bfc" id="L45" title="All 2 branches covered.">        for (OperazioneTracciata operazione : operazioni) {</span>
-<span class="pc bpc" id="L46" title="1 of 2 branches missed.">            if (!comandi.add(operazione.metodo().name() + &quot; &quot; + operazione.percorso())) {</span>
-<span class="nc" id="L47">                throw new IllegalStateException(&quot;Comando tracciato due volte: &quot; + operazione.metodo().name() + &quot; &quot;</span>
-<span class="nc" id="L48">                        + operazione.percorso());</span>
+<span class="fc bfc" id="L46" title="All 2 branches covered.">            if (!comandi.add(operazione.metodo().name() + &quot; &quot; + operazione.percorso())) {</span>
+<span class="fc" id="L47">                throw new IllegalStateException(&quot;Comando tracciato due volte: &quot; + operazione.metodo().name() + &quot; &quot;</span>
+<span class="fc" id="L48">                        + operazione.percorso());</span>
             }
 <span class="fc" id="L50">            OperazioneTracciata stessoCodice = perCodice.putIfAbsent(operazione.codice(), operazione);</span>
-<span class="pc bpc" id="L51" title="1 of 4 branches missed.">            if (stessoCodice != null &amp;&amp; (!stessoCodice.etichetta().equals(operazione.etichetta())</span>
-<span class="pc bpc" id="L52" title="1 of 2 branches missed.">                    || stessoCodice.gruppo() != operazione.gruppo())) {</span>
-<span class="nc" id="L53">                throw new IllegalStateException(&quot;Operazione &quot; + operazione.codice() + &quot; con nomi o gruppi diversi&quot;);</span>
+<span class="fc bfc" id="L51" title="All 4 branches covered.">            if (stessoCodice != null &amp;&amp; (!stessoCodice.etichetta().equals(operazione.etichetta())</span>
+<span class="fc bfc" id="L52" title="All 2 branches covered.">                    || stessoCodice.gruppo() != operazione.gruppo())) {</span>
+<span class="fc" id="L53">                throw new IllegalStateException(&quot;Operazione &quot; + operazione.codice() + &quot; con nomi o gruppi diversi&quot;);</span>
             }
 <span class="fc" id="L55">            perMetodo.computeIfAbsent(operazione.metodo(), metodo -&gt; new ArrayList&lt;&gt;()).add(new Percorso(operazione,</span>
 <span class="fc" id="L56">                    PathPatternRequestMatcher.withDefaults().matcher(operazione.metodo(), operazione.percorso())));</span>
@@ -96,10 +96,10 @@ class PercorsiTracciati {
 
     /** @return una operazione per codice, divise per gruppo nell'ordine dei gruppi e ordinate per nome */
     Map&lt;GruppoOperazioni, List&lt;OperazioneTracciata&gt;&gt; catalogo() {
-<span class="nc" id="L99">        return perCodice.values().stream()</span>
-<span class="nc" id="L100">                .sorted(Comparator.comparing(OperazioneTracciata::etichetta, String.CASE_INSENSITIVE_ORDER))</span>
-<span class="nc" id="L101">                .collect(Collectors.groupingBy(OperazioneTracciata::gruppo,</span>
-<span class="nc" id="L102">                        () -&gt; new EnumMap&lt;&gt;(GruppoOperazioni.class), Collectors.toList()));</span>
+<span class="fc" id="L99">        return perCodice.values().stream()</span>
+<span class="fc" id="L100">                .sorted(Comparator.comparing(OperazioneTracciata::etichetta, String.CASE_INSENSITIVE_ORDER))</span>
+<span class="fc" id="L101">                .collect(Collectors.groupingBy(OperazioneTracciata::gruppo,</span>
+<span class="fc" id="L102">                        () -&gt; new EnumMap&lt;&gt;(GruppoOperazioni.class), Collectors.toList()));</span>
     }
 
     /**
@@ -109,9 +109,9 @@ class PercorsiTracciati {
      * @return codici, eventualmente nessuno
      */
     Set&lt;String&gt; codici(GruppoOperazioni gruppo) {
-<span class="nc bnc" id="L112" title="All 2 branches missed.">        return perCodice.values().stream().filter(operazione -&gt; operazione.gruppo() == gruppo)</span>
-<span class="nc" id="L113">                .map(OperazioneTracciata::codice)</span>
-<span class="nc" id="L114">                .collect(Collectors.toUnmodifiableSet());</span>
+<span class="fc bfc" id="L112" title="All 2 branches covered.">        return perCodice.values().stream().filter(operazione -&gt; operazione.gruppo() == gruppo)</span>
+<span class="fc" id="L113">                .map(OperazioneTracciata::codice)</span>
+<span class="fc" id="L114">                .collect(Collectors.toUnmodifiableSet());</span>
     }
 
     /** @return codici di tutte le operazioni dichiarate */
