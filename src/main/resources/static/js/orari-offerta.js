@@ -9,7 +9,7 @@ const BREVI = ['Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab', 'Dom'];
 const PRIMA_FASCIA = { inizio: '09:00', fine: '13:00' };
 const SCORCIATOIE = [['Feriali', [1, 2, 3, 4, 5]], ['Lun–Sab', [1, 2, 3, 4, 5, 6]], ['Tutti', [1, 2, 3, 4, 5, 6, 7]]];
 
-/** Unisce le sovrapposizioni nella sola vista: fasce attaccate restano distinte. */
+/** Come il server, unisce le fasce dello stesso giorno sovrapposte o attaccate; una pausa le lascia distinte. */
 export function intervalliDelGiorno(fasce, giorno) {
     const uniti = [];
     const ordinati = (fasce ?? []).filter(f => f.giorno === giorno).sort((a, b) => a.inizio.localeCompare(b.inizio));
