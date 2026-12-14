@@ -47,6 +47,8 @@ import it.unina.picus.utenze.interno.dominio.TemaInterfaccia;
 @DisplayName("#381 Menu dell'account reso dal template")
 class MenuAccountTemplateTest {
 
+    /** Voci di Aiuto del profilo ordinario; nella demo le informative sono collegamenti, coperti dalla #651. */
+    private static final List<ContenutoAiuto.VoceAiuto> AIUTO = ContenutoAiuto.voci(false);
     private static final UUID ACCOUNT = UUID.fromString("7e5d3c1b-9a8f-4e6d-b2c0-1a3e5f7b9d2c");
     private static final Set<String> CONTROLLI_NATIVI = Set.of("a", "button", "input", "summary");
 
@@ -281,7 +283,8 @@ class MenuAccountTemplateTest {
             }
             assertThat(menu.conClasse("badge-anteprima")).extracting(DocumentoHtml::testo)
                 .containsOnly("In arrivo")
-                .hasSize((int) ContenutoAiuto.VOCI.stream().filter(v -> !v.pubblicata()).count());
+                .hasSize((int) AIUTO.stream().filter(v -> !v.pubblicata()).count())
+                .as("fuori dalla demo le due informative").hasSize(2);
         }
 
         @ParameterizedTest(name = "{0}")
@@ -404,7 +407,7 @@ class MenuAccountTemplateTest {
     private static DocumentoHtml menu(RuoloUtente ruolo, Long fotoVersione, TemaInterfaccia tema,
                                       AspettoInterfaccia aspetto) {
         TestataAccount testata = TestataAccount.di(
-            new Intestazione(ACCOUNT, "Caritas Napoli", ruolo, tema, aspetto, fotoVersione));
+            new Intestazione(ACCOUNT, "Caritas Napoli", ruolo, tema, aspetto, fotoVersione), AIUTO);
         return DocumentoHtml.di(rendi(Map.of(TestataAccountInterceptor.ATTRIBUTO, testata)));
     }
 

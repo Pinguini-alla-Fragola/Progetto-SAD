@@ -8,6 +8,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -20,6 +21,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.mock.env.MockEnvironment;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.web.servlet.ModelAndView;
@@ -59,7 +61,7 @@ class TestataAccountInterceptorTest {
 
     @BeforeEach
     void crea() {
-        intercettore = new TestataAccountInterceptor(preferenze);
+        intercettore = new TestataAccountInterceptor(preferenze, new InformativeAiuto(new MockEnvironment()));
         richiesta = new MockHttpServletRequest("GET", "/banco/dashboard");
         risposta = new MockHttpServletResponse();
     }
@@ -125,7 +127,8 @@ class TestataAccountInterceptorTest {
 
         intercettore.postHandle(richiesta, risposta, GESTORE, vista);
 
-        assertThat(vista.getModel()).isEmpty();
+        assertThat(vista.getModel()).doesNotContainKey(TestataAccountInterceptor.ATTRIBUTO)
+            .containsExactly(Map.entry("informativeDisponibili", false));
         verifyNoInteractions(preferenze);
     }
 
@@ -137,8 +140,43 @@ class TestataAccountInterceptorTest {
 
         intercettore.postHandle(richiesta, risposta, GESTORE, vista);
 
-        assertThat(vista.getModel()).isEmpty();
+        assertThat(vista.getModel()).doesNotContainKey(TestataAccountInterceptor.ATTRIBUTO)
+            .containsExactly(Map.entry("informativeDisponibili", false));
         verifyNoInteractions(preferenze);
+    }
+
+    @Test
+    @DisplayName("Fuori dal profilo demo la pagina riceve le informative non disponibili e il menu le mostra"
+        + " «In arrivo»")
+    void informativeFuoriDemo() {
+        verificato(RuoloUtente.BANCO);
+        when(preferenze.intestazione(ACCOUNT)).thenReturn(Optional.of(intestazione()));
+        ModelAndView vista = new ModelAndView("banco/dashboard");
+
+        intercettore.postHandle(richiesta, risposta, GESTORE, vista);
+
+        assertThat(vista.getModel()).containsEntry("informativeDisponibili", false);
+        assertThat(((TestataAccount) vista.getModel().get(TestataAccountInterceptor.ATTRIBUTO)).aiuto())
+            .extracting(ContenutoAiuto.VoceAiuto::pubblicata)
+            .containsExactly(true, false, false);
+    }
+
+    @Test
+    @DisplayName("Nel profilo demo le informative sono disponibili: flag vero e tutte le voci di Aiuto pubblicate")
+    void informativeInDemo() {
+        MockEnvironment demo = new MockEnvironment();
+        demo.setActiveProfiles("demo");
+        TestataAccountInterceptor inDemo = new TestataAccountInterceptor(preferenze, new InformativeAiuto(demo));
+        verificato(RuoloUtente.BANCO);
+        when(preferenze.intestazione(ACCOUNT)).thenReturn(Optional.of(intestazione()));
+        ModelAndView vista = new ModelAndView("banco/dashboard");
+
+        inDemo.postHandle(richiesta, risposta, GESTORE, vista);
+
+        assertThat(vista.getModel()).containsEntry("informativeDisponibili", true);
+        assertThat(((TestataAccount) vista.getModel().get(TestataAccountInterceptor.ATTRIBUTO)).aiuto())
+            .extracting(ContenutoAiuto.VoceAiuto::pubblicata)
+            .containsOnly(true);
     }
 
     @Test
