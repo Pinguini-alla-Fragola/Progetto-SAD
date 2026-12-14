@@ -33,9 +33,6 @@ abstract class StrumentoDiAzione implements StrumentoAssistente, EsecutoreAzione
     /** Data e ora nella pagina di conferma, a Roma. */
     static final DateTimeFormatter DATA_ORA = DateTimeFormatter.ofPattern("EEEE d MMMM uuuu, 'ore' HH:mm",
             Locale.ITALIAN).withZone(OraDiRoma.FUSO);
-    /** Data nella pagina di conferma, a Roma. */
-    static final DateTimeFormatter DATA = DateTimeFormatter.ofPattern("d MMMM uuuu", Locale.ITALIAN)
-            .withZone(OraDiRoma.FUSO);
 
     private static final String ISTRUZIONI = "L'azione non è ancora partita: mostra all'utente il link di conferma. "
             + "Parte solo se l'utente la conferma in PICUS entro dieci minuti; poi esito_azione dice com'è andata.";
@@ -126,10 +123,6 @@ abstract class StrumentoDiAzione implements StrumentoAssistente, EsecutoreAzione
 
     static String dataOra(Instant istante) {
         return istante == null ? "—" : DATA_ORA.format(istante);
-    }
-
-    static String data(Instant istante) {
-        return istante == null ? "—" : DATA.format(istante);
     }
 
     static UUID id(AzionePreparata azione, String nome) {

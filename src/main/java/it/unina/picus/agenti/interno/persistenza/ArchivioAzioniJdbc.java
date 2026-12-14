@@ -156,7 +156,8 @@ class ArchivioAzioniJdbc implements ArchivioAzioni {
         return valore == null ? null : valore.toInstant();
     }
 
+    /** Converte in UTC gli istanti obbligatori dei comandi e dei filtri temporali. */
     private static OffsetDateTime tempo(Instant istante) {
-        return istante == null ? null : istante.atOffset(ZoneOffset.UTC);
+        return istante.atOffset(ZoneOffset.UTC);
     }
 }
