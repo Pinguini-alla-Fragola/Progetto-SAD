@@ -30,7 +30,7 @@ final class LettoreCsvOpt {
     private static final String NOME = "nome_opt";
     private static final String COMUNE = "comune";
     private static final String EMAIL = "email";
-    private static final List<String> COLONNE_OBBLIGATORIE = List.of(CODICE, NOME, COMUNE, EMAIL);
+    static final List<String> COLONNE_OBBLIGATORIE = List.of(CODICE, NOME, COMUNE, EMAIL);
     private static final CSVFormat FORMATO = CSVFormat.RFC4180.builder()
             .setHeader()
             .setDuplicateHeaderMode(DuplicateHeaderMode.DISALLOW)
@@ -113,7 +113,7 @@ final class LettoreCsvOpt {
     }
 
     private static String valore(CSVRecord record, String colonna) {
-        return record.isSet(colonna) ? record.get(colonna) : "";
+        return record.isSet(colonna) ? CellaCsvOpt.leggi(record.get(colonna)) : "";
     }
 
     /** Conta anche le occorrenze nelle righe già invalide, così ogni riga coinvolta viene scartata. */

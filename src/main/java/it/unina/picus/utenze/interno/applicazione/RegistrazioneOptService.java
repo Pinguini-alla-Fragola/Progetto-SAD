@@ -59,9 +59,9 @@ public class RegistrazioneOptService {
      */
     public EsitoRegistrazioneOpt registraOpt(IdentitaAutenticata attore, ComandoRegistrazioneOpt comando) {
         RegoleAccessoUtenze.verificaBanco(attore);
-        AccountJpa account = creaAccount(conComuneCanonico(ValidazioneAnagraficaOpt.valida(comando)),
+        UUID accountId = creaAccount(conComuneCanonico(ValidazioneAnagraficaOpt.valida(comando)),
                 attore.accountId());
-        return new EsitoRegistrazioneOpt(account.getId(), attivazioneService.preparaTokenAttivazione(account));
+        return new EsitoRegistrazioneOpt(accountId, attivazioneService.rigeneraTokenPerAccount(accountId, RuoloUtente.OPT));
     }
 
     /**
@@ -87,19 +87,20 @@ public class RegistrazioneOptService {
      *
      * @param dati anagrafica già validata
      * @param autore account del Banco che chiede la creazione
-     * @return account OPT in attesa di attivazione
+     * @return identificativo dell'account OPT in attesa di attivazione
      */
-    AccountJpa creaAccount(DatiOpt dati, UUID autore) {
+    UUID creaAccount(DatiOpt dati, UUID autore) {
         verificaDisponibili(dati);
         try {
             AccountJpa account = AccountJpa.inAttesaDiAttivazione(dati.email(), dati.nome(), RuoloUtente.OPT);
             account.registraAutore(autore);
             account = accounts.saveAndFlush(account);
 
-            ProfiloOptJpa profilo = new ProfiloOptJpa(account.getId(), dati.codiceStruttura(), dati.comuneCodice());
+            UUID accountId = account.getId();
+            ProfiloOptJpa profilo = new ProfiloOptJpa(accountId, dati.codiceStruttura(), dati.comuneCodice());
             profiliOpt.saveAndFlush(profilo);
 
-            return account;
+            return accountId;
 
         } catch (DataIntegrityViolationException ex) {
             throw ConflittiAnagraficaOpt.classifica(ex);

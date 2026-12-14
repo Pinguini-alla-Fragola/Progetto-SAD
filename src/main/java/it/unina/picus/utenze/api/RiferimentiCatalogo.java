@@ -60,6 +60,14 @@ public interface RiferimentiCatalogo {
     Map<String, String> nomiComuni(Collection<String> codici);
 
     /**
+     * Risolve in blocco i comuni dell'anagrafica da esportare, conservando gli zeri iniziali.
+     *
+     * @param codici codici canonici dei comuni
+     * @return codici ISTAT a sei cifre per codice canonico, omettendo quelli non disponibili
+     */
+    Map<String, String> codiciIstatComuni(Collection<String> codici);
+
+    /**
      * Comuni il cui nome contiene la parola indicata, senza distinguere maiuscole e accenti, per cercare gli account
      * per comune.
      *

@@ -133,14 +133,27 @@
         In «Nuova OPT», con «Una alla volta», indica denominazione, codice struttura, comune della sede ed email
         dell’account, poi scegli «Crea l’organizzazione». PICUS invia all’email il link di attivazione.
     </p>
+    <h3>Esportare l’anagrafica delle OPT</h3>
+    <p>In «Utenze», nella scheda «Account», scegli «Esporta anagrafica OPT». Il file
+        <code>PICUS_OPT_AAAA-MM-GG.csv</code> contiene codice struttura, denominazione, codice ISTAT del comune
+        ed email di tutte le OPT attive e in attesa di attivazione, anche fuori dai filtri e dalla pagina corrente.
+        Se non ci sono OPT esportabili trovi solo l’intestazione. Il download non invia inviti.</p>
+    <p>Conserva il file in modo sicuro. Nel foglio di calcolo importa le colonne come testo per mantenere
+        gli zeri iniziali. PICUS protegge le celle che potrebbero essere interpretate come formule e ripristina
+        il valore originale quando rilegge il CSV esportato.</p>
     <h3>Importare più OPT</h3>
     <ol class="manuale-passi">
-        <li>In «Nuova OPT» scegli «Da file CSV», poi «Scarica il modello CSV» e compilalo: file UTF-8 fino a 1 MB,
-            comune con il codice ISTAT (per esempio 061005 per Aversa).</li>
+        <li>In «Nuova OPT» scegli «Da file CSV». Parti dal file esportato oppure scegli «Scarica il modello CSV»
+            e compilalo. Usa un file UTF-8 fino a 1 MB e il codice ISTAT del comune (per esempio 061005 per Aversa).</li>
         <li>Trascina il file nell’area di caricamento, o sceglilo. PICUS lo controlla senza salvare nulla e ti dice
             quante righe creerebbero una nuova OPT, quante ne aggiornerebbero una e quante hanno errori.</li>
+        <li>Per le OPT già registrate confronta «Attuale in PICUS» e «Nel file». Il cambio di comune rimuove
+            indirizzo e coordinate della sede registrata. Per cambiare l’email usa il dettaglio dell’account.
+            Se hai scelto un file superato, usa «Annulla controllo» oppure scegli un altro file per verificarlo.</li>
         <li>Scegli «Importa organizzazioni». Il resoconto riporta l’esito di ogni riga, con il motivo di quelle non
-            importate. Ogni OPT creata riceve il link di attivazione.</li>
+            importate. Se nel frattempo è stata aggiunta o modificata una sede che il cambio di comune eliminerebbe,
+            PICUS scarta la riga e conserva la sede. Seleziona di nuovo il file e controlla l’avviso prima di
+            confermare. Ogni OPT creata riceve il link di attivazione.</li>
     </ol>
     <h3>Nuovo operatore</h3>
     <p>
