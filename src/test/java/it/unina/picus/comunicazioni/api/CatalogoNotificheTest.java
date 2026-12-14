@@ -23,7 +23,8 @@ import it.unina.picus.comunicazioni.api.ComunicazioniApi.TipoAvviso;
  * Test di unità della #385 sul catalogo delle notifiche (story #382, criteri 3, 6 e 7 e tabella del catalogo).
  *
  * Il catalogo è chiuso: sono notifiche soltanto i tipi della tabella della #382 più le proposte di appuntamento
- * introdotte dalla #398 e il trimestre riaperto introdotto dalla #566, ognuno con un solo filtro. La risposta arrivata
+ * introdotte dalla #398, il trimestre riaperto introdotto dalla #566 e l'azione di un assistente da confermare
+ * (ADR-022), ognuno con un solo filtro. La risposta arrivata
  * dopo il ritiro del contatto resta una nota del contatto. Non esiste un tipo per le nuove richieste in coda, per
  * l'avviso email non consegnato né per la singola scheda trimestrale: con un catalogo chiuso questi eventi non possono
  * diventare notifiche.
@@ -33,7 +34,7 @@ import it.unina.picus.comunicazioni.api.ComunicazioniApi.TipoAvviso;
 @DisplayName("#385 Catalogo delle notifiche e filtri")
 class CatalogoNotificheTest {
 
-    /** Filtro atteso per ogni tipo notificabile, dalla tabella della #382, dalla #398 e dalla #566. */
+    /** Filtro atteso per ogni tipo notificabile, dalla tabella della #382, dalla #398, dalla #566 e dall'ADR-022. */
     private static final Map<TipoAvviso, CategoriaNotifica> CATALOGO = Map.ofEntries(
         Map.entry(TipoAvviso.RICHIESTA_ANNULLATA, CategoriaNotifica.RICHIESTE),
         Map.entry(TipoAvviso.RICHIESTA_RIFIUTATA, CategoriaNotifica.RICHIESTE),
@@ -47,7 +48,8 @@ class CatalogoNotificheTest {
         Map.entry(TipoAvviso.COMUNICAZIONE_RICEVUTA, CategoriaNotifica.COMUNICAZIONI),
         Map.entry(TipoAvviso.PROMEMORIA_RICEVUTO, CategoriaNotifica.COMUNICAZIONI),
         Map.entry(TipoAvviso.SCHEDE_TRIMESTRE_COMPLETE, CategoriaNotifica.MONITORAGGIO),
-        Map.entry(TipoAvviso.SCHEDE_TRIMESTRE_RIAPERTO, CategoriaNotifica.MONITORAGGIO));
+        Map.entry(TipoAvviso.SCHEDE_TRIMESTRE_RIAPERTO, CategoriaNotifica.MONITORAGGIO),
+        Map.entry(TipoAvviso.AZIONE_ASSISTENTE, CategoriaNotifica.DA_CONFERMARE));
 
     @ParameterizedTest(name = "{0}")
     @EnumSource(TipoAvviso.class)
@@ -72,12 +74,13 @@ class CatalogoNotificheTest {
     }
 
     @Test
-    @DisplayName("I quattro filtri della #382 si dividono i tipi notificabili senza sovrapporsi né lasciarne fuori")
+    @DisplayName("I filtri della #382 e «Da confermare» si dividono i tipi notificabili senza sovrapporsi né lasciarne fuori")
     void partizioneDeiFiltri() {
         List<Set<TipoAvviso>> filtri = Stream.of(CategoriaNotifica.values()).map(CategoriaNotifica::tipi).toList();
 
         assertThat(CategoriaNotifica.values()).containsExactly(CategoriaNotifica.RICHIESTE,
-            CategoriaNotifica.DISPONIBILITA, CategoriaNotifica.COMUNICAZIONI, CategoriaNotifica.MONITORAGGIO);
+            CategoriaNotifica.DISPONIBILITA, CategoriaNotifica.COMUNICAZIONI, CategoriaNotifica.MONITORAGGIO,
+            CategoriaNotifica.DA_CONFERMARE);
         assertThat(filtri).as("nessun filtro vuoto").allSatisfy(tipi -> assertThat(tipi).isNotEmpty());
         assertThat(filtri.stream().flatMap(Set::stream).toList()).as("nessun tipo in due filtri, nessuno escluso")
             .containsExactlyInAnyOrderElementsOf(TipoAvviso.notificabili());

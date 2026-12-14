@@ -7,6 +7,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.concurrent.CompletableFuture;
 import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Semaphore;
 
@@ -17,6 +18,7 @@ import org.springframework.stereotype.Service;
 import it.unina.picus.agenti.interno.dominio.DocumentoClient;
 import it.unina.picus.agenti.interno.dominio.DocumentoClientNonValidoException;
 import it.unina.picus.agenti.interno.dominio.DominiAmmessi;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
 
 /**
  * Client degli assistenti riconosciuti da PICUS: niente registrazione dinamica, solo client che pubblicano il proprio
@@ -70,6 +72,40 @@ public class ServizioClientAssistenti {
             lettura.complete(Optional.empty());
             inCorso.remove(clientId, lettura);
         }
+    }
+
+    /**
+     * Registra per il Banco il tentativo di collegare un assistente da un dominio non ammesso. Il nome si legge dal
+     * documento del client solo per il primo tentativo in sospeso da quel dominio, con le stesse protezioni dei
+     * documenti ammessi; se non si legge resta il dominio.
+     *
+     * @param attore account che ha provato a collegarlo
+     * @param clientId indirizzo del documento del client
+     * @return {@code false} se l'indirizzo non è quello di un documento
+     */
+    public boolean registraTentativo(IdentitaAutenticata attore, String clientId) {
+        URI indirizzo = indirizzo(clientId);
+        if (indirizzo == null) {
+            return false;
+        }
+        String host;
+        try {
+            host = DominiAmmessi.normalizza(indirizzo.getHost());
+        } catch (IllegalArgumentException e) {
+            return false;
+        }
+        String nome = null;
+        if (!impostazioni.tentativoInSospeso(host) && posti.tryAcquire()) {
+            try {
+                nome = documenti.leggi(indirizzo, new DominiAmmessi(Set.of(host))).nome();
+            } catch (RuntimeException e) {
+                LOG.info("Documento del client non ammesso {} non letto", host);
+            } finally {
+                posti.release();
+            }
+        }
+        impostazioni.registraTentativo(attore, host, nome);
+        return true;
     }
 
     /** Un percorso inesistente non può espellere un documento valido dalla cache. */

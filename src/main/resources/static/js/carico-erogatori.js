@@ -29,24 +29,20 @@ export function mostraCarico(nodo, candidato, quadro) {
     if (voce.caricoMinore) nodo.append(el('span', 'Carico minore', 'carico-minore'));
 }
 
-/** Guida disponibile anche a mappa intera, dove l'elenco non è visibile. */
+/** Avviso dei carichi non aggiornati, con «Riprova», anche a mappa intera dove l'elenco non è visibile. */
 export function guidaCarico(riprova) {
     const box = el('div', null, 'guida-carico');
-    const guida = el('details');
-    const titolo = el('summary', 'Come si confrontano i carichi?');
-    guida.append(titolo,
-        el('p', 'Prima il comune della richiesta, poi i limitrofi. A distanza solo nei casi previsti, esaurite le soluzioni locali. Nella stessa area gli operatori interni ed esterni del Banco precedono le OPT.'),
-        el('p', 'A parità di area e categoria precede chi ha meno confermati. «Carico minore» indica tutti i minimi se nel gruppo qualcuno ne ha di più, anche fuori dai filtri. A pari merito seguono nome e identificativo. Zero impegni non significa disponibilità.'),
-        el('p', 'I confermati, su tutte le misure, diminuiscono appena passa l’ora di inizio o in caso di annullamento. Ogni pratica da fissare conta una volta fino alla conferma, al rifiuto della pratica o all’annullamento. Non cambia l’ordine. I contatori non si azzerano a mezzanotte.'));
+    box.tabIndex = -1;
     const avviso = el('div', null, 'avviso-carico');
     avviso.setAttribute('role', 'status');
     const pulsante = el('button', 'Riprova', 'btn btn-secondary btn-sm');
     pulsante.type = 'button';
     pulsante.addEventListener('click', riprova);
     avviso.append(el('span', 'Carichi non aggiornati.'), pulsante);
-    box.append(guida, avviso);
+    box.append(avviso);
     return { box, aggiorna: quadro => {
-        if (quadro.aggiornato && document.activeElement === pulsante) titolo.focus({ preventScroll: true });
+        // L'avviso sparisce col pulsante che aveva il fuoco: il fuoco resta nel riquadro.
+        if (quadro.aggiornato && document.activeElement === pulsante) box.focus({ preventScroll: true });
         avviso.hidden = quadro.aggiornato;
     } };
 }

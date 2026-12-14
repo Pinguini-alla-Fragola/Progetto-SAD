@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head><title>Assistenti AI dell'account</title></head>
+<body>
+<!--/*
+    Assistenti AI dell'account, riempiti da assistenti-account.js con GET /api/assistenti/account.
+    «scheda»: la scheda del profilo di OPT e operatori. In cima le azioni da confermare, perché scadono; poi i tre passi
+    per collegare il primo assistente oppure gli assistenti collegati con la riga per collegarne un altro; in fondo
+    quello che resta fuori.
+    «banco»: il blocco «Il tuo assistente» delle impostazioni del Banco, con le sue azioni da confermare e la riga
+    compatta con l'indirizzo.
+*/-->
+<div th:fragment="scheda" class="assistenti-account" data-assistenti-account data-modo="completo">
+    <p class="assistenti-spento" role="note" data-assistenti-spento hidden>
+        <svg class="icon" aria-hidden="true"><use href="/img/icons.svg#lock"></use></svg>
+        <span>Il Banco ha spento gli assistenti AI per il tuo ruolo. Quelli collegati restano qui, ma non ricevono
+            risposte finché il Banco non li riaccende.</span>
+    </p>
+    <p class="picus-esito" role="status" data-assistenti-stato></p>
+    <button class="btn btn-secondary btn-sm" type="button" data-assistenti-riprova hidden>Riprova</button>
+
+    <section class="assistenti-blocco" aria-labelledby="titolo-assistenti-attesa" data-assistenti-attesa hidden>
+        <h3 id="titolo-assistenti-attesa">Da confermare</h3>
+        <ul class="azioni-attesa" aria-labelledby="titolo-assistenti-attesa" data-azioni-elenco></ul>
+        <p class="picus-esito" role="status" data-azioni-esito></p>
+    </section>
+
+    <section class="assistenti-blocco" aria-labelledby="titolo-assistenti-collega" data-assistenti-passi hidden>
+        <h3 id="titolo-assistenti-collega">Collega il tuo assistente</h3>
+        <ol class="collega-passi">
+            <li data-copia-area>
+                <h4>Copia l’indirizzo</h4>
+                <div class="indirizzo-copia">
+                    <code class="indirizzo" data-indirizzo></code>
+                    <button class="btn btn-secondary btn-sm" type="button" data-copia><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#copy"></use></svg>Copia</button>
+                </div>
+                <p class="copia-esito" role="status" data-copia-esito></p>
+            </li>
+            <li>
+                <h4>Aggiungilo all’assistente</h4>
+                <p>Nelle impostazioni del tuo assistente cerca «Connettori» e aggiungine uno nuovo con questo indirizzo.</p>
+                <details class="come-si-fa">
+                    <summary>Come si fa?</summary>
+                    <ol>
+                        <li>Apri le impostazioni del tuo assistente AI.</li>
+                        <li>Cerca «Connettori» (a volte «Integrazioni» o «Server MCP»).</li>
+                        <li>Scegli «Aggiungi connettore personalizzato» e incolla l’indirizzo.</li>
+                    </ol>
+                </details>
+            </li>
+            <li>
+                <h4>Conferma in PICUS</h4>
+                <p>L’assistente ti porta qui: scegli cosa può fare e premi «Collega». Fatto.</p>
+            </li>
+        </ol>
+    </section>
+
+    <section class="assistenti-blocco" aria-labelledby="titolo-assistenti-collegati" data-assistenti-collegati hidden>
+        <h3 id="titolo-assistenti-collegati">I tuoi assistenti</h3>
+        <ul class="assistenti-elenco" aria-labelledby="titolo-assistenti-collegati" data-collegati-elenco></ul>
+        <p class="picus-esito" role="status" data-collegati-esito></p>
+        <div data-copia-area>
+            <div class="collega-compatto">
+                <p>Vuoi collegarne un altro? Dagli questo indirizzo: <code data-indirizzo></code></p>
+                <button class="btn btn-secondary btn-sm" type="button" data-copia><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#copy"></use></svg>Copia</button>
+            </div>
+            <p class="copia-esito" role="status" data-copia-esito></p>
+        </div>
+    </section>
+
+    <section class="garanzie-piccole" aria-labelledby="titolo-assistenti-garanzie">
+        <h3 id="titolo-assistenti-garanzie">Cosa resta fuori</h3>
+        <ul class="consenso-garanzie">
+            <li><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#check"></use></svg>Vede solo quello che vedi tu, senza nomi né contatti delle persone assistite.</li>
+            <li><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#check"></use></svg>Non conosce la tua password. Se la cambi, si scollega da solo.</li>
+            <li><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#check"></use></svg>Il Banco vede quali assistenti sono collegati e può scollegarli.</li>
+        </ul>
+    </section>
+</div>
+
+<section th:fragment="banco" class="assistenti-blocco assistenti-account" aria-labelledby="titolo-assistente-banco"
+         data-assistenti-account data-modo="compatto">
+    <h3 id="titolo-assistente-banco">Il tuo assistente</h3>
+    <p class="assistenti-spento" role="note" data-assistenti-spento hidden>
+        <svg class="icon" aria-hidden="true"><use href="/img/icons.svg#lock"></use></svg>
+        <span>Gli assistenti AI del Banco sono spenti: accendili in «Chi può collegarli» per usare il tuo.</span>
+    </p>
+    <p class="picus-esito" role="status" data-assistenti-stato></p>
+    <button class="btn btn-secondary btn-sm" type="button" data-assistenti-riprova hidden>Riprova</button>
+    <div class="assistenti-blocco-interno" data-assistenti-attesa hidden>
+        <ul class="azioni-attesa" aria-label="Azioni da confermare" data-azioni-elenco></ul>
+        <p class="picus-esito" role="status" data-azioni-esito></p>
+    </div>
+    <div data-copia-area>
+        <div class="collega-compatto">
+            <p>Per collegarne uno al tuo account dagli questo indirizzo: <code data-indirizzo></code></p>
+            <button class="btn btn-secondary btn-sm" type="button" data-copia><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#copy"></use></svg>Copia</button>
+        </div>
+        <p class="copia-esito" role="status" data-copia-esito></p>
+    </div>
+    <p class="picus-meta" data-assistenti-propri hidden></p>
+</section>
+</body>
+</html>

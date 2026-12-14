@@ -16,8 +16,18 @@ export const EVENTI = Object.freeze({
     /** Le impostazioni del Banco si possono usare: il dettaglio porta lo stato dello sblocco. */
     IMPOSTAZIONI_SBLOCCATE: 'impostazioni:sbloccate',
     /** Il server ha rifiutato una richiesta perché le impostazioni del Banco si sono richiuse. */
-    IMPOSTAZIONI_BLOCCATE: 'impostazioni:bloccate'
+    IMPOSTAZIONI_BLOCCATE: 'impostazioni:bloccate',
+    /** Il registro delle operazioni va filtrato su un account: il dettaglio porta `{ id, nome }`. */
+    REGISTRO_ACCOUNT: 'registro:account',
+    /** Gli assistenti collegati vanno filtrati su un ruolo: il dettaglio porta `{ ruolo }`. */
+    ASSISTENTI_COLLEGATI_RUOLO: 'assistenti:collegati-ruolo'
 });
+
+/**
+ * Evento del documento quando si conferma o si annulla un'azione preparata da un assistente, dal centro notifiche o
+ * dalla scheda «Assistenti AI»: chi mostra le azioni da confermare le rilegge.
+ */
+export const EVENTO_AZIONI_ASSISTENTI = 'assistenti:azioni-cambiate';
 
 /** Ultimo valore di ogni evento, per documento. */
 const ultimi = new WeakMap();

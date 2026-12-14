@@ -35,6 +35,7 @@ import org.springframework.security.web.csrf.CsrfFilter;
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
 import org.springframework.security.web.util.matcher.OrRequestMatcher;
 
+import it.unina.picus.agenti.interno.applicazione.ChiaviFirma;
 import it.unina.picus.agenti.interno.applicazione.ServizioClientAssistenti;
 import it.unina.picus.agenti.interno.applicazione.ServizioCollegamenti;
 import it.unina.picus.agenti.interno.applicazione.ServizioImpostazioniAssistenti;
@@ -72,8 +73,8 @@ class ConfigurazioneAssistenti {
     }
 
     @Bean
-    ChiaviAssistenti chiaviAssistenti() {
-        return ChiaviAssistenti.nuove();
+    ChiaviAssistenti chiaviAssistenti(ChiaviFirma firma) {
+        return ChiaviAssistenti.da(firma.id(), firma.coppia());
     }
 
     @Bean
@@ -107,8 +108,9 @@ class ConfigurazioneAssistenti {
     SecurityFilterChain catenaAutorizzazioneAssistenti(HttpSecurity http, IndirizziAssistenti indirizzi,
             ChiaviAssistenti chiavi, ClientAssistenti client, AutorizzazioniAssistenti autorizzazioni,
             ServizioCollegamenti collegamenti, ServizioImpostazioniAssistenti impostazioni,
-            AccessiAssistentiApi accessi, Clock clock, ControlloSessione controlloSessione,
-            RestaConnesso restaConnesso, SecurityContextRepository contestiDiSicurezza) throws Exception {
+            ServizioClientAssistenti clientAssistenti, AccessiAssistentiApi accessi, Clock clock,
+            ControlloSessione controlloSessione, RestaConnesso restaConnesso,
+            SecurityContextRepository contestiDiSicurezza) throws Exception {
         JwtGenerator accesso = new JwtGenerator(new NimbusJwtEncoder(chiavi.sorgente()));
         accesso.setClock(clock);
         accesso.setJwtCustomizer(TokenAssistenti.contenuto(autorizzazioni, accessi, impostazioni, collegamenti,
@@ -168,6 +170,9 @@ class ConfigurazioneAssistenti {
                 // la sessione del browser, come nella catena principale: il consenso è dell'utente collegato
                 .addFilterAfter(restaConnesso, SecurityContextHolderFilter.class)
                 .addFilterAfter(controlloSessione, SecurityContextHolderFilter.class)
+                // dopo la sessione e prima dell'endpoint di autorizzazione, che rifiuterebbe il client non ammesso
+                .addFilterAfter(new TentativiNonAmmessi(AUTORIZZAZIONE, impostazioni, clientAssistenti, accessi),
+                        SecurityContextHolderFilter.class)
                 .securityContext(contesto -> contesto.securityContextRepository(contestiDiSicurezza))
                 .authorizeHttpRequests(regole -> regole.anyRequest().authenticated())
                 .exceptionHandling(eccezioni -> eccezioni.defaultAuthenticationEntryPointFor(

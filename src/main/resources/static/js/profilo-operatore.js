@@ -6,7 +6,7 @@ import { iscrivi, rileggiAModuloFermo } from './aggiornamenti.js';
 import { api } from './area-client.js';
 import { collegaCampoComune } from './campo-comune.js';
 import { el, elSvg } from './dom.js';
-import { mostraErroriForm, mostraEsito, pulisciErroriForm } from './esiti-form.js';
+import { mostraErroriForm, mostraEsito, mostraSchedaDelPrimoErrore, pulisciErroriForm } from './esiti-form.js';
 
 const URL_PROFILO = '/api/operatore/profilo';
 const CAMPI = { nome: 'Indica il tuo nome', cognome: 'Indica il tuo cognome' };
@@ -162,10 +162,16 @@ export function collegaProfiloOperatore(doc = document,
     { api: chiamata = api, collegaComune = collegaCampoComune, segui = iscrivi } = {}) {
     const modulo = doc.getElementById('modulo-profilo-operatore');
     if (!modulo) return;
-    const esito = modulo.querySelector('.form-submit .picus-esito');
+    // Il modulo copre due schede del profilo, ognuna con il suo «Salva»: l'esito compare accanto a quello premuto.
     const invio = modulo.querySelector('button[type="submit"]');
+    const invii = () => [...(modulo.querySelectorAll?.('button[type="submit"]') ?? [invio])];
+    const esitoDi = pulsante => pulsante?.closest?.('.form-submit')?.querySelector('.picus-esito')
+        ?? modulo.querySelector('.form-submit .picus-esito');
+    const esitoComuni = modulo.querySelector('[data-comuni]')?.closest?.('[role="tabpanel"]')
+        ?.querySelector('.form-submit .picus-esito');
+    let esito = esitoDi(null);
     const campo = nome => modulo.elements.namedItem(nome);
-    const comuni = collegaComuniLavoro(modulo, esito, collegaComune);
+    const comuni = collegaComuniLavoro(modulo, esitoComuni ?? esito, collegaComune);
     const scritti = () => Object.fromEntries(Object.keys(CAMPI).map(nome => [nome, campo(nome).value]));
     let salvati = scritti();
     const mostra = profilo => {
@@ -178,19 +184,21 @@ export function collegaProfiloOperatore(doc = document,
     modulo.addEventListener('submit', async evento => {
         evento.preventDefault();
         if (invio.disabled) return;
+        esito = esitoDi(evento.submitter);
         pulisciErroriForm(modulo);
         const valori = Object.fromEntries(Object.keys(CAMPI).map(nome => [nome, campo(nome).value.trim()]));
         const mancanti = Object.fromEntries(Object.entries(CAMPI).filter(([nome]) => !valori[nome]));
         if (Object.keys(mancanti).length) {
             mostraEsito(esito, '');
             mostraErroriForm(modulo, mancanti);
+            mostraSchedaDelPrimoErrore(modulo, doc);
             return;
         }
         const campi = Object.keys(CAMPI).map(campo);
         // Senza modifiche i comuni restano fuori dal corpo e il server li lascia come sono.
         const corpo = comuni?.modificati() ? { ...valori, comuni: comuni.codici() } : valori;
         rilettura.salva();
-        invio.disabled = true;
+        for (const pulsante of invii()) pulsante.disabled = true;
         blocca(modulo, campi, true);
         comuni?.blocca(true);
         mostraEsito(esito, 'Salvataggio…');
@@ -202,6 +210,7 @@ export function collegaProfiloOperatore(doc = document,
             if (errori.some(nome => nome in CAMPI || nome === CAMPO_COMUNI)) {
                 mostraEsito(esito, '');
                 mostraErroriForm(modulo, causa.campi);
+                mostraSchedaDelPrimoErrore(modulo, doc);
                 if (!errori.some(nome => nome in CAMPI)) comuni?.focus();
             } else {
                 mostraEsito(esito, causa?.message || 'Impossibile salvare il profilo. Riprova.',
@@ -210,7 +219,7 @@ export function collegaProfiloOperatore(doc = document,
         } finally {
             blocca(modulo, campi, false);
             comuni?.blocca(false);
-            invio.disabled = false;
+            for (const pulsante of invii()) pulsante.disabled = false;
         }
         await rilettura.riprova();
     });

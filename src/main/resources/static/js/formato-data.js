@@ -46,3 +46,30 @@ export function formattaDataOraEstesa(valore) {
     if (Number.isNaN(data.getTime())) return '—';
     return `${FORMATO_DATA_ESTESA.format(data)}, ${FORMATO_ORA.format(data)}`;
 }
+
+/** {@return la sola ora, «18:24», ora di Roma; «—» senza un istante valido} */
+export function formattaOra(valore) {
+    if (!valore) return '—';
+    const data = new Date(valore);
+    return Number.isNaN(data.getTime()) ? '—' : FORMATO_ORA.format(data);
+}
+
+const GIORNO_ROMA = new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone: 'Europe/Rome' });
+const GIORNO_MESE = new Intl.DateTimeFormat('it-IT', { day: 'numeric', month: 'long', timeZone: 'Europe/Rome' });
+
+/**
+ * {@return un momento detto a parole, ora di Roma: «oggi alle 18:14», «ieri alle 17:05», «il 2 dicembre» e, per un
+ * altro anno, «il 2 dicembre 2025»}
+ *
+ * @param {string} valore istante ISO-8601
+ * @param {number} [adesso] istante di riferimento, in millisecondi
+ */
+export function quandoAParole(valore, adesso = Date.now()) {
+    const data = new Date(valore ?? '');
+    if (!valore || Number.isNaN(data.getTime())) return '—';
+    const giorno = GIORNO_ROMA.format(data);
+    if (giorno === GIORNO_ROMA.format(adesso)) return `oggi alle ${FORMATO_ORA.format(data)}`;
+    if (giorno === GIORNO_ROMA.format(adesso - 86_400_000)) return `ieri alle ${FORMATO_ORA.format(data)}`;
+    const anno = giorno.slice(0, 4) === GIORNO_ROMA.format(adesso).slice(0, 4) ? '' : ` ${giorno.slice(0, 4)}`;
+    return ilGiorno(`${GIORNO_MESE.format(data)}${anno}`);
+}

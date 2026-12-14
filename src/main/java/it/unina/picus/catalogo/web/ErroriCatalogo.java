@@ -30,7 +30,7 @@ class ErroriCatalogo {
      */
     @ExceptionHandler(CodiceMisuraDuplicatoException.class)
     public ResponseEntity<ErroreApi> codiceDuplicato(CodiceMisuraDuplicatoException ex) {
-        return ErroreApi.risposta(HttpStatus.CONFLICT, "Esiste già una misura con questo codice", ex.campi());
+        return ErroreApi.risposta(HttpStatus.CONFLICT, "Questo codice è già usato da un’altra misura: scegline un altro.", ex.campi());
     }
 
     /**

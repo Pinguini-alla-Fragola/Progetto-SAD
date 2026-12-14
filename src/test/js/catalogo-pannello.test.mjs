@@ -1,0 +1,125 @@
+/**
+ * Catalogo delle misure: «Modifica» apre un pannello laterale con il modulo della misura; Esc, la X e «Annulla» lo
+ * chiudono, e una rilettura dell'elenco lo lascia aperto con la bozza.
+ */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { NodoFinto, OpzioneFinta } from './supporto/dom-finto.mjs';
+import { attendiGiri, sostituisciGlobali } from './supporto/ambiente.mjs';
+import { dimenticaElenchi } from '../../main/resources/static/js/catalogo-condiviso.js';
+import { dimenticaTokenCsrf } from '../../main/resources/static/js/area-client.js';
+import { initCatalogoBanco } from '../../main/resources/static/js/catalogo-banco.js';
+
+const M01 = { id: 1, dati: { codice: 'M01', nome: 'Accoglienza e ascolto', descrizione: 'Primo ascolto' }, attiva: true };
+const M02 = { id: 2, dati: { codice: 'M02', nome: 'Orientamento', descrizione: 'Ai servizi' }, attiva: true };
+const attendi = () => attendiGiri(6);
+
+function paginaCatalogo(t) {
+    let misure = [M01];
+    const chiamate = [];
+    const scheda = new NodoFinto('section');
+    scheda.setAttribute('role', 'tabpanel');
+    const lista = new NodoFinto('div', { id: 'catalogo-lista' });
+    const esito = new NodoFinto('p', { id: 'catalogo-esito' });
+    const form = new NodoFinto('form', { id: 'nuova-misura' });
+    scheda.append(new NodoFinto('h2'), esito, lista, form);
+    const body = new NodoFinto('body');
+    body.append(scheda);
+    const nodi = new Map([lista, esito, form].map(nodo => [nodo.id, nodo]));
+    const eventi = new EventTarget();
+    sostituisciGlobali(t, {
+        document: {
+            body, activeElement: null,
+            getElementById: id => nodi.get(id) ?? body.querySelector('#' + id),
+            querySelector: selettore => body.querySelector(selettore),
+            querySelectorAll: selettore => body.querySelectorAll(selettore),
+            createElement: tag => new NodoFinto(tag),
+            createElementNS: (_, tag) => new NodoFinto(tag),
+            createTextNode: testo => Object.assign(new NodoFinto('#text'), { textContent: String(testo) }),
+            addEventListener: (...argomenti) => eventi.addEventListener(...argomenti),
+            dispatchEvent: evento => eventi.dispatchEvent(evento)
+        },
+        Option: OpzioneFinta,
+        fetch: async (url, opzioni = {}) => {
+            if (url === '/api/auth/csrf') return Response.json({ headerName: 'X-CSRF-TOKEN', token: 'csrf' });
+            chiamate.push({
+                url, metodo: opzioni.method ?? 'GET', automatica: new Headers(opzioni.headers).get('X-Lettura-Automatica')
+            });
+            if (url === '/api/catalogo/misure/tutte') return Response.json(misure);
+            return Response.json({ messaggio: 'Non previsto' }, { status: 500 });
+        }
+    });
+    dimenticaElenchi();
+    dimenticaTokenCsrf();
+    t.after(dimenticaElenchi);
+    const iscrizioni = [];
+    return {
+        lista, esito, chiamate, iscrizioni,
+        servi: nuove => { misure = nuove; },
+        avvia: () => initCatalogoBanco({
+            segui: (argomento, aggiorna, { primaLettura }) => {
+                iscrizioni.push({ argomento, aggiorna });
+                void primaLettura();
+                return () => {};
+            }
+        }),
+        righe: () => lista.querySelectorAll('article.record').map(riga => riga.dataset.misuraId)
+    };
+}
+
+
+const pannelloAperto = lista => lista.querySelectorAll('dialog.pannello-laterale').filter(d => d.open);
+
+async function apriModifica(pagina) {
+    await pagina.avvia();
+    await pagina.lista.querySelector('[data-azione="modifica"]').dispatch('click');
+    return pannelloAperto(pagina.lista);
+}
+
+test('«Modifica» apre il pannello laterale della misura, con titolo, campi e interruttori', async t => {
+    const pagina = paginaCatalogo(t);
+    const aperti = await apriModifica(pagina);
+
+    assert.equal(aperti.length, 1);
+    const [pannello] = aperti;
+    assert.equal(pannello.querySelector('h2').textContent, 'Modifica la misura');
+    assert.equal(pannello.querySelector('header p').textContent, 'M01 · Accoglienza e ascolto');
+    assert.equal(pannello.querySelector('[name="codice"]').value, 'M01');
+    assert.deepEqual(pannello.querySelectorAll('input[role="switch"]').map(i => i.name), ['erogabileADistanza', 'attiva']);
+    assert.equal(pagina.lista.querySelector('[data-azione="modifica"]').getAttribute('aria-haspopup'), 'dialog');
+});
+
+for (const [come, chiudi] of [
+    ['Esc', pannello => pannello.dispatch('cancel', { preventDefault() {} })],
+    ['la X', pannello => pannello.querySelector('[data-azione="chiudi"]').dispatch('click')],
+    ['«Annulla»', pannello => pannello.querySelector('[data-azione="annulla"]').dispatch('click')]
+]) {
+    test(`${come} chiude il pannello senza salvare`, async t => {
+        const pagina = paginaCatalogo(t);
+        const [pannello] = await apriModifica(pagina);
+        pannello.querySelector('[name="codice"]').value = 'M09';
+        await chiudi(pannello);
+
+        assert.deepEqual(pannelloAperto(pagina.lista), []);
+        assert.equal(pagina.chiamate.filter(({ metodo }) => metodo === 'PUT').length, 0);
+    });
+}
+
+test('una rilettura automatica dell’elenco lascia aperto il pannello con la bozza', async t => {
+    const pagina = paginaCatalogo(t);
+    const [pannello] = await apriModifica(pagina);
+    const codice = pannello.querySelector('[name="codice"]');
+    codice.value = 'M09';
+    const modulo = pannello.querySelector('form');
+    modulo.elements = Object.fromEntries(['codice', 'nome', 'descrizione', 'erogabileADistanza', 'attiva']
+        .map(nome => [nome, modulo.querySelector(`[name="${nome}"]`)]));
+    await modulo.dispatch('input');
+
+    pagina.servi([M01, M02]);
+    await pagina.iscrizioni[0].aggiorna({ automatica: true, segnale: true });
+    await attendi();
+
+    const aperti = pannelloAperto(pagina.lista);
+    assert.equal(aperti.length, 1);
+    assert.equal(aperti[0].querySelector('[name="codice"]').value, 'M09');
+});

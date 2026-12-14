@@ -59,16 +59,39 @@ class Pseudonimi {
     }
 
     /**
+     * @param accountId account dell'operatore
+     * @param lettore account per cui l'assistente legge
+     * @return pseudonimo stabile per quel lettore e diverso per un altro: due assistenti di account diversi non
+     *         possono confrontare gli pseudonimi per riconoscere lo stesso operatore
+     */
+    String operatore(UUID accountId, UUID lettore) {
+        return "Operatore " + codice(accountId, lettore);
+    }
+
+    /**
      * @param accountId account
      * @return sei cifre esadecimali maiuscole: con qualche centinaio di operatori due pseudonimi uguali sono molto
      *         improbabili
      */
     String codice(UUID accountId) {
+        return codice(accountId, null);
+    }
+
+    /**
+     * @param accountId account
+     * @param lettore account per cui l'assistente legge; {@code null} per uno pseudonimo uguale per tutti
+     * @return sei cifre esadecimali maiuscole
+     */
+    String codice(UUID accountId, UUID lettore) {
         try {
             Mac mac = Mac.getInstance(ALGORITMO);
             mac.init(chiave);
-            byte[] impronta = mac.doFinal(ByteBuffer.allocate(16).putLong(accountId.getMostSignificantBits())
-                    .putLong(accountId.getLeastSignificantBits()).array());
+            ByteBuffer dati = ByteBuffer.allocate(lettore == null ? 16 : 32)
+                    .putLong(accountId.getMostSignificantBits()).putLong(accountId.getLeastSignificantBits());
+            if (lettore != null) {
+                dati.putLong(lettore.getMostSignificantBits()).putLong(lettore.getLeastSignificantBits());
+            }
+            byte[] impronta = mac.doFinal(dati.array());
             return ESADECIMALE.formatHex(impronta, 0, CIFRE / 2);
         } catch (NoSuchAlgorithmException | InvalidKeyException e) {
             throw new IllegalStateException("HMAC non disponibile", e);

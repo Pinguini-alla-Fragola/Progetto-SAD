@@ -13,6 +13,7 @@
     <li><a href="#opt-comunicazioni">Comunicazioni del Banco</a></li>
     <li><a href="#opt-monitoraggio">Conteggi trimestrali</a></li>
     <li><a href="#opt-profilo">Profilo e sede</a></li>
+    <li><a href="#opt-assistenti">Assistenti AI</a></li>
 </th:block>
 
 <th:block th:fragment="capitolo">
@@ -158,6 +159,8 @@
             aggiungerne o eliminarne una, conferma con la password dell’account.</li>
     </ul>
 </section>
+
+<section th:replace="~{aiuto/manuale-comune :: assistenti('opt', 'opt-assistenti')}"></section>
 </th:block>
 </body>
 </html>
