@@ -60,7 +60,7 @@ class RevocaEConcorrenzaOptPostgresTest {
 
     /** OPT e operatori attivano accettando i Termini, senza consenso alla misurazione delle aperture. */
     private static final SceltaAttivazione SOLO_TERMINI =
-            new SceltaAttivazione(true, false, TestoLegale.TERMINI.versione(), null);
+            new SceltaAttivazione(true, TestoLegale.TERMINI.versione());
 
     private static final String PASSWORD_TEST = "Password-Test-123";
     private static final Pattern PATTERN_ACCOUNT_ID = Pattern.compile("\"accountId\"\\s*:\\s*\"([^\"]+)\"");

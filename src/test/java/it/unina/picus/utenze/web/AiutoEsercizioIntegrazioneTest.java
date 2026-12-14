@@ -40,7 +40,7 @@ class AiutoEsercizioIntegrazioneTest {
     private PasswordEncoder encoder;
 
     @ParameterizedTest(name = "{0}")
-    @ValueSource(strings = {"/login", "/attiva", "/recupera", "/legale/termini", "/legale/informativa"})
+    @ValueSource(strings = {"/login", "/attiva", "/recupera", "/legale/termini"})
     @DisplayName("Le pagine pubbliche non rimandano alle bozze")
     void collegamentiAssenti(String percorso) throws Exception {
         mvc.perform(get(percorso)).andExpect(status().isOk())

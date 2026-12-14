@@ -42,7 +42,7 @@ class ReinvioOptConcorrenzaTest {
 
     /** OPT e operatori attivano accettando i Termini, senza consenso alla misurazione delle aperture. */
     private static final SceltaAttivazione SOLO_TERMINI =
-            new SceltaAttivazione(true, false, TestoLegale.TERMINI.versione(), null);
+            new SceltaAttivazione(true, TestoLegale.TERMINI.versione());
 
     @Autowired
     private RegistrazioneOptService registrazione;
