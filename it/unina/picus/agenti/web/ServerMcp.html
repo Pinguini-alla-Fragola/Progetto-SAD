@@ -57,6 +57,7 @@ loadScripts(document, 'script');</script>
 <div class="toc-header">Contents&nbsp;<input type="text" class="filter-input" disabled placeholder="Filter contents (type .)" aria-label="Filter table of contents" autocomplete="off" spellcheck="false"><input type="reset" class="reset-filter" disabled tabindex="-1" value="Reset"></div>
 <ol class="toc-list" tabindex="-1">
 <li><a href="#" tabindex="0">Description</a></li>
+<li><a href="#nested-class-summary" tabindex="0">Nested Class Summary</a></li>
 <li><a href="#field-summary" tabindex="0">Field Summary</a></li>
 <li><a href="#constructor-summary" tabindex="0">Constructor Summary</a></li>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
@@ -65,6 +66,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#ATTRIBUTO_CHIAMATA" tabindex="0">ATTRIBUTO_CHIAMATA</a></li>
 <li><a href="#VERSIONE_MODERNA" tabindex="0">VERSIONE_MODERNA</a></li>
 <li><a href="#INTESTAZIONE_VERSIONE" tabindex="0">INTESTAZIONE_VERSIONE</a></li>
+<li><a href="#CONFERMA" tabindex="0">CONFERMA</a></li>
 </ol>
 </li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
@@ -101,11 +103,34 @@ implements org.springframework.web.HttpRequestHandler</span></div>
 <div class="block">Il server MCP di PICUS su <code>/mcp</code>, senza stato. Parla la versione 2026-07-28 del protocollo e, per i client che
 non la conoscono ancora, la 2025-11-25 e le precedenti senza sessione: una richiesta con
 <code>MCP-Protocol-Version: 2026-07-28</code> va al server nuovo, tutte le altre al precedente. Gli strumenti sono gli
-stessi; l'identità della chiamata arriva dal filtro di sicurezza come attributo della richiesta.</div>
+stessi e passano da un solo adattatore (<code>ServerMcp.Definizione</code>, <code>ServerMcp.Risposta</code>); l'identità della chiamata arriva dal
+filtro di sicurezza come attributo della richiesta.
+
+<p>Solo il server nuovo chiede conferme nella chat: quando un client dichiara l'elicitation in forma di modulo,
+un'azione preparata torna come <code>input_required</code> con la domanda di PICUS e uno stato sigillato (HMAC, legato
+all'account) che contiene azione, collegamento e impronta della richiesta. Alla nuova chiamata con la risposta
+l'azione parte o si annulla una volta sola, perché la conferma è un comando condizionato sull'azione in attesa.</p></div>
 </div>
 </section>
 <section class="summary">
 <ul class="summary-list">
+<!-- ======== NESTED CLASS SUMMARY ======== -->
+<li>
+<section class="nested-class-summary" id="nested-class-summary">
+<h2>Nested Class Summary</h2>
+<div class="caption"><span>Nested Classes</span></div>
+<div class="summary-table three-column-summary">
+<div class="table-header col-first">Modifier and Type</div>
+<div class="table-header col-second">Class</div>
+<div class="table-header col-last">Description</div>
+<div class="col-first even-row-color"><code>(package private) static final record&nbsp;</code></div>
+<div class="col-second even-row-color"><code><a href="ServerMcp.StatoConferma.html" class="type-name-link" title="class in it.unina.picus.agenti.web">ServerMcp.StatoConferma</a></code></div>
+<div class="col-last even-row-color">
+<div class="block">Stato affidato al client tra la domanda e la risposta, sigillato dal server.</div>
+</div>
+</div>
+</section>
+</li>
 <!-- =========== FIELD SUMMARY =========== -->
 <li>
 <section class="field-summary" id="field-summary">
@@ -121,13 +146,18 @@ stessi; l'identità della chiamata arriva dal filtro di sicurezza come attributo
 <div class="block">Attributo della richiesta con la <a href="../interno/applicazione/ChiamataAssistente.html" title="class in it.unina.picus.agenti.interno.applicazione"><code>ChiamataAssistente</code></a> verificata.</div>
 </div>
 <div class="col-first odd-row-color"><code>(package private) static final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second odd-row-color"><code><a href="#INTESTAZIONE_VERSIONE" class="member-name-link">INTESTAZIONE_VERSIONE</a></code></div>
+<div class="col-second odd-row-color"><code><a href="#CONFERMA" class="member-name-link">CONFERMA</a></code></div>
 <div class="col-last odd-row-color">
-<div class="block">Intestazione con la versione del protocollo.</div>
+<div class="block">Chiave della domanda di conferma nella chat.</div>
 </div>
 <div class="col-first even-row-color"><code>(package private) static final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second even-row-color"><code><a href="#VERSIONE_MODERNA" class="member-name-link">VERSIONE_MODERNA</a></code></div>
+<div class="col-second even-row-color"><code><a href="#INTESTAZIONE_VERSIONE" class="member-name-link">INTESTAZIONE_VERSIONE</a></code></div>
 <div class="col-last even-row-color">
+<div class="block">Intestazione con la versione del protocollo.</div>
+</div>
+<div class="col-first odd-row-color"><code>(package private) static final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second odd-row-color"><code><a href="#VERSIONE_MODERNA" class="member-name-link">VERSIONE_MODERNA</a></code></div>
+<div class="col-last odd-row-color">
 <div class="block">Versione del protocollo servita dal server nuovo.</div>
 </div>
 </div>
@@ -225,6 +255,23 @@ stessi; l'identità della chiamata arriva dal filtro di sicurezza come attributo
 <dd>
 <ul class="tag-list">
 <li><a href="../../../../../constant-values.html#it.unina.picus.agenti.web.ServerMcp.INTESTAZIONE_VERSIONE">Constant Field Values</a></li>
+</ul>
+</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="CONFERMA">
+<h3>CONFERMA</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">static final</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">CONFERMA</span></div>
+<div class="block">Chiave della domanda di conferma nella chat.</div>
+<dl class="notes">
+<dt>See Also:</dt>
+<dd>
+<ul class="tag-list">
+<li><a href="../../../../../constant-values.html#it.unina.picus.agenti.web.ServerMcp.CONFERMA">Constant Field Values</a></li>
 </ul>
 </dd>
 </dl>

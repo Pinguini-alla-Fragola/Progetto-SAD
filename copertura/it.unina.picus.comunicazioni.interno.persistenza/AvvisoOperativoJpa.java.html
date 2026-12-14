@@ -2,6 +2,8 @@
 
 import it.unina.picus.comunicazioni.api.AvvisiAnnullamentoApi.DestinatarioMisura;
 import it.unina.picus.comunicazioni.api.ComunicazioniApi.AvvisoOperativo;
+import it.unina.picus.comunicazioni.api.ComunicazioniApi.AzioneNotificata;
+import it.unina.picus.comunicazioni.api.ComunicazioniApi.EsitoAzioneNotificata;
 import it.unina.picus.comunicazioni.api.ComunicazioniApi.Notifica;
 import it.unina.picus.comunicazioni.api.ComunicazioniApi.TipoAvviso;
 import it.unina.picus.comunicazioni.interno.dominio.ArchivioAnnullamenti.AvvisoAnnullamento;
@@ -40,26 +42,41 @@ class AvvisoOperativoJpa {
     private Instant inviataIl;
     private UUID titolareId;
     private Instant appuntamentoIl;
+    // Azione preparata da un assistente (V94).
+    private UUID azioneId;
+    private String azioneTipo;
+    private String azioneEtichetta;
+    private Boolean azioneCompleta;
+    private String azioneRiepilogo;
+    private String azioneAssistente;
+    private Instant azioneScadeIl;
+    @Enumerated(EnumType.STRING)
+    private EsitoAzioneNotificata azioneEsito;
 
-<span class="fc" id="L44">    protected AvvisoOperativoJpa() {}</span>
+<span class="fc" id="L56">    protected AvvisoOperativoJpa() {}</span>
 
     AvvisoOperativo aDto() {
-<span class="fc" id="L47">        return new AvvisoOperativo(id, TipoAvviso.valueOf(tipo), richiestaId, contattoId, registratoIl,</span>
+<span class="fc" id="L59">        return new AvvisoOperativo(id, TipoAvviso.valueOf(tipo), richiestaId, contattoId, registratoIl,</span>
                 nomeMisura, comuneCodice);
     }
 
     Notifica aNotifica() {
-<span class="fc" id="L52">        TipoAvviso tipoAvviso = TipoAvviso.valueOf(tipo);</span>
-<span class="fc" id="L53">        return new Notifica(id, tipoAvviso, tipoAvviso.categoria().orElseThrow(), registratoIl, lettaIl, richiestaId,</span>
-<span class="fc" id="L54">                contattoId, comunicazioneId, intero(anno), intero(trimestre), nomeMisura, comuneCodice);</span>
+<span class="fc" id="L64">        TipoAvviso tipoAvviso = TipoAvviso.valueOf(tipo);</span>
+<span class="fc" id="L65">        return new Notifica(id, tipoAvviso, tipoAvviso.categoria().orElseThrow(), registratoIl, lettaIl, richiestaId,</span>
+<span class="fc" id="L66">                contattoId, comunicazioneId, intero(anno), intero(trimestre), nomeMisura, comuneCodice, azione());</span>
+    }
+
+    private AzioneNotificata azione() {
+<span class="fc bfc" id="L70" title="All 2 branches covered.">        return azioneId == null ? null : new AzioneNotificata(azioneId, azioneTipo, azioneEtichetta, azioneRiepilogo,</span>
+<span class="fc" id="L71">                azioneAssistente, azioneScadeIl, azioneEsito, Boolean.TRUE.equals(azioneCompleta));</span>
     }
 
     private static Integer intero(Short valore) {
-<span class="fc bfc" id="L58" title="All 2 branches covered.">        return valore == null ? null : valore.intValue();</span>
+<span class="fc bfc" id="L75" title="All 2 branches covered.">        return valore == null ? null : valore.intValue();</span>
     }
 
     AvvisoAnnullamento aAnnullamento() {
-<span class="fc" id="L62">        return new AvvisoAnnullamento(id, richiestaId, nomeMisura, comuneCodice, tipoDestinatario, inviataIl,</span>
+<span class="fc" id="L79">        return new AvvisoAnnullamento(id, richiestaId, nomeMisura, comuneCodice, tipoDestinatario, inviataIl,</span>
                 appuntamentoIl, registratoIl, lettaIl);
     }
 }

@@ -59,19 +59,42 @@ class Pseudonimi {
     }
 
     /**
+     * @param accountId account dell'operatore
+     * @param lettore account per cui l'assistente legge
+     * @return pseudonimo stabile per quel lettore e diverso per un altro: due assistenti di account diversi non
+     *         possono confrontare gli pseudonimi per riconoscere lo stesso operatore
+     */
+    String operatore(UUID accountId, UUID lettore) {
+<span class="fc" id="L68">        return &quot;Operatore &quot; + codice(accountId, lettore);</span>
+    }
+
+    /**
      * @param accountId account
      * @return sei cifre esadecimali maiuscole: con qualche centinaio di operatori due pseudonimi uguali sono molto
      *         improbabili
      */
     String codice(UUID accountId) {
+<span class="fc" id="L77">        return codice(accountId, null);</span>
+    }
+
+    /**
+     * @param accountId account
+     * @param lettore account per cui l'assistente legge; {@code null} per uno pseudonimo uguale per tutti
+     * @return sei cifre esadecimali maiuscole
+     */
+    String codice(UUID accountId, UUID lettore) {
         try {
-<span class="fc" id="L68">            Mac mac = Mac.getInstance(ALGORITMO);</span>
-<span class="fc" id="L69">            mac.init(chiave);</span>
-<span class="fc" id="L70">            byte[] impronta = mac.doFinal(ByteBuffer.allocate(16).putLong(accountId.getMostSignificantBits())</span>
-<span class="fc" id="L71">                    .putLong(accountId.getLeastSignificantBits()).array());</span>
-<span class="fc" id="L72">            return ESADECIMALE.formatHex(impronta, 0, CIFRE / 2);</span>
-<span class="nc" id="L73">        } catch (NoSuchAlgorithmException | InvalidKeyException e) {</span>
-<span class="nc" id="L74">            throw new IllegalStateException(&quot;HMAC non disponibile&quot;, e);</span>
+<span class="fc" id="L87">            Mac mac = Mac.getInstance(ALGORITMO);</span>
+<span class="fc" id="L88">            mac.init(chiave);</span>
+<span class="fc bfc" id="L89" title="All 2 branches covered.">            ByteBuffer dati = ByteBuffer.allocate(lettore == null ? 16 : 32)</span>
+<span class="fc" id="L90">                    .putLong(accountId.getMostSignificantBits()).putLong(accountId.getLeastSignificantBits());</span>
+<span class="fc bfc" id="L91" title="All 2 branches covered.">            if (lettore != null) {</span>
+<span class="fc" id="L92">                dati.putLong(lettore.getMostSignificantBits()).putLong(lettore.getLeastSignificantBits());</span>
+            }
+<span class="fc" id="L94">            byte[] impronta = mac.doFinal(dati.array());</span>
+<span class="fc" id="L95">            return ESADECIMALE.formatHex(impronta, 0, CIFRE / 2);</span>
+<span class="nc" id="L96">        } catch (NoSuchAlgorithmException | InvalidKeyException e) {</span>
+<span class="nc" id="L97">            throw new IllegalStateException(&quot;HMAC non disponibile&quot;, e);</span>
         }
     }
 }

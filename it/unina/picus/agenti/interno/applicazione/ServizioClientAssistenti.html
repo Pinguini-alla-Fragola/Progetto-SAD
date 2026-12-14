@@ -67,6 +67,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
 <li><a href="#client(java.lang.String)" tabindex="0">client(String)</a></li>
+<li><a href="#registraTentativo(it.unina.picus.utenze.api.IdentitaAutenticata,java.lang.String)" tabindex="0">registraTentativo(IdentitaAutenticata, String)</a></li>
 </ol>
 </li>
 </ol>
@@ -123,6 +124,12 @@ dall'elenco vale subito, anche per i documenti già letti.</div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Client con questo identificativo, se è ammesso e il suo documento è valido.</div>
 </div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>boolean</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#registraTentativo(it.unina.picus.utenze.api.IdentitaAutenticata,java.lang.String)" class="member-name-link">registraTentativo</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;clientId)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Registra per il Banco il tentativo di collegare un assistente da un dominio non ammesso.</div>
+</div>
 </div>
 </div>
 </div>
@@ -169,6 +176,25 @@ dall'elenco vale subito, anche per i documenti già letti.</div>
 <dd><code>clientId</code> - identificativo indicato dal client: l'indirizzo del suo documento</dd>
 <dt>Returns:</dt>
 <dd>il client; vuoto se il dominio non è ammesso o il documento non vale</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="registraTentativo(it.unina.picus.utenze.api.IdentitaAutenticata,java.lang.String)">
+<h3>registraTentativo</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">boolean</span>&nbsp;<span class="element-name">registraTentativo</span><wbr><span class="parameters">(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;clientId)</span></div>
+<div class="block">Registra per il Banco il tentativo di collegare un assistente da un dominio non ammesso. Il nome si legge dal
+documento del client solo per il primo tentativo in sospeso da quel dominio, con le stesse protezioni dei
+documenti ammessi; se non si legge resta il dominio.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>attore</code> - account che ha provato a collegarlo</dd>
+<dd><code>clientId</code> - indirizzo del documento del client</dd>
+<dt>Returns:</dt>
+<dd><code>false</code> se l'indirizzo non è quello di un documento</dd>
 </dl>
 </div>
 </section>

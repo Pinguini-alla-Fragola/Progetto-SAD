@@ -78,6 +78,8 @@ loadScripts(document, 'script');</script>
 <li><a href="#avvisaTrattativaAllErogatore(it.unina.picus.comunicazioni.api.AvvisiOperativiApi.EventoTrattativa,it.unina.picus.comunicazioni.api.RiferimentoPratica,java.util.UUID)" tabindex="0">avvisaTrattativaAllErogatore(AvvisiOperativiApi.EventoTrattativa, RiferimentoPratica, UUID)</a></li>
 <li><a href="#notificaSchedeComplete(int,int)" tabindex="0">notificaSchedeComplete(int, int)</a></li>
 <li><a href="#notificaPassaggioTrimestre(it.unina.picus.comunicazioni.api.NotificheMonitoraggioApi.PassaggioTrimestre,int,int,int)" tabindex="0">notificaPassaggioTrimestre(NotificheMonitoraggioApi.PassaggioTrimestre, int, int, int)</a></li>
+<li><a href="#notificaAzione(it.unina.picus.comunicazioni.api.NotificheAssistentiApi.AzioneDaNotificare)" tabindex="0">notificaAzione(NotificheAssistentiApi.AzioneDaNotificare)</a></li>
+<li><a href="#concludiAzione(java.util.UUID,it.unina.picus.comunicazioni.api.ComunicazioniApi.EsitoAzioneNotificata)" tabindex="0">concludiAzione(UUID, ComunicazioniApi.EsitoAzioneNotificata)</a></li>
 <li><a href="#elencoAvvisiOperativi(it.unina.picus.utenze.api.IdentitaAutenticata)" tabindex="0">elencoAvvisiOperativi(IdentitaAutenticata)</a></li>
 </ol>
 </li>
@@ -94,7 +96,7 @@ loadScripts(document, 'script');</script>
 <section class="class-description" id="class-description">
 <dl class="notes">
 <dt>All Implemented Interfaces:</dt>
-<dd><code><a href="../../api/AvvisiAnnullamentoApi.html" title="interface in it.unina.picus.comunicazioni.api">AvvisiAnnullamentoApi</a>, <a href="../../api/AvvisiOperativiApi.html" title="interface in it.unina.picus.comunicazioni.api">AvvisiOperativiApi</a>, <a href="../../api/NotificheMonitoraggioApi.html" title="interface in it.unina.picus.comunicazioni.api">NotificheMonitoraggioApi</a></code></dd>
+<dd><code><a href="../../api/AvvisiAnnullamentoApi.html" title="interface in it.unina.picus.comunicazioni.api">AvvisiAnnullamentoApi</a>, <a href="../../api/AvvisiOperativiApi.html" title="interface in it.unina.picus.comunicazioni.api">AvvisiOperativiApi</a>, <a href="../../api/NotificheAssistentiApi.html" title="interface in it.unina.picus.comunicazioni.api">NotificheAssistentiApi</a>, <a href="../../api/NotificheMonitoraggioApi.html" title="interface in it.unina.picus.comunicazioni.api">NotificheMonitoraggioApi</a></code></dd>
 </dl>
 <hr>
 <div class="horizontal-scroll">
@@ -102,7 +104,7 @@ loadScripts(document, 'script');</script>
 @Transactional(readOnly=true)
 </span><span class="modifiers">class </span><span class="element-name type-name-label">ServizioAvvisiOperativi</span>
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>
-implements <a href="../../api/AvvisiOperativiApi.html" title="interface in it.unina.picus.comunicazioni.api">AvvisiOperativiApi</a>, <a href="../../api/AvvisiAnnullamentoApi.html" title="interface in it.unina.picus.comunicazioni.api">AvvisiAnnullamentoApi</a>, <a href="../../api/NotificheMonitoraggioApi.html" title="interface in it.unina.picus.comunicazioni.api">NotificheMonitoraggioApi</a></span></div>
+implements <a href="../../api/AvvisiOperativiApi.html" title="interface in it.unina.picus.comunicazioni.api">AvvisiOperativiApi</a>, <a href="../../api/AvvisiAnnullamentoApi.html" title="interface in it.unina.picus.comunicazioni.api">AvvisiAnnullamentoApi</a>, <a href="../../api/NotificheMonitoraggioApi.html" title="interface in it.unina.picus.comunicazioni.api">NotificheMonitoraggioApi</a>, <a href="../../api/NotificheAssistentiApi.html" title="interface in it.unina.picus.comunicazioni.api">NotificheAssistentiApi</a></span></div>
 <div class="block">Consegna in-app atomica con il comando che produce l'evento, nella transazione del modulo chiamante. Le notifiche
 al Banco vanno a tutti i suoi account attivi. Ogni notifica registrata segnala ai destinatari collegati di rileggere
 la campanella e fa partire gli avvisi ai dispositivi, dopo il commit.</div>
@@ -120,6 +122,9 @@ la campanella e fa partire gli avvisi ai dispositivi, dopo il commit.</div>
 <div class="inherited-list">
 <h3 id="nested-classes-inherited-from-class-it.unina.picus.comunicazioni.api.AvvisiOperativiApi">Nested classes/interfaces inherited from interface&nbsp;<a href="../../api/AvvisiOperativiApi.html#nested-class-summary" title="interface in it.unina.picus.comunicazioni.api">AvvisiOperativiApi</a></h3>
 <code><a href="../../api/AvvisiOperativiApi.EventoTrattativa.html" title="enum class in it.unina.picus.comunicazioni.api">AvvisiOperativiApi.EventoTrattativa</a></code></div>
+<div class="inherited-list">
+<h3 id="nested-classes-inherited-from-class-it.unina.picus.comunicazioni.api.NotificheAssistentiApi">Nested classes/interfaces inherited from interface&nbsp;<a href="../../api/NotificheAssistentiApi.html#nested-class-summary" title="interface in it.unina.picus.comunicazioni.api">NotificheAssistentiApi</a></h3>
+<code><a href="../../api/NotificheAssistentiApi.AzioneDaNotificare.html" title="class in it.unina.picus.comunicazioni.api">NotificheAssistentiApi.AzioneDaNotificare</a></code></div>
 <div class="inherited-list">
 <h3 id="nested-classes-inherited-from-class-it.unina.picus.comunicazioni.api.NotificheMonitoraggioApi">Nested classes/interfaces inherited from interface&nbsp;<a href="../../api/NotificheMonitoraggioApi.html#nested-class-summary" title="interface in it.unina.picus.comunicazioni.api">NotificheMonitoraggioApi</a></h3>
 <code><a href="../../api/NotificheMonitoraggioApi.PassaggioTrimestre.html" title="enum class in it.unina.picus.comunicazioni.api">NotificheMonitoraggioApi.PassaggioTrimestre</a></code></div>
@@ -214,12 +219,23 @@ respinta.</div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Notifica all'erogatore assegnato la proposta o l'assenso del Banco (#398).</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="../../api/ComunicazioniApi.AvvisoOperativo.html" title="class in it.unina.picus.comunicazioni.api">ComunicazioniApi.AvvisoOperativo</a>&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#elencoAvvisiOperativi(it.unina.picus.utenze.api.IdentitaAutenticata)" class="member-name-link">elencoAvvisiOperativi</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore)</code></div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#concludiAzione(java.util.UUID,it.unina.picus.comunicazioni.api.ComunicazioniApi.EsitoAzioneNotificata)" class="member-name-link">concludiAzione</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;azioneId,
+ <a href="../../api/ComunicazioniApi.EsitoAzioneNotificata.html" title="enum class in it.unina.picus.comunicazioni.api">ComunicazioniApi.EsitoAzioneNotificata</a>&nbsp;esito)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Segna l'esito di un'azione notificata e la notifica come letta.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="../../api/ComunicazioniApi.AvvisoOperativo.html" title="class in it.unina.picus.comunicazioni.api">ComunicazioniApi.AvvisoOperativo</a>&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#elencoAvvisiOperativi(it.unina.picus.utenze.api.IdentitaAutenticata)" class="member-name-link">elencoAvvisiOperativi</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Elenca gli avvisi del solo account autenticato, in ordine di registrazione e al massimo i 500 più recenti, più le
 richieste di disponibilità ancora in attesa di risposta rimaste fuori dal tetto: sono le più vecchie e vengono
 prima.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#notificaAzione(it.unina.picus.comunicazioni.api.NotificheAssistentiApi.AzioneDaNotificare)" class="member-name-link">notificaAzione</a><wbr>(<a href="../../api/NotificheAssistentiApi.AzioneDaNotificare.html" title="class in it.unina.picus.comunicazioni.api">NotificheAssistentiApi.AzioneDaNotificare</a>&nbsp;azione)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Notifica all'account un'azione preparata da un suo assistente.</div>
 </div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>boolean</code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#notificaPassaggioTrimestre(it.unina.picus.comunicazioni.api.NotificheMonitoraggioApi.PassaggioTrimestre,int,int,int)" class="member-name-link">notificaPassaggioTrimestre</a><wbr>(<a href="../../api/NotificheMonitoraggioApi.PassaggioTrimestre.html" title="enum class in it.unina.picus.comunicazioni.api">NotificheMonitoraggioApi.PassaggioTrimestre</a>&nbsp;passaggio,
@@ -498,6 +514,41 @@ chiamato in una transazione; la notifica parte al commit.</div>
 <dd><code>progressivo</code> - numero del passaggio per quel trimestre, da 1</dd>
 <dt>Returns:</dt>
 <dd><code>true</code> se il passaggio è nuovo e registrato, <code>false</code> se superato o già registrato</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="notificaAzione(it.unina.picus.comunicazioni.api.NotificheAssistentiApi.AzioneDaNotificare)">
+<h3>notificaAzione</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@Transactional
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">notificaAzione</span><wbr><span class="parameters">(<a href="../../api/NotificheAssistentiApi.AzioneDaNotificare.html" title="class in it.unina.picus.comunicazioni.api">NotificheAssistentiApi.AzioneDaNotificare</a>&nbsp;azione)</span></div>
+<div class="block">Notifica all'account un'azione preparata da un suo assistente. Va chiamato nella transazione che salva l'azione;
+la notifica parte al commit. Una seconda chiamata per la stessa azione non ne crea un'altra.</div>
+<dl class="notes">
+<dt>Specified by:</dt>
+<dd><code><a href="../../api/NotificheAssistentiApi.html#notificaAzione(it.unina.picus.comunicazioni.api.NotificheAssistentiApi.AzioneDaNotificare)">notificaAzione</a></code>&nbsp;in interface&nbsp;<code><a href="../../api/NotificheAssistentiApi.html" title="interface in it.unina.picus.comunicazioni.api">NotificheAssistentiApi</a></code></dd>
+<dt>Parameters:</dt>
+<dd><code>azione</code> - azione da notificare</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="concludiAzione(java.util.UUID,it.unina.picus.comunicazioni.api.ComunicazioniApi.EsitoAzioneNotificata)">
+<h3>concludiAzione</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@Transactional
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">concludiAzione</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;azioneId,
+ <a href="../../api/ComunicazioniApi.EsitoAzioneNotificata.html" title="enum class in it.unina.picus.comunicazioni.api">ComunicazioniApi.EsitoAzioneNotificata</a>&nbsp;esito)</span></div>
+<div class="block">Segna l'esito di un'azione notificata e la notifica come letta. Senza notifica per l'azione non fa nulla. La campanella si aggiorna; nessun nuovo avviso sul telefono.</div>
+<dl class="notes">
+<dt>Specified by:</dt>
+<dd><code><a href="../../api/NotificheAssistentiApi.html#concludiAzione(java.util.UUID,it.unina.picus.comunicazioni.api.ComunicazioniApi.EsitoAzioneNotificata)">concludiAzione</a></code>&nbsp;in interface&nbsp;<code><a href="../../api/NotificheAssistentiApi.html" title="interface in it.unina.picus.comunicazioni.api">NotificheAssistentiApi</a></code></dd>
+<dt>Parameters:</dt>
+<dd><code>azioneId</code> - azione conclusa</dd>
+<dd><code>esito</code> - come è finita</dd>
 </dl>
 </div>
 </section>

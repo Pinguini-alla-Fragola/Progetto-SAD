@@ -3,10 +3,15 @@
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.net.URI;
 import java.util.EnumMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.NoSuchElementException;
 import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 import org.slf4j.Logger;
@@ -19,32 +24,39 @@ import it.unina.picus.aggiornamenti.api.Destinatari;
 import it.unina.picus.aggiornamenti.api.SegnalazioniApi;
 import it.unina.picus.agenti.interno.dominio.DominiAmmessi;
 import it.unina.picus.agenti.interno.dominio.DominioAmmesso;
+import it.unina.picus.agenti.interno.dominio.ImpostazioneConferma;
 import it.unina.picus.agenti.interno.dominio.ImpostazioneRuolo;
+import it.unina.picus.agenti.interno.dominio.ModalitaConferma;
+import it.unina.picus.agenti.interno.dominio.TentativoCollegamento;
 import it.unina.picus.shared.ControlloAccesso;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.RuoloUtente;
 
 /**
- * Impostazioni del Banco sugli assistenti AI: un interruttore per ruolo, spento finché il Banco non lo accende, e i
- * domini dei client ammessi. Le chiamate degli assistenti le leggono a ogni richiesta da una copia che dura al più due
+ * Impostazioni del Banco sugli assistenti AI: un interruttore per ruolo, spento finché il Banco non lo accende, gli
+ * assistenti ammessi (un dominio con nome e levetta), i tentativi di collegamento da assistenti non ancora ammessi e dove
+ * si confermano le azioni. Le chiamate degli assistenti le leggono a ogni richiesta da una copia che dura al più due
  * secondi: uno spegnimento vale entro due secondi (QS-19), subito su questo processo.
  */
 @Service
 public class ServizioImpostazioniAssistenti {
 
-<span class="fc" id="L35">    private static final Logger LOG = LoggerFactory.getLogger(ServizioImpostazioniAssistenti.class);</span>
-<span class="fc" id="L36">    private static final Duration VALIDITA_COPIA = Duration.ofSeconds(2);</span>
+<span class="fc" id="L44">    private static final Logger LOG = LoggerFactory.getLogger(ServizioImpostazioniAssistenti.class);</span>
+<span class="fc" id="L45">    private static final Duration VALIDITA_COPIA = Duration.ofSeconds(2);</span>
+    /** Tentativi in sospeso mostrati al Banco. */
+    private static final int TENTATIVI_MOSTRATI = 50;
+    private static final int NOME_MASSIMO = 120;
 
     private final ArchivioAssistenti archivio;
     private final SegnalazioniApi segnalazioni;
     private final Clock clock;
     private volatile Copia copia;
 
-<span class="fc" id="L43">    ServizioImpostazioniAssistenti(ArchivioAssistenti archivio, SegnalazioniApi segnalazioni, Clock clock) {</span>
-<span class="fc" id="L44">        this.archivio = archivio;</span>
-<span class="fc" id="L45">        this.segnalazioni = segnalazioni;</span>
-<span class="fc" id="L46">        this.clock = clock;</span>
-<span class="fc" id="L47">    }</span>
+<span class="fc" id="L55">    ServizioImpostazioniAssistenti(ArchivioAssistenti archivio, SegnalazioniApi segnalazioni, Clock clock) {</span>
+<span class="fc" id="L56">        this.archivio = archivio;</span>
+<span class="fc" id="L57">        this.segnalazioni = segnalazioni;</span>
+<span class="fc" id="L58">        this.clock = clock;</span>
+<span class="fc" id="L59">    }</span>
 
     /**
      * Interruttori dei tre ruoli, per il Banco.
@@ -54,8 +66,8 @@ public class ServizioImpostazioniAssistenti {
      */
     @Transactional(readOnly = true)
     public List&lt;ImpostazioneRuolo&gt; ruoli(IdentitaAutenticata attore) {
-<span class="fc" id="L57">        verificaBanco(attore);</span>
-<span class="fc" id="L58">        return archivio.ruoli();</span>
+<span class="fc" id="L69">        verificaBanco(attore);</span>
+<span class="fc" id="L70">        return archivio.ruoli();</span>
     }
 
     /**
@@ -72,15 +84,14 @@ public class ServizioImpostazioniAssistenti {
     @Transactional
     public ImpostazioneRuolo aggiornaRuolo(IdentitaAutenticata attore, RuoloUtente ruolo, boolean attivi,
             long versioneRecord) {
-<span class="fc" id="L75">        verificaBanco(attore);</span>
-<span class="fc bfc" id="L76" title="All 2 branches covered.">        if (!archivio.aggiornaRuolo(ruolo, attivi, versioneRecord, attore.accountId(), clock.instant())) {</span>
-<span class="fc" id="L77">            throw new ImpostazioneAssistentiCambiataException();</span>
+<span class="fc" id="L87">        verificaBanco(attore);</span>
+<span class="fc bfc" id="L88" title="All 2 branches covered.">        if (!archivio.aggiornaRuolo(ruolo, attivi, versioneRecord, attore.accountId(), clock.instant())) {</span>
+<span class="fc" id="L89">            throw new ImpostazioneAssistentiCambiataException();</span>
         }
-<span class="fc" id="L79">        copia = null;</span>
-<span class="fc" id="L80">        segnalazioni.segnala(Argomento.IMPOSTAZIONI, null, Destinatari.ruolo(RuoloUtente.BANCO));</span>
-<span class="fc bfc" id="L81" title="All 2 branches covered.">        LOG.info(&quot;Assistenti AI {} per il ruolo {} dall'account {}&quot;, attivi ? &quot;accesi&quot; : &quot;spenti&quot;, ruolo,</span>
-<span class="fc" id="L82">                attore.accountId());</span>
-<span class="fc bfc" id="L83" title="All 2 branches covered.">        return archivio.ruoli().stream().filter(r -&gt; r.ruolo() == ruolo).findFirst().orElseThrow();</span>
+<span class="fc" id="L91">        cambiate();</span>
+<span class="fc bfc" id="L92" title="All 2 branches covered.">        LOG.info(&quot;Assistenti AI {} per il ruolo {} dall'account {}&quot;, attivi ? &quot;accesi&quot; : &quot;spenti&quot;, ruolo,</span>
+<span class="fc" id="L93">                attore.accountId());</span>
+<span class="fc bfc" id="L94" title="All 2 branches covered.">        return archivio.ruoli().stream().filter(r -&gt; r.ruolo() == ruolo).findFirst().orElseThrow();</span>
     }
 
     /**
@@ -91,8 +102,8 @@ public class ServizioImpostazioniAssistenti {
      */
     @Transactional(readOnly = true)
     public List&lt;DominioAmmesso&gt; domini(IdentitaAutenticata attore) {
-<span class="fc" id="L94">        verificaBanco(attore);</span>
-<span class="fc" id="L95">        return archivio.domini();</span>
+<span class="fc" id="L105">        verificaBanco(attore);</span>
+<span class="fc" id="L106">        return archivio.domini();</span>
     }
 
     /**
@@ -105,14 +116,194 @@ public class ServizioImpostazioniAssistenti {
      */
     @Transactional
     public List&lt;DominioAmmesso&gt; aggiungiDominio(IdentitaAutenticata attore, String scritto) {
-<span class="fc" id="L108">        verificaBanco(attore);</span>
-<span class="fc" id="L109">        String host = DominiAmmessi.normalizza(scritto);</span>
-<span class="fc bfc" id="L110" title="All 2 branches covered.">        if (archivio.aggiungiDominio(host, attore.accountId(), clock.instant())) {</span>
-<span class="fc" id="L111">            copia = null;</span>
-<span class="fc" id="L112">            segnalazioni.segnala(Argomento.IMPOSTAZIONI, null, Destinatari.ruolo(RuoloUtente.BANCO));</span>
-<span class="fc" id="L113">            LOG.info(&quot;Dominio {} ammesso per gli assistenti AI dall'account {}&quot;, host, attore.accountId());</span>
+<span class="fc" id="L119">        verificaBanco(attore);</span>
+<span class="fc" id="L120">        String host = DominiAmmessi.normalizza(scritto);</span>
+<span class="fc" id="L121">        ammetti(attore, host, null);</span>
+<span class="fc" id="L122">        return archivio.domini();</span>
+    }
+
+    /**
+     * Accende o spegne un assistente ammesso. Spento, i suoi collegamenti restano ma non ricevono più risposte, entro
+     * due secondi; riacceso, ripartono.
+     *
+     * @param attore identità verificata del Banco
+     * @param host dominio dell'assistente
+     * @param attivo nuovo stato
+     * @return l'assistente aggiornato
+     * @throws NoSuchElementException se il dominio non è tra gli ammessi
+     */
+    @Transactional
+    public DominioAmmesso impostaAmmesso(IdentitaAutenticata attore, String host, boolean attivo) {
+<span class="fc" id="L137">        verificaBanco(attore);</span>
+<span class="fc" id="L138">        DominioAmmesso salvato = salvato(host).orElseThrow(NoSuchElementException::new);</span>
+<span class="pc bpc" id="L139" title="2 of 4 branches missed.">        if (salvato.attivo() != attivo &amp;&amp; archivio.impostaAttivo(salvato.host(), attivo)) {</span>
+<span class="fc" id="L140">            cambiate();</span>
+<span class="fc bfc" id="L141" title="All 2 branches covered.">            LOG.info(&quot;Assistente del dominio {} {} dall'account {}&quot;, salvato.host(), attivo ? &quot;acceso&quot; : &quot;spento&quot;,</span>
+<span class="fc" id="L142">                    attore.accountId());</span>
         }
-<span class="fc" id="L115">        return archivio.domini();</span>
+<span class="fc" id="L144">        return salvato(salvato.host()).orElseThrow();</span>
+    }
+
+    /**
+     * Tentativi di collegamento da assistenti non ancora ammessi, dal più recente.
+     *
+     * @param attore identità verificata del Banco
+     * @return tentativi in sospeso
+     */
+    @Transactional(readOnly = true)
+    public List&lt;TentativoCollegamento&gt; tentativi(IdentitaAutenticata attore) {
+<span class="fc" id="L155">        verificaBanco(attore);</span>
+<span class="fc" id="L156">        return archivio.tentativi(TENTATIVI_MOSTRATI);</span>
+    }
+
+    /**
+     * Ammette l'assistente di un tentativo, con il nome letto dal suo documento: chi ha provato può riprovare subito.
+     * Chiude anche gli altri tentativi dallo stesso dominio.
+     *
+     * @param attore identità verificata del Banco
+     * @param id tentativo
+     * @throws NoSuchElementException se il tentativo non c'è o è già deciso
+     */
+    @Transactional
+    public void ammettiTentativo(IdentitaAutenticata attore, UUID id) {
+<span class="fc" id="L169">        verificaBanco(attore);</span>
+<span class="fc" id="L170">        TentativoCollegamento tentativo = archivio.tentativo(id).orElseThrow(NoSuchElementException::new);</span>
+<span class="fc" id="L171">        ammetti(attore, tentativo.host(), tentativo.clientNome());</span>
+<span class="fc" id="L172">    }</span>
+
+    /**
+     * Ignora i tentativi dal dominio di un tentativo: l'assistente resta fuori e sparisce da «Da decidere» finché
+     * qualcuno non prova di nuovo.
+     *
+     * @param attore identità verificata del Banco
+     * @param id tentativo
+     * @throws NoSuchElementException se il tentativo non c'è o è già deciso
+     */
+    @Transactional
+    public void ignoraTentativo(IdentitaAutenticata attore, UUID id) {
+<span class="fc" id="L184">        verificaBanco(attore);</span>
+<span class="fc" id="L185">        TentativoCollegamento tentativo = archivio.tentativo(id).orElseThrow(NoSuchElementException::new);</span>
+<span class="fc" id="L186">        archivio.decidiTentativi(tentativo.host(), clock.instant());</span>
+<span class="fc" id="L187">        segnalazioni.segnala(Argomento.IMPOSTAZIONI, null, Destinatari.ruolo(RuoloUtente.BANCO));</span>
+<span class="fc" id="L188">        LOG.info(&quot;Tentativi dal dominio {} ignorati dall'account {}&quot;, tentativo.host(), attore.accountId());</span>
+<span class="fc" id="L189">    }</span>
+
+    /**
+     * Registra il tentativo di collegare un assistente il cui dominio non è ammesso, per il Banco. Un nuovo tentativo
+     * dallo stesso account e dominio aggiorna quello in sospeso.
+     *
+     * @param attore account che ha provato a collegarlo
+     * @param host dominio normalizzato del documento del client
+     * @param nome nome dichiarato dal documento; {@code null} se non letto
+     */
+    @Transactional
+    public void registraTentativo(IdentitaAutenticata attore, String host, String nome) {
+<span class="pc bpc" id="L201" title="1 of 4 branches missed.">        String pulito = nome == null || nome.isBlank() ? null : nome.strip();</span>
+<span class="pc bpc" id="L202" title="1 of 4 branches missed.">        if (pulito != null &amp;&amp; pulito.length() &gt; NOME_MASSIMO) {</span>
+<span class="nc" id="L203">            pulito = pulito.substring(0, NOME_MASSIMO);</span>
+        }
+<span class="fc bfc" id="L205" title="All 2 branches covered.">        if (archivio.registraTentativo(host, pulito, attore.accountId(), attore.ruolo(), clock.instant())) {</span>
+<span class="fc" id="L206">            segnalazioni.segnala(Argomento.IMPOSTAZIONI, null, Destinatari.ruolo(RuoloUtente.BANCO));</span>
+<span class="fc" id="L207">            LOG.info(&quot;Tentativo di collegare un assistente dal dominio non ammesso {} dall'account {}&quot;, host,</span>
+<span class="fc" id="L208">                    attore.accountId());</span>
+        }
+<span class="fc" id="L210">    }</span>
+
+    /**
+     * Se c'è già un tentativo in sospeso dal dominio: allora non serve leggere di nuovo il suo documento.
+     *
+     * @param host dominio normalizzato
+     * @return vero se il Banco ha già un tentativo da decidere
+     */
+    @Transactional(readOnly = true)
+    public boolean tentativoInSospeso(String host) {
+<span class="fc" id="L220">        return archivio.tentativoInSospeso(host);</span>
+    }
+
+    /**
+     * Dove si confermano le azioni, per il Banco.
+     *
+     * @param attore identità verificata
+     * @return scelta con la revisione da indicare per cambiarla
+     */
+    @Transactional(readOnly = true)
+    public ImpostazioneConferma conferma(IdentitaAutenticata attore) {
+<span class="fc" id="L231">        verificaBanco(attore);</span>
+<span class="fc" id="L232">        return archivio.conferma();</span>
+    }
+
+    /**
+     * Cambia dove si confermano le azioni. Vale per le azioni preparate da quel momento.
+     *
+     * @param attore identità verificata del Banco
+     * @param modalita nuova scelta
+     * @param versioneRecord revisione letta
+     * @return scelta aggiornata
+     * @throws ImpostazioneAssistentiCambiataException se un altro utente l'ha cambiata dopo la lettura
+     */
+    @Transactional
+    public ImpostazioneConferma aggiornaConferma(IdentitaAutenticata attore, ModalitaConferma modalita,
+            long versioneRecord) {
+<span class="fc" id="L247">        verificaBanco(attore);</span>
+<span class="fc bfc" id="L248" title="All 2 branches covered.">        if (!archivio.aggiornaConferma(modalita, versioneRecord, attore.accountId(), clock.instant())) {</span>
+<span class="fc" id="L249">            throw new ImpostazioneAssistentiCambiataException();</span>
+        }
+<span class="fc" id="L251">        cambiate();</span>
+<span class="fc" id="L252">        LOG.info(&quot;Conferma delle azioni degli assistenti impostata su {} dall'account {}&quot;, modalita,</span>
+<span class="fc" id="L253">                attore.accountId());</span>
+<span class="fc" id="L254">        return archivio.conferma();</span>
+    }
+
+    /** {@return dove si confermano le azioni, letto al più due secondi fa} */
+    public ModalitaConferma modalitaConferma() {
+<span class="fc" id="L259">        return copiaRecente().conferma();</span>
+    }
+
+    /**
+     * Stato del dominio di un client per il collegamento.
+     *
+     * @param clientId indirizzo del documento del client
+     * @return ammesso e acceso, ammesso ma spento dal Banco, oppure non ammesso (anche per un indirizzo non valido)
+     */
+    public StatoClient statoClient(URI clientId) {
+<span class="fc" id="L269">        Copia attuale = copiaRecente();</span>
+<span class="fc bfc" id="L270" title="All 2 branches covered.">        if (attuale.domini().contains(clientId)) {</span>
+<span class="fc" id="L271">            return StatoClient.AMMESSO;</span>
+        }
+<span class="pc bpc" id="L273" title="1 of 2 branches missed.">        if (DominiAmmessi.indirizzoDocumento(clientId)</span>
+<span class="fc bfc" id="L274" title="All 2 branches covered.">                &amp;&amp; attuale.spenti().contains(clientId.getHost().toLowerCase(Locale.ROOT))) {</span>
+<span class="fc" id="L275">            return StatoClient.SPENTO;</span>
+        }
+<span class="fc" id="L277">        return StatoClient.NON_AMMESSO;</span>
+    }
+
+    /** Ammette un dominio, o lo riaccende se c'era già, e chiude i suoi tentativi in sospeso. */
+    private void ammetti(IdentitaAutenticata attore, String host, String nome) {
+<span class="fc" id="L282">        Instant adesso = clock.instant();</span>
+<span class="fc" id="L283">        boolean nuovo = archivio.aggiungiDominio(host, nome, attore.accountId(), adesso);</span>
+<span class="fc" id="L284">        archivio.decidiTentativi(host, adesso);</span>
+<span class="fc" id="L285">        cambiate();</span>
+<span class="fc bfc" id="L286" title="All 2 branches covered.">        LOG.info(&quot;Dominio {} {} per gli assistenti AI dall'account {}&quot;, host, nuovo ? &quot;ammesso&quot; : &quot;riacceso&quot;,</span>
+<span class="fc" id="L287">                attore.accountId());</span>
+<span class="fc" id="L288">    }</span>
+
+    private Optional&lt;DominioAmmesso&gt; salvato(String host) {
+<span class="fc" id="L291">        return archivio.domini().stream().filter(dominio -&gt; dominio.host().equals(host)).findFirst();</span>
+    }
+
+    private void cambiate() {
+<span class="fc" id="L295">        copia = null;</span>
+<span class="fc" id="L296">        segnalazioni.segnala(Argomento.IMPOSTAZIONI, null, Destinatari.ruolo(RuoloUtente.BANCO));</span>
+<span class="fc" id="L297">    }</span>
+
+    /** Stato di un client rispetto agli assistenti ammessi. */
+<span class="fc" id="L300">    public enum StatoClient {</span>
+        /** Dominio ammesso e acceso. */
+<span class="fc" id="L302">        AMMESSO,</span>
+        /** Dominio ammesso ma spento dal Banco. */
+<span class="fc" id="L304">        SPENTO,</span>
+        /** Dominio non ammesso. */
+<span class="fc" id="L306">        NON_AMMESSO</span>
     }
 
     /**
@@ -124,16 +315,15 @@ public class ServizioImpostazioniAssistenti {
      */
     @Transactional
     public List&lt;DominioAmmesso&gt; togliDominio(IdentitaAutenticata attore, String host) {
-<span class="fc" id="L127">        verificaBanco(attore);</span>
+<span class="fc" id="L318">        verificaBanco(attore);</span>
         // Si toglie e si annota il dominio come è salvato, non il testo arrivato nel percorso.
-<span class="fc" id="L129">        Optional&lt;String&gt; salvato = archivio.domini().stream().map(DominioAmmesso::host).filter(host::equals)</span>
-<span class="fc" id="L130">                .findFirst();</span>
-<span class="pc bpc" id="L131" title="2 of 4 branches missed.">        if (salvato.isPresent() &amp;&amp; archivio.togliDominio(salvato.get())) {</span>
-<span class="fc" id="L132">            copia = null;</span>
-<span class="fc" id="L133">            segnalazioni.segnala(Argomento.IMPOSTAZIONI, null, Destinatari.ruolo(RuoloUtente.BANCO));</span>
-<span class="fc" id="L134">            LOG.info(&quot;Dominio {} tolto dagli assistenti AI dall'account {}&quot;, salvato.get(), attore.accountId());</span>
+<span class="fc" id="L320">        Optional&lt;String&gt; salvato = archivio.domini().stream().map(DominioAmmesso::host).filter(host::equals)</span>
+<span class="fc" id="L321">                .findFirst();</span>
+<span class="pc bpc" id="L322" title="2 of 4 branches missed.">        if (salvato.isPresent() &amp;&amp; archivio.togliDominio(salvato.get())) {</span>
+<span class="fc" id="L323">            cambiate();</span>
+<span class="fc" id="L324">            LOG.info(&quot;Dominio {} tolto dagli assistenti AI dall'account {}&quot;, salvato.get(), attore.accountId());</span>
         }
-<span class="fc" id="L136">        return archivio.domini();</span>
+<span class="fc" id="L326">        return archivio.domini();</span>
     }
 
     /**
@@ -143,33 +333,37 @@ public class ServizioImpostazioniAssistenti {
      * @return stato dell'interruttore, letto al più due secondi fa
      */
     public boolean attivi(RuoloUtente ruolo) {
-<span class="fc" id="L146">        return copiaRecente().attivi().getOrDefault(ruolo, false);</span>
+<span class="fc" id="L336">        return copiaRecente().attivi().getOrDefault(ruolo, false);</span>
     }
 
-    /** {@return i domini ammessi, letti al più due secondi fa} */
+    /** {@return i domini ammessi e accesi, letti al più due secondi fa} */
     public DominiAmmessi dominiAmmessi() {
-<span class="fc" id="L151">        return copiaRecente().domini();</span>
+<span class="fc" id="L341">        return copiaRecente().domini();</span>
     }
 
     private Copia copiaRecente() {
-<span class="fc" id="L155">        Instant adesso = clock.instant();</span>
-<span class="fc" id="L156">        Copia attuale = copia;</span>
-<span class="pc bpc" id="L157" title="1 of 4 branches missed.">        if (attuale == null || !adesso.isBefore(attuale.letta().plus(VALIDITA_COPIA))) {</span>
-<span class="fc" id="L158">            Map&lt;RuoloUtente, Boolean&gt; attivi = new EnumMap&lt;&gt;(RuoloUtente.class);</span>
-<span class="fc" id="L159">            archivio.ruoli().forEach(r -&gt; attivi.put(r.ruolo(), r.attivi()));</span>
-<span class="fc" id="L160">            DominiAmmessi domini = new DominiAmmessi(</span>
-<span class="fc" id="L161">                    archivio.domini().stream().map(DominioAmmesso::host).collect(Collectors.toSet()));</span>
-<span class="fc" id="L162">            attuale = new Copia(adesso, Map.copyOf(attivi), domini);</span>
-<span class="fc" id="L163">            copia = attuale;</span>
+<span class="fc" id="L345">        Instant adesso = clock.instant();</span>
+<span class="fc" id="L346">        Copia attuale = copia;</span>
+<span class="pc bpc" id="L347" title="1 of 4 branches missed.">        if (attuale == null || !adesso.isBefore(attuale.letta().plus(VALIDITA_COPIA))) {</span>
+<span class="fc" id="L348">            Map&lt;RuoloUtente, Boolean&gt; attivi = new EnumMap&lt;&gt;(RuoloUtente.class);</span>
+<span class="fc" id="L349">            archivio.ruoli().forEach(r -&gt; attivi.put(r.ruolo(), r.attivi()));</span>
+<span class="fc" id="L350">            List&lt;DominioAmmesso&gt; ammessi = archivio.domini();</span>
+<span class="fc" id="L351">            DominiAmmessi domini = new DominiAmmessi(ammessi.stream().filter(DominioAmmesso::attivo)</span>
+<span class="fc" id="L352">                    .map(DominioAmmesso::host).collect(Collectors.toSet()));</span>
+<span class="fc bfc" id="L353" title="All 2 branches covered.">            Set&lt;String&gt; spenti = ammessi.stream().filter(dominio -&gt; !dominio.attivo()).map(DominioAmmesso::host)</span>
+<span class="fc" id="L354">                    .collect(Collectors.toUnmodifiableSet());</span>
+<span class="fc" id="L355">            attuale = new Copia(adesso, Map.copyOf(attivi), domini, spenti, archivio.conferma().modalita());</span>
+<span class="fc" id="L356">            copia = attuale;</span>
         }
-<span class="fc" id="L165">        return attuale;</span>
+<span class="fc" id="L358">        return attuale;</span>
     }
 
     private static void verificaBanco(IdentitaAutenticata attore) {
-<span class="pc bpc" id="L169" title="2 of 4 branches missed.">        ControlloAccesso.richiedi(attore != null &amp;&amp; attore.ruolo() == RuoloUtente.BANCO,</span>
+<span class="pc bpc" id="L362" title="2 of 4 branches missed.">        ControlloAccesso.richiedi(attore != null &amp;&amp; attore.ruolo() == RuoloUtente.BANCO,</span>
                 &quot;Impostazioni degli assistenti riservate al Banco&quot;);
-<span class="fc" id="L171">    }</span>
+<span class="fc" id="L364">    }</span>
 
-<span class="fc" id="L173">    private record Copia(Instant letta, Map&lt;RuoloUtente, Boolean&gt; attivi, DominiAmmessi domini) {}</span>
+<span class="fc" id="L366">    private record Copia(Instant letta, Map&lt;RuoloUtente, Boolean&gt; attivi, DominiAmmessi domini, Set&lt;String&gt; spenti,</span>
+            ModalitaConferma conferma) {}
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

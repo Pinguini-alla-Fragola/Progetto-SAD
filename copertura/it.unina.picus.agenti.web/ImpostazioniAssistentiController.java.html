@@ -3,6 +3,8 @@
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.NoSuchElementException;
+import java.util.UUID;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -15,12 +17,23 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import it.unina.picus.agenti.interno.applicazione.ImpostazioneAssistentiCambiataException;
+import it.unina.picus.agenti.interno.applicazione.ServizioAssistentiBanco;
+import it.unina.picus.agenti.interno.applicazione.ServizioAssistentiBanco.AmmessoConCollegati;
+import it.unina.picus.agenti.interno.applicazione.ServizioAssistentiBanco.CollegatoConAccount;
+import it.unina.picus.agenti.interno.applicazione.ServizioAssistentiBanco.FiltroCollegati;
+import it.unina.picus.agenti.interno.applicazione.ServizioAssistentiBanco.Riepilogo;
+import it.unina.picus.agenti.interno.applicazione.ServizioAssistentiBanco.TentativoConAccount;
 import it.unina.picus.agenti.interno.applicazione.ServizioImpostazioniAssistenti;
+import it.unina.picus.agenti.interno.dominio.Ambito;
+import it.unina.picus.agenti.interno.dominio.Collegamento;
 import it.unina.picus.agenti.interno.dominio.DominioAmmesso;
+import it.unina.picus.agenti.interno.dominio.ImpostazioneConferma;
 import it.unina.picus.agenti.interno.dominio.ImpostazioneRuolo;
+import it.unina.picus.agenti.interno.dominio.ModalitaConferma;
 import it.unina.picus.shared.ErroreApi;
 import it.unina.picus.shared.FormatoJson;
 import it.unina.picus.shared.JsonRigoroso;
@@ -29,7 +42,8 @@ import it.unina.picus.utenze.api.RuoloUtente;
 
 /**
  * Impostazioni del Banco sugli assistenti AI, dalle impostazioni sbloccate: un interruttore per ruolo, spento finché
- * il Banco non lo accende, e i domini dei client che si possono collegare.
+ * il Banco non lo accende, gli assistenti ammessi con il loro interruttore, i tentativi da decidere, dove si
+ * confermano le azioni e, nella scheda Logs, chi ha collegato un assistente.
  */
 @RestController
 @RequestMapping(value = ImpostazioniAssistentiController.PERCORSO, produces = MediaType.APPLICATION_JSON_VALUE)
@@ -38,60 +52,128 @@ class ImpostazioniAssistentiController {
     static final String PERCORSO = &quot;/api/assistenti/impostazioni&quot;;
 
     private final ServizioImpostazioniAssistenti servizio;
+    private final ServizioAssistentiBanco banco;
 
-<span class="fc" id="L42">    ImpostazioniAssistentiController(ServizioImpostazioniAssistenti servizio) {</span>
-<span class="fc" id="L43">        this.servizio = servizio;</span>
-<span class="fc" id="L44">    }</span>
+<span class="fc" id="L57">    ImpostazioniAssistentiController(ServizioImpostazioniAssistenti servizio, ServizioAssistentiBanco banco) {</span>
+<span class="fc" id="L58">        this.servizio = servizio;</span>
+<span class="fc" id="L59">        this.banco = banco;</span>
+<span class="fc" id="L60">    }</span>
+
+    @GetMapping(&quot;/riepilogo&quot;)
+    RiepilogoJson riepilogo(IdentitaAutenticata attore) {
+<span class="fc" id="L64">        return RiepilogoJson.da(banco.riepilogo(attore));</span>
+    }
 
     @GetMapping(&quot;/ruoli/{ruolo}&quot;)
     RuoloJson ruolo(@PathVariable RuoloUtente ruolo, IdentitaAutenticata attore) {
-<span class="fc bfc" id="L48" title="All 2 branches covered.">        return servizio.ruoli(attore).stream().filter(impostazione -&gt; impostazione.ruolo() == ruolo)</span>
-<span class="fc" id="L49">                .findFirst().map(RuoloJson::da).orElseThrow();</span>
+<span class="fc bfc" id="L69" title="All 2 branches covered.">        return servizio.ruoli(attore).stream().filter(impostazione -&gt; impostazione.ruolo() == ruolo)</span>
+<span class="fc" id="L70">                .findFirst().map(RuoloJson::da).orElseThrow();</span>
     }
 
     @PutMapping(value = &quot;/ruoli/{ruolo}&quot;, consumes = MediaType.APPLICATION_JSON_VALUE)
     ResponseEntity&lt;?&gt; aggiornaRuolo(@PathVariable RuoloUtente ruolo, @RequestBody ModificaRuoloJson corpo,
             IdentitaAutenticata attore) {
-<span class="pc bpc" id="L55" title="1 of 2 branches missed.">        if (corpo.attivi() == null) {</span>
-<span class="nc" id="L56">            return nonValida(&quot;attivi&quot;, ModificaRuoloJson.BOOLEANO);</span>
+<span class="pc bpc" id="L76" title="1 of 2 branches missed.">        if (corpo.attivi() == null) {</span>
+<span class="nc" id="L77">            return nonValida(&quot;attivi&quot;, ModificaRuoloJson.BOOLEANO);</span>
         }
-<span class="pc bpc" id="L58" title="1 of 4 branches missed.">        if (corpo.versioneRecord() == null || corpo.versioneRecord() &lt; 0) {</span>
-<span class="fc" id="L59">            return nonValida(&quot;versioneRecord&quot;, ModificaRuoloJson.REVISIONE);</span>
+<span class="pc bpc" id="L79" title="1 of 4 branches missed.">        if (corpo.versioneRecord() == null || corpo.versioneRecord() &lt; 0) {</span>
+<span class="fc" id="L80">            return nonValida(&quot;versioneRecord&quot;, ModificaRuoloJson.REVISIONE);</span>
         }
-<span class="fc" id="L61">        return ResponseEntity.ok(RuoloJson.da(servizio.aggiornaRuolo(attore, ruolo, corpo.attivi(),</span>
-<span class="fc" id="L62">                corpo.versioneRecord())));</span>
+<span class="fc" id="L82">        return ResponseEntity.ok(RuoloJson.da(servizio.aggiornaRuolo(attore, ruolo, corpo.attivi(),</span>
+<span class="fc" id="L83">                corpo.versioneRecord())));</span>
     }
 
     @GetMapping(&quot;/domini&quot;)
     List&lt;DominioJson&gt; domini(IdentitaAutenticata attore) {
-<span class="fc" id="L67">        return servizio.domini(attore).stream().map(DominioJson::da).toList();</span>
+<span class="fc" id="L88">        return ammessi(attore);</span>
     }
 
     @PostMapping(value = &quot;/domini&quot;, consumes = MediaType.APPLICATION_JSON_VALUE)
     ResponseEntity&lt;?&gt; aggiungiDominio(@RequestBody NuovoDominioJson corpo, IdentitaAutenticata attore) {
-<span class="pc bpc" id="L72" title="1 of 4 branches missed.">        if (corpo.dominio() == null || corpo.dominio().isBlank()) {</span>
-<span class="fc" id="L73">            return nonValida(&quot;dominio&quot;, NuovoDominioJson.MESSAGGIO);</span>
+<span class="pc bpc" id="L93" title="1 of 4 branches missed.">        if (corpo.dominio() == null || corpo.dominio().isBlank()) {</span>
+<span class="fc" id="L94">            return nonValida(&quot;dominio&quot;, NuovoDominioJson.MESSAGGIO);</span>
         }
         try {
-<span class="fc" id="L76">            return ResponseEntity.ok(servizio.aggiungiDominio(attore, corpo.dominio()).stream()</span>
-<span class="fc" id="L77">                    .map(DominioJson::da).toList());</span>
-<span class="fc" id="L78">        } catch (IllegalArgumentException e) {</span>
-<span class="fc" id="L79">            return nonValida(&quot;dominio&quot;, e.getMessage());</span>
+<span class="fc" id="L97">            servizio.aggiungiDominio(attore, corpo.dominio());</span>
+<span class="fc" id="L98">            return ResponseEntity.ok(ammessi(attore));</span>
+<span class="fc" id="L99">        } catch (IllegalArgumentException e) {</span>
+<span class="fc" id="L100">            return nonValida(&quot;dominio&quot;, e.getMessage());</span>
         }
     }
 
     @DeleteMapping(&quot;/domini/{host}&quot;)
     List&lt;DominioJson&gt; togliDominio(@PathVariable String host, IdentitaAutenticata attore) {
-<span class="fc" id="L85">        return servizio.togliDominio(attore, host).stream().map(DominioJson::da).toList();</span>
+<span class="fc" id="L106">        servizio.togliDominio(attore, host);</span>
+<span class="fc" id="L107">        return ammessi(attore);</span>
+    }
+
+    @PutMapping(value = &quot;/ammessi/{host}&quot;, consumes = MediaType.APPLICATION_JSON_VALUE)
+    ResponseEntity&lt;?&gt; impostaAmmesso(@PathVariable String host, @RequestBody AmmessoAccesoJson corpo,
+            IdentitaAutenticata attore) {
+<span class="pc bpc" id="L113" title="1 of 2 branches missed.">        if (corpo.attivo() == null) {</span>
+<span class="nc" id="L114">            return nonValida(&quot;attivo&quot;, AmmessoAccesoJson.MESSAGGIO);</span>
+        }
+<span class="fc" id="L116">        String salvato = servizio.impostaAmmesso(attore, host, corpo.attivo()).host();</span>
+<span class="fc" id="L117">        return ResponseEntity.ok(ammessi(attore).stream().filter(d -&gt; d.host().equals(salvato)).findFirst()</span>
+<span class="fc" id="L118">                .orElseThrow());</span>
+    }
+
+    @PostMapping(&quot;/tentativi/{id}/ammissione&quot;)
+    RiepilogoJson ammettiTentativo(@PathVariable UUID id, IdentitaAutenticata attore) {
+<span class="fc" id="L123">        servizio.ammettiTentativo(attore, id);</span>
+<span class="fc" id="L124">        return RiepilogoJson.da(banco.riepilogo(attore));</span>
+    }
+
+    @PostMapping(&quot;/tentativi/{id}/rifiuto&quot;)
+    RiepilogoJson ignoraTentativo(@PathVariable UUID id, IdentitaAutenticata attore) {
+<span class="fc" id="L129">        servizio.ignoraTentativo(attore, id);</span>
+<span class="fc" id="L130">        return RiepilogoJson.da(banco.riepilogo(attore));</span>
+    }
+
+    @PutMapping(value = &quot;/conferma&quot;, consumes = MediaType.APPLICATION_JSON_VALUE)
+    ResponseEntity&lt;?&gt; aggiornaConferma(@RequestBody ModificaConfermaJson corpo, IdentitaAutenticata attore) {
+<span class="pc bpc" id="L135" title="1 of 2 branches missed.">        if (corpo.modalita() == null) {</span>
+<span class="nc" id="L136">            return nonValida(&quot;modalita&quot;, ModificaConfermaJson.MESSAGGIO_MODALITA);</span>
+        }
+<span class="pc bpc" id="L138" title="2 of 4 branches missed.">        if (corpo.versioneRecord() == null || corpo.versioneRecord() &lt; 0) {</span>
+<span class="nc" id="L139">            return nonValida(&quot;versioneRecord&quot;, ModificaRuoloJson.REVISIONE);</span>
+        }
+<span class="fc" id="L141">        return ResponseEntity.ok(ConfermaJson.da(servizio.aggiornaConferma(attore, corpo.modalita(),</span>
+<span class="fc" id="L142">                corpo.versioneRecord())));</span>
+    }
+
+    @GetMapping(&quot;/collegamenti&quot;)
+    CollegatiJson collegamenti(@RequestParam(required = false) String testo,
+            @RequestParam(required = false) RuoloUtente ruolo, @RequestParam(required = false) String assistente,
+            IdentitaAutenticata attore) {
+<span class="pc bpc" id="L149" title="1 of 4 branches missed.">        String host = assistente == null || assistente.isBlank() ? null : assistente.strip();</span>
+<span class="fc" id="L150">        ServizioAssistentiBanco.Collegati collegati = banco.collegati(attore, new FiltroCollegati(ruolo, host, testo));</span>
+<span class="fc" id="L151">        return new CollegatiJson(collegati.collegamenti().stream().map(CollegatoJson::da).toList(),</span>
+<span class="fc" id="L152">                collegati.perRuolo(), collegati.perAssistente());</span>
+    }
+
+    @DeleteMapping(&quot;/collegamenti/{id}&quot;)
+    ResponseEntity&lt;Void&gt; scollega(@PathVariable String id, IdentitaAutenticata attore) {
+<span class="fc" id="L157">        banco.scollega(attore, id);</span>
+<span class="fc" id="L158">        return ResponseEntity.noContent().build();</span>
     }
 
     @ExceptionHandler(ImpostazioneAssistentiCambiataException.class)
     ResponseEntity&lt;ErroreApi&gt; cambiata(ImpostazioneAssistentiCambiataException ex) {
-<span class="fc" id="L90">        return ErroreApi.risposta(HttpStatus.CONFLICT, ex.getMessage());</span>
+<span class="fc" id="L163">        return ErroreApi.risposta(HttpStatus.CONFLICT, ex.getMessage());</span>
+    }
+
+    @ExceptionHandler(NoSuchElementException.class)
+    ResponseEntity&lt;ErroreApi&gt; nonTrovato() {
+<span class="fc" id="L168">        return ErroreApi.risposta(HttpStatus.NOT_FOUND, &quot;Non c'è più: aggiorna la pagina.&quot;);</span>
+    }
+
+    private List&lt;DominioJson&gt; ammessi(IdentitaAutenticata attore) {
+<span class="fc" id="L172">        return banco.riepilogo(attore).ammessi().stream().map(DominioJson::da).toList();</span>
     }
 
     private static ResponseEntity&lt;ErroreApi&gt; nonValida(String campo, String messaggio) {
-<span class="fc" id="L94">        return ErroreApi.risposta(HttpStatus.BAD_REQUEST, &quot;Controlla l'impostazione&quot;, Map.of(campo, messaggio));</span>
+<span class="fc" id="L176">        return ErroreApi.risposta(HttpStatus.BAD_REQUEST, &quot;Controlla l'impostazione&quot;, Map.of(campo, messaggio));</span>
     }
 
     /**
@@ -101,7 +183,7 @@ class ImpostazioniAssistentiController {
      * @param versioneRecord revisione letta
      */
     @JsonRigoroso(campo = &quot;assistenti&quot;, messaggio = &quot;Usa solo i campi attivi e versioneRecord.&quot;)
-<span class="fc" id="L104">    record ModificaRuoloJson(@FormatoJson(ModificaRuoloJson.BOOLEANO) Boolean attivi,</span>
+<span class="fc" id="L186">    record ModificaRuoloJson(@FormatoJson(ModificaRuoloJson.BOOLEANO) Boolean attivi,</span>
             @FormatoJson(ModificaRuoloJson.REVISIONE) Long versioneRecord) {
 
         static final String BOOLEANO = &quot;Indica se gli assistenti del ruolo sono accesi.&quot;;
@@ -114,7 +196,7 @@ class ImpostazioniAssistentiController {
      * @param dominio nome di dominio, per esempio {@code assistente.example}
      */
     @JsonRigoroso(campo = &quot;dominio&quot;, messaggio = &quot;Usa solo il campo dominio.&quot;)
-<span class="fc" id="L117">    record NuovoDominioJson(@FormatoJson(NuovoDominioJson.MESSAGGIO) String dominio) {</span>
+<span class="fc" id="L199">    record NuovoDominioJson(@FormatoJson(NuovoDominioJson.MESSAGGIO) String dominio) {</span>
 
         static final String MESSAGGIO = &quot;Scrivi il dominio dell'assistente, per esempio assistente.example.&quot;;
     }
@@ -125,23 +207,156 @@ class ImpostazioniAssistentiController {
      * @param versioneRecord revisione da indicare per cambiarlo
      * @param aggiornataIl ultima modifica; {@code null} se vale quella iniziale
      */
-<span class="fc" id="L128">    record RuoloJson(RuoloUtente ruolo, boolean attivi, long versioneRecord, Instant aggiornataIl) {</span>
+<span class="fc" id="L210">    record RuoloJson(RuoloUtente ruolo, boolean attivi, long versioneRecord, Instant aggiornataIl) {</span>
 
         static RuoloJson da(ImpostazioneRuolo impostazione) {
-<span class="fc" id="L131">            return new RuoloJson(impostazione.ruolo(), impostazione.attivi(), impostazione.versioneRecord(),</span>
-<span class="fc" id="L132">                    impostazione.aggiornataIl());</span>
+<span class="fc" id="L213">            return new RuoloJson(impostazione.ruolo(), impostazione.attivi(), impostazione.versioneRecord(),</span>
+<span class="fc" id="L214">                    impostazione.aggiornataIl());</span>
         }
     }
 
     /**
+     * Assistente ammesso acceso o spento.
+     *
+     * @param attivo {@code true} per accenderlo
+     */
+    @JsonRigoroso(campo = &quot;assistente&quot;, messaggio = &quot;Usa solo il campo attivo.&quot;)
+<span class="fc" id="L224">    record AmmessoAccesoJson(@FormatoJson(AmmessoAccesoJson.MESSAGGIO) Boolean attivo) {</span>
+
+        static final String MESSAGGIO = &quot;Indica se l'assistente è acceso.&quot;;
+    }
+
+    /**
+     * Dove si confermano le azioni.
+     *
+     * @param modalita {@code CHAT} o {@code PICUS}
+     * @param versioneRecord revisione letta
+     */
+    @JsonRigoroso(campo = &quot;conferma&quot;, messaggio = &quot;Usa solo i campi modalita e versioneRecord.&quot;)
+<span class="fc" id="L236">    record ModificaConfermaJson(@FormatoJson(ModificaConfermaJson.MESSAGGIO_MODALITA) ModalitaConferma modalita,</span>
+            @FormatoJson(ModificaRuoloJson.REVISIONE) Long versioneRecord) {
+
+        static final String MESSAGGIO_MODALITA = &quot;Scegli CHAT o PICUS.&quot;;
+    }
+
+    /**
      * @param host dominio ammesso
+     * @param nome nome dell'assistente; {@code null} se non noto
+     * @param attivo se il Banco lo tiene acceso
+     * @param collegati collegamenti attivi
      * @param aggiuntoIl quando il Banco l'ha ammesso
      */
-<span class="fc" id="L140">    record DominioJson(String host, Instant aggiuntoIl) {</span>
+<span class="fc" id="L249">    record DominioJson(String host, String nome, boolean attivo, long collegati, Instant aggiuntoIl) {</span>
 
-        static DominioJson da(DominioAmmesso dominio) {
-<span class="fc" id="L143">            return new DominioJson(dominio.host(), dominio.aggiuntoIl());</span>
+        static DominioJson da(AmmessoConCollegati ammesso) {
+<span class="fc" id="L252">            DominioAmmesso dominio = ammesso.ammesso();</span>
+<span class="fc" id="L253">            return new DominioJson(dominio.host(), dominio.nome(), dominio.attivo(), ammesso.collegati(),</span>
+<span class="fc" id="L254">                    dominio.aggiuntoIl());</span>
         }
     }
+
+    /**
+     * @param ruolo ruolo
+     * @param attivi se gli assistenti del ruolo sono accesi
+     * @param versioneRecord revisione da indicare per cambiarlo
+     * @param aggiornataIl ultima modifica
+     * @param collegati assistenti collegati dagli account del ruolo
+     */
+<span class="fc" id="L265">    record RuoloConCollegatiJson(RuoloUtente ruolo, boolean attivi, long versioneRecord, Instant aggiornataIl,</span>
+            long collegati) {}
+
+    /**
+     * @param id identificativo e nome visualizzato di un account
+     * @param nome nome visualizzato
+     */
+<span class="fc" id="L272">    record AccountJson(UUID id, String nome) {}</span>
+
+    /**
+     * @param id tentativo
+     * @param host dominio dell'assistente
+     * @param nome nome dichiarato; {@code null} se non letto
+     * @param account chi ha provato
+     * @param ruolo ruolo di chi ha provato
+     * @param tentatoIl ultimo tentativo
+     */
+<span class="fc" id="L282">    record TentativoJson(UUID id, String host, String nome, AccountJson account, RuoloUtente ruolo,</span>
+            Instant tentatoIl) {
+
+        static TentativoJson da(TentativoConAccount conAccount) {
+<span class="fc" id="L286">            var t = conAccount.tentativo();</span>
+<span class="fc" id="L287">            return new TentativoJson(t.id(), t.host(), t.clientNome(),</span>
+<span class="fc" id="L288">                    new AccountJson(t.accountId(), conAccount.account()), t.ruolo(), t.tentatoIl());</span>
+        }
+    }
+
+    /**
+     * @param modalita dove si confermano le azioni
+     * @param versioneRecord revisione da indicare per cambiarla
+     */
+<span class="fc" id="L296">    record ConfermaJson(ModalitaConferma modalita, long versioneRecord) {</span>
+
+        static ConfermaJson da(ImpostazioneConferma conferma) {
+<span class="fc" id="L299">            return new ConfermaJson(conferma.modalita(), conferma.versioneRecord());</span>
+        }
+    }
+
+    /**
+     * @param ruoli interruttori per ruolo
+     * @param ammessi assistenti ammessi
+     * @param tentativi tentativi da decidere
+     * @param conferma dove si confermano le azioni
+     */
+<span class="fc" id="L309">    record RiepilogoJson(List&lt;RuoloConCollegatiJson&gt; ruoli, List&lt;DominioJson&gt; ammessi, List&lt;TentativoJson&gt; tentativi,</span>
+            ConfermaJson conferma) {
+
+        static RiepilogoJson da(Riepilogo riepilogo) {
+<span class="fc" id="L313">            return new RiepilogoJson(riepilogo.ruoli().stream().map(r -&gt; {</span>
+<span class="fc" id="L314">                ImpostazioneRuolo i = r.impostazione();</span>
+<span class="fc" id="L315">                return new RuoloConCollegatiJson(i.ruolo(), i.attivi(), i.versioneRecord(), i.aggiornataIl(),</span>
+<span class="fc" id="L316">                        r.collegati());</span>
+<span class="fc" id="L317">            }).toList(), riepilogo.ammessi().stream().map(DominioJson::da).toList(),</span>
+<span class="fc" id="L318">                    riepilogo.tentativi().stream().map(TentativoJson::da).toList(),</span>
+<span class="fc" id="L319">                    ConfermaJson.da(riepilogo.conferma()));</span>
+        }
+    }
+
+    /**
+     * @param nome nome dell'assistente
+     * @param host dominio
+     */
+<span class="fc" id="L327">    record AssistenteJson(String nome, String host) {}</span>
+
+    /**
+     * Un assistente collegato, nella scheda Logs del Banco.
+     *
+     * @param id collegamento
+     * @param account account che l'ha collegato
+     * @param ruolo ruolo dell'account al collegamento
+     * @param assistente nome e dominio
+     * @param permessi permessi concessi
+     * @param azioni se può preparare azioni
+     * @param collegatoIl consenso
+     * @param ultimoUsoIl ultima chiamata; {@code null} se mai
+     * @param scadeIl scadenza se non lo usa più
+     */
+<span class="fc" id="L342">    record CollegatoJson(String id, AccountJson account, RuoloUtente ruolo, AssistenteJson assistente,</span>
+            List&lt;String&gt; permessi, boolean azioni, Instant collegatoIl, Instant ultimoUsoIl, Instant scadeIl) {
+
+        static CollegatoJson da(CollegatoConAccount conAccount) {
+<span class="fc" id="L346">            Collegamento c = conAccount.collegamento();</span>
+<span class="fc" id="L347">            return new CollegatoJson(c.id(), new AccountJson(c.accountId(), conAccount.account()), c.ruolo(),</span>
+<span class="fc" id="L348">                    new AssistenteJson(conAccount.assistente(), c.clientHost()),</span>
+<span class="fc" id="L349">                    c.ambiti().stream().sorted().map(Ambito::descrizione).toList(),</span>
+<span class="fc" id="L350">                    c.ambiti().contains(Ambito.AZIONI), c.creatoIl(), c.ultimoUsoIl(), c.scadeIl());</span>
+        }
+    }
+
+    /**
+     * @param collegamenti collegamenti filtrati
+     * @param perRuolo collegati per ruolo
+     * @param perAssistente collegati per dominio
+     */
+<span class="fc" id="L359">    record CollegatiJson(List&lt;CollegatoJson&gt; collegamenti, Map&lt;RuoloUtente, Long&gt; perRuolo,</span>
+            Map&lt;String, Long&gt; perAssistente) {}
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

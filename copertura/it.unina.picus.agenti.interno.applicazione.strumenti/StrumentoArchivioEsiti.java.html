@@ -57,7 +57,7 @@ class StrumentoArchivioEsiti extends StrumentoDiLettura {
 <span class="fc" id="L57">                esito, dal, al, recenti, leggiPaginazione(argomenti)));</span>
 <span class="fc" id="L58">        List&lt;VoceArchivio&gt; voci = elenco.pagina().elementi();</span>
 <span class="fc" id="L59">        Map&lt;String, String&gt; comuni = riferimenti.comuni(voci.stream().map(VoceArchivio::comuneCodice).toList());</span>
-<span class="fc" id="L60">        Map&lt;UUID, String&gt; opt = riferimenti.account(voci.stream().map(VoceArchivio::titolareId).toList());</span>
+<span class="fc" id="L60">        Map&lt;UUID, String&gt; opt = riferimenti.account(chiamata.identita().accountId(), voci.stream().map(VoceArchivio::titolareId).toList());</span>
 <span class="fc" id="L61">        ConteggiArchivio conteggi = elenco.conteggi();</span>
 <span class="fc" id="L62">        return new Archivio(new Conteggi(conteggi.tutti(), conteggi.confermate(), conteggi.rifiutate(),</span>
 <span class="fc" id="L63">                conteggi.annullate()), Elenco.di(elenco.pagina(), elementi -&gt; elementi.stream().map(voce -&gt;</span>

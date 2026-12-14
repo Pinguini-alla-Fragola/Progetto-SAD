@@ -68,13 +68,14 @@ loadScripts(document, 'script');</script>
 </li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
-<li><a href="#%3Cinit%3E(it.unina.picus.agenti.interno.applicazione.ServizioCollegamenti,it.unina.picus.agenti.interno.applicazione.ServizioImpostazioniAssistenti,it.unina.picus.agenti.interno.applicazione.ServizioClientAssistenti,it.unina.picus.agenti.web.AutorizzazioniAssistenti,it.unina.picus.agenti.web.IndirizziAssistenti,it.unina.picus.agenti.interno.applicazione.ConfermaAzioni)" tabindex="0">PagineAssistentiController(ServizioCollegamenti, ServizioImpostazioniAssistenti, ServizioClientAssistenti, AutorizzazioniAssistenti, IndirizziAssistenti, ConfermaAzioni)</a></li>
+<li><a href="#%3Cinit%3E(it.unina.picus.agenti.interno.applicazione.ServizioImpostazioniAssistenti,it.unina.picus.agenti.interno.applicazione.ServizioClientAssistenti,it.unina.picus.agenti.web.AutorizzazioniAssistenti)" tabindex="0">PagineAssistentiController(ServizioImpostazioniAssistenti, ServizioClientAssistenti, AutorizzazioniAssistenti)</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
-<li><a href="#collegati(it.unina.picus.utenze.api.IdentitaAutenticata,org.springframework.ui.Model)" tabindex="0">collegati(IdentitaAutenticata, Model)</a></li>
-<li><a href="#consenso(it.unina.picus.utenze.api.IdentitaAutenticata,java.security.Principal,org.springframework.ui.Model,jakarta.servlet.http.HttpServletResponse,java.lang.String,java.lang.String)" tabindex="0">consenso(IdentitaAutenticata, Principal, Model, HttpServletResponse, String, String)</a></li>
+<li><a href="#collegati(it.unina.picus.utenze.api.IdentitaAutenticata)" tabindex="0">collegati(IdentitaAutenticata)</a></li>
+<li><a href="#scheda(it.unina.picus.utenze.api.RuoloUtente)" tabindex="0">scheda(RuoloUtente)</a></li>
+<li><a href="#consenso(it.unina.picus.utenze.api.IdentitaAutenticata,java.security.Principal,org.springframework.ui.Model,jakarta.servlet.http.HttpServletResponse,java.lang.String,java.lang.String,java.lang.String)" tabindex="0">consenso(IdentitaAutenticata, Principal, Model, HttpServletResponse, String, String, String)</a></li>
 </ol>
 </li>
 </ol>
@@ -93,9 +94,8 @@ loadScripts(document, 'script');</script>
 <div class="type-signature"><span class="annotations">@Controller
 </span><span class="modifiers">class </span><span class="element-name type-name-label">PagineAssistentiController</span>
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a></span></div>
-<div class="block">Le due pagine degli assistenti per ogni account: «Assistenti AI», con le azioni da confermare, l'indirizzo da dare
-all'assistente e quelli collegati, e il consenso, dove l'utente decide se collegare un assistente e con quali
-permessi.</div>
+<div class="block">Le pagine degli assistenti per ogni account: «Assistenti AI», che ora rimanda alla scheda del profilo o delle
+impostazioni, e il consenso, dove l'utente decide se collegare un assistente e con quali permessi.</div>
 </div>
 </section>
 <section class="summary">
@@ -109,16 +109,6 @@ permessi.</div>
 <div class="table-header col-first">Modifier and Type</div>
 <div class="table-header col-second">Class</div>
 <div class="table-header col-last">Description</div>
-<div class="col-first even-row-color"><code>(package private) static final record&nbsp;</code></div>
-<div class="col-second even-row-color"><code><a href="PagineAssistentiController.Collegato.html" class="type-name-link" title="class in it.unina.picus.agenti.web">PagineAssistentiController.Collegato</a></code></div>
-<div class="col-last even-row-color">
-<div class="block">Riga di un assistente collegato.</div>
-</div>
-<div class="col-first odd-row-color"><code>(package private) static final record&nbsp;</code></div>
-<div class="col-second odd-row-color"><code><a href="PagineAssistentiController.DaConfermare.html" class="type-name-link" title="class in it.unina.picus.agenti.web">PagineAssistentiController.DaConfermare</a></code></div>
-<div class="col-last odd-row-color">
-<div class="block">Riga di un'azione da confermare.</div>
-</div>
 <div class="col-first even-row-color"><code>(package private) static final record&nbsp;</code></div>
 <div class="col-second even-row-color"><code><a href="PagineAssistentiController.PermessoChiesto.html" class="type-name-link" title="class in it.unina.picus.agenti.web">PagineAssistentiController.PermessoChiesto</a></code></div>
 <div class="col-last even-row-color">
@@ -152,12 +142,9 @@ permessi.</div>
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Constructor</div>
 <div class="table-header col-last">Description</div>
-<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.agenti.interno.applicazione.ServizioCollegamenti,it.unina.picus.agenti.interno.applicazione.ServizioImpostazioniAssistenti,it.unina.picus.agenti.interno.applicazione.ServizioClientAssistenti,it.unina.picus.agenti.web.AutorizzazioniAssistenti,it.unina.picus.agenti.web.IndirizziAssistenti,it.unina.picus.agenti.interno.applicazione.ConfermaAzioni)" class="member-name-link">PagineAssistentiController</a><wbr>(<a href="../interno/applicazione/ServizioCollegamenti.html" title="class in it.unina.picus.agenti.interno.applicazione">ServizioCollegamenti</a>&nbsp;collegamenti,
- <a href="../interno/applicazione/ServizioImpostazioniAssistenti.html" title="class in it.unina.picus.agenti.interno.applicazione">ServizioImpostazioniAssistenti</a>&nbsp;impostazioni,
+<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.agenti.interno.applicazione.ServizioImpostazioniAssistenti,it.unina.picus.agenti.interno.applicazione.ServizioClientAssistenti,it.unina.picus.agenti.web.AutorizzazioniAssistenti)" class="member-name-link">PagineAssistentiController</a><wbr>(<a href="../interno/applicazione/ServizioImpostazioniAssistenti.html" title="class in it.unina.picus.agenti.interno.applicazione">ServizioImpostazioniAssistenti</a>&nbsp;impostazioni,
  <a href="../interno/applicazione/ServizioClientAssistenti.html" title="class in it.unina.picus.agenti.interno.applicazione">ServizioClientAssistenti</a>&nbsp;client,
- <a href="AutorizzazioniAssistenti.html" title="class in it.unina.picus.agenti.web">AutorizzazioniAssistenti</a>&nbsp;autorizzazioni,
- <a href="IndirizziAssistenti.html" title="class in it.unina.picus.agenti.web">IndirizziAssistenti</a>&nbsp;indirizzi,
- <a href="../interno/applicazione/ConfermaAzioni.html" title="class in it.unina.picus.agenti.interno.applicazione">ConfermaAzioni</a>&nbsp;azioni)</code></div>
+ <a href="AutorizzazioniAssistenti.html" title="class in it.unina.picus.agenti.web">AutorizzazioniAssistenti</a>&nbsp;autorizzazioni)</code></div>
 <div class="col-last even-row-color">&nbsp;</div>
 </div>
 </section>
@@ -167,24 +154,32 @@ permessi.</div>
 <section class="method-summary" id="method-summary">
 <h2>Method Summary</h2>
 <div id="method-summary-table">
-<div class="table-tabs" role="tablist" aria-orientation="horizontal"><button id="method-summary-table-tab0" role="tab" aria-selected="true" aria-controls="method-summary-table.tabpanel" tabindex="0" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table', 3)" class="active-table-tab">All Methods</button><button id="method-summary-table-tab2" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab2', 3)" class="table-tab">Instance Methods</button><button id="method-summary-table-tab4" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab4', 3)" class="table-tab">Concrete Methods</button></div>
+<div class="table-tabs" role="tablist" aria-orientation="horizontal"><button id="method-summary-table-tab0" role="tab" aria-selected="true" aria-controls="method-summary-table.tabpanel" tabindex="0" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table', 3)" class="active-table-tab">All Methods</button><button id="method-summary-table-tab1" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab1', 3)" class="table-tab">Static Methods</button><button id="method-summary-table-tab2" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab2', 3)" class="table-tab">Instance Methods</button><button id="method-summary-table-tab4" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab4', 3)" class="table-tab">Concrete Methods</button></div>
 <div id="method-summary-table.tabpanel" role="tabpanel" aria-labelledby="method-summary-table-tab0">
 <div class="summary-table three-column-summary">
 <div class="table-header col-first">Modifier and Type</div>
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#collegati(it.unina.picus.utenze.api.IdentitaAutenticata,org.springframework.ui.Model)" class="member-name-link">collegati</a><wbr>(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
- org.springframework.ui.Model&nbsp;modello)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) org.springframework.web.servlet.view.RedirectView</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#collegati(it.unina.picus.utenze.api.IdentitaAutenticata)" class="member-name-link">collegati</a><wbr>(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">La pagina degli assistenti è diventata una scheda del profilo (OPT e operatore) o delle impostazioni (Banco):
+i link già dati, compreso quello delle notifiche sul telefono, ci portano lì.</div>
+</div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#consenso(it.unina.picus.utenze.api.IdentitaAutenticata,java.security.Principal,org.springframework.ui.Model,jakarta.servlet.http.HttpServletResponse,java.lang.String,java.lang.String)" class="member-name-link">consenso</a><wbr>(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#consenso(it.unina.picus.utenze.api.IdentitaAutenticata,java.security.Principal,org.springframework.ui.Model,jakarta.servlet.http.HttpServletResponse,java.lang.String,java.lang.String,java.lang.String)" class="member-name-link">consenso</a><wbr>(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/security/Principal.html" title="class or interface in java.security" class="external-link">Principal</a>&nbsp;principale,
  org.springframework.ui.Model&nbsp;modello,
  jakarta.servlet.http.HttpServletResponse&nbsp;risposta,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;clientId,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;stato)</code></div>
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;stato,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;bloccato)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>(package private) static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#scheda(it.unina.picus.utenze.api.RuoloUtente)" class="member-name-link">scheda</a><wbr>(<a href="../../utenze/api/RuoloUtente.html" title="enum class in it.unina.picus.utenze.api">RuoloUtente</a>&nbsp;ruolo)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="block">Returns la scheda «Assistenti AI» del ruolo.</div>
+</div>
 </div>
 </div>
 </div>
@@ -228,15 +223,12 @@ permessi.</div>
 <h2>Constructor Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="&lt;init&gt;(it.unina.picus.agenti.interno.applicazione.ServizioCollegamenti,it.unina.picus.agenti.interno.applicazione.ServizioImpostazioniAssistenti,it.unina.picus.agenti.interno.applicazione.ServizioClientAssistenti,it.unina.picus.agenti.web.AutorizzazioniAssistenti,it.unina.picus.agenti.web.IndirizziAssistenti,it.unina.picus.agenti.interno.applicazione.ConfermaAzioni)">
+<section class="detail" id="&lt;init&gt;(it.unina.picus.agenti.interno.applicazione.ServizioImpostazioniAssistenti,it.unina.picus.agenti.interno.applicazione.ServizioClientAssistenti,it.unina.picus.agenti.web.AutorizzazioniAssistenti)">
 <h3>PagineAssistentiController</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="element-name">PagineAssistentiController</span><wbr><span class="parameters">(<a href="../interno/applicazione/ServizioCollegamenti.html" title="class in it.unina.picus.agenti.interno.applicazione">ServizioCollegamenti</a>&nbsp;collegamenti,
- <a href="../interno/applicazione/ServizioImpostazioniAssistenti.html" title="class in it.unina.picus.agenti.interno.applicazione">ServizioImpostazioniAssistenti</a>&nbsp;impostazioni,
+<div class="member-signature"><span class="element-name">PagineAssistentiController</span><wbr><span class="parameters">(<a href="../interno/applicazione/ServizioImpostazioniAssistenti.html" title="class in it.unina.picus.agenti.interno.applicazione">ServizioImpostazioniAssistenti</a>&nbsp;impostazioni,
  <a href="../interno/applicazione/ServizioClientAssistenti.html" title="class in it.unina.picus.agenti.interno.applicazione">ServizioClientAssistenti</a>&nbsp;client,
- <a href="AutorizzazioniAssistenti.html" title="class in it.unina.picus.agenti.web">AutorizzazioniAssistenti</a>&nbsp;autorizzazioni,
- <a href="IndirizziAssistenti.html" title="class in it.unina.picus.agenti.web">IndirizziAssistenti</a>&nbsp;indirizzi,
- <a href="../interno/applicazione/ConfermaAzioni.html" title="class in it.unina.picus.agenti.interno.applicazione">ConfermaAzioni</a>&nbsp;azioni)</span></div>
+ <a href="AutorizzazioniAssistenti.html" title="class in it.unina.picus.agenti.web">AutorizzazioniAssistenti</a>&nbsp;autorizzazioni)</span></div>
 </div>
 </section>
 </li>
@@ -249,17 +241,31 @@ permessi.</div>
 <h2>Method Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="collegati(it.unina.picus.utenze.api.IdentitaAutenticata,org.springframework.ui.Model)">
+<section class="detail" id="collegati(it.unina.picus.utenze.api.IdentitaAutenticata)">
 <h3>collegati</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@GetMapping("/assistenti")
-</span><span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">collegati</span><wbr><span class="parameters">(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
- org.springframework.ui.Model&nbsp;modello)</span></div>
+</span><span class="return-type">org.springframework.web.servlet.view.RedirectView</span>&nbsp;<span class="element-name">collegati</span><wbr><span class="parameters">(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore)</span></div>
+<div class="block">La pagina degli assistenti è diventata una scheda del profilo (OPT e operatore) o delle impostazioni (Banco):
+i link già dati, compreso quello delle notifiche sul telefono, ci portano lì.</div>
 </div>
 </section>
 </li>
 <li>
-<section class="detail" id="consenso(it.unina.picus.utenze.api.IdentitaAutenticata,java.security.Principal,org.springframework.ui.Model,jakarta.servlet.http.HttpServletResponse,java.lang.String,java.lang.String)">
+<section class="detail" id="scheda(it.unina.picus.utenze.api.RuoloUtente)">
+<h3>scheda</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">static</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">scheda</span><wbr><span class="parameters">(<a href="../../utenze/api/RuoloUtente.html" title="enum class in it.unina.picus.utenze.api">RuoloUtente</a>&nbsp;ruolo)</span></div>
+<div class="block">Returns la scheda «Assistenti AI» del ruolo.</div>
+<dl class="notes">
+<dt>Returns:</dt>
+<dd>la scheda «Assistenti AI» del ruolo</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="consenso(it.unina.picus.utenze.api.IdentitaAutenticata,java.security.Principal,org.springframework.ui.Model,jakarta.servlet.http.HttpServletResponse,java.lang.String,java.lang.String,java.lang.String)">
 <h3>consenso</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@GetMapping("/assistenti/consenso")
@@ -270,7 +276,9 @@ permessi.</div>
  @RequestParam(name="client_id",required=false)
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;clientId,
  @RequestParam(name="state",required=false)
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;stato)</span></div>
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;stato,
+ @RequestParam(name="bloccato",required=false)
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;bloccato)</span></div>
 </div>
 </section>
 </li>

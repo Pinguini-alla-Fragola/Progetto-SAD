@@ -61,7 +61,7 @@ class StrumentoCodaRichieste extends StrumentoDiLettura {
 <span class="fc" id="L61">        Map&lt;UUID, RichiestaDettaglio&gt; dettagli = ProiezioniRichieste.dettagli(richieste, chiamata.identita(),</span>
 <span class="fc" id="L62">                voci.stream().map(voce -&gt; voce.richiesta().id()).toList());</span>
 <span class="fc" id="L63">        Map&lt;String, String&gt; comuni = riferimenti.comuni(voci.stream().map(VoceCodaBanco::comuneCodice).toList());</span>
-<span class="fc" id="L64">        Map&lt;UUID, String&gt; opt = riferimenti.account(voci.stream().map(VoceCodaBanco::titolareId).toList());</span>
+<span class="fc" id="L64">        Map&lt;UUID, String&gt; opt = riferimenti.account(chiamata.identita().accountId(), voci.stream().map(VoceCodaBanco::titolareId).toList());</span>
 <span class="fc" id="L65">        Instant adesso = clock.instant();</span>
 <span class="fc" id="L66">        Map&lt;String, Long&gt; perStato = new TreeMap&lt;&gt;();</span>
 <span class="fc" id="L67">        coda.perStato().forEach((chiave, numero) -&gt; perStato.put(chiave.name(), numero));</span>

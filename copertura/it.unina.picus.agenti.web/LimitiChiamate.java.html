@@ -17,46 +17,70 @@ final class LimitiChiamate&lt;K&gt; {
 
     static final int PER_MINUTO = 60;
     static final int IN_PARALLELO = 4;
-<span class="fc" id="L20">    private static final Duration FINESTRA = Duration.ofMinutes(1);</span>
+    /** Chiamate in corso per tutti gli account insieme: un picco di molti account non ferma il resto di PICUS. */
+    static final int IN_TOTALE = 20;
+<span class="fc" id="L22">    private static final Duration FINESTRA = Duration.ofMinutes(1);</span>
     private static final int MASSIMO_ACCOUNT = 10_000;
 
     private final Clock clock;
-<span class="fc" id="L24">    private final Map&lt;K, Contatore&gt; contatori = new ConcurrentHashMap&lt;&gt;();</span>
+<span class="fc" id="L26">    private final Map&lt;K, Contatore&gt; contatori = new ConcurrentHashMap&lt;&gt;();</span>
 
     private final int perMinuto;
+    private final Semaphore totali;
 
     LimitiChiamate(Clock clock) {
-<span class="fc" id="L29">        this(clock, PER_MINUTO);</span>
-<span class="fc" id="L30">    }</span>
+<span class="fc" id="L32">        this(clock, PER_MINUTO);</span>
+<span class="fc" id="L33">    }</span>
 
-<span class="fc" id="L32">    LimitiChiamate(Clock clock, int perMinuto) {</span>
-<span class="fc" id="L33">        this.perMinuto = perMinuto;</span>
-<span class="fc" id="L34">        this.clock = clock;</span>
-<span class="fc" id="L35">    }</span>
+    LimitiChiamate(Clock clock, int perMinuto) {
+<span class="fc" id="L36">        this(clock, perMinuto, IN_TOTALE);</span>
+<span class="fc" id="L37">    }</span>
+
+<span class="fc" id="L39">    LimitiChiamate(Clock clock, int perMinuto, int inTotale) {</span>
+<span class="fc" id="L40">        this.perMinuto = perMinuto;</span>
+<span class="fc" id="L41">        this.clock = clock;</span>
+<span class="fc" id="L42">        this.totali = new Semaphore(inTotale);</span>
+<span class="fc" id="L43">    }</span>
 
     /**
      * Prenota una chiamata per l'account.
      *
      * @param account account che chiama
-     * @return il permesso da restituire a fine chiamata; vuoto se l'account ha superato un limite
+     * @return il permesso da restituire a fine chiamata; vuoto se l'account ha superato un limite o PICUS ha già
+     *         {@value #IN_TOTALE} chiamate in corso
      */
     Optional&lt;Permesso&gt; prenota(K account) {
-<span class="fc" id="L44">        Instant adesso = clock.instant();</span>
-<span class="pc bpc" id="L45" title="3 of 4 branches missed.">        if (contatori.size() &gt;= MASSIMO_ACCOUNT &amp;&amp; !contatori.containsKey(account)) {</span>
-<span class="nc" id="L46">            contatori.values().removeIf(contatore -&gt; contatore.inattivo(adesso));</span>
-<span class="nc bnc" id="L47" title="All 2 branches missed.">            if (contatori.size() &gt;= MASSIMO_ACCOUNT) {</span>
-<span class="nc" id="L48">                return Optional.empty();</span>
+<span class="fc bfc" id="L53" title="All 2 branches covered.">        if (!totali.tryAcquire()) {</span>
+<span class="fc" id="L54">            return Optional.empty();</span>
+        }
+<span class="fc" id="L56">        Optional&lt;Permesso&gt; permesso = prenotaPerAccount(account);</span>
+<span class="fc bfc" id="L57" title="All 2 branches covered.">        if (permesso.isEmpty()) {</span>
+<span class="fc" id="L58">            totali.release();</span>
+<span class="fc" id="L59">            return permesso;</span>
+        }
+<span class="fc" id="L61">        return Optional.of(() -&gt; {</span>
+<span class="fc" id="L62">            permesso.get().rilascia();</span>
+<span class="fc" id="L63">            totali.release();</span>
+<span class="fc" id="L64">        });</span>
+    }
+
+    private Optional&lt;Permesso&gt; prenotaPerAccount(K account) {
+<span class="fc" id="L68">        Instant adesso = clock.instant();</span>
+<span class="pc bpc" id="L69" title="3 of 4 branches missed.">        if (contatori.size() &gt;= MASSIMO_ACCOUNT &amp;&amp; !contatori.containsKey(account)) {</span>
+<span class="nc" id="L70">            contatori.values().removeIf(contatore -&gt; contatore.inattivo(adesso));</span>
+<span class="nc bnc" id="L71" title="All 2 branches missed.">            if (contatori.size() &gt;= MASSIMO_ACCOUNT) {</span>
+<span class="nc" id="L72">                return Optional.empty();</span>
             }
         }
-<span class="fc" id="L51">        Contatore contatore = contatori.computeIfAbsent(account, chiave -&gt; new Contatore());</span>
-<span class="fc bfc" id="L52" title="All 2 branches covered.">        if (!contatore.inParallelo.tryAcquire()) {</span>
-<span class="fc" id="L53">            return Optional.empty();</span>
+<span class="fc" id="L75">        Contatore contatore = contatori.computeIfAbsent(account, chiave -&gt; new Contatore());</span>
+<span class="fc bfc" id="L76" title="All 2 branches covered.">        if (!contatore.inParallelo.tryAcquire()) {</span>
+<span class="fc" id="L77">            return Optional.empty();</span>
         }
-<span class="fc bfc" id="L55" title="All 2 branches covered.">        if (!contatore.conta(adesso, perMinuto)) {</span>
-<span class="fc" id="L56">            contatore.inParallelo.release();</span>
-<span class="fc" id="L57">            return Optional.empty();</span>
+<span class="fc bfc" id="L79" title="All 2 branches covered.">        if (!contatore.conta(adesso, perMinuto)) {</span>
+<span class="fc" id="L80">            contatore.inParallelo.release();</span>
+<span class="fc" id="L81">            return Optional.empty();</span>
         }
-<span class="fc" id="L59">        return Optional.of(contatore.inParallelo::release);</span>
+<span class="fc" id="L83">        return Optional.of(contatore.inParallelo::release);</span>
     }
 
     /**
@@ -64,11 +88,12 @@ final class LimitiChiamate&lt;K&gt; {
      * @return secondi dopo cui riprovare
      */
     long attesaSecondi(K account) {
-<span class="fc" id="L67">        Contatore contatore = contatori.get(account);</span>
-<span class="fc bfc" id="L68" title="All 2 branches covered.">        if (contatore == null) {</span>
-<span class="fc" id="L69">            return 1;</span>
+<span class="fc" id="L91">        Contatore contatore = contatori.get(account);</span>
+<span class="fc" id="L92">        Instant adesso = clock.instant();</span>
+<span class="pc bpc" id="L93" title="1 of 4 branches missed.">        if (contatore == null || !contatore.esaurito(adesso, perMinuto)) {</span>
+<span class="fc" id="L94">            return 1;</span>
         }
-<span class="fc" id="L71">        return Math.max(1, contatore.secondiAllaFine(clock.instant()));</span>
+<span class="fc" id="L96">        return Math.max(1, contatore.secondiAllaFine(adesso));</span>
     }
 
     /** Permesso di una chiamata in corso. */
@@ -78,30 +103,34 @@ final class LimitiChiamate&lt;K&gt; {
         void rilascia();
     }
 
-<span class="fc" id="L81">    private static final class Contatore {</span>
+<span class="fc" id="L106">    private static final class Contatore {</span>
 
-<span class="fc" id="L83">        private final Semaphore inParallelo = new Semaphore(IN_PARALLELO);</span>
-<span class="fc" id="L84">        private Instant inizio = Instant.EPOCH;</span>
+<span class="fc" id="L108">        private final Semaphore inParallelo = new Semaphore(IN_PARALLELO);</span>
+<span class="fc" id="L109">        private Instant inizio = Instant.EPOCH;</span>
         private int chiamate;
 
         synchronized boolean conta(Instant adesso, int massimo) {
-<span class="fc bfc" id="L88" title="All 2 branches covered.">            if (!adesso.isBefore(inizio.plus(FINESTRA))) {</span>
-<span class="fc" id="L89">                inizio = adesso;</span>
-<span class="fc" id="L90">                chiamate = 0;</span>
+<span class="fc bfc" id="L113" title="All 2 branches covered.">            if (!adesso.isBefore(inizio.plus(FINESTRA))) {</span>
+<span class="fc" id="L114">                inizio = adesso;</span>
+<span class="fc" id="L115">                chiamate = 0;</span>
             }
-<span class="fc bfc" id="L92" title="All 2 branches covered.">            if (chiamate &gt;= massimo) {</span>
-<span class="fc" id="L93">                return false;</span>
+<span class="fc bfc" id="L117" title="All 2 branches covered.">            if (chiamate &gt;= massimo) {</span>
+<span class="fc" id="L118">                return false;</span>
             }
-<span class="fc" id="L95">            chiamate++;</span>
-<span class="fc" id="L96">            return true;</span>
+<span class="fc" id="L120">            chiamate++;</span>
+<span class="fc" id="L121">            return true;</span>
+        }
+
+        synchronized boolean esaurito(Instant adesso, int massimo) {
+<span class="pc bpc" id="L125" title="2 of 4 branches missed.">            return adesso.isBefore(inizio.plus(FINESTRA)) &amp;&amp; chiamate &gt;= massimo;</span>
         }
 
         synchronized long secondiAllaFine(Instant adesso) {
-<span class="fc" id="L100">            return Duration.between(adesso, inizio.plus(FINESTRA)).toSeconds() + 1;</span>
+<span class="fc" id="L129">            return Duration.between(adesso, inizio.plus(FINESTRA)).toSeconds() + 1;</span>
         }
 
         synchronized boolean inattivo(Instant adesso) {
-<span class="nc bnc" id="L104" title="All 4 branches missed.">            return inParallelo.availablePermits() == IN_PARALLELO &amp;&amp; !adesso.isBefore(inizio.plus(FINESTRA));</span>
+<span class="nc bnc" id="L133" title="All 4 branches missed.">            return inParallelo.availablePermits() == IN_PARALLELO &amp;&amp; !adesso.isBefore(inizio.plus(FINESTRA));</span>
         }
     }
 }

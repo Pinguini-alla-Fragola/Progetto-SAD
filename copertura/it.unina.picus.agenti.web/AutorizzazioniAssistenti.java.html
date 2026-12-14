@@ -129,8 +129,8 @@ final class AutorizzazioniAssistenti implements OAuth2AuthorizationService {
      * @return la richiesta; vuoto se non c'è, è scaduta o aspetta il consenso di un altro utente
      */
     Optional&lt;OAuth2AuthorizationRequest&gt; inAttesaDiConsenso(String stato, String principale) {
-<span class="pc bpc" id="L132" title="2 of 4 branches missed.">        if (stato == null || principale == null) {</span>
-<span class="nc" id="L133">            return Optional.empty();</span>
+<span class="pc bpc" id="L132" title="1 of 4 branches missed.">        if (stato == null || principale == null) {</span>
+<span class="fc" id="L133">            return Optional.empty();</span>
         }
 <span class="fc" id="L135">        return Optional.ofNullable(cercaInCorso(perStato(stato)))</span>
 <span class="fc" id="L136">                .filter(autorizzazione -&gt; principale.equals(autorizzazione.getPrincipalName()))</span>
@@ -221,7 +221,7 @@ final class AutorizzazioniAssistenti implements OAuth2AuthorizationService {
 <span class="fc" id="L221">        return autorizzazione -&gt; {</span>
 <span class="fc" id="L222">            OAuth2Authorization.Token&lt;OAuth2AuthorizationCode&gt; codice =</span>
 <span class="fc" id="L223">                    autorizzazione.getToken(OAuth2AuthorizationCode.class);</span>
-<span class="pc bpc" id="L224" title="1 of 4 branches missed.">            return codice != null &amp;&amp; Objects.equals(token, codice.getToken().getTokenValue());</span>
+<span class="fc bfc" id="L224" title="All 4 branches covered.">            return codice != null &amp;&amp; Objects.equals(token, codice.getToken().getTokenValue());</span>
         };
     }
 

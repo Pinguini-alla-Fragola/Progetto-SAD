@@ -3,10 +3,18 @@
 import java.time.Instant;
 
 /**
- * Dominio da cui il Banco accetta i client degli assistenti.
+ * Assistente ammesso dal Banco, riconosciuto dal dominio del documento che lo descrive.
  *
  * @param host dominio normalizzato
- * @param aggiuntoIl istante in cui il Banco l'ha aggiunto
+ * @param nome nome da mostrare, preso dal documento del client; {@code null} se il Banco ha scritto solo il sito
+ * @param attivo se i suoi assistenti si collegano e ricevono risposte; spento li ferma senza scollegarli
+ * @param aggiuntoIl istante in cui il Banco l'ha ammesso
  */
-<span class="fc" id="L11">public record DominioAmmesso(String host, Instant aggiuntoIl) {}</span>
+<span class="fc" id="L13">public record DominioAmmesso(String host, String nome, boolean attivo, Instant aggiuntoIl) {</span>
+
+    /** {@return il nome da mostrare: quello del documento, altrimenti il dominio} */
+    public String nomeVisibile() {
+<span class="nc bnc" id="L17" title="All 4 branches missed.">        return nome == null || nome.isBlank() ? host : nome;</span>
+    }
+}
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

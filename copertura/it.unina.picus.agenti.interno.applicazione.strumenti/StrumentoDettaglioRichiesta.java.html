@@ -68,7 +68,7 @@ class StrumentoDettaglioRichiesta extends StrumentoDiLettura {
 <span class="fc" id="L68">        account.add(dettaglio.titolareId());</span>
 <span class="fc" id="L69">        account.add(dettaglio.erogatoreAssegnatoId());</span>
 <span class="fc" id="L70">        elencoContatti.forEach(contatto -&gt; account.add(contatto.erogatoreId()));</span>
-<span class="fc" id="L71">        var nomi = riferimenti.accountConRuolo(account);</span>
+<span class="fc" id="L71">        var nomi = riferimenti.accountConRuolo(chiamata.identita().accountId(), account);</span>
 <span class="fc" id="L72">        Instant adesso = clock.instant();</span>
 <span class="fc" id="L73">        List&lt;VoceContatto&gt; voci = elencoContatti.stream().map(contatto -&gt; new VoceContatto(</span>
 <span class="fc" id="L74">                nomi.get(contatto.erogatoreId()).nome(), nomi.get(contatto.erogatoreId()).ruolo(), contatto.ambito().name(),</span>

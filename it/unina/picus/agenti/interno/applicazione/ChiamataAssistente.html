@@ -61,11 +61,13 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
+<li><a href="#%3Cinit%3E(it.unina.picus.utenze.api.IdentitaAutenticata,java.lang.String,java.lang.String,java.util.Set,java.lang.String,boolean)" tabindex="0">ChiamataAssistente(IdentitaAutenticata, String, String, Set, String, boolean)</a></li>
 <li><a href="#%3Cinit%3E(it.unina.picus.utenze.api.IdentitaAutenticata,java.lang.String,java.lang.String,java.util.Set,java.lang.String)" tabindex="0">ChiamataAssistente(IdentitaAutenticata, String, String, Set, String)</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
+<li><a href="#conConfermaInChat(boolean)" tabindex="0">conConfermaInChat(boolean)</a></li>
 <li><a href="#concede(it.unina.picus.agenti.interno.dominio.Ambito)" tabindex="0">concede(Ambito)</a></li>
 <li><a href="#toString()" tabindex="0">toString()</a></li>
 <li><a href="#hashCode()" tabindex="0">hashCode()</a></li>
@@ -75,6 +77,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#clientId()" tabindex="0">clientId()</a></li>
 <li><a href="#ambiti()" tabindex="0">ambiti()</a></li>
 <li><a href="#indirizzoIp()" tabindex="0">indirizzoIp()</a></li>
+<li><a href="#confermaInChat()" tabindex="0">confermaInChat()</a></li>
 </ol>
 </li>
 </ol>
@@ -97,10 +100,11 @@ loadScripts(document, 'script');</script>
 <dd><code><span id="param-clientId">clientId</span></code> - indirizzo del documento del client</dd>
 <dd><code><span id="param-ambiti">ambiti</span></code> - ambiti concessi</dd>
 <dd><code><span id="param-indirizzoIp">indirizzoIp</span></code> - indirizzo da cui arriva la chiamata; <code>null</code> se non noto</dd>
+<dd><code><span id="param-confermaInChat">confermaInChat</span></code> - se il client sa chiedere una conferma nella chat (elicitation in forma di modulo)</dd>
 </dl>
 <hr>
 <div class="horizontal-scroll">
-<div class="type-signature"><span class="modifiers">public record </span><span class="element-name type-name-label">ChiamataAssistente</span>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;identita, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;collegamento, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;clientId, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a>&lt;<a href="../dominio/Ambito.html" title="enum class in it.unina.picus.agenti.interno.dominio">Ambito</a>&gt;&nbsp;ambiti, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;indirizzoIp)
+<div class="type-signature"><span class="modifiers">public record </span><span class="element-name type-name-label">ChiamataAssistente</span>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;identita, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;collegamento, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;clientId, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a>&lt;<a href="../dominio/Ambito.html" title="enum class in it.unina.picus.agenti.interno.dominio">Ambito</a>&gt;&nbsp;ambiti, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;indirizzoIp, boolean&nbsp;confermaInChat)
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Record.html" title="class or interface in java.lang" class="external-link">Record</a></span></div>
 <div class="block">Chi chiama uno strumento: l'account verificato a questa chiamata, il collegamento da cui arriva e gli ambiti che
 l'utente ha concesso all'assistente.</div>
@@ -122,6 +126,15 @@ l'utente ha concesso all'assistente.</div>
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a>&lt;<a href="../dominio/Ambito.html" title="enum class in it.unina.picus.agenti.interno.dominio">Ambito</a>&gt;&nbsp;ambiti,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;indirizzoIp)</code></div>
 <div class="col-last even-row-color">
+<div class="block">Chiamata da un client che non sa chiedere conferme nella chat.</div>
+</div>
+<div class="col-constructor-name odd-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.utenze.api.IdentitaAutenticata,java.lang.String,java.lang.String,java.util.Set,java.lang.String,boolean)" class="member-name-link">ChiamataAssistente</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;identita,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;collegamento,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;clientId,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a>&lt;<a href="../dominio/Ambito.html" title="enum class in it.unina.picus.agenti.interno.dominio">Ambito</a>&gt;&nbsp;ambiti,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;indirizzoIp,
+ boolean&nbsp;confermaInChat)</code></div>
+<div class="col-last odd-row-color">
 <div class="block">Creates an instance of a <code>ChiamataAssistente</code> record class.</div>
 </div>
 </div>
@@ -156,6 +169,14 @@ l'utente ha concesso all'assistente.</div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>boolean</code></div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#concede(it.unina.picus.agenti.interno.dominio.Ambito)" class="member-name-link">concede</a><wbr>(<a href="../dominio/Ambito.html" title="enum class in it.unina.picus.agenti.interno.dominio">Ambito</a>&nbsp;ambito)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="ChiamataAssistente.html" title="class in it.unina.picus.agenti.interno.applicazione">ChiamataAssistente</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#conConfermaInChat(boolean)" class="member-name-link">conConfermaInChat</a><wbr>(boolean&nbsp;inChat)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>boolean</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#confermaInChat()" class="member-name-link">confermaInChat</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Returns the value of the <a href="#param-confermaInChat"><code>confermaInChat</code></a> record component.</div>
+</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>final boolean</code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#equals(java.lang.Object)" class="member-name-link">equals</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>&nbsp;o)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
@@ -199,14 +220,15 @@ l'utente ha concesso all'assistente.</div>
 <h2>Constructor Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="&lt;init&gt;(it.unina.picus.utenze.api.IdentitaAutenticata,java.lang.String,java.lang.String,java.util.Set,java.lang.String)">
+<section class="detail" id="&lt;init&gt;(it.unina.picus.utenze.api.IdentitaAutenticata,java.lang.String,java.lang.String,java.util.Set,java.lang.String,boolean)">
 <h3>ChiamataAssistente</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="element-name">ChiamataAssistente</span><wbr><span class="parameters">(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;identita,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;collegamento,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;clientId,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a>&lt;<a href="../dominio/Ambito.html" title="enum class in it.unina.picus.agenti.interno.dominio">Ambito</a>&gt;&nbsp;ambiti,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;indirizzoIp)</span></div>
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;indirizzoIp,
+ boolean&nbsp;confermaInChat)</span></div>
 <div class="block">Creates an instance of a <code>ChiamataAssistente</code> record class.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
@@ -215,7 +237,21 @@ l'utente ha concesso all'assistente.</div>
 <dd><code>clientId</code> - the value for the <a href="#param-clientId"><code>clientId</code></a> record component</dd>
 <dd><code>ambiti</code> - the value for the <a href="#param-ambiti"><code>ambiti</code></a> record component</dd>
 <dd><code>indirizzoIp</code> - the value for the <a href="#param-indirizzoIp"><code>indirizzoIp</code></a> record component</dd>
+<dd><code>confermaInChat</code> - the value for the <a href="#param-confermaInChat"><code>confermaInChat</code></a> record component</dd>
 </dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="&lt;init&gt;(it.unina.picus.utenze.api.IdentitaAutenticata,java.lang.String,java.lang.String,java.util.Set,java.lang.String)">
+<h3>ChiamataAssistente</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="element-name">ChiamataAssistente</span><wbr><span class="parameters">(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;identita,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;collegamento,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;clientId,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a>&lt;<a href="../dominio/Ambito.html" title="enum class in it.unina.picus.agenti.interno.dominio">Ambito</a>&gt;&nbsp;ambiti,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;indirizzoIp)</span></div>
+<div class="block">Chiamata da un client che non sa chiedere conferme nella chat.</div>
 </div>
 </section>
 </li>
@@ -227,6 +263,20 @@ l'utente ha concesso all'assistente.</div>
 <section class="method-details" id="method-detail">
 <h2>Method Details</h2>
 <ul class="member-list">
+<li>
+<section class="detail" id="conConfermaInChat(boolean)">
+<h3>conConfermaInChat</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="ChiamataAssistente.html" title="class in it.unina.picus.agenti.interno.applicazione">ChiamataAssistente</a></span>&nbsp;<span class="element-name">conConfermaInChat</span><wbr><span class="parameters">(boolean&nbsp;inChat)</span></div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>inChat</code> - se il client sa chiedere una conferma nella chat</dd>
+<dt>Returns:</dt>
+<dd>la stessa chiamata con questa capacità del client</dd>
+</dl>
+</div>
+</section>
+</li>
 <li>
 <section class="detail" id="concede(it.unina.picus.agenti.interno.dominio.Ambito)">
 <h3>concede</h3>
@@ -276,7 +326,7 @@ l'utente ha concesso all'assistente.</div>
 <h3>equals</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public final</span>&nbsp;<span class="return-type">boolean</span>&nbsp;<span class="element-name">equals</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>&nbsp;o)</span></div>
-<div class="block">Indicates whether some other object is "equal to" this one. The objects are equal if the other object is of the same class and if all the record components are equal. All components in this record class are compared with <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Objects.html#equals(java.lang.Object,java.lang.Object)" title="class or interface in java.util" class="external-link"><code>Objects::equals(Object,Object)</code></a>.</div>
+<div class="block">Indicates whether some other object is "equal to" this one. The objects are equal if the other object is of the same class and if all the record components are equal. Reference components are compared with <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Objects.html#equals(java.lang.Object,java.lang.Object)" title="class or interface in java.util" class="external-link"><code>Objects::equals(Object,Object)</code></a>; primitive components are compared with the <code>compare</code> method from their corresponding wrapper classes.</div>
 <dl class="notes">
 <dt>Specified by:</dt>
 <dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Record.html#equals(java.lang.Object)" title="class or interface in java.lang" class="external-link">equals</a></code>&nbsp;in class&nbsp;<code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Record.html" title="class or interface in java.lang" class="external-link">Record</a></code></dd>
@@ -349,6 +399,19 @@ l'utente ha concesso all'assistente.</div>
 <dl class="notes">
 <dt>Returns:</dt>
 <dd>the value of the <a href="#param-indirizzoIp"><code>indirizzoIp</code></a> record component</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="confermaInChat()">
+<h3>confermaInChat</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">boolean</span>&nbsp;<span class="element-name">confermaInChat</span>()</div>
+<div class="block">Returns the value of the <a href="#param-confermaInChat"><code>confermaInChat</code></a> record component.</div>
+<dl class="notes">
+<dt>Returns:</dt>
+<dd>the value of the <a href="#param-confermaInChat"><code>confermaInChat</code></a> record component</dd>
 </dl>
 </div>
 </section>

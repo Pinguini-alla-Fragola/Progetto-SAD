@@ -131,7 +131,7 @@ class ArchivioAzioniJdbc implements ArchivioAzioni {
                 where id = :id and account_id = :account and stato = 'IN_ATTESA'
                 &quot;&quot;&quot;)
 <span class="fc" id="L133">                .param(&quot;esito&quot;, esito).param(&quot;istante&quot;, tempo(istante)).param(&quot;id&quot;, id).param(&quot;account&quot;, accountId)</span>
-<span class="pc bpc" id="L134" title="1 of 2 branches missed.">                .update() == 1;</span>
+<span class="fc bfc" id="L134" title="All 2 branches covered.">                .update() == 1;</span>
     }
 
     @Override

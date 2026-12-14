@@ -35,6 +35,7 @@ import org.springframework.security.web.csrf.CsrfFilter;
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
 import org.springframework.security.web.util.matcher.OrRequestMatcher;
 
+import it.unina.picus.agenti.interno.applicazione.ChiaviFirma;
 import it.unina.picus.agenti.interno.applicazione.ServizioClientAssistenti;
 import it.unina.picus.agenti.interno.applicazione.ServizioCollegamenti;
 import it.unina.picus.agenti.interno.applicazione.ServizioImpostazioniAssistenti;
@@ -60,7 +61,7 @@ import tools.jackson.databind.json.JsonMapper;
  * &lt;/ul&gt;
  */
 @Configuration(proxyBeanMethods = false)
-<span class="fc" id="L63">class ConfigurazioneAssistenti {</span>
+<span class="fc" id="L64">class ConfigurazioneAssistenti {</span>
 
     /** Pagina del consenso, servita dalla catena del browser. */
     static final String PAGINA_CONSENSO = &quot;/assistenti/consenso&quot;;
@@ -68,17 +69,17 @@ import tools.jackson.databind.json.JsonMapper;
 
     @Bean
     IndirizziAssistenti indirizziAssistenti(@Value(&quot;${picus.app.base-url}&quot;) String baseUrl) {
-<span class="fc" id="L71">        return IndirizziAssistenti.da(baseUrl.strip());</span>
+<span class="fc" id="L72">        return IndirizziAssistenti.da(baseUrl.strip());</span>
     }
 
     @Bean
-    ChiaviAssistenti chiaviAssistenti() {
-<span class="fc" id="L76">        return ChiaviAssistenti.nuove();</span>
+    ChiaviAssistenti chiaviAssistenti(ChiaviFirma firma) {
+<span class="fc" id="L77">        return ChiaviAssistenti.da(firma.id(), firma.coppia());</span>
     }
 
     @Bean
     LimiteCorpo limiteCorpoAssistenti() {
-<span class="fc" id="L81">        return new LimiteCorpo(PathPatternRequestMatcher.withDefaults().matcher(IndirizziAssistenti.PERCORSO_MCP),</span>
+<span class="fc" id="L82">        return new LimiteCorpo(PathPatternRequestMatcher.withDefaults().matcher(IndirizziAssistenti.PERCORSO_MCP),</span>
                 FiltroChiamateAssistenti.DIMENSIONE_MASSIMA);
     }
 
@@ -86,20 +87,20 @@ import tools.jackson.databind.json.JsonMapper;
     ClientAssistenti clientAssistenti(ServizioClientAssistenti client,
             @Value(&quot;${picus.agenti.token-accesso:PT10M}&quot;) Duration durataAccesso,
             @Value(&quot;${picus.agenti.token-rinnovo:P30D}&quot;) Duration durataRinnovo) {
-<span class="fc" id="L89">        return new ClientAssistenti(client, durataAccesso, durataRinnovo);</span>
+<span class="fc" id="L90">        return new ClientAssistenti(client, durataAccesso, durataRinnovo);</span>
     }
 
     @Bean
     AutorizzazioniAssistenti autorizzazioniAssistenti(ServizioCollegamenti collegamenti, ClientAssistenti client,
             AccessiAssistentiApi accessi, AnnotazioniApi registro, Clock clock) {
-<span class="fc" id="L95">        return new AutorizzazioniAssistenti(collegamenti, client, accessi, registro, clock);</span>
+<span class="fc" id="L96">        return new AutorizzazioniAssistenti(collegamenti, client, accessi, registro, clock);</span>
     }
 
     /** Spring MVC associa il percorso al gestore HTTP del protocollo dopo la catena di sicurezza MCP. */
     @Bean(name = IndirizziAssistenti.PERCORSO_MCP, destroyMethod = &quot;chiudi&quot;)
     ServerMcp serverMcp(StrumentiAssistenti strumenti, JsonMapper json, IndirizziAssistenti indirizzi) {
-<span class="fc" id="L101">        String versione = ConfigurazioneAssistenti.class.getPackage().getImplementationVersion();</span>
-<span class="pc bpc" id="L102" title="1 of 2 branches missed.">        return new ServerMcp(strumenti, json, indirizzi, versione == null ? &quot;sviluppo&quot; : versione);</span>
+<span class="fc" id="L102">        String versione = ConfigurazioneAssistenti.class.getPackage().getImplementationVersion();</span>
+<span class="pc bpc" id="L103" title="1 of 2 branches missed.">        return new ServerMcp(strumenti, json, indirizzi, versione == null ? &quot;sviluppo&quot; : versione);</span>
     }
 
     @Bean
@@ -107,73 +108,77 @@ import tools.jackson.databind.json.JsonMapper;
     SecurityFilterChain catenaAutorizzazioneAssistenti(HttpSecurity http, IndirizziAssistenti indirizzi,
             ChiaviAssistenti chiavi, ClientAssistenti client, AutorizzazioniAssistenti autorizzazioni,
             ServizioCollegamenti collegamenti, ServizioImpostazioniAssistenti impostazioni,
-            AccessiAssistentiApi accessi, Clock clock, ControlloSessione controlloSessione,
-            RestaConnesso restaConnesso, SecurityContextRepository contestiDiSicurezza) throws Exception {
-<span class="fc" id="L112">        JwtGenerator accesso = new JwtGenerator(new NimbusJwtEncoder(chiavi.sorgente()));</span>
-<span class="fc" id="L113">        accesso.setClock(clock);</span>
-<span class="fc" id="L114">        accesso.setJwtCustomizer(TokenAssistenti.contenuto(autorizzazioni, accessi, impostazioni, collegamenti,</span>
+            ServizioClientAssistenti clientAssistenti, AccessiAssistentiApi accessi, Clock clock,
+            ControlloSessione controlloSessione, RestaConnesso restaConnesso,
+            SecurityContextRepository contestiDiSicurezza) throws Exception {
+<span class="fc" id="L114">        JwtGenerator accesso = new JwtGenerator(new NimbusJwtEncoder(chiavi.sorgente()));</span>
+<span class="fc" id="L115">        accesso.setClock(clock);</span>
+<span class="fc" id="L116">        accesso.setJwtCustomizer(TokenAssistenti.contenuto(autorizzazioni, accessi, impostazioni, collegamenti,</span>
                 indirizzi));
-<span class="fc" id="L116">        var richiesteAutorizzazione = RichiesteAutorizzazioneAssistenti.validatore(indirizzi);</span>
-<span class="fc" id="L117">        var percorsi = AuthorizationServerSettings.builder().issuer(indirizzi.emittente())</span>
-<span class="fc" id="L118">                .authorizationEndpoint(AUTORIZZAZIONE).build();</span>
-<span class="fc" id="L119">        OAuth2AuthorizationServerConfigurer server = new OAuth2AuthorizationServerConfigurer();</span>
-<span class="fc" id="L120">        http.securityMatcher(server.getEndpointsMatcher())</span>
-<span class="fc" id="L121">                .addFilterBefore(new LimiteRichiesteOAuth(clock), SecurityContextHolderFilter.class)</span>
-<span class="fc" id="L122">                .with(server, as -&gt; as</span>
-<span class="fc" id="L123">                        .registeredClientRepository(client)</span>
-<span class="fc" id="L124">                        .authorizationService(autorizzazioni)</span>
-<span class="fc" id="L125">                        .authorizationConsentService(new ConsensiNonRicordati())</span>
-<span class="fc" id="L126">                        .authorizationServerSettings(percorsi)</span>
-<span class="fc" id="L127">                        .tokenGenerator(new DelegatingOAuth2TokenGenerator(accesso,</span>
+<span class="fc" id="L118">        var richiesteAutorizzazione = RichiesteAutorizzazioneAssistenti.validatore(indirizzi);</span>
+<span class="fc" id="L119">        var percorsi = AuthorizationServerSettings.builder().issuer(indirizzi.emittente())</span>
+<span class="fc" id="L120">                .authorizationEndpoint(AUTORIZZAZIONE).build();</span>
+<span class="fc" id="L121">        OAuth2AuthorizationServerConfigurer server = new OAuth2AuthorizationServerConfigurer();</span>
+<span class="fc" id="L122">        http.securityMatcher(server.getEndpointsMatcher())</span>
+<span class="fc" id="L123">                .addFilterBefore(new LimiteRichiesteOAuth(clock), SecurityContextHolderFilter.class)</span>
+<span class="fc" id="L124">                .with(server, as -&gt; as</span>
+<span class="fc" id="L125">                        .registeredClientRepository(client)</span>
+<span class="fc" id="L126">                        .authorizationService(autorizzazioni)</span>
+<span class="fc" id="L127">                        .authorizationConsentService(new ConsensiNonRicordati())</span>
+<span class="fc" id="L128">                        .authorizationServerSettings(percorsi)</span>
+<span class="fc" id="L129">                        .tokenGenerator(new DelegatingOAuth2TokenGenerator(accesso,</span>
                                 new TokenAssistenti.Rinnovi(clock)))
-<span class="fc" id="L129">                        .clientAuthentication(autenticazione -&gt; autenticazione</span>
-<span class="fc" id="L130">                                .authenticationConverters(convertitori -&gt;</span>
-<span class="fc" id="L131">                                        convertitori.addFirst(new RinnovoClientPubblico.Convertitore(percorsi)))</span>
-<span class="fc" id="L132">                                .authenticationProviders(verifiche -&gt;</span>
-<span class="fc" id="L133">                                        verifiche.addFirst(new RinnovoClientPubblico.Verifica(client))))</span>
-<span class="fc" id="L134">                        .authorizationEndpoint(autorizzazione -&gt; autorizzazione</span>
-<span class="fc" id="L135">                                .consentPage(PAGINA_CONSENSO)</span>
-<span class="fc" id="L136">                                .authorizationRequestConverters(convertitori -&gt; convertitori</span>
-<span class="fc" id="L137">                                        .replaceAll(RichiesteAutorizzazioneAssistenti::conLetturaPredefinita))</span>
-<span class="fc" id="L138">                                .authenticationProviders(verifiche -&gt; verifiche.forEach(verifica -&gt; {</span>
-<span class="fc bfc" id="L139" title="All 2 branches covered.">                                    if (verifica instanceof OAuth2AuthorizationCodeRequestAuthenticationProvider p) {</span>
-<span class="fc" id="L140">                                        p.setAuthenticationValidator(richiesteAutorizzazione);</span>
+<span class="fc" id="L131">                        .clientAuthentication(autenticazione -&gt; autenticazione</span>
+<span class="fc" id="L132">                                .authenticationConverters(convertitori -&gt;</span>
+<span class="fc" id="L133">                                        convertitori.addFirst(new RinnovoClientPubblico.Convertitore(percorsi)))</span>
+<span class="fc" id="L134">                                .authenticationProviders(verifiche -&gt;</span>
+<span class="fc" id="L135">                                        verifiche.addFirst(new RinnovoClientPubblico.Verifica(client))))</span>
+<span class="fc" id="L136">                        .authorizationEndpoint(autorizzazione -&gt; autorizzazione</span>
+<span class="fc" id="L137">                                .consentPage(PAGINA_CONSENSO)</span>
+<span class="fc" id="L138">                                .authorizationRequestConverters(convertitori -&gt; convertitori</span>
+<span class="fc" id="L139">                                        .replaceAll(RichiesteAutorizzazioneAssistenti::conLetturaPredefinita))</span>
+<span class="fc" id="L140">                                .authenticationProviders(verifiche -&gt; verifiche.forEach(verifica -&gt; {</span>
+<span class="fc bfc" id="L141" title="All 2 branches covered.">                                    if (verifica instanceof OAuth2AuthorizationCodeRequestAuthenticationProvider p) {</span>
+<span class="fc" id="L142">                                        p.setAuthenticationValidator(richiesteAutorizzazione);</span>
                                     }
-<span class="fc" id="L142">                                })))</span>
-<span class="fc" id="L143">                        .authorizationServerMetadataEndpoint(metadati -&gt; metadati</span>
-<span class="fc" id="L144">                                .authorizationServerMetadataCustomizer(dati -&gt; dati</span>
-<span class="fc" id="L145">                                        .claims(campi -&gt; {</span>
-<span class="fc" id="L146">                                            campi.remove(INTROSPECTION_ENDPOINT);</span>
-<span class="fc" id="L147">                                            campi.remove(INTROSPECTION_ENDPOINT_AUTH_METHODS_SUPPORTED);</span>
-<span class="fc" id="L148">                                        })</span>
-<span class="fc" id="L149">                                        .grantTypes(tipi -&gt; {</span>
-<span class="fc" id="L150">                                            tipi.clear();</span>
-<span class="fc" id="L151">                                            tipi.add(AuthorizationGrantType.AUTHORIZATION_CODE.getValue());</span>
-<span class="fc" id="L152">                                            tipi.add(AuthorizationGrantType.REFRESH_TOKEN.getValue());</span>
-<span class="fc" id="L153">                                        })</span>
-<span class="fc" id="L154">                                        .tokenEndpointAuthenticationMethods(metodi -&gt; {</span>
-<span class="fc" id="L155">                                            metodi.clear();</span>
-<span class="fc" id="L156">                                            metodi.add(ClientAuthenticationMethod.NONE.getValue());</span>
-<span class="fc" id="L157">                                        })</span>
-<span class="fc" id="L158">                                        .tokenRevocationEndpointAuthenticationMethods(metodi -&gt; {</span>
-<span class="fc" id="L159">                                            metodi.clear();</span>
-<span class="fc" id="L160">                                            metodi.add(ClientAuthenticationMethod.NONE.getValue());</span>
-<span class="fc" id="L161">                                        })</span>
-<span class="fc" id="L162">                                        .scopes(ambiti -&gt; {</span>
-<span class="fc" id="L163">                                            ambiti.clear();</span>
-<span class="fc" id="L164">                                            ambiti.add(Ambito.LETTURA.valore());</span>
-<span class="fc" id="L165">                                            ambiti.add(Ambito.AZIONI.valore());</span>
-<span class="fc" id="L166">                                        })</span>
-<span class="fc" id="L167">                                        .claim(&quot;client_id_metadata_document_supported&quot;, true))))</span>
+<span class="fc" id="L144">                                })))</span>
+<span class="fc" id="L145">                        .authorizationServerMetadataEndpoint(metadati -&gt; metadati</span>
+<span class="fc" id="L146">                                .authorizationServerMetadataCustomizer(dati -&gt; dati</span>
+<span class="fc" id="L147">                                        .claims(campi -&gt; {</span>
+<span class="fc" id="L148">                                            campi.remove(INTROSPECTION_ENDPOINT);</span>
+<span class="fc" id="L149">                                            campi.remove(INTROSPECTION_ENDPOINT_AUTH_METHODS_SUPPORTED);</span>
+<span class="fc" id="L150">                                        })</span>
+<span class="fc" id="L151">                                        .grantTypes(tipi -&gt; {</span>
+<span class="fc" id="L152">                                            tipi.clear();</span>
+<span class="fc" id="L153">                                            tipi.add(AuthorizationGrantType.AUTHORIZATION_CODE.getValue());</span>
+<span class="fc" id="L154">                                            tipi.add(AuthorizationGrantType.REFRESH_TOKEN.getValue());</span>
+<span class="fc" id="L155">                                        })</span>
+<span class="fc" id="L156">                                        .tokenEndpointAuthenticationMethods(metodi -&gt; {</span>
+<span class="fc" id="L157">                                            metodi.clear();</span>
+<span class="fc" id="L158">                                            metodi.add(ClientAuthenticationMethod.NONE.getValue());</span>
+<span class="fc" id="L159">                                        })</span>
+<span class="fc" id="L160">                                        .tokenRevocationEndpointAuthenticationMethods(metodi -&gt; {</span>
+<span class="fc" id="L161">                                            metodi.clear();</span>
+<span class="fc" id="L162">                                            metodi.add(ClientAuthenticationMethod.NONE.getValue());</span>
+<span class="fc" id="L163">                                        })</span>
+<span class="fc" id="L164">                                        .scopes(ambiti -&gt; {</span>
+<span class="fc" id="L165">                                            ambiti.clear();</span>
+<span class="fc" id="L166">                                            ambiti.add(Ambito.LETTURA.valore());</span>
+<span class="fc" id="L167">                                            ambiti.add(Ambito.AZIONI.valore());</span>
+<span class="fc" id="L168">                                        })</span>
+<span class="fc" id="L169">                                        .claim(&quot;client_id_metadata_document_supported&quot;, true))))</span>
                 // la sessione del browser, come nella catena principale: il consenso è dell'utente collegato
-<span class="fc" id="L169">                .addFilterAfter(restaConnesso, SecurityContextHolderFilter.class)</span>
-<span class="fc" id="L170">                .addFilterAfter(controlloSessione, SecurityContextHolderFilter.class)</span>
-<span class="fc" id="L171">                .securityContext(contesto -&gt; contesto.securityContextRepository(contestiDiSicurezza))</span>
-<span class="fc" id="L172">                .authorizeHttpRequests(regole -&gt; regole.anyRequest().authenticated())</span>
-<span class="fc" id="L173">                .exceptionHandling(eccezioni -&gt; eccezioni.defaultAuthenticationEntryPointFor(</span>
+<span class="fc" id="L171">                .addFilterAfter(restaConnesso, SecurityContextHolderFilter.class)</span>
+<span class="fc" id="L172">                .addFilterAfter(controlloSessione, SecurityContextHolderFilter.class)</span>
+                // dopo la sessione e prima dell'endpoint di autorizzazione, che rifiuterebbe il client non ammesso
+<span class="fc" id="L174">                .addFilterAfter(new TentativiNonAmmessi(AUTORIZZAZIONE, impostazioni, clientAssistenti, accessi),</span>
+                        SecurityContextHolderFilter.class)
+<span class="fc" id="L176">                .securityContext(contesto -&gt; contesto.securityContextRepository(contestiDiSicurezza))</span>
+<span class="fc" id="L177">                .authorizeHttpRequests(regole -&gt; regole.anyRequest().authenticated())</span>
+<span class="fc" id="L178">                .exceptionHandling(eccezioni -&gt; eccezioni.defaultAuthenticationEntryPointFor(</span>
                         new LoginUrlAuthenticationEntryPoint(&quot;/login&quot;),
-<span class="fc" id="L175">                        PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.GET, AUTORIZZAZIONE)));</span>
-<span class="fc" id="L176">        return http.build();</span>
+<span class="fc" id="L180">                        PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.GET, AUTORIZZAZIONE)));</span>
+<span class="fc" id="L181">        return http.build();</span>
     }
 
     @Bean
@@ -182,47 +187,47 @@ import tools.jackson.databind.json.JsonMapper;
             ServizioCollegamenti collegamenti, ServizioImpostazioniAssistenti impostazioni,
             StrumentiAssistenti strumenti, AccessiAssistentiApi accessi, JsonMapper json, Clock clock)
             throws Exception {
-<span class="fc" id="L185">        JwtDecoder verificatore = chiavi.verificatore(indirizzi);</span>
-<span class="fc" id="L186">        BearerTokenAuthenticationEntryPoint nonAutenticato = new BearerTokenAuthenticationEntryPoint();</span>
-<span class="fc" id="L187">        nonAutenticato.setResourceMetadataParameterResolver(richiesta -&gt; indirizzi.metadatiRisorsa());</span>
-<span class="fc" id="L188">        FiltroChiamateAssistenti chiamate = new FiltroChiamateAssistenti(collegamenti, impostazioni, strumenti,</span>
+<span class="fc" id="L190">        JwtDecoder verificatore = chiavi.verificatore(indirizzi);</span>
+<span class="fc" id="L191">        BearerTokenAuthenticationEntryPoint nonAutenticato = new BearerTokenAuthenticationEntryPoint();</span>
+<span class="fc" id="L192">        nonAutenticato.setResourceMetadataParameterResolver(richiesta -&gt; indirizzi.metadatiRisorsa());</span>
+<span class="fc" id="L193">        FiltroChiamateAssistenti chiamate = new FiltroChiamateAssistenti(collegamenti, impostazioni, strumenti,</span>
                 accessi, new LimitiChiamate&lt;&gt;(clock), nonAutenticato, indirizzi, json);
-<span class="fc" id="L190">        PathPatternRequestMatcher.Builder percorso = PathPatternRequestMatcher.withDefaults();</span>
-<span class="fc" id="L191">        http.securityMatcher(new OrRequestMatcher(percorso.matcher(IndirizziAssistenti.PERCORSO_MCP),</span>
-<span class="fc" id="L192">                        percorso.matcher(&quot;/.well-known/oauth-protected-resource&quot;),</span>
-<span class="fc" id="L193">                        percorso.matcher(&quot;/.well-known/oauth-protected-resource/**&quot;)))</span>
-<span class="fc" id="L194">                .sessionManagement(sessione -&gt; sessione.sessionCreationPolicy(SessionCreationPolicy.STATELESS))</span>
-<span class="fc" id="L195">                .requestCache(AbstractHttpConfigurer::disable)</span>
+<span class="fc" id="L195">        PathPatternRequestMatcher.Builder percorso = PathPatternRequestMatcher.withDefaults();</span>
+<span class="fc" id="L196">        http.securityMatcher(new OrRequestMatcher(percorso.matcher(IndirizziAssistenti.PERCORSO_MCP),</span>
+<span class="fc" id="L197">                        percorso.matcher(&quot;/.well-known/oauth-protected-resource&quot;),</span>
+<span class="fc" id="L198">                        percorso.matcher(&quot;/.well-known/oauth-protected-resource/**&quot;)))</span>
+<span class="fc" id="L199">                .sessionManagement(sessione -&gt; sessione.sessionCreationPolicy(SessionCreationPolicy.STATELESS))</span>
+<span class="fc" id="L200">                .requestCache(AbstractHttpConfigurer::disable)</span>
                 // Protezione CSRF predefinita: le chiamate senza token Bearer si fermano prima con 401 e l'indirizzo
                 // dei metadati; quelle con il token, che un altro sito non può allegare, il server delle risorse le
                 // esclude già dalla protezione.
-<span class="fc" id="L199">                .addFilterBefore(new ChiamateConToken(percorso.matcher(IndirizziAssistenti.PERCORSO_MCP),</span>
+<span class="fc" id="L204">                .addFilterBefore(new ChiamateConToken(percorso.matcher(IndirizziAssistenti.PERCORSO_MCP),</span>
                         nonAutenticato), CsrfFilter.class)
-<span class="fc" id="L201">                .formLogin(AbstractHttpConfigurer::disable)</span>
-<span class="fc" id="L202">                .httpBasic(AbstractHttpConfigurer::disable)</span>
-<span class="fc" id="L203">                .logout(AbstractHttpConfigurer::disable)</span>
-<span class="fc" id="L204">                .anonymous(Customizer.withDefaults())</span>
-<span class="fc" id="L205">                .addFilterBefore(new OrigineAssistenti(OrigineAssistenti.di(indirizzi.emittente())),</span>
+<span class="fc" id="L206">                .formLogin(AbstractHttpConfigurer::disable)</span>
+<span class="fc" id="L207">                .httpBasic(AbstractHttpConfigurer::disable)</span>
+<span class="fc" id="L208">                .logout(AbstractHttpConfigurer::disable)</span>
+<span class="fc" id="L209">                .anonymous(Customizer.withDefaults())</span>
+<span class="fc" id="L210">                .addFilterBefore(new OrigineAssistenti(OrigineAssistenti.di(indirizzi.emittente())),</span>
                         BearerTokenAuthenticationFilter.class)
-<span class="fc" id="L207">                .addFilterAfter(chiamate, AuthorizationFilter.class)</span>
-<span class="fc" id="L208">                .oauth2ResourceServer(risorsa -&gt; risorsa</span>
-<span class="fc" id="L209">                        .jwt(jwt -&gt; jwt.decoder(verificatore))</span>
-<span class="fc" id="L210">                        .authenticationEntryPoint(nonAutenticato)</span>
-<span class="fc" id="L211">                        .protectedResourceMetadata(metadati -&gt; metadati.protectedResourceMetadataCustomizer(</span>
-<span class="fc" id="L212">                                dati -&gt; dati.resource(indirizzi.risorsa())</span>
-<span class="fc" id="L213">                                        .authorizationServer(indirizzi.emittente())</span>
-<span class="fc" id="L214">                                        .scopes(ambiti -&gt; {</span>
-<span class="fc" id="L215">                                            ambiti.clear();</span>
-<span class="fc" id="L216">                                            ambiti.add(Ambito.LETTURA.valore());</span>
-<span class="fc" id="L217">                                            ambiti.add(Ambito.AZIONI.valore());</span>
-<span class="fc" id="L218">                                        })</span>
-<span class="fc" id="L219">                                        .resourceName(&quot;PICUS&quot;)</span>
-<span class="fc" id="L220">                                        .tlsClientCertificateBoundAccessTokens(false))))</span>
-<span class="fc" id="L221">                .authorizeHttpRequests(regole -&gt; regole</span>
-<span class="fc" id="L222">                        .requestMatchers(IndirizziAssistenti.PERCORSO_MCP)</span>
-<span class="fc" id="L223">                        .hasAuthority(&quot;SCOPE_&quot; + Ambito.LETTURA.valore())</span>
-<span class="fc" id="L224">                        .anyRequest().permitAll());</span>
-<span class="fc" id="L225">        return http.build();</span>
+<span class="fc" id="L212">                .addFilterAfter(chiamate, AuthorizationFilter.class)</span>
+<span class="fc" id="L213">                .oauth2ResourceServer(risorsa -&gt; risorsa</span>
+<span class="fc" id="L214">                        .jwt(jwt -&gt; jwt.decoder(verificatore))</span>
+<span class="fc" id="L215">                        .authenticationEntryPoint(nonAutenticato)</span>
+<span class="fc" id="L216">                        .protectedResourceMetadata(metadati -&gt; metadati.protectedResourceMetadataCustomizer(</span>
+<span class="fc" id="L217">                                dati -&gt; dati.resource(indirizzi.risorsa())</span>
+<span class="fc" id="L218">                                        .authorizationServer(indirizzi.emittente())</span>
+<span class="fc" id="L219">                                        .scopes(ambiti -&gt; {</span>
+<span class="fc" id="L220">                                            ambiti.clear();</span>
+<span class="fc" id="L221">                                            ambiti.add(Ambito.LETTURA.valore());</span>
+<span class="fc" id="L222">                                            ambiti.add(Ambito.AZIONI.valore());</span>
+<span class="fc" id="L223">                                        })</span>
+<span class="fc" id="L224">                                        .resourceName(&quot;PICUS&quot;)</span>
+<span class="fc" id="L225">                                        .tlsClientCertificateBoundAccessTokens(false))))</span>
+<span class="fc" id="L226">                .authorizeHttpRequests(regole -&gt; regole</span>
+<span class="fc" id="L227">                        .requestMatchers(IndirizziAssistenti.PERCORSO_MCP)</span>
+<span class="fc" id="L228">                        .hasAuthority(&quot;SCOPE_&quot; + Ambito.LETTURA.valore())</span>
+<span class="fc" id="L229">                        .anyRequest().permitAll());</span>
+<span class="fc" id="L230">        return http.build();</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

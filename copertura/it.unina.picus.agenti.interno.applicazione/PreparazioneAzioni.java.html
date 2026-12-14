@@ -10,12 +10,16 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import it.unina.picus.agenti.interno.dominio.AzionePreparata;
+import it.unina.picus.agenti.interno.dominio.Collegamento;
+import it.unina.picus.agenti.interno.dominio.ModalitaConferma;
 import it.unina.picus.agenti.interno.dominio.StatoAzione;
 import it.unina.picus.agenti.interno.dominio.TipoAzione;
+import it.unina.picus.comunicazioni.api.NotificheAssistentiApi;
+import it.unina.picus.comunicazioni.api.NotificheAssistentiApi.AzioneDaNotificare;
 
 /**
- * Preparazione delle azioni per gli strumenti degli assistenti: salva l'azione in attesa di conferma e non cambia
- * nient'altro in PICUS. Un account ha al più {@value #MASSIMO_IN_ATTESA} azioni in attesa, così un assistente che
+ * Preparazione delle azioni per gli strumenti degli assistenti: salva l'azione in attesa di conferma, sceglie dove la
+ * persona la conferma e, se la conferma è in PICUS, le manda la notifica «Da confermare». Non cambia nient'altro. Un account ha al più {@value #MASSIMO_IN_ATTESA} azioni in attesa, così un assistente che
  * insiste non riempie la pagina dell'utente.
  */
 @Service
@@ -25,12 +29,39 @@ public class PreparazioneAzioni {
     public static final int MASSIMO_IN_ATTESA = 20;
 
     private final ArchivioAzioni archivio;
+    private final ArchivioAssistenti assistenti;
+    private final ServizioImpostazioniAssistenti impostazioni;
+    private final NotificheAssistentiApi notifiche;
     private final Clock clock;
 
-<span class="fc" id="L30">    PreparazioneAzioni(ArchivioAzioni archivio, Clock clock) {</span>
-<span class="fc" id="L31">        this.archivio = archivio;</span>
-<span class="fc" id="L32">        this.clock = clock;</span>
-<span class="fc" id="L33">    }</span>
+    PreparazioneAzioni(ArchivioAzioni archivio, ArchivioAssistenti assistenti,
+<span class="fc" id="L38">            ServizioImpostazioniAssistenti impostazioni, NotificheAssistentiApi notifiche, Clock clock) {</span>
+<span class="fc" id="L39">        this.archivio = archivio;</span>
+<span class="fc" id="L40">        this.assistenti = assistenti;</span>
+<span class="fc" id="L41">        this.impostazioni = impostazioni;</span>
+<span class="fc" id="L42">        this.notifiche = notifiche;</span>
+<span class="fc" id="L43">        this.clock = clock;</span>
+<span class="fc" id="L44">    }</span>
+
+    /**
+     * Dove si conferma un'azione di questo tipo per questa chiamata: le notifiche lette partono subito; la proposta di
+     * appuntamento si completa sempre in PICUS; le altre si confermano nella chat se il client lo sa fare e il Banco
+     * non ha scelto «Sempre in PICUS».
+     *
+     * @param chiamata chi chiama
+     * @param tipo azione
+     * @return modo della conferma
+     */
+    public ModoConferma modo(ChiamataAssistente chiamata, TipoAzione tipo) {
+<span class="fc bfc" id="L56" title="All 2 branches covered.">        if (tipo.immediata()) {</span>
+<span class="fc" id="L57">            return ModoConferma.SUBITO;</span>
+        }
+<span class="fc bfc" id="L59" title="All 4 branches covered.">        if (tipo.daCompletare() || !chiamata.confermaInChat()</span>
+<span class="fc bfc" id="L60" title="All 2 branches covered.">                || impostazioni.modalitaConferma() == ModalitaConferma.PICUS) {</span>
+<span class="fc" id="L61">            return ModoConferma.PICUS;</span>
+        }
+<span class="fc" id="L63">        return ModoConferma.CHAT;</span>
+    }
 
     /**
      * Salva un'azione in attesa della conferma dell'account della chiamata.
@@ -40,23 +71,48 @@ public class PreparazioneAzioni {
      * @param chiamata chi chiama
      * @param tipo azione
      * @param parametri identificativi, codici e istanti dell'azione
-     * @return l'azione salvata, con la scadenza
+     * @param riepilogo cosa farà l'azione, senza dati degli assistiti, per la notifica
+     * @return l'azione salvata, con la scadenza, e dove si conferma
      * @throws StrumentoNonEseguibileException se l'account ha già troppe azioni in attesa
      */
     @Transactional
-    public AzionePreparata prepara(ChiamataAssistente chiamata, TipoAzione tipo, Map&lt;String, String&gt; parametri) {
-<span class="fc" id="L48">        UUID accountId = chiamata.identita().accountId();</span>
-<span class="fc" id="L49">        archivio.bloccaPreparazione(accountId);</span>
-<span class="fc" id="L50">        Instant adesso = clock.instant();</span>
-<span class="fc bfc" id="L51" title="All 2 branches covered.">        if (archivio.inAttesaDi(accountId, adesso).size() &gt;= MASSIMO_IN_ATTESA) {</span>
-<span class="fc" id="L52">            throw new StrumentoNonEseguibileException(&quot;Ci sono già &quot; + MASSIMO_IN_ATTESA + &quot; azioni da confermare: &quot;</span>
+    public Preparata prepara(ChiamataAssistente chiamata, TipoAzione tipo, Map&lt;String, String&gt; parametri,
+            String riepilogo) {
+<span class="fc" id="L81">        UUID accountId = chiamata.identita().accountId();</span>
+<span class="fc" id="L82">        archivio.bloccaPreparazione(accountId);</span>
+<span class="fc" id="L83">        Instant adesso = clock.instant();</span>
+<span class="fc bfc" id="L84" title="All 2 branches covered.">        if (archivio.inAttesaDi(accountId, adesso).size() &gt;= MASSIMO_IN_ATTESA) {</span>
+<span class="fc" id="L85">            throw new StrumentoNonEseguibileException(&quot;Ci sono già &quot; + MASSIMO_IN_ATTESA + &quot; azioni da confermare: &quot;</span>
                     + &quot;chiedi all'utente di confermarle o annullarle in PICUS prima di prepararne altre.&quot;, 429);
         }
-<span class="fc" id="L55">        AzionePreparata azione = new AzionePreparata(UUID.randomUUID(), accountId,</span>
-<span class="fc" id="L56">                chiamata.identita().ruolo(), chiamata.collegamento(), tipo, parametri, adesso,</span>
-<span class="fc" id="L57">                adesso.plus(AzionePreparata.DURATA), StatoAzione.IN_ATTESA, null, null);</span>
-<span class="fc" id="L58">        archivio.aggiungi(azione);</span>
-<span class="fc" id="L59">        return azione;</span>
+<span class="fc" id="L88">        AzionePreparata azione = new AzionePreparata(UUID.randomUUID(), accountId,</span>
+<span class="fc" id="L89">                chiamata.identita().ruolo(), chiamata.collegamento(), tipo, parametri, adesso,</span>
+<span class="fc" id="L90">                adesso.plus(AzionePreparata.DURATA), StatoAzione.IN_ATTESA, null, null);</span>
+<span class="fc" id="L91">        archivio.aggiungi(azione);</span>
+<span class="fc" id="L92">        ModoConferma modo = modo(chiamata, tipo);</span>
+<span class="fc bfc" id="L93" title="All 2 branches covered.">        if (modo == ModoConferma.PICUS) {</span>
+<span class="fc" id="L94">            notifiche.notificaAzione(new AzioneDaNotificare(azione.id(), accountId, tipo.strumento(), tipo.etichetta(),</span>
+<span class="fc" id="L95">                    riepilogo, nomeAssistente(chiamata.collegamento()), azione.scadeIl(), tipo.daCompletare(),</span>
+                    adesso));
+        }
+<span class="fc" id="L98">        return new Preparata(azione, modo);</span>
+    }
+
+    /**
+     * @param collegamentoId collegamento
+     * @return nome con cui l'assistente si è presentato al collegamento
+     */
+    public String nomeAssistente(String collegamentoId) {
+<span class="fc" id="L106">        return assistenti.collegamento(collegamentoId).map(Collegamento::clientNome).orElse(&quot;Assistente&quot;);</span>
+    }
+
+    /**
+     * Azione appena preparata.
+     *
+     * @param azione azione salvata
+     * @param modo dove la persona la conferma
+     */
+<span class="fc" id="L115">    public record Preparata(AzionePreparata azione, ModoConferma modo) {</span>
     }
 
     /**
@@ -68,15 +124,15 @@ public class PreparazioneAzioni {
      * @throws NoSuchElementException se non esiste o l'ha preparata un altro collegamento
      */
     public AzionePreparata propria(ChiamataAssistente chiamata, UUID id) {
-<span class="fc" id="L71">        return archivio.azione(id)</span>
-<span class="pc bpc" id="L72" title="1 of 2 branches missed.">                .filter(azione -&gt; azione.accountId().equals(chiamata.identita().accountId())</span>
-<span class="fc bfc" id="L73" title="All 2 branches covered.">                        &amp;&amp; azione.collegamentoId().equals(chiamata.collegamento()))</span>
-<span class="fc" id="L74">                .orElseThrow(NoSuchElementException::new);</span>
+<span class="fc" id="L127">        return archivio.azione(id)</span>
+<span class="pc bpc" id="L128" title="1 of 2 branches missed.">                .filter(azione -&gt; azione.accountId().equals(chiamata.identita().accountId())</span>
+<span class="fc bfc" id="L129" title="All 2 branches covered.">                        &amp;&amp; azione.collegamentoId().equals(chiamata.collegamento()))</span>
+<span class="fc" id="L130">                .orElseThrow(NoSuchElementException::new);</span>
     }
 
     /** {@return l'istante attuale, lo stesso orologio delle scadenze} */
     public Instant adesso() {
-<span class="fc" id="L79">        return clock.instant();</span>
+<span class="fc" id="L135">        return clock.instant();</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

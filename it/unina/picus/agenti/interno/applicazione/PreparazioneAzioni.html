@@ -57,6 +57,7 @@ loadScripts(document, 'script');</script>
 <div class="toc-header">Contents&nbsp;<input type="text" class="filter-input" disabled placeholder="Filter contents (type .)" aria-label="Filter table of contents" autocomplete="off" spellcheck="false"><input type="reset" class="reset-filter" disabled tabindex="-1" value="Reset"></div>
 <ol class="toc-list" tabindex="-1">
 <li><a href="#" tabindex="0">Description</a></li>
+<li><a href="#nested-class-summary" tabindex="0">Nested Class Summary</a></li>
 <li><a href="#field-summary" tabindex="0">Field Summary</a></li>
 <li><a href="#constructor-summary" tabindex="0">Constructor Summary</a></li>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
@@ -67,12 +68,14 @@ loadScripts(document, 'script');</script>
 </li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
-<li><a href="#%3Cinit%3E(it.unina.picus.agenti.interno.applicazione.ArchivioAzioni,java.time.Clock)" tabindex="0">PreparazioneAzioni(ArchivioAzioni, Clock)</a></li>
+<li><a href="#%3Cinit%3E(it.unina.picus.agenti.interno.applicazione.ArchivioAzioni,it.unina.picus.agenti.interno.applicazione.ArchivioAssistenti,it.unina.picus.agenti.interno.applicazione.ServizioImpostazioniAssistenti,it.unina.picus.comunicazioni.api.NotificheAssistentiApi,java.time.Clock)" tabindex="0">PreparazioneAzioni(ArchivioAzioni, ArchivioAssistenti, ServizioImpostazioniAssistenti, NotificheAssistentiApi, Clock)</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
-<li><a href="#prepara(it.unina.picus.agenti.interno.applicazione.ChiamataAssistente,it.unina.picus.agenti.interno.dominio.TipoAzione,java.util.Map)" tabindex="0">prepara(ChiamataAssistente, TipoAzione, Map)</a></li>
+<li><a href="#modo(it.unina.picus.agenti.interno.applicazione.ChiamataAssistente,it.unina.picus.agenti.interno.dominio.TipoAzione)" tabindex="0">modo(ChiamataAssistente, TipoAzione)</a></li>
+<li><a href="#prepara(it.unina.picus.agenti.interno.applicazione.ChiamataAssistente,it.unina.picus.agenti.interno.dominio.TipoAzione,java.util.Map,java.lang.String)" tabindex="0">prepara(ChiamataAssistente, TipoAzione, Map, String)</a></li>
+<li><a href="#nomeAssistente(java.lang.String)" tabindex="0">nomeAssistente(String)</a></li>
 <li><a href="#propria(it.unina.picus.agenti.interno.applicazione.ChiamataAssistente,java.util.UUID)" tabindex="0">propria(ChiamataAssistente, UUID)</a></li>
 <li><a href="#adesso()" tabindex="0">adesso()</a></li>
 </ol>
@@ -93,13 +96,30 @@ loadScripts(document, 'script');</script>
 <div class="type-signature"><span class="annotations">@Service
 </span><span class="modifiers">public class </span><span class="element-name type-name-label">PreparazioneAzioni</span>
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a></span></div>
-<div class="block">Preparazione delle azioni per gli strumenti degli assistenti: salva l'azione in attesa di conferma e non cambia
-nient'altro in PICUS. Un account ha al più <a href="#MASSIMO_IN_ATTESA">20</a> azioni in attesa, così un assistente che
+<div class="block">Preparazione delle azioni per gli strumenti degli assistenti: salva l'azione in attesa di conferma, sceglie dove la
+persona la conferma e, se la conferma è in PICUS, le manda la notifica «Da confermare». Non cambia nient'altro. Un account ha al più <a href="#MASSIMO_IN_ATTESA">20</a> azioni in attesa, così un assistente che
 insiste non riempie la pagina dell'utente.</div>
 </div>
 </section>
 <section class="summary">
 <ul class="summary-list">
+<!-- ======== NESTED CLASS SUMMARY ======== -->
+<li>
+<section class="nested-class-summary" id="nested-class-summary">
+<h2>Nested Class Summary</h2>
+<div class="caption"><span>Nested Classes</span></div>
+<div class="summary-table three-column-summary">
+<div class="table-header col-first">Modifier and Type</div>
+<div class="table-header col-second">Class</div>
+<div class="table-header col-last">Description</div>
+<div class="col-first even-row-color"><code>static final record&nbsp;</code></div>
+<div class="col-second even-row-color"><code><a href="PreparazioneAzioni.Preparata.html" class="type-name-link" title="class in it.unina.picus.agenti.interno.applicazione">PreparazioneAzioni.Preparata</a></code></div>
+<div class="col-last even-row-color">
+<div class="block">Azione appena preparata.</div>
+</div>
+</div>
+</section>
+</li>
 <!-- =========== FIELD SUMMARY =========== -->
 <li>
 <section class="field-summary" id="field-summary">
@@ -125,7 +145,10 @@ insiste non riempie la pagina dell'utente.</div>
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Constructor</div>
 <div class="table-header col-last">Description</div>
-<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.agenti.interno.applicazione.ArchivioAzioni,java.time.Clock)" class="member-name-link">PreparazioneAzioni</a><wbr>(<a href="ArchivioAzioni.html" title="interface in it.unina.picus.agenti.interno.applicazione">ArchivioAzioni</a>&nbsp;archivio,
+<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.agenti.interno.applicazione.ArchivioAzioni,it.unina.picus.agenti.interno.applicazione.ArchivioAssistenti,it.unina.picus.agenti.interno.applicazione.ServizioImpostazioniAssistenti,it.unina.picus.comunicazioni.api.NotificheAssistentiApi,java.time.Clock)" class="member-name-link">PreparazioneAzioni</a><wbr>(<a href="ArchivioAzioni.html" title="interface in it.unina.picus.agenti.interno.applicazione">ArchivioAzioni</a>&nbsp;archivio,
+ <a href="ArchivioAssistenti.html" title="interface in it.unina.picus.agenti.interno.applicazione">ArchivioAssistenti</a>&nbsp;assistenti,
+ <a href="ServizioImpostazioniAssistenti.html" title="class in it.unina.picus.agenti.interno.applicazione">ServizioImpostazioniAssistenti</a>&nbsp;impostazioni,
+ <a href="../../../comunicazioni/api/NotificheAssistentiApi.html" title="interface in it.unina.picus.comunicazioni.api">NotificheAssistentiApi</a>&nbsp;notifiche,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Clock.html" title="class or interface in java.time" class="external-link">Clock</a>&nbsp;clock)</code></div>
 <div class="col-last even-row-color">&nbsp;</div>
 </div>
@@ -147,10 +170,22 @@ insiste non riempie la pagina dell'utente.</div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns l'istante attuale, lo stesso orologio delle scadenze.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../dominio/AzionePreparata.html" title="class in it.unina.picus.agenti.interno.dominio">AzionePreparata</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#prepara(it.unina.picus.agenti.interno.applicazione.ChiamataAssistente,it.unina.picus.agenti.interno.dominio.TipoAzione,java.util.Map)" class="member-name-link">prepara</a><wbr>(<a href="ChiamataAssistente.html" title="class in it.unina.picus.agenti.interno.applicazione">ChiamataAssistente</a>&nbsp;chiamata,
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="ModoConferma.html" title="enum class in it.unina.picus.agenti.interno.applicazione">ModoConferma</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#modo(it.unina.picus.agenti.interno.applicazione.ChiamataAssistente,it.unina.picus.agenti.interno.dominio.TipoAzione)" class="member-name-link">modo</a><wbr>(<a href="ChiamataAssistente.html" title="class in it.unina.picus.agenti.interno.applicazione">ChiamataAssistente</a>&nbsp;chiamata,
+ <a href="../dominio/TipoAzione.html" title="enum class in it.unina.picus.agenti.interno.dominio">TipoAzione</a>&nbsp;tipo)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Dove si conferma un'azione di questo tipo per questa chiamata: le notifiche lette partono subito; la proposta di
+appuntamento si completa sempre in PICUS; le altre si confermano nella chat se il client lo sa fare e il Banco
+non ha scelto «Sempre in PICUS».</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#nomeAssistente(java.lang.String)" class="member-name-link">nomeAssistente</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;collegamentoId)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="PreparazioneAzioni.Preparata.html" title="class in it.unina.picus.agenti.interno.applicazione">PreparazioneAzioni.Preparata</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#prepara(it.unina.picus.agenti.interno.applicazione.ChiamataAssistente,it.unina.picus.agenti.interno.dominio.TipoAzione,java.util.Map,java.lang.String)" class="member-name-link">prepara</a><wbr>(<a href="ChiamataAssistente.html" title="class in it.unina.picus.agenti.interno.applicazione">ChiamataAssistente</a>&nbsp;chiamata,
  <a href="../dominio/TipoAzione.html" title="enum class in it.unina.picus.agenti.interno.dominio">TipoAzione</a>&nbsp;tipo,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>,<wbr><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;parametri)</code></div>
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>,<wbr><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;parametri,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;riepilogo)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Salva un'azione in attesa della conferma dell'account della chiamata.</div>
 </div>
@@ -203,10 +238,13 @@ insiste non riempie la pagina dell'utente.</div>
 <h2>Constructor Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="&lt;init&gt;(it.unina.picus.agenti.interno.applicazione.ArchivioAzioni,java.time.Clock)">
+<section class="detail" id="&lt;init&gt;(it.unina.picus.agenti.interno.applicazione.ArchivioAzioni,it.unina.picus.agenti.interno.applicazione.ArchivioAssistenti,it.unina.picus.agenti.interno.applicazione.ServizioImpostazioniAssistenti,it.unina.picus.comunicazioni.api.NotificheAssistentiApi,java.time.Clock)">
 <h3>PreparazioneAzioni</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="element-name">PreparazioneAzioni</span><wbr><span class="parameters">(<a href="ArchivioAzioni.html" title="interface in it.unina.picus.agenti.interno.applicazione">ArchivioAzioni</a>&nbsp;archivio,
+ <a href="ArchivioAssistenti.html" title="interface in it.unina.picus.agenti.interno.applicazione">ArchivioAssistenti</a>&nbsp;assistenti,
+ <a href="ServizioImpostazioniAssistenti.html" title="class in it.unina.picus.agenti.interno.applicazione">ServizioImpostazioniAssistenti</a>&nbsp;impostazioni,
+ <a href="../../../comunicazioni/api/NotificheAssistentiApi.html" title="interface in it.unina.picus.comunicazioni.api">NotificheAssistentiApi</a>&nbsp;notifiche,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Clock.html" title="class or interface in java.time" class="external-link">Clock</a>&nbsp;clock)</span></div>
 </div>
 </section>
@@ -220,13 +258,33 @@ insiste non riempie la pagina dell'utente.</div>
 <h2>Method Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="prepara(it.unina.picus.agenti.interno.applicazione.ChiamataAssistente,it.unina.picus.agenti.interno.dominio.TipoAzione,java.util.Map)">
+<section class="detail" id="modo(it.unina.picus.agenti.interno.applicazione.ChiamataAssistente,it.unina.picus.agenti.interno.dominio.TipoAzione)">
+<h3>modo</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="ModoConferma.html" title="enum class in it.unina.picus.agenti.interno.applicazione">ModoConferma</a></span>&nbsp;<span class="element-name">modo</span><wbr><span class="parameters">(<a href="ChiamataAssistente.html" title="class in it.unina.picus.agenti.interno.applicazione">ChiamataAssistente</a>&nbsp;chiamata,
+ <a href="../dominio/TipoAzione.html" title="enum class in it.unina.picus.agenti.interno.dominio">TipoAzione</a>&nbsp;tipo)</span></div>
+<div class="block">Dove si conferma un'azione di questo tipo per questa chiamata: le notifiche lette partono subito; la proposta di
+appuntamento si completa sempre in PICUS; le altre si confermano nella chat se il client lo sa fare e il Banco
+non ha scelto «Sempre in PICUS».</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>chiamata</code> - chi chiama</dd>
+<dd><code>tipo</code> - azione</dd>
+<dt>Returns:</dt>
+<dd>modo della conferma</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="prepara(it.unina.picus.agenti.interno.applicazione.ChiamataAssistente,it.unina.picus.agenti.interno.dominio.TipoAzione,java.util.Map,java.lang.String)">
 <h3>prepara</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@Transactional
-</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="../dominio/AzionePreparata.html" title="class in it.unina.picus.agenti.interno.dominio">AzionePreparata</a></span>&nbsp;<span class="element-name">prepara</span><wbr><span class="parameters">(<a href="ChiamataAssistente.html" title="class in it.unina.picus.agenti.interno.applicazione">ChiamataAssistente</a>&nbsp;chiamata,
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="PreparazioneAzioni.Preparata.html" title="class in it.unina.picus.agenti.interno.applicazione">PreparazioneAzioni.Preparata</a></span>&nbsp;<span class="element-name">prepara</span><wbr><span class="parameters">(<a href="ChiamataAssistente.html" title="class in it.unina.picus.agenti.interno.applicazione">ChiamataAssistente</a>&nbsp;chiamata,
  <a href="../dominio/TipoAzione.html" title="enum class in it.unina.picus.agenti.interno.dominio">TipoAzione</a>&nbsp;tipo,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>,<wbr><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;parametri)</span></div>
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>,<wbr><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;parametri,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;riepilogo)</span></div>
 <div class="block">Salva un'azione in attesa della conferma dell'account della chiamata.
 La verifica della quota e il salvataggio avvengono sotto lo stesso blocco transazionale.
 Le scadenze si valutano dopo l'eventuale attesa del blocco.</div>
@@ -235,10 +293,25 @@ Le scadenze si valutano dopo l'eventuale attesa del blocco.</div>
 <dd><code>chiamata</code> - chi chiama</dd>
 <dd><code>tipo</code> - azione</dd>
 <dd><code>parametri</code> - identificativi, codici e istanti dell'azione</dd>
+<dd><code>riepilogo</code> - cosa farà l'azione, senza dati degli assistiti, per la notifica</dd>
 <dt>Returns:</dt>
-<dd>l'azione salvata, con la scadenza</dd>
+<dd>l'azione salvata, con la scadenza, e dove si conferma</dd>
 <dt>Throws:</dt>
 <dd><code><a href="StrumentoNonEseguibileException.html" title="class in it.unina.picus.agenti.interno.applicazione">StrumentoNonEseguibileException</a></code> - se l'account ha già troppe azioni in attesa</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="nomeAssistente(java.lang.String)">
+<h3>nomeAssistente</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">nomeAssistente</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;collegamentoId)</span></div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>collegamentoId</code> - collegamento</dd>
+<dt>Returns:</dt>
+<dd>nome con cui l'assistente si è presentato al collegamento</dd>
 </dl>
 </div>
 </section>

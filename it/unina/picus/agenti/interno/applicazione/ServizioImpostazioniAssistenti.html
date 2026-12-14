@@ -57,6 +57,7 @@ loadScripts(document, 'script');</script>
 <div class="toc-header">Contents&nbsp;<input type="text" class="filter-input" disabled placeholder="Filter contents (type .)" aria-label="Filter table of contents" autocomplete="off" spellcheck="false"><input type="reset" class="reset-filter" disabled tabindex="-1" value="Reset"></div>
 <ol class="toc-list" tabindex="-1">
 <li><a href="#" tabindex="0">Description</a></li>
+<li><a href="#nested-class-summary" tabindex="0">Nested Class Summary</a></li>
 <li><a href="#constructor-summary" tabindex="0">Constructor Summary</a></li>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
@@ -70,6 +71,16 @@ loadScripts(document, 'script');</script>
 <li><a href="#aggiornaRuolo(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.utenze.api.RuoloUtente,boolean,long)" tabindex="0">aggiornaRuolo(IdentitaAutenticata, RuoloUtente, boolean, long)</a></li>
 <li><a href="#domini(it.unina.picus.utenze.api.IdentitaAutenticata)" tabindex="0">domini(IdentitaAutenticata)</a></li>
 <li><a href="#aggiungiDominio(it.unina.picus.utenze.api.IdentitaAutenticata,java.lang.String)" tabindex="0">aggiungiDominio(IdentitaAutenticata, String)</a></li>
+<li><a href="#impostaAmmesso(it.unina.picus.utenze.api.IdentitaAutenticata,java.lang.String,boolean)" tabindex="0">impostaAmmesso(IdentitaAutenticata, String, boolean)</a></li>
+<li><a href="#tentativi(it.unina.picus.utenze.api.IdentitaAutenticata)" tabindex="0">tentativi(IdentitaAutenticata)</a></li>
+<li><a href="#ammettiTentativo(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)" tabindex="0">ammettiTentativo(IdentitaAutenticata, UUID)</a></li>
+<li><a href="#ignoraTentativo(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)" tabindex="0">ignoraTentativo(IdentitaAutenticata, UUID)</a></li>
+<li><a href="#registraTentativo(it.unina.picus.utenze.api.IdentitaAutenticata,java.lang.String,java.lang.String)" tabindex="0">registraTentativo(IdentitaAutenticata, String, String)</a></li>
+<li><a href="#tentativoInSospeso(java.lang.String)" tabindex="0">tentativoInSospeso(String)</a></li>
+<li><a href="#conferma(it.unina.picus.utenze.api.IdentitaAutenticata)" tabindex="0">conferma(IdentitaAutenticata)</a></li>
+<li><a href="#aggiornaConferma(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.agenti.interno.dominio.ModalitaConferma,long)" tabindex="0">aggiornaConferma(IdentitaAutenticata, ModalitaConferma, long)</a></li>
+<li><a href="#modalitaConferma()" tabindex="0">modalitaConferma()</a></li>
+<li><a href="#statoClient(java.net.URI)" tabindex="0">statoClient(URI)</a></li>
 <li><a href="#togliDominio(it.unina.picus.utenze.api.IdentitaAutenticata,java.lang.String)" tabindex="0">togliDominio(IdentitaAutenticata, String)</a></li>
 <li><a href="#attivi(it.unina.picus.utenze.api.RuoloUtente)" tabindex="0">attivi(RuoloUtente)</a></li>
 <li><a href="#dominiAmmessi()" tabindex="0">dominiAmmessi()</a></li>
@@ -91,13 +102,31 @@ loadScripts(document, 'script');</script>
 <div class="type-signature"><span class="annotations">@Service
 </span><span class="modifiers">public class </span><span class="element-name type-name-label">ServizioImpostazioniAssistenti</span>
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a></span></div>
-<div class="block">Impostazioni del Banco sugli assistenti AI: un interruttore per ruolo, spento finché il Banco non lo accende, e i
-domini dei client ammessi. Le chiamate degli assistenti le leggono a ogni richiesta da una copia che dura al più due
+<div class="block">Impostazioni del Banco sugli assistenti AI: un interruttore per ruolo, spento finché il Banco non lo accende, gli
+assistenti ammessi (un dominio con nome e levetta), i tentativi di collegamento da assistenti non ancora ammessi e dove
+si confermano le azioni. Le chiamate degli assistenti le leggono a ogni richiesta da una copia che dura al più due
 secondi: uno spegnimento vale entro due secondi (QS-19), subito su questo processo.</div>
 </div>
 </section>
 <section class="summary">
 <ul class="summary-list">
+<!-- ======== NESTED CLASS SUMMARY ======== -->
+<li>
+<section class="nested-class-summary" id="nested-class-summary">
+<h2>Nested Class Summary</h2>
+<div class="caption"><span>Nested Classes</span></div>
+<div class="summary-table three-column-summary">
+<div class="table-header col-first">Modifier and Type</div>
+<div class="table-header col-second">Class</div>
+<div class="table-header col-last">Description</div>
+<div class="col-first even-row-color"><code>static enum&nbsp;</code></div>
+<div class="col-second even-row-color"><code><a href="ServizioImpostazioniAssistenti.StatoClient.html" class="type-name-link" title="enum class in it.unina.picus.agenti.interno.applicazione">ServizioImpostazioniAssistenti.StatoClient</a></code></div>
+<div class="col-last even-row-color">
+<div class="block">Stato di un client rispetto agli assistenti ammessi.</div>
+</div>
+</div>
+</section>
+</li>
 <!-- ======== CONSTRUCTOR SUMMARY ======== -->
 <li>
 <section class="constructor-summary" id="constructor-summary">
@@ -124,39 +153,98 @@ secondi: uno spegnimento vale entro due secondi (QS-19), subito su questo proces
 <div class="table-header col-first">Modifier and Type</div>
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../dominio/ImpostazioneRuolo.html" title="class in it.unina.picus.agenti.interno.dominio">ImpostazioneRuolo</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#aggiornaRuolo(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.utenze.api.RuoloUtente,boolean,long)" class="member-name-link">aggiornaRuolo</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../dominio/ImpostazioneConferma.html" title="class in it.unina.picus.agenti.interno.dominio">ImpostazioneConferma</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#aggiornaConferma(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.agenti.interno.dominio.ModalitaConferma,long)" class="member-name-link">aggiornaConferma</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+ <a href="../dominio/ModalitaConferma.html" title="enum class in it.unina.picus.agenti.interno.dominio">ModalitaConferma</a>&nbsp;modalita,
+ long&nbsp;versioneRecord)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Cambia dove si confermano le azioni.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../dominio/ImpostazioneRuolo.html" title="class in it.unina.picus.agenti.interno.dominio">ImpostazioneRuolo</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#aggiornaRuolo(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.utenze.api.RuoloUtente,boolean,long)" class="member-name-link">aggiornaRuolo</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  <a href="../../../utenze/api/RuoloUtente.html" title="enum class in it.unina.picus.utenze.api">RuoloUtente</a>&nbsp;ruolo,
  boolean&nbsp;attivi,
  long&nbsp;versioneRecord)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Accende o spegne gli assistenti di un ruolo.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="../dominio/DominioAmmesso.html" title="class in it.unina.picus.agenti.interno.dominio">DominioAmmesso</a>&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#aggiungiDominio(it.unina.picus.utenze.api.IdentitaAutenticata,java.lang.String)" class="member-name-link">aggiungiDominio</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="../dominio/DominioAmmesso.html" title="class in it.unina.picus.agenti.interno.dominio">DominioAmmesso</a>&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#aggiungiDominio(it.unina.picus.utenze.api.IdentitaAutenticata,java.lang.String)" class="member-name-link">aggiungiDominio</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;scritto)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Ammette un dominio.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#ammettiTentativo(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)" class="member-name-link">ammettiTentativo</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;id)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Ammette l'assistente di un tentativo, con il nome letto dal suo documento: chi ha provato può riprovare subito.</div>
 </div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>boolean</code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#attivi(it.unina.picus.utenze.api.RuoloUtente)" class="member-name-link">attivi</a><wbr>(<a href="../../../utenze/api/RuoloUtente.html" title="enum class in it.unina.picus.utenze.api">RuoloUtente</a>&nbsp;ruolo)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Se gli account del ruolo possono usare un assistente in questo momento.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="../dominio/DominioAmmesso.html" title="class in it.unina.picus.agenti.interno.dominio">DominioAmmesso</a>&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#domini(it.unina.picus.utenze.api.IdentitaAutenticata)" class="member-name-link">domini</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore)</code></div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../dominio/ImpostazioneConferma.html" title="class in it.unina.picus.agenti.interno.dominio">ImpostazioneConferma</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#conferma(it.unina.picus.utenze.api.IdentitaAutenticata)" class="member-name-link">conferma</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Dove si confermano le azioni, per il Banco.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="../dominio/DominioAmmesso.html" title="class in it.unina.picus.agenti.interno.dominio">DominioAmmesso</a>&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#domini(it.unina.picus.utenze.api.IdentitaAutenticata)" class="member-name-link">domini</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Domini dei client ammessi, per il Banco.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../dominio/DominiAmmessi.html" title="class in it.unina.picus.agenti.interno.dominio">DominiAmmessi</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#dominiAmmessi()" class="member-name-link">dominiAmmessi</a>()</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Returns i domini ammessi, letti al più due secondi fa.</div>
-</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="../dominio/ImpostazioneRuolo.html" title="class in it.unina.picus.agenti.interno.dominio">ImpostazioneRuolo</a>&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#ruoli(it.unina.picus.utenze.api.IdentitaAutenticata)" class="member-name-link">ruoli</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore)</code></div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../dominio/DominiAmmessi.html" title="class in it.unina.picus.agenti.interno.dominio">DominiAmmessi</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#dominiAmmessi()" class="member-name-link">dominiAmmessi</a>()</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Returns i domini ammessi e accesi, letti al più due secondi fa.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#ignoraTentativo(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)" class="member-name-link">ignoraTentativo</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;id)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Ignora i tentativi dal dominio di un tentativo: l'assistente resta fuori e sparisce da «Da decidere» finché
+qualcuno non prova di nuovo.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../dominio/DominioAmmesso.html" title="class in it.unina.picus.agenti.interno.dominio">DominioAmmesso</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#impostaAmmesso(it.unina.picus.utenze.api.IdentitaAutenticata,java.lang.String,boolean)" class="member-name-link">impostaAmmesso</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;host,
+ boolean&nbsp;attivo)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Accende o spegne un assistente ammesso.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../dominio/ModalitaConferma.html" title="enum class in it.unina.picus.agenti.interno.dominio">ModalitaConferma</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#modalitaConferma()" class="member-name-link">modalitaConferma</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Returns dove si confermano le azioni, letto al più due secondi fa.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#registraTentativo(it.unina.picus.utenze.api.IdentitaAutenticata,java.lang.String,java.lang.String)" class="member-name-link">registraTentativo</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;host,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;nome)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Registra il tentativo di collegare un assistente il cui dominio non è ammesso, per il Banco.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="../dominio/ImpostazioneRuolo.html" title="class in it.unina.picus.agenti.interno.dominio">ImpostazioneRuolo</a>&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#ruoli(it.unina.picus.utenze.api.IdentitaAutenticata)" class="member-name-link">ruoli</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Interruttori dei tre ruoli, per il Banco.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="ServizioImpostazioniAssistenti.StatoClient.html" title="enum class in it.unina.picus.agenti.interno.applicazione">ServizioImpostazioniAssistenti.StatoClient</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#statoClient(java.net.URI)" class="member-name-link">statoClient</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/net/URI.html" title="class or interface in java.net" class="external-link">URI</a>&nbsp;clientId)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Stato del dominio di un client per il collegamento.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="../dominio/TentativoCollegamento.html" title="class in it.unina.picus.agenti.interno.dominio">TentativoCollegamento</a>&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#tentativi(it.unina.picus.utenze.api.IdentitaAutenticata)" class="member-name-link">tentativi</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Tentativi di collegamento da assistenti non ancora ammessi, dal più recente.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>boolean</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#tentativoInSospeso(java.lang.String)" class="member-name-link">tentativoInSospeso</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;host)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Se c'è già un tentativo in sospeso dal dominio: allora non serve leggere di nuovo il suo documento.</div>
 </div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="../dominio/DominioAmmesso.html" title="class in it.unina.picus.agenti.interno.dominio">DominioAmmesso</a>&gt;</code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#togliDominio(it.unina.picus.utenze.api.IdentitaAutenticata,java.lang.String)" class="member-name-link">togliDominio</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
@@ -277,6 +365,184 @@ Banco riaccende, finché il loro token di rinnovo vale.</div>
 </section>
 </li>
 <li>
+<section class="detail" id="impostaAmmesso(it.unina.picus.utenze.api.IdentitaAutenticata,java.lang.String,boolean)">
+<h3>impostaAmmesso</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@Transactional
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="../dominio/DominioAmmesso.html" title="class in it.unina.picus.agenti.interno.dominio">DominioAmmesso</a></span>&nbsp;<span class="element-name">impostaAmmesso</span><wbr><span class="parameters">(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;host,
+ boolean&nbsp;attivo)</span></div>
+<div class="block">Accende o spegne un assistente ammesso. Spento, i suoi collegamenti restano ma non ricevono più risposte, entro
+due secondi; riacceso, ripartono.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>attore</code> - identità verificata del Banco</dd>
+<dd><code>host</code> - dominio dell'assistente</dd>
+<dd><code>attivo</code> - nuovo stato</dd>
+<dt>Returns:</dt>
+<dd>l'assistente aggiornato</dd>
+<dt>Throws:</dt>
+<dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/NoSuchElementException.html" title="class or interface in java.util" class="external-link">NoSuchElementException</a></code> - se il dominio non è tra gli ammessi</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="tentativi(it.unina.picus.utenze.api.IdentitaAutenticata)">
+<h3>tentativi</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@Transactional(readOnly=true)
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="../dominio/TentativoCollegamento.html" title="class in it.unina.picus.agenti.interno.dominio">TentativoCollegamento</a>&gt;</span>&nbsp;<span class="element-name">tentativi</span><wbr><span class="parameters">(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore)</span></div>
+<div class="block">Tentativi di collegamento da assistenti non ancora ammessi, dal più recente.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>attore</code> - identità verificata del Banco</dd>
+<dt>Returns:</dt>
+<dd>tentativi in sospeso</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="ammettiTentativo(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)">
+<h3>ammettiTentativo</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@Transactional
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">ammettiTentativo</span><wbr><span class="parameters">(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;id)</span></div>
+<div class="block">Ammette l'assistente di un tentativo, con il nome letto dal suo documento: chi ha provato può riprovare subito.
+Chiude anche gli altri tentativi dallo stesso dominio.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>attore</code> - identità verificata del Banco</dd>
+<dd><code>id</code> - tentativo</dd>
+<dt>Throws:</dt>
+<dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/NoSuchElementException.html" title="class or interface in java.util" class="external-link">NoSuchElementException</a></code> - se il tentativo non c'è o è già deciso</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="ignoraTentativo(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)">
+<h3>ignoraTentativo</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@Transactional
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">ignoraTentativo</span><wbr><span class="parameters">(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;id)</span></div>
+<div class="block">Ignora i tentativi dal dominio di un tentativo: l'assistente resta fuori e sparisce da «Da decidere» finché
+qualcuno non prova di nuovo.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>attore</code> - identità verificata del Banco</dd>
+<dd><code>id</code> - tentativo</dd>
+<dt>Throws:</dt>
+<dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/NoSuchElementException.html" title="class or interface in java.util" class="external-link">NoSuchElementException</a></code> - se il tentativo non c'è o è già deciso</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="registraTentativo(it.unina.picus.utenze.api.IdentitaAutenticata,java.lang.String,java.lang.String)">
+<h3>registraTentativo</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@Transactional
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">registraTentativo</span><wbr><span class="parameters">(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;host,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;nome)</span></div>
+<div class="block">Registra il tentativo di collegare un assistente il cui dominio non è ammesso, per il Banco. Un nuovo tentativo
+dallo stesso account e dominio aggiorna quello in sospeso.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>attore</code> - account che ha provato a collegarlo</dd>
+<dd><code>host</code> - dominio normalizzato del documento del client</dd>
+<dd><code>nome</code> - nome dichiarato dal documento; <code>null</code> se non letto</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="tentativoInSospeso(java.lang.String)">
+<h3>tentativoInSospeso</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@Transactional(readOnly=true)
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type">boolean</span>&nbsp;<span class="element-name">tentativoInSospeso</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;host)</span></div>
+<div class="block">Se c'è già un tentativo in sospeso dal dominio: allora non serve leggere di nuovo il suo documento.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>host</code> - dominio normalizzato</dd>
+<dt>Returns:</dt>
+<dd>vero se il Banco ha già un tentativo da decidere</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="conferma(it.unina.picus.utenze.api.IdentitaAutenticata)">
+<h3>conferma</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@Transactional(readOnly=true)
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="../dominio/ImpostazioneConferma.html" title="class in it.unina.picus.agenti.interno.dominio">ImpostazioneConferma</a></span>&nbsp;<span class="element-name">conferma</span><wbr><span class="parameters">(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore)</span></div>
+<div class="block">Dove si confermano le azioni, per il Banco.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>attore</code> - identità verificata</dd>
+<dt>Returns:</dt>
+<dd>scelta con la revisione da indicare per cambiarla</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="aggiornaConferma(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.agenti.interno.dominio.ModalitaConferma,long)">
+<h3>aggiornaConferma</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@Transactional
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="../dominio/ImpostazioneConferma.html" title="class in it.unina.picus.agenti.interno.dominio">ImpostazioneConferma</a></span>&nbsp;<span class="element-name">aggiornaConferma</span><wbr><span class="parameters">(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+ <a href="../dominio/ModalitaConferma.html" title="enum class in it.unina.picus.agenti.interno.dominio">ModalitaConferma</a>&nbsp;modalita,
+ long&nbsp;versioneRecord)</span></div>
+<div class="block">Cambia dove si confermano le azioni. Vale per le azioni preparate da quel momento.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>attore</code> - identità verificata del Banco</dd>
+<dd><code>modalita</code> - nuova scelta</dd>
+<dd><code>versioneRecord</code> - revisione letta</dd>
+<dt>Returns:</dt>
+<dd>scelta aggiornata</dd>
+<dt>Throws:</dt>
+<dd><code><a href="ImpostazioneAssistentiCambiataException.html" title="class in it.unina.picus.agenti.interno.applicazione">ImpostazioneAssistentiCambiataException</a></code> - se un altro utente l'ha cambiata dopo la lettura</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="modalitaConferma()">
+<h3>modalitaConferma</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="../dominio/ModalitaConferma.html" title="enum class in it.unina.picus.agenti.interno.dominio">ModalitaConferma</a></span>&nbsp;<span class="element-name">modalitaConferma</span>()</div>
+<div class="block">Returns dove si confermano le azioni, letto al più due secondi fa.</div>
+<dl class="notes">
+<dt>Returns:</dt>
+<dd>dove si confermano le azioni, letto al più due secondi fa</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="statoClient(java.net.URI)">
+<h3>statoClient</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="ServizioImpostazioniAssistenti.StatoClient.html" title="enum class in it.unina.picus.agenti.interno.applicazione">ServizioImpostazioniAssistenti.StatoClient</a></span>&nbsp;<span class="element-name">statoClient</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/net/URI.html" title="class or interface in java.net" class="external-link">URI</a>&nbsp;clientId)</span></div>
+<div class="block">Stato del dominio di un client per il collegamento.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>clientId</code> - indirizzo del documento del client</dd>
+<dt>Returns:</dt>
+<dd>ammesso e acceso, ammesso ma spento dal Banco, oppure non ammesso (anche per un indirizzo non valido)</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
 <section class="detail" id="togliDominio(it.unina.picus.utenze.api.IdentitaAutenticata,java.lang.String)">
 <h3>togliDominio</h3>
 <div class="horizontal-scroll">
@@ -314,10 +580,10 @@ Banco riaccende, finché il loro token di rinnovo vale.</div>
 <h3>dominiAmmessi</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="../dominio/DominiAmmessi.html" title="class in it.unina.picus.agenti.interno.dominio">DominiAmmessi</a></span>&nbsp;<span class="element-name">dominiAmmessi</span>()</div>
-<div class="block">Returns i domini ammessi, letti al più due secondi fa.</div>
+<div class="block">Returns i domini ammessi e accesi, letti al più due secondi fa.</div>
 <dl class="notes">
 <dt>Returns:</dt>
-<dd>i domini ammessi, letti al più due secondi fa</dd>
+<dd>i domini ammessi e accesi, letti al più due secondi fa</dd>
 </dl>
 </div>
 </section>

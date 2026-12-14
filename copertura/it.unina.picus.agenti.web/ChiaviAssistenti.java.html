@@ -41,23 +41,31 @@ final class ChiaviAssistenti {
     /** {@return una chiave P-256 nuova} */
     static ChiaviAssistenti nuove() {
         try {
-<span class="fc" id="L44">            KeyPairGenerator generatore = KeyPairGenerator.getInstance(&quot;EC&quot;);</span>
-<span class="fc" id="L45">            generatore.initialize(new ECGenParameterSpec(&quot;secp256r1&quot;));</span>
-<span class="fc" id="L46">            KeyPair coppia = generatore.generateKeyPair();</span>
-<span class="fc" id="L47">            return new ChiaviAssistenti(new ECKey.Builder(Curve.P_256, (ECPublicKey) coppia.getPublic())</span>
-<span class="fc" id="L48">                    .privateKey((ECPrivateKey) coppia.getPrivate())</span>
-<span class="fc" id="L49">                    .keyUse(KeyUse.SIGNATURE)</span>
-<span class="fc" id="L50">                    .algorithm(com.nimbusds.jose.JWSAlgorithm.ES256)</span>
-<span class="fc" id="L51">                    .keyID(UUID.randomUUID().toString())</span>
-<span class="fc" id="L52">                    .build());</span>
-<span class="nc" id="L53">        } catch (GeneralSecurityException e) {</span>
-<span class="nc" id="L54">            throw new IllegalStateException(&quot;Chiave EC P-256 non disponibile&quot;, e);</span>
+<span class="nc" id="L44">            KeyPairGenerator generatore = KeyPairGenerator.getInstance(&quot;EC&quot;);</span>
+<span class="nc" id="L45">            generatore.initialize(new ECGenParameterSpec(&quot;secp256r1&quot;));</span>
+<span class="nc" id="L46">            return da(UUID.randomUUID().toString(), generatore.generateKeyPair());</span>
+<span class="nc" id="L47">        } catch (GeneralSecurityException e) {</span>
+<span class="nc" id="L48">            throw new IllegalStateException(&quot;Chiave EC P-256 non disponibile&quot;, e);</span>
         }
+    }
+
+    /**
+     * @param id identificativo della chiave
+     * @param coppia coppia EC P-256
+     * @return la chiave di firma dei token
+     */
+    static ChiaviAssistenti da(String id, KeyPair coppia) {
+<span class="fc" id="L58">        return new ChiaviAssistenti(new ECKey.Builder(Curve.P_256, (ECPublicKey) coppia.getPublic())</span>
+<span class="fc" id="L59">                .privateKey((ECPrivateKey) coppia.getPrivate())</span>
+<span class="fc" id="L60">                .keyUse(KeyUse.SIGNATURE)</span>
+<span class="fc" id="L61">                .algorithm(com.nimbusds.jose.JWSAlgorithm.ES256)</span>
+<span class="fc" id="L62">                .keyID(id)</span>
+<span class="fc" id="L63">                .build());</span>
     }
 
     /** {@return la chiave per il server di autorizzazione, che la usa per firmare e la pubblica senza parte privata} */
     JWKSource&lt;SecurityContext&gt; sorgente() {
-<span class="fc" id="L60">        return new ImmutableJWKSet&lt;&gt;(new JWKSet(chiave));</span>
+<span class="fc" id="L68">        return new ImmutableJWKSet&lt;&gt;(new JWKSet(chiave));</span>
     }
 
     /**
@@ -68,14 +76,14 @@ final class ChiaviAssistenti {
      * @return il verificatore
      */
     JwtDecoder verificatore(IndirizziAssistenti indirizzi) {
-<span class="fc" id="L71">        NimbusJwtDecoder verificatore = NimbusJwtDecoder</span>
-<span class="fc" id="L72">                .withJwkSource(new ImmutableJWKSet&lt;&gt;(new JWKSet(chiave.toPublicJWK())))</span>
-<span class="fc" id="L73">                .jwsAlgorithm(SignatureAlgorithm.ES256).build();</span>
-<span class="fc" id="L74">        verificatore.setJwtValidator(new DelegatingOAuth2TokenValidator&lt;&gt;(</span>
-<span class="fc" id="L75">                JwtValidators.createDefaultWithIssuer(indirizzi.emittente()),</span>
+<span class="fc" id="L79">        NimbusJwtDecoder verificatore = NimbusJwtDecoder</span>
+<span class="fc" id="L80">                .withJwkSource(new ImmutableJWKSet&lt;&gt;(new JWKSet(chiave.toPublicJWK())))</span>
+<span class="fc" id="L81">                .jwsAlgorithm(SignatureAlgorithm.ES256).build();</span>
+<span class="fc" id="L82">        verificatore.setJwtValidator(new DelegatingOAuth2TokenValidator&lt;&gt;(</span>
+<span class="fc" id="L83">                JwtValidators.createDefaultWithIssuer(indirizzi.emittente()),</span>
                 new JwtClaimValidator&lt;List&lt;String&gt;&gt;(JwtClaimNames.AUD,
-<span class="pc bpc" id="L77" title="2 of 4 branches missed.">                        destinatari -&gt; destinatari != null &amp;&amp; destinatari.contains(indirizzi.risorsa()))));</span>
-<span class="fc" id="L78">        return verificatore;</span>
+<span class="pc bpc" id="L85" title="2 of 4 branches missed.">                        destinatari -&gt; destinatari != null &amp;&amp; destinatari.contains(indirizzi.risorsa()))));</span>
+<span class="fc" id="L86">        return verificatore;</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

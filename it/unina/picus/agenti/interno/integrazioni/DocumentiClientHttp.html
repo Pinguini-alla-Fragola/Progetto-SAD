@@ -68,6 +68,8 @@ loadScripts(document, 'script');</script>
 <ol class="toc-list">
 <li><a href="#leggi(java.net.URI,it.unina.picus.agenti.interno.dominio.DominiAmmessi)" tabindex="0">leggi(URI, DominiAmmessi)</a></li>
 <li><a href="#scarica(java.net.URI)" tabindex="0">scarica(URI)</a></li>
+<li><a href="#scarica(java.net.URI,java.net.InetAddress)" tabindex="0">scarica(URI, InetAddress)</a></li>
+<li><a href="#indirizzoPubblico(java.lang.String)" tabindex="0">indirizzoPubblico(String)</a></li>
 <li><a href="#pubblico(java.net.InetAddress)" tabindex="0">pubblico(InetAddress)</a></li>
 </ol>
 </li>
@@ -93,8 +95,9 @@ loadScripts(document, 'script');</script>
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>
 implements <a href="../applicazione/DocumentiClient.html" title="interface in it.unina.picus.agenti.interno.applicazione">DocumentiClient</a></span></div>
 <div class="block">Legge i documenti dei client in HTTPS, con le cautele contro le richieste verso la rete interna: solo domini ammessi
-dal Banco (controllati di nuovo qui), verifica preliminare degli indirizzi risolti (limiti in ADR-022), nessun reindirizzamento,
-tempo massimo breve e documento piccolo.</div>
+dal Banco (controllati di nuovo qui), indirizzi risolti una volta sola e tutti pubblici (limiti in ADR-022),
+connessione proprio all'indirizzo verificato, così un DNS che cambia risposta tra controllo e connessione non porta
+altrove, certificato verificato sul nome del dominio, nessun reindirizzamento, tempo massimo breve e documento piccolo.</div>
 </div>
 </section>
 <section class="summary">
@@ -124,19 +127,30 @@ tempo massimo breve e documento piccolo.</div>
 <div class="table-header col-first">Modifier and Type</div>
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../dominio/DocumentoClient.html" title="class in it.unina.picus.agenti.interno.dominio">DocumentoClient</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#leggi(java.net.URI,it.unina.picus.agenti.interno.dominio.DominiAmmessi)" class="member-name-link">leggi</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/net/URI.html" title="class or interface in java.net" class="external-link">URI</a>&nbsp;clientId,
+<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>(package private) static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/net/InetAddress.html" title="class or interface in java.net" class="external-link">InetAddress</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#indirizzoPubblico(java.lang.String)" class="member-name-link">indirizzoPubblico</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;host)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="block">Risolve l'host una volta sola e sceglie il primo indirizzo, dopo aver verificato che siano tutti pubblici.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../dominio/DocumentoClient.html" title="class in it.unina.picus.agenti.interno.dominio">DocumentoClient</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#leggi(java.net.URI,it.unina.picus.agenti.interno.dominio.DominiAmmessi)" class="member-name-link">leggi</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/net/URI.html" title="class or interface in java.net" class="external-link">URI</a>&nbsp;clientId,
  <a href="../dominio/DominiAmmessi.html" title="class in it.unina.picus.agenti.interno.dominio">DominiAmmessi</a>&nbsp;ammessi)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Legge il documento del client.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>(package private) static boolean</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#pubblico(java.net.InetAddress)" class="member-name-link">pubblico</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/net/InetAddress.html" title="class or interface in java.net" class="external-link">InetAddress</a>&nbsp;indirizzo)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>(package private) static boolean</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#pubblico(java.net.InetAddress)" class="member-name-link">pubblico</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/net/InetAddress.html" title="class or interface in java.net" class="external-link">InetAddress</a>&nbsp;indirizzo)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) byte[]</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#scarica(java.net.URI)" class="member-name-link">scarica</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/net/URI.html" title="class or interface in java.net" class="external-link">URI</a>&nbsp;indirizzo)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Scarica il documento dall'indirizzo del suo host, risolto qui senza controlli: per le prove su un server locale.</div>
+</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) byte[]</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#scarica(java.net.URI)" class="member-name-link">scarica</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/net/URI.html" title="class or interface in java.net" class="external-link">URI</a>&nbsp;indirizzo)</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#scarica(java.net.URI,java.net.InetAddress)" class="member-name-link">scarica</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/net/URI.html" title="class or interface in java.net" class="external-link">URI</a>&nbsp;indirizzo,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/net/InetAddress.html" title="class or interface in java.net" class="external-link">InetAddress</a>&nbsp;verso)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Scarica il documento dopo i controlli sul dominio e sugli indirizzi.</div>
+<div class="block">Scarica il documento collegandosi all'indirizzo già verificato.</div>
 </div>
 </div>
 </div>
@@ -199,13 +213,46 @@ tempo massimo breve e documento piccolo.</div>
 <h3>scarica</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="return-type">byte[]</span>&nbsp;<span class="element-name">scarica</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/net/URI.html" title="class or interface in java.net" class="external-link">URI</a>&nbsp;indirizzo)</span></div>
-<div class="block">Scarica il documento dopo i controlli sul dominio e sugli indirizzi. La stessa scadenza copre
-intestazioni e corpo, anche se il server continua a inviare piccoli frammenti.</div>
+<div class="block">Scarica il documento dall'indirizzo del suo host, risolto qui senza controlli: per le prove su un server locale.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
-<dd><code>indirizzo</code> - indirizzo già verificato</dd>
+<dd><code>indirizzo</code> - indirizzo del documento</dd>
 <dt>Returns:</dt>
 <dd>corpo JSON entro il limite di byte configurato</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="scarica(java.net.URI,java.net.InetAddress)">
+<h3>scarica</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="return-type">byte[]</span>&nbsp;<span class="element-name">scarica</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/net/URI.html" title="class or interface in java.net" class="external-link">URI</a>&nbsp;indirizzo,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/net/InetAddress.html" title="class or interface in java.net" class="external-link">InetAddress</a>&nbsp;verso)</span></div>
+<div class="block">Scarica il documento collegandosi all'indirizzo già verificato. La stessa scadenza copre connessione,
+intestazioni e corpo, anche se il server continua a inviare piccoli frammenti. La richiesta è HTTP/1.0 con
+<code>Connection: close</code>: il corpo arriva intero fino alla lunghezza dichiarata o alla chiusura.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>indirizzo</code> - indirizzo del documento: nome per l'intestazione Host e il certificato, porta e percorso</dd>
+<dd><code>verso</code> - indirizzo IP a cui collegarsi</dd>
+<dt>Returns:</dt>
+<dd>corpo JSON entro il limite di byte configurato</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="indirizzoPubblico(java.lang.String)">
+<h3>indirizzoPubblico</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">static</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/net/InetAddress.html" title="class or interface in java.net" class="external-link">InetAddress</a></span>&nbsp;<span class="element-name">indirizzoPubblico</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;host)</span></div>
+<div class="block">Risolve l'host una volta sola e sceglie il primo indirizzo, dopo aver verificato che siano tutti pubblici.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>host</code> - host del documento</dd>
+<dt>Returns:</dt>
+<dd>indirizzo a cui collegarsi</dd>
 </dl>
 </div>
 </section>

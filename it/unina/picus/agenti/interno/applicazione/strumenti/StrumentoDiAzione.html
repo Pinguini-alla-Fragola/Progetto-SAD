@@ -114,9 +114,10 @@ loadScripts(document, 'script');</script>
 <div class="type-signature"><span class="modifiers">abstract class </span><span class="element-name type-name-label">StrumentoDiAzione</span>
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>
 implements <a href="../StrumentoAssistente.html" title="interface in it.unina.picus.agenti.interno.applicazione">StrumentoAssistente</a>, <a href="../EsecutoreAzione.html" title="interface in it.unina.picus.agenti.interno.applicazione">EsecutoreAzione</a></span></div>
-<div class="block">Base degli strumenti che preparano un'azione: controllano subito che l'azione sia possibile, la salvano in attesa e
-restituiscono il link della pagina di PICUS dove l'utente la conferma. Lo stesso componente la descrive in quella
-pagina e la esegue dopo la conferma, con l'identità della sessione.</div>
+<div class="block">Base degli strumenti che preparano un'azione: controllano subito che l'azione sia possibile e la salvano in attesa.
+Poi, secondo il tipo, il client e la scelta del Banco, l'azione parte subito, si conferma nella chat o si conferma in
+PICUS: in quel caso lo strumento restituisce il link della pagina e la persona riceve la notifica «Da confermare».
+Lo stesso componente descrive l'azione nella pagina e la esegue dopo la conferma, con l'identità della persona.</div>
 </div>
 </section>
 <section class="summary">

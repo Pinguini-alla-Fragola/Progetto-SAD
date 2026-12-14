@@ -1,0 +1,144 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ChiaviFirma.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.agenti.interno.applicazione</a> &gt; <span class="el_source">ChiaviFirma.java</span></div><h1>ChiaviFirma.java</h1><pre class="source lang-java linenums">package it.unina.picus.agenti.interno.applicazione;
+
+import java.nio.ByteBuffer;
+import java.nio.charset.StandardCharsets;
+import java.security.GeneralSecurityException;
+import java.security.KeyFactory;
+import java.security.KeyPair;
+import java.security.KeyPairGenerator;
+import java.security.MessageDigest;
+import java.security.SecureRandom;
+import java.security.spec.ECGenParameterSpec;
+import java.security.spec.PKCS8EncodedKeySpec;
+import java.security.spec.X509EncodedKeySpec;
+import java.time.Clock;
+import java.util.Base64;
+import java.util.Optional;
+import java.util.UUID;
+
+import javax.crypto.Cipher;
+import javax.crypto.spec.GCMParameterSpec;
+import javax.crypto.spec.SecretKeySpec;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Service;
+
+import it.unina.picus.agenti.interno.applicazione.ArchivioChiaviFirma.ChiaveSalvata;
+
+/**
+ * La chiave con cui PICUS firma i token di accesso degli assistenti. Con {@code picus.agenti.chiave-firma} impostata la
+ * coppia EC P-256 si salva nel database, cifrata con AES-256-GCM: dopo un riavvio i token già emessi restano validi e
+ * gli assistenti non devono rinnovarli. Senza, come in sviluppo, la chiave è nuova a ogni avvio. Cambiare la chiave
+ * configurata invalida i token di accesso ma non i collegamenti: al rinnovo i client ricevono token firmati con una
+ * chiave nuova.
+ */
+@Service
+public class ChiaviFirma {
+
+    /** Byte minimi della chiave configurata. */
+    public static final int MINIMO_BYTE = 32;
+
+<span class="fc" id="L43">    private static final Logger LOG = LoggerFactory.getLogger(ChiaviFirma.class);</span>
+    private static final int IV = 12;
+    private static final int ETICHETTA_BIT = 128;
+<span class="fc" id="L46">    private static final SecureRandom CASUALE = new SecureRandom();</span>
+
+    private final String id;
+    private final KeyPair coppia;
+
+    ChiaviFirma(ArchivioChiaviFirma archivio, @Value(&quot;${picus.agenti.chiave-firma:}&quot;) String configurata,
+<span class="fc" id="L52">            Clock clock) {</span>
+<span class="fc bfc" id="L53" title="All 2 branches covered.">        String valore = configurata == null ? &quot;&quot; : configurata.strip();</span>
+<span class="fc bfc" id="L54" title="All 2 branches covered.">        if (valore.isEmpty()) {</span>
+<span class="fc" id="L55">            LOG.warn(&quot;PICUS_AGENTI_CHIAVE_FIRMA non impostata: chiave di firma degli assistenti nuova a ogni avvio&quot;);</span>
+<span class="fc" id="L56">            this.id = UUID.randomUUID().toString();</span>
+<span class="fc" id="L57">            this.coppia = genera();</span>
+<span class="fc" id="L58">            return;</span>
+        }
+<span class="fc bfc" id="L60" title="All 2 branches covered.">        if (valore.getBytes(StandardCharsets.UTF_8).length &lt; MINIMO_BYTE) {</span>
+<span class="fc" id="L61">            throw new IllegalStateException(&quot;PICUS_AGENTI_CHIAVE_FIRMA deve avere almeno &quot; + MINIMO_BYTE + &quot; byte&quot;);</span>
+        }
+<span class="fc" id="L63">        SecretKeySpec cifratura = new SecretKeySpec(sha256(valore), &quot;AES&quot;);</span>
+<span class="fc" id="L64">        Optional&lt;ChiaveSalvata&gt; letta = archivio.chiavi().stream()</span>
+<span class="fc" id="L65">                .filter(salvata -&gt; decifra(cifratura, salvata.cifrata()).isPresent()).findFirst();</span>
+<span class="fc bfc" id="L66" title="All 2 branches covered.">        if (letta.isPresent()) {</span>
+<span class="fc" id="L67">            this.id = letta.get().id();</span>
+<span class="fc" id="L68">            this.coppia = decifra(cifratura, letta.get().cifrata()).orElseThrow();</span>
+<span class="fc" id="L69">            LOG.info(&quot;Chiave di firma degli assistenti {} letta dal database&quot;, id);</span>
+        } else {
+<span class="fc" id="L71">            this.id = UUID.randomUUID().toString();</span>
+<span class="fc" id="L72">            this.coppia = genera();</span>
+<span class="fc" id="L73">            archivio.salva(new ChiaveSalvata(id, cifra(cifratura, coppia), clock.instant()));</span>
+<span class="fc" id="L74">            LOG.info(&quot;Chiave di firma degli assistenti {} creata e salvata&quot;, id);</span>
+        }
+<span class="fc" id="L76">    }</span>
+
+    /** {@return identificativo della chiave, per l'intestazione {@code kid}} */
+    public String id() {
+<span class="fc" id="L80">        return id;</span>
+    }
+
+    /** {@return la coppia EC P-256 con cui si firmano i token} */
+    public KeyPair coppia() {
+<span class="fc" id="L85">        return coppia;</span>
+    }
+
+    private static KeyPair genera() {
+        try {
+<span class="fc" id="L90">            KeyPairGenerator generatore = KeyPairGenerator.getInstance(&quot;EC&quot;);</span>
+<span class="fc" id="L91">            generatore.initialize(new ECGenParameterSpec(&quot;secp256r1&quot;));</span>
+<span class="fc" id="L92">            return generatore.generateKeyPair();</span>
+<span class="nc" id="L93">        } catch (GeneralSecurityException e) {</span>
+<span class="nc" id="L94">            throw new IllegalStateException(&quot;Chiave EC P-256 non disponibile&quot;, e);</span>
+        }
+    }
+
+    /** Formato in chiaro: lunghezza della parte privata (4 byte), PKCS#8 privata, X.509 pubblica. */
+    static String cifra(SecretKeySpec chiave, KeyPair coppia) {
+<span class="fc" id="L100">        byte[] privata = coppia.getPrivate().getEncoded();</span>
+<span class="fc" id="L101">        byte[] pubblica = coppia.getPublic().getEncoded();</span>
+<span class="fc" id="L102">        ByteBuffer chiaro = ByteBuffer.allocate(4 + privata.length + pubblica.length);</span>
+<span class="fc" id="L103">        chiaro.putInt(privata.length).put(privata).put(pubblica);</span>
+        try {
+<span class="fc" id="L105">            byte[] iv = new byte[IV];</span>
+<span class="fc" id="L106">            CASUALE.nextBytes(iv);</span>
+<span class="fc" id="L107">            Cipher cifrario = Cipher.getInstance(&quot;AES/GCM/NoPadding&quot;);</span>
+<span class="fc" id="L108">            cifrario.init(Cipher.ENCRYPT_MODE, chiave, new GCMParameterSpec(ETICHETTA_BIT, iv));</span>
+<span class="fc" id="L109">            byte[] cifrato = cifrario.doFinal(chiaro.array());</span>
+<span class="fc" id="L110">            return Base64.getEncoder().encodeToString(ByteBuffer.allocate(IV + cifrato.length).put(iv).put(cifrato)</span>
+<span class="fc" id="L111">                    .array());</span>
+<span class="nc" id="L112">        } catch (GeneralSecurityException e) {</span>
+<span class="nc" id="L113">            throw new IllegalStateException(&quot;Cifratura della chiave di firma non riuscita&quot;, e);</span>
+        }
+    }
+
+    /** {@return la coppia; vuota se cifrata con un'altra chiave o non leggibile} */
+    static Optional&lt;KeyPair&gt; decifra(SecretKeySpec chiave, String cifrata) {
+        try {
+<span class="fc" id="L120">            byte[] dati = Base64.getDecoder().decode(cifrata);</span>
+<span class="fc" id="L121">            Cipher cifrario = Cipher.getInstance(&quot;AES/GCM/NoPadding&quot;);</span>
+<span class="fc" id="L122">            cifrario.init(Cipher.DECRYPT_MODE, chiave, new GCMParameterSpec(ETICHETTA_BIT, dati, 0, IV));</span>
+<span class="fc" id="L123">            ByteBuffer chiaro = ByteBuffer.wrap(cifrario.doFinal(dati, IV, dati.length - IV));</span>
+<span class="fc" id="L124">            byte[] privata = new byte[chiaro.getInt()];</span>
+<span class="fc" id="L125">            chiaro.get(privata);</span>
+<span class="fc" id="L126">            byte[] pubblica = new byte[chiaro.remaining()];</span>
+<span class="fc" id="L127">            chiaro.get(pubblica);</span>
+<span class="fc" id="L128">            KeyFactory fabbrica = KeyFactory.getInstance(&quot;EC&quot;);</span>
+<span class="fc" id="L129">            return Optional.of(new KeyPair(fabbrica.generatePublic(new X509EncodedKeySpec(pubblica)),</span>
+<span class="fc" id="L130">                    fabbrica.generatePrivate(new PKCS8EncodedKeySpec(privata))));</span>
+<span class="fc" id="L131">        } catch (GeneralSecurityException | RuntimeException e) {</span>
+<span class="fc" id="L132">            return Optional.empty();</span>
+        }
+    }
+
+    static byte[] sha256(String valore) {
+        try {
+<span class="fc" id="L138">            return MessageDigest.getInstance(&quot;SHA-256&quot;).digest(valore.getBytes(StandardCharsets.UTF_8));</span>
+<span class="nc" id="L139">        } catch (GeneralSecurityException e) {</span>
+<span class="nc" id="L140">            throw new IllegalStateException(&quot;SHA-256 non disponibile&quot;, e);</span>
+        }
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

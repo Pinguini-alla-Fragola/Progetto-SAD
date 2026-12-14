@@ -14,20 +14,35 @@ import it.unina.picus.utenze.api.IdentitaAutenticata;
  * @param clientId indirizzo del documento del client
  * @param ambiti ambiti concessi
  * @param indirizzoIp indirizzo da cui arriva la chiamata; {@code null} se non noto
+ * @param confermaInChat se il client sa chiedere una conferma nella chat (elicitation in forma di modulo)
  */
 public record ChiamataAssistente(IdentitaAutenticata identita, String collegamento, String clientId,
-        Set&lt;Ambito&gt; ambiti, String indirizzoIp) {
+        Set&lt;Ambito&gt; ambiti, String indirizzoIp, boolean confermaInChat) {
 
-<span class="fc" id="L21">    public ChiamataAssistente {</span>
-<span class="fc" id="L22">        ambiti = Set.copyOf(ambiti);</span>
-<span class="fc" id="L23">    }</span>
+<span class="fc" id="L22">    public ChiamataAssistente {</span>
+<span class="fc" id="L23">        ambiti = Set.copyOf(ambiti);</span>
+<span class="fc" id="L24">    }</span>
+
+    /** Chiamata da un client che non sa chiedere conferme nella chat. */
+    public ChiamataAssistente(IdentitaAutenticata identita, String collegamento, String clientId, Set&lt;Ambito&gt; ambiti,
+            String indirizzoIp) {
+<span class="fc" id="L29">        this(identita, collegamento, clientId, ambiti, indirizzoIp, false);</span>
+<span class="fc" id="L30">    }</span>
+
+    /**
+     * @param inChat se il client sa chiedere una conferma nella chat
+     * @return la stessa chiamata con questa capacità del client
+     */
+    public ChiamataAssistente conConfermaInChat(boolean inChat) {
+<span class="fc" id="L37">        return new ChiamataAssistente(identita, collegamento, clientId, ambiti, indirizzoIp, inChat);</span>
+    }
 
     /**
      * @param ambito ambito richiesto
      * @return {@code true} se l'utente l'ha concesso
      */
     public boolean concede(Ambito ambito) {
-<span class="fc" id="L30">        return ambiti.contains(ambito);</span>
+<span class="fc" id="L45">        return ambiti.contains(ambito);</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

@@ -62,16 +62,19 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
-<li><a href="#%3Cinit%3E(java.lang.String,java.time.Instant)" tabindex="0">DominioJson(String, Instant)</a></li>
+<li><a href="#%3Cinit%3E(java.lang.String,java.lang.String,boolean,long,java.time.Instant)" tabindex="0">DominioJson(String, String, boolean, long, Instant)</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
-<li><a href="#da(it.unina.picus.agenti.interno.dominio.DominioAmmesso)" tabindex="0">da(DominioAmmesso)</a></li>
+<li><a href="#da(it.unina.picus.agenti.interno.applicazione.ServizioAssistentiBanco.AmmessoConCollegati)" tabindex="0">da(ServizioAssistentiBanco.AmmessoConCollegati)</a></li>
 <li><a href="#toString()" tabindex="0">toString()</a></li>
 <li><a href="#hashCode()" tabindex="0">hashCode()</a></li>
 <li><a href="#equals(java.lang.Object)" tabindex="0">equals(Object)</a></li>
 <li><a href="#host()" tabindex="0">host()</a></li>
+<li><a href="#nome()" tabindex="0">nome()</a></li>
+<li><a href="#attivo()" tabindex="0">attivo()</a></li>
+<li><a href="#collegati()" tabindex="0">collegati()</a></li>
 <li><a href="#aggiuntoIl()" tabindex="0">aggiuntoIl()</a></li>
 </ol>
 </li>
@@ -91,6 +94,9 @@ loadScripts(document, 'script');</script>
 <dl class="notes">
 <dt>Record Components:</dt>
 <dd><code><span id="param-host">host</span></code> - dominio ammesso</dd>
+<dd><code><span id="param-nome">nome</span></code> - nome dell'assistente; <code>null</code> se non noto</dd>
+<dd><code><span id="param-attivo">attivo</span></code> - se il Banco lo tiene acceso</dd>
+<dd><code><span id="param-collegati">collegati</span></code> - collegamenti attivi</dd>
 <dd><code><span id="param-aggiuntoIl">aggiuntoIl</span></code> - quando il Banco l'ha ammesso</dd>
 </dl>
 <dl class="notes">
@@ -99,7 +105,7 @@ loadScripts(document, 'script');</script>
 </dl>
 <hr>
 <div class="horizontal-scroll">
-<div class="type-signature"><span class="modifiers">static record </span><span class="element-name type-name-label">ImpostazioniAssistentiController.DominioJson</span>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;host, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;aggiuntoIl)
+<div class="type-signature"><span class="modifiers">static record </span><span class="element-name type-name-label">ImpostazioniAssistentiController.DominioJson</span>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;host, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;nome, boolean&nbsp;attivo, long&nbsp;collegati, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;aggiuntoIl)
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Record.html" title="class or interface in java.lang" class="external-link">Record</a></span></div>
 </div>
 </section>
@@ -113,7 +119,10 @@ loadScripts(document, 'script');</script>
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Constructor</div>
 <div class="table-header col-last">Description</div>
-<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(java.lang.String,java.time.Instant)" class="member-name-link">DominioJson</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;host,
+<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(java.lang.String,java.lang.String,boolean,long,java.time.Instant)" class="member-name-link">DominioJson</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;host,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;nome,
+ boolean&nbsp;attivo,
+ long&nbsp;collegati,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;aggiuntoIl)</code></div>
 <div class="col-last even-row-color">
 <div class="block">Creates an instance of a <code>DominioJson</code> record class.</div>
@@ -137,8 +146,18 @@ loadScripts(document, 'script');</script>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns the value of the <a href="#param-aggiuntoIl"><code>aggiuntoIl</code></a> record component.</div>
 </div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>boolean</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#attivo()" class="member-name-link">attivo</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Returns the value of the <a href="#param-attivo"><code>attivo</code></a> record component.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>long</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#collegati()" class="member-name-link">collegati</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Returns the value of the <a href="#param-collegati"><code>collegati</code></a> record component.</div>
+</div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>(package private) static <a href="ImpostazioniAssistentiController.DominioJson.html" title="class in it.unina.picus.agenti.web">ImpostazioniAssistentiController.DominioJson</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#da(it.unina.picus.agenti.interno.dominio.DominioAmmesso)" class="member-name-link">da</a><wbr>(<a href="../interno/dominio/DominioAmmesso.html" title="class in it.unina.picus.agenti.interno.dominio">DominioAmmesso</a>&nbsp;dominio)</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#da(it.unina.picus.agenti.interno.applicazione.ServizioAssistentiBanco.AmmessoConCollegati)" class="member-name-link">da</a><wbr>(<a href="../interno/applicazione/ServizioAssistentiBanco.AmmessoConCollegati.html" title="class in it.unina.picus.agenti.interno.applicazione">ServizioAssistentiBanco.AmmessoConCollegati</a>&nbsp;ammesso)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">&nbsp;</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>final boolean</code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#equals(java.lang.Object)" class="member-name-link">equals</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>&nbsp;o)</code></div>
@@ -155,9 +174,14 @@ loadScripts(document, 'script');</script>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns the value of the <a href="#param-host"><code>host</code></a> record component.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#toString()" class="member-name-link">toString</a>()</code></div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#nome()" class="member-name-link">nome</a>()</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Returns the value of the <a href="#param-nome"><code>nome</code></a> record component.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#toString()" class="member-name-link">toString</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns a string representation of this record class.</div>
 </div>
 </div>
@@ -178,15 +202,21 @@ loadScripts(document, 'script');</script>
 <h2>Constructor Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="&lt;init&gt;(java.lang.String,java.time.Instant)">
+<section class="detail" id="&lt;init&gt;(java.lang.String,java.lang.String,boolean,long,java.time.Instant)">
 <h3>DominioJson</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="element-name">DominioJson</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;host,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;nome,
+ boolean&nbsp;attivo,
+ long&nbsp;collegati,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;aggiuntoIl)</span></div>
 <div class="block">Creates an instance of a <code>DominioJson</code> record class.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>host</code> - the value for the <a href="#param-host"><code>host</code></a> record component</dd>
+<dd><code>nome</code> - the value for the <a href="#param-nome"><code>nome</code></a> record component</dd>
+<dd><code>attivo</code> - the value for the <a href="#param-attivo"><code>attivo</code></a> record component</dd>
+<dd><code>collegati</code> - the value for the <a href="#param-collegati"><code>collegati</code></a> record component</dd>
 <dd><code>aggiuntoIl</code> - the value for the <a href="#param-aggiuntoIl"><code>aggiuntoIl</code></a> record component</dd>
 </dl>
 </div>
@@ -201,10 +231,10 @@ loadScripts(document, 'script');</script>
 <h2>Method Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="da(it.unina.picus.agenti.interno.dominio.DominioAmmesso)">
+<section class="detail" id="da(it.unina.picus.agenti.interno.applicazione.ServizioAssistentiBanco.AmmessoConCollegati)">
 <h3>da</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">static</span>&nbsp;<span class="return-type"><a href="ImpostazioniAssistentiController.DominioJson.html" title="class in it.unina.picus.agenti.web">ImpostazioniAssistentiController.DominioJson</a></span>&nbsp;<span class="element-name">da</span><wbr><span class="parameters">(<a href="../interno/dominio/DominioAmmesso.html" title="class in it.unina.picus.agenti.interno.dominio">DominioAmmesso</a>&nbsp;dominio)</span></div>
+<div class="member-signature"><span class="modifiers">static</span>&nbsp;<span class="return-type"><a href="ImpostazioniAssistentiController.DominioJson.html" title="class in it.unina.picus.agenti.web">ImpostazioniAssistentiController.DominioJson</a></span>&nbsp;<span class="element-name">da</span><wbr><span class="parameters">(<a href="../interno/applicazione/ServizioAssistentiBanco.AmmessoConCollegati.html" title="class in it.unina.picus.agenti.interno.applicazione">ServizioAssistentiBanco.AmmessoConCollegati</a>&nbsp;ammesso)</span></div>
 </div>
 </section>
 </li>
@@ -243,7 +273,7 @@ loadScripts(document, 'script');</script>
 <h3>equals</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public final</span>&nbsp;<span class="return-type">boolean</span>&nbsp;<span class="element-name">equals</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>&nbsp;o)</span></div>
-<div class="block">Indicates whether some other object is "equal to" this one. The objects are equal if the other object is of the same class and if all the record components are equal. All components in this record class are compared with <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Objects.html#equals(java.lang.Object,java.lang.Object)" title="class or interface in java.util" class="external-link"><code>Objects::equals(Object,Object)</code></a>.</div>
+<div class="block">Indicates whether some other object is "equal to" this one. The objects are equal if the other object is of the same class and if all the record components are equal. Reference components are compared with <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Objects.html#equals(java.lang.Object,java.lang.Object)" title="class or interface in java.util" class="external-link"><code>Objects::equals(Object,Object)</code></a>; primitive components are compared with the <code>compare</code> method from their corresponding wrapper classes.</div>
 <dl class="notes">
 <dt>Specified by:</dt>
 <dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Record.html#equals(java.lang.Object)" title="class or interface in java.lang" class="external-link">equals</a></code>&nbsp;in class&nbsp;<code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Record.html" title="class or interface in java.lang" class="external-link">Record</a></code></dd>
@@ -264,6 +294,45 @@ loadScripts(document, 'script');</script>
 <dl class="notes">
 <dt>Returns:</dt>
 <dd>the value of the <a href="#param-host"><code>host</code></a> record component</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="nome()">
+<h3>nome</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">nome</span>()</div>
+<div class="block">Returns the value of the <a href="#param-nome"><code>nome</code></a> record component.</div>
+<dl class="notes">
+<dt>Returns:</dt>
+<dd>the value of the <a href="#param-nome"><code>nome</code></a> record component</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="attivo()">
+<h3>attivo</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">boolean</span>&nbsp;<span class="element-name">attivo</span>()</div>
+<div class="block">Returns the value of the <a href="#param-attivo"><code>attivo</code></a> record component.</div>
+<dl class="notes">
+<dt>Returns:</dt>
+<dd>the value of the <a href="#param-attivo"><code>attivo</code></a> record component</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="collegati()">
+<h3>collegati</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">long</span>&nbsp;<span class="element-name">collegati</span>()</div>
+<div class="block">Returns the value of the <a href="#param-collegati"><code>collegati</code></a> record component.</div>
+<dl class="notes">
+<dt>Returns:</dt>
+<dd>the value of the <a href="#param-collegati"><code>collegati</code></a> record component</dd>
 </dl>
 </div>
 </section>

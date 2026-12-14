@@ -77,6 +77,8 @@ loadScripts(document, 'script');</script>
 <li><a href="#valueOf(java.lang.String)" tabindex="0">valueOf(String)</a></li>
 <li><a href="#strumento()" tabindex="0">strumento()</a></li>
 <li><a href="#etichetta()" tabindex="0">etichetta()</a></li>
+<li><a href="#daCompletare()" tabindex="0">daCompletare()</a></li>
+<li><a href="#immediata()" tabindex="0">immediata()</a></li>
 </ol>
 </li>
 </ol>
@@ -165,10 +167,22 @@ l'utente fa già dalle pagine di PICUS: l'assistente non ha comandi propri.</div
 <div class="table-header col-first">Modifier and Type</div>
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#etichetta()" class="member-name-link">etichetta</a>()</code></div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>boolean</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#daCompletare()" class="member-name-link">daCompletare</a>()</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Returns vero per l'azione che la persona completa nella pagina di PICUS prima di confermarla: la proposta di
+appuntamento chiede luogo e indicazioni, che non passano dall'assistente.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#etichetta()" class="member-name-link">etichetta</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns nome dell'azione da mostrare negli elenchi.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>boolean</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#immediata()" class="member-name-link">immediata</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Returns vero per l'azione che parte senza conferma: segnare come lette le proprie notifiche non cambia nulla
+per gli altri e resta nel registro delle operazioni.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#strumento()" class="member-name-link">strumento</a>()</code></div>
@@ -334,6 +348,36 @@ not permitted.)</div>
 <dl class="notes">
 <dt>Returns:</dt>
 <dd>nome dell'azione da mostrare negli elenchi</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="daCompletare()">
+<h3>daCompletare</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">boolean</span>&nbsp;<span class="element-name">daCompletare</span>()</div>
+<div class="block">Returns vero per l'azione che la persona completa nella pagina di PICUS prima di confermarla: la proposta di
+appuntamento chiede luogo e indicazioni, che non passano dall'assistente.</div>
+<dl class="notes">
+<dt>Returns:</dt>
+<dd>vero per l'azione che la persona completa nella pagina di PICUS prima di confermarla: la proposta di
+appuntamento chiede luogo e indicazioni, che non passano dall'assistente</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="immediata()">
+<h3>immediata</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">boolean</span>&nbsp;<span class="element-name">immediata</span>()</div>
+<div class="block">Returns vero per l'azione che parte senza conferma: segnare come lette le proprie notifiche non cambia nulla
+per gli altri e resta nel registro delle operazioni.</div>
+<dl class="notes">
+<dt>Returns:</dt>
+<dd>vero per l'azione che parte senza conferma: segnare come lette le proprie notifiche non cambia nulla
+per gli altri e resta nel registro delle operazioni</dd>
 </dl>
 </div>
 </section>

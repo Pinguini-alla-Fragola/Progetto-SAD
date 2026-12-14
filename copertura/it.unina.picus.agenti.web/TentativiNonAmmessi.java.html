@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>TentativiNonAmmessi.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.agenti.web</a> &gt; <span class="el_source">TentativiNonAmmessi.java</span></div><h1>TentativiNonAmmessi.java</h1><pre class="source lang-java linenums">package it.unina.picus.agenti.web;
+
+import java.io.IOException;
+import java.net.URI;
+import java.net.URISyntaxException;
+import java.util.Optional;
+
+import org.springframework.http.HttpMethod;
+import org.springframework.security.authentication.AnonymousAuthenticationToken;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
+import org.springframework.security.web.util.matcher.RequestMatcher;
+import org.springframework.web.filter.OncePerRequestFilter;
+
+import it.unina.picus.agenti.interno.applicazione.ServizioClientAssistenti;
+import it.unina.picus.agenti.interno.applicazione.ServizioImpostazioniAssistenti;
+import it.unina.picus.agenti.interno.applicazione.ServizioImpostazioniAssistenti.StatoClient;
+import it.unina.picus.utenze.api.AccessiAssistentiApi;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
+
+import jakarta.servlet.FilterChain;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+
+/**
+ * Davanti alla richiesta di autorizzazione di una persona collegata: un assistente non ammesso dal Banco non arriva a
+ * un errore tecnico ma alla pagina del consenso, che spiega cosa succede. Il tentativo resta al Banco in «Da
+ * decidere»; un assistente ammesso ma spento dal Banco non lascia tentativi.
+ */
+final class TentativiNonAmmessi extends OncePerRequestFilter {
+
+    /** Parametro della pagina del consenso per un assistente non ancora ammesso. */
+    static final String NON_AMMESSO = &quot;non-ammesso&quot;;
+    /** Parametro della pagina del consenso per un assistente spento dal Banco. */
+    static final String SPENTO = &quot;spento&quot;;
+
+    private final RequestMatcher percorso;
+    private final ServizioImpostazioniAssistenti impostazioni;
+    private final ServizioClientAssistenti client;
+    private final AccessiAssistentiApi accessi;
+
+    TentativiNonAmmessi(String percorso, ServizioImpostazioniAssistenti impostazioni, ServizioClientAssistenti client,
+<span class="fc" id="L45">            AccessiAssistentiApi accessi) {</span>
+<span class="fc" id="L46">        this.percorso = PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.GET, percorso);</span>
+<span class="fc" id="L47">        this.impostazioni = impostazioni;</span>
+<span class="fc" id="L48">        this.client = client;</span>
+<span class="fc" id="L49">        this.accessi = accessi;</span>
+<span class="fc" id="L50">    }</span>
+
+    @Override
+    protected boolean shouldNotFilter(HttpServletRequest richiesta) {
+<span class="fc bfc" id="L54" title="All 2 branches covered.">        return !percorso.matches(richiesta);</span>
+    }
+
+    @Override
+    protected void doFilterInternal(HttpServletRequest richiesta, HttpServletResponse risposta, FilterChain catena)
+            throws ServletException, IOException {
+<span class="fc" id="L60">        String clientId = richiesta.getParameter(&quot;client_id&quot;);</span>
+<span class="fc" id="L61">        Optional&lt;IdentitaAutenticata&gt; persona = persona();</span>
+<span class="fc" id="L62">        URI indirizzo = indirizzo(clientId);</span>
+<span class="pc bpc" id="L63" title="1 of 4 branches missed.">        if (persona.isEmpty() || indirizzo == null) {</span>
+<span class="fc" id="L64">            catena.doFilter(richiesta, risposta);</span>
+<span class="fc" id="L65">            return;</span>
+        }
+<span class="fc" id="L67">        StatoClient stato = impostazioni.statoClient(indirizzo);</span>
+<span class="fc bfc" id="L68" title="All 2 branches covered.">        if (stato == StatoClient.AMMESSO) {</span>
+<span class="fc" id="L69">            catena.doFilter(richiesta, risposta);</span>
+<span class="fc" id="L70">            return;</span>
+        }
+<span class="pc bpc" id="L72" title="1 of 4 branches missed.">        if (stato == StatoClient.NON_AMMESSO &amp;&amp; !client.registraTentativo(persona.get(), clientId)) {</span>
+<span class="nc" id="L73">            catena.doFilter(richiesta, risposta);</span>
+<span class="nc" id="L74">            return;</span>
+        }
+<span class="fc" id="L76">        risposta.sendRedirect(richiesta.getContextPath() + ConfigurazioneAssistenti.PAGINA_CONSENSO + &quot;?bloccato=&quot;</span>
+<span class="fc bfc" id="L77" title="All 2 branches covered.">                + (stato == StatoClient.SPENTO ? SPENTO : NON_AMMESSO));</span>
+<span class="fc" id="L78">    }</span>
+
+    private Optional&lt;IdentitaAutenticata&gt; persona() {
+<span class="fc" id="L81">        Authentication autenticazione = SecurityContextHolder.getContext().getAuthentication();</span>
+<span class="pc bpc" id="L82" title="2 of 6 branches missed.">        if (autenticazione == null || !autenticazione.isAuthenticated()</span>
+                || autenticazione instanceof AnonymousAuthenticationToken) {
+<span class="fc" id="L84">            return Optional.empty();</span>
+        }
+<span class="fc" id="L86">        return accessi.titolare(autenticazione.getPrincipal()).map(AccessiAssistentiApi.TitolareSessione::identita);</span>
+    }
+
+    private static URI indirizzo(String clientId) {
+<span class="pc bpc" id="L90" title="2 of 4 branches missed.">        if (clientId == null || clientId.length() &gt; 2048) {</span>
+<span class="nc" id="L91">            return null;</span>
+        }
+        try {
+<span class="fc" id="L94">            return new URI(clientId);</span>
+<span class="nc" id="L95">        } catch (URISyntaxException e) {</span>
+<span class="nc" id="L96">            return null;</span>
+        }
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

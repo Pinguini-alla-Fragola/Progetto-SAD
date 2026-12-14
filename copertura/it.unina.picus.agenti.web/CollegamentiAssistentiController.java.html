@@ -45,17 +45,18 @@ class CollegamentiAssistentiController {
      * @param nome nome che l'assistente dichiara
      * @param dominio dominio del documento che lo descrive
      * @param permessi permessi concessi
+     * @param azioni se può preparare azioni
      * @param collegatoIl istante del consenso
      * @param ultimoUsoIl ultima chiamata, al minuto; {@code null} se non ha ancora chiamato
      * @param scadeIl scadenza se non lo usa più
      */
-<span class="fc" id="L52">    record CollegamentoJson(String id, String nome, String dominio, List&lt;String&gt; permessi, Instant collegatoIl,</span>
-            Instant ultimoUsoIl, Instant scadeIl) {
+<span class="fc" id="L53">    record CollegamentoJson(String id, String nome, String dominio, List&lt;String&gt; permessi, boolean azioni,</span>
+            Instant collegatoIl, Instant ultimoUsoIl, Instant scadeIl) {
 
         static CollegamentoJson da(Collegamento collegamento) {
-<span class="fc" id="L56">            return new CollegamentoJson(collegamento.id(), collegamento.clientNome(), collegamento.clientHost(),</span>
-<span class="fc" id="L57">                    collegamento.ambiti().stream().sorted().map(Ambito::descrizione).toList(),</span>
-<span class="fc" id="L58">                    collegamento.creatoIl(), collegamento.ultimoUsoIl(), collegamento.scadeIl());</span>
+<span class="fc" id="L57">            return new CollegamentoJson(collegamento.id(), collegamento.clientNome(), collegamento.clientHost(),</span>
+<span class="fc" id="L58">                    collegamento.ambiti().stream().sorted().map(Ambito::descrizione).toList(),</span>
+<span class="fc" id="L59">                    collegamento.ambiti().contains(Ambito.AZIONI), collegamento.creatoIl(), collegamento.ultimoUsoIl(), collegamento.scadeIl());</span>
         }
     }
 }

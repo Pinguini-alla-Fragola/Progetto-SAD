@@ -62,18 +62,22 @@ loadScripts(document, 'script');</script>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
 <li><a href="#%3Cinit%3E(java.lang.Object,java.lang.String)" tabindex="0">EsitoStrumento(Object, String)</a></li>
+<li><a href="#%3Cinit%3E(java.lang.Object,java.lang.String,it.unina.picus.agenti.interno.applicazione.ConfermaInChat)" tabindex="0">EsitoStrumento(Object, String, ConfermaInChat)</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
 <li><a href="#riuscito(java.lang.Object)" tabindex="0">riuscito(Object)</a></li>
 <li><a href="#fallito(java.lang.String)" tabindex="0">fallito(String)</a></li>
+<li><a href="#daConfermare(it.unina.picus.agenti.interno.applicazione.ConfermaInChat)" tabindex="0">daConfermare(ConfermaInChat)</a></li>
+<li><a href="#inAttesaDiConferma()" tabindex="0">inAttesaDiConferma()</a></li>
 <li><a href="#errata()" tabindex="0">errata()</a></li>
 <li><a href="#toString()" tabindex="0">toString()</a></li>
 <li><a href="#hashCode()" tabindex="0">hashCode()</a></li>
 <li><a href="#equals(java.lang.Object)" tabindex="0">equals(Object)</a></li>
 <li><a href="#dati()" tabindex="0">dati()</a></li>
 <li><a href="#errore()" tabindex="0">errore()</a></li>
+<li><a href="#conferma()" tabindex="0">conferma()</a></li>
 </ol>
 </li>
 </ol>
@@ -91,14 +95,16 @@ loadScripts(document, 'script');</script>
 <section class="class-description" id="class-description">
 <dl class="notes">
 <dt>Record Components:</dt>
-<dd><code><span id="param-dati">dati</span></code> - risultato; <code>null</code> se la chiamata non è riuscita</dd>
+<dd><code><span id="param-dati">dati</span></code> - risultato; <code>null</code> se la chiamata non è riuscita o aspetta la conferma</dd>
 <dd><code><span id="param-errore">errore</span></code> - messaggio per il modello; <code>null</code> se la chiamata è riuscita</dd>
+<dd><code><span id="param-conferma">conferma</span></code> - azione da confermare nella chat; <code>null</code> negli altri casi</dd>
 </dl>
 <hr>
 <div class="horizontal-scroll">
-<div class="type-signature"><span class="modifiers">public record </span><span class="element-name type-name-label">EsitoStrumento</span>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>&nbsp;dati, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;errore)
+<div class="type-signature"><span class="modifiers">public record </span><span class="element-name type-name-label">EsitoStrumento</span>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>&nbsp;dati, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;errore, <a href="ConfermaInChat.html" title="class in it.unina.picus.agenti.interno.applicazione">ConfermaInChat</a>&nbsp;conferma)
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Record.html" title="class or interface in java.lang" class="external-link">Record</a></span></div>
-<div class="block">Esito di una chiamata: il risultato strutturato oppure il messaggio di errore per il modello.</div>
+<div class="block">Esito di una chiamata: il risultato strutturato, il messaggio di errore per il modello oppure un'azione appena
+preparata di cui chiedere conferma nella chat.</div>
 </div>
 </section>
 <section class="summary">
@@ -114,6 +120,12 @@ loadScripts(document, 'script');</script>
 <div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(java.lang.Object,java.lang.String)" class="member-name-link">EsitoStrumento</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>&nbsp;dati,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;errore)</code></div>
 <div class="col-last even-row-color">
+<div class="block">Esito senza conferma da chiedere.</div>
+</div>
+<div class="col-constructor-name odd-row-color"><code><a href="#%3Cinit%3E(java.lang.Object,java.lang.String,it.unina.picus.agenti.interno.applicazione.ConfermaInChat)" class="member-name-link">EsitoStrumento</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>&nbsp;dati,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;errore,
+ <a href="ConfermaInChat.html" title="class in it.unina.picus.agenti.interno.applicazione">ConfermaInChat</a>&nbsp;conferma)</code></div>
+<div class="col-last odd-row-color">
 <div class="block">Creates an instance of a <code>EsitoStrumento</code> record class.</div>
 </div>
 </div>
@@ -130,6 +142,14 @@ loadScripts(document, 'script');</script>
 <div class="table-header col-first">Modifier and Type</div>
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="ConfermaInChat.html" title="class in it.unina.picus.agenti.interno.applicazione">ConfermaInChat</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#conferma()" class="member-name-link">conferma</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Returns the value of the <a href="#param-conferma"><code>conferma</code></a> record component.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>(package private) static <a href="EsitoStrumento.html" title="class in it.unina.picus.agenti.interno.applicazione">EsitoStrumento</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#daConfermare(it.unina.picus.agenti.interno.applicazione.ConfermaInChat)" class="member-name-link">daConfermare</a><wbr>(<a href="ConfermaInChat.html" title="class in it.unina.picus.agenti.interno.applicazione">ConfermaInChat</a>&nbsp;conferma)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">&nbsp;</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a></code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#dati()" class="member-name-link">dati</a>()</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
@@ -156,12 +176,15 @@ loadScripts(document, 'script');</script>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns a hash code value for this object.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>(package private) static <a href="EsitoStrumento.html" title="class in it.unina.picus.agenti.interno.applicazione">EsitoStrumento</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#riuscito(java.lang.Object)" class="member-name-link">riuscito</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>&nbsp;dati)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#toString()" class="member-name-link">toString</a>()</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>boolean</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#inAttesaDiConferma()" class="member-name-link">inAttesaDiConferma</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>(package private) static <a href="EsitoStrumento.html" title="class in it.unina.picus.agenti.interno.applicazione">EsitoStrumento</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#riuscito(java.lang.Object)" class="member-name-link">riuscito</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>&nbsp;dati)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#toString()" class="member-name-link">toString</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns a string representation of this record class.</div>
 </div>
 </div>
@@ -187,11 +210,23 @@ loadScripts(document, 'script');</script>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="element-name">EsitoStrumento</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>&nbsp;dati,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;errore)</span></div>
+<div class="block">Esito senza conferma da chiedere.</div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="&lt;init&gt;(java.lang.Object,java.lang.String,it.unina.picus.agenti.interno.applicazione.ConfermaInChat)">
+<h3>EsitoStrumento</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="element-name">EsitoStrumento</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>&nbsp;dati,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;errore,
+ <a href="ConfermaInChat.html" title="class in it.unina.picus.agenti.interno.applicazione">ConfermaInChat</a>&nbsp;conferma)</span></div>
 <div class="block">Creates an instance of a <code>EsitoStrumento</code> record class.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>dati</code> - the value for the <a href="#param-dati"><code>dati</code></a> record component</dd>
 <dd><code>errore</code> - the value for the <a href="#param-errore"><code>errore</code></a> record component</dd>
+<dd><code>conferma</code> - the value for the <a href="#param-conferma"><code>conferma</code></a> record component</dd>
 </dl>
 </div>
 </section>
@@ -217,6 +252,26 @@ loadScripts(document, 'script');</script>
 <h3>fallito</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">static</span>&nbsp;<span class="return-type"><a href="EsitoStrumento.html" title="class in it.unina.picus.agenti.interno.applicazione">EsitoStrumento</a></span>&nbsp;<span class="element-name">fallito</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;errore)</span></div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="daConfermare(it.unina.picus.agenti.interno.applicazione.ConfermaInChat)">
+<h3>daConfermare</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">static</span>&nbsp;<span class="return-type"><a href="EsitoStrumento.html" title="class in it.unina.picus.agenti.interno.applicazione">EsitoStrumento</a></span>&nbsp;<span class="element-name">daConfermare</span><wbr><span class="parameters">(<a href="ConfermaInChat.html" title="class in it.unina.picus.agenti.interno.applicazione">ConfermaInChat</a>&nbsp;conferma)</span></div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="inAttesaDiConferma()">
+<h3>inAttesaDiConferma</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">boolean</span>&nbsp;<span class="element-name">inAttesaDiConferma</span>()</div>
+<dl class="notes">
+<dt>Returns:</dt>
+<dd><code>true</code> se va chiesta la conferma nella chat</dd>
+</dl>
 </div>
 </section>
 </li>
@@ -301,6 +356,19 @@ loadScripts(document, 'script');</script>
 <dl class="notes">
 <dt>Returns:</dt>
 <dd>the value of the <a href="#param-errore"><code>errore</code></a> record component</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="conferma()">
+<h3>conferma</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="ConfermaInChat.html" title="class in it.unina.picus.agenti.interno.applicazione">ConfermaInChat</a></span>&nbsp;<span class="element-name">conferma</span>()</div>
+<div class="block">Returns the value of the <a href="#param-conferma"><code>conferma</code></a> record component.</div>
+<dl class="notes">
+<dt>Returns:</dt>
+<dd>the value of the <a href="#param-conferma"><code>conferma</code></a> record component</dd>
 </dl>
 </div>
 </section>

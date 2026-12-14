@@ -68,17 +68,25 @@ loadScripts(document, 'script');</script>
 </li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
-<li><a href="#%3Cinit%3E(it.unina.picus.agenti.interno.applicazione.ServizioImpostazioniAssistenti)" tabindex="0">ImpostazioniAssistentiController(ServizioImpostazioniAssistenti)</a></li>
+<li><a href="#%3Cinit%3E(it.unina.picus.agenti.interno.applicazione.ServizioImpostazioniAssistenti,it.unina.picus.agenti.interno.applicazione.ServizioAssistentiBanco)" tabindex="0">ImpostazioniAssistentiController(ServizioImpostazioniAssistenti, ServizioAssistentiBanco)</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
+<li><a href="#riepilogo(it.unina.picus.utenze.api.IdentitaAutenticata)" tabindex="0">riepilogo(IdentitaAutenticata)</a></li>
 <li><a href="#ruolo(it.unina.picus.utenze.api.RuoloUtente,it.unina.picus.utenze.api.IdentitaAutenticata)" tabindex="0">ruolo(RuoloUtente, IdentitaAutenticata)</a></li>
 <li><a href="#aggiornaRuolo(it.unina.picus.utenze.api.RuoloUtente,it.unina.picus.agenti.web.ImpostazioniAssistentiController.ModificaRuoloJson,it.unina.picus.utenze.api.IdentitaAutenticata)" tabindex="0">aggiornaRuolo(RuoloUtente, ImpostazioniAssistentiController.ModificaRuoloJson, IdentitaAutenticata)</a></li>
 <li><a href="#domini(it.unina.picus.utenze.api.IdentitaAutenticata)" tabindex="0">domini(IdentitaAutenticata)</a></li>
 <li><a href="#aggiungiDominio(it.unina.picus.agenti.web.ImpostazioniAssistentiController.NuovoDominioJson,it.unina.picus.utenze.api.IdentitaAutenticata)" tabindex="0">aggiungiDominio(ImpostazioniAssistentiController.NuovoDominioJson, IdentitaAutenticata)</a></li>
 <li><a href="#togliDominio(java.lang.String,it.unina.picus.utenze.api.IdentitaAutenticata)" tabindex="0">togliDominio(String, IdentitaAutenticata)</a></li>
+<li><a href="#impostaAmmesso(java.lang.String,it.unina.picus.agenti.web.ImpostazioniAssistentiController.AmmessoAccesoJson,it.unina.picus.utenze.api.IdentitaAutenticata)" tabindex="0">impostaAmmesso(String, ImpostazioniAssistentiController.AmmessoAccesoJson, IdentitaAutenticata)</a></li>
+<li><a href="#ammettiTentativo(java.util.UUID,it.unina.picus.utenze.api.IdentitaAutenticata)" tabindex="0">ammettiTentativo(UUID, IdentitaAutenticata)</a></li>
+<li><a href="#ignoraTentativo(java.util.UUID,it.unina.picus.utenze.api.IdentitaAutenticata)" tabindex="0">ignoraTentativo(UUID, IdentitaAutenticata)</a></li>
+<li><a href="#aggiornaConferma(it.unina.picus.agenti.web.ImpostazioniAssistentiController.ModificaConfermaJson,it.unina.picus.utenze.api.IdentitaAutenticata)" tabindex="0">aggiornaConferma(ImpostazioniAssistentiController.ModificaConfermaJson, IdentitaAutenticata)</a></li>
+<li><a href="#collegamenti(java.lang.String,it.unina.picus.utenze.api.RuoloUtente,java.lang.String,it.unina.picus.utenze.api.IdentitaAutenticata)" tabindex="0">collegamenti(String, RuoloUtente, String, IdentitaAutenticata)</a></li>
+<li><a href="#scollega(java.lang.String,it.unina.picus.utenze.api.IdentitaAutenticata)" tabindex="0">scollega(String, IdentitaAutenticata)</a></li>
 <li><a href="#cambiata(it.unina.picus.agenti.interno.applicazione.ImpostazioneAssistentiCambiataException)" tabindex="0">cambiata(ImpostazioneAssistentiCambiataException)</a></li>
+<li><a href="#nonTrovato()" tabindex="0">nonTrovato()</a></li>
 </ol>
 </li>
 </ol>
@@ -100,7 +108,8 @@ loadScripts(document, 'script');</script>
 </span><span class="modifiers">class </span><span class="element-name type-name-label">ImpostazioniAssistentiController</span>
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a></span></div>
 <div class="block">Impostazioni del Banco sugli assistenti AI, dalle impostazioni sbloccate: un interruttore per ruolo, spento finché
-il Banco non lo accende, e i domini dei client che si possono collegare.</div>
+il Banco non lo accende, gli assistenti ammessi con il loro interruttore, i tentativi da decidere, dove si
+confermano le azioni e, nella scheda Logs, chi ha collegato un assistente.</div>
 </div>
 </section>
 <section class="summary">
@@ -115,20 +124,56 @@ il Banco non lo accende, e i domini dei client che si possono collegare.</div>
 <div class="table-header col-second">Class</div>
 <div class="table-header col-last">Description</div>
 <div class="col-first even-row-color"><code>(package private) static final record&nbsp;</code></div>
+<div class="col-second even-row-color"><code><a href="ImpostazioniAssistentiController.AccountJson.html" class="type-name-link" title="class in it.unina.picus.agenti.web">ImpostazioniAssistentiController.AccountJson</a></code></div>
+<div class="col-last even-row-color">&nbsp;</div>
+<div class="col-first odd-row-color"><code>(package private) static final record&nbsp;</code></div>
+<div class="col-second odd-row-color"><code><a href="ImpostazioniAssistentiController.AmmessoAccesoJson.html" class="type-name-link" title="class in it.unina.picus.agenti.web">ImpostazioniAssistentiController.AmmessoAccesoJson</a></code></div>
+<div class="col-last odd-row-color">
+<div class="block">Assistente ammesso acceso o spento.</div>
+</div>
+<div class="col-first even-row-color"><code>(package private) static final record&nbsp;</code></div>
+<div class="col-second even-row-color"><code><a href="ImpostazioniAssistentiController.AssistenteJson.html" class="type-name-link" title="class in it.unina.picus.agenti.web">ImpostazioniAssistentiController.AssistenteJson</a></code></div>
+<div class="col-last even-row-color">&nbsp;</div>
+<div class="col-first odd-row-color"><code>(package private) static final record&nbsp;</code></div>
+<div class="col-second odd-row-color"><code><a href="ImpostazioniAssistentiController.CollegatiJson.html" class="type-name-link" title="class in it.unina.picus.agenti.web">ImpostazioniAssistentiController.CollegatiJson</a></code></div>
+<div class="col-last odd-row-color">&nbsp;</div>
+<div class="col-first even-row-color"><code>(package private) static final record&nbsp;</code></div>
+<div class="col-second even-row-color"><code><a href="ImpostazioniAssistentiController.CollegatoJson.html" class="type-name-link" title="class in it.unina.picus.agenti.web">ImpostazioniAssistentiController.CollegatoJson</a></code></div>
+<div class="col-last even-row-color">
+<div class="block">Un assistente collegato, nella scheda Logs del Banco.</div>
+</div>
+<div class="col-first odd-row-color"><code>(package private) static final record&nbsp;</code></div>
+<div class="col-second odd-row-color"><code><a href="ImpostazioniAssistentiController.ConfermaJson.html" class="type-name-link" title="class in it.unina.picus.agenti.web">ImpostazioniAssistentiController.ConfermaJson</a></code></div>
+<div class="col-last odd-row-color">&nbsp;</div>
+<div class="col-first even-row-color"><code>(package private) static final record&nbsp;</code></div>
 <div class="col-second even-row-color"><code><a href="ImpostazioniAssistentiController.DominioJson.html" class="type-name-link" title="class in it.unina.picus.agenti.web">ImpostazioniAssistentiController.DominioJson</a></code></div>
 <div class="col-last even-row-color">&nbsp;</div>
 <div class="col-first odd-row-color"><code>(package private) static final record&nbsp;</code></div>
-<div class="col-second odd-row-color"><code><a href="ImpostazioniAssistentiController.ModificaRuoloJson.html" class="type-name-link" title="class in it.unina.picus.agenti.web">ImpostazioniAssistentiController.ModificaRuoloJson</a></code></div>
+<div class="col-second odd-row-color"><code><a href="ImpostazioniAssistentiController.ModificaConfermaJson.html" class="type-name-link" title="class in it.unina.picus.agenti.web">ImpostazioniAssistentiController.ModificaConfermaJson</a></code></div>
 <div class="col-last odd-row-color">
-<div class="block">Interruttore di un ruolo.</div>
+<div class="block">Dove si confermano le azioni.</div>
 </div>
 <div class="col-first even-row-color"><code>(package private) static final record&nbsp;</code></div>
-<div class="col-second even-row-color"><code><a href="ImpostazioniAssistentiController.NuovoDominioJson.html" class="type-name-link" title="class in it.unina.picus.agenti.web">ImpostazioniAssistentiController.NuovoDominioJson</a></code></div>
+<div class="col-second even-row-color"><code><a href="ImpostazioniAssistentiController.ModificaRuoloJson.html" class="type-name-link" title="class in it.unina.picus.agenti.web">ImpostazioniAssistentiController.ModificaRuoloJson</a></code></div>
 <div class="col-last even-row-color">
-<div class="block">Dominio da ammettere.</div>
+<div class="block">Interruttore di un ruolo.</div>
 </div>
 <div class="col-first odd-row-color"><code>(package private) static final record&nbsp;</code></div>
-<div class="col-second odd-row-color"><code><a href="ImpostazioniAssistentiController.RuoloJson.html" class="type-name-link" title="class in it.unina.picus.agenti.web">ImpostazioniAssistentiController.RuoloJson</a></code></div>
+<div class="col-second odd-row-color"><code><a href="ImpostazioniAssistentiController.NuovoDominioJson.html" class="type-name-link" title="class in it.unina.picus.agenti.web">ImpostazioniAssistentiController.NuovoDominioJson</a></code></div>
+<div class="col-last odd-row-color">
+<div class="block">Dominio da ammettere.</div>
+</div>
+<div class="col-first even-row-color"><code>(package private) static final record&nbsp;</code></div>
+<div class="col-second even-row-color"><code><a href="ImpostazioniAssistentiController.RiepilogoJson.html" class="type-name-link" title="class in it.unina.picus.agenti.web">ImpostazioniAssistentiController.RiepilogoJson</a></code></div>
+<div class="col-last even-row-color">&nbsp;</div>
+<div class="col-first odd-row-color"><code>(package private) static final record&nbsp;</code></div>
+<div class="col-second odd-row-color"><code><a href="ImpostazioniAssistentiController.RuoloConCollegatiJson.html" class="type-name-link" title="class in it.unina.picus.agenti.web">ImpostazioniAssistentiController.RuoloConCollegatiJson</a></code></div>
+<div class="col-last odd-row-color">&nbsp;</div>
+<div class="col-first even-row-color"><code>(package private) static final record&nbsp;</code></div>
+<div class="col-second even-row-color"><code><a href="ImpostazioniAssistentiController.RuoloJson.html" class="type-name-link" title="class in it.unina.picus.agenti.web">ImpostazioniAssistentiController.RuoloJson</a></code></div>
+<div class="col-last even-row-color">&nbsp;</div>
+<div class="col-first odd-row-color"><code>(package private) static final record&nbsp;</code></div>
+<div class="col-second odd-row-color"><code><a href="ImpostazioniAssistentiController.TentativoJson.html" class="type-name-link" title="class in it.unina.picus.agenti.web">ImpostazioniAssistentiController.TentativoJson</a></code></div>
 <div class="col-last odd-row-color">&nbsp;</div>
 </div>
 </section>
@@ -156,7 +201,8 @@ il Banco non lo accende, e i domini dei client che si possono collegare.</div>
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Constructor</div>
 <div class="table-header col-last">Description</div>
-<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.agenti.interno.applicazione.ServizioImpostazioniAssistenti)" class="member-name-link">ImpostazioniAssistentiController</a><wbr>(<a href="../interno/applicazione/ServizioImpostazioniAssistenti.html" title="class in it.unina.picus.agenti.interno.applicazione">ServizioImpostazioniAssistenti</a>&nbsp;servizio)</code></div>
+<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.agenti.interno.applicazione.ServizioImpostazioniAssistenti,it.unina.picus.agenti.interno.applicazione.ServizioAssistentiBanco)" class="member-name-link">ImpostazioniAssistentiController</a><wbr>(<a href="../interno/applicazione/ServizioImpostazioniAssistenti.html" title="class in it.unina.picus.agenti.interno.applicazione">ServizioImpostazioniAssistenti</a>&nbsp;servizio,
+ <a href="../interno/applicazione/ServizioAssistentiBanco.html" title="class in it.unina.picus.agenti.interno.applicazione">ServizioAssistentiBanco</a>&nbsp;banco)</code></div>
 <div class="col-last even-row-color">&nbsp;</div>
 </div>
 </section>
@@ -173,22 +219,55 @@ il Banco non lo accende, e i domini dei client che si possono collegare.</div>
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) org.springframework.http.ResponseEntity<wbr>&lt;?&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#aggiornaRuolo(it.unina.picus.utenze.api.RuoloUtente,it.unina.picus.agenti.web.ImpostazioniAssistentiController.ModificaRuoloJson,it.unina.picus.utenze.api.IdentitaAutenticata)" class="member-name-link">aggiornaRuolo</a><wbr>(<a href="../../utenze/api/RuoloUtente.html" title="enum class in it.unina.picus.utenze.api">RuoloUtente</a>&nbsp;ruolo,
- <a href="ImpostazioniAssistentiController.ModificaRuoloJson.html" title="class in it.unina.picus.agenti.web">ImpostazioniAssistentiController.ModificaRuoloJson</a>&nbsp;corpo,
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#aggiornaConferma(it.unina.picus.agenti.web.ImpostazioniAssistentiController.ModificaConfermaJson,it.unina.picus.utenze.api.IdentitaAutenticata)" class="member-name-link">aggiornaConferma</a><wbr>(<a href="ImpostazioniAssistentiController.ModificaConfermaJson.html" title="class in it.unina.picus.agenti.web">ImpostazioniAssistentiController.ModificaConfermaJson</a>&nbsp;corpo,
  <a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) org.springframework.http.ResponseEntity<wbr>&lt;?&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#aggiungiDominio(it.unina.picus.agenti.web.ImpostazioniAssistentiController.NuovoDominioJson,it.unina.picus.utenze.api.IdentitaAutenticata)" class="member-name-link">aggiungiDominio</a><wbr>(<a href="ImpostazioniAssistentiController.NuovoDominioJson.html" title="class in it.unina.picus.agenti.web">ImpostazioniAssistentiController.NuovoDominioJson</a>&nbsp;corpo,
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#aggiornaRuolo(it.unina.picus.utenze.api.RuoloUtente,it.unina.picus.agenti.web.ImpostazioniAssistentiController.ModificaRuoloJson,it.unina.picus.utenze.api.IdentitaAutenticata)" class="member-name-link">aggiornaRuolo</a><wbr>(<a href="../../utenze/api/RuoloUtente.html" title="enum class in it.unina.picus.utenze.api">RuoloUtente</a>&nbsp;ruolo,
+ <a href="ImpostazioniAssistentiController.ModificaRuoloJson.html" title="class in it.unina.picus.agenti.web">ImpostazioniAssistentiController.ModificaRuoloJson</a>&nbsp;corpo,
+ <a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) org.springframework.http.ResponseEntity<wbr>&lt;?&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#aggiungiDominio(it.unina.picus.agenti.web.ImpostazioniAssistentiController.NuovoDominioJson,it.unina.picus.utenze.api.IdentitaAutenticata)" class="member-name-link">aggiungiDominio</a><wbr>(<a href="ImpostazioniAssistentiController.NuovoDominioJson.html" title="class in it.unina.picus.agenti.web">ImpostazioniAssistentiController.NuovoDominioJson</a>&nbsp;corpo,
+ <a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="ImpostazioniAssistentiController.RiepilogoJson.html" title="class in it.unina.picus.agenti.web">ImpostazioniAssistentiController.RiepilogoJson</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#ammettiTentativo(java.util.UUID,it.unina.picus.utenze.api.IdentitaAutenticata)" class="member-name-link">ammettiTentativo</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;id,
  <a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) org.springframework.http.ResponseEntity<wbr>&lt;<a href="../../shared/ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#cambiata(it.unina.picus.agenti.interno.applicazione.ImpostazioneAssistentiCambiataException)" class="member-name-link">cambiata</a><wbr>(<a href="../interno/applicazione/ImpostazioneAssistentiCambiataException.html" title="class in it.unina.picus.agenti.interno.applicazione">ImpostazioneAssistentiCambiataException</a>&nbsp;ex)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="ImpostazioniAssistentiController.DominioJson.html" title="class in it.unina.picus.agenti.web">ImpostazioniAssistentiController.DominioJson</a>&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#domini(it.unina.picus.utenze.api.IdentitaAutenticata)" class="member-name-link">domini</a><wbr>(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore)</code></div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="ImpostazioniAssistentiController.CollegatiJson.html" title="class in it.unina.picus.agenti.web">ImpostazioniAssistentiController.CollegatiJson</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#collegamenti(java.lang.String,it.unina.picus.utenze.api.RuoloUtente,java.lang.String,it.unina.picus.utenze.api.IdentitaAutenticata)" class="member-name-link">collegamenti</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;testo,
+ <a href="../../utenze/api/RuoloUtente.html" title="enum class in it.unina.picus.utenze.api">RuoloUtente</a>&nbsp;ruolo,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;assistente,
+ <a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="ImpostazioniAssistentiController.RuoloJson.html" title="class in it.unina.picus.agenti.web">ImpostazioniAssistentiController.RuoloJson</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#ruolo(it.unina.picus.utenze.api.RuoloUtente,it.unina.picus.utenze.api.IdentitaAutenticata)" class="member-name-link">ruolo</a><wbr>(<a href="../../utenze/api/RuoloUtente.html" title="enum class in it.unina.picus.utenze.api">RuoloUtente</a>&nbsp;ruolo,
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="ImpostazioniAssistentiController.DominioJson.html" title="class in it.unina.picus.agenti.web">ImpostazioniAssistentiController.DominioJson</a>&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#domini(it.unina.picus.utenze.api.IdentitaAutenticata)" class="member-name-link">domini</a><wbr>(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="ImpostazioniAssistentiController.RiepilogoJson.html" title="class in it.unina.picus.agenti.web">ImpostazioniAssistentiController.RiepilogoJson</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#ignoraTentativo(java.util.UUID,it.unina.picus.utenze.api.IdentitaAutenticata)" class="member-name-link">ignoraTentativo</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;id,
+ <a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) org.springframework.http.ResponseEntity<wbr>&lt;?&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#impostaAmmesso(java.lang.String,it.unina.picus.agenti.web.ImpostazioniAssistentiController.AmmessoAccesoJson,it.unina.picus.utenze.api.IdentitaAutenticata)" class="member-name-link">impostaAmmesso</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;host,
+ <a href="ImpostazioniAssistentiController.AmmessoAccesoJson.html" title="class in it.unina.picus.agenti.web">ImpostazioniAssistentiController.AmmessoAccesoJson</a>&nbsp;corpo,
+ <a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) org.springframework.http.ResponseEntity<wbr>&lt;<a href="../../shared/ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#nonTrovato()" class="member-name-link">nonTrovato</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="ImpostazioniAssistentiController.RiepilogoJson.html" title="class in it.unina.picus.agenti.web">ImpostazioniAssistentiController.RiepilogoJson</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#riepilogo(it.unina.picus.utenze.api.IdentitaAutenticata)" class="member-name-link">riepilogo</a><wbr>(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="ImpostazioniAssistentiController.RuoloJson.html" title="class in it.unina.picus.agenti.web">ImpostazioniAssistentiController.RuoloJson</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#ruolo(it.unina.picus.utenze.api.RuoloUtente,it.unina.picus.utenze.api.IdentitaAutenticata)" class="member-name-link">ruolo</a><wbr>(<a href="../../utenze/api/RuoloUtente.html" title="enum class in it.unina.picus.utenze.api">RuoloUtente</a>&nbsp;ruolo,
+ <a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) org.springframework.http.ResponseEntity<wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Void.html" title="class or interface in java.lang" class="external-link">Void</a>&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#scollega(java.lang.String,it.unina.picus.utenze.api.IdentitaAutenticata)" class="member-name-link">scollega</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;id,
  <a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="ImpostazioniAssistentiController.DominioJson.html" title="class in it.unina.picus.agenti.web">ImpostazioniAssistentiController.DominioJson</a>&gt;</code></div>
@@ -237,10 +316,11 @@ il Banco non lo accende, e i domini dei client che si possono collegare.</div>
 <h2>Constructor Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="&lt;init&gt;(it.unina.picus.agenti.interno.applicazione.ServizioImpostazioniAssistenti)">
+<section class="detail" id="&lt;init&gt;(it.unina.picus.agenti.interno.applicazione.ServizioImpostazioniAssistenti,it.unina.picus.agenti.interno.applicazione.ServizioAssistentiBanco)">
 <h3>ImpostazioniAssistentiController</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="element-name">ImpostazioniAssistentiController</span><wbr><span class="parameters">(<a href="../interno/applicazione/ServizioImpostazioniAssistenti.html" title="class in it.unina.picus.agenti.interno.applicazione">ServizioImpostazioniAssistenti</a>&nbsp;servizio)</span></div>
+<div class="member-signature"><span class="element-name">ImpostazioniAssistentiController</span><wbr><span class="parameters">(<a href="../interno/applicazione/ServizioImpostazioniAssistenti.html" title="class in it.unina.picus.agenti.interno.applicazione">ServizioImpostazioniAssistenti</a>&nbsp;servizio,
+ <a href="../interno/applicazione/ServizioAssistentiBanco.html" title="class in it.unina.picus.agenti.interno.applicazione">ServizioAssistentiBanco</a>&nbsp;banco)</span></div>
 </div>
 </section>
 </li>
@@ -252,6 +332,15 @@ il Banco non lo accende, e i domini dei client che si possono collegare.</div>
 <section class="method-details" id="method-detail">
 <h2>Method Details</h2>
 <ul class="member-list">
+<li>
+<section class="detail" id="riepilogo(it.unina.picus.utenze.api.IdentitaAutenticata)">
+<h3>riepilogo</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@GetMapping("/riepilogo")
+</span><span class="return-type"><a href="ImpostazioniAssistentiController.RiepilogoJson.html" title="class in it.unina.picus.agenti.web">ImpostazioniAssistentiController.RiepilogoJson</a></span>&nbsp;<span class="element-name">riepilogo</span><wbr><span class="parameters">(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore)</span></div>
+</div>
+</section>
+</li>
 <li>
 <section class="detail" id="ruolo(it.unina.picus.utenze.api.RuoloUtente,it.unina.picus.utenze.api.IdentitaAutenticata)">
 <h3>ruolo</h3>
@@ -310,11 +399,94 @@ il Banco non lo accende, e i domini dei client che si possono collegare.</div>
 </section>
 </li>
 <li>
+<section class="detail" id="impostaAmmesso(java.lang.String,it.unina.picus.agenti.web.ImpostazioniAssistentiController.AmmessoAccesoJson,it.unina.picus.utenze.api.IdentitaAutenticata)">
+<h3>impostaAmmesso</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@PutMapping(value="/ammessi/{host}",
+            consumes="application/json")
+</span><span class="return-type">org.springframework.http.ResponseEntity&lt;?&gt;</span>&nbsp;<span class="element-name">impostaAmmesso</span><wbr><span class="parameters">(@PathVariable
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;host,
+ @RequestBody
+ <a href="ImpostazioniAssistentiController.AmmessoAccesoJson.html" title="class in it.unina.picus.agenti.web">ImpostazioniAssistentiController.AmmessoAccesoJson</a>&nbsp;corpo,
+ <a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore)</span></div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="ammettiTentativo(java.util.UUID,it.unina.picus.utenze.api.IdentitaAutenticata)">
+<h3>ammettiTentativo</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@PostMapping("/tentativi/{id}/ammissione")
+</span><span class="return-type"><a href="ImpostazioniAssistentiController.RiepilogoJson.html" title="class in it.unina.picus.agenti.web">ImpostazioniAssistentiController.RiepilogoJson</a></span>&nbsp;<span class="element-name">ammettiTentativo</span><wbr><span class="parameters">(@PathVariable
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;id,
+ <a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore)</span></div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="ignoraTentativo(java.util.UUID,it.unina.picus.utenze.api.IdentitaAutenticata)">
+<h3>ignoraTentativo</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@PostMapping("/tentativi/{id}/rifiuto")
+</span><span class="return-type"><a href="ImpostazioniAssistentiController.RiepilogoJson.html" title="class in it.unina.picus.agenti.web">ImpostazioniAssistentiController.RiepilogoJson</a></span>&nbsp;<span class="element-name">ignoraTentativo</span><wbr><span class="parameters">(@PathVariable
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;id,
+ <a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore)</span></div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="aggiornaConferma(it.unina.picus.agenti.web.ImpostazioniAssistentiController.ModificaConfermaJson,it.unina.picus.utenze.api.IdentitaAutenticata)">
+<h3>aggiornaConferma</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@PutMapping(value="/conferma",
+            consumes="application/json")
+</span><span class="return-type">org.springframework.http.ResponseEntity&lt;?&gt;</span>&nbsp;<span class="element-name">aggiornaConferma</span><wbr><span class="parameters">(@RequestBody
+ <a href="ImpostazioniAssistentiController.ModificaConfermaJson.html" title="class in it.unina.picus.agenti.web">ImpostazioniAssistentiController.ModificaConfermaJson</a>&nbsp;corpo,
+ <a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore)</span></div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="collegamenti(java.lang.String,it.unina.picus.utenze.api.RuoloUtente,java.lang.String,it.unina.picus.utenze.api.IdentitaAutenticata)">
+<h3>collegamenti</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@GetMapping("/collegamenti")
+</span><span class="return-type"><a href="ImpostazioniAssistentiController.CollegatiJson.html" title="class in it.unina.picus.agenti.web">ImpostazioniAssistentiController.CollegatiJson</a></span>&nbsp;<span class="element-name">collegamenti</span><wbr><span class="parameters">(@RequestParam(required=false)
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;testo,
+ @RequestParam(required=false)
+ <a href="../../utenze/api/RuoloUtente.html" title="enum class in it.unina.picus.utenze.api">RuoloUtente</a>&nbsp;ruolo,
+ @RequestParam(required=false)
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;assistente,
+ <a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore)</span></div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="scollega(java.lang.String,it.unina.picus.utenze.api.IdentitaAutenticata)">
+<h3>scollega</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@DeleteMapping("/collegamenti/{id}")
+</span><span class="return-type">org.springframework.http.ResponseEntity&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Void.html" title="class or interface in java.lang" class="external-link">Void</a>&gt;</span>&nbsp;<span class="element-name">scollega</span><wbr><span class="parameters">(@PathVariable
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;id,
+ <a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore)</span></div>
+</div>
+</section>
+</li>
+<li>
 <section class="detail" id="cambiata(it.unina.picus.agenti.interno.applicazione.ImpostazioneAssistentiCambiataException)">
 <h3>cambiata</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@ExceptionHandler(<a href="../interno/applicazione/ImpostazioneAssistentiCambiataException.html" title="class in it.unina.picus.agenti.interno.applicazione">ImpostazioneAssistentiCambiataException</a>.class)
 </span><span class="return-type">org.springframework.http.ResponseEntity&lt;<a href="../../shared/ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</span>&nbsp;<span class="element-name">cambiata</span><wbr><span class="parameters">(<a href="../interno/applicazione/ImpostazioneAssistentiCambiataException.html" title="class in it.unina.picus.agenti.interno.applicazione">ImpostazioneAssistentiCambiataException</a>&nbsp;ex)</span></div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="nonTrovato()">
+<h3>nonTrovato</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@ExceptionHandler(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/NoSuchElementException.html" title="class or interface in java.util" class="external-link">NoSuchElementException</a>.class)
+</span><span class="return-type">org.springframework.http.ResponseEntity&lt;<a href="../../shared/ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</span>&nbsp;<span class="element-name">nonTrovato</span>()</div>
 </div>
 </section>
 </li>

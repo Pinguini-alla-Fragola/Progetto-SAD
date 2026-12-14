@@ -69,8 +69,8 @@ loadScripts(document, 'script');</script>
 <ol class="toc-list">
 <li><a href="#comuni(java.util.Collection)" tabindex="0">comuni(Collection)</a></li>
 <li><a href="#comune(java.lang.String)" tabindex="0">comune(String)</a></li>
-<li><a href="#account(java.util.Collection)" tabindex="0">account(Collection)</a></li>
-<li><a href="#accountConRuolo(java.util.Collection)" tabindex="0">accountConRuolo(Collection)</a></li>
+<li><a href="#account(java.util.UUID,java.util.Collection)" tabindex="0">account(UUID, Collection)</a></li>
+<li><a href="#accountConRuolo(java.util.UUID,java.util.Collection)" tabindex="0">accountConRuolo(UUID, Collection)</a></li>
 <li><a href="#pagina(java.lang.String)" tabindex="0">pagina(String)</a></li>
 <li><a href="#roma(java.time.Instant)" tabindex="0">roma(Instant)</a></li>
 <li><a href="#giorni(java.time.Instant,java.time.Instant)" tabindex="0">giorni(Instant, Instant)</a></li>
@@ -142,13 +142,15 @@ esce mai da qui.</div>
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a><wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>,<wbr><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#account(java.util.Collection)" class="member-name-link">account</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Collection.html" title="class or interface in java.util" class="external-link">Collection</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;&nbsp;accountIds)</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#account(java.util.UUID,java.util.Collection)" class="member-name-link">account</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;lettore,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Collection.html" title="class or interface in java.util" class="external-link">Collection</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;&nbsp;accountIds)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Nome con cui gli account compaiono all'assistente: l'organizzazione per una OPT, lo pseudonimo per un operatore,
 «Banco Alimentare» per il Banco.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a><wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>, <a href="Riferimenti.Mostrato.html" title="class in it.unina.picus.agenti.interno.applicazione.strumenti">Riferimenti.Mostrato</a>&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#accountConRuolo(java.util.Collection)" class="member-name-link">accountConRuolo</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Collection.html" title="class or interface in java.util" class="external-link">Collection</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;&nbsp;accountIds)</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#accountConRuolo(java.util.UUID,java.util.Collection)" class="member-name-link">accountConRuolo</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;lettore,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Collection.html" title="class or interface in java.util" class="external-link">Collection</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;&nbsp;accountIds)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Un solo accesso alla rubrica per nomi mostrabili e ruoli, compresi gli account non più disponibili.</div>
 </div>
@@ -234,14 +236,17 @@ esce mai da qui.</div>
 </section>
 </li>
 <li>
-<section class="detail" id="account(java.util.Collection)">
+<section class="detail" id="account(java.util.UUID,java.util.Collection)">
 <h3>account</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>,<wbr><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;</span>&nbsp;<span class="element-name">account</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Collection.html" title="class or interface in java.util" class="external-link">Collection</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;&nbsp;accountIds)</span></div>
+<div class="member-signature"><span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>,<wbr><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;</span>&nbsp;<span class="element-name">account</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;lettore,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Collection.html" title="class or interface in java.util" class="external-link">Collection</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;&nbsp;accountIds)</span></div>
 <div class="block">Nome con cui gli account compaiono all'assistente: l'organizzazione per una OPT, lo pseudonimo per un operatore,
-«Banco Alimentare» per il Banco.</div>
+«Banco Alimentare» per il Banco. Lo pseudonimo dipende anche dall'account che legge: due account non possono
+confrontare i propri pseudonimi per riconoscere lo stesso operatore.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
+<dd><code>lettore</code> - account per cui l'assistente legge</dd>
 <dd><code>accountIds</code> - account</dd>
 <dt>Returns:</dt>
 <dd>nome da mostrare, per account</dd>
@@ -250,10 +255,11 @@ esce mai da qui.</div>
 </section>
 </li>
 <li>
-<section class="detail" id="accountConRuolo(java.util.Collection)">
+<section class="detail" id="accountConRuolo(java.util.UUID,java.util.Collection)">
 <h3>accountConRuolo</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>, <a href="Riferimenti.Mostrato.html" title="class in it.unina.picus.agenti.interno.applicazione.strumenti">Riferimenti.Mostrato</a>&gt;</span>&nbsp;<span class="element-name">accountConRuolo</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Collection.html" title="class or interface in java.util" class="external-link">Collection</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;&nbsp;accountIds)</span></div>
+<div class="member-signature"><span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>, <a href="Riferimenti.Mostrato.html" title="class in it.unina.picus.agenti.interno.applicazione.strumenti">Riferimenti.Mostrato</a>&gt;</span>&nbsp;<span class="element-name">accountConRuolo</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;lettore,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Collection.html" title="class or interface in java.util" class="external-link">Collection</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;&nbsp;accountIds)</span></div>
 <div class="block">Un solo accesso alla rubrica per nomi mostrabili e ruoli, compresi gli account non più disponibili.</div>
 </div>
 </section>

@@ -73,12 +73,12 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
 <li><a href="#indirizziAssistenti(java.lang.String)" tabindex="0">indirizziAssistenti(String)</a></li>
-<li><a href="#chiaviAssistenti()" tabindex="0">chiaviAssistenti()</a></li>
+<li><a href="#chiaviAssistenti(it.unina.picus.agenti.interno.applicazione.ChiaviFirma)" tabindex="0">chiaviAssistenti(ChiaviFirma)</a></li>
 <li><a href="#limiteCorpoAssistenti()" tabindex="0">limiteCorpoAssistenti()</a></li>
 <li><a href="#clientAssistenti(it.unina.picus.agenti.interno.applicazione.ServizioClientAssistenti,java.time.Duration,java.time.Duration)" tabindex="0">clientAssistenti(ServizioClientAssistenti, Duration, Duration)</a></li>
 <li><a href="#autorizzazioniAssistenti(it.unina.picus.agenti.interno.applicazione.ServizioCollegamenti,it.unina.picus.agenti.web.ClientAssistenti,it.unina.picus.utenze.api.AccessiAssistentiApi,it.unina.picus.registro.api.AnnotazioniApi,java.time.Clock)" tabindex="0">autorizzazioniAssistenti(ServizioCollegamenti, ClientAssistenti, AccessiAssistentiApi, AnnotazioniApi, Clock)</a></li>
 <li><a href="#serverMcp(it.unina.picus.agenti.interno.applicazione.StrumentiAssistenti,tools.jackson.databind.json.JsonMapper,it.unina.picus.agenti.web.IndirizziAssistenti)" tabindex="0">serverMcp(StrumentiAssistenti, JsonMapper, IndirizziAssistenti)</a></li>
-<li><a href="#catenaAutorizzazioneAssistenti(org.springframework.security.config.annotation.web.builders.HttpSecurity,it.unina.picus.agenti.web.IndirizziAssistenti,it.unina.picus.agenti.web.ChiaviAssistenti,it.unina.picus.agenti.web.ClientAssistenti,it.unina.picus.agenti.web.AutorizzazioniAssistenti,it.unina.picus.agenti.interno.applicazione.ServizioCollegamenti,it.unina.picus.agenti.interno.applicazione.ServizioImpostazioniAssistenti,it.unina.picus.utenze.api.AccessiAssistentiApi,java.time.Clock,it.unina.picus.shared.ControlloSessione,it.unina.picus.shared.RestaConnesso,org.springframework.security.web.context.SecurityContextRepository)" tabindex="0">catenaAutorizzazioneAssistenti(HttpSecurity, IndirizziAssistenti, ChiaviAssistenti, ClientAssistenti, AutorizzazioniAssistenti, ServizioCollegamenti, ServizioImpostazioniAssistenti, AccessiAssistentiApi, Clock, ControlloSessione, RestaConnesso, SecurityContextRepository)</a></li>
+<li><a href="#catenaAutorizzazioneAssistenti(org.springframework.security.config.annotation.web.builders.HttpSecurity,it.unina.picus.agenti.web.IndirizziAssistenti,it.unina.picus.agenti.web.ChiaviAssistenti,it.unina.picus.agenti.web.ClientAssistenti,it.unina.picus.agenti.web.AutorizzazioniAssistenti,it.unina.picus.agenti.interno.applicazione.ServizioCollegamenti,it.unina.picus.agenti.interno.applicazione.ServizioImpostazioniAssistenti,it.unina.picus.agenti.interno.applicazione.ServizioClientAssistenti,it.unina.picus.utenze.api.AccessiAssistentiApi,java.time.Clock,it.unina.picus.shared.ControlloSessione,it.unina.picus.shared.RestaConnesso,org.springframework.security.web.context.SecurityContextRepository)" tabindex="0">catenaAutorizzazioneAssistenti(HttpSecurity, IndirizziAssistenti, ChiaviAssistenti, ClientAssistenti, AutorizzazioniAssistenti, ServizioCollegamenti, ServizioImpostazioniAssistenti, ServizioClientAssistenti, AccessiAssistentiApi, Clock, ControlloSessione, RestaConnesso, SecurityContextRepository)</a></li>
 <li><a href="#catenaMcp(org.springframework.security.config.annotation.web.builders.HttpSecurity,it.unina.picus.agenti.web.IndirizziAssistenti,it.unina.picus.agenti.web.ChiaviAssistenti,it.unina.picus.agenti.interno.applicazione.ServizioCollegamenti,it.unina.picus.agenti.interno.applicazione.ServizioImpostazioniAssistenti,it.unina.picus.agenti.interno.applicazione.StrumentiAssistenti,it.unina.picus.utenze.api.AccessiAssistentiApi,tools.jackson.databind.json.JsonMapper,java.time.Clock)" tabindex="0">catenaMcp(HttpSecurity, IndirizziAssistenti, ChiaviAssistenti, ServizioCollegamenti, ServizioImpostazioniAssistenti, StrumentiAssistenti, AccessiAssistentiApi, JsonMapper, Clock)</a></li>
 </ol>
 </li>
@@ -160,13 +160,14 @@ loadScripts(document, 'script');</script>
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Clock.html" title="class or interface in java.time" class="external-link">Clock</a>&nbsp;clock)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) org.springframework.security.web.SecurityFilterChain</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#catenaAutorizzazioneAssistenti(org.springframework.security.config.annotation.web.builders.HttpSecurity,it.unina.picus.agenti.web.IndirizziAssistenti,it.unina.picus.agenti.web.ChiaviAssistenti,it.unina.picus.agenti.web.ClientAssistenti,it.unina.picus.agenti.web.AutorizzazioniAssistenti,it.unina.picus.agenti.interno.applicazione.ServizioCollegamenti,it.unina.picus.agenti.interno.applicazione.ServizioImpostazioniAssistenti,it.unina.picus.utenze.api.AccessiAssistentiApi,java.time.Clock,it.unina.picus.shared.ControlloSessione,it.unina.picus.shared.RestaConnesso,org.springframework.security.web.context.SecurityContextRepository)" class="member-name-link">catenaAutorizzazioneAssistenti</a><wbr>(org.springframework.security.config.annotation.web.builders.HttpSecurity&nbsp;http,
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#catenaAutorizzazioneAssistenti(org.springframework.security.config.annotation.web.builders.HttpSecurity,it.unina.picus.agenti.web.IndirizziAssistenti,it.unina.picus.agenti.web.ChiaviAssistenti,it.unina.picus.agenti.web.ClientAssistenti,it.unina.picus.agenti.web.AutorizzazioniAssistenti,it.unina.picus.agenti.interno.applicazione.ServizioCollegamenti,it.unina.picus.agenti.interno.applicazione.ServizioImpostazioniAssistenti,it.unina.picus.agenti.interno.applicazione.ServizioClientAssistenti,it.unina.picus.utenze.api.AccessiAssistentiApi,java.time.Clock,it.unina.picus.shared.ControlloSessione,it.unina.picus.shared.RestaConnesso,org.springframework.security.web.context.SecurityContextRepository)" class="member-name-link">catenaAutorizzazioneAssistenti</a><wbr>(org.springframework.security.config.annotation.web.builders.HttpSecurity&nbsp;http,
  <a href="IndirizziAssistenti.html" title="class in it.unina.picus.agenti.web">IndirizziAssistenti</a>&nbsp;indirizzi,
  <a href="ChiaviAssistenti.html" title="class in it.unina.picus.agenti.web">ChiaviAssistenti</a>&nbsp;chiavi,
  <a href="ClientAssistenti.html" title="class in it.unina.picus.agenti.web">ClientAssistenti</a>&nbsp;client,
  <a href="AutorizzazioniAssistenti.html" title="class in it.unina.picus.agenti.web">AutorizzazioniAssistenti</a>&nbsp;autorizzazioni,
  <a href="../interno/applicazione/ServizioCollegamenti.html" title="class in it.unina.picus.agenti.interno.applicazione">ServizioCollegamenti</a>&nbsp;collegamenti,
  <a href="../interno/applicazione/ServizioImpostazioniAssistenti.html" title="class in it.unina.picus.agenti.interno.applicazione">ServizioImpostazioniAssistenti</a>&nbsp;impostazioni,
+ <a href="../interno/applicazione/ServizioClientAssistenti.html" title="class in it.unina.picus.agenti.interno.applicazione">ServizioClientAssistenti</a>&nbsp;clientAssistenti,
  <a href="../../utenze/api/AccessiAssistentiApi.html" title="interface in it.unina.picus.utenze.api">AccessiAssistentiApi</a>&nbsp;accessi,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Clock.html" title="class or interface in java.time" class="external-link">Clock</a>&nbsp;clock,
  <a href="../../shared/ControlloSessione.html" title="interface in it.unina.picus.shared">ControlloSessione</a>&nbsp;controlloSessione,
@@ -185,7 +186,7 @@ loadScripts(document, 'script');</script>
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Clock.html" title="class or interface in java.time" class="external-link">Clock</a>&nbsp;clock)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="ChiaviAssistenti.html" title="class in it.unina.picus.agenti.web">ChiaviAssistenti</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#chiaviAssistenti()" class="member-name-link">chiaviAssistenti</a>()</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#chiaviAssistenti(it.unina.picus.agenti.interno.applicazione.ChiaviFirma)" class="member-name-link">chiaviAssistenti</a><wbr>(<a href="../interno/applicazione/ChiaviFirma.html" title="class in it.unina.picus.agenti.interno.applicazione">ChiaviFirma</a>&nbsp;firma)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="ClientAssistenti.html" title="class in it.unina.picus.agenti.web">ClientAssistenti</a></code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#clientAssistenti(it.unina.picus.agenti.interno.applicazione.ServizioClientAssistenti,java.time.Duration,java.time.Duration)" class="member-name-link">clientAssistenti</a><wbr>(<a href="../interno/applicazione/ServizioClientAssistenti.html" title="class in it.unina.picus.agenti.interno.applicazione">ServizioClientAssistenti</a>&nbsp;client,
@@ -274,11 +275,11 @@ loadScripts(document, 'script');</script>
 </section>
 </li>
 <li>
-<section class="detail" id="chiaviAssistenti()">
+<section class="detail" id="chiaviAssistenti(it.unina.picus.agenti.interno.applicazione.ChiaviFirma)">
 <h3>chiaviAssistenti</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@Bean
-</span><span class="return-type"><a href="ChiaviAssistenti.html" title="class in it.unina.picus.agenti.web">ChiaviAssistenti</a></span>&nbsp;<span class="element-name">chiaviAssistenti</span>()</div>
+</span><span class="return-type"><a href="ChiaviAssistenti.html" title="class in it.unina.picus.agenti.web">ChiaviAssistenti</a></span>&nbsp;<span class="element-name">chiaviAssistenti</span><wbr><span class="parameters">(<a href="../interno/applicazione/ChiaviFirma.html" title="class in it.unina.picus.agenti.interno.applicazione">ChiaviFirma</a>&nbsp;firma)</span></div>
 </div>
 </section>
 </li>
@@ -331,7 +332,7 @@ loadScripts(document, 'script');</script>
 </section>
 </li>
 <li>
-<section class="detail" id="catenaAutorizzazioneAssistenti(org.springframework.security.config.annotation.web.builders.HttpSecurity,it.unina.picus.agenti.web.IndirizziAssistenti,it.unina.picus.agenti.web.ChiaviAssistenti,it.unina.picus.agenti.web.ClientAssistenti,it.unina.picus.agenti.web.AutorizzazioniAssistenti,it.unina.picus.agenti.interno.applicazione.ServizioCollegamenti,it.unina.picus.agenti.interno.applicazione.ServizioImpostazioniAssistenti,it.unina.picus.utenze.api.AccessiAssistentiApi,java.time.Clock,it.unina.picus.shared.ControlloSessione,it.unina.picus.shared.RestaConnesso,org.springframework.security.web.context.SecurityContextRepository)">
+<section class="detail" id="catenaAutorizzazioneAssistenti(org.springframework.security.config.annotation.web.builders.HttpSecurity,it.unina.picus.agenti.web.IndirizziAssistenti,it.unina.picus.agenti.web.ChiaviAssistenti,it.unina.picus.agenti.web.ClientAssistenti,it.unina.picus.agenti.web.AutorizzazioniAssistenti,it.unina.picus.agenti.interno.applicazione.ServizioCollegamenti,it.unina.picus.agenti.interno.applicazione.ServizioImpostazioniAssistenti,it.unina.picus.agenti.interno.applicazione.ServizioClientAssistenti,it.unina.picus.utenze.api.AccessiAssistentiApi,java.time.Clock,it.unina.picus.shared.ControlloSessione,it.unina.picus.shared.RestaConnesso,org.springframework.security.web.context.SecurityContextRepository)">
 <h3>catenaAutorizzazioneAssistenti</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@Bean
@@ -343,6 +344,7 @@ loadScripts(document, 'script');</script>
  <a href="AutorizzazioniAssistenti.html" title="class in it.unina.picus.agenti.web">AutorizzazioniAssistenti</a>&nbsp;autorizzazioni,
  <a href="../interno/applicazione/ServizioCollegamenti.html" title="class in it.unina.picus.agenti.interno.applicazione">ServizioCollegamenti</a>&nbsp;collegamenti,
  <a href="../interno/applicazione/ServizioImpostazioniAssistenti.html" title="class in it.unina.picus.agenti.interno.applicazione">ServizioImpostazioniAssistenti</a>&nbsp;impostazioni,
+ <a href="../interno/applicazione/ServizioClientAssistenti.html" title="class in it.unina.picus.agenti.interno.applicazione">ServizioClientAssistenti</a>&nbsp;clientAssistenti,
  <a href="../../utenze/api/AccessiAssistentiApi.html" title="interface in it.unina.picus.utenze.api">AccessiAssistentiApi</a>&nbsp;accessi,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Clock.html" title="class or interface in java.time" class="external-link">Clock</a>&nbsp;clock,
  <a href="../../shared/ControlloSessione.html" title="interface in it.unina.picus.shared">ControlloSessione</a>&nbsp;controlloSessione,

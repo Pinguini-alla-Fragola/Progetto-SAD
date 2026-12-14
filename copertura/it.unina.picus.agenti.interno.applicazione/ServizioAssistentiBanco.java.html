@@ -1,0 +1,213 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ServizioAssistentiBanco.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.agenti.interno.applicazione</a> &gt; <span class="el_source">ServizioAssistentiBanco.java</span></div><h1>ServizioAssistentiBanco.java</h1><pre class="source lang-java linenums">package it.unina.picus.agenti.interno.applicazione;
+
+import java.time.Clock;
+import java.text.Normalizer;
+import java.util.EnumMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.NoSuchElementException;
+import java.util.TreeMap;
+import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import it.unina.picus.agenti.interno.dominio.Collegamento;
+import it.unina.picus.agenti.interno.dominio.DominioAmmesso;
+import it.unina.picus.agenti.interno.dominio.ImpostazioneConferma;
+import it.unina.picus.agenti.interno.dominio.ImpostazioneRuolo;
+import it.unina.picus.agenti.interno.dominio.TentativoCollegamento;
+import it.unina.picus.shared.ControlloAccesso;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
+import it.unina.picus.utenze.api.NomiAccountApi;
+import it.unina.picus.utenze.api.RuoloUtente;
+
+/**
+ * Quello che il Banco vede degli assistenti di tutti gli account: il riepilogo della scheda «Assistenti AI» delle
+ * impostazioni, con quanti assistenti sono collegati per ruolo e per assistente, e l'elenco dei collegamenti nella scheda
+ * Logs, da cui può scollegarne uno di qualsiasi account. Il nome degli account arriva dal modulo Utenze.
+ */
+@Service
+public class ServizioAssistentiBanco {
+
+<span class="fc" id="L39">    private static final Logger LOG = LoggerFactory.getLogger(ServizioAssistentiBanco.class);</span>
+    private static final String ACCOUNT_SCONOSCIUTO = &quot;Account non trovato&quot;;
+
+    private final ServizioImpostazioniAssistenti impostazioni;
+    private final ServizioCollegamenti collegamenti;
+    private final ArchivioAssistenti archivio;
+    private final NomiAccountApi nomi;
+    private final Clock clock;
+
+    ServizioAssistentiBanco(ServizioImpostazioniAssistenti impostazioni, ServizioCollegamenti collegamenti,
+<span class="fc" id="L49">            ArchivioAssistenti archivio, NomiAccountApi nomi, Clock clock) {</span>
+<span class="fc" id="L50">        this.impostazioni = impostazioni;</span>
+<span class="fc" id="L51">        this.collegamenti = collegamenti;</span>
+<span class="fc" id="L52">        this.archivio = archivio;</span>
+<span class="fc" id="L53">        this.nomi = nomi;</span>
+<span class="fc" id="L54">        this.clock = clock;</span>
+<span class="fc" id="L55">    }</span>
+
+    /**
+     * Riepilogo della scheda «Assistenti AI» delle impostazioni del Banco.
+     *
+     * @param attore identità verificata del Banco
+     * @return ruoli, assistenti ammessi e tentativi con i conteggi dei collegati, e dove si confermano le azioni
+     */
+    @Transactional(readOnly = true)
+    public Riepilogo riepilogo(IdentitaAutenticata attore) {
+<span class="fc" id="L65">        verificaBanco(attore);</span>
+<span class="fc" id="L66">        List&lt;Collegamento&gt; attivi = archivio.collegamentiAttivi(clock.instant());</span>
+<span class="fc" id="L67">        Map&lt;RuoloUtente, Long&gt; perRuolo = perRuolo(attivi);</span>
+<span class="fc" id="L68">        Map&lt;String, Long&gt; perAssistente = perAssistente(attivi);</span>
+<span class="fc" id="L69">        List&lt;RuoloConCollegati&gt; ruoli = impostazioni.ruoli(attore).stream()</span>
+<span class="fc" id="L70">                .map(ruolo -&gt; new RuoloConCollegati(ruolo, perRuolo.getOrDefault(ruolo.ruolo(), 0L))).toList();</span>
+<span class="fc" id="L71">        List&lt;AmmessoConCollegati&gt; ammessi = impostazioni.domini(attore).stream()</span>
+<span class="fc" id="L72">                .map(dominio -&gt; new AmmessoConCollegati(dominio, perAssistente.getOrDefault(dominio.host(), 0L)))</span>
+<span class="fc" id="L73">                .toList();</span>
+<span class="fc" id="L74">        List&lt;TentativoCollegamento&gt; tentativi = impostazioni.tentativi(attore);</span>
+<span class="fc" id="L75">        Map&lt;UUID, String&gt; nomiAccount = nomi.nomiVisualizzati(tentativi.stream()</span>
+<span class="fc" id="L76">                .map(TentativoCollegamento::accountId).collect(Collectors.toSet()));</span>
+<span class="fc" id="L77">        List&lt;TentativoConAccount&gt; conAccount = tentativi.stream().map(tentativo -&gt; new TentativoConAccount(tentativo,</span>
+<span class="fc" id="L78">                nomiAccount.getOrDefault(tentativo.accountId(), ACCOUNT_SCONOSCIUTO))).toList();</span>
+<span class="fc" id="L79">        return new Riepilogo(ruoli, ammessi, conAccount, impostazioni.conferma(attore));</span>
+    }
+
+    /**
+     * Assistenti collegati di tutti gli account, dal collegamento più recente.
+     *
+     * @param attore identità verificata del Banco
+     * @param filtro ruolo, assistente e testo cercato nel nome dell'account; campi {@code null} per non filtrare
+     * @return collegamenti filtrati e conteggi su tutti i collegamenti attivi
+     */
+    @Transactional(readOnly = true)
+    public Collegati collegati(IdentitaAutenticata attore, FiltroCollegati filtro) {
+<span class="fc" id="L91">        verificaBanco(attore);</span>
+<span class="fc" id="L92">        List&lt;Collegamento&gt; attivi = archivio.collegamentiAttivi(clock.instant());</span>
+<span class="fc" id="L93">        Map&lt;UUID, String&gt; nomiAccount = nomi.nomiVisualizzati(attivi.stream().map(Collegamento::accountId)</span>
+<span class="fc" id="L94">                .collect(Collectors.toCollection(HashSet::new)));</span>
+<span class="fc" id="L95">        Map&lt;String, DominioAmmesso&gt; ammessi = impostazioni.domini(attore).stream()</span>
+<span class="fc" id="L96">                .collect(Collectors.toMap(DominioAmmesso::host, Function.identity()));</span>
+<span class="pc bpc" id="L97" title="1 of 4 branches missed.">        String cercato = filtro.testo() == null || filtro.testo().isBlank() ? null : semplice(filtro.testo());</span>
+<span class="fc" id="L98">        List&lt;CollegatoConAccount&gt; trovati = attivi.stream()</span>
+<span class="fc bfc" id="L99" title="All 4 branches covered.">                .filter(c -&gt; filtro.ruolo() == null || c.ruolo() == filtro.ruolo())</span>
+<span class="pc bpc" id="L100" title="1 of 4 branches missed.">                .filter(c -&gt; filtro.assistente() == null || filtro.assistente().equals(c.clientHost()))</span>
+<span class="fc" id="L101">                .map(c -&gt; new CollegatoConAccount(c, nomiAccount.getOrDefault(c.accountId(), ACCOUNT_SCONOSCIUTO),</span>
+<span class="fc" id="L102">                        nomeAssistente(c, ammessi)))</span>
+<span class="pc bpc" id="L103" title="1 of 4 branches missed.">                .filter(c -&gt; cercato == null || semplice(c.account()).contains(cercato))</span>
+<span class="fc" id="L104">                .toList();</span>
+<span class="fc" id="L105">        return new Collegati(trovati, perRuolo(attivi), perAssistente(attivi));</span>
+    }
+
+    /**
+     * Scollega un assistente di qualsiasi account: il suo token di rinnovo e quelli di accesso già emessi non valgono
+     * più. La persona può ricollegarlo, se ruolo e assistente restano ammessi.
+     *
+     * @param attore identità verificata del Banco
+     * @param id collegamento da chiudere
+     * @throws NoSuchElementException se il collegamento non esiste o è già chiuso
+     */
+    @Transactional
+    public void scollega(IdentitaAutenticata attore, String id) {
+<span class="fc" id="L118">        verificaBanco(attore);</span>
+<span class="fc" id="L119">        Collegamento collegamento = archivio.collegamento(id).filter(c -&gt; c.attivoIl(clock.instant()))</span>
+<span class="fc" id="L120">                .orElseThrow(NoSuchElementException::new);</span>
+<span class="fc" id="L121">        collegamenti.revoca(collegamento.id(), &quot;scollegato dal Banco&quot;);</span>
+<span class="fc" id="L122">        LOG.info(&quot;Assistente {} dell'account {} scollegato dal Banco con l'account {}&quot;, collegamento.id(),</span>
+<span class="fc" id="L123">                collegamento.accountId(), attore.accountId());</span>
+<span class="fc" id="L124">    }</span>
+
+    private static Map&lt;RuoloUtente, Long&gt; perRuolo(List&lt;Collegamento&gt; attivi) {
+<span class="fc" id="L127">        Map&lt;RuoloUtente, Long&gt; conteggi = new EnumMap&lt;&gt;(RuoloUtente.class);</span>
+<span class="fc bfc" id="L128" title="All 2 branches covered.">        for (RuoloUtente ruolo : RuoloUtente.values()) {</span>
+<span class="fc" id="L129">            conteggi.put(ruolo, 0L);</span>
+        }
+<span class="fc" id="L131">        attivi.forEach(c -&gt; conteggi.merge(c.ruolo(), 1L, Long::sum));</span>
+<span class="fc" id="L132">        return conteggi;</span>
+    }
+
+    private static Map&lt;String, Long&gt; perAssistente(List&lt;Collegamento&gt; attivi) {
+<span class="fc" id="L136">        return attivi.stream().collect(Collectors.groupingBy(Collegamento::clientHost, TreeMap::new,</span>
+<span class="fc" id="L137">                Collectors.counting()));</span>
+    }
+
+    /** Il nome dato dal Banco all'assistente ammesso, altrimenti quello dichiarato dal client al collegamento. */
+    private static String nomeAssistente(Collegamento collegamento, Map&lt;String, DominioAmmesso&gt; ammessi) {
+<span class="fc" id="L142">        DominioAmmesso ammesso = ammessi.get(collegamento.clientHost());</span>
+<span class="pc bpc" id="L143" title="4 of 6 branches missed.">        return ammesso != null &amp;&amp; ammesso.nome() != null &amp;&amp; !ammesso.nome().isBlank() ? ammesso.nome()</span>
+<span class="fc" id="L144">                : collegamento.clientNome();</span>
+    }
+
+    /** Minuscole e senza accenti, per cercare come la rubrica. */
+    private static String semplice(String testo) {
+<span class="fc" id="L149">        return Normalizer.normalize(testo.strip(), Normalizer.Form.NFD).replaceAll(&quot;\\p{M}&quot;, &quot;&quot;)</span>
+<span class="fc" id="L150">                .toLowerCase(Locale.ROOT);</span>
+    }
+
+    private static void verificaBanco(IdentitaAutenticata attore) {
+<span class="pc bpc" id="L154" title="2 of 4 branches missed.">        ControlloAccesso.richiedi(attore != null &amp;&amp; attore.ruolo() == RuoloUtente.BANCO,</span>
+                &quot;Assistenti degli account riservati al Banco&quot;);
+<span class="fc" id="L156">    }</span>
+
+    /**
+     * Filtri dell'elenco dei collegamenti.
+     *
+     * @param ruolo ruolo dell'account; {@code null} per tutti
+     * @param assistente dominio dell'assistente; {@code null} per tutti
+     * @param testo parte del nome dell'account; {@code null} per tutti
+     */
+<span class="fc" id="L165">    public record FiltroCollegati(RuoloUtente ruolo, String assistente, String testo) {}</span>
+
+    /**
+     * Riepilogo per le impostazioni.
+     *
+     * @param ruoli interruttori dei tre ruoli con i collegati
+     * @param ammessi assistenti ammessi con i collegati
+     * @param tentativi tentativi in sospeso con il nome dell'account
+     * @param conferma dove si confermano le azioni
+     */
+<span class="fc" id="L175">    public record Riepilogo(List&lt;RuoloConCollegati&gt; ruoli, List&lt;AmmessoConCollegati&gt; ammessi,</span>
+            List&lt;TentativoConAccount&gt; tentativi, ImpostazioneConferma conferma) {}
+
+    /**
+     * @param impostazione interruttore del ruolo
+     * @param collegati assistenti collegati dagli account del ruolo
+     */
+<span class="fc" id="L182">    public record RuoloConCollegati(ImpostazioneRuolo impostazione, long collegati) {}</span>
+
+    /**
+     * @param ammesso assistente ammesso
+     * @param collegati collegamenti attivi dal suo dominio
+     */
+<span class="fc" id="L188">    public record AmmessoConCollegati(DominioAmmesso ammesso, long collegati) {}</span>
+
+    /**
+     * @param tentativo tentativo in sospeso
+     * @param account nome visualizzato dell'account che ha provato
+     */
+<span class="fc" id="L194">    public record TentativoConAccount(TentativoCollegamento tentativo, String account) {}</span>
+
+    /**
+     * Collegamenti per la scheda Logs.
+     *
+     * @param collegamenti collegamenti che rispettano il filtro
+     * @param perRuolo collegamenti attivi per ruolo, senza filtro
+     * @param perAssistente collegamenti attivi per dominio dell'assistente, senza filtro
+     */
+<span class="fc" id="L203">    public record Collegati(List&lt;CollegatoConAccount&gt; collegamenti, Map&lt;RuoloUtente, Long&gt; perRuolo,</span>
+            Map&lt;String, Long&gt; perAssistente) {}
+
+    /**
+     * @param collegamento collegamento attivo
+     * @param account nome visualizzato dell'account
+     * @param assistente nome dell'assistente
+     */
+<span class="fc" id="L211">    public record CollegatoConAccount(Collegamento collegamento, String account, String assistente) {}</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

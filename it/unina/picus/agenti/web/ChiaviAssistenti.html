@@ -61,6 +61,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
 <li><a href="#nuove()" tabindex="0">nuove()</a></li>
+<li><a href="#da(java.lang.String,java.security.KeyPair)" tabindex="0">da(String, KeyPair)</a></li>
 <li><a href="#sorgente()" tabindex="0">sorgente()</a></li>
 <li><a href="#verificatore(it.unina.picus.agenti.web.IndirizziAssistenti)" tabindex="0">verificatore(IndirizziAssistenti)</a></li>
 </ol>
@@ -99,18 +100,22 @@ vive nel database. Così non c'è una chiave da custodire; con più istanze di P
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>(package private) static <a href="ChiaviAssistenti.html" title="class in it.unina.picus.agenti.web">ChiaviAssistenti</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#nuove()" class="member-name-link">nuove</a>()</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#da(java.lang.String,java.security.KeyPair)" class="member-name-link">da</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;id,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/security/KeyPair.html" title="class or interface in java.security" class="external-link">KeyPair</a>&nbsp;coppia)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>(package private) static <a href="ChiaviAssistenti.html" title="class in it.unina.picus.agenti.web">ChiaviAssistenti</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#nuove()" class="member-name-link">nuove</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Returns una chiave P-256 nuova.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) com.nimbusds.jose.jwk.source.JWKSource<wbr>&lt;com.nimbusds.jose.proc.SecurityContext&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#sorgente()" class="member-name-link">sorgente</a>()</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) com.nimbusds.jose.jwk.source.JWKSource<wbr>&lt;com.nimbusds.jose.proc.SecurityContext&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#sorgente()" class="member-name-link">sorgente</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns la chiave per il server di autorizzazione, che la usa per firmare e la pubblica senza parte privata.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) org.springframework.security.oauth2.jwt.JwtDecoder</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#verificatore(it.unina.picus.agenti.web.IndirizziAssistenti)" class="member-name-link">verificatore</a><wbr>(<a href="IndirizziAssistenti.html" title="class in it.unina.picus.agenti.web">IndirizziAssistenti</a>&nbsp;indirizzi)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) org.springframework.security.oauth2.jwt.JwtDecoder</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#verificatore(it.unina.picus.agenti.web.IndirizziAssistenti)" class="member-name-link">verificatore</a><wbr>(<a href="IndirizziAssistenti.html" title="class in it.unina.picus.agenti.web">IndirizziAssistenti</a>&nbsp;indirizzi)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Verificatore dei token sull'endpoint MCP: firma ES256 di questa chiave, date di validità, emittente PICUS e
 l'endpoint MCP tra i destinatari.</div>
 </div>
@@ -140,6 +145,22 @@ l'endpoint MCP tra i destinatari.</div>
 <dl class="notes">
 <dt>Returns:</dt>
 <dd>una chiave P-256 nuova</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="da(java.lang.String,java.security.KeyPair)">
+<h3>da</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">static</span>&nbsp;<span class="return-type"><a href="ChiaviAssistenti.html" title="class in it.unina.picus.agenti.web">ChiaviAssistenti</a></span>&nbsp;<span class="element-name">da</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;id,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/security/KeyPair.html" title="class or interface in java.security" class="external-link">KeyPair</a>&nbsp;coppia)</span></div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>id</code> - identificativo della chiave</dd>
+<dd><code>coppia</code> - coppia EC P-256</dd>
+<dt>Returns:</dt>
+<dd>la chiave di firma dei token</dd>
 </dl>
 </div>
 </section>
