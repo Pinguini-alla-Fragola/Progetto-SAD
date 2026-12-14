@@ -7,6 +7,7 @@ import { initLetturaBanco } from './impostazioni-lettura.js';
 import { initAssistentiBanco } from './impostazioni-assistenti.js';
 import { collegaSbloccoImpostazioni } from './sblocco-impostazioni.js';
 import { initImportazioneOpt } from './importazione-opt.js';
+import { collegaEsportazioneOpt } from './esportazione-opt.js';
 import { initOfferteLatoBanco } from './offerte-lato-banco.js';
 import { collegaElencoAccountBanco } from './account-banco.js';
 import { collegaModiNuovaOpt, collegaModuloNuovaOpt } from './nuova-opt.js';
@@ -44,6 +45,7 @@ export function sezioniArea() {
             ['archivio degli esiti', () => import('./archivio-esiti.js')
                 .then(({ initArchivioEsiti }) => initArchivioEsiti())],
             ['catalogo', () => import('./catalogo-banco.js').then(({ initCatalogoBanco }) => initCatalogoBanco())],
+            ['esportazione OPT', collegaEsportazioneOpt],
             ['importazione', () => initImportazioneOpt({ onMutazioneConfermata: () => aggiornaAccountBanco() })],
             ['offerte', () => initOfferteLatoBanco()],
             ['nuovo operatore', avviaOperatori]

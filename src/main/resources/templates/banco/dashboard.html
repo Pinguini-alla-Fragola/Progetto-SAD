@@ -105,7 +105,17 @@
                 <button type="button" role="tab" id="utenze-tab-operatore" aria-controls="utenze-view-operatore" aria-selected="false" tabindex="-1">Nuovo operatore</button>
             </div>
                 <div role="tabpanel" id="utenze-view-account" aria-labelledby="utenze-tab-account" tabindex="0">
-                    <header class="vista-testata"><h2 id="account-titolo" tabindex="-1">Account <span class="vista-conteggio" data-conteggio="account"></span></h2><div class="picus-actions"></div></header><div class="picus-list" id="account" aria-live="polite"></div>
+                    <header class="vista-testata">
+                        <div>
+                            <h2 id="account-titolo" tabindex="-1">Account <span class="vista-conteggio" data-conteggio="account"></span></h2>
+                            <p class="picus-meta" id="esporta-opt-info">Il CSV include tutte le OPT attive e in attesa di attivazione, anche fuori dai filtri e dalla pagina corrente.</p>
+                        </div>
+                        <button id="esporta-opt" type="button" class="btn btn-secondary btn-sm" aria-describedby="esporta-opt-info" disabled>
+                            <svg class="icon" aria-hidden="true"><use href="/img/icons.svg#download"></use></svg>Esporta anagrafica OPT
+                        </button>
+                    </header>
+                    <p class="picus-esito" id="esporta-opt-esito" role="status"></p>
+                    <div class="picus-list" id="account" aria-live="polite"></div>
                 </div>
                 <div role="tabpanel" id="utenze-view-opt" aria-labelledby="utenze-tab-opt" tabindex="0" hidden>
                     <header class="vista-testata"><h2>Nuova OPT</h2><div class="picus-actions"></div></header>
@@ -142,9 +152,13 @@
                                 <li><strong>Controlla e importa</strong>
                                     <p id="csv-file-pronto" role="status">Prima dell’importazione vedi quante righe sono valide e quali hanno errori.</p></li>
                             </ol>
-                            <div class="form-submit"><button class="btn btn-primary" type="submit" disabled>Importa organizzazioni</button><p class="picus-esito" role="status"></p></div>
+                            <div class="form-submit">
+                                <button class="btn btn-primary" type="submit" disabled>Importa organizzazioni</button>
+                                <button class="btn btn-secondary" type="button" id="csv-annulla" hidden>Annulla controllo</button>
+                                <p class="picus-esito" role="status"></p>
+                            </div>
                         </fieldset></form>
-                        <div class="picus-list" id="rapporto-csv" aria-live="polite" hidden></div>
+                        <div class="picus-list" id="rapporto-csv" role="region" aria-label="Esiti e confronto delle righe CSV" hidden></div>
                     </div>
                 </div>
                 <div role="tabpanel" id="utenze-view-operatore" aria-labelledby="utenze-tab-operatore" tabindex="0" hidden>

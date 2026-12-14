@@ -63,6 +63,13 @@ class VerificaRiferimentiCatalogo implements RiferimentiCatalogo {
     }
 
     @Override
+    public Map<String, String> codiciIstatComuni(Collection<String> codici) {
+        return catalogo.cercaComuni(codici).values().stream()
+                .filter(comune -> comune.codiceIstat() != null)
+                .collect(Collectors.toUnmodifiableMap(Comune::codice, Comune::codiceIstat));
+    }
+
+    @Override
     public Set<String> cercaComuniPerNome(String parola) {
         return catalogo.cercaComuniPerNome(parola);
     }
