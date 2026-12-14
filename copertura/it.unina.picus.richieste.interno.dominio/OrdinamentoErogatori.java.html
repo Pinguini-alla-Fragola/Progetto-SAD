@@ -4,7 +4,11 @@ import it.unina.picus.richieste.api.RichiesteApi.AmbitoContatto;
 import it.unina.picus.richieste.api.RichiesteApi.Candidato;
 import it.unina.picus.richieste.api.RichiesteApi.ErogatoreCandidato;
 import it.unina.picus.utenze.api.UtenzeApi.TipoErogatore;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.Comparator;
+import java.util.HashMap;
+import java.util.IntSummaryStatistics;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -13,21 +17,57 @@ import java.util.UUID;
 public final class OrdinamentoErogatori {
     private OrdinamentoErogatori() {}
 
-    public static List&lt;Candidato&gt; ordina(List&lt;ErogatoreCandidato&gt; opzioni, Map&lt;UUID, Integer&gt; carichi) {
-<span class="fc" id="L17">        return opzioni.stream().map(o -&gt; new Candidato(o, carichi.getOrDefault(o.accountId(), 0)))</span>
-<span class="fc" id="L18">                .sorted(Comparator.comparingInt((Candidato c) -&gt; priorita(c.erogatore().ambito()))</span>
-<span class="fc bfc" id="L19" title="All 2 branches covered.">                        .thenComparingInt(c -&gt; c.erogatore().tipo() == TipoErogatore.OPT ? 1 : 0)</span>
-<span class="fc" id="L20">                        .thenComparingInt(Candidato::caricoAppuntamenti)</span>
-<span class="fc" id="L21">                        .thenComparing(c -&gt; c.erogatore().nomeVisualizzato(), String.CASE_INSENSITIVE_ORDER)</span>
-<span class="fc" id="L22">                        .thenComparing(c -&gt; c.erogatore().accountId()))</span>
-<span class="fc" id="L23">                .toList();</span>
+    /** Interni ed esterni pagati dal Banco competono nello stesso gruppo territoriale. */
+<span class="fc" id="L21">    private record Gruppo(AmbitoContatto ambito, boolean opt) {</span>
+        Gruppo(ErogatoreCandidato opzione) {
+<span class="fc bfc" id="L23" title="All 2 branches covered.">            this(opzione.ambito(), opzione.tipo() == TipoErogatore.OPT);</span>
+<span class="fc" id="L24">        }</span>
+    }
+
+    /**
+     * Confronta tutte le opzioni prima dei filtri di visualizzazione. La scadenza è unica per la lista
+     * e non identifica la pratica o l'erogatore a cui appartiene il primo appuntamento.
+     *
+     * @param opzioni candidati compatibili
+     * @param carichi impegni per account all'istante di riferimento
+     * @param adesso istante usato per il conteggio
+     * @return opzioni in ordine di priorità, con gli eventuali minimi a pari merito
+     */
+    public static List&lt;Candidato&gt; ordina(List&lt;ErogatoreCandidato&gt; opzioni, Map&lt;UUID, CaricoErogatore&gt; carichi,
+            Instant adesso) {
+<span class="fc" id="L38">        Map&lt;Gruppo, IntSummaryStatistics&gt; gruppi = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L39">        Instant primo = null;</span>
+<span class="fc bfc" id="L40" title="All 2 branches covered.">        for (var opzione : opzioni) {</span>
+<span class="fc" id="L41">            var carico = carichi.getOrDefault(opzione.accountId(), CaricoErogatore.VUOTO);</span>
+<span class="fc" id="L42">            gruppi.computeIfAbsent(new Gruppo(opzione), k -&gt; new IntSummaryStatistics()).accept(carico.confermati());</span>
+<span class="fc" id="L43">            Instant inizio = carico.prossimoInizio();</span>
+<span class="fc bfc" id="L44" title="All 6 branches covered.">            if (inizio != null &amp;&amp; (primo == null || inizio.isBefore(primo))) {</span>
+<span class="fc" id="L45">                primo = inizio;</span>
+            }
+<span class="fc" id="L47">        }</span>
+        // All'istante esatto l'appuntamento conta ancora.
+<span class="fc bfc" id="L49" title="All 2 branches covered.">        Long attesa = primo == null ? null : Duration.between(adesso, primo).toMillis() + 1;</span>
+<span class="fc" id="L50">        return opzioni.stream().map(o -&gt; candidato(o, carichi.getOrDefault(o.accountId(), CaricoErogatore.VUOTO),</span>
+<span class="fc" id="L51">                        gruppi.get(new Gruppo(o)), attesa))</span>
+<span class="fc" id="L52">                .sorted(Comparator.comparingInt((Candidato c) -&gt; priorita(c.erogatore().ambito()))</span>
+<span class="fc bfc" id="L53" title="All 2 branches covered.">                        .thenComparing(c -&gt; c.erogatore().tipo() == TipoErogatore.OPT)</span>
+<span class="fc" id="L54">                        .thenComparingInt(Candidato::caricoAppuntamenti)</span>
+<span class="fc" id="L55">                        .thenComparing(c -&gt; c.erogatore().nomeVisualizzato(), String.CASE_INSENSITIVE_ORDER)</span>
+<span class="fc" id="L56">                        .thenComparing(c -&gt; c.erogatore().accountId()))</span>
+<span class="fc" id="L57">                .toList();</span>
+    }
+
+    private static Candidato candidato(ErogatoreCandidato opzione, CaricoErogatore carico,
+            IntSummaryStatistics gruppo, Long attesa) {
+<span class="fc bfc" id="L62" title="All 4 branches covered.">        boolean minimo = carico.confermati() == gruppo.getMin() &amp;&amp; gruppo.getMin() &lt; gruppo.getMax();</span>
+<span class="fc" id="L63">        return new Candidato(opzione, carico.confermati(), carico.daFissare(), minimo, attesa);</span>
     }
 
     private static int priorita(AmbitoContatto ambito) {
-<span class="fc bfc" id="L27" title="All 3 branches covered.">        return switch (ambito) {</span>
-<span class="fc" id="L28">            case STESSO_COMUNE -&gt; 0;</span>
-<span class="fc" id="L29">            case COMUNE_LIMITROFO -&gt; 1;</span>
-<span class="fc" id="L30">            case CENTRO_PICUS_A_DISTANZA -&gt; 2;</span>
+<span class="fc bfc" id="L67" title="All 3 branches covered.">        return switch (ambito) {</span>
+<span class="fc" id="L68">            case STESSO_COMUNE -&gt; 0;</span>
+<span class="fc" id="L69">            case COMUNE_LIMITROFO -&gt; 1;</span>
+<span class="fc" id="L70">            case CENTRO_PICUS_A_DISTANZA -&gt; 2;</span>
         };
     }
 }

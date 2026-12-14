@@ -3696,6 +3696,10 @@ annotazioni del record.</div>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/richieste/api/RichiesteApi.Candidato.html#%3Cinit%3E(it.unina.picus.richieste.api.RichiesteApi.ErogatoreCandidato,int)" class="member-name-link">Candidato(RichiesteApi.ErogatoreCandidato, int)</a> - Constructor for record class it.unina.picus.richieste.api.<a href="it/unina/picus/richieste/api/RichiesteApi.Candidato.html" title="class in it.unina.picus.richieste.api">RichiesteApi.Candidato</a></dt>
 <dd>
+<div class="block">Mantiene il costruttore delle proiezioni che conoscono solo i confermati.</div>
+</dd>
+<dt><a href="it/unina/picus/richieste/api/RichiesteApi.Candidato.html#%3Cinit%3E(it.unina.picus.richieste.api.RichiesteApi.ErogatoreCandidato,int,int,boolean,java.lang.Long)" class="member-name-link">Candidato(RichiesteApi.ErogatoreCandidato, int, int, boolean, Long)</a> - Constructor for record class it.unina.picus.richieste.api.<a href="it/unina/picus/richieste/api/RichiesteApi.Candidato.html" title="class in it.unina.picus.richieste.api">RichiesteApi.Candidato</a></dt>
+<dd>
 <div class="block">Creates an instance of a <code>Candidato</code> record class.</div>
 </dd>
 <dt><a href="it/unina/picus/richieste/interno/persistenza/PreflightMigrazioniRichieste.html#canHandleInTransaction(org.flywaydb.core.api.callback.Event,org.flywaydb.core.api.callback.Context)" class="member-name-link">canHandleInTransaction(Event, Context)</a> - Method in class it.unina.picus.richieste.interno.persistenza.<a href="it/unina/picus/richieste/interno/persistenza/PreflightMigrazioniRichieste.html" title="class in it.unina.picus.richieste.interno.persistenza">PreflightMigrazioniRichieste</a></dt>
@@ -3712,15 +3716,29 @@ annotazioni del record.</div>
 </dd>
 <dt><a href="it/unina/picus/monitoraggio/interno/esportazione/ModelloXlsx.html#carica(java.lang.String)" class="member-name-link">carica(String)</a> - Static method in class it.unina.picus.monitoraggio.interno.esportazione.<a href="it/unina/picus/monitoraggio/interno/esportazione/ModelloXlsx.html" title="class in it.unina.picus.monitoraggio.interno.esportazione">ModelloXlsx</a></dt>
 <dd>&nbsp;</dd>
-<dt><a href="it/unina/picus/richieste/interno/dominio/RichiestaRepository.html#carichiConfermati(java.time.Instant)" class="member-name-link">carichiConfermati(Instant)</a> - Method in interface it.unina.picus.richieste.interno.dominio.<a href="it/unina/picus/richieste/interno/dominio/RichiestaRepository.html" title="interface in it.unina.picus.richieste.interno.dominio">RichiestaRepository</a></dt>
+<dt><a href="it/unina/picus/richieste/interno/dominio/RichiestaRepository.html#carichi(java.time.Instant)" class="member-name-link">carichi(Instant)</a> - Method in interface it.unina.picus.richieste.interno.dominio.<a href="it/unina/picus/richieste/interno/dominio/RichiestaRepository.html" title="interface in it.unina.picus.richieste.interno.dominio">RichiestaRepository</a></dt>
 <dd>
-<div class="block">Conta gli appuntamenti confermati futuri per erogatore con una query aggregata.</div>
+<div class="block">Legge insieme i confermati da un istante incluso e le pratiche da fissare.</div>
 </dd>
-<dt><a href="it/unina/picus/richieste/interno/persistenza/RichiestaRepositoryJpa.html#carichiConfermati(java.time.Instant)" class="member-name-link">carichiConfermati(Instant)</a> - Method in class it.unina.picus.richieste.interno.persistenza.<a href="it/unina/picus/richieste/interno/persistenza/RichiestaRepositoryJpa.html" title="class in it.unina.picus.richieste.interno.persistenza">RichiestaRepositoryJpa</a></dt>
-<dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/richieste/interno/persistenza/RichiestaRepositoryJpa.html#carichi(java.time.Instant)" class="member-name-link">carichi(Instant)</a> - Method in class it.unina.picus.richieste.interno.persistenza.<a href="it/unina/picus/richieste/interno/persistenza/RichiestaRepositoryJpa.html" title="class in it.unina.picus.richieste.interno.persistenza">RichiestaRepositoryJpa</a></dt>
+<dd>
+<div class="block">Una sola lettura delle pratiche, senza join con proposte, sedi o comuni.</div>
+</dd>
 <dt><a href="it/unina/picus/richieste/api/RichiesteApi.Candidato.html#caricoAppuntamenti()" class="member-name-link">caricoAppuntamenti()</a> - Method in record class it.unina.picus.richieste.api.<a href="it/unina/picus/richieste/api/RichiesteApi.Candidato.html" title="class in it.unina.picus.richieste.api">RichiesteApi.Candidato</a></dt>
 <dd>
 <div class="block">Returns the value of the <a href="./it/unina/picus/richieste/api/RichiesteApi.Candidato.html#param-caricoAppuntamenti"><code>caricoAppuntamenti</code></a> record component.</div>
+</dd>
+<dt><a href="it/unina/picus/richieste/interno/dominio/CaricoErogatore.html" class="type-name-link" title="class in it.unina.picus.richieste.interno.dominio">CaricoErogatore</a> - Record Class in <a href="it/unina/picus/richieste/interno/dominio/package-summary.html">it.unina.picus.richieste.interno.dominio</a></dt>
+<dd>
+<div class="block">Impegni di un account in tutte le misure e modalità alla stessa lettura (Q-10).</div>
+</dd>
+<dt><a href="it/unina/picus/richieste/interno/dominio/CaricoErogatore.html#%3Cinit%3E(int,int,java.time.Instant)" class="member-name-link">CaricoErogatore(int, int, Instant)</a> - Constructor for record class it.unina.picus.richieste.interno.dominio.<a href="it/unina/picus/richieste/interno/dominio/CaricoErogatore.html" title="class in it.unina.picus.richieste.interno.dominio">CaricoErogatore</a></dt>
+<dd>
+<div class="block">Creates an instance of a <code>CaricoErogatore</code> record class.</div>
+</dd>
+<dt><a href="it/unina/picus/richieste/api/RichiesteApi.Candidato.html#caricoMinore()" class="member-name-link">caricoMinore()</a> - Method in record class it.unina.picus.richieste.api.<a href="it/unina/picus/richieste/api/RichiesteApi.Candidato.html" title="class in it.unina.picus.richieste.api">RichiesteApi.Candidato</a></dt>
+<dd>
+<div class="block">Returns the value of the <a href="./it/unina/picus/richieste/api/RichiesteApi.Candidato.html#param-caricoMinore"><code>caricoMinore</code></a> record component.</div>
 </dd>
 <dt><a href="it/unina/picus/richieste/interno/dominio/CategoriaDatoPersonale.html#CARTA_DI_PAGAMENTO" class="member-name-link">CARTA_DI_PAGAMENTO</a> - Enum constant in enum class it.unina.picus.richieste.interno.dominio.<a href="it/unina/picus/richieste/interno/dominio/CategoriaDatoPersonale.html" title="enum class in it.unina.picus.richieste.interno.dominio">CategoriaDatoPersonale</a></dt>
 <dd>
@@ -5855,6 +5873,10 @@ data e ora dell'accordo con l'identificativo come spareggio.</div>
 </dd>
 <dt><a href="it/unina/picus/richieste/interno/persistenza/RichiestaRepositoryJpa.html#confermateConAppuntamento(java.util.UUID,java.time.Instant,java.time.Instant)" class="member-name-link">confermateConAppuntamento(UUID, Instant, Instant)</a> - Method in class it.unina.picus.richieste.interno.persistenza.<a href="it/unina/picus/richieste/interno/persistenza/RichiestaRepositoryJpa.html" title="class in it.unina.picus.richieste.interno.persistenza">RichiestaRepositoryJpa</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/richieste/interno/dominio/CaricoErogatore.html#confermati()" class="member-name-link">confermati()</a> - Method in record class it.unina.picus.richieste.interno.dominio.<a href="it/unina/picus/richieste/interno/dominio/CaricoErogatore.html" title="class in it.unina.picus.richieste.interno.dominio">CaricoErogatore</a></dt>
+<dd>
+<div class="block">Returns the value of the <a href="./it/unina/picus/richieste/interno/dominio/CaricoErogatore.html#param-confermati"><code>confermati</code></a> record component.</div>
+</dd>
 <dt><a href="it/unina/picus/richieste/api/CalendarioAppuntamentiApi.Stato.html#CONFERMATO" class="member-name-link">CONFERMATO</a> - Enum constant in enum class it.unina.picus.richieste.api.<a href="it/unina/picus/richieste/api/CalendarioAppuntamentiApi.Stato.html" title="enum class in it.unina.picus.richieste.api">CalendarioAppuntamentiApi.Stato</a></dt>
 <dd>
 <div class="block">Confermato dal Banco con l'accordo: la richiesta è Confermata.</div>
@@ -7583,6 +7605,10 @@ testi da leggere con le due caselle e le loro versioni, che tornano con le scelt
 <dt><a href="it/unina/picus/richieste/interno/persistenza/AccordoJpa.html#daDto(it.unina.picus.richieste.api.RichiesteApi.DettagliAccordo)" class="member-name-link">daDto(RichiesteApi.DettagliAccordo)</a> - Static method in class it.unina.picus.richieste.interno.persistenza.<a href="it/unina/picus/richieste/interno/persistenza/AccordoJpa.html" title="class in it.unina.picus.richieste.interno.persistenza">AccordoJpa</a></dt>
 <dd>
 <div class="block">Prepara i dettagli da salvare insieme alla transizione di stato.</div>
+</dd>
+<dt><a href="it/unina/picus/richieste/interno/dominio/CaricoErogatore.html#daFissare()" class="member-name-link">daFissare()</a> - Method in record class it.unina.picus.richieste.interno.dominio.<a href="it/unina/picus/richieste/interno/dominio/CaricoErogatore.html" title="class in it.unina.picus.richieste.interno.dominio">CaricoErogatore</a></dt>
+<dd>
+<div class="block">Returns the value of the <a href="./it/unina/picus/richieste/interno/dominio/CaricoErogatore.html#param-daFissare"><code>daFissare</code></a> record component.</div>
 </dd>
 <dt><a href="it/unina/picus/agenti/interno/dominio/TipoAzione.html#DAI_ASSENSO" class="member-name-link">DAI_ASSENSO</a> - Enum constant in enum class it.unina.picus.agenti.interno.dominio.<a href="it/unina/picus/agenti/interno/dominio/TipoAzione.html" title="enum class in it.unina.picus.agenti.interno.dominio">TipoAzione</a></dt>
 <dd>
@@ -10834,6 +10860,10 @@ costante, come con <a href="https://docs.oracle.com/en/java/javase/25/docs/api/j
 <div class="block">Indicates whether some other object is "equal to" this one.</div>
 </dd>
 <dt><a href="it/unina/picus/richieste/interno/applicazione/ServizioVistaPratica.VistaPratica.html#equals(java.lang.Object)" class="member-name-link">equals(Object)</a> - Method in record class it.unina.picus.richieste.interno.applicazione.<a href="it/unina/picus/richieste/interno/applicazione/ServizioVistaPratica.VistaPratica.html" title="class in it.unina.picus.richieste.interno.applicazione">ServizioVistaPratica.VistaPratica</a></dt>
+<dd>
+<div class="block">Indicates whether some other object is "equal to" this one.</div>
+</dd>
+<dt><a href="it/unina/picus/richieste/interno/dominio/CaricoErogatore.html#equals(java.lang.Object)" class="member-name-link">equals(Object)</a> - Method in record class it.unina.picus.richieste.interno.dominio.<a href="it/unina/picus/richieste/interno/dominio/CaricoErogatore.html" title="class in it.unina.picus.richieste.interno.dominio">CaricoErogatore</a></dt>
 <dd>
 <div class="block">Indicates whether some other object is "equal to" this one.</div>
 </dd>
@@ -14917,6 +14947,10 @@ rispettando il limite di lunghezza ed escludendo gli spazi ASCII.</div>
 <div class="block">Returns a hash code value for this object.</div>
 </dd>
 <dt><a href="it/unina/picus/richieste/interno/applicazione/ServizioVistaPratica.VistaPratica.html#hashCode()" class="member-name-link">hashCode()</a> - Method in record class it.unina.picus.richieste.interno.applicazione.<a href="it/unina/picus/richieste/interno/applicazione/ServizioVistaPratica.VistaPratica.html" title="class in it.unina.picus.richieste.interno.applicazione">ServizioVistaPratica.VistaPratica</a></dt>
+<dd>
+<div class="block">Returns a hash code value for this object.</div>
+</dd>
+<dt><a href="it/unina/picus/richieste/interno/dominio/CaricoErogatore.html#hashCode()" class="member-name-link">hashCode()</a> - Method in record class it.unina.picus.richieste.interno.dominio.<a href="it/unina/picus/richieste/interno/dominio/CaricoErogatore.html" title="class in it.unina.picus.richieste.interno.dominio">CaricoErogatore</a></dt>
 <dd>
 <div class="block">Returns a hash code value for this object.</div>
 </dd>
@@ -21124,8 +21158,10 @@ operatori e sblocco delle impostazioni.</div>
 <dd>
 <div class="block">Lettura indicativa degli orari per il selettore, indipendente dai comandi della trattativa.</div>
 </dd>
-<dt><a href="it/unina/picus/richieste/interno/dominio/OrdinamentoErogatori.html#ordina(java.util.List,java.util.Map)" class="member-name-link">ordina(List, Map)</a> - Static method in class it.unina.picus.richieste.interno.dominio.<a href="it/unina/picus/richieste/interno/dominio/OrdinamentoErogatori.html" title="class in it.unina.picus.richieste.interno.dominio">OrdinamentoErogatori</a></dt>
-<dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/richieste/interno/dominio/OrdinamentoErogatori.html#ordina(java.util.List,java.util.Map,java.time.Instant)" class="member-name-link">ordina(List, Map, Instant)</a> - Static method in class it.unina.picus.richieste.interno.dominio.<a href="it/unina/picus/richieste/interno/dominio/OrdinamentoErogatori.html" title="class in it.unina.picus.richieste.interno.dominio">OrdinamentoErogatori</a></dt>
+<dd>
+<div class="block">Confronta tutte le opzioni prima dei filtri di visualizzazione.</div>
+</dd>
 <dt><a href="it/unina/picus/richieste/interno/dominio/OrdinamentoErogatori.html" class="type-name-link" title="class in it.unina.picus.richieste.interno.dominio">OrdinamentoErogatori</a> - Class in <a href="it/unina/picus/richieste/interno/dominio/package-summary.html">it.unina.picus.richieste.interno.dominio</a></dt>
 <dd>
 <div class="block">Politica d'ordinamento isolata dai comandi e dalla persistenza.</div>
@@ -22354,6 +22390,10 @@ caso non viene rifiutata nell'altro.</div>
 <dd>
 <div class="block">Crea il conflitto con il messaggio <a href="it/unina/picus/richieste/api/VersioneVista.html#PRATICA_CAMBIATA"><code>VersioneVista.PRATICA_CAMBIATA</code></a>.</div>
 </dd>
+<dt><a href="it/unina/picus/richieste/api/RichiesteApi.Candidato.html#praticheDaFissare()" class="member-name-link">praticheDaFissare()</a> - Method in record class it.unina.picus.richieste.api.<a href="it/unina/picus/richieste/api/RichiesteApi.Candidato.html" title="class in it.unina.picus.richieste.api">RichiesteApi.Candidato</a></dt>
+<dd>
+<div class="block">Returns the value of the <a href="./it/unina/picus/richieste/api/RichiesteApi.Candidato.html#param-praticheDaFissare"><code>praticheDaFissare</code></a> record component.</div>
+</dd>
 <dt><a href="it/unina/picus/monitoraggio/interno/dominio/Trimestre.html#precedente()" class="member-name-link">precedente()</a> - Method in record class it.unina.picus.monitoraggio.interno.dominio.<a href="it/unina/picus/monitoraggio/interno/dominio/Trimestre.html" title="class in it.unina.picus.monitoraggio.interno.dominio">Trimestre</a></dt>
 <dd>
 <div class="block">Returns il trimestre precedente.</div>
@@ -23113,6 +23153,10 @@ come per la descrizione di una richiesta (#313) e il motivo di un annullamento.<
 <dt><a href="it/unina/picus/rendicontazioneremota/interno/applicazione/ImpostazioniRendicontazione.html#PROPRIETA_INOLTRO_REMOTO" class="member-name-link">PROPRIETA_INOLTRO_REMOTO</a> - Static variable in class it.unina.picus.rendicontazioneremota.interno.applicazione.<a href="it/unina/picus/rendicontazioneremota/interno/applicazione/ImpostazioniRendicontazione.html" title="class in it.unina.picus.rendicontazioneremota.interno.applicazione">ImpostazioniRendicontazione</a></dt>
 <dd>
 <div class="block">Proprietà dell'interruttore: <code>true</code> inoltra al servizio, <code>false</code> (predefinito) resta locale.</div>
+</dd>
+<dt><a href="it/unina/picus/richieste/interno/dominio/CaricoErogatore.html#prossimoInizio()" class="member-name-link">prossimoInizio()</a> - Method in record class it.unina.picus.richieste.interno.dominio.<a href="it/unina/picus/richieste/interno/dominio/CaricoErogatore.html" title="class in it.unina.picus.richieste.interno.dominio">CaricoErogatore</a></dt>
+<dd>
+<div class="block">Returns the value of the <a href="./it/unina/picus/richieste/interno/dominio/CaricoErogatore.html#param-prossimoInizio"><code>prossimoInizio</code></a> record component.</div>
 </dd>
 <dt><a href="it/unina/picus/comunicazioni/interno/dominio/EsitoAvvisoEmail.html#prossimoTentativo()" class="member-name-link">prossimoTentativo()</a> - Method in record class it.unina.picus.comunicazioni.interno.dominio.<a href="it/unina/picus/comunicazioni/interno/dominio/EsitoAvvisoEmail.html" title="class in it.unina.picus.comunicazioni.interno.dominio">EsitoAvvisoEmail</a></dt>
 <dd>
@@ -24416,6 +24460,10 @@ di attivazione altrimenti.</div>
 <dt><a href="it/unina/picus/utenze/interno/applicazione/RiattivazioneUtenze.Riattivazione.html" class="type-name-link" title="class in it.unina.picus.utenze.interno.applicazione">RiattivazioneUtenze.Riattivazione</a> - Record Class in <a href="it/unina/picus/utenze/interno/applicazione/package-summary.html">it.unina.picus.utenze.interno.applicazione</a></dt>
 <dd>
 <div class="block">Esito della riattivazione.</div>
+</dd>
+<dt><a href="it/unina/picus/richieste/api/RichiesteApi.Candidato.html#ricalcoloTraMs()" class="member-name-link">ricalcoloTraMs()</a> - Method in record class it.unina.picus.richieste.api.<a href="it/unina/picus/richieste/api/RichiesteApi.Candidato.html" title="class in it.unina.picus.richieste.api">RichiesteApi.Candidato</a></dt>
+<dd>
+<div class="block">Returns the value of the <a href="./it/unina/picus/richieste/api/RichiesteApi.Candidato.html#param-ricalcoloTraMs"><code>ricalcoloTraMs</code></a> record component.</div>
 </dd>
 <dt><a href="it/unina/picus/richieste/interno/dominio/FiltroArchivio.html#ricerca()" class="member-name-link">ricerca()</a> - Method in record class it.unina.picus.richieste.interno.dominio.<a href="it/unina/picus/richieste/interno/dominio/FiltroArchivio.html" title="class in it.unina.picus.richieste.interno.dominio">FiltroArchivio</a></dt>
 <dd>
@@ -30663,6 +30711,10 @@ l'impronta del token, valida fino alla scadenza e utilizzabile una volta.</div>
 <dd>
 <div class="block">Returns a string representation of this record class.</div>
 </dd>
+<dt><a href="it/unina/picus/richieste/interno/dominio/CaricoErogatore.html#toString()" class="member-name-link">toString()</a> - Method in record class it.unina.picus.richieste.interno.dominio.<a href="it/unina/picus/richieste/interno/dominio/CaricoErogatore.html" title="class in it.unina.picus.richieste.interno.dominio">CaricoErogatore</a></dt>
+<dd>
+<div class="block">Returns a string representation of this record class.</div>
+</dd>
 <dt><a href="it/unina/picus/richieste/interno/dominio/ContattiRepository.Riferimento.html#toString()" class="member-name-link">toString()</a> - Method in record class it.unina.picus.richieste.interno.dominio.<a href="it/unina/picus/richieste/interno/dominio/ContattiRepository.Riferimento.html" title="class in it.unina.picus.richieste.interno.dominio">ContattiRepository.Riferimento</a></dt>
 <dd>
 <div class="block">Returns a string representation of this record class.</div>
@@ -33543,6 +33595,10 @@ all'avvio.</div>
 </dd>
 <dt><a href="it/unina/picus/shared/Errori.html#vuoto()" class="member-name-link">vuoto()</a> - Method in class it.unina.picus.shared.<a href="it/unina/picus/shared/Errori.html" title="class in it.unina.picus.shared">Errori</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/richieste/interno/dominio/CaricoErogatore.html#VUOTO" class="member-name-link">VUOTO</a> - Static variable in record class it.unina.picus.richieste.interno.dominio.<a href="it/unina/picus/richieste/interno/dominio/CaricoErogatore.html" title="class in it.unina.picus.richieste.interno.dominio">CaricoErogatore</a></dt>
+<dd>
+<div class="block">Un erogatore senza righe nell'aggregazione non ha impegni in nessuno dei due insiemi.</div>
+</dd>
 </dl>
 <h2 class="title" id="I:W">W</h2>
 <dl class="index">

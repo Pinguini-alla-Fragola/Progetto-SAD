@@ -63,6 +63,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
 <li><a href="#%3Cinit%3E(it.unina.picus.richieste.api.RichiesteApi.ErogatoreCandidato,int)" tabindex="0">Candidato(RichiesteApi.ErogatoreCandidato, int)</a></li>
+<li><a href="#%3Cinit%3E(it.unina.picus.richieste.api.RichiesteApi.ErogatoreCandidato,int,int,boolean,java.lang.Long)" tabindex="0">Candidato(RichiesteApi.ErogatoreCandidato, int, int, boolean, Long)</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
@@ -72,6 +73,9 @@ loadScripts(document, 'script');</script>
 <li><a href="#equals(java.lang.Object)" tabindex="0">equals(Object)</a></li>
 <li><a href="#erogatore()" tabindex="0">erogatore()</a></li>
 <li><a href="#caricoAppuntamenti()" tabindex="0">caricoAppuntamenti()</a></li>
+<li><a href="#praticheDaFissare()" tabindex="0">praticheDaFissare()</a></li>
+<li><a href="#caricoMinore()" tabindex="0">caricoMinore()</a></li>
+<li><a href="#ricalcoloTraMs()" tabindex="0">ricalcoloTraMs()</a></li>
 </ol>
 </li>
 </ol>
@@ -90,7 +94,11 @@ loadScripts(document, 'script');</script>
 <dl class="notes">
 <dt>Record Components:</dt>
 <dd><code><span id="param-erogatore">erogatore</span></code> - erogatore e opzione compatibile con la richiesta</dd>
-<dd><code><span id="param-caricoAppuntamenti">caricoAppuntamenti</span></code> - conteggio degli appuntamenti assegnati usato per l'ordinamento</dd>
+<dd><code><span id="param-caricoAppuntamenti">caricoAppuntamenti</span></code> - appuntamenti confermati con inizio uguale o successivo alla lettura</dd>
+<dd><code><span id="param-praticheDaFissare">praticheDaFissare</span></code> - pratiche assegnate in programmazione, escluse dall'ordinamento</dd>
+<dd><code><span id="param-caricoMinore">caricoMinore</span></code> - minimo a pari merito nel gruppo completo, solo se esiste un carico superiore</dd>
+<dd><code><span id="param-ricalcoloTraMs">ricalcoloTraMs</span></code> - attesa comune alla lista fino al primo inizio superato, in millisecondi.
+       Vale <code>null</code> se nessun candidato ha appuntamenti da iniziare</dd>
 </dl>
 <dl class="notes">
 <dt>Enclosing class:</dt>
@@ -98,7 +106,7 @@ loadScripts(document, 'script');</script>
 </dl>
 <hr>
 <div class="horizontal-scroll">
-<div class="type-signature"><span class="modifiers">public static record </span><span class="element-name type-name-label">RichiesteApi.Candidato</span>(<a href="RichiesteApi.ErogatoreCandidato.html" title="class in it.unina.picus.richieste.api">RichiesteApi.ErogatoreCandidato</a>&nbsp;erogatore, int&nbsp;caricoAppuntamenti)
+<div class="type-signature"><span class="modifiers">public static record </span><span class="element-name type-name-label">RichiesteApi.Candidato</span>(<a href="RichiesteApi.ErogatoreCandidato.html" title="class in it.unina.picus.richieste.api">RichiesteApi.ErogatoreCandidato</a>&nbsp;erogatore, int&nbsp;caricoAppuntamenti, int&nbsp;praticheDaFissare, boolean&nbsp;caricoMinore, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Long.html" title="class or interface in java.lang" class="external-link">Long</a>&nbsp;ricalcoloTraMs)
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Record.html" title="class or interface in java.lang" class="external-link">Record</a></span></div>
 <div class="block">Candidato presentato al Banco per una specifica opzione compatibile.</div>
 </div>
@@ -116,6 +124,14 @@ loadScripts(document, 'script');</script>
 <div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.richieste.api.RichiesteApi.ErogatoreCandidato,int)" class="member-name-link">Candidato</a><wbr>(<a href="RichiesteApi.ErogatoreCandidato.html" title="class in it.unina.picus.richieste.api">RichiesteApi.ErogatoreCandidato</a>&nbsp;erogatore,
  int&nbsp;caricoAppuntamenti)</code></div>
 <div class="col-last even-row-color">
+<div class="block">Mantiene il costruttore delle proiezioni che conoscono solo i confermati.</div>
+</div>
+<div class="col-constructor-name odd-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.richieste.api.RichiesteApi.ErogatoreCandidato,int,int,boolean,java.lang.Long)" class="member-name-link">Candidato</a><wbr>(<a href="RichiesteApi.ErogatoreCandidato.html" title="class in it.unina.picus.richieste.api">RichiesteApi.ErogatoreCandidato</a>&nbsp;erogatore,
+ int&nbsp;caricoAppuntamenti,
+ int&nbsp;praticheDaFissare,
+ boolean&nbsp;caricoMinore,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Long.html" title="class or interface in java.lang" class="external-link">Long</a>&nbsp;ricalcoloTraMs)</code></div>
+<div class="col-last odd-row-color">
 <div class="block">Creates an instance of a <code>Candidato</code> record class.</div>
 </div>
 </div>
@@ -137,24 +153,39 @@ loadScripts(document, 'script');</script>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns the value of the <a href="#param-caricoAppuntamenti"><code>caricoAppuntamenti</code></a> record component.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>final boolean</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#equals(java.lang.Object)" class="member-name-link">equals</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>&nbsp;o)</code></div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>boolean</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#caricoMinore()" class="member-name-link">caricoMinore</a>()</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Returns the value of the <a href="#param-caricoMinore"><code>caricoMinore</code></a> record component.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>final boolean</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#equals(java.lang.Object)" class="member-name-link">equals</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>&nbsp;o)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Indicates whether some other object is "equal to" this one.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="RichiesteApi.ErogatoreCandidato.html" title="class in it.unina.picus.richieste.api">RichiesteApi.ErogatoreCandidato</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#erogatore()" class="member-name-link">erogatore</a>()</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="RichiesteApi.ErogatoreCandidato.html" title="class in it.unina.picus.richieste.api">RichiesteApi.ErogatoreCandidato</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#erogatore()" class="member-name-link">erogatore</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns the value of the <a href="#param-erogatore"><code>erogatore</code></a> record component.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>final int</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#hashCode()" class="member-name-link">hashCode</a>()</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>final int</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#hashCode()" class="member-name-link">hashCode</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns a hash code value for this object.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#toString()" class="member-name-link">toString</a>()</code></div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>int</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#praticheDaFissare()" class="member-name-link">praticheDaFissare</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Returns the value of the <a href="#param-praticheDaFissare"><code>praticheDaFissare</code></a> record component.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Long.html" title="class or interface in java.lang" class="external-link">Long</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#ricalcoloTraMs()" class="member-name-link">ricalcoloTraMs</a>()</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Returns the value of the <a href="#param-ricalcoloTraMs"><code>ricalcoloTraMs</code></a> record component.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#toString()" class="member-name-link">toString</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns a string representation of this record class.</div>
 </div>
 </div>
@@ -180,11 +211,32 @@ loadScripts(document, 'script');</script>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="element-name">Candidato</span><wbr><span class="parameters">(<a href="RichiesteApi.ErogatoreCandidato.html" title="class in it.unina.picus.richieste.api">RichiesteApi.ErogatoreCandidato</a>&nbsp;erogatore,
  int&nbsp;caricoAppuntamenti)</span></div>
+<div class="block">Mantiene il costruttore delle proiezioni che conoscono solo i confermati.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>erogatore</code> - erogatore e opzione compatibile con la richiesta</dd>
+<dd><code>caricoAppuntamenti</code> - numero di appuntamenti confermati da iniziare</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="&lt;init&gt;(it.unina.picus.richieste.api.RichiesteApi.ErogatoreCandidato,int,int,boolean,java.lang.Long)">
+<h3>Candidato</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="element-name">Candidato</span><wbr><span class="parameters">(<a href="RichiesteApi.ErogatoreCandidato.html" title="class in it.unina.picus.richieste.api">RichiesteApi.ErogatoreCandidato</a>&nbsp;erogatore,
+ int&nbsp;caricoAppuntamenti,
+ int&nbsp;praticheDaFissare,
+ boolean&nbsp;caricoMinore,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Long.html" title="class or interface in java.lang" class="external-link">Long</a>&nbsp;ricalcoloTraMs)</span></div>
 <div class="block">Creates an instance of a <code>Candidato</code> record class.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>erogatore</code> - the value for the <a href="#param-erogatore"><code>erogatore</code></a> record component</dd>
 <dd><code>caricoAppuntamenti</code> - the value for the <a href="#param-caricoAppuntamenti"><code>caricoAppuntamenti</code></a> record component</dd>
+<dd><code>praticheDaFissare</code> - the value for the <a href="#param-praticheDaFissare"><code>praticheDaFissare</code></a> record component</dd>
+<dd><code>caricoMinore</code> - the value for the <a href="#param-caricoMinore"><code>caricoMinore</code></a> record component</dd>
+<dd><code>ricalcoloTraMs</code> - the value for the <a href="#param-ricalcoloTraMs"><code>ricalcoloTraMs</code></a> record component</dd>
 </dl>
 </div>
 </section>
@@ -266,6 +318,45 @@ loadScripts(document, 'script');</script>
 <dl class="notes">
 <dt>Returns:</dt>
 <dd>the value of the <a href="#param-caricoAppuntamenti"><code>caricoAppuntamenti</code></a> record component</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="praticheDaFissare()">
+<h3>praticheDaFissare</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">int</span>&nbsp;<span class="element-name">praticheDaFissare</span>()</div>
+<div class="block">Returns the value of the <a href="#param-praticheDaFissare"><code>praticheDaFissare</code></a> record component.</div>
+<dl class="notes">
+<dt>Returns:</dt>
+<dd>the value of the <a href="#param-praticheDaFissare"><code>praticheDaFissare</code></a> record component</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="caricoMinore()">
+<h3>caricoMinore</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">boolean</span>&nbsp;<span class="element-name">caricoMinore</span>()</div>
+<div class="block">Returns the value of the <a href="#param-caricoMinore"><code>caricoMinore</code></a> record component.</div>
+<dl class="notes">
+<dt>Returns:</dt>
+<dd>the value of the <a href="#param-caricoMinore"><code>caricoMinore</code></a> record component</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="ricalcoloTraMs()">
+<h3>ricalcoloTraMs</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Long.html" title="class or interface in java.lang" class="external-link">Long</a></span>&nbsp;<span class="element-name">ricalcoloTraMs</span>()</div>
+<div class="block">Returns the value of the <a href="#param-ricalcoloTraMs"><code>ricalcoloTraMs</code></a> record component.</div>
+<dl class="notes">
+<dt>Returns:</dt>
+<dd>the value of the <a href="#param-ricalcoloTraMs"><code>ricalcoloTraMs</code></a> record component</dd>
 </dl>
 </div>
 </section>

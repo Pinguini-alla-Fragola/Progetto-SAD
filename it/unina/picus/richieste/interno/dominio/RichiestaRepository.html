@@ -74,7 +74,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#cercaPerAggiornamento(java.util.UUID)" tabindex="0">cercaPerAggiornamento(UUID)</a></li>
 <li><a href="#aggiorna(it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta,it.unina.picus.richieste.interno.dominio.RichiestaDiMisura,it.unina.picus.richieste.interno.dominio.OrigineTransizione)" tabindex="0">aggiorna(RichiesteApi.StatoRichiesta, RichiestaDiMisura, OrigineTransizione)</a></li>
 <li><a href="#origineIngresso(java.util.UUID,it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta)" tabindex="0">origineIngresso(UUID, RichiesteApi.StatoRichiesta)</a></li>
-<li><a href="#carichiConfermati(java.time.Instant)" tabindex="0">carichiConfermati(Instant)</a></li>
+<li><a href="#carichi(java.time.Instant)" tabindex="0">carichi(Instant)</a></li>
 <li><a href="#cercaPerInvio(java.util.UUID,java.util.UUID)" tabindex="0">cercaPerInvio(UUID, UUID)</a></li>
 <li><a href="#cercaPerTitolare(java.util.UUID,it.unina.picus.richieste.interno.dominio.FiltroRichieste,it.unina.picus.shared.Paginazione)" tabindex="0">cercaPerTitolare(UUID, FiltroRichieste, Paginazione)</a></li>
 <li><a href="#contaPerTitolare(java.util.UUID,it.unina.picus.richieste.interno.dominio.FiltroRichieste)" tabindex="0">contaPerTitolare(UUID, FiltroRichieste)</a></li>
@@ -149,10 +149,10 @@ registrazioni dello stesso riferimento non si aspettano a vicenda, mentre un rif
 rifiuto certo aspetta le registrazioni in corso dello stesso riferimento, e quelle che arrivano dopo aspettano
 lui.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a><wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>,<wbr><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#carichiConfermati(java.time.Instant)" class="member-name-link">carichiConfermati</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;da)</code></div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a><wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>, <a href="CaricoErogatore.html" title="class in it.unina.picus.richieste.interno.dominio">CaricoErogatore</a>&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#carichi(java.time.Instant)" class="member-name-link">carichi</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;da)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
-<div class="block">Conta gli appuntamenti confermati futuri per erogatore con una query aggregata.</div>
+<div class="block">Legge insieme i confermati da un istante incluso e le pratiche da fissare.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a><wbr>&lt;<a href="ImprontaDescrizione.html" title="class in it.unina.picus.richieste.interno.dominio">ImprontaDescrizione</a>&gt;</code></div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#cercaImprontaDescrizione(java.util.UUID)" class="member-name-link">cercaImprontaDescrizione</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;richiestaId)</code></div>
@@ -484,11 +484,17 @@ salvato è ancora quello da cui la transizione è partita, e la aggiunge allo st
 </section>
 </li>
 <li>
-<section class="detail" id="carichiConfermati(java.time.Instant)">
-<h3>carichiConfermati</h3>
+<section class="detail" id="carichi(java.time.Instant)">
+<h3>carichi</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>,<wbr><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&gt;</span>&nbsp;<span class="element-name">carichiConfermati</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;da)</span></div>
-<div class="block">Conta gli appuntamenti confermati futuri per erogatore con una query aggregata.</div>
+<div class="member-signature"><span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>, <a href="CaricoErogatore.html" title="class in it.unina.picus.richieste.interno.dominio">CaricoErogatore</a>&gt;</span>&nbsp;<span class="element-name">carichi</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;da)</span></div>
+<div class="block">Legge insieme i confermati da un istante incluso e le pratiche da fissare.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>da</code> - istante di riferimento del server</dd>
+<dt>Returns:</dt>
+<dd>carichi per erogatore, omettendo quelli senza impegni</dd>
+</dl>
 </div>
 </section>
 </li>

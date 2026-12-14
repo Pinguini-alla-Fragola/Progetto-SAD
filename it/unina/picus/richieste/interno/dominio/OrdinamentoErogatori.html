@@ -60,7 +60,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
-<li><a href="#ordina(java.util.List,java.util.Map)" tabindex="0">ordina(List, Map)</a></li>
+<li><a href="#ordina(java.util.List,java.util.Map,java.time.Instant)" tabindex="0">ordina(List, Map, Instant)</a></li>
 </ol>
 </li>
 </ol>
@@ -95,9 +95,12 @@ loadScripts(document, 'script');</script>
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="../../api/RichiesteApi.Candidato.html" title="class in it.unina.picus.richieste.api">RichiesteApi.Candidato</a>&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#ordina(java.util.List,java.util.Map)" class="member-name-link">ordina</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="../../api/RichiesteApi.ErogatoreCandidato.html" title="class in it.unina.picus.richieste.api">RichiesteApi.ErogatoreCandidato</a>&gt;&nbsp;opzioni,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>,<wbr><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&gt;&nbsp;carichi)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">&nbsp;</div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#ordina(java.util.List,java.util.Map,java.time.Instant)" class="member-name-link">ordina</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="../../api/RichiesteApi.ErogatoreCandidato.html" title="class in it.unina.picus.richieste.api">RichiesteApi.ErogatoreCandidato</a>&gt;&nbsp;opzioni,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>, <a href="CaricoErogatore.html" title="class in it.unina.picus.richieste.interno.dominio">CaricoErogatore</a>&gt;&nbsp;carichi,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;adesso)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="block">Confronta tutte le opzioni prima dei filtri di visualizzazione.</div>
+</div>
 </div>
 </div>
 </div>
@@ -116,11 +119,22 @@ loadScripts(document, 'script');</script>
 <h2>Method Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="ordina(java.util.List,java.util.Map)">
+<section class="detail" id="ordina(java.util.List,java.util.Map,java.time.Instant)">
 <h3>ordina</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="../../api/RichiesteApi.Candidato.html" title="class in it.unina.picus.richieste.api">RichiesteApi.Candidato</a>&gt;</span>&nbsp;<span class="element-name">ordina</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="../../api/RichiesteApi.ErogatoreCandidato.html" title="class in it.unina.picus.richieste.api">RichiesteApi.ErogatoreCandidato</a>&gt;&nbsp;opzioni,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>,<wbr><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&gt;&nbsp;carichi)</span></div>
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>, <a href="CaricoErogatore.html" title="class in it.unina.picus.richieste.interno.dominio">CaricoErogatore</a>&gt;&nbsp;carichi,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;adesso)</span></div>
+<div class="block">Confronta tutte le opzioni prima dei filtri di visualizzazione. La scadenza è unica per la lista
+e non identifica la pratica o l'erogatore a cui appartiene il primo appuntamento.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>opzioni</code> - candidati compatibili</dd>
+<dd><code>carichi</code> - impegni per account all'istante di riferimento</dd>
+<dd><code>adesso</code> - istante usato per il conteggio</dd>
+<dt>Returns:</dt>
+<dd>opzioni in ordine di priorità, con gli eventuali minimi a pari merito</dd>
+</dl>
 </div>
 </section>
 </li>
