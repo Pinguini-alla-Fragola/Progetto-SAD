@@ -297,6 +297,46 @@ class OffertaOptIntegrazioneTest {
     }
 
     @Nested
+    @DisplayName("Orari di una misura offerta: 409 per una versione superata, 404 per un'offerta assente o ritirata")
+    class OrariDellaMisura {
+
+        private static final String ORARI = MISURA_OFFERTA + "/orari";
+        private static final String LUNEDI = "{\"versione\":%d,\"fasce\":[{\"giorno\":1,\"inizio\":\"08:00\",\"fine\":\"09:00\"}]}";
+
+        @Test
+        @DisplayName("Una versione già superata non sovrascrive gli orari salvati")
+        void versioneSuperata() throws Exception {
+            dichiara(optA, m01, false).andExpect(status().isNoContent());
+            orari(m01, LUNEDI.formatted(0)).andExpect(status().isNoContent());
+
+            orari(m01, LUNEDI.formatted(0)).andExpect(status().isConflict())
+                    .andExpect(jsonPath("$.campi.versione").isString());
+            assertThat(versioneOrari(m01)).isEqualTo(1);
+        }
+
+        @Test
+        @DisplayName("Gli orari di una misura ritirata o mai dichiarata non si salvano")
+        void offertaAssente() throws Exception {
+            dichiara(optA, m01, false).andExpect(status().isNoContent());
+            ritira(optA, m01).andExpect(status().isNoContent());
+
+            orari(m01, LUNEDI.formatted(0)).andExpect(status().isNotFound());
+            orari(m02, LUNEDI.formatted(0)).andExpect(status().isNotFound());
+            assertThat(versioneOrari(m01)).isZero();
+        }
+
+        private ResultActions orari(long misura, String corpo) throws Exception {
+            return mvc.perform(put(ORARI, misura).with(user(optA.toString()).roles("OPT")).with(csrf())
+                    .contentType(MediaType.APPLICATION_JSON).content(corpo));
+        }
+
+        private int versioneOrari(long misura) {
+            return jdbc.queryForObject("select versione_orari from catalogo_offerte_opt where opt_id = ? and misura_id = ?",
+                    Integer.class, optA, misura);
+        }
+    }
+
+    @Nested
     @DisplayName("Criterio 4 · Il Banco distingue gli orari dell'offerta dalla disponibilità per la pratica")
     class OffertaNellaRicerca {
 
