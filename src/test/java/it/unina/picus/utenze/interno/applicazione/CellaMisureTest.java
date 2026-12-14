@@ -35,6 +35,8 @@ class CellaMisureTest {
         assertThat(CellaMisure.leggi("Z0\\1").codici()).containsExactly("Z0\\1");
         assertThat(CellaMisure.leggi("A\\").codici()).containsExactly("A\\");
         assertThat(CellaMisure.leggi("A\\\\,B").codici()).containsExactly("A\\", "B");
+        assertThat(CellaMisure.leggi("P0\\\\\\\\7").codici()).as("la regola delle istruzioni: ogni barra raddoppiata")
+                .containsExactly("P0\\\\7");
         assertThat(CellaMisure.leggi(CellaMisure.scrivi(List.of("Z0\\1", "A\\"))).codici())
                 .containsExactly("A\\", "Z0\\1");
     }

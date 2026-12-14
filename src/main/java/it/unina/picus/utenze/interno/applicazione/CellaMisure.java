@@ -9,8 +9,8 @@ import java.util.stream.IntStream;
 
 /**
  * La cella {@code misure} del CSV degli operatori: codici di catalogo separati da virgola. Un codice può contenere
- * a sua volta una virgola, che si scrive {@code \,}, e una barra rovesciata davanti a una virgola o a un'altra barra
- * si scrive {@code \\}: così la cella esportata si rilegge sempre con le stesse misure.
+ * a sua volta virgole e barre rovesciate: l'esportazione scrive {@code \,} per ogni virgola e raddoppia ogni barra,
+ * così la cella si rilegge sempre con le stesse misure. In lettura una barra non seguita da virgola o barra resta com'è.
  */
 final class CellaMisure {
 
