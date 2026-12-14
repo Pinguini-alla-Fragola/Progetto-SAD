@@ -11,7 +11,7 @@ digraph CC03 {
     fontsize=13, penwidth=1.15, color="#7C9BB9", fontcolor="#183957"
   ]
   margine [pos="590,740!", width=0, height=0, style=invis, label=""]
-  JVM [pos="590,345!", width=16.25, height=10.5556, label="", fillcolor="#F7FAFE"]
+  JVM [pos="590,357!", width=16.25, height=10.2222, label="", fillcolor="#F7FAFE"]
   Richieste [pos="165,534!", shape=component, width=3.3889, height=1.4722,
     fillcolor="#EDF5F0", color="#568573", fontcolor="#1A4A3C", label=<<B>Richieste · M3</B><BR/>Pratiche, contatti e accordi>]
   Catalogo [pos="590,534!", shape=component, width=3.3889, height=1.4722,
@@ -48,7 +48,6 @@ digraph CC03 {
   segnali_testo [pos="612,188!", label="Avvisi"]
   regole_testo [pos="377,116!", label="Schede e regole"]
   rettifiche_testo [pos="802,116!", label="Schede e regole"]
-  ambito [pos="590,-18!", label="Anche il catalogo invia segnali ad Aggiornamenti; non è mostrato per leggibilità."]
   segnalazioni_testo [pos="840,170!", label="Segnalazioni"]
   eventiAccount_testo [pos="900,8!", label="Evento UtenzaRevocata"]
 
