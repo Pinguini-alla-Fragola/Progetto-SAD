@@ -7,9 +7,22 @@ giuridica sono separate, così non si mantengono due copie delle informative.
 
 | Pagina | Accesso | Versione | Materiale di revisione |
 | --- | --- | --- | --- |
-| [Manuale d’uso](../../src/main/resources/templates/aiuto/manuale.html) · `/aiuto/manuale` | Riservato, per ruolo | 13 dicembre 2026 | Parti comuni e capitolo del proprio ruolo |
+| [Manuale d’uso](../../src/main/resources/templates/aiuto/manuale.html) · `/aiuto/manuale` | Riservato, per ruolo | 14 dicembre 2026 | Indice per ruolo, esempi e mappa interattiva del Banco |
 | [Cookie policy](../../src/main/resources/templates/aiuto/cookie-policy.html) · `/aiuto/cookie-policy` | Solo in demo, anche senza account | 14 dicembre 2026, prova | [Cookie, memoria locale e link nelle email](cookie-policy.md) |
 | [Privacy policy](../../src/main/resources/templates/aiuto/privacy-policy.html) · `/aiuto/privacy-policy` | Solo in demo, anche senza account | 14 dicembre 2026, prova | [Trattamenti, basi giuridiche e rischi](privacy-policy.md) |
+
+## Manuale d’uso
+
+Il ruolo della sessione determina i capitoli resi sul server. L’indice,
+il selettore mobile e i collegamenti precedente/successivo usano le stesse
+ancore. Senza JavaScript i capitoli restano leggibili in sequenza.
+
+La mappa didattica illustra una richiesta di sostegno scolastico a Pozzuoli
+con un’OPT di esempio e due operatori esterni a Quarto. Non legge pratiche
+o posizioni degli utenti. Il disegno usa i [confini ISTAT 2026](../../src/main/resources/static/dati/comuni-campania-istat-2026.json)
+rielaborati in proiezione di Mercatore ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/))
+e la posizione del [municipio](../../src/main/resources/static/dati/municipi-campania.json)
+(© [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL).
 
 ## Disponibilità delle informative
 
