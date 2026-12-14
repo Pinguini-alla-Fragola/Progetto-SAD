@@ -158,37 +158,37 @@
     <section id="impostazioni-assistenti" class="impostazioni-vista" role="tabpanel" aria-labelledby="impostazioni-tab-assistenti" tabindex="0" hidden>
         <header class="impostazioni-intro">
             <h2>Assistenti AI</h2>
-            <p>Decidi chi può collegare al proprio account un assistente AI. L’assistente legge solo i dati di lavoro del ruolo, senza i dati personali delle persone assistite, e ogni azione che prepara la conferma la persona in PICUS.</p>
+            <p>Collega il tuo assistente AI e decidi chi altro può farlo.</p>
         </header>
+        <section th:replace="~{fragments/assistenti-account :: voce('impostazioni-gruppo')}"></section>
+        <h3 class="impostazioni-gruppo">Chi può collegarli</h3>
+        <p class="impostazioni-gruppo-testo">L’assistente legge solo i dati di lavoro del ruolo, mai i dati personali delle persone assistite. Ogni azione che prepara va confermata in PICUS.</p>
         <div class="impostazioni-righe">
             <div class="riga-impostazione">
                 <div class="riga-impostazione-testo">
                     <h3 id="titolo-assistenti-banco">Banco</h3>
-                    <p id="spiega-assistenti-banco">Gli account del Banco collegano un assistente dal menu dell’account.</p>
                     <p class="stato-impostazione" id="stato-assistenti-banco"></p>
                 </div>
                 <button class="leva" type="button" role="switch" id="leva-assistenti-banco" aria-checked="false" disabled
-                        aria-labelledby="titolo-assistenti-banco" aria-describedby="spiega-assistenti-banco stato-assistenti-banco"></button>
+                        aria-labelledby="titolo-assistenti-banco" aria-describedby="stato-assistenti-banco"></button>
                 <button class="btn btn-secondary btn-sm" type="button" id="riprova-assistenti-banco" hidden>Riprova</button>
             </div>
             <div class="riga-impostazione">
                 <div class="riga-impostazione-testo">
                     <h3 id="titolo-assistenti-opt">OPT</h3>
-                    <p id="spiega-assistenti-opt">Le OPT collegano un assistente dal menu dell’account.</p>
                     <p class="stato-impostazione" id="stato-assistenti-opt"></p>
                 </div>
                 <button class="leva" type="button" role="switch" id="leva-assistenti-opt" aria-checked="false" disabled
-                        aria-labelledby="titolo-assistenti-opt" aria-describedby="spiega-assistenti-opt stato-assistenti-opt"></button>
+                        aria-labelledby="titolo-assistenti-opt" aria-describedby="stato-assistenti-opt"></button>
                 <button class="btn btn-secondary btn-sm" type="button" id="riprova-assistenti-opt" hidden>Riprova</button>
             </div>
             <div class="riga-impostazione">
                 <div class="riga-impostazione-testo">
                     <h3 id="titolo-assistenti-operatore">Operatori</h3>
-                    <p id="spiega-assistenti-operatore">Gli operatori collegano un assistente dal menu dell’account.</p>
                     <p class="stato-impostazione" id="stato-assistenti-operatore"></p>
                 </div>
                 <button class="leva" type="button" role="switch" id="leva-assistenti-operatore" aria-checked="false" disabled
-                        aria-labelledby="titolo-assistenti-operatore" aria-describedby="spiega-assistenti-operatore stato-assistenti-operatore"></button>
+                        aria-labelledby="titolo-assistenti-operatore" aria-describedby="stato-assistenti-operatore"></button>
                 <button class="btn btn-secondary btn-sm" type="button" id="riprova-assistenti-operatore" hidden>Riprova</button>
             </div>
         </div>
@@ -328,6 +328,7 @@
     </form>
     <th:block th:replace="~{fragments/passkey :: passkeyAccount(false)}"></th:block>
     <section th:replace="~{fragments/preferenze-email :: preferenzeEmail}"></section>
+    <section th:replace="~{fragments/assistenti-account :: voce('etichetta-sezione')}"></section>
 </div>
 
 </body>
