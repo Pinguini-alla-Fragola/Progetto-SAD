@@ -1,7 +1,8 @@
 import { api, ErroreHttp } from './area-client.js';
 import { renderList, listRow } from './list-view.js';
 import { el } from './dom.js';
-import { mostraEsito, pulisciErroriForm } from './esiti-form.js';
+import { messaggioRete, mostraEsito, pulisciErroriForm } from './esiti-form.js';
+import { LetturaRecente } from './lettura-recente.js';
 import { registraErrore, ripiega } from './registro-errori.js';
 
 const DIMENSIONE_MASSIMA_CSV = 1024 * 1024;
@@ -117,180 +118,211 @@ function riepilogoConteggi(righe) {
         + `${totali.INVARIATA} invariate, ${totali.SCARTATA} scartate.`;
 }
 
-/** Collega il modulo Banco di importazione CSV delle organizzazioni partner (#200). */
-export function initImportazioneOpt({ onMutazioneConfermata } = {}) {
-    const form = document.getElementById('csv');
-    const rapportoEl = document.getElementById('rapporto-csv');
-    if (!form || !rapportoEl) return;
-    if (form.dataset?.importazioneAttiva === 'true') return;
-    if (form.dataset) form.dataset.importazioneAttiva = 'true';
+/** Esito incerto dopo un errore del server o della rete: l'elenco Account dice che cosa è stato importato. */
+const ESITO_INCERTO_SERVER = 'Risposta non confermata dal server durante l’importazione: l’esito è incerto. '
+    + 'Verifica l’elenco Account prima di ripetere il caricamento.';
+const ESITO_INCERTO_RETE = messaggioRete('L’esito dell’importazione è incerto: '
+    + 'verifica l’elenco Account prima di ripetere il caricamento.');
 
-    const fieldset = form.querySelector('fieldset.campi-form');
-    const fileInput = form.querySelector('input[type="file"][name="file"]') || form.querySelector('input[type="file"]');
-    const submitBtn = form.querySelector('button[type="submit"]');
-    const esitoEl = form.querySelector('.picus-esito');
-    const prontoEl = form.querySelector('#csv-file-pronto');
-    const nomeFileEl = form.querySelector('[data-nome-file]');
+/** {@return il messaggio che ferma l'importazione prima dell'invio: file assente o troppo grande; null se si può inviare} */
+function erroreFile(file) {
+    if (!file) return 'Seleziona un file CSV UTF-8 prima di avviare l’importazione.';
+    if (file.size > DIMENSIONE_MASSIMA_CSV) return 'Il file CSV può pesare al massimo 1 MB. Nessuna riga è stata importata.';
+    return null;
+}
 
-    if (fieldset) fieldset.disabled = false;
+/** {@return corpo multipart con il file scelto} */
+function corpoConFile(file) {
+    const corpo = new FormData();
+    corpo.append('file', file, file.name);
+    return corpo;
+}
 
-    let invioInCorso = false;
-    /** File controllato con righe da importare: solo questo si può importare. */
-    let fileVerificato = null;
-    /** Numero del controllo più recente: la risposta di uno precedente arriva tardi e si scarta. */
-    let controllo = 0;
+/** {@return se l'importazione ha creato o aggiornato almeno un'organizzazione} */
+const conModifiche = righe => righe.some(voce => voce?.esito === 'CREATA' || voce?.esito === 'AGGIORNATA');
 
-    const aggiornaStatoFile = () => {
-        const file = fileInput?.files?.[0];
-        if (submitBtn) submitBtn.disabled = invioInCorso || !file || file !== fileVerificato;
-    };
+/**
+ * Modulo Banco di importazione CSV delle organizzazioni partner (#200): ogni file scelto si controlla subito, senza
+ * registrare nulla, e solo un file controllato con righe da importare si può importare.
+ */
+class ImportazioneOpt {
+    constructor(form, rapporto, onMutazioneConfermata) {
+        this.form = form;
+        this.rapporto = rapporto;
+        this.onMutazioneConfermata = onMutazioneConfermata;
+        this.campoFile = form.querySelector('input[type="file"][name="file"]') || form.querySelector('input[type="file"]');
+        this.invio = form.querySelector('button[type="submit"]');
+        this.esito = form.querySelector('.picus-esito');
+        this.passo = form.querySelector('#csv-file-pronto');
+        this.nomeFile = form.querySelector('[data-nome-file]');
+        this.invioInCorso = false;
+        /** File controllato con righe da importare: solo questo si può importare. */
+        this.fileVerificato = null;
+        /** Controlli del file: uno nuovo annulla il precedente, la cui risposta arriverebbe tardi. */
+        this.controlli = new LetturaRecente();
+    }
+
+    get file() {
+        return this.campoFile?.files?.[0];
+    }
+
+    aggiornaStatoFile() {
+        const { file } = this;
+        if (this.invio) this.invio.disabled = this.invioInCorso || !file || file !== this.fileVerificato;
+    }
+
     /** Il campo file è invisibile sopra la zona: il nome del file scelto si legge qui. */
-    const mostraNomeFile = file => {
-        if (!nomeFileEl) return;
-        nomeFileEl.textContent = file?.name ?? '';
-        nomeFileEl.hidden = !file;
-    };
-    const scriviPassoControllo = testo => {
-        if (prontoEl) prontoEl.textContent = testo;
-    };
-    const nascondiReport = () => {
-        rapportoEl.hidden = true;
-        rapportoEl.replaceChildren();
-    };
+    mostraNomeFile(file) {
+        if (!this.nomeFile) return;
+        this.nomeFile.textContent = file?.name ?? '';
+        this.nomeFile.hidden = !file;
+    }
+
+    scriviPasso(testo) {
+        if (this.passo) this.passo.textContent = testo;
+    }
+
+    nascondiRapporto() {
+        this.rapporto.hidden = true;
+        this.rapporto.replaceChildren();
+    }
 
     /** Controlla il file scelto senza registrare nulla e mostra che cosa succederebbe a ogni riga. */
-    const verificaFile = async () => {
-        const numero = ++controllo;
-        fileVerificato = null;
-        pulisciErroriForm(form);
-        mostraEsito(esitoEl, '');
-        nascondiReport();
-        aggiornaStatoFile();
-        const file = fileInput?.files?.[0];
-        mostraNomeFile(file);
-        if (!file) return scriviPassoControllo(TESTO_PASSO_CONTROLLO);
-        if (file.size > DIMENSIONE_MASSIMA_CSV) {
-            scriviPassoControllo(TESTO_PASSO_CONTROLLO);
-            return impostaErroreCampo(fileInput, 'Il file CSV può pesare al massimo 1 MB.');
+    async verificaFile() {
+        const controllo = this.controlli.avvia();
+        this.fileVerificato = null;
+        pulisciErroriForm(this.form);
+        mostraEsito(this.esito, '');
+        this.nascondiRapporto();
+        this.aggiornaStatoFile();
+        const { file } = this;
+        this.mostraNomeFile(file);
+        if (!file || file.size > DIMENSIONE_MASSIMA_CSV) {
+            this.scriviPasso(TESTO_PASSO_CONTROLLO);
+            if (file) impostaErroreCampo(this.campoFile, 'Il file CSV può pesare al massimo 1 MB.');
+            return;
         }
-        scriviPassoControllo('Controllo del file in corso…');
-        const corpo = new FormData();
-        corpo.append('file', file, file.name);
+        this.scriviPasso('Controllo del file in corso…');
         try {
-            const risultato = await api('/api/opt/importazioni/verifica', { method: 'POST', body: corpo });
-            if (numero !== controllo) return;
-            const righe = Array.isArray(risultato?.righe) ? risultato.righe : [];
-            const { testo, daImportare } = riepilogoVerifica(righe);
-            scriviPassoControllo(testo);
-            if (righe.length) renderReport(rapportoEl, righe, ETICHETTE_PREVISTE);
-            fileVerificato = daImportare ? file : null;
+            const risultato = await api('/api/opt/importazioni/verifica',
+                { method: 'POST', body: corpoConFile(file), signal: controllo.signal });
+            if (controllo.attuale()) this.mostraVerifica(risultato, file);
         } catch (causa) {
-            if (numero !== controllo) return;
-            scriviPassoControllo(TESTO_PASSO_CONTROLLO);
-            if (causa instanceof ErroreHttp && (causa.stato === 400 || causa.stato === 413)) {
-                impostaErroreCampo(fileInput, causa.messaggioServer || causa.message);
-            } else {
-                mostraEsito(esitoEl, causa instanceof ErroreHttp ? causa.message
-                    : 'Connessione non disponibile: il file non è stato controllato. Riprova.', { errore: true });
-            }
+            if (controllo.attuale()) this.verificaNonRiuscita(causa);
         } finally {
-            if (numero === controllo) aggiornaStatoFile();
+            if (controllo.attuale()) this.aggiornaStatoFile();
         }
-    };
-    aggiornaStatoFile();
+    }
 
-    fileInput?.addEventListener('change', () => void verificaFile());
-
-    form.addEventListener('submit', async event => {
-        event.preventDefault();
-        if (invioInCorso) return;
-
-        pulisciErroriForm(form);
-        mostraEsito(esitoEl, '');
-
-        const file = fileInput?.files?.[0];
-        if (file && file !== fileVerificato) return;
-        if (!file) {
-            const msg = 'Seleziona un file CSV UTF-8 prima di avviare l’importazione.';
-            mostraEsito(esitoEl, msg, { errore: true });
-            impostaErroreCampo(fileInput, msg);
-            return;
-        }
-        if (file.size > DIMENSIONE_MASSIMA_CSV) {
-            const msg = 'Il file CSV può pesare al massimo 1 MB. Nessuna riga è stata importata.';
-            mostraEsito(esitoEl, msg, { errore: true });
-            impostaErroreCampo(fileInput, msg);
-            return;
-        }
-
-        const corpo = new FormData();
-        corpo.append('file', file, file.name);
-
-        invioInCorso = true;
-        aggiornaStatoFile();
-        if (fileInput) fileInput.disabled = true;
-        mostraEsito(esitoEl, 'Importazione in corso…');
-
-        let risultato = null;
-        try {
-            risultato = await api('/api/opt/importazioni', {
-                method: 'POST',
-                body: corpo
-            });
-        } catch (causa) {
-            if (causa instanceof ErroreHttp) {
-                const dettaglio = causa.messaggioServer || causa.message;
-                if (causa.stato === 400 || causa.stato === 413) {
-                    const msg = `${dettaglio} Nessuna riga è stata importata.`;
-                    mostraEsito(esitoEl, msg, { errore: true });
-                    impostaErroreCampo(fileInput, msg);
-                    rapportoEl.hidden = true;
-                    rapportoEl.replaceChildren();
-                } else if (causa.stato === 401 || causa.stato === 403) {
-                    mostraEsito(esitoEl, causa.message, { errore: true, mostraLogin: causa.stato === 401 });
-                } else {
-                    mostraEsito(
-                        esitoEl,
-                        'Risposta non confermata dal server durante l’importazione: l’esito è incerto. Verifica l’elenco Account prima di ripetere il caricamento.',
-                        { errore: true }
-                    );
-                    await Promise.resolve(onMutazioneConfermata?.()).catch(ripiega(ACCOUNT_NON_AGGIORNATI));
-                }
-            } else {
-                mostraEsito(
-                    esitoEl,
-                    'Connessione interrotta durante l’importazione: l’esito è incerto. Verifica l’elenco Account prima di ripetere il caricamento.',
-                    { errore: true }
-                );
-                await Promise.resolve(onMutazioneConfermata?.()).catch(ripiega(ACCOUNT_NON_AGGIORNATI));
-            }
-            return;
-        } finally {
-            invioInCorso = false;
-            fileVerificato = null;
-            if (fileInput) fileInput.disabled = false;
-            aggiornaStatoFile();
-        }
-
+    mostraVerifica(risultato, file) {
         const righe = Array.isArray(risultato?.righe) ? risultato.righe : [];
-        mostraEsito(esitoEl, riepilogoConteggi(righe));
-        renderReport(rapportoEl, righe);
-        form.reset();
-        mostraNomeFile(null);
-        scriviPassoControllo(TESTO_PASSO_CONTROLLO);
-        aggiornaStatoFile();
+        const { testo, daImportare } = riepilogoVerifica(righe);
+        this.scriviPasso(testo);
+        if (righe.length) renderReport(this.rapporto, righe, ETICHETTE_PREVISTE);
+        this.fileVerificato = daImportare ? file : null;
+    }
 
-        const haMutazioni = righe.some(voce => voce?.esito === 'CREATA' || voce?.esito === 'AGGIORNATA');
-        if (haMutazioni) {
-            try {
-                await onMutazioneConfermata?.();
-            } catch (causa) {
-                registraErrore(ACCOUNT_NON_AGGIORNATI, causa);
-                mostraEsito(
-                    esitoEl,
-                    `${riepilogoConteggi(righe)} Elenco Account non aggiornato automaticamente: ricarica la pagina se necessario.`
-                );
-            }
+    verificaNonRiuscita(causa) {
+        this.scriviPasso(TESTO_PASSO_CONTROLLO);
+        if (causa instanceof ErroreHttp && (causa.stato === 400 || causa.stato === 413)) {
+            impostaErroreCampo(this.campoFile, causa.messaggioServer || causa.message);
+            return;
         }
-    });
+        mostraEsito(this.esito, causa instanceof ErroreHttp ? causa.message
+            : 'Connessione non disponibile: il file non è stato controllato. Riprova.', { errore: true });
+    }
+
+    /** Importa il file controllato; un file diverso da quello controllato non parte. */
+    async importa() {
+        if (this.invioInCorso) return;
+        pulisciErroriForm(this.form);
+        mostraEsito(this.esito, '');
+        const { file } = this;
+        if (file && file !== this.fileVerificato) return;
+        const errore = erroreFile(file);
+        if (errore) {
+            mostraEsito(this.esito, errore, { errore: true });
+            impostaErroreCampo(this.campoFile, errore);
+            return;
+        }
+        this.occupa(true);
+        mostraEsito(this.esito, 'Importazione in corso…');
+        let risultato;
+        try {
+            risultato = await api('/api/opt/importazioni', { method: 'POST', body: corpoConFile(file) });
+        } catch (causa) {
+            await this.importazioneNonRiuscita(causa);
+            return;
+        } finally {
+            this.occupa(false);
+        }
+        await this.mostraImportazione(Array.isArray(risultato?.righe) ? risultato.righe : []);
+    }
+
+    /** Durante l'invio file e pulsante sono fermi; alla fine il file va scelto e controllato di nuovo. */
+    occupa(inCorso) {
+        this.invioInCorso = inCorso;
+        if (!inCorso) this.fileVerificato = null;
+        if (this.campoFile) this.campoFile.disabled = inCorso;
+        this.aggiornaStatoFile();
+    }
+
+    /**
+     * Un file rifiutato (400, 413) non ha importato nulla; con sessione o permessi mancanti lo dice il messaggio di
+     * sempre. Ogni altro errore lascia l'esito incerto: si rilegge l'elenco Account.
+     */
+    async importazioneNonRiuscita(causa) {
+        const stato = causa instanceof ErroreHttp ? causa.stato : null;
+        if (stato === 400 || stato === 413) {
+            const messaggio = `${causa.messaggioServer || causa.message} Nessuna riga è stata importata.`;
+            mostraEsito(this.esito, messaggio, { errore: true });
+            impostaErroreCampo(this.campoFile, messaggio);
+            this.nascondiRapporto();
+            return;
+        }
+        if (stato === 401 || stato === 403) {
+            mostraEsito(this.esito, causa.message, { errore: true, mostraLogin: stato === 401 });
+            return;
+        }
+        mostraEsito(this.esito, stato ? ESITO_INCERTO_SERVER : ESITO_INCERTO_RETE, { errore: true });
+        await Promise.resolve(this.onMutazioneConfermata?.()).catch(ripiega(ACCOUNT_NON_AGGIORNATI));
+    }
+
+    /** Mostra il rapporto, riporta il modulo all'inizio e, se qualcosa è cambiato, rilegge l'elenco Account. */
+    async mostraImportazione(righe) {
+        mostraEsito(this.esito, riepilogoConteggi(righe));
+        renderReport(this.rapporto, righe);
+        this.form.reset();
+        this.mostraNomeFile(null);
+        this.scriviPasso(TESTO_PASSO_CONTROLLO);
+        this.aggiornaStatoFile();
+        if (!conModifiche(righe)) return;
+        try {
+            await this.onMutazioneConfermata?.();
+        } catch (causa) {
+            registraErrore(ACCOUNT_NON_AGGIORNATI, causa);
+            mostraEsito(this.esito,
+                `${riepilogoConteggi(righe)} Elenco Account non aggiornato automaticamente: ricarica la pagina se necessario.`);
+        }
+    }
+
+    collega() {
+        const campi = this.form.querySelector('fieldset.campi-form');
+        if (campi) campi.disabled = false;
+        this.aggiornaStatoFile();
+        this.campoFile?.addEventListener('change', () => void this.verificaFile());
+        this.form.addEventListener('submit', evento => {
+            evento.preventDefault();
+            return this.importa();
+        });
+    }
+}
+
+/** Collega il modulo Banco di importazione CSV delle organizzazioni partner (#200), una volta sola. */
+export function initImportazioneOpt({ onMutazioneConfermata } = {}) {
+    const form = document.getElementById('csv');
+    const rapporto = document.getElementById('rapporto-csv');
+    if (!form || !rapporto || form.dataset?.importazioneAttiva === 'true') return;
+    if (form.dataset) form.dataset.importazioneAttiva = 'true';
+    new ImportazioneOpt(form, rapporto, onMutazioneConfermata).collega();
 }

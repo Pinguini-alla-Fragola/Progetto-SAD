@@ -8,6 +8,8 @@ import org.springframework.data.repository.query.Param;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 
+import it.unina.picus.utenze.api.UtenzeApi.TipoErogatore;
+
 public interface ProfiloOperatoreRepository extends JpaRepository<ProfiloOperatoreJpa, UUID> {
     boolean existsByCodiceFiscale(String codiceFiscale);
 
@@ -37,7 +39,7 @@ public interface ProfiloOperatoreRepository extends JpaRepository<ProfiloOperato
     interface ProfiloCompatibile {
         UUID getAccountId();
         String getNome();
-        String getTipologia();
+        TipoErogatore getTipologia();
         String getComuneCodice();
         boolean isCentroPicus();
     }

@@ -9,6 +9,7 @@ import it.unina.picus.comunicazioni.api.ComunicazioniApi.AvvisoOperativo;
 import it.unina.picus.comunicazioni.api.ComunicazioniApi.TipoAvviso;
 import it.unina.picus.comunicazioni.api.DestinatariAvvisi;
 import it.unina.picus.comunicazioni.api.NotificheMonitoraggioApi;
+import it.unina.picus.comunicazioni.api.NotificheMonitoraggioApi.PassaggioTrimestre;
 import it.unina.picus.comunicazioni.api.RiferimentoPratica;
 import it.unina.picus.comunicazioni.interno.dominio.ArchivioAvvisi;
 import it.unina.picus.shared.ControlloAccesso;
@@ -16,10 +17,13 @@ import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.api.UtenzeApi;
 import it.unina.picus.utenze.api.UtenzeApi.AccountSintetico;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import java.time.Clock;
+import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -27,7 +31,7 @@ import java.util.UUID;
 /**
  * Consegna in-app atomica con il comando che produce l'evento, nella transazione del modulo chiamante. Le notifiche
  * al Banco vanno a tutti i suoi account attivi. Ogni notifica registrata segnala ai destinatari collegati di rileggere
- * la campanella, dopo il commit.
+ * la campanella e fa partire gli avvisi ai dispositivi, dopo il commit.
  */
 @Service
 @Transactional(readOnly = true)
@@ -39,18 +43,20 @@ class ServizioAvvisiOperativi implements AvvisiOperativiApi, AvvisiAnnullamentoA
     private final DestinatariAvvisi destinatari;
     private final UtenzeApi utenze;
     private final SegnalazioniApi segnalazioni;
+    private final ApplicationEventPublisher eventi;
 
     ServizioAvvisiOperativi(ArchivioAvvisi archivio, Clock clock, DestinatariAvvisi destinatari, UtenzeApi utenze,
-            SegnalazioniApi segnalazioni) {
+            SegnalazioniApi segnalazioni, ApplicationEventPublisher eventi) {
         this.archivio = archivio;
         this.clock = clock;
         this.destinatari = destinatari;
         this.utenze = utenze;
         this.segnalazioni = segnalazioni;
+        this.eventi = eventi;
     }
 
     @Override
-    @Transactional
+    @Transactional(propagation = Propagation.MANDATORY)
     public void avvisaDisponibilita(UUID richiestaId, UUID contattoId, UUID destinatarioId) {
         var pratica = verificaRiferimenti(richiestaId, contattoId, destinatarioId);
         archivio.registraDisponibilita(pratica, contattoId, destinatarioId, clock.instant());
@@ -148,18 +154,57 @@ class ServizioAvvisiOperativi implements AvvisiOperativiApi, AvvisiAnnullamentoA
         segnalaNotifiche(BANCO);
     }
 
+    /** {@inheritDoc} */
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public boolean notificaPassaggioTrimestre(PassaggioTrimestre passaggio, int anno, int trimestre,
+            int progressivo) {
+        if (trimestre < 1 || trimestre > 4) {
+            throw new IllegalArgumentException("Trimestre non valido");
+        }
+        if (progressivo < 1) {
+            throw new IllegalArgumentException("Progressivo non valido");
+        }
+        boolean registrato = archivio.registraPassaggioTrimestre(passaggio.tipo(), anno, trimestre, progressivo,
+                accountDelBanco(), clock.instant());
+        if (registrato) {
+            segnalaNotifiche(BANCO);
+        }
+        return registrato;
+    }
+
     private void segnalaNotifiche(Destinatari destinatariNotifica) {
         segnalazioni.segnala(Argomento.NOTIFICHE, null, destinatariNotifica);
+        eventi.publishEvent(NotificheRegistrate.EVENTO);
     }
 
     private List<UUID> accountDelBanco() {
         return utenze.elencoAccountAttivi(RuoloUtente.BANCO).stream().map(AccountSintetico::id).toList();
     }
 
+    /**
+     * {@inheritDoc}
+     *
+     * <p>Solo un elenco arrivato al tetto può aver lasciato fuori una richiesta di disponibilità: in quel caso si
+     * chiedono al modulo del contatto quelli ancora in attesa di risposta e si aggiungono in testa le loro notifiche
+     * mancanti, più vecchie di tutte quelle elencate.</p>
+     */
     @Override
     public List<AvvisoOperativo> elencoAvvisiOperativi(IdentitaAutenticata attore) {
         ControlloAccesso.richiedi(attore != null && attore.accountId() != null && attore.ruolo() != null,
                 "Identità verificata obbligatoria");
-        return archivio.elencoPer(attore.accountId());
+        List<AvvisoOperativo> recenti = archivio.elencoPer(attore.accountId());
+        if (recenti.size() < ArchivioAvvisi.MASSIMO_ELENCO) {
+            return recenti;
+        }
+        Set<UUID> mancanti = new HashSet<>(destinatari.contattiInAttesa(attore.accountId()));
+        recenti.stream().filter(avviso -> avviso.tipo() == TipoAvviso.RICHIESTA_DISPONIBILITA)
+                .map(AvvisoOperativo::contattoId).forEach(mancanti::remove);
+        if (mancanti.isEmpty()) {
+            return recenti;
+        }
+        List<AvvisoOperativo> elenco = new ArrayList<>(archivio.richiesteDisponibilita(attore.accountId(), mancanti));
+        elenco.addAll(recenti);
+        return List.copyOf(elenco);
     }
 }

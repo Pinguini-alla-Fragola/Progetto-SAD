@@ -9,7 +9,7 @@ import java.util.regex.Pattern;
  * uno, forma Unicode composta) e con soli caratteri da nome. Lo usano il referente dell'OPT e il profilo
  * dell'operatore.
  */
-public final class NomePersona {
+final class NomePersona {
 
     /** Spazi di ogni tipo, compreso quello non separabile che arriva copiando un nome da un documento. */
     private static final Pattern SPAZI = Pattern.compile("[\\s\\p{Z}]+");

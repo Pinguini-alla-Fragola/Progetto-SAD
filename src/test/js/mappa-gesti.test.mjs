@@ -2,27 +2,21 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import { collegaGestiMappa } from '../../main/resources/static/js/mappa-gesti.js';
+import { NodoFinto } from './supporto/dom-finto.mjs';
 
-/** Bersaglio minimo per gli eventi: registra gli ascoltatori e li richiama con l'evento indicato. */
-function bersaglio() {
-    const ascoltatori = new Map();
-    return {
+/** Mappa larga 800 × 600 pixel che registra i puntatori catturati. */
+function svgDiProva() {
+    const svg = new NodoFinto('svg');
+    return Object.assign(svg, {
         catturati: [],
-        classList: { add() {}, remove() {} },
         getBoundingClientRect: () => ({ left: 0, top: 0, width: 800, height: 600 }),
         setPointerCapture(id) { this.catturati.push(id); },
-        addEventListener(tipo, funzione) {
-            if (!ascoltatori.has(tipo)) ascoltatori.set(tipo, []);
-            ascoltatori.get(tipo).push(funzione);
-        },
-        emetti(tipo, evento) {
-            for (const funzione of ascoltatori.get(tipo) || []) funzione({ preventDefault() {}, ...evento });
-        }
-    };
+        emetti(type, evento) { this.dispatchEvent({ type, preventDefault() {}, ...evento }); }
+    });
 }
 
 function mappaDiProva() {
-    const svg = bersaglio();
+    const svg = svgDiProva();
     let vista = { x: 0, y: 0, width: 800, height: 600 };
     const viste = [];
     let ignora = false;
@@ -51,11 +45,12 @@ test('un dito che parte da un comune sposta la mappa anche quando il comune perd
     svg.emetti('pointermove', tocco(500, 340, { target: svg }));
 
     assert.equal(viste.length, 2, 'entrambi i movimenti spostano la vista');
-    assert.equal(vistaCorrente().x, -100);
-    assert.equal(vistaCorrente().y, -40);
+    assert.deepEqual([vistaCorrente().x, vistaCorrente().y], [-100, -40], 'la vista segue il dito di 100 e 40 pixel');
+    assert.equal(svg.classList.contains('mappa-trascinamento'), true, 'durante il gesto la mappa si mostra trascinata');
 
     svg.emetti('pointerup', tocco(500, 340, { target: svg }));
     assert.equal(ignoraClick(), true, 'il tocco finale di un trascinamento non seleziona il comune');
+    assert.equal(svg.classList.contains('mappa-trascinamento'), false, 'alla fine del gesto la mappa torna ferma');
 });
 
 test('un tocco fermo non sposta la mappa e resta un click', () => {
@@ -65,8 +60,8 @@ test('un tocco fermo non sposta la mappa e resta un click', () => {
     svg.emetti('pointermove', tocco(404, 303, { target: svg }));
     svg.emetti('pointerup', tocco(404, 303, { target: svg }));
 
-    assert.equal(viste.length, 0);
-    assert.equal(ignoraClick(), false);
+    assert.equal(viste.length, 0, 'uno spostamento di pochi pixel non muove la vista');
+    assert.equal(ignoraClick(), false, 'il tocco resta un click sul comune');
 });
 
 test('la perdita della cattura da parte della mappa chiude il gesto', () => {

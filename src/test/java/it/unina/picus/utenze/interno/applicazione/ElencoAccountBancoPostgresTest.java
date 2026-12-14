@@ -23,12 +23,14 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import it.unina.picus.shared.AccessoNegatoException;
 import it.unina.picus.shared.DatiSintetici;
 import it.unina.picus.shared.IntegrazionePostgresql;
 import it.unina.picus.shared.Pagina;
 import it.unina.picus.shared.Paginazione;
 import it.unina.picus.utenze.api.NomiAccountApi;
 import it.unina.picus.utenze.api.NomiAccountApi.Nominativo;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.api.UtenzeApi.StatoUtenza;
 import it.unina.picus.utenze.interno.applicazione.AmministrazioneUtenze.AccountAmministrativo;
@@ -76,15 +78,33 @@ class ElencoAccountBancoPostgresTest {
         dati.impostaStatoAccount(luca, "REVOCATO");
     }
 
+    private IdentitaAutenticata bancoAttore() {
+        return new IdentitaAutenticata(banco, RuoloUtente.BANCO);
+    }
+
     @AfterEach
     void svuotaDati() {
         new TransactionTemplate(transazioni).executeWithoutResult(stato -> new DatiSintetici(jdbc).svuota());
     }
 
     @Test
+    @DisplayName("Solo il Banco legge elenco, conteggi e comuni: un'altra identità è respinta dal servizio")
+    void soloIlBanco() {
+        IdentitaAutenticata opt = new IdentitaAutenticata(mensa, RuoloUtente.OPT);
+        IdentitaAutenticata operatore = new IdentitaAutenticata(anna, RuoloUtente.OPERATORE);
+
+        assertThatThrownBy(() -> elenco.cerca(opt, RicercaAccount.PRIMA_PAGINA))
+                .isInstanceOf(AccessoNegatoException.class);
+        assertThatThrownBy(() -> elenco.contaPerStato(operatore)).isInstanceOf(AccessoNegatoException.class);
+        assertThatThrownBy(() -> elenco.altriComuni(opt, Set.of(anna))).isInstanceOf(AccessoNegatoException.class);
+        assertThatThrownBy(() -> elenco.cerca(null, RicercaAccount.PRIMA_PAGINA))
+                .isInstanceOf(AccessoNegatoException.class);
+    }
+
+    @Test
     @DisplayName("Senza filtri: prima le OPT e poi gli operatori, ciascun gruppo per nome; il Banco non compare")
     void ordineEdEsclusioneDelBanco() {
-        Pagina<AccountAmministrativo> pagina = elenco.cerca(RicercaAccount.PRIMA_PAGINA);
+        Pagina<AccountAmministrativo> pagina = elenco.cerca(bancoAttore(), RicercaAccount.PRIMA_PAGINA);
 
         assertThat(id(pagina)).containsExactly(caritas, mensa, anna, luca);
         assertThat(pagina.totale()).isEqualTo(4);
@@ -95,12 +115,12 @@ class ElencoAccountBancoPostgresTest {
     @Test
     @DisplayName("Le pagine seguono lo stesso ordine e il totale conta tutto l'elenco")
     void pagine() {
-        Pagina<AccountAmministrativo> seconda = elenco.cerca(new RicercaAccount("", null, null, new Paginazione(1, 3)));
+        Pagina<AccountAmministrativo> seconda = elenco.cerca(bancoAttore(), new RicercaAccount("", null, null, new Paginazione(1, 3)));
 
         assertThat(id(seconda)).containsExactly(luca);
         assertThat(seconda.totale()).isEqualTo(4);
         assertThat(seconda.pagina()).isEqualTo(1);
-        assertThat(elenco.cerca(new RicercaAccount("", null, null, new Paginazione(2, 3))).elementi()).isEmpty();
+        assertThat(elenco.cerca(bancoAttore(), new RicercaAccount("", null, null, new Paginazione(2, 3))).elementi()).isEmpty();
     }
 
     @Test
@@ -131,9 +151,9 @@ class ElencoAccountBancoPostgresTest {
     void altriComuniPerNome() {
         dati.comuniDiLavoro(anna, "pozzuoli", "portici");
 
-        assertThat(elenco.altriComuni(Set.of(anna, luca, mensa)))
+        assertThat(elenco.altriComuni(bancoAttore(), Set.of(anna, luca, mensa)))
                 .containsExactly(Map.entry(anna, List.of("Portici", "Pozzuoli")));
-        assertThat(elenco.altriComuni(Set.of())).isEmpty();
+        assertThat(elenco.altriComuni(bancoAttore(), Set.of())).isEmpty();
     }
 
     @Test
@@ -144,7 +164,7 @@ class ElencoAccountBancoPostgresTest {
         revocatoDa(luca, 6);
         revocatoDa(anna, 4);
 
-        assertThat(elenco.altriComuni(Set.of(anna, luca))).containsExactly(Map.entry(anna, List.of("Pozzuoli")));
+        assertThat(elenco.altriComuni(bancoAttore(), Set.of(anna, luca))).containsExactly(Map.entry(anna, List.of("Pozzuoli")));
         assertThat(id(cerca("portici"))).as("il comune di lavoro scaduto non trova Luca").containsExactly(mensa);
         assertThat(id(cerca("pozzuoli"))).as("Anna per il comune di lavoro, Luca per quello del Banco")
                 .containsExactly(anna, luca);
@@ -243,11 +263,11 @@ class ElencoAccountBancoPostgresTest {
     @Test
     @DisplayName("Ruolo e stato filtrano tutto l'elenco e si combinano con il testo")
     void filtri() {
-        assertThat(id(elenco.cerca(new RicercaAccount("", RuoloUtente.OPERATORE, null, Paginazione.PRIMA))))
+        assertThat(id(elenco.cerca(bancoAttore(), new RicercaAccount("", RuoloUtente.OPERATORE, null, Paginazione.PRIMA))))
                 .containsExactly(anna, luca);
-        assertThat(id(elenco.cerca(new RicercaAccount("", null, StatoUtenza.REVOCATO, Paginazione.PRIMA))))
+        assertThat(id(elenco.cerca(bancoAttore(), new RicercaAccount("", null, StatoUtenza.REVOCATO, Paginazione.PRIMA))))
                 .containsExactly(luca);
-        assertThat(id(elenco.cerca(new RicercaAccount("napoli", RuoloUtente.OPT, StatoUtenza.ATTIVO, Paginazione.PRIMA))))
+        assertThat(id(elenco.cerca(bancoAttore(), new RicercaAccount("napoli", RuoloUtente.OPT, StatoUtenza.ATTIVO, Paginazione.PRIMA))))
                 .containsExactly(caritas);
         assertThatThrownBy(() -> new RicercaAccount("", RuoloUtente.BANCO, null, Paginazione.PRIMA))
                 .isInstanceOf(IllegalArgumentException.class);
@@ -256,7 +276,7 @@ class ElencoAccountBancoPostgresTest {
     @Test
     @DisplayName("I conteggi per stato riguardano tutti gli account di OPT e operatori, anche gli stati senza account")
     void conteggiPerStato() {
-        assertThat(elenco.contaPerStato()).containsExactlyInAnyOrderEntriesOf(Map.of(
+        assertThat(elenco.contaPerStato(bancoAttore())).containsExactlyInAnyOrderEntriesOf(Map.of(
                 StatoUtenza.ATTIVO, 3L, StatoUtenza.IN_ATTESA_DI_ATTIVAZIONE, 0L, StatoUtenza.REVOCATO, 1L));
     }
 
@@ -348,7 +368,7 @@ class ElencoAccountBancoPostgresTest {
     }
 
     private Pagina<AccountAmministrativo> cerca(String testo) {
-        return elenco.cerca(new RicercaAccount(testo, null, null, Paginazione.PRIMA));
+        return elenco.cerca(bancoAttore(), new RicercaAccount(testo, null, null, Paginazione.PRIMA));
     }
 
     /** Account revocato da tanti anni quanti indicati, come se la revoca fosse avvenuta allora. */

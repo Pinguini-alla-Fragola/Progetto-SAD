@@ -8,7 +8,7 @@
  * farebbe il Banco (filtri, «Seleziona tutti i filtrati», caselle delle righe) e verificano tipo e gruppo inviati.
  *
  * Il DOM finto copre solo ciò che usano comunicazioni.js, elenco-destinatari.js, campo-comune.js,
- * elenco-comunicazioni.js e communication-view.js all'avvio e nell'invio: createElement, Option, append, before,
+ * elenco-paginato.js e communication-view.js all'avvio e nell'invio: createElement, Option, append, before,
  * replaceChildren, remove, textContent, classList, dataset, attributi, eventi, querySelector/querySelectorAll/matches/
  * closest su selettori semplici (tag, #id, .classe, [attributo], [attributo="valore"], :checked, discendenti),
  * form.elements con namedItem, reset, focus e showModal del dialog di conferma. Solo dati sintetici.
@@ -17,8 +17,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { OsservatoreFinto } from './supporto/dom-finto.mjs';
+import { attendiChe, attendiGiri, prossimoGiro, sostituisciGlobali } from './supporto/ambiente.mjs';
 import {
-    aChiVa, destinatariDaInviare, quantiPerTipo, testoSelezionaTutti
+    FILTRO_DESTINATARI, aChiVa, destinatariDaInviare, pesoLeggibile, quantiPerTipo, siglaFile, stessoFile,
+    testoSelezionaTutti
 } from '../../main/resources/static/js/comunicazioni.js';
 
 const TITOLO_PROMEMORIA = 'Promemoria scheda trimestrale – 3º trimestre 2026';
@@ -370,22 +372,24 @@ function formDellaDashboard(id) {
     return form;
 }
 
-/** Pagina del Banco con il form reale della dashboard. */
-function preparaPagina() {
+/** Pagina del Banco con il form reale della dashboard, con document, Option e MutationObserver per il solo test. */
+function preparaPagina(t) {
     const form = formDellaDashboard('comunicazione');
     const promemoria = formDellaDashboard('comunicazione-promemoria');
     const messaggi = crea('div', { id: 'messaggi', attributi: { class: 'picus-list', 'aria-live': 'polite' } });
     const body = crea('body', { attributi: { 'data-area': 'banco' } }, messaggi, form, promemoria);
-    globalThis.document = {
-        body,
-        createElement: tag => new Elemento(tag),
-        getElementById: id => body.querySelector('#' + id),
-        querySelector: selettore => body.querySelector(selettore)
-    };
-    globalThis.Option = function Option(testo, valore) {
-        return crea('option', { value: valore }, testo);
-    };
-    globalThis.MutationObserver = OsservatoreFinto;
+    sostituisciGlobali(t, {
+        document: {
+            body,
+            createElement: tag => new Elemento(tag),
+            getElementById: id => body.querySelector('#' + id),
+            querySelector: selettore => body.querySelector(selettore)
+        },
+        Option: function Option(testo, valore) {
+            return crea('option', { value: valore }, testo);
+        },
+        MutationObserver: OsservatoreFinto
+    });
     return { form, promemoria };
 }
 
@@ -404,6 +408,10 @@ function simulaServer(t, {
         chiamate.push({ url, metodo, headers: opzioni.headers ?? {}, body: opzioni.body });
         if (metodo === 'GET' && url === '/api/auth/csrf') return Response.json(CSRF);
         if (metodo === 'GET' && url === '/api/comunicazioni/destinatari') return Response.json(ACCOUNT);
+        if (metodo === 'GET' && url === '/api/monitoraggio/trimestri') {
+            // L'ultimo trimestre concluso lo dice il server: qui il terzo del 2026.
+            return Response.json({ anni: [], primo: { anno: 2000, numero: 1 }, ultimoConcluso: { anno: 2026, numero: 3 } });
+        }
         if (metodo === 'GET' && /^\/api\/monitoraggio\/trimestri\/\d{4}\/[1-4]\/invii\?/.test(url)) {
             const attesa = sospese[new URL(url, 'http://localhost').searchParams.get('tipo')];
             if (attesa) await attesa;
@@ -418,11 +426,6 @@ function simulaServer(t, {
         }
         throw new Error('richiesta non prevista dal test: ' + metodo + ' ' + url);
     });
-    t.after(() => {
-        delete globalThis.document;
-        delete globalThis.Option;
-        delete globalThis.MutationObserver;
-    });
     return chiamate;
 }
 
@@ -432,18 +435,9 @@ async function avvia() {
     avviaComunicazioni();
 }
 
-/** Attende i passi asincroni del modulo (fetch simulate, aggiornamento del gruppo, invio). */
-async function finche(condizione, descrizione) {
-    for (let giro = 0; giro < 200; giro++) {
-        if (condizione()) return;
-        await new Promise(risolvi => setTimeout(risolvi, 0));
-    }
-    assert.fail('condizione non raggiunta: ' + descrizione);
-}
-
 /** Attende il dialog di conferma, ne controlla la domanda e lo chiude con il pulsante scelto. */
 async function rispondiAllaConferma(domanda, risposta = 'conferma') {
-    await finche(() => document.dialogAperto, 'dialog di conferma aperto');
+    await attendiChe(() => document.dialogAperto, 'dialog di conferma aperto');
     const dialog = document.dialogAperto;
     delete document.dialogAperto;
     assert.equal(dialog.querySelector('#' + dialog.getAttribute('aria-labelledby')).textContent, domanda);
@@ -457,7 +451,7 @@ async function invia(form, chiamate, domanda) {
     const esito = form.querySelector('.form-submit .picus-esito');
     form.dispatchEvent({ type: 'submit', preventDefault() {} });
     await rispondiAllaConferma(domanda);
-    await finche(() => esito.textContent.startsWith('Comunicazione inviata'), 'invio completato: ' + esito.textContent);
+    await attendiChe(() => esito.textContent.startsWith('Comunicazione inviata'), 'invio completato: ' + esito.textContent);
     const post = chiamate.filter(chiamata => chiamata.metodo === 'POST');
     assert.equal(post.length, 1, 'esattamente un invio');
     return post[0];
@@ -474,10 +468,10 @@ async function verificaInvio(chiamate, post, attesi) {
 }
 
 async function moduloPronto(t, server) {
-    const { form, promemoria } = preparaPagina();
+    const { form, promemoria } = preparaPagina(t);
     const chiamate = simulaServer(t, server);
     await avvia();
-    await finche(() => [form, promemoria].every(modulo => !modulo.querySelector('fieldset.campi-form').disabled
+    await attendiChe(() => [form, promemoria].every(modulo => !modulo.querySelector('fieldset.campi-form').disabled
         && modulo.querySelectorAll('.riga-scelta').length), 'moduli attivati e destinatari caricati');
     return { form, promemoria, chiamate };
 }
@@ -555,13 +549,11 @@ async function impostaPeriodo(promemoria, scadenza = '2026-10-15') {
     for (const [nome, valore] of Object.entries({ anno: '2026', trimestre: '3', scadenza })) {
         scrivi(promemoria, nome, valore);
     }
-    await finche(() => destinatari(promemoria).esito() !== CARICAMENTO, 'elenco dei destinatari riletto');
+    await attendiChe(() => destinatari(promemoria).esito() !== CARICAMENTO, 'elenco dei destinatari riletto');
 }
 
 /** Lascia correre i passi asincroni in sospeso, per vedere che una risposta non cambia nulla. */
-async function lasciaCorrere() {
-    for (let giro = 0; giro < 20; giro++) await new Promise(risolvi => setTimeout(risolvi, 0));
-}
+const lasciaCorrere = () => attendiGiri(20);
 
 /** Prova a inviare mentre l'elenco non è pronto: nessuna conferma, nessuna POST e l'avviso sui destinatari. */
 async function invioRifiutato(modulo, chiamate) {
@@ -586,6 +578,8 @@ test('i destinatari sono un solo elenco di OPT e operatori, con tipo e comune, n
     assert.equal(elenco.conteggio(), 'Nessuno selezionato');
     assert.equal(elenco.togli.hidden, true);
     assert.ok(chiamate.some(({ url }) => url === '/api/comunicazioni/destinatari'), 'un solo elenco per tutti i tipi');
+    assert.equal(elenco.riquadro.querySelector('select[data-filter="comune"]')?.dataset.campoComune, '',
+        'il comune ha già il campo con la ricerca: il menu a tendina delle altre scelte non lo prende');
 });
 
 test('una comunicazione a OPT e operatori scelti a mano parte come gruppo misto', async t => {
@@ -660,7 +654,7 @@ test('«Togli tutti» toglie le scelte anche fuori dai filtri; senza destinatari
     assert.equal(document.activeElement, destinatari(form).tutti);
 
     form.dispatchEvent({ type: 'submit', preventDefault() {} });
-    await new Promise(risolvi => setTimeout(risolvi, 0));
+    await prossimoGiro();
     assert.equal(document.dialogAperto, undefined, 'nessuna conferma da chiedere');
     assert.equal(chiamate.some(chiamata => chiamata.metodo === 'POST'), false);
     assert.match(form.querySelector('[data-gruppo]').textContent, /Scegli almeno un destinatario/);
@@ -752,7 +746,7 @@ test('il promemoria dei conteggi usa un proprio testo e si rivolge solo alle OPT
     const dati = promemoria.elements.datiRichiesti;
     dati.value = 'CONTEGGI';
     dati.dispatchEvent({ type: 'change' });
-    await finche(() => destinatari(promemoria).nomi().includes(OPT_A.nome), 'elenco delle OPT');
+    await attendiChe(() => destinatari(promemoria).nomi().includes(OPT_A.nome), 'elenco delle OPT');
     assert.deepEqual(destinatari(promemoria).scelte(), [OPT_A.nome, OPT_B.nome]);
     assert.ok(chiamate.some(({ url }) => /\/invii\?tipo=opt&stato=inviate/.test(url)));
     assert.match(promemoria.querySelector('[data-promemoria-nota]').textContent, /va alle OPT/);
@@ -786,7 +780,7 @@ test('passando da schede a conteggi le scelte si annullano subito e l’invio as
     await invioRifiutato(promemoria, chiamate);
 
     opt.resolve();
-    await finche(() => elenco.nomi().includes(OPT_A.nome), 'elenco delle OPT');
+    await attendiChe(() => elenco.nomi().includes(OPT_A.nome), 'elenco delle OPT');
     const post = await invia(promemoria, chiamate, 'Inviare il promemoria a tutte le OPT?');
     const dati = JSON.parse(await post.body.get('dati').text());
     assert.equal(dati.titolo, 'Promemoria conteggi trimestrali – 3º trimestre 2026');
@@ -804,10 +798,10 @@ test('cambiando anno o trimestre conta solo l’ultima lettura: una risposta pi�
     sospese.operatori = vecchia.promise;
     scrivi(promemoria, 'anno', '2025');
     assert.equal(elenco.righe().length, 0, 'la selezione del 2026 non resta');
-    await finche(() => letto('2025/3'), 'lettura del 3º trimestre 2025');
+    await attendiChe(() => letto('2025/3'), 'lettura del 3º trimestre 2025');
     sospese.operatori = nuova.promise;
     scrivi(promemoria, 'trimestre', '1');
-    await finche(() => letto('2025/1'), 'lettura del 1º trimestre 2025');
+    await attendiChe(() => letto('2025/1'), 'lettura del 1º trimestre 2025');
 
     vecchia.resolve();
     await lasciaCorrere();
@@ -816,7 +810,7 @@ test('cambiando anno o trimestre conta solo l’ultima lettura: una risposta pi�
     await invioRifiutato(promemoria, chiamate);
 
     nuova.resolve();
-    await finche(() => elenco.righe().length > 0, 'elenco del 1º trimestre 2025');
+    await attendiChe(() => elenco.righe().length > 0, 'elenco del 1º trimestre 2025');
     assert.deepEqual(elenco.scelte(), [OPERATORE_D.nome]);
     const post = await invia(promemoria, chiamate, 'Inviare il promemoria a 1 operatore?');
     const dati = JSON.parse(await post.body.get('dati').text());
@@ -825,10 +819,10 @@ test('cambiando anno o trimestre conta solo l’ultima lettura: una risposta pi�
 });
 
 test('se le schede ricevute sono lette solo in parte il promemoria lo dice e non sceglie nessuno', async t => {
-    const { promemoria } = preparaPagina();
+    const { promemoria } = preparaPagina(t);
     simulaServer(t, { schedeRicevute: { elementi: [{ id: OPERATORE_C.id }], pagina: 0, dimensione: 100, totale: 2 } });
     await avvia();
-    await finche(() => /elenco completo/.test(destinatari(promemoria).esito()), 'errore di lettura');
+    await attendiChe(() => /elenco completo/.test(destinatari(promemoria).esito()), 'errore di lettura');
     assert.equal(destinatari(promemoria).righe().length, 0, 'nessuna scelta calcolata da dati incompleti');
 });
 
@@ -840,13 +834,202 @@ test('annullare la conferma non invia nulla e lascia la bozza intatta', async t 
 
     form.dispatchEvent({ type: 'submit', preventDefault() {} });
     await rispondiAllaConferma('Inviare la comunicazione a 1 OPT?', 'annulla');
-    await new Promise(risolvi => setTimeout(risolvi, 0));
+    await prossimoGiro();
 
     assert.equal(chiamate.some(chiamata => chiamata.metodo === 'POST'), false);
     assert.equal(form.elements.titolo.value, 'Oggetto manuale sintetico');
     assert.deepEqual(destinatari(form).scelte(), [OPT_A.nome]);
     assert.equal(form.querySelector('fieldset.campi-form').disabled, false);
     assert.equal(document.body.querySelector('dialog'), null, 'il dialog chiuso esce dal DOM');
+});
+
+/** Allegati del modulo come li vede il Banco: i nomi in elenco, l'etichetta dell'area, l'errore e il pulsante «Rimuovi». */
+function allegati(modulo) {
+    const campo = modulo.elements.files;
+    const area = campo.closest('label');
+    return {
+        campo,
+        /** Sceglie i file e lascia finire l'esame della scelta: i confronti dei byte sono asincroni. */
+        scegli: async (...file) => {
+            campo.files = file;
+            campo.dispatchEvent({ type: 'change' });
+            await lasciaCorrere();
+        },
+        nomi: () => modulo.querySelectorAll('.allegato-scelto').map(riga => riga.querySelector('.scheda-allegato-nome').textContent),
+        pesi: () => modulo.querySelectorAll('.allegato-scelto').map(riga => riga.querySelector('small').textContent),
+        etichetta: () => `${modulo.querySelector('[data-allegati-azione]').textContent} · ${modulo.querySelector('[data-allegati-nota]').textContent}`,
+        errore: () => area.querySelector('.picus-errore')?.textContent ?? null,
+        elenco: modulo.querySelector('[data-allegati-scelti]'),
+        rimuovi: nome => modulo.querySelectorAll('.allegato-scelto button')
+            .find(pulsante => pulsante.getAttribute('aria-label') === 'Rimuovi ' + nome).click()
+    };
+}
+
+const fileDiTesto = nome => new File(['Documento sintetico ' + nome], nome, { type: 'text/plain', lastModified: 1 });
+
+test('gli allegati scelti in più volte si sommano fino a cinque, si rimuovono uno per uno e partono tutti', async t => {
+    const { form, chiamate } = await moduloPronto(t);
+    const scelta = allegati(form);
+    const [a, b, c, d, e, f] = ['a.txt', 'b.txt', 'c.txt', 'd.txt', 'e.txt', 'f.txt'].map(fileDiTesto);
+    assert.equal(scelta.elenco.hidden, true);
+    assert.equal(scelta.etichetta(), 'Allega file · PDF, PNG, JPEG o testo, fino a 5');
+
+    await scelta.scegli(a);
+    await scelta.scegli(b, c);
+    assert.deepEqual(scelta.nomi(), ['a.txt', 'b.txt', 'c.txt'], 'la seconda scelta si aggiunge alla prima');
+    assert.equal(scelta.elenco.hidden, false);
+    assert.equal(scelta.campo.value, '', 'il campo si svuota: il browser non sostituisce i file già scelti');
+    assert.equal(scelta.etichetta(), 'Aggiungi file · PDF, PNG, JPEG o testo, ancora 2');
+
+    await scelta.scegli(a);
+    assert.deepEqual(scelta.nomi(), ['a.txt', 'b.txt', 'c.txt'], 'lo stesso file scelto di nuovo resta uno');
+
+    const pesante = new File([new Uint8Array(5 * 1024 * 1024 + 1)], 'pesante.pdf', { type: 'application/pdf' });
+    await scelta.scegli(d, pesante, e, f);
+    assert.deepEqual(scelta.nomi(), ['a.txt', 'b.txt', 'c.txt', 'd.txt', 'e.txt']);
+    assert.equal(scelta.errore(), 'Ogni allegato può pesare al massimo 5 MB: «pesante.pdf» non è stato aggiunto. '
+        + 'Si possono allegare al massimo 5 file: «f.txt» non è stato aggiunto.');
+    assert.equal(scelta.campo.getAttribute('aria-invalid'), 'true');
+    assert.equal(scelta.campo.disabled, true, 'con cinque file non se ne scelgono altri');
+    assert.equal(scelta.etichetta(), 'Allegati al completo · Ne hai scelti 5: rimuovine uno per cambiarlo');
+
+    scelta.rimuovi('b.txt');
+    assert.deepEqual(scelta.nomi(), ['a.txt', 'c.txt', 'd.txt', 'e.txt']);
+    assert.equal(scelta.campo.disabled, false);
+    assert.equal(scelta.errore(), null, 'rimuovendo un file l’errore della scelta di prima sparisce');
+    assert.equal(scelta.campo.hasAttribute('aria-invalid'), false);
+
+    form.elements.titolo.value = 'Oggetto con allegati';
+    form.elements.contenuto.value = 'Testo con allegati';
+    spunta(form, OPT_A);
+    const post = await invia(form, chiamate, 'Inviare la comunicazione a 1 OPT?');
+
+    assert.deepEqual(post.body.getAll('files').map(file => file.name), ['a.txt', 'c.txt', 'd.txt', 'e.txt'],
+        'partono tutti i file dell’elenco, nell’ordine di scelta');
+    assert.deepEqual(scelta.nomi(), [], 'dopo l’invio l’elenco riparte vuoto');
+    assert.equal(scelta.elenco.hidden, true);
+    assert.equal(scelta.etichetta(), 'Allega file · PDF, PNG, JPEG o testo, fino a 5');
+});
+
+test('se l’invio non riesce gli allegati scelti restano in elenco', async t => {
+    const { form, chiamate } = await moduloPronto(t);
+    const scelta = allegati(form);
+    await scelta.scegli(fileDiTesto('a.txt'), fileDiTesto('b.txt'));
+    form.elements.contenuto.value = 'Testo con allegati';
+    // Nessun destinatario scelto: il modulo si ferma prima della conferma.
+    form.dispatchEvent({ type: 'submit', preventDefault() {} });
+    await lasciaCorrere();
+
+    assert.equal(chiamate.some(chiamata => chiamata.metodo === 'POST'), false);
+    assert.deepEqual(scelta.nomi(), ['a.txt', 'b.txt']);
+});
+
+test('file diversi con stesso nome, peso e data restano due, lo stesso file scelto di nuovo resta uno', async t => {
+    const { form, chiamate } = await moduloPronto(t);
+    const scelta = allegati(form);
+    // Due «scheda.txt» da 4 byte con la stessa data di modifica: per i metadati sono uguali, il contenuto no.
+    const scheda = contenuto => new File([contenuto], 'scheda.txt', { type: 'text/plain', lastModified: 7 });
+
+    await scelta.scegli(scheda('uno!'));
+    await scelta.scegli(scheda('due!'));
+    assert.deepEqual(scelta.nomi(), ['scheda.txt', 'scheda.txt'], 'contenuto diverso: sono due documenti');
+
+    await scelta.scegli(scheda('uno!'), scheda('due!'));
+    assert.deepEqual(scelta.nomi(), ['scheda.txt', 'scheda.txt'], 'gli stessi due file scelti di nuovo restano due');
+    assert.equal(scelta.errore(), null, 'un file già in elenco non è un errore');
+
+    form.elements.titolo.value = 'Due schede';
+    form.elements.contenuto.value = 'Testo con due schede';
+    spunta(form, OPT_A);
+    // L'ultima scelta non ha ancora finito l'esame quando parte l'invio: l'invio la aspetta.
+    void scelta.scegli(fileDiTesto('nota.txt'));
+    const post = await invia(form, chiamate, 'Inviare la comunicazione a 1 OPT?');
+
+    assert.deepEqual(await Promise.all(post.body.getAll('files').map(file => file.text())),
+        ['uno!', 'due!', 'Documento sintetico nota.txt'], 'partono tutti i file diversi, anche a metadati uguali');
+});
+
+test('il modulo resta fermo fino all’esito: parte quello confermato, un secondo invio non apre altri dialog', async t => {
+    const { form, chiamate } = await moduloPronto(t);
+    const campi = form.querySelector('fieldset.campi-form');
+    const scelta = allegati(form);
+    const scheda = contenuto => new File([contenuto], 'scheda.txt', { type: 'text/plain', lastModified: 7 });
+    await scelta.scegli(scheda('uno!'));
+    // La seconda scheda ha gli stessi metadati: il confronto dei byte resta in sospeso finché il test non lo libera.
+    let liberaLettura;
+    const lettura = new Promise(risolvi => { liberaLettura = risolvi; });
+    const lenta = scheda('due!');
+    lenta.arrayBuffer = () => lettura.then(() => File.prototype.arrayBuffer.call(lenta));
+    void scelta.scegli(lenta);
+    form.elements.titolo.value = 'Oggetto confermato';
+    form.elements.contenuto.value = 'Testo confermato';
+    spunta(form, OPT_A);
+
+    form.dispatchEvent({ type: 'submit', preventDefault() {} });
+    await lasciaCorrere();
+    assert.equal(campi.disabled, true, 'mentre si esaminano gli allegati il modulo non si modifica');
+    form.dispatchEvent({ type: 'submit', preventDefault() {} });
+    liberaLettura();
+    await rispondiAllaConferma('Inviare la comunicazione a 1 OPT?');
+    await attendiChe(() => /^Comunicazione inviata/.test(form.querySelector('.form-submit .picus-esito').textContent),
+        'invio completato');
+    await lasciaCorrere();
+
+    assert.equal(document.dialogAperto, undefined, 'il secondo invio non ha aperto un altro dialog');
+    const post = chiamate.filter(chiamata => chiamata.metodo === 'POST');
+    assert.equal(post.length, 1, 'un solo invio');
+    const dati = JSON.parse(await post[0].body.get('dati').text());
+    assert.equal(dati.titolo, 'Oggetto confermato');
+    assert.equal(dati.contenuto, 'Testo confermato');
+    assert.deepEqual(await Promise.all(post[0].body.getAll('files').map(file => file.text())), ['uno!', 'due!']);
+    assert.equal(campi.disabled, false, 'finito l’invio il modulo torna attivo');
+});
+
+test('annullando il dialog o con un errore di compilazione il modulo torna attivo', async t => {
+    const { form, chiamate } = await moduloPronto(t);
+    const campi = form.querySelector('fieldset.campi-form');
+    form.elements.contenuto.value = 'Testo senza destinatari';
+
+    form.dispatchEvent({ type: 'submit', preventDefault() {} });
+    await lasciaCorrere();
+    assert.equal(campi.disabled, false);
+    assert.match(destinatari(form).riquadro.querySelector('.picus-errore')?.textContent ?? '', /Scegli almeno un destinatario/);
+
+    spunta(form, OPT_A);
+    form.dispatchEvent({ type: 'submit', preventDefault() {} });
+    await attendiChe(() => document.dialogAperto, 'dialog aperto');
+    assert.equal(campi.disabled, true, 'col dialog aperto il modulo resta fermo');
+    await rispondiAllaConferma('Inviare la comunicazione a 1 OPT?', 'annulla');
+    await lasciaCorrere();
+    assert.equal(campi.disabled, false, 'annullando il modulo torna attivo');
+    assert.equal(chiamate.some(chiamata => chiamata.metodo === 'POST'), false);
+});
+
+test('stesso file: stessi metadati e stessi byte, e un file illeggibile conta come diverso', async () => {
+    const file = (contenuto, nome = 'scheda.txt', lastModified = 7) => new File([contenuto], nome, { lastModified });
+    const unico = file('uno!');
+    assert.equal(await stessoFile(unico, unico), true);
+    assert.equal(await stessoFile(file('uno!'), file('uno!')), true, 'scelto di nuovo: un altro oggetto, stessi byte');
+    assert.equal(await stessoFile(file('uno!'), file('due!')), false, 'stessi metadati, byte diversi');
+    assert.equal(await stessoFile(file('uno!'), file('uno!', 'altra.txt')), false, 'nome diverso');
+    assert.equal(await stessoFile(file('uno!'), file('uno!', 'scheda.txt', 8)), false, 'data di modifica diversa');
+    assert.equal(await stessoFile(file('uno!'), file('uno!!')), false, 'peso diverso');
+    const illeggibile = {
+        name: 'scheda.txt', size: 4, lastModified: 7, arrayBuffer: () => Promise.reject(new Error('NotReadableError'))
+    };
+    assert.equal(await stessoFile(file('uno!'), illeggibile), false);
+});
+
+test('peso e sigla dei file scelti hanno la forma della pagina della comunicazione', () => {
+    assert.equal(pesoLeggibile(27), '27 B');
+    assert.equal(pesoLeggibile(13_067), '12,8 KB');
+    assert.equal(pesoLeggibile(1024 * 1024), '1 MB');
+    assert.equal(pesoLeggibile(5 * 1024 * 1024 - 1), '5 MB');
+    assert.equal(siglaFile('Circolare.PDF'), 'PDF');
+    assert.equal(siglaFile('foto.jpg'), 'JPEG');
+    assert.equal(siglaFile('foto.jpeg'), 'JPEG');
+    assert.equal(siglaFile('note.txt'), 'TXT');
+    assert.equal(siglaFile('senza-estensione'), 'FILE');
 });
 
 test('quanti per tipo, testo di «Seleziona tutti» e destinatari da inviare', () => {
@@ -870,4 +1053,15 @@ test('quanti per tipo, testo di «Seleziona tutti» e destinatari da inviare', (
     assert.equal(aChiVa({ destinatariTipo: 'TUTTI_GLI_OPERATORI' }, []), 'a tutti gli operatori');
     assert.equal(aChiVa({ destinatariTipo: 'GRUPPO_OPT_E_OPERATORI' }, scelti(OPT_A, OPERATORE_C, OPERATORE_D)),
         'a 1 OPT e 2 operatori');
+});
+
+test('il filtro Destinatari delle inviate offre solo tipi che il server accetta, con un solo «Tutti»', () => {
+    const api = readFileSync(new URL('../../main/java/it/unina/picus/comunicazioni/api/ComunicazioniApi.java', import.meta.url), 'utf8');
+    const corpo = api.slice(api.indexOf('enum TipoDestinatari'));
+    // Le costanti dell'enum stanno una per riga, tra i commenti che le descrivono.
+    const tipi = corpo.slice(corpo.indexOf('{') + 1, corpo.indexOf('}')).split('\n').map(riga => riga.trim())
+        .filter(riga => /^[A-Z_]+,?$/.test(riga)).map(riga => riga.replace(',', ''));
+    const valori = FILTRO_DESTINATARI.voci.map(([valore]) => valore);
+    assert.deepEqual(valori, tipi, 'un valore che il server non conosce dà 400 e svuota l’elenco');
+    assert.ok(!FILTRO_DESTINATARI.voci.some(([, testo]) => testo === 'Tutti'), '«Tutti» lo aggiunge già l’elenco');
 });

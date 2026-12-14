@@ -28,8 +28,8 @@ public class GeocodificatoreDiProva implements Geocodificatore {
     private volatile String ultimaRicerca;
 
     @Override
-    public List<IndirizzoTrovato> suggerisci(String testo, String comune, String provincia) {
-        ultimaRicerca = testo + " | " + comune + " | " + provincia;
+    public List<IndirizzoTrovato> suggerisci(String testo, String comune) {
+        ultimaRicerca = testo + " | " + comune;
         if (testo.startsWith(RICERCA_GUASTA)) {
             throw new LocalizzazioneNonDisponibileException(new IllegalStateException("servizio di prova spento"));
         }

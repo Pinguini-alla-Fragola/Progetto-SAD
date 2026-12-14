@@ -4,10 +4,11 @@ import { renderList, listRow } from './list-view.js';
 import { ElencoPaginato } from './elenco-paginato.js';
 import { confermaPresaInCarico } from './conferma.js';
 import { el as elemento } from './dom.js';
+import { ETICHETTE_STATO, STATI_CODA, STATI_RICHIESTA } from './stati-richiesta.js';
+import { messaggioErrore } from './esiti-form.js';
 
 export const etichette = Object.freeze({
-    CREATA: 'Creata', PRESA_IN_CARICO: 'Presa in carico', IN_PROGRAMMAZIONE: 'In programmazione',
-    CONFERMATA: 'Confermata', RIFIUTATA: 'Rifiutata', ANNULLATA: 'Annullata',
+    ...ETICHETTE_STATO,
     IN_ATTESA: 'In attesa di risposta', DISPONIBILE: 'Disponibile', NON_DISPONIBILE: 'Non disponibile',
     RITIRATO: 'Contatto ritirato',
     STESSO_COMUNE: 'Stesso comune', COMUNE_LIMITROFO: 'Comune limitrofo',
@@ -43,7 +44,7 @@ export function pulsante(testo, azione, esito, conferma) {
             esito.classList.remove('picus-errore');
             await azione();
         } catch (causa) {
-            esito.textContent = causa.stato ? causa.message : 'Connessione interrotta. Ricarica la pagina per verificare l’esito.';
+            esito.textContent = messaggioErrore(causa, { rete: 'Ricarica la pagina per verificare l’esito.' });
             esito.classList.add('picus-errore');
         } finally {
             nodo.disabled = false;
@@ -90,7 +91,7 @@ export function opzioniLista(id, vuoto, filtri = [], opzioni = {}) {
 }
 
 export function mostraErroreLista(box, causa, riprova) {
-    const messaggio = elemento('p', causa.stato ? causa.message : 'Connessione interrotta. Riprova a caricare l’elenco.', 'picus-errore');
+    const messaggio = elemento('p', messaggioErrore(causa, { rete: 'Riprova a caricare l’elenco.' }), 'picus-errore');
     messaggio.setAttribute('role', 'alert');
     const retry = elemento('button', 'Riprova', 'btn btn-secondary btn-sm');
     retry.type = 'button';
@@ -99,8 +100,6 @@ export function mostraErroreLista(box, causa, riprova) {
     if (causa.stato === 401) box.append(link('Accedi di nuovo', '/login'));
 }
 
-const STATI_CODA = ['CREATA', 'PRESA_IN_CARICO', 'IN_PROGRAMMAZIONE'];
-const STATI_RICHIESTA = [...STATI_CODA, 'CONFERMATA', 'RIFIUTATA', 'ANNULLATA'];
 const elenchiRichieste = new WeakMap();
 
 /**
@@ -108,10 +107,11 @@ const elenchiRichieste = new WeakMap();
  * del Banco o su tutte le richieste della OPT. Una nuova chiamata ricarica la pagina mostrata con gli stessi filtri.
  *
  * @param {'banco' | 'opt'} area area dell'account
- * @param {{primaDiMostrare?: (pagina: object, opzioni: {automatica: boolean}) => void}} [opzioni] chiamata a ogni
- *     pagina mostrata, con le opzioni della lettura; vale solo alla prima chiamata, che crea l'elenco
+ * @param {{primaDiMostrare?: (pagina: object, opzioni: {automatica: boolean}) => void, rilancia?: boolean}} [opzioni]
+ *     {@code primaDiMostrare} si chiama a ogni pagina mostrata, con le opzioni della lettura, e vale solo alla prima
+ *     chiamata, che crea l'elenco; con {@code rilancia} un errore, dopo essere stato mostrato, torna a chi chiama
  */
-export async function caricaRichieste(area, { primaDiMostrare = null } = {}) {
+export async function caricaRichieste(area, { primaDiMostrare = null, rilancia = false } = {}) {
     const banco = area === 'banco';
     const box = document.getElementById(banco ? 'coda' : 'richieste-mie');
     if (!box) return;
@@ -124,7 +124,9 @@ export async function caricaRichieste(area, { primaDiMostrare = null } = {}) {
                 const dati = await api((banco ? '/banco/richieste/coda?' : '/api/richieste/mie?') + parametri,
                     { automatica });
                 const richieste = banco
-                    ? dati.elementi.map(r => ({ ...r.richiesta, optRichiedente: r.optRichiedente, comune: r.comune }))
+                    ? dati.elementi.map(r => ({
+                        ...r.richiesta, optRichiedente: r.optRichiedente, comune: r.comune, azioni: r.azioni
+                    }))
                     : dati.elementi;
                 return { ...dati, righe: richieste.map(r => rigaElenco(r, area)) };
             },
@@ -144,7 +146,7 @@ export async function caricaRichieste(area, { primaDiMostrare = null } = {}) {
         });
         elenchiRichieste.set(box, elenco);
     }
-    return elenco.carica();
+    return elenco.carica(false, { rilancia });
 }
 
 /**
@@ -159,9 +161,10 @@ export function aggiornaRichieste(area, occasione) {
     return box ? elenchiRichieste.get(box)?.aggiorna(occasione) : undefined;
 }
 
+/** Le azioni della riga sono quelle che il server consente ora al Banco su quella richiesta. */
 function rigaElenco(r, area) {
     const azioni = [];
-    if (area === 'banco' && r.stato === 'CREATA') {
+    if (r.azioni?.includes('PRENDI_IN_CARICO')) {
         azioni.push(pulsante('Prendi in carico', async () => {
             await api('/api/richieste/' + r.id + '/presa-in-carico', { method: 'POST' });
             await caricaRichieste(area);
@@ -184,7 +187,7 @@ function rigaRichiesta(r, azioni, banco, href) {
     if (r.comune) misura.append(elemento('span', r.comune, 'picus-meta'));
     nodo.append(campo('Misura', misura, 'request-measure'));
     if (banco) nodo.append(campo('OPT richiedente', elemento('strong', r.optRichiedente || 'OPT non disponibile'), 'request-organization'));
-    const stato = elemento('span', etichetta(r.stato), 'badge-stato badge-' + r.stato.toLowerCase());
+    const stato = elemento('span', r.etichettaStato || etichetta(r.stato), 'badge-stato badge-' + r.stato.toLowerCase());
     nodo.append(campo('Stato', stato, 'request-status'));
     const orario = elemento('time');
     orario.dateTime = r.inviataIl;

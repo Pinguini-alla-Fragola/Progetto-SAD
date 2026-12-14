@@ -6,59 +6,35 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { NodoFinto } from './supporto/dom-finto.mjs';
+import { attendiGiri, sostituisciGlobali } from './supporto/ambiente.mjs';
+import { conEventi } from './supporto/documento-eventi.mjs';
+import { creaElemento, finestraLarga, pannelloDi, pillola, righeCompatte as righe } from './supporto/pannello-finto.mjs';
 import {
     ArchivioEsiti, corpoEsito, initArchivioEsiti, percorsoFinoAllEsito, rigaArchivio
 } from '../../main/resources/static/js/archivio-esiti.js';
 import { EVENTI, pubblica } from '../../main/resources/static/js/eventi-area.js';
 
-class DialogFinto extends NodoFinto {
-    open = false;
-    style = { removeProperty() {}, setProperty() {} };
-    show() { this.open = true; }
-    showModal() { this.open = true; }
-    close() {
-        if (!this.open) return;
-        this.open = false;
-        this.dispatchEvent({ type: 'close' });
-    }
-}
-
 /** Documento finto: gli elementi si cercano nel body, la sessione resta in memoria. */
 function installaDocumento(t) {
-    const precedenti = ['document', 'sessionStorage'].map(nome => [nome, Object.getOwnPropertyDescriptor(globalThis, nome)]);
     const body = new NodoFinto('body');
     body.dataset = { utente: 'banco-1' };
-    const ascoltatori = new Map();
     const memoria = new Map();
-    const documento = {
+    const documento = conEventi({
         activeElement: body,
         body,
-        createElement: tag => tag === 'dialog' ? new DialogFinto(tag) : new NodoFinto(tag),
+        createElement: creaElemento,
         createElementNS: (_, tag) => new NodoFinto(tag),
         createTextNode: testo => Object.assign(new NodoFinto('#text'), { _testo: String(testo) }),
         querySelector: selettore => body.querySelector(selettore),
-        getElementById: id => body.querySelector('#' + id),
-        addEventListener: (nome, fn) => (ascoltatori.get(nome) ?? ascoltatori.set(nome, []).get(nome)).push(fn),
-        dispatchEvent: evento => { for (const fn of ascoltatori.get(evento.type) ?? []) fn(evento); return true; }
-    };
+        getElementById: id => body.querySelector('#' + id)
+    });
     const sessione = {
         getItem: chiave => memoria.get(chiave) ?? null,
         setItem: (chiave, valore) => memoria.set(chiave, String(valore))
     };
-    Object.defineProperty(globalThis, 'document', { value: documento, configurable: true });
-    Object.defineProperty(globalThis, 'sessionStorage', { value: sessione, configurable: true });
-    t.after(() => {
-        for (const [nome, descrittore] of precedenti) {
-            if (descrittore) Object.defineProperty(globalThis, nome, descrittore);
-            else delete globalThis[nome];
-        }
-    });
+    sostituisciGlobali(t, { document: documento, sessionStorage: sessione });
     return { documento, memoria };
 }
-
-const attendi = async (giri = 10) => {
-    for (let i = 0; i < giri; i++) await new Promise(resolve => setImmediate(resolve));
-};
 
 const voce = (n, stato = 'CONFERMATA', campi = {}) => ({
     richiesta: { id: 'r' + n, nomeMisura: 'Misura ' + n, stato, inviataIl: '2026-11-24T09:00:00Z' },
@@ -159,7 +135,7 @@ test('la rifiutata non ha appuntamento; a distanza il luogo dice «A distanza»;
     assert.match(distanza[3].textContent, /A distanza/);
 
     const annullata = corpoEsito(riepilogo(3, {
-        stato: 'ANNULLATA', autore: 'BANCO', motivo: 'Doppione', statoPrimaAnnullamento: 'PRESA_IN_CARICO', appuntamento: null
+        stato: 'ANNULLATA', autore: 'BANCO', motivo: 'Doppione', statoPrimaAnnullamento: 'PRESA_IN_CARICO', tappa: 1, appuntamento: null
     }));
     assert.equal(annullata[1].querySelector('.pannello-esito-titolo').textContent, 'Annullata dal Banco il 3 dic alle 17:10');
     assert.equal(annullata[1].querySelector('.pannello-esito-testo').textContent, '«Doppione»');
@@ -199,15 +175,9 @@ function costruisci(t, voci, opzioni = {}) {
     vista.append(contenitore);
     documento.body.append(vista);
     const finto = opzioni.leggi ? { leggi: opzioni.leggi, chiamate: [] } : server(voci, opzioni);
-    const finestra = { matchMedia: () => ({ matches: true, addEventListener() {} }) };
-    const archivio = new ArchivioEsiti(contenitore, { ospite: vista, leggi: finto.leggi, documento, finestra });
+    const archivio = new ArchivioEsiti(contenitore, { ospite: vista, leggi: finto.leggi, documento, finestra: finestraLarga() });
     return { vista, contenitore, archivio, ...finto };
 }
-
-const righe = contenitore => contenitore.querySelectorAll('.riga-compatta-apri');
-const pillola = (contenitore, testo) => contenitore.querySelectorAll('.list-pill')
-    .find(pulsante => pulsante.textContent.startsWith(testo));
-const pannelloDi = vista => vista.querySelector('.pannello-laterale');
 
 test('le pillole mostrano i conteggi di ogni esito e la pillola scelta diventa il filtro chiesto al server', async t => {
     const { contenitore, archivio, chiamate } = costruisci(t, [voce(1), voce(2, 'RIFIUTATA')]);
@@ -218,7 +188,7 @@ test('le pillole mostrano i conteggi di ogni esito e la pillola scelta diventa i
     assert.equal(new URLSearchParams(chiamate[0].split('?')[1]).get('ordine'), 'recenti', 'dal più recente');
 
     await pillola(contenitore, 'Rifiutate').dispatch('click');
-    await attendi();
+    await attendiGiri();
     assert.equal(new URLSearchParams(chiamate.at(-1).split('?')[1]).get('esito'), 'rifiutata');
     assert.equal(pillola(contenitore, 'Rifiutate').getAttribute('aria-pressed'), 'true');
 });
@@ -236,7 +206,7 @@ test('una riga apre il pannello «Esito»: subito la misura, poi il riepilogo, c
     assert.equal(prima.getAttribute('aria-current'), 'true');
     assert.match(pannello.querySelector('.pannello-contenuto').textContent, /Caricamento del dettaglio/);
 
-    await attendi();
+    await attendiGiri();
     assert.equal(pannello.querySelector('.pannello-esito-titolo').textContent, 'Confermata il 3 dic 2026 alle 17:10');
     assert.equal(pannello.querySelector('.pannello-piede a').href, '/richieste/r1?da=archivio');
 
@@ -256,13 +226,13 @@ test('una riga che cambia esito rilegge il riepilogo, anche col pannello aperto;
     const annullataDopo = (n, esitoIl) => {
         voci[n - 1] = voce(n, 'ANNULLATA', { statoPrimaAnnullamento: 'CONFERMATA', esitoIl });
         riepiloghi['r' + n] = () => riepilogo(n, {
-            stato: 'ANNULLATA', autore: 'BANCO', motivo: 'Doppione', statoPrimaAnnullamento: 'CONFERMATA', esitoIl,
+            stato: 'ANNULLATA', autore: 'BANCO', motivo: 'Doppione', statoPrimaAnnullamento: 'CONFERMATA', tappa: 3, esitoIl,
             appuntamento: null
         });
     };
     await archivio.carica();
     await righe(contenitore)[0].dispatch('click');
-    await attendi();
+    await attendiGiri();
     assert.match(titolo(), /^Confermata/);
 
     // Pannello chiuso: la richiesta si annulla dopo la conferma, l'archivio si rilegge e la riga si riapre.
@@ -271,17 +241,17 @@ test('una riga che cambia esito rilegge il riepilogo, anche col pannello aperto;
     await archivio.carica();
     assert.match(contenitore.textContent, /Annullata dopo la conferma/);
     await righe(contenitore)[0].dispatch('click');
-    await attendi();
+    await attendiGiri();
     assert.match(titolo(), /^Annullata/, 'il pannello non mostra più la conferma con l’appuntamento');
     assert.equal(letture('r1'), 2);
 
     // Pannello aperto sulla seconda riga: l'aggiornamento che la cambia aggiorna anche il pannello.
     await righe(contenitore)[1].dispatch('click');
-    await attendi();
+    await attendiGiri();
     assert.match(titolo(), /^Confermata/);
     annullataDopo(2, '2026-12-05T11:00:00Z');
     await archivio.carica();
-    await attendi();
+    await attendiGiri();
     assert.ok(pannelloDi(vista).open);
     assert.match(titolo(), /^Annullata/);
     assert.equal(letture('r2'), 2);
@@ -289,13 +259,13 @@ test('una riga che cambia esito rilegge il riepilogo, anche col pannello aperto;
     // Esiti invariati: nessuna nuova lettura.
     await archivio.carica();
     await righe(contenitore)[0].dispatch('click');
-    await attendi();
+    await attendiGiri();
     assert.match(titolo(), /^Annullata/);
     assert.deepEqual([letture('r1'), letture('r2')], [2, 2]);
 });
 
 const ANNULLATA_DOPO_CONFERMA = {
-    stato: 'ANNULLATA', autore: 'BANCO', motivo: 'Doppione', statoPrimaAnnullamento: 'CONFERMATA',
+    stato: 'ANNULLATA', autore: 'BANCO', motivo: 'Doppione', statoPrimaAnnullamento: 'CONFERMATA', tappa: 3,
     esitoIl: '2026-12-05T10:00:00Z', appuntamento: null
 };
 
@@ -334,10 +304,10 @@ test('la rilettura per l’esito cambiato non condivide la lettura in volo, che 
     assert.equal(rete.length, 2, 'la rilettura va al server invece di aspettare la lettura in volo');
 
     rete[1].rispondi(riepilogo(1, ANNULLATA_DOPO_CONFERMA));
-    await attendi();
+    await attendiGiri();
     assert.match(titolo(), /^Annullata/);
     rete[0].rispondi(riepilogo(1));
-    await attendi();
+    await attendiGiri();
     assert.match(titolo(), /^Annullata/, 'la conferma arrivata dopo non sovrascrive l’annullamento');
 
     pannelloDi(vista).close();
@@ -353,15 +323,15 @@ test('con il filtro «Confermate», la richiesta annullata esce dall’elenco e 
     const titolo = () => pannelloDi(vista).querySelector('.pannello-esito-titolo')?.textContent;
     await archivio.carica();
     await pillola(contenitore, 'Confermate').dispatch('click');
-    await attendi();
+    await attendiGiri();
     await righe(contenitore)[0].dispatch('click');
-    await attendi();
+    await attendiGiri();
     assert.match(titolo(), /^Confermata/);
 
     voci[0] = voce(1, 'ANNULLATA', { statoPrimaAnnullamento: 'CONFERMATA', esitoIl: ANNULLATA_DOPO_CONFERMA.esitoIl });
     riepiloghi.r1 = () => riepilogo(1, ANNULLATA_DOPO_CONFERMA);
     await archivio.carica();
-    await attendi();
+    await attendiGiri();
     const ultimaPagina = chiamate.filter(chiamata => chiamata.startsWith('/api/richieste/archivio?')).at(-1);
     assert.equal(new URLSearchParams(ultimaPagina.split('?')[1]).get('esito'), 'confermata', 'il filtro è ancora attivo');
     assert.equal(righe(contenitore).length, 0, 'la richiesta annullata non è più fra le confermate');
@@ -382,13 +352,13 @@ test('se l’annullamento svuota l’ultima pagina delle confermate, l’elenco 
         .map(chiamata => new URLSearchParams(chiamata.split('?')[1]));
     await archivio.carica();
     await pillola(contenitore, 'Confermate').dispatch('click');
-    await attendi();
+    await attendiGiri();
     await righe(contenitore)[0].dispatch('click');
-    await attendi();
+    await attendiGiri();
     await successivo().dispatch('click');
-    await attendi();
+    await attendiGiri();
     await successivo().dispatch('click');
-    await attendi();
+    await attendiGiri();
     assert.equal(pagine().at(-1).get('pagina'), '1', 'la terza confermata è sola nella seconda pagina');
     assert.equal(pannello().querySelector('.pannello-titolo').textContent, 'Misura 3');
     assert.match(titolo(), /^Confermata/);
@@ -398,7 +368,7 @@ test('se l’annullamento svuota l’ultima pagina delle confermate, l’elenco 
     voci[2] = voce(3, 'ANNULLATA', { statoPrimaAnnullamento: 'CONFERMATA', esitoIl: ANNULLATA_DOPO_CONFERMA.esitoIl });
     riepiloghi.r3 = () => riepilogo(3, ANNULLATA_DOPO_CONFERMA);
     await archivio.carica();
-    await attendi();
+    await attendiGiri();
     assert.deepEqual(pagine().slice(-2).map(parametri => parametri.get('pagina')), ['1', '0'],
         'la seconda pagina è vuota e l’elenco torna da solo alla prima');
     assert.equal(pagine().at(-1).get('esito'), 'confermata');
@@ -415,14 +385,14 @@ test('«Successivo» segue l’elenco riletto: si attiva per un esito arrivato d
     const { vista, contenitore, archivio } = costruisci(t, voci);
     await archivio.carica();
     await righe(contenitore)[0].dispatch('click');
-    await attendi();
+    await attendiGiri();
     const pannello = pannelloDi(vista);
     const [apri, successivo] = pannello.querySelector('.pannello-piede').children;
     assert.equal(successivo.disabled, true, 'l’unico esito non ha un successivo');
 
     voci.push(voce(2));
     await archivio.carica();
-    await attendi();
+    await attendiGiri();
     assert.equal(righe(contenitore).length, 2);
     assert.equal(pannello.querySelector('.pannello-piede').children[1], successivo, 'il piede non si rifà');
     assert.equal(successivo.disabled, false, 'l’esito arrivato dopo si raggiunge con «Successivo»');
@@ -431,16 +401,16 @@ test('«Successivo» segue l’elenco riletto: si attiva per un esito arrivato d
     successivo.focus();
     voci.pop();
     await archivio.carica();
-    await attendi();
+    await attendiGiri();
     assert.equal(successivo.disabled, true, 'l’esito che seguiva non c’è più');
     assert.equal(globalThis.document.activeElement, apri, 'il fuoco non resta su un pulsante spento');
 
     voci.push(voce(2));
     await archivio.carica();
-    await attendi();
+    await attendiGiri();
     successivo.focus();
     await successivo.dispatch('click');
-    await attendi();
+    await attendiGiri();
     assert.equal(pannello.querySelector('.pannello-titolo').textContent, 'Misura 2');
 });
 
@@ -448,15 +418,15 @@ test('«Successivo» apre la riga seguente, passa alla pagina dopo e si ferma su
     const { vista, contenitore, archivio, chiamate } = costruisci(t, [voce(1), voce(2), voce(3)]);
     await archivio.carica();
     await righe(contenitore)[0].dispatch('click');
-    await attendi();
+    await attendiGiri();
     const pannello = pannelloDi(vista);
     const successivo = () => pannello.querySelector('.pannello-piede button');
 
     await successivo().dispatch('click');
-    await attendi();
+    await attendiGiri();
     assert.equal(pannello.querySelector('.pannello-titolo').textContent, 'Misura 2');
     await successivo().dispatch('click');
-    await attendi();
+    await attendiGiri();
     assert.ok(chiamate.some(chiamata => chiamata.includes('pagina=1')));
     assert.equal(pannello.querySelector('.pannello-titolo').textContent, 'Misura 3');
     assert.equal(righe(contenitore)[0].getAttribute('aria-current'), 'true');
@@ -471,7 +441,7 @@ function conSecondaPaginaInRitardo(voci) {
         if (!url.startsWith('/api/richieste/archivio?') || !url.includes('pagina=1')) return finto.leggi(url, opzioni);
         return new Promise(resolve => { lascia = () => resolve(finto.leggi(url, opzioni)); });
     };
-    return { leggi, lasciaArrivare: async () => { lascia(); await attendi(); } };
+    return { leggi, lasciaArrivare: async () => { lascia(); await attendiGiri(); } };
 }
 
 test('se il pannello si chiude mentre «Successivo» aspetta la pagina dopo, l’arrivo della pagina non lo riapre', async t => {
@@ -481,7 +451,7 @@ test('se il pannello si chiude mentre «Successivo» aspetta la pagina dopo, l�
         const { vista, contenitore, archivio } = costruisci(t, [], { leggi: ritardo.leggi });
         await archivio.carica();
         await righe(contenitore)[1].dispatch('click');
-        await attendi();
+        await attendiGiri();
         const pannello = pannelloDi(vista);
         assert.equal(pannello.querySelector('.pannello-titolo').textContent, 'Misura 2');
         let emettiChiusura = () => {};
@@ -495,12 +465,12 @@ test('se il pannello si chiude mentre «Successivo» aspetta la pagina dopo, l�
 
         // Il clic resta in attesa della pagina dopo: non si aspetta.
         void pannello.querySelector('.pannello-piede button').dispatch('click');
-        await attendi();
+        await attendiGiri();
         await pannello.querySelector('.pannello-chiudi').dispatch('click');
         assert.equal(pannello.open, false);
         await ritardo.lasciaArrivare();
         emettiChiusura();
-        await attendi();
+        await attendiGiri();
         assert.deepEqual(righe(contenitore).map(riga => riga.querySelector('strong').textContent), ['Misura 3'],
             'l’elenco completa il passaggio alla pagina dopo');
         assert.equal(pannello.open, false, eventoInRitardo ? 'resta chiuso anche prima dell’evento «close»' : 'resta chiuso');
@@ -514,15 +484,15 @@ test('se durante l’attesa si apre un’altra richiesta, o si chiude e si riapr
         const { vista, contenitore, archivio } = costruisci(t, [], { leggi: ritardo.leggi });
         await archivio.carica();
         await righe(contenitore)[1].dispatch('click');
-        await attendi();
+        await attendiGiri();
         const pannello = pannelloDi(vista);
         const pulsanti = righe(contenitore);
 
         void pannello.querySelector('.pannello-piede button').dispatch('click');
-        await attendi();
+        await attendiGiri();
         if (riga === 1) await pannello.querySelector('.pannello-chiudi').dispatch('click');
         await pulsanti[riga].dispatch('click');
-        await attendi();
+        await attendiGiri();
         await ritardo.lasciaArrivare();
         assert.ok(pannello.open);
         assert.equal(pannello.querySelector('.pannello-titolo').textContent, 'Misura ' + (riga + 1),
@@ -531,24 +501,26 @@ test('se durante l’attesa si apre un’altra richiesta, o si chiude e si riapr
 });
 
 test('un riepilogo negato non si riprova; uno non arrivato offre «Riprova»', async t => {
-    const ostacoli = { r1: () => Object.assign(new Error('In corso'), { stato: 409 }) };
-    ostacoli.r2 = () => Object.assign(new Error('Non disponibile'), { stato: 503 });
+    const ostacoli = {
+        r1: () => Object.assign(new Error('In corso'), { stato: 409 }),
+        r2: () => Object.assign(new Error('Non disponibile'), { stato: 503 })
+    };
     const { vista, contenitore, archivio, chiamate } = costruisci(t, [voce(1), voce(2)], { errori: ostacoli });
     t.mock.method(console, 'error', () => {});
     t.mock.method(console, 'warn', () => {});
     await archivio.carica();
     await righe(contenitore)[0].dispatch('click');
-    await attendi();
+    await attendiGiri();
     const contenuto = () => pannelloDi(vista).querySelector('.pannello-contenuto');
     assert.match(contenuto().textContent, /non è consultabile/);
     assert.equal(contenuto().querySelector('button'), null);
 
     await righe(contenitore)[1].dispatch('click');
-    await attendi();
+    await attendiGiri();
     assert.match(contenuto().textContent, /Dettaglio non disponibile/);
     delete ostacoli.r2;
     await contenuto().querySelector('button').dispatch('click');
-    await attendi();
+    await attendiGiri();
     assert.match(pannelloDi(vista).querySelector('.pannello-esito-titolo').textContent, /^Confermata/);
     assert.equal(chiamate.filter(chiamata => chiamata === '/api/richieste/r2/esito').length, 2);
 });
@@ -586,11 +558,11 @@ test('l’archivio si legge solo quando la scheda diventa visibile, poi a ogni s
 
     nodi.vista.hidden = false;
     pubblica(EVENTI.SCHEDA_MOSTRATA, { pannello: nodi.vista }, documento);
-    await attendi();
+    await attendiGiri();
     assert.equal(chieste.length, 1);
 
     pubblica(EVENTI.SEZIONE_MOSTRATA, { pannello: nodi.sezione }, documento);
-    await attendi();
+    await attendiGiri();
     assert.equal(chieste.length, 1, 'la scheda già letta non si rilegge a ogni cambio di sezione');
 
     await aggiorna();
@@ -602,7 +574,7 @@ test('l’archivio si legge solo quando la scheda diventa visibile, poi a ogni s
     assert.equal(chieste.length, 2, 'nascosto non si rilegge...');
     nodi.vista.hidden = false;
     pubblica(EVENTI.SCHEDA_MOSTRATA, { pannello: nodi.vista }, documento);
-    await attendi();
+    await attendiGiri();
     assert.equal(chieste.length, 3, '...ma al ritorno sì');
 });
 

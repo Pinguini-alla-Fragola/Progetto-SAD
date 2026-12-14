@@ -4,6 +4,7 @@ import java.time.Instant;
 import java.time.format.DateTimeParseException;
 import java.util.Map;
 
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -25,10 +26,11 @@ import it.unina.picus.utenze.api.IdentitaAutenticata;
  * una finestra per le schede delle OPT e una per quelle degli operatori.
  */
 @RestController
+@ConditionalOnProperty(name = "picus.rendicontazione.remota", havingValue = "false", matchIfMissing = true)
 @RequestMapping(value = "/api/monitoraggio", produces = MediaType.APPLICATION_JSON_VALUE)
 class ConfigurazioneMonitoraggioController {
 
-    private static final String REVISIONE = "Indica una revisione non negativa.";
+    private static final String REVISIONE = RegoleRettificheService.REVISIONE_NON_NEGATIVA;
 
     private final RegoleRettificheService regole;
 
@@ -105,7 +107,7 @@ class ConfigurazioneMonitoraggioController {
                 return OraDiRoma.leggi(scadenzaCorrezioni);
             } catch (DateTimeParseException ex) {
                 throw new DatiSchedaNonValidiException(SCADENZA_NON_VALIDA,
-                    Map.of("scadenzaCorrezioni", "Usa una data e un orario esistenti, in ora di Roma."));
+                    Map.of("scadenzaCorrezioni", "Usa una data e un orario esistenti."));
             }
         }
     }

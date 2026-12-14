@@ -16,7 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 import it.unina.picus.monitoraggio.interno.applicazione.RiepilogoTrimestre.Avanzamento;
 import it.unina.picus.monitoraggio.interno.dominio.ArchivioSchede;
 import it.unina.picus.monitoraggio.interno.dominio.RegoleAccessoMonitoraggio;
-import it.unina.picus.monitoraggio.interno.dominio.Scheda;
+import it.unina.picus.monitoraggio.interno.dominio.SchedaInElenco;
 import it.unina.picus.monitoraggio.interno.dominio.TipoScheda;
 import it.unina.picus.monitoraggio.interno.dominio.Trimestre;
 import it.unina.picus.shared.Pagina;
@@ -47,11 +47,14 @@ public class RiepilogoTrimestri {
     private final ArchivioSchede archivio;
     private final UtenzeApi utenze;
     private final NomiAccountApi nomi;
+    private final CalendarioMonitoraggio calendario;
 
-    RiepilogoTrimestri(ArchivioSchede archivio, UtenzeApi utenze, NomiAccountApi nomi) {
+    RiepilogoTrimestri(ArchivioSchede archivio, UtenzeApi utenze, NomiAccountApi nomi,
+            CalendarioMonitoraggio calendario) {
         this.archivio = archivio;
         this.utenze = utenze;
         this.nomi = nomi;
+        this.calendario = calendario;
     }
 
     /**
@@ -59,10 +62,12 @@ public class RiepilogoTrimestri {
      * @param trimestre trimestre da riepilogare
      * @return totali e avanzamento del trimestre
      * @throws SecurityException se l'attore non è il Banco
+     * @throws it.unina.picus.monitoraggio.interno.dominio.DatiSchedaNonValidiException se il trimestre non è concluso
      */
     @Transactional(readOnly = true)
     public RiepilogoTrimestre riepilogo(IdentitaAutenticata attore, Trimestre trimestre) {
         RegoleAccessoMonitoraggio.verificaBanco(attore);
+        calendario.concluso(trimestre);
         Map<TipoScheda, Avanzamento> avanzamento = new EnumMap<>(TipoScheda.class);
         for (TipoScheda tipo : TipoScheda.values()) {
             Set<UUID> autori = archivio.autoriDelTrimestre(trimestre, tipo);
@@ -82,12 +87,14 @@ public class RiepilogoTrimestri {
      * @param pagina pagina richiesta
      * @return una pagina degli account attesi, prima chi manca
      * @throws SecurityException se l'attore non è il Banco
+     * @throws it.unina.picus.monitoraggio.interno.dominio.DatiSchedaNonValidiException se il trimestre non è concluso
      */
     @Transactional(readOnly = true)
     public Pagina<Invio> invii(IdentitaAutenticata attore, Trimestre trimestre, TipoScheda tipo, FiltroInvii filtro,
             String testo, Paginazione pagina) {
         RegoleAccessoMonitoraggio.verificaBanco(attore);
-        Map<UUID, Scheda> schede = archivio.schedeDelTrimestre(trimestre, tipo).stream()
+        calendario.concluso(trimestre);
+        Map<UUID, SchedaInElenco> schede = archivio.inElencoDelTrimestre(trimestre, tipo).stream()
                 .collect(Collectors.toMap(scheda -> scheda.sintesi().autoreId(), Function.identity()));
         Set<UUID> attesi = attivi(tipo);
         attesi.addAll(schede.keySet());
@@ -106,13 +113,13 @@ public class RiepilogoTrimestri {
 
     /**
      * @param attore identità verificata del Banco
-     * @return gli anni con almeno una scheda, dal più recente, per scegliere il trimestre da consultare
+     * @return gli anni con almeno una scheda, dal più recente, e i trimestri che si possono scegliere
      * @throws SecurityException se l'attore non è il Banco
      */
     @Transactional(readOnly = true)
-    public List<Integer> anni(IdentitaAutenticata attore) {
+    public PeriodiMonitoraggio periodi(IdentitaAutenticata attore) {
         RegoleAccessoMonitoraggio.verificaBanco(attore);
-        return archivio.anni();
+        return new PeriodiMonitoraggio(archivio.anni(), Trimestre.primo(), calendario.ultimoConcluso());
     }
 
     private Set<UUID> attivi(TipoScheda tipo) {
@@ -121,7 +128,7 @@ public class RiepilogoTrimestri {
                 .collect(Collectors.toCollection(HashSet::new));
     }
 
-    private static Invio invio(UUID accountId, Nominativo nominativo, Scheda scheda) {
+    private static Invio invio(UUID accountId, Nominativo nominativo, SchedaInElenco scheda) {
         return nominativo == null ? Invio.di(accountId, SENZA_NOME, null, false, scheda)
                 : Invio.di(accountId, nominativo.nome(), nominativo.riferimento(), nominativo.omonimo(), scheda);
     }

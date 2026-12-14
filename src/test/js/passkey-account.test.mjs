@@ -6,13 +6,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { NodoFinto } from './supporto/dom-finto.mjs';
+import { attendiGiri, prossimoGiro, rispostaInSospeso, sostituisciGlobale } from './supporto/ambiente.mjs';
 import {
-    NOME_MANCANTE, collegaPasskeyAccount, descriviPasskey
+    NOME_MANCANTE, collegaPasskeyAccount, collegaPasskeyDellaPagina, descriviPasskey
 } from '../../main/resources/static/js/passkey-account.js';
 
 const ELENCO = '/api/utenze/passkey';
-const attendi = () => new Promise(setImmediate);
-const attendiTutto = async () => { for (let i = 0; i < 6; i++) await attendi(); };
 
 test('righe: data di aggiunta e ultimo uso nel calendario di Roma', () => {
     const ora = new Date('2026-12-07T23:30:00Z'); // 8 dicembre, 0:30 a Roma
@@ -56,9 +55,7 @@ function pulsanteInvio(testo) {
 function pagina(t, { inLinea = false, passkey = [] } = {}) {
     const chiamate = [];
     let elenco = passkey;
-    const nomi = ['document', 'fetch', 'navigator', 'PublicKeyCredential'];
-    const originali = Object.fromEntries(nomi.map(nome => [nome, Object.getOwnPropertyDescriptor(globalThis, nome)]));
-    const definisci = (nome, valore) => Object.defineProperty(globalThis, nome, { configurable: true, writable: true, value: valore });
+    const definisci = (nome, valore) => sostituisciGlobale(t, nome, valore);
     definisci('document', { activeElement: null, createElement: tag => new NodoFinto(tag),
         createElementNS: (_, tag) => new NodoFinto(tag), createTextNode: testo => String(testo) });
     definisci('navigator', { credentials: { create: async () => { throw new Error('non previsto'); } } });
@@ -80,12 +77,6 @@ function pagina(t, { inLinea = false, passkey = [] } = {}) {
             return new Response(null, { status: 204 });
         }
         return Response.json({ messaggio: 'Non previsto' }, { status: 500 });
-    });
-    t.after(() => {
-        for (const [nome, descrittore] of Object.entries(originali)) {
-            if (descrittore) Object.defineProperty(globalThis, nome, descrittore);
-            else delete globalThis[nome];
-        }
     });
 
     const sezione = new NodoFinto('section');
@@ -110,7 +101,8 @@ function pagina(t, { inLinea = false, passkey = [] } = {}) {
     const campiDialogo = { etichetta: campo('etichetta'), password: campo('password', { tipo: 'password' }) };
     const formDialogo = modulo(campiDialogo, annulla, conferma);
     dialogo.append(titolo, testo, formDialogo);
-    dialogo.close = () => dialogo.dispatch('close');
+    // Come nel browser: alla chiusura la finestra non è più aperta quando arriva l'evento close.
+    dialogo.close = () => { dialogo.open = false; return dialogo.dispatch('close'); };
     sezione.append(form, lista, vuoto, esito, dialogo);
 
     /** Invia la finestra come il browser con method="dialog": se nessun controllo lo impedisce, si chiude. */
@@ -119,14 +111,25 @@ function pagina(t, { inLinea = false, passkey = [] } = {}) {
         await formDialogo.dispatch('submit', { preventDefault: () => { impedito = true; } });
         if (impedito) return false;
         dialogo.returnValue = 'conferma';
+        dialogo.open = false;
         await dialogo.dispatch('close');
         return true;
     };
     return { sezione, form, lista, esito, dialogo, titolo, testo, campiDialogo, conferma, confermaDialogo, chiamate,
-        nomeInLinea };
+        nomeInLinea, servi: nuovo => { elenco = nuovo; } };
 }
 
 const PORTATILE = { id: 'p1', etichetta: 'Portatile', creataIl: '2026-12-02T09:00:00Z', ultimoUsoIl: null };
+
+test('l’avvio della dashboard collega ogni sezione delle passkey della pagina; importare il modulo non fa nulla',
+    async t => {
+        const p = pagina(t, { passkey: [PORTATILE] });
+        assert.equal(p.lista.children.length, 0, 'il modulo è già importato e la sezione non è collegata');
+
+        collegaPasskeyDellaPagina({ querySelectorAll: selettore => (selettore === '[data-passkey-account]' ? [p.sezione] : []) });
+        await attendiGiri(10);
+        assert.equal(p.lista.children.length, 1);
+    });
 
 test('l’elenco mostra nome, descrizione e le azioni Rinomina ed Elimina per ogni passkey', async t => {
     const p = pagina(t, { passkey: [PORTATILE] });
@@ -159,7 +162,7 @@ test('profilo: «Aggiungi passkey» chiede il nome nella finestra e non prosegue
     await collegaPasskeyAccount(p.sezione);
 
     const invio = p.form.dispatch('submit');
-    await attendi();
+    await prossimoGiro();
     assert.equal(p.dialogo.open, true);
     assert.equal(p.titolo.textContent, 'Aggiungere una passkey?');
     assert.equal(p.testo.textContent, 'Dopo la password la confermi con impronta, volto o PIN del dispositivo.');
@@ -184,7 +187,7 @@ test('Rinomina: la finestra parte dal nome attuale, salva senza password e rileg
     const [rinomina] = p.lista.children[0].querySelectorAll('button');
 
     rinomina.dispatchEvent({ type: 'click' });
-    await attendi();
+    await prossimoGiro();
     assert.equal(p.titolo.textContent, 'Rinomina la passkey');
     assert.equal(p.testo.hidden, true, 'cambiare nome non ha conseguenze da spiegare');
     assert.equal(p.campiDialogo.etichetta.input.value, 'Portatile');
@@ -192,7 +195,7 @@ test('Rinomina: la finestra parte dal nome attuale, salva senza password e rileg
 
     p.campiDialogo.etichetta.input.value = '  Portatile dell’ufficio ';
     assert.equal(await p.confermaDialogo(), true);
-    await attendiTutto();
+    await attendiGiri(6);
 
     assert.deepEqual(p.chiamate.filter(c => c.metodo === 'PUT'),
         [{ metodo: 'PUT', url: '/api/utenze/passkey/p1/etichetta', corpo: { etichetta: 'Portatile dell’ufficio' } }]);
@@ -208,7 +211,7 @@ test('impostazioni del Banco: la finestra chiede solo la password e nel titolo c
     p.nomeInLinea.input.value = ' Telefono di Anna ';
 
     const invio = p.form.dispatch('submit');
-    await attendi();
+    await prossimoGiro();
     assert.equal(p.dialogo.open, true);
     assert.equal(p.titolo.textContent, 'Aggiungere la passkey «Telefono di Anna»?');
     assert.equal(p.campiDialogo.etichetta.etichetta.hidden, true, 'il nome è già nel modulo');
@@ -225,7 +228,7 @@ test('Elimina: domanda con il nome, conseguenze, password richiesta e pulsante r
     const [, elimina] = p.lista.children[0].querySelectorAll('button');
 
     elimina.dispatchEvent({ type: 'click' });
-    await attendi();
+    await prossimoGiro();
     assert.equal(p.titolo.textContent, 'Eliminare la passkey «Portatile»?');
     assert.equal(p.testo.textContent,
         'Questa passkey non potrà più essere usata per accedere. Le altre sessioni del tuo account verranno chiuse.');
@@ -236,7 +239,7 @@ test('Elimina: domanda con il nome, conseguenze, password richiesta e pulsante r
 
     assert.equal(await p.confermaDialogo(), false, 'senza password la finestra resta aperta');
     await p.dialogo.close();
-    await attendiTutto();
+    await attendiGiri(6);
     assert.equal(p.chiamate.filter(c => c.metodo !== 'GET').length, 0);
 });
 
@@ -246,10 +249,10 @@ test('Elimina con la password: la riga sparisce senza messaggio e il fuoco torna
     const [, elimina] = p.lista.children[0].querySelectorAll('button');
 
     elimina.dispatchEvent({ type: 'click' });
-    await attendi();
+    await prossimoGiro();
     p.campiDialogo.password.input.value = 'Password-1';
     assert.equal(await p.confermaDialogo(), true);
-    await attendiTutto();
+    await attendiGiri(6);
 
     assert.deepEqual(p.chiamate.filter(c => c.metodo === 'POST'),
         [{ metodo: 'POST', url: '/api/utenze/passkey/p1/rimozione', corpo: { password: 'Password-1' } }]);
@@ -258,4 +261,123 @@ test('Elimina con la password: la riga sparisce senza messaggio e il fuoco torna
     assert.equal(p.esito.textContent, '', 'né «Passkey eliminata.» né l’attesa restano accanto alla sezione');
     assert.equal(globalThis.document.activeElement?.textContent, 'Aggiungi passkey');
     assert.equal(p.campiDialogo.password.input.value, '', 'la finestra chiusa non tiene la password');
+});
+
+test('una passkey aggiunta da un altro dispositivo compare da sola; con la finestra aperta l’elenco resta com’è', async t => {
+    const p = pagina(t, { passkey: [PORTATILE] });
+    const iscrizioni = [];
+    await collegaPasskeyAccount(p.sezione, {
+        segui: (argomento, aggiorna) => { iscrizioni.push({ argomento, aggiorna }); return () => {}; }
+    });
+    assert.deepEqual(iscrizioni.map(({ argomento }) => argomento), ['utenze']);
+    const [{ aggiorna }] = iscrizioni;
+
+    p.servi([PORTATILE, { ...PORTATILE, id: 'p2', etichetta: 'Telefono' }]);
+    await aggiorna({ automatica: true, segnale: true });
+    assert.deepEqual(p.lista.children.map(riga => riga.querySelector('strong').textContent), ['Portatile', 'Telefono']);
+    assert.equal(p.esito.textContent, '', 'la rilettura automatica non scrive messaggi');
+
+    p.dialogo.open = true;
+    const letture = p.chiamate.length;
+    p.servi([]);
+    await aggiorna({ automatica: true, segnale: true });
+    assert.equal(p.chiamate.length, letture, 'con la finestra aperta non si rilegge');
+    assert.equal(p.lista.children.length, 2);
+});
+
+/** Sezione collegata con l'unica iscrizione agli aggiornamenti, da chiamare a mano come farebbe un segnale. */
+async function seguita(t) {
+    const p = pagina(t, { passkey: [PORTATILE] });
+    let aggiorna;
+    await collegaPasskeyAccount(p.sezione, { segui: (_, funzione) => { aggiorna = funzione; return () => {}; } });
+    const letture = () => p.chiamate.filter(c => c.metodo === 'GET').length;
+    return { ...p, letture, segnale: () => aggiorna({ automatica: true, segnale: true }) };
+}
+
+const TELEFONO = { ...PORTATILE, id: 'p2', etichetta: 'Telefono' };
+const etichette = p => p.lista.children.map(riga => riga.querySelector('strong').textContent);
+
+test('Rinomina annullata: la passkey aggiunta altrove mentre la finestra era aperta compare alla chiusura', async t => {
+    const p = await seguita(t);
+    const prima = p.letture();
+    const [rinomina] = p.lista.children[0].querySelectorAll('button');
+    rinomina.dispatchEvent({ type: 'click' });
+    await prossimoGiro();
+
+    p.servi([PORTATILE, TELEFONO]);
+    await p.segnale();
+    assert.equal(p.letture(), prima, 'con la finestra aperta non si rilegge');
+
+    await p.dialogo.close();
+    await attendiGiri(6);
+    assert.equal(p.letture(), prima + 1, 'una sola lettura alla chiusura');
+    assert.deepEqual(etichette(p), ['Portatile', 'Telefono']);
+    assert.equal(globalThis.document.activeElement, p.lista.children[0].querySelectorAll('button')[0],
+        'il fuoco torna su «Rinomina» della stessa passkey, nella riga riletta');
+});
+
+test('una risposta arrivata con la finestra aperta non si perde: si rilegge quando la finestra si chiude', async t => {
+    const p = await seguita(t);
+    const prima = p.letture();
+    p.servi([PORTATILE, TELEFONO]);
+    const lettura = p.segnale();
+    const [, elimina] = p.lista.children[0].querySelectorAll('button');
+    elimina.dispatchEvent({ type: 'click' });
+    await lettura;
+    assert.deepEqual(etichette(p), ['Portatile'], 'la risposta arrivata a finestra aperta non cambia l’elenco');
+
+    await p.dialogo.close();
+    await attendiGiri(6);
+    assert.equal(p.letture(), prima + 2);
+    assert.deepEqual(etichette(p), ['Portatile', 'Telefono']);
+    assert.equal(globalThis.document.activeElement, p.lista.children[0].querySelectorAll('button')[1],
+        'il fuoco torna su «Elimina» della stessa passkey');
+});
+
+test('Rinomina salvata: il segnale arrivato a finestra aperta non aggiunge una seconda lettura', async t => {
+    const p = await seguita(t);
+    const prima = p.letture();
+    const [rinomina] = p.lista.children[0].querySelectorAll('button');
+    rinomina.dispatchEvent({ type: 'click' });
+    await prossimoGiro();
+    p.servi([PORTATILE, TELEFONO]);
+    await p.segnale();
+
+    p.campiDialogo.etichetta.input.value = 'Portatile dell’ufficio';
+    assert.equal(await p.confermaDialogo(), true);
+    await attendiGiri(6);
+    assert.equal(p.letture(), prima + 1, 'l’elenco riletto dopo il salvataggio basta');
+    assert.deepEqual(etichette(p), ['Portatile dell’ufficio', 'Telefono']);
+});
+
+test('una lettura automatica partita prima di Rinomina e arrivata dopo non riporta il nome vecchio', async t => {
+    const p = await seguita(t);
+    const fetchVero = globalThis.fetch;
+    const lettaPrima = rispostaInSospeso();
+    let rispostaVecchia = null;
+    sostituisciGlobale(t, 'fetch', async (url, opzioni = {}) => {
+        const risposta = await fetchVero(url, opzioni);
+        if ((opzioni.method ?? 'GET') !== 'GET' || url !== ELENCO || rispostaVecchia) return risposta;
+        rispostaVecchia = risposta;
+        return lettaPrima.risposta;
+    });
+    const vecchia = p.segnale();
+    await attendiGiri(6);
+    assert.ok(rispostaVecchia, 'la lettura automatica è partita e aspetta');
+
+    const [rinomina] = p.lista.children[0].querySelectorAll('button');
+    rinomina.dispatchEvent({ type: 'click' });
+    await prossimoGiro();
+    p.campiDialogo.etichetta.input.value = 'Portatile dell’ufficio';
+    assert.equal(await p.confermaDialogo(), true);
+    await attendiGiri(6);
+    assert.deepEqual(etichette(p), ['Portatile dell’ufficio']);
+
+    lettaPrima.consegna(rispostaVecchia);
+    await vecchia;
+    await attendiGiri(6);
+    assert.deepEqual(etichette(p), ['Portatile dell’ufficio'], 'la risposta superata non cambia l’elenco');
+    assert.equal(p.esito.textContent, '', 'nessun messaggio per la lettura scartata');
+    assert.equal(globalThis.document.activeElement, p.lista.children[0].querySelectorAll('button')[0],
+        'il fuoco resta su «Rinomina» della stessa passkey');
 });

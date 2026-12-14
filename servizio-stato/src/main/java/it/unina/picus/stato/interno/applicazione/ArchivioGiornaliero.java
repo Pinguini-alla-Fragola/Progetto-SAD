@@ -2,18 +2,20 @@ package it.unina.picus.stato.interno.applicazione;
 
 import java.time.LocalDate;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 
+import org.springframework.context.annotation.DependsOn;
 import org.springframework.stereotype.Component;
 
 import it.unina.picus.stato.api.StatoPubblico.StatoServizio;
 import it.unina.picus.stato.interno.dominio.ConfermaDisservizi;
+import it.unina.picus.stato.interno.dominio.FinestraConservazione;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.json.JsonMapper;
 
 /** Archivio locale a singolo scrittore. Conserva il peggior stato confermato del giorno anche dopo un riavvio. */
 @Component
+@DependsOn("bloccoArchivi")
 class ArchivioGiornaliero {
     private final FileStorico file;
     private final Map<String, Map<LocalDate, StatoServizio>> servizi;
@@ -25,13 +27,16 @@ class ArchivioGiornaliero {
                 giorni -> giorni != null && !giorni.containsKey(null) && !giorni.containsValue(null)), HashMap::new);
     }
 
-    /** Rimuove servizi dismessi e date fuori dalla finestra inclusiva di 90 giorni. */
-    void limita(LocalDate oggi, List<String> attivi) {
-        modificato |= servizi.keySet().removeIf(id -> !attivi.contains(id));
-        LocalDate primo = oggi.minusDays(89);
+    /**
+     * Rimuove le date fuori dalla {@link FinestraConservazione}. Anche i servizi tolti dalla configurazione restano
+     * finché hanno giorni nella finestra: se tornano, il loro storico è intatto.
+     */
+    void limita(LocalDate oggi) {
+        LocalDate primo = FinestraConservazione.primoGiorno(oggi);
         for (var giorni : servizi.values()) {
             modificato |= giorni.keySet().removeIf(data -> data.isBefore(primo) || data.isAfter(oggi));
         }
+        modificato |= servizi.values().removeIf(Map::isEmpty);
     }
 
     /** Restituisce una copia immutabile che il controller può leggere mentre arriva il campione successivo. */

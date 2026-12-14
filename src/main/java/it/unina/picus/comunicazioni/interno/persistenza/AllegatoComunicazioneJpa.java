@@ -9,7 +9,7 @@ import jakarta.persistence.Table;
 /** Allegato di una comunicazione, salvato nel database con il suo contenuto. */
 @Entity
 @Table(name = "comunicazioni_allegati")
-public class AllegatoComunicazioneJpa {
+class AllegatoComunicazioneJpa {
     @Id
     private UUID id;
     private UUID comunicazioneId;

@@ -18,7 +18,7 @@ import org.springframework.stereotype.Repository;
 
 /** Applica il pattern <em>Data Mapper</em> per condividere le proiezioni dei contatti. */
 @Repository
-public class ContattiRepositoryJpa implements ContattiRepository {
+class ContattiRepositoryJpa implements ContattiRepository {
     private final ContattoDisponibilitaRepository contatti;
     private final EntityManager em;
 
@@ -73,8 +73,8 @@ public class ContattiRepositoryJpa implements ContattiRepository {
     }
 
     @Override
-    public boolean inAttesa(UUID richiestaId) {
-        return contatti.existsByRichiesta_IdAndEsito(richiestaId, EsitoContatto.IN_ATTESA.name());
+    public Set<UUID> inAttesaPer(UUID erogatoreId) {
+        return Set.copyOf(contatti.idPerErogatoreEdEsito(erogatoreId, EsitoContatto.IN_ATTESA.name()));
     }
 
     @Override

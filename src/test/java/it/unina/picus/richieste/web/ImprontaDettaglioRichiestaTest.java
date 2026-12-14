@@ -5,6 +5,8 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.nio.charset.StandardCharsets;
@@ -18,6 +20,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
@@ -110,15 +113,48 @@ class ImprontaDettaglioRichiestaTest {
     }
 
     @Test
+    @DisplayName("L'impronta letta da sola è quella scritta nella pagina, anche con i parametri della pagina")
+    void improntaDaSolaComeNellaPagina() throws Exception {
+        UUID inCoda = dati.richiesta(titolare, m01, "napoli", "CREATA", INVIATA_IL);
+        UUID inProgrammazione = inProgrammazione();
+
+        assertThat(improntaDaSola(inCoda, banco, "BANCO", "")).isEqualTo(impronta(inCoda, banco, "BANCO"));
+        assertThat(improntaDaSola(inCoda, titolare, "OPT", "")).isEqualTo(impronta(inCoda, titolare, "OPT"));
+        assertThat(improntaDaSola(inProgrammazione, optErogatrice, "OPT", ""))
+                .isEqualTo(impronta(inProgrammazione, optErogatrice, "OPT"));
+        String dallaCoda = mvc.perform(get("/richieste/{id}", inCoda).param("da", "coda")
+                        .with(user(banco.toString()).roles("BANCO")))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        var trovata = IMPRONTA.matcher(dallaCoda);
+        assertThat(trovata.find()).isTrue();
+        assertThat(improntaDaSola(inCoda, banco, "BANCO", "coda")).isEqualTo(trovata.group(1));
+    }
+
+    @Test
+    @DisplayName("L'impronta da sola non si conserva in cache e di una richiesta che non c'è risponde 404")
+    void improntaDaSolaSenzaCache() throws Exception {
+        UUID richiesta = dati.richiesta(titolare, m01, "napoli", "CREATA", INVIATA_IL);
+
+        mvc.perform(get("/richieste/{id}/impronta", richiesta).accept(MediaType.APPLICATION_JSON)
+                        .header("X-Lettura-Automatica", "1").with(user(banco.toString()).roles("BANCO")))
+                .andExpect(status().isOk())
+                .andExpect(header().string(HttpHeaders.CACHE_CONTROL, "no-store"))
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON));
+        mvc.perform(get("/richieste/{id}/impronta", UUID.randomUUID()).accept(MediaType.APPLICATION_JSON)
+                        .with(user(banco.toString()).roles("BANCO")))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
     @DisplayName("«In coda da…» cambia con l'ora della lettura e resta fuori dall'impronta, come i risultati del binding")
     void fuoriDallImpronta() {
         Map<String, Object> oggi = new HashMap<>(Map.of("richiestaId", "r1", "attesaInCoda", "In coda da oggi"));
         Map<String, Object> domani = new HashMap<>(Map.of("richiestaId", "r1", "attesaInCoda", "In coda da ieri"));
         domani.put(BindingResult.MODEL_KEY_PREFIX + "richiesta", new Object());
 
-        assertThat(ContattiViewController.impronta(domani)).isEqualTo(ContattiViewController.impronta(oggi));
-        assertThat(ContattiViewController.impronta(Map.of("richiestaId", "r2")))
-                .isNotEqualTo(ContattiViewController.impronta(oggi));
+        assertThat(PresentazionePratica.impronta(domani)).isEqualTo(PresentazionePratica.impronta(oggi));
+        assertThat(PresentazionePratica.impronta(Map.of("richiestaId", "r2")))
+                .isNotEqualTo(PresentazionePratica.impronta(oggi));
     }
 
     /** Richiesta in programmazione, assegnata alla OPT erogatrice nello stesso comune. */
@@ -129,6 +165,15 @@ class ImprontaDettaglioRichiestaTest {
                  where id = ?
                 """, optErogatrice, id);
         return id;
+    }
+
+    private String improntaDaSola(UUID richiesta, UUID account, String ruolo, String provenienza) throws Exception {
+        var risposta = mvc.perform(get("/richieste/{id}/impronta", richiesta).param("da", provenienza)
+                        .accept(MediaType.APPLICATION_JSON).with(user(account.toString()).roles(ruolo)))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        var trovata = Pattern.compile("\"impronta\":\"([0-9a-f]{64})\"").matcher(risposta);
+        assertThat(trovata.find()).as("la risposta porta l'impronta: " + risposta).isTrue();
+        return trovata.group(1);
     }
 
     private String impronta(UUID richiesta, UUID account, String ruolo) throws Exception {

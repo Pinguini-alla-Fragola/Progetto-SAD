@@ -6,8 +6,10 @@ import java.util.List;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 
+import it.unina.picus.utenze.api.AccountAggiornato;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.interno.applicazione.LettoreCsvOpt.Riga;
 import it.unina.picus.utenze.interno.applicazione.RegistrazioneOptService.DatiOpt;
@@ -25,9 +27,11 @@ public class ImportazioneOptService {
             + "Le righe precedenti sono registrate: riprova più tardi con le righe restanti.";
 
     private final ElaborazioneRigaOpt elaborazione;
+    private final ApplicationEventPublisher eventi;
 
-    ImportazioneOptService(ElaborazioneRigaOpt elaborazione) {
+    ImportazioneOptService(ElaborazioneRigaOpt elaborazione, ApplicationEventPublisher eventi) {
         this.elaborazione = elaborazione;
+        this.eventi = eventi;
     }
 
     /**
@@ -61,6 +65,10 @@ public class ImportazioneOptService {
                 rigaInErrore = riga.numero();
                 esiti.add(new RisultatoRiga(riga.numero(), Esito.SCARTATA, List.of(ERRORE_IMPREVISTO)));
             }
+        }
+        // Ogni riga ha la sua transazione, già confermata: un solo segnale per tutto l'elenco.
+        if (esiti.stream().anyMatch(esito -> esito.esito() == Esito.CREATA || esito.esito() == Esito.AGGIORNATA)) {
+            eventi.publishEvent(AccountAggiornato.diversi());
         }
         return new ReportImportazioneOpt(esiti);
     }

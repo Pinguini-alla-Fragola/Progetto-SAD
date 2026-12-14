@@ -14,13 +14,14 @@ public interface RegistroOperatori {
     boolean codiceFiscaleInUso(String codiceFiscale);
 
     /**
-     * Salva account, profilo e misure, tutti insieme.
+     * Salva account, profilo e misure, tutti insieme. L'account nasce in attesa di attivazione e senza password,
+     * come quello di un'OPT: la sceglierà l'Operatore dal link di attivazione.
      *
      * @param dati i dati già controllati
-     * @param hashPassword password già codificata, da salvare così com'è
+     * @param autore account del Banco che crea l'Operatore
      * @throws RegistrazioneInConflittoException se email o codice fiscale risultano già usati
      */
-    OperatoreRegistrato registra(DatiOperatore dati, String hashPassword);
+    OperatoreRegistrato registra(DatiOperatore dati, UUID autore);
 
     record OperatoreRegistrato(UUID id, String nomeVisualizzato, String email) {}
 }

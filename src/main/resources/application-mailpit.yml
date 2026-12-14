@@ -11,3 +11,7 @@ spring:
 picus:
   mail:
     from: noreply@picus.test
+  utenze:
+    impostazioni-banco:
+      # Prova locale: senza PICUS_IMPOSTAZIONI_PASSWORD le impostazioni del Banco restano aperte.
+      protezione: "${PICUS_IMPOSTAZIONI_PROTEZIONE:spenta}"

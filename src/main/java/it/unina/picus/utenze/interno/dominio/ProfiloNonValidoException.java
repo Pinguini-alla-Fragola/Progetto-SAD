@@ -3,7 +3,7 @@ package it.unina.picus.utenze.interno.dominio;
 import java.util.Map;
 
 /** Dati del profilo da correggere: indica i campi e il motivo, mai il valore inserito. */
-public class ProfiloNonValidoException extends RuntimeException {
+public class ProfiloNonValidoException extends RuntimeException implements ErroreDiCampo {
 
     private static final long serialVersionUID = 1L;
 
@@ -19,6 +19,7 @@ public class ProfiloNonValidoException extends RuntimeException {
     }
 
     /** @return campi da correggere con il loro messaggio */
+    @Override
     public Map<String, String> campi() {
         return campi;
     }

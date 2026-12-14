@@ -1,11 +1,27 @@
+import { APP_IOS } from './gesto-menu.js';
 import { registraErrore, ripiega } from './registro-errori.js';
 
-export function collegaSchermoIntero(sezione, pulsante, dialogo, signal) {
+/**
+ * Pulsante «Schermo intero» della mappa: usa lo schermo intero del browser e, dove manca o è negato, apre la stessa
+ * mappa nella finestra espansa della pagina. Nell'app per iPhone e iPad lo schermo intero di WebKit, che Capacitor
+ * attiva per la WebView, chiude l'app: lì si usa sempre la finestra espansa, come in Safari sull'iPhone.
+ *
+ * @param {HTMLElement} sezione mappa da espandere
+ * @param {HTMLButtonElement} pulsante pulsante che entra ed esce
+ * @param {HTMLDialogElement} dialogo finestra della vista espansa
+ * @param {AbortSignal} [signal] scollega gli ascoltatori
+ * @param {object} [opzioni]
+ * @param {string} [opzioni.agente] user agent da controllare
+ */
+export function collegaSchermoIntero(sezione, pulsante, dialogo, signal, {
+    agente = globalThis.navigator?.userAgent ?? ''
+} = {}) {
     if (!pulsante || !dialogo) return;
 
     const documento = sezione.ownerDocument;
     const testo = pulsante.querySelector('span');
     const vistaEspansaDisponibile = typeof dialogo.showModal === 'function';
+    const schermoInteroNativo = documento.fullscreenEnabled === true && !APP_IOS.test(agente);
     let espansa = false;
     let inCorso = false;
 
@@ -35,7 +51,7 @@ export function collegaSchermoIntero(sezione, pulsante, dialogo, signal) {
                 await documento.exitFullscreen().catch(ripiega('Uscita dallo schermo intero non riuscita'));
                 return;
             }
-            if (documento.fullscreenEnabled && sezione.requestFullscreen) {
+            if (schermoInteroNativo && sezione.requestFullscreen) {
                 try {
                     await sezione.requestFullscreen();
                     return;
@@ -59,6 +75,6 @@ export function collegaSchermoIntero(sezione, pulsante, dialogo, signal) {
         }
     }, { signal });
 
-    pulsante.hidden = !documento.fullscreenEnabled && !vistaEspansaDisponibile;
+    pulsante.hidden = !schermoInteroNativo && !vistaEspansaDisponibile;
     sincronizza();
 }

@@ -3,6 +3,7 @@ package it.unina.picus.monitoraggio.interno.persistenza;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.UUID;
 
 import jakarta.persistence.Column;
@@ -21,21 +22,22 @@ import it.unina.picus.monitoraggio.interno.dominio.FasceEta;
 import it.unina.picus.monitoraggio.interno.dominio.Inquadramento;
 import it.unina.picus.monitoraggio.interno.dominio.Livello;
 import it.unina.picus.monitoraggio.interno.dominio.Nuclei;
+import it.unina.picus.monitoraggio.interno.dominio.OreFigura;
 import it.unina.picus.monitoraggio.interno.dominio.Scheda;
 import it.unina.picus.monitoraggio.interno.dominio.SchedaSintesi;
 import it.unina.picus.monitoraggio.interno.dominio.TipoScheda;
 import it.unina.picus.monitoraggio.interno.dominio.TipologiaContratto;
-import it.unina.picus.monitoraggio.interno.dominio.TipologiaOperatore;
 import it.unina.picus.monitoraggio.interno.dominio.Trimestre;
 import it.unina.picus.monitoraggio.interno.dominio.VersioneScheda;
 
 /**
  * Riga di una scheda trimestrale: una colonna per ogni dato del modello. Le colonne dell'operatore restano vuote
- * nelle schede delle OPT, come impone il vincolo {@code ck_monitoraggio_schede_tipo} di V71.
+ * nelle schede delle OPT, come impone il vincolo {@code ck_monitoraggio_schede_tipo} di V89. Le figure professionali
+ * dell'operatore stanno in {@code monitoraggio_schede_figure}; qui restano le ore del trimestre, loro somma.
  */
 @Entity
 @Table(name = "monitoraggio_schede")
-public class SchedaJpa {
+class SchedaJpa {
 
     @Id
     private UUID id;
@@ -61,8 +63,6 @@ public class SchedaJpa {
     private String codiceFiscale;
     private String luogoNascita;
     private LocalDate dataNascita;
-    @Enumerated(EnumType.STRING)
-    private TipologiaOperatore tipologiaOperatore;
     @Enumerated(EnumType.STRING)
     private TipologiaContratto tipologiaContratto;
     @Enumerated(EnumType.STRING)
@@ -117,13 +117,11 @@ public class SchedaJpa {
      *
      * @param dati dati rettificati, già controllati
      * @param istante istante della rettifica
-     * @return la nuova versione in vigore
      */
-    VersioneScheda rettifica(DatiScheda dati, Instant istante) {
+    void rettifica(DatiScheda dati, Instant istante) {
         scrivi(dati);
         numeroVersione++;
         rettificataIl = istante;
-        return versione();
     }
 
     private void scrivi(DatiScheda dati) {
@@ -131,7 +129,6 @@ public class SchedaJpa {
         if (inquadramento != null) {
             luogoNascita = inquadramento.luogoNascita();
             dataNascita = inquadramento.dataNascita();
-            tipologiaOperatore = inquadramento.tipologia();
             tipologiaContratto = inquadramento.contratto();
             livello = inquadramento.livello();
             costoOrario = inquadramento.costoOrario();
@@ -153,26 +150,29 @@ public class SchedaJpa {
         senzaDimora = attivita.diCui().senzaDimora();
     }
 
-    UUID autoreId() {
-        return autoreId;
+    UUID id() {
+        return id;
     }
 
     SchedaSintesi aSintesi() {
         return new SchedaSintesi(id, autoreId, tipo, new Trimestre(anno, trimestre), inviataIl, versione());
     }
 
-    Scheda aScheda() {
+    /**
+     * @param figure figure dichiarate con le loro ore, lette da {@code monitoraggio_schede_figure}; vuote per le OPT
+     * @return la scheda con i dati in vigore
+     */
+    Scheda aScheda(List<OreFigura> figure) {
         Anagrafica anagrafica = tipo == TipoScheda.OPERATORE ? new Anagrafica(nome, cognome, codiceFiscale) : null;
         Inquadramento inquadramento = tipo == TipoScheda.OPERATORE
-                ? new Inquadramento(luogoNascita, dataNascita, tipologiaOperatore, tipologiaContratto, livello,
-                        costoOrario)
+                ? new Inquadramento(luogoNascita, dataNascita, tipologiaContratto, livello, costoOrario)
                 : null;
         Attivita attivita = new Attivita(
                 new Nuclei(nucleiIncontrati, nucleiServiziPubblici, nucleiServiziPrivati),
                 new Destinatari(donne, uomini),
                 new FasceEta(etaMinori, eta18a29, eta30a64, etaDa65),
                 new DiCui(disabilita, paesiTerzi, stranieriMinoranze, senzaDimora));
-        return new Scheda(aSintesi(), anagrafica, new DatiScheda(inquadramento, ore, attivita));
+        return new Scheda(aSintesi(), anagrafica, new DatiScheda(inquadramento, figure, attivita));
     }
 
     private VersioneScheda versione() {

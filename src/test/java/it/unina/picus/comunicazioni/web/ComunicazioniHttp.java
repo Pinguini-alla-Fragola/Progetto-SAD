@@ -1,8 +1,7 @@
 package it.unina.picus.comunicazioni.web;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.InstanceOfAssertFactories.STRING;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
@@ -45,6 +44,8 @@ final class ComunicazioniHttp {
     static final String RICEVUTE = "/api/comunicazioni/ricevute";
     static final String CONSULTA = "/api/comunicazioni/{id}";
     static final String ALLEGATO = "/api/comunicazioni/allegati/{id}";
+    static final String PAGINE_ALLEGATO = ALLEGATO + "/pagine";
+    static final String PAGINA_ALLEGATO = PAGINE_ALLEGATO + "/{numero}";
     static final String DA_CONFERMARE = "/api/comunicazioni/da-confermare";
 
     /** Nome della parte JSON con i campi del modulo nell'invio multipart. */
@@ -240,9 +241,9 @@ final class ComunicazioniHttp {
      */
     static Inviata inviata(MockHttpServletResponse risposta) throws Exception {
         String corpo = risposta.getContentAsString();
-        assertEquals(201, risposta.getStatus(), () -> "invio non accettato: " + corpo);
+        assertThat(risposta.getStatus()).as(() -> "invio non accettato: " + corpo).isEqualTo(201);
         Map<String, Object> json = JsonPath.read(corpo, "$");
-        assertEquals(Set.of("id", "titolo", "inviataIl", "destinatariTipo", "destinatari"), json.keySet());
+        assertThat(json).containsOnlyKeys("id", "titolo", "inviataIl", "destinatariTipo", "destinatari");
         return new Inviata(UUID.fromString((String) json.get("id")), (String) json.get("titolo"),
                 (String) json.get("destinatariTipo"), ((Number) json.get("destinatari")).intValue());
     }
@@ -276,9 +277,9 @@ final class ComunicazioniHttp {
             richiesta.param("tipo", tipo);
         }
         MockHttpServletResponse risposta = esegui(banco, richiesta);
-        assertEquals(200, risposta.getStatus());
+        assertThat(risposta.getStatus()).isEqualTo(200);
         List<Map<String, Object>> json = JsonPath.read(risposta.getContentAsString(), "$");
-        json.forEach(account -> assertEquals(Set.of("id", "nome", "tipo", "comune"), account.keySet()));
+        assertThat(json).allSatisfy(account -> assertThat(account).containsOnlyKeys("id", "nome", "tipo", "comune"));
         return json;
     }
 
@@ -293,8 +294,9 @@ final class ComunicazioniHttp {
      */
     UUID scegli(Account banco, String tipo, Account account) throws Exception {
         List<UUID> selezionabili = destinatari(banco, tipo);
-        assertTrue(selezionabili.contains(account.id()),
-                () -> "account " + account.ruolo() + " del test assente da /destinatari" + (tipo == null ? "" : "?tipo=" + tipo));
+        assertThat(selezionabili)
+                .as(() -> "account " + account.ruolo() + " del test assente da /destinatari" + (tipo == null ? "" : "?tipo=" + tipo))
+                .contains(account.id());
         return selezionabili.get(selezionabili.indexOf(account.id()));
     }
 
@@ -337,9 +339,9 @@ final class ComunicazioniHttp {
 
     private Pagina pagina(Account attore, MockHttpServletRequestBuilder richiesta) throws Exception {
         MockHttpServletResponse risposta = esegui(attore, richiesta);
-        assertEquals(200, risposta.getStatus(), () -> "vista non disponibile per " + attore.ruolo());
+        assertThat(risposta.getStatus()).as(() -> "vista non disponibile per " + attore.ruolo()).isEqualTo(200);
         Map<String, Object> json = JsonPath.read(risposta.getContentAsString(), "$");
-        assertEquals(Set.of("elementi", "pagina", "dimensione", "totale"), json.keySet());
+        assertThat(json).containsOnlyKeys("elementi", "pagina", "dimensione", "totale");
         @SuppressWarnings("unchecked")
         List<Map<String, Object>> elementi = (List<Map<String, Object>>) json.get("elementi");
         return new Pagina(elementi, ((Number) json.get("totale")).longValue());
@@ -348,9 +350,9 @@ final class ComunicazioniHttp {
     long daConfermare(Account destinatario) throws Exception {
         MockHttpServletResponse risposta = esegui(destinatario,
                 get(DA_CONFERMARE).accept(MediaType.APPLICATION_JSON));
-        assertEquals(200, risposta.getStatus());
+        assertThat(risposta.getStatus()).isEqualTo(200);
         Map<String, Object> json = JsonPath.read(risposta.getContentAsString(), "$");
-        assertEquals(Set.of("daConfermare"), json.keySet());
+        assertThat(json).containsOnlyKeys("daConfermare");
         return ((Number) json.get("daConfermare")).longValue();
     }
 
@@ -370,15 +372,26 @@ final class ComunicazioniHttp {
      */
     Map<String, Object> consultaOk(Account attore, UUID comunicazioneId) throws Exception {
         MockHttpServletResponse risposta = consulta(attore, comunicazioneId);
-        assertEquals(200, risposta.getStatus(), () -> attore.ruolo() + " deve poter consultare la comunicazione");
+        assertThat(risposta.getStatus())
+                .as(() -> attore.ruolo() + " deve poter consultare la comunicazione").isEqualTo(200);
         Map<String, Object> json = JsonPath.read(risposta.getContentAsString(), "$");
-        assertEquals(Set.of("id", "titolo", "contenuto", "inviataIl", "destinatariTipo", "destinatari", "allegati",
-                "dettagliAllegati", "confermataIl"), json.keySet());
+        assertThat(json).containsOnlyKeys("id", "titolo", "contenuto", "anteprima", "inviataIl", "destinatariTipo",
+                "destinatari", "allegati", "dettagliAllegati", "confermataIl");
         return json;
     }
 
     MockHttpServletResponse scarica(Account attore, UUID allegatoId) throws Exception {
         return esegui(attore, get(ALLEGATO, allegatoId).accept(MediaType.ALL));
+    }
+
+    /** Pagine di un PDF allegato per l'anteprima: quante sono e quanto è grande l'immagine di ciascuna. */
+    MockHttpServletResponse pagine(Account attore, UUID allegatoId) throws Exception {
+        return esegui(attore, get(PAGINE_ALLEGATO, allegatoId).accept(MediaType.APPLICATION_JSON));
+    }
+
+    /** Immagine di una pagina di un PDF allegato, chiesta come la chiede un {@code <img>} del browser. */
+    MockHttpServletResponse pagina(Account attore, UUID allegatoId, Object numero) throws Exception {
+        return esegui(attore, get(PAGINA_ALLEGATO, allegatoId, numero).accept(MediaType.ALL));
     }
 
     // ------------------------------------------------------------------ pagine e script
@@ -422,17 +435,18 @@ final class ComunicazioniHttp {
     static void assertCampiDaCompletare(MockHttpServletResponse risposta, Set<String> attesi, String marcatore)
             throws Exception {
         String corpo = risposta.getContentAsString();
-        assertEquals(400, risposta.getStatus(), () -> "atteso 400, corpo: " + corpo);
+        assertThat(risposta.getStatus()).as(() -> "atteso 400, corpo: " + corpo).isEqualTo(400);
         Map<String, Object> errore = JsonPath.read(corpo, "$");
-        assertEquals(Set.of("codice", "messaggio", "campi"), errore.keySet(), "solo i campi pubblici dell'errore");
-        assertEquals(CODICE_400, errore.get("codice"));
-        assertEquals(MESSAGGIO_400, errore.get("messaggio"));
+        assertThat(errore)
+                .as("solo i campi pubblici dell'errore").containsOnlyKeys("codice", "messaggio", "campi");
+        assertThat(errore.get("codice")).isEqualTo(CODICE_400);
+        assertThat(errore.get("messaggio")).isEqualTo(MESSAGGIO_400);
         @SuppressWarnings("unchecked")
         Map<String, Object> campi = (Map<String, Object>) errore.get("campi");
-        assertEquals(attesi, campi.keySet(), "campi da completare");
-        campi.values().forEach(messaggio -> assertTrue(messaggio instanceof String text && !text.isBlank(),
-                "ogni campo ha un messaggio"));
-        assertFalse(corpo.contains(marcatore), "l'errore non deve ripetere i valori inseriti");
+        assertThat(campi.keySet()).as("campi da completare").isEqualTo(attesi);
+        assertThat(campi.values()).as("ogni campo ha un messaggio")
+                .allSatisfy(messaggio -> assertThat(messaggio).asInstanceOf(STRING).isNotBlank());
+        assertThat(corpo).as("l'errore non deve ripetere i valori inseriti").doesNotContain(marcatore);
     }
 
     // ------------------------------------------------------------------ sessioni

@@ -28,14 +28,17 @@ import java.util.List;
 public class ServizioGestioneCatalogo {
 
     private final MisuraRepository misure;
+    private final SegnaliCatalogo segnali;
 
     /**
      * Costruisce il servizio con la porta repository delle misure.
      *
      * @param misure repository delle misure del catalogo
+     * @param segnali segnali per chi legge le misure
      */
-    public ServizioGestioneCatalogo(MisuraRepository misure) {
+    ServizioGestioneCatalogo(MisuraRepository misure, SegnaliCatalogo segnali) {
         this.misure = misure;
+        this.segnali = segnali;
     }
 
     /**
@@ -64,9 +67,11 @@ public class ServizioGestioneCatalogo {
     public Misura creaMisura(IdentitaAutenticata attore, DatiMisura dati) {
         RegoleAccessoCatalogo.verificaBanco(attore);
         MisuraDiCatalogo nuova = MisuraDiCatalogo.nuova(dati);
-        return misure.salvaNuova(nuova)
+        Misura creata = misure.salvaNuova(nuova)
                 .orElseThrow(CodiceMisuraDuplicatoException::new)
                 .aDto();
+        segnali.misure();
+        return creata;
     }
 
     /**
@@ -116,9 +121,11 @@ public class ServizioGestioneCatalogo {
     }
 
     private Misura aggiorna(MisuraDiCatalogo esistente, DatiMisura dati, boolean attiva) {
-        return misure.aggiorna(esistente.aggiorna(dati, attiva))
+        Misura aggiornata = misure.aggiorna(esistente.aggiorna(dati, attiva))
                 .orElseThrow(CodiceMisuraDuplicatoException::new)
                 .aDto();
+        segnali.misure();
+        return aggiornata;
     }
 
     /**
@@ -140,10 +147,12 @@ public class ServizioGestioneCatalogo {
         if (!esistente.attiva()) {
             return esistente.aDto();
         }
-        return misure.aggiorna(esistente.disattiva())
+        Misura disattivata = misure.aggiorna(esistente.disattiva())
                 .orElseThrow(() -> new IllegalStateException(
                         "Conflitto di unicità inatteso durante la disattivazione della misura"))
                 .aDto();
+        segnali.misure();
+        return disattivata;
     }
 
     private MisuraDiCatalogo misuraInScrittura(IdentitaAutenticata attore, long misuraId) {

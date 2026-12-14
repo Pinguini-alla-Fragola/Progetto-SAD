@@ -1,17 +1,29 @@
 package it.unina.picus.utenze.interno.applicazione;
 
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.regex.Pattern;
 
 /**
  * Regola concordata per le password: la stessa all'attivazione e al recupero, così una password accettata in un
  * caso non viene rifiutata nell'altro. Almeno 12 caratteri Unicode; al massimo 72 byte, il limite oltre il quale BCrypt
- * ignorerebbe il resto della password; non tra le password più comuni ({@link PasswordComuni}).
+ * ignorerebbe il resto della password; non tra le password più comuni ({@link PasswordComuni}); senza le parole del
+ * contesto, cioè la parte dell'email prima della chiocciola, il nome dell'account e i nomi del servizio.
  */
 final class PoliticaPassword {
 
     static final int LUNGHEZZA_MIN = 12;
     /** Oltre questo numero di byte BCrypt ignorerebbe il resto della password. */
     static final int LUNGHEZZA_MAX_BYTE = 72;
+    /** Parole più corte non bastano a rendere prevedibile una password e darebbero rifiuti per caso. */
+    static final int LUNGHEZZA_MIN_PAROLA = 4;
+    static final String MESSAGGIO_CONTESTO =
+            "La password non deve contenere il tuo nome, il tuo indirizzo email o il nome del servizio.";
+
+    private static final List<String> TERMINI_DEL_SERVIZIO = List.of("picus", "banco", "alimentare");
+    private static final Pattern SEPARATORI = Pattern.compile("[^\\p{L}\\p{N}]+");
 
     private PoliticaPassword() {
     }
@@ -38,6 +50,43 @@ final class PoliticaPassword {
         }
         if (PasswordComuni.contiene(password)) {
             throw new PasswordNonValidaException("La password è troppo comune: scegline una meno prevedibile.");
+        }
+    }
+
+    /**
+     * Controlla la password scelta per un account: la regola di {@link #verifica(String)} più le parole del contesto,
+     * senza distinguere maiuscole e minuscole.
+     *
+     * @param password valore inserito, può essere nullo
+     * @param email email dell'account
+     * @param nome nome dell'account, può essere nullo
+     * @throws PasswordNonValidaException se la password non rispetta la regola o contiene una parola del contesto
+     */
+    static void verifica(String password, String email, String nome) {
+        verifica(password);
+        String minuscola = password.toLowerCase(Locale.ROOT);
+        if (paroleDelContesto(email, nome).stream().anyMatch(minuscola::contains)) {
+            throw new PasswordNonValidaException(MESSAGGIO_CONTESTO);
+        }
+    }
+
+    /** La parte locale dell'email intera e divisa ai separatori, le parole del nome e i termini del servizio. */
+    private static List<String> paroleDelContesto(String email, String nome) {
+        List<String> parole = new ArrayList<>(TERMINI_DEL_SERVIZIO);
+        String locale = email == null ? "" : email.toLowerCase(Locale.ROOT);
+        int chiocciola = locale.indexOf('@');
+        locale = chiocciola < 0 ? locale : locale.substring(0, chiocciola);
+        aggiungi(parole, locale);
+        aggiungi(parole, SEPARATORI.split(locale));
+        aggiungi(parole, SEPARATORI.split(nome == null ? "" : nome.toLowerCase(Locale.ROOT)));
+        return parole;
+    }
+
+    private static void aggiungi(List<String> parole, String... candidate) {
+        for (String parola : candidate) {
+            if (parola.codePointCount(0, parola.length()) >= LUNGHEZZA_MIN_PAROLA) {
+                parole.add(parola);
+            }
         }
     }
 

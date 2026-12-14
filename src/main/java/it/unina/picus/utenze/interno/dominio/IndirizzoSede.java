@@ -4,7 +4,6 @@ import java.text.Normalizer;
 import java.util.Optional;
 import java.util.regex.Pattern;
 
-import it.unina.picus.utenze.api.SedeOptNonValidaException;
 
 /** Via e numero civico della sede di un'OPT, già ripuliti e pronti per la ricerca delle coordinate. */
 public final class IndirizzoSede {

@@ -1,0 +1,112 @@
+# ADR-022: Gli assistenti AI si collegano a PICUS con un server MCP interno
+
+- **Stato** Proposta
+- **Data di registrazione** 2026-12-13
+- **Riferimenti** [ADR-001](ADR-001-monolite-modulare-mvc.md) · [ADR-008](ADR-008-chiusura-sessioni-revoca-password.md) · [ADR-013](ADR-013-resta-connesso-sul-dispositivo.md) · [ADR-014](ADR-014-rendicontazione-servizio-separato.md) · [QS-03](../quality-scenarios/QS-03-performance.md) · [QS-17](../quality-scenarios/QS-17-isolamento-assistenti.md) · [QS-19](../quality-scenarios/QS-19-spegnimento-assistenti.md) · [QS-20](../quality-scenarios/QS-20-registro-assistenti.md) · specifica MCP 2026-07-28
+
+## Problema
+
+Banco, OPT e operatori usano assistenti AI e vogliono chiedere loro lo stato
+del proprio lavoro senza copiare dati dall’app. Serve un modo standard per
+collegarli che rispetti i permessi per ruolo e titolarità, non faccia uscire
+dati personali verso i fornitori dei modelli e non rallenti la coda del Banco
+(QS-03). La specifica MCP chiede OAuth 2.1 per i server remoti, vieta di
+inoltrare il token del client e raccomanda che una persona possa negare ogni
+chiamata.
+
+## Decisione
+
+PICUS espone l’endpoint MCP `/mcp` nello stesso processo dell’applicazione, in
+un nuovo modulo `agenti`. Il modulo usa gli altri moduli solo dai loro package
+`api` (`utenze.api.AccessiAssistentiApi`, `registro.api.AnnotazioniApi`) e
+ArchUnit lo controlla.
+
+- **Server di autorizzazione.** PICUS è anche il server OAuth 2.1, con quello
+  compreso in Spring Security 7.1. Il consenso si dà con la sessione di PICUS,
+  quindi accesso, passkey e «Resta connesso» restano quelli di oggi. I client
+  sono solo pubblici, con PKCE S256 e consenso esplicito a ogni collegamento.
+  Si riconoscono dal documento pubblicato al loro `client_id` (Client ID
+  Metadata Document); niente registrazione dinamica. Il documento vale solo se
+  il suo host è tra i domini ammessi dal Banco, e l’elenco parte vuoto.
+  Ogni IP ha 180 richieste OAuth al minuto e quattro simultanee. Per i
+  documenti si condividono le letture in corso, fino a 16 indirizzi insieme.
+  Due cache LRU da 200 voci distinguono documenti validi (10 minuti) ed
+  errori (2 minuti). Il controllo DNS preliminare esclude gli indirizzi
+  locali, NAT64 e IPv4 compatibili. Il client HTTPS può risolvere nuovamente
+  il nome in connessione. Rimane quindi il rischio di DNS rebinding, da
+  contenere ammettendo solo domini fidati e limitando in rete le destinazioni
+  raggiungibili dal servizio.
+- **Token.** Il token di accesso è un JWT ES256 di 10 minuti con audience
+  `/mcp`, firmato con una chiave che vive solo nel processo: un riavvio chiede
+  ai client un rinnovo. Il token di rinnovo è opaco, dura 30 giorni come
+  «Resta connesso» e cambia a ogni uso. V90 conserva le impronte SHA-256 del
+  token corrente e di quello immediatamente precedente. Solo il corrente
+  consente il rinnovo. Il riuso del precedente chiude il collegamento. Un token
+  più vecchio viene rifiutato senza revoca, perché la sua impronta non è più disponibile.
+- **Ambiti.** `picus.lettura` serve sempre; `picus.azioni` è facoltativo nel
+  consenso. Uno strumento di azione chiamato senza `picus.azioni` riceve
+  `403 insufficient_scope`, così il client lo chiede all’utente (step-up).
+- **Controlli a ogni chiamata.** `/mcp` ha una catena di filtri propria: solo
+  `Authorization: Bearer`, niente cookie né CSRF, `Origin` di PICUS o assente.
+  Dopo la firma, ogni chiamata controlla che il collegamento sia aperto, il
+  dominio del client ancora ammesso, l’account attivo con le stesse
+  credenziali e lo stesso ruolo del consenso, gli assistenti del ruolo accesi.
+  Ogni account ha al più 60 chiamate al minuto e 4 insieme, poi `429` con
+  `Retry-After`.
+- **Protocollo.** L’SDK Java di MCP 2.2 serve la versione 2026-07-28 senza
+  stato e, per i client che non la conoscono ancora, la 2025-11-25 senza
+  sessione, sullo stesso `/mcp`. Gli strumenti sono gli stessi. Il gestore HTTP di
+  Spring MVC passa all’SDK gli header necessari al protocollo e alla verifica
+  dell’origine. L’identità è quella già verificata dal filtro. Le intestazioni
+  di autorizzazione e i cookie restano fuori dalla vista del trasporto.
+- **Diagnostica dei trasporti.** Nell’SDK 2.2.1 il trasporto moderno scrive
+  a livello DEBUG e il server può riportare l’ID della richiesta a livello WARN.
+  Il precedente può riportare i metadati del client a livello INFO e dettagli
+  delle eccezioni di lettura a livello ERROR. In PICUS il logger
+  `io.modelcontextprotocol` è spento a tutti i livelli. Per entrambi i percorsi
+  `ServerMcp` registra una riga con il trasporto (`moderno` o `precedente`) e lo
+  stato HTTP, oppure un errore di trasporto con testo fisso. Non riporta
+  identificativi, intestazioni, corpo o messaggi del client. Il registro
+  applicativo degli strumenti resta separato.
+- **Interruttori.** Il Banco accende gli assistenti per ruolo dalle
+  Impostazioni protette; nascono tutti spenti. Uno spegnimento vale entro 2
+  secondi e non chiude i collegamenti.
+- **Registro.** Ogni collegamento e ogni chiamata di strumento lasciano una
+  voce con strumento ed esito, mai argomenti o risultati.
+- **Privacy.** Gli strumenti restituiscono proiezioni ridotte: niente dati
+  degli assistiti e niente dati personali degli utenti, con pseudonimi per gli
+  operatori.
+- **Scritture.** Uno strumento di azione prepara una proposta che la persona
+  conferma in PICUS entro 10 minuti; l’assistente non cambia nulla da solo.
+
+### Alternative scartate
+
+- **Servizio separato `picus-agenti`.** Isola meglio carico e guasti, ma
+  richiede un’API interna che agisce per conto degli utenti e un container in
+  più. Resta la strada se QS-18 non regge: il modulo nasce con il confine per
+  estrarlo, come la Rendicontazione (ADR-014).
+- **API del browser con il cookie di sessione.** La specifica vieta di
+  passare le credenziali del client, servirebbe il CSRF e l’assistente avrebbe
+  tutti i permessi del sito.
+- **Chiave API per account.** È una credenziale lunga che si copia a mano, non
+  scade da sola e non ha consenso né ambiti; per HTTP la specifica chiede
+  OAuth.
+- **Server MCP locale (stdio).** Va installato su ogni computer, non funziona
+  con gli assistenti web e mobile e tiene credenziali sul disco.
+- **Libreria comunitaria `mcp-security`.** Dichiarata in lavorazione; il
+  server di autorizzazione di Spring Security copre lo stesso bisogno.
+
+## Conseguenze
+
+- Nessun container e nessun sistema di identità in più. Spenti, gli assistenti
+  lasciano PICUS com’è oggi, senza migrazioni da annullare.
+- La privacy si controlla in un solo posto, le proiezioni del modulo `agenti`.
+- Il carico degli assistenti sta nello stesso processo della coda del Banco:
+  servono i limiti e la prova QS-18.
+- Il server di autorizzazione aggiunge endpoint pubblici (`/oauth2/**`,
+  `/.well-known/**`) da coprire con test e con un’analisi di sicurezza.
+- Le autorizzazioni in attesa di consenso vivono in memoria per 10 minuti:
+  PICUS resta a una sola istanza, come per i limitatori e i flussi SSE.
+- Tabelle nuove (`agenti_ruoli`, `agenti_client_ammessi`,
+  `agenti_collegamenti`), una voce nel menu dell’account, una scheda nelle
+  Impostazioni del Banco; l’informativa sulla privacy va aggiornata.

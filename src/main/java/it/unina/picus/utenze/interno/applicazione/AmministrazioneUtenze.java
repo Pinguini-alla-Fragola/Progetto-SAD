@@ -17,14 +17,6 @@ import it.unina.picus.utenze.interno.dominio.ReferenteOpt;
 public interface AmministrazioneUtenze {
 
     /**
-     * Elenca gli account di un ruolo per le scelte del Banco, in qualsiasi stato, senza referente né revoca.
-     *
-     * @param ruolo ruolo degli account da elencare
-     * @return account amministrativi del ruolo richiesto, eventualmente nessuno
-     */
-    List<AccountAmministrativo> elencoAccountPerRuolo(RuoloUtente ruolo);
-
-    /**
      * Legge l'anagrafica dell'OPT attiva associata all'identità autenticata.
      *
      * @param identita identità ricavata dal server, senza identificativi forniti dal client

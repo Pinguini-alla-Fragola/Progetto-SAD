@@ -13,7 +13,7 @@ const candidato = (accountId, comuneCodice, ambito, altriComuni) => ({
 });
 
 test('le chiavi dei comuni di un erogatore partono da quello che lo rende compatibile, senza ripetizioni', () => {
-    assert.deepEqual(chiaviComuniErogatore({ comuneCodice: 'napoli', altriComuni: ['portici', '063049', ''] }),
+    assert.deepEqual(chiaviComuniErogatore({ comuneCodice: 'napoli', altriComuni: ['portici', ' napoli ', ''] }),
         ['napoli', 'portici']);
     assert.deepEqual(chiaviComuniErogatore({ comuneCodice: 'portici' }), ['portici']);
     assert.deepEqual(chiaviComuniErogatore({ comuneCodice: 'portici', altriComuni: null }), ['portici']);

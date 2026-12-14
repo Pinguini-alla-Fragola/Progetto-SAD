@@ -4,10 +4,12 @@ import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 /** Le password comuni sono rifiutate all'attivazione e al recupero anche se abbastanza lunghe. */
+@Tag("unit")
 @DisplayName("Password comuni rifiutate")
 class PasswordComuniTest {
 

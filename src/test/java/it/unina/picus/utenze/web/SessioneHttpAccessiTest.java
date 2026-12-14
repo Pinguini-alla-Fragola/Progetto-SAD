@@ -1,7 +1,6 @@
 package it.unina.picus.utenze.web;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
@@ -26,7 +25,6 @@ import org.springframework.web.context.WebApplicationContext;
 import com.jayway.jsonpath.JsonPath;
 
 import it.unina.picus.shared.AccessiBlackBoxTest;
-import it.unina.picus.shared.Capacita;
 import it.unina.picus.shared.ClientHttp;
 import it.unina.picus.shared.ClientHttp.Csrf;
 import it.unina.picus.shared.ClientHttp.SessioneAnonima;
@@ -51,10 +49,8 @@ import it.unina.picus.shared.ScenarioAccessi.ContattoPreparato;
  *
  * <p>Su {@code main} sono esposti i contatti di disponibilità ({@link #CONSULTA_CONTATTO},
  * {@link #RISPONDI_CONTATTO}, {@link #CONTATTI_RICHIESTA}) e il dettaglio della richiesta
- * ({@link #CONSULTA_RICHIESTA}): se manca un loro handler il caso fallisce. L'annullamento
- * ({@link #ANNULLA_RICHIESTA}) appartiene a {@link Capacita#ANNULLAMENTO_RICHIESTE}: finché la capacità non è
- * consegnata i suoi casi si sospendono; quando sarà consegnata, l'assenza dell'handler per la stessa
- * richiesta JSON usata dal test farà fallire il caso.</p>
+ * ({@link #CONSULTA_RICHIESTA}): se manca un loro handler il caso fallisce. Lo stesso vale per l'annullamento
+ * ({@link #ANNULLA_RICHIESTA}), verificato con la stessa richiesta JSON usata dal test.</p>
  *
  * <p>Tecniche: test negativi di sicurezza su sessione assente, scaduta e revocata e su parametri
  * alterati, con un controllo positivo {@code 200} sulla stessa risorsa prima di ogni scadenza o revoca
@@ -109,8 +105,8 @@ class SessioneHttpAccessiTest extends AccessiBlackBoxTest {
         MockHttpServletRequestBuilder scrittura = post(NON_MAPPATO, id).session(anonima.sessione())
                 .header(anonima.csrf().header(), anonima.csrf().token())
                 .contentType(MediaType.APPLICATION_JSON).content("{}").accept(MediaType.APPLICATION_JSON);
-        assertFalse(http.mappato(lettura), "il percorso deve restare senza controller");
-        assertFalse(http.mappato(scrittura), "il percorso deve restare senza controller");
+        assertThat(http.mappato(lettura)).as("il percorso deve restare senza controller").isFalse();
+        assertThat(http.mappato(scrittura)).as("il percorso deve restare senza controller").isFalse();
 
         MockHttpServletResponse esitoLettura = http.esegui(lettura);
         MockHttpServletResponse esitoScrittura = http.esegui(scrittura);
@@ -150,7 +146,7 @@ class SessioneHttpAccessiTest extends AccessiBlackBoxTest {
         MockHttpServletResponse risposta = http.esegui(richiesta);
 
         ClientHttp.assertNonAutenticatoSenzaDati(risposta);
-        assertEquals("IN_ATTESA", esitoPerIlBanco(contatto), "il contatto non deve cambiare");
+        assertThat(esitoPerIlBanco(contatto)).as("il contatto non deve cambiare").isEqualTo("IN_ATTESA");
     }
 
     @Test
@@ -162,8 +158,9 @@ class SessioneHttpAccessiTest extends AccessiBlackBoxTest {
         MockHttpSession sessione = http.accedi(destinatario);
         http.richiediEndpointConsegnato(leggiContatto(sessione, contatto));
 
-        assertEquals(200, http.esegui(leggiContatto(sessione, contatto)).getStatus(),
-                "dopo l'accesso il destinatario consulta il proprio contatto");
+        assertThat(http.esegui(leggiContatto(sessione, contatto)).getStatus())
+                .as("dopo l'accesso il destinatario consulta il proprio contatto")
+                .isEqualTo(200);
     }
 
     // ------------------------------------------------------------------ scadenza e revoca su un contatto reale
@@ -204,14 +201,14 @@ class SessioneHttpAccessiTest extends AccessiBlackBoxTest {
         Account titolare = scenario.optRichiedente();
         UUID id = scenario.richiestaCreata(titolare);
         MockHttpSession sessione = http.accedi(titolare);
-        assertEquals(200, http.esegui(leggiRichiesta(sessione, id)).getStatus(), "prima della scadenza");
+        assertThat(http.esegui(leggiRichiesta(sessione, id)).getStatus()).as("prima della scadenza").isEqualTo(200);
         var prima = scenario.istantanea(id);
 
         sessione.invalidate();
         MockHttpServletResponse risposta = http.esegui(leggiRichiesta(sessione, id));
 
         ClientHttp.assertNonAutenticatoSenzaDati(risposta);
-        assertEquals(prima, scenario.istantanea(id));
+        assertThat(scenario.istantanea(id)).isEqualTo(prima);
     }
 
     @Test
@@ -221,20 +218,20 @@ class SessioneHttpAccessiTest extends AccessiBlackBoxTest {
         Account titolare = scenario.optRichiedente();
         UUID id = scenario.richiestaCreata(titolare);
         MockHttpSession sessione = http.accedi(titolare);
-        assertEquals(200, http.esegui(leggiRichiesta(sessione, id)).getStatus(), "prima della revoca");
+        assertThat(http.esegui(leggiRichiesta(sessione, id)).getStatus()).as("prima della revoca").isEqualTo(200);
         var prima = scenario.istantanea(id);
 
         scenario.revoca(titolare);
         MockHttpServletResponse risposta = http.esegui(leggiRichiesta(sessione, id));
 
         ClientHttp.assertNonAutenticatoSenzaDati(risposta);
-        assertEquals(prima, scenario.istantanea(id));
+        assertThat(scenario.istantanea(id)).isEqualTo(prima);
     }
 
     @Test
     @DisplayName("CA-08 · un annullamento senza sessione su una pratica reale riceve 401 e nulla cambia")
     void annullamentoSenzaSessioneNonModifica() throws Exception {
-        http.richiediEndpointDellaCapacita(Capacita.ANNULLAMENTO_RICHIESTE, annulla(UUID.randomUUID(), MOTIVO));
+        http.richiediEndpointConsegnato(annulla(UUID.randomUUID(), MOTIVO));
         UUID id = scenario.richiestaCreata(scenario.optRichiedente());
         var prima = scenario.istantanea(id);
 
@@ -243,13 +240,13 @@ class SessioneHttpAccessiTest extends AccessiBlackBoxTest {
                 .header(anonima.csrf().header(), anonima.csrf().token()));
 
         ClientHttp.assertNonAutenticatoSenzaDati(risposta);
-        assertEquals(prima, scenario.istantanea(id), "stato e dati invariati");
+        assertThat(scenario.istantanea(id)).as("stato e dati invariati").isEqualTo(prima);
     }
 
     @Test
     @DisplayName("CA-08 · dopo la revoca un annullamento con la sessione aperta riceve 401 e nulla cambia")
     void annullamentoDopoRevocaNonModifica() throws Exception {
-        http.richiediEndpointDellaCapacita(Capacita.ANNULLAMENTO_RICHIESTE, annulla(UUID.randomUUID(), MOTIVO));
+        http.richiediEndpointConsegnato(annulla(UUID.randomUUID(), MOTIVO));
         Account titolare = scenario.optRichiedente();
         UUID id = scenario.richiestaCreata(titolare);
         MockHttpSession sessione = http.accedi(titolare);
@@ -261,7 +258,7 @@ class SessioneHttpAccessiTest extends AccessiBlackBoxTest {
                 .header(csrf.header(), csrf.token()));
 
         ClientHttp.assertNonAutenticatoSenzaDati(risposta);
-        assertEquals(prima, scenario.istantanea(id), "stato e dati invariati");
+        assertThat(scenario.istantanea(id)).as("stato e dati invariati").isEqualTo(prima);
     }
 
     @Test
@@ -286,7 +283,7 @@ class SessioneHttpAccessiTest extends AccessiBlackBoxTest {
     @Test
     @DisplayName("CA-09 · organizzazione e assegnazione alterate non permettono di annullare la pratica altrui")
     void assegnazioneAlterataNonConcedeAnnullamento() throws Exception {
-        http.richiediEndpointDellaCapacita(Capacita.ANNULLAMENTO_RICHIESTE, annulla(UUID.randomUUID(), MOTIVO));
+        http.richiediEndpointConsegnato(annulla(UUID.randomUUID(), MOTIVO));
         Account titolare = scenario.optRichiedente();
         Account estranea = scenario.optRichiedente();
         UUID id = scenario.richiestaCreata(titolare);
@@ -301,7 +298,7 @@ class SessioneHttpAccessiTest extends AccessiBlackBoxTest {
                 .param("erogatoreId", estranea.id().toString()).param("assegnatarioId", estranea.id().toString()));
 
         ClientHttp.assertDiniegoSenzaCorpo(risposta);
-        assertEquals(prima, scenario.istantanea(id), "stato e dati invariati");
+        assertThat(scenario.istantanea(id)).as("stato e dati invariati").isEqualTo(prima);
     }
 
     // ------------------------------------------------------------------ supporto
@@ -319,11 +316,12 @@ class SessioneHttpAccessiTest extends AccessiBlackBoxTest {
     /** Controllo positivo: con la sessione valida il destinatario legge il contatto ({@code 200}, dati minimi). */
     private Csrf verificaAccessoPrima(MockHttpSession sessione, ContattoPreparato contatto) throws Exception {
         MockHttpServletResponse prima = http.esegui(leggiContatto(sessione, contatto));
-        assertEquals(200, prima.getStatus(), "prima della scadenza o revoca la sessione è valida");
+        assertThat(prima.getStatus()).as("prima della scadenza o revoca la sessione è valida").isEqualTo(200);
         Map<String, Object> corpo = JsonPath.read(prima.getContentAsString(), "$");
-        assertEquals(contatto.contattoId().toString(), JsonPath.read(prima.getContentAsString(), "$.contatto.id"));
-        assertEquals(Set.of("contatto", "misuraId", "nomeMisura", "tipoDestinatario", "comuneCodice", "rispondibile", "assegnato"),
-                corpo.keySet(), "solo i dati minimi del contatto");
+        assertThat(JsonPath.<Object>read(prima.getContentAsString(), "$.contatto.id")).isEqualTo(contatto.contattoId().toString());
+        assertThat(corpo.keySet())
+                .as("solo i dati minimi del contatto")
+                .isEqualTo(Set.of("contatto", "misuraId", "nomeMisura", "tipoDestinatario", "comuneCodice", "rispondibile", "assegnato"));
         return http.csrf(sessione);
     }
 
@@ -337,7 +335,7 @@ class SessioneHttpAccessiTest extends AccessiBlackBoxTest {
         for (MockHttpServletResponse esito : List.of(lettura, risposta)) {
             ClientHttp.assertNonAutenticatoSenzaDati(esito);
         }
-        assertEquals("IN_ATTESA", esitoPerIlBanco(contatto), "il tentativo non deve registrare la risposta");
+        assertThat(esitoPerIlBanco(contatto)).as("il tentativo non deve registrare la risposta").isEqualTo("IN_ATTESA");
     }
 
     /** Esito del contatto riletto dal Banco tramite lo storico dei contatti. */
@@ -345,10 +343,10 @@ class SessioneHttpAccessiTest extends AccessiBlackBoxTest {
         MockHttpSession banco = http.accedi(scenario.banco());
         MockHttpServletResponse storico = http.esegui(get(CONTATTI_RICHIESTA, contatto.richiestaId()).session(banco)
                 .accept(MediaType.APPLICATION_JSON));
-        assertEquals(200, storico.getStatus(), "il Banco consulta lo storico dei contatti");
+        assertThat(storico.getStatus()).as("il Banco consulta lo storico dei contatti").isEqualTo(200);
         List<String> esiti = JsonPath.read(storico.getContentAsString(),
                 "$[?(@.id == '" + contatto.contattoId() + "')].esito");
-        assertEquals(1, esiti.size(), "il contatto deve comparire nello storico");
+        assertThat(esiti.size()).as("il contatto deve comparire nello storico").isEqualTo(1);
         return esiti.getFirst();
     }
 

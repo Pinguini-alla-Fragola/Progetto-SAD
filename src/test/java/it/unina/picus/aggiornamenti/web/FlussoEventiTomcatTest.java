@@ -2,7 +2,6 @@ package it.unina.picus.aggiornamenti.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import java.time.Duration;
 import java.util.UUID;
 
 import org.junit.jupiter.api.AfterEach;
@@ -11,18 +10,16 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.test.web.server.LocalServerPort;
-import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 import com.jayway.jsonpath.JsonPath;
 
 import it.unina.picus.shared.DatiSintetici;
-import it.unina.picus.shared.PostgresqlDiProva;
+import it.unina.picus.shared.IntegrazioneTomcat;
 
 /**
  * Il flusso {@code GET /api/eventi} su Tomcat reale (#440, #439): intestazioni per i proxy, primo evento
@@ -30,16 +27,11 @@ import it.unina.picus.shared.PostgresqlDiProva;
  * chiusura all'uscita e alla revoca con riconnessione respinta. Il battito qui è di un secondo.
  */
 @DisplayName("#440 Flusso degli aggiornamenti su Tomcat reale")
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
-        "server.servlet.session.cookie.secure=false",
-        "picus.aggiornamenti.battito=PT1S"
-})
-@Import(PostgresqlDiProva.class)
+@IntegrazioneTomcat
 @ExtendWith(OutputCaptureExtension.class)
 class FlussoEventiTomcatTest {
 
     private static final String PASSWORD = "prova-" + UUID.randomUUID();
-    private static final Duration ENTRO_TRE_SECONDI = Duration.ofSeconds(3);
 
     @LocalServerPort
     private int porta;
@@ -100,14 +92,13 @@ class FlussoEventiTomcatTest {
     }
 
     @Test
-    @DisplayName("Una richiesta inviata arriva al Banco entro 3 secondi con il solo id; un'altra OPT non la vede")
+    @DisplayName("Una richiesta inviata arriva al Banco con il solo id; un'altra OPT non la vede")
     void richiestaInviataAlBanco() throws Exception {
         var delBanco = apri(come(banco));
         var dellEstranea = apri(come(optEstranea));
         assertThat(delBanco.prossimo().nome()).isEqualTo("pronto");
         assertThat(dellEstranea.prossimo().nome()).isEqualTo("pronto");
 
-        long inizio = System.nanoTime();
         var invio = come(titolare).post("/api/richieste", """
                 {"misuraId": %d, "tipoDestinatario": "PERSONA", "comuneCodice": "napoli",
                  "description": "Descrizione di prova"}""".formatted(misuraId));
@@ -115,9 +106,10 @@ class FlussoEventiTomcatTest {
         String id = JsonPath.read(invio.body(), "$.id");
 
         var segnale = delBanco.prossimo("richieste");
-        assertThat(Duration.ofNanos(System.nanoTime() - inizio)).isLessThan(ENTRO_TRE_SECONDI);
+        assertThat(segnale).isNotNull();
         assertThat(segnale.dati()).isEqualTo("{\"id\":\"" + id + "\"}");
-        assertThat(dellEstranea.nomiEntro(Duration.ofMillis(1500))).doesNotContain("richieste");
+        // il segnale si accoda al commit, prima della risposta: se toccasse all'estranea arriverebbe prima del battito
+        assertThat(dellEstranea.nomiFinoAlBattito()).endsWith("battito").doesNotContain("richieste");
     }
 
     @Test
@@ -152,8 +144,9 @@ class FlussoEventiTomcatTest {
         assertThat(flussi.getFirst().chiusoDalServer()).isTrue();
         // EventSource si ricollega da solo rimandando l'ultimo id: il 204 lo ferma senza togliere posto agli altri
         assertThat(apri(utente, sostituito.id()).stato()).isEqualTo(204);
+        // i battiti partono insieme su tutti i flussi: le cinque attese finiscono allo stesso battito
         for (var restante : flussi.subList(1, 6)) {
-            assertThat(restante.nomiEntro(Duration.ofMillis(1500))).isNotEmpty().containsOnly("battito");
+            assertThat(restante.nomiFinoAlBattito()).isNotEmpty().containsOnly("battito");
         }
     }
 

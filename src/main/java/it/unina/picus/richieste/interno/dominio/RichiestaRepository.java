@@ -95,17 +95,6 @@ public interface RichiestaRepository {
     boolean aggiorna(StatoRichiesta statoAtteso, RichiestaDiMisura richiesta, OrigineTransizione origine);
 
     /**
-     * Legge dallo storico quando le pratiche indicate sono entrate nello stato letto dal chiamante.
-     * Lo stato va passato insieme all'identificativo: se nel frattempo la pratica è cambiata,
-     * l'istante resta quello dello stato letto.
-     *
-     * @param statiLetti stato letto di ciascuna pratica
-     * @return istante dell'ultima transizione verso lo stato letto; mancano le pratiche sconosciute
-     *         e quelle il cui stato è precedente allo storico
-     */
-    Map<UUID, Instant> entrateNegliStati(Map<UUID, StatoRichiesta> statiLetti);
-
-    /**
      * Legge dallo storico chi ha portato la pratica nello stato indicato, l'ultima volta che è successo.
      *
      * @param richiestaId pratica

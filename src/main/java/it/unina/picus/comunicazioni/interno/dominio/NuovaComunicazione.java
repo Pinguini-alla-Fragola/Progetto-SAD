@@ -38,4 +38,9 @@ public record NuovaComunicazione(UUID id, UUID mittenteId, String titolo, String
         }
         allegati = List.copyOf(allegati);
     }
+
+    /** {@return come si leggerà il testo, deciso dal genere al momento dell'invio} */
+    public FormatoTesto formato() {
+        return genere.formatoTesto();
+    }
 }

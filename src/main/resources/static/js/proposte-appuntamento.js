@@ -1,5 +1,8 @@
 import { api, ErroreHttp } from './area-client.js';
+import { impostaOrariCampo } from './campo-data.js';
 import { el } from './dom.js';
+import { LetturaRecente } from './lettura-recente.js';
+import { OrariAppuntamento } from './orari-appuntamento.js';
 import { messaggioErrore, mostraErroriForm, mostraEsito, pulisciErroriForm } from './esiti-form.js';
 import { formattaDataOra } from './formato-data.js';
 import { daIsoAOraDiRoma } from './fuso-roma.js';
@@ -9,6 +12,9 @@ const DI_PARTE = Object.freeze({ BANCO: 'del Banco', EROGATORE: 'dell’erogator
 const ALL_ALTRA_PARTE = Object.freeze({ BANCO: 'all’erogatore', EROGATORE: 'al Banco' });
 const NON_DISPONIBILI = 'Proposte non disponibili. Ricarica la pagina per riprovare.';
 const RILETTA = 'Nel frattempo la proposta è cambiata: ecco quella aggiornata. Rivedila prima di rispondere.';
+/** Le preferenze non si possono oscurare adesso: la proposta senza preferenze invece parte. */
+const PREFERENZE_NON_REGISTRABILI = 'PREFERENZE_NON_REGISTRABILI';
+const SENZA_PREFERENZE = 'Puoi anche inviare la proposta senza preferenze: svuota il campo e riprova.';
 
 export function percorsoProposte(richiestaId) {
     return '/api/richieste/' + encodeURIComponent(richiestaId) + '/proposte';
@@ -23,7 +29,7 @@ export function propostaCorrente(trattativa) {
 /** Che cosa manca, visto dalla parte che guarda: l'assenso non è la conferma dell'appuntamento. */
 export function statoPerLaParte(proposta, parte) {
     if (proposta.stato === 'ACCETTATA') {
-        return parte === 'BANCO' ? 'conferma l’accordo per fissarlo' : 'lo fissa il Banco confermando l’accordo';
+        return parte === 'BANCO' ? 'conferma l’appuntamento per fissarlo' : 'lo fissa il Banco confermandolo';
     }
     if (proposta.autore !== parte) return 'attende la tua risposta';
     return parte === 'BANCO' ? 'in attesa dell’assenso' : 'in attesa della risposta del Banco';
@@ -34,16 +40,39 @@ export function passoPerLaParte(trattativa) {
     const { parte } = trattativa;
     const corrente = propostaCorrente(trattativa);
     const banco = parte === 'BANCO';
-    if (!corrente) return banco ? 'Proponi data e luogo all’erogatore.' : 'Il Banco non ha ancora proposto un appuntamento.';
+    if (!corrente) {
+        return banco ? 'Proponi data e luogo all’erogatore, o conferma tu l’appuntamento se vi siete già accordati.'
+            : 'Il Banco non ha ancora proposto un appuntamento.';
+    }
     if (corrente.stato === 'ACCETTATA') {
-        return banco ? 'C’è l’assenso: conferma l’accordo per fissare l’appuntamento.'
-            : 'Assenso registrato: l’appuntamento è fissato quando il Banco conferma l’accordo.';
+        return banco ? 'C’è l’assenso: aggiungi il referente sul posto e conferma l’appuntamento.'
+            : 'Assenso registrato: l’appuntamento è fissato quando il Banco lo conferma.';
     }
     if (corrente.autore === parte) {
-        return banco ? 'Aspetta l’assenso dell’erogatore, poi conferma l’accordo.' : 'Aspetta la risposta del Banco.';
+        return banco ? 'Aspetta l’assenso dell’erogatore, o conferma tu l’appuntamento.' : 'Aspetta la risposta del Banco.';
     }
-    return banco ? 'L’erogatore propone un’alternativa: dai l’assenso o proponi un’altra data.'
+    return banco ? 'L’erogatore propone una data: dai l’assenso, proponine un’altra o conferma tu l’appuntamento.'
         : 'Il Banco propone un appuntamento: dai l’assenso o proponi un’alternativa.';
+}
+
+/** Titolo e nota del lato destro: la proposta da accettare, la propria in attesa o quella già accettata. */
+export function testaDaAccettare(trattativa) {
+    const corrente = propostaCorrente(trattativa);
+    const banco = trattativa.parte === 'BANCO';
+    if (!corrente) {
+        return { titolo: 'Proposta da accettare',
+            nota: banco ? 'Qui arriva la proposta dell’erogatore, se ne invia una.' : 'Qui arriva la proposta del Banco.' };
+    }
+    if (corrente.stato === 'ACCETTATA') {
+        return { titolo: 'Proposta accettata',
+            nota: banco ? 'C’è l’assenso: conferma l’appuntamento qui sotto.' : 'Il Banco fissa l’appuntamento confermandolo.' };
+    }
+    if (corrente.autore === trattativa.parte) {
+        return { titolo: 'La tua proposta',
+            nota: banco ? 'Aspetta l’assenso dell’erogatore, o conferma tu l’appuntamento qui sotto.' : 'Aspetta la risposta del Banco.' };
+    }
+    return { titolo: 'Proposta da accettare',
+        nota: banco ? 'L’erogatore propone questa data: dai l’assenso per fissarla.' : 'Il Banco propone questa data: dai l’assenso se ti va bene.' };
 }
 
 export function etichettaProponi(trattativa) {
@@ -206,6 +235,23 @@ function impostaCampi(form, valori) {
     }
 }
 
+/** Che cosa dice la conferma del Banco: con l'assenso mancano solo il referente o il link. */
+export function notaAccordo(corrente, accettata) {
+    if (accettata) return 'L’erogatore ha dato l’assenso: aggiungi il referente sul posto e conferma.';
+    if (corrente && corrente.autore !== 'BANCO') {
+        return 'Puoi fissarlo anche senza dare l’assenso alla proposta: per esempio se vi siete già accordati al telefono.';
+    }
+    return 'Puoi fissarlo quando vuoi, anche senza una proposta accettata: per esempio se vi siete già accordati al telefono.';
+}
+
+/** Data e luogo della proposta accettata, che la conferma riprende così come sono. */
+function riepilogoAccettata(proposta) {
+    const dove = proposta.modalita === 'A_DISTANZA' ? 'A distanza' : (proposta.luogo ?? '');
+    const testo = el('span');
+    testo.append(el('strong', formattaDataOra(proposta.dataOra)), dove ? ' · ' + dove : '');
+    return [icona('calendar'), testo];
+}
+
 function pulsante(testo, classe, azione, nomeIcona) {
     const nodo = el('button', testo, 'btn ' + classe);
     nodo.type = 'button';
@@ -231,8 +277,9 @@ export class ScambioProposte {
             corrente: byId('proposta-corrente'), azioni: byId('proposte-azioni'), form: byId('form-proposta'),
             legenda: byId('proposta-legenda'), modalita: byId('proposta-modalita'), luogo: byId('proposta-campo-luogo'),
             esito: byId('esito-proposte'), precedenti: byId('proposte-precedenti'), accordo: byId('form-accordo'),
-            passo: byId('coordinamento-esito')
+            passo: byId('coordinamento-esito'), titoloLato: byId('titolo-da-accettare'), notaLato: byId('nota-da-accettare')
         };
+        this.letturaOrari = new LetturaRecente();
         this.trattativa = null;
         this.compilataPer = undefined;
         this.accordoPer = undefined;
@@ -266,7 +313,37 @@ export class ScambioProposte {
         this.mostraForm();
         this.mostraAccordo();
         this.mostraPrecedenti();
+        void this.aggiornaOrari();
         if (trattativa.aperta && this.nodi.passo) this.nodi.passo.textContent = passoPerLaParte(trattativa);
+    }
+
+    /** Una lettura per proposta e accordo. Un errore degli orari lascia operativa la trattativa. */
+    async aggiornaOrari() {
+        const { form, accordo } = this.nodi;
+        const proposta = form.elements.namedItem('dataOra');
+        const manuale = accordo?.elements.namedItem('dataOra');
+        this.letturaOrari.annulla();
+        impostaOrariCampo(proposta, null);
+        impostaOrariCampo(manuale, null);
+        if (!this.trattativa.aperta || this.sezione.dataset.orariOpt !== 'true') return;
+        const campi = [];
+        if (!form.hidden) campi.push(proposta);
+        if (manuale && propostaCorrente(this.trattativa)?.stato !== 'ACCETTATA') campi.push(manuale);
+        if (!campi.length) return;
+        const lettura = this.letturaOrari.avvia();
+        let orari;
+        try {
+            const fasce = await this.leggi(this.url + '/orari', { signal: lettura.signal, condividi: false });
+            if (fasce === null) return;
+            orari = new OrariAppuntamento(fasce, this.adesso);
+        } catch {
+            orari = new OrariAppuntamento(null, this.adesso);
+        } finally {
+            this.letturaOrari.conclusa(lettura);
+        }
+        if (lettura.attuale()) {
+            for (const campo of campi) impostaOrariCampo(campo, orari);
+        }
     }
 
     mostraCorrente() {
@@ -279,6 +356,9 @@ export class ScambioProposte {
             contenuto = tagliandoVuoto('Nessuna proposta inviata. Proponi data e luogo all’erogatore.', 'Da proporre');
         } else contenuto = tagliandoVuoto('Il Banco non ha ancora proposto un appuntamento.', 'Da concordare');
         this.nodi.corrente.replaceChildren(contenuto);
+        const { titolo, nota } = testaDaAccettare(this.trattativa);
+        if (this.nodi.titoloLato) this.nodi.titoloLato.textContent = titolo;
+        if (this.nodi.notaLato) this.nodi.notaLato.textContent = nota;
     }
 
     mostraAzioni() {
@@ -286,7 +366,7 @@ export class ScambioProposte {
         const corrente = propostaCorrente(this.trattativa);
         const pulsanti = [];
         if (azioni.has('ASSENTI') && corrente) {
-            pulsanti.push(pulsante('Dai l’assenso', 'btn-primary', () => this.assenti(corrente.numero), 'check'));
+            pulsanti.push(pulsante('Dai l’assenso', 'btn-primary btn-blocco', () => this.assenti(corrente.numero), 'check'));
         }
         this.nodi.azioni.replaceChildren(...pulsanti);
         this.nodi.azioni.hidden = !pulsanti.length;
@@ -300,7 +380,8 @@ export class ScambioProposte {
         const { form, legenda, modalita, luogo } = this.nodi;
         const puoProporre = this.trattativa.aperta && this.trattativa.azioni.includes('PROPONI');
         form.hidden = !puoProporre;
-        this.sezione.classList?.toggle('appuntamento-solo-tagliando', !puoProporre);
+        const lato = this.sezione.querySelector?.('.lato-proponi');
+        if (lato) lato.hidden = !puoProporre;
         if (!puoProporre) return;
         const corrente = propostaCorrente(this.trattativa);
         const inPresenza = this.trattativa.modalita === 'IN_PRESENZA';
@@ -338,6 +419,8 @@ export class ScambioProposte {
             invia?.setAttribute('aria-disabled', 'true');
             return;
         }
+        // La conferma porta la revisione delle proposte mostrate: una proposta arrivata nel frattempo la ferma.
+        impostaCampi(form, { revisione: this.trattativa.revisione });
         const byId = id => form.querySelector('#' + id);
         const corrente = propostaCorrente(this.trattativa);
         const accettata = corrente?.stato === 'ACCETTATA' ? corrente : null;
@@ -355,12 +438,14 @@ export class ScambioProposte {
         const data = form.elements.namedItem('dataOra');
         if (data) data.min = daIsoAOraDiRoma(this.adesso().toISOString());
         invia?.removeAttribute('aria-disabled');
-        const nota = byId('accordo-nota');
-        if (nota) {
-            nota.hidden = Boolean(accettata);
-            nota.textContent = corrente && !accettata && corrente.autore !== 'BANCO'
-                ? 'Dai l’assenso alla proposta dell’erogatore, oppure scrivi qui i dettagli concordati fuori dall’app.'
-                : 'Se avete concordato i dettagli fuori dall’app, scrivili qui e conferma l’accordo.';
+        const nota = this.sezione.querySelector?.('#accordo-nota') ?? byId('accordo-nota');
+        if (nota) nota.textContent = notaAccordo(corrente, accettata);
+        const oppure = this.sezione.querySelector?.('.oppure');
+        if (oppure) oppure.hidden = Boolean(accettata);
+        const dallaProposta = byId('accordo-dalla-proposta');
+        if (dallaProposta) {
+            dallaProposta.hidden = !accettata;
+            dallaProposta.replaceChildren(...(accettata ? riepilogoAccettata(accettata) : []));
         }
         const chiave = accettata ? 'proposta ' + accettata.numero : 'modalità ' + modalita;
         if (chiave === this.accordoPer) return;
@@ -395,8 +480,8 @@ export class ScambioProposte {
 
     assenti(numero) {
         const conferma = this.trattativa.parte === 'BANCO'
-            ? 'Assenso registrato. Ora puoi confermare l’accordo.'
-            : 'Assenso inviato al Banco. L’appuntamento è fissato quando il Banco conferma l’accordo.';
+            ? 'Assenso registrato. Ora aggiungi il referente e conferma l’appuntamento.'
+            : 'Assenso inviato al Banco. L’appuntamento è fissato quando il Banco lo conferma.';
         return this.esegui(() => this.leggi(this.url + '/' + numero + '/assenso', { method: 'POST' }), conferma);
     }
 
@@ -424,6 +509,11 @@ export class ScambioProposte {
         if (stato === 409) {
             if (await this.rileggi()) mostraEsito(this.nodi.esito, RILETTA, { errore: true });
             this.sezione.focus?.();
+            return;
+        }
+        if (causa?.codice === PREFERENZE_NON_REGISTRABILI) {
+            mostraErroriForm(this.nodi.form, { preferenze: SENZA_PREFERENZE });
+            mostraEsito(this.nodi.esito, messaggioErrore(causa), { errore: true });
             return;
         }
         mostraEsito(this.nodi.esito, messaggioErrore(causa), { errore: true, mostraLogin: stato === 401 });

@@ -1,8 +1,6 @@
 package it.unina.picus.richieste.interno.applicazione;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.doThrow;
 
 import java.util.UUID;
@@ -11,7 +9,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.util.AopTestUtils;
 
@@ -24,9 +21,9 @@ import it.unina.picus.utenze.api.UtenzeApi.TipoErogatore;
 
 /**
  * #67: l'annullamento dopo la revoca è registrato nel commit della revoca e ripreso se il primo
- * tentativo fallisce. La ripresa automatica è rimandata di un'ora, così la avvia solo il test.
+ * tentativo fallisce. La ripresa automatica gira una volta all'ora ({@code application.properties} dei test), così la avvia solo
+ * il test.
  */
-@TestPropertySource(properties = "picus.richieste.ripresa-annullamenti-revoca=PT1H")
 @DisplayName("#67 · Ripresa dell'annullamento dopo la revoca")
 class RipresaAnnullamentoRevocaTest extends BlackBoxPostgresTest {
 
@@ -52,18 +49,18 @@ class RipresaAnnullamentoRevocaTest extends BlackBoxPostgresTest {
 
         scenario.amministrazione().revocaUtenzaOperatore(scenario.banco().identita(), erogatore.id());
 
-        assertEquals(StatoRichiesta.IN_PROGRAMMAZIONE, scenario.istantanea(id).richiesta().stato(),
-                "il primo tentativo non ha annullato la pratica");
-        assertEquals(1, tentativi(erogatore.id()), "la revoca resta in coda con un tentativo fallito");
-        assertTrue(rimandata(erogatore.id()), "il tentativo successivo è rimandato");
+        assertThat(scenario.istantanea(id).richiesta().stato())
+                .as("il primo tentativo non ha annullato la pratica").isEqualTo(StatoRichiesta.IN_PROGRAMMAZIONE);
+        assertThat(tentativi(erogatore.id())).as("la revoca resta in coda con un tentativo fallito").isEqualTo(1);
+        assertThat(rimandata(erogatore.id())).as("il tentativo successivo è rimandato").isTrue();
 
         rendiDovuta(erogatore.id());
         ripresa.riprendiDovuti();
 
         RichiestaDettaglio dopo = scenario.istantanea(id);
-        assertEquals(StatoRichiesta.ANNULLATA, dopo.richiesta().stato());
-        assertEquals(ServizioAnnullamentoRevocaErogatore.MOTIVO_REVOCA_EROGATORE, dopo.motivoAnnullamento());
-        assertEquals(0, righe(erogatore.id()), "la revoca esce dalla coda con l'annullamento");
+        assertThat(dopo.richiesta().stato()).isEqualTo(StatoRichiesta.ANNULLATA);
+        assertThat(dopo.motivoAnnullamento()).isEqualTo(ServizioAnnullamentoRevocaErogatore.MOTIVO_REVOCA_EROGATORE);
+        assertThat(righe(erogatore.id())).as("la revoca esce dalla coda con l'annullamento").isEqualTo(0);
     }
 
     @Test
@@ -75,8 +72,8 @@ class RipresaAnnullamentoRevocaTest extends BlackBoxPostgresTest {
 
         scenario.amministrazione().revocaUtenzaOpt(scenario.banco().identita(), erogatore.id());
 
-        assertEquals(StatoRichiesta.ANNULLATA, scenario.istantanea(id).richiesta().stato());
-        assertEquals(0, righe(erogatore.id()));
+        assertThat(scenario.istantanea(id).richiesta().stato()).isEqualTo(StatoRichiesta.ANNULLATA);
+        assertThat(righe(erogatore.id())).isEqualTo(0);
     }
 
     @Test
@@ -87,7 +84,7 @@ class RipresaAnnullamentoRevocaTest extends BlackBoxPostgresTest {
         scenario.richiestaInProgrammazione(titolare, erogatore);
         scenario.amministrazione().revocaUtenzaOpt(scenario.banco().identita(), erogatore.id());
 
-        assertFalse(ripresa.elabora(erogatore.id()), "la riga è già stata tolta");
+        assertThat(ripresa.elabora(erogatore.id())).as("la riga è già stata tolta").isFalse();
     }
 
     @Test
@@ -103,9 +100,9 @@ class RipresaAnnullamentoRevocaTest extends BlackBoxPostgresTest {
         ripresa.riprendiDovuti();
 
         RichiestaDettaglio dopo = scenario.istantanea(id);
-        assertEquals(StatoRichiesta.ANNULLATA, dopo.richiesta().stato());
-        assertEquals(ServizioAnnullamentoRevocaErogatore.MOTIVO_REVOCA_EROGATORE, dopo.motivoAnnullamento());
-        assertEquals(0, righe(erogatore.id()));
+        assertThat(dopo.richiesta().stato()).isEqualTo(StatoRichiesta.ANNULLATA);
+        assertThat(dopo.motivoAnnullamento()).isEqualTo(ServizioAnnullamentoRevocaErogatore.MOTIVO_REVOCA_EROGATORE);
+        assertThat(righe(erogatore.id())).isEqualTo(0);
     }
 
     private int righe(UUID erogatoreId) {

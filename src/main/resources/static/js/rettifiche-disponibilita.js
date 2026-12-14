@@ -14,14 +14,14 @@ export function descriviDisponibilita({ stato, scadenza } = {}, { oggetto, chius
         return {
             stato: 'aperte',
             testo: scadenza
-                ? `Puoi correggere ${oggetto} fino al ${formattaDataOra(scadenza)} (ora di Roma).`
+                ? `Puoi correggere ${oggetto} fino al ${formattaDataOra(scadenza)}.`
                 : `Puoi correggere ${oggetto}: il Banco non ha fissato una scadenza.`
         };
     }
     if (stato === 'SCADUTA') {
         return {
             stato: 'scadute',
-            testo: `Il termine per correggere ${oggetto} è scaduto il ${formattaDataOra(scadenza)} (ora di Roma).`
+            testo: `Il termine per correggere ${oggetto} è scaduto il ${formattaDataOra(scadenza)}.`
         };
     }
     return { stato: 'chiuse', testo: chiusa };

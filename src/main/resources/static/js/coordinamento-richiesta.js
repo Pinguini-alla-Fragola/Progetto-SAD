@@ -1,15 +1,19 @@
 import { api } from './area-client.js';
 import { renderList, listRow } from './list-view.js';
 import { confermaOperazione, confermaPresaInCarico } from './conferma.js';
-import { aggiornaRifiuto } from './accordo.js';
+import { aggiornaRifiuto, motivoBloccoRifiuto } from './accordo.js';
+import { chiaveContatto, ultimiContatti } from './contatti-erogatori.js';
 import { chiaviComuniErogatore, normalizzaChiaveComune } from './mappa-dati.js';
-import { urlFotoOpt, caricaPosizioniOpt } from './mappa-sedi.js';
+import { urlFotoOpt } from './foto-opt.js';
+import { caricaPosizioniOpt } from './mappa-sedi.js';
 import { caricaNomiComuni, nomeComune } from './avvisi-operativi.js';
 import { caricaLista, etichetta, etichette, link, pulsante } from './richieste-area.js';
 import { el as elemento, elSvg as forma } from './dom.js';
-import { ripiega } from './registro-errori.js';
+import { registraErrore, ripiega } from './registro-errori.js';
 import { tempoDiAttesa, etichettaDiAttesa } from './attesa-contatto.js';
 import { icona } from './pannello-contenuti.js';
+import { messaggioErrore } from './esiti-form.js';
+import { seguiDatiDellaPagina } from './pagina-aggiornata.js';
 
 /*
  * Coordinamento dal dettaglio della richiesta: presa in carico, contatti con gli erogatori e mappa.
@@ -68,7 +72,6 @@ function pulsanteRitiro(id, attesa, erogatore, esito) {
     }));
 }
 
-const chiaveContatto = e => e.accountId + '|' + e.ambito;
 const PUNTI = Object.freeze({
     IN_ATTESA: 'in_attesa', DISPONIBILE: 'disponibile', NON_DISPONIBILE: 'non_disponibile', RITIRATO: 'ritirato'
 });
@@ -153,7 +156,7 @@ function mostraStatoContatti({ esito, candidati, ultimi, attesa }) {
  * aver sentito gli erogatori locali. In sola lettura, prima della presa in carico, non ci sono azioni.
  */
 function azioniCandidato(contesto, c, esitoAzione = contesto.esito) {
-    const { id, ultimi, attesa, localiDaValutare, solaLettura, ritiro } = contesto;
+    const { id, ultimi, attesa, bloccoDistanza, solaLettura, ritiro } = contesto;
     if (solaLettura) return [];
     const e = c.erogatore;
     const ultimo = ultimi.get(chiaveContatto(e));
@@ -176,13 +179,13 @@ function azioniCandidato(contesto, c, esitoAzione = contesto.esito) {
         bottone = ultimo ? pillola('Chiedi di nuovo', 'refresh', 'secondary', chiedi, esitoAzione)
             : pillola('Chiedi', 'send', 'primary', chiedi, esitoAzione);
     }
-    if (e.ambito === 'CENTRO_PICUS_A_DISTANZA' && localiDaValutare) bottone.disabled = true;
+    if (e.ambito === 'CENTRO_PICUS_A_DISTANZA' && bloccoDistanza) bottone.disabled = true;
     return [bottone];
 }
 
 /** Riga di un erogatore candidato; passandoci sopra si indica il suo comune sulla mappa. */
 function rigaCandidato(contesto, c, posizioni) {
-    const { ultimi, comuni, localiDaValutare, solaLettura } = contesto;
+    const { ultimi, comuni, bloccoDistanza, solaLettura } = contesto;
     const e = c.erogatore;
     const ultimo = ultimi.get(chiaveContatto(e));
     const remoto = e.ambito === 'CENTRO_PICUS_A_DISTANZA';
@@ -196,8 +199,8 @@ function rigaCandidato(contesto, c, posizioni) {
     testo.append(elemento('strong', e.nomeVisualizzato), elemento('p', luogoErogatore(e, comuni), 'erogatore-luogo'));
     const altrove = remoto ? '' : altriComuniErogatore(e, comuni);
     if (altrove) testo.append(elemento('p', altrove, 'erogatore-luogo erogatore-altri-comuni'));
-    if (remoto && localiDaValutare && !solaLettura) {
-        testo.append(elemento('p', 'Si sblocca dopo aver sentito gli erogatori locali.', 'erogatore-nota'));
+    if (remoto && bloccoDistanza && !solaLettura) {
+        testo.append(elemento('p', bloccoDistanza, 'erogatore-nota'));
     }
     nodo.append(segnoErogatore(e, posizioni.get(e.accountId)), testo);
     const azioni = azioniCandidato(contesto, c);
@@ -247,21 +250,28 @@ function avviaMappa(contesto, sezione, posizioniOpt) {
  * Contatti già fatti, erogatori candidati e, se la pagina la prevede, la mappa. Con `ritiro` le righe offrono il ritiro
  * del contatto in attesa; con `solaLettura` l'elenco mostra solo chi c'è e la frase del passo non cambia.
  */
-async function mostraContatti(id, esito, { ritiro = false, solaLettura = false } = {}) {
-    const [contatti, candidati, comuni] = await Promise.all([
+async function mostraContatti(pagina, id, esito, { ritiro = false, solaLettura = false } = {}) {
+    // Un erogatore che cambia le misure offerte, i comuni o il profilo cambia i candidati: la pagina li rilegge (#441).
+    // L'iscrizione precede la prima lettura, così un segnale arrivato mentre si attendono le altre risposte non si perde.
+    const seguiti = seguiDatiDellaPagina(['catalogo', 'utenze'],
+        () => api('/api/richieste/' + id + '/candidati', { automatica: true }), pagina);
+    const [contatti, candidati, comuni, comandi] = await Promise.all([
         api('/api/richieste/' + id + '/contatti'),
         api('/api/richieste/' + id + '/candidati'),
-        caricaNomiComuni()
+        caricaNomiComuni(),
+        solaLettura ? null : api('/api/richieste/' + id + '/azioni')
     ]);
-    const ultimi = new Map(contatti.map(c => [c.erogatoreId + '|' + c.ambito, c]));
+    void seguiti.mostrati(candidati);
+    const ultimi = ultimiContatti(contatti);
     const attesa = contatti.find(c => c.esito === 'IN_ATTESA');
+    // Blocchi decisi dal server con le regole dei comandi: il browser li mostra soltanto.
+    const bloccoDistanza = comandi?.bloccoInterpelloADistanza ?? '';
     const contesto = {
         id, esito, contatti, candidati, comuni, ultimi, attesa, ritiro, solaLettura, righe: [], mappa: null,
-        localiDaValutare: candidati.some(({ erogatore: e }) => e.ambito !== 'CENTRO_PICUS_A_DISTANZA'
-            && ultimi.get(chiaveContatto(e))?.esito !== 'NON_DISPONIBILE')
+        bloccoDistanza
     };
     if (!solaLettura) {
-        aggiornaRifiuto(contatti, candidati);
+        aggiornaRifiuto(motivoBloccoRifiuto(comandi));
         mostraStatoContatti(contesto);
     }
     // Le sedi delle OPT servono sia alle foto dell'elenco sia alla mappa: si leggono una volta sola.
@@ -292,7 +302,7 @@ export async function avviaCoordinamento(pagina) {
             location.reload();
         }, esito, () => confermaPresaInCarico(pagina.dataset.opt)));
         if (document.getElementById('sezione-mappa-erogatori')) {
-            await mostraContatti(id, esito, { solaLettura: true })
+            await mostraContatti(pagina, id, esito, { solaLettura: true })
                 .catch(ripiega('Erogatori compatibili non disponibili', () => null));
         }
         return;
@@ -300,9 +310,10 @@ export async function avviaCoordinamento(pagina) {
     if (!ammesse.has('INTERPELLA')) return;
     esito.textContent = 'Caricamento dei contatti…';
     try {
-        await mostraContatti(id, esito, { ritiro: ammesse.has('RITIRA_CONTATTO') });
+        await mostraContatti(pagina, id, esito, { ritiro: ammesse.has('RITIRA_CONTATTO') });
     } catch (causa) {
-        esito.textContent = causa.stato ? causa.message : 'Connessione interrotta. Ricarica per aggiornare i contatti.';
+        registraErrore('Contatti non caricati', causa);
+        esito.textContent = messaggioErrore(causa, { rete: 'Ricarica per aggiornare i contatti.' });
         esito.classList.add('picus-errore');
         azioni.append(link('Riprova', location.pathname + location.search));
     }

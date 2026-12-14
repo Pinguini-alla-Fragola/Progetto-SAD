@@ -33,15 +33,16 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import it.unina.picus.shared.DatiSintetici;
 import it.unina.picus.shared.IntegrazionePostgresql;
-import it.unina.picus.shared.InvioEmail;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.RuoloUtente;
+import it.unina.picus.utenze.interno.applicazione.AttivazioneUtenzaService.SceltaAttivazione;
+import it.unina.picus.utenze.interno.dominio.ArchivioConsensi;
+import it.unina.picus.utenze.interno.dominio.TestoLegale;
 import it.unina.picus.utenze.interno.persistenza.AccountRepository;
 import it.unina.picus.utenze.interno.persistenza.TokenAttivazioneRepository;
 import it.unina.picus.utenze.web.OperatoriDiProva;
@@ -57,6 +58,10 @@ import it.unina.picus.utenze.web.OperatoriDiProva;
 @IntegrazionePostgresql
 @DisplayName("Scadenza a 72 ore del link di attivazione dell'Operatore su PostgreSQL (#154, storia #27)")
 class AttivazioneOperatoreScadenzaTest {
+
+    /** OPT e operatori attivano accettando i Termini, senza consenso alla misurazione delle aperture. */
+    private static final SceltaAttivazione SOLO_TERMINI =
+            new SceltaAttivazione(true, false, TestoLegale.TERMINI.versione(), null);
 
     private static final Instant EMISSIONE = Instant.parse("2026-11-20T09:00:00Z");
     private static final Instant SCADENZA = EMISSIONE.plus(VALIDITA_LINK);
@@ -78,13 +83,16 @@ class AttivazioneOperatoreScadenzaTest {
     private TokenAttivazioneRepository tokens;
 
     @Autowired
+    private AccountBloccati bloccati;
+
+    @Autowired
     private PasswordEncoder encoder;
 
     @Autowired
     private TransactionTemplate transazioni;
 
-    @MockitoSpyBean
-    private InvioEmail posta;
+    @Autowired
+    private ArchivioConsensi consensi;
 
     private OperatoriDiProva operatori;
     private IdentitaAutenticata banco;
@@ -124,7 +132,7 @@ class AttivazioneOperatoreScadenzaTest {
             Instant istante = SCADENZA.minus(UN_MILLISECONDO);
 
             assertThat(alle(istante).isTokenValido(link)).isTrue();
-            transazioni.executeWithoutResult(stato -> alle(istante).attivaAccount(link, PASSWORD));
+            transazioni.executeWithoutResult(stato -> alle(istante).attivaAccount(link, PASSWORD, SOLO_TERMINI));
 
             assertThat(operatori.stato(id)).isEqualTo("ATTIVO");
             assertThat(encoder.matches(PASSWORD, operatori.passwordHash(id))).isTrue();
@@ -155,7 +163,7 @@ class AttivazioneOperatoreScadenzaTest {
             String hashPrima = operatori.passwordHash(id);
 
             assertThatThrownBy(() -> transazioni.executeWithoutResult(
-                    stato -> alle(SCADENZA).attivaAccount(link, PASSWORD)))
+                    stato -> alle(SCADENZA).attivaAccount(link, PASSWORD, SOLO_TERMINI)))
                     .isExactlyInstanceOf(TokenAttivazioneNonValidoException.class)
                     .hasMessage("Il link di attivazione è scaduto o è già stato utilizzato.");
 
@@ -178,7 +186,7 @@ class AttivazioneOperatoreScadenzaTest {
 
     /** Copia del servizio con l'orologio fermo all'istante indicato e la durata di produzione. */
     private AttivazioneUtenzaService alle(Instant istante) {
-        return new AttivazioneUtenzaService(accounts, tokens, encoder, VALIDITA_LINK,
-                Clock.fixed(istante, ZoneOffset.UTC));
+        return new AttivazioneUtenzaService(accounts, bloccati, tokens, encoder, transazioni.getTransactionManager(),
+                evento -> { }, consensi, VALIDITA_LINK, Clock.fixed(istante, ZoneOffset.UTC));
     }
 }

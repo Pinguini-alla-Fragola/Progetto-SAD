@@ -19,3 +19,6 @@ Le priorità in tabella sono quelle proposte dal team.
 | [QS-05B Ripristino da backup dopo la perdita del database](QS-05B-ripristino-da-backup.md) | Disponibilità | P2 |
 | [QS-06 Aggiornamento del catalogo senza rilascio software](QS-06-modificabilita.md) | Modificabilità | P2 |
 | [QS-07 Ripetere un invio dopo un’interruzione della connessione](QS-07-ritentativo-invio.md) | Affidabilità | P2 |
+| [QS-17 Un assistente AI resta nel perimetro del suo account](QS-17-isolamento-assistenti.md) | Sicurezza | P1 |
+| [QS-19 Il Banco spegne gli assistenti AI di un ruolo](QS-19-spegnimento-assistenti.md) | Disponibilità | P2 |
+| [QS-20 Ogni chiamata di un assistente AI resta nel registro](QS-20-registro-assistenti.md) | Tracciabilità | P2 |

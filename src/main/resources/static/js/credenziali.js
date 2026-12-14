@@ -1,34 +1,24 @@
 import { api } from './area-client.js';
 import { collegaConferma, collegaOcchi, collegaRobustezza } from './campo-password.js';
-import { messaggioErrore } from './esiti-form.js';
-import { leggiTokenDelLink } from './link-monouso.js';
+import { collegaVerificaDelLink, messaggiDelLink, scriviEsito as scrivi } from './link-monouso.js';
 
-const MESSAGGIO_TROPPE_RICHIESTE = 'Hai chiesto troppi link per questo indirizzo. Riprova tra qualche minuto.';
-const RICHIESTA_NON_INVIATA = 'Richiesta non inviata. Riprova tra qualche minuto.';
-const TROPPI_LINK_NON_INVIATA =
-    'Richiesta non inviata: hai chiesto troppi link per questo indirizzo. Riprova tra qualche minuto.';
+const { descriviErrore, descriviRichiestaNonInviata } =
+    messaggiDelLink('hai chiesto troppi link per questo indirizzo');
 
-/** Il server dà già un messaggio leggibile; il limite di richieste ha il suo testo, perché non dura un minuto. */
-function descriviErrore(causa) {
-    if (causa?.stato === 429) return MESSAGGIO_TROPPE_RICHIESTE;
-    return messaggioErrore(causa);
-}
+/** Codice del server per una scelta fatta su un testo cambiato dopo l'apertura della pagina (#262). */
+const CODICE_TESTI_CAMBIATI = 'TESTI_CAMBIATI';
+const TESTI_CAMBIATI = 'I testi sono cambiati da quando hai aperto la pagina: rileggili e scegli di nuovo.';
 
-/**
- * Richiesta di un nuovo link che non è partita: un'email da correggere ha il testo del server, il limite il suo; per
- * servizio occupato, errore del server o rete basta dire che la richiesta non è stata inviata.
- */
-function descriviRichiestaNonInviata(causa) {
-    if (causa?.stato === 429) return TROPPI_LINK_NON_INVIATA;
-    if (causa?.stato === 400) return messaggioErrore(causa);
-    return RICHIESTA_NON_INVIATA;
-}
+/** Versioni dei testi mostrati, come le dà la verifica del link: tornano al server con le scelte. */
+const versioniDa = ({ versioneTermini, versioneInformativa } = {}) => ({ versioneTermini, versioneInformativa });
 
 /**
  * Attivazione dell'account o richiesta di un nuovo link. Senza link, o con un link non più valido, il modulo chiede
  * l'email; con un link valido mostra l'email dell'account in sola lettura e chiede la password due volte, con occhio,
  * robustezza e verifica della conferma. La password parte insieme al token, che resta in memoria e non passa dal
- * server con la pagina; la conferma non lascia la pagina.
+ * server con la pagina; la conferma non lascia la pagina. Le scelte di OPT e operatori partono con le versioni dei
+ * testi mostrati: se nel frattempo sono cambiati, le caselle tornano come all'apertura e la pagina chiede di
+ * rileggerli.
  */
 export async function avviaCredenziali(form = document.getElementById('credenziali')) {
     if (!form) return;
@@ -37,18 +27,18 @@ export async function avviaCredenziali(form = document.getElementById('credenzia
     const esito = document.getElementById('esito');
     const gruppoEmail = document.getElementById('gruppo-email');
     const gruppoPassword = document.getElementById('gruppo-password');
+    const gruppoConsensi = document.getElementById('gruppo-consensi');
+    const accettaTermini = document.getElementById('accetta-termini');
+    const consensoMisurazione = document.getElementById('consenso-misurazione');
     const password = document.getElementById('password');
     const conferma = document.getElementById('conferma-password');
     const aggiornaRobustezza = collegaRobustezza(password, document.getElementById('robustezza'));
     const aggiornaConferma = collegaConferma(password, conferma, document.getElementById('verifica-password'));
     collegaOcchi(form);
     let tokenLink = null;
+    let versioni = versioniDa();
 
-    /** Scrive l'esito della pagina; un errore è in rosso. */
-    function scriviEsito(testo, errore = false) {
-        esito.textContent = testo;
-        esito.classList.toggle('picus-errore', errore);
-    }
+    const scriviEsito = (testo, errore = false) => scrivi(esito, testo, errore);
 
     /** Abilita un gruppo di campi e disabilita l'altro: i campi disabilitati non si validano e non si inviano. */
     function mostraGruppo(gruppoAttivo, gruppoInattivo) {
@@ -64,8 +54,11 @@ export async function avviaCredenziali(form = document.getElementById('credenzia
         button.textContent = button.dataset.testoNuovoLink;
     }
 
-    /** Link valido: titolo, email dell'account e scelta della password al posto della richiesta del link. */
-    function mostraSceltaPassword(email) {
+    /**
+     * Link valido: titolo, email dell'account e scelta della password al posto della richiesta del link. Per OPT e
+     * operatori anche Termini, da spuntare, e misurazione delle aperture (#262), già spuntata: chi vuole se ne esclude.
+     */
+    function mostraSceltaPassword(email, consensiRichiesti) {
         const titolo = document.getElementById('titolo-attivazione');
         titolo.textContent = titolo.dataset.titoloPassword;
         document.getElementById('descrizione-richiesta').hidden = true;
@@ -74,57 +67,14 @@ export async function avviaCredenziali(form = document.getElementById('credenzia
         campoEmail.defaultValue = typeof email === 'string' ? email : '';
         campoEmail.value = campoEmail.defaultValue;
         mostraGruppo(gruppoPassword, gruppoEmail);
+        if (gruppoConsensi) {
+            gruppoConsensi.hidden = consensiRichiesti !== true;
+            gruppoConsensi.disabled = consensiRichiesti !== true;
+        }
         document.getElementById('link-scaduto').hidden = false;
         button.textContent = button.dataset.testoPassword;
         password.focus();
     }
-
-    const riprova = document.getElementById('riprova-verifica');
-    const pulsanteRiprova = document.getElementById('pulsante-riprova-verifica');
-    // Token del link non ancora verificato: resta in memoria finché il server non lo dichiara non valido, così una
-    // verifica non riuscita si può ripetere senza riaprire l'email. Non va nel documento, nell'URL o nello storage.
-    let tokenDaVerificare = null;
-
-    /**
-     * Link valido: si sceglie la password. Link scaduto, già usato o inventato: si chiede un nuovo link. Errori di
-     * rete, del server o del limite non dicono nulla sul link: si può riprovare la verifica.
-     */
-    async function verificaLink(token) {
-        scriviEsito('');
-        document.getElementById('troppi-tentativi').hidden = true;
-        try {
-            const { valido, email } = await api('/api/auth/attiva/verifica', { method: 'POST', body: { token } });
-            if (valido === false) {
-                riprova.hidden = true;
-                tokenDaVerificare = null;
-                mostraAvviso('link-non-valido');
-                return;
-            }
-            if (valido !== true) {
-                scriviEsito('Verifica del link non confermata. Riprova.', true);
-                riprova.hidden = false;
-                return;
-            }
-            riprova.hidden = true;
-            tokenDaVerificare = null;
-            tokenLink = token;
-            mostraSceltaPassword(email);
-        } catch (causa) {
-            if (causa?.stato === 429) mostraAvviso('troppi-tentativi');
-            else scriviEsito(descriviErrore(causa), true);
-            riprova.hidden = false;
-        }
-    }
-
-    pulsanteRiprova?.addEventListener('click', async () => {
-        if (pulsanteRiprova.disabled || !tokenDaVerificare) return;
-        pulsanteRiprova.disabled = true;
-        try {
-            await verificaLink(tokenDaVerificare);
-        } finally {
-            pulsanteRiprova.disabled = false;
-        }
-    });
 
     form.addEventListener('submit', async (event) => {
         event.preventDefault();
@@ -138,6 +88,12 @@ export async function avviaCredenziali(form = document.getElementById('credenzia
         }
         const corpo = Object.fromEntries(new FormData(form));
         if (conLink) corpo.token = tokenLink;
+        // Le scelte partono solo se richieste: per il Banco il gruppo resta chiuso e il server non le aspetta.
+        if (conLink && gruppoConsensi && !gruppoConsensi.disabled) {
+            corpo.accettaTermini = accettaTermini.checked;
+            corpo.consensoMisurazione = consensoMisurazione.checked;
+            Object.assign(corpo, versioni);
+        }
         button.disabled = true;
         scriviEsito('');
         try {
@@ -154,13 +110,43 @@ export async function avviaCredenziali(form = document.getElementById('credenzia
                 document.getElementById('vai-al-login').hidden = false;
             }
         } catch (causa) {
-            scriviEsito(conLink ? descriviErrore(causa) : descriviRichiestaNonInviata(causa), true);
+            if (conLink && causa?.codice === CODICE_TESTI_CAMBIATI) await testiCambiati(causa);
+            else scriviEsito(conLink ? descriviErrore(causa) : descriviRichiestaNonInviata(causa), true);
         } finally {
             // dopo l'attivazione il modulo resta chiuso: il pulsante torna attivo solo se si può riprovare
             if (!campi.disabled) button.disabled = false;
         }
     });
 
-    tokenDaVerificare = leggiTokenDelLink();
-    if (tokenDaVerificare) await verificaLink(tokenDaVerificare);
+    /**
+     * I testi sono cambiati dopo l'apertura della pagina: nessuna scelta è registrata e il link vale ancora. Le caselle
+     * tornano come all'apertura e le nuove versioni arrivano da una nuova verifica del link; i collegamenti aprono i
+     * testi nuovi.
+     */
+    async function testiCambiati(causa) {
+        accettaTermini.checked = false;
+        consensoMisurazione.checked = true;
+        scriviEsito(causa.messaggioServer || TESTI_CAMBIATI, true);
+        try {
+            const risposta = await verificaLink(tokenLink);
+            if (risposta?.valido === true) versioni = versioniDa(risposta);
+        } catch {
+            // restano le versioni lette: un nuovo invio riceve di nuovo lo stesso avviso
+        }
+        accettaTermini.focus();
+    }
+
+    const verificaLink = token => api('/api/auth/attiva/verifica', { method: 'POST', body: { token } });
+
+    await collegaVerificaDelLink({
+        verifica: verificaLink,
+        valido(token, risposta) {
+            tokenLink = token;
+            versioni = versioniDa(risposta);
+            mostraSceltaPassword(risposta.email, risposta.consensiRichiesti);
+        },
+        avviso: mostraAvviso,
+        esito: scriviEsito,
+        descriviErrore
+    });
 }

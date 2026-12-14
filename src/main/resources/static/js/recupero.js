@@ -1,40 +1,25 @@
 import { api } from './area-client.js';
-import { messaggioErrore } from './esiti-form.js';
-import { leggiTokenDelLink } from './link-monouso.js';
+import { collegaConferma, collegaOcchi, collegaRobustezza } from './campo-password.js';
+import { collegaVerificaDelLink, messaggiDelLink, scriviEsito } from './link-monouso.js';
 
-const MESSAGGIO_TROPPE_RICHIESTE = 'Hai fatto troppe richieste per questo indirizzo. Riprova tra qualche minuto.';
-const RICHIESTA_NON_INVIATA = 'Richiesta non inviata. Riprova tra qualche minuto.';
-const TROPPE_RICHIESTE_NON_INVIATA =
-    'Richiesta non inviata: hai fatto troppe richieste per questo indirizzo. Riprova tra qualche minuto.';
+const { descriviErrore, descriviRichiestaNonInviata } =
+    messaggiDelLink('hai fatto troppe richieste per questo indirizzo');
 const LINK_NON_VALIDO = 410;
-
-/** Il server dà già un messaggio leggibile; il limite di richieste ha il suo testo, perché non dura un minuto. */
-function descriviErrore(causa) {
-    if (causa?.stato === 429) return MESSAGGIO_TROPPE_RICHIESTE;
-    return messaggioErrore(causa);
-}
-
-/**
- * Richiesta del link che non è partita: un'email da correggere ha il testo del server, il limite il suo; per
- * servizio occupato, errore del server o rete basta dire che la richiesta non è stata inviata.
- */
-function descriviRichiestaNonInviata(causa) {
-    if (causa?.stato === 429) return TROPPE_RICHIESTE_NON_INVIATA;
-    if (causa?.stato === 400) return messaggioErrore(causa);
-    return RICHIESTA_NON_INVIATA;
-}
-
-/** Scrive l'esito della pagina: in rosso se è un errore, altrimenti nel colore normale. */
-function scriviEsito(esito, testo, errore = false) {
-    esito.textContent = testo;
-    esito.classList.toggle('picus-errore', errore);
-}
 
 /** Richiesta del link e, con il link ricevuto, scelta della nuova password. */
 export async function avviaRecupero() {
     const richiesta = document.getElementById('richiesta-recupero');
     collegaRichiesta(richiesta);
-    await collegaCambio(document.getElementById('cambio-password'), richiesta);
+    const modulo = document.getElementById('cambio-password');
+    if (!modulo) return;
+    const cambio = new CambioPassword(modulo, richiesta);
+    await collegaVerificaDelLink({
+        verifica: token => api(modulo.dataset.endpointVerifica, { method: 'POST', body: { token } }),
+        valido: token => cambio.apri(token),
+        avviso: id => cambio.avviso(id),
+        esito: (testo, errore) => scriviEsito(cambio.esito, testo, errore),
+        descriviErrore
+    });
 }
 
 /** Richiesta del link: la risposta è la stessa per ogni indirizzo, quindi non dice se l'account esiste. */
@@ -58,158 +43,109 @@ function collegaRichiesta(richiesta) {
     });
 }
 
-async function collegaCambio(cambio, richiesta) {
-    if (!cambio) return;
-    // Il token del link resta in memoria: non passa dal server con la pagina e non viene scritto nel documento.
-    let tokenLink = null;
-    const campi = cambio.querySelector('fieldset');
-    const button = cambio.querySelector('button[type="submit"]');
-    const esito = document.getElementById('esito');
-    const errore = document.getElementById('errore-password');
-    const erroreConferma = document.getElementById('errore-conferma-password');
-    const password = cambio.elements.nuovaPassword;
-    const conferma = cambio.elements.confermaPassword;
-    let inCorso = false;
-
-    function aggiornaConferma() {
-        const compilate = password.value !== '' && conferma.value !== '';
-        const diverse = compilate && password.value !== conferma.value;
-        const testo = diverse ? 'Le password non coincidono.' : '';
-        if (erroreConferma.textContent !== testo) erroreConferma.textContent = testo;
-        if (diverse) conferma.setAttribute('aria-invalid', 'true');
-        else conferma.removeAttribute('aria-invalid');
-        const valide = compilate && !diverse;
-        button.disabled = inCorso || campi.disabled || !valide;
-        return valide;
+/**
+ * Scelta della nuova password con il link verificato: occhio, robustezza e conferma come all'attivazione. Il token
+ * del link resta in memoria: non passa dal server con la pagina e non viene scritto nel documento.
+ */
+class CambioPassword {
+    constructor(modulo, richiesta) {
+        this.modulo = modulo;
+        this.richiesta = richiesta;
+        this.campi = modulo.querySelector('fieldset');
+        this.button = modulo.querySelector('button[type="submit"]');
+        this.esito = document.getElementById('esito');
+        this.errore = document.getElementById('errore-password');
+        this.password = document.getElementById('password');
+        this.conferma = document.getElementById('conferma-password');
+        this.token = null;
+        this.inCorso = false;
+        this.aggiornaRobustezza = collegaRobustezza(this.password, document.getElementById('robustezza'));
+        this.coincidono = collegaConferma(this.password, this.conferma, document.getElementById('verifica-password'));
+        collegaOcchi(modulo);
+        this.password.addEventListener('input', () => this.pulisciErrore());
+        modulo.addEventListener('submit', event => this.invia(event));
     }
-
-    function pulisciErrorePassword() {
-        errore.hidden = true;
-        password.removeAttribute('aria-invalid');
-    }
-
-    password.addEventListener('input', () => {
-        pulisciErrorePassword();
-        aggiornaConferma();
-    });
-    conferma.addEventListener('input', aggiornaConferma);
-    cambio.addEventListener('change', aggiornaConferma);
-    cambio.addEventListener('focusin', aggiornaConferma);
-    window.addEventListener('pageshow', aggiornaConferma);
-    aggiornaConferma();
-
-    cambio.addEventListener('submit', async (event) => {
-        event.preventDefault();
-        if (inCorso || campi.disabled) return;
-        if (!aggiornaConferma()) {
-            if (!password.value) password.focus();
-            else conferma.focus();
-            return;
-        }
-        inCorso = true;
-        button.disabled = true;
-        esito.textContent = 'Salvataggio in corso…';
-        pulisciErrorePassword();
-        try {
-            const risultato = await api(cambio.dataset.endpoint, {
-                method: 'POST',
-                body: { token: tokenLink, nuovaPassword: password.value }
-            });
-            if (typeof risultato?.messaggio !== 'string' || !risultato.messaggio.trim()) {
-                esito.textContent = 'Salvataggio non confermato. Riprova.';
-                return;
-            }
-            cambio.reset();
-            campi.disabled = true;
-            campi.hidden = true;
-            location.replace('/login');
-        } catch (causa) {
-            if (causa?.stato === LINK_NON_VALIDO) {
-                cambio.reset();
-                campi.disabled = true;
-                campi.hidden = true;
-                esito.textContent = causa.message;
-                document.getElementById('nuova-richiesta').hidden = false;
-                esito.focus();
-            } else if (causa?.campi?.nuovaPassword) {
-                esito.textContent = '';
-                errore.textContent = causa.campi.nuovaPassword;
-                errore.hidden = false;
-                password.setAttribute('aria-invalid', 'true');
-                password.focus();
-            } else {
-                esito.textContent = descriviErrore(causa);
-            }
-        } finally {
-            inCorso = false;
-            aggiornaConferma();
-        }
-    });
 
     /** Mostra la scelta della password al posto della richiesta del link. */
-    function mostraCambioPassword() {
+    apri(token) {
+        this.token = token;
         const titolo = document.getElementById('titolo-recupero');
         titolo.textContent = titolo.dataset.titoloCambio;
         document.getElementById('descrizione-richiesta').hidden = true;
-        if (richiesta) richiesta.hidden = true;
-        cambio.hidden = false;
-        campi.disabled = false;
-        aggiornaConferma();
-        password.focus();
+        if (this.richiesta) this.richiesta.hidden = true;
+        this.modulo.hidden = false;
+        this.campi.disabled = false;
+        this.password.focus();
     }
 
     /** Link non utilizzabile o troppi tentativi: resta la richiesta di un nuovo link, con il motivo sopra il modulo. */
-    function mostraAvviso(id) {
+    avviso(id) {
         document.getElementById('descrizione-richiesta').hidden = true;
         document.getElementById(id).hidden = false;
     }
 
-    const riprova = document.getElementById('riprova-verifica');
-    const pulsanteRiprova = document.getElementById('pulsante-riprova-verifica');
-    // Token del link non ancora verificato: resta in memoria finché il server non lo dichiara non valido, così una
-    // verifica non riuscita si può ripetere senza riaprire l'email. Non va nel documento, nell'URL o nello storage.
-    let tokenDaVerificare = null;
-
-    /**
-     * Con un link, verifica il token prima di mostrare la scelta della password. Un link scaduto, già usato o
-     * inventato ha la stessa risposta; il limite di tentativi ha un avviso proprio. Errori di rete, del server o
-     * del limite non dicono nulla sul link: si può riprovare la verifica.
-     */
-    async function verificaLink(token) {
-        scriviEsito(esito, '');
-        document.getElementById('troppi-tentativi').hidden = true;
+    async invia(event) {
+        event.preventDefault();
+        if (this.inCorso || this.campi.disabled || !this.token) return;
+        // Il browser blocca già l'invio con le password diverse; il controllo resta per un invio fatto da script.
+        if (!this.coincidono()) {
+            this.conferma.focus();
+            return;
+        }
+        this.inCorso = true;
+        this.button.disabled = true;
+        scriviEsito(this.esito, 'Salvataggio in corso…');
+        this.pulisciErrore();
         try {
-            const { valido } = await api(cambio.dataset.endpointVerifica, { method: 'POST', body: { token } });
-            if (valido === true) {
-                riprova.hidden = true;
-                tokenDaVerificare = null;
-                tokenLink = token;
-                mostraCambioPassword();
-            } else if (valido === false) {
-                riprova.hidden = true;
-                tokenDaVerificare = null;
-                mostraAvviso('link-non-valido');
-            } else {
-                esito.textContent = 'Verifica del link non confermata. Riprova.';
-                riprova.hidden = false;
+            const risultato = await api(this.modulo.dataset.endpoint, {
+                method: 'POST',
+                body: { token: this.token, nuovaPassword: this.password.value }
+            });
+            if (typeof risultato?.messaggio !== 'string' || !risultato.messaggio.trim()) {
+                scriviEsito(this.esito, 'Salvataggio non confermato. Riprova.', true);
+                return;
             }
+            this.chiudi();
+            location.replace('/login');
         } catch (causa) {
-            if (causa?.stato === 429) mostraAvviso('troppi-tentativi');
-            else esito.textContent = descriviErrore(causa);
-            riprova.hidden = false;
+            this.mostraErrore(causa);
+        } finally {
+            this.inCorso = false;
+            if (!this.campi.disabled) this.button.disabled = false;
         }
     }
 
-    pulsanteRiprova.addEventListener('click', async () => {
-        if (pulsanteRiprova.disabled || !tokenDaVerificare) return;
-        pulsanteRiprova.disabled = true;
-        try {
-            await verificaLink(tokenDaVerificare);
-        } finally {
-            pulsanteRiprova.disabled = false;
+    /** Link non più valido: il modulo si chiude e resta l'invito a una nuova richiesta; password da correggere: errore sul campo. */
+    mostraErrore(causa) {
+        if (causa?.stato === LINK_NON_VALIDO) {
+            this.chiudi();
+            scriviEsito(this.esito, causa.message, true);
+            document.getElementById('nuova-richiesta').hidden = false;
+            this.esito.focus();
+        } else if (causa?.campi?.nuovaPassword) {
+            scriviEsito(this.esito, '');
+            this.errore.textContent = causa.campi.nuovaPassword;
+            this.errore.hidden = false;
+            this.password.setAttribute('aria-invalid', 'true');
+            this.password.focus();
+        } else {
+            scriviEsito(this.esito, descriviErrore(causa), true);
         }
-    });
+    }
 
-    tokenDaVerificare = leggiTokenDelLink();
-    if (tokenDaVerificare) await verificaLink(tokenDaVerificare);
+    /** Svuota il modulo e lo chiude: il link non serve più. */
+    chiudi() {
+        this.token = null;
+        this.modulo.reset();
+        this.aggiornaRobustezza();
+        this.coincidono();
+        this.campi.disabled = true;
+        this.campi.hidden = true;
+        this.button.disabled = true;
+    }
+
+    pulisciErrore() {
+        this.errore.hidden = true;
+        this.password.removeAttribute('aria-invalid');
+    }
 }

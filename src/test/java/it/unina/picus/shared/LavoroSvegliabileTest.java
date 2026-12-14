@@ -2,8 +2,14 @@ package it.unina.picus.shared;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.ArrayDeque;
+import java.util.List;
+import java.util.Queue;
+import java.util.concurrent.AbstractExecutorService;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
@@ -23,6 +29,9 @@ class LavoroSvegliabileTest {
         if (lavoro != null) {
             lavoro.chiudi();
         }
+        // Il contatore vale per tutta la JVM, anche per i contesti Spring in cache: si aspetta la quiete invece di
+        // pretendere zero giri in questo istante, e si fallisce solo se un giro resta davvero in corso.
+        DatiSintetici.attendiQuiete();
     }
 
     @Test
@@ -45,111 +54,230 @@ class LavoroSvegliabileTest {
 
     @Test
     @DisplayName("Le sveglie che arrivano durante un giro ne chiedono uno solo in più, mai due insieme")
-    void sveglieRiunite() throws InterruptedException {
-        CountDownLatch primoIniziato = new CountDownLatch(1);
-        CountDownLatch sblocca = new CountDownLatch(1);
-        CountDownLatch secondoFinito = new CountDownLatch(1);
+    void sveglieRiunite() {
+        GiriAMano esecuzioni = new GiriAMano();
         AtomicInteger giri = new AtomicInteger();
         AtomicInteger insieme = new AtomicInteger();
         AtomicInteger massimoInsieme = new AtomicInteger();
+        AtomicInteger partitiDuranteIlPrimo = new AtomicInteger();
         lavoro = new LavoroSvegliabile("prova", () -> {
             massimoInsieme.accumulateAndGet(insieme.incrementAndGet(), Math::max);
-            int giro = giri.incrementAndGet();
-            if (giro == 1) {
-                primoIniziato.countDown();
-                attendi(sblocca);
+            if (giri.incrementAndGet() == 1) {
+                for (int i = 0; i < 20; i++) {
+                    lavoro.sveglia();
+                }
+                partitiDuranteIlPrimo.set(esecuzioni.inAttesa());
             }
             insieme.decrementAndGet();
-            if (giro == 2) {
-                secondoFinito.countDown();
-            }
             return false;
-        });
+        }, esecuzioni);
 
         lavoro.sveglia();
-        assertThat(primoIniziato.await(2, TimeUnit.SECONDS)).isTrue();
-        for (int i = 0; i < 20; i++) {
-            lavoro.sveglia();
-        }
-        sblocca.countDown();
+        esecuzioni.eseguiTutti();
 
-        assertThat(secondoFinito.await(2, TimeUnit.SECONDS)).isTrue();
-        Thread.sleep(200);
+        assertThat(partitiDuranteIlPrimo).hasValue(0);
+        assertThat(esecuzioni.eseguiti()).isEqualTo(1);
         assertThat(giri).hasValue(2);
         assertThat(massimoInsieme).hasValue(1);
+        assertThat(lavoro.fermo()).isTrue();
     }
 
     @Test
     @DisplayName("Un giro fermo al limite di righe ne fa partire subito un altro, finché la coda è vuota")
-    void codaSvuotataSenzaAltreSveglie() throws InterruptedException {
+    void codaSvuotataSenzaAltreSveglie() {
+        GiriAMano esecuzioni = new GiriAMano();
         AtomicInteger righe = new AtomicInteger(120);
         AtomicInteger giri = new AtomicInteger();
-        CountDownLatch vuota = new CountDownLatch(1);
         lavoro = new LavoroSvegliabile("prova", () -> {
             giri.incrementAndGet();
             int trattate = Math.min(50, righe.get());
-            if (righe.addAndGet(-trattate) == 0) {
-                vuota.countDown();
-            }
+            righe.addAndGet(-trattate);
             return trattate == 50;
-        });
+        }, esecuzioni);
 
         lavoro.sveglia();
+        esecuzioni.eseguiTutti();
 
-        assertThat(vuota.await(2, TimeUnit.SECONDS)).isTrue();
-        Thread.sleep(200);
+        assertThat(righe).hasValue(0);
         assertThat(giri).hasValue(3);
+        assertThat(esecuzioni.eseguiti()).isEqualTo(1);
+        assertThat(lavoro.fermo()).isTrue();
     }
 
     @Test
     @DisplayName("Un giro che fallisce non ferma le sveglie successive")
-    void erroreNonFermaLeSveglie() throws InterruptedException {
+    void erroreNonFermaLeSveglie() {
+        GiriAMano esecuzioni = new GiriAMano();
         AtomicInteger giri = new AtomicInteger();
-        CountDownLatch secondo = new CountDownLatch(2);
         lavoro = new LavoroSvegliabile("prova", () -> {
-            int giro = giri.incrementAndGet();
-            secondo.countDown();
-            if (giro == 1) {
+            if (giri.incrementAndGet() == 1) {
                 throw new IllegalStateException("database non raggiungibile");
             }
             return false;
-        });
+        }, esecuzioni);
 
         lavoro.sveglia();
-        attendiCheSiFermi(giri, 1);
-        lavoro.sveglia();
+        esecuzioni.eseguiTutti();
 
-        assertThat(secondo.await(2, TimeUnit.SECONDS)).isTrue();
+        assertThat(giri).hasValue(1);
+        assertThat(lavoro.fermo()).isTrue();
+
+        lavoro.sveglia();
+        esecuzioni.eseguiTutti();
+
         assertThat(giri).hasValue(2);
+        assertThat(esecuzioni.eseguiti()).isEqualTo(2);
+        assertThat(lavoro.fermo()).isTrue();
     }
 
     @Test
     @DisplayName("Dopo la chiusura le sveglie non fanno partire altri giri")
-    void chiusoNonParte() throws InterruptedException {
+    void chiusoNonParte() {
         AtomicInteger giri = new AtomicInteger();
         lavoro = new LavoroSvegliabile("prova", () -> giri.incrementAndGet() < 0);
 
         lavoro.chiudi();
         lavoro.sveglia();
 
-        Thread.sleep(200);
+        // Una sveglia accettata lascia il lavoro in corso finché il giro non ha contato: se è fermo e non ha
+        // contato, la sveglia è stata rifiutata e nessun giro può partire più tardi.
+        assertThat(lavoro.fermo()).isTrue();
         assertThat(giri).hasValue(0);
     }
 
-    private static void attendi(CountDownLatch segnale) {
-        try {
-            segnale.await(5, TimeUnit.SECONDS);
-        } catch (InterruptedException interrotto) {
-            Thread.currentThread().interrupt();
-        }
+    @Test
+    @DisplayName("Un giro in corso tiene il lavoro fuori dalla quiete che i test aspettano prima di svuotare")
+    void giroInCorsoVisibileAiTest() {
+        GiriAMano esecuzioni = new GiriAMano();
+        AtomicBoolean quieteDuranteIlGiro = new AtomicBoolean(true);
+        AtomicBoolean fermoDuranteIlGiro = new AtomicBoolean(true);
+        lavoro = new LavoroSvegliabile("prova", () -> {
+            quieteDuranteIlGiro.set(LavoroSvegliabile.nessunGiroInCorso());
+            fermoDuranteIlGiro.set(lavoro.fermo());
+            return false;
+        }, esecuzioni);
+
+        lavoro.sveglia();
+        boolean fermoInAttesa = lavoro.fermo();
+        esecuzioni.eseguiTutti();
+
+        assertThat(fermoInAttesa).isFalse();
+        assertThat(fermoDuranteIlGiro).isFalse();
+        assertThat(quieteDuranteIlGiro).isFalse();
+        assertThat(lavoro.fermo()).isTrue();
     }
 
-    /** Il primo giro è finito e il lavoro è di nuovo fermo, così la sveglia successiva parte da capo. */
-    private static void attendiCheSiFermi(AtomicInteger giri, int attesi) throws InterruptedException {
-        long fine = System.nanoTime() + TimeUnit.SECONDS.toNanos(2);
-        while (giri.get() < attesi && System.nanoTime() < fine) {
-            Thread.sleep(10);
+    @Test
+    @DisplayName("Un giro ancora in attesa alla chiusura non resta contato fra i giri in corso")
+    void giroInAttesaAllaChiusura() {
+        GiriAMano esecuzioni = new GiriAMano();
+        AtomicInteger giri = new AtomicInteger();
+        lavoro = new LavoroSvegliabile("prova", () -> giri.incrementAndGet() < 0, esecuzioni);
+
+        lavoro.sveglia();
+        lavoro.sveglia();
+        assertThat(LavoroSvegliabile.nessunGiroInCorso()).as("giro accettato e in attesa").isFalse();
+        lavoro.chiudi();
+
+        assertThat(esecuzioni.inAttesa()).isZero();
+        assertThat(giri).hasValue(1);
+        DatiSintetici.attendiQuiete();
+        lavoro = null;
+    }
+
+    @Test
+    @DisplayName("Un giro mai partito e scartato alla chiusura non resta contato fra i giri in corso")
+    void giroScartatoAllaChiusura() {
+        GiriAMano esecuzioni = GiriAMano.cheScartaAllaChiusura();
+        AtomicInteger giri = new AtomicInteger();
+        lavoro = new LavoroSvegliabile("prova", () -> giri.incrementAndGet() < 0, esecuzioni);
+
+        lavoro.sveglia();
+        assertThat(LavoroSvegliabile.nessunGiroInCorso()).as("giro accettato e in attesa").isFalse();
+        lavoro.chiudi();
+
+        assertThat(giri).as("il giro non è mai partito").hasValue(0);
+        DatiSintetici.attendiQuiete();
+        lavoro = null;
+    }
+
+    /**
+     * Esecutore che tiene i giri da parte e li esegue nel thread del test quando il test lo chiede. Alla chiusura li
+     * esegue, oppure, come un esecutore con una coda, li scarta e li restituisce da {@code shutdownNow()}.
+     */
+    private static final class GiriAMano extends AbstractExecutorService {
+
+        private final Queue<Runnable> inAttesa = new ArrayDeque<>();
+        private final boolean eseguiAllaChiusura;
+        private int eseguiti;
+        private boolean chiuso;
+
+        GiriAMano() {
+            this(true);
         }
-        Thread.sleep(50);
+
+        private GiriAMano(boolean eseguiAllaChiusura) {
+            this.eseguiAllaChiusura = eseguiAllaChiusura;
+        }
+
+        static GiriAMano cheScartaAllaChiusura() {
+            return new GiriAMano(false);
+        }
+
+        @Override
+        public void execute(Runnable compito) {
+            if (chiuso) {
+                throw new RejectedExecutionException("esecutore chiuso");
+            }
+            inAttesa.add(compito);
+        }
+
+        void eseguiTutti() {
+            Runnable compito;
+            while ((compito = inAttesa.poll()) != null) {
+                eseguiti++;
+                compito.run();
+            }
+        }
+
+        int inAttesa() {
+            return inAttesa.size();
+        }
+
+        int eseguiti() {
+            return eseguiti;
+        }
+
+        /** Chiude ed esegue i giri rimasti, se richiesto: a esecutore chiuso ogni giro fa un solo passaggio. */
+        @Override
+        public void shutdown() {
+            chiuso = true;
+            if (eseguiAllaChiusura) {
+                eseguiTutti();
+            }
+        }
+
+        @Override
+        public List<Runnable> shutdownNow() {
+            shutdown();
+            List<Runnable> scartati = List.copyOf(inAttesa);
+            inAttesa.clear();
+            return scartati;
+        }
+
+        @Override
+        public boolean isShutdown() {
+            return chiuso;
+        }
+
+        @Override
+        public boolean isTerminated() {
+            return chiuso && inAttesa.isEmpty();
+        }
+
+        @Override
+        public boolean awaitTermination(long attesa, TimeUnit unita) {
+            return isTerminated();
+        }
     }
 }

@@ -113,9 +113,32 @@ jobs:
       - name: Costruisci gli installer
         env:
           DESTINAZIONE: ${{ matrix.destinazione }}
+          # Nelle PR electron-builder salta la firma: quella ad hoc del Mac non usa segreti e serve
+          # anche qui, perché il controllo qui sotto verifichi l'app come nel rilascio.
+          CSC_FOR_PULL_REQUEST: 'true'
         run: |
           npm run prepara
           npx electron-builder "$DESTINAZIONE" --publish never
+
+      # Un'app per Mac senza firma del pacchetto, una volta scaricata, per macOS è «danneggiata».
+      - name: Controlla la firma e l'avvio dell'app per Mac
+        if: runner.os == 'macOS'
+        run: |
+          for app in dist/mac-arm64/PICUS.app dist/mac/PICUS.app; do
+            codesign --verify --deep --strict --verbose=2 "$app"
+            firma="$(codesign --display --verbose=2 "$app" 2>&1)"
+            echo "$firma"
+            grep -qx 'Signature=adhoc' <<< "$firma"
+          done
+          # Con la firma ad hoc Electron deve poter caricare le sue librerie: l'app resta aperta.
+          dist/mac-arm64/PICUS.app/Contents/MacOS/PICUS &
+          pid=$!
+          sleep 15
+          if ! kill -0 "$pid" 2>/dev/null; then
+            echo "::error::L'app per Mac si chiude subito dopo l'avvio."
+            exit 1
+          fi
+          kill "$pid"
 
       - name: Conserva gli installer
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -169,6 +192,25 @@ jobs:
           npm run prepara
           npx cap sync android
 
+      # Con google-services.json del progetto Firebase l'app riceve le notifiche push anche chiusa. Il file non è
+      # nel repository: arriva dal secret PICUS_GOOGLE_SERVICES_JSON. Il rilascio senza il file si ferma; l'APK di
+      # prova si costruisce lo stesso, senza notifiche push.
+      - name: Aggiungi la configurazione di Firebase
+        env:
+          GOOGLE_SERVICES: ${{ secrets.PICUS_GOOGLE_SERVICES_JSON }}
+        run: |
+          if [[ -z "$GOOGLE_SERVICES" ]]; then
+            if [[ "$RILASCIO" == 'true' ]]; then
+              echo "::error::Manca il secret PICUS_GOOGLE_SERVICES_JSON: vedi docs/app-desktop-e-mobile.md."
+              exit 1
+            fi
+            echo "::warning::Senza PICUS_GOOGLE_SERVICES_JSON l'APK di prova non riceve notifiche push."
+            exit 0
+          fi
+          printf '%s' "$GOOGLE_SERVICES" > android/app/google-services.json
+          jq -e '.client[].client_info.android_client_info | select(.package_name == "it.unina.picus.app")' \
+            android/app/google-services.json > /dev/null
+
       - name: Costruisci l'APK di prova
         if: env.RILASCIO != 'true'
         working-directory: app/mobile/android
@@ -197,9 +239,9 @@ jobs:
           mkdir -p "$RUNNER_TEMP/android"
           cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/android/PICUS-$VERSIONE-android.apk"
 
-      # L'impronta va in PICUS_APP_ANDROID_IMPRONTE sul server: collega l'app al sito e abilita le passkey.
-      # Anche quella dell'APK di prova: aggiunta all'elenco di un ambiente di prova, permette di provare
-      # le passkey prima del rilascio.
+      # L'impronta della chiave del team va in PICUS_APP_ANDROID_IMPRONTE sul server: collega l'app al sito
+      # e abilita le passkey. L'APK di prova ha una chiave di debug nuova a ogni esecuzione: la sua impronta
+      # non serve per le passkey.
       - name: Mostra l'impronta del certificato
         working-directory: ${{ runner.temp }}/android
         run: |
@@ -465,8 +507,17 @@ jobs:
           COMMIT: ${{ github.sha }}
           ESISTE: ${{ steps.confronto.outputs.esiste }}
         run: |
-          titolo="App PICUS, ultima versione ($VERSIONE)"
-          note="Installer delle app PICUS $VERSIONE. Le app installate si aggiornano da questa release."
+          # GitHub mostra la data della prima pubblicazione del canale: il titolo non nomina la
+          # versione, che sta nelle note con il giorno in cui è stata pubblicata app-v$VERSIONE.
+          # Quella data non cambia se si riesegue lo stesso tag.
+          pubblicata="$(gh api "repos/$GH_REPO/releases/tags/app-v$VERSIONE" --jq '.published_at // empty')"
+          if [[ -z "$pubblicata" ]]; then
+            echo "::error::app-v$VERSIONE non ha una data di pubblicazione: il canale non cambia."
+            exit 1
+          fi
+          giorno="$(TZ=Europe/Rome date -d "$pubblicata" +%d/%m/%Y)"
+          titolo="Canale aggiornamenti delle app PICUS"
+          note="Le app installate si aggiornano da questa release. Ora contiene la versione $VERSIONE, pubblicata il $giorno: le sue note sono in [app-v$VERSIONE](https://github.com/$GH_REPO/releases/tag/app-v$VERSIONE). La data in alto è quella della prima pubblicazione del canale."
           if [[ "$ESISTE" != true ]]; then
             gh release create app-ultima ./* --target "$COMMIT" --latest=false --title "$titolo" --notes "$note"
             exit 0

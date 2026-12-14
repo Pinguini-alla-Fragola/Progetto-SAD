@@ -89,6 +89,16 @@ class UtenzeService implements UtenzeApi, NomiAccountApi {
 
     /** {@inheritDoc} */
     @Override
+    public Map<UUID, NomeERuolo> nomiERuoli(Set<UUID> accountIds) {
+        if (accountIds.isEmpty()) {
+            return Map.of();
+        }
+        return accounts.findNomiByIdIn(accountIds).stream().collect(Collectors.toUnmodifiableMap(
+                NomeAccount::getId, nome -> new NomeERuolo(nome.getNome(), nome.getRuolo())));
+    }
+
+    /** {@inheritDoc} */
+    @Override
     public Map<UUID, Nominativo> nominativi(Set<UUID> accountIds) {
         return accountIds.isEmpty() ? Map.of() : elenco.nominativi(accountIds);
     }
@@ -109,6 +119,18 @@ class UtenzeService implements UtenzeApi, NomiAccountApi {
             }
         });
         return Map.copyOf(comuni);
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    public Map<UUID, ProfiloAccount> profili(Set<UUID> accountIds) {
+        if (accountIds.isEmpty()) {
+            return Map.of();
+        }
+        Map<UUID, String> comuni = comuni(accountIds);
+        return nomiERuoli(accountIds).entrySet().stream().collect(Collectors.toUnmodifiableMap(Map.Entry::getKey,
+                voce -> new ProfiloAccount(voce.getValue().nome(), voce.getValue().ruolo(),
+                        comuni.get(voce.getKey()))));
     }
 
     @Override
@@ -143,7 +165,7 @@ class UtenzeService implements UtenzeApi, NomiAccountApi {
                 .collect(Collectors.toSet()));
         return profili.stream()
                 .map(p -> new ProfiloErogatore(p.getAccountId(), p.getNome(),
-                        TipoErogatore.valueOf(p.getTipologia()), p.getComuneCodice(), p.isCentroPicus(),
+                        p.getTipologia(), p.getComuneCodice(), p.isCentroPicus(),
                         List.copyOf(altri.getOrDefault(p.getAccountId(), Set.of()))))
                 .toList();
     }
@@ -219,7 +241,7 @@ class UtenzeService implements UtenzeApi, NomiAccountApi {
         // L'operatore cambia i comuni di lavoro sotto il lock dell'account, già preso qui: la lettura è stabile.
         var altri = altriComuni(Set.of(accountId)).getOrDefault(accountId, Set.of());
         return Optional.of(new ProfiloErogatore(accountId, account.getNome(),
-                TipoErogatore.valueOf(profilo.getTipologia()), profilo.getComuneCodice(), profilo.isCentroPicus(),
+                profilo.getTipologia(), profilo.getComuneCodice(), profilo.isCentroPicus(),
                 List.copyOf(altri)));
     }
 

@@ -13,7 +13,7 @@ on:
       - 'scripts/test_verifica_diagrammi.py'
       - '.github/workflows/diagrams.yml'
   push:
-    branches: [main, develop]
+    branches: [main]
     paths:
       - 'docs/**/*.mmd'
       - 'docs/**/*.puml'

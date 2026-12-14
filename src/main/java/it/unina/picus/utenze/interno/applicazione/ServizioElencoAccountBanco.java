@@ -16,6 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import it.unina.picus.shared.Pagina;
 import it.unina.picus.shared.RicercaTestuale;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.RiferimentiCatalogo;
 import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.api.UtenzeApi.StatoUtenza;
@@ -25,6 +26,7 @@ import it.unina.picus.utenze.interno.applicazione.AmministrazioneUtenze.Invito;
 import it.unina.picus.utenze.interno.applicazione.AmministrazioneUtenze.RevocaAccount;
 import it.unina.picus.utenze.interno.dominio.FinestraRipristino;
 import it.unina.picus.utenze.interno.dominio.ReferenteOpt;
+import it.unina.picus.utenze.interno.dominio.RegoleAccessoUtenze;
 import it.unina.picus.utenze.interno.persistenza.AccountRepository;
 import it.unina.picus.utenze.interno.persistenza.AccountRepository.ConservazioneAccount;
 import it.unina.picus.utenze.interno.persistenza.ElencoAccountJpa;
@@ -64,7 +66,8 @@ class ServizioElencoAccountBanco implements ElencoAccountBanco {
     }
 
     @Override
-    public Pagina<AccountAmministrativo> cerca(RicercaAccount ricerca) {
+    public Pagina<AccountAmministrativo> cerca(IdentitaAutenticata attore, RicercaAccount ricerca) {
+        RegoleAccessoUtenze.verificaBanco(attore);
         Set<RuoloUtente> ruoli = ricerca.ruolo() == null ? RUOLI_ELENCATI : Set.of(ricerca.ruolo());
         List<ParolaAccount> parole = RicercaTestuale.termini(ricerca.testo()).stream().map(this::parola).toList();
         Instant ora = Instant.now(clock);
@@ -101,12 +104,14 @@ class ServizioElencoAccountBanco implements ElencoAccountBanco {
     }
 
     @Override
-    public Map<StatoUtenza, Long> contaPerStato() {
+    public Map<StatoUtenza, Long> contaPerStato(IdentitaAutenticata attore) {
+        RegoleAccessoUtenze.verificaBanco(attore);
         return Map.copyOf(elenco.contaPerStato(RUOLI_ELENCATI));
     }
 
     @Override
-    public Map<UUID, List<String>> altriComuni(Set<UUID> accountIds) {
+    public Map<UUID, List<String>> altriComuni(IdentitaAutenticata attore, Set<UUID> accountIds) {
+        RegoleAccessoUtenze.verificaBanco(attore);
         if (accountIds.isEmpty()) {
             return Map.of();
         }
@@ -126,6 +131,12 @@ class ServizioElencoAccountBanco implements ElencoAccountBanco {
         return codici.entrySet().stream().collect(Collectors.toUnmodifiableMap(Map.Entry::getKey,
                 voce -> voce.getValue().stream().map(codice -> nomi.getOrDefault(codice, codice))
                         .sorted(ordine).toList()));
+    }
+
+    @Override
+    public Set<UUID> omonimi(IdentitaAutenticata attore, Set<UUID> accountIds) {
+        RegoleAccessoUtenze.verificaBanco(attore);
+        return elenco.omonimi(accountIds);
     }
 
     private AccountAmministrativo account(RigaAccount riga, Instant ora) {

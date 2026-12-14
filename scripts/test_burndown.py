@@ -31,13 +31,21 @@ def node(title, kind="Issue", issue_type="Task", points=3, done=False):
             "content": content, "fieldValues": {"nodes": values}}
 
 
-def scarica(nodes):
+def risposta_github(dati):
+    """Corpo HTTP finto di una chiamata GraphQL a GitHub."""
+    return io.BytesIO(json.dumps({"data": dati}).encode())
+
+
+def risposta_project(nodes, **project):
+    """Prima e unica pagina degli elementi del Project; project aggiunge campi come l'id."""
+    items = {"pageInfo": {"hasNextPage": False, "endCursor": None}, "nodes": nodes}
+    return risposta_github({"organization": {"projectV2": {**project, "items": items}}})
+
+
+def scarica(nodes, cfg=CFG):
     """Esegue scarica_dati con una risposta di GitHub finta."""
-    risposta = {"data": {"organization": {"projectV2": {"items": {
-        "pageInfo": {"hasNextPage": False, "endCursor": None}, "nodes": nodes}}}}}
-    with mock.patch.object(burndown.urllib.request, "urlopen",
-                           return_value=io.BytesIO(json.dumps(risposta).encode())):
-        return burndown.scarica_dati(CFG)
+    with mock.patch.object(burndown.urllib.request, "urlopen", return_value=risposta_project(nodes)):
+        return burndown.scarica_dati(cfg)
 
 
 class BurndownScopeTests(unittest.TestCase):
@@ -75,12 +83,7 @@ class BurndownScopeTests(unittest.TestCase):
         self.assertEqual(rows[-1][3], 1)     # In progress: resta il 50%
 
     def test_task_type_is_configurable(self):
-        risposta = {"data": {"organization": {"projectV2": {"items": {
-            "pageInfo": {"hasNextPage": False, "endCursor": None},
-            "nodes": [node("Bug", issue_type="Bug", points=2), node("Task", points=3)]}}}}}
-        with mock.patch.object(burndown.urllib.request, "urlopen",
-                               return_value=io.BytesIO(json.dumps(risposta).encode())):
-            dati = burndown.scarica_dati({**CFG, "tipo_task": "Bug"})
+        dati = scarica([node("Bug", issue_type="Bug", points=2), node("Task", points=3)], {**CFG, "tipo_task": "Bug"})
         self.assertEqual([i["titolo"] for i in dati[ITERATION["title"]]["task"]], ["Bug"])
 
     def test_missing_content_creates_no_phantom_points(self):
@@ -137,9 +140,12 @@ class BurndownScopeTests(unittest.TestCase):
     def test_remaining_work_depends_on_status(self):
         def task(stato, eventi=(), chiuso=None):
             return {"punti": 8.0, "chiuso": chiuso, "stato_ora": stato, "eventi": list(eventi)}
-        t = datetime(2026, 10, 20, tzinfo=burndown.UTC)
-        for stato, resto in [("Backlog", 8), ("Ready", 6), ("In progress", 4), ("In review", 2), ("Done", 0)]:
-            self.assertEqual(burndown.residuo(task(stato, chiuso=t if stato == "Done" else None), NOW), resto, stato)
+        chiusura = datetime(2026, 10, 20, tzinfo=burndown.UTC)
+        casi = [(task("Backlog"), 8), (task("Ready"), 6), (task("In progress"), 4), (task("In review"), 2),
+                (task("Done", chiuso=chiusura), 0)]
+        for attivita, resto in casi:
+            with self.subTest(stato=attivita["stato_ora"]):
+                self.assertEqual(burndown.residuo(attivita, NOW), resto)
 
     def test_status_history_is_replayed_over_time(self):
         giorno = lambda g: datetime(2026, 10, g, 12, tzinfo=burndown.UTC)
@@ -152,11 +158,14 @@ class BurndownScopeTests(unittest.TestCase):
     def test_sprint_choice(self):
         dati = {"S1": {"inizio": date(2026, 10, 15), "giorni": 21, "task": []},
                 "S2": {"inizio": date(2026, 11, 5), "giorni": 14, "task": []}}
-        self.assertEqual(burndown.scegli_sprint(dati, "", date(2026, 11, 4)), "S1")    # ultimo giorno di S1
-        self.assertEqual(burndown.scegli_sprint(dati, "", date(2026, 11, 5)), "S2")    # primo giorno di S2
-        self.assertEqual(burndown.scegli_sprint(dati, "", date(2027, 1, 1)), "S2")     # nessuno in corso: l'ultimo
-        self.assertEqual(burndown.scegli_sprint(dati, "S1", date(2026, 11, 5)), "S1")  # scelto a mano
-        with self.assertRaises(SystemExit):
+        casi = [("ultimo giorno di S1", "", date(2026, 11, 4), "S1"),
+                ("primo giorno di S2", "", date(2026, 11, 5), "S2"),
+                ("nessuno in corso: l'ultimo", "", date(2027, 1, 1), "S2"),
+                ("scelto a mano", "S1", date(2026, 11, 5), "S1")]
+        for caso, scelto, oggi, atteso in casi:
+            with self.subTest(caso):
+                self.assertEqual(burndown.scegli_sprint(dati, scelto, oggi), atteso)
+        with self.subTest("sprint inesistente"), self.assertRaises(SystemExit):
             burndown.scegli_sprint(dati, "S9", date(2026, 11, 5))
 
 
@@ -204,16 +213,20 @@ class BurndownStoricoTests(unittest.TestCase):
         return n
 
     @staticmethod
-    def risposta_project(nodo):
-        return io.BytesIO(json.dumps({"data": {"organization": {"projectV2": {"id": PROJECT, "items": {
-            "pageInfo": {"hasNextPage": False, "endCursor": None}, "nodes": [nodo]}}}}}).encode())
-
-    def residui(self, nodo, cfg, giorni, altre_risposte=()):
+    def scarica_con_richieste(nodo, cfg, altre_risposte=()):
+        """Il task scaricato e i corpi JSON delle richieste fatte a GitHub."""
         with mock.patch.object(burndown.urllib.request, "urlopen",
-                               side_effect=[self.risposta_project(nodo), *altre_risposte]) as urlopen:
+                               side_effect=[risposta_project([nodo], id=PROJECT), *altre_risposte]) as urlopen:
             task = burndown.scarica_dati(cfg)[ITERATION["title"]]["task"][0]
-        self.richieste = [json.loads(chiamata.args[0].data) for chiamata in urlopen.call_args_list]
+        return task, [json.loads(chiamata.args[0].data) for chiamata in urlopen.call_args_list]
+
+    @staticmethod
+    def residui_nei_giorni(task, giorni):
         return [burndown.residuo(task, datetime(2026, 10, g, 12, tzinfo=burndown.UTC)) for g in giorni]
+
+    def residui(self, nodo, cfg, giorni):
+        task, _ = self.scarica_con_richieste(nodo, cfg)
+        return self.residui_nei_giorni(task, giorni)
 
     def test_lo_stato_di_completamento_configurato_vale_done_anche_nello_storico(self):
         nodo = self.con_storico("In progress", [("2026-10-16T10:00:00Z", "Ready", "In progress"),
@@ -249,23 +262,24 @@ class BurndownStoricoTests(unittest.TestCase):
                                          ("2026-10-20T10:00:00Z", "In review", "Done", "PVT_altro"),
                                          ("2026-10-23T10:00:00Z", "In review", "Done")],
                                 chiusa="2026-10-20T11:00:00Z")
-        self.assertEqual(self.residui(nodo, CFG, [18, 21, 22, 24]), [4, 2, 2, 0])
-        self.assertIn("project { id }", self.richieste[0]["query"])
+        task, richieste = self.scarica_con_richieste(nodo, CFG)
+        self.assertEqual(self.residui_nei_giorni(task, [18, 21, 22, 24]), [4, 2, 2, 0])
+        self.assertIn("project { id }", richieste[0]["query"])
 
     def test_legge_anche_gli_eventi_oltre_la_prima_pagina(self):
         nodo = self.con_storico("Done", [("2026-10-19T10:00:00Z", "In progress", "In review")],
                                 chiusa="2026-10-20T11:00:00Z")
         nodo["content"]["id"] = "I_task"
         nodo["content"]["timelineItems"]["pageInfo"] = {"hasNextPage": True, "endCursor": "pagina-1"}
-        seconda = {"data": {"node": {"timelineItems": {
+        seconda = risposta_github({"node": {"timelineItems": {
             "pageInfo": {"hasNextPage": False, "endCursor": None},
             "nodes": eventi_stato([("2026-10-20T10:00:00Z", "In review", "Done", "PVT_altro"),
-                                   ("2026-10-23T10:00:00Z", "In review", "Done")])}}}}
+                                   ("2026-10-23T10:00:00Z", "In review", "Done")])}}})
 
-        residui = self.residui(nodo, CFG, [18, 21, 24], [io.BytesIO(json.dumps(seconda).encode())])
+        task, richieste = self.scarica_con_richieste(nodo, CFG, [seconda])
 
-        self.assertEqual(residui, [4, 2, 0])
-        self.assertEqual(self.richieste[1]["variables"], {"id": "I_task", "after": "pagina-1"})
+        self.assertEqual(self.residui_nei_giorni(task, [18, 21, 24]), [4, 2, 0])
+        self.assertEqual(richieste[1]["variables"], {"id": "I_task", "after": "pagina-1"})
 
 
 class BurndownSprintFuturoTests(unittest.TestCase):

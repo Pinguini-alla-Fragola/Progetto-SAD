@@ -4,6 +4,7 @@ import it.unina.picus.catalogo.api.CatalogoApi.AmbitoErogazione;
 import it.unina.picus.catalogo.api.CatalogoApi.ErogatoreCompatibile;
 import it.unina.picus.catalogo.api.ConsultazioneCatalogoApi;
 import it.unina.picus.catalogo.api.RicercaErogatoriApi;
+import it.unina.picus.catalogo.api.RiferimentoCatalogoNonTrovatoException;
 import it.unina.picus.catalogo.interno.dominio.MisuraDiCatalogo;
 import it.unina.picus.catalogo.interno.dominio.MisuraRepository;
 import it.unina.picus.catalogo.interno.dominio.OffertaTerritoriale;
@@ -17,14 +18,13 @@ import org.springframework.transaction.annotation.Propagation;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
-import java.util.NoSuchElementException;
 import java.util.Set;
 import java.util.UUID;
 
 /** Combina offerta OPT e profili personali attraverso i confini pubblici dei moduli. */
 @Service
 @Transactional(readOnly = true)
-public class ServizioRicercaErogatori implements RicercaErogatoriApi {
+class ServizioRicercaErogatori implements RicercaErogatoriApi {
 
     /** Come la colonna {@code codice} di {@code catalogo_comuni}: un codice più lungo non può esistere. */
     private static final int LUNGHEZZA_MAX_CODICE_COMUNE = 50;
@@ -44,13 +44,14 @@ public class ServizioRicercaErogatori implements RicercaErogatoriApi {
 
     @Override
     public List<ErogatoreCompatibile> cercaErogatoriCompatibili(long misuraId, String comuneCodice) {
-        var misura = catalogo.cercaMisura(misuraId).orElseThrow(() -> new NoSuchElementException("Misura non trovata"));
+        var misura = catalogo.cercaMisura(misuraId)
+                .orElseThrow(() -> new RiferimentoCatalogoNonTrovatoException("Misura non trovata"));
         if (comuneCodice == null || comuneCodice.length() > LUNGHEZZA_MAX_CODICE_COMUNE
                 || Testo.contieneCaratteriDiControllo(comuneCodice, Impaginazione.VIETATA)) {
-            throw new NoSuchElementException("Comune non trovato");
+            throw new RiferimentoCatalogoNonTrovatoException("Comune non trovato");
         }
         String codiceCanonico = catalogo.cercaComune(comuneCodice)
-                .orElseThrow(() -> new NoSuchElementException("Comune non trovato"))
+                .orElseThrow(() -> new RiferimentoCatalogoNonTrovatoException("Comune non trovato"))
                 .codice();
         Set<String> limitrofi = Set.copyOf(offerta.comuniLimitrofi(codiceCanonico));
         Set<String> territorio = new HashSet<>(limitrofi);
@@ -74,8 +75,9 @@ public class ServizioRicercaErogatori implements RicercaErogatoriApi {
     @Override
     @Transactional(propagation = Propagation.MANDATORY)
     public boolean bloccaCompatibilita(long misuraId, String comune, UUID accountId, AmbitoErogazione ambito) {
+        // Come la ricerca, una misura disattivata non ferma le pratiche già aperte (Q-20): conta solo che esista.
         var misura = misure.bloccaInLettura(misuraId);
-        if (misura.isEmpty() || !misura.get().attiva()) {
+        if (misura.isEmpty()) {
             return false;
         }
         var profilo = utenze.bloccaProfiloPerMisura(accountId, misuraId);

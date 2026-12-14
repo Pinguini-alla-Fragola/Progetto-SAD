@@ -16,7 +16,7 @@ public interface RicercaErogatoriApi {
      * @param misuraId riferimento alla misura richiesta
      * @param comuneCodice codice del comune della richiesta
      * @return opzioni nello stesso comune, limitrofe o Centro PICUS a distanza; lista vuota se non ce ne sono
-     * @throws java.util.NoSuchElementException se misura o comune non esistono
+     * @throws RiferimentoCatalogoNonTrovatoException se misura o comune non esistono
      */
     List<ErogatoreCompatibile> cercaErogatoriCompatibili(long misuraId, String comuneCodice);
 
@@ -25,7 +25,9 @@ public interface RicercaErogatoriApi {
      * Richiede una transazione di scrittura. Ordine: misura, account/profilo/competenza, offerta,
      * adiacenza; ciascun modulo blocca esclusivamente i dati di propria competenza. L'ambito vale solo se è quello
      * che la ricerca darebbe adesso: chi lavora anche nel comune della pratica non è più un'opzione da comune
-     * limitrofo. L'opzione a distanza resta indipendente.
+     * limitrofo. L'opzione a distanza resta indipendente. Come nella ricerca, una misura disattivata dopo l'apertura
+     * della pratica non la rende incompatibile (Q-20).
+     *
      * @param misuraId misura della pratica
      * @param comuneCodice comune della pratica
      * @param accountId erogatore scelto

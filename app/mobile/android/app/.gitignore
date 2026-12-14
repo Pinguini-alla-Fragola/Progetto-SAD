@@ -1,2 +1,5 @@
 /build/*
 !/build/.npmkeep
+
+# Configurazione di Firebase: la scrive il workflow dal secret PICUS_GOOGLE_SERVICES_JSON.
+/google-services.json

@@ -14,7 +14,7 @@ import jakarta.persistence.LockModeType;
 
 /** Persistenza JPA dell'impostazione sulla privacy delle descrizioni, sull'unica riga creata dalla migrazione V51. */
 @Repository
-public class ImpostazioniPrivacyRepositoryJpa implements ImpostazioniPrivacyRepository {
+class ImpostazioniPrivacyRepositoryJpa implements ImpostazioniPrivacyRepository {
     private final EntityManager entityManager;
 
     public ImpostazioniPrivacyRepositoryJpa(EntityManager entityManager) {

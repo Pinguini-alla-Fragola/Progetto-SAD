@@ -16,9 +16,9 @@ import it.unina.picus.shared.JsonRigoroso;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.UtenzeApi.StatoUtenza;
 import it.unina.picus.utenze.interno.applicazione.ComandoCreaOperatore;
-import it.unina.picus.utenze.interno.applicazione.ConsegnaLinkAttivazione;
+import it.unina.picus.utenze.interno.applicazione.CreazioneConInvito;
+import it.unina.picus.utenze.interno.applicazione.CreazioneConInvito.OperatoreInvitato;
 import it.unina.picus.utenze.interno.applicazione.ConsegnaLinkAttivazione.Esito;
-import it.unina.picus.utenze.interno.applicazione.CreazioneOperatori;
 import it.unina.picus.utenze.interno.applicazione.OperatoreCreato;
 import it.unina.picus.utenze.interno.dominio.CampoOperatore;
 
@@ -71,19 +71,19 @@ class OperatoriController {
     public record OperatoreCreatoJson(UUID id, String nomeVisualizzato, String email, String stato,
             boolean invitoInviato, boolean erroreInvio, String messaggio) {
 
-        static OperatoreCreatoJson da(OperatoreCreato creato, Esito esito) {
+        static OperatoreCreatoJson da(OperatoreInvitato invitato) {
+            OperatoreCreato creato = invitato.creato();
+            Esito esito = invitato.esito();
             return new OperatoreCreatoJson(creato.id(), creato.nomeVisualizzato(), creato.email(),
                     StatoUtenza.IN_ATTESA_DI_ATTIVAZIONE.name(), esito == Esito.INVIATO, esito == Esito.NON_RIUSCITO,
                     MessaggiInvito.allaCreazione(esito, "Operatore creato"));
         }
     }
 
-    private final CreazioneOperatori creazione;
-    private final ConsegnaLinkAttivazione consegna;
+    private final CreazioneConInvito creazione;
 
-    public OperatoriController(CreazioneOperatori creazione, ConsegnaLinkAttivazione consegna) {
+    public OperatoriController(CreazioneConInvito creazione) {
         this.creazione = creazione;
-        this.consegna = consegna;
     }
 
     /**
@@ -94,8 +94,7 @@ class OperatoriController {
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<OperatoreCreatoJson> crea(IdentitaAutenticata attore,
             @RequestBody NuovoOperatoreJson corpo) {
-        OperatoreCreato creato = creazione.crea(attore, corpo.comando());
-        Esito esito = consegna.consegna(creato.invito());
-        return ResponseEntity.status(HttpStatus.CREATED).body(OperatoreCreatoJson.da(creato, esito));
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(OperatoreCreatoJson.da(creazione.creaOperatore(attore, corpo.comando())));
     }
 }

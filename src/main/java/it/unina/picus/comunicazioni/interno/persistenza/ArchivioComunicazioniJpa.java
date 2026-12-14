@@ -7,7 +7,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.OptionalInt;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -16,17 +15,16 @@ import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
-import it.unina.picus.comunicazioni.api.ComunicazioniApi.TipoAvviso;
-import it.unina.picus.comunicazioni.interno.dominio.ArchivioAvvisi;
 import it.unina.picus.comunicazioni.interno.dominio.ArchivioComunicazioni;
 import it.unina.picus.comunicazioni.interno.dominio.ComunicazioneSalvata;
 import it.unina.picus.comunicazioni.interno.dominio.FileSalvato;
 import it.unina.picus.comunicazioni.interno.dominio.FiltroComunicazioni;
-import it.unina.picus.comunicazioni.interno.dominio.GenereComunicazione;
+import it.unina.picus.shared.Pagina;
+import it.unina.picus.shared.Paginazione;
 import it.unina.picus.comunicazioni.interno.dominio.InfoAllegato;
 import it.unina.picus.comunicazioni.interno.dominio.NuovaComunicazione;
 import it.unina.picus.comunicazioni.interno.dominio.NuovoAllegato;
-import it.unina.picus.comunicazioni.interno.dominio.PaginaComunicazioni;
+import it.unina.picus.comunicazioni.interno.dominio.RiscontroLettura;
 import it.unina.picus.comunicazioni.interno.dominio.TipoAllegato;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.Query;
@@ -62,20 +60,16 @@ class ArchivioComunicazioniJpa implements ArchivioComunicazioni {
             """;
 
     private final EntityManager entityManager;
-    private final CodaAvvisiEmailJdbc avvisiEmail;
-    private final ArchivioAvvisi notifiche;
 
-    ArchivioComunicazioniJpa(EntityManager entityManager, CodaAvvisiEmailJdbc avvisiEmail, ArchivioAvvisi notifiche) {
+    ArchivioComunicazioniJpa(EntityManager entityManager) {
         this.entityManager = entityManager;
-        this.avvisiEmail = avvisiEmail;
-        this.notifiche = notifiche;
     }
 
     @Override
     public void registra(NuovaComunicazione comunicazione) {
         entityManager.persist(new ComunicazioneJpa(comunicazione.id(), comunicazione.mittenteId(),
                 comunicazione.titolo(), comunicazione.contenuto(), comunicazione.tipo(), comunicazione.inviataIl(),
-                comunicazione.genere()));
+                comunicazione.genere(), comunicazione.formato()));
         for (UUID destinatario : comunicazione.destinatari()) {
             entityManager.persist(new DestinatarioComunicazioneJpa(comunicazione.id(), destinatario));
         }
@@ -83,11 +77,8 @@ class ArchivioComunicazioniJpa implements ArchivioComunicazioni {
             entityManager.persist(new AllegatoComunicazioneJpa(allegato.id(), comunicazione.id(),
                     allegato.nomeFile(), allegato.tipo().tipoMime(), allegato.contenuto()));
         }
-        // Notifiche e avvisi email leggono dal database i destinatari appena registrati: vanno scritti prima.
+        // Notifiche e avvisi email si scrivono dopo, fuori da JPA, e leggono i destinatari: vanno scritti subito.
         entityManager.flush();
-        notifiche.registraComunicazione(comunicazione.id(), tipoNotifica(comunicazione.genere()),
-                comunicazione.inviataIl());
-        avvisiEmail.accoda(comunicazione.id(), comunicazione.inviataIl());
     }
 
     /**
@@ -99,62 +90,54 @@ class ArchivioComunicazioniJpa implements ArchivioComunicazioni {
      */
     @Override
     @Transactional(propagation = Propagation.MANDATORY)
-    public Optional<Instant> registraPrimaConferma(UUID comunicazioneId, UUID destinatarioId, Instant istante) {
+    public Optional<RiscontroLettura> registraPrimaConferma(UUID comunicazioneId, UUID destinatarioId,
+            Instant istante, boolean allApertura) {
         entityManager.createQuery("""
-                update DestinatarioComunicazioneJpa d set d.confermataIl = :istante
+                update DestinatarioComunicazioneJpa d set d.confermataIl = :istante,
+                       d.confermataAllApertura = :allApertura
                 where d.id.comunicazioneId = :comunicazione and d.id.destinatarioId = :destinatario
                   and d.confermataIl is null
                 """)
                 .setParameter("istante", istante)
+                .setParameter("allApertura", allApertura)
                 .setParameter("comunicazione", comunicazioneId)
                 .setParameter("destinatario", destinatarioId)
                 .executeUpdate();
-        Optional<Instant> confermata = entityManager.createQuery("""
-                select d.confermataIl from DestinatarioComunicazioneJpa d
-                where d.id.comunicazioneId = :comunicazione and d.id.destinatarioId = :destinatario
-                """, Instant.class)
-                .setParameter("comunicazione", comunicazioneId)
-                .setParameter("destinatario", destinatarioId)
-                .getResultStream()
-                .findFirst();
+        Optional<RiscontroLettura> confermata = riscontro(comunicazioneId, destinatarioId);
         rileggiSeCaricato(new DestinatarioComunicazioneJpa.Chiave(comunicazioneId, destinatarioId));
-        if (confermata.isPresent()) {
-            notifiche.segnaLettaComunicazione(comunicazioneId, destinatarioId, istante);
-        }
         return confermata;
     }
 
-    @Override
-    @Transactional(propagation = Propagation.MANDATORY)
-    public OptionalInt sollecitaChiNonHaLetto(UUID comunicazioneId, Instant istante) {
-        return sollecita(comunicazioneId, null, istante);
-    }
-
-    @Override
-    @Transactional(propagation = Propagation.MANDATORY)
-    public OptionalInt sollecitaChiNonHaLetto(UUID comunicazioneId, Set<UUID> destinatari, Instant istante) {
-        return sollecita(comunicazioneId, Set.copyOf(destinatari), istante);
-    }
-
     /**
-     * Il promemoria va a chi resta da confermare dopo il blocco, tra gli account scelti se il Banco li indica:
-     * notifica e avviso email si rimettono per quegli account e solo per loro.
+     * {@inheritDoc}
      *
-     * @param soloTra account scelti dal Banco, {@code null} per tutti i destinatari
+     * <p>Legge con una query e non dal contesto di persistenza: dopo l'aggiornamento della prima conferma vede il
+     * valore salvato.
      */
-    private OptionalInt sollecita(UUID comunicazioneId, Set<UUID> soloTra, Instant istante) {
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public Optional<RiscontroLettura> riscontro(UUID comunicazioneId, UUID destinatarioId) {
+        return entityManager.createQuery("""
+                select d.confermataIl, d.confermataAllApertura from DestinatarioComunicazioneJpa d
+                where d.id.comunicazioneId = :comunicazione and d.id.destinatarioId = :destinatario
+                """, Object[].class)
+                .setParameter("comunicazione", comunicazioneId)
+                .setParameter("destinatario", destinatarioId)
+                .getResultStream()
+                .findFirst()
+                .map(riga -> new RiscontroLettura((Instant) riga[0], (Boolean) riga[1]));
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public Optional<NonConfermati> bloccaChiNonHaLetto(UUID comunicazioneId, Set<UUID> soloTra) {
         ComunicazioneJpa comunicazione = entityManager.find(ComunicazioneJpa.class, comunicazioneId);
         if (comunicazione == null) {
-            return OptionalInt.empty();
+            return Optional.empty();
         }
-        Set<UUID> daSollecitare = Set.copyOf(bloccaChiNonHaConfermato(comunicazioneId, soloTra));
-        if (daSollecitare.isEmpty()) {
-            return OptionalInt.of(0);
-        }
-        int sollecitati = notifiche.sollecitaComunicazione(comunicazioneId, daSollecitare,
-                tipoNotifica(comunicazione.getGenere()), istante);
-        avvisiEmail.rimettiInCodaNonConfermati(comunicazioneId, daSollecitare, istante);
-        return OptionalInt.of(sollecitati);
+        Set<UUID> scelti = soloTra == null ? null : Set.copyOf(soloTra);
+        return Optional.of(new NonConfermati(comunicazione.getGenere(),
+                Set.copyOf(bloccaChiNonHaConfermato(comunicazioneId, scelti))));
     }
 
     /**
@@ -181,11 +164,6 @@ class ArchivioComunicazioniJpa implements ArchivioComunicazioni {
         return righe.stream().map(UUID.class::cast).toList();
     }
 
-    private static TipoAvviso tipoNotifica(GenereComunicazione genere) {
-        return genere == GenereComunicazione.PROMEMORIA ? TipoAvviso.PROMEMORIA_RICEVUTO
-                : TipoAvviso.COMUNICAZIONE_RICEVUTA;
-    }
-
     /** L'aggiornamento non passa dal contesto di persistenza: un destinatario già caricato va riletto. */
     private void rileggiSeCaricato(DestinatarioComunicazioneJpa.Chiave chiave) {
         DestinatarioComunicazioneJpa riferimento = entityManager.getReference(DestinatarioComunicazioneJpa.class, chiave);
@@ -205,56 +183,59 @@ class ArchivioComunicazioniJpa implements ArchivioComunicazioni {
 
     @Override
     @Transactional(readOnly = true)
-    public PaginaComunicazioni elencoInviate(FiltroComunicazioni filtro) {
+    public Pagina<ComunicazioneSalvata> elencoInviate(FiltroComunicazioni filtro, Paginazione paginazione) {
         CriteriaBuilder criteri = entityManager.getCriteriaBuilder();
         CondizioniElenco condizioni = new CondizioniElenco(criteri, filtro);
         CriteriaQuery<ComunicazioneJpa> elenco = criteri.createQuery(ComunicazioneJpa.class);
         Root<ComunicazioneJpa> comunicazione = condizioni.perInviate(elenco);
-        List<ComunicazioneJpa> comunicazioni = leggiPagina(elenco.select(comunicazione), comunicazione, filtro);
+        List<ComunicazioneJpa> comunicazioni = leggiPagina(elenco.select(comunicazione), comunicazione, paginazione);
 
         CriteriaQuery<Long> conteggio = criteri.createQuery(Long.class);
         Root<ComunicazioneJpa> daContare = condizioni.perInviate(conteggio);
-        return pagina(filtro, componi(comunicazioni, Map.of(), true), conteggio.select(criteri.count(daContare)));
+        return pagina(paginazione, componi(comunicazioni, Map.of(), true), conteggio.select(criteri.count(daContare)));
     }
 
     @Override
     @Transactional(readOnly = true)
-    public PaginaComunicazioni elencoRicevute(UUID destinatarioId, FiltroComunicazioni filtro) {
+    public Pagina<ComunicazioneSalvata> elencoRicevute(UUID destinatarioId, FiltroComunicazioni filtro,
+            Paginazione paginazione) {
         CriteriaBuilder criteri = entityManager.getCriteriaBuilder();
         CondizioniElenco condizioni = new CondizioniElenco(criteri, filtro);
         CriteriaQuery<Tuple> elenco = criteri.createTupleQuery();
         Root<DestinatarioComunicazioneJpa> destinatario = elenco.from(DestinatarioComunicazioneJpa.class);
         Root<ComunicazioneJpa> ricevuta = condizioni.perRicevute(elenco, destinatario, destinatarioId);
         var confermataIl = destinatario.<Instant>get("confermataIl");
-        List<Tuple> righe = leggiPagina(elenco.select(criteri.tuple(ricevuta, confermataIl)), ricevuta, filtro);
+        var allApertura = destinatario.<Boolean>get("confermataAllApertura");
+        List<Tuple> righe = leggiPagina(elenco.select(criteri.tuple(ricevuta, confermataIl, allApertura)), ricevuta,
+                paginazione);
         List<ComunicazioneJpa> comunicazioni = new ArrayList<>();
-        Map<UUID, Instant> conferme = new HashMap<>();
+        Map<UUID, RiscontroLettura> conferme = new HashMap<>();
         for (Tuple riga : righe) {
             ComunicazioneJpa comunicazione = riga.get(ricevuta);
             comunicazioni.add(comunicazione);
-            conferme.put(comunicazione.getId(), riga.get(confermataIl));
+            conferme.put(comunicazione.getId(), new RiscontroLettura(riga.get(confermataIl), riga.get(allApertura)));
         }
 
         CriteriaQuery<Long> conteggio = criteri.createQuery(Long.class);
         Root<DestinatarioComunicazioneJpa> destinatarioConteggio = conteggio.from(DestinatarioComunicazioneJpa.class);
         Root<ComunicazioneJpa> daContare = condizioni.perRicevute(conteggio, destinatarioConteggio, destinatarioId);
-        return pagina(filtro, componi(comunicazioni, conferme, false), conteggio.select(criteri.count(daContare)));
+        return pagina(paginazione, componi(comunicazioni, conferme, false),
+                conteggio.select(criteri.count(daContare)));
     }
 
     /** A parità di istante ordina per identificativo, per mantenere lo stesso ordine tra le pagine. */
     private <T> List<T> leggiPagina(CriteriaQuery<T> elenco, Root<ComunicazioneJpa> comunicazione,
-            FiltroComunicazioni filtro) {
+            Paginazione paginazione) {
         CriteriaBuilder criteri = entityManager.getCriteriaBuilder();
         elenco.orderBy(criteri.desc(comunicazione.get("inviataIl")), criteri.asc(comunicazione.get("id")));
         return entityManager.createQuery(elenco)
-                .setFirstResult(filtro.primo()).setMaxResults(FiltroComunicazioni.DIMENSIONE_PAGINA).getResultList();
+                .setFirstResult(paginazione.primo()).setMaxResults(paginazione.dimensione()).getResultList();
     }
 
     /** Il totale serve alla pagina per sapere se ci sono altre comunicazioni oltre quelle mostrate. */
-    private PaginaComunicazioni pagina(FiltroComunicazioni filtro, List<ComunicazioneSalvata> elementi,
+    private Pagina<ComunicazioneSalvata> pagina(Paginazione paginazione, List<ComunicazioneSalvata> elementi,
             CriteriaQuery<Long> conteggio) {
-        long totale = entityManager.createQuery(conteggio).getSingleResult();
-        return new PaginaComunicazioni(elementi, filtro.pagina(), FiltroComunicazioni.DIMENSIONE_PAGINA, totale);
+        return Pagina.letta(elementi, paginazione, () -> entityManager.createQuery(conteggio).getSingleResult());
     }
 
     @Override
@@ -266,9 +247,10 @@ class ArchivioComunicazioniJpa implements ArchivioComunicazioni {
         }
         DestinatarioComunicazioneJpa lettore = entityManager.find(DestinatarioComunicazioneJpa.class,
                 new DestinatarioComunicazioneJpa.Chiave(comunicazioneId, lettoreId));
-        Map<UUID, Instant> conferme = new HashMap<>();
+        Map<UUID, RiscontroLettura> conferme = new HashMap<>();
         if (lettore != null) {
-            conferme.put(comunicazioneId, lettore.getConfermataIl());
+            conferme.put(comunicazioneId, new RiscontroLettura(lettore.getConfermataIl(),
+                    lettore.isConfermataAllApertura()));
         }
         return componi(List.of(comunicazione), conferme, false).stream().findFirst();
     }
@@ -313,9 +295,13 @@ class ArchivioComunicazioniJpa implements ArchivioComunicazioni {
     @Override
     @Transactional(readOnly = true)
     public Optional<FileSalvato> allegato(UUID allegatoId) {
-        return Optional.ofNullable(entityManager.find(AllegatoComunicazioneJpa.class, allegatoId))
-                .map(allegato -> new FileSalvato(allegato.getComunicazioneId(), allegato.getNomeFile(),
-                        TipoAllegato.daTipoMime(allegato.getTipoMime()).orElseThrow(), allegato.getContenuto()));
+        // Una proiezione, non l'entità: i byte letti non restano nel contesto di persistenza e passano al file così.
+        return entityManager.createQuery("""
+                select a.comunicazioneId, a.nomeFile, a.tipoMime, a.contenuto from AllegatoComunicazioneJpa a
+                 where a.id = :id
+                """, Object[].class).setParameter("id", allegatoId).getResultStream().findFirst()
+                .map(riga -> new FileSalvato((UUID) riga[0], (String) riga[1],
+                        TipoAllegato.daTipoMime((String) riga[2]).orElseThrow(), (byte[]) riga[3]));
     }
 
     /**
@@ -325,8 +311,8 @@ class ArchivioComunicazioniJpa implements ArchivioComunicazioni {
      * @param conferme conferma di chi consulta, per comunicazione
      * @param perMittente se aggiungere le conferme di tutti i destinatari, che solo il Banco vede
      */
-    private List<ComunicazioneSalvata> componi(List<ComunicazioneJpa> comunicazioni, Map<UUID, Instant> conferme,
-            boolean perMittente) {
+    private List<ComunicazioneSalvata> componi(List<ComunicazioneJpa> comunicazioni,
+            Map<UUID, RiscontroLettura> conferme, boolean perMittente) {
         if (comunicazioni.isEmpty()) {
             return List.of();
         }
@@ -335,9 +321,11 @@ class ArchivioComunicazioniJpa implements ArchivioComunicazioni {
         Map<UUID, Ricezioni> ricezioni = ricezioniDi(id);
         return comunicazioni.stream().map(c -> {
             Ricezioni ricezione = ricezioni.getOrDefault(c.getId(), Ricezioni.NESSUNA);
-            return new ComunicazioneSalvata(c.getId(), c.getTitolo(), c.getTesto(), c.getTipoDestinatari(),
-                    c.getGenere(), c.getInviataIl(), allegati.getOrDefault(c.getId(), List.of()),
-                    ricezione.destinatari(), conferme.get(c.getId()), perMittente ? ricezione.confermate() : null);
+            RiscontroLettura conferma = conferme.getOrDefault(c.getId(), RiscontroLettura.NESSUNO);
+            return new ComunicazioneSalvata(c.getId(), c.getTitolo(), c.getTesto(), c.getFormatoTesto(),
+                    c.getTipoDestinatari(), c.getGenere(), c.getInviataIl(), allegati.getOrDefault(c.getId(), List.of()),
+                    ricezione.destinatari(), conferma.confermataIl(), conferma.allApertura(),
+                    perMittente ? ricezione.confermate() : null);
         }).toList();
     }
 

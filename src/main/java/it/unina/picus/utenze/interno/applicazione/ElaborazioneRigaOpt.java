@@ -8,7 +8,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
-import it.unina.picus.shared.InvioEmail;
 import it.unina.picus.utenze.interno.applicazione.RegistrazioneOptService.DatiOpt;
 import it.unina.picus.utenze.interno.applicazione.ReportImportazioneOpt.Esito;
 import it.unina.picus.utenze.interno.applicazione.ReportImportazioneOpt.RisultatoRiga;

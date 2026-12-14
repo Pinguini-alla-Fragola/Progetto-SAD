@@ -3,10 +3,11 @@
  * OpenStreetMap, suggeriti mentre si scrive: il testo libero non si salva, così la sede finisce nel punto giusto della
  * mappa del Banco. La foto si carica appena scelta e diventa l'icona dell'OPT sulla mappa.
  */
+import { iscrivi, rileggiAModuloFermo } from './aggiornamenti.js';
 import { api } from './area-client.js';
 import { el } from './dom.js';
 import { mostraErroreSuControllo, mostraErroriForm, mostraEsito, pulisciErroriForm } from './esiti-form.js';
-import { urlFotoOpt } from './mappa-sedi.js';
+import { urlFotoOpt } from './foto-opt.js';
 
 const URL_PROFILO = '/api/opt/profilo';
 const URL_INDIRIZZI = '/api/opt/profilo/indirizzi';
@@ -37,6 +38,13 @@ export function collegaSceltaIndirizzo(campo, riquadro, { cerca, attendi = setTi
     let scelta = null;
     let attesa = null;
     let ricerca = 0;
+    /**
+     * Pressione iniziata su un indirizzo e non ancora diventata un click. Su iPhone il tocco toglie il focus al campo
+     * prima del click: finché vale, l'uscita dal campo non chiude l'elenco, altrimenti il click cadrebbe sotto l'elenco.
+     */
+    let sceltaInCorso = false;
+    /** Il campo ha perso il focus durante la pressione: se il click non arriva, l'uscita si completa poi. */
+    let uscitaRimandata = false;
 
     /** La ricerca in attesa o in corso non mostra più nulla. */
     const interrompi = () => {
@@ -46,6 +54,8 @@ export function collegaSceltaIndirizzo(campo, riquadro, { cerca, attendi = setTi
     };
 
     const chiudi = () => {
+        sceltaInCorso = false;
+        uscitaRimandata = false;
         interrompi();
         opzioni = [];
         elenco.replaceChildren();
@@ -94,8 +104,11 @@ export function collegaSceltaIndirizzo(campo, riquadro, { cerca, attendi = setTi
             nodo.setAttribute('role', 'option');
             nodo.setAttribute('aria-selected', 'false');
             nodo.append(el('strong', suggerimento.indirizzo), el('span', suggerimento.dettaglio));
-            // Il clic non toglie il focus al campo: l'elenco resta aperto fino alla scelta.
-            nodo.addEventListener('pointerdown', evento => evento.preventDefault());
+            // Sul computer annullare pointerdown tiene il focus nel campo; su iPhone il campo lo perde comunque.
+            nodo.addEventListener('pointerdown', evento => {
+                sceltaInCorso = true;
+                evento.preventDefault();
+            });
             nodo.addEventListener('click', () => scegli(i));
             return { nodo, suggerimento };
         });
@@ -131,6 +144,7 @@ export function collegaSceltaIndirizzo(campo, riquadro, { cerca, attendi = setTi
     });
 
     campo.addEventListener('keydown', evento => {
+        sceltaInCorso = false;
         if (evento.key === 'Escape') {
             // Anche a elenco chiuso: la ricerca in attesa o in corso non lo riapre.
             if (!riquadro.hidden) evento.preventDefault();
@@ -149,7 +163,20 @@ export function collegaSceltaIndirizzo(campo, riquadro, { cerca, attendi = setTi
         }
     });
 
-    campo.addEventListener('blur', chiudi);
+    /** Scorrere l'elenco con il dito, o uscirne con il mouse premuto, non è una scelta. */
+    const annullaScelta = () => {
+        sceltaInCorso = false;
+        if (uscitaRimandata) chiudi();
+    };
+
+    campo.addEventListener('focus', () => { uscitaRimandata = false; });
+    campo.addEventListener('blur', () => {
+        // Il click sull'indirizzo toccato arriva dopo e lo sceglie.
+        if (sceltaInCorso) uscitaRimandata = true;
+        else chiudi();
+    });
+    elenco.addEventListener('pointercancel', annullaScelta);
+    elenco.addEventListener('pointerleave', evento => { if (evento.pointerType === 'mouse') annullaScelta(); });
 
     return {
         scelta: () => scelta,
@@ -177,9 +204,16 @@ function blocca(modulo, campi, bloccati) {
 
 /**
  * @param {Document} [doc]
- * @param {{api?: typeof api, attendi?: typeof setTimeout, annulla?: typeof clearTimeout}} [dipendenze] per i test
+ * Un profilo cambiato altrove (un'altra scheda, un altro dispositivo) si rilegge da solo, ma solo se qui il modulo è
+ * fermo: nessun campo diverso dall'ultimo salvataggio, nessun campo in uso, nessun salvataggio in corso. Quello che si
+ * sta scrivendo non si perde mai; un segnale arrivato con il modulo in uso si recupera appena il fuoco esce dal modulo o
+ * il salvataggio finisce.
+ *
+ * @param {Document} [doc]
+ * @param {{api?: typeof api, attendi?: typeof setTimeout, annulla?: typeof clearTimeout, segui?: typeof iscrivi}}
+ *     [dipendenze] per i test
  */
-export function collegaProfiloOpt(doc = document, { api: chiamata = api, attendi, annulla } = {}) {
+export function collegaProfiloOpt(doc = document, { api: chiamata = api, attendi, annulla, segui = iscrivi } = {}) {
     collegaFotoOpt(doc, chiamata);
     const modulo = doc.getElementById('modulo-profilo-opt');
     if (!modulo) return;
@@ -188,6 +222,8 @@ export function collegaProfiloOpt(doc = document, { api: chiamata = api, attendi
     const invio = modulo.querySelector('button[type="submit"]');
     const campiModificabili = [campoIndirizzo, ...CAMPI_PROFILO.map(nome => modulo.elements.namedItem(nome))];
     let sedeSalvata = campoIndirizzo.value.trim();
+    const valori = () => Object.fromEntries(CAMPI_PROFILO.map(nome => [nome, modulo.elements.namedItem(nome).value]));
+    let salvati = valori();
     const sede = collegaSceltaIndirizzo(campoIndirizzo, modulo.querySelector('[data-suggerimenti]'), {
         cerca: valore => chiamata(`${URL_INDIRIZZI}?testo=${encodeURIComponent(valore)}`, { condividi: false }),
         ...(attendi ? { attendi } : {}),
@@ -206,6 +242,7 @@ export function collegaProfiloOpt(doc = document, { api: chiamata = api, attendi
             return;
         }
         const corpo = { sede: scelta, ...Object.fromEntries(CAMPI_PROFILO.map(nome => [nome, testo(modulo, nome)])) };
+        rilettura.salva();
         invio.disabled = true;
         sede.chiudi();
         blocca(modulo, campiModificabili, true);
@@ -216,6 +253,7 @@ export function collegaProfiloOpt(doc = document, { api: chiamata = api, attendi
             sedeSalvata = campoIndirizzo.value;
             sede.ricomincia();
             for (const nome of CAMPI_PROFILO) modulo.elements.namedItem(nome).value = salvato?.[nome] ?? '';
+            salvati = valori();
             mostraEsito(esito, 'Profilo salvato.');
         } catch (causa) {
             if (Object.keys(causa?.campi ?? {}).length) {
@@ -229,7 +267,24 @@ export function collegaProfiloOpt(doc = document, { api: chiamata = api, attendi
             blocca(modulo, campiModificabili, false);
             invio.disabled = false;
         }
+        await rilettura.riprova();
     });
+
+    const fermo = (fuocoUscito = false) => !invio.disabled && (fuocoUscito || !modulo.contains?.(doc.activeElement))
+        && campoIndirizzo.value.trim() === sedeSalvata
+        && CAMPI_PROFILO.every(nome => modulo.elements.namedItem(nome).value === salvati[nome]);
+    const rilettura = rileggiAModuloFermo(modulo, {
+        fermo,
+        leggi: ({ automatica, signal }) => chiamata(URL_PROFILO, { automatica, signal }),
+        mostra: letto => {
+            campoIndirizzo.value = letto.sede ?? '';
+            sedeSalvata = campoIndirizzo.value.trim();
+            sede.ricomincia();
+            for (const nome of CAMPI_PROFILO) modulo.elements.namedItem(nome).value = letto[nome] ?? '';
+            salvati = valori();
+        }
+    });
+    segui('utenze', rilettura.segnala);
 }
 
 /** Foto dell'OPT: si carica appena scelta, si toglie con «Rimuovi». */

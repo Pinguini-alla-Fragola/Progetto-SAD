@@ -5,19 +5,18 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Function;
 
-import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import it.unina.picus.shared.ControlloAccesso;
-import it.unina.picus.utenze.api.SediOptApi;
-import it.unina.picus.utenze.api.SedeOptNonValidaException;
+import it.unina.picus.utenze.api.AccountAggiornato;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.interno.dominio.FotoProfiloOpt;
-import it.unina.picus.utenze.interno.dominio.IndirizzoSede;
 import it.unina.picus.utenze.interno.persistenza.AccountJpa;
 import it.unina.picus.utenze.interno.persistenza.AccountRepository;
 import it.unina.picus.utenze.interno.persistenza.FotoOptJpa;
@@ -36,22 +35,18 @@ class SediOptService implements SediOptApi {
     private final FotoOptRepository foto;
     private final TransactionTemplate scrittura;
     private final TransactionTemplate lettura;
+    private final ApplicationEventPublisher eventi;
     private final Clock clock;
 
-    @Autowired
     SediOptService(AccountRepository accounts, ProfiloOptRepository profili, FotoOptRepository foto,
-            PlatformTransactionManager transazioni) {
-        this(accounts, profili, foto, transazioni, Clock.systemUTC());
-    }
-
-    SediOptService(AccountRepository accounts, ProfiloOptRepository profili, FotoOptRepository foto,
-            PlatformTransactionManager transazioni, Clock clock) {
+            PlatformTransactionManager transazioni, ApplicationEventPublisher eventi, Clock clock) {
         this.accounts = accounts;
         this.profili = profili;
         this.foto = foto;
         this.scrittura = new TransactionTemplate(transazioni);
         this.lettura = new TransactionTemplate(transazioni);
         this.lettura.setReadOnly(true);
+        this.eventi = eventi;
         this.clock = clock;
     }
 
@@ -70,6 +65,7 @@ class SediOptService implements SediOptApi {
                     esistente -> esistente.sostituisci(nuova.tipoMime(), nuova.contenuto()),
                     () -> foto.save(new FotoOptJpa(profilo.getAccountId(), nuova.tipoMime(), nuova.contenuto())));
             profilo.nuovaVersioneFoto(clock.millis());
+            eventi.publishEvent(new AccountAggiornato(opt.accountId()));
             return sede(profilo);
         });
     }
@@ -80,6 +76,7 @@ class SediOptService implements SediOptApi {
             ProfiloOptJpa profilo = profiloAttivoBloccato(opt);
             foto.deleteById(profilo.getAccountId());
             profilo.rimuoviFoto();
+            eventi.publishEvent(new AccountAggiornato(opt.accountId()));
             return sede(profilo);
         });
     }
@@ -108,21 +105,25 @@ class SediOptService implements SediOptApi {
                         new FotoOpt(f.getTipoMime(), f.getContenuto(), profilo.getFotoVersione()))));
     }
 
+    /** Il lock dell'account serializza le modifiche della sede e della foto con revoca e cambio dell'email. */
     private ProfiloOptJpa profiloAttivoBloccato(IdentitaAutenticata opt) {
-        ControlloAccesso.richiedi(opt != null && opt.ruolo() == RuoloUtente.OPT, SOLO_OPT);
-        accounts.findByIdForUpdate(opt.accountId());
-        return profiloAttivo(opt);
+        return profiloAttivo(opt, accounts::findByIdForUpdate);
     }
 
     private ProfiloOptJpa profiloAttivo(IdentitaAutenticata opt) {
+        return profiloAttivo(opt, accounts::findById);
+    }
+
+    private ProfiloOptJpa profiloAttivo(IdentitaAutenticata opt, Function<UUID, Optional<AccountJpa>> lettura) {
         ControlloAccesso.richiedi(opt != null && opt.ruolo() == RuoloUtente.OPT, SOLO_OPT);
-        boolean attiva = accounts.findById(opt.accountId())
+        boolean attiva = lettura.apply(opt.accountId())
                 .filter(a -> a.haRuolo(RuoloUtente.OPT))
                 .filter(AccountJpa::isAttivo)
                 .isPresent();
         ControlloAccesso.richiedi(attiva, SOLO_OPT);
+        // Ogni OPT attiva ha il suo profilo dalla registrazione: se manca, i dati sono incoerenti, non la richiesta.
         return profili.findById(opt.accountId())
-                .orElseThrow(() -> new SedeOptNonValidaException(IndirizzoSede.CAMPO, "Profilo dell'OPT non trovato"));
+                .orElseThrow(() -> new IllegalStateException("Profilo mancante per l'OPT " + opt.accountId()));
     }
 
     private static SedeOpt sede(ProfiloOptJpa profilo) {

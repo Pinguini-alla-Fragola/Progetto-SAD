@@ -1,6 +1,7 @@
 package it.unina.picus.utenze.interno.persistenza;
 
 import java.util.Optional;
+import java.util.UUID;
 
 import org.hibernate.exception.ConstraintViolationException;
 import org.hibernate.exception.ConstraintViolationException.ConstraintKind;
@@ -9,13 +10,13 @@ import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
 import it.unina.picus.utenze.api.RuoloUtente;
-import it.unina.picus.utenze.api.UtenzeApi.StatoUtenza;
 import it.unina.picus.utenze.interno.dominio.CampoOperatore;
 import it.unina.picus.utenze.interno.dominio.DatiOperatore;
 import it.unina.picus.utenze.interno.dominio.DisponibilitaEmail;
 import it.unina.picus.utenze.interno.dominio.NomeOperatore;
 import it.unina.picus.utenze.interno.dominio.RegistrazioneInConflittoException;
 import it.unina.picus.utenze.interno.dominio.RegistroOperatori;
+import it.unina.picus.utenze.interno.dominio.TipologiaOperatore;
 
 /** Salva gli Operatori nel database. */
 @Repository
@@ -54,13 +55,15 @@ class RegistroOperatoriJpa implements RegistroOperatori {
     }
 
     @Override
-    public OperatoreRegistrato registra(DatiOperatore dati, String hashPassword) {
+    public OperatoreRegistrato registra(DatiOperatore dati, UUID autore) {
         try {
-            AccountJpa account = accounts.saveAndFlush(new AccountJpa(dati.email(), hashPassword,
-                    dati.nomeVisualizzato(), RuoloUtente.OPERATORE,
-                    StatoUtenza.IN_ATTESA_DI_ATTIVAZIONE));
+            AccountJpa nuovo = AccountJpa.inAttesaDiAttivazione(dati.email(), dati.nomeVisualizzato(),
+                    RuoloUtente.OPERATORE);
+            nuovo.registraAutore(autore);
+            AccountJpa account = accounts.saveAndFlush(nuovo);
             profili.saveAndFlush(new ProfiloOperatoreJpa(account.getId(),
-                    new NomeOperatore(dati.nome(), dati.cognome()), dati.tipologia(), dati.comuneCodice(),
+                    new NomeOperatore(dati.nome(), dati.cognome()),
+                    TipologiaOperatore.da(dati.tipologia()).orElseThrow().tipo(), dati.comuneCodice(),
                     dati.centroPicus(), dati.telefono(), dati.codiceFiscale()));
             misure.saveAllAndFlush(dati.misure().stream()
                     .map(misuraId -> new OperatoreMisuraJpa(account.getId(), misuraId)).toList());

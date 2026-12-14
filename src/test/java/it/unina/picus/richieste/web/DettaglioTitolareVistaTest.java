@@ -169,15 +169,15 @@ class DettaglioTitolareVistaTest {
     @Test
     @DisplayName("Il titolo dell'esito dice chi ha annullato; senza autore nello storico resta neutro")
     void titoloSecondoChiHaAnnullato() {
-        assertThat(ContattiViewController.titoloAnnullata(AutoreAnnullamento.OPT_RICHIEDENTE))
+        assertThat(PresentazionePratica.titoloAnnullata(AutoreAnnullamento.OPT_RICHIEDENTE))
                 .isEqualTo("Hai annullato la richiesta");
-        assertThat(ContattiViewController.titoloAnnullata(AutoreAnnullamento.BANCO))
+        assertThat(PresentazionePratica.titoloAnnullata(AutoreAnnullamento.BANCO))
                 .isEqualTo("Il Banco ha annullato la richiesta");
-        assertThat(ContattiViewController.titoloAnnullata(AutoreAnnullamento.EROGATORE))
+        assertThat(PresentazionePratica.titoloAnnullata(AutoreAnnullamento.EROGATORE))
                 .isEqualTo("L’erogatore ha annullato la richiesta");
-        assertThat(ContattiViewController.titoloAnnullata(AutoreAnnullamento.AUTOMATICO))
+        assertThat(PresentazionePratica.titoloAnnullata(AutoreAnnullamento.AUTOMATICO))
                 .isEqualTo("Richiesta annullata automaticamente");
-        assertThat(ContattiViewController.titoloAnnullata(null)).isEqualTo("Richiesta annullata");
+        assertThat(PresentazionePratica.titoloAnnullata(null)).isEqualTo("Richiesta annullata");
     }
 
     @Test
@@ -209,11 +209,11 @@ class DettaglioTitolareVistaTest {
     @Test
     @DisplayName("«l’» davanti all'8 e all'11, «il » davanti agli altri giorni, contando il giorno di Roma")
     void articoloDavantiAlGiorno() {
-        assertThat(ContattiViewController.articolo(Instant.parse("2026-11-08T10:00:00Z"))).isEqualTo("l’");
-        assertThat(ContattiViewController.articolo(Instant.parse("2026-11-11T10:00:00Z"))).isEqualTo("l’");
-        assertThat(ContattiViewController.articolo(Instant.parse("2026-11-01T10:00:00Z"))).isEqualTo("il ");
-        assertThat(ContattiViewController.articolo(Instant.parse("2026-11-18T10:00:00Z"))).isEqualTo("il ");
-        assertThat(ContattiViewController.articolo(Instant.parse("2026-11-07T23:30:00Z")))
+        assertThat(PresentazionePratica.articolo(Instant.parse("2026-11-08T10:00:00Z"))).isEqualTo("l’");
+        assertThat(PresentazionePratica.articolo(Instant.parse("2026-11-11T10:00:00Z"))).isEqualTo("l’");
+        assertThat(PresentazionePratica.articolo(Instant.parse("2026-11-01T10:00:00Z"))).isEqualTo("il ");
+        assertThat(PresentazionePratica.articolo(Instant.parse("2026-11-18T10:00:00Z"))).isEqualTo("il ");
+        assertThat(PresentazionePratica.articolo(Instant.parse("2026-11-07T23:30:00Z")))
                 .as("00:30 dell'8 novembre a Roma").isEqualTo("l’");
     }
 

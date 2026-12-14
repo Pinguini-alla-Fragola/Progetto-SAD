@@ -7,9 +7,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { NodoFinto } from './supporto/dom-finto.mjs';
+import { sostituisciGlobale } from './supporto/ambiente.mjs';
 import { collegaStorico } from '../../main/resources/static/js/pratica.js';
 
 const RICHIESTA = '7d3c2f1e-0000-4000-8000-000000000001';
+const ORA_MS = 3_600_000;
 
 /** Voce dello storico come la scrive il template: punto, erogatore, data e testo dell'esito. */
 function voce(esito, testo, inviato = null) {
@@ -37,7 +39,7 @@ function pagina(t, { conModello = true } = {}) {
                     cloneNode: profondo => {
                         assert.equal(profondo, true);
                         const elenco = new NodoFinto('ol');
-                        const dueGiorniFa = new Date(Date.now() - (2 * 24 + 3) * 3600000).toISOString();
+                        const dueGiorniFa = new Date(Date.now() - (2 * 24 + 3) * ORA_MS).toISOString();
                         elenco.append(voce('IN_ATTESA', 'In attesa di risposta', dueGiorniFa),
                             voce('NON_DISPONIBILE', 'Non disponibile'));
                         copie.push(elenco);
@@ -52,9 +54,7 @@ function pagina(t, { conModello = true } = {}) {
         createElementNS: (_, tag) => new NodoFinto(tag),
         getElementById: id => nodi[id] ?? null
     };
-    const precedente = Object.getOwnPropertyDescriptor(globalThis, 'document');
-    Object.defineProperty(globalThis, 'document', { value: documento, configurable: true });
-    t.after(() => (precedente ? Object.defineProperty(globalThis, 'document', precedente) : delete globalThis.document));
+    sostituisciGlobale(t, 'document', documento);
     const main = new NodoFinto('main');
     main.dataset.richiestaId = RICHIESTA;
     main.dataset.misura = 'Pacco alimentare';
@@ -84,7 +84,7 @@ test('la riga dei contatti apre lo storico nel pannello, con l’attesa a parole
     assert.equal(apertura.origine, nodi['apri-storico']);
     const [elenco] = apertura.corpo;
     const [inAttesa, risposta] = elenco.children;
-    assert.match(inAttesa.textContent, /^In attesa da 2 giorni e 3 ore$/);
+    assert.equal(inAttesa.textContent, 'In attesa da 2\u00a0giorni e 3\u00a0ore', 'spazi non separabili fra numero e unità');
     assert.equal(risposta.textContent, 'Non disponibile');
     const [completo] = apertura.piede;
     assert.equal(completo.href, `/banco/richieste/${RICHIESTA}/contatti`);
@@ -114,7 +114,7 @@ test('nei template del dettaglio ogni identificativo è scritto una volta sola, 
     for (const nome of ['dettaglio', 'dettaglio-parti', 'dettaglio-titolare', 'rispondi']) {
         const html = readFileSync(new URL(`../../main/resources/templates/richieste/${nome}.html`, import.meta.url), 'utf8');
         const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map(trovato => trovato[1]);
-        assert.ok(ids.length > 3, nome);
-        assert.deepEqual(ids.filter((id, i) => ids.indexOf(id) !== i), [], nome);
+        assert.ok(ids.length > 3, `${nome}: il template ha i suoi identificativi`);
+        assert.deepEqual(ids.filter((id, i) => ids.indexOf(id) !== i), [], `${nome}: identificativi ripetuti`);
     }
 });

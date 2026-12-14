@@ -23,7 +23,8 @@ export function numeroMostrato(numero) {
  *
  * @param {(opzioni: {automatica: boolean}) => Promise<void>} aggiornamento lettura e presentazione del contatore
  * @param {string} contesto che cosa non è riuscito, come apparirà nella console
- * @returns {(occasione?: {automatica?: boolean}) => Promise<void>} aggiornamento da chiamare a ogni occasione
+ * @returns {(occasione?: {automatica?: boolean, rilancia?: boolean}) => Promise<void>} aggiornamento da chiamare a ogni
+ *     occasione; con {@code rilancia} un errore torna a chi chiama invece di finire solo nella console
  */
 export function inSerie(aggiornamento, contesto) {
     let inCorso = false;
@@ -39,6 +40,8 @@ export function inSerie(aggiornamento, contesto) {
         try {
             await aggiornamento({ automatica });
         } catch (causa) {
+            // Agli aggiornamenti automatici l'errore torna, perché la lettura si ripeta; agli altri basta la console.
+            if (occasione?.rilancia === true) throw causa;
             registraErrore(contesto, causa);
         } finally {
             inCorso = false;

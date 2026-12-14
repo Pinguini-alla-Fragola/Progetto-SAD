@@ -15,7 +15,7 @@ import it.unina.picus.utenze.api.RuoloUtente;
  * partono dopo il commit del comando.
  */
 @Component
-public class SegnaliRichieste {
+class SegnaliRichieste {
 
     private static final Destinatari BANCO = Destinatari.ruolo(RuoloUtente.BANCO);
 
@@ -44,5 +44,10 @@ public class SegnaliRichieste {
     void contatto(ContattoDisponibilita contatto) {
         segnalazioni.segnala(Argomento.CONTATTI, contatto.id(), Destinatari.account(contatto.erogatoreId()));
         segnalazioni.segnala(Argomento.RICHIESTE, contatto.richiestaId(), BANCO);
+    }
+
+    /** Privacy dei dati cambiata: la rilegge il Banco nelle impostazioni. */
+    void impostazioni() {
+        segnalazioni.segnala(Argomento.IMPOSTAZIONI, null, BANCO);
     }
 }

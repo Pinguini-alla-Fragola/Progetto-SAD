@@ -15,6 +15,11 @@ record StatoCreata() implements StatoPratica {
     }
 
     @Override
+    public Set<StatoRichiesta> successori() {
+        return Set.of(StatoRichiesta.PRESA_IN_CARICO, StatoRichiesta.ANNULLATA);
+    }
+
+    @Override
     public Set<AzioneRichiesta> azioniAmmesse() {
         return Set.of(AzioneRichiesta.PRENDI_IN_CARICO, AzioneRichiesta.ANNULLA);
     }

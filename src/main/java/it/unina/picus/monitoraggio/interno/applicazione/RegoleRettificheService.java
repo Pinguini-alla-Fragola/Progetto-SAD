@@ -1,10 +1,13 @@
 package it.unina.picus.monitoraggio.interno.applicazione;
 
 import java.time.Instant;
+import java.util.Map;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import it.unina.picus.monitoraggio.interno.dominio.ConflittoMonitoraggioException;
+import it.unina.picus.monitoraggio.interno.dominio.DatiSchedaNonValidiException;
 import it.unina.picus.monitoraggio.interno.dominio.FinestraCorrezioni;
 import it.unina.picus.monitoraggio.interno.dominio.FinestreRettifica;
 import it.unina.picus.monitoraggio.interno.dominio.RegoleAccessoMonitoraggio;
@@ -18,10 +21,15 @@ import it.unina.picus.utenze.api.IdentitaAutenticata;
 @Service
 public class RegoleRettificheService {
 
-    private final FinestreRettifica finestre;
+    /** Messaggio per una revisione negativa, anche quando il campo non è un numero. */
+    public static final String REVISIONE_NON_NEGATIVA = "Indica una revisione non negativa.";
 
-    RegoleRettificheService(FinestreRettifica finestre) {
+    private final FinestreRettifica finestre;
+    private final SegnaliMonitoraggio segnali;
+
+    RegoleRettificheService(FinestreRettifica finestre, SegnaliMonitoraggio segnali) {
         this.finestre = finestre;
+        this.segnali = segnali;
     }
 
     /**
@@ -53,7 +61,27 @@ public class RegoleRettificheService {
     public StatoRegoleRettifica aggiorna(IdentitaAutenticata attore, TipoScheda tipo, boolean abilitate,
             Instant scadenza, Long versioneAttesa) {
         RegoleAccessoMonitoraggio.verificaBanco(attore);
-        long attesa = RevisioneRegole.attesa(versioneAttesa, "Revisione delle regole non valida.");
-        return StatoRegoleRettifica.di(finestre.aggiorna(tipo, attesa, new FinestraCorrezioni(abilitate, scadenza)));
+        long attesa = revisioneAttesa(versioneAttesa);
+        StatoRegoleRettifica stato =
+                StatoRegoleRettifica.di(finestre.aggiorna(tipo, attesa, new FinestraCorrezioni(abilitate, scadenza)));
+        segnali.regole(tipo);
+        return stato;
+    }
+
+    /**
+     * Una richiesta senza revisione viene da una pagina aperta prima che la revisione diventasse obbligatoria: non è
+     * un dato da correggere ma una vista da ricaricare, quindi la risposta è un conflitto. Così chi ha letto valori
+     * nel frattempo cambiati da un altro utente non li sovrascrive in silenzio.
+     */
+    private static long revisioneAttesa(Long attesa) {
+        if (attesa == null) {
+            throw new ConflittoMonitoraggioException(
+                    "La pagina è stata aperta prima di un aggiornamento. Ricaricala e ripeti l'operazione.");
+        }
+        if (attesa < 0) {
+            throw new DatiSchedaNonValidiException("Revisione delle regole non valida.",
+                    Map.of("versioneRecord", REVISIONE_NON_NEGATIVA));
+        }
+        return attesa;
     }
 }

@@ -3,6 +3,7 @@ package it.unina.picus.comunicazioni.interno.applicazione;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anySet;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -27,11 +28,13 @@ import org.springframework.transaction.support.SimpleTransactionStatus;
 
 import it.unina.picus.aggiornamenti.api.SegnalazioniApi;
 import it.unina.picus.comunicazioni.interno.dominio.ArchivioComunicazioni;
+import it.unina.picus.comunicazioni.interno.dominio.ArchivioAvvisi;
+import it.unina.picus.comunicazioni.interno.dominio.CodaAvvisiEmail;
 import it.unina.picus.comunicazioni.interno.dominio.NuovaComunicazione;
 import it.unina.picus.comunicazioni.interno.dominio.ValidatoreComunicazione;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
-import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.api.NomiAccountApi;
+import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.api.UtenzeApi;
 import it.unina.picus.utenze.api.UtenzeApi.AccountSintetico;
 import it.unina.picus.utenze.api.UtenzeApi.StatoUtenza;
@@ -44,15 +47,18 @@ class TransazioneInvioComunicazioniTest {
     private final List<String> eventi = new ArrayList<>();
     private final UtenzeApi utenze = mock(UtenzeApi.class);
     private final ArchivioComunicazioni archivio = mock(ArchivioComunicazioni.class);
+    private final ArchivioAvvisi notifiche = mock(ArchivioAvvisi.class);
+    private final CodaAvvisiEmail coda = mock(CodaAvvisiEmail.class);
     private final IdentitaAutenticata banco = new IdentitaAutenticata(UUID.randomUUID(), RuoloUtente.BANCO);
     private ServizioInvioComunicazioni servizio;
 
     @BeforeEach
     void crea() {
         var validatore = new ValidatoreComunicazione(List.of((bozza, errori) -> eventi.add("controlli")));
-        ApplicationEventPublisher pubblicazioni = evento -> eventi.add("avvisi accodati");
-        servizio = new ServizioInvioComunicazioni(validatore, new DestinatariComunicazione(utenze, mock(NomiAccountApi.class)), archivio,
-                mock(SegnalazioniApi.class), pubblicazioni,
+        ApplicationEventPublisher pubblicazioni = evento -> eventi.add(
+                evento instanceof NotificheRegistrate ? "notifiche ai dispositivi" : "avvisi accodati");
+        var destinatari = new DestinatariComunicazione(utenze, mock(NomiAccountApi.class));
+        servizio = new ServizioInvioComunicazioni(validatore, destinatari, archivio, notifiche, coda, mock(SegnalazioniApi.class), pubblicazioni,
                 Clock.fixed(Instant.parse("2026-11-22T10:00:00Z"), ZoneOffset.UTC),
                 new TransazioniRegistrate());
     }
@@ -66,12 +72,15 @@ class TransazioneInvioComunicazioniTest {
                     StatoUtenza.ATTIVO));
         });
         doAnswer(invocazione -> eventi.add("registra")).when(archivio).registra(any(NuovaComunicazione.class));
+        doAnswer(invocazione -> eventi.add("notifiche")).when(notifiche)
+                .registraComunicazione(any(), anySet(), any(), any());
+        doAnswer(invocazione -> eventi.add("coda email")).when(coda).accoda(any(), anySet(), any());
 
         var inviata = servizio.invia(banco, comando());
 
         assertThat(inviata.destinatari()).isEqualTo(1);
-        assertThat(eventi).containsExactly("controlli", "apertura", "destinatari", "registra", "avvisi accodati",
-                "conferma");
+        assertThat(eventi).containsExactly("controlli", "apertura", "destinatari", "registra", "notifiche",
+                "coda email", "avvisi accodati", "notifiche ai dispositivi", "conferma");
     }
 
     @Test
@@ -82,7 +91,7 @@ class TransazioneInvioComunicazioniTest {
         assertThatThrownBy(() -> servizio.invia(banco, comando()))
                 .isInstanceOf(DatiComunicazioneNonValidiException.class);
         assertThat(eventi).containsExactly("controlli", "apertura", "annullamento");
-        verifyNoInteractions(archivio);
+        verifyNoInteractions(archivio, notifiche, coda);
     }
 
     private static ComandoInvioComunicazione comando() {

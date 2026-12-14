@@ -5,10 +5,12 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.anySet;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.time.Instant;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -33,6 +35,7 @@ import it.unina.picus.comunicazioni.interno.dominio.ArchivioComunicazioni;
 import it.unina.picus.comunicazioni.interno.dominio.ArchivioComunicazioni.RicezioneDestinatario;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.NomiAccountApi;
+import it.unina.picus.utenze.api.NomiAccountApi.ProfiloAccount;
 import it.unina.picus.utenze.api.RuoloUtente;
 
 /**
@@ -45,6 +48,7 @@ import it.unina.picus.utenze.api.RuoloUtente;
  */
 @ExtendWith(MockitoExtension.class)
 @Tag("issue-145")
+@Tag("unit")
 @DisplayName("#145 Servizio di consultazione dei riscontri del Banco")
 class ServizioConsultazioneRiscontriTest {
 
@@ -67,6 +71,7 @@ class ServizioConsultazioneRiscontriTest {
 
     // ------------------------------------------------------------------ accesso
 
+    /** Il diniego viene prima della lettura: un non Banco non scopre nemmeno se la comunicazione esiste. */
     @ParameterizedTest(name = "Un account {0} non consulta i riscontri e l'archivio non viene letto")
     @EnumSource(value = RuoloUtente.class, names = {"OPT", "OPERATORE"})
     void soloIlBanco(RuoloUtente ruolo) {
@@ -93,16 +98,6 @@ class ServizioConsultazioneRiscontriTest {
     }
 
     @Test
-    @DisplayName("Un non Banco riceve il diniego anche per una comunicazione inesistente, senza scoprire se esiste")
-    void diniegoPrimaDellEsistenza() {
-        var opt = new IdentitaAutenticata(UUID.randomUUID(), RuoloUtente.OPT);
-
-        assertThatThrownBy(() -> consultazione.elencoRiscontri(opt, UUID.randomUUID()))
-                .isInstanceOf(SecurityException.class);
-        verifyNoInteractions(archivio);
-    }
-
-    @Test
     @DisplayName("Comunicazione inesistente per il Banco: RisorsaComunicazioniNonTrovataException")
     void comunicazioneInesistente() {
         when(archivio.ricezioni(comunicazione)).thenReturn(Optional.empty());
@@ -121,11 +116,9 @@ class ServizioConsultazioneRiscontriTest {
         when(archivio.ricezioni(comunicazione)).thenReturn(Optional.of(List.of(
                 new RicezioneDestinatario(confermato, PRIMA_CONFERMA),
                 new RicezioneDestinatario(inAttesa, null))));
-        when(nomiAccount.nomiVisualizzati(Set.of(confermato, inAttesa)))
-                .thenReturn(Map.of(confermato, "OPT Alfa", inAttesa, "OPT Beta"));
-        when(nomiAccount.comuni(Set.of(confermato, inAttesa))).thenReturn(Map.of(confermato, "Napoli"));
-        when(nomiAccount.ruoli(Set.of(confermato, inAttesa)))
-                .thenReturn(Map.of(confermato, RuoloUtente.OPT, inAttesa, RuoloUtente.OPERATORE));
+        when(nomiAccount.profili(Set.of(confermato, inAttesa))).thenReturn(Map.of(
+                confermato, new ProfiloAccount("OPT Alfa", RuoloUtente.OPT, "Napoli"),
+                inAttesa, new ProfiloAccount("OPT Beta", RuoloUtente.OPERATORE, null)));
 
         List<Riscontro> riscontri = consultazione.elencoRiscontri(banco, comunicazione);
 
@@ -139,24 +132,23 @@ class ServizioConsultazioneRiscontriTest {
     void senzaDestinatari() {
         when(archivio.ricezioni(comunicazione)).thenReturn(Optional.of(List.of()));
         // il servizio può anche non chiedere nomi per un insieme vuoto
-        lenient().when(nomiAccount.nomiVisualizzati(Set.of())).thenReturn(Map.of());
+        lenient().when(nomiAccount.profili(Set.of())).thenReturn(Map.of());
 
         assertThat(consultazione.elencoRiscontri(banco, comunicazione)).isEmpty();
     }
 
     @Test
-    @DisplayName("Nomi, tipi e comuni si chiedono in blocco, una sola volta, per tutti i destinatari")
+    @DisplayName("Nomi, tipi e comuni si chiedono in blocco, con una sola chiamata, per tutti i destinatari")
     void nomiInBlocco() {
         List<UUID> destinatari = List.of(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID());
         when(archivio.ricezioni(comunicazione)).thenReturn(Optional.of(destinatari.stream()
                 .map(id -> new RicezioneDestinatario(id, null)).toList()));
-        when(nomiAccount.nomiVisualizzati(anySet())).thenReturn(Map.of());
+        when(nomiAccount.profili(anySet())).thenReturn(Map.of());
 
         consultazione.elencoRiscontri(banco, comunicazione);
 
-        verify(nomiAccount).nomiVisualizzati(Set.copyOf(destinatari));
-        verify(nomiAccount).comuni(Set.copyOf(destinatari));
-        verify(nomiAccount).ruoli(Set.copyOf(destinatari));
+        verify(nomiAccount).profili(Set.copyOf(destinatari));
+        verifyNoMoreInteractions(nomiAccount);
     }
 
     @Test
@@ -169,8 +161,8 @@ class ServizioConsultazioneRiscontriTest {
                 new RicezioneDestinatario(b, null),
                 new RicezioneDestinatario(c, PRIMA_CONFERMA),
                 new RicezioneDestinatario(a, null))));
-        when(nomiAccount.nomiVisualizzati(Set.of(a, b, c)))
-                .thenReturn(Map.of(b, "OPT beta", a, "opt Alfa", c, "OPT Gamma"));
+        when(nomiAccount.profili(Set.of(a, b, c)))
+                .thenReturn(soloNomi(Map.of(b, "OPT beta", a, "opt Alfa", c, "OPT Gamma")));
 
         assertThat(consultazione.elencoRiscontri(banco, comunicazione))
                 .extracting(Riscontro::nomeVisualizzato)
@@ -185,8 +177,8 @@ class ServizioConsultazioneRiscontriTest {
         when(archivio.ricezioni(comunicazione)).thenReturn(Optional.of(List.of(
                 new RicezioneDestinatario(primo, PRIMA_CONFERMA),
                 new RicezioneDestinatario(secondo, null))));
-        when(nomiAccount.nomiVisualizzati(Set.of(primo, secondo)))
-                .thenReturn(Map.of(primo, "Operatore Rossi", secondo, "Operatore Rossi"));
+        when(nomiAccount.profili(Set.of(primo, secondo)))
+                .thenReturn(soloNomi(Map.of(primo, "Operatore Rossi", secondo, "Operatore Rossi")));
 
         assertThat(consultazione.elencoRiscontri(banco, comunicazione)).containsExactlyInAnyOrder(
                 new Riscontro(primo, "Operatore Rossi", null, null, PRIMA_CONFERMA),
@@ -201,7 +193,7 @@ class ServizioConsultazioneRiscontriTest {
         when(archivio.ricezioni(comunicazione)).thenReturn(Optional.of(List.of(
                 new RicezioneDestinatario(noto, null),
                 new RicezioneDestinatario(sconosciuto, PRIMA_CONFERMA))));
-        when(nomiAccount.nomiVisualizzati(Set.of(noto, sconosciuto))).thenReturn(Map.of(noto, "OPT Nota"));
+        when(nomiAccount.profili(Set.of(noto, sconosciuto))).thenReturn(soloNomi(Map.of(noto, "OPT Nota")));
 
         List<Riscontro> riscontri = consultazione.elencoRiscontri(banco, comunicazione);
 
@@ -211,5 +203,11 @@ class ServizioConsultazioneRiscontriTest {
                     assertThat(r.nomeVisualizzato()).isNotBlank();
                     assertThat(r.confermataIl()).isEqualTo(PRIMA_CONFERMA);
                 });
+    }
+
+    private static Map<UUID, ProfiloAccount> soloNomi(Map<UUID, String> nomi) {
+        Map<UUID, ProfiloAccount> profili = new HashMap<>();
+        nomi.forEach((id, nome) -> profili.put(id, new ProfiloAccount(nome, null, null)));
+        return profili;
     }
 }

@@ -7,6 +7,7 @@ import {
     contattoRispondibile, letturaAvvisiDashboard, mostraContatoreDisponibilita, nomeComune
 } from './avvisi-operativi.js';
 import { formattaDataOra } from './formato-data.js';
+import { LetturaRecente } from './lettura-recente.js';
 
 /**
  * Richieste di disponibilità ricevute da OPT e operatori: sopra quelle a cui rispondere, con i due pulsanti nella
@@ -14,8 +15,11 @@ import { formattaDataOra } from './formato-data.js';
  */
 let aggiornamentoDisponibilita;
 let firmaDisponibilita;
-/** Risposte inviate dalla pagina: una lettura partita prima dell'ultima non ridisegna l'elenco. */
-let risposteInviate = 0;
+/**
+ * Letture dell'elenco: una risposta inviata dalla pagina rende superata la lettura in corso, partita prima, che così
+ * non ridisegna l'elenco. La lettura è condivisa con gli altri avvisi della dashboard, quindi non si annulla in rete.
+ */
+const letture = new LetturaRecente();
 
 const DESTINATARI = { PERSONA: 'Persona', NUCLEO: 'Nucleo familiare' };
 const FUSO = 'Europe/Rome';
@@ -30,15 +34,17 @@ const ERRORE_AGGIORNAMENTO = 'Impossibile aggiornare i contatti. Ricarica la pag
 /**
  * Legge le richieste di disponibilità, o si unisce alla lettura in corso.
  *
- * @param {{automatica?: boolean}} [occasione] con {@code automatica} la lettura è una di quelle che la pagina fa da
- *     sola (#441); un evento del DOM vale come richiesta di chi usa la pagina
+ * @param {{automatica?: boolean, rilancia?: boolean}} [occasione] con {@code automatica} la lettura è una di quelle
+ *     che la pagina fa da sola (#441); un evento del DOM vale come richiesta di chi usa la pagina. Con
+ *     {@code rilancia} un errore, dopo essere stato mostrato, torna a chi chiama
  */
-export function caricaAvvisi({ automatica = false } = {}) {
+export async function caricaAvvisi({ automatica = false, rilancia = false } = {}) {
     const box = document.getElementById('assegnazioni');
     if (!box) return;
     aggiornamentoDisponibilita ??= aggiornaDisponibilita(box, { automatica: automatica === true })
         .finally(() => { aggiornamentoDisponibilita = null; });
-    return aggiornamentoDisponibilita;
+    const errore = await aggiornamentoDisponibilita;
+    if (errore && rilancia === true) throw errore;
 }
 
 /**
@@ -46,7 +52,7 @@ export function caricaAvvisi({ automatica = false } = {}) {
  * in corso è partita prima: si aspetta senza mostrarla, poi ne parte una nuova.
  */
 async function ricaricaDopoRisposta() {
-    risposteInviate += 1;
+    letture.annulla();
     if (aggiornamentoDisponibilita) await aggiornamentoDisponibilita;
     await caricaAvvisi();
 }
@@ -55,14 +61,19 @@ async function ricaricaDopoRisposta() {
  * Rilettura automatica (#441): una lettura in corso può essere partita prima del cambiamento, quindi si aspetta che
  * finisca e se ne fa una nuova.
  */
-async function rileggiAvvisi({ automatica = false } = {}) {
+async function rileggiAvvisi({ automatica = false, rilancia = false } = {}) {
     while (aggiornamentoDisponibilita) await aggiornamentoDisponibilita;
-    await caricaAvvisi({ automatica });
+    await caricaAvvisi({ automatica, rilancia });
 }
 
-/** Le richieste di disponibilità si rileggono quando cambia un contatto o arriva un avviso (#441). */
+/**
+ * Le richieste di disponibilità si leggono la prima volta quando gli aggiornamenti automatici sono pronti, poi si
+ * rileggono quando cambia un contatto o arriva un avviso (#441).
+ */
 export function avviaAggiornamentoDisponibilita() {
-    if (document.getElementById('assegnazioni')) iscrivi(['contatti', 'notifiche'], rileggiAvvisi);
+    if (document.getElementById('assegnazioni')) {
+        iscrivi(['contatti', 'notifiche'], rileggiAvvisi, { primaLettura: ({ rilancia }) => caricaAvvisi({ rilancia }) });
+    }
 }
 
 function giornoDiRoma(data) {
@@ -132,7 +143,7 @@ function rigaDomanda({ avviso, dettaglio }, comuni) {
     esito.hidden = true;
     for (const pulsante of [si, no]) {
         pulsante.setAttribute('aria-describedby', 'spiega-disponibilita');
-        pulsante.addEventListener('click', () => rispondi(contatto.id, pulsante, [si, no], esito));
+        pulsante.addEventListener('click', () => rispondi(contatto.id, nodo, pulsante, [si, no], esito));
     }
     nodo.append(testo, azioni, esito);
     return nodo;
@@ -182,8 +193,28 @@ function rigaRisposta({ avviso, dettaglio, errore, ritiro, tardiva }, comuni) {
     });
 }
 
-async function rispondi(contattoId, pulsante, pulsanti, esito) {
+/** Le domande accanto alla riga, prima la successiva: dopo la risposta una di loro prende il suo posto. */
+function domandeVicine(riga) {
+    const righe = [...(riga.parentElement?.children ?? [])];
+    const indice = righe.indexOf(riga);
+    return [righe[indice + 1], righe[indice - 1]].map(vicina => vicina?.dataset?.contatto).filter(Boolean);
+}
+
+/**
+ * Dopo una risposta il fuoco va alla domanda che ne prende il posto, così si risponde alla successiva e la pagina non
+ * salta in fondo, dove finiscono le risposte; senza più domande aperte va al titolo delle risposte.
+ */
+function fuocoDopoRisposta(vicine) {
+    const box = document.getElementById('assegnazioni');
+    const destinazione = vicine.map(id => box?.querySelector(`[data-contatto="${id}"] .domanda-titolo`)).find(Boolean)
+        ?? document.getElementById('titolo-risposte');
+    destinazione?.focus({ preventScroll: true });
+    destinazione?.scrollIntoView({ block: 'nearest' });
+}
+
+async function rispondi(contattoId, riga, pulsante, pulsanti, esito) {
     if (pulsante.disabled) return;
+    const vicine = domandeVicine(riga);
     const disponibile = pulsante.dataset.disponibile === 'true';
     pulsanti.forEach(azione => { azione.disabled = true; });
     esito.hidden = true;
@@ -203,9 +234,9 @@ async function rispondi(contattoId, pulsante, pulsanti, esito) {
         esito.hidden = false;
         if (causa?.stato !== 409) return;
     }
-    // La domanda passa tra le risposte (o sparisce se chiusa): il fuoco va al titolo della sezione.
+    // La domanda passa tra le risposte (o sparisce se chiusa).
     await ricaricaDopoRisposta();
-    document.getElementById('titolo-risposte')?.focus({ preventScroll: false });
+    fuocoDopoRisposta(vicine);
 }
 
 function sezione(id, titolo, ...contenuto) {
@@ -248,10 +279,15 @@ function mostraContatti(box, contatti, comuni) {
     }
 }
 
+/**
+ * Legge e mostra le richieste di disponibilità.
+ *
+ * @returns {Promise<unknown>} l'errore della lettura, già mostrato, se non è riuscita; altrimenti nulla
+ */
 async function aggiornaDisponibilita(box, { automatica = false } = {}) {
     const stato = document.getElementById('stato-disponibilita');
     const primaLettura = firmaDisponibilita == null;
-    const risposte = risposteInviate;
+    const lettura = letture.avvia();
     if (primaLettura) {
         box.setAttribute('aria-busy', 'true');
         stato.textContent = 'Caricamento dei contatti…';
@@ -259,7 +295,7 @@ async function aggiornaDisponibilita(box, { automatica = false } = {}) {
     try {
         const { contatti, comuni, inAttesa, incompleta } = await letturaAvvisiDashboard().disponibilita({ automatica });
         // Partita prima di una risposta inviata nel frattempo: mostrerebbe ancora la domanda aperta.
-        if (risposte !== risposteInviate) return;
+        if (!lettura.attuale()) return;
         const badge = document.getElementById('contatore-disponibilita');
         if (badge) mostraContatoreDisponibilita(badge, document.getElementById('attesa-disponibilita'), inAttesa);
         // L'esito di una risposta appena inviata resta; gli avvisi della lettura precedente si tolgono.
@@ -273,10 +309,11 @@ async function aggiornaDisponibilita(box, { automatica = false } = {}) {
         if (rigaAttiva) box.querySelector(`[data-contatto="${rigaAttiva}"] .domanda-titolo`)?.focus({ preventScroll: true });
         firmaDisponibilita = firma;
     } catch (causa) {
-        if (risposte !== risposteInviate) return;
+        if (!lettura.attuale()) return;
         const errore = primaLettura ? '' : ERRORE_AGGIORNAMENTO;
         if (stato.textContent !== errore) stato.textContent = errore;
         if (primaLettura) mostraErroreLista(box, causa, caricaAvvisi);
+        return causa;
     } finally {
         if (primaLettura) box.setAttribute('aria-busy', 'false');
     }

@@ -21,15 +21,14 @@ public interface GestioneOffertaOptApi {
     List<OffertaOpt> elencoOffertaOpt(IdentitaAutenticata attore, UUID optId);
 
     /**
-     * Dichiara o aggiorna l'offerta della OPT autenticata per una misura attiva.
+     * Salva in una transazione la modalità e gli orari delle misure indicate.
      *
-     * @param attore identità verificata dell'account organizzativo titolare
-     * @param misuraId identificativo della misura offerta
-     * @param tramiteProfessionista indica se la OPT si avvale di un professionista esterno
+     * @param attore identità verificata della OPT titolare
+     * @param offerte misure attive, ciascuna con almeno una fascia
      * @throws SecurityException se l'attore non è una OPT autorizzata
-     * @throws IllegalArgumentException se la misura è sconosciuta o non è attiva
+     * @throws IllegalArgumentException se una misura non è offribile o manca un orario
      */
-    void registraOffertaOpt(IdentitaAutenticata attore, long misuraId, boolean tramiteProfessionista);
+    void registraOfferteOpt(IdentitaAutenticata attore, List<OffertaOpt> offerte);
 
     /**
      * Ritira l'offerta della OPT autenticata per la misura, conservando i riferimenti storici.

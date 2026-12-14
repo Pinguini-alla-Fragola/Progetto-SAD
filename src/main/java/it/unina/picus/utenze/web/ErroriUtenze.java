@@ -13,30 +13,23 @@ import it.unina.picus.utenze.api.UtenzaNonTrovataException;
 import it.unina.picus.utenze.interno.applicazione.DatiOperatoreNonValidiException;
 import it.unina.picus.utenze.interno.applicazione.DatiOptNonValidiException;
 import it.unina.picus.utenze.interno.applicazione.EmailNonDisponibileException;
+import it.unina.picus.utenze.interno.dominio.ErroreDiCampo;
+import it.unina.picus.utenze.interno.dominio.ProfiloNonValidoException;
+import it.unina.picus.utenze.interno.dominio.SedeOptNonValidaException;
 
 /**
- * Trasforma gli errori del modulo Utenze in risposte con messaggi controllati, senza mai i valori inseriti.
- * Vale per le API di gestione degli account, non per le pagine né per i flussi di accesso, che rispondono da sé.
+ * Trasforma gli errori del modulo Utenze in risposte con messaggi controllati, senza mai i valori inseriti. Vale per
+ * tutti i controller di Utenze, così un nuovo controller che lancia le stesse eccezioni risponde come gli altri; le
+ * pagine e i flussi di accesso che rispondono in modo proprio hanno i loro gestori, che hanno la precedenza.
  */
-@RestControllerAdvice(assignableTypes = {
-        OperatoriController.class,
-        InvitiOperatoriController.class,
-        RegistrazioneOptController.class,
-        RevocaOperatoriController.class,
-        EmailAccountController.class,
-        RiattivazioneController.class })
+@RestControllerAdvice(basePackageClasses = ErroriUtenze.class)
 class ErroriUtenze {
 
-    @ExceptionHandler(DatiOperatoreNonValidiException.class)
-    public ResponseEntity<ErroreApi> datiNonValidi(DatiOperatoreNonValidiException ex) {
-        return ErroreApi.risposta(HttpStatus.BAD_REQUEST, "Controlla i campi del modulo", ex.campi());
-    }
-
-    /** Il modulo della OPT chiama {@code comune} il campo che il servizio chiama {@code comuneCodice}. */
-    @ExceptionHandler(DatiOptNonValidiException.class)
-    public ResponseEntity<ErroreApi> datiOptNonValidi(DatiOptNonValidiException ex) {
-        String campo = "comuneCodice".equals(ex.getCampo()) ? "comune" : ex.getCampo();
-        return ErroreApi.risposta(HttpStatus.BAD_REQUEST, ex.getMessage(), Map.of(campo, ex.getMessage()));
+    /** Tutti gli errori sul campo hanno la stessa forma: messaggio dell'errore e campi da evidenziare. */
+    @ExceptionHandler({DatiOperatoreNonValidiException.class, DatiOptNonValidiException.class,
+            ProfiloNonValidoException.class, SedeOptNonValidaException.class})
+    public ResponseEntity<ErroreApi> erroreDiCampo(RuntimeException ex) {
+        return ErroreApi.risposta(HttpStatus.BAD_REQUEST, ex.getMessage(), ((ErroreDiCampo) ex).campi());
     }
 
     @ExceptionHandler(UtenzaNonTrovataException.class)

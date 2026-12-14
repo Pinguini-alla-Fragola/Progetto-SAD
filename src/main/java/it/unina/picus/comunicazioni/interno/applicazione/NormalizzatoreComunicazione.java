@@ -26,8 +26,39 @@ final class NormalizzatoreComunicazione {
         }
         Set<UUID> gruppo = new HashSet<>();
         LetturaGruppo lettura = leggiGruppo(comando.gruppo(), gruppo);
-        return new BozzaComunicazione(testo(comando.titolo()), testo(comando.contenuto()),
+        return new BozzaComunicazione(testo(comando.titolo()), contenuto(comando.contenuto()),
                 tipo(comando.destinatariTipo()), gruppo, lettura, allegati(comando.allegati()), genere(comando.genere()));
+    }
+
+    /**
+     * Ripulisce il testo della comunicazione, per l'invio e per l'anteprima allo stesso modo: toglie le righe vuote
+     * iniziali e gli spazi finali, ma lascia il rientro della prima riga, che in Markdown conta (quattro spazi fanno un
+     * blocco di codice). Un testo vuoto diventa {@code null}.
+     */
+    static String contenuto(String valore) {
+        if (valore == null || valore.isBlank()) {
+            return null;
+        }
+        String ripulito = valore.stripTrailing();
+        return ripulito.substring(inizioPrimaRigaPiena(ripulito));
+    }
+
+    /**
+     * Dove comincia la prima riga che contiene qualcosa oltre agli spazi. Avanza un carattere alla volta: un a capo
+     * ({@code \n}, {@code \r} o {@code \r\n}) sposta l'inizio alla riga dopo, uno spazio non lo sposta, il primo
+     * carattere visibile ferma la ricerca. Così il rientro della prima riga piena resta com'è.
+     */
+    private static int inizioPrimaRigaPiena(String testo) {
+        int inizioRiga = 0;
+        for (int i = 0; i < testo.length(); i++) {
+            char carattere = testo.charAt(i);
+            if (carattere == '\n' || carattere == '\r') {
+                inizioRiga = i + 1;
+            } else if (!Character.isWhitespace(carattere)) {
+                return inizioRiga;
+            }
+        }
+        return inizioRiga;
     }
 
     /** Toglie gli spazi ai bordi, lasciando com'è il testo interno; un testo vuoto diventa {@code null}. */

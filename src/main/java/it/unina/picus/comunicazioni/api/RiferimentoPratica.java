@@ -1,5 +1,6 @@
 package it.unina.picus.comunicazioni.api;
 
+import java.time.Instant;
 import java.util.UUID;
 
 /**
@@ -8,8 +9,9 @@ import java.util.UUID;
  * @param richiestaId identificativo della pratica
  * @param nomeMisura nome della misura richiesta, se noto
  * @param comuneCodice codice del comune della pratica, se noto
+ * @param appuntamentoIl data e ora dell'appuntamento di cui parla la notifica (proposta, assenso o accordo), se c'è
  */
-public record RiferimentoPratica(UUID richiestaId, String nomeMisura, String comuneCodice) {
+public record RiferimentoPratica(UUID richiestaId, String nomeMisura, String comuneCodice, Instant appuntamentoIl) {
 
     /**
      * Controlla che la pratica sia indicata.
@@ -20,5 +22,26 @@ public record RiferimentoPratica(UUID richiestaId, String nomeMisura, String com
         if (richiestaId == null) {
             throw new IllegalArgumentException("Pratica della notifica obbligatoria");
         }
+    }
+
+    /**
+     * Riferimenti di una notifica che non parla di un appuntamento.
+     *
+     * @param richiestaId identificativo della pratica
+     * @param nomeMisura nome della misura richiesta, se noto
+     * @param comuneCodice codice del comune della pratica, se noto
+     */
+    public RiferimentoPratica(UUID richiestaId, String nomeMisura, String comuneCodice) {
+        this(richiestaId, nomeMisura, comuneCodice, null);
+    }
+
+    /**
+     * Gli stessi riferimenti con la data dell'appuntamento di cui parla la notifica.
+     *
+     * @param appuntamento data e ora proposta, accettata o concordata
+     * @return riferimenti con l'appuntamento
+     */
+    public RiferimentoPratica conAppuntamento(Instant appuntamento) {
+        return new RiferimentoPratica(richiestaId, nomeMisura, comuneCodice, appuntamento);
     }
 }

@@ -1,6 +1,7 @@
 package it.unina.picus.utenze.interno.applicazione;
 
 import java.sql.Types;
+import java.time.Clock;
 import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
@@ -27,56 +28,69 @@ class CodaInvitiImportazioneOpt {
     private final AccountRepository accounts;
     private final AttivazioneUtenzaService attivazione;
     private final ApplicationEventPublisher eventi;
+    private final Clock clock;
 
     CodaInvitiImportazioneOpt(JdbcClient jdbc, AccountRepository accounts, AttivazioneUtenzaService attivazione,
-            ApplicationEventPublisher eventi) {
+            ApplicationEventPublisher eventi, Clock clock) {
         this.jdbc = jdbc;
         this.accounts = accounts;
         this.attivazione = attivazione;
         this.eventi = eventi;
+        this.clock = clock;
     }
 
     /** Al commit l'invito parte subito ({@link InvitoOptAccodato}). */
     @Transactional(propagation = Propagation.MANDATORY)
     public void accoda(UUID accountId) {
-        jdbc.sql("insert into utenze_inviti_importazione_opt (account_id) values (?)")
-                .param(accountId).update();
+        // Tutti gli istanti della coda vengono dall'orologio dell'applicazione, mai da quello del database.
+        jdbc.sql("insert into utenze_inviti_importazione_opt (account_id, disponibile_dal) values (?, ?)")
+                .param(1, accountId).param(2, adesso(), Types.TIMESTAMP_WITH_TIMEZONE).update();
         eventi.publishEvent(new InvitoOptAccodato(accountId));
     }
 
-    /** Dopo il commit il link è valido e, se la consegna si interrompe, la riga torna disponibile. */
+    /**
+     * Prenota il prossimo invito da consegnare. Le righe di account non più in attesa (attivati o revocati) si
+     * tolgono e si passa alla successiva nello stesso giro. Dopo il commit il link è valido e, se la consegna si
+     * interrompe, la riga torna disponibile; l'ultimo tentativo automatico toglie la riga, perché il Banco può
+     * sempre reinviare l'invito con un nuovo link.
+     *
+     * @return invito da consegnare, vuoto solo se la coda non ha inviti disponibili
+     */
     @Transactional
     public Optional<Consegna> prenota() {
-        var prossimo = jdbc.sql("""
+        for (var invito = prossimo(); invito.isPresent(); invito = prossimo()) {
+            var prenotato = invito.orElseThrow();
+            var account = accounts.findByIdForUpdate(prenotato.accountId()).orElseThrow();
+            if (!account.isInAttesaDiAttivazione()) {
+                rimuovi(prenotato.accountId());
+                continue;
+            }
+            var dati = attivazione.preparaTokenImportazioneOpt(account);
+            int tentativo = prenotato.tentativi() + 1;
+            if (tentativo == MASSIMO_TENTATIVI) {
+                rimuovi(prenotato.accountId());
+            } else {
+                jdbc.sql("""
+                        update utenze_inviti_importazione_opt
+                           set tentativi = :tentativo, disponibile_dal = :disponibileDal where account_id = :accountId
+                        """).param("tentativo", tentativo)
+                        .param("disponibileDal", adesso().plus(DURATA_PRENOTAZIONE), Types.TIMESTAMP_WITH_TIMEZONE)
+                        .param("accountId", prenotato.accountId()).update();
+            }
+            return Optional.of(new Consegna(prenotato.accountId(), tentativo, dati));
+        }
+        return Optional.empty();
+    }
+
+    private Optional<Invito> prossimo() {
+        return jdbc.sql("""
                 select account_id, tentativi from utenze_inviti_importazione_opt
-                 where disponibile_dal <= current_timestamp and tentativi < ?
+                 where disponibile_dal <= ? and tentativi < ?
                  order by disponibile_dal, account_id
                  fetch first 1 row only for update skip locked
-                """).param(MASSIMO_TENTATIVI)
+                """).param(1, adesso(), Types.TIMESTAMP_WITH_TIMEZONE).param(2, MASSIMO_TENTATIVI)
                 .query((rs, numero) -> new Invito(rs.getObject("account_id", UUID.class),
                         rs.getInt("tentativi"))).optional();
-        if (prossimo.isEmpty()) {
-            return Optional.empty();
-        }
-
-        var invito = prossimo.orElseThrow();
-        var account = accounts.findByIdForUpdate(invito.accountId()).orElseThrow();
-        if (!account.isInAttesaDiAttivazione()) {
-            rimuovi(invito.accountId());
-            return Optional.empty();
-        }
-
-        var dati = attivazione.preparaTokenImportazioneOpt(account);
-        int tentativo = invito.tentativi() + 1;
-        OffsetDateTime disponibileDal = tentativo == MASSIMO_TENTATIVI ? null
-                : OffsetDateTime.now(ZoneOffset.UTC).plus(DURATA_PRENOTAZIONE);
-        jdbc.sql("""
-                update utenze_inviti_importazione_opt
-                   set tentativi = :tentativo, disponibile_dal = :disponibileDal where account_id = :accountId
-                """).param("tentativo", tentativo)
-                .param("disponibileDal", disponibileDal, Types.TIMESTAMP_WITH_TIMEZONE)
-                .param("accountId", invito.accountId()).update();
-        return Optional.of(new Consegna(invito.accountId(), tentativo, dati));
     }
 
     @Transactional(propagation = Propagation.MANDATORY)
@@ -87,6 +101,10 @@ class CodaInvitiImportazioneOpt {
     public void completa(Consegna consegna) {
         jdbc.sql("delete from utenze_inviti_importazione_opt where account_id = ? and tentativi = ?")
                 .params(consegna.accountId(), consegna.tentativo()).update();
+    }
+
+    private OffsetDateTime adesso() {
+        return OffsetDateTime.now(clock.withZone(ZoneOffset.UTC));
     }
 
     private record Invito(UUID accountId, int tentativi) {

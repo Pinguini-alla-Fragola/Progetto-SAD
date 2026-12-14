@@ -3,25 +3,53 @@ package it.unina.picus.comunicazioni.interno.dominio;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 /**
- * Coda degli avvisi email delle comunicazioni del Banco (#261), una riga per destinatario. Le righe nascono con la
- * comunicazione (vedi {@link ArchivioComunicazioni#registra}) e si consegnano dopo il commit, fuori dalla richiesta
- * del Banco. Ogni operazione usa una transazione breve: nessuna resta aperta mentre si parla con il server di posta.
+ * Coda degli avvisi email delle comunicazioni del Banco (#261), una riga per destinatario. Le righe nascono nella
+ * transazione che registra la comunicazione e si consegnano dopo il commit, fuori dalla richiesta del Banco. Le
+ * operazioni della consegna usano una transazione breve: nessuna resta aperta mentre si parla con il server di posta.
  */
 public interface CodaAvvisiEmail {
 
     /**
-     * Riserva il prossimo avviso dovuto e ne conta il tentativo. Gli avvisi già riservati da un'altra istanza si
-     * saltano; uno riservato da un processo che si è fermato torna disponibile alla fine della riserva.
+     * Accoda un avviso per ogni destinatario della comunicazione. Va chiamato nella transazione che registra la
+     * comunicazione, dopo {@link ArchivioComunicazioni#registra}.
+     *
+     * @param comunicazioneId comunicazione appena registrata
+     * @param destinatari destinatari registrati con la comunicazione
+     * @param istante istante dell'invio, da cui gli avvisi sono dovuti
+     */
+    void accoda(UUID comunicazioneId, Set<UUID> destinatari, Instant istante);
+
+    /**
+     * Rimette in coda come sollecito l'avviso email dei destinatari indicati, se non è già in coda: un avviso in coda
+     * non è ancora partito e resta il primo invio. Ogni sollecito è un invio nuovo, con un suo identificativo, e tutti
+     * gli avvisi rimessi in coda con una chiamata formano una campagna nuova delle aperture (#262), da valutare da
+     * capo alla sua prima preparazione. Una comunicazione
+     * inviata senza avvisi email resta senza. Va chiamato nella transazione che ha bloccato le righe di quei
+     * destinatari ({@link ArchivioComunicazioni#bloccaChiNonHaLetto}).
+     *
+     * @param comunicazioneId comunicazione da ricordare
+     * @param destinatari account che non hanno ancora confermato la lettura, almeno uno
+     * @param istante istante del promemoria, da cui gli avvisi sono dovuti
+     * @return avvisi rimessi in coda
+     */
+    int rimettiInCodaNonConfermati(UUID comunicazioneId, Set<UUID> destinatari, Instant istante);
+
+    /**
+     * Riserva i prossimi avvisi dovuti, fino a {@code quanti}, e ne conta il tentativo. Gli avvisi già riservati da
+     * un'altra istanza si saltano; uno riservato da un processo che si è fermato torna disponibile alla fine della
+     * riserva.
      *
      * @param ora istante della richiesta
-     * @param fineRiserva fino a quando l'avviso resta riservato
-     * @param massimoTentativi tentativi oltre i quali l'avviso non si riserva più
-     * @return l'avviso riservato, oppure vuoto se non ce ne sono di dovuti
+     * @param fineRiserva fino a quando gli avvisi restano riservati
+     * @param massimoTentativi tentativi oltre i quali un avviso non si riserva più
+     * @param quanti avvisi da riservare al massimo
+     * @return gli avvisi riservati; vuoto se non ce ne sono di dovuti
      */
-    Optional<AvvisoPrenotato> prenota(Instant ora, Instant fineRiserva, int massimoTentativi);
+    List<AvvisoPrenotato> prenota(Instant ora, Instant fineRiserva, int massimoTentativi, int quanti);
 
     /**
      * Chiude come {@link StatoAvvisoEmail#NON_RIUSCITO} gli avvisi che hanno finito i tentativi senza un esito,
@@ -75,9 +103,14 @@ public interface CodaAvvisiEmail {
      * @param genere genere della comunicazione
      * @param inviataIl istante in cui il Banco ha inviato la comunicazione
      * @param motivo primo invio o sollecito a chi non ha letto
+     * @param invioId invio di questo avviso: uguale nei tentativi tecnici e nella ripetizione chiesta dal Banco, nuovo
+     *                per il primo invio e per ogni sollecito; conta l'avviso una volta nelle aperture (#262)
+     * @param campagnaId campagna delle aperture (#262): la stessa per tutti gli avvisi accodati insieme, nuova per
+     *                   ogni sollecito; le sue email portano la stessa immagine
      */
     record AvvisoPrenotato(UUID prenotazioneId, UUID comunicazioneId, UUID destinatarioId, int tentativo,
-            GenereComunicazione genere, Instant inviataIl, MotivoAvvisoEmail motivo) {}
+            GenereComunicazione genere, Instant inviataIl, MotivoAvvisoEmail motivo, UUID invioId,
+            UUID campagnaId) {}
 
     /**
      * Stato dell'avviso di un destinatario.

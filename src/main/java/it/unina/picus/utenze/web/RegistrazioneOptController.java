@@ -1,7 +1,6 @@
 package it.unina.picus.utenze.web;
 
 import java.net.URI;
-import java.util.Map;
 import java.util.UUID;
 
 import org.springframework.http.ResponseEntity;
@@ -15,31 +14,24 @@ import it.unina.picus.shared.FormatoJson;
 import it.unina.picus.shared.JsonRigoroso;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.RuoloUtente;
-import it.unina.picus.utenze.api.UtenzeApi;
 import it.unina.picus.utenze.interno.applicazione.AmministrazioneUtenze;
-import it.unina.picus.utenze.interno.applicazione.ConsegnaLinkAttivazione;
 import it.unina.picus.utenze.interno.applicazione.ConsegnaLinkAttivazione.Esito;
-import it.unina.picus.utenze.interno.applicazione.RegistrazioneOptService;
+import it.unina.picus.utenze.interno.applicazione.CreazioneConInvito;
+import it.unina.picus.utenze.interno.applicazione.CreazioneConInvito.OptCreata;
 import it.unina.picus.utenze.interno.applicazione.RegistrazioneOptService.ComandoRegistrazioneOpt;
-import it.unina.picus.utenze.interno.applicazione.RegistrazioneOptService.EsitoRegistrazioneOpt;
 import it.unina.picus.utenze.interno.applicazione.ReinvioInvitoBanco;
 
 @RestController
 @RequestMapping("/api/opt")
 class RegistrazioneOptController {
 
-    private final RegistrazioneOptService registrazioneService;
-    private final ConsegnaLinkAttivazione consegna;
+    private final CreazioneConInvito creazione;
     private final ReinvioInvitoBanco reinvio;
     private final AmministrazioneUtenze utenze;
 
-    RegistrazioneOptController(
-            RegistrazioneOptService registrazioneService,
-            ConsegnaLinkAttivazione consegna,
-            ReinvioInvitoBanco reinvio,
+    RegistrazioneOptController(CreazioneConInvito creazione, ReinvioInvitoBanco reinvio,
             AmministrazioneUtenze utenze) {
-        this.registrazioneService = registrazioneService;
-        this.consegna = consegna;
+        this.creazione = creazione;
         this.reinvio = reinvio;
         this.utenze = utenze;
     }
@@ -71,33 +63,37 @@ class RegistrazioneOptController {
         }
     }
 
+    /**
+     * Risposta alla registrazione della OPT.
+     *
+     * @param accountId account creato
+     * @param invitoInviato la posta ha accettato il link di attivazione
+     * @param erroreInvio il link non è partito: il Banco può reinviarlo
+     * @param messaggio testo per il Banco
+     */
+    record OptCreataJson(UUID accountId, boolean invitoInviato, boolean erroreInvio, String messaggio) {
+
+        static OptCreataJson da(OptCreata creata) {
+            Esito esito = creata.esito();
+            return new OptCreataJson(creata.accountId(), esito == Esito.INVIATO, esito == Esito.NON_RIUSCITO,
+                    MessaggiInvito.allaCreazione(esito, "Organizzazione partner registrata"));
+        }
+    }
+
     @PostMapping
-    ResponseEntity<?> creaOpt(IdentitaAutenticata attore, @RequestBody RichiestaCreazioneOpt body) {
-        EsitoRegistrazioneOpt esitoReg = registrazioneService.registraOpt(attore, body.comando());
-
-        Esito esito = consegna.consegna(esitoReg.datiInvio());
-
-        return ResponseEntity.created(URI.create("/api/opt/" + esitoReg.accountId()))
-                .body(Map.of(
-                        "accountId", esitoReg.accountId(),
-                        "invitoInviato", esito == Esito.INVIATO,
-                        "erroreInvio", esito == Esito.NON_RIUSCITO,
-                        "messaggio", MessaggiInvito.allaCreazione(esito, "Organizzazione partner registrata")
-                ));
+    ResponseEntity<OptCreataJson> creaOpt(IdentitaAutenticata attore, @RequestBody RichiestaCreazioneOpt body) {
+        OptCreata creata = creazione.creaOpt(attore, body.comando());
+        return ResponseEntity.created(URI.create("/api/opt/" + creata.accountId())).body(OptCreataJson.da(creata));
     }
 
     @PostMapping("/{id}/reinvia-invito")
-    ResponseEntity<?> reinviaInvito(IdentitaAutenticata attore, @PathVariable UUID id) {
+    ResponseEntity<EsitoReinvioJson> reinviaInvito(IdentitaAutenticata attore, @PathVariable UUID id) {
         return EsitoReinvioJson.risposta(id, reinvio.reinvia(attore, id, RuoloUtente.OPT));
     }
 
     @PostMapping("/{id}/revoca")
-    ResponseEntity<?> revocaOpt(IdentitaAutenticata attore, @PathVariable UUID id) {
+    AccountRevocatoJson revocaOpt(IdentitaAutenticata attore, @PathVariable UUID id) {
         utenze.revocaUtenzaOpt(attore, id);
-        return ResponseEntity.ok(Map.of(
-                "accountId", id,
-                "stato", UtenzeApi.StatoUtenza.REVOCATO.name(),
-                "messaggio", "Accesso dell'organizzazione partner revocato."
-        ));
+        return AccountRevocatoJson.di(id, "Accesso dell'organizzazione partner revocato.");
     }
 }

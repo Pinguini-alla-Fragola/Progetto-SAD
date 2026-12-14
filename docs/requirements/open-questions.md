@@ -67,9 +67,30 @@ resta del Banco (#52). Regole in
 
 ## Q-10 Priorità degli erogatori
 
-Il Banco sceglie e contatta un erogatore alla volta. Il team deve chiarire con
-il PO quali stati e quale periodo usare per calcolare il carico e come
-sciogliere le parità. [#49](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/49)
+**Chiusa il 13 dicembre 2026.** Il Product Owner (CapHello) ha confermato
+le regole per la [scelta dell’erogatore](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/49)
+e il [confronto dei carichi](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/662).
+
+Il Banco sceglie chi contattare, un erogatore alla volta. Fra i candidati
+compatibili si applicano prima le precedenze territoriali e di tipologia
+descritte nelle [regole funzionali](regole-funzionali.md#richiesta-e-accordo).
+Fra candidati equivalenti precede chi ha meno appuntamenti confermati.
+A parità di carico si usa l’ordine alfabetico del nome visualizzato e,
+a parità di nome, l’identificativo univoco. Questi ultimi due criteri
+rendono stabile la lista e lasciano i candidati a pari merito.
+
+- **Confermati.** Per ciascun erogatore si contano tutti gli appuntamenti
+  confermati con inizio uguale o successivo all’istante corrente, senza
+  limite futuro. L’appuntamento esce dal conteggio appena si supera l’ora
+  di inizio o appena viene annullato.
+- **Da fissare.** Ogni pratica assegnata in programmazione compare una
+  volta, indipendentemente dalle proposte, e non influisce sull’ordine.
+  Alla conferma passa fra i confermati. Il rifiuto della pratica o
+  l’annullamento la escludono dal conteggio.
+
+I due valori tornano a zero indipendentemente quando esce l’ultimo impegno
+del rispettivo insieme. Il cambio di giorno non azzera il carico. Lo storico
+resta invariato.
 
 ## Q-11 Account degli operatori
 
@@ -137,8 +158,10 @@ stesso modo i contatti rimasti aperti.
 ## Q-20 Catalogo ritirato e attività pregresse
 
 Il ritiro di un’offerta o la disattivazione di una misura lascia intatti i
-riferimenti già registrati. Resta da stabilire come proseguire le pratiche
-aperte e come rendicontare l’attività già svolta.
+riferimenti già registrati. Deciso il 10 dicembre 2026: le pratiche già aperte
+su una misura poi disattivata proseguono, e il Banco può ancora cercare e
+contattare gli erogatori abilitati. Resta da stabilire come rendicontare
+l’attività già svolta.
 
 ## Q-21 Titolarità dell’account del Banco
 
@@ -146,3 +169,17 @@ Resta da chiarire se l’account del Banco spetta al direttore o se più
 segretari lo usano per coordinare le richieste. Da questa scelta dipendono
 gli accessi per la gestione delle utenze e la tracciabilità delle operazioni.
 [#84](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/84)
+
+## Q-22 Ciclo di vita da confermare
+
+Il codice segue già queste regole, che né l’[ADR-002](../adr/ADR-002-ciclo-di-vita-richiesta.md) né le
+[regole funzionali](regole-funzionali.md) dichiarano. Il team deve confermarle o chiedere un cambiamento, che diventa
+un intervento separato.
+
+- L’erogatore assegnato conserva consultazione e annullamento anche quando la pratica è Rifiutata.
+- Il rifiuto durante la trattativa non avvisa l’erogatore assegnato.
+- L’assegnazione non manda un avviso dedicato all’erogatore.
+- Una Confermata resta annullabile anche dopo la data dell’appuntamento.
+- Alla chiusura le proposte di appuntamento ancora aperte non vengono segnate come superate.
+- Nessuna regola per le pratiche aperte di una OPT titolare revocata (vedi [Q-18](#q-18-subentro-nelle-pratiche-dopo-revoca)).
+- Lo storico delle transizioni registra stato e istante, non il comando che le ha causate.

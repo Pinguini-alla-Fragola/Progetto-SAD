@@ -17,7 +17,7 @@ import it.unina.picus.registro.interno.applicazione.VoceConsultata;
 import it.unina.picus.registro.interno.dominio.EsitoOperazione;
 import it.unina.picus.registro.interno.dominio.FiltroRegistro;
 import it.unina.picus.shared.ControlloAccesso;
-import it.unina.picus.shared.OperazioneTracciata;
+import it.unina.picus.shared.operazioni.OperazioneTracciata;
 import it.unina.picus.shared.Pagina;
 import it.unina.picus.shared.Paginazione;
 import it.unina.picus.shared.ParametriElenco;

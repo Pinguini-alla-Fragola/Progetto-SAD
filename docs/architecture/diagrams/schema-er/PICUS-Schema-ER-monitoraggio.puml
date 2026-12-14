@@ -1,5 +1,5 @@
 @startuml
-' Schema PostgreSQL risultante dalle migrazioni Flyway fino a V71.
+' Schema PostgreSQL risultante dalle migrazioni Flyway fino a V89.
 skinparam linetype ortho
 skinparam roundCorner 0
 skinparam nodesep 70
@@ -33,22 +33,13 @@ hide empty members
 
 title <size:20><b>PICUS · Schema ER · Monitoraggio</b></size>
 
-entity monitoraggio_configurazione <<Monitoraggio>> {
-  id : smallint [PK]
+entity monitoraggio_finestre_rettifica <<Monitoraggio>> {
+  tipo : varchar(16) [PK]
   --
   correzioni_abilitate : boolean
   scadenza_correzioni : timestamptz [facoltativo]
   versione_record : bigint
-  .. rettifiche delle schede delle OPT ..
-}
-
-entity monitoraggio_rettifiche_schede <<Monitoraggio>> {
-  id : smallint [PK]
-  --
-  correzioni_abilitate : boolean
-  scadenza_correzioni : timestamptz [facoltativo]
-  versione_record : bigint
-  .. rettifiche delle schede degli operatori ..
+  .. una riga per OPERATORE e una per OPT ..
 }
 
 entity monitoraggio_schede <<Monitoraggio>> {
@@ -66,7 +57,6 @@ entity monitoraggio_schede <<Monitoraggio>> {
   codice_fiscale : varchar(16) [operatori]
   luogo_nascita : varchar(100) [operatori]
   data_nascita : date [operatori]
-  tipologia_operatore : varchar(32) [operatori]
   tipologia_contratto : varchar(32) [operatori]
   livello : varchar(2) [facoltativo]
   costo_orario : numeric(6,2) [operatori]
@@ -90,10 +80,36 @@ note right of monitoraggio_schede
   Una scheda per account e trimestre
   (autore_id, anno, trimestre).
   I campi [operatori] sono vuoti
-  nelle schede delle OPT.
+  nelle schede delle OPT; ore è la
+  somma delle figure della scheda.
 end note
+
+entity monitoraggio_figure <<Monitoraggio>> {
+  id : uuid [PK]
+  --
+  nome : varchar(80) [UK senza maiuscole]
+  posizione : int [UK]
+  attiva : boolean
+  .. decise dal Banco nelle impostazioni ..
+}
+
+entity monitoraggio_elenco_figure <<Monitoraggio>> {
+  id : smallint [PK]
+  --
+  versione_record : bigint
+  .. una riga: revisione dell'elenco ..
+}
+
+entity monitoraggio_schede_figure <<Monitoraggio>> {
+  scheda_id : uuid [PK, FK]
+  figura_id : uuid [PK, FK]
+  --
+  ore : numeric(6,2)
+}
 
 entity utenze_account <<Utenze>>
 
 utenze_account ||..o{ monitoraggio_schede : autore_id
+monitoraggio_schede ||..o{ monitoraggio_schede_figure : scheda_id
+monitoraggio_figure ||..o{ monitoraggio_schede_figure : figura_id
 @enduml

@@ -13,10 +13,9 @@ import java.sql.Timestamp;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -91,7 +90,7 @@ class ProfiloOptPostgresTest {
                 .andExpect(jsonPath("$[0].scelta").isString())
                 .andExpect(jsonPath("$[1].indirizzo").value("Via Toledo"))
                 .andExpect(jsonPath("$[1].scelta").value(nullValue()));
-        assertThat(((GeocodificatoreDiProva) geocodificatore).ultimaRicerca()).isEqualTo("Via Toledo | Napoli | Napoli");
+        assertThat(((GeocodificatoreDiProva) geocodificatore).ultimaRicerca()).isEqualTo("Via Toledo | Napoli");
 
         salva(sessioneOpt, profilo(sceltaNota(sessioneOpt), "  Maria   Grazia ", "D'Angelo", "081 555 0123"))
                 .andExpect(status().isOk())
@@ -165,55 +164,20 @@ class ProfiloOptPostgresTest {
     }
 
     @Test
-    @DisplayName("Gli orari di apertura non ci sono più (V75): da una pagina aperta prima, vuoti si ignorano e scritti "
-            + "chiedono di ricaricare")
-    void senzaOrariDiApertura() throws Exception {
-        salva(sessioneOpt, "{\"nome\":\"Maria\",\"cognome\":\"Rossi\",\"orariApertura\":\"lun–ven 9–13\"}")
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.messaggio").value(ProfiloOptController.MESSAGGIO_ORARI_TOLTI))
-                .andExpect(jsonPath("$.campi.orariApertura").value(ProfiloOptController.MESSAGGIO_ORARI_TOLTI));
+    @DisplayName("Orari di apertura (V75) ed email per gli avvisi (V76) non fanno più parte del profilo: campi sconosciuti")
+    void senzaOrariNeEmailPerGliAvvisi() throws Exception {
+        for (String corpo : List.of(
+                "{\"nome\":\"Maria\",\"cognome\":\"Rossi\",\"orariApertura\":\"lun–ven 9–13\"}",
+                "{\"nome\":\"Maria\",\"cognome\":\"Rossi\",\"orariApertura\":\"\"}",
+                "{\"nome\":\"Maria\",\"cognome\":\"Rossi\",\"email\":\"avvisi@esempio.it\"}")) {
+            salva(sessioneOpt, corpo)
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.campi.profilo").exists());
+        }
         assertThat(referenteNelDatabase(opt)).containsOnlyNulls();
-        salva(sessioneOpt, "{\"nome\":\"Maria\",\"cognome\":\"Rossi\",\"orariApertura\":42}")
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.campi.orariApertura").exists());
-        assertThat(referenteNelDatabase(opt)).containsOnlyNulls();
-
-        // Il corpo che manda la pagina di prima quando si cambia solo il referente.
-        salva(sessioneOpt, """
-                {"sede":null,"orariApertura":"","nome":"Maria","cognome":"Rossi","telefono":"","email":""}""")
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.nome").value("Maria"))
-                .andExpect(jsonPath("$.orariApertura").doesNotExist());
-        salva(sessioneOpt, "{\"orariApertura\":\"  \",\"nome\":\"Anna\",\"cognome\":\"Rossi\"}")
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.nome").value("Anna"));
-        assertThat(referenteNelDatabase(opt)).startsWith("Anna", "Rossi");
         assertThat(jdbc.queryForObject("""
                 select count(*) from information_schema.columns
-                where table_name = 'utenze_profili_opt' and column_name = 'orari_apertura'
-                """, Integer.class)).isZero();
-    }
-
-    @Test
-    @DisplayName("L'email per gli avvisi non c'è più (V76): da una pagina aperta prima, vuota si ignora e scritta "
-            + "chiede di ricaricare")
-    void senzaEmailPerGliAvvisi() throws Exception {
-        salva(sessioneOpt, "{\"nome\":\"Maria\",\"cognome\":\"Rossi\",\"email\":\"avvisi@esempio.it\"}")
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.messaggio").value(ProfiloOptController.MESSAGGIO_EMAIL_TOLTA))
-                .andExpect(jsonPath("$.campi.email").value(ProfiloOptController.MESSAGGIO_EMAIL_TOLTA));
-        assertThat(referenteNelDatabase(opt)).containsOnlyNulls();
-
-        // Il corpo che manda la pagina di prima quando l'email resta vuota.
-        salva(sessioneOpt, """
-                {"sede":null,"nome":"Maria","cognome":"Rossi","telefono":"081 555 0123","email":""}""")
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.nome").value("Maria"))
-                .andExpect(jsonPath("$.email").doesNotExist());
-        assertThat(referenteNelDatabase(opt)).containsExactly("Maria", "Rossi", "081 555 0123");
-        assertThat(jdbc.queryForObject("""
-                select count(*) from information_schema.columns
-                where table_name = 'utenze_profili_opt' and column_name = 'referente_email'
+                where table_name = 'utenze_profili_opt' and column_name in ('orari_apertura', 'referente_email')
                 """, Integer.class)).isZero();
     }
 
@@ -267,11 +231,11 @@ class ProfiloOptPostgresTest {
         mvc.perform(get("/api/utenze/rubrica").param("ruolo", "OPT").session(banco).accept(MediaType.APPLICATION_JSON))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.elementi[?(@.id == '" + opt + "')].referente").value("Maria Esposito"));
-        String elenco = mvc.perform(get("/banco/dashboard/account").param("testo", "esposito").session(banco))
+        String elenco = mvc.perform(get("/api/utenze/account").param("testo", "esposito").session(banco))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
-        assertThat(elenco).contains("data-id=\"" + opt + "\"", "data-referente=\"Maria Esposito\"",
-                "data-referente-telefono=\"081 555 0123\"")
-                .doesNotContain("data-orari", "data-referente-email");
+        assertThat(voce(elenco, opt)).containsEntry("referente", "Maria Esposito")
+                .containsEntry("referenteTelefono", "081 555 0123")
+                .doesNotContainKeys("orari", "referenteEmail");
         assertThat(recapiti.recapitoAttivo(opt)).hasValueSatisfying(r -> assertThat(r.email()).isEqualTo(emailOpt));
     }
 
@@ -294,16 +258,19 @@ class ProfiloOptPostgresTest {
                 """, UUID.randomUUID(), daAttivare, UUID.randomUUID().toString(),
                 Timestamp.from(inviato.plus(Duration.ofHours(72))), Timestamp.from(inviato));
 
-        String elenco = mvc.perform(get("/banco/dashboard/account").session(account.accedi(emailBanco)))
+        String elenco = mvc.perform(get("/api/utenze/account").session(account.accedi(emailBanco)))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
 
-        assertThat(riga(elenco, opt)).contains("data-referente=\"Maria Esposito\"",
-                "data-referente-telefono=\"081 555 0123\"",
-                "data-creato-il=\"2026-11-02T09:30:00Z\"",
-                "data-creato-da=\"Account BANCO\"").doesNotContain("data-invito-");
-        assertThat(riga(elenco, daAttivare)).contains("data-stato=\"IN_ATTESA_DI_ATTIVAZIONE\"",
-                "data-creato-da=\"Account BANCO\"", "data-invito-inviato-il=\"2026-12-05T08:12:00Z\"",
-                "data-invito-scadenza=\"2026-12-08T08:12:00Z\"").doesNotContain("data-referente");
+        assertThat(voce(elenco, opt)).containsEntry("referente", "Maria Esposito")
+                .containsEntry("referenteTelefono", "081 555 0123")
+                .containsEntry("creatoIl", "2026-11-02T09:30:00Z")
+                .containsEntry("creatoDa", "Account BANCO")
+                .containsEntry("invitoInviatoIl", null).containsEntry("invitoScadenza", null);
+        assertThat(voce(elenco, daAttivare)).containsEntry("stato", "IN_ATTESA_DI_ATTIVAZIONE")
+                .containsEntry("creatoDa", "Account BANCO")
+                .containsEntry("invitoInviatoIl", "2026-12-05T08:12:00Z")
+                .containsEntry("invitoScadenza", "2026-12-08T08:12:00Z")
+                .containsEntry("referente", null);
     }
 
     @Test
@@ -359,11 +326,11 @@ class ProfiloOptPostgresTest {
         return email;
     }
 
-    /** La riga nascosta da cui il pannello del Banco legge i dati dell'account. */
-    private static String riga(String elenco, UUID id) {
-        Matcher riga = Pattern.compile("<div[^>]*\\bdata-id=\"" + id + "\"[^>]*>").matcher(elenco);
-        assertThat(riga.find()).as("riga dell'account %s", id).isTrue();
-        return riga.group();
+    /** La voce dell'account nell'elenco Account del Banco, da cui il pannello legge i dati; una sola. */
+    private static Map<String, Object> voce(String elenco, UUID id) {
+        List<Map<String, Object>> voci = JsonPath.read(elenco, "$.elementi[?(@.id == '" + id + "')]");
+        assertThat(voci).as("voce dell'account %s", id).hasSize(1);
+        return voci.getFirst();
     }
 
     private String[] referenteNelDatabase(UUID id) {

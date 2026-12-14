@@ -9,7 +9,7 @@
     <li><a href="#operatore-disponibilita">Rispondere a una richiesta di disponibilità</a></li>
     <li><a href="#operatore-pratiche">Pratiche assegnate</a></li>
     <li><a href="#operatore-comunicazioni">Comunicazioni del Banco</a></li>
-    <li><a href="#operatore-scheda">Scheda trimestrale</a></li>
+    <li><a href="#operatore-scheda">Schede</a></li>
     <li><a href="#operatore-profilo">Profilo e passkey</a></li>
 </th:block>
 
@@ -33,7 +33,7 @@
     <h2 id="operatore-pratiche-titolo">Pratiche assegnate</h2>
     <p>
         Una richiesta che il Banco ti assegna si apre da <a href="/operatore/dashboard#richieste">«Disponibilità»</a>.
-        Quando il Banco conferma l’accordo ricevi una notifica e il dettaglio riporta data, ora, luogo o link e
+        Quando il Banco conferma l’appuntamento ricevi una notifica e il dettaglio riporta data, ora, luogo o link e
         referente dell’appuntamento.
     </p>
     <p>
@@ -45,25 +45,29 @@
 <section th:replace="~{aiuto/manuale-comune :: comunicazioniRicevute('operatore', 'operatore-comunicazioni')}"></section>
 
 <section id="operatore-scheda" class="manuale-sezione" aria-labelledby="operatore-scheda-titolo">
-    <h2 id="operatore-scheda-titolo">Scheda trimestrale</h2>
+    <h2 id="operatore-scheda-titolo">Schede</h2>
     <p>
         Ogni trimestre concluso invii al Banco la tua scheda, sul modello «Scheda operatore» del committente. Nome,
         cognome e codice fiscale sono quelli registrati dal Banco: se il codice fiscale manca, chiedigli di
         aggiungerlo prima dell’invio.
     </p>
     <ol class="manuale-passi">
-        <li>In <a href="/operatore/dashboard#schede">«Scheda trimestrale» › «Compila»</a> scegli il trimestre: si
+        <li>In <a href="/operatore/dashboard#schede">«Schede» › «Compila»</a> scegli anno e trimestre: si
             propone l’ultimo concluso.</li>
-        <li>Alla prima scheda indica luogo e data di nascita, tipologia di operatore, contratto, livello (solo per i
-            contratti da dipendente) e costo orario lordo. Dalla scheda successiva li ritrovi già scritti: scegli
+        <li>Alla prima scheda indica luogo e data di nascita, contratto, livello (solo per i contratti da dipendente)
+            e costo orario lordo. Dalla scheda successiva li ritrovi già scritti: scegli
             «Modifica» solo se sono cambiati.</li>
-        <li>Scrivi le ore prestate nel trimestre e i numeri dell’attività: nuclei familiari, destinatari finali,
+        <li>In «Figure professionali e ore» scegli «Aggiungi una figura» per ogni figura in cui hai lavorato nel
+            trimestre e scrivi le sue ore: le ore del trimestre sono la somma. Le figure sono quelle decise dal Banco;
+            una figura già aggiunta non si sceglie di nuovo.</li>
+        <li>Scrivi i numeri dell’attività: nuclei familiari, destinatari finali,
             fasce d’età e «di cui». Scrivi 0 dove non hai nulla da dichiarare. Le fasce d’età devono fare donne più
             uomini e ogni «di cui» non può superare i destinatari finali: la scheda lo controlla mentre scrivi.</li>
         <li>Scegli «Invia la scheda».</li>
     </ol>
     <p class="manuale-esempio">
-        <strong>Esempio.</strong> 3º trimestre 2026: 126,5 ore, 24 nuclei incontrati, 31 donne e 27 uomini, che nelle
+        <strong>Esempio.</strong> 3º trimestre 2026: Psicologo 90 ore ed Educatore professionale 36,5, cioè 126,5 ore,
+        24 nuclei incontrati, 31 donne e 27 uomini, che nelle
         fasce d’età fanno 12 + 9 + 29 + 8 = 58.
     </p>
     <p>
@@ -71,13 +75,18 @@
         scheda, l’icona di download la scarica in Excel sul modello del committente.
     </p>
     <p>
+        Si invia per la prima volta solo l’ultimo trimestre concluso. Se hai saltato un trimestre precedente, chiedi al
+        Banco di aprire le rettifiche delle schede degli operatori: finché restano aperte, in «Compila» puoi scegliere
+        anche quel trimestre e inviarne la scheda. Quando il Banco le chiude, il trimestre non si può più inviare.
+    </p>
+    <p>
         Se il Banco ha aperto le rettifiche, una scheda inviata mostra «Rettifica» e fino a quando puoi usarla. Correggi
         i dati e scegli «Salva la rettifica»: i nuovi dati sostituiscono quelli inviati. «Annulla» lascia la scheda
         com’è.
     </p>
     <p class="manuale-esempio">
-        <strong>Esempio.</strong> Nella scheda del 3º trimestre 2026 hai indicato 126,5 ore invece di 112: scegli
-        «Rettifica», scrivi 112 e scegli «Salva la rettifica».
+        <strong>Esempio.</strong> Nella scheda del 3º trimestre 2026 hai indicato 90 ore da Psicologo invece di 76:
+        scegli «Rettifica», scrivi 76 accanto a Psicologo e scegli «Salva la rettifica».
     </p>
 </section>
 

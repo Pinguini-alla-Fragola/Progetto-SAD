@@ -1,0 +1,129 @@
+package it.unina.picus.agenti.interno.applicazione;
+
+import java.time.Clock;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.TreeMap;
+import java.util.regex.Pattern;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Service;
+
+import it.unina.picus.agenti.interno.dominio.Ambito;
+import it.unina.picus.registro.api.AnnotazioniApi;
+import it.unina.picus.utenze.api.RuoloUtente;
+
+/**
+ * Gli strumenti degli assistenti, divisi per ruolo, e la loro esecuzione. Ogni chiamata lascia una voce nel registro
+ * delle operazioni con il nome dello strumento e l'esito, mai gli argomenti o il risultato. Un errore inatteso torna
+ * all'assistente come messaggio generico: i dettagli restano nel log.
+ */
+@Service
+public class StrumentiAssistenti {
+
+    /** Codice dell'operazione nel registro. */
+    public static final String OPERAZIONE = "ASSISTENTE_STRUMENTO";
+
+    private static final Logger LOG = LoggerFactory.getLogger(StrumentiAssistenti.class);
+    private static final Pattern FORMA_NOME = Pattern.compile("[a-z][a-z0-9_]{2,63}");
+    private static final String NON_DISPONIBILE = "Strumento non disponibile per questo account.";
+
+    private final Map<String, StrumentoAssistente> perNome = new TreeMap<>();
+    private final AnnotazioniApi registro;
+    private final Clock clock;
+
+    StrumentiAssistenti(List<StrumentoAssistente> strumenti, AnnotazioniApi registro, Clock clock) {
+        this.registro = registro;
+        this.clock = clock;
+        for (StrumentoAssistente strumento : strumenti) {
+            if (!FORMA_NOME.matcher(strumento.nome()).matches()) {
+                throw new IllegalStateException("Nome di strumento non valido: " + strumento.nome());
+            }
+            if (perNome.putIfAbsent(strumento.nome(), strumento) != null) {
+                throw new IllegalStateException("Strumento dichiarato due volte: " + strumento.nome());
+            }
+        }
+    }
+
+    /** @return tutti gli strumenti, in ordine di nome */
+    public List<StrumentoAssistente> tutti() {
+        return List.copyOf(perNome.values());
+    }
+
+    /**
+     * @param ruolo ruolo dell'account
+     * @return strumenti del ruolo, in ordine di nome
+     */
+    public List<StrumentoAssistente> per(RuoloUtente ruolo) {
+        return perNome.values().stream().filter(strumento -> strumento.ruoli().contains(ruolo)).toList();
+    }
+
+    /**
+     * @param ruolo ruolo dell'account
+     * @param nome nome dello strumento
+     * @return lo strumento, se esiste ed è del ruolo
+     */
+    public Optional<StrumentoAssistente> trova(RuoloUtente ruolo, String nome) {
+        return Optional.ofNullable(nome == null ? null : perNome.get(nome))
+                .filter(strumento -> strumento.ruoli().contains(ruolo));
+    }
+
+    /**
+     * @param nome nome dello strumento
+     * @return ambito che lo strumento richiede; vuoto per uno strumento che non esiste
+     */
+    public Optional<Ambito> ambitoDi(String nome) {
+        return Optional.ofNullable(nome == null ? null : perNome.get(nome)).map(StrumentoAssistente::ambito);
+    }
+
+    /**
+     * Esegue uno strumento per conto dell'account della chiamata.
+     *
+     * @param chiamata chi chiama
+     * @param nome nome dello strumento
+     * @param argomenti argomenti ricevuti
+     * @return risultato o messaggio di errore per il modello
+     */
+    public EsitoStrumento esegui(ChiamataAssistente chiamata, String nome, Map<String, Object> argomenti) {
+        RuoloUtente ruolo = chiamata.identita().ruolo();
+        Optional<StrumentoAssistente> trovato = trova(ruolo, nome);
+        if (trovato.isEmpty()) {
+            annota(chiamata, null, 404);
+            return EsitoStrumento.fallito(NON_DISPONIBILE);
+        }
+        StrumentoAssistente strumento = trovato.get();
+        if (!chiamata.concede(strumento.ambito())) {
+            annota(chiamata, strumento.nome(), 403);
+            return EsitoStrumento.fallito("Per questo strumento serve il permesso «" + strumento.ambito().descrizione()
+                    + "»: ricollega l'assistente a PICUS e concedilo.");
+        }
+        try {
+            ArgomentiStrumento letti = new ArgomentiStrumento(argomenti).soloTra(nomiArgomenti(strumento));
+            Object dati = strumento.esegui(chiamata, letti);
+            annota(chiamata, strumento.nome(), 200);
+            return EsitoStrumento.riuscito(dati);
+        } catch (StrumentoNonEseguibileException e) {
+            annota(chiamata, strumento.nome(), e.stato());
+            return EsitoStrumento.fallito(e.getMessage());
+        } catch (RuntimeException e) {
+            LOG.error("Strumento {} non riuscito per l'account {}", strumento.nome(), chiamata.identita().accountId(),
+                    e);
+            annota(chiamata, strumento.nome(), 500);
+            return EsitoStrumento.fallito("PICUS non è riuscito a rispondere. Riprova tra poco.");
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Set<String> nomiArgomenti(StrumentoAssistente strumento) {
+        Object proprieta = strumento.schemaArgomenti().get("properties");
+        return proprieta instanceof Map<?, ?> mappa ? ((Map<String, Object>) mappa).keySet() : Set.of();
+    }
+
+    private void annota(ChiamataAssistente chiamata, String strumento, int stato) {
+        registro.annota(clock.instant(), OPERAZIONE, stato, chiamata.identita().accountId(),
+                chiamata.identita().ruolo(), chiamata.indirizzoIp(), strumento);
+    }
+}

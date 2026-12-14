@@ -23,7 +23,7 @@ import jakarta.persistence.Table;
  */
 @Entity
 @Table(name = "richieste_contatti_disponibilita")
-public class ContattoDisponibilitaJpa {
+class ContattoDisponibilitaJpa {
     @Id
     private UUID id;
 

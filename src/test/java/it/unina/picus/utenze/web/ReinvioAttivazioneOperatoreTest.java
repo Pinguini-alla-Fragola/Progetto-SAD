@@ -12,14 +12,6 @@ import static it.unina.picus.utenze.web.OperatoriDiProva.attendiReinviiConclusi;
 import static it.unina.picus.utenze.web.OperatoriDiProva.impronta;
 import static it.unina.picus.utenze.web.OperatoriDiProva.ultimoLink;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.clearInvocations;
-import static org.mockito.Mockito.doReturn;
-import static org.mockito.Mockito.doThrow;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.times;
-import static org.mockito.Mockito.verify;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -37,7 +29,6 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
@@ -45,7 +36,7 @@ import com.jayway.jsonpath.JsonPath;
 
 import it.unina.picus.shared.DatiSintetici;
 import it.unina.picus.shared.IntegrazionePostgresql;
-import it.unina.picus.shared.InvioEmail;
+import it.unina.picus.shared.PostaDiProva;
 import it.unina.picus.utenze.interno.applicazione.ReinvioLinkSuRichiesta;
 import it.unina.picus.utenze.web.OperatoriDiProva.OperatoreDiProva;
 
@@ -55,7 +46,7 @@ import it.unina.picus.utenze.web.OperatoriDiProva.OperatoreDiProva;
  * stessa risposta senza alcun link per indirizzi non registrati o di account già attivi o revocati.
  *
  * <p>La richiesta senza sessione risponde subito e il server prepara e spedisce il link in secondo piano: i test
- * attendono l'email sullo spy di {@link InvioEmail} e poi lo stato dei link nel database; quando la richiesta non
+ * attendono l'email su {@link PostaDiProva} e poi lo stato dei link nel database; quando la richiesta non
  * deve avere effetti, attendono che tutte le richieste accodate siano concluse prima di verificarlo. Ogni test usa
  * indirizzi propri, perché il limite di tre richieste ogni cinque minuti per indirizzo vale per tutto il contesto. Il
  * reinvio da parte del Banco, che condivide le stesse regole sui link, è verificato insieme al criterio 7.</p>
@@ -73,8 +64,8 @@ class ReinvioAttivazioneOperatoreTest {
     @Autowired
     private ReinvioLinkSuRichiesta reinvio;
 
-    @MockitoSpyBean
-    private InvioEmail posta;
+    @Autowired
+    private PostaDiProva posta;
 
     private DatiSintetici dati;
     private OperatoriDiProva operatori;
@@ -84,9 +75,9 @@ class ReinvioAttivazioneOperatoreTest {
     @BeforeEach
     void prepara() {
         // Nessun lavoro in secondo piano di un test precedente deve arrivare in questo: si attende che sia concluso
-        // e si azzerano le chiamate registrate dallo spy, così i conteggi delle email riguardano solo questo test.
+        // e si dimenticano le email registrate dalla posta di prova, così i conteggi delle email riguardano solo questo test.
         attendiReinviiConclusi(reinvio);
-        clearInvocations(posta);
+        posta.dimenticaEmail();
         dati = new DatiSintetici(jdbc);
         dati.svuota();
         operatori = new OperatoriDiProva(mvc, jdbc);
@@ -111,9 +102,11 @@ class ReinvioAttivazioneOperatoreTest {
             attendi("il link precedente risulta usato", () -> operatori.usato(operatore.link()));
             assertThat(nuovo).isNotEqualTo(operatore.link());
             // Destinatario: l'indirizzo salvato dell'account, nella forma normalizzata, e nessun altro.
-            verify(posta).inviaLinkAttivazione(email, NOME_VISUALIZZATO, nuovo);
-            verify(posta, times(2)).inviaLinkAttivazione(eq(email), eq(NOME_VISUALIZZATO), anyString());
-            verify(posta, times(2)).inviaLinkAttivazione(anyString(), anyString(), anyString());
+            assertThat(posta.attivazioniTentate())
+                    .containsOnlyOnce(new PostaDiProva.Email(PostaDiProva.Tipo.ATTIVAZIONE, email, NOME_VISUALIZZATO, nuovo));
+            assertThat(posta.attivazioniTentate(email)).extracting(PostaDiProva.Email::nome)
+                    .containsExactly(NOME_VISUALIZZATO, NOME_VISUALIZZATO);
+            assertThat(posta.attivazioniTentate()).hasSize(2);
             assertThat(operatori.impronteAttive(operatore.id())).containsExactly(impronta(nuovo));
             assertThat(operatori.token(nuovo).get("account_id")).isEqualTo(operatore.id());
 
@@ -135,9 +128,10 @@ class ReinvioAttivazioneOperatoreTest {
 
             String nuovo = ultimoLink(posta, emailA, 2);
             attendi("il link precedente di A risulta usato", () -> operatori.usato(a.link()));
-            verify(posta).inviaLinkAttivazione(emailA, NOME_VISUALIZZATO, nuovo);
-            verify(posta, times(1)).inviaLinkAttivazione(eq(emailB), anyString(), anyString());
-            verify(posta, times(3)).inviaLinkAttivazione(anyString(), anyString(), anyString());
+            assertThat(posta.attivazioniTentate())
+                    .containsOnlyOnce(new PostaDiProva.Email(PostaDiProva.Tipo.ATTIVAZIONE, emailA, NOME_VISUALIZZATO, nuovo));
+            assertThat(posta.attivazioniTentate(emailB)).hasSize(1);
+            assertThat(posta.attivazioniTentate()).hasSize(3);
             assertThat(operatori.token(nuovo).get("account_id")).isEqualTo(a.id());
             assertThat(operatori.impronteAttive(b.id())).containsExactly(impronta(b.link()));
             operatori.attiva(b.link(), PASSWORD).andExpect(status().isOk());
@@ -167,8 +161,7 @@ class ReinvioAttivazioneOperatoreTest {
         void invioFallitoConservaIlPrecedente() throws Exception {
             String email = indirizzo("smtp");
             OperatoreDiProva operatore = operatori.creaValido(banco, posta, email, CF_A, INTERNO, m01);
-            doThrow(new IllegalStateException("SMTP non raggiungibile"))
-                    .when(posta).inviaLinkAttivazione(eq(email), anyString(), anyString());
+            posta.rifiuta(email);
 
             assertConferma(operatori.richiediNuovoLink(email).andReturn());
 
@@ -181,7 +174,7 @@ class ReinvioAttivazioneOperatoreTest {
         @Test
         @DisplayName("Reinvio del Banco: nuovo link all'Operatore in attesa, il precedente non vale più")
         void reinvioDelBanco() throws Exception {
-            doReturn(false).when(posta).isSimulato();
+            posta.simulata(false);
             String email = indirizzo("banco");
             OperatoreDiProva operatore = operatori.creaValido(banco, posta, email, CF_A, ESTERNO, m01);
 
@@ -195,9 +188,10 @@ class ReinvioAttivazioneOperatoreTest {
             String nuovo = ultimoLink(posta, email, 2);
             assertThat(nuovo).isNotEqualTo(operatore.link());
             // Il link va all'Operatore, non al Banco che ha chiesto il reinvio, e a nessun altro.
-            verify(posta).inviaLinkAttivazione(email, NOME_VISUALIZZATO, nuovo);
-            verify(posta, never()).inviaLinkAttivazione(eq(banco + "@picus.test"), anyString(), anyString());
-            verify(posta, times(2)).inviaLinkAttivazione(anyString(), anyString(), anyString());
+            assertThat(posta.attivazioniTentate())
+                    .containsOnlyOnce(new PostaDiProva.Email(PostaDiProva.Tipo.ATTIVAZIONE, email, NOME_VISUALIZZATO, nuovo));
+            assertThat(posta.attivazioniTentate(banco + "@picus.test")).isEmpty();
+            assertThat(posta.attivazioniTentate()).hasSize(2);
             assertThat(operatori.usato(operatore.link())).isTrue();
             assertThat(operatori.impronteAttive(operatore.id())).containsExactly(impronta(nuovo));
         }
@@ -207,8 +201,7 @@ class ReinvioAttivazioneOperatoreTest {
         void reinvioDelBancoNonConsegnato() throws Exception {
             String email = indirizzo("banco-smtp");
             OperatoreDiProva operatore = operatori.creaValido(banco, posta, email, CF_A, INTERNO, m01);
-            doThrow(new IllegalStateException("SMTP non raggiungibile"))
-                    .when(posta).inviaLinkAttivazione(eq(email), anyString(), anyString());
+            posta.rifiuta(email);
 
             operatori.reinvioDelBanco(banco, "BANCO", operatore.id())
                     .andExpect(status().isBadGateway())
@@ -231,7 +224,7 @@ class ReinvioAttivazioneOperatoreTest {
             operatori.reinvioDelBanco(banco, "BANCO", opt).andExpect(status().isConflict());
 
             assertThat(operatori.conta("select count(*) from utenze_token_attivazione")).isZero();
-            verify(posta, never()).inviaLinkAttivazione(anyString(), anyString(), anyString());
+            assertThat(posta.attivazioniTentate()).isEmpty();
         }
 
         @Test
@@ -249,7 +242,7 @@ class ReinvioAttivazioneOperatoreTest {
 
             assertThat(operatori.tokenEmessi(operatore.id())).isEqualTo(1);
             assertThat(operatori.impronteAttive(operatore.id())).containsExactly(impronta(operatore.link()));
-            verify(posta, times(1)).inviaLinkAttivazione(anyString(), anyString(), anyString());
+            assertThat(posta.attivazioniTentate()).hasSize(1);
         }
     }
 
@@ -317,8 +310,8 @@ class ReinvioAttivazioneOperatoreTest {
             assertThat(risposta.getResponse().getContentType()).isEqualTo(riferimento.getResponse().getContentType());
 
             attendiReinviiConclusi(reinvio);
-            verify(posta, times(emailGiaRicevute)).inviaLinkAttivazione(eq(email), anyString(), anyString());
-            verify(posta, times(2)).inviaLinkAttivazione(eq(inAttesa), anyString(), anyString());
+            assertThat(posta.attivazioniTentate(email)).hasSize(emailGiaRicevute);
+            assertThat(posta.attivazioniTentate(inAttesa)).hasSize(2);
             // L'unico link in più è quello dell'Operatore in attesa.
             assertThat(operatori.conta("select count(*) from utenze_token_attivazione")).isEqualTo(tokenPrima + 1);
         }

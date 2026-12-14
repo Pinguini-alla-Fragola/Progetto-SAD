@@ -34,7 +34,7 @@ function firmaEsito({ richiesta, statoPrimaAnnullamento, esitoIl }) {
 
 function esitoDellaRiga({ richiesta, statoPrimaAnnullamento }) {
     if (richiesta.stato === 'ANNULLATA' && statoPrimaAnnullamento === 'CONFERMATA') return 'Annullata dopo la conferma';
-    return etichetta(richiesta.stato);
+    return richiesta.etichettaStato ?? etichetta(richiesta.stato);
 }
 
 function dataEsito(istante) {
@@ -74,10 +74,11 @@ export function percorsoFinoAllEsito({ giorniAllEsito: giorni, erogatoriContatta
     return quando + ', ' + contatti + '.';
 }
 
-function titoloEsito({ stato, esitoIl }) {
-    if (!esitoIl) return etichetta(stato);
+function titoloEsito({ stato, etichettaStato, esitoIl }) {
+    const nome = etichettaStato ?? etichetta(stato);
+    if (!esitoIl) return nome;
     const data = new Date(esitoIl);
-    return etichetta(stato) + ' il ' + GIORNO.format(data) + ' alle ' + ORA.format(data);
+    return nome + ' il ' + GIORNO.format(data) + ' alle ' + ORA.format(data);
 }
 
 function destinatario({ tipoDestinatario, personeNucleo }) {

@@ -5,8 +5,8 @@ import jakarta.servlet.http.HttpServletRequest;
 /**
  * Conferma d'identità in più per le impostazioni del Banco, chiesta a ogni apertura: lo sblocco con la password delle
  * impostazioni dà una chiave che vale solo per quell'apertura, e la pagina la manda con ogni richiesta nell'intestazione
- * {@value #INTESTAZIONE}. Il modulo Utenze la implementa; {@link SecurityConfig} la chiede per i percorsi delle
- * impostazioni. Non importa nulla dai moduli applicativi.
+ * {@value #INTESTAZIONE}. Il modulo Utenze la implementa; {@link AccessiImpostazioniBanco} la chiede per i percorsi
+ * che i moduli dichiarano come impostazioni. Non importa nulla dai moduli applicativi.
  */
 public interface SbloccoImpostazioni {
 
