@@ -169,6 +169,53 @@ class BurndownScopeTests(unittest.TestCase):
             burndown.scegli_sprint(dati, "S9", date(2026, 11, 5))
 
 
+class BurndownStartDateTests(unittest.TestCase):
+    """La data pianificata cambia il perimetro del solo sprint configurato."""
+
+    @staticmethod
+    def calcola(data_inizio, iterazione="s4", selezione="s4", **opzioni):
+        n = node("Inserito dopo il planning", points=4, **opzioni)
+        n["createdAt"] = "2026-10-18T12:00:00Z"
+        campi = n["fieldValues"]["nodes"]
+        campi[0] = {**ITERATION, "iterationId": iterazione}
+        campi.append({"__typename": "ProjectV2ItemFieldDateValue",
+                      "date": "2026-10-21", "field": {"name": "Target date"}})
+        if data_inizio:
+            campi.append({"__typename": "ProjectV2ItemFieldDateValue",
+                          "date": data_inizio, "field": {"name": "Start date"}})
+        sprint = scarica([n], {**CFG, "iterazione_data_inizio": selezione})[ITERATION["title"]]
+        _, righe = burndown.calcola_punti(sprint, NOW)
+        return [r[1:] for r in righe]
+
+    def test_il_task_rientra_dall_inizio_senza_anticipare_lo_stato_attuale(self):
+        righe = self.calcola("2026-10-15")
+        self.assertEqual(righe[0], (4, 0, 4))
+        self.assertEqual(righe[3], (4, 0, 4))   # prima dell'inserimento nel Project
+        self.assertEqual(righe[4], (4, 2, 2))   # In progress
+
+    def test_la_chiusura_resta_quella_effettiva(self):
+        righe = self.calcola("2026-10-15", done=True)
+        self.assertEqual(righe[0], (4, 0, 4))
+        self.assertEqual(righe[5], (4, 0, 4))
+        self.assertEqual(righe[6], (4, 4, 0))
+
+    def test_la_data_della_singola_attivita_vale_da_mezzanotte_utc(self):
+        righe = self.calcola("2026-10-17")
+        self.assertEqual(righe[1], (0, 0, 0))
+        self.assertEqual(righe[2], (4, 0, 4))
+
+    def test_senza_data_o_fuori_dallo_sprint_scelto_resta_il_giorno_di_inserimento(self):
+        for data, iterazione, selezione in [(None, "s4", "s4"), ("2026-10-15", "s3", "s4"),
+                                           ("2026-10-15", None, None), ("2026-10-15", "s4", "")]:
+            with self.subTest(data=data, iterazione=iterazione, selezione=selezione):
+                righe = self.calcola(data, iterazione, selezione)
+                self.assertEqual(righe[3], (0, 0, 0))
+                self.assertEqual(righe[4], (4, 2, 2))
+
+    def test_la_data_non_include_le_storie(self):
+        self.assertTrue(all(r == (0, 0, 0) for r in self.calcola("2026-10-15", issue_type="Story")))
+
+
 class BurndownForecastTests(unittest.TestCase):
     def test_forecast_does_not_confirm_completion_above_ideal_line(self):
         sprint = {"inizio": date(2026, 12, 4), "giorni": 13}

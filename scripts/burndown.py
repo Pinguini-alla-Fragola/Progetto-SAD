@@ -13,6 +13,7 @@ Variabili d'ambiente (le prime tre sono obbligatorie):
   OWNER_TYPE (user), ITERATION_TITLE (sprint in corso), OUT_DIR (docs/burndown)
   ITERATION_FIELD (Iteration), STATUS_FIELD (Status), DONE_VALUE (Done),
   POINTS_FIELD (Estimate), TASK_TYPE (Task)
+  START_DATE_ITERATION_ID (opzionale, ID della sola iterazione che usa il campo Start date)
 """
 import csv
 import html
@@ -56,7 +57,8 @@ query($login:String!, $num:Int!, $after:String) {
               __typename
               ... on ProjectV2ItemFieldSingleSelectValue { name field { ... on ProjectV2FieldCommon { name } } }
               ... on ProjectV2ItemFieldNumberValue { number field { ... on ProjectV2FieldCommon { name } } }
-              ... on ProjectV2ItemFieldIterationValue { title startDate duration field { ... on ProjectV2FieldCommon { name } } }
+              ... on ProjectV2ItemFieldDateValue { date field { ... on ProjectV2FieldCommon { name } } }
+              ... on ProjectV2ItemFieldIterationValue { iterationId title startDate duration field { ... on ProjectV2FieldCommon { name } } }
             }
           }
         }
@@ -136,6 +138,12 @@ def scarica_dati(cfg):
         tipo = (contenuto.get("issueType") or {}).get("name", "").strip().casefold()
         if contenuto.get("__typename") != "Issue" or tipo != cfg["tipo_task"].strip().casefold():
             continue        # contano solo i task tecnici: né Story, Epic, Bug, Question, PR o bozze
+        # La data pianificata cambia solo l'ingresso nel perimetro dello sprint selezionato.
+        previsto = None
+        if it.get("iterationId") and it["iterationId"] == cfg.get("iterazione_data_inizio"):
+            giorno = campi.get("Start date", {}).get("date")
+            if giorno:
+                previsto = datetime.combine(date.fromisoformat(giorno), datetime.min.time(), UTC)
         stima = campi.get(cfg["campo_punti"], {}).get("number")
         punti = stima if stima is not None else 0
         # lo stato di completamento configurato (DONE_VALUE) vale Done, anche nello storico
@@ -146,7 +154,7 @@ def scarica_dati(cfg):
         chiuso = completato_il(eventi, data(contenuto.get("closedAt")) or data(riga["updatedAt"])) \
             if stato_ora == "Done" else None
         s["task"].append({"titolo": contenuto.get("title", "?"), "punti": float(punti),
-                          "creato": data(riga["createdAt"]), "chiuso": chiuso,
+                          "creato": data(riga["createdAt"]), "previsto": previsto, "chiuso": chiuso,
                           "stato_ora": stato_ora, "eventi": eventi, "stima": stima,
                           "numero": contenuto.get("number"), "url": contenuto.get("url"),
                           "assegnato": bool((contenuto.get("assignees") or {}).get("totalCount", 0))})
@@ -179,6 +187,9 @@ def stato_a(task, istante):
     quell'evento lasciava; senza eventi, lo stato attuale. Se è chiuso, vale Done."""
     if task["chiuso"] and task["chiuso"] <= istante:
         return "Done"
+    # Prima dell'inserimento nel Project un task retrodatato pesa per intero.
+    if task.get("previsto") and istante < task["creato"]:
+        return "Backlog"
     eventi = task.get("eventi") or []
     passati = [e for e in eventi if e[0] <= istante]
     if passati:
@@ -203,8 +214,13 @@ def calcola_punti(sprint, adesso):
     istanti = [t0 + timedelta(days=k) for k in range(giorni + 1) if t0 + timedelta(days=k) <= adesso]
     if t0 <= adesso < t0 + timedelta(days=giorni):
         istanti.append(adesso)
-    # i task creati nel primo giorno (planning) fanno parte dello scope iniziale
-    aggiunto = lambda t: t0 if t["creato"] < t0 + timedelta(days=1) else t["creato"]
+
+    def aggiunto(t):
+        if t.get("previsto"):
+            return t["previsto"]
+        # Senza data esplicita, il primo giorno di planning vale dall'inizio dello sprint.
+        return t0 if t["creato"] < t0 + timedelta(days=1) else t["creato"]
+
     righe = []
     for istante in istanti:
         scope = sum(t["punti"] for t in task if aggiunto(t) <= istante)
@@ -259,6 +275,8 @@ def disegna_grafico(titolo, sprint, base, righe, adesso):
     testo(40, 42, f"Burndown · {titolo}", 22, "start", "#111827", "bold")
     testo(40, 62, f"{inizio:%d/%m/%Y} → {inizio + timedelta(days=giorni):%d/%m/%Y} · aggiornato al "
                   f"{adesso:%d/%m %H:%M} UTC", 12, "start", "#6b7280")
+    if any(t.get("previsto") for t in sprint.get("task", [])):
+        testo(920, 62, "Perimetro ricostruito con Start date", 12, "end", "#6b7280")
     # riquadri
     if futuro:
         stato = ("Non iniziato", f"inizia il {inizio:%d/%m/%Y}", "#6b7280")
@@ -376,7 +394,8 @@ def main():
            "proprietario": env["PROJECT_OWNER"], "numero": int(env["PROJECT_NUMBER"]),
            "campo_sprint": env.get("ITERATION_FIELD", "Iteration"), "campo_stato": env.get("STATUS_FIELD", "Status"),
            "valore_fatto": env.get("DONE_VALUE", "Done"), "campo_punti": env.get("POINTS_FIELD", "Estimate"),
-           "tipo_task": env.get("TASK_TYPE", "Task")}
+           "tipo_task": env.get("TASK_TYPE", "Task"),
+           "iterazione_data_inizio": env.get("START_DATE_ITERATION_ID")}
     dati = scarica_dati(cfg)
     adesso = datetime.now(UTC)
     titolo = scegli_sprint(dati, env.get("ITERATION_TITLE", ""), adesso.date())

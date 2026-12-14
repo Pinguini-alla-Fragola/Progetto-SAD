@@ -54,6 +54,7 @@ jobs:
           OWNER_TYPE: ${{ vars.OWNER_TYPE || 'organization' }}
           ITERATION_TITLE: ${{ github.event.inputs.iteration_title }}   # sprint scelto a mano, vuoto = quello in corso
           ITERATION_FIELD: Iteration   # campo del project con lo sprint
+          START_DATE_ITERATION_ID: "c05107b5"  # solo Sprint 4, usa la Start date dei task
           STATUS_FIELD: Status         # campo del project con lo stato
           DONE_VALUE: Done             # valore di Status dei task chiusi
           POINTS_FIELD: Estimate       # campo Number con i punti; senza Estimate il task vale 0 (Size non si usa)

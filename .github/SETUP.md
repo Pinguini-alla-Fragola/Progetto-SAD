@@ -345,6 +345,19 @@ non viene usata. Un task senza `Estimate` vale 0 punti, quindi va stimato per
 comparire nel grafico. Il riepilogo della run elenca i task dello sprint
 senza stima e quelli `In progress` senza assegnatario, con i link alle issue.
 
+Per lo Sprint 4 il workflow imposta `START_DATE_ITERATION_ID` sull’ID `c05107b5`.
+Il grafico ricostruisce il perimetro in base alla `Start date` di ciascun task,
+dalla mezzanotte UTC del giorno indicato. Un task datato 4 dicembre 2026 entra
+quindi nel totale iniziale anche se aggiunto al Project più tardi. Fino al suo
+inserimento pesa per intero, salvo una chiusura già registrata. Le date dei
+passaggi di stato e il calcolo dei punti restano invariati.
+
+Per gli altri sprint e per i task privi di `Start date` vale la data di inserimento
+nel Project. I task inseriti nel primo giorno di planning contano fin dall’inizio.
+In locale si può riprodurre lo stesso calcolo impostando
+`START_DATE_ITERATION_ID=c05107b5`. Senza questa variabile tutti gli sprint
+usano la data di inserimento.
+
 Il secret `PROJECT_TOKEN` serve solo a leggere il Project: usare un token a
 grana fine con l'organizzazione come proprietario e il solo permesso
 **Projects** in lettura. Il push su `burndown-data` usa il `GITHUB_TOKEN` del
