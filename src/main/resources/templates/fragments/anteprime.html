@@ -11,10 +11,11 @@
         <span class="tab-gruppo" role="presentation">Comunicazioni</span>
         <button type="button" role="tab" id="impostazioni-tab-lettura" aria-controls="impostazioni-lettura" aria-selected="false" tabindex="-1">Conferma di lettura</button>
         <span class="tab-gruppo" role="presentation">Sicurezza</span>
+        <button type="button" role="tab" id="impostazioni-tab-sicurezza" aria-controls="impostazioni-sicurezza" aria-selected="false" tabindex="-1">Accesso all’account</button>
         <button type="button" role="tab" id="impostazioni-tab-privacy" aria-controls="impostazioni-privacy" aria-selected="false" tabindex="-1">Privacy dei dati</button>
         <button type="button" role="tab" id="impostazioni-tab-assistenti" aria-controls="impostazioni-assistenti" aria-selected="false" tabindex="-1">Assistenti AI</button>
+        <span class="tab-gruppo" role="presentation">Logs</span>
         <button type="button" role="tab" id="impostazioni-tab-registro" aria-controls="impostazioni-registro" aria-selected="false" tabindex="-1">Registro delle operazioni</button>
-        <button type="button" role="tab" id="impostazioni-tab-sicurezza" aria-controls="impostazioni-sicurezza" aria-selected="false" tabindex="-1">Accesso all’account</button>
     </div>
     <!--/* Rettifiche: una riga a interruttore per regola; la scadenza si sceglie sotto, solo per le regole aperte. */-->
     <section id="impostazioni-rettifiche" class="impostazioni-vista" role="tabpanel" aria-labelledby="impostazioni-tab-rettifiche" tabindex="0">
@@ -69,7 +70,7 @@
         <header class="impostazioni-intro">
             <div class="figure-titolo">
                 <h2 id="titolo-figure">Figure professionali</h2>
-                <button class="btn btn-primary btn-sm" type="button" id="nuova-figura" aria-label="Nuova figura professionale" disabled><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#plus"></use></svg><span>Nuova<span class="solo-largo"> figura professionale</span></span></button>
+                <button class="btn btn-primary btn-sm btn-compatto" type="button" id="nuova-figura" aria-label="Nuova figura professionale" disabled><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#plus"></use></svg><span>Nuova figura</span></button>
             </div>
             <p>Le figure che gli operatori aggiungono come voci nella scheda trimestrale, ognuna con le sue ore.</p>
         </header>
@@ -100,8 +101,8 @@
         <div class="impostazioni-righe">
             <div class="riga-impostazione">
                 <div class="riga-impostazione-testo">
-                    <h3 id="titolo-lettura">Conferma all’apertura</h3>
-                    <p id="spiega-lettura">Accesa, come per impostazione, la lettura si conferma appena chi la riceve apre la comunicazione. Spenta, serve il pulsante «Confermo la lettura». Vale anche per le comunicazioni già inviate, alla prossima apertura; le conferme già date non cambiano.</p>
+                    <h3 id="titolo-lettura">Lettura confermata all’apertura</h3>
+                    <p id="spiega-lettura">Se è accesa, una comunicazione risulta letta appena qualcuno la apre. Se è spenta, chi la riceve deve premere «Confermo la lettura».<br>Il cambio vale anche per le comunicazioni già inviate. Le letture già confermate restano.</p>
                     <p class="stato-impostazione" id="stato-lettura"></p>
                 </div>
                 <button class="leva" type="button" role="switch" id="leva-lettura" aria-checked="false" disabled
