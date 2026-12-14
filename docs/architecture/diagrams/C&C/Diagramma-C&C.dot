@@ -11,14 +11,18 @@ digraph CC01 {
     fontsize=13, penwidth=1.15, color="#7C9BB9", fontcolor="#183957"
   ]
   margine [pos="585,742!", width=0, height=0, style=invis, label=""]
-  Client [pos="585,672!", shape=component, width=4.0278, height=1.3333,
+  Client [pos="410,672!", shape=component, width=2.9028, height=1.3333,
     fillcolor="#F1F5F9", color="#94A3B8", fontcolor="#142B46", label=<<B>Browser web o app</B><BR/>OPT · Banco · Operatori<BR/>1..* istanze>]
+  Assistente [pos="650,672!", shape=component, width=2.9028, height=1.3333,
+    fillcolor="#F1F5F9", color="#94A3B8", fontcolor="#142B46", label=<<B>Assistente AI</B><BR/>Client MCP esterno<BR/>1..* istanze>]
   Webapp [pos="585,440!", shape=component, width=4.0278, height=2.6667,
-    fillcolor="#E9F2FC", color="#5480B0", fontcolor="#143C65", label=<<B>picus-webapp</B><BR/>Monolite modulare · Java 25<BR/>Spring Boot 4.1.3 · porta 8080<BR/>Gateway verso la Rendicontazione>]
+    fillcolor="#E9F2FC", color="#5480B0", fontcolor="#143C65", label=<<B>picus-webapp</B><BR/>Monolite modulare · Java 25<BR/>Spring Boot 4.1.3 · porta 8080<BR/>Gateway verso la Rendicontazione<BR/>Endpoint MCP e server OAuth 2.1>]
   Stato [pos="145,440!", shape=component, width=3.6111, height=1.8611,
     fillcolor="#E9F2FC", color="#5480B0", fontcolor="#143C65", label=<<B>picus-stato</B><BR/>Verifica che la webapp e la<BR/>Rendicontazione siano attive<BR/><FONT POINT-SIZE="10"><I>Controlla anche l'oscuramento, se presente</I></FONT>>]
   Archivio [pos="145,672!", shape=component, width=3.6111, height=1.3333,
     fillcolor="#E9F7F5", color="#3D867D", fontcolor="#153D38", label=<<B>Archivi dello stato</B><BR/>Storico, incidenti e manutenzioni<BR/>File JSON>]
+  Fornitore [pos="145,245!", shape=component, width=3.6111, height=1.3333,
+    fillcolor="#EDF5F0", color="#568573", fontcolor="#1A4A3C", label=<<B>Sito del fornitore</B><BR/>dell'assistente AI<BR/>Servizio esterno<BR/>Documento del client>]
   Firebase [pos="1030,672!", shape=component, width=3.3333, height=1.3333,
     fillcolor="#EDF5F0", color="#568573", fontcolor="#1A4A3C", label=<<B>Firebase Cloud Messaging</B><BR/>Servizio esterno<BR/>Notifiche Android>]
   Geocodifica [pos="1030,529!", shape=component, width=3.3333, height=1.3333,
@@ -36,15 +40,17 @@ digraph CC01 {
 
   // Etichette dei collegamenti
   node [shape=plaintext, fixedsize=false, width=0, height=0, style="", margin=0, fontsize=12, fontcolor="#334155"]
-  accesso_testo [pos="658,582!", label="HTTPS"]
-  pagina_testo [pos="353,593!", label="HTTPS"]
+  accesso_testo [pos="503,582!", label="HTTPS"]
+  mcp_testo [pos="683,582!", label="HTTPS"]
+  pagina_testo [pos="295,588!", label="HTTPS"]
   archivi_testo [pos="133,572!", label="File JSON"]
   sonde_testo [pos="356,457!", label="HTTP"]
-  push_testo [pos="838,688!", label="HTTPS"]
-  indirizzi_testo [pos="859,545!", label="HTTPS"]
+  push_testo [pos="865,688!", label="HTTPS"]
+  indirizzi_testo [pos="885,545!", label="HTTPS"]
   email_testo [pos="863,403!", label="SMTP"]
   oscuramento_testo [pos="838,260!", label="HTTP"]
-  dbWeb_testo [pos="305,220!", label="JDBC · picus"]
+  dbWeb_testo [pos="305,175!", label="JDBC · picus"]
+  documento_testo [pos="392,308!", label="HTTPS"]
   inoltro_testo [pos="565,275!", label="HTTP"]
   utenze_testo [pos="598,197!", label="HTTP"]
   eventiWeb_testo [pos="861,175!", label="AMQP"]
@@ -53,9 +59,11 @@ digraph CC01 {
 
   // Porte sui bordi dei componenti
   node [shape=box, fixedsize=true, style=filled, width=0.13, height=0.13, label="", color="#334155", fillcolor="#FFFFFF"]
-  accesso_da [pos="585,624!"]
-  accesso_a [pos="585,536!"]
-  pagina_da [pos="485,624!"]
+  accesso_da [pos="470,624!"]
+  accesso_a [pos="470,536!"]
+  mcp_da [pos="650,624!"]
+  mcp_a [pos="650,536!"]
+  pagina_da [pos="360,624!"]
   pagina_a [pos="230,507!"]
   archivi_da [pos="85,507!"]
   archivi_a [pos="85,624!"]
@@ -69,6 +77,8 @@ digraph CC01 {
   email_a [pos="910,386!"]
   oscuramento_da [pos="730,368!"]
   oscuramento_a [pos="910,243!"]
+  documento_da [pos="440,370!"]
+  documento_a [pos="275,245!"]
   dbWeb_da [pos="464,344!"]
   dbWeb_a [pos="145,117!"]
   inoltro_da [pos="519,344!"]
@@ -84,24 +94,27 @@ digraph CC01 {
 
   // Pieghe ad angolo retto
   node [shape=point, style=invis, width=0, height=0, label=""]
-  pagina_1 [pos="485,572!"]
+  pagina_1 [pos="360,572!"]
   pagina_2 [pos="230,572!"]
-  push_1 [pos="770,512!"]
-  push_2 [pos="770,672!"]
-  indirizzi_1 [pos="820,464!"]
-  indirizzi_2 [pos="820,529!"]
+  push_1 [pos="820,512!"]
+  push_2 [pos="820,672!"]
+  indirizzi_1 [pos="860,464!"]
+  indirizzi_2 [pos="860,529!"]
   email_1 [pos="820,416!"]
   email_2 [pos="820,386!"]
   oscuramento_1 [pos="770,368!"]
   oscuramento_2 [pos="770,243!"]
-  dbWeb_1 [pos="464,202!"]
-  dbWeb_2 [pos="145,202!"]
+  dbWeb_1 [pos="464,160!"]
+  dbWeb_2 [pos="145,160!"]
+  documento_1 [pos="360,370!"]
+  documento_2 [pos="360,245!"]
   eventiWeb_1 [pos="711,157!"]
   eventiWeb_2 [pos="1030,157!"]
 
   // Connettori
   edge [color="#64748B", penwidth=1.25, arrowsize=0.75]
   accesso_da -> accesso_a [color="#5480B0"]
+  mcp_da -> mcp_a [color="#5480B0"]
   pagina_da -> pagina_1 [color="#5480B0", arrowhead=none, headclip=false]
   pagina_1 -> pagina_2 [color="#5480B0", arrowhead=none, headclip=false, tailclip=false]
   pagina_2 -> pagina_a [color="#5480B0", tailclip=false]
@@ -119,6 +132,9 @@ digraph CC01 {
   oscuramento_da -> oscuramento_1 [arrowhead=none, headclip=false]
   oscuramento_1 -> oscuramento_2 [arrowhead=none, headclip=false, tailclip=false]
   oscuramento_2 -> oscuramento_a [tailclip=false]
+  documento_da -> documento_1 [arrowhead=none, headclip=false]
+  documento_1 -> documento_2 [arrowhead=none, headclip=false, tailclip=false]
+  documento_2 -> documento_a [tailclip=false]
   dbWeb_da -> dbWeb_1 [color="#3D867D", arrowhead=none, headclip=false]
   dbWeb_1 -> dbWeb_2 [color="#3D867D", arrowhead=none, headclip=false, tailclip=false]
   dbWeb_2 -> dbWeb_a [color="#3D867D", tailclip=false]
