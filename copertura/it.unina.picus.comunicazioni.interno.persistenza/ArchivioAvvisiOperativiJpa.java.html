@@ -288,7 +288,7 @@ class ArchivioAvvisiOperativiJpa implements ArchivioAvvisi, ArchivioNotifiche, A
     @Transactional(readOnly = true)
     public List&lt;Notifica&gt; elenco(UUID destinatarioId, FiltroNotifiche filtro, Paginazione pagina) {
 <span class="fc" id="L290">        String query = QueryHql.componi(&quot;select a from AvvisoOperativoJpa a&quot;, DEL_DESTINATARIO,</span>
-<span class="pc bpc" id="L291" title="1 of 2 branches missed.">                filtro.soloNonLette() ? NON_LETTE : &quot;&quot;, &quot; order by a.registratoIl desc, a.id desc&quot;);</span>
+<span class="fc bfc" id="L291" title="All 2 branches covered.">                filtro.soloNonLette() ? NON_LETTE : &quot;&quot;, &quot; order by a.registratoIl desc, a.id desc&quot;);</span>
 <span class="fc" id="L292">        return entityManager.createQuery(query, AvvisoOperativoJpa.class)</span>
 <span class="fc" id="L293">                .setParameter(&quot;destinatario&quot;, destinatarioId).setParameter(&quot;tipi&quot;, nomi(filtro))</span>
 <span class="fc" id="L294">                .setFirstResult(pagina.primo()).setMaxResults(pagina.dimensione())</span>
@@ -299,7 +299,7 @@ class ArchivioAvvisiOperativiJpa implements ArchivioAvvisi, ArchivioNotifiche, A
     @Transactional(readOnly = true)
     public long conta(UUID destinatarioId, FiltroNotifiche filtro) {
 <span class="fc" id="L301">        String query = QueryHql.componi(&quot;select count(a) from AvvisoOperativoJpa a&quot;, DEL_DESTINATARIO,</span>
-<span class="pc bpc" id="L302" title="1 of 2 branches missed.">                filtro.soloNonLette() ? NON_LETTE : &quot;&quot;);</span>
+<span class="fc bfc" id="L302" title="All 2 branches covered.">                filtro.soloNonLette() ? NON_LETTE : &quot;&quot;);</span>
 <span class="fc" id="L303">        return entityManager.createQuery(query, Long.class)</span>
 <span class="fc" id="L304">                .setParameter(&quot;destinatario&quot;, destinatarioId).setParameter(&quot;tipi&quot;, nomi(filtro))</span>
 <span class="fc" id="L305">                .getSingleResult();</span>
@@ -313,7 +313,7 @@ class ArchivioAvvisiOperativiJpa implements ArchivioAvvisi, ArchivioNotifiche, A
                  where a.id = :notifica and a.destinatarioId = :destinatario and a.tipo in :tipi
 <span class="fc" id="L314">                &quot;&quot;&quot;).setParameter(&quot;istante&quot;, istante).setParameter(&quot;notifica&quot;, notificaId)</span>
 <span class="fc" id="L315">                .setParameter(&quot;destinatario&quot;, destinatarioId).setParameter(&quot;tipi&quot;, nomi(FiltroNotifiche.TUTTE))</span>
-<span class="pc bpc" id="L316" title="1 of 2 branches missed.">                .executeUpdate() == 1;</span>
+<span class="fc bfc" id="L316" title="All 2 branches covered.">                .executeUpdate() == 1;</span>
     }
 
     @Override

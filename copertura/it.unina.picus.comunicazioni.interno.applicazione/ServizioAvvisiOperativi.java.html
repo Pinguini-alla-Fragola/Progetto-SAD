@@ -83,7 +83,7 @@ class ServizioAvvisiOperativi implements AvvisiOperativiApi, AvvisiAnnullamentoA
 
     /** Un avviso legato a un contatto va al solo destinatario di quel contatto. */
     private RiferimentoPratica verificaRiferimenti(UUID richiestaId, UUID contattoId, UUID destinatarioId) {
-<span class="pc bpc" id="L86" title="2 of 6 branches missed.">        if (richiestaId == null || contattoId == null || destinatarioId == null) {</span>
+<span class="fc bfc" id="L86" title="All 6 branches covered.">        if (richiestaId == null || contattoId == null || destinatarioId == null) {</span>
 <span class="fc" id="L87">            throw new IllegalArgumentException(&quot;Riferimenti dell'avviso obbligatori&quot;);</span>
         }
 <span class="fc" id="L89">        return destinatari.riferimento(richiestaId, contattoId, destinatarioId).orElseThrow(</span>
@@ -147,8 +147,8 @@ class ServizioAvvisiOperativi implements AvvisiOperativiApi, AvvisiAnnullamentoA
     @Override
     @Transactional(propagation = Propagation.MANDATORY)
     public void notificaSchedeComplete(int anno, int trimestre) {
-<span class="pc bpc" id="L150" title="2 of 4 branches missed.">        if (trimestre &lt; 1 || trimestre &gt; 4) {</span>
-<span class="nc" id="L151">            throw new IllegalArgumentException(&quot;Trimestre non valido&quot;);</span>
+<span class="fc bfc" id="L150" title="All 4 branches covered.">        if (trimestre &lt; 1 || trimestre &gt; 4) {</span>
+<span class="fc" id="L151">            throw new IllegalArgumentException(&quot;Trimestre non valido&quot;);</span>
         }
 <span class="fc" id="L153">        archivio.registraSchedeComplete(anno, trimestre, accountDelBanco(), clock.instant());</span>
 <span class="fc" id="L154">        segnalaNotifiche(BANCO);</span>
@@ -159,7 +159,7 @@ class ServizioAvvisiOperativi implements AvvisiOperativiApi, AvvisiAnnullamentoA
     @Transactional(propagation = Propagation.MANDATORY)
     public boolean notificaPassaggioTrimestre(PassaggioTrimestre passaggio, int anno, int trimestre,
             int progressivo) {
-<span class="pc bpc" id="L162" title="1 of 4 branches missed.">        if (trimestre &lt; 1 || trimestre &gt; 4) {</span>
+<span class="fc bfc" id="L162" title="All 4 branches covered.">        if (trimestre &lt; 1 || trimestre &gt; 4) {</span>
 <span class="fc" id="L163">            throw new IllegalArgumentException(&quot;Trimestre non valido&quot;);</span>
         }
 <span class="fc bfc" id="L165" title="All 2 branches covered.">        if (progressivo &lt; 1) {</span>

@@ -48,7 +48,7 @@ public class ServizioNotifiche {
      */
     public Pagina&lt;Notifica&gt; elenco(IdentitaAutenticata attore, FiltroNotifiche filtro, Paginazione pagina) {
 <span class="fc" id="L50">        UUID account = account(attore);</span>
-<span class="pc" id="L51">        return Pagina.letta(archivio.elenco(account, filtro, pagina), pagina, () -&gt; archivio.conta(account, filtro));</span>
+<span class="fc" id="L51">        return Pagina.letta(archivio.elenco(account, filtro, pagina), pagina, () -&gt; archivio.conta(account, filtro));</span>
     }
 
     /**
@@ -74,7 +74,7 @@ public class ServizioNotifiche {
     public boolean segnaLetta(IdentitaAutenticata attore, UUID notificaId) {
 <span class="fc" id="L75">        UUID account = account(attore);</span>
 <span class="fc" id="L76">        boolean letta = archivio.segnaLetta(account, notificaId, clock.instant());</span>
-<span class="pc bpc" id="L77" title="1 of 2 branches missed.">        if (letta) {</span>
+<span class="fc bfc" id="L77" title="All 2 branches covered.">        if (letta) {</span>
 <span class="fc" id="L78">            segnalaAlleAltreSchede(account);</span>
         }
 <span class="fc" id="L80">        return letta;</span>
@@ -94,9 +94,9 @@ public class ServizioNotifiche {
     public int segnaTutteLette(IdentitaAutenticata attore, CategoriaNotifica categoria, Instant fino) {
 <span class="fc" id="L95">        UUID account = account(attore);</span>
 <span class="fc" id="L96">        Instant ora = clock.instant();</span>
-<span class="pc bpc" id="L97" title="1 of 4 branches missed.">        Instant limite = fino == null || fino.isAfter(ora) ? ora : fino;</span>
+<span class="fc bfc" id="L97" title="All 4 branches covered.">        Instant limite = fino == null || fino.isAfter(ora) ? ora : fino;</span>
 <span class="fc" id="L98">        int segnate = archivio.segnaTutteLette(account, new FiltroNotifiche(categoria, true), limite, ora);</span>
-<span class="pc bpc" id="L99" title="1 of 2 branches missed.">        if (segnate &gt; 0) {</span>
+<span class="fc bfc" id="L99" title="All 2 branches covered.">        if (segnate &gt; 0) {</span>
 <span class="fc" id="L100">            segnalaAlleAltreSchede(account);</span>
         }
 <span class="fc" id="L102">        return segnate;</span>
@@ -108,7 +108,7 @@ public class ServizioNotifiche {
 <span class="fc" id="L108">    }</span>
 
     private static UUID account(IdentitaAutenticata attore) {
-<span class="pc bpc" id="L111" title="3 of 6 branches missed.">        ControlloAccesso.richiedi(attore != null &amp;&amp; attore.accountId() != null &amp;&amp; attore.ruolo() != null,</span>
+<span class="fc bfc" id="L111" title="All 6 branches covered.">        ControlloAccesso.richiedi(attore != null &amp;&amp; attore.accountId() != null &amp;&amp; attore.ruolo() != null,</span>
                 &quot;Identità verificata obbligatoria&quot;);
 <span class="fc" id="L113">        return attore.accountId();</span>
     }
