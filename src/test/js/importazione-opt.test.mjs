@@ -192,6 +192,20 @@ test('la risposta di un controllo superato da un file scelto dopo non conta', as
     assert.equal(ui.invio.disabled, true, 'vale il controllo del file scelto per ultimo');
 });
 
+test('un controllo che finisce dopo il passaggio a «Una alla volta» non mostra il rapporto sotto l’altro modulo', async t => {
+    const sospesa = rispostaInSospeso();
+    const ui = prepara(t, { '/api/opt/importazioni/verifica': () => sospesa.risposta });
+    const controllo = ui.scegli('opt.csv');
+    ui.form.hidden = true;
+    sospesa.consegna(Response.json(PREVISTE));
+    await controllo;
+
+    assert.equal(ui.rapporto.hidden, true, 'il rapporto appartiene alla modalità CSV');
+    assert.match(ui.rapporto.textContent, /Riga 2.*Nuova/, 'resta pronto per il rientro in modalità CSV');
+    assert.equal(ui.file.files[0].name, 'opt.csv', 'il file scelto si conserva');
+    assert.equal(ui.invio.disabled, false);
+});
+
 test('importato il file controllato, l’elenco Account si aggiorna e per un altro file serve un nuovo controllo', async t => {
     const ui = prepara(t, {
         '/api/opt/importazioni/verifica': Response.json(PREVISTE),

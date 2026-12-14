@@ -292,7 +292,7 @@ class ImportazioneCsv {
         if (modifiche.some(c => c.rimuoveSede)) note.push('Verifica le sedi che verranno rimosse.');
         if (modifiche.some(c => c.email)) note.push('Le email diverse vanno corrette dal dettaglio dell’account.');
         this.scriviPasso(note.join(' '));
-        if (righe.length) renderReport(this.rapporto, righe, ETICHETTE_PREVISTE, confronti);
+        if (righe.length) this.rendiRapporto(righe, ETICHETTE_PREVISTE, confronti);
         this.verifica = daImportare ? verifica : null;
     }
 
@@ -363,10 +363,19 @@ class ImportazioneCsv {
         await Promise.resolve(this.onMutazioneConfermata?.()).catch(ripiega(ACCOUNT_NON_AGGIORNATI));
     }
 
+    /**
+     * Il rapporto appartiene alla modalità CSV: se la risposta arriva dopo il passaggio a «Uno alla volta» resta
+     * nascosto, e lo mostra di nuovo la scelta della modalità al rientro.
+     */
+    rendiRapporto(...dati) {
+        renderReport(this.rapporto, ...dati);
+        this.rapporto.hidden = this.form.hidden;
+    }
+
     /** Mostra il rapporto, riporta il modulo all'inizio e, se qualcosa è cambiato, rilegge l'elenco Account. */
     async mostraImportazione(righe) {
         mostraEsito(this.esito, riepilogoConteggi(righe));
-        renderReport(this.rapporto, righe);
+        this.rendiRapporto(righe);
         this.form.reset();
         this.mostraNomeFile(null);
         this.scriviPasso(TESTO_PASSO_CONTROLLO);
