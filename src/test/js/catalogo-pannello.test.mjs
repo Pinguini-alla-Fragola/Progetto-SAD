@@ -17,6 +17,7 @@ const attendi = () => attendiGiri(6);
 function paginaCatalogo(t) {
     let misure = [M01];
     let rispostaPut = () => Response.json({ messaggio: 'Non previsto' }, { status: 500 });
+    let rispostaPost = () => Response.json({ messaggio: 'Non previsto' }, { status: 500 });
     const chiamate = [];
     const scheda = new NodoFinto('section');
     scheda.setAttribute('role', 'tabpanel');
@@ -48,6 +49,7 @@ function paginaCatalogo(t) {
             });
             if (url === '/api/catalogo/misure/tutte') return Response.json(misure);
             if (opzioni.method === 'PUT') return rispostaPut();
+            if (opzioni.method === 'POST' && url === '/api/catalogo/misure') return rispostaPost();
             return Response.json({ messaggio: 'Non previsto' }, { status: 500 });
         }
     });
@@ -56,9 +58,10 @@ function paginaCatalogo(t) {
     t.after(dimenticaElenchi);
     const iscrizioni = [];
     return {
-        lista, esito, chiamate, iscrizioni,
+        lista, esito, form, chiamate, iscrizioni,
         servi: nuove => { misure = nuove; },
         serviPut: risposta => { rispostaPut = risposta; },
+        serviPost: risposta => { rispostaPost = risposta; },
         avvia: () => initCatalogoBanco({
             segui: (argomento, aggiorna, { primaLettura }) => {
                 iscrizioni.push({ argomento, aggiorna });
@@ -240,5 +243,35 @@ test('con il salvataggio riuscito la rilettura rinviata compare e il pannello si
     await attendi();
     assert.deepEqual(pannelloAperto(pagina.lista), []);
     assert.deepEqual(pagina.righe(), ['1', '2']);
+    assert.equal(pagina.chiamate.filter(({ metodo }) => metodo === 'PUT').length, 1);
+});
+
+test('una misura creata durante il salvataggio compare solo dopo la risposta, nello stesso pannello', async t => {
+    const pagina = paginaCatalogo(t);
+    const sospesa = rispostaInSospeso();
+    pagina.serviPut(() => sospesa.risposta);
+    const [pannello] = await apriModifica(pagina);
+    const modulo = pannello.querySelector('form');
+    modulo.elements = Object.fromEntries(['codice', 'nome', 'descrizione', 'erogabileADistanza', 'attiva']
+        .map(nome => [nome, modulo.querySelector(`[name="${nome}"]`)]));
+    modulo.elements.attiva.checked = true;
+    const invio = modulo.dispatch('submit');
+    await attendi();
+
+    pagina.servi([M01, M02]);
+    pagina.serviPost(() => Response.json(M02, { status: 201 }));
+    pagina.form.elements = { titolo: { value: 'Orientamento' }, descrizione: { value: 'Ai servizi' }, remoto: { checked: false } };
+    pagina.form.reset = () => {};
+    await pagina.form.dispatch('submit', { preventDefault() {} });
+    await attendi();
+    assert.deepEqual(pannelloAperto(pagina.lista), [pannello], 'la creazione non ridisegna il pannello in salvataggio');
+    assert.deepEqual(pagina.righe(), ['1']);
+
+    sospesa.consegna(Response.json({ messaggio: 'Titolo non valido.' }, { status: 409 }));
+    await invio;
+    await attendi();
+    assert.deepEqual(pagina.righe(), ['1', '2']);
+    const [ridisegnato] = pannelloAperto(pagina.lista);
+    assert.match(ridisegnato.querySelector('.picus-esito').textContent, /Titolo non valido/);
     assert.equal(pagina.chiamate.filter(({ metodo }) => metodo === 'PUT').length, 1);
 });

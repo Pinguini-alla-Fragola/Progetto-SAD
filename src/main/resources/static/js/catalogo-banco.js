@@ -471,7 +471,13 @@ class CatalogoBanco {
         const idx = this.misure.findIndex(m => m.id === misura.id);
         if (idx >= 0) this.misure[idx] = misura;
         else this.misure.push(misura);
-        this.mostra(targetFocus);
+        this.ridisegna(targetFocus);
+    }
+
+    /** Ridisegna l'elenco, o lo rinvia alla fine del salvataggio in corso perché il pannello aperto resti lo stesso. */
+    ridisegna(targetFocus = undefined) {
+        if (this.salvataggioInCorso) this.ridisegnoRinviato = true;
+        else this.mostra(targetFocus);
     }
 
     /**
@@ -509,8 +515,7 @@ class CatalogoBanco {
             if (!lettura.attuale()) return true;
             this.misure = Array.isArray(dati) ? dati : [];
             pubblica(EVENTI.MISURE_AGGIORNATE, this.misure);
-            if (this.salvataggioInCorso) this.ridisegnoRinviato = true;
-            else this.mostra();
+            this.ridisegna();
             if (!rilettura) this.mostraEsito(messaggioSuccesso);
             this.inCaricamento = false;
             return true;
