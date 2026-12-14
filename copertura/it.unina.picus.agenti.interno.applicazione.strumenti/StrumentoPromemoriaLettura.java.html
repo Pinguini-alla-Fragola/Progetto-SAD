@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>StrumentoPromemoriaLettura.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.agenti.interno.applicazione.strumenti</a> &gt; <span class="el_source">StrumentoPromemoriaLettura.java</span></div><h1>StrumentoPromemoriaLettura.java</h1><pre class="source lang-java linenums">package it.unina.picus.agenti.interno.applicazione.strumenti;
+
+import java.util.List;
+import java.util.Map;
+import java.util.NoSuchElementException;
+import java.util.Set;
+import java.util.UUID;
+
+import org.springframework.stereotype.Component;
+
+import it.unina.picus.agenti.interno.applicazione.ArgomentiStrumento;
+import it.unina.picus.agenti.interno.applicazione.AzioneRespintaException;
+import it.unina.picus.agenti.interno.applicazione.ChiamataAssistente;
+import it.unina.picus.agenti.interno.applicazione.PreparazioneAzioni;
+import it.unina.picus.agenti.interno.applicazione.SchemaArgomenti;
+import it.unina.picus.agenti.interno.applicazione.StrumentoNonEseguibileException;
+import it.unina.picus.agenti.interno.dominio.AzionePreparata;
+import it.unina.picus.agenti.interno.dominio.TipoAzione;
+import it.unina.picus.comunicazioni.api.AzioniComunicazioniApi;
+import it.unina.picus.comunicazioni.api.LettureComunicazioniApi;
+import it.unina.picus.comunicazioni.api.LettureComunicazioniApi.SintesiComunicazione;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
+import it.unina.picus.utenze.api.RuoloUtente;
+
+/** Il Banco ricorda una comunicazione a chi non ne ha ancora confermato la lettura. */
+@Component
+class StrumentoPromemoriaLettura extends StrumentoDiAzione {
+
+    private static final String COMUNICAZIONE = &quot;comunicazione&quot;;
+
+    private final LettureComunicazioniApi letture;
+    private final AzioniComunicazioniApi azioni;
+
+    StrumentoPromemoriaLettura(LettureComunicazioniApi letture, AzioniComunicazioniApi azioni,
+            PreparazioneAzioni preparazione, Riferimenti riferimenti) {
+<span class="fc" id="L36">        super(TipoAzione.PROMEMORIA_LETTURA, &quot;Promemoria di lettura&quot;,</span>
+                &quot;Prepara il promemoria di una comunicazione inviata dal Banco a tutti i destinatari che non ne hanno &quot;
+                        + &quot;ancora confermato la lettura, come «Promemoria a chi non ha letto». Chi ha già ricevuto un &quot;
+                        + &quot;promemoria della stessa comunicazione nelle ultime 24 ore non ne riceve un altro.&quot;,
+<span class="fc" id="L40">                SchemaArgomenti.oggetto().identificativo(COMUNICAZIONE, &quot;Identificativo della comunicazione inviata.&quot;,</span>
+                        true),
+<span class="fc" id="L42">                Set.of(RuoloUtente.BANCO), preparazione, riferimenti);</span>
+<span class="fc" id="L43">        this.letture = letture;</span>
+<span class="fc" id="L44">        this.azioni = azioni;</span>
+<span class="fc" id="L45">    }</span>
+
+    @Override
+    Preparazione prepara(ChiamataAssistente chiamata, ArgomentiStrumento argomenti) {
+<span class="fc" id="L49">        UUID id = argomenti.identificativo(COMUNICAZIONE);</span>
+<span class="fc" id="L50">        SintesiComunicazione comunicazione = letture.consulta(chiamata.identita(), id);</span>
+<span class="pc bpc" id="L51" title="1 of 2 branches missed.">        int confermate = comunicazione.confermate() == null ? 0 : comunicazione.confermate();</span>
+<span class="fc" id="L52">        int mancanti = comunicazione.destinatari() - confermate;</span>
+<span class="pc bpc" id="L53" title="1 of 2 branches missed.">        if (mancanti &lt;= 0) {</span>
+<span class="nc" id="L54">            throw new StrumentoNonEseguibileException(</span>
+                    &quot;Tutti i destinatari hanno già confermato la lettura: il promemoria non serve.&quot;, 409);
+        }
+<span class="fc" id="L57">        return new Preparazione(Map.of(COMUNICAZIONE, id.toString()), &quot;Promemoria della comunicazione inviata il &quot;</span>
+<span class="fc" id="L58">                + dataOra(comunicazione.inviataIl()) + &quot; per chi deve ancora confermare la lettura. &quot; + mancanti + &quot; su &quot;</span>
+<span class="fc" id="L59">                + comunicazione.destinatari() + &quot; destinatari.&quot;);</span>
+    }
+
+    @Override
+    public DescrizioneAzione descrivi(IdentitaAutenticata attore, AzionePreparata azione) {
+<span class="fc" id="L64">        UUID id = id(azione, COMUNICAZIONE);</span>
+<span class="fc" id="L65">        SintesiComunicazione comunicazione = letture.consulta(attore, id);</span>
+<span class="pc bpc" id="L66" title="1 of 2 branches missed.">        int confermate = comunicazione.confermate() == null ? 0 : comunicazione.confermate();</span>
+<span class="fc" id="L67">        return new DescrizioneAzione(&quot;Mandare il promemoria di lettura?&quot;, List.of(</span>
+<span class="fc" id="L68">                new Dato(&quot;Comunicazione&quot;, comunicazione.titolo()),</span>
+<span class="fc" id="L69">                new Dato(&quot;Inviata il&quot;, dataOra(comunicazione.inviataIl())),</span>
+<span class="fc" id="L70">                new Dato(&quot;Hanno confermato la lettura&quot;, confermate + &quot; su &quot; + comunicazione.destinatari())),</span>
+<span class="fc" id="L71">                &quot;/comunicazioni/&quot; + id, &quot;Apri la comunicazione&quot;, List.of(),</span>
+                &quot;Chi non ha confermato ritrova la comunicazione da leggere. Chi ha già ricevuto un promemoria nelle &quot;
+                        + &quot;ultime 24 ore non ne riceve un altro.&quot;);
+    }
+
+    @Override
+    public Esito esegui(IdentitaAutenticata attore, AzionePreparata azione, Map&lt;String, String&gt; campi) {
+<span class="fc" id="L78">        UUID comunicazione = id(azione, COMUNICAZIONE);</span>
+        int ricordati;
+        try {
+<span class="fc" id="L81">            ricordati = azioni.ricordaLettura(attore, comunicazione);</span>
+<span class="fc" id="L82">        } catch (NoSuchElementException e) {</span>
+<span class="fc" id="L83">            throw new AzioneRespintaException(404, &quot;Promemoria non inviato. La comunicazione non esiste più.&quot;);</span>
+<span class="fc" id="L84">        } catch (IllegalStateException e) {</span>
+<span class="fc" id="L85">            throw new AzioneRespintaException(409, &quot;Nessun promemoria inviato: chi non ha confermato ne ha già &quot;</span>
+                    + &quot;ricevuto uno nelle ultime 24 ore.&quot;);
+<span class="fc" id="L87">        }</span>
+<span class="pc bpc" id="L88" title="1 of 2 branches missed.">        if (ricordati == 0) {</span>
+<span class="nc" id="L89">            return Esito.eseguita(&quot;Nessun promemoria inviato: tutti avevano già confermato la lettura.&quot;);</span>
+        }
+<span class="pc bpc" id="L91" title="1 of 2 branches missed.">        return Esito.eseguita(ricordati == 1 ? &quot;Promemoria inviato a 1 destinatario.&quot; : &quot;Promemoria inviato a &quot; + ricordati</span>
+<span class="fc" id="L92">                + &quot; destinatari.&quot;);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

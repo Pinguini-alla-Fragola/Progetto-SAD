@@ -94,7 +94,7 @@ public class ServizioNotifiche {
     public int segnaTutteLette(IdentitaAutenticata attore, CategoriaNotifica categoria, Instant fino) {
 <span class="fc" id="L95">        UUID account = account(attore);</span>
 <span class="fc" id="L96">        Instant ora = clock.instant();</span>
-<span class="pc bpc" id="L97" title="3 of 4 branches missed.">        Instant limite = fino == null || fino.isAfter(ora) ? ora : fino;</span>
+<span class="pc bpc" id="L97" title="1 of 4 branches missed.">        Instant limite = fino == null || fino.isAfter(ora) ? ora : fino;</span>
 <span class="fc" id="L98">        int segnate = archivio.segnaTutteLette(account, new FiltroNotifiche(categoria, true), limite, ora);</span>
 <span class="pc bpc" id="L99" title="1 of 2 branches missed.">        if (segnate &gt; 0) {</span>
 <span class="fc" id="L100">            segnalaAlleAltreSchede(account);</span>

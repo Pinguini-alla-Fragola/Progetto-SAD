@@ -145,9 +145,9 @@ final class FiltroChiamateAssistenti extends OncePerRequestFilter {
 <span class="nc" id="L145">                risposta.sendError(HttpStatus.CONTENT_TOO_LARGE.value());</span>
 <span class="nc" id="L146">                return;</span>
             }
-<span class="pc bpc" id="L148" title="3 of 4 branches missed.">            if (richiedeAzioni(corpo) &amp;&amp; !valido.ambiti().contains(Ambito.AZIONI)) {</span>
-<span class="nc" id="L149">                ambitoInsufficiente(risposta);</span>
-<span class="nc" id="L150">                return;</span>
+<span class="fc bfc" id="L148" title="All 4 branches covered.">            if (richiedeAzioni(corpo) &amp;&amp; !valido.ambiti().contains(Ambito.AZIONI)) {</span>
+<span class="fc" id="L149">                ambitoInsufficiente(risposta);</span>
+<span class="fc" id="L150">                return;</span>
             }
 <span class="fc" id="L152">            daServire = new CorpoGiaLetto(richiesta, corpo);</span>
         }
@@ -195,12 +195,12 @@ final class FiltroChiamateAssistenti extends OncePerRequestFilter {
 <span class="fc" id="L195">    }</span>
 
     private void ambitoInsufficiente(HttpServletResponse risposta) throws IOException {
-<span class="nc" id="L198">        risposta.setHeader(HttpHeaders.WWW_AUTHENTICATE, &quot;Bearer error=\&quot;insufficient_scope\&quot;, scope=\&quot;&quot;</span>
-<span class="nc" id="L199">                + Ambito.LETTURA.valore() + &quot; &quot; + Ambito.AZIONI.valore() + &quot;\&quot;, resource_metadata=\&quot;&quot;</span>
-<span class="nc" id="L200">                + indirizzi.metadatiRisorsa() + &quot;\&quot;, error_description=\&quot;Serve il permesso di preparare azioni.\&quot;&quot;);</span>
-<span class="nc" id="L201">        errore(risposta, HttpStatus.FORBIDDEN, &quot;insufficient_scope&quot;,</span>
+<span class="fc" id="L198">        risposta.setHeader(HttpHeaders.WWW_AUTHENTICATE, &quot;Bearer error=\&quot;insufficient_scope\&quot;, scope=\&quot;&quot;</span>
+<span class="fc" id="L199">                + Ambito.LETTURA.valore() + &quot; &quot; + Ambito.AZIONI.valore() + &quot;\&quot;, resource_metadata=\&quot;&quot;</span>
+<span class="fc" id="L200">                + indirizzi.metadatiRisorsa() + &quot;\&quot;, error_description=\&quot;Serve il permesso di preparare azioni.\&quot;&quot;);</span>
+<span class="fc" id="L201">        errore(risposta, HttpStatus.FORBIDDEN, &quot;insufficient_scope&quot;,</span>
                 &quot;Per questo strumento serve il permesso di preparare azioni da confermare in PICUS.&quot;);
-<span class="nc" id="L203">    }</span>
+<span class="fc" id="L203">    }</span>
 
     private void errore(HttpServletResponse risposta, HttpStatus stato, String codice, String descrizione)
             throws IOException {

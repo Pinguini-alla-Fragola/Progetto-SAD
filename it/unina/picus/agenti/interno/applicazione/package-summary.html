@@ -104,7 +104,7 @@ loadScripts(document, 'script');</script>
 </li>
 <li>
 <div id="class-summary">
-<div class="table-tabs" role="tablist" aria-orientation="horizontal"><button id="class-summary-tab0" role="tab" aria-selected="true" aria-controls="class-summary.tabpanel" tabindex="0" onkeydown="switchTab(event)" onclick="show('class-summary', 'class-summary', 2)" class="active-table-tab">All Classes and Interfaces</button><button id="class-summary-tab1" role="tab" aria-selected="false" aria-controls="class-summary.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('class-summary', 'class-summary-tab1', 2)" class="table-tab">Interfaces</button><button id="class-summary-tab2" role="tab" aria-selected="false" aria-controls="class-summary.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('class-summary', 'class-summary-tab2', 2)" class="table-tab">Classes</button><button id="class-summary-tab4" role="tab" aria-selected="false" aria-controls="class-summary.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('class-summary', 'class-summary-tab4', 2)" class="table-tab">Record Classes</button><button id="class-summary-tab5" role="tab" aria-selected="false" aria-controls="class-summary.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('class-summary', 'class-summary-tab5', 2)" class="table-tab">Exception Classes</button></div>
+<div class="table-tabs" role="tablist" aria-orientation="horizontal"><button id="class-summary-tab0" role="tab" aria-selected="true" aria-controls="class-summary.tabpanel" tabindex="0" onkeydown="switchTab(event)" onclick="show('class-summary', 'class-summary', 2)" class="active-table-tab">All Classes and Interfaces</button><button id="class-summary-tab1" role="tab" aria-selected="false" aria-controls="class-summary.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('class-summary', 'class-summary-tab1', 2)" class="table-tab">Interfaces</button><button id="class-summary-tab2" role="tab" aria-selected="false" aria-controls="class-summary.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('class-summary', 'class-summary-tab2', 2)" class="table-tab">Classes</button><button id="class-summary-tab3" role="tab" aria-selected="false" aria-controls="class-summary.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('class-summary', 'class-summary-tab3', 2)" class="table-tab">Enum Classes</button><button id="class-summary-tab4" role="tab" aria-selected="false" aria-controls="class-summary.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('class-summary', 'class-summary-tab4', 2)" class="table-tab">Record Classes</button><button id="class-summary-tab5" role="tab" aria-selected="false" aria-controls="class-summary.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('class-summary', 'class-summary-tab5', 2)" class="table-tab">Exception Classes</button></div>
 <div id="class-summary.tabpanel" role="tabpanel" aria-labelledby="class-summary-tab0">
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Class</div>
@@ -113,59 +113,123 @@ loadScripts(document, 'script');</script>
 <div class="col-last even-row-color class-summary class-summary-tab1">
 <div class="block">Conservazione delle impostazioni del Banco e dei collegamenti degli assistenti AI.</div>
 </div>
-<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="ArgomentiStrumento.html" title="class in it.unina.picus.agenti.interno.applicazione">ArgomentiStrumento</a></div>
-<div class="col-last odd-row-color class-summary class-summary-tab2">
+<div class="col-first odd-row-color class-summary class-summary-tab1"><a href="ArchivioAzioni.html" title="interface in it.unina.picus.agenti.interno.applicazione">ArchivioAzioni</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab1">
+<div class="block">Conservazione delle azioni preparate dagli assistenti.</div>
+</div>
+<div class="col-first even-row-color class-summary class-summary-tab2"><a href="ArgomentiStrumento.html" title="class in it.unina.picus.agenti.interno.applicazione">ArgomentiStrumento</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab2">
 <div class="block">Argomenti di una chiamata, letti con il tipo che lo strumento si aspetta.</div>
+</div>
+<div class="col-first odd-row-color class-summary class-summary-tab5"><a href="AzioneRespintaException.html" title="class in it.unina.picus.agenti.interno.applicazione">AzioneRespintaException</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab5">
+<div class="block">PICUS ha respinto un'azione confermata per un motivo che l'esecutore sa spiegare meglio della frase generica:
+l'azione resta non riuscita con questa frase, che legge anche l'assistente.</div>
 </div>
 <div class="col-first even-row-color class-summary class-summary-tab2"><a href="CacheLimitata.html" title="class in it.unina.picus.agenti.interno.applicazione">CacheLimitata</a>&lt;V&gt;</div>
 <div class="col-last even-row-color class-summary class-summary-tab2">
 <div class="block">Copie locali con espulsione del dato usato meno di recente.</div>
 </div>
-<div class="col-first odd-row-color class-summary class-summary-tab4"><a href="ChiamataAssistente.html" title="class in it.unina.picus.agenti.interno.applicazione">ChiamataAssistente</a></div>
-<div class="col-last odd-row-color class-summary class-summary-tab4">
+<div class="col-first odd-row-color class-summary class-summary-tab5"><a href="CampiAzioneNonValidiException.html" title="class in it.unina.picus.agenti.interno.applicazione">CampiAzioneNonValidiException</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab5">
+<div class="block">Un campo della pagina di conferma va corretto: l'azione non parte e torna in attesa, così l'utente lo corregge e
+conferma di nuovo entro la scadenza.</div>
+</div>
+<div class="col-first even-row-color class-summary class-summary-tab4"><a href="ChiamataAssistente.html" title="class in it.unina.picus.agenti.interno.applicazione">ChiamataAssistente</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab4">
 <div class="block">Chi chiama uno strumento: l'account verificato a questa chiamata, il collegamento da cui arriva e gli ambiti che
 l'utente ha concesso all'assistente.</div>
+</div>
+<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="ConfermaAzioni.html" title="class in it.unina.picus.agenti.interno.applicazione">ConfermaAzioni</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab2">
+<div class="block">Conferma e annullamento, nella sessione di PICUS, delle azioni preparate dagli assistenti.</div>
+</div>
+<div class="col-first even-row-color class-summary class-summary-tab4"><a href="ConfermaAzioni.AzioneInAttesa.html" title="class in it.unina.picus.agenti.interno.applicazione">ConfermaAzioni.AzioneInAttesa</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab4">
+<div class="block">Azione in attesa, in elenco.</div>
+</div>
+<div class="col-first odd-row-color class-summary class-summary-tab4"><a href="ConfermaAzioni.EsitoConferma.html" title="class in it.unina.picus.agenti.interno.applicazione">ConfermaAzioni.EsitoConferma</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab4">
+<div class="block">Esito di una conferma o di un annullamento, con lo stato HTTP della risposta.</div>
+</div>
+<div class="col-first even-row-color class-summary class-summary-tab3"><a href="ConfermaAzioni.EsitoConferma.Tipo.html" title="enum class in it.unina.picus.agenti.interno.applicazione">ConfermaAzioni.EsitoConferma.Tipo</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab3">
+<div class="block">Come è finita la richiesta dell'utente.</div>
+</div>
+<div class="col-first odd-row-color class-summary class-summary-tab4"><a href="ConfermaAzioni.VistaAzione.html" title="class in it.unina.picus.agenti.interno.applicazione">ConfermaAzioni.VistaAzione</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab4">
+<div class="block">Azione nella pagina di conferma.</div>
 </div>
 <div class="col-first even-row-color class-summary class-summary-tab1"><a href="DocumentiClient.html" title="interface in it.unina.picus.agenti.interno.applicazione">DocumentiClient</a></div>
 <div class="col-last even-row-color class-summary class-summary-tab1">
 <div class="block">Lettura del documento pubblicato da un client al suo <code>client_id</code>.</div>
 </div>
-<div class="col-first odd-row-color class-summary class-summary-tab4"><a href="EsitoStrumento.html" title="class in it.unina.picus.agenti.interno.applicazione">EsitoStrumento</a></div>
+<div class="col-first odd-row-color class-summary class-summary-tab1"><a href="EsecutoreAzione.html" title="interface in it.unina.picus.agenti.interno.applicazione">EsecutoreAzione</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab1">
+<div class="block">Descrive ed esegue un tipo di azione per conto dell'account che la conferma in PICUS.</div>
+</div>
+<div class="col-first even-row-color class-summary class-summary-tab4"><a href="EsecutoreAzione.CampoAzione.html" title="class in it.unina.picus.agenti.interno.applicazione">EsecutoreAzione.CampoAzione</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab4">
+<div class="block">Campo che l'utente scrive nella pagina di conferma: i testi liberi non arrivano mai dall'assistente.</div>
+</div>
+<div class="col-first odd-row-color class-summary class-summary-tab4"><a href="EsecutoreAzione.Dato.html" title="class in it.unina.picus.agenti.interno.applicazione">EsecutoreAzione.Dato</a></div>
 <div class="col-last odd-row-color class-summary class-summary-tab4">
+<div class="block">Dato mostrato nella pagina di conferma.</div>
+</div>
+<div class="col-first even-row-color class-summary class-summary-tab4"><a href="EsecutoreAzione.DescrizioneAzione.html" title="class in it.unina.picus.agenti.interno.applicazione">EsecutoreAzione.DescrizioneAzione</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab4">
+<div class="block">Azione come la mostra la pagina di conferma.</div>
+</div>
+<div class="col-first odd-row-color class-summary class-summary-tab4"><a href="EsecutoreAzione.Esito.html" title="class in it.unina.picus.agenti.interno.applicazione">EsecutoreAzione.Esito</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab4">
+<div class="block">Risultato che il modulo vuole conservare anche quando l’operazione è stata respinta.</div>
+</div>
+<div class="col-first even-row-color class-summary class-summary-tab4"><a href="EsitoStrumento.html" title="class in it.unina.picus.agenti.interno.applicazione">EsitoStrumento</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab4">
 <div class="block">Esito di una chiamata: il risultato strutturato oppure il messaggio di errore per il modello.</div>
 </div>
-<div class="col-first even-row-color class-summary class-summary-tab5"><a href="ImpostazioneAssistentiCambiataException.html" title="class in it.unina.picus.agenti.interno.applicazione">ImpostazioneAssistentiCambiataException</a></div>
-<div class="col-last even-row-color class-summary class-summary-tab5">
+<div class="col-first odd-row-color class-summary class-summary-tab5"><a href="ImpostazioneAssistentiCambiataException.html" title="class in it.unina.picus.agenti.interno.applicazione">ImpostazioneAssistentiCambiataException</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab5">
 <div class="block">Un altro utente del Banco ha cambiato l'interruttore dopo la lettura.</div>
 </div>
-<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="SchemaArgomenti.html" title="class in it.unina.picus.agenti.interno.applicazione">SchemaArgomenti</a></div>
+<div class="col-first even-row-color class-summary class-summary-tab2"><a href="PreparazioneAzioni.html" title="class in it.unina.picus.agenti.interno.applicazione">PreparazioneAzioni</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab2">
+<div class="block">Preparazione delle azioni per gli strumenti degli assistenti: salva l'azione in attesa di conferma e non cambia
+nient'altro in PICUS.</div>
+</div>
+<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="PuliziaAzioni.html" title="class in it.unina.picus.agenti.interno.applicazione">PuliziaAzioni</a></div>
 <div class="col-last odd-row-color class-summary class-summary-tab2">
+<div class="block">Elimina ogni giorno, a lotti, le azioni preparate da più di <a href="PuliziaAzioni.html#CONSERVAZIONE"><code>PuliziaAzioni.CONSERVAZIONE</code></a>: servono all'utente e
+all'assistente per vedere come è andata, non come registro.</div>
+</div>
+<div class="col-first even-row-color class-summary class-summary-tab2"><a href="SchemaArgomenti.html" title="class in it.unina.picus.agenti.interno.applicazione">SchemaArgomenti</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab2">
 <div class="block">Schema JSON degli argomenti di uno strumento: un oggetto con proprietà semplici e nessuna proprietà in più.</div>
 </div>
-<div class="col-first even-row-color class-summary class-summary-tab2"><a href="ServizioClientAssistenti.html" title="class in it.unina.picus.agenti.interno.applicazione">ServizioClientAssistenti</a></div>
-<div class="col-last even-row-color class-summary class-summary-tab2">
+<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="ServizioClientAssistenti.html" title="class in it.unina.picus.agenti.interno.applicazione">ServizioClientAssistenti</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab2">
 <div class="block">Client degli assistenti riconosciuti da PICUS: niente registrazione dinamica, solo client che pubblicano il proprio
 documento a un indirizzo HTTPS di un dominio ammesso dal Banco.</div>
 </div>
-<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="ServizioCollegamenti.html" title="class in it.unina.picus.agenti.interno.applicazione">ServizioCollegamenti</a></div>
-<div class="col-last odd-row-color class-summary class-summary-tab2">
+<div class="col-first even-row-color class-summary class-summary-tab2"><a href="ServizioCollegamenti.html" title="class in it.unina.picus.agenti.interno.applicazione">ServizioCollegamenti</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab2">
 <div class="block">Collegamenti degli assistenti: un consenso di un account a un client.</div>
 </div>
-<div class="col-first even-row-color class-summary class-summary-tab2"><a href="ServizioImpostazioniAssistenti.html" title="class in it.unina.picus.agenti.interno.applicazione">ServizioImpostazioniAssistenti</a></div>
-<div class="col-last even-row-color class-summary class-summary-tab2">
+<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="ServizioImpostazioniAssistenti.html" title="class in it.unina.picus.agenti.interno.applicazione">ServizioImpostazioniAssistenti</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab2">
 <div class="block">Impostazioni del Banco sugli assistenti AI: un interruttore per ruolo, spento finché il Banco non lo accende, e i
 domini dei client ammessi.</div>
 </div>
-<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="StrumentiAssistenti.html" title="class in it.unina.picus.agenti.interno.applicazione">StrumentiAssistenti</a></div>
-<div class="col-last odd-row-color class-summary class-summary-tab2">
+<div class="col-first even-row-color class-summary class-summary-tab2"><a href="StrumentiAssistenti.html" title="class in it.unina.picus.agenti.interno.applicazione">StrumentiAssistenti</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab2">
 <div class="block">Gli strumenti degli assistenti, divisi per ruolo, e la loro esecuzione.</div>
 </div>
-<div class="col-first even-row-color class-summary class-summary-tab1"><a href="StrumentoAssistente.html" title="interface in it.unina.picus.agenti.interno.applicazione">StrumentoAssistente</a></div>
-<div class="col-last even-row-color class-summary class-summary-tab1">
+<div class="col-first odd-row-color class-summary class-summary-tab1"><a href="StrumentoAssistente.html" title="interface in it.unina.picus.agenti.interno.applicazione">StrumentoAssistente</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab1">
 <div class="block">Uno strumento che un assistente AI può chiamare.</div>
 </div>
-<div class="col-first odd-row-color class-summary class-summary-tab5"><a href="StrumentoNonEseguibileException.html" title="class in it.unina.picus.agenti.interno.applicazione">StrumentoNonEseguibileException</a></div>
-<div class="col-last odd-row-color class-summary class-summary-tab5">
+<div class="col-first even-row-color class-summary class-summary-tab5"><a href="StrumentoNonEseguibileException.html" title="class in it.unina.picus.agenti.interno.applicazione">StrumentoNonEseguibileException</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab5">
 <div class="block">Lo strumento non può rispondere per un motivo che il modello deve conoscere: argomenti non validi, risorsa non
 trovata o non visibile, stato che non lo consente.</div>
 </div>

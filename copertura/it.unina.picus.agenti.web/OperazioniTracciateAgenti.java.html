@@ -21,10 +21,11 @@ import it.unina.picus.utenze.api.RuoloUtente;
 /**
  * Operazioni degli assistenti AI nel registro. Il collegamento e gli strumenti non passano dal filtro del registro
  * (hanno catene di sicurezza proprie e gli strumenti arrivano tutti su {@code POST /mcp}): si annotano direttamente e
- * qui si dichiarano solo per dare loro un nome. Scollegamento e impostazioni del Banco passano invece dal filtro.
+ * qui si dichiarano solo per dare loro un nome. Scollegamento, conferma e annullamento delle azioni e impostazioni del
+ * Banco passano invece dal filtro.
  */
 @Component
-<span class="fc" id="L27">class OperazioniTracciateAgenti implements OperazioniTracciate {</span>
+<span class="fc" id="L28">class OperazioniTracciateAgenti implements OperazioniTracciate {</span>
 
     /** Un assistente riceve i primi token dopo il consenso. */
     static final String COLLEGATO = &quot;ASSISTENTE_COLLEGATO&quot;;
@@ -34,19 +35,25 @@ import it.unina.picus.utenze.api.RuoloUtente;
 
     @Override
     public List&lt;OperazioneTracciata&gt; operazioni() {
-<span class="fc" id="L37">        return List.of(</span>
-<span class="fc" id="L38">                comando(ASSISTENTI, COLLEGATO, &quot;Collegamento di un assistente AI&quot;, POST, &quot;/oauth2/token&quot;),</span>
-<span class="fc" id="L39">                comando(ASSISTENTI, StrumentiAssistenti.OPERAZIONE, &quot;Uso di uno strumento da un assistente AI&quot;, POST,</span>
+<span class="fc" id="L38">        return List.of(</span>
+<span class="fc" id="L39">                comando(ASSISTENTI, COLLEGATO, &quot;Collegamento di un assistente AI&quot;, POST, &quot;/oauth2/token&quot;),</span>
+<span class="fc" id="L40">                comando(ASSISTENTI, StrumentiAssistenti.OPERAZIONE, &quot;Uso di uno strumento da un assistente AI&quot;, POST,</span>
                         IndirizziAssistenti.PERCORSO_MCP),
-<span class="fc" id="L41">                comando(ASSISTENTI, &quot;ASSISTENTE_SCOLLEGATO&quot;, &quot;Scollegamento di un assistente AI&quot;, DELETE,</span>
-<span class="fc" id="L42">                        &quot;/api/assistenti/collegamenti/{id}&quot;).conRisorsa(ID, FormaRisorsa.uuid()),</span>
-<span class="fc" id="L43">                comando(IMPOSTAZIONI, &quot;IMPOSTAZIONI_ASSISTENTI_RUOLO&quot;, &quot;Assistenti AI accesi o spenti per un ruolo&quot;,</span>
+<span class="fc" id="L42">                comando(ASSISTENTI, &quot;ASSISTENTE_SCOLLEGATO&quot;, &quot;Scollegamento di un assistente AI&quot;, DELETE,</span>
+<span class="fc" id="L43">                        &quot;/api/assistenti/collegamenti/{id}&quot;).conRisorsa(ID, FormaRisorsa.uuid()),</span>
+<span class="fc" id="L44">                comando(ASSISTENTI, &quot;ASSISTENTE_AZIONE_CONFERMATA&quot;,</span>
+                        &quot;Conferma di un'azione preparata da un assistente AI&quot;, POST,
+<span class="fc" id="L46">                        PagineAzioniController.PAGINA + &quot;/{id}/conferma&quot;).conRisorsa(ID, FormaRisorsa.uuid()),</span>
+<span class="fc" id="L47">                comando(ASSISTENTI, &quot;ASSISTENTE_AZIONE_ANNULLATA&quot;,</span>
+                        &quot;Annullamento di un'azione preparata da un assistente AI&quot;, POST,
+<span class="fc" id="L49">                        PagineAzioniController.PAGINA + &quot;/{id}/annullamento&quot;).conRisorsa(ID, FormaRisorsa.uuid()),</span>
+<span class="fc" id="L50">                comando(IMPOSTAZIONI, &quot;IMPOSTAZIONI_ASSISTENTI_RUOLO&quot;, &quot;Assistenti AI accesi o spenti per un ruolo&quot;,</span>
                         PUT, &quot;/api/assistenti/impostazioni/ruoli/{ruolo}&quot;)
-<span class="fc" id="L45">                        .conRisorsa(RUOLO, FormaRisorsa.codice(Arrays.stream(RuoloUtente.values())</span>
-<span class="fc" id="L46">                                .map(RuoloUtente::name).toList())),</span>
-<span class="fc" id="L47">                comando(IMPOSTAZIONI, &quot;IMPOSTAZIONI_ASSISTENTI_DOMINIO&quot;, &quot;Dominio ammesso per gli assistenti AI&quot;,</span>
+<span class="fc" id="L52">                        .conRisorsa(RUOLO, FormaRisorsa.codice(Arrays.stream(RuoloUtente.values())</span>
+<span class="fc" id="L53">                                .map(RuoloUtente::name).toList())),</span>
+<span class="fc" id="L54">                comando(IMPOSTAZIONI, &quot;IMPOSTAZIONI_ASSISTENTI_DOMINIO&quot;, &quot;Dominio ammesso per gli assistenti AI&quot;,</span>
                         POST, &quot;/api/assistenti/impostazioni/domini&quot;),
-<span class="fc" id="L49">                comando(IMPOSTAZIONI, &quot;IMPOSTAZIONI_ASSISTENTI_DOMINIO_RIMOSSO&quot;,</span>
+<span class="fc" id="L56">                comando(IMPOSTAZIONI, &quot;IMPOSTAZIONI_ASSISTENTI_DOMINIO_RIMOSSO&quot;,</span>
                         &quot;Dominio tolto dagli assistenti AI&quot;, DELETE, &quot;/api/assistenti/impostazioni/domini/{host}&quot;));
     }
 }

@@ -15,6 +15,8 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
+import it.unina.picus.agenti.interno.applicazione.ConfermaAzioni;
+import it.unina.picus.agenti.interno.applicazione.ConfermaAzioni.AzioneInAttesa;
 import it.unina.picus.agenti.interno.applicazione.ServizioClientAssistenti;
 import it.unina.picus.agenti.interno.applicazione.ServizioCollegamenti;
 import it.unina.picus.agenti.interno.applicazione.ServizioImpostazioniAssistenti;
@@ -27,8 +29,9 @@ import it.unina.picus.utenze.api.IdentitaAutenticata;
 import jakarta.servlet.http.HttpServletResponse;
 
 /**
- * Le due pagine degli assistenti per ogni account: «Assistenti AI», con l'indirizzo da dare all'assistente e quelli
- * collegati, e il consenso, dove l'utente decide se collegare un assistente e con quali permessi.
+ * Le due pagine degli assistenti per ogni account: «Assistenti AI», con le azioni da confermare, l'indirizzo da dare
+ * all'assistente e quelli collegati, e il consenso, dove l'utente decide se collegare un assistente e con quali
+ * permessi.
  */
 @Controller
 class PagineAssistentiController {
@@ -36,62 +39,68 @@ class PagineAssistentiController {
     /** Pagina degli assistenti collegati all'account. */
     static final String PAGINA = &quot;/assistenti&quot;;
 
-<span class="fc" id="L39">    private static final DateTimeFormatter DATA = DateTimeFormatter.ofPattern(&quot;d MMM uuuu, HH:mm&quot;, Locale.ITALIAN)</span>
-<span class="fc" id="L40">            .withZone(OraDiRoma.FUSO);</span>
-<span class="fc" id="L41">    private static final DateTimeFormatter GIORNO = DateTimeFormatter.ofPattern(&quot;d MMMM uuuu&quot;, Locale.ITALIAN)</span>
-<span class="fc" id="L42">            .withZone(OraDiRoma.FUSO);</span>
+<span class="fc" id="L42">    private static final DateTimeFormatter DATA = DateTimeFormatter.ofPattern(&quot;d MMM uuuu, HH:mm&quot;, Locale.ITALIAN)</span>
+<span class="fc" id="L43">            .withZone(OraDiRoma.FUSO);</span>
+<span class="fc" id="L44">    private static final DateTimeFormatter GIORNO = DateTimeFormatter.ofPattern(&quot;d MMMM uuuu&quot;, Locale.ITALIAN)</span>
+<span class="fc" id="L45">            .withZone(OraDiRoma.FUSO);</span>
+<span class="fc" id="L46">    private static final DateTimeFormatter ORA = DateTimeFormatter.ofPattern(&quot;HH:mm&quot;, Locale.ITALIAN)</span>
+<span class="fc" id="L47">            .withZone(OraDiRoma.FUSO);</span>
 
     private final ServizioCollegamenti collegamenti;
     private final ServizioImpostazioniAssistenti impostazioni;
     private final ServizioClientAssistenti client;
     private final AutorizzazioniAssistenti autorizzazioni;
     private final IndirizziAssistenti indirizzi;
+    private final ConfermaAzioni azioni;
 
     PagineAssistentiController(ServizioCollegamenti collegamenti, ServizioImpostazioniAssistenti impostazioni,
-<span class="fc" id="L51">            ServizioClientAssistenti client, AutorizzazioniAssistenti autorizzazioni, IndirizziAssistenti indirizzi) {</span>
-<span class="fc" id="L52">        this.collegamenti = collegamenti;</span>
-<span class="fc" id="L53">        this.impostazioni = impostazioni;</span>
-<span class="fc" id="L54">        this.client = client;</span>
-<span class="fc" id="L55">        this.autorizzazioni = autorizzazioni;</span>
-<span class="fc" id="L56">        this.indirizzi = indirizzi;</span>
-<span class="fc" id="L57">    }</span>
+            ServizioClientAssistenti client, AutorizzazioniAssistenti autorizzazioni, IndirizziAssistenti indirizzi,
+<span class="fc" id="L58">            ConfermaAzioni azioni) {</span>
+<span class="fc" id="L59">        this.collegamenti = collegamenti;</span>
+<span class="fc" id="L60">        this.impostazioni = impostazioni;</span>
+<span class="fc" id="L61">        this.client = client;</span>
+<span class="fc" id="L62">        this.autorizzazioni = autorizzazioni;</span>
+<span class="fc" id="L63">        this.indirizzi = indirizzi;</span>
+<span class="fc" id="L64">        this.azioni = azioni;</span>
+<span class="fc" id="L65">    }</span>
 
     @GetMapping(PAGINA)
     String collegati(IdentitaAutenticata attore, Model modello) {
-<span class="fc" id="L61">        String area = attore.ruolo().name().toLowerCase(Locale.ROOT);</span>
-<span class="fc" id="L62">        modello.addAttribute(&quot;area&quot;, area);</span>
-<span class="fc" id="L63">        modello.addAttribute(&quot;ritorno&quot;, &quot;/&quot; + area + &quot;/dashboard&quot;);</span>
-<span class="fc" id="L64">        modello.addAttribute(&quot;etichettaRitorno&quot;, &quot;Area di lavoro&quot;);</span>
-<span class="fc" id="L65">        modello.addAttribute(&quot;attivi&quot;, impostazioni.attivi(attore.ruolo()));</span>
-<span class="fc" id="L66">        modello.addAttribute(&quot;indirizzoMcp&quot;, indirizzi.risorsa());</span>
-<span class="fc" id="L67">        modello.addAttribute(&quot;collegati&quot;, collegamenti.miei(attore).stream().map(Collegato::da).toList());</span>
-<span class="fc" id="L68">        return &quot;assistenti/collegati&quot;;</span>
+<span class="fc" id="L69">        String area = attore.ruolo().name().toLowerCase(Locale.ROOT);</span>
+<span class="fc" id="L70">        modello.addAttribute(&quot;area&quot;, area);</span>
+<span class="fc" id="L71">        modello.addAttribute(&quot;ritorno&quot;, &quot;/&quot; + area + &quot;/dashboard&quot;);</span>
+<span class="fc" id="L72">        modello.addAttribute(&quot;etichettaRitorno&quot;, &quot;Area di lavoro&quot;);</span>
+<span class="fc" id="L73">        modello.addAttribute(&quot;attivi&quot;, impostazioni.attivi(attore.ruolo()));</span>
+<span class="fc" id="L74">        modello.addAttribute(&quot;indirizzoMcp&quot;, indirizzi.risorsa());</span>
+<span class="fc" id="L75">        modello.addAttribute(&quot;collegati&quot;, collegamenti.miei(attore).stream().map(Collegato::da).toList());</span>
+<span class="fc" id="L76">        modello.addAttribute(&quot;inAttesa&quot;, azioni.inAttesa(attore).stream().map(DaConfermare::da).toList());</span>
+<span class="fc" id="L77">        return &quot;assistenti/collegati&quot;;</span>
     }
 
     @GetMapping(ConfigurazioneAssistenti.PAGINA_CONSENSO)
     String consenso(IdentitaAutenticata attore, Principal principale, Model modello, HttpServletResponse risposta,
             @RequestParam(name = &quot;client_id&quot;, required = false) String clientId,
             @RequestParam(name = &quot;state&quot;, required = false) String stato) {
-<span class="fc" id="L75">        modello.addAttribute(&quot;ritorno&quot;, &quot;/&quot; + attore.ruolo().name().toLowerCase(Locale.ROOT) + &quot;/dashboard&quot;);</span>
-<span class="fc" id="L76">        Optional&lt;RichiestaInAttesa&gt; richiesta = autorizzazioni.inAttesaDiConsenso(stato, principale.getName())</span>
-<span class="fc" id="L77">                .filter(inAttesa -&gt; inAttesa.getClientId().equals(clientId))</span>
-<span class="fc" id="L78">                .flatMap(inAttesa -&gt; client.client(clientId).flatMap(documento -&gt; RichiestaInAttesa.da(inAttesa,</span>
+<span class="fc" id="L84">        modello.addAttribute(&quot;ritorno&quot;, &quot;/&quot; + attore.ruolo().name().toLowerCase(Locale.ROOT) + &quot;/dashboard&quot;);</span>
+<span class="fc" id="L85">        Optional&lt;RichiestaInAttesa&gt; richiesta = autorizzazioni.inAttesaDiConsenso(stato, principale.getName())</span>
+<span class="fc" id="L86">                .filter(inAttesa -&gt; inAttesa.getClientId().equals(clientId))</span>
+<span class="fc" id="L87">                .flatMap(inAttesa -&gt; client.client(clientId).flatMap(documento -&gt; RichiestaInAttesa.da(inAttesa,</span>
                         documento)));
-<span class="fc" id="L80">        modello.addAttribute(&quot;valida&quot;, richiesta.isPresent());</span>
-<span class="fc bfc" id="L81" title="All 2 branches covered.">        if (richiesta.isEmpty()) {</span>
-<span class="fc" id="L82">            return &quot;assistenti/consenso&quot;;</span>
+<span class="fc" id="L89">        modello.addAttribute(&quot;valida&quot;, richiesta.isPresent());</span>
+<span class="fc bfc" id="L90" title="All 2 branches covered.">        if (richiesta.isEmpty()) {</span>
+<span class="fc" id="L91">            return &quot;assistenti/consenso&quot;;</span>
         }
-<span class="fc" id="L84">        RichiestaInAttesa trovata = richiesta.get();</span>
-<span class="fc" id="L85">        risposta.setHeader(PoliticaConsenso.INTESTAZIONE, PoliticaConsenso.per(trovata.ritorno()));</span>
-<span class="fc" id="L86">        modello.addAttribute(&quot;attivi&quot;, impostazioni.attivi(attore.ruolo()));</span>
-<span class="fc" id="L87">        modello.addAttribute(&quot;nome&quot;, trovata.documento().nome());</span>
-<span class="fc" id="L88">        modello.addAttribute(&quot;dominio&quot;, trovata.documento().host());</span>
-<span class="fc" id="L89">        modello.addAttribute(&quot;clientId&quot;, clientId);</span>
-<span class="fc" id="L90">        modello.addAttribute(&quot;stato&quot;, stato);</span>
-<span class="fc" id="L91">        modello.addAttribute(&quot;permessi&quot;, trovata.ambiti().stream()</span>
-<span class="fc bfc" id="L92" title="All 2 branches covered.">                .map(ambito -&gt; new PermessoChiesto(ambito.valore(), ambito.descrizione(), ambito == Ambito.LETTURA))</span>
-<span class="fc" id="L93">                .toList());</span>
-<span class="fc" id="L94">        return &quot;assistenti/consenso&quot;;</span>
+<span class="fc" id="L93">        RichiestaInAttesa trovata = richiesta.get();</span>
+<span class="fc" id="L94">        risposta.setHeader(PoliticaConsenso.INTESTAZIONE, PoliticaConsenso.per(trovata.ritorno()));</span>
+<span class="fc" id="L95">        modello.addAttribute(&quot;attivi&quot;, impostazioni.attivi(attore.ruolo()));</span>
+<span class="fc" id="L96">        modello.addAttribute(&quot;nome&quot;, trovata.documento().nome());</span>
+<span class="fc" id="L97">        modello.addAttribute(&quot;dominio&quot;, trovata.documento().host());</span>
+<span class="fc" id="L98">        modello.addAttribute(&quot;clientId&quot;, clientId);</span>
+<span class="fc" id="L99">        modello.addAttribute(&quot;stato&quot;, stato);</span>
+<span class="fc" id="L100">        modello.addAttribute(&quot;permessi&quot;, trovata.ambiti().stream()</span>
+<span class="fc bfc" id="L101" title="All 2 branches covered.">                .map(ambito -&gt; new PermessoChiesto(ambito.valore(), ambito.descrizione(), ambito == Ambito.LETTURA))</span>
+<span class="fc" id="L102">                .toList());</span>
+<span class="fc" id="L103">        return &quot;assistenti/consenso&quot;;</span>
     }
 
     /**
@@ -101,19 +110,19 @@ class PagineAssistentiController {
      * @param ritorno indirizzo a cui il browser torna dopo la risposta
      * @param ambiti permessi chiesti; la lettura c'è sempre
      */
-<span class="fc" id="L104">    private record RichiestaInAttesa(DocumentoClient documento, String ritorno, Set&lt;Ambito&gt; ambiti) {</span>
+<span class="fc" id="L113">    private record RichiestaInAttesa(DocumentoClient documento, String ritorno, Set&lt;Ambito&gt; ambiti) {</span>
 
         static Optional&lt;RichiestaInAttesa&gt; da(OAuth2AuthorizationRequest richiesta, DocumentoClient documento) {
-<span class="fc" id="L107">            String ritorno = richiesta.getRedirectUri();</span>
-<span class="pc bpc" id="L108" title="3 of 4 branches missed.">            if (ritorno == null &amp;&amp; documento.redirectUris().size() == 1) {</span>
-<span class="nc" id="L109">                ritorno = documento.redirectUris().getFirst();</span>
+<span class="fc" id="L116">            String ritorno = richiesta.getRedirectUri();</span>
+<span class="pc bpc" id="L117" title="3 of 4 branches missed.">            if (ritorno == null &amp;&amp; documento.redirectUris().size() == 1) {</span>
+<span class="nc" id="L118">                ritorno = documento.redirectUris().getFirst();</span>
             }
-<span class="pc bpc" id="L111" title="1 of 2 branches missed.">            if (ritorno == null) {</span>
-<span class="nc" id="L112">                return Optional.empty();</span>
+<span class="pc bpc" id="L120" title="1 of 2 branches missed.">            if (ritorno == null) {</span>
+<span class="nc" id="L121">                return Optional.empty();</span>
             }
-<span class="fc" id="L114">            Set&lt;Ambito&gt; ambiti = EnumSet.of(Ambito.LETTURA);</span>
-<span class="fc" id="L115">            richiesta.getScopes().stream().map(Ambito::da).flatMap(Optional::stream).forEach(ambiti::add);</span>
-<span class="fc" id="L116">            return Optional.of(new RichiestaInAttesa(documento, ritorno, ambiti));</span>
+<span class="fc" id="L123">            Set&lt;Ambito&gt; ambiti = EnumSet.of(Ambito.LETTURA);</span>
+<span class="fc" id="L124">            richiesta.getScopes().stream().map(Ambito::da).flatMap(Optional::stream).forEach(ambiti::add);</span>
+<span class="fc" id="L125">            return Optional.of(new RichiestaInAttesa(documento, ritorno, ambiti));</span>
         }
     }
 
@@ -124,7 +133,24 @@ class PagineAssistentiController {
      * @param descrizione cosa permette
      * @param obbligatorio la lettura serve sempre; le azioni si possono togliere
      */
-<span class="fc" id="L127">    record PermessoChiesto(String valore, String descrizione, boolean obbligatorio) {</span>
+<span class="fc" id="L136">    record PermessoChiesto(String valore, String descrizione, boolean obbligatorio) {</span>
+    }
+
+    /**
+     * Riga di un'azione da confermare.
+     *
+     * @param pagina pagina di conferma
+     * @param etichetta nome dell'azione
+     * @param assistente assistente che l'ha preparata
+     * @param preparataIl quando l'ha preparata
+     * @param scadeAlle ora oltre la quale non si conferma più
+     */
+<span class="fc" id="L148">    record DaConfermare(String pagina, String etichetta, String assistente, String preparataIl, String scadeAlle) {</span>
+
+        static DaConfermare da(AzioneInAttesa azione) {
+<span class="fc" id="L151">            return new DaConfermare(PagineAzioniController.PAGINA + &quot;/&quot; + azione.id(), azione.etichetta(),</span>
+<span class="fc" id="L152">                    azione.assistente(), DATA.format(azione.preparataIl()), ORA.format(azione.scadeIl()));</span>
+        }
     }
 
     /**
@@ -139,15 +165,15 @@ class PagineAssistentiController {
      * @param ultimoUso ultima chiamata; {@code null} se non ha ancora chiamato
      * @param scade giorno in cui scade se non lo usa più
      */
-<span class="fc" id="L142">    record Collegato(String id, String nome, String dominio, List&lt;String&gt; permessi, boolean azioni,</span>
+<span class="fc" id="L168">    record Collegato(String id, String nome, String dominio, List&lt;String&gt; permessi, boolean azioni,</span>
             String collegatoIl, String ultimoUso, String scade) {
 
         static Collegato da(Collegamento collegamento) {
-<span class="fc" id="L146">            Instant ultimo = collegamento.ultimoUsoIl();</span>
-<span class="fc" id="L147">            return new Collegato(collegamento.id(), collegamento.clientNome(), collegamento.clientHost(),</span>
-<span class="fc" id="L148">                    collegamento.ambiti().stream().sorted().map(Ambito::descrizione).toList(),</span>
-<span class="fc" id="L149">                    collegamento.ambiti().contains(Ambito.AZIONI), DATA.format(collegamento.creatoIl()),</span>
-<span class="pc bpc" id="L150" title="1 of 2 branches missed.">                    ultimo == null ? null : DATA.format(ultimo), GIORNO.format(collegamento.scadeIl()));</span>
+<span class="fc" id="L172">            Instant ultimo = collegamento.ultimoUsoIl();</span>
+<span class="fc" id="L173">            return new Collegato(collegamento.id(), collegamento.clientNome(), collegamento.clientHost(),</span>
+<span class="fc" id="L174">                    collegamento.ambiti().stream().sorted().map(Ambito::descrizione).toList(),</span>
+<span class="fc" id="L175">                    collegamento.ambiti().contains(Ambito.AZIONI), DATA.format(collegamento.creatoIl()),</span>
+<span class="fc bfc" id="L176" title="All 2 branches covered.">                    ultimo == null ? null : DATA.format(ultimo), GIORNO.format(collegamento.scadeIl()));</span>
         }
     }
 }

@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>StrumentoSegnaNotificheLette.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.agenti.interno.applicazione.strumenti</a> &gt; <span class="el_source">StrumentoSegnaNotificheLette.java</span></div><h1>StrumentoSegnaNotificheLette.java</h1><pre class="source lang-java linenums">package it.unina.picus.agenti.interno.applicazione.strumenti;
+
+import java.time.Instant;
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Map;
+
+import org.springframework.stereotype.Component;
+
+import it.unina.picus.agenti.interno.applicazione.ArgomentiStrumento;
+import it.unina.picus.agenti.interno.applicazione.ChiamataAssistente;
+import it.unina.picus.agenti.interno.applicazione.PreparazioneAzioni;
+import it.unina.picus.agenti.interno.applicazione.SchemaArgomenti;
+import it.unina.picus.agenti.interno.applicazione.StrumentoNonEseguibileException;
+import it.unina.picus.agenti.interno.dominio.AzionePreparata;
+import it.unina.picus.agenti.interno.dominio.TipoAzione;
+import it.unina.picus.comunicazioni.api.AzioniComunicazioniApi;
+import it.unina.picus.comunicazioni.api.LettureComunicazioniApi;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
+import it.unina.picus.utenze.api.RuoloUtente;
+
+/**
+ * L'account segna come lette le notifiche arrivate fino alla preparazione: quelle arrivate dopo, che l'assistente non
+ * ha potuto riassumere, restano da leggere.
+ */
+@Component
+class StrumentoSegnaNotificheLette extends StrumentoDiAzione {
+
+    private static final String FINO = &quot;fino&quot;;
+
+    private final LettureComunicazioniApi letture;
+    private final AzioniComunicazioniApi azioni;
+
+    StrumentoSegnaNotificheLette(LettureComunicazioniApi letture, AzioniComunicazioniApi azioni,
+            PreparazioneAzioni preparazione, Riferimenti riferimenti) {
+<span class="fc" id="L36">        super(TipoAzione.SEGNA_NOTIFICHE_LETTE, &quot;Segnare le notifiche come lette&quot;,</span>
+                &quot;Prepara la lettura di tutte le notifiche non lette arrivate fino a ora, per esempio dopo averle &quot;
+                        + &quot;riassunte all'utente con notifiche. Quelle che arrivano dopo restano da leggere.&quot;,
+<span class="fc" id="L39">                SchemaArgomenti.oggetto(), EnumSet.allOf(RuoloUtente.class), preparazione, riferimenti);</span>
+<span class="fc" id="L40">        this.letture = letture;</span>
+<span class="fc" id="L41">        this.azioni = azioni;</span>
+<span class="fc" id="L42">    }</span>
+
+    @Override
+    Preparazione prepara(ChiamataAssistente chiamata, ArgomentiStrumento argomenti) {
+<span class="fc" id="L46">        long nonLette = letture.notificheNonLette(chiamata.identita());</span>
+<span class="fc bfc" id="L47" title="All 2 branches covered.">        if (nonLette == 0) {</span>
+<span class="fc" id="L48">            throw new StrumentoNonEseguibileException(&quot;Non ci sono notifiche da leggere.&quot;, 409);</span>
+        }
+<span class="pc bpc" id="L50" title="1 of 2 branches missed.">        return new Preparazione(Map.of(FINO, adesso().toString()), nonLette == 1</span>
+<span class="fc" id="L51">                ? &quot;Segnare come letta l'unica notifica non letta.&quot;</span>
+<span class="pc" id="L52">                : &quot;Segnare come lette le &quot; + nonLette + &quot; notifiche non lette arrivate fino a ora.&quot;);</span>
+    }
+
+    @Override
+    public DescrizioneAzione descrivi(IdentitaAutenticata attore, AzionePreparata azione) {
+<span class="fc" id="L57">        return new DescrizioneAzione(&quot;Segnare le notifiche come lette?&quot;, List.of(</span>
+<span class="fc" id="L58">                new Dato(&quot;Notifiche arrivate fino a&quot;, dataOra(Instant.parse(azione.parametro(FINO)))),</span>
+<span class="fc" id="L59">                new Dato(&quot;Non lette adesso&quot;, String.valueOf(letture.notificheNonLette(attore)))),</span>
+<span class="fc" id="L60">                null, null, List.of(), &quot;Le notifiche arrivate dopo la preparazione restano da leggere.&quot;);</span>
+    }
+
+    @Override
+    public Esito esegui(IdentitaAutenticata attore, AzionePreparata azione, Map&lt;String, String&gt; campi) {
+<span class="fc" id="L65">        int segnate = azioni.segnaNotificheLette(attore, Instant.parse(azione.parametro(FINO)));</span>
+<span class="pc bpc" id="L66" title="1 of 2 branches missed.">        if (segnate == 0) {</span>
+<span class="nc" id="L67">            return Esito.eseguita(&quot;Nessuna notifica da segnare: erano già lette.&quot;);</span>
+        }
+<span class="pc bpc" id="L69" title="1 of 2 branches missed.">        return Esito.eseguita(segnate == 1 ? &quot;1 notifica segnata come letta.&quot; : segnate + &quot; notifiche segnate come lette.&quot;);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

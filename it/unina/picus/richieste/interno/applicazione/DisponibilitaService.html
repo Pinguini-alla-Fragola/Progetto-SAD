@@ -69,6 +69,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#consultaContatto(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)" tabindex="0">consultaContatto(IdentitaAutenticata, UUID)</a></li>
 <li><a href="#consultaContatti(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.Collection)" tabindex="0">consultaContatti(IdentitaAutenticata, Collection)</a></li>
 <li><a href="#rispondiDisponibilita(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,boolean)" tabindex="0">rispondiDisponibilita(IdentitaAutenticata, UUID, boolean)</a></li>
+<li><a href="#rispondiSeNonRitirato(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,boolean)" tabindex="0">rispondiSeNonRitirato(IdentitaAutenticata, UUID, boolean)</a></li>
 <li><a href="#elencoContatti(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)" tabindex="0">elencoContatti(IdentitaAutenticata, UUID)</a></li>
 <li><a href="#ricevuti(it.unina.picus.utenze.api.IdentitaAutenticata,boolean,it.unina.picus.shared.Paginazione)" tabindex="0">ricevuti(IdentitaAutenticata, boolean, Paginazione)</a></li>
 </ol>
@@ -86,7 +87,7 @@ loadScripts(document, 'script');</script>
 <section class="class-description" id="class-description">
 <dl class="notes">
 <dt>All Implemented Interfaces:</dt>
-<dd><code><a href="../../api/ConsultazioneContattiApi.html" title="interface in it.unina.picus.richieste.api">ConsultazioneContattiApi</a></code></dd>
+<dd><code><a href="../../api/ConsultazioneContattiApi.html" title="interface in it.unina.picus.richieste.api">ConsultazioneContattiApi</a>, <a href="../../api/RispostaContattiApi.html" title="interface in it.unina.picus.richieste.api">RispostaContattiApi</a></code></dd>
 </dl>
 <hr>
 <div class="horizontal-scroll">
@@ -94,7 +95,7 @@ loadScripts(document, 'script');</script>
 @Transactional(readOnly=true)
 </span><span class="modifiers">public class </span><span class="element-name type-name-label">DisponibilitaService</span>
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>
-implements <a href="../../api/ConsultazioneContattiApi.html" title="interface in it.unina.picus.richieste.api">ConsultazioneContattiApi</a></span></div>
+implements <a href="../../api/ConsultazioneContattiApi.html" title="interface in it.unina.picus.richieste.api">ConsultazioneContattiApi</a>, <a href="../../api/RispostaContattiApi.html" title="interface in it.unina.picus.richieste.api">RispostaContattiApi</a></span></div>
 <div class="block">Coordina la consultazione e la risposta per un contatto di disponibilità già aperto.
 
 <p>Applica il pattern <em>Service Layer</em>. Concentra i controlli di accesso e i
@@ -165,6 +166,13 @@ inesistenti sono omessi.</div>
  boolean&nbsp;disponibile)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Registra la risposta del destinatario mantenendo la richiesta in presa in carico.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a><wbr>&lt;<a href="../../api/RichiesteApi.ContattoDisponibilita.html" title="class in it.unina.picus.richieste.api">RichiesteApi.ContattoDisponibilita</a>&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#rispondiSeNonRitirato(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,boolean)" class="member-name-link">rispondiSeNonRitirato</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;contattoId,
+ boolean&nbsp;disponibile)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Applica le stesse regole della pagina conservando l’avviso di risposta tardiva nella transazione chiamante.</div>
 </div>
 </div>
 </div>
@@ -270,6 +278,8 @@ destinatario un avviso di risposta tardiva (#66): il conflitto non annulla la tr
 che non ha registrato altro. Una risposta registrata è notificata al Banco nella stessa
 transazione (#383).</p></div>
 <dl class="notes">
+<dt>Specified by:</dt>
+<dd><code><a href="../../api/RispostaContattiApi.html#rispondiDisponibilita(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,boolean)">rispondiDisponibilita</a></code>&nbsp;in interface&nbsp;<code><a href="../../api/RispostaContattiApi.html" title="interface in it.unina.picus.richieste.api">RispostaContattiApi</a></code></dd>
 <dt>Parameters:</dt>
 <dd><code>attore</code> - identità verificata della OPT o dell'operatore destinatario</dd>
 <dd><code>contattoId</code> - identificativo del contatto a cui si risponde</dd>
@@ -281,6 +291,28 @@ transazione (#383).</p></div>
 <dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/NoSuchElementException.html" title="class or interface in java.util" class="external-link">NoSuchElementException</a></code> - se il contatto o la richiesta non esistono</dd>
 <dd><code><a href="../../api/ConflittoRichiestaException.html" title="class in it.unina.picus.richieste.api">ConflittoRichiestaException</a></code> - se il contatto non è in attesa, anche perché il Banco
         l'ha ritirato, o la richiesta non è in presa in carico</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="rispondiSeNonRitirato(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,boolean)">
+<h3>rispondiSeNonRitirato</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@Transactional
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a>&lt;<a href="../../api/RichiesteApi.ContattoDisponibilita.html" title="class in it.unina.picus.richieste.api">RichiesteApi.ContattoDisponibilita</a>&gt;</span>&nbsp;<span class="element-name">rispondiSeNonRitirato</span><wbr><span class="parameters">(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;contattoId,
+ boolean&nbsp;disponibile)</span></div>
+<div class="block">Applica le stesse regole della pagina conservando l’avviso di risposta tardiva nella transazione chiamante.</div>
+<dl class="notes">
+<dt>Specified by:</dt>
+<dd><code><a href="../../api/RispostaContattiApi.html#rispondiSeNonRitirato(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,boolean)">rispondiSeNonRitirato</a></code>&nbsp;in interface&nbsp;<code><a href="../../api/RispostaContattiApi.html" title="interface in it.unina.picus.richieste.api">RispostaContattiApi</a></code></dd>
+<dt>Parameters:</dt>
+<dd><code>attore</code> - destinatario autenticato</dd>
+<dd><code>contattoId</code> - contatto a cui si risponde</dd>
+<dd><code>disponibile</code> - disponibilità indicata</dd>
+<dt>Returns:</dt>
+<dd>risposta registrata, oppure vuoto quando il Banco ha già ritirato il contatto</dd>
 </dl>
 </div>
 </section>

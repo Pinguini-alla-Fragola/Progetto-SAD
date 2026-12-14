@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>EsecutoreAzione.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.agenti.interno.applicazione</a> &gt; <span class="el_source">EsecutoreAzione.java</span></div><h1>EsecutoreAzione.java</h1><pre class="source lang-java linenums">package it.unina.picus.agenti.interno.applicazione;
+
+import java.util.List;
+import java.util.Map;
+
+import it.unina.picus.agenti.interno.dominio.AzionePreparata;
+import it.unina.picus.agenti.interno.dominio.TipoAzione;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
+
+/**
+ * Descrive ed esegue un tipo di azione per conto dell'account che la conferma in PICUS. Esegue con le API dei moduli,
+ * le stesse delle pagine, con l'identità della sessione: i controlli sono quelli di sempre.
+ */
+public interface EsecutoreAzione {
+
+    /** {@return il tipo di azione} */
+    TipoAzione tipo();
+
+    /**
+     * Descrive l'azione nella pagina di conferma, con i dati che l'account vede in PICUS.
+     *
+     * @param attore account della sessione, lo stesso che ha collegato l'assistente
+     * @param azione azione preparata
+     * @return titolo, dati e campi da completare
+     */
+    DescrizioneAzione descrivi(IdentitaAutenticata attore, AzionePreparata azione);
+
+    /**
+     * Esegue l'azione confermata.
+     *
+     * @param attore account della sessione
+     * @param azione azione preparata
+     * @param campi valori dei campi della pagina di conferma, solo quelli dichiarati dalla descrizione
+     * @return esito da confermare nella stessa transazione, con una frase priva di dati personali
+     * @throws CampiAzioneNonValidiException se un campo va corretto: l'azione torna in attesa
+     */
+    Esito esegui(IdentitaAutenticata attore, AzionePreparata azione, Map&lt;String, String&gt; campi);
+
+    /**
+     * Risultato che il modulo vuole conservare anche quando l’operazione è stata respinta.
+     *
+     * @param stato codice HTTP per la conferma
+     * @param frase messaggio prestabilito che può leggere anche l’assistente
+     */
+<span class="fc" id="L45">    record Esito(int stato, String frase) {</span>
+        public static Esito eseguita(String frase) {
+<span class="fc" id="L47">            return new Esito(200, frase);</span>
+        }
+
+        public boolean riuscita() {
+<span class="fc bfc" id="L51" title="All 2 branches covered.">            return stato == 200;</span>
+        }
+    }
+
+    /**
+     * Azione come la mostra la pagina di conferma.
+     *
+     * @param titolo domanda a cui l'utente risponde confermando, per esempio «Prendere in carico la richiesta?»
+     * @param dati dati dell'azione, in ordine
+     * @param pagina pagina di PICUS dove controllare prima di confermare; {@code null} se non c'è
+     * @param etichettaPagina testo del link alla pagina
+     * @param campi campi che l'utente completa prima di confermare
+     * @param nota avvertenza da mostrare sopra i pulsanti; {@code null} se non serve
+     */
+    record DescrizioneAzione(String titolo, List&lt;Dato&gt; dati, String pagina, String etichettaPagina,
+            List&lt;CampoAzione&gt; campi, String nota) {
+
+<span class="fc" id="L68">        public DescrizioneAzione {</span>
+<span class="fc" id="L69">            dati = List.copyOf(dati);</span>
+<span class="fc" id="L70">            campi = List.copyOf(campi);</span>
+<span class="fc" id="L71">        }</span>
+    }
+
+    /**
+     * Dato mostrato nella pagina di conferma.
+     *
+     * @param etichetta nome del dato
+     * @param valore valore come lo mostra PICUS
+     */
+<span class="fc" id="L80">    record Dato(String etichetta, String valore) {</span>
+    }
+
+    /**
+     * Campo che l'utente scrive nella pagina di conferma: i testi liberi non arrivano mai dall'assistente.
+     *
+     * @param nome nome del campo nel modulo
+     * @param etichetta etichetta del campo
+     * @param aiuto suggerimento sotto il campo; {@code null} se non serve
+     * @param obbligatorio se va scritto per confermare
+     * @param massimo lunghezza massima in caratteri
+     * @param righe righe dell'area di testo; 1 per una sola riga
+     */
+<span class="fc" id="L93">    record CampoAzione(String nome, String etichetta, String aiuto, boolean obbligatorio, int massimo, int righe) {</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

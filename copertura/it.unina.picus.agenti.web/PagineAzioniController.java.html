@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>PagineAzioniController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.agenti.web</a> &gt; <span class="el_source">PagineAzioniController.java</span></div><h1>PagineAzioniController.java</h1><pre class="source lang-java linenums">package it.unina.picus.agenti.web;
+
+import java.time.format.DateTimeFormatter;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Controller;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.servlet.ModelAndView;
+import org.springframework.web.servlet.view.RedirectView;
+
+import it.unina.picus.agenti.interno.applicazione.ConfermaAzioni;
+import it.unina.picus.agenti.interno.applicazione.ConfermaAzioni.EsitoConferma;
+import it.unina.picus.agenti.interno.applicazione.ConfermaAzioni.VistaAzione;
+import it.unina.picus.agenti.interno.dominio.StatoAzione;
+import it.unina.picus.shared.OraDiRoma;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
+
+/**
+ * Pagina dove l'utente controlla e conferma, nella sua sessione di PICUS, un'azione preparata da un assistente. I
+ * moduli partono senza script: una conferma o un annullamento riusciti tornano alla pagina con un 303, un rifiuto la
+ * mostra di nuovo con lo stato HTTP dell'esito, che il registro delle operazioni usa per l'esito della riga.
+ */
+@Controller
+class PagineAzioniController {
+
+    /** Pagina di un'azione, seguita dall'identificativo. */
+    static final String PAGINA = &quot;/assistenti/azioni&quot;;
+
+    private static final String VISTA = &quot;assistenti/azione&quot;;
+<span class="fc" id="L37">    private static final DateTimeFormatter DATA = DateTimeFormatter.ofPattern(&quot;d MMM uuuu, HH:mm&quot;, Locale.ITALIAN)</span>
+<span class="fc" id="L38">            .withZone(OraDiRoma.FUSO);</span>
+<span class="fc" id="L39">    private static final DateTimeFormatter ORA = DateTimeFormatter.ofPattern(&quot;HH:mm&quot;, Locale.ITALIAN)</span>
+<span class="fc" id="L40">            .withZone(OraDiRoma.FUSO);</span>
+
+    private final ConfermaAzioni conferme;
+
+<span class="fc" id="L44">    PagineAzioniController(ConfermaAzioni conferme) {</span>
+<span class="fc" id="L45">        this.conferme = conferme;</span>
+<span class="fc" id="L46">    }</span>
+
+    @GetMapping(PAGINA + &quot;/{id}&quot;)
+    ModelAndView azione(IdentitaAutenticata attore, @PathVariable UUID id) {
+<span class="fc" id="L50">        return pagina(attore, id, null, Map.of(), HttpStatus.OK);</span>
+    }
+
+    @PostMapping(PAGINA + &quot;/{id}/conferma&quot;)
+    ModelAndView conferma(IdentitaAutenticata attore, @PathVariable UUID id,
+            @RequestParam Map&lt;String, String&gt; modulo) {
+<span class="fc" id="L56">        return esito(attore, id, conferme.conferma(attore, id, modulo), modulo);</span>
+    }
+
+    @PostMapping(PAGINA + &quot;/{id}/annullamento&quot;)
+    ModelAndView annulla(IdentitaAutenticata attore, @PathVariable UUID id) {
+<span class="fc" id="L61">        return esito(attore, id, conferme.annulla(attore, id), Map.of());</span>
+    }
+
+    private ModelAndView esito(IdentitaAutenticata attore, UUID id, EsitoConferma esito, Map&lt;String, String&gt; scritti) {
+<span class="fc bfc" id="L65" title="All 2 branches covered.">        if (esito.stato() &lt; HttpStatus.BAD_REQUEST.value()) {</span>
+<span class="fc" id="L66">            RedirectView ritorno = new RedirectView(PAGINA + &quot;/&quot; + id, true);</span>
+<span class="fc" id="L67">            ritorno.setStatusCode(HttpStatus.SEE_OTHER);</span>
+<span class="fc" id="L68">            ritorno.setExposeModelAttributes(false);</span>
+<span class="fc" id="L69">            return new ModelAndView(ritorno);</span>
+        }
+<span class="fc" id="L71">        return pagina(attore, id, esito, scritti, HttpStatus.valueOf(esito.stato()));</span>
+    }
+
+    private ModelAndView pagina(IdentitaAutenticata attore, UUID id, EsitoConferma esito, Map&lt;String, String&gt; scritti,
+            HttpStatus stato) {
+<span class="fc" id="L76">        Optional&lt;VistaAzione&gt; trovata = conferme.vista(attore, id);</span>
+<span class="fc bfc" id="L77" title="All 2 branches covered.">        if (trovata.isEmpty()) {</span>
+<span class="fc" id="L78">            return new ModelAndView(&quot;error/404&quot;, HttpStatus.NOT_FOUND);</span>
+        }
+<span class="fc" id="L80">        VistaAzione azione = trovata.get();</span>
+<span class="fc" id="L81">        ModelAndView pagina = new ModelAndView(VISTA, stato);</span>
+<span class="fc" id="L82">        pagina.addObject(&quot;ritorno&quot;, &quot;/&quot; + attore.ruolo().name().toLowerCase(Locale.ROOT) + &quot;/dashboard&quot;);</span>
+<span class="fc" id="L83">        pagina.addObject(&quot;azione&quot;, azione);</span>
+<span class="pc bpc" id="L84" title="1 of 2 branches missed.">        pagina.addObject(&quot;titolo&quot;, azione.descrizione() == null ? azione.etichetta() : azione.descrizione().titolo());</span>
+<span class="fc" id="L85">        pagina.addObject(&quot;stato&quot;, azione.stato().name());</span>
+<span class="fc" id="L86">        pagina.addObject(&quot;etichettaStato&quot;, azione.stato().etichetta());</span>
+<span class="fc" id="L87">        pagina.addObject(&quot;preparataIl&quot;, DATA.format(azione.preparataIl()));</span>
+<span class="fc" id="L88">        pagina.addObject(&quot;scadeAlle&quot;, ORA.format(azione.scadeIl()));</span>
+<span class="fc bfc" id="L89" title="All 2 branches covered.">        pagina.addObject(&quot;esitoIl&quot;, azione.esitoIl() == null ? null : DATA.format(azione.esitoIl()));</span>
+<span class="fc" id="L90">        pagina.addObject(&quot;conclusa&quot;, azione.stato().conclusa());</span>
+<span class="pc bpc" id="L91" title="1 of 2 branches missed.">        pagina.addObject(&quot;inCorso&quot;, azione.stato() == StatoAzione.IN_CORSO);</span>
+<span class="fc" id="L92">        pagina.addObject(&quot;scritti&quot;, scritti);</span>
+        // Solo un esito da correggere ha una frase da mostrare sopra i campi: gli altri rifiuti si leggono già nello
+        // stato dell'azione (non riuscita, scaduta, conclusa) o nel motivo per cui non si può confermare.
+<span class="fc bfc" id="L95" title="All 4 branches covered.">        if (esito != null &amp;&amp; esito.tipo() == EsitoConferma.Tipo.DA_CORREGGERE) {</span>
+<span class="fc" id="L96">            pagina.addObject(&quot;errore&quot;, esito.messaggio());</span>
+<span class="fc" id="L97">            pagina.addObject(&quot;campoErrato&quot;, esito.campo());</span>
+        }
+<span class="fc" id="L99">        return pagina;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

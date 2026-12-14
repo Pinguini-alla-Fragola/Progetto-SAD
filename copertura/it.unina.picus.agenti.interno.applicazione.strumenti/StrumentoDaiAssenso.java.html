@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>StrumentoDaiAssenso.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.agenti.interno.applicazione.strumenti</a> &gt; <span class="el_source">StrumentoDaiAssenso.java</span></div><h1>StrumentoDaiAssenso.java</h1><pre class="source lang-java linenums">package it.unina.picus.agenti.interno.applicazione.strumenti;
+
+import java.util.ArrayList;
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Map;
+import java.util.NoSuchElementException;
+import java.util.Optional;
+import java.util.UUID;
+
+import org.springframework.stereotype.Component;
+
+import it.unina.picus.agenti.interno.applicazione.ArgomentiStrumento;
+import it.unina.picus.agenti.interno.applicazione.ChiamataAssistente;
+import it.unina.picus.agenti.interno.applicazione.PreparazioneAzioni;
+import it.unina.picus.agenti.interno.applicazione.SchemaArgomenti;
+import it.unina.picus.agenti.interno.applicazione.StrumentoNonEseguibileException;
+import it.unina.picus.agenti.interno.dominio.AzionePreparata;
+import it.unina.picus.agenti.interno.dominio.TipoAzione;
+import it.unina.picus.richieste.api.ProposteAppuntamentoApi;
+import it.unina.picus.richieste.api.ProposteAppuntamentoApi.AzioneTrattativa;
+import it.unina.picus.richieste.api.ProposteAppuntamentoApi.Parte;
+import it.unina.picus.richieste.api.ProposteAppuntamentoApi.Proposta;
+import it.unina.picus.richieste.api.ProposteAppuntamentoApi.StatoProposta;
+import it.unina.picus.richieste.api.ProposteAppuntamentoApi.Trattativa;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
+import it.unina.picus.utenze.api.RuoloUtente;
+
+/**
+ * Il Banco o l'erogatore assegnato danno l'assenso alla proposta di appuntamento corrente dell'altra parte, come con
+ * il pulsante della pagina della richiesta. Si salva il numero della proposta: se nel frattempo ne arriva un'altra,
+ * l'assenso non passa a quella nuova.
+ */
+@Component
+class StrumentoDaiAssenso extends StrumentoDiAzione {
+
+    private static final String RICHIESTA = &quot;richiesta&quot;;
+    private static final String NUMERO = &quot;numero&quot;;
+
+    private final ProposteAppuntamentoApi proposte;
+
+    StrumentoDaiAssenso(ProposteAppuntamentoApi proposte, PreparazioneAzioni preparazione, Riferimenti riferimenti) {
+<span class="fc" id="L43">        super(TipoAzione.DAI_ASSENSO, &quot;Dare l'assenso a una proposta di appuntamento&quot;,</span>
+                &quot;Prepara l'assenso alla proposta di appuntamento corrente dell'altra parte (vedi &quot;
+                        + &quot;proposte_appuntamento: serve l'azione ASSENTI). L'assenso non conferma l'appuntamento: &quot;
+                        + &quot;l'accordo lo conferma il Banco.&quot;,
+<span class="fc" id="L47">                SchemaArgomenti.oggetto().identificativo(RICHIESTA, &quot;Identificativo della richiesta.&quot;, true),</span>
+<span class="fc" id="L48">                EnumSet.of(RuoloUtente.BANCO, RuoloUtente.OPT, RuoloUtente.OPERATORE), preparazione, riferimenti);</span>
+<span class="fc" id="L49">        this.proposte = proposte;</span>
+<span class="fc" id="L50">    }</span>
+
+    @Override
+    Preparazione prepara(ChiamataAssistente chiamata, ArgomentiStrumento argomenti) {
+<span class="fc" id="L54">        UUID id = argomenti.identificativo(RICHIESTA);</span>
+<span class="fc" id="L55">        Trattativa trattativa = proposte.consulta(chiamata.identita(), id);</span>
+<span class="fc bfc" id="L56" title="All 2 branches covered.">        if (!trattativa.azioni().contains(AzioneTrattativa.ASSENTI)) {</span>
+<span class="fc" id="L57">            throw new StrumentoNonEseguibileException(&quot;Non c'è una proposta dell'altra parte a cui dare l'assenso.&quot;,</span>
+                    409);
+        }
+<span class="pc" id="L60">        Proposta corrente = corrente(trattativa).orElseThrow(() -&gt; new StrumentoNonEseguibileException(</span>
+                &quot;Non c'è una proposta dell'altra parte a cui dare l'assenso.&quot;, 409));
+<span class="fc" id="L62">        return new Preparazione(Map.of(RICHIESTA, id.toString(), NUMERO, String.valueOf(corrente.numero())),</span>
+<span class="fc" id="L63">                &quot;Assenso alla proposta n. &quot; + corrente.numero() + &quot; (&quot; + modalita(corrente.modalita()) + &quot;, &quot;</span>
+<span class="fc" id="L64">                        + dataOra(corrente.dataOra()) + &quot;).&quot;);</span>
+    }
+
+    @Override
+    public DescrizioneAzione descrivi(IdentitaAutenticata attore, AzionePreparata azione) {
+<span class="fc" id="L69">        UUID id = id(azione, RICHIESTA);</span>
+<span class="fc" id="L70">        int numero = Integer.parseInt(azione.parametro(NUMERO));</span>
+<span class="pc bpc" id="L71" title="1 of 2 branches missed.">        Proposta proposta = proposte.consulta(attore, id).proposte().stream().filter(p -&gt; p.numero() == numero)</span>
+<span class="fc" id="L72">                .findFirst().orElseThrow(NoSuchElementException::new);</span>
+<span class="fc" id="L73">        List&lt;Dato&gt; dati = new ArrayList&lt;&gt;();</span>
+<span class="pc bpc" id="L74" title="1 of 2 branches missed.">        dati.add(new Dato(&quot;Proposta&quot;, &quot;n. &quot; + numero + (proposta.autore() == Parte.BANCO ? &quot;, del Banco&quot;</span>
+<span class="pc" id="L75">                : &quot;, dell'erogatore&quot;)));</span>
+<span class="fc" id="L76">        dati.add(new Dato(&quot;Giorno e ora&quot;, dataOra(proposta.dataOra())));</span>
+<span class="fc" id="L77">        dati.add(new Dato(&quot;Modalità&quot;, modalita(proposta.modalita())));</span>
+<span class="pc bpc" id="L78" title="1 of 2 branches missed.">        if (proposta.luogo() != null) {</span>
+<span class="fc" id="L79">            dati.add(new Dato(&quot;Luogo&quot;, proposta.luogo()));</span>
+        }
+<span class="pc bpc" id="L81" title="1 of 2 branches missed.">        if (proposta.preferenze() != null) {</span>
+<span class="fc" id="L82">            dati.add(new Dato(&quot;Preferenze&quot;, proposta.preferenze()));</span>
+        }
+<span class="pc bpc" id="L84" title="1 of 2 branches missed.">        if (proposta.stato() != StatoProposta.IN_ATTESA) {</span>
+<span class="nc bnc" id="L85" title="All 2 branches missed.">            dati.add(new Dato(&quot;Stato&quot;, proposta.stato() == StatoProposta.ACCETTATA ? &quot;Già accettata&quot;</span>
+<span class="nc" id="L86">                    : &quot;Superata da una proposta più recente&quot;));</span>
+        }
+<span class="fc" id="L88">        return new DescrizioneAzione(&quot;Dare l'assenso a questa proposta?&quot;, dati, &quot;/richieste/&quot; + id,</span>
+<span class="fc" id="L89">                &quot;Apri la richiesta&quot;, List.of(),</span>
+                &quot;L'assenso non conferma l'appuntamento: la conferma dell'accordo resta al Banco.&quot;);
+    }
+
+    @Override
+    public Esito esegui(IdentitaAutenticata attore, AzionePreparata azione, Map&lt;String, String&gt; campi) {
+<span class="fc" id="L95">        int numero = Integer.parseInt(azione.parametro(NUMERO));</span>
+<span class="fc" id="L96">        proposte.assenti(attore, id(azione, RICHIESTA), numero);</span>
+<span class="fc" id="L97">        return Esito.eseguita(&quot;Assenso dato alla proposta n. &quot; + numero + &quot;.&quot;);</span>
+    }
+
+    private static Optional&lt;Proposta&gt; corrente(Trattativa trattativa) {
+<span class="pc bpc" id="L101" title="1 of 2 branches missed.">        return trattativa.proposte().stream().filter(p -&gt; p.stato() == StatoProposta.IN_ATTESA)</span>
+<span class="pc bpc" id="L102" title="1 of 2 branches missed.">                .filter(p -&gt; p.autore() != trattativa.parte()).findFirst();</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

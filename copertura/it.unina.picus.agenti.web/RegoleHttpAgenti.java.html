@@ -9,25 +9,27 @@ import it.unina.picus.shared.RegoleHttpModulo;
 
 /**
  * Nella catena del browser: le impostazioni degli assistenti sono del Banco con le impostazioni sbloccate; la pagina
- * del consenso e gli assistenti collegati sono di ogni account. {@code /mcp} e {@code /oauth2/**} hanno catene proprie.
+ * del consenso, gli assistenti collegati e le pagine delle azioni da confermare sono di ogni account. {@code /mcp} e
+ * {@code /oauth2/**} hanno catene proprie.
  */
 @Component
 class RegoleHttpAgenti implements RegoleHttpModulo {
 
     private final AccessiImpostazioniBanco impostazioni;
 
-<span class="fc" id="L19">    RegoleHttpAgenti(AccessiImpostazioniBanco impostazioni) {</span>
-<span class="fc" id="L20">        this.impostazioni = impostazioni;</span>
-<span class="fc" id="L21">    }</span>
+<span class="fc" id="L20">    RegoleHttpAgenti(AccessiImpostazioniBanco impostazioni) {</span>
+<span class="fc" id="L21">        this.impostazioni = impostazioni;</span>
+<span class="fc" id="L22">    }</span>
 
     @Override
     public void applica(
             AuthorizeHttpRequestsConfigurer&lt;HttpSecurity&gt;.AuthorizationManagerRequestMatcherRegistry regole) {
-<span class="fc" id="L26">        regole.requestMatchers(ImpostazioniAssistentiController.PERCORSO + &quot;/**&quot;)</span>
-<span class="fc" id="L27">                .access(impostazioni.soloBancoSbloccato())</span>
-<span class="fc" id="L28">                .requestMatchers(&quot;/api/assistenti/collegamenti&quot;, &quot;/api/assistenti/collegamenti/**&quot;,</span>
-                        PagineAssistentiController.PAGINA, ConfigurazioneAssistenti.PAGINA_CONSENSO)
-<span class="fc" id="L30">                .hasAnyRole(&quot;BANCO&quot;, &quot;OPT&quot;, &quot;OPERATORE&quot;);</span>
-<span class="fc" id="L31">    }</span>
+<span class="fc" id="L27">        regole.requestMatchers(ImpostazioniAssistentiController.PERCORSO + &quot;/**&quot;)</span>
+<span class="fc" id="L28">                .access(impostazioni.soloBancoSbloccato())</span>
+<span class="fc" id="L29">                .requestMatchers(&quot;/api/assistenti/collegamenti&quot;, &quot;/api/assistenti/collegamenti/**&quot;,</span>
+                        PagineAssistentiController.PAGINA, PagineAzioniController.PAGINA + &quot;/**&quot;,
+                        ConfigurazioneAssistenti.PAGINA_CONSENSO)
+<span class="fc" id="L32">                .hasAnyRole(&quot;BANCO&quot;, &quot;OPT&quot;, &quot;OPERATORE&quot;);</span>
+<span class="fc" id="L33">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

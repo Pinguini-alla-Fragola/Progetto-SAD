@@ -68,7 +68,7 @@ loadScripts(document, 'script');</script>
 </li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
-<li><a href="#%3Cinit%3E(it.unina.picus.agenti.interno.applicazione.ServizioCollegamenti,it.unina.picus.agenti.interno.applicazione.ServizioImpostazioniAssistenti,it.unina.picus.agenti.interno.applicazione.ServizioClientAssistenti,it.unina.picus.agenti.web.AutorizzazioniAssistenti,it.unina.picus.agenti.web.IndirizziAssistenti)" tabindex="0">PagineAssistentiController(ServizioCollegamenti, ServizioImpostazioniAssistenti, ServizioClientAssistenti, AutorizzazioniAssistenti, IndirizziAssistenti)</a></li>
+<li><a href="#%3Cinit%3E(it.unina.picus.agenti.interno.applicazione.ServizioCollegamenti,it.unina.picus.agenti.interno.applicazione.ServizioImpostazioniAssistenti,it.unina.picus.agenti.interno.applicazione.ServizioClientAssistenti,it.unina.picus.agenti.web.AutorizzazioniAssistenti,it.unina.picus.agenti.web.IndirizziAssistenti,it.unina.picus.agenti.interno.applicazione.ConfermaAzioni)" tabindex="0">PagineAssistentiController(ServizioCollegamenti, ServizioImpostazioniAssistenti, ServizioClientAssistenti, AutorizzazioniAssistenti, IndirizziAssistenti, ConfermaAzioni)</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
@@ -93,8 +93,9 @@ loadScripts(document, 'script');</script>
 <div class="type-signature"><span class="annotations">@Controller
 </span><span class="modifiers">class </span><span class="element-name type-name-label">PagineAssistentiController</span>
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a></span></div>
-<div class="block">Le due pagine degli assistenti per ogni account: «Assistenti AI», con l'indirizzo da dare all'assistente e quelli
-collegati, e il consenso, dove l'utente decide se collegare un assistente e con quali permessi.</div>
+<div class="block">Le due pagine degli assistenti per ogni account: «Assistenti AI», con le azioni da confermare, l'indirizzo da dare
+all'assistente e quelli collegati, e il consenso, dove l'utente decide se collegare un assistente e con quali
+permessi.</div>
 </div>
 </section>
 <section class="summary">
@@ -114,8 +115,13 @@ collegati, e il consenso, dove l'utente decide se collegare un assistente e con 
 <div class="block">Riga di un assistente collegato.</div>
 </div>
 <div class="col-first odd-row-color"><code>(package private) static final record&nbsp;</code></div>
-<div class="col-second odd-row-color"><code><a href="PagineAssistentiController.PermessoChiesto.html" class="type-name-link" title="class in it.unina.picus.agenti.web">PagineAssistentiController.PermessoChiesto</a></code></div>
+<div class="col-second odd-row-color"><code><a href="PagineAssistentiController.DaConfermare.html" class="type-name-link" title="class in it.unina.picus.agenti.web">PagineAssistentiController.DaConfermare</a></code></div>
 <div class="col-last odd-row-color">
+<div class="block">Riga di un'azione da confermare.</div>
+</div>
+<div class="col-first even-row-color"><code>(package private) static final record&nbsp;</code></div>
+<div class="col-second even-row-color"><code><a href="PagineAssistentiController.PermessoChiesto.html" class="type-name-link" title="class in it.unina.picus.agenti.web">PagineAssistentiController.PermessoChiesto</a></code></div>
+<div class="col-last even-row-color">
 <div class="block">Permesso chiesto dall'assistente.</div>
 </div>
 </div>
@@ -146,11 +152,12 @@ collegati, e il consenso, dove l'utente decide se collegare un assistente e con 
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Constructor</div>
 <div class="table-header col-last">Description</div>
-<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.agenti.interno.applicazione.ServizioCollegamenti,it.unina.picus.agenti.interno.applicazione.ServizioImpostazioniAssistenti,it.unina.picus.agenti.interno.applicazione.ServizioClientAssistenti,it.unina.picus.agenti.web.AutorizzazioniAssistenti,it.unina.picus.agenti.web.IndirizziAssistenti)" class="member-name-link">PagineAssistentiController</a><wbr>(<a href="../interno/applicazione/ServizioCollegamenti.html" title="class in it.unina.picus.agenti.interno.applicazione">ServizioCollegamenti</a>&nbsp;collegamenti,
+<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.agenti.interno.applicazione.ServizioCollegamenti,it.unina.picus.agenti.interno.applicazione.ServizioImpostazioniAssistenti,it.unina.picus.agenti.interno.applicazione.ServizioClientAssistenti,it.unina.picus.agenti.web.AutorizzazioniAssistenti,it.unina.picus.agenti.web.IndirizziAssistenti,it.unina.picus.agenti.interno.applicazione.ConfermaAzioni)" class="member-name-link">PagineAssistentiController</a><wbr>(<a href="../interno/applicazione/ServizioCollegamenti.html" title="class in it.unina.picus.agenti.interno.applicazione">ServizioCollegamenti</a>&nbsp;collegamenti,
  <a href="../interno/applicazione/ServizioImpostazioniAssistenti.html" title="class in it.unina.picus.agenti.interno.applicazione">ServizioImpostazioniAssistenti</a>&nbsp;impostazioni,
  <a href="../interno/applicazione/ServizioClientAssistenti.html" title="class in it.unina.picus.agenti.interno.applicazione">ServizioClientAssistenti</a>&nbsp;client,
  <a href="AutorizzazioniAssistenti.html" title="class in it.unina.picus.agenti.web">AutorizzazioniAssistenti</a>&nbsp;autorizzazioni,
- <a href="IndirizziAssistenti.html" title="class in it.unina.picus.agenti.web">IndirizziAssistenti</a>&nbsp;indirizzi)</code></div>
+ <a href="IndirizziAssistenti.html" title="class in it.unina.picus.agenti.web">IndirizziAssistenti</a>&nbsp;indirizzi,
+ <a href="../interno/applicazione/ConfermaAzioni.html" title="class in it.unina.picus.agenti.interno.applicazione">ConfermaAzioni</a>&nbsp;azioni)</code></div>
 <div class="col-last even-row-color">&nbsp;</div>
 </div>
 </section>
@@ -221,14 +228,15 @@ collegati, e il consenso, dove l'utente decide se collegare un assistente e con 
 <h2>Constructor Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="&lt;init&gt;(it.unina.picus.agenti.interno.applicazione.ServizioCollegamenti,it.unina.picus.agenti.interno.applicazione.ServizioImpostazioniAssistenti,it.unina.picus.agenti.interno.applicazione.ServizioClientAssistenti,it.unina.picus.agenti.web.AutorizzazioniAssistenti,it.unina.picus.agenti.web.IndirizziAssistenti)">
+<section class="detail" id="&lt;init&gt;(it.unina.picus.agenti.interno.applicazione.ServizioCollegamenti,it.unina.picus.agenti.interno.applicazione.ServizioImpostazioniAssistenti,it.unina.picus.agenti.interno.applicazione.ServizioClientAssistenti,it.unina.picus.agenti.web.AutorizzazioniAssistenti,it.unina.picus.agenti.web.IndirizziAssistenti,it.unina.picus.agenti.interno.applicazione.ConfermaAzioni)">
 <h3>PagineAssistentiController</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="element-name">PagineAssistentiController</span><wbr><span class="parameters">(<a href="../interno/applicazione/ServizioCollegamenti.html" title="class in it.unina.picus.agenti.interno.applicazione">ServizioCollegamenti</a>&nbsp;collegamenti,
  <a href="../interno/applicazione/ServizioImpostazioniAssistenti.html" title="class in it.unina.picus.agenti.interno.applicazione">ServizioImpostazioniAssistenti</a>&nbsp;impostazioni,
  <a href="../interno/applicazione/ServizioClientAssistenti.html" title="class in it.unina.picus.agenti.interno.applicazione">ServizioClientAssistenti</a>&nbsp;client,
  <a href="AutorizzazioniAssistenti.html" title="class in it.unina.picus.agenti.web">AutorizzazioniAssistenti</a>&nbsp;autorizzazioni,
- <a href="IndirizziAssistenti.html" title="class in it.unina.picus.agenti.web">IndirizziAssistenti</a>&nbsp;indirizzi)</span></div>
+ <a href="IndirizziAssistenti.html" title="class in it.unina.picus.agenti.web">IndirizziAssistenti</a>&nbsp;indirizzi,
+ <a href="../interno/applicazione/ConfermaAzioni.html" title="class in it.unina.picus.agenti.interno.applicazione">ConfermaAzioni</a>&nbsp;azioni)</span></div>
 </div>
 </section>
 </li>

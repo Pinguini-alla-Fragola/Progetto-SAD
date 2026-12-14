@@ -1,0 +1,323 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ConfermaAzioni.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.agenti.interno.applicazione</a> &gt; <span class="el_source">ConfermaAzioni.java</span></div><h1>ConfermaAzioni.java</h1><pre class="source lang-java linenums">package it.unina.picus.agenti.interno.applicazione;
+
+import java.time.Clock;
+import java.time.Instant;
+import java.util.EnumMap;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.NoSuchElementException;
+import java.util.Optional;
+import java.util.UUID;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionOperations;
+
+import it.unina.picus.agenti.interno.applicazione.EsecutoreAzione.CampoAzione;
+import it.unina.picus.agenti.interno.applicazione.EsecutoreAzione.DescrizioneAzione;
+import it.unina.picus.agenti.interno.dominio.AzionePreparata;
+import it.unina.picus.agenti.interno.dominio.Collegamento;
+import it.unina.picus.agenti.interno.dominio.StatoAzione;
+import it.unina.picus.agenti.interno.dominio.TipoAzione;
+import it.unina.picus.richieste.api.ConflittoRichiestaException;
+import it.unina.picus.richieste.api.RisorsaRichiesteNonTrovataException;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
+
+/**
+ * Conferma e annullamento, nella sessione di PICUS, delle azioni preparate dagli assistenti. Un'azione si vede e si
+ * conferma solo dall'account e dal ruolo per cui è stata preparata, prima della scadenza, una volta sola, se
+ * l'assistente è ancora collegato e il Banco non ha spento gli assistenti del ruolo.
+ *
+ * &lt;p&gt;La riserva della conferma, l'effetto del modulo e il suo esito
+ * condividono una transazione. Se la scrittura dell'esito fallisce, anche l'effetto viene annullato prima di
+ * registrare il fallimento. Una risposta tardiva conserva avviso e rifiuto insieme. L'assistente
+ * riceve solo frasi prestabilite.&lt;/p&gt;
+ */
+@Service
+public class ConfermaAzioni {
+
+<span class="fc" id="L41">    private static final Logger LOG = LoggerFactory.getLogger(ConfermaAzioni.class);</span>
+    private static final String ANNULLATA = &quot;Annullata dall'utente in PICUS.&quot;;
+    private static final String NEGATA = &quot;PICUS non l'ha eseguita: il tuo account non può più fare questa azione.&quot;;
+    private static final String ASSENTE = &quot;PICUS non l'ha eseguita: quello a cui si riferiva non c'è più.&quot;;
+    private static final String CAMBIATA = &quot;PICUS non l'ha eseguita: la situazione è cambiata dopo la preparazione e &quot;
+            + &quot;l'azione non è più possibile.&quot;;
+    private static final String ERRORE = &quot;PICUS non è riuscito a eseguire l'azione.&quot;;
+    private static final String SCOLLEGATO = &quot;L'assistente che l'ha preparata è stato scollegato: l'azione non si può &quot;
+            + &quot;più confermare.&quot;;
+    private static final String SPENTI = &quot;Il Banco ha spento gli assistenti AI per il tuo ruolo: l'azione non si può &quot;
+            + &quot;confermare.&quot;;
+    private static final String NON_CONSULTABILE = &quot;I dati di questa azione non sono più consultabili dal tuo account.&quot;;
+
+    private final ArchivioAzioni archivio;
+    private final ArchivioAssistenti assistenti;
+    private final ServizioImpostazioniAssistenti impostazioni;
+<span class="fc" id="L57">    private final Map&lt;TipoAzione, EsecutoreAzione&gt; esecutori = new EnumMap&lt;&gt;(TipoAzione.class);</span>
+    private final Clock clock;
+    private final TransactionOperations transazioni;
+
+    ConfermaAzioni(ArchivioAzioni archivio, ArchivioAssistenti assistenti,
+            ServizioImpostazioniAssistenti impostazioni, List&lt;EsecutoreAzione&gt; esecutori, Clock clock,
+<span class="fc" id="L63">            TransactionOperations transazioni) {</span>
+<span class="fc" id="L64">        this.archivio = archivio;</span>
+<span class="fc" id="L65">        this.assistenti = assistenti;</span>
+<span class="fc" id="L66">        this.impostazioni = impostazioni;</span>
+<span class="fc" id="L67">        this.clock = clock;</span>
+<span class="fc" id="L68">        this.transazioni = transazioni;</span>
+<span class="fc bfc" id="L69" title="All 2 branches covered.">        for (EsecutoreAzione esecutore : esecutori) {</span>
+<span class="fc bfc" id="L70" title="All 2 branches covered.">            if (this.esecutori.putIfAbsent(esecutore.tipo(), esecutore) != null) {</span>
+<span class="fc" id="L71">                throw new IllegalStateException(&quot;Azione eseguita da due componenti: &quot; + esecutore.tipo());</span>
+            }
+<span class="fc" id="L73">        }</span>
+<span class="fc" id="L74">    }</span>
+
+    /**
+     * Azione come la vede l'account nella pagina di conferma.
+     *
+     * @param attore account della sessione
+     * @param id identificativo dell'azione
+     * @return l'azione; vuoto se non esiste o è di un altro account o ruolo
+     */
+    public Optional&lt;VistaAzione&gt; vista(IdentitaAutenticata attore, UUID id) {
+<span class="fc" id="L84">        return propria(attore, id).map(azione -&gt; vista(attore, azione, clock.instant()));</span>
+    }
+
+    /**
+     * Conferma ed esegue un'azione.
+     *
+     * @param attore account della sessione
+     * @param id identificativo dell'azione
+     * @param scritti valori dei campi del modulo; quelli che l'azione non dichiara si ignorano
+     * @return esito della conferma
+     */
+    public EsitoConferma conferma(IdentitaAutenticata attore, UUID id, Map&lt;String, String&gt; scritti) {
+<span class="fc" id="L96">        Optional&lt;AzionePreparata&gt; trovata = propria(attore, id);</span>
+<span class="fc bfc" id="L97" title="All 2 branches covered.">        if (trovata.isEmpty()) {</span>
+<span class="fc" id="L98">            return EsitoConferma.nonTrovata();</span>
+        }
+<span class="fc" id="L100">        AzionePreparata azione = trovata.get();</span>
+<span class="fc" id="L101">        Instant adesso = clock.instant();</span>
+<span class="fc" id="L102">        VistaAzione vista = vista(attore, azione, adesso);</span>
+<span class="fc bfc" id="L103" title="All 2 branches covered.">        if (!vista.confermabile()) {</span>
+<span class="fc" id="L104">            return EsitoConferma.nonConfermabile(vista.motivo());</span>
+        }
+<span class="fc" id="L106">        Map&lt;String, String&gt; campi = new HashMap&lt;&gt;();</span>
+<span class="fc bfc" id="L107" title="All 2 branches covered.">        for (CampoAzione campo : vista.descrizione().campi()) {</span>
+<span class="fc" id="L108">            String valore = scritti.getOrDefault(campo.nome(), &quot;&quot;).strip();</span>
+<span class="fc bfc" id="L109" title="All 4 branches covered.">            if (campo.obbligatorio() &amp;&amp; valore.isEmpty()) {</span>
+<span class="fc" id="L110">                return EsitoConferma.daCorreggere(campo.nome(), campo.etichetta() + &quot;: campo obbligatorio.&quot;);</span>
+            }
+<span class="fc bfc" id="L112" title="All 2 branches covered.">            if (valore.length() &gt; campo.massimo()) {</span>
+<span class="fc" id="L113">                return EsitoConferma.daCorreggere(campo.nome(),</span>
+<span class="fc" id="L114">                        campo.etichetta() + &quot;: al massimo &quot; + campo.massimo() + &quot; caratteri.&quot;);</span>
+            }
+<span class="pc bpc" id="L116" title="1 of 2 branches missed.">            if (!valore.isEmpty()) {</span>
+<span class="fc" id="L117">                campi.put(campo.nome(), valore);</span>
+            }
+<span class="fc" id="L119">        }</span>
+<span class="fc" id="L120">        return esegui(attore, azione, campi);</span>
+    }
+
+    /**
+     * Annulla un'azione in attesa.
+     *
+     * @param attore account della sessione
+     * @param id identificativo dell'azione
+     * @return esito: annullata, già conclusa o non trovata
+     */
+    public EsitoConferma annulla(IdentitaAutenticata attore, UUID id) {
+<span class="fc bfc" id="L131" title="All 2 branches covered.">        if (propria(attore, id).isEmpty()) {</span>
+<span class="fc" id="L132">            return EsitoConferma.nonTrovata();</span>
+        }
+<span class="fc bfc" id="L134" title="All 2 branches covered.">        if (archivio.annulla(id, attore.accountId(), ANNULLATA, clock.instant())) {</span>
+<span class="fc" id="L135">            return new EsitoConferma(EsitoConferma.Tipo.ANNULLATA, 200, ANNULLATA, null);</span>
+        }
+<span class="fc" id="L137">        return EsitoConferma.nonConfermabile(&quot;L'azione non è più in attesa: non si può annullare.&quot;);</span>
+    }
+
+    /**
+     * Azioni dell'account che aspettano conferma, per la pagina «Assistenti AI».
+     *
+     * @param attore account della sessione
+     * @return azioni in attesa, dalla più recente
+     */
+    public List&lt;AzioneInAttesa&gt; inAttesa(IdentitaAutenticata attore) {
+<span class="fc" id="L147">        Map&lt;String, String&gt; nomi = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L148">        return archivio.inAttesaDi(attore.accountId(), clock.instant()).stream()</span>
+<span class="fc bfc" id="L149" title="All 2 branches covered.">                .filter(azione -&gt; azione.ruolo() == attore.ruolo())</span>
+<span class="fc" id="L150">                .map(azione -&gt; new AzioneInAttesa(azione.id(), azione.tipo().etichetta(),</span>
+<span class="fc" id="L151">                        nomi.computeIfAbsent(azione.collegamentoId(), this::nomeAssistente), azione.creataIl(),</span>
+<span class="fc" id="L152">                        azione.scadeIl()))</span>
+<span class="fc" id="L153">                .toList();</span>
+    }
+
+    private EsitoConferma esegui(IdentitaAutenticata attore, AzionePreparata azione, Map&lt;String, String&gt; campi) {
+        try {
+<span class="fc" id="L158">            return transazioni.execute(stato -&gt; applica(attore, azione, campi));</span>
+<span class="fc" id="L159">        } catch (CampiAzioneNonValidiException e) {</span>
+<span class="fc" id="L160">            return EsitoConferma.daCorreggere(e.campo(), e.getMessage());</span>
+<span class="fc" id="L161">        } catch (AzioneRespintaException e) {</span>
+<span class="fc" id="L162">            return nonRiuscita(azione, e.stato(), e.getMessage());</span>
+<span class="fc" id="L163">        } catch (SecurityException e) {</span>
+<span class="fc" id="L164">            return nonRiuscita(azione, 403, NEGATA);</span>
+<span class="nc" id="L165">        } catch (RisorsaRichiesteNonTrovataException e) {</span>
+<span class="nc" id="L166">            return nonRiuscita(azione, 404, ASSENTE);</span>
+<span class="nc" id="L167">        } catch (ConflittoRichiestaException e) {</span>
+<span class="nc" id="L168">            return nonRiuscita(azione, 409, CAMBIATA);</span>
+<span class="fc" id="L169">        } catch (RuntimeException e) {</span>
+<span class="fc" id="L170">            diagnostica(azione, e);</span>
+<span class="fc" id="L171">            return nonRiuscita(azione, 500, ERRORE);</span>
+        }
+    }
+
+    /** L’UPDATE condizionato mantiene la riserva solo fino al commit o al rollback dell’intera conferma. */
+    private EsitoConferma applica(IdentitaAutenticata attore, AzionePreparata azione, Map&lt;String, String&gt; campi) {
+<span class="fc bfc" id="L177" title="All 2 branches covered.">        if (!archivio.avvia(azione.id(), attore.accountId(), attore.ruolo(), clock.instant())) {</span>
+<span class="fc" id="L178">            return EsitoConferma.nonConfermabile(&quot;L’azione non può più essere confermata. Ricarica la pagina.&quot;);</span>
+        }
+<span class="fc" id="L180">        var esito = esecutori.get(azione.tipo()).esegui(attore, azione, campi);</span>
+<span class="fc bfc" id="L181" title="All 2 branches covered.">        var stato = esito.riuscita() ? StatoAzione.ESEGUITA : StatoAzione.NON_RIUSCITA;</span>
+<span class="fc" id="L182">        archivio.concludi(azione.id(), stato, esito.frase(), clock.instant());</span>
+<span class="fc bfc" id="L183" title="All 2 branches covered.">        var tipo = esito.riuscita() ? EsitoConferma.Tipo.ESEGUITA : EsitoConferma.Tipo.NON_RIUSCITA;</span>
+<span class="fc" id="L184">        return new EsitoConferma(tipo, esito.stato(), esito.frase(), null);</span>
+    }
+
+    private EsitoConferma nonRiuscita(AzionePreparata azione, int stato, String frase) {
+        try {
+<span class="fc" id="L189">            boolean registrata = Boolean.TRUE.equals(transazioni.execute(</span>
+<span class="fc" id="L190">                    tx -&gt; archivio.respingi(azione.id(), frase, clock.instant())));</span>
+<span class="pc bpc" id="L191" title="1 of 2 branches missed.">            if (!registrata) {</span>
+<span class="nc" id="L192">                return EsitoConferma.nonConfermabile(&quot;L’azione non è più in attesa.&quot;);</span>
+            }
+<span class="fc" id="L194">            return new EsitoConferma(EsitoConferma.Tipo.NON_RIUSCITA, stato, frase, null);</span>
+<span class="fc" id="L195">        } catch (RuntimeException e) {</span>
+<span class="fc" id="L196">            diagnostica(azione, e);</span>
+<span class="fc" id="L197">            return new EsitoConferma(EsitoConferma.Tipo.NON_RIUSCITA, 500, ERRORE, null);</span>
+        }
+    }
+
+    /** Il messaggio o la causa potrebbero contenere valori del modulo. */
+    private static void diagnostica(AzionePreparata azione, RuntimeException e) {
+<span class="fc" id="L203">        var traccia = e.getStackTrace();</span>
+<span class="fc" id="L204">        LOG.warn(&quot;Azione {} {} per account {}, eccezione {} in {}&quot;, azione.tipo(), azione.id(), azione.accountId(),</span>
+<span class="pc bpc" id="L205" title="1 of 2 branches missed.">                e.getClass().getName(), traccia.length == 0 ? &quot;origine sconosciuta&quot; : traccia[0]);</span>
+<span class="fc" id="L206">    }</span>
+
+    private Optional&lt;AzionePreparata&gt; propria(IdentitaAutenticata attore, UUID id) {
+<span class="fc bfc" id="L209" title="All 2 branches covered.">        return archivio.azione(id).filter(azione -&gt; azione.accountId().equals(attore.accountId())</span>
+<span class="pc bpc" id="L210" title="1 of 2 branches missed.">                &amp;&amp; azione.ruolo() == attore.ruolo());</span>
+    }
+
+    private VistaAzione vista(IdentitaAutenticata attore, AzionePreparata azione, Instant adesso) {
+<span class="fc" id="L214">        StatoAzione stato = azione.statoIl(adesso);</span>
+<span class="fc" id="L215">        Optional&lt;Collegamento&gt; collegamento = assistenti.collegamento(azione.collegamentoId());</span>
+<span class="fc" id="L216">        String assistente = collegamento.map(Collegamento::clientNome).orElse(&quot;Assistente scollegato&quot;);</span>
+<span class="fc" id="L217">        DescrizioneAzione descrizione = descrizione(attore, azione, stato);</span>
+<span class="fc" id="L218">        String motivo = null;</span>
+<span class="fc bfc" id="L219" title="All 2 branches covered.">        if (stato == StatoAzione.IN_ATTESA) {</span>
+<span class="fc bfc" id="L220" title="All 4 branches covered.">            if (collegamento.map(c -&gt; c.revocatoIl() != null).orElse(true)) {</span>
+<span class="fc" id="L221">                motivo = SCOLLEGATO;</span>
+<span class="fc bfc" id="L222" title="All 2 branches covered.">            } else if (!impostazioni.attivi(attore.ruolo())) {</span>
+<span class="fc" id="L223">                motivo = SPENTI;</span>
+<span class="fc bfc" id="L224" title="All 2 branches covered.">            } else if (descrizione == null) {</span>
+<span class="fc" id="L225">                motivo = NON_CONSULTABILE;</span>
+            }
+        }
+<span class="fc" id="L228">        return new VistaAzione(azione.id(), azione.tipo().etichetta(), stato, descrizione, assistente,</span>
+<span class="fc bfc" id="L229" title="All 4 branches covered.">                azione.creataIl(), azione.scadeIl(), azione.esitoIl(), azione.esito(),</span>
+                stato == StatoAzione.IN_ATTESA &amp;&amp; motivo == null, motivo);
+    }
+
+    /** Descrizione dell'azione; per un'azione conclusa può mancare se i dati non sono più consultabili. */
+    private DescrizioneAzione descrizione(IdentitaAutenticata attore, AzionePreparata azione, StatoAzione stato) {
+        try {
+<span class="fc" id="L236">            return esecutori.get(azione.tipo()).descrivi(attore, azione);</span>
+<span class="fc" id="L237">        } catch (SecurityException | NoSuchElementException e) {</span>
+<span class="fc" id="L238">            return null;</span>
+<span class="nc" id="L239">        } catch (RuntimeException e) {</span>
+<span class="nc bnc" id="L240" title="All 2 branches missed.">            if (stato == StatoAzione.IN_ATTESA) {</span>
+<span class="nc" id="L241">                diagnostica(azione, e);</span>
+            }
+<span class="nc" id="L243">            return null;</span>
+        }
+    }
+
+    private String nomeAssistente(String collegamentoId) {
+<span class="fc" id="L248">        return assistenti.collegamento(collegamentoId).map(Collegamento::clientNome).orElse(&quot;Assistente&quot;);</span>
+    }
+
+    /**
+     * Azione nella pagina di conferma.
+     *
+     * @param id identificativo
+     * @param etichetta nome dell'azione
+     * @param stato stato visto ora
+     * @param descrizione dati e campi; {@code null} se i dati non sono più consultabili
+     * @param assistente nome dell'assistente che l'ha preparata
+     * @param preparataIl istante della preparazione
+     * @param scadeIl scadenza della conferma
+     * @param esitoIl istante dell'esito; {@code null} finché non c'è
+     * @param esito frase dell'esito; {@code null} finché non c'è
+     * @param confermabile se l'account la può confermare adesso
+     * @param motivo perché un'azione in attesa non si può confermare; {@code null} se si può
+     */
+<span class="fc" id="L266">    public record VistaAzione(UUID id, String etichetta, StatoAzione stato, DescrizioneAzione descrizione,</span>
+            String assistente, Instant preparataIl, Instant scadeIl, Instant esitoIl, String esito,
+            boolean confermabile, String motivo) {
+    }
+
+    /**
+     * Azione in attesa, in elenco.
+     *
+     * @param id identificativo
+     * @param etichetta nome dell'azione
+     * @param assistente nome dell'assistente che l'ha preparata
+     * @param preparataIl istante della preparazione
+     * @param scadeIl scadenza della conferma
+     */
+<span class="fc" id="L280">    public record AzioneInAttesa(UUID id, String etichetta, String assistente, Instant preparataIl,</span>
+            Instant scadeIl) {
+    }
+
+    /**
+     * Esito di una conferma o di un annullamento, con lo stato HTTP della risposta.
+     *
+     * @param tipo come è finita
+     * @param stato stato HTTP: 200 per un'azione eseguita o annullata, 4xx o 5xx per le altre
+     * @param messaggio frase da mostrare
+     * @param campo campo da correggere; {@code null} se non riguarda un campo
+     */
+<span class="fc" id="L292">    public record EsitoConferma(Tipo tipo, int stato, String messaggio, String campo) {</span>
+
+        static EsitoConferma nonTrovata() {
+<span class="fc" id="L295">            return new EsitoConferma(Tipo.NON_TROVATA, 404, &quot;Azione non trovata.&quot;, null);</span>
+        }
+
+        static EsitoConferma nonConfermabile(String motivo) {
+<span class="fc" id="L299">            return new EsitoConferma(Tipo.NON_CONFERMABILE, 409, motivo, null);</span>
+        }
+
+        static EsitoConferma daCorreggere(String campo, String messaggio) {
+<span class="fc" id="L303">            return new EsitoConferma(Tipo.DA_CORREGGERE, 400, messaggio, campo);</span>
+        }
+
+        /** Come è finita la richiesta dell'utente. */
+<span class="fc" id="L307">        public enum Tipo {</span>
+            /** Confermata ed eseguita. */
+<span class="fc" id="L309">            ESEGUITA,</span>
+            /** Annullata dall'utente. */
+<span class="fc" id="L311">            ANNULLATA,</span>
+            /** Confermata, ma PICUS l'ha respinta: resta non riuscita. */
+<span class="fc" id="L313">            NON_RIUSCITA,</span>
+            /** Un campo va corretto: l'azione resta in attesa. */
+<span class="fc" id="L315">            DA_CORREGGERE,</span>
+            /** Non è in attesa, è scaduta, l'assistente è scollegato o il ruolo è spento. */
+<span class="fc" id="L317">            NON_CONFERMABILE,</span>
+            /** Non esiste o non è dell'account. */
+<span class="fc" id="L319">            NON_TROVATA</span>
+        }
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

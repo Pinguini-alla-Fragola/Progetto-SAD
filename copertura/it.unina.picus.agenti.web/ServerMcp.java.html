@@ -219,7 +219,7 @@ final class ServerMcp implements HttpRequestHandler {
     }
 
     private static McpSchema.Tool definizioneModerna(StrumentoAssistente strumento) {
-<span class="pc bpc" id="L222" title="1 of 2 branches missed.">        boolean lettura = strumento.ambito() == Ambito.LETTURA;</span>
+<span class="fc bfc" id="L222" title="All 2 branches covered.">        boolean lettura = strumento.ambito() == Ambito.LETTURA;</span>
 <span class="fc" id="L223">        return McpSchema.Tool.builder(strumento.nome(), strumento.schemaArgomenti())</span>
 <span class="fc" id="L224">                .title(strumento.titolo())</span>
 <span class="fc" id="L225">                .description(strumento.descrizione())</span>
@@ -241,7 +241,7 @@ final class ServerMcp implements HttpRequestHandler {
     // Server precedente (2025-11-25 e prima): tutti gli strumenti registrati, filtrati per ruolo.
 
     private McpStatelessServerFeatures.SyncToolSpecification specificaPrecedente(StrumentoAssistente strumento) {
-<span class="pc bpc" id="L244" title="1 of 2 branches missed.">        boolean lettura = strumento.ambito() == Ambito.LETTURA;</span>
+<span class="fc bfc" id="L244" title="All 2 branches covered.">        boolean lettura = strumento.ambito() == Ambito.LETTURA;</span>
 <span class="fc" id="L245">        var definizione = io.modelcontextprotocol.spec.McpSchema.Tool.builder(strumento.nome(),</span>
 <span class="fc" id="L246">                        strumento.schemaArgomenti())</span>
 <span class="fc" id="L247">                .title(strumento.titolo())</span>
