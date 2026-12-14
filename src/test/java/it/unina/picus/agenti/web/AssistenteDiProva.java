@@ -163,12 +163,29 @@ final class AssistenteDiProva {
         return moderno(accesso, "tools/call", nome, "\"name\":\"" + nome + "\",\"arguments\":" + argomenti + ",");
     }
 
+    /**
+     * Chiamata di uno strumento con la versione 2026-07-28 da un client che sa mostrare le domande (elicitation in
+     * forma di modulo): PICUS può chiedere la conferma nella chat.
+     *
+     * @param altri parametri in più della chiamata, per esempio {@code inputResponses} e {@code requestState}, già in
+     *        JSON e seguiti da una virgola; vuoto per nessuno
+     */
+    ResultActions strumentoConDomande(String accesso, String nome, String argomenti, String altri) throws Exception {
+        return moderno(accesso, "tools/call", nome, "\"name\":\"" + nome + "\",\"arguments\":" + argomenti + ","
+                + altri, "{\"elicitation\":{\"form\":{}}}");
+    }
+
     /** Elenco degli strumenti con la versione 2026-07-28. */
     ResultActions strumenti(String accesso) throws Exception {
         return moderno(accesso, "tools/list", null, "");
     }
 
     private ResultActions moderno(String accesso, String metodo, String nome, String parametri) throws Exception {
+        return moderno(accesso, metodo, nome, parametri, "{}");
+    }
+
+    private ResultActions moderno(String accesso, String metodo, String nome, String parametri, String capacita)
+            throws Exception {
         MockHttpServletRequestBuilder richiesta = post(IndirizziAssistenti.PERCORSO_MCP)
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + accesso)
                 .header(HttpHeaders.ACCEPT, "application/json, text/event-stream")
@@ -177,7 +194,7 @@ final class AssistenteDiProva {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"jsonrpc\":\"2.0\",\"id\":7,\"method\":\"" + metodo + "\",\"params\":{" + parametri
                         + "\"_meta\":{\"io.modelcontextprotocol/protocolVersion\":\"" + VERSIONE_MODERNA + "\","
-                        + "\"io.modelcontextprotocol/clientCapabilities\":{},"
+                        + "\"io.modelcontextprotocol/clientCapabilities\":" + capacita + ","
                         + "\"io.modelcontextprotocol/clientInfo\":{\"name\":\"assistente-di-prova\","
                         + "\"version\":\"1.0\"}}}}");
         if (nome != null) {

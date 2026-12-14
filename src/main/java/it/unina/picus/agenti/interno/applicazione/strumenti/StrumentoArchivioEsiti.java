@@ -57,7 +57,7 @@ class StrumentoArchivioEsiti extends StrumentoDiLettura {
                 esito, dal, al, recenti, leggiPaginazione(argomenti)));
         List<VoceArchivio> voci = elenco.pagina().elementi();
         Map<String, String> comuni = riferimenti.comuni(voci.stream().map(VoceArchivio::comuneCodice).toList());
-        Map<UUID, String> opt = riferimenti.account(voci.stream().map(VoceArchivio::titolareId).toList());
+        Map<UUID, String> opt = riferimenti.account(chiamata.identita().accountId(), voci.stream().map(VoceArchivio::titolareId).toList());
         ConteggiArchivio conteggi = elenco.conteggi();
         return new Archivio(new Conteggi(conteggi.tutti(), conteggi.confermate(), conteggi.rifiutate(),
                 conteggi.annullate()), Elenco.di(elenco.pagina(), elementi -> elementi.stream().map(voce ->

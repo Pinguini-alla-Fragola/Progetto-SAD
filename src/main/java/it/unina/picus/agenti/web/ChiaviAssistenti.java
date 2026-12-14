@@ -43,16 +43,24 @@ final class ChiaviAssistenti {
         try {
             KeyPairGenerator generatore = KeyPairGenerator.getInstance("EC");
             generatore.initialize(new ECGenParameterSpec("secp256r1"));
-            KeyPair coppia = generatore.generateKeyPair();
-            return new ChiaviAssistenti(new ECKey.Builder(Curve.P_256, (ECPublicKey) coppia.getPublic())
-                    .privateKey((ECPrivateKey) coppia.getPrivate())
-                    .keyUse(KeyUse.SIGNATURE)
-                    .algorithm(com.nimbusds.jose.JWSAlgorithm.ES256)
-                    .keyID(UUID.randomUUID().toString())
-                    .build());
+            return da(UUID.randomUUID().toString(), generatore.generateKeyPair());
         } catch (GeneralSecurityException e) {
             throw new IllegalStateException("Chiave EC P-256 non disponibile", e);
         }
+    }
+
+    /**
+     * @param id identificativo della chiave
+     * @param coppia coppia EC P-256
+     * @return la chiave di firma dei token
+     */
+    static ChiaviAssistenti da(String id, KeyPair coppia) {
+        return new ChiaviAssistenti(new ECKey.Builder(Curve.P_256, (ECPublicKey) coppia.getPublic())
+                .privateKey((ECPrivateKey) coppia.getPrivate())
+                .keyUse(KeyUse.SIGNATURE)
+                .algorithm(com.nimbusds.jose.JWSAlgorithm.ES256)
+                .keyID(id)
+                .build());
     }
 
     /** {@return la chiave per il server di autorizzazione, che la usa per firmare e la pubblica senza parte privata} */

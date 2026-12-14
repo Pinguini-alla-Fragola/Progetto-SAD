@@ -8,6 +8,8 @@ import it.unina.picus.comunicazioni.api.AvvisiOperativiApi;
 import it.unina.picus.comunicazioni.api.ComunicazioniApi.AvvisoOperativo;
 import it.unina.picus.comunicazioni.api.ComunicazioniApi.TipoAvviso;
 import it.unina.picus.comunicazioni.api.DestinatariAvvisi;
+import it.unina.picus.comunicazioni.api.ComunicazioniApi.EsitoAzioneNotificata;
+import it.unina.picus.comunicazioni.api.NotificheAssistentiApi;
 import it.unina.picus.comunicazioni.api.NotificheMonitoraggioApi;
 import it.unina.picus.comunicazioni.api.NotificheMonitoraggioApi.PassaggioTrimestre;
 import it.unina.picus.comunicazioni.api.RiferimentoPratica;
@@ -35,7 +37,8 @@ import java.util.UUID;
  */
 @Service
 @Transactional(readOnly = true)
-class ServizioAvvisiOperativi implements AvvisiOperativiApi, AvvisiAnnullamentoApi, NotificheMonitoraggioApi {
+class ServizioAvvisiOperativi implements AvvisiOperativiApi, AvvisiAnnullamentoApi, NotificheMonitoraggioApi,
+        NotificheAssistentiApi {
     private static final Destinatari BANCO = Destinatari.ruolo(RuoloUtente.BANCO);
 
     private final ArchivioAvvisi archivio;
@@ -171,6 +174,25 @@ class ServizioAvvisiOperativi implements AvvisiOperativiApi, AvvisiAnnullamentoA
             segnalaNotifiche(BANCO);
         }
         return registrato;
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    @Transactional
+    public void notificaAzione(AzioneDaNotificare azione) {
+        if (archivio.registraAzione(azione)) {
+            segnalaNotifiche(Destinatari.account(azione.destinatarioId()));
+        }
+    }
+
+    /** {@inheritDoc} La campanella si aggiorna; nessun nuovo avviso sul telefono. */
+    @Override
+    @Transactional
+    public void concludiAzione(UUID azioneId, EsitoAzioneNotificata esito) {
+        UUID destinatario = archivio.concludiAzione(azioneId, esito, clock.instant());
+        if (destinatario != null) {
+            segnalazioni.segnala(Argomento.NOTIFICHE, null, Destinatari.account(destinatario));
+        }
     }
 
     private void segnalaNotifiche(Destinatari destinatariNotifica) {

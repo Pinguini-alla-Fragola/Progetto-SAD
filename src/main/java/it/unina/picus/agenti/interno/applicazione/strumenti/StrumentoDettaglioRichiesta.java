@@ -68,7 +68,7 @@ class StrumentoDettaglioRichiesta extends StrumentoDiLettura {
         account.add(dettaglio.titolareId());
         account.add(dettaglio.erogatoreAssegnatoId());
         elencoContatti.forEach(contatto -> account.add(contatto.erogatoreId()));
-        var nomi = riferimenti.accountConRuolo(account);
+        var nomi = riferimenti.accountConRuolo(chiamata.identita().accountId(), account);
         Instant adesso = clock.instant();
         List<VoceContatto> voci = elencoContatti.stream().map(contatto -> new VoceContatto(
                 nomi.get(contatto.erogatoreId()).nome(), nomi.get(contatto.erogatoreId()).ruolo(), contatto.ambito().name(),

@@ -1,4 +1,5 @@
-/* Assistenti AI: consenso al collegamento (pagina di accesso) e assistenti collegati all'account (pagina documento). */
+/* Assistenti AI: consenso al collegamento e azione da confermare (pagine di accesso), scheda «Assistenti AI» del
+   profilo e delle impostazioni del Banco, assistenti collegati nei Logs del Banco. */
 
 .assistente-segno { display: grid; flex: none; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: var(--radius-sm); background: var(--color-mist); color: var(--color-primary); }
 .assistente-segno .icon { width: 1.25rem; height: 1.25rem; }
@@ -53,28 +54,130 @@
 .azione-pagina a { display: inline-flex; align-items: center; gap: .375rem; }
 .azione-pagina .icon { width: .875rem; height: .875rem; }
 
-/* Assistenti collegati */
-.assistenti { max-width: 52rem; }
-.assistenti-intro { max-width: 46rem; margin: 0; color: var(--color-slate-600); text-wrap: pretty; }
-.assistenti-sezione { display: grid; gap: .5rem; min-width: 0; }
-.assistenti-sezione .campo-aiuto { margin: 0; text-wrap: pretty; }
-.assistenti-sezione > .picus-esito { margin: 0; }
-.assistenti-sezione > .picus-esito:empty { display: none; }
-.assistenti-indirizzo { font-family: var(--font-mono); font-size: .9375rem; }
+/* Assistenti collegati all'account: righe con nome, uso, permessi e «Scollega». */
 .assistenti-elenco { margin: 0; padding: 0; list-style: none; }
 .assistenti-elenco:has(.assistenti-riga) { border-top: 1px solid var(--color-line); }
 .assistenti-riga { display: grid; grid-template-columns: 2.5rem minmax(0, 1fr) auto; align-items: center; gap: .875rem; padding-block: .875rem; border-bottom: 1px solid var(--color-line); }
+.assistenti-riga:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+.assistenti-riga[data-scollegato] .assistenti-testo { color: var(--color-slate-600); }
 .assistenti-testo { display: grid; gap: .125rem; min-width: 0; overflow-wrap: anywhere; }
 .assistenti-testo strong { font-size: .9375rem; }
 .assistenti-testo .picus-meta { margin: 0; font-size: .8125rem; text-wrap: pretty; }
 .assistenti-permessi { display: flex; flex-wrap: wrap; gap: .375rem; margin-top: .375rem; }
-.assistenti-vuoto { margin: 0; }
-.assistenti-vuoto[hidden] { display: none; }
+.assistenti-permessi:empty { display: none; }
 
-.assistenti-attesa .assistenti-riga { grid-template-columns: 2.5rem minmax(0, 1fr) auto; }
+/* Scheda «Assistenti AI» del profilo e delle impostazioni: blocchi con titolo, uno sotto l'altro. */
+.assistenti-blocco { display: grid; gap: .75rem; margin-top: 1.75rem; }
+.assistenti-blocco > h3 { margin: 0; font-size: 1.0625rem; }
+.assistenti-blocco > p { margin: 0; color: var(--color-slate-600); font-size: .9375rem; max-width: 70ch; }
+.assistenti-blocco .btn .icon, .garanzie-piccole .btn .icon { width: 1rem; height: 1rem; }
+.assistenti-account > .assistenti-spento { margin-top: 1.25rem; }
+.assistenti-blocco .picus-esito, .assistenti-account > .picus-esito { margin: 0; }
+.assistenti-blocco .picus-esito:empty, .assistenti-account > .picus-esito:empty, .impostazioni-vista > .picus-esito:empty { display: none; }
+.assistenti-account > [data-assistenti-riprova] { justify-self: start; margin-top: .5rem; }
 
+/* Tre passi per collegare: numeri perché l'ordine conta davvero. */
+.collega-passi { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; margin: 0; padding: 0; list-style: none; counter-reset: passo; }
+.collega-passi > li { display: grid; align-content: start; gap: .5rem; padding: 1rem 1.125rem 1.125rem; border: 1px solid var(--color-line); border-radius: 12px; background: var(--color-white); counter-increment: passo; }
+.collega-passi > li::before { display: grid; place-items: center; width: 1.75rem; height: 1.75rem; border-radius: 50%; background: var(--color-mist); color: var(--color-primary); font-weight: 750; font-size: .875rem; font-variant-numeric: tabular-nums; content: counter(passo); }
+.collega-passi h4 { margin: 0; font-size: 1rem; }
+.collega-passi p { margin: 0; color: var(--color-slate-700); font-size: .875rem; text-wrap: pretty; }
+.indirizzo-copia { display: grid; gap: .5rem; justify-items: start; }
+.indirizzo { display: block; width: 100%; padding: .5rem .625rem; border-radius: var(--radius-sm); background: var(--color-ground); color: var(--color-deep); font: .875rem/1.4 var(--font-mono); overflow-wrap: anywhere; }
+.copia-esito:empty { display: none; }
+.copia-esito { margin: 0; color: var(--color-success); font-size: .8125rem; font-weight: 650; }
+.copia-esito.picus-errore { color: var(--color-danger); }
+.come-si-fa { font-size: .875rem; }
+.come-si-fa summary { color: var(--color-primary); font-weight: 650; cursor: pointer; }
+.come-si-fa ol { margin: .5rem 0 0; padding-left: 1.1rem; color: var(--color-slate-700); }
+.come-si-fa li { margin: .25rem 0; }
+
+/* Azioni da confermare: tinta calda perché scadono, pulsanti diretti. */
+.azioni-attesa { display: grid; gap: .5rem; margin: 0; padding: 0; list-style: none; }
+.azione-riga { display: grid; grid-template-columns: 2.5rem minmax(0, 1fr) auto; gap: .5rem .875rem; align-items: center; padding: .875rem 1rem; border: 1px solid color-mix(in srgb, var(--color-warning) 35%, var(--color-line)); border-radius: 12px; background: var(--color-warning-bg); }
+.azione-riga:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+.azione-riga .assistente-segno { background: var(--color-white); color: var(--color-warning); }
+.azione-riga strong { display: block; font-size: .9375rem; overflow-wrap: anywhere; }
+.azione-riga .picus-meta { margin: .125rem 0 0; font-size: .8125rem; color: var(--color-slate-700); }
+.azione-riga .scade { font-variant-numeric: tabular-nums; font-weight: 650; color: var(--color-deep); }
+.azione-comandi { display: flex; gap: .5rem; align-items: center; }
+.azione-comandi:empty { display: none; }
+.azione-riga[data-fatta] { background: var(--color-success-bg); border-color: color-mix(in srgb, var(--color-success) 30%, var(--color-line)); }
+.azione-riga[data-fatta] .assistente-segno { color: var(--color-success); }
+.azione-riga[data-annullata] { background: var(--color-ground); border-color: var(--color-line); }
+.azione-riga[data-annullata] .assistente-segno { color: var(--color-slate-600); }
+.assistenti-blocco-interno { display: grid; gap: .5rem; }
+
+/* Riga compatta per collegare un altro assistente quando ce n'è già uno. */
+.collega-compatto { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .5rem 1rem; align-items: center; padding: .875rem 1rem; border: 1px solid var(--color-line); border-radius: 12px; background: var(--color-white); }
+.collega-compatto p { margin: 0; font-size: .875rem; color: var(--color-slate-700); }
+.collega-compatto code { font-family: var(--font-mono); overflow-wrap: anywhere; }
+[data-copia-area] { display: grid; gap: .5rem; }
+
+.scollega-conferma { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; font-size: .875rem; }
+.garanzie-piccole { margin-top: 1.75rem; padding-top: 1.25rem; border-top: 1px solid var(--color-line); }
+.garanzie-piccole h3 { margin: 0 0 .625rem; font-size: 1rem; }
+
+/* Banco: tentativi bloccati, assistenti ammessi con levetta, modalità di conferma. */
+.tentativi-elenco { display: grid; gap: .5rem; margin: 0; padding: 0; list-style: none; }
+.bloccato { display: grid; grid-template-columns: 2.5rem minmax(0, 1fr) auto; gap: .5rem .875rem; align-items: center; padding: .875rem 1rem; border-radius: 12px; background: var(--color-mist); }
+.bloccato p { margin: 0; font-size: .9375rem; text-wrap: pretty; overflow-wrap: anywhere; }
+.bloccato .picus-meta { font-size: .8125rem; }
+.ammessi-elenco { margin: 0; padding: 0; list-style: none; }
+.ammessi-elenco:not(:empty) { border-top: 1px solid var(--color-line); }
+.ammessi-elenco[aria-busy="true"]:empty { min-height: 3.5rem; }
+.ammessi-riga { display: grid; grid-template-columns: 2.5rem minmax(0, 1fr) auto; gap: .875rem; align-items: center; padding-block: .75rem; border-bottom: 1px solid var(--color-line); }
+.ammessi-riga > span:nth-child(2) { min-width: 0; overflow-wrap: anywhere; }
+.ammessi-riga strong { font-size: .9375rem; }
+.ammessi-riga .picus-meta { margin: 0; font-size: .8125rem; }
+.altro-sito summary { display: inline-flex; gap: .375rem; align-items: center; color: var(--color-primary); font-weight: 650; font-size: .9375rem; cursor: pointer; margin-top: .75rem; }
+.altro-sito summary .icon { width: 1rem; height: 1rem; }
+.altro-sito form { display: flex; flex-wrap: wrap; gap: .5rem; align-items: end; margin-top: .75rem; max-width: 40rem; }
+.altro-sito label { display: grid; gap: .25rem; flex: 1 1 16rem; font-size: .8125rem; font-weight: 650; color: var(--color-slate-700); }
+.altro-sito .campo-aiuto { margin: .5rem 0 0; }
+.scelta-conferma { display: grid; gap: .5rem; margin: 0; padding: 0; border: 0; }
+.scelta-conferma label { display: grid; grid-template-columns: 1.25rem minmax(0, 1fr); gap: .625rem; align-items: start; padding: .875rem 1rem; border: 1px solid var(--color-line); border-radius: 12px; background: var(--color-white); cursor: pointer; }
+.scelta-conferma label:has(input:checked) { border-color: var(--color-primary); background: var(--color-mist); }
+.scelta-conferma label:has(input:focus-visible) { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+.scelta-conferma:disabled label { cursor: progress; }
+.scelta-conferma input { margin-top: .25rem; accent-color: var(--color-primary); }
+.scelta-conferma strong { display: block; font-size: .9375rem; }
+.scelta-conferma span span { color: var(--color-slate-700); font-size: .875rem; }
+
+/* Banco: assistenti collegati di tutti gli account (Logs). */
+.collegati-strumenti { display: flex; flex-wrap: wrap; gap: .5rem .75rem; align-items: end; margin: 0 0 1rem; }
+.collegati-strumenti label { display: grid; gap: .25rem; font-size: .8125rem; font-weight: 650; color: var(--color-slate-700); }
+.collegati-strumenti .cerca { flex: 1 1 16rem; }
+.collegati-tabella { width: 100%; border-collapse: collapse; font-size: .875rem; }
+.collegati-tabella th { padding: .625rem .75rem; border-bottom: 1px solid var(--color-line); color: var(--color-slate-600); font-size: .8125rem; font-weight: 650; text-align: left; white-space: nowrap; }
+.collegati-tabella td { padding: .75rem; border-bottom: 1px solid var(--color-line); vertical-align: middle; }
+.collegati-tabella td.uso { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.collegati-tabella .permessi .badge-stato { white-space: normal; }
+.collegati-tabella td.chi { min-width: 13rem; }
+.collegati-tabella .chi strong { display: block; font-size: .9375rem; overflow-wrap: anywhere; }
+.collegati-tabella .chi span, .collegati-tabella .assistente span { color: var(--color-slate-600); font-size: .8125rem; }
+.collegati-tabella .assistente span { display: block; }
+.collegati-tabella td .badge-stato + .badge-stato { margin-left: .25rem; }
+.collegati-tabella .comandi { display: flex; justify-content: flex-end; gap: .25rem; white-space: nowrap; }
+.collegati-tabella tr[data-scollegato] td { color: var(--color-slate-600); }
+.uso-fermo { color: var(--color-warning); font-weight: 650; }
+.collegati-tabella .uso-fermo + .picus-meta { display: block; margin: 0; font-size: .8125rem; }
+.collegati-riepilogo { margin: 0 0 .75rem; color: var(--color-slate-700); font-size: .9375rem; }
+.collegati-riepilogo:focus { outline: none; }
+
+@media (max-width: 900px) {
+    .collega-passi { grid-template-columns: minmax(0, 1fr); }
+    .collegati-tabella thead { display: none; }
+    .collegati-tabella tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .125rem .75rem; padding: .75rem 0; border-bottom: 1px solid var(--color-line); }
+    .collegati-tabella td { padding: 0; border: 0; }
+    .collegati-tabella td.comandi-cella { grid-row: 1 / span 3; grid-column: 2; align-self: center; }
+}
 @media (max-width: 660px) {
-    .azione-dati > div { grid-template-columns: minmax(0, 1fr); }
-    .assistenti-riga, .assistenti-attesa .assistenti-riga { grid-template-columns: 2.5rem minmax(0, 1fr); }
+    .assistenti-riga { grid-template-columns: 2.5rem minmax(0, 1fr); }
     .assistenti-azioni { grid-column: 2; }
+    .azione-riga, .bloccato { grid-template-columns: 2.5rem minmax(0, 1fr); }
+    .azione-comandi, .bloccato .azione-comandi { grid-column: 2; flex-wrap: wrap; }
+    .collega-compatto { grid-template-columns: minmax(0, 1fr); }
+    .collega-compatto .btn { justify-self: start; }
+    .azione-dati > div { grid-template-columns: minmax(0, 1fr); }
 }
