@@ -96,21 +96,25 @@
             </div>
                 <div role="tabpanel" id="utenze-view-account" aria-labelledby="utenze-tab-account" tabindex="0">
                     <header class="vista-testata">
-                        <div>
-                            <h2 id="account-titolo" tabindex="-1">Account <span class="vista-conteggio" data-conteggio="account"></span></h2>
-                            <p class="picus-meta" id="esporta-opt-info">Il CSV include tutte le OPT attive e in attesa di attivazione, anche fuori dai filtri e dalla pagina corrente.</p>
+                        <h2 id="account-titolo" tabindex="-1">Account <span class="vista-conteggio" data-conteggio="account"></span></h2>
+                        <!--/* Le due anagrafiche si scaricano con lo stesso tracciato dei modelli di importazione. */-->
+                        <div class="esporta" data-esporta-anagrafiche>
+                            <button id="esporta-anagrafica" type="button" class="btn btn-secondary btn-sm esporta-pulsante" aria-expanded="false" aria-controls="esporta-voci" disabled>
+                                <svg class="icon" aria-hidden="true"><use href="/img/icons.svg#download"></use></svg><span data-testo>Esporta anagrafica</span><svg class="icon freccia" aria-hidden="true"><use href="/img/icons.svg#chevron"></use></svg>
+                            </button>
+                            <div id="esporta-voci" class="esporta-voci" hidden>
+                                <button type="button" class="esporta-voce" data-anagrafica="opt"><span class="esporta-icona"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#building"></use></svg></span><strong>OPT</strong><small>Codice struttura, denominazione, comune ed email</small></button>
+                                <button type="button" class="esporta-voce" data-anagrafica="operatori"><span class="esporta-icona"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#people"></use></svg></span><strong>Operatori</strong><small>Nome, cognome, codice fiscale, contatti, tipologia, comune e misure</small></button>
+                            </div>
                         </div>
-                        <button id="esporta-opt" type="button" class="btn btn-secondary btn-sm" aria-describedby="esporta-opt-info" disabled>
-                            <svg class="icon" aria-hidden="true"><use href="/img/icons.svg#download"></use></svg>Esporta anagrafica OPT
-                        </button>
                     </header>
-                    <p class="picus-esito" id="esporta-opt-esito" role="status"></p>
+                    <p class="esporta-errore" id="esporta-errore" role="status" hidden><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#info"></use></svg><span></span></p>
                     <div class="picus-list" id="account" aria-live="polite"></div>
                 </div>
                 <div role="tabpanel" id="utenze-view-opt" aria-labelledby="utenze-tab-opt" tabindex="0" hidden>
                     <header class="vista-testata"><h2>Nuova OPT</h2><div class="picus-actions"></div></header>
-                    <div class="modulo-singolo nuova-opt">
-                        <div class="campo"><label class="sr-only" for="nuova-opt-modo">Come aggiungere le organizzazioni</label><select id="nuova-opt-modo" class="form-control" data-scelte="segmenti" data-modo-opt><option value="una">Una alla volta</option><option value="csv">Da file CSV</option></select></div>
+                    <div class="modulo-singolo nuova-opt modi-creazione">
+                        <div class="campo"><label class="sr-only" for="nuova-opt-modo">Come aggiungere le organizzazioni</label><select id="nuova-opt-modo" class="form-control" data-scelte="segmenti" data-modo-creazione><option value="una">Una alla volta</option><option value="csv">Da file CSV</option></select></div>
                         <form id="nuova-opt" method="post" action="/api/opt" class="picus-form modulo modulo-singolo" data-modo="una">
                             <fieldset class="gruppo-campi"><legend>Organizzazione</legend>
                                 <label class="campo campo-esteso">Denominazione<input class="form-control" name="nome" type="text" maxlength="200" required></label>
@@ -140,20 +144,22 @@
                                     <label class="area-file area-file-centrata"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#plus"></use></svg><span><strong>Trascina qui il file</strong> o fai clic per sceglierlo</span><span class="area-file-nome" data-nome-file hidden></span><input class="form-control" name="file" type="file"
                                            required accept=".csv,text/csv" aria-describedby="csv-istruzioni"></label></li>
                                 <li><strong>Controlla e importa</strong>
-                                    <p id="csv-file-pronto" role="status">Prima dell’importazione vedi quante righe sono valide e quali hanno errori.</p></li>
+                                    <p id="csv-file-pronto" data-csv-passo role="status">Prima dell’importazione vedi quante righe sono valide e quali hanno errori.</p></li>
                             </ol>
                             <div class="form-submit">
                                 <button class="btn btn-primary" type="submit" disabled>Importa organizzazioni</button>
-                                <button class="btn btn-secondary" type="button" id="csv-annulla" hidden>Annulla controllo</button>
+                                <button class="btn btn-secondary" type="button" id="csv-annulla" data-csv-annulla hidden>Annulla controllo</button>
                                 <p class="picus-esito" role="status"></p>
                             </div>
                         </fieldset></form>
-                        <div class="picus-list" id="rapporto-csv" role="region" aria-label="Esiti e confronto delle righe CSV" hidden></div>
+                        <div class="picus-list rapporto-csv" id="rapporto-csv" role="region" aria-label="Esiti e confronto delle righe CSV" hidden></div>
                     </div>
                 </div>
                 <div role="tabpanel" id="utenze-view-operatore" aria-labelledby="utenze-tab-operatore" tabindex="0" hidden>
                     <header class="vista-testata"><h2>Nuovo operatore</h2><div class="picus-actions"></div></header>
-                    <form id="nuovo-operatore" class="picus-form" method="post" novalidate><fieldset class="campi-form modulo modulo-singolo" disabled>
+                    <div class="modulo-singolo modi-creazione">
+                    <div class="campo"><label class="sr-only" for="nuovo-operatore-modo">Come aggiungere gli operatori</label><select id="nuovo-operatore-modo" class="form-control" data-scelte="segmenti" data-modo-creazione><option value="una">Uno alla volta</option><option value="csv">Da file CSV</option></select></div>
+                    <form id="nuovo-operatore" class="picus-form" method="post" novalidate data-modo="una"><fieldset class="campi-form modulo modulo-singolo" disabled>
                         <fieldset class="gruppo-campi"><legend>Persona</legend>
                             <label class="campo">Nome<input class="form-control" name="nome" type="text" required></label>
                             <label class="campo">Cognome<input class="form-control" name="cognome" type="text" required></label>
@@ -169,6 +175,25 @@
                         <fieldset class="gruppo-campi" data-misure><legend>Misure che può erogare</legend><div class="picus-choices scelte-misure campo-esteso" data-cerca="Cerca una misura"></div></fieldset>
                         <div class="form-submit"><button class="btn btn-primary" type="submit">Crea l’operatore</button><p class="picus-esito" role="status">Il modulo si attiva dopo il caricamento del catalogo.</p></div>
                     </fieldset></form>
+                    <form id="csv-operatori" class="picus-form modulo-singolo" method="post" enctype="multipart/form-data" novalidate data-modo="csv" hidden><fieldset class="campi-form" disabled>
+                        <ol class="passi-csv">
+                            <li><strong>Scarica il modello</strong>
+                                <p id="csv-operatori-istruzioni">File UTF-8, massimo 1 MB. Comune con il codice ISTAT (per Aversa <code>061005</code>), misure con i loro codici separati da virgola, tipologia <code>interno</code> o <code>esterno</code>, a distanza <code>sì</code> o <code>no</code>.</p>
+                                <a class="btn btn-secondary btn-sm" href="/dati/modello-operatori.csv" download><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#download"></use></svg>Scarica il modello CSV</a></li>
+                            <li><strong>Carica il file compilato</strong>
+                                <label class="area-file area-file-centrata"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#plus"></use></svg><span><strong>Trascina qui il file</strong> o fai clic per sceglierlo</span><span class="area-file-nome" data-nome-file hidden></span><input class="form-control" name="file" type="file"
+                                       required accept=".csv,text/csv" aria-describedby="csv-operatori-istruzioni"></label></li>
+                            <li><strong>Controlla e importa</strong>
+                                <p data-csv-passo role="status">Prima dell’importazione vedi quante righe sono valide e quali hanno errori.</p></li>
+                        </ol>
+                        <div class="form-submit">
+                            <button class="btn btn-primary" type="submit" disabled>Importa operatori</button>
+                            <button class="btn btn-secondary" type="button" data-csv-annulla hidden>Annulla controllo</button>
+                            <p class="picus-esito" role="status"></p>
+                        </div>
+                    </fieldset></form>
+                    <div class="picus-list rapporto-csv" id="rapporto-csv-operatori" role="region" aria-label="Esiti delle righe CSV degli operatori" hidden></div>
+                    </div>
                 </div>
             </div>
         </section>

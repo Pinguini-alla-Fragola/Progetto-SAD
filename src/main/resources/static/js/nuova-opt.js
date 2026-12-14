@@ -61,19 +61,19 @@ export function collegaModuloNuovaOpt(form, aggiornaAccountBanco) {
 }
 
 /**
- * Scelta tra «Una alla volta» e «Da file CSV» nella vista Nuova OPT: mostra il modulo della modalità scelta e nasconde
- * l'altro, senza perdere quello che vi era stato scritto.
+ * Scelta tra un account alla volta e «Da file CSV» nelle viste Nuova OPT e Nuovo operatore: mostra il modulo della
+ * modalità scelta e nasconde l'altro, senza perdere quello che vi era stato scritto.
  *
  * @param {HTMLSelectElement | null} scelta select con le due modalità
  */
-export function collegaModiNuovaOpt(scelta) {
-    const radice = scelta?.closest('.nuova-opt');
+export function collegaModiCreazione(scelta) {
+    const radice = scelta?.closest('.modi-creazione');
     if (!radice) return;
     const moduli = Array.from(radice.querySelectorAll('form[data-modo]'));
     const mostra = () => {
         for (const modulo of moduli) modulo.hidden = modulo.dataset.modo !== scelta.value;
         // Il report del CSV appartiene alla sua modalità.
-        const rapporto = radice.querySelector('#rapporto-csv');
+        const rapporto = radice.querySelector('.rapporto-csv');
         if (rapporto && scelta.value !== 'csv') rapporto.hidden = true;
         else if (rapporto) rapporto.hidden = !rapporto.children.length;
     };

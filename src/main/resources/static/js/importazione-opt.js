@@ -191,19 +191,20 @@ function corpoConFile(file) {
 const conModifiche = righe => righe.some(voce => voce?.esito === 'CREATA' || voce?.esito === 'AGGIORNATA');
 
 /**
- * Modulo Banco di importazione CSV delle organizzazioni partner (#200): ogni file scelto si controlla subito, senza
- * registrare nulla, e solo un file controllato con righe da importare si può importare.
+ * Modulo Banco di importazione CSV, per le organizzazioni partner (#200) e per gli operatori: ogni file scelto si
+ * controlla subito, senza registrare nulla, e solo un file controllato con righe da importare si può importare.
  */
-class ImportazioneOpt {
-    constructor(form, rapporto, onMutazioneConfermata) {
+class ImportazioneCsv {
+    constructor(form, rapporto, rotta, onMutazioneConfermata) {
         this.form = form;
         this.rapporto = rapporto;
+        this.rotta = rotta;
         this.onMutazioneConfermata = onMutazioneConfermata;
         this.campoFile = form.querySelector('input[type="file"][name="file"]') || form.querySelector('input[type="file"]');
         this.invio = form.querySelector('button[type="submit"]');
-        this.annulla = form.querySelector('#csv-annulla');
+        this.annulla = form.querySelector('[data-csv-annulla]');
         this.esito = form.querySelector('.picus-esito');
-        this.passo = form.querySelector('#csv-file-pronto');
+        this.passo = form.querySelector('[data-csv-passo]');
         this.nomeFile = form.querySelector('[data-nome-file]');
         this.invioInCorso = false;
         /** File e identificativo del confronto mostrato in questa scheda. */
@@ -272,7 +273,7 @@ class ImportazioneOpt {
         try {
             // Due schede possono aver controllato lo stesso file prima e dopo una modifica della sede.
             const headers = { 'X-Picus-Controllo-CSV': crypto.randomUUID() };
-            const risultato = await api('/api/opt/importazioni/verifica',
+            const risultato = await api(this.rotta + '/verifica',
                 { method: 'POST', body: corpoConFile(file), headers, signal: controllo.signal });
             if (controllo.attuale()) this.mostraVerifica(risultato, { file, headers });
         } catch (causa) {
@@ -322,7 +323,7 @@ class ImportazioneOpt {
         mostraEsito(this.esito, 'Importazione in corso…');
         let risultato;
         try {
-            risultato = await api('/api/opt/importazioni',
+            risultato = await api(this.rotta,
                 { method: 'POST', body: corpoConFile(file), headers: this.verifica.headers });
         } catch (causa) {
             await this.importazioneNonRiuscita(causa);
@@ -393,11 +394,21 @@ class ImportazioneOpt {
     }
 }
 
-/** Collega il modulo Banco di importazione CSV delle organizzazioni partner (#200), una volta sola. */
-export function initImportazioneOpt({ onMutazioneConfermata } = {}) {
-    const form = document.getElementById('csv');
-    const rapporto = document.getElementById('rapporto-csv');
+/** Collega un modulo di importazione CSV della pagina, una volta sola. */
+function collegaImportazione(idForm, idRapporto, rotta, onMutazioneConfermata) {
+    const form = document.getElementById(idForm);
+    const rapporto = document.getElementById(idRapporto);
     if (!form || !rapporto || form.dataset?.importazioneAttiva === 'true') return;
     if (form.dataset) form.dataset.importazioneAttiva = 'true';
-    new ImportazioneOpt(form, rapporto, onMutazioneConfermata).collega();
+    new ImportazioneCsv(form, rapporto, rotta, onMutazioneConfermata).collega();
+}
+
+/** Collega il modulo Banco di importazione CSV delle organizzazioni partner (#200), una volta sola. */
+export function initImportazioneOpt({ onMutazioneConfermata } = {}) {
+    collegaImportazione('csv', 'rapporto-csv', '/api/opt/importazioni', onMutazioneConfermata);
+}
+
+/** Collega il modulo Banco di importazione CSV degli operatori, in «Nuovo operatore», una volta sola. */
+export function initImportazioneOperatori({ onMutazioneConfermata } = {}) {
+    collegaImportazione('csv-operatori', 'rapporto-csv-operatori', '/api/operatori/importazioni', onMutazioneConfermata);
 }

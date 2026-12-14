@@ -143,15 +143,15 @@ test('un errore del server su un altro campo non viene attribuito al comune', as
 });
 
 test('la scelta «Una alla volta» / «Da file CSV» mostra solo il modulo della modalità, e il report solo con il CSV', async () => {
-    const radice = new NodoFinto('div', { classe: 'nuova-opt' });
+    const radice = new NodoFinto('div', { classe: 'modi-creazione' });
     const scelta = Object.assign(new NodoFinto('select'), { value: 'una', closest: () => radice });
     const una = Object.assign(new NodoFinto('form'), { dataset: { modo: 'una' } });
     const csv = Object.assign(new NodoFinto('form'), { dataset: { modo: 'csv' }, hidden: true });
-    const rapporto = new NodoFinto('div', { id: 'rapporto-csv' });
+    const rapporto = new NodoFinto('div', { id: 'rapporto-csv', classe: 'rapporto-csv' });
     rapporto.append(new NodoFinto('article'));
     radice.append(scelta, una, csv, rapporto);
 
-    area.collegaModiNuovaOpt(scelta);
+    area.collegaModiCreazione(scelta);
     assert.deepEqual([una.hidden, csv.hidden, rapporto.hidden], [false, true, true]);
 
     scelta.value = 'csv';
@@ -167,5 +167,5 @@ test('la scelta «Una alla volta» / «Da file CSV» mostra solo il modulo della
 });
 
 test('senza la vista Nuova OPT la scelta delle modalità non fa nulla', () => {
-    assert.doesNotThrow(() => area.collegaModiNuovaOpt(null));
+    assert.doesNotThrow(() => area.collegaModiCreazione(null));
 });
