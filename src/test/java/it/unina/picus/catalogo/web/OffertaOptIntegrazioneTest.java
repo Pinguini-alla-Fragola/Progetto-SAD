@@ -23,6 +23,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -42,18 +43,18 @@ import it.unina.picus.shared.IntegrazionePostgresql;
  * Test di integrazione della technical task #168 «Test di aggiornamento e titolarità dell'offerta
  * OPT», sotto-task della user story #47 «Dichiarazione delle misure erogate dalla OPT».
  *
- * <p>I blocchi {@code @Nested} «Criterio 1..5» seguono gli Acceptance Criteria della #47; il blocco
+ * I blocchi {@code @Nested} «Criterio 1..5» seguono gli Acceptance Criteria della #47; il blocco
  * «Dopo il ritiro» copre il terzo criterio di completamento della #168 (ricerca, riferimenti storici
  * e richiesta di disponibilità sulla singola pratica). Per il criterio 4 la #652 distingue gli orari
- * abituali dell'offerta dalla disponibilità che si richiede per ciascuna pratica.</p>
+ * abituali dell'offerta dalla disponibilità che si richiede per ciascuna pratica.
  *
- * <p>Gli endpoint sono quelli reali di {@link OffertaOptController} e del modulo Richieste, con la
+ * Gli endpoint sono quelli reali di {@link OffertaOptController} e del modulo Richieste, con la
  * catena di sicurezza attiva: l'utente è simulato con l'UUID del proprio account, che esiste nel
  * database con lo stesso ruolo, e ogni comando porta il token CSRF, così un {@code 403} dipende solo
- * dalle regole di accesso. Ogni esito HTTP è affiancato dalla lettura delle righe su PostgreSQL.</p>
+ * dalle regole di accesso. Ogni esito HTTP è affiancato dalla lettura delle righe su PostgreSQL.
  *
- * <p>Le misure {@code M01..M03} sono quelle delle migrazioni, con identificativi crescenti. Napoli è
- * il comune di tutti gli account, quindi le OPT con offerta sono candidate nello stesso comune.</p>
+ * Le misure {@code M01..M03} sono quelle delle migrazioni, con identificativi crescenti. Napoli è
+ * il comune di tutti gli account, quindi le OPT con offerta sono candidate nello stesso comune.
  */
 @IntegrazionePostgresql
 @DisplayName("#168 Aggiornamento e titolarità dell'offerta OPT (US #47) su HTTP e PostgreSQL")
@@ -145,49 +146,58 @@ class OffertaOptIntegrazioneTest {
 
         @ParameterizedTest(name = "corpo [{0}]")
         @ValueSource(strings = {
-                "{}",
-                "{\"tramiteProfessionista\":\"true\"}",
-                "{\"tramiteProfessionista\":null}",
-                "{\"tramiteProfessionista\":1}",
-                "{\"tramiteProfessionista\":true,\"altro\":1}"})
+            "{}",
+            "{\"tramiteProfessionista\":\"true\"}",
+            "{\"tramiteProfessionista\":null}",
+            "{\"tramiteProfessionista\":1}",
+            "{\"tramiteProfessionista\":true,\"altro\":1}"})
         @DisplayName("Una modalità non booleana o un campo estraneo sono rifiutati")
         void rifiutaCorpoNonValido(String corpo) throws Exception {
             dichiaraConCorpo(optA, m01, corpo)
-                    .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.codice").value("BAD_REQUEST"))
-                    .andExpect(jsonPath("$.campi.tramiteProfessionista").isString())
-                    .andExpect(jsonPath("$.campi.misuraId").doesNotExist());
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.codice").value("BAD_REQUEST"))
+                .andExpect(jsonPath("$.campi.tramiteProfessionista").isString())
+                .andExpect(jsonPath("$.campi.misuraId").doesNotExist());
 
             assertThat(righe(optA)).isEmpty();
         }
 
         @ParameterizedTest(name = "corpo [{0}]")
         @ValueSource(strings = {
-                "",
-                "{\"tramiteProfessionista\":true,\"tramiteProfessionista\":false}",
-                "{\"tramiteProfessionista\":true} {}",
-                "{\"tramiteProfessionista\":",
-                "[true]",
-                "true"})
+            "",
+            "{\"tramiteProfessionista\":true,\"tramiteProfessionista\":false}",
+            "{\"tramiteProfessionista\":true} {}",
+            "{\"tramiteProfessionista\":",
+            "[true]",
+            "true"})
         @DisplayName("Un corpo illeggibile o che non è un oggetto è rifiutato come in ogni API, senza campi, e non salva nulla")
         void rifiutaCorpoIlleggibile(String corpo) throws Exception {
             dichiaraConCorpo(optA, m01, corpo)
-                    .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.codice").value("BAD_REQUEST"))
-                    .andExpect(jsonPath("$.messaggio").value("Formato dei dati non valido"))
-                    .andExpect(jsonPath("$.campi").isEmpty());
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.codice").value("BAD_REQUEST"))
+                .andExpect(jsonPath("$.messaggio").value("Formato dei dati non valido"))
+                .andExpect(jsonPath("$.campi").isEmpty());
 
             assertThat(righe(optA)).isEmpty();
         }
 
         @Test
-        @DisplayName("Un optId nel corpo non sceglie la OPT titolare: la richiesta è rifiutata")
+        @Tag("task-655")
+        @DisplayName("Un optId nel corpo, unica differenza da un corpo valido, non sceglie la OPT titolare: è rifiutato")
         void ignoraTitolareDalCorpo() throws Exception {
-            dichiaraConCorpo(optA, m01, "{\"tramiteProfessionista\":true,\"optId\":\"" + optB + "\"}")
-                    .andExpect(status().isBadRequest());
+            dichiara(optB, m01, true).andExpect(status().isNoContent());
+            String valido = """
+                {"tramiteProfessionista":false,"fasce":[{"giorno":2,"inizio":"08:30","fine":"12:30"}]}
+                """;
+            String conOptB = valido.replaceFirst("\\{", "{\"optId\":\"" + optB + "\",");
 
-            assertThat(righe(optA)).isEmpty();
-            assertThat(righe(optB)).isEmpty();
+            dichiaraConCorpo(optA, m01, valido).andExpect(status().isNoContent());
+            dichiaraConCorpo(optA, m01, conOptB).andExpect(status().isBadRequest());
+
+            assertThat(righe(optA)).containsExactly(m01 + ":false:true");
+            assertThat(fasce(optA, m01)).isEqualTo("2 08:30-12:30");
+            assertThat(righe(optB)).containsExactly(m01 + ":true:true");
+            assertThat(fasce(optB, m01)).isEqualTo("1 09:00-11:00|1 14:00-16:00|3 09:15-11:30");
         }
 
         @Test
@@ -195,8 +205,8 @@ class OffertaOptIntegrazioneTest {
         void consultaOptInesistente() throws Exception {
             for (UUID nonOpt : List.of(UUID.randomUUID(), banco, operatore)) {
                 mvc.perform(get(OFFERTA, nonOpt).with(user(banco.toString()).roles("BANCO")))
-                        .andExpect(status().isNotFound())
-                        .andExpect(jsonPath("$.codice").value("NOT_FOUND"));
+                    .andExpect(status().isNotFound())
+                    .andExpect(jsonPath("$.codice").value("NOT_FOUND"));
             }
         }
 
@@ -217,10 +227,10 @@ class OffertaOptIntegrazioneTest {
             disattiva(m02);
 
             dichiara(optA, m02, false)
-                    .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.codice").value("BAD_REQUEST"))
-                    .andExpect(jsonPath("$.messaggio").value(MISURA_NON_SELEZIONABILE))
-                    .andExpect(jsonPath("$.campi.misuraId").value(MISURA_NON_ATTIVA));
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.codice").value("BAD_REQUEST"))
+                .andExpect(jsonPath("$.messaggio").value(MISURA_NON_SELEZIONABILE))
+                .andExpect(jsonPath("$.campi.misuraId").value(MISURA_NON_ATTIVA));
 
             assertThat(righe(optA)).isEmpty();
             assertThat(offertaVistaDa(optA, "OPT", optA)).isEmpty();
@@ -230,9 +240,9 @@ class OffertaOptIntegrazioneTest {
         @DisplayName("Una misura inesistente non entra nell'offerta")
         void rifiutaMisuraInesistente() throws Exception {
             dichiara(optA, MISURA_INESISTENTE, false)
-                    .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.messaggio").value(MISURA_NON_SELEZIONABILE))
-                    .andExpect(jsonPath("$.campi.misuraId").value(MISURA_NON_ATTIVA));
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.messaggio").value(MISURA_NON_SELEZIONABILE))
+                .andExpect(jsonPath("$.campi.misuraId").value(MISURA_NON_ATTIVA));
 
             assertThat(righe(optA)).isEmpty();
         }
@@ -244,7 +254,7 @@ class OffertaOptIntegrazioneTest {
             disattiva(m01);
 
             dichiara(optA, m01, false).andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.campi.misuraId").value(MISURA_NON_ATTIVA));
+                .andExpect(jsonPath("$.campi.misuraId").value(MISURA_NON_ATTIVA));
 
             assertThat(righe(optA)).containsExactly(m01 + ":true:true");
         }
@@ -274,7 +284,7 @@ class OffertaOptIntegrazioneTest {
             ritira(optA, m01).andExpect(status().isNoContent());
 
             ritira(optA, m01).andExpect(status().isNotFound())
-                    .andExpect(jsonPath("$.messaggio").value("Offerta corrente non trovata"));
+                .andExpect(jsonPath("$.messaggio").value("Offerta corrente non trovata"));
             ritira(optA, m03).andExpect(status().isNotFound());
 
             assertThat(righe(optA)).containsExactly(m01 + ":true:false");
@@ -341,20 +351,21 @@ class OffertaOptIntegrazioneTest {
     class OffertaNellaRicerca {
 
         @Test
+        @Tag("task-655")
         @DisplayName("La ricerca elenca la OPT senza fasce e il dettaglio dell'offerta mostra gli orari settimanali")
         void orariSoloNelDettaglioOfferta() throws Exception {
             dichiara(optA, m01, true).andExpect(status().isNoContent());
             UUID richiesta = dati.richiesta(titolare, m01, "napoli", "PRESA_IN_CARICO", INVIATA_IL);
 
             MvcResult esito = mvc.perform(get(CANDIDATI, richiesta).with(user(banco.toString()).roles("BANCO")))
-                    .andExpect(status().isOk())
-                    .andExpect(jsonPath("$[0].erogatore.accountId").value(optA.toString()))
-                    .andExpect(jsonPath("$[0].erogatore.nomeVisualizzato").value("OPT alfa"))
-                    .andExpect(jsonPath("$[0].erogatore.tipo").value("OPT"))
-                    .andExpect(jsonPath("$[0].erogatore.comuneCodice").value("napoli"))
-                    .andExpect(jsonPath("$[0].erogatore.ambito").value("STESSO_COMUNE"))
-                    .andExpect(jsonPath("$[0].caricoAppuntamenti").value(0))
-                    .andReturn();
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].erogatore.accountId").value(optA.toString()))
+                .andExpect(jsonPath("$[0].erogatore.nomeVisualizzato").value("OPT alfa"))
+                .andExpect(jsonPath("$[0].erogatore.tipo").value("OPT"))
+                .andExpect(jsonPath("$[0].erogatore.comuneCodice").value("napoli"))
+                .andExpect(jsonPath("$[0].erogatore.ambito").value("STESSO_COMUNE"))
+                .andExpect(jsonPath("$[0].caricoAppuntamenti").value(0))
+                .andReturn();
 
             assertThat(candidati(esito)).containsExactly(optA);
             senzaDisponibilitaPreventive(esito, "$[0]", "$[0].erogatore");
@@ -362,12 +373,12 @@ class OffertaOptIntegrazioneTest {
             jsonPath("$[0].erogatore.fasce").doesNotHaveJsonPath().match(esito);
 
             MvcResult offerta = mvc.perform(get(OFFERTA, optA).with(user(banco.toString()).roles("BANCO")))
-                    .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.length()").value(1))
-                    .andExpect(jsonPath("$[0].misuraId").value(m01))
-                    .andExpect(jsonPath("$[0].tramiteProfessionista").value(true))
-                    .andExpect(jsonPath("$[0].fasce.length()").value(3))
-                    .andReturn();
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].misuraId").value(m01))
+                .andExpect(jsonPath("$[0].tramiteProfessionista").value(true))
+                .andExpect(jsonPath("$[0].fasce.length()").value(3))
+                .andReturn();
             senzaDisponibilitaPreventive(offerta, "$[0]");
         }
 
@@ -397,8 +408,8 @@ class OffertaOptIntegrazioneTest {
         @DisplayName("Un'altra OPT non consulta l'offerta di A")
         void altraOptNonConsulta() throws Exception {
             mvc.perform(get(OFFERTA, optA).with(user(optB.toString()).roles("OPT")))
-                    .andExpect(status().isForbidden())
-                    .andExpect(content().string(""));
+                .andExpect(status().isForbidden())
+                .andExpect(content().string(""));
         }
 
         @Test
@@ -427,13 +438,13 @@ class OffertaOptIntegrazioneTest {
                 mvc.perform(put(MISURA_OFFERTA, m01).with(user(attore.id().toString()).roles(attore.ruolo()))
                         .with(csrf()).contentType(MediaType.APPLICATION_JSON)
                         .content(singola(false)))
-                        .andExpect(status().isForbidden());
+                    .andExpect(status().isForbidden());
                 mvc.perform(delete(MISURA_OFFERTA, m01).with(user(attore.id().toString()).roles(attore.ruolo()))
                         .with(csrf()))
-                        .andExpect(status().isForbidden());
+                    .andExpect(status().isForbidden());
             }
             mvc.perform(get(OFFERTA, optA).with(user(operatore.toString()).roles("OPERATORE")))
-                    .andExpect(status().isForbidden());
+                .andExpect(status().isForbidden());
 
             assertThat(righe(optA)).containsExactly(m01 + ":true:true");
             assertThat(jdbc.queryForObject("select count(*) from catalogo_offerte_opt", Integer.class)).isEqualTo(1);
@@ -445,14 +456,14 @@ class OffertaOptIntegrazioneTest {
             mvc.perform(get(OFFERTA, optA)).andExpect(status().isUnauthorized());
             mvc.perform(put(MISURA_OFFERTA, m01).with(csrf()).contentType(MediaType.APPLICATION_JSON)
                     .content(singola(false)))
-                    .andExpect(status().isUnauthorized());
+                .andExpect(status().isUnauthorized());
             mvc.perform(delete(MISURA_OFFERTA, m01).with(csrf())).andExpect(status().isUnauthorized());
 
             mvc.perform(put(MISURA_OFFERTA, m01).with(user(optA.toString()).roles("OPT"))
                     .contentType(MediaType.APPLICATION_JSON).content(singola(false)))
-                    .andExpect(status().isForbidden());
+                .andExpect(status().isForbidden());
             mvc.perform(delete(MISURA_OFFERTA, m01).with(user(optA.toString()).roles("OPT")))
-                    .andExpect(status().isForbidden());
+                .andExpect(status().isForbidden());
 
             assertThat(righe(optA)).containsExactly(m01 + ":true:true");
         }
@@ -483,17 +494,17 @@ class OffertaOptIntegrazioneTest {
         void riferimentiStoriciConsultabili() throws Exception {
             dichiara(optA, m01, false).andExpect(status().isNoContent());
             UUID confermata = dati.appuntamento(titolare, m01, optA,
-                    Instant.now().plus(Duration.ofDays(7)), "CONFERMATA");
+                Instant.now().plus(Duration.ofDays(7)), "CONFERMATA");
 
             ritira(optA, m01).andExpect(status().isNoContent());
 
             for (var attore : List.of(new Attore(banco, "BANCO"), new Attore(optA, "OPT"))) {
                 mvc.perform(get(DETTAGLIO_RICHIESTA, confermata)
                         .with(user(attore.id().toString()).roles(attore.ruolo())))
-                        .andExpect(status().isOk())
-                        .andExpect(jsonPath("$.richiesta.stato").value("CONFERMATA"))
-                        .andExpect(jsonPath("$.richiesta.misuraId").value(m01))
-                        .andExpect(jsonPath("$.erogatoreAssegnatoId").value(optA.toString()));
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.richiesta.stato").value("CONFERMATA"))
+                    .andExpect(jsonPath("$.richiesta.misuraId").value(m01))
+                    .andExpect(jsonPath("$.erogatoreAssegnatoId").value(optA.toString()));
             }
             assertThat(dati.stato(confermata)).isEqualTo("CONFERMATA");
             assertThat(dati.erogatoreAssegnato(confermata)).isEqualTo(optA);
@@ -511,19 +522,19 @@ class OffertaOptIntegrazioneTest {
             ritira(optA, m01).andExpect(status().isNoContent());
 
             mvc.perform(get(CONTATTO, contatto).with(user(optA.toString()).roles("OPT")))
-                    .andExpect(status().isOk());
+                .andExpect(status().isOk());
             mvc.perform(post(RISPOSTA, contatto).with(user(optA.toString()).roles("OPT")).with(csrf())
                     .contentType(MediaType.APPLICATION_JSON).content("{\"disponibile\":true}"))
-                    .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.esito").value("DISPONIBILE"));
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.esito").value("DISPONIBILE"));
             assertThat(dati.esitoContatto(contatto)).isEqualTo("DISPONIBILE");
 
             mvc.perform(get(CONTATTI, richiesta).with(user(banco.toString()).roles("BANCO")))
-                    .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.length()").value(1))
-                    .andExpect(jsonPath("$[0].id").value(contatto.toString()))
-                    .andExpect(jsonPath("$[0].erogatoreId").value(optA.toString()))
-                    .andExpect(jsonPath("$[0].esito").value("DISPONIBILE"));
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].id").value(contatto.toString()))
+                .andExpect(jsonPath("$[0].erogatoreId").value(optA.toString()))
+                .andExpect(jsonPath("$[0].esito").value("DISPONIBILE"));
 
             // L'esito dell'assegnazione a una OPT che ha ritirato la misura dipende dalla Q-20:
             // sarà fissato in un test separato dopo la decisione, non qui.
@@ -560,7 +571,7 @@ class OffertaOptIntegrazioneTest {
 
     private ResultActions dichiaraConCorpo(UUID opt, long misura, String corpo) throws Exception {
         return mvc.perform(put(MISURA_OFFERTA, misura).with(user(opt.toString()).roles("OPT")).with(csrf())
-                .contentType(MediaType.APPLICATION_JSON).content(corpo));
+            .contentType(MediaType.APPLICATION_JSON).content(corpo));
     }
 
     private ResultActions ritira(UUID opt, long misura) throws Exception {
@@ -569,8 +580,8 @@ class OffertaOptIntegrazioneTest {
 
     private Creazione interpella(UUID richiesta, UUID erogatore) throws Exception {
         return new Creazione(mvc.perform(post(CONTATTI, richiesta).with(user(banco.toString()).roles("BANCO"))
-                .with(csrf()).contentType(MediaType.APPLICATION_JSON)
-                .content("{\"erogatoreId\":\"" + erogatore + "\",\"ambito\":\"STESSO_COMUNE\"}")));
+            .with(csrf()).contentType(MediaType.APPLICATION_JSON)
+            .content("{\"erogatoreId\":\"" + erogatore + "\",\"ambito\":\"STESSO_COMUNE\"}")));
     }
 
     private void disattiva(long misura) {
@@ -580,11 +591,21 @@ class OffertaOptIntegrazioneTest {
     /** Offerta restituita dall'API come sequenza {@code misuraId:tramiteProfessionista}, nell'ordine ricevuto. */
     private List<String> offertaVistaDa(UUID attore, String ruolo, UUID opt) throws Exception {
         MvcResult esito = mvc.perform(get(OFFERTA, opt).with(user(attore.toString()).roles(ruolo)))
-                .andExpect(status().isOk()).andReturn();
+            .andExpect(status().isOk()).andReturn();
         List<Map<String, Object>> voci = JsonPath.read(testo(esito), "$");
         return voci.stream()
-                .map(v -> ((Number) v.get("misuraId")).longValue() + ":" + v.get("tramiteProfessionista"))
-                .toList();
+            .map(v -> ((Number) v.get("misuraId")).longValue() + ":" + v.get("tramiteProfessionista"))
+            .toList();
+    }
+
+    /** Fasce salvate per OPT e misura come "giorno inizio-fine", in ordine, separate da una barra verticale. */
+    private String fasce(UUID opt, long misura) {
+        return String.join("|", jdbc.query("""
+                select giorno, to_char(inizio, 'HH24:MI') as inizio, to_char(fine, 'HH24:MI') as fine
+                from catalogo_orari_settimanali where opt_id = ? and misura_id = ?
+                order by giorno, inizio
+                """, (rs, n) -> rs.getInt("giorno") + " " + rs.getString("inizio") + "-" + rs.getString("fine"),
+            opt, misura));
     }
 
     /** Righe persistite della OPT come {@code misura:tramiteProfessionista:attiva}, ordinate per misura. */
@@ -597,7 +618,7 @@ class OffertaOptIntegrazioneTest {
 
     private List<UUID> candidatiPer(UUID richiesta) throws Exception {
         return candidati(mvc.perform(get(CANDIDATI, richiesta).with(user(banco.toString()).roles("BANCO")))
-                .andExpect(status().isOk()).andReturn());
+            .andExpect(status().isOk()).andReturn());
     }
 
     private static List<UUID> candidati(MvcResult esito) throws Exception {
@@ -610,8 +631,8 @@ class OffertaOptIntegrazioneTest {
      * Gli orari abituali della #652 sono nel campo {@code fasce}, verificato separatamente per le due risposte.
      */
     private static final List<String> CAMPI_DISPONIBILITA_PREVENTIVA = List.of(
-            "disponibilita", "disponibilitaPreventiva", "calendario", "giorni", "giorniDisponibili",
-            "fasceOrarie", "fasciaOraria", "orari", "slot");
+        "disponibilita", "disponibilitaPreventiva", "calendario", "giorni", "giorniDisponibili",
+        "fasceOrarie", "fasciaOraria", "orari", "slot");
 
     private static void senzaDisponibilitaPreventive(MvcResult esito, String... oggetti) throws Exception {
         String json = testo(esito);

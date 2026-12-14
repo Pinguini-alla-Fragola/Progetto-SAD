@@ -12,12 +12,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.nio.ByteBuffer;
+import java.sql.Timestamp;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CyclicBarrier;
@@ -29,6 +31,7 @@ import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -49,10 +52,10 @@ import it.unina.picus.shared.IntegrazionePostgresql;
  * coda e presa in carico, ricerca ordinata, interpello con avviso, integrazione con la risposta
  * della #51, assegnazione e casi di conflitto.
  *
- * <p>La catena di sicurezza è attiva. Gli utenti simulati hanno come nome l'UUID di un account
+ * La catena di sicurezza è attiva. Gli utenti simulati hanno come nome l'UUID di un account
  * sintetico con lo stesso ruolo nel database e ogni POST porta un token CSRF valido: un
  * {@code 403} dipende dunque dalle regole di accesso, non da CSRF o dalla risoluzione
- * dell'identità. Login e UI non sono oggetto di questi test.</p>
+ * dell'identità. Login e UI non sono oggetto di questi test.
  */
 @IntegrazionePostgresql
 @DisplayName("Coordinamento delle richieste via HTTP su PostgreSQL (#102)")
@@ -114,9 +117,9 @@ class CoordinamentoRichiesteControllerTest {
             dati.richiesta(titolare, m01, "napoli", "ANNULLATA", INVIO.plus(4, ChronoUnit.HOURS));
 
             mvc.perform(get("/api/richieste/coda").with(come(banco, BANCO)))
-                    .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.elementi[*].id", contains(prima.toString(), seconda.toString(), terza.toString())))
-                    .andExpect(jsonPath("$.elementi[*].stato", contains("CREATA", "PRESA_IN_CARICO", "IN_PROGRAMMAZIONE")));
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.elementi[*].id", contains(prima.toString(), seconda.toString(), terza.toString())))
+                .andExpect(jsonPath("$.elementi[*].stato", contains("CREATA", "PRESA_IN_CARICO", "IN_PROGRAMMAZIONE")));
         }
 
         @Test
@@ -126,8 +129,8 @@ class CoordinamentoRichiesteControllerTest {
 
             for (int i = 0; i < 2; i++) {
                 mvc.perform(get("/api/richieste/{id}", richiesta).with(come(banco, BANCO)))
-                        .andExpect(status().isOk())
-                        .andExpect(jsonPath("$.richiesta.stato").value("CREATA"));
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.richiesta.stato").value("CREATA"));
             }
             mvc.perform(get("/api/richieste/coda").with(come(banco, BANCO))).andExpect(status().isOk());
 
@@ -140,9 +143,9 @@ class CoordinamentoRichiesteControllerTest {
             UUID richiesta = creata();
 
             presaInCarico(banco, BANCO, richiesta)
-                    .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.id").value(richiesta.toString()))
-                    .andExpect(jsonPath("$.stato").value("PRESA_IN_CARICO"));
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(richiesta.toString()))
+                .andExpect(jsonPath("$.stato").value("PRESA_IN_CARICO"));
 
             assertThat(dati.stato(richiesta)).isEqualTo("PRESA_IN_CARICO");
             assertThat(dati.contatti(richiesta)).isZero();
@@ -154,9 +157,9 @@ class CoordinamentoRichiesteControllerTest {
             UUID richiesta = creata();
 
             mvc.perform(post("/api/richieste/{id}/presa-in-carico", richiesta).with(come(banco, BANCO)).with(csrf())
-                            .contentType(MediaType.APPLICATION_JSON).content("{}"))
-                    .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.stato").value("PRESA_IN_CARICO"));
+                    .contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.stato").value("PRESA_IN_CARICO"));
         }
 
         @ParameterizedTest(name = "corpo {0}")
@@ -166,8 +169,8 @@ class CoordinamentoRichiesteControllerTest {
             UUID richiesta = creata();
 
             mvc.perform(post("/api/richieste/{id}/presa-in-carico", richiesta).with(come(banco, BANCO)).with(csrf())
-                            .contentType(MediaType.APPLICATION_JSON).content(corpo))
-                    .andExpect(status().isBadRequest());
+                    .contentType(MediaType.APPLICATION_JSON).content(corpo))
+                .andExpect(status().isBadRequest());
 
             assertThat(dati.stato(richiesta)).isEqualTo("CREATA");
         }
@@ -179,7 +182,7 @@ class CoordinamentoRichiesteControllerTest {
             UUID richiesta = dati.richiesta(titolare, m01, "napoli", stato, INVIO);
 
             presaInCarico(banco, BANCO, richiesta).andExpect(status().isConflict())
-                    .andExpect(jsonPath("$.codice").value("CONFLICT"));
+                .andExpect(jsonPath("$.codice").value("CONFLICT"));
 
             assertThat(dati.stato(richiesta)).isEqualTo(stato);
         }
@@ -208,7 +211,7 @@ class CoordinamentoRichiesteControllerTest {
 
             mvc.perform(get("/api/richieste/coda")).andExpect(status().isUnauthorized());
             mvc.perform(post("/api/richieste/{id}/presa-in-carico", richiesta).with(csrf()))
-                    .andExpect(status().isUnauthorized());
+                .andExpect(status().isUnauthorized());
 
             assertThat(dati.stato(richiesta)).isEqualTo("CREATA");
         }
@@ -226,12 +229,12 @@ class CoordinamentoRichiesteControllerTest {
             mvc.perform(get("/api/richieste/coda").with(come(attore, ruolo))).andExpect(status().isForbidden());
             presaInCarico(attore, ruolo, creata).andExpect(status().isForbidden());
             mvc.perform(get("/api/richieste/{id}/candidati", presa).with(come(attore, ruolo)))
-                    .andExpect(status().isForbidden());
+                .andExpect(status().isForbidden());
             interpella(attore, ruolo, presa, optLimitrofa, COMUNE_LIMITROFO).andExpect(status().isForbidden());
             mvc.perform(get("/api/richieste/{id}/contatti", presa).with(come(attore, ruolo)))
-                    .andExpect(status().isForbidden());
+                .andExpect(status().isForbidden());
             mvc.perform(get("/api/richieste/{id}/contatti/{c}", presa, contatto).with(come(attore, ruolo)))
-                    .andExpect(status().isForbidden());
+                .andExpect(status().isForbidden());
             assegna(attore, ruolo, contatto).andExpect(status().isForbidden());
 
             assertThat(dati.stato(creata)).isEqualTo("CREATA");
@@ -247,6 +250,7 @@ class CoordinamentoRichiesteControllerTest {
     class Candidati {
 
         @Test
+        @Tag("task-665")
         @DisplayName("Ordine completo con dati sintetici e carico dei soli appuntamenti Confermata futuri")
         void ordineCompleto() throws Exception {
             dati.abilitaADistanza(m01);
@@ -265,19 +269,19 @@ class CoordinamentoRichiesteControllerTest {
             UUID richiesta = presaInCaricoDiProva();
 
             String corpo = mvc.perform(get("/api/richieste/{id}/candidati", richiesta).with(come(banco, BANCO)))
-                    .andExpect(status().isOk())
-                    .andReturn().getResponse().getContentAsString();
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
 
             List<String> account = JsonPath.read(corpo, "$[*].erogatore.accountId");
             List<String> ambiti = JsonPath.read(corpo, "$[*].erogatore.ambito");
             List<Integer> carichi = JsonPath.read(corpo, "$[*].caricoAppuntamenti");
             assertThat(account).containsExactly(esterno.toString(), operatore.toString(), optLocale.toString(),
-                    centro.toString(), optLimitrofa.toString(), centro.toString());
+                centro.toString(), optLimitrofa.toString(), centro.toString());
             assertThat(ambiti).containsExactly(STESSO_COMUNE, STESSO_COMUNE, STESSO_COMUNE,
-                    COMUNE_LIMITROFO, COMUNE_LIMITROFO, A_DISTANZA);
+                COMUNE_LIMITROFO, COMUNE_LIMITROFO, A_DISTANZA);
             assertThat(carichi).containsExactly(1, 2, 0, 0, 0, 0);
             assertThat(JsonPath.<List<Boolean>>read(corpo, "$[*].caricoMinore"))
-                    .containsExactly(true, false, false, false, false, false);
+                .containsExactly(true, false, false, false, false, false);
             assertThat(JsonPath.<List<Integer>>read(corpo, "$[*].praticheDaFissare")).containsOnly(0);
             List<Number> attese = JsonPath.read(corpo, "$[*].ricalcoloTraMs");
             assertThat(attese).hasSize(6).allMatch(ms -> ms.longValue() > 0).containsOnly(attese.getFirst());
@@ -285,6 +289,7 @@ class CoordinamentoRichiesteControllerTest {
         }
 
         @Test
+        @Tag("task-665")
         @DisplayName("Un altro dettaglio vede una pratica da fissare solo dopo l'assegnazione")
         void caricoDiAltraPratica() throws Exception {
             UUID osservata = presaInCaricoDiProva();
@@ -292,16 +297,16 @@ class CoordinamentoRichiesteControllerTest {
             UUID contatto = contattoCreato(altra, optLocale, STESSO_COMUNE);
             risposta(optLocale, OPT, contatto, true).andExpect(status().isOk());
             mvc.perform(get("/api/richieste/{id}/candidati", osservata).with(come(banco, BANCO)))
-                    .andExpect(status().isOk())
-                    .andExpect(jsonPath("$[1].praticheDaFissare").value(0));
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[1].praticheDaFissare").value(0));
             assegna(banco, BANCO, contatto).andExpect(status().isOk());
             String corpo = mvc.perform(get("/api/richieste/{id}/candidati", osservata).with(come(banco, BANCO)))
-                    .andExpect(status().isOk())
-                    .andExpect(jsonPath("$[1].erogatore.accountId").value(optLocale.toString()))
-                    .andExpect(jsonPath("$[1].praticheDaFissare").value(1))
-                    .andExpect(jsonPath("$[1].caricoAppuntamenti").value(0))
-                    .andExpect(jsonPath("$[1].caricoMinore").value(false))
-                    .andReturn().getResponse().getContentAsString();
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[1].erogatore.accountId").value(optLocale.toString()))
+                .andExpect(jsonPath("$[1].praticheDaFissare").value(1))
+                .andExpect(jsonPath("$[1].caricoAppuntamenti").value(0))
+                .andExpect(jsonPath("$[1].caricoMinore").value(false))
+                .andReturn().getResponse().getContentAsString();
             assertThat(corpo).doesNotContain(altra.toString(), contatto.toString());
         }
 
@@ -312,10 +317,10 @@ class CoordinamentoRichiesteControllerTest {
             UUID richiesta = presaInCaricoDiProva();
 
             mvc.perform(get("/api/richieste/{id}/candidati", richiesta).with(come(banco, BANCO)))
-                    .andExpect(status().isOk())
-                    .andExpect(jsonPath("$", hasSize(3)))
-                    .andExpect(jsonPath("$[*].erogatore.ambito",
-                            contains(STESSO_COMUNE, STESSO_COMUNE, COMUNE_LIMITROFO)));
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(3)))
+                .andExpect(jsonPath("$[*].erogatore.ambito",
+                    contains(STESSO_COMUNE, STESSO_COMUNE, COMUNE_LIMITROFO)));
         }
 
         @Test
@@ -324,8 +329,8 @@ class CoordinamentoRichiesteControllerTest {
             UUID richiesta = dati.richiesta(titolare, dati.misura("M12"), "napoli", "PRESA_IN_CARICO", INVIO);
 
             mvc.perform(get("/api/richieste/{id}/candidati", richiesta).with(come(banco, BANCO)))
-                    .andExpect(status().isOk())
-                    .andExpect(jsonPath("$", hasSize(0)));
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(0)));
         }
 
         @Test
@@ -334,7 +339,7 @@ class CoordinamentoRichiesteControllerTest {
             UUID richiesta = presaInCaricoDiProva();
 
             mvc.perform(get("/api/richieste/{id}/candidati", richiesta).with(come(banco, BANCO)))
-                    .andExpect(status().isOk());
+                .andExpect(status().isOk());
 
             assertThat(dati.stato(richiesta)).isEqualTo("PRESA_IN_CARICO");
             assertThat(dati.contatti(richiesta)).isZero();
@@ -346,11 +351,11 @@ class CoordinamentoRichiesteControllerTest {
         void ricercaStatoIncompatibile() throws Exception {
             UUID creata = creata();
             mvc.perform(get("/api/richieste/{id}/candidati", creata).with(come(banco, BANCO)))
-                    .andExpect(status().isOk());
+                .andExpect(status().isOk());
             assertThat(jdbc.queryForObject("select stato from richieste where id = ?", String.class, creata))
-                    .isEqualTo("CREATA");
+                .isEqualTo("CREATA");
             mvc.perform(get("/api/richieste/{id}/candidati", UUID.randomUUID()).with(come(banco, BANCO)))
-                    .andExpect(status().isNotFound());
+                .andExpect(status().isNotFound());
         }
     }
 
@@ -364,12 +369,12 @@ class CoordinamentoRichiesteControllerTest {
             UUID richiesta = presaInCaricoDiProva();
 
             String corpo = interpella(banco, BANCO, richiesta, optLocale, STESSO_COMUNE)
-                    .andExpect(status().isCreated())
-                    .andExpect(jsonPath("$.richiestaId").value(richiesta.toString()))
-                    .andExpect(jsonPath("$.erogatoreId").value(optLocale.toString()))
-                    .andExpect(jsonPath("$.ambito").value(STESSO_COMUNE))
-                    .andExpect(jsonPath("$.esito").value("IN_ATTESA"))
-                    .andReturn().getResponse().getContentAsString();
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.richiestaId").value(richiesta.toString()))
+                .andExpect(jsonPath("$.erogatoreId").value(optLocale.toString()))
+                .andExpect(jsonPath("$.ambito").value(STESSO_COMUNE))
+                .andExpect(jsonPath("$.esito").value("IN_ATTESA"))
+                .andReturn().getResponse().getContentAsString();
             String contatto = JsonPath.read(corpo, "$.id");
 
             assertThat(dati.stato(richiesta)).isEqualTo("PRESA_IN_CARICO");
@@ -378,17 +383,17 @@ class CoordinamentoRichiesteControllerTest {
             assertThat(dati.avvisiCoerentiConIlContatto(richiesta)).isEqualTo(1);
 
             mvc.perform(get("/api/avvisi").with(come(optLocale, OPT)))
-                    .andExpect(status().isOk())
-                    .andExpect(jsonPath("$", hasSize(1)))
-                    .andExpect(jsonPath("$[0].tipo").value("RICHIESTA_DISPONIBILITA"))
-                    .andExpect(jsonPath("$[0].richiestaId").value(richiesta.toString()))
-                    .andExpect(jsonPath("$[0].contattoId").value(contatto));
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].tipo").value("RICHIESTA_DISPONIBILITA"))
+                .andExpect(jsonPath("$[0].richiestaId").value(richiesta.toString()))
+                .andExpect(jsonPath("$[0].contattoId").value(contatto));
             for (UUID altro : List.of(optLimitrofa, titolare, optEstranea)) {
                 mvc.perform(get("/api/avvisi").with(come(altro, OPT)))
-                        .andExpect(status().isOk()).andExpect(jsonPath("$", hasSize(0)));
+                    .andExpect(status().isOk()).andExpect(jsonPath("$", hasSize(0)));
             }
             mvc.perform(get("/api/avvisi").with(come(operatore, OPERATORE)))
-                    .andExpect(status().isOk()).andExpect(jsonPath("$", hasSize(0)));
+                .andExpect(status().isOk()).andExpect(jsonPath("$", hasSize(0)));
         }
 
         @Test
@@ -396,16 +401,16 @@ class CoordinamentoRichiesteControllerTest {
         void locationDelContatto() throws Exception {
             UUID richiesta = presaInCaricoDiProva();
             String corpo = interpella(banco, BANCO, richiesta, optLocale, STESSO_COMUNE)
-                    .andExpect(status().isCreated())
-                    .andReturn().getResponse().getContentAsString();
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
             String contatto = JsonPath.read(corpo, "$.id");
 
             interpella(banco, BANCO, richiesta, optLimitrofa, COMUNE_LIMITROFO).andExpect(status().isConflict());
             mvc.perform(get("/api/richieste/{id}/contatti/{c}", richiesta, contatto).with(come(banco, BANCO)))
-                    .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.esito").value("IN_ATTESA"));
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.esito").value("IN_ATTESA"));
             mvc.perform(get("/api/richieste/{id}/contatti/{c}", UUID.randomUUID(), contatto).with(come(banco, BANCO)))
-                    .andExpect(status().isNotFound());
+                .andExpect(status().isNotFound());
         }
 
         @Test
@@ -413,11 +418,11 @@ class CoordinamentoRichiesteControllerTest {
         void intestazioneLocation() throws Exception {
             UUID richiesta = presaInCaricoDiProva();
             var risultato = interpella(banco, BANCO, richiesta, optLocale, STESSO_COMUNE)
-                    .andExpect(status().isCreated()).andReturn();
+                .andExpect(status().isCreated()).andReturn();
             String contatto = JsonPath.read(risultato.getResponse().getContentAsString(), "$.id");
 
             assertThat(risultato.getResponse().getHeader("Location"))
-                    .isEqualTo("/api/richieste/" + richiesta + "/contatti/" + contatto);
+                .isEqualTo("/api/richieste/" + richiesta + "/contatti/" + contatto);
         }
 
         @Test
@@ -427,21 +432,21 @@ class CoordinamentoRichiesteControllerTest {
             UUID contatto = contattoCreato(richiesta, optLocale, STESSO_COMUNE);
 
             mvc.perform(get("/api/contatti-disponibilita/{id}", contatto).with(come(optLocale, OPT)))
-                    .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.contatto.id").value(contatto.toString()))
-                    .andExpect(jsonPath("$.nomeMisura").value("Accoglienza e ascolto"))
-                    .andExpect(jsonPath("$.comuneCodice").value("napoli"))
-                    .andExpect(jsonPath("$.tipoDestinatario").value("PERSONA"))
-                    .andExpect(jsonPath("$.description").doesNotExist())
-                    .andExpect(jsonPath("$.titolareId").doesNotExist());
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.contatto.id").value(contatto.toString()))
+                .andExpect(jsonPath("$.nomeMisura").value("Accoglienza e ascolto"))
+                .andExpect(jsonPath("$.comuneCodice").value("napoli"))
+                .andExpect(jsonPath("$.tipoDestinatario").value("PERSONA"))
+                .andExpect(jsonPath("$.description").doesNotExist())
+                .andExpect(jsonPath("$.titolareId").doesNotExist());
             mvc.perform(get("/api/contatti-disponibilita/{id}", contatto).with(come(optLimitrofa, OPT)))
-                    .andExpect(status().isForbidden());
+                .andExpect(status().isForbidden());
             mvc.perform(get("/api/contatti-disponibilita/{id}", contatto).with(come(titolare, OPT)))
-                    .andExpect(status().isForbidden());
+                .andExpect(status().isForbidden());
             mvc.perform(get("/api/contatti-disponibilita/{id}", contatto).with(come(operatore, OPERATORE)))
-                    .andExpect(status().isForbidden());
+                .andExpect(status().isForbidden());
             mvc.perform(get("/api/contatti-disponibilita/{id}", contatto).with(come(banco, BANCO)))
-                    .andExpect(status().isForbidden());
+                .andExpect(status().isForbidden());
         }
 
         @Test
@@ -456,7 +461,7 @@ class CoordinamentoRichiesteControllerTest {
             assertThat(dati.esitoContatto(contatto)).isEqualTo("IN_ATTESA");
 
             risposta(optLocale, OPT, contatto, true).andExpect(status().isOk())
-                    .andExpect(jsonPath("$.esito").value("DISPONIBILE"));
+                .andExpect(jsonPath("$.esito").value("DISPONIBILE"));
             assertThat(dati.stato(richiesta)).isEqualTo("PRESA_IN_CARICO");
         }
 
@@ -467,10 +472,10 @@ class CoordinamentoRichiesteControllerTest {
             UUID contatto = contattoCreato(richiesta, operatore, STESSO_COMUNE);
 
             mvc.perform(get("/api/avvisi").with(come(operatore, OPERATORE)))
-                    .andExpect(status().isOk())
-                    .andExpect(jsonPath("$[*].contattoId", contains(contatto.toString())));
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[*].contattoId", contains(contatto.toString())));
             mvc.perform(get("/api/contatti-disponibilita/{id}", contatto).with(come(operatore, OPERATORE)))
-                    .andExpect(status().isOk());
+                .andExpect(status().isOk());
         }
 
         @Test
@@ -492,7 +497,7 @@ class CoordinamentoRichiesteControllerTest {
             UUID richiesta = presaInCaricoDiProva();
 
             interpella(banco, BANCO, richiesta, optEstranea, STESSO_COMUNE).andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.campi.contatto").isString());
+                .andExpect(jsonPath("$.campi.contatto").isString());
             interpella(banco, BANCO, richiesta, optLocale, COMUNE_LIMITROFO).andExpect(status().isBadRequest());
             interpella(banco, BANCO, richiesta, optLimitrofa, STESSO_COMUNE).andExpect(status().isBadRequest());
             interpella(banco, BANCO, richiesta, banco, STESSO_COMUNE).andExpect(status().isBadRequest());
@@ -504,22 +509,22 @@ class CoordinamentoRichiesteControllerTest {
 
         @ParameterizedTest(name = "corpo {0}")
         @ValueSource(strings = {
-                "{\"erogatoreId\":\"{id}\",\"ambito\":\"STESSO_COMUNE\",\"nota\":\"extra\"}",
-                "{\"erogatoreId\":\"{id}\"}",
-                "{\"ambito\":\"STESSO_COMUNE\"}",
-                "{\"erogatoreId\":\"non-un-uuid\",\"ambito\":\"STESSO_COMUNE\"}",
-                "{\"erogatoreId\":\"{id}\",\"ambito\":\"ALTROVE\"}",
-                "{\"erogatoreId\":\"{id}\",\"ambito\":null}",
-                "{\"erogatoreId\":\"{id}\",\"erogatoreId\":\"{id}\",\"ambito\":\"STESSO_COMUNE\"}",
-                "null",
-                "{"})
+            "{\"erogatoreId\":\"{id}\",\"ambito\":\"STESSO_COMUNE\",\"nota\":\"extra\"}",
+            "{\"erogatoreId\":\"{id}\"}",
+            "{\"ambito\":\"STESSO_COMUNE\"}",
+            "{\"erogatoreId\":\"non-un-uuid\",\"ambito\":\"STESSO_COMUNE\"}",
+            "{\"erogatoreId\":\"{id}\",\"ambito\":\"ALTROVE\"}",
+            "{\"erogatoreId\":\"{id}\",\"ambito\":null}",
+            "{\"erogatoreId\":\"{id}\",\"erogatoreId\":\"{id}\",\"ambito\":\"STESSO_COMUNE\"}",
+            "null",
+            "{"})
         @DisplayName("Corpi con campi extra, mancanti, duplicati o malformati ricevono 400 senza contatti")
         void corpoNonValido(String modello) throws Exception {
             UUID richiesta = presaInCaricoDiProva();
 
             mvc.perform(post("/api/richieste/{id}/contatti", richiesta).with(come(banco, BANCO)).with(csrf())
-                            .contentType(MediaType.APPLICATION_JSON).content(modello.replace("{id}", optLocale.toString())))
-                    .andExpect(status().isBadRequest());
+                    .contentType(MediaType.APPLICATION_JSON).content(modello.replace("{id}", optLocale.toString())))
+                .andExpect(status().isBadRequest());
 
             assertThat(dati.contatti(richiesta)).isZero();
             assertThat(dati.avvisi(richiesta)).isZero();
@@ -530,16 +535,16 @@ class CoordinamentoRichiesteControllerTest {
         void identificativoCanonico() throws Exception {
             UUID richiesta = presaInCaricoDiProva();
             String base64 = Base64.getEncoder().encodeToString(ByteBuffer.allocate(16)
-                    .putLong(optLocale.getMostSignificantBits()).putLong(optLocale.getLeastSignificantBits()).array());
+                .putLong(optLocale.getMostSignificantBits()).putLong(optLocale.getLeastSignificantBits()).array());
 
             for (String forma : List.of(base64, "1-2-3-4-5")) {
                 interpellaCon(richiesta, forma).andExpect(status().isBadRequest())
-                        .andExpect(jsonPath("$.campi.erogatoreId").value("Seleziona un account erogatore valido"));
+                    .andExpect(jsonPath("$.campi.erogatoreId").value("Seleziona un account erogatore valido"));
             }
             assertThat(dati.contatti(richiesta)).isZero();
 
             interpellaCon(richiesta, optLocale.toString().toUpperCase(Locale.ROOT)).andExpect(status().isCreated())
-                    .andExpect(jsonPath("$.erogatoreId").value(optLocale.toString()));
+                .andExpect(jsonPath("$.erogatoreId").value(optLocale.toString()));
         }
 
         @Test
@@ -549,12 +554,12 @@ class CoordinamentoRichiesteControllerTest {
 
             for (String ambito : List.of(" STESSO_COMUNE ", "STESSO_COMUNE ", "\\tSTESSO_COMUNE")) {
                 interpellaCon(richiesta, optLocale.toString(), ambito).andExpect(status().isBadRequest())
-                        .andExpect(jsonPath("$.campi.ambito").value("Seleziona un ambito di erogazione valido"));
+                    .andExpect(jsonPath("$.campi.ambito").value("Seleziona un ambito di erogazione valido"));
             }
             assertThat(dati.contatti(richiesta)).isZero();
 
             interpellaCon(richiesta, optLocale.toString(), "STESSO_COMUNE").andExpect(status().isCreated())
-                    .andExpect(jsonPath("$.ambito").value("STESSO_COMUNE"));
+                .andExpect(jsonPath("$.ambito").value("STESSO_COMUNE"));
         }
 
         private ResultActions interpellaCon(UUID richiesta, String erogatoreId) throws Exception {
@@ -563,8 +568,8 @@ class CoordinamentoRichiesteControllerTest {
 
         private ResultActions interpellaCon(UUID richiesta, String erogatoreId, String ambito) throws Exception {
             return mvc.perform(post("/api/richieste/{id}/contatti", richiesta).with(come(banco, BANCO)).with(csrf())
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .content("{\"erogatoreId\":\"" + erogatoreId + "\",\"ambito\":\"" + ambito + "\"}"));
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"erogatoreId\":\"" + erogatoreId + "\",\"ambito\":\"" + ambito + "\"}"));
         }
 
         @Test
@@ -594,7 +599,7 @@ class CoordinamentoRichiesteControllerTest {
             UUID remoto = contattoCreato(richiesta, centro, A_DISTANZA);
             risposta(centro, OPERATORE, remoto, true).andExpect(status().isOk());
             assegna(banco, BANCO, remoto).andExpect(status().isOk())
-                    .andExpect(jsonPath("$.stato").value("IN_PROGRAMMAZIONE"));
+                .andExpect(jsonPath("$.stato").value("IN_PROGRAMMAZIONE"));
 
             assertThat(dati.erogatoreAssegnato(richiesta)).isEqualTo(centro);
             assertThat(dati.ambitoAssegnato(richiesta)).isEqualTo(A_DISTANZA);
@@ -643,7 +648,7 @@ class CoordinamentoRichiesteControllerTest {
                     Callable<Integer> comando = () -> {
                         barriera.await(30, TimeUnit.SECONDS);
                         return interpella(banco, BANCO, richiesta, erogatore, STESSO_COMUNE)
-                                .andReturn().getResponse().getStatus();
+                            .andReturn().getResponse().getStatus();
                     };
                     futuri.add(pool.submit(comando));
                 }
@@ -674,26 +679,26 @@ class CoordinamentoRichiesteControllerTest {
             UUID primo = contattoCreato(richiesta, operatore, STESSO_COMUNE);
 
             risposta(operatore, OPERATORE, primo, false).andExpect(status().isOk())
-                    .andExpect(jsonPath("$.esito").value("NON_DISPONIBILE"));
+                .andExpect(jsonPath("$.esito").value("NON_DISPONIBILE"));
             assertThat(dati.stato(richiesta)).isEqualTo("PRESA_IN_CARICO");
             assegna(banco, BANCO, primo).andExpect(status().isConflict());
 
             UUID secondo = contattoCreato(richiesta, optLocale, STESSO_COMUNE);
             risposta(optLocale, OPT, secondo, true).andExpect(status().isOk());
             assertThat(dati.stato(richiesta)).as("la risposta positiva da sola non assegna")
-                    .isEqualTo("PRESA_IN_CARICO");
+                .isEqualTo("PRESA_IN_CARICO");
 
             assegna(banco, BANCO, secondo).andExpect(status().isOk())
-                    .andExpect(jsonPath("$.id").value(richiesta.toString()))
-                    .andExpect(jsonPath("$.stato").value("IN_PROGRAMMAZIONE"));
+                .andExpect(jsonPath("$.id").value(richiesta.toString()))
+                .andExpect(jsonPath("$.stato").value("IN_PROGRAMMAZIONE"));
 
             assertThat(dati.stato(richiesta)).isEqualTo("IN_PROGRAMMAZIONE");
             assertThat(dati.erogatoreAssegnato(richiesta)).isEqualTo(optLocale);
             assertThat(dati.ambitoAssegnato(richiesta)).isEqualTo(STESSO_COMUNE);
             mvc.perform(get("/api/richieste/{id}/contatti", richiesta).with(come(banco, BANCO)))
-                    .andExpect(status().isOk())
-                    .andExpect(jsonPath("$[*].id", contains(primo.toString(), secondo.toString())))
-                    .andExpect(jsonPath("$[*].esito", contains("NON_DISPONIBILE", "DISPONIBILE")));
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[*].id", contains(primo.toString(), secondo.toString())))
+                .andExpect(jsonPath("$[*].esito", contains("NON_DISPONIBILE", "DISPONIBILE")));
         }
 
         @Test
@@ -702,16 +707,16 @@ class CoordinamentoRichiesteControllerTest {
             UUID richiesta = assegnataA(optLocale);
 
             mvc.perform(get("/api/richieste/{id}", richiesta).with(come(optLocale, OPT)))
-                    .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.erogatoreAssegnatoId").value(optLocale.toString()))
-                    .andExpect(jsonPath("$.description").doesNotExist());
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.erogatoreAssegnatoId").value(optLocale.toString()))
+                .andExpect(jsonPath("$.description").doesNotExist());
             mvc.perform(get("/api/richieste/{id}", richiesta).with(come(titolare, OPT)))
-                    .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.richiesta.stato").value("IN_PROGRAMMAZIONE"));
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.richiesta.stato").value("IN_PROGRAMMAZIONE"));
             mvc.perform(get("/api/richieste/{id}", richiesta).with(come(optLimitrofa, OPT)))
-                    .andExpect(status().isForbidden());
+                .andExpect(status().isForbidden());
             mvc.perform(get("/api/richieste/{id}", richiesta).with(come(operatore, OPERATORE)))
-                    .andExpect(status().isForbidden());
+                .andExpect(status().isForbidden());
         }
 
         @Test
@@ -803,7 +808,7 @@ class CoordinamentoRichiesteControllerTest {
 
             interpella(banco, BANCO, richiesta, operatore, STESSO_COMUNE).andExpect(status().isConflict());
             mvc.perform(get("/api/richieste/{id}/candidati", richiesta).with(come(banco, BANCO)))
-                    .andExpect(status().isConflict());
+                .andExpect(status().isConflict());
 
             assertThat(dati.contatti(richiesta)).isEqualTo(1);
             assertThat(dati.avvisi(richiesta)).isEqualTo(1);
@@ -817,9 +822,9 @@ class CoordinamentoRichiesteControllerTest {
             risposta(optLocale, OPT, positivo, true).andExpect(status().isOk());
 
             mvc.perform(post("/api/contatti-disponibilita/{id}/assegnazione", positivo).with(come(banco, BANCO))
-                            .with(csrf()).contentType(MediaType.APPLICATION_JSON)
-                            .content("{\"erogatoreId\":\"" + operatore + "\"}"))
-                    .andExpect(status().isBadRequest());
+                    .with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                    .content("{\"erogatoreId\":\"" + operatore + "\"}"))
+                .andExpect(status().isBadRequest());
             assegna(banco, BANCO, UUID.randomUUID()).andExpect(status().isNotFound());
 
             assertNessunaAssegnazione(richiesta);
@@ -840,6 +845,119 @@ class CoordinamentoRichiesteControllerTest {
         }
     }
 
+    @Nested
+    @Tag("task-665")
+    @DisplayName("#665 · Carico degli erogatori nei candidati: da fissare, confermati, annullati e rifiutati")
+    class CaricoDegliErogatori {
+
+        private static final Instant FUTURO = Instant.parse("2030-03-14T09:30:00Z");
+        private static final Instant PIU_AVANTI = Instant.parse("2030-03-21T09:30:00Z");
+
+        /*
+         * Gli impegni sono pratiche della OPT estranea, su misure e comuni diversi da quelli della pratica osservata,
+         * scritte sul database nello stato da provare. Il server usa l'orologio reale: "dopo l'inizio" è reso con un
+         * appuntamento già trascorso, "prima dell'inizio" con uno nel 2030. L'istante esatto dell'inizio è provato
+         * con l'orologio controllato in RichiestaRepositoryJpaTest e OrdinamentoErogatoriTest.
+         */
+        private long m02;
+        private UUID osservata;
+
+        @BeforeEach
+        void preparaCarico() {
+            m02 = dati.misura("M02");
+            osservata = presaInCaricoDiProva();
+        }
+
+        @Test
+        @DisplayName("Erogatore su più misure e comuni: 0 confermati · 1 da fissare, poi 1 · 0, poi 0 · 0")
+        void sequenzaDaFissareConfermataAnnullata() throws Exception {
+            assertThat(carico(operatore)).isEqualTo(new Carico(0, 0));
+
+            UUID pratica = daFissare(m02, "portici", operatore);
+            assertThat(carico(operatore)).isEqualTo(new Carico(0, 1));
+
+            conferma(pratica, FUTURO);
+            assertThat(carico(operatore)).isEqualTo(new Carico(1, 0));
+
+            annulla(pratica);
+            assertThat(carico(operatore)).isEqualTo(new Carico(0, 0));
+            assertThat(dati.stato(osservata)).as("la pratica osservata non cambia").isEqualTo("PRESA_IN_CARICO");
+            assertThat(dati.contatti(osservata)).isZero();
+        }
+
+        @Test
+        @DisplayName("Due confermati e uno da fissare: annullato un confermato e superato l'inizio dell'altro resta 0 · 1")
+        void dueConfermatiEUnoDaFissare() throws Exception {
+            UUID primo = dati.appuntamento(optEstranea, m01, operatore, FUTURO, "CONFERMATA");
+            UUID secondo = dati.appuntamento(optEstranea, m02, operatore, PIU_AVANTI, "CONFERMATA");
+            daFissare(m01, "portici", operatore);
+            assertThat(carico(operatore)).isEqualTo(new Carico(2, 1));
+
+            annulla(primo);
+            assertThat(carico(operatore)).isEqualTo(new Carico(1, 1));
+
+            jdbc.update("update richieste set accordo_data_ora = ? where id = ?",
+                Timestamp.from(Instant.now().minus(1, ChronoUnit.HOURS)), secondo);
+            assertThat(carico(operatore)).isEqualTo(new Carico(0, 1));
+            assertThat(dati.stato(secondo)).as("superato l'inizio la pratica resta confermata nello storico")
+                .isEqualTo("CONFERMATA");
+        }
+
+        @Test
+        @DisplayName("Una pratica da fissare conta finché è in programmazione; rifiutata o annullata smette di contare")
+        void daFissareFinoAlRifiutoOAnnullamento() throws Exception {
+            UUID rifiutata = daFissare(m01, "napoli", operatore);
+            UUID annullata = daFissare(m02, "portici", operatore);
+            assertThat(carico(operatore)).isEqualTo(new Carico(0, 2));
+
+            jdbc.update("update richieste set stato = 'RIFIUTATA', esito_il = now() where id = ?", rifiutata);
+            assertThat(carico(operatore)).isEqualTo(new Carico(0, 1));
+
+            annulla(annullata);
+            assertThat(carico(operatore)).isEqualTo(new Carico(0, 0));
+            assertThat(dati.erogatoreAssegnato(rifiutata)).as("l'erogatore resta registrato sulla pratica")
+                .isEqualTo(operatore);
+        }
+
+        private Carico carico(UUID erogatore) throws Exception {
+            String corpo = mvc.perform(get("/api/richieste/{id}/candidati", osservata).with(come(banco, BANCO)))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+            List<Map<String, Object>> voci = JsonPath.read(corpo, "$[?(@.erogatore.accountId == '" + erogatore + "')]");
+            assertThat(voci).as("candidato %s", erogatore).isNotEmpty();
+            var voce = voci.getFirst();
+            return new Carico(((Number) voce.get("caricoAppuntamenti")).intValue(),
+                ((Number) voce.get("praticheDaFissare")).intValue());
+        }
+
+        /** Pratica della OPT estranea assegnata all'erogatore e in attesa di appuntamento. */
+        private UUID daFissare(long misura, String comune, UUID erogatore) {
+            UUID id = dati.richiesta(optEstranea, misura, comune, "IN_PROGRAMMAZIONE", INVIO);
+            jdbc.update("update richieste set erogatore_id = ?, erogatore_ambito = 'STESSO_COMUNE' where id = ?",
+                erogatore, id);
+            return id;
+        }
+
+        private void conferma(UUID pratica, Instant inizio) {
+            jdbc.update("""
+                    update richieste set stato = 'CONFERMATA', esito_il = now(), accordo_modalita = 'IN_PRESENZA',
+                           accordo_data_ora = ?, accordo_luogo = 'Sede di esempio', accordo_nome_referente = 'Nome',
+                           accordo_cognome_referente = 'Cognome', accordo_telefono_referente = '+39 000 0000000'
+                    where id = ?
+                    """, Timestamp.from(inizio), pratica);
+        }
+
+        private void annulla(UUID pratica) {
+            jdbc.update("""
+                    update richieste set stato_prima_annullamento = stato, stato = 'ANNULLATA', esito_il = now(),
+                           motivo_annullamento = 'Imprevisto di prova'
+                    where id = ?
+                    """, pratica);
+        }
+    }
+
+    private record Carico(int confermati, int daFissare) {}
+
     private UUID creata() {
         return dati.richiesta(titolare, m01, "napoli", "CREATA", INVIO);
     }
@@ -857,30 +975,30 @@ class CoordinamentoRichiesteControllerTest {
     }
 
     private ResultActions interpella(UUID attore, String ruolo, UUID richiesta, UUID erogatore, String ambito)
-            throws Exception {
+        throws Exception {
         return mvc.perform(post("/api/richieste/{id}/contatti", richiesta).with(come(attore, ruolo)).with(csrf())
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"erogatoreId\":\"" + erogatore + "\",\"ambito\":\"" + ambito + "\"}"));
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("{\"erogatoreId\":\"" + erogatore + "\",\"ambito\":\"" + ambito + "\"}"));
     }
 
     private UUID contattoCreato(UUID richiesta, UUID erogatore, String ambito) throws Exception {
         String corpo = interpella(banco, BANCO, richiesta, erogatore, ambito)
-                .andExpect(status().isCreated())
-                .andExpect(header().exists("Location"))
-                .andReturn().getResponse().getContentAsString();
+            .andExpect(status().isCreated())
+            .andExpect(header().exists("Location"))
+            .andReturn().getResponse().getContentAsString();
         String id = JsonPath.read(corpo, "$.id");
         return UUID.fromString(id);
     }
 
     private ResultActions risposta(UUID attore, String ruolo, UUID contatto, boolean disponibile) throws Exception {
         return mvc.perform(post("/api/contatti-disponibilita/{id}/risposta", contatto).with(come(attore, ruolo))
-                .with(csrf()).contentType(MediaType.APPLICATION_JSON)
-                .content("{\"disponibile\": " + disponibile + "}"));
+            .with(csrf()).contentType(MediaType.APPLICATION_JSON)
+            .content("{\"disponibile\": " + disponibile + "}"));
     }
 
     private ResultActions assegna(UUID attore, String ruolo, UUID contatto) throws Exception {
         return mvc.perform(post("/api/contatti-disponibilita/{id}/assegnazione", contatto).with(come(attore, ruolo))
-                .with(csrf()));
+            .with(csrf()));
     }
 
     private void declina(UUID richiesta, UUID erogatore, String ruolo, String ambito) throws Exception {

@@ -26,6 +26,9 @@ import { dimenticaElenchi } from '../../main/resources/static/js/catalogo-condiv
 import { dimenticaTokenCsrf } from '../../main/resources/static/js/area-client.js';
 import { EVENTI, pubblica } from '../../main/resources/static/js/eventi-area.js';
 import { PRIMA_LETTURA_ENTRO } from '../../main/resources/static/js/aggiornamenti.js';
+import {
+    apriPannelloOrari, grigliaSettimana, intervalliDelGiorno, riepilogoOrari
+} from '../../main/resources/static/js/orari-offerta.js';
 
 const CSRF = { headerName: 'X-CSRF-TOKEN', token: 'csrf-168' };
 const MISURE = [
@@ -296,8 +299,8 @@ async function preparaVistaOpt(t, server) {
     const dom = costruisciVistaOpt();
     const doc = installaAmbiente(t, { body: dom.body, nodi: dom.nodi, server });
     const { initOfferteLatoOpt } = await import(
-        '../../main/resources/static/js/offerte-lato-opt.js?test168=' + Math.random()
-    );
+    '../../main/resources/static/js/offerte-lato-opt.js?test168=' + Math.random()
+        );
     const iscrizioni = [];
     await initOfferteLatoOpt({ segui: seguiSubito(iscrizioni) });
     return { ...interfacciaOpt(dom, doc), iscrizioni };
@@ -377,9 +380,9 @@ function dichiarazione(misure, tramiteProfessionista) {
 }
 
 const offerteIniziali = () => ({ 'opt-a': [
-    { misuraId: 3, tramiteProfessionista: true },
-    { misuraId: 1, tramiteProfessionista: false, fasce: [mattina] }
-] });
+        { misuraId: 3, tramiteProfessionista: true },
+        { misuraId: 1, tramiteProfessionista: false, fasce: [mattina] }
+    ] });
 
 test('lato OPT: mostra l’offerta corrente e abilita il modulo con le sole misure attive', async t => {
     const server = serverFinto({ offerte: offerteIniziali() });
@@ -673,9 +676,9 @@ test('lato OPT: gli orari si salvano sulla versione letta e un conflitto resta n
 
 test('lato OPT: durante il salvataggio il pannello non cambia più, nemmeno copiando da un’altra misura', async t => {
     const server = serverFinto({ offerte: { 'opt-a': [
-        { misuraId: 1, tramiteProfessionista: false, fasce: [mattina], versioneOrari: 0 },
-        { misuraId: 2, tramiteProfessionista: false, fasce: [mercoledi], versioneOrari: 0 }
-    ] } });
+                { misuraId: 1, tramiteProfessionista: false, fasce: [mattina], versioneOrari: 0 },
+                { misuraId: 2, tramiteProfessionista: false, fasce: [mercoledi], versioneOrari: 0 }
+            ] } });
     const ui = await preparaVistaOpt(t, server);
     const { risposta, consegna } = rispostaInSospeso();
     server.trattieni.set('/api/catalogo/offerte-opt/misure/1/orari', risposta);
@@ -699,9 +702,9 @@ test('lato OPT: durante il salvataggio il pannello non cambia più, nemmeno copi
 
 test('lato OPT: dopo un errore il pannello torna modificabile, copia compresa', async t => {
     const server = serverFinto({ offerte: { 'opt-a': [
-        { misuraId: 1, tramiteProfessionista: false, fasce: [mattina], versioneOrari: 0 },
-        { misuraId: 2, tramiteProfessionista: false, fasce: [mercoledi], versioneOrari: 0 }
-    ] } });
+                { misuraId: 1, tramiteProfessionista: false, fasce: [mattina], versioneOrari: 0 },
+                { misuraId: 2, tramiteProfessionista: false, fasce: [mercoledi], versioneOrari: 0 }
+            ] } });
     const ui = await preparaVistaOpt(t, server);
     server.rifiuta.set('/api/catalogo/offerte-opt/misure/1/orari', 503);
     await ui.riga(1).querySelector('.voce-orari').dispatch('click');
@@ -865,8 +868,8 @@ async function preparaVistaBanco(t, server, { schedaVisibile = true } = {}) {
     const doc = installaAmbiente(t, { body: dom.body, nodi: dom.nodi, server });
     if (schedaVisibile) mostraSchedaOfferte(doc);
     const { initOfferteLatoBanco } = await import(
-        '../../main/resources/static/js/offerte-lato-banco.js?test168=' + Math.random()
-    );
+    '../../main/resources/static/js/offerte-lato-banco.js?test168=' + Math.random()
+        );
     initOfferteLatoBanco();
     await attendiGiri();
     return interfacciaBanco(dom);
@@ -921,9 +924,9 @@ test('lato Banco: senza la rubrica l’errore è mostrato, e gli omonimi arrivan
 
 test('lato Banco: consulta in sola lettura l’offerta corrente di un’organizzazione', async t => {
     const server = serverFinto({ offerte: { 'opt-a': [
-        { misuraId: 1, tramiteProfessionista: false, fasce: [pomeriggio, mercoledi, mattina] },
-        { misuraId: 3, tramiteProfessionista: true }
-    ] } });
+                { misuraId: 1, tramiteProfessionista: false, fasce: [pomeriggio, mercoledi, mattina] },
+                { misuraId: 3, tramiteProfessionista: true }
+            ] } });
     const ui = await preparaVistaBanco(t, server);
 
     await ui.scegli('opt-a');
@@ -941,9 +944,9 @@ test('lato Banco: consulta in sola lettura l’offerta corrente di un’organizz
 
 test('lato Banco: dopo il ritiro della OPT la nuova consultazione mostra solo l’offerta corrente', async t => {
     const server = serverFinto({ offerte: { 'opt-a': [
-        { misuraId: 1, tramiteProfessionista: false },
-        { misuraId: 2, tramiteProfessionista: true }
-    ] } });
+                { misuraId: 1, tramiteProfessionista: false },
+                { misuraId: 2, tramiteProfessionista: true }
+            ] } });
     const ui = await preparaVistaBanco(t, server);
     await ui.scegli('opt-a');
     assert.equal(ui.voci().length, 2);
@@ -982,9 +985,9 @@ test('lato Banco: senza organizzazione scelta non parte la lettura e il campo è
 
 test('lato Banco: una risposta tardiva non sostituisce l’offerta dell’organizzazione scelta dopo', async t => {
     const server = serverFinto({ offerte: {
-        'opt-a': [{ misuraId: 1, tramiteProfessionista: false }],
-        'opt-b': [{ misuraId: 2, tramiteProfessionista: true }]
-    } });
+            'opt-a': [{ misuraId: 1, tramiteProfessionista: false }],
+            'opt-b': [{ misuraId: 2, tramiteProfessionista: true }]
+        } });
     const { risposta: lettaTardi, consegna: rilascia } = rispostaInSospeso();
     server.trattieni.set('/api/catalogo/offerte-opt/opt-a', lettaTardi);
     const ui = await preparaVistaBanco(t, server);
@@ -1096,4 +1099,172 @@ test('avvio della dashboard Banco: la consultazione dell’offerta di un’organ
     assert.match(ui.testoVoci()[0], /Tramite professionista esterno/);
     assert.equal(ui.esito.textContent, 'OPT Alfa: 1 misura dichiarata.');
     assert.deepEqual(server.comandi(), []);
+});
+
+/*
+ * #655, criterio 1: la griglia della settimana e il pannello degli orari (orari-offerta.js) da soli, fuori dalla
+ * vista. Rimozione dell'ultima fascia di un giorno, errori su fasce incomplete o invertite, pausa a metà giornata
+ * che resta in due fasce, offerta storica da completare, pannello che non salva senza giorni aperti, Esc ignorato
+ * durante il salvataggio e Annulla che non salva.
+ */
+function documentoDegliOrari(t) {
+    const body = new NodoFinto('body');
+    const doc = {
+        body,
+        activeElement: null,
+        createElement: tag => new NodoFinto(tag),
+        createElementNS: (_, tag) => new NodoFinto(tag),
+        createTextNode: testo => Object.assign(new NodoFinto('#text'), { textContent: String(testo) })
+    };
+    sostituisciGlobali(t, { document: doc, Option: OpzioneFinta });
+    return doc;
+}
+
+const giornoDellaGriglia = (griglia, numero) => griglia.giorni[numero - 1];
+const comandoConEtichetta = (radice, etichetta) =>
+    radice.querySelectorAll('button').find(b => b.getAttribute('aria-label') === etichetta);
+const comandoConTesto = (radice, testo) => radice.querySelectorAll('button').find(b => b.textContent === testo);
+const campiOra = giorno => giorno.fasce.querySelectorAll('input');
+
+function scriviFascia(giorno, indice, inizio, fine) {
+    const [dalle, alle] = giorno.fasce.children[indice].querySelectorAll('input');
+    dalle.value = inizio;
+    alle.value = fine;
+}
+
+test('#655 · togliere l’ultima fascia chiude il giorno, e un pannello senza giorni aperti non si salva', async t => {
+    const doc = documentoDegliOrari(t);
+    const salvate = [];
+    const dialogo = apriPannelloOrari({ codice: 'M01', nome: 'Accoglienza e ascolto', fasce: [mattina],
+        salva: fasce => { salvate.push(fasce); } });
+    dialogo.close = () => dialogo.dispatch('close');
+    const lunedi = dialogo.querySelectorAll('.giorno')[0];
+
+    await comandoConEtichetta(dialogo, 'Togli la fascia di lunedì').dispatch('click');
+
+    assert.equal(lunedi.querySelectorAll('.intervallo').length, 0);
+    assert.equal(lunedi.querySelector('input[type="checkbox"]').checked, false, 'il giorno risulta chiuso');
+    assert.equal(lunedi.hasAttribute('data-aperto'), false);
+    await comandoConTesto(dialogo, 'Salva orari').dispatch('click');
+    assert.deepEqual(salvate, [], 'nessun elenco vuoto parte verso il server');
+    assert.match(dialogo.textContent, /Apri almeno un giorno con una fascia\./);
+    assert.equal(dialogo.open, true);
+    assert.ok(doc.body.contains(dialogo));
+});
+
+test('#655 · togliere una fascia tra due conserva le altre del giorno e degli altri giorni', async t => {
+    documentoDegliOrari(t);
+    const griglia = grigliaSettimana([mattina, { giorno: 1, inizio: '12:00', fine: '13:00' }, pomeriggio, mercoledi],
+        'Accoglienza e ascolto');
+    const lunedi = giornoDellaGriglia(griglia, 1);
+    assert.equal(lunedi.fasce.children.length, 3);
+
+    await lunedi.fasce.children[1].querySelector('button').dispatch('click');
+
+    assert.deepEqual(griglia.leggi(), [mattina, pomeriggio, mercoledi]);
+    assert.equal(lunedi.aperto(), true);
+});
+
+test('#655 · fasce incomplete o invertite: errore sul giorno e sui campi, nessuna lettura finché non si correggono', t => {
+    const doc = documentoDegliOrari(t);
+    const griglia = grigliaSettimana([mattina, { giorno: 2, inizio: '10:00', fine: '12:00' },
+        { giorno: 3, inizio: '12:00', fine: '15:00' }, { giorno: 4, inizio: '09:00', fine: '09:30' }], 'M02');
+    const [, martedi, mercolediGiorno, giovedi] = griglia.giorni;
+    scriviFascia(martedi, 0, '10:00', '');
+    scriviFascia(mercolediGiorno, 0, '15:00', '12:00');
+    scriviFascia(giovedi, 0, '09:00', '09:00');
+
+    assert.equal(griglia.leggi(), null);
+
+    assert.equal(martedi.nodo.querySelector('.giorno-errore').textContent, 'Indica l’inizio e la fine di ogni fascia.');
+    for (const giorno of [mercolediGiorno, giovedi]) {
+        assert.equal(giorno.nodo.querySelector('.giorno-errore').textContent, 'La fine deve venire dopo l’inizio.');
+        assert.ok(campiOra(giorno).every(campo => campo.getAttribute('aria-invalid') === 'true'));
+        assert.ok(giorno.nodo.hasAttribute('data-errore'));
+    }
+    assert.equal(giornoDellaGriglia(griglia, 1).nodo.querySelector('.giorno-errore').textContent, '');
+    assert.ok(campiOra(giornoDellaGriglia(griglia, 1)).every(campo => campo.getAttribute('aria-invalid') === 'false'));
+    assert.ok(doc.activeElement === campiOra(martedi)[0], 'il fuoco va al primo giorno da correggere');
+
+    scriviFascia(martedi, 0, '10:00', '12:00');
+    scriviFascia(mercolediGiorno, 0, '12:00', '15:00');
+    scriviFascia(giovedi, 0, '09:00', '09:01');
+    assert.deepEqual(griglia.leggi(), [
+        mattina,
+        { giorno: 2, inizio: '10:00', fine: '12:00' },
+        { giorno: 3, inizio: '12:00', fine: '15:00' },
+        { giorno: 4, inizio: '09:00', fine: '09:01' }
+    ]);
+    assert.ok(griglia.giorni.every(giorno => giorno.nodo.querySelector('.giorno-errore').textContent === ''));
+});
+
+test('#655 · la pausa a metà giornata resta in due fasce nei dati; le sovrapposizioni si uniscono solo nella vista', t => {
+    documentoDegliOrari(t);
+    const griglia = grigliaSettimana([pomeriggio, mercoledi, mattina], 'M01');
+    assert.equal(giornoDellaGriglia(griglia, 1).fasce.children.length, 2);
+    assert.deepEqual(griglia.leggi(), [mattina, pomeriggio, mercoledi], 'fasce in ordine e non unite');
+
+    const sovrapposte = [mattina, { giorno: 1, inizio: '10:30', fine: '12:00' }];
+    assert.deepEqual(intervalliDelGiorno(sovrapposte, 1), [{ giorno: 1, inizio: '09:00', fine: '12:00' }]);
+    assert.equal(sovrapposte.length, 2, 'i dati di partenza non cambiano');
+    assert.deepEqual(sovrapposte[0], mattina);
+    assert.deepEqual(intervalliDelGiorno(sovrapposte, 2), []);
+});
+
+test('#655 · un’offerta storica senza orari ha tutti i giorni chiusi e si presenta come da inserire', t => {
+    documentoDegliOrari(t);
+    for (const fasce of [[], null, undefined]) {
+        const vista = riepilogoOrari(fasce);
+        assert.equal(vista.textContent, 'Orari da inserire');
+        assert.ok(vista.classList.contains('orari-mancanti'));
+    }
+    const griglia = grigliaSettimana([], 'M03');
+    assert.ok(griglia.giorni.every(giorno => !giorno.aperto()));
+    assert.deepEqual(griglia.leggi(), []);
+});
+
+test('#655 · un rifiuto del server resta nel pannello con la bozza; Esc è ignorato mentre il salvataggio è in corso', async t => {
+    const doc = documentoDegliOrari(t);
+    const attesa = rispostaInSospeso();
+    let chiusure = 0;
+    const dialogo = apriPannelloOrari({ codice: 'M01', nome: 'Accoglienza e ascolto', fasce: [mattina],
+        salva: () => attesa.risposta.then(errore => { throw errore; }), allaChiusura: () => { chiusure++; } });
+    dialogo.close = () => dialogo.dispatch('close');
+
+    const salvataggio = comandoConTesto(dialogo, 'Salva orari').dispatch('click');
+    await attendiGiri(2);
+    const esc = { prevenuto: false, preventDefault() { this.prevenuto = true; } };
+    await dialogo.dispatch('cancel', esc);
+    assert.equal(esc.prevenuto, true, 'Esc non chiude il pannello durante il salvataggio');
+    assert.equal(comandoConTesto(dialogo, 'Annulla').disabled, true);
+
+    attesa.consegna(new Error('Aggiungi almeno una fascia per la misura 1'));
+    await salvataggio;
+
+    assert.equal(chiusure, 0);
+    assert.match(dialogo.textContent, /Aggiungi almeno una fascia per la misura 1/);
+    assert.equal(comandoConTesto(dialogo, 'Salva orari').disabled, false);
+    assert.deepEqual(dialogo.querySelectorAll('.intervallo input').map(campo => campo.value), ['09:00', '11:00'],
+        'la bozza non si perde');
+    const escDopo = { prevenuto: false, preventDefault() { this.prevenuto = true; } };
+    await dialogo.dispatch('cancel', escDopo);
+    assert.equal(escDopo.prevenuto, false);
+    assert.ok(doc.body.contains(dialogo));
+});
+
+test('#655 · Annulla chiude il pannello senza salvare', async t => {
+    const doc = documentoDegliOrari(t);
+    const salvate = [];
+    let chiusure = 0;
+    const dialogo = apriPannelloOrari({ codice: 'M02', nome: 'Informazione', fasce: [mercoledi],
+        salva: fasce => { salvate.push(fasce); }, allaChiusura: () => { chiusure++; } });
+    dialogo.close = () => dialogo.dispatch('close');
+
+    const [dalle] = dialogo.querySelectorAll('.intervallo input');
+    dalle.value = '10:00';
+    await comandoConTesto(dialogo, 'Annulla').dispatch('click');
+
+    assert.deepEqual(salvate, []);
+    assert.equal(chiusure, 1);
+    assert.ok(!doc.body.contains(dialogo), 'il pannello è tolto dalla pagina');
 });
