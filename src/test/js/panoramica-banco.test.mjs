@@ -71,7 +71,7 @@ test('la riga apre la comunicazione e mostra conferme e aperture dall’email, c
     assert.equal(email.querySelector('.pan-piena').style.width, '25%');
 });
 
-test('promemoria e titolo vuoto si riconoscono; senza email consegnate la misura lo dice invece di 0%', t => {
+test('promemoria e titolo vuoto si riconoscono; senza email misurabili la misura lo dice invece di 0%', t => {
     installaDocumento(t);
     const riga = rigaLettura({ ...RIGA, titolo: '', genere: 'PROMEMORIA', destinatariTipo: 'GRUPPO_OPERATORI',
         destinatari: 1, confermate: 0, emailConsegnate: 0, emailAperte: 0 });
@@ -80,7 +80,7 @@ test('promemoria e titolo vuoto si riconoscono; senza email consegnate la misura
     assert.equal(riga.querySelector('.pan-voce span').textContent,
         'Promemoria · 10 dic 2026 · Gruppo di operatori · 1 destinatario');
     const email = riga.querySelectorAll('.pan-misura')[1];
-    assert.equal(email.textContent, 'Email Nessuna email consegnata');
+    assert.equal(email.textContent, 'Email Non misurabile');
     assert.equal(email.querySelector('.pan-traccia'), null);
     assert.equal(nomeMese('2027-01'), 'Gennaio 2027');
 });

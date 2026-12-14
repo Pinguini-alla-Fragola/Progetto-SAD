@@ -156,8 +156,9 @@ const NOMI_DESTINATARI = new Map(FILTRO_DESTINATARI.voci);
 
 /**
  * Riga del riquadro «Lettura delle comunicazioni»: oggetto che apre la comunicazione, data, destinatari e due misure,
- * le conferme di lettura su tutti i destinatari e le aperture dal pulsante dell'email sugli avvisi consegnati. Senza
- * avvisi consegnati la seconda misura dice che non ci sono email, invece di mostrare 0%.
+ * le conferme di lettura su tutti i destinatari e le aperture dal pulsante dell'email sulle email consegnate con il
+ * pulsante misurabile. Senza email di questo tipo, come quelle spedite prima del conteggio dei clic, la seconda misura
+ * dice «Non misurabile» invece di mostrare 0%.
  */
 export function rigaLettura({ id, titolo, genere, inviataIl, destinatariTipo, destinatari, confermate, emailConsegnate,
     emailAperte }) {
@@ -177,7 +178,7 @@ export function rigaLettura({ id, titolo, genere, inviataIl, destinatariTipo, de
         email = el('div', null, 'pan-misura');
         email.dataset.tipo = 'email';
         const testo = el('p', null, 'pan-misura-senza');
-        testo.append(el('span', 'Email ', 'pan-misura-etichetta'), 'Nessuna email consegnata');
+        testo.append(el('span', 'Email ', 'pan-misura-etichetta'), 'Non misurabile');
         email.append(testo);
     }
     riga.append(voce, misuraLettura('Lette', confermate, persone, '', 'lettura'), email);

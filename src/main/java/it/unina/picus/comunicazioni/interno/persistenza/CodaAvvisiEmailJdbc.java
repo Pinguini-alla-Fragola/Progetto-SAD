@@ -131,7 +131,8 @@ class CodaAvvisiEmailJdbc implements CodaAvvisiEmail {
                 update comunicazioni_avvisi_email
                    set stato = :stato, disponibile_dal = :prossimo, prenotazione_id = null, aggiornato_il = :ora,
                        prima_consegna_il = case when :stato = 'INVIATO'
-                                                then coalesce(prima_consegna_il, :ora) else prima_consegna_il end
+                                                then coalesce(prima_consegna_il, :ora) else prima_consegna_il end,
+                       link_consegnato = link_consegnato or :stato = 'INVIATO'
                  where comunicazione_id = :comunicazione and destinatario_id = :destinatario
                    and prenotazione_id = :prenotazione and stato = 'IN_CODA'
                 """)
@@ -148,7 +149,7 @@ class CodaAvvisiEmailJdbc implements CodaAvvisiEmail {
     @Transactional
     public boolean registraClic(UUID comunicazioneId, UUID destinatarioId, String codice, Instant ora) {
         return jdbc.sql("""
-                update comunicazioni_avvisi_email set primo_clic_il = :ora
+                update comunicazioni_avvisi_email set primo_clic_il = :ora, link_consegnato = true
                  where comunicazione_id = :comunicazione and destinatario_id = :destinatario
                    and codice_link = :codice and primo_clic_il is null
                 """)

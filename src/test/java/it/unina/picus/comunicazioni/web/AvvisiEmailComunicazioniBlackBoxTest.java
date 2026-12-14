@@ -861,7 +861,11 @@ class AvvisiEmailComunicazioniBlackBoxTest extends BlackBoxPostgresTest {
                 api(banco, get(LETTURA).param("dimensione", "100")).getContentAsString(StandardCharsets.UTF_8),
                 "$.elementi[?(@.id == '" + id + "')]");
         assertThat(righe).as("la comunicazione è nel riquadro della lettura").hasSize(1);
-        return ((Number) righe.getFirst().get("emailAperte")).intValue();
+        int aperte = ((Number) righe.getFirst().get("emailAperte")).intValue();
+        assertThat(((Number) righe.getFirst().get("emailConsegnate")).intValue())
+                .as("le email consegnate dopo il conteggio dei clic hanno il pulsante misurabile")
+                .isPositive().isGreaterThanOrEqualTo(aperte);
+        return aperte;
     }
 
     /** Link dell'avviso: tutti gli indirizzi dell'email, testo e HTML. */

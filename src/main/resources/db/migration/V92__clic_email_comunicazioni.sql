@@ -14,12 +14,16 @@ alter table comunicazioni_avvisi_email
 -- solleciti, così chi apre più volte conta una volta sola. Il clic conta solo quando lo apre, dopo l'accesso, l'account
 -- destinatario: un programma che controlla i link in anticipo non entra in PICUS e non conta.
 -- prima_consegna_il è il primo passaggio riuscito dell'avviso al server di posta, anche se un sollecito poi non
--- riesce; primo_clic_il è la prima apertura dal pulsante.
+-- riesce; primo_clic_il è la prima apertura dal pulsante. link_consegnato dice se almeno un'email consegnata, anche un
+-- sollecito, conteneva il pulsante con il codice: le email spedite prima di questa versione non lo avevano, quindi
+-- conservano la data di consegna ma non entrano nel conteggio delle aperture. Un clic registrato prova che il link è
+-- arrivato e vale come consegna anche quando la posta è simulata.
 alter table comunicazioni_avvisi_email
     add column codice_link varchar(64) not null
         default replace(gen_random_uuid()::text, '-', '') || replace(gen_random_uuid()::text, '-', ''),
     add column prima_consegna_il timestamp with time zone,
-    add column primo_clic_il timestamp with time zone;
+    add column primo_clic_il timestamp with time zone,
+    add column link_consegnato boolean not null default false;
 
 create unique index uk_comunicazioni_avvisi_email_codice_link on comunicazioni_avvisi_email (codice_link);
 

@@ -11,7 +11,12 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.simple.JdbcClient;
 
+import it.unina.picus.comunicazioni.interno.dominio.RiepilogoLettura.FiltroLettura;
+import it.unina.picus.comunicazioni.interno.dominio.RiepilogoLettura.OrdineLettura;
+import it.unina.picus.comunicazioni.interno.dominio.RiepilogoLettura.RigaLettura;
+import it.unina.picus.shared.Paginazione;
 import it.unina.picus.shared.PostgresqlCondiviso;
 
 /** Da V91 a V92: campagne, interruttore e scelte di esclusione spariscono; gli avvisi ricevono codice e consegna. */
@@ -20,7 +25,7 @@ import it.unina.picus.shared.PostgresqlCondiviso;
 class MigrazioneClicEmailTest {
 
     @Test
-    @DisplayName("Da V91 all'ultima versione restano avvisi, conferme e Termini; il resto della misurazione sparisce")
+    @DisplayName("Da V91 all'ultima versione restano avvisi, conferme e Termini; le email già spedite non sono misurabili")
     void dalPixelAiClic() {
         var database = PostgresqlCondiviso.databaseAllaVersione("91");
         JdbcTemplate jdbc = database.jdbc();
@@ -66,17 +71,30 @@ class MigrazioneClicEmailTest {
                        count(*) filter (where codice_link ~ '^[0-9a-f]{64}$') as codici_validi,
                        count(prima_consegna_il) as consegnati,
                        count(*) filter (where prima_consegna_il = timestamptz '2026-12-01 10:00Z') as alla_data,
-                       count(primo_clic_il) as clic
+                       count(primo_clic_il) as clic,
+                       count(*) filter (where link_consegnato) as misurabili
                   from comunicazioni_avvisi_email where comunicazione_id = ?
                 """, comunicazione);
         assertThat(avvisi).containsEntry("tutti", 12L).containsEntry("codici", 12L)
                 .containsEntry("codici_validi", 12L).containsEntry("consegnati", 10L)
-                .containsEntry("alla_data", 10L).containsEntry("clic", 0L);
+                .containsEntry("alla_data", 10L).containsEntry("clic", 0L).containsEntry("misurabili", 0L);
         assertThat(jdbc.queryForObject("select count(*) from comunicazioni_destinatari where comunicazione_id = ?"
                 + " and confermata_il is not null", Long.class, comunicazione)).isEqualTo(3L);
         assertThat(jdbc.queryForList("select distinct tipo from utenze_consensi", String.class))
                 .containsExactly("TERMINI");
         assertThat(jdbc.queryForObject("select count(*) from utenze_consensi", Long.class)).isEqualTo(12L);
+
+        jdbc.update("""
+                update comunicazioni_avvisi_email
+                   set stato = 'INVIATO', disponibile_dal = null, prima_consegna_il = now(), link_consegnato = true,
+                       primo_clic_il = now()
+                 where comunicazione_id = ? and stato = 'IN_CODA'
+                """, comunicazione);
+        RigaLettura riga = new RiepilogoLetturaJdbc(JdbcClient.create(jdbc))
+                .leggi(new FiltroLettura("", null, null, null, OrdineLettura.RECENTI), Paginazione.PRIMA)
+                .elementi().getFirst();
+        assertThat(riga.emailConsegnate()).as("solo le email con il pulsante misurabile").isEqualTo(2);
+        assertThat(riga.emailAperte()).isEqualTo(2);
     }
 
     private static UUID account(JdbcTemplate jdbc, String ruolo) {

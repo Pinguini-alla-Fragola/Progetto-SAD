@@ -66,7 +66,7 @@ public interface RiepilogoLettura {
         RECENTI,
         /** Dalla percentuale di conferme più bassa. */
         MENO_LETTE,
-        /** Dalla percentuale di aperture dall'email più bassa; le comunicazioni senza email in fondo. */
+        /** Dalla percentuale di aperture dall'email più bassa; le comunicazioni senza email misurabili in fondo. */
         MENO_APERTE_EMAIL
     }
 
@@ -80,7 +80,8 @@ public interface RiepilogoLettura {
      * @param destinatari tipo di destinatari
      * @param persone account destinatari
      * @param confermate destinatari che hanno confermato la lettura
-     * @param emailConsegnate avvisi email accettati dal server di posta almeno una volta
+     * @param emailConsegnate destinatari che hanno ricevuto almeno un'email con il pulsante misurabile; le email
+     *            spedite prima del conteggio dei clic non contano
      * @param emailAperte destinatari che hanno aperto la comunicazione dal pulsante dell'email, una volta ciascuno
      */
     record RigaLettura(UUID id, String titolo, GenereComunicazione genere, Instant inviataIl,

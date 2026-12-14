@@ -55,8 +55,7 @@ class RiepilogoLetturaJdbc implements RiepilogoLettura {
                        (select count(*) from comunicazioni_destinatari d
                          where d.comunicazione_id = c.id and d.confermata_il is not null) as confermate,
                        (select count(*) from comunicazioni_avvisi_email a
-                         where a.comunicazione_id = c.id
-                           and (a.prima_consegna_il is not null or a.primo_clic_il is not null)) as email_consegnate,
+                         where a.comunicazione_id = c.id and a.link_consegnato) as email_consegnate,
                        (select count(*) from comunicazioni_avvisi_email a
                          where a.comunicazione_id = c.id and a.primo_clic_il is not null) as email_aperte
                   from comunicazioni c
