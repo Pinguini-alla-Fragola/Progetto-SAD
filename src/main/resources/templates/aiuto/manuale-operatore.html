@@ -11,6 +11,7 @@
     <li><a href="#operatore-comunicazioni">Comunicazioni del Banco</a></li>
     <li><a href="#operatore-scheda">Schede</a></li>
     <li><a href="#operatore-profilo">Profilo e passkey</a></li>
+    <li><a href="#operatore-assistenti">Assistenti AI</a></li>
 </th:block>
 
 <th:block th:fragment="capitolo">
@@ -107,6 +108,8 @@
         eliminarne una, conferma con la password dell’account.
     </p>
 </section>
+
+<section th:replace="~{aiuto/manuale-comune :: assistenti('operatore', 'operatore-assistenti')}"></section>
 </th:block>
 </body>
 </html>
