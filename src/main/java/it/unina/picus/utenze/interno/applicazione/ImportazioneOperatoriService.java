@@ -71,7 +71,7 @@ public class ImportazioneOperatoriService {
     public ReportImportazioneOpt importa(IdentitaAutenticata attore, InputStream file) {
         RegoleAccessoUtenze.verificaBanco(attore);
         var traduzione = traduzione();
-        PassoRiga crea = (numero, dati) -> crea(attore, numero, dati);
+        PassoRiga crea = (numero, dati, misure) -> crea(attore, numero, dati, misure);
         List<RisultatoRiga> esiti = new ArrayList<>();
         Long rigaInErrore = null;
         for (Riga riga : TracciatoCsvOperatori.leggi(file)) {
@@ -98,9 +98,9 @@ public class ImportazioneOperatoriService {
     }
 
     /** Un conflitto con una creazione contemporanea annulla solo la riga, come nel modulo «Nuovo operatore». */
-    private RisultatoRiga crea(IdentitaAutenticata attore, long numero, DatiOperatore dati) {
+    private RisultatoRiga crea(IdentitaAutenticata attore, long numero, DatiOperatore dati, MisureRichieste misure) {
         try {
-            return elaborazione.applica(attore.accountId(), numero, dati);
+            return elaborazione.applica(attore.accountId(), numero, dati, misure);
         } catch (RegistrazioneInConflittoException ex) {
             return ElaborazioneRigaOperatore.scartata(numero, List.of(TracciatoCsvOperatori.messaggio(ex.campo(),
                     RegolaUnicita.messaggioDuplicato(ex.campo()))));
@@ -122,13 +122,14 @@ public class ImportazioneOperatoriService {
             if (!motivi.isEmpty()) {
                 return ElaborazioneRigaOperatore.scartata(riga.numero(), motivi);
             }
-            return passo.esegui(riga.numero(), NormalizzatoreDatiOperatore.normalizza(conversione.comando()));
+            return passo.esegui(riga.numero(), NormalizzatoreDatiOperatore.normalizza(conversione.comando()),
+                    conversione.misure());
         }
     }
 
     /** Cosa fare di una riga valida: crearne l'operatore o solo prevederne l'esito. */
     @FunctionalInterface
     private interface PassoRiga {
-        RisultatoRiga esegui(long numeroRiga, DatiOperatore dati);
+        RisultatoRiga esegui(long numeroRiga, DatiOperatore dati, MisureRichieste misure);
     }
 }

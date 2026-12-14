@@ -2,7 +2,6 @@ package it.unina.picus.utenze.interno.applicazione;
 
 import java.io.InputStream;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
@@ -21,8 +20,8 @@ import it.unina.picus.utenze.interno.dominio.CampoOperatore;
 
 /**
  * Il CSV degli operatori, uguale in esportazione e nel modello {@code /dati/modello-operatori.csv}: i campi del modulo
- * «Nuovo operatore», con il comune come codice ISTAT, le misure come codici di catalogo separati da virgola, la
- * tipologia come {@code interno} o {@code esterno} e {@code a_distanza} come {@code sì} o {@code no}.
+ * «Nuovo operatore», con il comune come codice ISTAT, le misure come codici di catalogo separati da virgola
+ * ({@link CellaMisure}), la tipologia come {@code interno} o {@code esterno} e {@code a_distanza} come {@code sì} o {@code no}.
  */
 final class TracciatoCsvOperatori {
 
@@ -61,8 +60,8 @@ final class TracciatoCsvOperatori {
      * @return celle della riga; quelle senza valore sono vuote
      */
     static List<String> riga(AnagraficaOperatore operatore, String istat, Map<Long, String> codiciMisure) {
-        String misure = String.join(", ", operatore.misure().stream().map(codiciMisure::get)
-                .filter(Objects::nonNull).sorted().toList());
+        String misure = CellaMisure.scrivi(operatore.misure().stream().map(codiciMisure::get)
+                .filter(Objects::nonNull).toList());
         return List.of(testo(operatore.nome()), testo(operatore.cognome()), testo(operatore.codiceFiscale()),
                 testo(operatore.email()), testo(operatore.telefono()), TIPOLOGIE.getOrDefault(operatore.tipologia(), ""),
                 istat, misure, operatore.centroPicus() ? SI : NO);
@@ -83,14 +82,15 @@ final class TracciatoCsvOperatori {
 
     /**
      * Traduce le celle nei valori del modulo «Nuovo operatore»: tipologia, comune e misure nei codici di PICUS.
-     * Un comune sconosciuto resta com'è, perché lo segnalino le regole dell'operatore.
+     * Un comune sconosciuto resta com'è, perché lo segnalino le regole dell'operatore; le misure si controllano
+     * dopo, quando si sa se l'operatore è già registrato.
      *
      * @param campi celle della riga
      * @param comune codice canonico del comune a partire dal codice ISTAT
-     * @param misure identificativo delle misure attive per codice
-     * @return comando da validare, con gli errori dei valori che non si possono tradurre
+     * @param attive identificativo delle misure attive per codice
+     * @return comando da validare, con le misure richieste e gli errori dei valori che non si possono tradurre
      */
-    static Conversione converti(Campi campi, Function<String, Optional<String>> comune, Map<String, Long> misure) {
+    static Conversione converti(Campi campi, Function<String, Optional<String>> comune, Map<String, Long> attive) {
         List<String> errori = new ArrayList<>();
         String tipologia = TIPOLOGIE.entrySet().stream()
                 .filter(voce -> voce.getValue().equalsIgnoreCase(campi.tipologia().strip()))
@@ -102,16 +102,12 @@ final class TracciatoCsvOperatori {
         if (aDistanza.isEmpty()) {
             errori.add("Valore di a_distanza non valido: scrivi sì o no.");
         }
-        List<String> codici = codiciMisure(campi.misure());
-        List<String> sconosciute = codici.stream().filter(codice -> !misure.containsKey(codice)).toList();
-        if (!sconosciute.isEmpty()) {
-            errori.add("Misure non trovate o non attive: " + String.join(", ", sconosciute) + ".");
-        }
+        var misure = new MisureRichieste(CellaMisure.leggi(campi.misure()), attive);
         String istat = campi.comune().strip();
         var comando = new ComandoCreaOperatore(campi.nome(), campi.cognome(), campi.codiceFiscale(), campi.email(),
                 campi.telefono(), comune.apply(istat).orElse(istat), tipologia,
-                codici.stream().map(misure::get).filter(Objects::nonNull).toList(), aDistanza.orElse(false));
-        return new Conversione(comando, errori);
+                misure.idAttive(), aDistanza.orElse(false));
+        return new Conversione(comando, misure, errori);
     }
 
     /**
@@ -124,11 +120,6 @@ final class TracciatoCsvOperatori {
     static String messaggio(String campo, String messaggio) {
         String testo = messaggio.endsWith(".") ? messaggio : messaggio + ".";
         return COLONNE_DEI_CAMPI.getOrDefault(campo, campo) + ": " + testo;
-    }
-
-    private static List<String> codiciMisure(String cella) {
-        return Arrays.stream(cella.split(",")).map(String::strip).filter(codice -> !codice.isEmpty()).distinct()
-                .toList();
     }
 
     /** Accetta anche «si» senza accento e le maiuscole; una cella vuota vale no. */
@@ -180,9 +171,10 @@ final class TracciatoCsvOperatori {
      * Comando del modulo «Nuovo operatore» ricavato dalla riga.
      *
      * @param comando campi da validare con le regole dell'operatore
+     * @param misure misure indicate, da controllare secondo l'operatore
      * @param errori valori della riga che non si possono tradurre
      */
-    record Conversione(ComandoCreaOperatore comando, List<String> errori) {
+    record Conversione(ComandoCreaOperatore comando, MisureRichieste misure, List<String> errori) {
         Conversione {
             errori = List.copyOf(errori);
         }

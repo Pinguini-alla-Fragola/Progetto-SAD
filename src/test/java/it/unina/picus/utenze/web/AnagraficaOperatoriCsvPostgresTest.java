@@ -118,8 +118,8 @@ class AnagraficaOperatoriCsvPostgresTest {
                 .andExpect(jsonPath("$.righe[0].esito").value("CREATA"))
                 .andExpect(jsonPath("$.righe[1].esito").value("SCARTATA"))
                 .andExpect(jsonPath("$.righe[1].motivi[0]").value(org.hamcrest.Matchers.containsString("già registrato")))
-                .andExpect(jsonPath("$.righe[2].motivi").value(org.hamcrest.Matchers.hasItems(
-                        "Valore di a_distanza non valido: scrivi sì o no.", "Misure non trovate o non attive: M99.")))
+                .andExpect(jsonPath("$.righe[2].motivi").value(org.hamcrest.Matchers.contains(
+                        "Valore di a_distanza non valido: scrivi sì o no.")))
                 .andExpect(jsonPath("$.righe[3].esito").value("SCARTATA"));
         assertThat(operatori()).isEqualTo(prima);
 
@@ -144,6 +144,69 @@ class AnagraficaOperatoriCsvPostgresTest {
         assertThat(jdbc.queryForObject("""
                 select count(*) from registro_operazioni where operazione = 'OPERATORE_IMPORTAZIONE'
                 """, Integer.class)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Una virgola dentro il codice di una misura si esporta protetta e si rilegge come una sola misura")
+    void virgolaNelCodiceDellaMisura() throws Exception {
+        try {
+            long singola = nuovaMisura("X01,X04");
+            long prima = nuovaMisura("X01");
+            long seconda = nuovaMisura("X04");
+            crea("Anna", "Esposito", "SPSNNA85M41F839X", "anna@picus.test", "", "INTERNO_BANCO", "napoli",
+                    String.valueOf(singola), false);
+            crea("Bruno", "Rossi", "RSSBRN80A01F839A", "bruno@picus.test", "", "INTERNO_BANCO", "napoli",
+                    prima + "," + seconda, false);
+            String file = esporta();
+            assertThat(file).contains("anna@picus.test;;interno;063049;X01\\,X04;no")
+                    .contains("bruno@picus.test;;interno;063049;X01, X04;no");
+            carica(IMPORTA + "/verifica", file)
+                    .andExpect(jsonPath("$.righe[?(@.esito != 'INVARIATA')]").isEmpty());
+
+            String nuovi = BOM + INTESTAZIONE
+                    + "Carla;Bianchi;BNCCRL90A41F839Z;carla@picus.test;;interno;063049;X01\\,X04;no\n"
+                    + "Dario;Neri;NREDRA80A01F839B;dario@picus.test;;interno;063049;X01,X04;no\n"
+                    + "Anna;Esposito;SPSNNA85M41F839X;anna@picus.test;;interno;063049;X01,X04;no\n";
+            carica(IMPORTA, nuovi)
+                    .andExpect(jsonPath("$.righe[0].esito").value("CREATA"))
+                    .andExpect(jsonPath("$.righe[1].esito").value("SCARTATA"))
+                    .andExpect(jsonPath("$.righe[1].motivi[0]").value(org.hamcrest.Matchers.startsWith(
+                            "Cella misure ambigua: «X01,X04»")))
+                    .andExpect(jsonPath("$.righe[2].esito").value("SCARTATA"))
+                    .andExpect(jsonPath("$.righe[2].motivi[0]").value(org.hamcrest.Matchers.startsWith(
+                            "Cella misure ambigua")));
+            assertThat(jdbc.queryForList("""
+                    select m.misura_id from utenze_operatori_misure m
+                    join utenze_profili_operatore p on p.account_id = m.account_id
+                    where p.codice_fiscale = 'BNCCRL90A41F839Z'
+                    """, Long.class)).containsExactly(singola);
+        } finally {
+            jdbc.update("delete from utenze_operatori_misure where misura_id in "
+                    + "(select id from catalogo_misure where codice like 'X0%')");
+            jdbc.update("delete from catalogo_misure where codice like 'X0%'");
+        }
+    }
+
+    @Test
+    @DisplayName("Una misura disattivata resta nella riga dell'operatore che l'aveva, ma non si assegna a uno nuovo")
+    void misuraDisattivata() throws Exception {
+        crea("Anna", "Esposito", "SPSNNA85M41F839X", "anna@picus.test", "", "INTERNO_BANCO", "napoli",
+                String.valueOf(misura("M01")), false);
+        jdbc.update("update catalogo_misure set attiva = false where codice = 'M01'");
+        String file = esporta();
+        assertThat(file).contains("anna@picus.test;;interno;063049;M01;no");
+        long operatori = operatori();
+
+        carica(IMPORTA + "/verifica", file).andExpect(jsonPath("$.righe[0].esito").value("INVARIATA"));
+        carica(IMPORTA, file).andExpect(jsonPath("$.righe[0].esito").value("INVARIATA"));
+        assertThat(operatori()).isEqualTo(operatori);
+        assertThat(jdbc.queryForObject("select count(*) from utenze_inviti_importazione_opt", Long.class))
+                .isZero();
+
+        carica(IMPORTA + "/verifica", BOM + INTESTAZIONE
+                + "Elio;Verdi;VRDLEI80A01F839C;elio@picus.test;;interno;063049;M01;no\n")
+                .andExpect(jsonPath("$.righe[0].esito").value("SCARTATA"))
+                .andExpect(jsonPath("$.righe[0].motivi[0]").value("Misure non trovate o non attive: M01."));
     }
 
     @Test
@@ -200,6 +263,12 @@ class AnagraficaOperatoriCsvPostgresTest {
 
     private long misura(String codice) {
         return jdbc.queryForObject("select id from catalogo_misure where codice = ?", Long.class, codice);
+    }
+
+    private long nuovaMisura(String codice) {
+        return jdbc.queryForObject("""
+                insert into catalogo_misure (codice, nome, descrizione) values (?, ?, 'Misura di prova') returning id
+                """, Long.class, codice, "Prova " + codice);
     }
 
     private long operatori() {
