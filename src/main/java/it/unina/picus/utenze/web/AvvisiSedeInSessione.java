@@ -1,5 +1,6 @@
 package it.unina.picus.utenze.web;
 
+import java.io.Serializable;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -13,8 +14,9 @@ import jakarta.servlet.http.HttpSession;
  * che hanno selezionato lo stesso file. I client senza intestazione usano il controllo senza id.
  * La lettura e il consumo sono atomici, senza trattenere il mutex durante l'importazione.
  */
-record AvvisiSedeInSessione(UUID controllo, AvvisiSedeOpt avvisi) {
+record AvvisiSedeInSessione(UUID controllo, AvvisiSedeOpt avvisi) implements Serializable {
 
+    private static final long serialVersionUID = 1L;
     static final String INTESTAZIONE = "X-Picus-Controllo-CSV";
     private static final String ATTRIBUTO = AvvisiSedeInSessione.class.getName();
 

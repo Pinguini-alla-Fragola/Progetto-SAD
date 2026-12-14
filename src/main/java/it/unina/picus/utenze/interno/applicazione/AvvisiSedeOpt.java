@@ -1,5 +1,6 @@
 package it.unina.picus.utenze.interno.applicazione;
 
+import java.io.Serializable;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -17,7 +18,9 @@ import it.unina.picus.utenze.interno.applicazione.ArchivioAnagraficaOpt.Anagrafi
  * @param file impronta del contenuto integrale del CSV
  * @param sedi impronte delle sedi da rimuovere per riga fisica del file
  */
-public record AvvisiSedeOpt(UUID banco, String file, Map<Long, String> sedi) {
+public record AvvisiSedeOpt(UUID banco, String file, Map<Long, String> sedi) implements Serializable {
+
+    private static final long serialVersionUID = 1L;
 
     public AvvisiSedeOpt {
         sedi = Map.copyOf(sedi);
