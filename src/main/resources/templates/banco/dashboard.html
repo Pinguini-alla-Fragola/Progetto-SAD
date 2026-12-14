@@ -254,6 +254,14 @@
                                             <button type="button" data-comando="redo" aria-label="Ripeti" title="Ripeti (Ctrl+Y)" aria-keyshortcuts="Control+Y"><svg class="icon editor-ripeti" aria-hidden="true"><use href="/img/icons.svg#undo"></use></svg></button>
                                         </div>
                                         <div class="editor-scrittura">
+                                            <!--/* Menu sopra il testo selezionato, per il mouse: gli stessi comandi della barra, che resta il percorso da tastiera. */-->
+                                            <div class="editor-bolla" aria-hidden="true" data-editor-bolla hidden>
+                                                <button type="button" tabindex="-1" data-comando="bold" data-stato="bold" title="Grassetto"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#testo-grassetto"></use></svg></button>
+                                                <button type="button" tabindex="-1" data-comando="italic" data-stato="italic" title="Corsivo"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#testo-corsivo"></use></svg></button>
+                                                <span class="editor-separatore"></span>
+                                                <button type="button" tabindex="-1" data-comando="insertUnorderedList" data-stato="insertUnorderedList" title="Elenco puntato"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#testo-elenco"></use></svg></button>
+                                                <button type="button" tabindex="-1" data-comando="insertOrderedList" data-stato="insertOrderedList" title="Elenco numerato"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#testo-numerato"></use></svg></button>
+                                            </div>
                                             <div class="editor-area testo-formattato vuoto" id="comunicazione-area" contenteditable="true" role="textbox" aria-multiline="true"
                                                  aria-labelledby="etichetta-testo" aria-describedby="aiuto-testo" data-segnaposto="Scrivi qui il testo della comunicazione" data-editor-area></div>
                                             <textarea id="comunicazione-testo" class="form-control testo-messaggio" name="contenuto" maxlength="10000" data-caratteri-unicode required hidden></textarea>
