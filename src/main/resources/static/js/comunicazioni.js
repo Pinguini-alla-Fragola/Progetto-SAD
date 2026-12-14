@@ -5,7 +5,7 @@ import { el, pulsante } from './dom.js';
 import { ElencoDestinatari, descriviDestinatario } from './elenco-destinatari.js';
 import { messaggioErrore, mostraErroreSuControllo, mostraErroriForm, pulisciErroriForm } from './esiti-form.js';
 import { communicationRows } from './communication-view.js';
-import { collegaEditor } from './editor-testo.js';
+import { collegaEditorVisuale } from './editor-visuale.js';
 import { formattaDataOra } from './formato-data.js';
 import { leggiPeriodi } from './periodo-monitoraggio.js';
 import { ElencoIncompleto, ElencoPaginato, leggiTutteLePagine } from './elenco-paginato.js';
@@ -543,8 +543,8 @@ function avviaModulo(form, elenco, modello) {
         esito: form.querySelector('.form-submit .picus-esito'), campi, modello, scelta, elenco,
         allegati: collegaAllegati(form)
     };
-    // Il testo della comunicazione si scrive con la barra di formattazione; il promemoria ha un testo già pronto.
-    collegaEditor(form.querySelector('[data-editor-testo]'));
+    // Il testo della comunicazione si scrive come in un programma di videoscrittura; il promemoria ha un testo già pronto.
+    collegaEditorVisuale(form.querySelector('[data-editor-visuale]'));
     form.addEventListener('submit', evento => {
         evento.preventDefault();
         void inviaComunicazione(form, parti);

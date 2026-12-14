@@ -506,44 +506,40 @@ fieldset.modulo-riquadro { position: relative; }
 textarea.testo-messaggio { max-height: 24rem; }
 /* Editor del testo della comunicazione: «Scrivi»/«Anteprima» e la barra di formattazione sopra il campo, in un solo
    riquadro che si comporta come un campo del modulo. Sul telefono la barra va a capo sotto le schede. */
-.editor-testo { min-width: 0; border: 1px solid var(--color-slate-300); border-radius: var(--radius-sm); background: var(--color-white); font-weight: 400; }
-.editor-testo:hover:not(:has(textarea:focus)) { border-color: var(--color-slate-600); }
-.editor-testo:has(textarea:focus) { border-color: var(--color-deep); box-shadow: inset 0 0 0 1px var(--color-deep); }
+/* Editor del testo delle comunicazioni: si scrive direttamente, la barra sopra mette grassetto, corsivo ed elenchi. */
+.etichetta-editor { color: var(--color-deep); font-weight: 650; }
+.editor-testo { position: relative; min-width: 0; border: 1px solid var(--color-slate-300); border-radius: var(--radius-sm); background: var(--color-white); font-weight: 400; }
+.editor-testo:hover:not(:focus-within) { border-color: var(--color-slate-600); }
+.editor-testo:has(.editor-area:focus) { border-color: var(--color-deep); box-shadow: inset 0 0 0 1px var(--color-deep); }
 .editor-testo:has(textarea[aria-invalid="true"]) { border-color: var(--color-danger); }
-.editor-testo:has(textarea[aria-invalid="true"]:focus) { box-shadow: inset 0 0 0 1px var(--color-danger); }
-.editor-testa { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .375rem .75rem; padding: .375rem; border-bottom: 1px solid var(--color-line); }
-.editor-modi button { min-height: 2.25rem; padding-inline: .875rem; font-size: .875rem; }
-.editor-barra { display: flex; flex-wrap: wrap; align-items: center; gap: .125rem; }
-.editor-barra button { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; padding: 0; border: 0; border-radius: .5rem; background: transparent; color: var(--color-slate-700); transition: background-color .16s ease-out, color .16s ease-out; }
-.editor-barra button:hover:not(:disabled) { background: var(--color-slate-100); color: var(--color-deep); }
-.editor-barra button:disabled { color: var(--color-slate-300); cursor: default; }
+.editor-barra { display: flex; flex-wrap: wrap; align-items: center; gap: .125rem; padding: .375rem; border-bottom: 1px solid var(--color-line); background: var(--color-ground); border-radius: var(--radius-sm) var(--radius-sm) 0 0; }
+.editor-barra button { display: inline-flex; align-items: center; justify-content: center; gap: .125rem; min-width: 2.25rem; height: 2.25rem; padding: 0 .375rem; border: 0; border-radius: .5rem; background: transparent; color: var(--color-slate-700); transition: background-color .16s ease-out, color .16s ease-out; }
+.editor-barra button:hover { background: var(--color-slate-100); color: var(--color-deep); }
+.editor-barra button[aria-pressed="true"], .editor-barra button[aria-expanded="true"] { background: var(--color-mist); color: var(--color-deep); }
 .editor-barra button:focus-visible { outline-offset: -3px; }
 .editor-barra .icon { width: 1.125rem; height: 1.125rem; }
+.editor-barra .editor-freccia { width: .75rem; height: .75rem; transform: rotate(90deg); }
+.editor-barra .editor-ripeti { transform: scaleX(-1); }
 .editor-separatore { width: 1px; height: 1.25rem; margin-inline: .25rem; background: var(--color-line); }
-.editor-scrittura textarea.form-control { min-height: 10rem; border: 0; border-radius: 0 0 var(--radius-sm) var(--radius-sm); box-shadow: none; }
-.editor-scrittura textarea.form-control:focus { border: 0; box-shadow: none; }
-.editor-scrittura > .character-count, .editor-scrittura > .picus-errore { display: block; margin: 0; padding: 0 .75rem .5rem; }
-.editor-scrittura > .editor-limite { margin: 0; padding: 0 .75rem .5rem; color: var(--color-warning); font-size: .875rem; }
-.editor-limite:empty { display: none; }
-.editor-anteprima { min-height: 10rem; max-width: none; padding: .75rem; color: var(--color-deep); }
-.editor-vuoto { color: var(--color-slate-600); }
-.editor-anteprima > .editor-avviso { padding: .5rem .75rem; border-radius: var(--radius-sm); background: var(--color-warning-bg); color: var(--color-warning); font-size: .875rem; }
+.editor-elenco { position: relative; }
+.editor-menu { position: absolute; top: calc(100% + .375rem); left: 0; z-index: 5; display: grid; min-width: 13rem; padding: .375rem; border: 1px solid var(--color-line); border-radius: .75rem; background: var(--color-raised); box-shadow: 0 8px 24px color-mix(in srgb, var(--color-shadow) 14%, transparent); }
+.editor-menu[hidden] { display: none; }
+.editor-menu button { justify-content: flex-start; gap: .625rem; width: 100%; height: auto; padding: .625rem .75rem; color: var(--color-deep); font: inherit; font-size: .9375rem; text-align: start; }
+.editor-area { min-height: 12rem; max-height: 32rem; padding: .875rem 1rem; overflow: auto; color: var(--color-deep); font-size: 1rem; line-height: 1.6; outline: none; overflow-wrap: anywhere; }
+.editor-area > :first-child { margin-top: 0; }
+.editor-area p { margin: 0 0 .75rem; }
+.editor-area ul, .editor-area ol { margin: 0 0 .75rem; padding-inline-start: 1.5rem; }
+.editor-area a { color: var(--color-focus); text-decoration: underline; text-underline-offset: .15em; }
+.editor-area.vuoto::before { position: absolute; color: var(--color-slate-600); content: attr(data-segnaposto); pointer-events: none; }
+.editor-scrittura > .character-count, .editor-scrittura > .picus-errore { display: block; margin: 0; padding: 0 1rem .5rem; }
+.editor-aiuto { margin: 0; padding: 0 1rem .625rem; color: var(--color-slate-600); font-size: .8125rem; }
+.editor-bozza { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .75rem; margin: 0; padding: .5rem .75rem; border-radius: var(--radius-sm); background: var(--color-mist); color: var(--color-deep); font-size: .875rem; }
+.editor-bozza[hidden] { display: none; }
 @media (pointer: coarse) {
-    .editor-barra button { width: 2.75rem; height: 2.75rem; }
-}
-/* Sul telefono «Scrivi»/«Anteprima» e la barra prendono una riga ciascuno. Dove i nove pulsanti non stanno in una riga
-   grandi quanto un dito, vanno su due: formattazione del testo sopra, elenchi sotto, tutti visibili. */
-@media (max-width: 660px) {
-    .editor-modi { display: grid; flex: 1 0 100%; }
-    .editor-barra { flex: 1 0 100%; }
-}
-@media (max-width: 520px) {
-    .editor-barra { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); }
-    .editor-barra button { width: 100%; }
-    .editor-separatore { display: none; }
+    .editor-barra button { min-width: 2.75rem; height: 2.75rem; }
 }
 @media (forced-colors: active) {
-    .editor-testo:has(textarea:focus) { outline: 2px solid Highlight; outline-offset: 1px; }
+    .editor-testo:has(.editor-area:focus) { outline: 2px solid Highlight; outline-offset: 1px; }
 }
 .interruttore { align-self: auto; align-items: start; gap: .75rem; padding-block: .25rem; font-size: .9375rem; }
 .interruttore input { width: 1.125rem; height: 1.125rem; margin-top: .1875rem; }
@@ -1455,11 +1451,11 @@ textarea.testo-messaggio { max-height: 24rem; }
 .scelta-pannello-testo strong { display: block; font-size: .9375rem; }
 .scelta-pannello-testo span { color: var(--color-slate-600); font-size: .8125rem; }
 /* La casella diventa un interruttore come quelli delle impostazioni. */
-.leva-casella { position: relative; flex: none; width: 3rem; height: 1.75rem; margin: 0; border-radius: 999px; background: var(--color-slate-300); cursor: pointer; appearance: none; transition: background-color .2s ease; }
-.leva-casella::after { position: absolute; top: .1875rem; left: .1875rem; width: 1.375rem; height: 1.375rem; border-radius: 50%; background: var(--color-white); box-shadow: 0 1px 3px rgb(0 0 0 / .25); content: ""; transition: transform .2s cubic-bezier(.2, .8, .2, 1); }
-.leva-casella:checked { background: var(--color-success); }
-.leva-casella:checked::after { transform: translateX(1.25rem); }
-.leva-casella:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+input[type="checkbox"].leva-casella { position: relative; flex: none; width: 3rem; height: 1.75rem; margin: 0; border-radius: 999px; background: var(--color-slate-300); cursor: pointer; appearance: none; transition: background-color .2s ease; }
+input[type="checkbox"].leva-casella::after { position: absolute; top: .1875rem; left: .1875rem; width: 1.375rem; height: 1.375rem; border-radius: 50%; background: var(--color-white); box-shadow: 0 1px 3px rgb(0 0 0 / .25); content: ""; transition: transform .2s cubic-bezier(.2, .8, .2, 1); }
+input[type="checkbox"].leva-casella:checked { background: var(--color-success); }
+input[type="checkbox"].leva-casella:checked::after { transform: translateX(1.25rem); }
+input[type="checkbox"].leva-casella:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
 .record-in-modifica { background: var(--color-mist); }
 @media (max-width: 660px) {
     .pannello-laterale-testa, .pannello-laterale-corpo { padding-inline: 1rem; }

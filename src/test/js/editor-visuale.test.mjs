@@ -1,0 +1,116 @@
+/**
+ * Editor visuale delle comunicazioni: il contenuto scritto diventa Markdown per il server, una bozza salvata torna
+ * uguale, l'incollato da Word perde le formattazioni che l'editor non ha, gli indirizzi si riconoscono.
+ */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+    BozzaComunicazione, daMarkdown, indirizzoPrimaDi, inMarkdown, pulisciIncollato
+} from '../../main/resources/static/js/editor-visuale.js';
+
+/** DOM minimo: elementi con figli e nodi di testo, quanto basta alle funzioni dell'editor. */
+class Nodo {
+    constructor(nome, testo = '') {
+        this.nodeName = nome.toUpperCase();
+        this.nodeType = nome === '#text' ? 3 : 1;
+        this.childNodes = [];
+        this._testo = testo;
+        this.attributi = {};
+    }
+    get textContent() { return this.nodeType === 3 ? this._testo : this.childNodes.map(n => n.textContent).join(''); }
+    append(...nodi) { for (const n of nodi) this.childNodes.push(...(n.nodeName === '#FRAGMENT' ? n.childNodes : [n])); }
+    getAttribute(nome) { return this.attributi[nome] ?? null; }
+}
+const documento = {
+    createElement: nome => new Nodo(nome),
+    createTextNode: testo => new Nodo('#text', testo),
+    createDocumentFragment: () => new Nodo('#fragment')
+};
+const t = testo => new Nodo('#text', testo);
+function e(nome, ...figli) {
+    const nodo = new Nodo(nome);
+    nodo.append(...figli.map(f => (typeof f === 'string' ? t(f) : f)));
+    return nodo;
+}
+
+test('paragrafi, grassetto, corsivo ed elenchi diventano Markdown; i link restano l’indirizzo', () => {
+    const area = e('div',
+        e('p', 'Buongiorno ', e('b', 'a tutti'), ','),
+        e('p', 'la scheda va inviata ', e('strong', 'entro venerdì '), e('i', 'senza ritardi'), '.'),
+        e('ul', e('li', 'aprite ', e('em', 'Monitoraggio')), e('li', 'inviate la scheda')),
+        e('ol', e('li', 'primo'), e('li', 'secondo')),
+        e('p', 'Il modello è su ', e('a', 'https://www.esempio.it/modelli')));
+
+    assert.equal(inMarkdown(area), [
+        'Buongiorno **a tutti**,',
+        'la scheda va inviata **entro venerdì** _senza ritardi_.',
+        '- aprite _Monitoraggio_\n- inviate la scheda',
+        '1. primo\n2. secondo',
+        'Il modello è su https://www.esempio.it/modelli'
+    ].join('\n\n'));
+});
+
+test('i caratteri che il Markdown leggerebbe come segni restano caratteri', () => {
+    const area = e('div', e('p', '- non è un elenco'), e('p', '1. neanche questo'), e('p', 'costo *10* e nome_file'));
+    assert.equal(inMarkdown(area), '\\- non è un elenco\n\n1\\. neanche questo\n\ncosto \\*10\\* e nome\\_file');
+});
+
+test('un a capo dentro un paragrafo resta a capo, il testo fuori dai blocchi fa paragrafo da solo', () => {
+    assert.equal(inMarkdown(e('div', e('p', 'riga uno', e('br'), 'riga due'))), 'riga uno\\\nriga due');
+    assert.equal(inMarkdown(e('div', 'scritto ', e('b', 'qui'), e('p', 'dopo'))), 'scritto **qui**\n\ndopo');
+    assert.equal(inMarkdown(e('div', e('p', '   '), e('p'))), '');
+});
+
+test('una bozza in Markdown torna con gli stessi blocchi e le stesse formattazioni', () => {
+    const testo = 'Buongiorno **a tutti**, _grazie_\n\n- uno\n- **due**\n\n1. primo\n2. secondo\n\n\\- non elenco';
+    const blocchi = daMarkdown(testo, documento);
+    assert.deepEqual(blocchi.map(b => b.nodeName), ['P', 'UL', 'OL', 'P']);
+    assert.equal(inMarkdown(e('div', ...blocchi)), testo);
+});
+
+test('l’incollato tiene grassetto, corsivo, elenchi e a capo e perde colori, caratteri, immagini e script', () => {
+    const incollato = pulisciIncollato('ignorato', {
+        ...documento,
+        createElement: nome => {
+            if (nome !== 'template') return new Nodo(nome);
+            const span = Object.assign(e('span', 'grassetto da Word'), { attributi: { style: 'font-weight:700;color:red' } });
+            return {
+                set innerHTML(_) {},
+                content: e('#fragment',
+                    e('p', e('font', 'Testo '), span),
+                    e('script', 'alert(1)'),
+                    e('img'),
+                    e('ul', e('li', e('i', 'voce'))))
+            };
+        }
+    });
+    const area = e('div');
+    area.append(incollato);
+    assert.equal(inMarkdown(area), 'Testo **grassetto da Word**\n\n- _voce_');
+});
+
+test('un indirizzo appena scritto si riconosce, la punteggiatura dopo no', () => {
+    assert.deepEqual(indirizzoPrimaDi('vedi https://www.esempio.it/a', 29),
+        { inizio: 5, fine: 29, indirizzo: 'https://www.esempio.it/a' });
+    assert.deepEqual(indirizzoPrimaDi('su www.esempio.it', 17), { inizio: 3, fine: 17, indirizzo: 'www.esempio.it' });
+    assert.equal(indirizzoPrimaDi('vedi https://www.esempio.it.', 28), null);
+    assert.equal(indirizzoPrimaDi('nessun link qui', 15), null);
+});
+
+test('la bozza si salva per account, si cancella vuota e sopravvive a una memoria rotta', () => {
+    const dati = new Map();
+    const memoria = { getItem: k => dati.get(k) ?? null, setItem: (k, v) => dati.set(k, v), removeItem: k => dati.delete(k) };
+    const bozza = new BozzaComunicazione('7', memoria);
+    bozza.salva({ titolo: 'Scadenza', contenuto: '**entro venerdì**' });
+    assert.deepEqual([...dati.keys()], ['picus:bozza-comunicazione:7']);
+    assert.deepEqual(new BozzaComunicazione('7', memoria).leggi(), { titolo: 'Scadenza', contenuto: '**entro venerdì**' });
+    assert.equal(new BozzaComunicazione('8', memoria).leggi(), null, 'un altro account non la vede');
+
+    bozza.salva({ titolo: ' ', contenuto: '' });
+    assert.equal(dati.size, 0);
+
+    dati.set('picus:bozza-comunicazione:7', '{rotta');
+    assert.equal(bozza.leggi(), null);
+    const piena = new BozzaComunicazione('7', { setItem() { throw new Error('QuotaExceededError'); }, removeItem() {} });
+    assert.doesNotThrow(() => piena.salva({ titolo: 'x', contenuto: 'y' }));
+});
