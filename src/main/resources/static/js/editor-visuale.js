@@ -150,13 +150,18 @@ export function daMarkdown(testo, documento = globalThis.document) {
     return blocchi;
 }
 
-/** Oltre questa misura l'HTML incollato non si analizza: il browser incolla il testo semplice. */
+/** Oltre questa misura l'HTML incollato non si analizza: si incolla il testo semplice. */
 const MASSIMO_HTML_INCOLLATO = 500_000;
 
 /** Elementi di cui non si tiene nemmeno il testo. */
 const SCARTATI = new Set(['script', 'style', 'meta', 'link', 'title', 'img', 'svg', 'math', 'object', 'embed', 'iframe',
     'frame', 'noscript', 'template', 'canvas', 'audio', 'video']);
 const BLOCCHI = new Set(['p', 'div', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'tr', 'blockquote']);
+
+/** {@return true se il browser offre il Sanitizer HTML ({@code Element.setHTML})}. */
+export function sanitizerDisponibile(documento = globalThis.document) {
+    return typeof documento?.createElement?.('div')?.setHTML === 'function';
+}
 
 /** {@return il tag dell'editor che prende il posto di un elemento incollato}, o null se ne resta solo il contenuto. */
 function tagAmmesso(nome, stile) {
@@ -170,13 +175,14 @@ function tagAmmesso(nome, stile) {
  * {@return il contenuto incollato con le sole formattazioni dell'editor}: paragrafi, a capo, grassetto, corsivo ed
  * elenchi. Colori, caratteri, dimensioni, tabelle e immagini di Word o delle email restano fuori; il testo resta.
  *
- * <p>L'HTML degli appunti si analizza dentro un {@code <template>}: il suo contenuto è inerte, quindi script, immagini
- * e gestori come {@code onerror} non partono e niente viene caricato. Da lì si copiano solo nodi di testo ed elementi
- * nuovi dell'elenco ammesso, senza alcun attributo: nell'editor non arriva mai un nodo analizzato dagli appunti.</p>
+ * <p>L'HTML degli appunti passa dal Sanitizer del browser ({@code setHTML}) su un elemento staccato dalla pagina: toglie
+ * sempre script, gestori {@code on*} e indirizzi {@code javascript:}, e scarta anche gli elementi di {@code SCARTATI}.
+ * Da lì si copiano solo nodi di testo ed elementi nuovi dell'elenco ammesso, senza alcun attributo: nell'editor non
+ * arriva mai un nodo analizzato dagli appunti. Chi chiama controlla prima {@link sanitizerDisponibile}.</p>
  */
 export function pulisciIncollato(html, documento = globalThis.document) {
-    const modello = documento.createElement('template');
-    modello.innerHTML = html;
+    const modello = documento.createElement('div');
+    modello.setHTML(html, { sanitizer: { removeElements: [...SCARTATI], removeAttributes: [] } });
     const frammento = documento.createDocumentFragment();
     const copia = (nodo, destinazione) => {
         for (const figlio of nodo.childNodes ?? []) {
@@ -197,7 +203,7 @@ export function pulisciIncollato(html, documento = globalThis.document) {
             if (nuovo !== 'br') copia(figlio, elemento);
         }
     };
-    copia(modello.content, frammento);
+    copia(modello, frammento);
     return frammento;
 }
 
@@ -210,12 +216,21 @@ export function indirizzoPrimaDi(testo, fine) {
     return parola && INDIRIZZO.test(parola) ? { inizio, fine, indirizzo: parola } : null;
 }
 
+/** {@return lo storage del browser}, o null se manca o se il browser ne nega l'accesso già in lettura. */
+function memoriaDelBrowser() {
+    try {
+        return globalThis.localStorage ?? null;
+    } catch {
+        return null;
+    }
+}
+
 /** Bozza del testo nel browser, per account: oggetto e testo, mai allegati o destinatari. */
 export class BozzaComunicazione {
     #chiave;
     #memoria;
 
-    constructor(utente, memoria = globalThis.localStorage) {
+    constructor(utente, memoria = memoriaDelBrowser()) {
         this.#chiave = 'picus:bozza-comunicazione:' + (utente || 'anonimo');
         this.#memoria = memoria;
     }
@@ -390,13 +405,19 @@ export function collegaEditorVisuale(contenitore, {
     area.addEventListener('mouseup', aggiornaBarra);
     collegaBolla(contenitore.querySelector('[data-editor-bolla]'), area, documento);
     area.addEventListener('paste', evento => {
-        const html = evento.clipboardData?.getData('text/html');
-        // Oltre questa misura (documenti enormi) si incolla solo il testo: l'analisi resta veloce.
-        if (!html || html.length > MASSIMO_HTML_INCOLLATO) return;
+        const appunti = evento.clipboardData;
+        if (!appunti) return;
+        // L'incolla del browser non parte mai: si inserisce l'HTML pulito oppure il testo semplice.
         evento.preventDefault();
-        const contenitoreTemporaneo = documento.createElement('div');
-        contenitoreTemporaneo.append(pulisciIncollato(html, documento));
-        esegui('insertHTML', contenitoreTemporaneo.innerHTML);
+        const html = appunti.getData('text/html');
+        if (html && html.length <= MASSIMO_HTML_INCOLLATO && sanitizerDisponibile(documento)) {
+            const contenitoreTemporaneo = documento.createElement('div');
+            contenitoreTemporaneo.append(pulisciIncollato(html, documento));
+            esegui('insertHTML', contenitoreTemporaneo.innerHTML);
+        } else {
+            const testo = appunti.getData('text/plain');
+            if (testo) esegui('insertText', testo);
+        }
         sincronizza();
     });
     // Uno spazio o un a capo dopo un indirizzo lo fa diventare un link, come nei programmi di videoscrittura.

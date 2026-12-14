@@ -5,7 +5,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-    BozzaComunicazione, daMarkdown, indirizzoPrimaDi, inMarkdown, pulisciIncollato
+    BozzaComunicazione, daMarkdown, indirizzoPrimaDi, inMarkdown, pulisciIncollato, sanitizerDisponibile
 } from '../../main/resources/static/js/editor-visuale.js';
 
 /** DOM minimo: elementi con figli e nodi di testo, quanto basta alle funzioni dell'editor. */
@@ -69,24 +69,34 @@ test('una bozza in Markdown torna con gli stessi blocchi e le stesse formattazio
 });
 
 test('l’incollato tiene grassetto, corsivo, elenchi e a capo e perde colori, caratteri, immagini e script', () => {
+    let opzioniSanitizer = null;
     const incollato = pulisciIncollato('ignorato', {
         ...documento,
         createElement: nome => {
-            if (nome !== 'template') return new Nodo(nome);
-            const span = Object.assign(e('span', 'grassetto da Word'), { attributi: { style: 'font-weight:700;color:red' } });
-            return {
-                set innerHTML(_) {},
-                content: e('#fragment',
+            const nodo = new Nodo(nome);
+            if (nome !== 'div') return nodo;
+            nodo.setHTML = (_, opzioni) => {
+                opzioniSanitizer = opzioni;
+                const span = Object.assign(e('span', 'grassetto da Word'), { attributi: { style: 'font-weight:700;color:red' } });
+                nodo.append(
                     e('p', e('font', 'Testo '), span),
                     e('script', 'alert(1)'),
                     e('img'),
-                    e('ul', e('li', e('i', 'voce'))))
+                    e('ul', e('li', e('i', 'voce'))));
             };
+            return nodo;
         }
     });
     const area = e('div');
     area.append(incollato);
     assert.equal(inMarkdown(area), 'Testo **grassetto da Word**\n\n- _voce_');
+    assert.ok(opzioniSanitizer.sanitizer.removeElements.includes('script'), 'il Sanitizer scarta gli script');
+});
+
+test('il Sanitizer del browser si riconosce da setHTML', () => {
+    assert.equal(sanitizerDisponibile({ createElement: () => ({ setHTML() {} }) }), true);
+    assert.equal(sanitizerDisponibile({ createElement: () => ({}) }), false);
+    assert.equal(sanitizerDisponibile(undefined), false);
 });
 
 test('un indirizzo appena scritto si riconosce, la punteggiatura dopo no', () => {
@@ -127,4 +137,22 @@ test('la bozza si salva per account, si cancella vuota e sopravvive a una memori
     assert.equal(bozza.leggi(), null);
     const piena = new BozzaComunicazione('7', { setItem() { throw new Error('QuotaExceededError'); }, removeItem() {} });
     assert.doesNotThrow(() => piena.salva({ titolo: 'x', contenuto: 'y' }));
+});
+
+test('la bozza non blocca l’editor se il browser nega lo storage già in lettura', t => {
+    const originale = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+    Object.defineProperty(globalThis, 'localStorage', {
+        configurable: true,
+        get() { throw new Error('SecurityError'); }
+    });
+    t.after(() => {
+        if (originale) Object.defineProperty(globalThis, 'localStorage', originale);
+        else delete globalThis.localStorage;
+    });
+
+    let bozza;
+    assert.doesNotThrow(() => { bozza = new BozzaComunicazione('7'); });
+    assert.doesNotThrow(() => bozza.salva({ titolo: 'x', contenuto: 'y' }));
+    assert.equal(bozza.leggi(), null);
+    assert.doesNotThrow(() => bozza.cancella());
 });
