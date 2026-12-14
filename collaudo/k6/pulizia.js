@@ -2,10 +2,11 @@
 // Le richieste restano in archivio come Annullate: per tornare allo stato iniziale serve il ripristino del database.
 import { BASE, MARCATORE } from './lib/config.js';
 import { chiama, json } from './lib/client.js';
-import { prepara } from './lib/preparazione.js';
+import { prepara, smonta } from './lib/preparazione.js';
 
 export const options = { vus: 1, iterations: 1, setupTimeout: '5m' };
 export const setup = prepara;
+export const teardown = smonta;
 
 export default function (data) {
   const visti = new Set();

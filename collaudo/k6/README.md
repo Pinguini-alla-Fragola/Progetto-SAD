@@ -119,3 +119,19 @@ docker run --rm --env-file .env --ulimit nofile=65535:65535 -v "$PWD/risultati:/
 - Codice di uscita del container = quello di k6 (0 = soglie rispettate, 99 = soglie non rispettate), utile in CI.
 - Prima di partire l'entrypoint verifica che `BASE_URL` sia raggiungibile (si salta con `-e SKIP_PREFLIGHT=1`).
 - Immagine senza Chromium: `docker build --build-arg WITH_BROWSER=0 -t picus-collaudo .` (poi non usare `BROWSER=1`).
+
+## Ripristino delle rettifiche e verifica della fixture orari
+- Con `SCRITTURE=1 ABILITA_RETTIFICHE=1` la suite apre le finestre di rettifica e conserva la versione prodotta da quella
+  modifica (risposta del PUT). A fine prova ripristina i valori precedenti **solo se** la configurazione è ancora a quella
+  versione. Se il Banco l'ha cambiata nel frattempo, se non è leggibile, se l'esito dell'apertura è incerto o se il PUT di
+  ripristino fallisce, non scrive nulla: il riepilogo riporta `RETTIFICHE DA VERIFICARE`, la soglia
+  `rettifiche_da_verificare` diventa rossa e il log del teardown indica quale configurazione controllare ("[rettifiche]").
+- La fixture della PR #695 si controlla sulle tre OPT dei casi: la 265 deve avere almeno 5 fasce, la 255 almeno 2, la 256
+  l'offerta M01 **senza** fasce (caso voluto, «orari da completare»). Offerta assente, fasce mancanti e orari compilati
+  alla 256 sono incoerenze distinte (`orari_incoerenti`). In `smoke` i tre controlli sono espliciti e se una OPT manca
+  dalle sessioni la prova fallisce. Se la fixture è esclusa (`FIXTURE=0`) il riepilogo riporta "scenario non verificato".
+- Le consultazioni del Banco (`bancoOrari`) propagano gli errori al profilo `tutti`: una risposta 503 rende la persona
+  una `consultazioni_fallite`, non una `utenti_coperti`.
+- Gli script SQL usano `account_id uuid`. Se una versione precedente aveva creato `picus_demo.k6_modifiche_account` con
+  `bigint`, viene ricreata solo se è vuota; con righe presenti lo script si ferma.
+

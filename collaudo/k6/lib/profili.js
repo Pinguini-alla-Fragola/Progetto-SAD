@@ -1,3 +1,4 @@
+import { OPT_ORARI } from './dati.js';
 import { PROFILO, SCALA, VU_CARICO, FLUSSI_SSE, DURATA, SCRITTURE, LIVELLI, PESANTI, ACCOUNT_ESTESI, TOTALE_ACCOUNT,
     BANCO_EXTRA, VU_COPERTURA, GIRI_COPERTURA, FIXTURE } from './config.js';
 
@@ -53,7 +54,7 @@ const scritture = {
 const vincoliFixtureOrari = FIXTURE_ORARI_ATTIVA
     ? {
         orari_incoerenti: ['count==0'],
-        controlli_fixture_orari: ['count>=1'],
+        controlli_fixture_orari: [`count>=${OPT_ORARI.length}`],
     }
     : {};
 

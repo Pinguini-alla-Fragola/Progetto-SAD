@@ -36,6 +36,7 @@ export const consultazioniFallite = new Counter('consultazioni_fallite');
 export const orariIncoerenti = new Counter('orari_incoerenti');
 export const controlliFixtureOrari = new Counter('controlli_fixture_orari');
 export const fixtureOrariNonVerificata = new Counter('fixture_orari_non_verificata');
+export const rettificheDaVerificare = new Counter('rettifiche_da_verificare');
 export const cicli = new Counter('cicli_completati');
 export const cicliInterrotti = new Counter('cicli_interrotti');
 export const sseTenuto = new Rate('sse_tenuto');

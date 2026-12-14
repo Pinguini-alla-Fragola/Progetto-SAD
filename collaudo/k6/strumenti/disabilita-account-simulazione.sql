@@ -6,9 +6,26 @@
 -- Le sessioni gia' aperte restano valide fino alla scadenza (30 minuti di inattivita').
 begin;
 
+-- Se una versione precedente ha creato la tabella con account_id bigint (tipo errato: utenze_account.id è uuid),
+-- la si ricrea solo se è vuota. Con righe presenti ci si ferma, per non perdere ripristini pendenti.
+do $$
+begin
+    if exists (
+        select 1 from information_schema.columns
+        where table_schema = 'picus_demo' and table_name = 'k6_modifiche_account'
+          and column_name = 'account_id' and data_type <> 'uuid'
+    ) then
+        if exists (select 1 from picus_demo.k6_modifiche_account) then
+            raise exception 'picus_demo.k6_modifiche_account ha account_id di tipo errato e contiene righe: verificare a mano prima di procedere.';
+        end if;
+        drop table picus_demo.k6_modifiche_account;
+        raise notice 'k6_modifiche_account ricreata con account_id uuid (era vuota).';
+    end if;
+end $$;
+
 create table if not exists picus_demo.k6_modifiche_account (
                                                                run_id text not null,
-                                                               account_id bigint not null,
+                                                               account_id uuid not null,
                                                                email text not null,
                                                                password_impostata boolean not null default true,
                                                                password_hash_precedente text,
@@ -36,6 +53,7 @@ v_run_id text := nullif(current_setting('k6.run_id', true), '');
     v_mod picus_demo.k6_modifiche_account%rowtype;
     v_account record;
     v_esiste_in_prova boolean;
+    v_account_trovato boolean;
     v_conflitto text;
     v_ripristinati integer := 0;
     v_conflitti integer := 0;
@@ -67,6 +85,7 @@ into v_account
 from utenze_account u
 where u.id = v_mod.account_id
     for update;
+v_account_trovato := found;
 
 select exists (
     select 1
@@ -77,7 +96,7 @@ into v_esiste_in_prova;
 
 v_conflitto := null;
 
-        if not found then
+        if not v_account_trovato then
             v_conflitto := 'account rimosso da utenze_account durante la prova';
         elsif v_account.email is distinct from v_mod.email then
             v_conflitto := format('email modificata da %L a %L', v_mod.email, v_account.email);

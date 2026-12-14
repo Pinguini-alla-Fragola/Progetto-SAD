@@ -1,18 +1,20 @@
 // Suite di carico e stress per PICUS. Uso: ./run.sh <profilo>
 import exec from 'k6/execution';
 import { sleep } from 'k6';
-import { SCRITTURE, SETUP_TIMEOUT } from './lib/config.js';
+import { SCRITTURE, ABILITA_RETTIFICHE, SETUP_TIMEOUT } from './lib/config.js';
 import { profilo } from './lib/profili.js';
 import { OPT_ORARI } from './lib/dati.js';
 import { prepara, smonta, sessioneDi } from './lib/preparazione.js';
 import { riepilogo } from './lib/report.js';
 import * as flussi from './lib/flussi.js';
+import { verificaFixtureOrari } from './lib/flussi-orari.js';
 
 const scelto = profilo();
 
 export const options = {
   scenarios: scelto.scenarios,
-  thresholds: scelto.thresholds,
+  // Se la suite apre le rettifiche, un ripristino da verificare rende rossa la prova.
+  thresholds: { ...scelto.thresholds, ...(SCRITTURE && ABILITA_RETTIFICHE ? { rettifiche_da_verificare: ['count==0'] } : {}) },
   setupTimeout: SETUP_TIMEOUT,
   teardownTimeout: '5m',
   summaryTrendStats: ['count', 'min', 'med', 'avg', 'p(90)', 'p(95)', 'p(99)', 'max'],
@@ -43,6 +45,8 @@ export function verifica(data) {
     flussi.inviaScheda(sessioneDi(data, 'operatore', 0));
     flussi.inviaScheda(sessioneDi(data, 'opt', 0));
   }
+  // Fixture #695: verifica esplicita di tutte e tre le OPT dei casi (o segnalazione di scenario non verificato).
+  verificaFixtureOrari(data);
   for (let i = 0; i < 7; i++) {
     flussi.operazioniPesanti(data, i);
     sleep(1);

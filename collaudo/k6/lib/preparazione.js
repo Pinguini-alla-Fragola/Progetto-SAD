@@ -5,7 +5,7 @@ import { BASE, GATE_EMAIL, GATE_PASSWORD, PASSWORD, ACCOUNT, SESSIONI, SCRITTURE
     ACCOUNT_ESTESI, FLUSSI_SSE, RISORSE, BANCO_EXTRA } from './config.js';
 import { CON_PASSWORD_DI_SERIE } from './dati.js';
 import { nuovoJar, cookieDi, chiama, json } from './client.js';
-import { T, dati, archivioPrima, archivioDopo } from './metriche.js';
+import { T, dati, archivioPrima, archivioDopo, rettificheDaVerificare } from './metriche.js';
 
 function accessoGateway() {
     if (!GATE_EMAIL) return {};
@@ -218,34 +218,68 @@ function totaleRichiesteOpt(sessioni) {
 }
 
 // Senza una finestra di rettifica aperta ogni account invia una sola scheda per trimestre.
+// Di ogni configurazione si conserva la versione prodotta dalla suite (risposta del PUT di apertura): è l'unica
+// precondizione con cui il ripristino può scrivere senza sovrascrivere decisioni successive del Banco.
 function apriRettifiche(banco) {
-    const precedenti = [];
+    const aperte = [];
     for (const tipo of ['opt', 'schede']) {
         const percorso = `/api/monitoraggio/configurazione-${tipo}`;
         const attuale = json(chiama(banco, 'GET', percorso));
-        if (!attuale) continue;
+        if (!attuale) {
+            console.warn(`[rettifiche] configurazione-${tipo} non leggibile: finestra non aperta.`);
+            continue;
+        }
         const res = chiama(banco, 'PUT', percorso, {
             corpo: { correzioniAbilitate: true, scadenzaCorrezioni: null, versioneRecord: attuale.versioneRecord },
         });
-        if (res.ok) precedenti.push({ percorso, attuale });
+        if (res.ok) {
+            const nuova = json(res);
+            const versione = nuova && nuova.versioneRecord !== undefined ? nuova.versioneRecord : null;
+            aperte.push({ tipo, percorso, attuale, versioneSuite: versione });
+        } else if (res.status === 0 || res.status >= 500) {
+            // Esito incerto: la modifica potrebbe essere stata applicata. Non si scrive nulla, si segnala.
+            aperte.push({ tipo, percorso, attuale, versioneSuite: null, incerto: true });
+        } else {
+            console.warn(`[rettifiche] apertura di configurazione-${tipo} rifiutata (HTTP ${res.status}): nulla da ripristinare.`);
+        }
     }
-    return precedenti;
+    return aperte;
+}
+
+function rettificaDaVerificare(tipo, motivo) {
+    rettificheDaVerificare.add(1);
+    console.warn(`[rettifiche] DA VERIFICARE configurazione-${tipo}: ${motivo}. La suite non ha sovrascritto nulla.`);
 }
 
 export function smonta(data) {
     const banco = data.sessioni.banco[0];
     sleep(2);
     archivioDopo.add(totaleRichiesteOpt(data.sessioni));
-    for (const { percorso, attuale } of data.rettifiche) {
-        const ora = json(chiama(banco, 'GET', percorso));
-        if (!ora) continue;
-        chiama(banco, 'PUT', percorso, {
+    for (const r of data.rettifiche || []) {
+        if (r.versioneSuite === null || r.versioneSuite === undefined) {
+            rettificaDaVerificare(r.tipo, r.incerto ? "esito dell'apertura incerto"
+                : "il server non ha restituito la versione prodotta dall'apertura");
+            continue;
+        }
+        const lettura = chiama(banco, 'GET', r.percorso);
+        const ora = lettura.ok ? json(lettura) : undefined;
+        if (!ora) {
+            rettificaDaVerificare(r.tipo, `configurazione non leggibile al termine (HTTP ${lettura.status})`);
+            continue;
+        }
+        if (ora.versioneRecord !== r.versioneSuite) {
+            rettificaDaVerificare(r.tipo, `modificata dopo l'apertura (versione ${r.versioneSuite} -> ${ora.versioneRecord}); `
+                + 'valori più recenti lasciati intatti');
+            continue;
+        }
+        const res = chiama(banco, 'PUT', r.percorso, {
             corpo: {
-                correzioniAbilitate: attuale.correzioniAbilitate,
-                scadenzaCorrezioni: attuale.scadenzaCorrezioni,
-                versioneRecord: ora.versioneRecord,
+                correzioniAbilitate: r.attuale.correzioniAbilitate,
+                scadenzaCorrezioni: r.attuale.scadenzaCorrezioni,
+                versioneRecord: r.versioneSuite, // solo la versione prodotta dalla suite
             },
         });
+        if (!res.ok) rettificaDaVerificare(r.tipo, `ripristino non riuscito (HTTP ${res.status})`);
     }
 }
 

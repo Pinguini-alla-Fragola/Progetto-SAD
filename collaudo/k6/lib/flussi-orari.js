@@ -6,7 +6,6 @@ import { richiesta, valuta, chiama, json } from './client.js';
 import { T, violazioni, orariIncoerenti, controlliFixtureOrari, fixtureOrariNonVerificata,
     segnalaErroreFlusso } from './metriche.js';
 import { OPT_ORARI, TITOLARE_ORARI } from './dati.js';
-import { PROFILO } from './config.js';
 import { FIXTURE_ORARI_ATTIVA } from './profili.js';
 
 const caso = (v) => v[Math.floor(Math.random() * v.length)];
@@ -16,9 +15,12 @@ const giorno = (scarto) => new Date(Date.now() + scarto * 86400000).toISOString(
 // Calendario: 60 giorni, come la sezione «Calendario» della dashboard (il limite del server è oltre).
 export const FINESTRA = () => `dal=${giorno(-30)}&al=${giorno(30)}`;
 
-export const SOGLIE_FIXTURE_ORARI = {
-    [OPT_ORARI[0]]: 5,
-    [OPT_ORARI[1]]: 2,
+// Fixture #695 (scripts/db/demo-opt-mappa.sql): 265 con almeno 5 fasce, 255 con almeno 2 e 256 con l'offerta M01
+// presente ma volutamente SENZA fasce («orari da completare»).
+export const ATTESE_FIXTURE = {
+    [OPT_ORARI[0]]: { minimo: 5 },
+    [OPT_ORARI[1]]: { minimo: 2 },
+    [OPT_ORARI[2]]: { senzaFasce: true },
 };
 
 /** Id dell'account di una sessione, ricavato dalla mappa costruita in preparazione (id -> chiave). */
@@ -103,13 +105,10 @@ export function agendaOpt(data, s) {
         if (Math.random() < 0.3) verificaIsolamentoTrattativa(data, s, id);
     }
     const offerta = offertaPropria(data, s);
-    controllaFixture(s, offerta, righe);
-
-    // In smoke garantisce che tutti gli account della fixture #695 richiesti siano effettivamente verificati.
-    if (PROFILO === 'smoke' && s.email === OPT_ORARI[0]) {
-        verificaFixtureOrari(data, new Set([s.email]));
-    }
+    controlloFixtureDa(data, s, offerta, righe);
 }
+
+const controlloFixtureDa = (data, s, offerta, righe) => controllaFixture(s, offerta, righe, data.misuraCiclo);
 
 /** Giornata di un operatore: il calendario è la sua vista principale degli appuntamenti. */
 export function agendaOperatore(s) {
@@ -126,38 +125,45 @@ export function verificaIsolamentoTrattativa(data, proprietaria, id) {
     if (res.status === 200) violazioni.add(1);
 }
 
+const codiciMisura = (o) => [o && o.misuraCodice, o && o.codiceMisura, o && o.codice, o && o.misura && o.misura.codice];
+const idMisura = (o) => [o && o.misuraId, o && o.misura && o.misura.id].filter((v) => v !== undefined && v !== null);
+const identificabile = (o) => codiciMisura(o).some(Boolean) || idMisura(o).length > 0;
+const eM01 = (o, m01Id) => codiciMisura(o).includes('M01') || (m01Id !== undefined && idMisura(o).includes(m01Id));
+const contaFasce = (o) => (Array.isArray(o && o.fasce) ? o.fasce.length : 0);
+
 /**
  * Valuta in modo puro la risposta di GET /api/catalogo/offerte-opt/{id} rispetto alla fixture PR #695.
- * Distingue un campione corretto da un HTTP 200 con offerta vuota ([]) o con fasce mancanti.
+ * Distingue: campione corretto, offerta assente (anche con HTTP 200 e []), fasce mancanti (265, 255) e,
+ * per la 256, il caso atteso (offerta M01 presente senza fasce) da offerta M01 assente o orari compilati.
+ * Se le voci dell'offerta non indicano la misura, per la 256 si controlla l'insieme delle voci.
  */
-export function valutaOffertaFixture(email, offerta, righe = []) {
-    const attese = SOGLIE_FIXTURE_ORARI[email];
-    const applicabile = attese !== undefined || OPT_ORARI.includes(email);
-    if (!applicabile) {
+export function valutaOffertaFixture(email, offerta, righe = [], m01Id) {
+    const attesa = ATTESE_FIXTURE[email];
+    if (!attesa) {
         return { applicabile: false, valido: true, fasce: 0, attese: 0, motivo: null };
     }
+    const attese = attesa.senzaFasce ? 0 : attesa.minimo;
     if (!Array.isArray(offerta) || offerta.length === 0) {
-        return { applicabile: true, valido: false, fasce: 0, attese: attese || 1, motivo: 'offerta_vuota' };
+        return { applicabile: true, valido: false, fasce: 0, attese,
+            motivo: attesa.senzaFasce ? 'offerta_m01_assente' : 'offerta_vuota' };
     }
-    const fasce = offerta.reduce((n, o) => n + (Array.isArray(o && o.fasce) ? o.fasce.length : 0), 0);
-    const minimo = attese || 1;
-    if (fasce < minimo) {
-        return { applicabile: true, valido: false, fasce, attese: minimo, motivo: 'fasce_mancanti' };
+    if (attesa.senzaFasce) {
+        const voci = offerta.some(identificabile) ? offerta.filter((o) => eM01(o, m01Id)) : offerta;
+        if (!voci.length) return { applicabile: true, valido: false, fasce: 0, attese, motivo: 'offerta_m01_assente' };
+        const fasce = voci.reduce((n, o) => n + contaFasce(o), 0);
+        if (fasce > 0) return { applicabile: true, valido: false, fasce, attese, motivo: 'fasce_inattese' };
+        return { applicabile: true, valido: true, fasce: 0, attese, motivo: null };
     }
-    return {
-        applicabile: true,
-        valido: true,
-        fasce,
-        attese: minimo,
-        appuntamenti: Array.isArray(righe) ? righe.length : 0,
-        motivo: null,
-    };
+    const fasce = offerta.reduce((n, o) => n + contaFasce(o), 0);
+    if (fasce < attesa.minimo) {
+        return { applicabile: true, valido: false, fasce, attese, motivo: 'fasce_mancanti' };
+    }
+    return { applicabile: true, valido: true, fasce, attese, appuntamenti: Array.isArray(righe) ? righe.length : 0, motivo: null };
 }
 
 /** Confronta ciò che la demo contiene con quanto dichiara la PR #695, rendendo l'esito vincolante. */
-export function controllaFixture(s, offerta, righe = []) {
-    const attese = SOGLIE_FIXTURE_ORARI[s.email];
-    if (attese === undefined && !OPT_ORARI.includes(s.email)) {
+export function controllaFixture(s, offerta, righe = [], m01Id) {
+    if (!ATTESE_FIXTURE[s.email]) {
         return { verificato: false, motivo: 'account_non_fixture' };
     }
 
@@ -168,17 +174,17 @@ export function controllaFixture(s, offerta, righe = []) {
     }
 
     controlliFixtureOrari.add(1, { account: s.email });
-    const esito = valutaOffertaFixture(s.email, offerta, righe);
+    const esito = valutaOffertaFixture(s.email, offerta, righe, m01Id);
 
     check(esito, {
-        'fixture #695: offerta presente e fasce orarie minime rispettate': (r) => r.valido,
+        'fixture #695: offerta coerente con il caso atteso': (r) => r.valido,
     }, { account: s.email });
 
     if (!esito.valido) {
         orariIncoerenti.add(1, { account: s.email, motivo: esito.motivo });
         segnalaErroreFlusso();
         console.warn(`[fixture #695] ${s.email}: esito non valido (${esito.motivo}), `
-            + `rilevate ${esito.fasce} fasce su almeno ${esito.attese} attese.`);
+            + `rilevate ${esito.fasce} fasce, attese ${esito.attese === 0 ? 'zero' : `almeno ${esito.attese}`}.`);
     }
     if (s.email === OPT_ORARI[0] && righe.length < 3 && __ENV.DEBUG === '1') {
         console.warn(`${s.email}: ${righe.length} appuntamenti nel calendario (la PR ne prevede tre; sono datati dal primo caricamento).`);
@@ -186,8 +192,11 @@ export function controllaFixture(s, offerta, righe = []) {
     return { verificato: true, ...esito };
 }
 
-/** Verifica esplicitamente tutti gli account richiesti dalla fixture #695 (o segnala scenario non verificato). */
-export function verificaFixtureOrari(data, giaVerificati = new Set()) {
+/**
+ * Verifica esplicitamente le tre OPT della fixture #695, anche quando una manca dalle sessioni
+ * (in quel caso è un'incoerenza), oppure segnala lo scenario come non verificato se la fixture è esclusa.
+ */
+export function verificaFixtureOrari(data) {
     if (!FIXTURE_ORARI_ATTIVA) {
         fixtureOrariNonVerificata.add(1);
         console.warn('[fixture #695] scenario non verificato: fixture orari esclusa.');
@@ -195,8 +204,7 @@ export function verificaFixtureOrari(data, giaVerificati = new Set()) {
     }
 
     const risultati = [];
-    for (const email of Object.keys(SOGLIE_FIXTURE_ORARI)) {
-        if (giaVerificati.has(email)) continue;
+    for (const email of Object.keys(ATTESE_FIXTURE)) {
         const s = (data.sessioni.opt || []).find((o) => o.email === email);
         if (!s) {
             controlliFixtureOrari.add(1, { account: email });
@@ -207,7 +215,7 @@ export function verificaFixtureOrari(data, giaVerificati = new Set()) {
             continue;
         }
         const offerta = offertaPropria(data, s);
-        risultati.push({ email, ...controllaFixture(s, offerta, []) });
+        risultati.push({ email, ...controllaFixture(s, offerta, [], data.misuraCiclo) });
     }
     return { verificato: true, risultati };
 }
@@ -217,22 +225,27 @@ export function verificaFixtureOrari(data, giaVerificati = new Set()) {
  - tre OPT della fixture (offerte con le fasce, richieste e appuntamenti già fissati).
  */
 export function bancoOrari(data, s) {
-    const coda = json(chiama(s, 'GET', '/banco/richieste/coda?stato=in_programmazione&ordine=meno-recenti&dimensione=20',
-        { nome: 'GET /banco/richieste/coda', trend: T.apertura_coda })) || {};
+    // Ogni chiamata diretta che fallisce segna il flusso come non riuscito: altrimenti la copertura sarebbe completa a torto.
+    const controlla = (esito) => {
+        if (!esito || !esito.ok) segnalaErroreFlusso();
+        return esito;
+    };
+    const coda = json(controlla(chiama(s, 'GET', '/banco/richieste/coda?stato=in_programmazione&ordine=meno-recenti&dimensione=20',
+        { nome: 'GET /banco/richieste/coda', trend: T.apertura_coda }))) || {};
     const elementi = coda.elementi || [];
     const demo = elementi.filter((e) => /\[Demo\]/.test(JSON.stringify(e)));
     const scelte = (demo.length ? demo : elementi).slice().sort(() => Math.random() - 0.5).slice(0, 2);
     for (const e of scelte) {
         pensa();
         const id = e.richiesta.id;
-        chiama(s, 'GET', `/richieste/${id}?da=coda`, { nome: 'GET /richieste/{id}', trend: T.consultazione });
+        controlla(chiama(s, 'GET', `/richieste/${id}?da=coda`, { nome: 'GET /richieste/{id}', trend: T.consultazione }));
         trattativa(s, id);
-        chiama(s, 'GET', `/api/richieste/${id}/candidati`, { nome: 'GET /api/richieste/{id}/candidati', trend: T.consultazione });
+        controlla(chiama(s, 'GET', `/api/richieste/${id}/candidati`, { nome: 'GET /api/richieste/{id}/candidati', trend: T.consultazione }));
     }
     pensa();
     for (const email of OPT_ORARI) {
         const id = Object.entries(data.erogatori || {}).find(([, chiave]) => data.emailDi && data.emailDi[chiave] === email);
-        if (id) chiama(s, 'GET', `/api/catalogo/offerte-opt/${id[0]}`, { nome: 'GET /api/catalogo/offerte-opt/{id}', trend: T.offerta });
+        if (id) controlla(chiama(s, 'GET', `/api/catalogo/offerte-opt/${id[0]}`, { nome: 'GET /api/catalogo/offerte-opt/{id}', trend: T.offerta }));
     }
-    chiama(s, 'GET', '/api/erogatori/opt/posizioni', { nome: 'GET /api/erogatori/opt/posizioni', trend: T.ricerca });
+    controlla(chiama(s, 'GET', '/api/erogatori/opt/posizioni', { nome: 'GET /api/erogatori/opt/posizioni', trend: T.ricerca }));
 }

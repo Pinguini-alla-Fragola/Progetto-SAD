@@ -36,6 +36,17 @@ export function riepilogo(data, tappe = []) {
       + `persi: ${v('invii_persi', 'count') || 0}; saltati: ${v('invii_saltati', 'count') || 0}`,
     `- Violazioni di isolamento: ${v('violazioni_isolamento', 'count') || 0}`);
 
+  const daVerificare = v('rettifiche_da_verificare', 'count') || 0;
+  if (daVerificare) {
+    righe.push(`- **RETTIFICHE DA VERIFICARE: ${daVerificare}**. Il ripristino non è stato eseguito o non è certo: `
+      + 'controlla a mano configurazione-opt e configurazione-schede (dettagli nel log del teardown, righe "[rettifiche]").');
+  }
+  const controlliFixture = v('controlli_fixture_orari', 'count') || 0;
+  const nonVerificata = v('fixture_orari_non_verificata', 'count') || 0;
+  righe.push(controlliFixture && !nonVerificata
+    ? `- Fixture orari #695: ${controlliFixture} controlli, ${v('orari_incoerenti', 'count') || 0} incoerenti`
+    : '- Fixture orari #695: **scenario non verificato** (fixture esclusa o OPT dei casi non in uso)');
+
   const prima = v('richieste_opt_prima', 'value');
   const dopo = v('richieste_opt_dopo', 'value');
   if (prima !== undefined && dopo !== undefined) {

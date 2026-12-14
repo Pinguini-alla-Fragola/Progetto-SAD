@@ -5,9 +5,26 @@
 --   docker compose -p picus-demo-coordinamento exec -T picus-db psql -U picus -d picus -v ON_ERROR_STOP=1 < strumenti/abilita-account-simulazione.sql
 begin;
 
+-- Se una versione precedente ha creato la tabella con account_id bigint (tipo errato: utenze_account.id è uuid),
+-- la si ricrea solo se è vuota. Con righe presenti ci si ferma, per non perdere ripristini pendenti.
+do $$
+begin
+    if exists (
+        select 1 from information_schema.columns
+        where table_schema = 'picus_demo' and table_name = 'k6_modifiche_account'
+          and column_name = 'account_id' and data_type <> 'uuid'
+    ) then
+        if exists (select 1 from picus_demo.k6_modifiche_account) then
+            raise exception 'picus_demo.k6_modifiche_account ha account_id di tipo errato e contiene righe: verificare a mano prima di procedere.';
+        end if;
+        drop table picus_demo.k6_modifiche_account;
+        raise notice 'k6_modifiche_account ricreata con account_id uuid (era vuota).';
+    end if;
+end $$;
+
 create table if not exists picus_demo.k6_modifiche_account (
                                                                run_id text not null,
-                                                               account_id bigint not null,
+                                                               account_id uuid not null,
                                                                email text not null,
                                                                password_impostata boolean not null default true,
                                                                password_hash_precedente text,
