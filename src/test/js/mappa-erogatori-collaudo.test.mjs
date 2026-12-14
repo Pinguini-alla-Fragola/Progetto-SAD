@@ -62,7 +62,8 @@ class Nodo extends NodoFinto {
 
 /** Erogatore candidato con la forma di GET /api/richieste/{id}/candidati. */
 function candidato(accountId, nome, tipo, comuneCodice, ambito, altriComuni = []) {
-    return { erogatore: { accountId, nomeVisualizzato: nome, tipo, comuneCodice, ambito, altriComuni }, caricoAppuntamenti: 0 };
+    return { erogatore: { accountId, nomeVisualizzato: nome, tipo, comuneCodice, ambito, altriComuni },
+        caricoAppuntamenti: 0, praticheDaFissare: 0, caricoMinore: false, ricalcoloTraMs: null };
 }
 
 /** Contatto con la forma di GET /api/richieste/{id}/contatti. */
