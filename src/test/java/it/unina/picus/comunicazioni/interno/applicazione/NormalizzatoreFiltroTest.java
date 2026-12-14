@@ -6,6 +6,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import it.unina.picus.comunicazioni.api.ComunicazioniApi.TipoDestinatari;
 import it.unina.picus.comunicazioni.interno.dominio.FiltroComunicazioni.FiltroAllegati;
@@ -21,13 +23,10 @@ import it.unina.picus.shared.ParametriElencoNonValidiException;
 @DisplayName("Ricerca negli elenchi delle comunicazioni")
 class NormalizzatoreFiltroTest {
 
-    @Test
-    @DisplayName("Lo slug della pagina diventa il genere salvato")
-    void slugDelGenere() {
-        assertThat(NormalizzatoreFiltro.normalizza(genere("promemoria")).filtro().genere())
-                .isEqualTo(GenereComunicazione.PROMEMORIA);
-        assertThat(NormalizzatoreFiltro.normalizza(genere("comunicazioni")).filtro().genere())
-                .isEqualTo(GenereComunicazione.COMUNICAZIONE);
+    @ParameterizedTest(name = "Lo slug «{0}» della pagina diventa il genere salvato {1}")
+    @CsvSource({"promemoria, PROMEMORIA", "comunicazioni, COMUNICAZIONE"})
+    void slugDelGenere(String slug, GenereComunicazione genere) {
+        assertThat(NormalizzatoreFiltro.normalizza(genere(slug)).filtro().genere()).isEqualTo(genere);
     }
 
     @Test

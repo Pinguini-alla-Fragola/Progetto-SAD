@@ -5,28 +5,31 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { NodoFinto } from './supporto/dom-finto.mjs';
+import { prossimoGiro, rispostaInSospeso, sostituisciGlobali } from './supporto/ambiente.mjs';
 import { avvisiEmail } from '../../main/resources/static/js/avvisi-email.js';
 
 function prepara(t, rispondi) {
     const chiamate = [];
-    const originali = Object.fromEntries(['document', 'fetch'].map(nome => [nome, Object.getOwnPropertyDescriptor(globalThis, nome)]));
     const documento = { createElement: tag => new NodoFinto(tag), activeElement: null };
-    Object.defineProperty(globalThis, 'document', { configurable: true, writable: true, value: documento });
-    Object.defineProperty(globalThis, 'fetch', {
-        configurable: true, writable: true,
-        value: async (url, opzioni = {}) => {
+    sostituisciGlobali(t, {
+        document: documento,
+        fetch: async (url, opzioni = {}) => {
             chiamate.push({ url, metodo: opzioni.method ?? 'GET' });
             if (url === '/api/auth/csrf') return Response.json({ headerName: 'X-CSRF-TOKEN', token: 'csrf' });
             return rispondi(url, opzioni);
         }
     });
-    t.after(() => {
-        for (const [nome, descrittore] of Object.entries(originali)) {
-            if (descrittore) Object.defineProperty(globalThis, nome, descrittore);
-            else delete globalThis[nome];
-        }
-    });
     return { chiamate, documento };
+}
+
+/** Intervalli di rilettura degli avvisi in coda: rapidi dopo l'apertura o la ripetizione, poi ogni minuto. */
+const LETTURA_RAPIDA_MS = 4000;
+const LETTURA_LENTA_MS = 60_000;
+
+/** Fa avanzare i timer finti e lascia arrivare la lettura che ne parte. */
+async function avanza(t, ms) {
+    t.mock.timers.tick(ms);
+    await prossimoGiro();
 }
 
 const avviso = (destinatarioId, stato, tentativi = 1) => ({ destinatarioId, nomeVisualizzato: destinatarioId, stato, tentativi, aggiornatoIl: '2026-12-05T08:00:00Z' });
@@ -35,8 +38,9 @@ const parti = controllo => {
     return { riepilogo, ripeti, esito };
 };
 
-test('la sezione compare solo con email non partite: quante e il comando per inviarle di nuovo', async t => {
-    prepara(t, () => Response.json([avviso('a', 'INVIATO'), avviso('b', 'NON_RIUSCITO'), avviso('c', 'INVIATO'), avviso('d', 'DESTINATARIO_NON_ATTIVO')]));
+test('la sezione compare solo con email non partite: quante, al singolare o al plurale, e il comando per inviarle di nuovo', async t => {
+    let risposta = Response.json([avviso('a', 'INVIATO'), avviso('b', 'NON_RIUSCITO'), avviso('c', 'INVIATO'), avviso('d', 'DESTINATARIO_NON_ATTIVO')]);
+    prepara(t, () => risposta);
     const controllo = avvisiEmail('com 1', { aperto: () => true });
     const { riepilogo, ripeti } = parti(controllo);
     assert.equal(controllo.sezione.hidden, true, 'nascosta prima della lettura');
@@ -49,13 +53,11 @@ test('la sezione compare solo con email non partite: quante e il comando per inv
     assert.equal(ripeti.hidden, false);
     assert.equal(controllo.avvisoDi('b').stato, 'NON_RIUSCITO');
     assert.equal(controllo.inviatiViaEmail(), true);
-});
 
-test('più email non partite si contano al plurale', async t => {
-    prepara(t, () => Response.json([avviso('a', 'NON_RIUSCITO'), avviso('b', 'NON_RIUSCITO')]));
-    const controllo = avvisiEmail('c', { aperto: () => true });
-    await controllo.carica();
-    assert.equal(parti(controllo).riepilogo.textContent, '2 email di avviso non sono partite.');
+    const plurale = avvisiEmail('com 2', { aperto: () => true });
+    risposta = Response.json([avviso('a', 'NON_RIUSCITO'), avviso('b', 'NON_RIUSCITO')]);
+    await plurale.carica();
+    assert.equal(parti(plurale).riepilogo.textContent, '2 email di avviso non sono partite.', 'più email al plurale');
 });
 
 test('con le email partite, in coda o senza posta configurata la sezione resta nascosta', async t => {
@@ -143,8 +145,7 @@ test('gli avvisi in coda si rileggono solo finché la comunicazione è aperta', 
     controllo.alCambio = () => ridisegni++;
     await controllo.carica();
 
-    t.mock.timers.tick(4000);
-    await new Promise(setImmediate);
+    await avanza(t, LETTURA_RAPIDA_MS);
     assert.equal(chiamate.length, 2);
     assert.equal(ridisegni, 1);
     assert.equal(controllo.avvisoDi('a').stato, 'INVIATO');
@@ -153,8 +154,7 @@ test('gli avvisi in coda si rileggono solo finché la comunicazione è aperta', 
     risposte.push(Response.json([avviso('a', 'IN_CODA', 0)]));
     await controllo.carica();
     aperta = false;
-    t.mock.timers.tick(4000);
-    await new Promise(setImmediate);
+    await avanza(t, LETTURA_RAPIDA_MS);
     assert.equal(chiamate.length, 3);
 });
 
@@ -163,27 +163,23 @@ test('dopo le letture rapide gli avvisi ancora in coda si rileggono ogni minuto,
     const risposte = [];
     const { chiamate } = prepara(t, () => risposte.shift() ?? Response.json([avviso('a', 'IN_CODA', 1)]));
     const controllo = avvisiEmail('c', { aperto: () => true });
-    const avanza = async ms => {
-        t.mock.timers.tick(ms);
-        await new Promise(setImmediate);
-    };
     await controllo.carica();
-    for (let i = 0; i < 5; i++) await avanza(4000);
+    for (let i = 0; i < 5; i++) await avanza(t, LETTURA_RAPIDA_MS);
     assert.equal(chiamate.length, 6, 'prima lettura e cinque letture rapide');
 
-    await avanza(4000);
+    await avanza(t, LETTURA_RAPIDA_MS);
     assert.equal(chiamate.length, 6, 'dopo le letture rapide non si rilegge ogni quattro secondi');
-    await avanza(56_000);
+    await avanza(t, LETTURA_LENTA_MS - LETTURA_RAPIDA_MS);
     assert.equal(chiamate.length, 7, 'un minuto dopo l’ultima lettura si rilegge');
     assert.equal(controllo.avvisoDi('a').stato, 'IN_CODA');
 
     risposte.push(Response.json([avviso('a', 'NON_RIUSCITO', 3)]));
-    await avanza(60_000);
+    await avanza(t, LETTURA_LENTA_MS);
     assert.equal(chiamate.length, 8);
     assert.equal(controllo.avvisoDi('a').stato, 'NON_RIUSCITO');
     assert.equal(parti(controllo).ripeti.hidden, false, 'il comando di ripetizione compare senza riaprire la comunicazione');
 
-    await avanza(60_000);
+    await avanza(t, LETTURA_LENTA_MS);
     assert.equal(chiamate.length, 8, 'senza avvisi in coda le letture si fermano');
 });
 
@@ -200,15 +196,13 @@ test('una lettura non riuscita conserva gli ultimi esiti e il giro successivo ri
     controllo.alCambio = () => ridisegni++;
     await controllo.carica();
 
-    t.mock.timers.tick(4000);
-    await new Promise(setImmediate);
+    await avanza(t, LETTURA_RAPIDA_MS);
     assert.equal(chiamate.length, 2);
     assert.equal(controllo.avvisoDi('a').stato, 'IN_CODA', 'gli ultimi esiti restano');
     assert.equal(controllo.sezione.hidden, true);
     assert.equal(ridisegni, 0);
 
-    t.mock.timers.tick(4000);
-    await new Promise(setImmediate);
+    await avanza(t, LETTURA_RAPIDA_MS);
     assert.equal(chiamate.length, 3);
     assert.equal(controllo.avvisoDi('a').stato, 'NON_RIUSCITO');
     assert.equal(parti(controllo).ripeti.hidden, false, 'il comando di ripetizione compare senza riaprire la comunicazione');
@@ -228,24 +222,21 @@ test('una comunicazione chiusa durante la lettura non si aggiorna e non si rileg
     controllo.alCambio = () => ridisegni++;
     await controllo.carica();
 
-    t.mock.timers.tick(4000);
-    await new Promise(setImmediate);
+    await avanza(t, LETTURA_RAPIDA_MS);
     assert.equal(chiamate.length, 2);
     assert.equal(ridisegni, 0);
-    t.mock.timers.tick(60_000);
-    await new Promise(setImmediate);
+    await avanza(t, LETTURA_LENTA_MS);
     assert.equal(chiamate.length, 2, 'nessuna nuova lettura dopo la chiusura');
 });
 
 test('una lettura partita prima della ripetizione non ne sovrascrive l’esito e le letture continuano fino al nuovo esito', async t => {
     t.mock.timers.enable({ apis: ['setTimeout'] });
-    let rispondiVecchia;
+    const vecchia = rispostaInSospeso();
+    let partita = false;
     const letture = [
         () => Response.json([avviso('a', 'IN_CODA', 1), avviso('b', 'NON_RIUSCITO', 3)]),
         // La lettura del polling vede entrambi non riusciti e resta in volo mentre il Banco ripete l'invio.
-        () => new Promise(risolvi => {
-            rispondiVecchia = () => risolvi(Response.json([avviso('a', 'NON_RIUSCITO', 3), avviso('b', 'NON_RIUSCITO', 3)]));
-        }),
+        () => { partita = true; return vecchia.risposta; },
         () => Response.json([avviso('a', 'INVIATO', 4), avviso('b', 'INVIATO', 4)])
     ];
     const { chiamate } = prepara(t, (url, opzioni) => opzioni.method === 'POST'
@@ -257,23 +248,21 @@ test('una lettura partita prima della ripetizione non ne sovrascrive l’esito e
     await controllo.carica();
     const { riepilogo, ripeti, esito } = parti(controllo);
 
-    t.mock.timers.tick(4000);
-    await new Promise(setImmediate);
-    assert.equal(typeof rispondiVecchia, 'function', 'la lettura del polling è partita');
+    await avanza(t, LETTURA_RAPIDA_MS);
+    assert.equal(partita, true, 'la lettura del polling è partita');
 
     await ripeti.dispatch('click');
     assert.equal(esito.textContent, '2 email rimesse in coda.');
     assert.equal(riepilogo.hidden, true);
 
-    rispondiVecchia();
-    await new Promise(setImmediate);
+    vecchia.consegna(Response.json([avviso('a', 'NON_RIUSCITO', 3), avviso('b', 'NON_RIUSCITO', 3)]));
+    await prossimoGiro();
     assert.equal(riepilogo.hidden, true, 'la risposta vecchia si scarta');
     assert.equal(ripeti.hidden, true);
     assert.equal(controllo.avvisoDi('a').stato, 'IN_CODA');
     assert.equal(ridisegni, 1);
 
-    t.mock.timers.tick(4000);
-    await new Promise(setImmediate);
+    await avanza(t, LETTURA_RAPIDA_MS);
     assert.equal(controllo.avvisoDi('a').stato, 'INVIATO', 'le letture continuano fino al nuovo esito');
     assert.equal(ridisegni, 2);
     assert.equal(chiamate.filter(({ url }) => url === '/api/comunicazioni/c/avvisi-email').length, 3);
@@ -281,12 +270,10 @@ test('una lettura partita prima della ripetizione non ne sovrascrive l’esito e
 
 test('se la ripetizione non riesce, vale la lettura già partita e gli avvisi in coda si rileggono ancora', async t => {
     t.mock.timers.enable({ apis: ['setTimeout'] });
-    let rispondiInVolo;
+    const inVolo = rispostaInSospeso();
     const letture = [
         () => Response.json([avviso('a', 'IN_CODA', 1), avviso('b', 'NON_RIUSCITO', 3)]),
-        () => new Promise(risolvi => {
-            rispondiInVolo = () => risolvi(Response.json([avviso('a', 'IN_CODA', 2), avviso('b', 'NON_RIUSCITO', 3)]));
-        }),
+        () => inVolo.risposta,
         () => Response.json([avviso('a', 'INVIATO', 3), avviso('b', 'NON_RIUSCITO', 3)])
     ];
     prepara(t, (url, opzioni) => opzioni.method === 'POST'
@@ -296,17 +283,15 @@ test('se la ripetizione non riesce, vale la lettura già partita e gli avvisi in
     await controllo.carica();
     const { riepilogo, ripeti, esito } = parti(controllo);
 
-    t.mock.timers.tick(4000);
-    await new Promise(setImmediate);
+    await avanza(t, LETTURA_RAPIDA_MS);
     await ripeti.dispatch('click');
     assert.ok(esito.classList.contains('picus-errore'));
 
-    rispondiInVolo();
-    await new Promise(setImmediate);
+    inVolo.consegna(Response.json([avviso('a', 'IN_CODA', 2), avviso('b', 'NON_RIUSCITO', 3)]));
+    await prossimoGiro();
     assert.equal(controllo.avvisoDi('a').tentativi, 2, 'la lettura in volo si mostra');
 
-    t.mock.timers.tick(4000);
-    await new Promise(setImmediate);
+    await avanza(t, LETTURA_RAPIDA_MS);
     assert.equal(controllo.avvisoDi('a').stato, 'INVIATO', 'le letture continuano');
     assert.equal(riepilogo.textContent, '1 email di avviso non è partita.');
     assert.equal(ripeti.hidden, false);

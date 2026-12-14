@@ -28,7 +28,7 @@ record StatoAnnullata() implements StatoPratica {
 
     /** La ripetizione è idempotente: restituisce la pratica invariata e ignora il nuovo motivo. */
     @Override
-    public RichiestaDiMisura annulla(RichiestaDiMisura pratica, String motivo) {
+    public RichiestaDiMisura annulla(RichiestaDiMisura pratica, MotivoAnnullamento motivo) {
         return pratica;
     }
 

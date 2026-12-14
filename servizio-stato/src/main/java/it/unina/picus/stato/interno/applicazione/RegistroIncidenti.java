@@ -14,10 +14,11 @@ import it.unina.picus.stato.api.IncidenteNonTrovatoException;
 import it.unina.picus.stato.api.IncidentiNonDisponibiliException;
 import it.unina.picus.stato.api.StatoPubblico;
 import it.unina.picus.stato.api.StatoPubblico.Impatto;
+import it.unina.picus.stato.interno.dominio.FinestraConservazione;
 import it.unina.picus.stato.interno.dominio.Incidente;
 
 /**
- * Incidenti pubblicati dal team. Gli incidenti risolti si conservano quanto lo storico della pagina. Se l'archivio
+ * Incidenti pubblicati dal team. Gli incidenti risolti si conservano finché restano nella {@link FinestraConservazione}. Se l'archivio
  * non è leggibile la lettura pubblica non mostra incidenti e le scritture ricevono
  * {@link IncidentiNonDisponibiliException} (vedi {@link ElencoPersistente}).
  */
@@ -35,7 +36,7 @@ class RegistroIncidenti implements GestioneIncidenti {
         this.orologio = orologio;
         this.incidenti = new ElencoPersistente<>("degli incidenti", archivio, PIU_RECENTI_PER_PRIMI,
                 (incidente, ora) -> incidente.risoltoIl() == null
-                        || incidente.risoltoIl().isAfter(ora.minus(ElencoPersistente.CONSERVAZIONE)),
+                        || FinestraConservazione.conserva(incidente.risoltoIl(), ora),
                 orologio, IncidenteNonTrovatoException::new, IncidentiNonDisponibiliException::new);
     }
 

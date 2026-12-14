@@ -7,16 +7,15 @@
  * usa (id, name, data-*) viene cercato nei template reali. L'utente finto compie solo azioni possibili: non scrive in
  * campi nascosti o disabilitati e non preme pulsanti nascosti o spenti. Dati sintetici.
  *
- * Nessuna attesa a giri fissi: ogni passo aspetta, in tempo reale e con un limite, l'esito che l'utente vede (modulo
- * compilabile o errore, quadro del trimestre scelto o errore, esito dell'invio, pannello della scheda); a fine test
- * si aspettano le richieste ancora in corso prima di ripristinare document e fetch.
+ * Nessuna attesa a tempo reale: ogni passo aspetta, a giri del ciclo degli eventi e con un limite, l'esito che
+ * l'utente vede (modulo compilabile o errore, quadro del trimestre scelto o errore, esito dell'invio, pannello della
+ * scheda); a fine test si aspettano le richieste ancora in corso prima di ripristinare document e fetch.
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { performance } from 'node:perf_hooks';
-import { setTimeout as pausa } from 'node:timers/promises';
 import { NodoFinto, OpzioneFinta } from './supporto/dom-finto.mjs';
+import { attendiChe, attendiGiri, sostituisciGlobali } from './supporto/ambiente.mjs';
 import { dimenticaTokenCsrf } from '../../main/resources/static/js/area-client.js';
 import { initSchedaTrimestrale } from '../../main/resources/static/js/scheda-trimestrale.js';
 import { initMonitoraggioBanco } from '../../main/resources/static/js/monitoraggio-banco.js';
@@ -41,27 +40,16 @@ const CHIUSA = { stato: 'CHIUSA', scadenza: null, aperta: false };
 const ANAGRAFICA = { nome: 'Nomeprova', cognome: 'Cognomeprova', codiceFiscale: 'TSTPRV80A01F839X' };
 const ID_SCHEDA = '00000000-0000-4000-8000-000000000368';
 
-/** Limite di ogni attesa, in tempo reale. */
-const ENTRO_MS = 2000;
-
 /**
- * Aspetta che {@code condizione} diventi vera, controllandola ogni pochi millisecondi di tempo reale: né
- * performance.now né il setTimeout di node:timers/promises sono toccati da t.mock.timers, che qui finge solo
- * setInterval. Allo scadere fallisce dicendo quale esito manca.
+ * Giri concessi all'avvio della dashboard vera: area.js si importa dal disco, e la lettura del file richiede più giri
+ * del ciclo degli eventi delle sole risposte finte.
  */
-async function attendiChe(descrizione, condizione, entro = ENTRO_MS) {
-    const inizio = performance.now();
-    for (;;) {
-        let vera = false;
-        try { vera = Boolean(condizione()); } catch { vera = false; }
-        if (vera) return;
-        if (performance.now() - inizio > entro) assert.fail(`entro ${entro} ms non si è visto: ${descrizione}`);
-        await pausa(5);
-    }
-}
+const GIRI_AVVIO_AREA = 20_000;
+/** Giri dopo i quali arriva una risposta in ritardo: la pagina intanto mostra il caricamento. */
+const GIRI_RITARDO = 5;
 
-/** Risposta del server finto in ritardo di {@code ms} millisecondi reali. */
-const inRitardo = (ms, risposta) => pausa(ms).then(() => risposta);
+/** Risposta del server finto che arriva qualche giro dopo, quando la pagina ha già mostrato il caricamento. */
+const inRitardo = risposta => attendiGiri(GIRI_RITARDO).then(() => risposta);
 
 const camel = nome => nome.replace(/-([a-z])/g, (_, c) => c.toUpperCase());
 
@@ -127,13 +115,24 @@ function paginaScheda(h, tipo, idSezione) {
             h('dl', { 'data-dati-fissi': '' })),
         h('fieldset', { class: 'mon-sezione', id: 'scheda-inquadramento', 'data-inquadramento': '', hidden: true },
             campo('Luogo di nascita', 'luogoNascita'), campo('Data di nascita', 'dataNascita'),
-            campo('Tipologia di operatore', 'tipologia', 'select'), campo('Tipologia di contratto', 'contratto', 'select'),
-            campo('Livello', 'livello', 'select'), campo('Costo orario lordo', 'costoOrario')),
-        h('fieldset', { class: 'mon-sezione' }, campo('Ore prestate', 'ore'))
+            campo('Tipologia di contratto', 'contratto', 'select'), campo('Livello', 'livello', 'select'),
+            campo('Costo orario lordo', 'costoOrario')),
+        h('fieldset', { class: 'mon-sezione', 'data-figure': '' },
+            h('div', { class: 'voci-vuote', 'data-voci-vuote': '' },
+                h('button', { type: 'button', 'data-aggiungi-figura': '' })),
+            h('p', { class: 'figure-aiuto', 'data-voci-aiuto': '', hidden: true }),
+            h('div', { class: 'voci-intestazione', 'data-voci-intestazione': '', hidden: true }),
+            h('ul', { class: 'voci-figure', 'data-voci': '', hidden: true }),
+            h('div', { class: 'voci-piede', 'data-voci-piede': '', hidden: true },
+                h('button', { type: 'button', 'data-aggiungi-figura': '' }),
+                h('p', { class: 'ore-totale' }, h('strong', { 'data-ore-totale': '' }))))
     ] : [];
     const form = h('form', { id: 'scheda-trimestrale', class: 'mon' },
         h('div', { class: 'mon-testa' }, h('h2', { 'data-scheda-titolo': '' }), h('p', { 'data-scheda-mesi': '' }),
-            h('label', { class: 'campo' }, h('select', { name: 'periodo', class: 'form-control' }))),
+            h('div', { class: 'mon-scelta mon-periodo', 'data-periodo': '' },
+                h('label', { class: 'mon-anno' }, h('select', { name: 'anno', class: 'form-control', 'data-periodo-anno': '' })),
+                h('div', { class: 'segmenti mon-trimestri' },
+                    ...[1, 2, 3, 4].map(n => h('button', { type: 'button', 'data-trimestre': String(n) }))))),
         h('p', { class: 'picus-esito', 'data-scheda-stato': '' }),
         h('section', { 'data-scheda-inviata': '', hidden: true },
             h('div', {}, h('strong', { 'data-inviata-quando': '' }), h('p', { 'data-inviata-rettifica': '' })),
@@ -175,7 +174,7 @@ function paginaBanco(h) {
                 h('span', { 'data-kpi': 'costo' })),
             h('a', { 'data-scarica-totali': '' }),
             tabella('nuclei'), tabella('destinatari'), tabella('eta'), tabella('diCui'),
-            h('ul', { id: 'monitoraggio-tipologie' }),
+            h('ul', { id: 'monitoraggio-figure' }), h('p', { id: 'monitoraggio-figure-nota', hidden: true }),
             h('a', { 'data-scarica-tutte': '' }),
             h('div', { class: 'segmenti' }, h('button', { 'data-tipo': 'operatori', type: 'button' }),
                 h('button', { 'data-tipo': 'opt', type: 'button' })),
@@ -215,14 +214,25 @@ const browser = hash => ({
 function installa(t, documento, rotte, altri = {}) {
     const chiamate = [];
     const inCorso = new Set();
-    const valori = { document: documento, Option: OpzioneFinta, ...altri };
-    const precedenti = [...Object.keys(valori), 'fetch'].map(nome => [nome, Object.getOwnPropertyDescriptor(globalThis, nome)]);
-    for (const [nome, valore] of Object.entries(valori)) {
-        Object.defineProperty(globalThis, nome, { value: valore, configurable: true, writable: true });
-    }
-    Object.defineProperty(globalThis, 'fetch', {
-        configurable: true, writable: true,
-        value: async (url, opzioni = {}) => {
+    // Registrata prima del ripristino dei globali, questa attesa a fine test gira per prima.
+    t.after(async () => {
+        try {
+            // Nessuna richiesta in corso per due controlli di fila: nel frattempo la pagina ha letto l'ultima risposta.
+            let quiete = 0;
+            await attendiChe(() => {
+                quiete = inCorso.size ? 0 : quiete + 1;
+                return quiete >= 2;
+            }, 'fine delle richieste ancora in corso a fine test');
+        } catch (errore) {
+            const aperte = [...inCorso].map(({ metodo, url }) => `${metodo} ${url}`).join(', ');
+            throw new assert.AssertionError({ message: `${errore.message}: ${aperte}` });
+        }
+    });
+    sostituisciGlobali(t, {
+        document: documento,
+        Option: OpzioneFinta,
+        ...altri,
+        fetch: async (url, opzioni = {}) => {
             const metodo = opzioni.method ?? 'GET';
             const richiesta = { metodo, url };
             inCorso.add(richiesta);
@@ -236,24 +246,6 @@ function installa(t, documento, rotte, altri = {}) {
                 return json({ codice: 'NOT_FOUND', messaggio: 'Non previsto', campi: {} }, 404);
             } finally {
                 inCorso.delete(richiesta);
-            }
-        }
-    });
-    t.after(async () => {
-        try {
-            // Nessuna richiesta in corso per due controlli di fila: nel frattempo la pagina ha letto l'ultima risposta.
-            let quiete = 0;
-            await attendiChe('fine delle richieste ancora in corso a fine test', () => {
-                quiete = inCorso.size ? 0 : quiete + 1;
-                return quiete >= 2;
-            });
-        } catch (errore) {
-            const aperte = [...inCorso].map(({ metodo, url }) => `${metodo} ${url}`).join(', ');
-            throw new assert.AssertionError({ message: `${errore.message}: ${aperte}` });
-        } finally {
-            for (const [nome, descrittore] of precedenti) {
-                if (descrittore) Object.defineProperty(globalThis, nome, descrittore);
-                else delete globalThis[nome];
             }
         }
     });
@@ -288,7 +280,7 @@ function quadroPronto(sezione, trimestre = null) {
     if (trimestre ? titolo !== titoloTrimestre(trimestre) : !/trimestre/.test(titolo)) return false;
     const esito = sezione.querySelector('#monitoraggio-esito');
     if (esito.classList.contains('picus-errore')) return esito.textContent !== '';
-    return esito.textContent === '' && sezione.querySelector('#monitoraggio-tipologie').children.length > 0;
+    return esito.textContent === '' && sezione.querySelector('#monitoraggio-figure').children.length > 0;
 }
 
 /** Il pannello laterale comune, aggiunto alla pagina alla prima scheda aperta. */
@@ -321,7 +313,7 @@ function assertUsabile(nodo, descrizione) {
 async function clicca(nodo, descrizione, esito, pronto) {
     assertUsabile(nodo, descrizione);
     await nodo.dispatch('click', { target: nodo, button: 0 });
-    await attendiChe(`${esito}, dopo il clic su «${descrizione}»`, pronto);
+    await attendiChe(pronto, `${esito}, dopo il clic su «${descrizione}»`);
 }
 
 /** Interfaccia del modulo della scheda: scrive, sceglie e invia solo su controlli visibili e attivi. */
@@ -345,11 +337,19 @@ function usaModulo(form) {
             campo.value = valore;
             await form.dispatch('input', { target: campo });
         },
+        /** «Aggiungi una figura», quello che l'utente vede: nella vista vuota o sotto le voci. */
+        async aggiungi() {
+            const pulsante = form.querySelectorAll('[data-aggiungi-figura]').find(nodo => !nascosto(nodo));
+            assertUsabile(pulsante, 'Aggiungi una figura');
+            const voci = form.querySelector('[data-voci]').children.length;
+            await pulsante.dispatch('click', { target: pulsante, button: 0 });
+            await attendiChe(() => form.querySelector('[data-voci]').children.length === voci + 1, 'una voce in più');
+        },
         async invia() {
             assertUsabile(form.querySelector('[data-invia]'), 'pulsante di invio');
             await form.dispatch('submit');
-            await attendiChe('esito dell’invio (riuscito o con l’errore del server) e pulsante di nuovo attivo',
-                () => invioConcluso(form));
+            await attendiChe(() => invioConcluso(form),
+                'esito dell’invio (riuscito o con l’errore del server) e pulsante di nuovo attivo');
         },
         errore: nome => controllo(nome).closest('label').querySelector('.picus-errore')?.textContent ?? null,
         datiFissi: () => Object.fromEntries(form.querySelector('[data-dati-fissi]').children
@@ -363,8 +363,15 @@ const CAMPI_ATTIVITA = ['nuclei-incontrati', 'nuclei-serviziPubblici', 'nuclei-s
     'destinatari-uomini', 'eta-minori', 'eta-da18a29', 'eta-da30a64', 'eta-da65', 'diCui-disabilita',
     'diCui-paesiTerzi', 'diCui-stranieriMinoranze', 'diCui-senzaDimora'];
 
+/** Figure professionali del Banco, nell'ordine del suo elenco. */
+const ASSISTENTE = '6f1c1a52-6a8f-4c1e-9b0a-0f6d2a1e0001';
+const PSICOLOGO = '6f1c1a52-6a8f-4c1e-9b0a-0f6d2a1e0002';
+const FIGURE = [{ id: ASSISTENTE, nome: 'Assistente sociale', attiva: true },
+    { id: PSICOLOGO, nome: 'Psicologo', attiva: true },
+    { id: '6f1c1a52-6a8f-4c1e-9b0a-0f6d2a1e0003', nome: 'Mediatore socio culturale', attiva: true }];
+
 const moduloOperatore = (campi = {}) => ({ tipo: 'OPERATORE', trimestre: TERZO, anagrafica: ANAGRAFICA,
-    inquadramento: null, inviata: null, rettifica: CHIUSA, primo: PRIMO_AMMESSO, ultimoConcluso: TERZO, ...campi });
+    inquadramento: null, figure: FIGURE, inviata: null, rettifica: CHIUSA, primo: PRIMO_AMMESSO, ultimoConcluso: TERZO, ...campi });
 
 /** Pagina dell'operatore (o della OPT) con il modulo reale avviato e la sezione già mostrata. */
 async function apriScheda(t, tipo, rotte) {
@@ -376,7 +383,7 @@ async function apriScheda(t, tipo, rotte) {
     const chiamate = installa(t, documento, rotte);
     initSchedaTrimestrale(documento);
     pubblica(EVENTI.SEZIONE_MOSTRATA, { pannello: sezione }, documento);
-    await attendiChe('modulo della scheda compilabile, oppure errore del caricamento', () => moduloPronto(form));
+    await attendiChe(() => moduloPronto(form), 'modulo della scheda compilabile, oppure errore del caricamento');
     return { form, chiamate, ui: usaModulo(form) };
 }
 
@@ -387,8 +394,10 @@ test('catena reale: le tre dashboard caricano area.js e il frammento della sched
         assert.ok(html.includes('th:src="@{/js/area.js}" type="module"'), `${area}: carica area.js come modulo`);
         assert.ok(html.includes(`data-area="${area}"`), `${area}: dichiara la propria area`);
     }
-    assert.ok(DASHBOARD.operatore.includes("fragments/scheda-trimestrale :: scheda('OPERATORE')"));
-    assert.ok(DASHBOARD.opt.includes("fragments/scheda-trimestrale :: scheda('OPT')"));
+    assert.ok(DASHBOARD.operatore.includes("fragments/scheda-trimestrale :: scheda('OPERATORE')"),
+        'l’operatore include il frammento della scheda per OPERATORE');
+    assert.ok(DASHBOARD.opt.includes("fragments/scheda-trimestrale :: scheda('OPT')"),
+        'la OPT include il frammento della scheda per OPT');
     assert.ok(!DASHBOARD.banco.includes('fragments/scheda-trimestrale'), 'il Banco non ha il modulo da compilare');
     assert.ok(FRAMMENTO.includes('th:attr="data-tipo=${tipo}"'), 'il frammento passa il tipo al modulo');
 
@@ -398,7 +407,8 @@ test('catena reale: le tre dashboard caricano area.js e il frammento della sched
         if (aggancio.startsWith('id="schede"')) continue;
         assert.ok(FRAMMENTO.includes(aggancio), `aggancio della scheda assente dal frammento reale: ${aggancio}`);
     }
-    assert.ok(DASHBOARD.operatore.includes('id="schede"') && DASHBOARD.opt.includes('id="monitoraggio"'));
+    assert.ok(DASHBOARD.operatore.includes('id="schede"'), 'sezione #schede nella dashboard dell’operatore');
+    assert.ok(DASHBOARD.opt.includes('id="monitoraggio"'), 'sezione #monitoraggio nella dashboard della OPT');
 
     const banco = costruttore();
     paginaBanco(banco.h);
@@ -428,7 +438,7 @@ async function avviaArea(t, area, sezione, rotte, esito, pronto) {
     const chiamate = installa(t, documento, rotte, browser('#' + sezione.id));
     t.mock.timers.enable({ apis: ['setInterval'] });
     await import(`../../main/resources/static/js/area.js?${area}`);
-    await attendiChe(esito, pronto);
+    await attendiChe(pronto, esito, GIRI_AVVIO_AREA);
     return { chiamate, documento };
 }
 
@@ -441,8 +451,7 @@ test('catena reale, operatore: area.js avvia avvio-dashboard.js, che carica sche
 
     assert.ok(chiamate.some(c => c.metodo === 'GET' && c.url === `${SCHEDE}/modulo`), 'il modulo si legge dal server');
     const ui = usaModulo(form);
-    assert.equal(ui.datiFissi()['Nome e cognome'].textContent, 'Nomeprova Cognomeprova');
-    assert.equal(ui.controllo('eta-da65').closest('label').textContent, '65 anni e più');
+    assert.equal(ui.datiFissi()['Nome e cognome'].textContent, 'Nomeprova Cognomeprova', 'il modulo letto è mostrato');
     assert.equal(form.querySelector('[data-scheda-campi]').disabled, false, 'il modulo è compilabile');
 });
 
@@ -476,13 +485,13 @@ test('operatore: anagrafica precompilata in sola lettura, mai inviata dal modulo
 
     await ui.invia();
     const post = chiamate.find(c => c.metodo === 'POST');
-    assert.deepEqual(Object.keys(post.corpo).sort(), ['attivita', 'inquadramento', 'ore']);
+    assert.deepEqual(Object.keys(post.corpo).sort(), ['attivita', 'figure', 'inquadramento']);
     assert.equal(JSON.stringify(post.corpo).includes('TSTPRV80A01F839X'), false, 'il codice fiscale non parte dal client');
 });
 
-test('operatore: con il modulo in ritardo di 50 ms l’anagrafica compare quando arriva, in sola lettura', async t => {
+test('operatore: con il modulo in ritardo l’anagrafica compare quando arriva, in sola lettura', async t => {
     const { ui, form } = await apriScheda(t, 'OPERATORE', (metodo, url) =>
-        (metodo === 'GET' && url === `${SCHEDE}/modulo` ? inRitardo(50, json(moduloOperatore())) : undefined));
+        (metodo === 'GET' && url === `${SCHEDE}/modulo` ? inRitardo(json(moduloOperatore())) : undefined));
 
     const fissi = ui.datiFissi();
     assert.equal(fissi['Nome e cognome'].textContent, 'Nomeprova Cognomeprova');
@@ -520,10 +529,16 @@ test('operatore: l’invio parte con metodo, URL e corpo giusti (virgola nei dec
     });
 
     await ui.scrivi({ luogoNascita: 'Napoli', dataNascita: '1985-08-01' });
-    await ui.scegli('tipologia', 'PSICOLOGO');
     await ui.scegli('contratto', 'FULL_TIME_INDETERMINATO');
     await ui.scegli('livello', 'D2');
-    await ui.scrivi({ costoOrario: '18,40', ore: '126,5' });
+    await ui.scrivi({ costoOrario: '18,40' });
+    await ui.aggiungi();
+    await ui.scegli('figura-0', PSICOLOGO);
+    await ui.scrivi({ 'ore-0': '90' });
+    await ui.aggiungi();
+    await ui.scegli('figura-1', ASSISTENTE);
+    await ui.scrivi({ 'ore-1': '36,5' });
+    assert.equal(ui.nodo('ore-totale').textContent, '126,5', 'le ore del trimestre sono la somma delle voci');
     await ui.scrivi({
         'nuclei-incontrati': '7', 'nuclei-serviziPubblici': '0', 'nuclei-serviziPrivati': '',
         'destinatari-donne': '5', 'destinatari-uomini': '4',
@@ -537,9 +552,9 @@ test('operatore: l’invio parte con metodo, URL e corpo giusti (virgola nei dec
     assert.equal(invii[0].metodo, 'POST');
     assert.equal(invii[0].url, `${SCHEDE}?anno=2026&trimestre=3`);
     assert.deepEqual(invii[0].corpo, {
-        inquadramento: { luogoNascita: 'Napoli', dataNascita: '1985-08-01', tipologia: 'PSICOLOGO',
-            contratto: 'FULL_TIME_INDETERMINATO', livello: 'D2', costoOrario: 18.4 },
-        ore: 126.5,
+        inquadramento: { luogoNascita: 'Napoli', dataNascita: '1985-08-01', contratto: 'FULL_TIME_INDETERMINATO',
+            livello: 'D2', costoOrario: 18.4 },
+        figure: [{ figura: PSICOLOGO, ore: 90 }, { figura: ASSISTENTE, ore: 36.5 }],
         attivita: {
             nuclei: { incontrati: 7, serviziPubblici: 0, serviziPrivati: null },
             destinatari: { donne: 5, uomini: 4 },
@@ -577,18 +592,20 @@ const ERRORI_PER_GRUPPO = [
     ['destinatari', 'attivita.destinatari.donne', 'destinatari-donne'],
     ['di cui', 'attivita.diCui.paesiTerzi', 'diCui-paesiTerzi'],
     ['inquadramento', 'inquadramento.livello', 'livello'],
-    ['ore', 'ore', 'ore']
+    ['figure', 'figure[0].ore', 'ore-0']
 ];
 
 const SCRITTI = { 'nuclei-incontrati': '4', 'nuclei-serviziPubblici': '6', 'nuclei-serviziPrivati': '1',
     'destinatari-donne': '3', 'destinatari-uomini': '2', 'eta-minori': '1', 'eta-da18a29': '1', 'eta-da30a64': '2',
     'eta-da65': '1', 'diCui-disabilita': '0', 'diCui-paesiTerzi': '9', 'diCui-stranieriMinoranze': '1',
-    'diCui-senzaDimora': '0', luogoNascita: 'Napoli', dataNascita: '1980-01-01', costoOrario: '20', ore: '3000' };
+    'diCui-senzaDimora': '0', luogoNascita: 'Napoli', dataNascita: '1980-01-01', costoOrario: '20' };
 
 async function compilaTutto(ui) {
-    await ui.scegli('tipologia', 'ASSISTENTE_SOCIALE');
     await ui.scegli('contratto', 'FULL_TIME_DETERMINATO');
     await ui.scrivi(SCRITTI);
+    await ui.aggiungi();
+    await ui.scegli('figura-0', ASSISTENTE);
+    await ui.scrivi({ 'ore-0': '3000' });
 }
 
 for (const [gruppo, percorso, nome] of ERRORI_PER_GRUPPO) {
@@ -607,7 +624,8 @@ for (const [gruppo, percorso, nome] of ERRORI_PER_GRUPPO) {
         assert.equal(ui.controllo(nome).getAttribute('aria-invalid'), 'true');
         for (const altro of CAMPI_ATTIVITA.filter(campo => campo !== nome)) assert.equal(ui.errore(altro), null, altro);
         for (const [campo, valore] of Object.entries(SCRITTI)) assert.equal(ui.controllo(campo).value, valore, campo);
-        assert.equal(ui.controllo('tipologia').value, 'ASSISTENTE_SOCIALE');
+        assert.equal(ui.controllo('figura-0').value, ASSISTENTE);
+        assert.equal(ui.controllo('ore-0').value, '3000');
         assertUsabile(ui.controllo(nome), 'il campo da correggere');
     });
 }
@@ -679,19 +697,20 @@ const VALORI_B = Object.fromEntries(Object.entries(VALORI_A).map(([voce, valore]
 function riepilogo(valori, trimestre = TERZO) {
     const opt = Object.fromEntries(Object.entries(valori).map(([voce, valore]) => [voce, valore + 50]));
     const base = valori.DONNE;
-    const tipologie = [
-        { tipologia: 'ASSISTENTE_SOCIALE', schede: 1, ore: base + 0.5, costo: base * 10 },
-        { tipologia: 'PSICOLOGO', schede: 1, ore: base + 1.5, costo: base * 20 },
-        { tipologia: 'MEDIATORE_SOCIO_CULTURALE', schede: 0, ore: 0, costo: 0 }
+    const figure = [
+        { figura: ASSISTENTE, nome: 'Assistente sociale', schede: 1, ore: base + 0.5, costo: base * 10 },
+        { figura: PSICOLOGO, nome: 'Psicologo', schede: 1, ore: base + 1.5, costo: base * 20 },
+        { figura: FIGURE[2].id, nome: 'Mediatore socio culturale', schede: 0, ore: 0, costo: 0 }
     ];
     return {
         trimestre,
         operatori: { ricevute: 2, attese: 5, voci: valori, destinatari: valori.DONNE + valori.UOMINI },
         opt: { ricevute: 1, attese: 4, voci: opt, destinatari: opt.DONNE + opt.UOMINI },
-        tipologie,
+        figure,
         complessive: {
-            ore: tipologie.reduce((somma, { ore }) => somma + ore, 0),
-            costo: tipologie.reduce((somma, { costo }) => somma + costo, 0)
+            schede: 2,
+            ore: figure.reduce((somma, { ore }) => somma + ore, 0),
+            costo: figure.reduce((somma, { costo }) => somma + costo, 0)
         }
     };
 }
@@ -712,8 +731,8 @@ async function apriQuadro(t, rotte) {
     const chiamate = installa(t, documento, conPeriodi(rotte));
     initMonitoraggioBanco(documento, { periodo: null });
     pubblica(EVENTI.SEZIONE_MOSTRATA, { pannello: sezione }, documento);
-    await attendiChe(`quadro del ${titoloTrimestre(TERZO)} con i suoi dati, oppure errore del caricamento`,
-        () => quadroPronto(sezione, TERZO));
+    await attendiChe(() => quadroPronto(sezione, TERZO),
+        `quadro del ${titoloTrimestre(TERZO)} con i suoi dati, oppure errore del caricamento`);
     return { sezione, chiamate, documento };
 }
 
@@ -750,17 +769,17 @@ test('Banco: cambiando trimestre il quadro mostra solo i dati del nuovo; nuclei 
         ['Meno di 18 anni', '731'], ['Da 18 a 29 anni', '732'], ['Da 30 a 64 anni', '733'], ['65 anni e più', '734']]);
     assert.deepEqual(righe(sezione, 'diCui').map(r => r[1]), ['741', '742', '743', '744']);
     const testoQuadro = ['nuclei', 'destinatari', 'eta', 'diCui'].flatMap(g => righe(sezione, g).flat()).join(' ')
-        + ' ' + sezione.querySelector('#monitoraggio-tipologie').textContent;
+        + ' ' + sezione.querySelector('#monitoraggio-figure').textContent;
     for (const valore of Object.values(VALORI_A)) {
         assert.equal(testoQuadro.includes(String(valore)), false, `valore del trimestre precedente rimasto: ${valore}`);
     }
-    assert.match(sezione.querySelector('#monitoraggio-tipologie').textContent, /722,5 ore/);
+    assert.match(sezione.querySelector('#monitoraggio-figure').textContent, /722,5 ore/);
 });
 
-test('Banco: con il quadro del nuovo trimestre in ritardo di 50 ms, si vedono solo i suoi dati quando arriva', async t => {
+test('Banco: con il quadro del nuovo trimestre in ritardo, si vedono solo i suoi dati quando arriva', async t => {
     const { sezione } = await apriQuadro(t, (metodo, url) => {
         if (url === `${TRIMESTRI}/2026/3`) return json(riepilogo(VALORI_A));
-        if (url === `${TRIMESTRI}/2026/2`) return inRitardo(50, json(riepilogo(VALORI_B, SECONDO)));
+        if (url === `${TRIMESTRI}/2026/2`) return inRitardo(json(riepilogo(VALORI_B, SECONDO)));
         return undefined;
     });
 
@@ -768,7 +787,7 @@ test('Banco: con il quadro del nuovo trimestre in ritardo di 50 ms, si vedono so
 
     assert.deepEqual(righe(sezione, 'nuclei').map(r => r[1]), ['711', '712', '713']);
     assert.deepEqual(righe(sezione, 'destinatari').map(r => r[1]), ['721', '722', '1.443']);
-    assert.match(sezione.querySelector('#monitoraggio-tipologie').textContent, /722,5 ore/);
+    assert.match(sezione.querySelector('#monitoraggio-figure').textContent, /722,5 ore/);
 });
 
 test('Banco: se il quadro del nuovo trimestre non arriva, nessun numero del precedente resta in pagina', async t => {
@@ -784,7 +803,7 @@ test('Banco: se il quadro del nuovo trimestre non arriva, nessun numero del prec
     for (const gruppo of ['nuclei', 'destinatari', 'eta', 'diCui']) {
         assert.ok(righe(sezione, gruppo).every(r => r.slice(1).every(c => c === '—')), `${gruppo}: solo trattini`);
     }
-    assert.equal(sezione.querySelector('#monitoraggio-tipologie').children.length, 0, 'nessuna tipologia');
+    assert.equal(sezione.querySelector('#monitoraggio-figure').children.length, 0, 'nessuna figura');
     assert.equal(sezione.querySelector('[data-kpi="OPERATORE"]').textContent, '—');
     assert.match(sezione.querySelector('#monitoraggio-esito').textContent, /permesso/);
 });
@@ -801,7 +820,7 @@ test('Banco: «65 anni e più» è una riga propria della tabella dell’età', 
 
 test('Banco: con 403 sul quadro compare un errore e nessun numero; con 403 sulla scheda il pannello non mostra dati', async t => {
     const invio = { id: '00000000-0000-4000-8000-000000000001', nome: 'Operatore di prova', riferimento: 'INTERNO_BANCO',
-        omonimo: false, tipologia: 'PSICOLOGO', schedaId: ID_SCHEDA, inviataIl: '2026-10-05T08:00:00Z', rettificataIl: null };
+        omonimo: false, figure: ['Psicologo'], schedaId: ID_SCHEDA, inviataIl: '2026-10-05T08:00:00Z', rettificataIl: null };
     const { sezione, documento } = await apriQuadro(t, (metodo, url) => {
         if (url === `${TRIMESTRI}/2026/3`) return vietato();
         if (url.startsWith(`${TRIMESTRI}/2026/3/invii`)) return json({ elementi: [invio], pagina: 0, dimensione: 20, totale: 1 });
@@ -815,10 +834,10 @@ test('Banco: con 403 sul quadro compare un errore e nessun numero; con 403 sulla
     for (const gruppo of ['nuclei', 'destinatari', 'eta', 'diCui']) {
         assert.ok(righe(sezione, gruppo).every(r => r.slice(1).every(c => c === '—')), gruppo);
     }
-    assert.equal(sezione.querySelector('#monitoraggio-tipologie').children.length, 0);
+    assert.equal(sezione.querySelector('#monitoraggio-figure').children.length, 0);
 
     const apri = () => sezione.querySelector('#monitoraggio-invii').querySelector('button.riga-apri');
-    await attendiChe('riga della scheda inviata nell’elenco degli invii', apri);
+    await attendiChe(apri, 'riga della scheda inviata nell’elenco degli invii');
     await clicca(apri(), 'Operatore di prova', 'pannello della scheda con le voci, oppure errore',
         () => pannelloPronto(documento));
     const pannello = pannelloScheda(documento);

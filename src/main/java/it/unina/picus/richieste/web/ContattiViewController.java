@@ -31,6 +31,7 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.http.CacheControl;
 import org.springframework.http.ContentDisposition;
@@ -115,6 +116,30 @@ class ContattiViewController {
     @GetMapping("/richieste/{richiestaId}")
     String dettaglio(@PathVariable UUID richiestaId, @RequestParam(name = "da", defaultValue = "") String provenienza,
             IdentitaAutenticata identita, Model modello) {
+        return componiDettaglio(richiestaId, provenienza, identita, modello);
+    }
+
+    /**
+     * Impronta della pagina di una richiesta, senza comporre l'HTML (#441). Il browser la confronta con quella scritta
+     * nella pagina quando si riallinea: stessi controlli di accesso e stesso modello della pagina, quindi a dati uguali
+     * la stessa impronta.
+     */
+    @GetMapping(path = "/richieste/{richiestaId}/impronta", produces = MediaType.APPLICATION_JSON_VALUE)
+    @ResponseBody
+    ResponseEntity<ImprontaPagina> improntaDettaglio(@PathVariable UUID richiestaId,
+            @RequestParam(name = "da", defaultValue = "") String provenienza, IdentitaAutenticata identita,
+            Model modello) {
+        componiDettaglio(richiestaId, provenienza, identita, modello);
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+                .body(new ImprontaPagina((String) modello.getAttribute("impronta")));
+    }
+
+    /** Impronta dei dati della pagina di una richiesta, come in {@code data-impronta}. */
+    record ImprontaPagina(String impronta) {
+    }
+
+    /** Compone il modello della pagina di una richiesta e ne restituisce il template. */
+    private String componiDettaglio(UUID richiestaId, String provenienza, IdentitaAutenticata identita, Model modello) {
         var vista = viste.vista(identita, richiestaId);
         var dettaglio = vista.dettaglio();
         var stato = dettaglio.richiesta().stato();

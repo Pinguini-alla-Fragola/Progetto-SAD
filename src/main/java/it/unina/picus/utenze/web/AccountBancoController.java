@@ -90,6 +90,7 @@ class AccountBancoController {
      * @param email email di accesso
      * @param riferimento codice struttura per un'OPT, tipologia per un operatore
      * @param comune nome del comune della sede o del territorio, {@code null} se non indicato
+     * @param comuneCodice codice del comune nel catalogo, {@code null} se non indicato
      * @param ruolo {@code OPT} o {@code OPERATORE}
      * @param stato stato dell'account
      * @param referente nome e cognome del referente dell'OPT, {@code null} se non indicato
@@ -103,7 +104,8 @@ class AccountBancoController {
      * @param altriComuni comuni in cui un operatore lavora oltre a quello scelto dal Banco, in ordine alfabetico
      * @param omonimo {@code true} se un altro account dello stesso ruolo ha lo stesso nome, in qualsiasi pagina
      */
-    record AccountJson(UUID id, String nome, String email, String riferimento, String comune, String ruolo,
+    record AccountJson(UUID id, String nome, String email, String riferimento, String comune, String comuneCodice,
+            String ruolo,
             String stato, String referente, String referenteTelefono, Instant conservatoFino,
             Boolean profiloConservato, Instant creatoIl, String creatoDa, Instant invitoInviatoIl,
             Instant invitoScadenza, List<String> altriComuni, boolean omonimo) {
@@ -115,7 +117,7 @@ class AccountBancoController {
             var creazione = account.creazione();
             var invito = account.invito();
             return new AccountJson(account.id(), account.nomeVisualizzato(), account.email(), account.riferimento(),
-                    comune, account.ruolo().name(), account.stato().name(),
+                    comune, account.comuneCodice(), account.ruolo().name(), account.stato().name(),
                     referente == null ? null : referente.nomeCompleto(),
                     referente == null ? null : referente.telefono(),
                     revoca == null ? null : revoca.conservatoFinoAl(),

@@ -1,17 +1,20 @@
 /*
  * #366, #472 · Quadro del trimestre del Banco: scelta di anno e trimestre, righe dei totali nell'ordine del modello,
  * stato e colonne di ogni invio, prima lettura quando la sezione si vede, scelta tra operatori e OPT, promemoria a chi
- * manca e pannello di una scheda. Il DOM è quello del frammento di banco/dashboard.html, ridotto ai nodi che il codice cerca. Dati sintetici.
+ * manca e pannello di una scheda. Il DOM è quello del frammento di banco/dashboard.html, ridotto ai nodi che il codice
+ * cerca. Dati sintetici.
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { NodoFinto } from './supporto/dom-finto.mjs';
+import { ascoltatoriDocumento } from './supporto/ascoltatori-documento.mjs';
+import { attendiGiri, sostituisciGlobale, sostituisciGlobali } from './supporto/ambiente.mjs';
 import { EVENTI, pubblica } from '../../main/resources/static/js/eventi-area.js';
 import { GRUPPI } from '../../main/resources/static/js/scheda-voci.js';
 import { indirizzoNotifica } from '../../main/resources/static/js/centro-notifiche.js';
 import {
-    anniProposti, colonneInvio, initMonitoraggioBanco, periodoAmmesso, periodoDaIndirizzo, righeTotali, statoInvio,
-    trimestreConcluso, trimestreNellAnno
+    anniProposti, colonneInvio, conteggioInVerifica, initMonitoraggioBanco, periodoAmmesso, periodoDaIndirizzo,
+    righeTotali, statoInvio, trimestreConcluso, trimestreNellAnno
 } from '../../main/resources/static/js/monitoraggio-banco.js';
 
 const TRIMESTRE = '/api/monitoraggio/trimestri/2026/3';
@@ -25,22 +28,23 @@ const RIEPILOGO = {
     operatori: { ricevute: 3, attese: 4, voci: { NUCLEI_INCONTRATI: 24, DONNE: 31, UOMINI: 27, ETA_DA_65: 8 },
         destinatari: 58 },
     opt: { ricevute: 1, attese: 2, voci: { NUCLEI_INCONTRATI: 10, DONNE: 5, UOMINI: 4 }, destinatari: 9 },
-    tipologie: [
-        { tipologia: 'ASSISTENTE_SOCIALE', schede: 2, ore: 250.5, costo: 4609.2 },
-        { tipologia: 'PSICOLOGO', schede: 1, ore: 40, costo: 1000 }
+    // Marco ha lavorato da assistente sociale e da psicologo: conta in entrambe le figure, una volta nelle schede.
+    figure: [
+        { figura: '6f1c1a52-6a8f-4c1e-9b0a-0f6d2a1e0001', nome: 'Assistente sociale', schede: 2, ore: 250.5, costo: 4609.2 },
+        { figura: '6f1c1a52-6a8f-4c1e-9b0a-0f6d2a1e0002', nome: 'Psicologo', schede: 2, ore: 40, costo: 1000 }
     ],
     // Le somme le fa il server, con i decimali esatti: la pagina le mostra e basta.
     complessive: { schede: 3, ore: 290.5, costo: 5609.2 }
 };
 const MARCO = { id: '00000000-0000-4000-8000-000000000551', nome: 'Marco Esposito', riferimento: 'ESTERNO_PAGATO_BANCO',
-    omonimo: false, tipologia: 'ASSISTENTE_SOCIALE', schedaId: SCHEDA, inviataIl: '2026-10-05T08:30:00Z',
+    omonimo: false, figure: ['Assistente sociale', 'Psicologo'], schedaId: SCHEDA, inviataIl: '2026-10-05T08:30:00Z',
     rettificataIl: null };
 const ANNA = { id: '00000000-0000-4000-8000-000000000552', nome: 'Anna Russo', riferimento: 'INTERNO_BANCO',
-    omonimo: false, tipologia: null, schedaId: null, inviataIl: null, rettificataIl: null };
+    omonimo: false, figure: [], schedaId: null, inviataIl: null, rettificataIl: null };
 const OPT_A = { id: '00000000-0000-4000-8000-000000000553', nome: 'OPT sintetica A', riferimento: 'OPT-0042',
-    omonimo: false, tipologia: null, schedaId: null, inviataIl: null, rettificataIl: null };
+    omonimo: false, figure: [], schedaId: null, inviataIl: null, rettificataIl: null };
 
-const attendi = async () => { for (let i = 0; i < 8; i++) await new Promise(setImmediate); };
+const attendi = () => attendiGiri(8);
 
 test('una tabella dei totali per gruppo, nell’ordine del modello, con il totale dei destinatari e zero se manca', () => {
     const [nuclei, destinatari, eta, diCui] = GRUPPI.map(gruppo => righeTotali(RIEPILOGO, gruppo));
@@ -79,11 +83,11 @@ test('ogni invio è da inviare, inviato o rettificato', () => {
     assert.deepEqual(statoInvio({ ...MARCO, rettificataIl: '2026-10-20T09:00:00Z' }), { stato: 'rett', etichetta: 'Rettificata' });
 });
 
-test('colonne di un invio: rapporto con il Banco sotto il nome, tipologia e giorno; per le OPT il codice', () => {
+test('colonne di un invio: rapporto con il Banco sotto il nome, figure professionali e giorno; per le OPT il codice', () => {
     assert.deepEqual(colonneInvio(MARCO, 'operatori'),
-        { sotto: 'Esterno pagato dal Banco', dettaglio: 'Assistente sociale', giorno: '5 ottobre 2026' });
+        { sotto: 'Esterno pagato dal Banco', dettaglio: 'Assistente sociale, Psicologo', giorno: '5 ottobre 2026' });
     assert.deepEqual(colonneInvio(ANNA, 'operatori'), { sotto: 'Interno del Banco', dettaglio: '', giorno: '' },
-        'prima dell’invio la tipologia non c’è ancora');
+        'prima dell’invio le figure non ci sono ancora');
     assert.equal(colonneInvio({ ...MARCO, rettificataIl: '2026-10-20T22:30:00Z' }, 'operatori').giorno,
         '21 ottobre 2026', 'conta l’ultimo invio, nel giorno di Roma');
     assert.deepEqual(colonneInvio(OPT_A, 'opt'), { sotto: '', dettaglio: 'OPT-0042', giorno: '' });
@@ -124,7 +128,8 @@ function quadroBanco(t, opzioni = {}) {
     }
     kpi.append(conDato('span', { kpi: 'costo' }));
     radice.append(titolo, conDato('p', { monMesi: '' }), anno, trimestri, avvisoAnni, esito, kpi, conDato('a', { scaricaTotali: '' }),
-        ...GRUPPI.map(tabella), new NodoFinto('ul', { id: 'monitoraggio-tipologie' }),
+        ...GRUPPI.map(tabella), new NodoFinto('ul', { id: 'monitoraggio-figure' }),
+        new NodoFinto('p', { id: 'monitoraggio-figure-nota' }),
         conDato('a', { scaricaTutte: '' }), segmenti, promemoria, invii);
     // Il pannello laterale ha i suoi test: qui basta sapere che cosa gli si chiede di mostrare.
     const pannello = { open: false, aperture: 0, contenuto: null, apri(contenuto) {
@@ -137,7 +142,6 @@ function quadroBanco(t, opzioni = {}) {
         { elements: { namedItem: nome => campiPromemoria[nome] ?? null } });
     const perId = new Map([radice, titolo, anno, esito, avvisoAnni, invii, sezione, formPromemoria]
         .map(nodo => [nodo.id, nodo]));
-    const ascoltatori = new Map();
     const documento = {
         getElementById: id => perId.get(id) ?? null,
         createElement: tag => new NodoFinto(tag),
@@ -146,58 +150,61 @@ function quadroBanco(t, opzioni = {}) {
         querySelector: () => null,
         body: new NodoFinto('body'),
         activeElement: null,
-        addEventListener: (nome, gestore) => ascoltatori.set(nome, [...(ascoltatori.get(nome) ?? []), gestore]),
-        dispatchEvent: evento => { for (const gestore of ascoltatori.get(evento.type) ?? []) gestore(evento); return true; }
+        ...ascoltatoriDocumento()
     };
     const chiamate = [];
-    /** Indirizzi che rispondono 503, come un servizio momentaneamente giù. */
+    /** Per ogni chiamata, l'indirizzo e il segnale con cui la lettura si annulla. */
+    const segnali = [];
+    /** Indirizzi che rispondono 503 con il testo del server, come un servizio momentaneamente giù. */
     const guasti = new Set();
     const trattenute = new Set();
     const inAttesa = [];
     const risposte = new Map();
-    const originali = Object.fromEntries(['document', 'fetch'].map(nome => [nome, Object.getOwnPropertyDescriptor(globalThis, nome)]));
-    Object.defineProperty(globalThis, 'document', { configurable: true, writable: true, value: documento });
-    Object.defineProperty(globalThis, 'fetch', {
-        configurable: true, writable: true,
-        value: async url => {
-            chiamate.push(url);
-            const indirizzo = new URL(url, 'https://picus.test');
-            if (trattenute.has(indirizzo.pathname)) await new Promise(continua => inAttesa.push(continua));
-            if (risposte.has(indirizzo.pathname)) return Response.json(risposte.get(indirizzo.pathname));
-            if (guasti.has(indirizzo.pathname)) {
-                return Response.json({ messaggio: 'Servizio non disponibile' }, { status: 503 });
-            }
-            if (indirizzo.pathname === '/api/monitoraggio/trimestri') return Response.json(PERIODI);
-            if (indirizzo.pathname.startsWith('/api/monitoraggio/trimestri/')) {
-                const [annoChiesto, numero] = indirizzo.pathname.split('/').slice(4, 6).map(Number);
-                const trimestre = { anno: annoChiesto, numero };
-                if (indirizzo.pathname.endsWith('/invii')) {
-                    const elementi = indirizzo.searchParams.get('tipo') === 'opt' ? [OPT_A] : [MARCO, ANNA];
-                    return Response.json({ elementi, pagina: 0, dimensione: 20, totale: elementi.length });
-                }
-                if (annoChiesto === 2025) {
-                    // Nel 2025 hanno inviato tutti: non c'è nessuno a cui ricordarlo.
-                    return Response.json({ ...RIEPILOGO, trimestre, operatori: { ...RIEPILOGO.operatori, ricevute: 4 },
-                        opt: { ...RIEPILOGO.opt, ricevute: 2 } });
-                }
-                return Response.json({ ...RIEPILOGO, trimestre });
-            }
-            if (indirizzo.pathname === `/api/monitoraggio/schede/${SCHEDA}`) {
-                return Response.json({ id: SCHEDA, tipo: 'OPERATORE', trimestre: RIEPILOGO.trimestre, anagrafica: null,
-                    inquadramento: null, ore: null, attivita: { destinatari: { donne: 31, uomini: 27 } } });
-            }
-            return Response.json({ messaggio: 'Non trovato' }, { status: 404 });
+    sostituisciGlobale(t, 'document', documento);
+    sostituisciGlobale(t, 'fetch', async (url, opzioni = {}) => {
+        chiamate.push(url);
+        segnali.push([url, opzioni.signal]);
+        const indirizzo = new URL(url, 'https://picus.test');
+        if (trattenute.has(indirizzo.pathname)) await new Promise(continua => inAttesa.push(continua));
+        if (risposte.has(indirizzo.pathname)) return Response.json(risposte.get(indirizzo.pathname));
+        if (guasti.has(indirizzo.pathname)) {
+            return Response.json({ messaggio: 'Servizio non disponibile' }, { status: 503, headers: { 'Retry-After': '60' } });
         }
-    });
-    t.after(() => {
-        for (const [nome, descrittore] of Object.entries(originali)) {
-            if (descrittore) Object.defineProperty(globalThis, nome, descrittore);
-            else delete globalThis[nome];
+        if (indirizzo.pathname === '/api/monitoraggio/trimestri') return Response.json(PERIODI);
+        if (indirizzo.pathname.startsWith('/api/monitoraggio/trimestri/')) {
+            const [annoChiesto, numero] = indirizzo.pathname.split('/').slice(4, 6).map(Number);
+            const trimestre = { anno: annoChiesto, numero };
+            if (indirizzo.pathname.endsWith('/invii')) {
+                const elementi = indirizzo.searchParams.get('tipo') === 'opt' ? [OPT_A] : [MARCO, ANNA];
+                return Response.json({ elementi, pagina: 0, dimensione: 20, totale: elementi.length });
+            }
+            if (annoChiesto === 2025) {
+                // Nel 2025 hanno inviato tutti: non c'è nessuno a cui ricordarlo.
+                return Response.json({ ...RIEPILOGO, trimestre, operatori: { ...RIEPILOGO.operatori, ricevute: 4 },
+                    opt: { ...RIEPILOGO.opt, ricevute: 2 } });
+            }
+            return Response.json({ ...RIEPILOGO, trimestre });
         }
+        if (indirizzo.pathname === `/api/monitoraggio/schede/${SCHEDA}`) {
+            return Response.json({ id: SCHEDA, tipo: 'OPERATORE', trimestre: RIEPILOGO.trimestre, anagrafica: null,
+                inquadramento: null, ore: null, attivita: { destinatari: { donne: 31, uomini: 27 } } });
+        }
+        return Response.json({ messaggio: 'Non trovato' }, { status: 404 });
     });
-    initMonitoraggioBanco(documento, { creaPannello: () => pannello, ...opzioni });
+    const iscrizioni = [];
+    initMonitoraggioBanco(documento, {
+        creaPannello: () => pannello,
+        segui: (argomento, aggiorna) => { iscrizioni.push({ argomento, aggiorna }); return () => {}; },
+        ...opzioni
+    });
     return {
-        radice, titolo, anno, esito, avvisoAnni, invii, pannello, chiamate, guasti, campiPromemoria, trattenute, risposte,
+        iscrizioni,
+        /** Una scheda inviata o rettificata: il server segnala il monitoraggio. */
+        segnale: async () => {
+            await Promise.all(iscrizioni.map(({ aggiorna }) => aggiorna({ automatica: true, segnale: true })));
+            await attendi();
+        },
+        radice, titolo, anno, esito, avvisoAnni, invii, pannello, chiamate, segnali, guasti, campiPromemoria, trattenute, risposte,
         rilascia: async () => {
             for (const continua of inAttesa.splice(0)) continua();
             await attendi();
@@ -240,19 +247,22 @@ test('il quadro si legge quando la sezione si vede, con totali, avanzamento, cos
     assert.deepEqual(tabella('eta').map(([nome]) => nome),
         ['Meno di 18 anni', 'Da 18 a 29 anni', 'Da 30 a 64 anni', '65 anni e più']);
     assert.deepEqual(tabella('diCui').at(-1), ['Senza dimora', '0', '0', '0']);
-    assert.deepEqual(testi(quadro.nodo('#monitoraggio-tipologie')), [
-        ['Assistente sociale2 schede', '250,5 ore4.609,20 €'], ['Psicologo1 scheda', '40 ore1.000,00 €']]);
+    assert.deepEqual(testi(quadro.nodo('#monitoraggio-figure')), [
+        ['Assistente sociale2 schede', '250,5 ore4.609,20 €'], ['Psicologo2 schede', '40 ore1.000,00 €']]);
+    const nota = quadro.nodo('#monitoraggio-figure-nota');
+    assert.equal(nota.hidden, false, 'una scheda con più figure conta in ognuna: la nota lo dice');
+    assert.equal(nota.textContent, 'Chi ha lavorato in più figure conta una volta in ognuna: le schede in tutto sono 3.');
 
     const righe = quadro.invii.querySelectorAll('.mon-invio');
     assert.deepEqual(righe.map(riga => riga.querySelector('.chip').textContent), ['Inviata', 'Da inviare']);
     assert.deepEqual(righe[0].querySelector('.mon-invio-dati').children.map(cella => cella.textContent),
-        ['Assistente sociale', '5 ottobre 2026']);
+        ['Assistente sociale, Psicologo', '5 ottobre 2026']);
     assert.deepEqual(righe[1].querySelector('.mon-invio-dati').children.map(cella => cella.className),
-        ['mon-invio-dettaglio mon-vuoto', 'mon-invio-giorno mon-vuoto'], 'senza scheda tipologia e giorno restano vuoti');
+        ['mon-invio-dettaglio mon-vuoto', 'mon-invio-giorno mon-vuoto'], 'senza scheda figure e giorno restano vuoti');
     assert.equal(righe[0].querySelector('a').href, `/api/monitoraggio/schede/${SCHEDA}/excel`);
     assert.equal(righe[1].querySelector('.riga-apri'), null, 'chi non ha inviato non ha una scheda da aprire');
     assert.deepEqual(quadro.invii.querySelector('.list-columns').children.map(colonna => colonna.textContent),
-        ['Operatore', 'Tipologia', 'Ultimo invio', 'Stato']);
+        ['Operatore', 'Figure professionali', 'Ultimo invio', 'Stato']);
 });
 
 test('anno e trimestre: gli anni con schede nel menu, il trimestre in corso spento, il cambio rilegge il quadro', async t => {
@@ -378,7 +388,8 @@ test('cambiando periodo i numeri del precedente spariscono e il promemoria resta
     const nuclei = testi(quadro.nodo('[data-totali="nuclei"] tbody'));
     assert.deepEqual(nuclei[0], ['Incontrati', '—', '—', '—'], 'le voci restano, i numeri del 2026 no');
     assert.deepEqual(testi(quadro.nodo('[data-totali="destinatari"] tbody')).at(-1), ['Totale', '—', '—', '—']);
-    assert.deepEqual(testi(quadro.nodo('#monitoraggio-tipologie')), []);
+    assert.deepEqual(testi(quadro.nodo('#monitoraggio-figure')), []);
+    assert.equal(quadro.nodo('#monitoraggio-figure-nota').hidden, true, 'senza riepilogo nessuna nota');
 
     quadro.guasti.clear();
     await quadro.trimestre(4).dispatch('click');
@@ -443,6 +454,44 @@ test('una riga ancora in pagina durante il cambio di trimestre apre la scheda co
     assert.ok(quadro.chiamate.some(url => url.startsWith('/api/monitoraggio/trimestri/2026/2/invii')));
 });
 
+test('cambiando periodo il riepilogo ancora in viaggio si annulla e la sua risposta tardiva non si mostra', async t => {
+    const quadro = quadroBanco(t);
+    quadro.trattenute.add(TRIMESTRE);
+    await quadro.mostra();
+    const [, primo] = quadro.segnali.find(([url]) => url === TRIMESTRE);
+
+    quadro.anno.value = '2025';
+    await quadro.anno.dispatch('change');
+    await attendi();
+    assert.equal(primo.aborted, true, 'la lettura del periodo precedente non serve più');
+    assert.equal(quadro.nodo('[data-kpi="OPERATORE"]').textContent, '4 di 4');
+
+    await quadro.rilascia();
+    assert.equal(quadro.titolo.textContent, '3º trimestre 2025');
+    assert.equal(quadro.nodo('[data-kpi="OPERATORE"]').textContent, '4 di 4', 'il 2026 arrivato dopo non prende il posto');
+    assert.equal(quadro.esito.textContent, '');
+});
+
+test('una scheda aperta dopo un’altra annulla la lettura della prima e ne mostra solo le voci', async t => {
+    const quadro = quadroBanco(t);
+    await quadro.mostra();
+    quadro.trattenute.add(`/api/monitoraggio/schede/${SCHEDA}`);
+    const righe = quadro.invii.querySelectorAll('.riga-apri');
+    // Il click attende la lettura trattenuta: qui non si aspetta, si lascia solo partire.
+    void righe[0].dispatch('click');
+    await attendi();
+    void righe[0].dispatch('click');
+    await attendi();
+    const letture = quadro.segnali.filter(([url]) => url === `/api/monitoraggio/schede/${SCHEDA}`);
+    assert.equal(letture.length, 2);
+    assert.equal(letture[0][1].aborted, true);
+    assert.equal(letture[1][1].aborted, false);
+    await quadro.rilascia();
+    assert.equal(quadro.pannello.aperture, 2);
+    assert.ok(!JSON.stringify(quadro.pannello.contenuto.corpo.at(-1).textContent).includes('Caricamento'),
+        'la seconda apertura mostra le voci arrivate');
+});
+
 test('tornando nella sezione il quadro si rilegge sul periodo mostrato, senza svuotarsi (#483)', async t => {
     const quadro = quadroBanco(t);
     await quadro.mostra();
@@ -465,49 +514,53 @@ test('tornando nella sezione il quadro si rilegge sul periodo mostrato, senza sv
     assert.equal(quadro.titolo.textContent, '3º trimestre 2026');
 });
 
+test('una scheda inviata mentre il quadro è aperto aggiorna numeri e invii da sola', async t => {
+    const quadro = quadroBanco(t);
+    assert.deepEqual(quadro.iscrizioni.map(({ argomento }) => argomento), ['monitoraggio']);
+    await quadro.segnale();
+    assert.deepEqual(quadro.chiamate, [], 'prima della prima apertura una novità non legge nulla');
+
+    await quadro.mostra();
+    const inviiLetti = () => quadro.chiamate.filter(url => url.startsWith(`${TRIMESTRE}/invii`)).length;
+    quadro.risposte.set(TRIMESTRE, { ...RIEPILOGO, operatori: { ...RIEPILOGO.operatori, ricevute: 4 } });
+    await quadro.segnale();
+
+    assert.equal(quadro.nodo('[data-kpi="OPERATORE"]').textContent, '4 di 4');
+    assert.equal(inviiLetti(), 2, 'anche l’elenco degli invii si rilegge');
+    assert.equal(quadro.esito.textContent, '');
+});
+
 /** Apre il quadro con l'indirizzo dato, senza periodo nelle opzioni; restituisce gli indirizzi sostituiti. */
 function conIndirizzo(t, indirizzo) {
     const url = new URL(indirizzo, 'https://picus.test');
     const sostituiti = [];
-    const originali = Object.fromEntries(['location', 'history']
-        .map(nome => [nome, Object.getOwnPropertyDescriptor(globalThis, nome)]));
-    Object.defineProperty(globalThis, 'location', {
-        configurable: true, writable: true, value: { pathname: url.pathname, search: url.search, hash: url.hash }
-    });
-    Object.defineProperty(globalThis, 'history', {
-        configurable: true, writable: true,
-        value: { state: { voce: 1 }, replaceState: (stato, titolo, nuovo) => sostituiti.push([stato, nuovo]) }
-    });
-    t.after(() => {
-        for (const [nome, descrittore] of Object.entries(originali)) {
-            if (descrittore) Object.defineProperty(globalThis, nome, descrittore);
-            else delete globalThis[nome];
-        }
+    sostituisciGlobali(t, {
+        location: { pathname: url.pathname, search: url.search, hash: url.hash },
+        history: { state: { voce: 1 }, replaceState: (stato, titolo, nuovo) => sostituiti.push([stato, nuovo]) }
     });
     return { quadro: quadroBanco(t), sostituiti };
 }
 
-test('l’indirizzo di un’altra vista resta com’è: il monitoraggio non tocca vista e frammento', async t => {
-    const { quadro, sostituiti } = conIndirizzo(t, '/banco/dashboard?vista=archivio#richieste');
-    await quadro.mostra();
-    assert.deepEqual(sostituiti, [], 'senza anno né trimestre l’indirizzo non cambia');
-    assert.equal(quadro.titolo.textContent, '3º trimestre 2026');
-});
+const CASI_INDIRIZZO = [
+    { caso: 'l’indirizzo di un’altra vista resta com’è: il monitoraggio non tocca vista e frammento',
+        indirizzo: '/banco/dashboard?vista=archivio#richieste', sostituiti: [], titolo: '3º trimestre 2026' },
+    { caso: 'dall’indirizzo si tolgono solo anno e trimestre, gli altri parametri e il frammento restano',
+        indirizzo: '/banco/dashboard?vista=archivio&anno=2025&trimestre=2&ordine=recenti#rendicontazione',
+        sostituiti: [[{ voce: 1 }, '/banco/dashboard?vista=archivio&ordine=recenti#rendicontazione']],
+        titolo: '2º trimestre 2025' },
+    { caso: 'anno e trimestre di un periodo non concluso si tolgono e il quadro apre l’ultimo concluso',
+        indirizzo: '/banco/dashboard?anno=2026&trimestre=4#rendicontazione',
+        sostituiti: [[{ voce: 1 }, '/banco/dashboard#rendicontazione']], titolo: '3º trimestre 2026' }
+];
 
-test('dall’indirizzo si tolgono solo anno e trimestre, gli altri parametri e il frammento restano', async t => {
-    const { quadro, sostituiti } = conIndirizzo(t,
-        '/banco/dashboard?vista=archivio&anno=2025&trimestre=2&ordine=recenti#rendicontazione');
-    await quadro.mostra();
-    assert.deepEqual(sostituiti, [[{ voce: 1 }, '/banco/dashboard?vista=archivio&ordine=recenti#rendicontazione']]);
-    assert.equal(quadro.titolo.textContent, '2º trimestre 2025');
-});
-
-test('anno e trimestre di un periodo non concluso si tolgono e il quadro apre l’ultimo concluso', async t => {
-    const { quadro, sostituiti } = conIndirizzo(t, '/banco/dashboard?anno=2026&trimestre=4#rendicontazione');
-    await quadro.mostra();
-    assert.deepEqual(sostituiti, [[{ voce: 1 }, '/banco/dashboard#rendicontazione']]);
-    assert.equal(quadro.titolo.textContent, '3º trimestre 2026');
-});
+for (const { caso, indirizzo, sostituiti: attesi, titolo } of CASI_INDIRIZZO) {
+    test(caso, async t => {
+        const { quadro, sostituiti } = conIndirizzo(t, indirizzo);
+        await quadro.mostra();
+        assert.deepEqual(sostituiti, attesi, 'indirizzo sostituito nella cronologia');
+        assert.equal(quadro.titolo.textContent, titolo);
+    });
+}
 
 test('la notifica di completamento apre il quadro sul suo trimestre (#485)', async t => {
     const notifica = { tipo: 'SCHEDE_TRIMESTRE_COMPLETE', anno: 2025, trimestre: 2 };
@@ -529,4 +582,47 @@ test('la notifica di completamento apre il quadro sul suo trimestre (#485)', asy
     assert.ok(!quadro.chiamate.includes(TRIMESTRE), 'l’ultimo trimestre concluso non si legge');
     assert.equal(quadro.anno.value, '2025');
     assert.equal(quadro.trimestre(2).getAttribute('aria-pressed'), 'true');
+});
+
+test('solo il conteggio degli operatori in attesa di verifica non è definitivo; senza il campo lo è', () => {
+    assert.equal(conteggioInVerifica({ ...RIEPILOGO, verificaCompletezza: 'IN_ATTESA' }, 'operatori'), true);
+    assert.equal(conteggioInVerifica({ ...RIEPILOGO, verificaCompletezza: 'IN_ATTESA' }, 'opt'), false);
+    assert.equal(conteggioInVerifica({ ...RIEPILOGO, verificaCompletezza: 'VERIFICATA' }, 'operatori'), false);
+    assert.equal(conteggioInVerifica(RIEPILOGO, 'operatori'), false, 'il percorso locale non manda il campo');
+    assert.equal(conteggioInVerifica(null, 'operatori'), false);
+});
+
+test('con la completezza degli operatori in attesa di verifica il numero lo dice, così non si legge come definitivo', async t => {
+    const quadro = quadroBanco(t);
+    quadro.risposte.set(TRIMESTRE, { ...RIEPILOGO, verificaCompletezza: 'IN_ATTESA' });
+    await quadro.mostra();
+    assert.equal(quadro.nodo('[data-kpi="OPERATORE"]').textContent, '3 di 4 · In attesa di verifica');
+    assert.equal(quadro.nodo('[data-avanz="OPERATORE"]').style.width, '75%');
+    assert.equal(quadro.nodo('[data-kpi="OPT"]').textContent, '1 di 2', 'i conteggi delle OPT non si verificano');
+
+    quadro.risposte.set(TRIMESTRE, { ...RIEPILOGO, verificaCompletezza: 'VERIFICATA' });
+    await quadro.segnale();
+    assert.equal(quadro.nodo('[data-kpi="OPERATORE"]').textContent, '3 di 4', 'verificato, il conteggio è definitivo');
+});
+
+test('con il monitoraggio non disponibile (503) riepilogo, invii e scheda mostrano il testo del server', async t => {
+    const quadro = quadroBanco(t);
+    quadro.guasti.add(TRIMESTRE);
+    quadro.guasti.add(`${TRIMESTRE}/invii`);
+    await quadro.mostra();
+    assert.equal(quadro.esito.textContent, 'Servizio non disponibile');
+    assert.ok(quadro.esito.classList.contains('picus-errore'));
+    assert.equal(quadro.nodo('[data-kpi="OPERATORE"]').textContent, '—');
+    assert.equal(quadro.invii.querySelector('.picus-errore')?.textContent, 'Servizio non disponibile');
+
+    quadro.guasti.clear();
+    quadro.guasti.add(`/api/monitoraggio/schede/${SCHEDA}`);
+    await quadro.mostra();
+    assert.equal(quadro.esito.textContent, '', 'tornato il servizio, il quadro si rilegge');
+    await quadro.invii.querySelector('.riga-apri').dispatch('click');
+    await attendi();
+    const voci = quadro.pannello.contenuto.corpo.at(-1);
+    assert.equal(voci.querySelector('.picus-errore')?.textContent, 'Servizio non disponibile');
+    assert.equal(quadro.chiamate.some(url => /totali\.xlsx|schede\.zip|\/excel$/.test(url)), false,
+        'i download sono collegamenti del browser, non letture della pagina');
 });

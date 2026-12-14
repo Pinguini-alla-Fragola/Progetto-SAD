@@ -79,13 +79,15 @@ class PasskeyController {
     private final GestionePasskey passkey;
     private final LimitatoreRichieste limitatore;
     private final SessioniPicus sessioni;
+    private final RestaConnessoFilter restaConnesso;
 
     PasskeyController(GestionePasskey passkey,
             @Qualifier(ConfigurazioneLimitatori.GESTIONE_PASSKEY) LimitatoreRichieste limitatore,
-            SessioniPicus sessioni) {
+            SessioniPicus sessioni, RestaConnessoFilter restaConnesso) {
         this.passkey = passkey;
         this.limitatore = limitatore;
         this.sessioni = sessioni;
+        this.restaConnesso = restaConnesso;
     }
 
     @GetMapping
@@ -139,12 +141,15 @@ class PasskeyController {
     /**
      * La rimozione aumenta la versione delle credenziali e chiude le altre sessioni dell'account, comprese quelle
      * aperte con la passkey tolta. La sessione di chi ha tolto la passkey resta aperta: si riallinea alla nuova
-     * versione.
+     * versione, e con lei il dispositivo, se resta connesso; gli altri dispositivi dell'account non più.
      */
     private void mantieniSessioneCorrente(IdentitaAutenticata identita, long versione,
             HttpServletRequest richiesta, HttpServletResponse risposta) {
         Authentication corrente = SecurityContextHolder.getContext().getAuthentication();
         Object dettagli = corrente == null ? null : corrente.getDetails();
+        if (corrente != null && corrente.getPrincipal() instanceof PrincipalePicus principale) {
+            restaConnesso.riallinea(richiesta, principale, versione);
+        }
         sessioni.riallinea(PrincipalePicus.autenticazione(identita, versione, dettagli), richiesta, risposta);
     }
 

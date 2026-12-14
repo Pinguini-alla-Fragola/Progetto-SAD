@@ -1,5 +1,6 @@
 package it.unina.picus.utenze.interno.persistenza;
 
+import it.unina.picus.shared.IntegrazionePostgresql;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -11,14 +12,14 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.JdbcTemplate;
 
-import it.unina.picus.utenze.web.IntegrazionePostgresBase;
 
 /**
  * La V43 rende l'email unica senza distinguere maiuscole e minuscole: due account non possono avere lo stesso
  * indirizzo scritto in modo diverso, e l'indice mantiene il nome del vincolo che sostituisce.
  */
 @DisplayName("Email degli account unica senza distinguere le maiuscole (V43)")
-class EmailAccountSenzaMaiuscolePostgresTest extends IntegrazionePostgresBase {
+@IntegrazionePostgresql
+class EmailAccountSenzaMaiuscolePostgresTest {
 
     @Autowired
     private JdbcTemplate jdbc;

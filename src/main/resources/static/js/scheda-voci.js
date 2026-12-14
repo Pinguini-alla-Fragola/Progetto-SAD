@@ -3,12 +3,6 @@
  * modulo di operatori e OPT, totali e pannello della scheda del Banco. Nessun accesso alla pagina.
  */
 
-export const TIPOLOGIE = Object.freeze({
-    ASSISTENTE_SOCIALE: 'Assistente sociale',
-    PSICOLOGO: 'Psicologo',
-    MEDIATORE_SOCIO_CULTURALE: 'Mediatore socio culturale'
-});
-
 export const CONTRATTI = Object.freeze({
     FULL_TIME_INDETERMINATO: 'Dipendente full time, indeterminato',
     PART_TIME_INDETERMINATO: 'Dipendente part-time, indeterminato',
@@ -71,22 +65,29 @@ export function leggiChiaveTrimestre(chiave) {
 }
 
 /**
- * I trimestri conclusi, dal più recente: quelli che si possono inviare, dal più recente fino al primo ammesso. Entrambi
- * gli estremi li dà il server.
+ * Periodi che chi compila può aprire: l'ultimo trimestre concluso, il solo che si invia per la prima volta, e quelli già
+ * inviati, che si riaprono per leggerli o rettificarli. Mentre il Banco tiene aperte le rettifiche si aprono anche i
+ * trimestri precedenti rimasti senza scheda, per recuperarli. Tutto arriva dal server con il modulo.
  *
  * @param {{anno: number, numero: number}} ultimo ultimo trimestre concluso
- * @param {{anno: number, numero: number}} primo primo trimestre che si può inviare
+ * @param {Array<{anno: number, numero: number}>} inviati trimestri già inviati
+ * @param {{anno: number, numero: number}|null} primo con le rettifiche aperte, il primo trimestre recuperabile
  */
-export function trimestriConclusi(ultimo, primo) {
-    const elenco = [];
-    const valore = ({ anno, numero }) => anno * 4 + numero;
-    let corrente = { anno: ultimo.anno, numero: ultimo.numero };
-    while (valore(corrente) >= valore(primo)) {
-        elenco.push(corrente);
-        corrente = corrente.numero === 1 ? { anno: corrente.anno - 1, numero: 4 }
-            : { anno: corrente.anno, numero: corrente.numero - 1 };
-    }
-    return elenco;
+export function periodiApribili(ultimo, inviati = [], primo = null) {
+    const chiavi = new Set([chiaveTrimestre(ultimo), ...inviati.map(chiaveTrimestre)]);
+    const ordine = ({ anno, numero }) => anno * 4 + numero;
+    const recuperabile = trimestre => primo !== null && ordine(trimestre) >= ordine(primo) && ordine(trimestre) <= ordine(ultimo);
+    const apribile = trimestre => chiavi.has(chiaveTrimestre(trimestre)) || recuperabile(trimestre);
+    const anniInviati = inviati.map(({ anno }) => anno);
+    const anniRecupero = primo ? Array.from({ length: ultimo.anno - primo.anno + 1 }, (_, i) => ultimo.anno - i) : [];
+    const anni = [...new Set([ultimo.anno, ...anniInviati, ...anniRecupero])].sort((a, b) => b - a);
+    /** Il trimestre mostrato scegliendo un anno: lo stesso numero se si apre, altrimenti il più recente dell'anno. */
+    const nellAnno = (anno, numero) => {
+        if (apribile({ anno, numero })) return { anno, numero };
+        const numeri = [4, 3, 2, 1].filter(n => apribile({ anno, numero: n }));
+        return numeri.length ? { anno, numero: numeri[0] } : { anno: ultimo.anno, numero: ultimo.numero };
+    };
+    return { anni, apribile, inviato: trimestre => inviati.some(t => chiaveTrimestre(t) === chiaveTrimestre(trimestre)), nellAnno };
 }
 
 export const formattaNumero = valore => valore == null ? '—' : NUMERO.format(Number(valore));
@@ -160,24 +161,28 @@ export function verificaEta({ destinatari, eta }) {
             testo: `Le fasce d’età fanno ${formattaNumero(eta)}: devono fare ${totale}, come donne più uomini.` };
 }
 
+const VOCE_FIGURA = /^figure\[(\d+)\](?:\.(figura|ore))?$/;
+
 /**
- * Il campo del modulo per un campo segnalato dal server. Le voci dell'attività hanno nomi senza punti, l'anno e il
- * trimestre sono la scelta del periodo; il resto va accanto al pulsante di invio.
+ * Il campo del modulo per un campo segnalato dal server. Le voci dell'attività hanno nomi senza punti; una voce delle
+ * figure professionali ha i controlli figura-N e ore-N, e un errore sull'intero elenco va sul suo gruppo; il resto va
+ * accanto al pulsante di invio.
  */
 export function campoDelModulo(percorso) {
     const parti = percorso.split('.');
     if (parti[0] === 'attivita' && parti.length === 3) return nomeVoce(parti[1], parti[2]);
     if (parti[0] === 'inquadramento' && parti.length === 2) return parti[1];
-    if (percorso === 'ore') return 'ore';
-    if (percorso === 'anno' || percorso === 'trimestre') return 'periodo';
+    if (percorso === 'figure') return 'figure';
+    const voce = VOCE_FIGURA.exec(percorso);
+    if (voce) return `${voce[2] ?? 'figura'}-${voce[1]}`;
     return 'invio';
 }
 
 const dato = (etichetta, valore) => [etichetta, valore == null || valore === '' ? '—' : String(valore)];
 
 /**
- * La scheda inviata in gruppi di voci da leggere, come nel modello: dati personali e inquadramento per gli
- * operatori, poi l'attività.
+ * La scheda inviata in gruppi di voci da leggere, come nel modello: dati personali, inquadramento e figure
+ * professionali con le ore per gli operatori, poi l'attività.
  *
  * @returns {{titolo: string, voci: [string, string][]}[]}
  */
@@ -190,10 +195,11 @@ export function descriviScheda(scheda) {
             dato('Nato a', inquadramento.luogoNascita),
             dato('Il', formattaData(inquadramento.dataNascita))] });
         gruppi.push({ titolo: 'Inquadramento', voci: [
-            dato('Tipologia', TIPOLOGIE[inquadramento.tipologia]),
             dato('Contratto', CONTRATTI[inquadramento.contratto]),
             dato('Livello', inquadramento.livello),
-            dato('Costo orario lordo', formattaEuro(inquadramento.costoOrario)),
+            dato('Costo orario lordo', formattaEuro(inquadramento.costoOrario))] });
+        gruppi.push({ titolo: 'Figure professionali e ore', voci: [
+            ...(scheda.figure ?? []).map(({ nome, ore }) => dato(nome, formattaNumero(ore))),
             dato('Ore nel trimestre', formattaNumero(scheda.ore))] });
     }
     for (const { gruppo, titolo, voci } of GRUPPI) {

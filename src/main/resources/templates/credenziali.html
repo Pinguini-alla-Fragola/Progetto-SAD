@@ -6,8 +6,10 @@
     <title>Attivazione · PICUS</title>
     <link rel="icon" href="/img/picus.svg" type="image/svg+xml">
     <link rel="stylesheet" th:href="@{/css/picus.css}">
+    <script th:src="@{/js/ricarica-versione.js}"></script>
     <script th:src="@{/js/pagina-credenziali.js}" type="module"></script>
     <link rel="stylesheet" th:href="@{/css/scrivania.css}">
+    <link rel="stylesheet" th:href="@{/css/selettori.css}">
 </head>
 <body class="auth-page">
 <a th:replace="~{fragments/layout :: skip}" href="#contenuto">Vai al contenuto</a>
@@ -76,6 +78,19 @@
                         </span>
                         <p class="verifica-password" id="verifica-password" aria-live="polite" hidden><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#check"></use></svg><span data-verifica></span></p>
                     </div>
+                    <!--/* Solo per OPT e operatori (#262): la verifica del link dice se servono. I Termini partono da
+                         spuntare, la misurazione già spuntata; le caselle non hanno name: lo script manda le due
+                         scelte come booleani. */-->
+                    <fieldset class="consensi-attivazione" id="gruppo-consensi" hidden disabled>
+                        <legend>Termini e misurazione delle email</legend>
+                        <p class="consensi-testi">Prima di attivare leggi i
+                            <a href="/legale/termini" target="_blank" rel="noopener noreferrer">Termini e condizioni<span class="sr-only"> (si apre in una nuova scheda)</span></a>
+                            e l’<a href="/legale/informativa" target="_blank" rel="noopener noreferrer">informativa sulla misurazione delle aperture<span class="sr-only"> (si apre in una nuova scheda)</span></a>.</p>
+                        <label class="picus-check interruttore"><input id="accetta-termini" type="checkbox" required>
+                            <span>Accetto i Termini e condizioni di PICUS <small>Obbligatorio per attivare l’account.</small></span></label>
+                        <label class="picus-check interruttore"><input id="consenso-misurazione" type="checkbox" checked>
+                            <span>Conta in forma anonima le aperture delle mie email <small>Un’immagine invisibile, uguale per tutti i destinatari, dice al Banco quante volte vengono aperte le sue email, senza sapere chi apre. Togli la spunta per escluderti; puoi cambiare idea dal profilo.</small></span></label>
+                    </fieldset>
                 </fieldset>
                 <button type="submit" class="btn btn-primary btn-block"
                         data-testo-password="Attiva l’account" data-testo-nuovo-link="Richiedi un nuovo link">Richiedi il link</button>
@@ -84,8 +99,8 @@
             </fieldset>
         </form>
         <p class="auth-help" id="link-scaduto" hidden><span>Link scaduto?</span><a href="/attiva">Richiedine uno nuovo</a></p>
+        <nav th:replace="~{legale/comune :: informative}"></nav>
     </div>
 </main>
-<footer th:replace="~{fragments/layout :: footer}"></footer>
 </body>
 </html>

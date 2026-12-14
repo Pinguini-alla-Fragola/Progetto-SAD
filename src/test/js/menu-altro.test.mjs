@@ -5,6 +5,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { NodoFinto } from './supporto/dom-finto.mjs';
+import { sostituisciGlobale } from './supporto/ambiente.mjs';
 import { collegaMenuAltro } from '../../main/resources/static/js/menu-altro.js';
 
 function voce(id, testo) {
@@ -43,12 +44,7 @@ function costruisci(t, { appunti } = {}) {
         getElementById: id => body.querySelector('#' + id)
     });
     documento.append(body);
-    const precedente = Object.getOwnPropertyDescriptor(globalThis, 'document');
-    Object.defineProperty(globalThis, 'document', { value: documento, configurable: true, writable: true });
-    t.after(() => {
-        if (precedente) Object.defineProperty(globalThis, 'document', precedente);
-        else delete globalThis.document;
-    });
+    sostituisciGlobale(t, 'document', documento);
     for (const nodo of [copia, storico, rifiuta]) nodo.closest = selettore => (selettore.includes('menuitem') ? nodo : null);
     const menu = collegaMenuAltro(documento, { appunti });
     return { documento, menu, pulsante, elenco, esito, copia, storico, rifiuta, body, timer };

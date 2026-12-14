@@ -8,11 +8,13 @@ on:
       - '.gitattributes'
       - 'docker-compose*.yml'
       - 'scripts/db/allinea-password.sh'
+      - 'scripts/db/crea-database-rendicontazione.sh'
       - 'mvnw'
       - '.mvn/**'
       - 'pom.xml'
       # Codice, template e configurazione: il profilo demo con PostgreSQL e Flyway gira solo qui.
       - 'src/main/**'
+      - 'rendicontazione/**'
       - '.github/workflows/docker-smoke.yml'
   push:
     branches: [main]
@@ -43,11 +45,29 @@ jobs:
       - name: Prepara l'ambiente locale di prova
         shell: bash
         run: |
-          for key in PICUS_DB_PASSWORD PICUS_DEMO_PASSWORD; do
+          for key in PICUS_DB_PASSWORD PICUS_DEMO_PASSWORD RENDICONTAZIONE_DB_PASSWORD PICUS_BROKER_PASSWORD; do
             value="$(openssl rand -hex 16)"
             echo "::add-mask::$value"
             echo "$key=$value" >> "$GITHUB_ENV"
           done
+          # Chiavi Ed25519 dei token interni, come in esercizio: PEM su più righe nell'ambiente del job.
+          umask 077
+          openssl genpkey -algorithm ed25519 -out "$RUNNER_TEMP/picus.pem"
+          openssl genpkey -algorithm ed25519 -out "$RUNNER_TEMP/rendicontazione.pem"
+          openssl pkey -in "$RUNNER_TEMP/rendicontazione.pem" -pubout -out "$RUNNER_TEMP/rendicontazione.pub.pem"
+          for file in picus.pem rendicontazione.pem; do
+            echo "::add-mask::$(sed -n 2p "$RUNNER_TEMP/$file")"
+          done
+          for coppia in PICUS_CHIAVE_INTERNA:picus.pem RENDICONTAZIONE_CHIAVE:rendicontazione.pem \
+            PICUS_RENDICONTAZIONE_CHIAVE_PUBBLICA:rendicontazione.pub.pem; do
+            delimitatore="FINE_$(openssl rand -hex 8)"
+            {
+              echo "${coppia%%:*}<<$delimitatore"
+              cat "$RUNNER_TEMP/${coppia#*:}"
+              echo "$delimitatore"
+            } >> "$GITHUB_ENV"
+          done
+          rm -f "$RUNNER_TEMP"/*.pem
 
       - name: Configura Buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
@@ -64,8 +84,33 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
+      # Cache con uno scope proprio: altrimenti le due immagini si sostituirebbero a vicenda la cache di GitHub.
+      - name: Costruisci l'immagine della Rendicontazione con la cache di GitHub Actions
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        env:
+          DOCKER_BUILD_RECORD_UPLOAD: false
+        with:
+          context: .
+          file: rendicontazione/Dockerfile
+          load: true
+          tags: picus-smoke-picus-rendicontazione:latest
+          cache-from: type=gha,scope=rendicontazione
+          cache-to: type=gha,mode=max,scope=rendicontazione
+
+      # Attende anche database, broker e servizio di Rendicontazione: tutti devono risultare healthy.
       - name: Avvia PICUS
-        run: docker compose up --no-build --wait --wait-timeout 90
+        run: docker compose up --no-build --wait --wait-timeout 120
+
+      - name: Verifica il database della Rendicontazione
+        shell: bash
+        run: |
+          # Creato dallo script di inizializzazione, del solo ruolo del servizio e migrato da Flyway.
+          proprietario="$(docker compose exec -T picus-db psql -XAt -U picus -d postgres \
+            -c "select pg_get_userbyid(datdba) from pg_database where datname = 'rendicontazione'")"
+          test "$proprietario" = rendicontazione
+          migrazioni="$(docker compose exec -T picus-db psql -XAt -U picus -d rendicontazione \
+            -c 'select count(*) from flyway_schema_history where success')"
+          test "$migrazioni" -ge 1
 
       - name: Verifica la pagina di accesso
         shell: bash
@@ -80,18 +125,30 @@ jobs:
         run: |
           docker compose exec -T picus-db psql -X -U picus -d picus -v ON_ERROR_STOP=1 \
             -c 'create table verifica_rotazione (valore integer); insert into verifica_rotazione values (42);'
+          # Come un volume della demo creato prima del servizio: né ruolo né database della Rendicontazione.
+          docker compose stop picus-rendicontazione
+          docker compose exec -T picus-db dropdb --username=picus --force rendicontazione
+          docker compose exec -T picus-db dropuser --username=picus rendicontazione
 
           export PICUS_DEMO_PASSWORD_PRECEDENTE="$PICUS_DEMO_PASSWORD"
-          for key in PICUS_DB_PASSWORD PICUS_DEMO_PASSWORD; do
+          for key in PICUS_DB_PASSWORD PICUS_DEMO_PASSWORD RENDICONTAZIONE_DB_PASSWORD; do
             value="$(openssl rand -hex 16)"
             echo "::add-mask::$value"
             export "$key=$value"
           done
-          docker compose up --no-build --wait --wait-timeout 90
+          # Nessun passo a mano: picus-db-credenziali riallinea la password di picus e ricrea ruolo e database della
+          # Rendicontazione con la password nuova prima che webapp e servizio ripartano.
+          docker compose up --no-build --wait --wait-timeout 120
 
           risultato="$(docker compose exec -T picus-db psql -XAt -U picus -d picus \
             -c 'select valore from verifica_rotazione;')"
           test "$risultato" = 42
+          proprietario="$(docker compose exec -T picus-db psql -XAt -U picus -d postgres \
+            -c "select pg_get_userbyid(datdba) from pg_database where datname = 'rendicontazione'")"
+          test "$proprietario" = rendicontazione
+          migrazioni="$(docker compose exec -T picus-db psql -XAt -U picus -d rendicontazione \
+            -c 'select count(*) from flyway_schema_history where success')"
+          test "$migrazioni" -ge 1
           python - <<'PY'
           import json
           import os

@@ -1,7 +1,6 @@
 package it.unina.picus.utenze.web;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -99,14 +98,14 @@ class SbloccoImpostazioniPasskeyIntegrazioneTest {
                 .andExpect(jsonPath("$.publicKey.userVerification").value("required"))
                 .andReturn().getResponse().getContentAsString();
         List<String> proposte = JsonPath.read(opzioni, "$.publicKey.allowCredentials[*].id");
-        assertEquals(List.of(banco.dispositivo().credentialId()), proposte, "solo le passkey dell'account");
+        assertThat(proposte).as("solo le passkey dell'account").isEqualTo(List.of(banco.dispositivo().credentialId()));
 
         String chiave = confermaRiuscita(banco.sessione(), banco.dispositivo().firma(opzioni));
-        assertEquals(SbloccoImpostazioniBanco.LUNGHEZZA_CHIAVE, chiave.length());
-        assertNotEquals(primaId, banco.sessione().getId(), "lo sblocco cambia l'identificativo della sessione");
+        assertThat(chiave.length()).isEqualTo(SbloccoImpostazioniBanco.LUNGHEZZA_CHIAVE);
+        assertThat(banco.sessione().getId()).as("lo sblocco cambia l'identificativo della sessione").isNotEqualTo(primaId);
         esegui(banco.sessione(), get(CONFIGURAZIONE)).andExpect(status().isOk());
-        assertNotEquals(usoPrima, client.usoSalvato(banco.dispositivo()), "il contatore e l'ultimo uso si aggiornano");
-        assertEquals(List.of("RIUSCITA"), esitiNelRegistro(banco.account()));
+        assertThat(client.usoSalvato(banco.dispositivo())).as("il contatore e l'ultimo uso si aggiornano").isNotEqualTo(usoPrima);
+        assertThat(esitiNelRegistro(banco.account())).isEqualTo(List.of("RIUSCITA"));
     }
 
     @Test
@@ -131,7 +130,7 @@ class SbloccoImpostazioniPasskeyIntegrazioneTest {
         conferma(primo.sessione(), secondo.dispositivo().firma(opzioni)).andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.campi.passkey").value(NON_RICONOSCIUTA));
         bloccate(primo.sessione());
-        assertEquals(List.of("NON_VALIDA"), esitiNelRegistro(primo.account()));
+        assertThat(esitiNelRegistro(primo.account())).isEqualTo(List.of("NON_VALIDA"));
 
         // controllo positivo: la sua passkey, con una sfida nuova, sblocca
         conferma(primo.sessione(), primo.dispositivo().firma(opzioni(primo.sessione()))).andExpect(status().isOk());
@@ -184,7 +183,7 @@ class SbloccoImpostazioniPasskeyIntegrazioneTest {
                 .content("{\"password\": \"" + ClientPasskey.PASSWORD + "\"}"))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.codice").value("IMPOSTAZIONI_BLOCCATE"));
-        assertEquals(0, client.passkeyDi(account));
+        assertThat(client.passkeyDi(account)).isEqualTo(0);
 
         sbloccaConPassword(sessione);
         esegui(sessione, get(ClientPasskey.ELENCO)).andExpect(status().isOk());

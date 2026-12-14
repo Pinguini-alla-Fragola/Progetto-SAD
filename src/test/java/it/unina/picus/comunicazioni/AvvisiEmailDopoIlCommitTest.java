@@ -15,7 +15,6 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 
 import com.jayway.jsonpath.JsonPath;
@@ -26,12 +25,11 @@ import it.unina.picus.shared.IntegrazionePostgresql;
 import it.unina.picus.shared.SessioneDiProva;
 
 /**
- * Gli avvisi email partono al commit di chi li accoda. Il controllo periodico è spostato a un'ora, così il test
- * fallisce se la spedizione aspetta il controllo invece di partire dopo l'invio, la ripetizione o il promemoria del
- * Banco.
+ * Gli avvisi email partono al commit di chi li accoda. Il controllo periodico gira una volta all'ora
+ * ({@code application.properties} dei test), così il test fallisce se la spedizione aspetta il controllo invece di
+ * partire dopo l'invio, la ripetizione o il promemoria del Banco.
  */
 @IntegrazionePostgresql
-@TestPropertySource(properties = "picus.comunicazioni.avvisi-email.intervallo=PT1H")
 @DisplayName("Avvisi email spediti al commit, senza attendere il controllo periodico")
 class AvvisiEmailDopoIlCommitTest {
 

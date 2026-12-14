@@ -37,9 +37,10 @@ class RegolaAllegatiTest {
     @Test
     @DisplayName("Un file binario integro è accettato")
     void binarioIntegro() {
-        var errori = verifica(new RegolaAllegati((tipo, contenuto) -> true), new AllegatoRicevuto("documento.pdf", PDF));
+        var errori = verifica(new RegolaAllegati((tipo, contenuto) -> true),
+                new AllegatoRicevuto("documento.pdf", PDF));
 
-        assertThat(errori.vuoto()).isTrue();
+        assertThat(errori.perCampo()).isEmpty();
     }
 
     @Test
@@ -47,8 +48,8 @@ class RegolaAllegatiTest {
     void testoSenzaVerifica() {
         var errori = verifica(new RegolaAllegati(this::nonApribile), new AllegatoRicevuto("nota.txt", TESTO));
 
-        assertThat(errori.vuoto()).isTrue();
-        assertThat(verificati).isEmpty();
+        assertThat(errori.perCampo()).isEmpty();
+        assertThat(verificati).as("tipi passati alla verifica della struttura").isEmpty();
     }
 
     private boolean nonApribile(TipoAllegato tipo, byte[] contenuto) {

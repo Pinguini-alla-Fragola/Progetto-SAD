@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import { creaLetturaAvvisi, mostraContatoreDisponibilita } from '../../main/resources/static/js/avvisi-operativi.js';
+import { rispostaInSospeso } from './supporto/ambiente.mjs';
 
 const richiedi = (contattoId, richiestaId = 'r1') => ({
     id: 'a-' + contattoId, tipo: 'RICHIESTA_DISPONIBILITA', richiestaId, contattoId, registratoIl: '2026-10-02T08:00:00Z'
@@ -21,13 +22,25 @@ function risorsaMancante(stato) {
     return Object.assign(new Error('Risorsa non disponibile'), { stato });
 }
 
+/**
+ * Lettura degli avvisi su un server finto: {@code avvisi} dà la lista degli avvisi, {@code dettagli} i dettagli dei
+ * contatti chiesti; entrambe si richiamano a ogni lettura. Gli indirizzi chiesti finiscono in {@code interrogati}.
+ */
+function letturaCon({ avvisi, dettagli, interrogati = [] }) {
+    return creaLetturaAvvisi(async url => {
+        interrogati.push(url);
+        if (url === '/api/avvisi') return avvisi();
+        if (url === '/api/catalogo/comuni') return catalogo;
+        return dettagli(idsDa(url));
+    });
+}
+
 test('il conteggio è per contatto e include le sole richieste in attesa', async () => {
     const interrogati = [];
-    const lettura = creaLetturaAvvisi(async url => {
-        interrogati.push(url);
-        if (url === '/api/avvisi') return [richiedi('c1'), richiedi('c1'), richiedi('c2'), annullata('r2'), richiedi('c3')];
-        if (url === '/api/catalogo/comuni') return catalogo;
-        return idsDa(url).map(id => dettaglioContatto(id, id === 'c3' ? 'DISPONIBILE' : 'IN_ATTESA'));
+    const lettura = letturaCon({
+        interrogati,
+        avvisi: () => [richiedi('c1'), richiedi('c1'), richiedi('c2'), annullata('r2'), richiedi('c3')],
+        dettagli: ids => ids.map(id => dettaglioContatto(id, id === 'c3' ? 'DISPONIBILE' : 'IN_ATTESA'))
     });
 
     const { contatti, inAttesa, comuni } = await lettura.disponibilita();
@@ -41,11 +54,12 @@ test('il conteggio è per contatto e include le sole richieste in attesa', async
 test('un errore temporaneo di dettaglio conserva il contatto in attesa fino a una lettura valida', async () => {
     let esito = 'IN_ATTESA';
     let offline = false;
-    const lettura = creaLetturaAvvisi(async url => {
-        if (url === '/api/avvisi') return [richiedi('c1')];
-        if (url === '/api/catalogo/comuni') return catalogo;
-        if (offline) throw risorsaMancante(503);
-        return [dettaglioContatto('c1', esito)];
+    const lettura = letturaCon({
+        avvisi: () => [richiedi('c1')],
+        dettagli: () => {
+            if (offline) throw risorsaMancante(503);
+            return [dettaglioContatto('c1', esito)];
+        }
     });
     assert.equal((await lettura.disponibilita()).inAttesa, 1);
     offline = true;
@@ -59,10 +73,8 @@ test('un errore temporaneo di dettaglio conserva il contatto in attesa fino a un
 
 test('la chiusura della pratica esclude il contatto dal badge e conserva l’esito storico', async () => {
     let rispondibile = true;
-    const lettura = creaLetturaAvvisi(async url => {
-        if (url === '/api/avvisi') return [richiedi('c1')];
-        if (url === '/api/catalogo/comuni') return catalogo;
-        return [dettaglioContatto('c1', 'IN_ATTESA', rispondibile)];
+    const lettura = letturaCon({
+        avvisi: () => [richiedi('c1')], dettagli: () => [dettaglioContatto('c1', 'IN_ATTESA', rispondibile)]
     });
     assert.equal((await lettura.disponibilita()).inAttesa, 1);
     rispondibile = false;
@@ -75,11 +87,7 @@ test('l’avviso di ritiro accompagna il contatto ritirato e lo toglie dal badge
     const ritiro = { id: 'rit-c1', tipo: 'CONTATTO_RITIRATO', richiestaId: 'r1', contattoId: 'c1', registratoIl: '2026-10-03T08:00:00Z' };
     let avvisi = [richiedi('c1')];
     let esito = 'IN_ATTESA';
-    const lettura = creaLetturaAvvisi(async url => {
-        if (url === '/api/avvisi') return avvisi;
-        if (url === '/api/catalogo/comuni') return catalogo;
-        return [dettaglioContatto('c1', esito)];
-    });
+    const lettura = letturaCon({ avvisi: () => avvisi, dettagli: () => [dettaglioContatto('c1', esito)] });
     assert.equal((await lettura.disponibilita()).inAttesa, 1);
     avvisi = [richiedi('c1'), ritiro];
     esito = 'RITIRATO';
@@ -93,10 +101,8 @@ test('l’avviso di ritiro accompagna il contatto ritirato e lo toglie dal badge
 test('la risposta tardiva accompagna il contatto ritirato senza aggiungere righe', async () => {
     const ritiro = { id: 'rit-c1', tipo: 'CONTATTO_RITIRATO', richiestaId: 'r1', contattoId: 'c1', registratoIl: '2026-10-03T08:00:00Z' };
     const tardiva = { id: 'tar-c1', tipo: 'RISPOSTA_TARDIVA', richiestaId: 'r1', contattoId: 'c1', registratoIl: '2026-10-03T09:00:00Z' };
-    const lettura = creaLetturaAvvisi(async url => {
-        if (url === '/api/avvisi') return [richiedi('c1'), ritiro, tardiva];
-        if (url === '/api/catalogo/comuni') return catalogo;
-        return [dettaglioContatto('c1', 'RITIRATO')];
+    const lettura = letturaCon({
+        avvisi: () => [richiedi('c1'), ritiro, tardiva], dettagli: () => [dettaglioContatto('c1', 'RITIRATO')]
     });
     const risultato = await lettura.disponibilita();
     assert.equal(risultato.contatti.length, 1);
@@ -108,13 +114,14 @@ test('la risposta tardiva accompagna il contatto ritirato senza aggiungere righe
 test('un contatto disponibile si rilegge finché il Banco non lo assegna; il «Non disponibile» no', async () => {
     let assegnato = false;
     const letture = [];
-    const lettura = creaLetturaAvvisi(async url => {
-        if (url === '/api/avvisi') return [richiedi('c1'), richiedi('c2')];
-        if (url === '/api/catalogo/comuni') return catalogo;
-        letture.push(idsDa(url));
-        return idsDa(url).map(id => id === 'c1'
-            ? { ...dettaglioContatto(id, 'DISPONIBILE'), assegnato }
-            : { ...dettaglioContatto(id, 'NON_DISPONIBILE'), assegnato: false });
+    const lettura = letturaCon({
+        avvisi: () => [richiedi('c1'), richiedi('c2')],
+        dettagli: ids => {
+            letture.push(ids);
+            return ids.map(id => id === 'c1'
+                ? { ...dettaglioContatto(id, 'DISPONIBILE'), assegnato }
+                : { ...dettaglioContatto(id, 'NON_DISPONIBILE'), assegnato: false });
+        }
     });
     assert.equal((await lettura.disponibilita()).contatti[0].dettaglio.assegnato, false);
     assegnato = true;
@@ -124,18 +131,12 @@ test('un contatto disponibile si rilegge finché il Banco non lo assegna; il «N
 });
 
 test('letture sovrapposte condividono la stessa lista di avvisi e gli stessi dettagli', async () => {
-    let sblocca;
-    const risposta = new Promise(resolve => { sblocca = resolve; });
+    const { risposta, consegna } = rispostaInSospeso();
     const interrogati = [];
-    const lettura = creaLetturaAvvisi(async url => {
-        interrogati.push(url);
-        if (url === '/api/avvisi') return risposta;
-        if (url === '/api/catalogo/comuni') return catalogo;
-        return [dettaglioContatto('c1', 'IN_ATTESA')];
-    });
+    const lettura = letturaCon({ interrogati, avvisi: () => risposta, dettagli: () => [dettaglioContatto('c1', 'IN_ATTESA')] });
 
     const risultati = Promise.all([lettura.disponibilita(), lettura.disponibilita()]);
-    sblocca([richiedi('c1')]);
+    consegna([richiedi('c1')]);
     await risultati;
     assert.equal(interrogati.filter(url => url === '/api/avvisi').length, 1);
     assert.equal(interrogati.filter(url => url.startsWith('/api/contatti-disponibilita')).length, 1);
@@ -154,19 +155,22 @@ test('il badge ha un numero leggibile e annuncia anche il ritorno a zero', () =>
 });
 
 test('se un blocco successivo fallisce i dettagli dei blocchi già letti restano e gli altri sono temporanei', async () => {
+    // I dettagli si leggono a blocchi di 200: il primo riesce, il secondo (da c200) no.
+    const LETTI = 200;
     const contatti = Array.from({ length: 250 }, (_, i) => richiedi('c' + i));
-    const lettura = creaLetturaAvvisi(async url => {
-        if (url === '/api/avvisi') return contatti;
-        if (url === '/api/catalogo/comuni') return catalogo;
-        const ids = idsDa(url);
-        if (ids.includes('c200')) throw risorsaMancante(503);
-        return ids.map(id => dettaglioContatto(id, 'IN_ATTESA'));
+    const lettura = letturaCon({
+        avvisi: () => contatti,
+        dettagli: ids => {
+            if (ids.includes('c' + LETTI)) throw risorsaMancante(503);
+            return ids.map(id => dettaglioContatto(id, 'IN_ATTESA'));
+        }
     });
 
     const { contatti: letti, incompleta, inAttesa } = await lettura.disponibilita();
 
     assert.equal(incompleta, true);
-    assert.equal(inAttesa, 200);
-    assert.ok(letti.slice(0, 200).every(({ dettaglio, errore }) => dettaglio && !errore));
-    assert.ok(letti.slice(200).every(({ dettaglio, errore }) => !dettaglio && errore === 'temporaneo'));
+    assert.equal(inAttesa, LETTI);
+    assert.ok(letti.slice(0, LETTI).every(({ dettaglio, errore }) => dettaglio && !errore), 'i blocchi letti restano');
+    assert.ok(letti.slice(LETTI).every(({ dettaglio, errore }) => !dettaglio && errore === 'temporaneo'),
+        'il blocco fallito è temporaneo');
 });

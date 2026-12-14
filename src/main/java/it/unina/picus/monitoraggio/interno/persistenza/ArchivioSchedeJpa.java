@@ -5,12 +5,16 @@ import java.math.RoundingMode;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
@@ -25,14 +29,14 @@ import org.springframework.stereotype.Repository;
 
 import it.unina.picus.monitoraggio.interno.dominio.ArchivioSchede;
 import it.unina.picus.monitoraggio.interno.dominio.DatiScheda;
+import it.unina.picus.monitoraggio.interno.dominio.OreFigura;
 import it.unina.picus.monitoraggio.interno.dominio.Scheda;
 import it.unina.picus.monitoraggio.interno.dominio.SchedaGiaInviataException;
 import it.unina.picus.monitoraggio.interno.dominio.SchedaInElenco;
 import it.unina.picus.monitoraggio.interno.dominio.SchedaSintesi;
 import it.unina.picus.monitoraggio.interno.dominio.TipoScheda;
-import it.unina.picus.monitoraggio.interno.dominio.TipologiaOperatore;
 import it.unina.picus.monitoraggio.interno.dominio.TotaliTrimestre;
-import it.unina.picus.monitoraggio.interno.dominio.TotaliTrimestre.OreTipologia;
+import it.unina.picus.monitoraggio.interno.dominio.TotaliTrimestre.TotaleFigura;
 import it.unina.picus.monitoraggio.interno.dominio.TotaliTrimestre.Somme;
 import it.unina.picus.monitoraggio.interno.dominio.Trimestre;
 import it.unina.picus.monitoraggio.interno.dominio.VersioneScheda;
@@ -40,7 +44,11 @@ import it.unina.picus.monitoraggio.interno.dominio.Voce;
 import it.unina.picus.shared.MappaCompleta;
 import it.unina.picus.shared.Paginazione;
 
-/** Adattatore JPA dell'archivio delle schede. Il vincolo unico su autore e trimestre arbitra gli invii concorrenti. */
+/**
+ * Adattatore JPA dell'archivio delle schede. Il vincolo unico su autore e trimestre arbitra gli invii concorrenti. Le
+ * figure professionali di una scheda stanno in {@code monitoraggio_schede_figure} e si leggono insieme per tutte le
+ * schede di un elenco, con il nome che hanno oggi.
+ */
 @Repository
 class ArchivioSchedeJpa implements ArchivioSchede {
 
@@ -55,6 +63,12 @@ class ArchivioSchedeJpa implements ArchivioSchede {
             + PIU_RECENTI_PRIMA;
     private static final String CONTEGGIO_DELL_AUTORE = "select count(s) from SchedaJpa s" + DELL_AUTORE;
     private static final String CONTEGGIO_DELL_AUTORE_NELL_ANNO = CONTEGGIO_DELL_AUTORE + NELL_ANNO;
+    /** Figure di un gruppo di schede con il loro nome, nell'ordine dell'elenco del Banco. */
+    private static final String FIGURE_DELLE_SCHEDE = "select v.schedaId, v.figuraId, f.nome, v.ore"
+            + " from OreFiguraJpa v, FiguraJpa f where f.id = v.figuraId and v.schedaId in :schede"
+            + " order by f.posizione, f.nome";
+    private static final String SCHEDE_DEL_TRIMESTRE =
+            " and s.anno = :anno and s.trimestre = :trimestre and s.tipo = :tipo";
 
     /** Attributo di {@link SchedaJpa} di ogni voce: manca una voce e la classe non si carica. */
     private static final Map<Voce, String> ATTRIBUTI = MappaCompleta.di(Voce.class, Map.ofEntries(
@@ -87,6 +101,8 @@ class ArchivioSchedeJpa implements ArchivioSchede {
     @Override
     public void registra(Scheda scheda) {
         entita.persist(new SchedaJpa(scheda));
+        UUID id = scheda.sintesi().id();
+        scheda.dati().figure().forEach(figura -> entita.persist(new OreFiguraJpa(id, figura.figura(), figura.ore())));
         try {
             entita.flush();
         } catch (ConstraintViolationException ex) {
@@ -99,7 +115,7 @@ class ArchivioSchedeJpa implements ArchivioSchede {
 
     @Override
     public Optional<Scheda> cerca(UUID id) {
-        return Optional.ofNullable(entita.find(SchedaJpa.class, id)).map(SchedaJpa::aScheda);
+        return Optional.ofNullable(entita.find(SchedaJpa.class, id)).map(this::conFigure);
     }
 
     @Override
@@ -113,7 +129,25 @@ class ArchivioSchedeJpa implements ArchivioSchede {
         SchedaJpa scheda = Optional.ofNullable(entita.find(SchedaJpa.class, id))
                 .orElseThrow(() -> new IllegalStateException("Scheda da rettificare non bloccata"));
         scheda.rettifica(dati, istante);
+        sostituisciFigure(id, dati.figure());
         entita.flush();
+    }
+
+    /** Le figure che restano cambiano solo le ore: la chiave della riga non si riscrive. */
+    private void sostituisciFigure(UUID schedaId, List<OreFigura> figure) {
+        Map<UUID, OreFiguraJpa> salvate = entita.createQuery("select v from OreFiguraJpa v where v.schedaId = :scheda",
+                        OreFiguraJpa.class)
+                .setParameter("scheda", schedaId)
+                .getResultStream().collect(Collectors.toMap(OreFiguraJpa::figuraId, Function.identity()));
+        for (OreFigura figura : figure) {
+            OreFiguraJpa salvata = salvate.remove(figura.figura());
+            if (salvata == null) {
+                entita.persist(new OreFiguraJpa(schedaId, figura.figura(), figura.ore()));
+            } else {
+                salvata.cambiaOre(figura.ore());
+            }
+        }
+        salvate.values().forEach(entita::remove);
     }
 
     @Override
@@ -121,7 +155,7 @@ class ArchivioSchedeJpa implements ArchivioSchede {
         return entita.createQuery(ELENCO_DELL_AUTORE, SchedaJpa.class)
                 .setParameter("autore", autoreId)
                 .setMaxResults(1)
-                .getResultStream().findFirst().map(SchedaJpa::aScheda);
+                .getResultStream().findFirst().map(this::conFigure);
     }
 
     @Override
@@ -129,7 +163,7 @@ class ArchivioSchedeJpa implements ArchivioSchede {
         return trimestre(entita.createQuery("select s from SchedaJpa s" + DEL_TRIMESTRE + " and s.autoreId = :autore",
                         SchedaJpa.class), trimestre)
                 .setParameter("autore", autoreId)
-                .getResultStream().findFirst().map(SchedaJpa::aScheda);
+                .getResultStream().findFirst().map(this::conFigure);
     }
 
     @Override
@@ -162,6 +196,16 @@ class ArchivioSchedeJpa implements ArchivioSchede {
     }
 
     @Override
+    public List<Trimestre> trimestriPerAutore(UUID autoreId) {
+        return entita.createQuery("select s.anno, s.trimestre from SchedaJpa s" + DELL_AUTORE + PIU_RECENTI_PRIMA,
+                        Object[].class)
+                .setParameter("autore", autoreId)
+                .getResultStream()
+                .map(riga -> new Trimestre(((Number) riga[0]).intValue(), ((Number) riga[1]).intValue()))
+                .toList();
+    }
+
+    @Override
     public List<Integer> anni() {
         return entita.createQuery("select distinct s.anno from SchedaJpa s order by s.anno desc", Integer.class)
                 .getResultList();
@@ -169,22 +213,32 @@ class ArchivioSchedeJpa implements ArchivioSchede {
 
     @Override
     public List<Scheda> schedeDelTrimestre(Trimestre trimestre, TipoScheda tipo) {
-        return trimestre(entita.createQuery("select s from SchedaJpa s" + DEL_TRIMESTRE
+        List<SchedaJpa> schede = trimestre(entita.createQuery("select s from SchedaJpa s" + DEL_TRIMESTRE
                         + " and s.tipo = :tipo order by s.inviataIl, s.id", SchedaJpa.class), trimestre)
                 .setParameter("tipo", tipo)
-                .getResultList().stream().map(SchedaJpa::aScheda).toList();
+                .getResultList();
+        Map<UUID, List<OreFigura>> figure = figureDi(schede.stream().map(SchedaJpa::id).toList());
+        return schede.stream()
+                .map(scheda -> scheda.aScheda(figure.getOrDefault(scheda.id(), List.of())))
+                .toList();
     }
 
     @Override
     public List<SchedaInElenco> inElencoDelTrimestre(Trimestre trimestre, TipoScheda tipo) {
-        return trimestre(entita.createQuery("select s.id, s.autoreId, s.inviataIl, s.numeroVersione, s.rettificataIl,"
-                        + " s.tipologiaOperatore from SchedaJpa s" + DEL_TRIMESTRE + " and s.tipo = :tipo",
-                        Object[].class), trimestre)
+        Map<UUID, List<String>> nomi = new HashMap<>();
+        trimestre(entita.createQuery("select v.schedaId, f.nome from OreFiguraJpa v, FiguraJpa f, SchedaJpa s"
+                        + " where f.id = v.figuraId and s.id = v.schedaId" + SCHEDE_DEL_TRIMESTRE
+                        + " order by f.posizione, f.nome", Object[].class), trimestre)
+                .setParameter("tipo", tipo)
+                .getResultStream()
+                .forEach(riga -> nomi.computeIfAbsent((UUID) riga[0], id -> new ArrayList<>()).add((String) riga[1]));
+        return trimestre(entita.createQuery("select s.id, s.autoreId, s.inviataIl, s.numeroVersione, s.rettificataIl"
+                        + " from SchedaJpa s" + DEL_TRIMESTRE + " and s.tipo = :tipo", Object[].class), trimestre)
                 .setParameter("tipo", tipo)
                 .getResultList().stream()
                 .map(riga -> new SchedaInElenco(new SchedaSintesi((UUID) riga[0], (UUID) riga[1], tipo, trimestre,
                         (Instant) riga[2], new VersioneScheda((Integer) riga[3], (Instant) riga[4])),
-                        (TipologiaOperatore) riga[5]))
+                        nomi.getOrDefault((UUID) riga[0], List.of())))
                 .toList();
     }
 
@@ -198,18 +252,47 @@ class ArchivioSchedeJpa implements ArchivioSchede {
             }
             perTipo.put((TipoScheda) riga[0], new Somme(((Number) riga[1]).longValue(), voci));
         }
-        return new TotaliTrimestre(perTipo, orePerTipologia(trimestre));
+        return new TotaliTrimestre(perTipo, orePerFigura(trimestre));
     }
 
-    private List<OreTipologia> orePerTipologia(Trimestre trimestre) {
-        return trimestre(entita.createQuery("select s.tipologiaOperatore, count(s), sum(s.ore), sum(s.ore * s.costoOrario)"
-                        + " from SchedaJpa s" + DEL_TRIMESTRE + " and s.tipo = :tipo"
-                        + " group by s.tipologiaOperatore order by s.tipologiaOperatore", Object[].class), trimestre)
+    /**
+     * Ore e costo per figura, nell'ordine dell'elenco: ogni figura attiva, anche senza schede, e ogni figura
+     * disattivata che una scheda del trimestre dichiara. Il costo di una figura somma le sue ore per il costo orario
+     * di ogni scheda.
+     */
+    private List<TotaleFigura> orePerFigura(Trimestre trimestre) {
+        Map<UUID, TotaleFigura> sommate = new HashMap<>();
+        trimestre(entita.createQuery("select v.figuraId, f.nome, count(v), sum(v.ore), sum(v.ore * s.costoOrario)"
+                        + " from OreFiguraJpa v, FiguraJpa f, SchedaJpa s where f.id = v.figuraId and s.id = v.schedaId"
+                        + SCHEDE_DEL_TRIMESTRE + " group by v.figuraId, f.nome", Object[].class), trimestre)
                 .setParameter("tipo", TipoScheda.OPERATORE)
-                .getResultList().stream()
-                .map(riga -> new OreTipologia((TipologiaOperatore) riga[0], ((Number) riga[1]).longValue(),
-                        euro(riga[2]), euro(riga[3])))
+                .getResultStream()
+                .forEach(riga -> sommate.put((UUID) riga[0], new TotaleFigura((UUID) riga[0], (String) riga[1],
+                        ((Number) riga[2]).longValue(), euro(riga[3]), euro(riga[4]))));
+        return entita.createQuery(CatalogoFigureJpa.IN_ORDINE, FiguraJpa.class).getResultStream()
+                .map(FiguraJpa::aFigura)
+                .filter(figura -> figura.attiva() || sommate.containsKey(figura.id()))
+                .map(figura -> sommate.getOrDefault(figura.id(), TotaleFigura.nessuna(figura)))
                 .toList();
+    }
+
+    private Scheda conFigure(SchedaJpa scheda) {
+        UUID id = scheda.id();
+        return scheda.aScheda(figureDi(List.of(id)).getOrDefault(id, List.of()));
+    }
+
+    /** Le figure di ogni scheda, lette in una sola query; una scheda senza figure, come quella di un'OPT, manca. */
+    private Map<UUID, List<OreFigura>> figureDi(Collection<UUID> schede) {
+        if (schede.isEmpty()) {
+            return Map.of();
+        }
+        Map<UUID, List<OreFigura>> figure = new HashMap<>();
+        entita.createQuery(FIGURE_DELLE_SCHEDE, Object[].class)
+                .setParameter("schede", schede)
+                .getResultStream()
+                .forEach(riga -> figure.computeIfAbsent((UUID) riga[0], id -> new ArrayList<>())
+                        .add(new OreFigura((UUID) riga[1], (String) riga[2], ((BigDecimal) riga[3]).setScale(2))));
+        return figure;
     }
 
     @Override

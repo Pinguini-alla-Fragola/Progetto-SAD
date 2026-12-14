@@ -1,10 +1,7 @@
 package it.unina.picus.utenze.web;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.assertj.core.api.Assertions.assertThat;
+import it.unina.picus.shared.IntegrazionePostgresql;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.web.context.HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -60,7 +57,8 @@ L'accesso alle aree dei ruoli (200 per il proprio ruolo, 403 per gli altri) si v
 dashboard reali servite da AreaController (#108).
 */
 @DisplayName("Login, sessione, revoca e CSRF su PostgreSQL (#25)")
-class AccessoLoginPostgresTest extends IntegrazionePostgresBase {
+@IntegrazionePostgresql
+class AccessoLoginPostgresTest {
 
     private static final String PASSWORD = "Password-di-prova-1";
     private static final String ERRORE_GENERICO = "{\"errore\":\"Credenziali non valide\"}";
@@ -104,12 +102,14 @@ class AccessoLoginPostgresTest extends IntegrazionePostgresBase {
     @DisplayName("La suite gira su PostgreSQL con tutte le migrazioni Flyway riuscite")
     void databaseDellaSuiteEPostgres() throws Exception {
         try (Connection connessione = dataSource.getConnection()) {
-            assertEquals("PostgreSQL", connessione.getMetaData().getDatabaseProductName());
+            assertThat(connessione.getMetaData().getDatabaseProductName()).isEqualTo("PostgreSQL");
         }
-        assertEquals(0, jdbc.queryForObject(
-                "select count(*) from flyway_schema_history where not success", Integer.class));
-        assertTrue(jdbc.queryForObject(
-                "select count(*) from flyway_schema_history where success", Integer.class) > 0);
+        assertThat(jdbc.queryForObject(
+                "select count(*) from flyway_schema_history where not success", Integer.class))
+                .isEqualTo(0);
+        assertThat(jdbc.queryForObject(
+                "select count(*) from flyway_schema_history where success", Integer.class))
+                .isGreaterThan(0);
     }
 
     //login per ruolo e aree
@@ -121,9 +121,9 @@ class AccessoLoginPostgresTest extends IntegrazionePostgresBase {
 
         MvcResult esito = accedi(account.email(), PASSWORD, null);
 
-        assertEquals(204, esito.getResponse().getStatus());
+        assertThat(esito.getResponse().getStatus()).isEqualTo(204);
         MockHttpSession sessione = sessione(esito);
-        assertTrue(autenticata(sessione));
+        assertThat(autenticata(sessione)).isTrue();
         // Redirect esatto alla dashboard reale del ruolo.
         mvc.perform(get("/").session(sessione))
                 .andExpect(status().isFound())
@@ -157,8 +157,8 @@ class AccessoLoginPostgresTest extends IntegrazionePostgresBase {
     void apiDellaCodaERiservataPerRuolo(String ruolo, int mie, int coda) throws Exception {
         MockHttpSession sessione = accedi(nuovoAccount(ruolo, "ATTIVO"));
 
-        assertEquals(mie, statoDi(get("/api/richieste/mie"), sessione));
-        assertEquals(coda, statoDi(get("/api/richieste/coda"), sessione));
+        assertThat(statoDi(get("/api/richieste/mie"), sessione)).isEqualTo(mie);
+        assertThat(statoDi(get("/api/richieste/coda"), sessione)).isEqualTo(coda);
     }
 
     //credenziali errate e revoca
@@ -179,11 +179,11 @@ class AccessoLoginPostgresTest extends IntegrazionePostgresBase {
 
         for (Map.Entry<String, MvcResult> caso : casi.entrySet()) {
             MvcResult esito = caso.getValue();
-            assertEquals(401, esito.getResponse().getStatus(), caso.getKey());
-            assertEquals(ERRORE_GENERICO, esito.getResponse().getContentAsString(), caso.getKey());
+            assertThat(esito.getResponse().getStatus()).as(caso.getKey()).isEqualTo(401);
+            assertThat(esito.getResponse().getContentAsString()).as(caso.getKey()).isEqualTo(ERRORE_GENERICO);
             MockHttpSession sessione = (MockHttpSession) esito.getRequest().getSession(false);
-            assertFalse(autenticata(sessione), "sessione autenticata dopo: " + caso.getKey());
-            assertEquals(401, statoDi(get("/api/richieste/mie"), sessione), caso.getKey());
+            assertThat(autenticata(sessione)).as("sessione autenticata dopo: " + caso.getKey()).isFalse();
+            assertThat(statoDi(get("/api/richieste/mie"), sessione)).as(caso.getKey()).isEqualTo(401);
         }
     }
 
@@ -194,18 +194,18 @@ class AccessoLoginPostgresTest extends IntegrazionePostgresBase {
     void bloccoTemporaneoDopoCinqueFallimenti() throws Exception {
         Account account = nuovoAccount("OPT", "ATTIVO");
         for (int i = 0; i < FALLIMENTI_AMMESSI; i++) {
-            assertEquals(401, accedi(account.email(), "sbagliata", null).getResponse().getStatus());
+            assertThat(accedi(account.email(), "sbagliata", null).getResponse().getStatus()).isEqualTo(401);
         }
 
         // Stessa email scritta in maiuscolo: la chiave del limitatore è normalizzata.
         MvcResult bloccato = accedi(account.email().toUpperCase(Locale.ROOT), PASSWORD, null);
 
-        assertEquals(429, bloccato.getResponse().getStatus());
-        assertEquals(ERRORE_BLOCCO, bloccato.getResponse().getContentAsString());
-        assertFalse(autenticata((MockHttpSession) bloccato.getRequest().getSession(false)));
+        assertThat(bloccato.getResponse().getStatus()).isEqualTo(429);
+        assertThat(bloccato.getResponse().getContentAsString()).isEqualTo(ERRORE_BLOCCO);
+        assertThat(autenticata((MockHttpSession) bloccato.getRequest().getSession(false))).isFalse();
 
         // Il blocco riguarda solo quell'email.
-        assertEquals(204, accedi(nuovoAccount("OPT", "ATTIVO").email(), PASSWORD, null).getResponse().getStatus());
+        assertThat(accedi(nuovoAccount("OPT", "ATTIVO").email(), PASSWORD, null).getResponse().getStatus()).isEqualTo(204);
     }
 
     @Test
@@ -213,15 +213,16 @@ class AccessoLoginPostgresTest extends IntegrazionePostgresBase {
     void accessoRiuscitoAzzeraIlContatore() throws Exception {
         Account account = nuovoAccount("OPT", "ATTIVO");
         for (int i = 0; i < FALLIMENTI_AMMESSI - 1; i++) {
-            assertEquals(401, accedi(account.email(), "sbagliata", null).getResponse().getStatus());
+            assertThat(accedi(account.email(), "sbagliata", null).getResponse().getStatus()).isEqualTo(401);
         }
-        assertEquals(204, accedi(account.email(), PASSWORD, null).getResponse().getStatus());
+        assertThat(accedi(account.email(), PASSWORD, null).getResponse().getStatus()).isEqualTo(204);
 
         for (int i = 0; i < FALLIMENTI_AMMESSI; i++) {
-            assertEquals(401, accedi(account.email(), "sbagliata", null).getResponse().getStatus(),
-                    "tentativo " + (i + 1) + " dopo l'azzeramento");
+            assertThat(accedi(account.email(), "sbagliata", null).getResponse().getStatus())
+                    .as("tentativo " + (i + 1) + " dopo l'azzeramento")
+                    .isEqualTo(401);
         }
-        assertEquals(429, accedi(account.email(), "sbagliata", null).getResponse().getStatus());
+        assertThat(accedi(account.email(), "sbagliata", null).getResponse().getStatus()).isEqualTo(429);
     }
 
     @Test
@@ -241,7 +242,7 @@ class AccessoLoginPostgresTest extends IntegrazionePostgresBase {
                     return accedi(account.email(), "sbagliata", null).getResponse().getStatus();
                 }));
             }
-            assertTrue(pronti.await(10, TimeUnit.SECONDS));
+            assertThat(pronti.await(10, TimeUnit.SECONDS)).isTrue();
             via.countDown();
 
             int nonAutorizzati = 0;
@@ -256,8 +257,8 @@ class AccessoLoginPostgresTest extends IntegrazionePostgresBase {
                     throw new AssertionError("Esito inatteso: " + stato);
                 }
             }
-            assertEquals(FALLIMENTI_AMMESSI, nonAutorizzati);
-            assertEquals(tentativi - FALLIMENTI_AMMESSI, bloccati);
+            assertThat(nonAutorizzati).isEqualTo(FALLIMENTI_AMMESSI);
+            assertThat(bloccati).isEqualTo(tentativi - FALLIMENTI_AMMESSI);
         } finally {
             pool.shutdownNow();
         }
@@ -273,30 +274,31 @@ class AccessoLoginPostgresTest extends IntegrazionePostgresBase {
         String idPrima = preesistente.getId();
         // Come un browser che rimanda il cookie della sessione anonima: la strategia di Spring Security
         // ruota l'ID solo se la richiesta ne dichiara uno valido.
-        assertEquals(401, mvc.perform(get("/api/richieste/mie").session(preesistente).with(idSessioneInviato(idPrima)))
-                .andReturn().getResponse().getStatus());
+        assertThat(mvc.perform(get("/api/richieste/mie").session(preesistente).with(idSessioneInviato(idPrima)))
+                .andReturn().getResponse().getStatus())
+                .isEqualTo(401);
 
         MvcResult esito = accedi(account.email(), PASSWORD, preesistente);
 
-        assertEquals(204, esito.getResponse().getStatus());
+        assertThat(esito.getResponse().getStatus()).isEqualTo(204);
         MockHttpSession dopo = sessione(esito);
-        assertNotNull(dopo);
-        assertNotEquals(idPrima, dopo.getId());
-        assertTrue(autenticata(dopo));
-        assertEquals(200, statoDi(get("/api/richieste/mie"), dopo));
+        assertThat(dopo).isNotNull();
+        assertThat(dopo.getId()).isNotEqualTo(idPrima);
+        assertThat(autenticata(dopo)).isTrue();
+        assertThat(statoDi(get("/api/richieste/mie"), dopo)).isEqualTo(200);
     }
 
     @Test
     @DisplayName("Il logout termina la sessione e le richieste successive sono negate")
     void logoutTerminaLaSessione() throws Exception {
         MockHttpSession sessione = accedi(nuovoAccount("OPT", "ATTIVO"));
-        assertEquals(200, statoDi(get("/api/richieste/mie"), sessione));
+        assertThat(statoDi(get("/api/richieste/mie"), sessione)).isEqualTo(200);
 
         mvc.perform(post("/api/auth/logout").with(csrf()).session(sessione))
                 .andExpect(status().isNoContent());
 
-        assertTrue(sessione.isInvalid());
-        assertEquals(401, statoDi(get("/api/richieste/mie"), sessione));
+        assertThat(sessione.isInvalid()).isTrue();
+        assertThat(statoDi(get("/api/richieste/mie"), sessione)).isEqualTo(401);
     }
 
     //revoca con sessione aperta
@@ -306,16 +308,16 @@ class AccessoLoginPostgresTest extends IntegrazionePostgresBase {
     void revocaChiudeLaSessioneSuApi() throws Exception {
         Account account = nuovoAccount("OPT", "ATTIVO");
         MockHttpSession sessione = accedi(account);
-        assertEquals(200, statoDi(get("/api/richieste/mie"), sessione));
+        assertThat(statoDi(get("/api/richieste/mie"), sessione)).isEqualTo(200);
 
         revoca(account);
 
         mvc.perform(get("/api/richieste/mie").session(sessione))
                 .andExpect(status().isUnauthorized())
                 .andExpect(content().string(""));
-        assertTrue(sessione.isInvalid());
-        assertEquals(401, statoDi(get("/api/richieste/mie"), sessione));
-        assertEquals(401, accedi(account.email(), PASSWORD, null).getResponse().getStatus());
+        assertThat(sessione.isInvalid()).isTrue();
+        assertThat(statoDi(get("/api/richieste/mie"), sessione)).isEqualTo(401);
+        assertThat(accedi(account.email(), PASSWORD, null).getResponse().getStatus()).isEqualTo(401);
     }
 
     @Test
@@ -328,7 +330,7 @@ class AccessoLoginPostgresTest extends IntegrazionePostgresBase {
         mvc.perform(get("/opt/dashboard").session(sessione))
                 .andExpect(status().isFound())
                 .andExpect(redirectedUrl("/login?error"));
-        assertTrue(sessione.isInvalid());
+        assertThat(sessione.isInvalid()).isTrue();
     }
 
     @Test
@@ -345,7 +347,7 @@ class AccessoLoginPostgresTest extends IntegrazionePostgresBase {
         mvc.perform(post("/api/richieste").session(senzaToken)
                         .contentType(MediaType.APPLICATION_JSON).content(RICHIESTA_VALIDA))
                 .andExpect(status().isUnauthorized());
-        assertEquals(0, richiesteDi(account));
+        assertThat(richiesteDi(account)).isEqualTo(0);
     }
 
     @Test
@@ -371,17 +373,17 @@ class AccessoLoginPostgresTest extends IntegrazionePostgresBase {
         mvc.perform(post("/api/richieste").session(sessione)
                         .contentType(MediaType.APPLICATION_JSON).content(RICHIESTA_VALIDA))
                 .andExpect(status().isForbidden());
-        assertEquals(0, richiesteDi(account));
+        assertThat(richiesteDi(account)).isEqualTo(0);
 
         mvc.perform(post("/api/auth/logout").session(sessione)).andExpect(status().isForbidden());
-        assertFalse(sessione.isInvalid());
-        assertEquals(200, statoDi(get("/api/richieste/mie"), sessione));
+        assertThat(sessione.isInvalid()).isFalse();
+        assertThat(statoDi(get("/api/richieste/mie"), sessione)).isEqualTo(200);
 
         // Controllo positivo: stesso account, stesso corpo, token valido.
         mvc.perform(post("/api/richieste").with(csrf()).session(sessione)
                         .contentType(MediaType.APPLICATION_JSON).content(RICHIESTA_VALIDA))
                 .andExpect(status().isCreated());
-        assertEquals(1, richiesteDi(account));
+        assertThat(richiesteDi(account)).isEqualTo(1);
     }
 
     @Test
@@ -464,7 +466,7 @@ class AccessoLoginPostgresTest extends IntegrazionePostgresBase {
     /** Login con le credenziali valide di un account di prova, con esito 204 atteso. */
     private MockHttpSession accedi(Account account) throws Exception {
         MvcResult esito = accedi(account.email(), PASSWORD, null);
-        assertEquals(204, esito.getResponse().getStatus());
+        assertThat(esito.getResponse().getStatus()).isEqualTo(204);
         return sessione(esito);
     }
 

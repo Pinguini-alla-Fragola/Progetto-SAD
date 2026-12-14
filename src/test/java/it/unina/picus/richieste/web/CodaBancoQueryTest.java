@@ -1,6 +1,6 @@
 package it.unina.picus.richieste.web;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -10,23 +10,28 @@ import java.util.List;
 import java.util.UUID;
 
 import jakarta.persistence.EntityManagerFactory;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
-import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
 import it.unina.picus.shared.ContatoreQuery;
-import it.unina.picus.shared.PostgresqlDiProva;
+import it.unina.picus.shared.DatiSintetici;
+import it.unina.picus.shared.IntegrazionePostgresql;
 
-/** La coda del Banco legge OPT, comuni e misure in blocco: le query non crescono con le righe. */
-@SpringBootTest(properties = "spring.jpa.properties.hibernate.generate_statistics=true")
-@AutoConfigureMockMvc
-@Import(PostgresqlDiProva.class)
+/**
+ * La coda del Banco legge OPT, comuni e misure in blocco: le query non crescono con le righe.
+ *
+ * <p>Ogni test gira in una transazione che finisce con un rollback, senza commit: i listener che partono dopo il commit
+ * ({@code @TransactionalEventListener}: segnali SSE, inviti, avvisi email) qui non vengono mai eseguiti. Un effetto
+ * che parte al commit si verifica in una classe senza {@code @Transactional}, che pulisce con
+ * {@code DatiSintetici.svuota()}.</p>
+ */
+@IntegrazionePostgresql
 @Transactional
 class CodaBancoQueryTest {
     private static final List<String> COMUNI = List.of("napoli", "portici", "pozzuoli");
@@ -34,6 +39,18 @@ class CodaBancoQueryTest {
     @Autowired MockMvc mvc;
     @Autowired JdbcTemplate jdbc;
     @Autowired EntityManagerFactory entityManagerFactory;
+
+    @BeforeEach
+    void prepara() {
+        // La coda mostra tutte le richieste del database comune: si parte da tabelle vuote, ripristinate dal rollback.
+        new DatiSintetici(jdbc).svuota();
+        ContatoreQuery.accendi(entityManagerFactory);
+    }
+
+    @AfterEach
+    void spegniStatistiche() {
+        ContatoreQuery.spegni(entityManagerFactory);
+    }
 
     @Test
     void numeroDiQueryCostanteAlCrescereDellaCoda() throws Exception {
@@ -46,7 +63,7 @@ class CodaBancoQueryTest {
         inserisciRichieste(11);
         long conDodici = contatore.conta(() -> leggiCoda(banco, 12));
 
-        assertEquals(conUna, conDodici, "la coda non deve fare una lettura per richiesta");
+        assertThat(conDodici).as("la coda non deve fare una lettura per richiesta").isEqualTo(conUna);
     }
 
     private void leggiCoda(UUID banco, int attese) throws Exception {

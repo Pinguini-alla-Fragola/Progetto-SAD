@@ -19,8 +19,10 @@ spring:
     resources:
       cache:
         # Senza una politica esplicita le risorse statiche ereditano "no-store" dagli header di sicurezza
-        # e vengono riscaricate per intero a ogni pagina. I moduli JS non hanno nomi con hash, quindi
-        # il browser li conserva ma li riconvalida (304 grazie a Last-Modified) prima di usarli.
+        # e vengono riscaricate per intero a ogni pagina. Immagini, font e modello CSV non hanno la versione
+        # nel percorso, quindi il browser li conserva ma li riconvalida (304 grazie a Last-Modified) prima di
+        # usarli. Moduli JS, fogli di stile e dati cartografici hanno una politica propria
+        # (ConfigurazioneRisorseStatiche).
         cachecontrol:
           no-cache: true
         use-last-modified: true
@@ -80,7 +82,9 @@ management:
   endpoints:
     web:
       exposure:
-        include: health
+        # rendicontazione: sonda per la pagina di stato, fuori da health perché l'healthcheck di Docker non dipenda
+        # dal servizio della rendicontazione.
+        include: health,rendicontazione
       discovery:
         enabled: false
   endpoint:
@@ -96,12 +100,27 @@ management:
     # e l'healthcheck non deve aprire una connessione SMTP a ogni controllo.
     mail:
       enabled: false
+    # Nemmeno il broker degli eventi: se è fermo gli eventi aspettano nell'outbox, l'applicazione resta sana.
+    rabbit:
+      enabled: false
+
+logging:
+  level:
+    # L'SDK include nei messaggi ID, metadati ed eccezioni del client. ServerMcp registra gli esiti HTTP.
+    io.modelcontextprotocol: "OFF"
+    # Un PDF allegato che non incorpora i caratteri si disegna, nell'anteprima, con quelli di riserva di PDFBox:
+    # è normale, e PDFBox lo segnalerebbe come avviso a ogni pagina.
+    org.apache.pdfbox.pdmodel.font: error
 
 picus:
   utenze:
     sessione:
       # Durata massima di una sessione dall'accesso, anche se resta attiva (oltre al timeout di inattività).
       durata-massima: PT8H
+    resta-connesso:
+      # Accesso persistente (#532): dopo ogni accesso il dispositivo resta connesso fino a 30 giorni dall'ultimo
+      # utilizzo; ogni riapertura sposta in avanti la scadenza. Logout, cambio password e revoca lo chiudono subito.
+      durata: P30D
     attivazione:
       # Validità del link monouso di attivazione di OPT e Operatori (regole degli accessi: 72 ore).
       validita: PT72H
@@ -151,8 +170,10 @@ picus:
     url: "${PICUS_OSCURAMENTO_URL:}"
     # Solo per sviluppo e test, senza indirizzo: true lascia i soli controlli sui formati degli identificativi.
     solo-formati: "${PICUS_OSCURAMENTO_SOLO_FORMATI:false}"
-    # Attesa massima della risposta: oltre, l'invio è rifiutato e la OPT può riprovare.
-    timeout: "${PICUS_OSCURAMENTO_TIMEOUT:PT5S}"
+    # Attesa massima della risposta: oltre, l'invio è rifiutato e la OPT può riprovare. Copre la prima analisi dopo una
+    # pausa, che su un server piccolo può richiedere ~15 s mentre il servizio ricarica il modello dal disco. Tienila
+    # sopra i 20 s del controllo di salute di picus-oscuramento (oscuramento/Dockerfile), più il margine della chiamata.
+    timeout: "${PICUS_OSCURAMENTO_TIMEOUT:PT30S}"
     # Chiave delle impronte che riconoscono il ritento di un invio senza salvarne la descrizione originale: almeno 32
     # caratteri, fuori dal database. Vuota: chiave casuale fino al riavvio, con un avviso nel log.
     chiave-impronte: "${PICUS_OSCURAMENTO_CHIAVE_IMPRONTE:}"
@@ -170,6 +191,37 @@ picus:
     avvisi-email:
       # Gli avvisi email partono al commit della comunicazione (#261); il controllo periodico riprova quelli rimasti.
       intervallo: PT60S
+    aperture-email:
+      # Misurazione delle aperture (#262): a ogni giro si eliminano i codici delle immagini scaduti a 168 ore
+      # dall'invio, le chiavi per la soglia dei mesi chiusi e i conteggi oltre i 12 mesi.
+      pulizia: PT1M
+    notifiche-dispositivi:
+      # File JSON della chiave dell'account di servizio di Firebase (Impostazioni progetto > Account di servizio):
+      # con questo l'app Android riceve le notifiche anche chiusa. È un segreto: resta sul server, fuori dal
+      # repository. Vuoto: nessun avviso parte e PICUS funziona come prima, con le notifiche nella campanella.
+      credenziali: "${PICUS_FIREBASE_CREDENZIALI:}"
+      # Le notifiche partono al commit; il controllo periodico invia quelle rimaste dopo un riavvio.
+      intervallo: PT60S
+      # Una notifica più vecchia di così non parte più: dopo un fermo resta solo nella campanella.
+      validita: PT1H
+      # Attesa massima di una risposta di Firebase.
+      timeout: PT10S
+  rendicontazione:
+    # Chi risponde alle API del monitoraggio: false (predefinito) il modulo locale; true il servizio della
+    # rendicontazione, a cui PICUS inoltra /api/monitoraggio/** con un token interno dopo i propri controlli.
+    remota: "${PICUS_RENDICONTAZIONE_REMOTA:false}"
+    # Indirizzo del servizio nella rete interna, per esempio http://picus-rendicontazione:8081. Obbligatorio con
+    # remota=true.
+    url: "${PICUS_RENDICONTAZIONE_URL:}"
+    # true durante il travaso dei dati (scripts/rendicontazione): invii, rettifiche e regole ricevono 503 su entrambi
+    # i percorsi, letture e download continuano.
+    scritture-sospese: "${PICUS_RENDICONTAZIONE_SCRITTURE_SOSPESE:false}"
+    timeout:
+      # Apertura della connessione con il servizio.
+      connessione: PT1S
+      # Ogni lettura dalla risposta: API in JSON e file Excel o ZIP, che il servizio scrive mentre li genera.
+      risposta: PT5S
+      esportazione: PT60S
   aggiornamenti:
     # Flusso SSE degli aggiornamenti (#440, ADR-011): durata di un flusso, poi il browser si ricollega.
     durata-flusso: PT30M
@@ -184,3 +236,25 @@ picus:
     # Mesi per cui il registro delle operazioni conserva le voci, con gli indirizzi IP (#373): proposta da confermare
     # con il committente. Ogni giorno si eliminano le voci più vecchie.
     conservazione-mesi: "${PICUS_REGISTRO_CONSERVAZIONE_MESI:6}"
+  # Assistenti AI collegati con MCP (ADR-022): PICUS è anche il server di autorizzazione OAuth 2.1 dei loro client.
+  agenti:
+    # Token di accesso (JWT firmato con una chiave effimera, nuova a ogni avvio) e token di rinnovo, che cambia a ogni
+    # uso: un collegamento non usato per questo tempo si chiude da solo.
+    token-accesso: PT10M
+    token-rinnovo: P30D
+    client:
+      # Lettura del documento che descrive un client (client_id): tempo massimo e dimensione massima in byte.
+      attesa: PT3S
+      dimensione-massima: 5120
+  # Broker degli eventi verso gli altri servizi (RabbitMQ). Vuoto: PICUS funziona senza, gli eventi restano
+  # nell'outbox e un avviso nel log ogni minuto dice quanti aspettano.
+  broker:
+    url: ${PICUS_BROKER_URL:}
+  # Chiamate interne tra PICUS e i servizi, con token JWT EdDSA di 60 secondi.
+  interno:
+    # Chiave privata Ed25519 di PICUS (PEM PKCS#8) per i token verso i servizi. Vuota: chiave effimera, nuova a ogni
+    # avvio, con un avviso nel log (i token emessi prima del riavvio non valgono più).
+    chiave: ${PICUS_CHIAVE_INTERNA:}
+    # Chiave pubblica Ed25519 della Rendicontazione (PEM X.509): verifica i suoi token su /interno/**. Vuota: nessun
+    # servizio può chiamare le API interne.
+    rendicontazione-chiave-pubblica: ${PICUS_RENDICONTAZIONE_CHIAVE_PUBBLICA:}

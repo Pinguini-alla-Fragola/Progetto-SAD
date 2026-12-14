@@ -1,6 +1,7 @@
 package it.unina.picus.utenze.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.SoftAssertions.assertSoftly;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.mock;
@@ -15,13 +16,19 @@ import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.mock.env.MockEnvironment;
 import org.springframework.mock.web.MockFilterChain;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
@@ -39,15 +46,20 @@ import it.unina.picus.utenze.interno.applicazione.AutenticazioneUtenze;
  * continuano a verificarlo a ogni richiesta, così una revoca chiude la sessione alla richiesta successiva. Una
  * sessione più vecchia della durata massima si chiude comunque, anche se usata di continuo.
  */
+@Tag("unit")
 @DisplayName("Verifica della sessione: account, durata massima, inattività e asset statici")
 class VerificaSessioneFilterTest {
 
     private static final Duration DURATA_MASSIMA = Duration.ofHours(8);
     private static final Duration INATTIVITA = Duration.ofMinutes(30);
     private static final Instant T0 = Instant.parse("2026-12-04T08:00:00Z");
+    /** Dieci minuti dopo l'ultima attività: entro il timeout di inattività. */
+    private static final Duration DIECI_MINUTI = Duration.ofMinutes(10);
 
     private final AutenticazioneUtenze utenze = mock(AutenticazioneUtenze.class);
-    private final VerificaSessioneFilter filtro = new VerificaSessioneFilter(utenze, Clock.systemUTC(), DURATA_MASSIMA);
+    private final InformativeAiuto informative = new InformativeAiuto(new MockEnvironment());
+    private final VerificaSessioneFilter filtro = new VerificaSessioneFilter(utenze, Clock.fixed(T0, ZoneOffset.UTC),
+            DURATA_MASSIMA, informative);
     private final UUID accountId = UUID.randomUUID();
 
     @BeforeEach
@@ -71,12 +83,13 @@ class VerificaSessioneFilterTest {
 
         filtro.doFilter(new MockHttpServletRequest("GET", percorso), new MockHttpServletResponse(), catena);
 
-        assertThat(catena.getRequest()).isNotNull();
+        assertThat(catena.getRequest()).as("la richiesta prosegue").isNotNull();
         verifyNoInteractions(utenze);
     }
 
     @ParameterizedTest(name = "GET {0}")
-    @ValueSource(strings = {"/api/richieste/mie", "/area-opt", "/css-finto", "/api/js/elenco"})
+    @ValueSource(strings = {"/api/richieste/mie", "/area-opt", "/css-finto", "/api/js/elenco",
+            "/aiuto/cookie-policy", "/aiuto/privacy-policy"})
     @DisplayName("Pagine e API verificano l'account: una sessione revocata si chiude")
     void pagineEApiVerificate(String percorso) throws Exception {
         var catena = new MockFilterChain();
@@ -88,11 +101,46 @@ class VerificaSessioneFilterTest {
     }
 
     @Test
+    @DisplayName("Anche in demo, dopo la revoca il manuale resta protetto")
+    void manualeRiservato() throws Exception {
+        var risposta = new MockHttpServletResponse();
+        var catena = new MockFilterChain();
+        filtroDemo().doFilter(new MockHttpServletRequest("GET", "/aiuto/manuale"), risposta, catena);
+        assertThat(catena.getRequest()).isNull();
+        assertThat(risposta.getRedirectedUrl()).isEqualTo("/login?error");
+    }
+
+    @ParameterizedTest(name = "{0} {1}")
+    @CsvSource({"GET, /aiuto/cookie-policy, true", "GET, /aiuto/privacy-policy, true",
+            "POST, /aiuto/privacy-policy, false", "GET, /aiuto/cookie-policy-extra, false"})
+    @DisplayName("Con sessione scaduta solo i due GET pubblici proseguono e perdono l’identità")
+    void scadenzaInDemo(String metodo, String percorso, boolean continua) throws Exception {
+        var sessione = sessioneIniziataIl(T0.minus(DURATA_MASSIMA).minusSeconds(1));
+        var richiesta = new MockHttpServletRequest(metodo, percorso);
+        richiesta.setSession(sessione);
+        var catena = new MockFilterChain();
+
+        filtroDemo().doFilter(richiesta, new MockHttpServletResponse(), catena);
+
+        assertThat(sessione.isInvalid()).isTrue();
+        assertThat(SecurityContextHolder.getContext().getAuthentication()).isNull();
+        assertThat(catena.getRequest() != null).isEqualTo(continua);
+        verifyNoInteractions(utenze);
+    }
+
+    private VerificaSessioneFilter filtroDemo() {
+        var ambiente = new MockEnvironment();
+        ambiente.setActiveProfiles("demo");
+        return new VerificaSessioneFilter(utenze, Clock.fixed(T0, ZoneOffset.UTC), DURATA_MASSIMA,
+                new InformativeAiuto(ambiente));
+    }
+
+    @Test
     @DisplayName("La prima richiesta autenticata fissa l'inizio della sessione")
     void primaRichiestaFissaLInizio() throws Exception {
         accountValido();
         var sessione = new MockHttpSession();
-        var adesso = new VerificaSessioneFilter(utenze, Clock.fixed(T0, ZoneOffset.UTC), DURATA_MASSIMA);
+        var adesso = filtroAlle(T0);
 
         adesso.doFilter(api(sessione), new MockHttpServletResponse(), new MockFilterChain());
 
@@ -106,11 +154,15 @@ class VerificaSessioneFilterTest {
         var sessione = sessioneIniziataIl(T0);
         var catena = new MockFilterChain();
 
-        filtroAlle(T0.plus(DURATA_MASSIMA).minusSeconds(1)).doFilter(api(sessione), new MockHttpServletResponse(), catena);
+        filtroAlle(T0.plus(DURATA_MASSIMA).minusSeconds(1))
+                .doFilter(api(sessione), new MockHttpServletResponse(), catena);
 
-        assertThat(catena.getRequest()).isNotNull();
-        assertThat(sessione.isInvalid()).isFalse();
-        assertThat(sessione.getAttribute(VerificaSessioneFilter.INIZIO_SESSIONE)).isEqualTo(T0.toEpochMilli());
+        assertSoftly(s -> {
+            s.assertThat(catena.getRequest()).as("la richiesta prosegue").isNotNull();
+            s.assertThat(sessione.isInvalid()).as("sessione chiusa").isFalse();
+            s.assertThat(sessione.getAttribute(VerificaSessioneFilter.INIZIO_SESSIONE)).as("inizio della sessione")
+                    .isEqualTo(T0.toEpochMilli());
+        });
     }
 
     @Test
@@ -123,10 +175,12 @@ class VerificaSessioneFilterTest {
 
         filtroAlle(T0.plus(DURATA_MASSIMA).plusSeconds(1)).doFilter(api(sessione), risposta, catena);
 
-        assertThat(catena.getRequest()).isNull();
-        assertThat(risposta.getStatus()).isEqualTo(401);
-        assertThat(sessione.isInvalid()).isTrue();
-        assertThat(SecurityContextHolder.getContext().getAuthentication()).isNull();
+        assertSoftly(s -> {
+            s.assertThat(catena.getRequest()).as("la richiesta prosegue").isNull();
+            s.assertThat(risposta.getStatus()).as("stato della risposta").isEqualTo(401);
+            s.assertThat(sessione.isInvalid()).as("sessione chiusa").isTrue();
+            s.assertThat(SecurityContextHolder.getContext().getAuthentication()).as("autenticazione").isNull();
+        });
         verifyNoInteractions(utenze);
     }
 
@@ -142,7 +196,7 @@ class VerificaSessioneFilterTest {
         filtroAlle(T0.plus(DURATA_MASSIMA).plusSeconds(1)).doFilter(richiesta, risposta, new MockFilterChain());
 
         assertThat(risposta.getRedirectedUrl()).startsWith("/login");
-        assertThat(sessione.isInvalid()).isTrue();
+        assertThat(sessione.isInvalid()).as("sessione chiusa").isTrue();
         verifyNoInteractions(utenze);
     }
 
@@ -156,9 +210,11 @@ class VerificaSessioneFilterTest {
 
         filtroAlle(T0.plus(INATTIVITA).plusSeconds(1)).doFilter(api(sessione), risposta, catena);
 
-        assertThat(catena.getRequest()).isNull();
-        assertThat(risposta.getStatus()).isEqualTo(401);
-        assertThat(sessione.isInvalid()).isTrue();
+        assertSoftly(s -> {
+            s.assertThat(catena.getRequest()).as("la richiesta prosegue").isNull();
+            s.assertThat(risposta.getStatus()).as("stato della risposta").isEqualTo(401);
+            s.assertThat(sessione.isInvalid()).as("sessione chiusa").isTrue();
+        });
         verifyNoInteractions(utenze);
     }
 
@@ -184,10 +240,11 @@ class VerificaSessioneFilterTest {
         flusso.setSession(sessione);
         var catena = new MockFilterChain();
 
-        filtroAlle(T0.plusSeconds(600)).doFilter(flusso, new MockHttpServletResponse(), catena);
+        filtroAlle(T0.plus(DIECI_MINUTI)).doFilter(flusso, new MockHttpServletResponse(), catena);
 
-        assertThat(catena.getRequest()).isNotNull();
-        assertThat(sessione.getAttribute(VerificaSessioneFilter.ULTIMA_ATTIVITA)).isEqualTo(T0.toEpochMilli());
+        assertThat(catena.getRequest()).as("il flusso prosegue").isNotNull();
+        assertThat(sessione.getAttribute(VerificaSessioneFilter.ULTIMA_ATTIVITA)).as("ultima attività")
+                .isEqualTo(T0.toEpochMilli());
     }
 
     @Test
@@ -198,7 +255,7 @@ class VerificaSessioneFilterTest {
         var rilettura = api(sessione);
         rilettura.addHeader(VerificaSessioneFilter.LETTURA_AUTOMATICA, "1");
 
-        filtroAlle(T0.plusSeconds(600)).doFilter(rilettura, new MockHttpServletResponse(), new MockFilterChain());
+        filtroAlle(T0.plus(DIECI_MINUTI)).doFilter(rilettura, new MockHttpServletResponse(), new MockFilterChain());
 
         assertThat(sessione.getAttribute(VerificaSessioneFilter.ULTIMA_ATTIVITA)).isEqualTo(T0.toEpochMilli());
     }
@@ -214,10 +271,11 @@ class VerificaSessioneFilterTest {
         rilettura.setSession(sessione);
         var catena = new MockFilterChain();
 
-        filtroAlle(T0.plusSeconds(600)).doFilter(rilettura, new MockHttpServletResponse(), catena);
+        filtroAlle(T0.plus(DIECI_MINUTI)).doFilter(rilettura, new MockHttpServletResponse(), catena);
 
         assertThat(catena.getRequest()).as("la pagina si legge").isNotNull();
-        assertThat(sessione.getAttribute(VerificaSessioneFilter.ULTIMA_ATTIVITA)).isEqualTo(T0.toEpochMilli());
+        assertThat(sessione.getAttribute(VerificaSessioneFilter.ULTIMA_ATTIVITA)).as("ultima attività")
+                .isEqualTo(T0.toEpochMilli());
     }
 
     @Test
@@ -228,30 +286,42 @@ class VerificaSessioneFilterTest {
         var pagina = new MockHttpServletRequest("GET", "/richieste/" + UUID.randomUUID());
         pagina.addHeader("Accept", "text/html");
         pagina.setSession(sessione);
-        Instant ora = T0.plusSeconds(600);
+        Instant ora = T0.plus(DIECI_MINUTI);
 
         filtroAlle(ora).doFilter(pagina, new MockHttpServletResponse(), new MockFilterChain());
 
         assertThat(sessione.getAttribute(VerificaSessioneFilter.ULTIMA_ATTIVITA)).isEqualTo(ora.toEpochMilli());
     }
 
-    @Test
-    @DisplayName("Il controllo in memoria per il battito non legge l'account e non cambia la sessione")
-    void controlloInMemoria() {
-        var attiva = sessioneConAttivitaIl(T0);
-        var inattiva = sessioneConAttivitaIl(T0.minus(INATTIVITA).minusSeconds(1));
-        var oltreLaDurata = sessioneIniziataIl(T0.minus(DURATA_MASSIMA).minusSeconds(1));
+    @ParameterizedTest(name = "{0}: scaduta {2}")
+    @MethodSource("sessioniPerIlBattito")
+    @DisplayName("Il controllo in memoria per il battito dice se la sessione è scaduta, senza leggere l'account")
+    void controlloInMemoria(String descrizione, MockHttpSession sessione, boolean scaduta) {
+        assertThat(filtroAlle(T0).scaduta(sessione)).isEqualTo(scaduta);
+        verifyNoInteractions(utenze);
+    }
+
+    static Stream<Arguments> sessioniPerIlBattito() {
         var invalidata = new MockHttpSession();
         invalidata.invalidate();
-        var filtroOra = filtroAlle(T0);
+        return Stream.of(
+                Arguments.of("attiva", sessioneConAttivitaIl(T0), false),
+                Arguments.of("prima della prima richiesta", new MockHttpSession(), false),
+                Arguments.of("inattiva", sessioneConAttivitaIl(T0.minus(INATTIVITA).minusSeconds(1)), true),
+                Arguments.of("oltre la durata massima", sessioneIniziataIl(T0.minus(DURATA_MASSIMA).minusSeconds(1)),
+                        true),
+                Arguments.of("invalidata", invalidata, true));
+    }
 
-        assertThat(filtroOra.scaduta(attiva)).isFalse();
-        assertThat(filtroOra.scaduta(new MockHttpSession())).as("prima della prima richiesta").isFalse();
-        assertThat(filtroOra.scaduta(inattiva)).isTrue();
-        assertThat(filtroOra.scaduta(oltreLaDurata)).isTrue();
-        assertThat(filtroOra.scaduta(invalidata)).isTrue();
-        assertThat(attiva.getAttribute(VerificaSessioneFilter.ULTIMA_ATTIVITA)).isEqualTo(T0.toEpochMilli());
-        verifyNoInteractions(utenze);
+    @Test
+    @DisplayName("Il controllo in memoria per il battito non cambia la sessione")
+    void controlloInMemoriaNonRinnovaLAttivita() {
+        var attiva = sessioneConAttivitaIl(T0.minus(DIECI_MINUTI));
+
+        filtroAlle(T0).scaduta(attiva);
+
+        assertThat(attiva.getAttribute(VerificaSessioneFilter.ULTIMA_ATTIVITA))
+                .isEqualTo(T0.minus(DIECI_MINUTI).toEpochMilli());
     }
 
     private static MockHttpSession sessioneConAttivitaIl(Instant ultima) {
@@ -267,7 +337,7 @@ class VerificaSessioneFilterTest {
     }
 
     private VerificaSessioneFilter filtroAlle(Instant ora) {
-        return new VerificaSessioneFilter(utenze, Clock.fixed(ora, ZoneOffset.UTC), DURATA_MASSIMA);
+        return new VerificaSessioneFilter(utenze, Clock.fixed(ora, ZoneOffset.UTC), DURATA_MASSIMA, informative);
     }
 
     private static MockHttpSession sessioneIniziataIl(Instant inizio) {

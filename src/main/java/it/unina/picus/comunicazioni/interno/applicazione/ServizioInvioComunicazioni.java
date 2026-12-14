@@ -22,12 +22,15 @@ import it.unina.picus.comunicazioni.interno.dominio.ArchivioComunicazioni;
 import it.unina.picus.comunicazioni.interno.dominio.BozzaComunicazione;
 import it.unina.picus.comunicazioni.interno.dominio.CampoComunicazione;
 import it.unina.picus.comunicazioni.interno.dominio.CodaAvvisiEmail;
+import it.unina.picus.comunicazioni.interno.dominio.GenereComunicazione;
+import it.unina.picus.comunicazioni.interno.dominio.LetturaGruppo;
 import it.unina.picus.shared.Errori;
 import it.unina.picus.comunicazioni.interno.dominio.NuovaComunicazione;
 import it.unina.picus.comunicazioni.interno.dominio.NuovoAllegato;
 import it.unina.picus.comunicazioni.interno.dominio.PlateaDestinatari;
 import it.unina.picus.comunicazioni.interno.dominio.RegolaAllegati;
 import it.unina.picus.comunicazioni.interno.dominio.RegoleAccessoComunicazione;
+import it.unina.picus.comunicazioni.interno.dominio.TestoComunicazione;
 import it.unina.picus.comunicazioni.interno.dominio.TipoAllegato;
 import it.unina.picus.comunicazioni.interno.dominio.ValidatoreComunicazione;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
@@ -93,6 +96,7 @@ class ServizioInvioComunicazioni implements InvioComunicazioni {
                 comunicazione.inviataIl());
         codaEmail.accoda(comunicazione.id(), account, comunicazione.inviataIl());
         eventi.publishEvent(new AvvisiEmailAccodati(comunicazione.id()));
+        eventi.publishEvent(NotificheRegistrate.EVENTO);
         // I destinatari ricevono comunicazione e notifica; il Banco vede la comunicazione tra le inviate.
         Destinatari riceventi = Destinatari.account(account);
         segnalazioni.segnala(Argomento.COMUNICAZIONI, comunicazione.id(),
@@ -100,6 +104,21 @@ class ServizioInvioComunicazioni implements InvioComunicazioni {
         segnalazioni.segnala(Argomento.NOTIFICHE, null, riceventi);
         return new ComunicazioneInviata(comunicazione.id(), comunicazione.titolo(), comunicazione.inviataIl(),
                 comunicazione.tipo(), comunicazione.destinatari().size());
+    }
+
+    @Override
+    public TestoComunicazione.Resa anteprima(IdentitaAutenticata attore, String contenuto) {
+        RegoleAccessoComunicazione.verificaBanco(attore);
+        String testo = NormalizzatoreComunicazione.contenuto(contenuto);
+        BozzaComunicazione bozza = new BozzaComunicazione(null, testo, null, Set.of(), LetturaGruppo.LEGGIBILE,
+                List.of(), GenereComunicazione.COMUNICAZIONE);
+        // Le stesse regole dell'invio; dei loro errori contano solo quelli del testo.
+        Errori errori = validatore.verifica(bozza);
+        if (errori.contiene(CampoComunicazione.CONTENUTO)) {
+            throw new DatiComunicazioneNonValidiException(
+                    Map.of(CampoComunicazione.CONTENUTO, errori.perCampo().get(CampoComunicazione.CONTENUTO)));
+        }
+        return TestoComunicazione.rendi(testo);
     }
 
     @Override

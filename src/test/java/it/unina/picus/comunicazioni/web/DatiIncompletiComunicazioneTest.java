@@ -3,9 +3,7 @@ package it.unina.picus.comunicazioni.web;
 import static it.unina.picus.comunicazioni.web.ComunicazioniHttp.assertCampiDaCompletare;
 import static it.unina.picus.comunicazioni.web.ComunicazioniHttp.campi;
 import static it.unina.picus.comunicazioni.web.ComunicazioniHttp.inviata;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
 import java.util.Set;
@@ -108,12 +106,13 @@ class DatiIncompletiComunicazioneTest extends ComunicazioniBlackBoxTest {
                         caso.gruppo()));
 
         assertCampiDaCompletare(risposta, caso.attesi(), marcatore);
-        assertFalse(comunicazioni.inviate(banco).contieneMarcatore(marcatore), "nessuna comunicazione inviata");
-        assertEquals(ricevuteOptPrima, comunicazioni.ricevute(opt).totale(), "nessuna ricevuta per la OPT");
-        assertEquals(ricevuteOperatorePrima, comunicazioni.ricevute(operatore).totale(),
-                "nessuna ricevuta per l'operatore");
-        assertEquals(optPrima, comunicazioni.daConfermare(opt), "nessuna notifica");
-        assertEquals(operatorePrima, comunicazioni.daConfermare(operatore), "nessuna notifica");
+        assertThat(comunicazioni.inviate(banco).contieneMarcatore(marcatore))
+                .as("nessuna comunicazione inviata").isFalse();
+        assertThat(comunicazioni.ricevute(opt).totale()).as("nessuna ricevuta per la OPT").isEqualTo(ricevuteOptPrima);
+        assertThat(comunicazioni.ricevute(operatore).totale())
+                .as("nessuna ricevuta per l'operatore").isEqualTo(ricevuteOperatorePrima);
+        assertThat(comunicazioni.daConfermare(opt)).as("nessuna notifica").isEqualTo(optPrima);
+        assertThat(comunicazioni.daConfermare(operatore)).as("nessuna notifica").isEqualTo(operatorePrima);
 
         // Controllo positivo: gli stessi dati, con i campi mancanti completati, vengono inviati.
         String contenuto = caso.attesi().contains("contenuto") ? "Testo completato " + marcatore
@@ -125,10 +124,11 @@ class DatiIncompletiComunicazioneTest extends ComunicazioniBlackBoxTest {
             gruppo = List.of(comunicazioni.scegli(banco, tipo, destinatario));
         }
         Inviata inviata = inviata(comunicazioni.invia(banco, modalita, campi(titolo, contenuto, tipo, gruppo)));
-        assertEquals(tipo, inviata.destinatariTipo());
-        assertTrue(comunicazioni.inviate(banco).contiene(inviata.id()), "completati i dati, la comunicazione è inviata");
-        assertTrue(comunicazioni.ricevute(destinatario).contiene(inviata.id()),
-                "completati i dati, il destinatario la riceve");
+        assertThat(inviata.destinatariTipo()).isEqualTo(tipo);
+        assertThat(comunicazioni.inviate(banco).contiene(inviata.id()))
+                .as("completati i dati, la comunicazione è inviata").isTrue();
+        assertThat(comunicazioni.ricevute(destinatario).contiene(inviata.id()))
+                .as("completati i dati, il destinatario la riceve").isTrue();
     }
 
     private static String sostituisci(String valore, String marcatore) {

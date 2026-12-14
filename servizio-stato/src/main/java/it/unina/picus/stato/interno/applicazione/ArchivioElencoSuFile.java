@@ -4,7 +4,6 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.util.List;
 
 import tools.jackson.core.JacksonException;
@@ -12,7 +11,7 @@ import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.databind.json.JsonMapper;
 
-/** Archivio JSON a singolo scrittore. Scrive un file temporaneo e lo sposta, così un errore non lascia metà file. */
+/** Archivio JSON a singolo scrittore ({@link BloccoArchivi}), sostituito con {@link ScritturaAtomica}. */
 final class ArchivioElencoSuFile<T> implements ArchivioElenco<T> {
     private final String nome;
     private final Path file;
@@ -24,11 +23,6 @@ final class ArchivioElencoSuFile<T> implements ArchivioElenco<T> {
         this.file = file;
         this.tipo = tipo;
         this.json = json;
-    }
-
-    /** File in cui si scrive prima di sostituire quello definitivo. */
-    static Path temporaneo(Path archivio) {
-        return archivio.resolveSibling(archivio.getFileName() + ".tmp");
     }
 
     @Override
@@ -50,10 +44,7 @@ final class ArchivioElencoSuFile<T> implements ArchivioElenco<T> {
     @Override
     public void salva(List<T> elementi) {
         try {
-            Files.createDirectories(file.getParent());
-            Path temporaneo = temporaneo(file);
-            Files.write(temporaneo, json.writeValueAsBytes(elementi));
-            Files.move(temporaneo, file, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+            ScritturaAtomica.scrivi(file, json.writeValueAsBytes(elementi));
         } catch (IOException e) {
             throw new UncheckedIOException("Salvataggio " + nome + " non riuscito: " + file, e);
         }

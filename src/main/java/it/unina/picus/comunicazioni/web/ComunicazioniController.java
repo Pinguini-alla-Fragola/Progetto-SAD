@@ -29,14 +29,15 @@ import it.unina.picus.comunicazioni.interno.dominio.AllegatoRicevuto;
 import it.unina.picus.comunicazioni.interno.dominio.CampoComunicazione;
 import it.unina.picus.comunicazioni.interno.dominio.RegolaAllegati;
 import it.unina.picus.comunicazioni.interno.dominio.RegolaDestinatari;
+import it.unina.picus.comunicazioni.interno.dominio.TestoComunicazione;
 import it.unina.picus.shared.FormatoJson;
 import it.unina.picus.shared.JsonRigoroso;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.RuoloUtente;
 
 /**
- * Riceve l'invio delle comunicazioni del Banco, l'elenco degli account da scegliere per un gruppo e la richiesta
- * del contatore da confermare. I nomi dei campi sono quelli del modulo della pagina del Banco. La lettura delle
+ * Riceve l'invio delle comunicazioni del Banco, l'anteprima del testo, l'elenco degli account da scegliere per un
+ * gruppo e la richiesta del contatore da confermare. I nomi dei campi sono quelli del modulo della pagina del Banco. La lettura delle
  * comunicazioni è in {@link ConsultazioneComunicazioniController}.
  */
 @RestController
@@ -103,6 +104,23 @@ public class ComunicazioniController {
     }
 
     /**
+     * Testo del modulo da vedere in anteprima, prima dell'invio.
+     *
+     * @param contenuto testo scritto nel modulo, in Markdown
+     */
+    @JsonRigoroso(campo = CampoComunicazione.CONTENUTO, messaggio = "Sono ammessi solo i campi del modulo")
+    public record AnteprimaJson(@FormatoJson(NuovaComunicazioneJson.TESTO) String contenuto) {}
+
+    /**
+     * Il testo come lo leggeranno i destinatari.
+     *
+     * @param html HTML reso sicuro dal server, lo stesso della pagina della comunicazione; vuoto se il testo manca
+     * @param collegamentiNonValidi testo dei collegamenti senza un indirizzo {@code http}, {@code https} o
+     *         {@code mailto}: i destinatari li leggeranno come testo semplice
+     */
+    public record TestoFormattatoJson(String html, List<String> collegamentiNonValidi) {}
+
+    /**
      * Numero di comunicazioni ricevute che aspettano la conferma.
      *
      * @param daConfermare quante sono
@@ -141,6 +159,16 @@ public class ComunicazioniController {
         ComandoInvioComunicazione comando = dati.comando().conAllegati(allegati(files));
         ComunicazioneInviata inviata = invio.invia(attore, comando);
         return ResponseEntity.status(HttpStatus.CREATED).body(ComunicazioneInviataJson.da(inviata));
+    }
+
+    /**
+     * Anteprima del testo per la scheda «Anteprima» del modulo: lo stesso HTML della pagina della comunicazione, senza
+     * salvare nulla. Il testo è ripulito e controllato come all'invio, e un errore del testo è lo stesso dell'invio.
+     */
+    @PostMapping(value = "/anteprima", consumes = MediaType.APPLICATION_JSON_VALUE)
+    public TestoFormattatoJson anteprima(IdentitaAutenticata attore, @RequestBody AnteprimaJson corpo) {
+        TestoComunicazione.Resa resa = invio.anteprima(attore, corpo.contenuto());
+        return new TestoFormattatoJson(resa.html(), resa.collegamentiNonValidi());
     }
 
     /** Senza {@code tipo}, OPT e operatori attivi in un solo elenco: ricerca e filtri li applica la pagina. */

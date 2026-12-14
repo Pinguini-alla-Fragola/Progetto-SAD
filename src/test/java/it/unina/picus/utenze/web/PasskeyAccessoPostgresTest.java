@@ -1,5 +1,7 @@
 package it.unina.picus.utenze.web;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import it.unina.picus.shared.IntegrazionePostgresql;
 import static it.unina.picus.utenze.web.ClientPasskey.AREE;
 import static it.unina.picus.utenze.web.ClientPasskey.MESSAGGIO_CREDENZIALE_NON_OGGETTO;
 import static it.unina.picus.utenze.web.ClientPasskey.MESSAGGIO_FORMATO_NON_VALIDO;
@@ -10,11 +12,6 @@ import static it.unina.picus.utenze.web.ClientPasskey.assertAccessoNegato;
 import static it.unina.picus.utenze.web.ClientPasskey.assertErrore;
 import static it.unina.picus.utenze.web.ClientPasskey.autenticata;
 import static it.unina.picus.utenze.web.ClientPasskey.sessione;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -73,7 +70,8 @@ nel database dopo ogni tentativo.
 */
 @DisplayName("Passkey: accesso per ruolo, credenziali non valide, revoca e fallback su PostgreSQL (#318)")
 @ExtendWith(OutputCaptureExtension.class)
-class PasskeyAccessoPostgresTest extends IntegrazionePostgresBase {
+@IntegrazionePostgresql
+class PasskeyAccessoPostgresTest {
 
     /** Nuova password scelta dal link di recupero: rispetta la regola delle password. */
     private static final String NUOVA_PASSWORD = "Password-nuova-318";
@@ -112,27 +110,27 @@ class PasskeyAccessoPostgresTest extends IntegrazionePostgresBase {
 
         String opzioni = client.opzioniAccessoValide(anonima);
 
-        assertEquals("localhost", JsonPath.read(opzioni, "$.publicKey.rpId"));
-        assertEquals("required", JsonPath.read(opzioni, "$.publicKey.userVerification"));
+        assertThat(JsonPath.<Object>read(opzioni, "$.publicKey.rpId")).isEqualTo("localhost");
+        assertThat(JsonPath.<Object>read(opzioni, "$.publicKey.userVerification")).isEqualTo("required");
         List<Object> consentite = JsonPath.read(opzioni, "$.publicKey..allowCredentials[*]");
-        assertTrue(consentite.isEmpty(), "accesso senza email: nessuna credenziale indicata dal server");
-        assertFalse(opzioni.contains(account.email()), "le opzioni anonime non rivelano account");
+        assertThat(consentite).as("accesso senza email: nessuna credenziale indicata dal server").isEmpty();
+        assertThat(opzioni).as("le opzioni anonime non rivelano account").doesNotContain(account.email());
 
         MvcResult esito = client.accedi(anonima, dispositivo.firma(opzioni));
 
-        assertEquals(204, esito.getResponse().getStatus());
-        assertEquals("", esito.getResponse().getContentAsString());
+        assertThat(esito.getResponse().getStatus()).isEqualTo(204);
+        assertThat(esito.getResponse().getContentAsString()).isEqualTo("");
         MockHttpSession sessione = sessione(esito);
-        assertNotNull(sessione);
-        assertNotEquals(idAnonima, sessione.getId(), "l'accesso apre una sessione nuova");
-        assertTrue(autenticata(sessione));
+        assertThat(sessione).isNotNull();
+        assertThat(sessione.getId()).as("l'accesso apre una sessione nuova").isNotEqualTo(idAnonima);
+        assertThat(autenticata(sessione)).isTrue();
         for (Map.Entry<String, String> area : AREE.entrySet()) {
             int atteso = area.getKey().equals(ruolo) ? 200 : 403;
-            assertEquals(atteso, client.statoDi(area.getValue(), sessione), "area " + area.getKey());
+            assertThat(client.statoDi(area.getValue(), sessione)).as("area " + area.getKey()).isEqualTo(atteso);
         }
         String elenco = client.elenco(sessione).getResponse().getContentAsString();
-        assertNotNull(JsonPath.read(elenco, "$[0].ultimoUsoIl"), "l'elenco mostra l'ultimo uso");
-        assertTrue(client.usoSalvato(dispositivo).startsWith("1|"), "contatore delle firme aggiornato");
+        assertThat(JsonPath.<Object>read(elenco, "$[0].ultimoUsoIl")).as("l'elenco mostra l'ultimo uso").isNotNull();
+        assertThat(client.usoSalvato(dispositivo)).as("contatore delle firme aggiornato").startsWith("1|");
     }
 
     @Test
@@ -142,9 +140,9 @@ class PasskeyAccessoPostgresTest extends IntegrazionePostgresBase {
         client.registra(client.accediConPassword(client.nuovoAccount("OPT")), dispositivo, "Telefono");
 
         for (int volta = 1; volta <= 3; volta++) {
-            assertEquals(204, client.accediConPasskey(dispositivo).getResponse().getStatus(), "accesso n. " + volta);
+            assertThat(client.accediConPasskey(dispositivo).getResponse().getStatus()).as("accesso n. " + volta).isEqualTo(204);
         }
-        assertTrue(client.usoSalvato(dispositivo).startsWith("3|"));
+        assertThat(client.usoSalvato(dispositivo)).startsWith("3|");
     }
 
     @Test
@@ -153,13 +151,13 @@ class PasskeyAccessoPostgresTest extends IntegrazionePostgresBase {
         Account account = client.nuovoAccount("OPT");
         AutenticatoreVirtuale dispositivo = client.nuovoAutenticatore().conBackup(true, false);
         client.registra(client.accediConPassword(account), dispositivo, "Telefono");
-        assertEquals(Map.of("backup_idoneo", true, "backup_attivo", false), flagBackup(account));
+        assertThat(flagBackup(account)).isEqualTo(Map.of("backup_idoneo", true, "backup_attivo", false));
 
         // Nel frattempo il dispositivo ha sincronizzato la passkey: l'accesso aggiorna il flag BS.
         dispositivo.conBackup(true, true);
-        assertEquals(204, client.accediConPasskey(dispositivo).getResponse().getStatus());
+        assertThat(client.accediConPasskey(dispositivo).getResponse().getStatus()).isEqualTo(204);
 
-        assertEquals(Map.of("backup_idoneo", true, "backup_attivo", true), flagBackup(account));
+        assertThat(flagBackup(account)).isEqualTo(Map.of("backup_idoneo", true, "backup_attivo", true));
     }
 
     @Test
@@ -171,14 +169,14 @@ class PasskeyAccessoPostgresTest extends IntegrazionePostgresBase {
         String pagina = "/comunicazioni/" + UUID.randomUUID() + "?da=email";
 
         MvcResult rimandata = mvc.perform(get(pagina).session(anonima).accept(MediaType.TEXT_HTML)).andReturn();
-        assertEquals(302, rimandata.getResponse().getStatus());
-        assertTrue(rimandata.getResponse().getRedirectedUrl().endsWith("/login"), "senza sessione si passa dal login");
+        assertThat(rimandata.getResponse().getStatus()).isEqualTo(302);
+        assertThat(rimandata.getResponse().getRedirectedUrl()).as("senza sessione si passa dal login").endsWith("/login");
 
         MvcResult esito = client.accedi(anonima, dispositivo.firma(client.opzioniAccessoValide(anonima)));
 
-        assertEquals(200, esito.getResponse().getStatus());
-        assertEquals(pagina, JsonPath.read(esito.getResponse().getContentAsString(), "$.destinazione"));
-        assertTrue(autenticata(sessione(esito)));
+        assertThat(esito.getResponse().getStatus()).isEqualTo(200);
+        assertThat(JsonPath.<Object>read(esito.getResponse().getContentAsString(), "$.destinazione")).isEqualTo(pagina);
+        assertThat(autenticata(sessione(esito))).isTrue();
     }
 
     @ParameterizedTest(name = "CA-2 · pagina da riprendere [{0}{1}] → [{2}]")
@@ -192,7 +190,7 @@ class PasskeyAccessoPostgresTest extends IntegrazionePostgresBase {
         "-, -, -"
     })
     void soloPagineInterne(String percorso, String query, String atteso) {
-        assertEquals(Optional.ofNullable(atteso), AccessoPasskeyController.paginaInterna(percorso, query));
+        assertThat(AccessoPasskeyController.paginaInterna(percorso, query)).isEqualTo(Optional.ofNullable(atteso));
     }
 
     private Map<String, Object> flagBackup(Account account) {
@@ -256,9 +254,10 @@ class PasskeyAccessoPostgresTest extends IntegrazionePostgresBase {
 
         assertAccessoNegato(client.accediConPasskey(caso.dispositivo.apply(client, registrato)));
 
-        assertEquals(usoPrima, client.usoSalvato(registrato), "contatore e ultimo uso invariati");
-        assertEquals(204, client.accediConPasskey(registrato).getResponse().getStatus(),
-            "la passkey vera continua a funzionare");
+        assertThat(client.usoSalvato(registrato)).as("contatore e ultimo uso invariati").isEqualTo(usoPrima);
+        assertThat(client.accediConPasskey(registrato).getResponse().getStatus())
+                .as("la passkey vera continua a funzionare")
+                .isEqualTo(204);
     }
 
     @Test
@@ -280,7 +279,7 @@ class PasskeyAccessoPostgresTest extends IntegrazionePostgresBase {
         // Riuscita una volta, la stessa risposta non vale più, nemmeno nella sessione che l'aveva chiesta.
         MockHttpSession buona = new MockHttpSession();
         String risposta = dispositivo.firma(client.opzioniAccessoValide(buona));
-        assertEquals(204, client.accedi(buona, risposta).getResponse().getStatus());
+        assertThat(client.accedi(buona, risposta).getResponse().getStatus()).isEqualTo(204);
         assertAccessoNegato(client.accedi(buona, risposta));
     }
 
@@ -302,13 +301,13 @@ class PasskeyAccessoPostgresTest extends IntegrazionePostgresBase {
         AutenticatoreVirtuale originale = client.nuovoAutenticatore();
         client.registra(client.accediConPassword(client.nuovoAccount("OPERATORE")), originale, "Chiave");
         AutenticatoreVirtuale copia = originale.clona();
-        assertEquals(204, client.accediConPasskey(originale).getResponse().getStatus());
-        assertEquals(204, client.accediConPasskey(originale).getResponse().getStatus());
+        assertThat(client.accediConPasskey(originale).getResponse().getStatus()).isEqualTo(204);
+        assertThat(client.accediConPasskey(originale).getResponse().getStatus()).isEqualTo(204);
 
         assertAccessoNegato(client.accediConPasskey(copia));
 
-        assertTrue(client.usoSalvato(originale).startsWith("2|"), "il contatore non arretra");
-        assertEquals(204, client.accediConPasskey(originale).getResponse().getStatus());
+        assertThat(client.usoSalvato(originale)).as("il contatore non arretra").startsWith("2|");
+        assertThat(client.accediConPasskey(originale).getResponse().getStatus()).isEqualTo(204);
     }
 
     /*
@@ -328,9 +327,9 @@ class PasskeyAccessoPostgresTest extends IntegrazionePostgresBase {
     void corpoNonLeggibile(String corpo) throws Exception {
         MvcResult esito = accessoConCorpo(corpo);
 
-        assertEquals(400, esito.getResponse().getStatus());
+        assertThat(esito.getResponse().getStatus()).isEqualTo(400);
         assertErrore(esito, "BAD_REQUEST", MESSAGGIO_FORMATO_NON_VALIDO, Map.of());
-        assertFalse(autenticata(sessione(esito)));
+        assertThat(autenticata(sessione(esito))).isFalse();
     }
 
     @ParameterizedTest(name = "CA-3 · formato · difforme dalla #349 · senza oggetto credenziale [{0}]: 400 su campi.credenziale")
@@ -339,10 +338,10 @@ class PasskeyAccessoPostgresTest extends IntegrazionePostgresBase {
     void credenzialeNonOggetto(String corpo) throws Exception {
         MvcResult esito = accessoConCorpo(corpo);
 
-        assertEquals(400, esito.getResponse().getStatus(), "esito attuale; il contratto della #349 indica 401");
+        assertThat(esito.getResponse().getStatus()).as("esito attuale; il contratto della #349 indica 401").isEqualTo(400);
         assertErrore(esito, "BAD_REQUEST", MESSAGGIO_FORMATO_NON_VALIDO,
             Map.of("credenziale", MESSAGGIO_CREDENZIALE_NON_OGGETTO));
-        assertFalse(autenticata(sessione(esito)));
+        assertThat(autenticata(sessione(esito))).isFalse();
     }
 
     @ParameterizedTest(name = "CA-3 · autenticazione · credenziale non valida [{0}]: 401 generico, nessuna sessione")
@@ -362,9 +361,9 @@ class PasskeyAccessoPostgresTest extends IntegrazionePostgresBase {
     void corpoTroppoGrande() throws Exception {
         MvcResult esito = accessoConCorpo("{\"credenziale\":{\"id\":\"" + "a".repeat(40_000) + "\"}}");
 
-        assertEquals(413, esito.getResponse().getStatus());
+        assertThat(esito.getResponse().getStatus()).isEqualTo(413);
         assertErrore(esito, "PAYLOAD_TOO_LARGE", MESSAGGIO_TROPPO_GRANDE, Map.of());
-        assertFalse(autenticata(sessione(esito)));
+        assertThat(autenticata(sessione(esito))).isFalse();
     }
 
     private MvcResult accessoConCorpo(String corpo) throws Exception {
@@ -388,9 +387,10 @@ class PasskeyAccessoPostgresTest extends IntegrazionePostgresBase {
         MvcResult revocato = client.accediConPasskey(dispositivo);
 
         assertAccessoNegato(revocato);
-        assertEquals(sconosciuta.getResponse().getContentAsString(), revocato.getResponse().getContentAsString(),
-            "il messaggio non rivela lo stato dell'account");
-        assertEquals(usoPrima, client.usoSalvato(dispositivo));
+        assertThat(revocato.getResponse().getContentAsString())
+                .as("il messaggio non rivela lo stato dell'account")
+                .isEqualTo(sconosciuta.getResponse().getContentAsString());
+        assertThat(client.usoSalvato(dispositivo)).isEqualTo(usoPrima);
     }
 
     @Test
@@ -400,14 +400,15 @@ class PasskeyAccessoPostgresTest extends IntegrazionePostgresBase {
         AutenticatoreVirtuale dispositivo = client.nuovoAutenticatore();
         client.registra(client.accediConPassword(opt), dispositivo, "Telefono");
         MockHttpSession conPasskey = client.sessioneConPasskey(dispositivo);
-        assertEquals(200, client.statoDi("/api/richieste/mie", conPasskey));
+        assertThat(client.statoDi("/api/richieste/mie", conPasskey)).isEqualTo(200);
         MockHttpSession banco = client.accediConPassword(client.nuovoAccount("BANCO"));
 
-        assertEquals(200, mvc.perform(post("/api/opt/" + opt.id() + "/revoca").session(banco).with(csrf()))
-            .andReturn().getResponse().getStatus());
+        assertThat(mvc.perform(post("/api/opt/" + opt.id() + "/revoca").session(banco).with(csrf()))
+            .andReturn().getResponse().getStatus())
+                .isEqualTo(200);
 
-        assertEquals(0, client.passkeyDi(opt));
-        assertEquals(401, client.statoDi("/api/richieste/mie", conPasskey));
+        assertThat(client.passkeyDi(opt)).isEqualTo(0);
+        assertThat(client.statoDi("/api/richieste/mie", conPasskey)).isEqualTo(401);
         assertAccessoNegato(client.accediConPasskey(dispositivo));
     }
 
@@ -424,8 +425,8 @@ class PasskeyAccessoPostgresTest extends IntegrazionePostgresBase {
 
         MvcResult esito = client.loginConPassword(account.email(), PASSWORD, sessione);
 
-        assertEquals(204, esito.getResponse().getStatus());
-        assertEquals(200, client.statoDi("/opt/dashboard", sessione(esito)));
+        assertThat(esito.getResponse().getStatus()).isEqualTo(204);
+        assertThat(client.statoDi("/opt/dashboard", sessione(esito))).isEqualTo(200);
     }
 
     @Test
@@ -441,8 +442,8 @@ class PasskeyAccessoPostgresTest extends IntegrazionePostgresBase {
 
         MvcResult esito = client.loginConPassword(account.email(), PASSWORD, sessione(respinta));
 
-        assertEquals(204, esito.getResponse().getStatus());
-        assertEquals(200, client.statoDi("/operatore/dashboard", sessione(esito)));
+        assertThat(esito.getResponse().getStatus()).isEqualTo(204);
+        assertThat(client.statoDi("/operatore/dashboard", sessione(esito))).isEqualTo(200);
     }
 
     @Test
@@ -451,13 +452,14 @@ class PasskeyAccessoPostgresTest extends IntegrazionePostgresBase {
         Account account = client.nuovoAccount("BANCO");
         client.registra(client.accediConPassword(account), client.nuovoAutenticatore(), "Telefono");
 
-        assertEquals(204, client.loginConPassword(account.email(), PASSWORD, null).getResponse().getStatus());
+        assertThat(client.loginConPassword(account.email(), PASSWORD, null).getResponse().getStatus()).isEqualTo(204);
         MvcResult recupero = mvc.perform(post("/api/auth/recupera").with(csrf())
                 .contentType(MediaType.APPLICATION_JSON).content(ClientPasskey.json(Map.of("email", account.email()))))
             .andReturn();
-        assertEquals(200, recupero.getResponse().getStatus());
-        assertNotNull(JsonPath.read(recupero.getResponse().getContentAsString(), "$.messaggio"));
-        assertEquals(1, client.passkeyDi(account), "la sola richiesta di recupero non tocca le passkey");
+        assertThat(recupero.getResponse().getStatus()).isEqualTo(200);
+        assertThat(JsonPath.<Object>read(recupero.getResponse().getContentAsString(), "$.messaggio"))
+                .isEqualTo(RecuperoPasswordController.MESSAGGIO_CONFERMA);
+        assertThat(client.passkeyDi(account)).as("la sola richiesta di recupero non tocca le passkey").isEqualTo(1);
     }
 
     /*
@@ -489,29 +491,32 @@ class PasskeyAccessoPostgresTest extends IntegrazionePostgresBase {
                 .content(ClientPasskey.json(Map.of("token", link.tokenInChiaro(), "nuovaPassword", NUOVA_PASSWORD))))
             .andReturn();
 
-        assertEquals(200, conferma.getResponse().getStatus());
-        assertEquals(0, client.passkeyDi(account), "tutte le passkey dell'account eliminate");
+        assertThat(conferma.getResponse().getStatus()).isEqualTo(200);
+        assertThat(client.passkeyDi(account)).as("tutte le passkey dell'account eliminate").isEqualTo(0);
         assertAccessoNegato(client.accediConPasskey(telefono));
         assertAccessoNegato(client.accediConPasskey(portatile));
-        assertEquals(401, client.statoDi(ClientPasskey.ELENCO, conPasskey), "la sessione aperta con la passkey si chiude");
-        assertEquals(401, client.loginConPassword(account.email(), PASSWORD, null).getResponse().getStatus(),
-            "la vecchia password non vale più");
+        assertThat(client.statoDi(ClientPasskey.ELENCO, conPasskey))
+                .as("la sessione aperta con la passkey si chiude")
+                .isEqualTo(401);
+        assertThat(client.loginConPassword(account.email(), PASSWORD, null).getResponse().getStatus())
+                .as("la vecchia password non vale più")
+                .isEqualTo(401);
         MvcResult nuovoLogin = client.loginConPassword(account.email(), NUOVA_PASSWORD, null);
-        assertEquals(204, nuovoLogin.getResponse().getStatus());
+        assertThat(nuovoLogin.getResponse().getStatus()).isEqualTo(204);
         MockHttpSession dopoRecupero = sessione(nuovoLogin);
-        assertEquals("[]", client.elenco(dopoRecupero).getResponse().getContentAsString());
+        assertThat(client.elenco(dopoRecupero).getResponse().getContentAsString()).isEqualTo("[]");
 
         // Con la nuova password si registra una passkey nuova, che funziona.
         AutenticatoreVirtuale nuova = client.nuovoAutenticatore();
         MvcResult registrazione = client.confermaRegistrazione(dopoRecupero,
             nuova.crea(opzioniConPassword(dopoRecupero, NUOVA_PASSWORD)));
-        assertEquals(201, registrazione.getResponse().getStatus());
-        assertEquals(204, client.accediConPasskey(nuova).getResponse().getStatus());
+        assertThat(registrazione.getResponse().getStatus()).isEqualTo(201);
+        assertThat(client.accediConPasskey(nuova).getResponse().getStatus()).isEqualTo(204);
     }
 
     private String opzioniConPassword(MockHttpSession sessione, String password) throws Exception {
         MvcResult esito = client.opzioniRegistrazione(sessione, password, "Dopo il recupero");
-        assertEquals(200, esito.getResponse().getStatus());
+        assertThat(esito.getResponse().getStatus()).isEqualTo(200);
         return esito.getResponse().getContentAsString();
     }
 
@@ -542,7 +547,7 @@ class PasskeyAccessoPostgresTest extends IntegrazionePostgresBase {
         corpiHttp.put("opzioni della registrazione riuscita", opzioniRiuscita);
         String riuscita = dispositivo.crea(opzioniRiuscita);
         MvcResult conferma = client.confermaRegistrazione(sessione, riuscita);
-        assertEquals(201, conferma.getResponse().getStatus());
+        assertThat(conferma.getResponse().getStatus()).isEqualTo(201);
         corpiHttp.put("conferma riuscita", conferma.getResponse().getContentAsString());
         // Accesso respinto, poi riuscito.
         MockHttpSession anonima = new MockHttpSession();
@@ -557,10 +562,10 @@ class PasskeyAccessoPostgresTest extends IntegrazionePostgresBase {
         corpiHttp.put("opzioni dell'accesso riuscito", opzioniAccettata);
         String accettata = dispositivo.firma(opzioniAccettata);
         MvcResult accesso = client.accedi(altra, accettata);
-        assertEquals(204, accesso.getResponse().getStatus());
-        assertEquals("", accesso.getResponse().getContentAsString(), "l'accesso riuscito non ha corpo");
+        assertThat(accesso.getResponse().getStatus()).isEqualTo(204);
+        assertThat(accesso.getResponse().getContentAsString()).as("l'accesso riuscito non ha corpo").isEqualTo("");
         MvcResult elencoHttp = client.elenco(sessione(accesso));
-        assertEquals(200, elencoHttp.getResponse().getStatus());
+        assertThat(elencoHttp.getResponse().getStatus()).isEqualTo(200);
         String elenco = elencoHttp.getResponse().getContentAsString();
         corpiHttp.put("elenco", elenco);
         for (String corpo : List.of(fallita, riuscita, respinta, accettata)) {
@@ -572,52 +577,52 @@ class PasskeyAccessoPostgresTest extends IntegrazionePostgresBase {
             }
         }
 
-        assertEquals(Set.of("id", "account_id", "credential_id", "chiave_pubblica", "contatore_firme", "etichetta",
-                "creata_il", "ultimo_uso_il", "backup_idoneo", "backup_attivo"),
-            Set.copyOf(jdbc.queryForList("select column_name from information_schema.columns "
-                + "where table_name = 'utenze_passkey'", String.class)),
-            "la tabella conserva solo i dati pubblici previsti");
+        assertThat(Set.copyOf(jdbc.queryForList("select column_name from information_schema.columns "
+                + "where table_name = 'utenze_passkey'", String.class)))
+                .as("la tabella conserva solo i dati pubblici previsti")
+                .isEqualTo(Set.of("id", "account_id", "credential_id", "chiave_pubblica", "contatore_firme", "etichetta",
+                "creata_il", "ultimo_uso_il", "backup_idoneo", "backup_attivo"));
         // Flag BE e BS dell'autenticatore (WebAuthn Level 3): metadati pubblici. Questo dispositivo non li alza.
         Map<String, Object> flagBackup = jdbc.queryForMap(
             "select backup_idoneo, backup_attivo from utenze_passkey where account_id = ?", account.id());
-        assertEquals(Boolean.FALSE, flagBackup.get("backup_idoneo"));
-        assertEquals(Boolean.FALSE, flagBackup.get("backup_attivo"));
+        assertThat(flagBackup.get("backup_idoneo")).isEqualTo(Boolean.FALSE);
+        assertThat(flagBackup.get("backup_attivo")).isEqualTo(Boolean.FALSE);
         String riga = jdbc.queryForObject("select row_to_json(p)::text from utenze_passkey p where account_id = ?",
             String.class, account.id());
         String handle = jdbc.queryForObject("select user_handle from utenze_passkey_utente where account_id = ?",
             String.class, account.id());
-        assertEquals(dispositivo.userHandle(), handle);
-        assertFalse(handle.contains(account.email()) || handle.contains(account.id().toString()),
-            "lo user handle non contiene dati dell'account");
+        assertThat(handle).isEqualTo(dispositivo.userHandle());
+        assertThat(handle).as("lo user handle non contiene dati dell'account")
+                .doesNotContain(account.email(), account.id().toString());
         String testoLog = log.getAll().substring(inizioLog);
         for (String segreto : segreti) {
-            assertFalse(riga.contains(segreto), "segreto nel database");
-            assertFalse(testoLog.contains(segreto), "segreto nei log");
+            assertThat(riga).as("segreto nel database").doesNotContain(segreto);
+            assertThat(testoLog).as("segreto nei log").doesNotContain(segreto);
         }
         for (String valore : risposteDispositivo) {
-            assertFalse(riga.contains(valore), "risposta del dispositivo salvata nel database");
-            assertFalse(testoLog.contains(valore), "risposta del dispositivo nei log");
+            assertThat(riga).as("risposta del dispositivo salvata nel database").doesNotContain(valore);
+            assertThat(testoLog).as("risposta del dispositivo nei log").doesNotContain(valore);
         }
         for (Map.Entry<String, String> corpoHttp : corpiHttp.entrySet()) {
             for (String segreto : segreti) {
-                assertFalse(corpoHttp.getValue().contains(segreto), "segreto nella risposta: " + corpoHttp.getKey());
+                assertThat(corpoHttp.getValue()).as("segreto nella risposta: " + corpoHttp.getKey()).doesNotContain(segreto);
             }
             for (String valore : risposteDispositivo) {
-                assertFalse(corpoHttp.getValue().contains(valore),
-                    "risposta del dispositivo restituita al browser: " + corpoHttp.getKey());
+                assertThat(corpoHttp.getValue())
+                        .as("risposta del dispositivo restituita al browser: " + corpoHttp.getKey())
+                        .doesNotContain(valore);
             }
         }
 
         // Contratto completo delle risposte che descrivono la passkey: soli quattro campi pubblici.
         Set<String> campiPasskey = Set.of("id", "etichetta", "creataIl", "ultimoUsoIl");
         Map<String, Object> registrata = JsonPath.read(conferma.getResponse().getContentAsString(), "$");
-        assertEquals(campiPasskey, registrata.keySet(), "campi della conferma");
+        assertThat(registrata.keySet()).as("campi della conferma").isEqualTo(campiPasskey);
         List<Map<String, Object>> voci = JsonPath.read(elenco, "$");
-        assertEquals(1, voci.size());
-        assertEquals(campiPasskey, voci.get(0).keySet(), "campi di ogni voce dell'elenco");
-        assertEquals(registrata.get("id"), voci.get(0).get("id"));
-        assertFalse(elenco.contains(dispositivo.credentialId()) || elenco.contains(dispositivo.chiavePubblicaCose())
-                || elenco.contains(dispositivo.userHandle()),
-            "l'elenco non espone i dati della credenziale");
+        assertThat(voci.size()).isEqualTo(1);
+        assertThat(voci.get(0).keySet()).as("campi di ogni voce dell'elenco").isEqualTo(campiPasskey);
+        assertThat(voci.get(0).get("id")).isEqualTo(registrata.get("id"));
+        assertThat(elenco).as("l'elenco non espone i dati della credenziale")
+                .doesNotContain(dispositivo.credentialId(), dispositivo.chiavePubblicaCose(), dispositivo.userHandle());
     }
 }

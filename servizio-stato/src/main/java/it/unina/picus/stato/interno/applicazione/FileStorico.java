@@ -5,7 +5,6 @@ import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.util.UUID;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
@@ -18,7 +17,10 @@ import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.databind.json.JsonMapper;
 
-/** Snapshot JSON a singolo scrittore, aggiornato atomicamente sul volume del monitor. */
+/**
+ * Snapshot JSON a singolo scrittore ({@link BloccoArchivi}), aggiornato con {@link ScritturaAtomica} sul volume del
+ * monitor. Un file illeggibile non si sovrascrive: al primo salvataggio va in quarantena accanto al nuovo.
+ */
 final class FileStorico {
     private static final Logger LOG = LoggerFactory.getLogger(FileStorico.class);
     private final Path file;
@@ -54,9 +56,7 @@ final class FileStorico {
 
     boolean salva(Object dati) {
         try {
-            Files.createDirectories(file.getParent());
-            Path temporaneo = file.resolveSibling(file.getFileName() + ".tmp");
-            Files.write(temporaneo, json.writeValueAsBytes(dati));
+            Path temporaneo = ScritturaAtomica.prepara(file, json.writeValueAsBytes(dati));
             if (originaleDaConservare && !Files.notExists(file, LinkOption.NOFOLLOW_LINKS)) {
                 if (!Files.isRegularFile(file, LinkOption.NOFOLLOW_LINKS)) throw new IOException("Storico non regolare");
                 Path copia = file.resolveSibling(file.getFileName() + ".illeggibile-" + UUID.randomUUID());
@@ -64,7 +64,7 @@ final class FileStorico {
                 LOG.warn("Storico originale conservato in {}", copia);
             }
             originaleDaConservare = false;
-            Files.move(temporaneo, file, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+            ScritturaAtomica.sostituisci(temporaneo, file);
             return true;
         } catch (IOException | JacksonException e) {
             LOG.warn("Salvataggio dello storico {} rinviato", file, e);

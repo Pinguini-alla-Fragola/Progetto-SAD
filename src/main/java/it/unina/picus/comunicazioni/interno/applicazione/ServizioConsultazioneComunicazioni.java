@@ -86,9 +86,14 @@ class ServizioConsultazioneComunicazioni implements ConsultazioneComunicazioni {
 
     @Override
     public FileSalvato scarica(IdentitaAutenticata attore, UUID allegatoId) {
+        verificaAccessoAllegato(attore, allegatoId);
+        return archivio.allegato(allegatoId).orElseThrow(RisorsaComunicazioniNonTrovataException::new);
+    }
+
+    @Override
+    public void verificaAccessoAllegato(IdentitaAutenticata attore, UUID allegatoId) {
         Set<UUID> destinatari = archivio.comunicazioneDellAllegato(allegatoId)
                 .map(archivio::destinatari).orElse(Set.of());
         RegoleAccessoComunicazione.verificaConsultazione(attore, destinatari);
-        return archivio.allegato(allegatoId).orElseThrow(RisorsaComunicazioniNonTrovataException::new);
     }
 }

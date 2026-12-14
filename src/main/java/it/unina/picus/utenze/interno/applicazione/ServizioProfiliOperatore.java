@@ -10,10 +10,12 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import it.unina.picus.shared.ControlloAccesso;
+import it.unina.picus.utenze.api.AccountAggiornato;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.RiferimentiCatalogo;
 import it.unina.picus.utenze.api.RuoloUtente;
@@ -43,13 +45,15 @@ class ServizioProfiliOperatore implements ProfiliOperatore {
     private final ProfiloOperatoreRepository profili;
     private final OperatoreComuneRepository comuni;
     private final RiferimentiCatalogo catalogo;
+    private final ApplicationEventPublisher eventi;
 
     ServizioProfiliOperatore(AccountRepository accounts, ProfiloOperatoreRepository profili,
-            OperatoreComuneRepository comuni, RiferimentiCatalogo catalogo) {
+            OperatoreComuneRepository comuni, RiferimentiCatalogo catalogo, ApplicationEventPublisher eventi) {
         this.accounts = accounts;
         this.profili = profili;
         this.comuni = comuni;
         this.catalogo = catalogo;
+        this.eventi = eventi;
     }
 
     @Override
@@ -82,6 +86,7 @@ class ServizioProfiliOperatore implements ProfiliOperatore {
         }
         profilo.ifPresent(p -> p.rinomina(nuovo));
         account.rinomina(nuovo.nomeVisualizzato());
+        eventi.publishEvent(new AccountAggiornato(id));
         return vista(account, nuovo, comuneBanco, codici);
     }
 

@@ -5,7 +5,7 @@
  * server (al massimo qualche centinaio di account): ricerca, filtri, conteggi e pagine si fanno qui.
  */
 import { collegaCampoComune } from './campo-comune.js';
-import { el } from './dom.js';
+import { el, pulsante } from './dom.js';
 
 export const DESTINATARI_PER_PAGINA = 10;
 
@@ -21,13 +21,6 @@ function normalizza(testo) {
 /** {@return «OPT · Caserta»: tipo e comune del destinatario, quelli che si conoscono} */
 export function descriviDestinatario(voce) {
     return [NOMI_TIPO[voce.tipo], voce.comune].filter(Boolean).join(' · ');
-}
-
-function pulsante(testo, classe, azione) {
-    const nodo = el('button', testo, classe);
-    nodo.type = 'button';
-    nodo.addEventListener('click', azione);
-    return nodo;
 }
 
 /**
@@ -76,6 +69,8 @@ export class ElencoDestinatari {
         this.comune = el('select', null, 'form-control');
         this.comune.id = this.id + '-comune';
         this.comune.dataset.filter = 'comune';
+        // Il campo con la ricerca dei comuni lo sostituisce: il menu a tendina delle altre scelte non lo tocca.
+        this.comune.dataset.campoComune = '';
         this.comune.setAttribute('form', '');
         this.comune.append(new Option('Tutti', ''));
         comune.append(el('span', 'Comune'), this.comune);
@@ -96,7 +91,7 @@ export class ElencoDestinatari {
             filtri.append(tipo);
             this.tipo.addEventListener('change', () => this.filtra({ tipo: this.tipo.value }));
         }
-        this.azzera = pulsante('Cancella filtri', 'btn btn-secondary btn-sm btn-quiet', () => this.cancellaFiltri());
+        this.azzera = pulsante('Cancella filtri', () => this.cancellaFiltri(), 'btn btn-secondary btn-sm btn-quiet');
         this.pillole = el('div', null, 'list-pills');
         this.pillole.setAttribute('role', 'group');
         this.pillole.setAttribute('aria-label', etichettaPillole);
@@ -108,8 +103,8 @@ export class ElencoDestinatari {
         this.pagine = el('div', null, 'list-pagination');
         this.testoPagine = el('span');
         this.testoPagine.tabIndex = -1;
-        this.precedenti = pulsante('Precedenti', 'btn btn-secondary btn-sm', () => this.vaiA(this.stato.pagina - 1));
-        this.successivi = pulsante('Successivi', 'btn btn-secondary btn-sm', () => this.vaiA(this.stato.pagina + 1));
+        this.precedenti = pulsante('Precedenti', () => this.vaiA(this.stato.pagina - 1));
+        this.successivi = pulsante('Successivi', () => this.vaiA(this.stato.pagina + 1));
         const comandi = el('span', null, 'pagine');
         comandi.append(this.precedenti, this.successivi);
         this.pagine.append(this.testoPagine, comandi);
@@ -124,9 +119,9 @@ export class ElencoDestinatari {
         this.filtriPillole = new Map([['', () => true], ...voci.map(([valore, , tiene]) => [valore, tiene])]);
         this.pulsantiPillole = new Map();
         this.pillole.replaceChildren(...[['', 'Tutti'], ...voci].map(([valore, testo]) => {
-            const voce = pulsante(null, 'list-pill', () => {
+            const voce = pulsante(null, () => {
                 if (this.stato.pillola !== valore) this.filtra({ pillola: valore });
-            });
+            }, 'list-pill');
             voce.append(el('span', testo), el('b'));
             this.pulsantiPillole.set(valore, voce);
             return voce;

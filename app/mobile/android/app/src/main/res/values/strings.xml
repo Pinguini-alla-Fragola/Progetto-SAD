@@ -12,4 +12,6 @@
     <string name="scaricamento_senza_permesso">Per salvare il file nella cartella Download serve il permesso di accesso alla memoria.</string>
     <string name="scaricamento_riprova">Permesso concesso: tocca di nuovo il file per scaricarlo.</string>
     <string name="scaricamento_non_disponibile">Questo file non si può scaricare dall\'app.</string>
+    <string name="canale_notifiche">Notifiche di PICUS</string>
+    <string name="canale_notifiche_descrizione">Le stesse notifiche della campanella: richieste, disponibilità, comunicazioni del Banco e monitoraggio.</string>
 </resources>

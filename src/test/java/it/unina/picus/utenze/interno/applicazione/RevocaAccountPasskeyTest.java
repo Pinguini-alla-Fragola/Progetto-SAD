@@ -19,6 +19,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.context.ApplicationEventPublisher;
 
 import it.unina.picus.utenze.api.IdentitaAutenticata;
+import it.unina.picus.utenze.api.OperazioneUtenzaNonConsentitaException;
 import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.interno.persistenza.AccountJpa;
 import it.unina.picus.utenze.interno.persistenza.AccountRepository;
@@ -60,19 +61,32 @@ class RevocaAccountPasskeyTest {
 
         amministrazione.revocaUtenzaOperatore(banco, ACCOUNT);
 
+        assertThat(account.isRevocato()).isTrue();
         verify(passkey).rimuoviTutteDellAccount(ACCOUNT);
     }
 
     @Test
-    void unaRevocaRifiutataNonToccaLePasskey() {
-        AccountJpa gia = attivo(RuoloUtente.OPT);
-        gia.revoca(Instant.parse("2026-12-01T10:00:00Z"));
-        when(accounts.findByIdForUpdate(ACCOUNT)).thenReturn(Optional.of(gia));
+    void unaRevocaRifiutataDiUnaOptNonToccaLePasskey() {
+        when(accounts.findByIdForUpdate(ACCOUNT)).thenReturn(Optional.of(giaRevocata()));
 
-        assertThatThrownBy(() -> amministrazione.revocaUtenzaOpt(banco, ACCOUNT)).isInstanceOf(RuntimeException.class);
-        assertThatThrownBy(() -> amministrazione.revocaUtenzaOperatore(banco, ACCOUNT))
-                .isInstanceOf(RuntimeException.class);
+        assertThatThrownBy(() -> amministrazione.revocaUtenzaOpt(banco, ACCOUNT))
+                .isInstanceOf(OperazioneUtenzaNonConsentitaException.class);
         verify(passkey, never()).rimuoviTutteDellAccount(any());
+    }
+
+    @Test
+    void unaRevocaRifiutataComeOperatoreNonToccaLePasskey() {
+        when(accounts.findByIdForUpdate(ACCOUNT)).thenReturn(Optional.of(giaRevocata()));
+
+        assertThatThrownBy(() -> amministrazione.revocaUtenzaOperatore(banco, ACCOUNT))
+                .isInstanceOf(OperazioneUtenzaNonConsentitaException.class);
+        verify(passkey, never()).rimuoviTutteDellAccount(any());
+    }
+
+    private static AccountJpa giaRevocata() {
+        AccountJpa account = attivo(RuoloUtente.OPT);
+        account.revoca(Instant.parse("2026-12-01T10:00:00Z"));
+        return account;
     }
 
     private static AccountJpa attivo(RuoloUtente ruolo) {

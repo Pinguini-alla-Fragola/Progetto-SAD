@@ -20,6 +20,10 @@ PORTA_MAILPIT = 8025
 PASSWORD_IMPOSTAZIONI_MIN_CARATTERI = 12
 PASSWORD_IMPOSTAZIONI_MAX_BYTE = 72
 CHIAVE_IMPRONTE_MIN_BYTE = 32
+# Le variabili senza valore predefinito in Compose, come in .env.example: se ne manca una lo stack non parte.
+VARIABILI_OBBLIGATORIE = ("PICUS_DB_PASSWORD", "RENDICONTAZIONE_DB_PASSWORD", "PICUS_BROKER_PASSWORD")
+VARIABILI_DEMO = ("PICUS_DEMO_PASSWORD",)
+VARIABILE_MANCANTE = re.compile(r"required variable (\w+) is missing a value")
 
 
 @dataclass(frozen=True)
@@ -66,15 +70,20 @@ def aggiungi_opzioni_compose(parser):
     )
 
 
-def esegui(*comando, env=None):
+def avvia_comando(*comando, env=None):
+    """Esito del comando con l'output unito agli errori; None se non parte o supera i 10 secondi."""
     try:
-        esito = subprocess.run(
+        return subprocess.run(
             comando, cwd=RADICE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
             encoding="utf-8", errors="replace", timeout=10, env=env,
         )
     except (OSError, subprocess.TimeoutExpired):
         return None
-    return esito.stdout if esito.returncode == 0 else None
+
+
+def esegui(*comando, env=None):
+    esito = avvia_comando(*comando, env=env)
+    return esito.stdout if esito is not None and esito.returncode == 0 else None
 
 
 def versione(comando, formato):
@@ -110,17 +119,38 @@ def controlli_strumenti():
     ]
 
 
+def elenco(nomi):
+    return nomi[0] if len(nomi) == 1 else f"{', '.join(nomi[:-1])} e {nomi[-1]}"
+
+
+def variabili_obbligatorie(configurazione):
+    return VARIABILI_OBBLIGATORIE + (VARIABILI_DEMO if configurazione.demo else ())
+
+
+def verifica_configurazione(configurazione):
+    """Esito di docker compose config e rimedio: nomina le variabili obbligatorie che Compose segnala mancanti."""
+    esito = avvia_comando(*configurazione.comando, "config", "--quiet", env=configurazione.ambiente)
+    if esito is not None and esito.returncode == 0:
+        return True, ""
+    segnalate = set(VARIABILE_MANCANTE.findall(esito.stdout if esito is not None else ""))
+    if not segnalate:
+        return False, (f"Controlla Compose e imposta in .env {elenco(variabili_obbligatorie(configurazione))} "
+                       "come in .env.example.")
+    conosciute = [nome for nome in variabili_obbligatorie(configurazione) if nome in segnalate]
+    mancanti = conosciute + sorted(segnalate.difference(conosciute))
+    if len(mancanti) == 1:
+        return False, f"Manca {mancanti[0]}: impostala in .env come in .env.example."
+    return False, f"Mancano {elenco(mancanti)}: impostale in .env come in .env.example."
+
+
 def controlli_compose(configurazione):
     compose = esegui("docker", "compose", "version") is not None
     motore = esegui("docker", "info", "--format", "{{.ServerVersion}}") is not None
-    configurata = compose and esegui(*configurazione.comando, "config", "--quiet", env=configurazione.ambiente) is not None
-    password = "PICUS_DB_PASSWORD"
-    if configurazione.demo:
-        password += " e PICUS_DEMO_PASSWORD"
+    configurata, rimedio = verifica_configurazione(configurazione) if compose else (False, "")
     esiti = [
         ("Docker Compose", compose, "Installa il plugin Docker Compose o Docker Desktop."),
         ("Motore Docker", motore, "Avvia Docker e controlla il contesto attivo con docker context ls."),
-        ("Configurazione Compose", configurata, f"Controlla Compose e imposta {password} come in .env.example."),
+        ("Configurazione Compose", configurata, rimedio or "Installa Docker Compose, poi ripeti il controllo."),
     ]
     return esiti, configurata and motore
 

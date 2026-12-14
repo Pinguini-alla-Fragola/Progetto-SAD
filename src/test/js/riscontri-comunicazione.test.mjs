@@ -12,8 +12,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { setImmediate } from 'node:timers/promises';
-import { NodoFinto, OpzioneFinta, OsservatoreFinto } from './supporto/dom-finto.mjs';
+import { prossimoGiro, rispostaInSospeso } from './supporto/ambiente.mjs';
+import { AGGANCI_BANCO, preparaPaginaComunicazione } from './supporto/pagina-comunicazione.mjs';
 import {
     DESTINATARI_PER_PAGINA, avviaComunicazione, azioneSollecito, testoDaSollecitare, testoSollecito
 } from '../../main/resources/static/js/dettaglio-comunicazione.js';
@@ -26,90 +26,8 @@ const SOLLECITO = `/api/comunicazioni/${encodeURIComponent(ID)}/sollecito`;
 
 /* ---------------------------------------------------------------- pagina finta */
 
-const AGGANCI_BANCO = ['data-conferme', 'data-conferme-numero', 'data-conferme-testo', 'data-traccia',
-    'data-avviso-email', 'data-destinatari', 'data-sollecito-zona', 'data-sollecito-barra', 'data-sollecito-testo',
-    'data-sollecito', 'data-sollecito-azione', 'data-sollecito-esito'];
-const NASCOSTI = new Set(['data-avviso-email', 'data-sollecito-barra']);
-
-function nodo(tag, aggancio, ...figli) {
-    const elemento = new NodoFinto(tag);
-    if (aggancio) {
-        elemento.setAttribute(aggancio, '');
-        elemento.hidden = NASCOSTI.has(aggancio);
-    }
-    elemento.append(...figli);
-    return elemento;
-}
-
-/** Pagina del Banco con le parti che lo script collega, come nel template. */
-function paginaBanco() {
-    const barra = Object.assign(new NodoFinto('i'), { style: {} });
-    const pagina = nodo('main', null,
-        nodo('ul', null, nodo('li', 'data-avviso-email')),
-        nodo('section', 'data-conferme',
-            nodo('strong', 'data-conferme-numero'), nodo('span', 'data-conferme-testo'), nodo('div', 'data-traccia', barra)),
-        nodo('section', 'data-destinatari', nodo('h2', null, 'Destinatari'),
-            nodo('div', 'data-sollecito-zona',
-                nodo('div', 'data-sollecito-barra', nodo('p', 'data-sollecito-testo'),
-                    nodo('button', 'data-sollecito', nodo('span', 'data-sollecito-azione'))),
-                nodo('p', 'data-sollecito-esito'))));
-    pagina.id = 'contenuto';
-    pagina.dataset.comunicazioneId = ID;
-    pagina.isConnected = true;
-    const parte = aggancio => pagina.querySelector(`[${aggancio}]`);
-    const destinatari = parte('data-destinatari');
-    return {
-        pagina, barra,
-        numero: parte('data-conferme-numero'), testo: parte('data-conferme-testo'), conferme: parte('data-conferme'),
-        traccia: parte('data-traccia'), avvisoEmail: parte('data-avviso-email'),
-        barraSollecito: parte('data-sollecito-barra'), testoSollecito: parte('data-sollecito-testo'),
-        sollecito: parte('data-sollecito'), azione: parte('data-sollecito-azione'),
-        esitoSollecito: parte('data-sollecito-esito'),
-        // Le parti dell'elenco le crea lo script dentro la sezione dei destinatari.
-        get ricerca() { return destinatari.querySelector('input[type="search"]'); },
-        get comune() { return destinatari.querySelector('select[data-filter="comune"]'); },
-        get campoComune() { return destinatari.querySelector('input[role="combobox"]'); },
-        get tipo() { return destinatari.querySelector('select[data-filter="tipo"]'); },
-        get filtro() { return destinatari.querySelector('.list-pills'); },
-        get azzera() { return destinatari.querySelector('.btn-quiet'); },
-        get righe() { return destinatari.querySelector('.destinatari-righe'); },
-        get esito() { return destinatari.querySelector('.picus-esito:not([data-sollecito-esito])'); },
-        get pagine() { return destinatari.querySelector('.list-pagination'); },
-        get testoPagine() { return this.pagine.children[0]; },
-        get precedenti() { return this.pagine.children[1].children[0]; },
-        get successivi() { return this.pagine.children[1].children[1]; },
-        destinatari
-    };
-}
-
-/** Prepara document, Option, MutationObserver e fetch; ogni risposta è decisa dal test per metodo e indirizzo. */
-function prepara(t, rispondi) {
-    const chiamate = [];
-    const parti = paginaBanco();
-    const documento = Object.assign(new EventTarget(), {
-        activeElement: null,
-        createElement: tag => new NodoFinto(tag),
-        getElementById: id => (id === 'contenuto' ? parti.pagina : null),
-        querySelector: () => null
-    });
-    for (const [nome, valore] of Object.entries({
-        document: documento,
-        Option: OpzioneFinta,
-        MutationObserver: OsservatoreFinto,
-        fetch: async (url, opzioni = {}) => {
-            const metodo = opzioni.method ?? 'GET';
-            chiamate.push({ url, metodo, headers: opzioni.headers ?? {}, corpo: opzioni.body ? JSON.parse(opzioni.body) : null });
-            if (url === '/api/auth/csrf') return Response.json({ headerName: 'X-CSRF-TOKEN', token: 'csrf-sintetico' });
-            return rispondi(url, metodo);
-        }
-    })) {
-        const precedente = Object.getOwnPropertyDescriptor(globalThis, nome);
-        Object.defineProperty(globalThis, nome, { value: valore, configurable: true, writable: true });
-        t.after(() => (precedente ? Object.defineProperty(globalThis, nome, precedente) : delete globalThis[nome]));
-    }
-    // Senza spread: le parti dell'elenco sono getter, da leggere quando lo script le ha create.
-    return Object.assign(parti, { chiamate, documento });
-}
+/** Pagina del Banco della comunicazione {@link ID}, con gli stessi agganci del template. */
+const prepara = (t, rispondi) => preparaPaginaComunicazione(t, ID, rispondi);
 
 /** Server con i riscontri e gli avvisi dati; il promemoria, se chiesto, risponde con {@code sollecito}. */
 function server(riscontri, { avvisi = [], sollecito } = {}) {
@@ -361,7 +279,7 @@ test('senza filtri il promemoria va a tutti quelli che non hanno letto, senza el
     await avviaComunicazione();
 
     await parti.sollecito.dispatch('click');
-    await setImmediate();
+    await prossimoGiro();
 
     assert.deepEqual(post(parti).map(({ url, corpo }) => [url, corpo]), [[SOLLECITO, null]]);
     assert.equal(post(parti)[0].headers['X-CSRF-TOKEN'], 'csrf-sintetico');
@@ -373,15 +291,12 @@ test('senza filtri il promemoria va a tutti quelli che non hanno letto, senza el
 });
 
 test('con i filtri il promemoria va solo a chi non ha letto tra i filtrati; poi agli altri, una volta per visita', async t => {
-    const sollecitati = [];
-    const parti = prepara(t, server(CASERTA, {
-        sollecito: () => Response.json({ sollecitati: sollecitati.push(1) && 2 })
-    }));
+    const parti = prepara(t, server(CASERTA, { sollecito: () => Response.json({ sollecitati: 2 }) }));
     await avviaComunicazione();
     await scegliComune(parti, 'Caserta', 'Caserta');
 
     await parti.sollecito.dispatch('click');
-    await setImmediate();
+    await prossimoGiro();
 
     assert.deepEqual(post(parti).map(({ corpo }) => corpo), [{ destinatari: idDi([1, 3]) }]);
     assert.equal(parti.barraSollecito.hidden, true, 'a Caserta l’hanno avuto tutti quelli che non hanno letto');
@@ -391,7 +306,7 @@ test('con i filtri il promemoria va solo a chi non ha letto tra i filtrati; poi 
     assert.equal(parti.azione.textContent, 'Promemoria a questi 2');
 
     await parti.sollecito.dispatch('click');
-    await setImmediate();
+    await prossimoGiro();
 
     assert.deepEqual(post(parti).map(({ corpo }) => corpo), [{ destinatari: idDi([1, 3]) }, { destinatari: idDi([4, 5]) }],
         'il secondo promemoria va solo a chi non l’aveva ricevuto');
@@ -404,7 +319,7 @@ test('un promemoria rifiutato mostra l’errore e lascia riprovare', async t => 
     }));
     await avviaComunicazione();
     await parti.sollecito.dispatch('click');
-    await setImmediate();
+    await prossimoGiro();
     assert.ok(parti.esitoSollecito.classList.contains('picus-errore'));
     assert.equal(parti.barraSollecito.hidden, false);
     assert.equal(parti.sollecito.disabled, false);
@@ -472,7 +387,7 @@ test('una rilettura automatica tiene comune e chi ha già avuto il promemoria, s
     await avviaComunicazione(document, { segui: (argomento, aggiorna) => iscrizioni.push(aggiorna) });
     await scegliComune(parti, 'Caserta', 'Caserta');
     await parti.sollecito.dispatch('click');
-    await setImmediate();
+    await prossimoGiro();
     assert.deepEqual(post(parti).map(({ corpo }) => corpo), [{ destinatari: idDi([1, 3]) }]);
 
     elenco[0] = riscontro(1, '2026-12-03T09:00:00Z', 'Agape Onlus', { comune: 'Caserta' });
@@ -511,8 +426,7 @@ test('una rilettura automatica tiene tipo e pagina dell’elenco', async t => {
 
 test('la prima lettura, finita dopo una rilettura più recente perché aspettava le email, non la sovrascrive', async t => {
     const letture = [[riscontro(1)], [riscontro(1, '2026-12-03T09:00:00Z')]];
-    let rilasciaEmail;
-    const email = new Promise(resolve => { rilasciaEmail = () => resolve(Response.json([])); });
+    const { risposta: email, consegna } = rispostaInSospeso();
     const parti = prepara(t, (url, metodo) => {
         if (metodo === 'GET' && url === RISCONTRI) return Response.json(letture.shift());
         if (metodo === 'GET' && url === AVVISI) return email;
@@ -520,12 +434,12 @@ test('la prima lettura, finita dopo una rilettura più recente perché aspettava
     });
     const iscrizioni = [];
     const avvio = avviaComunicazione(document, { segui: (argomento, aggiorna) => iscrizioni.push(aggiorna) });
-    await setImmediate();
+    await prossimoGiro();
     assert.equal(letture.length, 1, 'la prima lettura dei riscontri è arrivata, gli avvisi email no');
 
     await iscrizioni[0]({ automatica: true });
     assert.equal(parti.numero.textContent, '1 di 1');
-    rilasciaEmail();
+    consegna(Response.json([]));
     await avvio;
 
     assert.equal(parti.numero.textContent, '1 di 1', 'resta la conferma letta dopo');

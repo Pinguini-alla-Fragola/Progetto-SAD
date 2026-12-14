@@ -2,14 +2,19 @@ package it.unina.picus.utenze.interno.applicazione;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.SoftAssertions.assertSoftly;
 import static org.mockito.Mockito.mock;
 
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import com.yubico.webauthn.CredentialRepository;
 import com.yubico.webauthn.RelyingParty;
 
+@Tag("unit")
 @DisplayName("App Android collegata a PICUS")
 class AppAndroidTest {
 
@@ -23,31 +28,35 @@ class AppAndroidTest {
     void senzaImpronte() {
         AppAndroid app = new AppAndroid("it.unina.picus.app", "");
 
-        assertThat(app.collegata()).isFalse();
-        assertThat(app.impronte()).isEmpty();
-        assertThat(app.originiPasskey()).isEmpty();
+        assertSoftly(s -> {
+            s.assertThat(app.collegata()).as("collegata").isFalse();
+            s.assertThat(app.impronte()).as("impronte").isEmpty();
+            s.assertThat(app.originiPasskey()).as("origini passkey").isEmpty();
+        });
     }
 
     @Test
     @DisplayName("Le impronte di keytool diventano maiuscole, senza doppioni, e danno l'origine apk-key-hash")
     void impronteNormalizzate() {
         String altra = IMPRONTA.replace("00:", "FF:");
-        AppAndroid app = new AppAndroid(" it.unina.picus.app ", IMPRONTA.toLowerCase() + ", " + IMPRONTA + "\n" + altra);
+        AppAndroid app = new AppAndroid(" it.unina.picus.app ",
+                IMPRONTA.toLowerCase() + ", " + IMPRONTA + "\n" + altra);
 
         assertThat(app.pacchetto()).isEqualTo("it.unina.picus.app");
         assertThat(app.impronte()).containsExactly(IMPRONTA, altra);
         assertThat(app.originiPasskey()).hasSize(2).contains(ORIGINE);
     }
 
-    @Test
+    @ParameterizedTest(name = "pacchetto \"{0}\", impronte \"{1}\": errore su {2}")
+    @CsvSource({
+            "it.unina.picus.app, AB:CD, picus.app-android.impronte",
+            "picus, " + IMPRONTA + ", picus.app-android.pacchetto"
+    })
     @DisplayName("Un'impronta o un pacchetto non validi fermano l'avvio con un messaggio chiaro")
-    void valoriNonValidi() {
-        assertThatThrownBy(() -> new AppAndroid("it.unina.picus.app", "AB:CD"))
+    void valoriNonValidi(String pacchetto, String impronte, String proprieta) {
+        assertThatThrownBy(() -> new AppAndroid(pacchetto, impronte))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("picus.app-android.impronte");
-        assertThatThrownBy(() -> new AppAndroid("picus", IMPRONTA))
-                .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("picus.app-android.pacchetto");
+                .hasMessageContaining(proprieta);
     }
 
     @Test

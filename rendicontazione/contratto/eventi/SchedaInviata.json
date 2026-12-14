@@ -1,0 +1,13 @@
+{
+  "id": "3f6c2a1e-8b4d-4c1a-9e2f-5a7b8c9d0e11",
+  "tipo": "SchedaInviata",
+  "versioneSchema": 1,
+  "occorsoIl": "2026-12-12T01:00:00Z",
+  "dati": {
+    "schedaId": "7d1e9c3b-2a4f-4e8d-b6c5-0f1a2b3c4d5e",
+    "autoreId": "a2b3c4d5-e6f7-4a8b-9c0d-1e2f3a4b5c6d",
+    "tipo": "OPERATORE",
+    "anno": 2026,
+    "trimestre": 4
+  }
+}

@@ -11,6 +11,10 @@
 
 .manuale-testo { max-width: 46rem; }
 .manuale-introduzione { color: var(--color-slate-700); }
+.informativa { min-width: 0; overflow-wrap: anywhere; }
+.informativa code { font-size: .9375em; }
+.informativa a { text-decoration: underline; text-underline-offset: .18em; }
+.informativa .manuale-introduzione { margin: 1.25rem 0 0; }
 .manuale-sezione { padding-top: 2rem; scroll-margin-top: 1rem; }
 .manuale-sezione + .manuale-sezione { margin-top: 2rem; border-top: 1px solid var(--color-line); }
 .manuale-sezione h2 { color: var(--color-primary); font: 400 clamp(1.5rem, 3vw, 1.875rem)/1.2 var(--font-display); letter-spacing: -.015em; }
@@ -19,6 +23,7 @@
 .manuale-sezione :is(ol, ul) { padding-left: 1.5rem; }
 .manuale-sezione li + li { margin-top: .5rem; }
 .manuale-sezione li::marker { color: var(--color-slate-600); font-variant-numeric: tabular-nums; }
+.legale-prova { margin: 0 0 .5rem; padding: .875rem 1rem; border-left: 3px solid var(--color-warning); border-radius: 0 var(--radius-sm) var(--radius-sm) 0; background: var(--color-warning-bg); color: var(--color-warning); }
 .manuale-esempio { padding: .875rem 1rem; border-left: 3px solid var(--color-primary); border-radius: 0 var(--radius-sm) var(--radius-sm) 0; background: var(--color-mist); }
 
 @media (min-width: 901px) {

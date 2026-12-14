@@ -3,13 +3,16 @@ package it.unina.picus.richieste.interno.dominio;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import it.unina.picus.richieste.interno.dominio.FrammentoDescrizione.DatoPersonale;
@@ -41,7 +44,8 @@ class DescrizioneOscurataTest {
         void esempioDellaStoria() {
             var frammenti = List.of(testo("La misura serve a "), persona("[FULLNAME_1]"), testo(" per il trasporto"));
 
-            assertThat(DescrizioneOscurata.componi(frammenti)).isEqualTo("La misura serve a [Persona 1] per il trasporto");
+            assertThat(DescrizioneOscurata.componi(frammenti))
+                    .isEqualTo("La misura serve a [Persona 1] per il trasporto");
         }
 
         @Test
@@ -95,6 +99,7 @@ class DescrizioneOscurataTest {
             "Cell. 333 1234567 o +39 333-123-4567|Cell. [Telefono 1] o [Telefono 2]",
             "Fisso 081 5551234, ufficio 0812345678|Fisso [Telefono 1], ufficio [Telefono 2]",
         })
+        @DisplayName("Email, codici fiscali, IBAN e telefoni sono sostituiti")
         void sostituisce(String descrizione, String attesa) {
             assertThat(soloFormati(descrizione)).isEqualTo(attesa);
         }
@@ -108,6 +113,7 @@ class DescrizioneOscurataTest {
             "Parola lunghissima precipitevolissimevolmente",
             "Segnaposto già presente [Persona 1]",
         })
+        @DisplayName("Date, importi, codici e segnaposto restano in chiaro")
         void lasciaInChiaro(String descrizione) {
             assertThat(soloFormati(descrizione)).isEqualTo(descrizione);
         }
@@ -127,59 +133,58 @@ class DescrizioneOscurataTest {
 
         private static final String ORIGINALE = "La misura serve a Mario Rossi per il trasporto";
 
-        @Test
-        @DisplayName("Accetta la scomposizione che conserva il testo")
-        void coerente() {
-            var frammenti = List.<FrammentoDescrizione>of(testo("La misura serve a "), persona("p"),
-                    testo(" per il trasporto"));
-
-            assertThat(DescrizioneOscurata.conservaIlTesto(ORIGINALE, frammenti)).isTrue();
-            assertThat(DescrizioneOscurata.conservaIlTesto(ORIGINALE, List.of(testo(ORIGINALE)))).isTrue();
-            assertThat(DescrizioneOscurata.conservaIlTesto(ORIGINALE, List.of(persona("p")))).isTrue();
+        @ParameterizedTest(name = "{0}")
+        @MethodSource("scomposizioniCoerenti")
+        @DisplayName("Accetta la scomposizione che conserva il testo, anche con dati adiacenti o testi consecutivi")
+        void coerente(String caso, String originale, List<FrammentoDescrizione> frammenti) {
+            assertThat(DescrizioneOscurata.conservaIlTesto(originale, frammenti)).isTrue();
         }
 
-        @Test
-        @DisplayName("Il testo finale chiude la descrizione anche se compare già dentro il dato")
-        void testoFinaleDentroIlDato() {
-            String originale = "email mario.rossi@example.it.";
-
-            assertThat(DescrizioneOscurata.conservaIlTesto(originale, List.of(testo("email "), persona("e"), testo("."))))
-                    .isTrue();
-            assertThat(DescrizioneOscurata.conservaIlTesto("Scrivi a Anna, Anna",
-                    List.of(testo("Scrivi a "), persona("a"), testo(", "), persona("a")))).isTrue();
+        static Stream<Arguments> scomposizioniCoerenti() {
+            return Stream.of(
+                    Arguments.of("testo, dato e testo", ORIGINALE,
+                            List.of(testo("La misura serve a "), persona("p"), testo(" per il trasporto"))),
+                    Arguments.of("solo testo", ORIGINALE, List.of(testo(ORIGINALE))),
+                    Arguments.of("solo un dato", ORIGINALE, List.of(persona("p"))),
+                    // il testo finale chiude la descrizione anche se compare già dentro il dato
+                    Arguments.of("testo finale dentro il dato", "email mario.rossi@example.it.",
+                            List.of(testo("email "), persona("e"), testo("."))),
+                    Arguments.of("testo ripetuto dentro il dato", "Scrivi a Anna, Anna",
+                            List.of(testo("Scrivi a "), persona("a"), testo(", "), persona("a"))),
+                    Arguments.of("dati adiacenti di un carattere ciascuno", "Tel AB",
+                            List.of(testo("Tel "), persona("a"), persona("b"))),
+                    Arguments.of("parti di testo consecutive", ORIGINALE, List.of(testo("La misura "),
+                            testo("serve a "), persona("p"), testo(" per il "), testo("trasporto"))));
         }
 
-        @Test
-        @DisplayName("Dati adiacenti coprono almeno un carattere ciascuno; parti di testo consecutive si uniscono")
-        void datiAdiacentiETestiConsecutivi() {
-            assertThat(DescrizioneOscurata.conservaIlTesto("Tel AB", List.of(testo("Tel "), persona("a"), persona("b"))))
-                    .isTrue();
-            assertThat(DescrizioneOscurata.conservaIlTesto("Tel A", List.of(testo("Tel "), persona("a"), persona("b"))))
-                    .isFalse();
-            assertThat(DescrizioneOscurata.conservaIlTesto(ORIGINALE, List.of(testo("La misura "), testo("serve a "),
-                    persona("p"), testo(" per il "), testo("trasporto")))).isTrue();
+        @ParameterizedTest(name = "{0}")
+        @MethodSource("scomposizioniIncoerenti")
+        @DisplayName("Rifiuta testo inventato, parti mancanti, buchi, dati vuoti e dati adiacenti senza caratteri")
+        void incoerente(String caso, String originale, List<FrammentoDescrizione> frammenti) {
+            assertThat(DescrizioneOscurata.conservaIlTesto(originale, frammenti)).isFalse();
         }
 
-        @Test
-        @DisplayName("Rifiuta testo inventato, parti mancanti, buchi e dati vuoti")
-        void incoerente() {
-            assertThat(DescrizioneOscurata.conservaIlTesto(ORIGINALE, List.of(testo("Testo inventato")))).isFalse();
-            assertThat(DescrizioneOscurata.conservaIlTesto(ORIGINALE, List.of())).isFalse();
-            assertThat(DescrizioneOscurata.conservaIlTesto(ORIGINALE, List.of(testo("La misura serve a ")))).isFalse();
-            assertThat(DescrizioneOscurata.conservaIlTesto(ORIGINALE,
-                    List.of(testo("La misura serve a "), testo(" per il trasporto")))).isFalse();
-            assertThat(DescrizioneOscurata.conservaIlTesto(ORIGINALE,
-                    List.of(testo("La misura serve a Mario Rossi"), persona("p"), testo(" per il trasporto"))))
-                    .isFalse();
-            assertThat(DescrizioneOscurata.conservaIlTesto(ORIGINALE,
-                    List.of(testo(" per il trasporto"), persona("p"), testo("La misura serve a ")))).isFalse();
+        static Stream<Arguments> scomposizioniIncoerenti() {
+            return Stream.of(
+                    Arguments.of("dato adiacente senza caratteri", "Tel A",
+                            List.of(testo("Tel "), persona("a"), persona("b"))),
+                    Arguments.of("testo inventato", ORIGINALE, List.of(testo("Testo inventato"))),
+                    Arguments.of("nessun frammento", ORIGINALE, List.of()),
+                    Arguments.of("parte finale mancante", ORIGINALE, List.of(testo("La misura serve a "))),
+                    Arguments.of("buco senza dato", ORIGINALE,
+                            List.of(testo("La misura serve a "), testo(" per il trasporto"))),
+                    Arguments.of("dato vuoto", ORIGINALE,
+                            List.of(testo("La misura serve a Mario Rossi"), persona("p"), testo(" per il trasporto"))),
+                    Arguments.of("ordine sbagliato", ORIGINALE,
+                            List.of(testo(" per il trasporto"), persona("p"), testo("La misura serve a "))));
         }
     }
 
     @Test
     @DisplayName("toString dei frammenti non riporta mai il contenuto")
     void toStringSenzaContenuto() {
-        assertThat(testo("Mario Rossi").toString()).doesNotContain("Mario").contains("11");
+        assertThat(testo("Mario Rossi").toString()).as("riporta solo la lunghezza").doesNotContain("Mario")
+                .contains("11");
         assertThat(persona("RSSMRA85H12F205Y").toString()).doesNotContain("RSSMRA");
     }
 }

@@ -16,9 +16,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
-import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
@@ -28,10 +26,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
  * un token CSRF scaduto e {@code /error} aperto direttamente. Con la sessione la pagina prende il tema dell'account.
  */
 @DisplayName("Pagine di errore HTML di PICUS (Tomcat reale)")
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
-        "server.servlet.session.cookie.secure=false"
-})
-@Import(PostgresqlDiProva.class)
+@IntegrazioneTomcat
 class PagineErroreTomcatTest {
 
     private static final String PASSWORD = "prova-" + UUID.randomUUID();

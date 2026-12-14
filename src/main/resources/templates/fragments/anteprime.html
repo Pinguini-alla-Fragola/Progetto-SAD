@@ -7,8 +7,12 @@
     <div class="tab-list" role="tablist" aria-label="Impostazioni">
         <span class="tab-gruppo" role="presentation">Rendicontazione</span>
         <button type="button" role="tab" id="impostazioni-tab-rettifiche" aria-controls="impostazioni-rettifiche" aria-selected="true" tabindex="0">Rettifiche</button>
+        <button type="button" role="tab" id="impostazioni-tab-figure" aria-controls="impostazioni-figure" aria-selected="false" tabindex="-1">Figure professionali</button>
+        <span class="tab-gruppo" role="presentation">Comunicazioni</span>
+        <button type="button" role="tab" id="impostazioni-tab-lettura" aria-controls="impostazioni-lettura" aria-selected="false" tabindex="-1">Conferma di lettura</button>
         <span class="tab-gruppo" role="presentation">Sicurezza</span>
         <button type="button" role="tab" id="impostazioni-tab-privacy" aria-controls="impostazioni-privacy" aria-selected="false" tabindex="-1">Privacy dei dati</button>
+        <button type="button" role="tab" id="impostazioni-tab-assistenti" aria-controls="impostazioni-assistenti" aria-selected="false" tabindex="-1">Assistenti AI</button>
         <button type="button" role="tab" id="impostazioni-tab-registro" aria-controls="impostazioni-registro" aria-selected="false" tabindex="-1">Registro delle operazioni</button>
         <button type="button" role="tab" id="impostazioni-tab-sicurezza" aria-controls="impostazioni-sicurezza" aria-selected="false" tabindex="-1">Accesso all’account</button>
     </div>
@@ -59,16 +63,64 @@
         </form>
         <p class="picus-esito" id="config-correzioni-schede-esito" role="status"></p>
     </section>
+    <!--/* Figure professionali: le voci che gli operatori aggiungono nella scheda trimestrale, ognuna con le sue ore. Una
+         riga per figura con «Rinomina» e la levetta che la rende sceglibile; la costruisce impostazioni-figure.js. */-->
+    <section id="impostazioni-figure" class="impostazioni-vista" role="tabpanel" aria-labelledby="impostazioni-tab-figure" tabindex="0" hidden>
+        <header class="impostazioni-intro">
+            <div class="figure-titolo">
+                <h2 id="titolo-figure">Figure professionali</h2>
+                <button class="btn btn-primary btn-sm" type="button" id="nuova-figura" aria-label="Nuova figura professionale" disabled><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#plus"></use></svg><span>Nuova<span class="solo-largo"> figura professionale</span></span></button>
+            </div>
+            <p>Le figure che gli operatori aggiungono come voci nella scheda trimestrale, ognuna con le sue ore.</p>
+        </header>
+        <ul class="figure-elenco" id="figure-elenco" aria-labelledby="titolo-figure" aria-busy="true"></ul>
+        <button class="btn btn-secondary btn-sm" type="button" id="riprova-figure" hidden>Riprova</button>
+        <p class="picus-esito" id="figure-esito" role="status"></p>
+        <dialog class="picus-dialog confirmation-dialog" id="dialogo-figura" aria-labelledby="titolo-dialogo-figura">
+            <form method="dialog" novalidate>
+                <h2 id="titolo-dialogo-figura">Nuova figura professionale</h2>
+                <p id="avviso-storico-figura" data-storico hidden></p>
+                <label class="campo">Nome
+                    <input class="form-control" type="text" name="nome" maxlength="80" autocomplete="off">
+                </label>
+                <div class="picus-actions figura-dialogo-azioni">
+                    <button class="btn btn-ghost btn-sm elimina-figura" type="button" data-elimina hidden>Elimina la figura</button>
+                    <button class="btn btn-secondary" type="button" data-annulla>Annulla</button>
+                    <button class="btn btn-primary" type="submit" value="conferma">Aggiungi</button>
+                </div>
+            </form>
+        </dialog>
+    </section>
+    <!--/* Conferma di lettura: appena chi riceve la comunicazione la apre (accesa, predefinita) o con il pulsante (spenta). */-->
+    <section id="impostazioni-lettura" class="impostazioni-vista" role="tabpanel" aria-labelledby="impostazioni-tab-lettura" tabindex="0" hidden>
+        <header class="impostazioni-intro">
+            <h2>Conferma di lettura</h2>
+            <p>Decidi come OPT e operatori confermano di aver letto le comunicazioni e i promemoria del Banco.</p>
+        </header>
+        <div class="impostazioni-righe">
+            <div class="riga-impostazione">
+                <div class="riga-impostazione-testo">
+                    <h3 id="titolo-lettura">Conferma all’apertura</h3>
+                    <p id="spiega-lettura">Accesa, come per impostazione, la lettura si conferma appena chi la riceve apre la comunicazione. Spenta, serve il pulsante «Confermo la lettura». Vale anche per le comunicazioni già inviate, alla prossima apertura; le conferme già date non cambiano.</p>
+                    <p class="stato-impostazione" id="stato-lettura"></p>
+                </div>
+                <button class="leva" type="button" role="switch" id="leva-lettura" aria-checked="false" disabled
+                        aria-labelledby="titolo-lettura" aria-describedby="spiega-lettura stato-lettura"></button>
+                <button class="btn btn-secondary btn-sm" type="button" id="riprova-lettura" hidden>Riprova</button>
+            </div>
+        </div>
+        <p class="picus-esito" id="lettura-esito" role="status"></p>
+    </section>
     <section id="impostazioni-privacy" class="impostazioni-vista" role="tabpanel" aria-labelledby="impostazioni-tab-privacy" tabindex="0" hidden>
         <header class="impostazioni-intro">
             <h2>Privacy dei dati</h2>
-            <p>Prima di salvare la descrizione di una richiesta, PICUS sostituisce nomi, indirizzi, recapiti e codici con segnaposto.</p>
+            <p>Prima di salvare la descrizione di una richiesta, il motivo di un annullamento o le preferenze di una proposta di appuntamento, PICUS sostituisce nomi, indirizzi, recapiti e codici con segnaposto.</p>
         </header>
         <div class="impostazioni-righe">
             <div class="riga-impostazione">
                 <div class="riga-impostazione-testo">
                     <h3 id="titolo-privacy">Oscuramento dei dati personali</h3>
-                    <p id="spiega-privacy">Vale per le richieste inviate da quando lo attivi.</p>
+                    <p id="spiega-privacy">Vale per i testi salvati da quando lo attivi.</p>
                     <p class="stato-impostazione" id="stato-privacy"></p>
                 </div>
                 <button class="leva" type="button" role="switch" id="leva-privacy" aria-checked="false" disabled
@@ -84,6 +136,78 @@
             </div>
         </div>
         <p class="picus-esito" id="privacy-esito" role="status"></p>
+        <!--/* Misurazione delle aperture delle email (#262): nasce accesa e non vale per chi si è escluso. */-->
+        <div class="impostazioni-righe">
+            <div class="riga-impostazione" id="riga-misurazione">
+                <div class="riga-impostazione-testo">
+                    <h3 id="titolo-misurazione">Misurazione delle aperture delle email</h3>
+                    <p id="spiega-misurazione">Gli avvisi di comunicazioni e promemoria contengono un’immagine invisibile, uguale per tutti i destinatari di un invio, che conta le aperture senza sapere chi apre. OPT e operatori possono escludersi dal profilo. I totali stimati sono nella Panoramica.</p>
+                    <p class="stato-impostazione" id="stato-misurazione"></p>
+                    <p class="stato-impostazione" id="prova-misurazione" data-tono="attesa" hidden>Termini e informativa sono ancora versioni di prova: usala solo per il collaudo.</p>
+                </div>
+                <button class="leva" type="button" role="switch" id="leva-misurazione" aria-checked="false" disabled
+                        aria-labelledby="titolo-misurazione" aria-describedby="spiega-misurazione stato-misurazione prova-misurazione"></button>
+                <button class="btn btn-secondary btn-sm" type="button" id="riprova-misurazione" hidden>Riprova</button>
+            </div>
+        </div>
+        <p class="picus-esito" id="misurazione-esito" role="status"></p>
+    </section>
+    <!--/* Assistenti AI (ADR-022): una levetta per ruolo, spenta finché il Banco non la accende, e i domini da cui un
+         assistente può collegarsi. Spegnere un ruolo ferma le risposte senza scollegare; togliere un dominio chiede
+         conferma. */-->
+    <section id="impostazioni-assistenti" class="impostazioni-vista" role="tabpanel" aria-labelledby="impostazioni-tab-assistenti" tabindex="0" hidden>
+        <header class="impostazioni-intro">
+            <h2>Assistenti AI</h2>
+            <p>Decidi chi può collegare al proprio account un assistente AI. L’assistente legge solo i dati di lavoro del ruolo, senza i dati personali delle persone assistite, e ogni azione che prepara la conferma la persona in PICUS.</p>
+        </header>
+        <div class="impostazioni-righe">
+            <div class="riga-impostazione">
+                <div class="riga-impostazione-testo">
+                    <h3 id="titolo-assistenti-banco">Banco</h3>
+                    <p id="spiega-assistenti-banco">Gli account del Banco collegano un assistente dal menu dell’account.</p>
+                    <p class="stato-impostazione" id="stato-assistenti-banco"></p>
+                </div>
+                <button class="leva" type="button" role="switch" id="leva-assistenti-banco" aria-checked="false" disabled
+                        aria-labelledby="titolo-assistenti-banco" aria-describedby="spiega-assistenti-banco stato-assistenti-banco"></button>
+                <button class="btn btn-secondary btn-sm" type="button" id="riprova-assistenti-banco" hidden>Riprova</button>
+            </div>
+            <div class="riga-impostazione">
+                <div class="riga-impostazione-testo">
+                    <h3 id="titolo-assistenti-opt">OPT</h3>
+                    <p id="spiega-assistenti-opt">Le OPT collegano un assistente dal menu dell’account.</p>
+                    <p class="stato-impostazione" id="stato-assistenti-opt"></p>
+                </div>
+                <button class="leva" type="button" role="switch" id="leva-assistenti-opt" aria-checked="false" disabled
+                        aria-labelledby="titolo-assistenti-opt" aria-describedby="spiega-assistenti-opt stato-assistenti-opt"></button>
+                <button class="btn btn-secondary btn-sm" type="button" id="riprova-assistenti-opt" hidden>Riprova</button>
+            </div>
+            <div class="riga-impostazione">
+                <div class="riga-impostazione-testo">
+                    <h3 id="titolo-assistenti-operatore">Operatori</h3>
+                    <p id="spiega-assistenti-operatore">Gli operatori collegano un assistente dal menu dell’account.</p>
+                    <p class="stato-impostazione" id="stato-assistenti-operatore"></p>
+                </div>
+                <button class="leva" type="button" role="switch" id="leva-assistenti-operatore" aria-checked="false" disabled
+                        aria-labelledby="titolo-assistenti-operatore" aria-describedby="spiega-assistenti-operatore stato-assistenti-operatore"></button>
+                <button class="btn btn-secondary btn-sm" type="button" id="riprova-assistenti-operatore" hidden>Riprova</button>
+            </div>
+        </div>
+        <p class="picus-esito" id="assistenti-esito" role="status"></p>
+        <section class="domini-assistenti" aria-labelledby="titolo-domini-assistenti">
+            <h3 class="etichetta-sezione" id="titolo-domini-assistenti">Domini ammessi</h3>
+            <p class="campo-aiuto">Un assistente si collega solo se il documento che lo descrive sta su uno di questi domini. Un sottodominio va aggiunto a parte.</p>
+            <ul class="domini-elenco" id="domini-assistenti" aria-labelledby="titolo-domini-assistenti" aria-busy="true"></ul>
+            <p class="picus-meta" id="domini-assistenti-vuoto" hidden>Nessun dominio: nessun assistente può collegarsi.</p>
+            <button class="btn btn-secondary btn-sm" type="button" id="riprova-domini-assistenti" hidden>Riprova</button>
+            <form class="dominio-nuovo" id="modulo-dominio-assistenti" novalidate>
+                <label class="campo">Nuovo dominio
+                    <input class="form-control" name="dominio" type="text" inputmode="url" autocomplete="off" spellcheck="false"
+                           maxlength="253" placeholder="assistente.example">
+                </label>
+                <button class="btn btn-primary" type="submit"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#plus"></use></svg>Aggiungi</button>
+            </form>
+            <p class="picus-esito" id="domini-assistenti-esito" role="status"></p>
+        </section>
     </section>
     <section id="impostazioni-registro" class="impostazioni-registro" role="tabpanel" aria-labelledby="impostazioni-tab-registro" tabindex="0" hidden>
         <header class="impostazioni-intro registro-testata">
@@ -91,7 +215,6 @@
                 <h2>Registro delle operazioni</h2>
                 <p>Chi ha fatto cosa, quando, da quale indirizzo e con quale esito, dalla più recente. Nessuno può modificare le voci: si eliminano da sole dopo <span id="registro-conservazione">6 mesi</span>.</p>
             </div>
-            <button type="button" class="btn btn-secondary btn-sm" id="registro-aggiorna"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#refresh"></use></svg>Aggiorna</button>
         </header>
         <form id="registro-filtri" class="list-tools registro-filtri" role="search" aria-label="Filtri del registro" novalidate>
             <div class="list-filters">
@@ -204,6 +327,7 @@
         </div>
     </form>
     <th:block th:replace="~{fragments/passkey :: passkeyAccount(false)}"></th:block>
+    <section th:replace="~{fragments/preferenze-email :: preferenzeEmail}"></section>
 </div>
 
 </body>

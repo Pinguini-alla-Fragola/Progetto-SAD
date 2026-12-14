@@ -22,9 +22,8 @@ class DatiProfiloOptTest {
     void referenteRipulito() {
         ReferenteOpt referente = DatiProfiloOpt.da(" Anna ", "Russo", " 081  555 0123 ").referente();
 
-        assertThat(referente.nome()).isEqualTo("Anna");
-        assertThat(referente.cognome()).isEqualTo("Russo");
-        assertThat(referente.telefono()).isEqualTo("081 555 0123");
+        assertThat(referente).extracting(ReferenteOpt::nome, ReferenteOpt::cognome, ReferenteOpt::telefono)
+                .containsExactly("Anna", "Russo", "081 555 0123");
     }
 
     @Test

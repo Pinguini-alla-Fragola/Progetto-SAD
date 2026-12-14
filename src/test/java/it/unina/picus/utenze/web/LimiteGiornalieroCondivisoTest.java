@@ -14,6 +14,7 @@ import java.time.ZoneId;
 import java.time.ZoneOffset;
 
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.http.HttpStatus;
@@ -27,6 +28,7 @@ import tools.jackson.databind.json.JsonMapper;
  * Un solo budget giornaliero di email per indirizzo fra recupero della password e reinvio dell'attivazione (SEC-110):
  * i due controller ricevono dal contesto lo stesso limitatore, mentre i limiti di 5 minuti restano separati.
  */
+@Tag("unit")
 @DisplayName("Limite giornaliero condiviso fra recupero della password e reinvio dell'attivazione")
 class LimiteGiornalieroCondivisoTest {
 

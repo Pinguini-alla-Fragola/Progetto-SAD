@@ -5,6 +5,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { NodoFinto } from './supporto/dom-finto.mjs';
+import { sostituisciGlobale } from './supporto/ambiente.mjs';
 import { communicationRows } from '../../main/resources/static/js/communication-view.js';
 import { indirizzoComunicazione } from '../../main/resources/static/js/apertura-comunicazione.js';
 
@@ -14,11 +15,7 @@ const comunicazione = (dati = {}) => ({
 });
 
 function prepara(t) {
-    const precedente = Object.getOwnPropertyDescriptor(globalThis, 'document');
-    Object.defineProperty(globalThis, 'document', {
-        value: { createElement: tag => new NodoFinto(tag) }, configurable: true, writable: true
-    });
-    t.after(() => (precedente ? Object.defineProperty(globalThis, 'document', precedente) : delete globalThis.document));
+    sostituisciGlobale(t, 'document', { createElement: tag => new NodoFinto(tag) });
 }
 
 const parti = riga => {
@@ -59,4 +56,14 @@ test('a chi la riceve la riga dice se la lettura è da confermare; senza oggetto
     assert.equal(parti(confermata).stato.textContent, 'Confermata');
     assert.equal(confermata.getAttribute('data-ricezione'), 'confermata');
     assert.equal(parti(confermata).allegati.title, '1 allegato');
+});
+
+test('l’anteprima della riga è il testo senza i segni della formattazione, quando il server la manda', t => {
+    prepara(t);
+    const [formattata, vecchia] = communicationRows([
+        comunicazione({ contenuto: '## Orari\n\n**Sabato** chiuso', anteprima: 'Orari Sabato chiuso' }),
+        comunicazione({ id: 'c3', contenuto: 'Testo  semplice\nsu due righe' })
+    ], { banco: true, formatDate: () => '' });
+    assert.equal(parti(formattata).identita.querySelector('.message-preview').textContent, 'Orari Sabato chiuso');
+    assert.equal(parti(vecchia).identita.querySelector('.message-preview').textContent, 'Testo semplice su due righe');
 });

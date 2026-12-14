@@ -45,4 +45,9 @@ class SegnaliRichieste {
         segnalazioni.segnala(Argomento.CONTATTI, contatto.id(), Destinatari.account(contatto.erogatoreId()));
         segnalazioni.segnala(Argomento.RICHIESTE, contatto.richiestaId(), BANCO);
     }
+
+    /** Privacy dei dati cambiata: la rilegge il Banco nelle impostazioni. */
+    void impostazioni() {
+        segnalazioni.segnala(Argomento.IMPOSTAZIONI, null, BANCO);
+    }
 }

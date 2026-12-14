@@ -1,3 +1,4 @@
+import { iscrivi } from './aggiornamenti.js';
 import { api } from './area-client.js';
 import { el } from './dom.js';
 import { ElencoPaginato } from './elenco-paginato.js';
@@ -5,10 +6,11 @@ import { messaggioErrore, mostraEsito } from './esiti-form.js';
 import { ascolta, EVENTI } from './eventi-area.js';
 import { linkScarica } from './monitoraggio-dom.js';
 import { PannelloLaterale } from './pannello-laterale.js';
+import { annullata, LetturaRecente } from './lettura-recente.js';
 import { leggiPeriodi } from './periodo-monitoraggio.js';
 import { registraErrore } from './registro-errori.js';
 import {
-    GRUPPI, TIPOLOGIE, descriviScheda, formattaEuro, formattaGiorno, formattaImporto, formattaNumero, mesiTrimestre,
+    GRUPPI, descriviScheda, formattaEuro, formattaGiorno, formattaImporto, formattaNumero, mesiTrimestre,
     nomeTrimestre
 } from './scheda-voci.js';
 
@@ -18,7 +20,7 @@ const RAPPORTI = Object.freeze({ INTERNO_BANCO: 'Interno del Banco', ESTERNO_PAG
 const TIPI = Object.freeze({
     operatori: { chiave: 'OPERATORE', etichetta: 'Operatori', nomi: ['operatore', 'operatori'],
         scheda: 'Scheda operatore', vuoto: 'Nessun operatore attivo in questo trimestre.', promemoria: 'SCHEDE',
-        colonne: ['Operatore', 'Tipologia', 'Ultimo invio', 'Stato'] },
+        colonne: ['Operatore', 'Figure professionali', 'Ultimo invio', 'Stato'] },
     opt: { chiave: 'OPT', etichetta: 'OPT', nomi: ['OPT', 'OPT'], scheda: 'Conteggi OPT',
         vuoto: 'Nessuna OPT attiva in questo trimestre.', promemoria: 'CONTEGGI',
         colonne: ['OPT', 'Codice struttura', 'Ultimo invio', 'Stato'] }
@@ -82,6 +84,17 @@ export function righeTotali({ operatori, opt }, { gruppo, voci }) {
     return righe;
 }
 
+/**
+ * Se schede ricevute e attese del tipo non sono ancora definitive. Con il monitoraggio su un servizio a parte la
+ * completezza delle schede degli operatori si verifica dopo ({@code verificaCompletezza: 'IN_ATTESA'}); senza il campo,
+ * e per le OPT, il conteggio è già definitivo.
+ *
+ * @param {{verificaCompletezza?: string} | null} riepilogo riepilogo del periodo
+ * @param {'operatori'|'opt'} tipo
+ */
+export const conteggioInVerifica = (riepilogo, tipo) =>
+    tipo === 'operatori' && riepilogo?.verificaCompletezza === 'IN_ATTESA';
+
 /** Stato di un invio per la sua etichetta: da inviare, inviata o rettificata. */
 export function statoInvio(invio) {
     if (!invio.schedaId) return { stato: 'manca', etichetta: 'Da inviare' };
@@ -89,8 +102,8 @@ export function statoInvio(invio) {
 }
 
 /**
- * Le colonne di un invio dopo il nome: per gli operatori il rapporto con il Banco sotto il nome e la tipologia
- * dichiarata, per le OPT il codice della struttura; poi il giorno dell'ultimo invio. Un dato che manca è vuoto. Due
+ * Le colonne di un invio dopo il nome: per gli operatori il rapporto con il Banco sotto il nome e le figure
+ * professionali dichiarate, per le OPT il codice della struttura; poi il giorno dell'ultimo invio. Un dato che manca è vuoto. Due
  * account con lo stesso nome si distinguono dall'ID dell'account, sotto il nome.
  *
  * @returns {{sotto: string, dettaglio: string, giorno: string}}
@@ -100,7 +113,7 @@ export function colonneInvio(invio, tipo) {
     const omonimo = invio.omonimo && invio.id ? 'ID account ' + invio.id : '';
     if (tipo === 'opt') return { sotto: omonimo, dettaglio: invio.riferimento ?? '', giorno };
     const sotto = [RAPPORTI[invio.riferimento], omonimo].filter(Boolean).join(' · ');
-    return { sotto, dettaglio: TIPOLOGIE[invio.tipologia] ?? '', giorno };
+    return { sotto, dettaglio: (invio.figure ?? []).join(', '), giorno };
 }
 
 /**
@@ -131,14 +144,14 @@ function rigaTotali(riga, conDati = true) {
     return tr;
 }
 
-/** Ore e costo di ogni tipologia, una voce ciascuna; il totale è già nel numero in alto. */
-function vociTipologie(tipologie) {
-    return tipologie.map(({ tipologia, schede, ore, costo }) => {
+/** Ore e costo di ogni figura professionale, una voce ciascuna; il totale è già nel numero in alto. */
+function vociFigure(figure) {
+    return figure.map(({ nome, schede, ore, costo }) => {
         const voce = el('li');
-        const testa = el('div', null, 'mon-tipologia-testa');
-        testa.append(el('strong', TIPOLOGIE[tipologia] ?? tipologia),
+        const testa = el('div', null, 'mon-figura-testa');
+        testa.append(el('strong', nome),
             el('span', `${formattaNumero(schede)} ${schede === 1 ? 'scheda' : 'schede'}`, 'picus-meta'));
-        const valori = el('p', null, 'mon-tipologia-valori');
+        const valori = el('p', null, 'mon-figura-valori');
         valori.append(el('span', `${formattaNumero(ore)} ore`), el('span', formattaEuro(costo)));
         voce.append(testa, valori);
         return voce;
@@ -223,6 +236,8 @@ function periodoDellaPagina() {
 
 /** Numeri dei totali e dei conteggi quando il riepilogo del periodo non c'è ancora. */
 const TRATTINO = '—';
+/** Accanto a schede ricevute e attese quando il conteggio non è ancora definitivo. */
+const IN_VERIFICA = 'In attesa di verifica';
 
 /**
  * Il quadro del monitoraggio nella dashboard del Banco: periodo scelto, riepilogo, elenco degli invii e pannello delle
@@ -244,8 +259,11 @@ class QuadroMonitoraggio {
     #elenco;
     #stato = {
         trimestre: null, anni: [], ultimo: null, primo: null, leggendoAnni: false,
-        tipo: 'operatori', mancano: {}, riepilogo: 0, scheda: 0
+        tipo: 'operatori', mancano: {}
     };
+    /** Riepilogo del periodo e voci della scheda aperta: vale solo l'ultima lettura partita di ciascuno. */
+    #letturaRiepilogo = new LetturaRecente();
+    #letturaScheda = new LetturaRecente();
 
     constructor(documento, radice, { richiesto, creaPannello }) {
         this.#documento = documento;
@@ -278,11 +296,11 @@ class QuadroMonitoraggio {
 
     #creaElenco() {
         return new ElencoPaginato(this.#documento.getElementById('monitoraggio-invii'), {
-            leggi: async parametri => {
+            leggi: async (parametri, { automatica, signal } = {}) => {
                 // Ogni riga resta del periodo e del tipo per cui è stata letta, anche se nel frattempo cambiano.
                 const { tipo, trimestre } = this.#stato;
                 parametri.set('tipo', tipo);
-                const pagina = await api(`${this.#indirizzo(trimestre)}/invii?${parametri}`);
+                const pagina = await api(`${this.#indirizzo(trimestre)}/invii?${parametri}`, { automatica, signal });
                 return {
                     ...pagina,
                     righe: pagina.elementi.map(invio => rigaInvio(invio, tipo,
@@ -377,6 +395,22 @@ class QuadroMonitoraggio {
         }
     }
 
+    /**
+     * Ore e costo per figura professionale. Chi ha lavorato in più figure conta in ognuna: quando succede, una nota
+     * dice quante sono le schede in tutto, che sono quelle del numero in alto.
+     */
+    #mostraFigure(riepilogo) {
+        const figure = riepilogo?.figure ?? [];
+        this.#nodo('#monitoraggio-figure').replaceChildren(...vociFigure(figure));
+        const nota = this.#nodo('#monitoraggio-figure-nota');
+        if (!nota) return;
+        const schede = riepilogo?.complessive?.schede ?? 0;
+        const contate = figure.reduce((somma, figura) => somma + figura.schede, 0);
+        nota.hidden = contate <= schede;
+        nota.textContent = nota.hidden ? ''
+            : `Chi ha lavorato in più figure conta una volta in ognuna: le schede in tutto sono ${formattaNumero(schede)}.`;
+    }
+
     /** Totali, conteggi e promemoria: dal riepilogo del periodo, o trattini se il riepilogo non c'è. */
     #mostraRiepilogo(riepilogo = null) {
         this.#stato.mancano = {};
@@ -384,8 +418,10 @@ class QuadroMonitoraggio {
             const righe = righeTotali(riepilogo ?? {}, gruppo).map(riga => rigaTotali(riga, Boolean(riepilogo)));
             this.#nodo(`[data-totali="${gruppo.gruppo}"] tbody`).replaceChildren(...righe);
         }
-        this.#nodo('#monitoraggio-tipologie').replaceChildren(...(riepilogo ? vociTipologie(riepilogo.tipologie) : []));
-        for (const tipo of Object.keys(TIPI)) this.#mostraConteggio(tipo, riepilogo?.[tipo]);
+        this.#mostraFigure(riepilogo);
+        for (const tipo of Object.keys(TIPI)) {
+            this.#mostraConteggio(tipo, riepilogo?.[tipo], conteggioInVerifica(riepilogo, tipo));
+        }
         const costo = this.#nodo('[data-kpi="costo"]');
         if (!riepilogo) costo.replaceChildren(TRATTINO);
         else {
@@ -395,8 +431,11 @@ class QuadroMonitoraggio {
         this.#mostraPromemoria();
     }
 
-    /** Schede ricevute e attese di operatori o OPT, nel numero in alto, nella barra e nel segmento. */
-    #mostraConteggio(tipo, conteggio) {
+    /**
+     * Schede ricevute e attese di operatori o OPT, nel numero in alto, nella barra e nel segmento. Un conteggio ancora
+     * da verificare lo dice accanto al numero, così non si legge come definitivo.
+     */
+    #mostraConteggio(tipo, conteggio, inVerifica = false) {
         const { chiave, etichetta } = TIPI[tipo];
         const segmento = this.#radice.querySelector(`.segmenti [data-tipo="${tipo}"]`);
         const kpi = this.#nodo(`[data-kpi="${chiave}"]`);
@@ -409,7 +448,9 @@ class QuadroMonitoraggio {
         }
         const { ricevute, attese } = conteggio;
         this.#stato.mancano[tipo] = Math.max(0, attese - ricevute);
-        kpi.replaceChildren(formattaNumero(ricevute), ' ', el('small', `di ${formattaNumero(attese)}`));
+        const suAttese = `di ${formattaNumero(attese)}`;
+        kpi.replaceChildren(formattaNumero(ricevute), ' ',
+            el('small', inVerifica ? `${suAttese} · ${IN_VERIFICA}` : suAttese));
         barra.style.width = attese ? `${Math.min(100, (ricevute / attese) * 100)}%` : '0';
         segmento.textContent = `${etichetta} · ${formattaNumero(ricevute)} di ${formattaNumero(attese)}`;
     }
@@ -431,26 +472,38 @@ class QuadroMonitoraggio {
             `Promemoria a chi manca: ${formattaNumero(mancano)} ${mancano === 1 ? uno : tanti}`);
     }
 
-    /** Legge il riepilogo del periodo mostrato; se intanto è partita un'altra lettura, la risposta si scarta. */
+    /** Legge il riepilogo del periodo mostrato; una lettura partita dopo annulla questa e ne scarta la risposta. */
     async #leggiRiepilogo(opzioni) {
-        const richiesta = ++this.#stato.riepilogo;
+        const lettura = this.#letturaRiepilogo.avvia();
         try {
-            const riepilogo = await api(this.#indirizzo(), opzioni);
-            if (richiesta !== this.#stato.riepilogo) return;
+            const riepilogo = await api(this.#indirizzo(), { ...opzioni, signal: lettura.signal });
+            if (!lettura.attuale()) return;
             this.#mostraRiepilogo(riepilogo);
             mostraEsito(this.#esito, '');
         } catch (causa) {
-            if (richiesta !== this.#stato.riepilogo) return;
+            if (!lettura.attuale() || annullata(causa)) return;
+            // Una rilettura automatica non riuscita lascia i numeri di prima: li correggerà la prossima.
+            if (opzioni?.automatica) throw causa;
             mostraEsito(this.#esito, messaggioErrore(causa), { errore: true, mostraLogin: causa?.stato === 401 });
+        } finally {
+            this.#letturaRiepilogo.conclusa(lettura);
         }
     }
 
     /**
      * Rilegge il periodo mostrato senza svuotarlo: totali, conteggi e promemoria seguono le schede arrivate nel
-     * frattempo, e l'elenco resta sulla pagina e sui filtri scelti.
+     * frattempo, e l'elenco resta sulla pagina e sui filtri scelti. Con {@code automatica} è una rilettura che la
+     * pagina fa da sola (#441): se non riesce l'errore torna a chi l'ha chiesta, senza messaggi.
+     *
+     * @param {{automatica?: boolean}} [occasione] quella degli aggiornamenti automatici
      */
-    async aggiorna() {
+    async aggiorna({ automatica = false } = {}) {
         if (!this.#stato.trimestre) return;
+        if (automatica) {
+            await Promise.all([this.#elenco.aggiorna({ automatica }),
+                this.#leggiRiepilogo({ condividi: false, automatica })]);
+            return;
+        }
         const invii = this.#elenco.aggiorna()
             .catch(causa => registraErrore('Invii del monitoraggio non aggiornati', causa));
         await this.#leggiRiepilogo({ condividi: false });
@@ -477,7 +530,7 @@ class QuadroMonitoraggio {
 
     /** Il pannello laterale di una scheda: stato e download subito, le voci appena arrivano dal server. */
     async #apriScheda(invio, { tipo, trimestre }, origine) {
-        const richiesta = ++this.#stato.scheda;
+        const lettura = this.#letturaScheda.avvia();
         const scheda = `${SCHEDE}/${encodeURIComponent(invio.schedaId)}`;
         const voci = el('div', null, 'scheda-xl');
         voci.setAttribute('aria-live', 'polite');
@@ -489,10 +542,10 @@ class QuadroMonitoraggio {
             piede: [linkScarica(`${scheda}/excel`, null, { testo: 'Scarica Excel', classe: 'btn btn-primary' })]
         });
         try {
-            const letta = await api(scheda);
-            if (richiesta === this.#stato.scheda) voci.replaceChildren(...descriviScheda(letta).map(bloccoScheda));
+            const letta = await api(scheda, { signal: lettura.signal });
+            if (lettura.attuale()) voci.replaceChildren(...descriviScheda(letta).map(bloccoScheda));
         } catch (causa) {
-            if (richiesta !== this.#stato.scheda) return;
+            if (!lettura.attuale() || annullata(causa)) return;
             const problema = el('p', messaggioErrore(causa), 'picus-errore');
             problema.setAttribute('role', 'alert');
             voci.replaceChildren(problema);
@@ -501,10 +554,10 @@ class QuadroMonitoraggio {
 }
 
 /**
- * Monitoraggio del Banco: un trimestre scelto per anno e numero, con i totali di operatori e OPT, ore e costo per
- * tipologia, chi ha inviato e chi no, il pannello di ogni scheda e i download in Excel. La prima lettura parte quando
+ * Monitoraggio del Banco: un trimestre scelto per anno e numero, con i totali di operatori e OPT, ore e costo per figura
+ * professionale, chi ha inviato e chi no, il pannello di ogni scheda e i download in Excel. La prima lettura parte quando
  * la sezione si vede; quando si torna nella sezione il quadro si rilegge, perché nel frattempo possono essere arrivate
- * altre schede.
+ * altre schede. Con la sezione in vista una scheda inviata o rettificata aggiorna il quadro da sola (#441).
  *
  * <p>I trimestri che si possono scegliere, dal primo all'ultimo concluso, li dà il server: finché non arrivano non si
  * legge nessun trimestre, e se la lettura non riesce lo dice un avviso con «Riprova».
@@ -514,9 +567,11 @@ class QuadroMonitoraggio {
  * @param {{anno: number, numero: number} | null} [opzioni.periodo] il trimestre da aprire, per esempio quello di una
  *     notifica; senza, quello dell'indirizzo o l'ultimo concluso
  * @param {() => PannelloLaterale} [opzioni.creaPannello] crea il pannello delle schede alla prima apertura
+ * @param {typeof iscrivi} [opzioni.segui] iscrizione agli aggiornamenti automatici, sostituibile nei test
  */
 export function initMonitoraggioBanco(documento = document, {
-    periodo, creaPannello = () => new PannelloLaterale({ etichetta: 'Scheda', chiudi: 'Chiudi la scheda' })
+    periodo, creaPannello = () => new PannelloLaterale({ etichetta: 'Scheda', chiudi: 'Chiudi la scheda' }),
+    segui = iscrivi
 } = {}) {
     const radice = documento.getElementById('monitoraggio-banco');
     const sezione = documento.getElementById('rendicontazione');
@@ -529,5 +584,8 @@ export function initMonitoraggioBanco(documento = document, {
         if (dettaglio?.pannello !== sezione) return;
         void (quadro.pronto ? quadro.aggiorna() : quadro.caricaPeriodi());
     }, { documento });
+    // Nascosta non legge nulla: tornando nella sezione il quadro si rilegge comunque.
+    segui('monitoraggio', ({ automatica } = {}) =>
+        (quadro.pronto && !sezione.hidden ? quadro.aggiorna({ automatica }) : undefined));
     return { carica: () => quadro.carica(), aggiorna: () => quadro.aggiorna() };
 }
