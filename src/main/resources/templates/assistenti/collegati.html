@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org" th:data-tema="${testataAccount?.tema}"
+      th:data-aspetto="${testataAccount?.aspetto}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Assistenti AI · PICUS</title>
+    <link rel="icon" href="/img/picus.svg" type="image/svg+xml">
+    <link rel="stylesheet" th:href="@{/css/picus.css}">
+    <link rel="stylesheet" th:href="@{/css/integrazione-ui.css}">
+    <script th:src="@{/js/ricarica-versione.js}"></script>
+    <script th:src="@{/js/pagina-assistenti.js}" type="module"></script>
+    <th:block th:replace="~{fragments/precarica :: testata}"></th:block>
+    <link rel="stylesheet" th:href="@{/css/scrivania.css}">
+    <link rel="stylesheet" th:href="@{/css/selettori.css}">
+    <link rel="stylesheet" th:href="@{/css/assistenti.css}">
+</head>
+<!--/*
+    Assistenti AI dell'account: l'indirizzo da dare all'assistente, gli assistenti collegati con i permessi dati e
+    quello che non vedono mai. Lo scollegamento chiede conferma e toglie subito la riga.
+*/-->
+<body class="flow-page">
+<a th:replace="~{fragments/layout :: skip}" href="#contenuto">Vai al contenuto</a>
+<header th:replace="~{fragments/layout :: testata(${area}, ${ritorno}, ${etichettaRitorno})}"></header>
+
+<main id="contenuto" class="documento assistenti" tabindex="-1">
+    <div class="documento-testa">
+        <p class="etichetta-sezione">Account</p>
+        <h1>Assistenti AI</h1>
+        <p class="assistenti-intro">
+            Collega il tuo assistente AI al tuo account: potrà rispondere a domande sul
+            tuo lavoro in PICUS e, se glielo permetti, preparare azioni che fai partire tu da qui.
+        </p>
+    </div>
+
+    <p class="assistenti-spento" role="note" th:unless="${attivi}">
+        <svg class="icon" aria-hidden="true"><use href="/img/icons.svg#lock"></use></svg>
+        <span>Il Banco ha spento gli assistenti AI per il tuo ruolo. Quelli collegati restano qui, ma non ricevono
+            risposte finché il Banco non li riaccende.</span>
+    </p>
+
+    <section class="assistenti-sezione" aria-labelledby="titolo-indirizzo">
+        <h2 class="etichetta-sezione" id="titolo-indirizzo">Indirizzo da dare all’assistente</h2>
+        <div class="campo-con-azione">
+            <input class="form-control assistenti-indirizzo" id="indirizzo-mcp" type="text" readonly
+                   th:value="${indirizzoMcp}" value="https://picus.example/mcp" aria-labelledby="titolo-indirizzo"
+                   aria-describedby="spiega-indirizzo">
+            <button type="button" class="btn btn-secondary" data-copia-indirizzo aria-describedby="indirizzo-copiato">
+                <svg class="icon" aria-hidden="true"><use href="/img/icons.svg#copy"></use></svg>Copia</button>
+        </div>
+        <p class="campo-aiuto" id="spiega-indirizzo">
+            Aggiungilo tra i connettori del tuo assistente (a volte si chiamano «server MCP»). Al primo uso PICUS ti
+            chiede di accedere e di confermare il collegamento.
+        </p>
+        <p class="picus-esito" id="indirizzo-copiato" role="status" data-copia-esito></p>
+    </section>
+
+    <section class="assistenti-sezione" aria-labelledby="titolo-collegati">
+        <h2 class="etichetta-sezione" id="titolo-collegati">Assistenti collegati</h2>
+        <ul class="assistenti-elenco" aria-labelledby="titolo-collegati" data-assistenti-elenco>
+            <li class="assistenti-riga" th:each="collegato : ${collegati}" th:data-collegamento="${collegato.id}">
+                <span class="assistente-segno" aria-hidden="true"><svg class="icon"><use href="/img/icons.svg#assistente"></use></svg></span>
+                <span class="assistenti-testo">
+                    <strong th:text="${collegato.nome}">Assistente</strong>
+                    <span class="picus-meta"><span th:text="${collegato.dominio}">assistente.example</span> · collegato il
+                        <span th:text="${collegato.collegatoIl}">12 dic 2026, 10:00</span></span>
+                    <span class="picus-meta" th:text="${collegato.ultimoUso != null} ? |Ultimo uso il ${collegato.ultimoUso} · si scollega da solo il ${collegato.scade} se non lo usi| : |Non l’ha ancora usato · si scollega da solo il ${collegato.scade} se non lo usi|">Ultimo uso il 12 dic 2026, 10:05</span>
+                    <span class="assistenti-permessi">
+                        <span class="badge-stato">Lettura</span>
+                        <span class="badge-stato" th:if="${collegato.azioni}">Azioni da confermare</span>
+                    </span>
+                </span>
+                <span class="assistenti-azioni">
+                    <button type="button" class="btn btn-ghost btn-ghost-danger btn-sm" data-scollega
+                            th:data-nome="${collegato.nome}" th:aria-label="|Scollega ${collegato.nome}|">Scollega</button>
+                </span>
+            </li>
+        </ul>
+        <p class="picus-meta assistenti-vuoto" data-assistenti-vuoto th:hidden="${!collegati.isEmpty()}">
+            Nessun assistente collegato.</p>
+        <p class="picus-esito" role="status" tabindex="-1" data-assistenti-esito></p>
+    </section>
+
+    <section class="assistenti-sezione" aria-labelledby="titolo-garanzie">
+        <h2 class="etichetta-sezione" id="titolo-garanzie">Cosa resta fuori</h2>
+        <ul class="consenso-garanzie">
+            <li><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#check"></use></svg>L’assistente vede solo quello che vedi tu con il tuo ruolo.</li>
+            <li><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#check"></use></svg>Non riceve nomi, contatti né altri dati delle persone assistite.</li>
+            <li><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#check"></use></svg>Non conosce la tua password: riceve da PICUS una chiave che dura pochi minuti. Se cambi la password, si scollega.</li>
+            <li><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#check"></use></svg>Ogni sua richiesta resta nel registro delle operazioni del Banco.</li>
+        </ul>
+    </section>
+</main>
+</body>
+</html>

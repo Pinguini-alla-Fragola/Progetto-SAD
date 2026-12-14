@@ -42,6 +42,7 @@ import com.jayway.jsonpath.JsonPath;
 
 import it.unina.picus.shared.DatiSintetici;
 import it.unina.picus.shared.PostaDiProva;
+import it.unina.picus.utenze.interno.applicazione.AttivazioneUtenzaService.SceltaAttivazione;
 import it.unina.picus.utenze.interno.applicazione.InvioEmail;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.RuoloUtente;
@@ -52,6 +53,7 @@ import it.unina.picus.utenze.interno.applicazione.RegistrazioneOptService;
 import it.unina.picus.utenze.interno.applicazione.RegistrazioneOptService.ComandoRegistrazioneOpt;
 import it.unina.picus.utenze.interno.applicazione.RegistrazioneOptService.EsitoRegistrazioneOpt;
 import it.unina.picus.utenze.interno.dominio.CodiceFiscale;
+import it.unina.picus.utenze.interno.dominio.TestoLegale;
 
 /*
 Revoca manuale dell'account personale di un Operatore (#30, task #159) con la catena di Spring Security
@@ -97,6 +99,10 @@ dall'ordine di esecuzione.
 @Import(CalendarioMonitoraggioDiProva.Configurazione.class)
 class RevocaManualeAccountPostgresTest {
 
+    /** OPT e operatori attivano accettando i Termini, senza consenso alla misurazione delle aperture. */
+    private static final SceltaAttivazione SOLO_TERMINI =
+            new SceltaAttivazione(true, false, TestoLegale.TERMINI.versione(), null);
+
     private static final String PASSWORD = "Password-di-prova-30";
     private static final String NUOVA_PASSWORD = "Password-nuova-di-prova-30";
     private static final String ERRORE_GENERICO = "{\"errore\":\"Credenziali non valide\"}";
@@ -106,10 +112,11 @@ class RevocaManualeAccountPostgresTest {
     private static final String QUADRO = "/api/monitoraggio/trimestri/" + ANNO + "/" + TRIMESTRE;
     private static final Duration ATTESA_MASSIMA = Duration.ofSeconds(20);
 
-    /** Scheda trimestrale sintetica di un operatore, con inquadramento, ore e attività. */
+    /** Scheda trimestrale sintetica di un operatore, con inquadramento, ore da psicologo e attività. */
     private static final String SCHEDA_VALIDA = """
-            {"inquadramento":{"luogoNascita":"Napoli","dataNascita":"1980-01-01","tipologia":"PSICOLOGO",
-             "contratto":"CO_CO_CO","livello":null,"costoOrario":20},"ore":12.5,
+            {"inquadramento":{"luogoNascita":"Napoli","dataNascita":"1980-01-01",
+             "contratto":"CO_CO_CO","livello":null,"costoOrario":20},
+             "figure":[{"figura":"6f1c1a52-6a8f-4c1e-9b0a-0f6d2a1e0002","ore":12.5}],
              "attivita":{"nuclei":{"incontrati":3,"serviziPubblici":1,"serviziPrivati":0},
              "destinatari":{"donne":2,"uomini":1},"eta":{"minori":1,"da18a29":0,"da30a64":2,"da65":0},
              "diCui":{"disabilita":0,"paesiTerzi":1,"stranieriMinoranze":0,"senzaDimora":0}}}
@@ -522,7 +529,7 @@ class RevocaManualeAccountPostgresTest {
     /* Operatore creato dal Banco e attivato con il proprio link, con password {@link #PASSWORD}. */
     private Operatore operatoreAttivo(String tipologia) throws Exception {
         Operatore operatore = operatoreInAttesa(tipologia);
-        attivazione.attivaAccount(operatore.tokenAttivazione(), PASSWORD);
+        attivazione.attivaAccount(operatore.tokenAttivazione(), PASSWORD, SOLO_TERMINI);
         assertThat(statoAccount(operatore.id())).isEqualTo("ATTIVO");
         return operatore;
     }
@@ -533,7 +540,7 @@ class RevocaManualeAccountPostgresTest {
         String email = "opt-rev30-" + UUID.randomUUID() + "@picus.test";
         EsitoRegistrazioneOpt esito = registrazioneOpt.registraOpt(attoreBanco, new ComandoRegistrazioneOpt(
             "OPT30-" + suffisso, "OPT Revoca " + suffisso, "napoli", email));
-        attivazione.attivaAccount(esito.datiInvio().tokenInChiaro(), PASSWORD);
+        attivazione.attivaAccount(esito.datiInvio().tokenInChiaro(), PASSWORD, SOLO_TERMINI);
         assertThat(statoAccount(esito.accountId())).isEqualTo("ATTIVO");
         return new Account(esito.accountId(), email);
     }

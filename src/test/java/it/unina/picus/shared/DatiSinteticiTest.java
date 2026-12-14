@@ -45,7 +45,14 @@ class DatiSinteticiTest {
                 "update monitoraggio_finestre_rettifica set correzioni_abilitate = true,"
                         + " scadenza_correzioni = now(), versione_record = versione_record + 1",
                 "update richieste_impostazioni_privacy set oscuramento_attivo = not oscuramento_attivo,"
-                        + " versione_record = versione_record + 1, aggiornata_il = now()");
+                        + " versione_record = versione_record + 1, aggiornata_il = now()",
+                "update comunicazioni_impostazione_lettura set conferma_all_apertura = not conferma_all_apertura,"
+                        + " versione_record = versione_record + 1, aggiornata_il = now()",
+                "update monitoraggio_figure set nome = nome || ' rinominata', attiva = false,"
+                        + " posizione = 4 - posizione",
+                "insert into monitoraggio_figure (id, nome, posizione, attiva)"
+                        + " values (gen_random_uuid(), 'Educatore professionale', 4, true)",
+                "update monitoraggio_elenco_figure set versione_record = versione_record + 3");
 
         new DatiSintetici(jdbc).svuota();
 

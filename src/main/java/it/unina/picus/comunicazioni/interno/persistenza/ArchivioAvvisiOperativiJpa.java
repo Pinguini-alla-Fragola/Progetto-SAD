@@ -56,6 +56,9 @@ class ArchivioAvvisiOperativiJpa implements ArchivioAvvisi, ArchivioNotifiche, A
     private static final String DA_LEGGERE = "a.lettaIl is null";
     private static final String APPUNTAMENTO_PERSO = "a.appuntamentoIl is not null";
 
+    /** Prima chiave dei blocchi consultivi sui passaggi del trimestre; la seconda è anno per dieci più trimestre. */
+    private static final int BLOCCO_TRIMESTRI = 383;
+
     private final EntityManager entityManager;
 
     ArchivioAvvisiOperativiJpa(EntityManager entityManager) {
@@ -122,18 +125,23 @@ class ArchivioAvvisiOperativiJpa implements ArchivioAvvisi, ArchivioNotifiche, A
         }
     }
 
-    /** Senza un bersaglio esplicito il conflitto vale per ogni indice unico: rifiuto, accordo e annullamento. */
+    /**
+     * Senza un bersaglio esplicito il conflitto vale per ogni indice unico: rifiuto, accordo e annullamento. Proposte,
+     * assensi e accordi conservano la data dell'appuntamento, che l'avviso sul telefono mostra.
+     */
     private void registraSullaPratica(TipoAvviso tipo, RiferimentoPratica pratica, UUID destinatarioId,
             Instant istante) {
         entityManager.createNativeQuery("""
                 insert into comunicazioni_avvisi_operativi
-                    (id, richiesta_id, destinatario_id, tipo, registrato_il, nome_misura, comune_codice)
-                values (:id, :richiesta, :destinatario, :tipo, :istante, :misura, :comune)
+                    (id, richiesta_id, destinatario_id, tipo, registrato_il, nome_misura, comune_codice,
+                     appuntamento_il)
+                values (:id, :richiesta, :destinatario, :tipo, :istante, :misura, :comune, :appuntamento)
                 on conflict do nothing
                 """).setParameter("id", UUID.randomUUID()).setParameter("richiesta", pratica.richiestaId())
                 .setParameter("destinatario", destinatarioId).setParameter("tipo", tipo.name())
                 .setParameter("istante", istante).setParameter("misura", pratica.nomeMisura())
-                .setParameter("comune", pratica.comuneCodice()).executeUpdate();
+                .setParameter("comune", pratica.comuneCodice())
+                .setParameter("appuntamento", pratica.appuntamentoIl()).executeUpdate();
     }
 
     @Override
@@ -148,6 +156,37 @@ class ArchivioAvvisiOperativiJpa implements ArchivioAvvisi, ArchivioNotifiche, A
                     .setParameter("istante", istante).setParameter("anno", anno)
                     .setParameter("trimestre", trimestre).executeUpdate();
         }
+    }
+
+    /**
+     * Il blocco consultivo vale fino alla fine della transazione ed è per trimestre: passaggi di trimestri diversi non
+     * si attendono. Un trimestre senza passaggi registrati vale progressivo zero.
+     */
+    @Override
+    public boolean registraPassaggioTrimestre(TipoAvviso tipo, int anno, int trimestre, int progressivo,
+            Collection<UUID> destinatari, Instant istante) {
+        entityManager.createNativeQuery("select cast(pg_advisory_xact_lock(:classe, :chiave) as text)")
+                .setParameter("classe", BLOCCO_TRIMESTRI).setParameter("chiave", anno * 10 + trimestre)
+                .getSingleResult();
+        Number ultimo = (Number) entityManager.createNativeQuery("""
+                select coalesce(max(progressivo), 0) from comunicazioni_avvisi_operativi
+                 where anno = :anno and trimestre = :trimestre
+                   and tipo in ('SCHEDE_TRIMESTRE_COMPLETE', 'SCHEDE_TRIMESTRE_RIAPERTO')
+                """).setParameter("anno", anno).setParameter("trimestre", trimestre).getSingleResult();
+        if (progressivo <= ultimo.intValue()) {
+            return false;
+        }
+        for (UUID destinatarioId : destinatari) {
+            entityManager.createNativeQuery("""
+                    insert into comunicazioni_avvisi_operativi
+                        (id, destinatario_id, tipo, registrato_il, anno, trimestre, progressivo)
+                    values (:id, :destinatario, :tipo, :istante, :anno, :trimestre, :progressivo)
+                    on conflict do nothing
+                    """).setParameter("id", UUID.randomUUID()).setParameter("destinatario", destinatarioId)
+                    .setParameter("tipo", tipo.name()).setParameter("istante", istante).setParameter("anno", anno)
+                    .setParameter("trimestre", trimestre).setParameter("progressivo", progressivo).executeUpdate();
+        }
+        return true;
     }
 
     /** I destinatari arrivano dal chiamante: questa classe non legge la tabella dei destinatari. */

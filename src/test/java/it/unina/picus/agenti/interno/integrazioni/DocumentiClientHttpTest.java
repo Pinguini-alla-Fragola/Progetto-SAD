@@ -1,0 +1,107 @@
+package it.unina.picus.agenti.interno.integrazioni;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import java.io.IOException;
+import java.net.InetAddress;
+import java.net.InetSocketAddress;
+import java.net.URI;
+import java.net.UnknownHostException;
+import java.time.Duration;
+import java.util.Set;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+
+import com.sun.net.httpserver.HttpServer;
+
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+import it.unina.picus.agenti.interno.dominio.DocumentoClientNonValidoException;
+import it.unina.picus.agenti.interno.dominio.DominiAmmessi;
+
+class DocumentiClientHttpTest {
+
+    private final DocumentiClientHttp documenti = new DocumentiClientHttp(Duration.ofSeconds(1), 5120);
+
+    @Test
+    @DisplayName("La scadenza interrompe anche un corpo fermo dopo il primo byte")
+    void corpoIncompleto() throws IOException {
+        var rilascio = new CountDownLatch(1);
+        var iniziato = new CountDownLatch(1);
+        var server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/", scambio -> {
+            try (scambio) {
+                scambio.getResponseHeaders().set("Content-Type", "application/json");
+                scambio.sendResponseHeaders(200, 2);
+                scambio.getResponseBody().write('{');
+                scambio.getResponseBody().flush();
+                iniziato.countDown();
+                rilascio.await(6, TimeUnit.SECONDS);
+                scambio.getResponseBody().write('}');
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        });
+        server.start();
+        try {
+            URI indirizzo = URI.create("http://127.0.0.1:" + server.getAddress().getPort() + "/");
+            assertThatThrownBy(() -> documenti.scarica(indirizzo))
+                    .isInstanceOf(DocumentoClientNonValidoException.class).hasMessage("documento troppo lento");
+            assertThat(iniziato.getCount()).isZero();
+        } finally {
+            rilascio.countDown();
+            server.stop(0);
+        }
+    }
+
+    @Test
+    @DisplayName("Il limite comprende l'ultimo byte ammesso anche senza Content-Length")
+    void limiteDuranteLaLettura() throws IOException {
+        var server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/", scambio -> {
+            try (scambio) {
+                scambio.getResponseHeaders().set("Content-Type", "application/json");
+                scambio.sendResponseHeaders(200, 0);
+                scambio.getResponseBody().write(new byte[] {'{', '}'});
+            }
+        });
+        server.start();
+        try {
+            URI indirizzo = URI.create("http://127.0.0.1:" + server.getAddress().getPort() + "/");
+            assertThat(new DocumentiClientHttp(Duration.ofSeconds(3), 2).scarica(indirizzo))
+                    .containsExactly('{', '}');
+            var piccolo = new DocumentiClientHttp(Duration.ofSeconds(3), 1);
+            assertThatThrownBy(() -> piccolo.scarica(indirizzo)).isInstanceOf(DocumentoClientNonValidoException.class)
+                    .hasMessageContaining("limite 1 byte");
+        } finally {
+            server.stop(0);
+        }
+    }
+
+    @Test
+    @DisplayName("Un dominio non ammesso si respinge prima di qualsiasi richiesta in rete")
+    void dominioNonAmmesso() {
+        DominiAmmessi ammessi = new DominiAmmessi(Set.of("assistente.example"));
+
+        assertThatThrownBy(() -> documenti.leggi(URI.create("https://altro.example/client.json"), ammessi))
+                .isInstanceOf(DocumentoClientNonValidoException.class)
+                .hasMessageContaining("dominio non ammesso");
+        assertThatThrownBy(() -> documenti.leggi(URI.create("https://sotto.assistente.example/c"), ammessi))
+                .as("un sottodominio va ammesso a parte")
+                .isInstanceOf(DocumentoClientNonValidoException.class)
+                .hasMessageContaining("dominio non ammesso");
+    }
+
+    @Test
+    @DisplayName("Solo gli indirizzi pubblici sono raggiungibili")
+    void indirizziPubblici() throws UnknownHostException {
+        assertThat(DocumentiClientHttp.pubblico(InetAddress.getByName("93.184.215.14"))).isTrue();
+        assertThat(DocumentiClientHttp.pubblico(InetAddress.getByName("2606:4700::1"))).isTrue();
+        for (String privato : new String[] {"127.0.0.1", "10.0.0.1", "172.16.0.1", "192.168.1.1", "169.254.169.254",
+                "100.64.0.1", "0.0.0.0", "198.18.0.1", "240.0.0.1", "::1", "fd00::1", "fe80::1", "64:ff9b::1", "::10.1.1.1"}) {
+            assertThat(DocumentiClientHttp.pubblico(InetAddress.getByName(privato))).as(privato).isFalse();
+        }
+    }
+}

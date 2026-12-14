@@ -32,9 +32,10 @@ import it.unina.picus.monitoraggio.interno.dominio.DatiRicevuti.DestinatariRicev
 import it.unina.picus.monitoraggio.interno.dominio.DatiRicevuti.DiCuiRicevuti;
 import it.unina.picus.monitoraggio.interno.dominio.DatiRicevuti.EtaRicevuta;
 import it.unina.picus.monitoraggio.interno.dominio.DatiRicevuti.InquadramentoRicevuto;
+import it.unina.picus.monitoraggio.interno.dominio.DatiRicevuti.OreRicevute;
 import it.unina.picus.monitoraggio.interno.dominio.DatiRicevuti.NucleiRicevuti;
 import it.unina.picus.monitoraggio.interno.dominio.TipologiaContratto;
-import it.unina.picus.monitoraggio.interno.dominio.TipologiaOperatore;
+import it.unina.picus.monitoraggio.interno.dominio.FigureDiProva;
 import it.unina.picus.monitoraggio.interno.dominio.Trimestre;
 import it.unina.picus.richieste.api.CoordinamentoRichiesteApi;
 import it.unina.picus.richieste.api.ConsultazioneRichiesteApi;
@@ -671,8 +672,9 @@ public final class ScenarioAccessi {
      * @return dati della scheda
      */
     public static DatiRicevuti datiSchedaOperatore() {
-        return new DatiRicevuti(new InquadramentoRicevuto("Napoli", LocalDate.of(1980, 1, 1), TipologiaOperatore.PSICOLOGO,
-                TipologiaContratto.CO_CO_CO, null, new BigDecimal("20.00")), new BigDecimal("10"), ATTIVITA);
+        return new DatiRicevuti(new InquadramentoRicevuto("Napoli", LocalDate.of(1980, 1, 1),
+                TipologiaContratto.CO_CO_CO, null, new BigDecimal("20.00")),
+                List.of(new OreRicevute(FigureDiProva.PSICOLOGO, new BigDecimal("10"))), ATTIVITA);
     }
 
     /**

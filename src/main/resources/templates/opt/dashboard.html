@@ -85,7 +85,7 @@
                     <header class="vista-testata"><h2>Dichiara misure</h2></header>
                     <form id="dichiara-offerta" class="picus-form" novalidate><fieldset class="campi-form modulo modulo-messaggio" disabled>
                         <fieldset class="modulo-riquadro" data-misuraid><legend id="offerta-misure-titolo">Quali misure offrite?</legend>
-                            <p class="scelte-aiuto">Seleziona una o più misure e salvale insieme. Quelle già nell’offerta sono in grigio.</p>
+                            <p class="scelte-aiuto">Seleziona le misure e indica almeno una fascia oraria per ciascuna. Quelle già nell’offerta sono in grigio.</p>
                             <div id="offerta-misure" class="scelte scelte-schede scelte-multiple" role="group" aria-labelledby="offerta-misure-titolo"></div>
                         </fieldset>
                         <fieldset class="modulo-riquadro"><legend>Chi le eroga?</legend>
@@ -95,6 +95,7 @@
                             </select></div>
                             <p class="scelte-aiuto">Vale per tutte le misure selezionate. Puoi cambiarla per ognuna in «Offerta attuale».</p>
                         </fieldset>
+                        <div id="offerta-orari" class="offerta-orari"></div>
                         <div class="form-submit"><button class="btn btn-primary" type="submit" disabled>Salva nell’offerta</button><span id="offerta-selezionate" class="scelte-conteggio" aria-live="polite">Nessuna misura selezionata</span><p class="picus-esito" role="status"></p></div>
                     </fieldset></form>
                 </div>
@@ -112,6 +113,5 @@
     </div>
 </main>
 <script th:src="@{/js/prima-vista.js}"></script>
-<footer th:replace="~{fragments/layout :: footer}"></footer>
 </body>
 </html>

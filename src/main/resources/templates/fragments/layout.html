@@ -36,12 +36,23 @@
     </th:block>
     </th:block>
     <div class="area-nav-brand" aria-hidden="true"><strong>PICUS</strong><p>Coordinare le risorse.<br> Accompagnare le persone.</p></div>
+    <!--/* Firma di chi ha disegnato PICUS, in fondo al menu: nel browser e nell'app per computer. Nell'app per iPhone e
+        Android non c'è (shared/AppTelefono). Non è una sezione: gli script del menu leggono solo le altre voci. */-->
+    <th:block th:unless="${appTelefono}">
+    <span class="area-nav-separatore" aria-hidden="true"></span>
+    <a class="area-nav-firma" href="https://strawberrypenguin.it" target="_blank" rel="noopener noreferrer">
+        <span class="area-nav-firma-logo"><img src="/img/strawberry-penguin.svg" width="26" height="26" alt=""></span>
+        <span>Designed by <strong>PinguiniAllaFragola</strong></span>
+        <span class="sr-only"> (si apre in una nuova scheda)</span>
+    </a>
+    </th:block>
 </th:block>
 
-<!--/* Barra delle sezioni in basso, solo sul telefono, al posto del menu laterale (scrivania.css, barra-schede.js).
-    Cinque voci al massimo, tutte allo stesso livello: nel Banco «Gestione» raccoglie Utenze e Catalogo, che si
-    scelgono in cima alle due sezioni. data-sezioni elenca le sezioni in cui la voce risulta aperta. */-->
-<nav th:fragment="barraSchede(area, base)" class="barra-schede" aria-label="Sezioni dell’area di lavoro">
+<!--/* Barra delle sezioni in basso, solo nell'app per telefono, al posto del menu laterale (shared/AppTelefono,
+    scrivania.css, barra-schede.js); nel browser del telefono resta il menu laterale. Cinque voci al massimo, tutte
+    allo stesso livello: nel Banco «Gestione» raccoglie Utenze e Catalogo, che si scelgono in cima alle due sezioni.
+    data-sezioni elenca le sezioni in cui la voce risulta aperta. */-->
+<nav th:fragment="barraSchede(area, base)" th:if="${appTelefono}" class="barra-schede" aria-label="Sezioni dell’area di lavoro">
     <th:block th:switch="${area}">
     <th:block th:case="'banco'">
         <a href="#panoramica" th:href="${base + '#panoramica'}"><span class="pastiglia"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#home"></use></svg></span><span class="etichetta">Panoramica</span></a>
@@ -64,6 +75,7 @@
         <a href="#schede" th:href="${base + '#schede'}"><span class="pastiglia"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#chart"></use></svg></span><span class="etichetta">Schede</span></a>
     </th:block>
     </th:block>
+    <script th:src="@{/js/margine-app.js}"></script>
 </nav>
 
 <!--/* Testata delle pagine fuori dalla dashboard: stesso menu, aperto come pannello laterale. */-->
@@ -89,14 +101,5 @@
 
 <!--/* Esito di un modulo letto dagli script tramite id="esito"; focalizzabile quando lo script vi sposta il focus. */-->
 <p th:fragment="esito(focalizzabile)" id="esito" class="picus-esito" role="status" th:attr="tabindex=${focalizzabile ? '-1' : null}"></p>
-<footer th:fragment="footer" class="picus-footer">
-    <div class="footer-inner">
-        <a href="https://strawberrypenguin.it" target="_blank" rel="noopener noreferrer">
-            <img src="/img/strawberry-penguin.svg" class="team-logo" width="40" height="40" alt="">
-            <span>Designed by <strong>PinguiniAllaFragola</strong></span>
-            <span class="sr-only"> (si apre in una nuova scheda)</span>
-        </a>
-    </div>
-</footer>
 </body>
 </html>

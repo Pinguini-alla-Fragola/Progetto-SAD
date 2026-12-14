@@ -21,6 +21,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpHeaders;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.MockMvc;
@@ -276,26 +277,38 @@ class CalendarioAppuntamentiIntegrazioneTest {
         come(banco).get(MARZO).andExpect(status().isForbidden());
     }
 
-    /** Etichetta del collegamento di ritorno nella testata, con la freccia indietro. */
+    /** Lo user agent dell'app per iPhone, con il segno che aggiunge Capacitor (app/mobile/capacitor.config.js). */
+    private static final String APP_IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 26_1 like Mac OS X) "
+            + "AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 PICUS-App/1.0.3 (iOS)";
+    private static final String SAFARI_IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 26_1 like Mac OS X) "
+            + "AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.1 Mobile/15E148 Safari/604.1";
+
+    private static HttpHeaders agente(String userAgent) {
+        HttpHeaders intestazioni = new HttpHeaders();
+        intestazioni.set(HttpHeaders.USER_AGENT, userAgent);
+        return intestazioni;
+    }
+
     @Test
-    @DisplayName("Sul telefono ogni area ha la sua barra in basso: Conteggi per le OPT, Schede per gli operatori")
+    @DisplayName("Nell'app per telefono ogni area ha la barra in basso: Conteggi per le OPT, Schede per gli operatori")
     void barraDelTelefonoPerArea() throws Exception {
         UUID richiesta = dati.appuntamento(aurora, accoglienza, operatore, Instant.parse("2030-03-12T09:00:00Z"),
                 "CONFERMATA");
+        HttpHeaders app = agente(APP_IPHONE);
 
-        come(aurora).get("/richieste/{id}?da=calendario", richiesta)
+        come(aurora).get("/richieste/{id}?da=calendario", app, richiesta)
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("class=\"barra-schede\"")))
                 .andExpect(content().string(containsString("<span class=\"etichetta\">Conteggi</span>")))
                 .andExpect(content().string(containsString("<span>Conteggi</span>")))
                 .andExpect(content().string(not(containsString("Monitoraggio</span>"))));
-        come(operatore).get("/richieste/{id}?da=calendario", richiesta)
+        come(operatore).get("/richieste/{id}?da=calendario", app, richiesta)
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("<span class=\"etichetta\">Schede</span>")))
                 .andExpect(content().string(containsString("<span>Schede</span>")))
                 .andExpect(content().string(not(containsString("Scheda trimestrale</span>"))))
                 .andExpect(content().string(not(containsString("Monitoraggio</span>"))));
-        come(banco).get("/richieste/{id}?da=calendario", richiesta)
+        come(banco).get("/richieste/{id}?da=calendario", app, richiesta)
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString(
                         "href=\"/banco/dashboard#utenze\" data-sezioni=\"utenze catalogo\"")))
@@ -303,6 +316,30 @@ class CalendarioAppuntamentiIntegrazioneTest {
                 .andExpect(content().string(containsString("<span class=\"etichetta\">Monitoraggio</span>")));
     }
 
+    @Test
+    @DisplayName("Nel browser del telefono non c'è la barra in basso: resta il menu laterale, come sul computer")
+    void nelBrowserDelTelefonoIlMenuLaterale() throws Exception {
+        UUID richiesta = dati.appuntamento(aurora, accoglienza, operatore, Instant.parse("2030-03-12T09:00:00Z"),
+                "CONFERMATA");
+
+        for (HttpHeaders browser : new HttpHeaders[] {agente(SAFARI_IPHONE), new HttpHeaders()}) {
+            come(aurora).get("/richieste/{id}?da=calendario", browser, richiesta)
+                    .andExpect(status().isOk())
+                    .andExpect(content().string(not(containsString("class=\"barra-schede\""))))
+                    .andExpect(content().string(not(containsString("margine-app.js"))))
+                    .andExpect(content().string(containsString("<span>Conteggi</span>")));
+            come(banco).get("/banco/dashboard", browser)
+                    .andExpect(status().isOk())
+                    .andExpect(content().string(not(containsString("class=\"gestione-scelta\""))))
+                    .andExpect(content().string(not(containsString("class=\"barra-schede\""))));
+        }
+        come(banco).get("/banco/dashboard", agente(APP_IPHONE))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("class=\"gestione-scelta\"")))
+                .andExpect(content().string(containsString("class=\"barra-schede\"")));
+    }
+
+    /** Etichetta del collegamento di ritorno nella testata, con la freccia indietro. */
     private static final String RITORNO_AL_CALENDARIO = "icons.svg#back\"></use></svg> <span>Calendario</span>";
 
     @Test

@@ -10,6 +10,7 @@ import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Set;
 import java.util.Objects;
 import java.util.regex.MatchResult;
 import java.util.regex.Matcher;
@@ -23,11 +24,13 @@ import java.util.zip.ZipOutputStream;
  * foglio che il programma riempie, mentre stili, larghezze, unioni e impostazioni di stampa restano quelli del modello,
  * così il file scaricato ha lo stesso aspetto. Ogni cella da riempire esiste già nel modello, con il suo stile; i
  * testi sono stringhe in linea e mai formule, qualunque carattere contengano. Le formule del modello restano e ricevono
- * il risultato già calcolato, per i programmi che non le ricalcolano all'apertura.
+ * il risultato già calcolato, per i programmi che non le ricalcolano all'apertura. Un elenco del modello, come le
+ * figure professionali, si può ripetere tante volte quante servono: le righe sotto scorrono con i loro riferimenti.
  */
 final class ModelloXlsx {
 
     private static final String PARTE_FOGLIO = "xl/worksheets/sheet1.xml";
+    private static final String PARTE_CATENA = "xl/calcChain.xml";
     private static final Pattern CELLA = Pattern.compile(
             "<c r=\"([A-Z]{1,3}[0-9]{1,7})\"([^>]*?)(?:/>|>(.*?)</c>)", Pattern.DOTALL);
     private static final Pattern STILE = Pattern.compile(" s=\"([0-9]+)\"");
@@ -75,6 +78,54 @@ final class ModelloXlsx {
     final class Compilazione {
 
         private final Map<String, Valore> celle = new HashMap<>();
+        private ElencoRipetuto elenco;
+
+        /**
+         * Ripete un elenco del modello, prima di scrivere le celle: le righe sotto l'elenco si indicano poi con
+         * {@link #riga} e le voci con {@link #rigaDellaVoce}.
+         *
+         * @param prima prima riga dell'elenco nel modello
+         * @param righePerVoce righe di una voce, compresa quella vuota che la separa dalla successiva
+         * @param voci voci dell'elenco nel modello
+         * @param volte voci da scrivere
+         * @param colonne colonne che la prima riga di ogni voce deve avere, anche se il modello non ha la cella
+         * @return questa compilazione
+         * @throws IllegalStateException se la compilazione ha già un elenco ripetuto o celle scritte
+         */
+        Compilazione ripeti(int prima, int righePerVoce, int voci, int volte, String... colonne) {
+            if (elenco != null || !celle.isEmpty()) {
+                throw new IllegalStateException("L'elenco si ripete una volta sola, prima di scrivere le celle");
+            }
+            elenco = new ElencoRipetuto(prima, righePerVoce, voci, volte, Set.of(colonne));
+            return this;
+        }
+
+        /**
+         * @param rigaDelModello riga fuori dall'elenco ripetuto, come nel modello
+         * @return la stessa riga nel file compilato
+         */
+        int riga(int rigaDelModello) {
+            return elenco == null ? rigaDelModello : elenco.riga(rigaDelModello);
+        }
+
+        /**
+         * @param voce voce dell'elenco ripetuto, da 0
+         * @return la prima riga della voce nel file compilato
+         */
+        int rigaDellaVoce(int voce) {
+            return elenco.rigaDellaVoce(voce);
+        }
+
+        /**
+         * @param cella riferimento della cella
+         * @param espressione formula senza il segno uguale, al posto di quella del modello
+         * @param risultato risultato già calcolato
+         * @return questa compilazione
+         */
+        Compilazione formula(String cella, String espressione, Number risultato) {
+            celle.put(cella, new Valore(null, numerico(risultato), null, XmlSicuro.testo(espressione)));
+            return this;
+        }
 
         /**
          * @param cella riferimento della cella, come B3
@@ -82,7 +133,7 @@ final class ModelloXlsx {
          * @return questa compilazione
          */
         Compilazione testo(String cella, String testo) {
-            celle.put(cella, new Valore(testo == null || testo.isEmpty() ? null : testo, null, null));
+            celle.put(cella, new Valore(testo == null || testo.isEmpty() ? null : testo, null, null, null));
             return this;
         }
 
@@ -102,7 +153,7 @@ final class ModelloXlsx {
          * @return questa compilazione
          */
         Compilazione numero(String cella, Number numero, Integer stile) {
-            celle.put(cella, new Valore(null, numero == null ? null : numerico(numero), stile));
+            celle.put(cella, new Valore(null, numero == null ? null : numerico(numero), stile, null));
             return this;
         }
 
@@ -111,8 +162,18 @@ final class ModelloXlsx {
          * @throws IllegalStateException se una cella indicata non è nel modello
          */
         byte[] file() {
+            Map<String, byte[]> cambiate = new HashMap<>();
+            String daCompilare = foglio;
+            if (elenco != null) {
+                daCompilare = elenco.applicaAlFoglio(foglio);
+                byte[] catena = parti.get(PARTE_CATENA);
+                if (catena != null) {
+                    cambiate.put(PARTE_CATENA, elenco.applicaAllaCatena(new String(catena, StandardCharsets.UTF_8))
+                            .getBytes(StandardCharsets.UTF_8));
+                }
+            }
             Map<String, Valore> daScrivere = new HashMap<>(celle);
-            Matcher cella = CELLA.matcher(foglio);
+            Matcher cella = CELLA.matcher(daCompilare);
             String compilato = cella.replaceAll(trovata -> {
                 Valore valore = daScrivere.remove(trovata.group(1));
                 return Matcher.quoteReplacement(valore == null ? trovata.group() : valore.xml(trovata));
@@ -120,18 +181,19 @@ final class ModelloXlsx {
             if (!daScrivere.isEmpty()) {
                 throw new IllegalStateException("Celle assenti nel modello: " + daScrivere.keySet());
             }
-            return archivio(compilato.getBytes(StandardCharsets.UTF_8));
+            cambiate.put(PARTE_FOGLIO, compilato.getBytes(StandardCharsets.UTF_8));
+            return archivio(cambiate);
         }
     }
 
-    private byte[] archivio(byte[] foglioCompilato) {
+    private byte[] archivio(Map<String, byte[]> cambiate) {
         ByteArrayOutputStream uscita = new ByteArrayOutputStream();
         try (ZipOutputStream archivio = new ZipOutputStream(uscita)) {
             for (Map.Entry<String, byte[]> parte : parti.entrySet()) {
                 ZipEntry voce = new ZipEntry(parte.getKey());
                 voce.setTimeLocal(DATA_VOCI);
                 archivio.putNextEntry(voce);
-                archivio.write(PARTE_FOGLIO.equals(parte.getKey()) ? foglioCompilato : parte.getValue());
+                archivio.write(cambiate.getOrDefault(parte.getKey(), parte.getValue()));
                 archivio.closeEntry();
             }
         } catch (IOException ex) {
@@ -150,12 +212,14 @@ final class ModelloXlsx {
      * @param testo testo in linea
      * @param numero numero già in notazione XML
      * @param stile stile al posto di quello della cella del modello
+     * @param nuovaFormula formula già pronta per l'XML al posto di quella del modello; {@code null} per tenerla
      */
-    private record Valore(String testo, String numero, Integer stile) {
+    private record Valore(String testo, String numero, Integer stile, String nuovaFormula) {
 
         String xml(MatchResult trovata) {
             String apertura = "<c r=\"" + trovata.group(1) + "\"" + attributoStile(trovata.group(2));
-            String formula = trovata.group(3) == null ? "" : primo(FORMULA, trovata.group(3));
+            String formula = nuovaFormula != null ? "<f>" + nuovaFormula + "</f>"
+                    : trovata.group(3) == null ? "" : primo(FORMULA, trovata.group(3));
             if (testo != null) {
                 return apertura + " t=\"inlineStr\"><is><t xml:space=\"preserve\">" + XmlSicuro.testo(testo)
                         + "</t></is></c>";

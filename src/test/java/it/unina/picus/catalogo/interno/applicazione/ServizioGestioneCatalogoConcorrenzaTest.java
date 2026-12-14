@@ -27,7 +27,9 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import it.unina.picus.catalogo.api.CatalogoApi.DatiMisura;
+import it.unina.picus.catalogo.api.CatalogoApi.FasciaSettimanale;
 import it.unina.picus.catalogo.api.CatalogoApi.Misura;
+import it.unina.picus.catalogo.api.CatalogoApi.OffertaOpt;
 import it.unina.picus.catalogo.interno.dominio.CodiceMisuraDuplicatoException;
 import it.unina.picus.catalogo.interno.dominio.MisuraNonOffribileException;
 import it.unina.picus.richieste.api.ConflittoRichiestaException;
@@ -223,7 +225,8 @@ class ServizioGestioneCatalogoConcorrenzaTest {
 
             var esito = contesa(
                     () -> {
-                        offerta.registraOffertaOpt(opt, id, true);
+                        offerta.registraOfferteOpt(opt, List.of(new OffertaOpt(id, true,
+                                List.of(new FasciaSettimanale(1, "09:00", "11:00")))));
                         return "registrata";
                     },
                     true,
@@ -245,7 +248,8 @@ class ServizioGestioneCatalogoConcorrenzaTest {
                     true,
                     letturaBloccanteDi("catalogo_misure"),
                     () -> {
-                        offerta.registraOffertaOpt(opt, id, true);
+                        offerta.registraOfferteOpt(opt, List.of(new OffertaOpt(id, true,
+                                List.of(new FasciaSettimanale(1, "09:00", "11:00")))));
                         return "registrata";
                     });
 

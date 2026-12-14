@@ -57,3 +57,13 @@ test('a chi la riceve la riga dice se la lettura è da confermare; senza oggetto
     assert.equal(confermata.getAttribute('data-ricezione'), 'confermata');
     assert.equal(parti(confermata).allegati.title, '1 allegato');
 });
+
+test('l’anteprima della riga è il testo senza i segni della formattazione, quando il server la manda', t => {
+    prepara(t);
+    const [formattata, vecchia] = communicationRows([
+        comunicazione({ contenuto: '## Orari\n\n**Sabato** chiuso', anteprima: 'Orari Sabato chiuso' }),
+        comunicazione({ id: 'c3', contenuto: 'Testo  semplice\nsu due righe' })
+    ], { banco: true, formatDate: () => '' });
+    assert.equal(parti(formattata).identita.querySelector('.message-preview').textContent, 'Orari Sabato chiuso');
+    assert.equal(parti(vecchia).identita.querySelector('.message-preview').textContent, 'Testo semplice su due righe');
+});

@@ -46,8 +46,11 @@
                 </span>
                 <a href="/recupera">Password dimenticata?</a>
             </div>
-            <button type="submit" class="btn btn-primary btn-block" id="btnLogin">Accedi</button>
-            <button type="button" class="btn btn-secondary btn-block btn-passkey" id="btnPasskey" aria-describedby="esito-passkey"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#shield"></use></svg>Accedi con passkey</button>
+            <p class="form-text avviso-accesso" id="avviso-accesso">Il dispositivo resta connesso per
+                [[${durataAccessoPersistente}]] dall’accesso o dall’ultimo ripristino.
+                Se lo condividi, usa «Esci» quando hai finito.</p>
+            <button type="submit" class="btn btn-primary btn-block" id="btnLogin" aria-describedby="avviso-accesso">Accedi</button>
+            <button type="button" class="btn btn-secondary btn-block btn-passkey" id="btnPasskey" aria-describedby="avviso-accesso esito-passkey"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#shield"></use></svg>Accedi con passkey</button>
             <p id="esito-passkey" class="picus-esito auth-passkey-esito" role="status"></p>
         </form>
 
@@ -55,6 +58,7 @@
             <p>Primo accesso?</p>
             <a href="/attiva">Richiedi un link di attivazione</a>
         </div>
+        <nav th:replace="~{legale/comune :: informative}"></nav>
 
         <section class="demo-selector" aria-labelledby="titolo-demo" th:if="${demo}">
             <h2 id="titolo-demo">Profili dimostrativi</h2>
@@ -67,6 +71,5 @@
         </section>
     </div>
 </main>
-<footer th:replace="~{fragments/layout :: footer}"></footer>
 </body>
 </html>

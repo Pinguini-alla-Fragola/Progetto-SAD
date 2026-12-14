@@ -1,5 +1,6 @@
 package it.unina.picus.utenze.web;
 
+import java.util.List;
 import java.util.Optional;
 
 import org.slf4j.Logger;
@@ -12,6 +13,7 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.interno.applicazione.PreferenzeAccount;
+import it.unina.picus.utenze.web.ContenutoAiuto.VoceAiuto;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -33,9 +35,13 @@ class TestataAccountInterceptor implements WebMvcConfigurer, HandlerInterceptor 
     private static final String PAGINA_ERRORE = "error";
 
     private final PreferenzeAccount preferenze;
+    private final List<VoceAiuto> aiuto;
+    private final boolean informativeDisponibili;
 
-    TestataAccountInterceptor(PreferenzeAccount preferenze) {
+    TestataAccountInterceptor(PreferenzeAccount preferenze, InformativeAiuto informative) {
         this.preferenze = preferenze;
+        this.informativeDisponibili = informative.disponibili();
+        this.aiuto = ContenutoAiuto.voci(informativeDisponibili);
     }
 
     @Override
@@ -49,6 +55,7 @@ class TestataAccountInterceptor implements WebMvcConfigurer, HandlerInterceptor 
         if (vista == null || !paginaIntera(vista.getViewName())) {
             return;
         }
+        vista.addObject("informativeDisponibili", informativeDisponibili);
         if (!PAGINA_ERRORE.equals(vista.getViewName())) {
             aggiungiTestata(richiesta, vista);
             return;
@@ -63,7 +70,7 @@ class TestataAccountInterceptor implements WebMvcConfigurer, HandlerInterceptor 
 
     private void aggiungiTestata(HttpServletRequest richiesta, ModelAndView vista) {
         accountVerificato(richiesta).flatMap(identita -> preferenze.intestazione(identita.accountId()))
-                .ifPresent(intestazione -> vista.addObject(ATTRIBUTO, TestataAccount.di(intestazione)));
+                .ifPresent(intestazione -> vista.addObject(ATTRIBUTO, TestataAccount.di(intestazione, aiuto)));
     }
 
     /** I frammenti ({@code vista :: frammento}) e i redirect non hanno una testata da riempire. */

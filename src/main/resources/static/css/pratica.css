@@ -1,8 +1,7 @@
 /* PICUS · Pagina della richiesta, uguale per Banco, OPT ed erogatore: tappe in alto, fascia del prossimo passo, lavoro a
    sinistra e riepilogo a destra. */
-.request-page:has(.pratica), .request-page:has(.pratica) :is(.picus-navbar, .picus-footer) { background: var(--color-white); }
+.request-page:has(.pratica), .request-page:has(.pratica) .picus-navbar { background: var(--color-white); }
 .request-page:has(.pratica) .nav-inner { width: auto; min-height: var(--barra); margin-inline: 1.5rem; padding-block: .25rem; }
-.request-page:has(.pratica) .footer-inner { width: auto; margin-inline: 1.5rem; }
 .pratica { width: 100%; max-width: 80rem; margin-inline: auto; padding: 1.25rem 1.5rem 3rem; }
 /* Con la mappa degli erogatori la pagina usa tutta la larghezza. */
 .pratica:has(.cerca) { max-width: none; }
@@ -281,7 +280,7 @@
 }
 @media (max-width: 660px) {
     .pratica { padding: .75rem 1rem 1.5rem; }
-    .request-page:has(.pratica) :is(.nav-inner, .footer-inner) { margin-inline: 1rem; }
+    .request-page:has(.pratica) .nav-inner { margin-inline: 1rem; }
     .pratica-titolo h1 { font-size: 1.625rem; }
     .fatti-testa { display: grid; gap: .25rem; font-size: .875rem; }
     .tappe li { font-size: .6875rem; }

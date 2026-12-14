@@ -21,7 +21,7 @@
 | Schema ER · Utenze | ![Schema ER delle utenze](diagrams/schema-er/PICUS-Schema-ER-utenze.svg) | Colonne e chiavi di account, profili, token e inviti. |
 | Schema ER · Richieste | ![Schema ER delle richieste](diagrams/schema-er/PICUS-Schema-ER-richieste.svg) | Colonne e chiavi delle richieste, dello storico dei cambi di stato, dei contatti di disponibilità e della coda degli annullamenti dopo la revoca. |
 | Schema ER · Comunicazioni | ![Schema ER delle comunicazioni](diagrams/schema-er/PICUS-Schema-ER-comunicazioni.svg) | Colonne e chiavi di comunicazioni, destinatari, allegati e avvisi operativi. |
-| Schema ER · Monitoraggio | ![Schema ER del monitoraggio](diagrams/schema-er/PICUS-Schema-ER-monitoraggio.svg) | Colonne e chiavi di schede, conteggi, categorie e configurazione. |
+| Schema ER · Monitoraggio | ![Schema ER del monitoraggio](diagrams/schema-er/PICUS-Schema-ER-monitoraggio.svg) | Colonne e chiavi delle schede trimestrali, delle figure professionali con le ore dichiarate e delle finestre di rettifica. |
 
 ### Aggiornare le anteprime SVG
 

@@ -1,5 +1,8 @@
 import { api, ErroreHttp } from './area-client.js';
+import { impostaOrariCampo } from './campo-data.js';
 import { el } from './dom.js';
+import { LetturaRecente } from './lettura-recente.js';
+import { OrariAppuntamento } from './orari-appuntamento.js';
 import { messaggioErrore, mostraErroriForm, mostraEsito, pulisciErroriForm } from './esiti-form.js';
 import { formattaDataOra } from './formato-data.js';
 import { daIsoAOraDiRoma } from './fuso-roma.js';
@@ -9,6 +12,9 @@ const DI_PARTE = Object.freeze({ BANCO: 'del Banco', EROGATORE: 'dell’erogator
 const ALL_ALTRA_PARTE = Object.freeze({ BANCO: 'all’erogatore', EROGATORE: 'al Banco' });
 const NON_DISPONIBILI = 'Proposte non disponibili. Ricarica la pagina per riprovare.';
 const RILETTA = 'Nel frattempo la proposta è cambiata: ecco quella aggiornata. Rivedila prima di rispondere.';
+/** Le preferenze non si possono oscurare adesso: la proposta senza preferenze invece parte. */
+const PREFERENZE_NON_REGISTRABILI = 'PREFERENZE_NON_REGISTRABILI';
+const SENZA_PREFERENZE = 'Puoi anche inviare la proposta senza preferenze: svuota il campo e riprova.';
 
 export function percorsoProposte(richiestaId) {
     return '/api/richieste/' + encodeURIComponent(richiestaId) + '/proposte';
@@ -273,6 +279,7 @@ export class ScambioProposte {
             esito: byId('esito-proposte'), precedenti: byId('proposte-precedenti'), accordo: byId('form-accordo'),
             passo: byId('coordinamento-esito'), titoloLato: byId('titolo-da-accettare'), notaLato: byId('nota-da-accettare')
         };
+        this.letturaOrari = new LetturaRecente();
         this.trattativa = null;
         this.compilataPer = undefined;
         this.accordoPer = undefined;
@@ -306,7 +313,37 @@ export class ScambioProposte {
         this.mostraForm();
         this.mostraAccordo();
         this.mostraPrecedenti();
+        void this.aggiornaOrari();
         if (trattativa.aperta && this.nodi.passo) this.nodi.passo.textContent = passoPerLaParte(trattativa);
+    }
+
+    /** Una lettura per proposta e accordo. Un errore degli orari lascia operativa la trattativa. */
+    async aggiornaOrari() {
+        const { form, accordo } = this.nodi;
+        const proposta = form.elements.namedItem('dataOra');
+        const manuale = accordo?.elements.namedItem('dataOra');
+        this.letturaOrari.annulla();
+        impostaOrariCampo(proposta, null);
+        impostaOrariCampo(manuale, null);
+        if (!this.trattativa.aperta || this.sezione.dataset.orariOpt !== 'true') return;
+        const campi = [];
+        if (!form.hidden) campi.push(proposta);
+        if (manuale && propostaCorrente(this.trattativa)?.stato !== 'ACCETTATA') campi.push(manuale);
+        if (!campi.length) return;
+        const lettura = this.letturaOrari.avvia();
+        let orari;
+        try {
+            const fasce = await this.leggi(this.url + '/orari', { signal: lettura.signal, condividi: false });
+            if (fasce === null) return;
+            orari = new OrariAppuntamento(fasce, this.adesso);
+        } catch {
+            orari = new OrariAppuntamento(null, this.adesso);
+        } finally {
+            this.letturaOrari.conclusa(lettura);
+        }
+        if (lettura.attuale()) {
+            for (const campo of campi) impostaOrariCampo(campo, orari);
+        }
     }
 
     mostraCorrente() {
@@ -472,6 +509,11 @@ export class ScambioProposte {
         if (stato === 409) {
             if (await this.rileggi()) mostraEsito(this.nodi.esito, RILETTA, { errore: true });
             this.sezione.focus?.();
+            return;
+        }
+        if (causa?.codice === PREFERENZE_NON_REGISTRABILI) {
+            mostraErroriForm(this.nodi.form, { preferenze: SENZA_PREFERENZE });
+            mostraEsito(this.nodi.esito, messaggioErrore(causa), { errore: true });
             return;
         }
         mostraEsito(this.nodi.esito, messaggioErrore(causa), { errore: true, mostraLogin: stato === 401 });

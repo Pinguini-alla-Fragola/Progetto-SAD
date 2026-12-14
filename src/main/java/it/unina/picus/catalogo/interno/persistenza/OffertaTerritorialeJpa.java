@@ -1,61 +1,91 @@
 package it.unina.picus.catalogo.interno.persistenza;
 
+import it.unina.picus.catalogo.api.CatalogoApi.FasciaSettimanale;
 import it.unina.picus.catalogo.api.CatalogoApi.OffertaOpt;
 import it.unina.picus.catalogo.interno.dominio.OffertaTerritoriale;
 import it.unina.picus.shared.LetturaConLock;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
-import jakarta.persistence.Tuple;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalTime;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.UUID;
 
-/** Adattatore JPA della porta {@link OffertaTerritoriale}. */
+/** JPA per le entità e JDBC per le offerte con orari, nella stessa transazione. */
 @Repository
 @Transactional(readOnly = true)
 class OffertaTerritorialeJpa implements OffertaTerritoriale {
     private final EntityManager entityManager;
+    private final JdbcTemplate jdbc;
 
     /**
      * Collega l'adattatore alla persistenza del catalogo.
      *
      * @param entityManager gestore delle entità del catalogo
+     * @param jdbc lettura congiunta e scrittura in blocco degli orari nella stessa transazione
      */
-    OffertaTerritorialeJpa(EntityManager entityManager) {
+    OffertaTerritorialeJpa(EntityManager entityManager, JdbcTemplate jdbc) {
+        this.jdbc = jdbc;
         this.entityManager = entityManager;
     }
 
     @Override
     public List<OffertaOpt> elencoOffertaOpt(UUID optId) {
-        return entityManager.createQuery("""
-                select o.id.misuraId as misuraId, o.tramiteProfessionista as tramiteProfessionista
-                from OffertaOptJpa o where o.id.optId = :optId and o.attiva = true
-                order by o.id.misuraId
-                """, Tuple.class).setParameter("optId", optId).getResultList().stream()
-                .map(riga -> new OffertaOpt(riga.get("misuraId", Long.class),
-                        riga.get("tramiteProfessionista", Boolean.class)))
-                .toList();
+        return jdbc.query("""
+                select o.misura_id, o.tramite_professionista, f.giorno, f.inizio, f.fine
+                from catalogo_offerte_opt o
+                left join catalogo_orari_settimanali f using (opt_id, misura_id)
+                where o.opt_id = ? and o.attiva
+                order by o.misura_id, f.giorno, f.inizio, f.fine
+                """, righe -> {
+            var gruppi = new LinkedHashMap<Misura, List<FasciaSettimanale>>();
+            while (righe.next()) {
+                var misura = new Misura(righe.getLong("misura_id"), righe.getBoolean("tramite_professionista"));
+                var fasce = gruppi.computeIfAbsent(misura, chiave -> new ArrayList<>());
+                if (righe.getObject("giorno") != null) {
+                    fasce.add(new FasciaSettimanale(righe.getInt("giorno"),
+                            righe.getObject("inizio", LocalTime.class).toString(),
+                            righe.getObject("fine", LocalTime.class).toString()));
+                }
+            }
+            return gruppi.entrySet().stream().map(voce -> voce.getKey().offerta(voce.getValue())).toList();
+        }, optId);
     }
 
-    /**
-     * {@inheritDoc}
-     *
-     * <p>Usa un'unica istruzione: la chiave primaria serializza dichiarazioni concorrenti per la
-     * stessa coppia OPT e misura.</p>
-     */
+    /** La LEFT JOIN conserva anche le misure storiche senza orari. */
+    private record Misura(long id, boolean esterna) {
+        OffertaOpt offerta(List<FasciaSettimanale> fasce) {
+            return new OffertaOpt(id, esterna, fasce);
+        }
+    }
+
+    /** L'upsert serializza le sostituzioni concorrenti degli orari della stessa coppia OPT e misura. */
     @Override
     @Transactional(propagation = Propagation.MANDATORY)
-    public void registraOffertaOpt(UUID optId, long misuraId, boolean tramiteProfessionista) {
-        entityManager.createNativeQuery("""
+    public void registraOffertaOpt(UUID optId, OffertaOpt voce) {
+        jdbc.update("""
                 insert into catalogo_offerte_opt (opt_id, misura_id, tramite_professionista, attiva)
-                values (:optId, :misuraId, :tramiteProfessionista, true)
+                values (?, ?, ?, true)
                 on conflict (opt_id, misura_id)
                 do update set tramite_professionista = excluded.tramite_professionista, attiva = true
-                """).setParameter("optId", optId).setParameter("misuraId", misuraId)
-                .setParameter("tramiteProfessionista", tramiteProfessionista).executeUpdate();
+                """, optId, voce.misuraId(), voce.tramiteProfessionista());
+        jdbc.update("delete from catalogo_orari_settimanali where opt_id = ? and misura_id = ?", optId, voce.misuraId());
+        jdbc.batchUpdate("""
+                insert into catalogo_orari_settimanali (opt_id, misura_id, giorno, inizio, fine)
+                values (?, ?, ?, ?, ?)
+                """, voce.fasce().stream().distinct().toList(), 100, (comando, fascia) -> {
+            comando.setObject(1, optId);
+            comando.setLong(2, voce.misuraId());
+            comando.setInt(3, fascia.giorno());
+            comando.setObject(4, LocalTime.parse(fascia.inizio()));
+            comando.setObject(5, LocalTime.parse(fascia.fine()));
+        });
     }
 
     @Override

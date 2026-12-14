@@ -3,7 +3,10 @@ import assert from 'node:assert/strict';
 import { collegaSchermoIntero } from '../../main/resources/static/js/mappa-schermo-intero.js';
 import { prossimoGiro } from './supporto/ambiente.mjs';
 
-function preparaMappa({ nativo = true, negato = false } = {}) {
+const SAFARI_MAC = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Version/26.1 Safari/605.1.15';
+const APP_IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 26_1 like Mac OS X) AppleWebKit/605.1.15 PICUS-App/1.0.3 (iOS)';
+
+function preparaMappa({ nativo = true, negato = false, agente = SAFARI_MAC } = {}) {
     const documento = new EventTarget();
     const sezione = { ownerDocument: documento, selezione: 'napoli', viewBox: '10 20 300 170' };
     const testo = { textContent: 'Schermo intero' };
@@ -32,9 +35,11 @@ function preparaMappa({ nativo = true, negato = false } = {}) {
         }
     });
     sezione.parentNode = contenitore;
+    sezione.richiesteSchermoIntero = 0;
     documento.fullscreenEnabled = nativo;
     if (nativo) {
         sezione.requestFullscreen = async () => {
+            sezione.richiesteSchermoIntero++;
             if (negato) throw new Error('Disponibile solo nel riquadro');
             documento.fullscreenElement = sezione;
             documento.dispatchEvent(new Event('fullscreenchange'));
@@ -44,7 +49,7 @@ function preparaMappa({ nativo = true, negato = false } = {}) {
             documento.dispatchEvent(new Event('fullscreenchange'));
         };
     }
-    collegaSchermoIntero(sezione, pulsante, dialogo);
+    collegaSchermoIntero(sezione, pulsante, dialogo, undefined, { agente });
     return { documento, sezione, pulsante, dialogo, contenitore, testo };
 }
 
@@ -93,5 +98,21 @@ test('quando il browser nega il fullscreen si può usare la vista espansa e chiu
     dialogo.close();
     await prossimoGiro();
     assert.equal(sezione.parentNode, contenitore, 'Esc riporta la mappa al suo posto');
+    assert.equal(documento.activeElement, pulsante, 'il fuoco torna al pulsante');
+});
+
+test('nell’app per iPhone usa sempre la vista espansa: lo schermo intero di WebKit chiude l’app', async () => {
+    const { documento, sezione, pulsante, dialogo, contenitore } = preparaMappa({ agente: APP_IPHONE });
+
+    assert.equal(pulsante.hidden, false, 'il pulsante resta, anche se WebKit dichiara lo schermo intero');
+    await clicca(pulsante);
+    assert.equal(sezione.richiesteSchermoIntero, 0, 'lo schermo intero nativo non si chiede mai');
+    assert.equal(documento.fullscreenElement, undefined);
+    assert.equal(dialogo.open, true, 'si apre la vista espansa');
+    assert.equal(sezione.parentNode, dialogo);
+
+    await clicca(pulsante);
+    assert.equal(dialogo.open, false);
+    assert.equal(sezione.parentNode, contenitore, 'la mappa torna al suo posto');
     assert.equal(documento.activeElement, pulsante, 'il fuoco torna al pulsante');
 });

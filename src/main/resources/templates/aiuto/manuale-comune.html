@@ -25,14 +25,15 @@
     </ol>
     <p>
         Dopo 5 tentativi sbagliati in 5 minuti puoi riprovare con quella email una volta al minuto. Dopo 30 minuti
-        senza attività la sessione si chiude: accedi di nuovo.
+        senza attività la sessione si chiude. Se il dispositivo è ancora connesso, PICUS ne apre una nuova.
     </p>
     <h3>Restare connessi</h3>
     <p>
-        Dopo l’accesso, con la password o con la passkey, il telefono o il computer resta connesso: riaprendo PICUS
-        ritrovi la tua area senza ripetere l’accesso, fino a 30 giorni dall’ultima volta che lo usi. «Esci»
-        disconnette il dispositivo; il cambio della password e la revoca dell’account disconnettono tutti i dispositivi. Le
-        impostazioni del Banco chiedono comunque la password delle impostazioni o una passkey a ogni apertura.
+        Dopo l’accesso con la password o la passkey il dispositivo resta connesso per [[${durataAccessoPersistente}]].
+        Se riapri PICUS entro questo periodo, ritrovi la tua area senza ripetere l’accesso. A ogni ripristino
+        il periodo ricomincia. «Esci» disconnette il dispositivo. Il cambio della password e la revoca dell’account
+        disconnettono tutti i dispositivi. Le impostazioni del Banco chiedono comunque la password delle impostazioni
+        o una passkey a ogni apertura.
     </p>
     <h3>Password dimenticata</h3>
     <ol class="manuale-passi">
@@ -87,10 +88,15 @@
     <p>Esc chiude il menu e riporta il cursore sul pulsante che l’ha aperto.</p>
     <h3>Sul telefono</h3>
     <p>
-        Sul telefono le sezioni sono nella barra in basso, al posto del menu laterale: la sezione aperta ha l’icona
-        evidenziata.
+        Nel browser del telefono le sezioni sono nel menu laterale, come sul computer: lo apre il pulsante in alto
+        a sinistra.
+    </p>
+    <p>
+        Nell’app per iPhone e Android le sezioni sono nella barra in basso, al posto del menu laterale: la sezione
+        aperta ha l’icona evidenziata.
         <th:block th:if="${area == 'banco'}">«Gestione» raccoglie Utenze e Catalogo: in cima alla pagina scegli
             quale aprire.</th:block>
+        Nell’app per iPhone, scorrendo verso destra con un dito torni alla schermata precedente.
     </p>
 </section>
 
@@ -135,10 +141,13 @@
         Ricevi anche un’email di avviso con il solo collegamento a PICUS: il testo si legge nell’applicazione.
     </p>
     <ol class="manuale-passi">
-        <li>Apri la comunicazione dall’elenco o dalla notifica e scarica gli allegati, se ci sono.</li>
-        <li>Scegli «Confermo la lettura». PICUS registra data e ora della prima conferma e il Banco la vede.</li>
+        <li>Apri la comunicazione dall’elenco o dalla notifica. Un allegato si apre in anteprima con un clic:
+            PDF, immagini e testo si leggono senza scaricarli. Per salvarlo usa «Scarica».</li>
+        <li>Di norma la lettura si conferma appena apri la comunicazione. Se il Banco ha scelto la conferma
+            esplicita, scegli «Confermo la lettura». PICUS registra data e ora della prima conferma e il Banco la
+            vede.</li>
     </ol>
-    <p>Aprire una comunicazione non vale come conferma, e nemmeno l’email di avviso.</p>
+    <p>L’email di avviso non vale come conferma: conta l’apertura in PICUS o, se il Banco l’ha scelto, il pulsante.</p>
 </section>
 
 <section th:fragment="datiPersonali" id="dati-personali" class="manuale-sezione" aria-labelledby="dati-personali-titolo">
@@ -150,7 +159,8 @@
     </p>
     <p>
         Se il Banco ha attivato l’oscuramento, PICUS sostituisce i dati personali che trova nella descrizione di una
-        richiesta con segnaposto come «[Persona 1]» o «[Telefono 1]» prima di salvarla.
+        richiesta, nel motivo con cui la annulli o nelle preferenze di una proposta di appuntamento con segnaposto
+        come «[Persona 1]» o «[Telefono 1]» prima di salvarli.
     </p>
     <p class="manuale-esempio">
         <strong>Esempio.</strong> «Serve a [Persona 1], tel. [Telefono 1]» è il testo salvato per una descrizione

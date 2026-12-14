@@ -8,6 +8,7 @@ public enum GruppoOperazioni {
     COMUNICAZIONI("Comunicazioni"),
     CATALOGO("Catalogo"),
     MONITORAGGIO("Monitoraggio"),
+    ASSISTENTI("Assistenti AI"),
     IMPOSTAZIONI("Impostazioni del Banco");
 
     private final String etichetta;

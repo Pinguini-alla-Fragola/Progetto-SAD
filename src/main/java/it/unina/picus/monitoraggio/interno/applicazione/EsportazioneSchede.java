@@ -25,6 +25,8 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import it.unina.picus.monitoraggio.interno.dominio.Anagrafica;
 import it.unina.picus.monitoraggio.interno.dominio.ArchivioSchede;
+import it.unina.picus.monitoraggio.interno.dominio.CatalogoFigure;
+import it.unina.picus.monitoraggio.interno.dominio.FigureProfessionali;
 import it.unina.picus.monitoraggio.interno.dominio.RegoleAccessoMonitoraggio;
 import it.unina.picus.monitoraggio.interno.dominio.RisorsaMonitoraggioNonTrovataException;
 import it.unina.picus.monitoraggio.interno.dominio.Scheda;
@@ -53,14 +55,17 @@ public class EsportazioneSchede {
     private static final LocalDateTime DATA_VOCI = LocalDateTime.of(2026, 1, 1, 0, 0);
 
     private final ArchivioSchede archivio;
+    private final CatalogoFigure catalogo;
     private final ConsultazioneSchede consultazione;
     private final NomiAccountApi nomi;
     private final FileExcelMonitoraggio excel;
     private final CalendarioMonitoraggio calendario;
     private final TransactionTemplate solaLettura;
 
-    EsportazioneSchede(ArchivioSchede archivio, ConsultazioneSchede consultazione, NomiAccountApi nomi,
-            FileExcelMonitoraggio excel, CalendarioMonitoraggio calendario, PlatformTransactionManager transazioni) {
+    EsportazioneSchede(ArchivioSchede archivio, CatalogoFigure catalogo, ConsultazioneSchede consultazione,
+            NomiAccountApi nomi, FileExcelMonitoraggio excel, CalendarioMonitoraggio calendario,
+            PlatformTransactionManager transazioni) {
+        this.catalogo = catalogo;
         this.calendario = calendario;
         this.solaLettura = new TransactionTemplate(transazioni);
         this.solaLettura.setReadOnly(true);
@@ -84,7 +89,7 @@ public class EsportazioneSchede {
         Nominativo nominativo = nomi.nominativi(Set.of(autore)).get(autore);
         String trimestre = periodo(scheda.sintesi().trimestre());
         return new FileScaricabile(nomeFile("Scheda " + intestatario(scheda, nominativo) + " " + trimestre, XLSX),
-                FileScaricabile.XLSX, excel(scheda, nominativo));
+                FileScaricabile.XLSX, excel(scheda, nominativo, catalogo.figure()));
     }
 
     /**
@@ -105,7 +110,8 @@ public class EsportazioneSchede {
             for (Scheda scheda : lette.schede()) {
                 Nominativo nominativo = lette.nominativi().get(scheda.sintesi().autoreId());
                 String cartella = scheda.sintesi().tipo() == TipoScheda.OPERATORE ? "operatori/" : "opt/";
-                aggiungi(zip, unico(cartella, intestatario(scheda, nominativo), usati), excel(scheda, nominativo));
+                aggiungi(zip, unico(cartella, intestatario(scheda, nominativo), usati),
+                        excel(scheda, nominativo, lette.figure()));
             }
         } catch (IOException ex) {
             throw new UncheckedIOException("Archivio delle schede non scritto", ex);
@@ -119,11 +125,11 @@ public class EsportazioneSchede {
         schede.addAll(archivio.schedeDelTrimestre(trimestre, TipoScheda.OPT));
         Map<UUID, Nominativo> nominativi = schede.isEmpty() ? Map.of() : nomi.nominativi(
                 schede.stream().map(scheda -> scheda.sintesi().autoreId()).collect(Collectors.toSet()));
-        return new SchedeLette(schede, nominativi);
+        return new SchedeLette(schede, nominativi, catalogo.figure());
     }
 
-    /** Le schede di un trimestre con i nomi dei loro autori, lette insieme. */
-    private record SchedeLette(List<Scheda> schede, Map<UUID, Nominativo> nominativi) {}
+    /** Le schede di un trimestre con i nomi dei loro autori e le figure professionali, lette insieme. */
+    private record SchedeLette(List<Scheda> schede, Map<UUID, Nominativo> nominativi, FigureProfessionali figure) {}
 
     /**
      * @param attore identità verificata del Banco
@@ -140,9 +146,9 @@ public class EsportazioneSchede {
                 excel.totali(trimestre, archivio.totali(trimestre)));
     }
 
-    private byte[] excel(Scheda scheda, Nominativo nominativo) {
+    private byte[] excel(Scheda scheda, Nominativo nominativo, FigureProfessionali figure) {
         if (scheda.sintesi().tipo() == TipoScheda.OPERATORE) {
-            return excel.schedaOperatore(scheda);
+            return excel.schedaOperatore(scheda, figure.perScheda(scheda.dati()));
         }
         return nominativo == null ? excel.schedaOpt(scheda, null, null)
                 : excel.schedaOpt(scheda, nominativo.nome(), nominativo.riferimento());

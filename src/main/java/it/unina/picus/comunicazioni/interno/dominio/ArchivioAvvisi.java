@@ -80,6 +80,22 @@ public interface ArchivioAvvisi {
     void registraSchedeComplete(int anno, int trimestre, Collection<UUID> destinatari, Instant istante);
 
     /**
+     * Registra un passaggio del trimestre se il suo progressivo supera l'ultimo registrato per quel trimestre, tra
+     * schede complete e trimestre riaperto. Il confronto e la scrittura avvengono sotto un blocco del trimestre, così
+     * due passaggi consegnati insieme non registrano entrambi lo stesso progressivo superato.
+     *
+     * @param tipo {@link TipoAvviso#SCHEDE_TRIMESTRE_COMPLETE} o {@link TipoAvviso#SCHEDE_TRIMESTRE_RIAPERTO}
+     * @param anno anno del trimestre
+     * @param trimestre numero del trimestre, da 1 a 4
+     * @param progressivo numero del passaggio, da 1
+     * @param destinatari account da notificare
+     * @param istante istante della registrazione
+     * @return {@code true} se il passaggio è stato registrato
+     */
+    boolean registraPassaggioTrimestre(TipoAvviso tipo, int anno, int trimestre, int progressivo,
+            Collection<UUID> destinatari, Instant istante);
+
+    /**
      * Registra la notifica di una comunicazione appena inviata per ognuno dei suoi destinatari, già registrati nella
      * stessa transazione.
      *

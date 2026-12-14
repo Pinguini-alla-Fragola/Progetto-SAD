@@ -240,7 +240,10 @@ class CampoData {
     collega() {
         const { originale, testo, apri, parti } = this;
         apri.addEventListener('click', () => (this.aperto() ? this.chiudi({ riporta: true }) : this.apriCalendario()));
-        testo.addEventListener('input', evento => this.mascheraScrittura(evento));
+        testo.addEventListener('input', evento => {
+            this.mascheraScrittura(evento);
+            this.aggiornaAvviso();
+        });
         testo.addEventListener('change', () => this.leggiScritto());
         testo.addEventListener('keydown', evento => {
             if (evento.altKey && evento.key === 'ArrowDown') {
@@ -299,11 +302,36 @@ class CampoData {
         // Un testo non valido resta com'è, così chi scrive lo può correggere; un valore arrivato dal codice lo sostituisce.
         if (originale.value || testo.getAttribute('aria-invalid') !== 'true') {
             testo.value = atteso;
+            this.aggiornaAvviso();
             if (originale.value) {
                 originale.setCustomValidity('');
                 this.aggiornaAttributi();
             }
         }
+    }
+
+    /** Collega gli orari facoltativi al solo campo interessato, senza riscrivere il valore digitato. */
+    impostaOrari(orari) {
+        this.orari = orari;
+        if (orari && !this.nota) {
+            this.nota = this.documento.createElement('span');
+            this.nota.id = nuovoId('data-orari');
+            this.nota.className = 'data-orari';
+            this.nota.setAttribute('role', 'status');
+            this.contenitore.after(this.nota);
+        }
+        this.aggiornaAvviso();
+        this.aggiornaAttributi();
+    }
+
+    aggiornaAvviso() {
+        if (!this.nota) return;
+        const iso = isoDaTesto(this.testo.value, true);
+        const { min, max } = this.originale;
+        const fuoriLimiti = !iso || (min && iso < min) || (max && iso > max);
+        const avviso = fuoriLimiti ? '' : this.orari?.avviso(iso);
+        this.nota.textContent = this.orari?.stato || avviso || '';
+        this.nota.hidden = !this.nota.textContent;
     }
 
     aggiornaAttributi() {
@@ -317,21 +345,45 @@ class CampoData {
         const invalido = originale.getAttribute('aria-invalid');
         if (invalido) testo.setAttribute('aria-invalid', invalido);
         else if (originale.validationMessage === '' || originale.value) testo.removeAttribute('aria-invalid');
-        const descrizioni = [originale.getAttribute('aria-describedby'), this.aiuto.id].filter(Boolean).join(' ');
+        const descrizioni = [originale.getAttribute('aria-describedby'), this.aiuto.id, this.nota?.id].filter(Boolean).join(' ');
         testo.setAttribute('aria-describedby', descrizioni);
         if (apri.disabled && this.aperto()) this.chiudi();
-        else if (this.aperto()) this.disegna();
+        else if (this.aperto()) this.ridisegnaConFocus();
+    }
+
+    /**
+     * Una risposta tardiva può cambiare le ore disponibili mentre si naviga con le frecce.
+     * Ritrova il pulsante per valore, indipendentemente dalla posizione e dall'ora scelta nella bozza.
+     */
+    ridisegnaConFocus() {
+        const attivo = this.documento.activeElement;
+        const dati = this.cal.contains(attivo) ? attivo.dataset : null;
+        this.disegna();
+        if (!dati) return;
+
+        const chiave = ['ora', 'giorno', 'anno', 'comando'].find(nome => dati[nome]);
+        if (!chiave) return;
+        const voci = [...this.cal.querySelectorAll(`[data-${chiave}]`)];
+        const corrente = voci.find(voce => voce.dataset[chiave] === dati[chiave] && !voce.disabled);
+        if (!corrente) {
+            this.metti();
+            return;
+        }
+        if (chiave !== 'comando') {
+            for (const voce of voci) voce.tabIndex = voce === corrente ? 0 : -1;
+        }
+        corrente.focus();
     }
 
     /** {@return il primo e l'ultimo giorno che il campo accetta} */
     limiti() {
         const { originale } = this;
         const oggi = this.oggi();
-        const minimo = leggiGiorno(originale.min) ?? { anno: oggi.anno - ANNI_PRIMA, mese: 1, giorno: 1 };
+        const inizio = this.orari ? oggi : { anno: oggi.anno - ANNI_PRIMA, mese: 1, giorno: 1 };
+        const minimo = leggiGiorno(originale.min) ?? inizio;
         const massimo = leggiGiorno(originale.max) ?? { anno: oggi.anno + ANNI_DOPO, mese: 12, giorno: 31 };
         return {
-            minimo: confronta(isoGiorno(minimo), isoGiorno({ anno: oggi.anno - ANNI_PRIMA, mese: 1, giorno: 1 })) < 0
-                ? { anno: oggi.anno - ANNI_PRIMA, mese: 1, giorno: 1 } : minimo,
+            minimo: confronta(isoGiorno(minimo), isoGiorno(inizio)) < 0 ? inizio : minimo,
             massimo: confronta(isoGiorno(massimo), isoGiorno({ anno: oggi.anno + ANNI_DOPO, mese: 12, giorno: 31 })) > 0
                 ? { anno: oggi.anno + ANNI_DOPO, mese: 12, giorno: 31 } : massimo
         };
@@ -351,7 +403,8 @@ class CampoData {
         const { min, max } = this.originale;
         const minimo = ISO_DATA_ORA.test(min) ? min.slice(0, 16) : '';
         const massimo = ISO_DATA_ORA.test(max) ? max.slice(0, 16) : '';
-        return (!minimo || valore >= minimo) && (!massimo || valore <= massimo);
+        return (!minimo || valore >= minimo) && (!massimo || valore <= massimo)
+            && (!this.orari || this.orari.valido(valore));
     }
 
     limita(giorno) {
@@ -395,8 +448,14 @@ class CampoData {
 
     disegna() {
         const { cal } = this;
-        const scorrimento = cal.querySelector('.cal-ore-scelte')?.scrollLeft;
+        const scorrimento = this.orari ? undefined : cal.querySelector('.cal-ore-scelte')?.scrollLeft;
         const parti = [this.disegnaTesta(), this.vista === 'anni' ? this.disegnaAnni() : this.disegnaGiorni()];
+        if (this.orari && !this.orari.stato && this.vista === 'giorni') {
+            const legenda = this.documento.createElement('span');
+            legenda.className = 'cal-legenda';
+            legenda.textContent = this.orari.legenda;
+            parti.push(legenda);
+        }
         if (this.conOra && this.vista === 'giorni') parti.push(this.disegnaOre());
         parti.push(this.disegnaPiede());
         cal.replaceChildren(...parti.filter(Boolean));
@@ -405,8 +464,8 @@ class CampoData {
     }
 
     /**
-     * La riga degli orari resta dov'era quando il calendario si ridisegna (un giorno scelto, un mese cambiato); appena
-     * aperta mostra l'orario scelto, o il primo che si può scegliere, invece di partire sempre dalle 7.
+     * Mantiene lo scorrimento del campo ordinario. Per gli appuntamenti centra l'ora scelta oppure
+     * l'inizio della prima fascia utile anche quando cambia il giorno.
      */
     mostraOrari(scorrimento) {
         const riga = this.cal.querySelector('.cal-ore-scelte');
@@ -427,6 +486,7 @@ class CampoData {
         const freccia = (etichetta, mesi) => {
             const pulsante = documento.createElement('button');
             pulsante.type = 'button';
+            pulsante.dataset.comando = mesi < 0 ? 'precedente' : 'successivo';
             pulsante.setAttribute('aria-label', etichetta);
             pulsante.append(icona(documento, 'arrow'));
             const vicino = spostaMesi({ ...mostrato, giorno: 1 }, mesi);
@@ -441,6 +501,7 @@ class CampoData {
         const mese = documento.createElement('button');
         mese.type = 'button';
         mese.className = 'cal-mese';
+        mese.dataset.comando = 'mese';
         mese.setAttribute('aria-expanded', String(this.vista === 'anni'));
         const scritta = documento.createElement('span');
         scritta.setAttribute('aria-live', 'polite');
@@ -500,6 +561,10 @@ class CampoData {
                     pulsante.setAttribute('aria-current', 'date');
                 }
                 pulsante.disabled = !this.ammesso(giorno);
+                if (!pulsante.disabled && this.orari?.primaUtile(iso, this.originale.min, this.originale.max)) {
+                    pulsante.classList.add('in-fascia');
+                    pulsante.setAttribute('aria-label', pulsante.getAttribute('aria-label') + ', ' + this.orari.etichettaGiorno);
+                }
                 pulsante.addEventListener('click', () => this.scegliGiorno(giorno));
                 pulsante.addEventListener('keydown', evento => this.tastoGiorno(evento));
                 cella.append(pulsante);
@@ -547,9 +612,12 @@ class CampoData {
         // Col mouse la rotella scorre la riga in orizzontale: senza, gli orari dopo le 9 si raggiungono solo trascinando
         // la barra di scorrimento.
         scelte.addEventListener('wheel', evento => scorriConRotella(scelte, evento), { passive: false });
-        const orari = orariProposti(this.oraScelta);
-        const abilitati = orari.filter(ora => this.oraAmmessa(ora));
-        const attivo = abilitati.includes(this.oraScelta) ? this.oraScelta : abilitati[0];
+        const data = this.scelto ? isoGiorno(this.scelto) : null;
+        const prima = data && this.orari?.primaUtile(data, this.originale.min, this.originale.max);
+        const griglia = orariProposti(this.oraScelta);
+        const orari = this.orari?.suggerimenti(data, griglia, prima) ?? griglia;
+        const abilitati = new Set(orari.filter(ora => this.oraAmmessa(ora)));
+        const attivo = abilitati.has(this.oraScelta) ? this.oraScelta : prima ?? abilitati.values().next().value;
         for (const ora of orari) {
             const voce = documento.createElement('button');
             voce.type = 'button';
@@ -557,7 +625,11 @@ class CampoData {
             voce.textContent = ora;
             voce.dataset.ora = ora;
             voce.setAttribute('aria-pressed', String(ora === this.oraScelta));
-            voce.disabled = !this.oraAmmessa(ora);
+            voce.disabled = !abilitati.has(ora);
+            if (!voce.disabled && this.orari?.inFascia(data, ora)) {
+                voce.classList.add('in-fascia');
+                voce.setAttribute('aria-label', ora + ', ' + this.orari.etichettaOra);
+            }
             voce.tabIndex = ora === attivo ? 0 : -1;
             voce.addEventListener('click', () => {
                 this.oraScelta = ora;
@@ -567,8 +639,22 @@ class CampoData {
             voce.addEventListener('keydown', evento => this.tastoOra(evento));
             scelte.append(voce);
         }
+        const descrizione = this.orari?.descrizione(data);
+        if (descrizione) nome.textContent += ' · ' + descrizione;
         ore.append(nome, scelte);
+        this.aggiungiAvviso(ore, data);
         return ore;
+    }
+
+    aggiungiAvviso(ore, data) {
+        if (!data || !this.oraScelta || !this.orari || !this.oraAmmessa(this.oraScelta)) return;
+        const avviso = this.orari.avviso(data + 'T' + this.oraScelta);
+        if (!avviso) return;
+        const nota = this.documento.createElement('span');
+        nota.className = 'cal-avviso';
+        nota.setAttribute('role', 'status');
+        nota.textContent = avviso;
+        ore.append(nota);
     }
 
     disegnaPiede() {
@@ -578,6 +664,7 @@ class CampoData {
         const pulsante = (testo, classe, azione) => {
             const elemento = documento.createElement('button');
             elemento.type = 'button';
+            elemento.dataset.comando = testo;
             elemento.className = `btn ${classe} btn-sm`;
             elemento.textContent = testo;
             elemento.addEventListener('click', azione);
@@ -626,7 +713,7 @@ class CampoData {
     }
 
     conferma() {
-        if (!this.scelto || !this.oraScelta) return;
+        if (!this.scelto || !this.oraScelta || !this.ammesso(this.scelto) || !this.oraAmmessa(this.oraScelta)) return;
         this.scrivi(`${isoGiorno(this.scelto)}T${this.oraScelta}`);
     }
 
@@ -680,13 +767,21 @@ class CampoData {
     }
 }
 
-const collegati = new WeakSet();
+const collegati = new WeakMap();
+
+/** Aggiorna i suggerimenti del calendario anche quando i controlli di pagina sono già stati inizializzati. */
+export function impostaOrariCampo(campo, orari) {
+    if (campo?.type !== 'datetime-local') return;
+    const calendario = collegati.get(campo) ?? (orari && collegaCampoData(campo));
+    calendario?.impostaOrari(orari);
+}
 
 /** Arricchisce un campo data o data e ora; uno già arricchito, o con data-nativo, resta com'è. */
 export function collegaCampoData(campo, opzioni = {}) {
     if (collegati.has(campo) || campo.matches('[data-nativo]') || !['date', 'datetime-local'].includes(campo.type)) return null;
-    collegati.add(campo);
-    return new CampoData(campo, opzioni);
+    const calendario = new CampoData(campo, opzioni);
+    collegati.set(campo, calendario);
+    return calendario;
 }
 
 /** Arricchisce ogni campo data dentro la radice, la radice compresa. */

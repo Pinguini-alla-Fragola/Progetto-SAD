@@ -1,6 +1,10 @@
 import { seguiCodaBanco } from './coda-banco.js';
+import { initFigureProfessionaliBanco } from './impostazioni-figure.js';
 import { initImpostazioniMonitoraggioBanco } from './impostazioni-monitoraggio.js';
 import { initPrivacyBanco } from './impostazioni-privacy.js';
+import { initMisurazioneBanco } from './impostazioni-misurazione.js';
+import { initLetturaBanco } from './impostazioni-lettura.js';
+import { initAssistentiBanco } from './impostazioni-assistenti.js';
 import { collegaSbloccoImpostazioni } from './sblocco-impostazioni.js';
 import { initImportazioneOpt } from './importazione-opt.js';
 import { initOfferteLatoBanco } from './offerte-lato-banco.js';
@@ -29,7 +33,11 @@ export function sezioniArea() {
                 .then(({ initMonitoraggioBanco }) => initMonitoraggioBanco())],
             ['sblocco delle impostazioni', () => collegaSbloccoImpostazioni()],
             ['impostazioni del monitoraggio', initImpostazioniMonitoraggioBanco],
+            ['figure professionali', () => initFigureProfessionaliBanco()],
+            ['conferma di lettura', initLetturaBanco],
             ['privacy dei dati', initPrivacyBanco],
+            ['misurazione delle aperture', initMisurazioneBanco],
+            ['assistenti AI', () => initAssistentiBanco()],
             ['registro delle operazioni', () => import('./registro-operazioni.js')
                 .then(({ initRegistroOperazioni }) => initRegistroOperazioni())],
             ['richieste', () => seguiCodaBanco()],
