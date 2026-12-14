@@ -420,7 +420,7 @@ class RegistroOperazioniBlackBoxTest {
 
         assertThat(JsonPath.<List<String>>read(catalogo, "$.gruppi[*].codice")).as("gruppi")
             .containsExactly("ACCESSI", "UTENZE", "RICHIESTE", "COMUNICAZIONI", "CATALOGO", "MONITORAGGIO",
-                "IMPOSTAZIONI");
+                "ASSISTENTI", "IMPOSTAZIONI");
         assertThat(JsonPath.<List<String>>read(catalogo, "$.esiti[*].codice")).as("esiti")
             .containsExactly("RIUSCITA", "NEGATA", "NON_VALIDA", "CONFLITTO", "ERRORE");
         assertThat(JsonPath.<List<String>>read(catalogo, "$.ruoli[*].etichetta")).as("ruoli")
