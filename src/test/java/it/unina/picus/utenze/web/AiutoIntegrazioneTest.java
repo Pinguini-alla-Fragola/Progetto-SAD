@@ -82,9 +82,8 @@ class AiutoIntegrazioneTest {
             assertThat(informativa.id()).as(percorso).contains("menu-account");
             assertThat(informativa.conClasse("nav-link")).as(percorso)
                 .extracting(a -> a.getAttributeValue("href")).contains(dashboard);
-            assertThat(informativa.tutti("a").stream()
-                .anyMatch(a -> PREFERENZE_EMAIL.equals(a.getAttributeValue("href"))))
-                .as("preferenze email per %s in %s", ruolo, percorso).isEqualTo(ruolo != RuoloUtente.BANCO);
+            assertThat(informativa.tutti("a")).as("niente preferenze email per %s in %s", ruolo, percorso)
+                .extracting(a -> a.getAttributeValue("href")).doesNotContain(PREFERENZE_EMAIL);
         }
     }
 
@@ -108,7 +107,7 @@ class AiutoIntegrazioneTest {
     }
 
     @ParameterizedTest(name = "{0}")
-    @ValueSource(strings = {"/login", "/attiva", "/recupera", "/legale/termini", "/legale/informativa"})
+    @ValueSource(strings = {"/login", "/attiva", "/recupera", "/legale/termini"})
     @DisplayName("Le pagine di accesso e i testi legali collegano entrambe le informative")
     void collegamentiPubblici(String percorso) throws Exception {
         DocumentoHtml pagina = pagina(mvc.perform(get(percorso).accept(MediaType.TEXT_HTML)));

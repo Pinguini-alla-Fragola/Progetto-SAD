@@ -13,16 +13,19 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 
 import it.unina.picus.comunicazioni.api.ComunicazioniApi.TipoDestinatari;
 import it.unina.picus.comunicazioni.interno.applicazione.ConsultazioneComunicazioni;
+import it.unina.picus.comunicazioni.interno.applicazione.LetturaComunicazioni;
 import it.unina.picus.comunicazioni.interno.applicazione.RisorsaComunicazioniNonTrovataException;
 import it.unina.picus.comunicazioni.interno.applicazione.ServizioImpostazioneLettura;
 import it.unina.picus.comunicazioni.interno.dominio.ComunicazioneSalvata;
 import it.unina.picus.comunicazioni.interno.dominio.FormatoTesto;
 import it.unina.picus.comunicazioni.interno.dominio.GenereComunicazione;
 import it.unina.picus.comunicazioni.interno.dominio.InfoAllegato;
+import it.unina.picus.comunicazioni.interno.dominio.PostaAvvisi;
 import it.unina.picus.comunicazioni.interno.dominio.TestoComunicazione;
 import it.unina.picus.comunicazioni.interno.dominio.TipoAllegato;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
@@ -65,10 +68,24 @@ class PaginaComunicazioneController {
 
     private final ConsultazioneComunicazioni consultazione;
     private final ServizioImpostazioneLettura lettura;
+    private final LetturaComunicazioni aperture;
 
-    PaginaComunicazioneController(ConsultazioneComunicazioni consultazione, ServizioImpostazioneLettura lettura) {
+    PaginaComunicazioneController(ConsultazioneComunicazioni consultazione, ServizioImpostazioneLettura lettura,
+            LetturaComunicazioni aperture) {
         this.consultazione = consultazione;
         this.lettura = lettura;
+        this.aperture = aperture;
+    }
+
+    /**
+     * Pagina della comunicazione aperta dal pulsante dell'email: conta l'apertura, la prima volta e solo per
+     * l'account destinatario, poi torna all'indirizzo senza il codice, che così non resta nella cronologia.
+     */
+    @GetMapping(value = "/comunicazioni/{comunicazioneId}", params = PostaAvvisi.PARAMETRO_LINK)
+    String dallEmail(IdentitaAutenticata attore, @PathVariable UUID comunicazioneId,
+            @RequestParam(PostaAvvisi.PARAMETRO_LINK) String codice) {
+        aperture.apertaDallEmail(attore, comunicazioneId, codice);
+        return "redirect:/comunicazioni/" + comunicazioneId;
     }
 
     @GetMapping("/comunicazioni/{comunicazioneId}")

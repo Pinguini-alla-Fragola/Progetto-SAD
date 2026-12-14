@@ -31,9 +31,9 @@ import jakarta.servlet.http.HttpServletRequest;
  * legge e lo verifica con {@code POST /api/auth/attiva/verifica}; la richiesta {@code GET /attiva} non riceve mai
  * il token. Gli errori seguono il formato comune delle API, anche per un corpo JSON illeggibile.</p>
  *
- * <p>Per OPT e operatori la verifica dice di mostrare i Termini e l'informativa con le due caselle (#262), con le
- * versioni dei due testi: la conferma porta le scelte con quelle versioni. Senza i Termini accettati l'account resta in
- * attesa; una scelta su un testo cambiato nel frattempo risponde 409 {@code TESTI_CAMBIATI} e il link resta
+ * <p>Per OPT e operatori la verifica dice di mostrare i Termini con la casella da spuntare (#262), con la
+ * loro versione: la conferma porta l'accettazione di quella versione. Senza i Termini accettati l'account resta in
+ * attesa; un'accettazione di un testo cambiato nel frattempo risponde 409 {@code TESTI_CAMBIATI} e il link resta
  * valido.</p>
  */
 @RestController
@@ -77,7 +77,7 @@ class AttivazioneController {
         String token = corpo.token() instanceof String testo ? testo : null;
         return ResponseEntity.ok(attivazioneService.daAttivare(token)
                 .map(account -> new EsitoVerifica(true, account.email(), account.consensiRichiesti(),
-                        account.versioneTermini(), account.versioneInformativa()))
+                        account.versioneTermini()))
                 .orElse(EsitoVerifica.NON_VALIDO));
     }
 
@@ -87,40 +87,32 @@ class AttivazioneController {
      *
      * @param valido se il link si può ancora usare
      * @param email email dell'account da attivare, assente se il link non è valido
-     * @param consensiRichiesti {@code true} se la pagina mostra Termini, informativa e le due caselle (OPT e
+     * @param consensiRichiesti {@code true} se la pagina mostra i Termini con la casella da spuntare (OPT e
      *                          operatori), assente se il link non è valido
-     * @param versioneTermini versione dei Termini mostrati, solo con le caselle
-     * @param versioneInformativa versione dell'informativa mostrata, solo con le caselle
+     * @param versioneTermini versione dei Termini mostrati, solo con la casella
      */
     @JsonInclude(JsonInclude.Include.NON_NULL)
-    record EsitoVerifica(boolean valido, String email, Boolean consensiRichiesti, String versioneTermini,
-            String versioneInformativa) {
-        static final EsitoVerifica NON_VALIDO = new EsitoVerifica(false, null, null, null, null);
+    record EsitoVerifica(boolean valido, String email, Boolean consensiRichiesti, String versioneTermini) {
+        static final EsitoVerifica NON_VALIDO = new EsitoVerifica(false, null, null, null);
     }
 
     /**
      * Corpo della scelta della password con il link. Token e password non compaiono nel testo del record, così non
-     * finiscono nei log. Le due scelte valgono per OPT e operatori; una scelta assente vale come casella non spuntata.
+     * finiscono nei log. L'accettazione dei Termini vale per OPT e operatori; assente vale come casella non spuntata.
      *
      * @param token token del link
      * @param nuovaPassword password scelta
      * @param accettaTermini {@code true} se accetta i Termini e condizioni
-     * @param consensoMisurazione {@code true} se resta nella misurazione delle aperture delle email, {@code false} se
-     *                            se ne esclude
      * @param versioneTermini versione dei Termini mostrata dalla verifica del link
-     * @param versioneInformativa versione dell'informativa mostrata dalla verifica del link
      */
     @JsonRigoroso(campo = "token", messaggio = MESSAGGIO_TOKEN)
     record RichiestaAttivazione(@FormatoJson(MESSAGGIO_TOKEN) String token,
             @FormatoJson(MESSAGGIO_PASSWORD) String nuovaPassword,
             @FormatoJson(MESSAGGIO_SCELTA) Boolean accettaTermini,
-            @FormatoJson(MESSAGGIO_SCELTA) Boolean consensoMisurazione,
-            @FormatoJson(MESSAGGIO_VERSIONE) String versioneTermini,
-            @FormatoJson(MESSAGGIO_VERSIONE) String versioneInformativa) {
+            @FormatoJson(MESSAGGIO_VERSIONE) String versioneTermini) {
 
         SceltaAttivazione scelte() {
-            return new SceltaAttivazione(Boolean.TRUE.equals(accettaTermini), Boolean.TRUE.equals(consensoMisurazione),
-                    versioneTermini, versioneInformativa);
+            return new SceltaAttivazione(Boolean.TRUE.equals(accettaTermini), versioneTermini);
         }
 
         @Override

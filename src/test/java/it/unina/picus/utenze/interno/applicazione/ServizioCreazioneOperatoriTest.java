@@ -68,7 +68,7 @@ class ServizioCreazioneOperatoriTest {
 
     /** OPT e operatori attivano accettando i Termini, senza consenso alla misurazione delle aperture. */
     private static final SceltaAttivazione SOLO_TERMINI =
-            new SceltaAttivazione(true, false, TestoLegale.TERMINI.versione(), null);
+            new SceltaAttivazione(true, TestoLegale.TERMINI.versione());
 
     private static final String PRIMA_PASSWORD = "Password-prima-154";
     private static final String SECONDA_PASSWORD = "Password-seconda-154";

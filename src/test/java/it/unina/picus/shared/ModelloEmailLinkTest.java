@@ -136,26 +136,19 @@ class ModelloEmailLinkTest {
     }
 
     @Test
-    @Tag("issue-322")
-    @DisplayName("L'email misurata aggiunge all'HTML l'immagine da 1 pixel e la nota con le preferenze; il testo no")
-    void emailMisurata() {
-        String immagine = "https://picus.test/email/aperture/" + "A".repeat(43);
-        String preferenze = "https://picus.test/account/preferenze-email";
+    @Tag("issue-262")
+    @DisplayName("L'email con il solo pulsante non ripete l'indirizzo sotto il pulsante e non ha immagini; il testo resta")
+    void soloPulsante() {
         Contenuto normale = esempio();
-        Contenuto misurata = ModelloEmailLink.componiMisurata(TESTI, new Introduzione("L’account PICUS di ",
+        Contenuto soloPulsante = ModelloEmailLink.componiSoloPulsante(TESTI, new Introduzione("L’account PICUS di ",
                 "Parrocchia San Gennaro", " è pronto."), List.of(new Dato("Email dell’account",
-                "segreteria@parrocchia.it")), LINK, new ModelloEmailLink.Misurazione(immagine, preferenze));
+                "segreteria@parrocchia.it")), LINK);
 
-        assertThat(misurata.oggetto()).isEqualTo(normale.oggetto());
-        assertThat(misurata.testo()).as("il testo semplice non ha immagini né note").isEqualTo(normale.testo());
-        assertThat(misurata.html())
-                .contains("<img src=\"" + immagine + "\" width=\"1\" height=\"1\" alt=\"\"",
-                        "uguale per tutti i destinatari, che conta in forma anonima",
-                        "href=\"" + preferenze + "\"",
-                        "border:0;\">\n</body>");
-        assertThat(misurata.html().indexOf(immagine)).as("immagine in fondo, dopo la nota")
-                .isGreaterThan(misurata.html().indexOf("in forma anonima"));
-        assertThat(normale.html()).doesNotContain("width=\"1\"", "in forma anonima", "preferenze");
+        assertThat(soloPulsante.oggetto()).isEqualTo(normale.oggetto());
+        assertThat(soloPulsante.testo()).as("il testo semplice ha ancora il link").isEqualTo(normale.testo());
+        assertThat(normale.html()).contains("copia questo indirizzo nel browser");
+        assertThat(soloPulsante.html()).contains("href=\"" + LINK + "\"")
+                .doesNotContain("copia questo indirizzo", ">" + LINK + "<", "width=\"1\"");
     }
 
     /** Aggiunge a {@code parti} la parte e, se è composta, tutte le sue sottoparti. */
