@@ -103,7 +103,7 @@ class ConsegnaAvvisiEmail {
      */
     boolean consegnaDovuti() {
 <span class="fc" id="L105">        chiudiEsauriti();</span>
-<span class="pc bpc" id="L106" title="1 of 2 branches missed.">        for (int trattati = 0; trattati &lt; AVVISI_PER_CICLO; trattati += AVVISI_PER_LOTTO) {</span>
+<span class="fc bfc" id="L106" title="All 2 branches covered.">        for (int trattati = 0; trattati &lt; AVVISI_PER_CICLO; trattati += AVVISI_PER_LOTTO) {</span>
 <span class="fc" id="L107">            int quanti = Math.min(AVVISI_PER_LOTTO, AVVISI_PER_CICLO - trattati);</span>
 <span class="fc" id="L108">            Instant ora = clock.instant();</span>
 <span class="fc" id="L109">            List&lt;AvvisoPrenotato&gt; lotto = coda.prenota(ora, ora.plus(TentativiAvvisoEmail.DURATA_PRENOTAZIONE),</span>
@@ -112,7 +112,7 @@ class ConsegnaAvvisiEmail {
 <span class="fc" id="L112">                return false;</span>
             }
         }
-<span class="nc" id="L115">        return true;</span>
+<span class="fc" id="L115">        return true;</span>
     }
 
     /**

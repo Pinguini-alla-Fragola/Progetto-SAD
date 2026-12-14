@@ -563,7 +563,7 @@ PICUS - Copertura dei test,it.unina.picus.shared.eventi,RelayOutbox,12,321,3,11,
 PICUS - Copertura dei test,it.unina.picus.shared.eventi,RelayOutbox.RigaOutbox,0,31,0,0,0,2,0,2,0,2
 PICUS - Copertura dei test,it.unina.picus.shared.eventi,EventoScritto,0,9,0,0,0,1,0,1,0,1
 PICUS - Copertura dei test,it.unina.picus.shared.eventi,BrokerConfigurato,0,9,0,0,0,2,0,2,0,2
-PICUS - Copertura dei test,it.unina.picus.shared.eventi,AvvisoOutboxSenzaBroker,5,28,1,1,1,8,1,4,0,4
+PICUS - Copertura dei test,it.unina.picus.shared.eventi,AvvisoOutboxSenzaBroker,0,33,0,2,0,9,0,5,0,4
 PICUS - Copertura dei test,it.unina.picus.agenti.interno.applicazione,ConfermaAzioni.EsitoConferma.Tipo,0,39,0,0,0,7,0,1,0,1
 PICUS - Copertura dei test,it.unina.picus.agenti.interno.applicazione,ServizioClientAssistenti,10,201,8,14,4,42,8,8,0,5
 PICUS - Copertura dei test,it.unina.picus.agenti.interno.applicazione,EsecutoreAzione.CampoAzione,0,21,0,0,0,1,0,1,0,1
@@ -660,7 +660,7 @@ PICUS - Copertura dei test,it.unina.picus.comunicazioni.interno.applicazione,Ric
 PICUS - Copertura dei test,it.unina.picus.comunicazioni.interno.applicazione,ServizioImpostazioneLettura,0,62,0,4,0,16,0,7,0,5
 PICUS - Copertura dei test,it.unina.picus.comunicazioni.interno.applicazione,AvvisiEmailComunicazioni.AvvisoEmail,0,18,0,0,0,1,0,1,0,1
 PICUS - Copertura dei test,it.unina.picus.comunicazioni.interno.applicazione,ServizioAnteprimaAllegati,0,66,0,2,0,13,0,7,0,6
-PICUS - Copertura dei test,it.unina.picus.comunicazioni.interno.applicazione,ConsegnaAvvisiEmail,30,394,2,34,10,83,2,31,0,15
+PICUS - Copertura dei test,it.unina.picus.comunicazioni.interno.applicazione,ConsegnaAvvisiEmail,28,396,1,35,9,84,1,32,0,15
 PICUS - Copertura dei test,it.unina.picus.comunicazioni.interno.applicazione,ConfigurazioneRegoleComunicazione,0,21,0,0,0,2,0,2,0,2
 PICUS - Copertura dei test,it.unina.picus.comunicazioni.interno.applicazione,ServizioConfermaRicezione,0,116,0,10,0,25,0,8,0,3
 PICUS - Copertura dei test,it.unina.picus.comunicazioni.interno.applicazione,ServizioMisurazioneAperture,0,104,0,4,0,26,0,8,0,6
@@ -811,7 +811,7 @@ PICUS - Copertura dei test,it.unina.picus.agenti.web,OrigineAssistenti,2,53,2,4,
 PICUS - Copertura dei test,it.unina.picus.agenti.web,AutorizzazioniAssistenti.InCorso,0,9,0,0,0,1,0,1,0,1
 PICUS - Copertura dei test,it.unina.picus.agenti.web,ImpostazioniAssistentiController.ModificaRuoloJson,0,9,0,0,0,1,0,1,0,1
 PICUS - Copertura dei test,it.unina.picus.agenti.web,PagineAssistentiController.DaConfermare,0,38,0,0,0,3,0,2,0,2
-PICUS - Copertura dei test,it.unina.picus.agenti.web,AutorizzazioniAssistenti,61,482,16,32,11,97,16,33,2,22
+PICUS - Copertura dei test,it.unina.picus.agenti.web,AutorizzazioniAssistenti,61,482,15,33,11,97,15,34,2,22
 PICUS - Copertura dei test,it.unina.picus.agenti.web,CollegamentiAssistentiController.CollegamentoJson,0,47,0,0,0,4,0,2,0,2
 PICUS - Copertura dei test,it.unina.picus.agenti.web,TitolareCollegamento,0,16,0,0,0,2,0,2,0,2
 PICUS - Copertura dei test,it.unina.picus.agenti.web,LimitiChiamate,23,86,5,7,3,21,4,9,1,6
@@ -936,7 +936,7 @@ PICUS - Copertura dei test,it.unina.picus.aggiornamenti.web,EventiController,18,
 PICUS - Copertura dei test,it.unina.picus.aggiornamenti.web,ChiusuraFlussiSessione,0,13,0,0,0,5,0,2,0,2
 PICUS - Copertura dei test,it.unina.picus.richieste.interno.integrazioni,RiconoscimentoRizzoPii.Bordi,11,115,5,17,1,18,6,10,1,4
 PICUS - Copertura dei test,it.unina.picus.richieste.interno.integrazioni,RiconoscimentoRizzoPii.RichiestaAnalisi,5,12,0,0,1,1,1,1,1,1
-PICUS - Copertura dei test,it.unina.picus.richieste.interno.integrazioni,RiconoscimentoRizzoPii,12,368,2,16,6,73,2,21,0,14
+PICUS - Copertura dei test,it.unina.picus.richieste.interno.integrazioni,RiconoscimentoRizzoPii,20,360,1,17,8,71,1,22,0,14
 PICUS - Copertura dei test,it.unina.picus.richieste.interno.integrazioni,RiconoscimentoRizzoPii.RispostaAnalisi,0,55,1,9,0,11,1,6,0,2
 PICUS - Copertura dei test,it.unina.picus.richieste.interno.integrazioni,ConfigurazioneOscuramento,17,69,5,9,4,15,5,9,0,7
 PICUS - Copertura dei test,it.unina.picus.richieste.interno.integrazioni,ConfigurazioneOscuramento.RiconoscimentoNonConfigurato,0,6,0,0,0,2,0,2,0,2
