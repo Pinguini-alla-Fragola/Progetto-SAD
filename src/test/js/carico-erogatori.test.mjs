@@ -4,6 +4,7 @@ import { guidaCarico, mostraCarico, quadroCarichi, seguiCarichi } from '../../ma
 import { ACCORPAMENTO, avviaAggiornamenti, creaAggiornamenti } from '../../main/resources/static/js/aggiornamenti.js';
 import { avviaCoordinamento } from '../../main/resources/static/js/coordinamento-richiesta.js';
 import { creaPannelloSede } from '../../main/resources/static/js/mappa-pannello.js';
+import { mantieniComandoVisibile } from '../../main/resources/static/js/dom.js';
 import { listRow, renderList, riordinaLista } from '../../main/resources/static/js/list-view.js';
 import { NodoFinto, OpzioneFinta } from './supporto/dom-finto.mjs';
 import { FlussoFinto } from './supporto/flusso-finto.mjs';
@@ -151,6 +152,35 @@ test('Una risposta tardiva non sovrascrive i dati nuovi. Un errore sospende il m
     assert.equal(avviso.hidden, true);
     assert.equal(aggiornamenti.at(-1), iniziali);
     assert.ok(document.activeElement === guida.box.querySelector('summary'));
+});
+
+test('Il riordino segue il comando solo se prima era visibile e ora esce dal riquadro o dalla finestra', t => {
+    const riquadro = pagina(t);
+    document.documentElement = { clientHeight: 600 };
+    Object.assign(riquadro, { clientTop: 0, clientHeight: 500, getBoundingClientRect: () => ({ top: 150 }) });
+    const riga = new NodoFinto('article');
+    const comando = new NodoFinto('button');
+    riga.append(comando);
+    riquadro.append(riga);
+    comando.focus();
+    let quota = 250;
+    comando.getBoundingClientRect = () => ({ top: quota, bottom: quota + 40 });
+    riga.getBoundingClientRect = () => ({ height: 120 });
+    riga.scrollIntoView = t.mock.fn();
+    comando.scrollIntoView = t.mock.fn();
+    const sposta = y => mantieniComandoVisibile(riquadro, [riga], () => { quota = y; });
+    sposta(320);
+    assert.equal(riga.scrollIntoView.mock.callCount(), 0);
+    sposta(580);
+    assert.equal(riga.scrollIntoView.mock.callCount(), 1);
+    assert.equal(riga.scrollIntoView.mock.calls[0].arguments[0].block, 'nearest');
+    sposta(850);
+    assert.equal(riga.scrollIntoView.mock.callCount(), 1);
+    quota = 280;
+    riga.getBoundingClientRect = () => ({ height: 700 });
+    sposta(120);
+    assert.equal(comando.scrollIntoView.mock.callCount(), 1);
+    assert.equal(riga.scrollIntoView.mock.callCount(), 1);
 });
 
 test('Sede condivisa e lista riordinano le righe conservando filtro, focus, scorrimento e destinatario', async t => {

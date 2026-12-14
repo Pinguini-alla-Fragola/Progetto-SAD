@@ -8,7 +8,7 @@ import { urlFotoOpt } from './foto-opt.js';
 import { caricaPosizioniOpt } from './mappa-sedi.js';
 import { caricaNomiComuni, nomeComune } from './avvisi-operativi.js';
 import { caricaLista, etichetta, etichette, link, pulsante } from './richieste-area.js';
-import { el as elemento, elSvg as forma } from './dom.js';
+import { el as elemento, elSvg as forma, mantieniComandoVisibile } from './dom.js';
 import { registraErrore, ripiega } from './registro-errori.js';
 import { tempoDiAttesa, etichettaDiAttesa } from './attesa-contatto.js';
 import { icona } from './pannello-contenuti.js';
@@ -226,13 +226,15 @@ function aggiornaCarichi(contesto, dati) {
     if (dati) contesto.quadro = quadroCarichi(dati);
     else contesto.quadro.aggiornato = false;
     const { quadro, righe, guida, mappa } = contesto;
-    guida.aggiorna(quadro);
-    for (const riga of righe) mostraCarico(riga.querySelector('.erogatore-carico'), riga.listData, quadro);
-    if (quadro.aggiornato) {
+    const lista = document.getElementById('candidati');
+    mantieniComandoVisibile(lista, righe, () => {
+        guida.aggiorna(quadro);
+        for (const riga of righe) mostraCarico(riga.querySelector('.erogatore-carico'), riga.listData, quadro);
+        if (!quadro.aggiornato) return;
         const confronta = (a, b) => quadro.posizione(a.listData) - quadro.posizione(b.listData);
         righe.sort(confronta);
-        riordinaLista(document.getElementById('candidati'), confronta);
-    }
+        riordinaLista(lista, confronta);
+    });
     mappa?.aggiornaCarichi();
 }
 

@@ -13,14 +13,53 @@ export function el(tag, testo, classe) {
     return nodo;
 }
 
+/** Intersezione verticale fra il riquadro di scorrimento e la finestra, anche su schermi piccoli. */
+function areaVisibile(contenitore) {
+    const inizio = contenitore.getBoundingClientRect().top + contenitore.clientTop;
+    return {
+        sopra: Math.max(0, inizio),
+        sotto: Math.min(document.documentElement.clientHeight, inizio + contenitore.clientHeight)
+    };
+}
+
+function inVista(elemento, area) {
+    const { top, bottom } = elemento.getBoundingClientRect();
+    return bottom > top && top >= area.sopra && bottom <= area.sotto;
+}
+
+/**
+ * Segue solo un comando già visibile prima che cambino altezze e ordine delle righe.
+ * Dopo il ripristino dello scorrimento mostra anche il destinatario se la riga entra in vista.
+ *
+ * @param {HTMLElement} contenitore riquadro che contiene le righe e ne delimita la parte visibile
+ * @param {HTMLElement[]} righe righe esistenti prima dell'aggiornamento
+ * @param {() => void} aggiorna aggiornamento sincrono di contenuto, ordine e pagina
+ */
+export function mantieniComandoVisibile(contenitore, righe, aggiorna) {
+    const comando = document.activeElement;
+    const riga = contenitore?.contains(comando) && righe.find(nodo => nodo.contains(comando));
+    const eraVisibile = riga && contenitore.clientHeight > 0 && inVista(comando, areaVisibile(contenitore));
+    aggiorna();
+    if (!eraVisibile || comando !== document.activeElement) return;
+
+    const area = areaVisibile(contenitore);
+    if (inVista(comando, area)) return;
+    const obiettivo = riga.getBoundingClientRect().height <= area.sotto - area.sopra ? riga : comando;
+    obiettivo.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
+}
+
 /**
  * Riordina i figli esistenti senza ricreare pulsanti e gestori. Nei browser privi di moveBefore
  * ripristina il fuoco sullo stesso elemento se l'inserimento lo ha scollegato.
+ *
+ * @param {HTMLElement} elenco genitore diretto delle righe
+ * @param {HTMLElement[]} ordinati righe nell'ordine da mostrare
+ * @param {HTMLElement} [scorrevole] elemento di cui conservare lo scorrimento se diverso dall'elenco
  */
-export function riordinaFigli(elenco, ordinati) {
+export function riordinaFigli(elenco, ordinati, scorrevole = elenco) {
     const attivo = document.activeElement;
     const interno = attivo && elenco.contains(attivo);
-    const posizione = elenco.scrollTop;
+    const posizione = scorrevole.scrollTop;
     ordinati.forEach((nodo, indice) => {
         const attuale = elenco.children[indice];
         if (nodo === attuale) return;
@@ -28,7 +67,7 @@ export function riordinaFigli(elenco, ordinati) {
         else attuale.before(nodo);
     });
     if (interno && document.activeElement !== attivo) attivo.focus({ preventScroll: true });
-    elenco.scrollTop = posizione;
+    scorrevole.scrollTop = posizione;
 }
 
 /** Spazio dei nomi degli elementi SVG creati dagli script. */

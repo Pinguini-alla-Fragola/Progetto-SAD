@@ -3,7 +3,7 @@
  * dell'elenco (chiedere la disponibilità, assegnare). Sul telefono è un foglio che sale dal basso, sul computer una
  * scheda in basso a sinistra: in entrambi i casi la mappa resta visibile e si può continuare a spostarla.
  */
-import { el, riordinaFigli } from './dom.js';
+import { el, mantieniComandoVisibile, riordinaFigli } from './dom.js';
 import { guidaCarico, mostraCarico } from './carico-erogatori.js';
 
 const SIMBOLI = { banco: 'building', municipio: 'building', opt: 'people', gruppo: 'people' };
@@ -44,14 +44,17 @@ export function creaPannelloSede(contenitore, { descriviVoce, azioniVoce, carich
     const aggiornaCarichi = () => {
         if (!sedeAperta || !guida) return;
         const quadro = carichi();
-        guida.aggiorna(quadro);
-        for (const [riga, candidato] of righe) {
-            mostraCarico(riga.querySelector('.erogatore-carico'), candidato, quadro);
-        }
-        if (!quadro.aggiornato || !righe.size) return;
-        const ordine = riga => quadro.posizione(righe.get(riga));
-        riordinaFigli(pannello.querySelector('.mappa-pannello-elenco'),
-            [...righe.keys()].sort((a, b) => ordine(a) - ordine(b)));
+        const voci = [...righe.keys()];
+        mantieniComandoVisibile(pannello, voci, () => {
+            guida.aggiorna(quadro);
+            for (const [riga, candidato] of righe) {
+                mostraCarico(riga.querySelector('.erogatore-carico'), candidato, quadro);
+            }
+            if (!quadro.aggiornato || !voci.length) return;
+            const ordine = riga => quadro.posizione(righe.get(riga));
+            riordinaFigli(pannello.querySelector('.mappa-pannello-elenco'),
+                voci.sort((a, b) => ordine(a) - ordine(b)), pannello);
+        });
     };
 
     const chiudi = ({ restituisciFocus = true } = {}) => {
