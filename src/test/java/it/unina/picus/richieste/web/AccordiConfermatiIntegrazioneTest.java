@@ -172,6 +172,7 @@ class AccordiConfermatiIntegrazioneTest {
     }
 
     @Test
+    @Tag("task-655")
     @DisplayName("Un accordo confermato resta identico dopo il ritiro e la nuova dichiarazione dell'offerta")
     void accordoConfermatoConservato() throws Exception {
         UUID richiesta = dati.appuntamento(titolare, misura, erogatrice, Instant.parse("2030-04-02T08:00:00Z"),

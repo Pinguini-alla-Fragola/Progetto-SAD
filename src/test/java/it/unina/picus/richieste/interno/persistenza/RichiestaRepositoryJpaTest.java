@@ -20,6 +20,7 @@ import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.RepeatedTest;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -57,7 +58,7 @@ class RichiestaRepositoryJpaTest {
     /** Una pagina che contiene tutte le richieste di questi casi. */
     private static final Paginazione TUTTO = new Paginazione(0, Paginazione.DIMENSIONE_MASSIMA);
     private static final OrigineTransizione ORIGINE =
-            OrigineTransizione.automatica(Instant.parse("2026-11-10T10:00:00Z"));
+        OrigineTransizione.automatica(Instant.parse("2026-11-10T10:00:00Z"));
 
     @Autowired
     private InvioRichiesteApi invio;
@@ -84,6 +85,7 @@ class RichiestaRepositoryJpaTest {
     }
 
     @Test
+    @Tag("task-665")
     @DisplayName("Q-10: l'ultimo confermato conta fino all'inizio incluso e rimane nello storico")
     void confineCarico() {
         var inizio = Instant.parse("2027-01-02T09:00:00Z");
@@ -98,6 +100,7 @@ class RichiestaRepositoryJpaTest {
     }
 
     @Test
+    @Tag("task-665")
     @DisplayName("Due proposte anche scadute contano una volta, con azzeramenti indipendenti per erogatore")
     void carichiIndipendenti() {
         long m02 = dati.misura("M02");
@@ -106,15 +109,15 @@ class RichiestaRepositoryJpaTest {
         Instant adesso = Instant.parse("2027-01-02T09:00:00Z");
         Instant domani = adesso.plus(Duration.ofDays(1));
         UUID daFissare = dati.richiesta(titolare.accountId(), m02, "portici", "IN_PROGRAMMAZIONE",
-                adesso.minus(Duration.ofDays(3)));
+            adesso.minus(Duration.ofDays(3)));
         jdbc.update("update richieste set erogatore_id = ?, erogatore_ambito = 'COMUNE_LIMITROFO' where id = ?",
-                id, daFissare);
+            id, daFissare);
         for (int numero = 1; numero <= 2; numero++) {
             jdbc.update("""
                     insert into richieste_proposte (id, richiesta_id, numero, autore, autore_id, modalita,
                         data_ora, proposta_il, superata_il) values (?, ?, ?, 'EROGATORE', ?, 'A_DISTANZA', ?, ?, ?)
                     """, UUID.randomUUID(), daFissare, numero, id, Timestamp.from(adesso.minusSeconds(60)),
-                    Timestamp.from(adesso.minusSeconds(3600)), numero == 1 ? Timestamp.from(adesso.minusSeconds(90)) : null);
+                Timestamp.from(adesso.minusSeconds(3600)), numero == 1 ? Timestamp.from(adesso.minusSeconds(90)) : null);
         }
         UUID prima = dati.appuntamento(titolare.accountId(), m01, id, adesso, "CONFERMATA");
         dati.appuntamento(titolare.accountId(), m02, id, domani, "CONFERMATA");
@@ -126,7 +129,7 @@ class RichiestaRepositoryJpaTest {
         }
         var dopo = domani.plusSeconds(1);
         assertThat(repository.carichi(dopo)).containsEntry(id, new CaricoErogatore(0, 1, null))
-                .containsEntry(altro, new CaricoErogatore(1, 0, domani.plusSeconds(60)));
+            .containsEntry(altro, new CaricoErogatore(1, 0, domani.plusSeconds(60)));
         for (String esito : List.of("RIFIUTATA", "ANNULLATA")) {
             jdbc.update("update richieste set stato = ? where id = ?", esito, daFissare);
             assertThat(repository.carichi(dopo)).doesNotContainKey(id);
@@ -149,12 +152,12 @@ class RichiestaRepositoryJpaTest {
         assertThat(jdbc.queryForObject("select count(*) from richieste", Integer.class)).isEqualTo(1);
         Map<String, Object> salvata = rigaPerInvio(riferimento);
         assertThat(esiti).allSatisfy(esito -> assertThat(esito)
-                .isInstanceOfSatisfying(RichiestaSintesi.class, sintesi -> {
-                    assertThat(sintesi.id()).isEqualTo(salvata.get("id"));
-                    // Il comando vincente risponde con l'istante in memoria, PostgreSQL lo salva al microsecondo.
-                    assertThat(Duration.between(((Timestamp) salvata.get("inviata_il")).toInstant(),
-                            sintesi.inviataIl()).abs()).isLessThan(Duration.ofNanos(1_000));
-                }));
+            .isInstanceOfSatisfying(RichiestaSintesi.class, sintesi -> {
+                assertThat(sintesi.id()).isEqualTo(salvata.get("id"));
+                // Il comando vincente risponde con l'istante in memoria, PostgreSQL lo salva al microsecondo.
+                assertThat(Duration.between(((Timestamp) salvata.get("inviata_il")).toInstant(),
+                    sintesi.inviataIl()).abs()).isLessThan(Duration.ofNanos(1_000));
+            }));
         assertThat(salvata.get("tipo_destinatario")).isEqualTo("PERSONA");
         assertThat(salvata.get("description")).isEqualTo("Bisogno generico");
     }
@@ -167,8 +170,8 @@ class RichiestaRepositoryJpaTest {
         var nucleo = new DatiInvio(m01, TipoDestinatario.NUCLEO, "napoli", null);
 
         var esiti = inParallelo(List.of(
-                () -> invio.invia(titolare, persona, riferimento),
-                () -> invio.invia(titolare, nucleo, riferimento)));
+            () -> invio.invia(titolare, persona, riferimento),
+            () -> invio.invia(titolare, nucleo, riferimento)));
 
         // inParallelo conserva l'ordine: l'indice dell'esito riuscito indica i dati che devono essere salvati.
         boolean vinceIlPrimo = esiti.get(0) instanceof RichiestaSintesi;
@@ -209,12 +212,12 @@ class RichiestaRepositoryJpaTest {
         UUID altrui = dati.richiesta(altraOpt, m01, "portici", "IN_PROGRAMMAZIONE", base.plusSeconds(30));
 
         assertThat(repository.codaBanco(FiltroRichieste.TUTTE, TUTTO)).extracting(r -> r.id())
-                .containsExactly(PARI_MINORE, PARI_MAGGIORE, altrui, tardiva);
+            .containsExactly(PARI_MINORE, PARI_MAGGIORE, altrui, tardiva);
         assertThat(repository.cercaPerTitolare(titolare.accountId(), FiltroRichieste.TUTTE, TUTTO))
-                .extracting(r -> r.id())
-                .containsExactly(annullata, PARI_MINORE, PARI_MAGGIORE, tardiva);
+            .extracting(r -> r.id())
+            .containsExactly(annullata, PARI_MINORE, PARI_MAGGIORE, tardiva);
         assertThat(repository.cercaPerTitolare(altraOpt, FiltroRichieste.TUTTE, TUTTO)).extracting(r -> r.id())
-                .containsExactly(altrui);
+            .containsExactly(altrui);
     }
 
     @Test
@@ -227,16 +230,16 @@ class RichiestaRepositoryJpaTest {
         }
 
         assertThat(repository.codaBanco(FiltroRichieste.TUTTE, new Paginazione(0, 2))).extracting(r -> r.id())
-                .containsExactlyElementsOf(attese.subList(0, 2));
+            .containsExactlyElementsOf(attese.subList(0, 2));
         assertThat(repository.codaBanco(FiltroRichieste.TUTTE, new Paginazione(2, 2))).extracting(r -> r.id())
-                .containsExactly(attese.get(4));
+            .containsExactly(attese.get(4));
         assertThat(repository.codaBanco(FiltroRichieste.TUTTE, new Paginazione(3, 2))).isEmpty();
         assertThat(repository.contaCodaBanco(FiltroRichieste.TUTTE)).isEqualTo(5);
         var recenti = new FiltroRichieste(null, List.of(), true);
         assertThat(repository.codaBanco(recenti, new Paginazione(0, 2))).extracting(r -> r.id())
-                .containsExactly(attese.get(4), attese.get(3));
+            .containsExactly(attese.get(4), attese.get(3));
         assertThat(repository.cercaPerTitolare(titolare.accountId(), recenti, new Paginazione(1, 3)))
-                .extracting(r -> r.id()).containsExactly(attese.get(1), attese.get(0));
+            .extracting(r -> r.id()).containsExactly(attese.get(1), attese.get(0));
         assertThat(repository.contaPerTitolare(titolare.accountId(), recenti)).isEqualTo(5);
     }
 
@@ -259,21 +262,21 @@ class RichiestaRepositoryJpaTest {
         assertThat(repository.codaBanco(perMisura, TUTTO)).extracting(r -> r.id()).containsExactly(presaM02, altruiPortici);
 
         var perOptOComune = new FiltroRichieste(null,
-                List.of(new Corrispondenze(Set.of(), Set.of(titolare.accountId()), Set.of("portici"), Set.of())), false);
+            List.of(new Corrispondenze(Set.of(), Set.of(titolare.accountId()), Set.of("portici"), Set.of())), false);
         assertThat(repository.codaBanco(perOptOComune, TUTTO)).extracting(r -> r.id())
-                .containsExactly(creataM01, presaM02, altruiPortici);
+            .containsExactly(creataM01, presaM02, altruiPortici);
 
         var combinati = new FiltroRichieste(StatoRichiesta.CREATA,
-                List.of(new Corrispondenze(Set.of(m02), Set.of(), Set.of(), Set.of())), true);
+            List.of(new Corrispondenze(Set.of(m02), Set.of(), Set.of(), Set.of())), true);
         assertThat(repository.codaBanco(combinati, TUTTO)).extracting(r -> r.id()).containsExactly(altruiPortici);
         assertThat(repository.cercaPerTitolare(titolare.accountId(), perMisura, TUTTO)).extracting(r -> r.id())
-                .containsExactly(presaM02);
+            .containsExactly(presaM02);
         assertThat(repository.contaPerTitolare(titolare.accountId(), perMisura)).isEqualTo(1);
 
         var misuraEComune = new FiltroRichieste(null, List.of(new Corrispondenze(Set.of(m02), Set.of(), Set.of(), Set.of()),
-                new Corrispondenze(Set.of(), Set.of(), Set.of("portici"), Set.of())), false);
+            new Corrispondenze(Set.of(), Set.of(), Set.of("portici"), Set.of())), false);
         assertThat(repository.codaBanco(misuraEComune, TUTTO)).extracting(r -> r.id())
-                .as("ogni parola deve trovare un riferimento della stessa richiesta").containsExactly(altruiPortici);
+            .as("ogni parola deve trovare un riferimento della stessa richiesta").containsExactly(altruiPortici);
         assertThat(repository.contaCodaBanco(misuraEComune)).isEqualTo(1);
     }
 
@@ -290,24 +293,24 @@ class RichiestaRepositoryJpaTest {
 
         var soloStato = new FiltroRichieste(null, List.of(creata), false);
         assertThat(repository.cercaPerTitolare(titolare.accountId(), soloStato, TUTTO)).extracting(r -> r.id())
-                .containsExactly(creataM01, creataM02);
+            .containsExactly(creataM01, creataM02);
 
         var misuraOStato = new FiltroRichieste(null,
-                List.of(new Corrispondenze(Set.of(m01), Set.of(), Set.of(), Set.of(StatoRichiesta.PRESA_IN_CARICO))),
-                false);
+            List.of(new Corrispondenze(Set.of(m01), Set.of(), Set.of(), Set.of(StatoRichiesta.PRESA_IN_CARICO))),
+            false);
         assertThat(repository.cercaPerTitolare(titolare.accountId(), misuraOStato, TUTTO)).extracting(r -> r.id())
-                .as("una parola trova la misura oppure lo stato").containsExactly(creataM01, presaM02);
+            .as("una parola trova la misura oppure lo stato").containsExactly(creataM01, presaM02);
 
         var misuraEStato = new FiltroRichieste(null, List.of(misuraM02, creata), false);
         assertThat(repository.cercaPerTitolare(titolare.accountId(), misuraEStato, TUTTO)).extracting(r -> r.id())
-                .as("ogni parola deve trovare la stessa richiesta").containsExactly(creataM02);
+            .as("ogni parola deve trovare la stessa richiesta").containsExactly(creataM02);
         assertThat(repository.contaPerTitolare(titolare.accountId(), misuraEStato)).isEqualTo(1);
         assertThat(repository.codaBanco(misuraEStato, TUTTO)).extracting(r -> r.id()).containsExactly(creataM02);
         assertThat(repository.contaCodaBanco(misuraEStato)).isEqualTo(1);
 
         var conFiltro = new FiltroRichieste(StatoRichiesta.CREATA, List.of(misuraM02, creata), false);
         assertThat(repository.cercaPerTitolare(titolare.accountId(), conFiltro, TUTTO)).extracting(r -> r.id())
-                .containsExactly(creataM02);
+            .containsExactly(creataM02);
         var filtroDiverso = new FiltroRichieste(StatoRichiesta.PRESA_IN_CARICO, List.of(creata), false);
         assertThat(repository.cercaPerTitolare(titolare.accountId(), filtroDiverso, TUTTO)).isEmpty();
         assertThat(repository.contaPerTitolare(titolare.accountId(), filtroDiverso)).isZero();
@@ -323,7 +326,7 @@ class RichiestaRepositoryJpaTest {
         dati.richiesta(titolare.accountId(), m01, "napoli", "ANNULLATA", base.plusSeconds(3));
 
         assertThat(repository.contaCodaPerStato()).containsExactlyInAnyOrderEntriesOf(Map.of(
-                StatoRichiesta.CREATA, 2L, StatoRichiesta.PRESA_IN_CARICO, 0L, StatoRichiesta.IN_PROGRAMMAZIONE, 1L));
+            StatoRichiesta.CREATA, 2L, StatoRichiesta.PRESA_IN_CARICO, 0L, StatoRichiesta.IN_PROGRAMMAZIONE, 1L));
     }
 
     @Test
@@ -357,7 +360,7 @@ class RichiestaRepositoryJpaTest {
 
     private Map<String, Object> rigaPerInvio(UUID riferimento) {
         return jdbc.queryForMap("select * from richieste where titolare_id = ? and riferimento_invio = ?",
-                titolare.accountId(), riferimento);
+            titolare.accountId(), riferimento);
     }
 
     private void richiestaConId(UUID id, UUID titolareRichiesta, String stato, Instant inviataIl) {
