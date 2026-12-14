@@ -11,11 +11,13 @@ digraph CC02 {
     fontsize=13, penwidth=1.15, color="#7C9BB9", fontcolor="#183957"
   ]
   margine [pos="705,820!", width=0, height=0, style=invis, label=""]
-  JVM [pos="705,440!", width=19.4444, height=6.7778, label="", fillcolor="#F7FAFE"]
+  JVM [pos="804,440!", width=22.1944, height=6.7778, label="", fillcolor="#F7FAFE"]
   Client [pos="705,759!", shape=component, width=4.0278, height=1.25,
     fillcolor="#F1F5F9", color="#94A3B8", fontcolor="#142B46", label=<<B>Browser web o app</B><BR/>OPT · Banco · Operatori<BR/>1..* istanze>]
+  Assistente [pos="990,759!", shape=component, width=2.9028, height=1.25,
+    fillcolor="#F1F5F9", color="#94A3B8", fontcolor="#142B46", label=<<B>Assistente AI</B><BR/>Client MCP esterno<BR/>1..* istanze>]
   Web [pos="705,595!", shape=component, width=7.8611, height=1.25,
-    fillcolor="#E9F2FC", color="#5480B0", fontcolor="#143C65", label=<<B>Gestore web</B><BR/>Sicurezza e sessione · Spring MVC<BR/>Pagine HTML, API HTTP ed eventi SSE>]
+    fillcolor="#E9F2FC", color="#5480B0", fontcolor="#143C65", label=<<B>Gestore web</B><BR/>Sicurezza con sessione o token · Spring MVC<BR/>Pagine HTML, API HTTP, eventi SSE ed endpoint MCP>]
   Aggiornamenti [pos="130,595!", shape=component, width=2.6389, height=1.25,
     fillcolor="#EDF5F0", color="#568573", fontcolor="#1A4A3C", label=<<B>Aggiornamenti</B><BR/>Connessioni SSE<BR/>in memoria>]
   Utenze [pos="111,399!", shape=component, width=2.4167, height=1.3889,
@@ -32,6 +34,8 @@ digraph CC02 {
     fillcolor="#EDF5F0", color="#568573", fontcolor="#1A4A3C", label=<<B>Monitoraggio</B><BR/>Gestione locale<BR/>delle schede>]
   Gateway [pos="1299,399!", shape=component, width=2.4167, height=1.3889,
     fillcolor="#EDF5F0", color="#568573", fontcolor="#1A4A3C", label=<<B>Gateway</B><BR/>Inoltro remoto<BR/>e ricezione eventi>]
+  Agenti [pos="1497,399!", shape=component, width=2.4167, height=1.3889,
+    fillcolor="#EDF5F0", color="#568573", fontcolor="#1A4A3C", label=<<B>Agenti</B><BR/>Strumenti MCP<BR/>e azioni da confermare>]
   Adattatore [pos="111,253!", shape=component, width=2.4167, height=0.9444,
     fillcolor="#EDF5F0", color="#568573", fontcolor="#1A4A3C", label=<<B>Adattatore email</B><BR/>Attivazione e recupero>]
   Posta [pos="111,88!", shape=component, width=2.4167, height=1.3889,
@@ -40,6 +44,8 @@ digraph CC02 {
     fillcolor="#E9F7F5", color="#3D867D", fontcolor="#153D38", label=<<B>PostgreSQL</B><BR/>Database picus<BR/>Porta 5432>]
   Servizio [pos="1260,88!", shape=component, width=3.6389, height=1.3889,
     fillcolor="#E9F2FC", color="#5480B0", fontcolor="#143C65", label=<<B>picus-rendicontazione</B><BR/>Schede, rettifiche ed export<BR/>JVM del servizio>]
+  Fornitore [pos="1541,88!", shape=component, width=2.4167, height=1.3889,
+    fillcolor="#EDF5F0", color="#568573", fontcolor="#1A4A3C", label=<<B>Sito del fornitore</B><BR/>dell'assistente AI<BR/>Documento del client>]
   DBServizio [pos="984,88!", shape=component, width=2.8889, height=1.3889,
     fillcolor="#E9F7F5", color="#3D867D", fontcolor="#153D38", label=<<B>PostgreSQL</B><BR/>Database rendicontazione<BR/>Porta 5432>]
 
@@ -49,6 +55,9 @@ digraph CC02 {
   uno_accesso_da [pos="719,703!", fontsize=10, label="1"]
   uno_accesso_a [pos="719,651!", fontsize=10, label="1"]
   accesso_testo [pos="764,663!", label="HTTPS"]
+  uno_mcp_da [pos="974,703!", fontsize=10, label="1"]
+  uno_mcp_a [pos="974,651!", fontsize=10, label="1"]
+  mcp_testo [pos="1005,663!", label="HTTPS"]
   uno_flusso_da [pos="408,606!", fontsize=10, label="1"]
   uno_flusso_a [pos="239,606!", fontsize=10, label="1"]
   flusso_testo [pos="322,613!", label="Apertura flusso SSE"]
@@ -73,6 +82,12 @@ digraph CC02 {
   uno_web_Gateway_da [pos="974,539!", fontsize=10, label="1"]
   uno_web_Gateway_a [pos="1313,460!", fontsize=10, label="1"]
   uno_dati_Gateway_da [pos="1269,338!", fontsize=10, label="1"]
+  uno_web_Agenti_da [pos="1000,592!", fontsize=10, label="1"]
+  uno_web_Agenti_a [pos="1511,460!", fontsize=10, label="1"]
+  uno_dati_Agenti_da [pos="1467,338!", fontsize=10, label="1"]
+  uno_fornitore_da [pos="1555,338!", fontsize=10, label="1"]
+  uno_fornitore_a [pos="1555,149!", fontsize=10, label="1"]
+  fornitore_testo [pos="1497,223!", label="HTTPS"]
   uno_inviti_da [pos="79,338!", fontsize=10, label="1"]
   uno_inviti_a [pos="79,298!", fontsize=10, label="1"]
   uno_smtp_da [pos="125,208!", fontsize=10, label="1"]
@@ -86,7 +101,6 @@ digraph CC02 {
   uno_sqlServizio_da [pos="1214,149!", fontsize=10, label="1"]
   uno_sqlServizio_a [pos="998,149!", fontsize=10, label="1"]
   sqlServizio_testo [pos="1092,178!", label="JDBC"]
-  stessoContainer [pos="839,12!", label="Entrambi i database risiedono nello stesso container picus-db."]
 
   // Porte sui bordi dei componenti
   node [shape=box, fixedsize=true, style=filled, width=0.13, height=0.13, label="", color="#334155", fillcolor="#FFFFFF"]
@@ -115,6 +129,13 @@ digraph CC02 {
   web_Gateway_da [pos="960,550!"]
   web_Gateway_a [pos="1299,449!"]
   dati_Gateway_da [pos="1255,349!"]
+  mcp_da [pos="960,714!"]
+  mcp_a [pos="960,640!"]
+  web_Agenti_da [pos="988,580!"]
+  web_Agenti_a [pos="1497,449!"]
+  dati_Agenti_da [pos="1453,349!"]
+  fornitore_da [pos="1541,349!"]
+  fornitore_a [pos="1541,138!"]
   inviti_da [pos="65,349!"]
   inviti_a [pos="65,287!"]
   smtp_da [pos="111,219!"]
@@ -139,6 +160,7 @@ digraph CC02 {
   web_Monitoraggio_2 [pos="1101,508!"]
   web_Gateway_1 [pos="960,527!"]
   web_Gateway_2 [pos="1299,527!"]
+  web_Agenti_1 [pos="1497,580!"]
   sqlServizio_1 [pos="1200,166!"]
   sqlServizio_2 [pos="984,166!"]
 
@@ -151,10 +173,12 @@ digraph CC02 {
   jdbc_Registro [pos="903,305!"]
   jdbc_Monitoraggio [pos="1101,305!"]
   jdbc_Gateway [pos="1255,305!"]
+  jdbc_Agenti [pos="1453,305!"]
 
   // Connettori
   edge [color="#64748B", penwidth=1.25, arrowsize=0.75]
   accesso_da -> accesso_a [color="#5480B0"]
+  mcp_da -> mcp_a [color="#5480B0"]
   flusso_da -> flusso_a
   web_Utenze_da -> web_Utenze_1 [arrowhead=none, headclip=false]
   web_Utenze_1 -> web_Utenze_2 [arrowhead=none, headclip=false, tailclip=false]
@@ -182,6 +206,11 @@ digraph CC02 {
   web_Gateway_1 -> web_Gateway_2 [arrowhead=none, headclip=false, tailclip=false]
   web_Gateway_2 -> web_Gateway_a [tailclip=false]
   dati_Gateway_da -> jdbc_Gateway [color="#3D867D", arrowhead=none]
+  web_Agenti_da -> web_Agenti_1 [arrowhead=none, headclip=false]
+  web_Agenti_1 -> web_Agenti_a [tailclip=false]
+  dati_Agenti_da -> jdbc_Agenti [color="#3D867D", arrowhead=none]
+  jdbc_Agenti -> jdbc_Gateway [color="#3D867D", arrowhead=none]
+  fornitore_da -> fornitore_a
   jdbc_Utenze -> jdbc_Richieste [color="#3D867D", arrowhead=none]
   jdbc_Richieste -> jdbc_Catalogo [color="#3D867D", arrowhead=none]
   jdbc_Catalogo -> jdbc_Comunicazioni [color="#3D867D", arrowhead=none]
