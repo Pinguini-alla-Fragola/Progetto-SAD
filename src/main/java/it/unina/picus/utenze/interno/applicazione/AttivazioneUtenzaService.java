@@ -30,9 +30,8 @@ import it.unina.picus.utenze.interno.persistenza.TokenAttivazioneRepository;
  * Servizio comune per la generazione dei token monouso di attivazione utenza e
  * l'impostazione iniziale della password (Task #147). Vale per OPT e Operatori: il link dura 72 ore
  * (regole degli accessi) e un nuovo link rende inutilizzabile il precedente. OPT e operatori attivano l'account solo
- * accettando i Termini e possono escludersi dalla misurazione delle aperture delle email (#262), che resta attiva se
- * non la escludono: le due scelte si registrano con l'attivazione, ciascuna con la versione del testo che la pagina ha
- * mostrato. Una scelta fatta su un testo poi cambiato non si registra, tranne l'esclusione.
+ * accettando i Termini (#262): l'accettazione si registra con l'attivazione, con la versione del testo che la pagina
+ * ha mostrato. Un'accettazione fatta su un testo poi cambiato non si registra.
  */
 @Service
 @Transactional
@@ -73,37 +72,30 @@ public class AttivazioneUtenzaService {
     }
 
     /**
-     * Scelte fatte nella pagina di attivazione (#262), con le versioni dei testi che la pagina ha mostrato. Per il
-     * Banco non valgono: il suo account non riceve email misurate e non ha caselle da spuntare.
+     * Scelta fatta nella pagina di attivazione (#262), con la versione dei Termini che la pagina ha mostrato. Per il
+     * Banco non vale: il suo account non ha caselle da spuntare.
      *
      * @param accettaTermini {@code true} se l'account accetta i Termini e condizioni, obbligatori per OPT e operatori
-     * @param consensoMisurazione {@code true} se resta nella misurazione delle aperture delle email, casella già
-     *                            spuntata nella pagina; {@code false} se se ne esclude
      * @param versioneTermini versione dei Termini mostrata, {@code null} se la pagina non l'ha indicata
-     * @param versioneInformativa versione dell'informativa mostrata, {@code null} se la pagina non l'ha indicata
      */
-    public record SceltaAttivazione(boolean accettaTermini, boolean consensoMisurazione, String versioneTermini,
-            String versioneInformativa) {}
+    public record SceltaAttivazione(boolean accettaTermini, String versioneTermini) {}
 
     /**
      * Account che un link valido attiva.
      *
      * @param email email dell'account, mostrata in sola lettura
-     * @param consensiRichiesti {@code true} per OPT e operatori, che leggono i testi e scelgono prima di confermare
+     * @param consensiRichiesti {@code true} per OPT e operatori, che leggono i Termini e li accettano prima di confermare
      * @param versioneTermini versione dei Termini da mostrare, {@code null} per il Banco
-     * @param versioneInformativa versione dell'informativa da mostrare, {@code null} per il Banco
      */
-    public record AccountDaAttivare(String email, boolean consensiRichiesti, String versioneTermini,
-            String versioneInformativa) {
+    public record AccountDaAttivare(String email, boolean consensiRichiesti, String versioneTermini) {
 
-        /** Account con le versioni dei testi in vigore, solo se deve scegliere. */
+        /** Account con la versione dei Termini in vigore, solo se deve accettarli. */
         AccountDaAttivare(String email, boolean consensiRichiesti) {
-            this(email, consensiRichiesti, consensiRichiesti ? TipoConsenso.TERMINI.testo().versione() : null,
-                    consensiRichiesti ? TipoConsenso.MISURAZIONE_APERTURE.testo().versione() : null);
+            this(email, consensiRichiesti, consensiRichiesti ? TipoConsenso.TERMINI.testo().versione() : null);
         }
     }
 
-    /** OPT e operatori ricevono le email misurate e accettano i Termini; il Banco no. */
+    /** OPT e operatori accettano i Termini; il Banco no. */
     static boolean consensiRichiesti(RuoloUtente ruolo) {
         return ruolo == RuoloUtente.OPT || ruolo == RuoloUtente.OPERATORE;
     }
@@ -250,13 +242,12 @@ public class AttivazioneUtenzaService {
      * <p>L'hash si calcola prima di aprire la transazione: BCrypt dura centinaia di millisecondi e non deve tenere
      * una connessione né il lock dell'account.</p>
      *
-     * <p>OPT e operatori attivano solo accettando i Termini: senza, il link resta valido e l'account in attesa. Le due
-     * scelte si registrano nella transazione dell'attivazione. Accettazione e misurazione valgono solo sul testo
-     * mostrato: se i Termini o l'informativa non sono più quelli in vigore, il link resta valido e la pagina chiede di
-     * rileggerli. L'esclusione dalla misurazione vale su qualunque versione.</p>
+     * <p>OPT e operatori attivano solo accettando i Termini: senza, il link resta valido e l'account in attesa.
+     * L'accettazione si registra nella transazione dell'attivazione e vale solo sul testo mostrato: se i Termini non
+     * sono più quelli in vigore, il link resta valido e la pagina chiede di rileggerli.</p>
      *
      * @throws TerminiNonAccettatiException se un'OPT o un operatore non accetta i Termini
-     * @throws TestiCambiatiException se una scelta è stata fatta su un testo che non è più in vigore
+     * @throws TestiCambiatiException se i Termini accettati non sono più quelli in vigore
      */
     @Transactional(propagation = Propagation.SUPPORTS)
     public void attivaAccount(String tokenInChiaro, String nuovaPassword, SceltaAttivazione scelte) {
@@ -286,20 +277,14 @@ public class AttivazioneUtenzaService {
         });
     }
 
-    /** Termini e informativa della misurazione sono quelli in vigore; l'esclusione vale su ogni versione. */
+    /** I Termini accettati sono quelli in vigore. */
     private static boolean sulTestoInVigore(SceltaAttivazione scelte) {
-        return TipoConsenso.TERMINI.testo().versione().equals(scelte.versioneTermini())
-                && (!scelte.consensoMisurazione()
-                        || TipoConsenso.MISURAZIONE_APERTURE.testo().versione().equals(scelte.versioneInformativa()));
+        return TipoConsenso.TERMINI.testo().versione().equals(scelte.versioneTermini());
     }
 
-    /** Ogni scelta con la versione mostrata, uguale a quella in vigore; l'esclusione con quella in vigore. */
+    /** L'accettazione dei Termini, con la versione mostrata, uguale a quella in vigore. */
     private void registraScelte(UUID accountId, SceltaAttivazione scelte) {
-        Instant ora = Instant.now(clock);
-        consensi.registra(accountId, TipoConsenso.TERMINI, true, scelte.versioneTermini(), ora);
-        consensi.registra(accountId, TipoConsenso.MISURAZIONE_APERTURE, scelte.consensoMisurazione(),
-                scelte.consensoMisurazione() ? scelte.versioneInformativa()
-                        : TipoConsenso.MISURAZIONE_APERTURE.testo().versione(), ora);
+        consensi.registra(accountId, TipoConsenso.TERMINI, true, scelte.versioneTermini(), Instant.now(clock));
     }
 
     private static TokenAttivazioneNonValidoException linkNonValido(ConsumoTokenMonouso.Rifiuto rifiuto) {

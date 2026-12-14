@@ -7,7 +7,6 @@ import org.springframework.stereotype.Component;
 
 import it.unina.picus.shared.AccessiImpostazioniBanco;
 import it.unina.picus.shared.RegoleHttpModulo;
-import it.unina.picus.utenze.api.ConsensiMisurazioneApi;
 
 /**
  * Ruoli richiesti dai percorsi di utenze: attivazione, recupero password, account, tema, menu Aiuto, rubrica,
@@ -28,7 +27,7 @@ class RegoleHttpUtenze implements RegoleHttpModulo {
     public void applica(
             AuthorizeHttpRequestsConfigurer<HttpSecurity>.AuthorizationManagerRequestMatcherRegistry regole) {
         regole.requestMatchers(HttpMethod.GET, "/api/auth/csrf", "/recupera", "/attiva").permitAll()
-                // Termini e informativa da leggere prima di attivare l'account, quindi anche senza sessione (#262)
+                // Termini da leggere prima di attivare l'account, quindi anche senza sessione (#262)
                 .requestMatchers(HttpMethod.GET, "/legale/*").permitAll()
                 .requestMatchers(HttpMethod.GET, "/dati/modello-opt.csv").permitAll()
                 // Collegamento dell'app Android al sito (Digital Asset Links): Android lo legge senza sessione
@@ -47,15 +46,13 @@ class RegoleHttpUtenze implements RegoleHttpModulo {
                         "/api/operatori/*/riattiva").hasRole("BANCO")
                 .requestMatchers(HttpMethod.PUT, "/api/opt/*/email", "/api/opt/*/anagrafica", "/api/operatori/*/email")
                 .hasRole("BANCO")
+                .requestMatchers(HttpMethod.GET, "/api/opt/anagrafica.csv").hasRole("BANCO")
                 .requestMatchers(HttpMethod.POST, "/api/opt/importazioni", "/api/opt/importazioni/verifica")
                 .hasRole("BANCO")
                 .requestMatchers(HttpMethod.POST, "/api/utenze/operatori").hasRole("BANCO")
                 .requestMatchers("/api/utenze/rubrica", "/api/utenze/account").hasRole("BANCO")
                 // Tema dell'interfaccia: ogni account legge e cambia solo il proprio
                 .requestMatchers("/api/account/tema").hasAnyRole("BANCO", "OPT", "OPERATORE")
-                // Termini e misurazione delle aperture: OPT e operatori, solo i propri (#262)
-                .requestMatchers("/api/account/consensi", "/api/account/consensi/**").hasAnyRole("OPT", "OPERATORE")
-                .requestMatchers(HttpMethod.GET, ConsensiMisurazioneApi.PERCORSO_PREFERENZE).hasAnyRole("OPT", "OPERATORE")
                 // Notifiche dell'app sul dispositivo connesso della sessione
                 .requestMatchers("/api/account/dispositivo/notifiche").hasAnyRole("BANCO", "OPT", "OPERATORE")
                 // In demo le due informative si leggono anche prima di accedere. Il manuale resta riservato.

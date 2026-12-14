@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.regex.Pattern;
 
@@ -118,6 +119,19 @@ public final class RicercaTestuale {
      */
     public static String contiene(String campo, String parametro) {
         return FUNZIONE + "(" + campo + ") like " + FUNZIONE + "(:" + parametro + ") escape '" + ESCAPE + "'";
+    }
+
+    /**
+     * Valori della trasformazione senza accenti come parametri di una query SQL nativa, per le letture che scrivono
+     * l'espressione nel testo statico della query: {@code regexp_replace(translate(normalize(lower(colonna), NFD),
+     * :sigmaFinale, :sigma), :segniDiacritici, '', 'g')}. Il testo della query resta costante e i valori arrivano
+     * legati come gli altri parametri.
+     *
+     * @return parametri {@code sigmaFinale}, {@code sigma} e {@code segniDiacritici}
+     */
+    public static Map<String, Object> parametriSenzaAccenti() {
+        return Map.of("sigmaFinale", String.valueOf(SIGMA_FINALE), "sigma", String.valueOf(SIGMA),
+                "segniDiacritici", SEGNI_DIACRITICI);
     }
 
     /**

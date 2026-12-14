@@ -8,9 +8,20 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.data.jpa.repository.JpaRepository;
 
+import it.unina.picus.utenze.interno.applicazione.ArchivioAnagraficaOpt.AnagraficaCsv;
+
 public interface ProfiloOptRepository extends JpaRepository<ProfiloOptJpa, UUID> {
 
     boolean existsByCodiceStrutturaIgnoreCase(String codiceStruttura);
+
+    /** Dati correnti per l'intero CSV del Banco, senza filtri della pagina né dati della sede. */
+    @Query("""
+            select p.codiceStruttura, a.nome, p.comuneCodice, a.email
+            from ProfiloOptJpa p join AccountJpa a on a.id = p.accountId
+            where a.ruolo = OPT and a.stato in (ATTIVO, IN_ATTESA_DI_ATTIVAZIONE)
+            order by p.codiceStruttura
+            """)
+    List<AnagraficaCsv> anagraficheEsportabili();
 
     /**
      * Identifica l'utenza OPT tramite il codice struttura, indipendentemente dallo stato.

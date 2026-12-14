@@ -5,6 +5,7 @@ import static org.assertj.core.groups.Tuple.tuple;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -44,9 +45,9 @@ class ImportazioneOptInterrottaTest {
     @Test
     @DisplayName("Le righe prima dell'errore restano registrate, quella in errore e le successive sono scartate")
     void reportCompletoDopoUnErroreImprevisto() {
-        when(elaborazione.applica(eq(BANCO.accountId()), eq(2L), any(DatiOpt.class)))
+        when(elaborazione.applica(eq(BANCO.accountId()), eq(2L), any(DatiOpt.class), isNull()))
                 .thenReturn(new RisultatoRiga(2L, Esito.CREATA, List.of(INVITO_ACCODATO)));
-        when(elaborazione.applica(eq(BANCO.accountId()), eq(3L), any(DatiOpt.class)))
+        when(elaborazione.applica(eq(BANCO.accountId()), eq(3L), any(DatiOpt.class), isNull()))
                 .thenThrow(new DataAccessResourceFailureException("connessione persa con OPT-B e ente-b@picus.test"));
         String csv = INTESTAZIONE
                 + "OPT-A,Ente A,napoli,ente-a@picus.test\n"
@@ -66,6 +67,6 @@ class ImportazioneOptInterrottaTest {
         assertThat(report.righe()).flatExtracting(RisultatoRiga::motivi)
                 .as("i motivi non riportano i dati della riga in errore")
                 .noneMatch(motivo -> motivo.contains("ente-b@picus.test"));
-        verify(elaborazione, times(2)).applica(eq(BANCO.accountId()), anyLong(), any(DatiOpt.class));
+        verify(elaborazione, times(2)).applica(eq(BANCO.accountId()), anyLong(), any(DatiOpt.class), isNull());
     }
 }
