@@ -23,7 +23,9 @@ export const SOGLIE_FIXTURE_ORARI = {
 
 /** Id dell'account di una sessione, ricavato dalla mappa costruita in preparazione (id -> chiave). */
 export function idDi(data, s) {
-    for (const [id, chiave] of Object.entries(data.erogatori || {})) if (chiave === s.chiave) return id;
+    for (const [id, chiave] of Object.entries(data.erogatori || {})) {
+        if (chiave === s.chiave || (data.emailDi && data.emailDi[chiave] === s.email)) return id;
+    }
     return undefined;
 }
 

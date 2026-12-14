@@ -18,7 +18,7 @@ const lista = (nome, predefinita) => (__ENV[nome] ? __ENV[nome].split(',').map((
 // ACCOUNT_ESTESI=1: tutti i 514 account (serve prima strumenti/abilita-account-simulazione.sql sul server).
 // Il profilo "tutti" usa per definizione tutti gli account della demo.
 export const ACCOUNT_ESTESI = __ENV.ACCOUNT_ESTESI === '1' || PROFILO === 'tutti';
-const FIXTURE = __ENV.FIXTURE === '1' || ACCOUNT_ESTESI;
+export const FIXTURE = __ENV.FIXTURE === '1' || ACCOUNT_ESTESI;
 const simulati = (elenco) => (ACCOUNT_ESTESI ? elenco : FIXTURE ? elenco.slice(0, 3) : []);
 
 export const ACCOUNT = {

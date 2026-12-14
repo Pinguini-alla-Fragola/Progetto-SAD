@@ -60,7 +60,7 @@ Sul server, in ogni prova: `strumenti/monitora.sh > risorse.csv`. Fra una prova 
 ## Profilo `tutti` e percorsi su orari e appuntamenti (PR #695)
 `./run.sh tutti` (su Windows `.\run.ps1 tutti`) apre una sessione per **ognuno dei 514 account** della demo
 (banco, `opt-a/b`, `opt-mappa-001..450`, `operatore`, `operatore-demo-01..60`, più `BANCO_EXTRA` sessioni del Banco):
-1. **copertura**: ogni persona percorre una volta il flusso del proprio ruolo (`utenti_coperti` deve valere 518);
+1. **copertura**: ogni persona percorre una volta il flusso del proprio ruolo (`utenti_coperti` deve valere 514 e `sessioni_banco_extra` 4, cioè le 518 sessioni);
 2. **scalata**: da 100 a 10.000 utenti contemporanei come il profilo `utenti`, con gli account distribuiti su tutti.
 I nuovi percorsi (anche in carico/stress/utenti/soak, con `QUOTA_ORARI`) sono letture: calendario con apertura degli
 appuntamenti e `.ics`, trattativa (`/proposte`, `/proposte/orari`), offerta con le fasce (`/api/catalogo/offerte-opt/{id}`),
@@ -98,3 +98,24 @@ riduci con `LIVELLI=100,500,1000,2500,5000` o dividi il carico su più macchine 
 - Per QS-03 usa `FIXTURE=1 SCRITTURE=1 ABILITA_RETTIFICHE=1` (le rettifiche vengono ripristinate a fine test).
   I dati della simulazione hanno 60 operatori, meno dei 100 previsti dallo scenario: dichiaralo nella relazione.
 - Con un solo IP sorgente la banda del generatore può diventare il limite: controllala.
+
+## Esecuzione con Docker
+L'immagine contiene k6 2.4.0 e Chromium (per la sonda browser) più la suite. Le credenziali **non** sono nell'immagine
+(`.dockerignore` esclude `.env`): si passano a runtime.
+
+```
+docker build -t picus-collaudo .          # una volta sola, dalla cartella k6
+docker run --rm --env-file .env --ulimit nofile=65535:65535 -v "$PWD/risultati:/app/risultati" picus-collaudo
+```
+- Senza argomenti parte il profilo `carico`; per un altro, aggiungilo in fondo: `... picus-collaudo smoke`, `... stress`, `... utenti`.
+  Il primo giro dovrebbe sempre essere `smoke`.
+- Sostituisci `$PWD` con `%cd%` (cmd) o `${PWD}` (PowerShell) su Windows.
+- Le variabili del `.env` si possono anche passare una a una: `-e PICUS_PASSWORD=... -e GATE_EMAIL=... -e GATE_PASSWORD=... -e SCRITTURE=0`.
+  Le virgolette nel `.env` (es. `PICUS_PASSWORD='...'`) vengono tolte dall'entrypoint.
+- Parametri come `SCALA`, `DURATA`, `LIVELLI`, `DEBUG=1` vanno passati con `-e` (es. `-e DURATA=5m`).
+- Riepilogo, metriche e grafico (`riepilogo.md`, `metriche.json`, `andamento.html`) finiscono in `./risultati/`.
+  Se la cartella non è scrivibile dall'utente del container aggiungi `--user "$(id -u):$(id -g)"`.
+- Dashboard dal vivo: aggiungi `-p 5665:5665` e apri http://localhost:5665.
+- Codice di uscita del container = quello di k6 (0 = soglie rispettate, 99 = soglie non rispettate), utile in CI.
+- Prima di partire l'entrypoint verifica che `BASE_URL` sia raggiungibile (si salta con `-e SKIP_PREFLIGHT=1`).
+- Immagine senza Chromium: `docker build --build-arg WITH_BROWSER=0 -t picus-collaudo .` (poi non usare `BROWSER=1`).

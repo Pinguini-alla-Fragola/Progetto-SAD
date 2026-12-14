@@ -1,13 +1,16 @@
 #!/usr/bin/env bash
-# Uso: ./run.sh smoke|qs03|carico|stress|utenti|connessioni|spike|breakpoint|soak|pulizia
+# Uso: ./run.sh smoke|qs03|carico|stress|utenti|tutti|connessioni|spike|breakpoint|soak|pulizia
 set -euo pipefail
 cd "$(dirname "$0")"
 profilo="${1:-smoke}"
-[ -f .env ] || { echo "Copia .env.example in .env e compilalo." >&2; exit 1; }
+# Il file .env è facoltativo se le variabili (almeno PICUS_PASSWORD) sono già nell'ambiente (es. docker run -e / --env-file).
+[ -f .env ] || [ -n "${PICUS_PASSWORD:-}" ] || { echo "Copia .env.example in .env e compilalo." >&2; exit 1; }
 # Le variabili già presenti nell'ambiente prevalgono sul file .env.
-precedenti="$(export -p)"
-set -a; . ./.env; set +a
-eval "$precedenti"
+if [ -f .env ]; then
+  precedenti="$(export -p)"
+  set -a; . ./.env; set +a
+  eval "$precedenti"
+fi
 export PROFILO="$profilo"
 
 if [ "$profilo" = pulizia ]; then exec k6 run pulizia.js; fi

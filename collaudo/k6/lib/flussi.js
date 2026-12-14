@@ -62,7 +62,7 @@ export function giornataBanco(s) {
         T.percorso.add(Date.now() - inizio);
         pensa();
 
-        const apertura = chiama(s, 'POST', '/api/richieste/coda/apertura', { trend: T.consultazione });
+        const apertura = chiama(s, 'POST', '/api/richieste/coda/apertura', { attesi: [200, 204], trend: T.consultazione });
         if (!esitoValido(apertura, [200, 204])) segnalaErroreFlusso();
         const elementi = json(apriCoda(s), 'elementi') || [];
         pensa();
@@ -512,7 +512,7 @@ export function cicloCompleto(data) {
         return interrompi('nessun_candidato_di_prova');
     }
     const erogatore = tutti.find((s) => s.chiave === data.erogatori[candidato.erogatore.accountId]);
-    const interpello = comando(`/api/richieste/${id}/contatti`, 'POST /api/richieste/${id}/contatti', {
+    const interpello = comando(`/api/richieste/${id}/contatti`, 'POST /api/richieste/{id}/contatti', {
         corpo: { erogatoreId: candidato.erogatore.accountId, ambito: candidato.erogatore.ambito }, attesi: [200, 201],
     });
     if (!interpello.ok) return interrompi('interpello');
@@ -530,7 +530,7 @@ export function cicloCompleto(data) {
     const accordo = candidato.erogatore.ambito === 'CENTRO_PICUS_A_DISTANZA'
         ? { modalita: 'A_DISTANZA', dataOra, link: 'https://appuntamenti.example.invalid/k6' }
         : { modalita: 'IN_PRESENZA', dataOra, luogo: 'Sede di prova', nomeReferente: 'Referente', cognomeReferente: 'Collaudo', telefonoReferente: '0810000000' };
-    if (!comando(`/api/richieste/${id}/conferma`, 'POST /api/richieste/${id}/conferma', { corpo: accordo }).ok) return interrompi('conferma');
+    if (!comando(`/api/richieste/${id}/conferma`, 'POST /api/richieste/{id}/conferma', { corpo: accordo }).ok) return interrompi('conferma');
     cicli.add(1);
 }
 

@@ -1,7 +1,9 @@
 import { PROFILO, SCALA, VU_CARICO, FLUSSI_SSE, DURATA, SCRITTURE, LIVELLI, PESANTI, ACCOUNT_ESTESI, TOTALE_ACCOUNT,
-    BANCO_EXTRA, VU_COPERTURA, GIRI_COPERTURA } from './config.js';
+    BANCO_EXTRA, VU_COPERTURA, GIRI_COPERTURA, FIXTURE } from './config.js';
 
-const flagFixture = (__ENV.FIXTURE_ORARI ?? __ENV.VERIFICA_FIXTURE ?? '1').toLowerCase();
+// La verifica della fixture #695 ha senso solo se le OPT dei casi di Napoli fanno parte delle sessioni
+// (FIXTURE=1, ACCOUNT_ESTESI=1 o profilo tutti); si può forzare con FIXTURE_ORARI=0|1.
+const flagFixture = String(__ENV.FIXTURE_ORARI ?? __ENV.VERIFICA_FIXTURE ?? (FIXTURE ? '1' : '0')).toLowerCase();
 export const FIXTURE_ORARI_ATTIVA = !['0', 'false', 'no', 'esclusa', 'off'].includes(flagFixture);
 
 const secondi = (d) => {
