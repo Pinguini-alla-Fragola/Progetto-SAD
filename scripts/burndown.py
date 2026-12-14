@@ -13,7 +13,7 @@ Variabili d'ambiente (le prime tre sono obbligatorie):
   OWNER_TYPE (user), ITERATION_TITLE (sprint in corso), OUT_DIR (docs/burndown)
   ITERATION_FIELD (Iteration), STATUS_FIELD (Status), DONE_VALUE (Done),
   POINTS_FIELD (Estimate), TASK_TYPE (Task)
-  START_DATE_ITERATION_ID (opzionale, ID della sola iterazione che usa il campo Start date)
+  START_DATE_FIELD (Start date), START_DATE_ITERATION_ID (opzionale, ID della sola iterazione che usa il campo)
 """
 import csv
 import html
@@ -125,6 +125,7 @@ def scarica_dati(cfg):
         cursore = pagina["pageInfo"]["endCursor"]
 
     data = lambda testo: datetime.fromisoformat(testo.replace("Z", "+00:00")) if testo else None
+    campo_data_inizio = cfg.get("campo_data_inizio") or "Start date"
     sprint = {}
     for riga in righe:
         campi = {(v.get("field") or {}).get("name"): v for v in riga["fieldValues"]["nodes"]}   # nome campo -> valore
@@ -141,8 +142,9 @@ def scarica_dati(cfg):
         # La data pianificata cambia solo l'ingresso nel perimetro dello sprint selezionato.
         previsto = None
         if it.get("iterationId") and it["iterationId"] == cfg.get("iterazione_data_inizio"):
-            giorno = campi.get("Start date", {}).get("date")
+            giorno = campi.get(campo_data_inizio, {}).get("date")
             if giorno:
+                s["campo_data_inizio"] = campo_data_inizio
                 previsto = datetime.combine(date.fromisoformat(giorno), datetime.min.time(), UTC)
         stima = campi.get(cfg["campo_punti"], {}).get("number")
         punti = stima if stima is not None else 0
@@ -275,8 +277,8 @@ def disegna_grafico(titolo, sprint, base, righe, adesso):
     testo(40, 42, f"Burndown · {titolo}", 22, "start", "#111827", "bold")
     testo(40, 62, f"{inizio:%d/%m/%Y} → {inizio + timedelta(days=giorni):%d/%m/%Y} · aggiornato al "
                   f"{adesso:%d/%m %H:%M} UTC", 12, "start", "#6b7280")
-    if any(t.get("previsto") for t in sprint.get("task", [])):
-        testo(920, 62, "Perimetro ricostruito con Start date", 12, "end", "#6b7280")
+    if campo := sprint.get("campo_data_inizio"):
+        testo(920, 62, f"Perimetro ricostruito con {campo}", 12, "end", "#6b7280")
     # riquadri
     if futuro:
         stato = ("Non iniziato", f"inizia il {inizio:%d/%m/%Y}", "#6b7280")
@@ -395,6 +397,7 @@ def main():
            "campo_sprint": env.get("ITERATION_FIELD", "Iteration"), "campo_stato": env.get("STATUS_FIELD", "Status"),
            "valore_fatto": env.get("DONE_VALUE", "Done"), "campo_punti": env.get("POINTS_FIELD", "Estimate"),
            "tipo_task": env.get("TASK_TYPE", "Task"),
+           "campo_data_inizio": env.get("START_DATE_FIELD"),
            "iterazione_data_inizio": env.get("START_DATE_ITERATION_ID")}
     dati = scarica_dati(cfg)
     adesso = datetime.now(UTC)

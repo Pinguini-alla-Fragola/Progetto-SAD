@@ -1,8 +1,11 @@
 """Regressioni sul perimetro del burndown, senza rete o credenziali."""
+import csv
 import io
 import json
 import unittest
 from datetime import date, datetime
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from unittest import mock
 
 import burndown
@@ -211,6 +214,34 @@ class BurndownStartDateTests(unittest.TestCase):
                 righe = self.calcola(data, iterazione, selezione)
                 self.assertEqual(righe[3], (0, 0, 0))
                 self.assertEqual(righe[4], (4, 2, 2))
+
+    def test_rigenera_lo_sprint_chiuso_con_il_campo_rinominato(self):
+        tardivo = node("Inserito dopo il planning", points=13)
+        tardivo["createdAt"] = "2026-12-14T12:00:00Z"
+        campi = tardivo["fieldValues"]["nodes"]
+        campi[0] = {**ITERATION, "title": "Sprint 4", "iterationId": "s4", "startDate": "2026-12-04", "duration": 13}
+        for nome, giorno in [("Start date", "2026-12-12"), ("Data di avvio", "2026-12-04")]:
+            campi.append({"__typename": "ProjectV2ItemFieldDateValue", "date": giorno, "field": {"name": nome}})
+        successivo = node("Sprint in corso")
+        successivo["fieldValues"]["nodes"][0] = {**ITERATION, "title": "Sprint 5", "startDate": "2026-12-17"}
+
+        with TemporaryDirectory() as cartella:
+            env = {"PROJECT_TOKEN": "x", "PROJECT_OWNER": "org", "PROJECT_NUMBER": "2", "OWNER_TYPE": "organization",
+                   "ITERATION_TITLE": "Sprint 4", "START_DATE_ITERATION_ID": "s4", "START_DATE_FIELD": "Data di avvio",
+                   "OUT_DIR": cartella}
+            with (mock.patch.dict(burndown.os.environ, env, clear=True),
+                  mock.patch.object(burndown, "datetime", wraps=datetime, min=datetime.min) as orologio,
+                  mock.patch.object(burndown.urllib.request, "urlopen", return_value=risposta_project([tardivo, successivo])),
+                  mock.patch("sys.stdout", new_callable=io.StringIO)):
+                orologio.now.return_value = datetime(2026, 12, 19, tzinfo=burndown.UTC)
+                burndown.main()
+            with (Path(cartella) / "burndown-sprint-4.csv").open(encoding="utf-8", newline="") as file:
+                righe = list(csv.DictReader(file))
+            self.assertEqual(float(righe[0]["scope"]), 13)
+            self.assertEqual(float(righe[0]["rimanenti"]), 13)
+            self.assertEqual(float(righe[-1]["giorno"]), 13)
+            svg = (Path(cartella) / "burndown-sprint-4.svg").read_text(encoding="utf-8")
+            self.assertIn("Perimetro ricostruito con Data di avvio", svg)
 
     def test_la_data_non_include_le_storie(self):
         self.assertTrue(all(r == (0, 0, 0) for r in self.calcola("2026-10-15", issue_type="Story")))

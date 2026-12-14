@@ -345,9 +345,11 @@ non viene usata. Un task senza `Estimate` vale 0 punti, quindi va stimato per
 comparire nel grafico. Il riepilogo della run elenca i task dello sprint
 senza stima e quelli `In progress` senza assegnatario, con i link alle issue.
 
-Per lo Sprint 4 il workflow imposta `START_DATE_ITERATION_ID` sull’ID `c05107b5`.
-Il grafico ricostruisce il perimetro in base alla `Start date` di ciascun task,
-dalla mezzanotte UTC del giorno indicato. Un task datato 4 dicembre 2026 entra
+Il [workflow](workflows/burndown.yml) usa la data di inizio dei task solo per
+lo Sprint 4 (`START_DATE_ITERATION_ID=c05107b5`). Se il campo viene rinominato
+nel Project, aggiornare `START_DATE_FIELD` nel workflow (valore predefinito
+`Start date`). Il grafico conteggia ogni task a partire dalla data indicata,
+alle 00:00 UTC. Un task datato 4 dicembre 2026 entra
 quindi nel totale iniziale anche se aggiunto al Project più tardi. Fino al suo
 inserimento pesa per intero, salvo una chiusura già registrata. Le date dei
 passaggi di stato e il calcolo dei punti restano invariati.
@@ -369,6 +371,12 @@ selezionare `main` e lasciare vuoto il titolo per aggiornare l'iterazione corren
 Il workflow verifica il filtro prima di generare CSV e SVG e pubblica il grafico
 su `burndown-data`. Il README mostrerà la nuova versione dopo l'esecuzione;
 gli sprint già conclusi non vengono rigenerati dal normale aggiornamento.
+
+Per rigenerare lo storico dello Sprint 4, inserire `Sprint 4 - Costruzione 3 e finalizzazione`
+in `iteration_title` (`ITERATION_TITLE` in locale). Conservare l’ID anche a sprint
+chiuso per includere dal primo giorno i task con data di inizio al 4 dicembre.
+Questa esecuzione aggiorna anche `burndown-latest.svg` nel README. Per tornare
+allo sprint corrente, rilanciare il workflow con il titolo vuoto.
 
 Per controllare i test in locale:
 
