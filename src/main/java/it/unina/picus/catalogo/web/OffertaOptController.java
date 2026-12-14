@@ -60,6 +60,33 @@ public class OffertaOptController {
     }
 
     /**
+     * Cambia la modalità di una misura già offerta dall'OPT autenticata, senza toccarne gli orari.
+     *
+     * @param attore identità verificata ricavata dalla sessione
+     * @param misuraId identificativo della misura offerta
+     * @param corpo corpo JSON con il solo campo {@code tramiteProfessionista}
+     */
+    @PutMapping(value = "/misure/{misuraId}/modalita", consumes = MediaType.APPLICATION_JSON_VALUE)
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void cambiaModalita(IdentitaAutenticata attore, @PathVariable long misuraId,
+            @RequestBody ModalitaJson corpo) {
+        offerta.cambiaModalitaOpt(attore, misuraId, corpo.valore());
+    }
+
+    /**
+     * Sostituisce gli orari di una misura già offerta dall'OPT autenticata, senza toccarne la modalità.
+     *
+     * @param attore identità verificata ricavata dalla sessione
+     * @param misuraId identificativo della misura offerta
+     * @param corpo corpo JSON con la versione letta e le nuove fasce
+     */
+    @PutMapping(value = "/misure/{misuraId}/orari", consumes = MediaType.APPLICATION_JSON_VALUE)
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void aggiornaOrari(IdentitaAutenticata attore, @PathVariable long misuraId, @RequestBody OrariJson corpo) {
+        offerta.aggiornaOrariOpt(attore, misuraId, corpo.fasceIndicate(), corpo.versioneLetta());
+    }
+
+    /**
      * Aggiunge all'offerta della OPT autenticata più misure con la stessa modalità, in un solo comando.
      *
      * @param attore identità verificata ricavata dalla sessione

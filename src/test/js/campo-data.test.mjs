@@ -457,3 +457,47 @@ test('#659 · orari da completare, errore e ripristino del campo ordinario', () 
     assert.equal(originale.parentElement.querySelector('.data-orari').hidden, true);
     assert.equal(originale.value, '2026-12-28T14:00');
 });
+
+test('#659 · con le fasce il giorno scelto sta accanto al mese: prima le ore in fascia, gli altri orari chiusi', () => {
+    const { pannello, ora } = appuntamento();
+    assert.ok(pannello.querySelector('.cal-con-fasce'), 'mese e giorno su due colonne');
+    giorno(pannello, '2026-12-28').clic();
+    assert.match(pannello.querySelector('.cal-giorno-riceve').textContent, /L’OPT riceve/);
+    const [inFascia, altri] = pannello.querySelectorAll('.cal-ore-griglia');
+    assert.ok(inFascia.children.every(voce => voce.classList.contains('in-fascia')));
+    assert.ok(altri.children.every(voce => !voce.classList.contains('in-fascia')));
+    const apri = pannello.querySelector('.cal-altri-orari');
+    assert.equal(apri.getAttribute('aria-expanded'), 'false');
+    assert.equal(altri.hidden, true, 'gli orari fuori fascia restano chiusi finché servono');
+    apri.clic();
+    const aperti = pannello.querySelectorAll('.cal-ore-griglia')[1];
+    assert.equal(aperti.hidden, false);
+    ora('13:30').clic();
+    assert.equal(pannello.querySelector('.cal-altri-orari').getAttribute('aria-expanded'), 'true',
+        'con un’ora fuori fascia scelta restano aperti');
+
+    giorno(pannello, '2026-12-29').clic();
+    assert.match(pannello.textContent, /Nessuna fascia per questo giorno/);
+    assert.equal(pannello.querySelector('.cal-altri-orari'), null, 'senza fasce c’è una sola griglia');
+});
+
+test('#656 · chiudendo «Altri orari» il Tab passa a un’ora visibile senza cambiare la scelta', () => {
+    const { documento, pannello, ora } = appuntamento({ valore: '2026-12-28T13:30' });
+    const raggiungibili = () => pannello.querySelectorAll('.cal-ora[tabindex="0"]').map(voce => voce.dataset.ora);
+    const altri = () => pannello.querySelector('.cal-altri-orari');
+    assert.equal(altri().getAttribute('aria-expanded'), 'true', 'l’ora fuori fascia scelta tiene aperti gli altri orari');
+    assert.deepEqual(raggiungibili(), ['13:30']);
+
+    altri().clic();
+    assert.equal(altri().getAttribute('aria-expanded'), 'false');
+    assert.deepEqual(raggiungibili(), ['09:00'], 'la prima ora visibile prende il posto di quella nascosta');
+    assert.equal(ora('13:30').getAttribute('aria-pressed'), 'true', 'la scelta non cambia');
+
+    altri().clic();
+    assert.deepEqual(raggiungibili(), ['09:00'], 'riaprendo resta un solo punto di tabulazione');
+    ora('11:00').focus();
+    documento.activeElement.tasto('ArrowRight');
+    assert.deepEqual(raggiungibili(), ['11:30'], 'le frecce spostano il punto di tabulazione fra gli altri orari');
+    altri().clic();
+    assert.deepEqual(raggiungibili(), ['09:00'], 'anche dopo le frecce su un’ora che si nasconde');
+});
