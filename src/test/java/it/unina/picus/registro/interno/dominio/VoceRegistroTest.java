@@ -122,8 +122,8 @@ class VoceRegistroTest {
 
     @ParameterizedTest(name = "non è un indirizzo IP: \"{0}\"")
     @ValueSource(strings = {"cafe", "....", "::::", "1.2.3.4.5", "999.999.999.999", "1::2::3"})
-    @Disabled("Bug da segnalare sul task backend della #373: la forma dell'indirizzo ammette qualunque sequenza di "
-        + "cifre esadecimali, punti e due punti. Da riattivare con il numero del bug quando arriva la correzione.")
+    @Disabled("Bug #676 sul task backend della #373: la forma dell'indirizzo ammette qualunque sequenza di "
+        + "cifre esadecimali, punti e due punti. Da riattivare quando arriva la correzione.")
     @DisplayName("Una sequenza di cifre esadecimali, punti e due punti che non è un indirizzo IP non entra nel "
         + "registro")
     void sequenzeCheNonSonoIndirizzi(String valore) {
