@@ -41,7 +41,6 @@ import it.unina.picus.utenze.api.RuoloUtente;
  * V55, che impediscono di modificare una voce anche fuori dall'applicazione.
  */
 @IntegrazionePostgresql
-@Tag("integrazione")
 @Tag("task-376")
 @DisplayName("#376 Archivio del registro su PostgreSQL")
 class ArchivioRegistroJdbcIntegrazioneTest {

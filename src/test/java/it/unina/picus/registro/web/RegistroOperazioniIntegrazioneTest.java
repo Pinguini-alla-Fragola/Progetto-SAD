@@ -54,7 +54,6 @@ import it.unina.picus.utenze.web.LimitatoreAccessiDiProva;
  * paginazione. Il Banco accede prima di preparare le voci, perché anche il suo accesso è un'operazione tracciata.
  */
 @IntegrazionePostgresql
-@Tag("integrazione")
 @Tag("task-376")
 @DisplayName("#376 Consultazione del registro: integrazione su HTTP e PostgreSQL")
 class RegistroOperazioniIntegrazioneTest {

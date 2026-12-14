@@ -32,7 +32,6 @@ import it.unina.picus.shared.IntegrazionePostgresql;
  * dell'esecuzione. Il caso con più di un lotto verifica che la pulizia continui finché restano voci scadute.
  */
 @IntegrazionePostgresql
-@Tag("integrazione")
 @Tag("task-376")
 @DisplayName("#376 Cancellazione automatica delle voci scadute su PostgreSQL")
 class ConservazioneRegistroIntegrazioneTest {

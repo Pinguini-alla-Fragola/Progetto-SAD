@@ -19,6 +19,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
 
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
@@ -30,11 +31,13 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationContext;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.context.annotation.Import;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
+import it.unina.picus.monitoraggio.CalendarioMonitoraggioDiProva;
 import it.unina.picus.registro.RegistroDiProva;
 import it.unina.picus.registro.web.ClientRegistro.PaginaLetta;
 import it.unina.picus.registro.web.ClientRegistro.Sessione;
@@ -42,6 +45,7 @@ import it.unina.picus.registro.web.ClientRegistro.VoceLetta;
 import it.unina.picus.shared.DatiSintetici;
 import it.unina.picus.shared.IntegrazionePostgresql;
 import it.unina.picus.shared.OraDiRoma;
+import it.unina.picus.shared.OrariOfferta;
 import it.unina.picus.utenze.web.LimitatoreAccessiDiProva;
 
 import com.jayway.jsonpath.JsonPath;
@@ -67,6 +71,9 @@ import com.jayway.jsonpath.JsonPath;
  * atteso nelle voci. L'indirizzo dietro un proxy reale si verifica su Tomcat nelle sottoclassi di
  * IndirizzoClienteTomcat. In questo contesto la protezione delle impostazioni del Banco è spenta: la lettura del
  * registro con la protezione attiva e lo sblocco riuscito delle impostazioni sono in RegistroProtezioneBlackBoxTest.
+ * Le schede trimestrali si compilano solo per il trimestre appena concluso: il calendario del monitoraggio di prova
+ * (lo stesso contesto delle suite del monitoraggio) rende compilabile il secondo trimestre 2026 qualunque sia la data
+ * di esecuzione, senza toccare l'orologio del registro.
  *
  * Tecniche. Classi di equivalenza su gruppo di operazioni, esito (riuscita e rifiutata), attore (Banco, OPT,
  * Operatore, anonimo) e metodo HTTP; test negativi sempre affiancati dal caso positivo, perché un registro che
@@ -75,6 +82,7 @@ import com.jayway.jsonpath.JsonPath;
  * Esecuzione: tag blackbox, US-373 e task-376; richiede Docker attivo per PostgreSQL 17.
  */
 @IntegrazionePostgresql
+@Import(CalendarioMonitoraggioDiProva.Configurazione.class)
 @Tag("blackbox")
 @Tag("US-373")
 @Tag("task-376")
@@ -104,6 +112,8 @@ class RegistroOperazioniBlackBoxTest {
     private PasswordEncoder encoder;
     @Autowired
     private ApplicationContext contesto;
+    @Autowired
+    private CalendarioMonitoraggioDiProva calendario;
 
     private DatiSintetici dati;
     private ClientRegistro client;
@@ -125,6 +135,12 @@ class RegistroOperazioniBlackBoxTest {
         opt = dati.opt("OPT Aurora", "napoli");
         altraOpt = dati.opt("OPT Borea", "napoli");
         operatore = dati.operatore("Operatore del registro", "INTERNO_BANCO", "napoli", false);
+        calendario.dopo(2026, 2);
+    }
+
+    @AfterEach
+    void ripristinaCalendario() {
+        calendario.ripristina();
     }
 
     /** Esegue l'operazione e restituisce la voce più recente con quel codice, letta dal Banco. */
@@ -134,7 +150,8 @@ class RegistroOperazioniBlackBoxTest {
         MockHttpServletResponse risposta = (json == null ? chi.esegui(richiesta) : chi.json(richiesta, json))
             .andReturn().getResponse();
         Instant dopo = Instant.now();
-        assertThat(risposta.getStatus()).as("stato della risposta a %s", codice).isEqualTo(statoAtteso);
+        assertThat(risposta.getStatus()).as("stato della risposta a %s: %s", codice,
+            risposta.getContentAsString(StandardCharsets.UTF_8)).isEqualTo(statoAtteso);
 
         PaginaLetta pagina = lettore.registro("operazione=" + codice);
         assertThat(pagina.voci()).as("voci di %s", codice).isNotEmpty();
@@ -226,7 +243,7 @@ class RegistroOperazioniBlackBoxTest {
     @DisplayName("CA-01/CA-02 Catalogo: dichiarazione di un'offerta riuscita per l'OPT, negata al Banco")
     void gruppoCatalogo() throws Exception {
         Sessione lettore = client.accedi(banco);
-        String offerta = "{\"tramiteProfessionista\": false}";
+        String offerta = OrariOfferta.singola(false);
 
         VoceLetta riuscita = esegui(client.accedi(opt), put("/api/catalogo/offerte-opt/misure/{id}", misura),
             offerta, 204, "OFFERTA_DICHIARAZIONE", lettore);

@@ -30,7 +30,8 @@ import it.unina.picus.registro.RegistroDiProva;
  *
  * Ogni configurazione del proxy richiede un proprio Tomcat, quindi un proprio contesto Spring e un proprio
  * PostgreSQL: le sottoclassi sono solo quelle che cambiano davvero la configurazione. Quella senza proxy usa la
- * configurazione predefinita, la stessa delle altre classi su Tomcat reale, e ne condivide il contesto.
+ * configurazione predefinita con {@code @IntegrazioneTomcat}, come le altre classi su Tomcat reale, e ne condivide il
+ * contesto.
  */
 @Tag("integrazione")
 @Tag("task-376")

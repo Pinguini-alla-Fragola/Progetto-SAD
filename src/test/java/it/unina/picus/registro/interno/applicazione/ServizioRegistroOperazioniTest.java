@@ -44,8 +44,8 @@ import it.unina.picus.utenze.api.NomiAccountApi;
 import it.unina.picus.utenze.api.RuoloUtente;
 
 /**
- * Test di unità della #376 sul servizio del registro (story #373, criteri 1, 5 e 6), con archivio e nomi degli
- * account sostituiti da mock.
+ * Test di unità della #376 sul servizio del registro (story #373, criteri 1, 5 e 6), con archivio, nomi degli
+ * account e avvisi alle pagine aperte sostituiti da mock.
  *
  * Classi di equivalenza su chi consulta (Banco, OPT, Operatore, nessuna identità), sui criteri (possibili o
  * impossibili) e sulle voci (con account noto, con account non più esistente, senza account).
@@ -84,25 +84,17 @@ class ServizioRegistroOperazioniTest {
     }
 
     @Test
-    @DisplayName("La scrittura aggiunge la voce all'archivio così com'è e poi avvisa le pagine del Banco")
-    void registra() {
-        VoceRegistro voce = new VoceRegistro(ISTANTE, "ACCESSO", EsitoOperazione.RIUSCITA, OPT, RuoloUtente.OPT,
-            "127.0.0.1", null);
+    @DisplayName("La scrittura aggiunge la voce all'archivio così com'è, poi avvisa solo le pagine del Banco senza "
+        + "nominare risorsa né account")
+    void registraEAvvisaIlBanco() {
+        VoceRegistro voce = new VoceRegistro(ISTANTE, "OPT_REVOCA", EsitoOperazione.NEGATA, OPT, RuoloUtente.OPT,
+            "127.0.0.1", "42");
 
         servizio.registra(voce);
 
         InOrder ordine = inOrder(archivio, segnalazioni);
         ordine.verify(archivio).aggiungi(voce);
-        ordine.verify(segnalazioni).segnalaSalvato(Argomento.REGISTRO, null, Destinatari.ruolo(RuoloUtente.BANCO));
-    }
-
-    @Test
-    @DisplayName("L'avviso di una voce nuova va solo alle pagine del Banco e non nomina risorse né account")
-    void avvisoSoloAlBanco() {
-        servizio.registra(new VoceRegistro(ISTANTE, "OPT_REVOCA", EsitoOperazione.NEGATA, OPT, RuoloUtente.OPT,
-            "127.0.0.1", "42"));
-
-        verify(segnalazioni).segnalaSalvato(Argomento.REGISTRO, null,
+        ordine.verify(segnalazioni).segnalaSalvato(Argomento.REGISTRO, null,
             new Destinatari(Set.of(RuoloUtente.BANCO), Set.of()));
     }
 
@@ -192,7 +184,7 @@ class ServizioRegistroOperazioniTest {
 
         assertThat(letta.elementi()).isEmpty();
         assertThat(letta.totale()).isZero();
-        verifyNoInteractions(archivio, nomi);
+        verifyNoInteractions(archivio, nomi, segnalazioni);
     }
 
     @ParameterizedTest(name = "{0} non legge il registro")
@@ -203,7 +195,7 @@ class ServizioRegistroOperazioniTest {
 
         assertThatThrownBy(() -> servizio.consulta(attore, FiltroRegistro.TUTTO, Paginazione.PRIMA))
             .isInstanceOf(AccessoNegatoException.class);
-        verifyNoInteractions(archivio, nomi);
+        verifyNoInteractions(archivio, nomi, segnalazioni);
     }
 
     @Test
@@ -218,8 +210,7 @@ class ServizioRegistroOperazioniTest {
     @DisplayName("Il periodo di conservazione mostrato è quello configurato")
     void mesiDiConservazione() {
         assertThat(servizio.mesiDiConservazione()).isEqualTo(6);
-        assertThat(new ServizioRegistroOperazioni(archivio, nomi, new PeriodoDiConservazione(12),
-            segnalazioni)
+        assertThat(new ServizioRegistroOperazioni(archivio, nomi, new PeriodoDiConservazione(12), segnalazioni)
             .mesiDiConservazione()).isEqualTo(12);
     }
 }
