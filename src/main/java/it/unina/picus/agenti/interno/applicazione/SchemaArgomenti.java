@@ -7,6 +7,9 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+import it.unina.picus.shared.ParametriElenco;
+import it.unina.picus.shared.RicercaTestuale;
+
 /**
  * Schema JSON degli argomenti di uno strumento: un oggetto con proprietà semplici e nessuna proprietà in più. Le
  * descrizioni sono per il modello, quindi dicono cosa passare e in che forma.
@@ -35,6 +38,20 @@ public final class SchemaArgomenti {
      */
     public SchemaArgomenti testo(String nome, String descrizione, boolean obbligatorio) {
         return aggiungi(nome, Map.of(TIPO, "string", DESCRIZIONE, descrizione), obbligatorio);
+    }
+
+    /**
+     * Descrive lo stesso filtro facoltativo letto da {@link ArgomentiStrumento#ricerca(String)}.
+     *
+     * @param nome nome dell'argomento
+     * @param descrizione campi in cui cercare
+     * @return questo schema
+     */
+    public SchemaArgomenti ricerca(String nome, String descrizione) {
+        String limiti = " Al massimo " + RicercaTestuale.PAROLE_MASSIME
+                + " parole diverse, senza caratteri di controllo.";
+        return aggiungi(nome, Map.of(TIPO, "string", DESCRIZIONE, descrizione + limiti,
+                "maxLength", ParametriElenco.LUNGHEZZA_MASSIMA_TESTO), false);
     }
 
     /**

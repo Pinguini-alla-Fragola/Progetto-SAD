@@ -29,6 +29,30 @@
 .consenso-azioni .btn { flex: 1 1 10rem; }
 .consenso-spento + .consenso-azioni { margin-top: 1.25rem; }
 
+/* Azione preparata da un assistente: dati in righe, campi da scrivere, nota e scadenza, poi l'esito. */
+.azione-assistente .consenso-client > span:last-child > span:first-child { color: var(--color-deep); }
+.azione-dati { display: grid; margin: 0 0 1.25rem; padding: 0; border-top: 1px solid var(--color-line); }
+.azione-dati > div { display: grid; grid-template-columns: minmax(7rem, 11rem) minmax(0, 1fr); gap: .25rem 1rem; padding-block: .625rem; border-bottom: 1px solid var(--color-line); }
+.azione-dati dt { color: var(--color-slate-600); font-size: .875rem; font-weight: 600; }
+.azione-dati dd { margin: 0; color: var(--color-deep); overflow-wrap: anywhere; text-wrap: pretty; }
+.azione-campi { display: grid; gap: 1rem; }
+.azione-modulo > .picus-esito { margin: 0; }
+.azione-nota, .azione-scadenza { display: grid; grid-template-columns: 1rem minmax(0, 1fr); gap: .625rem; align-items: start; margin: 0; text-wrap: pretty; }
+.azione-nota { color: var(--color-slate-700); font-size: .9375rem; }
+.azione-nota .icon, .azione-scadenza .icon { width: 1rem; height: 1rem; margin-top: .1875rem; color: var(--color-slate-600); }
+.azione-scadenza { margin-top: -.5rem; }
+.azione-esito { display: grid; gap: .375rem; margin: 0 0 1.25rem; padding: .875rem 1rem; border-radius: var(--radius-sm); background: var(--color-ground); }
+.azione-esito p { margin: 0; color: var(--color-deep); text-wrap: pretty; }
+.azione-esito .picus-meta { margin: 0; }
+.azione-esito[data-stato="ESEGUITA"] { background: var(--color-success-bg); }
+.azione-esito[data-stato="NON_RIUSCITA"] { background: var(--color-danger-bg); }
+.badge-stato[data-esito="ESEGUITA"] { --punto: var(--color-success); }
+.badge-stato[data-esito="NON_RIUSCITA"] { --punto: var(--color-danger); }
+.badge-stato[data-esito="IN_CORSO"] { --punto: var(--color-accent); }
+.azione-pagina { margin: 1rem 0 0; font-size: .9375rem; }
+.azione-pagina a { display: inline-flex; align-items: center; gap: .375rem; }
+.azione-pagina .icon { width: .875rem; height: .875rem; }
+
 /* Assistenti collegati */
 .assistenti { max-width: 52rem; }
 .assistenti-intro { max-width: 46rem; margin: 0; color: var(--color-slate-600); text-wrap: pretty; }
@@ -47,7 +71,10 @@
 .assistenti-vuoto { margin: 0; }
 .assistenti-vuoto[hidden] { display: none; }
 
+.assistenti-attesa .assistenti-riga { grid-template-columns: 2.5rem minmax(0, 1fr) auto; }
+
 @media (max-width: 660px) {
-    .assistenti-riga { grid-template-columns: 2.5rem minmax(0, 1fr); }
+    .azione-dati > div { grid-template-columns: minmax(0, 1fr); }
+    .assistenti-riga, .assistenti-attesa .assistenti-riga { grid-template-columns: 2.5rem minmax(0, 1fr); }
     .assistenti-azioni { grid-column: 2; }
 }

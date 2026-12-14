@@ -2,7 +2,7 @@
 
 - **Stato** Proposta
 - **Data di registrazione** 2026-12-13
-- **Riferimenti** [ADR-001](ADR-001-monolite-modulare-mvc.md) · [ADR-008](ADR-008-chiusura-sessioni-revoca-password.md) · [ADR-013](ADR-013-resta-connesso-sul-dispositivo.md) · [ADR-014](ADR-014-rendicontazione-servizio-separato.md) · [QS-03](../quality-scenarios/QS-03-performance.md) · [QS-17](../quality-scenarios/QS-17-isolamento-assistenti.md) · [QS-19](../quality-scenarios/QS-19-spegnimento-assistenti.md) · [QS-20](../quality-scenarios/QS-20-registro-assistenti.md) · specifica MCP 2026-07-28
+- **Riferimenti** [ADR-001](ADR-001-monolite-modulare-mvc.md) · [ADR-008](ADR-008-chiusura-sessioni-revoca-password.md) · [ADR-013](ADR-013-resta-connesso-sul-dispositivo.md) · [ADR-014](ADR-014-rendicontazione-servizio-separato.md) · [QS-03](../quality-scenarios/QS-03-performance.md) · [QS-15](../quality-scenarios/QS-15-privacy-assistenti.md) · [QS-16](../quality-scenarios/QS-16-azioni-assistenti.md) · [QS-17](../quality-scenarios/QS-17-isolamento-assistenti.md) · [QS-18](../quality-scenarios/QS-18-carico-assistenti.md) · [QS-19](../quality-scenarios/QS-19-spegnimento-assistenti.md) · [QS-20](../quality-scenarios/QS-20-registro-assistenti.md) · specifica MCP 2026-07-28
 
 ## Problema
 
@@ -75,9 +75,68 @@ ArchUnit lo controlla.
   voce con strumento ed esito, mai argomenti o risultati.
 - **Privacy.** Gli strumenti restituiscono proiezioni ridotte: niente dati
   degli assistiti e niente dati personali degli utenti, con pseudonimi per gli
-  operatori.
+  operatori (QS-15). Titolo e testo delle comunicazioni sono campi liberi.
+  Restano in PICUS anche nel dettaglio, negli invii e nel riepilogo del Banco.
+  Per conferme di lettura e promemoria il riepilogo dell’assistente indica
+  la data di invio. La pagina autenticata mostra anche il titolo.
+  In esercizio la chiave degli pseudonimi deve essere stabile e di almeno
+  32 byte UTF-8. Il controllo di esercizio ne verifica la presenza.
+- **Strumenti di lettura.** Nome, descrizione e argomenti sono scritti nel
+  codice; ogni strumento chiama le API degli altri moduli con l’identità
+  dell’account, quindi vede quello che l’account vede nel sito. I rifiuti dei
+  moduli tornano al modello come frasi fisse, mai con il messaggio
+  dell’eccezione.
+
+  | Ruolo | Strumenti |
+  | --- | --- |
+  | Tutti | `chi_sono`, `notifiche`, `catalogo`, `dettaglio_richiesta` |
+  | Banco | `riepilogo_banco`, `coda_richieste`, `archivio_esiti`, `comunicazioni_inviate`, `quadro_trimestre`, `invii_mancanti` |
+  | OPT | `mie_richieste`, `mia_offerta` |
+  | OPT e operatori | `richieste_disponibilita`, `proposte_appuntamento`, `calendario`, `comunicazioni_ricevute`, `scheda_trimestre` |
+
+  Le richieste escono con misura, comune, persona o nucleo, stato e date;
+  dell’appuntamento solo giorno, ora e modalità; della descrizione solo se
+  c’è. Le OPT escono con il nome dell’organizzazione, gli operatori come
+  «Operatore» più sei cifre esadecimali, un HMAC dell’account con la chiave
+  `PICUS_AGENTI_CHIAVE_PSEUDONIMI`. L’assistente omette ore e costo degli
+  operatori anche con tre o più schede. Il Banco può riaprire le rettifiche
+  e la differenza tra due totali può rivelare i dati di una singola scheda.
+  I totali restano consultabili dal Banco in PICUS. Il monitoraggio si legge
+  dal modulo locale o, con la rendicontazione separata (ADR-014), dalle API
+  del servizio con lo stesso risultato. Leggere una comunicazione
+  dall’assistente non ne conferma la ricezione.
 - **Scritture.** Uno strumento di azione prepara una proposta che la persona
   conferma in PICUS entro 10 minuti; l’assistente non cambia nulla da solo.
+  Lo strumento controlla con le letture dell’account che l’azione sia
+  possibile, la salva in `agenti_azioni` con i soli identificativi e codici
+  che servono e restituisce il link di `/assistenti/azioni/{id}`. La pagina,
+  nella sessione di PICUS e con il token CSRF, mostra cosa farà l’azione con i
+  dati letti in quel momento; «Conferma» la passa a in corso con un solo
+  comando condizionato (account, ruolo, in attesa, non scaduta, collegamento
+  attivo). La riserva, l’effetto e il suo esito condividono la stessa
+  transazione. Una risposta dopo il ritiro conferma insieme l’avviso di
+  risposta tardiva e il rifiuto, lasciando invariato il contatto. In caso
+  di errore il rollback ripristina lo stato in attesa. Una seconda transazione
+  registra il fallimento solo se l’azione è ancora in attesa. Anche se questa
+  scrittura fallisce, l’azione resta disponibile fino alla scadenza.
+  «Annulla» chiude un’azione in attesa. Il ruolo spento dal Banco ferma anche le conferme.
+  PICUS restituisce all’assistente una frase prestabilita tramite `esito_azione`.
+  Un blocco transazionale per account serializza il conteggio e l’inserimento
+  per rispettare il limite di 20 azioni in attesa. Il conteggio esclude le
+  azioni scadute e i collegamenti revocati. Le azioni si cancellano dopo 30 giorni.
+
+  | Ruolo | Strumenti di azione |
+  | --- | --- |
+  | Tutti | `segna_notifiche_lette`, `dai_assenso`, `proponi_appuntamento`, `esito_azione` |
+  | Banco | `prendi_in_carico`, `promemoria_lettura` |
+  | OPT e operatori | `rispondi_disponibilita`, `conferma_lettura` |
+
+  L’assistente indica solo identificativi, scelte e date. Luogo e preferenze
+  di una proposta, testi liberi che possono contenere dati personali, li
+  scrive la persona nella pagina di conferma, con le regole e l’oscuramento
+  del modulo delle richieste; non tornano all’assistente. Conferme e
+  annullamenti passano dal filtro del registro come
+  `ASSISTENTE_AZIONE_CONFERMATA` e `ASSISTENTE_AZIONE_ANNULLATA`.
 
 ### Alternative scartate
 
@@ -108,5 +167,6 @@ ArchUnit lo controlla.
 - Le autorizzazioni in attesa di consenso vivono in memoria per 10 minuti:
   PICUS resta a una sola istanza, come per i limitatori e i flussi SSE.
 - Tabelle nuove (`agenti_ruoli`, `agenti_client_ammessi`,
-  `agenti_collegamenti`), una voce nel menu dell’account, una scheda nelle
-  Impostazioni del Banco; l’informativa sulla privacy va aggiornata.
+  `agenti_collegamenti`, `agenti_azioni`), una voce nel menu dell’account, una
+  pagina di conferma delle azioni, una scheda nelle Impostazioni del Banco;
+  l’informativa sulla privacy va aggiornata.

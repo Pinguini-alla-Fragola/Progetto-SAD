@@ -246,6 +246,9 @@ picus:
       # Lettura del documento che descrive un client (client_id): tempo massimo e dimensione massima in byte.
       attesa: PT3S
       dimensione-massima: 5120
+    # Chiave degli pseudonimi con cui gli operatori arrivano agli assistenti («Operatore 7F3A2C»). Vuota: una chiave
+    # nuova a ogni avvio, quindi gli pseudonimi cambiano dopo un riavvio.
+    chiave-pseudonimi: ${PICUS_AGENTI_CHIAVE_PSEUDONIMI:}
   # Broker degli eventi verso gli altri servizi (RabbitMQ). Vuoto: PICUS funziona senza, gli eventi restano
   # nell'outbox e un avviso nel log ogni minuto dice quanti aspettano.
   broker:

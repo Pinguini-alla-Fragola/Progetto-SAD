@@ -16,8 +16,9 @@
     <link rel="stylesheet" th:href="@{/css/assistenti.css}">
 </head>
 <!--/*
-    Assistenti AI dell'account: l'indirizzo da dare all'assistente, gli assistenti collegati con i permessi dati e
-    quello che non vedono mai. Lo scollegamento chiede conferma e toglie subito la riga.
+    Assistenti AI dell'account: le azioni preparate che aspettano conferma, l'indirizzo da dare all'assistente, gli
+    assistenti collegati con i permessi dati e quello che non vedono mai. Lo scollegamento chiede conferma e toglie
+    subito la riga.
 */-->
 <body class="flow-page">
 <a th:replace="~{fragments/layout :: skip}" href="#contenuto">Vai al contenuto</a>
@@ -38,6 +39,23 @@
         <span>Il Banco ha spento gli assistenti AI per il tuo ruolo. Quelli collegati restano qui, ma non ricevono
             risposte finché il Banco non li riaccende.</span>
     </p>
+
+    <section class="assistenti-sezione assistenti-attesa" aria-labelledby="titolo-attesa" th:unless="${inAttesa.isEmpty()}">
+        <h2 class="etichetta-sezione" id="titolo-attesa">Azioni da confermare</h2>
+        <ul class="assistenti-elenco" aria-labelledby="titolo-attesa">
+            <li class="assistenti-riga" th:each="azione : ${inAttesa}">
+                <span class="assistente-segno" aria-hidden="true"><svg class="icon"><use href="/img/icons.svg#clock"></use></svg></span>
+                <span class="assistenti-testo">
+                    <strong th:text="${azione.etichetta}">Presa in carico di una richiesta</strong>
+                    <span class="picus-meta" th:text="|Preparata da ${azione.assistente} il ${azione.preparataIl} · da confermare entro le ${azione.scadeAlle}|">Preparata da Assistente il 13 dic 2026, 10:00 · da confermare entro le 10:10</span>
+                </span>
+                <span class="assistenti-azioni">
+                    <a class="btn btn-secondary btn-sm" th:href="${azione.pagina}" href="/assistenti/azioni/1"
+                       th:aria-label="|Controlla e conferma: ${azione.etichetta}|">Controlla</a>
+                </span>
+            </li>
+        </ul>
+    </section>
 
     <section class="assistenti-sezione" aria-labelledby="titolo-indirizzo">
         <h2 class="etichetta-sezione" id="titolo-indirizzo">Indirizzo da dare all’assistente</h2>

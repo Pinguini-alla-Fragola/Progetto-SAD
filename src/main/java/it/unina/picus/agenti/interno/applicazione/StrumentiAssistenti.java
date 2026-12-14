@@ -3,6 +3,7 @@ package it.unina.picus.agenti.interno.applicazione;
 import java.time.Clock;
 import java.util.List;
 import java.util.Map;
+import java.util.NoSuchElementException;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
@@ -10,6 +11,7 @@ import java.util.regex.Pattern;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.slf4j.event.Level;
 import org.springframework.stereotype.Service;
 
 import it.unina.picus.agenti.interno.dominio.Ambito;
@@ -18,8 +20,9 @@ import it.unina.picus.utenze.api.RuoloUtente;
 
 /**
  * Gli strumenti degli assistenti, divisi per ruolo, e la loro esecuzione. Ogni chiamata lascia una voce nel registro
- * delle operazioni con il nome dello strumento e l'esito, mai gli argomenti o il risultato. Un errore inatteso torna
- * all'assistente come messaggio generico: i dettagli restano nel log.
+ * delle operazioni con il nome dello strumento e l'esito, mai gli argomenti o il risultato. I rifiuti dei moduli
+ * (accesso negato, dato assente, valori non accettati) tornano all'assistente come frasi fisse, mai con il messaggio
+ * dell'eccezione; un errore inatteso torna come messaggio generico e i dettagli restano nel log.
  */
 @Service
 public class StrumentiAssistenti {
@@ -30,6 +33,9 @@ public class StrumentiAssistenti {
     private static final Logger LOG = LoggerFactory.getLogger(StrumentiAssistenti.class);
     private static final Pattern FORMA_NOME = Pattern.compile("[a-z][a-z0-9_]{2,63}");
     private static final String NON_DISPONIBILE = "Strumento non disponibile per questo account.";
+    private static final String NON_CONSULTABILE = "Questo dato non è consultabile dal tuo account.";
+    private static final String NON_TROVATO = "Non c'è niente con questo identificativo tra i dati del tuo account.";
+    private static final String RIFIUTATO = "PICUS non accetta questi valori: controlla gli argomenti e riprova.";
 
     private final Map<String, StrumentoAssistente> perNome = new TreeMap<>();
     private final AnnotazioniApi registro;
@@ -108,12 +114,40 @@ public class StrumentiAssistenti {
         } catch (StrumentoNonEseguibileException e) {
             annota(chiamata, strumento.nome(), e.stato());
             return EsitoStrumento.fallito(e.getMessage());
+        } catch (SecurityException e) {
+            diagnostica(strumento, e, Level.INFO);
+            annota(chiamata, strumento.nome(), 403);
+            return EsitoStrumento.fallito(NON_CONSULTABILE);
+        } catch (NoSuchElementException e) {
+            diagnostica(strumento, e, Level.INFO);
+            annota(chiamata, strumento.nome(), 404);
+            return EsitoStrumento.fallito(NON_TROVATO);
+        } catch (IllegalArgumentException e) {
+            diagnostica(strumento, e, Level.INFO);
+            annota(chiamata, strumento.nome(), 400);
+            return EsitoStrumento.fallito(RIFIUTATO);
         } catch (RuntimeException e) {
-            LOG.error("Strumento {} non riuscito per l'account {}", strumento.nome(), chiamata.identita().accountId(),
-                    e);
+            diagnostica(strumento, e, Level.ERROR);
             annota(chiamata, strumento.nome(), 500);
             return EsitoStrumento.fallito("PICUS non è riuscito a rispondere. Riprova tra poco.");
         }
+    }
+
+    /** Registra il primo punto applicativo senza esporre messaggi, parametri o risposte dei moduli. */
+    private static void diagnostica(StrumentoAssistente strumento, RuntimeException errore, Level livello) {
+        LOG.atLevel(livello).log("Strumento {}, eccezione {} in {}", strumento.nome(),
+                errore.getClass().getName(), origine(errore));
+    }
+
+    /** Se il guasto nasce in una libreria, individua la chiamata di PICUS più vicina. */
+    static String origine(RuntimeException errore) {
+        StackTraceElement[] traccia = errore.getStackTrace();
+        for (StackTraceElement punto : traccia) {
+            if (punto.getClassName().startsWith("it.unina.picus.")) {
+                return punto.toString();
+            }
+        }
+        return traccia.length == 0 ? "origine sconosciuta" : traccia[0].toString();
     }
 
     @SuppressWarnings("unchecked")
