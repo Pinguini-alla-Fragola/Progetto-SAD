@@ -1,6 +1,6 @@
 package it.unina.picus.comunicazioni.web;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
@@ -96,14 +96,15 @@ class AvvisoEmailNonConsegnatoNotificheBlackBoxTest extends BlackBoxPostgresTest
     private OrologioDiProva orologio;
 
     private ClientHttp http;
-    private final Map<UUID, MockHttpSession> sessioni = new HashMap<>();
-    private final Map<UUID, Csrf> token = new HashMap<>();
+    /** Sessione e token CSRF di ogni account, ottenuti al primo uso con il login reale. */
+    private final Map<UUID, Accesso> accessi = new HashMap<>();
+
+    private record Accesso(MockHttpSession sessione, Csrf csrf) {}
 
     @BeforeEach
     void preparaClient() {
         http = new ClientHttp(web);
-        sessioni.clear();
-        token.clear();
+        accessi.clear();
     }
 
     @AfterEach
@@ -129,18 +130,18 @@ class AvvisoEmailNonConsegnatoNotificheBlackBoxTest extends BlackBoxPostgresTest
         Map<UUID, Long> nonLettePrima = nonLette(tutti);
 
         // all'invio la notifica arriva ai soli destinatari scelti, anche a quello che l'email non raggiungerà
-        assertEquals(1, notifichePrima.get(guasto.id()).size(), "notifica della comunicazione al destinatario guasto");
-        assertEquals(1, notifichePrima.get(riuscito.id()).size(), "notifica della comunicazione al destinatario");
-        assertEquals(Set.of(), notifichePrima.get(banco.id()), "nessuna notifica al Banco che invia");
-        assertEquals(0L, nonLettePrima.get(banco.id()));
+        assertThat(notifichePrima.get(guasto.id())).as("notifica della comunicazione al destinatario guasto").hasSize(1);
+        assertThat(notifichePrima.get(riuscito.id())).as("notifica della comunicazione al destinatario").hasSize(1);
+        assertThat(notifichePrima.get(banco.id())).as("nessuna notifica al Banco che invia").isEmpty();
+        assertThat(nonLettePrima.get(banco.id())).isZero();
 
         List<Map<String, Object>> esauriti = esaurisciTentativi(banco, comunicazione, guasto, riuscito);
-        assertEquals("NON_RIUSCITO", statoDi(esauriti, guasto));
-        assertEquals("INVIATO", statoDi(esauriti, riuscito));
+        assertThat(statoDi(esauriti, guasto)).isEqualTo("NON_RIUSCITO");
+        assertThat(statoDi(esauriti, riuscito)).isEqualTo("INVIATO");
 
         restaUguale(() -> notifiche(tutti), notifichePrima, "nessuna notifica nuova dopo la consegna non riuscita");
         restaUguale(() -> nonLette(tutti), nonLettePrima, "contatori invariati dopo la consegna non riuscita");
-        assertEquals(0L, nonLette(List.of(banco)).get(banco.id()), "il contatore del Banco resta a zero");
+        assertThat(nonLette(List.of(banco)).get(banco.id())).as("il contatore del Banco resta a zero").isZero();
     }
 
     // ------------------------------------------------------------------ passi della prova
@@ -176,7 +177,7 @@ class AvvisoEmailNonConsegnatoNotificheBlackBoxTest extends BlackBoxPostgresTest
     private List<Map<String, Object>> avvisi(Account banco, UUID id) throws Exception {
         MockHttpServletResponse risposta = api(banco, get(AVVISI, id));
         String corpo = risposta.getContentAsString(StandardCharsets.UTF_8);
-        assertEquals(200, risposta.getStatus(), () -> "avvisi email non leggibili dal Banco: " + corpo);
+        assertThat(risposta.getStatus()).as("avvisi email non leggibili dal Banco: %s", corpo).isEqualTo(200);
         return JsonPath.read(corpo, "$");
     }
 
@@ -189,10 +190,8 @@ class AvvisoEmailNonConsegnatoNotificheBlackBoxTest extends BlackBoxPostgresTest
         DatiSintetici.attendiQuiete();
         List<Map<String, Object>> ultimi = avvisi(banco, id);
         for (int giri = 0; !condizione.test(ultimi); giri++) {
-            if (giri >= GIRI_MASSIMI) {
-                throw new AssertionError("avvisi email non arrivati allo stato atteso dopo " + GIRI_MASSIMI
-                    + " giri: " + ultimi);
-            }
+            assertThat(giri).as("avvisi email non arrivati allo stato atteso dopo %d giri: %s", GIRI_MASSIMI, ultimi)
+                .isLessThan(GIRI_MASSIMI);
             GiriAvvisiEmail.esegui(web);
             ultimi = avvisi(banco, id);
         }
@@ -232,14 +231,18 @@ class AvvisoEmailNonConsegnatoNotificheBlackBoxTest extends BlackBoxPostgresTest
         return attendiAvvisi(banco, id, condizione);
     }
 
-    private static String statoDi(List<Map<String, Object>> avvisi, Account account) {
+    /** Avviso email del destinatario, vuoto se non c'è ancora. */
+    private static Map<String, Object> avvisoDi(List<Map<String, Object>> avvisi, Account account) {
         return avvisi.stream().filter(avviso -> account.id().toString().equals(avviso.get("destinatarioId")))
-            .map(avviso -> (String) avviso.get("stato")).findFirst().orElse(null);
+            .findFirst().orElse(Map.of());
+    }
+
+    private static String statoDi(List<Map<String, Object>> avvisi, Account account) {
+        return (String) avvisoDi(avvisi, account).get("stato");
     }
 
     private static int tentativiDi(List<Map<String, Object>> avvisi, Account account) {
-        return avvisi.stream().filter(avviso -> account.id().toString().equals(avviso.get("destinatarioId")))
-            .map(avviso -> ((Number) avviso.get("tentativi")).intValue()).findFirst().orElse(0);
+        return ((Number) avvisoDi(avvisi, account).getOrDefault("tentativi", 0)).intValue();
     }
 
     @FunctionalInterface
@@ -252,33 +255,29 @@ class AvvisoEmailNonConsegnatoNotificheBlackBoxTest extends BlackBoxPostgresTest
      * finiti: fallisce appena cambia.
      */
     private <T> void restaUguale(Lettura<T> lettura, T atteso, String messaggio) throws Exception {
-        assertEquals(atteso, lettura.leggi(), messaggio);
+        assertThat(lettura.leggi()).as(messaggio).isEqualTo(atteso);
         DatiSintetici.attendiQuiete();
-        for (int giro = 0; giro < GIRI_DI_VERIFICA; giro++) {
+        for (int giro = 1; giro <= GIRI_DI_VERIFICA; giro++) {
             GiriAvvisiEmail.esegui(web);
-            assertEquals(atteso, lettura.leggi(), messaggio);
+            assertThat(lettura.leggi()).as("%s (giro %d)", messaggio, giro).isEqualTo(atteso);
         }
     }
 
     private static Map<String, Object> json(MockHttpServletResponse risposta, int stato) throws Exception {
         String corpo = risposta.getContentAsString(StandardCharsets.UTF_8);
-        assertEquals(stato, risposta.getStatus(), () -> "stato inatteso, corpo: " + corpo);
+        assertThat(risposta.getStatus()).as("stato inatteso, corpo: %s", corpo).isEqualTo(stato);
         return JsonPath.read(corpo, "$");
     }
 
     /** Richiesta API con la sessione dell'account e, per i comandi, il suo token CSRF. */
     private MockHttpServletResponse api(Account attore, MockHttpServletRequestBuilder richiesta) throws Exception {
-        richiesta.accept(MediaType.APPLICATION_JSON);
-        MockHttpSession sessione = sessioni.get(attore.id());
-        if (sessione == null) {
-            sessione = http.accedi(attore);
-            sessioni.put(attore.id(), sessione);
+        Accesso accesso = accessi.get(attore.id());
+        if (accesso == null) {
+            MockHttpSession sessione = http.accedi(attore);
+            accesso = new Accesso(sessione, http.csrf(sessione));
+            accessi.put(attore.id(), accesso);
         }
-        Csrf csrf = token.get(attore.id());
-        if (csrf == null) {
-            csrf = http.csrf(sessione);
-            token.put(attore.id(), csrf);
-        }
-        return http.esegui(richiesta.session(sessione).header(csrf.header(), csrf.token()));
+        return http.esegui(richiesta.accept(MediaType.APPLICATION_JSON).session(accesso.sessione())
+            .header(accesso.csrf().header(), accesso.csrf().token()));
     }
 }

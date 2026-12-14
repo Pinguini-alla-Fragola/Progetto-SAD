@@ -3,9 +3,12 @@ package it.unina.picus.comunicazioni.api;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.EnumSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
@@ -20,9 +23,10 @@ import it.unina.picus.comunicazioni.api.ComunicazioniApi.TipoAvviso;
  * Test di unità della #385 sul catalogo delle notifiche (story #382, criteri 3 e 6 e tabella del catalogo).
  *
  * Il catalogo è chiuso: sono notifiche soltanto i tipi della tabella della #382 più le proposte di appuntamento
- * introdotte dalla #398 e il trimestre riaperto introdotto dalla #566, ognuno con un solo filtro. La risposta arrivata dopo il ritiro del contatto resta una nota
- * del contatto. Non esiste un tipo per le nuove richieste in coda, per l'avviso email non consegnato né per la
- * singola scheda trimestrale: con un catalogo chiuso questi eventi non possono diventare notifiche.
+ * introdotte dalla #398 e il trimestre riaperto introdotto dalla #566, ognuno con un solo filtro. La risposta arrivata
+ * dopo il ritiro del contatto resta una nota del contatto. Non esiste un tipo per le nuove richieste in coda, per
+ * l'avviso email non consegnato né per la singola scheda trimestrale: con un catalogo chiuso questi eventi non possono
+ * diventare notifiche.
  */
 @Tag("task-385")
 @Tag("unit")
@@ -63,25 +67,20 @@ class CatalogoNotificheTest {
     void rispostaTardivaEsclusa() {
         assertThat(TipoAvviso.RISPOSTA_TARDIVA.categoria()).isEmpty();
         assertThat(TipoAvviso.notificabili()).doesNotContain(TipoAvviso.RISPOSTA_TARDIVA);
-        for (CategoriaNotifica categoria : CategoriaNotifica.values()) {
-            assertThat(categoria.tipi()).doesNotContain(TipoAvviso.RISPOSTA_TARDIVA);
-        }
+        assertThat(CategoriaNotifica.values())
+            .allSatisfy(categoria -> assertThat(categoria.tipi()).doesNotContain(TipoAvviso.RISPOSTA_TARDIVA));
     }
 
     @Test
     @DisplayName("I quattro filtri della #382 si dividono i tipi notificabili senza sovrapporsi né lasciarne fuori")
     void partizioneDeiFiltri() {
+        List<Set<TipoAvviso>> filtri = Stream.of(CategoriaNotifica.values()).map(CategoriaNotifica::tipi).toList();
+
         assertThat(CategoriaNotifica.values()).containsExactly(CategoriaNotifica.RICHIESTE,
             CategoriaNotifica.DISPONIBILITA, CategoriaNotifica.COMUNICAZIONI, CategoriaNotifica.MONITORAGGIO);
-        Set<TipoAvviso> unione = EnumSet.noneOf(TipoAvviso.class);
-        int somma = 0;
-        for (CategoriaNotifica categoria : CategoriaNotifica.values()) {
-            assertThat(categoria.tipi()).as("tipi di %s", categoria).isNotEmpty();
-            unione.addAll(categoria.tipi());
-            somma += categoria.tipi().size();
-        }
-        assertThat(unione).isEqualTo(TipoAvviso.notificabili());
-        assertThat(somma).as("nessun tipo in due filtri").isEqualTo(unione.size());
+        assertThat(filtri).as("nessun filtro vuoto").allSatisfy(tipi -> assertThat(tipi).isNotEmpty());
+        assertThat(filtri.stream().flatMap(Set::stream).toList()).as("nessun tipo in due filtri, nessuno escluso")
+            .containsExactlyInAnyOrderElementsOf(TipoAvviso.notificabili());
     }
 
     @ParameterizedTest(name = "{0}")
@@ -103,12 +102,7 @@ class CatalogoNotificheTest {
 
     /** Tipi che la tabella CATALOGO assegna al filtro. */
     private static Set<TipoAvviso> tipiDelCatalogo(CategoriaNotifica categoria) {
-        Set<TipoAvviso> tipi = EnumSet.noneOf(TipoAvviso.class);
-        CATALOGO.forEach((tipo, filtro) -> {
-            if (filtro == categoria) {
-                tipi.add(tipo);
-            }
-        });
-        return tipi;
+        return CATALOGO.entrySet().stream().filter(riga -> riga.getValue() == categoria).map(Map.Entry::getKey)
+            .collect(Collectors.toCollection(() -> EnumSet.noneOf(TipoAvviso.class)));
     }
 }

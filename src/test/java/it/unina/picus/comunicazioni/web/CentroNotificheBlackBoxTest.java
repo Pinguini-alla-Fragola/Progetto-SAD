@@ -7,13 +7,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -22,7 +22,7 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
-import org.junit.jupiter.params.provider.ValueSource;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -94,6 +94,9 @@ class CentroNotificheBlackBoxTest {
             "destinatari":{"donne":5,"uomini":4},"eta":{"minori":2,"da18a29":3,"da30a64":4,"da65":0},
             "diCui":{"disabilita":1,"paesiTerzi":1,"stranieriMinoranze":1,"senzaDimora":1}}}""";
     private static final JsonMapper JSON = JsonMapper.builder().build();
+
+    /** Chi eroga nelle righe del catalogo «Erogatore, OPT o Operatore». */
+    enum Erogatore { OPT, OPERATORE }
 
     /** Azione HTTP di un passo della prova. */
     @FunctionalInterface
@@ -171,10 +174,10 @@ class CentroNotificheBlackBoxTest {
     }
 
     @ParameterizedTest(name = "erogatore {0}")
-    @ValueSource(strings = {"OPT", "OPERATORE"})
+    @EnumSource(Erogatore.class)
     @DisplayName("CAT · CA-02 La OPT annulla la propria richiesta confermata: il Banco (ogni account) e l'erogatore "
         + "assegnato ricevono «Richiesta assegnata annullata», lei no")
-    void annullamentoDellaOptSuRichiestaConfermata(String tipoErogatore) throws Exception {
+    void annullamentoDellaOptSuRichiestaConfermata(Erogatore tipoErogatore) throws Exception {
         UUID erogatore = erogatore(tipoErogatore);
         UUID richiesta = confermata(titolare, erogatore);
 
@@ -187,10 +190,10 @@ class CentroNotificheBlackBoxTest {
     }
 
     @ParameterizedTest(name = "erogatore {0}")
-    @ValueSource(strings = {"OPT", "OPERATORE"})
+    @EnumSource(Erogatore.class)
     @DisplayName("CAT · CA-02 Il Banco annulla una richiesta confermata: OPT richiedente ed erogatore sì, nessun "
         + "account del Banco")
-    void annullamentoDelBanco(String tipoErogatore) throws Exception {
+    void annullamentoDelBanco(Erogatore tipoErogatore) throws Exception {
         UUID erogatore = erogatore(tipoErogatore);
         UUID richiesta = confermata(titolare, erogatore);
 
@@ -202,9 +205,9 @@ class CentroNotificheBlackBoxTest {
     }
 
     @ParameterizedTest(name = "erogatore {0}")
-    @ValueSource(strings = {"OPT", "OPERATORE"})
+    @EnumSource(Erogatore.class)
     @DisplayName("CAT · CA-02 L'erogatore annulla la richiesta assegnata: Banco e OPT richiedente sì, l'erogatore no")
-    void annullamentoDellErogatore(String tipoErogatore) throws Exception {
+    void annullamentoDellErogatore(Erogatore tipoErogatore) throws Exception {
         UUID erogatore = erogatore(tipoErogatore);
         UUID richiesta = confermata(titolare, erogatore);
 
@@ -259,9 +262,9 @@ class CentroNotificheBlackBoxTest {
     }
 
     @ParameterizedTest(name = "erogatore {0}")
-    @ValueSource(strings = {"OPT", "OPERATORE"})
+    @EnumSource(Erogatore.class)
     @DisplayName("CAT Contatto ritirato dal Banco: solo l'erogatore interpellato, OPT o Operatore")
-    void contattoRitirato(String tipoErogatore) throws Exception {
+    void contattoRitirato(Erogatore tipoErogatore) throws Exception {
         UUID erogatore = erogatore(tipoErogatore);
         UUID richiesta = presaInCarico(titolare);
         UUID contatto = interpella(richiesta, erogatore);
@@ -284,10 +287,10 @@ class CentroNotificheBlackBoxTest {
     }
 
     @ParameterizedTest(name = "erogatore {0}")
-    @ValueSource(strings = {"OPT", "OPERATORE"})
+    @EnumSource(Erogatore.class)
     @DisplayName("CAT · CA-02 Accordo confermato: OPT richiedente ed erogatore assegnato (OPT o Operatore), nessun "
         + "account del Banco")
-    void accordoConfermato(String tipoErogatore) throws Exception {
+    void accordoConfermato(Erogatore tipoErogatore) throws Exception {
         UUID erogatore = erogatore(tipoErogatore);
         UUID richiesta = assegnata(titolare, erogatore);
 
@@ -329,25 +332,21 @@ class CentroNotificheBlackBoxTest {
         assertThat(nuove).isEqualTo(Map.of(operatore, List.of("PROMEMORIA_RICEVUTO")));
     }
 
-    @ParameterizedTest(name = "{0}")
-    @ValueSource(strings = {"GRUPPO_OPT", "GRUPPO_OPERATORI", "GRUPPO_OPT_E_OPERATORI"})
+    @ParameterizedTest(name = "{0}: {1}")
+    @CsvSource(delimiter = '|', value = {
+        "GRUPPO_OPT             | OPT titolare",
+        "GRUPPO_OPERATORI       | Operatore",
+        "GRUPPO_OPT_E_OPERATORI | OPT titolare, Operatore"})
     @DisplayName("CAT Comunicazione a destinatari scelti: notifica ai soli scelti, nessuna a OPT e operatori non scelti "
         + "né al Banco")
-    void comunicazioneAiDestinatariScelti(String tipo) throws Exception {
-        UUID operatoreNonScelto = registra("Operatore non scelto",
-            dati.operatore("Luca Bianco", "ESTERNO_PAGATO_BANCO", "napoli", false));
-        List<UUID> scelti = switch (tipo) {
-            case "GRUPPO_OPT" -> List.of(titolare);
-            case "GRUPPO_OPERATORI" -> List.of(operatore);
-            default -> List.of(titolare, operatore);
-        };
+    void comunicazioneAiDestinatariScelti(String tipo, String nomiScelti) throws Exception {
+        registra("Operatore non scelto", dati.operatore("Luca Bianco", "ESTERNO_PAGATO_BANCO", "napoli", false));
+        List<UUID> scelti = Stream.of(nomiScelti.split(",\\s*")).map(this::perNome).toList();
 
         Map<UUID, List<String>> nuove = nuoveDopo(() -> comunicazione(tipo, null, scelti));
 
-        Map<UUID, List<String>> attese = new HashMap<>();
-        scelti.forEach(id -> attese.put(id, List.of("COMUNICAZIONE_RICEVUTA")));
-        assertThat(nuove).isEqualTo(attese);
-        assertThat(nuove).doesNotContainKeys(erogatrice, optEstranea, operatoreNonScelto, banco, secondoBanco);
+        assertThat(nuove).containsOnlyKeys(scelti)
+            .allSatisfy((id, tipi) -> assertThat(tipi).containsExactly("COMUNICAZIONE_RICEVUTA"));
     }
 
     @Test
@@ -371,9 +370,7 @@ class CentroNotificheBlackBoxTest {
     @DisplayName("CA-05 · ESC Le singole schede non notificano; l'ultima scheda attesa secondo il riepilogo del "
         + "Monitoraggio: una sola notifica per account del Banco")
     void schedeDelTrimestre() throws Exception {
-        UUID anna = registra("seconda operatrice",
-            dati.operatore("Anna Russo", "ESTERNO_PAGATO_BANCO", "napoli", false));
-        codiceFiscale(anna, "RSSNNA90A41F839P");
+        UUID anna = operatoreConScheda("seconda operatrice", "Anna Russo", "RSSNNA90A41F839P");
 
         Map<UUID, List<String>> primaScheda = nuoveDopo(() -> scheda(operatore, SCHEDA_OPERATORE));
         Map<UUID, List<String>> schedaOpt = nuoveDopo(() -> scheda(erogatrice, SCHEDA_OPT));
@@ -397,17 +394,13 @@ class CentroNotificheBlackBoxTest {
     @DisplayName("CA-05 Una scheda che arriva a trimestre già completo, da un operatore attivato dopo, non produce una "
         + "seconda notifica")
     void schedaDopoIlCompletamento() throws Exception {
-        UUID anna = registra("seconda operatrice",
-            dati.operatore("Anna Russo", "ESTERNO_PAGATO_BANCO", "napoli", false));
-        codiceFiscale(anna, "RSSNNA90A41F839P");
+        UUID anna = operatoreConScheda("seconda operatrice", "Anna Russo", "RSSNNA90A41F839P");
         scheda(operatore, SCHEDA_OPERATORE);
         scheda(anna, SCHEDA_OPERATORE);
         riepilogoOperatori(2, 2);
         assertThat(tipi(banco, "")).containsExactly("SCHEDE_TRIMESTRE_COMPLETE");
 
-        UUID luca = registra("operatore attivato dopo",
-            dati.operatore("Luca Bianco", "ESTERNO_PAGATO_BANCO", "napoli", false));
-        codiceFiscale(luca, "BNCLCU88C12F839K");
+        UUID luca = operatoreConScheda("operatore attivato dopo", "Luca Bianco", "BNCLCU88C12F839K");
         riepilogoOperatori(2, 3);
         Map<UUID, List<String>> nuove = nuoveDopo(() -> scheda(luca, SCHEDA_OPERATORE));
         riepilogoOperatori(3, 3);
@@ -519,24 +512,30 @@ class CentroNotificheBlackBoxTest {
             .andExpect(jsonPath("$.elementi.length()").value(0));
     }
 
-    @ParameterizedTest(name = "{0} {1}: 400 su {2}")
+    @ParameterizedTest(name = "GET {0}: 400 su {1}")
     @CsvSource({
-        "GET, ?categoria=altro, categoria",
-        "GET, ?nonLette=forse, nonLette",
-        "GET, ?pagina=-1, pagina",
-        "GET, ?dimensione=0, dimensione",
-        "GET, ?dimensione=101, dimensione",
-        "POST, /lettura?categoria=altro, categoria",
-        "POST, /lettura?fino=ieri, fino"})
-    @DisplayName("CA-03 Parametri non validi: 400 con il campo da correggere e nessuna notifica segnata")
-    void parametriNonValidi(String metodo, String parametri, String campo) throws Exception {
+        "?categoria=altro, categoria",
+        "?nonLette=forse, nonLette",
+        "?pagina=-1, pagina",
+        "?dimensione=0, dimensione",
+        "?dimensione=101, dimensione"})
+    @DisplayName("CA-01 · CA-03 Parametri dell'elenco non validi: 400 con il campo da correggere")
+    void parametriDellElencoNonValidi(String parametri, String campo) throws Exception {
+        come(titolare).get(NOTIFICHE + parametri)
+            .andExpect(status().isBadRequest()).andExpect(jsonPath("$.campi", hasKey(campo)));
+    }
+
+    @ParameterizedTest(name = "POST {0}: 400 su {1}")
+    @CsvSource({
+        "?categoria=altro, categoria",
+        "?fino=ieri, fino"})
+    @DisplayName("CA-04 Parametri di «Segna tutte come lette» non validi: 400 con il campo e nessuna notifica segnata")
+    void parametriDellaLetturaNonValidi(String parametri, String campo) throws Exception {
         comunicazione("TUTTE_LE_OPT", null);
-        SessioneDiProva sessione = come(titolare);
 
-        ResultActions risposta = "GET".equals(metodo) ? sessione.get(NOTIFICHE + parametri)
-            : sessione.post(NOTIFICHE + parametri, null);
+        come(titolare).post(NOTIFICHE + "/lettura" + parametri, null)
+            .andExpect(status().isBadRequest()).andExpect(jsonPath("$.campi", hasKey(campo)));
 
-        risposta.andExpect(status().isBadRequest()).andExpect(jsonPath("$.campi", hasKey(campo)));
         assertThat(nonLette(titolare)).isEqualTo(1);
     }
 
@@ -623,28 +622,48 @@ class CentroNotificheBlackBoxTest {
     // ------------------------------------------------------------------ CA-07: solo le proprie notifiche
 
     @Test
-    @DisplayName("CA-07 Un altro account non legge, non apre e non segna le notifiche altrui dall'API")
-    void notificheAltrui() throws Exception {
+    @DisplayName("CA-07 Un altro account, OPT o Banco, non apre la notifica altrui: 404 e la notifica resta da leggere")
+    void aperturaDiUnaNotificaAltrui() throws Exception {
         comunicazione("TUTTE_LE_OPT", null);
         String diTitolare = idNotifica(titolare, "COMUNICAZIONE_RICEVUTA");
-        String diEstranea = idNotifica(optEstranea, "COMUNICAZIONE_RICEVUTA");
 
         come(erogatrice).post(NOTIFICHE + "/{id}/lettura", null, diTitolare).andExpect(status().isNotFound());
         come(banco).post(NOTIFICHE + "/{id}/lettura", null, diTitolare).andExpect(status().isNotFound());
-        // parametri inventati per scegliere un altro destinatario: ignorati, si leggono solo le proprie
-        assertThat(notifiche(erogatrice, "destinatarioId=" + titolare + "&accountId=" + titolare))
-            .extracting(n -> n.get("id")).isNotEmpty().doesNotContain(diTitolare);
-        come(optEstranea).post(NOTIFICHE + "/lettura", null).andExpect(jsonPath("$.lette").value(1));
 
-        assertThat(nonLette(titolare)).isEqualTo(1);
         assertThat(notifiche(titolare, "")).singleElement().satisfies(n -> {
             assertThat(n.get("id")).isEqualTo(diTitolare);
             assertThat(n.get("lettaIl")).isNull();
         });
-        assertThat(notifiche(optEstranea, "")).singleElement()
-            .satisfies(n -> assertThat(n.get("id")).isEqualTo(diEstranea));
         come(titolare).post(NOTIFICHE + "/{id}/lettura", null, diTitolare).andExpect(status().isNoContent());
+    }
+
+    @Test
+    @DisplayName("CA-07 Una notifica inesistente non si apre: 404")
+    void aperturaDiUnaNotificaInesistente() throws Exception {
         come(titolare).post(NOTIFICHE + "/{id}/lettura", null, UUID.randomUUID()).andExpect(status().isNotFound());
+    }
+
+    @Test
+    @DisplayName("CA-07 Parametri inventati per scegliere un altro destinatario sono ignorati: si leggono le proprie")
+    void elencoDiUnAltroDestinatario() throws Exception {
+        comunicazione("TUTTE_LE_OPT", null);
+        String diTitolare = idNotifica(titolare, "COMUNICAZIONE_RICEVUTA");
+        String diErogatrice = idNotifica(erogatrice, "COMUNICAZIONE_RICEVUTA");
+
+        assertThat(notifiche(erogatrice, "destinatarioId=" + titolare + "&accountId=" + titolare))
+            .extracting(n -> n.get("id")).containsExactly(diErogatrice).doesNotContain(diTitolare);
+    }
+
+    @Test
+    @DisplayName("CA-07 «Segna tutte come lette» di un account non tocca le notifiche degli altri")
+    void segnaTutteSoloLeProprie() throws Exception {
+        comunicazione("TUTTE_LE_OPT", null);
+
+        come(optEstranea).post(NOTIFICHE + "/lettura", null).andExpect(jsonPath("$.lette").value(1));
+
+        assertThat(nonLette(optEstranea)).isZero();
+        assertThat(nonLette(titolare)).isEqualTo(1);
+        assertThat(nonLette(erogatrice)).isEqualTo(1);
     }
 
     @Test
@@ -674,8 +693,7 @@ class CentroNotificheBlackBoxTest {
         comunicazione("TUTTE_LE_OPT", null);
 
         for (UUID destinatario : List.of(banco, titolare, erogatrice)) {
-            String corpo = come(destinatario).get(NOTIFICHE + "?dimensione=100").andExpect(status().isOk())
-                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+            String corpo = corpoNotifiche(come(destinatario), "");
             List<Map<String, Object>> elenco = JsonPath.read(corpo, "$.elementi");
             assertThat(elenco).as("notifiche di %s", account.get(destinatario)).isNotEmpty();
             assertThat(elenco).allSatisfy(n -> assertThat(CAMPI_NOTIFICA).containsAll(n.keySet()));
@@ -688,6 +706,19 @@ class CentroNotificheBlackBoxTest {
 
     private UUID registra(String nome, UUID id) {
         account.put(id, nome);
+        return id;
+    }
+
+    /** Account della prova registrato con il nome indicato. */
+    private UUID perNome(String nome) {
+        return account.entrySet().stream().filter(voce -> voce.getValue().equals(nome)).map(Map.Entry::getKey)
+            .findFirst().orElseThrow(() -> new IllegalArgumentException("account della prova sconosciuto: " + nome));
+    }
+
+    /** Operatore attivo nel comune della prova, con il codice fiscale che serve per inviare la scheda trimestrale. */
+    private UUID operatoreConScheda(String nome, String nominativo, String codiceFiscale) {
+        UUID id = registra(nome, dati.operatore(nominativo, "ESTERNO_PAGATO_BANCO", "napoli", false));
+        codiceFiscale(id, codiceFiscale);
         return id;
     }
 
@@ -744,12 +775,11 @@ class CentroNotificheBlackBoxTest {
      * Erogatore della prova per le righe del catalogo «Erogatore, OPT o Operatore»: la OPT erogatrice, oppure un
      * Operatore nuovo che eroga la misura nello stesso comune (account con profilo personale, non organizzativo).
      */
-    private UUID erogatore(String tipo) {
+    private UUID erogatore(Erogatore tipo) {
         return switch (tipo) {
-            case "OPT" -> erogatrice;
-            case "OPERATORE" -> registra("Operatore erogatore",
+            case OPT -> erogatrice;
+            case OPERATORE -> registra("Operatore erogatore",
                 dati.operatore("Paolo Ferri", "INTERNO_BANCO", "napoli", false, misura));
-            default -> throw new IllegalArgumentException("tipo di erogatore sconosciuto: " + tipo);
         };
     }
 
@@ -817,10 +847,14 @@ class CentroNotificheBlackBoxTest {
         come(autore).post(SCHEDE + "?anno=2026&trimestre=2", corpo).andExpect(status().isCreated());
     }
 
-    private List<Map<String, Object>> notifiche(SessioneDiProva sessione, String parametri) throws Exception {
-        String corpo = sessione.get(NOTIFICHE + "?dimensione=100" + (parametri.isEmpty() ? "" : "&" + parametri))
+    /** Corpo JSON della prima pagina di notifiche (al più 100), con i parametri in più indicati. */
+    private static String corpoNotifiche(SessioneDiProva sessione, String parametri) throws Exception {
+        return sessione.get(NOTIFICHE + "?dimensione=100" + (parametri.isEmpty() ? "" : "&" + parametri))
             .andExpect(status().isOk()).andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
-        return JsonPath.read(corpo, "$.elementi");
+    }
+
+    private List<Map<String, Object>> notifiche(SessioneDiProva sessione, String parametri) throws Exception {
+        return JsonPath.read(corpoNotifiche(sessione, parametri), "$.elementi");
     }
 
     private List<Map<String, Object>> notifiche(UUID id, String parametri) throws Exception {
@@ -858,12 +892,8 @@ class CentroNotificheBlackBoxTest {
         azione.esegui();
         Map<UUID, List<String>> nuove = new HashMap<>();
         for (UUID id : account.keySet()) {
-            List<String> tipi = new ArrayList<>();
-            for (Map<String, Object> n : notifiche(id, "")) {
-                if (!prima.getOrDefault(id, Set.of()).contains(n.get("id"))) {
-                    tipi.add((String) n.get("tipo"));
-                }
-            }
+            List<String> tipi = notifiche(id, "").stream().filter(n -> !prima.get(id).contains(n.get("id")))
+                .map(n -> (String) n.get("tipo")).toList();
             if (!tipi.isEmpty()) {
                 nuove.put(id, tipi);
             }

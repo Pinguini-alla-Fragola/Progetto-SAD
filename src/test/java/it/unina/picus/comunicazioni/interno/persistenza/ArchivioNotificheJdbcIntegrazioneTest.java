@@ -6,6 +6,7 @@ import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.IntStream;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -40,6 +41,7 @@ class ArchivioNotificheJdbcIntegrazioneTest {
 
     private static final Instant T0 = Instant.parse("2026-11-02T08:00:00.123456Z");
     private static final Paginazione TUTTE = new Paginazione(0, 100);
+    private static final FiltroNotifiche NON_LETTE = new FiltroNotifiche(null, true);
 
     @Autowired
     private ArchivioNotifiche archivio;
@@ -99,7 +101,11 @@ class ArchivioNotificheJdbcIntegrazioneTest {
     }
 
     private List<UUID> ids(UUID destinatario, FiltroNotifiche filtro) {
-        return archivio.elenco(destinatario, filtro, TUTTE).stream().map(Notifica::id).toList();
+        return ids(destinatario, filtro, TUTTE);
+    }
+
+    private List<UUID> ids(UUID destinatario, FiltroNotifiche filtro, Paginazione pagina) {
+        return archivio.elenco(destinatario, filtro, pagina).stream().map(Notifica::id).toList();
     }
 
     @Test
@@ -107,19 +113,12 @@ class ArchivioNotificheJdbcIntegrazioneTest {
     void notificaConservata() {
         UUID id = sullaPratica(opt, TipoAvviso.RICHIESTA_RIFIUTATA, 0);
 
+        Notifica attesa = new Notifica(id, TipoAvviso.RICHIESTA_RIFIUTATA, CategoriaNotifica.RICHIESTE, T0, null,
+            null, null, null, null, null, "Accoglienza e ascolto", "napoli");
+
         assertThat(archivio.elenco(opt, FiltroNotifiche.TUTTE, TUTTE)).singleElement().satisfies(n -> {
-            assertThat(n.id()).isEqualTo(id);
-            assertThat(n.tipo()).isEqualTo(TipoAvviso.RICHIESTA_RIFIUTATA);
-            assertThat(n.categoria()).isEqualTo(CategoriaNotifica.RICHIESTE);
-            assertThat(n.registrataIl()).isEqualTo(T0);
-            assertThat(n.lettaIl()).isNull();
+            assertThat(n).usingRecursiveComparison().ignoringFields("richiestaId").isEqualTo(attesa);
             assertThat(n.richiestaId()).isNotNull();
-            assertThat(n.contattoId()).isNull();
-            assertThat(n.comunicazioneId()).isNull();
-            assertThat(n.anno()).isNull();
-            assertThat(n.trimestre()).isNull();
-            assertThat(n.nomeMisura()).isEqualTo("Accoglienza e ascolto");
-            assertThat(n.comuneCodice()).isEqualTo("napoli");
         });
     }
 
@@ -152,7 +151,8 @@ class ArchivioNotificheJdbcIntegrazioneTest {
 
         assertThat(ids(opt, FiltroNotifiche.TUTTE))
             .containsExactly(terza, stessoIstanteMaggiore, stessoIstanteMinore, seconda, prima);
-        assertThat(ids(opt, FiltroNotifiche.TUTTE)).isEqualTo(ids(opt, FiltroNotifiche.TUTTE));
+        assertThat(ids(opt, FiltroNotifiche.TUTTE)).as("stesso ordine a ogni lettura")
+            .containsExactly(terza, stessoIstanteMaggiore, stessoIstanteMinore, seconda, prima);
     }
 
     @Test
@@ -186,9 +186,9 @@ class ArchivioNotificheJdbcIntegrazioneTest {
                 """, tardiva, richiesta, contatto, erogatrice, Timestamp.from(T0));
 
         assertThat(ids(erogatrice, FiltroNotifiche.TUTTE)).isEmpty();
-        assertThat(archivio.conta(erogatrice, new FiltroNotifiche(null, true))).isZero();
+        assertThat(archivio.conta(erogatrice, NON_LETTE)).isZero();
         assertThat(archivio.segnaLetta(erogatrice, tardiva, T0.plusSeconds(60))).isFalse();
-        assertThat(archivio.segnaTutteLette(erogatrice, new FiltroNotifiche(null, true), T0.plusSeconds(60),
+        assertThat(archivio.segnaTutteLette(erogatrice, NON_LETTE, T0.plusSeconds(60),
             T0.plusSeconds(60))).isZero();
         assertThat(lettaIl(tardiva)).isNull();
     }
@@ -209,30 +209,21 @@ class ArchivioNotificheJdbcIntegrazioneTest {
             .containsExactly(disponibilita);
         assertThat(ids(opt, new FiltroNotifiche(CategoriaNotifica.MONITORAGGIO, false))).containsExactly(monitoraggio);
         assertThat(ids(opt, new FiltroNotifiche(CategoriaNotifica.COMUNICAZIONI, false))).isEmpty();
-        assertThat(ids(opt, new FiltroNotifiche(null, true))).containsExactly(monitoraggio, disponibilita, richieste);
-        assertThat(archivio.conta(opt, new FiltroNotifiche(null, true))).isEqualTo(3);
+        assertThat(ids(opt, NON_LETTE)).containsExactly(monitoraggio, disponibilita, richieste);
+        assertThat(archivio.conta(opt, NON_LETTE)).isEqualTo(3);
         assertThat(archivio.conta(opt, new FiltroNotifiche(CategoriaNotifica.RICHIESTE, false))).isEqualTo(2);
     }
 
     @Test
     @DisplayName("Le pagine si susseguono senza ripetizioni né buchi; oltre l'ultima la pagina è vuota")
     void pagine() {
-        for (int i = 0; i < 5; i++) {
-            sullaPratica(opt, TipoAvviso.RICHIESTA_ANNULLATA, i);
-        }
+        IntStream.range(0, 5).forEach(minuti -> sullaPratica(opt, TipoAvviso.RICHIESTA_ANNULLATA, minuti));
         List<UUID> tutte = ids(opt, FiltroNotifiche.TUTTE);
 
-        List<UUID> prima = archivio.elenco(opt, FiltroNotifiche.TUTTE, new Paginazione(0, 2)).stream()
-            .map(Notifica::id).toList();
-        List<UUID> seconda = archivio.elenco(opt, FiltroNotifiche.TUTTE, new Paginazione(1, 2)).stream()
-            .map(Notifica::id).toList();
-        List<UUID> terza = archivio.elenco(opt, FiltroNotifiche.TUTTE, new Paginazione(2, 2)).stream()
-            .map(Notifica::id).toList();
-
-        assertThat(prima).containsExactlyElementsOf(tutte.subList(0, 2));
-        assertThat(seconda).containsExactlyElementsOf(tutte.subList(2, 4));
-        assertThat(terza).containsExactlyElementsOf(tutte.subList(4, 5));
-        assertThat(archivio.elenco(opt, FiltroNotifiche.TUTTE, new Paginazione(3, 2))).isEmpty();
+        assertThat(ids(opt, FiltroNotifiche.TUTTE, new Paginazione(0, 2))).isEqualTo(tutte.subList(0, 2));
+        assertThat(ids(opt, FiltroNotifiche.TUTTE, new Paginazione(1, 2))).isEqualTo(tutte.subList(2, 4));
+        assertThat(ids(opt, FiltroNotifiche.TUTTE, new Paginazione(2, 2))).isEqualTo(tutte.subList(4, 5));
+        assertThat(ids(opt, FiltroNotifiche.TUTTE, new Paginazione(3, 2))).isEmpty();
         assertThat(archivio.conta(opt, FiltroNotifiche.TUTTE)).isEqualTo(5);
     }
 
@@ -246,7 +237,7 @@ class ArchivioNotificheJdbcIntegrazioneTest {
         assertThat(archivio.segnaLetta(opt, id, prima.plusSeconds(3600))).isTrue();
 
         assertThat(lettaIl(id)).isEqualTo(prima);
-        assertThat(archivio.conta(opt, new FiltroNotifiche(null, true))).isZero();
+        assertThat(archivio.conta(opt, NON_LETTE)).isZero();
     }
 
     @Test
@@ -258,7 +249,7 @@ class ArchivioNotificheJdbcIntegrazioneTest {
         assertThat(archivio.segnaLetta(opt, UUID.randomUUID(), T0.plusSeconds(60))).isFalse();
 
         assertThat(lettaIl(altrui)).isNull();
-        assertThat(archivio.conta(altraOpt, new FiltroNotifiche(null, true))).isEqualTo(1);
+        assertThat(archivio.conta(altraOpt, NON_LETTE)).isEqualTo(1);
     }
 
     @Test
@@ -269,7 +260,7 @@ class ArchivioNotificheJdbcIntegrazioneTest {
         UUID dopo = sullaPratica(opt, TipoAvviso.ACCORDO_CONFERMATO, 6);
         Instant ora = T0.plusSeconds(3600);
 
-        int segnate = archivio.segnaTutteLette(opt, new FiltroNotifiche(null, true), T0.plusSeconds(300), ora);
+        int segnate = archivio.segnaTutteLette(opt, NON_LETTE, T0.plusSeconds(300), ora);
 
         assertThat(segnate).isEqualTo(2);
         assertThat(lettaIl(vecchia)).isEqualTo(ora);
@@ -301,7 +292,7 @@ class ArchivioNotificheJdbcIntegrazioneTest {
         archivio.segnaLetta(opt, giaLetta, primaLettura);
         Instant ora = T0.plusSeconds(3600);
 
-        assertThat(archivio.segnaTutteLette(opt, new FiltroNotifiche(null, true), ora, ora)).isZero();
+        assertThat(archivio.segnaTutteLette(opt, NON_LETTE, ora, ora)).isZero();
         assertThat(lettaIl(giaLetta)).isEqualTo(primaLettura);
     }
 }

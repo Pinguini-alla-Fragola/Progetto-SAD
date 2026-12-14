@@ -2,13 +2,9 @@ package it.unina.picus.comunicazioni.interno.applicazione;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.argThat;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 import java.time.Clock;
@@ -24,6 +20,7 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -110,7 +107,7 @@ class ServizioNotificheTest {
 
         assertThat(risultato.elementi()).containsExactlyElementsOf(lette);
         assertThat(risultato.totale()).isEqualTo(3);
-        verify(archivio).elenco(ACCOUNT, filtro, pagina);
+        verifyNoMoreInteractions(archivio);
     }
 
     @Test
@@ -133,7 +130,6 @@ class ServizioNotificheTest {
         when(archivio.conta(ACCOUNT, NON_LETTE)).thenReturn(4L);
 
         assertThat(servizio.nonLette(OPT)).isEqualTo(4);
-        verify(archivio).conta(ACCOUNT, NON_LETTE);
     }
 
     @Test
@@ -155,7 +151,6 @@ class ServizioNotificheTest {
 
         assertThat(servizio.segnaLetta(OPT, altrui)).isFalse();
 
-        verify(archivio).segnaLetta(ACCOUNT, altrui, ORA);
         verifyNoInteractions(segnalazioni);
     }
 
@@ -177,21 +172,19 @@ class ServizioNotificheTest {
         when(archivio.segnaTutteLette(ACCOUNT, richieste, fino, ORA)).thenReturn(1);
 
         assertThat(servizio.segnaTutteLette(OPT, CategoriaNotifica.RICHIESTE, fino)).isEqualTo(1);
-
-        verify(archivio).segnaTutteLette(ACCOUNT, richieste, fino, ORA);
     }
 
-    @Test
-    @DisplayName("Valori limite del limite: uguale a ora resta ora, un istante dopo viene riportato a ora")
-    void segnaTutteLimiteFuturo() {
-        when(archivio.segnaTutteLette(eq(ACCOUNT), eq(NON_LETTE), any(), eq(ORA))).thenReturn(0);
+    static Stream<Instant> limitiDaOraInPoi() {
+        return Stream.of(ORA, ORA.plusNanos(1), ORA.plusSeconds(86_400));
+    }
 
-        servizio.segnaTutteLette(OPT, null, ORA);
-        servizio.segnaTutteLette(OPT, null, ORA.plusNanos(1));
-        servizio.segnaTutteLette(OPT, null, ORA.plusSeconds(86_400));
+    @ParameterizedTest(name = "fino a {0}")
+    @MethodSource("limitiDaOraInPoi")
+    @DisplayName("Valori limite: un limite uguale a ora resta ora, uno nel futuro viene riportato a ora")
+    void segnaTutteLimiteFuturo(Instant fino) {
+        when(archivio.segnaTutteLette(ACCOUNT, NON_LETTE, ORA, ORA)).thenReturn(0);
 
-        verify(archivio, times(3)).segnaTutteLette(ACCOUNT, NON_LETTE, ORA, ORA);
-        verify(archivio, never()).segnaTutteLette(any(), any(), eq(ORA.plusNanos(1)), any());
+        assertThat(servizio.segnaTutteLette(OPT, null, fino)).isZero();
     }
 
     @Test
@@ -204,18 +197,14 @@ class ServizioNotificheTest {
         verifyNoInteractions(segnalazioni);
     }
 
-    @Test
+    @ParameterizedTest(name = "{0}")
+    @EnumSource(CategoriaNotifica.class)
     @DisplayName("«Segna tutte come lette» lavora sempre e solo sulle non lette, qualunque categoria si scelga")
-    void segnaTutteSoloNonLette() {
-        for (CategoriaNotifica categoria : CategoriaNotifica.values()) {
-            when(archivio.segnaTutteLette(eq(ACCOUNT), eq(new FiltroNotifiche(categoria, true)), eq(ORA), eq(ORA)))
-                .thenReturn(0);
-            servizio.segnaTutteLette(OPT, categoria, null);
-        }
-        verify(archivio, never()).segnaTutteLette(any(), argThat(filtro -> filtro != null && !filtro.soloNonLette()),
-            any(), any());
-        verify(archivio, never()).elenco(any(), any(), any());
-        verify(archivio, never()).conta(any(), any());
-        verify(archivio, never()).segnaLetta(any(), any(), any());
+    void segnaTutteSoloNonLette(CategoriaNotifica categoria) {
+        when(archivio.segnaTutteLette(ACCOUNT, new FiltroNotifiche(categoria, true), ORA, ORA)).thenReturn(0);
+
+        servizio.segnaTutteLette(OPT, categoria, null);
+
+        verifyNoMoreInteractions(archivio);
     }
 }

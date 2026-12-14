@@ -7,6 +7,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { NodoFinto } from './supporto/dom-finto.mjs';
+import { sostituisciGlobale } from './supporto/ambiente.mjs';
 import {
     API_NOTIFICHE, dettaglioNotifica, indirizzoNotifica, indirizzoPagina, motivoErrore, rigaNotifica,
     testoCampanella, testoVuoto, titoloNotifica
@@ -37,24 +38,28 @@ const notifica = (campi = {}) => ({
     nomeMisura: 'Accoglienza e ascolto', comuneCodice: 'napoli', ...campi
 });
 
+/** Documento minimo per {@code rigaNotifica}, installato per il solo test. */
 function installaDocumento(t) {
-    const precedente = Object.getOwnPropertyDescriptor(globalThis, 'document');
-    const documento = {
+    sostituisciGlobale(t, 'document', {
         createElement: tag => new NodoFinto(tag),
         createElementNS: (_, tag) => new NodoFinto(tag)
-    };
-    Object.defineProperty(globalThis, 'document', { value: documento, configurable: true });
-    t.after(() => {
-        if (precedente) Object.defineProperty(globalThis, 'document', precedente);
-        else delete globalThis.document;
     });
 }
 
-test('#385 titoli: ogni tipo del catalogo ha il suo titolo, un tipo sconosciuto un titolo generico', () => {
-    for (const [tipo, titolo] of Object.entries(TITOLI)) {
-        assert.equal(titoloNotifica({ tipo }), titolo, tipo);
-    }
-    assert.equal(new Set(Object.values(TITOLI)).size, Object.keys(TITOLI).length, 'titoli tutti diversi');
+/** Riga del centro notifiche resa con le opzioni del test e i soli campi della notifica indicati. */
+function riga(t, campi, opzioni) {
+    installaDocumento(t);
+    return rigaNotifica(notifica(campi), { area: 'opt', comuni: new Map(), apri() {}, segna() {}, ...opzioni });
+}
+
+for (const [tipo, titolo] of Object.entries(TITOLI)) {
+    test(`#385 titoli: ${tipo} ha il titolo «${titolo}»`, () => {
+        assert.equal(titoloNotifica({ tipo }), titolo);
+    });
+}
+
+test('#385 titoli: tutti diversi; un tipo fuori dal catalogo o assente ha il titolo generico', () => {
+    assert.equal(new Set(Object.values(TITOLI)).size, Object.keys(TITOLI).length);
     assert.equal(titoloNotifica({ tipo: 'RISPOSTA_TARDIVA' }), 'Notifica');
     assert.equal(titoloNotifica({ tipo: undefined }), 'Notifica');
 });
@@ -76,12 +81,12 @@ test('#385 collegamento: il Banco torna sempre alla coda, la OPT alla vista del 
     assert.equal(indirizzoNotifica(notifica({ tipo: 'ACCORDO_CONFERMATO' }), 'opt'), '/richieste/r1');
 });
 
-test('#385 collegamento: comunicazioni e promemoria aprono la pagina della comunicazione', () => {
-    for (const tipo of ['COMUNICAZIONE_RICEVUTA', 'PROMEMORIA_RICEVUTO']) {
+for (const tipo of ['COMUNICAZIONE_RICEVUTA', 'PROMEMORIA_RICEVUTO']) {
+    test(`#385 collegamento: ${tipo} apre la pagina della comunicazione`, () => {
         const n = notifica({ tipo, richiestaId: null, comunicazioneId: 'k1', nomeMisura: null, comuneCodice: null });
-        assert.equal(indirizzoNotifica(n, 'opt'), '/comunicazioni/k1', tipo);
-    }
-});
+        assert.equal(indirizzoNotifica(n, 'opt'), '/comunicazioni/k1');
+    });
+}
 
 test('#385 collegamento: le schede complete aprono il monitoraggio sul trimestre della notifica', () => {
     const schede = notifica({ tipo: 'SCHEDE_TRIMESTRE_COMPLETE', richiestaId: null, anno: 2026, trimestre: 3,
@@ -141,42 +146,34 @@ test('#385 errori: il messaggio del server per una risposta HTTP, altrimenti il 
 
 test('#385 riga non letta: titolo, dettaglio, orario di Roma, punto per i lettori di schermo e «Segna come letta»',
     t => {
-        installaDocumento(t);
-        const aperte = [];
-        const segnate = [];
-        const n = notifica();
-
-        const voce = rigaNotifica(n, {
-            area: 'opt', comuni: new Map([['napoli', 'Napoli']]),
-            apri: (...argomenti) => aperte.push(argomenti), segna: (...argomenti) => segnate.push(argomenti)
-        });
+        const voce = riga(t, {}, { comuni: new Map([['napoli', 'Napoli']]) });
 
         assert.equal(voce.dataset.letta, 'false');
-        const collegamento = voce.querySelector('.notifica-apri');
-        assert.equal(collegamento.href, '/richieste/r1?da=mie');
+        assert.equal(voce.querySelector('.notifica-apri').href, '/richieste/r1?da=mie');
         assert.equal(voce.querySelector('.notifica-titolo').textContent, 'Richiesta rifiutata, non letta');
         assert.equal(voce.querySelector('.notifica-dettaglio').textContent, 'Accoglienza e ascolto · Napoli');
         const quando = voce.querySelector('.notifica-quando');
         assert.equal(quando.textContent, formattaDataOra('2026-12-10T09:15:00Z'));
         assert.equal(quando.dateTime, '2026-12-10T09:15:00Z');
-        const pulsante = voce.querySelector('.notifica-leggi');
-        assert.ok(pulsante, 'pulsante «Segna come letta» presente');
-        assert.equal(pulsante.title, 'Segna come letta');
-
-        collegamento.dispatchEvent({ type: 'click' });
-        pulsante.dispatchEvent({ type: 'click' });
-        assert.equal(aperte.length, 1);
-        assert.equal(aperte[0][0], n);
-        assert.equal(segnate.length, 1);
-        assert.equal(segnate[0][0], n);
-        assert.equal(segnate[0][1], voce);
+        assert.equal(voce.querySelector('.notifica-leggi')?.title, 'Segna come letta');
     });
 
-test('#385 riga letta: niente punto né pulsante, il collegamento resta', t => {
-    installaDocumento(t);
+test('#385 riga non letta: il collegamento apre la notifica, il pulsante la segna passando anche la riga', t => {
+    const aperte = [];
+    const segnate = [];
+    const voce = riga(t, {}, {
+        apri: (...argomenti) => aperte.push(argomenti), segna: (...argomenti) => segnate.push(argomenti)
+    });
 
-    const voce = rigaNotifica(notifica({ lettaIl: '2026-12-10T10:00:00Z' }),
-        { area: 'banco', comuni: new Map(), apri() {}, segna() {} });
+    voce.querySelector('.notifica-apri').dispatchEvent({ type: 'click' });
+    voce.querySelector('.notifica-leggi').dispatchEvent({ type: 'click' });
+
+    assert.deepEqual(aperte.map(([n]) => n.id), ['n1']);
+    assert.deepEqual(segnate.map(([n, elemento]) => [n.id, elemento]), [['n1', voce]]);
+});
+
+test('#385 riga letta: niente punto né pulsante, il collegamento resta', t => {
+    const voce = riga(t, { lettaIl: '2026-12-10T10:00:00Z' }, { area: 'banco' });
 
     assert.equal(voce.dataset.letta, 'true');
     assert.equal(voce.querySelector('.notifica-leggi'), null);
@@ -185,10 +182,7 @@ test('#385 riga letta: niente punto né pulsante, il collegamento resta', t => {
 });
 
 test('#385 riga senza dettaglio: nessuna seconda riga vuota', t => {
-    installaDocumento(t);
-
-    const voce = rigaNotifica(notifica({ nomeMisura: null, comuneCodice: null }),
-        { area: 'opt', comuni: new Map(), apri() {}, segna() {} });
+    const voce = riga(t, { nomeMisura: null, comuneCodice: null });
 
     assert.equal(voce.querySelector('.notifica-dettaglio'), null);
 });

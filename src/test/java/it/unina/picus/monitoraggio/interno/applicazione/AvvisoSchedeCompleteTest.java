@@ -1,21 +1,23 @@
 package it.unina.picus.monitoraggio.interno.applicazione;
 
-import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-import java.util.Arrays;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -63,66 +65,63 @@ class AvvisoSchedeCompleteTest {
         avviso = new AvvisoSchedeComplete(archivio, utenze, notifiche);
     }
 
-    private void operatoriAttivi(UUID... operatori) {
-        when(utenze.elencoAccountAttivi(RuoloUtente.OPERATORE)).thenReturn(Arrays.stream(operatori)
+    private void operatoriAttivi(Set<UUID> operatori) {
+        when(utenze.elencoAccountAttivi(RuoloUtente.OPERATORE)).thenReturn(operatori.stream()
             .map(id -> new AccountSintetico(id, "Operatore", RuoloUtente.OPERATORE, StatoUtenza.ATTIVO))
             .toList());
     }
 
-    private void autori(UUID... operatori) {
-        when(archivio.autoriDelTrimestre(TRIMESTRE, TipoScheda.OPERATORE)).thenReturn(Set.of(operatori));
+    private void autori(Set<UUID> operatori) {
+        when(archivio.autoriDelTrimestre(TRIMESTRE, TipoScheda.OPERATORE)).thenReturn(operatori);
     }
 
-    @Test
-    @DisplayName("Con l'ultima scheda attesa si chiede la notifica del trimestre (l'unicità per account è provata "
-        + "nei test di integrazione e nel black box)")
-    void ultimaSchedaAttesa() {
-        operatoriAttivi(MARCO, ANNA, LUCA);
-        autori(MARCO, ANNA, LUCA);
-
-        avviso.seCompleto(TRIMESTRE);
-
-        verify(notifiche, times(1)).notificaSchedeComplete(2026, 3);
+    static Stream<Arguments> trimestriCompleti() {
+        return Stream.of(
+            Arguments.argumentSet("l'ultima scheda attesa completa il trimestre", Set.of(MARCO, ANNA, LUCA),
+                Set.of(MARCO, ANNA, LUCA)),
+            Arguments.argumentSet("la scheda di un operatore non più attivo non serve né ostacola",
+                Set.of(MARCO, ANNA), Set.of(MARCO, ANNA, REVOCATO)));
     }
 
-    @Test
-    @DisplayName("La singola scheda di un trimestre ancora incompleto non è una notifica")
-    void singolaScheda() {
-        operatoriAttivi(MARCO, ANNA, LUCA);
-        autori(MARCO);
-
-        avviso.seCompleto(TRIMESTRE);
-
-        verify(notifiche, never()).notificaSchedeComplete(anyInt(), anyInt());
-    }
-
-    @Test
-    @DisplayName("Manca la scheda di un solo operatore attivo: ancora nessuna notifica")
-    void mancaUnaScheda() {
-        operatoriAttivi(MARCO, ANNA, LUCA);
-        autori(MARCO, ANNA);
-
-        avviso.seCompleto(TRIMESTRE);
-
-        verify(notifiche, never()).notificaSchedeComplete(anyInt(), anyInt());
-    }
-
-    @Test
-    @DisplayName("La scheda di un operatore non più attivo non serve né ostacola: contano gli operatori attivi")
-    void operatoreNonPiuAttivo() {
-        operatoriAttivi(MARCO, ANNA);
-        autori(MARCO, ANNA, REVOCATO);
+    @ParameterizedTest
+    @MethodSource("trimestriCompleti")
+    @DisplayName("Trimestre completo per gli operatori attivi: si chiede la notifica del trimestre (l'unicità per "
+        + "account è provata nei test di integrazione e nel black box)")
+    void trimestreCompleto(Set<UUID> attivi, Set<UUID> autori) {
+        operatoriAttivi(attivi);
+        autori(autori);
 
         avviso.seCompleto(TRIMESTRE);
 
         verify(notifiche).notificaSchedeComplete(2026, 3);
     }
 
+    static Stream<Arguments> trimestriIncompleti() {
+        return Stream.of(
+            Arguments.argumentSet("nessun autore", Set.of(MARCO, ANNA), Set.of()),
+            Arguments.argumentSet("la singola scheda di un trimestre ancora incompleto", Set.of(MARCO, ANNA, LUCA),
+                Set.of(MARCO)),
+            Arguments.argumentSet("manca la scheda di un solo operatore attivo", Set.of(MARCO, ANNA, LUCA),
+                Set.of(MARCO, ANNA)));
+    }
+
+    @ParameterizedTest
+    @MethodSource("trimestriIncompleti")
+    @DisplayName("Trimestre incompleto: nessuna notifica")
+    void trimestreIncompleto(Set<UUID> attivi, Set<UUID> autori) {
+        operatoriAttivi(attivi);
+        autori(autori);
+
+        avviso.seCompleto(TRIMESTRE);
+
+        verifyNoInteractions(notifiche);
+    }
+
     @Test
     @DisplayName("Il trimestre si blocca prima di leggerne gli autori, così due invii concorrenti non si perdono")
     void bloccoPrimaDellaLettura() {
-        operatoriAttivi(MARCO);
-        autori(MARCO);
+        operatoriAttivi(Set.of(MARCO));
+        autori(Set.of(MARCO));
 
         avviso.seCompleto(TRIMESTRE);
 
@@ -135,24 +134,11 @@ class AvvisoSchedeCompleteTest {
     @Test
     @DisplayName("Si contano solo le schede degli operatori, mai quelle delle OPT")
     void soloSchedeDegliOperatori() {
-        operatoriAttivi(MARCO, ANNA);
-        autori(MARCO);
+        operatoriAttivi(Set.of(MARCO, ANNA));
+        autori(Set.of(MARCO));
 
         avviso.seCompleto(TRIMESTRE);
 
-        verify(archivio).autoriDelTrimestre(TRIMESTRE, TipoScheda.OPERATORE);
         verify(archivio, never()).autoriDelTrimestre(TRIMESTRE, TipoScheda.OPT);
-        verify(notifiche, never()).notificaSchedeComplete(anyInt(), anyInt());
-    }
-
-    @Test
-    @DisplayName("Nessun autore e operatori attivi: nessuna notifica")
-    void nessunAutore() {
-        operatoriAttivi(MARCO, ANNA);
-        when(archivio.autoriDelTrimestre(TRIMESTRE, TipoScheda.OPERATORE)).thenReturn(Set.of());
-
-        avviso.seCompleto(TRIMESTRE);
-
-        verify(notifiche, never()).notificaSchedeComplete(anyInt(), anyInt());
     }
 }

@@ -2,9 +2,6 @@ package it.unina.picus.comunicazioni.interno.applicazione;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
@@ -69,9 +66,13 @@ class DestinatariNotificheTest {
     private static final UUID EROGATORE = UUID.fromString("00000000-0000-4000-8000-000000000004");
     private static final UUID RICHIESTA = UUID.fromString("00000000-0000-4000-8000-000000000005");
     private static final UUID CONTATTO = UUID.fromString("00000000-0000-4000-8000-000000000006");
-    private static final RiferimentoPratica PRATICA = new RiferimentoPratica(RICHIESTA, "Accoglienza e ascolto",
-        "napoli");
+    private static final UUID ESTRANEO = UUID.fromString("00000000-0000-4000-8000-000000000007");
+    private static final String MISURA = "Accoglienza e ascolto";
+    private static final String COMUNE = "napoli";
+    private static final RiferimentoPratica PRATICA = new RiferimentoPratica(RICHIESTA, MISURA, COMUNE);
     private static final Destinatari BANCO = Destinatari.ruolo(RuoloUtente.BANCO);
+    /** Gli account attivi del Banco restituiti da {@link #bancoAttivo()}, nell'ordine dell'elenco. */
+    private static final List<UUID> ACCOUNT_BANCO = List.of(BANCO_1, BANCO_2);
 
     @Mock
     private ArchivioAvvisi archivio;
@@ -98,27 +99,17 @@ class DestinatariNotificheTest {
             new AccountSintetico(BANCO_2, "Secondo account del Banco", RuoloUtente.BANCO, StatoUtenza.ATTIVO)));
     }
 
-    @Test
-    @DisplayName("Risposta disponibile: una notifica a ogni account attivo del Banco e a nessun altro")
-    void rispostaDisponibile() {
+    @ParameterizedTest(name = "disponibile {0}: {1}")
+    @CsvSource({"true, RISPOSTA_DISPONIBILE", "false, RISPOSTA_NON_DISPONIBILE"})
+    @DisplayName("Risposta dell'erogatore: una notifica del suo tipo a ogni account attivo del Banco e a nessun altro")
+    void rispostaDellErogatore(boolean disponibile, TipoAvviso tipo) {
         bancoAttivo();
 
-        servizio.avvisaRisposta(PRATICA, true);
+        servizio.avvisaRisposta(PRATICA, disponibile);
 
-        verify(archivio).registraEsito(TipoAvviso.RISPOSTA_DISPONIBILE, PRATICA, List.of(BANCO_1, BANCO_2), ORA);
+        verify(archivio).registraEsito(tipo, PRATICA, ACCOUNT_BANCO, ORA);
         verify(segnalazioni).segnala(Argomento.NOTIFICHE, null, BANCO);
         verifyNoMoreInteractions(archivio);
-    }
-
-    @Test
-    @DisplayName("Risposta non disponibile: stesso destinatario, tipo diverso")
-    void rispostaNonDisponibile() {
-        bancoAttivo();
-
-        servizio.avvisaRisposta(PRATICA, false);
-
-        verify(archivio).registraEsito(TipoAvviso.RISPOSTA_NON_DISPONIBILE, PRATICA, List.of(BANCO_1, BANCO_2),
-            ORA);
     }
 
     @Test
@@ -155,8 +146,7 @@ class DestinatariNotificheTest {
     @Test
     @DisplayName("Annullamento: una notifica per ciascun destinatario scelto dal modulo Richieste, tutte allo stesso istante")
     void annullamento() {
-        RichiestaAnnullata annullata = new RichiestaAnnullata(RICHIESTA, "Accoglienza e ascolto", "napoli",
-            DestinatarioMisura.PERSONA, ORA.minusSeconds(3600), TITOLARE, null);
+        RichiestaAnnullata annullata = new RichiestaAnnullata(RICHIESTA, MISURA, COMUNE, DestinatarioMisura.PERSONA, ORA.minusSeconds(3600), TITOLARE, null);
 
         servizio.avvisaAnnullamento(annullata, Set.of(BANCO_1, BANCO_2, EROGATORE));
 
@@ -171,8 +161,7 @@ class DestinatariNotificheTest {
     @Test
     @DisplayName("Annullamento senza destinatari: nessuna notifica")
     void annullamentoSenzaDestinatari() {
-        RichiestaAnnullata annullata = new RichiestaAnnullata(RICHIESTA, "Accoglienza e ascolto", "napoli",
-            DestinatarioMisura.NUCLEO, ORA, TITOLARE, null);
+        RichiestaAnnullata annullata = new RichiestaAnnullata(RICHIESTA, MISURA, COMUNE, DestinatarioMisura.NUCLEO, ORA, TITOLARE, null);
 
         servizio.avvisaAnnullamento(annullata, Set.of());
 
@@ -214,12 +203,11 @@ class DestinatariNotificheTest {
     @Test
     @DisplayName("Un account che non è il destinatario del contatto non riceve l'avviso: riferimenti respinti")
     void destinatarioEstraneoAlContatto() {
-        UUID estraneo = UUID.randomUUID();
-        when(destinatari.riferimento(RICHIESTA, CONTATTO, estraneo)).thenReturn(Optional.empty());
+        when(destinatari.riferimento(RICHIESTA, CONTATTO, ESTRANEO)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> servizio.avvisaDisponibilita(RICHIESTA, CONTATTO, estraneo))
+        assertThatThrownBy(() -> servizio.avvisaDisponibilita(RICHIESTA, CONTATTO, ESTRANEO))
             .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> servizio.avvisaRitiro(RICHIESTA, CONTATTO, estraneo))
+        assertThatThrownBy(() -> servizio.avvisaRitiro(RICHIESTA, CONTATTO, ESTRANEO))
             .isInstanceOf(IllegalArgumentException.class);
         verifyNoInteractions(archivio, segnalazioni, eventi);
     }
@@ -237,15 +225,24 @@ class DestinatariNotificheTest {
     }
 
     @Test
-    @DisplayName("Proposta dell'erogatore: a ogni account attivo del Banco; proposta del Banco: al solo erogatore")
-    void proposteDiAppuntamento() {
+    @DisplayName("Proposta di appuntamento dell'erogatore: a ogni account attivo del Banco")
+    void propostaAlBanco() {
         bancoAttivo();
 
         servizio.avvisaTrattativaAlBanco(EventoTrattativa.PROPOSTA, PRATICA);
+
+        verify(archivio).registraEsito(TipoAvviso.PROPOSTA_APPUNTAMENTO, PRATICA, ACCOUNT_BANCO, ORA);
+        verifyNoMoreInteractions(archivio);
+    }
+
+    @Test
+    @DisplayName("Assenso del Banco alla proposta: al solo erogatore, senza leggere gli account del Banco")
+    void assensoAllErogatore() {
         servizio.avvisaTrattativaAllErogatore(EventoTrattativa.ASSENSO, PRATICA, EROGATORE);
 
-        verify(archivio).registraEsito(TipoAvviso.PROPOSTA_APPUNTAMENTO, PRATICA, List.of(BANCO_1, BANCO_2), ORA);
         verify(archivio).registraEsito(TipoAvviso.PROPOSTA_ACCETTATA, PRATICA, Set.of(EROGATORE), ORA);
+        verifyNoMoreInteractions(archivio);
+        verifyNoInteractions(utenze);
     }
 
     @ParameterizedTest(name = "trimestre {0}")
@@ -256,7 +253,7 @@ class DestinatariNotificheTest {
 
         servizio.notificaSchedeComplete(2026, trimestre);
 
-        verify(archivio).registraSchedeComplete(2026, trimestre, List.of(BANCO_1, BANCO_2), ORA);
+        verify(archivio).registraSchedeComplete(2026, trimestre, ACCOUNT_BANCO, ORA);
         verify(segnalazioni).segnala(Argomento.NOTIFICHE, null, BANCO);
     }
 
@@ -266,8 +263,8 @@ class DestinatariNotificheTest {
     void trimestreNonValido(int trimestre) {
         assertThatThrownBy(() -> servizio.notificaSchedeComplete(2026, trimestre))
             .isInstanceOf(IllegalArgumentException.class);
-        verify(archivio, never()).registraSchedeComplete(anyInt(), anyInt(), any(), any());
-        verifyNoInteractions(utenze, segnalazioni, eventi);
+
+        verifyNoInteractions(archivio, utenze, segnalazioni, eventi);
     }
 
     @ParameterizedTest(name = "{0}")
@@ -275,7 +272,7 @@ class DestinatariNotificheTest {
     @DisplayName("Passaggio del trimestre dal servizio della rendicontazione (#566): a ogni account attivo del Banco")
     void passaggioDelTrimestre(PassaggioTrimestre passaggio) {
         bancoAttivo();
-        when(archivio.registraPassaggioTrimestre(passaggio.tipo(), 2026, 3, 2, List.of(BANCO_1, BANCO_2), ORA))
+        when(archivio.registraPassaggioTrimestre(passaggio.tipo(), 2026, 3, 2, ACCOUNT_BANCO, ORA))
             .thenReturn(true);
 
         assertThat(servizio.notificaPassaggioTrimestre(passaggio, 2026, 3, 2)).isTrue();
@@ -289,7 +286,7 @@ class DestinatariNotificheTest {
     void passaggioGiaRegistrato() {
         bancoAttivo();
         when(archivio.registraPassaggioTrimestre(TipoAvviso.SCHEDE_TRIMESTRE_RIAPERTO, 2026, 3, 1,
-            List.of(BANCO_1, BANCO_2), ORA)).thenReturn(false);
+            ACCOUNT_BANCO, ORA)).thenReturn(false);
 
         assertThat(servizio.notificaPassaggioTrimestre(PassaggioTrimestre.RIAPERTO, 2026, 3, 1)).isFalse();
 
