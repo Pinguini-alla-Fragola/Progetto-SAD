@@ -2,12 +2,21 @@
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.time.Clock;
+import java.time.LocalDate;
+import java.util.UUID;
 
+import org.springframework.http.CacheControl;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
@@ -15,33 +24,63 @@ import org.springframework.web.multipart.MultipartException;
 import org.springframework.web.multipart.MultipartFile;
 
 import it.unina.picus.shared.ErroreApi;
+import it.unina.picus.shared.OraDiRoma;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
+import it.unina.picus.utenze.interno.applicazione.AnteprimaImportazioneOpt;
 import it.unina.picus.utenze.interno.applicazione.CsvOptNonValidoException;
+import it.unina.picus.utenze.interno.applicazione.EsportazioneOptService;
 import it.unina.picus.utenze.interno.applicazione.ImportazioneOptService;
 import it.unina.picus.utenze.interno.applicazione.ReportImportazioneOpt;
+import jakarta.servlet.http.HttpSession;
 
-/** Endpoint Banco per controllare e poi confermare l'importazione di un file CSV di OPT. */
+/** Scambio CSV delle OPT riservato al Banco, dal download al controllo e alla conferma. */
 @RestController
 class ImportazioneOptController {
 
     private static final long DIMENSIONE_MASSIMA_CSV = 1024 * 1024;
 
     private final ImportazioneOptService importazione;
+    private final EsportazioneOptService esportazione;
+    private final Clock clock;
 
-<span class="fc" id="L31">    ImportazioneOptController(ImportazioneOptService importazione) {</span>
-<span class="fc" id="L32">        this.importazione = importazione;</span>
-<span class="fc" id="L33">    }</span>
+<span class="fc" id="L46">    ImportazioneOptController(ImportazioneOptService importazione, EsportazioneOptService esportazione, Clock clock) {</span>
+<span class="fc" id="L47">        this.importazione = importazione;</span>
+<span class="fc" id="L48">        this.esportazione = esportazione;</span>
+<span class="fc" id="L49">        this.clock = clock;</span>
+<span class="fc" id="L50">    }</span>
+
+    /**
+     * Scarica l'anagrafica completa, con la data italiana del download e senza copie in cache.
+     *
+     * @param attore identità verificata ricavata dalla sessione
+     * @return allegato CSV UTF-8, con la sola intestazione se non ci sono OPT esportabili
+     * @throws IOException se la generazione del file non riesce
+     */
+    @GetMapping(&quot;/api/opt/anagrafica.csv&quot;)
+    ResponseEntity&lt;byte[]&gt; esporta(IdentitaAutenticata attore) throws IOException {
+<span class="fc" id="L61">        var data = LocalDate.now(clock.withZone(OraDiRoma.FUSO));</span>
+<span class="fc" id="L62">        var allegato = ContentDisposition.attachment().filename(&quot;PICUS_OPT_&quot; + data + &quot;.csv&quot;).build();</span>
+<span class="fc" id="L63">        return ResponseEntity.ok().cacheControl(CacheControl.noStore())</span>
+<span class="fc" id="L64">                .header(HttpHeaders.CONTENT_DISPOSITION, allegato.toString())</span>
+<span class="fc" id="L65">                .contentType(new MediaType(&quot;text&quot;, &quot;csv&quot;, StandardCharsets.UTF_8))</span>
+<span class="fc" id="L66">                .body(esportazione.esporta(attore));</span>
+    }
 
     /**
      * Elabora il CSV inviato dopo la conferma del Banco.
      *
      * @param attore identità verificata ricavata dalla sessione
      * @param file parte multipart contenente il CSV
+     * @param sessione sessione del Banco che ha visto il confronto
+     * @param controllo identificativo facoltativo del controllo nella scheda corrente
      * @return report degli esiti per riga
      */
     @PostMapping(path = &quot;/api/opt/importazioni&quot;, consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    ReportImportazioneOpt importa(IdentitaAutenticata attore, @RequestPart(&quot;file&quot;) MultipartFile file) {
-<span class="fc" id="L44">        return importazione.importa(attore, contenuto(file));</span>
+    ReportImportazioneOpt importa(IdentitaAutenticata attore, @RequestPart(&quot;file&quot;) MultipartFile file,
+            HttpSession sessione,
+            @RequestHeader(value = AvvisiSedeInSessione.INTESTAZIONE, required = false) UUID controllo) {
+<span class="fc" id="L82">        var avvisi = AvvisiSedeInSessione.preleva(sessione, controllo);</span>
+<span class="fc" id="L83">        return importazione.importa(attore, contenuto(file), avvisi);</span>
     }
 
     /**
@@ -49,38 +88,45 @@ class ImportazioneOptController {
      *
      * @param attore identità verificata ricavata dalla sessione
      * @param file parte multipart contenente il CSV
+     * @param sessione sessione in cui conservare gli avvisi di rimozione
+     * @param controllo identificativo facoltativo associato alla scelta del file
      * @return report degli esiti previsti per riga
      */
     @PostMapping(path = &quot;/api/opt/importazioni/verifica&quot;, consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    ReportImportazioneOpt verifica(IdentitaAutenticata attore, @RequestPart(&quot;file&quot;) MultipartFile file) {
-<span class="fc" id="L56">        return importazione.verifica(attore, contenuto(file));</span>
+    ResponseEntity&lt;AnteprimaImportazioneOpt&gt; verifica(IdentitaAutenticata attore,
+            @RequestPart(&quot;file&quot;) MultipartFile file, HttpSession sessione,
+            @RequestHeader(value = AvvisiSedeInSessione.INTESTAZIONE, required = false) UUID controllo) {
+<span class="fc" id="L99">        var avvio = AvvisiSedeInSessione.inizia(sessione, controllo);</span>
+<span class="fc" id="L100">        var verifica = importazione.verificaConAvvisi(attore, contenuto(file));</span>
+<span class="fc" id="L101">        avvio.completa(sessione, verifica.avvisi());</span>
+<span class="fc" id="L102">        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(verifica.anteprima());</span>
     }
 
     private static InputStream contenuto(MultipartFile file) {
-<span class="fc bfc" id="L60" title="All 2 branches covered.">        if (file.getSize() &gt; DIMENSIONE_MASSIMA_CSV) {</span>
-<span class="fc" id="L61">            throw new MaxUploadSizeExceededException(DIMENSIONE_MASSIMA_CSV);</span>
+<span class="fc bfc" id="L106" title="All 2 branches covered.">        if (file.getSize() &gt; DIMENSIONE_MASSIMA_CSV) {</span>
+<span class="fc" id="L107">            throw new MaxUploadSizeExceededException(DIMENSIONE_MASSIMA_CSV);</span>
         }
         try {
-<span class="fc" id="L64">            return file.getInputStream();</span>
-<span class="nc" id="L65">        } catch (IOException ex) {</span>
-<span class="nc" id="L66">            throw new CsvOptNonValidoException(ex);</span>
+<span class="fc" id="L110">            return file.getInputStream();</span>
+<span class="nc" id="L111">        } catch (IOException ex) {</span>
+<span class="nc" id="L112">            throw new CsvOptNonValidoException(ex);</span>
         }
     }
 
     /** Restituisce il motivo del rifiuto dell'intero file. */
     @ExceptionHandler(CsvOptNonValidoException.class)
     ResponseEntity&lt;ErroreApi&gt; fileNonValido(CsvOptNonValidoException ex) {
-<span class="fc" id="L73">        return ErroreApi.risposta(HttpStatus.BAD_REQUEST, ex.getMessage());</span>
+<span class="fc" id="L119">        return ErroreApi.risposta(HttpStatus.BAD_REQUEST, ex.getMessage());</span>
     }
 
     @ExceptionHandler(MaxUploadSizeExceededException.class)
     ResponseEntity&lt;ErroreApi&gt; fileTroppoGrande() {
-<span class="fc" id="L78">        return ErroreApi.risposta(HttpStatus.CONTENT_TOO_LARGE, &quot;Il file CSV può pesare al massimo &quot; + DIMENSIONE_MASSIMA_CSV / (1024 * 1024) + &quot; MB.&quot;);</span>
+<span class="fc" id="L124">        return ErroreApi.risposta(HttpStatus.CONTENT_TOO_LARGE, &quot;Il file CSV può pesare al massimo &quot; + DIMENSIONE_MASSIMA_CSV / (1024 * 1024) + &quot; MB.&quot;);</span>
     }
 
     @ExceptionHandler(MultipartException.class)
     ResponseEntity&lt;ErroreApi&gt; multipartNonValido() {
-<span class="nc" id="L83">        return ErroreApi.risposta(HttpStatus.BAD_REQUEST, &quot;Impossibile leggere il file CSV caricato.&quot;);</span>
+<span class="nc" id="L129">        return ErroreApi.risposta(HttpStatus.BAD_REQUEST, &quot;Impossibile leggere il file CSV caricato.&quot;);</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

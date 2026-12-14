@@ -63,13 +63,20 @@ class VerificaRiferimentiCatalogo implements RiferimentiCatalogo {
     }
 
     @Override
+    public Map&lt;String, String&gt; codiciIstatComuni(Collection&lt;String&gt; codici) {
+<span class="fc" id="L67">        return catalogo.cercaComuni(codici).values().stream()</span>
+<span class="pc bpc" id="L68" title="1 of 2 branches missed.">                .filter(comune -&gt; comune.codiceIstat() != null)</span>
+<span class="fc" id="L69">                .collect(Collectors.toUnmodifiableMap(Comune::codice, Comune::codiceIstat));</span>
+    }
+
+    @Override
     public Set&lt;String&gt; cercaComuniPerNome(String parola) {
-<span class="fc" id="L67">        return catalogo.cercaComuniPerNome(parola);</span>
+<span class="fc" id="L74">        return catalogo.cercaComuniPerNome(parola);</span>
     }
 
     @Override
     public Optional&lt;String&gt; etichettaComune(String codice) {
-<span class="fc" id="L72">        return catalogo.cercaComune(codice).map(Comune::etichettaCompleta);</span>
+<span class="fc" id="L79">        return catalogo.cercaComune(codice).map(Comune::etichettaCompleta);</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

@@ -67,8 +67,8 @@ final class LettoreVirgoletteCsv extends FilterReader {
 
     /** Dopo virgolette in un campo quotato: due virgolette di seguito sono un carattere, poi serve un separatore. */
     private static Stato dopoVirgolette(boolean virgolette, boolean separatore) throws IOException {
-<span class="pc bpc" id="L70" title="1 of 2 branches missed.">        if (virgolette) {</span>
-<span class="nc" id="L71">            return Stato.QUOTATO;</span>
+<span class="fc bfc" id="L70" title="All 2 branches covered.">        if (virgolette) {</span>
+<span class="fc" id="L71">            return Stato.QUOTATO;</span>
         }
 <span class="pc bpc" id="L73" title="1 of 2 branches missed.">        if (!separatore) {</span>
 <span class="nc" id="L74">            throw new IOException(&quot;Carattere dopo la chiusura del campo quotato&quot;);</span>

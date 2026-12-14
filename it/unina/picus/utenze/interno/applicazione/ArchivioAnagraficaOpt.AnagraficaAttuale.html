@@ -62,7 +62,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
-<li><a href="#%3Cinit%3E(it.unina.picus.utenze.api.RuoloUtente,boolean,java.lang.String,java.lang.String,java.lang.String,java.lang.String)" tabindex="0">AnagraficaAttuale(RuoloUtente, boolean, String, String, String, String)</a></li>
+<li><a href="#%3Cinit%3E(it.unina.picus.utenze.api.RuoloUtente,boolean,java.lang.String,java.lang.String,java.lang.String,java.lang.String,it.unina.picus.utenze.interno.applicazione.ArchivioAnagraficaOpt.Sede)" tabindex="0">AnagraficaAttuale(RuoloUtente, boolean, String, String, String, String, ArchivioAnagraficaOpt.Sede)</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
@@ -76,6 +76,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#email()" tabindex="0">email()</a></li>
 <li><a href="#codiceStruttura()" tabindex="0">codiceStruttura()</a></li>
 <li><a href="#comuneCodice()" tabindex="0">comuneCodice()</a></li>
+<li><a href="#sede()" tabindex="0">sede()</a></li>
 </ol>
 </li>
 </ol>
@@ -99,6 +100,7 @@ loadScripts(document, 'script');</script>
 <dd><code><span id="param-email">email</span></code> - email di accesso</dd>
 <dd><code><span id="param-codiceStruttura">codiceStruttura</span></code> - codice struttura dell'OPT, <code>null</code> se l'account non ha un profilo OPT</dd>
 <dd><code><span id="param-comuneCodice">comuneCodice</span></code> - comune attuale dell'OPT, <code>null</code> se l'account non ha un profilo OPT</dd>
+<dd><code><span id="param-sede">sede</span></code> - dati che il cambio di comune eliminerebbe, <code>null</code> in assenza di sede</dd>
 </dl>
 <dl class="notes">
 <dt>Enclosing interface:</dt>
@@ -106,9 +108,9 @@ loadScripts(document, 'script');</script>
 </dl>
 <hr>
 <div class="horizontal-scroll">
-<div class="type-signature"><span class="modifiers">public static record </span><span class="element-name type-name-label">ArchivioAnagraficaOpt.AnagraficaAttuale</span>(<a href="../../api/RuoloUtente.html" title="enum class in it.unina.picus.utenze.api">RuoloUtente</a>&nbsp;ruolo, boolean&nbsp;revocato, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;nome, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;email, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;codiceStruttura, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;comuneCodice)
+<div class="type-signature"><span class="modifiers">public static record </span><span class="element-name type-name-label">ArchivioAnagraficaOpt.AnagraficaAttuale</span>(<a href="../../api/RuoloUtente.html" title="enum class in it.unina.picus.utenze.api">RuoloUtente</a>&nbsp;ruolo, boolean&nbsp;revocato, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;nome, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;email, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;codiceStruttura, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;comuneCodice, <a href="ArchivioAnagraficaOpt.Sede.html" title="class in it.unina.picus.utenze.interno.applicazione">ArchivioAnagraficaOpt.Sede</a>&nbsp;sede)
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Record.html" title="class or interface in java.lang" class="external-link">Record</a></span></div>
-<div class="block">Dati dell'account letti sotto lock.</div>
+<div class="block">Dati dell'account per il confronto e l'aggiornamento.</div>
 </div>
 </section>
 <section class="summary">
@@ -121,12 +123,13 @@ loadScripts(document, 'script');</script>
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Constructor</div>
 <div class="table-header col-last">Description</div>
-<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.utenze.api.RuoloUtente,boolean,java.lang.String,java.lang.String,java.lang.String,java.lang.String)" class="member-name-link">AnagraficaAttuale</a><wbr>(<a href="../../api/RuoloUtente.html" title="enum class in it.unina.picus.utenze.api">RuoloUtente</a>&nbsp;ruolo,
+<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.utenze.api.RuoloUtente,boolean,java.lang.String,java.lang.String,java.lang.String,java.lang.String,it.unina.picus.utenze.interno.applicazione.ArchivioAnagraficaOpt.Sede)" class="member-name-link">AnagraficaAttuale</a><wbr>(<a href="../../api/RuoloUtente.html" title="enum class in it.unina.picus.utenze.api">RuoloUtente</a>&nbsp;ruolo,
  boolean&nbsp;revocato,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;nome,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;email,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;codiceStruttura,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;comuneCodice)</code></div>
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;comuneCodice,
+ <a href="ArchivioAnagraficaOpt.Sede.html" title="class in it.unina.picus.utenze.interno.applicazione">ArchivioAnagraficaOpt.Sede</a>&nbsp;sede)</code></div>
 <div class="col-last even-row-color">
 <div class="block">Creates an instance of a <code>AnagraficaAttuale</code> record class.</div>
 </div>
@@ -184,9 +187,14 @@ loadScripts(document, 'script');</script>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns the value of the <a href="#param-ruolo"><code>ruolo</code></a> record component.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#toString()" class="member-name-link">toString</a>()</code></div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="ArchivioAnagraficaOpt.Sede.html" title="class in it.unina.picus.utenze.interno.applicazione">ArchivioAnagraficaOpt.Sede</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#sede()" class="member-name-link">sede</a>()</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Returns the value of the <a href="#param-sede"><code>sede</code></a> record component.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#toString()" class="member-name-link">toString</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns a string representation of this record class.</div>
 </div>
 </div>
@@ -207,7 +215,7 @@ loadScripts(document, 'script');</script>
 <h2>Constructor Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="&lt;init&gt;(it.unina.picus.utenze.api.RuoloUtente,boolean,java.lang.String,java.lang.String,java.lang.String,java.lang.String)">
+<section class="detail" id="&lt;init&gt;(it.unina.picus.utenze.api.RuoloUtente,boolean,java.lang.String,java.lang.String,java.lang.String,java.lang.String,it.unina.picus.utenze.interno.applicazione.ArchivioAnagraficaOpt.Sede)">
 <h3>AnagraficaAttuale</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="element-name">AnagraficaAttuale</span><wbr><span class="parameters">(<a href="../../api/RuoloUtente.html" title="enum class in it.unina.picus.utenze.api">RuoloUtente</a>&nbsp;ruolo,
@@ -215,7 +223,8 @@ loadScripts(document, 'script');</script>
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;nome,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;email,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;codiceStruttura,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;comuneCodice)</span></div>
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;comuneCodice,
+ <a href="ArchivioAnagraficaOpt.Sede.html" title="class in it.unina.picus.utenze.interno.applicazione">ArchivioAnagraficaOpt.Sede</a>&nbsp;sede)</span></div>
 <div class="block">Creates an instance of a <code>AnagraficaAttuale</code> record class.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
@@ -225,6 +234,7 @@ loadScripts(document, 'script');</script>
 <dd><code>email</code> - the value for the <a href="#param-email"><code>email</code></a> record component</dd>
 <dd><code>codiceStruttura</code> - the value for the <a href="#param-codiceStruttura"><code>codiceStruttura</code></a> record component</dd>
 <dd><code>comuneCodice</code> - the value for the <a href="#param-comuneCodice"><code>comuneCodice</code></a> record component</dd>
+<dd><code>sede</code> - the value for the <a href="#param-sede"><code>sede</code></a> record component</dd>
 </dl>
 </div>
 </section>
@@ -358,6 +368,19 @@ loadScripts(document, 'script');</script>
 <dl class="notes">
 <dt>Returns:</dt>
 <dd>the value of the <a href="#param-comuneCodice"><code>comuneCodice</code></a> record component</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="sede()">
+<h3>sede</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="ArchivioAnagraficaOpt.Sede.html" title="class in it.unina.picus.utenze.interno.applicazione">ArchivioAnagraficaOpt.Sede</a></span>&nbsp;<span class="element-name">sede</span>()</div>
+<div class="block">Returns the value of the <a href="#param-sede"><code>sede</code></a> record component.</div>
+<dl class="notes">
+<dt>Returns:</dt>
+<dd>the value of the <a href="#param-sede"><code>sede</code></a> record component</dd>
 </dl>
 </div>
 </section>

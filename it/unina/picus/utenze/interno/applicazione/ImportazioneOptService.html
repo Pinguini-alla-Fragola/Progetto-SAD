@@ -57,6 +57,7 @@ loadScripts(document, 'script');</script>
 <div class="toc-header">Contents&nbsp;<input type="text" class="filter-input" disabled placeholder="Filter contents (type .)" aria-label="Filter table of contents" autocomplete="off" spellcheck="false"><input type="reset" class="reset-filter" disabled tabindex="-1" value="Reset"></div>
 <ol class="toc-list" tabindex="-1">
 <li><a href="#" tabindex="0">Description</a></li>
+<li><a href="#nested-class-summary" tabindex="0">Nested Class Summary</a></li>
 <li><a href="#field-summary" tabindex="0">Field Summary</a></li>
 <li><a href="#constructor-summary" tabindex="0">Constructor Summary</a></li>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
@@ -73,7 +74,9 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
 <li><a href="#importa(it.unina.picus.utenze.api.IdentitaAutenticata,java.io.InputStream)" tabindex="0">importa(IdentitaAutenticata, InputStream)</a></li>
+<li><a href="#importa(it.unina.picus.utenze.api.IdentitaAutenticata,java.io.InputStream,it.unina.picus.utenze.interno.applicazione.AvvisiSedeOpt)" tabindex="0">importa(IdentitaAutenticata, InputStream, AvvisiSedeOpt)</a></li>
 <li><a href="#verifica(it.unina.picus.utenze.api.IdentitaAutenticata,java.io.InputStream)" tabindex="0">verifica(IdentitaAutenticata, InputStream)</a></li>
+<li><a href="#verificaConAvvisi(it.unina.picus.utenze.api.IdentitaAutenticata,java.io.InputStream)" tabindex="0">verificaConAvvisi(IdentitaAutenticata, InputStream)</a></li>
 </ol>
 </li>
 </ol>
@@ -97,6 +100,23 @@ loadScripts(document, 'script');</script>
 </section>
 <section class="summary">
 <ul class="summary-list">
+<!-- ======== NESTED CLASS SUMMARY ======== -->
+<li>
+<section class="nested-class-summary" id="nested-class-summary">
+<h2>Nested Class Summary</h2>
+<div class="caption"><span>Nested Classes</span></div>
+<div class="summary-table three-column-summary">
+<div class="table-header col-first">Modifier and Type</div>
+<div class="table-header col-second">Class</div>
+<div class="table-header col-last">Description</div>
+<div class="col-first even-row-color"><code>static final record&nbsp;</code></div>
+<div class="col-second even-row-color"><code><a href="ImportazioneOptService.Verifica.html" class="type-name-link" title="class in it.unina.picus.utenze.interno.applicazione">ImportazioneOptService.Verifica</a></code></div>
+<div class="col-last even-row-color">
+<div class="block">Separa i dati da mostrare al Banco dalle impronte riservate alla sessione.</div>
+</div>
+</div>
+</section>
+</li>
 <!-- =========== FIELD SUMMARY =========== -->
 <li>
 <section class="field-summary" id="field-summary">
@@ -144,11 +164,24 @@ loadScripts(document, 'script');</script>
 <div class="block">Verifica l'intero file prima di elaborare separatamente le righe valide.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="ReportImportazioneOpt.html" title="class in it.unina.picus.utenze.interno.applicazione">ReportImportazioneOpt</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#verifica(it.unina.picus.utenze.api.IdentitaAutenticata,java.io.InputStream)" class="member-name-link">verifica</a><wbr>(<a href="../../api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/io/InputStream.html" title="class or interface in java.io" class="external-link">InputStream</a>&nbsp;file)</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#importa(it.unina.picus.utenze.api.IdentitaAutenticata,java.io.InputStream,it.unina.picus.utenze.interno.applicazione.AvvisiSedeOpt)" class="member-name-link">importa</a><wbr>(<a href="../../api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/io/InputStream.html" title="class or interface in java.io" class="external-link">InputStream</a>&nbsp;file,
+ <a href="AvvisiSedeOpt.html" title="class in it.unina.picus.utenze.interno.applicazione">AvvisiSedeOpt</a>&nbsp;avvisi)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Applica le righe valide.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="AnteprimaImportazioneOpt.html" title="class in it.unina.picus.utenze.interno.applicazione">AnteprimaImportazioneOpt</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#verifica(it.unina.picus.utenze.api.IdentitaAutenticata,java.io.InputStream)" class="member-name-link">verifica</a><wbr>(<a href="../../api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/io/InputStream.html" title="class or interface in java.io" class="external-link">InputStream</a>&nbsp;file)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Controlla il file senza registrare nulla: per ogni riga dice se l'importazione la creerebbe, la aggiornerebbe,
 la lascerebbe com'è o la scarterebbe, e perché.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="ImportazioneOptService.Verifica.html" title="class in it.unina.picus.utenze.interno.applicazione">ImportazioneOptService.Verifica</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#verificaConAvvisi(it.unina.picus.utenze.api.IdentitaAutenticata,java.io.InputStream)" class="member-name-link">verificaConAvvisi</a><wbr>(<a href="../../api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/io/InputStream.html" title="class or interface in java.io" class="external-link">InputStream</a>&nbsp;file)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Prepara gli avvisi nella stessa lettura che produce i confronti per il Banco.</div>
 </div>
 </div>
 </div>
@@ -231,10 +264,30 @@ restano registrate, l'importazione si ferma e il report lo dice riga per riga.</
 </section>
 </li>
 <li>
+<section class="detail" id="importa(it.unina.picus.utenze.api.IdentitaAutenticata,java.io.InputStream,it.unina.picus.utenze.interno.applicazione.AvvisiSedeOpt)">
+<h3>importa</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="ReportImportazioneOpt.html" title="class in it.unina.picus.utenze.interno.applicazione">ReportImportazioneOpt</a></span>&nbsp;<span class="element-name">importa</span><wbr><span class="parameters">(<a href="../../api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/io/InputStream.html" title="class or interface in java.io" class="external-link">InputStream</a>&nbsp;file,
+ <a href="AvvisiSedeOpt.html" title="class in it.unina.picus.utenze.interno.applicazione">AvvisiSedeOpt</a>&nbsp;avvisi)</span></div>
+<div class="block">Applica le righe valide. Solo le rimozioni di sede richiedono un avviso corrispondente
+nella verifica del Banco, da ricontrollare sotto il lock della singola OPT.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>attore</code> - identità del Banco</dd>
+<dd><code>file</code> - CSV da leggere e chiudere</dd>
+<dd><code>avvisi</code> - avvisi prelevati dalla sessione, oppure <code>null</code> in assenza di verifica</dd>
+<dt>Returns:</dt>
+<dd>rapporto finale senza i dati di confronto</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
 <section class="detail" id="verifica(it.unina.picus.utenze.api.IdentitaAutenticata,java.io.InputStream)">
 <h3>verifica</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="ReportImportazioneOpt.html" title="class in it.unina.picus.utenze.interno.applicazione">ReportImportazioneOpt</a></span>&nbsp;<span class="element-name">verifica</span><wbr><span class="parameters">(<a href="../../api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="AnteprimaImportazioneOpt.html" title="class in it.unina.picus.utenze.interno.applicazione">AnteprimaImportazioneOpt</a></span>&nbsp;<span class="element-name">verifica</span><wbr><span class="parameters">(<a href="../../api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/io/InputStream.html" title="class or interface in java.io" class="external-link">InputStream</a>&nbsp;file)</span></div>
 <div class="block">Controlla il file senza registrare nulla: per ogni riga dice se l'importazione la creerebbe, la aggiornerebbe,
 la lascerebbe com'è o la scarterebbe, e perché. Gli stessi controlli valgono poi all'importazione, che rilegge
@@ -248,6 +301,23 @@ i dati: nel frattempo qualcuno può aver creato la stessa OPT.</div>
 <dt>Throws:</dt>
 <dd><code><a href="CsvOptNonValidoException.html" title="class in it.unina.picus.utenze.interno.applicazione">CsvOptNonValidoException</a></code> - se il file non può essere elaborato</dd>
 <dd><code><a href="../../../shared/AccessoNegatoException.html" title="class in it.unina.picus.shared">AccessoNegatoException</a></code> - se l'attore non è il Banco</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="verificaConAvvisi(it.unina.picus.utenze.api.IdentitaAutenticata,java.io.InputStream)">
+<h3>verificaConAvvisi</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="ImportazioneOptService.Verifica.html" title="class in it.unina.picus.utenze.interno.applicazione">ImportazioneOptService.Verifica</a></span>&nbsp;<span class="element-name">verificaConAvvisi</span><wbr><span class="parameters">(<a href="../../api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/io/InputStream.html" title="class or interface in java.io" class="external-link">InputStream</a>&nbsp;file)</span></div>
+<div class="block">Prepara gli avvisi nella stessa lettura che produce i confronti per il Banco.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>attore</code> - identità del Banco</dd>
+<dd><code>file</code> - CSV da leggere e chiudere</dd>
+<dt>Returns:</dt>
+<dd>anteprima e rimozioni da controllare alla conferma</dd>
 </dl>
 </div>
 </section>

@@ -61,13 +61,14 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
-<li><a href="#%3Cinit%3E(it.unina.picus.utenze.interno.applicazione.ImportazioneOptService)" tabindex="0">ImportazioneOptController(ImportazioneOptService)</a></li>
+<li><a href="#%3Cinit%3E(it.unina.picus.utenze.interno.applicazione.ImportazioneOptService,it.unina.picus.utenze.interno.applicazione.EsportazioneOptService,java.time.Clock)" tabindex="0">ImportazioneOptController(ImportazioneOptService, EsportazioneOptService, Clock)</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
-<li><a href="#importa(it.unina.picus.utenze.api.IdentitaAutenticata,org.springframework.web.multipart.MultipartFile)" tabindex="0">importa(IdentitaAutenticata, MultipartFile)</a></li>
-<li><a href="#verifica(it.unina.picus.utenze.api.IdentitaAutenticata,org.springframework.web.multipart.MultipartFile)" tabindex="0">verifica(IdentitaAutenticata, MultipartFile)</a></li>
+<li><a href="#esporta(it.unina.picus.utenze.api.IdentitaAutenticata)" tabindex="0">esporta(IdentitaAutenticata)</a></li>
+<li><a href="#importa(it.unina.picus.utenze.api.IdentitaAutenticata,org.springframework.web.multipart.MultipartFile,jakarta.servlet.http.HttpSession,java.util.UUID)" tabindex="0">importa(IdentitaAutenticata, MultipartFile, HttpSession, UUID)</a></li>
+<li><a href="#verifica(it.unina.picus.utenze.api.IdentitaAutenticata,org.springframework.web.multipart.MultipartFile,jakarta.servlet.http.HttpSession,java.util.UUID)" tabindex="0">verifica(IdentitaAutenticata, MultipartFile, HttpSession, UUID)</a></li>
 <li><a href="#fileNonValido(it.unina.picus.utenze.interno.applicazione.CsvOptNonValidoException)" tabindex="0">fileNonValido(CsvOptNonValidoException)</a></li>
 <li><a href="#fileTroppoGrande()" tabindex="0">fileTroppoGrande()</a></li>
 <li><a href="#multipartNonValido()" tabindex="0">multipartNonValido()</a></li>
@@ -89,7 +90,7 @@ loadScripts(document, 'script');</script>
 <div class="type-signature"><span class="annotations">@RestController
 </span><span class="modifiers">class </span><span class="element-name type-name-label">ImportazioneOptController</span>
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a></span></div>
-<div class="block">Endpoint Banco per controllare e poi confermare l'importazione di un file CSV di OPT.</div>
+<div class="block">Scambio CSV delle OPT riservato al Banco, dal download al controllo e alla conferma.</div>
 </div>
 </section>
 <section class="summary">
@@ -102,7 +103,9 @@ loadScripts(document, 'script');</script>
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Constructor</div>
 <div class="table-header col-last">Description</div>
-<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.utenze.interno.applicazione.ImportazioneOptService)" class="member-name-link">ImportazioneOptController</a><wbr>(<a href="../interno/applicazione/ImportazioneOptService.html" title="class in it.unina.picus.utenze.interno.applicazione">ImportazioneOptService</a>&nbsp;importazione)</code></div>
+<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.utenze.interno.applicazione.ImportazioneOptService,it.unina.picus.utenze.interno.applicazione.EsportazioneOptService,java.time.Clock)" class="member-name-link">ImportazioneOptController</a><wbr>(<a href="../interno/applicazione/ImportazioneOptService.html" title="class in it.unina.picus.utenze.interno.applicazione">ImportazioneOptService</a>&nbsp;importazione,
+ <a href="../interno/applicazione/EsportazioneOptService.html" title="class in it.unina.picus.utenze.interno.applicazione">EsportazioneOptService</a>&nbsp;esportazione,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Clock.html" title="class or interface in java.time" class="external-link">Clock</a>&nbsp;clock)</code></div>
 <div class="col-last even-row-color">&nbsp;</div>
 </div>
 </section>
@@ -118,27 +121,36 @@ loadScripts(document, 'script');</script>
 <div class="table-header col-first">Modifier and Type</div>
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) org.springframework.http.ResponseEntity<wbr>&lt;<a href="../../shared/ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#fileNonValido(it.unina.picus.utenze.interno.applicazione.CsvOptNonValidoException)" class="member-name-link">fileNonValido</a><wbr>(<a href="../interno/applicazione/CsvOptNonValidoException.html" title="class in it.unina.picus.utenze.interno.applicazione">CsvOptNonValidoException</a>&nbsp;ex)</code></div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) org.springframework.http.ResponseEntity<wbr>&lt;byte[]&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#esporta(it.unina.picus.utenze.api.IdentitaAutenticata)" class="member-name-link">esporta</a><wbr>(<a href="../api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Scarica l'anagrafica completa, con la data italiana del download e senza copie in cache.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) org.springframework.http.ResponseEntity<wbr>&lt;<a href="../../shared/ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#fileNonValido(it.unina.picus.utenze.interno.applicazione.CsvOptNonValidoException)" class="member-name-link">fileNonValido</a><wbr>(<a href="../interno/applicazione/CsvOptNonValidoException.html" title="class in it.unina.picus.utenze.interno.applicazione">CsvOptNonValidoException</a>&nbsp;ex)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Restituisce il motivo del rifiuto dell'intero file.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) org.springframework.http.ResponseEntity<wbr>&lt;<a href="../../shared/ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#fileTroppoGrande()" class="member-name-link">fileTroppoGrande</a>()</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="../interno/applicazione/ReportImportazioneOpt.html" title="class in it.unina.picus.utenze.interno.applicazione">ReportImportazioneOpt</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#importa(it.unina.picus.utenze.api.IdentitaAutenticata,org.springframework.web.multipart.MultipartFile)" class="member-name-link">importa</a><wbr>(<a href="../api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
- org.springframework.web.multipart.MultipartFile&nbsp;file)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) org.springframework.http.ResponseEntity<wbr>&lt;<a href="../../shared/ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#fileTroppoGrande()" class="member-name-link">fileTroppoGrande</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="../interno/applicazione/ReportImportazioneOpt.html" title="class in it.unina.picus.utenze.interno.applicazione">ReportImportazioneOpt</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#importa(it.unina.picus.utenze.api.IdentitaAutenticata,org.springframework.web.multipart.MultipartFile,jakarta.servlet.http.HttpSession,java.util.UUID)" class="member-name-link">importa</a><wbr>(<a href="../api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+ org.springframework.web.multipart.MultipartFile&nbsp;file,
+ jakarta.servlet.http.HttpSession&nbsp;sessione,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;controllo)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Elabora il CSV inviato dopo la conferma del Banco.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) org.springframework.http.ResponseEntity<wbr>&lt;<a href="../../shared/ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#multipartNonValido()" class="member-name-link">multipartNonValido</a>()</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="../interno/applicazione/ReportImportazioneOpt.html" title="class in it.unina.picus.utenze.interno.applicazione">ReportImportazioneOpt</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#verifica(it.unina.picus.utenze.api.IdentitaAutenticata,org.springframework.web.multipart.MultipartFile)" class="member-name-link">verifica</a><wbr>(<a href="../api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
- org.springframework.web.multipart.MultipartFile&nbsp;file)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) org.springframework.http.ResponseEntity<wbr>&lt;<a href="../../shared/ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#multipartNonValido()" class="member-name-link">multipartNonValido</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) org.springframework.http.ResponseEntity<wbr>&lt;<a href="../interno/applicazione/AnteprimaImportazioneOpt.html" title="class in it.unina.picus.utenze.interno.applicazione">AnteprimaImportazioneOpt</a>&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#verifica(it.unina.picus.utenze.api.IdentitaAutenticata,org.springframework.web.multipart.MultipartFile,jakarta.servlet.http.HttpSession,java.util.UUID)" class="member-name-link">verifica</a><wbr>(<a href="../api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+ org.springframework.web.multipart.MultipartFile&nbsp;file,
+ jakarta.servlet.http.HttpSession&nbsp;sessione,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;controllo)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Controlla il CSV senza registrare nulla, per mostrare al Banco cosa succederebbe prima della conferma.</div>
 </div>
 </div>
@@ -159,10 +171,12 @@ loadScripts(document, 'script');</script>
 <h2>Constructor Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="&lt;init&gt;(it.unina.picus.utenze.interno.applicazione.ImportazioneOptService)">
+<section class="detail" id="&lt;init&gt;(it.unina.picus.utenze.interno.applicazione.ImportazioneOptService,it.unina.picus.utenze.interno.applicazione.EsportazioneOptService,java.time.Clock)">
 <h3>ImportazioneOptController</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="element-name">ImportazioneOptController</span><wbr><span class="parameters">(<a href="../interno/applicazione/ImportazioneOptService.html" title="class in it.unina.picus.utenze.interno.applicazione">ImportazioneOptService</a>&nbsp;importazione)</span></div>
+<div class="member-signature"><span class="element-name">ImportazioneOptController</span><wbr><span class="parameters">(<a href="../interno/applicazione/ImportazioneOptService.html" title="class in it.unina.picus.utenze.interno.applicazione">ImportazioneOptService</a>&nbsp;importazione,
+ <a href="../interno/applicazione/EsportazioneOptService.html" title="class in it.unina.picus.utenze.interno.applicazione">EsportazioneOptService</a>&nbsp;esportazione,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Clock.html" title="class or interface in java.time" class="external-link">Clock</a>&nbsp;clock)</span></div>
 </div>
 </section>
 </li>
@@ -175,19 +189,43 @@ loadScripts(document, 'script');</script>
 <h2>Method Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="importa(it.unina.picus.utenze.api.IdentitaAutenticata,org.springframework.web.multipart.MultipartFile)">
+<section class="detail" id="esporta(it.unina.picus.utenze.api.IdentitaAutenticata)">
+<h3>esporta</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@GetMapping("/api/opt/anagrafica.csv")
+</span><span class="return-type">org.springframework.http.ResponseEntity&lt;byte[]&gt;</span>&nbsp;<span class="element-name">esporta</span><wbr><span class="parameters">(<a href="../api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore)</span>
+                                                 throws <span class="exceptions"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/io/IOException.html" title="class or interface in java.io" class="external-link">IOException</a></span></div>
+<div class="block">Scarica l'anagrafica completa, con la data italiana del download e senza copie in cache.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>attore</code> - identità verificata ricavata dalla sessione</dd>
+<dt>Returns:</dt>
+<dd>allegato CSV UTF-8, con la sola intestazione se non ci sono OPT esportabili</dd>
+<dt>Throws:</dt>
+<dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/io/IOException.html" title="class or interface in java.io" class="external-link">IOException</a></code> - se la generazione del file non riesce</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="importa(it.unina.picus.utenze.api.IdentitaAutenticata,org.springframework.web.multipart.MultipartFile,jakarta.servlet.http.HttpSession,java.util.UUID)">
 <h3>importa</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@PostMapping(path="/api/opt/importazioni",
              consumes="multipart/form-data")
 </span><span class="return-type"><a href="../interno/applicazione/ReportImportazioneOpt.html" title="class in it.unina.picus.utenze.interno.applicazione">ReportImportazioneOpt</a></span>&nbsp;<span class="element-name">importa</span><wbr><span class="parameters">(<a href="../api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  @RequestPart("file")
- org.springframework.web.multipart.MultipartFile&nbsp;file)</span></div>
+ org.springframework.web.multipart.MultipartFile&nbsp;file,
+ jakarta.servlet.http.HttpSession&nbsp;sessione,
+ @RequestHeader(value="X-Picus-Controllo-CSV",required=false)
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;controllo)</span></div>
 <div class="block">Elabora il CSV inviato dopo la conferma del Banco.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>attore</code> - identità verificata ricavata dalla sessione</dd>
 <dd><code>file</code> - parte multipart contenente il CSV</dd>
+<dd><code>sessione</code> - sessione del Banco che ha visto il confronto</dd>
+<dd><code>controllo</code> - identificativo facoltativo del controllo nella scheda corrente</dd>
 <dt>Returns:</dt>
 <dd>report degli esiti per riga</dd>
 </dl>
@@ -195,19 +233,24 @@ loadScripts(document, 'script');</script>
 </section>
 </li>
 <li>
-<section class="detail" id="verifica(it.unina.picus.utenze.api.IdentitaAutenticata,org.springframework.web.multipart.MultipartFile)">
+<section class="detail" id="verifica(it.unina.picus.utenze.api.IdentitaAutenticata,org.springframework.web.multipart.MultipartFile,jakarta.servlet.http.HttpSession,java.util.UUID)">
 <h3>verifica</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@PostMapping(path="/api/opt/importazioni/verifica",
              consumes="multipart/form-data")
-</span><span class="return-type"><a href="../interno/applicazione/ReportImportazioneOpt.html" title="class in it.unina.picus.utenze.interno.applicazione">ReportImportazioneOpt</a></span>&nbsp;<span class="element-name">verifica</span><wbr><span class="parameters">(<a href="../api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+</span><span class="return-type">org.springframework.http.ResponseEntity&lt;<a href="../interno/applicazione/AnteprimaImportazioneOpt.html" title="class in it.unina.picus.utenze.interno.applicazione">AnteprimaImportazioneOpt</a>&gt;</span>&nbsp;<span class="element-name">verifica</span><wbr><span class="parameters">(<a href="../api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  @RequestPart("file")
- org.springframework.web.multipart.MultipartFile&nbsp;file)</span></div>
+ org.springframework.web.multipart.MultipartFile&nbsp;file,
+ jakarta.servlet.http.HttpSession&nbsp;sessione,
+ @RequestHeader(value="X-Picus-Controllo-CSV",required=false)
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;controllo)</span></div>
 <div class="block">Controlla il CSV senza registrare nulla, per mostrare al Banco cosa succederebbe prima della conferma.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>attore</code> - identità verificata ricavata dalla sessione</dd>
 <dd><code>file</code> - parte multipart contenente il CSV</dd>
+<dd><code>sessione</code> - sessione in cui conservare gli avvisi di rimozione</dd>
+<dd><code>controllo</code> - identificativo facoltativo associato alla scelta del file</dd>
 <dt>Returns:</dt>
 <dd>report degli esiti previsti per riga</dd>
 </dl>

@@ -1,8 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ImportazioneOptService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.utenze.interno.applicazione</a> &gt; <span class="el_source">ImportazioneOptService.java</span></div><h1>ImportazioneOptService.java</h1><pre class="source lang-java linenums">package it.unina.picus.utenze.interno.applicazione;
 
 import java.io.InputStream;
+import java.security.DigestInputStream;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HexFormat;
 import java.util.List;
+import java.util.Map;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -21,7 +25,7 @@ import it.unina.picus.utenze.interno.dominio.RegoleAccessoUtenze;
 @Service
 public class ImportazioneOptService {
 
-<span class="fc" id="L24">    private static final Logger LOG = LoggerFactory.getLogger(ImportazioneOptService.class);</span>
+<span class="fc" id="L28">    private static final Logger LOG = LoggerFactory.getLogger(ImportazioneOptService.class);</span>
     static final String ERRORE_IMPREVISTO =
             &quot;Errore imprevisto: la riga non è stata registrata e l'importazione si è interrotta. &quot;
             + &quot;Le righe precedenti sono registrate: riprova più tardi con le righe restanti.&quot;;
@@ -29,10 +33,10 @@ public class ImportazioneOptService {
     private final ElaborazioneRigaOpt elaborazione;
     private final ApplicationEventPublisher eventi;
 
-<span class="fc" id="L32">    ImportazioneOptService(ElaborazioneRigaOpt elaborazione, ApplicationEventPublisher eventi) {</span>
-<span class="fc" id="L33">        this.elaborazione = elaborazione;</span>
-<span class="fc" id="L34">        this.eventi = eventi;</span>
-<span class="fc" id="L35">    }</span>
+<span class="fc" id="L36">    ImportazioneOptService(ElaborazioneRigaOpt elaborazione, ApplicationEventPublisher eventi) {</span>
+<span class="fc" id="L37">        this.elaborazione = elaborazione;</span>
+<span class="fc" id="L38">        this.eventi = eventi;</span>
+<span class="fc" id="L39">    }</span>
 
     /**
      * Verifica l'intero file prima di elaborare separatamente le righe valide. Ogni riga ha la sua transazione:
@@ -46,31 +50,47 @@ public class ImportazioneOptService {
      * @throws it.unina.picus.shared.AccessoNegatoException se l'attore non è il Banco
      */
     public ReportImportazioneOpt importa(IdentitaAutenticata attore, InputStream file) {
-<span class="fc" id="L49">        RegoleAccessoUtenze.verificaBanco(attore);</span>
-<span class="fc" id="L50">        var righe = LettoreCsvOpt.leggi(file);</span>
-<span class="fc" id="L51">        List&lt;RisultatoRiga&gt; esiti = new ArrayList&lt;&gt;(righe.size());</span>
-<span class="fc" id="L52">        Long rigaInErrore = null;</span>
-<span class="fc bfc" id="L53" title="All 2 branches covered.">        for (Riga riga : righe) {</span>
-<span class="fc bfc" id="L54" title="All 2 branches covered.">            if (rigaInErrore != null) {</span>
-<span class="fc" id="L55">                esiti.add(new RisultatoRiga(riga.numero(), Esito.SCARTATA,</span>
-<span class="fc" id="L56">                        List.of(&quot;Riga non elaborata: l'importazione si è interrotta alla riga &quot; + rigaInErrore + &quot;.&quot;)));</span>
-<span class="fc" id="L57">                continue;</span>
+<span class="fc" id="L53">        return importa(attore, file, null);</span>
+    }
+
+    /**
+     * Applica le righe valide. Solo le rimozioni di sede richiedono un avviso corrispondente
+     * nella verifica del Banco, da ricontrollare sotto il lock della singola OPT.
+     *
+     * @param attore identità del Banco
+     * @param file CSV da leggere e chiudere
+     * @param avvisi avvisi prelevati dalla sessione, oppure {@code null} in assenza di verifica
+     * @return rapporto finale senza i dati di confronto
+     */
+    public ReportImportazioneOpt importa(IdentitaAutenticata attore, InputStream file, AvvisiSedeOpt avvisi) {
+<span class="fc" id="L66">        RegoleAccessoUtenze.verificaBanco(attore);</span>
+<span class="fc" id="L67">        var csv = lettoConImpronta(file);</span>
+<span class="fc" id="L68">        var righe = csv.righe();</span>
+<span class="fc bfc" id="L69" title="All 2 branches covered.">        Map&lt;Long, String&gt; sedi = avvisi == null ? Map.of() : avvisi.per(attore.accountId(), csv.impronta());</span>
+<span class="fc" id="L70">        PassoRiga conferma = (numero, dati) -&gt; elaborazione.applica(attore.accountId(), numero, dati, sedi.get(numero));</span>
+<span class="fc" id="L71">        List&lt;RisultatoRiga&gt; esiti = new ArrayList&lt;&gt;(righe.size());</span>
+<span class="fc" id="L72">        Long rigaInErrore = null;</span>
+<span class="fc bfc" id="L73" title="All 2 branches covered.">        for (Riga riga : righe) {</span>
+<span class="fc bfc" id="L74" title="All 2 branches covered.">            if (rigaInErrore != null) {</span>
+<span class="fc" id="L75">                esiti.add(new RisultatoRiga(riga.numero(), Esito.SCARTATA,</span>
+<span class="fc" id="L76">                        List.of(&quot;Riga non elaborata: l'importazione si è interrotta alla riga &quot; + rigaInErrore + &quot;.&quot;)));</span>
+<span class="fc" id="L77">                continue;</span>
             }
             try {
-<span class="fc" id="L60">                esiti.add(elabora(riga, (numero, dati) -&gt; elaborazione.applica(attore.accountId(), numero, dati)));</span>
-<span class="fc" id="L61">            } catch (RuntimeException ex) {</span>
+<span class="fc" id="L80">                esiti.add(elabora(riga, conferma));</span>
+<span class="fc" id="L81">            } catch (RuntimeException ex) {</span>
                 // Solo il tipo di errore: il messaggio di un errore del database può contenere i valori della riga.
-<span class="fc" id="L63">                LOG.error(&quot;Importazione OPT interrotta alla riga {} (causa={})&quot;, riga.numero(),</span>
-<span class="fc" id="L64">                        ex.getClass().getSimpleName());</span>
-<span class="fc" id="L65">                rigaInErrore = riga.numero();</span>
-<span class="fc" id="L66">                esiti.add(new RisultatoRiga(riga.numero(), Esito.SCARTATA, List.of(ERRORE_IMPREVISTO)));</span>
-<span class="fc" id="L67">            }</span>
-<span class="fc" id="L68">        }</span>
+<span class="fc" id="L83">                LOG.error(&quot;Importazione OPT interrotta alla riga {} (causa={})&quot;, riga.numero(),</span>
+<span class="fc" id="L84">                        ex.getClass().getSimpleName());</span>
+<span class="fc" id="L85">                rigaInErrore = riga.numero();</span>
+<span class="fc" id="L86">                esiti.add(new RisultatoRiga(riga.numero(), Esito.SCARTATA, List.of(ERRORE_IMPREVISTO)));</span>
+<span class="fc" id="L87">            }</span>
+<span class="fc" id="L88">        }</span>
         // Ogni riga ha la sua transazione, già confermata: un solo segnale per tutto l'elenco.
-<span class="fc bfc" id="L70" title="All 6 branches covered.">        if (esiti.stream().anyMatch(esito -&gt; esito.esito() == Esito.CREATA || esito.esito() == Esito.AGGIORNATA)) {</span>
-<span class="fc" id="L71">            eventi.publishEvent(AccountAggiornato.diversi());</span>
+<span class="fc bfc" id="L90" title="All 6 branches covered.">        if (esiti.stream().anyMatch(esito -&gt; esito.esito() == Esito.CREATA || esito.esito() == Esito.AGGIORNATA)) {</span>
+<span class="fc" id="L91">            eventi.publishEvent(AccountAggiornato.diversi());</span>
         }
-<span class="fc" id="L73">        return new ReportImportazioneOpt(esiti);</span>
+<span class="fc" id="L93">        return new ReportImportazioneOpt(esiti);</span>
     }
 
     /**
@@ -84,24 +104,63 @@ public class ImportazioneOptService {
      * @throws CsvOptNonValidoException se il file non può essere elaborato
      * @throws it.unina.picus.shared.AccessoNegatoException se l'attore non è il Banco
      */
-    public ReportImportazioneOpt verifica(IdentitaAutenticata attore, InputStream file) {
-<span class="fc" id="L88">        RegoleAccessoUtenze.verificaBanco(attore);</span>
-<span class="fc" id="L89">        return new ReportImportazioneOpt(LettoreCsvOpt.leggi(file).stream()</span>
-<span class="fc" id="L90">                .map(riga -&gt; elabora(riga, elaborazione::prevedi))</span>
-<span class="fc" id="L91">                .toList());</span>
+    public AnteprimaImportazioneOpt verifica(IdentitaAutenticata attore, InputStream file) {
+<span class="fc" id="L108">        return verificaConAvvisi(attore, file).anteprima();</span>
     }
 
-    private static RisultatoRiga elabora(Riga riga, PassoRiga passo) {
-<span class="fc" id="L95">        var motivi = new ArrayList&lt;&gt;(riga.errori());</span>
-        try {
-<span class="fc" id="L97">            DatiOpt dati = ValidazioneAnagraficaOpt.valida(riga.dati());</span>
-<span class="fc bfc" id="L98" title="All 2 branches covered.">            if (motivi.isEmpty()) {</span>
-<span class="fc" id="L99">                return passo.esegui(riga.numero(), dati);</span>
+    /** Separa i dati da mostrare al Banco dalle impronte riservate alla sessione. */
+<span class="fc" id="L112">    public record Verifica(AnteprimaImportazioneOpt anteprima, AvvisiSedeOpt avvisi) {}</span>
+
+    /**
+     * Prepara gli avvisi nella stessa lettura che produce i confronti per il Banco.
+     *
+     * @param attore identità del Banco
+     * @param file CSV da leggere e chiudere
+     * @return anteprima e rimozioni da controllare alla conferma
+     */
+    public Verifica verificaConAvvisi(IdentitaAutenticata attore, InputStream file) {
+<span class="fc" id="L122">        RegoleAccessoUtenze.verificaBanco(attore);</span>
+<span class="fc" id="L123">        var csv = lettoConImpronta(file);</span>
+<span class="fc" id="L124">        var sedi = new HashMap&lt;Long, String&gt;();</span>
+<span class="fc" id="L125">        var confronti = new HashMap&lt;Long, AnteprimaImportazioneOpt.Confronto&gt;();</span>
+<span class="fc" id="L126">        var esiti = new ArrayList&lt;RisultatoRiga&gt;();</span>
+<span class="fc" id="L127">        PassoRiga verifica = (numero, dati) -&gt; {</span>
+<span class="fc" id="L128">            var prevista = elaborazione.prevedi(numero, dati);</span>
+<span class="fc bfc" id="L129" title="All 2 branches covered.">            if (prevista.confronto() != null) {</span>
+<span class="fc" id="L130">                confronti.put(numero, prevista.confronto());</span>
             }
-<span class="fc" id="L101">        } catch (DatiOptNonValidiException ex) {</span>
-<span class="fc" id="L102">            motivi.add(ex.getMessage());</span>
-<span class="fc" id="L103">        }</span>
-<span class="fc" id="L104">        return new RisultatoRiga(riga.numero(), Esito.SCARTATA, motivi);</span>
+<span class="fc bfc" id="L132" title="All 2 branches covered.">            if (prevista.sedeDaRimuovere() != null) {</span>
+<span class="fc" id="L133">                sedi.put(numero, prevista.sedeDaRimuovere());</span>
+            }
+<span class="fc" id="L135">            return prevista.risultato();</span>
+        };
+<span class="fc bfc" id="L137" title="All 2 branches covered.">        for (Riga riga : csv.righe()) {</span>
+<span class="fc" id="L138">            esiti.add(elabora(riga, verifica));</span>
+<span class="fc" id="L139">        }</span>
+<span class="fc" id="L140">        return new Verifica(new AnteprimaImportazioneOpt(esiti, confronti),</span>
+<span class="fc" id="L141">                new AvvisiSedeOpt(attore.accountId(), csv.impronta(), sedi));</span>
+    }
+
+    /** Calcola l'impronta durante la lettura del CSV, senza trattenerne una seconda copia. */
+    private static Csv lettoConImpronta(InputStream file) {
+<span class="fc" id="L146">        var digest = AvvisiSedeOpt.sha256();</span>
+<span class="fc" id="L147">        var righe = LettoreCsvOpt.leggi(new DigestInputStream(file, digest));</span>
+<span class="fc" id="L148">        return new Csv(righe, HexFormat.of().formatHex(digest.digest()));</span>
+    }
+
+<span class="fc" id="L151">    private record Csv(List&lt;Riga&gt; righe, String impronta) {}</span>
+
+    private static RisultatoRiga elabora(Riga riga, PassoRiga passo) {
+<span class="fc" id="L154">        var motivi = new ArrayList&lt;&gt;(riga.errori());</span>
+        try {
+<span class="fc" id="L156">            DatiOpt dati = ValidazioneAnagraficaOpt.valida(riga.dati());</span>
+<span class="fc bfc" id="L157" title="All 2 branches covered.">            if (motivi.isEmpty()) {</span>
+<span class="fc" id="L158">                return passo.esegui(riga.numero(), dati);</span>
+            }
+<span class="fc" id="L160">        } catch (DatiOptNonValidiException ex) {</span>
+<span class="fc" id="L161">            motivi.add(ex.getMessage());</span>
+<span class="fc" id="L162">        }</span>
+<span class="fc" id="L163">        return new RisultatoRiga(riga.numero(), Esito.SCARTATA, motivi);</span>
     }
 
     /** Cosa fare di una riga valida: importarla o solo prevederne l'esito. */

@@ -48,11 +48,16 @@ public class ProfiloOptJpa {
 <span class="fc" id="L48">            return false;</span>
         }
 <span class="fc" id="L50">        this.comuneCodice = nuovoComune;</span>
-<span class="pc bpc" id="L51" title="2 of 6 branches missed.">        boolean avevaSede = sedeIndirizzo != null || sedeLatitudine != null || sedeLongitudine != null;</span>
+<span class="fc" id="L51">        boolean avevaSede = haSede();</span>
 <span class="fc" id="L52">        this.sedeIndirizzo = null;</span>
 <span class="fc" id="L53">        this.sedeLatitudine = null;</span>
 <span class="fc" id="L54">        this.sedeLongitudine = null;</span>
 <span class="fc" id="L55">        return avevaSede;</span>
+    }
+
+    /** @return se il cambio di comune eliminerebbe dati della sede */
+    public boolean haSede() {
+<span class="pc bpc" id="L60" title="2 of 6 branches missed.">        return sedeIndirizzo != null || sedeLatitudine != null || sedeLongitudine != null;</span>
     }
 
     /**
@@ -63,10 +68,10 @@ public class ProfiloOptJpa {
      * @param longitudine longitudine WGS84
      */
     public void aggiornaSede(String indirizzo, double latitudine, double longitudine) {
-<span class="fc" id="L66">        this.sedeIndirizzo = Objects.requireNonNull(indirizzo, &quot;indirizzo obbligatorio&quot;);</span>
-<span class="fc" id="L67">        this.sedeLatitudine = latitudine;</span>
-<span class="fc" id="L68">        this.sedeLongitudine = longitudine;</span>
-<span class="fc" id="L69">    }</span>
+<span class="fc" id="L71">        this.sedeIndirizzo = Objects.requireNonNull(indirizzo, &quot;indirizzo obbligatorio&quot;);</span>
+<span class="fc" id="L72">        this.sedeLatitudine = latitudine;</span>
+<span class="fc" id="L73">        this.sedeLongitudine = longitudine;</span>
+<span class="fc" id="L74">    }</span>
 
     /**
      * Registra una nuova versione della foto, sempre maggiore della precedente anche se l'orologio torna indietro.
@@ -75,14 +80,14 @@ public class ProfiloOptJpa {
      * @return versione assegnata
      */
     public long nuovaVersioneFoto(long istante) {
-<span class="fc bfc" id="L78" title="All 2 branches covered.">        fotoVersione = fotoVersione == null ? istante : Math.max(istante, fotoVersione + 1);</span>
-<span class="fc" id="L79">        return fotoVersione;</span>
+<span class="fc bfc" id="L83" title="All 2 branches covered.">        fotoVersione = fotoVersione == null ? istante : Math.max(istante, fotoVersione + 1);</span>
+<span class="fc" id="L84">        return fotoVersione;</span>
     }
 
     /** Toglie il riferimento alla foto. */
     public void rimuoviFoto() {
-<span class="fc" id="L84">        fotoVersione = null;</span>
-<span class="fc" id="L85">    }</span>
+<span class="fc" id="L89">        fotoVersione = null;</span>
+<span class="fc" id="L90">    }</span>
 
     /**
      * Sostituisce il referente dell'organizzazione. Un referente assente toglie anche il telefono.
@@ -90,38 +95,38 @@ public class ProfiloOptJpa {
      * @param dati referente già validato
      */
     public void aggiornaDati(DatiProfiloOpt dati) {
-<span class="fc" id="L93">        ReferenteOpt referente = dati.referente();</span>
-<span class="fc bfc" id="L94" title="All 2 branches covered.">        this.referenteNome = referente == null ? null : referente.nome();</span>
-<span class="fc bfc" id="L95" title="All 2 branches covered.">        this.referenteCognome = referente == null ? null : referente.cognome();</span>
-<span class="fc bfc" id="L96" title="All 2 branches covered.">        this.referenteTelefono = referente == null ? null : referente.telefono();</span>
-<span class="fc" id="L97">    }</span>
+<span class="fc" id="L98">        ReferenteOpt referente = dati.referente();</span>
+<span class="fc bfc" id="L99" title="All 2 branches covered.">        this.referenteNome = referente == null ? null : referente.nome();</span>
+<span class="fc bfc" id="L100" title="All 2 branches covered.">        this.referenteCognome = referente == null ? null : referente.cognome();</span>
+<span class="fc bfc" id="L101" title="All 2 branches covered.">        this.referenteTelefono = referente == null ? null : referente.telefono();</span>
+<span class="fc" id="L102">    }</span>
 
     /**
      * Svuota i dati che l'OPT cura nel proprio profilo (sede, foto e referente), scaduti dopo la
      * conservazione. I dati gestiti dal Banco restano: identificano l'organizzazione.
      */
     public void svuotaDatiCurati() {
-<span class="fc" id="L104">        sedeIndirizzo = null;</span>
-<span class="fc" id="L105">        sedeLatitudine = null;</span>
-<span class="fc" id="L106">        sedeLongitudine = null;</span>
-<span class="fc" id="L107">        fotoVersione = null;</span>
-<span class="fc" id="L108">        referenteNome = null;</span>
-<span class="fc" id="L109">        referenteCognome = null;</span>
-<span class="fc" id="L110">        referenteTelefono = null;</span>
-<span class="fc" id="L111">    }</span>
+<span class="fc" id="L109">        sedeIndirizzo = null;</span>
+<span class="fc" id="L110">        sedeLatitudine = null;</span>
+<span class="fc" id="L111">        sedeLongitudine = null;</span>
+<span class="fc" id="L112">        fotoVersione = null;</span>
+<span class="fc" id="L113">        referenteNome = null;</span>
+<span class="fc" id="L114">        referenteCognome = null;</span>
+<span class="fc" id="L115">        referenteTelefono = null;</span>
+<span class="fc" id="L116">    }</span>
 
     /** @return il referente, oppure vuoto se l'OPT non l'ha ancora indicato */
     public Optional&lt;ReferenteOpt&gt; referente() {
-<span class="fc bfc" id="L115" title="All 2 branches covered.">        return referenteNome == null ? Optional.empty()</span>
-<span class="fc" id="L116">                : Optional.of(new ReferenteOpt(referenteNome, referenteCognome, referenteTelefono));</span>
+<span class="fc bfc" id="L120" title="All 2 branches covered.">        return referenteNome == null ? Optional.empty()</span>
+<span class="fc" id="L121">                : Optional.of(new ReferenteOpt(referenteNome, referenteCognome, referenteTelefono));</span>
     }
 
-<span class="fc" id="L119">    public UUID getAccountId() { return accountId; }</span>
-<span class="fc" id="L120">    public String getCodiceStruttura() { return codiceStruttura; }</span>
-<span class="fc" id="L121">    public String getComuneCodice() { return comuneCodice; }</span>
-<span class="fc" id="L122">    public String getSedeIndirizzo() { return sedeIndirizzo; }</span>
-<span class="fc" id="L123">    public Double getSedeLatitudine() { return sedeLatitudine; }</span>
-<span class="fc" id="L124">    public Double getSedeLongitudine() { return sedeLongitudine; }</span>
-<span class="fc" id="L125">    public Long getFotoVersione() { return fotoVersione; }</span>
+<span class="fc" id="L124">    public UUID getAccountId() { return accountId; }</span>
+<span class="fc" id="L125">    public String getCodiceStruttura() { return codiceStruttura; }</span>
+<span class="fc" id="L126">    public String getComuneCodice() { return comuneCodice; }</span>
+<span class="fc" id="L127">    public String getSedeIndirizzo() { return sedeIndirizzo; }</span>
+<span class="fc" id="L128">    public Double getSedeLatitudine() { return sedeLatitudine; }</span>
+<span class="fc" id="L129">    public Double getSedeLongitudine() { return sedeLongitudine; }</span>
+<span class="fc" id="L130">    public Long getFotoVersione() { return fotoVersione; }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

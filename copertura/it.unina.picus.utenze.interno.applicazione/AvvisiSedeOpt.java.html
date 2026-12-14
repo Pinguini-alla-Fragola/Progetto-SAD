@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AvvisiSedeOpt.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.utenze.interno.applicazione</a> &gt; <span class="el_source">AvvisiSedeOpt.java</span></div><h1>AvvisiSedeOpt.java</h1><pre class="source lang-java linenums">package it.unina.picus.utenze.interno.applicazione;
+
+import java.io.Serializable;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.HexFormat;
+import java.util.Map;
+import java.util.UUID;
+
+import it.unina.picus.utenze.interno.applicazione.ArchivioAnagraficaOpt.AnagraficaAttuale;
+
+/**
+ * Rimozioni segnalate al Banco per uno specifico CSV. In sessione rimangono solo impronte,
+ * senza il file, gli indirizzi o le coordinate. La risposta HTTP contiene la sola anteprima.
+ *
+ * @param banco account che ha chiesto il controllo
+ * @param file impronta del contenuto integrale del CSV
+ * @param sedi impronte delle sedi da rimuovere per riga fisica del file
+ */
+public record AvvisiSedeOpt(UUID banco, String file, Map&lt;Long, String&gt; sedi) implements Serializable {
+
+    private static final long serialVersionUID = 1L;
+
+<span class="fc" id="L25">    public AvvisiSedeOpt {</span>
+<span class="fc" id="L26">        sedi = Map.copyOf(sedi);</span>
+<span class="fc" id="L27">    }</span>
+
+    /** Le avvertenze di un altro file o di un altro account non valgono per la conferma. */
+    Map&lt;Long, String&gt; per(UUID autore, String improntaFile) {
+<span class="pc bpc" id="L31" title="1 of 4 branches missed.">        return banco.equals(autore) &amp;&amp; file.equals(improntaFile) ? sedi : Map.of();</span>
+    }
+
+    /** Identifica la sede da rimuovere e il passaggio tra i due comuni mostrato al Banco. */
+    static String impronta(UUID account, AnagraficaAttuale attuale, String nuovoComune) {
+<span class="fc" id="L36">        var sede = attuale.sede();</span>
+        // Il carattere NUL non può comparire nei campi di testo di PostgreSQL.
+<span class="fc" id="L38">        String valori = String.join(&quot;\0&quot;, account.toString(), attuale.codiceStruttura(), attuale.comuneCodice(),</span>
+<span class="fc" id="L39">                nuovoComune, String.valueOf(sede.latitudine()), String.valueOf(sede.longitudine()), sede.indirizzo());</span>
+<span class="fc" id="L40">        return HexFormat.of().formatHex(sha256().digest(valori.getBytes(StandardCharsets.UTF_8)));</span>
+    }
+
+    /** Ogni lettura ha un digest indipendente, anche per anteprime concorrenti. */
+    static MessageDigest sha256() {
+        try {
+<span class="fc" id="L46">            return MessageDigest.getInstance(&quot;SHA-256&quot;);</span>
+<span class="nc" id="L47">        } catch (NoSuchAlgorithmException ex) {</span>
+<span class="nc" id="L48">            throw new IllegalStateException(&quot;SHA-256 non disponibile&quot;, ex);</span>
+        }
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>
