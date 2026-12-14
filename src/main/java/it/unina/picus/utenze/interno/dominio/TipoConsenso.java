@@ -1,12 +1,10 @@
 package it.unina.picus.utenze.interno.dominio;
 
-/** Scelta che un account registra su un testo (#262): i valori coincidono con il vincolo della tabella V86. */
+/** Scelta che un account registra su un testo (#262): i valori coincidono con il vincolo della tabella (V92). */
 public enum TipoConsenso {
 
     /** Accettazione dei Termini e condizioni, obbligatoria per attivare l'account. */
-    TERMINI(TestoLegale.TERMINI),
-    /** Misurazione delle aperture complessive delle email, attiva finché l'account non se ne esclude. */
-    MISURAZIONE_APERTURE(TestoLegale.INFORMATIVA);
+    TERMINI(TestoLegale.TERMINI);
 
     private final TestoLegale testo;
 

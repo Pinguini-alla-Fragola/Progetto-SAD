@@ -15,9 +15,7 @@ import org.springframework.mail.MailSendException;
 import it.unina.picus.comunicazioni.interno.dominio.CodaAvvisiEmail.AvvisoPrenotato;
 import it.unina.picus.comunicazioni.interno.dominio.PostaAvvisi;
 import it.unina.picus.shared.ModelloEmailLink.Contenuto;
-import it.unina.picus.shared.ModelloEmailLink.Misurazione;
 import it.unina.picus.shared.SpedizioneEmail;
-import it.unina.picus.utenze.api.ConsensiMisurazioneApi;
 import jakarta.mail.MessagingException;
 import jakarta.mail.internet.MimeMessage;
 
@@ -34,11 +32,8 @@ final class PostaAvvisiSmtp implements PostaAvvisi {
 
     private static final Logger LOG = LoggerFactory.getLogger(PostaAvvisiSmtp.class);
 
-    /** Pagina di una comunicazione; dopo l'accesso si torna qui. */
+    /** Pagina di una comunicazione; dopo l'accesso si torna qui, con il codice del pulsante che conta l'apertura. */
     private static final String PERCORSO_COMUNICAZIONI = "/comunicazioni/";
-
-    /** Immagine che misura l'apertura (#262), seguita dal codice casuale dell'invio. */
-    static final String PERCORSO_IMMAGINE = "/email/aperture/";
 
     private final SpedizioneEmail spedizione;
 
@@ -80,13 +75,9 @@ final class PostaAvvisiSmtp implements PostaAvvisi {
     private MimeMessage prepara(Spedizione daSpedire) {
         AvvisoPrenotato avviso = daSpedire.avviso();
         try {
-            String link = spedizione.link(PERCORSO_COMUNICAZIONI + avviso.comunicazioneId());
-            Contenuto contenuto = daSpedire.codiceApertura()
-                    .map(codice -> ModelloEmailAvviso.misurata(avviso.genere(), avviso.motivo(), avviso.inviataIl(),
-                            link, new Misurazione(spedizione.link(PERCORSO_IMMAGINE + codice),
-                                    spedizione.link(ConsensiMisurazioneApi.PERCORSO_PREFERENZE))))
-                    .orElseGet(() -> ModelloEmailAvviso.per(avviso.genere(), avviso.motivo(), avviso.inviataIl(),
-                            link));
+            String link = spedizione.link(PERCORSO_COMUNICAZIONI + avviso.comunicazioneId() + "?" + PARAMETRO_LINK
+                    + "=" + avviso.codiceLink());
+            Contenuto contenuto = ModelloEmailAvviso.per(avviso.genere(), avviso.motivo(), avviso.inviataIl(), link);
             return spedizione.messaggio(daSpedire.destinatario().email(), contenuto);
         } catch (MessagingException | UnsupportedEncodingException e) {
             LOG.warn("Avviso email non spedito (trasporto=SMTP, causa={})", e.getClass().getSimpleName());

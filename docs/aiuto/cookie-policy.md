@@ -1,6 +1,6 @@
-# Cookie, memoria del dispositivo e pixel
+# Cookie, memoria del dispositivo e link nelle email
 
-**Revisione del 14 dicembre 2026** sulla base `dae6ffcd5` di PICUS.
+**Revisione del 14 dicembre 2026** sulla base `307a3e61a` di PICUS.
 [Testo mostrato nell’app](../../src/main/resources/templates/aiuto/cookie-policy.html)
 · [Trattamento dei dati personali](privacy-policy.md).
 
@@ -82,52 +82,43 @@ interpretativo da applicare alla configurazione effettiva.
 
 ## Aperture delle email
 
-Il [provvedimento n. 284 del 17 aprile 2026](https://www.garanteprivacy.it/web/guest/home/docweb/-/docweb-display/docweb/10241943)
-e la [scheda del Garante, §§ 6–9](https://www.garanteprivacy.it/it/temi/tracking-pixel)
-distinguono le finalità e le ipotesi di esenzione. Il termine di adeguamento
-indicato dal Garante era il [29 ottobre 2026](https://www.garanteprivacy.it/web/guest/home/docweb/-/docweb-display/docweb/10305399).
-La richiesta di un’immagine può rivelare il comportamento di un destinatario
-anche senza cookie. Il caricamento dipende da filtri, proxy e anteprime.
+Gli avvisi email non contengono più immagini di misurazione ([#262](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/262)):
+il conteggio con il pixel è stato tolto con la migrazione
+[V92](../../src/main/resources/db/migration/V92__clic_email_comunicazioni.sql), insieme alle preferenze
+di esclusione e all’informativa specifica.
 
-**Misurazione complessiva per invio** ([#587](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/pull/587),
-[#262](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/262)).
-La funzione è attiva per impostazione predefinita. Il Banco può spegnerla.
-Il primo invio e ciascun sollecito costituiscono campagne distinte. Il pixel
-può comparire solo negli avvisi HTML di comunicazioni, promemoria e solleciti.
-Sono esclusi attivazione, recupero, sicurezza e messaggi di solo testo.
+**Clic sul pulsante dell’avviso.** I link «Leggi la comunicazione» e «Leggi il promemoria» portano
+un codice casuale per destinatario e comunicazione (`?da-email=`), lo stesso per tentativi e solleciti.
+PICUS registra data e ora del primo clic solo dopo l’accesso con l’account destinatario,
+poi reindirizza all’indirizzo senza codice
+([servizio](../../src/main/java/it/unina/picus/comunicazioni/interno/applicazione/ServizioLetturaComunicazioni.java)).
+Anteprime e filtri senza sessione del destinatario, altri account e clic successivi non contano.
+Il Banco vede, per comunicazione, a quanti destinatari PICUS ha inviato un’email con il link
+e quanti lo hanno usato, senza nomi
+([riepilogo](../../src/main/java/it/unina/picus/comunicazioni/interno/persistenza/RiepilogoLetturaJdbc.java)).
+La [coda degli avvisi](../../src/main/java/it/unina/picus/comunicazioni/interno/persistenza/CodaAvvisiEmailJdbc.java)
+registra il passaggio al server di posta, che non prova l’arrivo nella casella. Un clic valido
+conferma inoltre che il link è stato inviato. Le email precedenti alla V92 non avevano il codice.
+Il destinatario entra nel conteggio solo con un nuovo invio riuscito che include il link, anche
+un sollecito, o con un clic valido. Se manca qualunque invio con il link, la comunicazione
+risulta «Non misurabile». Il clic e la conferma di
+lettura sono dati separati. Aprire il contenuto in PICUS può confermare la lettura, a prescindere
+dal canale usato per raggiungerlo. Il collegamento è presente anche nella
+[versione in testo semplice](../../src/main/java/it/unina/picus/shared/ModelloEmailLink.java).
 
-- **Preferenza.** All’attivazione la casella è già selezionata. OPT e operatori
-  possono escludersi allora o dal profilo e tornare a partecipare in seguito.
-  L’esclusione vale per le email successive, anche se cambia la versione
-  dell’informativa. Le email già ricevute mantengono il codice comune
-  e i loro caricamenti possono ancora contare. Uscire o cancellare i cookie
-  non modifica la scelta. Lo [storico delle preferenze](../../src/main/java/it/unina/picus/utenze/interno/persistenza/ArchivioConsensiJdbc.java)
-  è separato dalle statistiche.
-- **Soglie.** Con almeno 10 destinatari misurabili alla preparazione,
-  [il servizio](../../src/main/java/it/unina/picus/comunicazioni/interno/applicazione/ServizioApertureEmail.java)
-  usa un codice casuale comune alla campagna. Il conteggio parte dal decimo
-  invio misurato riuscito. Ogni caricamento valido, anche ripetuto, aumenta
-  il totale. Il Banco vede le stime per mese e tipo di messaggio. Le aperture
-  possono superare le email inviate e non indicano quanti lettori ci sono.
-- **Tempi.** Il mese si determina dal primo invio riuscito, nell’ora di Roma.
-  Il codice scade 168 ore dopo l’ultimo invio riuscito della campagna.
-  Lo spegnimento da parte del Banco invalida i codici. I totali restano
-  per 12 mesi dalla fine del mese d’invio.
-  [Regole](../../src/main/java/it/unina/picus/comunicazioni/interno/dominio/RegoleAperture.java)
-  e [persistenza](../../src/main/java/it/unina/picus/comunicazioni/interno/persistenza/ArchivioApertureJdbc.java).
+**Verifica prima dell’esercizio.** La data del primo clic è un dato per destinatario, conservato con
+l’avviso. In una comunicazione con pochi destinatari il totale può far capire chi ha cliccato. Il
+titolare deve definire la durata, valutare la necessità del dato individuale e indicare finalità,
+base giuridica e diritti prima della raccolta.
 
-La conferma nominativa in PICUS segue regole indipendenti dalla preferenza
-email. Di norma vale la prima apertura nell’app. Il Banco può richiedere
-la conferma esplicita tramite pulsante. Il [testo specifico](../../src/main/resources/templates/legale/informativa.html)
-descrive entrambe le modalità.
-
-**Verifica prima dell’esercizio.** PICUS non chiede consenso per la sola
-statistica complessiva. La casella preselezionata consente di escludersi.
-Come indicato dal Garante, occorre impedire la misurazione del comportamento
-del singolo destinatario. La soglia numerica da sola non basta. Verificare
-con dati sintetici la correlabilità tramite orari, IP, URL, log del proxy
-e della posta, tentativi ripetuti e differenze fra totali successivi.
-Documentare l’esito e sottoporlo al titolare prima del rilascio.
+Il conteggio non aggiunge cookie. Il codice nel link resta uno strumento di tracciamento.
+Le [linee guida EDPB 2/2023, § 3.1, punti 49–51](https://www.edpb.europa.eu/system/files/documents/2024-10/edpb_guidelines_202302_technical_scope_art_53_eprivacydirective_v2_en_0.pdf#page=13)
+includono nell’ambito dell’art. 5, par. 3 della direttiva ePrivacy sia l’invio di link con
+identificatori sia la raccolta del codice restituito dal dispositivo. Prima dell’esercizio,
+verificare separatamente l’art. 122 del Codice privacy. Distinguere l’accesso alla comunicazione
+richiesta dall’analisi dell’utilità delle email. In assenza di un’esenzione documentata, usare
+link privi del codice di conteggio fino al consenso preventivo. Il legittimo interesse ipotizzato
+per il trattamento successivo non sostituisce questo passaggio.
 
 ## Verifica su ogni ambiente
 
@@ -138,7 +129,9 @@ Documentare l’esito e sottoporlo al titolare prima del rilascio.
    separatamente aggiornamenti GitHub, preferenze dell’app installata, WebView,
    permessi, inizializzazione del software Firebase, token e anteprime di sistema.
    Il permesso di mostrare notifiche non equivale a consenso generale al trattamento.
-3. Per la posta provare impostazione iniziale, esclusione, riattivazione, spegnimento,
-   testo semplice, soglia e scadenza. Ispezionare anche eventuali tracce nel
-   proxy, nel sistema di invio e nei backup. Il fatto che la tabella delle
-   metriche non registri IP e programma di posta non esclude altri log.
+3. Provare l’avviso e il sollecito, in HTML e in testo semplice. Verificare che
+   la sola apertura dell’email, un altro account e l’accesso diretto da PICUS
+   non contino. Ripetere il clic con l’account destinatario anche dopo il login.
+   Controllare che sia contato una sola volta e che l’indirizzo finale sia privo
+   del codice. Verificare entrambe le modalità di conferma della lettura.
+   Controllare che i codici dei link non finiscano in log, statistiche o segnalazioni.

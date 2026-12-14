@@ -1,8 +1,8 @@
 # Analisi del trattamento dei dati in PICUS
 
-**Revisione del 14 dicembre 2026** sulla base `dae6ffcd5`.
+**Revisione del 14 dicembre 2026** sulla base `307a3e61a`.
 [Informativa nell’app](../../src/main/resources/templates/aiuto/privacy-policy.html)
-· [Cookie e aperture email](cookie-policy.md)
+· [Cookie e link nelle email](cookie-policy.md)
 · [Controlli per il rilascio](README.md).
 
 ## Perimetro e responsabilità
@@ -53,22 +53,16 @@ La presa visione di un’informativa non costituisce consenso.
 | Account, inviti e rubrica · [esercizio](../esercizio-e-privacy.md) | Dati creati dal Banco, anche da CSV, anagrafica, codice fiscale, contatti, ruolo e stato. L’OPT può indicare terzi come referenti. | Art. 6.1.b solo per prestazioni oggettivamente necessarie al contratto con la persona fisica. Per chi rappresenta l’ente valutare l’interesse a coordinare la rete, art. 6.1.f. Limitare codice fiscale e contatti ai ruoli e ai momenti necessari. |
 | Autenticazione e registro · [filtro operazioni](../../src/main/java/it/unina/picus/registro/web/FiltroRegistroOperazioni.java) | Impronte password e token, passkey pubbliche, dispositivi, tentativi e IP. Per i comandi tracciati, ruolo e account se noti, esito, tempo e possibile risorsa. Registro consultabile dal Banco. | Interesse a prevenire abusi e ricostruire incidenti, da bilanciare. L’art. 32 richiede misure adeguate e non prescrive sei mesi di log per ogni operazione. Distinguere limitatori temporanei, registro, log tecnici e metadati della posta. |
 | Richieste e appuntamenti · [dettaglio per ruolo](../../src/main/java/it/unina/picus/richieste/interno/applicazione/ProiezioniRichiesta.java) e [calendario](../../src/main/java/it/unina/picus/richieste/web/CalendarioAppuntamento.java) | Banco e OPT richiedente accedono nel dettaglio a descrizione, numero dei componenti e motivo di annullamento. All’erogatore servono misura, comune, tipo di destinatario e informazioni successive per l’incontro. Il file calendario può contenere referente, telefono, luogo e link. | Verificare necessità contrattuale o interesse specifico al coordinamento. Ridurre riconoscibilità indiretta, limitare accesso dopo la pratica e avvertire sui calendari sincronizzati. |
-| Comunicazioni · [consultazione](../../src/main/java/it/unina/picus/comunicazioni/interno/applicazione/ServizioConsultazioneComunicazioni.java) | Testi, nomi, metadati e contenuto degli allegati, destinatari, promemoria e primo riscontro. Il Banco può vedere account e istante della conferma in app. | Motivare separatamente consegna, prova di ricezione e sollecito. Verificare se serve la conferma automatica, distinguendola dalle metriche facoltative. Limitare il pubblico prima dell’invio e le informazioni nel nome dei file. |
+| Comunicazioni · [consultazione](../../src/main/java/it/unina/picus/comunicazioni/interno/applicazione/ServizioConsultazioneComunicazioni.java) | Testi, nomi, metadati e contenuto degli allegati, destinatari, promemoria e primo riscontro. Il Banco può vedere account e istante della conferma in app. | Motivare separatamente consegna, prova di ricezione e sollecito. Verificare se serve la conferma automatica, distinguendola dal conteggio dei clic. Limitare il pubblico prima dell’invio e le informazioni nel nome dei file. |
 | Rendicontazione · [modello dei conteggi](../../src/main/resources/static/js/scheda-voci.js), [riepiloghi](../../src/main/java/it/unina/picus/monitoraggio/interno/applicazione/RiepilogoTrimestri.java) | Identità, nascita, figure professionali svolte, ore per ciascuna figura, contratto, area e livello, costo orario lordo e conteggi. Versioni, rettifiche, Excel e ZIP. Database interno aggiuntivo se attivo il servizio separato. | Per l’art. 6.1.c identificare la disposizione vincolante per il titolare e i campi imposti. Una convenzione da sola non equivale a legge. Valutare 6.1.b o 6.1.f solo alle rispettive condizioni. Evitare trasmissioni nominative dove bastano totali. |
-| Misurazione email · [storico scelte](../../src/main/java/it/unina/picus/utenze/interno/persistenza/ArchivioConsensiJdbc.java) | Preferenza di esclusione per account, tipo, versione e istante separati dai conteggi. Un codice per campagna e tutti i caricamenti validi, anche ripetuti. | Per i dati personali trattati per produrre le statistiche si propone l’interesse legittimo del Banco a valutare l’utilità degli avvisi via email (art. 6.1.f GDPR). Il titolare deve confermare la base dopo aver documentato necessità, alternative e bilanciamento. [Analisi e soglie](cookie-policy.md#aperture-delle-email). |
+| Aperture dall’email · [riepilogo](../../src/main/java/it/unina/picus/comunicazioni/interno/persistenza/RiepilogoLetturaJdbc.java) | Codice casuale del link per destinatario, data del primo invio riuscito, presenza di almeno un invio con il link e data e ora del primo clic dopo l’accesso. Il Banco vede solo totali per comunicazione, riferiti ai destinatari unici di email con il link. | Si propone l’interesse legittimo del Banco a valutare l’utilità degli avvisi via email (art. 6.1.f GDPR). Il titolare deve confermare base, informazione agli interessati e bilanciamento. [Dettagli](cookie-policy.md#aperture-delle-email). |
 
-Per le aperture email, indicare nell’informativa lo scopo, la base e
-l’interesse perseguito (art. 13.1.c–d GDPR). Valutare se bastino i dati
-di consegna. Per l’uso del pixel verificare separatamente le condizioni
-dell’art. 122 del Codice privacy. La statistica complessiva senza consenso
-presuppone che sia impedita la misurazione individuale anche incrociando
-i log. L’art. 6.1.f non sostituisce un consenso necessario.
-
-Il profilo permette di opporsi alla misurazione per gli invii successivi
-senza perdere gli avvisi. Le email già ricevute mantengono il codice
-comune fino alla scadenza. Resta possibile rivolgersi al titolare per
-esercitare il diritto di opposizione (art. 21 GDPR). Documentare a parte
-la base e la durata dello storico delle preferenze prima dell’esercizio.
+Confrontare il conteggio dei clic con i soli dati di consegna. Informare i
+destinatari prima di raccogliere il dato (art. 13 GDPR), distinguendo il
+clic dalla conferma di lettura. Se si propone l’interesse legittimo, prevedere
+l’opposizione (art. 21 GDPR). Verificare prima le
+[condizioni per l’uso del link personale](cookie-policy.md#aperture-delle-email)
+e come permettere l’accesso alla comunicazione senza il codice di conteggio.
 
 Per ogni interesse legittimo esplicitare **interesse attuale, necessità e
 bilanciamento**. Confrontare misure meno invasive, come accessi più brevi,
@@ -167,7 +161,7 @@ copia. Non dedurre la localizzazione dei dati dal nome del dominio.
 | Giustificativi finanziati | Se applicabile, l’[art. 82 del regolamento 2021/1060](https://eur-lex.europa.eu/eli/reg/2021/1060/oj/eng/pdf#page=74) usa cinque anni dal 31 dicembre dell’anno dell’ultimo pagamento dell’autorità di gestione al beneficiario, con specifiche interruzioni e salve le regole sugli aiuti di Stato. Individuare i giustificativi effettivi e l’obbligo del Banco. Evitare di estenderlo indiscriminatamente a tutto il database o di confonderlo con la revoca. |
 | Credenziali e dispositivi | Link validi 72 ore e 15 minuti. Una sfida passkey dura 5 minuti. Distinguere validità, invalidazione e rimozione materiale di impronte, identificativi e storico. Una finestra di invio push di un’ora non determina la durata dei dati presso il fornitore. |
 | Registro e log | [Pulizia del registro](../../src/main/java/it/unina/picus/registro/interno/applicazione/ConservazioneRegistro.java) giornaliera oltre 6 mesi configurabili. Motivare il termine su incidenti e rischi. Definire scadenze autonome per log tecnici, eventi in attesa di consegna e sistemi di posta. |
-| Messaggi, allegati e scelte | Approvare termini legati alla conclusione della finalità, agli obblighi applicabili e alla difesa di diritti specifici. Evitare una scadenza indefinita. Conservare separatamente le preferenze e i conteggi delle aperture. Il codice della campagna scade 168 ore dopo l’ultimo invio riuscito. I totali restano per 12 mesi dalla fine del mese d’invio. |
+| Messaggi, allegati e scelte | Approvare termini legati alla conclusione della finalità, agli obblighi applicabili e alla difesa di diritti specifici. Evitare una scadenza indefinita. La data del primo clic dall’email resta con l’avviso della comunicazione: stabilire se conservarla per un tempo più breve della comunicazione. |
 | Copie e ripristini | La [procedura standard](../esercizio-e-privacy.md#backup-e-ripristino) elimina a ogni esecuzione backup locali oltre 14 giorni, con valore 0 li mantiene. Verificare copie esterne, calendari, esportazioni, cancellazione e riapplicazione delle scadenze dopo un ripristino. |
 
 ## Informare, rispondere e gestire gli incidenti

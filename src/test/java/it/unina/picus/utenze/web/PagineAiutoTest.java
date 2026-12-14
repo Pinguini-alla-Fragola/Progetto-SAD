@@ -3,10 +3,6 @@ package it.unina.picus.utenze.web;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.UncheckedIOException;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -26,16 +22,8 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.http.HttpStatus;
 import org.springframework.mock.env.MockEnvironment;
-import org.springframework.mock.web.MockHttpServletRequest;
-import org.springframework.mock.web.MockHttpServletResponse;
-import org.springframework.mock.web.MockServletContext;
 import org.springframework.ui.ExtendedModelMap;
 import org.springframework.web.server.ResponseStatusException;
-import org.thymeleaf.context.WebContext;
-import org.thymeleaf.spring6.SpringTemplateEngine;
-import org.thymeleaf.templatemode.TemplateMode;
-import org.thymeleaf.templateresolver.ClassLoaderTemplateResolver;
-import org.thymeleaf.web.servlet.JakartaServletWebApplication;
 
 import it.unina.picus.shared.DocumentoHtml;
 import it.unina.picus.utenze.api.RuoloUtente;
@@ -49,7 +37,6 @@ import it.unina.picus.utenze.web.TestataAccount.SezioneAccount;
 @Tag("unit")
 @DisplayName("#425 · Menu Aiuto, manuale d'uso e informative")
 class PagineAiutoTest {
-    private static final SpringTemplateEngine MOTORE = motore();
     private static final List<String> AREE = List.of("banco", "opt", "operatore");
     /**
      * Dashboard di un'area, con la scheda facoltativa e la sezione: {@code /banco/dashboard?vista=archivio#richieste}.
@@ -84,7 +71,8 @@ class PagineAiutoTest {
         }
 
         private static DocumentoHtml menu(RuoloUtente ruolo, List<VoceAiuto> voci) {
-            return DocumentoHtml.di(rendi("fragments/azioni-testata", Map.of("testataAccount", testata(ruolo, voci))));
+            return DocumentoHtml.di(rendi("fragments/azioni-testata",
+                Map.of(TestataAccountInterceptor.ATTRIBUTO, testata(ruolo, voci))));
         }
 
         private static List<Element> righeAiuto(DocumentoHtml menu) {
@@ -107,11 +95,10 @@ class PagineAiutoTest {
         assertThat(pagina.tutti("h1")).extracting(DocumentoHtml::testo).containsExactly(titolo);
         assertThat(pagina.tutti("time")).extracting(t -> t.getAttributeValue("datetime")).contains("2026-12-14");
         assertThat(DocumentoHtml.testo(pagina.tutti("main").getFirst()))
-            .contains("Versione di prova", "attiva per impostazione predefinita",
-                "codice comune a tutti i destinatari dello stesso invio", "anche ripetuto",
-                "L’esclusione vale per le email successive", "Le email già ricevute");
+            .contains("Versione di prova")
+            .doesNotContain("pixel", "immagine invisibile", "misurazione");
         assertThat(pagina.tutti("a")).extracting(a -> a.getAttributeValue("href"))
-            .contains(altra, "/legale/informativa");
+            .contains(altra).doesNotContain("/legale/informativa", "/account/preferenze-email");
         verificaAccessibilita(pagina);
         verificaIndice(pagina);
         verificaTitoli(pagina);
@@ -133,19 +120,24 @@ class PagineAiutoTest {
             "picus.lista.", "picus:invio-pendente:", "picus:invio-da-verificare:", "picus.pagina-aggiornata",
             "picus.ricaricaVersione", "30 giorni");
         assertThat(DocumentoHtml.testo(pagina.tutti("article").getFirst()))
-            .contains("scegli Esci", "30 minuti", "8 ore", "senza chiedertelo prima")
+            .contains("scegli Esci", "30 minuti", "8 ore", "senza chiedertelo prima", "il primo clic",
+                "non aggiunge cookie", "direttamente in PICUS")
             .doesNotContain("HttpOnly", "SameSite", "Secure");
     }
 
     @Test
-    @DisplayName("La Privacy policy distingue servizi esterni, lettura, misurazione e diritti")
+    @DisplayName("La Privacy policy distingue servizi esterni, clic dall’email, conferma di lettura e diritti")
     void informazioniPrivacy() {
         DocumentoHtml pagina = contenuto("privacy-policy", new ExtendedModelMap());
         assertThat(DocumentoHtml.testo(pagina.tutti("article").getFirst()))
             .contains("Photon", "GitHub", "Google Firebase Cloud Messaging", "Assistenti AI",
-                "Aprire un’email non conferma", "10 destinatari", "10 email", "168 ore", "12 mesi",
+                "PICUS non registra l’apertura", "email di solo testo", "data e l’ora del primo clic",
+                "a quanti destinatari PICUS ha inviato", "primo invio riuscito", "Il riepilogo non mostra i nomi",
+                "Nei gruppi piccoli", "Il clic non è una conferma di lettura",
+                "Confermo la lettura", "il codice del link", "ancora stabilire per quanto tempo",
                 "Diritto di opposizione", "entro un mese")
-            .doesNotContain("chiave pubblica", "photon.komoot.io");
+            .doesNotContain("chiave pubblica", "photon.komoot.io", "10 destinatari", "168 ore", "12 mesi",
+                "Email e privacy");
     }
 
     @Test
@@ -222,7 +214,7 @@ class PagineAiutoTest {
         @DisplayName("I collegamenti portano solo a sezioni e schede esistenti della dashboard del ruolo")
         void collegamentiAllaDashboardDelRuolo(RuoloUtente ruolo) {
             String area = area(ruolo);
-            String dashboard = risorsa("templates/" + area + "/dashboard.html");
+            String dashboard = TemplateDiProva.risorsa("templates/" + area + "/dashboard.html");
 
             List<String> collegamenti = collegamenti(ruolo);
             assertThat(collegamenti).isNotEmpty().allSatisfy(href -> assertThat(href).matches(COLLEGAMENTO));
@@ -338,29 +330,6 @@ class PagineAiutoTest {
     }
 
     private static String rendi(String vista, Map<String, Object> variabili) {
-        var servlet = new MockServletContext();
-        var scambio = JakartaServletWebApplication.buildApplication(servlet)
-            .buildExchange(new MockHttpServletRequest(servlet, "GET", "/" + vista), new MockHttpServletResponse());
-        return MOTORE.process(vista, new WebContext(scambio, Locale.ITALIAN, variabili));
-    }
-
-    private static String risorsa(String percorso) {
-        try (InputStream dati = PagineAiutoTest.class.getClassLoader().getResourceAsStream(percorso)) {
-            assertThat(dati).as(percorso).isNotNull();
-            return new String(dati.readAllBytes(), StandardCharsets.UTF_8);
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
-    }
-
-    private static SpringTemplateEngine motore() {
-        var risolutore = new ClassLoaderTemplateResolver();
-        risolutore.setPrefix("templates/");
-        risolutore.setSuffix(".html");
-        risolutore.setTemplateMode(TemplateMode.HTML);
-        risolutore.setCharacterEncoding("UTF-8");
-        var motore = new SpringTemplateEngine();
-        motore.setTemplateResolver(risolutore);
-        return motore;
+        return TemplateDiProva.rendi(vista, "/" + vista, variabili);
     }
 }

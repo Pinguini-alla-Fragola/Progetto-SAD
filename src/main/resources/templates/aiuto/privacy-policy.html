@@ -8,7 +8,7 @@
     <li><a href="#dati">Quali dati usiamo e da dove arrivano</a></li>
     <li><a href="#finalita">Perché usiamo i dati</a></li>
     <li><a href="#destinatari">Chi può vedere i dati</a></li>
-    <li><a href="#email">Email e conferma di lettura</a></li>
+    <li><a href="#email">Email e lettura in PICUS</a></li>
     <li><a href="#tempi">Quanto tempo conserviamo i dati</a></li>
     <li><a href="#diritti">Come esercitare i tuoi diritti</a></li>
 </ol>
@@ -50,7 +50,7 @@
                 area e livello, costo orario lordo e conteggi delle attività.</li>
             <li><strong>Attività.</strong> Chi partecipa inserisce richieste, disponibilità, proposte, accordi,
                 motivi di annullamento, comunicazioni, allegati e rendiconti. PICUS registra date, destinatari,
-                notifiche, conferme e le scelte fatte nel tempo sui termini e sulle email.</li>
+                notifiche, conferme di lettura e l’accettazione dei Termini.</li>
             <li><strong>Connessione.</strong> PICUS usa l’email digitata e l’indirizzo IP per limitare i tentativi
                 di accesso. Per le operazioni registrate conserva data, ora, azione, esito, indirizzo IP e,
                 se disponibili, account, ruolo e riferimento all’elemento interessato.</li>
@@ -87,10 +87,10 @@
             <li><strong>Proteggere il servizio.</strong> Il Banco valuta il proprio interesse legittimo a prevenire
                 abusi, ricostruire le operazioni e gestire incidenti, limitando i dati, chi può consultarli
                 e il tempo di conservazione.</li>
-            <li><strong>Capire se le email sono utili.</strong> Il Banco valuta il proprio interesse legittimo
-                a stimare le aperture totali. Come indicato dal Garante, per farlo senza consenso occorre
-                impedire di misurare il comportamento dei singoli destinatari.
-                Puoi <a href="#email">escluderti dai conteggi futuri</a> e continuare a ricevere gli avvisi.</li>
+            <li><strong>Capire se gli avvisi via email sono utili.</strong> Il Banco vuole sapere quanti
+                destinatari <a href="#email">aprono la comunicazione dal link nell’email</a>. Prima dell’uso
+                con dati reali deve verificare se per il conteggio può basarsi sul proprio interesse legittimo
+                e se serve il consenso per usare un link personale a questo scopo.</li>
         </ul>
         <p>Per basarsi sul legittimo interesse il Banco deve verificare che l’uso dei dati sia necessario
             e che i tuoi diritti e interessi non prevalgano, tenendo conto di ciò che puoi ragionevolmente
@@ -98,8 +98,7 @@
         <h3>Quali dati puoi scegliere di fornire</h3>
         <p>Per entrare nell’area riservata servono i dati di accesso. OPT e operatori devono accettare i Termini
             all’attivazione. Se manca un dato obbligatorio, come il codice fiscale nella scheda dell’operatore,
-            non puoi completare l’invio. Foto, passkey, collegamento di assistenti e misurazione delle aperture
-            delle email sono facoltativi.</p>
+            non puoi completare l’invio. Foto, passkey e collegamento di assistenti sono facoltativi.</p>
         <h3>Chi decide a chi affidare una richiesta</h3>
         <p>PICUS ordina chi offre il servizio per zona e categoria. A parità di zona e categoria mostra prima
             chi ha meno appuntamenti confermati ancora da iniziare. Il Banco vede anche le pratiche da fissare,
@@ -149,26 +148,21 @@
     </section>
 
     <section class="manuale-sezione" id="email" aria-labelledby="titolo-email">
-        <h2 id="titolo-email">Email e conferma di lettura</h2>
-        <p><strong>In PICUS</strong> il Banco vede quale account ha confermato la lettura e quando. Di solito
-            basta aprire la comunicazione o il promemoria per la prima volta nell’app. Se il Banco ha scelto
-            la conferma esplicita, devi premere «Confermo la lettura».</p>
-        <p><strong>Aprire un’email non conferma la lettura in PICUS.</strong> Per stimare le aperture, gli avvisi
-            di comunicazioni, i promemoria e i solleciti possono contenere un’immagine invisibile (pixel).
-            Sono esclusi i messaggi di attivazione, recupero password e sicurezza e quelli di solo testo.</p>
-        <p>La misurazione è attiva per impostazione predefinita. Il Banco può disattivarla. Il pixel ha un
-            codice comune a tutti i destinatari dello stesso invio. PICUS lo inserisce solo se almeno
-            10 destinatari partecipano alla misurazione. Il conteggio parte quando sono state inviate
-            con successo almeno 10 email con il pixel.</p>
-        <p>Ogni caricamento valido, anche ripetuto, aumenta il totale. Alcuni programmi di posta scaricano
-            le immagini in anticipo o le bloccano. Le aperture possono superare gli invii. Il Banco vede
-            i totali per mese e tipo di messaggio. Per questa statistica PICUS non collega le aperture agli
-            account e non conserva l’indirizzo IP né i dati del programma di posta.</p>
-        <p>OPT e operatori possono escludersi all’attivazione o in <strong>Profilo → Email e privacy →
-            Misurazione delle aperture</strong> e riattivare la funzione in seguito. L’esclusione vale per
-            le email successive. Le email già ricevute possono ancora contribuire ai totali. Leggi
-            l’<a href="/legale/informativa">informativa sulla misurazione delle aperture</a>.</p>
-        <p th:replace="~{legale/comune :: sceltaEmail}"></p>
+        <h2 id="titolo-email">Email e lettura in PICUS</h2>
+        <p><strong>Se apri l’email</strong>, PICUS non registra l’apertura. Il pulsante negli avvisi di
+            comunicazioni, nei promemoria e nei solleciti contiene un link con un codice casuale diverso per
+            ciascun destinatario. Nelle email di solo testo trovi lo stesso link.</p>
+        <p><strong>Se usi il link</strong>, PICUS verifica che tu abbia effettuato l’accesso con l’account
+            destinatario. Se serve, prima ti chiede di entrare. Salva sull’avviso la data e l’ora del primo clic
+            valido per quella comunicazione. Clic ripetuti, anche dai solleciti, accessi con altri account
+            e controlli automatici della posta senza accesso non aumentano il conteggio.</p>
+        <p><strong>Cosa vede il Banco.</strong> Per ogni comunicazione vede a quanti destinatari PICUS ha inviato
+            almeno un’email con il link e quanti lo hanno usato. Il riepilogo non mostra i nomi di chi ha
+            usato il link. Nei gruppi piccoli il totale può comunque far capire chi lo ha fatto.</p>
+        <p><strong>Il clic non è una conferma di lettura.</strong> Puoi aprire la comunicazione direttamente
+            in PICUS senza registrare un clic dall’email. In entrambi i casi, di norma la prima apertura della
+            comunicazione in PICUS conferma la lettura. Se il Banco ha richiesto la conferma esplicita, devi
+            premere «Confermo la lettura». Il Banco vede quale account ha confermato e quando.</p>
     </section>
 
     <section class="manuale-sezione" id="tempi" aria-labelledby="titolo-tempi">
@@ -186,12 +180,12 @@
                 dalla revoca per lo storico. Oggi il termine limita il ripristino del profilo e la visibilità
                 di alcune pratiche. Le schede inviate restano nei riepiloghi. La cancellazione completa
                 dopo 5 anni non è ancora garantita.</li>
-            <li><strong>Email.</strong> Il codice comune scade 7 giorni (168 ore) dopo l’ultima email inviata
-                con successo nello stesso gruppo. I totali restano per 12 mesi dalla fine del mese d’invio.
-                PICUS registra la tua preferenza separatamente.</li>
+            <li><strong>Avvisi email.</strong> PICUS conserva con l’avviso il codice del link, la data del
+                primo invio riuscito e, se usi il link, la data e l’ora del primo clic valido. Il titolare deve
+                ancora stabilire per quanto tempo servono questi dati.</li>
             <li><strong>Altre copie.</strong> La procedura standard di copia di sicurezza, quando viene eseguita,
                 rimuove le copie locali più vecchie di 14 giorni. Il titolare deve ancora definire e verificare
-                i tempi per messaggi, allegati, storico delle scelte e dei collegamenti, registri tecnici
+                i tempi per messaggi, allegati, storico delle accettazioni e dei collegamenti, registri tecnici
                 e copie esterne, considerando scopi, obblighi e possibili contestazioni.</li>
         </ul>
     </section>

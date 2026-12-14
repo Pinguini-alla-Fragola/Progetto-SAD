@@ -61,7 +61,7 @@ class AttivazioneOperatoreScadenzaTest {
 
     /** OPT e operatori attivano accettando i Termini, senza consenso alla misurazione delle aperture. */
     private static final SceltaAttivazione SOLO_TERMINI =
-            new SceltaAttivazione(true, false, TestoLegale.TERMINI.versione(), null);
+            new SceltaAttivazione(true, TestoLegale.TERMINI.versione());
 
     private static final Instant EMISSIONE = Instant.parse("2026-11-20T09:00:00Z");
     private static final Instant SCADENZA = EMISSIONE.plus(VALIDITA_LINK);

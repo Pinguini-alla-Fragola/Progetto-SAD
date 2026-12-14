@@ -7,7 +7,7 @@
     <li><a href="#accesso">Come funziona l’accesso</a></li>
     <li><a href="#memoria">Cosa resta sul dispositivo</a></li>
     <li><a href="#app">App e servizi esterni</a></li>
-    <li><a href="#email">Come contiamo le aperture delle email</a></li>
+    <li><a href="#email">Cosa succede se usi un link nell’email</a></li>
     <li><a href="#scelte">Come uscire e cancellare i dati</a></li>
 </ol>
 <th:block th:fragment="testo">
@@ -102,18 +102,14 @@
     </section>
 
     <section class="manuale-sezione" id="email" aria-labelledby="titolo-email">
-        <h2 id="titolo-email">Come contiamo le aperture delle email</h2>
-        <p>La misurazione è attiva per impostazione predefinita. Il Banco può disattivarla.
-            Gli avvisi di comunicazioni, i promemoria e i solleciti possono contenere una piccola immagine
-            invisibile (pixel) con un codice comune a tutti i destinatari dello stesso invio.
-            Ogni caricamento valido, anche ripetuto, aumenta la stima delle aperture. Aprire l’email
-            non conferma la lettura in PICUS.</p>
-        <p>Se operi per un’organizzazione partner territoriale (OPT) o hai un account operatore, puoi
-            escluderti all’attivazione o in <strong>Profilo → Email e privacy</strong>. L’esclusione vale per
-            le email successive. Le email già ricevute possono ancora contribuire al totale. Cancellare
-            i cookie non cambia la scelta. Leggi
-            l’<a href="/legale/informativa">informativa sulla misurazione delle aperture</a>.</p>
-        <p th:replace="~{legale/comune :: sceltaEmail}"></p>
+        <h2 id="titolo-email">Cosa succede se usi un link nell’email</h2>
+        <p><strong>Aprire l’email non basta per essere conteggiati.</strong> Gli avvisi di comunicazioni,
+            i promemoria e i solleciti hanno un pulsante per aprire il contenuto in PICUS. Nelle email di solo
+            testo trovi lo stesso link. Il link contiene un codice personale. Evita di inoltrarlo.</p>
+        <p>PICUS registra il primo clic solo dopo l’accesso con l’account destinatario. Per questo conteggio
+            non aggiunge cookie. Se preferisci evitare il conteggio, apri la comunicazione direttamente
+            in PICUS senza usare il link. Restano valide le regole sulla conferma di lettura.
+            La <a href="/aiuto/privacy-policy#email">Privacy policy</a> spiega la differenza e cosa vede il Banco.</p>
     </section>
 
     <section class="manuale-sezione" id="scelte" aria-labelledby="titolo-scelte">
