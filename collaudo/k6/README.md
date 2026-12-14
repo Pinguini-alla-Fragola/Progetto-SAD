@@ -1,0 +1,100 @@
+# Suite k6 per PICUS
+
+Traffico sintetico che ricalca le chiamate reali delle pagine (Banco, OPT, Operatore), con soglie
+legate agli attributi di qualità (QS-01A isolamento, QS-03 prestazioni, QS-07 idempotenza).
+
+## Requisiti
+- k6 >= 1.0 (la dashboard web è inclusa). La sonda browser richiede anche Chrome/Chromium.
+- Lancia k6 da una macchina **diversa dal server**, con buona banda: se il generatore è il collo di bottiglia
+  misuri lui e non PICUS (controlla `dropped_iterations` nel riepilogo).
+
+## Configurazione
+```
+cp .env.example .env     # poi compila:
+GATE_EMAIL / GATE_PASSWORD   credenziali del gateway /invito (demo online)
+PICUS_PASSWORD               password degli account di prova di PICUS (diversa da quella del gateway)
+```
+`.env` è ignorato da git: il repository è pubblico, non committare mai le credenziali.
+
+## Esecuzione
+```
+./run.sh smoke        # ~1 min, ogni percorso una volta: SEMPRE per primo
+./run.sh carico       # ~27 min, traffico misto a 50 VU
+./run.sh stress       # ~24 min, gradini 1-2-4-8-16-32 iter/s (si ferma se errori >10% o p95 >15 s)
+./run.sh tutti        # preparazione ~1 h, copertura dei 514 account (15 min), poi scalata come `utenti`
+./run.sh utenti       # ~36 min, 100 -> 10.000 utenti contemporanei (il massimo stimato è 5.000)
+./run.sh connessioni  # schede aperte (SSE), fino a 100 flussi o 1100 con ACCOUNT_ESTESI=1
+./run.sh spike        # ~10 min, base -> picco x20 -> recupero
+./run.sh breakpoint   # fino a 20 min, 5 -> 80 iter/s, cerca il punto di rottura
+./run.sh soak         # 2 h (DURATA=30m per ridurla), cerca degrado e perdite di risorse
+./run.sh qs03         # 17 min, scenario QS-03 (richiede SCRITTURE=1 e dati di volume, vedi sotto)
+./run.sh pulizia      # annulla le richieste di collaudo rimaste in stato Creata
+```
+Ogni esecuzione scrive in `risultati/<data>-<profilo>/`: `riepilogo.md`, `metriche.json`, `andamento.html`.
+Parametri utili (variabili d'ambiente): `SCALA` (moltiplica il carico), `SESSIONI`, `VU_CARICO`, `DURATA`, `FLUSSI_SSE`, `DEBUG=1`.
+
+## Cosa misura ogni profilo
+| Profilo | Attributo di qualità | Metriche chiave |
+|---|---|---|
+| carico | efficienza temporale a carico atteso | `tempo_apertura_coda`, `tempo_percorso`, `errori_servizio` |
+| stress | capacità e degrado graduale | metriche per gradino (`{gradino:N}`), risposte 429/5xx |
+| utenti | capacità in utenti contemporanei | tabella "Gradini di carico" del riepilogo |
+| connessioni | capacità dei flussi SSE | `sse_tenuto`, `sse_rifiutati_503` |
+| spike | recuperabilità | errori e tempi nel gradino `recupero` |
+| breakpoint | capacità massima | gradino a cui scattano le soglie di interruzione |
+| soak | affidabilità nel tempo | andamento dei tempi, `sse_tenuto` |
+| qs03 | QS-03 (coda < 2 s, invii < 3 s) | `tempo_apertura_coda_con_invii`, `tempo_invio_*` |
+| tutti con scritture | QS-07 / QS-01A | `invii_duplicati`, `invii_persi`, `violazioni_isolamento`, riconciliazione archivio |
+
+I tempi sono **tempi HTTP**. Il tempo percepito dall'utente si misura con `BROWSER=1` (sonda-browser.js).
+Sul server, durante il test: `strumenti/monitora.sh > risorse.csv` (CPU e memoria per container).
+
+## Ordine consigliato
+1. Snapshot del database, poi `./run.sh smoke` (correggi ogni errore prima di proseguire: `DEBUG=1`).
+2. `./run.sh carico`: la misura di riferimento per gli attributi di qualità.
+3. `./run.sh utenti` e `./run.sh breakpoint`: dove inizia a faticare.
+4. `spike`, `connessioni`, `soak`; poi `qs03` con `SCRITTURE=1`.
+
+Sul server, in ogni prova: `strumenti/monitora.sh > risorse.csv`. Fra una prova e l'altra attendi almeno 5 minuti.
+
+## Profilo `tutti` e percorsi su orari e appuntamenti (PR #695)
+`./run.sh tutti` (su Windows `.\run.ps1 tutti`) apre una sessione per **ognuno dei 514 account** della demo
+(banco, `opt-a/b`, `opt-mappa-001..450`, `operatore`, `operatore-demo-01..60`, più `BANCO_EXTRA` sessioni del Banco):
+1. **copertura**: ogni persona percorre una volta il flusso del proprio ruolo (`utenti_coperti` deve valere 518);
+2. **scalata**: da 100 a 10.000 utenti contemporanei come il profilo `utenti`, con gli account distribuiti su tutti.
+I nuovi percorsi (anche in carico/stress/utenti/soak, con `QUOTA_ORARI`) sono letture: calendario con apertura degli
+appuntamenti e `.ics`, trattativa (`/proposte`, `/proposte/orari`), offerta con le fasce (`/api/catalogo/offerte-opt/{id}`),
+pratiche in programmazione del Banco, confronto del carico delle OPT 265, 255 e 256.
+Nuovi controlli: `violazioni_isolamento` anche sulle trattative altrui; `orari_incoerenti` se la demo non contiene le
+fasce dichiarate dalla PR (265: almeno 5, 255: almeno 2). Metriche: `tempo_calendario`, `tempo_trattativa`, `tempo_offerta`.
+Gli appuntamenti della fixture sono datati dal primo caricamento; il calendario legge ±30 giorni.
+Il login ammette 60 accessi ogni 5 minuti per IP: con 518 sessioni la preparazione dura circa 45-60 minuti.
+
+## Account della simulazione
+`demo_coordinamento.py --dati-fittizi` crea 450 OPT, 60 operatori e circa 6.500 richieste, . Dalla PR #695 tutte le OPT hanno la
+password; fra gli operatori la hanno solo `operatore` e `operatore-demo-01..03`.
+Con questi le sessioni condividono pochi account (dati in cache, risultati ottimistici). Per usarli tutti, sul server
+della **demo** esegui `strumenti/abilita-account-simulazione.sql` (il comando è in testa al file), poi
+`ACCOUNT_ESTESI=1 SESSIONI=220 ./run.sh ...`. Oltre 55 sessioni la preparazione attende 5 minuti a blocco.
+A fine collaudo: `disabilita-account-simulazione.sql` (solo operatori: le OPT restano accessibili per scelta della PR).
+
+## Il generatore per 5.000-10.000 utenti
+Ogni utente virtuale occupa circa 0,6 MB già all'avvio (misurato con k6 2.4) e di più durante il test: per il
+profilo `utenti` fino a 10.000 servono almeno 16 GB di RAM. Se k6 termina con "Killed", la memoria è finita:
+riduci con `LIVELLI=100,500,1000,2500,5000` o dividi il carico su più macchine con `--execution-segment`
+(documentazione k6). Serve anche `ulimit -n 65535`.
+
+## Limiti di PICUS da tenere presenti (letti dal codice)
+- Login: 60 ogni 5 minuti per IP. La suite riusa le sessioni: il test **non** misura migliaia di accessi simultanei.
+- SSE: 5 flussi per sessione, 10 per account, 1.000 in tutto; oltre il totale risponde 503. Con 5.000 utenti
+  connessi, gran parte resta senza aggiornamenti automatici (il browser ripiega su una rilettura periodica).
+- Il limite per IP riguarda solo accesso, recupero e attivazione: le API usate dal carico non ne hanno.
+- Pool del database: non configurato, quindi vale il predefinito di Spring Boot (10 connessioni).
+  Il container della webapp ha 1 GB di memoria. Sono i primi indiziati quando i tempi salgono.
+
+## Attenzione sulla demo online
+- **Scritture** (`SCRITTURE=1`): creano richieste e schede reali. Fai prima uno snapshot del database;
+  `pulizia` annulla le richieste rimaste in stato Creata, ma restano in archivio.
+- Per QS-03 usa `FIXTURE=1 SCRITTURE=1 ABILITA_RETTIFICHE=1` (le rettifiche vengono ripristinate a fine test).
+  I dati della simulazione hanno 60 operatori, meno dei 100 previsti dallo scenario: dichiaralo nella relazione.
+- Con un solo IP sorgente la banda del generatore può diventare il limite: controllala.

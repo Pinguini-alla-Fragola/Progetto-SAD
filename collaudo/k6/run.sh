@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# Uso: ./run.sh smoke|qs03|carico|stress|utenti|connessioni|spike|breakpoint|soak|pulizia
+set -euo pipefail
+cd "$(dirname "$0")"
+profilo="${1:-smoke}"
+[ -f .env ] || { echo "Copia .env.example in .env e compilalo." >&2; exit 1; }
+# Le variabili già presenti nell'ambiente prevalgono sul file .env.
+precedenti="$(export -p)"
+set -a; . ./.env; set +a
+eval "$precedenti"
+export PROFILO="$profilo"
+
+if [ "$profilo" = pulizia ]; then exec k6 run pulizia.js; fi
+
+# Ogni utente virtuale apre connessioni: il limite predefinito di 1024 file non basta.
+case "$profilo" in utenti|connessioni|stress|breakpoint)
+  ulimit -n 65535 2>/dev/null || echo "Attenzione: ulimit -n = $(ulimit -n); alzalo sul generatore (vedi README)." >&2 ;;
+esac
+
+export RISULTATI="risultati/$(date +%Y%m%d-%H%M%S)-$profilo"
+mkdir -p "$RISULTATI"
+export K6_WEB_DASHBOARD=true K6_WEB_DASHBOARD_EXPORT="$RISULTATI/andamento.html"
+
+# BROWSER=1 affianca la sonda con browser reale.
+if [ "${BROWSER:-0}" = 1 ] && [ "$profilo" != smoke ]; then
+  K6_WEB_DASHBOARD=false k6 run --summary-export "$RISULTATI/browser.json" sonda-browser.js > "$RISULTATI/browser.log" 2>&1 &
+  sonda=$!
+  trap 'kill "$sonda" 2>/dev/null || true' INT TERM
+fi
+
+esito=0
+k6 run main.js || esito=$?
+if [ -n "${sonda:-}" ]; then echo "Attendo la sonda browser..."; wait "$sonda" || echo "Sonda browser: soglie non rispettate (vedi browser.log)."; fi
+echo "Risultati in $RISULTATI"
+exit $esito
