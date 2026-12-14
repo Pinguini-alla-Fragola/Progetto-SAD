@@ -1,6 +1,6 @@
 # Analisi del trattamento dei dati in PICUS
 
-**Revisione del 13 dicembre 2026** sulla base `252aad410`.
+**Revisione del 14 dicembre 2026** sulla base `dae6ffcd5`.
 [Informativa nell’app](../../src/main/resources/templates/aiuto/privacy-policy.html)
 · [Cookie e aperture email](cookie-policy.md)
 · [Controlli per il rilascio](README.md).
@@ -79,6 +79,26 @@ pubbliche nell’esecuzione dei loro compiti. L’art. 6.1.e richiede un compito
 fondato nel diritto dell’Unione o nazionale secondo l’art. 6.3. La finalità
 sociale dell’iniziativa da sola non lo dimostra.
 [EDPB 1/2024, versione 2.0](https://www.edpb.europa.eu/documents/guideline/guidelines-12024-on-processing-of-personal-data-based-on-article-61f-gdpr_en).
+
+## Flussi da verificare con il Banco
+
+- **Elenco delle OPT.** Il [file CSV](../../src/main/java/it/unina/picus/utenze/interno/applicazione/EsportazioneOptService.java)
+  comprende nome, codice struttura, codice del comune ed email. Verificare
+  chi può ricevere la copia e quando deve cancellarla, specie se il recapito
+  identifica una persona fisica.
+- **Assegnazione degli interventi.** A parità di zona e categoria,
+  l’[ordine degli erogatori](../../src/main/resources/static/js/carico-erogatori.js)
+  tiene conto degli appuntamenti confermati ancora da iniziare. Verificare
+  che il Banco mantenga la scelta effettiva e che i conteggi siano esatti.
+- **Assistenti collegati.** Prima di abilitare l’[integrazione MCP](../adr/ADR-022-assistenti-ai-mcp.md),
+  valutare per ciascun fornitore la finalità, la base giuridica, il ruolo,
+  i trasferimenti e l’eventuale riuso delle conversazioni. Anche codici,
+  ruolo, comune, date, servizio e dimensione del nucleo possono consentire
+  di riconoscere una persona. Verificare permessi e revoca separatamente
+  dall’uscita dall’app. La conferma di un’azione scade dopo 10 minuti.
+  La [pulizia giornaliera](../../src/main/java/it/unina/picus/agenti/interno/applicazione/PuliziaAzioni.java)
+  elimina le proposte più vecchie di 30 giorni. Registro delle operazioni,
+  storico dei collegamenti e copie esterne seguono tempi distinti.
 
 ## Rischi specifici delle misure di accompagnamento
 

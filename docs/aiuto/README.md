@@ -8,8 +8,8 @@ giuridica sono separate, così non si mantengono due copie delle informative.
 | Pagina | Accesso | Versione | Materiale di revisione |
 | --- | --- | --- | --- |
 | [Manuale d’uso](../../src/main/resources/templates/aiuto/manuale.html) · `/aiuto/manuale` | Riservato, per ruolo | 13 dicembre 2026 | Parti comuni e capitolo del proprio ruolo |
-| [Cookie policy](../../src/main/resources/templates/aiuto/cookie-policy.html) · `/aiuto/cookie-policy` | Solo in demo, anche senza account | 13 dicembre 2026, prova | [Cookie, memoria locale e pixel](cookie-policy.md) |
-| [Privacy policy](../../src/main/resources/templates/aiuto/privacy-policy.html) · `/aiuto/privacy-policy` | Solo in demo, anche senza account | 13 dicembre 2026, prova | [Trattamenti, basi giuridiche e rischi](privacy-policy.md) |
+| [Cookie policy](../../src/main/resources/templates/aiuto/cookie-policy.html) · `/aiuto/cookie-policy` | Solo in demo, anche senza account | 14 dicembre 2026, prova | [Cookie, memoria locale e pixel](cookie-policy.md) |
+| [Privacy policy](../../src/main/resources/templates/aiuto/privacy-policy.html) · `/aiuto/privacy-policy` | Solo in demo, anche senza account | 14 dicembre 2026, prova | [Trattamenti, basi giuridiche e rischi](privacy-policy.md) |
 
 ## Disponibilità delle informative
 
@@ -59,3 +59,8 @@ Le richieste di modifica alla misurazione delle email sono trattate nella
    Su Windows usare `.\mvnw.cmd`. Provare le pagine con e senza sessione,
    da tastiera e su schermo piccolo, compreso il ritorno alla dashboard.
    Controllare che il manuale anonimo rimandi al login.
+5. Aprire con la tastiera i dettagli tecnici in «Cosa resta sul dispositivo».
+   Verificare che scadenze, scelte e istruzioni per uscire siano leggibili
+   anche a sezione chiusa. Nel PDF di collaudo includere la sezione aperta,
+   controllare la durata impostata nella demo e riportare la stessa data
+   delle informative sulla scheda di validazione.

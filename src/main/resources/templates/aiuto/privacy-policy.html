@@ -5,197 +5,212 @@
 <body>
 <ol th:fragment="indice">
     <li><a href="#titolare">Chi gestisce i dati</a></li>
-    <li><a href="#dati">Dati e provenienza</a></li>
-    <li><a href="#finalita">Scopi e basi giuridiche</a></li>
-    <li><a href="#destinatari">Chi riceve i dati</a></li>
-    <li><a href="#email">Email e lettura in PICUS</a></li>
-    <li><a href="#tempi">Tempi di conservazione</a></li>
-    <li><a href="#diritti">Come esercitare i diritti</a></li>
+    <li><a href="#dati">Quali dati usiamo e da dove arrivano</a></li>
+    <li><a href="#finalita">Perché usiamo i dati</a></li>
+    <li><a href="#destinatari">Chi può vedere i dati</a></li>
+    <li><a href="#email">Email e conferma di lettura</a></li>
+    <li><a href="#tempi">Quanto tempo conserviamo i dati</a></li>
+    <li><a href="#diritti">Come esercitare i tuoi diritti</a></li>
 </ol>
 <th:block th:fragment="testo">
     <p class="manuale-introduzione">
-        PICUS permette al Banco, alle organizzazioni partner territoriali (OPT) e agli operatori di organizzare
-        interventi, scambiarsi comunicazioni e rendicontare le attività. Questa informativa riguarda anche chi
-        visita le pagine pubbliche e chi viene indicato come referente senza avere un account.
+        Il Banco, le organizzazioni partner territoriali (OPT) e gli operatori usano PICUS per organizzare
+        gli interventi, comunicare e documentare le attività. Questa informativa ti riguarda anche se
+        visiti le pagine pubbliche o se qualcuno ti indica come referente e non hai un account.
     </p>
 
     <section class="manuale-sezione" id="titolare" aria-labelledby="titolo-titolare">
         <h2 id="titolo-titolare">Chi gestisce i dati</h2>
-        <p>Per il servizio previsto in Campania il titolare individuato nel progetto è
+        <p><strong>Durante la prova</strong> puoi chiedere a chi ti ha dato accesso come vengono usati
+            i dati della visita, per esempio l’indirizzo IP della tua connessione. Non inviare al Banco
+            password o dati di prova.</p>
+        <p>Per il servizio previsto in Campania il progetto indica come titolare del trattamento
             <strong>Banco Alimentare Campania</strong>, via Giovanni Paolo II 33, Fisciano (SA).
-            Il recapito generale pubblicato dall’ente è
-            <a href="mailto:info@campania.bancoalimentare.it">info@campania.bancoalimentare.it</a>.</p>
-        <p>Prima dell’avvio il Banco deve confermare il proprio ruolo, i rapporti con le OPT, il canale per
-            le richieste privacy e i recapiti dell’eventuale responsabile della protezione dei dati (RPD).</p>
-        <p><strong>Se stai provando PICUS</strong>, rivolgiti a chi ti ha dato accesso alla prova per i dati
-            tecnici raccolti durante la visita, come l’indirizzo IP. Il recapito del Banco riguarda il servizio
-            previsto. Non inviare al Banco dati di prova o credenziali.</p>
+            Il recapito generale è <a href="mailto:info@campania.bancoalimentare.it">info@campania.bancoalimentare.it</a>.</p>
+        <p>Prima dell’avvio il Banco deve confermare il proprio ruolo, i rapporti con le OPT, il contatto
+            per le richieste sui dati e i recapiti dell’eventuale responsabile della protezione dei dati.</p>
     </section>
 
     <section class="manuale-sezione" id="dati" aria-labelledby="titolo-dati">
-        <h2 id="titolo-dati">Dati e provenienza</h2>
+        <h2 id="titolo-dati">Quali dati usiamo e da dove arrivano</h2>
         <ul>
-            <li><strong>Accesso.</strong> Il Banco crea gli account, anche importando elenchi di OPT. Registra
-                email, ruolo, stato, autore e data di creazione. Tu scegli la password, conservata come impronta,
-                il tema e le preferenze. Per una passkey, PICUS conserva identificativo, chiave pubblica,
-                nome, dati tecnici e date d’uso. Non riceve l’impronta digitale, il volto o il PIN usati per
-                sbloccarla.</li>
-            <li><strong>Organizzazioni e referenti.</strong> Il Banco e l’OPT forniscono denominazione, codice
-                struttura, comune, email, sede e coordinate, eventuale foto e misure offerte con i relativi orari. L’OPT può indicare
-                nome, cognome e telefono di un referente. Il Banco può indicare un referente per l’appuntamento.</li>
+            <li><strong>Account.</strong> Il Banco crea l’account. PICUS registra email, ruolo, stato, chi lo ha
+                creato e quando. Scegli tu tema, preferenze e password. PICUS conserva un codice per verificare
+                la password senza conservarne il testo. Se usi una chiave di accesso (passkey), registra il nome
+                della chiave, i dati necessari per riconoscerla e le date d’uso. Il volto, l’impronta digitale
+                o il PIN usati per sbloccarla restano fuori da PICUS.</li>
+            <li><strong>Organizzazioni.</strong> Il Banco e l’OPT indicano nome, codice struttura, comune,
+                email, sede, coordinate, eventuale foto, servizi e orari. Il Banco può importare, confrontare
+                ed esportare elenchi con nome, codice struttura, codice del comune ed email delle OPT.</li>
+            <li><strong>Referenti.</strong> L’OPT può inserire nome, cognome e telefono di chi la rappresenta.
+                Il Banco può indicare il referente di un appuntamento.</li>
             <li><strong>Operatori.</strong> Il Banco e l’operatore forniscono nome, cognome, codice fiscale,
-                email, eventuale telefono, tipologia, comuni di lavoro e misure. Le schede trimestrali includono
-                luogo e data di nascita, figure professionali svolte e ore per ciascuna figura, contratto,
-                area e livello se previsti, costo orario lordo e conteggi delle attività.</li>
+                email, eventuale telefono, tipo di operatore, comuni e servizi. Le schede trimestrali riportano
+                anche luogo e data di nascita, figure professionali e ore per ciascuna, contratto, eventuali
+                area e livello, costo orario lordo e conteggi delle attività.</li>
             <li><strong>Attività.</strong> Chi partecipa inserisce richieste, disponibilità, proposte, accordi,
-                motivi di annullamento, comunicazioni, allegati e rendiconti. PICUS registra anche date,
-                destinatari, notifiche, riscontri e lo storico delle scelte sui termini e sulle email.</li>
-            <li><strong>Uso del servizio.</strong> Il dispositivo trasmette dati di connessione. Per limitare
-                i tentativi di accesso PICUS usa anche l’email digitata e l’indirizzo IP. Per le
-                operazioni tracciate PICUS registra data, ora, azione, esito, indirizzo IP e, se disponibili,
-                account, ruolo e riferimento alla risorsa. La <a href="/aiuto/cookie-policy">Cookie policy</a>
-                spiega quali dati rimangono sul dispositivo e come funziona l’accesso automatico,
-                valido per [[${durataAccessoPersistente}]] dall’accesso o dall’ultimo ripristino.</li>
+                motivi di annullamento, comunicazioni, allegati e rendiconti. PICUS registra date, destinatari,
+                notifiche, conferme e le scelte fatte nel tempo sui termini e sulle email.</li>
+            <li><strong>Connessione.</strong> PICUS usa l’email digitata e l’indirizzo IP per limitare i tentativi
+                di accesso. Per le operazioni registrate conserva data, ora, azione, esito, indirizzo IP e,
+                se disponibili, account, ruolo e riferimento all’elemento interessato.</li>
         </ul>
-        <h3>Persone assistite</h3>
-        <p>Il rapporto con la persona assistita resta all’OPT. <strong>Non inserire nomi, recapiti, diagnosi,
-            documenti o dettagli che permettano di riconoscerla</strong>, neppure nei file o nei campi liberi.
-            Usa soltanto i dati di contesto e i conteggi richiesti. Le schede includono anche numeri relativi
-            a minori, persone con disabilità, cittadini di paesi terzi, stranieri e minoranze, persone senza
-            dimora. Nei gruppi piccoli anche un conteggio può rendere riconoscibile una persona.</p>
-        <p>Se abilitato dal Banco, un servizio interno cerca e oscura alcuni dati prima di salvare descrizioni
-            delle richieste, motivi di annullamento e preferenze sugli appuntamenti. Può non riconoscerli tutti
-            e non copre gli allegati. Se hai inserito dati per errore, avvisa subito chi gestisce PICUS senza
-            copiarli in un altro messaggio.</p>
+        <p>Su questo dispositivo l’accesso automatico dura <strong th:text="${durataAccessoPersistente}"></strong>
+            dall’accesso o dall’ultimo ripristino. La <a href="/aiuto/cookie-policy">Cookie policy</a>
+            spiega come uscire e quali dati possono restare sul dispositivo.</p>
+        <h3>Come proteggere le persone assistite</h3>
+        <p>È l’OPT a tenere i contatti con la persona assistita. <strong>Non inserire nomi, recapiti, diagnosi,
+            documenti o altri dettagli che permettano di riconoscerla</strong>, neppure nei file allegati.
+            Nelle schede indica solo i conteggi richiesti, anche per minori, persone con disabilità, cittadini
+            di paesi terzi, stranieri, minoranze e persone senza dimora. Nei gruppi piccoli anche un numero
+            può rendere riconoscibile una persona.</p>
+        <p>Se il Banco lo attiva, un servizio interno cerca di nascondere alcuni dati nelle descrizioni, nei motivi
+            di annullamento e nelle preferenze sugli appuntamenti prima di salvarli. Può non riconoscere
+            tutti i dati e non controlla gli allegati. In caso di errore avvisa subito chi gestisce PICUS senza
+            ricopiare i dati nel messaggio.</p>
     </section>
 
     <section class="manuale-sezione" id="finalita" aria-labelledby="titolo-finalita">
-        <h2 id="titolo-finalita">Scopi e basi giuridiche</h2>
-        <p>Per il servizio previsto, le basi proposte ai sensi dell’art. 6 del Regolamento (UE) 2016/679
-            (GDPR) devono essere confermate dal titolare per ciascun rapporto.</p>
+        <h2 id="titolo-finalita">Perché usiamo i dati</h2>
+        <p>Di seguito trovi gli scopi e le basi giuridiche proposte per il servizio. Prima dell’avvio il titolare
+            deve confermarle per ciascun rapporto secondo l’art. 6 del Regolamento europeo sulla protezione
+            dei dati (GDPR).</p>
         <ul>
-            <li><strong>Organizzare il servizio.</strong> Per creare account, coordinare richieste e appuntamenti
-                e inviare avvisi si considera l’esecuzione di un contratto solo quando sei parte del contratto
-                e il trattamento è necessario (art. 6.1.b). Per i referenti e il personale delle organizzazioni
-                si valuta l’interesse del Banco a coordinare la rete, previa verifica dei tuoi diritti
-                e delle tue ragionevoli aspettative (art. 6.1.f).</li>
-            <li><strong>Documentare l’attività.</strong> Schede, conteggi, rettifiche ed esportazioni servono
-                alla rendicontazione. L’obbligo legale (art. 6.1.c) vale solo per i dati imposti da una norma
-                applicabile al titolare. Per gli altri va verificata la necessità contrattuale o l’interesse
-                del Banco a documentare le attività finanziate, con le stesse garanzie.</li>
-            <li><strong>Proteggere accessi e dati.</strong> Per prevenire abusi, ricostruire operazioni e gestire
-                incidenti si valuta l’interesse legittimo del Banco alla sicurezza (art. 6.1.f), limitando
-                informazioni, accessi e tempi di conservazione.</li>
-            <li><strong>Stimare le aperture delle email.</strong> Per capire se gli avvisi via email sono utili,
-                si valuta l’interesse legittimo del Banco (art. 6.1.f). Il titolare deve verificare che il
-                trattamento sia necessario e che i tuoi diritti e interessi non prevalgano. Come indicato dal
-                Garante, le statistiche complessive sulle aperture si possono raccogliere senza consenso solo
-                se si impedisce di misurare il comportamento del singolo destinatario. Puoi
-                <a href="#diritti">opporti al trattamento</a> (art. 21). Dal profilo puoi
-                <a href="#email">disattivare la misurazione per le email successive</a> senza perdere gli avvisi.</li>
+            <li><strong>Gestire il servizio.</strong> Per creare account, coordinare richieste e appuntamenti
+                e inviare avvisi, il Banco può basarsi sul contratto solo se ne sei parte e quei dati servono
+                a rispettarlo. Per referenti e personale delle organizzazioni valuta il proprio interesse
+                legittimo a coordinare la rete.</li>
+            <li><strong>Rendicontare le attività.</strong> Schede, conteggi, correzioni ed esportazioni servono
+                a documentare le attività finanziate. L’obbligo legale riguarda solo i dati che una norma
+                impone al Banco di trattare. Per gli altri il Banco deve verificare se servono per il contratto
+                o se può basarsi sul proprio interesse legittimo a documentare le attività.</li>
+            <li><strong>Proteggere il servizio.</strong> Il Banco valuta il proprio interesse legittimo a prevenire
+                abusi, ricostruire le operazioni e gestire incidenti, limitando i dati, chi può consultarli
+                e il tempo di conservazione.</li>
+            <li><strong>Capire se le email sono utili.</strong> Il Banco valuta il proprio interesse legittimo
+                a stimare le aperture totali. Come indicato dal Garante, per farlo senza consenso occorre
+                impedire di misurare il comportamento dei singoli destinatari.
+                Puoi <a href="#email">escluderti dai conteggi futuri</a> e continuare a ricevere gli avvisi.</li>
         </ul>
-        <p>Senza i dati di accesso non puoi usare l’area riservata. Per OPT e operatori l’attivazione richiede
-            l’accettazione dei Termini. Se mancano dati necessari a una pratica o alla scheda, per esempio
-            il codice fiscale per la scheda operatore, non puoi completare quell’invio. Foto, passkey
-            e misurazione delle email restano facoltative.</p>
-        <h3>Come si prendono le decisioni</h3>
-        <p>PICUS ordina gli erogatori anche per vicinanza, tipologia e carico di lavoro. Il Banco sceglie
-            chi contattare, assegna la pratica e conferma l’appuntamento. La revoca di un account può annullare
-            automaticamente pratiche collegate. Nel flusso previsto non risultano decisioni esclusivamente
-            automatizzate con effetti giuridici o analogamente significativi sulle persone.</p>
+        <p>Per basarsi sul legittimo interesse il Banco deve verificare che l’uso dei dati sia necessario
+            e che i tuoi diritti e interessi non prevalgano, tenendo conto di ciò che puoi ragionevolmente
+            aspettarti. Puoi <a href="#diritti">opporti al trattamento</a> (art. 21 GDPR).</p>
+        <h3>Quali dati puoi scegliere di fornire</h3>
+        <p>Per entrare nell’area riservata servono i dati di accesso. OPT e operatori devono accettare i Termini
+            all’attivazione. Se manca un dato obbligatorio, come il codice fiscale nella scheda dell’operatore,
+            non puoi completare l’invio. Foto, passkey, collegamento di assistenti e misurazione delle aperture
+            delle email sono facoltativi.</p>
+        <h3>Chi decide a chi affidare una richiesta</h3>
+        <p>PICUS ordina chi offre il servizio per zona e categoria. A parità di zona e categoria mostra prima
+            chi ha meno appuntamenti confermati ancora da iniziare. Il Banco vede anche le pratiche da fissare,
+            sceglie chi contattare, assegna la richiesta e conferma l’appuntamento.</p>
+        <p>La revoca di un account può annullare automaticamente pratiche collegate. Nel funzionamento previsto
+            non risultano decisioni prese solo da un sistema automatico che producano effetti giuridici
+            o conseguenze altrettanto importanti sulle persone.</p>
     </section>
 
     <section class="manuale-sezione" id="destinatari" aria-labelledby="titolo-destinatari">
-        <h2 id="titolo-destinatari">Chi riceve i dati</h2>
-        <p>Gli incaricati del Banco consultano i dati per le attività di competenza, compresi il registro e i
-            rendiconti. Nel dettaglio della richiesta la descrizione, il numero di persone del nucleo e il
-            motivo dell’annullamento sono riservati al Banco e all’OPT richiedente. Un erogatore contattato
-            vede la misura, il comune e se si tratta di una persona o di un nucleo.
-            Chi partecipa all’appuntamento riceve i dettagli necessari, inclusi
-            luogo o link e contatti del referente. L’OPT può comunicarli alla persona assistita.</p>
-        <p>Le comunicazioni e i file sono disponibili al Banco e ai destinatari. Il Banco può esportare
-            rendiconti anche per l’inserimento nel portale ministeriale, che avviene separatamente.
-            Proteggi i file scaricati e gli appuntamenti salvati sul calendario, anche se sincronizzati altrove.</p>
-        <h3>Servizi tecnici e trasferimenti</h3>
+        <h2 id="titolo-destinatari">Chi può vedere i dati</h2>
+        <p>Il personale autorizzato del Banco consulta i dati necessari al proprio lavoro, inclusi registro
+            e rendiconti. Nella richiesta, solo il Banco e l’OPT che la presenta vedono la descrizione,
+            il numero di persone del nucleo e il motivo dell’annullamento. Chi viene contattato vede
+            il servizio, il comune e se la richiesta riguarda una persona o un nucleo.</p>
+        <p>Chi partecipa all’appuntamento riceve i dettagli necessari, come luogo, link e contatti del referente.
+            L’OPT può comunicarli alla persona assistita. Il Banco e i destinatari vedono comunicazioni e allegati.
+            Il Banco può esportare i rendiconti e inserirli separatamente nel portale ministeriale.
+            Proteggi anche i file scaricati e gli appuntamenti salvati sul calendario.</p>
+        <h3>Servizi esterni e trasferimenti</h3>
         <ul>
-            <li>Gestori di infrastruttura, assistenza, copie di sicurezza e posta possono trattare dati necessari
-                al servizio. Il fornitore di posta gestisce indirizzi, messaggi e link. Negli avvisi il testo
-                della comunicazione e i suoi allegati restano in PICUS.</li>
-            <li>Per suggerire la sede mentre l’OPT scrive, il server invia a Photon (di norma
-                <code>photon.komoot.io</code>, su dati OpenStreetMap) il testo digitato, il comune e l’area
-                geografica, senza inoltrare l’IP dell’utente. Inserisci solo l’indirizzo della sede.</li>
-            <li>Il servizio di stato e, nelle app che verificano gli aggiornamenti, GitHub possono ricevere
-                l’indirizzo IP e dati tecnici della richiesta. Su Android, se configurato, Google Firebase Cloud
-                Messaging trasmette avvisi tramite un codice del dispositivo. Il messaggio può includere
-                misura, comune, data dell’appuntamento o trimestre. Puoi limitare le anteprime sullo schermo
-                bloccato nelle impostazioni del dispositivo.</li>
+            <li><strong>Gestione di PICUS.</strong> Chi fornisce i sistemi, l’assistenza, le copie di sicurezza
+                e la posta può trattare i dati necessari. Il servizio di posta gestisce indirizzi, messaggi
+                e link. Gli avvisi rimandano a PICUS per leggere la comunicazione e i suoi allegati.</li>
+            <li><strong>Ricerca della sede.</strong> Per suggerire indirizzi, PICUS invia a Photon il testo
+                digitato, il comune e la zona, senza inoltrare il tuo indirizzo IP. Inserisci solo la sede
+                dell’organizzazione.</li>
+            <li><strong>Aggiornamenti e notifiche.</strong> Il servizio che mostra lo stato di PICUS e GitHub,
+                quando l’app cerca aggiornamenti, possono ricevere il tuo indirizzo IP e dati di connessione.
+                Su Android, Google Firebase Cloud Messaging può recapitare avvisi tramite un codice del dispositivo.
+                Possono includere servizio, comune, data dell’appuntamento o trimestre. Puoi nascondere
+                le anteprime sullo schermo bloccato nelle impostazioni del dispositivo.</li>
         </ul>
-        <p>Fornitori e luoghi di trattamento dipendono dall’installazione. Prima dell’uso reale il titolare
-            deve precisare se i dati escono dallo Spazio economico europeo, verso quali Paesi, in base a quale
-            decisione di adeguatezza o garanzia e come ottenerne copia. Non è confermato che tutti i dati
-            rimangano nello Spazio economico europeo.</p>
+        <h3>Se colleghi un assistente AI</h3>
+        <p>Se il Banco abilita la funzione e colleghi un assistente di intelligenza artificiale, il servizio
+            esterno riceve un codice del tuo account, il ruolo e, nei limiti dei tuoi permessi,
+            dati come comune, servizio, stato
+            della richiesta, numero di persone del nucleo e date. Può vedere i nomi delle OPT e un codice
+            al posto del nome degli operatori. Descrizioni, contatti e testo dei messaggi restano in PICUS.</p>
+        <p>Se lo autorizzi, l’assistente può preparare azioni. Per eseguirle devi confermarle in PICUS entro
+            10 minuti. PICUS registra i collegamenti, le funzioni usate e l’esito. Per scollegare l’assistente
+            usa <strong>Assistenti AI</strong> nel menu dell’account. Uscire da PICUS non lo scollega.</p>
+        <p><strong>Dove sono trattati i dati.</strong> Dipende dai fornitori scelti. Prima dell’uso reale
+            il titolare deve indicare se i dati escono dallo Spazio economico europeo, verso quali Paesi,
+            con quale decisione di adeguatezza o garanzia e come ottenerne copia. Al momento non è confermato
+            che tutti i dati restino nello Spazio economico europeo.</p>
     </section>
 
     <section class="manuale-sezione" id="email" aria-labelledby="titolo-email">
-        <h2 id="titolo-email">Email e lettura in PICUS</h2>
-        <p><strong>In PICUS</strong> il Banco vede quale account ha confermato la lettura e quando. Di norma
-            la prima apertura della comunicazione nell’app vale come conferma. Se il Banco ha scelto la modalità
-            esplicita, conta il pulsante «Confermo la lettura».</p>
-        <p><strong>Nella posta</strong> il caricamento di un’immagine invisibile può stimare l’apertura
-            degli avvisi HTML di comunicazioni, promemoria e solleciti. Non vale come conferma di lettura.
-            Alcuni programmi scaricano le immagini in anticipo o le bloccano. Attivazione, recupero, messaggi
-            di sicurezza e versioni solo testo sono esclusi.</p>
-        <p>La misurazione delle aperture è attiva per impostazione predefinita. Il Banco può disattivarla.
-            Il pixel ha un codice comune a tutti i destinatari dello stesso invio. Viene inserito solo se
-            ci sono almeno 10 destinatari misurabili. Il conteggio inizia quando almeno 10 email con il pixel
-            sono state inviate con successo. Ogni caricamento valido, anche ripetuto, aumenta il totale.
-            Le aperture possono quindi superare gli invii.</p>
-        <p>Il Banco vede i totali per mese di invio e tipo di messaggio. La misurazione non associa le aperture
-            agli account e non conserva IP o dati del programma di posta.</p>
-        <p>OPT e operatori possono escludersi all’attivazione o in <strong>Profilo → Email e privacy → Misurazione
-            delle aperture</strong> e riattivare la funzione in seguito. L’esclusione vale per le email successive.
-            Le email già ricevute conservano l’immagine comune e possono ancora contribuire ai totali. Leggi
+        <h2 id="titolo-email">Email e conferma di lettura</h2>
+        <p><strong>In PICUS</strong> il Banco vede quale account ha confermato la lettura e quando. Di solito
+            basta aprire la comunicazione o il promemoria per la prima volta nell’app. Se il Banco ha scelto
+            la conferma esplicita, devi premere «Confermo la lettura».</p>
+        <p><strong>Aprire un’email non conferma la lettura in PICUS.</strong> Per stimare le aperture, gli avvisi
+            di comunicazioni, i promemoria e i solleciti possono contenere un’immagine invisibile (pixel).
+            Sono esclusi i messaggi di attivazione, recupero password e sicurezza e quelli di solo testo.</p>
+        <p>La misurazione è attiva per impostazione predefinita. Il Banco può disattivarla. Il pixel ha un
+            codice comune a tutti i destinatari dello stesso invio. PICUS lo inserisce solo se almeno
+            10 destinatari partecipano alla misurazione. Il conteggio parte quando sono state inviate
+            con successo almeno 10 email con il pixel.</p>
+        <p>Ogni caricamento valido, anche ripetuto, aumenta il totale. Alcuni programmi di posta scaricano
+            le immagini in anticipo o le bloccano. Le aperture possono superare gli invii. Il Banco vede
+            i totali per mese e tipo di messaggio. Per questa statistica PICUS non collega le aperture agli
+            account e non conserva l’indirizzo IP né i dati del programma di posta.</p>
+        <p>OPT e operatori possono escludersi all’attivazione o in <strong>Profilo → Email e privacy →
+            Misurazione delle aperture</strong> e riattivare la funzione in seguito. L’esclusione vale per
+            le email successive. Le email già ricevute possono ancora contribuire ai totali. Leggi
             l’<a href="/legale/informativa">informativa sulla misurazione delle aperture</a>.</p>
         <p th:replace="~{legale/comune :: sceltaEmail}"></p>
     </section>
 
     <section class="manuale-sezione" id="tempi" aria-labelledby="titolo-tempi">
-        <h2 id="titolo-tempi">Tempi di conservazione</h2>
-        <p>Questi sono i tempi standard della versione di prova. La scadenza di un accesso o di un link
-            non cancella automaticamente tutti i dati collegati.</p>
+        <h2 id="titolo-tempi">Quanto tempo conserviamo i dati</h2>
+        <p>Questi sono i tempi standard della prova. Quando scade un link o un accesso, i dati collegati
+            possono restare in PICUS.</p>
         <ul>
-            <li><strong>Accessi.</strong> I link monouso valgono 72 ore per l’attivazione e 15 minuti per il
-                recupero. Il registro delle operazioni viene ripulito ogni giorno dalle voci oltre 6 mesi.
-                Le passkey registrate in PICUS vengono eliminate alla rimozione, alla revoca dell’account o
-                al recupero della password.</li>
-            <li><strong>Profili, richieste, schede e conteggi.</strong> La revoca blocca l’accesso. Il progetto
-                prevede 5 anni dalla revoca per lo storico. Nella versione attuale quel termine limita il
-                ripristino del profilo e la visibilità di alcune pratiche. Le schede già inviate restano nei
-                riepiloghi e la cancellazione automatica completa non è ancora garantita.</li>
-            <li><strong>Aperture email.</strong> Il codice comune scade 168 ore dopo l’ultima email
-                inviata con successo per quella campagna. I totali si conservano per 12 mesi dalla fine
-                del mese d’invio. La preferenza dell’account è registrata separatamente.</li>
-            <li><strong>Altre copie.</strong> La procedura standard di backup, se eseguita, rimuove le copie
-                locali più vecchie di 14 giorni. Il titolare deve ancora fissare e verificare i tempi per
-                comunicazioni, allegati, prove delle scelte, registri tecnici e copie esterne in base alle
-                finalità, agli obblighi documentali e alle eventuali contestazioni.</li>
+            <li><strong>Accesso.</strong> I link utilizzabili una sola volta valgono 72 ore per attivare
+                l’account e 15 minuti per recuperare la password. PICUS elimina le passkey registrate quando
+                le rimuovi, quando il Banco revoca l’account o quando recuperi la password.</li>
+            <li><strong>Operazioni.</strong> Ogni giorno PICUS elimina dal registro le voci più vecchie
+                di 6 mesi e dall’elenco delle azioni degli assistenti le proposte più vecchie di 30 giorni.
+                Le conferme restano nel registro per la sua durata.</li>
+            <li><strong>Profili e attività.</strong> La revoca blocca l’accesso. Il progetto prevede 5 anni
+                dalla revoca per lo storico. Oggi il termine limita il ripristino del profilo e la visibilità
+                di alcune pratiche. Le schede inviate restano nei riepiloghi. La cancellazione completa
+                dopo 5 anni non è ancora garantita.</li>
+            <li><strong>Email.</strong> Il codice comune scade 7 giorni (168 ore) dopo l’ultima email inviata
+                con successo nello stesso gruppo. I totali restano per 12 mesi dalla fine del mese d’invio.
+                PICUS registra la tua preferenza separatamente.</li>
+            <li><strong>Altre copie.</strong> La procedura standard di copia di sicurezza, quando viene eseguita,
+                rimuove le copie locali più vecchie di 14 giorni. Il titolare deve ancora definire e verificare
+                i tempi per messaggi, allegati, storico delle scelte e dei collegamenti, registri tecnici
+                e copie esterne, considerando scopi, obblighi e possibili contestazioni.</li>
         </ul>
     </section>
 
     <section class="manuale-sezione" id="diritti" aria-labelledby="titolo-diritti">
-        <h2 id="titolo-diritti">Come esercitare i diritti</h2>
-        <p>Puoi chiedere al <a href="#titolare">titolare</a> se tratta i tuoi dati, ottenerne una copia,
-            conoscerne la fonte e i destinatari e chiedere la rettifica. Nei casi previsti puoi chiedere
-            cancellazione e limitazione. La portabilità riguarda i dati che hai fornito, trattati con mezzi
-            automatizzati sulla base del consenso o del contratto.</p>
-        <p class="manuale-esempio"><strong>Diritto di opposizione.</strong> Puoi opporti in qualsiasi momento
-            ai trattamenti basati sul legittimo interesse per motivi legati alla tua situazione particolare.
-            Il titolare deve interromperli salvo motivi legittimi cogenti prevalenti o necessità di accertare,
-            esercitare o difendere un diritto in giudizio.</p>
-        <p>Indica la richiesta, il rapporto con PICUS e un recapito. Non inviare password, link di accesso
-            o dati degli assistiti. Il titolare risponde entro un mese dal ricevimento. Per complessità o numero
-            delle richieste può prorogare il termine di altri due mesi, spiegandolo entro il primo mese.</p>
-        <p>Puoi proporre reclamo al
+        <h2 id="titolo-diritti">Come esercitare i tuoi diritti</h2>
+        <p>Puoi chiedere al <a href="#titolare">titolare</a> se usa i tuoi dati, da dove provengono e a chi
+            li comunica. Puoi ottenerne copia e correggere quelli inesatti. Nei casi previsti puoi chiedere
+            di cancellarli o limitarne l’uso. Puoi ricevere in un formato riutilizzabile i dati che hai
+            fornito, se trattati con mezzi automatici sulla base del consenso o del contratto (portabilità).</p>
+        <p class="manuale-esempio"><strong>Diritto di opposizione.</strong> Puoi opporti in ogni momento
+            all’uso dei dati basato sul legittimo interesse per motivi legati alla tua situazione.
+            Il titolare deve interromperlo, salvo che dimostri motivi legittimi e imprescindibili che prevalgono
+            sui tuoi interessi e diritti o che i dati servano per far valere o difendere un diritto in giudizio.</p>
+        <p>Spiega cosa chiedi, indica il tuo rapporto con PICUS e lascia un recapito. Non inviare password,
+            link di accesso o dati degli assistiti. Il titolare risponde entro un mese dal ricevimento.
+            Se le richieste sono numerose o complesse può impiegare fino a due mesi in più, spiegandoti
+            il motivo entro il primo mese.</p>
+        <p>Puoi presentare un reclamo al
             <a href="https://www.garanteprivacy.it/web/guest/home/diritti/come-agire-per-tutelare-i-tuoi-dati-personali"
                rel="noreferrer">Garante per la protezione dei dati personali</a> o rivolgerti al giudice.
             Consulta gli articoli 12–22, 77 e 79 del

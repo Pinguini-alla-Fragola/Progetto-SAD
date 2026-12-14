@@ -4,118 +4,133 @@
 <head><title>Cookie policy · PICUS</title></head>
 <body>
 <ol th:fragment="indice">
-    <li><a href="#accesso">Cookie di accesso</a></li>
-    <li><a href="#memoria">Memoria e cache</a></li>
+    <li><a href="#accesso">Come funziona l’accesso</a></li>
+    <li><a href="#memoria">Cosa resta sul dispositivo</a></li>
     <li><a href="#app">App e servizi esterni</a></li>
-    <li><a href="#email">Immagini nelle email</a></li>
-    <li><a href="#scelte">Come cancellare i dati</a></li>
+    <li><a href="#email">Come contiamo le aperture delle email</a></li>
+    <li><a href="#scelte">Come uscire e cancellare i dati</a></li>
 </ol>
 <th:block th:fragment="testo">
     <p class="manuale-introduzione">
-        <strong>Chiudere PICUS non basta per uscire.</strong> Dopo l’accesso, chi riapre il browser o l’app
-        sullo stesso dispositivo può ritrovare la tua area. Se lo condividi, scegli <strong>Esci</strong>
-        dal menu dell’account prima di lasciarlo a un’altra persona.
+        <strong>Se condividi il dispositivo, scegli Esci dal menu dell’account.</strong> Se chiudi solo
+        la finestra o l’app, chi riapre PICUS potrebbe entrare nella tua area senza digitare la password.
     </p>
 
     <section class="manuale-sezione" id="accesso" aria-labelledby="titolo-accesso">
-        <h2 id="titolo-accesso">Cookie di accesso</h2>
-        <p>Un cookie è un piccolo dato che il browser conserva e rimanda al sito. PICUS usa due cookie propri.
-            I codici possono essere collegati al tuo account, anche se non contengono la password.</p>
-        <h3><code>JSESSIONID</code></h3>
-        <p>Identifica la sessione sul server. Può essere creato già nella pagina di accesso per proteggere
-            i moduli dalle richieste contraffatte. È necessario per accedere e passare da una pagina all’altra.</p>
-        <p>Non ha una scadenza fissa nel browser. Di solito scompare alla chiusura, ma il browser può
-            ripristinarlo. Nella configurazione standard la sessione sul server scade dopo 30 minuti
-            di inattività e comunque dopo 8 ore. Il cookie descritto qui sotto può aprire una nuova sessione.</p>
-        <h3><code>PICUS_RESTA_CONNESSO</code></h3>
-        <p>PICUS lo imposta <strong>automaticamente</strong> dopo l’accesso con password o passkey, senza una
-            casella di scelta. Contiene un identificativo del dispositivo e un codice casuale di cui il server
-            conserva l’impronta. Il cookie dura <strong th:text="${durataAccessoPersistente}"></strong>.
-            A ogni ripristino dell’accesso il codice cambia e il periodo ricomincia.
-            Una pagina lasciata aperta non prolunga da sola l’accesso. Il server
-            elimina ogni giorno le registrazioni scadute dei dispositivi.</p>
-        <p>Entrambi i cookie sono riservati alle richieste HTTP, quindi gli script della pagina non possono
-            leggerli. Nella configurazione standard viaggiano solo su HTTPS e il browser limita l’invio nelle
-            richieste da altri siti (<code>HttpOnly</code>, <code>Secure</code>, <code>SameSite=Lax</code>).</p>
-        <h3>Quando serve il consenso</h3>
-        <p>L’art. 122 del Codice privacy consente, fra l’altro, di usare senza consenso gli strumenti strettamente
-            necessari a un servizio richiesto, come la sessione di accesso. Restare connessi dopo la chiusura è
-            una funzione ulteriore. In questa versione manca una scelta preventiva separata per il cookie
-            persistente. L’accesso non equivale al consenso alla sua installazione.</p>
-        <p>Le pagine di PICUS non integrano pubblicità, strumenti di analisi delle visite o cookie di profilazione.
-            L’eventuale misurazione delle email ha una scelta distinta.</p>
+        <h2 id="titolo-accesso">Come funziona l’accesso</h2>
+        <p>Un cookie è un piccolo dato che il browser conserva e restituisce al sito. PICUS usa due cookie
+            propri. I loro codici possono essere collegati al tuo account. Nessuno contiene la password.</p>
+        <h3>Durante la visita</h3>
+        <p>Il cookie di sessione protegge i moduli già dalla pagina di accesso e ti permette di passare
+            da una pagina all’altra. Se lo blocchi, non puoi accedere. Di norma il browser lo elimina
+            alla chiusura, ma può ripristinarlo quando riapri le schede.</p>
+        <p>Con le impostazioni standard, la sessione termina dopo 30 minuti di inattività o, al più tardi,
+            dopo 8 ore. Se il dispositivo è ancora connesso, PICUS può aprire una nuova sessione.</p>
+        <h3>Quando torni in PICUS</h3>
+        <p>Dopo l’accesso con password o passkey, il secondo cookie mantiene il dispositivo connesso per
+            <strong th:text="${durataAccessoPersistente}"></strong>. Il periodo ricomincia ogni volta che
+            PICUS ripristina l’accesso. Tenere aperta una pagina non basta a rinnovarlo.</p>
+        <p>Il cookie di sessione è necessario per il servizio richiesto e può essere usato senza consenso
+            (art. 122 del Codice privacy). In questa prova PICUS attiva anche l’accesso persistente
+            automaticamente, senza chiedertelo prima. Accedere non equivale a dare il consenso.</p>
+        <p>Le pagine di PICUS non usano cookie per pubblicità, analisi delle visite o profilazione.</p>
     </section>
 
     <section class="manuale-sezione" id="memoria" aria-labelledby="titolo-memoria">
-        <h2 id="titolo-memoria">Memoria e cache</h2>
-        <p>Alcune informazioni restano nel browser senza essere inviate automaticamente a ogni richiesta.</p>
-        <h3>Preferenze e lavoro nella scheda</h3>
+        <h2 id="titolo-memoria">Cosa resta sul dispositivo</h2>
         <ul>
-            <li><code>picus.sidebar</code> ricorda se hai aperto o chiuso il menu laterale su schermo grande.
-                Rimane nella memoria locale (<code>localStorage</code>) fino alla modifica o cancellazione.</li>
-            <li><code>picus.lista.…</code> ricorda per account ed elenco la ricerca, i filtri, l’ordinamento
-                e la pagina. Anche un nome che hai cercato può rimanere nel dispositivo.</li>
-            <li><code>picus:invio-pendente:…</code> e <code>picus:invio-da-verificare:…</code> aiutano a evitare
-                richieste duplicate in caso di interruzione. Usano riferimenti, stato e impronte, senza salvare
-                qui la descrizione in chiaro. Con «Ho verificato» sparisce l’avviso, ma i riferimenti
-                possono restare nella scheda per ripetere l’invio.</li>
-            <li><code>picus.pagina-aggiornata</code> memorizza indirizzo della pagina, punto di ripresa e ora
-                per ritrovare il controllo attivo entro 10 secondi. Il dato viene rimosso alla lettura.
-                <code>picus.ricaricaVersione</code> ricorda l’ultimo tentativo per evitare ricariche ripetute
-                entro 60 secondi.</li>
+            <li><strong>Menu laterale.</strong> Su schermo grande il browser ricorda se lo hai aperto o chiuso.
+                La scelta resta sul dispositivo finché la cambi o cancelli i dati del sito.</li>
+            <li><strong>Ricerche e richieste.</strong> Ogni scheda ricorda filtri, ordine, pagina e parole
+                cercate, anche un nome. Conserva inoltre i riferimenti utili per evitare di inviare due volte
+                una richiesta interrotta. Possono restare anche dopo «Ho verificato».</li>
+            <li><strong>Mappe e foto.</strong> Il browser può riutilizzare le mappe per 7 giorni e le foto
+                delle organizzazioni e i file dell’interfaccia per 365 giorni prima di ricontrollarli.
+                Queste scadenze non garantiscono la cancellazione delle copie.</li>
         </ul>
-        <p>Tranne il menu laterale, queste voci usano la memoria della scheda (<code>sessionStorage</code>).
-            Possono restare dopo l’uscita e di norma scompaiono chiudendo la scheda. Il ripristino delle schede
-            può prolungarne la presenza. Tema, aspetto e lettura delle notifiche sono salvati sull’account.</p>
-        <h3>Copie locali dei file</h3>
-        <p>Il browser può riutilizzare i dati cartografici per 7 giorni e le versioni di script, fogli di stile
-            e foto dell’OPT per 365 giorni senza richiederle di nuovo. La cache delle foto è privata del browser.
-            Questi tempi indicano quando ricontrollare i file, senza garantirne la cancellazione.</p>
+        <p>La memoria temporanea della scheda può sopravvivere all’uscita. Di solito si svuota quando
+            chiudi la scheda, salvo ripristino. Tema, aspetto e lettura delle notifiche restano sul tuo account.</p>
+
+        <details class="informativa-dettagli">
+            <summary>Dettagli tecnici dei cookie e degli strumenti di memorizzazione</summary>
+            <table>
+                <caption>Cookie impostati da PICUS</caption>
+                <thead>
+                    <tr><th scope="col">Nome</th><th scope="col">Funzione e durata</th></tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <th scope="row"><code>JSESSIONID</code></th>
+                        <td>Riconosce la sessione. Non ha una data di scadenza fissa nel browser.</td>
+                    </tr>
+                    <tr>
+                        <th scope="row"><code>PICUS_RESTA_CONNESSO</code></th>
+                        <td>Riconosce il dispositivo per <span th:text="${durataAccessoPersistente}"></span>.
+                            Il codice cambia a ogni ripristino. PICUS elimina ogni giorno le registrazioni scadute
+                            dei dispositivi.</td>
+                    </tr>
+                </tbody>
+            </table>
+            <p>Le voci seguenti identificano i dati conservati nella memoria del browser.
+                I puntini indicano la parte del nome che varia.</p>
+            <ul>
+                <li><strong>Memoria locale</strong> (<code>localStorage</code>).
+                    <code>picus.sidebar</code> conserva la scelta sul menu laterale.</li>
+                <li><strong>Memoria della scheda</strong> (<code>sessionStorage</code>).
+                    <code>picus.lista.…</code> salva le ricerche per account ed elenco.
+                    <code>picus:invio-pendente:…</code> e <code>picus:invio-da-verificare:…</code>
+                    registrano lo stato dell’invio senza conservare qui la descrizione in chiaro.</li>
+                <li>Nella stessa scheda, <code>picus.pagina-aggiornata</code> salva pagina, posizione e ora
+                    per riprendere entro 10 secondi e si cancella alla lettura.
+                    <code>picus.ricaricaVersione</code> ricorda l’ultimo tentativo per evitare di ricaricare
+                    la pagina più volte in 60 secondi.</li>
+            </ul>
+        </details>
     </section>
 
     <section class="manuale-sezione" id="app" aria-labelledby="titolo-app">
         <h2 id="titolo-app">App e servizi esterni</h2>
-        <p>PICUS distribuisce direttamente caratteri, icone e mappe. Già all’accesso il browser può chiedere
-            lo stato dei servizi a un indirizzo configurato anche su un altro dominio, senza inviare cookie
-            con quella richiesta. La ricerca di una sede tramite Photon passa dal server di PICUS.</p>
-        <p>Le app installate possono conservare i cookie anche dopo la chiusura. A seconda della piattaforma
-            verificano gli aggiornamenti su GitHub e possono ricordare per quale versione e quando hai rinviato
-            l’avviso. Il rinvio vale 24 ore, la preferenza può restare finché viene sostituita o rimossa.</p>
-        <p>Le passkey sono gestite dal dispositivo o dal gestore delle credenziali. Su Android gli avvisi
-            possono usare un identificativo di Firebase Cloud Messaging. Trovi i dettagli sui fornitori e sui dati
-            inviati nella <a href="/aiuto/privacy-policy#destinatari">Privacy policy</a>.</p>
+        <p>PICUS fornisce direttamente caratteri, icone e mappe. Per mostrare lo stato dei servizi può
+            contattare un altro sito già dalla pagina di accesso, senza inviargli cookie. PICUS inoltra
+            al servizio Photon le ricerche di indirizzi delle sedi.</p>
+        <p>Le app installate possono conservare i cookie dopo la chiusura. Alcune verificano se ci sono
+            aggiornamenti su GitHub. Se rinvii l’avviso, l’app può ricordare la versione e l’ora della scelta.
+            Il rinvio vale 24 ore. La preferenza resta finché viene sostituita o rimossa.</p>
+        <p>Le passkey sono chiavi di accesso gestite dal dispositivo o dal servizio che usi per le credenziali.
+            Su Android, Google Firebase Cloud Messaging può usare un codice del dispositivo per recapitare
+            le notifiche. La <a href="/aiuto/privacy-policy#destinatari">Privacy policy</a> spiega chi riceve i dati.</p>
     </section>
 
     <section class="manuale-sezione" id="email" aria-labelledby="titolo-email">
-        <h2 id="titolo-email">Immagini nelle email</h2>
-        <p>La misurazione delle aperture è attiva per impostazione predefinita. Il Banco può disattivarla.
-            Gli avvisi HTML di comunicazioni, promemoria e solleciti possono contenere un’immagine invisibile
-            (pixel) con un codice comune a tutti i destinatari dello stesso invio. Ogni caricamento valido,
-            anche ripetuto, contribuisce alla stima complessiva. Non conferma la lettura in PICUS.</p>
-        <p>OPT e operatori possono escludersi all’attivazione o in <strong>Profilo → Email e privacy</strong>.
-            L’esclusione vale per le email successive. Le email già ricevute conservano l’immagine comune.
-            Eliminare i cookie non cambia questa preferenza. Consulta
+        <h2 id="titolo-email">Come contiamo le aperture delle email</h2>
+        <p>La misurazione è attiva per impostazione predefinita. Il Banco può disattivarla.
+            Gli avvisi di comunicazioni, i promemoria e i solleciti possono contenere una piccola immagine
+            invisibile (pixel) con un codice comune a tutti i destinatari dello stesso invio.
+            Ogni caricamento valido, anche ripetuto, aumenta la stima delle aperture. Aprire l’email
+            non conferma la lettura in PICUS.</p>
+        <p>Se operi per un’organizzazione partner territoriale (OPT) o hai un account operatore, puoi
+            escluderti all’attivazione o in <strong>Profilo → Email e privacy</strong>. L’esclusione vale per
+            le email successive. Le email già ricevute possono ancora contribuire al totale. Cancellare
+            i cookie non cambia la scelta. Leggi
             l’<a href="/legale/informativa">informativa sulla misurazione delle aperture</a>.</p>
         <p th:replace="~{legale/comune :: sceltaEmail}"></p>
     </section>
 
     <section class="manuale-sezione" id="scelte" aria-labelledby="titolo-scelte">
-        <h2 id="titolo-scelte">Come cancellare i dati</h2>
+        <h2 id="titolo-scelte">Come uscire e cancellare i dati</h2>
         <ol>
-            <li>Se un invio è in sospeso, controlla prima l’elenco delle richieste. Cancellare la memoria
-                può far perdere il riferimento che evita un doppio invio.</li>
-            <li>Usa <strong>Esci</strong> dal menu dell’account. PICUS chiude l’accesso su questo dispositivo
-                e chiede di rimuovere i due cookie. Il cambio della password o la revoca dell’account
-                rendono inutilizzabile anche l’accesso persistente.</li>
-            <li>Chiudi le schede. Nelle impostazioni di privacy del browser cerca il sito di PICUS tra i dati
-                dei siti ed elimina cookie, memoria e cache. Nell’app usa le opzioni del sistema per i dati
-                dell’app, se disponibili. Controlla separatamente download, calendario e passkey.</li>
+            <li><strong>Controlla gli invii in sospeso.</strong> Prima di cancellare i dati, verifica nell’elenco
+                se la richiesta è già arrivata. Potresti perdere il riferimento che evita il doppio invio.</li>
+            <li><strong>Scegli Esci.</strong> PICUS chiude l’accesso su questo dispositivo e chiede al browser
+                di eliminare entrambi i cookie. Se elimini solo il cookie di accesso persistente, la sessione in corso
+                resta aperta. Cambiare password o revocare l’account blocca anche gli accessi automatici.</li>
+            <li><strong>Chiudi le schede.</strong> Nelle impostazioni di privacy del browser cerca PICUS
+                tra i dati dei siti ed elimina cookie, memoria e copie dei file (cache). Nell’app usa le
+                opzioni del dispositivo, se disponibili. Controlla a parte file scaricati, calendario e passkey.</li>
         </ol>
-        <p>Bloccare i cookie di sessione impedisce l’accesso. Eliminare solo quello persistente impedisce il
-            prossimo ripristino, ma lascia aperta la sessione corrente. Bloccare la memoria della scheda può
-            impedire l’invio delle richieste. La cancellazione locale non rimuove i dati sul server.</p>
-        <p>Per conoscere il ruolo del Banco Alimentare Campania, i recapiti e i tuoi diritti, consulta la
-            <a href="/aiuto/privacy-policy">Privacy policy</a>.</p>
+        <p>Bloccare la memoria della scheda può impedire l’invio delle richieste. Cancellare i dati dal
+            dispositivo lascia intatti quelli conservati da PICUS. Per i recapiti del Banco Alimentare
+            Campania e i tuoi diritti, consulta la <a href="/aiuto/privacy-policy">Privacy policy</a>.</p>
     </section>
 </th:block>
 </body>

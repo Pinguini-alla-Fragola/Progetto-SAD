@@ -139,10 +139,15 @@ class AiutoIntegrazioneTest {
     @Test
     @DisplayName("Login, manuale e informative seguono la durata configurata per il cookie di accesso")
     void durataConfigurata() throws Exception {
-        for (String percorso : List.of("/login", COOKIE, PRIVACY)) {
+        for (String percorso : List.of("/login", COOKIE)) {
             mvc.perform(get(percorso)).andExpect(status().isOk())
                 .andExpect(content().string(allOf(containsString("36 ore"), not(containsString("30 giorni")))));
         }
+        // La conservazione delle proposte degli assistenti ha una durata distinta dal cookie.
+        DocumentoHtml privacy = pagina(mvc.perform(get(PRIVACY)));
+        assertThat(privacy.tutti("p")).extracting(DocumentoHtml::testo)
+            .anySatisfy(testo -> assertThat(testo).contains("l’accesso automatico dura 36 ore")
+                .doesNotContain("30 giorni"));
         accedi(RuoloUtente.OPT).get("/aiuto/manuale").andExpect(status().isOk())
             .andExpect(content().string(allOf(containsString("36 ore"), not(containsString("30 giorni")))));
     }

@@ -16,8 +16,8 @@ import java.util.Optional;
 enum ContenutoAiuto {
 
     MANUALE("manuale", "Manuale d’uso", new Pubblicazione(LocalDate.of(2026, 12, 13))),
-    COOKIE_POLICY("cookie-policy", "Cookie policy", new Pubblicazione(LocalDate.of(2026, 12, 13))),
-    PRIVACY_POLICY("privacy-policy", "Privacy policy", new Pubblicazione(LocalDate.of(2026, 12, 13)));
+    COOKIE_POLICY("cookie-policy", "Cookie policy", new Pubblicazione(LocalDate.of(2026, 12, 14))),
+    PRIVACY_POLICY("privacy-policy", "Privacy policy", new Pubblicazione(LocalDate.of(2026, 12, 14)));
 
     static List<VoceAiuto> voci(boolean informativeDisponibili) {
         return Arrays.stream(values()).map(contenuto -> contenuto.voce(informativeDisponibili)).toList();

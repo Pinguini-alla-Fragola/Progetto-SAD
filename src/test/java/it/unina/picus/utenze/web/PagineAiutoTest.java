@@ -105,7 +105,7 @@ class PagineAiutoTest {
     void informativa(String nome, String titolo, String altra) {
         DocumentoHtml pagina = contenuto(nome, new ExtendedModelMap());
         assertThat(pagina.tutti("h1")).extracting(DocumentoHtml::testo).containsExactly(titolo);
-        assertThat(pagina.tutti("time")).extracting(t -> t.getAttributeValue("datetime")).contains("2026-12-13");
+        assertThat(pagina.tutti("time")).extracting(t -> t.getAttributeValue("datetime")).contains("2026-12-14");
         assertThat(DocumentoHtml.testo(pagina.tutti("main").getFirst()))
             .contains("Versione di prova", "attiva per impostazione predefinita",
                 "codice comune a tutti i destinatari dello stesso invio", "anche ripetuto",
@@ -115,6 +115,37 @@ class PagineAiutoTest {
         verificaAccessibilita(pagina);
         verificaIndice(pagina);
         verificaTitoli(pagina);
+    }
+
+    @Test
+    @DisplayName("La Cookie policy lascia visibili le scelte e raccoglie i nomi tecnici nei dettagli")
+    void dettagliCookie() {
+        DocumentoHtml pagina = contenuto("cookie-policy", new ExtendedModelMap());
+        assertThat(pagina.tutti("details")).hasSize(1);
+        Element dettagli = pagina.tutti("details").getFirst();
+        assertThat(dettagli.hasAttribute("open")).isFalse();
+        assertThat(DocumentoHtml.dentro(dettagli, "summary")).extracting(DocumentoHtml::testo)
+            .containsExactly("Dettagli tecnici dei cookie e degli strumenti di memorizzazione");
+        assertThat(DocumentoHtml.dentro(dettagli, "th")).filteredOn(e -> "row".equals(e.getAttributeValue("scope")))
+            .extracting(DocumentoHtml::testo).containsExactly("JSESSIONID", "PICUS_RESTA_CONNESSO");
+        assertThat(DocumentoHtml.dentro(dettagli, "code")).containsExactlyElementsOf(pagina.tutti("code"));
+        assertThat(DocumentoHtml.testo(dettagli)).contains("localStorage", "sessionStorage", "picus.sidebar",
+            "picus.lista.", "picus:invio-pendente:", "picus:invio-da-verificare:", "picus.pagina-aggiornata",
+            "picus.ricaricaVersione", "30 giorni");
+        assertThat(DocumentoHtml.testo(pagina.tutti("article").getFirst()))
+            .contains("scegli Esci", "30 minuti", "8 ore", "senza chiedertelo prima")
+            .doesNotContain("HttpOnly", "SameSite", "Secure");
+    }
+
+    @Test
+    @DisplayName("La Privacy policy distingue servizi esterni, lettura, misurazione e diritti")
+    void informazioniPrivacy() {
+        DocumentoHtml pagina = contenuto("privacy-policy", new ExtendedModelMap());
+        assertThat(DocumentoHtml.testo(pagina.tutti("article").getFirst()))
+            .contains("Photon", "GitHub", "Google Firebase Cloud Messaging", "Assistenti AI",
+                "Aprire un’email non conferma", "10 destinatari", "10 email", "168 ore", "12 mesi",
+                "Diritto di opposizione", "entro un mese")
+            .doesNotContain("chiave pubblica", "photon.komoot.io");
     }
 
     @Test

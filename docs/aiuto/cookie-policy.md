@@ -1,6 +1,6 @@
 # Cookie, memoria del dispositivo e pixel
 
-**Analisi del 13 dicembre 2026** sulla base `252aad410` di PICUS.
+**Revisione del 14 dicembre 2026** sulla base `dae6ffcd5` di PICUS.
 [Testo mostrato nell’app](../../src/main/resources/templates/aiuto/cookie-policy.html)
 · [Trattamento dei dati personali](privacy-policy.md).
 
@@ -51,8 +51,12 @@ di distribuzione. Ogni installazione richiede un controllo proprio.
 | `picus.pagina-aggiornata` e `picus.ricaricaVersione` · [ripresa](../../src/main/resources/static/js/pagina-aggiornata.js) e [ricarica](../../src/main/resources/static/js/ricarica-versione.js) | URL, focus e ora per la ripresa, rimossi alla lettura. Istante dell’ultimo tentativo per evitare ricariche cicliche. Finestre di 10 e 60 secondi in `sessionStorage`. | Uso funzionale breve. La finestra di validità non garantisce la rimozione fisica. Evitare URL che includano riferimenti a pratiche se basta un percorso ridotto. |
 | Cache HTTP · [risorse](../../src/main/java/it/unina/picus/shared/ConfigurazioneRisorseStatiche.java) e foto OPT in `PosizioniErogatoriController` | Riutilizzo fino a 7 giorni per la cartografia e 365 per JS, CSS e foto OPT versionati. Cache privata per la foto. | La freschezza della cache non garantisce la cancellazione. Valutare una durata più breve o riconvalida per le immagini su postazioni condivise. |
 
-Il browser applica `HttpOnly` e `SameSite=Lax` ai due cookie. In esercizio
-mantenere HTTPS e `Secure`. L’impostazione `PICUS_COOKIE_SECURE=false` è per
+La sezione espandibile dell’informativa riunisce i nomi dei cookie e delle
+chiavi di memoria. Le impostazioni per la verifica tecnica sono comuni ai
+due cookie. `HttpOnly` ne impedisce la lettura dagli script della pagina,
+`SameSite=Lax` ne limita l’invio nelle richieste provenienti da altri siti
+e `Secure` ne limita la trasmissione a HTTPS. In esercizio mantenere HTTPS
+e `Secure`. L’impostazione `PICUS_COOKIE_SECURE=false` è per
 sviluppo locale. Il cambio password e la revoca rendono inutilizzabile il
 ripristino precedente. Le letture automatiche e il flusso di aggiornamento
 non prolungano da soli la sessione. «Esci» invalida il dispositivo corrente.

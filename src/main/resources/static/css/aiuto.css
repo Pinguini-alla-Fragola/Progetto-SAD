@@ -15,6 +15,19 @@
 .informativa code { font-size: .9375em; }
 .informativa a { text-decoration: underline; text-underline-offset: .18em; }
 .informativa .manuale-introduzione { margin: 1.25rem 0 0; }
+.informativa-dettagli { margin-top: 1.25rem; border: 1px solid var(--color-line); border-radius: var(--radius-sm); }
+.informativa-dettagli summary { cursor: pointer; min-height: 2.75rem; padding: .875rem 1rem; color: var(--color-primary); background: var(--color-mist); font-weight: 650; }
+.informativa-dettagli summary:focus-visible { outline: 3px solid var(--color-primary); outline-offset: 2px; }
+.informativa-dettagli table { table-layout: fixed; width: 100%; border-collapse: collapse; }
+.informativa-dettagli caption { padding: .875rem; font-weight: 650; text-align: left; }
+.informativa-dettagli :is(th, td) { padding: .75rem; border-block: 1px solid var(--color-line); text-align: left; vertical-align: top; }
+.informativa-dettagli th:first-child { width: 40%; }
+.informativa .informativa-dettagli > :is(p, ul) { margin: .875rem; }
+.informativa-dettagli code { white-space: normal; overflow-wrap: anywhere; }
+@media (max-width: 480px) {
+    .informativa-dettagli :is(th, td) { padding: .5rem; }
+    .informativa-dettagli code { font-size: .875em; }
+}
 .manuale-sezione { padding-top: 2rem; scroll-margin-top: 1rem; }
 .manuale-sezione + .manuale-sezione { margin-top: 2rem; border-top: 1px solid var(--color-line); }
 .manuale-sezione h2 { color: var(--color-primary); font: 400 clamp(1.5rem, 3vw, 1.875rem)/1.2 var(--font-display); letter-spacing: -.015em; }
