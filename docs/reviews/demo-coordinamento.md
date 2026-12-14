@@ -126,6 +126,11 @@ del campione ancora vuote e nuove pratiche. Nei volumi già popolati le OPT
 sintetiche attive senza password ricevono quella configurata in
 `PICUS_DEMO_PASSWORD`. Le credenziali personalizzate rimangono valide.
 
+Se il primo caricamento si interrompe perché mancano pratiche, verifica che
+le misure `M01` e `M02`, le offerte delle OPT 255, 256 e 265 a Napoli e gli
+account del campione siano disponibili. Dopo averli ripristinati puoi
+rilanciare lo stesso comando.
+
 ## Cambiare la password degli account demo
 
 Aggiorna `PICUS_DEMO_PASSWORD` in `.env` e rilancia lo script. La demo

@@ -488,6 +488,19 @@ cross join utenze_account banco
 where banco.email = 'banco@picus.test' and banco.ruolo = 'BANCO' and banco.stato = 'ATTIVO'
   and (f.numero is null or o.opt_id is not null);
 
+-- Le join possono escludere casi se una misura, un'offerta o un account è stato modificato nella demo.
+-- In quel caso il rollback lascia la fixture ripetibile, senza fasce, pratiche o marcatori parziali.
+do $$
+declare
+    pratiche integer;
+begin
+    select count(*) into pratiche from demo_pratiche_orari;
+    if pratiche <> 7 then
+        raise exception 'Caricamento dei casi Campania incompleto: % pratiche disponibili su 7', pratiche
+            using hint = 'Verifica le misure M01 e M02, le offerte delle OPT 255, 256 e 265 a Napoli e gli account demo, poi rilancia.';
+    end if;
+end $$;
+
 insert into richieste (
     id, titolare_id, misura_id, comune_codice, tipo_destinatario, description, inviata_il, stato, riferimento_invio,
     erogatore_id, erogatore_ambito, accordo_modalita, accordo_data_ora, accordo_luogo,
