@@ -123,7 +123,7 @@ class ArchivioNotificheJdbcIntegrazioneTest {
         UUID id = sullaPratica(opt, TipoAvviso.RICHIESTA_RIFIUTATA, 0);
 
         Notifica attesa = new Notifica(id, TipoAvviso.RICHIESTA_RIFIUTATA, CategoriaNotifica.RICHIESTE, T0, null,
-            null, null, null, null, null, "Accoglienza e ascolto", "napoli");
+            null, null, null, null, null, "Accoglienza e ascolto", "napoli", null);
 
         assertThat(archivio.elenco(opt, FiltroNotifiche.TUTTE, TUTTE)).singleElement().satisfies(n -> {
             assertThat(n).usingRecursiveComparison().ignoringFields("richiestaId").isEqualTo(attesa);
