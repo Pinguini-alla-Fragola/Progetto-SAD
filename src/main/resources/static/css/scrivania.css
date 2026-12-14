@@ -1434,3 +1434,34 @@ textarea.testo-messaggio { max-height: 24rem; }
 #dichiara-offerta .form-submit { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem 1rem; }
 #dichiara-offerta .form-submit .picus-esito { flex-basis: 100%; margin: 0; }
 #dichiara-offerta .form-submit .picus-esito:empty { display: none; }
+
+/* Pannello laterale di modifica (catalogo delle misure): si apre da destra sopra l'elenco, che resta visibile dietro.
+   Testa e piede restano fermi, scorre solo il corpo. */
+.pannello-laterale { position: fixed; inset: 0 0 0 auto; width: min(32rem, 100vw); max-width: 100vw; height: 100dvh; max-height: 100dvh; margin: 0; padding: 0; border: 0; border-radius: 0; background: var(--color-white); color: var(--color-deep); box-shadow: -12px 0 32px color-mix(in srgb, var(--color-shadow) 18%, transparent); }
+.pannello-laterale[open] { display: flex; flex-direction: column; animation: pannello-entra .22s cubic-bezier(.2, .8, .2, 1); }
+.pannello-laterale::backdrop { background: color-mix(in srgb, var(--color-shadow) 32%, transparent); }
+@keyframes pannello-entra { from { transform: translateX(1.5rem); opacity: .4; } }
+@media (prefers-reduced-motion: reduce) { .pannello-laterale[open] { animation: none; } }
+.pannello-laterale-testa { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; padding: 1.5rem 1.5rem 1rem; border-bottom: 1px solid var(--color-line); }
+.pannello-laterale-testa h2 { margin: 0; font: 400 1.5rem/1.2 var(--font-display); letter-spacing: -.01em; }
+.pannello-laterale-testa p { margin: .25rem 0 0; color: var(--color-slate-600); font-size: .875rem; overflow-wrap: anywhere; }
+.pannello-laterale .catalog-editor { display: flex; flex: 1; flex-direction: column; min-height: 0; margin: 0; padding: 0; border: 0; }
+.pannello-laterale-corpo { display: grid; flex: 1; align-content: start; gap: 1.25rem; padding: 1.5rem; overflow: auto; overscroll-behavior: contain; }
+.pannello-laterale-piede { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; padding: 1rem 1.5rem; border-top: 1px solid var(--color-line); background: var(--color-ground); }
+.pannello-laterale-piede .picus-esito { flex-basis: 100%; margin: 0; }
+.pannello-laterale-piede .picus-esito:empty { display: none; }
+.scelte-pannello { border-bottom: 1px solid var(--color-line); }
+.scelta-pannello { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding-block: .875rem; border-top: 1px solid var(--color-line); cursor: pointer; }
+.scelta-pannello-testo strong { display: block; font-size: .9375rem; }
+.scelta-pannello-testo span { color: var(--color-slate-600); font-size: .8125rem; }
+/* La casella diventa un interruttore come quelli delle impostazioni. */
+.leva-casella { position: relative; flex: none; width: 3rem; height: 1.75rem; margin: 0; border-radius: 999px; background: var(--color-slate-300); cursor: pointer; appearance: none; transition: background-color .2s ease; }
+.leva-casella::after { position: absolute; top: .1875rem; left: .1875rem; width: 1.375rem; height: 1.375rem; border-radius: 50%; background: var(--color-white); box-shadow: 0 1px 3px rgb(0 0 0 / .25); content: ""; transition: transform .2s cubic-bezier(.2, .8, .2, 1); }
+.leva-casella:checked { background: var(--color-success); }
+.leva-casella:checked::after { transform: translateX(1.25rem); }
+.leva-casella:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.record-in-modifica { background: var(--color-mist); }
+@media (max-width: 660px) {
+    .pannello-laterale-testa, .pannello-laterale-corpo { padding-inline: 1rem; }
+    .pannello-laterale-piede { padding-inline: 1rem; }
+}
