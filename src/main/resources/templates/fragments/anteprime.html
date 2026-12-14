@@ -11,10 +11,11 @@
         <span class="tab-gruppo" role="presentation">Comunicazioni</span>
         <button type="button" role="tab" id="impostazioni-tab-lettura" aria-controls="impostazioni-lettura" aria-selected="false" tabindex="-1">Conferma di lettura</button>
         <span class="tab-gruppo" role="presentation">Sicurezza</span>
+        <button type="button" role="tab" id="impostazioni-tab-sicurezza" aria-controls="impostazioni-sicurezza" aria-selected="false" tabindex="-1">Accesso all’account</button>
         <button type="button" role="tab" id="impostazioni-tab-privacy" aria-controls="impostazioni-privacy" aria-selected="false" tabindex="-1">Privacy dei dati</button>
         <button type="button" role="tab" id="impostazioni-tab-assistenti" aria-controls="impostazioni-assistenti" aria-selected="false" tabindex="-1">Assistenti AI</button>
+        <span class="tab-gruppo" role="presentation">Logs</span>
         <button type="button" role="tab" id="impostazioni-tab-registro" aria-controls="impostazioni-registro" aria-selected="false" tabindex="-1">Registro delle operazioni</button>
-        <button type="button" role="tab" id="impostazioni-tab-sicurezza" aria-controls="impostazioni-sicurezza" aria-selected="false" tabindex="-1">Accesso all’account</button>
     </div>
     <!--/* Rettifiche: una riga a interruttore per regola; la scadenza si sceglie sotto, solo per le regole aperte. */-->
     <section id="impostazioni-rettifiche" class="impostazioni-vista" role="tabpanel" aria-labelledby="impostazioni-tab-rettifiche" tabindex="0">
@@ -69,7 +70,7 @@
         <header class="impostazioni-intro">
             <div class="figure-titolo">
                 <h2 id="titolo-figure">Figure professionali</h2>
-                <button class="btn btn-primary btn-sm" type="button" id="nuova-figura" aria-label="Nuova figura professionale" disabled><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#plus"></use></svg><span>Nuova<span class="solo-largo"> figura professionale</span></span></button>
+                <button class="btn btn-primary btn-sm btn-compatto" type="button" id="nuova-figura" aria-label="Nuova figura professionale" disabled><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#plus"></use></svg><span>Nuova figura</span></button>
             </div>
             <p>Le figure che gli operatori aggiungono come voci nella scheda trimestrale, ognuna con le sue ore.</p>
         </header>
@@ -100,8 +101,8 @@
         <div class="impostazioni-righe">
             <div class="riga-impostazione">
                 <div class="riga-impostazione-testo">
-                    <h3 id="titolo-lettura">Conferma all’apertura</h3>
-                    <p id="spiega-lettura">Accesa, come per impostazione, la lettura si conferma appena chi la riceve apre la comunicazione. Spenta, serve il pulsante «Confermo la lettura». Vale anche per le comunicazioni già inviate, alla prossima apertura; le conferme già date non cambiano.</p>
+                    <h3 id="titolo-lettura">Lettura confermata all’apertura</h3>
+                    <p id="spiega-lettura">Se è accesa, una comunicazione risulta letta appena qualcuno la apre. Se è spenta, chi la riceve deve premere «Confermo la lettura».<br>Il cambio vale anche per le comunicazioni già inviate. Le letture già confermate restano.</p>
                     <p class="stato-impostazione" id="stato-lettura"></p>
                 </div>
                 <button class="leva" type="button" role="switch" id="leva-lettura" aria-checked="false" disabled
@@ -111,28 +112,27 @@
         </div>
         <p class="picus-esito" id="lettura-esito" role="status"></p>
     </section>
+    <!--/* Privacy dei dati: due gruppi, richieste e email. Lo stato del servizio che oscura i dati è un'etichetta accanto
+         al titolo; la riga sotto spiega la conseguenza solo quando il servizio non risponde. */-->
     <section id="impostazioni-privacy" class="impostazioni-vista" role="tabpanel" aria-labelledby="impostazioni-tab-privacy" tabindex="0" hidden>
         <header class="impostazioni-intro">
             <h2>Privacy dei dati</h2>
-            <p>Prima di salvare la descrizione di una richiesta, il motivo di un annullamento o le preferenze di una proposta di appuntamento, PICUS sostituisce nomi, indirizzi, recapiti e codici con segnaposto.</p>
+            <p>Come PICUS tratta i dati personali nei testi salvati e nelle email inviate.</p>
         </header>
-        <div class="impostazioni-righe">
+        <h3 class="impostazioni-gruppo" id="gruppo-privacy-richieste">Richieste e appuntamenti</h3>
+        <div class="impostazioni-righe" role="group" aria-labelledby="gruppo-privacy-richieste">
             <div class="riga-impostazione">
                 <div class="riga-impostazione-testo">
-                    <h3 id="titolo-privacy">Oscuramento dei dati personali</h3>
-                    <p id="spiega-privacy">Vale per i testi salvati da quando lo attivi.</p>
+                    <div class="riga-impostazione-testa">
+                        <h3 id="titolo-privacy">Oscuramento dei dati personali</h3>
+                        <span id="riga-servizio-privacy" hidden><span class="etichetta-servizio" id="stato-servizio-privacy"></span></span>
+                    </div>
+                    <p class="nota-servizio" id="spiega-servizio-privacy"></p>
                     <p class="stato-impostazione" id="stato-privacy"></p>
                 </div>
                 <button class="leva" type="button" role="switch" id="leva-privacy" aria-checked="false" disabled
-                        aria-labelledby="titolo-privacy" aria-describedby="spiega-privacy stato-privacy"></button>
+                        aria-labelledby="titolo-privacy" aria-describedby="stato-servizio-privacy spiega-servizio-privacy stato-privacy"></button>
                 <button class="btn btn-secondary btn-sm" type="button" id="riprova-privacy" hidden>Riprova</button>
-            </div>
-            <div class="riga-impostazione" id="riga-servizio-privacy" hidden>
-                <div class="riga-impostazione-testo">
-                    <h3 id="titolo-servizio-privacy">Stato del servizio</h3>
-                    <p id="spiega-servizio-privacy"></p>
-                </div>
-                <p class="stato-impostazione" id="stato-servizio-privacy"></p>
             </div>
         </div>
         <p class="picus-esito" id="privacy-esito" role="status"></p>
@@ -143,37 +143,37 @@
     <section id="impostazioni-assistenti" class="impostazioni-vista" role="tabpanel" aria-labelledby="impostazioni-tab-assistenti" tabindex="0" hidden>
         <header class="impostazioni-intro">
             <h2>Assistenti AI</h2>
-            <p>Decidi chi può collegare al proprio account un assistente AI. L’assistente legge solo i dati di lavoro del ruolo, senza i dati personali delle persone assistite, e ogni azione che prepara la conferma la persona in PICUS.</p>
+            <p>Collega il tuo assistente AI e decidi chi altro può farlo.</p>
         </header>
+        <section th:replace="~{fragments/assistenti-account :: voce('impostazioni-gruppo')}"></section>
+        <h3 class="impostazioni-gruppo">Chi può collegarli</h3>
+        <p class="impostazioni-gruppo-testo">L’assistente legge solo i dati di lavoro del ruolo, mai i dati personali delle persone assistite. Ogni azione che prepara va confermata in PICUS.</p>
         <div class="impostazioni-righe">
             <div class="riga-impostazione">
                 <div class="riga-impostazione-testo">
                     <h3 id="titolo-assistenti-banco">Banco</h3>
-                    <p id="spiega-assistenti-banco">Gli account del Banco collegano un assistente dal menu dell’account.</p>
                     <p class="stato-impostazione" id="stato-assistenti-banco"></p>
                 </div>
                 <button class="leva" type="button" role="switch" id="leva-assistenti-banco" aria-checked="false" disabled
-                        aria-labelledby="titolo-assistenti-banco" aria-describedby="spiega-assistenti-banco stato-assistenti-banco"></button>
+                        aria-labelledby="titolo-assistenti-banco" aria-describedby="stato-assistenti-banco"></button>
                 <button class="btn btn-secondary btn-sm" type="button" id="riprova-assistenti-banco" hidden>Riprova</button>
             </div>
             <div class="riga-impostazione">
                 <div class="riga-impostazione-testo">
                     <h3 id="titolo-assistenti-opt">OPT</h3>
-                    <p id="spiega-assistenti-opt">Le OPT collegano un assistente dal menu dell’account.</p>
                     <p class="stato-impostazione" id="stato-assistenti-opt"></p>
                 </div>
                 <button class="leva" type="button" role="switch" id="leva-assistenti-opt" aria-checked="false" disabled
-                        aria-labelledby="titolo-assistenti-opt" aria-describedby="spiega-assistenti-opt stato-assistenti-opt"></button>
+                        aria-labelledby="titolo-assistenti-opt" aria-describedby="stato-assistenti-opt"></button>
                 <button class="btn btn-secondary btn-sm" type="button" id="riprova-assistenti-opt" hidden>Riprova</button>
             </div>
             <div class="riga-impostazione">
                 <div class="riga-impostazione-testo">
                     <h3 id="titolo-assistenti-operatore">Operatori</h3>
-                    <p id="spiega-assistenti-operatore">Gli operatori collegano un assistente dal menu dell’account.</p>
                     <p class="stato-impostazione" id="stato-assistenti-operatore"></p>
                 </div>
                 <button class="leva" type="button" role="switch" id="leva-assistenti-operatore" aria-checked="false" disabled
-                        aria-labelledby="titolo-assistenti-operatore" aria-describedby="spiega-assistenti-operatore stato-assistenti-operatore"></button>
+                        aria-labelledby="titolo-assistenti-operatore" aria-describedby="stato-assistenti-operatore"></button>
                 <button class="btn btn-secondary btn-sm" type="button" id="riprova-assistenti-operatore" hidden>Riprova</button>
             </div>
         </div>
@@ -247,71 +247,108 @@
     </section>
 </div>
 
-<div th:fragment="profiloOpt(utente, profilo, comune)" class="profilo-pagina">
-    <!--/* La foto è l'icona dell'organizzazione sulla mappa del Banco: si cambia appena scelta, fuori dal modulo. */-->
-    <form id="modulo-foto-opt" class="profilo-foto" novalidate th:if="${utente != null and profilo != null}"
-          th:with="urlFoto=${testataAccount?.urlFoto}" th:data-opt-id="${utente.id}">
-        <label class="profilo-foto-anteprima" title="Cambia foto profilo">
-            <img data-foto-account alt="Foto profilo attuale" width="64" height="64"
-                 th:src="${urlFoto != null} ? @{${urlFoto}} : _" th:hidden="${urlFoto == null}">
-            <svg class="icon profilo-foto-vuota" aria-hidden="true"><use href="/img/icons.svg#building"></use></svg>
-            <input class="sr-only" id="foto-opt-file" type="file" name="foto" accept="image/png,image/jpeg" aria-label="Cambia foto profilo">
-        </label>
-        <div class="profilo-foto-testi">
-            <strong>Foto sulla mappa</strong>
-            <span class="picus-meta">PNG o JPEG fino a 2 MB.</span>
-        </div>
-        <div class="profilo-foto-azioni">
-            <label class="btn btn-secondary btn-sm" for="foto-opt-file">Cambia foto</label>
-            <button class="btn btn-ghost btn-sm" type="button" data-rimuovi-foto th:hidden="${urlFoto == null}">Rimuovi</button>
-        </div>
-        <p class="picus-esito" role="status" aria-live="polite"></p>
-    </form>
-    <form id="modulo-profilo-opt" class="modulo-profilo" novalidate th:if="${profilo != null}"
+<!--/* Profilo dell'OPT diviso in schede come le impostazioni del Banco. Il modulo copre «Dati e sede» e «Referente»:
+     ogni scheda ha il suo «Salva» e il salvataggio manda tutto il profilo. La foto si cambia appena scelta. */-->
+<div th:fragment="profiloOpt(utente, profilo, comune)" class="workspace-tabs profilo-schede" data-tabs>
+    <div class="tab-list" role="tablist" aria-label="Profilo">
+        <span class="tab-gruppo" role="presentation">Organizzazione</span>
+        <button type="button" role="tab" id="profilo-tab-sede" aria-controls="profilo-sede" aria-selected="true" tabindex="0">Dati e sede</button>
+        <button type="button" role="tab" id="profilo-tab-referente" aria-controls="profilo-referente" aria-selected="false" tabindex="-1">Referente</button>
+        <span class="tab-gruppo" role="presentation">Sicurezza</span>
+        <button type="button" role="tab" id="profilo-tab-accesso" aria-controls="profilo-accesso" aria-selected="false" tabindex="-1">Accesso all’account</button>
+        <button type="button" role="tab" id="profilo-tab-assistenti" aria-controls="profilo-assistenti" aria-selected="false" tabindex="-1">Assistenti AI</button>
+    </div>
+    <form id="modulo-profilo-opt" class="modulo-profilo profilo-modulo-schede" novalidate th:if="${profilo != null}"
           th:with="referente=${profilo.referente}">
-        <fieldset class="gruppo-campi">
-            <legend>Dati e sede</legend>
-            <label class="campo campo-esteso">Denominazione
-                <input class="form-control" type="text" readonly th:value="${utente.nomeVisualizzato}">
-                <span class="campo-aiuto">La cambia il Banco.</span>
-            </label>
-            <div class="campo campo-esteso">
-                <label for="profilo-indirizzo">Indirizzo della sede</label>
-                <div class="con-suggerimenti">
-                    <input class="form-control" id="profilo-indirizzo" type="text" name="indirizzo" maxlength="160"
-                           autocomplete="off" spellcheck="false" role="combobox" aria-autocomplete="list"
-                           aria-expanded="false" aria-controls="profilo-indirizzi" aria-describedby="profilo-indirizzo-aiuto"
-                           placeholder="Per esempio: Via Roma 12" th:value="${profilo.sede}">
-                    <div class="suggerimenti" data-suggerimenti hidden>
-                        <ul role="listbox" id="profilo-indirizzi" aria-label="Indirizzi trovati"></ul>
-                        <small>Indirizzi da OpenStreetMap</small>
-                    </div>
+        <section id="profilo-sede" class="impostazioni-vista" role="tabpanel" aria-labelledby="profilo-tab-sede" tabindex="0">
+            <header class="impostazioni-intro">
+                <h2>Dati e sede</h2>
+                <p>Foto e indirizzo decidono come e dove il Banco ti vede sulla mappa.</p>
+            </header>
+            <!--/* La foto è l'icona dell'organizzazione sulla mappa del Banco: si cambia appena scelta, senza «Salva». */-->
+            <div id="modulo-foto-opt" class="profilo-foto" th:if="${utente != null and profilo != null}"
+                  th:with="urlFoto=${testataAccount?.urlFoto}" th:data-opt-id="${utente.id}">
+                <label class="profilo-foto-anteprima" title="Cambia foto profilo">
+                    <img data-foto-account alt="Foto profilo attuale" width="64" height="64"
+                         th:src="${urlFoto != null} ? @{${urlFoto}} : _" th:hidden="${urlFoto == null}">
+                    <svg class="icon profilo-foto-vuota" aria-hidden="true"><use href="/img/icons.svg#building"></use></svg>
+                    <input class="sr-only" id="foto-opt-file" type="file" name="foto" accept="image/png,image/jpeg" aria-label="Cambia foto profilo">
+                </label>
+                <div class="profilo-foto-testi">
+                    <strong>Foto sulla mappa</strong>
+                    <span class="picus-meta">PNG o JPEG fino a 2 MB.</span>
                 </div>
-                <span class="campo-aiuto" id="profilo-indirizzo-aiuto">Scrivi la via e scegli dall’elenco: la sede finisce nel punto giusto della mappa.</span>
+                <div class="profilo-foto-azioni">
+                    <label class="btn btn-secondary btn-sm" for="foto-opt-file">Cambia foto</label>
+                    <button class="btn btn-ghost btn-sm" type="button" data-rimuovi-foto th:hidden="${urlFoto == null}">Rimuovi</button>
+                </div>
+                <p class="picus-esito" role="status" aria-live="polite"></p>
             </div>
-            <label class="campo campo-esteso">Comune
-                <input class="form-control" type="text" readonly th:value="${comune}">
-            </label>
-        </fieldset>
-        <fieldset class="gruppo-campi">
-            <legend>Referente</legend>
-            <label class="campo">Nome
-                <input class="form-control" type="text" name="nome" maxlength="80" autocomplete="given-name" th:value="${referente?.nome}">
-            </label>
-            <label class="campo">Cognome
-                <input class="form-control" type="text" name="cognome" maxlength="80" autocomplete="family-name" th:value="${referente?.cognome}">
-            </label>
-            <label class="campo">Telefono
-                <input class="form-control" type="tel" name="telefono" maxlength="21" autocomplete="tel" th:value="${referente?.telefono}">
-            </label>
-        </fieldset>
-        <div class="form-submit">
-            <button class="btn btn-primary" type="submit">Salva il profilo</button>
-            <p class="picus-esito" role="status" aria-live="polite"
-               th:text="${profilo.sede == null ? 'Scegli l’indirizzo della sede: finché manca, il Banco non ti vede sulla mappa.' : ''}"></p>
-        </div>
+            <div class="gruppo-campi">
+                <label class="campo campo-esteso">Denominazione
+                    <input class="form-control" type="text" readonly th:value="${utente.nomeVisualizzato}">
+                    <span class="campo-aiuto">La cambia il Banco.</span>
+                </label>
+                <div class="campo campo-esteso">
+                    <label for="profilo-indirizzo">Indirizzo della sede</label>
+                    <div class="con-suggerimenti">
+                        <input class="form-control" id="profilo-indirizzo" type="text" name="indirizzo" maxlength="160"
+                               autocomplete="off" spellcheck="false" role="combobox" aria-autocomplete="list"
+                               aria-expanded="false" aria-controls="profilo-indirizzi" aria-describedby="profilo-indirizzo-aiuto"
+                               placeholder="Per esempio: Via Roma 12" th:value="${profilo.sede}">
+                        <div class="suggerimenti" data-suggerimenti hidden>
+                            <ul role="listbox" id="profilo-indirizzi" aria-label="Indirizzi trovati"></ul>
+                            <small>Indirizzi da OpenStreetMap</small>
+                        </div>
+                    </div>
+                    <span class="campo-aiuto" id="profilo-indirizzo-aiuto">Scrivi la via e scegli dall’elenco: la sede finisce nel punto giusto della mappa.</span>
+                </div>
+                <label class="campo campo-esteso">Comune
+                    <input class="form-control" type="text" readonly th:value="${comune}">
+                </label>
+            </div>
+            <div class="form-submit">
+                <button class="btn btn-primary" type="submit">Salva la sede</button>
+                <p class="picus-esito" role="status" aria-live="polite"
+                   th:text="${profilo.sede == null ? 'Scegli l’indirizzo della sede: finché manca, il Banco non ti vede sulla mappa.' : ''}"></p>
+            </div>
+        </section>
+        <section id="profilo-referente" class="impostazioni-vista" role="tabpanel" aria-labelledby="profilo-tab-referente" tabindex="0" hidden>
+            <header class="impostazioni-intro">
+                <h2>Referente</h2>
+                <p>La persona che il Banco contatta per la vostra organizzazione.</p>
+            </header>
+            <div class="gruppo-campi">
+                <label class="campo">Nome
+                    <input class="form-control" type="text" name="nome" maxlength="80" autocomplete="given-name" th:value="${referente?.nome}">
+                </label>
+                <label class="campo">Cognome
+                    <input class="form-control" type="text" name="cognome" maxlength="80" autocomplete="family-name" th:value="${referente?.cognome}">
+                </label>
+                <label class="campo">Telefono
+                    <input class="form-control" type="tel" name="telefono" maxlength="21" autocomplete="tel" th:value="${referente?.telefono}">
+                </label>
+            </div>
+            <div class="form-submit">
+                <button class="btn btn-primary" type="submit">Salva il referente</button>
+                <p class="picus-esito" role="status" aria-live="polite"></p>
+            </div>
+        </section>
     </form>
-    <th:block th:replace="~{fragments/passkey :: passkeyAccount(false)}"></th:block>
+    <section id="profilo-accesso" class="impostazioni-vista" role="tabpanel" aria-labelledby="profilo-tab-accesso" tabindex="0" hidden>
+        <header class="impostazioni-intro">
+            <h2>Accesso all’account</h2>
+            <p>Con una passkey entri con impronta, volto o PIN del dispositivo, senza digitare la password. La password resta valida.</p>
+        </header>
+        <th:block th:replace="~{fragments/passkey :: passkeyAccount(false)}"></th:block>
+    </section>
+    <section id="profilo-assistenti" class="impostazioni-vista" role="tabpanel" aria-labelledby="profilo-tab-assistenti" tabindex="0" hidden>
+        <header class="impostazioni-intro">
+            <h2>Assistenti AI</h2>
+            <p>Collega un assistente al tuo account: legge il vostro lavoro in PICUS e prepara azioni che confermi tu.</p>
+        </header>
+        <p th:replace="~{fragments/assistenti-account :: collega}"></p>
+    </section>
 </div>
 
 </body>
