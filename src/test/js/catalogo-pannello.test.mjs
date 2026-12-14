@@ -182,3 +182,63 @@ test('durante il salvataggio clic fuori, Esc e la X non chiudono; dopo un errore
     await attendi();
     assert.deepEqual(pannelloAperto(pagina.lista), []);
 });
+
+test('una rilettura automatica durante il salvataggio aspetta la risposta: un solo PUT, bozza ed errore restano', async t => {
+    const pagina = paginaCatalogo(t);
+    const sospesa = rispostaInSospeso();
+    pagina.serviPut(() => sospesa.risposta);
+    const [pannello] = await apriModifica(pagina);
+    const modulo = pannello.querySelector('form');
+    modulo.elements = Object.fromEntries(['codice', 'nome', 'descrizione', 'erogabileADistanza', 'attiva']
+        .map(nome => [nome, modulo.querySelector(`[name="${nome}"]`)]));
+    modulo.elements.attiva.checked = true;
+    modulo.elements.nome.value = 'Primo titolo';
+    await modulo.dispatch('input');
+    const invio = modulo.dispatch('submit');
+    await attendi();
+
+    pagina.servi([M01, M02]);
+    await pagina.iscrizioni[0].aggiorna({ automatica: true, segnale: true });
+    await attendi();
+    const [attuale] = pannelloAperto(pagina.lista);
+    assert.equal(attuale, pannello, 'l’elenco non si ridisegna finché il PUT è in corso');
+    assert.deepEqual(pagina.righe(), ['1'], 'la misura nuova arriva dopo la risposta');
+    await attuale.querySelector('[data-azione="chiudi"]').dispatch('click');
+    await modulo.dispatch('submit');
+    assert.equal(pannelloAperto(pagina.lista).length, 1);
+    assert.equal(pagina.chiamate.filter(({ metodo }) => metodo === 'PUT').length, 1, 'un solo salvataggio');
+
+    sospesa.consegna(Response.json({ messaggio: 'Titolo non valido.', campi: { nome: 'Troppo lungo' } }, { status: 409 }));
+    await invio;
+    await attendi();
+    assert.deepEqual(pagina.righe(), ['1', '2'], 'la rilettura rinviata ora si vede');
+    const [ridisegnato] = pannelloAperto(pagina.lista);
+    assert.ok(ridisegnato, 'il pannello resta aperto dopo l’errore');
+    assert.equal(ridisegnato.querySelector('[name="nome"]').value, 'Primo titolo', 'la bozza resta');
+    assert.match(ridisegnato.querySelector('.picus-esito').textContent, /Titolo non valido/);
+    await ridisegnato.querySelector('[data-azione="chiudi"]').dispatch('click');
+    assert.deepEqual(pannelloAperto(pagina.lista), [], 'dopo l’errore il pannello si chiude di nuovo');
+});
+
+test('con il salvataggio riuscito la rilettura rinviata compare e il pannello si chiude', async t => {
+    const pagina = paginaCatalogo(t);
+    const sospesa = rispostaInSospeso();
+    pagina.serviPut(() => sospesa.risposta);
+    const [pannello] = await apriModifica(pagina);
+    const modulo = pannello.querySelector('form');
+    modulo.elements = Object.fromEntries(['codice', 'nome', 'descrizione', 'erogabileADistanza', 'attiva']
+        .map(nome => [nome, modulo.querySelector(`[name="${nome}"]`)]));
+    modulo.elements.attiva.checked = true;
+    const invio = modulo.dispatch('submit');
+    await attendi();
+    pagina.servi([M01, M02]);
+    await pagina.iscrizioni[0].aggiorna({ automatica: true, segnale: true });
+    await attendi();
+
+    sospesa.consegna(Response.json({ ...M01, dati: { ...M01.dati, nome: 'Ascolto' } }));
+    await invio;
+    await attendi();
+    assert.deepEqual(pannelloAperto(pagina.lista), []);
+    assert.deepEqual(pagina.righe(), ['1', '2']);
+    assert.equal(pagina.chiamate.filter(({ metodo }) => metodo === 'PUT').length, 1);
+});
