@@ -20,7 +20,7 @@ import it.unina.picus.comunicazioni.api.ComunicazioniApi.CategoriaNotifica;
 import it.unina.picus.comunicazioni.api.ComunicazioniApi.TipoAvviso;
 
 /**
- * Test di unità della #385 sul catalogo delle notifiche (story #382, criteri 3 e 6 e tabella del catalogo).
+ * Test di unità della #385 sul catalogo delle notifiche (story #382, criteri 3, 6 e 7 e tabella del catalogo).
  *
  * Il catalogo è chiuso: sono notifiche soltanto i tipi della tabella della #382 più le proposte di appuntamento
  * introdotte dalla #398 e il trimestre riaperto introdotto dalla #566, ognuno con un solo filtro. La risposta arrivata

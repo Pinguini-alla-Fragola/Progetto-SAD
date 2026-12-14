@@ -13,6 +13,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 
@@ -26,7 +28,7 @@ import it.unina.picus.shared.IntegrazionePostgresql;
 import it.unina.picus.shared.Paginazione;
 
 /**
- * Test di integrazione della #385 sull'archivio delle notifiche su PostgreSQL 17 (story #382, criteri 1, 3, 4 e 7).
+ * Test di integrazione della #385 sull'archivio delle notifiche su PostgreSQL 17 (story #382, criteri 1, 3, 4, 5, 6 e 8).
  *
  * Le notifiche si scrivono con SQL nella tabella degli avvisi operativi, con istanti scelti dal test, e si leggono
  * con l'archivio dell'applicazione. Si verificano: ordine dalla più recente (a parità di istante per identificativo),
@@ -86,11 +88,18 @@ class ArchivioNotificheJdbcIntegrazioneTest {
     }
 
     private UUID schedeComplete(UUID destinatario, int trimestre, int minuti) {
+        return passaggio(TipoAvviso.SCHEDE_TRIMESTRE_COMPLETE, destinatario, trimestre, 1, minuti);
+    }
+
+    /** Notifica di un passaggio del trimestre del 2026, con il suo progressivo. */
+    private UUID passaggio(TipoAvviso tipo, UUID destinatario, int trimestre, int progressivo, int minuti) {
         UUID id = UUID.randomUUID();
         jdbc.update("""
-                insert into comunicazioni_avvisi_operativi (id, destinatario_id, tipo, registrato_il, anno, trimestre)
-                values (?, ?, 'SCHEDE_TRIMESTRE_COMPLETE', ?, 2026, ?)
-                """, id, destinatario, Timestamp.from(T0.plusSeconds(60L * minuti)), trimestre);
+                insert into comunicazioni_avvisi_operativi
+                    (id, destinatario_id, tipo, registrato_il, anno, trimestre, progressivo)
+                values (?, ?, ?, ?, 2026, ?, ?)
+                """, id, destinatario, tipo.name(), Timestamp.from(T0.plusSeconds(60L * minuti)), trimestre,
+            progressivo);
         return id;
     }
 
@@ -122,16 +131,22 @@ class ArchivioNotificheJdbcIntegrazioneTest {
         });
     }
 
-    @Test
-    @DisplayName("Le schede complete portano anno e trimestre e nessun riferimento a pratiche o comunicazioni")
-    void schedeCompleteConservate() {
-        schedeComplete(opt, 3, 0);
+    @ParameterizedTest(name = "{0}")
+    @EnumSource(value = TipoAvviso.class, names = {"SCHEDE_TRIMESTRE_COMPLETE", "SCHEDE_TRIMESTRE_RIAPERTO"})
+    @DisplayName("Completamento e riapertura portano anno e trimestre del proprio passaggio, non di un altro periodo, "
+        + "e nessun riferimento a pratiche o comunicazioni")
+    void passaggiDelTrimestreConservati(TipoAvviso tipo) {
+        passaggio(TipoAvviso.SCHEDE_TRIMESTRE_COMPLETE, opt, 2, 1, 0);
+        UUID atteso = passaggio(tipo, opt, 3, 2, 1);
 
-        assertThat(archivio.elenco(opt, FiltroNotifiche.TUTTE, TUTTE)).singleElement().satisfies(n -> {
+        assertThat(archivio.elenco(opt, FiltroNotifiche.TUTTE, TUTTE)).first().satisfies(n -> {
+            assertThat(n.id()).isEqualTo(atteso);
+            assertThat(n.tipo()).isEqualTo(tipo);
             assertThat(n.categoria()).isEqualTo(CategoriaNotifica.MONITORAGGIO);
             assertThat(n.anno()).isEqualTo(2026);
             assertThat(n.trimestre()).isEqualTo(3);
             assertThat(n.richiestaId()).isNull();
+            assertThat(n.comunicazioneId()).isNull();
             assertThat(n.nomeMisura()).isNull();
         });
     }

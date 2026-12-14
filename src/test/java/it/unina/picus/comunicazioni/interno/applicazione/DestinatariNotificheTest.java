@@ -45,7 +45,7 @@ import it.unina.picus.utenze.api.UtenzeApi.AccountSintetico;
 import it.unina.picus.utenze.api.UtenzeApi.StatoUtenza;
 
 /**
- * Test di unità della #385 su chi riceve ogni notifica del catalogo (story #382, criteri 1, 2 e 5), con archivio,
+ * Test di unità della #385 su chi riceve ogni notifica del catalogo (story #382, criteri 1, 2, 5 e 6), con archivio,
  * account e segnalazioni sostituiti da mock e orologio fermo.
  *
  * Per ogni riga del catalogo si verifica l'insieme esatto dei destinatari passato all'archivio: gli account attivi del

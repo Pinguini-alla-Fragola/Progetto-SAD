@@ -1,6 +1,7 @@
 package it.unina.picus.comunicazioni.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 import static org.hamcrest.Matchers.hasKey;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -32,8 +33,11 @@ import org.springframework.test.web.servlet.ResultActions;
 
 import com.jayway.jsonpath.JsonPath;
 
+import it.unina.picus.comunicazioni.api.NotificheMonitoraggioApi.PassaggioTrimestre;
 import it.unina.picus.monitoraggio.CalendarioMonitoraggioDiProva;
 import it.unina.picus.monitoraggio.interno.dominio.FigureDiProva;
+import it.unina.picus.rendicontazioneremota.interno.applicazione.EventiRendicontazione;
+import it.unina.picus.rendicontazioneremota.interno.applicazione.EventoRendicontazione.CambioTrimestre;
 import it.unina.picus.shared.AccessoDiProva;
 import it.unina.picus.shared.DatiSintetici;
 import it.unina.picus.shared.IntegrazionePostgresql;
@@ -44,18 +48,22 @@ import tools.jackson.databind.json.JsonMapper;
  * Test black box della #385 sui criteri di accettazione della User Story #382 "Consultare e filtrare le notifiche dal
  * centro notifiche".
  *
- * Fonti. Gli esiti attesi vengono dagli 8 criteri, dalle regole e dal catalogo della #382 e dai criteri di
+ * Fonti. Gli esiti attesi vengono dai 9 criteri, dalle regole e dal catalogo della #382 e dai criteri di
  * completamento della #385. Nei nomi dei test CA-nn indica l'n-esimo criterio della #382: CA-01 notifica nel centro
  * notifiche dalla più recente, con tipo, data e ora e collegamento, e contatore che aumenta; CA-02 nessuna notifica
  * all'account che compie l'azione; CA-03 filtri Richieste, Disponibilità, Comunicazioni, Monitoraggio e «Solo non
  * lette»; CA-04 lettura valida su tutti i dispositivi, anche con «Segna tutte come lette»; CA-05 una sola notifica
- * «Schede del trimestre complete» con l'ultima scheda attesa; CA-06 nuove richieste in coda solo come contatore della
- * voce «Richieste»; CA-07 nessun accesso alle notifiche di un altro account dall'API; CA-08 nessun dato degli assistiti
- * né testo delle comunicazioni. CAT indica una riga del catalogo, ESC un caso escluso.
+ * «Schede del trimestre complete» per passaggio; CA-06 «Nuove schede operatore da ricevere» alla riapertura di un
+ * trimestre completo nel servizio di rendicontazione; CA-07 nuove richieste in coda solo come contatore della voce
+ * «Richieste», che si azzera all'apertura della coda; CA-08 nessun accesso alle notifiche di un altro account
+ * dall'API; CA-09 nessun dato degli assistiti né testo delle comunicazioni. CAT indica una riga del catalogo, ESC un
+ * caso escluso.
  *
  * Approccio. Le azioni e le letture passano solo dalle rotte HTTP reali, con login reale e token CSRF
  * (SessioneDiProva). Il database si usa soltanto per preparare gli account (DatiSintetici), per il codice fiscale
- * degli operatori e per svuotare i dati prima e dopo ogni test. Dopo ogni azione si confrontano le notifiche nuove di
+ * degli operatori e per svuotare i dati prima e dopo ogni test. Per CA-06 il passaggio del trimestre arriva dal
+ * servizio della rendicontazione, un sistema esterno: il test lo consegna al punto d'ingresso dei suoi eventi
+ * (EventiRendicontazione), lo stesso che usa l'ascolto della coda dei messaggi. Dopo ogni azione si confrontano le notifiche nuove di
  * tutti gli account della prova, compresi l'autore dell'azione e gli account estranei, così un sistema che notifica
  * troppo o troppo poco non supera la suite.
  *
@@ -113,6 +121,9 @@ class CentroNotificheBlackBoxTest {
     /** Calendario del Monitoraggio: si compila solo il trimestre appena concluso, qui il 2° del 2026. */
     @Autowired
     private CalendarioMonitoraggioDiProva calendario;
+    /** Punto d'ingresso degli eventi del servizio della rendicontazione (sistema esterno, CA-06). */
+    @Autowired
+    private EventiRendicontazione eventiRendicontazione;
 
     private DatiSintetici dati;
     private AccessoDiProva accesso;
@@ -364,7 +375,7 @@ class CentroNotificheBlackBoxTest {
         assertThat(nonLette(titolare)).isEqualTo(1);
     }
 
-    // ------------------------------------------------------------------ CA-05 e casi esclusi
+    // ------------------------------------------------------------------ CA-05, CA-06, CA-07 e casi esclusi
 
     @Test
     @DisplayName("CA-05 · ESC Le singole schede non notificano; l'ultima scheda attesa secondo il riepilogo del "
@@ -411,7 +422,32 @@ class CentroNotificheBlackBoxTest {
     }
 
     @Test
-    @DisplayName("CA-06 · ESC Le nuove richieste in coda aumentano il contatore «Richieste» del Banco, senza notifiche")
+    @DisplayName("CA-06 Riapertura di un trimestre completo nel servizio di rendicontazione: ogni account del Banco legge "
+        + "«Nuove schede operatore da ricevere» con il trimestre riaperto, non quello di un altro periodo")
+    void riaperturaDelTrimestre() throws Exception {
+        passaggio(PassaggioTrimestre.COMPLETATO, 3, 1);
+        passaggio(PassaggioTrimestre.COMPLETATO, 2, 1);
+
+        Map<UUID, List<String>> nuove = nuoveDopo(() -> passaggio(PassaggioTrimestre.RIAPERTO, 3, 2));
+
+        assertThat(nuove).isEqualTo(Map.of(
+            banco, List.of("SCHEDE_TRIMESTRE_RIAPERTO"),
+            secondoBanco, List.of("SCHEDE_TRIMESTRE_RIAPERTO")));
+        for (UUID account : List.of(banco, secondoBanco)) {
+            assertThat(notifiche(account, "categoria=monitoraggio"))
+                .as("notifiche Monitoraggio di %s, dalla più recente", this.account.get(account))
+                .extracting(n -> n.get("tipo"), n -> n.get("categoria"), n -> n.get("anno"), n -> n.get("trimestre"))
+                .containsExactly(
+                    tuple("SCHEDE_TRIMESTRE_RIAPERTO", "MONITORAGGIO", 2026, 3),
+                    tuple("SCHEDE_TRIMESTRE_COMPLETE", "MONITORAGGIO", 2026, 2),
+                    tuple("SCHEDE_TRIMESTRE_COMPLETE", "MONITORAGGIO", 2026, 3));
+        }
+        assertThat(nonLette(banco)).isEqualTo(3);
+    }
+
+    @Test
+    @DisplayName("CA-07 · ESC Le nuove richieste in coda aumentano il contatore «Richieste» del Banco, senza notifiche; "
+        + "aprire la coda lo azzera")
     void nuoveRichiesteInCoda() throws Exception {
         come(banco).post("/api/richieste/coda/apertura", null).andExpect(status().isOk())
             .andExpect(jsonPath("$.nuove").value(0));
@@ -425,10 +461,15 @@ class CentroNotificheBlackBoxTest {
         come(banco).get("/api/richieste/coda/nuove").andExpect(status().isOk())
             .andExpect(jsonPath("$.nuove").value(2));
         assertThat(nonLette(banco)).isZero();
+
+        come(banco).post("/api/richieste/coda/apertura", null).andExpect(status().isOk())
+            .andExpect(jsonPath("$.nuove").value(0));
+        come(banco).get("/api/richieste/coda/nuove").andExpect(jsonPath("$.nuove").value(0));
     }
 
     @Test
-    @DisplayName("ESC La risposta arrivata dopo il ritiro resta una nota del contatto: nessuna notifica a nessuno")
+    @DisplayName("ESC La risposta arrivata dopo il ritiro riceve 409 e resta una nota del contatto: nessuna notifica a "
+        + "nessuno")
     void rispostaDopoIlRitiro() throws Exception {
         UUID richiesta = presaInCarico(titolare);
         UUID contatto = interpella(richiesta, erogatrice);
@@ -436,8 +477,11 @@ class CentroNotificheBlackBoxTest {
 
         Map<UUID, List<String>> nuove = nuoveDopo(() ->
             come(erogatrice).post("/api/contatti-disponibilita/{id}/risposta", "{\"disponibile\": true}", contatto)
-                .andExpect(status().is4xxClientError()));
+                .andExpect(status().isConflict()));
 
+        // la risposta è stata gestita come tardiva: la nota esiste sul contatto, per l'erogatore che ha risposto
+        come(erogatrice).get("/api/avvisi").andExpect(status().isOk())
+            .andExpect(jsonPath("$[?(@.tipo == 'RISPOSTA_TARDIVA')].contattoId").value(contatto.toString()));
         assertThat(nuove).isEmpty();
         assertThat(tipi(erogatrice, "")).containsExactly("CONTATTO_RITIRATO", "RICHIESTA_DISPONIBILITA");
     }
@@ -619,10 +663,10 @@ class CentroNotificheBlackBoxTest {
         assertThat(nonLette(titolare)).isEqualTo(1);
     }
 
-    // ------------------------------------------------------------------ CA-07: solo le proprie notifiche
+    // ------------------------------------------------------------------ CA-08: solo le proprie notifiche
 
     @Test
-    @DisplayName("CA-07 Un altro account, OPT o Banco, non apre la notifica altrui: 404 e la notifica resta da leggere")
+    @DisplayName("CA-08 Un altro account, OPT o Banco, non apre la notifica altrui: 404 e la notifica resta da leggere")
     void aperturaDiUnaNotificaAltrui() throws Exception {
         comunicazione("TUTTE_LE_OPT", null);
         String diTitolare = idNotifica(titolare, "COMUNICAZIONE_RICEVUTA");
@@ -638,13 +682,13 @@ class CentroNotificheBlackBoxTest {
     }
 
     @Test
-    @DisplayName("CA-07 Una notifica inesistente non si apre: 404")
+    @DisplayName("CA-08 Una notifica inesistente non si apre: 404")
     void aperturaDiUnaNotificaInesistente() throws Exception {
         come(titolare).post(NOTIFICHE + "/{id}/lettura", null, UUID.randomUUID()).andExpect(status().isNotFound());
     }
 
     @Test
-    @DisplayName("CA-07 Parametri inventati per scegliere un altro destinatario sono ignorati: si leggono le proprie")
+    @DisplayName("CA-08 Parametri inventati per scegliere un altro destinatario sono ignorati: si leggono le proprie")
     void elencoDiUnAltroDestinatario() throws Exception {
         comunicazione("TUTTE_LE_OPT", null);
         String diTitolare = idNotifica(titolare, "COMUNICAZIONE_RICEVUTA");
@@ -655,7 +699,7 @@ class CentroNotificheBlackBoxTest {
     }
 
     @Test
-    @DisplayName("CA-07 «Segna tutte come lette» di un account non tocca le notifiche degli altri")
+    @DisplayName("CA-08 «Segna tutte come lette» di un account non tocca le notifiche degli altri")
     void segnaTutteSoloLeProprie() throws Exception {
         comunicazione("TUTTE_LE_OPT", null);
 
@@ -667,7 +711,7 @@ class CentroNotificheBlackBoxTest {
     }
 
     @Test
-    @DisplayName("CA-07 Senza sessione nessuna rotta del centro notifiche risponde con dati: 401")
+    @DisplayName("CA-08 Senza sessione nessuna rotta del centro notifiche risponde con dati: 401")
     void senzaSessione() throws Exception {
         comunicazione("TUTTE_LE_OPT", null);
         String id = idNotifica(titolare, "COMUNICAZIONE_RICEVUTA");
@@ -681,10 +725,10 @@ class CentroNotificheBlackBoxTest {
         assertThat(nonLette(titolare)).isEqualTo(1);
     }
 
-    // ------------------------------------------------------------------ CA-08: nessun dato degli assistiti
+    // ------------------------------------------------------------------ CA-09: nessun dato degli assistiti
 
     @Test
-    @DisplayName("CA-08 Le notifiche portano solo riferimenti: nessuna descrizione, oggetto o testo delle comunicazioni")
+    @DisplayName("CA-09 Le notifiche portano solo riferimenti: nessuna descrizione, oggetto o testo delle comunicazioni")
     void soloRiferimenti() throws Exception {
         UUID richiesta = presaInCarico(titolare);
         UUID contatto = interpella(richiesta, erogatrice);
@@ -841,6 +885,15 @@ class CentroNotificheBlackBoxTest {
         come(banco).get("/api/monitoraggio/trimestri/2026/2").andExpect(status().isOk())
             .andExpect(jsonPath("$.operatori.ricevute").value(ricevute))
             .andExpect(jsonPath("$.operatori.attese").value(attese));
+    }
+
+    /**
+     * Passaggio del trimestre del 2026 come lo consegna il servizio della rendicontazione, con un identificativo di
+     * messaggio nuovo: il servizio è un sistema esterno e questo è il suo punto d'ingresso in PICUS.
+     */
+    private void passaggio(PassaggioTrimestre passaggio, int trimestre, int progressivo) {
+        assertThat(eventiRendicontazione.elabora(UUID.randomUUID(),
+            new CambioTrimestre(passaggio, 2026, trimestre, progressivo))).as("messaggio elaborato").isTrue();
     }
 
     private void scheda(UUID autore, String corpo) throws Exception {

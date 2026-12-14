@@ -40,7 +40,7 @@ import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.RuoloUtente;
 
 /**
- * Test di unità della #385 sul servizio del centro notifiche (story #382, criteri 1, 3, 4 e 7), con archivio e
+ * Test di unità della #385 sul servizio del centro notifiche (story #382, criteri 1, 3, 4 e 8), con archivio e
  * segnalazioni sostituiti da mock e orologio fermo.
  *
  * Classi di equivalenza sull'identità (valida, assente, senza account, senza ruolo), sull'esito della lettura (notifica

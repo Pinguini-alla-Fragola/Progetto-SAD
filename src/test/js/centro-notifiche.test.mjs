@@ -1,5 +1,5 @@
 /**
- * Test di unità della #385 sul centro notifiche della testata (story #382, criteri 1, 3, 4 e 8): titolo e
+ * Test di unità della #385 sul centro notifiche della testata (story #382, criteri 1, 3, 4 e 9): titolo e
  * collegamento di ogni tipo del catalogo, seconda riga senza dati degli assistiti, contatore della campanella,
  * parametri dei filtri inviati all'API, testi dell'elenco vuoto e riga letta o non letta. Il DOM è quello minimo
  * condiviso dai test dell'interfaccia.
