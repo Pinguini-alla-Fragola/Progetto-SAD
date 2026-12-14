@@ -103,8 +103,13 @@ public interface RichiestaRepository {
      */
     Optional<OrigineTransizione> origineIngresso(UUID richiestaId, StatoRichiesta stato);
 
-    /** Conta gli appuntamenti confermati futuri per erogatore con una query aggregata. */
-    Map<UUID, Integer> carichiConfermati(Instant da);
+    /**
+     * Legge insieme i confermati da un istante incluso e le pratiche da fissare.
+     *
+     * @param da istante di riferimento del server
+     * @return carichi per erogatore, omettendo quelli senza impegni
+     */
+    Map<UUID, CaricoErogatore> carichi(Instant da);
 
     /** Cerca un invio nel solo perimetro della OPT titolare. */
     Optional<RichiestaDiMisura> cercaPerInvio(UUID titolareId, UUID riferimentoInvio);

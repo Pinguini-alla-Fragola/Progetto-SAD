@@ -276,7 +276,33 @@ class CoordinamentoRichiesteControllerTest {
             assertThat(ambiti).containsExactly(STESSO_COMUNE, STESSO_COMUNE, STESSO_COMUNE,
                     COMUNE_LIMITROFO, COMUNE_LIMITROFO, A_DISTANZA);
             assertThat(carichi).containsExactly(1, 2, 0, 0, 0, 0);
+            assertThat(JsonPath.<List<Boolean>>read(corpo, "$[*].caricoMinore"))
+                    .containsExactly(true, false, false, false, false, false);
+            assertThat(JsonPath.<List<Integer>>read(corpo, "$[*].praticheDaFissare")).containsOnly(0);
+            List<Number> attese = JsonPath.read(corpo, "$[*].ricalcoloTraMs");
+            assertThat(attese).hasSize(6).allMatch(ms -> ms.longValue() > 0).containsOnly(attese.getFirst());
             assertThat(account).doesNotContain(titolare.toString(), optEstranea.toString());
+        }
+
+        @Test
+        @DisplayName("Un altro dettaglio vede una pratica da fissare solo dopo l'assegnazione")
+        void caricoDiAltraPratica() throws Exception {
+            UUID osservata = presaInCaricoDiProva();
+            UUID altra = presaInCaricoDiProva();
+            UUID contatto = contattoCreato(altra, optLocale, STESSO_COMUNE);
+            risposta(optLocale, OPT, contatto, true).andExpect(status().isOk());
+            mvc.perform(get("/api/richieste/{id}/candidati", osservata).with(come(banco, BANCO)))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$[1].praticheDaFissare").value(0));
+            assegna(banco, BANCO, contatto).andExpect(status().isOk());
+            String corpo = mvc.perform(get("/api/richieste/{id}/candidati", osservata).with(come(banco, BANCO)))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$[1].erogatore.accountId").value(optLocale.toString()))
+                    .andExpect(jsonPath("$[1].praticheDaFissare").value(1))
+                    .andExpect(jsonPath("$[1].caricoAppuntamenti").value(0))
+                    .andExpect(jsonPath("$[1].caricoMinore").value(false))
+                    .andReturn().getResponse().getContentAsString();
+            assertThat(corpo).doesNotContain(altra.toString(), contatto.toString());
         }
 
         @Test

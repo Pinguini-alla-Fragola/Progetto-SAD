@@ -48,11 +48,16 @@ public class ProfiloOptJpa {
             return false;
         }
         this.comuneCodice = nuovoComune;
-        boolean avevaSede = sedeIndirizzo != null || sedeLatitudine != null || sedeLongitudine != null;
+        boolean avevaSede = haSede();
         this.sedeIndirizzo = null;
         this.sedeLatitudine = null;
         this.sedeLongitudine = null;
         return avevaSede;
+    }
+
+    /** @return se il cambio di comune eliminerebbe dati della sede */
+    public boolean haSede() {
+        return sedeIndirizzo != null || sedeLatitudine != null || sedeLongitudine != null;
     }
 
     /**

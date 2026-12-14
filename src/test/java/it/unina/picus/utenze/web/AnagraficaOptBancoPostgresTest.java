@@ -3,11 +3,14 @@ package it.unina.picus.utenze.web;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
 import java.util.UUID;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -17,12 +20,14 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockHttpSession;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
 import it.unina.picus.shared.DatiSintetici;
 import it.unina.picus.shared.IntegrazionePostgresql;
+import it.unina.picus.shared.OraDiRoma;
 
 /**
  * Il Banco cambia denominazione e comune di un'OPT dal dettaglio dell'account, con PostgreSQL e sicurezza reali: l'OPT
@@ -141,6 +146,61 @@ class AnagraficaOptBancoPostgresTest {
 
         assertThat(jdbc.queryForObject("select comune_codice from utenze_profili_opt where account_id = ?",
                 String.class, opt)).isEqualTo("napoli");
+    }
+
+    @Test
+    @DisplayName("#669 · Esportazione vuota, creazione manuale e CSV, dati aggiornati e reimportazione invariata")
+    void esportaAnagraficaCorrente() throws Exception {
+        String intestazione = "codice_struttura;nome_opt;comune;email\r\n";
+        assertThat(esporta()).isEqualTo(intestazione);
+        account.operatore(AccountConAccesso.email("operatore"));
+        UUID revocata = account.opt(AccountConAccesso.email("revocata"));
+        mvc.perform(post("/api/opt/" + revocata + "/revoca").session(banco).with(csrf())).andExpect(status().isOk());
+        UUID attiva = account.opt("iniziale@picus.test");
+        jdbc.update("update utenze_profili_opt set codice_struttura = 'A' where account_id = ?", attiva);
+        mvc.perform(post("/api/opt").session(banco).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"codiceStruttura":"B","nome":"Ente due","comune":"061005","email":"due@picus.test"}
+                        """)).andExpect(status().isCreated());
+        var righe = new StringBuilder(intestazione);
+        for (int i = 100; i < 130; i++) {
+            righe.append("C").append(i).append(";Ente;063049;c").append(i).append("@picus.test\r\n");
+        }
+        caricaCsv("/api/opt/importazioni", righe.toString()).andExpect(jsonPath("$.righe.length()").value(30));
+        assertThat(esporta()).contains("iniziale@picus.test").doesNotContain("revocata@", "operatore@");
+        aggiorna(banco, attiva, """
+                {"nome":"Città; \\"Nuova\\"","comune":"portici"}
+                """).andExpect(status().isOk());
+        mvc.perform(put("/api/opt/" + attiva + "/email").session(banco).with(csrf())
+                .contentType(MediaType.APPLICATION_JSON).content("{\"email\":\"corretta@picus.test\"}"))
+                .andExpect(status().isOk());
+        String scaricato = esporta();
+        assertThat(scaricato).isEqualTo(intestazione
+                + "A;\"Città; \"\"Nuova\"\"\";063059;corretta@picus.test\r\n"
+                + "B;Ente due;061005;due@picus.test\r\n" + righe.substring(intestazione.length()));
+        caricaCsv("/api/opt/importazioni/verifica", scaricato)
+                .andExpect(jsonPath("$.righe.length()").value(32))
+                .andExpect(jsonPath("$.righe[?(@.esito != 'INVARIATA')]").isEmpty())
+                .andExpect(jsonPath("$.confronti").isEmpty());
+    }
+
+    private String esporta() throws Exception {
+        var prima = LocalDate.now(OraDiRoma.FUSO);
+        var risposta = mvc.perform(get("/api/opt/anagrafica.csv").session(banco))
+                .andExpect(status().isOk()).andReturn().getResponse();
+        assertThat(risposta.getContentType()).isEqualToIgnoringCase("text/csv;charset=UTF-8");
+        assertThat(risposta.getHeader("Cache-Control")).contains("no-store");
+        var nome = org.springframework.http.ContentDisposition.parse(risposta.getHeader("Content-Disposition"));
+        assertThat(nome.isAttachment()).isTrue();
+        assertThat(nome.getFilename()).isIn("PICUS_OPT_" + prima + ".csv",
+                "PICUS_OPT_" + LocalDate.now(OraDiRoma.FUSO) + ".csv");
+        return risposta.getContentAsString(StandardCharsets.UTF_8);
+    }
+
+    private ResultActions caricaCsv(String rotta, String csv) throws Exception {
+        var allegato = new MockMultipartFile("file", "opt.csv", "text/csv", csv.getBytes(StandardCharsets.UTF_8));
+        return mvc.perform(multipart(rotta).file(allegato).session(banco).with(csrf().asHeader()))
+                .andExpect(status().isOk());
     }
 
     private ResultActions aggiorna(MockHttpSession sessione, UUID opt, String corpo) throws Exception {

@@ -1,5 +1,5 @@
 import { filterItems, leggiStato, paginate, salvaStato } from './list-state.js';
-import { el, pulsante as button } from './dom.js';
+import { el, pulsante as button, riordinaFigli } from './dom.js';
 
 const views = new WeakMap();
 const collator = new Intl.Collator('it', { numeric: true, sensitivity: 'base' });
@@ -232,6 +232,19 @@ export function renderList(container, rows, options = {}) {
     let view = views.get(container);
     if (!view || !container.contains(view.tools)) { view = new ListView(container); views.set(container, view); }
     return view.update(rows, options);
+}
+
+/** Applica un nuovo ordine alle sole righe presenti, conservando filtri, pagina e azione a fuoco. */
+export function riordinaLista(container, confronto) {
+    const view = views.get(container);
+    if (!view) return;
+    const scorrimento = container.scrollTop;
+    view.entries.sort((a, b) => confronto(a.row, b.row));
+    const indice = view.matching().findIndex(entry => entry.row.contains(document.activeElement));
+    if (indice >= 0) view.page = Math.floor(indice / view.pageSize) + 1;
+    riordinaFigli(view.items, view.entries.map(entry => entry.row));
+    view.render();
+    container.scrollTop = scorrimento;
 }
 
 export function listRow(row, { text, filters = {}, data } = {}) {

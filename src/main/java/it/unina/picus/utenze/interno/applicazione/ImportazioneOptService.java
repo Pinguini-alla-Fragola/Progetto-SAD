@@ -1,8 +1,12 @@
 package it.unina.picus.utenze.interno.applicazione;
 
 import java.io.InputStream;
+import java.security.DigestInputStream;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HexFormat;
 import java.util.List;
+import java.util.Map;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -46,8 +50,24 @@ public class ImportazioneOptService {
      * @throws it.unina.picus.shared.AccessoNegatoException se l'attore non è il Banco
      */
     public ReportImportazioneOpt importa(IdentitaAutenticata attore, InputStream file) {
+        return importa(attore, file, null);
+    }
+
+    /**
+     * Applica le righe valide. Solo le rimozioni di sede richiedono un avviso corrispondente
+     * nella verifica del Banco, da ricontrollare sotto il lock della singola OPT.
+     *
+     * @param attore identità del Banco
+     * @param file CSV da leggere e chiudere
+     * @param avvisi avvisi prelevati dalla sessione, oppure {@code null} in assenza di verifica
+     * @return rapporto finale senza i dati di confronto
+     */
+    public ReportImportazioneOpt importa(IdentitaAutenticata attore, InputStream file, AvvisiSedeOpt avvisi) {
         RegoleAccessoUtenze.verificaBanco(attore);
-        var righe = LettoreCsvOpt.leggi(file);
+        var csv = lettoConImpronta(file);
+        var righe = csv.righe();
+        Map<Long, String> sedi = avvisi == null ? Map.of() : avvisi.per(attore.accountId(), csv.impronta());
+        PassoRiga conferma = (numero, dati) -> elaborazione.applica(attore.accountId(), numero, dati, sedi.get(numero));
         List<RisultatoRiga> esiti = new ArrayList<>(righe.size());
         Long rigaInErrore = null;
         for (Riga riga : righe) {
@@ -57,7 +77,7 @@ public class ImportazioneOptService {
                 continue;
             }
             try {
-                esiti.add(elabora(riga, (numero, dati) -> elaborazione.applica(attore.accountId(), numero, dati)));
+                esiti.add(elabora(riga, conferma));
             } catch (RuntimeException ex) {
                 // Solo il tipo di errore: il messaggio di un errore del database può contenere i valori della riga.
                 LOG.error("Importazione OPT interrotta alla riga {} (causa={})", riga.numero(),
@@ -84,12 +104,51 @@ public class ImportazioneOptService {
      * @throws CsvOptNonValidoException se il file non può essere elaborato
      * @throws it.unina.picus.shared.AccessoNegatoException se l'attore non è il Banco
      */
-    public ReportImportazioneOpt verifica(IdentitaAutenticata attore, InputStream file) {
-        RegoleAccessoUtenze.verificaBanco(attore);
-        return new ReportImportazioneOpt(LettoreCsvOpt.leggi(file).stream()
-                .map(riga -> elabora(riga, elaborazione::prevedi))
-                .toList());
+    public AnteprimaImportazioneOpt verifica(IdentitaAutenticata attore, InputStream file) {
+        return verificaConAvvisi(attore, file).anteprima();
     }
+
+    /** Separa i dati da mostrare al Banco dalle impronte riservate alla sessione. */
+    public record Verifica(AnteprimaImportazioneOpt anteprima, AvvisiSedeOpt avvisi) {}
+
+    /**
+     * Prepara gli avvisi nella stessa lettura che produce i confronti per il Banco.
+     *
+     * @param attore identità del Banco
+     * @param file CSV da leggere e chiudere
+     * @return anteprima e rimozioni da controllare alla conferma
+     */
+    public Verifica verificaConAvvisi(IdentitaAutenticata attore, InputStream file) {
+        RegoleAccessoUtenze.verificaBanco(attore);
+        var csv = lettoConImpronta(file);
+        var sedi = new HashMap<Long, String>();
+        var confronti = new HashMap<Long, AnteprimaImportazioneOpt.Confronto>();
+        var esiti = new ArrayList<RisultatoRiga>();
+        PassoRiga verifica = (numero, dati) -> {
+            var prevista = elaborazione.prevedi(numero, dati);
+            if (prevista.confronto() != null) {
+                confronti.put(numero, prevista.confronto());
+            }
+            if (prevista.sedeDaRimuovere() != null) {
+                sedi.put(numero, prevista.sedeDaRimuovere());
+            }
+            return prevista.risultato();
+        };
+        for (Riga riga : csv.righe()) {
+            esiti.add(elabora(riga, verifica));
+        }
+        return new Verifica(new AnteprimaImportazioneOpt(esiti, confronti),
+                new AvvisiSedeOpt(attore.accountId(), csv.impronta(), sedi));
+    }
+
+    /** Calcola l'impronta durante la lettura del CSV, senza trattenerne una seconda copia. */
+    private static Csv lettoConImpronta(InputStream file) {
+        var digest = AvvisiSedeOpt.sha256();
+        var righe = LettoreCsvOpt.leggi(new DigestInputStream(file, digest));
+        return new Csv(righe, HexFormat.of().formatHex(digest.digest()));
+    }
+
+    private record Csv(List<Riga> righe, String impronta) {}
 
     private static RisultatoRiga elabora(Riga riga, PassoRiga passo) {
         var motivi = new ArrayList<>(riga.errori());
