@@ -5,8 +5,8 @@ import org.springframework.jdbc.core.JdbcTemplate;
 /**
  * Supporto dei test della #376 che leggono il registro delle operazioni da PostgreSQL.
  *
- * <p>Ogni comando tracciato di qualunque test scrive una voce, quindi chi conta o elenca le voci svuota il registro
- * prima di ogni caso. Pulire anche dopo non serve: le altre classi non leggono il registro.</p>
+ * Ogni comando tracciato di qualunque test scrive una voce, quindi chi conta o elenca le voci svuota il registro
+ * prima di ogni caso. Pulire anche dopo non serve: le altre classi non leggono il registro.
  */
 public final class RegistroDiProva {
 

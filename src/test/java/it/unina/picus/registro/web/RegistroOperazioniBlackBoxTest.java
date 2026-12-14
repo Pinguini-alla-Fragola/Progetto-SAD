@@ -464,7 +464,8 @@ class RegistroOperazioniBlackBoxTest {
     }
 
     @Test
-    @DisplayName("CA-06 Interfaccia: la scheda del registro è solo nell'area del Banco")
+    @DisplayName("CA-06 Interfaccia: la scheda del registro è solo nell'area del Banco; OPT e Operatore ricevono 403, "
+        + "chi non ha effettuato l'accesso torna al login")
     void interfacciaRiservataAlBanco() throws Exception {
         String areaBanco = pagina(client.accedi(banco), "/banco/dashboard", 200);
         String areaOpt = pagina(client.accedi(opt), "/opt/dashboard", 200);
@@ -476,6 +477,14 @@ class RegistroOperazioniBlackBoxTest {
             "Registro delle operazioni");
         pagina(client.accedi(opt), "/banco/dashboard", 403);
         pagina(client.accedi(operatore), "/banco/dashboard", 403);
+
+        MockHttpServletResponse anonima = client.anonima()
+            .esegui(get("/banco/dashboard").accept(MediaType.TEXT_HTML))
+            .andReturn().getResponse();
+        assertThat(anonima.getStatus()).as("pagina del Banco senza accesso").isEqualTo(302);
+        assertThat(anonima.getRedirectedUrl()).as("destinazione del rinvio").endsWith("/login");
+        assertThat(anonima.getContentAsString(StandardCharsets.UTF_8))
+            .doesNotContain("impostazioni-registro", "registro-filtri");
     }
 
     private static String pagina(Sessione sessione, String percorso, int stato) throws Exception {

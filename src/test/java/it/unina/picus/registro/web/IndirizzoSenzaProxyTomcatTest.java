@@ -11,8 +11,8 @@ import it.unina.picus.shared.IntegrazioneTomcat;
  * Test di integrazione della #376 senza proxy (story #373, criterio 4): la configurazione predefinita
  * (PICUS_FORWARD_HEADERS=none), in cui un client non può dichiarare un indirizzo diverso dal proprio.
  *
- * <p>Usa {@link IntegrazioneTomcat} come PagineErroreTomcatTest e le altre classi su Tomcat reale senza esigenze
- * proprie: Spring riusa il loro contesto invece di avviare un altro Tomcat.</p>
+ * Usa {@link IntegrazioneTomcat} come PagineErroreTomcatTest e le altre classi su Tomcat reale senza esigenze
+ * proprie: Spring riusa il loro contesto invece di avviare un altro Tomcat.
  */
 @IntegrazioneTomcat
 @DisplayName("#376 Indirizzo IP senza proxy: X-Forwarded-For ignorato (Tomcat reale)")
