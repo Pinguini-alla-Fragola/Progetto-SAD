@@ -33,31 +33,31 @@ class AccountAssistentiController {
     private final ServizioCollegamenti collegamenti;
     private final ServizioImpostazioniAssistenti impostazioni;
     private final IndirizziAssistenti indirizzi;
-    private final ConfermaAzioni conferme;
+    private final ConfermaAzioni confermaAzioni;
 
     AccountAssistentiController(ServizioCollegamenti collegamenti, ServizioImpostazioniAssistenti impostazioni,
-            IndirizziAssistenti indirizzi, ConfermaAzioni conferme) {
+            IndirizziAssistenti indirizzi, ConfermaAzioni confermaAzioni) {
         this.collegamenti = collegamenti;
         this.impostazioni = impostazioni;
         this.indirizzi = indirizzi;
-        this.conferme = conferme;
+        this.confermaAzioni = confermaAzioni;
     }
 
     @GetMapping(value = ACCOUNT, produces = MediaType.APPLICATION_JSON_VALUE)
     SchedaJson scheda(IdentitaAutenticata attore) {
         return new SchedaJson(impostazioni.attivi(attore.ruolo()), indirizzi.risorsa(),
                 collegamenti.miei(attore).stream().map(CollegamentiAssistentiController.CollegamentoJson::da).toList(),
-                conferme.inAttesa(attore).stream().map(DaConfermareJson::da).toList());
+                confermaAzioni.inAttesa(attore).stream().map(DaConfermareJson::da).toList());
     }
 
     @PostMapping(value = AZIONI + "/{id}/conferma", produces = MediaType.APPLICATION_JSON_VALUE)
     ResponseEntity<EsitoJson> conferma(@PathVariable UUID id, IdentitaAutenticata attore) {
-        return EsitoJson.risposta(conferme.confermaSenzaModulo(attore, id));
+        return EsitoJson.risposta(confermaAzioni.confermaSenzaModulo(attore, id));
     }
 
     @PostMapping(value = AZIONI + "/{id}/annullamento", produces = MediaType.APPLICATION_JSON_VALUE)
     ResponseEntity<EsitoJson> annulla(@PathVariable UUID id, IdentitaAutenticata attore) {
-        return EsitoJson.risposta(conferme.annulla(attore, id));
+        return EsitoJson.risposta(confermaAzioni.annulla(attore, id));
     }
 
     /**

@@ -133,7 +133,7 @@ class ImpostazioniAssistentiController {
     @PutMapping(value = "/conferma", consumes = MediaType.APPLICATION_JSON_VALUE)
     ResponseEntity<?> aggiornaConferma(@RequestBody ModificaConfermaJson corpo, IdentitaAutenticata attore) {
         if (corpo.modalita() == null) {
-            return nonValida("modalita", ModificaConfermaJson.MODALITA_AMMESSE);
+            return nonValida("modalita", ModificaConfermaJson.MESSAGGIO_MODALITA);
         }
         if (corpo.versioneRecord() == null || corpo.versioneRecord() < 0) {
             return nonValida("versioneRecord", ModificaRuoloJson.REVISIONE);
@@ -233,10 +233,10 @@ class ImpostazioniAssistentiController {
      * @param versioneRecord revisione letta
      */
     @JsonRigoroso(campo = "conferma", messaggio = "Usa solo i campi modalita e versioneRecord.")
-    record ModificaConfermaJson(@FormatoJson(ModificaConfermaJson.MODALITA_AMMESSE) ModalitaConferma modalita,
+    record ModificaConfermaJson(@FormatoJson(ModificaConfermaJson.MESSAGGIO_MODALITA) ModalitaConferma modalita,
             @FormatoJson(ModificaRuoloJson.REVISIONE) Long versioneRecord) {
 
-        static final String MODALITA_AMMESSE = "Scegli CHAT o PICUS.";
+        static final String MESSAGGIO_MODALITA = "Scegli CHAT o PICUS.";
     }
 
     /**
