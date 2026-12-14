@@ -105,7 +105,9 @@ class DocumentiClientHttp implements DocumentiClient {
             if (!https) {
                 return scambia(diretta, indirizzo, scadenza);
             }
-            try (SSLSocket tls = protetta(diretta, indirizzo.getHost(), porta)) {
+            SSLSocketFactory fabbrica = (SSLSocketFactory) SSLSocketFactory.getDefault();
+            try (SSLSocket tls = (SSLSocket) fabbrica.createSocket(diretta, indirizzo.getHost(), porta, true)) {
+                verificaNome(tls, indirizzo.getHost());
                 return scambia(tls, indirizzo, scadenza);
             }
         } catch (SocketTimeoutException e) {
@@ -135,24 +137,13 @@ class DocumentiClientHttp implements DocumentiClient {
         return leggiRisposta(socket, scadenza);
     }
 
-    /**
-     * TLS sopra la connessione già aperta, con SNI e verifica del certificato sul nome del dominio. Se l'handshake
-     * fallisce la connessione TLS si chiude qui; se riesce la chiude chi la riceve.
-     */
-    private static SSLSocket protetta(Socket diretta, String host, int porta) throws IOException {
-        SSLSocket tls = (SSLSocket) ((SSLSocketFactory) SSLSocketFactory.getDefault()).createSocket(diretta, host,
-                porta, true);
-        try {
-            SSLParameters parametri = tls.getSSLParameters();
-            parametri.setEndpointIdentificationAlgorithm("HTTPS");
-            parametri.setServerNames(List.of(new SNIHostName(host)));
-            tls.setSSLParameters(parametri);
-            tls.startHandshake();
-            return tls;
-        } catch (IOException | RuntimeException e) {
-            tls.close();
-            throw e;
-        }
+    /** SNI e verifica del certificato sul nome del dominio, poi l'handshake sulla connessione già aperta. */
+    private static void verificaNome(SSLSocket tls, String host) throws IOException {
+        SSLParameters parametri = tls.getSSLParameters();
+        parametri.setEndpointIdentificationAlgorithm("HTTPS");
+        parametri.setServerNames(List.of(new SNIHostName(host)));
+        tls.setSSLParameters(parametri);
+        tls.startHandshake();
     }
 
     private byte[] leggiRisposta(Socket socket, long scadenza) throws IOException {
