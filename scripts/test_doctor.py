@@ -109,7 +109,7 @@ class ControlliEsercizio(unittest.TestCase):
         self.assertEqual(
             [nome for nome, riuscito in esiti.items() if not riuscito],
             ["PICUS_APP_BASE_URL in https", "PICUS_MAIL_FROM", "PICUS_IMPOSTAZIONI_PASSWORD",
-             "PICUS_AGENTI_CHIAVE_PSEUDONIMI", "PICUS_OSCURAMENTO_CHIAVE_IMPRONTE"],
+             "PICUS_AGENTI_CHIAVE_PSEUDONIMI", "PICUS_AGENTI_CHIAVE_FIRMA", "PICUS_OSCURAMENTO_CHIAVE_IMPRONTE"],
         )
 
     def test_indirizzo_in_http_non_basta(self):
@@ -123,6 +123,7 @@ class ControlliEsercizio(unittest.TestCase):
             PICUS_APP_BASE_URL="https://picus.esempio.it", PICUS_MAIL_HOST="smtp.esempio.it",
             PICUS_MAIL_FROM="noreply@esempio.it", PICUS_IMPOSTAZIONI_PASSWORD="impostazioni-42",
             PICUS_OSCURAMENTO_CHIAVE_IMPRONTE="x" * 32, PICUS_AGENTI_CHIAVE_PSEUDONIMI="y" * 32,
+            PICUS_AGENTI_CHIAVE_FIRMA="z" * 32,
         )
         self.assertTrue(all(esiti.values()))
 
@@ -135,6 +136,13 @@ class ControlliEsercizio(unittest.TestCase):
             self.assertEqual(self.esiti(demo=True, **{nome: valore}), {})
         self.assertEqual(self.esiti(demo=True, **{nome: "x" * 31 + " "}), {nome: False})
         self.assertEqual(self.esiti(demo=True, **{nome: "è" * 16}), {nome: True})
+
+    def test_in_demo_la_chiave_di_firma_puo_mancare_ma_non_essere_corta(self):
+        nome = "PICUS_AGENTI_CHIAVE_FIRMA"
+        for valore in (None, "", "  "):
+            self.assertEqual(self.esiti(demo=True, **{nome: valore}), {})
+        self.assertEqual(self.esiti(demo=True, **{nome: "x" * 31}), {nome: False})
+        self.assertEqual(self.esiti(demo=True, **{nome: "x" * 32}), {nome: True})
 
     def test_compose_non_configurata_non_controlla_le_variabili(self):
         configurazione = doctor.ConfigurazioneCompose(demo=False)
@@ -160,6 +168,11 @@ class ControlliEsercizio(unittest.TestCase):
 
     def test_chiave_pseudonimi_in_byte(self):
         self.verifica_soglia("PICUS_AGENTI_CHIAVE_PSEUDONIMI", [
+            ("x" * 31, False), ("x" * 32, True), ("è" * 16, True), (" " * 32, False),
+        ])
+
+    def test_chiave_firma_in_byte(self):
+        self.verifica_soglia("PICUS_AGENTI_CHIAVE_FIRMA", [
             ("x" * 31, False), ("x" * 32, True), ("è" * 16, True), (" " * 32, False),
         ])
 

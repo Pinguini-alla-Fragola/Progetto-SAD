@@ -74,7 +74,7 @@ class ServizioNotificheTest {
     private static Notifica notifica(int minutiFa) {
         return new Notifica(UUID.randomUUID(), TipoAvviso.RICHIESTA_RIFIUTATA, CategoriaNotifica.RICHIESTE,
             ORA.minusSeconds(60L * minutiFa), null, UUID.randomUUID(), null, null, null, null,
-            "Accoglienza e ascolto", "napoli");
+            "Accoglienza e ascolto", "napoli", null);
     }
 
     static Stream<IdentitaAutenticata> identitaNonValide() {

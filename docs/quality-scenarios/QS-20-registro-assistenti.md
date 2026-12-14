@@ -10,7 +10,7 @@
 
 | Source | Stimulus | Environment | Artifact | Response | Response measure |
 | --- | --- | --- | --- | --- | --- |
-| Un assistente AI collegato a un account. | L’assistente si collega e chiama degli strumenti, con esiti diversi: riuscita, argomenti sbagliati, permesso mancante, errore inatteso. | PICUS è in normale operatività. | Il registro delle operazioni. | Una voce per il collegamento e una per ogni chiamata di strumento, con istante, account, ruolo, indirizzo IP, strumento ed esito. Il Banco le legge dal registro come le altre operazioni. | **100%** delle chiamate registrate; **zero** argomenti, risultati o testi nel registro. |
+| Un assistente AI collegato a un account. | L’assistente si collega e chiama degli strumenti, con esiti diversi: riuscita, argomenti sbagliati, permesso mancante, errore inatteso. La persona conferma o annulla le azioni preparate, in chat o in PICUS; il Banco scollega l’assistente. | PICUS è in normale operatività. | Il registro delle operazioni. | Una voce per il collegamento, una per ogni chiamata di strumento, una per ogni conferma o annullamento e una per lo scollegamento deciso dal Banco, con istante, account, ruolo, indirizzo IP, strumento ed esito. Il Banco le legge dal registro come le altre operazioni, anche da «Operazioni» in Logs › «Assistenti collegati». | **100%** delle chiamate, delle conferme, degli annullamenti e degli scollegamenti registrati; **zero** argomenti, risultati o testi nel registro. |
 
 ## Approccio di verifica
 
@@ -19,5 +19,9 @@
 | Primo scambio di token dopo il consenso. | Voce `ASSISTENTE_COLLEGATO` riuscita. |
 | Chiamata riuscita di `chi_sono`, con la versione nuova e con quella precedente del protocollo. | Due voci `ASSISTENTE_STRUMENTO` riuscite, con risorsa `chi_sono`. |
 | Argomento non previsto, permesso mancante, errore inatteso. | Voci con esito non valido, negato, errore. |
+| `segna_notifiche_lette`, eseguita senza conferma. | Voce `ASSISTENTE_STRUMENTO` con risorsa `segna_notifiche_lette`. |
+| Azione confermata o rifiutata nella chat. | Voce `ASSISTENTE_AZIONE_CONFERMATA` o `ASSISTENTE_AZIONE_ANNULLATA`. |
+| Azione confermata o annullata dalla notifica «Da confermare» o dalla pagina. | Le stesse voci, con chi ha confermato. |
+| Il Banco scollega il collegamento di un account. | Voce `ASSISTENTE_SCOLLEGATO_DAL_BANCO`, con l’account del Banco che ha scollegato. |
 
-I casi sono in `CollegamentoAssistentiPostgresTest` e `StrumentiAssistentiTest`; quando arrivano le azioni da confermare, la voce della conferma indica anche chi ha confermato.
+I casi sono in `CollegamentoAssistentiPostgresTest`, `StrumentiAssistentiTest` e `AzioniAssistentiPostgresTest`.

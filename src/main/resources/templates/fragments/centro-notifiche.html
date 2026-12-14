@@ -6,6 +6,7 @@
     Centro notifiche (#384), prima del menu dell'account nelle azioni della testata. Le notifiche, il loro stato di
     lettura e il contatore vengono dal server (/api/notifiche); centro-notifiche.js riempie il pannello quando si apre.
     I filtri seguono le notifiche che il ruolo può ricevere: il Banco non riceve comunicazioni, solo lui il monitoraggio.
+    «Da confermare» raccoglie le azioni preparate dagli assistenti AI, per tutti i ruoli.
     L'annuncio per i lettori di schermo sta fuori dal pannello, così si sente anche a pannello chiuso.
 */-->
 <th:block th:fragment="campanella">
@@ -24,6 +25,7 @@
             <fieldset class="notifiche-filtri" data-filtri>
                 <legend class="sr-only">Mostra le notifiche</legend>
                 <label class="notifiche-filtro"><input type="radio" name="categoria-notifiche" value="" checked><span>Tutte</span></label>
+                <label class="notifiche-filtro"><input type="radio" name="categoria-notifiche" value="da_confermare"><span>Da confermare</span></label>
                 <label class="notifiche-filtro"><input type="radio" name="categoria-notifiche" value="richieste"><span>Richieste</span></label>
                 <label class="notifiche-filtro"><input type="radio" name="categoria-notifiche" value="disponibilita"><span>Disponibilità</span></label>
                 <label class="notifiche-filtro" th:unless="${account.area == 'banco'}"><input type="radio" name="categoria-notifiche" value="comunicazioni"><span>Comunicazioni</span></label>

@@ -9,6 +9,7 @@
     <li><a href="#operatore-comunicazioni"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#mail"></use></svg>Comunicazioni</a></li>
     <li><a href="#operatore-scheda"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#chart"></use></svg>Schede trimestrali</a></li>
     <li><a href="#operatore-profilo"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#profile"></use></svg>Profilo</a></li>
+    <li><a href="#operatore-assistenti"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#assistente"></use></svg>Assistenti AI</a></li>
 </th:block>
 
 <th:block th:fragment="capitolo">
@@ -23,6 +24,8 @@
 <th:block th:replace="~{aiuto/manuale-comune :: trimestre(${area}, 'operatore-scheda')}"></th:block>
 
 <th:block th:replace="~{aiuto/manuale-comune :: profilo(${area})}"></th:block>
+
+<section th:replace="~{aiuto/manuale-comune :: assistenti('operatore', 'operatore-assistenti')}"></section>
 </th:block>
 </body>
 </html>

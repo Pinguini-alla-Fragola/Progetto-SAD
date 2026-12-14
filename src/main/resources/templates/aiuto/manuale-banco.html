@@ -12,6 +12,7 @@
     <li><a href="#banco-comunicazioni"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#mail"></use></svg>Comunicazioni</a></li>
     <li><a href="#banco-monitoraggio"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#chart"></use></svg>Monitoraggio</a></li>
     <li><a href="#banco-impostazioni"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#settings"></use></svg>Impostazioni</a></li>
+    <li><a href="#banco-assistenti"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#assistente"></use></svg>Assistenti AI</a></li>
 </th:block>
 
 <th:block th:fragment="capitolo">
@@ -279,9 +280,14 @@
             preme il pulsante.</li>
         <li><b>Accesso all’account.</b> Aggiungi, rinomina o elimina le passkey dell’account.</li>
         <li><b>Privacy dei dati.</b> Attiva o disattiva l’oscuramento dei dati personali nei campi previsti.</li>
+        <li><b>Assistenti AI.</b> Decidi chi può collegare un assistente AI, quali assistenti sono ammessi e dove
+            si confermano le azioni. In <b>Logs → Assistenti collegati</b> trovi i collegamenti aperti. I dettagli
+            sono nel capitolo <b>Assistenti AI</b> di questo manuale.</li>
         <li><b>Registro delle operazioni.</b> Filtra per periodo, operazione, esito, ruolo o account.</li>
     </ul>
 </section>
+
+<section th:replace="~{aiuto/manuale-comune :: assistenti('banco', 'banco-assistenti')}"></section>
 </th:block>
 </body>
 </html>

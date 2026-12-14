@@ -67,25 +67,27 @@ class Riferimenti {
 
     /**
      * Nome con cui gli account compaiono all'assistente: l'organizzazione per una OPT, lo pseudonimo per un operatore,
-     * «Banco Alimentare» per il Banco.
+     * «Banco Alimentare» per il Banco. Lo pseudonimo dipende anche dall'account che legge: due account non possono
+     * confrontare i propri pseudonimi per riconoscere lo stesso operatore.
      *
+     * @param lettore account per cui l'assistente legge
      * @param accountIds account
      * @return nome da mostrare, per account
      */
-    Map<UUID, String> account(Collection<UUID> accountIds) {
+    Map<UUID, String> account(UUID lettore, Collection<UUID> accountIds) {
         Map<UUID, String> nomiMostrati = new HashMap<>();
-        accountConRuolo(accountIds).forEach((id, valore) -> nomiMostrati.put(id, valore.nome()));
+        accountConRuolo(lettore, accountIds).forEach((id, valore) -> nomiMostrati.put(id, valore.nome()));
         return nomiMostrati;
     }
 
     /** Un solo accesso alla rubrica per nomi mostrabili e ruoli, compresi gli account non più disponibili. */
-    Map<UUID, Mostrato> accountConRuolo(Collection<UUID> accountIds) {
+    Map<UUID, Mostrato> accountConRuolo(UUID lettore, Collection<UUID> accountIds) {
         var ids = new HashSet<>(accountIds.stream().filter(Objects::nonNull).toList());
         Map<UUID, NomeERuolo> letti = nomi.nomiERuoli(ids);
         Map<UUID, Mostrato> mostrati = new HashMap<>();
         for (UUID id : ids) {
             var letto = letti.get(id);
-            mostrati.put(id, new Mostrato(mostrato(id, letto), letto == null ? null : letto.ruolo().name()));
+            mostrati.put(id, new Mostrato(mostrato(lettore, id, letto), letto == null ? null : letto.ruolo().name()));
         }
         return mostrati;
     }
@@ -117,12 +119,12 @@ class Riferimenti {
         return dal == null ? 0 : Math.max(0, Duration.between(dal, adesso).toDays());
     }
 
-    private String mostrato(UUID id, NomeERuolo letto) {
+    private String mostrato(UUID lettore, UUID id, NomeERuolo letto) {
         if (letto == null) {
             return SENZA_NOME;
         }
         return switch (letto.ruolo()) {
-            case OPERATORE -> pseudonimi.operatore(id);
+            case OPERATORE -> pseudonimi.operatore(id, lettore);
             case BANCO -> "Banco Alimentare";
             case OPT -> letto.nome() == null || letto.nome().isBlank() ? SENZA_NOME : letto.nome();
         };

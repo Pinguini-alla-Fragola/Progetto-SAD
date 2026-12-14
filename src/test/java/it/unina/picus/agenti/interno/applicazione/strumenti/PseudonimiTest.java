@@ -54,4 +54,18 @@ class PseudonimiTest {
         assertThat(new Pseudonimi("x".repeat(32)).codice(UUID.randomUUID())).hasSize(Pseudonimi.CIFRE);
         assertThat(new Pseudonimi("è".repeat(16)).codice(UUID.randomUUID())).hasSize(Pseudonimi.CIFRE);
     }
+
+    @Test
+    @DisplayName("Lo pseudonimo dipende da chi legge: stabile per lo stesso account, diverso per un altro")
+    void perLettore() {
+        Pseudonimi pseudonimi = new Pseudonimi(CHIAVE);
+        UUID operatore = UUID.randomUUID();
+        UUID primo = UUID.randomUUID();
+        UUID secondo = UUID.randomUUID();
+
+        assertThat(pseudonimi.operatore(operatore, primo)).matches("Operatore [0-9A-F]{6}")
+                .isEqualTo(pseudonimi.operatore(operatore, primo))
+                .isNotEqualTo(pseudonimi.operatore(operatore, secondo))
+                .isNotEqualTo(pseudonimi.operatore(operatore));
+    }
 }

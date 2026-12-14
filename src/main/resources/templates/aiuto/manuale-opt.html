@@ -12,6 +12,7 @@
     <li><a href="#opt-comunicazioni"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#mail"></use></svg>Comunicazioni</a></li>
     <li><a href="#opt-monitoraggio"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#chart"></use></svg>Conteggi trimestrali</a></li>
     <li><a href="#opt-profilo"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#profile"></use></svg>Profilo e sede</a></li>
+    <li><a href="#opt-assistenti"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#assistente"></use></svg>Assistenti AI</a></li>
 </th:block>
 
 <th:block th:fragment="capitolo">
@@ -89,6 +90,8 @@
 <th:block th:replace="~{aiuto/manuale-comune :: trimestre(${area}, 'opt-monitoraggio')}"></th:block>
 
 <th:block th:replace="~{aiuto/manuale-comune :: profilo(${area})}"></th:block>
+
+<section th:replace="~{aiuto/manuale-comune :: assistenti('opt', 'opt-assistenti')}"></section>
 </th:block>
 </body>
 </html>

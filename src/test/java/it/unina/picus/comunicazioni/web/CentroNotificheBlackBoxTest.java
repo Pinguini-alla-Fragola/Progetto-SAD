@@ -89,7 +89,7 @@ class CentroNotificheBlackBoxTest {
     private static final String TESTO_RISERVATO = "Testo riservato della comunicazione di prova";
     private static final String MOTIVO = "Il supporto non è più necessario";
     private static final Set<String> CAMPI_NOTIFICA = Set.of("id", "tipo", "categoria", "registrataIl", "lettaIl",
-        "richiestaId", "contattoId", "comunicazioneId", "anno", "trimestre", "nomeMisura", "comuneCodice");
+        "richiestaId", "contattoId", "comunicazioneId", "anno", "trimestre", "nomeMisura", "comuneCodice", "azione");
     private static final String SCHEDA_OPERATORE = """
             {"inquadramento":{"luogoNascita":"Napoli","dataNascita":"1985-08-01",
             "contratto":"PART_TIME_INDETERMINATO","livello":"D1","costoOrario":18.4},

@@ -193,8 +193,13 @@ def controlli_variabili(configurazione, compose_configurata):
     chiave = valore(nome).strip()
     controllo_chiave = (nome, len(chiave.encode("utf-8")) >= 32,
                         "Imposta in .env una chiave stabile di almeno 32 byte per gli pseudonimi degli operatori.")
+    nome_firma = "PICUS_AGENTI_CHIAVE_FIRMA"
+    chiave_firma = valore(nome_firma).strip()
+    controllo_firma = (nome_firma, len(chiave_firma.encode("utf-8")) >= 32,
+                       "Imposta in .env una chiave stabile di almeno 32 byte per la firma dei token degli assistenti, "
+                       "per esempio da openssl rand -base64 32.")
     if configurazione.demo:
-        return [controllo_chiave] if chiave else []
+        return [c for c, valorizzata in ((controllo_chiave, chiave), (controllo_firma, chiave_firma)) if valorizzata]
 
     indirizzo = valore("PICUS_APP_BASE_URL").strip()
     return [
@@ -206,6 +211,7 @@ def controlli_variabili(configurazione, compose_configurata):
          f"Imposta in .env la password delle impostazioni del Banco: almeno {PASSWORD_IMPOSTAZIONI_MIN_CARATTERI} "
          f"caratteri e al massimo {PASSWORD_IMPOSTAZIONI_MAX_BYTE} byte, altrimenti l'applicazione non si avvia."),
         controllo_chiave,
+        controllo_firma,
         ("PICUS_OSCURAMENTO_CHIAVE_IMPRONTE", chiave_impronte_valida(valore("PICUS_OSCURAMENTO_CHIAVE_IMPRONTE")),
          f"Imposta in .env una chiave di almeno {CHIAVE_IMPRONTE_MIN_BYTE} byte, "
          "per esempio da openssl rand -base64 32."),

@@ -31,13 +31,14 @@ class AssistentiNelleImpostazioniTest {
     private static final SpringTemplateEngine MOTORE = motore();
 
     @Test
-    @DisplayName("La voce porta alla pagina degli assistenti con il titolo nella classe scelta")
-    void voce() {
-        DocumentoHtml voce = DocumentoHtml.di(MOTORE.process("fragments/assistenti-account",
-            Set.of("voce"), contesto(Map.of("classeTitolo", "impostazioni-gruppo"))));
+    @DisplayName("Il blocco del Banco ha il suo assistente in forma compatta, senza link alla vecchia pagina")
+    void bloccoDelBanco() {
+        DocumentoHtml banco = DocumentoHtml.di(MOTORE.process("fragments/assistenti-account", Set.of("banco"),
+            contesto(Map.of())));
 
-        assertThat(voce.tutti("h3")).extracting(h -> h.getAttributeValue("class")).containsExactly("impostazioni-gruppo");
-        assertThat(voce.tutti("a")).extracting(a -> a.getAttributeValue("href")).containsExactly("/assistenti");
+        assertThat(banco.tutti("h3")).extracting(h -> DocumentoHtml.testo(h).strip()).containsExactly("Il tuo assistente");
+        assertThat(banco.tutti("section")).extracting(s -> s.getAttributeValue("data-modo")).containsExactly("compatto");
+        assertThat(banco.tutti("a")).isEmpty();
     }
 
     @Test
@@ -47,26 +48,30 @@ class AssistentiNelleImpostazioniTest {
     }
 
     @Test
-    @DisplayName("Nel profilo resta solo il pulsante: titolo e spiegazione sono quelli della scheda")
-    void soloPulsante() {
-        DocumentoHtml collega = DocumentoHtml.di(MOTORE.process("fragments/assistenti-account",
-            Set.of("collega"), contesto(Map.of())));
+    @DisplayName("La scheda del profilo mette prima le azioni da confermare e dice che il Banco vede i collegati")
+    void schedaCompleta() {
+        String html = MOTORE.process("fragments/assistenti-account", Set.of("scheda"), contesto(Map.of()));
+        DocumentoHtml scheda = DocumentoHtml.di(html);
 
-        assertThat(collega.tutti("h3")).isEmpty();
-        assertThat(collega.tutti("a")).extracting(a -> a.getAttributeValue("href")).containsExactly("/assistenti");
+        assertThat(scheda.tutti("h3")).extracting(h -> DocumentoHtml.testo(h).strip())
+            .containsExactly("Da confermare", "Collega il tuo assistente", "I tuoi assistenti", "Cosa resta fuori");
+        assertThat(html).contains("Il Banco vede quali assistenti sono collegati e può scollegarli.");
+        assertThat(scheda.tutti("a")).isEmpty();
     }
 
     @Test
-    @DisplayName("Le impostazioni del Banco includono la voce completa")
+    @DisplayName("Le impostazioni del Banco includono il suo assistente e la scheda dei collegati nei Logs")
     void inclusaNelBanco() {
-        assertThat(risorsa("templates/fragments/anteprime.html")).contains("fragments/assistenti-account :: voce(");
+        assertThat(risorsa("templates/fragments/anteprime.html")).contains("fragments/assistenti-account :: banco",
+            "data-vista=\"assistenti-collegati\"");
     }
 
     @ParameterizedTest(name = "{0}")
     @ValueSource(strings = {"templates/fragments/anteprime.html", "templates/operatore/dashboard.html"})
-    @DisplayName("Il profilo delle OPT e quello degli operatori hanno la scheda «Assistenti AI» con il pulsante")
+    @DisplayName("Il profilo delle OPT e quello degli operatori hanno la scheda «Assistenti AI»")
     void schedaNelProfilo(String template) {
-        assertThat(risorsa(template)).contains("id=\"profilo-tab-assistenti\"", "fragments/assistenti-account :: collega");
+        assertThat(risorsa(template)).contains("id=\"profilo-tab-assistenti\"", "data-vista=\"assistenti\"",
+            "fragments/assistenti-account :: scheda");
     }
 
     private static WebContext contesto(Map<String, Object> variabili) {

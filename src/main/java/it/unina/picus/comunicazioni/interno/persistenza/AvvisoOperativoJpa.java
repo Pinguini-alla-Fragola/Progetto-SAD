@@ -2,6 +2,8 @@ package it.unina.picus.comunicazioni.interno.persistenza;
 
 import it.unina.picus.comunicazioni.api.AvvisiAnnullamentoApi.DestinatarioMisura;
 import it.unina.picus.comunicazioni.api.ComunicazioniApi.AvvisoOperativo;
+import it.unina.picus.comunicazioni.api.ComunicazioniApi.AzioneNotificata;
+import it.unina.picus.comunicazioni.api.ComunicazioniApi.EsitoAzioneNotificata;
 import it.unina.picus.comunicazioni.api.ComunicazioniApi.Notifica;
 import it.unina.picus.comunicazioni.api.ComunicazioniApi.TipoAvviso;
 import it.unina.picus.comunicazioni.interno.dominio.ArchivioAnnullamenti.AvvisoAnnullamento;
@@ -40,6 +42,16 @@ class AvvisoOperativoJpa {
     private Instant inviataIl;
     private UUID titolareId;
     private Instant appuntamentoIl;
+    // Azione preparata da un assistente (V94).
+    private UUID azioneId;
+    private String azioneTipo;
+    private String azioneEtichetta;
+    private Boolean azioneCompleta;
+    private String azioneRiepilogo;
+    private String azioneAssistente;
+    private Instant azioneScadeIl;
+    @Enumerated(EnumType.STRING)
+    private EsitoAzioneNotificata azioneEsito;
 
     protected AvvisoOperativoJpa() {}
 
@@ -51,7 +63,12 @@ class AvvisoOperativoJpa {
     Notifica aNotifica() {
         TipoAvviso tipoAvviso = TipoAvviso.valueOf(tipo);
         return new Notifica(id, tipoAvviso, tipoAvviso.categoria().orElseThrow(), registratoIl, lettaIl, richiestaId,
-                contattoId, comunicazioneId, intero(anno), intero(trimestre), nomeMisura, comuneCodice);
+                contattoId, comunicazioneId, intero(anno), intero(trimestre), nomeMisura, comuneCodice, azione());
+    }
+
+    private AzioneNotificata azione() {
+        return azioneId == null ? null : new AzioneNotificata(azioneId, azioneTipo, azioneEtichetta, azioneRiepilogo,
+                azioneAssistente, azioneScadeIl, azioneEsito, Boolean.TRUE.equals(azioneCompleta));
     }
 
     private static Integer intero(Short valore) {

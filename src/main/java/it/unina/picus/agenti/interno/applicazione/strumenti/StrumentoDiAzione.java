@@ -9,7 +9,9 @@ import java.util.Set;
 import java.util.UUID;
 
 import it.unina.picus.agenti.interno.applicazione.ArgomentiStrumento;
+import it.unina.picus.agenti.interno.applicazione.AzioneImmediata;
 import it.unina.picus.agenti.interno.applicazione.ChiamataAssistente;
+import it.unina.picus.agenti.interno.applicazione.ConfermaInChat;
 import it.unina.picus.agenti.interno.applicazione.EsecutoreAzione;
 import it.unina.picus.agenti.interno.applicazione.PreparazioneAzioni;
 import it.unina.picus.agenti.interno.applicazione.SchemaArgomenti;
@@ -22,9 +24,10 @@ import it.unina.picus.shared.OraDiRoma;
 import it.unina.picus.utenze.api.RuoloUtente;
 
 /**
- * Base degli strumenti che preparano un'azione: controllano subito che l'azione sia possibile, la salvano in attesa e
- * restituiscono il link della pagina di PICUS dove l'utente la conferma. Lo stesso componente la descrive in quella
- * pagina e la esegue dopo la conferma, con l'identità della sessione.
+ * Base degli strumenti che preparano un'azione: controllano subito che l'azione sia possibile e la salvano in attesa.
+ * Poi, secondo il tipo, il client e la scelta del Banco, l'azione parte subito, si conferma nella chat o si conferma in
+ * PICUS: in quel caso lo strumento restituisce il link della pagina e la persona riceve la notifica «Da confermare».
+ * Lo stesso componente descrive l'azione nella pagina e la esegue dopo la conferma, con l'identità della persona.
  */
 abstract class StrumentoDiAzione implements StrumentoAssistente, EsecutoreAzione {
 
@@ -34,8 +37,9 @@ abstract class StrumentoDiAzione implements StrumentoAssistente, EsecutoreAzione
     static final DateTimeFormatter DATA_ORA = DateTimeFormatter.ofPattern("EEEE d MMMM uuuu, 'ore' HH:mm",
             Locale.ITALIAN).withZone(OraDiRoma.FUSO);
 
-    private static final String ISTRUZIONI = "L'azione non è ancora partita: mostra all'utente il link di conferma. "
-            + "Parte solo se l'utente la conferma in PICUS entro dieci minuti; poi esito_azione dice com'è andata.";
+    private static final String ISTRUZIONI = "L'azione non è ancora partita: l'utente ha ricevuto una notifica in "
+            + "PICUS, «Da confermare». Parte solo se la conferma entro dieci minuti, dalla notifica o dal link; poi "
+            + "esito_azione dice com'è andata.";
 
     private final TipoAzione tipo;
     private final String titolo;
@@ -49,8 +53,9 @@ abstract class StrumentoDiAzione implements StrumentoAssistente, EsecutoreAzione
             Set<RuoloUtente> ruoli, PreparazioneAzioni preparazione, Riferimenti riferimenti) {
         this.tipo = tipo;
         this.titolo = titolo;
-        this.descrizione = descrizione + " Non esegue nulla: prepara l'azione e restituisce il link della pagina di "
-                + "PICUS dove l'utente la controlla e la conferma, entro dieci minuti.";
+        this.descrizione = descrizione + (tipo.immediata() ? ""
+                : " Non esegue nulla finché l'utente non conferma, entro dieci minuti: PICUS gli chiede conferma "
+                        + "nella chat, se il client lo permette, altrimenti in PICUS con una notifica e un link.");
         this.schema = schema.mappa();
         this.ruoli = Set.copyOf(ruoli);
         this.preparazione = preparazione;
@@ -95,7 +100,21 @@ abstract class StrumentoDiAzione implements StrumentoAssistente, EsecutoreAzione
     @Override
     public final Object esegui(ChiamataAssistente chiamata, ArgomentiStrumento argomenti) {
         Preparazione pronta = prepara(chiamata, argomenti);
-        AzionePreparata azione = preparazione.prepara(chiamata, tipo, pronta.parametri());
+        PreparazioneAzioni.Preparata preparata = preparazione.prepara(chiamata, tipo, pronta.parametri(),
+                pronta.riepilogo());
+        AzionePreparata azione = preparata.azione();
+        switch (preparata.modo()) {
+            case SUBITO -> {
+                return new AzioneImmediata(azione.id(), nome(), pronta.riepilogo());
+            }
+            case CHAT -> {
+                return new ConfermaInChat(azione.id(), nome(), tipo.etichetta(), pronta.riepilogo(),
+                        azione.scadeIl());
+            }
+            case PICUS -> {
+                // Prosegue sotto: link e notifica.
+            }
+        }
         return new AzioneDaConfermare(azione.id(), nome(), pronta.riepilogo(),
                 riferimenti.pagina(PAGINA_CONFERMA + azione.id()), Riferimenti.roma(azione.scadeIl()),
                 azione.stato().name(), ISTRUZIONI);

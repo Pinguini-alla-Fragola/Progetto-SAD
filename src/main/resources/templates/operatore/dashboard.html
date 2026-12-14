@@ -18,6 +18,7 @@
     <link rel="stylesheet" th:href="@{/css/monitoraggio.css}">
     <link rel="stylesheet" th:href="@{/css/calendario.css}">
     <link rel="stylesheet" th:href="@{/css/selettori.css}">
+    <link rel="stylesheet" th:href="@{/css/assistenti.css}">
 </head>
 <body data-area="operatore" th:attr="data-utente=${utente.id}">
 <a th:replace="~{fragments/layout :: skip}" href="#contenuto">Vai al contenuto</a>
@@ -75,12 +76,12 @@
     <div class="workspace-tabs profilo-schede" data-tabs>
         <div class="tab-list" role="tablist" aria-label="Profilo">
             <span class="tab-gruppo" role="presentation">Account</span>
-            <button type="button" role="tab" id="profilo-tab-dati" aria-controls="profilo-dati" aria-selected="true" tabindex="0">I tuoi dati</button>
-            <button type="button" role="tab" id="profilo-tab-dove" aria-controls="profilo-dove" aria-selected="false" tabindex="-1"
+            <button type="button" role="tab" id="profilo-tab-dati" aria-controls="profilo-dati" data-vista="dati" aria-selected="true" tabindex="0">I tuoi dati</button>
+            <button type="button" role="tab" id="profilo-tab-dove" aria-controls="profilo-dove" data-vista="dove" aria-selected="false" tabindex="-1"
                     th:if="${profiloOperatore?.comuneBanco != null}">Dove lavori</button>
             <span class="tab-gruppo" role="presentation">Sicurezza</span>
-            <button type="button" role="tab" id="profilo-tab-accesso" aria-controls="profilo-accesso" aria-selected="false" tabindex="-1">Accesso all’account</button>
-            <button type="button" role="tab" id="profilo-tab-assistenti" aria-controls="profilo-assistenti" aria-selected="false" tabindex="-1">Assistenti AI</button>
+            <button type="button" role="tab" id="profilo-tab-accesso" aria-controls="profilo-accesso" data-vista="accesso" aria-selected="false" tabindex="-1">Accesso all’account</button>
+            <button type="button" role="tab" id="profilo-tab-assistenti" aria-controls="profilo-assistenti" data-vista="assistenti" aria-selected="false" tabindex="-1">Assistenti AI</button>
         </div>
         <form id="modulo-profilo-operatore" class="modulo-profilo profilo-modulo-schede" novalidate th:if="${profiloOperatore != null}">
             <section id="profilo-dati" class="impostazioni-vista" role="tabpanel" aria-labelledby="profilo-tab-dati" tabindex="0">
@@ -143,9 +144,9 @@
         <section id="profilo-assistenti" class="impostazioni-vista" role="tabpanel" aria-labelledby="profilo-tab-assistenti" tabindex="0" hidden>
             <header class="impostazioni-intro">
                 <h2>Assistenti AI</h2>
-                <p>Collega un assistente al tuo account: legge il tuo lavoro in PICUS e prepara azioni che confermi tu.</p>
+                <p>Chiedi al tuo assistente AI come va il lavoro in PICUS. Le azioni che prepara partono solo quando le confermi tu.</p>
             </header>
-            <p th:replace="~{fragments/assistenti-account :: collega}"></p>
+            <div th:replace="~{fragments/assistenti-account :: scheda}"></div>
         </section>
     </div>
 </section>
