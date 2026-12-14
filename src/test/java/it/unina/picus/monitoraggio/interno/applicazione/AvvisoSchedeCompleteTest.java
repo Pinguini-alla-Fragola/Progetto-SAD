@@ -3,6 +3,7 @@ package it.unina.picus.monitoraggio.interno.applicazione;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -73,14 +74,15 @@ class AvvisoSchedeCompleteTest {
     }
 
     @Test
-    @DisplayName("Con l'ultima scheda attesa il Banco riceve la notifica del trimestre, una volta")
+    @DisplayName("Con l'ultima scheda attesa si chiede la notifica del trimestre (l'unicità per account è provata "
+        + "nei test di integrazione e nel black box)")
     void ultimaSchedaAttesa() {
         operatoriAttivi(MARCO, ANNA, LUCA);
         autori(MARCO, ANNA, LUCA);
 
         avviso.seCompleto(TRIMESTRE);
 
-        verify(notifiche).notificaSchedeComplete(2026, 3);
+        verify(notifiche, times(1)).notificaSchedeComplete(2026, 3);
     }
 
     @Test
