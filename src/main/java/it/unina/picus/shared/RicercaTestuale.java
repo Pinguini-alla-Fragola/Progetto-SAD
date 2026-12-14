@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.regex.Pattern;
 
@@ -121,26 +122,16 @@ public final class RicercaTestuale {
     }
 
     /**
-     * Condizione SQL nativa vera se la colonna contiene il modello del parametro, con la stessa trasformazione della
-     * funzione HQL {@code senza_accenti}: per le letture scritte con SQL esplicito.
+     * Valori della trasformazione senza accenti come parametri di una query SQL nativa, per le letture che scrivono
+     * l'espressione nel testo statico della query: {@code regexp_replace(translate(normalize(lower(colonna), NFD),
+     * :sigmaFinale, :sigma), :segniDiacritici, '', 'g')}. Il testo della query resta costante e i valori arrivano
+     * legati come gli altri parametri.
      *
-     * @param colonna espressione SQL di tipo testo, scritta dal codice e mai dall'utente
-     * @param parametro nome del parametro che riceve {@link #modello(String)}
-     * @return condizione da inserire nella clausola {@code where}
+     * @return parametri {@code sigmaFinale}, {@code sigma} e {@code segniDiacritici}
      */
-    public static String contieneSql(String colonna, String parametro) {
-        return senzaAccentiSql(colonna) + " like " + senzaAccentiSql(":" + parametro) + " escape '" + ESCAPE + "'";
-    }
-
-    /**
-     * Espressione SQL che porta un testo in minuscolo, scomposto e senza segni diacritici.
-     *
-     * @param espressione espressione SQL di tipo testo, o {@code ?1} per il modello della funzione HQL
-     * @return l'espressione trasformata
-     */
-    static String senzaAccentiSql(String espressione) {
-        return "regexp_replace(translate(normalize(lower(" + espressione + "), NFD), '" + SIGMA_FINALE + "', '"
-                + SIGMA + "'), '" + SEGNI_DIACRITICI + "', '', 'g')";
+    public static Map<String, Object> parametriSenzaAccenti() {
+        return Map.of("sigmaFinale", String.valueOf(SIGMA_FINALE), "sigma", String.valueOf(SIGMA),
+                "segniDiacritici", SEGNI_DIACRITICI);
     }
 
     /**
