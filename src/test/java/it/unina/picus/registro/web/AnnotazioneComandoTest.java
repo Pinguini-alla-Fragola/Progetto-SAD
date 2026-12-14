@@ -1,21 +1,24 @@
 package it.unina.picus.registro.web;
 
+import static it.unina.picus.registro.web.AutenticazioniDiProva.anonimo;
+import static it.unina.picus.registro.web.AutenticazioniDiProva.utente;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.params.provider.Arguments.arguments;
 
 import java.time.Instant;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.http.HttpMethod;
-import org.springframework.security.authentication.AnonymousAuthenticationToken;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
-import org.springframework.security.core.authority.AuthorityUtils;
 
 import it.unina.picus.registro.interno.dominio.EsitoOperazione;
 import it.unina.picus.registro.interno.dominio.VoceRegistro;
@@ -39,6 +42,7 @@ class AnnotazioneComandoTest {
     private static final Instant ISTANTE = Instant.parse("2026-12-10T10:30:00Z");
     private static final String IP = "203.0.113.7";
     private static final UUID ACCOUNT = UUID.fromString("5c2e8f10-9a7b-4d3c-8e61-1f0a2b3c4d5e");
+    private static final UUID ALTRO_ACCOUNT = UUID.fromString("6d3f9a21-0b8c-4e4d-9f72-2a1b3c4d5e6f");
 
     private static final OperazioneTracciata REVOCA = OperazioneTracciata.comando(GruppoOperazioni.UTENZE,
         "OPT_REVOCA", "Revoca di un'OPT", HttpMethod.POST, "/api/opt/{id}/revoca");
@@ -47,16 +51,6 @@ class AnnotazioneComandoTest {
         "/api/auth/recupera").ancheSenzaSessione();
     private static final OperazioneTracciata ACCESSO = OperazioneTracciata.comando(GruppoOperazioni.ACCESSI,
         "ACCESSO", "Accesso", HttpMethod.POST, "/api/auth/login").accesso();
-
-    private static Authentication utente(UUID account, RuoloUtente ruolo) {
-        return UsernamePasswordAuthenticationToken.authenticated(account.toString(), null,
-            AuthorityUtils.createAuthorityList("ROLE_" + ruolo.name()));
-    }
-
-    private static Authentication anonimo() {
-        return new AnonymousAuthenticationToken("chiave", "anonymousUser",
-            AuthorityUtils.createAuthorityList("ROLE_ANONYMOUS"));
-    }
 
     private static VoceRegistro voce(OperazioneTracciata operazione, String risorsa, Authentication prima,
                                      Authentication dopo, int stato) {
@@ -83,13 +77,8 @@ class AnnotazioneComandoTest {
         void rifiutato(int stato, EsitoOperazione esito) {
             Authentication opt = utente(ACCOUNT, RuoloUtente.OPT);
 
-            VoceRegistro voce = voce(REVOCA, null, opt, opt, stato);
-
-            assertThat(voce.esito()).isEqualTo(esito);
-            assertThat(voce.accountId()).isEqualTo(ACCOUNT);
-            assertThat(voce.ruolo()).isEqualTo(RuoloUtente.OPT);
-            assertThat(voce.indirizzoIp()).isEqualTo(IP);
-            assertThat(voce.istante()).isEqualTo(ISTANTE);
+            assertThat(voce(REVOCA, null, opt, opt, stato))
+                .isEqualTo(new VoceRegistro(ISTANTE, "OPT_REVOCA", esito, ACCOUNT, RuoloUtente.OPT, IP, null));
         }
 
         @Test
@@ -114,12 +103,8 @@ class AnnotazioneComandoTest {
         @Test
         @DisplayName("Da anonimo si annota senza account")
         void anonimoAnnotato() {
-            VoceRegistro voce = voce(RECUPERO, null, anonimo(), anonimo(), 204);
-
-            assertThat(voce.esito()).isEqualTo(EsitoOperazione.RIUSCITA);
-            assertThat(voce.accountId()).isNull();
-            assertThat(voce.ruolo()).isNull();
-            assertThat(voce.indirizzoIp()).isEqualTo(IP);
+            assertThat(voce(RECUPERO, null, anonimo(), anonimo(), 204)).isEqualTo(new VoceRegistro(ISTANTE,
+                "RECUPERO_PASSWORD_RICHIESTA", EsitoOperazione.RIUSCITA, null, null, IP, null));
         }
 
         @Test
@@ -127,11 +112,8 @@ class AnnotazioneComandoTest {
         void conSessione() {
             Authentication opt = utente(ACCOUNT, RuoloUtente.OPT);
 
-            VoceRegistro voce = voce(RECUPERO, null, opt, opt, 429);
-
-            assertThat(voce.esito()).isEqualTo(EsitoOperazione.NEGATA);
-            assertThat(voce.accountId()).isEqualTo(ACCOUNT);
-            assertThat(voce.ruolo()).isEqualTo(RuoloUtente.OPT);
+            assertThat(voce(RECUPERO, null, opt, opt, 429)).isEqualTo(new VoceRegistro(ISTANTE,
+                "RECUPERO_PASSWORD_RICHIESTA", EsitoOperazione.NEGATA, ACCOUNT, RuoloUtente.OPT, IP, null));
         }
 
         @Test
@@ -154,71 +136,33 @@ class AnnotazioneComandoTest {
                 EsitoOperazione.RIUSCITA, ACCOUNT, RuoloUtente.OPERATORE, IP, null));
         }
 
-        @Test
-        @DisplayName("Credenziali errate: negato, senza account né ruolo")
-        void credenzialiErrate() {
-            VoceRegistro voce = voce(ACCESSO, null, anonimo(), anonimo(), 401);
-
-            assertThat(voce.esito()).isEqualTo(EsitoOperazione.NEGATA);
-            assertThat(voce.accountId()).isNull();
-            assertThat(voce.ruolo()).isNull();
-            assertThat(voce.indirizzoIp()).isEqualTo(IP);
-        }
-
-        @Test
-        @DisplayName("Troppi tentativi: negato senza account")
-        void troppiTentativi() {
-            VoceRegistro voce = voce(ACCESSO, null, null, null, 429);
-
-            assertThat(voce.esito()).isEqualTo(EsitoOperazione.NEGATA);
-            assertThat(voce.accountId()).isNull();
-        }
-
-        @Test
-        @DisplayName("Il form che rimanda a /login?error con 302 non è riuscito: senza nuova autenticazione è negato")
-        void redirectSenzaAutenticazione() {
-            VoceRegistro voce = voce(ACCESSO, null, anonimo(), anonimo(), 302);
-
-            assertThat(voce.esito()).isEqualTo(EsitoOperazione.NEGATA);
-            assertThat(voce.accountId()).isNull();
-        }
-
-        @Test
-        @DisplayName("Respinto prima del login (per esempio senza CSRF) con la sessione di prima: negato, senza "
-            + "l'account già autenticato")
-        void stessaAutenticazione() {
+        static Stream<Arguments> accessiNonRiusciti() {
             Authentication gia = utente(ACCOUNT, RuoloUtente.BANCO);
+            return Stream.of(
+                arguments("credenziali errate", anonimo(), anonimo(), 401, EsitoOperazione.NEGATA),
+                arguments("troppi tentativi", null, null, 429, EsitoOperazione.NEGATA),
+                arguments("form rimandato a /login?error con 302", anonimo(), anonimo(), 302, EsitoOperazione.NEGATA),
+                arguments("respinto prima del login, per esempio senza CSRF", gia, gia, 403, EsitoOperazione.NEGATA),
+                arguments("stato riuscito ma stessa autenticazione di prima", gia, gia, 200, EsitoOperazione.NEGATA),
+                arguments("errore del server", anonimo(), anonimo(), 500, EsitoOperazione.ERRORE));
+        }
 
-            VoceRegistro respinto = voce(ACCESSO, null, gia, gia, 403);
-            VoceRegistro conStatoRiuscito = voce(ACCESSO, null, gia, gia, 200);
-
-            assertThat(respinto.esito()).isEqualTo(EsitoOperazione.NEGATA);
-            assertThat(respinto.accountId()).isNull();
-            assertThat(conStatoRiuscito.esito()).isEqualTo(EsitoOperazione.NEGATA);
-            assertThat(conStatoRiuscito.accountId()).isNull();
+        @ParameterizedTest(name = "{0}")
+        @MethodSource("accessiNonRiusciti")
+        @DisplayName("Senza una nuova autenticazione l'accesso non è riuscito e la voce non ha account né ruolo")
+        void nonRiuscito(String caso, Authentication prima, Authentication dopo, int stato, EsitoOperazione esito) {
+            assertThat(voce(ACCESSO, null, prima, dopo, stato))
+                .isEqualTo(new VoceRegistro(ISTANTE, "ACCESSO", esito, null, null, IP, null));
         }
 
         @Test
         @DisplayName("Un nuovo accesso da una sessione già aperta annota l'account nuovo")
         void cambioAccount() {
-            UUID altro = UUID.randomUUID();
             Authentication prima = utente(ACCOUNT, RuoloUtente.BANCO);
-            Authentication dopo = utente(altro, RuoloUtente.OPT);
+            Authentication dopo = utente(ALTRO_ACCOUNT, RuoloUtente.OPT);
 
-            VoceRegistro voce = voce(ACCESSO, null, prima, dopo, 204);
-
-            assertThat(voce.esito()).isEqualTo(EsitoOperazione.RIUSCITA);
-            assertThat(voce.accountId()).isEqualTo(altro);
-            assertThat(voce.ruolo()).isEqualTo(RuoloUtente.OPT);
-        }
-
-        @Test
-        @DisplayName("Un errore del server resta un errore, senza account")
-        void errore() {
-            VoceRegistro voce = voce(ACCESSO, null, anonimo(), anonimo(), 500);
-
-            assertThat(voce.esito()).isEqualTo(EsitoOperazione.ERRORE);
-            assertThat(voce.accountId()).isNull();
+            assertThat(voce(ACCESSO, null, prima, dopo, 204)).isEqualTo(new VoceRegistro(ISTANTE, "ACCESSO",
+                EsitoOperazione.RIUSCITA, ALTRO_ACCOUNT, RuoloUtente.OPT, IP, null));
         }
     }
 }

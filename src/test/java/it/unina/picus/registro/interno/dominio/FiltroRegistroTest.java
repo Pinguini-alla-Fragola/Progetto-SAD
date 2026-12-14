@@ -11,6 +11,8 @@ import java.util.Set;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import it.unina.picus.utenze.api.RuoloUtente;
 
@@ -25,35 +27,25 @@ import it.unina.picus.utenze.api.RuoloUtente;
 @DisplayName("#376 Criteri di consultazione del registro")
 class FiltroRegistroTest {
 
-    private static final Instant INIZIO = Instant.parse("2026-12-01T00:00:00Z");
-    private static final Instant FINE = Instant.parse("2026-12-02T00:00:00Z");
-
     @Test
     @DisplayName("Senza criteri si legge tutto il registro")
     void tutto() {
+        assertThat(FiltroRegistro.TUTTO).hasAllNullFieldsOrProperties();
         assertThat(FiltroRegistro.TUTTO.impossibile()).isFalse();
-        assertThat(FiltroRegistro.TUTTO.dal()).isNull();
-        assertThat(FiltroRegistro.TUTTO.al()).isNull();
-        assertThat(FiltroRegistro.TUTTO.operazioni()).isNull();
-        assertThat(FiltroRegistro.TUTTO.esiti()).isNull();
-        assertThat(FiltroRegistro.TUTTO.ruolo()).isNull();
-        assertThat(FiltroRegistro.TUTTO.accountId()).isNull();
     }
 
-    @Test
-    @DisplayName("Un periodo con l'inizio prima della fine è possibile; uguale o rovesciato non trova nulla")
-    void periodo() {
-        assertThat(new FiltroRegistro(INIZIO, FINE, null, null, null, null).impossibile()).isFalse();
-        assertThat(new FiltroRegistro(INIZIO, INIZIO, null, null, null, null).impossibile()).isTrue();
-        assertThat(new FiltroRegistro(FINE, INIZIO, null, null, null, null).impossibile()).isTrue();
-        assertThat(new FiltroRegistro(INIZIO, INIZIO.plusNanos(1), null, null, null, null).impossibile()).isFalse();
-    }
-
-    @Test
-    @DisplayName("Un periodo aperto da un solo lato è sempre possibile")
-    void periodoAperto() {
-        assertThat(new FiltroRegistro(INIZIO, null, null, null, null, null).impossibile()).isFalse();
-        assertThat(new FiltroRegistro(null, FINE, null, null, null, null).impossibile()).isFalse();
+    @ParameterizedTest(name = "dal {0} al {1}: impossibile {2}")
+    @CsvSource(nullValues = "-", value = {
+        "2026-12-01T00:00:00Z, 2026-12-02T00:00:00Z, false",
+        "2026-12-01T00:00:00Z, 2026-12-01T00:00:00.000000001Z, false",
+        "2026-12-01T00:00:00Z, 2026-12-01T00:00:00Z, true",
+        "2026-12-02T00:00:00Z, 2026-12-01T00:00:00Z, true",
+        "2026-12-01T00:00:00Z, -, false",
+        "-, 2026-12-02T00:00:00Z, false"
+    })
+    @DisplayName("Un periodo con l'inizio prima della fine o aperto da un lato è possibile; uguale o rovesciato no")
+    void periodo(Instant dal, Instant al, boolean impossibile) {
+        assertThat(new FiltroRegistro(dal, al, null, null, null, null).impossibile()).isEqualTo(impossibile);
     }
 
     @Test

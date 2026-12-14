@@ -30,6 +30,7 @@ class VoceRegistroTest {
 
     private static final Instant ISTANTE = Instant.parse("2026-12-10T09:15:30.123456Z");
     private static final UUID ACCOUNT = UUID.fromString("7a1f0c52-3a5e-4b8c-9d21-0f6e2b1c4d55");
+    private static final String RISORSA = "3c9e1d0a-6b2f-4e7a-8d15-9f0b2c4e6a71";
 
     private static VoceRegistro conIndirizzo(String indirizzo) {
         return new VoceRegistro(ISTANTE, "ACCESSO", EsitoOperazione.RIUSCITA, ACCOUNT, RuoloUtente.BANCO,
@@ -44,17 +45,14 @@ class VoceRegistroTest {
     @Test
     @DisplayName("Una voce completa conserva operazione, esito, account, ruolo, istante, IP e risorsa")
     void voceCompleta() {
-        UUID risorsa = UUID.randomUUID();
         VoceRegistro voce = new VoceRegistro(ISTANTE, "OPT_REVOCA", EsitoOperazione.NEGATA, ACCOUNT,
-            RuoloUtente.OPT, "203.0.113.7", risorsa.toString());
+            RuoloUtente.OPT, "203.0.113.7", RISORSA);
 
-        assertThat(voce.istante()).isEqualTo(ISTANTE);
-        assertThat(voce.operazione()).isEqualTo("OPT_REVOCA");
-        assertThat(voce.esito()).isEqualTo(EsitoOperazione.NEGATA);
-        assertThat(voce.accountId()).isEqualTo(ACCOUNT);
-        assertThat(voce.ruolo()).isEqualTo(RuoloUtente.OPT);
-        assertThat(voce.indirizzoIp()).isEqualTo("203.0.113.7");
-        assertThat(voce.risorsa()).isEqualTo(risorsa.toString());
+        assertThat(voce)
+            .extracting(VoceRegistro::istante, VoceRegistro::operazione, VoceRegistro::esito, VoceRegistro::accountId,
+                VoceRegistro::ruolo, VoceRegistro::indirizzoIp, VoceRegistro::risorsa)
+            .containsExactly(ISTANTE, "OPT_REVOCA", EsitoOperazione.NEGATA, ACCOUNT, RuoloUtente.OPT, "203.0.113.7",
+                RISORSA);
     }
 
     @Test
@@ -62,9 +60,8 @@ class VoceRegistroTest {
     void istanteAlMicrosecondo() {
         Instant conNanosecondi = Instant.parse("2026-12-10T09:15:30.123456789Z");
 
-        assertThat(conIndirizzo("127.0.0.1").istante()).isEqualTo(ISTANTE);
         assertThat(new VoceRegistro(conNanosecondi, "ACCESSO", EsitoOperazione.RIUSCITA, null, null, null, null)
-            .istante()).isEqualTo(Instant.parse("2026-12-10T09:15:30.123456Z"));
+            .istante()).isEqualTo(ISTANTE);
     }
 
     @Test
@@ -72,10 +69,9 @@ class VoceRegistroTest {
     void senzaAccount() {
         VoceRegistro voce = new VoceRegistro(ISTANTE, "ACCESSO", EsitoOperazione.NEGATA, null, null, null, null);
 
-        assertThat(voce.accountId()).isNull();
-        assertThat(voce.ruolo()).isNull();
-        assertThat(voce.indirizzoIp()).isNull();
-        assertThat(voce.risorsa()).isNull();
+        assertThat(voce)
+            .extracting(VoceRegistro::accountId, VoceRegistro::ruolo, VoceRegistro::indirizzoIp, VoceRegistro::risorsa)
+            .containsOnlyNulls();
     }
 
     @Test
@@ -97,11 +93,11 @@ class VoceRegistroTest {
         assertThat(conIndirizzo(indirizzo).indirizzoIp()).isEqualTo(indirizzo);
     }
 
-    @Test
+    @ParameterizedTest(name = "zona tolta: {0}")
+    @ValueSource(strings = {"fe80::1%eth0", "fe80::1%25"})
     @DisplayName("La zona di un indirizzo IPv6 si toglie: non serve a riconoscere il client")
-    void zonaIpv6() {
-        assertThat(conIndirizzo("fe80::1%eth0").indirizzoIp()).isEqualTo("fe80::1");
-        assertThat(conIndirizzo("fe80::1%25").indirizzoIp()).isEqualTo("fe80::1");
+    void zonaIpv6(String indirizzo) {
+        assertThat(conIndirizzo(indirizzo).indirizzoIp()).isEqualTo("fe80::1");
     }
 
     @Test

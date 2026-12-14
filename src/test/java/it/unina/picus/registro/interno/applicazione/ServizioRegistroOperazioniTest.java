@@ -2,8 +2,7 @@ package it.unina.picus.registro.interno.applicazione;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.never;
+import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -50,7 +49,11 @@ import it.unina.picus.utenze.api.RuoloUtente;
 class ServizioRegistroOperazioniTest {
 
     private static final Instant ISTANTE = Instant.parse("2026-12-10T09:00:00Z");
-    private static final IdentitaAutenticata BANCO = new IdentitaAutenticata(UUID.randomUUID(), RuoloUtente.BANCO);
+    private static final UUID ACCOUNT_BANCO = UUID.fromString("00000000-0000-4000-8000-000000000001");
+    private static final UUID OPT = UUID.fromString("00000000-0000-4000-8000-000000000002");
+    private static final UUID OPERATORE = UUID.fromString("00000000-0000-4000-8000-000000000003");
+    private static final IdentitaAutenticata BANCO = new IdentitaAutenticata(ACCOUNT_BANCO, RuoloUtente.BANCO);
+    private static final Paginazione PRIMA_PAGINA = new Paginazione(0, 20);
 
     @Mock
     private ArchivioRegistro archivio;
@@ -73,8 +76,8 @@ class ServizioRegistroOperazioniTest {
     @Test
     @DisplayName("La scrittura aggiunge la voce all'archivio così com'è")
     void registra() {
-        VoceRegistro voce = new VoceRegistro(ISTANTE, "ACCESSO", EsitoOperazione.RIUSCITA, UUID.randomUUID(),
-                RuoloUtente.OPT, "127.0.0.1", null);
+        VoceRegistro voce = new VoceRegistro(ISTANTE, "ACCESSO", EsitoOperazione.RIUSCITA, OPT, RuoloUtente.OPT,
+                "127.0.0.1", null);
 
         servizio.registra(voce);
 
@@ -84,64 +87,52 @@ class ServizioRegistroOperazioniTest {
     @Test
     @DisplayName("Il Banco legge una pagina con il nome di ogni account, letti tutti insieme")
     void bancoLeggeConINomi() {
-        UUID opt = UUID.randomUUID();
-        UUID operatore = UUID.randomUUID();
-        Paginazione pagina = new Paginazione(0, 20);
-        List<VoceArchiviata> voci = List.of(archiviata(3, opt, RuoloUtente.OPT),
-                archiviata(2, operatore, RuoloUtente.OPERATORE), archiviata(1, opt, RuoloUtente.OPT));
-        when(archivio.cerca(FiltroRegistro.TUTTO, pagina)).thenReturn(voci);
-        when(nomi.nomiVisualizzati(Set.of(opt, operatore))).thenReturn(Map.of(opt, "OPT Aurora", operatore,
-                "Mario Bianchi"));
+        List<VoceArchiviata> voci = List.of(archiviata(3, OPT, RuoloUtente.OPT),
+                archiviata(2, OPERATORE, RuoloUtente.OPERATORE), archiviata(1, OPT, RuoloUtente.OPT));
+        when(archivio.cerca(FiltroRegistro.TUTTO, PRIMA_PAGINA)).thenReturn(voci);
+        when(nomi.nomiVisualizzati(Set.of(OPT, OPERATORE)))
+                .thenReturn(Map.of(OPT, "OPT Aurora", OPERATORE, "Mario Bianchi"));
 
-        Pagina<VoceConsultata> letta = servizio.consulta(BANCO, FiltroRegistro.TUTTO, pagina);
+        Pagina<VoceConsultata> letta = servizio.consulta(BANCO, FiltroRegistro.TUTTO, PRIMA_PAGINA);
 
-        assertThat(letta.elementi()).extracting(VoceConsultata::id).containsExactly(3L, 2L, 1L);
-        assertThat(letta.elementi()).extracting(VoceConsultata::nomeAccount)
-                .containsExactly("OPT Aurora", "Mario Bianchi", "OPT Aurora");
+        assertThat(letta.elementi()).extracting(VoceConsultata::id, VoceConsultata::nomeAccount)
+                .containsExactly(tuple(3L, "OPT Aurora"), tuple(2L, "Mario Bianchi"), tuple(1L, "OPT Aurora"));
         assertThat(letta.totale()).isEqualTo(3);
-        verify(nomi).nomiVisualizzati(Set.of(opt, operatore));
+        verify(nomi).nomiVisualizzati(Set.of(OPT, OPERATORE));
     }
 
     @Test
     @DisplayName("Ogni voce consultata riporta istante, operazione, esito, account, ruolo, IP e risorsa")
     void campiDellaVoce() {
-        UUID account = UUID.randomUUID();
-        Paginazione pagina = new Paginazione(0, 20);
-        VoceRegistro voce = new VoceRegistro(ISTANTE, "OPT_REVOCA", EsitoOperazione.CONFLITTO, account,
+        VoceRegistro voce = new VoceRegistro(ISTANTE, "OPT_REVOCA", EsitoOperazione.CONFLITTO, ACCOUNT_BANCO,
                 RuoloUtente.BANCO, "203.0.113.7", "42");
-        when(archivio.cerca(FiltroRegistro.TUTTO, pagina)).thenReturn(List.of(new VoceArchiviata(9, voce)));
-        when(nomi.nomiVisualizzati(Set.of(account))).thenReturn(Map.of(account, "Banco"));
+        when(archivio.cerca(FiltroRegistro.TUTTO, PRIMA_PAGINA)).thenReturn(List.of(new VoceArchiviata(9, voce)));
+        when(nomi.nomiVisualizzati(Set.of(ACCOUNT_BANCO))).thenReturn(Map.of(ACCOUNT_BANCO, "Banco"));
 
-        VoceConsultata letta = servizio.consulta(BANCO, FiltroRegistro.TUTTO, pagina).elementi().getFirst();
-
-        assertThat(letta).isEqualTo(new VoceConsultata(9, ISTANTE, "OPT_REVOCA", EsitoOperazione.CONFLITTO,
-                account, "Banco", RuoloUtente.BANCO, "203.0.113.7", "42"));
+        assertThat(servizio.consulta(BANCO, FiltroRegistro.TUTTO, PRIMA_PAGINA).elementi())
+                .containsExactly(new VoceConsultata(9, ISTANTE, "OPT_REVOCA", EsitoOperazione.CONFLITTO,
+                        ACCOUNT_BANCO, "Banco", RuoloUtente.BANCO, "203.0.113.7", "42"));
     }
 
     @Test
     @DisplayName("Una voce senza account non chiede nomi; un account non più esistente resta senza nome")
     void senzaAccountOAccountRimosso() {
-        UUID rimosso = UUID.randomUUID();
-        Paginazione pagina = new Paginazione(0, 20);
-        when(archivio.cerca(FiltroRegistro.TUTTO, pagina))
-                .thenReturn(List.of(archiviata(2, null, null), archiviata(1, rimosso, RuoloUtente.OPT)));
-        when(nomi.nomiVisualizzati(Set.of(rimosso))).thenReturn(Map.of());
+        when(archivio.cerca(FiltroRegistro.TUTTO, PRIMA_PAGINA))
+                .thenReturn(List.of(archiviata(2, null, null), archiviata(1, OPT, RuoloUtente.OPT)));
+        when(nomi.nomiVisualizzati(Set.of(OPT))).thenReturn(Map.of());
 
-        List<VoceConsultata> voci = servizio.consulta(BANCO, FiltroRegistro.TUTTO, pagina).elementi();
+        List<VoceConsultata> voci = servizio.consulta(BANCO, FiltroRegistro.TUTTO, PRIMA_PAGINA).elementi();
 
-        assertThat(voci.get(0).accountId()).isNull();
-        assertThat(voci.get(0).nomeAccount()).isNull();
-        assertThat(voci.get(1).accountId()).isEqualTo(rimosso);
-        assertThat(voci.get(1).nomeAccount()).isNull();
+        assertThat(voci).extracting(VoceConsultata::accountId, VoceConsultata::nomeAccount)
+                .containsExactly(tuple(null, null), tuple(OPT, null));
     }
 
     @Test
     @DisplayName("Una pagina di sole voci senza account non interroga i nomi")
     void nessunNomeDaLeggere() {
-        Paginazione pagina = new Paginazione(0, 20);
-        when(archivio.cerca(FiltroRegistro.TUTTO, pagina)).thenReturn(List.of(archiviata(1, null, null)));
+        when(archivio.cerca(FiltroRegistro.TUTTO, PRIMA_PAGINA)).thenReturn(List.of(archiviata(1, null, null)));
 
-        servizio.consulta(BANCO, FiltroRegistro.TUTTO, pagina);
+        servizio.consulta(BANCO, FiltroRegistro.TUTTO, PRIMA_PAGINA);
 
         verifyNoInteractions(nomi);
     }
@@ -156,18 +147,15 @@ class ServizioRegistroOperazioniTest {
 
         Pagina<VoceConsultata> letta = servizio.consulta(BANCO, filtro, seconda);
 
-        assertThat(letta.pagina()).isEqualTo(1);
-        assertThat(letta.dimensione()).isEqualTo(2);
-        assertThat(letta.totale()).isEqualTo(7);
+        assertThat(letta).extracting(Pagina::pagina, Pagina::dimensione, Pagina::totale).containsExactly(1, 2, 7L);
     }
 
     @Test
     @DisplayName("Con criteri impossibili la pagina è vuota senza interrogare l'archivio")
     void criteriImpossibili() {
         FiltroRegistro impossibile = new FiltroRegistro(null, null, Set.of(), null, null, null);
-        Paginazione pagina = new Paginazione(0, 20);
 
-        Pagina<VoceConsultata> letta = servizio.consulta(BANCO, impossibile, pagina);
+        Pagina<VoceConsultata> letta = servizio.consulta(BANCO, impossibile, PRIMA_PAGINA);
 
         assertThat(letta.elementi()).isEmpty();
         assertThat(letta.totale()).isZero();
@@ -178,7 +166,7 @@ class ServizioRegistroOperazioniTest {
     @EnumSource(value = RuoloUtente.class, names = {"OPT", "OPERATORE"})
     @DisplayName("OPT e Operatori ricevono un diniego e l'archivio non viene letto")
     void altriRuoliNegati(RuoloUtente ruolo) {
-        IdentitaAutenticata attore = new IdentitaAutenticata(UUID.randomUUID(), ruolo);
+        IdentitaAutenticata attore = new IdentitaAutenticata(OPT, ruolo);
 
         assertThatThrownBy(() -> servizio.consulta(attore, FiltroRegistro.TUTTO, Paginazione.PRIMA))
                 .isInstanceOf(AccessoNegatoException.class);
@@ -190,7 +178,7 @@ class ServizioRegistroOperazioniTest {
     void senzaIdentita() {
         assertThatThrownBy(() -> servizio.consulta(null, FiltroRegistro.TUTTO, Paginazione.PRIMA))
                 .isInstanceOf(AccessoNegatoException.class);
-        verify(archivio, never()).cerca(any(), any());
+        verifyNoInteractions(archivio, nomi);
     }
 
     @Test

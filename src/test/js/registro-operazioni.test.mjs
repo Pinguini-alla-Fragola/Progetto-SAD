@@ -24,10 +24,8 @@ test('#376 parametri: un gruppo intero va in «gruppo», una sola operazione in 
     const gruppo = parametriRegistro({ ...SENZA_FILTRI, operazione: 'gruppo:ACCESSI' }, 0);
     const operazione = parametriRegistro({ ...SENZA_FILTRI, operazione: 'operazione:OPT_REVOCA' }, 0);
 
-    assert.equal(gruppo.get('gruppo'), 'ACCESSI');
-    assert.equal(gruppo.has('operazione'), false);
-    assert.equal(operazione.get('operazione'), 'OPT_REVOCA');
-    assert.equal(operazione.has('gruppo'), false);
+    assert.deepEqual(Object.fromEntries(gruppo), { pagina: '0', gruppo: 'ACCESSI' });
+    assert.deepEqual(Object.fromEntries(operazione), { pagina: '0', operazione: 'OPT_REVOCA' });
 });
 
 test('#376 parametri: periodo, esito, ruolo e account passano così come sono, i campi vuoti no', () => {
@@ -71,14 +69,20 @@ test('#376 voce: un accesso fallito non ha account; un account rimosso, un IP as
     assert.equal(rimosso.indirizzo, null);
 });
 
-test('#376 riepilogo: nessuna voce, una sola pagina, pagine intermedie e ultima pagina', () => {
-    assert.equal(riepilogoPagina({ pagina: 0, dimensione: 20, totale: 0 }, 0), '');
-    assert.equal(riepilogoPagina({ pagina: 0, dimensione: 20, totale: 1 }, 1), '1 operazione');
-    assert.equal(riepilogoPagina({ pagina: 0, dimensione: 20, totale: 20 }, 20), '20 operazioni');
-    assert.equal(riepilogoPagina({ pagina: 0, dimensione: 20, totale: 21 }, 20), '1–20 di 21 operazioni');
-    assert.equal(riepilogoPagina({ pagina: 1, dimensione: 20, totale: 21 }, 1), '21–21 di 21 operazioni');
-    assert.equal(riepilogoPagina({ pagina: 6, dimensione: 20, totale: 135 }, 15), '121–135 di 135 operazioni');
-});
+const RIEPILOGHI = [
+    { caso: 'nessuna voce', pagina: 0, totale: 0, voci: 0, atteso: '' },
+    { caso: 'una sola voce', pagina: 0, totale: 1, voci: 1, atteso: '1 operazione' },
+    { caso: 'una pagina piena', pagina: 0, totale: 20, voci: 20, atteso: '20 operazioni' },
+    { caso: 'prima di due pagine', pagina: 0, totale: 21, voci: 20, atteso: '1–20 di 21 operazioni' },
+    { caso: 'ultima pagina di una voce', pagina: 1, totale: 21, voci: 1, atteso: '21–21 di 21 operazioni' },
+    { caso: 'ultima pagina non piena', pagina: 6, totale: 135, voci: 15, atteso: '121–135 di 135 operazioni' }
+];
+
+for (const { caso, pagina, totale, voci, atteso } of RIEPILOGHI) {
+    test(`#376 riepilogo: ${caso}`, () => {
+        assert.equal(riepilogoPagina({ pagina, dimensione: 20, totale }, voci), atteso);
+    });
+}
 
 test('#376 periodo: dal primo giorno ancora conservato a oggi, ora di Roma', () => {
     assert.deepEqual(limitiPeriodo(6, new Date('2026-12-10T11:00:00Z')),
@@ -207,7 +211,7 @@ test('#376 scheda nascosta: nessuna richiesta finché il registro non è in vist
 
     await pagina.pubblica(EVENTI.SCHEDA_MOSTRATA);
     assert.equal(pagina.letture().length, 1, 'la scheda già in vista non si rilegge a ogni evento');
-    assert.equal(pagina.chiamate.every(chiamata => chiamata.metodo === 'GET'), true, 'la scheda legge soltanto');
+    assert.ok(pagina.chiamate.every(chiamata => chiamata.metodo === 'GET'), 'la scheda legge soltanto');
 });
 
 test('#376 dopo un nuovo sblocco la scheda rilegge le righe con i filtri e la pagina correnti', async t => {
@@ -315,7 +319,7 @@ test('#376 con un 400 compare il messaggio sui filtri senza «Riprova»', async 
     const problema = pagina.nodo('registro-problema');
     assert.equal(problema.hidden, false);
     assert.equal(problema.textContent, 'Controlla i filtri: La data finale precede quella iniziale.');
-    assert.equal(problema.children.some(figlio => figlio.textContent === 'Riprova'), false);
+    assert.ok(!problema.children.some(figlio => figlio.textContent === 'Riprova'), 'nessun «Riprova» per un 400');
     assert.equal(pagina.nodo('registro-tabella').hidden, true);
 });
 
@@ -324,7 +328,7 @@ test('#376 con un 401 compaiono «Riprova» e il link «Accedi di nuovo»', asyn
     await pagina.avvia();
 
     const figli = pagina.nodo('registro-problema').children;
-    assert.equal(figli.some(figlio => figlio.textContent === 'Riprova'), true);
+    assert.ok(figli.some(figlio => figlio.textContent === 'Riprova'), '«Riprova» presente');
     const accedi = figli.find(figlio => figlio.textContent === 'Accedi di nuovo');
     assert.equal(accedi?.href, '/login');
 });

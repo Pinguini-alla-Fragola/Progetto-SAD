@@ -3,6 +3,7 @@ package it.unina.picus.registro.web;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
@@ -18,6 +19,7 @@ import it.unina.picus.shared.PostgresqlDiProva;
     properties = "server.forward-headers-strategy=native")
 @Import(PostgresqlDiProva.class)
 @DisplayName("#376 Indirizzo IP dietro un proxy fidato (Tomcat reale)")
+@Tag("integrazione")
 class IndirizzoDietroProxyFidatoTomcatTest extends IndirizzoClienteTomcat {
 
     @Test

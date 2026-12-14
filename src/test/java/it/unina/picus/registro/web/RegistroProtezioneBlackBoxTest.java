@@ -1,6 +1,7 @@
 package it.unina.picus.registro.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -11,7 +12,6 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.UUID;
 
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
@@ -29,6 +29,7 @@ import org.springframework.test.web.servlet.ResultActions;
 
 import com.jayway.jsonpath.JsonPath;
 
+import it.unina.picus.registro.RegistroDiProva;
 import it.unina.picus.registro.web.ClientRegistro.PaginaLetta;
 import it.unina.picus.registro.web.ClientRegistro.Sessione;
 import it.unina.picus.registro.web.ClientRegistro.VoceLetta;
@@ -83,17 +84,11 @@ class RegistroProtezioneBlackBoxTest {
     void prepara() {
         dati = new DatiSintetici(jdbc);
         dati.svuota();
-        jdbc.update("delete from registro_operazioni");
+        RegistroDiProva.svuota(jdbc);
         LimitatoreAccessiDiProva.azzera(contesto);
         client = new ClientRegistro(mvc, jdbc, encoder);
         banco = dati.banco("Banco del registro");
         opt = dati.opt("OPT Aurora", "napoli");
-    }
-
-    @AfterEach
-    void ripristina() {
-        jdbc.update("delete from registro_operazioni");
-        dati.svuota();
     }
 
     /** Conferma la password delle impostazioni e restituisce la chiave dell'apertura. */
@@ -176,18 +171,14 @@ class RegistroProtezioneBlackBoxTest {
 
         PaginaLetta sblocchi = sessione.registro("operazione=IMPOSTAZIONI_SBLOCCO");
 
-        assertThat(sblocchi.voci()).extracting(VoceLetta::esito).containsExactly("NEGATA", "NON_VALIDA", "RIUSCITA");
-        VoceLetta negata = sblocchi.voci().get(0);
-        VoceLetta nonValida = sblocchi.voci().get(1);
-        VoceLetta riuscita = sblocchi.voci().get(2);
-        assertThat(riuscita.accountId()).isEqualTo(banco);
-        assertThat(riuscita.ruolo()).isEqualTo("BANCO");
-        assertThat(riuscita.istante()).isBetween(prima, dopo);
-        assertThat(riuscita.indirizzoIp()).isEqualTo("127.0.0.1");
-        assertThat(riuscita.etichettaOperazione()).isEqualTo("Sblocco delle impostazioni");
-        assertThat(nonValida.accountId()).isEqualTo(banco);
-        assertThat(negata.accountId()).isEqualTo(opt);
-        assertThat(negata.ruolo()).isEqualTo("OPT");
+        assertThat(sblocchi.voci())
+            .extracting(VoceLetta::esito, VoceLetta::accountId, VoceLetta::ruolo, VoceLetta::indirizzoIp,
+                VoceLetta::etichettaOperazione)
+            .containsExactly(
+                tuple("NEGATA", opt, "OPT", "127.0.0.1", "Sblocco delle impostazioni"),
+                tuple("NON_VALIDA", banco, "BANCO", "127.0.0.1", "Sblocco delle impostazioni"),
+                tuple("RIUSCITA", banco, "BANCO", "127.0.0.1", "Sblocco delle impostazioni"));
+        assertThat(sblocchi.voci().getLast().istante()).as("data e ora dello sblocco riuscito").isBetween(prima, dopo);
     }
 
     // CA-08: nessuna password né chiave nel registro

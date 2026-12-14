@@ -2,6 +2,8 @@ package it.unina.picus.registro.interno.dominio;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.stream.IntStream;
+
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -57,19 +59,24 @@ class EsitoOperazioneTest {
     @Test
     @DisplayName("Solo gli stati sotto 400 sono riusciti: un rifiuto o un errore non passa mai per riuscito")
     void soloSotto400Riuscita() {
-        for (int stato = 100; stato < 600; stato++) {
-            boolean riuscita = EsitoOperazione.daStato(stato) == EsitoOperazione.RIUSCITA;
-            assertThat(riuscita).as("stato %d", stato).isEqualTo(stato < 400);
-        }
+        assertThat(IntStream.range(100, 400)).allSatisfy(
+                stato -> assertThat(EsitoOperazione.daStato(stato)).as("stato %d", stato)
+                        .isEqualTo(EsitoOperazione.RIUSCITA));
+        assertThat(IntStream.range(400, 600)).allSatisfy(
+                stato -> assertThat(EsitoOperazione.daStato(stato)).as("stato %d", stato)
+                        .isNotEqualTo(EsitoOperazione.RIUSCITA));
     }
 
-    @Test
+    @ParameterizedTest(name = "{0} -> {1}")
+    @CsvSource({
+        "RIUSCITA, Riuscita",
+        "NEGATA, Negata",
+        "NON_VALIDA, Dati non validi",
+        "CONFLITTO, In conflitto",
+        "ERRORE, Errore"
+    })
     @DisplayName("Ogni esito ha il nome mostrato al Banco, senza codici tecnici")
-    void etichette() {
-        assertThat(EsitoOperazione.RIUSCITA.etichetta()).isEqualTo("Riuscita");
-        assertThat(EsitoOperazione.NEGATA.etichetta()).isEqualTo("Negata");
-        assertThat(EsitoOperazione.NON_VALIDA.etichetta()).isEqualTo("Dati non validi");
-        assertThat(EsitoOperazione.CONFLITTO.etichetta()).isEqualTo("In conflitto");
-        assertThat(EsitoOperazione.ERRORE.etichetta()).isEqualTo("Errore");
+    void etichetta(EsitoOperazione esito, String etichetta) {
+        assertThat(esito.etichetta()).isEqualTo(etichetta);
     }
 }

@@ -11,16 +11,18 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
 
+import it.unina.picus.registro.RegistroDiProva;
 import it.unina.picus.registro.interno.applicazione.ArchivioRegistro;
 import it.unina.picus.registro.interno.applicazione.ArchivioRegistro.VoceArchiviata;
 import it.unina.picus.registro.interno.dominio.EsitoOperazione;
@@ -39,6 +41,7 @@ import it.unina.picus.utenze.api.RuoloUtente;
  * V55, che impediscono di modificare una voce anche fuori dall'applicazione.
  */
 @IntegrazionePostgresql
+@Tag("integrazione")
 @Tag("task-376")
 @DisplayName("#376 Archivio del registro su PostgreSQL")
 class ArchivioRegistroJdbcIntegrazioneTest {
@@ -47,6 +50,8 @@ class ArchivioRegistroJdbcIntegrazioneTest {
     private static final UUID OPT = UUID.fromString("00000000-0000-4000-8000-000000000002");
     private static final UUID OPERATORE = UUID.fromString("00000000-0000-4000-8000-000000000003");
     private static final Paginazione TUTTE = new Paginazione(0, 100);
+    private static final String INSERIMENTO =
+        "insert into registro_operazioni (istante, operazione, esito, ruolo) values (now(), ?, ?, ?)";
 
     @Autowired
     private ArchivioRegistro archivio;
@@ -64,14 +69,9 @@ class ArchivioRegistroJdbcIntegrazioneTest {
     private Instant t0;
 
     @BeforeEach
-    void svuotaPrima() {
-        jdbc.update("delete from registro_operazioni");
+    void prepara() {
+        RegistroDiProva.svuota(jdbc);
         t0 = clock.instant().minus(1, ChronoUnit.DAYS).truncatedTo(ChronoUnit.SECONDS).plusNanos(123_456_000);
-    }
-
-    @AfterEach
-    void svuotaDopo() {
-        jdbc.update("delete from registro_operazioni");
     }
 
     private VoceRegistro aggiungi(int minuti, String operazione, EsitoOperazione esito, UUID account,
@@ -144,13 +144,14 @@ class ArchivioRegistroJdbcIntegrazioneTest {
         Instant minuto2 = t0.plusSeconds(120);
         Instant minuto4 = t0.plusSeconds(240);
 
-        assertThat(operazioni(new FiltroRegistro(minuto2, minuto4, null, null, null, null)))
+        assertThat(operazioni(new FiltroRegistro(minuto2, minuto4, null, null, null, null))).as("dal 2 al 4")
             .containsExactly("OPT_REVOCA", "ACCESSO");
-        assertThat(operazioni(new FiltroRegistro(minuto4, null, null, null, null, null)))
+        assertThat(operazioni(new FiltroRegistro(minuto4, null, null, null, null, null))).as("dal 4")
             .containsExactly("IMPOSTAZIONI_BLOCCO", "RICHIESTA_INVIO");
-        assertThat(operazioni(new FiltroRegistro(null, minuto2, null, null, null, null))).hasSize(2);
+        assertThat(operazioni(new FiltroRegistro(null, minuto2, null, null, null, null))).as("fino al 2 escluso")
+            .containsExactly("ACCESSO", "ACCESSO");
         assertThat(operazioni(new FiltroRegistro(minuto2, minuto2.plusNanos(1000), null, null, null, null)))
-            .containsExactly("ACCESSO");
+            .as("un microsecondo").containsExactly("ACCESSO");
     }
 
     @Test
@@ -159,18 +160,18 @@ class ArchivioRegistroJdbcIntegrazioneTest {
         scenario();
 
         assertThat(operazioni(new FiltroRegistro(null, null, Set.of("ACCESSO", "OPT_REVOCA"), null, null, null)))
-            .containsExactly("OPT_REVOCA", "ACCESSO", "ACCESSO", "ACCESSO");
+            .as("operazioni").containsExactly("OPT_REVOCA", "ACCESSO", "ACCESSO", "ACCESSO");
         assertThat(operazioni(new FiltroRegistro(null, null, null,
             EnumSet.complementOf(EnumSet.of(EsitoOperazione.RIUSCITA)), null, null)))
-            .containsExactly("RICHIESTA_INVIO", "OPT_REVOCA", "ACCESSO");
+            .as("esiti").containsExactly("RICHIESTA_INVIO", "OPT_REVOCA", "ACCESSO");
         assertThat(operazioni(new FiltroRegistro(null, null, null, null, RuoloUtente.BANCO, null)))
-            .containsExactly("IMPOSTAZIONI_BLOCCO", "ACCESSO");
+            .as("ruolo").containsExactly("IMPOSTAZIONI_BLOCCO", "ACCESSO");
         assertThat(operazioni(new FiltroRegistro(null, null, null, null, null, OPT)))
-            .containsExactly("OPT_REVOCA", "ACCESSO");
+            .as("account").containsExactly("OPT_REVOCA", "ACCESSO");
         assertThat(operazioni(new FiltroRegistro(null, null, Set.of("ACCESSO"), EnumSet.of(EsitoOperazione.RIUSCITA),
-            RuoloUtente.OPT, OPT))).containsExactly("ACCESSO");
+            RuoloUtente.OPT, OPT))).as("tutti insieme").containsExactly("ACCESSO");
         assertThat(operazioni(new FiltroRegistro(null, null, Set.of("ACCESSO"), null, RuoloUtente.OPERATORE, null)))
-            .isEmpty();
+            .as("nessuna voce che li rispetta tutti").isEmpty();
     }
 
     @Test
@@ -178,11 +179,13 @@ class ArchivioRegistroJdbcIntegrazioneTest {
     void conteggio() {
         scenario();
 
-        assertThat(archivio.conta(FiltroRegistro.TUTTO)).isEqualTo(6);
-        assertThat(archivio.conta(new FiltroRegistro(null, null, Set.of("ACCESSO"), null, null, null))).isEqualTo(3);
+        assertThat(archivio.conta(FiltroRegistro.TUTTO)).as("tutte").isEqualTo(6);
+        assertThat(archivio.conta(new FiltroRegistro(null, null, Set.of("ACCESSO"), null, null, null)))
+            .as("operazione").isEqualTo(3);
         assertThat(archivio.conta(new FiltroRegistro(null, null, null, EnumSet.of(EsitoOperazione.NEGATA), null,
-            null))).isEqualTo(2);
-        assertThat(archivio.conta(new FiltroRegistro(t0.plusSeconds(3600), null, null, null, null, null))).isZero();
+            null))).as("esito").isEqualTo(2);
+        assertThat(archivio.conta(new FiltroRegistro(t0.plusSeconds(3600), null, null, null, null, null)))
+            .as("periodo senza voci").isZero();
     }
 
     @Test
@@ -245,17 +248,17 @@ class ArchivioRegistroJdbcIntegrazioneTest {
         assertThat(archivio.cerca(FiltroRegistro.TUTTO, TUTTE)).isEqualTo(prima);
     }
 
-    @Test
+    @ParameterizedTest(name = "operazione {0}, esito {1}, ruolo {2}")
+    @CsvSource(nullValues = "-", value = {"accesso, RIUSCITA, -", "ACCESSO, CANCELLATA, -", "ACCESSO, RIUSCITA, ADMIN"})
     @DisplayName("I vincoli della tabella rifiutano operazioni, esiti e ruoli che il registro non conosce")
-    void vincoli() {
-        String insert = "insert into registro_operazioni (istante, operazione, esito, ruolo) values (now(), ?, ?, ?)";
+    void vincoli(String operazione, String esito, String ruolo) {
+        assertThatThrownBy(() -> jdbc.update(INSERIMENTO, operazione, esito, ruolo))
+            .isInstanceOf(DataAccessException.class);
+    }
 
-        assertThatThrownBy(() -> jdbc.update(insert, "accesso", "RIUSCITA", null))
-            .isInstanceOf(DataAccessException.class);
-        assertThatThrownBy(() -> jdbc.update(insert, "ACCESSO", "CANCELLATA", null))
-            .isInstanceOf(DataAccessException.class);
-        assertThatThrownBy(() -> jdbc.update(insert, "ACCESSO", "RIUSCITA", "ADMIN"))
-            .isInstanceOf(DataAccessException.class);
-        assertThat(jdbc.update(insert, "ACCESSO", "RIUSCITA", "OPT")).isEqualTo(1);
+    @Test
+    @DisplayName("I vincoli della tabella ammettono una voce scritta con valori noti anche fuori dall'applicazione")
+    void vincoliRispettati() {
+        assertThat(jdbc.update(INSERIMENTO, "ACCESSO", "RIUSCITA", "OPT")).isEqualTo(1);
     }
 }

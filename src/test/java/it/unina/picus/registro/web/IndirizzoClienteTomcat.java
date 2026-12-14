@@ -9,12 +9,13 @@ import java.net.http.HttpResponse;
 import java.util.List;
 import java.util.Map;
 
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.jdbc.core.JdbcTemplate;
+
+import it.unina.picus.registro.RegistroDiProva;
 
 /**
  * Base dei test di integrazione della #376 sull'indirizzo IP annotato nel registro (story #373, criterio 4), su
@@ -25,9 +26,13 @@ import org.springframework.jdbc.core.JdbcTemplate;
  * proxy e manda le richieste da 127.0.0.1 con il client HTTP del JDK.
  *
  * La richiesta usata è un login JSON senza sessione né token CSRF: viene respinta, ma è un accesso e come tale si
- * annota sempre, senza account. Il registro si legge direttamente dalla tabella, che il contesto di ogni sottoclasse
- * ha tutta per sé.
+ * annota sempre, senza account. Il registro si legge direttamente dalla tabella, svuotata prima di ogni caso.
+ *
+ * Ogni configurazione del proxy richiede un proprio Tomcat, quindi un proprio contesto Spring e un proprio
+ * PostgreSQL: le sottoclassi sono solo quelle che cambiano davvero la configurazione. Quella senza proxy usa la
+ * configurazione predefinita, la stessa delle altre classi su Tomcat reale, e ne condivide il contesto.
  */
+@Tag("integrazione")
 @Tag("task-376")
 abstract class IndirizzoClienteTomcat {
 
@@ -44,13 +49,8 @@ abstract class IndirizzoClienteTomcat {
     private JdbcTemplate jdbc;
 
     @BeforeEach
-    void svuotaPrima() {
-        jdbc.update("delete from registro_operazioni");
-    }
-
-    @AfterEach
-    void svuotaDopo() {
-        jdbc.update("delete from registro_operazioni");
+    void svuota() {
+        RegistroDiProva.svuota(jdbc);
     }
 
     /**

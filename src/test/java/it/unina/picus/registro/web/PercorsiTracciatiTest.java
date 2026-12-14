@@ -10,6 +10,8 @@ import java.util.Set;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.http.HttpMethod;
 import org.springframework.mock.web.MockHttpServletRequest;
 
@@ -64,24 +66,18 @@ class PercorsiTracciatiTest {
             .contains(new ComandoRiconosciuto(LOGIN_JSON, null));
     }
 
-    @Test
+    @ParameterizedTest(name = "{0} {1}")
+    @CsvSource({"GET, /api/opt", "PUT, /api/opt", "POST, /api/opt/elenco", "POST, /api/registro/operazioni"})
     @DisplayName("Le letture e gli altri metodi sullo stesso percorso non sono tracciati")
-    void lettureNonTracciate() {
-        assertThat(percorsi.riconosci(richiesta("GET", "/api/opt"))).isEmpty();
-        assertThat(percorsi.riconosci(richiesta("PUT", "/api/opt"))).isEmpty();
-        assertThat(percorsi.riconosci(richiesta("POST", "/api/opt/elenco"))).isEmpty();
-        assertThat(percorsi.riconosci(richiesta("POST", "/api/registro/operazioni"))).isEmpty();
+    void nonTracciato(String metodo, String percorso) {
+        assertThat(percorsi.riconosci(richiesta(metodo, percorso))).isEmpty();
     }
 
-    @Test
+    @ParameterizedTest(name = "{0}: {1}")
+    @CsvSource({"POST, true", "PUT, true", "DELETE, true", "GET, false", "HEAD, false", "PATCH, false"})
     @DisplayName("Dice in fretta quali metodi possono essere tracciati")
-    void metodi() {
-        assertThat(percorsi.usa("POST")).isTrue();
-        assertThat(percorsi.usa("PUT")).isTrue();
-        assertThat(percorsi.usa("DELETE")).isTrue();
-        assertThat(percorsi.usa("GET")).isFalse();
-        assertThat(percorsi.usa("HEAD")).isFalse();
-        assertThat(percorsi.usa("PATCH")).isFalse();
+    void metodi(String metodo, boolean tracciabile) {
+        assertThat(percorsi.usa(metodo)).isEqualTo(tracciabile);
     }
 
     @Test
@@ -90,35 +86,23 @@ class PercorsiTracciatiTest {
         String id = "7A1F0C52-3A5E-4B8C-9D21-0F6E2B1C4D55";
 
         assertThat(percorsi.riconosci(richiesta("POST", "/api/opt/" + id + "/revoca")))
-            .map(ComandoRiconosciuto::risorsa).contains(id.toLowerCase());
+            .map(ComandoRiconosciuto::risorsa).contains("7a1f0c52-3a5e-4b8c-9d21-0f6e2b1c4d55");
     }
 
-    @Test
-    @DisplayName("La risorsa numerica si conserva in decimale; zero, negativi e testi lasciano la risorsa vuota")
-    void risorsaNumerica() {
-        assertThat(risorsa("PUT", "/api/catalogo/misure/00042")).isEqualTo("42");
-        assertThat(risorsa("PUT", "/api/catalogo/misure/0")).isNull();
-        assertThat(risorsa("PUT", "/api/catalogo/misure/-3")).isNull();
-        assertThat(risorsa("PUT", "/api/catalogo/misure/mario.rossi@picus.test")).isNull();
-    }
-
-    @Test
-    @DisplayName("Ai limiti del tipo: il massimo di long si conserva, oltre il massimo la risorsa è vuota ma il "
-        + "comando resta riconosciuto")
-    void risorsaAiLimitiDelTipo() {
-        assertThat(risorsa("PUT", "/api/catalogo/misure/9223372036854775807")).isEqualTo("9223372036854775807");
-        assertThat(risorsa("PUT", "/api/catalogo/misure/1")).isEqualTo("1");
-        assertThat(percorsi.riconosci(richiesta("PUT", "/api/catalogo/misure/9223372036854775808")))
-            .contains(new ComandoRiconosciuto(MISURA, null));
-        assertThat(percorsi.riconosci(richiesta("PUT", "/api/catalogo/misure/0")))
-            .contains(new ComandoRiconosciuto(MISURA, null));
-    }
-
-    @Test
-    @DisplayName("Le altre scritture dello stesso numero si conservano nella forma canonica decimale")
-    void risorsaNumericaCanonica() {
-        assertThat(risorsa("PUT", "/api/catalogo/misure/+42")).isEqualTo("42");
-        assertThat(risorsa("PUT", "/api/catalogo/misure/0x2A")).isEqualTo("42");
+    @ParameterizedTest(name = "{0} -> {1}")
+    @CsvSource(nullValues = "-", value = {
+        // forme diverse dello stesso numero: si conserva la forma canonica decimale
+        "00042, 42", "+42, 42", "0x2A, 42",
+        // valori limite del tipo: da 1 al massimo di long
+        "1, 1", "9223372036854775807, 9223372036854775807",
+        // fuori dall'intervallo o non numerici: risorsa vuota, ma il comando resta riconosciuto
+        "0, -", "-3, -", "9223372036854775808, -", "mario.rossi@picus.test, -"
+    })
+    @DisplayName("La risorsa numerica si conserva in decimale da 1 al massimo di long; altrimenti resta vuota ma il "
+        + "comando è riconosciuto")
+    void risorsaNumerica(String valore, String attesa) {
+        assertThat(percorsi.riconosci(richiesta("PUT", "/api/catalogo/misure/" + valore)))
+            .contains(new ComandoRiconosciuto(MISURA, attesa));
     }
 
     @Test
@@ -142,10 +126,6 @@ class PercorsiTracciatiTest {
     void risorsaNonValida() {
         assertThat(percorsi.riconosci(richiesta("POST", "/api/opt/token-monouso-segreto/revoca")))
             .contains(new ComandoRiconosciuto(REVOCA, null));
-    }
-
-    private String risorsa(String metodo, String percorso) {
-        return percorsi.riconosci(richiesta(metodo, percorso)).orElseThrow().risorsa();
     }
 
     @Test
