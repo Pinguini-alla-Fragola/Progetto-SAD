@@ -3,6 +3,7 @@ package it.unina.picus.catalogo.interno.persistenza;
 import it.unina.picus.catalogo.api.CatalogoApi.FasciaSettimanale;
 import it.unina.picus.catalogo.api.CatalogoApi.OffertaOpt;
 import it.unina.picus.catalogo.interno.dominio.OffertaTerritoriale;
+import it.unina.picus.catalogo.interno.dominio.OrarioSettimanale;
 import it.unina.picus.shared.LetturaConLock;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
@@ -11,10 +12,13 @@ import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 /** JPA per le entità e JDBC per le offerte con orari, nella stessa transazione. */
@@ -38,7 +42,7 @@ class OffertaTerritorialeJpa implements OffertaTerritoriale {
     @Override
     public List<OffertaOpt> elencoOffertaOpt(UUID optId) {
         return jdbc.query("""
-                select o.misura_id, o.tramite_professionista, f.giorno, f.inizio, f.fine
+                select o.misura_id, o.tramite_professionista, o.versione_orari, f.giorno, f.inizio, f.fine
                 from catalogo_offerte_opt o
                 left join catalogo_orari_settimanali f using (opt_id, misura_id)
                 where o.opt_id = ? and o.attiva
@@ -46,12 +50,11 @@ class OffertaTerritorialeJpa implements OffertaTerritoriale {
                 """, righe -> {
             var gruppi = new LinkedHashMap<Misura, List<FasciaSettimanale>>();
             while (righe.next()) {
-                var misura = new Misura(righe.getLong("misura_id"), righe.getBoolean("tramite_professionista"));
+                var misura = new Misura(righe.getLong("misura_id"), righe.getBoolean("tramite_professionista"),
+                        righe.getInt("versione_orari"));
                 var fasce = gruppi.computeIfAbsent(misura, chiave -> new ArrayList<>());
                 if (righe.getObject("giorno") != null) {
-                    fasce.add(new FasciaSettimanale(righe.getInt("giorno"),
-                            righe.getObject("inizio", LocalTime.class).toString(),
-                            righe.getObject("fine", LocalTime.class).toString()));
+                    fasce.add(fascia(righe));
                 }
             }
             return gruppi.entrySet().stream().map(voce -> voce.getKey().offerta(voce.getValue())).toList();
@@ -59,10 +62,15 @@ class OffertaTerritorialeJpa implements OffertaTerritoriale {
     }
 
     /** La LEFT JOIN conserva anche le misure storiche senza orari. */
-    private record Misura(long id, boolean esterna) {
+    private record Misura(long id, boolean esterna, int versione) {
         OffertaOpt offerta(List<FasciaSettimanale> fasce) {
-            return new OffertaOpt(id, esterna, fasce);
+            return new OffertaOpt(id, esterna, fasce, versione);
         }
+    }
+
+    private static FasciaSettimanale fascia(ResultSet riga) throws SQLException {
+        return new FasciaSettimanale(riga.getInt("giorno"), riga.getObject("inizio", LocalTime.class).toString(),
+                riga.getObject("fine", LocalTime.class).toString());
     }
 
     /** L'upsert serializza le sostituzioni concorrenti degli orari della stessa coppia OPT e misura. */
@@ -73,15 +81,76 @@ class OffertaTerritorialeJpa implements OffertaTerritoriale {
                 insert into catalogo_offerte_opt (opt_id, misura_id, tramite_professionista, attiva)
                 values (?, ?, ?, true)
                 on conflict (opt_id, misura_id)
-                do update set tramite_professionista = excluded.tramite_professionista, attiva = true
+                do update set tramite_professionista = excluded.tramite_professionista, attiva = true,
+                    versione_orari = catalogo_offerte_opt.versione_orari + 1
                 """, optId, voce.misuraId(), voce.tramiteProfessionista());
-        jdbc.update("delete from catalogo_orari_settimanali where opt_id = ? and misura_id = ?", optId, voce.misuraId());
+        scriviOrari(optId, voce.misuraId(), voce.fasce());
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public boolean cambiaModalitaOpt(UUID optId, long misuraId, boolean tramiteProfessionista) {
+        return jdbc.update("""
+                update catalogo_offerte_opt set tramite_professionista = ?
+                where opt_id = ? and misura_id = ? and attiva
+                """, tramiteProfessionista, optId, misuraId) > 0;
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * <p>L'aggiornamento condizionato della versione blocca la riga: due salvataggi dalla stessa versione non
+     * possono riuscire entrambi.</p>
+     */
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public EsitoOrari sostituisciOrari(UUID optId, long misuraId, List<FasciaSettimanale> fasce, int versioneLetta) {
+        int aggiornate = jdbc.update("""
+                update catalogo_offerte_opt set versione_orari = versione_orari + 1
+                where opt_id = ? and misura_id = ? and attiva and versione_orari = ?
+                """, optId, misuraId, versioneLetta);
+        if (aggiornate == 0) {
+            // L'offerta attiva c'è ma su un'altra versione, oppure manca o è ritirata.
+            return jdbc.query("""
+                    select 1 from catalogo_offerte_opt where opt_id = ? and misura_id = ? and attiva
+                    """, righe -> righe.next() ? EsitoOrari.VERSIONE_SUPERATA : EsitoOrari.OFFERTA_ASSENTE,
+                    optId, misuraId);
+        }
+        scriviOrari(optId, misuraId, fasce);
+        return EsitoOrari.SALVATI;
+    }
+
+    @Override
+    public Optional<List<FasciaSettimanale>> orariOffertaOpt(UUID optId, long misuraId) {
+        return jdbc.query("""
+                select f.giorno, f.inizio, f.fine
+                from catalogo_offerte_opt o
+                left join catalogo_orari_settimanali f using (opt_id, misura_id)
+                where o.opt_id = ? and o.misura_id = ? and o.attiva
+                order by f.giorno, f.inizio, f.fine
+                """, righe -> {
+            if (!righe.next()) {
+                return Optional.<List<FasciaSettimanale>>empty();
+            }
+            var fasce = new ArrayList<FasciaSettimanale>();
+            do {
+                if (righe.getObject("giorno") != null) {
+                    fasce.add(fascia(righe));
+                }
+            } while (righe.next());
+            return Optional.<List<FasciaSettimanale>>of(List.copyOf(fasce));
+        }, optId, misuraId);
+    }
+
+    /** Sostituisce le righe degli orari con la versione normalizzata, senza doppioni né sovrapposizioni. */
+    private void scriviOrari(UUID optId, long misuraId, List<FasciaSettimanale> fasce) {
+        jdbc.update("delete from catalogo_orari_settimanali where opt_id = ? and misura_id = ?", optId, misuraId);
         jdbc.batchUpdate("""
                 insert into catalogo_orari_settimanali (opt_id, misura_id, giorno, inizio, fine)
                 values (?, ?, ?, ?, ?)
-                """, voce.fasce().stream().distinct().toList(), 100, (comando, fascia) -> {
+                """, OrarioSettimanale.normalizza(fasce), 100, (comando, fascia) -> {
             comando.setObject(1, optId);
-            comando.setLong(2, voce.misuraId());
+            comando.setLong(2, misuraId);
             comando.setInt(3, fascia.giorno());
             comando.setObject(4, LocalTime.parse(fascia.inizio()));
             comando.setObject(5, LocalTime.parse(fascia.fine()));

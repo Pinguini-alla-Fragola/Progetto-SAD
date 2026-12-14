@@ -15,8 +15,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import it.unina.picus.catalogo.api.CatalogoApi.FasciaSettimanale;
 import it.unina.picus.richieste.api.OrariTrattativaApi;
+import it.unina.picus.richieste.api.OrariTrattativaApi.FasciaOraria;
 import it.unina.picus.richieste.api.OscuramentoNonDisponibileException;
 import it.unina.picus.richieste.api.ProposteAppuntamentoApi;
 import it.unina.picus.richieste.api.ProposteAppuntamentoApi.Trattativa;
@@ -45,7 +45,7 @@ class ProposteAppuntamentoController {
 
     /** Risponde 204 quando il selettore ordinario è sufficiente, 200 con gli orari anche se da completare. */
     @GetMapping("/orari")
-    ResponseEntity<List<FasciaSettimanale>> orari(IdentitaAutenticata attore, @PathVariable UUID id) {
+    ResponseEntity<List<FasciaOraria>> orari(IdentitaAutenticata attore, @PathVariable UUID id) {
         return orari.orari(attore, id).map(ResponseEntity::ok).orElseGet(() -> ResponseEntity.noContent().build());
     }
 
