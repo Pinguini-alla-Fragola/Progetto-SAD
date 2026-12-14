@@ -1279,6 +1279,17 @@ textarea.testo-messaggio { max-height: 24rem; }
 .stato-impostazione[data-tono="ok"] { --tono: var(--color-success); }
 .stato-impostazione[data-tono="attesa"] { --tono: var(--color-accent); }
 .stato-impostazione[data-tono="no"] { --tono: var(--color-danger); }
+/* Gruppi di righe dentro una scheda delle impostazioni, per esempio «Richieste e appuntamenti» ed «Email». */
+.area-panel h3.impostazioni-gruppo { margin: 2rem 0 .5rem; color: var(--color-deep); font: 400 1.375rem/1.2 var(--font-display); letter-spacing: -.01em; }
+.riga-impostazione-testa { display: flex; flex-wrap: wrap; align-items: center; gap: .375rem .625rem; }
+/* Stato di un servizio esterno: etichetta piena accanto al titolo, verde se risponde, rossa se no. */
+.etichetta-servizio { --tono: var(--color-slate-600); --fondo: var(--color-slate-100); display: inline-flex; align-items: center; gap: .375rem; padding: .1875rem .625rem; border-radius: 999px; background: var(--fondo); color: var(--tono); font-size: .75rem; font-weight: 650; }
+.etichetta-servizio::before { width: .4375rem; height: .4375rem; border-radius: 50%; background: currentColor; content: ""; }
+.etichetta-servizio:empty { display: none; }
+.etichetta-servizio[data-tono="ok"] { --tono: var(--color-success); --fondo: var(--color-success-bg); }
+.etichetta-servizio[data-tono="no"] { --tono: var(--color-danger); --fondo: var(--color-danger-bg); }
+.riga-impostazione-testo .nota-servizio { margin-top: .625rem; padding: .625rem .75rem; border-radius: .5rem; background: var(--color-danger-bg); color: var(--color-deep); font-size: .8125rem; }
+.nota-servizio:empty { display: none; }
 /* Interruttore: il pomello scorre verso destra quando l'impostazione è attiva; area di tocco di almeno 44 px. */
 .leva { position: relative; flex: none; width: 3rem; height: 1.75rem; padding: 0; border: 0; border-radius: 999px; background: var(--color-slate-300); cursor: pointer; transition: background-color .2s ease; }
 .leva::before { position: absolute; inset: -.5rem -.25rem; content: ""; }

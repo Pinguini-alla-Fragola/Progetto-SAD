@@ -112,42 +112,41 @@
         </div>
         <p class="picus-esito" id="lettura-esito" role="status"></p>
     </section>
+    <!--/* Privacy dei dati: due gruppi, richieste e email. Lo stato del servizio che oscura i dati è un'etichetta accanto
+         al titolo; la riga sotto spiega la conseguenza solo quando il servizio non risponde. */-->
     <section id="impostazioni-privacy" class="impostazioni-vista" role="tabpanel" aria-labelledby="impostazioni-tab-privacy" tabindex="0" hidden>
         <header class="impostazioni-intro">
             <h2>Privacy dei dati</h2>
-            <p>Prima di salvare la descrizione di una richiesta, il motivo di un annullamento o le preferenze di una proposta di appuntamento, PICUS sostituisce nomi, indirizzi, recapiti e codici con segnaposto.</p>
+            <p>Come PICUS tratta i dati personali nei testi salvati e nelle email inviate.</p>
         </header>
-        <div class="impostazioni-righe">
+        <h3 class="impostazioni-gruppo" id="gruppo-privacy-richieste">Richieste e appuntamenti</h3>
+        <div class="impostazioni-righe" role="group" aria-labelledby="gruppo-privacy-richieste">
             <div class="riga-impostazione">
                 <div class="riga-impostazione-testo">
-                    <h3 id="titolo-privacy">Oscuramento dei dati personali</h3>
-                    <p id="spiega-privacy">Vale per i testi salvati da quando lo attivi.</p>
+                    <div class="riga-impostazione-testa">
+                        <h3 id="titolo-privacy">Oscuramento dei dati personali</h3>
+                        <span id="riga-servizio-privacy" hidden><span class="etichetta-servizio" id="stato-servizio-privacy"></span></span>
+                    </div>
+                    <p class="nota-servizio" id="spiega-servizio-privacy"></p>
                     <p class="stato-impostazione" id="stato-privacy"></p>
                 </div>
                 <button class="leva" type="button" role="switch" id="leva-privacy" aria-checked="false" disabled
-                        aria-labelledby="titolo-privacy" aria-describedby="spiega-privacy stato-privacy"></button>
+                        aria-labelledby="titolo-privacy" aria-describedby="stato-servizio-privacy spiega-servizio-privacy stato-privacy"></button>
                 <button class="btn btn-secondary btn-sm" type="button" id="riprova-privacy" hidden>Riprova</button>
-            </div>
-            <div class="riga-impostazione" id="riga-servizio-privacy" hidden>
-                <div class="riga-impostazione-testo">
-                    <h3 id="titolo-servizio-privacy">Stato del servizio</h3>
-                    <p id="spiega-servizio-privacy"></p>
-                </div>
-                <p class="stato-impostazione" id="stato-servizio-privacy"></p>
             </div>
         </div>
         <p class="picus-esito" id="privacy-esito" role="status"></p>
         <!--/* Misurazione delle aperture delle email (#262): nasce accesa e non vale per chi si è escluso. */-->
-        <div class="impostazioni-righe">
+        <h3 class="impostazioni-gruppo" id="gruppo-privacy-email">Email</h3>
+        <div class="impostazioni-righe" role="group" aria-labelledby="gruppo-privacy-email">
             <div class="riga-impostazione" id="riga-misurazione">
                 <div class="riga-impostazione-testo">
-                    <h3 id="titolo-misurazione">Misurazione delle aperture delle email</h3>
-                    <p id="spiega-misurazione">Gli avvisi di comunicazioni e promemoria contengono un’immagine invisibile, uguale per tutti i destinatari di un invio, che conta le aperture senza sapere chi apre. OPT e operatori possono escludersi dal profilo. I totali stimati sono nella Panoramica.</p>
+                    <h3 id="titolo-misurazione">Misurazione delle aperture</h3>
                     <p class="stato-impostazione" id="stato-misurazione"></p>
                     <p class="stato-impostazione" id="prova-misurazione" data-tono="attesa" hidden>Termini e informativa sono ancora versioni di prova: usala solo per il collaudo.</p>
                 </div>
                 <button class="leva" type="button" role="switch" id="leva-misurazione" aria-checked="false" disabled
-                        aria-labelledby="titolo-misurazione" aria-describedby="spiega-misurazione stato-misurazione prova-misurazione"></button>
+                        aria-labelledby="titolo-misurazione" aria-describedby="stato-misurazione prova-misurazione"></button>
                 <button class="btn btn-secondary btn-sm" type="button" id="riprova-misurazione" hidden>Riprova</button>
             </div>
         </div>
