@@ -27,9 +27,10 @@
     </details>
     <details>
         <summary>Come aggiungo una passkey?</summary>
-        <p>Dal menu dell’account apri <b>Profilo</b> o, per il Banco, <b>Impostazioni</b>. Cerca <b>Passkey</b>
-            in <b>Accesso all’account</b> o direttamente nel profilo operatore. Scegli <b>Aggiungi passkey</b>,
-            conferma con la password e segui le indicazioni del dispositivo.</p>
+        <p>Dal menu dell’account apri <b>Profilo</b> o, per il Banco, <b>Impostazioni</b>. Seleziona la scheda
+            <b>Accesso all’account</b> nel gruppo <b>Sicurezza</b>: all’apertura la pagina mostra la prima scheda.
+            Scegli <b>Aggiungi passkey</b>, conferma con la password e segui le indicazioni del dispositivo. Nelle
+            impostazioni del Banco scrivi prima il nome della nuova passkey.</p>
     </details>
     <details id="testata">
         <summary>Dove trovo notifiche e preferenze?</summary>
@@ -61,7 +62,8 @@
     <h2 th:id="|${area}-disponibilita-titolo|">Rispondere al Banco</h2>
     <p>Quando il Banco ti chiede se puoi
         erogare una misura, ricevi una notifica. Aprila oppure vai in
-        <a th:href="|/${area}/dashboard#richieste|">Richieste di disponibilità → Da rispondere</a>.</p>
+        <a th:href="|/${area}/dashboard?vista=assegnazioni#richieste|">Richieste di disponibilità → Da
+        rispondere</a>.</p>
     <h3>Esempio di richiesta</h3>
     <dl>
         <dt>Misura</dt><dd>Sostegno scolastico</dd>
@@ -167,23 +169,27 @@
     <div th:if="${area == 'opt'}">
         <h3>Indica la sede</h3>
         <ol>
-            <li>In <b>Indirizzo della sede</b> scrivi la via e seleziona l’indirizzo completo di numero civico
-                dall’elenco.</li>
-            <li>Compila <b>Referente</b> con nome, cognome e, se vuoi, telefono.</li>
-            <li>Seleziona <b>Salva il profilo</b>.</li>
+            <li>Nella scheda <b>Dati e sede</b>, in <b>Indirizzo della sede</b>, scrivi la via e seleziona
+                l’indirizzo completo di numero civico dall’elenco. Seleziona <b>Salva la sede</b>.</li>
+            <li>Nella scheda <b>Referente</b> indica nome, cognome e, se vuoi, telefono. Seleziona <b>Salva il
+                referente</b>.</li>
         </ol>
-        <p>Per aggiornare l’immagine sulla mappa scegli <b>Cambia foto</b>. Usa un file PNG o JPEG fino a 2 MB.
-            Per correggere denominazione o comune rivolgiti al Banco.</p>
+        <p>Per aggiornare l’immagine sulla mappa scegli <b>Cambia foto</b> in <b>Dati e sede</b>: la foto si salva
+            appena la scegli. Usa un file PNG o JPEG fino a 2 MB. Per correggere denominazione o comune rivolgiti
+            al Banco.</p>
     </div>
     <div th:if="${area == 'operatore'}">
         <h3>Indica dove lavori</h3>
         <ol>
-            <li>Apri <b>Dove lavori</b>. Il comune indicato dal Banco resta sempre associato al profilo.</li>
-            <li>Scegli <b>Aggiungi un comune</b> per aggiungere le altre zone in cui lavori, fino al limite indicato
-                nel profilo.</li>
-            <li>Seleziona <b>Salva</b>. Puoi rimuovere un comune aggiunto con la croce accanto al nome.</li>
+            <li>Apri la scheda <b>Dove lavori</b>. Il comune indicato dal Banco resta sempre associato al
+                profilo.</li>
+            <li>In <b>Aggiungi un comune</b> scrivi e seleziona le altre zone in cui lavori, fino al limite indicato
+                sotto il campo.</li>
+            <li>Seleziona <b>Salva i comuni</b>. Puoi rimuovere un comune aggiunto con la croce accanto al
+                nome.</li>
         </ol>
-        <p>Se devi correggere il tuo nome o cognome, modifica i campi nel profilo e scegli <b>Salva</b>.</p>
+        <p>Se devi correggere il tuo nome o cognome, apri la scheda <b>I tuoi dati</b>, modifica i campi e scegli
+            <b>Salva i dati</b>.</p>
     </div>
 </section>
 

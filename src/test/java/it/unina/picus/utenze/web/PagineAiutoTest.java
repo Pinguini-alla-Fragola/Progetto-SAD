@@ -200,6 +200,14 @@ class PagineAiutoTest {
                 .contains("/banco/dashboard?vista=archivio#richieste", "/banco/dashboard?vista=avvisi#richieste");
         }
 
+        @Test
+        @DisplayName("L'OPT apre «Richieste inviate» e «Richieste di disponibilità» ognuna sulla propria scheda")
+        void collegamentiAlleSchedeDelleRichiesteOpt() {
+            assertThat(collegamenti(RuoloUtente.OPT))
+                .contains("/opt/dashboard?vista=mie#richieste", "/opt/dashboard?vista=assegnazioni#richieste")
+                .doesNotContain("/opt/dashboard#richieste");
+        }
+
         @ParameterizedTest(name = "{0}")
         @EnumSource(RuoloUtente.class)
         @DisplayName("Solo il Banco ha la mappa, con due sedi e spiegazioni disponibili anche senza script")
