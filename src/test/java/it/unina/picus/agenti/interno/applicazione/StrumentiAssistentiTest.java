@@ -10,15 +10,20 @@ import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
+import java.util.NoSuchElementException;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.BiFunction;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 
 import it.unina.picus.agenti.interno.dominio.Ambito;
 import it.unina.picus.registro.api.AnnotazioniApi;
+import it.unina.picus.shared.AccessoNegatoException;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.RuoloUtente;
 
@@ -98,8 +103,9 @@ class StrumentiAssistentiTest {
     }
 
     @Test
+    @ExtendWith(OutputCaptureExtension.class)
     @DisplayName("Un errore inatteso torna come messaggio generico, senza dettagli interni")
-    void erroreInatteso() {
+    void erroreInatteso(CapturedOutput log) {
         StrumentiAssistenti strumenti = new StrumentiAssistenti(List.of(strumento("rotto", Ambito.LETTURA,
                 Set.of(RuoloUtente.OPT), (c, a) -> {
                     throw new IllegalStateException("tabella mancante: utenze_account");
@@ -107,8 +113,51 @@ class StrumentiAssistentiTest {
 
         EsitoStrumento esito = strumenti.esegui(chiamata(RuoloUtente.OPT, Ambito.LETTURA), "rotto", null);
 
+        assertThat(log.getAll()).contains("ERROR", "IllegalStateException", "StrumentiAssistentiTest.java")
+                .doesNotContain("utenze_account");
         assertThat(esito.errore()).doesNotContain("utenze_account").contains("Riprova");
         assertThat(voci).containsExactly("ASSISTENTE_STRUMENTO 500 OPT rotto 203.0.113.7");
+    }
+
+    @Test
+    @ExtendWith(OutputCaptureExtension.class)
+    @DisplayName("Una lettura inattesa lascia solo tipo, origine e contesto tecnico nel log")
+    void origineErrore(CapturedOutput log) {
+        var rotto = strumento("inatteso", Ambito.LETTURA, Set.of(RuoloUtente.OPT),
+                (c, a) -> java.util.Optional.empty().get());
+        var strumenti = new StrumentiAssistenti(List.of(rotto), registro, OROLOGIO);
+        strumenti.esegui(chiamata(RuoloUtente.OPT, Ambito.LETTURA), "inatteso", Map.of());
+        assertThat(log.getAll()).contains("inatteso", "NoSuchElementException", "StrumentiAssistentiTest.java")
+                .doesNotContain("Optional.get", "No value present");
+    }
+
+    @Test
+    @DisplayName("Accesso negato, dato assente e valori rifiutati dai moduli tornano come frasi fisse, senza il "
+            + "messaggio dell'eccezione")
+    void rifiutiDeiModuli() {
+        StrumentiAssistenti strumenti = new StrumentiAssistenti(List.of(
+                strumento("negato", Ambito.LETTURA, Set.of(RuoloUtente.OPT), (c, a) -> {
+                    throw new AccessoNegatoException("richiesta 4f1c di Mario Rossi");
+                }),
+                strumento("assente", Ambito.LETTURA, Set.of(RuoloUtente.OPT), (c, a) -> {
+                    throw new NoSuchElementException("richiesta 4f1c di Mario Rossi");
+                }),
+                strumento("rifiutato", Ambito.LETTURA, Set.of(RuoloUtente.OPT), (c, a) -> {
+                    throw new IllegalArgumentException("richiesta 4f1c di Mario Rossi");
+                })), registro, OROLOGIO);
+        ChiamataAssistente opt = chiamata(RuoloUtente.OPT, Ambito.LETTURA);
+
+        List<String> errori = List.of(strumenti.esegui(opt, "negato", Map.of()).errore(),
+                strumenti.esegui(opt, "assente", Map.of()).errore(),
+                strumenti.esegui(opt, "rifiutato", Map.of()).errore());
+
+        assertThat(errori).allSatisfy(errore -> assertThat(errore).isNotBlank().doesNotContain("Mario"));
+        assertThat(errori.get(0)).contains("non è consultabile");
+        assertThat(errori.get(1)).contains("Non c'è niente");
+        assertThat(errori.get(2)).contains("controlla gli argomenti");
+        assertThat(voci).containsExactly("ASSISTENTE_STRUMENTO 403 OPT negato 203.0.113.7",
+                "ASSISTENTE_STRUMENTO 404 OPT assente 203.0.113.7",
+                "ASSISTENTE_STRUMENTO 400 OPT rifiutato 203.0.113.7");
     }
 
     private static ChiamataAssistente chiamata(RuoloUtente ruolo, Ambito... ambiti) {

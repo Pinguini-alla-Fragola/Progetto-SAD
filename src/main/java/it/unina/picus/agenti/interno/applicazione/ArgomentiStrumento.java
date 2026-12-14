@@ -9,6 +9,9 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
+import it.unina.picus.shared.ParametriElenco;
+import it.unina.picus.shared.ParametriElencoNonValidiException;
+
 /**
  * Argomenti di una chiamata, letti con il tipo che lo strumento si aspetta. Un argomento mancante, di tipo sbagliato o
  * fuori dai limiti ferma la chiamata con un messaggio per il modello. Gli argomenti non dichiarati nello schema sono
@@ -53,6 +56,24 @@ public final class ArgomentiStrumento {
             throw new StrumentoNonEseguibileException("L'argomento " + nome + " deve essere un testo.");
         }
         return testo.isBlank() ? Optional.empty() : Optional.of(testo.strip());
+    }
+
+    /**
+     * Applica i limiti degli elenchi del sito prima di interrogare le API delle richieste.
+     *
+     * @param nome argomento del filtro testuale
+     * @return testo normalizzato, vuoto se il filtro manca
+     * @throws StrumentoNonEseguibileException se il testo viola un limite di ricerca
+     */
+    public String ricerca(String nome) {
+        var parametri = new ParametriElenco();
+        String filtro = parametri.testo(testo(nome).orElse(""));
+        try {
+            parametri.verifica();
+        } catch (ParametriElencoNonValidiException e) {
+            throw new StrumentoNonEseguibileException(e.campi().getOrDefault("testo", e.getMessage()));
+        }
+        return filtro;
     }
 
     /**
