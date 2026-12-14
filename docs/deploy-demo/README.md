@@ -144,11 +144,17 @@ di discovery OAuth e le richieste `POST` a `/oauth2/token` e
 in Caddy e i limiti applicativi di PICUS. Autorizzazione nel browser,
 pagina del consenso, login, dashboard e API ordinarie richiedono l'invito.
 
-Per pubblicare queste route applica prima l'aggiornamento del filtro dei
-log nel Caddyfile principale come descritto sopra. Verifica in isolamento
-che i valori di `code` e `state` siano oscurati negli URL, nei referrer e
-nei redirect. Caddy oscura per impostazione predefinita le intestazioni
-`Authorization` e `Cookie` nei log di accesso. [Log di Caddy](https://caddyserver.com/docs/caddyfile/directives/log)
+Prima di pubblicare le route MCP, installa il launcher `picus-demo-cd`
+aggiornato e applica il filtro nel Caddyfile principale come descritto
+sopra. Il launcher verifica il filtro nella configurazione adattata da
+Caddy prima di entrare in manutenzione e lo ricontrolla prima di riaprire
+la demo. Se il filtro manca, il rilascio si interrompe con le istruzioni
+per aggiornare `/etc/caddy/Caddyfile`.
+
+La configurazione versionata tiene disattivati i log di accesso del sito.
+Il filtro oscura `code`, `state` e i token nell'URI e nel referrer dei
+log di errore. Verifica in isolamento forzando una risposta 502 con valori
+sintetici. [Log di Caddy](https://caddyserver.com/docs/caddyfile/directives/log)
 
 ### File di deploy versionati
 

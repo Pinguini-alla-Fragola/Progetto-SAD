@@ -24,6 +24,8 @@ RUNTIME = BASE / "runtime.env"
 GIT = ("git", "-C", SOURCE)
 INSTALLED = Path("/usr/local/lib/picus-demo-invites")
 CADDY = Path("/etc/caddy/Caddyfile")
+MCP_LOG_QUERY = (r"[?&](?:token|code|state|access_token|refresh_token|"
+                 r"code_verifier|client_secret|client_assertion|id_token)=")
 HOST = "demo.picus.strawberrypenguin.it"
 INVITE_FILES = ("Caddyfile.routes", "gateway.py", "invito.html", "invito.js",
                 "inter-latin.woff2", "inter-OFL.txt", "logo.svg")
@@ -236,6 +238,20 @@ class Release:
     def caddy(self, verb, config):
         self.run("caddy", verb, "--config", config, "--adapter", "caddyfile")
 
+    def validate_public_caddy(self, config, routes):
+        if not re.search(r"^\s*@clientMcp\s+expression\s", routes.read_text(encoding="utf-8"), re.MULTILINE):
+            self.caddy("validate", config)
+            return
+
+        adapted = json.loads(self.run("caddy", "adapt", "--config", config, "--adapter", "caddyfile", "--validate"))
+        encoder = adapted.get("logging", {}).get("logs", {}).get("default", {}).get("encoder", {})
+        fields = encoder.get("fields", {})
+        for field, prefix in (("request>uri", "^/email/aperture/|"), ("request>headers>Referer", "")):
+            expected = {"filter": "regexp", "regexp": f"({prefix}{MCP_LOG_QUERY})[^?&#]+", "value": "${1}REDACTED"}
+            if encoder.get("format") != "filter" or fields.get(field) != expected:
+                raise RuntimeError(f"Filtro Caddy dei log MCP mancante o diverso per {field}. "
+                                   f"Aggiorna {CADDY} seguendo docs/deploy-demo/README.md e rilancia.")
+
     def wait_invites(self):
         # OpenRC restituisce il controllo prima che il server abbia aperto la porta.
         self.run("curl", "-fsS", "--max-time", "3", "--retry", "12", "--retry-connrefused",
@@ -243,20 +259,20 @@ class Release:
                  timeout=25)
 
     def maintenance_config(self):
-        config = CADDY.read_text()
+        config = CADDY.read_text(encoding="utf-8")
         directive = f"import {INSTALLED}/Caddyfile.routes"
         if config.count(directive) != 1:
             raise RuntimeError("Import Caddy inatteso")
+        routes = self.candidate / "scripts/demo/invites/Caddyfile.routes"
+        proposed = self.work / "Caddyfile.candidato"
+        write(proposed, config.replace(directive, f"import {routes}").encode())
+        self.validate_public_caddy(proposed, routes)
         # La pagina è quella della release che si sta installando, così cambia con il resto della demo.
         page = self.candidate / MAINTENANCE_PAGE
         block = maintenance_block(page.read_text(encoding="utf-8") if page.is_file() else None)
         maintenance = self.work / "Caddyfile.manutenzione"
         write(maintenance, config.replace(directive, block).encode())
         self.caddy("validate", maintenance)
-        routes = self.candidate / "scripts/demo/invites/Caddyfile.routes"
-        proposed = self.work / "Caddyfile.candidato"
-        write(proposed, config.replace(directive, f"import {routes}").encode())
-        self.caddy("validate", proposed)
         return maintenance
 
     def build(self):
@@ -364,7 +380,7 @@ class Release:
                 self.run("rc-service", "picus-demo-invites", "restart")
             self.wait_invites()
             self.public_status("/stato/stato.json", 200, "application/json")
-            self.caddy("validate", CADDY)
+            self.validate_public_caddy(CADDY, INSTALLED / "Caddyfile.routes")
         except BaseException:
             notice("Ripristino della release precedente prima di riaprire l'accesso.")
             try:
