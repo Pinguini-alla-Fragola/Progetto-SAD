@@ -193,6 +193,18 @@
 .erogatore-testo strong { font-size: .9375rem; font-weight: 650; line-height: 1.35; }
 .erogatore-testo p { margin: 0; }
 .erogatore-luogo { color: var(--color-slate-600); font-size: .8125rem; }
+.erogatore-carico { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .5rem; margin: 0; color: var(--color-deep); font-size: .8125rem; font-variant-numeric: tabular-nums; }
+.carico-minore { padding: .0625rem .4375rem; border-radius: .375rem; background: var(--color-mist); color: var(--color-deep); font-weight: 650; }
+.guida-carico { margin-top: .375rem; font-size: .8125rem; line-height: 1.45; }
+.guida-carico summary { padding-block: .25rem; font-weight: 600; cursor: pointer; }
+.guida-carico details[open] { max-height: min(9rem, 20dvh); overflow-y: auto; overscroll-behavior: contain; }
+.guida-carico details p { margin: .375rem 0; font-size: inherit; line-height: inherit; }
+.avviso-carico:not([hidden]) { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; }
+.mappa-pannello > .guida-carico { margin: 0; padding: .25rem 1rem; border-bottom: 1px solid var(--color-line); }
+.mappa-pannello:has(.guida-carico) { overflow-y: auto; overscroll-behavior: contain; }
+.mappa-pannello, .cerca #candidati { overflow-anchor: none; }
+.mappa-pannello:has(.guida-carico) .mappa-pannello-elenco { flex: none; overflow: visible; }
+.mappa-pannello .guida-carico details[open] { max-height: none; overflow: visible; }
 .erogatore-nota { margin-top: .25rem; color: var(--color-slate-600); font-size: .8125rem; }
 .erogatore-piede { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; grid-column: 2; gap: .5rem .75rem; }
 .esito-erogatore { display: inline-flex; align-items: center; gap: .375rem; font-size: .8125rem; font-weight: 600; }
@@ -390,6 +402,7 @@
 
 @media (max-width: 800px) {
     .mappa-pannello { left: 0; right: 0; bottom: 0; width: auto; max-height: 62%; border-radius: var(--radius-panel) var(--radius-panel) 0 0; }
+    .mappa-pannello:has(.guida-carico) { max-height: calc(100% - 1.5rem); }
     .mappa-pannello-testata::before { content: ""; position: absolute; top: .375rem; left: 50%; width: 2.5rem; height: .25rem; margin-left: -1.25rem; border-radius: 999px; background: var(--color-slate-300); }
     .mappa-pannello-testata { position: relative; padding-top: 1.125rem; }
     /* A schermo intero sul telefono la mappa occupa tutto: gli erogatori si raggiungono dalle icone. */
