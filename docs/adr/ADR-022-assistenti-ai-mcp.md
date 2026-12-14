@@ -2,7 +2,7 @@
 
 - **Stato** Proposta
 - **Data di registrazione** 2026-12-13
-- **Riferimenti** [ADR-001](ADR-001-monolite-modulare-mvc.md) · [ADR-008](ADR-008-chiusura-sessioni-revoca-password.md) · [ADR-013](ADR-013-resta-connesso-sul-dispositivo.md) · [ADR-014](ADR-014-rendicontazione-servizio-separato.md) · [QS-03](../quality-scenarios/QS-03-performance.md) · [QS-17](../quality-scenarios/QS-17-isolamento-assistenti.md) · [QS-19](../quality-scenarios/QS-19-spegnimento-assistenti.md) · [QS-20](../quality-scenarios/QS-20-registro-assistenti.md) · specifica MCP 2026-07-28
+- **Riferimenti** [ADR-001](ADR-001-monolite-modulare-mvc.md) · [ADR-008](ADR-008-chiusura-sessioni-revoca-password.md) · [ADR-013](ADR-013-resta-connesso-sul-dispositivo.md) · [ADR-014](ADR-014-rendicontazione-servizio-separato.md) · [QS-03](../quality-scenarios/QS-03-performance.md) · [QS-15](../quality-scenarios/QS-15-privacy-assistenti.md) · [QS-17](../quality-scenarios/QS-17-isolamento-assistenti.md) · [QS-18](../quality-scenarios/QS-18-carico-assistenti.md) · [QS-19](../quality-scenarios/QS-19-spegnimento-assistenti.md) · [QS-20](../quality-scenarios/QS-20-registro-assistenti.md) · specifica MCP 2026-07-28
 
 ## Problema
 
@@ -75,7 +75,34 @@ ArchUnit lo controlla.
   voce con strumento ed esito, mai argomenti o risultati.
 - **Privacy.** Gli strumenti restituiscono proiezioni ridotte: niente dati
   degli assistiti e niente dati personali degli utenti, con pseudonimi per gli
-  operatori.
+  operatori (QS-15). Titolo e testo delle comunicazioni sono campi liberi.
+  Restano in PICUS anche nel dettaglio, negli invii e nel riepilogo del Banco.
+  In esercizio la chiave degli pseudonimi deve essere stabile e di almeno
+  32 byte UTF-8. Il controllo di esercizio ne verifica la presenza.
+- **Strumenti di lettura.** Nome, descrizione e argomenti sono scritti nel
+  codice; ogni strumento chiama le API degli altri moduli con l’identità
+  dell’account, quindi vede quello che l’account vede nel sito. I rifiuti dei
+  moduli tornano al modello come frasi fisse, mai con il messaggio
+  dell’eccezione.
+
+  | Ruolo | Strumenti |
+  | --- | --- |
+  | Tutti | `chi_sono`, `notifiche`, `catalogo`, `dettaglio_richiesta` |
+  | Banco | `riepilogo_banco`, `coda_richieste`, `archivio_esiti`, `comunicazioni_inviate`, `quadro_trimestre`, `invii_mancanti` |
+  | OPT | `mie_richieste`, `mia_offerta` |
+  | OPT e operatori | `richieste_disponibilita`, `proposte_appuntamento`, `calendario`, `comunicazioni_ricevute`, `scheda_trimestre` |
+
+  Le richieste escono con misura, comune, persona o nucleo, stato e date;
+  dell’appuntamento solo giorno, ora e modalità; della descrizione solo se
+  c’è. Le OPT escono con il nome dell’organizzazione, gli operatori come
+  «Operatore» più sei cifre esadecimali, un HMAC dell’account con la chiave
+  `PICUS_AGENTI_CHIAVE_PSEUDONIMI`. L’assistente omette ore e costo degli
+  operatori anche con tre o più schede. Il Banco può riaprire le rettifiche
+  e la differenza tra due totali può rivelare i dati di una singola scheda.
+  I totali restano consultabili dal Banco in PICUS. Il monitoraggio si legge
+  dal modulo locale o, con la rendicontazione separata (ADR-014), dalle API
+  del servizio con lo stesso risultato. Leggere una comunicazione
+  dall’assistente non ne conferma la ricezione.
 - **Scritture.** Uno strumento di azione prepara una proposta che la persona
   conferma in PICUS entro 10 minuti; l’assistente non cambia nulla da solo.
 

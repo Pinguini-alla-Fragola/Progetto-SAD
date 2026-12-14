@@ -24,6 +24,6 @@ Usare account, client e richieste sintetici. Collegare l’assistente con il flu
 | Un token di rinnovo già sostituito usato di nuovo. | `invalid_grant` e collegamento chiuso. |
 | La pagina del consenso aperta da un altro account con lo stesso `state`. | «Collegamento non valido», nessun codice emesso. |
 | Una pagina web di un altro sito chiama `/mcp` con un token valido. | `403`. |
-| Lo strumento di lettura di una richiesta della OPT B (dalla fase degli strumenti di lettura). | Lo stesso errore di una richiesta inesistente, zero dati. |
+| `dettaglio_richiesta` su una richiesta della OPT B. | Lo stesso errore di una richiesta inesistente, zero dati. |
 
-I primi sei casi sono in `CollegamentoAssistentiPostgresTest`.
+I primi sei casi sono in `CollegamentoAssistentiPostgresTest`, l’ultimo in `StrumentiLetturaPostgresTest`.

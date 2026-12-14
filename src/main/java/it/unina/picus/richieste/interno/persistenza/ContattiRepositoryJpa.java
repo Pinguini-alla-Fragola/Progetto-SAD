@@ -14,11 +14,19 @@ import java.util.List;
 import java.util.Set;
 import java.util.Optional;
 import java.util.UUID;
+
+import it.unina.picus.shared.Pagina;
+import it.unina.picus.shared.Paginazione;
 import org.springframework.stereotype.Repository;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
 
 /** Applica il pattern <em>Data Mapper</em> per condividere le proiezioni dei contatti. */
 @Repository
 class ContattiRepositoryJpa implements ContattiRepository {
+    private static final List<StatoRichiesta> STATI_RISPONDIBILI = java.util.Arrays.stream(StatoRichiesta.values())
+            .filter(stato -> StatiPratica.di(stato).consenteRispostaAiContatti()).toList();
     private final ContattoDisponibilitaRepository contatti;
     private final EntityManager em;
 
@@ -87,5 +95,16 @@ class ContattiRepositoryJpa implements ContattiRepository {
     private static ContattoDisponibilita aDto(ContattoDisponibilitaJpa contatto) {
         return new ContattoDisponibilita(contatto.getId(), contatto.getRichiesta().getId(),
                 contatto.getErogatoreId(), contatto.getAmbito(), contatto.getEsito(), contatto.getInviatoIl());
+    }
+
+    @Override
+    public Pagina<DettaglioContatto> ricevuti(UUID erogatore, boolean tutte, Paginazione pagina) {
+        var ordine = Sort.by(tutte ? Sort.Direction.DESC : Sort.Direction.ASC, "inviatoIl", "ordineInvio");
+        var limite = PageRequest.of(pagina.pagina(), pagina.dimensione(), ordine);
+        var risultati = tutte ? contatti.findByErogatoreId(erogatore, limite)
+                : contatti.findByErogatoreIdAndEsitoAndRichiesta_StatoIn(erogatore, EsitoContatto.IN_ATTESA.name(),
+                        STATI_RISPONDIBILI, limite);
+        return Pagina.di(risultati.map(ContattiRepositoryJpa::dettaglio).getContent(), pagina,
+                risultati.getTotalElements());
     }
 }

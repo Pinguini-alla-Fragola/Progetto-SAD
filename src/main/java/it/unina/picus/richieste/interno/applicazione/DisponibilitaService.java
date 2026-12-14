@@ -5,12 +5,16 @@ import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.UUID;
 
+import it.unina.picus.shared.Pagina;
+import it.unina.picus.shared.Paginazione;
+
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import it.unina.picus.comunicazioni.api.AvvisiOperativiApi;
 import it.unina.picus.comunicazioni.api.RiferimentoPratica;
 import it.unina.picus.richieste.api.ConflittoRichiestaException;
+import it.unina.picus.richieste.api.ConsultazioneContattiApi;
 import it.unina.picus.richieste.api.RichiesteApi.ContattoDisponibilita;
 import it.unina.picus.richieste.api.RichiesteApi.DettaglioContatto;
 import it.unina.picus.richieste.api.RichiesteApi.EsitoContatto;
@@ -28,7 +32,7 @@ import it.unina.picus.utenze.api.IdentitaAutenticata;
  */
 @Service
 @Transactional(readOnly = true)
-public class DisponibilitaService {
+public class DisponibilitaService implements ConsultazioneContattiApi {
 
     private final RichiestaRepository richieste;
     private final ContattiRepository contatti;
@@ -77,6 +81,7 @@ public class DisponibilitaService {
      * @param contattoIds identificativi dei contatti
      * @return dettagli consultabili, nell'ordine degli identificativi richiesti
      */
+    @Override
     public List<DettaglioContatto> consultaContatti(IdentitaAutenticata attore, Collection<UUID> contattoIds) {
         RegoleAccessoRichiesta.verificaErogatore(attore);
         List<UUID> ordinati = ConsultazioneInBlocco.identificativi(contattoIds,
@@ -145,11 +150,19 @@ public class DisponibilitaService {
      * @throws SecurityException se l'attore non è il Banco
      * @throws NoSuchElementException se la richiesta non esiste
      */
+    @Override
     public List<ContattoDisponibilita> elencoContatti(IdentitaAutenticata attore, UUID richiestaId) {
         RegoleAccessoRichiesta.verificaBanco(attore);
         if (!richieste.esiste(richiestaId)) {
             throw new RisorsaRichiesteNonTrovataException();
         }
         return contatti.storico(richiestaId);
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    public Pagina<DettaglioContatto> ricevuti(IdentitaAutenticata attore, boolean tutte, Paginazione pagina) {
+        RegoleAccessoRichiesta.verificaErogatore(attore);
+        return contatti.ricevuti(attore.accountId(), tutte, pagina);
     }
 }

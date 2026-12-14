@@ -101,15 +101,15 @@ class ControlliEsercizio(unittest.TestCase):
     def esiti(self, demo=False, **variabili):
         configurazione = doctor.ConfigurazioneCompose(demo=demo)
         with mock.patch.object(doctor, "esegui", return_value=configurazione_json(**variabili)):
-            return {nome: riuscito for nome, riuscito, _ in doctor.controlli_esercizio(configurazione, True)}
+            return {nome: riuscito for nome, riuscito, _ in doctor.controlli_variabili(configurazione, True)}
 
     def test_env_minimale_elenca_le_variabili_obbligatorie(self):
         esiti = self.esiti(PICUS_APP_BASE_URL=None, PICUS_IMPOSTAZIONI_PASSWORD=None,
-                           PICUS_OSCURAMENTO_CHIAVE_IMPRONTE="", PICUS_MAIL_HOST="smtp.esempio.it")
+                           PICUS_AGENTI_CHIAVE_PSEUDONIMI="", PICUS_OSCURAMENTO_CHIAVE_IMPRONTE="", PICUS_MAIL_HOST="smtp.esempio.it")
         self.assertEqual(
             [nome for nome, riuscito in esiti.items() if not riuscito],
             ["PICUS_APP_BASE_URL in https", "PICUS_MAIL_FROM", "PICUS_IMPOSTAZIONI_PASSWORD",
-             "PICUS_OSCURAMENTO_CHIAVE_IMPRONTE"],
+             "PICUS_AGENTI_CHIAVE_PSEUDONIMI", "PICUS_OSCURAMENTO_CHIAVE_IMPRONTE"],
         )
 
     def test_indirizzo_in_http_non_basta(self):
@@ -122,22 +122,29 @@ class ControlliEsercizio(unittest.TestCase):
         esiti = self.esiti(
             PICUS_APP_BASE_URL="https://picus.esempio.it", PICUS_MAIL_HOST="smtp.esempio.it",
             PICUS_MAIL_FROM="noreply@esempio.it", PICUS_IMPOSTAZIONI_PASSWORD="impostazioni-42",
-            PICUS_OSCURAMENTO_CHIAVE_IMPRONTE="x" * 32,
+            PICUS_OSCURAMENTO_CHIAVE_IMPRONTE="x" * 32, PICUS_AGENTI_CHIAVE_PSEUDONIMI="y" * 32,
         )
         self.assertTrue(all(esiti.values()))
 
     def test_la_demo_non_controlla_le_variabili_di_esercizio(self):
         self.assertEqual(self.esiti(demo=True), {})
 
+    def test_in_demo_la_chiave_puo_mancare_ma_non_essere_corta(self):
+        nome = "PICUS_AGENTI_CHIAVE_PSEUDONIMI"
+        for valore in (None, "", "  "):
+            self.assertEqual(self.esiti(demo=True, **{nome: valore}), {})
+        self.assertEqual(self.esiti(demo=True, **{nome: "x" * 31 + " "}), {nome: False})
+        self.assertEqual(self.esiti(demo=True, **{nome: "è" * 16}), {nome: True})
+
     def test_compose_non_configurata_non_controlla_le_variabili(self):
         configurazione = doctor.ConfigurazioneCompose(demo=False)
-        self.assertEqual(doctor.controlli_esercizio(configurazione, False), [])
+        self.assertEqual(doctor.controlli_variabili(configurazione, False), [])
 
     def test_configurazione_illeggibile_segnala_la_mancata_verifica(self):
         configurazione = doctor.ConfigurazioneCompose(demo=False)
         with mock.patch.object(doctor, "esegui", return_value=None):
-            esiti = doctor.controlli_esercizio(configurazione, True)
-        self.assertEqual([(nome, riuscito) for nome, riuscito, _ in esiti], [("Variabili di esercizio", False)])
+            esiti = doctor.controlli_variabili(configurazione, True)
+        self.assertEqual([(nome, riuscito) for nome, riuscito, _ in esiti], [("Variabili della webapp", False)])
 
     def verifica_soglia(self, variabile, casi):
         for valore, valido in casi:
@@ -149,6 +156,11 @@ class ControlliEsercizio(unittest.TestCase):
         self.verifica_soglia("PICUS_IMPOSTAZIONI_PASSWORD", [
             ("x", False), ("x" * 11, False), ("x" * 12, True), (" " * 12, False),
             ("\U0001F353" * 11, False), ("\U0001F353" * 12, True), ("x" * 72, True), ("x" * 73, False),
+        ])
+
+    def test_chiave_pseudonimi_in_byte(self):
+        self.verifica_soglia("PICUS_AGENTI_CHIAVE_PSEUDONIMI", [
+            ("x" * 31, False), ("x" * 32, True), ("è" * 16, True), (" " * 32, False),
         ])
 
     def test_chiave_impronte_alla_soglia_del_server(self):

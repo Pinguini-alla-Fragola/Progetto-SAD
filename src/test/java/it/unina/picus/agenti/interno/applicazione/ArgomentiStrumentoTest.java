@@ -38,6 +38,22 @@ class ArgomentiStrumentoTest {
     }
 
     @Test
+    @DisplayName("Anche senza la validazione dello schema la ricerca applica i limiti del sito")
+    void limitiRicerca() {
+        String dieciParole = "a b c d e f g h i j";
+        var argomenti = new ArgomentiStrumento(Map.of("lungo", "a".repeat(101),
+                "limite", "a".repeat(100), "ripetute", "  " + dieciParole + " A ",
+                "troppe", dieciParole + " k", "controllo", "a\nb"));
+
+        assertThat(argomenti.ricerca("assente")).isEmpty();
+        assertThat(argomenti.ricerca("limite")).hasSize(100);
+        assertThat(argomenti.ricerca("ripetute")).isEqualTo(dieciParole + " A");
+        assertMessaggio(() -> argomenti.ricerca("lungo"), "Cerca al massimo 100 caratteri");
+        assertMessaggio(() -> argomenti.ricerca("troppe"), "Cerca al massimo 10 parole");
+        assertMessaggio(() -> argomenti.ricerca("controllo"), "caratteri non ammessi");
+    }
+
+    @Test
     @DisplayName("Tipi sbagliati e valori fuori dai limiti hanno un messaggio per il modello")
     void erroriDiTipo() {
         ArgomentiStrumento argomenti = new ArgomentiStrumento(Map.of("numero", "5", "decimale", 2.5, "grande", 11,
