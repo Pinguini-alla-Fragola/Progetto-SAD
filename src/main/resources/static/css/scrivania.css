@@ -539,6 +539,15 @@ textarea.testo-messaggio { max-height: 24rem; }
 .editor-area ul, .editor-area ol { margin: 0 0 .75rem; padding-inline-start: 1.5rem; }
 .editor-area a { color: var(--color-focus); text-decoration: underline; text-underline-offset: .15em; }
 .editor-area.vuoto::before { position: absolute; color: var(--color-slate-600); content: attr(data-segnaposto); pointer-events: none; }
+.editor-scrittura { position: relative; }
+/* Menu sopra il testo selezionato: piccolo, sospeso, con gli stessi comandi della barra. */
+.editor-bolla { position: absolute; z-index: 6; display: flex; align-items: center; gap: .125rem; padding: .25rem; border: 1px solid var(--color-line); border-radius: .75rem; background: var(--color-raised); box-shadow: 0 6px 20px color-mix(in srgb, var(--color-shadow) 16%, transparent); }
+.editor-bolla[hidden] { display: none; }
+.editor-bolla button { display: inline-flex; align-items: center; justify-content: center; width: 2rem; height: 2rem; padding: 0; border: 0; border-radius: .5rem; background: transparent; color: var(--color-slate-700); }
+.editor-bolla button:hover { background: var(--color-slate-100); color: var(--color-deep); }
+.editor-bolla button[aria-pressed="true"] { color: var(--color-focus); }
+.editor-bolla .icon { width: 1rem; height: 1rem; }
+.editor-bolla .editor-separatore { height: 1rem; margin-inline: .125rem; }
 .editor-scrittura > .character-count, .editor-scrittura > .picus-errore { display: block; margin: 0; padding: 0 1rem .5rem; }
 .editor-aiuto { margin: 0; padding: 0 1rem .625rem; color: var(--color-slate-600); font-size: .8125rem; }
 .editor-bozza { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .75rem; margin: 0; padding: .5rem .75rem; border-radius: var(--radius-sm); background: var(--color-mist); color: var(--color-deep); font-size: .875rem; }

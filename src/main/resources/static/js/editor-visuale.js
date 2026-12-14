@@ -150,9 +150,29 @@ export function daMarkdown(testo, documento = globalThis.document) {
     return blocchi;
 }
 
+/** Oltre questa misura l'HTML incollato non si analizza: il browser incolla il testo semplice. */
+const MASSIMO_HTML_INCOLLATO = 500_000;
+
+/** Elementi di cui non si tiene nemmeno il testo. */
+const SCARTATI = new Set(['script', 'style', 'meta', 'link', 'title', 'img', 'svg', 'math', 'object', 'embed', 'iframe',
+    'frame', 'noscript', 'template', 'canvas', 'audio', 'video']);
+const BLOCCHI = new Set(['p', 'div', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'tr', 'blockquote']);
+
+/** {@return il tag dell'editor che prende il posto di un elemento incollato}, o null se ne resta solo il contenuto. */
+function tagAmmesso(nome, stile) {
+    if (nome === 'b' || nome === 'strong' || /font-weight:\s*(bold|[6-9]00)/i.test(stile)) return 'strong';
+    if (nome === 'i' || nome === 'em' || /font-style:\s*italic/i.test(stile)) return 'em';
+    if (nome === 'ul' || nome === 'ol' || nome === 'li' || nome === 'br') return nome;
+    return BLOCCHI.has(nome) ? 'p' : null;
+}
+
 /**
  * {@return il contenuto incollato con le sole formattazioni dell'editor}: paragrafi, a capo, grassetto, corsivo ed
  * elenchi. Colori, caratteri, dimensioni, tabelle e immagini di Word o delle email restano fuori; il testo resta.
+ *
+ * <p>L'HTML degli appunti si analizza dentro un {@code <template>}: il suo contenuto è inerte, quindi script, immagini
+ * e gestori come {@code onerror} non partono e niente viene caricato. Da lì si copiano solo nodi di testo ed elementi
+ * nuovi dell'elenco ammesso, senza alcun attributo: nell'editor non arriva mai un nodo analizzato dagli appunti.</p>
  */
 export function pulisciIncollato(html, documento = globalThis.document) {
     const modello = documento.createElement('template');
@@ -166,13 +186,8 @@ export function pulisciIncollato(html, documento = globalThis.document) {
             }
             if (figlio.nodeType !== 1) continue;
             const nome = tag(figlio);
-            if (['script', 'style', 'meta', 'link', 'title', 'img', 'svg', 'object', 'iframe'].includes(nome)) continue;
-            const stile = figlio.getAttribute?.('style') ?? '';
-            let nuovo = null;
-            if (nome === 'b' || nome === 'strong' || /font-weight:\s*(bold|[6-9]00)/i.test(stile)) nuovo = 'strong';
-            else if (nome === 'i' || nome === 'em' || /font-style:\s*italic/i.test(stile)) nuovo = 'em';
-            else if (nome === 'ul' || nome === 'ol' || nome === 'li' || nome === 'br') nuovo = nome;
-            else if (['p', 'div', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'tr', 'blockquote'].includes(nome)) nuovo = 'p';
+            if (SCARTATI.has(nome)) continue;
+            const nuovo = tagAmmesso(nome, figlio.getAttribute?.('style') ?? '');
             if (!nuovo) {
                 copia(figlio, destinazione);
                 continue;
@@ -230,6 +245,49 @@ export class BozzaComunicazione {
     }
 }
 
+/** Distanza in pixel tra il menu della selezione e il testo selezionato. */
+const STACCO_BOLLA = 8;
+
+/** {@return la selezione del documento se copre del testo nell'area}, o null. */
+function selezioneNellArea(area, documento) {
+    const selezione = documento.getSelection?.();
+    if (!selezione || selezione.isCollapsed || !selezione.rangeCount) return null;
+    return area.contains(selezione.anchorNode) && area.contains(selezione.focusNode) ? selezione : null;
+}
+
+/**
+ * Il menu sopra il testo selezionato con il mouse, come nei programmi di videoscrittura: compare a selezione finita,
+ * centrato sopra il testo (sotto, se sopra non c'è posto), e sparisce appena la selezione si chiude o esce dall'area.
+ * I comandi sono quelli della barra, collegati con gli altri pulsanti {@code data-comando}.
+ */
+function collegaBolla(bolla, area, documento) {
+    const base = bolla?.parentElement;
+    if (!base) return;
+    const nascondi = () => { bolla.hidden = true; };
+    const mostra = () => {
+        const selezione = selezioneNellArea(area, documento);
+        if (!selezione) return nascondi();
+        bolla.hidden = false;
+        const testo = selezione.getRangeAt(0).getBoundingClientRect();
+        const riquadro = base.getBoundingClientRect();
+        const sinistra = testo.left + testo.width / 2 - riquadro.left - bolla.offsetWidth / 2;
+        const sopra = testo.top - riquadro.top - bolla.offsetHeight - STACCO_BOLLA;
+        bolla.style.left = `${Math.max(0, Math.min(sinistra, base.clientWidth - bolla.offsetWidth))}px`;
+        bolla.style.top = `${sopra >= 0 ? sopra : testo.bottom - riquadro.top + STACCO_BOLLA}px`;
+    };
+    // Dopo il rilascio il browser aggiorna la selezione: si legge al giro successivo.
+    const mostraDopo = () => setTimeout(mostra, 0);
+    area.addEventListener('mouseup', mostraDopo);
+    area.addEventListener('keyup', evento => (evento.key === 'Escape' ? nascondi() : evento.shiftKey && mostraDopo()));
+    area.addEventListener('blur', nascondi);
+    area.addEventListener('scroll', nascondi);
+    documento.addEventListener?.('selectionchange', () => {
+        if (!bolla.hidden && !selezioneNellArea(area, documento)) nascondi();
+    });
+    // Dopo un comando il testo può spostarsi (un elenco lo rientra): il menu lo segue.
+    bolla.addEventListener('click', mostraDopo);
+}
+
 /**
  * Collega l'editor visuale al campo nascosto del testo. Ogni modifica riscrive il Markdown nel campo e lo annuncia con
  * un evento «input», così contatore, controlli e bozza restano quelli del campo. Svuotando il modulo (dopo un invio
@@ -268,7 +326,7 @@ export function collegaEditorVisuale(contenitore, {
 
     /** Grassetto e corsivo si vedono premuti quando il cursore sta in un testo che li ha. */
     const aggiornaBarra = () => {
-        for (const pulsante of barra?.querySelectorAll('[data-comando]') ?? []) {
+        for (const pulsante of contenitore.querySelectorAll('[data-stato]')) {
             const stato = pulsante.dataset.stato;
             if (stato) pulsante.setAttribute('aria-pressed', String(Boolean(documento.queryCommandState?.(stato))));
         }
@@ -326,9 +384,11 @@ export function collegaEditorVisuale(contenitore, {
     area.addEventListener('input', sincronizza);
     area.addEventListener('keyup', aggiornaBarra);
     area.addEventListener('mouseup', aggiornaBarra);
+    collegaBolla(contenitore.querySelector('[data-editor-bolla]'), area, documento);
     area.addEventListener('paste', evento => {
         const html = evento.clipboardData?.getData('text/html');
-        if (!html) return;
+        // Oltre questa misura (documenti enormi) si incolla solo il testo: l'analisi resta veloce.
+        if (!html || html.length > MASSIMO_HTML_INCOLLATO) return;
         evento.preventDefault();
         const contenitoreTemporaneo = documento.createElement('div');
         contenitoreTemporaneo.append(pulisciIncollato(html, documento));
