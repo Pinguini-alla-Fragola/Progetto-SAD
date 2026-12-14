@@ -69,7 +69,11 @@ class ArchivioNotificheJdbcIntegrazioneTest {
 
     /** Notifica su una pratica nuova, registrata T0 più i minuti indicati. */
     private UUID sullaPratica(UUID destinatario, TipoAvviso tipo, int minuti) {
-        UUID id = UUID.randomUUID();
+        return sullaPratica(UUID.randomUUID(), destinatario, tipo, minuti);
+    }
+
+    /** Come sopra, con l'identificativo scelto dal test. */
+    private UUID sullaPratica(UUID id, UUID destinatario, TipoAvviso tipo, int minuti) {
         UUID richiesta = dati.richiesta(titolare, misura, "napoli", "ANNULLATA", T0);
         jdbc.update("""
                 insert into comunicazioni_avvisi_operativi
@@ -139,12 +143,15 @@ class ArchivioNotificheJdbcIntegrazioneTest {
         UUID prima = sullaPratica(opt, TipoAvviso.RICHIESTA_ANNULLATA, 0);
         UUID terza = sullaPratica(opt, TipoAvviso.ACCORDO_CONFERMATO, 10);
         UUID seconda = schedeComplete(opt, 2, 5);
-        UUID stessoIstanteA = sullaPratica(opt, TipoAvviso.RICHIESTA_RIFIUTATA, 7);
-        UUID stessoIstanteB = sullaPratica(opt, TipoAvviso.RISPOSTA_DISPONIBILE, 7);
-        List<UUID> pari = List.of(stessoIstanteA, stessoIstanteB).stream()
-            .sorted((a, b) -> b.toString().compareTo(a.toString())).toList();
+        // Stesso istante: l'archivio ordina per id decrescente e PostgreSQL confronta gli uuid byte per byte,
+        // quindi ...0002 viene prima di ...0001.
+        UUID stessoIstanteMinore = sullaPratica(UUID.fromString("00000000-0000-4000-8000-000000000001"), opt,
+            TipoAvviso.RICHIESTA_RIFIUTATA, 7);
+        UUID stessoIstanteMaggiore = sullaPratica(UUID.fromString("00000000-0000-4000-8000-000000000002"), opt,
+            TipoAvviso.RISPOSTA_DISPONIBILE, 7);
 
-        assertThat(ids(opt, FiltroNotifiche.TUTTE)).containsExactly(terza, pari.get(0), pari.get(1), seconda, prima);
+        assertThat(ids(opt, FiltroNotifiche.TUTTE))
+            .containsExactly(terza, stessoIstanteMaggiore, stessoIstanteMinore, seconda, prima);
         assertThat(ids(opt, FiltroNotifiche.TUTTE)).isEqualTo(ids(opt, FiltroNotifiche.TUTTE));
     }
 

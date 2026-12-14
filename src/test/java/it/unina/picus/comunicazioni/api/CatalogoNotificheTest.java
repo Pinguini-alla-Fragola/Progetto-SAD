@@ -83,18 +83,11 @@ class CatalogoNotificheTest {
         assertThat(somma).as("nessun tipo in due filtri").isEqualTo(unione.size());
     }
 
-    @Test
-    @DisplayName("Ogni filtro contiene i tipi della sua colonna del catalogo")
-    void tipiPerFiltro() {
-        assertThat(CategoriaNotifica.RICHIESTE.tipi()).containsExactlyInAnyOrder(TipoAvviso.RICHIESTA_ANNULLATA,
-            TipoAvviso.RICHIESTA_RIFIUTATA, TipoAvviso.ACCORDO_CONFERMATO, TipoAvviso.PROPOSTA_APPUNTAMENTO,
-            TipoAvviso.PROPOSTA_ACCETTATA);
-        assertThat(CategoriaNotifica.DISPONIBILITA.tipi()).containsExactlyInAnyOrder(
-            TipoAvviso.RISPOSTA_DISPONIBILE, TipoAvviso.RISPOSTA_NON_DISPONIBILE,
-            TipoAvviso.RICHIESTA_DISPONIBILITA, TipoAvviso.CONTATTO_RITIRATO);
-        assertThat(CategoriaNotifica.COMUNICAZIONI.tipi()).containsExactlyInAnyOrder(
-            TipoAvviso.COMUNICAZIONE_RICEVUTA, TipoAvviso.PROMEMORIA_RICEVUTO);
-        assertThat(CategoriaNotifica.MONITORAGGIO.tipi()).containsExactly(TipoAvviso.SCHEDE_TRIMESTRE_COMPLETE);
+    @ParameterizedTest(name = "{0}")
+    @EnumSource(CategoriaNotifica.class)
+    @DisplayName("Ogni filtro contiene esattamente i tipi della sua colonna del catalogo")
+    void tipiPerFiltro(CategoriaNotifica categoria) {
+        assertThat(categoria.tipi()).containsExactlyInAnyOrderElementsOf(tipiDelCatalogo(categoria));
     }
 
     @Test
@@ -104,6 +97,17 @@ class CatalogoNotificheTest {
         CategoriaNotifica.RICHIESTE.tipi().clear();
 
         assertThat(TipoAvviso.notificabili()).hasSize(CATALOGO.size());
-        assertThat(CategoriaNotifica.RICHIESTE.tipi()).hasSize(5);
+        assertThat(CategoriaNotifica.RICHIESTE.tipi()).hasSize(tipiDelCatalogo(CategoriaNotifica.RICHIESTE).size());
+    }
+
+    /** Tipi che la tabella CATALOGO assegna al filtro. */
+    private static Set<TipoAvviso> tipiDelCatalogo(CategoriaNotifica categoria) {
+        Set<TipoAvviso> tipi = EnumSet.noneOf(TipoAvviso.class);
+        CATALOGO.forEach((tipo, filtro) -> {
+            if (filtro == categoria) {
+                tipi.add(tipo);
+            }
+        });
+        return tipi;
     }
 }
