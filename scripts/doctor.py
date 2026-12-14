@@ -3,6 +3,7 @@
 import argparse
 from dataclasses import dataclass
 import json
+import math
 import os
 from pathlib import Path
 import re
@@ -281,7 +282,9 @@ def segnala_spazio_docker(informazioni):
         print(f"{avviso}  Spazio disco Docker non verificato per il contesto corrente.", flush=True)
         return
 
-    dettaglio = f"Spazio disco Docker: {spazio / GIB:.1f} GiB liberi ({cartella})."
+    # Troncato e non arrotondato: appena sotto soglia non deve comparire la quantità consigliata.
+    liberi = math.floor(spazio * 10 / GIB) / 10
+    dettaglio = f"Spazio disco Docker: {liberi:.1f} GiB liberi ({cartella})."
     if spazio < SPAZIO_DOCKER_CONSIGLIATO_GIB * GIB:
         print(f"{avviso}  {dettaglio} Prima della build sono consigliati almeno "
               f"{SPAZIO_DOCKER_CONSIGLIATO_GIB} GiB liberi.", flush=True)
