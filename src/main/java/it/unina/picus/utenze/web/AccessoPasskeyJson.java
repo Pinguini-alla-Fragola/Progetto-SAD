@@ -1,23 +1,31 @@
 package it.unina.picus.utenze.web;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+
 import it.unina.picus.shared.JsonRigoroso;
 
 import tools.jackson.databind.JsonNode;
 
 /**
- * Corpo dell'accesso con passkey: la risposta del dispositivo alla sfida. Una pagina di accesso aperta prima che
- * l'accesso persistente diventasse automatico invia anche {@code restaConnesso}: il campo resta ammesso, perché quella
- * pagina non riceva un 400, ma non conta più, e ogni altro campo estraneo è ancora rifiutato.
+ * Corpo dell'accesso con passkey: la risposta del dispositivo alla sfida. Un oggetto JSON privo dell'oggetto
+ * {@code credenziale} produce {@code null} in {@link #testo()}, così {@link AccessoPasskeyController} delega
+ * il rifiuto a {@code concludiAccesso} e risponde con il {@code 401} generico previsto dal contratto.
  *
  * @param credenziale oggetto JSON restituito dal browser ({@code credential.toJSON()})
  * @param restaConnesso scelta della vecchia casella «Resta connesso»; facoltativa e ignorata
+ * @param credenziale oggetto JSON restituito dal browser ({@code credential.toJSON()})
+ * @param restaConnesso scelta della vecchia casella «Resta connesso»; facoltativa e ignorata
  */
+@JsonIgnoreProperties(ignoreUnknown = true)
 @JsonRigoroso(campo = "credenziale", messaggio = RispostaPasskeyJson.MESSAGGIO)
 record AccessoPasskeyJson(JsonNode credenziale, Boolean restaConnesso) {
 
-    /** @return la risposta del dispositivo come testo JSON (vedi {@link RispostaPasskeyJson#testo()}) */
+    /** @return la risposta del dispositivo come testo JSON, oppure {@code null} se assente o non oggetto */
     String testo() {
-        return new RispostaPasskeyJson(credenziale).testo();
+        if (credenziale == null || !credenziale.isObject()) {
+            return null;
+        }
+        return credenziale.toString();
     }
 
     @Override

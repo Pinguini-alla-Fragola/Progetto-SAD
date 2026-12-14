@@ -16,7 +16,7 @@ la catena di Spring Security reali. Tutti i dati sono sintetici.
 | --- | --- | --- |
 | CA-1 Registrazione con password verificata; annullata o fallita non aggiunge nulla | tre ruoli, nome obbligatorio, password errata o vuota, annullamento, verifica utente assente, origine o dominio diversi, frame di un'altra origine, dati della credenziale assenti, sfida superata o ripetuta, passkey già registrata, CSRF | `PasskeyRegistrazioneRimozionePostgresTest` |
 | CA-2 Accesso con passkey e area del ruolo | tre ruoli, sessione nuova, accessi ripetuti e contatore, flag di backup BE e BS salvati alla registrazione e aggiornati all'accesso, ripresa della pagina chiesta prima dell'accesso (link di un avviso email) solo se è di PICUS | `PasskeyAccessoPostgresTest` |
-| CA-3 Passkey non valida o account revocato | passkey sconosciuta, firma alterata, vuota o illeggibile, verifica utente assente, origine o dominio diversi, frame di un'altra origine, user handle altrui, sfida monouso, copia con contatore indietro, richieste non valide divise per esito (corpo non JSON: 400 di formato; JSON senza oggetto `credenziale`: 400 su `campi.credenziale`, difforme dalla #349; credenziale non valida: 401 generico; corpo oltre 32 KB: 413), account revocato, revoca del Banco | `PasskeyAccessoPostgresTest` |
+| CA-3 Passkey non valida o account revocato | passkey sconosciuta, firma alterata, vuota o illeggibile, verifica utente assente, origine o dominio diversi, frame di un'altra origine, user handle altrui, sfida monouso, copia con contatore indietro, richieste non valide divise per esito (corpo non JSON: 400 di formato; JSON senza oggetto `credenziale` o credenziale non valida: 401 generico; corpo oltre 32 KB: 413), account revocato, revoca del Banco | `PasskeyAccessoPostgresTest` |
 | CA-4 Ritorno a email e password | cerimonia annullata, passkey respinta, login con password e richiesta di recupero; recupero completato che elimina tutte le passkey (decisione del PO) | `PasskeyAccessoPostgresTest` |
 | CA-5 Rimozione | passkey persa rimossa da una sessione con password, rimozione dalla sessione della stessa passkey, password errata, passkey altrui o inesistente | `PasskeyRegistrazioneRimozionePostgresTest` |
 | CA-6 Solo la credenziale pubblica | colonne della tabella, compresi i flag di backup BE e BS; chiave privata e risposte del dispositivo assenti dal database, dai log e dai corpi di tutte le risposte HTTP della prova (opzioni, conferme, accessi, elenco); conferma ed elenco con i soli campi `id`, `etichetta`, `creataIl`, `ultimoUsoIl` | `PasskeyAccessoPostgresTest` |
@@ -47,14 +47,7 @@ password da una sessione autenticata le conserva.
 
 ### Segnalazioni aperte
 
-- Su `POST /api/auth/passkey/accesso` un oggetto JSON senza l'oggetto
-  `credenziale` riceve 400 «Formato dei dati non valido» con l'errore su
-  `campi.credenziale`, mentre il contratto della PR #349 indica 401 generico
-  per qualsiasi errore. Non rivela lo stato dell'account, perché arriva prima
-  di ogni verifica. Da concordare con il backend: il test
-  `credenzialeNonOggetto` fissa l'esito attuale e va aggiornato se si sceglie
-  il 401. Un corpo che non è un oggetto JSON riceve invece il 400 di formato
-  comune a tutte le API.
+Nessuna.
 
 ## Prova reale su dispositivo
 
