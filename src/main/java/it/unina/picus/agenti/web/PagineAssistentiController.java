@@ -15,6 +15,8 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
+import it.unina.picus.agenti.interno.applicazione.ConfermaAzioni;
+import it.unina.picus.agenti.interno.applicazione.ConfermaAzioni.AzioneInAttesa;
 import it.unina.picus.agenti.interno.applicazione.ServizioClientAssistenti;
 import it.unina.picus.agenti.interno.applicazione.ServizioCollegamenti;
 import it.unina.picus.agenti.interno.applicazione.ServizioImpostazioniAssistenti;
@@ -27,8 +29,9 @@ import it.unina.picus.utenze.api.IdentitaAutenticata;
 import jakarta.servlet.http.HttpServletResponse;
 
 /**
- * Le due pagine degli assistenti per ogni account: «Assistenti AI», con l'indirizzo da dare all'assistente e quelli
- * collegati, e il consenso, dove l'utente decide se collegare un assistente e con quali permessi.
+ * Le due pagine degli assistenti per ogni account: «Assistenti AI», con le azioni da confermare, l'indirizzo da dare
+ * all'assistente e quelli collegati, e il consenso, dove l'utente decide se collegare un assistente e con quali
+ * permessi.
  */
 @Controller
 class PagineAssistentiController {
@@ -40,20 +43,25 @@ class PagineAssistentiController {
             .withZone(OraDiRoma.FUSO);
     private static final DateTimeFormatter GIORNO = DateTimeFormatter.ofPattern("d MMMM uuuu", Locale.ITALIAN)
             .withZone(OraDiRoma.FUSO);
+    private static final DateTimeFormatter ORA = DateTimeFormatter.ofPattern("HH:mm", Locale.ITALIAN)
+            .withZone(OraDiRoma.FUSO);
 
     private final ServizioCollegamenti collegamenti;
     private final ServizioImpostazioniAssistenti impostazioni;
     private final ServizioClientAssistenti client;
     private final AutorizzazioniAssistenti autorizzazioni;
     private final IndirizziAssistenti indirizzi;
+    private final ConfermaAzioni azioni;
 
     PagineAssistentiController(ServizioCollegamenti collegamenti, ServizioImpostazioniAssistenti impostazioni,
-            ServizioClientAssistenti client, AutorizzazioniAssistenti autorizzazioni, IndirizziAssistenti indirizzi) {
+            ServizioClientAssistenti client, AutorizzazioniAssistenti autorizzazioni, IndirizziAssistenti indirizzi,
+            ConfermaAzioni azioni) {
         this.collegamenti = collegamenti;
         this.impostazioni = impostazioni;
         this.client = client;
         this.autorizzazioni = autorizzazioni;
         this.indirizzi = indirizzi;
+        this.azioni = azioni;
     }
 
     @GetMapping(PAGINA)
@@ -65,6 +73,7 @@ class PagineAssistentiController {
         modello.addAttribute("attivi", impostazioni.attivi(attore.ruolo()));
         modello.addAttribute("indirizzoMcp", indirizzi.risorsa());
         modello.addAttribute("collegati", collegamenti.miei(attore).stream().map(Collegato::da).toList());
+        modello.addAttribute("inAttesa", azioni.inAttesa(attore).stream().map(DaConfermare::da).toList());
         return "assistenti/collegati";
     }
 
@@ -125,6 +134,23 @@ class PagineAssistentiController {
      * @param obbligatorio la lettura serve sempre; le azioni si possono togliere
      */
     record PermessoChiesto(String valore, String descrizione, boolean obbligatorio) {
+    }
+
+    /**
+     * Riga di un'azione da confermare.
+     *
+     * @param pagina pagina di conferma
+     * @param etichetta nome dell'azione
+     * @param assistente assistente che l'ha preparata
+     * @param preparataIl quando l'ha preparata
+     * @param scadeAlle ora oltre la quale non si conferma più
+     */
+    record DaConfermare(String pagina, String etichetta, String assistente, String preparataIl, String scadeAlle) {
+
+        static DaConfermare da(AzioneInAttesa azione) {
+            return new DaConfermare(PagineAzioniController.PAGINA + "/" + azione.id(), azione.etichetta(),
+                    azione.assistente(), DATA.format(azione.preparataIl()), ORA.format(azione.scadeIl()));
+        }
     }
 
     /**
