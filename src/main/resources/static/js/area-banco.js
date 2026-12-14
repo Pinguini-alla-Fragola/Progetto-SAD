@@ -2,6 +2,8 @@ import { iscrivi } from './aggiornamenti.js';
 import { api } from './area-client.js';
 import { formattaDataOra } from './formato-data.js';
 import { el } from './dom.js';
+import { ElencoPaginato } from './elenco-paginato.js';
+import { FILTRO_DESTINATARI } from './comunicazioni.js';
 import { EVENTI, ascolta } from './eventi-area.js';
 import { EVENTO_ESITO } from './esiti-form.js';
 import { chiaveRiga, focusNelleRighe, ripristinaFocusRighe } from './focus-righe.js';
@@ -119,36 +121,27 @@ export function percentualeConferme(confermate, destinatari) {
     return Math.min(99, Math.max(1, Math.round((lette / totale) * 100)));
 }
 
-/** Riga della card: titolo della comunicazione, barra e quota di conferme («45%» e «202 su 452»). */
-export function rigaConferme({ titolo: oggetto, destinatari, confermate }) {
-    const titolo = oggetto || 'Senza oggetto';
-    const percentuale = percentualeConferme(confermate, destinatari);
-    const quota = `${NUMERO.format(confermate)} su ${NUMERO.format(destinatari)}`;
-    const riga = el('li');
-    riga.title = `${titolo}: ${quota} hanno confermato la lettura`;
+/**
+ * Una misura della riga: percentuale, «94 su 120» e barra. La barra ripete il numero accanto e resta muta: i lettori
+ * di schermo leggono l'etichetta, che sugli schermi larghi è nella testata delle colonne.
+ */
+function misuraLettura(etichetta, parte, totale, unita, tipo) {
+    const misura = el('div', null, 'pan-misura');
+    misura.dataset.tipo = tipo;
+    const percentuale = percentualeConferme(parte, totale);
+    const numeri = el('p');
+    const forte = el('strong');
+    forte.append(el('span', etichetta + ' ', 'pan-misura-etichetta'), `${percentuale}%`);
+    numeri.append(forte, el('span', `${NUMERO.format(Number(parte) || 0)} su ${NUMERO.format(Number(totale) || 0)}${unita}`));
     const piena = el('span', null, 'pan-piena');
     piena.style.width = `${percentuale}%`;
-    // La barra ripete il numero accanto: i lettori di schermo leggono solo il testo.
     const traccia = el('span', null, 'pan-traccia');
     traccia.setAttribute('aria-hidden', 'true');
     traccia.append(piena);
-    const numeri = el('span', null, 'pan-quota');
-    numeri.append(el('strong', `${percentuale}%`), el('span', quota));
-    riga.append(el('span', titolo, 'pan-nome'), traccia, numeri);
-    return riga;
+    misura.append(numeri, traccia);
+    return misura;
 }
 
-async function mostraRicezioni({ automatica = false, primaDelRidisegno = null } = {}) {
-    const { elementi } = await api('/api/comunicazioni/inviate?pagina=0', { automatica });
-    primaDelRidisegno?.();
-    const lista = el('ul', null, 'pan-barre');
-    // L'elenco delle inviate porta già destinatari e conferme: una sola richiesta per tutto il riepilogo.
-    lista.append(...elementi.slice(0, MASSIMO_VOCI).map(rigaConferme));
-    byId('pan-comunicazioni').replaceChildren(elementi.length ? lista : el('p', 'Nessuna comunicazione inviata.', 'pan-vuoto'));
-}
-
-/** Tipologie del riepilogo delle aperture, nell'ordine delle colonne. */
-const TIPOLOGIE_APERTURE = Object.freeze([['COMUNICAZIONE', 'Comunicazioni'], ['PROMEMORIA', 'Promemoria']]);
 const MESE = new Intl.DateTimeFormat('it-IT', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 
 /** «Novembre 2026» da «2026-11», il mese d'invio nell'ora di Roma che arriva dal server. */
@@ -157,78 +150,106 @@ export function nomeMese(mese) {
     return testo.charAt(0).toLocaleUpperCase('it') + testo.slice(1);
 }
 
+const GIORNO = new Intl.DateTimeFormat('it-IT', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Europe/Rome' });
+/** Etichette dei tipi di destinatari, come nei filtri dell'elenco delle comunicazioni. */
+const NOMI_DESTINATARI = new Map(FILTRO_DESTINATARI.voci);
+
 /**
- * Cella del riepilogo delle aperture (#262), aggiornata a ogni lettura. I numeri compaiono solo quando almeno un invio
- * del mese ha 10 email misurate; altrimenti la cella dice perché mancano, così il dato nascosto non si confonde con
- * zero aperture. Le aperture contano ogni caricamento dell'immagine, anche ripetuto, e possono superare le email.
- *
- * @param {object|undefined} gruppo riepilogo di un mese e una tipologia, assente se non ci sono email misurate
+ * Riga del riquadro «Lettura delle comunicazioni»: oggetto che apre la comunicazione, data, destinatari e due misure,
+ * le conferme di lettura su tutti i destinatari e le aperture dal pulsante dell'email sulle email consegnate con il
+ * pulsante misurabile. Senza email di questo tipo, come quelle spedite prima del conteggio dei clic, la seconda misura
+ * dice «Non misurabile» invece di mostrare 0%.
  */
-export function cellaAperture(gruppo) {
-    const cella = el('td');
-    const contenuto = el('span', null, 'pan-cella');
-    contenuto.dataset.stato = gruppo?.stato ?? 'NESSUNA';
-    if (!gruppo) {
-        contenuto.append(el('span', 'Nessuna email misurata'));
-    } else if (gruppo.stato === 'DISPONIBILE') {
-        const aperture = Number(gruppo.aperture) || 0;
-        const invii = Number(gruppo.invii) || 0;
-        contenuto.append(el('strong', NUMERO.format(aperture)),
-            el('span', `${aperture === 1 ? 'apertura' : 'aperture'} su ${NUMERO.format(invii)} email`));
+export function rigaLettura({ id, titolo, genere, inviataIl, destinatariTipo, destinatari, confermate, emailConsegnate,
+    emailAperte }) {
+    const riga = el('div', null, 'pan-riga-lettura');
+    const voce = el('div', null, 'pan-voce');
+    const link = el('a', titolo || 'Senza oggetto');
+    link.href = '/comunicazioni/' + encodeURIComponent(id);
+    const persone = Number(destinatari) || 0;
+    const dettagli = [genere === 'PROMEMORIA' ? 'Promemoria' : null, inviataIl ? GIORNO.format(new Date(inviataIl)) : null,
+        NOMI_DESTINATARI.get(destinatariTipo), `${NUMERO.format(persone)} ${persone === 1 ? 'destinatario' : 'destinatari'}`];
+    voce.append(link, el('span', dettagli.filter(Boolean).join(' · ')));
+    const consegnate = Number(emailConsegnate) || 0;
+    let email;
+    if (consegnate) {
+        email = misuraLettura('Email', emailAperte, consegnate, ' email', 'email');
     } else {
-        contenuto.append(el('strong', 'Dati insufficienti'), el('span', 'Invii con meno di 10 email'));
+        email = el('div', null, 'pan-misura');
+        email.dataset.tipo = 'email';
+        const testo = el('p', null, 'pan-misura-senza');
+        testo.append(el('span', 'Email ', 'pan-misura-etichetta'), 'Non misurabile');
+        email.append(testo);
     }
-    cella.append(contenuto);
-    return cella;
+    riga.append(voce, misuraLettura('Lette', confermate, persone, '', 'lettura'), email);
+    return riga;
 }
+
+/** Righe per pagina del riquadro: scorrono dentro il riquadro, le successive con «Successiva». */
+const RIGHE_LETTURA = 50;
+const TIPI_LETTURA = [['comunicazioni', 'Comunicazioni'], ['promemoria', 'Promemoria']];
+const ORDINI_LETTURA = [['recenti', 'Più recenti'], ['meno-lette', 'Meno lette'],
+    ['meno-aperte-email', 'Meno aperte dall’email']];
 
 /**
- * Riepilogo delle aperture: una riga per mese d'invio, dal più recente, e una colonna per tipologia. Senza totali, che
- * permetterebbero di ricavare i gruppi nascosti.
+ * Riquadro «Lettura delle comunicazioni» della panoramica: tutte le comunicazioni e i promemoria inviati, con conferme
+ * di lettura e aperture dall'email, ricerca per oggetto, mese, destinatari, tipo e ordine. I mesi e i numeri dei tipi
+ * arrivano con ogni pagina.
  *
- * @param {{misurazioneAttiva: boolean, gruppi: object[]}} riepilogo risposta di /api/comunicazioni/aperture-email
- * @returns {HTMLElement[]} gli elementi del riquadro
+ * @param {HTMLElement} contenitore posto dell'elenco
+ * @param {{leggi?: (url: string, opzioni: object) => Promise<any>, conteggio?: HTMLElement | null}} [dipendenze]
+ * @returns {ElencoPaginato}
  */
-export function riepilogoAperture({ misurazioneAttiva, gruppi = [] }) {
-    const spenta = misurazioneAttiva ? []
-        : [el('p', 'La misurazione è spenta: si accende dalle Impostazioni, nella scheda Privacy dei dati.', 'pan-vuoto')];
-    if (!gruppi.length) {
-        return misurazioneAttiva ? [el('p', 'Nessuna email misurata finora.', 'pan-vuoto')] : spenta;
-    }
-    const perGruppo = new Map(gruppi.map(gruppo => [`${gruppo.mese}|${gruppo.genere}`, gruppo]));
-    const tabella = el('table', null, 'pan-tabella');
-    tabella.append(el('caption', 'Aperture stimate per mese d’invio e tipologia', 'sr-only'));
-    const testata = el('tr');
-    for (const nome of ['Mese', ...TIPOLOGIE_APERTURE.map(([, etichetta]) => etichetta)]) {
-        const colonna = el('th', nome);
-        colonna.scope = 'col';
-        testata.append(colonna);
-    }
-    const intestazione = el('thead');
-    intestazione.append(testata);
-    const corpo = el('tbody');
-    for (const mese of [...new Set(gruppi.map(gruppo => gruppo.mese))]) {
-        const riga = el('tr');
-        riga.dataset.mese = mese;
-        const nome = el('th', nomeMese(mese));
-        nome.scope = 'row';
-        riga.append(nome, ...TIPOLOGIE_APERTURE.map(([genere]) => cellaAperture(perGruppo.get(`${mese}|${genere}`))));
-        corpo.append(riga);
-    }
-    tabella.append(intestazione, corpo);
-    return [...spenta, tabella];
+export function elencoLettura(contenitore, { leggi = api, conteggio = byId('pan-lettura-conteggio') } = {}) {
+    let mesiMostrati = '';
+    const elenco = new ElencoPaginato(contenitore, {
+        leggi: async (parametri, opzioni) => {
+            parametri.set('dimensione', String(RIGHE_LETTURA));
+            const pagina = await leggi('/api/comunicazioni/riepilogo-lettura?' + parametri, opzioni);
+            return { ...pagina, righe: pagina.elementi.map(rigaLettura) };
+        },
+        primaDiMostrare: ({ mesi = [], perGenere = {}, totale }) => {
+            const chiave = mesi.join();
+            if (chiave !== mesiMostrati) {
+                mesiMostrati = chiave;
+                elenco.vociFiltro('mese', mesi.map(mese => [mese, nomeMese(mese)]), 'Tutti i mesi');
+            }
+            const comunicazioni = Number(perGenere.comunicazioni) || 0;
+            const promemoria = Number(perGenere.promemoria) || 0;
+            elenco.conteggiFiltro('genere', { '': comunicazioni + promemoria, comunicazioni, promemoria });
+            if (conteggio) conteggio.textContent = totale === 1 ? '1 comunicazione' : `${NUMERO.format(totale)} comunicazioni`;
+        },
+        cercaEtichetta: 'Cerca comunicazioni',
+        segnaposto: 'Cerca per oggetto',
+        filtri: [{ chiave: 'mese', etichetta: 'Mese', voci: [] }, FILTRO_DESTINATARI,
+            { chiave: 'genere', etichetta: 'Tipo', voci: TIPI_LETTURA, pillole: true }],
+        ordine: { voci: ORDINI_LETTURA, iniziale: 'recenti' },
+        colonne: ['Comunicazione', 'Lettura confermata', 'Aperta dall’email'],
+        nomi: ['comunicazione', 'comunicazioni'],
+        vuoto: 'Nessuna comunicazione inviata.',
+        chiaveStato: 'panoramica-lettura',
+        sogliaStrumenti: 0
+    });
+    elenco.vociFiltro('genere', TIPI_LETTURA, 'Tutte');
+    elenco.voci.id = 'pan-lettura-righe';
+    // L'elenco scorre dentro il riquadro: con la tastiera lo si scorre dopo averlo raggiunto con Tab.
+    elenco.voci.tabIndex = 0;
+    elenco.voci.setAttribute('aria-label', 'Comunicazioni inviate');
+    return elenco;
 }
 
-async function mostraAperture({ automatica = false, primaDelRidisegno = null } = {}) {
-    const riepilogo = await api('/api/comunicazioni/aperture-email', { automatica });
-    primaDelRidisegno?.();
-    byId('pan-aperture').replaceChildren(...riepilogoAperture(riepilogo));
+/** Elenco del riquadro, creato quando la panoramica si collega. */
+let lettura = null;
+
+async function mostraLettura({ automatica = false, primaDelRidisegno = null } = {}) {
+    // La rilettura lascia l'elenco com'è se non riesce; la prima lettura mostra il problema con «Riprova».
+    await lettura?.carica(false, { rilettura: automatica, automatica, primaDelRidisegno });
 }
 
 async function aggiornaPanoramica() {
-    const esiti = await Promise.allSettled([mostraRichieste(), mostraRicezioni(), mostraAccount(), mostraAperture()]);
-    for (const [indice, contenitore] of [byId('pan-stati'), byId('pan-comunicazioni'), byId('pan-utenze'),
-        byId('pan-aperture')].entries()) {
+    // L'elenco della lettura mostra da sé un problema di lettura, con «Riprova».
+    const esiti = await Promise.allSettled([mostraRichieste(), mostraAccount(), mostraLettura()]);
+    for (const [indice, contenitore] of [byId('pan-stati'), byId('pan-utenze')].entries()) {
         if (esiti[indice].status === 'rejected') {
             contenitore.replaceChildren(el('p', 'Dati non disponibili. Riapri la panoramica per riprovare.', 'picus-errore'));
         }
@@ -273,10 +294,8 @@ export function seguiPanoramica(panoramica, {
         return undefined;
     };
     segui('richieste', seInVista(['pan-stati', 'pan-lista'], mostraRichieste));
-    segui('comunicazioni', seInVista(['pan-comunicazioni'], mostraRicezioni));
+    segui('comunicazioni', seInVista(['pan-lettura-righe'], mostraLettura));
     segui('utenze', seInVista(['pan-utenze'], mostraAccount));
-    // L'interruttore della misurazione è un'impostazione: il riquadro dice se è spenta.
-    segui('impostazioni', seInVista(['pan-aperture'], mostraAperture));
     ascolta(EVENTI.SEZIONE_MOSTRATA, dettaglio => {
         if (dettaglio?.pannello !== panoramica || !indietro) return;
         indietro = false;
@@ -286,6 +305,7 @@ export function seguiPanoramica(panoramica, {
 
 function collegaPanoramica() {
     if (!byId('panoramica')) return;
+    lettura = elencoLettura(byId('pan-lettura'));
     document.querySelector('.area-nav a[href="#panoramica"]').addEventListener('click', aggiornaPanoramica);
     seguiPanoramica(byId('panoramica'));
     void aggiornaPanoramica();

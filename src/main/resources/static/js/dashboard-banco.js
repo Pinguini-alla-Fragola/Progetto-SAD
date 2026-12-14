@@ -2,13 +2,13 @@ import { seguiCodaBanco } from './coda-banco.js';
 import { initFigureProfessionaliBanco } from './impostazioni-figure.js';
 import { initImpostazioniMonitoraggioBanco } from './impostazioni-monitoraggio.js';
 import { initPrivacyBanco } from './impostazioni-privacy.js';
-import { initMisurazioneBanco } from './impostazioni-misurazione.js';
 import { initLetturaBanco } from './impostazioni-lettura.js';
 import { initAssistentiBanco } from './impostazioni-assistenti.js';
 import { avviaAssistentiAccount } from './assistenti-account.js';
 import { initAssistentiCollegatiBanco } from './assistenti-collegati-banco.js';
 import { collegaSbloccoImpostazioni } from './sblocco-impostazioni.js';
 import { initImportazioneOpt } from './importazione-opt.js';
+import { collegaEsportazioneOpt } from './esportazione-opt.js';
 import { initOfferteLatoBanco } from './offerte-lato-banco.js';
 import { collegaElencoAccountBanco } from './account-banco.js';
 import { collegaModiNuovaOpt, collegaModuloNuovaOpt } from './nuova-opt.js';
@@ -38,7 +38,6 @@ export function sezioniArea() {
             ['figure professionali', () => initFigureProfessionaliBanco()],
             ['conferma di lettura', initLetturaBanco],
             ['privacy dei dati', initPrivacyBanco],
-            ['misurazione delle aperture', initMisurazioneBanco],
             ['assistenti AI', () => initAssistentiBanco()],
             ['assistente del Banco', () => avviaAssistentiAccount()],
             ['assistenti collegati', () => initAssistentiCollegatiBanco()],
@@ -48,6 +47,7 @@ export function sezioniArea() {
             ['archivio degli esiti', () => import('./archivio-esiti.js')
                 .then(({ initArchivioEsiti }) => initArchivioEsiti())],
             ['catalogo', () => import('./catalogo-banco.js').then(({ initCatalogoBanco }) => initCatalogoBanco())],
+            ['esportazione OPT', collegaEsportazioneOpt],
             ['importazione', () => initImportazioneOpt({ onMutazioneConfermata: () => aggiornaAccountBanco() })],
             ['offerte', () => initOfferteLatoBanco()],
             ['nuovo operatore', avviaOperatori]

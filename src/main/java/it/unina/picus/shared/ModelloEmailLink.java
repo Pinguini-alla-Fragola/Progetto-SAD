@@ -3,7 +3,6 @@ package it.unina.picus.shared;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -73,22 +72,6 @@ public final class ModelloEmailLink {
      * @param valore valore, anche scritto da una persona
      */
     public record Dato(String etichetta, String valore) {}
-
-    /**
-     * Misurazione dell'apertura di un'email (#262), solo nella versione HTML: un'immagine trasparente di un pixel, che
-     * il programma di posta chiede quando mostra le immagini, e una nota con il link alle preferenze dove escludersi
-     * dalla misurazione. Il testo semplice resta senza.
-     *
-     * @param immagine indirizzo completo dell'immagine, con il codice casuale della campagna, uguale per tutti
-     * @param preferenze indirizzo completo delle preferenze dell'account
-     */
-    public record Misurazione(String immagine, String preferenze) {
-
-        public Misurazione {
-            Objects.requireNonNull(immagine, "immagine");
-            Objects.requireNonNull(preferenze, "preferenze");
-        }
-    }
 
     /** Content-ID del logo allegato, richiamato dall'HTML con {@code cid:picus-logo}. */
     static final String CONTENT_ID_LOGO = "picus-logo";
@@ -196,15 +179,13 @@ public final class ModelloEmailLink {
             <td{{.pulsante-td}}><a href="{{link}}" target="_blank"{{.pulsante}}>{{pulsante}}</a></td>
             </tr></table>
             <div{{.note}}>
-            {{note}}{{misurazione}}<p{{.riserva}}>Se il pulsante non si apre, copia questo indirizzo nel browser:<br>\
-            <a href="{{link}}"{{.link}}>{{link}}</a></p>
-            </div>
+            {{note}}{{riserva}}</div>
             </td></tr>
             </table>
             </td></tr>
             <tr><td align="center"{{.piede}}>{{piede}}</td></tr>
             </table>
-            {{immagine}}</body>
+            </body>
             </html>
             """;
 
@@ -219,12 +200,8 @@ public final class ModelloEmailLink {
 
     private static final String NOTA = "<p{{.nota}}>{{nota}}</p>\n";
 
-    private static final String NOTA_MISURAZIONE = "<p{{.nota}}>Questa email contiene un’immagine invisibile, uguale "
-            + "per tutti i destinatari, che conta in forma anonima quante volte le email di questo invio vengono "
-            + "aperte. Puoi escluderti dalle <a href=\"{{preferenze}}\"{{.link}}>preferenze del tuo account</a>.</p>\n";
-
-    private static final String IMMAGINE_MISURAZIONE = "<img src=\"{{immagine}}\" width=\"1\" height=\"1\" alt=\"\" "
-            + "style=\"display:block;width:1px;height:1px;border:0;\">\n";
+    private static final String RISERVA = "<p{{.riserva}}>Se il pulsante non si apre, copia questo indirizzo nel "
+            + "browser:<br><a href=\"{{link}}\"{{.link}}>{{link}}</a></p>\n";
 
     private static final Pattern SEGNAPOSTO = Pattern.compile("\\{\\{(\\.?[a-z-]+)}}");
 
@@ -242,24 +219,22 @@ public final class ModelloEmailLink {
      */
     public static Contenuto componi(Testi testi, Introduzione introduzione, List<Dato> dati, String link) {
         return new Contenuto(testi.oggetto(), testo(testi, introduzione, dati, link),
-                html(testi, introduzione, dati, link, null));
+                html(testi, introduzione, dati, link, true));
     }
 
     /**
-     * Compone un'email come {@link #componi}, con la misurazione dell'apertura nella sola versione HTML: immagine in
-     * fondo e nota con il link alle preferenze sotto il pulsante.
+     * Compone un'email come {@link #componi}, ma nella versione HTML senza l'indirizzo da copiare sotto il pulsante: il
+     * link porta un codice personale che non serve mostrare. Il testo semplice riporta comunque il link.
      *
      * @param testi testi fissi dell'email
      * @param introduzione frase d'apertura
      * @param dati dati mostrati sopra il pulsante, anche nessuno
      * @param link indirizzo completo del link
-     * @param misurazione immagine e preferenze, solo per chi non si è escluso dalla misurazione
      * @return oggetto e corpo dell'email
      */
-    public static Contenuto componiMisurata(Testi testi, Introduzione introduzione, List<Dato> dati, String link,
-            Misurazione misurazione) {
+    public static Contenuto componiSoloPulsante(Testi testi, Introduzione introduzione, List<Dato> dati, String link) {
         return new Contenuto(testi.oggetto(), testo(testi, introduzione, dati, link),
-                html(testi, introduzione, dati, link, Objects.requireNonNull(misurazione, "misurazione")));
+                html(testi, introduzione, dati, link, false));
     }
 
     /**
@@ -313,9 +288,9 @@ public final class ModelloEmailLink {
         return testo.append("\n--\n").append(PIEDE).append('\n').toString();
     }
 
-    /** La misurazione è {@code null} nelle email senza immagine. */
+    /** Con {@code riserva} l'HTML ripete il link sotto il pulsante, da copiare se il pulsante non si apre. */
     private static String html(Testi testi, Introduzione introduzione, List<Dato> dati, String link,
-            Misurazione misurazione) {
+            boolean riserva) {
         StringBuilder righe = new StringBuilder();
         dati.forEach(dato -> righe.append(riempi(RIGA_DATO,
                 Map.of("etichetta", sicuro(dato.etichetta()), "valore", sicuro(dato.valore())))));
@@ -331,11 +306,8 @@ public final class ModelloEmailLink {
                 Map.entry("link", sicuro(link)),
                 Map.entry("pulsante", sicuro(testi.testoPulsante())),
                 Map.entry("note", note.toString()),
-                Map.entry("misurazione", misurazione == null ? ""
-                        : riempi(NOTA_MISURAZIONE, Map.of("preferenze", sicuro(misurazione.preferenze())))),
-                Map.entry("piede", sicuro(PIEDE)),
-                Map.entry("immagine", misurazione == null ? ""
-                        : riempi(IMMAGINE_MISURAZIONE, Map.of("immagine", sicuro(misurazione.immagine()))))));
+                Map.entry("riserva", riserva ? riempi(RISERVA, Map.of("link", sicuro(link))) : ""),
+                Map.entry("piede", sicuro(PIEDE))));
     }
 
     private static String introduzioneHtml(Introduzione introduzione) {

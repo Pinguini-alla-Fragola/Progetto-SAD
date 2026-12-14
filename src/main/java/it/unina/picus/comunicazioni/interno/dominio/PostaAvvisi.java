@@ -1,8 +1,6 @@
 package it.unina.picus.comunicazioni.interno.dominio;
 
 import java.util.List;
-import java.util.Objects;
-import java.util.Optional;
 
 import it.unina.picus.comunicazioni.interno.dominio.CodaAvvisiEmail.AvvisoPrenotato;
 import it.unina.picus.utenze.api.RecapitiAccountApi.Recapito;
@@ -25,29 +23,18 @@ public interface PostaAvvisi {
     List<EsitoSpedizione> spedisci(List<Spedizione> spedizioni);
 
     /**
+     * Parametro del link dell'email con il codice del pulsante: la pagina della comunicazione lo usa per contare
+     * l'apertura dall'email, poi lo toglie dall'indirizzo.
+     */
+    String PARAMETRO_LINK = "da-email";
+
+    /**
      * Avviso da spedire.
      *
      * @param destinatario indirizzo e nome dell'account da avvisare
-     * @param avviso avviso riservato: comunicazione, genere, data d'invio e motivo decidono testo e link
-     * @param codiceApertura codice dell'immagine che conta le aperture della campagna (#262), solo per chi non si è
-     *                       escluso, con la misurazione accesa; va nella sola parte HTML, con il link alle preferenze
+     * @param avviso avviso riservato: comunicazione, genere, data d'invio, motivo e codice decidono testo e link
      */
-    record Spedizione(Recapito destinatario, AvvisoPrenotato avviso, Optional<String> codiceApertura) {
-
-        public Spedizione {
-            Objects.requireNonNull(codiceApertura, "codiceApertura");
-        }
-
-        /**
-         * Avviso senza misurazione dell'apertura.
-         *
-         * @param destinatario indirizzo e nome dell'account da avvisare
-         * @param avviso avviso riservato
-         */
-        public Spedizione(Recapito destinatario, AvvisoPrenotato avviso) {
-            this(destinatario, avviso, Optional.empty());
-        }
-    }
+    record Spedizione(Recapito destinatario, AvvisoPrenotato avviso) {}
 
     /** Esito di un tentativo di spedizione. */
     enum EsitoSpedizione {

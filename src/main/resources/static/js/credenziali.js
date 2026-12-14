@@ -9,16 +9,15 @@ const { descriviErrore, descriviRichiestaNonInviata } =
 const CODICE_TESTI_CAMBIATI = 'TESTI_CAMBIATI';
 const TESTI_CAMBIATI = 'I testi sono cambiati da quando hai aperto la pagina: rileggili e scegli di nuovo.';
 
-/** Versioni dei testi mostrati, come le dà la verifica del link: tornano al server con le scelte. */
-const versioniDa = ({ versioneTermini, versioneInformativa } = {}) => ({ versioneTermini, versioneInformativa });
+/** Versione dei Termini mostrati, come la dà la verifica del link: torna al server con l'accettazione. */
+const versioniDa = ({ versioneTermini } = {}) => ({ versioneTermini });
 
 /**
  * Attivazione dell'account o richiesta di un nuovo link. Senza link, o con un link non più valido, il modulo chiede
  * l'email; con un link valido mostra l'email dell'account in sola lettura e chiede la password due volte, con occhio,
  * robustezza e verifica della conferma. La password parte insieme al token, che resta in memoria e non passa dal
- * server con la pagina; la conferma non lascia la pagina. Le scelte di OPT e operatori partono con le versioni dei
- * testi mostrati: se nel frattempo sono cambiati, le caselle tornano come all'apertura e la pagina chiede di
- * rileggerli.
+ * server con la pagina; la conferma non lascia la pagina. L'accettazione dei Termini di OPT e operatori parte con la
+ * versione mostrata: se nel frattempo è cambiata, la casella torna da spuntare e la pagina chiede di rileggerli.
  */
 export async function avviaCredenziali(form = document.getElementById('credenziali')) {
     if (!form) return;
@@ -29,7 +28,6 @@ export async function avviaCredenziali(form = document.getElementById('credenzia
     const gruppoPassword = document.getElementById('gruppo-password');
     const gruppoConsensi = document.getElementById('gruppo-consensi');
     const accettaTermini = document.getElementById('accetta-termini');
-    const consensoMisurazione = document.getElementById('consenso-misurazione');
     const password = document.getElementById('password');
     const conferma = document.getElementById('conferma-password');
     const aggiornaRobustezza = collegaRobustezza(password, document.getElementById('robustezza'));
@@ -56,7 +54,7 @@ export async function avviaCredenziali(form = document.getElementById('credenzia
 
     /**
      * Link valido: titolo, email dell'account e scelta della password al posto della richiesta del link. Per OPT e
-     * operatori anche Termini, da spuntare, e misurazione delle aperture (#262), già spuntata: chi vuole se ne esclude.
+     * operatori anche i Termini da spuntare (#262).
      */
     function mostraSceltaPassword(email, consensiRichiesti) {
         const titolo = document.getElementById('titolo-attivazione');
@@ -88,10 +86,9 @@ export async function avviaCredenziali(form = document.getElementById('credenzia
         }
         const corpo = Object.fromEntries(new FormData(form));
         if (conLink) corpo.token = tokenLink;
-        // Le scelte partono solo se richieste: per il Banco il gruppo resta chiuso e il server non le aspetta.
+        // L'accettazione parte solo se richiesta: per il Banco il gruppo resta chiuso e il server non la aspetta.
         if (conLink && gruppoConsensi && !gruppoConsensi.disabled) {
             corpo.accettaTermini = accettaTermini.checked;
-            corpo.consensoMisurazione = consensoMisurazione.checked;
             Object.assign(corpo, versioni);
         }
         button.disabled = true;
@@ -119,13 +116,11 @@ export async function avviaCredenziali(form = document.getElementById('credenzia
     });
 
     /**
-     * I testi sono cambiati dopo l'apertura della pagina: nessuna scelta è registrata e il link vale ancora. Le caselle
-     * tornano come all'apertura e le nuove versioni arrivano da una nuova verifica del link; i collegamenti aprono i
-     * testi nuovi.
+     * I Termini sono cambiati dopo l'apertura della pagina: nessuna scelta è registrata e il link vale ancora. La casella
+     * torna da spuntare e la nuova versione arriva da una nuova verifica del link; il collegamento apre il testo nuovo.
      */
     async function testiCambiati(causa) {
         accettaTermini.checked = false;
-        consensoMisurazione.checked = true;
         scriviEsito(causa.messaggioServer || TESTI_CAMBIATI, true);
         try {
             const risposta = await verificaLink(tokenLink);

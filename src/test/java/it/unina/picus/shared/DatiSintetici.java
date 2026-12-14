@@ -43,7 +43,6 @@ public final class DatiSintetici {
             "catalogo_comuni",
             "catalogo_misure",
             "comunicazioni_impostazione_lettura",
-            "comunicazioni_impostazioni_misurazione",
             "monitoraggio_elenco_figure",
             "monitoraggio_figure",
             "monitoraggio_finestre_rettifica",
@@ -87,8 +86,6 @@ public final class DatiSintetici {
                 "update agenti_impostazioni set conferma = 'CHAT', versione_record = 0, aggiornata_il = null,"
                         + " aggiornata_da = null",
                 "update catalogo_misure set attiva = true, erogabile_a_distanza = false",
-                "update comunicazioni_impostazioni_misurazione set attiva = true, versione_record = 0,"
-                        + " aggiornata_il = null, aggiornata_da = null",
                 "delete from monitoraggio_figure where id not in ('" + FigureDiProva.ASSISTENTE_SOCIALE + "', '"
                         + FigureDiProva.PSICOLOGO + "', '" + FigureDiProva.MEDIATORE + "')",
                 // Anche le tre del modello si eliminano: chi l'ha tolta in un test la ritrova nel successivo.
@@ -177,6 +174,25 @@ public final class DatiSintetici {
         jdbc.update("insert into utenze_profili_opt (account_id, codice_struttura, comune_codice) values (?, ?, ?)",
                 id, "S-" + id.toString().replace("-", "").substring(0, 20), comune);
         return id;
+    }
+
+    /**
+     * Un account attivo del ruolo, a Napoli: {@code BANCO}, {@code OPT} oppure {@code OPERATORE}, interno al Banco e
+     * con la misura M01.
+     */
+    public UUID accountDelRuolo(String ruolo, String nome) {
+        return switch (ruolo) {
+            case "BANCO" -> banco(nome);
+            case "OPT" -> opt(nome, "napoli");
+            case "OPERATORE" -> operatore(nome, "INTERNO_BANCO", "napoli", false, misura("M01"));
+            default -> throw new IllegalArgumentException("Ruolo sconosciuto: " + ruolo);
+        };
+    }
+
+    /** Tema e aspetto dell'interfaccia salvati per l'account, in quest'ordine. */
+    public List<String> temaEAspetto(UUID account) {
+        return jdbc.queryForObject("select tema, aspetto from utenze_account where id = ?",
+                (riga, n) -> List.of(riga.getString("tema"), riga.getString("aspetto")), account);
     }
 
     public void offerta(UUID opt, long misuraId) {
