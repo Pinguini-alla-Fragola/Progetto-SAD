@@ -7,7 +7,8 @@ const byId = id => document.getElementById(id);
 
 /**
  * L'impostazione dell'oscuramento come la mostra la scheda: da quando vale la scelta, se è stata cambiata (la levetta
- * dice già se è attivo), e lo stato del servizio che oscura i dati.
+ * dice già se è attivo), e lo stato del servizio che oscura i dati: un'etichetta accanto al titolo e, solo quando il
+ * servizio non risponde, una riga con la conseguenza.
  */
 export function descriviPrivacy({ oscuramentoAttivo, servizioDisponibile, aggiornataIl }) {
     const scelta = oscuramentoAttivo ? 'Attivo' : 'Disattivato';
@@ -16,13 +17,12 @@ export function descriviPrivacy({ oscuramentoAttivo, servizioDisponibile, aggior
         tono: oscuramentoAttivo ? 'ok' : ''
     };
     if (servizioDisponibile) {
-        return { stato, servizio: { testo: 'Disponibile', tono: 'ok', spiega: 'Il servizio che oscura i dati risponde.' } };
+        return { stato, servizio: { testo: 'Servizio attivo', tono: 'ok', spiega: '' } };
     }
     const spiega = oscuramentoAttivo
-        ? 'Il servizio che oscura i dati non risponde: finché non torna, le OPT inviano le richieste senza descrizione.'
-        : 'Il servizio che oscura i dati non risponde: se attivi l’oscuramento, finché non torna le OPT inviano le '
-            + 'richieste senza descrizione.';
-    return { stato, servizio: { testo: 'Non disponibile', tono: 'no', spiega } };
+        ? 'Finché il servizio non torna, le OPT inviano le richieste senza descrizione.'
+        : 'Se attivi l’oscuramento, finché il servizio non torna le OPT inviano le richieste senza descrizione.';
+    return { stato, servizio: { testo: 'Servizio non disponibile', tono: 'no', spiega } };
 }
 
 const confermaDisattivazione = () => confermaOperazione({

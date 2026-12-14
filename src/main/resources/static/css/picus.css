@@ -335,6 +335,12 @@ input[type="radio"], input[type="checkbox"] { flex: none; width: 1rem; height: 1
 .picus-esito { margin-top: .75rem; color: var(--color-deep); font-size: 1rem; font-weight: 600; line-height: 1.55; }
 .picus-esito:empty { margin: 0; }
 .picus-errore { color: var(--color-danger); }
+/* Errore di un campo: una sola riga sotto il campo, con l'icona, il bordo rosso e un alone leggero sul campo. */
+.errore-campo { display: flex; align-items: flex-start; gap: .375rem; margin-top: .125rem; font-size: .875rem; font-weight: 600; line-height: 1.4; text-wrap: pretty; }
+.errore-campo::before { flex: none; width: 1rem; height: 1rem; margin-top: .1rem; background: currentColor; content: "";
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 7.5v5.5m0 3.5v.01'/%3E%3C/svg%3E") center / contain no-repeat; }
+.errore-campo:empty { display: none; }
+.form-control[aria-invalid="true"]:not(:focus) { box-shadow: 0 0 0 3px var(--color-danger-bg); }
 
 /* Access and account credentials */
 .auth-shell {

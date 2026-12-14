@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head><title>Assistenti AI dell'account</title></head>
+<body>
+<!--/*
+    Assistenti AI dell'account nelle impostazioni (Banco) e nel profilo (OPT e operatori): l'indirizzo da dare
+    all'assistente, i collegamenti e le azioni da confermare stanno nella pagina /assistenti.
+*/-->
+<section th:fragment="voce(classeTitolo)" class="assistenti-account" aria-labelledby="titolo-assistenti-account">
+    <h3 th:class="${classeTitolo}" id="titolo-assistenti-account">Il tuo assistente AI</h3>
+    <p class="campo-aiuto">Collegalo al tuo account per fargli leggere il tuo lavoro in PICUS e preparare azioni che
+        confermi tu.</p>
+    <a class="btn btn-secondary btn-sm" href="/assistenti"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#assistente"></use></svg>Collega o gestisci i tuoi assistenti</a>
+</section>
+<!--/* Nel profilo di OPT e operatori la scheda ha già titolo e spiegazione: resta solo il pulsante. */-->
+<p th:fragment="collega" class="assistenti-account-azione">
+    <a class="btn btn-secondary btn-sm" href="/assistenti"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#assistente"></use></svg>Collega o gestisci i tuoi assistenti</a>
+</p>
+</body>
+</html>
