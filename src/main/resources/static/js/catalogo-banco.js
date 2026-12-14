@@ -293,7 +293,11 @@ class CatalogoBanco {
     collegaEditor(misura, { pannello, editor, btnSalva, btnAnnulla, btnChiudi, esitoEditor }) {
         editor.addEventListener('input', () => this.salvaBozza(misura, editor));
         editor.addEventListener('change', () => this.salvaBozza(misura, editor));
+        // Finché il salvataggio è in corso nessun percorso chiude il pannello: l'esito del PUT riguarda questa modifica
+        // e non deve chiudere o sovrascrivere una bozza aperta dopo.
+        let salvataggioInCorso = false;
         const annulla = () => {
+            if (salvataggioInCorso) return;
             this.modificaApertaId = null;
             this.bozze.delete(misura.id);
             this.mostra({ misuraId: misura.id, azione: 'modifica' });
@@ -307,7 +311,6 @@ class CatalogoBanco {
             annulla();
         });
         chiudiConClicSulVelo(pannello, annulla);
-        let salvataggioInCorso = false;
         editor.addEventListener('submit', async event => {
             event.preventDefault();
             if (salvataggioInCorso) return;
@@ -318,7 +321,7 @@ class CatalogoBanco {
                 salvataggioInCorso = false;
                 return;
             }
-            btnSalva.disabled = btnAnnulla.disabled = true;
+            btnSalva.disabled = btnAnnulla.disabled = btnChiudi.disabled = true;
             pulisciErroriForm(editor);
             esitoEditor.classList.remove('picus-errore');
             esitoEditor.textContent = 'Salvataggio in corso…';
@@ -339,7 +342,7 @@ class CatalogoBanco {
                 mostraErroriForm(editor, causa?.campi);
             } finally {
                 salvataggioInCorso = false;
-                btnSalva.disabled = btnAnnulla.disabled = false;
+                btnSalva.disabled = btnAnnulla.disabled = btnChiudi.disabled = false;
             }
         });
     }
