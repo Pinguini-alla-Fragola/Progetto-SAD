@@ -14,7 +14,7 @@ import {
 import { formattaDataOra } from '../../main/resources/static/js/formato-data.js';
 import { messaggioRete } from '../../main/resources/static/js/esiti-form.js';
 
-/** Titolo atteso per ogni tipo notificabile del catalogo della #382 e della #398. */
+/** Titolo atteso per ogni tipo notificabile del catalogo della #382, della #398 e della #566. */
 const TITOLI = {
     RICHIESTA_DISPONIBILITA: 'Nuova richiesta di disponibilità',
     CONTATTO_RITIRATO: 'Richiesta di disponibilità ritirata',
@@ -27,7 +27,8 @@ const TITOLI = {
     ACCORDO_CONFERMATO: 'Accordo confermato',
     COMUNICAZIONE_RICEVUTA: 'Nuova comunicazione del Banco',
     PROMEMORIA_RICEVUTO: 'Nuovo promemoria del Banco',
-    SCHEDE_TRIMESTRE_COMPLETE: 'Schede del trimestre complete'
+    SCHEDE_TRIMESTRE_COMPLETE: 'Schede del trimestre complete',
+    SCHEDE_TRIMESTRE_RIAPERTO: 'Nuove schede operatore da ricevere'
 };
 
 const notifica = (campi = {}) => ({
@@ -89,6 +90,8 @@ test('#385 collegamento: le schede complete aprono il monitoraggio sul trimestre
     assert.equal(indirizzoNotifica(schede, 'banco'), '/banco/dashboard?anno=2026&trimestre=3#rendicontazione');
     assert.equal(indirizzoNotifica({ ...schede, anno: null, trimestre: null }, 'banco'),
         '/banco/dashboard#rendicontazione');
+    assert.equal(indirizzoNotifica({ ...schede, tipo: 'SCHEDE_TRIMESTRE_RIAPERTO' }, 'banco'),
+        '/banco/dashboard?anno=2026&trimestre=3#rendicontazione', 'trimestre riaperto (#566)');
 });
 
 test('#385 dettaglio: misura e nome del comune, oppure il trimestre; mai descrizione o testo', () => {

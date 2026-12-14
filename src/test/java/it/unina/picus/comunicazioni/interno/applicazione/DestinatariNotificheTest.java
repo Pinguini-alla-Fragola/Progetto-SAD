@@ -1,5 +1,6 @@
 package it.unina.picus.comunicazioni.interno.applicazione;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -23,9 +24,12 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 
 import it.unina.picus.aggiornamenti.api.Argomento;
 import it.unina.picus.aggiornamenti.api.Destinatari;
@@ -35,6 +39,7 @@ import it.unina.picus.comunicazioni.api.AvvisiAnnullamentoApi.RichiestaAnnullata
 import it.unina.picus.comunicazioni.api.AvvisiOperativiApi.EventoTrattativa;
 import it.unina.picus.comunicazioni.api.ComunicazioniApi.TipoAvviso;
 import it.unina.picus.comunicazioni.api.DestinatariAvvisi;
+import it.unina.picus.comunicazioni.api.NotificheMonitoraggioApi.PassaggioTrimestre;
 import it.unina.picus.comunicazioni.api.RiferimentoPratica;
 import it.unina.picus.comunicazioni.interno.dominio.ArchivioAvvisi;
 import it.unina.picus.utenze.api.RuoloUtente;
@@ -76,13 +81,15 @@ class DestinatariNotificheTest {
     private UtenzeApi utenze;
     @Mock
     private SegnalazioniApi segnalazioni;
+    @Mock
+    private ApplicationEventPublisher eventi;
 
     private ServizioAvvisiOperativi servizio;
 
     @BeforeEach
     void crea() {
         servizio = new ServizioAvvisiOperativi(archivio, Clock.fixed(ORA, ZoneOffset.UTC), destinatari, utenze,
-            segnalazioni);
+            segnalazioni, eventi);
     }
 
     private void bancoAttivo() {
@@ -131,6 +138,7 @@ class DestinatariNotificheTest {
 
         verify(archivio).registraEsito(TipoAvviso.RICHIESTA_RIFIUTATA, PRATICA, Set.of(TITOLARE), ORA);
         verify(segnalazioni).segnala(Argomento.NOTIFICHE, null, Destinatari.account(TITOLARE));
+        verify(eventi).publishEvent(NotificheRegistrate.EVENTO);
         verifyNoInteractions(utenze);
     }
 
@@ -213,7 +221,7 @@ class DestinatariNotificheTest {
             .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> servizio.avvisaRitiro(RICHIESTA, CONTATTO, estraneo))
             .isInstanceOf(IllegalArgumentException.class);
-        verifyNoInteractions(archivio, segnalazioni);
+        verifyNoInteractions(archivio, segnalazioni, eventi);
     }
 
     @Test
@@ -225,7 +233,7 @@ class DestinatariNotificheTest {
             .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> servizio.avvisaRispostaTardiva(RICHIESTA, CONTATTO, null))
             .isInstanceOf(IllegalArgumentException.class);
-        verifyNoInteractions(destinatari, archivio, segnalazioni);
+        verifyNoInteractions(destinatari, archivio, segnalazioni, eventi);
     }
 
     @Test
@@ -259,6 +267,42 @@ class DestinatariNotificheTest {
         assertThatThrownBy(() -> servizio.notificaSchedeComplete(2026, trimestre))
             .isInstanceOf(IllegalArgumentException.class);
         verify(archivio, never()).registraSchedeComplete(anyInt(), anyInt(), any(), any());
-        verifyNoInteractions(utenze, segnalazioni);
+        verifyNoInteractions(utenze, segnalazioni, eventi);
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @EnumSource(PassaggioTrimestre.class)
+    @DisplayName("Passaggio del trimestre dal servizio della rendicontazione (#566): a ogni account attivo del Banco")
+    void passaggioDelTrimestre(PassaggioTrimestre passaggio) {
+        bancoAttivo();
+        when(archivio.registraPassaggioTrimestre(passaggio.tipo(), 2026, 3, 2, List.of(BANCO_1, BANCO_2), ORA))
+            .thenReturn(true);
+
+        assertThat(servizio.notificaPassaggioTrimestre(passaggio, 2026, 3, 2)).isTrue();
+
+        verify(segnalazioni).segnala(Argomento.NOTIFICHE, null, BANCO);
+        verify(eventi).publishEvent(NotificheRegistrate.EVENTO);
+    }
+
+    @Test
+    @DisplayName("Passaggio già registrato o superato: nessuna notifica nuova, nessuna segnalazione")
+    void passaggioGiaRegistrato() {
+        bancoAttivo();
+        when(archivio.registraPassaggioTrimestre(TipoAvviso.SCHEDE_TRIMESTRE_RIAPERTO, 2026, 3, 1,
+            List.of(BANCO_1, BANCO_2), ORA)).thenReturn(false);
+
+        assertThat(servizio.notificaPassaggioTrimestre(PassaggioTrimestre.RIAPERTO, 2026, 3, 1)).isFalse();
+
+        verifyNoInteractions(segnalazioni, eventi);
+    }
+
+    @ParameterizedTest(name = "trimestre {0}, progressivo {1}")
+    @CsvSource({"0, 1", "5, 1", "1, 0", "4, -1"})
+    @DisplayName("Passaggio con trimestre o progressivo appena fuori dai limiti: nessuna notifica")
+    void passaggioNonValido(int trimestre, int progressivo) {
+        assertThatThrownBy(() -> servizio.notificaPassaggioTrimestre(PassaggioTrimestre.COMPLETATO, 2026, trimestre,
+            progressivo)).isInstanceOf(IllegalArgumentException.class);
+
+        verifyNoInteractions(archivio, utenze, segnalazioni, eventi);
     }
 }

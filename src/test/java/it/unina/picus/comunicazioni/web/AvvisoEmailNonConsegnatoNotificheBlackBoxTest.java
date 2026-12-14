@@ -1,7 +1,6 @@
 package it.unina.picus.comunicazioni.web;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.fail;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
@@ -28,8 +27,6 @@ import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.mock.web.MockHttpSession;
-import org.springframework.test.annotation.DirtiesContext;
-import org.springframework.test.annotation.DirtiesContext.ClassMode;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.web.context.WebApplicationContext;
@@ -37,10 +34,11 @@ import org.springframework.web.context.WebApplicationContext;
 import com.jayway.jsonpath.JsonPath;
 
 import it.unina.picus.comunicazioni.interno.applicazione.AvvisiEmailComunicazioni;
+import it.unina.picus.comunicazioni.interno.applicazione.GiriAvvisiEmail;
 import it.unina.picus.shared.BlackBoxPostgresTest;
-import it.unina.picus.shared.Capacita;
 import it.unina.picus.shared.ClientHttp;
 import it.unina.picus.shared.ClientHttp.Csrf;
+import it.unina.picus.shared.DatiSintetici;
 import it.unina.picus.shared.ScenarioAccessi.Account;
 import it.unina.picus.utenze.api.UtenzeApi.TipoErogatore;
 
@@ -55,12 +53,13 @@ import it.unina.picus.utenze.api.UtenzeApi.TipoErogatore;
  *
  * Confine esterno. Come la suite della #261 (AvvisiEmailComunicazioniBlackBoxTest), il server di posta è
  * sostituito da PostaDiProvaAvvisi, che rifiuta i messaggi per l'indirizzo guasto, e le attese fra i tentativi si
- * attraversano facendo avanzare OrologioDiProva. Il controllo periodico della coda è ridotto a un secondo. Il
- * contesto si chiude a fine classe, così il suo lavoro periodico non tratta gli avvisi delle suite successive.
+ * attraversano facendo avanzare OrologioDiProva. I giri del lavoro di consegna si eseguono in modo esplicito con
+ * GiriAvvisiEmail, dopo aver atteso che non ci siano giri in corso. La configurazione è quella della suite della
+ * #261, così le due classi usano lo stesso contesto.
  *
  * Approccio. Account nuovi (ScenarioAccessi), comunicazione, avvisi e notifiche solo dalle rotte HTTP con login
  * reale e token CSRF (ClientHttp). Le notifiche di tutti gli account della prova si fotografano subito dopo l'invio
- * e si confrontano dopo l'esaurimento dei tentativi e per tutta una finestra di tre cicli del lavoro periodico.
+ * e si confrontano dopo l'esaurimento dei tentativi e dopo altri tre giri del lavoro di consegna.
  *
  * Esecuzione: tag blackbox, US-382 e task-385; richiede Docker attivo per PostgreSQL 17.
  */
@@ -68,25 +67,21 @@ import it.unina.picus.utenze.api.UtenzeApi.TipoErogatore;
 @Tag("task-385")
 @DisplayName("#385 Black box: l'avviso email non consegnato non è una notifica (US #382)")
 @Import({PostaDiProvaAvvisi.Configurazione.class, OrologioDiProva.Configurazione.class})
-@TestPropertySource(properties = {
-    "spring.mail.host=posta.picus.test",
-    "picus.comunicazioni.avvisi-email.intervallo=PT1S"})
-@DirtiesContext(classMode = ClassMode.AFTER_CLASS)
+@TestPropertySource(properties = "spring.mail.host=posta.picus.test")
 @Execution(ExecutionMode.SAME_THREAD)
 class AvvisoEmailNonConsegnatoNotificheBlackBoxTest extends BlackBoxPostgresTest {
 
-    /** Attesa massima dell'esito asincrono di una spedizione. */
-    private static final Duration ENTRO = Duration.ofSeconds(15);
-    /** Intervallo fra due letture durante l'attesa. */
-    private static final Duration PASSO = Duration.ofMillis(100);
-    /** Finestra in cui le notifiche devono restare invariate: tre cicli del lavoro periodico. */
-    private static final Duration FINESTRA_STABILE = Duration.ofSeconds(3);
+    /**
+     * Giri espliciti oltre a quello partito al commit prima di dichiarare mancato uno stato atteso: un giro si ferma
+     * al primo rifiuto del server di posta.
+     */
+    private static final int GIRI_MASSIMI = 5;
+    /** Giri espliciti dopo i quali notifiche e contatori devono essere ancora invariati. */
+    private static final int GIRI_DI_VERIFICA = 3;
     /** Tentativi automatici di un giro, dal contratto della #261. */
     private static final int TENTATIVI_MASSIMI = 5;
     /** Avanzamento dell'orologio di prova: supera l'attesa più lunga fra due tentativi (8 minuti). */
     private static final Duration OLTRE_L_ATTESA_PIU_LUNGA = Duration.ofMinutes(8).plusSeconds(5);
-    /** Dopo un avanzamento senza progressi l'orologio avanza di nuovo: più di un ciclo del lavoro periodico. */
-    private static final Duration RIAVANZA_DOPO = Duration.ofSeconds(3);
 
     private static final String INVIO = "/api/comunicazioni";
     private static final String AVVISI = "/api/comunicazioni/{id}/avvisi-email";
@@ -120,7 +115,7 @@ class AvvisoEmailNonConsegnatoNotificheBlackBoxTest extends BlackBoxPostgresTest
     @DisplayName("ESC Avviso email arrivato a NON_RIUSCITO: nessuna notifica nuova a nessun account, contatore del "
         + "Banco invariato")
     void avvisoNonConsegnatoSenzaNotifiche() throws Exception {
-        scenario.capacita(Capacita.AVVISI_EMAIL_COMUNICAZIONI, AvvisiEmailComunicazioni.class);
+        scenario.contratto(AvvisiEmailComunicazioni.class);
         Account banco = scenario.banco();
         Account guasto = scenario.optRichiedente();
         Account riuscito = scenario.operatore(TipoErogatore.ESTERNO_PAGATO_BANCO);
@@ -185,15 +180,20 @@ class AvvisoEmailNonConsegnatoNotificheBlackBoxTest extends BlackBoxPostgresTest
         return JsonPath.read(corpo, "$");
     }
 
+    /**
+     * Aspetta la fine dei giri in corso, poi esegue giri espliciti del lavoro di consegna finché gli avvisi non
+     * arrivano allo stato atteso, al più GIRI_MASSIMI. Senza avanzare l'orologio un giro tratta solo gli avvisi dovuti.
+     */
     private List<Map<String, Object>> attendiAvvisi(Account banco, UUID id,
                                                     Predicate<List<Map<String, Object>>> condizione) throws Exception {
-        long fine = System.nanoTime() + ENTRO.toNanos();
+        DatiSintetici.attendiQuiete();
         List<Map<String, Object>> ultimi = avvisi(banco, id);
-        while (!condizione.test(ultimi)) {
-            if (System.nanoTime() > fine) {
-                fail("avvisi email non arrivati allo stato atteso entro " + ENTRO + ": " + ultimi);
+        for (int giri = 0; !condizione.test(ultimi); giri++) {
+            if (giri >= GIRI_MASSIMI) {
+                throw new AssertionError("avvisi email non arrivati allo stato atteso dopo " + GIRI_MASSIMI
+                    + " giri: " + ultimi);
             }
-            Thread.sleep(PASSO.toMillis());
+            GiriAvvisiEmail.esegui(web);
             ultimi = avvisi(banco, id);
         }
         return ultimi;
@@ -220,23 +220,16 @@ class AvvisoEmailNonConsegnatoNotificheBlackBoxTest extends BlackBoxPostgresTest
             && posta.rifiutatePer(guasto.email()) == tentativo;
     }
 
+    /**
+     * Fa avanzare l'orologio oltre l'attesa più lunga, a giri fermi, ed esegue i giri fino alla condizione: con i giri
+     * fermi l'esito del tentativo precedente è già registrato, quindi l'avanzamento rende dovuto un solo tentativo.
+     */
     private List<Map<String, Object>> attendiAvanzando(Account banco, UUID id,
                                                        Predicate<List<Map<String, Object>>> condizione) throws Exception {
-        long fine = System.nanoTime() + ENTRO.toNanos();
-        long prossimoAvanzamento = 0;
-        List<Map<String, Object>> ultimi = avvisi(banco, id);
-        while (!condizione.test(ultimi)) {
-            if (System.nanoTime() > fine) {
-                fail("tentativo non registrato entro " + ENTRO + ": " + ultimi);
-            }
-            if (System.nanoTime() >= prossimoAvanzamento) {
-                orologio.avanza(OLTRE_L_ATTESA_PIU_LUNGA);
-                prossimoAvanzamento = System.nanoTime() + RIAVANZA_DOPO.toNanos();
-            }
-            Thread.sleep(PASSO.toMillis());
-            ultimi = avvisi(banco, id);
-        }
-        return ultimi;
+        DatiSintetici.attendiQuiete();
+        orologio.avanza(OLTRE_L_ATTESA_PIU_LUNGA);
+        GiriAvvisiEmail.esegui(web);
+        return attendiAvvisi(banco, id, condizione);
     }
 
     private static String statoDi(List<Map<String, Object>> avvisi, Account account) {
@@ -254,14 +247,17 @@ class AvvisoEmailNonConsegnatoNotificheBlackBoxTest extends BlackBoxPostgresTest
         T leggi() throws Exception;
     }
 
-    /** Verifica che il valore resti uguale per tutta la finestra: fallisce appena cambia. */
-    private static <T> void restaUguale(Lettura<T> lettura, T atteso, String messaggio) throws Exception {
-        long fine = System.nanoTime() + FINESTRA_STABILE.toNanos();
-        do {
-            assertEquals(atteso, lettura.leggi(), messaggio);
-            Thread.sleep(PASSO.toMillis());
-        } while (System.nanoTime() < fine);
+    /**
+     * Verifica che il valore resti uguale dopo GIRI_DI_VERIFICA giri espliciti del lavoro di consegna, a giri in corso
+     * finiti: fallisce appena cambia.
+     */
+    private <T> void restaUguale(Lettura<T> lettura, T atteso, String messaggio) throws Exception {
         assertEquals(atteso, lettura.leggi(), messaggio);
+        DatiSintetici.attendiQuiete();
+        for (int giro = 0; giro < GIRI_DI_VERIFICA; giro++) {
+            GiriAvvisiEmail.esegui(web);
+            assertEquals(atteso, lettura.leggi(), messaggio);
+        }
     }
 
     private static Map<String, Object> json(MockHttpServletResponse risposta, int stato) throws Exception {

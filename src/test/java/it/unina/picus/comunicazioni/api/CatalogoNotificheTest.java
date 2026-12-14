@@ -20,7 +20,7 @@ import it.unina.picus.comunicazioni.api.ComunicazioniApi.TipoAvviso;
  * Test di unità della #385 sul catalogo delle notifiche (story #382, criteri 3 e 6 e tabella del catalogo).
  *
  * Il catalogo è chiuso: sono notifiche soltanto i tipi della tabella della #382 più le proposte di appuntamento
- * introdotte dalla #398, ognuno con un solo filtro. La risposta arrivata dopo il ritiro del contatto resta una nota
+ * introdotte dalla #398 e il trimestre riaperto introdotto dalla #566, ognuno con un solo filtro. La risposta arrivata dopo il ritiro del contatto resta una nota
  * del contatto. Non esiste un tipo per le nuove richieste in coda, per l'avviso email non consegnato né per la
  * singola scheda trimestrale: con un catalogo chiuso questi eventi non possono diventare notifiche.
  */
@@ -29,7 +29,7 @@ import it.unina.picus.comunicazioni.api.ComunicazioniApi.TipoAvviso;
 @DisplayName("#385 Catalogo delle notifiche e filtri")
 class CatalogoNotificheTest {
 
-    /** Filtro atteso per ogni tipo notificabile, dalla tabella della #382 e dalla #398. */
+    /** Filtro atteso per ogni tipo notificabile, dalla tabella della #382, dalla #398 e dalla #566. */
     private static final Map<TipoAvviso, CategoriaNotifica> CATALOGO = Map.ofEntries(
         Map.entry(TipoAvviso.RICHIESTA_ANNULLATA, CategoriaNotifica.RICHIESTE),
         Map.entry(TipoAvviso.RICHIESTA_RIFIUTATA, CategoriaNotifica.RICHIESTE),
@@ -42,7 +42,8 @@ class CatalogoNotificheTest {
         Map.entry(TipoAvviso.CONTATTO_RITIRATO, CategoriaNotifica.DISPONIBILITA),
         Map.entry(TipoAvviso.COMUNICAZIONE_RICEVUTA, CategoriaNotifica.COMUNICAZIONI),
         Map.entry(TipoAvviso.PROMEMORIA_RICEVUTO, CategoriaNotifica.COMUNICAZIONI),
-        Map.entry(TipoAvviso.SCHEDE_TRIMESTRE_COMPLETE, CategoriaNotifica.MONITORAGGIO));
+        Map.entry(TipoAvviso.SCHEDE_TRIMESTRE_COMPLETE, CategoriaNotifica.MONITORAGGIO),
+        Map.entry(TipoAvviso.SCHEDE_TRIMESTRE_RIAPERTO, CategoriaNotifica.MONITORAGGIO));
 
     @ParameterizedTest(name = "{0}")
     @EnumSource(TipoAvviso.class)
