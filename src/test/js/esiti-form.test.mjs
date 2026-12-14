@@ -35,3 +35,30 @@ test('«Connessione interrotta» compare solo in esiti-form.js: gli altri moduli
         .filter(nome => readFileSync(new URL(nome, JS), 'utf8').includes('Connessione interrotta'));
     assert.deepEqual(conTesto, ['esiti-form.js']);
 });
+
+test('un errore sotto un campo non si ripete nell’esito del modulo; un errore senza campo resta accanto al pulsante', async t => {
+    const { NodoFinto } = await import('./supporto/dom-finto.mjs');
+    const { sostituisciGlobali } = await import('./supporto/ambiente.mjs');
+    const { mostraErroriForm } = await import('../../main/resources/static/js/esiti-form.js');
+    sostituisciGlobali(t, { document: { createElement: tag => new NodoFinto(tag) } });
+    const duplicato = 'Esiste già una misura con questo codice';
+    const etichetta = new NodoFinto('label');
+    const codice = Object.assign(new NodoFinto('input'), { name: 'codice' });
+    etichetta.append(codice);
+    const esito = new NodoFinto('p', { classe: 'picus-esito picus-errore' });
+    esito.textContent = duplicato;
+    const altro = new NodoFinto('p', { classe: 'picus-esito' });
+    altro.textContent = 'Salvataggio non riuscito.';
+    const form = new NodoFinto('form');
+    form.append(etichetta, esito, altro);
+    form.elements = { namedItem: nome => (nome === 'codice' ? codice : null) };
+
+    assert.equal(mostraErroriForm(form, { codice: duplicato }), true);
+    assert.equal(codice.getAttribute('aria-invalid'), 'true');
+    assert.equal(etichetta.children.at(-1).textContent, duplicato);
+    assert.equal(etichetta.children.at(-1).className, 'picus-errore errore-campo');
+    assert.equal(esito.textContent, '', 'lo stesso testo non resta accanto al pulsante');
+    assert.equal(esito.classList.contains('picus-errore'), false);
+    assert.equal(altro.textContent, 'Salvataggio non riuscito.', 'un esito diverso resta');
+    assert.equal(mostraErroriForm(form, {}), false);
+});
