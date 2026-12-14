@@ -46,11 +46,27 @@ class AssistentiNelleImpostazioniTest {
         assertThat(risorsa("templates/fragments/azioni-testata.html")).doesNotContain("href=\"/assistenti\"");
     }
 
+    @Test
+    @DisplayName("Nel profilo resta solo il pulsante: titolo e spiegazione sono quelli della scheda")
+    void soloPulsante() {
+        DocumentoHtml collega = DocumentoHtml.di(MOTORE.process("fragments/assistenti-account",
+            Set.of("collega"), contesto(Map.of())));
+
+        assertThat(collega.tutti("h3")).isEmpty();
+        assertThat(collega.tutti("a")).extracting(a -> a.getAttributeValue("href")).containsExactly("/assistenti");
+    }
+
+    @Test
+    @DisplayName("Le impostazioni del Banco includono la voce completa")
+    void inclusaNelBanco() {
+        assertThat(risorsa("templates/fragments/anteprime.html")).contains("fragments/assistenti-account :: voce(");
+    }
+
     @ParameterizedTest(name = "{0}")
     @ValueSource(strings = {"templates/fragments/anteprime.html", "templates/operatore/dashboard.html"})
-    @DisplayName("Impostazioni del Banco, profilo delle OPT e profilo degli operatori includono la voce")
-    void inclusa(String template) {
-        assertThat(risorsa(template)).contains("fragments/assistenti-account :: voce(");
+    @DisplayName("Il profilo delle OPT e quello degli operatori hanno la scheda «Assistenti AI» con il pulsante")
+    void schedaNelProfilo(String template) {
+        assertThat(risorsa(template)).contains("id=\"profilo-tab-assistenti\"", "fragments/assistenti-account :: collega");
     }
 
     private static WebContext contesto(Map<String, Object> variabili) {

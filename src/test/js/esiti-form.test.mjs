@@ -6,7 +6,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { ErroreHttp } from '../../main/resources/static/js/area-client.js';
-import { messaggioErrore, messaggioRete } from '../../main/resources/static/js/esiti-form.js';
+import { messaggioErrore, messaggioRete, mostraSchedaDelPrimoErrore } from '../../main/resources/static/js/esiti-form.js';
 
 const JS = new URL('../../main/resources/static/js/', import.meta.url);
 
@@ -61,4 +61,25 @@ test('un errore sotto un campo non si ripete nell’esito del modulo; un errore 
     assert.equal(esito.classList.contains('picus-errore'), false);
     assert.equal(altro.textContent, 'Salvataggio non riuscito.', 'un esito diverso resta');
     assert.equal(mostraErroriForm(form, {}), false);
+});
+
+test('un errore in una scheda nascosta del profilo apre quella scheda, uno in quella aperta non cambia scheda', () => {
+    const premute = [];
+    const scheda = { id: 'profilo-referente', hidden: true };
+    const campo = { closest: selettore => (selettore === '[role="tabpanel"]' ? scheda : null) };
+    const form = { querySelector: selettore => (selettore === '[aria-invalid="true"]' ? campo : null) };
+    const doc = {
+        querySelector: selettore => (selettore === '[role="tab"][aria-controls="profilo-referente"]'
+            ? { click: () => premute.push(selettore) } : null)
+    };
+
+    mostraSchedaDelPrimoErrore(form, doc);
+    assert.equal(premute.length, 1);
+
+    scheda.hidden = false;
+    mostraSchedaDelPrimoErrore(form, doc);
+    assert.equal(premute.length, 1, 'scheda già aperta: nessun clic');
+
+    mostraSchedaDelPrimoErrore({ querySelector: () => null }, doc);
+    assert.equal(premute.length, 1, 'nessun errore: nessun clic');
 });

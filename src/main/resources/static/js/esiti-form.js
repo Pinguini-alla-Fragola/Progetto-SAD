@@ -122,3 +122,16 @@ export function mostraErroreSuControllo(controllo, messaggio) {
     errore.setAttribute('role', 'alert');
     (campo ? controllo.closest?.('label') ?? controllo.parentElement : controllo).append(errore);
 }
+
+/**
+ * Un modulo diviso in schede: se il primo campo con un errore sta in una scheda nascosta, apre quella scheda, così
+ * l'errore si vede accanto al campo anche quando si è premuto «Salva» da un'altra.
+ *
+ * @param {HTMLFormElement} form
+ * @param {Document} [doc]
+ */
+export function mostraSchedaDelPrimoErrore(form, doc = document) {
+    const scheda = form.querySelector?.('[aria-invalid="true"]')?.closest?.('[role="tabpanel"]');
+    if (!scheda?.hidden || !scheda.id) return;
+    doc.querySelector?.(`[role="tab"][aria-controls="${scheda.id}"]`)?.click?.();
+}

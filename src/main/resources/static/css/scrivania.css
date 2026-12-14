@@ -1070,7 +1070,6 @@ textarea.testo-messaggio { max-height: 24rem; }
 .auth-passkey-esito:empty { display: none; }
 /* Passkey dell'account: la stessa sezione nel profilo e nelle impostazioni del Banco. */
 .passkey-sezione { display: grid; gap: .25rem; max-width: 52rem; min-width: 0; }
-.profilo-pagina .passkey-sezione { margin-top: 2.25rem; }
 .passkey-spiega { max-width: 46rem; margin: 0 0 1rem; color: var(--color-slate-600); font-size: .9375rem; text-wrap: pretty; }
 .passkey-aggiungi-in-linea { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: .5rem; margin-bottom: 1.5rem; }
 .passkey-aggiungi-in-linea .btn { margin-top: 1.78rem; }
@@ -1212,12 +1211,19 @@ textarea.testo-messaggio { max-height: 24rem; }
 }
 
 /* Profilo di OPT e operatore: gruppi di campi in due colonne (una sul telefono), foto e passkey nella stessa colonna. */
-.profilo-pagina { max-width: 52rem; }
 .modulo-profilo { display: grid; gap: 1.75rem; }
 .gruppo-campi > legend { margin-bottom: 1rem; padding: 0; font: 400 1.25rem/1.3 var(--font-display); }
 .modulo-profilo .form-control[readonly] { border-bottom-style: dotted; color: var(--color-slate-700); }
 .modulo-profilo .form-control[readonly]:hover { border-color: var(--color-slate-300); }
 .modulo-profilo > .form-submit { margin: 0; padding: 0; border: 0; }
+/* Profilo in schede come le impostazioni del Banco: il modulo copre le prime schede e ognuna ha il suo «Salva». */
+.area-panel .workspace-tabs > form > [role="tabpanel"] { padding-block: 1.25rem 2.5rem; }
+.profilo-modulo-schede { display: block; }
+.profilo-modulo-schede .gruppo-campi { margin-bottom: 1.75rem; }
+.profilo-modulo-schede .form-submit { margin: 0; padding: 0; border: 0; }
+.profilo-schede :is(.gruppo-campi, .profilo-foto, .passkey-sezione) { max-width: 45rem; }
+.profilo-schede .passkey-sezione { margin-top: 0; }
+.assistenti-account-azione { margin: 0; }
 .con-suggerimenti { position: relative; }
 .suggerimenti { position: absolute; top: calc(100% + .25rem); right: 0; left: 0; z-index: 6; display: grid; padding: .375rem; border: 1px solid var(--color-line); border-radius: var(--radius-panel);
     background: var(--color-white); box-shadow: 0 12px 32px color-mix(in srgb, var(--color-shadow) 18%, transparent); font-weight: 400; }
