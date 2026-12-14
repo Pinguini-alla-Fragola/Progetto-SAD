@@ -29,8 +29,8 @@ import jakarta.servlet.http.HttpSession;
  * A ogni richiesta conferma che l'account della sessione esista ancora, sia attivo e abbia la stessa password
  * dell'accesso: una revoca o un cambio di password chiude la sessione alla richiesta successiva (302 al login per le pagine HTML, 401 per le API,
  * come in {@link RichiestaApi}). Fa parte della catena di Spring Security, subito dopo il caricamento
- * della sessione e prima di CSRF e dei permessi di ruolo: una sessione revocata riceve lo stesso esito
- * qualunque area o metodo la prima richiesta usi.
+ * della sessione e prima di CSRF e dei permessi di ruolo. Solo le due informative pubbliche di collaudo
+ * restano consultabili come anonimo dopo la chiusura della sessione.
  *
  * <p>Una sessione dura al massimo {@code picus.utenze.sessione.durata-massima} dalla prima richiesta autenticata,
  * cioè dall'accesso, anche se resta sempre attiva: oltre, si chiude come una sessione revocata. L'accesso stesso
@@ -67,16 +67,23 @@ class VerificaSessioneFilter extends OncePerRequestFilter implements ControlloSe
     private final AutenticazioneUtenze utenze;
     private final Clock clock;
     private final Duration durataMassima;
+    private final InformativeAiuto informative;
 
     VerificaSessioneFilter(AutenticazioneUtenze utenze, Clock clock,
-            @Value("${picus.utenze.sessione.durata-massima}") Duration durataMassima) {
+            @Value("${picus.utenze.sessione.durata-massima}") Duration durataMassima, InformativeAiuto informative) {
         this.utenze = utenze;
         this.clock = clock;
         this.durataMassima = durataMassima;
+        this.informative = informative;
     }
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
+        return assetStatico(request);
+    }
+
+    /** Asset statici pubblici, che non mostrano dati dell'account. */
+    static boolean assetStatico(HttpServletRequest request) {
         return ASSET_STATICI.matches(request);
     }
 
@@ -91,12 +98,12 @@ class VerificaSessioneFilter extends OncePerRequestFilter implements ControlloSe
 
         HttpSession sessione = request.getSession(false);
         if (sessione != null && scaduta(sessione)) {
-            chiudiSessione(request, response, sessione);
+            chiudiSessione(request, response, sessione, chain);
             return;
         }
         var corrente = utenze.verificaAccountSessione(principale.accountId(), principale.versioneCredenziali());
         if (corrente.isEmpty()) {
-            chiudiSessione(request, response, sessione);
+            chiudiSessione(request, response, sessione, chain);
             return;
         }
         var identita = corrente.orElseThrow();
@@ -148,19 +155,25 @@ class VerificaSessioneFilter extends OncePerRequestFilter implements ControlloSe
         }
     }
 
-    private static boolean attivitaDellUtente(HttpServletRequest request) {
+    /**
+     * Vero per le richieste dell'utente; falso per il flusso degli aggiornamenti e le riletture automatiche, che non
+     * allungano la sessione né ripristinano l'accesso dal dispositivo ({@link RestaConnessoFilter}).
+     */
+    static boolean attivitaDellUtente(HttpServletRequest request) {
         String accetta = request.getHeader(HttpHeaders.ACCEPT);
         return request.getHeader(LETTURA_AUTOMATICA) == null
                 && (accetta == null || !accetta.contains(MediaType.TEXT_EVENT_STREAM_VALUE));
     }
 
-    private static void chiudiSessione(HttpServletRequest request, HttpServletResponse response, HttpSession sessione)
-            throws IOException {
+    private void chiudiSessione(HttpServletRequest request, HttpServletResponse response, HttpSession sessione,
+            FilterChain chain) throws IOException, ServletException {
         SecurityContextHolder.clearContext();
         if (sessione != null) {
             sessione.invalidate();
         }
-        if (RichiestaApi.chiedeJson(request)) {
+        if (informative.matches(request)) {
+            chain.doFilter(request, response);
+        } else if (RichiestaApi.chiedeJson(request)) {
             response.setStatus(HttpServletResponse.SC_UNAUTHORIZED); // API: 401, nessun redirect
         } else {
             response.sendRedirect(request.getContextPath() + "/login?error");

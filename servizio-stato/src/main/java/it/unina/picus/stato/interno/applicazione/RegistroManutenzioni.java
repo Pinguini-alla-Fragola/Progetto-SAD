@@ -16,7 +16,10 @@ import it.unina.picus.stato.api.GestioneManutenzioni;
 import it.unina.picus.stato.api.ManutenzioneNonTrovataException;
 import it.unina.picus.stato.api.ManutenzioniNonDisponibiliException;
 import it.unina.picus.stato.api.StatoPubblico;
+import it.unina.picus.stato.api.OperazioneNonConsentitaException;
 import it.unina.picus.stato.api.StatoPubblico.StatoManutenzione;
+import it.unina.picus.stato.api.VersioneManutenzione;
+import it.unina.picus.stato.interno.dominio.FinestraConservazione;
 import it.unina.picus.stato.interno.dominio.Manutenzione;
 
 /**
@@ -37,7 +40,7 @@ class RegistroManutenzioni implements GestioneManutenzioni {
         this.proprieta = proprieta;
         this.orologio = orologio;
         this.manutenzioni = new ElencoPersistente<>("delle manutenzioni", archivio, PIU_RECENTI_PER_PRIMI,
-                (manutenzione, ora) -> manutenzione.fine().isAfter(ora.minus(ElencoPersistente.CONSERVAZIONE)),
+                (manutenzione, ora) -> FinestraConservazione.conserva(manutenzione.fine(), ora),
                 orologio, ManutenzioneNonTrovataException::new, ManutenzioniNonDisponibiliException::new);
     }
 
@@ -72,11 +75,17 @@ class RegistroManutenzioni implements GestioneManutenzioni {
 
     @Override
     public StatoPubblico.Manutenzione modifica(String id, String titolo, String motivo, List<String> componenti,
-                                               Instant inizio, Instant fine) {
+                                               Instant inizio, Instant fine, VersioneManutenzione precedente) {
         proprieta.verificaMonitorati(componenti);
         var ora = orologio.instant();
-        return manutenzioni.modifica(id, m -> m.modifica(titolo, motivo, componenti, inizio, fine, ora), "modificata")
-                .pubblico(ora);
+        return manutenzioni.modifica(id, m -> {
+            if (precedente != null && !m.corrispondeA(precedente.titolo(), precedente.motivo(), precedente.componenti(),
+                    precedente.inizio(), precedente.fine())) {
+                throw new OperazioneNonConsentitaException(
+                        "La manutenzione è cambiata nel frattempo: ricarica la pagina e ripeti la modifica");
+            }
+            return m.modifica(titolo, motivo, componenti, inizio, fine, ora);
+        }, "modificata").pubblico(ora);
     }
 
     @Override

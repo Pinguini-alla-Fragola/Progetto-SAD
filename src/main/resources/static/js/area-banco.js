@@ -5,6 +5,7 @@ import { el } from './dom.js';
 import { EVENTI, ascolta } from './eventi-area.js';
 import { EVENTO_ESITO } from './esiti-form.js';
 import { chiaveRiga, focusNelleRighe, ripristinaFocusRighe } from './focus-righe.js';
+import { PannelloLaterale } from './pannello-laterale.js';
 import { ETICHETTE_STATO, STATI_CODA } from './stati-richiesta.js';
 
 const byId = id => document.getElementById(id);
@@ -82,20 +83,26 @@ async function mostraRichieste({ automatica = false, primaDelRidisegno = null } 
     if (!prime.length) byId('pan-lista').append(el('li', 'Nessuna richiesta in corso.', 'pan-vuoto'));
 }
 
-/** I conteggi di tutti gli account arrivano con la pagina dell'elenco Account, non dalle sole righe mostrate. */
-function mostraAccount() {
-    const conteggi = byId('account')?.dataset ?? {};
-    byId('pan-utenze').replaceChildren(...[['attivo', 'ATTIVO', 'Attivi'], ['inAttesaDiAttivazione', 'IN_ATTESA_DI_ATTIVAZIONE', 'In attesa di attivazione'],
-        ['revocato', 'REVOCATO', 'Revocati']]
-        .map(([chiave, stato, nome]) => {
-            const voce = el('div');
-            voce.dataset.stato = stato;
-            const etichetta = el('dt');
-            etichetta.append(el('span', nome, 'status-label'));
-            const numero = conteggi['account' + chiave[0].toUpperCase() + chiave.slice(1)];
-            voce.append(etichetta, el('dd', String(Number(numero) || 0)));
-            return voce;
-        }));
+/** Stati degli account nella card «Account», con il loro nome; il pallino prende il colore dallo stato. */
+const STATI_ACCOUNT_PANORAMICA = Object.freeze([
+    ['ATTIVO', 'Attivi'], ['IN_ATTESA_DI_ATTIVAZIONE', 'In attesa di attivazione'], ['REVOCATO', 'Revocati']
+]);
+
+/**
+ * Card «Account»: i conteggi per stato di tutti gli account di OPT e operatori. Si leggono dall'elenco Account con
+ * una pagina di una sola voce, perché la panoramica si apre prima della scheda Utenze e non può aspettarla.
+ */
+async function mostraAccount({ automatica = false, primaDelRidisegno = null } = {}) {
+    const { perStato = {} } = await api('/api/utenze/account?pagina=0&dimensione=1', { automatica });
+    primaDelRidisegno?.();
+    byId('pan-utenze').replaceChildren(...STATI_ACCOUNT_PANORAMICA.map(([stato, nome]) => {
+        const voce = el('div');
+        voce.dataset.stato = stato;
+        const etichetta = el('dt');
+        etichetta.append(el('span', nome, 'status-label'));
+        voce.append(etichetta, el('dd', String(Number(perStato[stato]) || 0)));
+        return voce;
+    }));
 }
 
 const NUMERO = new Intl.NumberFormat('it-IT');
@@ -140,10 +147,88 @@ async function mostraRicezioni({ automatica = false, primaDelRidisegno = null } 
     byId('pan-comunicazioni').replaceChildren(elementi.length ? lista : el('p', 'Nessuna comunicazione inviata.', 'pan-vuoto'));
 }
 
+/** Tipologie del riepilogo delle aperture, nell'ordine delle colonne. */
+const TIPOLOGIE_APERTURE = Object.freeze([['COMUNICAZIONE', 'Comunicazioni'], ['PROMEMORIA', 'Promemoria']]);
+const MESE = new Intl.DateTimeFormat('it-IT', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+
+/** «Novembre 2026» da «2026-11», il mese d'invio nell'ora di Roma che arriva dal server. */
+export function nomeMese(mese) {
+    const testo = MESE.format(new Date(`${mese}-15T12:00:00Z`));
+    return testo.charAt(0).toLocaleUpperCase('it') + testo.slice(1);
+}
+
+/**
+ * Cella del riepilogo delle aperture (#262), aggiornata a ogni lettura. I numeri compaiono solo quando almeno un invio
+ * del mese ha 10 email misurate; altrimenti la cella dice perché mancano, così il dato nascosto non si confonde con
+ * zero aperture. Le aperture contano ogni caricamento dell'immagine, anche ripetuto, e possono superare le email.
+ *
+ * @param {object|undefined} gruppo riepilogo di un mese e una tipologia, assente se non ci sono email misurate
+ */
+export function cellaAperture(gruppo) {
+    const cella = el('td');
+    const contenuto = el('span', null, 'pan-cella');
+    contenuto.dataset.stato = gruppo?.stato ?? 'NESSUNA';
+    if (!gruppo) {
+        contenuto.append(el('span', 'Nessuna email misurata'));
+    } else if (gruppo.stato === 'DISPONIBILE') {
+        const aperture = Number(gruppo.aperture) || 0;
+        const invii = Number(gruppo.invii) || 0;
+        contenuto.append(el('strong', NUMERO.format(aperture)),
+            el('span', `${aperture === 1 ? 'apertura' : 'aperture'} su ${NUMERO.format(invii)} email`));
+    } else {
+        contenuto.append(el('strong', 'Dati insufficienti'), el('span', 'Invii con meno di 10 email'));
+    }
+    cella.append(contenuto);
+    return cella;
+}
+
+/**
+ * Riepilogo delle aperture: una riga per mese d'invio, dal più recente, e una colonna per tipologia. Senza totali, che
+ * permetterebbero di ricavare i gruppi nascosti.
+ *
+ * @param {{misurazioneAttiva: boolean, gruppi: object[]}} riepilogo risposta di /api/comunicazioni/aperture-email
+ * @returns {HTMLElement[]} gli elementi del riquadro
+ */
+export function riepilogoAperture({ misurazioneAttiva, gruppi = [] }) {
+    const spenta = misurazioneAttiva ? []
+        : [el('p', 'La misurazione è spenta: si accende dalle Impostazioni, nella scheda Privacy dei dati.', 'pan-vuoto')];
+    if (!gruppi.length) {
+        return misurazioneAttiva ? [el('p', 'Nessuna email misurata finora.', 'pan-vuoto')] : spenta;
+    }
+    const perGruppo = new Map(gruppi.map(gruppo => [`${gruppo.mese}|${gruppo.genere}`, gruppo]));
+    const tabella = el('table', null, 'pan-tabella');
+    tabella.append(el('caption', 'Aperture stimate per mese d’invio e tipologia', 'sr-only'));
+    const testata = el('tr');
+    for (const nome of ['Mese', ...TIPOLOGIE_APERTURE.map(([, etichetta]) => etichetta)]) {
+        const colonna = el('th', nome);
+        colonna.scope = 'col';
+        testata.append(colonna);
+    }
+    const intestazione = el('thead');
+    intestazione.append(testata);
+    const corpo = el('tbody');
+    for (const mese of [...new Set(gruppi.map(gruppo => gruppo.mese))]) {
+        const riga = el('tr');
+        riga.dataset.mese = mese;
+        const nome = el('th', nomeMese(mese));
+        nome.scope = 'row';
+        riga.append(nome, ...TIPOLOGIE_APERTURE.map(([genere]) => cellaAperture(perGruppo.get(`${mese}|${genere}`))));
+        corpo.append(riga);
+    }
+    tabella.append(intestazione, corpo);
+    return [...spenta, tabella];
+}
+
+async function mostraAperture({ automatica = false, primaDelRidisegno = null } = {}) {
+    const riepilogo = await api('/api/comunicazioni/aperture-email', { automatica });
+    primaDelRidisegno?.();
+    byId('pan-aperture').replaceChildren(...riepilogoAperture(riepilogo));
+}
+
 async function aggiornaPanoramica() {
-    mostraAccount();
-    const esiti = await Promise.allSettled([mostraRichieste(), mostraRicezioni()]);
-    for (const [indice, contenitore] of [byId('pan-stati'), byId('pan-comunicazioni')].entries()) {
+    const esiti = await Promise.allSettled([mostraRichieste(), mostraRicezioni(), mostraAccount(), mostraAperture()]);
+    for (const [indice, contenitore] of [byId('pan-stati'), byId('pan-comunicazioni'), byId('pan-utenze'),
+        byId('pan-aperture')].entries()) {
         if (esiti[indice].status === 'rejected') {
             contenitore.replaceChildren(el('p', 'Dati non disponibili. Riapri la panoramica per riprovare.', 'picus-errore'));
         }
@@ -189,6 +274,9 @@ export function seguiPanoramica(panoramica, {
     };
     segui('richieste', seInVista(['pan-stati', 'pan-lista'], mostraRichieste));
     segui('comunicazioni', seInVista(['pan-comunicazioni'], mostraRicezioni));
+    segui('utenze', seInVista(['pan-utenze'], mostraAccount));
+    // L'interruttore della misurazione è un'impostazione: il riquadro dice se è spenta.
+    segui('impostazioni', seInVista(['pan-aperture'], mostraAperture));
     ascolta(EVENTI.SEZIONE_MOSTRATA, dettaglio => {
         if (dettaglio?.pannello !== panoramica || !indietro) return;
         indietro = false;
@@ -205,6 +293,60 @@ function collegaPanoramica() {
 
 /* ---------------------------------------------------------------- offerte: elenco a sinistra, offerta a destra */
 
+/** Fin qui l'offerta sta sotto l'elenco (scrivania.css): si apre invece in un pannello, sul telefono un foglio dal basso. */
+export const SCHERMO_OFFERTA_IN_PANNELLO = '(max-width: 800px)';
+
+/**
+ * Offerta in un pannello sugli schermi stretti, come il dettaglio di un account nelle Utenze: la sezione dell'offerta
+ * lascia il suo posto sotto l'elenco, entra nel pannello e ci torna alla chiusura, con ricerca, righe e aggiornamenti
+ * automatici. Sugli schermi larghi l'offerta resta accanto all'elenco e il pannello non si apre; se lo schermo si
+ * allarga con il pannello aperto, il pannello si chiude e l'offerta torna al suo posto.
+ *
+ * @param {HTMLElement} sezione sezione dell'offerta scelta
+ * @param {{schermo?: MediaQueryList, creaPannello?: (opzioni: object) => PannelloLaterale}} [dipendenze]
+ * @returns {{mostra: (nome: string, origine: HTMLElement) => boolean, riprendiDa: (riga: HTMLElement) => void}}
+ *     mostra dice se ha aperto il pannello; riprendiDa indica dove torna il fuoco alla chiusura dopo un ridisegno
+ */
+export function offertaInPannello(sezione, {
+    schermo = globalThis.window?.matchMedia?.(SCHERMO_OFFERTA_IN_PANNELLO),
+    creaPannello = opzioni => new PannelloLaterale(opzioni)
+} = {}) {
+    const posto = sezione.parentElement;
+    const seguente = sezione.nextSibling;
+    const rimetti = () => {
+        if (sezione.parentElement !== posto) posto.insertBefore(sezione, seguente);
+    };
+    let pannello = null;
+    schermo?.addEventListener?.('change', () => {
+        if (!schermo.matches) pannello?.chiudi();
+    });
+    return {
+        mostra(nome, origine) {
+            if (schermo?.matches !== true) return false;
+            pannello ??= creaPannello({ etichetta: 'Offerta', chiudi: 'Chiudi l’offerta', onChiusura: rimetti });
+            pannello.apri({ titolo: nome, corpo: [sezione], origine });
+            return true;
+        },
+        riprendiDa(riga) {
+            pannello?.riprendiDa(riga);
+        }
+    };
+}
+
+/**
+ * Dove torna il fuoco chiudendo l'offerta dopo che la rubrica ha ridisegnato l'elenco: la riga nuova
+ * dell'organizzazione scelta se c'è ancora ed è visibile, altrimenti la ricerca.
+ *
+ * @param {HTMLElement} elenco elenco delle organizzazioni appena ridisegnato
+ * @param {string} id organizzazione scelta
+ * @param {HTMLElement} ricerca campo di ricerca sopra l'elenco
+ * @returns {HTMLElement} la riga o la ricerca
+ */
+export function rigaDaRiprendere(elenco, id, ricerca) {
+    const riga = [...elenco.children].find(voce => voce.dataset.id === id);
+    return riga && !riga.hidden ? riga : ricerca;
+}
+
 /** L'elenco a sinistra segue le organizzazioni della consultazione; gli errori dell'esito si vedono accanto all'offerta. */
 function collegaElencoOfferte() {
     const consulta = byId('consulta-offerta');
@@ -216,6 +358,7 @@ function collegaElencoOfferte() {
     const vuota = byId('offerta-vuota');
     const errore = byId('offerta-errore');
     const esito = consulta.querySelector('.picus-esito');
+    const pannello = offertaInPannello(document.querySelector('.offerta-scelta'));
 
     const costruisci = () => {
         const voci = [...select.options].filter(opzione => opzione.value);
@@ -229,10 +372,13 @@ function collegaElencoOfferte() {
             voce.addEventListener('click', () => {
                 select.value = opzione.value;
                 select.dispatchEvent(new Event('change', { bubbles: true }));
+                pannello.mostra(opzione.dataset.nome || opzione.textContent, voce);
             });
             return voce;
         }));
         filtra();
+        // Le righe vecchie sono staccate: con l'offerta aperta, alla chiusura il fuoco va alla riga nuova.
+        pannello.riprendiDa(rigaDaRiprendere(elenco, select.value, cerca));
     };
     const filtra = () => {
         const testo = cerca.value.trim().toLocaleLowerCase('it');

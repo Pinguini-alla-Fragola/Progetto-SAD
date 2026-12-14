@@ -7,9 +7,11 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** Pagine degli elenchi: il totale si conta solo quando la pagina letta non lo dice già. */
+@Tag("unit")
 @DisplayName("Pagine degli elenchi")
 class PaginaTest {
 
@@ -30,9 +32,11 @@ class PaginaTest {
     @Test
     @DisplayName("Una pagina piena o successiva alla prima chiede il totale a chi la legge")
     void totaleContatoQuandoServe() {
-        assertThat(Pagina.letta(List.of("a", "b", "c"), new Paginazione(0, 3), () -> 7).totale()).isEqualTo(7);
-        assertThat(Pagina.letta(List.of(), new Paginazione(2, 3), () -> 4).totale()).isEqualTo(4);
-        assertThat(Pagina.vuota(new Paginazione(1, 5))).isEqualTo(new Pagina<>(List.of(), 1, 5, 0));
+        assertThat(Pagina.letta(List.of("a", "b", "c"), new Paginazione(0, 3), () -> 7).totale()).as("prima piena")
+                .isEqualTo(7);
+        assertThat(Pagina.letta(List.of(), new Paginazione(2, 3), () -> 4).totale()).as("successiva alla prima")
+                .isEqualTo(4);
+        assertThat(Pagina.vuota(new Paginazione(1, 5))).as("vuota").isEqualTo(new Pagina<>(List.of(), 1, 5, 0));
     }
 
     @Test
@@ -49,11 +53,14 @@ class PaginaTest {
     @DisplayName("La pagina chiesta resta entro i limiti anche se costruita direttamente")
     void limitiDellaPaginazione() {
         assertThat(new Paginazione(2, 20).primo()).isEqualTo(40);
-        assertThatThrownBy(() -> new Paginazione(-1, 20)).isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> new Paginazione(Paginazione.PAGINA_MASSIMA + 1, 20))
+        assertThatThrownBy(() -> new Paginazione(-1, 20)).as("pagina negativa")
                 .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> new Paginazione(0, 0)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new Paginazione(Paginazione.PAGINA_MASSIMA + 1, 20)).as("pagina oltre il massimo")
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new Paginazione(0, 0)).as("dimensione zero")
+                .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> new Paginazione(0, Paginazione.DIMENSIONE_MASSIMA + 1))
+                .as("dimensione oltre il massimo")
                 .isInstanceOf(IllegalArgumentException.class);
     }
 }

@@ -16,9 +16,13 @@ module.exports = {
   },
   ios: {
     appendUserAgent: `PICUS-App/${version} (iOS)`,
+    // Con l'Apple ID gratuito le notifiche push non sono permesse: l'app iOS non include il plugin.
+    includePlugins: [],
     contentInset: 'automatic'
   },
   plugins: {
+    // Gli avvisi di Firebase usano il canale «notifiche» creato da MainActivity.
+    PushNotifications: { presentationOptions: [] },
     // Letto da MainActivity: da qui l'app Android scarica versione.json.
     AggiornamentiPicus: { indirizzo: aggiornamenti }
   }

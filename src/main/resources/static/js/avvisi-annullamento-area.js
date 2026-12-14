@@ -228,9 +228,14 @@ export class AvvisiAnnullamento {
         return this.#pannello;
     }
 
-    /** Rilegge la pagina mostrata con gli stessi filtri. */
-    carica() {
-        return this.#elenco.carica();
+    /**
+     * Rilegge la pagina mostrata con gli stessi filtri.
+     *
+     * @param {{rilancia?: boolean}} [opzioni] con {@code rilancia} un errore, dopo essere stato mostrato, torna a chi
+     *     chiama
+     */
+    carica({ rilancia = false } = {}) {
+        return this.#elenco.carica(false, { rilancia });
     }
 
     /**
@@ -386,22 +391,22 @@ export class AvvisiAnnullamento {
 let avvisi;
 
 /**
- * Avvia la vista «Avvisi» della dashboard, o rilegge la pagina mostrata se è già avviata. Un avviso nuovo o letto
+ * Avvia la vista «Avvisi» della dashboard, o rilegge la pagina mostrata se è già avviata. La prima lettura la fanno
+ * gli aggiornamenti automatici quando sono pronti, così vale anche come riallineamento; poi un avviso nuovo o letto
  * altrove la rilegge da sola (#441).
  *
- * @returns {Promise<void> | undefined} la lettura della pagina
+ * @returns {Promise<void> | undefined} la lettura della pagina, se la vista era già avviata
  */
 export function caricaAvvisiAnnullamento(documento = globalThis.document) {
-    if (!avvisi) {
-        const contenitore = documento.getElementById('avvisi-annullamento');
-        if (!contenitore) return undefined;
-        const vista = new AvvisiAnnullamento(contenitore, {
-            ospite: documento.getElementById('richieste-view-avvisi'),
-            scheda: documento.getElementById('richieste-tab-avvisi'),
-            documento
-        });
-        avvisi = vista;
-        iscrivi('notifiche', occasione => vista.aggiorna(occasione));
-    }
-    return avvisi.carica();
+    if (avvisi) return avvisi.carica();
+    const contenitore = documento.getElementById('avvisi-annullamento');
+    if (!contenitore) return undefined;
+    const vista = new AvvisiAnnullamento(contenitore, {
+        ospite: documento.getElementById('richieste-view-avvisi'),
+        scheda: documento.getElementById('richieste-tab-avvisi'),
+        documento
+    });
+    avvisi = vista;
+    iscrivi('notifiche', occasione => vista.aggiorna(occasione), { primaLettura: ({ rilancia }) => vista.carica({ rilancia }) });
+    return undefined;
 }

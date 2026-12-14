@@ -1,0 +1,13 @@
+{
+  "id": "b8c9d0e1-f2a3-4b4c-9d5e-6f7a8b9c0d1e",
+  "tipo": "TrimestreRiaperto",
+  "versioneSchema": 1,
+  "occorsoIl": "2026-12-12T01:20:00Z",
+  "dati": {
+    "anno": 2026,
+    "trimestre": 4,
+    "attesi": 101,
+    "ricevuti": 100,
+    "progressivo": 2
+  }
+}

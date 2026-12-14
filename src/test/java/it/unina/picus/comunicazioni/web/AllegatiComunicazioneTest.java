@@ -3,11 +3,7 @@ package it.unina.picus.comunicazioni.web;
 import static it.unina.picus.comunicazioni.web.ComunicazioniHttp.assertCampiDaCompletare;
 import static it.unina.picus.comunicazioni.web.ComunicazioniHttp.campi;
 import static it.unina.picus.comunicazioni.web.ComunicazioniHttp.inviata;
-import static org.junit.jupiter.api.Assertions.assertArrayEquals;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.assertj.core.api.Assertions.assertThat;
 
 import java.awt.Color;
 import java.awt.image.BufferedImage;
@@ -204,12 +200,12 @@ class AllegatiComunicazioneTest extends ComunicazioniBlackBoxTest {
                 "Testo con allegato " + marcatore, TipoDestinatari.GRUPPO_OPT.name(), List.of(scelto)), file);
 
         assertCampiDaCompletare(risposta, Set.of("files"), marcatore);
-        assertFalse(comunicazioni.inviate(banco).contieneMarcatore(marcatore), "nessun invio: " + motivo);
+        assertThat(comunicazioni.inviate(banco).contieneMarcatore(marcatore)).as("nessun invio: " + motivo).isFalse();
         for (Account account : possibili) {
-            assertEquals(prima.get(account)[0], comunicazioni.ricevute(account).totale(),
-                    () -> account.ruolo() + ": ricevute invariate");
-            assertEquals(prima.get(account)[1], comunicazioni.daConfermare(account),
-                    () -> account.ruolo() + ": nessuna notifica");
+            assertThat(comunicazioni.ricevute(account).totale())
+                    .as(() -> account.ruolo() + ": ricevute invariate").isEqualTo(prima.get(account)[0]);
+            assertThat(comunicazioni.daConfermare(account))
+                    .as(() -> account.ruolo() + ": nessuna notifica").isEqualTo(prima.get(account)[1]);
         }
     }
 
@@ -219,7 +215,7 @@ class AllegatiComunicazioneTest extends ComunicazioniBlackBoxTest {
         UUID scelto = comunicazioni.scegli(banco, TipoDestinatari.GRUPPO_OPT.name(), destinatario);
         Inviata inviata = inviata(comunicazioni.inviaMultipart(banco, campi("Oggetto " + marcatore,
                 "Testo con allegati " + marcatore, TipoDestinatari.GRUPPO_OPT.name(), List.of(scelto)), file));
-        assertEquals(1, inviata.destinatari());
+        assertThat(inviata.destinatari()).isEqualTo(1);
         return inviata;
     }
 
@@ -234,30 +230,31 @@ class AllegatiComunicazioneTest extends ComunicazioniBlackBoxTest {
         List<Map<String, Object>> dettagli = (List<Map<String, Object>>) letta.get("dettagliAllegati");
         @SuppressWarnings("unchecked")
         List<String> allegati = (List<String>) letta.get("allegati");
-        assertEquals(file.size(), dettagli.size(), "un dettaglio per ogni file inviato");
-        assertEquals(dettagli.stream().map(dettaglio -> dettaglio.get("id")).toList(), allegati);
+        assertThat(dettagli).as("un dettaglio per ogni file inviato").hasSize(file.size());
+        assertThat(allegati).isEqualTo(dettagli.stream().map(dettaglio -> dettaglio.get("id")).toList());
         for (int i = 0; i < file.size(); i++) {
             File inviato = file.get(i);
             TipoAmmesso tipo = tipi.get(i);
             Map<String, Object> dettaglio = dettagli.stream()
                     .filter(candidato -> inviato.nome().equals(candidato.get("nomeFile"))).findFirst()
                     .orElseThrow(() -> new AssertionError("allegato assente: " + inviato.nome()));
-            assertEquals(Set.of("id", "nomeFile", "tipoMime", "dimensione"), dettaglio.keySet());
-            assertEquals(tipo.tipoMime(), dettaglio.get("tipoMime"));
-            assertEquals((long) inviato.contenuto().length, ((Number) dettaglio.get("dimensione")).longValue());
+            assertThat(dettaglio).containsOnlyKeys("id", "nomeFile", "tipoMime", "dimensione");
+            assertThat(dettaglio.get("tipoMime")).isEqualTo(tipo.tipoMime());
+            assertThat(((Number) dettaglio.get("dimensione")).longValue()).isEqualTo((long) inviato.contenuto().length);
 
             MockHttpServletResponse scaricato = comunicazioni.scarica(attore,
                     UUID.fromString((String) dettaglio.get("id")));
-            assertEquals(200, scaricato.getStatus());
-            assertArrayEquals(inviato.contenuto(), scaricato.getContentAsByteArray(), "byte identici all'invio");
-            assertEquals(tipo.scaricato, MediaType.parseMediaType(scaricato.getContentType()), "tipo riconosciuto");
+            assertThat(scaricato.getStatus()).isEqualTo(200);
+            assertThat(scaricato.getContentAsByteArray()).as("byte identici all'invio").isEqualTo(inviato.contenuto());
+            assertThat(MediaType.parseMediaType(scaricato.getContentType()))
+                    .as("tipo riconosciuto").isEqualTo(tipo.scaricato);
             String disposizione = scaricato.getHeader(HttpHeaders.CONTENT_DISPOSITION);
-            assertNotNull(disposizione, "Content-Disposition presente");
+            assertThat(disposizione).as("Content-Disposition presente").isNotNull();
             ContentDisposition download = ContentDisposition.parse(disposizione);
-            assertTrue(download.isAttachment(), "sempre come download");
-            assertEquals(inviato.nome(), download.getFilename());
+            assertThat(download.isAttachment()).as("sempre come download").isTrue();
+            assertThat(download.getFilename()).isEqualTo(inviato.nome());
             String cache = scaricato.getHeader(HttpHeaders.CACHE_CONTROL);
-            assertTrue(cache != null && cache.contains("no-store"), "Cache-Control no-store");
+            assertThat(cache).as("Cache-Control no-store").contains("no-store");
         }
     }
 

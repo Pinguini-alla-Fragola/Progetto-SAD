@@ -192,6 +192,25 @@ jobs:
           npm run prepara
           npx cap sync android
 
+      # Con google-services.json del progetto Firebase l'app riceve le notifiche push anche chiusa. Il file non è
+      # nel repository: arriva dal secret PICUS_GOOGLE_SERVICES_JSON. Il rilascio senza il file si ferma; l'APK di
+      # prova si costruisce lo stesso, senza notifiche push.
+      - name: Aggiungi la configurazione di Firebase
+        env:
+          GOOGLE_SERVICES: ${{ secrets.PICUS_GOOGLE_SERVICES_JSON }}
+        run: |
+          if [[ -z "$GOOGLE_SERVICES" ]]; then
+            if [[ "$RILASCIO" == 'true' ]]; then
+              echo "::error::Manca il secret PICUS_GOOGLE_SERVICES_JSON: vedi docs/app-desktop-e-mobile.md."
+              exit 1
+            fi
+            echo "::warning::Senza PICUS_GOOGLE_SERVICES_JSON l'APK di prova non riceve notifiche push."
+            exit 0
+          fi
+          printf '%s' "$GOOGLE_SERVICES" > android/app/google-services.json
+          jq -e '.client[].client_info.android_client_info | select(.package_name == "it.unina.picus.app")' \
+            android/app/google-services.json > /dev/null
+
       - name: Costruisci l'APK di prova
         if: env.RILASCIO != 'true'
         working-directory: app/mobile/android
@@ -488,8 +507,17 @@ jobs:
           COMMIT: ${{ github.sha }}
           ESISTE: ${{ steps.confronto.outputs.esiste }}
         run: |
-          titolo="App PICUS, ultima versione ($VERSIONE)"
-          note="Installer delle app PICUS $VERSIONE. Le app installate si aggiornano da questa release."
+          # GitHub mostra la data della prima pubblicazione del canale: il titolo non nomina la
+          # versione, che sta nelle note con il giorno in cui è stata pubblicata app-v$VERSIONE.
+          # Quella data non cambia se si riesegue lo stesso tag.
+          pubblicata="$(gh api "repos/$GH_REPO/releases/tags/app-v$VERSIONE" --jq '.published_at // empty')"
+          if [[ -z "$pubblicata" ]]; then
+            echo "::error::app-v$VERSIONE non ha una data di pubblicazione: il canale non cambia."
+            exit 1
+          fi
+          giorno="$(TZ=Europe/Rome date -d "$pubblicata" +%d/%m/%Y)"
+          titolo="Canale aggiornamenti delle app PICUS"
+          note="Le app installate si aggiornano da questa release. Ora contiene la versione $VERSIONE, pubblicata il $giorno: le sue note sono in [app-v$VERSIONE](https://github.com/$GH_REPO/releases/tag/app-v$VERSIONE). La data in alto è quella della prima pubblicazione del canale."
           if [[ "$ESISTE" != true ]]; then
             gh release create app-ultima ./* --target "$COMMIT" --latest=false --title "$titolo" --notes "$note"
             exit 0

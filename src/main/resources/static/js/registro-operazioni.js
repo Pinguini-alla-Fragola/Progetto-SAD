@@ -1,8 +1,10 @@
+import { iscrivi } from './aggiornamenti.js';
 import { api, CODICE_IMPOSTAZIONI_BLOCCATE } from './area-client.js';
 import { el } from './dom.js';
 import { EVENTI, ascolta } from './eventi-area.js';
 import { formattaDataOra } from './formato-data.js';
 import { daIsoAOraDiRoma } from './fuso-roma.js';
+import { messaggioErrore } from './esiti-form.js';
 
 const VOCI = '/api/registro/operazioni';
 const CATALOGO = '/api/registro/catalogo';
@@ -132,14 +134,17 @@ function riga(voce, filtraAccount) {
 function descriviProblema(errore) {
     const campi = Object.values(errore?.campi ?? {});
     if (errore?.stato === 400 && campi.length) return 'Controlla i filtri: ' + campi.join('; ') + '.';
-    return errore?.stato ? errore.message : 'Connessione interrotta. Riprova a caricare il registro.';
+    return messaggioErrore(errore, { rete: 'Riprova a caricare il registro.' });
 }
 
 /**
  * Collega la scheda «Registro delle operazioni» delle Impostazioni Banco: si carica ogni volta che diventa visibile,
- * così mostra anche le operazioni appena fatte.
+ * così mostra anche le operazioni appena fatte. In vista e sulla prima pagina, quella delle voci più recenti, si
+ * rilegge da sola a ogni voce nuova (#441); le altre pagine non si spostano sotto chi le sta leggendo.
+ *
+ * @param {{segui?: typeof iscrivi}} [dipendenze] iscrizione agli aggiornamenti, sostituibile nei test
  */
-export function initRegistroOperazioni() {
+export function initRegistroOperazioni({ segui = iscrivi } = {}) {
     const impostazioni = byId('impostazioni');
     const pannello = byId('impostazioni-registro');
     if (!impostazioni || !pannello) return;
@@ -178,7 +183,7 @@ export function initRegistroOperazioni() {
 
     const leggiCatalogo = async () => {
         if (catalogo) return;
-        const letto = await api(CATALOGO);
+        const letto = await api(CATALOGO, { sblocco: true });
         compilaFiltri(form, letto);
         nodi.conservazione.textContent = `${letto.conservazioneMesi} ${letto.conservazioneMesi === 1 ? 'mese' : 'mesi'}`;
         catalogo = letto;
@@ -229,20 +234,24 @@ export function initRegistroOperazioni() {
         nodi.riepilogo.textContent = '';
     };
 
-    /** Legge una pagina; una risposta arrivata dopo una richiesta più recente si scarta. */
-    async function carica(nuovaPagina = pagina, fuoco = false) {
+    /**
+     * Legge una pagina; una risposta arrivata dopo una richiesta più recente si scarta. Una rilettura automatica non
+     * riuscita lascia in vista le voci di prima.
+     */
+    async function carica(nuovaPagina = pagina, fuoco = false, { automatica = false } = {}) {
         const numero = ++ultima;
         segnaFiltri();
         nodi.contenitore.setAttribute('aria-busy', 'true');
-        if (nodi.tabella.hidden) nodi.riepilogo.textContent = 'Caricamento del registro…';
+        if (nodi.tabella.hidden && !automatica) nodi.riepilogo.textContent = 'Caricamento del registro…';
         try {
             await leggiCatalogo();
-            const letta = await api(VOCI + '?' + parametriRegistro(filtri(), Math.max(0, nuovaPagina)));
+            const letta = await api(VOCI + '?' + parametriRegistro(filtri(), Math.max(0, nuovaPagina)),
+                { sblocco: true, automatica });
             if (numero === ultima) mostraPagina(letta, fuoco);
         } catch (errore) {
             // Con le impostazioni richiuse la scheda si rilegge da sola dopo lo sblocco.
             if (errore?.codice === CODICE_IMPOSTAZIONI_BLOCCATE) visibile = false;
-            if (numero === ultima) mostraProblema(errore);
+            if (numero === ultima && !automatica) mostraProblema(errore);
         } finally {
             if (numero === ultima) nodi.contenitore.setAttribute('aria-busy', 'false');
         }
@@ -266,7 +275,6 @@ export function initRegistroOperazioni() {
     });
     nodi.precedente.addEventListener('click', () => carica(pagina - 1, true));
     nodi.successiva.addEventListener('click', () => carica(pagina + 1, true));
-    byId('registro-aggiorna').addEventListener('click', () => carica());
 
     const visibileOra = () => !impostazioni.hidden && !contenuto?.hidden && !pannello.hidden;
     const caricaSeAppenaVisibile = () => {
@@ -285,5 +293,9 @@ export function initRegistroOperazioni() {
         ascolta(evento, caricaSeAppenaVisibile);
     }
     ascolta(EVENTI.IMPOSTAZIONI_SBLOCCATE, rileggiDopoLoSblocco);
+    segui('registro', ({ automatica } = {}) => {
+        visibile = visibile && visibileOra();
+        return visibile && pagina === 0 ? carica(0, false, { automatica }) : undefined;
+    });
     return caricaSeAppenaVisibile();
 }

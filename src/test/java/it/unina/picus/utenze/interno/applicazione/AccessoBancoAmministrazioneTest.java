@@ -11,6 +11,7 @@ import java.util.UUID;
 import java.util.stream.Stream;
 
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 
@@ -29,6 +30,7 @@ import it.unina.picus.utenze.interno.persistenza.TokenRecuperoPasswordRepository
  * I servizi amministrativi degli account controllano da sé che l'attore sia il Banco, senza contare sul solo
  * controllo delle rotte HTTP: un'altra identità è respinta prima di leggere o scrivere qualcosa.
  */
+@Tag("unit")
 @DisplayName("Servizi amministrativi degli account riservati al Banco")
 class AccessoBancoAmministrazioneTest {
 
@@ -48,7 +50,7 @@ class AccessoBancoAmministrazioneTest {
     private final RegistrazioneOptService registrazione =
             new RegistrazioneOptService(accounts, profiliOpt, attivazione, catalogo);
     private final ReinvioInvitoBanco reinvio = new ReinvioInvitoBanco(attivazione, consegna, conclusione);
-    private final ImportazioneOptService importazione = new ImportazioneOptService(elaborazione);
+    private final ImportazioneOptService importazione = new ImportazioneOptService(elaborazione, evento -> { });
 
     static Stream<IdentitaAutenticata> attoriNonBanco() {
         return Stream.of(
@@ -58,7 +60,7 @@ class AccessoBancoAmministrazioneTest {
                 null);
     }
 
-    @ParameterizedTest
+    @ParameterizedTest(name = "attore: {0}")
     @MethodSource("attoriNonBanco")
     @DisplayName("Revoca di OPT e operatori respinta per chi non è il Banco")
     void revocaRiservataAlBanco(IdentitaAutenticata attore) {
@@ -72,7 +74,7 @@ class AccessoBancoAmministrazioneTest {
         verifyNoInteractions(accounts, tokensAttivazione, tokensRecupero);
     }
 
-    @ParameterizedTest
+    @ParameterizedTest(name = "attore: {0}")
     @MethodSource("attoriNonBanco")
     @DisplayName("Registrazione, reinvio dell'invito e importazione delle OPT respinti per chi non è il Banco")
     void registrazioneEImportazioneRiservateAlBanco(IdentitaAutenticata attore) {

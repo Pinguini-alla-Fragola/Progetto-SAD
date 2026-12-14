@@ -421,13 +421,13 @@ class ConfermaRicezioneIntegrazioneTest {
         return come(destinatario).get("/api/comunicazioni/da-confermare").andExpect(status().isOk());
     }
 
-    /** Legge l'istante sia come stringa ISO-8601 sia come secondi decimali, secondo la configurazione di Jackson. */
+    /** Legge l'istante della conferma sia come stringa ISO-8601 sia come secondi decimali, secondo Jackson. */
     private static Instant istante(String corpo) {
-        String valore = corpo.trim();
-        if (valore.startsWith("\"")) {
-            return Instant.parse(valore.substring(1, valore.length() - 1));
+        Object valore = JsonPath.read(corpo, "$.confermataIl");
+        if (valore instanceof String testo) {
+            return Instant.parse(testo);
         }
-        BigDecimal secondi = new BigDecimal(valore);
+        BigDecimal secondi = new BigDecimal(valore.toString());
         return Instant.ofEpochSecond(secondi.longValue(),
                 secondi.remainder(BigDecimal.ONE).movePointRight(9).longValue());
     }

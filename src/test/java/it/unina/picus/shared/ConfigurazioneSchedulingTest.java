@@ -22,6 +22,9 @@ import org.springframework.scheduling.annotation.Scheduled;
 class ConfigurazioneSchedulingTest {
 
     private static final String DIMENSIONE = "spring.task.scheduling.pool.size";
+    /** Intervallo del battito finto: breve, perché il test aspetta solo pochi battiti. */
+    private static final long PERIODO_BATTITO_MS = 10;
+    private static final int BATTITI_ATTESI = 3;
 
     @Test
     @DisplayName("application.yml dà al pianificatore più di un thread")
@@ -41,10 +44,11 @@ class ConfigurazioneSchedulingTest {
                 .run(contesto -> {
                     LavoroLungo lungo = contesto.getBean(LavoroLungo.class);
                     Battito battito = contesto.getBean(Battito.class);
-                    assertThat(lungo.iniziato.await(5, TimeUnit.SECONDS)).isTrue();
+                    assertThat(lungo.iniziato.await(5, TimeUnit.SECONDS)).as("il lavoro lungo è partito").isTrue();
                     int primi = battito.battiti.get();
                     // il lavoro lungo occupa ancora il suo thread: il battito deve continuare
-                    assertThat(battito.dopo(primi + 3).await(2, TimeUnit.SECONDS)).isTrue();
+                    assertThat(battito.dopo(primi + BATTITI_ATTESI).await(2, TimeUnit.SECONDS))
+                            .as("il battito continua mentre il lavoro lungo occupa un thread").isTrue();
                     lungo.fine.countDown();
                 });
     }
@@ -73,7 +77,7 @@ class ConfigurazioneSchedulingTest {
         private volatile CountDownLatch atteso = new CountDownLatch(0);
         private volatile int soglia = Integer.MAX_VALUE;
 
-        @Scheduled(fixedRate = 50)
+        @Scheduled(fixedRate = PERIODO_BATTITO_MS)
         void batti() {
             if (battiti.incrementAndGet() >= soglia) {
                 atteso.countDown();

@@ -9,6 +9,8 @@ import { EVENTI, pubblica } from './eventi-area.js';
 export const CHIAVE_MENU = 'picus.sidebar';
 /** Sotto questa larghezza il menu laterale si apre sopra il contenuto. */
 export const SCHERMO_STRETTO = '(max-width: 900px)';
+/** Voci delle sezioni nel menu laterale: la firma in fondo al menu porta fuori da PICUS e non è una sezione. */
+export const VOCI_MENU = '.area-nav a:not(.area-nav-firma)';
 
 /**
  * Il nome della sezione è nella prima etichetta della voce: elementi aggiunti dopo, come il contatore delle
@@ -34,7 +36,7 @@ export function collegaNavigazioneSezioni(doc = document) {
     const byId = id => doc.getElementById(id);
     // Prima le voci del menu laterale, la prima è la sezione predefinita; poi le sezioni personali, che si aprono dal
     // menu dell'account.
-    const voci = [...doc.querySelectorAll('.area-nav a'), ...doc.querySelectorAll('a[data-sezione]')];
+    const voci = [...doc.querySelectorAll(VOCI_MENU), ...doc.querySelectorAll('a[data-sezione]')];
     const sezioni = voci.map(link => ({ link, pannello: byId(link.hash.slice(1)) }));
     function selezionaSezione(hash) {
         const attiva = sezioni.find(sezione => sezione.link.hash === hash) || sezioni[0];

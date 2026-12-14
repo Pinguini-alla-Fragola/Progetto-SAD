@@ -153,15 +153,15 @@ public sealed interface StatoPratica permits StatoCreata, StatoPresaInCarico, St
      * assegnazione, accordo e stato di partenza. {@link StatoAnnullata} lo rende idempotente.
      *
      * @param pratica pratica nello stato corrente
-     * @param motivo testo indicato da chi annulla
+     * @param motivo motivo indicato da chi annulla, scritto o già oscurato
      * @return pratica Annullata
      * @throws DatiRichiestaNonValidiException se il motivo è obbligatorio e assente, oppure non è valido
      */
-    default RichiestaDiMisura annulla(RichiestaDiMisura pratica, String motivo) {
-        if (motivoAnnullamentoObbligatorio() && RegoleAnnullamento.eVuoto(motivo)) {
+    default RichiestaDiMisura annulla(RichiestaDiMisura pratica, MotivoAnnullamento motivo) {
+        if (motivoAnnullamentoObbligatorio() && motivo.vuoto()) {
             throw new DatiRichiestaNonValidiException(Map.of("motivo", "Motivo obbligatorio"));
         }
-        return pratica.annullata(RegoleAnnullamento.motivoDaRegistrare(motivo));
+        return pratica.annullata(motivo.daRegistrare());
     }
 
     /**

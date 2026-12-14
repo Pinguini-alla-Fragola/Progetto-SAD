@@ -163,6 +163,19 @@ public record RichiestaDiMisura(
      *         e assente, oppure contiene caratteri non ammessi
      */
     public RichiestaDiMisura annulla(String motivo) {
+        return annulla(MotivoAnnullamento.scritto(motivo));
+    }
+
+    /**
+     * Applica un annullamento autorizzato con un motivo scritto o già oscurato.
+     *
+     * @param motivo motivo indicato da chi annulla, facoltativo da Creata
+     * @return pratica Annullata; la stessa pratica, con il motivo originale, in caso di ripetizione
+     * @throws DatiRichiestaNonValidiException se al primo annullamento il motivo è obbligatorio e assente, oppure non
+     *         è valido
+     * @see #annulla(String)
+     */
+    public RichiestaDiMisura annulla(MotivoAnnullamento motivo) {
         return statoPratica().annulla(this, motivo);
     }
 

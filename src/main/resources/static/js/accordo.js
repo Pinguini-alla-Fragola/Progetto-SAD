@@ -1,6 +1,7 @@
 import { api, conStatoVisto } from './area-client.js';
 import { confermaOperazione } from './conferma.js';
 import { istanteDaOraDiRoma } from './fuso-roma.js';
+import { messaggioErrore } from './esiti-form.js';
 
 const QUANDO = new Intl.DateTimeFormat('it-IT', {
     weekday: 'long', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Rome'
@@ -93,8 +94,7 @@ export function avviaEsitoRichiesta(pagina) {
     const esito = document.getElementById('esito-accordo') || document.getElementById('coordinamento-esito');
     const recupero = document.getElementById('esito-recupero');
     function mostraErrore(causa) {
-        esito.textContent = causa.stato || causa.campi ? causa.message
-            : 'Connessione interrotta. Verifica l’esito prima di riprovare.';
+        esito.textContent = messaggioErrore(causa, { rete: 'Verifica l’esito prima di riprovare.' });
         esito.classList.add('picus-errore');
         for (const [campo, testo] of Object.entries(causa.campi || {})) {
             const input = form?.elements.namedItem(campo);

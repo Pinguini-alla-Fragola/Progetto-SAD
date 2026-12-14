@@ -1,9 +1,6 @@
 package it.unina.picus.utenze.web;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -47,6 +44,7 @@ class SbloccoImpostazioniIntegrazioneTest {
     private static final String CONFIGURAZIONE = "/api/monitoraggio/configurazione-opt";
     private static final String REGOLE_SCHEDE = "/api/monitoraggio/configurazione-schede";
     private static final String PRIVACY = "/api/richieste/privacy";
+    private static final String LETTURA = "/api/comunicazioni/lettura";
     private static final String REGISTRO = "/api/registro/operazioni";
     private static final String PASSKEY = "/api/utenze/passkey";
 
@@ -88,10 +86,12 @@ class SbloccoImpostazioniIntegrazioneTest {
         bloccata(sessione.esegui(get(CONFIGURAZIONE)));
         bloccata(sessione.esegui(get(REGOLE_SCHEDE)));
         bloccata(sessione.esegui(get(PRIVACY)));
+        bloccata(sessione.esegui(get(LETTURA)));
         bloccata(sessione.esegui(get(REGISTRO)));
         bloccata(sessione.esegui(get(PASSKEY)));
         bloccata(sessione.modifica(put(CONFIGURAZIONE), "{\"correzioniAbilitate\": true, \"versioneRecord\": 0}"));
         bloccata(sessione.modifica(put(PRIVACY), "{\"oscuramentoAttivo\": false, \"versioneRecord\": 0}"));
+        bloccata(sessione.modifica(put(LETTURA), "{\"confermaAllApertura\": true, \"versioneRecord\": 0}"));
     }
 
     @Test
@@ -100,13 +100,14 @@ class SbloccoImpostazioniIntegrazioneTest {
         Sessione sessione = accedi(banco);
         String primaId = sessione.id();
         String chiave = sblocca(sessione);
-        assertEquals(SbloccoImpostazioniBanco.LUNGHEZZA_CHIAVE, chiave.length());
-        assertNotEquals(primaId, sessione.id());
+        assertThat(chiave.length()).isEqualTo(SbloccoImpostazioniBanco.LUNGHEZZA_CHIAVE);
+        assertThat(sessione.id()).isNotEqualTo(primaId);
 
         sessione.usaChiave(chiave);
         sessione.esegui(get(CONFIGURAZIONE)).andExpect(status().isOk());
         sessione.esegui(get(REGOLE_SCHEDE)).andExpect(status().isOk());
         sessione.esegui(get(PRIVACY)).andExpect(status().isOk());
+        sessione.esegui(get(LETTURA)).andExpect(status().isOk());
         sessione.esegui(get(REGISTRO)).andExpect(status().isOk());
         sessione.esegui(get(PASSKEY)).andExpect(status().isOk());
         sessione.esegui(get(SBLOCCO)).andExpect(jsonPath("$.sbloccate").value(true));
@@ -186,12 +187,13 @@ class SbloccoImpostazioniIntegrazioneTest {
     void bloccaNonRiuscito() throws Exception {
         Sessione sessione = accedi(banco);
         sessione.usaChiave(sblocca(sessione));
-        assertEquals(403, sessione.esegui(delete(SBLOCCO)).andReturn().getResponse().getStatus());
+        assertThat(sessione.esegui(delete(SBLOCCO)).andReturn().getResponse().getStatus()).isEqualTo(403);
         sessione.esegui(get(CONFIGURAZIONE)).andExpect(status().isOk());
         diniegoSenzaCorpo(accedi(opt).modifica(delete(SBLOCCO), null));
         TestSecurityContextHolder.clearContext();
-        assertEquals(401, mvc.perform(delete(SBLOCCO).accept(MediaType.APPLICATION_JSON)).andReturn()
-                .getResponse().getStatus());
+        assertThat(mvc.perform(delete(SBLOCCO).accept(MediaType.APPLICATION_JSON)).andReturn()
+                .getResponse().getStatus())
+                .isEqualTo(401);
     }
 
     @Test
@@ -203,13 +205,31 @@ class SbloccoImpostazioniIntegrazioneTest {
         String pagina = mvc.perform(get("/banco/dashboard").session(sessione.http).accept(MediaType.TEXT_HTML))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         String modulo = trova(pagina, "<form[^>]*data-sblocco-form[^>]*>");
-        assertTrue(modulo.contains("method=\"post\""), modulo);
-        assertTrue(trova(pagina, "<input[^>]*id=\"sblocco-password\"[^>]*>").matches("(?s).*\\sdisabled[\\s>=].*"));
-        assertTrue(trova(pagina, "<button class=\"btn btn-primary btn-block\" type=\"submit\"[^>]*>Apri le impostazioni")
-                .contains("disabled"));
-        assertTrue(trova(pagina, "<div[^>]*data-impostazioni-contenuto[^>]*>").contains("hidden"));
-        assertFalse(trova(pagina, "<section[^>]*data-sblocco-impostazioni[^>]*>").contains("hidden"));
-        assertFalse(pagina.contains("Blocca ora"));
+        assertThat(modulo).as(modulo).contains("method=\"post\"");
+        assertThat(trova(pagina, "<input[^>]*id=\"sblocco-password\"[^>]*>")).matches("(?s).*\\sdisabled[\\s>=].*");
+        assertThat(trova(pagina, "<button class=\"btn btn-primary btn-block\" type=\"submit\"[^>]*>Apri le impostazioni"))
+                .contains("disabled");
+        assertThat(trova(pagina, "<div[^>]*data-impostazioni-contenuto[^>]*>")).contains("hidden");
+        assertThat(trova(pagina, "<section[^>]*data-sblocco-impostazioni[^>]*>")).doesNotContain("hidden");
+        assertThat(pagina).doesNotContain("Blocca ora");
+    }
+
+    @Test
+    @DisplayName("Dopo la riapertura dal dispositivo connesso le impostazioni sono di nuovo bloccate (#532)")
+    void ripristinoDalDispositivoBloccato() throws Exception {
+        Sessione sessione = accedi(banco);
+        String chiave = sblocca(sessione);
+        jakarta.servlet.http.Cookie dispositivo = sessione.dispositivo;
+        assertThat(dispositivo).as("il login ha connesso il dispositivo").isNotNull();
+        assertThat(dispositivo.getValue()).isNotEmpty();
+
+        Sessione riaperta = new Sessione();
+        riaperta.dispositivo = dispositivo;
+        riaperta.usaChiave(chiave);
+        riaperta.esegui(get(SBLOCCO)).andExpect(status().isOk()).andExpect(jsonPath("$.sbloccate").value(false));
+        bloccata(riaperta.esegui(get(CONFIGURAZIONE)));
+        bloccata(riaperta.esegui(get(PASSKEY)));
+        assertThat(riaperta.id()).isNotEqualTo(sessione.id());
     }
 
     @Test
@@ -234,10 +254,12 @@ class SbloccoImpostazioniIntegrazioneTest {
     @DisplayName("Senza sessione: 401 sulle impostazioni e sullo sblocco")
     void senzaSessione() throws Exception {
         TestSecurityContextHolder.clearContext();
-        assertEquals(401, mvc.perform(get(CONFIGURAZIONE).accept(MediaType.APPLICATION_JSON)).andReturn()
-                .getResponse().getStatus());
-        assertEquals(401, mvc.perform(get(SBLOCCO).accept(MediaType.APPLICATION_JSON)).andReturn()
-                .getResponse().getStatus());
+        assertThat(mvc.perform(get(CONFIGURAZIONE).accept(MediaType.APPLICATION_JSON)).andReturn()
+                .getResponse().getStatus())
+                .isEqualTo(401);
+        assertThat(mvc.perform(get(SBLOCCO).accept(MediaType.APPLICATION_JSON)).andReturn()
+                .getResponse().getStatus())
+                .isEqualTo(401);
     }
 
     @Test
@@ -246,13 +268,13 @@ class SbloccoImpostazioniIntegrazioneTest {
         Sessione sessione = accedi(banco);
         MockHttpServletResponse risposta = sessione.esegui(put(CONFIGURAZIONE)
                 .contentType(MediaType.APPLICATION_JSON).content("{}")).andReturn().getResponse();
-        assertEquals(403, risposta.getStatus());
-        assertEquals("", risposta.getContentAsString());
+        assertThat(risposta.getStatus()).isEqualTo(403);
+        assertThat(risposta.getContentAsString()).isEqualTo("");
     }
 
     private static String trova(String pagina, String espressione) {
         var corrispondenza = Pattern.compile(espressione).matcher(pagina);
-        assertTrue(corrispondenza.find(), "manca " + espressione);
+        assertThat(corrispondenza.find()).as("manca " + espressione).isTrue();
         return corrispondenza.group();
     }
 
@@ -264,8 +286,8 @@ class SbloccoImpostazioniIntegrazioneTest {
 
     private static void diniegoSenzaCorpo(ResultActions esito) throws Exception {
         MockHttpServletResponse risposta = esito.andReturn().getResponse();
-        assertEquals(403, risposta.getStatus());
-        assertTrue(risposta.getContentAsString().isEmpty(), risposta.getContentAsString());
+        assertThat(risposta.getStatus()).isEqualTo(403);
+        assertThat(risposta.getContentAsString()).as(risposta.getContentAsString()).isEmpty();
     }
 
     /** Sblocca con la password delle impostazioni e restituisce la chiave dell'apertura. */
@@ -281,15 +303,18 @@ class SbloccoImpostazioniIntegrazioneTest {
         String email = jdbc.queryForObject("select email from utenze_account where id = ?", String.class, account);
         Sessione sessione = new Sessione();
         sessione.leggiCsrf();
-        sessione.modifica(post("/api/auth/login"),
+        var esito = sessione.modifica(post("/api/auth/login"),
                 "{\"email\": \"" + email + "\", \"password\": \"" + PASSWORD_ACCOUNT + "\"}")
-                .andExpect(status().isNoContent());
+                .andExpect(status().isNoContent()).andReturn();
+        sessione.dispositivo = esito.getResponse().getCookie(RestaConnessoFilter.COOKIE);
         sessione.leggiCsrf();
         return sessione;
     }
 
     private final class Sessione {
         private final MockHttpSession http = new MockHttpSession();
+        /** Cookie del dispositivo connesso, se l'accesso lo ha chiesto. */
+        private jakarta.servlet.http.Cookie dispositivo;
         private String intestazione;
         private String token;
         private String chiave;
@@ -307,6 +332,9 @@ class SbloccoImpostazioniIntegrazioneTest {
             TestSecurityContextHolder.clearContext();
             if (chiave != null) {
                 richiesta.header(SbloccoImpostazioni.INTESTAZIONE, chiave);
+            }
+            if (dispositivo != null) {
+                richiesta.cookie(dispositivo);
             }
             return mvc.perform(richiesta.session(http).accept(MediaType.APPLICATION_JSON));
         }

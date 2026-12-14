@@ -1,6 +1,7 @@
 package it.unina.picus.richieste.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 
 import java.time.Instant;
 import java.util.List;
@@ -8,6 +9,7 @@ import java.util.Map;
 import java.util.UUID;
 
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import it.unina.picus.richieste.api.RichiesteApi.AmbitoContatto;
@@ -18,6 +20,7 @@ import it.unina.picus.richieste.api.RichiesteApi.EsitoContatto;
  * Riga dei contatti e storico del pannello laterale nella pagina della richiesta del Banco: lo storico parte dal
  * contatto più recente, il riassunto conta ogni erogatore una volta con l'esito del suo ultimo contatto.
  */
+@Tag("unit")
 @DisplayName("Storico dei contatti della pagina della richiesta")
 class StoricoContattiVistaTest {
 
@@ -33,8 +36,8 @@ class StoricoContattiVistaTest {
 
         assertThat(vista.voci()).isEmpty();
         assertThat(vista.conteggi()).isEmpty();
-        assertThat(vista.erogatori()).isZero();
-        assertThat(vista.titolo()).isEqualTo("0 erogatori contattati");
+        assertThat(vista).extracting(StoricoContattiVista::erogatori, StoricoContattiVista::titolo)
+                .containsExactly(0, "0 erogatori contattati");
     }
 
     @Test
@@ -48,10 +51,11 @@ class StoricoContattiVistaTest {
 
         assertThat(vista.voci()).extracting(StoricoContattiVista.Voce::erogatore)
                 .containsExactly("Erogatore", "OPT Aurora");
-        StoricoContattiVista.Voce recente = vista.voci().getFirst();
-        assertThat(recente.chiesta()).isEqualTo("Chiesta il 4 dic alle 17:40");
-        assertThat(recente.testoEsito()).isEqualTo("In attesa di risposta");
-        assertThat(recente.inviatoIl()).isEqualTo(secondo);
+        assertThat(vista.voci().getFirst())
+                .extracting(StoricoContattiVista.Voce::chiesta, StoricoContattiVista.Voce::testoEsito,
+                        StoricoContattiVista.Voce::inviatoIl)
+                .as("la voce più recente, con la data a Roma")
+                .containsExactly("Chiesta il 4 dic alle 17:40", "In attesa di risposta", secondo);
         assertThat(vista.voci().getLast().testoEsito()).isEqualTo("Non disponibile");
         assertThat(vista.titolo()).isEqualTo("2 erogatori contattati");
     }
@@ -68,11 +72,11 @@ class StoricoContattiVistaTest {
 
         assertThat(vista.voci()).hasSize(4);
         assertThat(vista.erogatori()).isEqualTo(3);
-        assertThat(vista.conteggi()).extracting(StoricoContattiVista.Conteggio::testo)
-                .containsExactly("1 disponibile", "2 non disponibili");
-        assertThat(vista.conteggi()).extracting(StoricoContattiVista.Conteggio::esito)
-                .containsExactly(EsitoContatto.DISPONIBILE, EsitoContatto.NON_DISPONIBILE);
-        assertThat(vista.conteggi()).extracting(StoricoContattiVista.Conteggio::quanti).containsExactly(1, 2);
+        assertThat(vista.conteggi())
+                .extracting(StoricoContattiVista.Conteggio::testo, StoricoContattiVista.Conteggio::esito,
+                        StoricoContattiVista.Conteggio::quanti)
+                .containsExactly(tuple("1 disponibile", EsitoContatto.DISPONIBILE, 1),
+                        tuple("2 non disponibili", EsitoContatto.NON_DISPONIBILE, 2));
     }
 
     @Test

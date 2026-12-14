@@ -6,6 +6,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { NodoFinto } from './supporto/dom-finto.mjs';
+import { attendiGiri, prossimoGiro, rispostaInSospeso, sostituisciGlobali } from './supporto/ambiente.mjs';
+import { conEventi } from './supporto/documento-eventi.mjs';
 import {
     descriviRettifiche, descriviScadenza, giornoDiRoma, initImpostazioniMonitoraggioBanco, scadenzaDaInviare
 } from '../../main/resources/static/js/impostazioni-monitoraggio.js';
@@ -63,24 +65,17 @@ function riga(suffisso, esito) {
 
 function paginaRettifiche(t, server, { visibile = true } = {}) {
     const chiamate = [];
-    const ascoltatori = new Map();
+    const iscrizioni = [];
     const sezione = nodo('section', 'impostazioni');
     const scheda = nodo('section', 'impostazioni-rettifiche', { hidden: !visibile });
     scheda.closest = selettore => (selettore === '.area-panel' ? sezione : null);
     const opt = riga('opt', 'config-correzioni-esito');
     const schede = riga('schede', 'config-correzioni-schede-esito');
     const perId = new Map([scheda, ...Object.values(opt), ...Object.values(schede)].filter(n => n.id).map(n => [n.id, n]));
-    const documento = {
-        getElementById: id => perId.get(id) ?? null,
-        activeElement: null,
-        addEventListener: (nome, gestore) => ascoltatori.set(nome, [...(ascoltatori.get(nome) ?? []), gestore]),
-        dispatchEvent: evento => { for (const gestore of ascoltatori.get(evento.type) ?? []) gestore(evento); return true; }
-    };
-    const originali = Object.fromEntries(['document', 'fetch'].map(nome => [nome, Object.getOwnPropertyDescriptor(globalThis, nome)]));
-    Object.defineProperty(globalThis, 'document', { configurable: true, writable: true, value: documento });
-    Object.defineProperty(globalThis, 'fetch', {
-        configurable: true, writable: true,
-        value: async (url, opzioni = {}) => {
+    const documento = conEventi({ getElementById: id => perId.get(id) ?? null, activeElement: null });
+    sostituisciGlobali(t, {
+        document: documento,
+        fetch: async (url, opzioni = {}) => {
             if (url === '/api/auth/csrf') return Response.json({ headerName: 'X-CSRF-TOKEN', token: 'csrf' });
             const metodo = opzioni.method ?? 'GET';
             const corpo = opzioni.body ? JSON.parse(opzioni.body) : undefined;
@@ -88,16 +83,9 @@ function paginaRettifiche(t, server, { visibile = true } = {}) {
             return server.rispondi(metodo, url, corpo);
         }
     });
-    t.after(() => {
-        for (const [nome, descrittore] of Object.entries(originali)) {
-            if (descrittore) Object.defineProperty(globalThis, nome, descrittore);
-            else delete globalThis[nome];
-        }
-    });
     t.mock.timers.enable({ apis: ['Date'], now: ADESSO });
-    const attendi = async () => {
-        for (let i = 0; i < 3; i++) await new Promise(setImmediate);
-    };
+    // Tre giri bastano a lettura, risposta e disegno della scheda.
+    const attendi = () => attendiGiri(3);
     const clic = async pulsante => {
         await pulsante.dispatch('click');
         await attendi();
@@ -114,7 +102,15 @@ function paginaRettifiche(t, server, { visibile = true } = {}) {
     const salvataggi = () => chiamate.filter(({ metodo }) => metodo === 'PUT');
     return {
         opt, schede, scheda, chiamate, documento, clic, salvaGiorno, nuovaApertura, salvataggi,
-        avvia: () => initImpostazioniMonitoraggioBanco()
+        avvia: () => initImpostazioniMonitoraggioBanco({
+            segui: (argomento, aggiorna) => { iscrizioni.push({ argomento, aggiorna }); return () => {}; }
+        }),
+        iscrizioni,
+        /** Un altro account del Banco ha cambiato le regole. */
+        segnale: async () => {
+            await Promise.all(iscrizioni.map(({ aggiorna }) => aggiorna({ automatica: true, segnale: true })));
+            await attendi();
+        }
     };
 }
 
@@ -128,14 +124,13 @@ test('giornoDiRoma e descriviScadenza: il giorno di Roma, con l’ora solo se la
 });
 
 test('descriviRettifiche: chiuse, aperte senza scadenza, aperte fino al giorno, scadute', () => {
-    const adesso = ADESSO;
-    assert.deepEqual(descriviRettifiche({ correzioniAbilitate: false, scadenzaCorrezioni: FINE_15_GENNAIO }, adesso),
+    assert.deepEqual(descriviRettifiche({ correzioniAbilitate: false, scadenzaCorrezioni: FINE_15_GENNAIO }, ADESSO),
         { testo: 'Chiuse', tono: '' });
-    assert.deepEqual(descriviRettifiche({ correzioniAbilitate: true, scadenzaCorrezioni: null }, adesso),
+    assert.deepEqual(descriviRettifiche({ correzioniAbilitate: true, scadenzaCorrezioni: null }, ADESSO),
         { testo: 'Aperte, senza scadenza', tono: 'ok' });
-    assert.deepEqual(descriviRettifiche({ correzioniAbilitate: true, scadenzaCorrezioni: FINE_15_GENNAIO }, adesso),
+    assert.deepEqual(descriviRettifiche({ correzioniAbilitate: true, scadenzaCorrezioni: FINE_15_GENNAIO }, ADESSO),
         { testo: 'Aperte fino al 15 gen 2027', tono: 'ok' });
-    assert.deepEqual(descriviRettifiche({ correzioniAbilitate: true, scadenzaCorrezioni: '2026-12-01T22:59:59Z' }, adesso),
+    assert.deepEqual(descriviRettifiche({ correzioniAbilitate: true, scadenzaCorrezioni: '2026-12-01T22:59:59Z' }, ADESSO),
         { testo: 'Scadute il 1 dic 2026', tono: 'attesa' });
 });
 
@@ -157,8 +152,7 @@ test('le due regole si leggono quando la scheda si vede: interruttore, stato e s
 
     pagina.scheda.hidden = false;
     pubblica(EVENTI.SCHEDA_MOSTRATA, { pannello: pagina.scheda }, pagina.documento);
-    await new Promise(setImmediate);
-    await new Promise(setImmediate);
+    await attendiGiri(2);
     assert.deepEqual(pagina.chiamate.map(({ url }) => url), [OPT, SCHEDE]);
 
     assert.equal(pagina.opt.leva.getAttribute('aria-checked'), 'true');
@@ -173,6 +167,27 @@ test('le due regole si leggono quando la scheda si vede: interruttore, stato e s
     assert.equal(pagina.schede.stato.textContent, 'Chiuse');
     assert.equal(pagina.schede.stato.dataset.tono, undefined);
     assert.equal(pagina.schede.modulo.hidden, true);
+});
+
+test('le rettifiche aperte da un altro account del Banco compaiono da sole, senza messaggi', async t => {
+    const server = serverRegole();
+    const pagina = paginaRettifiche(t, server);
+    await pagina.avvia();
+    assert.deepEqual(pagina.iscrizioni.map(({ argomento }) => argomento), ['impostazioni']);
+    const letture = pagina.chiamate.length;
+
+    Object.assign(server.regole[OPT], { correzioniAbilitate: true, scadenzaCorrezioni: FINE_15_GENNAIO, versioneRecord: 2 });
+    await pagina.segnale();
+
+    assert.equal(pagina.chiamate.length, letture + 2, 'si rileggono le due regole');
+    assert.equal(pagina.opt.leva.getAttribute('aria-checked'), 'true');
+    assert.equal(pagina.opt.stato.textContent, 'Aperte fino al 15 gen 2027');
+    assert.equal(pagina.opt.campo.value, '2027-01-15');
+    assert.equal(pagina.opt.esito.textContent, '');
+
+    // Chiuderla parte dalla revisione riletta.
+    await pagina.clic(pagina.opt.leva);
+    assert.equal(pagina.salvataggi().at(-1).corpo.versioneRecord, 2);
 });
 
 test('aprire una regola la salva senza scadenza e mostra il giorno da scegliere; chiuderla toglie la scadenza', async t => {
@@ -287,21 +302,13 @@ test('a ogni nuova apertura le regole si rileggono e un giorno scritto ma non sa
     assert.equal(pagina.schede.leva.getAttribute('aria-checked'), 'true');
 });
 
-/** Risposta che il test consegna quando vuole, per una lettura o un salvataggio lenti. */
-function rispostaInSospeso() {
-    let consegna;
-    const risposta = new Promise(risolvi => { consegna = risolvi; });
-    return { risposta, consegna };
-}
-
 test('una lettura di un’apertura precedente ancora in corso non vale per la nuova, che rilegge e riattiva gli interruttori', async t => {
     const server = serverRegole();
     const lenta = rispostaInSospeso();
     server.risposte.lettura = url => (url === OPT ? lenta.risposta : null);
     const pagina = paginaRettifiche(t, server);
     void pagina.avvia();
-    await new Promise(setImmediate);
-    await new Promise(setImmediate);
+    await attendiGiri(2);
     assert.equal(pagina.opt.leva.disabled, true);
 
     server.risposte.lettura = null;
@@ -314,8 +321,7 @@ test('una lettura di un’apertura precedente ancora in corso non vale per la nu
     assert.equal(pagina.opt.stato.textContent, 'Aperte, senza scadenza');
 
     lenta.consegna(Response.json({ correzioniAbilitate: false, scadenzaCorrezioni: null, versioneRecord: 1 }));
-    await new Promise(setImmediate);
-    await new Promise(setImmediate);
+    await attendiGiri(2);
     assert.equal(pagina.opt.leva.getAttribute('aria-checked'), 'true', 'il risultato superato si scarta');
     assert.equal(pagina.opt.stato.textContent, 'Aperte, senza scadenza');
     assert.equal(pagina.opt.leva.disabled, false);
@@ -329,7 +335,7 @@ test('un salvataggio di un’apertura precedente non scrive «Salvato» né camb
     server.risposte.salvataggio = () => lento.risposta;
     pagina.opt.campo.value = '2027-01-15';
     const salvataggio = pagina.opt.modulo.dispatch('submit');
-    await new Promise(setImmediate);
+    await prossimoGiro();
     assert.equal(pagina.opt.leva.disabled, true);
 
     server.risposte.salvataggio = null;
@@ -338,7 +344,7 @@ test('un salvataggio di un’apertura precedente non scrive «Salvato» né camb
 
     lento.consegna(Response.json({ correzioniAbilitate: true, scadenzaCorrezioni: FINE_15_GENNAIO, versioneRecord: 2 }));
     await salvataggio;
-    await new Promise(setImmediate);
+    await prossimoGiro();
     assert.equal(pagina.opt.esito.textContent, '');
     assert.equal(pagina.opt.stato.textContent, 'Aperte, senza scadenza');
     assert.equal(pagina.opt.leva.disabled, false);

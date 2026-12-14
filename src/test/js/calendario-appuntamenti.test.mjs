@@ -6,25 +6,19 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { NodoFinto } from './supporto/dom-finto.mjs';
+import { attendiGiri, sostituisciGlobale } from './supporto/ambiente.mjs';
 import {
     CalendarioAppuntamenti, PERCORSO, conGiornoEOra, filtrati, giornoBreve, nomeGiorno, nomeMese, oggiARoma,
     periodoDelMese, schedaAppuntamento, settimaneDelMese, spostaGiorni, spostaMesi, statoVisibile
 } from '../../main/resources/static/js/calendario-appuntamenti.js';
 
 function installaDocumento(t) {
-    const precedente = Object.getOwnPropertyDescriptor(globalThis, 'document');
-    const documento = {
+    return sostituisciGlobale(t, 'document', {
         activeElement: null,
         createElement: tag => new NodoFinto(tag),
         createElementNS: (_, tag) => new NodoFinto(tag),
         createTextNode: testo => Object.assign(new NodoFinto('#text'), { _testo: String(testo) })
-    };
-    Object.defineProperty(globalThis, 'document', { value: documento, configurable: true });
-    t.after(() => {
-        if (precedente) Object.defineProperty(globalThis, 'document', precedente);
-        else delete globalThis.document;
     });
-    return documento;
 }
 
 /** Elemento con attributi e figli; gli attributi data-* finiscono anche in dataset, come nel browser. */
@@ -63,9 +57,6 @@ const riga = (n, campi = {}) => ({
 });
 
 const clic = bottone => bottone.dispatchEvent({ type: 'click' });
-const attendi = async (giri = 5) => {
-    for (let i = 0; i < giri; i++) await new Promise(resolve => setImmediate(resolve));
-};
 
 function calendario(t, { righe = [], telefono = false, leggi } = {}) {
     installaDocumento(t);
@@ -102,10 +93,12 @@ test('giorni e mesi si spostano sul calendario, senza fusi orari', () => {
 });
 
 test('si legge la griglia e cinque settimane dopo, entro i 92 giorni del server', () => {
+    const GIORNO_MS = 86_400_000;
+    const MASSIMO_GIORNI_SERVER = 92;
     assert.deepEqual(periodoDelMese('2026-12-09'), { dal: '2026-11-30', al: '2027-02-07' });
     const { dal, al } = periodoDelMese('2026-08-15');
     assert.deepEqual([dal, al], ['2026-07-27', '2026-10-11'], 'sei settimane di griglia');
-    assert.ok((Date.parse(al) - Date.parse(dal)) / 86_400_000 + 1 <= 92);
+    assert.ok((Date.parse(al) - Date.parse(dal)) / GIORNO_MS + 1 <= MASSIMO_GIORNI_SERVER);
 });
 
 test('nomi del mese e dei giorni in italiano', () => {
@@ -115,8 +108,8 @@ test('nomi del mese e dei giorni in italiano', () => {
 });
 
 test('giorno e ora sono quelli di Roma, anche a cavallo della mezzanotte e del cambio dell’ora', () => {
-    assert.deepEqual(conGiornoEOra(riga(1, { dataOra: '2026-12-09T23:30:00Z' })).giorno, '2026-12-10');
-    assert.equal(conGiornoEOra(riga(1, { dataOra: '2026-12-09T23:30:00Z' })).ora, '00:30');
+    const dopoMezzanotte = conGiornoEOra(riga(1, { dataOra: '2026-12-09T23:30:00Z' }));
+    assert.deepEqual([dopoMezzanotte.giorno, dopoMezzanotte.ora], ['2026-12-10', '00:30']);
     const estate = conGiornoEOra(riga(1, { dataOra: '2030-03-31T21:30:00Z' }));
     assert.deepEqual([estate.giorno, estate.ora], ['2030-03-31', '23:30']);
     assert.equal(oggiARoma(new Date('2026-12-31T23:30:00Z')), '2027-01-01');
@@ -216,7 +209,7 @@ test('un giorno vuoto lo dice; le pillole della OPT contano il mese e filtrano',
 
     clic(radice.querySelector('[data-filtro="tutti"]'));
     clic(giorno('2026-12-10'));
-    await attendi();
+    await attendiGiri();
     assert.equal(vista.scelto, '2026-12-10');
     assert.equal(parte('giorno').querySelector('.agenda-vuota').textContent, 'Nessun appuntamento in questo giorno.');
 });
@@ -226,17 +219,17 @@ test('le frecce cambiano mese e scelgono il primo giorno, oppure oggi; «Oggi» 
     await vista.aggiorna();
     assert.equal(radice.querySelector('[data-calendario-sposta="1"]').getAttribute('aria-label'), 'Mese successivo');
     clic(radice.querySelector('[data-calendario-sposta="1"]'));
-    await attendi();
+    await attendiGiri();
     assert.equal(vista.scelto, '2027-01-01');
     assert.equal(parte('mese').textContent, 'Gennaio 2027');
     assert.equal(letture.at(-1).url, PERCORSO + '?dal=2026-12-28&al=2027-03-07');
 
     clic(parte('oggi'));
-    await attendi();
+    await attendiGiri();
     assert.equal(vista.scelto, '2026-12-09');
     assert.equal(letture.length, 3, 'tornando a dicembre si rilegge il suo periodo');
     clic(radice.querySelector('[data-calendario-sposta="-1"]'));
-    await attendi();
+    await attendiGiri();
     assert.equal(vista.scelto, '2026-11-01');
 });
 
@@ -250,7 +243,7 @@ test('sul telefono si vede la settimana del giorno scelto e le frecce vanno di s
     assert.equal(radice.querySelector('[data-calendario-sposta="1"]').getAttribute('aria-label'), 'Settimana successiva');
 
     for (let i = 0; i < 4; i++) clic(radice.querySelector('[data-calendario-sposta="1"]'));
-    await attendi();
+    await attendiGiri();
     assert.equal(vista.scelto, '2027-01-06');
     assert.equal(parte('mese').textContent, 'Gennaio 2027');
     assert.equal(settimanaScelta()[0], '2027-01-04');
@@ -261,7 +254,7 @@ test('sul telefono si vede la settimana del giorno scelto e le frecce vanno di s
     assert.equal(parte('espandi').querySelector('span').textContent, 'Mostra solo la settimana');
     assert.equal(radice.querySelector('[data-calendario-sposta="-1"]').getAttribute('aria-label'), 'Mese precedente');
     clic(radice.querySelector('[data-calendario-sposta="-1"]'));
-    await attendi();
+    await attendiGiri();
     assert.equal(vista.scelto, '2026-12-09', 'nel mese di oggi si torna a oggi');
 
     clic(parte('espandi'));
@@ -276,7 +269,7 @@ test('con la tastiera le frecce spostano il giorno e il fuoco, Pagina su cambia 
     await vista.aggiorna();
     const tasto = async (key, da) => {
         await parte('giorni').dispatch('keydown', { key, target: giorno(da) });
-        await attendi();
+        await attendiGiri();
     };
     await tasto('ArrowRight', '2026-12-09');
     assert.equal(vista.scelto, '2026-12-10');
@@ -344,7 +337,7 @@ test('finché il mese nuovo non è letto, giorni e agenda non dicono «nessun ap
     assert.equal(giorno('2026-12-31').querySelectorAll('.evento').length, 0, 'il periodo di dicembre non vale per gennaio');
     assert.equal(parte('prossimi').textContent, 'Lettura degli appuntamenti…');
     risposte[1].rifiuta(new Error('rete'));
-    await attendi();
+    await attendiGiri();
     assert.equal(parte('giorno').textContent, 'Appuntamenti non disponibili.');
     assert.equal(parte('esito').textContent, 'Non riusciamo a leggere gli appuntamenti. Riprova tra poco.');
 
@@ -369,7 +362,7 @@ test('tornando a un mese già letto, la lettura in corso di un altro mese non lo
     assert.equal(giorno('2026-12-09').querySelectorAll('.evento').length, 1);
 
     risposte[1]([riga(2, { dataOra: '2027-01-04T09:00:00Z' })]);
-    await attendi();
+    await attendiGiri();
     assert.equal(vista.scelto, '2026-12-09');
     assert.equal(giorno('2026-12-09').querySelectorAll('.evento').length, 1, 'dicembre resta quello letto');
     assert.match(parte('giorno').textContent, /Misura 1/);
@@ -400,7 +393,7 @@ test('dopo la lettura del mese nuovo il fuoco resta sul giorno scelto con la tas
     await parte('giorni').dispatch('keydown', { key: 'PageDown', target: giorno('2026-12-09') });
     assert.equal(vista.scelto, '2027-01-09');
     risposte[1]([riga(4, { dataOra: '2027-01-09T09:00:00Z' })]);
-    await attendi();
+    await attendiGiri();
     const attivo = globalThis.document.activeElement;
     assert.equal(attivo?.dataset.giorno, '2027-01-09');
     assert.ok(parte('giorni').contains(attivo), 'il fuoco è ancora nella griglia ridisegnata');
@@ -426,14 +419,14 @@ test('l’avviso di una lettura fallita vale solo per il suo mese; quello di ses
     const avanti = radice.querySelector('[data-calendario-sposta="1"]');
     clic(avanti);
     risposte[1].rifiuta(new Error('rete'));
-    await attendi();
+    await attendiGiri();
     assert.equal(parte('esito').textContent, 'Non riusciamo a leggere gli appuntamenti. Riprova tra poco.');
     clic(parte('oggi'));
     assert.equal(parte('esito').textContent, '', 'dicembre è letto: l’avviso era di gennaio');
 
     clic(avanti);
     risposte[2].rifiuta(Object.assign(new Error('sessione'), { stato: 401, message: 'La sessione è terminata.' }));
-    await attendi();
+    await attendiGiri();
     clic(parte('oggi'));
     assert.equal(parte('esito').textContent, 'La sessione è terminata.');
 });

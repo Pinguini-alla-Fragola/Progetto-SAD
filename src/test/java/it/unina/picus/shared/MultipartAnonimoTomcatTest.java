@@ -12,9 +12,7 @@ import java.nio.charset.StandardCharsets;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
-import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
-import org.springframework.context.annotation.Import;
 
 /**
  * Un caricamento multipart senza sessione viene respinto prima che il server legga il corpo. La richiesta dichiara
@@ -22,9 +20,7 @@ import org.springframework.context.annotation.Import;
  * risposta arriva subito. Tomcat reale, perché è Tomcat a leggere le parti quando qualcuno chiede un parametro.
  */
 @DisplayName("Multipart senza sessione respinto senza leggere il corpo (Tomcat reale)")
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
-        properties = "server.servlet.session.cookie.secure=false")
-@Import(PostgresqlDiProva.class)
+@IntegrazioneTomcat
 class MultipartAnonimoTomcatTest {
 
     private static final int BYTE_DICHIARATI = 20_000_000;

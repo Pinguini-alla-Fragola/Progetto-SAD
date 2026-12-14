@@ -54,6 +54,11 @@ public final class SessioneDiProva {
         return esegui(MockMvcRequestBuilders.get(percorso, variabili));
     }
 
+    /** GET con intestazioni in più, come lo {@code User-Agent} dell'app per telefono. */
+    public ResultActions get(String percorso, HttpHeaders intestazioni, Object... variabili) throws Exception {
+        return esegui(MockMvcRequestBuilders.get(percorso, variabili).headers(intestazioni));
+    }
+
     /** POST con il token CSRF della sessione. Il corpo JSON è facoltativo: {@code null} per i comandi senza campi. */
     public ResultActions post(String percorso, String json, Object... variabili) throws Exception {
         MockHttpServletRequestBuilder richiesta =
@@ -85,7 +90,21 @@ public final class SessioneDiProva {
         return esegui(richiesta);
     }
 
-    private ResultActions esegui(MockHttpServletRequestBuilder richiesta) throws Exception {
+    /** DELETE con il token CSRF della sessione. */
+    public ResultActions delete(String percorso, Object... variabili) throws Exception {
+        return esegui(MockMvcRequestBuilders.delete(percorso, variabili).header(intestazioneCsrf, tokenCsrf));
+    }
+
+    /** Invalida la sessione come farebbe il server alla scadenza; il client continua a presentarla. */
+    public void scade() {
+        sessione.invalidate();
+    }
+
+    /**
+     * Richiesta qualsiasi con la sessione dell'utente e senza token CSRF, come quelle del browser verso il server di
+     * autorizzazione degli assistenti.
+     */
+    public ResultActions esegui(MockHttpServletRequestBuilder richiesta) throws Exception {
         // l'identità deve arrivare soltanto dalla sessione, mai da un contesto di sicurezza di test
         TestSecurityContextHolder.clearContext();
         return mvc.perform(richiesta.session(sessione));

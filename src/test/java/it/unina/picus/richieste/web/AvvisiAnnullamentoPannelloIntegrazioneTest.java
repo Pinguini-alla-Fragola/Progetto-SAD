@@ -1,8 +1,8 @@
 package it.unina.picus.richieste.web;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.hasKey;
 import static org.hamcrest.Matchers.startsWith;
-import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -123,7 +123,7 @@ class AvvisiAnnullamentoPannelloIntegrazioneTest {
 
         assertTrova(aurora, "?filtro=appuntamento-perso", confermata);
         String avviso = idAvviso(aurora, confermata);
-        come(aurora).post("/api/notifiche/{id}/lettura", null, avviso).andExpect(status().is2xxSuccessful());
+        come(aurora).post("/api/notifiche/{id}/lettura", null, avviso).andExpect(status().isNoContent());
 
         assertTrova(aurora, "?filtro=da-leggere", creata);
         come(aurora).get(ELENCO)
@@ -181,6 +181,29 @@ class AvvisiAnnullamentoPannelloIntegrazioneTest {
         come(aurora).get(ELENCO + "?dimensione=2&pagina=5")
                 .andExpect(jsonPath("$.totale").value(3))
                 .andExpect(jsonPath("$.elementi.length()").value(0));
+    }
+
+    @Test
+    @DisplayName("Una pagina di soli avvisi senza comune si legge lo stesso, per il Banco e per le OPT")
+    void avvisiSenzaComune() throws Exception {
+        UUID dallaOpt = inviata(aurora, accoglienza, "PERSONA");
+        annulla(aurora, dallaOpt);
+        UUID dalBanco = confermata(aurora);
+        annulla(banco, dalBanco);
+        // Come negli avvisi registrati senza comune, per esempio quelli della simulazione della demo.
+        jdbc.update("update comunicazioni_avvisi_operativi set comune_codice = null where tipo = 'RICHIESTA_ANNULLATA'");
+
+        come(banco).get(ELENCO)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.elementi[0].richiestaId").value(dallaOpt.toString()))
+                .andExpect(jsonPath("$.elementi[0].comune").doesNotExist());
+        for (UUID opt : List.of(aurora, erogatrice)) {
+            come(opt).get(ELENCO)
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.elementi[0].richiestaId").value(dalBanco.toString()))
+                    .andExpect(jsonPath("$.elementi[0].nomeMisura").value("Accoglienza e ascolto"))
+                    .andExpect(jsonPath("$.elementi[0].comune").doesNotExist());
+        }
     }
 
     @ParameterizedTest(name = "{0}: 400")
@@ -310,7 +333,7 @@ class AvvisiAnnullamentoPannelloIntegrazioneTest {
                 .andExpect(jsonPath("$.totale").value(attese.length))
                 .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
         List<String> trovate = JsonPath.read(risposta, "$.elementi[*].richiestaId");
-        assertEquals(Stream.of(attese).map(UUID::toString).sorted().toList(), trovate.stream().sorted().toList(),
-                parametri);
+        assertThat(trovate.stream().sorted().toList())
+                .as(parametri).isEqualTo(Stream.of(attese).map(UUID::toString).sorted().toList());
     }
 }

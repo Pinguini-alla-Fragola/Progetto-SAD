@@ -27,11 +27,21 @@
             android:grantUriPermissions="true">
             <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/file_paths" />
         </provider>
+
+        <!-- Avvisi di Firebase con l'app chiusa: canale e icona di PICUS invece di quelli predefiniti. -->
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="notifiche" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_icon"
+            android:resource="@drawable/ic_notifica" />
     </application>
 
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Da Android 13 gli avvisi della barra di stato chiedono il permesso all'utente. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- Fino ad Android 9 i file scaricati vanno nella cartella Download solo con questo permesso. -->
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />
 </manifest>

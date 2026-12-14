@@ -51,24 +51,24 @@ public class OffertaOptController {
      *
      * @param attore identità verificata ricavata dalla sessione
      * @param misuraId identificativo della misura da offrire
-     * @param corpo corpo JSON con il solo campo booleano {@code tramiteProfessionista}
+     * @param corpo corpo JSON con modalità e fasce della misura
      */
     @PutMapping(value = "/misure/{misuraId}", consumes = MediaType.APPLICATION_JSON_VALUE)
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void registra(IdentitaAutenticata attore, @PathVariable long misuraId, @RequestBody OffertaJson corpo) {
-        offerta.registraOffertaOpt(attore, misuraId, corpo.valore());
+        offerta.registraOfferteOpt(attore, List.of(corpo.perMisura(misuraId)));
     }
 
     /**
      * Aggiunge all'offerta della OPT autenticata più misure con la stessa modalità, in un solo comando.
      *
      * @param attore identità verificata ricavata dalla sessione
-     * @param corpo corpo JSON con le misure ({@code misure}) e il booleano {@code tramiteProfessionista}
+     * @param corpo corpo JSON con le misure, la modalità comune e gli orari per misura
      */
     @PutMapping(value = "/misure", consumes = MediaType.APPLICATION_JSON_VALUE)
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void registraTutte(IdentitaAutenticata attore, @RequestBody OfferteJson corpo) {
-        offerta.registraOfferteOpt(attore, corpo.misureScelte(), corpo.valore());
+        offerta.registraOfferteOpt(attore, corpo.offerte());
     }
 
     /**

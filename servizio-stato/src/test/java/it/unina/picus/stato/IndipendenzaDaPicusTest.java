@@ -39,7 +39,8 @@ class IndipendenzaDaPicusTest {
     private static final PicusDiProva PICUS = PicusDiProva.avvia();
     private static final StoricoDiProva STORICO = StoricoDiProva.nuovo();
     private static final List<String> PERCORSI_PUBBLICI =
-        List.of("/stato/", "/stato/index.html", "/stato/stato.css", "/stato/stato.js", "/stato/stato.json",
+        List.of("/stato/", "/stato/index.html", "/stato/stato.css", "/stato/stato.js", "/stato/andamento.js",
+            "/stato/vista.js", "/stato/stato.json",
             "/actuator/health");
 
     @LocalServerPort

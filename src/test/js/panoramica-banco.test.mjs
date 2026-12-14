@@ -8,16 +8,19 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { NodoFinto } from './supporto/dom-finto.mjs';
-import { percentualeConferme, rigaConferme, seguiPanoramica } from '../../main/resources/static/js/area-banco.js';
+import { rispostaInSospeso, sostituisciGlobale } from './supporto/ambiente.mjs';
+import {
+    cellaAperture, nomeMese, percentualeConferme, riepilogoAperture, rigaConferme, seguiPanoramica
+} from '../../main/resources/static/js/area-banco.js';
 import { EVENTI, pubblica } from '../../main/resources/static/js/eventi-area.js';
 
 const DASHBOARD = new URL('../../main/resources/templates/banco/dashboard.html', import.meta.url);
 
+/** Elemento finto con lo stile in linea, che la barra delle conferme imposta. */
+const creaElemento = tag => Object.assign(new NodoFinto(tag), { style: {} });
+
 function installaDocumento(t) {
-    const precedente = Object.getOwnPropertyDescriptor(globalThis, 'document');
-    const documento = { createElement: tag => Object.assign(new NodoFinto(tag), { style: {} }) };
-    Object.defineProperty(globalThis, 'document', { value: documento, configurable: true });
-    t.after(() => (precedente ? Object.defineProperty(globalThis, 'document', precedente) : delete globalThis.document));
+    sostituisciGlobale(t, 'document', { createElement: creaElemento });
 }
 
 test('la percentuale si arrotonda ma dice 100 solo con tutti e 0 solo con nessuno', () => {
@@ -78,6 +81,60 @@ test('il template chiama la card «Conferme di lettura» e spiega in una riga co
     assert.doesNotMatch(html, /Comunicazioni confermate/);
 });
 
+test('«Aperture email»: un mese per riga dal server, una colonna per tipologia, senza totali', t => {
+    installaDocumento(t);
+    const [tabella, ...altro] = riepilogoAperture({
+        misurazioneAttiva: true,
+        gruppi: [
+            { mese: '2026-12', genere: 'COMUNICAZIONE', stato: 'DATI_INSUFFICIENTI' },
+            { mese: '2026-11', genere: 'COMUNICAZIONE', stato: 'DISPONIBILE', invii: 1240, aperture: 1 },
+            { mese: '2026-11', genere: 'PROMEMORIA', stato: 'DISPONIBILE', invii: 12, aperture: 30 }
+        ]
+    });
+
+    assert.deepEqual(altro, [], 'con la misurazione accesa nessuna nota');
+    assert.equal(tabella.className, 'pan-tabella');
+    assert.equal(tabella.querySelector('caption').className, 'sr-only');
+    assert.deepEqual(tabella.querySelectorAll('thead th').map(th => [th.textContent, th.scope]),
+        [['Mese', 'col'], ['Comunicazioni', 'col'], ['Promemoria', 'col']]);
+    const righe = tabella.querySelectorAll('tbody tr');
+    assert.deepEqual(righe.map(riga => riga.dataset.mese), ['2026-12', '2026-11'], 'l’ordine è quello del server');
+    assert.deepEqual(righe.map(riga => [riga.querySelector('th').textContent, riga.querySelector('th').scope]),
+        [['Dicembre 2026', 'row'], ['Novembre 2026', 'row']]);
+    const celle = righe.map(riga => riga.querySelectorAll('.pan-cella').map(c => [c.dataset.stato, c.textContent]));
+    assert.deepEqual(celle, [
+        [['DATI_INSUFFICIENTI', 'Dati insufficientiInvii con meno di 10 email'], ['NESSUNA', 'Nessuna email misurata']],
+        [['DISPONIBILE', '1apertura su 1240 email'], ['DISPONIBILE', '30aperture su 12 email']]
+    ], 'le aperture ripetute possono superare le email');
+    assert.doesNotMatch(tabella.textContent, /Totale/);
+});
+
+test('«Aperture email» spenta o vuota lo dice invece di mostrare una tabella vuota', t => {
+    installaDocumento(t);
+    assert.deepEqual(riepilogoAperture({ misurazioneAttiva: true, gruppi: [] }).map(p => p.textContent),
+        ['Nessuna email misurata finora.']);
+    const spenta = riepilogoAperture({ misurazioneAttiva: false, gruppi: [] });
+    assert.deepEqual(spenta.map(p => p.textContent),
+        ['La misurazione è spenta: si accende dalle Impostazioni, nella scheda Privacy dei dati.']);
+    const conStorico = riepilogoAperture({ misurazioneAttiva: false, gruppi: [
+        { mese: '2026-10', genere: 'PROMEMORIA', stato: 'DISPONIBILE', invii: 12, aperture: 12 }
+    ] });
+    assert.deepEqual(conStorico.map(nodo => nodo.tagName), ['P', 'TABLE'], 'i mesi già misurati restano visibili');
+    assert.equal(conStorico[1].querySelector('.pan-cella strong').textContent, '12');
+    assert.equal(cellaAperture(undefined).querySelector('.pan-cella').dataset.stato, 'NESSUNA');
+    assert.equal(nomeMese('2027-01'), 'Gennaio 2027');
+});
+
+test('il riquadro «Aperture email» non è più un’anteprima e spiega la stima', () => {
+    const html = readFileSync(DASHBOARD, 'utf8');
+    const card = html.match(/<section[^>]*aria-labelledby="pan-aperture-titolo"[^>]*>([\s\S]*?)<\/section>/)?.[0] ?? '';
+
+    assert.match(card, /<h2 id="pan-aperture-titolo">Aperture email<\/h2><span class="badge-stima">Stima<\/span>/);
+    assert.match(card, /<div id="pan-aperture"><\/div>/);
+    assert.match(card, /<summary>Come leggere la stima<\/summary>/);
+    assert.doesNotMatch(card, /data-funzione-inattiva|anteprima|type="date"/);
+});
+
 test('la panoramica rilegge i segnali solo sullo schermo; nascosta si rilegge tutta quando torna in vista', () => {
     const documento = new EventTarget();
     const panoramica = { hidden: false };
@@ -94,12 +151,15 @@ test('la panoramica rilegge i segnali solo sullo schermo; nascosta si rilegge tu
 
     gestori.get('richieste')();
     gestori.get('comunicazioni')();
-    assert.deepEqual(riletture, [['pan-stati', 'pan-lista'], ['pan-comunicazioni']]);
+    gestori.get('utenze')();
+    gestori.get('impostazioni')();
+    assert.deepEqual(riletture, [['pan-stati', 'pan-lista'], ['pan-comunicazioni'], ['pan-utenze'], ['pan-aperture']],
+        'l’interruttore della misurazione è un’impostazione');
 
     panoramica.hidden = true;
     gestori.get('richieste')();
-    gestori.get('richieste')();
-    assert.equal(riletture.length, 2, 'nascosta non legge');
+    gestori.get('utenze')();
+    assert.equal(riletture.length, 4, 'nascosta non legge');
     pubblica(EVENTI.SEZIONE_MOSTRATA, { pannello: altra }, documento);
     assert.equal(complete, 0);
 
@@ -114,12 +174,9 @@ test('chi passa a un altro riquadro durante la rilettura automatica resta su que
     const body = new NodoFinto('body');
     const parti = Object.fromEntries(['panoramica', 'pan-stati', 'pan-lista', 'pan-comunicazioni']
         .map(id => [id, new NodoFinto('div', { id })]));
-    const precedente = Object.getOwnPropertyDescriptor(globalThis, 'document');
-    Object.defineProperty(globalThis, 'document', { value: {
-        activeElement: body, body, createElement: tag => Object.assign(new NodoFinto(tag), { style: {} }),
-        getElementById: id => parti[id] ?? null
-    }, configurable: true });
-    t.after(() => (precedente ? Object.defineProperty(globalThis, 'document', precedente) : delete globalThis.document));
+    sostituisciGlobale(t, 'document', {
+        activeElement: body, body, createElement: creaElemento, getElementById: id => parti[id] ?? null
+    });
     let trattieni = null;
     t.mock.method(globalThis, 'fetch', async () => {
         await trattieni;
@@ -142,11 +199,59 @@ test('chi passa a un altro riquadro durante la rilettura automatica resta su que
     const riquadro = indice => stati.children[indice];
 
     riquadro(0).focus();
-    let rilascia;
-    trattieni = new Promise(resolve => { rilascia = resolve; });
+    const { risposta, consegna } = rispostaInSospeso();
+    trattieni = risposta;
     const lettura = gestori.get('richieste')({ automatica: true });
     riquadro(1).focus();
-    rilascia();
+    consegna();
     await lettura;
     assert.equal(document.activeElement, riquadro(1), 'il fuoco resta su «Presa in carico», scelto durante l’attesa');
+});
+
+test('la card «Account» legge i conteggi di tutti gli account senza aspettare la scheda Utenze', async t => {
+    const parti = Object.fromEntries(['panoramica', 'pan-utenze'].map(id => [id, new NodoFinto('div', { id })]));
+    const body = new NodoFinto('body');
+    sostituisciGlobale(t, 'document', {
+        activeElement: body, body, createElement: creaElemento, getElementById: id => parti[id] ?? null
+    });
+    const lette = [];
+    t.mock.method(globalThis, 'fetch', async indirizzo => {
+        lette.push(String(indirizzo));
+        return Response.json({
+            elementi: [{ id: 'a1' }], pagina: 0, dimensione: 1, totale: 516,
+            perStato: { ATTIVO: 513, IN_ATTESA_DI_ATTIVAZIONE: 2, REVOCATO: 1 }
+        });
+    });
+    const gestori = new Map();
+    seguiPanoramica(parti.panoramica, {
+        documento: new EventTarget(),
+        segui: (argomento, aggiorna) => gestori.set(argomento, aggiorna)
+    });
+
+    await gestori.get('utenze')({ automatica: true });
+
+    assert.deepEqual(lette, ['/api/utenze/account?pagina=0&dimensione=1'], 'una pagina di una voce basta per i conteggi');
+    const voci = parti['pan-utenze'].children;
+    assert.deepEqual(voci.map(voce => voce.dataset.stato), ['ATTIVO', 'IN_ATTESA_DI_ATTIVAZIONE', 'REVOCATO']);
+    assert.deepEqual(voci.map(voce => voce.querySelector('dt').textContent),
+        ['Attivi', 'In attesa di attivazione', 'Revocati']);
+    assert.deepEqual(voci.map(voce => voce.querySelector('dd').textContent), ['513', '2', '1']);
+});
+
+test('uno stato senza account vale 0', async t => {
+    const parti = Object.fromEntries(['panoramica', 'pan-utenze'].map(id => [id, new NodoFinto('div', { id })]));
+    const body = new NodoFinto('body');
+    sostituisciGlobale(t, 'document', {
+        activeElement: body, body, createElement: creaElemento, getElementById: id => parti[id] ?? null
+    });
+    t.mock.method(globalThis, 'fetch', async () => Response.json({ elementi: [], perStato: { ATTIVO: 4 } }));
+    const gestori = new Map();
+    seguiPanoramica(parti.panoramica, {
+        documento: new EventTarget(),
+        segui: (argomento, aggiorna) => gestori.set(argomento, aggiorna)
+    });
+
+    await gestori.get('utenze')({ automatica: true });
+
+    assert.deepEqual(parti['pan-utenze'].children.map(voce => voce.querySelector('dd').textContent), ['4', '0', '0']);
 });

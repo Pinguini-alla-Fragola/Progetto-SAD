@@ -23,22 +23,8 @@ function leggiOpzioni(select) {
     });
 }
 
-/**
- * Collega il campo con ricerca a un <select> di comuni.
- *
- * @param {HTMLSelectElement} select scelta d'origine, che resta nel documento
- * @param {{segnaposto?: string, segnapostoRicerca?: string}} [opzioni] testo mostrato nel campo vuoto e, se diverso,
- *     quello mostrato con l'elenco aperto: un filtro vuoto dice «Tutti», ma appena lo si apre invita a scrivere; chiuso
- *     l'elenco, anche con Esc, torna il primo
- */
-export function collegaCampoComune(select, { segnaposto = 'Scrivi o scegli il comune', segnapostoRicerca = segnaposto } = {}) {
-    if (select.dataset.campoComuneAttivo) return;
-    select.dataset.campoComuneAttivo = 'true';
-    const id = select.id || 'comune-' + ++progressivo;
-    const etichetta = document.querySelector(`label[for="${id}"]`) ?? select.closest('label');
-
-    const box = document.createElement('div');
-    box.className = 'comune-box';
+/** Il campo di testo che prende il posto del <select> per scrivere e scegliere. */
+function creaCampo(select, id, segnaposto) {
     const input = document.createElement('input');
     input.type = 'text';
     input.id = id + '-testo';
@@ -53,183 +39,244 @@ export function collegaCampoComune(select, { segnaposto = 'Scrivi o scegli il co
     if (select.hasAttribute('aria-describedby')) input.setAttribute('aria-describedby', select.getAttribute('aria-describedby'));
     // Il testo digitato serve solo a cercare: nel modulo viaggia il codice scelto nel <select>.
     input.setAttribute('form', '');
+    return input;
+}
+
+function creaElenco(id) {
     const elenco = document.createElement('ul');
     elenco.id = id + '-elenco';
     elenco.className = 'comune-elenco';
     elenco.setAttribute('role', 'listbox');
     elenco.setAttribute('aria-label', 'Comuni');
     elenco.hidden = true;
+    return elenco;
+}
+
+function creaStato() {
     const stato = document.createElement('span');
     stato.className = 'sr-only';
     stato.setAttribute('role', 'status');
-    box.append(input, elenco, stato);
-    select.before(box);
-    if (etichetta) etichetta.htmlFor = input.id;
-    select.classList.add('comune-origine');
-    select.tabIndex = -1;
-    select.setAttribute('aria-hidden', 'true');
+    return stato;
+}
 
-    let opzioni = [];
-    let visibili = [];
-    let attivo = -1;
+/** Una voce dell'elenco: nome in evidenza e territorio accanto. */
+function rigaComune(voce, id, scegli, premi) {
+    const nodo = document.createElement('li');
+    nodo.id = id;
+    nodo.setAttribute('role', 'option');
+    nodo.setAttribute('aria-selected', 'false');
+    const nome = document.createElement('strong');
+    nome.textContent = voce.nome;
+    const territorio = document.createElement('span');
+    territorio.textContent = voce.territorio;
+    nodo.append(nome, territorio);
+    // Sul computer annullare pointerdown tiene il focus nel campo; su iPhone il campo lo perde comunque.
+    nodo.addEventListener('pointerdown', evento => {
+        premi();
+        evento.preventDefault();
+    });
+    nodo.addEventListener('click', () => scegli(voce));
+    return nodo;
+}
+
+/** Il campo con ricerca di un <select> di comuni. */
+class CampoComune {
+    opzioni = [];
+    visibili = [];
+    attivo = -1;
     /** Testo scritto per cercare e non ancora diventato una scelta: nuove opzioni non lo cancellano. */
-    let bozza = false;
+    bozza = false;
     /**
      * Pressione iniziata su un comune e non ancora diventata un click. Su iPhone il tocco toglie il focus al campo prima
      * del click: finché vale, l'uscita dal campo non chiude l'elenco, altrimenti il click cadrebbe sotto l'elenco.
      */
-    let sceltaInCorso = false;
+    sceltaInCorso = false;
     /** Il campo ha perso il focus durante la pressione: se il click non arriva, l'uscita si completa poi. */
-    let uscitaRimandata = false;
+    uscitaRimandata = false;
 
-    function chiudi() {
-        sceltaInCorso = false;
-        uscitaRimandata = false;
-        elenco.hidden = true;
-        attivo = -1;
-        input.placeholder = segnaposto;
-        input.setAttribute('aria-expanded', 'false');
-        input.removeAttribute('aria-activedescendant');
+    constructor(select, { segnaposto, segnapostoRicerca }) {
+        this.select = select;
+        this.segnaposto = segnaposto;
+        this.segnapostoRicerca = segnapostoRicerca;
+        const id = select.id || 'comune-' + ++progressivo;
+        this.input = creaCampo(select, id, segnaposto);
+        this.elenco = creaElenco(id);
+        this.stato = creaStato();
+        const box = document.createElement('div');
+        box.className = 'comune-box';
+        box.append(this.input, this.elenco, this.stato);
+        const etichetta = document.querySelector(`label[for="${id}"]`) ?? select.closest('label');
+        select.before(box);
+        if (etichetta) etichetta.htmlFor = this.input.id;
+        select.classList.add('comune-origine');
+        select.tabIndex = -1;
+        select.setAttribute('aria-hidden', 'true');
     }
 
-    function evidenzia(indice) {
+    chiudi() {
+        this.sceltaInCorso = false;
+        this.uscitaRimandata = false;
+        this.elenco.hidden = true;
+        this.attivo = -1;
+        this.input.placeholder = this.segnaposto;
+        this.input.setAttribute('aria-expanded', 'false');
+        this.input.removeAttribute('aria-activedescendant');
+    }
+
+    evidenzia(indice) {
+        const visibili = this.visibili;
         if (!visibili.length) return;
-        attivo = (indice + visibili.length) % visibili.length;
-        for (const [i, nodo] of [...elenco.children].entries()) nodo.setAttribute('aria-selected', String(i === attivo));
-        const nodo = elenco.children[attivo];
-        input.setAttribute('aria-activedescendant', nodo.id);
+        this.attivo = (indice + visibili.length) % visibili.length;
+        for (const [i, nodo] of [...this.elenco.children].entries()) nodo.setAttribute('aria-selected', String(i === this.attivo));
+        const nodo = this.elenco.children[this.attivo];
+        this.input.setAttribute('aria-activedescendant', nodo.id);
         nodo.scrollIntoView({ block: 'nearest' });
     }
 
-    function scegli(voce, avvisa = true) {
-        bozza = false;
-        select.value = voce?.codice ?? '';
-        input.value = voce?.nome ?? '';
-        input.title = voce ? [voce.nome, voce.territorio].filter(Boolean).join(' · ') : '';
-        chiudi();
+    scegli(voce, avvisa = true) {
+        this.bozza = false;
+        this.select.value = voce?.codice ?? '';
+        this.input.value = voce?.nome ?? '';
+        this.input.title = voce ? [voce.nome, voce.territorio].filter(Boolean).join(' · ') : '';
+        this.chiudi();
         if (avvisa) {
-            input.removeAttribute('aria-invalid');
-            select.dispatchEvent(new Event('change', { bubbles: true }));
+            this.input.removeAttribute('aria-invalid');
+            this.select.dispatchEvent(new Event('change', { bubbles: true }));
         }
     }
 
-    function apri(tutti = false) {
-        const ricerca = tutti ? '' : normalizza(input.value);
-        visibili = opzioni.filter(voce => voce.testo.includes(ricerca))
+    apri(tutti = false) {
+        const ricerca = tutti ? '' : normalizza(this.input.value);
+        this.visibili = this.opzioni.filter(voce => voce.testo.includes(ricerca))
             .sort((a, b) => Number(b.testo.startsWith(ricerca)) - Number(a.testo.startsWith(ricerca)));
-        elenco.replaceChildren(...visibili.map((voce, i) => {
-            const nodo = document.createElement('li');
-            nodo.id = `${elenco.id}-${i}`;
-            nodo.setAttribute('role', 'option');
-            nodo.setAttribute('aria-selected', 'false');
-            const nome = document.createElement('strong');
-            nome.textContent = voce.nome;
-            const territorio = document.createElement('span');
-            territorio.textContent = voce.territorio;
-            nodo.append(nome, territorio);
-            // Sul computer annullare pointerdown tiene il focus nel campo; su iPhone il campo lo perde comunque.
-            nodo.addEventListener('pointerdown', evento => {
-                sceltaInCorso = true;
-                evento.preventDefault();
-            });
-            nodo.addEventListener('click', () => scegli(voce));
-            return nodo;
-        }));
-        if (!visibili.length) {
+        const elenco = this.elenco;
+        elenco.replaceChildren(...this.visibili.map((voce, i) => rigaComune(voce, `${elenco.id}-${i}`, scelta => this.scegli(scelta),
+            () => { this.sceltaInCorso = true; })));
+        if (!this.visibili.length) {
             const vuoto = document.createElement('li');
             vuoto.className = 'comune-vuoto';
             vuoto.textContent = 'Nessun comune trovato';
             elenco.append(vuoto);
         }
-        stato.textContent = visibili.length === 1 ? '1 comune' : visibili.length + ' comuni';
+        this.stato.textContent = this.visibili.length === 1 ? '1 comune' : this.visibili.length + ' comuni';
+        const appenaAperto = elenco.hidden;
         elenco.hidden = false;
-        input.placeholder = segnapostoRicerca;
-        input.setAttribute('aria-expanded', 'true');
-        attivo = -1;
-        input.removeAttribute('aria-activedescendant');
+        // Sul telefono il campo sta spesso in fondo allo schermo: appena aperto, l'elenco ci entra per intero.
+        if (appenaAperto) elenco.scrollIntoView({ block: 'nearest' });
+        this.input.placeholder = this.segnapostoRicerca;
+        this.input.setAttribute('aria-expanded', 'true');
+        this.attivo = -1;
+        this.input.removeAttribute('aria-activedescendant');
     }
 
-    function esci() {
-        // Un nome scritto per intero vale come scelta, se non è ambiguo.
-        const uguali = opzioni.filter(voce => voce.testo === normalizza(input.value));
-        if (!select.value && uguali.length === 1) scegli(uguali[0]);
-        chiudi();
+    sincronizza() {
+        const voce = this.opzioni.find(opzione => opzione.codice === this.select.value);
+        if (voce || !this.select.value) this.scegli(voce, false);
     }
 
-    /** Scorrere l'elenco con il dito, o uscirne con il mouse premuto, non è una scelta. */
-    function annullaScelta() {
-        sceltaInCorso = false;
-        if (uscitaRimandata) esci();
-    }
-
-    function sincronizza() {
-        const voce = opzioni.find(opzione => opzione.codice === select.value);
-        if (voce || !select.value) scegli(voce, false);
-    }
-
-    input.addEventListener('input', evento => {
-        evento.stopPropagation();
-        bozza = true;
-        if (select.value) {
-            select.value = '';
-            select.dispatchEvent(new Event('input', { bubbles: true }));
+    /** Con nuove opzioni chi sta scrivendo tiene il suo testo e i suggerimenti aperti seguono le opzioni nuove. */
+    rileggi() {
+        this.opzioni = leggiOpzioni(this.select);
+        if (!this.bozza || this.select.value) {
+            this.sincronizza();
+        } else if (!this.elenco.hidden) {
+            // La voce evidenziata con la tastiera resta quella, se c'è ancora: Invio sceglie ciò che si vede.
+            const evidenziata = this.visibili[this.attivo]?.codice;
+            this.apri();
+            const ritrovata = this.visibili.findIndex(voce => voce.codice === evidenziata);
+            if (ritrovata >= 0) this.evidenzia(ritrovata);
+            else if (this.input.value.trim()) this.evidenzia(0);
         }
-        apri();
-        if (input.value.trim()) evidenzia(0);
-    });
-    input.addEventListener('change', evento => evento.stopPropagation());
-    input.addEventListener('click', () => { if (elenco.hidden) apri(Boolean(select.value)); });
-    input.addEventListener('focus', () => {
-        uscitaRimandata = false;
-        input.select();
-    });
-    input.addEventListener('keydown', evento => {
-        sceltaInCorso = false;
-        const aperto = !elenco.hidden;
+    }
+
+    #scrivi(evento) {
+        evento.stopPropagation();
+        this.bozza = true;
+        if (this.select.value) {
+            this.select.value = '';
+            this.select.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+        this.apri();
+        if (this.input.value.trim()) this.evidenzia(0);
+    }
+
+    #tasto(evento) {
+        this.sceltaInCorso = false;
+        const aperto = !this.elenco.hidden;
         if (evento.key === 'ArrowDown' || evento.key === 'ArrowUp') {
             evento.preventDefault();
-            if (!aperto) apri(Boolean(select.value));
-            // Senza una voce evidenziata, Freccia giù parte dalla prima e Freccia su dall'ultima.
-            const passo = evento.key === 'ArrowDown' ? 1 : -1;
-            evidenzia(attivo < 0 ? Math.min(passo, 0) : attivo + passo);
+            this.#scorri(evento.key === 'ArrowDown' ? 1 : -1, aperto);
         } else if (evento.key === 'Enter' && aperto) {
             evento.preventDefault();
-            if (visibili[attivo]) scegli(visibili[attivo]);
+            if (this.visibili[this.attivo]) this.scegli(this.visibili[this.attivo]);
         } else if (evento.key === 'Escape' && aperto) {
             evento.preventDefault();
             evento.stopPropagation();
-            sincronizza();
-            chiudi();
+            this.sincronizza();
+            this.chiudi();
         }
-    });
-    input.addEventListener('blur', () => {
-        // Il click sul comune toccato arriva dopo e lo sceglie.
-        if (sceltaInCorso) uscitaRimandata = true;
-        else esci();
-    });
-    elenco.addEventListener('pointercancel', annullaScelta);
-    elenco.addEventListener('pointerleave', evento => { if (evento.pointerType === 'mouse') annullaScelta(); });
-    select.addEventListener('focus', () => input.focus());
-    select.addEventListener('change', sincronizza);
-    select.form?.addEventListener('reset', () => setTimeout(sincronizza));
-    new MutationObserver(() => input.toggleAttribute('aria-invalid', select.hasAttribute('aria-invalid')))
-        .observe(select, { attributes: true, attributeFilter: ['aria-invalid'] });
-    // Con nuove opzioni chi sta scrivendo tiene il suo testo e i suggerimenti aperti seguono le opzioni nuove.
-    const rileggi = () => {
-        opzioni = leggiOpzioni(select);
-        if (!bozza || select.value) {
-            sincronizza();
-        } else if (!elenco.hidden) {
-            // La voce evidenziata con la tastiera resta quella, se c'è ancora: Invio sceglie ciò che si vede.
-            const evidenziata = visibili[attivo]?.codice;
-            apri();
-            const ritrovata = visibili.findIndex(voce => voce.codice === evidenziata);
-            if (ritrovata >= 0) evidenzia(ritrovata);
-            else if (input.value.trim()) evidenzia(0);
-        }
-    };
-    new MutationObserver(rileggi).observe(select, { childList: true });
-    rileggi();
+    }
+
+    // Senza una voce evidenziata, Freccia giù parte dalla prima e Freccia su dall'ultima.
+    #scorri(passo, aperto) {
+        if (!aperto) this.apri(Boolean(this.select.value));
+        this.evidenzia(this.attivo < 0 ? Math.min(passo, 0) : this.attivo + passo);
+    }
+
+    // Un nome scritto per intero vale come scelta, se non è ambiguo.
+    #lascia() {
+        const uguali = this.opzioni.filter(voce => voce.testo === normalizza(this.input.value));
+        if (!this.select.value && uguali.length === 1) this.scegli(uguali[0]);
+        this.chiudi();
+    }
+
+    // Il click sul comune toccato arriva dopo e lo sceglie.
+    #esci() {
+        if (this.sceltaInCorso) this.uscitaRimandata = true;
+        else this.#lascia();
+    }
+
+    /** Scorrere l'elenco con il dito, o uscirne con il mouse premuto, non è una scelta. */
+    #annullaScelta() {
+        this.sceltaInCorso = false;
+        if (this.uscitaRimandata) this.#lascia();
+    }
+
+    collega() {
+        const { input, select } = this;
+        input.addEventListener('input', evento => this.#scrivi(evento));
+        input.addEventListener('change', evento => evento.stopPropagation());
+        input.addEventListener('click', () => { if (this.elenco.hidden) this.apri(Boolean(select.value)); });
+        input.addEventListener('focus', () => {
+            this.uscitaRimandata = false;
+            input.select();
+        });
+        input.addEventListener('keydown', evento => this.#tasto(evento));
+        input.addEventListener('blur', () => this.#esci());
+        this.elenco.addEventListener('pointercancel', () => this.#annullaScelta());
+        this.elenco.addEventListener('pointerleave', evento => { if (evento.pointerType === 'mouse') this.#annullaScelta(); });
+        select.addEventListener('focus', () => input.focus());
+        select.addEventListener('change', () => this.sincronizza());
+        select.form?.addEventListener('reset', () => setTimeout(() => this.sincronizza()));
+        new MutationObserver(() => input.toggleAttribute('aria-invalid', select.hasAttribute('aria-invalid')))
+            .observe(select, { attributes: true, attributeFilter: ['aria-invalid'] });
+        new MutationObserver(() => this.rileggi()).observe(select, { childList: true });
+        this.rileggi();
+    }
+}
+
+/**
+ * Collega il campo con ricerca a un <select> di comuni.
+ *
+ * @param {HTMLSelectElement} select scelta d'origine, che resta nel documento
+ * @param {{segnaposto?: string, segnapostoRicerca?: string}} [opzioni] testo mostrato nel campo vuoto e, se diverso,
+ *     quello mostrato con l'elenco aperto: un filtro vuoto dice «Tutti», ma appena lo si apre invita a scrivere; chiuso
+ *     l'elenco, anche con Esc, torna il primo
+ */
+export function collegaCampoComune(select, { segnaposto = 'Scrivi o scegli il comune', segnapostoRicerca = segnaposto } = {}) {
+    if (select.dataset.campoComuneAttivo) return;
+    select.dataset.campoComuneAttivo = 'true';
+    new CampoComune(select, { segnaposto, segnapostoRicerca }).collega();
 }
 
 /** Trasforma ogni select[data-campo-comune] dentro la radice in un campo con ricerca. */

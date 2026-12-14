@@ -1,5 +1,9 @@
 package it.unina.picus.catalogo.web;
 
+import static it.unina.picus.shared.OrariOfferta.SETTIMANA;
+import static it.unina.picus.shared.OrariOfferta.multipla;
+import static it.unina.picus.shared.OrariOfferta.singola;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
@@ -67,7 +71,7 @@ class OfferteMultipleIntegrazioneTest {
     @Test
     @DisplayName("Le misure scelte entrano tutte nell'offerta della OPT con la stessa modalità, e il registro lo annota")
     void aggiungeTutteLeMisure() throws Exception {
-        aggiungi(optA, "{\"misure\":[" + m03 + "," + m01 + "],\"tramiteProfessionista\":true}")
+        aggiungi(optA, multipla(true, m03, m01))
                 .andExpect(status().isNoContent()).andExpect(content().string(""));
 
         assertThat(righe(optA)).containsExactly(m01 + ":true:true", m03 + ":true:true");
@@ -83,7 +87,7 @@ class OfferteMultipleIntegrazioneTest {
     void aggiornaSenzaDuplicare() throws Exception {
         dichiaraUna(optA, m01, false).andExpect(status().isNoContent());
 
-        aggiungi(optA, "{\"misure\":[" + m01 + "," + m02 + "," + m02 + "],\"tramiteProfessionista\":true}")
+        aggiungi(optA, multipla(true, m01, m02, m02))
                 .andExpect(status().isNoContent());
 
         assertThat(righe(optA)).containsExactly(m01 + ":true:true", m02 + ":true:true");
@@ -94,11 +98,11 @@ class OfferteMultipleIntegrazioneTest {
     void tutteONessuna() throws Exception {
         jdbc.update("update catalogo_misure set attiva = false where id = ?", m02);
 
-        aggiungi(optA, "{\"misure\":[" + m01 + "," + m02 + "," + m03 + "],\"tramiteProfessionista\":false}")
+        aggiungi(optA, multipla(false, m01, m02, m03))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.messaggio").value("Misura non selezionabile"))
                 .andExpect(jsonPath("$.campi.misuraId").value("Seleziona una misura attiva del catalogo"));
-        aggiungi(optA, "{\"misure\":[" + m01 + ",999999],\"tramiteProfessionista\":false}")
+        aggiungi(optA, multipla(false, m01, 999999))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.campi.misuraId").value("Seleziona una misura attiva del catalogo"));
 
@@ -162,6 +166,67 @@ class OfferteMultipleIntegrazioneTest {
         assertThat(jdbc.queryForObject("select count(*) from catalogo_offerte_opt", Integer.class)).isZero();
     }
 
+    @Test
+    @DisplayName("#655 · Le pause sono ordinate per misura e le modifiche isolate per OPT")
+    void orariIndipendenti() throws Exception {
+        String corpo = """
+                {"misure":[%d,%d],"tramiteProfessionista":false,"fascePerMisura":{
+                   "%d":%s,"%d":[{"giorno":5,"inizio":"21:45","fine":"23:00"}]}}
+                """.formatted(m02, m01, m01, SETTIMANA, m02);
+        aggiungi(optA, corpo).andExpect(status().isNoContent());
+        dichiaraUna(optB, m02, false).andExpect(status().isNoContent());
+        consulta(optA).andExpect(jsonPath("$[0].fasce[0].fine").value("11:00"))
+                .andExpect(jsonPath("$[0].fasce[1].inizio").value("14:00"))
+                .andExpect(jsonPath("$[0].fasce[2].inizio").value("09:15"))
+                .andExpect(jsonPath("$[1].fasce[0].inizio").value("21:45"));
+        dichiaraUna(optA, m02, true).andExpect(status().isNoContent());
+        consulta(optA).andExpect(jsonPath("$[0].fasce.length()").value(3))
+                .andExpect(jsonPath("$[1].fasce[0].inizio").value("09:00"));
+        consulta(optB).andExpect(jsonPath("$[0].tramiteProfessionista").value(false));
+    }
+
+    @Test
+    @DisplayName("#655 · Una misura senza orari blocca l'intero salvataggio")
+    void mancaUnaMisura() throws Exception {
+        for (String chiave : List.of("0" + m01, String.valueOf(m02))) {
+            aggiungi(optA, """
+                    {"misure":[%d],"tramiteProfessionista":true,"fascePerMisura":{"%s":%s}}
+                    """.formatted(m01, chiave, SETTIMANA)).andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.campi.fascePerMisura").value("Usa gli identificativi esatti delle misure selezionate"));
+        }
+        aggiungi(optA, """
+                {"misure":[%d,%d],"tramiteProfessionista":true,"fascePerMisura":{"%d":%s}}
+                """.formatted(m01, m02, m01, SETTIMANA)).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.campi.fascePerMisura").value("Aggiungi almeno una fascia per la misura " + m02));
+        assertThat(righe(optA)).isEmpty();
+    }
+
+    @Test
+    @DisplayName("#655 · Nessun intervallo non valido può sostituire la dichiarazione precedente")
+    void modificaRespinta() throws Exception {
+        dichiaraUna(optA, m01, false).andExpect(status().isNoContent());
+        for (String fascia : List.of("", "{}", """
+                {"inizio":"09:00","fine":"11:00"}""", """
+                {"giorno":1,"inizio":"09:00"}""", """
+                {"giorno":1,"fine":"11:00"}""", """
+                {"giorno":1,"inizio":"09:00","fine":"09:00"}""", """
+                {"giorno":3,"inizio":"15:00","fine":"12:00"}""", """
+                {"giorno":8,"inizio":"09:00","fine":"11:00"}""", """
+                {"giorno":3,"inizio":"09:00:15","fine":"11:00"}""")) {
+            mvc.perform(put(MISURA, m01).with(user(optA.toString()).roles("OPT")).with(csrf())
+                    .contentType(MediaType.APPLICATION_JSON).content("""
+                            {"tramiteProfessionista":true,"fasce":[%s]}
+                            """.formatted(fascia))).andExpect(status().isBadRequest());
+        }
+        consulta(optA).andExpect(jsonPath("$[0].tramiteProfessionista").value(false))
+                .andExpect(jsonPath("$[0].fasce.length()").value(3));
+    }
+
+    private ResultActions consulta(UUID opt) throws Exception {
+        return mvc.perform(get("/api/catalogo/offerte-opt/{id}", opt).with(user(banco.toString()).roles("BANCO")))
+                .andExpect(status().isOk());
+    }
+
     private ResultActions aggiungi(UUID opt, String corpo) throws Exception {
         return mvc.perform(put(MISURE).with(user(opt.toString()).roles("OPT")).with(csrf())
                 .contentType(MediaType.APPLICATION_JSON).content(corpo));
@@ -169,7 +234,7 @@ class OfferteMultipleIntegrazioneTest {
 
     private ResultActions dichiaraUna(UUID opt, long misura, boolean tramiteProfessionista) throws Exception {
         return mvc.perform(put(MISURA, misura).with(user(opt.toString()).roles("OPT")).with(csrf())
-                .contentType(MediaType.APPLICATION_JSON).content("{\"tramiteProfessionista\":" + tramiteProfessionista + "}"));
+                .contentType(MediaType.APPLICATION_JSON).content(singola(tramiteProfessionista)));
     }
 
     /** Righe persistite della OPT come {@code misura:tramiteProfessionista:attiva}, ordinate per misura. */

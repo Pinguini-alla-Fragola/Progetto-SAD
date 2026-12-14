@@ -1,6 +1,6 @@
 package it.unina.picus.utenze.web;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.assertj.core.api.Assertions.assertThat;
 
 import java.nio.charset.StandardCharsets;
 import java.util.List;
@@ -55,14 +55,14 @@ class ImportazioneOptAccessiTest extends ImportazioneOptBlackBox {
 
         if (ruolo == RuoloUtente.BANCO) {
             // controllo positivo: lo stesso file, caricato dal Banco, viene elaborato
-            assertEquals(file == File.NON_VALIDO ? 400 : 200, risposta.getStatus());
+            assertThat(risposta.getStatus()).isEqualTo(file == File.NON_VALIDO ? 400 : 200);
             if (file == File.NUOVA_OPT) {
                 attendiUnInvito(nuova);
             }
             return;
         }
         ClientHttp.assertDiniegoSenzaCorpo(risposta);
-        assertEquals(prima, istantanea(), "nessun dato creato o modificato");
+        assertThat(istantanea()).as("nessun dato creato o modificato").isEqualTo(prima);
         assertInviiInvariati(invii);
     }
 
@@ -91,7 +91,7 @@ class ImportazioneOptAccessiTest extends ImportazioneOptBlackBox {
             sessione = http.accedi(banco);
             csrf = http.csrf(sessione);
             // la sessione del Banco era valida: il file è rifiutato nel merito, non per l'accesso
-            assertEquals(400, esegui(caricamento(sessione, csrf, new byte[0])).getStatus());
+            assertThat(esegui(caricamento(sessione, csrf, new byte[0])).getStatus()).isEqualTo(400);
             if (tipo == Sessione.SCADUTA) {
                 sessione.invalidate();
             } else {
@@ -104,7 +104,7 @@ class ImportazioneOptAccessiTest extends ImportazioneOptBlackBox {
         MockHttpServletResponse risposta = esegui(caricamento(sessione, csrf, contenuto));
 
         ClientHttp.assertNonAutenticatoSenzaDati(risposta);
-        assertEquals(prima, istantanea(), "nessun dato creato o modificato");
+        assertThat(istantanea()).as("nessun dato creato o modificato").isEqualTo(prima);
         assertInviiInvariati(invii);
     }
 

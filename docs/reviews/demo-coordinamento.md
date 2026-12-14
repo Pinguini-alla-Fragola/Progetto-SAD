@@ -119,10 +119,13 @@ finché il valore di `PICUS_DEMO_PASSWORD` resta lo stesso.
 
 ## Password del database e volumi esistenti
 
-Nella demo, aggiorna `PICUS_DB_PASSWORD` in `.env` e rilancia lo script.
+Nella demo, aggiorna `PICUS_DB_PASSWORD` o `RENDICONTAZIONE_DB_PASSWORD`
+in `.env` e rilancia lo script.
 Se usi Compose direttamente, includi `docker-compose.demo.yml` ed esegui
 di nuovo `docker compose up -d`. Il controllo delle credenziali della demo
-aggiorna PostgreSQL prima di avviare la webapp e conserva i dati.
+aggiorna PostgreSQL prima di avviare la webapp e il servizio di
+Rendicontazione e conserva i dati. Su un volume creato prima del servizio crea
+anche il suo ruolo e il suo database, quindi non serve nessun passo a mano.
 Usa una password su una sola riga. `docker compose restart` riavvia i
 container con le variabili già caricate. La
 [rotazione in esercizio](../esercizio-e-privacy.md#password-di-postgresql-in-esercizio) è manuale.

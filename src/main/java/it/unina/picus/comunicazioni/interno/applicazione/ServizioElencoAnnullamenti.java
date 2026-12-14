@@ -63,9 +63,14 @@ class ServizioElencoAnnullamenti implements ElencoAnnullamenti {
         Map<String, String> comuni = codici.isEmpty() ? Map.of() : catalogo.cercaComuni(codici).entrySet().stream()
                 .collect(Collectors.toMap(Map.Entry::getKey, comune -> comune.getValue().nome()));
         return avvisi.stream().map(avviso -> new RigaAnnullamento(avviso.id(), avviso.richiestaId(),
-                avviso.nomeMisura(), comuni.getOrDefault(avviso.comuneCodice(), avviso.comuneCodice()),
+                avviso.nomeMisura(), nomeComune(comuni, avviso.comuneCodice()),
                 avviso.destinatario(), avviso.inviataIl(), avviso.appuntamentoIl(), avviso.registratoIl(),
                 avviso.lettaIl())).toList();
+    }
+
+    /** Un avviso senza comune, per esempio di una richiesta a distanza, resta senza: la mappa vuota non accetta null. */
+    private static String nomeComune(Map<String, String> comuni, String codice) {
+        return codice == null ? null : comuni.getOrDefault(codice, codice);
     }
 
     private List<ParolaCercata> parole(String testo, boolean conOpt) {

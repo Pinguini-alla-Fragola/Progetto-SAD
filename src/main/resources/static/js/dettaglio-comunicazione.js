@@ -2,14 +2,15 @@
  * Pagina di una comunicazione (/comunicazioni/{id}). Testo e allegati arrivano già nella pagina: qui si collegano le
  * parti che cambiano. Al Banco: quanti hanno confermato la lettura, i destinatari con ricerca, comune, tipo e filtro per
  * lettura, dieci alla volta, il promemoria a chi non ha letto tra quelli dei filtri e gli avvisi email non partiti. A
- * chi l'ha ricevuta: «Confermo la lettura».
+ * chi l'ha ricevuta: la conferma all'apertura, predefinita, oppure «Confermo la lettura» se il Banco ha scelto la
+ * conferma esplicita.
  */
 import { iscrivi } from './aggiornamenti.js';
 import { api } from './area-client.js';
 import { avvisiEmail } from './avvisi-email.js';
 import { el } from './dom.js';
 import { DESTINATARI_PER_PAGINA, ElencoDestinatari, descriviDestinatario } from './elenco-destinatari.js';
-import { formattaDataOra } from './formato-data.js';
+import { formattaDataOra, formattaDataOraEstesa } from './formato-data.js';
 
 export { DESTINATARI_PER_PAGINA };
 
@@ -227,45 +228,89 @@ function avviaComunicazioneInviata(pagina, id, segui) {
     return carica();
 }
 
-/** Parte di chi ha ricevuto la comunicazione: la conferma di lettura, una volta sola. */
-function collegaConfermaLettura(pagina, id) {
-    const pulsante = pagina.querySelector('[data-conferma-lettura]');
-    if (!pulsante) return;
-    const richiesta = pagina.querySelector('[data-da-confermare]');
-    const fatta = pagina.querySelector('[data-confermata]');
-    const quando = pagina.querySelector('[data-confermata-il]');
-    const esito = pagina.querySelector('[data-conferma-esito]');
-    pulsante.addEventListener('click', async () => {
+/** {@return la frase della conferma: chi ha usato il pulsante l'ha confermata lui, all'apertura è confermata e basta} */
+export function testoConferma(allApertura) {
+    return allApertura ? 'Lettura confermata il' : 'Hai confermato la lettura il';
+}
+
+/** Codice del 409 con cui il server rifiuta la conferma all'apertura dopo che il Banco ha scelto il pulsante. */
+export const CODICE_CONFERMA_CON_PULSANTE = 'CONFERMA_CON_PULSANTE';
+
+/**
+ * Parte di chi ha ricevuto la comunicazione: la conferma di lettura, una volta sola. Con il pulsante la chiede chi
+ * legge; con la conferma all'apertura scelta dal Banco la pagina la chiede da sola appena è pronta, e se non riesce
+ * offre «Riprova». La richiesta dice da dove arriva: se il Banco intanto ha scelto il pulsante, la conferma
+ * all'apertura non vale, il riscontro resta da dare e la pagina si ricarica con «Confermo la lettura». La frase
+ * mostrata segue il riscontro salvato, anche quando era già stato dato in un'altra scheda.
+ *
+ * @param {() => void} ricarica ricarica la pagina, sostituibile nei test
+ * @returns {Promise<void> | undefined} la conferma all'apertura, se la pagina la chiede da sola
+ */
+function collegaConfermaLettura(pagina, id, ricarica) {
+    const scheda = pagina.querySelector('[data-conferma]');
+    const pulsante = scheda?.querySelector('[data-conferma-lettura]');
+    if (!pulsante) return undefined;
+    const allApertura = scheda.dataset.allApertura === 'true';
+    const origine = allApertura ? 'APERTURA' : 'PULSANTE';
+    const richiesta = scheda.querySelector('[data-da-confermare], [data-in-conferma]');
+    const fatta = scheda.querySelector('[data-confermata]');
+    const frase = scheda.querySelector('[data-confermata-frase]');
+    const quando = scheda.querySelector('[data-confermata-il]');
+    const tappa = scheda.querySelector('[data-tappa-conferma]');
+    const esito = scheda.querySelector('[data-conferma-esito]');
+
+    async function conferma({ sposta = true } = {}) {
         pulsante.disabled = true;
+        scheda.setAttribute('aria-busy', 'true');
         esito.classList.remove('picus-errore');
         esito.textContent = '';
         try {
-            const confermataIl = await api(percorso(id, '/ricezione'), { method: 'POST' });
-            quando.textContent = formattaDataOra(confermataIl);
+            const riscontro = await api(percorso(id, '/ricezione?origine=' + origine), { method: 'POST' });
+            const { confermataIl, confermataAllApertura } = riscontro;
+            const data = formattaDataOra(confermataIl);
+            // All'apertura la frase dice la data per intero: «Lettura confermata il 12 luglio 2026, 07:00».
+            quando.textContent = confermataAllApertura ? formattaDataOraEstesa(confermataIl) : data;
             quando.dateTime = confermataIl;
+            if (frase) frase.textContent = testoConferma(confermataAllApertura);
+            if (tappa) {
+                tappa.dataset.fatta = '';
+                tappa.querySelector('[data-tappa-quando]').textContent = data;
+            }
             richiesta.hidden = true;
             fatta.hidden = false;
-            fatta.focus();
+            // Il pulsante sparisce: il fuoco passa alla conferma. All'apertura resta dov'è, all'inizio della pagina.
+            if (sposta) fatta.focus();
             // Il contatore delle comunicazioni da confermare nel menu si aggiorna da solo.
             document.dispatchEvent(new Event('comunicazioni:ricezione-confermata'));
         } catch (errore) {
             mostraErrore(esito, errore);
+            if (errore.codice === CODICE_CONFERMA_CON_PULSANTE) {
+                // Il riscontro non c'è: la pagina nuova mostra «Confermo la lettura». Intanto niente «Riprova».
+                ricarica();
+                return;
+            }
+            pulsante.hidden = false;
             pulsante.disabled = false;
+        } finally {
+            scheda.removeAttribute('aria-busy');
         }
-    });
+    }
+
+    pulsante.addEventListener('click', () => conferma());
+    return allApertura ? conferma({ sposta: false }) : undefined;
 }
 
 /**
  * Avvio della pagina: la parte del Banco se la pagina ha le conferme, altrimenti quella di chi l'ha ricevuta.
  *
  * @param {Document} [documento] pagina della comunicazione
- * @param {{segui?: typeof iscrivi}} [dipendenze] iscrizione agli aggiornamenti automatici, sostituibile nei test
+ * @param {{segui?: typeof iscrivi, ricarica?: () => void}} [dipendenze] iscrizione agli aggiornamenti automatici e
+ *     ricarica della pagina, sostituibili nei test
  */
-export function avviaComunicazione(documento = document, { segui = iscrivi } = {}) {
+export function avviaComunicazione(documento = document, { segui = iscrivi, ricarica = () => location.reload() } = {}) {
     const pagina = documento.getElementById('contenuto');
     const id = pagina?.dataset.comunicazioneId;
     if (!id) return undefined;
     if (pagina.querySelector('[data-conferme]')) return avviaComunicazioneInviata(pagina, id, segui);
-    collegaConfermaLettura(pagina, id);
-    return undefined;
+    return collegaConfermaLettura(pagina, id, ricarica);
 }

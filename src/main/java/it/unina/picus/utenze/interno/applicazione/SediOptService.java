@@ -7,11 +7,13 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import it.unina.picus.shared.ControlloAccesso;
+import it.unina.picus.utenze.api.AccountAggiornato;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.interno.dominio.FotoProfiloOpt;
@@ -33,16 +35,18 @@ class SediOptService implements SediOptApi {
     private final FotoOptRepository foto;
     private final TransactionTemplate scrittura;
     private final TransactionTemplate lettura;
+    private final ApplicationEventPublisher eventi;
     private final Clock clock;
 
     SediOptService(AccountRepository accounts, ProfiloOptRepository profili, FotoOptRepository foto,
-            PlatformTransactionManager transazioni, Clock clock) {
+            PlatformTransactionManager transazioni, ApplicationEventPublisher eventi, Clock clock) {
         this.accounts = accounts;
         this.profili = profili;
         this.foto = foto;
         this.scrittura = new TransactionTemplate(transazioni);
         this.lettura = new TransactionTemplate(transazioni);
         this.lettura.setReadOnly(true);
+        this.eventi = eventi;
         this.clock = clock;
     }
 
@@ -61,6 +65,7 @@ class SediOptService implements SediOptApi {
                     esistente -> esistente.sostituisci(nuova.tipoMime(), nuova.contenuto()),
                     () -> foto.save(new FotoOptJpa(profilo.getAccountId(), nuova.tipoMime(), nuova.contenuto())));
             profilo.nuovaVersioneFoto(clock.millis());
+            eventi.publishEvent(new AccountAggiornato(opt.accountId()));
             return sede(profilo);
         });
     }
@@ -71,6 +76,7 @@ class SediOptService implements SediOptApi {
             ProfiloOptJpa profilo = profiloAttivoBloccato(opt);
             foto.deleteById(profilo.getAccountId());
             profilo.rimuoviFoto();
+            eventi.publishEvent(new AccountAggiornato(opt.accountId()));
             return sede(profilo);
         });
     }

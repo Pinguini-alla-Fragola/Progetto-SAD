@@ -1,5 +1,6 @@
 package it.unina.picus.catalogo.web;
 
+import static it.unina.picus.shared.OrariOfferta.singola;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
@@ -289,7 +290,7 @@ class GestioneCatalogoIntegrazioneTest {
             aggiorna(banco, "BANCO", id, corpo(codice, "Nome cambiato", "Descrizione", true, true))
                     .andExpect(status().isConflict())
                     .andExpect(jsonPath("$.codice").value("CONFLICT"))
-                    .andExpect(jsonPath("$.campi.codice").exists());
+                    .andExpect(jsonPath("$.campi.codice").isString());
 
             assertThat(catalogo()).isEqualTo(prima);
         }
@@ -303,7 +304,7 @@ class GestioneCatalogoIntegrazioneTest {
             aggiorna(banco, "BANCO", id, conStatoLetto(corpo("T01", "Nome corretto", "Descrizione", false, true), true))
                     .andExpect(status().isConflict())
                     .andExpect(jsonPath("$.codice").value("CONFLICT"))
-                    .andExpect(jsonPath("$.campi.attiva").exists());
+                    .andExpect(jsonPath("$.campi.attiva").isString());
             assertThat(rigaMisura(id)).isEqualTo("T01|Nome iniziale|Descrizione|false|false");
 
             aggiorna(banco, "BANCO", id, conStatoLetto(corpo("T01", "Nome corretto", "Descrizione", false, false), true))
@@ -323,7 +324,7 @@ class GestioneCatalogoIntegrazioneTest {
             aggiorna(banco, "BANCO", id, corpo("T01", "Nome", "Descrizione", false, true)
                     .replace("}", ",\"attivaLetta\":null}"))
                     .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.campi.attivaLetta").exists());
+                    .andExpect(jsonPath("$.campi.attivaLetta").isString());
         }
 
         @Test
@@ -397,7 +398,7 @@ class GestioneCatalogoIntegrazioneTest {
             dichiaraOfferta(id)
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.messaggio").value(MISURA_NON_SELEZIONABILE))
-                    .andExpect(jsonPath("$.campi.misuraId").exists());
+                    .andExpect(jsonPath("$.campi.misuraId").isString());
 
             assertThat(righeOfferta()).isEmpty();
         }
@@ -457,7 +458,7 @@ class GestioneCatalogoIntegrazioneTest {
             disattivaConCorpo(vuoto, "{}").andExpect(status().isOk());
             disattivaConCorpo(conCampi, "{\"attiva\":false}")
                     .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.campi.comando").exists());
+                    .andExpect(jsonPath("$.campi.comando").isString());
 
             assertThat(rigaMisura(vuoto)).endsWith("|false");
             assertThat(rigaMisura(conCampi)).endsWith("|true");
@@ -563,7 +564,7 @@ class GestioneCatalogoIntegrazioneTest {
             crea(banco, "BANCO", corpo)
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.codice").value("BAD_REQUEST"))
-                    .andExpect(jsonPath("$.campi." + campo).exists());
+                    .andExpect(jsonPath("$.campi." + campo).isString());
 
             assertThat(catalogo()).isEqualTo(prima);
         }
@@ -587,9 +588,9 @@ class GestioneCatalogoIntegrazioneTest {
         void erroriSegnalatiInsieme() throws Exception {
             crea(banco, "BANCO", "{\"codice\":\"\",\"nome\":\" \",\"descrizione\":\"\"}")
                     .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.campi.codice").exists())
-                    .andExpect(jsonPath("$.campi.nome").exists())
-                    .andExpect(jsonPath("$.campi.descrizione").exists());
+                    .andExpect(jsonPath("$.campi.codice").isString())
+                    .andExpect(jsonPath("$.campi.nome").isString())
+                    .andExpect(jsonPath("$.campi.descrizione").isString());
 
             assertThat(codiciSalvati()).containsExactlyElementsOf(CODICI_INIZIALI);
         }
@@ -633,7 +634,7 @@ class GestioneCatalogoIntegrazioneTest {
             crea(banco, "BANCO", corpo(codice, "Nome", "Descrizione", false))
                     .andExpect(status().isConflict())
                     .andExpect(jsonPath("$.codice").value("CONFLICT"))
-                    .andExpect(jsonPath("$.campi.codice").exists());
+                    .andExpect(jsonPath("$.campi.codice").isString());
 
             assertThat(catalogo()).isEqualTo(prima);
         }
@@ -670,7 +671,7 @@ class GestioneCatalogoIntegrazioneTest {
             aggiorna(banco, "BANCO", id, corpo)
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.codice").value("BAD_REQUEST"))
-                    .andExpect(jsonPath("$.campi." + campo).exists());
+                    .andExpect(jsonPath("$.campi." + campo).isString());
 
             assertThat(catalogo()).isEqualTo(prima);
         }
@@ -811,7 +812,7 @@ class GestioneCatalogoIntegrazioneTest {
         void ricercaErogatoriSuRichiestaStorica() throws Exception {
             long id = creaMisura("T01", "Misura di prova", "Descrizione", false);
             UUID erogatrice = dati.opt("OPT erogatrice di prova", "napoli");
-            mvc.perform(conCorpo(put(OFFERTA_MISURA, id), "{\"tramiteProfessionista\":false}")
+            mvc.perform(conCorpo(put(OFFERTA_MISURA, id), singola(false))
                             .with(come(erogatrice, "OPT")).with(csrf()))
                     .andExpect(status().isNoContent());
             UUID richiesta = idRichiesta(inviaRichiesta(id).andExpect(status().isCreated()).andReturn());
@@ -874,7 +875,7 @@ class GestioneCatalogoIntegrazioneTest {
     }
 
     private ResultActions dichiaraOfferta(long misura) throws Exception {
-        return mvc.perform(conCorpo(put(OFFERTA_MISURA, misura), "{\"tramiteProfessionista\":true}")
+        return mvc.perform(conCorpo(put(OFFERTA_MISURA, misura), singola(true))
                 .with(come(opt, "OPT")).with(csrf()));
     }
 

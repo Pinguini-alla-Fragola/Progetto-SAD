@@ -1,7 +1,7 @@
 package it.unina.picus.shared;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.fail;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.catchThrowable;
 
 import java.util.UUID;
 
@@ -10,10 +10,7 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.function.Executable;
 import org.opentest4j.TestAbortedException;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.context.ApplicationContext;
-import org.testcontainers.postgresql.PostgreSQLContainer;
 
 import it.unina.picus.richieste.api.RichiesteApi.RichiestaDettaglio;
 
@@ -24,22 +21,10 @@ import it.unina.picus.richieste.api.RichiesteApi.RichiestaDettaglio;
  * <p>Porta il solo tag {@code blackbox}: il tag della User Story si dichiara nella sottoclasse, perché
  * {@link Tag} è ereditato e una storia non deve eseguire i test di un'altra.</p>
  */
-@SpringBootTest
+@IntegrazionePostgresql
 @Tag("blackbox")
 public abstract class BlackBoxPostgresTest {
 
-    /**
-     * PostgreSQL 17 usa e getta, condiviso da tutte le classi della suite. Viene avviato una sola volta
-     * (contenitore singleton) e non ad ogni classe, perché le classi condividono lo stesso contesto
-     * Spring; Testcontainers lo elimina a fine esecuzione. {@link ServiceConnection} imposta la
-     * datasource del contesto.
-     */
-    @ServiceConnection
-    protected static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:17");
-
-    static {
-        POSTGRES.start();
-    }
 
     /** Costruttore per le sottoclassi di test; il contesto Spring è iniettato da JUnit. */
     protected BlackBoxPostgresTest() {
@@ -67,7 +52,7 @@ public abstract class BlackBoxPostgresTest {
     protected void assertNegatoSenzaModifiche(UUID richiestaId, Executable operazione) {
         RichiestaDettaglio prima = scenario.istantanea(richiestaId);
         assertNegato(operazione);
-        assertEquals(prima, scenario.istantanea(richiestaId), "la pratica deve restare invariata dopo il diniego");
+        assertThat(scenario.istantanea(richiestaId)).as("la pratica deve restare invariata dopo il diniego").isEqualTo(prima);
     }
 
     /**
@@ -79,15 +64,10 @@ public abstract class BlackBoxPostgresTest {
      * @param operazione operazione che deve essere negata
      */
     protected static void assertNegato(Executable operazione) {
-        try {
-            operazione.execute();
-        } catch (TestAbortedException sospeso) {
+        Throwable esito = catchThrowable(operazione::execute);
+        if (esito instanceof TestAbortedException sospeso) {
             throw sospeso;
-        } catch (SecurityException atteso) {
-            return;
-        } catch (Throwable altro) {
-            fail("atteso FORBIDDEN (SecurityException), ricevuto " + altro, altro);
         }
-        fail("atteso FORBIDDEN (SecurityException), l'operazione è stata eseguita");
+        assertThat(esito).as("atteso FORBIDDEN (SecurityException)").isInstanceOf(SecurityException.class);
     }
 }

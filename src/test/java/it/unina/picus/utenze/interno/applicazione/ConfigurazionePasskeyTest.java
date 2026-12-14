@@ -4,88 +4,67 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
-import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import com.yubico.webauthn.CredentialRepository;
 import com.yubico.webauthn.RelyingParty;
 
+/**
+ * Identificativo (rp-id) e origine delle passkey derivati dall'indirizzo pubblico, con gli eventuali valori forzati
+ * dalla configurazione: le combinazioni incoerenti o insicure bloccano l'avvio.
+ */
 @Tag("unit")
+@DisplayName("Configurazione della relying party delle passkey")
 class ConfigurazionePasskeyTest {
 
     private final ConfigurazionePasskey configurazione = new ConfigurazionePasskey();
     private final CredentialRepository credenziali = mock(CredentialRepository.class);
 
-    @Test
-    void identificativoEOrigineDerivanoDall_indirizzoPubblico() {
-        RelyingParty rp = configurazione.relyingParty(credenziali, "https://picus.esempio.it", "", "");
+    @ParameterizedTest(name = "{0}, rp-id \"{1}\", origine \"{2}\" -> {3} su {4}")
+    @CsvSource({
+            // identificativo e origine derivano dall'indirizzo pubblico
+            "https://picus.esempio.it, '', '', picus.esempio.it, https://picus.esempio.it",
+            // la porta fa parte dell'origine ma non dell'identificativo
+            "http://localhost:8080, '', '', localhost, http://localhost:8080",
+            // http è ammesso solo in locale
+            "http://127.0.0.1:8080, '', '', 127.0.0.1, http://127.0.0.1:8080",
+            // un identificativo forzato uguale all'host è ammesso
+            "https://picus.esempio.it, picus.esempio.it, '', picus.esempio.it, https://picus.esempio.it",
+            // un'origine forzata canonica, anche con una porta, è ammessa
+            "https://picus.esempio.it, '', https://picus.esempio.it:8443, picus.esempio.it, "
+                    + "https://picus.esempio.it:8443"
+    })
+    @DisplayName("Configurazioni ammesse: identificativo e unica origine attesi")
+    void configurazioneAmmessa(String indirizzo, String rpId, String origine, String idAtteso,
+            String origineAttesa) {
+        RelyingParty rp = configurazione.relyingParty(credenziali, indirizzo, rpId, origine);
 
-        assertThat(rp.getIdentity().getId()).isEqualTo("picus.esempio.it");
-        assertThat(rp.getOrigins()).containsExactly("https://picus.esempio.it");
+        assertThat(rp.getIdentity().getId()).isEqualTo(idAtteso);
+        assertThat(rp.getOrigins()).containsExactly(origineAttesa);
     }
 
-    @Test
-    void laPortaFaParteDell_origineMaNonDell_identificativo() {
-        RelyingParty rp = configurazione.relyingParty(credenziali, "http://localhost:8080", "", "");
-
-        assertThat(rp.getIdentity().getId()).isEqualTo("localhost");
-        assertThat(rp.getOrigins()).containsExactly("http://localhost:8080");
-    }
-
-    @Test
-    void unIdentificativoDiDominioSuperioreBloccaL_avvio() {
-        assertThatThrownBy(() -> configurazione.relyingParty(credenziali, "https://picus.esempio.it", "esempio.it",
-                "")).isInstanceOf(IllegalStateException.class);
-        assertThatThrownBy(() -> configurazione.relyingParty(credenziali, "https://picus.esempio.gov.it", "gov.it",
-                "")).isInstanceOf(IllegalStateException.class);
-    }
-
-    @Test
-    void unIdentificativoForzatoUgualeAll_hostEAmmesso() {
-        RelyingParty rp = configurazione.relyingParty(credenziali, "https://picus.esempio.it", "picus.esempio.it", "");
-
-        assertThat(rp.getIdentity().getId()).isEqualTo("picus.esempio.it");
-    }
-
-    @Test
-    void unIdentificativoNonCoerenteConL_origineBloccaL_avvio() {
-        assertThatThrownBy(() -> configurazione.relyingParty(credenziali, "https://picus.esempio.it", "altro.it", ""))
-                .isInstanceOf(IllegalStateException.class);
-        assertThatThrownBy(() -> configurazione.relyingParty(credenziali, "https://picus.esempio.it", "",
-                "https://altro.it")).isInstanceOf(IllegalStateException.class);
-    }
-
-    @Test
-    void unIndirizzoSenzaSchemaONonValidoBloccaL_avvio() {
-        assertThatThrownBy(() -> configurazione.relyingParty(credenziali, "picus.esempio.it", "", ""))
-                .isInstanceOf(IllegalStateException.class);
-    }
-
-    @Test
-    void l_origineDeveUsareHttpsEHttpSoloInLocale() {
-        assertThatThrownBy(() -> configurazione.relyingParty(credenziali, "http://picus.esempio.it", "", ""))
-                .isInstanceOf(IllegalStateException.class);
-        assertThatThrownBy(() -> configurazione.relyingParty(credenziali, "https://picus.esempio.it", "",
-                "http://picus.esempio.it")).isInstanceOf(IllegalStateException.class);
-        assertThat(configurazione.relyingParty(credenziali, "http://127.0.0.1:8080", "", "").getIdentity().getId())
-                .isEqualTo("127.0.0.1");
-    }
-
-    @Test
-    void l_origineForzataDeveEssereCanonica() {
-        for (String origine : new String[] { "https://picus.esempio.it/app", "https://picus.esempio.it?x=1",
-                "https://utente@picus.esempio.it", "https://picus.esempio.it#a" }) {
-            assertThatThrownBy(() -> configurazione.relyingParty(credenziali, "https://picus.esempio.it", "", origine))
-                    .as(origine).isInstanceOf(IllegalStateException.class);
-        }
-        RelyingParty rp = configurazione.relyingParty(credenziali, "https://picus.esempio.it", "",
-                "https://picus.esempio.it:8443");
-        assertThat(rp.getOrigins()).containsExactly("https://picus.esempio.it:8443");
-    }
-
-    @Test
-    void unIdentificativoDiPrimoLivelloBloccaL_avvio() {
-        assertThatThrownBy(() -> configurazione.relyingParty(credenziali, "https://picus.esempio.it", "it", ""))
+    @ParameterizedTest(name = "{3}: {0}, rp-id \"{1}\", origine \"{2}\"")
+    @CsvSource({
+            "https://picus.esempio.it, esempio.it, '', identificativo di dominio superiore",
+            "https://picus.esempio.gov.it, gov.it, '', identificativo di dominio superiore",
+            "https://picus.esempio.it, it, '', identificativo di primo livello",
+            "https://picus.esempio.it, altro.it, '', identificativo non coerente con l'origine",
+            "https://picus.esempio.it, '', https://altro.it, origine non coerente con l'identificativo",
+            "picus.esempio.it, '', '', indirizzo senza schema",
+            "http://picus.esempio.it, '', '', http fuori dal locale",
+            "https://picus.esempio.it, '', http://picus.esempio.it, origine forzata in http",
+            "https://picus.esempio.it, '', https://picus.esempio.it/app, origine forzata con percorso",
+            "https://picus.esempio.it, '', https://picus.esempio.it?x=1, origine forzata con query",
+            "https://picus.esempio.it, '', https://utente@picus.esempio.it, origine forzata con utente",
+            "https://picus.esempio.it, '', https://picus.esempio.it#a, origine forzata con frammento"
+    })
+    @DisplayName("Configurazioni incoerenti o insicure bloccano l'avvio")
+    void configurazioneRifiutata(String indirizzo, String rpId, String origine, String caso) {
+        assertThatThrownBy(() -> configurazione.relyingParty(credenziali, indirizzo, rpId, origine))
+                .as(caso)
                 .isInstanceOf(IllegalStateException.class);
     }
 }
