@@ -56,7 +56,8 @@ function prepara(t, risposte) {
     const chiamate = [];
     t.mock.method(globalThis, 'fetch', async (url, opzioni = {}) => {
         if (url === '/api/auth/csrf') return Response.json({ headerName: 'X-CSRF-TOKEN', token: 'csrf' });
-        chiamate.push({ url, metodo: opzioni.method, file: opzioni.body?.file });
+        chiamate.push({ url, metodo: opzioni.method, file: opzioni.body?.file,
+            controllo: opzioni.headers['X-Picus-Controllo-CSV'] });
         const risposta = risposte[url];
         if (!risposta) throw new Error('URL imprevisto: ' + url);
         return typeof risposta === 'function' ? risposta() : risposta.clone();
@@ -98,6 +99,7 @@ test('Il Banco confronta i valori, annulla e sostituisce il file senza confermar
     assert.doesNotMatch(ui.rapporto.textContent, /Nel file|A-01/);
     assert.equal(ui.invio.disabled, true);
     assert.equal(ui.chiamate.length, 2);
+    assert.notEqual(ui.chiamate[0].controllo, ui.chiamate[1].controllo);
     assert.deepEqual(ui.mutazioni, []);
 });
 
@@ -168,7 +170,10 @@ test('scelto il file, il controllo mostra l’esito previsto di ogni riga e abil
 
     await ui.scegli('opt.csv');
 
-    assert.deepEqual(ui.chiamate, [{ url: '/api/opt/importazioni/verifica', metodo: 'POST', file: ui.file.files[0] }]);
+    assert.equal(ui.chiamate.length, 1);
+    const [{ controllo, ...richiesta }] = ui.chiamate;
+    assert.ok(controllo);
+    assert.deepEqual(richiesta, { url: '/api/opt/importazioni/verifica', metodo: 'POST', file: ui.file.files[0] });
     assert.equal(ui.nomeFile.textContent, 'opt.csv', 'il campo file è invisibile: il nome scelto compare nella zona');
     assert.equal(ui.nomeFile.hidden, false);
     assert.equal(ui.pronto.textContent, 'Su 2 righe: 1 nuova, 0 da aggiornare, 0 invariate, 1 con errori.');
@@ -227,6 +232,8 @@ test('importato il file controllato, l’elenco Account si aggiorna e per un alt
     await ui.form.dispatch('submit');
 
     assert.deepEqual(ui.chiamate.map(chiamata => chiamata.url), ['/api/opt/importazioni/verifica', '/api/opt/importazioni']);
+    assert.ok(ui.chiamate[0].controllo);
+    assert.equal(ui.chiamate[1].controllo, ui.chiamate[0].controllo);
     assert.equal(ui.esito.textContent, 'Importazione completata su 2 righe: 1 creata, 0 aggiornate, 0 invariate, 1 scartata.');
     assert.match(ui.rapporto.textContent, /Riga 2.*Creata/);
     assert.deepEqual(ui.mutazioni, ['account']);

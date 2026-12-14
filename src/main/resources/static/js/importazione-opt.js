@@ -206,8 +206,8 @@ class ImportazioneOpt {
         this.passo = form.querySelector('#csv-file-pronto');
         this.nomeFile = form.querySelector('[data-nome-file]');
         this.invioInCorso = false;
-        /** File controllato con righe da importare: solo questo si può importare. */
-        this.fileVerificato = null;
+        /** File e identificativo del confronto mostrato in questa scheda. */
+        this.verifica = null;
         /** Controlli del file: uno nuovo annulla il precedente, la cui risposta arriverebbe tardi. */
         this.controlli = new LetturaRecente();
     }
@@ -218,7 +218,7 @@ class ImportazioneOpt {
 
     aggiornaStatoFile() {
         const { file } = this;
-        if (this.invio) this.invio.disabled = this.invioInCorso || !file || file !== this.fileVerificato;
+        if (this.invio) this.invio.disabled = this.invioInCorso || !file || file !== this.verifica?.file;
         if (this.annulla) this.annulla.hidden = this.invioInCorso || !file;
     }
 
@@ -242,7 +242,7 @@ class ImportazioneOpt {
     annullaControllo() {
         if (this.invioInCorso) return;
         this.controlli.annulla();
-        this.fileVerificato = null;
+        this.verifica = null;
         this.form.reset();
         this.mostraNomeFile(null);
         pulisciErroriForm(this.form);
@@ -256,7 +256,7 @@ class ImportazioneOpt {
     /** Controlla il file scelto senza registrare nulla e mostra che cosa succederebbe a ogni riga. */
     async verificaFile() {
         const controllo = this.controlli.avvia();
-        this.fileVerificato = null;
+        this.verifica = null;
         pulisciErroriForm(this.form);
         mostraEsito(this.esito, '');
         this.nascondiRapporto();
@@ -270,9 +270,11 @@ class ImportazioneOpt {
         }
         this.scriviPasso('Controllo del file in corso…');
         try {
+            // Due schede possono aver controllato lo stesso file prima e dopo una modifica della sede.
+            const headers = { 'X-Picus-Controllo-CSV': crypto.randomUUID() };
             const risultato = await api('/api/opt/importazioni/verifica',
-                { method: 'POST', body: corpoConFile(file), signal: controllo.signal });
-            if (controllo.attuale()) this.mostraVerifica(risultato, file);
+                { method: 'POST', body: corpoConFile(file), headers, signal: controllo.signal });
+            if (controllo.attuale()) this.mostraVerifica(risultato, { file, headers });
         } catch (causa) {
             if (controllo.attuale()) this.verificaNonRiuscita(causa);
         } finally {
@@ -280,7 +282,7 @@ class ImportazioneOpt {
         }
     }
 
-    mostraVerifica(risultato, file) {
+    mostraVerifica(risultato, verifica) {
         const righe = Array.isArray(risultato?.righe) ? risultato.righe : [];
         const { testo, daImportare } = riepilogoVerifica(righe);
         const confronti = risultato?.confronti ?? {};
@@ -290,7 +292,7 @@ class ImportazioneOpt {
         if (modifiche.some(c => c.email)) note.push('Le email diverse vanno corrette dal dettaglio dell’account.');
         this.scriviPasso(note.join(' '));
         if (righe.length) renderReport(this.rapporto, righe, ETICHETTE_PREVISTE, confronti);
-        this.fileVerificato = daImportare ? file : null;
+        this.verifica = daImportare ? verifica : null;
     }
 
     verificaNonRiuscita(causa) {
@@ -309,7 +311,7 @@ class ImportazioneOpt {
         pulisciErroriForm(this.form);
         mostraEsito(this.esito, '');
         const { file } = this;
-        if (file && file !== this.fileVerificato) return;
+        if (file && file !== this.verifica?.file) return;
         const errore = erroreFile(file);
         if (errore) {
             mostraEsito(this.esito, errore, { errore: true });
@@ -320,7 +322,8 @@ class ImportazioneOpt {
         mostraEsito(this.esito, 'Importazione in corso…');
         let risultato;
         try {
-            risultato = await api('/api/opt/importazioni', { method: 'POST', body: corpoConFile(file) });
+            risultato = await api('/api/opt/importazioni',
+                { method: 'POST', body: corpoConFile(file), headers: this.verifica.headers });
         } catch (causa) {
             await this.importazioneNonRiuscita(causa);
             return;
@@ -333,7 +336,7 @@ class ImportazioneOpt {
     /** Durante l'invio file e pulsante sono fermi; alla fine il file va scelto e controllato di nuovo. */
     occupa(inCorso) {
         this.invioInCorso = inCorso;
-        if (!inCorso) this.fileVerificato = null;
+        if (!inCorso) this.verifica = null;
         if (this.campoFile) this.campoFile.disabled = inCorso;
         this.aggiornaStatoFile();
     }

@@ -63,7 +63,7 @@ class VerificaImportazioneOptTest {
                         tuple(2L, Esito.CREATA, List.of()),
                         tuple(3L, Esito.AGGIORNATA, List.of()),
                         tuple(4L, Esito.SCARTATA, List.of("Inserisci un indirizzo email valido.")));
-        verify(elaborazione, never()).applica(any(UUID.class), anyLong(), any(DatiOpt.class));
+        verify(elaborazione, never()).applica(any(UUID.class), anyLong(), any(DatiOpt.class), any());
     }
 
     @Test

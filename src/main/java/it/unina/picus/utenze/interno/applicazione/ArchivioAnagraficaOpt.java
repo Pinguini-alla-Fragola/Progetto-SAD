@@ -52,8 +52,11 @@ public interface ArchivioAnagraficaOpt {
      * @param email email di accesso
      * @param codiceStruttura codice struttura dell'OPT, {@code null} se l'account non ha un profilo OPT
      * @param comuneCodice comune attuale dell'OPT, {@code null} se l'account non ha un profilo OPT
-     * @param haSede se il cambio di comune eliminerebbe una sede registrata
+     * @param sede dati che il cambio di comune eliminerebbe, {@code null} in assenza di sede
      */
     record AnagraficaAttuale(RuoloUtente ruolo, boolean revocato, String nome, String email, String codiceStruttura,
-            String comuneCodice, boolean haSede) {}
+            String comuneCodice, Sede sede) {}
+
+    /** Dati usati per riconoscere la sede anche quando cambia solo una coordinata. */
+    record Sede(String indirizzo, Double latitudine, Double longitudine) {}
 }

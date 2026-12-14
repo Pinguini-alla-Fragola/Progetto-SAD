@@ -49,7 +49,10 @@ class ArchivioAnagraficaOptJpa implements ArchivioAnagraficaOpt {
         var profilo = profili.findById(account.getId());
         return new AnagraficaAttuale(account.getRuolo(), account.isRevocato(), account.getNome(),
                 account.getEmail(), profilo.map(ProfiloOptJpa::getCodiceStruttura).orElse(null),
-                profilo.map(ProfiloOptJpa::getComuneCodice).orElse(null), profilo.filter(ProfiloOptJpa::haSede).isPresent());
+                profilo.map(ProfiloOptJpa::getComuneCodice).orElse(null),
+                profilo.filter(ProfiloOptJpa::haSede)
+                        .map(p -> new Sede(p.getSedeIndirizzo(), p.getSedeLatitudine(), p.getSedeLongitudine()))
+                        .orElse(null));
     }
 
     @Override

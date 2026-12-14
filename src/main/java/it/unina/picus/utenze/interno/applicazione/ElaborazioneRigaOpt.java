@@ -38,23 +38,23 @@ class ElaborazioneRigaOpt {
      * @param autore account del Banco che conferma l'importazione
      * @param numeroRiga prima linea fisica della riga nel CSV
      * @param dati anagrafica convalidata
+     * @param sedePrevista impronta della sede segnalata per la riga, nulla se mancava l'avviso
      * @return esito della riga, con l'indicazione dell'invito accodato per le nuove OPT
      * @throws DatiOptNonValidiException se l'anagrafica è in conflitto con i dati persistenti
      */
     @Transactional(propagation = Propagation.REQUIRES_NEW)
-    public RisultatoRiga applica(UUID autore, long numeroRiga, DatiOpt dati) {
+    public RisultatoRiga applica(UUID autore, long numeroRiga, DatiOpt dati, String sedePrevista) {
         dati = registrazione.conComuneCanonico(dati);
         try {
             var accountId = archivio.cercaAccountPerCodiceStruttura(dati.codiceStruttura());
             if (accountId.isEmpty()) {
-                var account = registrazione.creaAccount(dati, autore);
-                codaInviti.accoda(account.getId());
+                codaInviti.accoda(registrazione.creaAccount(dati, autore));
                 String messaggio = invioEmail.isSimulato()
                         ? "Invito di attivazione accodato in modalità simulata."
                         : "Invito di attivazione accodato. In caso di mancata ricezione, reinviarlo dalla gestione utenze.";
                 return new RisultatoRiga(numeroRiga, Esito.CREATA, List.of(messaggio));
             }
-            return aggiorna(numeroRiga, dati, accountId.orElseThrow());
+            return aggiorna(numeroRiga, dati, accountId.orElseThrow(), sedePrevista);
         } catch (DataIntegrityViolationException ex) {
             throw ConflittiAnagraficaOpt.classifica(ex);
         }
@@ -78,13 +78,18 @@ class ElaborazioneRigaOpt {
             return new Previsione(new RisultatoRiga(numeroRiga, Esito.CREATA, List.of()), null);
         }
         UUID id = accountId.orElseThrow();
-        return confronta(numeroRiga, canonici, archivio.leggi(id).orElseThrow());
+        return confronta(numeroRiga, canonici, id, archivio.leggi(id).orElseThrow());
     }
 
     /** Rilegge lo stato corrente sotto lock prima di modificare l'anagrafica. */
-    private RisultatoRiga aggiorna(long numeroRiga, DatiOpt dati, UUID accountId) {
+    private RisultatoRiga aggiorna(long numeroRiga, DatiOpt dati, UUID accountId, String sedePrevista) {
         var attuale = archivio.bloccaPerAggiornare(accountId).orElseThrow();
-        RisultatoRiga esito = confronta(numeroRiga, dati, attuale).risultato();
+        var previsione = confronta(numeroRiga, dati, accountId, attuale);
+        if (previsione.sedeDaRimuovere() != null && !previsione.sedeDaRimuovere().equals(sedePrevista)) {
+            return scartata(numeroRiga, "Il cambio di comune rimuoverebbe una sede non verificata. "
+                    + "Ripeti il controllo del file prima di confermare la riga.").risultato();
+        }
+        RisultatoRiga esito = previsione.risultato();
         if (esito.esito() == Esito.AGGIORNATA) {
             archivio.salva(accountId, dati.nome(), dati.comuneCodice());
         }
@@ -92,7 +97,7 @@ class ElaborazioneRigaOpt {
     }
 
     /** Confronta la riga con la OPT registrata con lo stesso codice struttura. */
-    private Previsione confronta(long numeroRiga, DatiOpt dati, AnagraficaAttuale attuale) {
+    private Previsione confronta(long numeroRiga, DatiOpt dati, UUID accountId, AnagraficaAttuale attuale) {
         if (attuale.revocato()) {
             return scartata(numeroRiga, "Utenza OPT revocata. Gestire la riga manualmente.");
         }
@@ -110,11 +115,13 @@ class ElaborazioneRigaOpt {
         if (!aggiorna && !emailDiversa) {
             return new Previsione(risultato, null);
         }
+        String sedeDaRimuovere = cambiaComune && attuale.sede() != null
+                ? AvvisiSedeOpt.impronta(accountId, attuale, dati.comuneCodice()) : null;
         return new Previsione(risultato, new Confronto(dati.codiceStruttura(),
                 new Valori(attuale.nome(), dati.nome()),
                 new Valori(attuale.comuneCodice(), dati.comuneCodice()),
                 emailDiversa ? new Valori(attuale.email(), dati.email()) : null,
-                cambiaComune && attuale.haSede()));
+                sedeDaRimuovere != null), sedeDaRimuovere);
     }
 
     private static Previsione scartata(long numeroRiga, String motivo) {
@@ -122,5 +129,9 @@ class ElaborazioneRigaOpt {
     }
 
     /** Alla conferma si restituisce solo il risultato, senza il confronto riservato all'anteprima. */
-    record Previsione(RisultatoRiga risultato, Confronto confronto) {}
+    record Previsione(RisultatoRiga risultato, Confronto confronto, String sedeDaRimuovere) {
+        Previsione(RisultatoRiga risultato, Confronto confronto) {
+            this(risultato, confronto, null);
+        }
+    }
 }

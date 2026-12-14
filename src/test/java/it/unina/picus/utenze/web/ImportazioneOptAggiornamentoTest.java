@@ -2,6 +2,7 @@ package it.unina.picus.utenze.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -77,7 +78,12 @@ class ImportazioneOptAggiornamentoTest extends ImportazioneOptBlackBox {
         jdbc.update("update utenze_profili_opt set sede_indirizzo = 'Via Toledo 10', sede_latitudine = 40.8413, "
                 + "sede_longitudine = 14.2488, foto_versione = 7 where account_id = ?", opt.id());
 
-        importa(csv(modifica.applica(rigaDi(opt))));
+        var sessione = http.accedi(scenario.banco());
+        byte[] file = csv(modifica.applica(rigaDi(opt))).getBytes(StandardCharsets.UTF_8);
+        var anteprima = esegui(caricamento(IMPORTAZIONI + "/verifica", sessione, http.csrf(sessione), file));
+        assertThat(anteprima.getStatus()).isEqualTo(200);
+        var risposta = esegui(caricamento(sessione, http.csrf(sessione), file));
+        assertEsito(modifica.esito(), report(risposta), 2);
 
         Map<String, Object> profilo = jdbc.queryForMap("select sede_indirizzo, sede_latitudine, sede_longitudine, "
                 + "foto_versione from utenze_profili_opt where account_id = ?", opt.id());
