@@ -23,16 +23,16 @@ import java.util.List;
 
     /** @return la versione letta, obbligatoria */
     int versioneLetta() {
-<span class="pc bpc" id="L26" title="2 of 4 branches missed.">        if (versione == null || versione &lt; 0) {</span>
-<span class="nc" id="L27">            throw new DatiJsonNonValidiException(&quot;versione&quot;, VERSIONE_NON_VALIDA);</span>
+<span class="fc bfc" id="L26" title="All 4 branches covered.">        if (versione == null || versione &lt; 0) {</span>
+<span class="fc" id="L27">            throw new DatiJsonNonValidiException(&quot;versione&quot;, VERSIONE_NON_VALIDA);</span>
         }
 <span class="fc" id="L29">        return versione;</span>
     }
 
     /** @return le fasce, almeno una */
     List&lt;FasciaSettimanale&gt; fasceIndicate() {
-<span class="pc bpc" id="L34" title="2 of 4 branches missed.">        if (fasce == null || fasce.isEmpty()) {</span>
-<span class="nc" id="L35">            throw new DatiJsonNonValidiException(&quot;fasce&quot;, &quot;Aggiungi almeno una fascia&quot;);</span>
+<span class="pc bpc" id="L34" title="1 of 4 branches missed.">        if (fasce == null || fasce.isEmpty()) {</span>
+<span class="fc" id="L35">            throw new DatiJsonNonValidiException(&quot;fasce&quot;, &quot;Aggiungi almeno una fascia&quot;);</span>
         }
 <span class="fc" id="L37">        return fasce;</span>
     }

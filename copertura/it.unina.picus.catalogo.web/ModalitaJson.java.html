@@ -10,16 +10,16 @@ import it.unina.picus.shared.JsonRigoroso;
  * @param tramiteProfessionista erogazione tramite un professionista esterno
  */
 @JsonRigoroso(campo = OffertaJson.CAMPO, messaggio = ModalitaJson.MESSAGGIO)
-<span class="nc" id="L13">record ModalitaJson(@FormatoJson(OffertaJson.MESSAGGIO) Boolean tramiteProfessionista) {</span>
+<span class="fc" id="L13">record ModalitaJson(@FormatoJson(OffertaJson.MESSAGGIO) Boolean tramiteProfessionista) {</span>
 
     static final String MESSAGGIO = &quot;Indica soltanto tramiteProfessionista come valore booleano&quot;;
 
     /** @return la modalità indicata, obbligatoria */
     boolean valore() {
-<span class="nc bnc" id="L19" title="All 2 branches missed.">        if (tramiteProfessionista == null) {</span>
+<span class="pc bpc" id="L19" title="1 of 2 branches missed.">        if (tramiteProfessionista == null) {</span>
 <span class="nc" id="L20">            throw new DatiJsonNonValidiException(OffertaJson.CAMPO, OffertaJson.MESSAGGIO);</span>
         }
-<span class="nc" id="L22">        return tramiteProfessionista;</span>
+<span class="fc" id="L22">        return tramiteProfessionista;</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

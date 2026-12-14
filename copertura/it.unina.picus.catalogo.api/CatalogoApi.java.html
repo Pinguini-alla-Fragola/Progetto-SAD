@@ -164,7 +164,7 @@ public final class CatalogoApi {
 
         /** Rifiuta giorni inesistenti, estremi incompleti e intervalli vuoti o invertiti. */
 <span class="fc" id="L166">        public FasciaSettimanale {</span>
-<span class="pc bpc" id="L167" title="1 of 4 branches missed.">            if (giorno &lt; 1 || giorno &gt; 7) {</span>
+<span class="fc bfc" id="L167" title="All 4 branches covered.">            if (giorno &lt; 1 || giorno &gt; 7) {</span>
 <span class="fc" id="L168">                throw new IllegalArgumentException(&quot;Indica un giorno della settimana&quot;);</span>
             }
 <span class="fc bfc" id="L170" title="All 4 branches covered.">            if (!orarioValido(inizio) || !orarioValido(fine)) {</span>

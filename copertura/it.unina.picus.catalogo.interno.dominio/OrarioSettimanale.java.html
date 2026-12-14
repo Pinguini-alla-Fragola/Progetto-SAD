@@ -25,9 +25,9 @@ public final class OrarioSettimanale {
 <span class="fc" id="L25">        List&lt;FasciaSettimanale&gt; unite = new ArrayList&lt;&gt;();</span>
 <span class="fc bfc" id="L26" title="All 2 branches covered.">        for (FasciaSettimanale fascia : fasce.stream().sorted(CRONOLOGICO).toList()) {</span>
 <span class="fc bfc" id="L27" title="All 2 branches covered.">            FasciaSettimanale ultima = unite.isEmpty() ? null : unite.getLast();</span>
-<span class="pc bpc" id="L28" title="1 of 6 branches missed.">            if (ultima != null &amp;&amp; ultima.giorno() == fascia.giorno() &amp;&amp; fascia.inizio().compareTo(ultima.fine()) &lt;= 0) {</span>
-<span class="nc bnc" id="L29" title="All 2 branches missed.">                if (fascia.fine().compareTo(ultima.fine()) &gt; 0) {</span>
-<span class="nc" id="L30">                    unite.set(unite.size() - 1, new FasciaSettimanale(ultima.giorno(), ultima.inizio(), fascia.fine()));</span>
+<span class="fc bfc" id="L28" title="All 6 branches covered.">            if (ultima != null &amp;&amp; ultima.giorno() == fascia.giorno() &amp;&amp; fascia.inizio().compareTo(ultima.fine()) &lt;= 0) {</span>
+<span class="pc bpc" id="L29" title="1 of 2 branches missed.">                if (fascia.fine().compareTo(ultima.fine()) &gt; 0) {</span>
+<span class="fc" id="L30">                    unite.set(unite.size() - 1, new FasciaSettimanale(ultima.giorno(), ultima.inizio(), fascia.fine()));</span>
                 }
             } else {
 <span class="fc" id="L33">                unite.add(fascia);</span>

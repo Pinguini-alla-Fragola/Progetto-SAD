@@ -37,8 +37,8 @@ class ServizioOrariTrattativa implements OrariTrattativaApi {
 <span class="fc" id="L37">        RegoleAccessoRichiesta.verificaRuoloTrattativa(attore);</span>
 <span class="fc" id="L38">        var pratica = richieste.cercaPerId(richiestaId).orElseThrow(RisorsaRichiesteNonTrovataException::new);</span>
 <span class="fc" id="L39">        RegoleAccessoRichiesta.parteNellaTrattativa(attore, pratica.soggetti());</span>
-<span class="pc bpc" id="L40" title="1 of 2 branches missed.">        if (!pratica.trattativaAperta()) {</span>
-<span class="nc" id="L41">            return Optional.empty();</span>
+<span class="fc bfc" id="L40" title="All 2 branches covered.">        if (!pratica.trattativaAperta()) {</span>
+<span class="fc" id="L41">            return Optional.empty();</span>
         }
 <span class="fc" id="L43">        var erogatore = utenze.cercaAccount(pratica.erogatoreId()).orElseThrow(RisorsaRichiesteNonTrovataException::new);</span>
 <span class="fc bfc" id="L44" title="All 2 branches covered.">        if (erogatore.ruolo() != RuoloUtente.OPT) {</span>
