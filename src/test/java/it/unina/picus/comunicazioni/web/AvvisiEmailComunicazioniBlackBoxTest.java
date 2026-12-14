@@ -147,8 +147,9 @@ class AvvisiEmailComunicazioniBlackBoxTest extends BlackBoxPostgresTest {
     private static final Set<String> CAMPI_AVVISO =
             Set.of("destinatarioId", "nomeVisualizzato", "stato", "tentativi", "aggiornatoIl");
     private static final Pattern LINK = Pattern.compile("https?://[^\\s\"'<>]+");
-    /** Percorsi della misurazione delle aperture (#262), attiva di default: immagine e preferenze dell'account. */
-    private static final List<String> MISURAZIONE = List.of("/email/aperture/", "/account/preferenze-email");
+    private static final String LETTURA = "/api/comunicazioni/riepilogo-lettura";
+    /** Unico parametro del link dell'avviso (#262): il codice casuale che conta l'apertura dal pulsante. */
+    private static final Pattern CODICE_LINK = Pattern.compile("da-email=[0-9a-f]{64}");
 
     /** Ruoli della matrice ruolo × risorsa. */
     enum Attore {
@@ -269,15 +270,13 @@ class AvvisiEmailComunicazioniBlackBoxTest extends BlackBoxPostgresTest {
             assertThat(email.file()).as("l'allegato della comunicazione non è tra le parti dell'email")
                     .noneMatch(nome -> nome.contains(marcatore) || nome.endsWith(".txt"));
             Set<String> link = linkDi(email);
-            assertThat(link).as(() -> "un solo link, a PICUS: " + link).hasSize(1);
-            assertThat(indirizziDi(email)).filteredOn(AvvisiEmailComunicazioniBlackBoxTest::dellaMisurazione)
-                    .as("oltre all'avviso solo immagine e preferenze della misurazione, su PICUS")
-                    .allSatisfy(altro -> assertThat(altro).startsWith(senzaBarraFinale(baseUrl) + "/"));
+            assertThat(link).as(() -> "un solo link, a PICUS, senza immagini di misurazione: " + link).hasSize(1);
             String indirizzo = link.iterator().next();
             assertThat(indirizzo)
                     .as(() -> "link fuori da PICUS: " + indirizzo).startsWith(senzaBarraFinale(baseUrl) + "/");
             URI uri = URI.create(indirizzo);
-            assertThat(uri.getRawQuery()).as("nessun parametro nel link: niente token").isNull();
+            assertThat(uri.getRawQuery()).as("solo il codice che conta l'apertura dal pulsante: niente token")
+                    .matches(CODICE_LINK);
             assertThat(uri.getRawFragment()).as("nessun frammento nel link: niente token").isNull();
             assertThat(indirizzo.toLowerCase(Locale.ROOT)).as("nessun token nel link").doesNotContain("token");
         }
@@ -296,11 +295,13 @@ class AvvisiEmailComunicazioniBlackBoxTest extends BlackBoxPostgresTest {
         UUID id = invia(banco, "GRUPPO_OPT_E_OPERATORI", List.of(opt, operatore), marcatore);
         attendiAvvisi(banco, id, tuttiTrattati());
         Account emailDi = attore == Attore.DESTINATARIO_OPERATORE ? operatore : opt;
-        String percorso = URI.create(unicoLink(posta.per(emailDi.email()).get(0))).getRawPath();
+        URI link = URI.create(unicoLink(posta.per(emailDi.email()).get(0)));
+        String percorso = link.getRawPath();
+        String conCodice = percorso + "?" + link.getRawQuery();
 
         // Il link si apre come nel browser, senza sessione: PICUS chiede l'accesso.
         SessioneAnonima anonima = http.sessioneAnonima();
-        MockHttpServletResponse apertura = http.esegui(get(percorso).session(anonima.sessione())
+        MockHttpServletResponse apertura = http.esegui(get(conCodice).session(anonima.sessione())
                 .accept(MediaType.TEXT_HTML));
         assertThat(apertura.getStatus()).as("senza accesso il link porta al login").isEqualTo(302);
         assertThat(URI.create(apertura.getRedirectedUrl()).getPath()).as("atteso il login").isEqualTo(LOGIN_FORM);
@@ -326,11 +327,21 @@ class AvvisiEmailComunicazioniBlackBoxTest extends BlackBoxPostgresTest {
         assertThat(accesso.getStatus()).as("credenziali di prova accettate").isEqualTo(302);
         URI ritorno = URI.create(accesso.getRedirectedUrl());
         assertThat(ritorno.getRawPath()).as("dopo l'accesso si torna alla pagina del link").isEqualTo(percorso);
+        assertThat(ritorno.getRawQuery()).as("con il codice del pulsante").startsWith(link.getRawQuery());
 
-        MockHttpServletRequestBuilder pagina = get(ritorno.getRawPath()).accept(MediaType.TEXT_HTML);
-        if (ritorno.getRawQuery() != null) {
-            pagina = get(ritorno.getRawPath() + "?" + ritorno.getRawQuery()).accept(MediaType.TEXT_HTML);
-        }
+        // Il codice conta l'apertura e sparisce dall'indirizzo: la pagina si apre all'indirizzo pulito.
+        MockHttpServletResponse dalCodice = http.esegui(get(percorso + "?" + ritorno.getRawQuery())
+                .session(anonima.sessione())
+                .accept(MediaType.TEXT_HTML));
+        assertThat(dalCodice.getStatus()).as("il link con il codice torna all'indirizzo pulito").isEqualTo(302);
+        assertThat(dalCodice.getRedirectedUrl()).isEqualTo(percorso);
+        int aperteDallEmail = attore == Attore.DESTINATARIO_OPT || attore == Attore.DESTINATARIO_OPERATORE ? 1 : 0;
+        assertThat(aperteDallEmail(banco, id)).as(() -> "aperture dall'email contate per " + attore)
+                .isEqualTo(aperteDallEmail);
+        http.esegui(get(conCodice).session(anonima.sessione()).accept(MediaType.TEXT_HTML));
+        assertThat(aperteDallEmail(banco, id)).as("il secondo clic non conta di nuovo").isEqualTo(aperteDallEmail);
+
+        MockHttpServletRequestBuilder pagina = get(percorso).accept(MediaType.TEXT_HTML);
         http.richiediEndpointConsegnato(get(percorso).accept(MediaType.TEXT_HTML));
         MockHttpServletResponse risposta = http.esegui(pagina.session(anonima.sessione()));
         String html = risposta.getContentAsString(StandardCharsets.UTF_8);
@@ -844,19 +855,17 @@ class AvvisiEmailComunicazioniBlackBoxTest extends BlackBoxPostgresTest {
         }
     }
 
-    /** Link dell'avviso: gli indirizzi dell'email tranne quelli della misurazione delle aperture. */
+    /** Persone che hanno aperto la comunicazione dal pulsante dell'email, come le vede il Banco nella Panoramica. */
+    private int aperteDallEmail(Account banco, UUID id) throws Exception {
+        List<Map<String, Object>> righe = JsonPath.read(
+                api(banco, get(LETTURA).param("dimensione", "100")).getContentAsString(StandardCharsets.UTF_8),
+                "$.elementi[?(@.id == '" + id + "')]");
+        assertThat(righe).as("la comunicazione è nel riquadro della lettura").hasSize(1);
+        return ((Number) righe.getFirst().get("emailAperte")).intValue();
+    }
+
+    /** Link dell'avviso: tutti gli indirizzi dell'email, testo e HTML. */
     private static Set<String> linkDi(Email email) {
-        Set<String> link = indirizziDi(email);
-        link.removeIf(AvvisiEmailComunicazioniBlackBoxTest::dellaMisurazione);
-        return link;
-    }
-
-    private static boolean dellaMisurazione(String indirizzo) {
-        String percorso = URI.create(indirizzo).getRawPath();
-        return MISURAZIONE.stream().anyMatch(percorso::startsWith);
-    }
-
-    private static Set<String> indirizziDi(Email email) {
         Set<String> link = new LinkedHashSet<>();
         for (String testo : email.testi()) {
             Matcher trovato = LINK.matcher(testo);

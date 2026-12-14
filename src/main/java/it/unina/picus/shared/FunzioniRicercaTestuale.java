@@ -17,8 +17,7 @@ public final class FunzioniRicercaTestuale implements FunctionContributor {
     @Override
     public void contributeFunctions(FunctionContributions contributi) {
         contributi.getFunctionRegistry().registerPattern(RicercaTestuale.FUNZIONE,
-                "regexp_replace(translate(normalize(lower(?1), NFD), '" + RicercaTestuale.SIGMA_FINALE + "', '"
-                        + RicercaTestuale.SIGMA + "'), '" + RicercaTestuale.SEGNI_DIACRITICI + "', '', 'g')",
+                RicercaTestuale.senzaAccentiSql("?1"),
                 contributi.getTypeConfiguration().getBasicTypeRegistry().resolve(StandardBasicTypes.STRING));
     }
 }

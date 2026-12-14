@@ -36,8 +36,8 @@ class CodaAvvisiEmailJdbc implements CodaAvvisiEmail {
     }
 
     /**
-     * Un avviso per ogni destinatario, con una sola istruzione e una sola campagna per tutti. I destinatari arrivano
-     * dal chiamante: questa classe non legge la tabella dei destinatari.
+     * Un avviso per ogni destinatario, con una sola istruzione; il codice del pulsante lo genera il database. I
+     * destinatari arrivano dal chiamante: questa classe non legge la tabella dei destinatari.
      */
     @Override
     @Transactional(propagation = Propagation.MANDATORY)
@@ -47,11 +47,10 @@ class CodaAvvisiEmailJdbc implements CodaAvvisiEmail {
         }
         jdbc.sql("""
                 insert into comunicazioni_avvisi_email
-                    (comunicazione_id, destinatario_id, disponibile_dal, aggiornato_il, campagna_id)
-                select :comunicazione, destinatario, :istante, :istante, :campagna
+                    (comunicazione_id, destinatario_id, disponibile_dal, aggiornato_il)
+                select :comunicazione, destinatario, :istante, :istante
                   from unnest(array[:destinatari]) destinatario
                 """)
-                .param("campagna", UUID.randomUUID())
                 .param("istante", istante(istante), Types.TIMESTAMP_WITH_TIMEZONE)
                 .param("comunicazione", comunicazioneId)
                 .param("destinatari", destinatari)
@@ -67,12 +66,10 @@ class CodaAvvisiEmailJdbc implements CodaAvvisiEmail {
         return jdbc.sql("""
                 update comunicazioni_avvisi_email
                    set stato = 'IN_CODA', tentativi = 0, disponibile_dal = :istante, prenotazione_id = null,
-                       aggiornato_il = :istante, motivo = 'SOLLECITO', invio_id = gen_random_uuid(),
-                       invio_contato = false, campagna_id = :campagna, campagna_valutata = false
+                       aggiornato_il = :istante, motivo = 'SOLLECITO'
                  where comunicazione_id = :comunicazione and stato <> 'IN_CODA'
                    and destinatario_id in (:destinatari)
                 """)
-                .param("campagna", UUID.randomUUID())
                 .param("istante", istante(istante), Types.TIMESTAMP_WITH_TIMEZONE)
                 .param("comunicazione", comunicazioneId)
                 .param("destinatari", destinatari)
@@ -96,9 +93,9 @@ class CodaAvvisiEmailJdbc implements CodaAvvisiEmail {
                              fetch first :quanti rows only
                                for update skip locked)
                     returning a.prenotazione_id, a.comunicazione_id, a.destinatario_id, a.tentativi, a.motivo,
-                              a.invio_id, a.campagna_id)
+                              a.codice_link)
                 select r.prenotazione_id, r.comunicazione_id, r.destinatario_id, r.tentativi, r.motivo, c.genere,
-                       c.inviata_il, r.invio_id, r.campagna_id
+                       c.inviata_il, r.codice_link
                   from riservato r
                   join comunicazioni c on c.id = r.comunicazione_id
                 """)
@@ -110,8 +107,7 @@ class CodaAvvisiEmailJdbc implements CodaAvvisiEmail {
                         riga.getObject("comunicazione_id", UUID.class), riga.getObject("destinatario_id", UUID.class),
                         riga.getInt("tentativi"), GenereComunicazione.valueOf(riga.getString("genere")),
                         riga.getObject("inviata_il", OffsetDateTime.class).toInstant(),
-                        MotivoAvvisoEmail.valueOf(riga.getString("motivo")), riga.getObject("invio_id", UUID.class),
-                        riga.getObject("campagna_id", UUID.class)))
+                        MotivoAvvisoEmail.valueOf(riga.getString("motivo")), riga.getString("codice_link")))
                 .list();
     }
 
@@ -133,7 +129,9 @@ class CodaAvvisiEmailJdbc implements CodaAvvisiEmail {
     public boolean registraEsito(AvvisoPrenotato avviso, EsitoAvvisoEmail esito, Instant ora) {
         return jdbc.sql("""
                 update comunicazioni_avvisi_email
-                   set stato = :stato, disponibile_dal = :prossimo, prenotazione_id = null, aggiornato_il = :ora
+                   set stato = :stato, disponibile_dal = :prossimo, prenotazione_id = null, aggiornato_il = :ora,
+                       prima_consegna_il = case when :stato = 'INVIATO'
+                                                then coalesce(prima_consegna_il, :ora) else prima_consegna_il end
                  where comunicazione_id = :comunicazione and destinatario_id = :destinatario
                    and prenotazione_id = :prenotazione and stato = 'IN_CODA'
                 """)
@@ -143,6 +141,21 @@ class CodaAvvisiEmailJdbc implements CodaAvvisiEmail {
                 .param("comunicazione", avviso.comunicazioneId())
                 .param("destinatario", avviso.destinatarioId())
                 .param("prenotazione", avviso.prenotazioneId())
+                .update() == 1;
+    }
+
+    @Override
+    @Transactional
+    public boolean registraClic(UUID comunicazioneId, UUID destinatarioId, String codice, Instant ora) {
+        return jdbc.sql("""
+                update comunicazioni_avvisi_email set primo_clic_il = :ora
+                 where comunicazione_id = :comunicazione and destinatario_id = :destinatario
+                   and codice_link = :codice and primo_clic_il is null
+                """)
+                .param("ora", istante(ora), Types.TIMESTAMP_WITH_TIMEZONE)
+                .param("comunicazione", comunicazioneId)
+                .param("destinatario", destinatarioId)
+                .param("codice", codice)
                 .update() == 1;
     }
 

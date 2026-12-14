@@ -682,7 +682,7 @@ textarea.testo-messaggio { max-height: 24rem; }
 .pan-riquadro > header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 2rem; margin-bottom: .5rem; }
 .pan-riquadro h2 { font: 400 1.25rem/1.3 var(--font-display); }
 .pan-riquadro > header a { flex: none; font-size: .875rem; }
-.pan-lista, .pan-barre { margin: 0; padding: 0; list-style: none; }
+.pan-lista { margin: 0; padding: 0; list-style: none; }
 .pan-lista li { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 10.5rem 6.5rem; align-items: center; gap: 1rem; min-height: 3.5rem; border-top: 1px solid var(--color-line); font-size: .875rem; }
 .pan-lista li:first-child { border-top: 0; }
 .pan-lista li > div { display: grid; min-width: 0; }
@@ -698,39 +698,50 @@ textarea.testo-messaggio { max-height: 24rem; }
 .pan-numeri .status-label { font-weight: 400; }
 .pan-numeri dd { margin: 0; font: 400 1.5rem/1 var(--font-display); font-variant-numeric: tabular-nums; }
 .pan-aiuto { margin: -.25rem 0 .5rem; }
-.pan-barre li { display: grid; grid-template-columns: minmax(0, 1fr) 9rem 5.5rem; align-items: center; gap: 1rem; padding: .5rem 0; border-bottom: 1px solid var(--color-line); font-size: .9375rem; }
-.pan-barre li:last-child { border-bottom: 0; }
-.pan-barre li:hover .pan-piena { background: var(--color-deep); }
-.pan-nome { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pan-traccia { display: block; height: .5rem; overflow: hidden; border-radius: 999px; background: var(--color-slate-100); }
-.pan-piena { display: block; height: 100%; border-radius: 999px; background: var(--color-primary); }
-.pan-quota { display: grid; text-align: right; font-variant-numeric: tabular-nums; }
-.pan-quota strong { font-size: 1rem; }
-.pan-quota span { color: var(--color-slate-600); font-size: .75rem; }
 /* In un riquadro stretto (la colonna di sinistra a 1024 px con il menu laterale) stato e giorni vanno sotto il nome
-   della richiesta e la barra sotto il titolo della comunicazione, come sul telefono. */
+   della richiesta, come sul telefono. */
 @container (max-width: 38rem) {
     .pan-lista li { grid-template-columns: minmax(0, 1fr) auto; gap: .125rem 1rem; padding-block: .625rem; }
     .pan-lista .badge-stato { grid-column: 1; }
     .pan-lista time { grid-column: 2; grid-row: 1; }
-    .pan-barre li { grid-template-columns: minmax(0, 1fr) 5.5rem; gap: .25rem 1rem; }
-    .pan-barre .pan-traccia { grid-column: 1 / -1; grid-row: 2; }
 }
-/* Aperture email (#262): un mese per riga, una tipologia per colonna. Le celle senza numeri dicono perché mancano. */
-.badge-stima { flex: none; padding: .125rem .5rem; border-radius: 999px; background: var(--color-mist); color: var(--color-deep); font: 650 .75rem/1.4 var(--font-ui); letter-spacing: .01em; }
-.pan-tabella { width: 100%; border-collapse: collapse; font-size: .875rem; font-variant-numeric: tabular-nums; }
-.pan-tabella :is(th, td) { padding: .5rem 0; border-top: 1px solid var(--color-line); text-align: left; vertical-align: top; }
-.pan-tabella :is(th, td) + :is(th, td) { padding-left: 1rem; }
-.pan-tabella thead th { padding-top: 0; border-top: 0; color: var(--color-slate-600); font-size: .75rem; font-weight: 650; letter-spacing: .02em; }
-.pan-tabella tbody th { color: var(--color-deep); font-weight: 600; }
-.pan-cella { display: grid; }
-.pan-cella strong { color: var(--color-deep); font-size: 1rem; }
-.pan-cella span { color: var(--color-slate-600); font-size: .75rem; }
-.pan-cella:not([data-stato="DEFINITIVO"]) strong { color: var(--color-slate-700); font-size: .875rem; font-weight: 650; }
 .pan-riquadro .pan-vuoto { margin: 0 0 .5rem; }
-.pan-spiega { margin-top: .75rem; color: var(--color-slate-700); font-size: .875rem; }
-.pan-spiega summary { padding-block: .5rem; color: var(--color-deep); font-weight: 650; cursor: pointer; }
-.pan-spiega p { margin: .25rem 0 .5rem; text-wrap: pretty; }
+/* Lettura delle comunicazioni (#262): tutta la larghezza, strumenti in alto e righe che scorrono dentro il riquadro sotto
+   la testata delle colonne. Barra blu per le conferme, arancione per le aperture dal pulsante dell'email. */
+.pan-lettura-riquadro { grid-column: 1 / -1; }
+.pan-lettura-riquadro .list-tools { margin: .25rem 0 .5rem; }
+.pan-lettura-riquadro .list-pills { flex-wrap: wrap; overflow: visible; }
+.pan-lettura-riquadro .list-columns, .pan-riga-lettura { display: grid; grid-template-columns: minmax(0, 1fr) 11rem 11rem; align-items: center; gap: 1.5rem; }
+.pan-lettura-riquadro .list-columns { padding: 0 0 .375rem; border-bottom: 1px solid var(--color-line); font-size: .75rem; font-weight: 650; }
+.pan-lettura-riquadro .list-items { max-height: 26rem; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--color-scrollbar) transparent; }
+.pan-lettura-riquadro .list-items:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; border-radius: var(--radius-sm); }
+.pan-riga-lettura { padding: .625rem 0; border-bottom: 1px solid var(--color-line); }
+.pan-riga-lettura:last-child { border-bottom: 0; }
+.pan-traccia { display: block; height: .5rem; overflow: hidden; border-radius: 999px; background: var(--color-slate-100); }
+.pan-piena { display: block; height: 100%; border-radius: 999px; background: var(--color-primary); }
+.pan-riga-lettura:hover .pan-misura[data-tipo="lettura"] .pan-piena { background: var(--color-deep); }
+.pan-voce { display: grid; min-width: 0; }
+.pan-voce a { overflow: hidden; color: var(--color-deep); font-size: .9375rem; font-weight: 650; text-decoration: none; text-overflow: ellipsis; white-space: nowrap; }
+.pan-voce a:hover { text-decoration: underline; }
+.pan-voce span { color: var(--color-slate-600); font-size: .8125rem; }
+.pan-misura { display: grid; gap: .3125rem; }
+.pan-misura p { display: flex; align-items: baseline; justify-content: space-between; gap: .5rem; margin: 0; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.pan-misura strong { color: var(--color-deep); font-size: 1rem; }
+.pan-misura p > span { color: var(--color-slate-600); font-size: .75rem; }
+.pan-misura .pan-traccia { height: .375rem; }
+.pan-misura[data-tipo="email"] .pan-piena { background: var(--color-accent); }
+.pan-misura .pan-misura-senza { color: var(--color-slate-600); font-size: .8125rem; }
+.pan-misura-etichetta { display: none; }
+.pan-conteggio { margin: .5rem 0 0; padding-top: .5rem; border-top: 1px solid var(--color-line); color: var(--color-slate-600); font-size: .8125rem; font-variant-numeric: tabular-nums; }
+.pan-conteggio:empty { display: none; }
+/* Riquadro stretto o telefono: oggetto su tutta la riga, le due misure affiancate sotto con la loro etichetta. */
+@container (max-width: 38rem) {
+    .pan-riga-lettura { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .5rem 1rem; }
+    .pan-riga-lettura .pan-voce { grid-column: 1 / -1; }
+    .pan-lettura-riquadro .list-columns { display: none; }
+    .pan-misura p { display: grid; gap: 0; white-space: normal; }
+    .pan-misura-etichetta { display: inline; color: var(--color-slate-600); font-size: .75rem; font-weight: 600; }
+}
 
 /* Ricerca negli elenchi di caselle */
 .scelte-cerca { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem 1rem; clear: both; margin-bottom: .625rem; }
@@ -1030,8 +1041,6 @@ textarea.testo-messaggio { max-height: 24rem; }
     .pan-lista li { grid-template-columns: minmax(0, 1fr) auto; gap: .125rem 1rem; padding-block: .625rem; }
     .pan-lista .badge-stato { grid-column: 1; }
     .pan-lista time { grid-column: 2; grid-row: 1; }
-    .pan-barre li { grid-template-columns: minmax(0, 1fr) 5.5rem; gap: .25rem 1rem; }
-    .pan-barre .pan-traccia { grid-column: 1 / -1; grid-row: 2; }
     .vista-testata .segmenti button { min-height: 2.75rem; padding-inline: .75rem; }
     .message-heading { grid-template-columns: minmax(0, 1fr) auto; gap: .25rem .75rem; }
     .message-heading .message-identity { grid-column: 1 / 3; grid-row: 1; }
@@ -1102,14 +1111,6 @@ textarea.testo-messaggio { max-height: 24rem; }
 .passkey-sezione > .passkey-aggiungi:not(.passkey-aggiungi-in-linea) { margin-top: .75rem; }
 .passkey-sezione > .picus-esito { margin: .5rem 0 0; }
 .passkey-sezione > .picus-esito:empty { display: none; }
-/* Preferenze sulle email nel profilo di OPT e operatori (#262): una riga a interruttore come nelle impostazioni */
-.preferenze-email { display: grid; gap: .25rem; max-width: 52rem; min-width: 0; }
-.profilo-pagina .preferenze-email { margin-top: 2.25rem; }
-.preferenze-email .riga-impostazione { margin-top: .5rem; border-top: 1px solid var(--color-line); }
-.riga-impostazione-testo .riga-impostazione-titolo { margin: 0; color: var(--color-deep); font-size: 1rem; font-weight: 650; }
-.preferenze-termini { margin: .25rem 0 0; }
-.preferenze-email > .picus-esito { margin: .5rem 0 0; }
-.preferenze-email > .picus-esito:empty { display: none; }
 @media (max-width: 660px) {
     .passkey-riga { grid-template-columns: 2.5rem minmax(0, 1fr); }
     .passkey-azioni { grid-column: 2; }
@@ -1174,7 +1175,7 @@ textarea.testo-messaggio { max-height: 24rem; }
 .robustezza[data-livello="2"] .robustezza-testo strong { color: var(--color-warning); }
 .robustezza:is([data-livello="3"], [data-livello="4"]) .robustezza-testo strong { color: var(--color-success); }
 .robustezza-nota { margin-left: auto; color: var(--color-slate-600); font-variant-numeric: tabular-nums; }
-/* Termini e misurazione delle aperture all'attivazione di OPT e operatori (#262) */
+/* Termini all'attivazione di OPT e operatori (#262) */
 .consensi-attivazione { display: grid; gap: .25rem; margin: .5rem 0 1.25rem; padding-top: 1rem; border-top: 1px solid var(--color-line); }
 .consensi-attivazione[hidden] { display: none; }
 .consensi-attivazione legend { float: left; width: 100%; margin-bottom: .5rem; padding: 0; font-size: 1rem; font-weight: 650; }

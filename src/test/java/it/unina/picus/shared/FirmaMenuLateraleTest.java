@@ -117,7 +117,7 @@ class FirmaMenuLateraleTest {
     @DisplayName("Le pagine senza menu, come l'accesso, non hanno più la firma in basso a destra")
     void pagineSenzaMenu() throws Exception {
         SessioneDiProva anonima = SessioneDiProva.anonima(mvc);
-        for (String pagina : List.of("/login", "/attiva", "/recupera", "/legale/termini", "/legale/informativa")) {
+        for (String pagina : List.of("/login", "/attiva", "/recupera", "/legale/termini")) {
             anonima.get(pagina, agente(CHROME_COMPUTER))
                     .andExpect(status().isOk())
                     .andExpect(content().string(not(containsString(PIEDE))))

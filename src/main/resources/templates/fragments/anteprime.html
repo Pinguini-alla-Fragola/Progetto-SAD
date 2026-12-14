@@ -136,21 +136,6 @@
             </div>
         </div>
         <p class="picus-esito" id="privacy-esito" role="status"></p>
-        <!--/* Misurazione delle aperture delle email (#262): nasce accesa e non vale per chi si è escluso. */-->
-        <div class="impostazioni-righe">
-            <div class="riga-impostazione" id="riga-misurazione">
-                <div class="riga-impostazione-testo">
-                    <h3 id="titolo-misurazione">Misurazione delle aperture delle email</h3>
-                    <p id="spiega-misurazione">Gli avvisi di comunicazioni e promemoria contengono un’immagine invisibile, uguale per tutti i destinatari di un invio, che conta le aperture senza sapere chi apre. OPT e operatori possono escludersi dal profilo. I totali stimati sono nella Panoramica.</p>
-                    <p class="stato-impostazione" id="stato-misurazione"></p>
-                    <p class="stato-impostazione" id="prova-misurazione" data-tono="attesa" hidden>Termini e informativa sono ancora versioni di prova: usala solo per il collaudo.</p>
-                </div>
-                <button class="leva" type="button" role="switch" id="leva-misurazione" aria-checked="false" disabled
-                        aria-labelledby="titolo-misurazione" aria-describedby="spiega-misurazione stato-misurazione prova-misurazione"></button>
-                <button class="btn btn-secondary btn-sm" type="button" id="riprova-misurazione" hidden>Riprova</button>
-            </div>
-        </div>
-        <p class="picus-esito" id="misurazione-esito" role="status"></p>
     </section>
     <!--/* Assistenti AI (ADR-022): una levetta per ruolo, spenta finché il Banco non la accende, e i domini da cui un
          assistente può collegarsi. Spegnere un ruolo ferma le risposte senza scollegare; togliere un dominio chiede
@@ -327,7 +312,6 @@
         </div>
     </form>
     <th:block th:replace="~{fragments/passkey :: passkeyAccount(false)}"></th:block>
-    <section th:replace="~{fragments/preferenze-email :: preferenzeEmail}"></section>
 </div>
 
 </body>

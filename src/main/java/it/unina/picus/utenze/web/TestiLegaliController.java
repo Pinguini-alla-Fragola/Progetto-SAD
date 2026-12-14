@@ -14,7 +14,7 @@ import org.springframework.web.server.ResponseStatusException;
 import it.unina.picus.utenze.interno.dominio.TestoLegale;
 
 /**
- * Termini e informativa che OPT e operatori leggono prima di attivare l'account e ritrovano dal profilo (#262). Le
+ * Termini che OPT e operatori leggono prima di attivare l'account e ritrovano dal profilo (#262). Le
  * pagine si aprono anche senza sessione: chi attiva l'account non ha ancora la password. Il nome arriva
  * dall'indirizzo e sceglie solo fra i testi di {@link TestoLegale}; un nome sconosciuto risponde 404.
  */
@@ -35,7 +35,6 @@ class TestiLegaliController {
         modello.addAttribute("data", testo.data());
         modello.addAttribute("dataEstesa", DATA_ESTESA.format(testo.data()));
         modello.addAttribute("termini", TestoLegale.TERMINI.indirizzo());
-        modello.addAttribute("informativa", TestoLegale.INFORMATIVA.indirizzo());
         return "legale/" + testo.nome();
     }
 }
