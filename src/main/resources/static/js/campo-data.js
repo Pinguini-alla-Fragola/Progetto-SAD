@@ -673,7 +673,7 @@ class CampoData {
             (gruppi ? (voce.classList.contains('in-fascia') ? gruppi.dentro : gruppi.fuori) : scelte).append(voce);
         }
         if (gruppi) {
-            gruppi.chiudiSeVuoti();
+            gruppi.completa();
         } else {
             const descrizione = this.orari?.descrizione(data);
             if (descrizione) nome.textContent += ' · ' + descrizione;
@@ -706,9 +706,17 @@ class CampoData {
         fuori.setAttribute('aria-labelledby', apri.id);
         apri.setAttribute('aria-controls', fuori.id = nuovoId('cal-ore-altre'));
         const sceltaFuori = Boolean(data && this.oraScelta && !this.orari.inFascia(data, this.oraScelta));
+        // Chiudendo «Altri orari» l'unica ora raggiungibile con Tab può finire nascosta: passa alla prima visibile.
+        const tabSuOraVisibile = () => {
+            const visibili = [...dentro.children, ...(fuori.hidden ? [] : fuori.children)].filter(voce => !voce.disabled);
+            if (!visibili.length || visibili.some(voce => voce.tabIndex === 0)) return;
+            for (const voce of fuori.children) voce.tabIndex = -1;
+            visibili[0].tabIndex = 0;
+        };
         const imposta = aperto => {
             fuori.hidden = !aperto;
             apri.setAttribute('aria-expanded', String(aperto));
+            tabSuOraVisibile();
         };
         imposta(Boolean(this.altriAperti || sceltaFuori));
         apri.addEventListener('click', () => {
@@ -718,8 +726,12 @@ class CampoData {
         ore.append(nome, dentro, apri, fuori);
         return {
             dentro, fuori,
-            chiudiSeVuoti() {
-                if (dentro.children.length) return;
+            /** Dopo l'inserimento delle ore: senza ore in fascia resta la sola griglia degli altri orari. */
+            completa() {
+                if (dentro.children.length) {
+                    tabSuOraVisibile();
+                    return;
+                }
                 nome.hidden = true;
                 dentro.hidden = true;
                 apri.hidden = true;
