@@ -7,7 +7,9 @@
 		format filter {
 			wrap json
 			fields {
-				request>uri regexp "(^/email/aperture/|[?&]token=)[^?&#]+" "${1}REDACTED"
+				request>uri regexp "(^/email/aperture/|[?&](?:token|code|state|access_token|refresh_token|code_verifier|client_secret|client_assertion|id_token)=)[^?&#]+" "${1}REDACTED"
+				request>headers>Referer regexp "([?&](?:token|code|state|access_token|refresh_token|code_verifier|client_secret|client_assertion|id_token)=)[^?&#]+" "${1}REDACTED"
+				resp_headers>Location regexp "([?&](?:token|code|state|access_token|refresh_token|code_verifier|client_secret|client_assertion|id_token)=)[^?&#]+" "${1}REDACTED"
 			}
 		}
 	}

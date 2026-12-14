@@ -121,6 +121,35 @@ Le email degli avvisi possono contenere l'immagine che misura le aperture. Caddy
 2. Se la verifica riesce, applicare con `caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile`.
 3. Prima del merge provare la configurazione candidata in isolamento con il backend indisponibile e codici sintetici. Per `GET /email/aperture/CODICEPROVA` il log di errore deve riportare `/email/aperture/REDACTED`. Anche il valore del parametro `token` degli inviti deve risultare oscurato.
 
+### Collegare un client MCP alla demo
+
+L'indirizzo MCP è `https://demo.picus.strawberrypenguin.it/mcp`. Usa un client
+Streamable HTTP che supporti OAuth con PKCE S256 e un Client ID Metadata
+Document (CIMD). Nelle impostazioni PICUS il Banco deve abilitare gli
+assistenti per il ruolo di prova e ammettere il dominio del documento del
+client. Per una prova in sola lettura scegli `picus.lettura` nel consenso.
+
+1. Riscatta l'invito nel browser che il client userà per OAuth e accedi a
+   PICUS con l'account di prova.
+2. Nel client avvia il collegamento e conferma i permessi nella pagina
+   di PICUS. Se compare la pagina d'invito, completa l'accesso e ricomincia
+   il collegamento dal client nello stesso browser.
+3. Prova lo strumento `chi_sono` per verificare il ruolo e i permessi
+   del collegamento.
+
+Caddy inoltra direttamente a PICUS `GET /mcp` e `POST /mcp`, i tre documenti
+di discovery OAuth e le richieste `POST` a `/oauth2/token` e
+`/oauth2/revoke`. Il client invia il bearer a PICUS solo nell'header
+`Authorization`. Queste route mantengono il limite del corpo di 1 MB
+in Caddy e i limiti applicativi di PICUS. Autorizzazione nel browser,
+pagina del consenso, login, dashboard e API ordinarie richiedono l'invito.
+
+Per pubblicare queste route applica prima l'aggiornamento del filtro dei
+log nel Caddyfile principale come descritto sopra. Verifica in isolamento
+che i valori di `code` e `state` siano oscurati negli URL, nei referrer e
+nei redirect. Caddy oscura per impostazione predefinita le intestazioni
+`Authorization` e `Cookie` nei log di accesso. [Log di Caddy](https://caddyserver.com/docs/caddyfile/directives/log)
+
 ### File di deploy versionati
 
 La directory [scripts/demo/vps](../../scripts/demo/vps/) contiene Caddy, l'overlay Compose, il firewall OpenRC e le build di SMTP e Photon. `runtime.env`, i dump, i log, l'archivio inviti e la chiave DKIM privata sono stato locale del VPS. Conserva le copie operative con permessi riservati.
