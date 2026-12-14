@@ -1,4 +1,4 @@
-# Cookie, memoria del dispositivo e pixel
+# Cookie, memoria del dispositivo e link nelle email
 
 **Analisi del 13 dicembre 2026** sulla base `252aad410` di PICUS.
 [Testo mostrato nell’app](../../src/main/resources/templates/aiuto/cookie-policy.html)
@@ -78,52 +78,23 @@ interpretativo da applicare alla configurazione effettiva.
 
 ## Aperture delle email
 
-Il [provvedimento n. 284 del 17 aprile 2026](https://www.garanteprivacy.it/web/guest/home/docweb/-/docweb-display/docweb/10241943)
-e la [scheda del Garante, §§ 6–9](https://www.garanteprivacy.it/it/temi/tracking-pixel)
-distinguono le finalità e le ipotesi di esenzione. Il termine di adeguamento
-indicato dal Garante era il [29 ottobre 2026](https://www.garanteprivacy.it/web/guest/home/docweb/-/docweb-display/docweb/10305399).
-La richiesta di un’immagine può rivelare il comportamento di un destinatario
-anche senza cookie. Il caricamento dipende da filtri, proxy e anteprime.
+Gli avvisi email non contengono più immagini di misurazione ([#262](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/262)):
+il conteggio con il pixel è stato tolto con la migrazione
+[V92](../../src/main/resources/db/migration/V92__clic_email_comunicazioni.sql), insieme alle preferenze
+di esclusione e all’informativa specifica.
 
-**Misurazione complessiva per invio** ([#587](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/pull/587),
-[#262](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/262)).
-La funzione è attiva per impostazione predefinita. Il Banco può spegnerla.
-Il primo invio e ciascun sollecito costituiscono campagne distinte. Il pixel
-può comparire solo negli avvisi HTML di comunicazioni, promemoria e solleciti.
-Sono esclusi attivazione, recupero, sicurezza e messaggi di solo testo.
+**Clic sul pulsante dell’avviso.** Il link «Leggi la comunicazione» porta un codice casuale per
+destinatario (`?da-email=`), lo stesso per tentativi e solleciti. PICUS registra la data del primo clic
+solo quando l’account destinatario ha già fatto l’accesso, poi reindirizza all’indirizzo senza codice
+([servizio](../../src/main/java/it/unina/picus/comunicazioni/interno/applicazione/ServizioLetturaComunicazioni.java)).
+Un link aperto da filtri antispam, anteprime o da un’altra persona non conta. Il Banco vede, per
+comunicazione, quante persone hanno ricevuto l’avviso e quante l’hanno aperto dall’email, senza nomi
+([riepilogo](../../src/main/java/it/unina/picus/comunicazioni/interno/persistenza/RiepilogoLetturaJdbc.java)).
+Non si usano cookie né memorie del dispositivo.
 
-- **Preferenza.** All’attivazione la casella è già selezionata. OPT e operatori
-  possono escludersi allora o dal profilo e tornare a partecipare in seguito.
-  L’esclusione vale per le email successive, anche se cambia la versione
-  dell’informativa. Le email già ricevute mantengono il codice comune
-  e i loro caricamenti possono ancora contare. Uscire o cancellare i cookie
-  non modifica la scelta. Lo [storico delle preferenze](../../src/main/java/it/unina/picus/utenze/interno/persistenza/ArchivioConsensiJdbc.java)
-  è separato dalle statistiche.
-- **Soglie.** Con almeno 10 destinatari misurabili alla preparazione,
-  [il servizio](../../src/main/java/it/unina/picus/comunicazioni/interno/applicazione/ServizioApertureEmail.java)
-  usa un codice casuale comune alla campagna. Il conteggio parte dal decimo
-  invio misurato riuscito. Ogni caricamento valido, anche ripetuto, aumenta
-  il totale. Il Banco vede le stime per mese e tipo di messaggio. Le aperture
-  possono superare le email inviate e non indicano quanti lettori ci sono.
-- **Tempi.** Il mese si determina dal primo invio riuscito, nell’ora di Roma.
-  Il codice scade 168 ore dopo l’ultimo invio riuscito della campagna.
-  Lo spegnimento da parte del Banco invalida i codici. I totali restano
-  per 12 mesi dalla fine del mese d’invio.
-  [Regole](../../src/main/java/it/unina/picus/comunicazioni/interno/dominio/RegoleAperture.java)
-  e [persistenza](../../src/main/java/it/unina/picus/comunicazioni/interno/persistenza/ArchivioApertureJdbc.java).
-
-La conferma nominativa in PICUS segue regole indipendenti dalla preferenza
-email. Di norma vale la prima apertura nell’app. Il Banco può richiedere
-la conferma esplicita tramite pulsante. Il [testo specifico](../../src/main/resources/templates/legale/informativa.html)
-descrive entrambe le modalità.
-
-**Verifica prima dell’esercizio.** PICUS non chiede consenso per la sola
-statistica complessiva. La casella preselezionata consente di escludersi.
-Come indicato dal Garante, occorre impedire la misurazione del comportamento
-del singolo destinatario. La soglia numerica da sola non basta. Verificare
-con dati sintetici la correlabilità tramite orari, IP, URL, log del proxy
-e della posta, tentativi ripetuti e differenze fra totali successivi.
-Documentare l’esito e sottoporlo al titolare prima del rilascio.
+**Verifica prima dell’esercizio.** La data del primo clic è un dato per destinatario, conservato con
+l’avviso. In una comunicazione con pochi destinatari il totale può far capire chi ha cliccato. Il
+titolare valuti base giuridica e obblighi di informazione (art. 13 GDPR) per questo conteggio.
 
 ## Verifica su ogni ambiente
 
