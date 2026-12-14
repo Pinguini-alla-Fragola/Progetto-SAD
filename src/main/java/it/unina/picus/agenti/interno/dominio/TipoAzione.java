@@ -37,4 +37,20 @@ public enum TipoAzione {
     public String etichetta() {
         return etichetta;
     }
+
+    /**
+     * {@return vero per l'azione che la persona completa nella pagina di PICUS prima di confermarla: la proposta di
+     * appuntamento chiede luogo e indicazioni, che non passano dall'assistente}
+     */
+    public boolean daCompletare() {
+        return this == PROPONI_APPUNTAMENTO;
+    }
+
+    /**
+     * {@return vero per l'azione che parte senza conferma: segnare come lette le proprie notifiche non cambia nulla
+     * per gli altri e resta nel registro delle operazioni}
+     */
+    public boolean immediata() {
+        return this == SEGNA_NOTIFICHE_LETTE;
+    }
 }

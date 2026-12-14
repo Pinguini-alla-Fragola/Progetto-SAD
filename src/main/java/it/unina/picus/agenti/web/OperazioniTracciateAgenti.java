@@ -32,6 +32,7 @@ class OperazioniTracciateAgenti implements OperazioniTracciate {
 
     private static final String ID = "id";
     private static final String RUOLO = "ruolo";
+    private static final String IMPOSTAZIONI_ASSISTENTI = ImpostazioniAssistentiController.PERCORSO;
 
     @Override
     public List<OperazioneTracciata> operazioni() {
@@ -41,12 +42,31 @@ class OperazioniTracciateAgenti implements OperazioniTracciate {
                         IndirizziAssistenti.PERCORSO_MCP),
                 comando(ASSISTENTI, "ASSISTENTE_SCOLLEGATO", "Scollegamento di un assistente AI", DELETE,
                         "/api/assistenti/collegamenti/{id}").conRisorsa(ID, FormaRisorsa.uuid()),
-                comando(ASSISTENTI, "ASSISTENTE_AZIONE_CONFERMATA",
+                comando(ASSISTENTI, StrumentiAssistenti.CONFERMATA,
                         "Conferma di un'azione preparata da un assistente AI", POST,
                         PagineAzioniController.PAGINA + "/{id}/conferma").conRisorsa(ID, FormaRisorsa.uuid()),
-                comando(ASSISTENTI, "ASSISTENTE_AZIONE_ANNULLATA",
+                comando(ASSISTENTI, StrumentiAssistenti.ANNULLATA,
                         "Annullamento di un'azione preparata da un assistente AI", POST,
                         PagineAzioniController.PAGINA + "/{id}/annullamento").conRisorsa(ID, FormaRisorsa.uuid()),
+                comando(ASSISTENTI, StrumentiAssistenti.CONFERMATA,
+                        "Conferma di un'azione preparata da un assistente AI", POST,
+                        AccountAssistentiController.AZIONI + "/{id}/conferma").conRisorsa(ID, FormaRisorsa.uuid()),
+                comando(ASSISTENTI, StrumentiAssistenti.ANNULLATA,
+                        "Annullamento di un'azione preparata da un assistente AI", POST,
+                        AccountAssistentiController.AZIONI + "/{id}/annullamento").conRisorsa(ID, FormaRisorsa.uuid()),
+                comando(ASSISTENTI, "ASSISTENTE_SCOLLEGATO_DAL_BANCO",
+                        "Assistente AI di un account scollegato dal Banco", DELETE,
+                        IMPOSTAZIONI_ASSISTENTI + "/collegamenti/{id}").conRisorsa(ID, FormaRisorsa.uuid()),
+                comando(IMPOSTAZIONI, "IMPOSTAZIONI_ASSISTENTI_AMMESSO", "Assistente AI ammesso acceso o spento", PUT,
+                        IMPOSTAZIONI_ASSISTENTI + "/ammessi/{host}"),
+                comando(IMPOSTAZIONI, "IMPOSTAZIONI_ASSISTENTI_TENTATIVO_AMMESSO",
+                        "Assistente AI ammesso da un tentativo di collegamento", POST,
+                        IMPOSTAZIONI_ASSISTENTI + "/tentativi/{id}/ammissione").conRisorsa(ID, FormaRisorsa.uuid()),
+                comando(IMPOSTAZIONI, "IMPOSTAZIONI_ASSISTENTI_TENTATIVO_IGNORATO",
+                        "Tentativo di collegamento di un assistente AI ignorato", POST,
+                        IMPOSTAZIONI_ASSISTENTI + "/tentativi/{id}/rifiuto").conRisorsa(ID, FormaRisorsa.uuid()),
+                comando(IMPOSTAZIONI, "IMPOSTAZIONI_ASSISTENTI_CONFERMA",
+                        "Dove si confermano le azioni degli assistenti AI", PUT, IMPOSTAZIONI_ASSISTENTI + "/conferma"),
                 comando(IMPOSTAZIONI, "IMPOSTAZIONI_ASSISTENTI_RUOLO", "Assistenti AI accesi o spenti per un ruolo",
                         PUT, "/api/assistenti/impostazioni/ruoli/{ruolo}")
                         .conRisorsa(RUOLO, FormaRisorsa.codice(Arrays.stream(RuoloUtente.values())

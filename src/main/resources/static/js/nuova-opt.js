@@ -1,4 +1,5 @@
 import { api } from './area-client.js';
+import { mostraErroriForm } from './esiti-form.js';
 import { ripiega } from './registro-errori.js';
 
 /** Modulo «Nuova OPT» del Banco: valida il comune scelto, crea l'organizzazione e aggiorna l'elenco account. */
@@ -33,6 +34,7 @@ export function collegaModuloNuovaOpt(form, aggiornaAccountBanco) {
 
         mostraErrore('');
         for (const controllo of form.querySelectorAll('.form-control')) controllo.removeAttribute('aria-invalid');
+        for (const vecchio of form.querySelectorAll('.errore-campo')) vecchio.remove();
         const dati = Object.fromEntries(new FormData(form));
         button.disabled = true;
         esito.textContent = 'Creazione in corso…';
@@ -50,10 +52,8 @@ export function collegaModuloNuovaOpt(form, aggiornaAccountBanco) {
                 return;
             }
             esito.textContent = causa?.stato ? causa.message : 'Connessione non disponibile. Riprova.';
-            const campo = Object.keys(causa?.campi ?? {})[0];
-            const inputErrato = campo ? form.elements.namedItem(campo) : null;
-            inputErrato?.setAttribute('aria-invalid', 'true');
-            inputErrato?.focus();
+            // Un errore su un campo si legge sotto il campo; accanto al pulsante restano solo gli altri.
+            mostraErroriForm(form, causa?.campi);
         } finally {
             button.disabled = false;
         }

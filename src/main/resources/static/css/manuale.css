@@ -1,0 +1,170 @@
+/* Solo il manuale. Le informative mantengono l’impaginazione continua di aiuto.css. */
+.guida {
+    --indice-fondo: color-mix(in srgb, var(--color-mist) 48%, var(--color-white));
+    display: grid;
+    grid-template-columns: 15rem minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    align-self: center;
+    width: min(100%, 70rem);
+    background: var(--color-white);
+    overflow-wrap: anywhere;
+}
+.guida-testata { grid-column: 1 / -1; padding: 1rem 1.5rem; background: var(--color-chrome); color: var(--color-on-chrome); }
+.guida-testata > div { display: flex; align-items: baseline; justify-content: space-between; gap: .25rem 1rem; flex-wrap: wrap; }
+.guida-testata h1 { font: 400 1.625rem/1.1 var(--font-display); }
+.guida .manuale-aggiornamento { margin: 0; font-size: .8125rem; }
+.guida-indice { background: var(--indice-fondo); padding: 1.5rem .75rem; border-right: 1px solid var(--color-line); }
+.guida .manuale-indice { position: sticky; top: 1rem; max-height: calc(100dvh - 2rem); overflow-y: auto; }
+.guida .manuale-indice h2 { margin: 0 .625rem .5rem; color: var(--color-slate-600); opacity: 1; }
+.guida .manuale-indice a { gap: .625rem; color: var(--color-slate-700); font-size: .875rem; }
+.guida .manuale-indice a:hover { background: var(--color-line); }
+.guida .manuale-indice a:focus-visible { outline-color: var(--color-focus); }
+.guida .manuale-indice a[aria-current] { color: var(--color-primary); background: var(--color-mist); font-weight: 650; }
+.guida .icon { width: 1.125rem; height: 1.125rem; flex: none; }
+.guida-indice label { display: none; }
+.guida-lettura {
+    display: flex;
+    flex-direction: column;
+    padding: 2rem clamp(1.25rem, 4vw, 3rem);
+    color: var(--color-slate-700);
+    min-width: 0;
+}
+.guida .manuale-sezione:first-child, .guida-attiva .manuale-sezione { padding-top: 0; margin-top: 0; border-top: 0; }
+.guida .manuale-sezione h2 { color: var(--color-deep); font-size: clamp(2rem, 4vw, 2.625rem); line-height: 1.1; }
+.guida .manuale-sezione h3 { font: 400 1.625rem/1.2 var(--font-display); color: var(--color-deep); }
+.guida-lettura :is(b, dt, strong) { color: var(--color-deep); font-weight: 650; }
+.guida-lettura a, .guida-lettura summary { color: var(--color-focus); font-weight: 600; text-underline-offset: .18em; }
+.guida-lettura article a { text-decoration: underline; }
+.guida-lettura ol { list-style: none; padding: 0; counter-reset: passo; }
+.guida-lettura ol li { position: relative; padding-left: 2.125rem; }
+.guida-lettura ol li::before {
+    counter-increment: passo;
+    content: counter(passo);
+    position: absolute;
+    left: 0;
+    top: .05rem;
+    display: grid;
+    place-items: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    border-radius: 50%;
+    color: var(--color-primary);
+    background: var(--color-mist);
+    font-size: .875rem;
+    font-weight: 650;
+}
+.guida-lettura dl { display: grid; grid-template-columns: 30% 1fr; margin: 1rem 0; }
+.guida-lettura :is(dt, dd) { border-bottom: 1px solid var(--color-line); margin: 0; padding: .625rem .5rem .625rem 0; }
+.guida-lettura .manuale-esempio, .guida-legenda {
+    background: var(--indice-fondo);
+    border: 0;
+    border-radius: .625rem;
+    padding: .875rem 1rem;
+    font-size: .9375rem;
+}
+.guida .manuale-esempio { margin-top: 1.25rem; }
+.guida :is(.manuale-esempio, .guida-legenda) strong { display: block; margin-bottom: .2rem; }
+.guida-lettura details { border-top: 1px solid var(--color-line); margin-top: 1rem; padding: .75rem 0; }
+.guida-lettura details + details { margin-top: 0; }
+.guida-lettura summary { cursor: pointer; font-size: .9375rem; }
+.guida-passi { margin-top: auto; padding-top: 1.5rem; display: flex; gap: 1rem; }
+.guida-passi a { display: flex; align-items: center; gap: .5rem; min-height: 2.75rem; font-size: .875rem; }
+.guida-passi [rel="next"] { margin-left: auto; text-align: right; }
+
+.guida-esempio { margin-top: 1.25rem; container-type: inline-size; }
+.guida-mappa {
+    position: relative;
+    overflow: hidden;
+    border: 1px solid var(--color-line);
+    border-radius: .75rem;
+    color: #192c3a;
+    font-size: clamp(.8125rem, 2.4cqw, 1.0625rem);
+    font-weight: 650;
+}
+.guida-mappa img { display: block; width: 100%; height: auto; }
+.guida-frecce { position: absolute; inset: 0; width: 100%; pointer-events: none; }
+.guida-mappa > span { position: absolute; transform: translate(-50%, -50%); pointer-events: none; }
+.guida-pozzuoli { left: 43.7%; top: 62%; }
+.guida-quarto { left: 50%; top: 17%; }
+.guida-napoli, .guida-bacoli, .guida-golfo { font-size: .875rem; color: #445e6a; font-weight: 400; }
+.guida-napoli { left: 84%; top: 60%; }
+.guida-bacoli { left: 31%; top: 80%; }
+.guida-golfo { left: 57%; top: 93%; font: italic .9375rem Georgia, serif; }
+.guida-mappa button {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    position: absolute;
+    margin: -1.375rem 0 0 -1.375rem;
+    cursor: pointer;
+    font: inherit;
+    padding: 0;
+    box-shadow: 0 2px 6px #153d503d;
+    border: 2px solid;
+}
+.guida-mappa button:is(:hover, :focus-visible, [aria-pressed="true"]) { outline: 3px solid #192c3a; outline-offset: 2px; }
+.guida-mappa .icon { width: 1.375rem; height: 1.375rem; }
+.guida-sede { left: 43.7%; top: 48%; border-radius: 50%; color: #fff; background: #12657e; }
+.guida-municipio { left: 60.14%; top: 24.7%; border-radius: .5625rem; background: #fff; color: #253f4c; }
+.guida-municipio::after {
+    content: "2";
+    position: absolute;
+    top: -.6875rem;
+    right: -.6875rem;
+    width: 1.375rem;
+    line-height: 1.375rem;
+    border-radius: 50%;
+    background: #192c3a;
+    color: #fff;
+    font-size: .8125rem;
+}
+.guida-mappa button span {
+    position: absolute;
+    top: 0;
+    padding: .5rem .75rem;
+    color: #192c3a;
+    background: #fff;
+    text-align: left;
+    white-space: nowrap;
+    border-radius: .5rem;
+    box-shadow: 0 2px 6px #153d501f;
+}
+.guida-sede span { right: calc(22cqw + 50%); }
+.guida-municipio span { left: calc(17cqw + 50%); }
+.guida-mappa small { display: block; font-size: .8125rem; font-weight: 400; }
+.guida-esempio figcaption { margin: .4rem 0 .875rem; color: var(--color-slate-600); font-size: .75rem; }
+.guida .guida-legenda p { margin: 0; }
+.guida:not(.guida-attiva) .guida-legenda p + p { margin-top: .75rem; }
+
+@container (max-width: 39rem) {
+    .guida-mappa img { width: 138%; max-width: none; margin-left: -23%; }
+    .guida-mappa :is(.guida-frecce, .guida-napoli, .guida-bacoli, .guida-golfo, small) { display: none; }
+    .guida-sede { left: 37%; }
+    .guida-quarto { left: 39%; top: 19%; }
+    .guida-pozzuoli { left: 39%; top: 65%; }
+    .guida-mappa button span { padding: .25rem .4rem; top: 50%; transform: translateY(-50%); }
+    .guida-sede span { right: calc(100% + .5rem); }
+    .guida-municipio span { left: calc(100% + .5rem); }
+}
+@media (max-width: 46rem) {
+    .guida { display: block; }
+    .guida-testata { padding: 1rem; }
+    .guida-indice { padding: .625rem 1rem; border-right: none; }
+    .guida-attiva .manuale-indice { display: none; }
+    .guida-indice label { display: flex; align-items: center; gap: .625rem; }
+    .guida-indice select { flex: 1; min-width: 0; min-height: 2.75rem; padding: .5rem; font: inherit; }
+    .guida-lettura { padding: 1.5rem 1rem; }
+    .guida-lettura dl { grid-template-columns: 1fr; }
+    .guida-lettura dt { border: 0; padding-bottom: 0; }
+    .guida-lettura dd { padding-top: .125rem; }
+}
+@media print {
+    .guida { display: block; }
+    /* In stampa mostra tutti i capitoli del ruolo anche con la regola globale [hidden] di picus.css. */
+    .guida .manuale-sezione[hidden], .guida-legenda p[hidden]:not(#esempio-invito) { display: block !important; }
+    .guida details::details-content { content-visibility: visible; }
+    .guida .guida-legenda #esempio-invito, .guida-indice, .guida-passi { display: none; }
+    .guida .manuale-sezione { margin-top: 1.5rem; }
+    .guida-esempio { break-inside: avoid; }
+}

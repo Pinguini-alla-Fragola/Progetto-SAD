@@ -27,6 +27,7 @@ class RegoleHttpAgenti implements RegoleHttpModulo {
         regole.requestMatchers(ImpostazioniAssistentiController.PERCORSO + "/**")
                 .access(impostazioni.soloBancoSbloccato())
                 .requestMatchers("/api/assistenti/collegamenti", "/api/assistenti/collegamenti/**",
+                        AccountAssistentiController.ACCOUNT, AccountAssistentiController.AZIONI + "/**",
                         PagineAssistentiController.PAGINA, PagineAzioniController.PAGINA + "/**",
                         ConfigurazioneAssistenti.PAGINA_CONSENSO)
                 .hasAnyRole("BANCO", "OPT", "OPERATORE");

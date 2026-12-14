@@ -37,6 +37,7 @@ public final class DatiSintetici {
      * deve aggiungerla qui.
      */
     static final Set<String> TABELLE_DI_RIFERIMENTO = Set.of(
+            "agenti_impostazioni",
             "agenti_ruoli",
             "catalogo_adiacenze",
             "catalogo_comuni",
@@ -81,6 +82,8 @@ public final class DatiSintetici {
                 "update comunicazioni_impostazione_lettura set conferma_all_apertura = true, versione_record = 0,"
                         + " aggiornata_il = null, aggiornata_da = null",
                 "update agenti_ruoli set attivi = false, versione_record = 0, aggiornata_il = null,"
+                        + " aggiornata_da = null",
+                "update agenti_impostazioni set conferma = 'CHAT', versione_record = 0, aggiornata_il = null,"
                         + " aggiornata_da = null",
                 "update catalogo_misure set attiva = true, erogabile_a_distanza = false",
                 "delete from monitoraggio_figure where id not in ('" + FigureDiProva.ASSISTENTE_SOCIALE + "', '"

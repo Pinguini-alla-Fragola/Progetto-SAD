@@ -52,7 +52,7 @@ function preparaModulo(t, rispondi = () => Response.json({ messaggio: 'Organizza
     const form = controllo({
         elements: { comune },
         querySelector: selettore => elementi[selettore],
-        querySelectorAll: () => [comune],
+        querySelectorAll: selettore => ({ '.form-control': [comune], '.picus-esito': [esito] }[selettore] ?? []),
         reset() { this.svuotato = true; this.dispatchEvent(new Event('reset')); }
     });
     sostituisciGlobali(t, {
@@ -126,11 +126,15 @@ test('scegliere un altro comune dopo il rifiuto cancella l\'errore dal campo', a
     assert.equal(comune.getAttribute('aria-invalid'), undefined);
 });
 
-test('un errore del server su un altro campo non viene attribuito al comune', async t => {
+test('un errore del server su un altro campo va sotto quel campo, non sul comune né accanto al pulsante', async t => {
     const emailUsata = 'Esiste già un account associato a questa email.';
     const { comune, errore, form } = preparaModulo(t, () => Response.json(
         { messaggio: emailUsata, campi: { email: emailUsata } }, { status: 400 }));
-    const email = { setAttribute(nome, valore) { this[nome] = valore; }, focus() { this.focalizzato = true; } };
+    const etichetta = new NodoFinto('label');
+    const email = {
+        tagName: 'INPUT', setAttribute(nome, valore) { this[nome] = valore; }, focus() { this.focalizzato = true; },
+        closest: () => etichetta
+    };
     form.elements.namedItem = nome => (nome === 'email' ? email : null);
     comune.value = 'napoli';
     await form.dispatchEvent(new Event('submit', { cancelable: true }));
@@ -139,7 +143,8 @@ test('un errore del server su un altro campo non viene attribuito al comune', as
     assert.equal(comune.getAttribute('aria-invalid'), undefined);
     assert.equal(email['aria-invalid'], 'true');
     assert.equal(email.focalizzato, true);
-    assert.equal(form.querySelector('.picus-esito').textContent, emailUsata);
+    assert.equal(etichetta.children.at(-1)?.textContent, emailUsata, 'il messaggio sta sotto il campo');
+    assert.equal(form.querySelector('.picus-esito').textContent, '', 'e non si ripete accanto al pulsante');
 });
 
 test('la scelta «Una alla volta» / «Da file CSV» mostra solo il modulo della modalità, e il report solo con il CSV', async () => {

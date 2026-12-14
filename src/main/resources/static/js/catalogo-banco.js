@@ -39,13 +39,28 @@ function creaCampoInput(etichetta, nome, valore, maxLength, tipo = 'text', estes
     return { label, control };
 }
 
-function creaCheckbox(etichetta, nome, checked) {
-    const label = el('label', null, 'picus-check');
+function icona(nome) {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('class', 'icon');
+    svg.setAttribute('aria-hidden', 'true');
+    const uso = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+    uso.setAttribute('href', '/img/icons.svg#' + nome);
+    svg.append(uso);
+    return svg;
+}
+
+/** Una scelta sì/no del pannello: titolo e spiegazione a sinistra, interruttore a destra. */
+function creaInterruttore(etichetta, spiegazione, nome, checked) {
+    const label = el('label', null, 'scelta-pannello');
+    const testi = el('span', null, 'scelta-pannello-testo');
+    testi.append(el('strong', etichetta), el('span', spiegazione));
     const input = document.createElement('input');
     input.type = 'checkbox';
     input.name = nome;
+    input.className = 'leva-casella';
+    input.setAttribute('role', 'switch');
     input.checked = Boolean(checked);
-    label.append(input, ' ' + etichetta);
+    label.append(testi, input);
     return { label, input };
 }
 
@@ -115,30 +130,52 @@ function pulsanteAzione(testo, classe, tipo, azione) {
     return btn;
 }
 
-/** Modulo di modifica di una misura, con i valori della bozza in corso. */
-function editorMisura(bozza, aperto) {
-    const editor = el('form', null, 'catalog-editor picus-form');
+/**
+ * Modulo di modifica di una misura, con i valori della bozza in corso, in un pannello che si apre da destra: l'elenco
+ * resta visibile dietro. Il pannello è un dialog modale, quindi Esc e il focus intrappolato li gestisce il browser.
+ */
+function editorMisura(misura, bozza, aperto) {
+    const pannello = el('dialog', null, 'pannello-laterale');
+    const idTitolo = `pannello-misura-${misura.id}`;
+    pannello.setAttribute('aria-labelledby', idTitolo);
+    pannello.dataset.aperto = String(Boolean(aperto));
+    const testa = el('header', null, 'pannello-laterale-testa');
+    const titoli = el('div');
+    const titolo = el('h2', 'Modifica la misura');
+    titolo.id = idTitolo;
+    titoli.append(titolo, el('p', `${misura.dati.codice} · ${misura.dati.nome}`));
+    const btnChiudi = pulsanteAzione('', 'btn btn-ghost btn-icona', 'button', 'chiudi');
+    btnChiudi.setAttribute('aria-label', 'Chiudi senza salvare');
+    btnChiudi.append(icona('close'));
+    testa.append(titoli, btnChiudi);
+
+    const editor = el('form', null, 'catalog-editor pannello-laterale-modulo');
     editor.noValidate = true;
-    editor.hidden = !aperto;
-    const campiGrid = el('div', null, 'picus-fields fields-two');
-    const fCodice = creaCampoInput('Codice misura', 'codice', bozza.codice, 10);
+    const corpo = el('div', null, 'pannello-laterale-corpo');
+    const fCodice = creaCampoInput('Codice', 'codice', bozza.codice, 10);
     const fNome = creaCampoInput('Titolo', 'nome', bozza.nome, 255);
     fNome.control.dataset.characterCount = '';
-    const fDesc = creaCampoInput('Descrizione', 'descrizione', bozza.descrizione, 255, 'textarea', true);
+    const fDesc = creaCampoInput('Descrizione', 'descrizione', bozza.descrizione, 255, 'textarea');
+    fDesc.control.rows = 4;
     // Il server conta i caratteri Unicode: un'emoji vale uno anche nel limite del modulo.
     fNome.control.dataset.caratteriUnicode = '';
     fDesc.control.dataset.caratteriUnicode = '';
-    const fRemoto = creaCheckbox('Compatibile con il remoto', 'erogabileADistanza', bozza.erogabileADistanza);
-    const fAttiva = creaCheckbox('Misura attiva per nuove selezioni', 'attiva', bozza.attiva);
-    campiGrid.append(fCodice.label, fNome.label, fDesc.label, fRemoto.label, fAttiva.label);
-    const editorAzioni = el('div', null, 'picus-actions');
-    const btnSalva = pulsanteAzione('Salva modifiche', 'btn btn-primary btn-sm', 'submit', 'salva');
-    const btnAnnulla = pulsanteAzione('Annulla', 'btn btn-secondary btn-sm', 'button', 'annulla');
+    const scelte = el('div', null, 'scelte-pannello');
+    const fRemoto = creaInterruttore('Anche a distanza', 'Si può erogare da remoto.', 'erogabileADistanza',
+        bozza.erogabileADistanza);
+    const fAttiva = creaInterruttore('Attiva', 'Si può scegliere nelle nuove richieste e per i nuovi operatori.',
+        'attiva', bozza.attiva);
+    scelte.append(fRemoto.label, fAttiva.label);
+    corpo.append(fCodice.label, fNome.label, fDesc.label, scelte);
+    const editorAzioni = el('footer', null, 'pannello-laterale-piede');
+    const btnSalva = pulsanteAzione('Salva le modifiche', 'btn btn-primary', 'submit', 'salva');
+    const btnAnnulla = pulsanteAzione('Annulla', 'btn btn-secondary', 'button', 'annulla');
     const esitoEditor = el('p', '', 'picus-esito');
     esitoEditor.setAttribute('role', 'status');
     editorAzioni.append(btnSalva, btnAnnulla, esitoEditor);
-    editor.append(campiGrid, editorAzioni);
-    return { editor, btnSalva, btnAnnulla, esitoEditor };
+    editor.append(corpo, editorAzioni);
+    pannello.append(testa, editor);
+    return { pannello, editor, btnSalva, btnAnnulla, btnChiudi, esitoEditor };
 }
 
 const valoriEditor = form => ({
@@ -251,13 +288,20 @@ class CatalogoBanco {
      * Salvataggio della modifica; disattivare una misura attiva chiede conferma. Con i dati parte lo stato letto
      * all'apertura: se un'altra sessione lo ha cambiato nel frattempo, il server non lo riporta indietro (#487).
      */
-    collegaEditor(misura, { editor, btnSalva, btnAnnulla, esitoEditor }) {
+    collegaEditor(misura, { pannello, editor, btnSalva, btnAnnulla, btnChiudi, esitoEditor }) {
         editor.addEventListener('input', () => this.salvaBozza(misura, editor));
         editor.addEventListener('change', () => this.salvaBozza(misura, editor));
-        btnAnnulla.addEventListener('click', () => {
+        const annulla = () => {
             this.modificaApertaId = null;
             this.bozze.delete(misura.id);
             this.mostra({ misuraId: misura.id, azione: 'modifica' });
+        };
+        btnAnnulla.addEventListener('click', annulla);
+        btnChiudi.addEventListener('click', annulla);
+        // Esc chiude il pannello come «Annulla»: l'elenco si ridisegna e il focus torna su «Modifica».
+        pannello.addEventListener('cancel', event => {
+            event.preventDefault();
+            annulla();
         });
         let salvataggioInCorso = false;
         editor.addEventListener('submit', async event => {
@@ -334,23 +378,22 @@ class CatalogoBanco {
         nodo.dataset.misuraId = String(misura.id);
         const aperta = this.modificaApertaId === misura.id;
         const { codice, identita, modalita, badge } = intestazioneMisura(misura);
-        const btnModifica = pulsanteAzione(aperta ? 'Chiudi modifica' : 'Modifica', 'btn btn-secondary btn-sm', 'button', 'modifica');
-        btnModifica.setAttribute('aria-expanded', String(aperta));
-        const parti = editorMisura(this.bozzaDi(misura), aperta);
+        const btnModifica = pulsanteAzione('Modifica', 'btn btn-secondary btn-sm', 'button', 'modifica');
+        btnModifica.setAttribute('aria-haspopup', 'dialog');
+        const parti = editorMisura(misura, this.bozzaDi(misura), aperta);
         this.collegaEditor(misura, parti);
         btnModifica.addEventListener('click', () => {
-            const apri = parti.editor.hidden;
-            this.modificaApertaId = apri ? misura.id : null;
-            if (!apri) this.bozze.delete(misura.id);
-            this.mostra(apri ? { misuraId: misura.id, campo: 'codice' } : { misuraId: misura.id, azione: 'modifica' });
+            this.modificaApertaId = misura.id;
+            this.mostra({ misuraId: misura.id, campo: 'codice' });
         });
+        if (aperta) nodo.classList.add('record-in-modifica');
         const azioni = el('div', null, 'picus-actions');
         azioni.append(btnModifica);
         if (misura.attiva) azioni.append(this.pulsanteDisattiva(misura, btnModifica));
         const heading = el('div', null, 'record-heading');
         heading.classList.add('misura-riga');
         heading.append(codice, identita, modalita, badge, azioni);
-        nodo.append(heading, parti.editor);
+        nodo.append(heading, parti.pannello);
         const statoEtichetta = misura.attiva ? 'Attiva' : 'Disattivata';
         return listRow(nodo, {
             text: [misura.dati.codice, misura.dati.nome, misura.dati.descrizione, statoEtichetta, String(misura.id)].join(' '),
@@ -372,7 +415,15 @@ class CatalogoBanco {
             showAll: true,
             empty: 'Nessuna misura presente in catalogo.'
         });
+        this.apriPannello();
         this.ripristinaFocus(targetFocus);
+    }
+
+    /** Dopo ogni disegno dell'elenco riapre il pannello della misura in modifica, se c'è ed è nell'elenco. */
+    apriPannello() {
+        if (this.modificaApertaId == null) return;
+        const pannello = this.lista.querySelector('dialog.pannello-laterale[data-aperto="true"]');
+        if (pannello && !pannello.open) pannello.showModal?.();
     }
 
     applicaAggiornamento(misura, targetFocus = undefined) {

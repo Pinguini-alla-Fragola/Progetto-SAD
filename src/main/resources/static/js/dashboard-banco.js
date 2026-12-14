@@ -4,6 +4,8 @@ import { initImpostazioniMonitoraggioBanco } from './impostazioni-monitoraggio.j
 import { initPrivacyBanco } from './impostazioni-privacy.js';
 import { initLetturaBanco } from './impostazioni-lettura.js';
 import { initAssistentiBanco } from './impostazioni-assistenti.js';
+import { avviaAssistentiAccount } from './assistenti-account.js';
+import { initAssistentiCollegatiBanco } from './assistenti-collegati-banco.js';
 import { collegaSbloccoImpostazioni } from './sblocco-impostazioni.js';
 import { initImportazioneOperatori, initImportazioneOpt } from './importazione-opt.js';
 import { collegaEsportazioneAnagrafiche } from './esportazione-anagrafiche.js';
@@ -37,6 +39,8 @@ export function sezioniArea() {
             ['conferma di lettura', initLetturaBanco],
             ['privacy dei dati', initPrivacyBanco],
             ['assistenti AI', () => initAssistentiBanco()],
+            ['assistente del Banco', () => avviaAssistentiAccount()],
+            ['assistenti collegati', () => initAssistentiCollegatiBanco()],
             ['registro delle operazioni', () => import('./registro-operazioni.js')
                 .then(({ initRegistroOperazioni }) => initRegistroOperazioni())],
             ['richieste', () => seguiCodaBanco()],

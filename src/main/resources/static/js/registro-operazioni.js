@@ -293,6 +293,15 @@ export function initRegistroOperazioni({ segui = iscrivi } = {}) {
         ascolta(evento, caricaSeAppenaVisibile);
     }
     ascolta(EVENTI.IMPOSTAZIONI_SBLOCCATE, rileggiDopoLoSblocco);
+    // «Operazioni» in Logs › Assistenti collegati: solo le operazioni dell'account, senza gli altri filtri. Se la
+    // scheda è già in vista si rilegge subito; altrimenti la lettura parte quando la scheda si apre.
+    ascolta(EVENTI.REGISTRO_ACCOUNT, scelto => {
+        if (!scelto?.id) return undefined;
+        form.reset();
+        account = { id: scelto.id, nome: scelto.nome ?? 'Account' };
+        segnaFiltri();
+        return visibileOra() && visibile ? carica(0, true) : undefined;
+    });
     segui('registro', ({ automatica } = {}) => {
         visibile = visibile && visibileOra();
         return visibile && pagina === 0 ? carica(0, false, { automatica }) : undefined;

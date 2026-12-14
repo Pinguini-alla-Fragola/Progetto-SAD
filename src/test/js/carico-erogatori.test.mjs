@@ -151,7 +151,8 @@ test('Una risposta tardiva non sovrascrive i dati nuovi. Un errore sospende il m
     await pulsante.dispatch('click');
     assert.equal(avviso.hidden, true);
     assert.equal(aggiornamenti.at(-1), iniziali);
-    assert.ok(document.activeElement === guida.box.querySelector('summary'));
+    assert.ok(document.activeElement === guida.box);
+    assert.equal(guida.box.querySelector('details'), null, 'nessuna tendina «Come si confrontano i carichi?»');
 });
 
 test('Il riordino segue il comando solo se prima era visibile e ora esce dal riquadro o dalla finestra', t => {

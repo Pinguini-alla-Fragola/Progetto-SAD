@@ -54,7 +54,11 @@ public record AvvisoDispositivo(UUID notificaId, String titolo, String testo, St
             Map.entry(TipoAvviso.COMUNICAZIONE_RICEVUTA, "Nuova comunicazione del Banco"),
             Map.entry(TipoAvviso.PROMEMORIA_RICEVUTO, "Nuovo promemoria del Banco"),
             Map.entry(TipoAvviso.SCHEDE_TRIMESTRE_COMPLETE, "Schede del trimestre complete"),
-            Map.entry(TipoAvviso.SCHEDE_TRIMESTRE_RIAPERTO, "Nuove schede operatore da ricevere")));
+            Map.entry(TipoAvviso.SCHEDE_TRIMESTRE_RIAPERTO, "Nuove schede operatore da ricevere"),
+            Map.entry(TipoAvviso.AZIONE_ASSISTENTE, "Azione da confermare")));
+
+    /** Un'azione da confermare scade dopo dieci minuti: l'avviso sul telefono non dura di più. */
+    private static final Duration VALIDITA_AZIONE = Duration.ofMinutes(10);
 
     /** Vista della dashboard a cui riporta la pratica aperta da una notifica; il Banco torna sempre alla coda. */
     private static final Map<TipoAvviso, String> RITORNI = new EnumMap<>(Map.of(
@@ -97,8 +101,10 @@ public record AvvisoDispositivo(UUID notificaId, String titolo, String testo, St
             throw new IllegalArgumentException("Il tipo " + notifica.tipo() + " non è una notifica");
         }
         String testo = testo(notifica, ruolo, comune);
+        Duration durata = notifica.tipo() == TipoAvviso.AZIONE_ASSISTENTE && validita.compareTo(VALIDITA_AZIONE) > 0
+                ? VALIDITA_AZIONE : validita;
         return new AvvisoDispositivo(notifica.id(), titolo, testo == null ? TESTO_GENERICO : testo,
-                indirizzo(notifica, area(ruolo)), notifica.registrataIl(), notifica.registrataIl().plus(validita));
+                indirizzo(notifica, area(ruolo)), notifica.registrataIl(), notifica.registrataIl().plus(durata));
     }
 
     /**
@@ -130,6 +136,7 @@ public record AvvisoDispositivo(UUID notificaId, String titolo, String testo, St
                             + notifica.anno() + ".";
             case SCHEDE_TRIMESTRE_RIAPERTO ->
                     "Per il trimestre indicato risultano nuove schede da ricevere. Consulta il riepilogo aggiornato.";
+            case AZIONE_ASSISTENTE -> "Il tuo assistente ha preparato un’azione: controllala e confermala in PICUS.";
             case RISPOSTA_TARDIVA -> null;
         };
     }
@@ -209,6 +216,9 @@ public record AvvisoDispositivo(UUID notificaId, String titolo, String testo, St
      * comunicazione o del promemoria, o il monitoraggio della dashboard sul trimestre della notifica.
      */
     static String indirizzo(NotificaDaInviare notifica, String area) {
+        if (notifica.tipo() == TipoAvviso.AZIONE_ASSISTENTE) {
+            return "/assistenti";
+        }
         if (notifica.contattoId() != null) {
             return "/richieste/contatti/" + notifica.contattoId();
         }
