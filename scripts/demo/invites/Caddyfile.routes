@@ -52,6 +52,30 @@ handle @aperturaEmail {
 	}
 }
 
+# Il client MCP usa OAuth senza la sessione d'invito del browser. Il percorso originale
+# deve coincidere con uno degli endpoint del protocollo prima della normalizzazione.
+# Autorizzazione, login e consenso restano nel blocco con forward_auth.
+@clientMcp expression `
+	(method('GET', 'POST') && {http.request.orig_uri} == '/mcp') ||
+	(method('GET') && {http.request.orig_uri} in [
+		'/.well-known/oauth-protected-resource/mcp',
+		'/.well-known/oauth-protected-resource',
+		'/.well-known/oauth-authorization-server'
+	]) ||
+	(method('POST') && {http.request.orig_uri} in ['/oauth2/token', '/oauth2/revoke'])
+`
+handle @clientMcp {
+	@corpoMcpTroppoGrande expression `{http.request.header.Content-Length} != "" && int({http.request.header.Content-Length}) > 1000000`
+	respond @corpoMcpTroppoGrande 413
+	request_body {
+		max_size 1MB
+	}
+	reverse_proxy 127.0.0.1:8080 {
+		header_up -Cookie
+		header_up -Forwarded
+	}
+}
+
 handle {
 	forward_auth 127.0.0.1:8787 {
 		uri /verifica

@@ -42,6 +42,7 @@ class FinestraRilascioTest(unittest.TestCase):
         installati = base / "inviti"
         installati.mkdir()
         for path in (candidati / "invites" / "gateway.py", installati / "gateway.py",
+                     installati / "Caddyfile.routes",
                      candidati / "vps" / "compose", candidati / "vps" / "compose.vps.yml",
                      base / "runtime.env", base / "compose", base / "compose.vps.yml"):
             path.write_bytes(b"fixture")
@@ -121,6 +122,59 @@ class FinestraRilascioTest(unittest.TestCase):
             call(f"/gestione/manutenzioni/{self.ID}/chiusura",
                  {"testo": "Rilascio completato. La demo è di nuovo accessibile."}, 200)
         ])
+
+
+class FiltroLogMcpTest(unittest.TestCase):
+    def setUp(self):
+        lavoro = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.release = deploy.Release("a" * 40, lavoro)
+        self.routes = self.release.candidate / "scripts/demo/invites/Caddyfile.routes"
+        self.routes.parent.mkdir(parents=True)
+        self.routes.write_text("@clientMcp expression `path('/mcp')`\n", encoding="utf-8")
+        self.caddy = lavoro / "Caddyfile"
+        installati = lavoro / "inviti"
+        self.caddy.write_text(f"import {installati}/Caddyfile.routes\n", encoding="utf-8")
+        self.enterContext(patch.multiple(deploy, CADDY=self.caddy, INSTALLED=installati))
+        self.run = self.enterContext(patch.object(self.release, "run"))
+        query = deploy.MCP_LOG_QUERY
+        self.fields = {
+            "request>uri": {"filter": "regexp", "regexp": f"(^/email/aperture/|{query})[^?&#]+",
+                            "value": "${1}REDACTED"},
+            "request>headers>Referer": {"filter": "regexp", "regexp": f"({query})[^?&#]+",
+                                        "value": "${1}REDACTED"},
+        }
+
+    def usa_filtri_adattati(self):
+        self.run.return_value = json.dumps({
+            "logging": {"logs": {"default": {"encoder": {"format": "filter", "fields": self.fields}}}}
+        })
+
+    def test_il_filtro_incompleto_ferma_la_promozione_prima_della_manutenzione(self):
+        self.fields.pop("request>headers>Referer")
+        self.usa_filtri_adattati()
+
+        with self.assertRaisesRegex(RuntimeError, r"Filtro Caddy dei log MCP .*Referer"):
+            self.release.activate("b" * 40, "picus")
+
+        candidato = self.release.work / "Caddyfile.candidato"
+        self.run.assert_called_once_with("caddy", "adapt", "--config", candidato, "--adapter", "caddyfile", "--validate")
+        self.assertFalse((self.release.work / "Caddyfile.manutenzione").exists())
+
+    def test_configurazione_con_i_due_filtri_valida_manutenzione_e_route(self):
+        self.usa_filtri_adattati()
+
+        manutenzione = self.release.maintenance_config()
+
+        self.assertTrue(manutenzione.is_file())
+        self.assertEqual(self.run.call_args.args,
+                         ("caddy", "validate", "--config", manutenzione, "--adapter", "caddyfile"))
+
+    def test_release_senza_route_mcp_usa_solo_la_validazione_sintattica(self):
+        self.routes.write_text("# Release precedente senza le nuove route\n", encoding="utf-8")
+
+        self.release.validate_public_caddy(self.caddy, self.routes)
+
+        self.run.assert_called_once_with("caddy", "validate", "--config", self.caddy, "--adapter", "caddyfile")
 
 
 class BloccoManutenzioneTest(unittest.TestCase):
