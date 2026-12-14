@@ -30,6 +30,13 @@
     </nav>
 </header>
 
+<!--/* Sotto i pulsanti di accesso: chi entra accetta la cookie policy e ha letto la privacy policy. */-->
+<p th:fragment="consensoAccesso" th:if="${informativeDisponibili}" class="auth-consenso">Accedendo accetti la
+    <a href="/aiuto/cookie-policy" target="_blank" rel="noopener noreferrer">Cookie policy<span class="sr-only"> (si apre in una nuova scheda)</span></a>
+    e confermi di aver letto la
+    <a href="/aiuto/privacy-policy" target="_blank" rel="noopener noreferrer">Privacy policy<span class="sr-only"> (si apre in una nuova scheda)</span></a>
+    di PICUS.</p>
+
 <!--/* Mantiene aperto il modulo, anche quando il link di attivazione è già stato verificato. */-->
 <nav th:fragment="informative" th:if="${informativeDisponibili}" class="auth-help" aria-label="Informative di PICUS">
     <a href="/aiuto/cookie-policy" target="_blank" rel="noopener noreferrer">Cookie policy<span class="sr-only"> (si apre in una nuova scheda)</span></a>

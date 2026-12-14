@@ -1127,7 +1127,9 @@ textarea.testo-messaggio { max-height: 24rem; }
 }
 .auth-help { padding-bottom: .5rem; border-bottom: 1px solid var(--color-line); }
 .auth-help:last-child { padding-bottom: 0; border-bottom: 0; }
-.auth-page .avviso-accesso { margin: 0 0 1rem; text-wrap: pretty; }
+/* Consenso all'accesso: una riga quieta sotto i pulsanti, centrata sul modulo. */
+.auth-consenso { margin: .875rem 0 0; color: var(--color-slate-600); font-size: .8125rem; line-height: 1.5; text-align: center; text-wrap: balance; }
+.auth-consenso a { color: var(--color-slate-700); font-weight: 600; text-decoration-color: var(--color-slate-300); text-underline-offset: .2em; }
 
 /* Accesso e attivazione: collegamento in alto nel pannello del marchio, occhio, robustezza e conferma della password */
 /* Verde più vivo di --color-success per il pallino «Servizi attivi» e la barra di una password buona */
