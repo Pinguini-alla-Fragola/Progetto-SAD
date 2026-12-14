@@ -18,8 +18,11 @@ import test, { describe } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { NodoFinto } from './supporto/dom-finto.mjs';
+import { sostituisciGlobali } from './supporto/ambiente.mjs';
 import { avviaCoordinamento } from '../../main/resources/static/js/coordinamento-richiesta.js';
 import { fermaMappaErogatori } from '../../main/resources/static/js/mappa-erogatori.js';
+import { CENTRO_PICUS } from '../../main/resources/static/js/mappa-sedi.js';
+import { geoMercator } from '../../main/resources/static/js/vendor/d3-geo.js';
 
 const leggiDati = nome => JSON.parse(fs.readFileSync(
     new URL('../../main/resources/static/dati/' + nome, import.meta.url), 'utf8'));
@@ -75,6 +78,21 @@ function sedeOpt(c, scarto = 0) {
         indirizzo: 'Via di prova 1', fotoVersione: null };
 }
 
+/** Longitudine e latitudine dove la mappa deve mettere la OPT: la sede indicata o, senza sede, il municipio. */
+function lonLatOpt(c, sedi) {
+    const sede = sedi.get(c.erogatore.accountId);
+    return sede ? [sede.longitudine, sede.latitudine] : MUNICIPI[ISTAT.get(c.erogatore.comuneCodice)];
+}
+
+/**
+ * Proiezione attesa dalla mappa: Mercatore adattato ai 550 comuni nella vista completa di 960 × 540 unità, con un
+ * margine di 16 per lato. Serve a sapere dove deve cadere ogni marcatore, indipendentemente da come lo disegna.
+ */
+const PROIEZIONE = geoMercator().fitExtent([[16, 16], [960 - 16, 540 - 16]], GEOJSON);
+const proietta = lonLat => PROIEZIONE(lonLat);
+// Il translate esterno ha tre decimali; gli spostamenti interni contro le sovrapposizioni non si guardano.
+const TOLLERANZA = 0.002;
+
 /**
  * Pagina di dettaglio del Banco con la sezione della mappa, come la rende richieste/dettaglio.html, e un server
  * finto che risponde con i dati indicati e registra ogni chiamata.
@@ -110,8 +128,10 @@ function preparaDettaglio(t, {
 
     const chiamate = [];
     // Si confronta solo il percorso: i file statici possono arrivare con un parametro di versione (?versione=2).
-    const risposte = url => {
+    const risposte = (url, metodo) => {
         const { pathname: percorso, searchParams } = new URL(url, 'http://picus.test');
+        // I comandi (interpello, assegnazione) ricevono una risposta vuota: la pagina poi si ricarica.
+        if (metodo !== 'GET') return {};
         if (percorso.endsWith('/candidati')) return candidati;
         if (percorso.endsWith('/contatti')) return contatti;
         if (percorso.endsWith('/azioni')) return { stato: 'PRESA_IN_CARICO', azioni: [], bloccoInterpelloADistanza: bloccoDistanza };
@@ -125,13 +145,9 @@ function preparaDettaglio(t, {
             return searchParams.getAll('id').map(id => sedi.get(id)
                 ?? { accountId: id, indirizzo: null, latitudine: null, longitudine: null, fotoVersione: null });
         }
-        if (percorso.includes('/contatti') || percorso.includes('/assegnazione')) return {};
         throw new Error('URL imprevisto: ' + url);
     };
 
-    const originali = Object.fromEntries(['document', 'fetch', 'location', 'Option']
-        .map(nome => [nome, Object.getOwnPropertyDescriptor(globalThis, nome)]));
-    const imposta = (nome, value) => Object.defineProperty(globalThis, nome, { configurable: true, writable: true, value });
     const documento = {
         body: new Nodo('body'),
         activeElement: null,
@@ -143,25 +159,22 @@ function preparaDettaglio(t, {
         createElementNS: (_, tag) => new Nodo(tag),
         createTextNode: testo => Object.assign(new Nodo('#text'), { _testo: String(testo) })
     };
-    imposta('document', documento);
     if (conMappa) nodi.get('sezione-mappa-erogatori').ownerDocument = documento;
-    imposta('Option', class extends Nodo {
-        constructor(testo, valore) {
-            super('option');
-            this.textContent = testo;
-            this.value = valore;
-        }
-    });
     let ricariche = 0;
-    imposta('location', { pathname: '/richieste/rich-277', search: '', reload: () => { ricariche++; } });
-    imposta('fetch', async (url, opzioni = {}) => {
-        chiamate.push({ url, metodo: opzioni.method ?? 'GET', corpo: opzioni.body ? JSON.parse(opzioni.body) : null });
-        return Response.json(risposte(url));
-    });
-    t.after(() => {
-        for (const [nome, descrittore] of Object.entries(originali)) {
-            if (descrittore) Object.defineProperty(globalThis, nome, descrittore);
-            else delete globalThis[nome];
+    sostituisciGlobali(t, {
+        document: documento,
+        Option: class extends Nodo {
+            constructor(testo, valore) {
+                super('option');
+                this.textContent = testo;
+                this.value = valore;
+            }
+        },
+        location: { pathname: '/richieste/rich-277', search: '', reload: () => { ricariche++; } },
+        fetch: async (url, opzioni = {}) => {
+            const metodo = opzioni.method ?? 'GET';
+            chiamate.push({ url, metodo, corpo: opzioni.body ? JSON.parse(opzioni.body) : null });
+            return Response.json(risposte(url, metodo));
         }
     });
 
@@ -187,11 +200,26 @@ const bottoniComuni = nodi => nodi.get('elenco-territoriale-comuni').children;
 const numeroComune = bottone => testo(bottone.querySelector('.mappa-comune-numero'));
 const bottoneComune = (nodi, chiave) => bottoniComuni(nodi).find(b => b.dataset.comuneChiave === chiave);
 const sedi = nodi => nodi.get('mappa-strato-sedi').children;
-// Un'icona senza coordinate valide finirebbe in translate(NaN NaN), fuori dalla mappa.
-const posizioneFinita = nodo => {
-    const [, x, y] = /translate\(([^ ]+) ([^)]+)\)/.exec(nodo.getAttribute('transform') ?? '') ?? [];
-    return Number.isFinite(Number(x)) && Number.isFinite(Number(y));
+const sedeDi = (nodi, chiave) => sedi(nodi).find(s => s.getAttribute('data-sede') === chiave);
+const pannello = nodi => nodi.get('mappa-quadro').querySelector('.mappa-pannello');
+const comandiInviati = chiamate => chiamate.filter(c => c.metodo === 'POST');
+/** Punto della mappa in cui è disegnata una sede: il primo translate del marcatore. */
+const posizioneSede = nodo => {
+    const [, x, y] = /^translate\(([^ ]+) ([^)]+)\)/.exec(nodo.getAttribute('transform') ?? '') ?? [];
+    return [Number(x), Number(y)];
 };
+/** Verifica che il marcatore sia nel punto atteso, a meno dell'arrotondamento a tre decimali. */
+function assertPosizione(nodo, atteso, messaggio = nodo.getAttribute('data-sede')) {
+    const [x, y] = posizioneSede(nodo);
+    assert.ok(Math.abs(x - atteso[0]) <= TOLLERANZA && Math.abs(y - atteso[1]) <= TOLLERANZA,
+        `${messaggio}: in (${x}, ${y}), atteso (${atteso[0].toFixed(3)}, ${atteso[1].toFixed(3)})`);
+}
+/** Prepara il dettaglio e avvia il coordinamento della pratica, come fa la pagina al caricamento. */
+async function avviaDettaglio(t, opzioni) {
+    const dettaglio = preparaDettaglio(t, opzioni);
+    await avviaCoordinamento(dettaglio.pagina);
+    return dettaglio;
+}
 const tasto = (nodo, key) => nodo.dispatchEvent({ type: 'keydown', key, preventDefault() {}, stopPropagation() {} });
 
 describe('Punto 1: candidati in più comuni', () => {
@@ -204,11 +232,7 @@ describe('Punto 1: candidati in più comuni', () => {
     const centro = candidato('centro', 'Centro PICUS', 'INTERNO_BANCO', 'napoli', 'CENTRO_PICUS_A_DISTANZA');
     const candidati = [optCaserta, internoCaserta, optCasagiove, esterno, centro];
     const sediOpt = new Map([[optCaserta, 0.002], [optCasagiove, 0.001]].map(([c, s]) => [c.erogatore.accountId, sedeOpt(c, s)]));
-    const avvia = async t => {
-        const pagina = preparaDettaglio(t, { candidati, sedi: sediOpt, bloccoDistanza: BLOCCO_DISTANZA });
-        await avviaCoordinamento(pagina.pagina);
-        return pagina;
-    };
+    const avvia = (t, sedi = sediOpt) => avviaDettaglio(t, { candidati, sedi, bloccoDistanza: BLOCCO_DISTANZA });
 
     test('evidenzia il comune della richiesta e i comuni vicini con candidati, e solo quelli', async t => {
         const { nodi } = await avvia(t);
@@ -219,6 +243,10 @@ describe('Punto 1: candidati in più comuni', () => {
         assert.equal(nodi.get('mappa-strato-comuni').children.length, GEOJSON.features.length - 4,
             'gli altri 546 comuni restano nella base, non evidenziati');
         assert.ok(nodi.get('mappa-strato-comuni').children.every(p => p.getAttribute('aria-hidden') === 'true'));
+    });
+
+    test('i comuni evidenziati distinguono la richiesta dai vicini e si attivano come pulsanti', async t => {
+        const { nodi } = await avvia(t);
 
         const caserta = poligono(nodi, CASERTA);
         assert.ok(caserta.classList.contains('comune-richiesta'));
@@ -232,7 +260,12 @@ describe('Punto 1: candidati in più comuni', () => {
             assert.equal(p.getAttribute('role'), 'button');
             assert.equal(p.getAttribute('tabindex'), '0');
         }
-        assert.match(caserta.getAttribute('aria-label'),
+    });
+
+    test('le descrizioni accessibili dicono comune, ambito e numero di erogatori', async t => {
+        const { nodi } = await avvia(t);
+
+        assert.match(poligono(nodi, CASERTA).getAttribute('aria-label'),
             /^Caserta, Provincia di Caserta \(CE\) · Comune della richiesta \(stesso comune\) .*· 2 erogatori compatibili/);
         assert.match(poligono(nodi, MADDALONI).getAttribute('aria-label'),
             /^Maddaloni.*Comune limitrofo compatibile.*1 erogatore compatibile/);
@@ -335,18 +368,31 @@ describe('Punto 1: candidati in più comuni', () => {
         assert.equal(perId.get('opt:opt-caserta'), 'OPT Caserta Centro: 1 erogatore');
     });
 
-    test('una OPT senza sede indicata va sul municipio del suo comune, e il pannello lo dice', async t => {
-        const senzaSede = new Map([[optCaserta.erogatore.accountId, sedeOpt(optCaserta, 0.002)]]);
-        const { pagina, nodi } = preparaDettaglio(t, { candidati, sedi: senzaSede, bloccoDistanza: BLOCCO_DISTANZA });
-        await avviaCoordinamento(pagina);
+    test('ogni sede è disegnata nel suo punto: OPT nella sede indicata, esterni sul municipio, interni sul Banco', async t => {
+        const { nodi } = await avvia(t);
 
-        const sede = sedi(nodi).find(s => s.getAttribute('data-sede') === 'opt:opt-casagiove');
+        const caserta = sedeDi(nodi, 'opt:opt-caserta');
+        assertPosizione(caserta, proietta(lonLatOpt(optCaserta, sediOpt)));
+        const municipio = proietta(MUNICIPI[CASERTA]);
+        const [x, y] = posizioneSede(caserta);
+        assert.ok(Math.hypot(x - municipio[0], y - municipio[1]) > 0.1,
+            'la OPT con una sede propria non è sul municipio del suo comune');
+        assertPosizione(sedeDi(nodi, 'opt:opt-casagiove'), proietta(lonLatOpt(optCasagiove, sediOpt)));
+        assertPosizione(sedeDi(nodi, 'municipio:' + SAN_NICOLA), proietta(MUNICIPI[SAN_NICOLA]));
+        assertPosizione(sedeDi(nodi, 'municipio:' + MADDALONI), proietta(MUNICIPI[MADDALONI]));
+        assertPosizione(sedeDi(nodi, 'banco'), proietta(CENTRO_PICUS.lonLat));
+    });
+
+    test('una OPT senza sede indicata va sul municipio del suo comune, e il pannello lo dice', async t => {
+        const soloCaserta = new Map([[optCaserta.erogatore.accountId, sedeOpt(optCaserta, 0.002)]]);
+        const { nodi } = await avvia(t, soloCaserta);
+
+        const sede = sedeDi(nodi, 'opt:opt-casagiove');
         assert.ok(sede, 'la OPT senza sede resta sulla mappa');
-        assert.ok(posizioneFinita(sede), sede.getAttribute('transform'));
+        assertPosizione(sede, proietta(MUNICIPI[CASAGIOVE]), 'OPT Casagiove sul municipio');
         tasto(sede, 'Enter');
-        const pannello = nodi.get('mappa-quadro').querySelector('.mappa-pannello');
-        assert.equal(testo(pannello.querySelector('h3')), 'OPT Casagiove');
-        assert.equal(testo(pannello.querySelector('.mappa-pannello-nota')),
+        assert.equal(testo(pannello(nodi).querySelector('h3')), 'OPT Casagiove');
+        assert.equal(testo(pannello(nodi).querySelector('.mappa-pannello-nota')),
             'Sede non ancora indicata: l’icona è sul municipio del comune.');
     });
 });
@@ -359,11 +405,13 @@ describe('Punto 2: lo stato dell’opzione decide l’azione proposta', () => {
     const candidati = [compatibile, confermato, declinato, centro];
     const sediOpt = new Map([[compatibile, 0], [confermato, 0.015], [declinato, 0]]
         .map(([c, s]) => [c.erogatore.accountId, sedeOpt(c, s)]));
+    // Un candidato ha confermato la disponibilità, uno l'ha negata, uno non è mai stato contattato.
+    const esiti = [contatto('c-si', confermato, 'DISPONIBILE'), contatto('c-no', declinato, 'NON_DISPONIBILE')];
+    const avvia = (t, opzioni = {}) => avviaDettaglio(t,
+        { candidati, contatti: esiti, sedi: sediOpt, bloccoDistanza: BLOCCO_DISTANZA, ...opzioni });
 
     test('compatibile → Chiedi, disponibile → Assegna, diniego → Chiedi di nuovo, distanza bloccata con il motivo', async t => {
-        const contatti = [contatto('c-si', confermato, 'DISPONIBILE'), contatto('c-no', declinato, 'NON_DISPONIBILE')];
-        const { pagina, nodi } = preparaDettaglio(t, { candidati, contatti, sedi: sediOpt, bloccoDistanza: BLOCCO_DISTANZA });
-        await avviaCoordinamento(pagina);
+        const { nodi } = await avvia(t);
 
         assert.deepEqual(pulsantiRiga(rigaDi(nodi, 'OPT da contattare')), [{ testo: 'Chiedi', disattivo: false }]);
         assert.deepEqual(pulsantiRiga(rigaDi(nodi, 'OPT disponibile')), [{ testo: 'Assegna', disattivo: false }]);
@@ -377,9 +425,7 @@ describe('Punto 2: lo stato dell’opzione decide l’azione proposta', () => {
     });
 
     test('la mappa distingue compatibile, disponibilità confermata e indisponibilità, con le voci di legenda', async t => {
-        const contatti = [contatto('c-si', confermato, 'DISPONIBILE'), contatto('c-no', declinato, 'NON_DISPONIBILE')];
-        const { pagina, nodi } = preparaDettaglio(t, { candidati, contatti, sedi: sediOpt, bloccoDistanza: BLOCCO_DISTANZA });
-        await avviaCoordinamento(pagina);
+        const { nodi } = await avvia(t);
 
         const caserta = poligono(nodi, CASERTA);
         const casagiove = poligono(nodi, CASAGIOVE);
@@ -400,17 +446,13 @@ describe('Punto 2: lo stato dell’opzione decide l’azione proposta', () => {
     });
 
     test('il pannello di una sede propone la stessa azione della riga dell’elenco', async t => {
-        const contatti = [contatto('c-si', confermato, 'DISPONIBILE'), contatto('c-no', declinato, 'NON_DISPONIBILE')];
-        const { pagina, nodi } = preparaDettaglio(t, { candidati, contatti, sedi: sediOpt, bloccoDistanza: BLOCCO_DISTANZA });
-        await avviaCoordinamento(pagina);
-        const pannello = () => nodi.get('mappa-quadro').querySelector('.mappa-pannello');
+        const { nodi } = await avvia(t);
 
         for (const [c, atteso, esito] of [[confermato, 'Assegna', 'Disponibile'], [declinato, 'Chiedi di nuovo', 'Non disponibile']]) {
-            const sede = sedi(nodi).find(s => s.getAttribute('data-sede') === 'opt:' + c.erogatore.accountId);
-            tasto(sede, 'Enter');
-            assert.equal(pannello().hidden, false);
-            assert.equal(testo(pannello().querySelector('h3')), c.erogatore.nomeVisualizzato);
-            const voce = pannello().querySelector('.mappa-pannello-voce');
+            tasto(sedeDi(nodi, 'opt:' + c.erogatore.accountId), 'Enter');
+            assert.equal(pannello(nodi).hidden, false);
+            assert.equal(testo(pannello(nodi).querySelector('h3')), c.erogatore.nomeVisualizzato);
+            const voce = pannello(nodi).querySelector('.mappa-pannello-voce');
             assert.deepEqual(voce.querySelectorAll('button').map(b => testo(b).trim()), [atteso]);
             assert.deepEqual(pulsantiRiga(rigaDi(nodi, c.erogatore.nomeVisualizzato)).map(p => p.testo), [atteso]);
             assert.equal(testo(voce.querySelector('.badge-stato')), esito);
@@ -418,9 +460,7 @@ describe('Punto 2: lo stato dell’opzione decide l’azione proposta', () => {
     });
 
     test('con un contatto in attesa si può solo ritirarlo: nessuna altra azione, mappa e sedi in attesa', async t => {
-        const contatti = [contatto('c-attesa', compatibile, 'IN_ATTESA')];
-        const { pagina, nodi } = preparaDettaglio(t, { candidati, contatti, sedi: sediOpt, bloccoDistanza: BLOCCO_DISTANZA });
-        await avviaCoordinamento(pagina);
+        const { nodi } = await avvia(t, { contatti: [contatto('c-attesa', compatibile, 'IN_ATTESA')] });
 
         assert.deepEqual(pulsantiRiga(rigaDi(nodi, 'OPT da contattare')).map(p => p.testo), ['Ritira']);
         for (const nome of ['OPT disponibile', 'OPT che ha detto no', 'Centro PICUS']) {
@@ -429,32 +469,30 @@ describe('Punto 2: lo stato dell’opzione decide l’azione proposta', () => {
         assert.match(testo(nodi.get('coordinamento-esito')), /^In attesa della risposta di OPT da contattare/);
         assert.match(poligono(nodi, CASERTA).getAttribute('aria-label'),
             /riscontro in attesa · 2 erogatori compatibili · 1 in attesa di riscontro/);
-        const sede = sedi(nodi).find(s => s.getAttribute('data-sede') === 'opt:opt-compatibile');
+        const sede = sedeDi(nodi, 'opt:opt-compatibile');
         assert.ok(sede.classList.contains('sede-attesa'));
         assert.match(sede.getAttribute('aria-label'), /in attesa di risposta$/);
     });
 
     test('«Chiedi» invia al server esattamente erogatore e ambito della riga', async t => {
-        const { pagina, nodi, chiamate, ricariche } = preparaDettaglio(t, { candidati: [compatibile, declinato], sedi: sediOpt });
-        await avviaCoordinamento(pagina);
+        const { nodi, chiamate, ricariche } = await avvia(t,
+            { candidati: [compatibile, declinato], contatti: [], bloccoDistanza: null });
 
         const [chiedi] = rigaDi(nodi, 'OPT che ha detto no').querySelectorAll('button');
         await chiedi.dispatch('click');
 
-        const invio = chiamate.filter(c => c.metodo === 'POST');
-        assert.deepEqual(invio.map(c => [c.url, c.corpo]),
+        assert.deepEqual(comandiInviati(chiamate).map(c => [c.url, c.corpo]),
             [['/api/richieste/rich-277/contatti', { erogatoreId: 'opt-declinato', ambito: 'COMUNE_LIMITROFO' }]]);
         assert.equal(ricariche(), 1);
     });
 
     test('«Assegna» usa il contatto che ha dato disponibilità', async t => {
-        const contatti = [contatto('c-si', confermato, 'DISPONIBILE')];
-        const { pagina, nodi, chiamate } = preparaDettaglio(t, { candidati: [confermato], contatti, sedi: sediOpt });
-        await avviaCoordinamento(pagina);
+        const { nodi, chiamate } = await avvia(t,
+            { candidati: [confermato], contatti: [contatto('c-si', confermato, 'DISPONIBILE')], bloccoDistanza: null });
 
         await rigaDi(nodi, 'OPT disponibile').querySelector('button').dispatch('click');
 
-        assert.deepEqual(chiamate.filter(c => c.metodo === 'POST').map(c => c.url), ['/api/contatti-disponibilita/c-si/assegnazione']);
+        assert.deepEqual(comandiInviati(chiamate).map(c => c.url), ['/api/contatti-disponibilita/c-si/assegnazione']);
     });
 });
 
@@ -463,8 +501,7 @@ describe('Punto 3: senza candidati locali e accesso riservato', () => {
     const centro = candidato('centro', 'Centro PICUS', 'INTERNO_BANCO', 'napoli', 'CENTRO_PICUS_A_DISTANZA');
 
     test('con la sola opzione a distanza: avviso, solo il comune della richiesta e Centro PICUS interpellabile', async t => {
-        const { pagina, nodi } = preparaDettaglio(t, { comune: procida, candidati: [centro] });
-        await avviaCoordinamento(pagina);
+        const { nodi } = await avviaDettaglio(t, { comune: procida, candidati: [centro] });
 
         assert.equal(nodi.get('mappa-stato-vuoto').hidden, false);
         assert.equal(testo(nodi.get('mappa-stato-vuoto')), 'Nessun erogatore locale. Puoi usare il Centro PICUS a distanza.');
@@ -482,8 +519,7 @@ describe('Punto 3: senza candidati locali e accesso riservato', () => {
     });
 
     test('senza candidati né opzione a distanza: avviso dedicato ed elenco vuoto, nessuna azione', async t => {
-        const { pagina, nodi } = preparaDettaglio(t, { comune: procida, candidati: [] });
-        await avviaCoordinamento(pagina);
+        const { nodi } = await avviaDettaglio(t, { comune: procida, candidati: [] });
 
         assert.equal(testo(nodi.get('mappa-stato-vuoto')), 'Nessun erogatore locale o a distanza al momento.');
         assert.deepEqual(righe(nodi), []);
@@ -496,10 +532,9 @@ describe('Punto 3: senza candidati locali e accesso riservato', () => {
 
     test('prima della presa in carico mappa ed elenco sono in sola lettura: nessun pulsante, nessun comando letto', async t => {
         const opt = candidato('opt-caserta', 'OPT Caserta Centro', 'OPT', CASERTA, 'STESSO_COMUNE');
-        const { pagina, nodi, chiamate } = preparaDettaglio(t, {
+        const { nodi, chiamate } = await avviaDettaglio(t, {
             azioni: 'PRENDI_IN_CARICO ANNULLA', candidati: [opt, centro], sedi: new Map([['opt-caserta', sedeOpt(opt)]])
         });
-        await avviaCoordinamento(pagina);
 
         assert.equal(nodi.get('sezione-mappa-erogatori').hidden, false);
         assert.deepEqual(nomiRighe(nodi), ['Centro PICUS', 'OPT Caserta Centro']);
@@ -508,15 +543,13 @@ describe('Punto 3: senza candidati locali e accesso riservato', () => {
         assert.equal(chiamate.some(c => c.url.endsWith('/azioni')), false);
         assert.equal(chiamate.some(c => c.metodo !== 'GET'), false);
 
-        tasto(sedi(nodi).find(s => s.getAttribute('data-sede') === 'opt:opt-caserta'), 'Enter');
-        const pannello = nodi.get('mappa-quadro').querySelector('.mappa-pannello');
-        assert.equal(pannello.hidden, false);
-        assert.deepEqual(pannello.querySelectorAll('.mappa-pannello-azioni button'), []);
+        tasto(sedeDi(nodi, 'opt:opt-caserta'), 'Enter');
+        assert.equal(pannello(nodi).hidden, false);
+        assert.deepEqual(pannello(nodi).querySelectorAll('.mappa-pannello-azioni button'), []);
     });
 
     test('una pagina senza la sezione della mappa (chi non è Banco) non chiede né candidati né sedi', async t => {
-        const { pagina, chiamate } = preparaDettaglio(t, { azioni: 'PRENDI_IN_CARICO ANNULLA', conMappa: false });
-        await avviaCoordinamento(pagina);
+        const { chiamate } = await avviaDettaglio(t, { azioni: 'PRENDI_IN_CARICO ANNULLA', conMappa: false });
 
         assert.deepEqual(chiamate, []);
     });
@@ -539,11 +572,7 @@ describe('Punto 4: molti candidati', () => {
     const candidati = [...opt, ...esterni, ...interni, centro];
     const sediOpt = new Map(opt.slice(0, 110).map((c, i) => [c.erogatore.accountId, sedeOpt(c, (i % 7) * 0.0007)]));
     const contatti = [contatto('c-1', opt[3], 'DISPONIBILE'), contatto('c-2', opt[4], 'NON_DISPONIBILE')];
-    const avvia = async t => {
-        const pagina = preparaDettaglio(t, { comune: napoli, candidati, contatti, sedi: sediOpt, bloccoDistanza: BLOCCO_DISTANZA });
-        await avviaCoordinamento(pagina.pagina);
-        return pagina;
-    };
+    const avvia = t => avviaDettaglio(t, { comune: napoli, candidati, contatti, sedi: sediOpt, bloccoDistanza: BLOCCO_DISTANZA });
     const idOpt = nodo => {
         const id = nodo.getAttribute('data-sede');
         return id.startsWith('gruppo:') ? id.slice(7).split(',') : [id];
@@ -559,17 +588,49 @@ describe('Punto 4: molti candidati', () => {
         assert.deepEqual(ids.flat().sort(), opt.map(c => c.erogatore.accountId).sort());
     });
 
-    test('ogni candidato compare una sola volta nell’elenco e ogni OPT una sola volta tra le sedi della mappa', async t => {
+    test('ogni candidato compare una sola volta nell’elenco, che li pagina senza perderne', async t => {
         const { nodi } = await avvia(t);
 
         assert.equal(righe(nodi).length, candidati.length);
         assert.equal(new Set(nomiRighe(nodi)).size, candidati.length);
-        assert.equal(riepilogoElenco(nodi), '1–10 di 131 risultati', 'l’elenco pagina i candidati senza perderne');
+        assert.equal(riepilogoElenco(nodi), '1–10 di 131 risultati');
+    });
+
+    test('ogni OPT compare una sola volta tra le sedi della mappa, anche quelle senza sede indicata', async t => {
+        const { nodi } = await avvia(t);
 
         const disegnate = sedi(nodi).flatMap(idOpt).filter(id => id.startsWith('opt:'));
         assert.equal(disegnate.length, opt.length, 'nessuna OPT persa o ripetuta, anche quelle senza sede indicata');
-        assert.ok(sedi(nodi).every(posizioneFinita), 'ogni icona ha una posizione sulla mappa');
         assert.deepEqual(new Set(disegnate), new Set(opt.map(c => 'opt:' + c.erogatore.accountId)));
+    });
+
+    test('ogni icona è nel suo punto: OPT singole nella sede o sul municipio, gruppi al centro delle loro OPT', async t => {
+        const { nodi } = await avvia(t);
+        const puntoOpt = new Map(opt.map(c => ['opt:' + c.erogatore.accountId, proietta(lonLatOpt(c, sediOpt))]));
+
+        let singole = 0;
+        let senzaSede = 0; // OPT senza sede indicata, singole o dentro un gruppo
+        for (const nodo of sedi(nodi)) {
+            const id = nodo.getAttribute('data-sede');
+            if (id === 'banco') {
+                assertPosizione(nodo, proietta(CENTRO_PICUS.lonLat));
+            } else if (id.startsWith('municipio:')) {
+                assertPosizione(nodo, proietta(MUNICIPI[ISTAT.get(id.slice('municipio:'.length))]));
+            } else {
+                const membri = idOpt(nodo);
+                const punti = membri.map(o => puntoOpt.get(o));
+                assertPosizione(nodo, [0, 1].map(asse => punti.reduce((somma, p) => somma + p[asse], 0) / punti.length));
+                if (punti.length === 1) singole++;
+                senzaSede += membri.filter(o => !sediOpt.has(o.slice('opt:'.length))).length;
+            }
+        }
+        assert.ok(singole > 0, 'ci sono OPT singole da confrontare con la loro sede');
+        assert.equal(senzaSede, 10, 'le 10 OPT senza sede contano con il punto del municipio');
+    });
+
+    test('alla vista iniziale le OPT vicine si riuniscono; esterni sui municipi e interni sul Banco', async t => {
+        const { nodi } = await avvia(t);
+
         const gruppi = sedi(nodi).filter(s => s.classList.contains('sede-gruppo'));
         assert.ok(gruppi.length > 0, 'alla vista iniziale le OPT vicine si riuniscono');
         for (const g of gruppi) {
@@ -578,8 +639,7 @@ describe('Punto 4: molti candidati', () => {
         const municipi = sedi(nodi).filter(s => s.classList.contains('sede-municipio')).map(s => s.getAttribute('data-sede')).sort();
         assert.deepEqual(municipi, VICINI_DI_NAPOLI.slice(0, 12).map(c => 'municipio:' + c).sort(),
             'un municipio per ogni comune di lavoro degli esterni');
-        const banco = sedi(nodi).find(s => s.getAttribute('data-sede') === 'banco');
-        assert.equal(banco.getAttribute('aria-label'), 'Banco Alimentare Campania: 5 erogatori');
+        assert.equal(sedeDi(nodi, 'banco').getAttribute('aria-label'), 'Banco Alimentare Campania: 5 erogatori');
     });
 
     test('il gruppo che contiene la OPT disponibile ne prende lo stato', async t => {
