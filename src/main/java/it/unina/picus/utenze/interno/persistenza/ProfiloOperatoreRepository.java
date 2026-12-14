@@ -2,12 +2,14 @@ package it.unina.picus.utenze.interno.persistenza;
 
 import java.util.UUID;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 
+import it.unina.picus.utenze.api.UtenzeApi.StatoUtenza;
 import it.unina.picus.utenze.api.UtenzeApi.TipoErogatore;
 
 public interface ProfiloOperatoreRepository extends JpaRepository<ProfiloOperatoreJpa, UUID> {
@@ -35,6 +37,24 @@ public interface ProfiloOperatoreRepository extends JpaRepository<ProfiloOperato
             """)
     List<ProfiloCompatibile> perMisuraNeiComuni(@Param("misura") long misuraId,
             @Param("comuni") Set<String> comuni, @Param("centri") boolean includiCentriPicus);
+
+    /** Dati per l'intero CSV del Banco: solo quelli inseriti alla creazione, mai sede, consensi o accessi. */
+    @Query(SELEZIONE_ANAGRAFICA + "where a.ruolo = OPERATORE and a.stato in (ATTIVO, IN_ATTESA_DI_ATTIVAZIONE)")
+    List<RigaAnagrafica> anagraficheEsportabili();
+
+    @Query(SELEZIONE_ANAGRAFICA + "where p.codiceFiscale = :codiceFiscale")
+    Optional<RigaAnagrafica> anagraficaPerCodiceFiscale(@Param("codiceFiscale") String codiceFiscale);
+
+    String SELEZIONE_ANAGRAFICA = """
+            select p.accountId, p.nome, p.cognome, a.nome, p.codiceFiscale, a.email, p.telefono, p.tipologia,
+                   p.comuneCodice, p.centroPicus, a.stato
+            from ProfiloOperatoreJpa p join AccountJpa a on a.id = p.accountId
+            """;
+
+    /** Profilo e account di un operatore; nome e cognome mancano solo negli operatori creati prima dei campi separati. */
+    record RigaAnagrafica(UUID accountId, String nome, String cognome, String nomeAccount, String codiceFiscale,
+            String email, String telefono, TipoErogatore tipologia, String comuneCodice, boolean centroPicus,
+            StatoUtenza stato) {}
 
     interface ProfiloCompatibile {
         UUID getAccountId();

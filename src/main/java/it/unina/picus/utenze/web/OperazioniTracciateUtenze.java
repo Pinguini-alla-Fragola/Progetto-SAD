@@ -62,6 +62,8 @@ class OperazioniTracciateUtenze implements OperazioniTracciate {
                 comando(UTENZE, "OPERATORE_CREAZIONE", "Creazione di un operatore", POST, "/api/utenze/operatori"),
                 comando(UTENZE, "OPERATORE_REINVIO_INVITO", "Nuovo invito a un operatore", POST,
                         "/api/operatori/{id}/reinvia-invito").conRisorsa(RISORSA, uuid()),
+                comando(UTENZE, "OPERATORE_IMPORTAZIONE", "Importazione degli operatori da CSV", POST,
+                        "/api/operatori/importazioni"),
                 comando(UTENZE, "OPERATORE_REVOCA", "Revoca di un operatore", POST, "/api/operatori/{id}/revoca")
                         .conRisorsa(RISORSA, uuid()),
                 comando(UTENZE, "OPERATORE_RIATTIVAZIONE", "Riattivazione di un operatore", POST,
