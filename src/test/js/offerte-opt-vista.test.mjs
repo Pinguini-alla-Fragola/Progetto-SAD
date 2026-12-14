@@ -671,6 +671,49 @@ test('lato OPT: gli orari si salvano sulla versione letta e un conflitto resta n
     assert.equal(server.offerte['opt-a'].get('1').tramiteProfessionista, false, 'la modalità non cambia');
 });
 
+test('lato OPT: durante il salvataggio il pannello non cambia più, nemmeno copiando da un’altra misura', async t => {
+    const server = serverFinto({ offerte: { 'opt-a': [
+        { misuraId: 1, tramiteProfessionista: false, fasce: [mattina], versioneOrari: 0 },
+        { misuraId: 2, tramiteProfessionista: false, fasce: [mercoledi], versioneOrari: 0 }
+    ] } });
+    const ui = await preparaVistaOpt(t, server);
+    const { risposta, consegna } = rispostaInSospeso();
+    server.trattieni.set('/api/catalogo/offerte-opt/misure/1/orari', risposta);
+
+    await ui.riga(1).querySelector('.voce-orari').dispatch('click');
+    const pannello = pannelloAperto(ui.doc);
+    await scriviNelPannello(pannello, [pomeriggio]);
+    const salvataggio = testoPulsante(pannello, 'Salva orari').dispatch('click');
+    await attendiGiri();
+    const scelta = pannello.querySelector('.parti-da select');
+    const copia = testoPulsante(pannello, 'Copia qui');
+    assert.equal(pannello.querySelector('.settimana').disabled, true);
+    assert.equal(scelta.disabled, true, '«Parti dagli orari di» è fermo mentre il server risponde');
+    assert.equal(copia.disabled, true, '«Copia qui» è fermo mentre il server risponde');
+    consegna();
+    await salvataggio;
+
+    assert.deepEqual(server.comandi().map(c => JSON.parse(c.body).fasce), [[pomeriggio]]);
+    assert.deepEqual(server.offerte['opt-a'].get('1').fasce, [pomeriggio], 'si salva ciò che il pannello mostrava');
+});
+
+test('lato OPT: dopo un errore il pannello torna modificabile, copia compresa', async t => {
+    const server = serverFinto({ offerte: { 'opt-a': [
+        { misuraId: 1, tramiteProfessionista: false, fasce: [mattina], versioneOrari: 0 },
+        { misuraId: 2, tramiteProfessionista: false, fasce: [mercoledi], versioneOrari: 0 }
+    ] } });
+    const ui = await preparaVistaOpt(t, server);
+    server.rifiuta.set('/api/catalogo/offerte-opt/misure/1/orari', 503);
+    await ui.riga(1).querySelector('.voce-orari').dispatch('click');
+    const pannello = pannelloAperto(ui.doc);
+    await testoPulsante(pannello, 'Salva orari').dispatch('click');
+
+    assert.equal(pannello.open, true);
+    assert.equal(pannello.querySelector('.parti-da select').disabled, false);
+    assert.equal(testoPulsante(pannello, 'Copia qui').disabled, false);
+    assert.equal(pannello.querySelector('.settimana').disabled, false);
+});
+
 test('lato OPT: gli orari di una misura ritirata altrove non si salvano', async t => {
     const server = serverFinto({ offerte: offerteIniziali() });
     const ui = await preparaVistaOpt(t, server);

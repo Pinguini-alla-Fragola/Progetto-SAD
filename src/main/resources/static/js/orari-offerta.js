@@ -307,6 +307,8 @@ export function apriPannelloOrari({ codice, nome, fasce, sorgenti = [], salva, a
 
     const griglia = grigliaSettimana(fasce, nome);
     const corpo = el('div', null, 'po-corpo');
+    // Tutto ciò che cambia la griglia: durante il salvataggio resta fermo, così il pannello mostra ciò che è partito.
+    const modificabili = [griglia.nodo];
     if (sorgenti.length) {
         const parti = el('div', null, 'parti-da');
         const etichetta = el('label', 'Parti dagli orari di', 'campo');
@@ -315,9 +317,11 @@ export function apriPannelloOrari({ codice, nome, fasce, sorgenti = [], salva, a
         scelta.append(new Option('Scegli una misura', ''),
             ...sorgenti.map((sorgente, indice) => new Option(sorgente.titolo, String(indice))));
         etichetta.append(scelta);
-        parti.append(etichetta, pulsante('Copia qui', () => {
+        const copiaQui = pulsante('Copia qui', () => {
             if (scelta.value !== '') griglia.scrivi(sorgenti[Number(scelta.value)].fasce);
-        }));
+        });
+        modificabili.push(scelta, copiaQui);
+        parti.append(etichetta, copiaQui);
         corpo.append(parti);
     }
     corpo.append(griglia.nodo);
@@ -329,10 +333,7 @@ export function apriPannelloOrari({ codice, nome, fasce, sorgenti = [], salva, a
     let occupato = false;
     function blocca(stato) {
         occupato = stato;
-        griglia.nodo.disabled = stato;
-        annulla.disabled = stato;
-        conferma.disabled = stato;
-        chiudi.disabled = stato;
+        for (const controllo of [...modificabili, annulla, conferma, chiudi]) controllo.disabled = stato;
         dialogo.setAttribute('aria-busy', String(stato));
     }
     const conferma = pulsante('Salva orari', async () => {
