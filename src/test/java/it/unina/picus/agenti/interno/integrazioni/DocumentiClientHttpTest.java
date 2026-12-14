@@ -6,8 +6,11 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import java.io.IOException;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
+import java.net.ServerSocket;
+import java.net.Socket;
 import java.net.URI;
 import java.net.UnknownHostException;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.Set;
 import java.util.concurrent.CountDownLatch;
@@ -53,6 +56,30 @@ class DocumentiClientHttpTest {
         } finally {
             rilascio.countDown();
             server.stop(0);
+        }
+    }
+
+    @Test
+    @DisplayName("Un server che non parla TLS dà un errore leggibile e chiude la connessione")
+    void handshakeFallito() throws Exception {
+        try (var server = new ServerSocket(0, 3, InetAddress.getLoopbackAddress())) {
+            Thread risposte = Thread.ofVirtual().start(() -> {
+                for (int i = 0; i < 3; i++) {
+                    try (Socket cliente = server.accept()) {
+                        cliente.getOutputStream().write("HTTP/1.0 400 Bad Request\r\n\r\n"
+                                .getBytes(StandardCharsets.US_ASCII));
+                    } catch (IOException e) {
+                        return;
+                    }
+                }
+            });
+            URI indirizzo = URI.create("https://127.0.0.1:" + server.getLocalPort() + "/");
+            for (int i = 0; i < 3; i++) {
+                assertThatThrownBy(() -> documenti.scarica(indirizzo))
+                        .isInstanceOf(DocumentoClientNonValidoException.class)
+                        .hasMessageStartingWith("lettura non riuscita");
+            }
+            assertThat(risposte.join(Duration.ofSeconds(3))).isTrue();
         }
     }
 

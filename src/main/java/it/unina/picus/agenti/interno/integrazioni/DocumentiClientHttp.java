@@ -102,16 +102,11 @@ class DocumentiClientHttp implements DocumentiClient {
         try (Socket diretta = new Socket()) {
             diretta.connect(new InetSocketAddress(verso, porta), restante(scadenza));
             diretta.setSoTimeout(restante(scadenza));
-            Socket socket = https ? protetta(diretta, indirizzo.getHost(), porta) : diretta;
-            try {
-                OutputStream uscita = socket.getOutputStream();
-                uscita.write(richiesta(indirizzo).getBytes(StandardCharsets.US_ASCII));
-                uscita.flush();
-                return leggiRisposta(socket, scadenza);
-            } finally {
-                if (socket != diretta) {
-                    socket.close();
-                }
+            if (!https) {
+                return scambia(diretta, indirizzo, scadenza);
+            }
+            try (SSLSocket tls = protetta(diretta, indirizzo.getHost(), porta)) {
+                return scambia(tls, indirizzo, scadenza);
             }
         } catch (SocketTimeoutException e) {
             throw new DocumentoClientNonValidoException(TROPPO_LENTO);
@@ -132,16 +127,32 @@ class DocumentiClientHttp implements DocumentiClient {
                 + "\r\nAccept: application/json\r\nConnection: close\r\n\r\n";
     }
 
-    /** TLS sopra la connessione già aperta, con SNI e verifica del certificato sul nome del dominio. */
-    private static Socket protetta(Socket diretta, String host, int porta) throws IOException {
+    /** Invia la richiesta e legge la risposta sulla connessione, in chiaro o TLS. */
+    private byte[] scambia(Socket socket, URI indirizzo, long scadenza) throws IOException {
+        OutputStream uscita = socket.getOutputStream();
+        uscita.write(richiesta(indirizzo).getBytes(StandardCharsets.US_ASCII));
+        uscita.flush();
+        return leggiRisposta(socket, scadenza);
+    }
+
+    /**
+     * TLS sopra la connessione già aperta, con SNI e verifica del certificato sul nome del dominio. Se l'handshake
+     * fallisce la connessione TLS si chiude qui; se riesce la chiude chi la riceve.
+     */
+    private static SSLSocket protetta(Socket diretta, String host, int porta) throws IOException {
         SSLSocket tls = (SSLSocket) ((SSLSocketFactory) SSLSocketFactory.getDefault()).createSocket(diretta, host,
                 porta, true);
-        SSLParameters parametri = tls.getSSLParameters();
-        parametri.setEndpointIdentificationAlgorithm("HTTPS");
-        parametri.setServerNames(List.of(new SNIHostName(host)));
-        tls.setSSLParameters(parametri);
-        tls.startHandshake();
-        return tls;
+        try {
+            SSLParameters parametri = tls.getSSLParameters();
+            parametri.setEndpointIdentificationAlgorithm("HTTPS");
+            parametri.setServerNames(List.of(new SNIHostName(host)));
+            tls.setSSLParameters(parametri);
+            tls.startHandshake();
+            return tls;
+        } catch (IOException | RuntimeException e) {
+            tls.close();
+            throw e;
+        }
     }
 
     private byte[] leggiRisposta(Socket socket, long scadenza) throws IOException {
