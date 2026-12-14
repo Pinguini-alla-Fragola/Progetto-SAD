@@ -22,7 +22,7 @@ config:
 ---
 flowchart LR
     accTitle: PICUS - Deployment & Container View
-    accDescr: Gli utenti usano PICUS da browser o dalle app desktop e mobile, che aprono lo stesso sito, passando da un reverse proxy HTTPS che gira sulla macchina host fuori da Compose. Docker Compose esegue picus-webapp (monolite modulare, Java 25, porta 8080), picus-rendicontazione (porta 8081), picus-db con i database picus e rendicontazione, picus-broker con RabbitMQ e picus-stato (porta 8090). Sono opzionali picus-oscuramento e picus-osservabilita. picus-webapp inoltra le chiamate della Rendicontazione con un token firmato. Gli eventi viaggiano su RabbitMQ con il pattern outbox. Sono esterni il servizio email, Firebase Cloud Messaging e Photon.
+    accDescr: Gli utenti usano PICUS da browser o dalle app desktop e mobile, che aprono lo stesso sito, passando da un reverse proxy HTTPS che gira sulla macchina host fuori da Compose. Docker Compose esegue picus-webapp (monolite modulare, Java 25, porta 8080), picus-rendicontazione (porta 8081), picus-db con i database picus e rendicontazione, picus-broker con RabbitMQ e picus-stato (porta 8090). Sono opzionali picus-oscuramento e picus-osservabilita. picus-webapp inoltra le chiamate della Rendicontazione con un token firmato. Gli eventi viaggiano su RabbitMQ con il pattern outbox. Gli assistenti AI esterni chiamano l’endpoint MCP di picus-webapp passando dal reverse proxy, e picus-webapp legge in HTTPS, dal sito del fornitore, il documento che descrive ciascun client. Sono esterni il servizio email, Firebase Cloud Messaging e Photon.
 
     subgraph DEVICE["«device»<br/>Dispositivo dell'utente"]
         BROWSER["<b>Browser web</b><br/>OPT · Banco · Operatori"]
@@ -33,13 +33,15 @@ flowchart LR
     EMAIL["<b>Servizio email</b><br/>Server SMTP esterno"]
     FCM["<b>Firebase Cloud Messaging</b><br/>Servizio esterno<br/>Notifiche Android"]
     PHOTON["<b>Photon · OpenStreetMap</b><br/>Servizio esterno<br/>Ricerca degli indirizzi"]
+    ASSIST["<b>Assistente AI</b><br/>Client MCP esterno<br/>App o servizio del fornitore"]
+    CIMD["<b>Sito del fornitore dell’assistente</b><br/>Servizio esterno<br/>Documento del client"]
 
     subgraph HOST["«device»<br/>Macchina host"]
         PROXY["<b>«execution environment»<br/>Reverse proxy</b><br/>HTTPS · fuori da Compose<br/>Inoltra a 127.0.0.1:8080 e :8090"]
 
         subgraph COMPOSE["«execution environment»<br/>Docker Compose"]
             subgraph WEBAPP["«execution environment»<br/>Container picus-webapp"]
-                JAR["<b>«artifact» picus.jar</b><br/>Monolite modulare · Java 25<br/>Spring Boot 4.1.3 · porta 8080<br/>Gateway verso la Rendicontazione"]
+                JAR["<b>«artifact» picus.jar</b><br/>Monolite modulare · Java 25<br/>Spring Boot 4.1.3 · porta 8080<br/>Gateway verso la Rendicontazione<br/>Endpoint MCP e server OAuth 2.1"]
             end
 
             subgraph REND["«execution environment»<br/>Container picus-rendicontazione"]
@@ -74,6 +76,7 @@ flowchart LR
 
     BROWSER -->|"HTTPS"| PROXY
     APPS -->|"HTTPS"| PROXY
+    ASSIST -->|"HTTPS · MCP e OAuth 2.1"| PROXY
     PROXY -->|"HTTP · 8080"| JAR
     PROXY -->|"HTTP · 8090"| SJAR
 
@@ -92,6 +95,7 @@ flowchart LR
     JAR -->|"SMTP · link di attivazione e recupero<br/>e avvisi del Banco"| EMAIL
     JAR -->|"HTTPS · notifiche Android"| FCM
     JAR -->|"HTTPS · suggerimenti di indirizzo"| PHOTON
+    JAR -->|"HTTPS · documento del client"| CIMD
     RJAR -.->|"OTLP/HTTP · tracce e metriche"| OBS
 
     SJAR -.->|"HTTP · /actuator/health<br/>e /actuator/rendicontazione"| JAR
@@ -108,7 +112,8 @@ flowchart LR
     class SCHEMA,SCHEMAR,VOL,VOLB,VOLS dati
     class MQ broker
     class OSC,OBS opzionale
-    class EMAIL,FCM,PHOTON nodo
+    class EMAIL,FCM,PHOTON,CIMD nodo
+    class ASSIST nodo
     style DEVICE fill:#F8FAFC,stroke:#94A3B8,stroke-width:1.4px,color:#142B46
     style COMPOSE fill:#F3F8FD,stroke:#5480B0,stroke-width:1.4px,color:#143C65
     style HOST fill:#F7FAFE,stroke:#7C9BB9,stroke-width:1.4px,color:#183957
