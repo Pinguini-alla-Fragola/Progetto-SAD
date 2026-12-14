@@ -30,6 +30,16 @@ class CellaMisureTest {
     }
 
     @Test
+    @DisplayName("Protegge solo virgola e barra rovesciata: le altre barre, anche in fondo, restano nel codice")
+    void barreLetterali() {
+        assertThat(CellaMisure.leggi("Z0\\1").codici()).containsExactly("Z0\\1");
+        assertThat(CellaMisure.leggi("A\\").codici()).containsExactly("A\\");
+        assertThat(CellaMisure.leggi("A\\\\,B").codici()).containsExactly("A\\", "B");
+        assertThat(CellaMisure.leggi(CellaMisure.scrivi(List.of("Z0\\1", "A\\"))).codici())
+                .containsExactly("A\\", "Z0\\1");
+    }
+
+    @Test
     @DisplayName("Una virgola non protetta che forma un codice noto rende la cella ambigua")
     void ambiguita() {
         var noti = List.of("M01", "M04", "M01,M04", "M02, M03");

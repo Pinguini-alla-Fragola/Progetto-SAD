@@ -9,8 +9,8 @@ import java.util.stream.IntStream;
 
 /**
  * La cella {@code misure} del CSV degli operatori: codici di catalogo separati da virgola. Un codice può contenere
- * a sua volta una virgola, che si scrive {@code \,} (e la barra rovesciata {@code \\}): così la cella esportata si
- * rilegge sempre con le stesse misure.
+ * a sua volta una virgola, che si scrive {@code \,}, e una barra rovesciata davanti a una virgola o a un'altra barra
+ * si scrive {@code \\}: così la cella esportata si rilegge sempre con le stesse misure.
  */
 final class CellaMisure {
 
@@ -31,7 +31,8 @@ final class CellaMisure {
     }
 
     /**
-     * Legge la cella separando i codici sulle sole virgole non protette.
+     * Legge la cella separando i codici sulle sole virgole non protette. Le uniche protezioni sono {@code \,} e
+     * {@code \\}: una barra rovesciata davanti a qualunque altro carattere, o in fondo alla cella, resta com'è.
      *
      * @param cella contenuto della cella
      * @return pezzi della cella, da cui si ricavano i codici
@@ -39,20 +40,23 @@ final class CellaMisure {
     static Lettura leggi(String cella) {
         List<String> pezzi = new ArrayList<>();
         var pezzo = new StringBuilder();
-        boolean protetto = false;
-        for (char carattere : cella.toCharArray()) {
-            if (protetto || carattere != ESCAPE && carattere != SEPARATORE) {
-                pezzo.append(carattere);
-                protetto = false;
-            } else if (carattere == ESCAPE) {
-                protetto = true;
-            } else {
+        for (int i = 0; i < cella.length(); i++) {
+            char carattere = cella.charAt(i);
+            if (carattere == ESCAPE && i + 1 < cella.length() && protetto(cella.charAt(i + 1))) {
+                pezzo.append(cella.charAt(++i));
+            } else if (carattere == SEPARATORE) {
                 pezzi.add(pezzo.toString());
                 pezzo.setLength(0);
+            } else {
+                pezzo.append(carattere);
             }
         }
         pezzi.add(pezzo.toString());
         return new Lettura(List.copyOf(pezzi));
+    }
+
+    private static boolean protetto(char carattere) {
+        return carattere == SEPARATORE || carattere == ESCAPE;
     }
 
     private static String proteggi(String codice) {

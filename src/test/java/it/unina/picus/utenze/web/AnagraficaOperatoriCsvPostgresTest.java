@@ -175,15 +175,51 @@ class AnagraficaOperatoriCsvPostgresTest {
                     .andExpect(jsonPath("$.righe[2].esito").value("SCARTATA"))
                     .andExpect(jsonPath("$.righe[2].motivi[0]").value(org.hamcrest.Matchers.startsWith(
                             "Cella misure ambigua")));
-            assertThat(jdbc.queryForList("""
-                    select m.misura_id from utenze_operatori_misure m
-                    join utenze_profili_operatore p on p.account_id = m.account_id
-                    where p.codice_fiscale = 'BNCCRL90A41F839Z'
-                    """, Long.class)).containsExactly(singola);
+            assertThat(misureDi("BNCCRL90A41F839Z")).containsExactly(singola);
         } finally {
-            jdbc.update("delete from utenze_operatori_misure where misura_id in "
-                    + "(select id from catalogo_misure where codice like 'X0%')");
-            jdbc.update("delete from catalogo_misure where codice like 'X0%'");
+            eliminaMisure("X0%");
+        }
+    }
+
+    @Test
+    @DisplayName("La coppia «Y01, Y04» e la misura «Y01, Y04» riesportate si rileggono invariate e restano distinte")
+    void listaEsportataUgualeAUnCodice() throws Exception {
+        try {
+            long singola = nuovaMisura("Y01, Y04");
+            long prima = nuovaMisura("Y01");
+            long seconda = nuovaMisura("Y04");
+            crea("Anna", "Esposito", "SPSNNA85M41F839X", "anna@picus.test", "", "INTERNO_BANCO", "napoli",
+                    String.valueOf(singola), false);
+            crea("Bruno", "Rossi", "RSSBRN80A01F839A", "bruno@picus.test", "", "INTERNO_BANCO", "napoli",
+                    prima + "," + seconda, false);
+            String file = esporta();
+            assertThat(file).contains("anna@picus.test;;interno;063049;Y01\\, Y04;no")
+                    .contains("bruno@picus.test;;interno;063049;Y01, Y04;no");
+
+            carica(IMPORTA + "/verifica", file).andExpect(jsonPath("$.righe[?(@.esito != 'INVARIATA')]").isEmpty());
+            carica(IMPORTA, file).andExpect(jsonPath("$.righe[?(@.esito != 'INVARIATA')]").isEmpty());
+            assertThat(misureDi("SPSNNA85M41F839X")).containsExactly(singola);
+            assertThat(misureDi("RSSBRN80A01F839A")).containsExactlyInAnyOrder(prima, seconda);
+        } finally {
+            eliminaMisure("Y0%");
+        }
+    }
+
+    @Test
+    @DisplayName("Una barra rovesciata che non protegge una virgola resta nel codice e non indica un'altra misura")
+    void barraRovesciataLetterale() throws Exception {
+        try {
+            long conBarra = nuovaMisura("Z0\\1");
+            nuovaMisura("Z01");
+            String riga = BOM + INTESTAZIONE
+                    + "Carla;Bianchi;BNCCRL90A41F839Z;carla@picus.test;;interno;063049;Z0\\1;no\n";
+
+            carica(IMPORTA + "/verifica", riga).andExpect(jsonPath("$.righe[0].esito").value("CREATA"));
+            carica(IMPORTA, riga).andExpect(jsonPath("$.righe[0].esito").value("CREATA"));
+            assertThat(misureDi("BNCCRL90A41F839Z")).containsExactly(conBarra);
+            assertThat(esporta()).contains("carla@picus.test;;interno;063049;Z0\\\\1;no");
+        } finally {
+            eliminaMisure("Z0%");
         }
     }
 
@@ -269,6 +305,20 @@ class AnagraficaOperatoriCsvPostgresTest {
         return jdbc.queryForObject("""
                 insert into catalogo_misure (codice, nome, descrizione) values (?, ?, 'Misura di prova') returning id
                 """, Long.class, codice, "Prova " + codice);
+    }
+
+    private java.util.List<Long> misureDi(String codiceFiscale) {
+        return jdbc.queryForList("""
+                select m.misura_id from utenze_operatori_misure m
+                join utenze_profili_operatore p on p.account_id = m.account_id
+                where p.codice_fiscale = ?
+                """, Long.class, codiceFiscale);
+    }
+
+    private void eliminaMisure(String codici) {
+        jdbc.update("delete from utenze_operatori_misure where misura_id in "
+                + "(select id from catalogo_misure where codice like ?)", codici);
+        jdbc.update("delete from catalogo_misure where codice like ?", codici);
     }
 
     private long operatori() {

@@ -71,7 +71,7 @@ record MisureRichieste(CellaMisure.Lettura cella, Map<String, Long> attive) {
         }
         String codice = ambigui.getFirst();
         return List.of("Cella misure ambigua: «" + codice + "» è il codice di una sola misura ma si legge anche come più misure. "
-                + "Scrivi la virgola interna al codice come \\, (per esempio " + codice.replace(",", "\\,")
+                + "Scrivi la virgola interna al codice come \\, (per esempio " + CellaMisure.scrivi(List.of(codice))
                 + ") e separa le misure con la virgola.");
     }
 }

@@ -106,13 +106,13 @@ class ElaborazioneRigaOperatore {
             return scartata(numeroRiga, List.of(REVOCATO));
         }
         var registrate = catalogo.codiciMisure(registrato.misure()).values();
-        List<String> ambiguita = misure.erroriPerRegistrato(registrate);
-        if (!ambiguita.isEmpty()) {
-            return scartata(numeroRiga, ambiguita);
+        if (misure.uguali(registrate)) {
+            // La lettura con le protezioni è quella dell'esportazione: coincide, quindi la cella non è ambigua.
+            return uguali(dati, registrato) ? new RisultatoRiga(numeroRiga, Esito.INVARIATA, List.of())
+                    : scartata(numeroRiga, List.of(GIA_REGISTRATO));
         }
-        return uguali(dati, registrato) && misure.uguali(registrate)
-                ? new RisultatoRiga(numeroRiga, Esito.INVARIATA, List.of())
-                : scartata(numeroRiga, List.of(GIA_REGISTRATO));
+        List<String> ambiguita = misure.erroriPerRegistrato(registrate);
+        return scartata(numeroRiga, ambiguita.isEmpty() ? List.of(GIA_REGISTRATO) : ambiguita);
     }
 
     /** Confronta i campi che il Banco inserisce alla creazione, misure escluse, già nella forma in cui si salvano. */
