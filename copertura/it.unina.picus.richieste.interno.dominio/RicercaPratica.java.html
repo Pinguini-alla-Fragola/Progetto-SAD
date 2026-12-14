@@ -138,7 +138,7 @@ public final class RicercaPratica {
 
     private boolean haOpzioniNonDeclinate(List&lt;ErogatoreCandidato&gt; opzioni) {
 <span class="fc" id="L140">        return opzioni.stream().anyMatch(opzione -&gt; ultimoPer(opzione.accountId(), opzione.ambito())</span>
-<span class="pc bpc" id="L141" title="1 of 2 branches missed.">                .map(ultimo -&gt; ultimo.esito() != EsitoContatto.NON_DISPONIBILE).orElse(true));</span>
+<span class="fc bfc" id="L141" title="All 2 branches covered.">                .map(ultimo -&gt; ultimo.esito() != EsitoContatto.NON_DISPONIBILE).orElse(true));</span>
     }
 
 <span class="fc" id="L144">    private record Opzione(UUID erogatoreId, AmbitoContatto ambito) {}</span>

@@ -1,0 +1,151 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ProiezioniRichieste.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.agenti.interno.applicazione.strumenti</a> &gt; <span class="el_source">ProiezioniRichieste.java</span></div><h1>ProiezioniRichieste.java</h1><pre class="source lang-java linenums">package it.unina.picus.agenti.interno.applicazione.strumenti;
+
+import java.time.OffsetDateTime;
+import java.util.Arrays;
+import java.util.Collection;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.NoSuchElementException;
+import java.util.Set;
+import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+
+import it.unina.picus.richieste.api.ConsultazioneRichiesteApi;
+import it.unina.picus.richieste.api.ProposteAppuntamentoApi;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
+import it.unina.picus.richieste.api.RichiesteApi.AccordoADistanza;
+import it.unina.picus.richieste.api.RichiesteApi.AccordoInPresenza;
+import it.unina.picus.richieste.api.RichiesteApi.DettagliAccordo;
+import it.unina.picus.richieste.api.RichiesteApi.RichiestaDettaglio;
+import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
+
+/**
+ * Le parti di una richiesta che possono uscire verso un assistente: misura, comune, persona o nucleo, stato, date e
+ * modalità dell'appuntamento. Descrizione, luogo, referente, link della videochiamata e motivi restano in PICUS; della
+ * descrizione si dice solo se c'è.
+ */
+final class ProiezioniRichieste {
+
+    /** Stati scelti con l'argomento {@code stato}, in minuscolo. */
+<span class="fc" id="L33">    static final Map&lt;String, StatoRichiesta&gt; STATI = Arrays.stream(StatoRichiesta.values())</span>
+<span class="fc" id="L34">            .collect(Collectors.toUnmodifiableMap(stato -&gt; stato.name().toLowerCase(Locale.ROOT), Function.identity()));</span>
+
+    private ProiezioniRichieste() {
+    }
+
+    /**
+     * Legge in una volta le richieste di una pagina, con le regole di accesso del sito.
+     *
+     * @param richieste API delle richieste
+     * @param attore chi chiama
+     * @param ids richieste della pagina
+     * @return dettaglio per richiesta; mancano quelle non consultabili
+     */
+    static Map&lt;UUID, RichiestaDettaglio&gt; dettagli(ConsultazioneRichiesteApi richieste, IdentitaAutenticata attore,
+            Collection&lt;UUID&gt; ids) {
+<span class="fc bfc" id="L49" title="All 2 branches covered.">        if (ids.isEmpty()) {</span>
+<span class="fc" id="L50">            return Map.of();</span>
+        }
+<span class="fc" id="L52">        return richieste.consultaRichieste(attore, List.copyOf(ids)).stream()</span>
+<span class="fc" id="L53">                .collect(Collectors.toMap(dettaglio -&gt; dettaglio.richiesta().id(), Function.identity(),</span>
+<span class="nc" id="L54">                        (primo, secondo) -&gt; primo));</span>
+    }
+
+    /**
+     * @param dettaglio richiesta; {@code null} se non consultabile
+     * @return {@code PERSONA} o {@code NUCLEO}
+     */
+    static String destinatario(RichiestaDettaglio dettaglio) {
+<span class="pc bpc" id="L62" title="2 of 4 branches missed.">        return dettaglio == null || dettaglio.tipoDestinatario() == null ? null : dettaglio.tipoDestinatario().name();</span>
+    }
+
+    /**
+     * @param dettaglio richiesta; {@code null} se non consultabile
+     * @return se la richiesta ha una descrizione, senza dire quale
+     */
+    static Boolean descrizionePresente(RichiestaDettaglio dettaglio) {
+<span class="pc bpc" id="L70" title="2 of 6 branches missed.">        return dettaglio == null ? null : dettaglio.description() != null &amp;&amp; !dettaglio.description().isBlank();</span>
+    }
+
+    /**
+     * @param accordo accordo confermato; {@code null} se non c'è
+     * @return giorno, ora e modalità, senza luogo, referente o link
+     */
+    static Appuntamento appuntamento(DettagliAccordo accordo) {
+<span class="pc bpc" id="L78" title="1 of 3 branches missed.">        return switch (accordo) {</span>
+<span class="fc" id="L79">            case null -&gt; null;</span>
+<span class="fc" id="L80">            case AccordoInPresenza presenza -&gt; new Appuntamento(Riferimenti.roma(presenza.dataOra()), &quot;IN_PRESENZA&quot;);</span>
+<span class="nc" id="L81">            case AccordoADistanza distanza -&gt; new Appuntamento(Riferimenti.roma(distanza.dataOra()), &quot;A_DISTANZA&quot;);</span>
+        };
+    }
+
+    /**
+     * @param ammessi stati che l'argomento può scegliere
+     * @return valori dell'argomento {@code stato}
+     */
+    static List&lt;String&gt; nomiStati(Set&lt;StatoRichiesta&gt; ammessi) {
+<span class="fc" id="L90">        return ammessi.stream().map(stato -&gt; stato.name().toLowerCase(Locale.ROOT)).sorted().toList();</span>
+    }
+
+    /**
+     * Appuntamento confermato.
+     *
+     * @param dataOra data e ora a Roma
+     * @param modalita {@code IN_PRESENZA} o {@code A_DISTANZA}
+     */
+<span class="fc" id="L99">    record Appuntamento(OffsetDateTime dataOra, String modalita) {</span>
+    }
+
+    /**
+     * @param proposte API delle proposte
+     * @param attore chi chiama
+     * @param richiestaId richiesta
+     * @return le proposte, oppure {@code null} se l'account non le può vedere
+     */
+    static Trattativa proposteVisibili(ProposteAppuntamentoApi proposte, IdentitaAutenticata attore,
+            UUID richiestaId) {
+        try {
+<span class="fc" id="L111">            return trattativa(proposte.consulta(attore, richiestaId));</span>
+<span class="fc" id="L112">        } catch (SecurityException | NoSuchElementException e) {</span>
+<span class="fc" id="L113">            return null;</span>
+        }
+    }
+
+    static Trattativa trattativa(ProposteAppuntamentoApi.Trattativa letta) {
+<span class="fc" id="L118">        List&lt;VoceProposta&gt; voci = letta.proposte().stream().map(proposta -&gt; new VoceProposta(proposta.numero(),</span>
+<span class="fc" id="L119">                proposta.autore().name(), proposta.modalita().name(), Riferimenti.roma(proposta.dataOra()),</span>
+<span class="fc" id="L120">                proposta.stato().name(), Riferimenti.roma(proposta.propostaIl()),</span>
+<span class="fc" id="L121">                Riferimenti.roma(proposta.accettataIl()))).toList();</span>
+<span class="pc bpc" id="L122" title="1 of 2 branches missed.">        return new Trattativa(letta.parte() == null ? null : letta.parte().name(), letta.aperta(),</span>
+<span class="fc bfc" id="L123" title="All 2 branches covered.">                letta.modalita() == null ? null : letta.modalita().name(), voci,</span>
+<span class="fc" id="L124">                letta.azioni().stream().map(Enum::name).sorted().toList());</span>
+    }
+
+    /**
+     * @param parte chi sei nello scambio: {@code BANCO} o {@code EROGATORE}
+     * @param aperta se si possono ancora fare proposte
+     * @param modalita modalità dell'appuntamento
+     * @param proposte proposte, dalla prima
+     * @param azioni cosa puoi fare ora in PICUS
+     */
+<span class="fc" id="L134">    record Trattativa(String parte, boolean aperta, String modalita, List&lt;VoceProposta&gt; proposte,</span>
+            List&lt;String&gt; azioni) {
+    }
+
+    /**
+     * @param numero numero della proposta
+     * @param autore chi l'ha fatta: {@code BANCO} o {@code EROGATORE}
+     * @param modalita {@code IN_PRESENZA} o {@code A_DISTANZA}
+     * @param dataOra giorno e ora proposti, a Roma
+     * @param stato {@code IN_ATTESA}, {@code ACCETTATA} o {@code SUPERATA}
+     * @param propostaIl quando è stata fatta, a Roma
+     * @param accettataIl quando è stata accettata, a Roma
+     */
+<span class="fc" id="L147">    record VoceProposta(int numero, String autore, String modalita, OffsetDateTime dataOra, String stato,</span>
+            OffsetDateTime propostaIl, OffsetDateTime accettataIl) {
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

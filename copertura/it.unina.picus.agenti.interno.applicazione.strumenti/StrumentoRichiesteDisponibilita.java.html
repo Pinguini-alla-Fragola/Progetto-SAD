@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>StrumentoRichiesteDisponibilita.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.agenti.interno.applicazione.strumenti</a> &gt; <span class="el_source">StrumentoRichiesteDisponibilita.java</span></div><h1>StrumentoRichiesteDisponibilita.java</h1><pre class="source lang-java linenums">package it.unina.picus.agenti.interno.applicazione.strumenti;
+
+import java.time.Clock;
+import java.time.OffsetDateTime;
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+import org.springframework.stereotype.Component;
+
+import it.unina.picus.agenti.interno.applicazione.ArgomentiStrumento;
+import it.unina.picus.agenti.interno.applicazione.ChiamataAssistente;
+import it.unina.picus.agenti.interno.applicazione.SchemaArgomenti;
+import it.unina.picus.richieste.api.ConsultazioneContattiApi;
+import it.unina.picus.richieste.api.RichiesteApi.DettaglioContatto;
+import it.unina.picus.richieste.api.RichiesteApi.EsitoContatto;
+import it.unina.picus.utenze.api.RuoloUtente;
+
+/**
+ * Le richieste di disponibilità ricevute da una OPT o da un operatore, come nella sezione Disponibilità: prima quelle a
+ * cui si può ancora rispondere, dalla più vecchia.
+ */
+@Component
+class StrumentoRichiesteDisponibilita extends StrumentoDiLettura {
+
+    private static final String TUTTE = &quot;tutte&quot;;
+
+    private final ConsultazioneContattiApi contatti;
+    private final Riferimenti riferimenti;
+    private final Clock clock;
+
+    StrumentoRichiesteDisponibilita(ConsultazioneContattiApi contatti,
+            Riferimenti riferimenti, Clock clock) {
+<span class="fc" id="L35">        super(&quot;richieste_disponibilita&quot;, &quot;Richieste di disponibilità&quot;,</span>
+                &quot;Elenca le richieste di disponibilità che il Banco ti ha inviato e a cui puoi ancora rispondere, &quot;
+                        + &quot;dalla più vecchia: misura, comune, persona o nucleo, perché sei stato interpellato (stesso &quot;
+                        + &quot;comune, comune vicino o a distanza) e da quanti giorni aspetta. Con tutte=true elenca anche &quot;
+                        + &quot;quelle già risposte o ritirate, dalla più recente. La descrizione e i dati della persona &quot;
+                        + &quot;restano in PICUS: per rispondere apri la pagina indicata.&quot;,
+<span class="fc" id="L41">                conPagina(SchemaArgomenti.oggetto().vero(TUTTE,</span>
+                        &quot;true per includere le richieste già risposte, ritirate o chiuse.&quot;)),
+<span class="fc" id="L43">                EnumSet.of(RuoloUtente.OPT, RuoloUtente.OPERATORE));</span>
+<span class="fc" id="L44">        this.contatti = contatti;</span>
+<span class="fc" id="L45">        this.riferimenti = riferimenti;</span>
+<span class="fc" id="L46">        this.clock = clock;</span>
+<span class="fc" id="L47">    }</span>
+
+    @Override
+    public Object esegui(ChiamataAssistente chiamata, ArgomentiStrumento argomenti) {
+<span class="fc" id="L51">        boolean tutte = argomenti.vero(TUTTE, false);</span>
+<span class="fc" id="L52">        var letti = contatti.ricevuti(chiamata.identita(), tutte, leggiPaginazione(argomenti));</span>
+<span class="fc" id="L53">        return Elenco.di(letti, this::voci);</span>
+    }
+
+    private List&lt;VoceDisponibilita&gt; voci(List&lt;DettaglioContatto&gt; scelti) {
+<span class="fc" id="L57">        Map&lt;String, String&gt; comuni = riferimenti.comuni(scelti.stream().map(DettaglioContatto::comuneCodice).toList());</span>
+<span class="fc" id="L58">        var adesso = clock.instant();</span>
+<span class="fc" id="L59">        return scelti.stream().map(dettaglio -&gt; {</span>
+<span class="fc" id="L60">            var contatto = dettaglio.contatto();</span>
+<span class="fc bfc" id="L61" title="All 2 branches covered.">            boolean inAttesa = contatto.esito() == EsitoContatto.IN_ATTESA;</span>
+<span class="pc bpc" id="L62" title="1 of 2 branches missed.">            String comune = dettaglio.comuneCodice() == null ? null</span>
+<span class="fc" id="L63">                    : comuni.getOrDefault(dettaglio.comuneCodice(), dettaglio.comuneCodice());</span>
+<span class="fc" id="L64">            return new VoceDisponibilita(contatto.id(), contatto.richiestaId(), dettaglio.nomeMisura(), comune,</span>
+<span class="pc bpc" id="L65" title="1 of 2 branches missed.">                    dettaglio.tipoDestinatario() == null ? null : dettaglio.tipoDestinatario().name(),</span>
+<span class="pc bpc" id="L66" title="1 of 2 branches missed.">                    contatto.ambito() == null ? null : contatto.ambito().name(), contatto.esito().name(),</span>
+<span class="fc" id="L67">                    dettaglio.rispondibile(), dettaglio.assegnato(), Riferimenti.roma(contatto.inviatoIl()),</span>
+<span class="pc bpc" id="L68" title="1 of 4 branches missed.">                    inAttesa &amp;&amp; contatto.inviatoIl() != null ? Riferimenti.giorni(contatto.inviatoIl(), adesso) : null,</span>
+<span class="fc" id="L69">                    riferimenti.pagina(&quot;/richieste/contatti/&quot; + contatto.id()));</span>
+<span class="fc" id="L70">        }).toList();</span>
+    }
+
+    /**
+     * @param contatto identificativo della richiesta di disponibilità
+     * @param richiesta identificativo della richiesta di aiuto
+     * @param misura nome della misura
+     * @param comune comune della richiesta
+     * @param destinatario {@code PERSONA} o {@code NUCLEO}
+     * @param ambito {@code STESSO_COMUNE}, {@code COMUNE_LIMITROFO} o {@code CENTRO_PICUS_A_DISTANZA}
+     * @param esito {@code IN_ATTESA}, {@code DISPONIBILE}, {@code NON_DISPONIBILE} o {@code RITIRATO}
+     * @param rispondibile se si può ancora rispondere
+     * @param assegnato se la richiesta è stata assegnata a te
+     * @param inviataIl data e ora dell'invio, a Roma
+     * @param giorniInAttesa giorni dall'invio, solo se manca la risposta
+     * @param pagina pagina in PICUS dove rispondere
+     */
+<span class="fc" id="L87">    record VoceDisponibilita(UUID contatto, UUID richiesta, String misura, String comune, String destinatario,</span>
+            String ambito, String esito, boolean rispondibile, boolean assegnato, OffsetDateTime inviataIl,
+            Long giorniInAttesa, String pagina) {
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

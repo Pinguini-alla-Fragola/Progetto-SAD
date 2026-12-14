@@ -7,6 +7,9 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+import it.unina.picus.shared.ParametriElenco;
+import it.unina.picus.shared.RicercaTestuale;
+
 /**
  * Schema JSON degli argomenti di uno strumento: un oggetto con proprietà semplici e nessuna proprietà in più. Le
  * descrizioni sono per il modello, quindi dicono cosa passare e in che forma.
@@ -16,15 +19,15 @@ public final class SchemaArgomenti {
     private static final String TIPO = &quot;type&quot;;
     private static final String DESCRIZIONE = &quot;description&quot;;
 
-<span class="fc" id="L19">    private final Map&lt;String, Object&gt; proprieta = new LinkedHashMap&lt;&gt;();</span>
-<span class="fc" id="L20">    private final List&lt;String&gt; obbligatori = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L22">    private final Map&lt;String, Object&gt; proprieta = new LinkedHashMap&lt;&gt;();</span>
+<span class="fc" id="L23">    private final List&lt;String&gt; obbligatori = new ArrayList&lt;&gt;();</span>
 
-<span class="fc" id="L22">    private SchemaArgomenti() {</span>
-<span class="fc" id="L23">    }</span>
+<span class="fc" id="L25">    private SchemaArgomenti() {</span>
+<span class="fc" id="L26">    }</span>
 
     /** @return uno schema senza argomenti, da completare */
     public static SchemaArgomenti oggetto() {
-<span class="fc" id="L27">        return new SchemaArgomenti();</span>
+<span class="fc" id="L30">        return new SchemaArgomenti();</span>
     }
 
     /**
@@ -34,7 +37,21 @@ public final class SchemaArgomenti {
      * @return questo schema
      */
     public SchemaArgomenti testo(String nome, String descrizione, boolean obbligatorio) {
-<span class="fc" id="L37">        return aggiungi(nome, Map.of(TIPO, &quot;string&quot;, DESCRIZIONE, descrizione), obbligatorio);</span>
+<span class="fc" id="L40">        return aggiungi(nome, Map.of(TIPO, &quot;string&quot;, DESCRIZIONE, descrizione), obbligatorio);</span>
+    }
+
+    /**
+     * Descrive lo stesso filtro facoltativo letto da {@link ArgomentiStrumento#ricerca(String)}.
+     *
+     * @param nome nome dell'argomento
+     * @param descrizione campi in cui cercare
+     * @return questo schema
+     */
+    public SchemaArgomenti ricerca(String nome, String descrizione) {
+<span class="fc" id="L51">        String limiti = &quot; Al massimo &quot; + RicercaTestuale.PAROLE_MASSIME</span>
+                + &quot; parole diverse, senza caratteri di controllo.&quot;;
+<span class="fc" id="L53">        return aggiungi(nome, Map.of(TIPO, &quot;string&quot;, DESCRIZIONE, descrizione + limiti,</span>
+<span class="fc" id="L54">                &quot;maxLength&quot;, ParametriElenco.LUNGHEZZA_MASSIMA_TESTO), false);</span>
     }
 
     /**
@@ -44,7 +61,7 @@ public final class SchemaArgomenti {
      * @return questo schema
      */
     public SchemaArgomenti identificativo(String nome, String descrizione, boolean obbligatorio) {
-<span class="fc" id="L47">        return aggiungi(nome, Map.of(TIPO, &quot;string&quot;, &quot;format&quot;, &quot;uuid&quot;, DESCRIZIONE, descrizione), obbligatorio);</span>
+<span class="fc" id="L64">        return aggiungi(nome, Map.of(TIPO, &quot;string&quot;, &quot;format&quot;, &quot;uuid&quot;, DESCRIZIONE, descrizione), obbligatorio);</span>
     }
 
     /**
@@ -55,7 +72,7 @@ public final class SchemaArgomenti {
      * @return questo schema, con l'argomento facoltativo
      */
     public SchemaArgomenti intero(String nome, String descrizione, int minimo, int massimo) {
-<span class="fc" id="L58">        return aggiungi(nome, Map.of(TIPO, &quot;integer&quot;, &quot;minimum&quot;, minimo, &quot;maximum&quot;, massimo, DESCRIZIONE,</span>
+<span class="fc" id="L75">        return aggiungi(nome, Map.of(TIPO, &quot;integer&quot;, &quot;minimum&quot;, minimo, &quot;maximum&quot;, massimo, DESCRIZIONE,</span>
                 descrizione), false);
     }
 
@@ -67,7 +84,7 @@ public final class SchemaArgomenti {
      * @return questo schema
      */
     public SchemaArgomenti scelta(String nome, String descrizione, Collection&lt;String&gt; valori, boolean obbligatorio) {
-<span class="fc" id="L70">        return aggiungi(nome, Map.of(TIPO, &quot;string&quot;, &quot;enum&quot;, List.copyOf(valori), DESCRIZIONE, descrizione),</span>
+<span class="fc" id="L87">        return aggiungi(nome, Map.of(TIPO, &quot;string&quot;, &quot;enum&quot;, List.copyOf(valori), DESCRIZIONE, descrizione),</span>
                 obbligatorio);
     }
 
@@ -78,7 +95,7 @@ public final class SchemaArgomenti {
      * @return questo schema
      */
     public SchemaArgomenti data(String nome, String descrizione, boolean obbligatorio) {
-<span class="fc" id="L81">        return aggiungi(nome, Map.of(TIPO, &quot;string&quot;, &quot;format&quot;, &quot;date&quot;, DESCRIZIONE, descrizione), obbligatorio);</span>
+<span class="fc" id="L98">        return aggiungi(nome, Map.of(TIPO, &quot;string&quot;, &quot;format&quot;, &quot;date&quot;, DESCRIZIONE, descrizione), obbligatorio);</span>
     }
 
     /**
@@ -87,29 +104,29 @@ public final class SchemaArgomenti {
      * @return questo schema, con l'argomento facoltativo
      */
     public SchemaArgomenti vero(String nome, String descrizione) {
-<span class="fc" id="L90">        return aggiungi(nome, Map.of(TIPO, &quot;boolean&quot;, DESCRIZIONE, descrizione), false);</span>
+<span class="fc" id="L107">        return aggiungi(nome, Map.of(TIPO, &quot;boolean&quot;, DESCRIZIONE, descrizione), false);</span>
     }
 
     /** @return lo schema JSON */
     public Map&lt;String, Object&gt; mappa() {
-<span class="fc" id="L95">        Map&lt;String, Object&gt; schema = new LinkedHashMap&lt;&gt;();</span>
-<span class="fc" id="L96">        schema.put(TIPO, &quot;object&quot;);</span>
-<span class="fc" id="L97">        schema.put(&quot;properties&quot;, Collections.unmodifiableMap(new LinkedHashMap&lt;&gt;(proprieta)));</span>
-<span class="fc bfc" id="L98" title="All 2 branches covered.">        if (!obbligatori.isEmpty()) {</span>
-<span class="fc" id="L99">            schema.put(&quot;required&quot;, List.copyOf(obbligatori));</span>
+<span class="fc" id="L112">        Map&lt;String, Object&gt; schema = new LinkedHashMap&lt;&gt;();</span>
+<span class="fc" id="L113">        schema.put(TIPO, &quot;object&quot;);</span>
+<span class="fc" id="L114">        schema.put(&quot;properties&quot;, Collections.unmodifiableMap(new LinkedHashMap&lt;&gt;(proprieta)));</span>
+<span class="fc bfc" id="L115" title="All 2 branches covered.">        if (!obbligatori.isEmpty()) {</span>
+<span class="fc" id="L116">            schema.put(&quot;required&quot;, List.copyOf(obbligatori));</span>
         }
-<span class="fc" id="L101">        schema.put(&quot;additionalProperties&quot;, false);</span>
-<span class="fc" id="L102">        return Collections.unmodifiableMap(schema);</span>
+<span class="fc" id="L118">        schema.put(&quot;additionalProperties&quot;, false);</span>
+<span class="fc" id="L119">        return Collections.unmodifiableMap(schema);</span>
     }
 
     private SchemaArgomenti aggiungi(String nome, Map&lt;String, Object&gt; definizione, boolean obbligatorio) {
-<span class="fc bfc" id="L106" title="All 2 branches covered.">        if (proprieta.putIfAbsent(nome, definizione) != null) {</span>
-<span class="fc" id="L107">            throw new IllegalArgumentException(&quot;Argomento dichiarato due volte: &quot; + nome);</span>
+<span class="fc bfc" id="L123" title="All 2 branches covered.">        if (proprieta.putIfAbsent(nome, definizione) != null) {</span>
+<span class="fc" id="L124">            throw new IllegalArgumentException(&quot;Argomento dichiarato due volte: &quot; + nome);</span>
         }
-<span class="fc bfc" id="L109" title="All 2 branches covered.">        if (obbligatorio) {</span>
-<span class="fc" id="L110">            obbligatori.add(nome);</span>
+<span class="fc bfc" id="L126" title="All 2 branches covered.">        if (obbligatorio) {</span>
+<span class="fc" id="L127">            obbligatori.add(nome);</span>
         }
-<span class="fc" id="L112">        return this;</span>
+<span class="fc" id="L129">        return this;</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

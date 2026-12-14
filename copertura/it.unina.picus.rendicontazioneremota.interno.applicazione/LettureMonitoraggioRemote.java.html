@@ -1,0 +1,196 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>LettureMonitoraggioRemote.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.rendicontazioneremota.interno.applicazione</a> &gt; <span class="el_source">LettureMonitoraggioRemote.java</span></div><h1>LettureMonitoraggioRemote.java</h1><pre class="source lang-java linenums">package it.unina.picus.rendicontazioneremota.interno.applicazione;
+
+import java.io.IOException;
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.time.format.DateTimeParseException;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.NoSuchElementException;
+
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.stereotype.Service;
+
+import it.unina.picus.monitoraggio.api.LettureMonitoraggioApi;
+import it.unina.picus.shared.AccessoNegatoException;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+
+/**
+ * Letture del monitoraggio quando la rendicontazione è un servizio separato: chiede al servizio le stesse API del
+ * browser, con l'inoltro e il token interno di sempre, e ne tiene solo stati, date e numeri. Anagrafica,
+ * inquadramento e nomi degli operatori arrivano nella risposta del servizio ma non escono da qui.
+ */
+@Service
+@ConditionalOnProperty(name = ImpostazioniRendicontazione.PROPRIETA_INOLTRO_REMOTO, havingValue = &quot;true&quot;)
+class LettureMonitoraggioRemote implements LettureMonitoraggioApi {
+
+    private static final String TRIMESTRI = &quot;/api/monitoraggio/trimestri/&quot;;
+<span class="fc" id="L33">    private static final Map&lt;String, List&lt;String&gt;&gt; ACCETTA_JSON = Map.of(&quot;Accept&quot;, List.of(&quot;application/json&quot;));</span>
+    /** Il servizio restituisce tutte le voci anche con zero schede. Si leggono solo i campi del contratto. */
+<span class="fc" id="L35">    private static final List&lt;String&gt; VOCI = List.of(&quot;NUCLEI_INCONTRATI&quot;, &quot;NUCLEI_SERVIZI_PUBBLICI&quot;,</span>
+            &quot;NUCLEI_SERVIZI_PRIVATI&quot;, &quot;DONNE&quot;, &quot;UOMINI&quot;, &quot;ETA_MINORI&quot;, &quot;ETA_18_29&quot;, &quot;ETA_30_64&quot;, &quot;ETA_DA_65&quot;,
+            &quot;DISABILITA&quot;, &quot;PAESI_TERZI&quot;, &quot;STRANIERI_MINORANZE&quot;, &quot;SENZA_DIMORA&quot;);
+<span class="fc" id="L38">    private static final Map&lt;String, List&lt;String&gt;&gt; ATTIVITA = Map.of(</span>
+<span class="fc" id="L39">            &quot;nuclei&quot;, List.of(&quot;incontrati&quot;, &quot;serviziPubblici&quot;, &quot;serviziPrivati&quot;),</span>
+<span class="fc" id="L40">            &quot;destinatari&quot;, List.of(&quot;donne&quot;, &quot;uomini&quot;),</span>
+<span class="fc" id="L41">            &quot;eta&quot;, List.of(&quot;minori&quot;, &quot;da18a29&quot;, &quot;da30a64&quot;, &quot;da65&quot;),</span>
+<span class="fc" id="L42">            &quot;diCui&quot;, List.of(&quot;disabilita&quot;, &quot;paesiTerzi&quot;, &quot;stranieriMinoranze&quot;, &quot;senzaDimora&quot;));</span>
+
+    private final InoltroRendicontazione inoltro;
+    private final JsonMapper json;
+
+<span class="fc" id="L47">    LettureMonitoraggioRemote(InoltroRendicontazione inoltro, JsonMapper json) {</span>
+<span class="fc" id="L48">        this.inoltro = inoltro;</span>
+<span class="fc" id="L49">        this.json = json;</span>
+<span class="fc" id="L50">    }</span>
+
+    @Override
+    public QuadroTrimestre quadro(IdentitaAutenticata attore, int anno, int trimestre) {
+<span class="fc" id="L54">        JsonNode riepilogo = leggi(attore, TRIMESTRI + anno + &quot;/&quot; + trimestre, null);</span>
+<span class="fc" id="L55">        JsonNode complessive = riepilogo.path(&quot;complessive&quot;);</span>
+<span class="fc" id="L56">        Periodo periodo = periodo(riepilogo.path(&quot;trimestre&quot;));</span>
+<span class="fc" id="L57">        verifica(periodo.equals(new Periodo(anno, trimestre)));</span>
+<span class="fc" id="L58">        return new QuadroTrimestre(periodo, avanzamento(riepilogo.path(&quot;operatori&quot;)),</span>
+<span class="fc" id="L59">                avanzamento(riepilogo.path(&quot;opt&quot;)), new OreECosto(conteggio(complessive.path(&quot;schede&quot;)),</span>
+<span class="fc" id="L60">                        decimale(complessive.path(&quot;ore&quot;)), decimale(complessive.path(&quot;costo&quot;))));</span>
+    }
+
+    @Override
+    public InviiMancanti mancanti(IdentitaAutenticata attore, int anno, int trimestre) {
+<span class="fc" id="L65">        String percorso = TRIMESTRI + anno + &quot;/&quot; + trimestre + &quot;/invii&quot;;</span>
+<span class="fc" id="L66">        JsonNode opt = leggi(attore, percorso, &quot;tipo=opt&amp;stato=mancanti&amp;pagina=0&amp;dimensione=&quot; + OPT_MANCANTI_MASSIME);</span>
+<span class="fc" id="L67">        JsonNode operatori = leggi(attore, percorso, &quot;tipo=operatori&amp;stato=mancanti&amp;pagina=0&amp;dimensione=1&quot;);</span>
+<span class="fc" id="L68">        List&lt;String&gt; nomi = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L69">        elenco(opt.path(&quot;elementi&quot;)).forEach(invio -&gt; nomi.add(testo(invio.path(&quot;nome&quot;))));</span>
+<span class="fc" id="L70">        long totale = conteggio(opt.path(&quot;totale&quot;));</span>
+<span class="pc bpc" id="L71" title="1 of 2 branches missed.">        verifica(nomi.size() == Math.min(totale, OPT_MANCANTI_MASSIME));</span>
+<span class="fc" id="L72">        return new InviiMancanti(new Periodo(anno, trimestre), nomi, totale, conteggio(operatori.path(&quot;totale&quot;)));</span>
+    }
+
+    @Override
+    public StatoScheda scheda(IdentitaAutenticata attore, Integer anno, Integer trimestre) {
+<span class="pc bpc" id="L77" title="1 of 4 branches missed.">        String query = anno == null &amp;&amp; trimestre == null ? null : &quot;anno=&quot; + anno + &quot;&amp;trimestre=&quot; + trimestre;</span>
+<span class="fc" id="L78">        JsonNode modulo = leggi(attore, &quot;/api/monitoraggio/schede/modulo&quot;, query);</span>
+<span class="fc" id="L79">        JsonNode inviata = modulo.path(&quot;inviata&quot;);</span>
+<span class="fc" id="L80">        JsonNode rettifica = modulo.path(&quot;rettifica&quot;);</span>
+<span class="fc" id="L81">        List&lt;Periodo&gt; inviati = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L82">        elenco(modulo.path(&quot;inviati&quot;)).forEach(periodo -&gt; inviati.add(periodo(periodo)));</span>
+<span class="pc bpc" id="L83" title="1 of 4 branches missed.">        verifica(inviata.isNull() || inviata.isObject());</span>
+<span class="fc" id="L84">        String stato = testo(rettifica.path(&quot;stato&quot;));</span>
+<span class="fc" id="L85">        verifica(List.of(&quot;APERTA&quot;, &quot;CHIUSA&quot;, &quot;SCADUTA&quot;).contains(stato));</span>
+<span class="fc" id="L86">        boolean presente = inviata.isObject();</span>
+<span class="fc" id="L87">        return new StatoScheda(periodo(modulo.path(&quot;trimestre&quot;)), presente,</span>
+<span class="fc bfc" id="L88" title="All 2 branches covered.">                presente ? intero(inviata.path(&quot;versione&quot;), 1, Integer.MAX_VALUE) : null,</span>
+<span class="fc bfc" id="L89" title="All 2 branches covered.">                presente ? istante(inviata.path(&quot;inviataIl&quot;)) : null,</span>
+<span class="fc bfc" id="L90" title="All 2 branches covered.">                presente ? istanteFacoltativo(inviata.path(&quot;rettificataIl&quot;)) : null,</span>
+<span class="fc bfc" id="L91" title="All 2 branches covered.">                presente ? attivita(inviata.path(&quot;attivita&quot;)) : Map.of(), stato,</span>
+<span class="fc" id="L92">                istanteFacoltativo(rettifica.path(&quot;scadenza&quot;)), periodo(modulo.path(&quot;ultimoConcluso&quot;)), inviati);</span>
+    }
+
+    private JsonNode leggi(IdentitaAutenticata attore, String percorso, String query) {
+<span class="fc" id="L96">        RichiestaInoltrata richiesta = new RichiestaInoltrata(&quot;GET&quot;, percorso, query, ACCETTA_JSON, null, -1);</span>
+<span class="fc" id="L97">        try (RispostaInoltrata risposta = inoltro.inoltra(attore, richiesta)) {</span>
+<span class="fc bfc" id="L98" title="All 5 branches covered.">            return switch (risposta.stato()) {</span>
+<span class="fc" id="L99">                case 200 -&gt; oggetto(risposta);</span>
+<span class="fc" id="L100">                case 400, 409 -&gt; throw new IllegalArgumentException(messaggio(risposta));</span>
+<span class="fc" id="L101">                case 401, 403 -&gt; throw new AccessoNegatoException(&quot;Accesso al monitoraggio negato&quot;);</span>
+<span class="fc" id="L102">                case 404 -&gt; throw new NoSuchElementException(messaggio(risposta));</span>
+<span class="fc" id="L103">                default -&gt; throw new RendicontazioneNonDisponibileException(&quot;Risposta &quot; + risposta.stato(), null);</span>
+<span class="fc" id="L104">            };</span>
+<span class="fc" id="L105">        } catch (IOException | JacksonException e) {</span>
+<span class="fc" id="L106">            throw new RendicontazioneNonDisponibileException(&quot;Risposta non leggibile&quot;, e);</span>
+        }
+    }
+
+    /** Per i rifiuti lo stato HTTP è sufficiente anche quando il proxy omette o sostituisce il corpo JSON. */
+    private String messaggio(RispostaInoltrata risposta) {
+        try {
+<span class="fc" id="L113">            JsonNode corpo = json.readTree(risposta.corpo());</span>
+<span class="pc bpc" id="L114" title="1 of 4 branches missed.">            return corpo != null &amp;&amp; corpo.isObject() ? corpo.path(&quot;messaggio&quot;).asString(&quot;&quot;) : &quot;&quot;;</span>
+<span class="fc" id="L115">        } catch (JacksonException ignorata) {</span>
+<span class="fc" id="L116">            return &quot;&quot;;</span>
+        }
+    }
+
+    private JsonNode oggetto(RispostaInoltrata risposta) {
+<span class="fc" id="L121">        JsonNode corpo = json.readTree(risposta.corpo());</span>
+<span class="pc bpc" id="L122" title="1 of 4 branches missed.">        if (corpo == null || !corpo.isObject()) {</span>
+<span class="fc" id="L123">            throw new RendicontazioneNonDisponibileException(&quot;Risposta senza oggetto JSON&quot;, null);</span>
+        }
+<span class="fc" id="L125">        return corpo;</span>
+    }
+
+    private static Avanzamento avanzamento(JsonNode somme) {
+<span class="fc" id="L129">        Map&lt;String, Long&gt; voci = new LinkedHashMap&lt;&gt;();</span>
+<span class="fc" id="L130">        JsonNode valori = somme.path(&quot;voci&quot;);</span>
+<span class="fc" id="L131">        VOCI.forEach(voce -&gt; voci.put(voce, conteggio(valori.path(voce))));</span>
+<span class="fc" id="L132">        return new Avanzamento(conteggio(somme.path(&quot;ricevute&quot;)), conteggio(somme.path(&quot;attese&quot;)), voci,</span>
+<span class="fc" id="L133">                conteggio(somme.path(&quot;destinatari&quot;)));</span>
+    }
+
+    /** I numeri dell'attività con i nomi del contratto JSON, per esempio {@code nuclei.incontrati}. */
+    private static Map&lt;String, Integer&gt; attivita(JsonNode attivita) {
+<span class="fc" id="L138">        Map&lt;String, Integer&gt; numeri = new LinkedHashMap&lt;&gt;();</span>
+<span class="fc" id="L139">        ATTIVITA.forEach((gruppo, campi) -&gt; campi.forEach(campo -&gt; numeri.put(gruppo + &quot;.&quot; + campo,</span>
+<span class="fc" id="L140">                intero(attivita.path(gruppo).path(campo), 0, Integer.MAX_VALUE))));</span>
+<span class="fc" id="L141">        return numeri;</span>
+    }
+
+    private static Periodo periodo(JsonNode trimestre) {
+<span class="fc" id="L145">        return new Periodo(intero(trimestre.path(&quot;anno&quot;), 2000, 2100), intero(trimestre.path(&quot;numero&quot;), 1, 4));</span>
+    }
+
+    /** Nessuna conversione implicita di valori mancanti, stringhe o frazioni in conteggi validi. */
+    private static long conteggio(JsonNode nodo) {
+<span class="pc bpc" id="L150" title="2 of 6 branches missed.">        verifica(nodo.isIntegralNumber() &amp;&amp; nodo.canConvertToLong() &amp;&amp; nodo.longValue() &gt;= 0);</span>
+<span class="fc" id="L151">        return nodo.longValue();</span>
+    }
+
+    private static int intero(JsonNode nodo, int minimo, int massimo) {
+<span class="fc" id="L155">        long valore = conteggio(nodo);</span>
+<span class="pc bpc" id="L156" title="2 of 4 branches missed.">        verifica(valore &gt;= minimo &amp;&amp; valore &lt;= massimo);</span>
+<span class="fc" id="L157">        return (int) valore;</span>
+    }
+
+    private static BigDecimal decimale(JsonNode numero) {
+<span class="pc bpc" id="L161" title="1 of 4 branches missed.">        verifica(numero.isNumber() &amp;&amp; Double.isFinite(numero.doubleValue()));</span>
+<span class="fc" id="L162">        BigDecimal valore = numero.decimalValue();</span>
+<span class="pc bpc" id="L163" title="1 of 2 branches missed.">        verifica(valore.signum() &gt;= 0);</span>
+<span class="fc" id="L164">        return valore;</span>
+    }
+
+    private static JsonNode elenco(JsonNode valore) {
+<span class="fc" id="L168">        verifica(valore.isArray());</span>
+<span class="fc" id="L169">        return valore;</span>
+    }
+
+    private static Instant istanteFacoltativo(JsonNode valore) {
+<span class="pc bpc" id="L173" title="3 of 4 branches missed.">        return valore.isNull() || valore.isMissingNode() ? null : istante(valore);</span>
+    }
+
+    private static Instant istante(JsonNode valore) {
+        try {
+<span class="fc" id="L178">            return Instant.parse(testo(valore));</span>
+<span class="nc" id="L179">        } catch (DateTimeParseException e) {</span>
+<span class="nc" id="L180">            throw new RendicontazioneNonDisponibileException(&quot;Data di rendicontazione non valida&quot;, e);</span>
+        }
+    }
+
+    private static String testo(JsonNode valore) {
+<span class="pc bpc" id="L185" title="2 of 4 branches missed.">        verifica(valore.isString() &amp;&amp; !valore.asString().isBlank());</span>
+<span class="fc" id="L186">        return valore.asString();</span>
+    }
+
+    /** Una risposta HTTP 200 fuori contratto indica indisponibilità del servizio, come un JSON illeggibile. */
+    private static void verifica(boolean valida) {
+<span class="fc bfc" id="L191" title="All 2 branches covered.">        if (!valida) {</span>
+<span class="fc" id="L192">            throw new RendicontazioneNonDisponibileException(&quot;Dati di rendicontazione incompleti o non validi&quot;, null);</span>
+        }
+<span class="fc" id="L194">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

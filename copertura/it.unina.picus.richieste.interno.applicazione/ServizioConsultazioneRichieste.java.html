@@ -55,8 +55,8 @@ public class ServizioConsultazioneRichieste implements ConsultazioneRichiesteApi
     public Pagina&lt;RichiestaSintesi&gt; elencoRichiesteOpt(IdentitaAutenticata attore, RicercaRichieste ricerca) {
 <span class="fc" id="L56">        RegoleAccessoRichiesta.verificaOpt(attore);</span>
 <span class="fc" id="L57">        FiltroRichieste filtro = filtro(ricerca, false);</span>
-<span class="pc bpc" id="L58" title="1 of 2 branches missed.">        if (filtro.senzaRisultati()) {</span>
-<span class="nc" id="L59">            return Pagina.vuota(ricerca.pagina());</span>
+<span class="fc bfc" id="L58" title="All 2 branches covered.">        if (filtro.senzaRisultati()) {</span>
+<span class="fc" id="L59">            return Pagina.vuota(ricerca.pagina());</span>
         }
 <span class="fc" id="L61">        UUID titolare = attore.accountId();</span>
 <span class="fc" id="L62">        return Pagina.letta(repository.cercaPerTitolare(titolare, filtro, ricerca.pagina()), ricerca.pagina(),</span>

@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>StrumentoCalendario.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.agenti.interno.applicazione.strumenti</a> &gt; <span class="el_source">StrumentoCalendario.java</span></div><h1>StrumentoCalendario.java</h1><pre class="source lang-java linenums">package it.unina.picus.agenti.interno.applicazione.strumenti;
+
+import java.time.Clock;
+import java.time.LocalDate;
+import java.time.OffsetDateTime;
+import java.time.temporal.ChronoUnit;
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+import org.springframework.stereotype.Component;
+
+import it.unina.picus.agenti.interno.applicazione.ArgomentiStrumento;
+import it.unina.picus.agenti.interno.applicazione.ChiamataAssistente;
+import it.unina.picus.agenti.interno.applicazione.SchemaArgomenti;
+import it.unina.picus.agenti.interno.applicazione.StrumentoNonEseguibileException;
+import it.unina.picus.richieste.api.CalendarioAppuntamentiApi;
+import it.unina.picus.richieste.api.CalendarioAppuntamentiApi.Appuntamento;
+import it.unina.picus.shared.OraDiRoma;
+import it.unina.picus.utenze.api.RuoloUtente;
+
+/**
+ * Gli appuntamenti dell'account fra due date, come nel calendario di PICUS. Luogo, referente ed erogatore restano in
+ * PICUS.
+ */
+@Component
+class StrumentoCalendario extends StrumentoDiLettura {
+
+    static final int GIORNI_PREDEFINITI = 30;
+
+    private final CalendarioAppuntamentiApi calendario;
+    private final Riferimenti riferimenti;
+    private final Clock clock;
+
+    StrumentoCalendario(CalendarioAppuntamentiApi calendario, Riferimenti riferimenti, Clock clock) {
+<span class="fc" id="L37">        super(&quot;calendario&quot;, &quot;Calendario degli appuntamenti&quot;,</span>
+                &quot;Elenca gli appuntamenti fra due date, al massimo &quot; + CalendarioAppuntamentiApi.GIORNI_MASSIMI
+                        + &quot; giorni (senza date: da oggi per &quot; + GIORNI_PREDEFINITI + &quot; giorni). Per ogni &quot;
+                        + &quot;appuntamento: giorno e ora a Roma, stato (CONFERMATO, PROPOSTA_DEL_BANCO, &quot;
+                        + &quot;IN_ATTESA_DEL_BANCO), modalità, misura, comune, persona o nucleo, e se la richiesta la &quot;
+                        + &quot;eroghi tu (EROGATORE) o l'hai inviata tu (RICHIEDENTE). Luogo e referente si leggono in &quot;
+                        + &quot;PICUS.&quot;,
+<span class="fc" id="L44">                SchemaArgomenti.oggetto()</span>
+<span class="fc" id="L45">                        .data(&quot;dal&quot;, &quot;Primo giorno, AAAA-MM-GG.&quot;, false)</span>
+<span class="fc" id="L46">                        .data(&quot;al&quot;, &quot;Ultimo giorno, AAAA-MM-GG.&quot;, false),</span>
+<span class="fc" id="L47">                EnumSet.of(RuoloUtente.OPT, RuoloUtente.OPERATORE));</span>
+<span class="fc" id="L48">        this.calendario = calendario;</span>
+<span class="fc" id="L49">        this.riferimenti = riferimenti;</span>
+<span class="fc" id="L50">        this.clock = clock;</span>
+<span class="fc" id="L51">    }</span>
+
+    @Override
+    public Object esegui(ChiamataAssistente chiamata, ArgomentiStrumento argomenti) {
+<span class="pc" id="L55">        LocalDate dal = argomenti.data(&quot;dal&quot;).orElseGet(() -&gt; LocalDate.now(clock.withZone(OraDiRoma.FUSO)));</span>
+<span class="pc" id="L56">        LocalDate al = argomenti.data(&quot;al&quot;).orElseGet(() -&gt; dal.plusDays(GIORNI_PREDEFINITI - 1L));</span>
+<span class="pc bpc" id="L57" title="2 of 4 branches missed.">        if (al.isBefore(dal) || ChronoUnit.DAYS.between(dal, al) &gt;= CalendarioAppuntamentiApi.GIORNI_MASSIMI) {</span>
+<span class="nc" id="L58">            throw new StrumentoNonEseguibileException(&quot;Scegli un periodo di al massimo &quot;</span>
+                    + CalendarioAppuntamentiApi.GIORNI_MASSIMI + &quot; giorni, con al non prima di dal.&quot;);
+        }
+<span class="fc" id="L61">        List&lt;Appuntamento&gt; appuntamenti = calendario.appuntamenti(chiamata.identita(), dal, al);</span>
+<span class="fc" id="L62">        Map&lt;String, String&gt; comuni = riferimenti.comuni(appuntamenti.stream().map(Appuntamento::comuneCodice)</span>
+<span class="fc" id="L63">                .toList());</span>
+<span class="fc" id="L64">        return new Calendario(dal, al, appuntamenti.stream().map(appuntamento -&gt; new VoceAppuntamento(</span>
+<span class="fc" id="L65">                appuntamento.richiestaId(), Riferimenti.roma(appuntamento.dataOra()), appuntamento.stato().name(),</span>
+<span class="pc bpc" id="L66" title="1 of 2 branches missed.">                appuntamento.ruolo().name(), appuntamento.modalita() == null ? null : appuntamento.modalita().name(),</span>
+<span class="fc" id="L67">                appuntamento.nomeMisura(), comuni.getOrDefault(appuntamento.comuneCodice(),</span>
+<span class="fc" id="L68">                        appuntamento.comuneCodice()),</span>
+<span class="pc bpc" id="L69" title="1 of 2 branches missed.">                appuntamento.tipoDestinatario() == null ? null : appuntamento.tipoDestinatario().name(),</span>
+<span class="fc" id="L70">                riferimenti.pagina(&quot;/richieste/&quot; + appuntamento.richiestaId()))).toList());</span>
+    }
+
+    /**
+     * @param dal primo giorno
+     * @param al ultimo giorno
+     * @param appuntamenti appuntamenti in ordine di data e ora
+     */
+<span class="fc" id="L78">    record Calendario(LocalDate dal, LocalDate al, List&lt;VoceAppuntamento&gt; appuntamenti) {</span>
+    }
+
+    /**
+     * @param richiesta identificativo della richiesta
+     * @param dataOra giorno e ora a Roma
+     * @param stato {@code CONFERMATO}, {@code PROPOSTA_DEL_BANCO} o {@code IN_ATTESA_DEL_BANCO}
+     * @param ruolo {@code EROGATORE} se la eroghi tu, {@code RICHIEDENTE} se l'hai inviata tu
+     * @param modalita {@code IN_PRESENZA} o {@code A_DISTANZA}
+     * @param misura nome della misura
+     * @param comune nome del comune
+     * @param destinatario {@code PERSONA} o {@code NUCLEO}
+     * @param pagina pagina della richiesta in PICUS
+     */
+<span class="fc" id="L92">    record VoceAppuntamento(UUID richiesta, OffsetDateTime dataOra, String stato, String ruolo, String modalita,</span>
+            String misura, String comune, String destinatario, String pagina) {
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

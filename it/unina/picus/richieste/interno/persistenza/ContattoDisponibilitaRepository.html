@@ -66,6 +66,8 @@ loadScripts(document, 'script');</script>
 <li><a href="#findOneById(java.util.UUID)" tabindex="0">findOneById(UUID)</a></li>
 <li><a href="#findAllByIdIn(java.util.Collection)" tabindex="0">findAllByIdIn(Collection)</a></li>
 <li><a href="#cercaRiferimento(java.util.UUID)" tabindex="0">cercaRiferimento(UUID)</a></li>
+<li><a href="#findByErogatoreId(java.util.UUID,org.springframework.data.domain.Pageable)" tabindex="0">findByErogatoreId(UUID, Pageable)</a></li>
+<li><a href="#findByErogatoreIdAndEsitoAndRichiesta_StatoIn(java.util.UUID,java.lang.String,java.util.Collection,org.springframework.data.domain.Pageable)" tabindex="0">findByErogatoreIdAndEsitoAndRichiesta_StatoIn(UUID, String, Collection, Pageable)</a></li>
 </ol>
 </li>
 </ol>
@@ -134,6 +136,20 @@ necessari prima dell'aggiornamento.</div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#findAllByRichiesta_IdOrderByOrdineInvioAsc(java.util.UUID)" class="member-name-link">findAllByRichiesta_IdOrderByOrdineInvioAsc</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;richiestaId)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
 <div class="block">Ordine persistente dei tentativi, anche quando due invii hanno lo stesso istante.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code>org.springframework.data.domain.Page<wbr>&lt;<a href="ContattoDisponibilitaJpa.html" title="class in it.unina.picus.richieste.interno.persistenza">ContattoDisponibilitaJpa</a>&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#findByErogatoreId(java.util.UUID,org.springframework.data.domain.Pageable)" class="member-name-link">findByErogatoreId</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;erogatore,
+ org.springframework.data.domain.Pageable&nbsp;pagina)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
+<div class="block">Carica solo la pagina richiesta con i dati della pratica, anche per i contatti chiusi.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code>org.springframework.data.domain.Page<wbr>&lt;<a href="ContattoDisponibilitaJpa.html" title="class in it.unina.picus.richieste.interno.persistenza">ContattoDisponibilitaJpa</a>&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#findByErogatoreIdAndEsitoAndRichiesta_StatoIn(java.util.UUID,java.lang.String,java.util.Collection,org.springframework.data.domain.Pageable)" class="member-name-link">findByErogatoreIdAndEsitoAndRichiesta_StatoIn</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;erogatore,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;esito,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Collection.html" title="class or interface in java.util" class="external-link">Collection</a>&lt;<a href="../../api/RichiesteApi.StatoRichiesta.html" title="enum class in it.unina.picus.richieste.api">RichiesteApi.StatoRichiesta</a>&gt;&nbsp;stati,
+ org.springframework.data.domain.Pageable&nbsp;pagina)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
+<div class="block">Filtra per esito e stato della pratica prima di contare e paginare.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a><wbr>&lt;<a href="ContattoDisponibilitaJpa.html" title="class in it.unina.picus.richieste.interno.persistenza">ContattoDisponibilitaJpa</a>&gt;</code></div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#findOneById(java.util.UUID)" class="member-name-link">findOneById</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;id)</code></div>
@@ -256,6 +272,30 @@ leggere il suo esito dal database dopo aver acquisito il lock.</div>
 <dt>Returns:</dt>
 <dd>identificativi della richiesta e del destinatario, oppure un valore vuoto</dd>
 </dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="findByErogatoreId(java.util.UUID,org.springframework.data.domain.Pageable)">
+<h3>findByErogatoreId</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@EntityGraph(attributePaths="richiesta")
+</span><span class="return-type">org.springframework.data.domain.Page&lt;<a href="ContattoDisponibilitaJpa.html" title="class in it.unina.picus.richieste.interno.persistenza">ContattoDisponibilitaJpa</a>&gt;</span>&nbsp;<span class="element-name">findByErogatoreId</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;erogatore,
+ org.springframework.data.domain.Pageable&nbsp;pagina)</span></div>
+<div class="block">Carica solo la pagina richiesta con i dati della pratica, anche per i contatti chiusi.</div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="findByErogatoreIdAndEsitoAndRichiesta_StatoIn(java.util.UUID,java.lang.String,java.util.Collection,org.springframework.data.domain.Pageable)">
+<h3>findByErogatoreIdAndEsitoAndRichiesta_StatoIn</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@EntityGraph(attributePaths="richiesta")
+</span><span class="return-type">org.springframework.data.domain.Page&lt;<a href="ContattoDisponibilitaJpa.html" title="class in it.unina.picus.richieste.interno.persistenza">ContattoDisponibilitaJpa</a>&gt;</span>&nbsp;<span class="element-name">findByErogatoreIdAndEsitoAndRichiesta_StatoIn</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;erogatore,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;esito,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Collection.html" title="class or interface in java.util" class="external-link">Collection</a>&lt;<a href="../../api/RichiesteApi.StatoRichiesta.html" title="enum class in it.unina.picus.richieste.api">RichiesteApi.StatoRichiesta</a>&gt;&nbsp;stati,
+ org.springframework.data.domain.Pageable&nbsp;pagina)</span></div>
+<div class="block">Filtra per esito e stato della pratica prima di contare e paginare.</div>
 </div>
 </section>
 </li>

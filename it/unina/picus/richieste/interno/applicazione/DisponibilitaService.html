@@ -70,6 +70,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#consultaContatti(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.Collection)" tabindex="0">consultaContatti(IdentitaAutenticata, Collection)</a></li>
 <li><a href="#rispondiDisponibilita(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,boolean)" tabindex="0">rispondiDisponibilita(IdentitaAutenticata, UUID, boolean)</a></li>
 <li><a href="#elencoContatti(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)" tabindex="0">elencoContatti(IdentitaAutenticata, UUID)</a></li>
+<li><a href="#ricevuti(it.unina.picus.utenze.api.IdentitaAutenticata,boolean,it.unina.picus.shared.Paginazione)" tabindex="0">ricevuti(IdentitaAutenticata, boolean, Paginazione)</a></li>
 </ol>
 </li>
 </ol>
@@ -83,12 +84,17 @@ loadScripts(document, 'script');</script>
 <div class="inheritance">it.unina.picus.richieste.interno.applicazione.DisponibilitaService</div>
 </div>
 <section class="class-description" id="class-description">
+<dl class="notes">
+<dt>All Implemented Interfaces:</dt>
+<dd><code><a href="../../api/ConsultazioneContattiApi.html" title="interface in it.unina.picus.richieste.api">ConsultazioneContattiApi</a></code></dd>
+</dl>
 <hr>
 <div class="horizontal-scroll">
 <div class="type-signature"><span class="annotations">@Service
 @Transactional(readOnly=true)
 </span><span class="modifiers">public class </span><span class="element-name type-name-label">DisponibilitaService</span>
-<span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a></span></div>
+<span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>
+implements <a href="../../api/ConsultazioneContattiApi.html" title="interface in it.unina.picus.richieste.api">ConsultazioneContattiApi</a></span></div>
 <div class="block">Coordina la consultazione e la risposta per un contatto di disponibilità già aperto.
 
 <p>Applica il pattern <em>Service Layer</em>. Concentra i controlli di accesso e i
@@ -146,11 +152,18 @@ inesistenti sono omessi.</div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Elenca per il Banco i contatti della richiesta e i rispettivi esiti.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../../api/RichiesteApi.ContattoDisponibilita.html" title="class in it.unina.picus.richieste.api">RichiesteApi.ContattoDisponibilita</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#rispondiDisponibilita(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,boolean)" class="member-name-link">rispondiDisponibilita</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../../../shared/Pagina.html" title="class in it.unina.picus.shared">Pagina</a><wbr>&lt;<a href="../../api/RichiesteApi.DettaglioContatto.html" title="class in it.unina.picus.richieste.api">RichiesteApi.DettaglioContatto</a>&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#ricevuti(it.unina.picus.utenze.api.IdentitaAutenticata,boolean,it.unina.picus.shared.Paginazione)" class="member-name-link">ricevuti</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+ boolean&nbsp;tutte,
+ <a href="../../../shared/Paginazione.html" title="class in it.unina.picus.shared">Paginazione</a>&nbsp;pagina)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Elenca i contatti dell'erogatore senza dipendere dalla conservazione delle notifiche.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../../api/RichiesteApi.ContattoDisponibilita.html" title="class in it.unina.picus.richieste.api">RichiesteApi.ContattoDisponibilita</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#rispondiDisponibilita(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,boolean)" class="member-name-link">rispondiDisponibilita</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;contattoId,
  boolean&nbsp;disponibile)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Registra la risposta del destinatario mantenendo la richiesta in presa in carico.</div>
 </div>
 </div>
@@ -227,6 +240,8 @@ inesistenti sono omessi.</div>
 <a href="#consultaContatto(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)"><code>consultaContatto(IdentitaAutenticata, UUID)</code></a>: i contatti indirizzati ad altri account o
 inesistenti sono omessi.</div>
 <dl class="notes">
+<dt>Specified by:</dt>
+<dd><code><a href="../../api/ConsultazioneContattiApi.html#consultaContatti(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.Collection)">consultaContatti</a></code>&nbsp;in interface&nbsp;<code><a href="../../api/ConsultazioneContattiApi.html" title="interface in it.unina.picus.richieste.api">ConsultazioneContattiApi</a></code></dd>
 <dt>Parameters:</dt>
 <dd><code>attore</code> - identità verificata della OPT o dell'operatore destinatario</dd>
 <dd><code>contattoIds</code> - identificativi dei contatti</dd>
@@ -278,6 +293,8 @@ transazione (#383).</p></div>
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;richiestaId)</span></div>
 <div class="block">Elenca per il Banco i contatti della richiesta e i rispettivi esiti.</div>
 <dl class="notes">
+<dt>Specified by:</dt>
+<dd><code><a href="../../api/ConsultazioneContattiApi.html#elencoContatti(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)">elencoContatti</a></code>&nbsp;in interface&nbsp;<code><a href="../../api/ConsultazioneContattiApi.html" title="interface in it.unina.picus.richieste.api">ConsultazioneContattiApi</a></code></dd>
 <dt>Parameters:</dt>
 <dd><code>attore</code> - identità verificata del Banco</dd>
 <dd><code>richiestaId</code> - identificativo della richiesta</dd>
@@ -286,6 +303,27 @@ transazione (#383).</p></div>
 <dt>Throws:</dt>
 <dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/SecurityException.html" title="class or interface in java.lang" class="external-link">SecurityException</a></code> - se l'attore non è il Banco</dd>
 <dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/NoSuchElementException.html" title="class or interface in java.util" class="external-link">NoSuchElementException</a></code> - se la richiesta non esiste</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="ricevuti(it.unina.picus.utenze.api.IdentitaAutenticata,boolean,it.unina.picus.shared.Paginazione)">
+<h3>ricevuti</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="../../../shared/Pagina.html" title="class in it.unina.picus.shared">Pagina</a>&lt;<a href="../../api/RichiesteApi.DettaglioContatto.html" title="class in it.unina.picus.richieste.api">RichiesteApi.DettaglioContatto</a>&gt;</span>&nbsp;<span class="element-name">ricevuti</span><wbr><span class="parameters">(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+ boolean&nbsp;tutte,
+ <a href="../../../shared/Paginazione.html" title="class in it.unina.picus.shared">Paginazione</a>&nbsp;pagina)</span></div>
+<div class="block">Elenca i contatti dell'erogatore senza dipendere dalla conservazione delle notifiche.</div>
+<dl class="notes">
+<dt>Specified by:</dt>
+<dd><code><a href="../../api/ConsultazioneContattiApi.html#ricevuti(it.unina.picus.utenze.api.IdentitaAutenticata,boolean,it.unina.picus.shared.Paginazione)">ricevuti</a></code>&nbsp;in interface&nbsp;<code><a href="../../api/ConsultazioneContattiApi.html" title="interface in it.unina.picus.richieste.api">ConsultazioneContattiApi</a></code></dd>
+<dt>Parameters:</dt>
+<dd><code>attore</code> - erogatore autenticato</dd>
+<dd><code>tutte</code> - include risposte e ritiri dal più recente, altrimenti solo i rispondibili dal più vecchio</dd>
+<dd><code>pagina</code> - porzione dello storico da consultare</dd>
+<dt>Returns:</dt>
+<dd>pagina e totale dei contatti corrispondenti</dd>
 </dl>
 </div>
 </section>

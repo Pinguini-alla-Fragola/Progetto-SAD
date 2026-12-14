@@ -9,6 +9,9 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
+import it.unina.picus.shared.ParametriElenco;
+import it.unina.picus.shared.ParametriElencoNonValidiException;
+
 /**
  * Argomenti di una chiamata, letti con il tipo che lo strumento si aspetta. Un argomento mancante, di tipo sbagliato o
  * fuori dai limiti ferma la chiamata con un messaggio per il modello. Gli argomenti non dichiarati nello schema sono
@@ -21,11 +24,11 @@ public final class ArgomentiStrumento {
     /**
      * @param valori argomenti ricevuti; {@code null} per nessuno
      */
-<span class="fc" id="L24">    public ArgomentiStrumento(Map&lt;String, Object&gt; valori) {</span>
-<span class="fc bfc" id="L25" title="All 2 branches covered.">        this.valori = valori == null ? Map.of() : Map.copyOf(valori.entrySet().stream()</span>
-<span class="pc bpc" id="L26" title="1 of 4 branches missed.">                .filter(voce -&gt; voce.getKey() != null &amp;&amp; voce.getValue() != null)</span>
-<span class="fc" id="L27">                .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue)));</span>
-<span class="fc" id="L28">    }</span>
+<span class="fc" id="L27">    public ArgomentiStrumento(Map&lt;String, Object&gt; valori) {</span>
+<span class="fc bfc" id="L28" title="All 2 branches covered.">        this.valori = valori == null ? Map.of() : Map.copyOf(valori.entrySet().stream()</span>
+<span class="pc bpc" id="L29" title="1 of 4 branches missed.">                .filter(voce -&gt; voce.getKey() != null &amp;&amp; voce.getValue() != null)</span>
+<span class="fc" id="L30">                .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue)));</span>
+<span class="fc" id="L31">    }</span>
 
     /**
      * Respinge gli argomenti che lo strumento non dichiara.
@@ -34,10 +37,10 @@ public final class ArgomentiStrumento {
      * @return questi argomenti
      */
     public ArgomentiStrumento soloTra(Collection&lt;String&gt; ammessi) {
-<span class="fc bfc" id="L37" title="All 2 branches covered.">        valori.keySet().stream().filter(nome -&gt; !ammessi.contains(nome)).sorted().findFirst().ifPresent(nome -&gt; {</span>
-<span class="fc" id="L38">            throw new StrumentoNonEseguibileException(&quot;Argomento non previsto: &quot; + nome + &quot;.&quot;);</span>
+<span class="fc bfc" id="L40" title="All 2 branches covered.">        valori.keySet().stream().filter(nome -&gt; !ammessi.contains(nome)).sorted().findFirst().ifPresent(nome -&gt; {</span>
+<span class="fc" id="L41">            throw new StrumentoNonEseguibileException(&quot;Argomento non previsto: &quot; + nome + &quot;.&quot;);</span>
         });
-<span class="fc" id="L40">        return this;</span>
+<span class="fc" id="L43">        return this;</span>
     }
 
     /**
@@ -45,14 +48,32 @@ public final class ArgomentiStrumento {
      * @return testo, se presente e non vuoto
      */
     public Optional&lt;String&gt; testo(String nome) {
-<span class="fc" id="L48">        Object valore = valori.get(nome);</span>
-<span class="fc bfc" id="L49" title="All 2 branches covered.">        if (valore == null) {</span>
-<span class="fc" id="L50">            return Optional.empty();</span>
+<span class="fc" id="L51">        Object valore = valori.get(nome);</span>
+<span class="fc bfc" id="L52" title="All 2 branches covered.">        if (valore == null) {</span>
+<span class="fc" id="L53">            return Optional.empty();</span>
         }
-<span class="fc bfc" id="L52" title="All 2 branches covered.">        if (!(valore instanceof String testo)) {</span>
-<span class="fc" id="L53">            throw new StrumentoNonEseguibileException(&quot;L'argomento &quot; + nome + &quot; deve essere un testo.&quot;);</span>
+<span class="fc bfc" id="L55" title="All 2 branches covered.">        if (!(valore instanceof String testo)) {</span>
+<span class="fc" id="L56">            throw new StrumentoNonEseguibileException(&quot;L'argomento &quot; + nome + &quot; deve essere un testo.&quot;);</span>
         }
-<span class="fc bfc" id="L55" title="All 2 branches covered.">        return testo.isBlank() ? Optional.empty() : Optional.of(testo.strip());</span>
+<span class="fc bfc" id="L58" title="All 2 branches covered.">        return testo.isBlank() ? Optional.empty() : Optional.of(testo.strip());</span>
+    }
+
+    /**
+     * Applica i limiti degli elenchi del sito prima di interrogare le API delle richieste.
+     *
+     * @param nome argomento del filtro testuale
+     * @return testo normalizzato, vuoto se il filtro manca
+     * @throws StrumentoNonEseguibileException se il testo viola un limite di ricerca
+     */
+    public String ricerca(String nome) {
+<span class="fc" id="L69">        var parametri = new ParametriElenco();</span>
+<span class="fc" id="L70">        String filtro = parametri.testo(testo(nome).orElse(&quot;&quot;));</span>
+        try {
+<span class="fc" id="L72">            parametri.verifica();</span>
+<span class="fc" id="L73">        } catch (ParametriElencoNonValidiException e) {</span>
+<span class="fc" id="L74">            throw new StrumentoNonEseguibileException(e.campi().getOrDefault(&quot;testo&quot;, e.getMessage()));</span>
+<span class="fc" id="L75">        }</span>
+<span class="fc" id="L76">        return filtro;</span>
     }
 
     /**
@@ -60,12 +81,12 @@ public final class ArgomentiStrumento {
      * @return identificativo letto dall'argomento obbligatorio
      */
     public UUID identificativo(String nome) {
-<span class="fc" id="L63">        String testo = testo(nome).orElseThrow(() -&gt; new StrumentoNonEseguibileException(</span>
+<span class="fc" id="L84">        String testo = testo(nome).orElseThrow(() -&gt; new StrumentoNonEseguibileException(</span>
                 &quot;Manca l'argomento &quot; + nome + &quot;.&quot;));
         try {
-<span class="fc" id="L66">            return UUID.fromString(testo);</span>
-<span class="fc" id="L67">        } catch (IllegalArgumentException e) {</span>
-<span class="fc" id="L68">            throw new StrumentoNonEseguibileException(&quot;L'argomento &quot; + nome + &quot; non è un identificativo valido.&quot;);</span>
+<span class="fc" id="L87">            return UUID.fromString(testo);</span>
+<span class="fc" id="L88">        } catch (IllegalArgumentException e) {</span>
+<span class="fc" id="L89">            throw new StrumentoNonEseguibileException(&quot;L'argomento &quot; + nome + &quot; non è un identificativo valido.&quot;);</span>
         }
     }
 
@@ -77,19 +98,19 @@ public final class ArgomentiStrumento {
      * @return numero intero nei limiti
      */
     public int intero(String nome, int minimo, int massimo, int predefinito) {
-<span class="fc" id="L80">        Object valore = valori.get(nome);</span>
-<span class="fc bfc" id="L81" title="All 2 branches covered.">        if (valore == null) {</span>
-<span class="fc" id="L82">            return predefinito;</span>
+<span class="fc" id="L101">        Object valore = valori.get(nome);</span>
+<span class="fc bfc" id="L102" title="All 2 branches covered.">        if (valore == null) {</span>
+<span class="fc" id="L103">            return predefinito;</span>
         }
-<span class="fc bfc" id="L84" title="All 4 branches covered.">        if (!(valore instanceof Number numero) || numero.doubleValue() != Math.rint(numero.doubleValue())) {</span>
-<span class="fc" id="L85">            throw new StrumentoNonEseguibileException(&quot;L'argomento &quot; + nome + &quot; deve essere un numero intero.&quot;);</span>
+<span class="fc bfc" id="L105" title="All 4 branches covered.">        if (!(valore instanceof Number numero) || numero.doubleValue() != Math.rint(numero.doubleValue())) {</span>
+<span class="fc" id="L106">            throw new StrumentoNonEseguibileException(&quot;L'argomento &quot; + nome + &quot; deve essere un numero intero.&quot;);</span>
         }
-<span class="fc" id="L87">        long intero = numero.longValue();</span>
-<span class="pc bpc" id="L88" title="1 of 4 branches missed.">        if (intero &lt; minimo || intero &gt; massimo) {</span>
-<span class="fc" id="L89">            throw new StrumentoNonEseguibileException(</span>
+<span class="fc" id="L108">        long intero = numero.longValue();</span>
+<span class="pc bpc" id="L109" title="1 of 4 branches missed.">        if (intero &lt; minimo || intero &gt; massimo) {</span>
+<span class="fc" id="L110">            throw new StrumentoNonEseguibileException(</span>
                     &quot;L'argomento &quot; + nome + &quot; deve essere tra &quot; + minimo + &quot; e &quot; + massimo + &quot;.&quot;);
         }
-<span class="fc" id="L92">        return (int) intero;</span>
+<span class="fc" id="L113">        return (int) intero;</span>
     }
 
     /**
@@ -98,12 +119,12 @@ public final class ArgomentiStrumento {
      * @return valore scelto, se presente
      */
     public Optional&lt;String&gt; scelta(String nome, Set&lt;String&gt; ammessi) {
-<span class="fc" id="L101">        Optional&lt;String&gt; scelto = testo(nome);</span>
-<span class="pc bpc" id="L102" title="1 of 4 branches missed.">        if (scelto.isPresent() &amp;&amp; !ammessi.contains(scelto.get())) {</span>
-<span class="fc" id="L103">            throw new StrumentoNonEseguibileException(&quot;L'argomento &quot; + nome + &quot; ammette solo: &quot;</span>
-<span class="fc" id="L104">                    + String.join(&quot;, &quot;, ammessi.stream().sorted().toList()) + &quot;.&quot;);</span>
+<span class="fc" id="L122">        Optional&lt;String&gt; scelto = testo(nome);</span>
+<span class="fc bfc" id="L123" title="All 4 branches covered.">        if (scelto.isPresent() &amp;&amp; !ammessi.contains(scelto.get())) {</span>
+<span class="fc" id="L124">            throw new StrumentoNonEseguibileException(&quot;L'argomento &quot; + nome + &quot; ammette solo: &quot;</span>
+<span class="fc" id="L125">                    + String.join(&quot;, &quot;, ammessi.stream().sorted().toList()) + &quot;.&quot;);</span>
         }
-<span class="fc" id="L106">        return scelto;</span>
+<span class="fc" id="L127">        return scelto;</span>
     }
 
     /**
@@ -112,9 +133,9 @@ public final class ArgomentiStrumento {
      */
     public Optional&lt;LocalDate&gt; data(String nome) {
         try {
-<span class="fc" id="L115">            return testo(nome).map(LocalDate::parse);</span>
-<span class="fc" id="L116">        } catch (DateTimeParseException e) {</span>
-<span class="fc" id="L117">            throw new StrumentoNonEseguibileException(&quot;L'argomento &quot; + nome + &quot; deve essere una data AAAA-MM-GG.&quot;);</span>
+<span class="fc" id="L136">            return testo(nome).map(LocalDate::parse);</span>
+<span class="fc" id="L137">        } catch (DateTimeParseException e) {</span>
+<span class="fc" id="L138">            throw new StrumentoNonEseguibileException(&quot;L'argomento &quot; + nome + &quot; deve essere una data AAAA-MM-GG.&quot;);</span>
         }
     }
 
@@ -124,14 +145,14 @@ public final class ArgomentiStrumento {
      * @return valore vero o falso
      */
     public boolean vero(String nome, boolean predefinito) {
-<span class="fc" id="L127">        Object valore = valori.get(nome);</span>
-<span class="fc bfc" id="L128" title="All 2 branches covered.">        if (valore == null) {</span>
-<span class="fc" id="L129">            return predefinito;</span>
+<span class="fc" id="L148">        Object valore = valori.get(nome);</span>
+<span class="fc bfc" id="L149" title="All 2 branches covered.">        if (valore == null) {</span>
+<span class="fc" id="L150">            return predefinito;</span>
         }
-<span class="fc bfc" id="L131" title="All 2 branches covered.">        if (!(valore instanceof Boolean booleano)) {</span>
-<span class="fc" id="L132">            throw new StrumentoNonEseguibileException(&quot;L'argomento &quot; + nome + &quot; deve essere true o false.&quot;);</span>
+<span class="fc bfc" id="L152" title="All 2 branches covered.">        if (!(valore instanceof Boolean booleano)) {</span>
+<span class="fc" id="L153">            throw new StrumentoNonEseguibileException(&quot;L'argomento &quot; + nome + &quot; deve essere true o false.&quot;);</span>
         }
-<span class="fc" id="L134">        return booleano;</span>
+<span class="fc" id="L155">        return booleano;</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

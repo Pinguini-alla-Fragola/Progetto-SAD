@@ -229,9 +229,9 @@ final class ServerMcp implements HttpRequestHandler {
     }
 
     private McpSchema.CallToolResult risultatoModerno(EsitoStrumento esito) {
-<span class="pc bpc" id="L232" title="1 of 2 branches missed.">        if (esito.errata()) {</span>
-<span class="nc" id="L233">            return McpSchema.CallToolResult.builder()</span>
-<span class="nc" id="L234">                    .addContent(McpSchema.TextContent.builder(esito.errore()).build()).isError(true).build();</span>
+<span class="fc bfc" id="L232" title="All 2 branches covered.">        if (esito.errata()) {</span>
+<span class="fc" id="L233">            return McpSchema.CallToolResult.builder()</span>
+<span class="fc" id="L234">                    .addContent(McpSchema.TextContent.builder(esito.errore()).build()).isError(true).build();</span>
         }
 <span class="fc" id="L236">        Map&lt;String, Object&gt; dati = strutturato(esito.dati());</span>
 <span class="fc" id="L237">        return McpSchema.CallToolResult.builder()</span>

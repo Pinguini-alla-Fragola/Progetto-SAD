@@ -42,9 +42,9 @@ final class CondizioniElenco {
 <span class="fc" id="L42">        var chiave = destinatario.get(&quot;id&quot;);</span>
 <span class="fc" id="L43">        condizioni.add(criteri.equal(chiave.get(&quot;comunicazioneId&quot;), comunicazione.get(&quot;id&quot;)));</span>
 <span class="fc" id="L44">        condizioni.add(criteri.equal(chiave.get(&quot;destinatarioId&quot;), destinatarioId));</span>
-<span class="pc bpc" id="L45" title="2 of 3 branches missed.">        switch (filtro.ricezione()) {</span>
+<span class="pc bpc" id="L45" title="1 of 3 branches missed.">        switch (filtro.ricezione()) {</span>
 <span class="nc" id="L46">            case CONFERMATA -&gt; condizioni.add(criteri.isNotNull(destinatario.get(&quot;confermataIl&quot;)));</span>
-<span class="nc" id="L47">            case DA_CONFERMARE -&gt; condizioni.add(criteri.isNull(destinatario.get(&quot;confermataIl&quot;)));</span>
+<span class="fc" id="L47">            case DA_CONFERMARE -&gt; condizioni.add(criteri.isNull(destinatario.get(&quot;confermataIl&quot;)));</span>
             case QUALSIASI -&gt; { }
         }
 <span class="fc" id="L50">        query.where(condizioni);</span>

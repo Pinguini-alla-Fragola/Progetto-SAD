@@ -1,0 +1,130 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>StrumentoDettaglioRichiesta.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.agenti.interno.applicazione.strumenti</a> &gt; <span class="el_source">StrumentoDettaglioRichiesta.java</span></div><h1>StrumentoDettaglioRichiesta.java</h1><pre class="source lang-java linenums">package it.unina.picus.agenti.interno.applicazione.strumenti;
+
+import java.time.Clock;
+import java.time.Instant;
+import java.time.OffsetDateTime;
+import java.util.ArrayList;
+import java.util.EnumSet;
+import java.util.List;
+import java.util.UUID;
+
+import org.springframework.stereotype.Component;
+
+import it.unina.picus.agenti.interno.applicazione.ArgomentiStrumento;
+import it.unina.picus.agenti.interno.applicazione.ChiamataAssistente;
+import it.unina.picus.agenti.interno.applicazione.SchemaArgomenti;
+import it.unina.picus.agenti.interno.applicazione.strumenti.ProiezioniRichieste.Appuntamento;
+import it.unina.picus.richieste.api.ConsultazioneContattiApi;
+import it.unina.picus.richieste.api.ConsultazioneRichiesteApi;
+import it.unina.picus.richieste.api.CoordinamentoRichiesteApi;
+import it.unina.picus.richieste.api.ProposteAppuntamentoApi;
+import it.unina.picus.richieste.api.RichiesteApi.ContattoDisponibilita;
+import it.unina.picus.richieste.api.RichiesteApi.EsitoContatto;
+import it.unina.picus.richieste.api.RichiesteApi.RichiestaDettaglio;
+import it.unina.picus.utenze.api.RuoloUtente;
+
+/**
+ * Il dettaglio di una richiesta che l'account può aprire in PICUS: stato, date, appuntamento e, per il Banco, i
+ * contatti di disponibilità e le azioni possibili. Gli erogatori compaiono con il nome dell'organizzazione o con lo
+ * pseudonimo dell'operatore.
+ */
+@Component
+class StrumentoDettaglioRichiesta extends StrumentoDiLettura {
+
+    private final ConsultazioneRichiesteApi richieste;
+    private final ConsultazioneContattiApi contatti;
+    private final CoordinamentoRichiesteApi coordinamento;
+    private final ProposteAppuntamentoApi proposte;
+    private final Riferimenti riferimenti;
+    private final Clock clock;
+
+    StrumentoDettaglioRichiesta(ConsultazioneRichiesteApi richieste, ConsultazioneContattiApi contatti,
+            CoordinamentoRichiesteApi coordinamento, ProposteAppuntamentoApi proposte, Riferimenti riferimenti,
+            Clock clock) {
+<span class="fc" id="L44">        super(&quot;dettaglio_richiesta&quot;, &quot;Dettaglio di una richiesta&quot;,</span>
+                &quot;Restituisce il dettaglio di una richiesta che puoi aprire in PICUS: misura, comune, persona o &quot;
+                        + &quot;nucleo, stato, date di invio e di esito, appuntamento confermato (giorno, ora e modalità) e &quot;
+                        + &quot;proposte di appuntamento. Per il Banco anche le richieste di disponibilità inviate agli &quot;
+                        + &quot;erogatori, con l'esito e da quanto aspettano, e le azioni possibili ora. Descrizione, &quot;
+                        + &quot;luogo, referente, link della videochiamata e motivi non sono mai inclusi: si leggono in PICUS.&quot;,
+<span class="fc" id="L50">                SchemaArgomenti.oggetto().identificativo(&quot;richiesta&quot;, &quot;Identificativo della richiesta.&quot;, true),</span>
+<span class="fc" id="L51">                EnumSet.allOf(RuoloUtente.class));</span>
+<span class="fc" id="L52">        this.richieste = richieste;</span>
+<span class="fc" id="L53">        this.contatti = contatti;</span>
+<span class="fc" id="L54">        this.coordinamento = coordinamento;</span>
+<span class="fc" id="L55">        this.proposte = proposte;</span>
+<span class="fc" id="L56">        this.riferimenti = riferimenti;</span>
+<span class="fc" id="L57">        this.clock = clock;</span>
+<span class="fc" id="L58">    }</span>
+
+    @Override
+    public Object esegui(ChiamataAssistente chiamata, ArgomentiStrumento argomenti) {
+<span class="fc" id="L62">        UUID id = argomenti.identificativo(&quot;richiesta&quot;);</span>
+<span class="fc" id="L63">        RichiestaDettaglio dettaglio = richieste.consultaRichiesta(chiamata.identita(), id);</span>
+<span class="fc bfc" id="L64" title="All 2 branches covered.">        boolean banco = chiamata.identita().ruolo() == RuoloUtente.BANCO;</span>
+<span class="fc bfc" id="L65" title="All 2 branches covered.">        List&lt;ContattoDisponibilita&gt; elencoContatti = banco ? contatti.elencoContatti(chiamata.identita(), id)</span>
+<span class="fc" id="L66">                : List.of();</span>
+<span class="fc" id="L67">        List&lt;UUID&gt; account = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L68">        account.add(dettaglio.titolareId());</span>
+<span class="fc" id="L69">        account.add(dettaglio.erogatoreAssegnatoId());</span>
+<span class="fc" id="L70">        elencoContatti.forEach(contatto -&gt; account.add(contatto.erogatoreId()));</span>
+<span class="fc" id="L71">        var nomi = riferimenti.accountConRuolo(account);</span>
+<span class="fc" id="L72">        Instant adesso = clock.instant();</span>
+<span class="fc" id="L73">        List&lt;VoceContatto&gt; voci = elencoContatti.stream().map(contatto -&gt; new VoceContatto(</span>
+<span class="fc" id="L74">                nomi.get(contatto.erogatoreId()).nome(), nomi.get(contatto.erogatoreId()).ruolo(), contatto.ambito().name(),</span>
+<span class="fc" id="L75">                contatto.esito().name(), Riferimenti.roma(contatto.inviatoIl()),</span>
+<span class="fc bfc" id="L76" title="All 2 branches covered.">                contatto.esito() == EsitoContatto.IN_ATTESA ? Riferimenti.giorni(contatto.inviatoIl(), adesso) : null))</span>
+<span class="fc" id="L77">                .toList();</span>
+<span class="fc bfc" id="L78" title="All 2 branches covered.">        List&lt;String&gt; azioni = banco ? coordinamento.comandi(chiamata.identita(), id).azioni().stream()</span>
+<span class="fc bfc" id="L79" title="All 2 branches covered.">                .filter(comando -&gt; comando.motivoBlocco() == null).map(comando -&gt; comando.azione().name()).toList()</span>
+<span class="fc" id="L80">                : List.of();</span>
+<span class="fc" id="L81">        return new Dettaglio(id, dettaglio.richiesta().nomeMisura(), riferimenti.comune(dettaglio.comuneCodice()),</span>
+<span class="fc" id="L82">                ProiezioniRichieste.destinatario(dettaglio), dettaglio.personeNucleo(),</span>
+<span class="fc" id="L83">                dettaglio.richiesta().stato().name(), dettaglio.richiesta().etichettaStato(),</span>
+<span class="fc" id="L84">                Riferimenti.roma(dettaglio.richiesta().inviataIl()), Riferimenti.roma(dettaglio.esitoIl()),</span>
+<span class="fc bfc" id="L85" title="All 2 branches covered.">                dettaglio.titolareId() == null ? null : nomi.get(dettaglio.titolareId()).nome(),</span>
+<span class="fc bfc" id="L86" title="All 2 branches covered.">                dettaglio.erogatoreAssegnatoId() == null ? null : nomi.get(dettaglio.erogatoreAssegnatoId()).nome(),</span>
+<span class="fc" id="L87">                ProiezioniRichieste.descrizionePresente(dettaglio),</span>
+<span class="fc" id="L88">                ProiezioniRichieste.appuntamento(dettaglio.accordo()),</span>
+<span class="fc" id="L89">                ProiezioniRichieste.proposteVisibili(proposte, chiamata.identita(), id), voci, azioni,</span>
+<span class="fc" id="L90">                riferimenti.pagina(&quot;/richieste/&quot; + id));</span>
+    }
+
+    /**
+     * @param id identificativo
+     * @param misura nome della misura
+     * @param comune nome del comune
+     * @param destinatario {@code PERSONA} o {@code NUCLEO}
+     * @param personeNucleo persone del nucleo, se indicate
+     * @param stato stato
+     * @param etichettaStato stato come lo mostra PICUS
+     * @param inviataIl data e ora dell'invio, a Roma
+     * @param esitoIl data e ora dell'esito, a Roma
+     * @param opt organizzazione che ha inviato la richiesta
+     * @param erogatore erogatore assegnato: nome dell'organizzazione o pseudonimo dell'operatore
+     * @param descrizionePresente se la richiesta ha una descrizione, da leggere in PICUS
+     * @param appuntamento appuntamento confermato
+     * @param proposte proposte di appuntamento, se l'account le può vedere
+     * @param contatti richieste di disponibilità inviate, solo per il Banco
+     * @param azioni azioni che il Banco può fare ora in PICUS
+     * @param pagina pagina della richiesta in PICUS
+     */
+<span class="fc" id="L112">    record Dettaglio(UUID id, String misura, String comune, String destinatario, Integer personeNucleo, String stato,</span>
+            String etichettaStato, OffsetDateTime inviataIl, OffsetDateTime esitoIl, String opt, String erogatore,
+            Boolean descrizionePresente, Appuntamento appuntamento, ProiezioniRichieste.Trattativa proposte,
+            List&lt;VoceContatto&gt; contatti, List&lt;String&gt; azioni, String pagina) {
+    }
+
+    /**
+     * @param erogatore nome dell'organizzazione o pseudonimo dell'operatore
+     * @param tipoErogatore {@code OPT} o {@code OPERATORE}
+     * @param ambito stesso comune, comune limitrofo o a distanza
+     * @param esito esito della richiesta di disponibilità
+     * @param inviatoIl data e ora dell'invio, a Roma
+     * @param giorniInAttesa giorni senza risposta, solo se ancora in attesa
+     */
+<span class="fc" id="L126">    record VoceContatto(String erogatore, String tipoErogatore, String ambito, String esito,</span>
+            OffsetDateTime inviatoIl, Long giorniInAttesa) {
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

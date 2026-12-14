@@ -3,6 +3,7 @@
 import java.time.Clock;
 import java.util.List;
 import java.util.Map;
+import java.util.NoSuchElementException;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
@@ -10,6 +11,7 @@ import java.util.regex.Pattern;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.slf4j.event.Level;
 import org.springframework.stereotype.Service;
 
 import it.unina.picus.agenti.interno.dominio.Ambito;
@@ -18,8 +20,9 @@ import it.unina.picus.utenze.api.RuoloUtente;
 
 /**
  * Gli strumenti degli assistenti, divisi per ruolo, e la loro esecuzione. Ogni chiamata lascia una voce nel registro
- * delle operazioni con il nome dello strumento e l'esito, mai gli argomenti o il risultato. Un errore inatteso torna
- * all'assistente come messaggio generico: i dettagli restano nel log.
+ * delle operazioni con il nome dello strumento e l'esito, mai gli argomenti o il risultato. I rifiuti dei moduli
+ * (accesso negato, dato assente, valori non accettati) tornano all'assistente come frasi fisse, mai con il messaggio
+ * dell'eccezione; un errore inatteso torna come messaggio generico e i dettagli restano nel log.
  */
 @Service
 public class StrumentiAssistenti {
@@ -27,30 +30,33 @@ public class StrumentiAssistenti {
     /** Codice dell'operazione nel registro. */
     public static final String OPERAZIONE = &quot;ASSISTENTE_STRUMENTO&quot;;
 
-<span class="fc" id="L30">    private static final Logger LOG = LoggerFactory.getLogger(StrumentiAssistenti.class);</span>
-<span class="fc" id="L31">    private static final Pattern FORMA_NOME = Pattern.compile(&quot;[a-z][a-z0-9_]{2,63}&quot;);</span>
+<span class="fc" id="L33">    private static final Logger LOG = LoggerFactory.getLogger(StrumentiAssistenti.class);</span>
+<span class="fc" id="L34">    private static final Pattern FORMA_NOME = Pattern.compile(&quot;[a-z][a-z0-9_]{2,63}&quot;);</span>
     private static final String NON_DISPONIBILE = &quot;Strumento non disponibile per questo account.&quot;;
+    private static final String NON_CONSULTABILE = &quot;Questo dato non è consultabile dal tuo account.&quot;;
+    private static final String NON_TROVATO = &quot;Non c'è niente con questo identificativo tra i dati del tuo account.&quot;;
+    private static final String RIFIUTATO = &quot;PICUS non accetta questi valori: controlla gli argomenti e riprova.&quot;;
 
-<span class="fc" id="L34">    private final Map&lt;String, StrumentoAssistente&gt; perNome = new TreeMap&lt;&gt;();</span>
+<span class="fc" id="L40">    private final Map&lt;String, StrumentoAssistente&gt; perNome = new TreeMap&lt;&gt;();</span>
     private final AnnotazioniApi registro;
     private final Clock clock;
 
-<span class="fc" id="L38">    StrumentiAssistenti(List&lt;StrumentoAssistente&gt; strumenti, AnnotazioniApi registro, Clock clock) {</span>
-<span class="fc" id="L39">        this.registro = registro;</span>
-<span class="fc" id="L40">        this.clock = clock;</span>
-<span class="fc bfc" id="L41" title="All 2 branches covered.">        for (StrumentoAssistente strumento : strumenti) {</span>
-<span class="fc bfc" id="L42" title="All 2 branches covered.">            if (!FORMA_NOME.matcher(strumento.nome()).matches()) {</span>
-<span class="fc" id="L43">                throw new IllegalStateException(&quot;Nome di strumento non valido: &quot; + strumento.nome());</span>
+<span class="fc" id="L44">    StrumentiAssistenti(List&lt;StrumentoAssistente&gt; strumenti, AnnotazioniApi registro, Clock clock) {</span>
+<span class="fc" id="L45">        this.registro = registro;</span>
+<span class="fc" id="L46">        this.clock = clock;</span>
+<span class="fc bfc" id="L47" title="All 2 branches covered.">        for (StrumentoAssistente strumento : strumenti) {</span>
+<span class="fc bfc" id="L48" title="All 2 branches covered.">            if (!FORMA_NOME.matcher(strumento.nome()).matches()) {</span>
+<span class="fc" id="L49">                throw new IllegalStateException(&quot;Nome di strumento non valido: &quot; + strumento.nome());</span>
             }
-<span class="fc bfc" id="L45" title="All 2 branches covered.">            if (perNome.putIfAbsent(strumento.nome(), strumento) != null) {</span>
-<span class="fc" id="L46">                throw new IllegalStateException(&quot;Strumento dichiarato due volte: &quot; + strumento.nome());</span>
+<span class="fc bfc" id="L51" title="All 2 branches covered.">            if (perNome.putIfAbsent(strumento.nome(), strumento) != null) {</span>
+<span class="fc" id="L52">                throw new IllegalStateException(&quot;Strumento dichiarato due volte: &quot; + strumento.nome());</span>
             }
-<span class="fc" id="L48">        }</span>
-<span class="fc" id="L49">    }</span>
+<span class="fc" id="L54">        }</span>
+<span class="fc" id="L55">    }</span>
 
     /** @return tutti gli strumenti, in ordine di nome */
     public List&lt;StrumentoAssistente&gt; tutti() {
-<span class="fc" id="L53">        return List.copyOf(perNome.values());</span>
+<span class="fc" id="L59">        return List.copyOf(perNome.values());</span>
     }
 
     /**
@@ -58,7 +64,7 @@ public class StrumentiAssistenti {
      * @return strumenti del ruolo, in ordine di nome
      */
     public List&lt;StrumentoAssistente&gt; per(RuoloUtente ruolo) {
-<span class="fc" id="L61">        return perNome.values().stream().filter(strumento -&gt; strumento.ruoli().contains(ruolo)).toList();</span>
+<span class="fc" id="L67">        return perNome.values().stream().filter(strumento -&gt; strumento.ruoli().contains(ruolo)).toList();</span>
     }
 
     /**
@@ -67,8 +73,8 @@ public class StrumentiAssistenti {
      * @return lo strumento, se esiste ed è del ruolo
      */
     public Optional&lt;StrumentoAssistente&gt; trova(RuoloUtente ruolo, String nome) {
-<span class="fc bfc" id="L70" title="All 2 branches covered.">        return Optional.ofNullable(nome == null ? null : perNome.get(nome))</span>
-<span class="fc" id="L71">                .filter(strumento -&gt; strumento.ruoli().contains(ruolo));</span>
+<span class="fc bfc" id="L76" title="All 2 branches covered.">        return Optional.ofNullable(nome == null ? null : perNome.get(nome))</span>
+<span class="fc" id="L77">                .filter(strumento -&gt; strumento.ruoli().contains(ruolo));</span>
     }
 
     /**
@@ -76,7 +82,7 @@ public class StrumentiAssistenti {
      * @return ambito che lo strumento richiede; vuoto per uno strumento che non esiste
      */
     public Optional&lt;Ambito&gt; ambitoDi(String nome) {
-<span class="pc bpc" id="L79" title="1 of 2 branches missed.">        return Optional.ofNullable(nome == null ? null : perNome.get(nome)).map(StrumentoAssistente::ambito);</span>
+<span class="pc bpc" id="L85" title="1 of 2 branches missed.">        return Optional.ofNullable(nome == null ? null : perNome.get(nome)).map(StrumentoAssistente::ambito);</span>
     }
 
     /**
@@ -88,43 +94,71 @@ public class StrumentiAssistenti {
      * @return risultato o messaggio di errore per il modello
      */
     public EsitoStrumento esegui(ChiamataAssistente chiamata, String nome, Map&lt;String, Object&gt; argomenti) {
-<span class="fc" id="L91">        RuoloUtente ruolo = chiamata.identita().ruolo();</span>
-<span class="fc" id="L92">        Optional&lt;StrumentoAssistente&gt; trovato = trova(ruolo, nome);</span>
-<span class="fc bfc" id="L93" title="All 2 branches covered.">        if (trovato.isEmpty()) {</span>
-<span class="fc" id="L94">            annota(chiamata, null, 404);</span>
-<span class="fc" id="L95">            return EsitoStrumento.fallito(NON_DISPONIBILE);</span>
+<span class="fc" id="L97">        RuoloUtente ruolo = chiamata.identita().ruolo();</span>
+<span class="fc" id="L98">        Optional&lt;StrumentoAssistente&gt; trovato = trova(ruolo, nome);</span>
+<span class="fc bfc" id="L99" title="All 2 branches covered.">        if (trovato.isEmpty()) {</span>
+<span class="fc" id="L100">            annota(chiamata, null, 404);</span>
+<span class="fc" id="L101">            return EsitoStrumento.fallito(NON_DISPONIBILE);</span>
         }
-<span class="fc" id="L97">        StrumentoAssistente strumento = trovato.get();</span>
-<span class="fc bfc" id="L98" title="All 2 branches covered.">        if (!chiamata.concede(strumento.ambito())) {</span>
-<span class="fc" id="L99">            annota(chiamata, strumento.nome(), 403);</span>
-<span class="fc" id="L100">            return EsitoStrumento.fallito(&quot;Per questo strumento serve il permesso «&quot; + strumento.ambito().descrizione()</span>
+<span class="fc" id="L103">        StrumentoAssistente strumento = trovato.get();</span>
+<span class="fc bfc" id="L104" title="All 2 branches covered.">        if (!chiamata.concede(strumento.ambito())) {</span>
+<span class="fc" id="L105">            annota(chiamata, strumento.nome(), 403);</span>
+<span class="fc" id="L106">            return EsitoStrumento.fallito(&quot;Per questo strumento serve il permesso «&quot; + strumento.ambito().descrizione()</span>
                     + &quot;»: ricollega l'assistente a PICUS e concedilo.&quot;);
         }
         try {
-<span class="fc" id="L104">            ArgomentiStrumento letti = new ArgomentiStrumento(argomenti).soloTra(nomiArgomenti(strumento));</span>
-<span class="fc" id="L105">            Object dati = strumento.esegui(chiamata, letti);</span>
-<span class="fc" id="L106">            annota(chiamata, strumento.nome(), 200);</span>
-<span class="fc" id="L107">            return EsitoStrumento.riuscito(dati);</span>
-<span class="fc" id="L108">        } catch (StrumentoNonEseguibileException e) {</span>
-<span class="fc" id="L109">            annota(chiamata, strumento.nome(), e.stato());</span>
-<span class="fc" id="L110">            return EsitoStrumento.fallito(e.getMessage());</span>
-<span class="fc" id="L111">        } catch (RuntimeException e) {</span>
-<span class="fc" id="L112">            LOG.error(&quot;Strumento {} non riuscito per l'account {}&quot;, strumento.nome(), chiamata.identita().accountId(),</span>
-                    e);
-<span class="fc" id="L114">            annota(chiamata, strumento.nome(), 500);</span>
-<span class="fc" id="L115">            return EsitoStrumento.fallito(&quot;PICUS non è riuscito a rispondere. Riprova tra poco.&quot;);</span>
+<span class="fc" id="L110">            ArgomentiStrumento letti = new ArgomentiStrumento(argomenti).soloTra(nomiArgomenti(strumento));</span>
+<span class="fc" id="L111">            Object dati = strumento.esegui(chiamata, letti);</span>
+<span class="fc" id="L112">            annota(chiamata, strumento.nome(), 200);</span>
+<span class="fc" id="L113">            return EsitoStrumento.riuscito(dati);</span>
+<span class="fc" id="L114">        } catch (StrumentoNonEseguibileException e) {</span>
+<span class="fc" id="L115">            annota(chiamata, strumento.nome(), e.stato());</span>
+<span class="fc" id="L116">            return EsitoStrumento.fallito(e.getMessage());</span>
+<span class="fc" id="L117">        } catch (SecurityException e) {</span>
+<span class="fc" id="L118">            diagnostica(strumento, e, Level.INFO);</span>
+<span class="fc" id="L119">            annota(chiamata, strumento.nome(), 403);</span>
+<span class="fc" id="L120">            return EsitoStrumento.fallito(NON_CONSULTABILE);</span>
+<span class="fc" id="L121">        } catch (NoSuchElementException e) {</span>
+<span class="fc" id="L122">            diagnostica(strumento, e, Level.INFO);</span>
+<span class="fc" id="L123">            annota(chiamata, strumento.nome(), 404);</span>
+<span class="fc" id="L124">            return EsitoStrumento.fallito(NON_TROVATO);</span>
+<span class="fc" id="L125">        } catch (IllegalArgumentException e) {</span>
+<span class="fc" id="L126">            diagnostica(strumento, e, Level.INFO);</span>
+<span class="fc" id="L127">            annota(chiamata, strumento.nome(), 400);</span>
+<span class="fc" id="L128">            return EsitoStrumento.fallito(RIFIUTATO);</span>
+<span class="fc" id="L129">        } catch (RuntimeException e) {</span>
+<span class="fc" id="L130">            diagnostica(strumento, e, Level.ERROR);</span>
+<span class="fc" id="L131">            annota(chiamata, strumento.nome(), 500);</span>
+<span class="fc" id="L132">            return EsitoStrumento.fallito(&quot;PICUS non è riuscito a rispondere. Riprova tra poco.&quot;);</span>
         }
+    }
+
+    /** Registra il primo punto applicativo senza esporre messaggi, parametri o risposte dei moduli. */
+    private static void diagnostica(StrumentoAssistente strumento, RuntimeException errore, Level livello) {
+<span class="fc" id="L138">        LOG.atLevel(livello).log(&quot;Strumento {}, eccezione {} in {}&quot;, strumento.nome(),</span>
+<span class="fc" id="L139">                errore.getClass().getName(), origine(errore));</span>
+<span class="fc" id="L140">    }</span>
+
+    /** Se il guasto nasce in una libreria, individua la chiamata di PICUS più vicina. */
+    static String origine(RuntimeException errore) {
+<span class="fc" id="L144">        StackTraceElement[] traccia = errore.getStackTrace();</span>
+<span class="pc bpc" id="L145" title="1 of 2 branches missed.">        for (StackTraceElement punto : traccia) {</span>
+<span class="fc bfc" id="L146" title="All 2 branches covered.">            if (punto.getClassName().startsWith(&quot;it.unina.picus.&quot;)) {</span>
+<span class="fc" id="L147">                return punto.toString();</span>
+            }
+        }
+<span class="nc bnc" id="L150" title="All 2 branches missed.">        return traccia.length == 0 ? &quot;origine sconosciuta&quot; : traccia[0].toString();</span>
     }
 
     @SuppressWarnings(&quot;unchecked&quot;)
     private static Set&lt;String&gt; nomiArgomenti(StrumentoAssistente strumento) {
-<span class="fc" id="L121">        Object proprieta = strumento.schemaArgomenti().get(&quot;properties&quot;);</span>
-<span class="pc bpc" id="L122" title="1 of 2 branches missed.">        return proprieta instanceof Map&lt;?, ?&gt; mappa ? ((Map&lt;String, Object&gt;) mappa).keySet() : Set.of();</span>
+<span class="fc" id="L155">        Object proprieta = strumento.schemaArgomenti().get(&quot;properties&quot;);</span>
+<span class="pc bpc" id="L156" title="1 of 2 branches missed.">        return proprieta instanceof Map&lt;?, ?&gt; mappa ? ((Map&lt;String, Object&gt;) mappa).keySet() : Set.of();</span>
     }
 
     private void annota(ChiamataAssistente chiamata, String strumento, int stato) {
-<span class="fc" id="L126">        registro.annota(clock.instant(), OPERAZIONE, stato, chiamata.identita().accountId(),</span>
-<span class="fc" id="L127">                chiamata.identita().ruolo(), chiamata.indirizzoIp(), strumento);</span>
-<span class="fc" id="L128">    }</span>
+<span class="fc" id="L160">        registro.annota(clock.instant(), OPERAZIONE, stato, chiamata.identita().accountId(),</span>
+<span class="fc" id="L161">                chiamata.identita().ruolo(), chiamata.indirizzoIp(), strumento);</span>
+<span class="fc" id="L162">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

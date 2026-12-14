@@ -12,6 +12,9 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
+import it.unina.picus.shared.Pagina;
+import it.unina.picus.shared.Paginazione;
+
 /** Porta di persistenza dei contatti di disponibilità. */
 public interface ContattiRepository {
     /**
@@ -70,6 +73,9 @@ public interface ContattiRepository {
      * @param richiestaId pratica associata al contatto
      * @param erogatoreId account destinatario
      */
-<span class="fc" id="L73">    record Riferimento(UUID richiestaId, UUID erogatoreId) {}</span>
+<span class="fc" id="L76">    record Riferimento(UUID richiestaId, UUID erogatoreId) {}</span>
+
+    /** Pagina dei contatti indirizzati all'erogatore, limitata ai rispondibili se richiesto. */
+    Pagina&lt;DettaglioContatto&gt; ricevuti(UUID erogatore, boolean tutte, Paginazione pagina);
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

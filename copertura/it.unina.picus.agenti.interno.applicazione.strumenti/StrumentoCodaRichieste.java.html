@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>StrumentoCodaRichieste.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.agenti.interno.applicazione.strumenti</a> &gt; <span class="el_source">StrumentoCodaRichieste.java</span></div><h1>StrumentoCodaRichieste.java</h1><pre class="source lang-java linenums">package it.unina.picus.agenti.interno.applicazione.strumenti;
+
+import java.time.Clock;
+import java.time.Instant;
+import java.time.OffsetDateTime;
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeMap;
+import java.util.UUID;
+
+import org.springframework.stereotype.Component;
+
+import it.unina.picus.agenti.interno.applicazione.ArgomentiStrumento;
+import it.unina.picus.agenti.interno.applicazione.ChiamataAssistente;
+import it.unina.picus.agenti.interno.applicazione.SchemaArgomenti;
+import it.unina.picus.richieste.api.ConsultazioneRichiesteApi;
+import it.unina.picus.richieste.api.ConsultazioneRichiesteApi.RicercaRichieste;
+import it.unina.picus.richieste.api.ConsultazioneRichiesteApi.VoceCodaBanco;
+import it.unina.picus.richieste.api.RichiesteApi.RichiestaDettaglio;
+import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
+import it.unina.picus.utenze.api.RuoloUtente;
+
+/** La coda delle richieste aperte del Banco, come nella pagina Richieste. */
+@Component
+class StrumentoCodaRichieste extends StrumentoDiLettura {
+
+<span class="fc" id="L29">    private static final Set&lt;StatoRichiesta&gt; APERTE = EnumSet.of(StatoRichiesta.CREATA,</span>
+            StatoRichiesta.PRESA_IN_CARICO, StatoRichiesta.IN_PROGRAMMAZIONE);
+
+    private final ConsultazioneRichiesteApi richieste;
+    private final Riferimenti riferimenti;
+    private final Clock clock;
+
+    StrumentoCodaRichieste(ConsultazioneRichiesteApi richieste, Riferimenti riferimenti, Clock clock) {
+<span class="fc" id="L37">        super(&quot;coda_richieste&quot;, &quot;Coda delle richieste&quot;,</span>
+                &quot;Elenca le richieste aperte (Creata, Presa in carico, In programmazione) che il Banco deve &quot;
+                        + &quot;coordinare, in ordine di arrivo salvo ordine=piu_recenti, con i conteggi per stato di tutta &quot;
+                        + &quot;la coda. Per ogni richiesta: misura, comune, persona o nucleo, stato, giorni in coda, OPT &quot;
+                        + &quot;richiedente, se c'è una descrizione e le azioni possibili ora. La descrizione non è mai &quot;
+                        + &quot;inclusa: si legge solo in PICUS.&quot;,
+<span class="fc" id="L43">                conPagina(conOrdine(SchemaArgomenti.oggetto()</span>
+<span class="fc" id="L44">                        .scelta(&quot;stato&quot;, &quot;Solo le richieste in questo stato.&quot;, ProiezioniRichieste.nomiStati(APERTE),</span>
+                                false)
+<span class="fc" id="L46">                        .ricerca(&quot;cerca&quot;, &quot;Parole da cercare nel nome della misura, dell'OPT o del comune.&quot;), false)),</span>
+<span class="fc" id="L47">                EnumSet.of(RuoloUtente.BANCO));</span>
+<span class="fc" id="L48">        this.richieste = richieste;</span>
+<span class="fc" id="L49">        this.riferimenti = riferimenti;</span>
+<span class="fc" id="L50">        this.clock = clock;</span>
+<span class="fc" id="L51">    }</span>
+
+    @Override
+    public Object esegui(ChiamataAssistente chiamata, ArgomentiStrumento argomenti) {
+<span class="fc" id="L55">        StatoRichiesta stato = argomenti.scelta(&quot;stato&quot;, Set.copyOf(ProiezioniRichieste.nomiStati(APERTE)))</span>
+<span class="fc" id="L56">                .map(ProiezioniRichieste.STATI::get).orElse(null);</span>
+<span class="fc" id="L57">        boolean recenti = piuRecenti(argomenti, false);</span>
+<span class="fc" id="L58">        var coda = richieste.codaBancoConRiferimenti(chiamata.identita(),</span>
+<span class="fc" id="L59">                new RicercaRichieste(argomenti.ricerca(&quot;cerca&quot;), stato, recenti, leggiPaginazione(argomenti)));</span>
+<span class="fc" id="L60">        List&lt;VoceCodaBanco&gt; voci = coda.voci().elementi();</span>
+<span class="fc" id="L61">        Map&lt;UUID, RichiestaDettaglio&gt; dettagli = ProiezioniRichieste.dettagli(richieste, chiamata.identita(),</span>
+<span class="fc" id="L62">                voci.stream().map(voce -&gt; voce.richiesta().id()).toList());</span>
+<span class="fc" id="L63">        Map&lt;String, String&gt; comuni = riferimenti.comuni(voci.stream().map(VoceCodaBanco::comuneCodice).toList());</span>
+<span class="fc" id="L64">        Map&lt;UUID, String&gt; opt = riferimenti.account(voci.stream().map(VoceCodaBanco::titolareId).toList());</span>
+<span class="fc" id="L65">        Instant adesso = clock.instant();</span>
+<span class="fc" id="L66">        Map&lt;String, Long&gt; perStato = new TreeMap&lt;&gt;();</span>
+<span class="fc" id="L67">        coda.perStato().forEach((chiave, numero) -&gt; perStato.put(chiave.name(), numero));</span>
+<span class="fc" id="L68">        return new Coda(perStato, Elenco.di(coda.voci(), elementi -&gt; elementi.stream().map(voce -&gt; new VoceCoda(</span>
+<span class="fc" id="L69">                voce.richiesta().id(), voce.richiesta().nomeMisura(),</span>
+<span class="fc" id="L70">                comuni.getOrDefault(voce.comuneCodice(), voce.comuneCodice()),</span>
+<span class="fc" id="L71">                ProiezioniRichieste.destinatario(dettagli.get(voce.richiesta().id())),</span>
+<span class="fc" id="L72">                voce.richiesta().stato().name(), voce.richiesta().etichettaStato(),</span>
+<span class="fc" id="L73">                Riferimenti.roma(voce.richiesta().inviataIl()), Riferimenti.giorni(voce.richiesta().inviataIl(),</span>
+                        adesso),
+<span class="fc" id="L75">                opt.get(voce.titolareId()),</span>
+<span class="fc" id="L76">                ProiezioniRichieste.descrizionePresente(dettagli.get(voce.richiesta().id())),</span>
+<span class="fc" id="L77">                voce.azioni().stream().map(Enum::name).sorted().toList(),</span>
+<span class="fc" id="L78">                riferimenti.pagina(&quot;/richieste/&quot; + voce.richiesta().id()))).toList()));</span>
+    }
+
+    /**
+     * @param perStato richieste aperte per stato, in tutta la coda
+     * @param richieste pagina della coda
+     */
+<span class="fc" id="L85">    record Coda(Map&lt;String, Long&gt; perStato, Elenco&lt;VoceCoda&gt; richieste) {</span>
+    }
+
+    /**
+     * @param id identificativo della richiesta
+     * @param misura nome della misura
+     * @param comune nome del comune
+     * @param destinatario {@code PERSONA} o {@code NUCLEO}
+     * @param stato stato
+     * @param etichettaStato stato come lo mostra PICUS
+     * @param inviataIl data e ora dell'invio, a Roma
+     * @param giorniInCoda giorni interi dall'invio
+     * @param opt organizzazione che ha inviato la richiesta
+     * @param descrizionePresente se la richiesta ha una descrizione, da leggere in PICUS
+     * @param azioni azioni che il Banco può fare ora in PICUS
+     * @param pagina pagina della richiesta in PICUS
+     */
+<span class="fc" id="L102">    record VoceCoda(UUID id, String misura, String comune, String destinatario, String stato, String etichettaStato,</span>
+            OffsetDateTime inviataIl, long giorniInCoda, String opt, Boolean descrizionePresente, List&lt;String&gt; azioni,
+            String pagina) {
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>
