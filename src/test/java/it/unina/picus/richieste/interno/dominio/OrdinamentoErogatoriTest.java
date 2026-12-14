@@ -2,6 +2,7 @@ package it.unina.picus.richieste.interno.dominio;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -23,6 +24,12 @@ import it.unina.picus.utenze.api.UtenzeApi.TipoErogatore;
 @Tag("unit")
 class OrdinamentoErogatoriTest {
 
+    private static final Instant ORA = Instant.parse("2026-12-13T10:00:00Z");
+
+    private static CaricoErogatore carico(int confermati) {
+        return new CaricoErogatore(confermati, 0, ORA.plusSeconds(60));
+    }
+
     @Test
     @DisplayName("La prossimità prevale su tipo e carico: stesso comune, limitrofo, Centro PICUS a distanza")
     void prossimitaPrevaleSuTipoECarico() {
@@ -30,7 +37,8 @@ class OrdinamentoErogatoriTest {
         var limitrofo = opzione("Operatore limitrofo", TipoErogatore.INTERNO_BANCO, AmbitoContatto.COMUNE_LIMITROFO);
         var locale = opzione("OPT locale", TipoErogatore.OPT, AmbitoContatto.STESSO_COMUNE);
 
-        var ordinati = OrdinamentoErogatori.ordina(List.of(remoto, limitrofo, locale), Map.of(locale.accountId(), 9));
+        var ordinati = OrdinamentoErogatori.ordina(List.of(remoto, limitrofo, locale),
+                Map.of(locale.accountId(), carico(9)), ORA);
 
         assertThat(nomi(ordinati)).containsExactly("OPT locale", "Operatore limitrofo", "Centro PICUS");
     }
@@ -46,10 +54,12 @@ class OrdinamentoErogatoriTest {
         // L'esterno ha meno carico dell'interno e la OPT meno di entrambi: una precedenza fissa
         // dell'interno sull'esterno, o del carico sul ruolo, produrrebbe un ordine diverso.
         var ordinati = OrdinamentoErogatori.ordina(List.of(opt, interno, esterno),
-                Map.of(esterno.accountId(), 1, interno.accountId(), 3, opt.accountId(), 0));
+                Map.of(esterno.accountId(), new CaricoErogatore(1, 2, ORA), interno.accountId(), carico(3)), ORA);
 
         assertThat(nomi(ordinati)).containsExactly("Esterno", "Interno", "OPT");
         assertThat(ordinati).extracting(Candidato::caricoAppuntamenti).containsExactly(1, 3, 0);
+        assertThat(ordinati).extracting(Candidato::praticheDaFissare).containsExactly(2, 0, 0);
+        assertThat(ordinati).extracting(Candidato::caricoMinore).containsExactly(true, false, false);
     }
 
     @Test
@@ -60,7 +70,7 @@ class OrdinamentoErogatoriTest {
         var medio = opzione("C", TipoErogatore.OPT, AmbitoContatto.COMUNE_LIMITROFO);
 
         var ordinati = OrdinamentoErogatori.ordina(List.of(pesante, libero, medio),
-                Map.of(pesante.accountId(), 4, libero.accountId(), 0, medio.accountId(), 2));
+                Map.of(pesante.accountId(), carico(4), medio.accountId(), carico(2)), ORA);
 
         assertThat(nomi(ordinati)).containsExactly("B", "C", "A");
         assertThat(ordinati).extracting(Candidato::caricoAppuntamenti).containsExactly(0, 2, 4);
@@ -72,11 +82,13 @@ class OrdinamentoErogatoriTest {
         var occupato = opzione("A", TipoErogatore.OPT, AmbitoContatto.STESSO_COMUNE);
         var senzaCarico = opzione("Z", TipoErogatore.OPT, AmbitoContatto.STESSO_COMUNE);
 
-        var ordinati = OrdinamentoErogatori.ordina(List.of(occupato, senzaCarico), Map.of(occupato.accountId(), 1));
+        var ordinati = OrdinamentoErogatori.ordina(List.of(occupato, senzaCarico),
+                Map.of(occupato.accountId(), carico(1)), ORA);
 
         assertThat(ordinati).extracting(c -> c.erogatore().accountId())
                 .containsExactly(senzaCarico.accountId(), occupato.accountId());
         assertThat(ordinati.getFirst().caricoAppuntamenti()).isZero();
+        assertThat(ordinati.getFirst().caricoMinore()).isTrue();
     }
 
     @Test
@@ -91,7 +103,9 @@ class OrdinamentoErogatoriTest {
         var omonimoMaggiore = opzione(UUID.fromString("00000000-0000-0000-0000-000000000002"), "Omonimo",
                 TipoErogatore.OPT, AmbitoContatto.STESSO_COMUNE);
 
-        var ordinati = OrdinamentoErogatori.ordina(List.of(omonimoMaggiore, beta, omonimoMinore, alfa), Map.of());
+        var ordinati = OrdinamentoErogatori.ordina(List.of(omonimoMaggiore, beta, omonimoMinore, alfa), Map.of(), ORA);
+        assertThat(ordinati).noneMatch(Candidato::caricoMinore);
+        assertThat(ordinati).allMatch(c -> c.ricalcoloTraMs() == null);
 
         assertThat(ordinati).extracting(c -> c.erogatore().accountId()).containsExactly(
                 alfa.accountId(), beta.accountId(), omonimoMinore.accountId(), omonimoMaggiore.accountId());
@@ -107,7 +121,7 @@ class OrdinamentoErogatoriTest {
                 AmbitoContatto.CENTRO_PICUS_A_DISTANZA);
         var opt = opzione("OPT", TipoErogatore.OPT, AmbitoContatto.COMUNE_LIMITROFO);
 
-        var ordinati = OrdinamentoErogatori.ordina(List.of(remoto, opt, locale), Map.of(centro, 2));
+        var ordinati = OrdinamentoErogatori.ordina(List.of(remoto, opt, locale), Map.of(centro, carico(2)), ORA);
 
         assertThat(ordinati).extracting(c -> c.erogatore().ambito()).containsExactly(
                 AmbitoContatto.STESSO_COMUNE, AmbitoContatto.COMUNE_LIMITROFO,
@@ -120,7 +134,22 @@ class OrdinamentoErogatoriTest {
     @Test
     @DisplayName("Senza opzioni compatibili il risultato è vuoto")
     void nessunaOpzione() {
-        assertThat(OrdinamentoErogatori.ordina(List.of(), Map.of(UUID.randomUUID(), 3))).isEmpty();
+        assertThat(OrdinamentoErogatori.ordina(List.of(), Map.of(UUID.randomUUID(), carico(3)), ORA)).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Due minimi a pari merito e un unico ricalcolo limitato ai candidati compatibili")
+    void minimi() {
+        var a = opzione("Alfa", TipoErogatore.INTERNO_BANCO, AmbitoContatto.STESSO_COMUNE);
+        var b = opzione("Beta", TipoErogatore.ESTERNO_PAGATO_BANCO, AmbitoContatto.STESSO_COMUNE);
+        var c = opzione("Gamma", TipoErogatore.INTERNO_BANCO, AmbitoContatto.STESSO_COMUNE);
+        var ordinati = OrdinamentoErogatori.ordina(List.of(c, b, a), Map.of(
+                a.accountId(), new CaricoErogatore(1, 2, ORA.plusSeconds(120)),
+                b.accountId(), carico(1), c.accountId(), carico(3),
+                UUID.randomUUID(), new CaricoErogatore(1, 0, ORA)), ORA);
+        assertThat(nomi(ordinati)).containsExactly("Alfa", "Beta", "Gamma");
+        assertThat(ordinati).extracting(Candidato::caricoMinore).containsExactly(true, true, false);
+        assertThat(ordinati).extracting(Candidato::ricalcoloTraMs).containsOnly(60_001L);
     }
 
     private static ErogatoreCandidato opzione(String nome, TipoErogatore tipo, AmbitoContatto ambito) {

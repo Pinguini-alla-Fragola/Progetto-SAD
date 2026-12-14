@@ -55,6 +55,7 @@ import it.unina.picus.richieste.api.RichiesteApi.EsitoContatto;
 import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
 import it.unina.picus.richieste.api.RichiesteApi.TipoDestinatario;
 import it.unina.picus.richieste.api.RisorsaRichiesteNonTrovataException;
+import it.unina.picus.richieste.interno.dominio.CaricoErogatore;
 import it.unina.picus.richieste.interno.dominio.ContattiRepository;
 import it.unina.picus.richieste.interno.dominio.RichiestaDiMisura;
 import it.unina.picus.richieste.interno.dominio.ProposteRepository;
@@ -182,12 +183,14 @@ class ServizioCoordinamentoRichiesteTest {
             var operatore = opzione(locale, TipoErogatore.INTERNO_BANCO, AmbitoContatto.STESSO_COMUNE);
             when(richieste.cercaPerId(richiestaId)).thenReturn(Optional.of(richiesta(StatoRichiesta.PRESA_IN_CARICO)));
             when(catalogo.cercaErogatoriCompatibili(MISURA, COMUNE)).thenReturn(List.of(opt, operatore));
-            when(richieste.carichiConfermati(ORA)).thenReturn(Map.of(locale, 4));
+            when(richieste.carichi(ORA)).thenReturn(Map.of(locale, new CaricoErogatore(4, 2, ORA)));
 
             var candidati = servizio.cercaErogatoriOrdinati(banco, richiestaId);
 
             assertThat(candidati).extracting(c -> c.erogatore().accountId()).containsExactly(locale, opt.accountId());
             assertThat(candidati.getFirst().caricoAppuntamenti()).isEqualTo(4);
+            assertThat(candidati.getFirst().praticheDaFissare()).isEqualTo(2);
+            assertThat(candidati.getFirst().ricalcoloTraMs()).isOne();
             verify(richieste, never()).cercaPerAggiornamento(any());
             verify(richieste, never()).aggiorna(any(), any(), any());
             verify(contatti).storico(richiestaId);
@@ -202,7 +205,7 @@ class ServizioCoordinamentoRichiesteTest {
             var operatore = opzione(locale, TipoErogatore.INTERNO_BANCO, AmbitoContatto.STESSO_COMUNE);
             when(richieste.cercaPerId(richiestaId)).thenReturn(Optional.of(richiesta(StatoRichiesta.PRESA_IN_CARICO)));
             when(catalogo.cercaErogatoriCompatibili(MISURA, COMUNE)).thenReturn(List.of(propria, operatore));
-            when(richieste.carichiConfermati(ORA)).thenReturn(Map.of());
+            when(richieste.carichi(ORA)).thenReturn(Map.of());
 
             var candidati = servizio.cercaErogatoriOrdinati(banco, richiestaId);
 
@@ -215,7 +218,7 @@ class ServizioCoordinamentoRichiesteTest {
             var operatore = opzione(locale, TipoErogatore.INTERNO_BANCO, AmbitoContatto.STESSO_COMUNE);
             when(richieste.cercaPerId(richiestaId)).thenReturn(Optional.of(richiesta(StatoRichiesta.CREATA)));
             when(catalogo.cercaErogatoriCompatibili(MISURA, COMUNE)).thenReturn(List.of(operatore));
-            when(richieste.carichiConfermati(ORA)).thenReturn(Map.of());
+            when(richieste.carichi(ORA)).thenReturn(Map.of());
 
             var candidati = servizio.cercaErogatoriOrdinati(banco, richiestaId);
 
