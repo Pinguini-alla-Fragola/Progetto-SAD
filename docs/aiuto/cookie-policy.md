@@ -88,9 +88,11 @@ destinatario (`?da-email=`), lo stesso per tentativi e solleciti. PICUS registra
 solo quando l’account destinatario ha già fatto l’accesso, poi reindirizza all’indirizzo senza codice
 ([servizio](../../src/main/java/it/unina/picus/comunicazioni/interno/applicazione/ServizioLetturaComunicazioni.java)).
 Un link aperto da filtri antispam, anteprime o da un’altra persona non conta. Il Banco vede, per
-comunicazione, quante persone hanno ricevuto l’avviso e quante l’hanno aperto dall’email, senza nomi
+comunicazione, quante persone hanno ricevuto un’email con il pulsante e quante l’hanno aperta da lì, senza nomi
 ([riepilogo](../../src/main/java/it/unina/picus/comunicazioni/interno/persistenza/RiepilogoLetturaJdbc.java)).
-Non si usano cookie né memorie del dispositivo.
+Le email spedite prima della V92 non avevano il codice: conservano la data di consegna ma restano fuori dal
+conteggio, e una comunicazione senza email con il pulsante risulta «Non misurabile». Il clic non conferma la
+lettura e il Banco non vede chi l’ha fatto. Non si usano cookie né memorie del dispositivo.
 
 **Verifica prima dell’esercizio.** La data del primo clic è un dato per destinatario, conservato con
 l’avviso. In una comunicazione con pochi destinatari il totale può far capire chi ha cliccato. Il
