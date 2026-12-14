@@ -12,6 +12,7 @@ import {
     testoCampanella, testoVuoto, titoloNotifica
 } from '../../main/resources/static/js/centro-notifiche.js';
 import { formattaDataOra } from '../../main/resources/static/js/formato-data.js';
+import { messaggioRete } from '../../main/resources/static/js/esiti-form.js';
 
 /** Titolo atteso per ogni tipo notificabile del catalogo della #382 e della #398. */
 const TITOLI = {
@@ -128,10 +129,11 @@ test('#385 elenco vuoto: il testo dice quale filtro è attivo', () => {
         'Nessuna notifica non letta in Disponibilità.');
 });
 
-test('#385 errori: il messaggio del server per una risposta HTTP, altrimenti la connessione', () => {
+test('#385 errori: il messaggio del server per una risposta HTTP, altrimenti il testo di rete condiviso', () => {
     assert.equal(motivoErrore({ stato: 404, message: 'Notifica non trovata' }), 'Notifica non trovata');
-    assert.equal(motivoErrore(new TypeError('Failed to fetch')), 'Controlla la connessione e riprova.');
-    assert.equal(motivoErrore(undefined), 'Controlla la connessione e riprova.');
+    assert.equal(motivoErrore(new TypeError('Failed to fetch')), messaggioRete());
+    assert.equal(motivoErrore(undefined), messaggioRete());
+    assert.notEqual(messaggioRete(), '');
 });
 
 test('#385 riga non letta: titolo, dettaglio, orario di Roma, punto per i lettori di schermo e «Segna come letta»',
