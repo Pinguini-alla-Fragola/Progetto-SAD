@@ -131,12 +131,25 @@ public final class CatalogoApi {
      * @param misuraId identificativo stabile della misura offerta
      * @param tramiteProfessionista indica se la OPT si avvale di un professionista esterno
      * @param fasce orari settimanali, vuoti per le sole offerte storiche da completare
+     * @param versioneOrari versione degli orari letti, da indicare quando li si sostituisce
      */
-    public record OffertaOpt(long misuraId, boolean tramiteProfessionista, List&lt;FasciaSettimanale&gt; fasce) {
+    public record OffertaOpt(long misuraId, boolean tramiteProfessionista, List&lt;FasciaSettimanale&gt; fasce,
+            int versioneOrari) {
         /** Conserva una copia immutabile degli orari dichiarati. */
-<span class="fc" id="L137">        public OffertaOpt {</span>
-<span class="fc" id="L138">            fasce = List.copyOf(fasce);</span>
-<span class="fc" id="L139">        }</span>
+<span class="fc" id="L139">        public OffertaOpt {</span>
+<span class="fc" id="L140">            fasce = List.copyOf(fasce);</span>
+<span class="fc" id="L141">        }</span>
+
+        /**
+         * Dichiarazione da registrare, senza una versione letta.
+         *
+         * @param misuraId identificativo stabile della misura offerta
+         * @param tramiteProfessionista indica se la OPT si avvale di un professionista esterno
+         * @param fasce orari settimanali della misura
+         */
+        public OffertaOpt(long misuraId, boolean tramiteProfessionista, List&lt;FasciaSettimanale&gt; fasce) {
+<span class="fc" id="L151">            this(misuraId, tramiteProfessionista, fasce, 0);</span>
+<span class="fc" id="L152">        }</span>
     }
 
     /**
@@ -147,35 +160,35 @@ public final class CatalogoApi {
      * @param fine chiusura esclusa in formato HH:mm
      */
     public record FasciaSettimanale(int giorno, String inizio, String fine) {
-<span class="fc" id="L150">        private static final Pattern ORA = Pattern.compile(&quot;(?:[01][0-9]|2[0-3]):[0-5][0-9]&quot;);</span>
+<span class="fc" id="L163">        private static final Pattern ORA = Pattern.compile(&quot;(?:[01][0-9]|2[0-3]):[0-5][0-9]&quot;);</span>
 
         /** Rifiuta giorni inesistenti, estremi incompleti e intervalli vuoti o invertiti. */
-<span class="fc" id="L153">        public FasciaSettimanale {</span>
-<span class="pc bpc" id="L154" title="1 of 4 branches missed.">            if (giorno &lt; 1 || giorno &gt; 7) {</span>
-<span class="fc" id="L155">                throw new IllegalArgumentException(&quot;Indica un giorno della settimana&quot;);</span>
+<span class="fc" id="L166">        public FasciaSettimanale {</span>
+<span class="pc bpc" id="L167" title="1 of 4 branches missed.">            if (giorno &lt; 1 || giorno &gt; 7) {</span>
+<span class="fc" id="L168">                throw new IllegalArgumentException(&quot;Indica un giorno della settimana&quot;);</span>
             }
-<span class="fc bfc" id="L157" title="All 4 branches covered.">            if (!orarioValido(inizio) || !orarioValido(fine)) {</span>
-<span class="fc" id="L158">                throw new IllegalArgumentException(&quot;Indica gli orari in HH:mm&quot;);</span>
+<span class="fc bfc" id="L170" title="All 4 branches covered.">            if (!orarioValido(inizio) || !orarioValido(fine)) {</span>
+<span class="fc" id="L171">                throw new IllegalArgumentException(&quot;Indica gli orari in HH:mm&quot;);</span>
             }
-<span class="fc bfc" id="L160" title="All 2 branches covered.">            if (inizio.compareTo(fine) &gt;= 0) {</span>
-<span class="fc" id="L161">                throw new IllegalArgumentException(&quot;La fine deve essere successiva all’inizio&quot;);</span>
+<span class="fc bfc" id="L173" title="All 2 branches covered.">            if (inizio.compareTo(fine) &gt;= 0) {</span>
+<span class="fc" id="L174">                throw new IllegalArgumentException(&quot;La fine deve essere successiva all’inizio&quot;);</span>
             }
-<span class="fc" id="L163">        }</span>
+<span class="fc" id="L176">        }</span>
 
         /** Il formato canonico HH:mm mantiene anche l'ordine cronologico nel confronto fra stringhe. */
         private static boolean orarioValido(String ora) {
-<span class="fc bfc" id="L167" title="All 4 branches covered.">            return ora != null &amp;&amp; ORA.matcher(ora).matches();</span>
+<span class="fc bfc" id="L180" title="All 4 branches covered.">            return ora != null &amp;&amp; ORA.matcher(ora).matches();</span>
         }
     }
 
     /** Opzioni di ricerca compatibili con il comune della richiesta. */
-<span class="fc" id="L172">    public enum AmbitoErogazione {</span>
+<span class="fc" id="L185">    public enum AmbitoErogazione {</span>
         /** Erogatore nello stesso comune. */
-<span class="fc" id="L174">        STESSO_COMUNE,</span>
+<span class="fc" id="L187">        STESSO_COMUNE,</span>
         /** Erogatore in un comune confinante. */
-<span class="fc" id="L176">        COMUNE_LIMITROFO,</span>
+<span class="fc" id="L189">        COMUNE_LIMITROFO,</span>
         /** Centro PICUS in modalità a distanza. */
-<span class="fc" id="L178">        CENTRO_PICUS_A_DISTANZA</span>
+<span class="fc" id="L191">        CENTRO_PICUS_A_DISTANZA</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

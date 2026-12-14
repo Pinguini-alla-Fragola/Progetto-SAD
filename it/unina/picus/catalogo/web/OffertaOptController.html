@@ -68,6 +68,8 @@ loadScripts(document, 'script');</script>
 <ol class="toc-list">
 <li><a href="#elenco(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)" tabindex="0">elenco(IdentitaAutenticata, UUID)</a></li>
 <li><a href="#registra(it.unina.picus.utenze.api.IdentitaAutenticata,long,it.unina.picus.catalogo.web.OffertaJson)" tabindex="0">registra(IdentitaAutenticata, long, OffertaJson)</a></li>
+<li><a href="#cambiaModalita(it.unina.picus.utenze.api.IdentitaAutenticata,long,it.unina.picus.catalogo.web.ModalitaJson)" tabindex="0">cambiaModalita(IdentitaAutenticata, long, ModalitaJson)</a></li>
+<li><a href="#aggiornaOrari(it.unina.picus.utenze.api.IdentitaAutenticata,long,it.unina.picus.catalogo.web.OrariJson)" tabindex="0">aggiornaOrari(IdentitaAutenticata, long, OrariJson)</a></li>
 <li><a href="#registraTutte(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.catalogo.web.OfferteJson)" tabindex="0">registraTutte(IdentitaAutenticata, OfferteJson)</a></li>
 <li><a href="#ritira(it.unina.picus.utenze.api.IdentitaAutenticata,long)" tabindex="0">ritira(IdentitaAutenticata, long)</a></li>
 </ol>
@@ -121,6 +123,20 @@ loadScripts(document, 'script');</script>
 <div class="table-header col-first">Modifier and Type</div>
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#aggiornaOrari(it.unina.picus.utenze.api.IdentitaAutenticata,long,it.unina.picus.catalogo.web.OrariJson)" class="member-name-link">aggiornaOrari</a><wbr>(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+ long&nbsp;misuraId,
+ <a href="OrariJson.html" title="class in it.unina.picus.catalogo.web">OrariJson</a>&nbsp;corpo)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Sostituisce gli orari di una misura già offerta dall'OPT autenticata, senza toccarne la modalità.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#cambiaModalita(it.unina.picus.utenze.api.IdentitaAutenticata,long,it.unina.picus.catalogo.web.ModalitaJson)" class="member-name-link">cambiaModalita</a><wbr>(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+ long&nbsp;misuraId,
+ <a href="ModalitaJson.html" title="class in it.unina.picus.catalogo.web">ModalitaJson</a>&nbsp;corpo)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Cambia la modalità di una misura già offerta dall'OPT autenticata, senza toccarne gli orari.</div>
+</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="../api/CatalogoApi.OffertaOpt.html" title="class in it.unina.picus.catalogo.api">CatalogoApi.OffertaOpt</a>&gt;</code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#elenco(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)" class="member-name-link">elenco</a><wbr>(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;optId)</code></div>
@@ -221,6 +237,50 @@ loadScripts(document, 'script');</script>
 <dd><code>attore</code> - identità verificata ricavata dalla sessione</dd>
 <dd><code>misuraId</code> - identificativo della misura da offrire</dd>
 <dd><code>corpo</code> - corpo JSON con modalità e fasce della misura</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="cambiaModalita(it.unina.picus.utenze.api.IdentitaAutenticata,long,it.unina.picus.catalogo.web.ModalitaJson)">
+<h3>cambiaModalita</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@PutMapping(value="/misure/{misuraId}/modalita",
+            consumes="application/json")
+@ResponseStatus(NO_CONTENT)
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">cambiaModalita</span><wbr><span class="parameters">(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+ @PathVariable
+ long&nbsp;misuraId,
+ @RequestBody
+ <a href="ModalitaJson.html" title="class in it.unina.picus.catalogo.web">ModalitaJson</a>&nbsp;corpo)</span></div>
+<div class="block">Cambia la modalità di una misura già offerta dall'OPT autenticata, senza toccarne gli orari.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>attore</code> - identità verificata ricavata dalla sessione</dd>
+<dd><code>misuraId</code> - identificativo della misura offerta</dd>
+<dd><code>corpo</code> - corpo JSON con il solo campo <code>tramiteProfessionista</code></dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="aggiornaOrari(it.unina.picus.utenze.api.IdentitaAutenticata,long,it.unina.picus.catalogo.web.OrariJson)">
+<h3>aggiornaOrari</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@PutMapping(value="/misure/{misuraId}/orari",
+            consumes="application/json")
+@ResponseStatus(NO_CONTENT)
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">aggiornaOrari</span><wbr><span class="parameters">(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+ @PathVariable
+ long&nbsp;misuraId,
+ @RequestBody
+ <a href="OrariJson.html" title="class in it.unina.picus.catalogo.web">OrariJson</a>&nbsp;corpo)</span></div>
+<div class="block">Sostituisce gli orari di una misura già offerta dall'OPT autenticata, senza toccarne la modalità.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>attore</code> - identità verificata ricavata dalla sessione</dd>
+<dd><code>misuraId</code> - identificativo della misura offerta</dd>
+<dd><code>corpo</code> - corpo JSON con la versione letta e le nuove fasce</dd>
 </dl>
 </div>
 </section>

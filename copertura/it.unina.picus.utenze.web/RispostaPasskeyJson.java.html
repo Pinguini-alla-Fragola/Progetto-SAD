@@ -21,8 +21,8 @@ import tools.jackson.databind.JsonNode;
      * @throws DatiJsonNonValidiException se manca o non è un oggetto
      */
     String testo() {
-<span class="fc bfc" id="L24" title="All 4 branches covered.">        if (credenziale == null || !credenziale.isObject()) {</span>
-<span class="fc" id="L25">            throw new DatiJsonNonValidiException(&quot;credenziale&quot;, MESSAGGIO);</span>
+<span class="pc bpc" id="L24" title="2 of 4 branches missed.">        if (credenziale == null || !credenziale.isObject()) {</span>
+<span class="nc" id="L25">            throw new DatiJsonNonValidiException(&quot;credenziale&quot;, MESSAGGIO);</span>
         }
 <span class="fc" id="L27">        return credenziale.toString();</span>
     }

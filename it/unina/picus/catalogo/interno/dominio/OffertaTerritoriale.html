@@ -57,11 +57,15 @@ loadScripts(document, 'script');</script>
 <div class="toc-header">Contents&nbsp;<input type="text" class="filter-input" disabled placeholder="Filter contents (type .)" aria-label="Filter table of contents" autocomplete="off" spellcheck="false"><input type="reset" class="reset-filter" disabled tabindex="-1" value="Reset"></div>
 <ol class="toc-list" tabindex="-1">
 <li><a href="#" tabindex="0">Description</a></li>
+<li><a href="#nested-class-summary" tabindex="0">Nested Class Summary</a></li>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
 <li><a href="#elencoOffertaOpt(java.util.UUID)" tabindex="0">elencoOffertaOpt(UUID)</a></li>
 <li><a href="#registraOffertaOpt(java.util.UUID,it.unina.picus.catalogo.api.CatalogoApi.OffertaOpt)" tabindex="0">registraOffertaOpt(UUID, CatalogoApi.OffertaOpt)</a></li>
+<li><a href="#cambiaModalitaOpt(java.util.UUID,long,boolean)" tabindex="0">cambiaModalitaOpt(UUID, long, boolean)</a></li>
+<li><a href="#sostituisciOrari(java.util.UUID,long,java.util.List,int)" tabindex="0">sostituisciOrari(UUID, long, List, int)</a></li>
+<li><a href="#orariOffertaOpt(java.util.UUID,long)" tabindex="0">orariOffertaOpt(UUID, long)</a></li>
 <li><a href="#ritiraOffertaOpt(java.util.UUID,long)" tabindex="0">ritiraOffertaOpt(UUID, long)</a></li>
 <li><a href="#optAttivePerMisura(long)" tabindex="0">optAttivePerMisura(long)</a></li>
 <li><a href="#comuniLimitrofi(java.lang.String)" tabindex="0">comuniLimitrofi(String)</a></li>
@@ -92,6 +96,23 @@ misura, profilo, offerta, adiacenza, lo stesso della ricerca erogatori.</p></div
 </section>
 <section class="summary">
 <ul class="summary-list">
+<!-- ======== NESTED CLASS SUMMARY ======== -->
+<li>
+<section class="nested-class-summary" id="nested-class-summary">
+<h2>Nested Class Summary</h2>
+<div class="caption"><span>Nested Classes</span></div>
+<div class="summary-table three-column-summary">
+<div class="table-header col-first">Modifier and Type</div>
+<div class="table-header col-second">Interface</div>
+<div class="table-header col-last">Description</div>
+<div class="col-first even-row-color"><code>static enum&nbsp;</code></div>
+<div class="col-second even-row-color"><code><a href="OffertaTerritoriale.EsitoOrari.html" class="type-name-link" title="enum class in it.unina.picus.catalogo.interno.dominio">OffertaTerritoriale.EsitoOrari</a></code></div>
+<div class="col-last even-row-color">
+<div class="block">Esiti della sostituzione degli orari di una misura.</div>
+</div>
+</div>
+</section>
+</li>
 <!-- ========== METHOD SUMMARY =========== -->
 <li>
 <section class="method-summary" id="method-summary">
@@ -115,20 +136,33 @@ misura, profilo, offerta, adiacenza, lo stesso della ricerca erogatori.</p></div
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
 <div class="block">Protegge la dichiarazione corrente da ritiro o cancellazione concorrenti.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#comuniLimitrofi(java.lang.String)" class="member-name-link">comuniLimitrofi</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;comune)</code></div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code>boolean</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#cambiaModalitaOpt(java.util.UUID,long,boolean)" class="member-name-link">cambiaModalitaOpt</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;optId,
+ long&nbsp;misuraId,
+ boolean&nbsp;tramiteProfessionista)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
+<div class="block">Cambia la modalità di una dichiarazione corrente lasciando com'erano gli orari.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#comuniLimitrofi(java.lang.String)" class="member-name-link">comuniLimitrofi</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;comune)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
 <div class="block">Cerca i comuni confinanti con quello indicato.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="../../api/CatalogoApi.OffertaOpt.html" title="class in it.unina.picus.catalogo.api">CatalogoApi.OffertaOpt</a>&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#elencoOffertaOpt(java.util.UUID)" class="member-name-link">elencoOffertaOpt</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;optId)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="../../api/CatalogoApi.OffertaOpt.html" title="class in it.unina.picus.catalogo.api">CatalogoApi.OffertaOpt</a>&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#elencoOffertaOpt(java.util.UUID)" class="member-name-link">elencoOffertaOpt</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;optId)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
 <div class="block">Legge le dichiarazioni correnti dell'OPT, comprese quelle per misure disattivate.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#optAttivePerMisura(long)" class="member-name-link">optAttivePerMisura</a><wbr>(long&nbsp;misuraId)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#optAttivePerMisura(long)" class="member-name-link">optAttivePerMisura</a><wbr>(long&nbsp;misuraId)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
 <div class="block">Cerca le OPT che hanno una dichiarazione corrente per la misura.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a><wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="../../api/CatalogoApi.FasciaSettimanale.html" title="class in it.unina.picus.catalogo.api">CatalogoApi.FasciaSettimanale</a>&gt;&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#orariOffertaOpt(java.util.UUID,long)" class="member-name-link">orariOffertaOpt</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;optId,
+ long&nbsp;misuraId)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
+<div class="block">Legge gli orari di una sola dichiarazione corrente.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code>void</code></div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#registraOffertaOpt(java.util.UUID,it.unina.picus.catalogo.api.CatalogoApi.OffertaOpt)" class="member-name-link">registraOffertaOpt</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;optId,
@@ -141,6 +175,15 @@ misura, profilo, offerta, adiacenza, lo stesso della ricerca erogatori.</p></div
  long&nbsp;misuraId)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
 <div class="block">Ritira una dichiarazione corrente conservando la riga e i suoi riferimenti.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="OffertaTerritoriale.EsitoOrari.html" title="enum class in it.unina.picus.catalogo.interno.dominio">OffertaTerritoriale.EsitoOrari</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#sostituisciOrari(java.util.UUID,long,java.util.List,int)" class="member-name-link">sostituisciOrari</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;optId,
+ long&nbsp;misuraId,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="../../api/CatalogoApi.FasciaSettimanale.html" title="class in it.unina.picus.catalogo.api">CatalogoApi.FasciaSettimanale</a>&gt;&nbsp;fasce,
+ int&nbsp;versioneLetta)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
+<div class="block">Sostituisce gli orari di una dichiarazione corrente se nessuno li ha cambiati dopo la versione letta, e ne
+incrementa la versione.</div>
 </div>
 </div>
 </div>
@@ -182,6 +225,64 @@ misura, profilo, offerta, adiacenza, lo stesso della ricerca erogatori.</p></div
 <dt>Parameters:</dt>
 <dd><code>optId</code> - account organizzativo titolare</dd>
 <dd><code>voce</code> - misura già verificata, con modalità e orari da sostituire</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="cambiaModalitaOpt(java.util.UUID,long,boolean)">
+<h3>cambiaModalitaOpt</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="return-type">boolean</span>&nbsp;<span class="element-name">cambiaModalitaOpt</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;optId,
+ long&nbsp;misuraId,
+ boolean&nbsp;tramiteProfessionista)</span></div>
+<div class="block">Cambia la modalità di una dichiarazione corrente lasciando com'erano gli orari. Richiede una transazione attiva.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>optId</code> - account organizzativo titolare</dd>
+<dd><code>misuraId</code> - misura offerta</dd>
+<dd><code>tramiteProfessionista</code> - nuova modalità di erogazione</dd>
+<dt>Returns:</dt>
+<dd>vero se la dichiarazione corrente esiste ed è stata aggiornata</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="sostituisciOrari(java.util.UUID,long,java.util.List,int)">
+<h3>sostituisciOrari</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="return-type"><a href="OffertaTerritoriale.EsitoOrari.html" title="enum class in it.unina.picus.catalogo.interno.dominio">OffertaTerritoriale.EsitoOrari</a></span>&nbsp;<span class="element-name">sostituisciOrari</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;optId,
+ long&nbsp;misuraId,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="../../api/CatalogoApi.FasciaSettimanale.html" title="class in it.unina.picus.catalogo.api">CatalogoApi.FasciaSettimanale</a>&gt;&nbsp;fasce,
+ int&nbsp;versioneLetta)</span></div>
+<div class="block">Sostituisce gli orari di una dichiarazione corrente se nessuno li ha cambiati dopo la versione letta, e ne
+incrementa la versione. Richiede una transazione attiva.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>optId</code> - account organizzativo titolare</dd>
+<dd><code>misuraId</code> - misura offerta</dd>
+<dd><code>fasce</code> - nuovi orari, già normalizzati</dd>
+<dd><code>versioneLetta</code> - versione degli orari che il client ha modificato</dd>
+<dt>Returns:</dt>
+<dd>esito della sostituzione</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="orariOffertaOpt(java.util.UUID,long)">
+<h3>orariOffertaOpt</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="../../api/CatalogoApi.FasciaSettimanale.html" title="class in it.unina.picus.catalogo.api">CatalogoApi.FasciaSettimanale</a>&gt;&gt;</span>&nbsp;<span class="element-name">orariOffertaOpt</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;optId,
+ long&nbsp;misuraId)</span></div>
+<div class="block">Legge gli orari di una sola dichiarazione corrente.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>optId</code> - account organizzativo titolare</dd>
+<dd><code>misuraId</code> - misura offerta</dd>
+<dt>Returns:</dt>
+<dd>orari ordinati, vuoti per un'offerta storica da completare; nulla se la misura non è offerta</dd>
 </dl>
 </div>
 </section>

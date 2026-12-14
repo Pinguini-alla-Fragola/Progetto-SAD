@@ -861,6 +861,18 @@ sotto il lock della misura.</div>
 <dd>
 <div class="block">Sostituisce i dati aggiornabili di una misura conservandone l'identificativo.</div>
 </dd>
+<dt><a href="it/unina/picus/catalogo/web/OffertaOptController.html#aggiornaOrari(it.unina.picus.utenze.api.IdentitaAutenticata,long,it.unina.picus.catalogo.web.OrariJson)" class="member-name-link">aggiornaOrari(IdentitaAutenticata, long, OrariJson)</a> - Method in class it.unina.picus.catalogo.web.<a href="it/unina/picus/catalogo/web/OffertaOptController.html" title="class in it.unina.picus.catalogo.web">OffertaOptController</a></dt>
+<dd>
+<div class="block">Sostituisce gli orari di una misura già offerta dall'OPT autenticata, senza toccarne la modalità.</div>
+</dd>
+<dt><a href="it/unina/picus/catalogo/api/GestioneOffertaOptApi.html#aggiornaOrariOpt(it.unina.picus.utenze.api.IdentitaAutenticata,long,java.util.List,int)" class="member-name-link">aggiornaOrariOpt(IdentitaAutenticata, long, List, int)</a> - Method in interface it.unina.picus.catalogo.api.<a href="it/unina/picus/catalogo/api/GestioneOffertaOptApi.html" title="interface in it.unina.picus.catalogo.api">GestioneOffertaOptApi</a></dt>
+<dd>
+<div class="block">Sostituisce gli orari di una misura già offerta, se nessuno li ha cambiati dopo la versione letta.</div>
+</dd>
+<dt><a href="it/unina/picus/catalogo/interno/applicazione/ServizioOffertaOpt.html#aggiornaOrariOpt(it.unina.picus.utenze.api.IdentitaAutenticata,long,java.util.List,int)" class="member-name-link">aggiornaOrariOpt(IdentitaAutenticata, long, List, int)</a> - Method in class it.unina.picus.catalogo.interno.applicazione.<a href="it/unina/picus/catalogo/interno/applicazione/ServizioOffertaOpt.html" title="class in it.unina.picus.catalogo.interno.applicazione">ServizioOffertaOpt</a></dt>
+<dd>
+<div class="block">Sostituisce gli orari di una misura già offerta, se nessuno li ha cambiati dopo la versione letta.</div>
+</dd>
 <dt><a href="it/unina/picus/monitoraggio/web/ConfigurazioneMonitoraggioController.html#aggiornaRettificheSchede(it.unina.picus.monitoraggio.web.ConfigurazioneMonitoraggioController.RegoleCorrezioniJson,it.unina.picus.utenze.api.IdentitaAutenticata)" class="member-name-link">aggiornaRettificheSchede(ConfigurazioneMonitoraggioController.RegoleCorrezioniJson, IdentitaAutenticata)</a> - Method in class it.unina.picus.monitoraggio.web.<a href="it/unina/picus/monitoraggio/web/ConfigurazioneMonitoraggioController.html" title="class in it.unina.picus.monitoraggio.web">ConfigurazioneMonitoraggioController</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/agenti/interno/applicazione/ServizioImpostazioniAssistenti.html#aggiornaRuolo(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.utenze.api.RuoloUtente,boolean,long)" class="member-name-link">aggiornaRuolo(IdentitaAutenticata, RuoloUtente, boolean, long)</a> - Method in class it.unina.picus.agenti.interno.applicazione.<a href="it/unina/picus/agenti/interno/applicazione/ServizioImpostazioniAssistenti.html" title="class in it.unina.picus.agenti.interno.applicazione">ServizioImpostazioniAssistenti</a></dt>
@@ -3659,6 +3671,24 @@ trimestre concluso» per il Banco, per operatori e OPT e per il browser, che lo 
 <dd>
 <div class="block">Sostituisce l'indirizzo di accesso, che si salva in minuscolo come alla creazione.</div>
 </dd>
+<dt><a href="it/unina/picus/catalogo/web/OffertaOptController.html#cambiaModalita(it.unina.picus.utenze.api.IdentitaAutenticata,long,it.unina.picus.catalogo.web.ModalitaJson)" class="member-name-link">cambiaModalita(IdentitaAutenticata, long, ModalitaJson)</a> - Method in class it.unina.picus.catalogo.web.<a href="it/unina/picus/catalogo/web/OffertaOptController.html" title="class in it.unina.picus.catalogo.web">OffertaOptController</a></dt>
+<dd>
+<div class="block">Cambia la modalità di una misura già offerta dall'OPT autenticata, senza toccarne gli orari.</div>
+</dd>
+<dt><a href="it/unina/picus/catalogo/api/GestioneOffertaOptApi.html#cambiaModalitaOpt(it.unina.picus.utenze.api.IdentitaAutenticata,long,boolean)" class="member-name-link">cambiaModalitaOpt(IdentitaAutenticata, long, boolean)</a> - Method in interface it.unina.picus.catalogo.api.<a href="it/unina/picus/catalogo/api/GestioneOffertaOptApi.html" title="interface in it.unina.picus.catalogo.api">GestioneOffertaOptApi</a></dt>
+<dd>
+<div class="block">Cambia la modalità di erogazione di una misura già offerta, lasciando com'erano gli orari.</div>
+</dd>
+<dt><a href="it/unina/picus/catalogo/interno/applicazione/ServizioOffertaOpt.html#cambiaModalitaOpt(it.unina.picus.utenze.api.IdentitaAutenticata,long,boolean)" class="member-name-link">cambiaModalitaOpt(IdentitaAutenticata, long, boolean)</a> - Method in class it.unina.picus.catalogo.interno.applicazione.<a href="it/unina/picus/catalogo/interno/applicazione/ServizioOffertaOpt.html" title="class in it.unina.picus.catalogo.interno.applicazione">ServizioOffertaOpt</a></dt>
+<dd>
+<div class="block">Cambia la modalità di erogazione di una misura già offerta, lasciando com'erano gli orari.</div>
+</dd>
+<dt><a href="it/unina/picus/catalogo/interno/dominio/OffertaTerritoriale.html#cambiaModalitaOpt(java.util.UUID,long,boolean)" class="member-name-link">cambiaModalitaOpt(UUID, long, boolean)</a> - Method in interface it.unina.picus.catalogo.interno.dominio.<a href="it/unina/picus/catalogo/interno/dominio/OffertaTerritoriale.html" title="interface in it.unina.picus.catalogo.interno.dominio">OffertaTerritoriale</a></dt>
+<dd>
+<div class="block">Cambia la modalità di una dichiarazione corrente lasciando com'erano gli orari.</div>
+</dd>
+<dt><a href="it/unina/picus/catalogo/interno/persistenza/OffertaTerritorialeJpa.html#cambiaModalitaOpt(java.util.UUID,long,boolean)" class="member-name-link">cambiaModalitaOpt(UUID, long, boolean)</a> - Method in class it.unina.picus.catalogo.interno.persistenza.<a href="it/unina/picus/catalogo/interno/persistenza/OffertaTerritorialeJpa.html" title="class in it.unina.picus.catalogo.interno.persistenza">OffertaTerritorialeJpa</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/utenze/web/EmailAccountController.html#cambiaOperatore(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,it.unina.picus.utenze.web.EmailAccountController.CorpoEmail)" class="member-name-link">cambiaOperatore(IdentitaAutenticata, UUID, EmailAccountController.CorpoEmail)</a> - Method in class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/EmailAccountController.html" title="class in it.unina.picus.utenze.web">EmailAccountController</a></dt>
 <dd>
 <div class="block">Sostituisce l'indirizzo di accesso di un operatore.</div>
@@ -3722,6 +3752,8 @@ dopo il commit (<a href="it/unina/picus/utenze/interno/applicazione/AvvisiCambio
 <dd>
 <div class="block">Restituisce una vista immutabile degli errori per campo.</div>
 </dd>
+<dt><a href="it/unina/picus/catalogo/interno/dominio/OrariCambiatiException.html#campi()" class="member-name-link">campi()</a> - Method in exception class it.unina.picus.catalogo.interno.dominio.<a href="it/unina/picus/catalogo/interno/dominio/OrariCambiatiException.html" title="class in it.unina.picus.catalogo.interno.dominio">OrariCambiatiException</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/catalogo/interno/dominio/StatoMisuraCambiatoException.html#campi()" class="member-name-link">campi()</a> - Method in exception class it.unina.picus.catalogo.interno.dominio.<a href="it/unina/picus/catalogo/interno/dominio/StatoMisuraCambiatoException.html" title="class in it.unina.picus.catalogo.interno.dominio">StatoMisuraCambiatoException</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/comunicazioni/interno/applicazione/DatiComunicazioneNonValidiException.html#campi()" class="member-name-link">campi()</a> - Method in exception class it.unina.picus.comunicazioni.interno.applicazione.<a href="it/unina/picus/comunicazioni/interno/applicazione/DatiComunicazioneNonValidiException.html" title="class in it.unina.picus.comunicazioni.interno.applicazione">DatiComunicazioneNonValidiException</a></dt>
@@ -3796,6 +3828,8 @@ conferma di nuovo entro la scadenza.</div>
 <dt><a href="it/unina/picus/catalogo/web/OffertaJson.html#CAMPO" class="member-name-link">CAMPO</a> - Static variable in record class it.unina.picus.catalogo.web.<a href="it/unina/picus/catalogo/web/OffertaJson.html" title="class in it.unina.picus.catalogo.web">OffertaJson</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/catalogo/web/OfferteJson.html#CAMPO" class="member-name-link">CAMPO</a> - Static variable in record class it.unina.picus.catalogo.web.<a href="it/unina/picus/catalogo/web/OfferteJson.html" title="class in it.unina.picus.catalogo.web">OfferteJson</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/catalogo/web/OrariJson.html#CAMPO" class="member-name-link">CAMPO</a> - Static variable in record class it.unina.picus.catalogo.web.<a href="it/unina/picus/catalogo/web/OrariJson.html" title="class in it.unina.picus.catalogo.web">OrariJson</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/richieste/web/ContattiDisponibilitaController.DatiRisposta.html#CAMPO" class="member-name-link">CAMPO</a> - Static variable in record class it.unina.picus.richieste.web.<a href="it/unina/picus/richieste/web/ContattiDisponibilitaController.DatiRisposta.html" title="class in it.unina.picus.richieste.web">ContattiDisponibilitaController.DatiRisposta</a></dt>
 <dd>&nbsp;</dd>
@@ -8002,6 +8036,8 @@ appuntamento chiede luogo e indicazioni, che non passano dall'assistente.</div>
 <dd>
 <div class="block">Il Banco o l'erogatore assegnato danno l'assenso alla proposta di appuntamento dell'altra parte.</div>
 </dd>
+<dt><a href="it/unina/picus/utenze/web/AccessoPasskeyJson.html#daJson(tools.jackson.databind.JsonNode)" class="member-name-link">daJson(JsonNode)</a> - Static method in record class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/AccessoPasskeyJson.html" title="class in it.unina.picus.utenze.web">AccessoPasskeyJson</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/agenti/interno/applicazione/strumenti/StrumentoCalendario.Calendario.html#dal()" class="member-name-link">dal()</a> - Method in record class it.unina.picus.agenti.interno.applicazione.strumenti.<a href="it/unina/picus/agenti/interno/applicazione/strumenti/StrumentoCalendario.Calendario.html" title="class in it.unina.picus.agenti.interno.applicazione.strumenti">StrumentoCalendario.Calendario</a></dt>
 <dd>
 <div class="block">Returns the value of the <a href="./it/unina/picus/agenti/interno/applicazione/strumenti/StrumentoCalendario.Calendario.html#param-dal"><code>dal</code></a> record component.</div>
@@ -10580,11 +10616,19 @@ costante, come con <a href="https://docs.oracle.com/en/java/javase/25/docs/api/j
 <dd>
 <div class="block">Indicates whether some other object is "equal to" this one.</div>
 </dd>
+<dt><a href="it/unina/picus/catalogo/web/ModalitaJson.html#equals(java.lang.Object)" class="member-name-link">equals(Object)</a> - Method in record class it.unina.picus.catalogo.web.<a href="it/unina/picus/catalogo/web/ModalitaJson.html" title="class in it.unina.picus.catalogo.web">ModalitaJson</a></dt>
+<dd>
+<div class="block">Indicates whether some other object is "equal to" this one.</div>
+</dd>
 <dt><a href="it/unina/picus/catalogo/web/OffertaJson.html#equals(java.lang.Object)" class="member-name-link">equals(Object)</a> - Method in record class it.unina.picus.catalogo.web.<a href="it/unina/picus/catalogo/web/OffertaJson.html" title="class in it.unina.picus.catalogo.web">OffertaJson</a></dt>
 <dd>
 <div class="block">Indicates whether some other object is "equal to" this one.</div>
 </dd>
 <dt><a href="it/unina/picus/catalogo/web/OfferteJson.html#equals(java.lang.Object)" class="member-name-link">equals(Object)</a> - Method in record class it.unina.picus.catalogo.web.<a href="it/unina/picus/catalogo/web/OfferteJson.html" title="class in it.unina.picus.catalogo.web">OfferteJson</a></dt>
+<dd>
+<div class="block">Indicates whether some other object is "equal to" this one.</div>
+</dd>
+<dt><a href="it/unina/picus/catalogo/web/OrariJson.html#equals(java.lang.Object)" class="member-name-link">equals(Object)</a> - Method in record class it.unina.picus.catalogo.web.<a href="it/unina/picus/catalogo/web/OrariJson.html" title="class in it.unina.picus.catalogo.web">OrariJson</a></dt>
 <dd>
 <div class="block">Indicates whether some other object is "equal to" this one.</div>
 </dd>
@@ -11335,6 +11379,10 @@ costante, come con <a href="https://docs.oracle.com/en/java/javase/25/docs/api/j
 <div class="block">Indicates whether some other object is "equal to" this one.</div>
 </dd>
 <dt><a href="it/unina/picus/richieste/api/CoordinamentoRichiesteApi.Comando.html#equals(java.lang.Object)" class="member-name-link">equals(Object)</a> - Method in record class it.unina.picus.richieste.api.<a href="it/unina/picus/richieste/api/CoordinamentoRichiesteApi.Comando.html" title="class in it.unina.picus.richieste.api">CoordinamentoRichiesteApi.Comando</a></dt>
+<dd>
+<div class="block">Indicates whether some other object is "equal to" this one.</div>
+</dd>
+<dt><a href="it/unina/picus/richieste/api/OrariTrattativaApi.FasciaOraria.html#equals(java.lang.Object)" class="member-name-link">equals(Object)</a> - Method in record class it.unina.picus.richieste.api.<a href="it/unina/picus/richieste/api/OrariTrattativaApi.FasciaOraria.html" title="class in it.unina.picus.richieste.api">OrariTrattativaApi.FasciaOraria</a></dt>
 <dd>
 <div class="block">Indicates whether some other object is "equal to" this one.</div>
 </dd>
@@ -13233,6 +13281,10 @@ U+00A0 e U+202F, che <code>isBlank()</code> non considera spazi.</div>
 <dd>
 <div class="block">Returns the value of the <a href="./it/unina/picus/catalogo/web/OffertaJson.html#param-fasce"><code>fasce</code></a> record component.</div>
 </dd>
+<dt><a href="it/unina/picus/catalogo/web/OrariJson.html#fasce()" class="member-name-link">fasce()</a> - Method in record class it.unina.picus.catalogo.web.<a href="it/unina/picus/catalogo/web/OrariJson.html" title="class in it.unina.picus.catalogo.web">OrariJson</a></dt>
+<dd>
+<div class="block">Returns the value of the <a href="./it/unina/picus/catalogo/web/OrariJson.html#param-fasce"><code>fasce</code></a> record component.</div>
+</dd>
 <dt><a href="it/unina/picus/monitoraggio/interno/dominio/FasceEta.html" class="type-name-link" title="class in it.unina.picus.monitoraggio.interno.dominio">FasceEta</a> - Record Class in <a href="it/unina/picus/monitoraggio/interno/dominio/package-summary.html">it.unina.picus.monitoraggio.interno.dominio</a></dt>
 <dd>
 <div class="block">Destinatari finali per fascia d'età.</div>
@@ -13241,9 +13293,15 @@ U+00A0 e U+202F, che <code>isBlank()</code> non considera spazi.</div>
 <dd>
 <div class="block">Creates an instance of a <code>FasceEta</code> record class.</div>
 </dd>
+<dt><a href="it/unina/picus/catalogo/web/OrariJson.html#fasceIndicate()" class="member-name-link">fasceIndicate()</a> - Method in record class it.unina.picus.catalogo.web.<a href="it/unina/picus/catalogo/web/OrariJson.html" title="class in it.unina.picus.catalogo.web">OrariJson</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/catalogo/web/OfferteJson.html#fascePerMisura()" class="member-name-link">fascePerMisura()</a> - Method in record class it.unina.picus.catalogo.web.<a href="it/unina/picus/catalogo/web/OfferteJson.html" title="class in it.unina.picus.catalogo.web">OfferteJson</a></dt>
 <dd>
 <div class="block">Returns the value of the <a href="./it/unina/picus/catalogo/web/OfferteJson.html#param-fascePerMisura"><code>fascePerMisura</code></a> record component.</div>
+</dd>
+<dt><a href="it/unina/picus/richieste/api/OrariTrattativaApi.FasciaOraria.html#%3Cinit%3E(int,java.lang.String,java.lang.String)" class="member-name-link">FasciaOraria(int, String, String)</a> - Constructor for record class it.unina.picus.richieste.api.<a href="it/unina/picus/richieste/api/OrariTrattativaApi.FasciaOraria.html" title="class in it.unina.picus.richieste.api">OrariTrattativaApi.FasciaOraria</a></dt>
+<dd>
+<div class="block">Creates an instance of a <code>FasciaOraria</code> record class.</div>
 </dd>
 <dt><a href="it/unina/picus/catalogo/api/CatalogoApi.FasciaSettimanale.html#%3Cinit%3E(int,java.lang.String,java.lang.String)" class="member-name-link">FasciaSettimanale(int, String, String)</a> - Constructor for record class it.unina.picus.catalogo.api.<a href="it/unina/picus/catalogo/api/CatalogoApi.FasciaSettimanale.html" title="class in it.unina.picus.catalogo.api">CatalogoApi.FasciaSettimanale</a></dt>
 <dd>
@@ -13660,6 +13718,10 @@ leggerebbero tutta la tabella.</div>
 <dt><a href="it/unina/picus/catalogo/api/CatalogoApi.FasciaSettimanale.html#fine()" class="member-name-link">fine()</a> - Method in record class it.unina.picus.catalogo.api.<a href="it/unina/picus/catalogo/api/CatalogoApi.FasciaSettimanale.html" title="class in it.unina.picus.catalogo.api">CatalogoApi.FasciaSettimanale</a></dt>
 <dd>
 <div class="block">Returns the value of the <a href="./it/unina/picus/catalogo/api/CatalogoApi.FasciaSettimanale.html#param-fine"><code>fine</code></a> record component.</div>
+</dd>
+<dt><a href="it/unina/picus/richieste/api/OrariTrattativaApi.FasciaOraria.html#fine()" class="member-name-link">fine()</a> - Method in record class it.unina.picus.richieste.api.<a href="it/unina/picus/richieste/api/OrariTrattativaApi.FasciaOraria.html" title="class in it.unina.picus.richieste.api">OrariTrattativaApi.FasciaOraria</a></dt>
+<dd>
+<div class="block">Returns the value of the <a href="./it/unina/picus/richieste/api/OrariTrattativaApi.FasciaOraria.html#param-fine"><code>fine</code></a> record component.</div>
 </dd>
 <dt><a href="it/unina/picus/monitoraggio/interno/dominio/RegoleRettifica.html#finestra()" class="member-name-link">finestra()</a> - Method in record class it.unina.picus.monitoraggio.interno.dominio.<a href="it/unina/picus/monitoraggio/interno/dominio/RegoleRettifica.html" title="class in it.unina.picus.monitoraggio.interno.dominio">RegoleRettifica</a></dt>
 <dd>
@@ -14338,6 +14400,10 @@ toglie i segni diacritici, come fa <a href="it/unina/picus/shared/RicercaTestual
 <dd>
 <div class="block">Returns the value of the <a href="./it/unina/picus/catalogo/api/CatalogoApi.FasciaSettimanale.html#param-giorno"><code>giorno</code></a> record component.</div>
 </dd>
+<dt><a href="it/unina/picus/richieste/api/OrariTrattativaApi.FasciaOraria.html#giorno()" class="member-name-link">giorno()</a> - Method in record class it.unina.picus.richieste.api.<a href="it/unina/picus/richieste/api/OrariTrattativaApi.FasciaOraria.html" title="class in it.unina.picus.richieste.api">OrariTrattativaApi.FasciaOraria</a></dt>
+<dd>
+<div class="block">Returns the value of the <a href="./it/unina/picus/richieste/api/OrariTrattativaApi.FasciaOraria.html#param-giorno"><code>giorno</code></a> record component.</div>
+</dd>
 <dt><a href="it/unina/picus/richieste/web/PresentazionePratica.html#GIORNO" class="member-name-link">GIORNO</a> - Static variable in class it.unina.picus.richieste.web.<a href="it/unina/picus/richieste/web/PresentazionePratica.html" title="class in it.unina.picus.richieste.web">PresentazionePratica</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/utenze/web/ConfigurazioneLimitatori.html#GIORNO" class="member-name-link">GIORNO</a> - Static variable in class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/ConfigurazioneLimitatori.html" title="class in it.unina.picus.utenze.web">ConfigurazioneLimitatori</a></dt>
@@ -14824,11 +14890,19 @@ rispettando il limite di lunghezza ed escludendo gli spazi ASCII.</div>
 <dd>
 <div class="block">Returns a hash code value for this object.</div>
 </dd>
+<dt><a href="it/unina/picus/catalogo/web/ModalitaJson.html#hashCode()" class="member-name-link">hashCode()</a> - Method in record class it.unina.picus.catalogo.web.<a href="it/unina/picus/catalogo/web/ModalitaJson.html" title="class in it.unina.picus.catalogo.web">ModalitaJson</a></dt>
+<dd>
+<div class="block">Returns a hash code value for this object.</div>
+</dd>
 <dt><a href="it/unina/picus/catalogo/web/OffertaJson.html#hashCode()" class="member-name-link">hashCode()</a> - Method in record class it.unina.picus.catalogo.web.<a href="it/unina/picus/catalogo/web/OffertaJson.html" title="class in it.unina.picus.catalogo.web">OffertaJson</a></dt>
 <dd>
 <div class="block">Returns a hash code value for this object.</div>
 </dd>
 <dt><a href="it/unina/picus/catalogo/web/OfferteJson.html#hashCode()" class="member-name-link">hashCode()</a> - Method in record class it.unina.picus.catalogo.web.<a href="it/unina/picus/catalogo/web/OfferteJson.html" title="class in it.unina.picus.catalogo.web">OfferteJson</a></dt>
+<dd>
+<div class="block">Returns a hash code value for this object.</div>
+</dd>
+<dt><a href="it/unina/picus/catalogo/web/OrariJson.html#hashCode()" class="member-name-link">hashCode()</a> - Method in record class it.unina.picus.catalogo.web.<a href="it/unina/picus/catalogo/web/OrariJson.html" title="class in it.unina.picus.catalogo.web">OrariJson</a></dt>
 <dd>
 <div class="block">Returns a hash code value for this object.</div>
 </dd>
@@ -15579,6 +15653,10 @@ rispettando il limite di lunghezza ed escludendo gli spazi ASCII.</div>
 <div class="block">Returns a hash code value for this object.</div>
 </dd>
 <dt><a href="it/unina/picus/richieste/api/CoordinamentoRichiesteApi.Comando.html#hashCode()" class="member-name-link">hashCode()</a> - Method in record class it.unina.picus.richieste.api.<a href="it/unina/picus/richieste/api/CoordinamentoRichiesteApi.Comando.html" title="class in it.unina.picus.richieste.api">CoordinamentoRichiesteApi.Comando</a></dt>
+<dd>
+<div class="block">Returns a hash code value for this object.</div>
+</dd>
+<dt><a href="it/unina/picus/richieste/api/OrariTrattativaApi.FasciaOraria.html#hashCode()" class="member-name-link">hashCode()</a> - Method in record class it.unina.picus.richieste.api.<a href="it/unina/picus/richieste/api/OrariTrattativaApi.FasciaOraria.html" title="class in it.unina.picus.richieste.api">OrariTrattativaApi.FasciaOraria</a></dt>
 <dd>
 <div class="block">Returns a hash code value for this object.</div>
 </dd>
@@ -17512,6 +17590,10 @@ credenziali, frammento o porta diversa da quella standard.</div>
 <dt><a href="it/unina/picus/catalogo/api/CatalogoApi.FasciaSettimanale.html#inizio()" class="member-name-link">inizio()</a> - Method in record class it.unina.picus.catalogo.api.<a href="it/unina/picus/catalogo/api/CatalogoApi.FasciaSettimanale.html" title="class in it.unina.picus.catalogo.api">CatalogoApi.FasciaSettimanale</a></dt>
 <dd>
 <div class="block">Returns the value of the <a href="./it/unina/picus/catalogo/api/CatalogoApi.FasciaSettimanale.html#param-inizio"><code>inizio</code></a> record component.</div>
+</dd>
+<dt><a href="it/unina/picus/richieste/api/OrariTrattativaApi.FasciaOraria.html#inizio()" class="member-name-link">inizio()</a> - Method in record class it.unina.picus.richieste.api.<a href="it/unina/picus/richieste/api/OrariTrattativaApi.FasciaOraria.html" title="class in it.unina.picus.richieste.api">OrariTrattativaApi.FasciaOraria</a></dt>
+<dd>
+<div class="block">Returns the value of the <a href="./it/unina/picus/richieste/api/OrariTrattativaApi.FasciaOraria.html#param-inizio"><code>inizio</code></a> record component.</div>
 </dd>
 <dt><a href="it/unina/picus/utenze/web/VerificaSessioneFilter.html#INIZIO_SESSIONE" class="member-name-link">INIZIO_SESSIONE</a> - Static variable in class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/VerificaSessioneFilter.html" title="class in it.unina.picus.utenze.web">VerificaSessioneFilter</a></dt>
 <dd>
@@ -19637,9 +19719,13 @@ un argomento con l'identificativo della risorsa cambiata.</div>
 <dd>
 <div class="block">Messaggio della risposta, uguale per ogni consultazione.</div>
 </dd>
+<dt><a href="it/unina/picus/catalogo/web/ModalitaJson.html#MESSAGGIO" class="member-name-link">MESSAGGIO</a> - Static variable in record class it.unina.picus.catalogo.web.<a href="it/unina/picus/catalogo/web/ModalitaJson.html" title="class in it.unina.picus.catalogo.web">ModalitaJson</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/catalogo/web/OffertaJson.html#MESSAGGIO" class="member-name-link">MESSAGGIO</a> - Static variable in record class it.unina.picus.catalogo.web.<a href="it/unina/picus/catalogo/web/OffertaJson.html" title="class in it.unina.picus.catalogo.web">OffertaJson</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/catalogo/web/OfferteJson.html#MESSAGGIO" class="member-name-link">MESSAGGIO</a> - Static variable in record class it.unina.picus.catalogo.web.<a href="it/unina/picus/catalogo/web/OfferteJson.html" title="class in it.unina.picus.catalogo.web">OfferteJson</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/catalogo/web/OrariJson.html#MESSAGGIO" class="member-name-link">MESSAGGIO</a> - Static variable in record class it.unina.picus.catalogo.web.<a href="it/unina/picus/catalogo/web/OrariJson.html" title="class in it.unina.picus.catalogo.web">OrariJson</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/comunicazioni/interno/applicazione/ConfermaConPulsanteException.html#MESSAGGIO" class="member-name-link">MESSAGGIO</a> - Static variable in exception class it.unina.picus.comunicazioni.interno.applicazione.<a href="it/unina/picus/comunicazioni/interno/applicazione/ConfermaConPulsanteException.html" title="class in it.unina.picus.comunicazioni.interno.applicazione">ConfermaConPulsanteException</a></dt>
 <dd>
@@ -20119,6 +20205,14 @@ un argomento con l'identificativo della risorsa cambiata.</div>
 <dd>
 <div class="block">Returns «In presenza» o «A distanza»: dall'accordo se c'è, altrimenti dalla trattativa; <code>null</code> se la
 pagina non lo sa.</div>
+</dd>
+<dt><a href="it/unina/picus/catalogo/web/ModalitaJson.html" class="type-name-link" title="class in it.unina.picus.catalogo.web">ModalitaJson</a> - Record Class in <a href="it/unina/picus/catalogo/web/package-summary.html">it.unina.picus.catalogo.web</a></dt>
+<dd>
+<div class="block">Nuova modalità di erogazione di una misura già offerta.</div>
+</dd>
+<dt><a href="it/unina/picus/catalogo/web/ModalitaJson.html#%3Cinit%3E(java.lang.Boolean)" class="member-name-link">ModalitaJson(Boolean)</a> - Constructor for record class it.unina.picus.catalogo.web.<a href="it/unina/picus/catalogo/web/ModalitaJson.html" title="class in it.unina.picus.catalogo.web">ModalitaJson</a></dt>
+<dd>
+<div class="block">Creates an instance of a <code>ModalitaJson</code> record class.</div>
 </dd>
 <dt><a href="it/unina/picus/shared/RicercaTestuale.html#modello(java.lang.String)" class="member-name-link">modello(String)</a> - Static method in class it.unina.picus.shared.<a href="it/unina/picus/shared/RicercaTestuale.html" title="class in it.unina.picus.shared">RicercaTestuale</a></dt>
 <dd>
@@ -21131,6 +21225,11 @@ internazionale diventa la sua forma ASCII.</div>
 <dd>
 <div class="block">Ripulisce l'indirizzo e controlla che contenga una via e un numero civico.</div>
 </dd>
+<dt><a href="it/unina/picus/catalogo/interno/dominio/OrarioSettimanale.html#normalizza(java.util.List)" class="member-name-link">normalizza(List)</a> - Static method in class it.unina.picus.catalogo.interno.dominio.<a href="it/unina/picus/catalogo/interno/dominio/OrarioSettimanale.html" title="class in it.unina.picus.catalogo.interno.dominio">OrarioSettimanale</a></dt>
+<dd>
+<div class="block">Ordina le fasce per giorno e ora e unisce quelle dello stesso giorno che si sovrappongono o si toccano, così il
+Banco legge «09:00–12:00» e non «09:00–11:00, 10:00–12:00».</div>
+</dd>
 <dt><a href="it/unina/picus/comunicazioni/interno/applicazione/NormalizzatoreComunicazione.html" class="type-name-link" title="class in it.unina.picus.comunicazioni.interno.applicazione">NormalizzatoreComunicazione</a> - Class in <a href="it/unina/picus/comunicazioni/interno/applicazione/package-summary.html">it.unina.picus.comunicazioni.interno.applicazione</a></dt>
 <dd>
 <div class="block">Ripulisce i campi ricevuti, così che le regole lavorino sempre su dati nella stessa forma.</div>
@@ -21514,6 +21613,10 @@ destinatari (<a href="it/unina/picus/comunicazioni/interno/applicazione/InvioNot
 <dd>
 <div class="block">Creates an instance of a <code>Offerta</code> record class.</div>
 </dd>
+<dt><a href="it/unina/picus/catalogo/interno/dominio/OffertaTerritoriale.EsitoOrari.html#OFFERTA_ASSENTE" class="member-name-link">OFFERTA_ASSENTE</a> - Enum constant in enum class it.unina.picus.catalogo.interno.dominio.<a href="it/unina/picus/catalogo/interno/dominio/OffertaTerritoriale.EsitoOrari.html" title="enum class in it.unina.picus.catalogo.interno.dominio">OffertaTerritoriale.EsitoOrari</a></dt>
+<dd>
+<div class="block">La OPT non offre la misura, o l'ha ritirata.</div>
+</dd>
 <dt><a href="it/unina/picus/catalogo/web/OffertaJson.html" class="type-name-link" title="class in it.unina.picus.catalogo.web">OffertaJson</a> - Record Class in <a href="it/unina/picus/catalogo/web/package-summary.html">it.unina.picus.catalogo.web</a></dt>
 <dd>
 <div class="block">Modalità e orari di una misura dell'OPT autenticata.</div>
@@ -21535,6 +21638,10 @@ destinatari (<a href="it/unina/picus/comunicazioni/interno/applicazione/InvioNot
 <div class="block">Crea l'eccezione con un messaggio per l'utente.</div>
 </dd>
 <dt><a href="it/unina/picus/catalogo/api/CatalogoApi.OffertaOpt.html#%3Cinit%3E(long,boolean,java.util.List)" class="member-name-link">OffertaOpt(long, boolean, List)</a> - Constructor for record class it.unina.picus.catalogo.api.<a href="it/unina/picus/catalogo/api/CatalogoApi.OffertaOpt.html" title="class in it.unina.picus.catalogo.api">CatalogoApi.OffertaOpt</a></dt>
+<dd>
+<div class="block">Dichiarazione da registrare, senza una versione letta.</div>
+</dd>
+<dt><a href="it/unina/picus/catalogo/api/CatalogoApi.OffertaOpt.html#%3Cinit%3E(long,boolean,java.util.List,int)" class="member-name-link">OffertaOpt(long, boolean, List, int)</a> - Constructor for record class it.unina.picus.catalogo.api.<a href="it/unina/picus/catalogo/api/CatalogoApi.OffertaOpt.html" title="class in it.unina.picus.catalogo.api">CatalogoApi.OffertaOpt</a></dt>
 <dd>
 <div class="block">Conserva una copia immutabile degli orari dichiarati.</div>
 </dd>
@@ -21559,6 +21666,10 @@ destinatari (<a href="it/unina/picus/comunicazioni/interno/applicazione/InvioNot
 <dt><a href="it/unina/picus/catalogo/interno/dominio/OffertaTerritoriale.html" class="type-name-link" title="interface in it.unina.picus.catalogo.interno.dominio">OffertaTerritoriale</a> - Interface in <a href="it/unina/picus/catalogo/interno/dominio/package-summary.html">it.unina.picus.catalogo.interno.dominio</a></dt>
 <dd>
 <div class="block">Porta di persistenza del dominio per l'offerta delle OPT e le adiacenze tra comuni.</div>
+</dd>
+<dt><a href="it/unina/picus/catalogo/interno/dominio/OffertaTerritoriale.EsitoOrari.html" class="type-name-link" title="enum class in it.unina.picus.catalogo.interno.dominio">OffertaTerritoriale.EsitoOrari</a> - Enum Class in <a href="it/unina/picus/catalogo/interno/dominio/package-summary.html">it.unina.picus.catalogo.interno.dominio</a></dt>
+<dd>
+<div class="block">Esiti della sostituzione degli orari di una misura.</div>
 </dd>
 <dt><a href="it/unina/picus/catalogo/interno/persistenza/OffertaTerritorialeJpa.html" class="type-name-link" title="class in it.unina.picus.catalogo.interno.persistenza">OffertaTerritorialeJpa</a> - Class in <a href="it/unina/picus/catalogo/interno/persistenza/package-summary.html">it.unina.picus.catalogo.interno.persistenza</a></dt>
 <dd>
@@ -22011,9 +22122,52 @@ operatori e sblocco delle impostazioni.</div>
 </dd>
 <dt><a href="it/unina/picus/catalogo/web/OffertaJson.html#ORARI_NON_VALIDI" class="member-name-link">ORARI_NON_VALIDI</a> - Static variable in record class it.unina.picus.catalogo.web.<a href="it/unina/picus/catalogo/web/OffertaJson.html" title="class in it.unina.picus.catalogo.web">OffertaJson</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/catalogo/web/ErroriCatalogo.html#orariCambiati(it.unina.picus.catalogo.interno.dominio.OrariCambiatiException)" class="member-name-link">orariCambiati(OrariCambiatiException)</a> - Method in class it.unina.picus.catalogo.web.<a href="it/unina/picus/catalogo/web/ErroriCatalogo.html" title="class in it.unina.picus.catalogo.web">ErroriCatalogo</a></dt>
+<dd>
+<div class="block">Gestisce gli orari cambiati in un'altra scheda dopo la lettura (<code>409 Conflict</code>).</div>
+</dd>
+<dt><a href="it/unina/picus/catalogo/interno/dominio/OrariCambiatiException.html" class="type-name-link" title="class in it.unina.picus.catalogo.interno.dominio">OrariCambiatiException</a> - Exception Class in <a href="it/unina/picus/catalogo/interno/dominio/package-summary.html">it.unina.picus.catalogo.interno.dominio</a></dt>
+<dd>
+<div class="block">Segnala che gli orari della misura sono stati cambiati in un'altra scheda dopo la lettura del client: salvarli
+cancellerebbe quella modifica senza che chi salva lo sappia.</div>
+</dd>
+<dt><a href="it/unina/picus/catalogo/interno/dominio/OrariCambiatiException.html#%3Cinit%3E()" class="member-name-link">OrariCambiatiException()</a> - Constructor for exception class it.unina.picus.catalogo.interno.dominio.<a href="it/unina/picus/catalogo/interno/dominio/OrariCambiatiException.html" title="class in it.unina.picus.catalogo.interno.dominio">OrariCambiatiException</a></dt>
+<dd>
+<div class="block">Crea l'eccezione con il messaggio per l'utente.</div>
+</dd>
+<dt><a href="it/unina/picus/catalogo/web/OrariJson.html" class="type-name-link" title="class in it.unina.picus.catalogo.web">OrariJson</a> - Record Class in <a href="it/unina/picus/catalogo/web/package-summary.html">it.unina.picus.catalogo.web</a></dt>
+<dd>
+<div class="block">Orari settimanali di una misura già offerta, con la versione letta dal client.</div>
+</dd>
+<dt><a href="it/unina/picus/catalogo/web/OrariJson.html#%3Cinit%3E(java.lang.Integer,java.util.List)" class="member-name-link">OrariJson(Integer, List)</a> - Constructor for record class it.unina.picus.catalogo.web.<a href="it/unina/picus/catalogo/web/OrariJson.html" title="class in it.unina.picus.catalogo.web">OrariJson</a></dt>
+<dd>
+<div class="block">Creates an instance of a <code>OrariJson</code> record class.</div>
+</dd>
+<dt><a href="it/unina/picus/catalogo/api/GestioneOffertaOptApi.html#orariOffertaOpt(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,long)" class="member-name-link">orariOffertaOpt(IdentitaAutenticata, UUID, long)</a> - Method in interface it.unina.picus.catalogo.api.<a href="it/unina/picus/catalogo/api/GestioneOffertaOptApi.html" title="interface in it.unina.picus.catalogo.api">GestioneOffertaOptApi</a></dt>
+<dd>
+<div class="block">Legge gli orari di una sola misura offerta, per chi deve fissare un appuntamento con la OPT.</div>
+</dd>
+<dt><a href="it/unina/picus/catalogo/interno/applicazione/ServizioOffertaOpt.html#orariOffertaOpt(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,long)" class="member-name-link">orariOffertaOpt(IdentitaAutenticata, UUID, long)</a> - Method in class it.unina.picus.catalogo.interno.applicazione.<a href="it/unina/picus/catalogo/interno/applicazione/ServizioOffertaOpt.html" title="class in it.unina.picus.catalogo.interno.applicazione">ServizioOffertaOpt</a></dt>
+<dd>
+<div class="block">Legge gli orari di una sola misura offerta, per chi deve fissare un appuntamento con la OPT.</div>
+</dd>
+<dt><a href="it/unina/picus/catalogo/interno/dominio/OffertaTerritoriale.html#orariOffertaOpt(java.util.UUID,long)" class="member-name-link">orariOffertaOpt(UUID, long)</a> - Method in interface it.unina.picus.catalogo.interno.dominio.<a href="it/unina/picus/catalogo/interno/dominio/OffertaTerritoriale.html" title="interface in it.unina.picus.catalogo.interno.dominio">OffertaTerritoriale</a></dt>
+<dd>
+<div class="block">Legge gli orari di una sola dichiarazione corrente.</div>
+</dd>
+<dt><a href="it/unina/picus/catalogo/interno/persistenza/OffertaTerritorialeJpa.html#orariOffertaOpt(java.util.UUID,long)" class="member-name-link">orariOffertaOpt(UUID, long)</a> - Method in class it.unina.picus.catalogo.interno.persistenza.<a href="it/unina/picus/catalogo/interno/persistenza/OffertaTerritorialeJpa.html" title="class in it.unina.picus.catalogo.interno.persistenza">OffertaTerritorialeJpa</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/catalogo/interno/dominio/OrarioSettimanale.html" class="type-name-link" title="class in it.unina.picus.catalogo.interno.dominio">OrarioSettimanale</a> - Class in <a href="it/unina/picus/catalogo/interno/dominio/package-summary.html">it.unina.picus.catalogo.interno.dominio</a></dt>
+<dd>
+<div class="block">Regole sugli orari settimanali di una misura offerta, prima di salvarli.</div>
+</dd>
 <dt><a href="it/unina/picus/richieste/api/OrariTrattativaApi.html" class="type-name-link" title="interface in it.unina.picus.richieste.api">OrariTrattativaApi</a> - Interface in <a href="it/unina/picus/richieste/api/package-summary.html">it.unina.picus.richieste.api</a></dt>
 <dd>
 <div class="block">Lettura indicativa degli orari per il selettore, indipendente dai comandi della trattativa.</div>
+</dd>
+<dt><a href="it/unina/picus/richieste/api/OrariTrattativaApi.FasciaOraria.html" class="type-name-link" title="class in it.unina.picus.richieste.api">OrariTrattativaApi.FasciaOraria</a> - Record Class in <a href="it/unina/picus/richieste/api/package-summary.html">it.unina.picus.richieste.api</a></dt>
+<dd>
+<div class="block">Fascia settimanale in cui la OPT riceve, in ora civile di Roma.</div>
 </dd>
 <dt><a href="it/unina/picus/richieste/interno/dominio/OrdinamentoErogatori.html#ordina(java.util.List,java.util.Map,java.time.Instant)" class="member-name-link">ordina(List, Map, Instant)</a> - Static method in class it.unina.picus.richieste.interno.dominio.<a href="it/unina/picus/richieste/interno/dominio/OrdinamentoErogatori.html" title="class in it.unina.picus.richieste.interno.dominio">OrdinamentoErogatori</a></dt>
 <dd>
@@ -27106,6 +27260,10 @@ oppure vuoto se il codice è già usato da un'altra misura, anche con maiuscole 
 </dd>
 <dt><a href="it/unina/picus/catalogo/interno/persistenza/MisuraRepositoryJpa.html#salvaNuova(it.unina.picus.catalogo.interno.dominio.MisuraDiCatalogo)" class="member-name-link">salvaNuova(MisuraDiCatalogo)</a> - Method in class it.unina.picus.catalogo.interno.persistenza.<a href="it/unina/picus/catalogo/interno/persistenza/MisuraRepositoryJpa.html" title="class in it.unina.picus.catalogo.interno.persistenza">MisuraRepositoryJpa</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/catalogo/interno/dominio/OffertaTerritoriale.EsitoOrari.html#SALVATI" class="member-name-link">SALVATI</a> - Enum constant in enum class it.unina.picus.catalogo.interno.dominio.<a href="it/unina/picus/catalogo/interno/dominio/OffertaTerritoriale.EsitoOrari.html" title="enum class in it.unina.picus.catalogo.interno.dominio">OffertaTerritoriale.EsitoOrari</a></dt>
+<dd>
+<div class="block">Orari sostituiti e versione incrementata.</div>
+</dd>
 <dt><a href="it/unina/picus/agenti/web/ClientAssistenti.html#save(org.springframework.security.oauth2.server.authorization.client.RegisteredClient)" class="member-name-link">save(RegisteredClient)</a> - Method in class it.unina.picus.agenti.web.<a href="it/unina/picus/agenti/web/ClientAssistenti.html" title="class in it.unina.picus.agenti.web">ClientAssistenti</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/agenti/web/AutorizzazioniAssistenti.html#save(org.springframework.security.oauth2.server.authorization.OAuth2Authorization)" class="member-name-link">save(OAuth2Authorization)</a> - Method in class it.unina.picus.agenti.web.<a href="it/unina/picus/agenti/web/AutorizzazioniAssistenti.html" title="class in it.unina.picus.agenti.web">AutorizzazioniAssistenti</a></dt>
@@ -28784,6 +28942,16 @@ dell'apertura in corso.</div>
 </dd>
 <dt><a href="it/unina/picus/richieste/interno/persistenza/ProposteRepositoryJpa.html#sostituisciCorrente(it.unina.picus.richieste.interno.dominio.PropostaAppuntamento)" class="member-name-link">sostituisciCorrente(PropostaAppuntamento)</a> - Method in class it.unina.picus.richieste.interno.persistenza.<a href="it/unina/picus/richieste/interno/persistenza/ProposteRepositoryJpa.html" title="class in it.unina.picus.richieste.interno.persistenza">ProposteRepositoryJpa</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/catalogo/interno/dominio/OffertaTerritoriale.html#sostituisciOrari(java.util.UUID,long,java.util.List,int)" class="member-name-link">sostituisciOrari(UUID, long, List, int)</a> - Method in interface it.unina.picus.catalogo.interno.dominio.<a href="it/unina/picus/catalogo/interno/dominio/OffertaTerritoriale.html" title="interface in it.unina.picus.catalogo.interno.dominio">OffertaTerritoriale</a></dt>
+<dd>
+<div class="block">Sostituisce gli orari di una dichiarazione corrente se nessuno li ha cambiati dopo la versione letta, e ne
+incrementa la versione.</div>
+</dd>
+<dt><a href="it/unina/picus/catalogo/interno/persistenza/OffertaTerritorialeJpa.html#sostituisciOrari(java.util.UUID,long,java.util.List,int)" class="member-name-link">sostituisciOrari(UUID, long, List, int)</a> - Method in class it.unina.picus.catalogo.interno.persistenza.<a href="it/unina/picus/catalogo/interno/persistenza/OffertaTerritorialeJpa.html" title="class in it.unina.picus.catalogo.interno.persistenza">OffertaTerritorialeJpa</a></dt>
+<dd>
+<div class="block">Sostituisce gli orari di una dichiarazione corrente se nessuno li ha cambiati dopo la versione letta, e ne
+incrementa la versione.</div>
+</dd>
 <dt><a href="it/unina/picus/aggiornamenti/interno/applicazione/Messaggio.html#SOSTITUITO" class="member-name-link">SOSTITUITO</a> - Static variable in record class it.unina.picus.aggiornamenti.interno.applicazione.<a href="it/unina/picus/aggiornamenti/interno/applicazione/Messaggio.html" title="class in it.unina.picus.aggiornamenti.interno.applicazione">Messaggio</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/aggiornamenti/web/CanaleSse.html#SOSTITUITO" class="member-name-link">SOSTITUITO</a> - Static variable in class it.unina.picus.aggiornamenti.web.<a href="it/unina/picus/aggiornamenti/web/CanaleSse.html" title="class in it.unina.picus.aggiornamenti.web">CanaleSse</a></dt>
@@ -31135,11 +31303,19 @@ l'impronta del token, valida fino alla scadenza e utilizzabile una volta.</div>
 <dd>
 <div class="block">Returns a string representation of this record class.</div>
 </dd>
+<dt><a href="it/unina/picus/catalogo/web/ModalitaJson.html#toString()" class="member-name-link">toString()</a> - Method in record class it.unina.picus.catalogo.web.<a href="it/unina/picus/catalogo/web/ModalitaJson.html" title="class in it.unina.picus.catalogo.web">ModalitaJson</a></dt>
+<dd>
+<div class="block">Returns a string representation of this record class.</div>
+</dd>
 <dt><a href="it/unina/picus/catalogo/web/OffertaJson.html#toString()" class="member-name-link">toString()</a> - Method in record class it.unina.picus.catalogo.web.<a href="it/unina/picus/catalogo/web/OffertaJson.html" title="class in it.unina.picus.catalogo.web">OffertaJson</a></dt>
 <dd>
 <div class="block">Returns a string representation of this record class.</div>
 </dd>
 <dt><a href="it/unina/picus/catalogo/web/OfferteJson.html#toString()" class="member-name-link">toString()</a> - Method in record class it.unina.picus.catalogo.web.<a href="it/unina/picus/catalogo/web/OfferteJson.html" title="class in it.unina.picus.catalogo.web">OfferteJson</a></dt>
+<dd>
+<div class="block">Returns a string representation of this record class.</div>
+</dd>
+<dt><a href="it/unina/picus/catalogo/web/OrariJson.html#toString()" class="member-name-link">toString()</a> - Method in record class it.unina.picus.catalogo.web.<a href="it/unina/picus/catalogo/web/OrariJson.html" title="class in it.unina.picus.catalogo.web">OrariJson</a></dt>
 <dd>
 <div class="block">Returns a string representation of this record class.</div>
 </dd>
@@ -31892,6 +32068,10 @@ l'impronta del token, valida fino alla scadenza e utilizzabile una volta.</div>
 <div class="block">Returns a string representation of this record class.</div>
 </dd>
 <dt><a href="it/unina/picus/richieste/api/CoordinamentoRichiesteApi.Comando.html#toString()" class="member-name-link">toString()</a> - Method in record class it.unina.picus.richieste.api.<a href="it/unina/picus/richieste/api/CoordinamentoRichiesteApi.Comando.html" title="class in it.unina.picus.richieste.api">CoordinamentoRichiesteApi.Comando</a></dt>
+<dd>
+<div class="block">Returns a string representation of this record class.</div>
+</dd>
+<dt><a href="it/unina/picus/richieste/api/OrariTrattativaApi.FasciaOraria.html#toString()" class="member-name-link">toString()</a> - Method in record class it.unina.picus.richieste.api.<a href="it/unina/picus/richieste/api/OrariTrattativaApi.FasciaOraria.html" title="class in it.unina.picus.richieste.api">OrariTrattativaApi.FasciaOraria</a></dt>
 <dd>
 <div class="block">Returns a string representation of this record class.</div>
 </dd>
@@ -32917,6 +33097,10 @@ l'impronta del token, valida fino alla scadenza e utilizzabile una volta.</div>
 <dd>
 <div class="block">Returns the value of the <a href="./it/unina/picus/catalogo/api/CatalogoApi.OffertaOpt.html#param-tramiteProfessionista"><code>tramiteProfessionista</code></a> record component.</div>
 </dd>
+<dt><a href="it/unina/picus/catalogo/web/ModalitaJson.html#tramiteProfessionista()" class="member-name-link">tramiteProfessionista()</a> - Method in record class it.unina.picus.catalogo.web.<a href="it/unina/picus/catalogo/web/ModalitaJson.html" title="class in it.unina.picus.catalogo.web">ModalitaJson</a></dt>
+<dd>
+<div class="block">Returns the value of the <a href="./it/unina/picus/catalogo/web/ModalitaJson.html#param-tramiteProfessionista"><code>tramiteProfessionista</code></a> record component.</div>
+</dd>
 <dt><a href="it/unina/picus/catalogo/web/OffertaJson.html#tramiteProfessionista()" class="member-name-link">tramiteProfessionista()</a> - Method in record class it.unina.picus.catalogo.web.<a href="it/unina/picus/catalogo/web/OffertaJson.html" title="class in it.unina.picus.catalogo.web">OffertaJson</a></dt>
 <dd>
 <div class="block">Returns the value of the <a href="./it/unina/picus/catalogo/web/OffertaJson.html#param-tramiteProfessionista"><code>tramiteProfessionista</code></a> record component.</div>
@@ -33474,6 +33658,8 @@ valori da registrare.</div>
 <dd>
 <div class="block">Returns the value of the <a href="./it/unina/picus/agenti/web/PagineAssistentiController.PermessoChiesto.html#param-valore"><code>valore</code></a> record component.</div>
 </dd>
+<dt><a href="it/unina/picus/catalogo/web/ModalitaJson.html#valore()" class="member-name-link">valore()</a> - Method in record class it.unina.picus.catalogo.web.<a href="it/unina/picus/catalogo/web/ModalitaJson.html" title="class in it.unina.picus.catalogo.web">ModalitaJson</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/richieste/interno/dominio/FrammentoDescrizione.Testo.html#valore()" class="member-name-link">valore()</a> - Method in record class it.unina.picus.richieste.interno.dominio.<a href="it/unina/picus/richieste/interno/dominio/FrammentoDescrizione.Testo.html" title="class in it.unina.picus.richieste.interno.dominio">FrammentoDescrizione.Testo</a></dt>
 <dd>
 <div class="block">Returns the value of the <a href="./it/unina/picus/richieste/interno/dominio/FrammentoDescrizione.Testo.html#param-valore"><code>valore</code></a> record component.</div>
@@ -33529,6 +33715,10 @@ valori da registrare.</div>
 <div class="block">Returns the enum constant of this class with the specified name.</div>
 </dd>
 <dt><a href="it/unina/picus/catalogo/api/CatalogoApi.AmbitoErogazione.html#valueOf(java.lang.String)" class="member-name-link">valueOf(String)</a> - Static method in enum class it.unina.picus.catalogo.api.<a href="it/unina/picus/catalogo/api/CatalogoApi.AmbitoErogazione.html" title="enum class in it.unina.picus.catalogo.api">CatalogoApi.AmbitoErogazione</a></dt>
+<dd>
+<div class="block">Returns the enum constant of this class with the specified name.</div>
+</dd>
+<dt><a href="it/unina/picus/catalogo/interno/dominio/OffertaTerritoriale.EsitoOrari.html#valueOf(java.lang.String)" class="member-name-link">valueOf(String)</a> - Static method in enum class it.unina.picus.catalogo.interno.dominio.<a href="it/unina/picus/catalogo/interno/dominio/OffertaTerritoriale.EsitoOrari.html" title="enum class in it.unina.picus.catalogo.interno.dominio">OffertaTerritoriale.EsitoOrari</a></dt>
 <dd>
 <div class="block">Returns the enum constant of this class with the specified name.</div>
 </dd>
@@ -33821,6 +34011,11 @@ the order they are declared.</div>
 the order they are declared.</div>
 </dd>
 <dt><a href="it/unina/picus/catalogo/api/CatalogoApi.AmbitoErogazione.html#values()" class="member-name-link">values()</a> - Static method in enum class it.unina.picus.catalogo.api.<a href="it/unina/picus/catalogo/api/CatalogoApi.AmbitoErogazione.html" title="enum class in it.unina.picus.catalogo.api">CatalogoApi.AmbitoErogazione</a></dt>
+<dd>
+<div class="block">Returns an array containing the constants of this enum class, in
+the order they are declared.</div>
+</dd>
+<dt><a href="it/unina/picus/catalogo/interno/dominio/OffertaTerritoriale.EsitoOrari.html#values()" class="member-name-link">values()</a> - Static method in enum class it.unina.picus.catalogo.interno.dominio.<a href="it/unina/picus/catalogo/interno/dominio/OffertaTerritoriale.EsitoOrari.html" title="enum class in it.unina.picus.catalogo.interno.dominio">OffertaTerritoriale.EsitoOrari</a></dt>
 <dd>
 <div class="block">Returns an array containing the constants of this enum class, in
 the order they are declared.</div>
@@ -34478,6 +34673,10 @@ l'endpoint MCP tra i destinatari.</div>
 <dd>
 <div class="block">Returns the value of the <a href="./it/unina/picus/agenti/interno/applicazione/strumenti/StrumentoSchedaTrimestre.Scheda.html#param-versione"><code>versione</code></a> record component.</div>
 </dd>
+<dt><a href="it/unina/picus/catalogo/web/OrariJson.html#versione()" class="member-name-link">versione()</a> - Method in record class it.unina.picus.catalogo.web.<a href="it/unina/picus/catalogo/web/OrariJson.html" title="class in it.unina.picus.catalogo.web">OrariJson</a></dt>
+<dd>
+<div class="block">Returns the value of the <a href="./it/unina/picus/catalogo/web/OrariJson.html#param-versione"><code>versione</code></a> record component.</div>
+</dd>
 <dt><a href="it/unina/picus/monitoraggio/api/LettureMonitoraggioApi.StatoScheda.html#versione()" class="member-name-link">versione()</a> - Method in record class it.unina.picus.monitoraggio.api.<a href="it/unina/picus/monitoraggio/api/LettureMonitoraggioApi.StatoScheda.html" title="class in it.unina.picus.monitoraggio.api">LettureMonitoraggioApi.StatoScheda</a></dt>
 <dd>
 <div class="block">Returns the value of the <a href="./it/unina/picus/monitoraggio/api/LettureMonitoraggioApi.StatoScheda.html#param-versione"><code>versione</code></a> record component.</div>
@@ -34510,9 +34709,15 @@ l'endpoint MCP tra i destinatari.</div>
 <dd>
 <div class="block">Versione del protocollo servita dal server nuovo.</div>
 </dd>
+<dt><a href="it/unina/picus/catalogo/web/OrariJson.html#VERSIONE_NON_VALIDA" class="member-name-link">VERSIONE_NON_VALIDA</a> - Static variable in record class it.unina.picus.catalogo.web.<a href="it/unina/picus/catalogo/web/OrariJson.html" title="class in it.unina.picus.catalogo.web">OrariJson</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/shared/eventi/RelayOutbox.html#VERSIONE_SCHEMA" class="member-name-link">VERSIONE_SCHEMA</a> - Static variable in class it.unina.picus.shared.eventi.<a href="it/unina/picus/shared/eventi/RelayOutbox.html" title="class in it.unina.picus.shared.eventi">RelayOutbox</a></dt>
 <dd>
 <div class="block">Versione della busta e dello schema dei dati: tutti gli eventi di oggi sono alla prima.</div>
+</dd>
+<dt><a href="it/unina/picus/catalogo/interno/dominio/OffertaTerritoriale.EsitoOrari.html#VERSIONE_SUPERATA" class="member-name-link">VERSIONE_SUPERATA</a> - Enum constant in enum class it.unina.picus.catalogo.interno.dominio.<a href="it/unina/picus/catalogo/interno/dominio/OffertaTerritoriale.EsitoOrari.html" title="enum class in it.unina.picus.catalogo.interno.dominio">OffertaTerritoriale.EsitoOrari</a></dt>
+<dd>
+<div class="block">Gli orari sono cambiati dopo la lettura del client.</div>
 </dd>
 <dt><a href="it/unina/picus/agenti/interno/dominio/Collegamento.html#versioneCredenziali()" class="member-name-link">versioneCredenziali()</a> - Method in record class it.unina.picus.agenti.interno.dominio.<a href="it/unina/picus/agenti/interno/dominio/Collegamento.html" title="class in it.unina.picus.agenti.interno.dominio">Collegamento</a></dt>
 <dd>
@@ -34541,6 +34746,12 @@ l'endpoint MCP tra i destinatari.</div>
 <dt><a href="it/unina/picus/utenze/web/PrincipalePicus.html#versioneCredenziali()" class="member-name-link">versioneCredenziali()</a> - Method in record class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/PrincipalePicus.html" title="class in it.unina.picus.utenze.web">PrincipalePicus</a></dt>
 <dd>
 <div class="block">Returns the value of the <code>versioneCredenziali</code> record component.</div>
+</dd>
+<dt><a href="it/unina/picus/catalogo/web/OrariJson.html#versioneLetta()" class="member-name-link">versioneLetta()</a> - Method in record class it.unina.picus.catalogo.web.<a href="it/unina/picus/catalogo/web/OrariJson.html" title="class in it.unina.picus.catalogo.web">OrariJson</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/catalogo/api/CatalogoApi.OffertaOpt.html#versioneOrari()" class="member-name-link">versioneOrari()</a> - Method in record class it.unina.picus.catalogo.api.<a href="it/unina/picus/catalogo/api/CatalogoApi.OffertaOpt.html" title="class in it.unina.picus.catalogo.api">CatalogoApi.OffertaOpt</a></dt>
+<dd>
+<div class="block">Returns the value of the <a href="./it/unina/picus/catalogo/api/CatalogoApi.OffertaOpt.html#param-versioneOrari"><code>versioneOrari</code></a> record component.</div>
 </dd>
 <dt><a href="it/unina/picus/agenti/interno/dominio/ImpostazioneConferma.html#versioneRecord()" class="member-name-link">versioneRecord()</a> - Method in record class it.unina.picus.agenti.interno.dominio.<a href="it/unina/picus/agenti/interno/dominio/ImpostazioneConferma.html" title="class in it.unina.picus.agenti.interno.dominio">ImpostazioneConferma</a></dt>
 <dd>

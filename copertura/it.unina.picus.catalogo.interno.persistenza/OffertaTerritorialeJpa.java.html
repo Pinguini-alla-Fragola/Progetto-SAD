@@ -3,6 +3,7 @@
 import it.unina.picus.catalogo.api.CatalogoApi.FasciaSettimanale;
 import it.unina.picus.catalogo.api.CatalogoApi.OffertaOpt;
 import it.unina.picus.catalogo.interno.dominio.OffertaTerritoriale;
+import it.unina.picus.catalogo.interno.dominio.OrarioSettimanale;
 import it.unina.picus.shared.LetturaConLock;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
@@ -11,10 +12,13 @@ import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 /** JPA per le entità e JDBC per le offerte con orari, nella stessa transazione. */
@@ -30,103 +34,168 @@ class OffertaTerritorialeJpa implements OffertaTerritoriale {
      * @param entityManager gestore delle entità del catalogo
      * @param jdbc lettura congiunta e scrittura in blocco degli orari nella stessa transazione
      */
-<span class="fc" id="L33">    OffertaTerritorialeJpa(EntityManager entityManager, JdbcTemplate jdbc) {</span>
-<span class="fc" id="L34">        this.jdbc = jdbc;</span>
-<span class="fc" id="L35">        this.entityManager = entityManager;</span>
-<span class="fc" id="L36">    }</span>
+<span class="fc" id="L37">    OffertaTerritorialeJpa(EntityManager entityManager, JdbcTemplate jdbc) {</span>
+<span class="fc" id="L38">        this.jdbc = jdbc;</span>
+<span class="fc" id="L39">        this.entityManager = entityManager;</span>
+<span class="fc" id="L40">    }</span>
 
     @Override
     public List&lt;OffertaOpt&gt; elencoOffertaOpt(UUID optId) {
-<span class="fc" id="L40">        return jdbc.query(&quot;&quot;&quot;</span>
-                select o.misura_id, o.tramite_professionista, f.giorno, f.inizio, f.fine
+<span class="fc" id="L44">        return jdbc.query(&quot;&quot;&quot;</span>
+                select o.misura_id, o.tramite_professionista, o.versione_orari, f.giorno, f.inizio, f.fine
                 from catalogo_offerte_opt o
                 left join catalogo_orari_settimanali f using (opt_id, misura_id)
                 where o.opt_id = ? and o.attiva
                 order by o.misura_id, f.giorno, f.inizio, f.fine
                 &quot;&quot;&quot;, righe -&gt; {
-<span class="fc" id="L47">            var gruppi = new LinkedHashMap&lt;Misura, List&lt;FasciaSettimanale&gt;&gt;();</span>
-<span class="fc bfc" id="L48" title="All 2 branches covered.">            while (righe.next()) {</span>
-<span class="fc" id="L49">                var misura = new Misura(righe.getLong(&quot;misura_id&quot;), righe.getBoolean(&quot;tramite_professionista&quot;));</span>
-<span class="fc" id="L50">                var fasce = gruppi.computeIfAbsent(misura, chiave -&gt; new ArrayList&lt;&gt;());</span>
-<span class="fc bfc" id="L51" title="All 2 branches covered.">                if (righe.getObject(&quot;giorno&quot;) != null) {</span>
-<span class="fc" id="L52">                    fasce.add(new FasciaSettimanale(righe.getInt(&quot;giorno&quot;),</span>
-<span class="fc" id="L53">                            righe.getObject(&quot;inizio&quot;, LocalTime.class).toString(),</span>
-<span class="fc" id="L54">                            righe.getObject(&quot;fine&quot;, LocalTime.class).toString()));</span>
+<span class="fc" id="L51">            var gruppi = new LinkedHashMap&lt;Misura, List&lt;FasciaSettimanale&gt;&gt;();</span>
+<span class="fc bfc" id="L52" title="All 2 branches covered.">            while (righe.next()) {</span>
+<span class="fc" id="L53">                var misura = new Misura(righe.getLong(&quot;misura_id&quot;), righe.getBoolean(&quot;tramite_professionista&quot;),</span>
+<span class="fc" id="L54">                        righe.getInt(&quot;versione_orari&quot;));</span>
+<span class="fc" id="L55">                var fasce = gruppi.computeIfAbsent(misura, chiave -&gt; new ArrayList&lt;&gt;());</span>
+<span class="fc bfc" id="L56" title="All 2 branches covered.">                if (righe.getObject(&quot;giorno&quot;) != null) {</span>
+<span class="fc" id="L57">                    fasce.add(fascia(righe));</span>
                 }
-<span class="fc" id="L56">            }</span>
-<span class="fc" id="L57">            return gruppi.entrySet().stream().map(voce -&gt; voce.getKey().offerta(voce.getValue())).toList();</span>
+<span class="fc" id="L59">            }</span>
+<span class="fc" id="L60">            return gruppi.entrySet().stream().map(voce -&gt; voce.getKey().offerta(voce.getValue())).toList();</span>
         }, optId);
     }
 
     /** La LEFT JOIN conserva anche le misure storiche senza orari. */
-<span class="fc" id="L62">    private record Misura(long id, boolean esterna) {</span>
+<span class="fc" id="L65">    private record Misura(long id, boolean esterna, int versione) {</span>
         OffertaOpt offerta(List&lt;FasciaSettimanale&gt; fasce) {
-<span class="fc" id="L64">            return new OffertaOpt(id, esterna, fasce);</span>
+<span class="fc" id="L67">            return new OffertaOpt(id, esterna, fasce, versione);</span>
         }
+    }
+
+    private static FasciaSettimanale fascia(ResultSet riga) throws SQLException {
+<span class="fc" id="L72">        return new FasciaSettimanale(riga.getInt(&quot;giorno&quot;), riga.getObject(&quot;inizio&quot;, LocalTime.class).toString(),</span>
+<span class="fc" id="L73">                riga.getObject(&quot;fine&quot;, LocalTime.class).toString());</span>
     }
 
     /** L'upsert serializza le sostituzioni concorrenti degli orari della stessa coppia OPT e misura. */
     @Override
     @Transactional(propagation = Propagation.MANDATORY)
     public void registraOffertaOpt(UUID optId, OffertaOpt voce) {
-<span class="fc" id="L72">        jdbc.update(&quot;&quot;&quot;</span>
+<span class="fc" id="L80">        jdbc.update(&quot;&quot;&quot;</span>
                 insert into catalogo_offerte_opt (opt_id, misura_id, tramite_professionista, attiva)
                 values (?, ?, ?, true)
                 on conflict (opt_id, misura_id)
-                do update set tramite_professionista = excluded.tramite_professionista, attiva = true
-<span class="fc" id="L77">                &quot;&quot;&quot;, optId, voce.misuraId(), voce.tramiteProfessionista());</span>
-<span class="fc" id="L78">        jdbc.update(&quot;delete from catalogo_orari_settimanali where opt_id = ? and misura_id = ?&quot;, optId, voce.misuraId());</span>
-<span class="fc" id="L79">        jdbc.batchUpdate(&quot;&quot;&quot;</span>
+                do update set tramite_professionista = excluded.tramite_professionista, attiva = true,
+                    versione_orari = catalogo_offerte_opt.versione_orari + 1
+<span class="fc" id="L86">                &quot;&quot;&quot;, optId, voce.misuraId(), voce.tramiteProfessionista());</span>
+<span class="fc" id="L87">        scriviOrari(optId, voce.misuraId(), voce.fasce());</span>
+<span class="fc" id="L88">    }</span>
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public boolean cambiaModalitaOpt(UUID optId, long misuraId, boolean tramiteProfessionista) {
+<span class="nc bnc" id="L93" title="All 2 branches missed.">        return jdbc.update(&quot;&quot;&quot;</span>
+                update catalogo_offerte_opt set tramite_professionista = ?
+                where opt_id = ? and misura_id = ? and attiva
+<span class="nc" id="L96">                &quot;&quot;&quot;, tramiteProfessionista, optId, misuraId) &gt; 0;</span>
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * &lt;p&gt;L'aggiornamento condizionato della versione blocca la riga: due salvataggi dalla stessa versione non
+     * possono riuscire entrambi.&lt;/p&gt;
+     */
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public EsitoOrari sostituisciOrari(UUID optId, long misuraId, List&lt;FasciaSettimanale&gt; fasce, int versioneLetta) {
+<span class="fc" id="L108">        int aggiornate = jdbc.update(&quot;&quot;&quot;</span>
+                update catalogo_offerte_opt set versione_orari = versione_orari + 1
+                where opt_id = ? and misura_id = ? and attiva and versione_orari = ?
+<span class="fc" id="L111">                &quot;&quot;&quot;, optId, misuraId, versioneLetta);</span>
+<span class="fc bfc" id="L112" title="All 2 branches covered.">        if (aggiornate == 0) {</span>
+            // L'offerta attiva c'è ma su un'altra versione, oppure manca o è ritirata.
+<span class="fc" id="L114">            return jdbc.query(&quot;&quot;&quot;</span>
+                    select 1 from catalogo_offerte_opt where opt_id = ? and misura_id = ? and attiva
+<span class="fc bfc" id="L116" title="All 2 branches covered.">                    &quot;&quot;&quot;, righe -&gt; righe.next() ? EsitoOrari.VERSIONE_SUPERATA : EsitoOrari.OFFERTA_ASSENTE,</span>
+<span class="fc" id="L117">                    optId, misuraId);</span>
+        }
+<span class="fc" id="L119">        scriviOrari(optId, misuraId, fasce);</span>
+<span class="fc" id="L120">        return EsitoOrari.SALVATI;</span>
+    }
+
+    @Override
+    public Optional&lt;List&lt;FasciaSettimanale&gt;&gt; orariOffertaOpt(UUID optId, long misuraId) {
+<span class="fc" id="L125">        return jdbc.query(&quot;&quot;&quot;</span>
+                select f.giorno, f.inizio, f.fine
+                from catalogo_offerte_opt o
+                left join catalogo_orari_settimanali f using (opt_id, misura_id)
+                where o.opt_id = ? and o.misura_id = ? and o.attiva
+                order by f.giorno, f.inizio, f.fine
+                &quot;&quot;&quot;, righe -&gt; {
+<span class="fc bfc" id="L132" title="All 2 branches covered.">            if (!righe.next()) {</span>
+<span class="fc" id="L133">                return Optional.&lt;List&lt;FasciaSettimanale&gt;&gt;empty();</span>
+            }
+<span class="fc" id="L135">            var fasce = new ArrayList&lt;FasciaSettimanale&gt;();</span>
+            do {
+<span class="fc bfc" id="L137" title="All 2 branches covered.">                if (righe.getObject(&quot;giorno&quot;) != null) {</span>
+<span class="fc" id="L138">                    fasce.add(fascia(righe));</span>
+                }
+<span class="fc bfc" id="L140" title="All 2 branches covered.">            } while (righe.next());</span>
+<span class="fc" id="L141">            return Optional.&lt;List&lt;FasciaSettimanale&gt;&gt;of(List.copyOf(fasce));</span>
+<span class="fc" id="L142">        }, optId, misuraId);</span>
+    }
+
+    /** Sostituisce le righe degli orari con la versione normalizzata, senza doppioni né sovrapposizioni. */
+    private void scriviOrari(UUID optId, long misuraId, List&lt;FasciaSettimanale&gt; fasce) {
+<span class="fc" id="L147">        jdbc.update(&quot;delete from catalogo_orari_settimanali where opt_id = ? and misura_id = ?&quot;, optId, misuraId);</span>
+<span class="fc" id="L148">        jdbc.batchUpdate(&quot;&quot;&quot;</span>
                 insert into catalogo_orari_settimanali (opt_id, misura_id, giorno, inizio, fine)
                 values (?, ?, ?, ?, ?)
-<span class="fc" id="L82">                &quot;&quot;&quot;, voce.fasce().stream().distinct().toList(), 100, (comando, fascia) -&gt; {</span>
-<span class="fc" id="L83">            comando.setObject(1, optId);</span>
-<span class="fc" id="L84">            comando.setLong(2, voce.misuraId());</span>
-<span class="fc" id="L85">            comando.setInt(3, fascia.giorno());</span>
-<span class="fc" id="L86">            comando.setObject(4, LocalTime.parse(fascia.inizio()));</span>
-<span class="fc" id="L87">            comando.setObject(5, LocalTime.parse(fascia.fine()));</span>
-<span class="fc" id="L88">        });</span>
-<span class="fc" id="L89">    }</span>
+<span class="fc" id="L151">                &quot;&quot;&quot;, OrarioSettimanale.normalizza(fasce), 100, (comando, fascia) -&gt; {</span>
+<span class="fc" id="L152">            comando.setObject(1, optId);</span>
+<span class="fc" id="L153">            comando.setLong(2, misuraId);</span>
+<span class="fc" id="L154">            comando.setInt(3, fascia.giorno());</span>
+<span class="fc" id="L155">            comando.setObject(4, LocalTime.parse(fascia.inizio()));</span>
+<span class="fc" id="L156">            comando.setObject(5, LocalTime.parse(fascia.fine()));</span>
+<span class="fc" id="L157">        });</span>
+<span class="fc" id="L158">    }</span>
 
     @Override
     @Transactional(propagation = Propagation.MANDATORY)
     public boolean ritiraOffertaOpt(UUID optId, long misuraId) {
-<span class="fc" id="L94">        return entityManager.createQuery(&quot;&quot;&quot;</span>
+<span class="fc" id="L163">        return entityManager.createQuery(&quot;&quot;&quot;</span>
                 update OffertaOptJpa o set o.attiva = false
                 where o.id.optId = :optId and o.id.misuraId = :misuraId and o.attiva = true
-<span class="fc bfc" id="L97" title="All 2 branches covered.">                &quot;&quot;&quot;).setParameter(&quot;optId&quot;, optId).setParameter(&quot;misuraId&quot;, misuraId).executeUpdate() &gt; 0;</span>
+<span class="fc bfc" id="L166" title="All 2 branches covered.">                &quot;&quot;&quot;).setParameter(&quot;optId&quot;, optId).setParameter(&quot;misuraId&quot;, misuraId).executeUpdate() &gt; 0;</span>
     }
 
     @Override
     public List&lt;UUID&gt; optAttivePerMisura(long misuraId) {
-<span class="fc" id="L102">        return entityManager.createQuery(&quot;&quot;&quot;</span>
+<span class="fc" id="L171">        return entityManager.createQuery(&quot;&quot;&quot;</span>
                 select o.id.optId from OffertaOptJpa o where o.id.misuraId = :misura and o.attiva = true
-<span class="fc" id="L104">                &quot;&quot;&quot;, UUID.class).setParameter(&quot;misura&quot;, misuraId).getResultList();</span>
+<span class="fc" id="L173">                &quot;&quot;&quot;, UUID.class).setParameter(&quot;misura&quot;, misuraId).getResultList();</span>
     }
 
     @Override
     public List&lt;String&gt; comuniLimitrofi(String comune) {
-<span class="fc" id="L109">        return entityManager.createQuery(&quot;&quot;&quot;</span>
+<span class="fc" id="L178">        return entityManager.createQuery(&quot;&quot;&quot;</span>
                 select case when a.comuneA = :comune then a.comuneB else a.comuneA end
                 from AdiacenzaJpa a where a.comuneA = :comune or a.comuneB = :comune
-<span class="fc" id="L112">                &quot;&quot;&quot;, String.class).setParameter(&quot;comune&quot;, comune).getResultList();</span>
+<span class="fc" id="L181">                &quot;&quot;&quot;, String.class).setParameter(&quot;comune&quot;, comune).getResultList();</span>
     }
 
     @Override
     public boolean bloccaOfferta(UUID optId, long misuraId) {
-<span class="fc" id="L117">        return LetturaConLock.blocca(entityManager, OffertaOptJpa.class, new OffertaOptJpa.Chiave(optId, misuraId),</span>
+<span class="fc" id="L186">        return LetturaConLock.blocca(entityManager, OffertaOptJpa.class, new OffertaOptJpa.Chiave(optId, misuraId),</span>
                         LockModeType.PESSIMISTIC_READ)
-<span class="fc" id="L119">                .map(OffertaOptJpa::attiva).orElse(false);</span>
+<span class="fc" id="L188">                .map(OffertaOptJpa::attiva).orElse(false);</span>
     }
 
     @Override
     public boolean bloccaAdiacenza(String primo, String secondo) {
-<span class="fc" id="L124">        return !entityManager.createQuery(&quot;&quot;&quot;</span>
+<span class="fc" id="L193">        return !entityManager.createQuery(&quot;&quot;&quot;</span>
                 select a from AdiacenzaJpa a
                 where (a.comuneA = :primo and a.comuneB = :secondo)
                    or (a.comuneA = :secondo and a.comuneB = :primo)
-<span class="fc" id="L128">                &quot;&quot;&quot;, AdiacenzaJpa.class).setParameter(&quot;primo&quot;, primo).setParameter(&quot;secondo&quot;, secondo)</span>
-<span class="fc bfc" id="L129" title="All 2 branches covered.">                .setLockMode(LockModeType.PESSIMISTIC_READ).getResultList().isEmpty();</span>
+<span class="fc" id="L197">                &quot;&quot;&quot;, AdiacenzaJpa.class).setParameter(&quot;primo&quot;, primo).setParameter(&quot;secondo&quot;, secondo)</span>
+<span class="fc bfc" id="L198" title="All 2 branches covered.">                .setLockMode(LockModeType.PESSIMISTIC_READ).getResultList().isEmpty();</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

@@ -60,6 +60,33 @@ public class OffertaOptController {
 <span class="fc" id="L60">    }</span>
 
     /**
+     * Cambia la modalità di una misura già offerta dall'OPT autenticata, senza toccarne gli orari.
+     *
+     * @param attore identità verificata ricavata dalla sessione
+     * @param misuraId identificativo della misura offerta
+     * @param corpo corpo JSON con il solo campo {@code tramiteProfessionista}
+     */
+    @PutMapping(value = &quot;/misure/{misuraId}/modalita&quot;, consumes = MediaType.APPLICATION_JSON_VALUE)
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void cambiaModalita(IdentitaAutenticata attore, @PathVariable long misuraId,
+            @RequestBody ModalitaJson corpo) {
+<span class="nc" id="L73">        offerta.cambiaModalitaOpt(attore, misuraId, corpo.valore());</span>
+<span class="nc" id="L74">    }</span>
+
+    /**
+     * Sostituisce gli orari di una misura già offerta dall'OPT autenticata, senza toccarne la modalità.
+     *
+     * @param attore identità verificata ricavata dalla sessione
+     * @param misuraId identificativo della misura offerta
+     * @param corpo corpo JSON con la versione letta e le nuove fasce
+     */
+    @PutMapping(value = &quot;/misure/{misuraId}/orari&quot;, consumes = MediaType.APPLICATION_JSON_VALUE)
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void aggiornaOrari(IdentitaAutenticata attore, @PathVariable long misuraId, @RequestBody OrariJson corpo) {
+<span class="fc" id="L86">        offerta.aggiornaOrariOpt(attore, misuraId, corpo.fasceIndicate(), corpo.versioneLetta());</span>
+<span class="fc" id="L87">    }</span>
+
+    /**
      * Aggiunge all'offerta della OPT autenticata più misure con la stessa modalità, in un solo comando.
      *
      * @param attore identità verificata ricavata dalla sessione
@@ -68,8 +95,8 @@ public class OffertaOptController {
     @PutMapping(value = &quot;/misure&quot;, consumes = MediaType.APPLICATION_JSON_VALUE)
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void registraTutte(IdentitaAutenticata attore, @RequestBody OfferteJson corpo) {
-<span class="fc" id="L71">        offerta.registraOfferteOpt(attore, corpo.offerte());</span>
-<span class="fc" id="L72">    }</span>
+<span class="fc" id="L98">        offerta.registraOfferteOpt(attore, corpo.offerte());</span>
+<span class="fc" id="L99">    }</span>
 
     /**
      * Ritira la dichiarazione corrente della OPT autenticata.
@@ -80,7 +107,7 @@ public class OffertaOptController {
     @DeleteMapping(&quot;/misure/{misuraId}&quot;)
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void ritira(IdentitaAutenticata attore, @PathVariable long misuraId) {
-<span class="fc" id="L83">        offerta.ritiraOffertaOpt(attore, misuraId);</span>
-<span class="fc" id="L84">    }</span>
+<span class="fc" id="L110">        offerta.ritiraOffertaOpt(attore, misuraId);</span>
+<span class="fc" id="L111">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

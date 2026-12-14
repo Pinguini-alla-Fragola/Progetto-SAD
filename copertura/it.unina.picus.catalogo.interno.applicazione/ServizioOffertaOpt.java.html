@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ServizioOffertaOpt.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.catalogo.interno.applicazione</a> &gt; <span class="el_source">ServizioOffertaOpt.java</span></div><h1>ServizioOffertaOpt.java</h1><pre class="source lang-java linenums">package it.unina.picus.catalogo.interno.applicazione;
 
+import it.unina.picus.catalogo.api.CatalogoApi.FasciaSettimanale;
 import it.unina.picus.catalogo.api.CatalogoApi.OffertaOpt;
 import it.unina.picus.catalogo.api.GestioneOffertaOptApi;
 import it.unina.picus.catalogo.interno.dominio.MisuraDiCatalogo;
@@ -7,6 +8,8 @@ import it.unina.picus.catalogo.interno.dominio.MisuraNonOffribileException;
 import it.unina.picus.catalogo.interno.dominio.MisuraRepository;
 import it.unina.picus.catalogo.interno.dominio.OffertaNonTrovataException;
 import it.unina.picus.catalogo.interno.dominio.OffertaTerritoriale;
+import it.unina.picus.catalogo.interno.dominio.OffertaTerritoriale.EsitoOrari;
+import it.unina.picus.catalogo.interno.dominio.OrariCambiatiException;
 import it.unina.picus.catalogo.interno.dominio.RegoleAccessoCatalogo;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.RuoloUtente;
@@ -17,12 +20,15 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Comparator;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 /** Coordina le operazioni sull'offerta delle OPT e delimita le relative transazioni. */
 @Service
 @Transactional(readOnly = true)
 class ServizioOffertaOpt implements GestioneOffertaOptApi {
+    private static final String OFFERTA_ASSENTE = &quot;Offerta corrente non trovata&quot;;
+
     private final OffertaTerritoriale offerta;
     private final MisuraRepository misure;
     private final UtenzeApi utenze;
@@ -37,20 +43,20 @@ class ServizioOffertaOpt implements GestioneOffertaOptApi {
      * @param segnali segnali per chi legge l'offerta
      */
     ServizioOffertaOpt(OffertaTerritoriale offerta, MisuraRepository misure, UtenzeApi utenze,
-<span class="fc" id="L40">            SegnaliCatalogo segnali) {</span>
-<span class="fc" id="L41">        this.offerta = offerta;</span>
-<span class="fc" id="L42">        this.misure = misure;</span>
-<span class="fc" id="L43">        this.utenze = utenze;</span>
-<span class="fc" id="L44">        this.segnali = segnali;</span>
-<span class="fc" id="L45">    }</span>
+<span class="fc" id="L46">            SegnaliCatalogo segnali) {</span>
+<span class="fc" id="L47">        this.offerta = offerta;</span>
+<span class="fc" id="L48">        this.misure = misure;</span>
+<span class="fc" id="L49">        this.utenze = utenze;</span>
+<span class="fc" id="L50">        this.segnali = segnali;</span>
+<span class="fc" id="L51">    }</span>
 
     /** {@inheritDoc} */
     @Override
     public List&lt;OffertaOpt&gt; elencoOffertaOpt(IdentitaAutenticata attore, UUID optId) {
-<span class="fc" id="L50">        RegoleAccessoCatalogo.verificaLetturaOfferta(attore, optId);</span>
-<span class="fc bfc" id="L51" title="All 2 branches covered.">        utenze.cercaAccount(optId).filter(account -&gt; account.ruolo() == RuoloUtente.OPT)</span>
-<span class="fc" id="L52">                .orElseThrow(() -&gt; new OffertaNonTrovataException(&quot;OPT non trovata&quot;));</span>
-<span class="fc" id="L53">        return offerta.elencoOffertaOpt(optId);</span>
+<span class="fc" id="L56">        RegoleAccessoCatalogo.verificaLetturaOfferta(attore, optId);</span>
+<span class="fc bfc" id="L57" title="All 2 branches covered.">        utenze.cercaAccount(optId).filter(account -&gt; account.ruolo() == RuoloUtente.OPT)</span>
+<span class="fc" id="L58">                .orElseThrow(() -&gt; new OffertaNonTrovataException(&quot;OPT non trovata&quot;));</span>
+<span class="fc" id="L59">        return offerta.elencoOffertaOpt(optId);</span>
     }
 
     /**
@@ -62,21 +68,67 @@ class ServizioOffertaOpt implements GestioneOffertaOptApi {
     @Override
     @Transactional
     public void registraOfferteOpt(IdentitaAutenticata attore, List&lt;OffertaOpt&gt; offerte) {
-<span class="fc" id="L65">        UUID optId = RegoleAccessoCatalogo.verificaOpt(attore);</span>
-<span class="pc bpc" id="L66" title="2 of 4 branches missed.">        if (offerte.isEmpty() || offerte.stream().anyMatch(voce -&gt; voce.fasce().isEmpty())) {</span>
-<span class="nc" id="L67">            throw new IllegalArgumentException(&quot;Indica almeno una fascia per ogni misura&quot;);</span>
+<span class="fc" id="L71">        UUID optId = RegoleAccessoCatalogo.verificaOpt(attore);</span>
+<span class="pc bpc" id="L72" title="2 of 4 branches missed.">        if (offerte.isEmpty() || offerte.stream().anyMatch(voce -&gt; voce.fasce().isEmpty())) {</span>
+<span class="nc" id="L73">            throw new IllegalArgumentException(&quot;Indica almeno una fascia per ogni misura&quot;);</span>
         }
-<span class="fc" id="L69">        var ordinate = offerte.stream().sorted(Comparator.comparingLong(OffertaOpt::misuraId)).toList();</span>
-<span class="fc bfc" id="L70" title="All 2 branches covered.">        for (OffertaOpt voce : ordinate) {</span>
-<span class="fc" id="L71">            misure.bloccaInLettura(voce.misuraId()).filter(MisuraDiCatalogo::attiva)</span>
-<span class="fc" id="L72">                    .orElseThrow(MisuraNonOffribileException::new);</span>
-<span class="fc" id="L73">        }</span>
-<span class="fc bfc" id="L74" title="All 2 branches covered.">        for (OffertaOpt voce : ordinate) {</span>
-<span class="fc" id="L75">            bloccaProfiloOpt(optId, voce.misuraId());</span>
-<span class="fc" id="L76">            offerta.registraOffertaOpt(optId, voce);</span>
-<span class="fc" id="L77">        }</span>
-<span class="fc" id="L78">        segnali.offerta(optId);</span>
-<span class="fc" id="L79">    }</span>
+<span class="fc" id="L75">        var ordinate = offerte.stream().sorted(Comparator.comparingLong(OffertaOpt::misuraId)).toList();</span>
+<span class="fc bfc" id="L76" title="All 2 branches covered.">        for (OffertaOpt voce : ordinate) {</span>
+<span class="fc" id="L77">            bloccaMisuraAttiva(voce.misuraId());</span>
+<span class="fc" id="L78">        }</span>
+<span class="fc bfc" id="L79" title="All 2 branches covered.">        for (OffertaOpt voce : ordinate) {</span>
+<span class="fc" id="L80">            bloccaProfiloOpt(optId, voce.misuraId());</span>
+<span class="fc" id="L81">            offerta.registraOffertaOpt(optId, voce);</span>
+<span class="fc" id="L82">        }</span>
+<span class="fc" id="L83">        segnali.offerta(optId);</span>
+<span class="fc" id="L84">    }</span>
+
+    /** {@inheritDoc} */
+    @Override
+    public Optional&lt;List&lt;FasciaSettimanale&gt;&gt; orariOffertaOpt(IdentitaAutenticata attore, UUID optId, long misuraId) {
+<span class="fc" id="L89">        RegoleAccessoCatalogo.verificaLetturaOfferta(attore, optId);</span>
+<span class="fc" id="L90">        return offerta.orariOffertaOpt(optId, misuraId);</span>
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * &lt;p&gt;Segue l'ordine di blocco della dichiarazione: misura, poi profilo.&lt;/p&gt;
+     */
+    @Override
+    @Transactional
+    public void cambiaModalitaOpt(IdentitaAutenticata attore, long misuraId, boolean tramiteProfessionista) {
+<span class="nc" id="L101">        UUID optId = RegoleAccessoCatalogo.verificaOpt(attore);</span>
+<span class="nc" id="L102">        bloccaMisuraAttiva(misuraId);</span>
+<span class="nc" id="L103">        bloccaProfiloOpt(optId, misuraId);</span>
+<span class="nc bnc" id="L104" title="All 2 branches missed.">        if (!offerta.cambiaModalitaOpt(optId, misuraId, tramiteProfessionista)) {</span>
+<span class="nc" id="L105">            throw new OffertaNonTrovataException(OFFERTA_ASSENTE);</span>
+        }
+<span class="nc" id="L107">        segnali.offerta(optId);</span>
+<span class="nc" id="L108">    }</span>
+
+    /**
+     * {@inheritDoc}
+     *
+     * &lt;p&gt;Segue l'ordine di blocco della dichiarazione: misura, poi profilo, poi la riga dell'offerta.&lt;/p&gt;
+     */
+    @Override
+    @Transactional
+    public void aggiornaOrariOpt(IdentitaAutenticata attore, long misuraId, List&lt;FasciaSettimanale&gt; fasce,
+            int versioneLetta) {
+<span class="fc" id="L119">        UUID optId = RegoleAccessoCatalogo.verificaOpt(attore);</span>
+<span class="pc bpc" id="L120" title="1 of 2 branches missed.">        if (fasce.isEmpty()) {</span>
+<span class="nc" id="L121">            throw new IllegalArgumentException(&quot;Indica almeno una fascia&quot;);</span>
+        }
+<span class="fc" id="L123">        bloccaMisuraAttiva(misuraId);</span>
+<span class="fc" id="L124">        bloccaProfiloOpt(optId, misuraId);</span>
+<span class="fc" id="L125">        EsitoOrari esito = offerta.sostituisciOrari(optId, misuraId, fasce, versioneLetta);</span>
+<span class="pc bpc" id="L126" title="1 of 4 branches missed.">        switch (esito) {</span>
+<span class="fc" id="L127">            case OFFERTA_ASSENTE -&gt; throw new OffertaNonTrovataException(OFFERTA_ASSENTE);</span>
+<span class="fc" id="L128">            case VERSIONE_SUPERATA -&gt; throw new OrariCambiatiException();</span>
+<span class="fc" id="L129">            case SALVATI -&gt; segnali.offerta(optId);</span>
+        }
+<span class="fc" id="L131">    }</span>
 
     /**
      * {@inheritDoc}
@@ -86,17 +138,21 @@ class ServizioOffertaOpt implements GestioneOffertaOptApi {
     @Override
     @Transactional
     public void ritiraOffertaOpt(IdentitaAutenticata attore, long misuraId) {
-<span class="fc" id="L89">        UUID optId = RegoleAccessoCatalogo.verificaOpt(attore);</span>
-<span class="fc" id="L90">        bloccaProfiloOpt(optId, misuraId);</span>
-<span class="fc bfc" id="L91" title="All 2 branches covered.">        if (!offerta.ritiraOffertaOpt(optId, misuraId)) {</span>
-<span class="fc" id="L92">            throw new OffertaNonTrovataException(&quot;Offerta corrente non trovata&quot;);</span>
+<span class="fc" id="L141">        UUID optId = RegoleAccessoCatalogo.verificaOpt(attore);</span>
+<span class="fc" id="L142">        bloccaProfiloOpt(optId, misuraId);</span>
+<span class="fc bfc" id="L143" title="All 2 branches covered.">        if (!offerta.ritiraOffertaOpt(optId, misuraId)) {</span>
+<span class="fc" id="L144">            throw new OffertaNonTrovataException(OFFERTA_ASSENTE);</span>
         }
-<span class="fc" id="L94">        segnali.offerta(optId);</span>
-<span class="fc" id="L95">    }</span>
+<span class="fc" id="L146">        segnali.offerta(optId);</span>
+<span class="fc" id="L147">    }</span>
+
+    private void bloccaMisuraAttiva(long misuraId) {
+<span class="fc" id="L150">        misure.bloccaInLettura(misuraId).filter(MisuraDiCatalogo::attiva).orElseThrow(MisuraNonOffribileException::new);</span>
+<span class="fc" id="L151">    }</span>
 
     private void bloccaProfiloOpt(UUID optId, long misuraId) {
-<span class="fc" id="L98">        RegoleAccessoCatalogo.verificaProfiloOpt(utenze.bloccaProfiloPerMisura(optId, misuraId)</span>
-<span class="pc bpc" id="L99" title="1 of 2 branches missed.">                .filter(profilo -&gt; profilo.tipo() == TipoErogatore.OPT).isPresent());</span>
-<span class="fc" id="L100">    }</span>
+<span class="fc" id="L154">        RegoleAccessoCatalogo.verificaProfiloOpt(utenze.bloccaProfiloPerMisura(optId, misuraId)</span>
+<span class="pc bpc" id="L155" title="1 of 2 branches missed.">                .filter(profilo -&gt; profilo.tipo() == TipoErogatore.OPT).isPresent());</span>
+<span class="fc" id="L156">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

@@ -62,6 +62,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
+<li><a href="#%3Cinit%3E(long,boolean,java.util.List,int)" tabindex="0">OffertaOpt(long, boolean, List, int)</a></li>
 <li><a href="#%3Cinit%3E(long,boolean,java.util.List)" tabindex="0">OffertaOpt(long, boolean, List)</a></li>
 </ol>
 </li>
@@ -73,6 +74,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#misuraId()" tabindex="0">misuraId()</a></li>
 <li><a href="#tramiteProfessionista()" tabindex="0">tramiteProfessionista()</a></li>
 <li><a href="#fasce()" tabindex="0">fasce()</a></li>
+<li><a href="#versioneOrari()" tabindex="0">versioneOrari()</a></li>
 </ol>
 </li>
 </ol>
@@ -93,6 +95,7 @@ loadScripts(document, 'script');</script>
 <dd><code><span id="param-misuraId">misuraId</span></code> - identificativo stabile della misura offerta</dd>
 <dd><code><span id="param-tramiteProfessionista">tramiteProfessionista</span></code> - indica se la OPT si avvale di un professionista esterno</dd>
 <dd><code><span id="param-fasce">fasce</span></code> - orari settimanali, vuoti per le sole offerte storiche da completare</dd>
+<dd><code><span id="param-versioneOrari">versioneOrari</span></code> - versione degli orari letti, da indicare quando li si sostituisce</dd>
 </dl>
 <dl class="notes">
 <dt>Enclosing class:</dt>
@@ -100,7 +103,7 @@ loadScripts(document, 'script');</script>
 </dl>
 <hr>
 <div class="horizontal-scroll">
-<div class="type-signature"><span class="modifiers">public static record </span><span class="element-name type-name-label">CatalogoApi.OffertaOpt</span>(long&nbsp;misuraId, boolean&nbsp;tramiteProfessionista, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="CatalogoApi.FasciaSettimanale.html" title="class in it.unina.picus.catalogo.api">CatalogoApi.FasciaSettimanale</a>&gt;&nbsp;fasce)
+<div class="type-signature"><span class="modifiers">public static record </span><span class="element-name type-name-label">CatalogoApi.OffertaOpt</span>(long&nbsp;misuraId, boolean&nbsp;tramiteProfessionista, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="CatalogoApi.FasciaSettimanale.html" title="class in it.unina.picus.catalogo.api">CatalogoApi.FasciaSettimanale</a>&gt;&nbsp;fasce, int&nbsp;versioneOrari)
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Record.html" title="class or interface in java.lang" class="external-link">Record</a></span></div>
 <div class="block">Dichiarazione di offerta riferita a una misura del catalogo.</div>
 </div>
@@ -119,6 +122,13 @@ loadScripts(document, 'script');</script>
  boolean&nbsp;tramiteProfessionista,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="CatalogoApi.FasciaSettimanale.html" title="class in it.unina.picus.catalogo.api">CatalogoApi.FasciaSettimanale</a>&gt;&nbsp;fasce)</code></div>
 <div class="col-last even-row-color">
+<div class="block">Dichiarazione da registrare, senza una versione letta.</div>
+</div>
+<div class="col-constructor-name odd-row-color"><code><a href="#%3Cinit%3E(long,boolean,java.util.List,int)" class="member-name-link">OffertaOpt</a><wbr>(long&nbsp;misuraId,
+ boolean&nbsp;tramiteProfessionista,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="CatalogoApi.FasciaSettimanale.html" title="class in it.unina.picus.catalogo.api">CatalogoApi.FasciaSettimanale</a>&gt;&nbsp;fasce,
+ int&nbsp;versioneOrari)</code></div>
+<div class="col-last odd-row-color">
 <div class="block">Conserva una copia immutabile degli orari dichiarati.</div>
 </div>
 </div>
@@ -165,6 +175,11 @@ loadScripts(document, 'script');</script>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns the value of the <a href="#param-tramiteProfessionista"><code>tramiteProfessionista</code></a> record component.</div>
 </div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>int</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#versioneOrari()" class="member-name-link">versioneOrari</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Returns the value of the <a href="#param-versioneOrari"><code>versioneOrari</code></a> record component.</div>
+</div>
 </div>
 </div>
 </div>
@@ -183,13 +198,31 @@ loadScripts(document, 'script');</script>
 <h2>Constructor Details</h2>
 <ul class="member-list">
 <li>
+<section class="detail" id="&lt;init&gt;(long,boolean,java.util.List,int)">
+<h3>OffertaOpt</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="element-name">OffertaOpt</span><wbr><span class="parameters">(long&nbsp;misuraId,
+ boolean&nbsp;tramiteProfessionista,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="CatalogoApi.FasciaSettimanale.html" title="class in it.unina.picus.catalogo.api">CatalogoApi.FasciaSettimanale</a>&gt;&nbsp;fasce,
+ int&nbsp;versioneOrari)</span></div>
+<div class="block">Conserva una copia immutabile degli orari dichiarati.</div>
+</div>
+</section>
+</li>
+<li>
 <section class="detail" id="&lt;init&gt;(long,boolean,java.util.List)">
 <h3>OffertaOpt</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="element-name">OffertaOpt</span><wbr><span class="parameters">(long&nbsp;misuraId,
  boolean&nbsp;tramiteProfessionista,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="CatalogoApi.FasciaSettimanale.html" title="class in it.unina.picus.catalogo.api">CatalogoApi.FasciaSettimanale</a>&gt;&nbsp;fasce)</span></div>
-<div class="block">Conserva una copia immutabile degli orari dichiarati.</div>
+<div class="block">Dichiarazione da registrare, senza una versione letta.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>misuraId</code> - identificativo stabile della misura offerta</dd>
+<dd><code>tramiteProfessionista</code> - indica se la OPT si avvale di un professionista esterno</dd>
+<dd><code>fasce</code> - orari settimanali della misura</dd>
+</dl>
 </div>
 </section>
 </li>
@@ -283,6 +316,19 @@ loadScripts(document, 'script');</script>
 <dl class="notes">
 <dt>Returns:</dt>
 <dd>the value of the <a href="#param-fasce"><code>fasce</code></a> record component</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="versioneOrari()">
+<h3>versioneOrari</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">int</span>&nbsp;<span class="element-name">versioneOrari</span>()</div>
+<div class="block">Returns the value of the <a href="#param-versioneOrari"><code>versioneOrari</code></a> record component.</div>
+<dl class="notes">
+<dt>Returns:</dt>
+<dd>the value of the <a href="#param-versioneOrari"><code>versioneOrari</code></a> record component</dd>
 </dl>
 </div>
 </section>

@@ -7,10 +7,9 @@ import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import it.unina.picus.catalogo.api.CatalogoApi.FasciaSettimanale;
-import it.unina.picus.catalogo.api.CatalogoApi.OffertaOpt;
 import it.unina.picus.catalogo.api.GestioneOffertaOptApi;
 import it.unina.picus.richieste.api.OrariTrattativaApi;
+import it.unina.picus.richieste.api.OrariTrattativaApi.FasciaOraria;
 import it.unina.picus.richieste.api.RisorsaRichiesteNonTrovataException;
 import it.unina.picus.richieste.interno.dominio.RegoleAccessoRichiesta;
 import it.unina.picus.richieste.interno.dominio.RichiestaRepository;
@@ -26,29 +25,29 @@ class ServizioOrariTrattativa implements OrariTrattativaApi {
     private final UtenzeApi utenze;
     private final GestioneOffertaOptApi offerte;
 
-<span class="fc" id="L29">    ServizioOrariTrattativa(RichiestaRepository richieste, UtenzeApi utenze, GestioneOffertaOptApi offerte) {</span>
-<span class="fc" id="L30">        this.richieste = richieste;</span>
-<span class="fc" id="L31">        this.utenze = utenze;</span>
-<span class="fc" id="L32">        this.offerte = offerte;</span>
-<span class="fc" id="L33">    }</span>
+<span class="fc" id="L28">    ServizioOrariTrattativa(RichiestaRepository richieste, UtenzeApi utenze, GestioneOffertaOptApi offerte) {</span>
+<span class="fc" id="L29">        this.richieste = richieste;</span>
+<span class="fc" id="L30">        this.utenze = utenze;</span>
+<span class="fc" id="L31">        this.offerte = offerte;</span>
+<span class="fc" id="L32">    }</span>
 
     /** {@inheritDoc} */
     @Override
-    public Optional&lt;List&lt;FasciaSettimanale&gt;&gt; orari(IdentitaAutenticata attore, UUID richiestaId) {
-<span class="fc" id="L38">        RegoleAccessoRichiesta.verificaRuoloTrattativa(attore);</span>
-<span class="fc" id="L39">        var pratica = richieste.cercaPerId(richiestaId).orElseThrow(RisorsaRichiesteNonTrovataException::new);</span>
-<span class="fc" id="L40">        RegoleAccessoRichiesta.parteNellaTrattativa(attore, pratica.soggetti());</span>
-<span class="pc bpc" id="L41" title="1 of 2 branches missed.">        if (!pratica.trattativaAperta()) {</span>
-<span class="nc" id="L42">            return Optional.empty();</span>
+    public Optional&lt;List&lt;FasciaOraria&gt;&gt; orari(IdentitaAutenticata attore, UUID richiestaId) {
+<span class="fc" id="L37">        RegoleAccessoRichiesta.verificaRuoloTrattativa(attore);</span>
+<span class="fc" id="L38">        var pratica = richieste.cercaPerId(richiestaId).orElseThrow(RisorsaRichiesteNonTrovataException::new);</span>
+<span class="fc" id="L39">        RegoleAccessoRichiesta.parteNellaTrattativa(attore, pratica.soggetti());</span>
+<span class="pc bpc" id="L40" title="1 of 2 branches missed.">        if (!pratica.trattativaAperta()) {</span>
+<span class="nc" id="L41">            return Optional.empty();</span>
         }
-<span class="fc" id="L44">        var erogatore = utenze.cercaAccount(pratica.erogatoreId()).orElseThrow(RisorsaRichiesteNonTrovataException::new);</span>
-<span class="fc bfc" id="L45" title="All 2 branches covered.">        if (erogatore.ruolo() != RuoloUtente.OPT) {</span>
-<span class="fc" id="L46">            return Optional.empty();</span>
+<span class="fc" id="L43">        var erogatore = utenze.cercaAccount(pratica.erogatoreId()).orElseThrow(RisorsaRichiesteNonTrovataException::new);</span>
+<span class="fc bfc" id="L44" title="All 2 branches covered.">        if (erogatore.ruolo() != RuoloUtente.OPT) {</span>
+<span class="fc" id="L45">            return Optional.empty();</span>
         }
-<span class="fc" id="L48">        return offerte.elencoOffertaOpt(attore, pratica.erogatoreId()).stream()</span>
-<span class="fc bfc" id="L49" title="All 2 branches covered.">                .filter(voce -&gt; voce.misuraId() == pratica.misuraId())</span>
-<span class="fc" id="L50">                .map(OffertaOpt::fasce)</span>
-<span class="fc" id="L51">                .findFirst();</span>
+<span class="fc" id="L47">        return offerte.orariOffertaOpt(attore, pratica.erogatoreId(), pratica.misuraId())</span>
+<span class="fc" id="L48">                .map(fasce -&gt; fasce.stream()</span>
+<span class="fc" id="L49">                        .map(fascia -&gt; new FasciaOraria(fascia.giorno(), fascia.inizio(), fascia.fine()))</span>
+<span class="fc" id="L50">                        .toList());</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>
