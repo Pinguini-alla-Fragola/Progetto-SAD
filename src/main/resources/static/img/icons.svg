@@ -46,6 +46,7 @@
   <symbol id="send" viewBox="0 0 24 24"><path d="M21 3 10 14M21 3l-7 18-4-7-7-4Z"/></symbol>
   <symbol id="undo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></symbol>
   <symbol id="info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8.5v.01"/></symbol>
+  <symbol id="assistente" viewBox="0 0 24 24"><path d="M10 4c.6 3.6 1.9 4.9 5.5 5.5-3.6.6-4.9 1.9-5.5 5.5-.6-3.6-1.9-4.9-5.5-5.5C8.1 8.9 9.4 7.6 10 4Z"/><path d="M18 14c.3 1.8.9 2.4 2.7 2.7-1.8.3-2.4.9-2.7 2.7-.3-1.8-.9-2.4-2.7-2.7 1.8-.3 2.4-.9 2.7-2.7Z"/></symbol>
   <symbol id="testo-titolo" viewBox="0 0 24 24"><path d="M6 5v14M18 5v14M6 12h12"/></symbol>
   <symbol id="testo-grassetto" viewBox="0 0 24 24"><path stroke-width="2.3" d="M7.5 5H13a3.5 3.5 0 0 1 0 7H7.5zm0 7H14a3.5 3.5 0 0 1 0 7H7.5z"/></symbol>
   <symbol id="testo-corsivo" viewBox="0 0 24 24"><path d="M11 5h7M6 19h7m1.5-14-5 14"/></symbol>

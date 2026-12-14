@@ -13,10 +13,12 @@ import org.springframework.transaction.annotation.Transactional;
 import it.unina.picus.rendicontazione.dominio.Anagrafica;
 import it.unina.picus.rendicontazione.dominio.AnagraficheOperatori;
 import it.unina.picus.rendicontazione.dominio.ArchivioSchede;
+import it.unina.picus.rendicontazione.dominio.CatalogoFigure;
 import it.unina.picus.rendicontazione.dominio.ConflittoMonitoraggioException;
 import it.unina.picus.rendicontazione.dominio.DatiRicevuti;
 import it.unina.picus.rendicontazione.dominio.DatiScheda;
 import it.unina.picus.rendicontazione.dominio.DatiSchedaNonValidiException;
+import it.unina.picus.rendicontazione.dominio.FiguraProfessionale;
 import it.unina.picus.rendicontazione.dominio.FinestraCorrezioni;
 import it.unina.picus.rendicontazione.dominio.FinestreRettifica;
 import it.unina.picus.rendicontazione.dominio.Inquadramento;
@@ -39,12 +41,14 @@ import it.unina.picus.rendicontazione.comune.IdentitaAutenticata;
  * l'anagrafica registrata dal Banco, che resta quella dell'invio anche se il profilo cambia dopo: il servizio la
  * chiede a Utenze al momento della richiesta. Una richiesta ripetuta, per esempio dopo un timeout, non registra due
  * volte: il secondo invio riceve un conflitto con la scheda registrata e una rettifica ripetuta con gli stessi dati
- * riceve la scheda in vigore.
+ * riceve la scheda in vigore. Le figure professionali si scelgono fra quelle attive nell'elenco del Banco; una
+ * rettifica tiene anche quelle che la scheda dichiarava, se nel frattempo il Banco le ha disattivate.
  */
 @Service
 public class CompilazioneSchede {
 
     private final ArchivioSchede archivio;
+    private final CatalogoFigure catalogo;
     private final FinestreRettifica finestre;
     private final AnagraficheOperatori anagrafiche;
     private final VerificaCompletezza completezza;
@@ -52,10 +56,11 @@ public class CompilazioneSchede {
     private final CalendarioMonitoraggio calendario;
     private final Clock orologio;
 
-    CompilazioneSchede(ArchivioSchede archivio, FinestreRettifica finestre, AnagraficheOperatori anagrafiche,
-            VerificaCompletezza completezza, EventiRendicontazione eventi, CalendarioMonitoraggio calendario,
-            Clock orologio) {
+    CompilazioneSchede(ArchivioSchede archivio, CatalogoFigure catalogo, FinestreRettifica finestre,
+            AnagraficheOperatori anagrafiche, VerificaCompletezza completezza, EventiRendicontazione eventi,
+            CalendarioMonitoraggio calendario, Clock orologio) {
         this.archivio = archivio;
+        this.catalogo = catalogo;
         this.finestre = finestre;
         this.anagrafiche = anagrafiche;
         this.completezza = completezza;
@@ -85,6 +90,7 @@ public class CompilazioneSchede {
         Anagrafica anagrafica = null;
         boolean anagraficaDisponibile = true;
         Inquadramento inquadramento = null;
+        List<FiguraProfessionale> figure = List.of();
         if (tipo == TipoScheda.OPERATORE) {
             try {
                 anagrafica = anagraficaDelProfilo(attore.accountId());
@@ -94,8 +100,10 @@ public class CompilazioneSchede {
             inquadramento = inviata.or(() -> archivio.piuRecente(attore.accountId()))
                     .map(scheda -> scheda.dati().inquadramento())
                     .orElse(null);
+            figure = catalogo.figure().perScheda(inviata.map(Scheda::dati).orElse(null));
         }
-        return new ModuloScheda(tipo, trimestre, anagrafica, anagraficaDisponibile, inquadramento, inviata.orElse(null),
+        return new ModuloScheda(tipo, trimestre, anagrafica, anagraficaDisponibile, inquadramento, figure,
+                inviata.orElse(null),
                 DisponibilitaRettifica.di(finestra, adesso), calendario.ultimoConcluso(),
                 archivio.trimestriPerAutore(attore.accountId()));
     }
@@ -137,7 +145,7 @@ public class CompilazioneSchede {
         } else {
             verificaPrimoInvio(trimestre, finestre.bloccaPerRettifica(tipo), adesso);
         }
-        DatiScheda dati = RegoleScheda.verifica(tipo, ricevuti, calendario.oggi());
+        DatiScheda dati = RegoleScheda.verifica(tipo, ricevuti, calendario.oggi(), figurePerScheda(tipo, null));
         if (archivio.delTrimestre(attore.accountId(), trimestre).isPresent()) {
             // Anche senza chiedere l'anagrafica a Utenze: un invio ripetuto trova subito la scheda registrata.
             throw new SchedaGiaInviataException(attore.accountId(), trimestre);
@@ -179,8 +187,10 @@ public class CompilazioneSchede {
         Optional<SchedaSintesi> bloccata = archivio.bloccaPerRettifica(schedaId);
         RegoleAccessoMonitoraggio.verificaRettifica(attore, bloccata.map(SchedaSintesi::autoreId).orElse(null));
         SchedaSintesi sintesi = bloccata.orElseThrow();
+        Scheda inVigore = archivio.cerca(schedaId).orElseThrow();
+        List<FiguraProfessionale> ammesse = figurePerScheda(tipo, inVigore);
         if (sintesi.versione().numero() == versioneAttesa + 1) {
-            Optional<Scheda> ripetuta = giaInVigore(tipo, schedaId, ricevuti);
+            Optional<Scheda> ripetuta = giaInVigore(tipo, inVigore, ricevuti, ammesse);
             if (ripetuta.isPresent()) {
                 return ripetuta.get();
             }
@@ -190,7 +200,7 @@ public class CompilazioneSchede {
         if (sintesi.versione().numero() != versioneAttesa) {
             throw new SchedaCambiataException(schedaId);
         }
-        archivio.rettifica(schedaId, RegoleScheda.verifica(tipo, ricevuti, calendario.oggi()), adesso);
+        archivio.rettifica(schedaId, RegoleScheda.verifica(tipo, ricevuti, calendario.oggi(), ammesse), adesso);
         Scheda rettificata = archivio.cerca(schedaId).orElseThrow();
         eventi.schedaRettificata(rettificata.sintesi());
         return rettificata;
@@ -200,14 +210,24 @@ public class CompilazioneSchede {
      * La stessa rettifica ripetuta, per esempio dopo un timeout, trova i propri dati già in vigore. Dati non validi
      * non sono una ripetizione: seguono il percorso di ogni rettifica, con i suoi errori.
      */
-    private Optional<Scheda> giaInVigore(TipoScheda tipo, UUID schedaId, DatiRicevuti ricevuti) {
-        Scheda inVigore = archivio.cerca(schedaId).orElseThrow();
+    private Optional<Scheda> giaInVigore(TipoScheda tipo, Scheda inVigore, DatiRicevuti ricevuti,
+            List<FiguraProfessionale> ammesse) {
         try {
-            DatiScheda dati = RegoleScheda.verifica(tipo, ricevuti, calendario.oggi());
+            DatiScheda dati = RegoleScheda.verifica(tipo, ricevuti, calendario.oggi(), ammesse);
             return dati.stessiValori(inVigore.dati()) ? Optional.of(inVigore) : Optional.empty();
         } catch (DatiSchedaNonValidiException ex) {
             return Optional.empty();
         }
+    }
+
+    /**
+     * Le figure che un operatore può dichiarare, con l'elenco bloccato fino al commit: una figura scelta non sparisce
+     * prima che la scheda sia salvata. Le OPT non dichiarano figure.
+     */
+    private List<FiguraProfessionale> figurePerScheda(TipoScheda tipo, Scheda inVigore) {
+        return tipo == TipoScheda.OPERATORE
+                ? catalogo.bloccaPerScheda().perScheda(inVigore == null ? null : inVigore.dati())
+                : List.of();
     }
 
     private Anagrafica anagraficaDelProfilo(UUID operatoreId) {

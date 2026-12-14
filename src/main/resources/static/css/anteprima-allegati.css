@@ -1,0 +1,102 @@
+/*
+ * Anteprima degli allegati di una comunicazione (anteprima-allegati.js). Sul computer una finestra grande sopra la
+ * pagina, sul telefono lo schermo intero. La testata resta in alto mentre si scorrono le pagine di un PDF; immagini e
+ * pagine stanno sul fondo della pagina, il testo su un foglio. Con più allegati le frecce stanno in basso al centro.
+ */
+
+/* Nelle schede di chi ha ricevuto la comunicazione l'icona a destra scarica il file; il resto della scheda apre
+   l'anteprima. */
+.schede-allegato > li { position: relative; }
+.schede-allegato .scheda-allegato { padding-right: 3.5rem; }
+.scheda-allegato-scarica { position: absolute; top: 50%; right: .375rem; display: grid; place-items: center; width: 2.75rem; height: 2.75rem;
+    border-radius: 50%; color: var(--color-slate-600); translate: 0 -50%; transition: background-color .15s ease-out, color .15s ease-out; }
+.scheda-allegato-scarica:hover { background: var(--color-mist); color: var(--color-deep); }
+.scheda-allegato-scarica .icon { width: 1.125rem; height: 1.125rem; }
+
+.anteprima-allegato { --anteprima-testa: 4.25rem; width: min(100% - 3rem, 68rem); max-width: none; height: calc(100dvh - 3rem); max-height: none;
+    margin: auto; padding: 0; overflow-y: auto; overscroll-behavior: contain; border: 0; border-radius: var(--radius-panel);
+    background: var(--color-ground); color: var(--color-deep); box-shadow: 0 24px 64px color-mix(in srgb, var(--color-shadow) 28%, transparent); }
+.anteprima-allegato[open] { display: grid; grid-template-rows: auto 1fr; }
+/* ::backdrop eredita le custom property solo da Chrome 122: il colore di --color-shadow resta scritto. */
+.anteprima-allegato::backdrop { background: color-mix(in srgb, #192c3a 62%, transparent); }
+:root:has(.anteprima-allegato:modal) { overflow: hidden; }
+
+.anteprima-testa { position: sticky; top: 0; left: 0; z-index: 1; display: flex; align-items: center; gap: .75rem; min-height: var(--anteprima-testa);
+    padding: .625rem .75rem .625rem 1rem; border-bottom: 1px solid var(--color-line); background: var(--color-raised); }
+.anteprima-sigla { flex: none; width: 2.5rem; height: 2.5rem; border-radius: var(--radius-sm); }
+.anteprima-titolo { display: grid; flex: 1; gap: .0625rem; min-width: 0; }
+.anteprima-nome { overflow: hidden; margin: 0; font-size: 1rem; font-weight: 650; line-height: 1.35; text-overflow: ellipsis; white-space: nowrap; }
+.anteprima-descrizione { margin: 0; color: var(--color-slate-600); font-size: .8125rem; font-variant-numeric: tabular-nums; }
+.anteprima-scarica { flex: none; }
+.anteprima-scarica .icon { width: 1rem; height: 1rem; }
+.anteprima-chiudi, .anteprima-freccia { display: grid; flex: none; place-items: center; width: 2.75rem; height: 2.75rem; padding: 0; border: 0; border-radius: 50%;
+    background: transparent; color: var(--color-slate-700); cursor: pointer; transition: background-color .15s ease-out; }
+.anteprima-chiudi:hover, .anteprima-freccia:not(:disabled):hover { background: var(--color-mist); }
+.anteprima-chiudi .icon { width: 1.25rem; height: 1.25rem; }
+
+.anteprima-corpo { min-width: 0; padding: 1.5rem 1.5rem 5rem; }
+.anteprima-stato { margin: 3rem 0; color: var(--color-slate-600); text-align: center; }
+.anteprima-avviso { max-width: 52rem; margin: 1.25rem auto 0; color: var(--color-slate-700); font-size: .875rem; text-align: center; text-wrap: pretty; }
+.anteprima-guasta { display: grid; justify-items: center; gap: 1rem; max-width: 28rem; margin: 3rem auto; text-align: center; }
+.anteprima-guasta p { margin: 0; color: var(--color-slate-700); text-wrap: pretty; }
+.anteprima-guasta .icon { width: 1rem; height: 1rem; }
+
+/* Immagine: adattata allo spazio sotto la testata; un clic la ingrandisce e lo spazio scorre nei due versi. */
+.anteprima-corpo[data-modo="immagine"] { display: grid; place-items: center; min-height: 0; overflow: auto; padding: 1rem; }
+.anteprima-zoom { display: grid; place-items: center; width: 100%; height: 100%; padding: 0; border: 0; background: transparent; cursor: zoom-in; }
+.anteprima-immagine { display: block; max-width: 100%; max-height: calc(100dvh - 3rem - var(--anteprima-testa) - 2rem); border-radius: 2px;
+    background: var(--color-white); box-shadow: 0 2px 12px color-mix(in srgb, var(--color-shadow) 16%, transparent); }
+.anteprima-zoom:disabled { cursor: default; }
+.anteprima-corpo.ingrandita { display: block; }
+.anteprima-corpo.ingrandita .anteprima-zoom { width: max-content; height: max-content; margin-inline: auto; cursor: zoom-out; }
+.anteprima-corpo.ingrandita .anteprima-immagine { max-width: none; max-height: none; height: auto; }
+
+/* PDF: le pagine una sotto l'altra, larghe come un foglio; lo spazio di ciascuna è riservato prima che arrivi. */
+.anteprima-pagine { display: grid; gap: 1rem; max-width: 52rem; margin: 0 auto; padding: 0; list-style: none; }
+.anteprima-pagina img, .anteprima-pagina-guasta { display: block; width: 100%; height: auto; border: 1px solid var(--color-line); background: #fff;
+    box-shadow: 0 1px 6px color-mix(in srgb, var(--color-shadow) 10%, transparent); }
+.anteprima-pagina-guasta { display: grid; place-content: center; justify-items: center; gap: .75rem; background: var(--color-raised); color: var(--color-slate-700); }
+.anteprima-pagina-guasta p { margin: 0; }
+
+/* Testo semplice: su un foglio, a capo come nel file. */
+.anteprima-testo { max-width: 52rem; margin: 0 auto; padding: 1.5rem 1.75rem; border: 1px solid var(--color-line); border-radius: var(--radius-sm);
+    background: var(--color-raised); color: var(--color-deep); font: .875rem/1.65 var(--font-mono); white-space: pre-wrap; overflow-wrap: anywhere; tab-size: 4; }
+
+/* Con più allegati: precedente, posizione e successivo in basso al centro, sopra le pagine. */
+.anteprima-scorri { position: sticky; bottom: 1rem; z-index: 1; display: flex; align-items: center; gap: .25rem; justify-self: center; height: 3.25rem;
+    margin-top: -4.25rem; padding: .25rem; border: 1px solid var(--color-line); border-radius: 999px; background: var(--color-raised);
+    box-shadow: 0 6px 20px color-mix(in srgb, var(--color-shadow) 18%, transparent); }
+.anteprima-scorri[hidden] { display: none; }
+.anteprima-freccia .icon { width: 1.125rem; height: 1.125rem; }
+.anteprima-precedente .icon { rotate: 180deg; }
+.anteprima-freccia:disabled { color: var(--color-slate-300); cursor: default; }
+.anteprima-posizione { min-width: 3.5rem; color: var(--color-slate-700); font-size: .875rem; font-weight: 650; font-variant-numeric: tabular-nums; text-align: center; }
+
+@media (max-width: 660px) {
+    .anteprima-allegato { --anteprima-testa: 3.75rem; width: 100%; height: 100dvh; margin: 0; border-radius: 0; box-shadow: none; }
+    .anteprima-testa { gap: .5rem; padding: max(.375rem, env(safe-area-inset-top)) .375rem .375rem .875rem; }
+    .anteprima-sigla { display: none; }
+    .anteprima-scarica { width: 2.75rem; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--color-slate-700); }
+    .anteprima-scarica:hover { background: var(--color-mist); }
+    .anteprima-scarica .icon { width: 1.25rem; height: 1.25rem; }
+    .anteprima-scarica-testo { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    .anteprima-corpo { padding: .75rem .75rem calc(5rem + env(safe-area-inset-bottom)); }
+    .anteprima-corpo[data-modo="immagine"] { padding: .5rem; }
+    .anteprima-immagine { max-height: calc(100dvh - var(--anteprima-testa) - 1rem - env(safe-area-inset-top)); }
+    .anteprima-pagine { gap: .625rem; }
+    .anteprima-testo { padding: 1rem; font-size: .8125rem; }
+    .anteprima-scorri { bottom: max(1rem, env(safe-area-inset-bottom)); }
+}
+
+@media (min-width: 661px) and (prefers-reduced-motion: no-preference) {
+    .anteprima-allegato[open] { animation: anteprima-entra .18s cubic-bezier(.16, 1, .3, 1); }
+}
+
+@keyframes anteprima-entra {
+    from { opacity: 0; scale: .98; }
+}
+
+@media (forced-colors: active) {
+    .anteprima-allegato { border: 1px solid CanvasText; }
+    .anteprima-scorri { border-color: CanvasText; }
+}

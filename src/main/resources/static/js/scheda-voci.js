@@ -3,12 +3,6 @@
  * modulo di operatori e OPT, totali e pannello della scheda del Banco. Nessun accesso alla pagina.
  */
 
-export const TIPOLOGIE = Object.freeze({
-    ASSISTENTE_SOCIALE: 'Assistente sociale',
-    PSICOLOGO: 'Psicologo',
-    MEDIATORE_SOCIO_CULTURALE: 'Mediatore socio culturale'
-});
-
 export const CONTRATTI = Object.freeze({
     FULL_TIME_INDETERMINATO: 'Dipendente full time, indeterminato',
     PART_TIME_INDETERMINATO: 'Dipendente part-time, indeterminato',
@@ -167,23 +161,28 @@ export function verificaEta({ destinatari, eta }) {
             testo: `Le fasce d’età fanno ${formattaNumero(eta)}: devono fare ${totale}, come donne più uomini.` };
 }
 
+const VOCE_FIGURA = /^figure\[(\d+)\](?:\.(figura|ore))?$/;
+
 /**
- * Il campo del modulo per un campo segnalato dal server. Le voci dell'attività hanno nomi senza punti, l'anno e il
- * trimestre sono la scelta del periodo; il resto va accanto al pulsante di invio.
+ * Il campo del modulo per un campo segnalato dal server. Le voci dell'attività hanno nomi senza punti; una voce delle
+ * figure professionali ha i controlli figura-N e ore-N, e un errore sull'intero elenco va sul suo gruppo; il resto va
+ * accanto al pulsante di invio.
  */
 export function campoDelModulo(percorso) {
     const parti = percorso.split('.');
     if (parti[0] === 'attivita' && parti.length === 3) return nomeVoce(parti[1], parti[2]);
     if (parti[0] === 'inquadramento' && parti.length === 2) return parti[1];
-    if (percorso === 'ore') return 'ore';
+    if (percorso === 'figure') return 'figure';
+    const voce = VOCE_FIGURA.exec(percorso);
+    if (voce) return `${voce[2] ?? 'figura'}-${voce[1]}`;
     return 'invio';
 }
 
 const dato = (etichetta, valore) => [etichetta, valore == null || valore === '' ? '—' : String(valore)];
 
 /**
- * La scheda inviata in gruppi di voci da leggere, come nel modello: dati personali e inquadramento per gli
- * operatori, poi l'attività.
+ * La scheda inviata in gruppi di voci da leggere, come nel modello: dati personali, inquadramento e figure
+ * professionali con le ore per gli operatori, poi l'attività.
  *
  * @returns {{titolo: string, voci: [string, string][]}[]}
  */
@@ -196,10 +195,11 @@ export function descriviScheda(scheda) {
             dato('Nato a', inquadramento.luogoNascita),
             dato('Il', formattaData(inquadramento.dataNascita))] });
         gruppi.push({ titolo: 'Inquadramento', voci: [
-            dato('Tipologia', TIPOLOGIE[inquadramento.tipologia]),
             dato('Contratto', CONTRATTI[inquadramento.contratto]),
             dato('Livello', inquadramento.livello),
-            dato('Costo orario lordo', formattaEuro(inquadramento.costoOrario)),
+            dato('Costo orario lordo', formattaEuro(inquadramento.costoOrario))] });
+        gruppi.push({ titolo: 'Figure professionali e ore', voci: [
+            ...(scheda.figure ?? []).map(({ nome, ore }) => dato(nome, formattaNumero(ore))),
             dato('Ore nel trimestre', formattaNumero(scheda.ore))] });
     }
     for (const { gruppo, titolo, voci } of GRUPPI) {

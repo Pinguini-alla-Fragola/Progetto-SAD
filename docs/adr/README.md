@@ -18,3 +18,4 @@ Qui trovi le decisioni di PICUS e il problema che ciascuna risolve. Le nuove voc
 | [ADR-012](ADR-012-app-desktop-e-mobile.md) | App desktop e mobile che aprono il sito di PICUS | Proposta |
 | [ADR-013](ADR-013-resta-connesso-sul-dispositivo.md) | Restare connessi sul dispositivo personale | Proposta |
 | [ADR-014](ADR-014-rendicontazione-servizio-separato.md) | La Rendicontazione diventa un servizio separato | Proposta |
+| [ADR-022](ADR-022-assistenti-ai-mcp.md) | Collegare gli assistenti AI con un server MCP interno | Proposta |

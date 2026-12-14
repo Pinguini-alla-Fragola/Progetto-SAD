@@ -5,6 +5,9 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -73,4 +76,13 @@ interface ContattoDisponibilitaRepository extends JpaRepository<ContattoDisponib
         /** {@return identificativo dell'account destinatario} */
         UUID getErogatoreId();
     }
+
+    /** Carica solo la pagina richiesta con i dati della pratica, anche per i contatti chiusi. */
+    @EntityGraph(attributePaths = "richiesta")
+    Page<ContattoDisponibilitaJpa> findByErogatoreId(UUID erogatore, Pageable pagina);
+
+    /** Filtra per esito e stato della pratica prima di contare e paginare. */
+    @EntityGraph(attributePaths = "richiesta")
+    Page<ContattoDisponibilitaJpa> findByErogatoreIdAndEsitoAndRichiesta_StatoIn(UUID erogatore, String esito,
+            Collection<StatoRichiesta> stati, Pageable pagina);
 }

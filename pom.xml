@@ -27,6 +27,12 @@
              Togliere questa riga quando il parent porterà una versione di Tomcat uguale o successiva. -->
         <tomcat.version>11.0.30</tomcat.version>
         <commonmark.version>0.33.0</commonmark.version>
+        <!-- SDK ufficiale del Model Context Protocol per il server degli assistenti AI (ADR-022): protocollo 2026-07-28 e
+             versioni precedenti senza sessione. -->
+        <mcp-sdk.version>2.2.1</mcp-sdk.version>
+        <!-- L'SDK MCP è compilato con Reactor 3.9; nel resto di PICUS Reactor non si usa. Togliere questa riga quando il
+             parent porterà Reactor 3.9 o successivo. -->
+        <reactor-bom.version>2026.0.0</reactor-bom.version>
     </properties>
 
     <dependencyManagement>
@@ -100,6 +106,44 @@
             <groupId>org.postgresql</groupId>
             <artifactId>postgresql</artifactId>
             <scope>runtime</scope>
+        </dependency>
+        <!-- Assistenti AI (ADR-022): PICUS fa da server di autorizzazione OAuth 2.1 per i client MCP e verifica i loro
+             token sull'endpoint /mcp. Versioni gestite da Spring Security. -->
+        <dependency>
+            <groupId>org.springframework.security</groupId>
+            <artifactId>spring-security-oauth2-authorization-server</artifactId>
+            <exclusions>
+                <!-- la versione di nimbus-jose-jwt è quella dichiarata sopra, per i token interni -->
+                <exclusion>
+                    <groupId>com.nimbusds</groupId>
+                    <artifactId>nimbus-jose-jwt</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.security</groupId>
+            <artifactId>spring-security-oauth2-resource-server</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.security</groupId>
+            <artifactId>spring-security-oauth2-jose</artifactId>
+            <exclusions>
+                <!-- la versione di nimbus-jose-jwt è quella dichiarata sopra, per i token interni -->
+                <exclusion>
+                    <groupId>com.nimbusds</groupId>
+                    <artifactId>nimbus-jose-jwt</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
+        <dependency>
+            <groupId>io.modelcontextprotocol.sdk</groupId>
+            <artifactId>mcp-core</artifactId>
+            <version>${mcp-sdk.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>io.modelcontextprotocol.sdk</groupId>
+            <artifactId>mcp-json-jackson3</artifactId>
+            <version>${mcp-sdk.version}</version>
         </dependency>
         <!-- Controlla che i PDF allegati alle comunicazioni si aprano davvero (#141). -->
         <dependency>

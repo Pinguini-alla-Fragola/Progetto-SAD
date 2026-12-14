@@ -1,18 +1,23 @@
 # Parti comuni di copia-dati.sh e riporta-dati.sh, che includono questo file con «source»: non si esegue da solo.
-# I due script spostano le schede del monitoraggio trimestrale e le finestre di rettifica tra il database di PICUS
-# (monitoraggio_schede da V71, monitoraggio_finestre_rettifica da V79) e quello del servizio della rendicontazione
-# (schede e finestre_rettifica, con le stesse colonne). I dati passano da un psql all'altro con \copy, senza file
-# intermedi e senza dblink o postgres_fdw.
+# I due script spostano le schede del monitoraggio trimestrale, le finestre di rettifica e le figure professionali tra
+# il database di PICUS (monitoraggio_schede da V71, monitoraggio_finestre_rettifica da V79, monitoraggio_figure,
+# monitoraggio_elenco_figure e monitoraggio_schede_figure da V89) e quello del servizio della rendicontazione (schede,
+# finestre_rettifica, figure, elenco_figure e schede_figure, con le stesse colonne). I dati passano da un psql
+# all'altro con \copy, senza file intermedi e senza dblink o postgres_fdw.
 
 # Le colonne si elencano sempre, nello stesso ordine sui due database: l'ordine fisico delle tabelle non conta.
 # Ogni elenco resta su una sola riga, perché \copy legge il comando fino a fine riga.
 COLONNE_DATI_SCHEDE='autore_id, tipo, anno, trimestre, inviata_il, numero_versione, rettificata_il, '\
-'nome, cognome, codice_fiscale, luogo_nascita, data_nascita, tipologia_operatore, tipologia_contratto, livello, '\
-'costo_orario, ore, nuclei_incontrati, nuclei_servizi_pubblici, nuclei_servizi_privati, donne, uomini, '\
+'nome, cognome, codice_fiscale, luogo_nascita, data_nascita, tipologia_contratto, livello, costo_orario, ore, '\
+'nuclei_incontrati, nuclei_servizi_pubblici, nuclei_servizi_privati, donne, uomini, '\
 'eta_minori, eta_18_29, eta_30_64, eta_da_65, disabilita, paesi_terzi, stranieri_minoranze, senza_dimora'
 COLONNE_SCHEDE="id, $COLONNE_DATI_SCHEDE"
 COLONNE_DATI_FINESTRE='correzioni_abilitate, scadenza_correzioni, versione_record'
 COLONNE_FINESTRE="tipo, $COLONNE_DATI_FINESTRE"
+# nome_confronto si calcola dal nome in ogni database: non si copia.
+COLONNE_FIGURE='id, nome, posizione, attiva'
+COLONNE_ELENCO_FIGURE='id, versione_record'
+COLONNE_SCHEDE_FIGURE='scheda_id, figura_id, ore'
 
 # Ogni sessione usa lo stesso fuso, lo stesso formato delle date e la stessa codifica: il testo che passa da un
 # database all'altro, e quello su cui si calcolano le impronte, non dipende dalla configurazione dei server.
@@ -118,4 +123,7 @@ verifica_dati() {
     echo "Verifica (numero di righe e md5 delle righe in ordine di chiave primaria):"
     confronta_tabella monitoraggio_schede schede "$COLONNE_SCHEDE" 'r.id'
     confronta_tabella monitoraggio_finestre_rettifica finestre_rettifica "$COLONNE_FINESTRE" 'r.tipo collate "C"'
+    confronta_tabella monitoraggio_figure figure "$COLONNE_FIGURE" 'r.id'
+    confronta_tabella monitoraggio_elenco_figure elenco_figure "$COLONNE_ELENCO_FIGURE" 'r.id'
+    confronta_tabella monitoraggio_schede_figure schede_figure "$COLONNE_SCHEDE_FIGURE" 'r.scheda_id, r.figura_id'
 }

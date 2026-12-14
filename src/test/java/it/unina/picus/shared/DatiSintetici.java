@@ -17,6 +17,8 @@ import javax.sql.DataSource;
 
 import org.springframework.jdbc.core.JdbcTemplate;
 
+import it.unina.picus.monitoraggio.interno.dominio.FigureDiProva;
+
 /**
  * Fixture sintetiche scritte direttamente su PostgreSQL per i test di integrazione.
  *
@@ -35,11 +37,14 @@ public final class DatiSintetici {
      * deve aggiungerla qui.
      */
     static final Set<String> TABELLE_DI_RIFERIMENTO = Set.of(
+            "agenti_ruoli",
             "catalogo_adiacenze",
             "catalogo_comuni",
             "catalogo_misure",
             "comunicazioni_impostazione_lettura",
             "comunicazioni_impostazioni_misurazione",
+            "monitoraggio_elenco_figure",
+            "monitoraggio_figure",
             "monitoraggio_finestre_rettifica",
             "richieste_impostazioni_privacy");
 
@@ -76,9 +81,21 @@ public final class DatiSintetici {
                         + " aggiornata_il = null, aggiornata_da = null",
                 "update comunicazioni_impostazione_lettura set conferma_all_apertura = true, versione_record = 0,"
                         + " aggiornata_il = null, aggiornata_da = null",
+                "update agenti_ruoli set attivi = false, versione_record = 0, aggiornata_il = null,"
+                        + " aggiornata_da = null",
                 "update catalogo_misure set attiva = true, erogabile_a_distanza = false",
                 "update comunicazioni_impostazioni_misurazione set attiva = true, versione_record = 0,"
-                        + " aggiornata_il = null, aggiornata_da = null");
+                        + " aggiornata_il = null, aggiornata_da = null",
+                "delete from monitoraggio_figure where id not in ('" + FigureDiProva.ASSISTENTE_SOCIALE + "', '"
+                        + FigureDiProva.PSICOLOGO + "', '" + FigureDiProva.MEDIATORE + "')",
+                // Anche le tre del modello si eliminano: chi l'ha tolta in un test la ritrova nel successivo.
+                "insert into monitoraggio_figure (id, nome, posizione, attiva) values"
+                        + " ('" + FigureDiProva.ASSISTENTE_SOCIALE + "', 'Assistente sociale', 1, true),"
+                        + " ('" + FigureDiProva.PSICOLOGO + "', 'Psicologo', 2, true),"
+                        + " ('" + FigureDiProva.MEDIATORE + "', 'Mediatore socio culturale', 3, true)"
+                        + " on conflict (id) do update set nome = excluded.nome, posizione = excluded.posizione,"
+                        + " attiva = true",
+                "update monitoraggio_elenco_figure set versione_record = 0");
         jdbc.update("""
                 insert into catalogo_comuni (codice, nome) values (?, 'Comune lontano')
                 on conflict (codice) do nothing
