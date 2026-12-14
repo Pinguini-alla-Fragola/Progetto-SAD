@@ -93,13 +93,12 @@ class PagineAiutoTest {
     void informativa(String nome, String titolo, String altra) {
         DocumentoHtml pagina = contenuto(nome, new ExtendedModelMap());
         assertThat(pagina.tutti("h1")).extracting(DocumentoHtml::testo).containsExactly(titolo);
-        assertThat(pagina.tutti("time")).extracting(t -> t.getAttributeValue("datetime")).contains("2026-12-13");
+        assertThat(pagina.tutti("time")).extracting(t -> t.getAttributeValue("datetime")).contains("2026-12-14");
         assertThat(DocumentoHtml.testo(pagina.tutti("main").getFirst()))
-            .contains("Versione di prova", "attiva per impostazione predefinita",
-                "codice comune a tutti i destinatari dello stesso invio", "anche ripetuto",
-                "L’esclusione vale per le email successive", "Le email già ricevute");
+            .contains("Versione di prova")
+            .doesNotContain("pixel", "immagine invisibile", "misurazione");
         assertThat(pagina.tutti("a")).extracting(a -> a.getAttributeValue("href"))
-            .contains(altra, "/legale/informativa");
+            .contains(altra).doesNotContain("/legale/informativa", "/account/preferenze-email");
         verificaAccessibilita(pagina);
         verificaIndice(pagina);
         verificaTitoli(pagina);

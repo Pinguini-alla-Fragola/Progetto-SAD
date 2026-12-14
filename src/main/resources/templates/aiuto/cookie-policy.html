@@ -7,7 +7,6 @@
     <li><a href="#accesso">Cookie di accesso</a></li>
     <li><a href="#memoria">Memoria e cache</a></li>
     <li><a href="#app">App e servizi esterni</a></li>
-    <li><a href="#email">Immagini nelle email</a></li>
     <li><a href="#scelte">Come cancellare i dati</a></li>
 </ol>
 <th:block th:fragment="testo">
@@ -42,8 +41,7 @@
             necessari a un servizio richiesto, come la sessione di accesso. Restare connessi dopo la chiusura è
             una funzione ulteriore. In questa versione manca una scelta preventiva separata per il cookie
             persistente. L’accesso non equivale al consenso alla sua installazione.</p>
-        <p>Le pagine di PICUS non integrano pubblicità, strumenti di analisi delle visite o cookie di profilazione.
-            L’eventuale misurazione delle email ha una scelta distinta.</p>
+        <p>Le pagine di PICUS non integrano pubblicità, strumenti di analisi delle visite o cookie di profilazione.</p>
     </section>
 
     <section class="manuale-sezione" id="memoria" aria-labelledby="titolo-memoria">
@@ -84,19 +82,6 @@
         <p>Le passkey sono gestite dal dispositivo o dal gestore delle credenziali. Su Android gli avvisi
             possono usare un identificativo di Firebase Cloud Messaging. Trovi i dettagli sui fornitori e sui dati
             inviati nella <a href="/aiuto/privacy-policy#destinatari">Privacy policy</a>.</p>
-    </section>
-
-    <section class="manuale-sezione" id="email" aria-labelledby="titolo-email">
-        <h2 id="titolo-email">Immagini nelle email</h2>
-        <p>La misurazione delle aperture è attiva per impostazione predefinita. Il Banco può disattivarla.
-            Gli avvisi HTML di comunicazioni, promemoria e solleciti possono contenere un’immagine invisibile
-            (pixel) con un codice comune a tutti i destinatari dello stesso invio. Ogni caricamento valido,
-            anche ripetuto, contribuisce alla stima complessiva. Non conferma la lettura in PICUS.</p>
-        <p>OPT e operatori possono escludersi all’attivazione o in <strong>Profilo → Email e privacy</strong>.
-            L’esclusione vale per le email successive. Le email già ricevute conservano l’immagine comune.
-            Eliminare i cookie non cambia questa preferenza. Consulta
-            l’<a href="/legale/informativa">informativa sulla misurazione delle aperture</a>.</p>
-        <p th:replace="~{legale/comune :: sceltaEmail}"></p>
     </section>
 
     <section class="manuale-sezione" id="scelte" aria-labelledby="titolo-scelte">

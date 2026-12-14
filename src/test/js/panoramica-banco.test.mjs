@@ -1,16 +1,16 @@
 /*
- * Card «Conferme di lettura» della panoramica del Banco: per ogni comunicazione recente il titolo, la barra e la quota
- * di destinatari che hanno confermato, come percentuale e come «202 su 452». Si verificano l'arrotondamento ai bordi,
- * il testo letto dai lettori di schermo e il template della card. Il DOM è quello minimo condiviso dai test
- * dell'interfaccia; solo dati sintetici.
+ * Panoramica del Banco. Il riquadro «Lettura delle comunicazioni» mostra per ogni comunicazione le conferme di lettura
+ * e le aperture dal pulsante dell'email, come percentuale e come «202 su 452». Si verificano l'arrotondamento ai bordi,
+ * il testo letto dai lettori di schermo, il template e le riletture automatiche. Il DOM è quello minimo condiviso dai
+ * test dell'interfaccia; solo dati sintetici.
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { NodoFinto } from './supporto/dom-finto.mjs';
+import { NodoFinto, OpzioneFinta } from './supporto/dom-finto.mjs';
 import { rispostaInSospeso, sostituisciGlobale } from './supporto/ambiente.mjs';
 import {
-    cellaAperture, nomeMese, percentualeConferme, riepilogoAperture, rigaConferme, seguiPanoramica
+    elencoLettura, nomeMese, percentualeConferme, rigaLettura, seguiPanoramica
 } from '../../main/resources/static/js/area-banco.js';
 import { EVENTI, pubblica } from '../../main/resources/static/js/eventi-area.js';
 
@@ -41,98 +41,95 @@ test('una comunicazione senza destinatari o con dati mancanti vale 0 invece di u
     assert.equal(percentualeConferme(null, null), 0);
 });
 
-test('la riga mostra titolo, percentuale e «202 su 452»; la barra è larga quanto la percentuale e resta muta', t => {
-    installaDocumento(t);
-    const riga = rigaConferme({ titolo: 'Orari degli sportelli', destinatari: 452, confermate: 202 });
-
-    assert.equal(riga.tagName, 'LI');
-    assert.equal(riga.querySelector('.pan-nome').textContent, 'Orari degli sportelli');
-    const quota = riga.querySelector('.pan-quota');
-    assert.equal(quota.querySelector('strong').textContent, '45%');
-    assert.equal(quota.querySelector('span').textContent, '202 su 452');
-    const traccia = riga.querySelector('.pan-traccia');
-    assert.equal(traccia.getAttribute('aria-hidden'), 'true', 'i numeri accanto dicono già la stessa cosa');
-    assert.equal(traccia.querySelector('.pan-piena').style.width, '45%');
-    assert.equal(riga.title, 'Orari degli sportelli: 202 su 452 hanno confermato la lettura');
-    assert.deepEqual(riga.children.map(figlio => figlio.className), ['pan-nome', 'pan-traccia', 'pan-quota'],
-        'titolo a sinistra, barra al centro, numeri a destra');
+const RIGA = Object.freeze({
+    id: 'c0ffee00-0000-4000-8000-000000000001', titolo: 'Orari degli sportelli', genere: 'COMUNICAZIONE',
+    inviataIl: '2026-12-10T09:00:00Z', destinatariTipo: 'TUTTE_LE_OPT', destinatari: 452, confermate: 202,
+    emailConsegnate: 440, emailAperte: 110
 });
 
-test('i numeri grandi hanno il separatore delle migliaia e un titolo vuoto diventa «Senza oggetto»', t => {
+test('la riga apre la comunicazione e mostra conferme e aperture dall’email, con barre mute', t => {
     installaDocumento(t);
-    const riga = rigaConferme({ titolo: '', destinatari: 20000, confermate: 12040 });
+    const riga = rigaLettura(RIGA);
 
-    assert.equal(riga.querySelector('.pan-nome').textContent, 'Senza oggetto');
-    assert.equal(riga.querySelector('.pan-quota span').textContent, '12.040 su 20.000');
-    assert.equal(riga.querySelector('.pan-quota strong').textContent, '60%');
-
-    const nessuna = rigaConferme({ titolo: 'Incontro di coordinamento', destinatari: 20, confermate: 0 });
-    assert.equal(nessuna.querySelector('.pan-quota strong').textContent, '0%');
-    assert.equal(nessuna.querySelector('.pan-piena').style.width, '0%');
+    assert.deepEqual(riga.children.map(figlio => figlio.className), ['pan-voce', 'pan-misura', 'pan-misura'],
+        'oggetto a sinistra, poi conferme e aperture dall’email');
+    const link = riga.querySelector('.pan-voce a');
+    assert.equal(link.textContent, 'Orari degli sportelli');
+    assert.equal(link.href, '/comunicazioni/' + RIGA.id);
+    assert.equal(riga.querySelector('.pan-voce span').textContent, '10 dic 2026 · Tutte le OPT · 452 destinatari');
+    const [lette, email] = riga.querySelectorAll('.pan-misura');
+    assert.deepEqual([lette.dataset.tipo, email.dataset.tipo], ['lettura', 'email']);
+    assert.equal(lette.querySelector('strong').textContent, 'Lette 45%');
+    assert.equal(lette.querySelector('p').children[1].textContent, '202 su 452');
+    assert.equal(email.querySelector('strong').textContent, 'Email 25%');
+    assert.equal(email.querySelector('p').children[1].textContent, '110 su 440 email');
+    for (const misura of [lette, email]) {
+        const traccia = misura.querySelector('.pan-traccia');
+        assert.equal(traccia.getAttribute('aria-hidden'), 'true', 'i numeri accanto dicono già la stessa cosa');
+    }
+    assert.equal(lette.querySelector('.pan-piena').style.width, '45%');
+    assert.equal(email.querySelector('.pan-piena').style.width, '25%');
 });
 
-test('il template chiama la card «Conferme di lettura» e spiega in una riga cosa conta', () => {
-    const html = readFileSync(DASHBOARD, 'utf8');
-    const card = html.match(/<section[^>]*aria-labelledby="pan-ricezioni"[^>]*>([\s\S]*?)<\/section>/)?.[1] ?? '';
-
-    assert.match(card, /<h2 id="pan-ricezioni">Conferme di lettura<\/h2>/);
-    assert.match(card, /Quanti destinatari hanno confermato di aver letto le ultime comunicazioni\./);
-    assert.match(card, /<div id="pan-comunicazioni"><\/div>/);
-    assert.doesNotMatch(html, /Comunicazioni confermate/);
-});
-
-test('«Aperture email»: un mese per riga dal server, una colonna per tipologia, senza totali', t => {
+test('promemoria e titolo vuoto si riconoscono; senza email misurabili la misura lo dice invece di 0%', t => {
     installaDocumento(t);
-    const [tabella, ...altro] = riepilogoAperture({
-        misurazioneAttiva: true,
-        gruppi: [
-            { mese: '2026-12', genere: 'COMUNICAZIONE', stato: 'DATI_INSUFFICIENTI' },
-            { mese: '2026-11', genere: 'COMUNICAZIONE', stato: 'DISPONIBILE', invii: 1240, aperture: 1 },
-            { mese: '2026-11', genere: 'PROMEMORIA', stato: 'DISPONIBILE', invii: 12, aperture: 30 }
-        ]
-    });
+    const riga = rigaLettura({ ...RIGA, titolo: '', genere: 'PROMEMORIA', destinatariTipo: 'GRUPPO_OPERATORI',
+        destinatari: 1, confermate: 0, emailConsegnate: 0, emailAperte: 0 });
 
-    assert.deepEqual(altro, [], 'con la misurazione accesa nessuna nota');
-    assert.equal(tabella.className, 'pan-tabella');
-    assert.equal(tabella.querySelector('caption').className, 'sr-only');
-    assert.deepEqual(tabella.querySelectorAll('thead th').map(th => [th.textContent, th.scope]),
-        [['Mese', 'col'], ['Comunicazioni', 'col'], ['Promemoria', 'col']]);
-    const righe = tabella.querySelectorAll('tbody tr');
-    assert.deepEqual(righe.map(riga => riga.dataset.mese), ['2026-12', '2026-11'], 'l’ordine è quello del server');
-    assert.deepEqual(righe.map(riga => [riga.querySelector('th').textContent, riga.querySelector('th').scope]),
-        [['Dicembre 2026', 'row'], ['Novembre 2026', 'row']]);
-    const celle = righe.map(riga => riga.querySelectorAll('.pan-cella').map(c => [c.dataset.stato, c.textContent]));
-    assert.deepEqual(celle, [
-        [['DATI_INSUFFICIENTI', 'Dati insufficientiInvii con meno di 10 email'], ['NESSUNA', 'Nessuna email misurata']],
-        [['DISPONIBILE', '1apertura su 1240 email'], ['DISPONIBILE', '30aperture su 12 email']]
-    ], 'le aperture ripetute possono superare le email');
-    assert.doesNotMatch(tabella.textContent, /Totale/);
-});
-
-test('«Aperture email» spenta o vuota lo dice invece di mostrare una tabella vuota', t => {
-    installaDocumento(t);
-    assert.deepEqual(riepilogoAperture({ misurazioneAttiva: true, gruppi: [] }).map(p => p.textContent),
-        ['Nessuna email misurata finora.']);
-    const spenta = riepilogoAperture({ misurazioneAttiva: false, gruppi: [] });
-    assert.deepEqual(spenta.map(p => p.textContent),
-        ['La misurazione è spenta: si accende dalle Impostazioni, nella scheda Privacy dei dati.']);
-    const conStorico = riepilogoAperture({ misurazioneAttiva: false, gruppi: [
-        { mese: '2026-10', genere: 'PROMEMORIA', stato: 'DISPONIBILE', invii: 12, aperture: 12 }
-    ] });
-    assert.deepEqual(conStorico.map(nodo => nodo.tagName), ['P', 'TABLE'], 'i mesi già misurati restano visibili');
-    assert.equal(conStorico[1].querySelector('.pan-cella strong').textContent, '12');
-    assert.equal(cellaAperture(undefined).querySelector('.pan-cella').dataset.stato, 'NESSUNA');
+    assert.equal(riga.querySelector('.pan-voce a').textContent, 'Senza oggetto');
+    assert.equal(riga.querySelector('.pan-voce span').textContent,
+        'Promemoria · 10 dic 2026 · Gruppo di operatori · 1 destinatario');
+    const email = riga.querySelectorAll('.pan-misura')[1];
+    assert.equal(email.textContent, 'Email Non misurabile');
+    assert.equal(email.querySelector('.pan-traccia'), null);
     assert.equal(nomeMese('2027-01'), 'Gennaio 2027');
 });
 
-test('il riquadro «Aperture email» non è più un’anteprima e spiega la stima', () => {
-    const html = readFileSync(DASHBOARD, 'utf8');
-    const card = html.match(/<section[^>]*aria-labelledby="pan-aperture-titolo"[^>]*>([\s\S]*?)<\/section>/)?.[0] ?? '';
+test('il riquadro legge 50 righe per pagina con filtri e ordine, poi mostra mesi, numeri dei tipi e conteggio', async t => {
+    const body = new NodoFinto('body');
+    sostituisciGlobale(t, 'document', {
+        activeElement: body, body, createElement: creaElemento, getElementById: () => null, querySelector: () => null
+    });
+    sostituisciGlobale(t, 'Option', OpzioneFinta);
+    const indirizzi = [];
+    const conteggio = new NodoFinto('p');
+    const elenco = elencoLettura(new NodoFinto('div', { id: 'pan-lettura' }), {
+        conteggio,
+        leggi: async indirizzo => {
+            indirizzi.push(indirizzo);
+            return { elementi: [RIGA], pagina: 0, dimensione: 50, totale: 1, mesi: ['2026-12', '2026-11'],
+                perGenere: { comunicazioni: 1, promemoria: 3 } };
+        }
+    });
+    elenco.filtri.get('destinatari').value = 'TUTTE_LE_OPT';
+    elenco.ordine.value = 'meno-aperte-email';
 
-    assert.match(card, /<h2 id="pan-aperture-titolo">Aperture email<\/h2><span class="badge-stima">Stima<\/span>/);
-    assert.match(card, /<div id="pan-aperture"><\/div>/);
-    assert.match(card, /<summary>Come leggere la stima<\/summary>/);
-    assert.doesNotMatch(card, /data-funzione-inattiva|anteprima|type="date"/);
+    await elenco.carica();
+
+    const indirizzo = new URL(indirizzi.at(-1), 'http://picus.test');
+    assert.equal(indirizzo.pathname, '/api/comunicazioni/riepilogo-lettura');
+    assert.equal(indirizzo.searchParams.get('dimensione'), '50');
+    assert.equal(indirizzo.searchParams.get('destinatari'), 'TUTTE_LE_OPT');
+    assert.equal(indirizzo.searchParams.get('ordine'), 'meno-aperte-email');
+    assert.deepEqual([...elenco.filtri.keys()], ['mese', 'destinatari', 'genere']);
+    assert.deepEqual(elenco.filtri.get('mese').children.map(opzione => [opzione.value, opzione.textContent]),
+        [['', 'Tutti i mesi'], ['2026-12', 'Dicembre 2026'], ['2026-11', 'Novembre 2026']]);
+    const pillole = elenco.filtri.get('genere').gruppo.children;
+    assert.deepEqual(pillole.map(pillola => pillola.textContent), ['Tutte4', 'Comunicazioni1', 'Promemoria3']);
+    assert.equal(conteggio.textContent, '1 comunicazione');
+    assert.equal(elenco.voci.id, 'pan-lettura-righe');
+    assert.equal(elenco.voci.tabIndex, 0, 'l’elenco che scorre si raggiunge con la tastiera');
+    assert.equal(elenco.voci.children[0].className, 'pan-riga-lettura');
+});
+
+test('il template ha un solo riquadro «Lettura delle comunicazioni» al posto di conferme e aperture email', () => {
+    const html = readFileSync(DASHBOARD, 'utf8');
+    const card = html.match(/<section[^>]*aria-labelledby="pan-lettura-titolo"[^>]*>([\s\S]*?)<\/section>/)?.[0] ?? '';
+
+    assert.match(card, /<h2 id="pan-lettura-titolo">Lettura delle comunicazioni<\/h2>/);
+    assert.match(card, /<div id="pan-lettura"><\/div>/);
+    assert.match(card, /id="pan-lettura-conteggio"/);
+    assert.doesNotMatch(html, /pan-aperture|pan-ricezioni|Aperture email|badge-stima|immagine invisibile/);
 });
 
 test('la panoramica rilegge i segnali solo sullo schermo; nascosta si rilegge tutta quando torna in vista', () => {
@@ -152,14 +149,13 @@ test('la panoramica rilegge i segnali solo sullo schermo; nascosta si rilegge tu
     gestori.get('richieste')();
     gestori.get('comunicazioni')();
     gestori.get('utenze')();
-    gestori.get('impostazioni')();
-    assert.deepEqual(riletture, [['pan-stati', 'pan-lista'], ['pan-comunicazioni'], ['pan-utenze'], ['pan-aperture']],
-        'l’interruttore della misurazione è un’impostazione');
+    assert.deepEqual(riletture, [['pan-stati', 'pan-lista'], ['pan-lettura-righe'], ['pan-utenze']]);
+    assert.equal(gestori.has('impostazioni'), false, 'nessuna impostazione cambia più il riquadro');
 
     panoramica.hidden = true;
     gestori.get('richieste')();
     gestori.get('utenze')();
-    assert.equal(riletture.length, 4, 'nascosta non legge');
+    assert.equal(riletture.length, 3, 'nascosta non legge');
     pubblica(EVENTI.SEZIONE_MOSTRATA, { pannello: altra }, documento);
     assert.equal(complete, 0);
 
@@ -172,7 +168,7 @@ test('la panoramica rilegge i segnali solo sullo schermo; nascosta si rilegge tu
 
 test('chi passa a un altro riquadro durante la rilettura automatica resta su quello ridisegnato', async t => {
     const body = new NodoFinto('body');
-    const parti = Object.fromEntries(['panoramica', 'pan-stati', 'pan-lista', 'pan-comunicazioni']
+    const parti = Object.fromEntries(['panoramica', 'pan-stati', 'pan-lista']
         .map(id => [id, new NodoFinto('div', { id })]));
     sostituisciGlobale(t, 'document', {
         activeElement: body, body, createElement: creaElemento, getElementById: id => parti[id] ?? null

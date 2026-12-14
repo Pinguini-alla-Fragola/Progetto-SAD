@@ -62,7 +62,6 @@ function pagina(t) {
         'gruppo-password': nodo('div', 'gruppo-password', { hidden: true, disabled: true }),
         'gruppo-consensi': nodo('fieldset', 'gruppo-consensi', { hidden: true, disabled: true }),
         'accetta-termini': nodo('input', 'accetta-termini', { type: 'checkbox', checked: false }),
-        'consenso-misurazione': nodo('input', 'consenso-misurazione', { type: 'checkbox', checked: true }),
         'gruppo-email': nodo('div', 'gruppo-email'),
         'email-account': campo('email-account', 'email'),
         password: campo('password'),
@@ -78,7 +77,7 @@ function pagina(t) {
     con(elementi['gruppo-email'], elementi['email-account']);
     con(elementi['gruppo-password'], elementi.password, elementi['conferma-password'], ...occhi,
         elementi.robustezza, elementi['verifica-password']);
-    con(elementi['gruppo-consensi'], elementi['accetta-termini'], elementi['consenso-misurazione']);
+    con(elementi['gruppo-consensi'], elementi['accetta-termini']);
     con(elementi['riprova-verifica'], elementi['pulsante-riprova-verifica']);
     const fieldset = con(nodo('fieldset'), elementi['gruppo-email'], elementi['gruppo-password'],
         elementi['gruppo-consensi'], pulsante);
@@ -266,9 +265,9 @@ test('password salvata con il link: invia token e password, chiude il modulo e p
     assert.equal(p['verifica-password'].hidden, true);
 });
 
-const VERSIONI = { versioneTermini: 'prova-2026-12-12', versioneInformativa: 'prova-2026-12-12' };
+const VERSIONI = { versioneTermini: 'prova-2026-12-14' };
 
-test('OPT e operatori: Termini da spuntare, misurazione già spuntata, le scelte partono con la password', async t => {
+test('OPT e operatori: Termini da spuntare, l’accettazione parte con la password e la versione', async t => {
     formDataFinto(t, { nuovaPassword: PASSWORD });
     const p = pagina(t);
     const chiamate = await caricaPagina(t, p, url => url === VERIFICA
@@ -278,7 +277,6 @@ test('OPT e operatori: Termini da spuntare, misurazione già spuntata, le scelte
     assert.equal(p['gruppo-consensi'].hidden, false);
     assert.equal(p['gruppo-consensi'].disabled, false, 'la casella dei Termini si valida prima dell’invio');
     assert.equal(p['accetta-termini'].checked, false, 'i Termini non sono accettati in anticipo');
-    assert.equal(p['consenso-misurazione'].checked, true, 'la misurazione vale finché non si toglie la spunta');
 
     scriviPassword(p, PASSWORD);
     p['accetta-termini'].checked = true;
@@ -286,15 +284,15 @@ test('OPT e operatori: Termini da spuntare, misurazione già spuntata, le scelte
 
     const conferme = chiamate.filter(c => c.url === CONFERMA);
     assert.deepEqual(conferme.map(c => c.corpo), [{
-        nuovaPassword: PASSWORD, token: TOKEN, accettaTermini: true, consensoMisurazione: true, ...VERSIONI
-    }], 'le due scelte partono con le versioni dei testi mostrati');
+        nuovaPassword: PASSWORD, token: TOKEN, accettaTermini: true, ...VERSIONI
+    }], 'l’accettazione parte con la versione dei Termini mostrati');
     assert.equal(p['vai-al-login'].hidden, false);
 });
 
-test('testi cambiati dopo l’apertura: caselle ripristinate, versioni rilette, il link resta utilizzabile', async t => {
+test('Termini cambiati dopo l’apertura: casella da rispuntare, versione riletta, il link resta utilizzabile', async t => {
     formDataFinto(t, { nuovaPassword: PASSWORD });
     const p = pagina(t);
-    const nuove = { versioneTermini: 'prova-2027-01-10', versioneInformativa: 'prova-2027-01-10' };
+    const nuove = { versioneTermini: 'prova-2027-01-10' };
     let verifiche = 0;
     const chiamate = await caricaPagina(t, p, url => {
         if (url === VERIFICA) {
@@ -310,13 +308,11 @@ test('testi cambiati dopo l’apertura: caselle ripristinate, versioni rilette, 
 
     scriviPassword(p, PASSWORD);
     p['accetta-termini'].checked = true;
-    p['consenso-misurazione'].checked = false;
     await invia(p.form);
     await attendiGiri(3);
 
     assert.equal(p.esito.textContent, 'I testi sono cambiati: rileggili.');
-    assert.equal(p['accetta-termini'].checked, false, 'le scelte vanno rifatte sui testi nuovi');
-    assert.equal(p['consenso-misurazione'].checked, true, 'anche l’esclusione va rifatta');
+    assert.equal(p['accetta-termini'].checked, false, 'l’accettazione va rifatta sul testo nuovo');
     assert.equal(p.fieldset.disabled, false);
     assert.equal(p.pulsante.disabled, false);
     assert.equal(verifiche, 2, 'una nuova verifica del link porta le versioni nuove');
@@ -324,8 +320,7 @@ test('testi cambiati dopo l’apertura: caselle ripristinate, versioni rilette, 
     p['accetta-termini'].checked = true;
     await invia(p.form);
     const conferme = chiamate.filter(c => c.url === CONFERMA).map(c => c.corpo);
-    assert.deepEqual(conferme.map(c => [c.versioneTermini, c.versioneInformativa]),
-        [[VERSIONI.versioneTermini, VERSIONI.versioneInformativa], [nuove.versioneTermini, nuove.versioneInformativa]]);
+    assert.deepEqual(conferme.map(c => c.versioneTermini), [VERSIONI.versioneTermini, nuove.versioneTermini]);
     assert.equal(p['vai-al-login'].hidden, false);
 });
 
