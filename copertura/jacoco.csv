@@ -762,7 +762,7 @@ PICUS - Copertura dei test,it.unina.picus.aggiornamenti.api,Destinatari,0,75,0,0
 PICUS - Copertura dei test,it.unina.picus.aggiornamenti.interno.applicazione,ChiusuraFlussiAccount,0,18,0,0,0,7,0,3,0,3
 PICUS - Copertura dei test,it.unina.picus.aggiornamenti.interno.applicazione,RaccoltaSegnalazioni,0,67,0,6,0,17,0,8,0,5
 PICUS - Copertura dei test,it.unina.picus.aggiornamenti.interno.applicazione,RaccoltaSegnalazioni.Raccolta,0,29,0,0,0,11,0,3,0,3
-PICUS - Copertura dei test,it.unina.picus.aggiornamenti.interno.applicazione,Connessione,9,176,1,13,5,63,1,22,0,16
+PICUS - Copertura dei test,it.unina.picus.aggiornamenti.interno.applicazione,Connessione,9,176,2,12,5,63,2,21,0,16
 PICUS - Copertura dei test,it.unina.picus.aggiornamenti.interno.applicazione,SegnaliUtenze,0,35,0,0,0,10,0,5,0,5
 PICUS - Copertura dei test,it.unina.picus.aggiornamenti.interno.applicazione,Messaggio,0,39,0,0,0,7,0,3,0,3
 PICUS - Copertura dei test,it.unina.picus.aggiornamenti.interno.applicazione,InAttesa,0,123,1,19,0,27,1,17,0,8
@@ -815,7 +815,7 @@ PICUS - Copertura dei test,it.unina.picus.agenti.web,OrigineAssistenti,2,53,2,4,
 PICUS - Copertura dei test,it.unina.picus.agenti.web,AutorizzazioniAssistenti.InCorso,0,9,0,0,0,1,0,1,0,1
 PICUS - Copertura dei test,it.unina.picus.agenti.web,ImpostazioniAssistentiController.ModificaRuoloJson,0,9,0,0,0,1,0,1,0,1
 PICUS - Copertura dei test,it.unina.picus.agenti.web,PagineAssistentiController.DaConfermare,0,38,0,0,0,3,0,2,0,2
-PICUS - Copertura dei test,it.unina.picus.agenti.web,AutorizzazioniAssistenti,61,482,15,33,11,97,15,34,2,22
+PICUS - Copertura dei test,it.unina.picus.agenti.web,AutorizzazioniAssistenti,61,482,16,32,11,97,16,33,2,22
 PICUS - Copertura dei test,it.unina.picus.agenti.web,CollegamentiAssistentiController.CollegamentoJson,0,47,0,0,0,4,0,2,0,2
 PICUS - Copertura dei test,it.unina.picus.agenti.web,TitolareCollegamento,0,16,0,0,0,2,0,2,0,2
 PICUS - Copertura dei test,it.unina.picus.agenti.web,LimitiChiamate,23,86,5,7,3,21,4,9,1,6
@@ -923,7 +923,7 @@ PICUS - Copertura dei test,it.unina.picus.shared.servizi,ConfigurazioneAccessoIn
 PICUS - Copertura dei test,it.unina.picus.shared.servizi,JwksController,0,15,0,0,0,4,0,2,0,2
 PICUS - Copertura dei test,it.unina.picus.shared.servizi,ConfigurazioneAccessoInterno.FiltroTokenServizi,0,70,1,5,0,16,1,5,0,3
 PICUS - Copertura dei test,it.unina.picus.utenze.interno.localizzazione,GeocodificatorePhoton.new LinkedHashMap() {...},2,18,1,1,0,2,1,2,0,2
-PICUS - Copertura dei test,it.unina.picus.utenze.interno.localizzazione,GeocodificatorePhoton,18,738,19,97,6,128,19,57,0,18
+PICUS - Copertura dei test,it.unina.picus.utenze.interno.localizzazione,GeocodificatorePhoton,18,738,18,98,6,128,18,58,0,18
 PICUS - Copertura dei test,it.unina.picus.utenze.interno.localizzazione,GeocodificatorePhoton.Candidato,0,9,0,0,0,1,0,1,0,1
 PICUS - Copertura dei test,it.unina.picus.catalogo.interno.persistenza,MisuraRepositoryJpa,50,210,14,16,13,51,11,15,1,10
 PICUS - Copertura dei test,it.unina.picus.catalogo.interno.persistenza,AdiacenzaJpa,0,3,0,0,0,2,0,1,0,1
