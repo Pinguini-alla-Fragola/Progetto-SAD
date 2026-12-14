@@ -14,12 +14,27 @@ import it.unina.picus.utenze.api.IdentitaAutenticata;
  * @param clientId indirizzo del documento del client
  * @param ambiti ambiti concessi
  * @param indirizzoIp indirizzo da cui arriva la chiamata; {@code null} se non noto
+ * @param confermaInChat se il client sa chiedere una conferma nella chat (elicitation in forma di modulo)
  */
 public record ChiamataAssistente(IdentitaAutenticata identita, String collegamento, String clientId,
-        Set<Ambito> ambiti, String indirizzoIp) {
+        Set<Ambito> ambiti, String indirizzoIp, boolean confermaInChat) {
 
     public ChiamataAssistente {
         ambiti = Set.copyOf(ambiti);
+    }
+
+    /** Chiamata da un client che non sa chiedere conferme nella chat. */
+    public ChiamataAssistente(IdentitaAutenticata identita, String collegamento, String clientId, Set<Ambito> ambiti,
+            String indirizzoIp) {
+        this(identita, collegamento, clientId, ambiti, indirizzoIp, false);
+    }
+
+    /**
+     * @param inChat se il client sa chiedere una conferma nella chat
+     * @return la stessa chiamata con questa capacità del client
+     */
+    public ChiamataAssistente conConfermaInChat(boolean inChat) {
+        return new ChiamataAssistente(identita, collegamento, clientId, ambiti, indirizzoIp, inChat);
     }
 
     /**
