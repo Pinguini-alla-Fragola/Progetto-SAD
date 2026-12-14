@@ -1,7 +1,9 @@
 package it.unina.picus.richieste.web;
 
+import static it.unina.picus.shared.OrariOfferta.singola;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.SoftAssertions.assertSoftly;
+import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.empty;
@@ -71,6 +73,11 @@ import tools.jackson.databind.json.JsonMapper;
 @DisplayName("#398 Proposte di appuntamento prima della conferma: integrazione su HTTP e PostgreSQL")
 class ProposteAppuntamentoIntegrazioneTest {
 
+    private static final String ORARI = "/api/richieste/{id}/proposte/orari";
+    private static final String OFFERTA = "/api/catalogo/offerte-opt/misure/{id}";
+    private static final String SERA = """
+            {"tramiteProfessionista":false,"fasce":[{"giorno":5,"inizio":"21:45","fine":"23:00"}]}
+            """;
     private static final String DATA_ORA = "2030-03-14T10:30";
     private static final String CONTRO_DATA_ORA = "2030-03-15T15:00";
     /** {@link #DATA_ORA} come istante: a Roma, in marzo, è un'ora avanti. */
@@ -129,7 +136,78 @@ class ProposteAppuntamentoIntegrazioneTest {
         operatoreEstraneo = dati.operatore("Operatore estraneo", "INTERNO_BANCO", "napoli", false);
     }
 
+    @Test
+    @DisplayName("#659 · Solo il Banco e l'assegnataria vedono gli orari della misura della pratica")
+    void orariDellaPratica() throws Exception {
+        UUID id = richiestaInProgrammazione(erogatrice);
+        come(banco).get(ORARI, id).andExpect(status().isOk()).andExpect(jsonPath("$", empty()));
+        come(titolare).put(OFFERTA, SERA, misuraId).andExpect(status().isNoContent());
+        come(erogatrice).put(OFFERTA, SERA, dati.misura("M02")).andExpect(status().isNoContent());
+        come(erogatrice).put(OFFERTA, singola(false), misuraId).andExpect(status().isNoContent());
+        for (UUID parte : List.of(banco, erogatrice)) {
+            come(parte).get(ORARI, id).andExpect(status().isOk())
+                    .andExpect(jsonPath("$.length()").value(3))
+                    .andExpect(jsonPath("$[0].inizio").value("09:00"))
+                    .andExpect(jsonPath("$[1].inizio").value("14:00"))
+                    .andExpect(jsonPath("$[2].inizio").value("09:15"));
+            come(parte).get("/richieste/{id}", id)
+                    .andExpect(content().string(containsString("data-orari-opt=\"true\"")));
+        }
+        for (UUID terzo : List.of(titolare, optEstranea, altraErogatrice, operatoreEstraneo)) {
+            come(terzo).get(ORARI, id).andExpect(status().isForbidden());
+        }
+        come(erogatrice).delete(OFFERTA, misuraId).andExpect(status().isNoContent());
+        come(banco).get(ORARI, id).andExpect(status().isNoContent());
+        come(erogatrice).get(ORARI, id).andExpect(status().isNoContent());
+        come(titolare).get(ORARI, id).andExpect(status().isForbidden());
+
+        // Simula un cambio di assegnazione tra due letture della stessa pagina.
+        jdbc.update("update richieste set erogatore_id = ? where id = ?", altraErogatrice, id);
+        come(erogatrice).get(ORARI, id).andExpect(status().isForbidden());
+        come(banco).get(ORARI, id).andExpect(status().isOk()).andExpect(jsonPath("$", empty()));
+    }
+
+    @Test
+    @DisplayName("#659 · Un cambio di orari non riscrive l'istante su cui le parti hanno già dato l'assenso")
+    void orariIndipendentiDallAssenso() throws Exception {
+        UUID id = richiestaInProgrammazione(erogatrice);
+        come(erogatrice).put(OFFERTA, singola(false), misuraId).andExpect(status().isNoContent());
+        proponi(banco, id, inPresenza(null)).andExpect(status().isOk());
+        assenti(erogatrice, id, 1).andExpect(status().isOk());
+        come(erogatrice).put(OFFERTA, SERA, misuraId).andExpect(status().isNoContent());
+        come(banco).get(ORARI, id).andExpect(jsonPath("$[0].inizio").value("21:45"));
+        come(banco).get("/api/richieste/{id}/proposte", id)
+                .andExpect(jsonPath("$.proposte[0].stato").value("ACCETTATA"))
+                .andExpect(jsonPath("$.proposte[0].dataOra").value(ISTANTE.toString()));
+    }
+
     // ------------------------------------------------------------------ proposta iniziale
+
+    @Test
+    @DisplayName("Due sessioni del Banco: l'altra pratica conta una sola volta tra proposte, conferma e annullamento")
+    void caricoTraSessioni() throws Exception {
+        UUID osservata = inviaEPrendiInCarico(misuraId);
+        UUID altra = richiestaInProgrammazione(erogatrice);
+        proponi(banco, altra, inPresenza(null)).andExpect(status().isOk());
+        proponi(erogatrice, altra, inPresenza(1)).andExpect(status().isOk());
+        verificaCarico(osservata, 0, 1);
+        assenti(banco, altra, 2).andExpect(status().isOk());
+        come(banco).post("/api/richieste/{id}/conferma", json(accordoInPresenza()), altra)
+                .andExpect(status().isOk());
+        verificaCarico(osservata, 1, 0);
+        come(banco).post("/api/richieste/{id}/annullamento", json(Map.of("motivo", "Imprevisto di prova")), altra)
+                .andExpect(status().isOk());
+        verificaCarico(osservata, 0, 0);
+        assertThat(dati.contatti(osservata)).isZero();
+    }
+
+    private void verificaCarico(UUID osservata, int confermati, int daFissare) throws Exception {
+        String candidato = "$[?(@.erogatore.accountId == '" + erogatrice + "')]";
+        come(secondoBanco).get("/api/richieste/{id}/candidati", osservata)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath(candidato + ".caricoAppuntamenti", contains(confermati)))
+                .andExpect(jsonPath(candidato + ".praticheDaFissare", contains(daFissare)));
+    }
 
     @Test
     @DisplayName("Dopo l'assegnazione il Banco propone: la proposta è corrente, l'erogatore è avvisato e può rispondere")
@@ -404,6 +482,8 @@ class ProposteAppuntamentoIntegrazioneTest {
                 misuraRemota);
         UUID richiestaId = inviaEPrendiInCarico(misuraRemota);
         assegna(richiestaId, centroPicus, "CENTRO_PICUS_A_DISTANZA");
+        come(banco).get(ORARI, richiestaId).andExpect(status().isNoContent());
+        come(centroPicus).get(ORARI, richiestaId).andExpect(status().isNoContent());
 
         come(banco).get("/api/richieste/{id}/proposte", richiestaId)
                 .andExpect(jsonPath("$.modalita").value("A_DISTANZA"));

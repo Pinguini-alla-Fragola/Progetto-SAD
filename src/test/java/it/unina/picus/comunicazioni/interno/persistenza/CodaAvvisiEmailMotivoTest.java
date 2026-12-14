@@ -134,12 +134,38 @@ class CodaAvvisiEmailMotivoTest {
     }
 
     @Test
+    @DisplayName("Tentativi, ripetizione e solleciti portano lo stesso codice del link del destinatario (#262)")
+    void codiceDelLink() {
+        UUID id = comunicazione(GenereComunicazione.COMUNICAZIONE);
+        AvvisoPrenotato primo = prenota();
+        assertThat(coda.registraEsito(primo, new EsitoAvvisoEmail(StatoAvvisoEmail.IN_CODA, FUTURO), FUTURO))
+                .isTrue();
+        AvvisoPrenotato secondoTentativo = prenota();
+        chiudi(secondoTentativo, StatoAvvisoEmail.NON_RIUSCITO);
+        coda.rimettiInCoda(id, FUTURO);
+        AvvisoPrenotato ripetizione = prenota();
+        chiudi(ripetizione, StatoAvvisoEmail.INVIATO);
+
+        sollecita(id);
+        AvvisoPrenotato sollecito = prenota();
+        chiudi(sollecito, StatoAvvisoEmail.INVIATO);
+        sollecita(id);
+        AvvisoPrenotato altroSollecito = prenota();
+
+        assertThat(secondoTentativo.tentativo()).isEqualTo(2);
+        assertThat(primo.codiceLink()).matches("[0-9a-f]{64}");
+        assertThat(List.of(secondoTentativo.codiceLink(), ripetizione.codiceLink(), sollecito.codiceLink(),
+                altroSollecito.codiceLink())).containsOnly(primo.codiceLink());
+    }
+
+    @Test
     @DisplayName("L'esito di una riserva sostituita o già chiusa non si registra")
     void esitoDiUnaRiservaNonPiuValida() {
         comunicazione(GenereComunicazione.COMUNICAZIONE);
         AvvisoPrenotato avviso = prenota();
         AvvisoPrenotato altraRiserva = new AvvisoPrenotato(UUID.randomUUID(), avviso.comunicazioneId(),
-                avviso.destinatarioId(), avviso.tentativo(), avviso.genere(), avviso.inviataIl(), avviso.motivo());
+                avviso.destinatarioId(), avviso.tentativo(), avviso.genere(), avviso.inviataIl(), avviso.motivo(),
+                avviso.codiceLink());
         EsitoAvvisoEmail inviato = EsitoAvvisoEmail.definitivo(StatoAvvisoEmail.INVIATO);
 
         assertThat(coda.registraEsito(altraRiserva, inviato, FUTURO)).as("riserva sostituita").isFalse();

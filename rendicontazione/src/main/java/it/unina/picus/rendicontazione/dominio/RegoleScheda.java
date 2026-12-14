@@ -2,8 +2,15 @@ package it.unina.picus.rendicontazione.dominio;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
 
 import it.unina.picus.rendicontazione.dominio.DatiRicevuti.AttivitaRicevuta;
 import it.unina.picus.rendicontazione.dominio.DatiRicevuti.DestinatariRicevuti;
@@ -11,6 +18,7 @@ import it.unina.picus.rendicontazione.dominio.DatiRicevuti.DiCuiRicevuti;
 import it.unina.picus.rendicontazione.dominio.DatiRicevuti.EtaRicevuta;
 import it.unina.picus.rendicontazione.dominio.DatiRicevuti.InquadramentoRicevuto;
 import it.unina.picus.rendicontazione.dominio.DatiRicevuti.NucleiRicevuti;
+import it.unina.picus.rendicontazione.dominio.DatiRicevuti.OreRicevute;
 import it.unina.picus.rendicontazione.comune.Testo;
 import it.unina.picus.rendicontazione.comune.Testo.Impaginazione;
 
@@ -18,8 +26,9 @@ import it.unina.picus.rendicontazione.comune.Testo.Impaginazione;
  * Regole della scheda, uguali al primo invio e nelle rettifiche. Ogni numero è un intero da 0 a
  * {@value #MASSIMO_NUMERO}, zero compreso: un numero mancante è un errore, mai uno zero. Le quadrature sono quelle del
  * modello del committente: le fasce d'età fanno il totale dei destinatari (donne più uomini), ogni «di cui» non lo
- * supera e i nuclei accompagnati non superano quelli incontrati. Gli errori arrivano tutti insieme, ciascuno con il
- * percorso del campo nel corpo JSON.
+ * supera e i nuclei accompagnati non superano quelli incontrati. L'operatore dichiara almeno una figura professionale,
+ * ciascuna una volta sola e con le sue ore; le ore del trimestre sono la loro somma. Gli errori arrivano tutti
+ * insieme, ciascuno con il percorso del campo nel corpo JSON.
  */
 public final class RegoleScheda {
 
@@ -35,6 +44,8 @@ public final class RegoleScheda {
     private static final LocalDate NASCITA_MINIMA = LocalDate.of(1900, 1, 1);
     private static final int ETA_MINIMA = 16;
     private static final String INQUADRAMENTO = "inquadramento.";
+    private static final String FIGURE = "figure";
+    private static final String ORE_FUORI_LIMITE = "Usa un numero di ore fino a 2.208, con al massimo due decimali.";
     private static final String NUCLEI = "attivita.nuclei.";
     private static final String DESTINATARI = "attivita.destinatari.";
     private static final String ETA = "attivita.eta.";
@@ -49,42 +60,100 @@ public final class RegoleScheda {
      * @param tipo tipo di scheda di chi la invia
      * @param ricevuti dati ricevuti, anche incompleti
      * @param oggi giorno corrente a Roma, per la data di nascita
-     * @return i dati controllati, con il luogo di nascita senza spazi ai bordi e ore e costo con due decimali
+     * @param ammesse figure professionali che l'operatore può dichiarare, nell'ordine dell'elenco del Banco: le attive
+     *        e, in una rettifica, quelle che la scheda dichiara già
+     * @return i dati controllati, con il luogo di nascita senza spazi ai bordi, ore e costo con due decimali e le
+     *         figure nell'ordine dell'elenco
      * @throws DatiSchedaNonValidiException con un messaggio per ogni campo da correggere
      */
-    public static DatiScheda verifica(TipoScheda tipo, DatiRicevuti ricevuti, LocalDate oggi) {
+    public static DatiScheda verifica(TipoScheda tipo, DatiRicevuti ricevuti, LocalDate oggi,
+            List<FiguraProfessionale> ammesse) {
         ErroriCampi errori = new ErroriCampi();
         DatiRicevuti dati = ricevuti == null ? DatiRicevuti.NESSUNO : ricevuti;
         Inquadramento inquadramento = null;
-        BigDecimal ore = null;
+        List<OreFigura> figure = List.of();
         if (tipo == TipoScheda.OPERATORE) {
             inquadramento = inquadramento(dati.inquadramento(), oggi, errori);
-            ore = decimale(errori, "ore", dati.ore(), ORE_MASSIME, "Indica le ore prestate nel trimestre.",
-                    "Usa un numero di ore fino a 2.208, con al massimo due decimali.");
+            figure = figure(dati.figure(), ammesse, errori);
         } else {
             soloAttivita(dati, errori);
         }
         verificaAttivita(dati.attivita(), errori);
         errori.lancia();
-        return new DatiScheda(inquadramento, ore, attivita(dati.attivita()));
+        return new DatiScheda(inquadramento, figure, attivita(dati.attivita()));
     }
 
     private static void soloAttivita(DatiRicevuti dati, ErroriCampi errori) {
         if (dati.inquadramento() != null) {
             errori.aggiungi("inquadramento", "Le OPT non indicano inquadramento e dati personali.");
         }
-        if (dati.ore() != null) {
-            errori.aggiungi("ore", "Le OPT non indicano le ore.");
+        if (dati.figure() != null) {
+            errori.aggiungi(FIGURE, "Le OPT non indicano figure professionali e ore.");
         }
+    }
+
+    /**
+     * Le figure dichiarate, ognuna una volta sola, scelta fra le ammesse e con le sue ore; la somma non supera le ore
+     * di un trimestre. Il risultato segue l'ordine dell'elenco del Banco, non quello in cui sono state aggiunte.
+     */
+    private static List<OreFigura> figure(List<OreRicevute> ricevute, List<FiguraProfessionale> ammesse,
+            ErroriCampi errori) {
+        if (ricevute == null || ricevute.isEmpty()) {
+            errori.aggiungi(FIGURE, "Aggiungi almeno una figura professionale con le sue ore.");
+            return List.of();
+        }
+        if (ricevute.size() > RegoleFigure.MASSIMO_FIGURE) {
+            errori.aggiungi(FIGURE, "Usa al massimo " + RegoleFigure.MASSIMO_FIGURE + " figure professionali.");
+            return List.of();
+        }
+        Map<UUID, Integer> posizioni = new HashMap<>();
+        for (int posizione = 0; posizione < ammesse.size(); posizione++) {
+            posizioni.put(ammesse.get(posizione).id(), posizione);
+        }
+        List<OreFigura> figure = new ArrayList<>();
+        Set<UUID> scelte = new HashSet<>();
+        for (int indice = 0; indice < ricevute.size(); indice++) {
+            OreRicevute ricevuta = ricevute.get(indice) == null ? new OreRicevute(null, null) : ricevute.get(indice);
+            String campo = FIGURE + "[" + indice + "].";
+            Integer posizione = figura(ricevuta.figura(), posizioni, scelte, campo, errori);
+            BigDecimal ore = decimale(errori, campo + "ore", ricevuta.ore(), ORE_MASSIME,
+                    "Indica le ore prestate in questa figura.", ORE_FUORI_LIMITE);
+            if (posizione != null && ore != null) {
+                FiguraProfessionale scelta = ammesse.get(posizione);
+                figure.add(new OreFigura(scelta.id(), scelta.nome(), ore));
+            }
+        }
+        BigDecimal totale = figure.stream().map(OreFigura::ore).reduce(BigDecimal.ZERO, BigDecimal::add);
+        if (totale.compareTo(ORE_MASSIME) > 0) {
+            errori.aggiungi(FIGURE, String.format(Locale.ITALY,
+                    "Le ore delle figure fanno %,.2f: in un trimestre non possono superare 2.208.", totale));
+        }
+        figure.sort(Comparator.comparing(voce -> posizioni.get(voce.figura())));
+        return figure;
+    }
+
+    private static Integer figura(UUID figura, Map<UUID, Integer> posizioni, Set<UUID> scelte, String campo,
+            ErroriCampi errori) {
+        if (figura == null) {
+            errori.aggiungi(campo + "figura", "Scegli la figura professionale.");
+            return null;
+        }
+        Integer posizione = posizioni.get(figura);
+        if (posizione == null) {
+            errori.aggiungi(campo + "figura", "Questa figura non si può più scegliere: scegline un'altra.");
+            return null;
+        }
+        if (!scelte.add(figura)) {
+            errori.aggiungi(campo + "figura", "Hai già aggiunto questa figura.");
+            return null;
+        }
+        return posizione;
     }
 
     private static Inquadramento inquadramento(InquadramentoRicevuto ricevuto, LocalDate oggi, ErroriCampi errori) {
         InquadramentoRicevuto dati = ricevuto == null ? InquadramentoRicevuto.NESSUNO : ricevuto;
         String luogo = luogo(dati.luogoNascita(), errori);
         dataNascita(dati.dataNascita(), oggi, errori);
-        if (dati.tipologia() == null) {
-            errori.aggiungi(INQUADRAMENTO + "tipologia", "Scegli la tipologia di operatore.");
-        }
         if (dati.contratto() == null) {
             errori.aggiungi(INQUADRAMENTO + "contratto", "Scegli la tipologia di contratto.");
         } else if (dati.contratto().dipendente() && dati.livello() == null) {
@@ -92,7 +161,7 @@ public final class RegoleScheda {
         }
         BigDecimal costo = decimale(errori, INQUADRAMENTO + "costoOrario", dati.costoOrario(), COSTO_MASSIMO,
                 "Indica il costo orario lordo.", "Usa un importo fino a 9.999,99 €, con al massimo due decimali.");
-        return new Inquadramento(luogo, dati.dataNascita(), dati.tipologia(), dati.contratto(), dati.livello(), costo);
+        return new Inquadramento(luogo, dati.dataNascita(), dati.contratto(), dati.livello(), costo);
     }
 
     private static String luogo(String ricevuto, ErroriCampi errori) {

@@ -25,3 +25,4 @@ Le ADR 001–003 e 011 sono accettate. Per il servizio di Rendicontazione, la [A
 | [ADR-019](ADR-019-riepilogo-trimestrale-grpc.md) | Sperimentare in sola lettura il riepilogo trimestrale via gRPC | Alternativa scartata in ADR-014 |
 | [ADR-020](ADR-020-accesso-con-passkey.md) | Autenticare gli utenti con passkey WebAuthn | Proposta |
 | [ADR-021](ADR-021-oscuramento-locale-dati-personali.md) | Oscurare i dati personali prima del salvataggio | Proposta |
+| [ADR-022](ADR-022-assistenti-ai-mcp.md) | Collegare gli assistenti AI con un server MCP interno | Proposta |

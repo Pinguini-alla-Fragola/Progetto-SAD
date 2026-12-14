@@ -1,5 +1,5 @@
 @startuml
-' Schema PostgreSQL risultante dalle migrazioni Flyway fino a V85.
+' Schema PostgreSQL risultante dalle migrazioni Flyway fino a V89.
 skinparam linetype ortho
 skinparam roundCorner 0
 skinparam nodesep 70
@@ -25,7 +25,7 @@ hide circle
 hide stereotype
 hide empty members
 
-title <size:20><b>PICUS · Schema ER · Monitoraggio locale · V85</b></size>
+title <size:20><b>PICUS · Schema ER · Monitoraggio locale · V89</b></size>
 
 entity monitoraggio_finestre_rettifica <<Monitoraggio>> {
   tipo : varchar(16) [PK]
@@ -50,7 +50,6 @@ entity monitoraggio_schede <<Monitoraggio>> {
   codice_fiscale : varchar(16) [facoltativo]
   luogo_nascita : varchar(100) [facoltativo]
   data_nascita : date [facoltativo]
-  tipologia_operatore : varchar(32) [facoltativo]
   tipologia_contratto : varchar(32) [facoltativo]
   livello : varchar(2) [facoltativo]
   costo_orario : numeric(6,2) [facoltativo]
@@ -70,16 +69,41 @@ entity monitoraggio_schede <<Monitoraggio>> {
   senza_dimora : int
 }
 
-entity utenze_account <<Utenze>>
-
-utenze_account ||..o{ monitoraggio_schede : <back:white>autore_id</back>
-
 note left of monitoraggio_schede
   Una scheda per account e trimestre
   (autore_id, anno, trimestre).
   Le OPT compilano i conteggi.
   Gli operatori indicano anche i dati
-  anagrafici e contrattuali, le ore
-  e il costo orario.
+  anagrafici e contrattuali e il costo
+  orario; ore è la somma delle figure.
 end note
+
+entity monitoraggio_figure <<Monitoraggio>> {
+  id : uuid [PK]
+  --
+  nome : varchar(80) [UK senza maiuscole]
+  posizione : int [UK]
+  attiva : boolean
+  .. decise dal Banco nelle impostazioni ..
+}
+
+entity monitoraggio_elenco_figure <<Monitoraggio>> {
+  id : smallint [PK]
+  --
+  versione_record : bigint
+  .. una riga: revisione dell'elenco ..
+}
+
+entity monitoraggio_schede_figure <<Monitoraggio>> {
+  scheda_id : uuid [PK, FK]
+  figura_id : uuid [PK, FK]
+  --
+  ore : numeric(6,2)
+}
+
+entity utenze_account <<Utenze>>
+
+utenze_account ||..o{ monitoraggio_schede : <back:white>autore_id</back>
+monitoraggio_schede ||..o{ monitoraggio_schede_figure : <back:white>scheda_id</back>
+monitoraggio_figure ||..o{ monitoraggio_schede_figure : <back:white>figura_id</back>
 @enduml

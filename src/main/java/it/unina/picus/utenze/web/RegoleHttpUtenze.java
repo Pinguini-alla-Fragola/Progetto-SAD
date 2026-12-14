@@ -16,15 +16,19 @@ import it.unina.picus.shared.RegoleHttpModulo;
 class RegoleHttpUtenze implements RegoleHttpModulo {
 
     private final AccessiImpostazioniBanco impostazioni;
+    private final InformativeAiuto informative;
 
-    RegoleHttpUtenze(AccessiImpostazioniBanco impostazioni) {
+    RegoleHttpUtenze(AccessiImpostazioniBanco impostazioni, InformativeAiuto informative) {
         this.impostazioni = impostazioni;
+        this.informative = informative;
     }
 
     @Override
     public void applica(
             AuthorizeHttpRequestsConfigurer<HttpSecurity>.AuthorizationManagerRequestMatcherRegistry regole) {
         regole.requestMatchers(HttpMethod.GET, "/api/auth/csrf", "/recupera", "/attiva").permitAll()
+                // Termini da leggere prima di attivare l'account, quindi anche senza sessione (#262)
+                .requestMatchers(HttpMethod.GET, "/legale/*").permitAll()
                 .requestMatchers(HttpMethod.GET, "/dati/modello-opt.csv").permitAll()
                 // Collegamento dell'app Android al sito (Digital Asset Links): Android lo legge senza sessione
                 .requestMatchers(HttpMethod.GET, "/.well-known/assetlinks.json").permitAll()
@@ -42,6 +46,7 @@ class RegoleHttpUtenze implements RegoleHttpModulo {
                         "/api/operatori/*/riattiva").hasRole("BANCO")
                 .requestMatchers(HttpMethod.PUT, "/api/opt/*/email", "/api/opt/*/anagrafica", "/api/operatori/*/email")
                 .hasRole("BANCO")
+                .requestMatchers(HttpMethod.GET, "/api/opt/anagrafica.csv").hasRole("BANCO")
                 .requestMatchers(HttpMethod.POST, "/api/opt/importazioni", "/api/opt/importazioni/verifica")
                 .hasRole("BANCO")
                 .requestMatchers(HttpMethod.POST, "/api/utenze/operatori").hasRole("BANCO")
@@ -50,7 +55,8 @@ class RegoleHttpUtenze implements RegoleHttpModulo {
                 .requestMatchers("/api/account/tema").hasAnyRole("BANCO", "OPT", "OPERATORE")
                 // Notifiche dell'app sul dispositivo connesso della sessione
                 .requestMatchers("/api/account/dispositivo/notifiche").hasAnyRole("BANCO", "OPT", "OPERATORE")
-                // Manuale e informative del menu Aiuto: solo lettura, per ogni ruolo
+                // In demo le due informative si leggono anche prima di accedere. Il manuale resta riservato.
+                .requestMatchers(informative).permitAll()
                 .requestMatchers(HttpMethod.GET, "/aiuto/*").hasAnyRole("BANCO", "OPT", "OPERATORE")
                 // Profilo dell'OPT autenticata: sede, referente e foto
                 .requestMatchers("/api/opt/profilo", "/api/opt/profilo/**").hasRole("OPT")

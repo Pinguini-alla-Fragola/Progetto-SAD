@@ -843,7 +843,7 @@ test('annullare la conferma non invia nulla e lascia la bozza intatta', async t 
     assert.equal(document.body.querySelector('dialog'), null, 'il dialog chiuso esce dal DOM');
 });
 
-/** Allegati del modulo come li vede il Banco: i nomi in elenco, l'etichetta dell'area, l'errore e il pulsante «Togli». */
+/** Allegati del modulo come li vede il Banco: i nomi in elenco, l'etichetta dell'area, l'errore e il pulsante «Rimuovi». */
 function allegati(modulo) {
     const campo = modulo.elements.files;
     const area = campo.closest('label');
@@ -860,14 +860,14 @@ function allegati(modulo) {
         etichetta: () => `${modulo.querySelector('[data-allegati-azione]').textContent} · ${modulo.querySelector('[data-allegati-nota]').textContent}`,
         errore: () => area.querySelector('.picus-errore')?.textContent ?? null,
         elenco: modulo.querySelector('[data-allegati-scelti]'),
-        togli: nome => modulo.querySelectorAll('.allegato-scelto button')
-            .find(pulsante => pulsante.getAttribute('aria-label') === 'Togli ' + nome).click()
+        rimuovi: nome => modulo.querySelectorAll('.allegato-scelto button')
+            .find(pulsante => pulsante.getAttribute('aria-label') === 'Rimuovi ' + nome).click()
     };
 }
 
 const fileDiTesto = nome => new File(['Documento sintetico ' + nome], nome, { type: 'text/plain', lastModified: 1 });
 
-test('gli allegati scelti in più volte si sommano fino a cinque, si tolgono uno per uno e partono tutti', async t => {
+test('gli allegati scelti in più volte si sommano fino a cinque, si rimuovono uno per uno e partono tutti', async t => {
     const { form, chiamate } = await moduloPronto(t);
     const scelta = allegati(form);
     const [a, b, c, d, e, f] = ['a.txt', 'b.txt', 'c.txt', 'd.txt', 'e.txt', 'f.txt'].map(fileDiTesto);
@@ -891,12 +891,12 @@ test('gli allegati scelti in più volte si sommano fino a cinque, si tolgono uno
         + 'Si possono allegare al massimo 5 file: «f.txt» non è stato aggiunto.');
     assert.equal(scelta.campo.getAttribute('aria-invalid'), 'true');
     assert.equal(scelta.campo.disabled, true, 'con cinque file non se ne scelgono altri');
-    assert.equal(scelta.etichetta(), 'Allegati al completo · Ne hai scelti 5: togline uno per cambiarlo');
+    assert.equal(scelta.etichetta(), 'Allegati al completo · Ne hai scelti 5: rimuovine uno per cambiarlo');
 
-    scelta.togli('b.txt');
+    scelta.rimuovi('b.txt');
     assert.deepEqual(scelta.nomi(), ['a.txt', 'c.txt', 'd.txt', 'e.txt']);
     assert.equal(scelta.campo.disabled, false);
-    assert.equal(scelta.errore(), null, 'togliendo un file l’errore della scelta di prima sparisce');
+    assert.equal(scelta.errore(), null, 'rimuovendo un file l’errore della scelta di prima sparisce');
     assert.equal(scelta.campo.hasAttribute('aria-invalid'), false);
 
     form.elements.titolo.value = 'Oggetto con allegati';

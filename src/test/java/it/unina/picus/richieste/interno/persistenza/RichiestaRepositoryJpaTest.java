@@ -32,6 +32,7 @@ import it.unina.picus.richieste.api.RichiesteApi.DatiInvio;
 import it.unina.picus.richieste.api.RichiesteApi.RichiestaSintesi;
 import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
 import it.unina.picus.richieste.api.RichiesteApi.TipoDestinatario;
+import it.unina.picus.richieste.interno.dominio.CaricoErogatore;
 import it.unina.picus.richieste.interno.dominio.FiltroRichieste;
 import it.unina.picus.richieste.interno.dominio.FiltroRichieste.Corrispondenze;
 import it.unina.picus.richieste.interno.dominio.OrigineTransizione;
@@ -80,6 +81,57 @@ class RichiestaRepositoryJpaTest {
         dati.svuota();
         m01 = dati.misura("M01");
         titolare = new IdentitaAutenticata(dati.opt("OPT titolare", "napoli"), RuoloUtente.OPT);
+    }
+
+    @Test
+    @DisplayName("Q-10: l'ultimo confermato conta fino all'inizio incluso e rimane nello storico")
+    void confineCarico() {
+        var inizio = Instant.parse("2027-01-02T09:00:00Z");
+        UUID id = dati.operatore("Operatore", "INTERNO_BANCO", "napoli", false, m01);
+        UUID pratica = dati.appuntamento(titolare.accountId(), m01, id, inizio, "CONFERMATA");
+        var atteso = new CaricoErogatore(1, 0, inizio);
+        assertThat(repository.carichi(inizio.minus(Duration.ofHours(12)))).containsEntry(id, atteso);
+        assertThat(repository.carichi(inizio.minusNanos(1))).containsEntry(id, atteso);
+        assertThat(repository.carichi(inizio)).containsEntry(id, atteso);
+        assertThat(repository.carichi(inizio.plusNanos(1))).doesNotContainKey(id);
+        assertThat(dati.stato(pratica)).isEqualTo("CONFERMATA");
+    }
+
+    @Test
+    @DisplayName("Due proposte anche scadute contano una volta, con azzeramenti indipendenti per erogatore")
+    void carichiIndipendenti() {
+        long m02 = dati.misura("M02");
+        UUID id = dati.operatore("Esterno", "ESTERNO_PAGATO_BANCO", "napoli", false, m01, m02);
+        UUID altro = dati.operatore("Interno", "INTERNO_BANCO", "napoli", false, m01);
+        Instant adesso = Instant.parse("2027-01-02T09:00:00Z");
+        Instant domani = adesso.plus(Duration.ofDays(1));
+        UUID daFissare = dati.richiesta(titolare.accountId(), m02, "portici", "IN_PROGRAMMAZIONE",
+                adesso.minus(Duration.ofDays(3)));
+        jdbc.update("update richieste set erogatore_id = ?, erogatore_ambito = 'COMUNE_LIMITROFO' where id = ?",
+                id, daFissare);
+        for (int numero = 1; numero <= 2; numero++) {
+            jdbc.update("""
+                    insert into richieste_proposte (id, richiesta_id, numero, autore, autore_id, modalita,
+                        data_ora, proposta_il, superata_il) values (?, ?, ?, 'EROGATORE', ?, 'A_DISTANZA', ?, ?, ?)
+                    """, UUID.randomUUID(), daFissare, numero, id, Timestamp.from(adesso.minusSeconds(60)),
+                    Timestamp.from(adesso.minusSeconds(3600)), numero == 1 ? Timestamp.from(adesso.minusSeconds(90)) : null);
+        }
+        UUID prima = dati.appuntamento(titolare.accountId(), m01, id, adesso, "CONFERMATA");
+        dati.appuntamento(titolare.accountId(), m02, id, domani, "CONFERMATA");
+        dati.appuntamento(titolare.accountId(), m01, altro, domani.plusSeconds(60), "CONFERMATA");
+        assertThat(repository.carichi(adesso)).containsEntry(id, new CaricoErogatore(2, 1, adesso));
+        for (int i = 0; i < 2; i++) {
+            jdbc.update("update richieste set stato = 'ANNULLATA' where id = ?", prima);
+            assertThat(repository.carichi(adesso)).containsEntry(id, new CaricoErogatore(1, 1, domani));
+        }
+        var dopo = domani.plusSeconds(1);
+        assertThat(repository.carichi(dopo)).containsEntry(id, new CaricoErogatore(0, 1, null))
+                .containsEntry(altro, new CaricoErogatore(1, 0, domani.plusSeconds(60)));
+        for (String esito : List.of("RIFIUTATA", "ANNULLATA")) {
+            jdbc.update("update richieste set stato = ? where id = ?", esito, daFissare);
+            assertThat(repository.carichi(dopo)).doesNotContainKey(id);
+            assertThat(dati.erogatoreAssegnato(daFissare)).isEqualTo(id);
+        }
     }
 
     @RepeatedTest(3)

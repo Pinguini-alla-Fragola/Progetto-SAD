@@ -178,7 +178,8 @@ export function fermaMappaErogatori(sezione) {
  * Mappa dei comuni campani con gli erogatori candidati di una richiesta. L'elenco dei comuni accanto alla mappa
  * funziona anche quando la cartografia non arriva.
  *
- * @returns {Promise<{ selezionaComune: Function, evidenziaComune: Function, getStato: Function } | null>}
+ * @returns {Promise<{ selezionaComune: Function, evidenziaComune: Function, getStato: Function,
+ *     aggiornaCarichi: Function } | null>}
  */
 export async function avviaMappaErogatori({
     sezione,
@@ -188,6 +189,8 @@ export async function avviaMappaErogatori({
     onSelezionaComune = () => {},
     descriviCandidato = voce => ({ meta: voce.candidato.erogatore.tipo }),
     azioniCandidato = () => [],
+    carichi,
+    riprova,
     posizioniOptPronte = null
 } = {}) {
     if (!sezione) return null;
@@ -204,6 +207,8 @@ export async function avviaMappaErogatori({
     mappa.pannello = dom.quadro ? creaPannelloSede(dom.quadro, {
         descriviVoce: descriviCandidato,
         azioniVoce: azioniCandidato,
+        carichi,
+        riprova,
         onChiudi: () => {
             stato.sedeAttiva = null;
             stato.larghezzaApertura = null;
@@ -216,6 +221,7 @@ export async function avviaMappaErogatori({
     collegaControlli(mappa);
 
     const api = {
+        aggiornaCarichi: () => mappa.pannello?.aggiornaCarichi(),
         selezionaComune: (chiave, opzioni) => selezionaComune(mappa, chiave, opzioni),
         evidenziaComune: chiave => evidenziaComune(mappa, chiave),
         getStato: () => mappa.riepilogo

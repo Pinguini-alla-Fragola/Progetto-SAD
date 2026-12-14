@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
-# Copia le schede del monitoraggio trimestrale e le finestre di rettifica da PICUS al servizio della
-# rendicontazione: in una sola transazione sul database del servizio il contenuto di schede e finestre_rettifica
-# diventa quello di monitoraggio_schede e monitoraggio_finestre_rettifica, e completezza_trimestri riparte
-# dall'ultimo passaggio di trimestre annunciato da PICUS, controllata prima del commit. Poi confronta i due database,
-# aspetta che il servizio verifichi i trimestri rimasti da verificare e controlla i progressivi che ha fatto avanzare.
+# Copia le schede del monitoraggio trimestrale, le finestre di rettifica e le figure professionali da PICUS al servizio
+# della rendicontazione: in una sola transazione sul database del servizio il contenuto di schede, finestre_rettifica,
+# figure, elenco_figure e schede_figure diventa quello delle tabelle monitoraggio_ di PICUS, e completezza_trimestri
+# riparte dall'ultimo passaggio di trimestre annunciato da PICUS, controllata prima del commit. Poi confronta i due
+# database, aspetta che il servizio verifichi i trimestri rimasti da verificare e controlla i progressivi che ha fatto
+# avanzare.
 # Si può rilanciare: ogni esecuzione riporta il servizio allo stato di PICUS. Opzioni: copia-dati.sh --help.
 set -euo pipefail
 
@@ -12,9 +13,11 @@ uso() {
 Uso: PICUS_DB_URI=... RENDICONTAZIONE_DB_URI=... scripts/rendicontazione/copia-dati.sh --scritture-sospese
        [--attesa-verifica=SECONDI]
 
-Copia schede e finestre di rettifica del monitoraggio da PICUS al servizio della rendicontazione. Il contenuto
-delle tabelle schede e finestre_rettifica del servizio viene sostituito, in una sola transazione, con quello di
-monitoraggio_schede e monitoraggio_finestre_rettifica di PICUS. Nella stessa transazione completezza_trimestri
+Copia schede, finestre di rettifica e figure professionali del monitoraggio da PICUS al servizio della
+rendicontazione. Il contenuto delle tabelle schede, finestre_rettifica, figure, elenco_figure e schede_figure del
+servizio viene sostituito, in una sola transazione, con quello di monitoraggio_schede,
+monitoraggio_finestre_rettifica, monitoraggio_figure, monitoraggio_elenco_figure e monitoraggio_schede_figure di
+PICUS. Nella stessa transazione completezza_trimestri
 riparte dall'ultimo stato noto a PICUS, per ogni trimestre con schede o con avvisi del trimestre:
   - progressivo: il più alto fra gli avvisi SCHEDE_TRIMESTRE_COMPLETE e SCHEDE_TRIMESTRE_RIAPERTO del trimestre
     (0 senza avvisi; quelli registrati prima del servizio valgono 1), così il primo passaggio che il servizio
@@ -28,7 +31,7 @@ riparte dall'ultimo stato noto a PICUS, per ogni trimestre con schede o con avvi
     completo, con un operatore attivato dopo, si riapre con il progressivo 2).
 Prima del commit, con le tabelle del servizio ancora bloccate, il progressivo importato di ogni trimestre deve
 essere quello letto da PICUS: altrimenti la copia si annulla. Dopo il commit il numero di righe e l'md5 delle righe
-di schede e finestre devono coincidere sui due database. Poi lo script aspetta che il servizio non abbia più
+di schede, finestre e figure devono coincidere sui due database. Poi lo script aspetta che il servizio non abbia più
 trimestri in attesa di verifica: le scritture si riattivano solo dopo, così il primo invio trova già annunciato il
 passaggio mancante. Infine ogni trimestre deve avere nel servizio il progressivo di PICUS, o uno più alto solo se
 l'outbox del servizio ha un passaggio annunciato per ogni progressivo in più. Ogni controllo non superato fa
@@ -98,9 +101,13 @@ flusso_copia() {
     cat <<'SQL'
 set lock_timeout = '10s';
 begin;
-lock table schede, finestre_rettifica, completezza_trimestri in exclusive mode;
+lock table schede, finestre_rettifica, figure, elenco_figure, schede_figure, completezza_trimestri
+    in exclusive mode;
 create temp table arrivo_schede on commit drop as select :colonne_schede from schede with no data;
 create temp table arrivo_finestre on commit drop as select :colonne_finestre from finestre_rettifica with no data;
+create temp table arrivo_figure on commit drop as select :colonne_figure from figure with no data;
+create temp table arrivo_elenco_figure on commit drop as select :colonne_elenco_figure from elenco_figure with no data;
+create temp table arrivo_schede_figure on commit drop as select :colonne_schede_figure from schede_figure with no data;
 create temp table arrivo_completezza (
     anno integer not null,
     trimestre integer not null,
@@ -114,12 +121,26 @@ SQL
     esporta "$PICUS_DB_URI" "select $COLONNE_SCHEDE from monitoraggio_schede order by id" || exit 1
     printf '%s\n' '\.' '\copy arrivo_finestre from stdin'
     esporta "$PICUS_DB_URI" "select $COLONNE_FINESTRE from monitoraggio_finestre_rettifica order by tipo" || exit 1
+    printf '%s\n' '\.' '\copy arrivo_figure from stdin'
+    esporta "$PICUS_DB_URI" "select $COLONNE_FIGURE from monitoraggio_figure order by id" || exit 1
+    printf '%s\n' '\.' '\copy arrivo_elenco_figure from stdin'
+    esporta "$PICUS_DB_URI" "select $COLONNE_ELENCO_FIGURE from monitoraggio_elenco_figure order by id" || exit 1
+    printf '%s\n' '\.' '\copy arrivo_schede_figure from stdin'
+    esporta "$PICUS_DB_URI" \
+        "select $COLONNE_SCHEDE_FIGURE from monitoraggio_schede_figure order by scheda_id, figura_id" || exit 1
     printf '%s\n' '\.' '\copy arrivo_completezza from stdin'
     esporta "$PICUS_DB_URI" "$COMPLETEZZA_PICUS" || exit 1
     printf '%s\n' '\.'
     cat <<'SQL'
+-- Le figure dichiarate prima delle schede e delle figure: una figura usata non si elimina. I nomi e le posizioni
+-- unici si controllano al commit.
+delete from schede_figure;
 delete from schede;
+delete from figure;
+insert into figure (:colonne_figure) select :colonne_figure from arrivo_figure;
+update elenco_figure e set versione_record = a.versione_record from arrivo_elenco_figure a where a.id = e.id;
 insert into schede (:colonne_schede) select :colonne_schede from arrivo_schede;
+insert into schede_figure (:colonne_schede_figure) select :colonne_schede_figure from arrivo_schede_figure;
 delete from finestre_rettifica;
 insert into finestre_rettifica (:colonne_finestre) select :colonne_finestre from arrivo_finestre;
 -- Come Completezza.verificata del servizio: completo se ci sono attesi e tutti hanno inviato. È confermato solo il
@@ -156,11 +177,15 @@ select pg_temp.controlla(count(*) = 0, format('Completezza importata diversa da 
 \set VERBOSITY default
 select count(*) as schede from arrivo_schede \gset
 select count(*) as finestre from arrivo_finestre \gset
+select count(*) as figure from arrivo_figure \gset
+select count(*) as figure_dichiarate from arrivo_schede_figure \gset
 select count(*) as trimestri from arrivo_completezza \gset
 select count(*) as da_verificare from completezza_trimestri where stato = 'IN_ATTESA_DI_VERIFICA' \gset
 commit;
 \echo '  schede copiate:' :schede
 \echo '  finestre di rettifica copiate:' :finestre
+\echo '  figure professionali copiate:' :figure
+\echo '  figure dichiarate nelle schede copiate:' :figure_dichiarate
 \echo '  trimestri con la completezza di PICUS:' :trimestri
 \echo '  trimestri da verificare dal servizio:' :da_verificare
 SQL
@@ -168,7 +193,9 @@ SQL
 
 echo "Copia del monitoraggio da PICUS al servizio della rendicontazione"
 if ! flusso_copia | psql_su "$RENDICONTAZIONE_DB_URI" --file=- \
-    --set=colonne_schede="$COLONNE_SCHEDE" --set=colonne_finestre="$COLONNE_FINESTRE"; then
+    --set=colonne_schede="$COLONNE_SCHEDE" --set=colonne_finestre="$COLONNE_FINESTRE" \
+    --set=colonne_figure="$COLONNE_FIGURE" --set=colonne_elenco_figure="$COLONNE_ELENCO_FIGURE" \
+    --set=colonne_schede_figure="$COLONNE_SCHEDE_FIGURE"; then
     echo "Copia non riuscita: il database del servizio non è stato modificato." >&2
     exit 1
 fi

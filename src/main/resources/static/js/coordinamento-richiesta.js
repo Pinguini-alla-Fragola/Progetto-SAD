@@ -1,5 +1,5 @@
 import { api } from './area-client.js';
-import { renderList, listRow } from './list-view.js';
+import { renderList, listRow, riordinaLista } from './list-view.js';
 import { confermaOperazione, confermaPresaInCarico } from './conferma.js';
 import { aggiornaRifiuto, motivoBloccoRifiuto } from './accordo.js';
 import { chiaveContatto, ultimiContatti } from './contatti-erogatori.js';
@@ -8,12 +8,12 @@ import { urlFotoOpt } from './foto-opt.js';
 import { caricaPosizioniOpt } from './mappa-sedi.js';
 import { caricaNomiComuni, nomeComune } from './avvisi-operativi.js';
 import { caricaLista, etichetta, etichette, link, pulsante } from './richieste-area.js';
-import { el as elemento, elSvg as forma } from './dom.js';
+import { el as elemento, elSvg as forma, mantieniComandoVisibile } from './dom.js';
 import { registraErrore, ripiega } from './registro-errori.js';
 import { tempoDiAttesa, etichettaDiAttesa } from './attesa-contatto.js';
 import { icona } from './pannello-contenuti.js';
 import { messaggioErrore } from './esiti-form.js';
-import { seguiDatiDellaPagina } from './pagina-aggiornata.js';
+import { guidaCarico, mostraCarico, quadroCarichi, seguiCarichi } from './carico-erogatori.js';
 
 /*
  * Coordinamento dal dettaglio della richiesta: presa in carico, contatti con gli erogatori e mappa.
@@ -214,7 +214,28 @@ function rigaCandidato(contesto, c, posizioni) {
         nodo.addEventListener?.('pointerenter', () => contesto.mappa?.evidenziaComune?.(nodo.dataset.comuneChiave));
         nodo.addEventListener?.('pointerleave', () => contesto.mappa?.evidenziaComune?.(null));
     }
-    return listRow(nodo, { filters: { ambito: e.ambito } });
+    const ricerca = nodo.textContent;
+    const carico = elemento('p', null, 'erogatore-carico');
+    mostraCarico(carico, c, contesto.quadro);
+    testo.append(carico);
+    return listRow(nodo, { text: ricerca, filters: { ambito: e.ambito }, data: c });
+}
+
+/** L'ordine del server vale anche dopo aver tolto il filtro per comune. I comandi conservano il destinatario. */
+function aggiornaCarichi(contesto, dati) {
+    if (dati) contesto.quadro = quadroCarichi(dati);
+    else contesto.quadro.aggiornato = false;
+    const { quadro, righe, guida, mappa } = contesto;
+    const lista = document.getElementById('candidati');
+    mantieniComandoVisibile(lista, righe, () => {
+        guida.aggiorna(quadro);
+        for (const riga of righe) mostraCarico(riga.querySelector('.erogatore-carico'), riga.listData, quadro);
+        if (!quadro.aggiornato) return;
+        const confronta = (a, b) => quadro.posizione(a.listData) - quadro.posizione(b.listData);
+        righe.sort(confronta);
+        riordinaLista(lista, confronta);
+    });
+    mappa?.aggiornaCarichi();
 }
 
 /** La mappa filtra l'elenco sul comune scelto; se non si carica, l'elenco resta com'è. */
@@ -226,6 +247,8 @@ function avviaMappa(contesto, sezione, posizioniOpt) {
         candidati,
         contatti,
         posizioniOptPronte: posizioniOpt,
+        carichi: () => contesto.quadro,
+        riprova: contesto.riprova,
         descriviCandidato: ({ candidato: c, ultimo, comuneVoce }) => ({
             meta: metaVoceMappa(c.erogatore, comuneVoce, contesto.comuni),
             esito: ultimo?.esito,
@@ -251,25 +274,26 @@ function avviaMappa(contesto, sezione, posizioniOpt) {
  * del contatto in attesa; con `solaLettura` l'elenco mostra solo chi c'è e la frase del passo non cambia.
  */
 async function mostraContatti(pagina, id, esito, { ritiro = false, solaLettura = false } = {}) {
-    // Un erogatore che cambia le misure offerte, i comuni o il profilo cambia i candidati: la pagina li rilegge (#441).
-    // L'iscrizione precede la prima lettura, così un segnale arrivato mentre si attendono le altre risposte non si perde.
-    const seguiti = seguiDatiDellaPagina(['catalogo', 'utenze'],
-        () => api('/api/richieste/' + id + '/candidati', { automatica: true }), pagina);
+    const percorso = '/api/richieste/' + id + '/candidati';
+    const leggiCandidati = automatica => api(percorso, { automatica, timeout: 15_000 });
+    const seguiti = seguiCarichi(pagina, () => leggiCandidati(true));
     const [contatti, candidati, comuni, comandi] = await Promise.all([
         api('/api/richieste/' + id + '/contatti'),
-        api('/api/richieste/' + id + '/candidati'),
+        leggiCandidati(false),
         caricaNomiComuni(),
         solaLettura ? null : api('/api/richieste/' + id + '/azioni')
     ]);
-    void seguiti.mostrati(candidati);
     const ultimi = ultimiContatti(contatti);
     const attesa = contatti.find(c => c.esito === 'IN_ATTESA');
     // Blocchi decisi dal server con le regole dei comandi: il browser li mostra soltanto.
     const bloccoDistanza = comandi?.bloccoInterpelloADistanza ?? '';
     const contesto = {
         id, esito, contatti, candidati, comuni, ultimi, attesa, ritiro, solaLettura, righe: [], mappa: null,
-        bloccoDistanza
+        bloccoDistanza, quadro: quadroCarichi(candidati), riprova: seguiti.riprova,
+        guida: guidaCarico(seguiti.riprova)
     };
+    document.getElementById('guida-carico')?.append(contesto.guida.box);
+    contesto.guida.aggiorna(contesto.quadro);
     if (!solaLettura) {
         aggiornaRifiuto(motivoBloccoRifiuto(comandi));
         mostraStatoContatti(contesto);
@@ -284,10 +308,12 @@ async function mostraContatti(pagina, id, esito, { ritiro = false, solaLettura =
         return costruite;
     }, OPZIONI_LISTA_CANDIDATI.empty, ['ambito']);
     const mappaSezione = document.getElementById('sezione-mappa-erogatori');
-    if (!mappaSezione) return;
-    // L'elenco si vede anche se la mappa non si scarica.
-    mappaSezione.hidden = false;
-    contesto.mappa = await avviaMappa(contesto, mappaSezione, posizioniOpt);
+    void seguiti.avvia(candidati, dati => aggiornaCarichi(contesto, dati));
+    if (mappaSezione) {
+        // L'elenco si vede anche se la mappa non si scarica.
+        mappaSezione.hidden = false;
+        contesto.mappa = await avviaMappa(contesto, mappaSezione, posizioniOpt);
+    }
 }
 
 export async function avviaCoordinamento(pagina) {
@@ -296,21 +322,19 @@ export async function avviaCoordinamento(pagina) {
     const id = encodeURIComponent(pagina.dataset.richiestaId);
     const azioni = document.getElementById('coordinamento-azioni');
     const esito = document.getElementById('coordinamento-esito');
-    if (ammesse.has('PRENDI_IN_CARICO')) {
+    const solaLettura = ammesse.has('PRENDI_IN_CARICO');
+    if (solaLettura) {
         azioni.append(pulsante('Prendi in carico', async () => {
             await api('/api/richieste/' + id + '/presa-in-carico', { method: 'POST' });
             location.reload();
         }, esito, () => confermaPresaInCarico(pagina.dataset.opt)));
-        if (document.getElementById('sezione-mappa-erogatori')) {
-            await mostraContatti(pagina, id, esito, { solaLettura: true })
-                .catch(ripiega('Erogatori compatibili non disponibili', () => null));
-        }
-        return;
+        if (!document.getElementById('sezione-mappa-erogatori')) return;
+    } else {
+        if (!ammesse.has('INTERPELLA')) return;
+        esito.textContent = 'Caricamento dei contatti…';
     }
-    if (!ammesse.has('INTERPELLA')) return;
-    esito.textContent = 'Caricamento dei contatti…';
     try {
-        await mostraContatti(pagina, id, esito, { ritiro: ammesse.has('RITIRA_CONTATTO') });
+        await mostraContatti(pagina, id, esito, { solaLettura, ritiro: ammesse.has('RITIRA_CONTATTO') });
     } catch (causa) {
         registraErrore('Contatti non caricati', causa);
         esito.textContent = messaggioErrore(causa, { rete: 'Ricarica per aggiornare i contatti.' });

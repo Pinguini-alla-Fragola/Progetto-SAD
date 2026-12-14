@@ -23,10 +23,16 @@ public interface PostaAvvisi {
     List<EsitoSpedizione> spedisci(List<Spedizione> spedizioni);
 
     /**
+     * Parametro del link dell'email con il codice del pulsante: la pagina della comunicazione lo usa per contare
+     * l'apertura dall'email, poi lo toglie dall'indirizzo.
+     */
+    String PARAMETRO_LINK = "da-email";
+
+    /**
      * Avviso da spedire.
      *
      * @param destinatario indirizzo e nome dell'account da avvisare
-     * @param avviso avviso riservato: comunicazione, genere, data d'invio e motivo decidono testo e link
+     * @param avviso avviso riservato: comunicazione, genere, data d'invio, motivo e codice decidono testo e link
      */
     record Spedizione(Recapito destinatario, AvvisoPrenotato avviso) {}
 

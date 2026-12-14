@@ -18,7 +18,7 @@
     frammento del ruolo della sessione, così ogni account legge solo i flussi che può usare. La data dell'ultimo
     aggiornamento viene da ContenutoAiuto: si aggiorna lì insieme al testo.
 */-->
-<body class="flow-page">
+<body class="flow-page" th:with="area=${testataAccount.area}">
 <a th:replace="~{fragments/layout :: skip}" href="#contenuto">Vai al contenuto</a>
 <header th:replace="~{fragments/layout :: testata(${area}, ${'/' + area + '/dashboard'}, 'Area di lavoro')}"></header>
 
@@ -27,7 +27,7 @@
         <div>
             <h1 th:text="${titolo}">Manuale d’uso</h1>
             <p class="manuale-aggiornamento">Aggiornato il
-                <time th:datetime="${data}" th:text="${dataEstesa}">7 dicembre 2026</time></p>
+                <time th:datetime="${data}" th:text="${dataEstesa}">13 dicembre 2026</time></p>
         </div>
         <nav class="manuale-indice" aria-labelledby="manuale-indice-titolo">
             <h2 id="manuale-indice-titolo">In questa pagina</h2>
@@ -60,6 +60,5 @@
         <th:block th:replace="~{aiuto/manuale-comune :: datiPersonali}"></th:block>
     </article>
 </main>
-<footer th:replace="~{fragments/layout :: footer}"></footer>
 </body>
 </html>

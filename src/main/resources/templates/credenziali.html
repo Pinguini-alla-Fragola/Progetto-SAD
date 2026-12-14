@@ -78,6 +78,15 @@
                         </span>
                         <p class="verifica-password" id="verifica-password" aria-live="polite" hidden><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#check"></use></svg><span data-verifica></span></p>
                     </div>
+                    <!--/* Solo per OPT e operatori (#262): la verifica del link dice se servono. I Termini partono da
+                         spuntare; la casella non ha name: lo script manda la scelta come booleano. */-->
+                    <fieldset class="consensi-attivazione" id="gruppo-consensi" hidden disabled>
+                        <legend>Termini e condizioni</legend>
+                        <p class="consensi-testi">Prima di attivare leggi i
+                            <a href="/legale/termini" target="_blank" rel="noopener noreferrer">Termini e condizioni<span class="sr-only"> (si apre in una nuova scheda)</span></a>.</p>
+                        <label class="picus-check interruttore"><input id="accetta-termini" type="checkbox" required>
+                            <span>Accetto i Termini e condizioni di PICUS <small>Obbligatorio per attivare l’account.</small></span></label>
+                    </fieldset>
                 </fieldset>
                 <button type="submit" class="btn btn-primary btn-block"
                         data-testo-password="Attiva l’account" data-testo-nuovo-link="Richiedi un nuovo link">Richiedi il link</button>
@@ -86,8 +95,8 @@
             </fieldset>
         </form>
         <p class="auth-help" id="link-scaduto" hidden><span>Link scaduto?</span><a href="/attiva">Richiedine uno nuovo</a></p>
+        <nav th:replace="~{legale/comune :: informative}"></nav>
     </div>
 </main>
-<footer th:replace="~{fragments/layout :: footer}"></footer>
 </body>
 </html>

@@ -12,6 +12,9 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
+import it.unina.picus.shared.Pagina;
+import it.unina.picus.shared.Paginazione;
+
 /** Porta di persistenza dei contatti di disponibilità. */
 public interface ContattiRepository {
     /**
@@ -71,4 +74,7 @@ public interface ContattiRepository {
      * @param erogatoreId account destinatario
      */
     record Riferimento(UUID richiestaId, UUID erogatoreId) {}
+
+    /** Pagina dei contatti indirizzati all'erogatore, limitata ai rispondibili se richiesto. */
+    Pagina<DettaglioContatto> ricevuti(UUID erogatore, boolean tutte, Paginazione pagina);
 }

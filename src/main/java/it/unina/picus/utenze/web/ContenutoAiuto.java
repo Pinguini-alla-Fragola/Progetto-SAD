@@ -10,21 +10,21 @@ import java.util.Optional;
 /**
  * Contenuti del menu Aiuto (#422), nell'ordine del menu. Ognuno ha un indirizzo stabile sotto {@code /aiuto/} e un
  * template omonimo in {@code templates/aiuto/}. Un contenuto pubblicato ha la data dell'ultimo aggiornamento,
- * mostrata dalla pagina; uno ancora da approvare non la ha: il menu lo indica «In arrivo» senza collegamento e il suo
- * indirizzo risponde 404. Quando cambia il testo del template si aggiorna anche la data.
+ * mostrata dalla pagina. La disponibilità delle informative di prova non implica l'approvazione per l'esercizio.
+ * Quando cambia il testo del template si aggiorna anche la data.
  */
 enum ContenutoAiuto {
 
-    MANUALE("manuale", "Manuale d’uso", new Pubblicazione(LocalDate.of(2026, 12, 7))),
-    COOKIE_POLICY("cookie-policy", "Cookie policy"),
-    PRIVACY_POLICY("privacy-policy", "Privacy policy");
+    MANUALE("manuale", "Manuale d’uso", new Pubblicazione(LocalDate.of(2026, 12, 13))),
+    COOKIE_POLICY("cookie-policy", "Cookie policy", new Pubblicazione(LocalDate.of(2026, 12, 14))),
+    PRIVACY_POLICY("privacy-policy", "Privacy policy", new Pubblicazione(LocalDate.of(2026, 12, 14)));
 
-    /** Voci del menu Aiuto: uguali per ogni account e ogni pagina, quindi calcolate una volta sola. */
-    static final List<VoceAiuto> VOCI = Arrays.stream(values()).map(ContenutoAiuto::voce).toList();
+    static List<VoceAiuto> voci(boolean informativeDisponibili) {
+        return Arrays.stream(values()).map(contenuto -> contenuto.voce(informativeDisponibili)).toList();
+    }
 
     private final String nome;
     private final String titolo;
-    /** Assente finché il committente non approva il testo. */
     private final Pubblicazione pubblicazione;
 
     ContenutoAiuto(String nome, String titolo, Pubblicazione pubblicazione) {
@@ -33,29 +33,30 @@ enum ContenutoAiuto {
         this.pubblicazione = pubblicazione;
     }
 
-    ContenutoAiuto(String nome, String titolo) {
-        this(nome, titolo, null);
-    }
-
     /**
      * Pagina del contenuto pubblicato con questo nome. Un nome sconosciuto e un contenuto in arrivo non hanno pagina:
      * il nome arriva dall'indirizzo e non sceglie mai un template fuori da questo elenco.
      *
      * @param nome ultimo segmento dell'indirizzo, per esempio {@code manuale}
+     * @param informativeDisponibili se il profilo attivo ammette i testi di collaudo
      * @return la pagina, se il contenuto esiste ed è pubblicato
      */
-    static Optional<PaginaAiuto> pagina(String nome) {
+    static Optional<PaginaAiuto> pagina(String nome, boolean informativeDisponibili) {
         return Arrays.stream(values())
-                .filter(contenuto -> contenuto.nome.equals(nome) && contenuto.pubblicazione != null)
+                .filter(contenuto -> contenuto.nome.equals(nome) && contenuto.visibile(informativeDisponibili))
                 .findFirst()
                 .map(contenuto -> new PaginaAiuto(contenuto.titolo, "aiuto/" + contenuto.nome,
                         contenuto.pubblicazione));
     }
 
-    private VoceAiuto voce() {
-        return pubblicazione == null
-                ? new VoceAiuto(titolo, false, "")
-                : new VoceAiuto(titolo, true, "/aiuto/" + nome);
+    private boolean visibile(boolean informativeDisponibili) {
+        return this == MANUALE || informativeDisponibili;
+    }
+
+    private VoceAiuto voce(boolean informativeDisponibili) {
+        return visibile(informativeDisponibili)
+                ? new VoceAiuto(titolo, true, "/aiuto/" + nome)
+                : new VoceAiuto(titolo, false, "");
     }
 
     /**

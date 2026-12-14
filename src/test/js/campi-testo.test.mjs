@@ -70,7 +70,7 @@ globalThis.ResizeObserver = class {
 mock.timers.enable({ apis: ['setTimeout'] });
 globalThis.document = documento;
 globalThis.window = finestra;
-const { collegaCampiTesto } = await import(moduleUrl);
+const { collegaCampiTesto, misuraLimite } = await import(moduleUrl);
 collegaCampiTesto();
 // Una seconda chiamata sullo stesso documento non aggiunge contatori né ascoltatori.
 collegaCampiTesto();
@@ -159,6 +159,18 @@ test('con data-caratteri-unicode il limite conta i caratteri come il server e no
     scrivi(campo, 'AAXYAA𐐀');
     assert.equal(campo.value, 'AAAA𐐀');
     assert.equal(campo.selectionEnd, 2);
+});
+
+test('misuraLimite conta come il campo: caratteri con data-caratteri-unicode, unità UTF-16 con il solo maxlength', () => {
+    const campo = new Elemento('INPUT', 5);
+    campo.setAttribute('data-character-count', '');
+    campo.dataset.caratteriUnicode = '';
+    campo.removeAttribute = nome => { if (nome === 'maxlength') campo.maxLength = -1; };
+    onMutation?.([{ addedNodes: [campo], removedNodes: [] }]);
+    assert.deepEqual(misuraLimite(campo, 'AAAA𐐀'), { massimo: 5, oltre: 0 });
+    assert.deepEqual(misuraLimite(campo, 'AAAA𐐀😀😀'), { massimo: 5, oltre: 2 });
+    assert.deepEqual(misuraLimite(new Elemento('TEXTAREA', 5), 'AAAA𐐀'), { massimo: 5, oltre: 1 });
+    assert.deepEqual(misuraLimite(new Elemento('TEXTAREA'), 'x'.repeat(20_000)), { massimo: Infinity, oltre: 0 });
 });
 
 test('al reset del modulo il contatore di un campo Unicode torna al limite intero, come Oggetto e titolo', () => {

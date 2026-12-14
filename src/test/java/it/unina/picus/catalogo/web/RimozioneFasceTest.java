@@ -1,5 +1,6 @@
 package it.unina.picus.catalogo.web;
 
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
@@ -28,11 +29,7 @@ import it.unina.picus.shared.DatiSintetici;
 import it.unina.picus.shared.IntegrazionePostgresql;
 import it.unina.picus.shared.operazioni.OperazioniTracciate;
 
-/**
- * Le fasce di disponibilità delle OPT non esistono più: la migrazione toglie la tabella, nessun indirizzo le
- * pubblica o le legge, il registro non le elenca tra le operazioni e le pagine di OPT e Banco non ne mostrano
- * traccia. Data e ora dell'appuntamento si concordano con le proposte, che restano.
- */
+/** Il calendario facoltativo di V49 resta rimosso. Gli orari settimanali seguono l'offerta (#652). */
 @IntegrazionePostgresql
 @DisplayName("Rimozione delle fasce di disponibilità delle OPT")
 class RimozioneFasceTest {
@@ -70,6 +67,19 @@ class RimozioneFasceTest {
     }
 
     @Test
+    @DisplayName("#655 · Offerta storica leggibile, orari obbligatori alla prima modifica")
+    void offertaStorica() throws Exception {
+        mvc.perform(get("/api/catalogo/offerte-opt/{id}", opt).with(comeBanco))
+                .andExpect(status().isOk()).andExpect(jsonPath("$[0].fasce").isEmpty());
+        mvc.perform(put("/api/catalogo/offerte-opt/misure/{id}", misura).with(comeOpt).with(csrf())
+                .contentType(MediaType.APPLICATION_JSON).content("""
+                        {"tramiteProfessionista":true}
+                        """)).andExpect(status().isBadRequest());
+        mvc.perform(get("/api/catalogo/offerte-opt/{id}", opt).with(comeOpt))
+                .andExpect(status().isOk()).andExpect(jsonPath("$[0].tramiteProfessionista").value(false));
+    }
+
+    @Test
     @DisplayName("Dopo le migrazioni la tabella delle fasce non c'è più")
     void tabellaEliminata() {
         assertThat(jdbc.queryForObject("select to_regclass('catalogo_fasce_offerta') is null", Boolean.class))
@@ -77,7 +87,7 @@ class RimozioneFasceTest {
     }
 
     @Test
-    @DisplayName("La OPT non legge né gestisce più fasce e occorrenze della propria offerta")
+    @DisplayName("Gli indirizzi del vecchio calendario della OPT restano rimossi")
     void indirizziDellaOptRimossi() throws Exception {
         String fasce = "/api/catalogo/offerte-opt/misure/{misuraId}/fasce";
         mvc.perform(get("/api/catalogo/offerte-opt/{optId}/fasce", opt).with(comeOpt))
@@ -92,7 +102,7 @@ class RimozioneFasceTest {
     }
 
     @Test
-    @DisplayName("Il Banco non consulta più le fasce dell'OPT né quelle dell'erogatore per l'accordo")
+    @DisplayName("Gli indirizzi del vecchio calendario del Banco restano rimossi")
     void indirizziDelBancoRimossi() throws Exception {
         mvc.perform(get("/api/catalogo/offerte-opt/{optId}/occorrenze", opt).with(comeBanco))
                 .andExpect(status().isNotFound());

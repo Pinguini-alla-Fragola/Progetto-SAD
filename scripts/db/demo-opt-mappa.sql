@@ -359,7 +359,6 @@ with operatori as (
     where u.ruolo = 'OPERATORE' and p.codice_fiscale is not null
 ), schede as (
     select o.*, t.anno, t.trimestre, t.chiusura, 4 + (o.numero * t.trimestre) % 37 as destinatari,
-           (array['ASSISTENTE_SOCIALE', 'PSICOLOGO', 'MEDIATORE_SOCIO_CULTURALE'])[1 + o.numero % 3] as tipologia,
            (array['FULL_TIME_INDETERMINATO', 'PART_TIME_INDETERMINATO', 'CO_CO_CO', 'PRESTAZIONE_OPERA'])
                [1 + o.numero % 4] as contratto
     from operatori o cross join demo_trimestri t
@@ -367,7 +366,7 @@ with operatori as (
 )
 insert into monitoraggio_schede (
     id, autore_id, tipo, anno, trimestre, inviata_il, nome, cognome, codice_fiscale, luogo_nascita, data_nascita,
-    tipologia_operatore, tipologia_contratto, livello, costo_orario, ore,
+    tipologia_contratto, livello, costo_orario, ore,
     nuclei_incontrati, nuclei_servizi_pubblici, nuclei_servizi_privati, donne, uomini,
     eta_minori, eta_18_29, eta_30_64, eta_da_65, disabilita, paesi_terzi, stranieri_minoranze, senza_dimora
 )
@@ -375,7 +374,7 @@ select gen_random_uuid(), s.id, 'OPERATORE', s.anno, s.trimestre,
        least(s.chiusura + make_interval(days => s.numero % 12, hours => 11), current_timestamp),
        split_part(s.nome_account, ' ', 1), substr(s.nome_account, length(split_part(s.nome_account, ' ', 1)) + 2),
        s.codice_fiscale, 'Napoli', date '1975-01-01' + (s.numero * 97) % 9000,
-       s.tipologia, s.contratto,
+       s.contratto,
        case when s.contratto like '%INDETERMINATO' then (array['C3', 'D1', 'D2', 'D3'])[1 + s.numero % 4] end,
        19 + (s.numero % 7) * 1.25, 56 + (s.numero * s.trimestre % 423) / 2.0,
        s.destinatari / 2 + 1, s.destinatari / 5, s.destinatari / 7, s.destinatari / 2, s.destinatari - s.destinatari / 2,
@@ -383,6 +382,24 @@ select gen_random_uuid(), s.id, 'OPERATORE', s.anno, s.trimestre,
        s.destinatari / 8, s.destinatari / 10, s.destinatari / 6, s.destinatari / 9, s.destinatari / 12
 from schede s
 on conflict (autore_id, anno, trimestre) do nothing;
+
+-- Le ore di ogni scheda sono la somma delle sue figure professionali: una figura per scheda, due per un operatore
+-- su quattro con le ore divise sei a quattro. Le figure sono quelle che il Banco ha in quel momento.
+with figure as (
+    select id, (row_number() over (order by posizione))::integer - 1 as indice from monitoraggio_figure
+), voci as (
+    select s.id, s.ore, u.numero % nullif(f.quante, 0) as prima,
+           case when u.numero % 4 = 0 and f.quante > 1 then (u.numero + 1) % f.quante end as seconda,
+           case when u.numero % 4 = 0 and f.quante > 1 then round(s.ore * 1.2) / 2 else s.ore end as ore_prima
+    from monitoraggio_schede s
+    join demo_utenti u on u.id = s.autore_id
+    cross join (select count(*)::integer as quante from monitoraggio_figure) f
+    where s.tipo = 'OPERATORE'
+      and not exists (select 1 from monitoraggio_schede_figure d where d.scheda_id = s.id)
+)
+insert into monitoraggio_schede_figure (scheda_id, figura_id, ore)
+select v.id, f.id, case when f.indice = v.prima then v.ore_prima else v.ore - v.ore_prima end
+from voci v join figure f on f.indice in (v.prima, v.seconda);
 
 insert into picus_demo.fixture (nome) values ('simulazione-campania-v1');
 \else

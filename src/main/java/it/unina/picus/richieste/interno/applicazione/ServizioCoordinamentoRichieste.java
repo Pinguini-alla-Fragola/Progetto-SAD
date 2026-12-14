@@ -125,8 +125,9 @@ class ServizioCoordinamentoRichieste implements CoordinamentoRichiesteApi {
         RegoleAccessoRichiesta.verificaBanco(attore);
         var richiesta = richieste.cercaPerId(richiestaId).orElseThrow(RisorsaRichiesteNonTrovataException::new);
         richiesta.verificaCandidatiConsultabili();
-        return OrdinamentoErogatori.ordina(ricerca(richiesta).compatibili(),
-                richieste.carichiConfermati(clock.instant()));
+        var opzioni = ricerca(richiesta).compatibili();
+        Instant adesso = clock.instant();
+        return OrdinamentoErogatori.ordina(opzioni, richieste.carichi(adesso), adesso);
     }
 
     @Override

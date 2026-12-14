@@ -28,14 +28,13 @@ import it.unina.picus.utenze.web.OpzioniInterfaccia.Opzione;
 record TestataAccount(String nome, String iniziali, String urlFoto, String ruolo, String area, SezioneAccount sezione,
         String tema, String aspetto, List<Opzione> temi, List<Opzione> aspetti, List<VoceAiuto> aiuto) {
 
-    static TestataAccount di(Intestazione intestazione) {
+    static TestataAccount di(Intestazione intestazione, List<VoceAiuto> aiuto) {
         RuoloUtente ruolo = intestazione.ruolo();
         String urlFoto = intestazione.fotoVersione() == null ? null
                 : "/api/erogatori/opt/" + intestazione.accountId() + "/foto?v=" + intestazione.fotoVersione();
         return new TestataAccount(intestazione.nome(), intestazione.iniziali(), urlFoto, nomeRuolo(ruolo),
                 ruolo.name().toLowerCase(Locale.ROOT), SezioneAccount.di(ruolo), intestazione.tema().name(),
-                intestazione.aspetto().name(), OpzioniInterfaccia.TEMI, OpzioniInterfaccia.ASPETTI,
-                ContenutoAiuto.VOCI);
+                intestazione.aspetto().name(), OpzioniInterfaccia.TEMI, OpzioniInterfaccia.ASPETTI, aiuto);
     }
 
     private static String nomeRuolo(RuoloUtente ruolo) {

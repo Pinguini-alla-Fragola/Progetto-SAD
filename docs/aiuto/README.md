@@ -1,48 +1,60 @@
-# Contenuti del menu Aiuto
+# Manuale e informative di PICUS
 
-Il menu dell'account di ogni pagina dell'area riservata ha la voce «Aiuto»
-con tre contenuti: il manuale d'uso, la cookie policy e la privacy policy
-(storia #422).
+Il menu **Account → Aiuto** è disponibile a Banco, OPT e operatori
+([#422](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/422)).
+I testi correnti sono nei template. Le analisi per la revisione tecnica e
+giuridica sono separate, così non si mantengono due copie delle informative.
 
-| Contenuto | Indirizzo | Stato | Aggiornato il |
+| Pagina | Accesso | Versione | Materiale di revisione |
 | --- | --- | --- | --- |
-| Manuale d'uso | `/aiuto/manuale` | Pubblicato | 7 dicembre 2026 |
-| Cookie policy | `/aiuto/cookie-policy` | In attesa di approvazione | [bozza](cookie-policy.md) |
-| Privacy policy | `/aiuto/privacy-policy` | In attesa di approvazione | [bozza](privacy-policy.md) |
+| [Manuale d’uso](../../src/main/resources/templates/aiuto/manuale.html) · `/aiuto/manuale` | Riservato, per ruolo | 13 dicembre 2026 | Parti comuni e capitolo del proprio ruolo |
+| [Cookie policy](../../src/main/resources/templates/aiuto/cookie-policy.html) · `/aiuto/cookie-policy` | Solo in demo, anche senza account | 14 dicembre 2026, prova | [Cookie, memoria locale e link nelle email](cookie-policy.md) |
+| [Privacy policy](../../src/main/resources/templates/aiuto/privacy-policy.html) · `/aiuto/privacy-policy` | Solo in demo, anche senza account | 14 dicembre 2026, prova | [Trattamenti, basi giuridiche e rischi](privacy-policy.md) |
 
-## Come funziona
+## Disponibilità delle informative
 
-- `ContenutoAiuto`, nel package `utenze.web`, elenca i contenuti con
-  indirizzo, titolo e pubblicazione (data dell'ultimo aggiornamento). Il menu
-  mostra un contenuto pubblicato come collegamento, senza numero di versione;
-  uno senza pubblicazione resta testo con il segno «In arrivo», senza
-  collegamento, e il suo indirizzo risponde 404. La pagina mostra la data
-  dell'ultimo aggiornamento.
-- Le pagine si aprono con un account di qualsiasi ruolo; senza sessione si
-  torna all'accesso.
-- Il manuale ha parti comuni (`templates/aiuto/manuale-comune.html`) e un
-  capitolo per ruolo (`manuale-banco.html`, `manuale-opt.html`,
-  `manuale-operatore.html`): ogni account legge solo i flussi che può usare.
+Solo il profilo Spring `demo` espone i testi per il **collaudo con dati sintetici**.
+Fuori dalla demo il menu mostra «In arrivo» per entrambe le voci e le altre
+pagine omettono i collegamenti. Un accesso diretto senza sessione rimanda
+al login. Per chi ha effettuato l’accesso il server risponde 404.
+Per pubblicare i testi in esercizio occorre acquisire la versione approvata
+dal committente con il PO ([#423](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/423))
+e aggiornare la regola di pubblicazione. Il profilo `demo` crea account di
+prova e va mantenuto fuori dall’esercizio.
 
-## Aggiornare il manuale
+In demo le pagine sono raggiungibili anche da accesso, attivazione, recupero
+password e dai due testi legali. Una sessione scaduta o revocata viene chiusa
+prima di servire le informative senza dati personali dell’account.
+Leggerle non registra consensi. I Termini mantengono il proprio identificativo in
+[`TestoLegale`](../../src/main/java/it/unina/picus/utenze/interno/dominio/TestoLegale.java).
+Il conteggio dei clic sul pulsante delle email è descritto nella
+[verifica sui link](cookie-policy.md#aperture-delle-email).
 
-1. Modifica il testo in `templates/aiuto/`. Descrivi solo funzioni attive, con
-   le etichette che l'interfaccia mostra e con esempi inventati. Le funzioni
-   «In arrivo» restano fuori.
-2. Aggiorna la data in `ContenutoAiuto.MANUALE`.
-3. Aggiorna la tabella qui sopra ed esegui i test del menu Aiuto.
+## Prima di autorizzare l’esercizio
 
-## Pubblicare un'informativa
+| Decisione o prova necessaria | Chi deve fornirla |
+| --- | --- |
+| Identificare il gestore della demo anche per IP e log. Confermare denominazione, ruoli, recapiti e RPD per il servizio in Campania. | Gestore della demo e Banco |
+| Fissare una base per ogni finalità e rapporto, verificare gli obblighi sul lavoro, le condizioni per dati particolari e la necessità della valutazione d’impatto. | Titolare con referente legale ed eventuale RPD |
+| Risolvere l’accesso persistente automatico, verificare preferenze locali e conteggio dei clic nelle email, controllare i log effettivi. | PO, sviluppo e gestore |
+| Censire fornitori, Paesi e garanzie. Approvare e collaudare tempi, cancellazioni e ripristini su entrambe le basi dati. | Banco e gestore |
+| Informare anche chi non ha account. Approvare, datare e archiviare ogni testo, con prova della decisione e relativa configurazione. | Banco e PO |
 
-Il Product Owner raccoglie con il committente testo pubblicabile e data o versione
-nella [task #423](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/423).
-Il manuale ha un ciclo di pubblicazione indipendente.
+## Manutenzione e collaudo
 
-Le informative si pubblicano solo nella versione approvata dal committente,
-che è il titolare del trattamento. Quando arriva l'approvazione:
-
-1. crea `templates/aiuto/cookie-policy.html` o `privacy-policy.html` con il
-   testo approvato, sul modello di `manuale.html`;
-2. in `ContenutoAiuto` assegna al contenuto la data dell'approvazione;
-3. aggiorna la tabella, la bozza e i test che oggi verificano lo stato «In
-   arrivo».
+1. Aggiornare il testo in [`templates/aiuto`](../../src/main/resources/templates/aiuto/).
+   Il manuale usa `manuale-comune.html` e un capitolo per ruolo. Le informative
+   usano la pagina comune `informativa.html`, con testata personale solo in
+   presenza dell’account verificato. Mantenere indice, titoli e ancore coerenti.
+2. Aggiornare la data in [`ContenutoAiuto`](../../src/main/java/it/unina/picus/utenze/web/ContenutoAiuto.java),
+   la tabella e i test. Rimuovere l’avviso di prova soltanto sui testi
+   approvati. Conservare traccia della versione comunicata agli interessati.
+3. Controllare i due GET di [InformativeAiuto](../../src/main/java/it/unina/picus/utenze/web/InformativeAiuto.java),
+   condivisi da `RegoleHttpUtenze` e `VerificaSessioneFilter`, e l’eventuale accesso
+   preliminare imposto dal proxy. Verificare anche la consegna dell’informativa
+   nell’invito iniziale e tramite i canali delle OPT per i referenti esterni.
+4. Eseguire `./mvnw verify` con Java 25 e Docker. Per un controllo mirato
+   usare `./mvnw "-Dtest=ContenutoAiutoTest,PagineAiutoTest,AiutoIntegrazioneTest,AiutoEsercizioIntegrazioneTest,FirmaMenuLateraleTest,VerificaSessioneFilterTest,DurataAccessoPersistenteTest" test`.
+   Su Windows usare `.\mvnw.cmd`. Provare le pagine con e senza sessione,
+   da tastiera e su schermo piccolo, compreso il ritorno alla dashboard.
+   Controllare che il manuale anonimo rimandi al login.

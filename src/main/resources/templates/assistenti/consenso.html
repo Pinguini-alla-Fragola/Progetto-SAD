@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org" th:data-tema="${testataAccount?.tema}"
+      th:data-aspetto="${testataAccount?.aspetto}">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${valida} ? |Collegare ${nome}? · PICUS| : (${bloccato} != null ? 'Assistente non collegabile · PICUS' : 'Collegamento non valido · PICUS')">Collegare un assistente? · PICUS</title>
+    <link rel="icon" href="/img/picus.svg" type="image/svg+xml">
+    <link rel="stylesheet" th:href="@{/css/picus.css}">
+    <script th:src="@{/js/ricarica-versione.js}"></script>
+    <link rel="stylesheet" th:href="@{/css/scrivania.css}">
+    <link rel="stylesheet" th:href="@{/css/assistenti.css}">
+</head>
+<!--/*
+    Consenso a un assistente AI (OAuth 2.1). La pagina si apre solo per la richiesta in attesa di chi ha la sessione;
+    i due moduli vanno al server di autorizzazione senza script. «Collega» manda i permessi scelti, la lettura sempre;
+    «Rifiuta» non ne manda nessuno e l'assistente riceve il rifiuto. Il token CSRF non serve: lo «state» della richiesta
+    in attesa è legato a questa sessione.
+*/-->
+<body class="auth-page">
+<a th:replace="~{fragments/layout :: skip}" href="#contenuto">Vai al contenuto</a>
+<main id="contenuto" class="picus-container auth-shell" tabindex="-1">
+    <div class="auth-brand-panel">
+        <div class="auth-brand-mark"><img src="/img/picus.svg" width="112" height="112" alt=""><p>PICUS</p></div>
+        <p class="auth-brand-description">Coordinare le risorse.<br> Accompagnare le persone.</p>
+        <a class="auth-angolo auth-indietro" th:href="${ritorno}" href="/"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#back"></use></svg>Area di lavoro</a>
+    </div>
+
+    <div class="auth-content consenso" th:if="${bloccato == 'non-ammesso'}">
+        <p class="etichetta-sezione">Collegamento di un assistente AI</p>
+        <h1>Assistente non ancora ammesso</h1>
+        <p class="auth-intro">
+            Questo assistente non è ancora ammesso: abbiamo avvisato il Banco. Quando il Banco lo ammette, torna al tuo
+            assistente e ricomincia il collegamento.
+        </p>
+        <a class="btn btn-secondary btn-block" th:href="${ritorno}" href="/">Torna all’area di lavoro</a>
+    </div>
+
+    <div class="auth-content consenso" th:if="${bloccato == 'spento'}">
+        <p class="etichetta-sezione">Collegamento di un assistente AI</p>
+        <h1>Assistente spento dal Banco</h1>
+        <p class="auth-intro">
+            Il Banco ha spento questo assistente: per ora non si può collegare. Se ti serve, chiedi al Banco di
+            riaccenderlo.
+        </p>
+        <a class="btn btn-secondary btn-block" th:href="${ritorno}" href="/">Torna all’area di lavoro</a>
+    </div>
+
+    <div class="auth-content consenso" th:if="${!valida and bloccato == null}">
+        <h1>Collegamento non valido</h1>
+        <p class="auth-intro">
+            La richiesta di collegamento è scaduta, è già stata usata oppure è partita da un altro account.
+            Torna al tuo assistente e ricomincia il collegamento: PICUS ti chiederà di nuovo il consenso.
+        </p>
+        <a class="btn btn-secondary btn-block" th:href="${ritorno}" href="/">Torna all’area di lavoro</a>
+    </div>
+
+    <div class="auth-content consenso" th:if="${valida}">
+        <p class="etichetta-sezione">Collegamento di un assistente AI</p>
+        <h1 th:text="|Collegare ${nome}?|">Collegare l’assistente?</h1>
+        <p class="consenso-client">
+            <span class="assistente-segno" aria-hidden="true"><svg class="icon"><use href="/img/icons.svg#assistente"></use></svg></span>
+            <span><strong th:text="${nome}">Assistente</strong>
+                <span class="picus-meta">Descritto da <span th:text="${dominio}">assistente.example</span></span></span>
+        </p>
+
+        <th:block th:if="${attivi}">
+            <form class="consenso-modulo" method="post" action="/oauth2/authorize">
+                <input type="hidden" name="client_id" th:value="${clientId}">
+                <input type="hidden" name="state" th:value="${stato}">
+                <fieldset class="consenso-permessi">
+                    <legend>Cosa potrà fare</legend>
+                    <th:block th:each="permesso : ${permessi}">
+                        <!--/* La lettura serve a ogni strumento: la casella resta spuntata e il valore parte nascosto. */-->
+                        <label class="picus-check interruttore" th:if="${permesso.obbligatorio}">
+                            <input type="hidden" name="scope" th:value="${permesso.valore}">
+                            <input type="checkbox" checked disabled>
+                            <span><th:block th:text="${permesso.descrizione}">Leggere i dati di lavoro del tuo ruolo</th:block>
+                                <small>Serve sempre: ogni strumento parte da una lettura.</small></span>
+                        </label>
+                        <label class="picus-check interruttore" th:unless="${permesso.obbligatorio}">
+                            <input type="checkbox" name="scope" th:value="${permesso.valore}" checked>
+                            <span><th:block th:text="${permesso.descrizione}">Preparare azioni che confermi tu in PICUS</th:block>
+                                <small>Facoltativo. L’assistente prepara l’azione; la fai partire tu da PICUS, entro 10 minuti.</small></span>
+                        </label>
+                    </th:block>
+                </fieldset>
+                <ul class="consenso-garanzie" aria-label="Cosa resta fuori">
+                    <li><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#check"></use></svg>Vede solo quello che vedi tu con il tuo ruolo.</li>
+                    <li><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#check"></use></svg>Non riceve nomi, contatti né altri dati delle persone assistite.</li>
+                    <li><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#check"></use></svg>Ogni sua richiesta resta nel registro delle operazioni del Banco.</li>
+                    <li><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#check"></use></svg>Lo scolleghi quando vuoi da «Assistenti AI», nelle impostazioni o nel profilo.</li>
+                </ul>
+                <div class="consenso-azioni">
+                    <button type="submit" class="btn btn-primary">Collega</button>
+                    <button type="submit" class="btn btn-secondary" form="consenso-rifiuto">Rifiuta</button>
+                </div>
+            </form>
+        </th:block>
+
+        <th:block th:unless="${attivi}">
+            <p class="consenso-spento" role="note">
+                <svg class="icon" aria-hidden="true"><use href="/img/icons.svg#lock"></use></svg>
+                <span>Il Banco ha spento gli assistenti AI per il tuo ruolo: per ora non puoi collegarne uno.
+                    Torna all’assistente; riceverà il rifiuto.</span>
+            </p>
+            <div class="consenso-azioni">
+                <button type="submit" class="btn btn-secondary" form="consenso-rifiuto">Torna all’assistente</button>
+            </div>
+        </th:block>
+
+        <form id="consenso-rifiuto" method="post" action="/oauth2/authorize" hidden>
+            <input type="hidden" name="client_id" th:value="${clientId}">
+            <input type="hidden" name="state" th:value="${stato}">
+        </form>
+    </div>
+</main>
+</body>
+</html>

@@ -5,7 +5,6 @@ import static org.mockito.Mockito.mock;
 
 import java.net.URI;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Pattern;
 
@@ -19,15 +18,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.mock.env.MockEnvironment;
-import org.springframework.mock.web.MockHttpServletRequest;
-import org.springframework.mock.web.MockHttpServletResponse;
-import org.springframework.mock.web.MockServletContext;
 import org.springframework.ui.ExtendedModelMap;
-import org.thymeleaf.context.WebContext;
-import org.thymeleaf.spring6.SpringTemplateEngine;
-import org.thymeleaf.templatemode.TemplateMode;
-import org.thymeleaf.templateresolver.ClassLoaderTemplateResolver;
-import org.thymeleaf.web.servlet.JakartaServletWebApplication;
 
 import it.unina.picus.utenze.api.RiferimentiCatalogo;
 import it.unina.picus.utenze.api.UtenzeApi;
@@ -109,9 +100,6 @@ class LinkStatoServiziTest {
     @DisplayName("Template login.html")
     class Template {
 
-        /** Il motore dei template si prepara una volta sola: ogni test rende la pagina con le sue variabili. */
-        private static final SpringTemplateEngine MOTORE = motore();
-
         @Test
         @DisplayName("Con un indirizzo configurato il link «Stato dei servizi» punta lì")
         void linkConfigurato() {
@@ -133,23 +121,9 @@ class LinkStatoServiziTest {
 
         /** {@code href} dei collegamenti «Stato dei servizi» nella pagina di accesso resa dal template vero. */
         private static List<String> linkStatoServizi(Map<String, Object> variabili) {
-            var servlet = new MockServletContext();
-            var scambio = JakartaServletWebApplication.buildApplication(servlet)
-                .buildExchange(new MockHttpServletRequest(servlet, "GET", "/login"), new MockHttpServletResponse());
-            String html = MOTORE.process("login", new WebContext(scambio, Locale.ITALIAN, variabili));
+            String html = TemplateDiProva.rendi("login", "/login", variabili);
 
             return LINK.matcher(html).results().map(link -> link.group(1)).toList();
-        }
-
-        private static SpringTemplateEngine motore() {
-            var risolutore = new ClassLoaderTemplateResolver();
-            risolutore.setPrefix("templates/");
-            risolutore.setSuffix(".html");
-            risolutore.setTemplateMode(TemplateMode.HTML);
-            risolutore.setCharacterEncoding("UTF-8");
-            var motore = new SpringTemplateEngine();
-            motore.setTemplateResolver(risolutore);
-            return motore;
         }
     }
 }

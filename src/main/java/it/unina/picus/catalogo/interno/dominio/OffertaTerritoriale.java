@@ -25,10 +25,9 @@ public interface OffertaTerritoriale {
      * Registra o riattiva una dichiarazione. Richiede una transazione attiva.
      *
      * @param optId account organizzativo titolare
-     * @param misuraId misura da offrire, già verificata e bloccata dal chiamante
-     * @param tramiteProfessionista indica il ricorso a un professionista esterno
+     * @param voce misura già verificata, con modalità e orari da sostituire
      */
-    void registraOffertaOpt(UUID optId, long misuraId, boolean tramiteProfessionista);
+    void registraOffertaOpt(UUID optId, OffertaOpt voce);
 
     /**
      * Ritira una dichiarazione corrente conservando la riga e i suoi riferimenti. Richiede una

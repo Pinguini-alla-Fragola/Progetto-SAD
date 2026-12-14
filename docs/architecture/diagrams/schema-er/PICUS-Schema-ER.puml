@@ -1,5 +1,5 @@
 @startuml
-' Schema PostgreSQL risultante dalle migrazioni Flyway fino a V85.
+' Schema PostgreSQL risultante dalle migrazioni Flyway fino a V85; il monitoraggio fino a V89.
 skinparam linetype ortho
 skinparam roundCorner 0
 skinparam nodesep 25
@@ -36,7 +36,7 @@ hide stereotype
 hide empty members
 
 left to right direction
-title <size:20><b>PICUS · Schema ER PostgreSQL · Database picus · V85</b></size>
+title <size:20><b>PICUS · Schema ER PostgreSQL · Database picus · V85, monitoraggio V89</b></size>
 
 package "Catalogo" <<Rectangle>> {
   entity catalogo_adiacenze <<Catalogo>> {
@@ -219,16 +219,27 @@ package "Comunicazioni" <<Rectangle>> {
 }
 
 package "Monitoraggio locale" <<Rectangle>> {
+  entity monitoraggio_elenco_figure <<Monitoraggio>> {
+    id [PK]
+  }
+  entity monitoraggio_figure <<Monitoraggio>> {
+    id [PK]
+  }
   entity monitoraggio_finestre_rettifica <<Monitoraggio>> {
     tipo [PK]
   }
   entity monitoraggio_schede <<Monitoraggio>> {
     id [PK]
   }
+  entity monitoraggio_schede_figure <<Monitoraggio>> {
+    scheda_id, figura_id [PK]
+  }
   entity "utenze_account" as rif_monitoraggio_utenze_account <<Utenze>> {
     id [PK]
   }
   rif_monitoraggio_utenze_account ||..o{ monitoraggio_schede
+  monitoraggio_schede ||..o{ monitoraggio_schede_figure
+  monitoraggio_figure ||..o{ monitoraggio_schede_figure
 }
 
 package "Registro" <<Rectangle>> {

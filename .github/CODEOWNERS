@@ -13,3 +13,5 @@
 /docker-compose*.yml @CapHello @giob22
 /servizio-stato/pom.xml @CapHello @giob22
 /servizio-stato/Dockerfile @CapHello @giob22
+/rendicontazione/pom.xml @CapHello @giob22
+/rendicontazione/Dockerfile @CapHello @giob22

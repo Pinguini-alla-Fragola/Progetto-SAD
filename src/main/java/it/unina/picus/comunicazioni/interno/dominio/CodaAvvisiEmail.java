@@ -25,9 +25,9 @@ public interface CodaAvvisiEmail {
 
     /**
      * Rimette in coda come sollecito l'avviso email dei destinatari indicati, se non è già in coda: un avviso in coda
-     * non è ancora partito e resta il primo invio. Una comunicazione inviata senza avvisi email resta senza. Va
-     * chiamato nella transazione che ha bloccato le righe di quei destinatari
-     * ({@link ArchivioComunicazioni#bloccaChiNonHaLetto}).
+     * non è ancora partito e resta il primo invio. Il codice del pulsante resta lo stesso del primo invio. Una
+     * comunicazione inviata senza avvisi email resta senza. Va chiamato nella transazione che ha bloccato le righe di quei
+     * destinatari ({@link ArchivioComunicazioni#bloccaChiNonHaLetto}).
      *
      * @param comunicazioneId comunicazione da ricordare
      * @param destinatari account che non hanno ancora confermato la lettura, almeno uno
@@ -72,6 +72,18 @@ public interface CodaAvvisiEmail {
     boolean registraEsito(AvvisoPrenotato avviso, EsitoAvvisoEmail esito, Instant ora);
 
     /**
+     * Registra la prima apertura della comunicazione dal pulsante dell'email: conta solo se il codice è quello
+     * dell'avviso di quell'account per quella comunicazione. Le aperture successive non cambiano nulla.
+     *
+     * @param comunicazioneId comunicazione aperta
+     * @param destinatarioId account della sessione che la apre
+     * @param codice codice arrivato con il link dell'email
+     * @param ora istante dell'apertura
+     * @return vero se questa è la prima apertura dal pulsante
+     */
+    boolean registraClic(UUID comunicazioneId, UUID destinatarioId, String codice, Instant ora);
+
+    /**
      * Legge lo stato degli avvisi di una comunicazione.
      *
      * @param comunicazioneId comunicazione
@@ -101,9 +113,11 @@ public interface CodaAvvisiEmail {
      * @param genere genere della comunicazione
      * @param inviataIl istante in cui il Banco ha inviato la comunicazione
      * @param motivo primo invio o sollecito a chi non ha letto
+     * @param codiceLink codice casuale del pulsante dell'email, uguale nei tentativi e nei solleciti: dice a PICUS che
+     *                   la comunicazione è stata aperta dall'email, senza mai comparire nei log
      */
     record AvvisoPrenotato(UUID prenotazioneId, UUID comunicazioneId, UUID destinatarioId, int tentativo,
-            GenereComunicazione genere, Instant inviataIl, MotivoAvvisoEmail motivo) {}
+            GenereComunicazione genere, Instant inviataIl, MotivoAvvisoEmail motivo, String codiceLink) {}
 
     /**
      * Stato dell'avviso di un destinatario.

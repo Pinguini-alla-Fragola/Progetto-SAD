@@ -39,6 +39,7 @@ del recapito, ha l'oggetto del suo genere e motivo, il link diretto alla pagina 
 class PostaAvvisiSmtpTest {
 
     private static final UUID COMUNICAZIONE = UUID.fromString("3f2a9c1e-0000-4000-8000-000000000001");
+    private static final String CODICE = "0123456789abcdef".repeat(4);
     private static final Recapito RECAPITO = new Recapito("segreteria@parrocchia.it", "Parrocchia San Gennaro");
 
     @Test
@@ -58,8 +59,10 @@ class PostaAvvisiSmtpTest {
         List<Part> parti = new ArrayList<>();
         raccogli(messaggio, parti);
         String testo = parti.stream().map(PostaAvvisiSmtpTest::testo).reduce("", String::concat);
-        assertThat(testo).contains("https://picus.test/comunicazioni/" + COMUNICAZIONE + "\n")
+        assertThat(testo).contains("https://picus.test/comunicazioni/" + COMUNICAZIONE + "?da-email=" + CODICE + "\n")
                 .as("niente più link alla scrivania").doesNotContain("#comunicazioni");
+        assertThat(testo).as("nessuna immagine invisibile né indirizzo sotto il pulsante")
+                .doesNotContain("/email/aperture/", "copia questo indirizzo");
         assertThat(parti).as("logo allegato").extracting(parte -> intestazione(parte, "Content-ID"))
                 .contains("<picus-logo>");
     }
@@ -120,7 +123,7 @@ class PostaAvvisiSmtpTest {
 
     private static AvvisoPrenotato avviso(GenereComunicazione genere, MotivoAvvisoEmail motivo) {
         return new AvvisoPrenotato(UUID.randomUUID(), COMUNICAZIONE, UUID.randomUUID(), 1, genere,
-                Instant.parse("2026-12-03T09:30:00Z"), motivo);
+                Instant.parse("2026-12-03T09:30:00Z"), motivo, CODICE);
     }
 
     private static void raccogli(Part parte, List<Part> parti) throws MessagingException, IOException {

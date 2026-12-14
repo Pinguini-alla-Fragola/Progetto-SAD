@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org" th:data-tema="${testataAccount?.tema}"
+      th:data-aspetto="${testataAccount?.aspetto}">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="|${titolo} · PICUS|">Azione da confermare · PICUS</title>
+    <link rel="icon" href="/img/picus.svg" type="image/svg+xml">
+    <link rel="stylesheet" th:href="@{/css/picus.css}">
+    <script th:src="@{/js/ricarica-versione.js}"></script>
+    <link rel="stylesheet" th:href="@{/css/scrivania.css}">
+    <link rel="stylesheet" th:href="@{/css/assistenti.css}">
+</head>
+<!--/*
+    Azione preparata da un assistente AI. La pagina mostra cosa farà, con i dati letti adesso per l'account della
+    sessione, e i campi che l'assistente non scrive (testi liberi che possono contenere dati personali). I moduli
+    partono senza script e con il token CSRF: «Conferma» esegue l'azione, «Annulla» la chiude. Un'azione conclusa
+    mostra com'è andata.
+*/-->
+<body class="auth-page">
+<a th:replace="~{fragments/layout :: skip}" href="#contenuto">Vai al contenuto</a>
+<main id="contenuto" class="picus-container auth-shell" tabindex="-1">
+    <div class="auth-brand-panel">
+        <div class="auth-brand-mark"><img src="/img/picus.svg" width="112" height="112" alt=""><p>PICUS</p></div>
+        <p class="auth-brand-description">Coordinare le risorse.<br> Accompagnare le persone.</p>
+        <a class="auth-angolo auth-indietro" th:href="${ritorno}" href="/"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#back"></use></svg>Area di lavoro</a>
+    </div>
+
+    <div class="auth-content consenso azione-assistente" th:with="descrizione=${azione.descrizione}">
+        <p class="etichetta-sezione" th:text="${azione.etichetta}">Presa in carico di una richiesta</p>
+        <h1 th:text="${titolo}">Prendere in carico questa richiesta?</h1>
+        <p class="consenso-client">
+            <span class="assistente-segno" aria-hidden="true"><svg class="icon"><use href="/img/icons.svg#assistente"></use></svg></span>
+            <span><span>Preparata da <strong th:text="${azione.assistente}">Assistente</strong></span>
+                <span class="picus-meta" th:text="|il ${preparataIl}|">il 13 dic 2026, 10:00</span></span>
+        </p>
+
+        <!--/* Com'è andata: eseguita, non riuscita, annullata, scaduta o ancora in corso. */-->
+        <div class="azione-esito" th:if="${conclusa or inCorso}" th:data-stato="${stato}" role="status">
+            <span class="badge-stato" th:data-esito="${stato}" th:text="${etichettaStato}">Eseguita</span>
+            <p th:if="${azione.esito != null}" th:text="${azione.esito}">Richiesta presa in carico.</p>
+            <p th:if="${stato == 'SCADUTA'}">Non è stata confermata entro dieci minuti: chiedi all’assistente di prepararla di nuovo.</p>
+            <p th:if="${inCorso}">PICUS la sta eseguendo. Ricarica la pagina tra qualche secondo.</p>
+            <p class="picus-meta" th:if="${esitoIl != null}" th:text="|Il ${esitoIl}|">Il 13 dic 2026, 10:02</p>
+        </div>
+
+        <dl class="azione-dati" th:if="${descrizione != null and !descrizione.dati.isEmpty()}">
+            <div th:each="dato : ${descrizione.dati}">
+                <dt th:text="${dato.etichetta}">Misura</dt>
+                <dd th:text="${dato.valore}">Spesa sospesa</dd>
+            </div>
+        </dl>
+
+        <!--/* Da confermare. */-->
+        <form class="consenso-modulo azione-modulo" method="post" th:if="${azione.confermabile}"
+              th:action="@{/assistenti/azioni/{id}/conferma(id=${azione.id})}" novalidate>
+            <p class="picus-esito picus-errore" role="alert" th:if="${errore != null and campoErrato == null}" th:text="${errore}">Riprova.</p>
+            <div class="azione-campi" th:unless="${descrizione.campi.isEmpty()}">
+                <label class="campo" th:each="campo : ${descrizione.campi}" th:for="|azione-${campo.nome}|">
+                    <span class="campo-titolo"><span th:text="${campo.etichetta}">Luogo</span>
+                        <span class="campo-facoltativo" th:unless="${campo.obbligatorio}">facoltativo</span></span>
+                    <input th:if="${campo.righe == 1}" class="form-control" type="text" th:id="|azione-${campo.nome}|"
+                           th:name="${campo.nome}" th:maxlength="${campo.massimo}" th:required="${campo.obbligatorio}"
+                           th:value="${scritti[campo.nome]}" th:aria-invalid="${campoErrato == campo.nome} ? 'true' : null"
+                           th:aria-describedby="|aiuto-${campo.nome}${campoErrato == campo.nome ? ' errore-' + campo.nome : ''}|">
+                    <textarea th:if="${campo.righe > 1}" class="form-control" th:id="|azione-${campo.nome}|"
+                              th:name="${campo.nome}" th:rows="${campo.righe}" th:maxlength="${campo.massimo}"
+                              th:required="${campo.obbligatorio}" th:text="${scritti[campo.nome]}"
+                              th:aria-invalid="${campoErrato == campo.nome} ? 'true' : null"
+                              th:aria-describedby="|aiuto-${campo.nome}${campoErrato == campo.nome ? ' errore-' + campo.nome : ''}|"></textarea>
+                    <span class="campo-aiuto" th:id="|aiuto-${campo.nome}|" th:text="${campo.aiuto}">Dove vi incontrate.</span>
+                    <span class="form-text picus-errore" role="alert" th:if="${campoErrato == campo.nome}"
+                          th:id="|errore-${campo.nome}|" th:text="${errore}">Scrivi il luogo.</span>
+                </label>
+            </div>
+            <p class="azione-nota" th:if="${descrizione.nota != null}">
+                <svg class="icon" aria-hidden="true"><use href="/img/icons.svg#info"></use></svg>
+                <span th:text="${descrizione.nota}">Il Banco vede la tua disponibilità.</span>
+            </p>
+            <p class="azione-scadenza picus-meta">
+                <svg class="icon" aria-hidden="true"><use href="/img/icons.svg#clock"></use></svg>
+                <span th:text="|Puoi confermarla fino alle ${scadeAlle}. Parte solo se la confermi tu.|">Puoi confermarla fino alle 10:10.</span>
+            </p>
+            <div class="consenso-azioni">
+                <button type="submit" class="btn btn-primary">Conferma</button>
+                <button type="submit" class="btn btn-secondary" form="azione-annullamento">Annulla</button>
+            </div>
+        </form>
+
+        <!--/* In attesa, ma ora non si può confermare: assistente scollegato, ruolo spento o dati non consultabili. */-->
+        <th:block th:if="${stato == 'IN_ATTESA' and !azione.confermabile}">
+            <p class="consenso-spento" role="note">
+                <svg class="icon" aria-hidden="true"><use href="/img/icons.svg#lock"></use></svg>
+                <span th:text="${azione.motivo}">L’assistente che l’ha preparata è stato scollegato.</span>
+            </p>
+            <div class="consenso-azioni">
+                <button type="submit" class="btn btn-secondary" form="azione-annullamento">Annulla l’azione</button>
+            </div>
+        </th:block>
+
+        <form id="azione-annullamento" method="post" hidden th:if="${stato == 'IN_ATTESA'}"
+              th:action="@{/assistenti/azioni/{id}/annullamento(id=${azione.id})}"></form>
+
+        <div class="consenso-azioni" th:unless="${stato == 'IN_ATTESA'}">
+            <a class="btn btn-primary" th:if="${descrizione != null and descrizione.pagina != null}"
+               th:href="${descrizione.pagina}" th:text="${descrizione.etichettaPagina}" href="/">Apri la richiesta</a>
+            <a class="btn btn-secondary" href="/assistenti">Assistenti AI</a>
+        </div>
+        <p class="azione-pagina" th:if="${stato == 'IN_ATTESA' and descrizione != null and descrizione.pagina != null}">
+            <a th:href="${descrizione.pagina}" target="_blank" rel="noopener">
+                <th:block th:text="${descrizione.etichettaPagina}">Apri la richiesta</th:block>
+                <svg class="icon" aria-hidden="true"><use href="/img/icons.svg#external"></use></svg><span class="sr-only"> (si apre in un’altra scheda)</span></a>
+        </p>
+    </div>
+</main>
+</body>
+</html>

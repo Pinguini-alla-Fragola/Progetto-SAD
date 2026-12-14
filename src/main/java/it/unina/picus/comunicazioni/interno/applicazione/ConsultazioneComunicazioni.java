@@ -61,6 +61,9 @@ public interface ConsultazioneComunicazioni {
      */
     List<Riscontro> elencoRiscontri(IdentitaAutenticata attore, UUID comunicazioneId);
 
+    /** Verifica il permesso di lettura senza materializzare il contenuto dell'allegato. */
+    void verificaAccessoAllegato(IdentitaAutenticata attore, UUID allegatoId);
+
     /**
      * Scarica un allegato, con gli stessi permessi della comunicazione a cui appartiene.
      *

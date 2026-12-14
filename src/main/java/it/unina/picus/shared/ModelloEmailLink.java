@@ -179,9 +179,7 @@ public final class ModelloEmailLink {
             <td{{.pulsante-td}}><a href="{{link}}" target="_blank"{{.pulsante}}>{{pulsante}}</a></td>
             </tr></table>
             <div{{.note}}>
-            {{note}}<p{{.riserva}}>Se il pulsante non si apre, copia questo indirizzo nel browser:<br>\
-            <a href="{{link}}"{{.link}}>{{link}}</a></p>
-            </div>
+            {{note}}{{riserva}}</div>
             </td></tr>
             </table>
             </td></tr>
@@ -202,6 +200,9 @@ public final class ModelloEmailLink {
 
     private static final String NOTA = "<p{{.nota}}>{{nota}}</p>\n";
 
+    private static final String RISERVA = "<p{{.riserva}}>Se il pulsante non si apre, copia questo indirizzo nel "
+            + "browser:<br><a href=\"{{link}}\"{{.link}}>{{link}}</a></p>\n";
+
     private static final Pattern SEGNAPOSTO = Pattern.compile("\\{\\{(\\.?[a-z-]+)}}");
 
     private ModelloEmailLink() {
@@ -218,7 +219,22 @@ public final class ModelloEmailLink {
      */
     public static Contenuto componi(Testi testi, Introduzione introduzione, List<Dato> dati, String link) {
         return new Contenuto(testi.oggetto(), testo(testi, introduzione, dati, link),
-                html(testi, introduzione, dati, link));
+                html(testi, introduzione, dati, link, true));
+    }
+
+    /**
+     * Compone un'email come {@link #componi}, ma nella versione HTML senza l'indirizzo da copiare sotto il pulsante: il
+     * link porta un codice personale che non serve mostrare. Il testo semplice riporta comunque il link.
+     *
+     * @param testi testi fissi dell'email
+     * @param introduzione frase d'apertura
+     * @param dati dati mostrati sopra il pulsante, anche nessuno
+     * @param link indirizzo completo del link
+     * @return oggetto e corpo dell'email
+     */
+    public static Contenuto componiSoloPulsante(Testi testi, Introduzione introduzione, List<Dato> dati, String link) {
+        return new Contenuto(testi.oggetto(), testo(testi, introduzione, dati, link),
+                html(testi, introduzione, dati, link, false));
     }
 
     /**
@@ -272,23 +288,26 @@ public final class ModelloEmailLink {
         return testo.append("\n--\n").append(PIEDE).append('\n').toString();
     }
 
-    private static String html(Testi testi, Introduzione introduzione, List<Dato> dati, String link) {
+    /** Con {@code riserva} l'HTML ripete il link sotto il pulsante, da copiare se il pulsante non si apre. */
+    private static String html(Testi testi, Introduzione introduzione, List<Dato> dati, String link,
+            boolean riserva) {
         StringBuilder righe = new StringBuilder();
         dati.forEach(dato -> righe.append(riempi(RIGA_DATO,
                 Map.of("etichetta", sicuro(dato.etichetta()), "valore", sicuro(dato.valore())))));
         StringBuilder note = new StringBuilder();
         testi.note().forEach(nota -> note.append(riempi(NOTA, Map.of("nota", sicuro(nota)))));
-        return riempi(STRUTTURA, Map.of(
-                "oggetto", sicuro(testi.oggetto()),
-                "regole", REGOLE,
-                "anteprima", sicuro(testi.anteprima()),
-                "titolo", sicuro(testi.titolo()),
-                "introduzione", introduzioneHtml(introduzione),
-                "dati", dati.isEmpty() ? "" : riempi(TABELLA_DATI, Map.of("righe", righe.toString())),
-                "link", sicuro(link),
-                "pulsante", sicuro(testi.testoPulsante()),
-                "note", note.toString(),
-                "piede", sicuro(PIEDE)));
+        return riempi(STRUTTURA, Map.ofEntries(
+                Map.entry("oggetto", sicuro(testi.oggetto())),
+                Map.entry("regole", REGOLE),
+                Map.entry("anteprima", sicuro(testi.anteprima())),
+                Map.entry("titolo", sicuro(testi.titolo())),
+                Map.entry("introduzione", introduzioneHtml(introduzione)),
+                Map.entry("dati", dati.isEmpty() ? "" : riempi(TABELLA_DATI, Map.of("righe", righe.toString()))),
+                Map.entry("link", sicuro(link)),
+                Map.entry("pulsante", sicuro(testi.testoPulsante())),
+                Map.entry("note", note.toString()),
+                Map.entry("riserva", riserva ? riempi(RISERVA, Map.of("link", sicuro(link))) : ""),
+                Map.entry("piede", sicuro(PIEDE))));
     }
 
     private static String introduzioneHtml(Introduzione introduzione) {

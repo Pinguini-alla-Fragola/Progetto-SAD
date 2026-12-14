@@ -100,7 +100,8 @@ class RubricaBancoControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"inquadramento":{"luogoNascita":"Napoli","dataNascita":"1980-01-01",
-                                 "tipologia":"PSICOLOGO","contratto":"CO_CO_CO","costoOrario":20},"ore":6,
+                                 "contratto":"CO_CO_CO","costoOrario":20},
+                                 "figure":[{"figura":"6f1c1a52-6a8f-4c1e-9b0a-0f6d2a1e0002","ore":6}],
                                  "attivita":{"nuclei":{"incontrati":3,"serviziPubblici":1,"serviziPrivati":0},
                                  "destinatari":{"donne":9,"uomini":1},
                                  "eta":{"minori":1,"da18a29":2,"da30a64":7,"da65":0},

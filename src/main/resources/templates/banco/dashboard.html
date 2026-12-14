@@ -18,6 +18,7 @@
     <link rel="stylesheet" th:href="@{/css/scrivania.css}">
     <link rel="stylesheet" th:href="@{/css/monitoraggio.css}">
     <link rel="stylesheet" th:href="@{/css/selettori.css}">
+    <link rel="stylesheet" th:href="@{/css/assistenti.css}">
 </head>
 <body data-area="banco" th:attr="data-utente=${utente.id}">
 <a th:replace="~{fragments/layout :: skip}" href="#contenuto">Vai al contenuto</a>
@@ -55,22 +56,12 @@
                     <header><h2 id="pan-account">Account</h2><a href="#utenze" data-vai>Utenze</a></header>
                     <dl id="pan-utenze" class="pan-numeri"></dl>
                 </section>
-                <section class="pan-riquadro pan-principale" aria-labelledby="pan-ricezioni">
-                    <header><h2 id="pan-ricezioni">Conferme di lettura</h2><a href="#comunicazioni" data-vai>Comunicazioni</a></header>
-                    <p class="picus-meta pan-aiuto">Quanti destinatari hanno confermato di aver letto le ultime comunicazioni.</p>
-                    <div id="pan-comunicazioni"></div>
-                </section>
-                <section class="pan-riquadro anteprima" data-funzione-inattiva aria-labelledby="comunicazioni-metriche-titolo">
-                    <header><h2 id="comunicazioni-metriche-titolo">Aperture email</h2><span class="badge-anteprima">In arrivo</span></header>
-                    <div class="pan-filtri">
-                        <label class="campo">Dal<input class="form-control" disabled type="date"></label>
-                        <label class="campo">Al<input class="form-control" disabled type="date"></label>
-                        <label class="campo campo-esteso">Tipologia<select class="form-control" disabled>
-                            <option>Tutte le tipologie</option>
-                            <option>Avvisi di comunicazione</option>
-                        </select></label>
-                        <button class="btn btn-secondary btn-sm campo-esteso" type="button" disabled>Consulta le stime</button>
-                    </div>
+                <!--/* Conferme di lettura e aperture dal pulsante delle email (#262), una comunicazione per riga: tutte
+                     scorrono dentro il riquadro, con ricerca, filtri e ordine. */-->
+                <section class="pan-riquadro pan-lettura-riquadro" aria-labelledby="pan-lettura-titolo">
+                    <header><h2 id="pan-lettura-titolo">Lettura delle comunicazioni</h2><a href="#comunicazioni" data-vai>Comunicazioni</a></header>
+                    <div id="pan-lettura"></div>
+                    <p class="pan-conteggio" id="pan-lettura-conteggio"></p>
                 </section>
             </div>
         </section>
@@ -95,7 +86,7 @@
             </div>
         </section>
         <section class="area-panel" id="utenze" tabindex="-1" aria-label="Utenze">
-            <nav class="gestione-scelta" aria-label="Gestione">
+            <nav class="gestione-scelta" th:if="${appTelefono}" aria-label="Gestione">
                 <a href="#utenze"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#people"></use></svg>Utenze</a>
                 <a href="#catalogo"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#book"></use></svg>Catalogo</a>
             </nav>
@@ -105,7 +96,17 @@
                 <button type="button" role="tab" id="utenze-tab-operatore" aria-controls="utenze-view-operatore" aria-selected="false" tabindex="-1">Nuovo operatore</button>
             </div>
                 <div role="tabpanel" id="utenze-view-account" aria-labelledby="utenze-tab-account" tabindex="0">
-                    <header class="vista-testata"><h2 id="account-titolo" tabindex="-1">Account <span class="vista-conteggio" data-conteggio="account"></span></h2><div class="picus-actions"></div></header><div class="picus-list" id="account" aria-live="polite"></div>
+                    <header class="vista-testata">
+                        <div>
+                            <h2 id="account-titolo" tabindex="-1">Account <span class="vista-conteggio" data-conteggio="account"></span></h2>
+                            <p class="picus-meta" id="esporta-opt-info">Il CSV include tutte le OPT attive e in attesa di attivazione, anche fuori dai filtri e dalla pagina corrente.</p>
+                        </div>
+                        <button id="esporta-opt" type="button" class="btn btn-secondary btn-sm" aria-describedby="esporta-opt-info" disabled>
+                            <svg class="icon" aria-hidden="true"><use href="/img/icons.svg#download"></use></svg>Esporta anagrafica OPT
+                        </button>
+                    </header>
+                    <p class="picus-esito" id="esporta-opt-esito" role="status"></p>
+                    <div class="picus-list" id="account" aria-live="polite"></div>
                 </div>
                 <div role="tabpanel" id="utenze-view-opt" aria-labelledby="utenze-tab-opt" tabindex="0" hidden>
                     <header class="vista-testata"><h2>Nuova OPT</h2><div class="picus-actions"></div></header>
@@ -142,9 +143,13 @@
                                 <li><strong>Controlla e importa</strong>
                                     <p id="csv-file-pronto" role="status">Prima dell’importazione vedi quante righe sono valide e quali hanno errori.</p></li>
                             </ol>
-                            <div class="form-submit"><button class="btn btn-primary" type="submit" disabled>Importa organizzazioni</button><p class="picus-esito" role="status"></p></div>
+                            <div class="form-submit">
+                                <button class="btn btn-primary" type="submit" disabled>Importa organizzazioni</button>
+                                <button class="btn btn-secondary" type="button" id="csv-annulla" hidden>Annulla controllo</button>
+                                <p class="picus-esito" role="status"></p>
+                            </div>
                         </fieldset></form>
-                        <div class="picus-list" id="rapporto-csv" aria-live="polite" hidden></div>
+                        <div class="picus-list" id="rapporto-csv" role="region" aria-label="Esiti e confronto delle righe CSV" hidden></div>
                     </div>
                 </div>
                 <div role="tabpanel" id="utenze-view-operatore" aria-labelledby="utenze-tab-operatore" tabindex="0" hidden>
@@ -169,7 +174,7 @@
             </div>
         </section>
         <section class="area-panel" id="catalogo" tabindex="-1" aria-label="Catalogo">
-            <nav class="gestione-scelta" aria-label="Gestione">
+            <nav class="gestione-scelta" th:if="${appTelefono}" aria-label="Gestione">
                 <a href="#utenze"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#people"></use></svg>Utenze</a>
                 <a href="#catalogo"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#book"></use></svg>Catalogo</a>
             </nav>
@@ -230,7 +235,45 @@
                         <fieldset class="campi-form modulo modulo-messaggio" disabled>
                             <fieldset class="modulo-riquadro"><legend class="sr-only">Messaggio</legend><div class="modulo-campi modulo-campi-uno">
                                 <label class="campo">Oggetto (facoltativo)<input class="form-control" name="titolo" type="text" maxlength="150" data-character-count data-caratteri-unicode></label>
-                                <label class="campo">Testo<textarea class="form-control testo-messaggio" name="contenuto" rows="7" maxlength="10000" data-caratteri-unicode required></textarea></label>
+                                <!--/* Il testo si scrive come in un programma di videoscrittura: la barra mette grassetto, corsivo ed
+                                    elenchi; i link si riconoscono da soli. editor-visuale.js traduce il testo in Markdown nel campo
+                                    nascosto e lo salva come bozza nel browser. */-->
+                                <div class="campo campo-editor" data-editor-visuale>
+                                    <label class="etichetta-editor" id="etichetta-testo" for="comunicazione-testo">Testo</label>
+                                    <p class="editor-bozza" data-editor-bozza hidden>Abbiamo ripreso la bozza che stavi scrivendo.
+                                        <button type="button" class="btn btn-quiet btn-sm" data-editor-scarta>Scarta la bozza</button></p>
+                                    <div class="editor-testo editor-visuale">
+                                        <div class="editor-barra" role="toolbar" aria-label="Formattazione del testo" aria-controls="comunicazione-area" data-editor-barra>
+                                            <button type="button" data-comando="bold" data-stato="bold" aria-pressed="false" aria-label="Grassetto" title="Grassetto (Ctrl+B)" aria-keyshortcuts="Control+B"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#testo-grassetto"></use></svg></button>
+                                            <button type="button" data-comando="italic" data-stato="italic" aria-pressed="false" aria-label="Corsivo" title="Corsivo (Ctrl+I)" aria-keyshortcuts="Control+I"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#testo-corsivo"></use></svg></button>
+                                            <span class="editor-separatore" aria-hidden="true"></span>
+                                            <div class="editor-elenco">
+                                                <button type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="comunicazione-menu-elenco" aria-label="Elenco" title="Elenco" data-editor-elenco><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#testo-elenco"></use></svg><svg class="icon editor-freccia" aria-hidden="true"><use href="/img/icons.svg#chevron"></use></svg></button>
+                                                <div class="editor-menu" id="comunicazione-menu-elenco" role="menu" aria-label="Tipo di elenco" data-editor-menu hidden>
+                                                    <button type="button" role="menuitem" data-comando="insertUnorderedList"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#testo-elenco"></use></svg>Elenco puntato</button>
+                                                    <button type="button" role="menuitem" data-comando="insertOrderedList"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#testo-numerato"></use></svg>Elenco numerato</button>
+                                                </div>
+                                            </div>
+                                            <span class="editor-separatore" aria-hidden="true"></span>
+                                            <button type="button" data-comando="undo" aria-label="Annulla" title="Annulla (Ctrl+Z)" aria-keyshortcuts="Control+Z"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#undo"></use></svg></button>
+                                            <button type="button" data-comando="redo" aria-label="Ripeti" title="Ripeti (Ctrl+Y)" aria-keyshortcuts="Control+Y"><svg class="icon editor-ripeti" aria-hidden="true"><use href="/img/icons.svg#undo"></use></svg></button>
+                                        </div>
+                                        <div class="editor-scrittura">
+                                            <!--/* Menu sopra il testo selezionato, per il mouse: gli stessi comandi della barra, che resta il percorso da tastiera. */-->
+                                            <div class="editor-bolla" aria-hidden="true" data-editor-bolla hidden>
+                                                <button type="button" tabindex="-1" data-comando="bold" data-stato="bold" title="Grassetto"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#testo-grassetto"></use></svg></button>
+                                                <button type="button" tabindex="-1" data-comando="italic" data-stato="italic" title="Corsivo"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#testo-corsivo"></use></svg></button>
+                                                <span class="editor-separatore"></span>
+                                                <button type="button" tabindex="-1" data-comando="insertUnorderedList" data-stato="insertUnorderedList" title="Elenco puntato"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#testo-elenco"></use></svg></button>
+                                                <button type="button" tabindex="-1" data-comando="insertOrderedList" data-stato="insertOrderedList" title="Elenco numerato"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#testo-numerato"></use></svg></button>
+                                            </div>
+                                            <div class="editor-area testo-formattato vuoto" id="comunicazione-area" contenteditable="true" role="textbox" aria-multiline="true"
+                                                 aria-labelledby="etichetta-testo" aria-describedby="aiuto-testo" data-segnaposto="Scrivi qui il testo della comunicazione" data-editor-area></div>
+                                            <textarea id="comunicazione-testo" class="form-control testo-messaggio" name="contenuto" maxlength="10000" data-caratteri-unicode required hidden></textarea>
+                                        </div>
+                                        <p class="editor-aiuto" id="aiuto-testo">I link si riconoscono da soli mentre scrivi.</p>
+                                    </div>
+                                </div>
                                 <label class="area-file area-file-bassa area-file-allegati"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#clip"></use></svg><span><strong data-allegati-azione>Allega file</strong> <span data-allegati-nota>PDF, PNG, JPEG o testo, fino a 5</span></span><input class="form-control" name="files" type="file" multiple accept=".pdf,.png,.jpg,.jpeg,.txt"></label>
                                 <!--/* I file scelti li elenca lo script: ogni scelta si somma alle precedenti, fino a cinque. */-->
                                 <ul class="allegati-scelti" data-allegati-scelti aria-label="Allegati scelti" hidden></ul>
@@ -330,9 +373,10 @@
                             <tbody></tbody>
                         </table></div>
                     </div>
-                    <section class="mon-tipologie" aria-labelledby="monitoraggio-tipologie-titolo">
-                        <h4 id="monitoraggio-tipologie-titolo">Ore e costo per tipologia</h4>
-                        <ul id="monitoraggio-tipologie"></ul>
+                    <section class="mon-figure" aria-labelledby="monitoraggio-figure-titolo">
+                        <h4 id="monitoraggio-figure-titolo">Ore e costo per figura professionale</h4>
+                        <ul id="monitoraggio-figure"></ul>
+                        <p class="picus-meta" id="monitoraggio-figure-nota" hidden></p>
                     </section>
                 </section>
                 <section class="mon-sezione" aria-labelledby="monitoraggio-invii-titolo">
@@ -357,6 +401,5 @@
     </div>
 </main>
 <script th:src="@{/js/prima-vista.js}"></script>
-<footer th:replace="~{fragments/layout :: footer}"></footer>
 </body>
 </html>

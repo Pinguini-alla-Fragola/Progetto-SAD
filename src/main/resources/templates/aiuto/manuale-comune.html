@@ -25,14 +25,15 @@
     </ol>
     <p>
         Dopo 5 tentativi sbagliati in 5 minuti puoi riprovare con quella email una volta al minuto. Dopo 30 minuti
-        senza attività la sessione si chiude: accedi di nuovo.
+        senza attività la sessione si chiude. Se il dispositivo è ancora connesso, PICUS ne apre una nuova.
     </p>
     <h3>Restare connessi</h3>
     <p>
-        Dopo l’accesso, con la password o con la passkey, il telefono o il computer resta connesso: riaprendo PICUS
-        ritrovi la tua area senza ripetere l’accesso, fino a 30 giorni dall’ultima volta che lo usi. «Esci»
-        disconnette il dispositivo; il cambio della password e la revoca dell’account disconnettono tutti i dispositivi. Le
-        impostazioni del Banco chiedono comunque la password delle impostazioni o una passkey a ogni apertura.
+        Dopo l’accesso con la password o la passkey il dispositivo resta connesso per [[${durataAccessoPersistente}]].
+        Se riapri PICUS entro questo periodo, ritrovi la tua area senza ripetere l’accesso. A ogni ripristino
+        il periodo ricomincia. «Esci» disconnette il dispositivo. Il cambio della password e la revoca dell’account
+        disconnettono tutti i dispositivi. Le impostazioni del Banco chiedono comunque la password delle impostazioni
+        o una passkey a ogni apertura.
     </p>
     <h3>Password dimenticata</h3>
     <ol class="manuale-passi">
@@ -65,6 +66,7 @@
         La campanella mostra quante notifiche non hai ancora letto. Aprila per vedere le notifiche dalla più recente,
         filtrarle per categoria o mostrare «Solo non lette». Aprire una notifica la segna come letta; «Segna tutte
         come lette» le segna tutte insieme. Lo stato di lettura è salvato sul tuo account e vale su ogni dispositivo.
+        La categoria «Da confermare» raccoglie le azioni preparate da un assistente AI.
     </p>
     <p th:if="${area == 'banco'}">
         Il Banco riceve le risposte degli erogatori, gli annullamenti e l’avviso «Schede del trimestre complete».
@@ -87,10 +89,15 @@
     <p>Esc chiude il menu e riporta il cursore sul pulsante che l’ha aperto.</p>
     <h3>Sul telefono</h3>
     <p>
-        Sul telefono le sezioni sono nella barra in basso, al posto del menu laterale: la sezione aperta ha l’icona
-        evidenziata.
+        Nel browser del telefono le sezioni sono nel menu laterale, come sul computer: lo apre il pulsante in alto
+        a sinistra.
+    </p>
+    <p>
+        Nell’app per iPhone e Android le sezioni sono nella barra in basso, al posto del menu laterale: la sezione
+        aperta ha l’icona evidenziata.
         <th:block th:if="${area == 'banco'}">«Gestione» raccoglie Utenze e Catalogo: in cima alla pagina scegli
             quale aprire.</th:block>
+        Nell’app per iPhone, scorrendo verso destra con un dito torni alla schermata precedente.
     </p>
 </section>
 
@@ -135,12 +142,102 @@
         Ricevi anche un’email di avviso con il solo collegamento a PICUS: il testo si legge nell’applicazione.
     </p>
     <ol class="manuale-passi">
-        <li>Apri la comunicazione dall’elenco o dalla notifica e scarica gli allegati, se ci sono.</li>
+        <li>Apri la comunicazione dall’elenco o dalla notifica. Un allegato si apre in anteprima con un clic:
+            PDF, immagini e testo si leggono senza scaricarli. Per salvarlo usa «Scarica».</li>
         <li>Di norma la lettura si conferma appena apri la comunicazione. Se il Banco ha scelto la conferma
             esplicita, scegli «Confermo la lettura». PICUS registra data e ora della prima conferma e il Banco la
             vede.</li>
     </ol>
     <p>L’email di avviso non vale come conferma: conta l’apertura in PICUS o, se il Banco l’ha scelto, il pulsante.</p>
+</section>
+
+<section th:fragment="assistenti(area, id)" th:id="${id}" class="manuale-sezione"
+         th:aria-labelledby="|${id}-titolo|"
+         th:with="scheda=${area == 'opt' ? '/opt/dashboard#profilo'
+             : (area == 'operatore' ? '/operatore/dashboard?vista=assistenti#sicurezza'
+             : '/banco/dashboard#impostazioni')}">
+    <h2 th:id="|${id}-titolo|">Assistenti AI</h2>
+    <p>
+        Puoi chiedere a un assistente AI come va il tuo lavoro in PICUS: richieste, appuntamenti, comunicazioni e
+        conteggi. L’assistente vede solo quello che vedi tu, senza nomi né contatti delle persone assistite, e non
+        conosce la tua password: se la cambi, si scollega da solo. Le azioni che prepara partono solo quando le
+        confermi tu.
+    </p>
+    <p th:unless="${area == 'banco'}">
+        Puoi collegare un assistente solo se il Banco ha acceso gli assistenti per il tuo ruolo e ha ammesso
+        quell’assistente. Il Banco vede quali assistenti sono collegati e può scollegarli.
+    </p>
+    <h3>Collegare un assistente</h3>
+    <ol class="manuale-passi">
+        <li th:if="${area == 'banco'}">Apri «Impostazioni» › <a th:href="${scheda}"
+            href="/banco/dashboard#impostazioni">«Assistenti AI»</a> e, in «Il tuo assistente»,
+            scegli «Copia» accanto all’indirizzo.</li>
+        <li th:unless="${area == 'banco'}">Apri «Profilo» › <a th:href="${scheda}"
+            href="/opt/dashboard#profilo">«Assistenti AI»</a> e scegli «Copia» accanto
+            all’indirizzo.</li>
+        <li>Nelle impostazioni dell’assistente cerca «Connettori», a volte «Integrazioni» o «Server MCP», e
+            aggiungine uno con questo indirizzo. «Come si fa?» riassume i passi.</li>
+        <li>L’assistente ti porta in PICUS. Scegli se può solo leggere o anche preparare azioni, poi scegli
+            «Collega».</li>
+    </ol>
+    <p>
+        Se l’assistente non è ancora ammesso, PICUS te lo dice e avvisa il Banco: riprova quando il Banco l’ha
+        ammesso. In «I tuoi assistenti» trovi ogni assistente collegato, con l’ultimo uso, la data del collegamento e
+        i permessi. «Scollega» lo stacca dopo una conferma.
+    </p>
+    <h3>Confermare le azioni</h3>
+    <p>
+        Segnare come lette le notifiche non chiede conferma. Le altre azioni, come rispondere a una richiesta di
+        disponibilità o confermare la lettura di una comunicazione, aspettano la tua conferma per 10 minuti, poi
+        scadono senza effetti.
+    </p>
+    <ul>
+        <li><strong>Nella chat</strong>: se l’assistente lo permette, PICUS ti chiede la conferma direttamente nella
+            chat, con «Conferma» e «Annulla». Il testo lo scrive PICUS.</li>
+        <li><strong>In PICUS</strong>: altrimenti ricevi una notifica nella categoria «Da confermare», con
+            «Conferma» e «Annulla». Le stesse azioni sono in cima alla scheda «Assistenti AI». Sul telefono l’avviso
+            dice solo che c’è un’azione da confermare.</li>
+    </ul>
+    <p>
+        La proposta di un appuntamento si conferma sempre in PICUS: «Completa e conferma» apre la pagina dove scrivi
+        tu luogo e preferenze, che non passano dall’assistente. Dopo la scelta la notifica dice com’è andata;
+        l’assistente lo sa alla domanda successiva.
+    </p>
+    <p class="manuale-esempio" th:unless="${area == 'banco'}">
+        <strong>Esempio.</strong> Chiedi all’assistente se ci sono nuove richieste di disponibilità e di rispondere
+        che ci siete. L’assistente prepara la risposta «Disponibile» per la richiesta R-0001; tu controlli misura e
+        comune e scegli «Conferma».
+    </p>
+    <p class="manuale-esempio" th:if="${area == 'banco'}">
+        <strong>Esempio.</strong> Chiedi all’assistente quali richieste sono in coda da più tempo e di prendere in
+        carico la prima. L’assistente prepara la presa in carico della richiesta R-0001; tu controlli misura e comune
+        e scegli «Conferma».
+    </p>
+    <th:block th:if="${area == 'banco'}">
+        <h3>Decidere chi può collegarli</h3>
+        <p>
+            In «Impostazioni» › «Assistenti AI» il Banco decide, con le impostazioni sbloccate:
+        </p>
+        <ul>
+            <li><strong>Da decidere</strong>: i tentativi di collegamento da assistenti non ancora ammessi, con
+                l’account, il nome dell’assistente, il sito e l’ora. «Ammetti» lo aggiunge agli assistenti ammessi;
+                «Ignora» lo lascia fuori.</li>
+            <li><strong>Chi può collegarli</strong>: una levetta per Banco, OPT e operatori, con il numero di
+                assistenti collegati. Per impostazione sono spente. Spegnere un ruolo ferma i suoi assistenti entro
+                pochi secondi, senza scollegarli.</li>
+            <li><strong>Assistenti ammessi</strong>: una riga per assistente, con una levetta e il numero di
+                collegati. Spegnerlo ferma subito quelli già collegati. «Ammetti un altro assistente» aggiunge il sito
+                di un assistente prima che qualcuno provi a collegarlo.</li>
+            <li><strong>Dove si confermano le azioni</strong>: «Nella chat dell’assistente, quando può farlo», la
+                scelta predefinita, oppure «Sempre in PICUS».</li>
+        </ul>
+        <p>
+            In «Logs» › «Assistenti collegati» trovi chi ha collegato un assistente, con quali permessi e quando
+            l’ha usato, con la ricerca per account e i filtri per ruolo e assistente. «Operazioni» apre il registro
+            filtrato su quell’account; «Scollega» stacca l’assistente dopo una seconda conferma e resta nel
+            registro. La persona può ricollegarlo, se il ruolo e l’assistente restano ammessi.
+        </p>
+    </th:block>
 </section>
 
 <section th:fragment="datiPersonali" id="dati-personali" class="manuale-sezione" aria-labelledby="dati-personali-titolo">

@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{aiuto/informativa :: pagina(~{::indice}, ~{::testo})}">
+<head><title>Cookie policy · PICUS</title></head>
+<body>
+<ol th:fragment="indice">
+    <li><a href="#accesso">Cookie di accesso</a></li>
+    <li><a href="#memoria">Memoria e cache</a></li>
+    <li><a href="#app">App e servizi esterni</a></li>
+    <li><a href="#scelte">Come cancellare i dati</a></li>
+</ol>
+<th:block th:fragment="testo">
+    <p class="manuale-introduzione">
+        <strong>Chiudere PICUS non basta per uscire.</strong> Dopo l’accesso, chi riapre il browser o l’app
+        sullo stesso dispositivo può ritrovare la tua area. Se lo condividi, scegli <strong>Esci</strong>
+        dal menu dell’account prima di lasciarlo a un’altra persona.
+    </p>
+
+    <section class="manuale-sezione" id="accesso" aria-labelledby="titolo-accesso">
+        <h2 id="titolo-accesso">Cookie di accesso</h2>
+        <p>Un cookie è un piccolo dato che il browser conserva e rimanda al sito. PICUS usa due cookie propri.
+            I codici possono essere collegati al tuo account, anche se non contengono la password.</p>
+        <h3><code>JSESSIONID</code></h3>
+        <p>Identifica la sessione sul server. Può essere creato già nella pagina di accesso per proteggere
+            i moduli dalle richieste contraffatte. È necessario per accedere e passare da una pagina all’altra.</p>
+        <p>Non ha una scadenza fissa nel browser. Di solito scompare alla chiusura, ma il browser può
+            ripristinarlo. Nella configurazione standard la sessione sul server scade dopo 30 minuti
+            di inattività e comunque dopo 8 ore. Il cookie descritto qui sotto può aprire una nuova sessione.</p>
+        <h3><code>PICUS_RESTA_CONNESSO</code></h3>
+        <p>PICUS lo imposta <strong>automaticamente</strong> dopo l’accesso con password o passkey, senza una
+            casella di scelta. Contiene un identificativo del dispositivo e un codice casuale di cui il server
+            conserva l’impronta. Il cookie dura <strong th:text="${durataAccessoPersistente}"></strong>.
+            A ogni ripristino dell’accesso il codice cambia e il periodo ricomincia.
+            Una pagina lasciata aperta non prolunga da sola l’accesso. Il server
+            elimina ogni giorno le registrazioni scadute dei dispositivi.</p>
+        <p>Entrambi i cookie sono riservati alle richieste HTTP, quindi gli script della pagina non possono
+            leggerli. Nella configurazione standard viaggiano solo su HTTPS e il browser limita l’invio nelle
+            richieste da altri siti (<code>HttpOnly</code>, <code>Secure</code>, <code>SameSite=Lax</code>).</p>
+        <h3>Quando serve il consenso</h3>
+        <p>L’art. 122 del Codice privacy consente, fra l’altro, di usare senza consenso gli strumenti strettamente
+            necessari a un servizio richiesto, come la sessione di accesso. Restare connessi dopo la chiusura è
+            una funzione ulteriore. In questa versione manca una scelta preventiva separata per il cookie
+            persistente. L’accesso non equivale al consenso alla sua installazione.</p>
+        <p>Le pagine di PICUS non integrano pubblicità, strumenti di analisi delle visite o cookie di profilazione.</p>
+    </section>
+
+    <section class="manuale-sezione" id="memoria" aria-labelledby="titolo-memoria">
+        <h2 id="titolo-memoria">Memoria e cache</h2>
+        <p>Alcune informazioni restano nel browser senza essere inviate automaticamente a ogni richiesta.</p>
+        <h3>Preferenze e lavoro nella scheda</h3>
+        <ul>
+            <li><code>picus.sidebar</code> ricorda se hai aperto o chiuso il menu laterale su schermo grande.
+                Rimane nella memoria locale (<code>localStorage</code>) fino alla modifica o cancellazione.</li>
+            <li><code>picus.lista.…</code> ricorda per account ed elenco la ricerca, i filtri, l’ordinamento
+                e la pagina. Anche un nome che hai cercato può rimanere nel dispositivo.</li>
+            <li><code>picus:invio-pendente:…</code> e <code>picus:invio-da-verificare:…</code> aiutano a evitare
+                richieste duplicate in caso di interruzione. Usano riferimenti, stato e impronte, senza salvare
+                qui la descrizione in chiaro. Con «Ho verificato» sparisce l’avviso, ma i riferimenti
+                possono restare nella scheda per ripetere l’invio.</li>
+            <li><code>picus.pagina-aggiornata</code> memorizza indirizzo della pagina, punto di ripresa e ora
+                per ritrovare il controllo attivo entro 10 secondi. Il dato viene rimosso alla lettura.
+                <code>picus.ricaricaVersione</code> ricorda l’ultimo tentativo per evitare ricariche ripetute
+                entro 60 secondi.</li>
+        </ul>
+        <p>Tranne il menu laterale, queste voci usano la memoria della scheda (<code>sessionStorage</code>).
+            Possono restare dopo l’uscita e di norma scompaiono chiudendo la scheda. Il ripristino delle schede
+            può prolungarne la presenza. Tema, aspetto e lettura delle notifiche sono salvati sull’account.</p>
+        <h3>Copie locali dei file</h3>
+        <p>Il browser può riutilizzare i dati cartografici per 7 giorni e le versioni di script, fogli di stile
+            e foto dell’OPT per 365 giorni senza richiederle di nuovo. La cache delle foto è privata del browser.
+            Questi tempi indicano quando ricontrollare i file, senza garantirne la cancellazione.</p>
+    </section>
+
+    <section class="manuale-sezione" id="app" aria-labelledby="titolo-app">
+        <h2 id="titolo-app">App e servizi esterni</h2>
+        <p>PICUS distribuisce direttamente caratteri, icone e mappe. Già all’accesso il browser può chiedere
+            lo stato dei servizi a un indirizzo configurato anche su un altro dominio, senza inviare cookie
+            con quella richiesta. La ricerca di una sede tramite Photon passa dal server di PICUS.</p>
+        <p>Le app installate possono conservare i cookie anche dopo la chiusura. A seconda della piattaforma
+            verificano gli aggiornamenti su GitHub e possono ricordare per quale versione e quando hai rinviato
+            l’avviso. Il rinvio vale 24 ore, la preferenza può restare finché viene sostituita o rimossa.</p>
+        <p>Le passkey sono gestite dal dispositivo o dal gestore delle credenziali. Su Android gli avvisi
+            possono usare un identificativo di Firebase Cloud Messaging. Trovi i dettagli sui fornitori e sui dati
+            inviati nella <a href="/aiuto/privacy-policy#destinatari">Privacy policy</a>.</p>
+    </section>
+
+    <section class="manuale-sezione" id="scelte" aria-labelledby="titolo-scelte">
+        <h2 id="titolo-scelte">Come cancellare i dati</h2>
+        <ol>
+            <li>Se un invio è in sospeso, controlla prima l’elenco delle richieste. Cancellare la memoria
+                può far perdere il riferimento che evita un doppio invio.</li>
+            <li>Usa <strong>Esci</strong> dal menu dell’account. PICUS chiude l’accesso su questo dispositivo
+                e chiede di rimuovere i due cookie. Il cambio della password o la revoca dell’account
+                rendono inutilizzabile anche l’accesso persistente.</li>
+            <li>Chiudi le schede. Nelle impostazioni di privacy del browser cerca il sito di PICUS tra i dati
+                dei siti ed elimina cookie, memoria e cache. Nell’app usa le opzioni del sistema per i dati
+                dell’app, se disponibili. Controlla separatamente download, calendario e passkey.</li>
+        </ol>
+        <p>Bloccare i cookie di sessione impedisce l’accesso. Eliminare solo quello persistente impedisce il
+            prossimo ripristino, ma lascia aperta la sessione corrente. Bloccare la memoria della scheda può
+            impedire l’invio delle richieste. La cancellazione locale non rimuove i dati sul server.</p>
+        <p>Per conoscere il ruolo del Banco Alimentare Campania, i recapiti e i tuoi diritti, consulta la
+            <a href="/aiuto/privacy-policy">Privacy policy</a>.</p>
+    </section>
+</th:block>
+</body>
+</html>

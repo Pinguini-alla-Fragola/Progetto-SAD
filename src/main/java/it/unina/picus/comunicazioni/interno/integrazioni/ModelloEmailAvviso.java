@@ -38,10 +38,17 @@ final class ModelloEmailAvviso {
      * @param genere comunicazione o promemoria
      * @param motivo primo invio o sollecito a chi non ha letto
      * @param inviataIl istante in cui il Banco l'ha inviata
-     * @param link indirizzo della pagina della comunicazione
-     * @return oggetto e corpo dell'email
+     * @param link indirizzo della pagina della comunicazione, con il codice del pulsante
+     * @return oggetto e corpo dell'email, senza l'indirizzo da copiare sotto il pulsante
      */
     static Contenuto per(GenereComunicazione genere, MotivoAvvisoEmail motivo, Instant inviataIl, String link) {
+        Parti parti = parti(genere, motivo, inviataIl);
+        return ModelloEmailLink.componiSoloPulsante(parti.testi(), parti.introduzione(), parti.dati(), link);
+    }
+
+    private record Parti(Testi testi, Introduzione introduzione, List<Dato> dati) {}
+
+    private static Parti parti(GenereComunicazione genere, MotivoAvvisoEmail motivo, Instant inviataIl) {
         boolean promemoria = genere == GenereComunicazione.PROMEMORIA;
         Dato inviata = new Dato(promemoria ? "Inviato" : "Inviata", DATA_ORA.format(inviataIl));
         String pulsante = promemoria ? "Leggi il promemoria" : "Leggi la comunicazione";
@@ -68,6 +75,6 @@ final class ModelloEmailAvviso {
                     : "Il Banco ti ha inviato una comunicazione. Il testo e gli allegati si leggono solo in PICUS, "
                             + "dopo l’accesso.";
         }
-        return ModelloEmailLink.componi(testi, Introduzione.semplice(frase), List.of(inviata), link);
+        return new Parti(testi, Introduzione.semplice(frase), List.of(inviata));
     }
 }

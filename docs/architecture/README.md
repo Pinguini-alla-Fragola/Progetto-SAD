@@ -49,12 +49,12 @@ a V2 ha 7 tabelle. I riferimenti agli account sono identificativi logici.
 | Walking skeleton 3 · Risposta e assegnazione | ![Risposta e assegnazione](diagrams/walking-skeleton/03-assegnazione/PICUS-Walking-Skeleton-3-Assegnazione.png) | Risposta dell’erogatore e assegnazione della richiesta. |
 | Walking skeleton 4 · Conferma o rifiuto | ![Conferma o rifiuto](diagrams/walking-skeleton/04-esito/PICUS-Walking-Skeleton-4-Esito.png) | Conferma dell’appuntamento o rifiuto della richiesta. |
 | Stati della richiesta | ![Stati della richiesta](diagrams/stati-richiesta/PICUS-Stati-Richiesta.svg) | Stati della richiesta e passaggi da uno stato all’altro. |
-| Schema ER PostgreSQL | ![Schema ER](diagrams/schema-er/PICUS-Schema-ER.svg) | Tabelle e chiavi esterne del database PICUS a V85. |
+| Schema ER PostgreSQL | ![Schema ER](diagrams/schema-er/PICUS-Schema-ER.svg) | Tabelle e chiavi esterne del database PICUS a V85, con il monitoraggio a V89. |
 | Schema ER · Catalogo | ![Schema ER del catalogo](diagrams/schema-er/PICUS-Schema-ER-catalogo.svg) | Colonne e chiavi di comuni, adiacenze, misure e offerte delle OPT. |
 | Schema ER · Utenze | ![Schema ER delle utenze](diagrams/schema-er/PICUS-Schema-ER-utenze.svg) | Colonne e chiavi di account, profili, token e inviti. |
 | Schema ER · Richieste | ![Schema ER delle richieste](diagrams/schema-er/PICUS-Schema-ER-richieste.svg) | Colonne e chiavi delle richieste, dello storico dei cambi di stato, dei contatti di disponibilità e della coda degli annullamenti dopo la revoca. |
 | Schema ER · Comunicazioni | ![Schema ER delle comunicazioni](diagrams/schema-er/PICUS-Schema-ER-comunicazioni.svg) | Colonne e chiavi di comunicazioni, destinatari, allegati e avvisi operativi. |
-| Schema ER · Monitoraggio locale | ![Schema ER del monitoraggio](diagrams/schema-er/PICUS-Schema-ER-monitoraggio.svg) | Schede trimestrali e finestre di rettifica nel database della webapp. |
+| Schema ER · Monitoraggio locale | ![Schema ER del monitoraggio](diagrams/schema-er/PICUS-Schema-ER-monitoraggio.svg) | Schede trimestrali, figure professionali con le ore dichiarate e finestre di rettifica nel database della webapp. |
 | Schema ER · Eventi | ![Schema ER degli eventi](diagrams/schema-er/PICUS-Schema-ER-eventi.svg) | Eventi in uscita e messaggi ricevuti dalla webapp. |
 | Schema ER · Rendicontazione | ![Schema ER della Rendicontazione](diagrams/schema-er/PICUS-Schema-ER-rendicontazione.svg) | Database del servizio a V2, con schede, compilatori, stato del trimestre e scambio di eventi. |
 | Schema ER · Registro | ![Schema ER del registro](diagrams/schema-er/PICUS-Schema-ER-registro.svg) | Account, ruolo, istante ed esito del comando registrato. |

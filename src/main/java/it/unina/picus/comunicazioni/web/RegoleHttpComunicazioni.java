@@ -9,9 +9,10 @@ import it.unina.picus.shared.AccessiImpostazioniBanco;
 import it.unina.picus.shared.RegoleHttpModulo;
 
 /**
- * Ruoli richiesti dai percorsi delle comunicazioni: invio, riscontri e promemoria del Banco, ricevute di OPT e
- * Operatori, pagina di una comunicazione e centro notifiche di ogni account. Come si conferma la lettura è
- * un'impostazione del Banco: servono le impostazioni sbloccate.
+ * Ruoli richiesti dai percorsi delle comunicazioni: invio, anteprima del testo, riscontri e promemoria del Banco,
+ * ricevute di OPT e Operatori, pagina di una comunicazione e centro notifiche di ogni account. Come si conferma la
+ * lettura è un'impostazione del Banco: servono le impostazioni sbloccate. Il riepilogo della lettura, con le
+ * aperture dal pulsante delle email, è del solo Banco.
  */
 @Component
 class RegoleHttpComunicazioni implements RegoleHttpModulo {
@@ -27,9 +28,10 @@ class RegoleHttpComunicazioni implements RegoleHttpModulo {
             AuthorizeHttpRequestsConfigurer<HttpSecurity>.AuthorizationManagerRequestMatcherRegistry regole) {
         regole.requestMatchers(ImpostazioneLetturaController.PERCORSO).access(impostazioni.soloBancoSbloccato());
         // Il ruolo si controlla prima di leggere il modulo, allegati compresi.
-        regole.requestMatchers(HttpMethod.POST, "/api/comunicazioni").hasRole("BANCO")
+        regole.requestMatchers(HttpMethod.POST, "/api/comunicazioni", "/api/comunicazioni/anteprima")
+                .hasRole("BANCO")
                 .requestMatchers(HttpMethod.GET, "/api/comunicazioni/inviate",
-                        "/api/comunicazioni/destinatari",
+                        "/api/comunicazioni/destinatari", LetturaComunicazioniController.PERCORSO,
                         "/api/comunicazioni/*/riscontri").hasRole("BANCO")
                 .requestMatchers(HttpMethod.GET, "/api/comunicazioni/ricevute").hasAnyRole("OPT", "OPERATORE")
                 .requestMatchers("/api/comunicazioni/*/avvisi-email/**").hasRole("BANCO")

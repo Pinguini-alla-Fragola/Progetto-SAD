@@ -1,5 +1,6 @@
 package it.unina.picus.richieste.web;
 
+import static it.unina.picus.shared.OrariOfferta.singola;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static it.unina.picus.richieste.web.CorpiConfermaAccordo.LUOGO;
@@ -183,7 +184,7 @@ class AccordiConfermatiIntegrazioneTest {
         assertThat(riga(richiesta)).as("dopo il ritiro").isEqualTo(approvato);
 
         mvc.perform(put("/api/catalogo/offerte-opt/misure/{id}", misura).with(comeErogatrice).with(csrf())
-                .contentType(MediaType.APPLICATION_JSON).content("{\"tramiteProfessionista\": true}"))
+                .contentType(MediaType.APPLICATION_JSON).content(singola(true)))
             .andExpect(status().isNoContent());
         assertThat(rigaOfferta()).containsEntry("attiva", true).containsEntry("tramite_professionista", true);
         assertThat(riga(richiesta)).as("dopo la nuova dichiarazione").isEqualTo(approvato);

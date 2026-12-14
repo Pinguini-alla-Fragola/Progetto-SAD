@@ -32,7 +32,7 @@ final class PostaAvvisiSmtp implements PostaAvvisi {
 
     private static final Logger LOG = LoggerFactory.getLogger(PostaAvvisiSmtp.class);
 
-    /** Pagina di una comunicazione; dopo l'accesso si torna qui. */
+    /** Pagina di una comunicazione; dopo l'accesso si torna qui, con il codice del pulsante che conta l'apertura. */
     private static final String PERCORSO_COMUNICAZIONI = "/comunicazioni/";
 
     private final SpedizioneEmail spedizione;
@@ -75,8 +75,9 @@ final class PostaAvvisiSmtp implements PostaAvvisi {
     private MimeMessage prepara(Spedizione daSpedire) {
         AvvisoPrenotato avviso = daSpedire.avviso();
         try {
-            Contenuto contenuto = ModelloEmailAvviso.per(avviso.genere(), avviso.motivo(), avviso.inviataIl(),
-                    spedizione.link(PERCORSO_COMUNICAZIONI + avviso.comunicazioneId()));
+            String link = spedizione.link(PERCORSO_COMUNICAZIONI + avviso.comunicazioneId() + "?" + PARAMETRO_LINK
+                    + "=" + avviso.codiceLink());
+            Contenuto contenuto = ModelloEmailAvviso.per(avviso.genere(), avviso.motivo(), avviso.inviataIl(), link);
             return spedizione.messaggio(daSpedire.destinatario().email(), contenuto);
         } catch (MessagingException | UnsupportedEncodingException e) {
             LOG.warn("Avviso email non spedito (trasporto=SMTP, causa={})", e.getClass().getSimpleName());

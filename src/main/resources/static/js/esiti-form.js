@@ -71,15 +71,33 @@ function trovaControllo(form, nome) {
 }
 
 /**
+ * Un errore si mostra in un posto solo: sotto il campo se riguarda un campo, accanto al pulsante se no. Toglie quindi
+ * dagli esiti del modulo il testo già scritto sotto un campo.
+ */
+function togliDoppioni(form, testi) {
+    if (!testi.size) return;
+    for (const esito of form.querySelectorAll?.('.picus-esito') ?? []) {
+        if (!testi.has(esito.textContent?.trim())) continue;
+        esito.textContent = '';
+        esito.classList?.remove('picus-errore');
+    }
+}
+
+/**
  * Mostra accanto ai campi gli errori restituiti dal server e porta il focus sul primo. Con {@code mappaCampi} il nome
- * usato dal server diventa quello del campo; un errore senza campo va accanto al pulsante di invio.
+ * usato dal server diventa quello del campo; un errore senza campo va accanto al pulsante di invio. Un testo mostrato
+ * sotto un campo non si ripete nell'esito del modulo.
+ *
+ * @return {boolean} se almeno un errore è finito sotto un campo
  */
 export function mostraErroriForm(form, campi, mappaCampi = {}) {
     let primo = null;
+    const suiCampi = new Set();
     for (const [campo, testo] of Object.entries(campi || {})) {
         const controllo = trovaControllo(form, mappaCampi[campo] ?? campo);
         if (controllo?.setAttribute) {
             mostraErroreSuControllo(controllo, testo);
+            suiCampi.add(String(testo).trim());
             primo ??= controllo;
         } else {
             const messaggio = el('span', testo, 'picus-errore');
@@ -87,7 +105,9 @@ export function mostraErroriForm(form, campi, mappaCampi = {}) {
             form.querySelector?.('.form-submit')?.append(messaggio);
         }
     }
+    togliDoppioni(form, suiCampi);
     primo?.focus?.();
+    return primo != null;
 }
 
 /**
@@ -98,7 +118,20 @@ export function mostraErroreSuControllo(controllo, messaggio) {
     if (!controllo) return;
     const campo = /^(input|select|textarea)$/i.test(controllo.tagName ?? 'input');
     if (campo) controllo.setAttribute('aria-invalid', 'true');
-    const errore = el('span', messaggio, 'picus-errore');
+    const errore = el('span', messaggio, 'picus-errore errore-campo');
     errore.setAttribute('role', 'alert');
     (campo ? controllo.closest?.('label') ?? controllo.parentElement : controllo).append(errore);
+}
+
+/**
+ * Un modulo diviso in schede: se il primo campo con un errore sta in una scheda nascosta, apre quella scheda, così
+ * l'errore si vede accanto al campo anche quando si è premuto «Salva» da un'altra.
+ *
+ * @param {HTMLFormElement} form
+ * @param {Document} [doc]
+ */
+export function mostraSchedaDelPrimoErrore(form, doc = document) {
+    const scheda = form.querySelector?.('[aria-invalid="true"]')?.closest?.('[role="tabpanel"]');
+    if (!scheda?.hidden || !scheda.id) return;
+    doc.querySelector?.(`[role="tab"][aria-controls="${scheda.id}"]`)?.click?.();
 }

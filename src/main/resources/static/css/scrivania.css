@@ -6,7 +6,7 @@
    7 pagine singole */
 
 /* ---------------------------------------------------------------- 1 base e comandi */
-:root { --radius-sm: .375rem; --radius-panel: .625rem; --viste: 13rem; --barra: 3.5rem; --piede: 3.25rem; }
+:root { --radius-sm: .375rem; --radius-panel: .625rem; --viste: 13rem; --barra: 3.5rem; }
 :is(.btn, [role="tab"], .area-nav a, .form-control, .scelta, .request-row, .radio-pill, .offerte-opt-voce, .account-row, .message-heading, .list-pill) {
     transition: background-color .16s ease-out, border-color .16s ease-out, color .16s ease-out;
 }
@@ -29,7 +29,7 @@
 .comune-box::after { right: .5rem; }
 
 /* ---------------------------------------------------------------- 2 struttura delle aree */
-body[data-area], body[data-area] .picus-footer, .workspace-navbar { background: var(--color-white); }
+body[data-area], .workspace-navbar { background: var(--color-white); }
 body[data-area] { --sidebar-width: 14rem; --workspace-gutter: 1.5rem; }
 .workspace-navbar .nav-inner { min-height: var(--barra); padding-block: .25rem; }
 .workspace-navbar .btn { min-height: 2.25rem; padding-block: .25rem; border-color: transparent; }
@@ -51,6 +51,7 @@ body[data-area] { --sidebar-width: 14rem; --workspace-gutter: 1.5rem; }
     body[data-area] .area-nav { inset: 0 auto 0 0; z-index: 31; }
     body[data-area] .area-nav-brand { order: -1; margin: 0 0 1.25rem; padding: .25rem .875rem 1.25rem; border-top: 0; border-bottom: 1px solid color-mix(in srgb, var(--color-on-blue) 20%, transparent); }
     body[data-area] .area-nav-brand strong { font-size: 1.375rem; }
+    body[data-area] .area-nav-separatore { display: block; flex: none; height: 1px; margin: auto 0 .375rem; background: color-mix(in srgb, var(--color-on-blue) 20%, transparent); }
     .sidebar-open .workspace-navbar { left: var(--sidebar-width); }
     .sidebar-open .workspace-navbar .picus-logo { display: none; }
     .sidebar-open .workspace-role { padding-left: 0; border-left: 0; }
@@ -59,7 +60,7 @@ body[data-area] { --sidebar-width: 14rem; --workspace-gutter: 1.5rem; }
     .area-content:has(> .area-panel:not([hidden]) .tab-list) .area-intro { position: sticky; top: var(--barra); z-index: 1; width: calc(var(--viste) - 1rem); height: 4.5rem; margin-bottom: -4.5rem; background: var(--color-white); }
     .area-panel:has(.tab-list) { padding: 0; }
     .area-panel .workspace-tabs { display: grid; position: static; grid-template-columns: var(--viste) minmax(0, 1fr); column-gap: 2rem; align-items: start; }
-    .area-panel .tab-list { position: sticky; top: var(--barra); grid-column: 1; grid-row: 1 / span 6; flex-direction: column; gap: .125rem; min-height: calc(100dvh - var(--barra) - var(--piede)); margin: 0; padding: 4.5rem 1rem 1.5rem 0; border: 0; border-right: 1px solid var(--color-line); overflow: visible; }
+    .area-panel .tab-list { position: sticky; top: var(--barra); grid-column: 1; grid-row: 1 / span 6; flex-direction: column; gap: .125rem; min-height: calc(100dvh - var(--barra)); margin: 0; padding: 4.5rem 1rem 1.5rem 0; border: 0; border-right: 1px solid var(--color-line); overflow: visible; }
     .area-panel .workspace-tabs > :not(.tab-list) { grid-column: 2; min-width: 0; }
     .area-panel .workspace-tabs > [role="tabpanel"] { padding-block: 1.25rem 2.5rem; }
     .area-panel .tab-list [role="tab"] { display: flex; align-items: center; gap: .5rem; min-height: 2.5rem; padding: .5rem .75rem; border-radius: var(--radius-sm); text-align: left; white-space: normal; }
@@ -73,24 +74,31 @@ body[data-area] { --sidebar-width: 14rem; --workspace-gutter: 1.5rem; }
 }
 @media (max-width: 900px) { .tab-list { margin-bottom: 1rem; } }
 
-/* Barra delle sezioni sul telefono (fragments/layout :: barraSchede, barra-schede.js): prende il posto del menu
-   laterale e del suo pulsante. Voci tutte allo stesso livello; quella aperta ha la pastiglia nel colore d’accento.
-   Lo spazio fra il bordo alto e la pastiglia è uguale a quello fra la pastiglia e la scritta. Sull’iPhone la barra
-   lascia libera la zona della barretta di sistema (env(safe-area-inset-bottom)). */
+/* Barra delle sezioni sul telefono, solo nell’app (fragments/layout :: barraSchede, barra-schede.js): prende il posto
+   del menu laterale e del suo pulsante. Sospesa sopra la pagina, staccata dai bordi e semitrasparente: il contenuto
+   scorre sotto di lei, sfocato. Voci tutte allo stesso livello; quella aperta ha la pastiglia nel colore d’accento.
+   Sull’iPhone resta sopra la barretta per tornare alla Home: --app-margine-basso (margine-app.js) o
+   env(safe-area-inset-bottom), il maggiore dei due. */
 .barra-schede, .gestione-scelta { display: none; }
 @media (max-width: 660px) {
-    body:has(.barra-schede) { --schede-spazio: .5rem; padding-bottom: calc(4.5rem + env(safe-area-inset-bottom)); }
+    html:has(.barra-schede) {
+        --schede-spazio: .375rem;
+        --schede-altezza: 4rem;
+        --schede-margine: max(.75rem, var(--app-margine-basso, 0px) - .25rem, env(safe-area-inset-bottom, 0px) - .25rem);
+        /* Il fuoco portato dalla tastiera o da scrollIntoView si ferma sopra la barra, non sotto. */
+        scroll-padding-bottom: calc(var(--schede-altezza) + var(--schede-margine) + 1rem);
+    }
+    body:has(.barra-schede) { padding-bottom: calc(var(--schede-altezza) + var(--schede-margine) + 1rem); }
     body:has(.barra-schede) :is(.sidebar-toggle, .area-nav, .sidebar-backdrop) { display: none; }
-    /* Il fuoco portato dalla tastiera o da scrollIntoView si ferma sopra la barra, non sotto. */
-    html:has(.barra-schede) { scroll-padding-bottom: calc(4.5rem + env(safe-area-inset-bottom)); }
     /* Mentre si scrive la barra lascia il posto alla tastiera e ai suggerimenti che si aprono sotto il campo, come
        l’elenco dei comuni; torna quando il campo perde il fuoco. Il padding del body resta: la pagina non si sposta. */
     body:has(:is(input:not([type="checkbox"], [type="radio"], [type="button"], [type="submit"], [type="reset"], [type="file"], [type="range"], [type="color"]), textarea):not([readonly], [disabled]):focus) .barra-schede { display: none; }
-    .barra-schede { position: fixed; inset: auto 0 0; z-index: 30; display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column;
-        padding: var(--schede-spazio) .25rem max(var(--schede-spazio), env(safe-area-inset-bottom) - .5rem);
-        background: var(--color-chrome); box-shadow: 0 -1px 0 color-mix(in srgb, var(--color-on-blue) 18%, transparent); }
-    .barra-schede a { position: relative; display: flex; flex-direction: column; align-items: center; gap: var(--schede-spazio); min-width: 0;
-        color: var(--color-on-blue); font: 550 .65625rem/1 var(--font-ui); letter-spacing: -.01em; text-decoration: none; -webkit-tap-highlight-color: transparent; }
+    .barra-schede { position: fixed; inset: auto .5rem var(--schede-margine); z-index: 30; display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column;
+        min-height: var(--schede-altezza); padding: .4375rem .125rem; border: 1px solid color-mix(in srgb, var(--color-on-chrome) 14%, transparent); border-radius: 2rem;
+        background: color-mix(in srgb, var(--color-chrome) 82%, transparent); -webkit-backdrop-filter: blur(1.25rem) saturate(1.8); backdrop-filter: blur(1.25rem) saturate(1.8);
+        box-shadow: 0 .75rem 2rem -.5rem rgb(0 0 0 / .45), 0 .125rem .5rem rgb(0 0 0 / .18); }
+    .barra-schede a { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--schede-spazio); min-width: 0;
+        color: var(--color-on-blue); font: 550 .625rem/1 var(--font-ui); letter-spacing: -.01em; text-decoration: none; -webkit-tap-highlight-color: transparent; }
     .barra-schede .pastiglia { display: grid; place-items: center; width: 3.5rem; height: 2rem; border-radius: 1rem; transition: background-color .16s ease-out, scale .1s ease-out; }
     .barra-schede .icon { width: 1.375rem; height: 1.375rem; }
     .barra-schede .etichetta { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -102,6 +110,13 @@ body[data-area] { --sidebar-width: 14rem; --workspace-gutter: 1.5rem; }
     /* Il colore resta quello chiaro del rosso anche nell’aspetto scuro: la barra è sempre scura. */
     .barra-schede .contatore-notifiche { position: absolute; top: -.25rem; left: calc(50% + .5rem); min-width: 1.125rem; margin: 0; padding: 0 .3125rem; border-radius: 999px;
         background: #9c3844; color: #fff; box-shadow: 0 0 0 2px var(--color-chrome); font: 700 .6875rem/1.125rem var(--font-ui); font-variant-numeric: tabular-nums; }
+    /* Senza sfocatura, o per chi chiede meno trasparenze, la barra torna piena: le scritte restano leggibili. */
+    @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+        .barra-schede { background: var(--color-chrome); }
+    }
+    @media (prefers-reduced-transparency: reduce) {
+        .barra-schede { background: var(--color-chrome); -webkit-backdrop-filter: none; backdrop-filter: none; }
+    }
 
     /* Nel Banco «Gestione» raccoglie Utenze e Catalogo: la scelta sta in cima alle due sezioni. */
     .gestione-scelta { display: grid; grid-template-columns: 1fr 1fr; gap: .25rem; margin: 0 0 1rem; padding: .25rem; border-radius: 999px; background: var(--color-slate-100); }
@@ -109,6 +124,15 @@ body[data-area] { --sidebar-width: 14rem; --workspace-gutter: 1.5rem; }
     .gestione-scelta .icon { width: 1.125rem; height: 1.125rem; }
     .gestione-scelta a[aria-current="page"] { background: var(--color-white); color: var(--color-deep); box-shadow: 0 1px 3px color-mix(in srgb, var(--color-shadow) 18%, transparent); }
 }
+
+/* Segno del gesto che torna alla schermata precedente nell’app per iPhone (gesto-indietro.js): entra dal bordo sinistro
+   seguendo il dito e prende il colore d’accento quando, sollevandolo, si torna indietro. */
+.gesto-indietro { position: fixed; top: 0; left: 0; z-index: 40; display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: 50%;
+    background: var(--color-chrome); color: var(--color-on-chrome); box-shadow: 0 .5rem 1.5rem -.25rem rgb(0 0 0 / .4); opacity: 0; pointer-events: none;
+    translate: calc(-100% + var(--avanzamento, 0) * 4rem) calc(var(--dito, 50vh) - 50%); transition: opacity .15s ease-out, background-color .12s ease-out, color .12s ease-out; }
+.gesto-indietro[data-visibile] { opacity: 1; }
+.gesto-indietro[data-pronto] { background: var(--color-accent); color: var(--color-on-accent); }
+.gesto-indietro .icon { width: 1.375rem; height: 1.375rem; }
 
 /* Ogni vista comincia con titolo, quantità e azioni. */
 .vista-testata { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .5rem 1rem; min-height: 2.5rem; margin-bottom: .875rem; }
@@ -249,6 +273,14 @@ body[data-area] { --sidebar-width: 14rem; --workspace-gutter: 1.5rem; }
 .notifica-leggi[aria-disabled="true"], .notifiche-tutte[aria-disabled="true"], .notifiche-altre[aria-disabled="true"] { cursor: progress; }
 .notifica-leggi .icon { width: 1rem; height: 1rem; }
 .notifiche-altre { width: 100%; margin-top: .25rem; }
+/* Notifica di un'azione preparata da un assistente AI: tinta calda perché scade, i due pulsanti sotto il testo. */
+.notifica-assistente { flex-direction: column; background: var(--color-warning-bg); }
+.notifica-assistente:hover { background: color-mix(in srgb, var(--color-warning) 18%, var(--color-warning-bg)); }
+.notifica-assistente .notifica-apri { width: 100%; }
+.notifica.notifica-assistente[data-letta="false"] .notifica-apri::before { background: var(--color-warning); }
+.notifica-comandi { display: flex; flex-wrap: wrap; gap: .5rem; padding: 0 .625rem .75rem 1.5rem; }
+.notifica-comandi:empty { display: none; }
+.notifica-scade { color: var(--color-deep); font-weight: 650; font-variant-numeric: tabular-nums; }
 
 @media (max-width: 660px) {
     .testata-destra { gap: .25rem; }
@@ -381,7 +413,7 @@ body[data-area] { --sidebar-width: 14rem; --workspace-gutter: 1.5rem; }
     .con-pannello { display: grid; grid-template-columns: minmax(0, 1fr) var(--pannello, 25rem); column-gap: 1.5rem; align-items: start; }
     .con-pannello > :not(.pannello-laterale) { grid-column: 1; }
     .con-pannello > .pannello-laterale { position: sticky; top: var(--barra); grid-column: 2; grid-row: 1 / span 9;
-        height: calc(100dvh - var(--barra) - var(--piede)); margin-top: -1.25rem; border-left: 1px solid var(--color-line); }
+        height: calc(100dvh - var(--barra)); margin-top: -1.25rem; border-left: 1px solid var(--color-line); }
     .con-pannello .riga-compatta-apri { grid-template-columns: .5rem minmax(0, 1fr) 6.5rem 1.25rem; }
     .con-pannello .riga-fase:not(.riga-rilievo) { display: none; }
     .con-pannello .riga-fase.riga-rilievo { grid-column: 2; grid-row: 2; }
@@ -480,6 +512,52 @@ fieldset.modulo-riquadro { position: relative; }
 .modulo-messaggio { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); align-items: start; }
 .modulo-colonna { display: grid; gap: 1rem; min-width: 0; }
 textarea.testo-messaggio { max-height: 24rem; }
+/* Editor del testo della comunicazione: «Scrivi»/«Anteprima» e la barra di formattazione sopra il campo, in un solo
+   riquadro che si comporta come un campo del modulo. Sul telefono la barra va a capo sotto le schede. */
+/* Editor del testo delle comunicazioni: si scrive direttamente, la barra sopra mette grassetto, corsivo ed elenchi. */
+.etichetta-editor { color: var(--color-deep); font-weight: 650; }
+.editor-testo { position: relative; min-width: 0; border: 1px solid var(--color-slate-300); border-radius: var(--radius-sm); background: var(--color-white); font-weight: 400; }
+.editor-testo:hover:not(:focus-within) { border-color: var(--color-slate-600); }
+.editor-testo:has(.editor-area:focus) { border-color: var(--color-deep); box-shadow: inset 0 0 0 1px var(--color-deep); }
+.editor-testo:has(textarea[aria-invalid="true"]) { border-color: var(--color-danger); }
+.editor-barra { display: flex; flex-wrap: wrap; align-items: center; gap: .125rem; padding: .375rem; border-bottom: 1px solid var(--color-line); background: var(--color-ground); border-radius: var(--radius-sm) var(--radius-sm) 0 0; }
+.editor-barra button { display: inline-flex; align-items: center; justify-content: center; gap: .125rem; min-width: 2.25rem; height: 2.25rem; padding: 0 .375rem; border: 0; border-radius: .5rem; background: transparent; color: var(--color-slate-700); transition: background-color .16s ease-out, color .16s ease-out; }
+.editor-barra button:hover { background: var(--color-slate-100); color: var(--color-deep); }
+.editor-barra button[aria-pressed="true"], .editor-barra button[aria-expanded="true"] { background: var(--color-mist); color: var(--color-deep); }
+.editor-barra button:focus-visible { outline-offset: -3px; }
+.editor-barra .icon { width: 1.125rem; height: 1.125rem; }
+.editor-barra .editor-freccia { width: .75rem; height: .75rem; transform: rotate(90deg); }
+.editor-barra .editor-ripeti { transform: scaleX(-1); }
+.editor-separatore { width: 1px; height: 1.25rem; margin-inline: .25rem; background: var(--color-line); }
+.editor-elenco { position: relative; }
+.editor-menu { position: absolute; top: calc(100% + .375rem); left: 0; z-index: 5; display: grid; min-width: 13rem; padding: .375rem; border: 1px solid var(--color-line); border-radius: .75rem; background: var(--color-raised); box-shadow: 0 8px 24px color-mix(in srgb, var(--color-shadow) 14%, transparent); }
+.editor-menu[hidden] { display: none; }
+.editor-menu button { justify-content: flex-start; gap: .625rem; width: 100%; height: auto; padding: .625rem .75rem; color: var(--color-deep); font: inherit; font-size: .9375rem; text-align: start; }
+.editor-area { min-height: 12rem; max-height: 32rem; padding: .875rem 1rem; overflow: auto; color: var(--color-deep); font-size: 1rem; line-height: 1.6; outline: none; overflow-wrap: anywhere; }
+.editor-area > :first-child { margin-top: 0; }
+.editor-area p { margin: 0 0 .75rem; }
+.editor-area ul, .editor-area ol { margin: 0 0 .75rem; padding-inline-start: 1.5rem; }
+.editor-area a { color: var(--color-focus); text-decoration: underline; text-underline-offset: .15em; }
+.editor-area.vuoto::before { position: absolute; color: var(--color-slate-600); content: attr(data-segnaposto); pointer-events: none; }
+.editor-scrittura { position: relative; }
+/* Menu sopra il testo selezionato: piccolo, sospeso, con gli stessi comandi della barra. */
+.editor-bolla { position: absolute; z-index: 6; display: flex; align-items: center; gap: .125rem; padding: .25rem; border: 1px solid var(--color-line); border-radius: .75rem; background: var(--color-raised); box-shadow: 0 6px 20px color-mix(in srgb, var(--color-shadow) 16%, transparent); }
+.editor-bolla[hidden] { display: none; }
+.editor-bolla button { display: inline-flex; align-items: center; justify-content: center; width: 2rem; height: 2rem; padding: 0; border: 0; border-radius: .5rem; background: transparent; color: var(--color-slate-700); }
+.editor-bolla button:hover { background: var(--color-slate-100); color: var(--color-deep); }
+.editor-bolla button[aria-pressed="true"] { color: var(--color-focus); }
+.editor-bolla .icon { width: 1rem; height: 1rem; }
+.editor-bolla .editor-separatore { height: 1rem; margin-inline: .125rem; }
+.editor-scrittura > .character-count, .editor-scrittura > .picus-errore { display: block; margin: 0; padding: 0 1rem .5rem; }
+.editor-aiuto { margin: 0; padding: 0 1rem .625rem; color: var(--color-slate-600); font-size: .8125rem; }
+.editor-bozza { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .75rem; margin: 0; padding: .5rem .75rem; border-radius: var(--radius-sm); background: var(--color-mist); color: var(--color-deep); font-size: .875rem; }
+.editor-bozza[hidden] { display: none; }
+@media (pointer: coarse) {
+    .editor-barra button { min-width: 2.75rem; height: 2.75rem; }
+}
+@media (forced-colors: active) {
+    .editor-testo:has(.editor-area:focus) { outline: 2px solid Highlight; outline-offset: 1px; }
+}
 .interruttore { align-self: auto; align-items: start; gap: .75rem; padding-block: .25rem; font-size: .9375rem; }
 .interruttore input { width: 1.125rem; height: 1.125rem; margin-top: .1875rem; }
 .interruttore small { display: block; color: var(--color-slate-600); font-size: .8125rem; font-weight: 400; }
@@ -558,7 +636,10 @@ textarea.testo-messaggio { max-height: 24rem; }
 .campo-titolo { display: flex; align-items: baseline; justify-content: space-between; gap: .5rem; }
 .campo-facoltativo { flex: none; color: var(--color-slate-600); font-size: .875rem; font-weight: 400; white-space: nowrap; }
 .campo-spunta { padding: 0 .875rem; border: 1px solid var(--color-slate-300); border-radius: var(--radius-sm); font-weight: 400; cursor: pointer; }
-.nuova-opt { display: grid; gap: 1.25rem; }
+.nuova-opt { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
+#esporta-opt-info { margin: .25rem 0 0; }
+#esporta-opt-esito:empty { display: none; }
+#esporta-opt-esito { overflow-wrap: anywhere; }
 .nuova-opt > .campo { justify-self: start; }
 .scelte-segmenti { display: inline-grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; justify-self: start; gap: 0; padding: .1875rem; border-radius: .625rem; background: var(--color-slate-100); }
 .scelte-segmenti .scelta { justify-content: center; min-height: 2.5rem; padding: .25rem 1rem; border: 0; border-radius: .5rem; color: var(--color-slate-700); }
@@ -578,6 +659,13 @@ textarea.testo-messaggio { max-height: 24rem; }
 .pannello-contenuto > .account-esito { justify-self: stretch; }
 @media (max-width: 660px) { .gruppo-campi { grid-template-columns: minmax(0, 1fr); } }
 #rapporto-csv :is(.account-row, .list-columns) { display: grid; grid-template-columns: 6rem 9rem minmax(0, 1fr); gap: 1rem; }
+#rapporto-csv .account-row { align-items: start; overflow-wrap: anywhere; }
+.csv-codice { display: block; color: var(--color-primary); }
+.csv-campo { margin-top: .75rem; font-size: .875rem; }
+.csv-campo dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); gap: .5rem 1rem; margin: .25rem 0 0; }
+.csv-campo dt { color: var(--color-slate-600); font-size: .8125rem; }
+.csv-campo dd { margin: 0; white-space: pre-wrap; }
+.csv-avviso { margin: .5rem 0 0; padding: .5rem .75rem; color: var(--color-warning); background: var(--color-warning-bg); border-radius: var(--radius-sm); font-size: .875rem; }
 
 /* Periodo: una riga sola, da … a … */
 /* «Da» e «A» stanno sopra i propri campi: la legenda non fluttua, così Safari e Chrome la impaginano allo stesso modo. */
@@ -607,7 +695,7 @@ textarea.testo-messaggio { max-height: 24rem; }
 .pan-riquadro > header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 2rem; margin-bottom: .5rem; }
 .pan-riquadro h2 { font: 400 1.25rem/1.3 var(--font-display); }
 .pan-riquadro > header a { flex: none; font-size: .875rem; }
-.pan-lista, .pan-barre { margin: 0; padding: 0; list-style: none; }
+.pan-lista { margin: 0; padding: 0; list-style: none; }
 .pan-lista li { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 10.5rem 6.5rem; align-items: center; gap: 1rem; min-height: 3.5rem; border-top: 1px solid var(--color-line); font-size: .875rem; }
 .pan-lista li:first-child { border-top: 0; }
 .pan-lista li > div { display: grid; min-width: 0; }
@@ -623,27 +711,50 @@ textarea.testo-messaggio { max-height: 24rem; }
 .pan-numeri .status-label { font-weight: 400; }
 .pan-numeri dd { margin: 0; font: 400 1.5rem/1 var(--font-display); font-variant-numeric: tabular-nums; }
 .pan-aiuto { margin: -.25rem 0 .5rem; }
-.pan-barre li { display: grid; grid-template-columns: minmax(0, 1fr) 9rem 5.5rem; align-items: center; gap: 1rem; padding: .5rem 0; border-bottom: 1px solid var(--color-line); font-size: .9375rem; }
-.pan-barre li:last-child { border-bottom: 0; }
-.pan-barre li:hover .pan-piena { background: var(--color-deep); }
-.pan-nome { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pan-traccia { display: block; height: .5rem; overflow: hidden; border-radius: 999px; background: var(--color-slate-100); }
-.pan-piena { display: block; height: 100%; border-radius: 999px; background: var(--color-primary); }
-.pan-quota { display: grid; text-align: right; font-variant-numeric: tabular-nums; }
-.pan-quota strong { font-size: 1rem; }
-.pan-quota span { color: var(--color-slate-600); font-size: .75rem; }
 /* In un riquadro stretto (la colonna di sinistra a 1024 px con il menu laterale) stato e giorni vanno sotto il nome
-   della richiesta e la barra sotto il titolo della comunicazione, come sul telefono. */
+   della richiesta, come sul telefono. */
 @container (max-width: 38rem) {
     .pan-lista li { grid-template-columns: minmax(0, 1fr) auto; gap: .125rem 1rem; padding-block: .625rem; }
     .pan-lista .badge-stato { grid-column: 1; }
     .pan-lista time { grid-column: 2; grid-row: 1; }
-    .pan-barre li { grid-template-columns: minmax(0, 1fr) 5.5rem; gap: .25rem 1rem; }
-    .pan-barre .pan-traccia { grid-column: 1 / -1; grid-row: 2; }
 }
-/* Le date stanno affiancate solo se ognuna mostra gg/mm/aaaa per intero; altrimenti una per riga. */
-.pan-filtri { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); gap: .75rem; }
-.pan-filtri .campo { font-size: .8125rem; }
+.pan-riquadro .pan-vuoto { margin: 0 0 .5rem; }
+/* Lettura delle comunicazioni (#262): tutta la larghezza, strumenti in alto e righe che scorrono dentro il riquadro sotto
+   la testata delle colonne. Barra blu per le conferme, arancione per le aperture dal pulsante dell'email. */
+.pan-lettura-riquadro { grid-column: 1 / -1; }
+.pan-lettura-riquadro .list-tools { margin: .25rem 0 .5rem; }
+.pan-lettura-riquadro .list-pills { flex-wrap: wrap; overflow: visible; }
+.pan-lettura-riquadro .list-columns, .pan-riga-lettura { display: grid; grid-template-columns: minmax(0, 1fr) 11rem 11rem; align-items: center; gap: 1.5rem; }
+.pan-lettura-riquadro .list-columns { padding: 0 0 .375rem; border-bottom: 1px solid var(--color-line); font-size: .75rem; font-weight: 650; }
+.pan-lettura-riquadro .list-items { max-height: 26rem; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--color-scrollbar) transparent; }
+.pan-lettura-riquadro .list-items:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; border-radius: var(--radius-sm); }
+.pan-riga-lettura { padding: .625rem 0; border-bottom: 1px solid var(--color-line); }
+.pan-riga-lettura:last-child { border-bottom: 0; }
+.pan-traccia { display: block; height: .5rem; overflow: hidden; border-radius: 999px; background: var(--color-slate-100); }
+.pan-piena { display: block; height: 100%; border-radius: 999px; background: var(--color-primary); }
+.pan-riga-lettura:hover .pan-misura[data-tipo="lettura"] .pan-piena { background: var(--color-deep); }
+.pan-voce { display: grid; min-width: 0; }
+.pan-voce a { overflow: hidden; color: var(--color-deep); font-size: .9375rem; font-weight: 650; text-decoration: none; text-overflow: ellipsis; white-space: nowrap; }
+.pan-voce a:hover { text-decoration: underline; }
+.pan-voce span { color: var(--color-slate-600); font-size: .8125rem; }
+.pan-misura { display: grid; gap: .3125rem; }
+.pan-misura p { display: flex; align-items: baseline; justify-content: space-between; gap: .5rem; margin: 0; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.pan-misura strong { color: var(--color-deep); font-size: 1rem; }
+.pan-misura p > span { color: var(--color-slate-600); font-size: .75rem; }
+.pan-misura .pan-traccia { height: .375rem; }
+.pan-misura[data-tipo="email"] .pan-piena { background: var(--color-accent); }
+.pan-misura .pan-misura-senza { color: var(--color-slate-600); font-size: .8125rem; }
+.pan-misura-etichetta { display: none; }
+.pan-conteggio { margin: .5rem 0 0; padding-top: .5rem; border-top: 1px solid var(--color-line); color: var(--color-slate-600); font-size: .8125rem; font-variant-numeric: tabular-nums; }
+.pan-conteggio:empty { display: none; }
+/* Riquadro stretto o telefono: oggetto su tutta la riga, le due misure affiancate sotto con la loro etichetta. */
+@container (max-width: 38rem) {
+    .pan-riga-lettura { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .5rem 1rem; }
+    .pan-riga-lettura .pan-voce { grid-column: 1 / -1; }
+    .pan-lettura-riquadro .list-columns { display: none; }
+    .pan-misura p { display: grid; gap: 0; white-space: normal; }
+    .pan-misura-etichetta { display: inline; color: var(--color-slate-600); font-size: .75rem; font-weight: 600; }
+}
 
 /* Ricerca negli elenchi di caselle */
 .scelte-cerca { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem 1rem; clear: both; margin-bottom: .625rem; }
@@ -668,6 +779,22 @@ textarea.testo-messaggio { max-height: 24rem; }
 :is(.misura-riga, .offerta-riga) .btn { min-height: 2.25rem; padding-block: .25rem; }
 .misura-riga .btn-secondary { border-color: transparent; background: transparent; }
 .misura-riga .btn-secondary:hover { background: var(--color-mist); }
+.offerta-orari, .orari-riepilogo { display: grid; gap: .75rem; }
+.offerta-orari:empty, .orari-riga .picus-esito:empty { display: none; }
+.orari-riepilogo, .orari-mancanti { margin-top: .375rem; font-size: .875rem; line-height: 1.5; }
+.orari-riepilogo { gap: .125rem; color: var(--color-slate-700); font-variant-numeric: tabular-nums; }
+.orari-mancanti { display: block; color: var(--color-slate-700); font-weight: 600; }
+.orari-riga { display: grid; grid-template-columns: minmax(8rem, 1fr) repeat(2, minmax(7rem, .75fr)) auto; align-items: end; gap: .75rem; margin-bottom: 1rem; }
+.orari-riga .campo { display: grid; min-width: 0; gap: .25rem; font-size: .875rem; }
+.orari-riga .form-control { width: 100%; min-width: 0; }
+.orari-riga .picus-esito { grid-column: 1 / -1; margin: 0; }
+.orari-dialogo { background: var(--color-white); }
+.orari-misura { container-type: inline-size; }
+@container (max-width: 32rem) {
+    .orari-riga { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .orari-riga > :first-child, .orari-riga > button { grid-column: 1 / -1; }
+    .orari-riga > button { justify-self: start; }
+}
 .offerta-riga { display: grid; grid-template-columns: 3.5rem minmax(0, 1fr) auto auto; align-items: center; gap: 1rem; }
 .offerta-riga .picus-actions { flex-wrap: nowrap; margin: 0; }
 .modalita-scelta { display: inline-flex; gap: .25rem; padding: .25rem; border-radius: .5rem; background: var(--color-slate-100); font-size: .875rem; }
@@ -704,9 +831,8 @@ textarea.testo-messaggio { max-height: 24rem; }
 
 /* Pagina di una comunicazione: per il Banco un documento a colonna unica, senza riquadri; per chi l'ha ricevuta il
    messaggio in un riquadro e accanto la scheda della lettura, come nella pagina di una richiesta. */
-.communication-page, .communication-page :is(.picus-navbar, .picus-footer) { background: var(--color-white); }
+.communication-page, .communication-page .picus-navbar { background: var(--color-white); }
 .communication-page .nav-inner { width: auto; min-height: var(--barra); margin-inline: 1.5rem; padding-block: .25rem; }
-.communication-page .footer-inner { width: auto; margin-inline: 1.5rem; }
 .documento { display: grid; align-content: start; gap: 1.5rem; width: 100%; max-width: 60rem; margin-inline: auto; padding: 1.5rem 1.5rem 3rem; }
 .documento-testa { display: grid; gap: .625rem; }
 .documento h1 { margin: 0; font: 400 2.25rem/1.15 var(--font-display); overflow-wrap: anywhere; text-wrap: balance; }
@@ -777,6 +903,25 @@ textarea.testo-messaggio { max-height: 24rem; }
 .avvisi-riepilogo { color: var(--color-danger); font-weight: 600; }
 .testo-lungo { display: grid; gap: .875rem; max-width: 42rem; font-size: 1rem; line-height: 1.65; overflow-wrap: anywhere; }
 .testo-lungo p { margin: 0; white-space: pre-line; }
+/* Testo scritto con la barra di formattazione, reso dal server: gli a capo arrivano già come <br>. */
+.testo-formattato > * { margin: 0; }
+.testo-formattato p { white-space: normal; }
+.testo-formattato :is(h2, h3, h4, h5, h6) { margin: .375rem 0 0; color: var(--color-deep); font-weight: 700; line-height: 1.3; }
+/* Il pulsante «Titolo» scrive ###, che sotto l'oggetto diventa h4: dev'essere ben più grande del testo. */
+.testo-formattato h2 { font-size: 1.5em; }
+.testo-formattato h3 { font-size: 1.3125em; }
+.testo-formattato h4 { font-size: 1.1875em; }
+.testo-formattato :is(h5, h6) { font-size: 1.0625em; }
+.testo-formattato :is(ul, ol) { display: grid; gap: .25rem; margin: 0; padding-left: 1.5rem; }
+.testo-formattato li > :is(ul, ol, p) { margin: .25rem 0 0; }
+.testo-formattato li:has(> input[type="checkbox"], > p > input[type="checkbox"]) { margin-left: -1.375rem; list-style: none; }
+.testo-formattato input[type="checkbox"] { width: 1rem; height: 1rem; margin: 0 .375rem 0 0; vertical-align: -.125em; accent-color: var(--color-primary); }
+.testo-formattato blockquote { display: grid; gap: .5rem; margin: 0; padding: .125rem 0 .125rem 1rem; border-left: 3px solid var(--color-line); color: var(--color-slate-700); }
+.testo-formattato blockquote > * { margin: 0; }
+.testo-formattato code { padding: .1em .35em; border-radius: .3rem; background: var(--color-slate-100); }
+.testo-formattato pre { margin: 0; padding: .75rem 1rem; overflow-x: auto; border-radius: var(--radius-sm); background: var(--color-slate-100); font-size: .875rem; line-height: 1.5; }
+.testo-formattato pre code { padding: 0; background: none; white-space: pre; overflow-wrap: normal; }
+.testo-formattato hr { width: 100%; height: 1px; border: 0; background: var(--color-line); }
 .allegati { display: flex; flex-wrap: wrap; gap: .5rem; margin: 0; padding: 0; list-style: none; }
 .allegato { display: inline-flex; align-items: center; gap: .5rem; max-width: 100%; min-height: 2.75rem; padding: .375rem .875rem .375rem .625rem; border: 1px solid var(--color-line); border-radius: 999px; color: var(--color-deep); font-size: .875rem; font-weight: 600; text-decoration: none; overflow-wrap: anywhere; }
 .allegato:hover { border-color: var(--color-slate-600); }
@@ -795,7 +940,7 @@ textarea.testo-messaggio { max-height: 24rem; }
 .destinatari .list-pagination { margin-top: 0; padding-top: .25rem; color: var(--color-slate-600); font-size: .875rem; font-variant-numeric: tabular-nums; }
 .destinatari .pagine { display: flex; gap: .5rem; }
 @media (max-width: 660px) {
-    .communication-page :is(.nav-inner, .footer-inner) { margin-inline: 1rem; }
+    .communication-page .nav-inner { margin-inline: 1rem; }
     .documento { padding: 1rem 1rem 2.5rem; }
     .documento h1 { font-size: 1.75rem; }
     .fatti-testa { display: grid; }
@@ -904,14 +1049,11 @@ textarea.testo-messaggio { max-height: 24rem; }
     /* Una data per riga: accanto a un altro filtro «gg/mm/aaaa» non ci sta col pulsante del calendario. */
     .list-filters .campo:has(.data-campo) { flex-basis: 100%; }
     .list-filters .campo .data-campo { flex: 1; width: auto; }
-    .pan-filtri { grid-template-columns: minmax(0, 1fr); }
     .pan-stati { grid-template-columns: minmax(0, 1fr); }
     .pan-stato { padding: .75rem 1rem; }
     .pan-lista li { grid-template-columns: minmax(0, 1fr) auto; gap: .125rem 1rem; padding-block: .625rem; }
     .pan-lista .badge-stato { grid-column: 1; }
     .pan-lista time { grid-column: 2; grid-row: 1; }
-    .pan-barre li { grid-template-columns: minmax(0, 1fr) 5.5rem; gap: .25rem 1rem; }
-    .pan-barre .pan-traccia { grid-column: 1 / -1; grid-row: 2; }
     .vista-testata .segmenti button { min-height: 2.75rem; padding-inline: .75rem; }
     .message-heading { grid-template-columns: minmax(0, 1fr) auto; gap: .25rem .75rem; }
     .message-heading .message-identity { grid-column: 1 / 3; grid-row: 1; }
@@ -937,10 +1079,10 @@ textarea.testo-messaggio { max-height: 24rem; }
     .mobile-wrapper .mobile-header h1 { font-size: 1.875rem; }
 }
 
-/* Accesso (Registro): modulo a sinistra, slogan al centro della pagina color carta, firme agli estremi */
+/* Accesso (Registro): modulo a sinistra, slogan al centro della pagina color carta, marchio in alto */
 :is(.auth-page, body:has(.credentials)) { background: var(--color-white); }
-:is(.auth-page, body:has(.credentials)) :is(.picus-footer, .picus-navbar) { background: var(--color-white); }
-:is(.auth-page, body:has(.credentials)) :is(.footer-inner, .nav-inner) { width: auto; margin-inline: 1.5rem; }
+:is(.auth-page, body:has(.credentials)) .picus-navbar { background: var(--color-white); }
+:is(.auth-page, body:has(.credentials)) .nav-inner { width: auto; margin-inline: 1.5rem; }
 :is(.auth-page, .credentials) .form-control { padding-inline: .125rem; border-width: 0 0 1px; border-color: var(--color-slate-600); border-radius: 0; background: transparent; }
 .auth-page .auth-shell { border: 0; border-radius: 0; }
 .auth-page .auth-brand-panel { background: var(--color-paper); color: var(--color-deep); }
@@ -964,7 +1106,6 @@ textarea.testo-messaggio { max-height: 24rem; }
 .auth-passkey-esito:empty { display: none; }
 /* Passkey dell'account: la stessa sezione nel profilo e nelle impostazioni del Banco. */
 .passkey-sezione { display: grid; gap: .25rem; max-width: 52rem; min-width: 0; }
-.profilo-pagina .passkey-sezione { margin-top: 2.25rem; }
 .passkey-spiega { max-width: 46rem; margin: 0 0 1rem; color: var(--color-slate-600); font-size: .9375rem; text-wrap: pretty; }
 .passkey-aggiungi-in-linea { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: .5rem; margin-bottom: 1.5rem; }
 .passkey-aggiungi-in-linea .btn { margin-top: 1.78rem; }
@@ -1009,6 +1150,9 @@ textarea.testo-messaggio { max-height: 24rem; }
 }
 .auth-help { padding-bottom: .5rem; border-bottom: 1px solid var(--color-line); }
 .auth-help:last-child { padding-bottom: 0; border-bottom: 0; }
+/* Consenso all'accesso: una riga quieta sotto i pulsanti, centrata sul modulo. */
+.auth-consenso { margin: .875rem 0 0; color: var(--color-slate-600); font-size: .8125rem; line-height: 1.5; text-align: center; text-wrap: balance; }
+.auth-consenso a { color: var(--color-slate-700); font-weight: 600; text-decoration-color: var(--color-slate-300); text-underline-offset: .2em; }
 
 /* Accesso e attivazione: collegamento in alto nel pannello del marchio, occhio, robustezza e conferma della password */
 /* Verde più vivo di --color-success per il pallino «Servizi attivi» e la barra di una password buona */
@@ -1045,6 +1189,13 @@ textarea.testo-messaggio { max-height: 24rem; }
 .robustezza[data-livello="2"] .robustezza-testo strong { color: var(--color-warning); }
 .robustezza:is([data-livello="3"], [data-livello="4"]) .robustezza-testo strong { color: var(--color-success); }
 .robustezza-nota { margin-left: auto; color: var(--color-slate-600); font-variant-numeric: tabular-nums; }
+/* Termini all'attivazione di OPT e operatori (#262) */
+.consensi-attivazione { display: grid; gap: .25rem; margin: .5rem 0 1.25rem; padding-top: 1rem; border-top: 1px solid var(--color-line); }
+.consensi-attivazione[hidden] { display: none; }
+.consensi-attivazione legend { float: left; width: 100%; margin-bottom: .5rem; padding: 0; font-size: 1rem; font-weight: 650; }
+.consensi-attivazione legend + * { clear: both; }
+.consensi-testi { margin: 0 0 .5rem; color: var(--color-slate-700); font-size: .9375rem; text-wrap: pretty; }
+.consensi-attivazione .interruttore { cursor: pointer; }
 .verifica-password { display: flex; align-items: center; gap: .375rem; margin: .5rem 0 0; font-size: .875rem; font-weight: 600; }
 .verifica-password .icon { width: 1rem; height: 1rem; }
 .verifica-password[data-esito="ok"] { color: var(--color-success); }
@@ -1066,13 +1217,8 @@ textarea.testo-messaggio { max-height: 24rem; }
     .stato-servizi, .robustezza-barre span { transition: none; }
 }
 
-/* Piè di pagina basso e sempre dentro lo schermo quando il contenuto ci sta */
-.picus-footer .footer-inner, body[data-area] .footer-inner { justify-content: flex-end; min-height: 0; height: calc(var(--piede) - 1px); padding-block: 0; }
-.picus-footer .footer-inner a { min-height: 2.75rem; }
-.picus-footer .team-logo { width: 2rem; height: 2rem; }
-
 /* All’avvio compaiono prima testata e menu, poi la sezione giusta: mai quella sbagliata */
-.in-avvio:not(.menu-pronto) body, .in-avvio :is(.area-content, .picus-footer) { visibility: hidden; }
+.in-avvio:not(.menu-pronto) body, .in-avvio .area-content { visibility: hidden; }
 
 /* Menu laterale delle pagine fuori dalla dashboard */
 .picus-navbar .workspace-identity { gap: .5rem; }
@@ -1083,6 +1229,7 @@ textarea.testo-messaggio { max-height: 24rem; }
 .menu-laterale .area-nav { position: static; width: 100%; height: 100%; padding: 1.25rem .875rem; }
 .menu-laterale .area-nav-brand { order: -1; margin: 0 2.5rem 1rem 0; padding: .25rem .875rem 1rem; border-top: 0; }
 .menu-laterale .area-nav-brand strong { font-size: 1.375rem; }
+.menu-laterale .area-nav-separatore { display: block; flex: none; height: 1px; margin: auto 0 .375rem; background: color-mix(in srgb, var(--color-on-blue) 20%, transparent); }
 .menu-laterale .sidebar-toggle { position: absolute; top: 1rem; right: .75rem; z-index: 1; color: var(--color-on-chrome); }
 .menu-laterale .sidebar-toggle:hover { background: var(--color-chrome-raised); }
 .menu-laterale :focus-visible { outline-color: var(--color-on-chrome); }
@@ -1092,12 +1239,18 @@ textarea.testo-messaggio { max-height: 24rem; }
 }
 
 /* Profilo di OPT e operatore: gruppi di campi in due colonne (una sul telefono), foto e passkey nella stessa colonna. */
-.profilo-pagina { max-width: 52rem; }
 .modulo-profilo { display: grid; gap: 1.75rem; }
 .gruppo-campi > legend { margin-bottom: 1rem; padding: 0; font: 400 1.25rem/1.3 var(--font-display); }
 .modulo-profilo .form-control[readonly] { border-bottom-style: dotted; color: var(--color-slate-700); }
 .modulo-profilo .form-control[readonly]:hover { border-color: var(--color-slate-300); }
 .modulo-profilo > .form-submit { margin: 0; padding: 0; border: 0; }
+/* Profilo in schede come le impostazioni del Banco: il modulo copre le prime schede e ognuna ha il suo «Salva». */
+.area-panel .workspace-tabs > form > [role="tabpanel"] { padding-block: 1.25rem 2.5rem; }
+.profilo-modulo-schede { display: block; }
+.profilo-modulo-schede .gruppo-campi { margin-bottom: 1.75rem; }
+.profilo-modulo-schede .form-submit { margin: 0; padding: 0; border: 0; }
+.profilo-schede :is(.gruppo-campi, .profilo-foto, .passkey-sezione) { max-width: 45rem; }
+.profilo-schede .passkey-sezione { margin-top: 0; }
 .con-suggerimenti { position: relative; }
 .suggerimenti { position: absolute; top: calc(100% + .25rem); right: 0; left: 0; z-index: 6; display: grid; padding: .375rem; border: 1px solid var(--color-line); border-radius: var(--radius-panel);
     background: var(--color-white); box-shadow: 0 12px 32px color-mix(in srgb, var(--color-shadow) 18%, transparent); font-weight: 400; }
@@ -1143,6 +1296,7 @@ textarea.testo-messaggio { max-height: 24rem; }
 .versione-in-uso span { color: var(--color-slate-600); font-size: .8125rem; }
 
 .impostazioni-righe { border-top: 1px solid var(--color-line); }
+.picus-esito + .impostazioni-righe { margin-top: 1.5rem; }
 .riga-impostazione { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .5rem 1rem; padding-block: 1rem; border-bottom: 1px solid var(--color-line); }
 .riga-impostazione[hidden] { display: none; }
 .area-panel .riga-impostazione h3 { margin: 0; font-size: 1rem; font-weight: 650; }
@@ -1150,10 +1304,22 @@ textarea.testo-messaggio { max-height: 24rem; }
 .riga-impostazione-testo .stato-impostazione { margin-top: .375rem; }
 .stato-impostazione { --tono: var(--color-slate-300); display: inline-flex; align-items: center; gap: .375rem; margin: 0; color: var(--color-deep); font-size: .8125rem; font-weight: 600; }
 .stato-impostazione::before { flex: none; width: .5rem; height: .5rem; border-radius: 50%; background: var(--tono); content: ""; }
-.stato-impostazione:empty { display: none; }
+.stato-impostazione:empty, .stato-impostazione[hidden] { display: none; }
 .stato-impostazione[data-tono="ok"] { --tono: var(--color-success); }
 .stato-impostazione[data-tono="attesa"] { --tono: var(--color-accent); }
 .stato-impostazione[data-tono="no"] { --tono: var(--color-danger); }
+/* Gruppi di righe dentro una scheda delle impostazioni, per esempio «Richieste e appuntamenti» ed «Email». */
+.area-panel h3.impostazioni-gruppo { margin: 2rem 0 .5rem; color: var(--color-deep); font: 400 1.375rem/1.2 var(--font-display); letter-spacing: -.01em; }
+.riga-impostazione-testa { display: flex; flex-wrap: wrap; align-items: center; gap: .375rem .625rem; }
+/* Stato di un servizio esterno: etichetta piena accanto al titolo, verde se risponde, rossa se no. */
+.etichetta-servizio { --tono: var(--color-slate-600); --fondo: var(--color-slate-100); display: inline-flex; align-items: center; gap: .375rem; padding: .1875rem .625rem; border-radius: 999px; background: var(--fondo); color: var(--tono); font-size: .75rem; font-weight: 650; }
+.etichetta-servizio::before { width: .4375rem; height: .4375rem; border-radius: 50%; background: currentColor; content: ""; }
+.etichetta-servizio:empty { display: none; }
+.etichetta-servizio[data-tono="ok"] { --tono: var(--color-success); --fondo: var(--color-success-bg); }
+.etichetta-servizio[data-tono="no"] { --tono: var(--color-danger); --fondo: var(--color-danger-bg); }
+.riga-impostazione-testo .nota-servizio { margin-top: .625rem; padding: .625rem .75rem; border-radius: .5rem; background: var(--color-danger-bg); color: var(--color-deep); font-size: .8125rem; }
+.nota-servizio:empty { display: none; }
+.impostazioni-gruppo-testo { max-width: 46rem; margin: 0 0 .75rem; color: var(--color-slate-600); font-size: .875rem; text-wrap: pretty; }
 /* Interruttore: il pomello scorre verso destra quando l'impostazione è attiva; area di tocco di almeno 44 px. */
 .leva { position: relative; flex: none; width: 3rem; height: 1.75rem; padding: 0; border: 0; border-radius: 999px; background: var(--color-slate-300); cursor: pointer; transition: background-color .2s ease; }
 .leva::before { position: absolute; inset: -.5rem -.25rem; content: ""; }
@@ -1173,6 +1339,23 @@ textarea.testo-messaggio { max-height: 24rem; }
 @media (max-width: 480px) {
     .campo-con-azione { grid-template-columns: minmax(0, 1fr); }
 }
+/* Figure professionali delle schede trimestrali: titolo con «Nuova» a destra, una riga per figura con nome, «Rinomina» e
+   levetta; una figura spenta ha il nome più chiaro. Sul telefono il pulsante dice solo «Nuova». */
+.figure-titolo { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: .375rem; }
+.impostazioni-intro .figure-titolo h2 { min-width: 0; margin: 0; }
+.figure-titolo .btn { flex: none; }
+/* Pulsante secondario per importanza: più basso, il titolo della pagina resta il protagonista. */
+.btn-compatto { min-height: 2.25rem; padding: .25rem .75rem; gap: .375rem; font-size: .8125rem; }
+.btn-compatto .icon { width: 1rem; height: 1rem; }
+.figure-elenco { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--color-line); }
+.figure-elenco[aria-busy="true"]:empty { min-height: 3.5rem; }
+.figura { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 3.5rem; padding-block: .5rem; border-bottom: 1px solid var(--color-line); }
+.area-panel .figura h3 { min-width: 0; margin: 0; font-size: 1rem; font-weight: 650; overflow-wrap: anywhere; }
+.area-panel .figura-spenta h3 { color: var(--color-slate-600); font-weight: 500; }
+.figura-azioni { display: flex; flex: none; align-items: center; gap: .5rem; }
+.figura-dialogo-azioni .elimina-figura { margin-right: auto; color: var(--color-danger); }
+.figura-dialogo-azioni .elimina-figura:hover { background: var(--color-danger-bg); }
+#impostazioni-figure > #riprova-figure { margin-top: 1rem; }
 .dettagli-pubblicazione { margin-block: 1rem; }
 .dettagli-pubblicazione h3, .dettagli-pubblicazione h4 { margin-block: .75rem .25rem; }
 
@@ -1259,3 +1442,34 @@ textarea.testo-messaggio { max-height: 24rem; }
 #dichiara-offerta .form-submit { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem 1rem; }
 #dichiara-offerta .form-submit .picus-esito { flex-basis: 100%; margin: 0; }
 #dichiara-offerta .form-submit .picus-esito:empty { display: none; }
+
+/* Pannello laterale di modifica (catalogo delle misure): si apre da destra sopra l'elenco, che resta visibile dietro.
+   Testa e piede restano fermi, scorre solo il corpo. */
+.pannello-laterale { position: fixed; inset: 0 0 0 auto; width: min(32rem, 100vw); max-width: 100vw; height: 100dvh; max-height: 100dvh; margin: 0; padding: 0; border: 0; border-radius: 0; background: var(--color-white); color: var(--color-deep); box-shadow: -12px 0 32px color-mix(in srgb, var(--color-shadow) 18%, transparent); }
+.pannello-laterale[open] { display: flex; flex-direction: column; animation: pannello-entra .22s cubic-bezier(.2, .8, .2, 1); }
+.pannello-laterale::backdrop { background: color-mix(in srgb, var(--color-shadow) 32%, transparent); }
+@keyframes pannello-entra { from { transform: translateX(1.5rem); opacity: .4; } }
+@media (prefers-reduced-motion: reduce) { .pannello-laterale[open] { animation: none; } }
+.pannello-laterale-testa { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; padding: 1.5rem 1.5rem 1rem; border-bottom: 1px solid var(--color-line); }
+.pannello-laterale-testa h2 { margin: 0; font: 400 1.5rem/1.2 var(--font-display); letter-spacing: -.01em; }
+.pannello-laterale-testa p { margin: .25rem 0 0; color: var(--color-slate-600); font-size: .875rem; overflow-wrap: anywhere; }
+.pannello-laterale .catalog-editor { display: flex; flex: 1; flex-direction: column; min-height: 0; margin: 0; padding: 0; border: 0; }
+.pannello-laterale-corpo { display: grid; flex: 1; align-content: start; gap: 1.25rem; padding: 1.5rem; overflow: auto; overscroll-behavior: contain; }
+.pannello-laterale-piede { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; padding: 1rem 1.5rem; border-top: 1px solid var(--color-line); background: var(--color-ground); }
+.pannello-laterale-piede .picus-esito { flex-basis: 100%; margin: 0; }
+.pannello-laterale-piede .picus-esito:empty { display: none; }
+.scelte-pannello { border-bottom: 1px solid var(--color-line); }
+.scelta-pannello { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding-block: .875rem; border-top: 1px solid var(--color-line); cursor: pointer; }
+.scelta-pannello-testo strong { display: block; font-size: .9375rem; }
+.scelta-pannello-testo span { color: var(--color-slate-600); font-size: .8125rem; }
+/* La casella diventa un interruttore come quelli delle impostazioni. */
+input[type="checkbox"].leva-casella { position: relative; flex: none; width: 3rem; height: 1.75rem; margin: 0; border-radius: 999px; background: var(--color-slate-300); cursor: pointer; appearance: none; transition: background-color .2s ease; }
+input[type="checkbox"].leva-casella::after { position: absolute; top: .1875rem; left: .1875rem; width: 1.375rem; height: 1.375rem; border-radius: 50%; background: var(--color-white); box-shadow: 0 1px 3px rgb(0 0 0 / .25); content: ""; transition: transform .2s cubic-bezier(.2, .8, .2, 1); }
+input[type="checkbox"].leva-casella:checked { background: var(--color-success); }
+input[type="checkbox"].leva-casella:checked::after { transform: translateX(1.25rem); }
+input[type="checkbox"].leva-casella:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.record-in-modifica { background: var(--color-mist); }
+@media (max-width: 660px) {
+    .pannello-laterale-testa, .pannello-laterale-corpo { padding-inline: 1rem; }
+    .pannello-laterale-piede { padding-inline: 1rem; }
+}

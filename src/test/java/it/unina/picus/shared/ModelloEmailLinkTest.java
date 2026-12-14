@@ -135,6 +135,22 @@ class ModelloEmailLinkTest {
                 .startsWith(FIRMA_PNG);
     }
 
+    @Test
+    @Tag("issue-262")
+    @DisplayName("L'email con il solo pulsante non ripete l'indirizzo sotto il pulsante e non ha immagini; il testo resta")
+    void soloPulsante() {
+        Contenuto normale = esempio();
+        Contenuto soloPulsante = ModelloEmailLink.componiSoloPulsante(TESTI, new Introduzione("L’account PICUS di ",
+                "Parrocchia San Gennaro", " è pronto."), List.of(new Dato("Email dell’account",
+                "segreteria@parrocchia.it")), LINK);
+
+        assertThat(soloPulsante.oggetto()).isEqualTo(normale.oggetto());
+        assertThat(soloPulsante.testo()).as("il testo semplice ha ancora il link").isEqualTo(normale.testo());
+        assertThat(normale.html()).contains("copia questo indirizzo nel browser");
+        assertThat(soloPulsante.html()).contains("href=\"" + LINK + "\"")
+                .doesNotContain("copia questo indirizzo", ">" + LINK + "<", "width=\"1\"");
+    }
+
     /** Aggiunge a {@code parti} la parte e, se è composta, tutte le sue sottoparti. */
     private static void raccogli(Part parte, List<Part> parti) throws Exception {
         parti.add(parte);

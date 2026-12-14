@@ -14,6 +14,7 @@
     <li><a href="#banco-comunicazioni">Comunicazioni e promemoria</a></li>
     <li><a href="#banco-monitoraggio">Monitoraggio</a></li>
     <li><a href="#banco-impostazioni">Impostazioni</a></li>
+    <li><a href="#banco-assistenti">Assistenti AI</a></li>
 </th:block>
 
 <th:block th:fragment="capitolo">
@@ -42,7 +43,15 @@
             misura: prima nel comune della richiesta, poi nei comuni vicini e infine a distanza, se la misura lo
             consente. La mappa mostra gli stessi erogatori; puoi filtrare l’elenco per comune. Un operatore che
             lavora in più comuni vicini compare una volta nell’elenco, con «Lavora anche a …», e sulla mappa in
-            ognuno dei suoi comuni.</li>
+            ognuno dei suoi comuni.
+            <p>A parità di area, gli operatori interni ed esterni del Banco precedono le OPT. Nello stesso gruppo
+                precede chi ha meno appuntamenti confermati, poi si segue l’ordine del nome e dell’identificativo.
+                «Carico minore» indica tutti i minimi a pari merito se c’è un carico superiore, anche fuori dai filtri.
+                Lo zero non garantisce disponibilità.</p>
+            <p>I confermati contano su tutte le misure fino all’istante di inizio incluso, salvo annullamento.
+                Ogni pratica da fissare conta una volta fino alla conferma, al rifiuto della pratica o all’annullamento.
+                Le proposte non cambiano l’ordine. I contatori non si azzerano a mezzanotte. Se l’aggiornamento
+                fallisce, scegli «Riprova» nell’elenco o nella scheda della mappa.</p></li>
         <li><strong>Chiedi la disponibilità.</strong> Scegli «Chiedi» sulla riga di un erogatore. Si contatta un
             erogatore per volta: la riga mostra da quanto tempo il contatto aspetta una risposta. Con «Ritira» lo
             chiudi e l’erogatore riceve un avviso; dopo una risposta puoi scegliere «Chiedi di nuovo».</li>
@@ -53,7 +62,10 @@
             organizzative senza dati delle persone assistite. La modalità segue l’assegnazione. Scegli «Invia la
             proposta all’erogatore»: l’erogatore riceve una notifica e dà l’assenso oppure propone un’alternativa, che
             prende il posto della tua. A destra, in «Proposta da accettare», trovi la sua: «Dai l’assenso» oppure
-            proponi un’altra data. L’assenso non fissa ancora l’appuntamento.</li>
+            proponi un’altra data. L’assenso non fissa ancora l’appuntamento.
+            Nel calendario il pallino verde indica i giorni di erogazione della misura. Gli orari sottolineati
+            rientrano nelle fasce dell’OPT. Puoi concordare anche un orario diverso, sia nella proposta sia nella
+            conferma manuale. «Conferma» nel calendario riporta la scelta nel campo, poi decidi tu quando inviare.</li>
         <li><strong>Conferma l’appuntamento.</strong> In fondo, «Conferma tu l’appuntamento» fissa l’incontro. Con
             l’assenso riprende data, ora e luogo della proposta accettata; senza assenso, per esempio se vi siete già
             accordati al telefono, li scrivi tu. Aggiungi nome, cognome e telefono del referente se l’incontro è in
@@ -122,14 +134,27 @@
         In «Nuova OPT», con «Una alla volta», indica denominazione, codice struttura, comune della sede ed email
         dell’account, poi scegli «Crea l’organizzazione». PICUS invia all’email il link di attivazione.
     </p>
+    <h3>Esportare l’anagrafica delle OPT</h3>
+    <p>In «Utenze», nella scheda «Account», scegli «Esporta anagrafica OPT». Il file
+        <code>PICUS_OPT_AAAA-MM-GG.csv</code> contiene codice struttura, denominazione, codice ISTAT del comune
+        ed email di tutte le OPT attive e in attesa di attivazione, anche fuori dai filtri e dalla pagina corrente.
+        Se non ci sono OPT esportabili trovi solo l’intestazione. Il download non invia inviti.</p>
+    <p>Conserva il file in modo sicuro. Nel foglio di calcolo importa le colonne come testo per mantenere
+        gli zeri iniziali. PICUS protegge le celle che potrebbero essere interpretate come formule e ripristina
+        il valore originale quando rilegge il CSV esportato.</p>
     <h3>Importare più OPT</h3>
     <ol class="manuale-passi">
-        <li>In «Nuova OPT» scegli «Da file CSV», poi «Scarica il modello CSV» e compilalo: file UTF-8 fino a 1 MB,
-            comune con il codice ISTAT (per esempio 061005 per Aversa).</li>
+        <li>In «Nuova OPT» scegli «Da file CSV». Parti dal file esportato oppure scegli «Scarica il modello CSV»
+            e compilalo. Usa un file UTF-8 fino a 1 MB e il codice ISTAT del comune (per esempio 061005 per Aversa).</li>
         <li>Trascina il file nell’area di caricamento, o sceglilo. PICUS lo controlla senza salvare nulla e ti dice
             quante righe creerebbero una nuova OPT, quante ne aggiornerebbero una e quante hanno errori.</li>
+        <li>Per le OPT già registrate confronta «Attuale in PICUS» e «Nel file». Il cambio di comune rimuove
+            indirizzo e coordinate della sede registrata. Per cambiare l’email usa il dettaglio dell’account.
+            Se hai scelto un file superato, usa «Annulla controllo» oppure scegli un altro file per verificarlo.</li>
         <li>Scegli «Importa organizzazioni». Il resoconto riporta l’esito di ogni riga, con il motivo di quelle non
-            importate. Ogni OPT creata riceve il link di attivazione.</li>
+            importate. Se nel frattempo è stata aggiunta o modificata una sede che il cambio di comune eliminerebbe,
+            PICUS scarta la riga e conserva la sede. Seleziona di nuovo il file e controlla l’avviso prima di
+            confermare. Ogni OPT creata riceve il link di attivazione.</li>
     </ol>
     <h3>Nuovo operatore</h3>
     <p>
@@ -173,7 +198,9 @@
         «Modifica» e «Disattiva» agiscono su una misura esistente: una misura disattivata non si sceglie più nelle
         nuove richieste, ma resta nelle pratiche che la usano.
     </p>
-    <p>«Offerte OPT» mostra, per ogni organizzazione, le misure che ha dichiarato e chi le eroga.</p>
+    <p>«Offerte OPT» mostra per ogni misura chi la eroga e in quali giorni e orari.
+        «Orari da completare» indica che l’OPT deve ancora inserirli. Chiedi sempre la disponibilità per la singola pratica.</p>
+    <p class="manuale-esempio">Lunedì 09:00–11:00, 14:00–16:00 indica due aperture con una pausa dalle 11:00 alle 14:00.</p>
 </section>
 
 <section id="banco-comunicazioni" class="manuale-sezione" aria-labelledby="banco-comunicazioni-titolo">
@@ -181,7 +208,10 @@
     <h3>Nuova comunicazione</h3>
     <ol class="manuale-passi">
         <li>In <a href="/banco/dashboard#comunicazioni">«Comunicazioni» › «Nuova comunicazione»</a> scrivi
-            oggetto (facoltativo) e testo e allega fino a 5 file PDF, PNG, JPEG o di testo.</li>
+            oggetto (facoltativo) e testo e allega fino a 5 file PDF, PNG, JPEG o di testo. Con la barra sopra il
+            testo metti titoli, grassetto, corsivo, citazioni, collegamenti ed elenchi; incollando un indirizzo su
+            una parola scelta, la parola diventa un collegamento. «Anteprima» (o Ctrl+Maiusc+P) lo mostra come lo
+            leggeranno i destinatari. Un file allegato per sbaglio si toglie con «Rimuovi».</li>
         <li>In «Destinatari» trovi OPT e operatori in un solo elenco: cerca per nome, scegli il comune e filtra
             per tipo. Spunta chi deve riceverla, o «Seleziona tutti i filtrati» per tutti quelli dei filtri, anche
             nelle altre pagine. Le scelte restano quando cambi i filtri.</li>
@@ -215,11 +245,11 @@
         trimestre: si aprono solo i trimestri già conclusi, e il menu propone gli anni con almeno una scheda. In alto
         vedi quante schede degli operatori e quanti conteggi delle OPT sono arrivati, e le ore e il costo degli
         operatori; sotto, quattro tabelle con i totali di ogni voce per operatori, OPT e insieme (nuclei familiari,
-        destinatari finali, età e «di cui»), e ore e costo per tipologia di operatore. I totali sommano numeri
-        dichiarati, non persone distinte.
+        destinatari finali, età e «di cui»), e ore e costo per figura professionale. I totali sommano numeri
+        dichiarati, non persone distinte: chi ha lavorato in più figure conta una volta in ognuna.
     </p>
     <p>
-        «Schede ricevute» elenca, per operatori o OPT, chi ha inviato e chi no, con la tipologia e il giorno
+        «Schede ricevute» elenca, per operatori o OPT, chi ha inviato e chi no, con le figure professionali e il giorno
         dell’ultimo invio: cerca per nome e filtra «Inviate» o «Da inviare». Una riga apre la scheda; l’icona di
         download la scarica in Excel sul modello del committente. Accanto a «Operatori» e «OPT», «Promemoria a chi
         manca» dice quanti non hanno ancora inviato e prepara per loro, nelle Comunicazioni, il promemoria del
@@ -247,6 +277,13 @@
             l’interruttore se chi le ha inviate può correggerle e, se vuoi, fino a che giorno. Finché sono aperte, chi
             ha saltato un trimestre precedente può anche inviarne la scheda per la prima volta. Per impostazione le
             correzioni sono chiuse.</li>
+        <li><strong>Figure professionali</strong>: le figure che gli operatori aggiungono come voci nella scheda
+            trimestrale, ognuna con le sue ore. «Nuova» ne aggiunge una; «Rinomina» ne cambia il nome; l’interruttore
+            decide se gli operatori la possono scegliere. Una figura che nessuna scheda usa si elimina da «Rinomina»
+            con «Elimina la figura»; una già usata si spegne, e le schede che la dichiarano la tengono.
+            Rinomina solo per correggere il nome. La modifica vale anche per le schede già inviate, i file Excel
+            generati da quel momento e i totali dei trimestri chiusi. Per una figura diversa disattiva quella
+            precedente e creane una nuova.</li>
         <li><strong>Conferma di lettura</strong>: con «Conferma all’apertura» accesa la lettura di una comunicazione
             o di un promemoria si conferma appena OPT e operatori la aprono; spenta, la confermano con il pulsante
             «Confermo la lettura». Vale anche per quelle già inviate e non ancora confermate; le conferme già date
@@ -257,11 +294,16 @@
         <li><strong>Registro delle operazioni</strong>: chi ha fatto cosa, quando, da quale indirizzo e con quale
             esito, con filtri per periodo, operazione, esito, ruolo e account. Le voci si eliminano da sole dopo
             6 mesi.</li>
+        <li><strong>Assistenti AI</strong>: chi può collegare un assistente AI, quali assistenti sono ammessi e
+            dove si confermano le azioni; in «Logs» › «Assistenti collegati» i collegamenti aperti. Trovi i dettagli
+            nel capitolo «Assistenti AI» di questo manuale.</li>
         <li>In <strong>Accesso all’account</strong> trovi le tue passkey. Per aggiungerne una scrivi il suo nome e
             scegli «Aggiungi passkey»; «Rinomina» ne cambia il nome. Anche dopo lo sblocco delle impostazioni, per
             aggiungerne o eliminarne una devi confermare con la password del tuo account.</li>
     </ul>
 </section>
+
+<section th:replace="~{aiuto/manuale-comune :: assistenti('banco', 'banco-assistenti')}"></section>
 </th:block>
 </body>
 </html>

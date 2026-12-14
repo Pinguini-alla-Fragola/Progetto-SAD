@@ -35,10 +35,11 @@ import jakarta.annotation.PreDestroy;
  * Spedisce gli avvisi email accodati con le comunicazioni del Banco (#261), dopo il commit e fuori dalla richiesta.
  *
  * <p>A ogni ciclo riserva un lotto di avvisi, cerca gli indirizzi degli account, spedisce il lotto su una sola
- * connessione e registra l'esito di ciascun avviso, senza tenere aperta una transazione durante la spedizione. Un
- * account non più attivo non riceve l'avviso. Se il server di posta rifiuta qualche avviso il ciclo si ferma: gli
- * altri restano in coda per il ciclo successivo, così un server guasto non tiene occupato il lavoro. La spedizione è "almeno una volta": se il processo si
- * ferma tra la spedizione e la registrazione dell'esito, l'avviso si riprova alla fine della riserva.</p>
+ * connessione e registra l'esito di ciascun avviso, senza
+ * tenere aperta una transazione durante la spedizione. Un account non più attivo non riceve l'avviso. Se il server di
+ * posta rifiuta qualche avviso il ciclo si ferma: gli altri restano in coda per il ciclo successivo, così un server
+ * guasto non tiene occupato il lavoro. La spedizione è "almeno una volta": se il processo si ferma tra la spedizione e
+ * la registrazione dell'esito, l'avviso si riprova alla fine della riserva.</p>
  *
  * <p>Il ciclo parte dopo il commit di chi accoda ({@link AvvisiEmailAccodati}), su un thread suo. Il controllo
  * periodico, {@code picus.comunicazioni.avvisi-email.intervallo}, serve ai nuovi tentativi e a quanto accodato prima
@@ -112,8 +113,8 @@ class ConsegnaAvvisiEmail {
     }
 
     /**
-     * Tratta un lotto di avvisi riservati: chi non ha più un account attivo non riceve l'avviso, gli altri partono
-     * insieme.
+     * Tratta un lotto di avvisi riservati: chi non ha più un account attivo non riceve l'avviso; gli altri partono
+     * insieme su una sola connessione.
      *
      * @return falso se il server di posta ha rifiutato qualche avviso o non ha risposto
      */
@@ -121,16 +122,17 @@ class ConsegnaAvvisiEmail {
         List<Spedizione> spedizioni = new ArrayList<>();
         for (AvvisoPrenotato avviso : lotto) {
             Optional<Recapito> recapito = recapiti.recapitoAttivo(avviso.destinatarioId());
-            if (recapito.isPresent()) {
-                spedizioni.add(new Spedizione(recapito.get(), avviso));
-            } else {
+            if (recapito.isEmpty()) {
                 registra(avviso, EsitoAvvisoEmail.definitivo(StatoAvvisoEmail.DESTINATARIO_NON_ATTIVO));
+                continue;
             }
+            spedizioni.add(new Spedizione(recapito.get(), avviso));
         }
-        if (spedizioni.isEmpty()) {
-            return true;
-        }
-        List<EsitoSpedizione> esiti = posta.spedisci(spedizioni);
+        return spedizioni.isEmpty() || registraEsiti(spedizioni, posta.spedisci(spedizioni));
+    }
+
+    /** @return falso se il server di posta ha rifiutato qualche avviso o non ha risposto */
+    private boolean registraEsiti(List<Spedizione> spedizioni, List<EsitoSpedizione> esiti) {
         Instant ora = clock.instant();
         boolean riuscito = true;
         for (int i = 0; i < spedizioni.size(); i++) {

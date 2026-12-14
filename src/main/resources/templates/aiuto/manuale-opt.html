@@ -13,6 +13,7 @@
     <li><a href="#opt-comunicazioni">Comunicazioni del Banco</a></li>
     <li><a href="#opt-monitoraggio">Conteggi trimestrali</a></li>
     <li><a href="#opt-profilo">Profilo e sede</a></li>
+    <li><a href="#opt-assistenti">Assistenti AI</a></li>
 </th:block>
 
 <th:block th:fragment="capitolo">
@@ -84,8 +85,17 @@
     <p>
         L’offerta dice al Banco quali misure potete erogare. In <a href="/opt/dashboard#offerta">«Offerta» ›
         «Dichiara misure»</a> spunta con un clic una o più misure e scegli chi le eroga, la vostra organizzazione o un
-        professionista esterno, poi salvale insieme nell’offerta. Le misure già nell’offerta restano in grigio.
-        «Offerta attuale» elenca le misure dichiarate; «Ritira» ne toglie una, dopo una conferma.
+        professionista esterno. Per ogni misura indica almeno un giorno e gli orari di inizio e fine, poi salva.
+        In «Offerta attuale» scegli «Modifica orari» oppure «Completa orari» per le misure senza orari.
+        «Ritira» toglie la misura dall’offerta dopo una conferma.
+    </p>
+    <p class="manuale-esempio">
+        Se il lunedì aprite dalle 09:00 alle 11:00 e dalle 14:00 alle 16:00, inserisci il primo intervallo,
+        scegli «Aggiungi fascia» e inserisci il secondo per lo stesso lunedì. La pausa resta libera.
+    </p>
+    <p>
+        Quando proponi al Banco una data alternativa, cerca il pallino verde accanto ai giorni di erogazione
+        e gli orari sottolineati. Puoi anche scrivere un orario diverso e inviare la controproposta dopo averlo verificato.
     </p>
 </section>
 
@@ -140,6 +150,8 @@
             aggiungerne o eliminarne una, conferma con la password dell’account.</li>
     </ul>
 </section>
+
+<section th:replace="~{aiuto/manuale-comune :: assistenti('opt', 'opt-assistenti')}"></section>
 </th:block>
 </body>
 </html>

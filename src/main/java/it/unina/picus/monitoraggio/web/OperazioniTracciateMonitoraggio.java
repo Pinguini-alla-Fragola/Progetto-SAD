@@ -15,8 +15,8 @@ import it.unina.picus.shared.operazioni.OperazioneTracciata;
 import it.unina.picus.shared.operazioni.OperazioniTracciate;
 
 /**
- * Comandi del Monitoraggio annotati nel registro delle operazioni: invio e rettifica delle schede e regole sulle
- * rettifiche. La voce indica la scheda, mai i valori inviati.
+ * Comandi del Monitoraggio annotati nel registro delle operazioni: invio e rettifica delle schede, regole sulle
+ * rettifiche e figure professionali. La voce indica la scheda, mai i valori inviati.
  */
 @Component
 class OperazioniTracciateMonitoraggio implements OperazioniTracciate {
@@ -32,6 +32,9 @@ class OperazioniTracciateMonitoraggio implements OperazioniTracciate {
                         "/api/monitoraggio/configurazione-opt"),
                 comando(IMPOSTAZIONI, "RETTIFICHE_SCHEDE_REGOLE",
                         "Modifica delle regole sulle rettifiche delle schede degli operatori", PUT,
-                        "/api/monitoraggio/configurazione-schede"));
+                        "/api/monitoraggio/configurazione-schede"),
+                comando(IMPOSTAZIONI, "FIGURE_PROFESSIONALI",
+                        "Modifica delle figure professionali delle schede degli operatori", PUT,
+                        FigureProfessionaliController.PERCORSO));
     }
 }

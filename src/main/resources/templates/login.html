@@ -49,6 +49,7 @@
             <button type="submit" class="btn btn-primary btn-block" id="btnLogin">Accedi</button>
             <button type="button" class="btn btn-secondary btn-block btn-passkey" id="btnPasskey" aria-describedby="esito-passkey"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#shield"></use></svg>Accedi con passkey</button>
             <p id="esito-passkey" class="picus-esito auth-passkey-esito" role="status"></p>
+            <p th:replace="~{legale/comune :: consensoAccesso}"></p>
         </form>
 
         <div class="auth-help">
@@ -67,6 +68,5 @@
         </section>
     </div>
 </main>
-<footer th:replace="~{fragments/layout :: footer}"></footer>
 </body>
 </html>

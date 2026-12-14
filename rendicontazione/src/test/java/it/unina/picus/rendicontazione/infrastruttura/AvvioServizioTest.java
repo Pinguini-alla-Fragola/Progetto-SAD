@@ -64,8 +64,11 @@ class AvvioServizioTest extends ProvaConServizio {
                 where table_schema = 'public'
                   and table_name in ('schede', 'finestre_rettifica', 'compilatori', 'outbox', 'messaggi_ricevuti')""")
             .query(Integer.class).single()).isEqualTo(5);
-        assertThat(jdbc.sql("select count(*) from pg_constraint where contype = 'f'").query(Integer.class).single())
-            .as("nessuna chiave esterna verso gli account di PICUS").isZero();
+        assertThat(jdbc.sql("""
+                select conrelid::regclass || ' -> ' || confrelid::regclass from pg_constraint
+                where contype = 'f' order by 1""").query(String.class).list())
+            .as("nessuna chiave esterna verso gli account di PICUS: solo le figure dichiarate nelle schede")
+            .containsExactlyInAnyOrder("schede_figure -> schede", "schede_figure -> figure");
     }
 
     @Test
