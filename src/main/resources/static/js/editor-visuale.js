@@ -203,9 +203,11 @@ export function pulisciIncollato(html, documento = globalThis.document) {
 
 /** {@return l'indirizzo che finisce appena prima del cursore in un nodo di testo}, o null se non c'è. */
 export function indirizzoPrimaDi(testo, fine) {
-    const prima = testo.slice(0, fine);
-    const parola = prima.match(/(\S+)$/)?.[1] ?? '';
-    return INDIRIZZO.test(parola) ? { inizio: fine - parola.length, fine, indirizzo: parola } : null;
+    // Una sola scansione a ritroso fino al primo spazio: niente espressioni che riprovano da ogni posizione.
+    let inizio = fine;
+    while (inizio > 0 && !/\s/.test(testo[inizio - 1])) inizio--;
+    const parola = testo.slice(inizio, fine);
+    return parola && INDIRIZZO.test(parola) ? { inizio, fine, indirizzo: parola } : null;
 }
 
 /** Bozza del testo nel browser, per account: oggetto e testo, mai allegati o destinatari. */
@@ -309,8 +311,10 @@ export function collegaEditorVisuale(contenitore, {
     const avviso = contenitore.querySelector('[data-editor-bozza]');
     const esegui = (comando, valore = null) => documento.execCommand?.(comando, false, valore);
     esegui('defaultParagraphSeparator', 'p');
-    // Il campo vero è nascosto: chi porta il fuoco sul campo (un errore del server) lo porta sull'editor.
+    // Il campo vero è nascosto: chi porta il fuoco sul campo (un errore del server) o preme la sua etichetta lo porta
+    // sull'editor.
     campo.focus = () => area.focus();
+    for (const etichetta of campo.labels ?? []) etichetta.addEventListener('click', () => area.focus());
 
     let attesa = null;
     const salvaBozza = () => {
