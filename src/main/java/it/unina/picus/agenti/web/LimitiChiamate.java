@@ -17,6 +17,8 @@ final class LimitiChiamate<K> {
 
     static final int PER_MINUTO = 60;
     static final int IN_PARALLELO = 4;
+    /** Chiamate in corso per tutti gli account insieme: un picco di molti account non ferma il resto di PICUS. */
+    static final int IN_TOTALE = 20;
     private static final Duration FINESTRA = Duration.ofMinutes(1);
     private static final int MASSIMO_ACCOUNT = 10_000;
 
@@ -24,23 +26,45 @@ final class LimitiChiamate<K> {
     private final Map<K, Contatore> contatori = new ConcurrentHashMap<>();
 
     private final int perMinuto;
+    private final Semaphore totali;
 
     LimitiChiamate(Clock clock) {
         this(clock, PER_MINUTO);
     }
 
     LimitiChiamate(Clock clock, int perMinuto) {
+        this(clock, perMinuto, IN_TOTALE);
+    }
+
+    LimitiChiamate(Clock clock, int perMinuto, int inTotale) {
         this.perMinuto = perMinuto;
         this.clock = clock;
+        this.totali = new Semaphore(inTotale);
     }
 
     /**
      * Prenota una chiamata per l'account.
      *
      * @param account account che chiama
-     * @return il permesso da restituire a fine chiamata; vuoto se l'account ha superato un limite
+     * @return il permesso da restituire a fine chiamata; vuoto se l'account ha superato un limite o PICUS ha già
+     *         {@value #IN_TOTALE} chiamate in corso
      */
     Optional<Permesso> prenota(K account) {
+        if (!totali.tryAcquire()) {
+            return Optional.empty();
+        }
+        Optional<Permesso> permesso = prenotaPerAccount(account);
+        if (permesso.isEmpty()) {
+            totali.release();
+            return permesso;
+        }
+        return Optional.of(() -> {
+            permesso.get().rilascia();
+            totali.release();
+        });
+    }
+
+    private Optional<Permesso> prenotaPerAccount(K account) {
         Instant adesso = clock.instant();
         if (contatori.size() >= MASSIMO_ACCOUNT && !contatori.containsKey(account)) {
             contatori.values().removeIf(contatore -> contatore.inattivo(adesso));
@@ -65,10 +89,11 @@ final class LimitiChiamate<K> {
      */
     long attesaSecondi(K account) {
         Contatore contatore = contatori.get(account);
-        if (contatore == null) {
+        Instant adesso = clock.instant();
+        if (contatore == null || !contatore.esaurito(adesso, perMinuto)) {
             return 1;
         }
-        return Math.max(1, contatore.secondiAllaFine(clock.instant()));
+        return Math.max(1, contatore.secondiAllaFine(adesso));
     }
 
     /** Permesso di una chiamata in corso. */
@@ -94,6 +119,10 @@ final class LimitiChiamate<K> {
             }
             chiamate++;
             return true;
+        }
+
+        synchronized boolean esaurito(Instant adesso, int massimo) {
+            return adesso.isBefore(inizio.plus(FINESTRA)) && chiamate >= massimo;
         }
 
         synchronized long secondiAllaFine(Instant adesso) {

@@ -62,6 +62,8 @@
     <link rel="modulepreload" th:href="@{/js/anagrafica-opt-banco.js}">
     <link rel="modulepreload" th:href="@{/js/apertura-impostazioni.js}">
     <link rel="modulepreload" th:href="@{/js/area-banco.js}">
+    <link rel="modulepreload" th:href="@{/js/assistenti-account.js}">
+    <link rel="modulepreload" th:href="@{/js/assistenti-collegati-banco.js}">
     <link rel="modulepreload" th:href="@{/js/azioni-account-banco.js}">
     <link rel="modulepreload" th:href="@{/js/catalogo-condiviso.js}">
     <link rel="modulepreload" th:href="@{/js/coda-banco.js}">
@@ -89,6 +91,7 @@
 <!--/* Dashboard delle OPT e degli operatori: le sezioni dei ruoli (dashboard-persone.js) e i moduli che importano,
      oltre a quelli della parte comune. */-->
 <th:block th:fragment="dashboard-persone">
+    <link rel="modulepreload" th:href="@{/js/assistenti-account.js}">
     <link rel="modulepreload" th:href="@{/js/avvisi-disponibilita-area.js}">
     <link rel="modulepreload" th:href="@{/js/avvisi-operativi.js}">
     <link rel="modulepreload" th:href="@{/js/calendario-appuntamenti.js}">

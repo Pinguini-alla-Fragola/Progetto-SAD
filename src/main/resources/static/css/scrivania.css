@@ -273,6 +273,14 @@ body[data-area] { --sidebar-width: 14rem; --workspace-gutter: 1.5rem; }
 .notifica-leggi[aria-disabled="true"], .notifiche-tutte[aria-disabled="true"], .notifiche-altre[aria-disabled="true"] { cursor: progress; }
 .notifica-leggi .icon { width: 1rem; height: 1rem; }
 .notifiche-altre { width: 100%; margin-top: .25rem; }
+/* Notifica di un'azione preparata da un assistente AI: tinta calda perché scade, i due pulsanti sotto il testo. */
+.notifica-assistente { flex-direction: column; background: var(--color-warning-bg); }
+.notifica-assistente:hover { background: color-mix(in srgb, var(--color-warning) 18%, var(--color-warning-bg)); }
+.notifica-assistente .notifica-apri { width: 100%; }
+.notifica.notifica-assistente[data-letta="false"] .notifica-apri::before { background: var(--color-warning); }
+.notifica-comandi { display: flex; flex-wrap: wrap; gap: .5rem; padding: 0 .625rem .75rem 1.5rem; }
+.notifica-comandi:empty { display: none; }
+.notifica-scade { color: var(--color-deep); font-weight: 650; font-variant-numeric: tabular-nums; }
 
 @media (max-width: 660px) {
     .testata-destra { gap: .25rem; }
@@ -1243,7 +1251,6 @@ textarea.testo-messaggio { max-height: 24rem; }
 .profilo-modulo-schede .form-submit { margin: 0; padding: 0; border: 0; }
 .profilo-schede :is(.gruppo-campi, .profilo-foto, .passkey-sezione) { max-width: 45rem; }
 .profilo-schede .passkey-sezione { margin-top: 0; }
-.assistenti-account-azione { margin: 0; }
 .con-suggerimenti { position: relative; }
 .suggerimenti { position: absolute; top: calc(100% + .25rem); right: 0; left: 0; z-index: 6; display: grid; padding: .375rem; border: 1px solid var(--color-line); border-radius: var(--radius-panel);
     background: var(--color-white); box-shadow: 0 12px 32px color-mix(in srgb, var(--color-shadow) 18%, transparent); font-weight: 400; }
@@ -1313,10 +1320,6 @@ textarea.testo-messaggio { max-height: 24rem; }
 .riga-impostazione-testo .nota-servizio { margin-top: .625rem; padding: .625rem .75rem; border-radius: .5rem; background: var(--color-danger-bg); color: var(--color-deep); font-size: .8125rem; }
 .nota-servizio:empty { display: none; }
 .impostazioni-gruppo-testo { max-width: 46rem; margin: 0 0 .75rem; color: var(--color-slate-600); font-size: .875rem; text-wrap: pretty; }
-/* Il tuo assistente AI: nelle impostazioni del Banco e nel profilo di OPT e operatori, rimanda a /assistenti. */
-.assistenti-account { display: grid; justify-items: start; gap: .5rem; margin-top: 2rem; }
-.assistenti-account > h3 { margin-bottom: 0; }
-.assistenti-account .campo-aiuto { max-width: 46rem; margin: 0; }
 /* Interruttore: il pomello scorre verso destra quando l'impostazione è attiva; area di tocco di almeno 44 px. */
 .leva { position: relative; flex: none; width: 3rem; height: 1.75rem; padding: 0; border: 0; border-radius: 999px; background: var(--color-slate-300); cursor: pointer; transition: background-color .2s ease; }
 .leva::before { position: absolute; inset: -.5rem -.25rem; content: ""; }
@@ -1353,23 +1356,6 @@ textarea.testo-messaggio { max-height: 24rem; }
 .figura-dialogo-azioni .elimina-figura { margin-right: auto; color: var(--color-danger); }
 .figura-dialogo-azioni .elimina-figura:hover { background: var(--color-danger-bg); }
 #impostazioni-figure > #riprova-figure { margin-top: 1rem; }
-/* Assistenti AI nelle impostazioni del Banco: i domini ammessi, una riga per dominio con «Togli». */
-.domini-assistenti { display: grid; gap: .5rem; margin-top: 2rem; }
-.domini-assistenti .campo-aiuto { max-width: 46rem; margin: 0; text-wrap: pretty; }
-.domini-elenco { margin: 0; padding: 0; list-style: none; }
-.domini-elenco:not(:empty) { border-top: 1px solid var(--color-line); }
-.domini-riga { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .75rem; padding-block: .625rem; border-bottom: 1px solid var(--color-line); }
-.domini-testo { display: grid; gap: .125rem; min-width: 0; overflow-wrap: anywhere; }
-.domini-testo strong { font: 600 .9375rem/1.35 var(--font-mono); }
-.domini-testo .picus-meta { margin: 0; font-size: .8125rem; }
-.domini-assistenti > .btn { justify-self: start; }
-.dominio-nuovo { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: .5rem; max-width: 34rem; margin-top: .5rem; }
-.domini-assistenti > .picus-esito { margin: 0; }
-.domini-assistenti > .picus-esito:empty { display: none; }
-@media (max-width: 480px) {
-    .dominio-nuovo { grid-template-columns: minmax(0, 1fr); }
-    .dominio-nuovo .btn { justify-self: start; }
-}
 .dettagli-pubblicazione { margin-block: 1rem; }
 .dettagli-pubblicazione h3, .dettagli-pubblicazione h4 { margin-block: .75rem .25rem; }
 

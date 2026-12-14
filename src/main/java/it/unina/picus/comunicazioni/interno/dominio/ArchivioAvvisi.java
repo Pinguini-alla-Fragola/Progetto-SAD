@@ -1,6 +1,8 @@
 package it.unina.picus.comunicazioni.interno.dominio;
 
 import it.unina.picus.comunicazioni.api.AvvisiAnnullamentoApi.RichiestaAnnullata;
+import it.unina.picus.comunicazioni.api.ComunicazioniApi.EsitoAzioneNotificata;
+import it.unina.picus.comunicazioni.api.NotificheAssistentiApi.AzioneDaNotificare;
 import it.unina.picus.comunicazioni.api.ComunicazioniApi.AvvisoOperativo;
 import it.unina.picus.comunicazioni.api.ComunicazioniApi.TipoAvviso;
 import it.unina.picus.comunicazioni.api.RiferimentoPratica;
@@ -141,6 +143,24 @@ public interface ArchivioAvvisi {
     void segnaLettaComunicazione(UUID comunicazioneId, UUID destinatarioId, Instant istante);
 
     /** Avvisi restituiti al massimo da {@link #elencoPer(UUID)}: i più recenti. */
+    /**
+     * Registra la notifica di un'azione preparata da un assistente; una seconda per la stessa azione non si registra.
+     *
+     * @param azione azione da notificare
+     * @return {@code true} se registrata ora
+     */
+    boolean registraAzione(AzioneDaNotificare azione);
+
+    /**
+     * Segna l'esito della notifica di un'azione e la segna letta.
+     *
+     * @param azioneId azione conclusa
+     * @param esito come è finita
+     * @param istante istante dell'esito
+     * @return destinatario della notifica aggiornata; {@code null} se l'azione non ha notifica o ha già un esito
+     */
+    UUID concludiAzione(UUID azioneId, EsitoAzioneNotificata esito, Instant istante);
+
     int MASSIMO_ELENCO = 500;
 
     /**

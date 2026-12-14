@@ -15,6 +15,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import it.unina.picus.comunicazioni.api.AvvisiAnnullamentoApi.RichiestaAnnullata;
 import it.unina.picus.comunicazioni.api.ComunicazioniApi.AvvisoOperativo;
+import it.unina.picus.comunicazioni.api.ComunicazioniApi.EsitoAzioneNotificata;
+import it.unina.picus.comunicazioni.api.NotificheAssistentiApi.AzioneDaNotificare;
 import it.unina.picus.comunicazioni.api.ComunicazioniApi.Notifica;
 import it.unina.picus.comunicazioni.api.ComunicazioniApi.TipoAvviso;
 import it.unina.picus.comunicazioni.api.RiferimentoPratica;
@@ -49,8 +51,12 @@ class ArchivioAvvisiOperativiJpa implements ArchivioAvvisi, ArchivioNotifiche, A
     private static final List<String> TIPI_ELENCO = List.of(TipoAvviso.RICHIESTA_DISPONIBILITA.name(),
             TipoAvviso.CONTATTO_RITIRATO.name(), TipoAvviso.RISPOSTA_TARDIVA.name());
 
-    /** Condizione scritta nel testo e non come parametro, così il piano usa l'indice parziale delle non lette. */
-    private static final String NON_LETTE = " and a.lettaIl is null";
+    /**
+     * Condizione scritta nel testo e non come parametro, così il piano usa l'indice parziale delle non lette. Un'azione
+     * da confermare scaduta non conta più tra le non lette: non c'è più niente da fare.
+     */
+    private static final String NON_LETTE = " and a.lettaIl is null"
+            + " and (a.azioneScadeIl is null or a.azioneScadeIl > current_timestamp)";
     private static final String DEL_DESTINATARIO = " where a.destinatarioId = :destinatario and a.tipo in :tipi";
 
     private static final String DA_LEGGERE = "a.lettaIl is null";
@@ -251,6 +257,40 @@ class ArchivioAvvisiOperativiJpa implements ArchivioAvvisi, ArchivioNotifiche, A
                  where a.comunicazioneId = :comunicazione and a.destinatarioId = :destinatario and a.lettaIl is null
                 """).setParameter("istante", istante).setParameter("comunicazione", comunicazioneId)
                 .setParameter("destinatario", destinatarioId).executeUpdate();
+    }
+
+    @Override
+    public boolean registraAzione(AzioneDaNotificare azione) {
+        return entityManager.createNativeQuery("""
+                insert into comunicazioni_avvisi_operativi
+                    (id, destinatario_id, tipo, registrato_il, azione_id, azione_tipo, azione_etichetta,
+                     azione_completa, azione_riepilogo, azione_assistente, azione_scade_il)
+                values (:id, :destinatario, 'AZIONE_ASSISTENTE', :istante, :azione, :tipo, :etichetta, :completa,
+                        :riepilogo, :assistente, :scade)
+                on conflict (azione_id) where azione_id is not null do nothing
+                """).setParameter("id", UUID.randomUUID()).setParameter("destinatario", azione.destinatarioId())
+                .setParameter("istante", azione.preparataIl()).setParameter("azione", azione.azioneId())
+                .setParameter("tipo", azione.tipo()).setParameter("etichetta", azione.etichetta())
+                .setParameter("completa", azione.completa()).setParameter("riepilogo", azione.riepilogo())
+                .setParameter("assistente", azione.assistente()).setParameter("scade", azione.scadeIl())
+                .executeUpdate() == 1;
+    }
+
+    @Override
+    public UUID concludiAzione(UUID azioneId, EsitoAzioneNotificata esito, Instant istante) {
+        List<UUID> destinatari = entityManager.createQuery("""
+                select a.destinatarioId from AvvisoOperativoJpa a where a.azioneId = :azione and a.azioneEsito is null
+                """, UUID.class).setParameter("azione", azioneId).getResultList();
+        if (destinatari.isEmpty()) {
+            return null;
+        }
+        int aggiornate = entityManager.createNativeQuery("""
+                update comunicazioni_avvisi_operativi
+                   set azione_esito = :esito, letta_il = coalesce(letta_il, :istante), da_inviare = false
+                 where azione_id = :azione and azione_esito is null
+                """).setParameter("esito", esito.name()).setParameter("istante", istante)
+                .setParameter("azione", azioneId).executeUpdate();
+        return aggiornate == 0 ? null : destinatari.getFirst();
     }
 
     /** Legge i più recenti dall'indice per destinatario e istante, poi li rimette in ordine di registrazione. */

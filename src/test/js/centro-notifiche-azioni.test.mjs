@@ -1,0 +1,228 @@
+/**
+ * Notifiche delle azioni preparate dagli assistenti AI nel centro notifiche: titolo, dettaglio e scadenza; in attesa
+ * «Conferma» e «Annulla» (o «Completa e conferma»); dopo la scelta o la scadenza la stessa riga si aggiorna, senza
+ * pulsanti, e il contatore della campanella si rilegge.
+ */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { NodoFinto } from './supporto/dom-finto.mjs';
+import { attendiGiri, sostituisciGlobali } from './supporto/ambiente.mjs';
+import { conEventi } from './supporto/documento-eventi.mjs';
+import { ErroreHttp } from '../../main/resources/static/js/area-client.js';
+import { EVENTO_AZIONI_ASSISTENTI } from '../../main/resources/static/js/eventi-area.js';
+import {
+    API_NOTIFICHE, collegaCentroNotifiche, dettaglioNotifica, indirizzoNotifica, rigaNotifica, statoAzione, testoVuoto,
+    titoloNotifica
+} from '../../main/resources/static/js/centro-notifiche.js';
+
+const ADESSO = Date.parse('2026-12-14T17:20:00Z');
+
+class Nodo extends NodoFinto {
+    closest(selettore) {
+        for (let nodo = this; nodo; nodo = nodo.parentElement) if (nodo.matches?.(selettore)) return nodo;
+        return null;
+    }
+}
+
+const notifica = (azione = {}, campi = {}) => ({
+    id: 'n1', tipo: 'AZIONE_ASSISTENTE', registrataIl: '2026-12-14T17:14:00Z', lettaIl: null, ...campi,
+    azione: {
+        id: 'a1', tipo: 'rispondi_disponibilita', etichetta: 'Rispondere «Disponibile»',
+        riepilogo: 'Richiesta R-0001 · Misura di prova', assistente: 'Assistente Esempio',
+        scadeIl: '2026-12-14T17:24:00Z', esito: null, completa: false, ...azione
+    }
+});
+
+function documentoFinto(t) {
+    const documento = conEventi({
+        createElement: tag => new Nodo(tag),
+        createElementNS: (_, tag) => new Nodo(tag),
+        createTextNode: testo => String(testo),
+        body: new Nodo('body'),
+        activeElement: null
+    });
+    sostituisciGlobali(t, { document: documento });
+    return documento;
+}
+
+const contesto = (campi = {}) => ({ area: 'opt', comuni: new Map(), apri() {}, segna() {}, adesso: () => ADESSO, ...campi });
+const pulsanteDi = (voce, testo) => voce.querySelectorAll('button').find(b => b.textContent === testo);
+
+test('titolo, dettaglio e indirizzo della notifica di un’azione, per come è andata', () => {
+    assert.equal(statoAzione(notifica().azione, ADESSO), 'attesa');
+    assert.equal(titoloNotifica(notifica(), ADESSO), 'Da confermare: rispondere «Disponibile»');
+    assert.equal(titoloNotifica(notifica({ esito: 'ESEGUITA' }), ADESSO), 'Fatto: rispondere «Disponibile»');
+    assert.equal(titoloNotifica(notifica({ esito: 'NON_RIUSCITA' }), ADESSO), 'Non riuscita: rispondere «Disponibile»');
+    assert.equal(titoloNotifica(notifica({ esito: 'ANNULLATA' }), ADESSO), 'Annullata: non è cambiato nulla');
+    assert.equal(titoloNotifica(notifica({ scadeIl: '2026-12-14T17:00:00Z' }), ADESSO), 'Scaduta: non è partita');
+    assert.equal(dettaglioNotifica(notifica()), 'Richiesta R-0001 · Misura di prova. Preparata da Assistente Esempio.');
+    assert.equal(dettaglioNotifica(notifica({ riepilogo: 'Richiesta R-0001.' })), 'Richiesta R-0001. Preparata da Assistente Esempio.');
+    assert.equal(indirizzoNotifica(notifica(), 'opt'), '/assistenti/azioni/a1');
+    assert.equal(testoVuoto({ categoria: 'da_confermare', etichetta: 'Da confermare' }), 'Nessuna azione da confermare.');
+});
+
+test('in attesa: tinta dell’assistente, scadenza, «Conferma» e «Annulla»', t => {
+    documentoFinto(t);
+    const voce = rigaNotifica(notifica(), contesto());
+    assert.equal(voce.classList.contains('notifica-assistente'), true);
+    assert.equal(voce.dataset.letta, 'false');
+    assert.equal(voce.querySelector('.notifica-titolo').textContent, 'Da confermare: rispondere «Disponibile», non letta');
+    assert.equal(voce.querySelector('.notifica-scade').textContent, 'scade alle 18:24');
+    assert.ok(pulsanteDi(voce, 'Conferma'));
+    assert.ok(pulsanteDi(voce, 'Annulla'));
+    assert.equal(voce.querySelector('.notifica-leggi'), null);
+});
+
+test('in attesa e da completare: solo «Completa e conferma», che apre la pagina dell’azione', t => {
+    documentoFinto(t);
+    const voce = rigaNotifica(notifica({ tipo: 'proponi_appuntamento', completa: true }), contesto());
+    assert.equal(voce.querySelectorAll('button').length, 0);
+    const [, completa] = voce.querySelectorAll('a');
+    assert.equal(completa.textContent, 'Completa e conferma');
+    assert.equal(completa.href, '/assistenti/azioni/a1');
+});
+
+test('conclusa o scaduta: niente pulsanti né scadenza, e non conta tra le non lette', t => {
+    documentoFinto(t);
+    for (const [azione, titolo] of [[{ esito: 'ESEGUITA' }, 'Fatto: rispondere «Disponibile»'],
+        [{ scadeIl: '2026-12-14T17:00:00Z' }, 'Scaduta: non è partita']]) {
+        const voce = rigaNotifica(notifica(azione), contesto());
+        assert.equal(voce.querySelector('.notifica-titolo').textContent, titolo);
+        assert.equal(voce.querySelectorAll('button').length, 0);
+        assert.equal(voce.querySelector('.notifica-scade'), null);
+        assert.equal(voce.classList.contains('notifica-assistente'), false);
+        assert.equal(voce.dataset.letta, 'true');
+    }
+});
+
+/** Il centro notifiche collegato a una pagina finta, con il server simulato. */
+function centro(t, { elementi, risposte = {} }) {
+    const documento = documentoFinto(t);
+    const nodo = (tag, attributi = {}) => {
+        const creato = new Nodo(tag);
+        for (const [nome, valore] of Object.entries(attributi)) creato.setAttribute(nome, valore);
+        return creato;
+    };
+    const pannello = nodo('div', { id: 'centro-notifiche' });
+    pannello.id = 'centro-notifiche';
+    pannello.dataset.area = 'opt';
+    pannello.ownerDocument = { querySelector: () => null };
+    const filtri = nodo('fieldset', { 'data-filtri': '' });
+    const radio = Object.assign(nodo('input'), { value: '', checked: true });
+    filtri.append(radio);
+    const parti = ['data-tutte-lette', 'data-solo-non-lette', 'data-stato-notifiche', 'data-riprova',
+        'data-elenco-notifiche', 'data-altre-notifiche'].map(attributo => nodo(attributo.includes('elenco') ? 'ol' : 'button',
+        { [attributo]: '' }));
+    pannello.append(filtri, ...parti);
+    const campanella = nodo('button', { 'data-campanella': '' });
+    const contatore = nodo('span', { 'data-contatore': '' });
+    const annuncio = nodo('p', { 'data-annuncio-notifiche': '' });
+    const titolo = nodo('h2');
+    Object.assign(documento, {
+        getElementById: id => ({ 'centro-notifiche': pannello, 'centro-notifiche-titolo': titolo })[id] ?? null,
+        querySelector: selettore => ({ '[data-campanella]': campanella, '[data-campanella] [data-contatore]': contatore,
+            '[data-annuncio-notifiche]': annuncio })[selettore] ?? null
+    });
+    const eventi = [];
+    documento.addEventListener(EVENTO_AZIONI_ASSISTENTI, () => eventi.push(EVENTO_AZIONI_ASSISTENTI));
+    const chiamate = [];
+    let nonLette = 1;
+    let adesso = ADESSO;
+    const centroCollegato = collegaCentroNotifiche(documento, {
+        finestra: { location: { assign() {} } },
+        segui: () => () => {},
+        adesso: () => adesso,
+        leggi: async (url, opzioni = {}) => {
+            chiamate.push({ url, metodo: opzioni.method ?? 'GET' });
+            if (url === `${API_NOTIFICHE}/non-lette`) return { nonLette };
+            if (url.startsWith(`${API_NOTIFICHE}?`)) return { elementi: structuredClone(elementi), totale: elementi.length };
+            const risposta = risposte[url];
+            if (risposta instanceof Error) throw risposta;
+            return risposta ?? null;
+        }
+    });
+    const elenco = pannello.querySelector('[data-elenco-notifiche]');
+    return {
+        centro: centroCollegato, elenco, annuncio, chiamate, eventi,
+        imposta: ({ letti, ora }) => {
+            if (letti !== undefined) nonLette = letti;
+            if (ora !== undefined) adesso = ora;
+        },
+        apri: async () => {
+            await pannello.dispatch('toggle', { newState: 'open' });
+            await attendiGiri(5);
+        },
+        clic: async pulsante => {
+            await pulsante.dispatch('click', { target: pulsante });
+            await attendiGiri(5);
+        }
+    };
+}
+
+test('«Conferma» dalla notifica: la riga diventa «Fatto», il contatore si rilegge e la scheda lo sa', async t => {
+    const c = centro(t, { elementi: [notifica()], risposte: {
+        '/api/assistenti/azioni/a1/conferma': { esito: 'ESEGUITA', messaggio: 'Risposta inviata al Banco.' } } });
+    await c.apri();
+    const [voce] = c.elenco.children;
+    c.imposta({ letti: 0 });
+
+    await c.clic(pulsanteDi(voce, 'Conferma'));
+    assert.ok(c.chiamate.some(({ url, metodo }) => url === '/api/assistenti/azioni/a1/conferma' && metodo === 'POST'));
+    assert.equal(c.elenco.children[0], voce, 'la stessa riga, ridisegnata');
+    assert.equal(voce.querySelector('.notifica-titolo').textContent, 'Fatto: rispondere «Disponibile»');
+    assert.equal(voce.querySelectorAll('button').length, 0);
+    assert.equal(voce.dataset.letta, 'true');
+    assert.equal(c.annuncio.textContent, 'Risposta inviata al Banco.');
+    assert.equal(c.chiamate.at(-1).url, `${API_NOTIFICHE}/non-lette`);
+    assert.equal(c.centro.nonLette, 0);
+    assert.deepEqual(c.eventi, [EVENTO_AZIONI_ASSISTENTI]);
+});
+
+test('«Annulla» dalla notifica: «Annullata: non è cambiato nulla»', async t => {
+    const c = centro(t, { elementi: [notifica()], risposte: {
+        '/api/assistenti/azioni/a1/annullamento': { esito: 'ANNULLATA', messaggio: 'Annullata.' } } });
+    await c.apri();
+    const [voce] = c.elenco.children;
+
+    await c.clic(pulsanteDi(voce, 'Annulla'));
+    assert.equal(voce.querySelector('.notifica-titolo').textContent, 'Annullata: non è cambiato nulla');
+    assert.equal(c.annuncio.textContent, 'Annullata: non è cambiato nulla.');
+});
+
+test('un’azione che non si può più confermare: si annuncia il motivo e l’elenco si rilegge', async t => {
+    const c = centro(t, { elementi: [notifica()], risposte: {
+        '/api/assistenti/azioni/a1/conferma': new ErroreHttp(409, { esito: 'NON_CONFERMABILE', messaggio: 'L’azione è già conclusa.' }) } });
+    await c.apri();
+    const letture = c.chiamate.filter(({ url }) => url.startsWith(`${API_NOTIFICHE}?`)).length;
+
+    await c.clic(pulsanteDi(c.elenco.children[0], 'Conferma'));
+    assert.equal(c.annuncio.textContent, 'L’azione è già conclusa.');
+    assert.equal(c.chiamate.filter(({ url }) => url.startsWith(`${API_NOTIFICHE}?`)).length, letture + 1);
+});
+
+test('senza rete i pulsanti restano e si annuncia che la scelta non è registrata', async t => {
+    const c = centro(t, { elementi: [notifica()], risposte: {
+        '/api/assistenti/azioni/a1/conferma': new TypeError('Failed to fetch') } });
+    await c.apri();
+    const [voce] = c.elenco.children;
+
+    await c.clic(pulsanteDi(voce, 'Conferma'));
+    assert.match(c.annuncio.textContent, /^Scelta non registrata\./);
+    assert.equal(pulsanteDi(voce, 'Conferma').hasAttribute('aria-disabled'), false);
+    assert.deepEqual(c.eventi, []);
+});
+
+test('alla scadenza la riga diventa «Scaduta» senza pulsanti e il contatore si rilegge', async t => {
+    const c = centro(t, { elementi: [notifica({ scadeIl: new Date(ADESSO + 20).toISOString() })] });
+    await c.apri();
+    const [voce] = c.elenco.children;
+    assert.ok(pulsanteDi(voce, 'Conferma'));
+    const contatori = c.chiamate.filter(({ url }) => url === `${API_NOTIFICHE}/non-lette`).length;
+
+    c.imposta({ ora: ADESSO + 60_000 });
+    await new Promise(risolvi => setTimeout(risolvi, 350));
+    await attendiGiri(3);
+    assert.equal(voce.querySelector('.notifica-titolo').textContent, 'Scaduta: non è partita');
+    assert.equal(voce.querySelectorAll('button').length, 0);
+    assert.equal(c.chiamate.filter(({ url }) => url === `${API_NOTIFICHE}/non-lette`).length, contatori + 1);
+});
