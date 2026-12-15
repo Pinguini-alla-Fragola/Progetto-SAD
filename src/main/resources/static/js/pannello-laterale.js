@@ -1,11 +1,9 @@
 import { el } from './dom.js';
+import { chiudiTrascinando } from './foglio-trascinabile.js';
 import { icona } from './pannello-contenuti.js';
 
 /** Da questa larghezza il pannello affianca l'elenco invece di coprirlo: è la colonna più larga della scrivania. */
 export const SCHERMO_AFFIANCATO = '(min-width: 1251px)';
-
-/** Trascinamento verso il basso oltre il quale il foglio del telefono si chiude. */
-const SOGLIA_CHIUSURA = 96;
 
 let progressivo = 0;
 
@@ -216,27 +214,11 @@ export class PannelloLaterale {
 
     /** Sul telefono il foglio si chiude trascinando giù la testata, come gli altri fogli del sistema. */
     #trascinabile(testa, finestra) {
-        let inizio = null;
-        const spostamento = evento => Math.max(0, evento.clientY - inizio);
-        testa.addEventListener('pointerdown', evento => {
-            if (!this.#modale || evento.target.closest?.('button') || !finestra?.matchMedia?.('(max-width: 660px)').matches) return;
-            inizio = evento.clientY;
-            testa.setPointerCapture?.(evento.pointerId);
-            this.#dialog.classList.add('pannello-trascinato');
+        chiudiTrascinando(testa, this.#dialog, {
+            attivo: () => this.#modale && Boolean(finestra?.matchMedia?.('(max-width: 660px)').matches),
+            chiudi: () => this.chiudi(),
+            classe: 'pannello-trascinato'
         });
-        testa.addEventListener('pointermove', evento => {
-            if (inizio !== null) this.#dialog.style.setProperty('--trascinato', spostamento(evento) + 'px');
-        });
-        const rilascia = evento => {
-            if (inizio === null) return;
-            const chiudi = evento.type === 'pointerup' && spostamento(evento) > SOGLIA_CHIUSURA;
-            inizio = null;
-            this.#dialog.classList.remove('pannello-trascinato');
-            this.#dialog.style.removeProperty('--trascinato');
-            if (chiudi) this.chiudi();
-        };
-        testa.addEventListener('pointerup', rilascia);
-        testa.addEventListener('pointercancel', rilascia);
     }
 }
 
