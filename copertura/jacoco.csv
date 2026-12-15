@@ -601,7 +601,7 @@ PICUS - Copertura dei test,it.unina.picus.shared.eventi,RelayOutbox,12,321,3,11,
 PICUS - Copertura dei test,it.unina.picus.shared.eventi,RelayOutbox.RigaOutbox,0,31,0,0,0,2,0,2,0,2
 PICUS - Copertura dei test,it.unina.picus.shared.eventi,EventoScritto,0,9,0,0,0,1,0,1,0,1
 PICUS - Copertura dei test,it.unina.picus.shared.eventi,BrokerConfigurato,0,9,0,0,0,2,0,2,0,2
-PICUS - Copertura dei test,it.unina.picus.shared.eventi,AvvisoOutboxSenzaBroker,5,28,1,1,1,8,1,4,0,4
+PICUS - Copertura dei test,it.unina.picus.shared.eventi,AvvisoOutboxSenzaBroker,0,33,0,2,0,9,0,5,0,4
 PICUS - Copertura dei test,it.unina.picus.agenti.interno.applicazione,ConfermaAzioni.EsitoConferma.Tipo,0,39,0,0,0,7,0,1,0,1
 PICUS - Copertura dei test,it.unina.picus.agenti.interno.applicazione,ServizioClientAssistenti,24,277,10,20,10,58,10,13,0,8
 PICUS - Copertura dei test,it.unina.picus.agenti.interno.applicazione,EsecutoreAzione.CampoAzione,0,21,0,0,0,1,0,1,0,1
@@ -1004,7 +1004,7 @@ PICUS - Copertura dei test,it.unina.picus.aggiornamenti.web,EventiController,18,
 PICUS - Copertura dei test,it.unina.picus.aggiornamenti.web,ChiusuraFlussiSessione,0,13,0,0,0,5,0,2,0,2
 PICUS - Copertura dei test,it.unina.picus.richieste.interno.integrazioni,RiconoscimentoRizzoPii.Bordi,11,115,5,17,1,18,6,10,1,4
 PICUS - Copertura dei test,it.unina.picus.richieste.interno.integrazioni,RiconoscimentoRizzoPii.RichiestaAnalisi,5,12,0,0,1,1,1,1,1,1
-PICUS - Copertura dei test,it.unina.picus.richieste.interno.integrazioni,RiconoscimentoRizzoPii,20,360,1,17,8,71,1,22,0,14
+PICUS - Copertura dei test,it.unina.picus.richieste.interno.integrazioni,RiconoscimentoRizzoPii,9,371,1,17,5,74,1,22,0,14
 PICUS - Copertura dei test,it.unina.picus.richieste.interno.integrazioni,RiconoscimentoRizzoPii.RispostaAnalisi,0,55,1,9,0,11,1,6,0,2
 PICUS - Copertura dei test,it.unina.picus.richieste.interno.integrazioni,ConfigurazioneOscuramento,17,69,5,9,4,15,5,9,0,7
 PICUS - Copertura dei test,it.unina.picus.richieste.interno.integrazioni,ConfigurazioneOscuramento.RiconoscimentoNonConfigurato,0,6,0,0,0,2,0,2,0,2
