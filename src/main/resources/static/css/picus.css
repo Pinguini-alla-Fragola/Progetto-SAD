@@ -514,13 +514,6 @@ body[data-area] { background: var(--color-white); }
     .list-view[aria-busy="true"] > .list-items:empty::before { animation: attesa-mostra .15s .3s both, segnaposto 1.2s .45s ease-in-out infinite alternate; }
 }
 @keyframes segnaposto { to { opacity: .55; } }
-/* Elenchi lunghi sul telefono: il browser salta il disegno delle righe fuori dallo schermo finché non ci si arriva e
-   ne ricorda poi l'altezza vera. Una riga con un menu aperto, o con il fuoco dentro, si disegna sempre: il contenimento
-   taglierebbe il menu che esce dai suoi bordi. */
-@media (max-width: 660px) {
-    .list-items > [role="listitem"] { content-visibility: auto; contain-intrinsic-size: auto 4.5rem; }
-    .list-items > [role="listitem"]:is(:focus-within, :has([open], [aria-expanded="true"])) { content-visibility: visible; }
-}
 /* Con meno movimento richiesto scrivania.css spegne ogni animazione, compresa quella che fa comparire i puntini e il
    caricamento: qui compaiono fermi e subito, senza attesa né pulsazione. */
 @media (prefers-reduced-motion: reduce) {
