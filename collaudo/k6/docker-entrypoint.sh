@@ -4,11 +4,12 @@
 set -euo pipefail
 cd /app
 
-profilo="${1:-carico}"
+profilo="${1:-smoke}"
 case "$profilo" in
   smoke|qs03|carico|stress|utenti|tutti|connessioni|spike|breakpoint|soak|pulizia) ;;
   help|-h|--help)
-    echo "Profili: smoke carico stress utenti tutti connessioni spike breakpoint soak qs03 pulizia"
+    echo "Profili: smoke (predefinito) carico stress utenti tutti connessioni spike breakpoint soak qs03 pulizia"
+    echo "Serve BASE_URL di un ambiente di collaudo ISOLATO (mai la demo condivisa)."
     echo "Servono PICUS_PASSWORD (e GATE_EMAIL/GATE_PASSWORD per la demo online): vedi README, sezione Docker."
     exit 0 ;;
   *) exec "$@" ;;   # qualsiasi altro comando (es. bash) viene eseguito così com'è
@@ -21,6 +22,16 @@ for nome in BASE_URL GATE_EMAIL GATE_PASSWORD PICUS_PASSWORD LIVELLI MIX DURATA;
     export "$nome=${BASH_REMATCH[1]}"
   fi
 done
+
+# Ambiente esplicito e isolato: nessun valore predefinito, mai la demo condivisa. Il controllo precede ogni richiesta.
+if [ -z "${BASE_URL:-}" ]; then
+  echo "Manca BASE_URL: indica l'ambiente di collaudo ISOLATO (es. -e BASE_URL=https://collaudo.example). Nessuna richiesta inviata." >&2
+  exit 2
+fi
+if [[ "${BASE_URL,,}" == *demo.picus.strawberrypenguin.it* ]]; then
+  echo "BASE_URL punta alla demo condivisa: prove di carico vietate. Usa un ambiente isolato concordato con PO e tester. Nessuna richiesta inviata." >&2
+  exit 2
+fi
 
 if [ -z "${PICUS_PASSWORD:-}" ] && [ ! -f .env ]; then
   echo "Manca PICUS_PASSWORD. Passa le credenziali con --env-file .env oppure -e (vedi README, sezione Docker)." >&2

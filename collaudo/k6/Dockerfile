@@ -34,9 +34,9 @@ ENV HOME=/tmp \
     K6_BROWSER_EXECUTABLE_PATH=/usr/bin/chromium \
     K6_BROWSER_HEADLESS=true \
     K6_BROWSER_ARGS=no-sandbox \
-    K6_WEB_DASHBOARD_HOST=0.0.0.0 \
-    BASE_URL=https://demo.picus.strawberrypenguin.it
+    K6_WEB_DASHBOARD_HOST=0.0.0.0
+# BASE_URL volutamente senza valore predefinito: va indicato l'ambiente di collaudo isolato (mai la demo condivisa).
 
 VOLUME ["/app/risultati"]
 ENTRYPOINT ["/app/docker-entrypoint.sh"]
-CMD ["carico"]
+CMD ["smoke"]

@@ -11,19 +11,40 @@ function accessoGateway() {
     if (!GATE_EMAIL) return {};
     const jar = nuovoJar();
     const res = http.post(`${BASE}/invito/login`, JSON.stringify({ email: GATE_EMAIL, password: GATE_PASSWORD }),
-        { jar, headers: { 'Content-Type': 'application/json', Origin: BASE }, redirects: 0 });
+        { jar, headers: { 'Content-Type': 'application/json', Origin: BASE }, redirects: 0, tags: { name: 'POST /invito/login' } });
     if (res.status !== 204) {
         fail(`Accesso al gateway fallito (${res.status}, Retry-After ${res.headers['Retry-After'] || '-'}). `
-            + 'Il limite è di 8 tentativi ogni 5 minuti per email.');
+            + 'Controlla GATE_EMAIL e GATE_PASSWORD. Il limite è di 8 tentativi ogni 5 minuti per email.');
     }
-    return cookieDi(jar);
+    // Cookie dal jar e, in più, quelli dichiarati nella risposta: un gateway può scriverli con un Path diverso da "/",
+    // nel qual caso il jar non li restituirebbe per le pagine dell'applicazione.
+    const cookie = cookieDi(jar);
+    for (const [nome, valori] of Object.entries(res.cookies || {})) {
+        if (!(nome in cookie) && valori.length) cookie[nome] = valori[0].value;
+    }
+    if (!Object.keys(cookie).length) {
+        fail('Il gateway ha risposto 204 ma non ha impostato nessun cookie: le richieste successive verrebbero rifiutate.');
+    }
+    console.log(`Gateway /invito: accesso riuscito (cookie: ${Object.keys(cookie).join(', ')}).`);
+    return cookie;
 }
 
 function accedi(ruolo, email, indice, gate) {
     const jar = nuovoJar(gate);
     const csrf = () => http.get(`${BASE}/api/auth/csrf`, { jar, headers: { Accept: 'application/json' }, redirects: 0 });
     let res = csrf();
-    if (res.status !== 200) fail(`GET /api/auth/csrf -> ${res.status}: PICUS non è raggiungibile.`);
+    if (res.status !== 200) {
+        const nomi = Object.keys(gate);
+        let causa = 'PICUS non è raggiungibile o non risponde.';
+        if ([301, 302, 401, 403].includes(res.status)) {
+            causa = GATE_EMAIL
+                ? `Il gateway /invito rifiuta la richiesta pur con l'accesso fatto (cookie inviati: ${nomi.join(', ') || 'nessuno'}).`
+                : 'Il gateway /invito richiede l\'accesso: imposta GATE_EMAIL e GATE_PASSWORD (non risultano impostate).';
+        }
+        fail(`GET /api/auth/csrf -> ${res.status}${res.error ? ` (${res.error})` : ''}. ${causa} `
+            + `Location: ${res.headers.Location || '-'}; WWW-Authenticate: ${res.headers['Www-Authenticate'] || '-'}; `
+            + `corpo: ${String(res.body || '').replace(/\s+/g, ' ').slice(0, 200)}`);
+    }
     const prima = res.json();
     const entra = () => http.post(`${BASE}/api/auth/login`, JSON.stringify({ email, password: PASSWORD }), {
         jar,
@@ -81,7 +102,10 @@ export function prepara() {
     const misure = json(chiama(banco, 'GET', '/api/catalogo/misure')) || [];
     const comuni = json(chiama(banco, 'GET', '/api/catalogo/comuni')) || [];
     if (!misure.length || !comuni.length) fail('Catalogo vuoto: servono misure attive e comuni.');
-    const m01 = misure.find((m) => (m.codice || (m.dati && m.dati.codice)) === 'M01') || misure[0];
+    // M01 si cerca per codice e NON si sostituisce mai: l'id certo di M01 (m01Id) resta indefinito se manca dal catalogo.
+    // Per i flussi generici (ciclo di vita) si usa a parte il ripiego misuraCiclo.
+    const m01 = misure.find((m) => (m.codice || (m.dati && m.dati.codice)) === 'M01');
+    const misuraGenerica = m01 || misure[0];
 
     // Id degli account erogatori di prova, per completare il ciclo di vita di una richiesta.
     const erogatori = {};
@@ -130,7 +154,9 @@ export function prepara() {
         accountEsclusi,
         sessioniBancoExtra: Math.max(0, sessioni.banco.length - 1),
         misure: misure.map((m) => m.id),
-        misuraCiclo: m01.id,
+        m01Id: m01 ? m01.id : undefined,
+        m01Assente: !m01,
+        misuraCiclo: misuraGenerica.id,
         comuni: comuni.map((c) => c.codice),
         erogatori,
         gate,

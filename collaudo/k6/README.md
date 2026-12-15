@@ -8,6 +8,11 @@ legate agli attributi di qualità (QS-01A isolamento, QS-03 prestazioni, QS-07 i
 - Lancia k6 da una macchina **diversa dal server**, con buona banda: se il generatore è il collo di bottiglia
   misuri lui e non PICUS (controlla `dropped_iterations` nel riepilogo).
 
+## Ambiente di prova (obbligatorio)
+`BASE_URL` non ha un valore predefinito: va indicato l'ambiente di collaudo **isolato** concordato con PO e tester (con snapshot
+del database). La suite rifiuta di partire, prima di qualsiasi richiesta, se `BASE_URL` manca o punta alla demo condivisa
+(`demo.picus.strawberrypenguin.it`). Nessuna prova di carico sulla demo condivisa.
+
 ## Configurazione
 ```
 cp .env.example .env     # poi compila:
@@ -30,6 +35,7 @@ PICUS_PASSWORD               password degli account di prova di PICUS (diversa d
 ./run.sh qs03         # 17 min, scenario QS-03 (richiede SCRITTURE=1 e dati di volume, vedi sotto)
 ./run.sh pulizia      # annulla le richieste di collaudo rimaste in stato Creata
 ```
+Senza argomento il container e `run.sh` avviano `smoke`.
 Ogni esecuzione scrive in `risultati/<data>-<profilo>/`: `riepilogo.md`, `metriche.json`, `andamento.html`.
 Parametri utili (variabili d'ambiente): `SCALA` (moltiplica il carico), `SESSIONI`, `VU_CARICO`, `DURATA`, `FLUSSI_SSE`, `DEBUG=1`.
 
@@ -66,7 +72,7 @@ I nuovi percorsi (anche in carico/stress/utenti/soak, con `QUOTA_ORARI`) sono le
 appuntamenti e `.ics`, trattativa (`/proposte`, `/proposte/orari`), offerta con le fasce (`/api/catalogo/offerte-opt/{id}`),
 pratiche in programmazione del Banco, confronto del carico delle OPT 265, 255 e 256.
 Nuovi controlli: `violazioni_isolamento` anche sulle trattative altrui; `orari_incoerenti` se la demo non contiene le
-fasce dichiarate dalla PR (265: almeno 5, 255: almeno 2). Metriche: `tempo_calendario`, `tempo_trattativa`, `tempo_offerta`.
+fasce dichiarate (265: M01 e M02, almeno 5; 255: M01, almeno 2; 256: M01 con almeno una fascia; seed #704). Metriche: `tempo_calendario`, `tempo_trattativa`, `tempo_offerta`.
 Gli appuntamenti della fixture sono datati dal primo caricamento; il calendario legge ±30 giorni.
 Il login ammette 60 accessi ogni 5 minuti per IP: con 518 sessioni la preparazione dura circa 45-60 minuti.
 
@@ -107,8 +113,8 @@ L'immagine contiene k6 2.4.0 e Chromium (per la sonda browser) più la suite. Le
 docker build -t picus-collaudo .          # una volta sola, dalla cartella k6
 docker run --rm --env-file .env --ulimit nofile=65535:65535 -v "$PWD/risultati:/app/risultati" picus-collaudo
 ```
-- Senza argomenti parte il profilo `carico`; per un altro, aggiungilo in fondo: `... picus-collaudo smoke`, `... stress`, `... utenti`.
-  Il primo giro dovrebbe sempre essere `smoke`.
+- `BASE_URL` (ambiente isolato) è obbligatorio, nel `.env` o con `-e BASE_URL=...`; manca o è la demo condivisa → il container si ferma prima di ogni richiesta.
+- Senza argomenti parte il profilo `smoke` (sempre il primo giro); per un altro, aggiungilo in fondo: `... picus-collaudo carico`, `... stress`, `... utenti`.
 - Sostituisci `$PWD` con `%cd%` (cmd) o `${PWD}` (PowerShell) su Windows.
 - Le variabili del `.env` si possono anche passare una a una: `-e PICUS_PASSWORD=... -e GATE_EMAIL=... -e GATE_PASSWORD=... -e SCRITTURE=0`.
   Le virgolette nel `.env` (es. `PICUS_PASSWORD='...'`) vengono tolte dall'entrypoint.
@@ -126,10 +132,15 @@ docker run --rm --env-file .env --ulimit nofile=65535:65535 -v "$PWD/risultati:/
   versione. Se il Banco l'ha cambiata nel frattempo, se non è leggibile, se l'esito dell'apertura è incerto o se il PUT di
   ripristino fallisce, non scrive nulla: il riepilogo riporta `RETTIFICHE DA VERIFICARE`, la soglia
   `rettifiche_da_verificare` diventa rossa e il log del teardown indica quale configurazione controllare ("[rettifiche]").
-- La fixture della PR #695 si controlla sulle tre OPT dei casi: la 265 deve avere almeno 5 fasce, la 255 almeno 2, la 256
-  l'offerta M01 **senza** fasce (caso voluto, «orari da completare»). Offerta assente, fasce mancanti e orari compilati
-  alla 256 sono incoerenze distinte (`orari_incoerenti`). In `smoke` i tre controlli sono espliciti e se una OPT manca
+- La fixture orari (PR #695, completata dalla **#704**: dipendenza finché non è in main; vincolo della #681, almeno una fascia
+  per ogni misura) si controlla sulle tre OPT dei casi, **per misura e senza compensazioni**: la 265 deve avere M01 e M02 con
+  almeno 5 fasce in totale, la 255 M01 con almeno 2, la 256 M01 con almeno una fascia (nel seed #704 due: giovedì 10:00-12:30,
+  venerdì 14:00-17:00). Una voce priva di fasce fallisce. Motivi distinti in `orari_incoerenti`: `offerta_vuota`, `misura_assente`,
+  `misura_senza_fasce`, `fasce_mancanti`, `m01_assente_catalogo`. M01 si identifica per codice e non viene mai sostituita con
+  un'altra misura (il ripiego per i flussi generici è separato). In `smoke` i tre controlli sono espliciti e se una OPT manca
   dalle sessioni la prova fallisce. Se la fixture è esclusa (`FIXTURE=0`) il riepilogo riporta "scenario non verificato".
+  Il caso storico senza orari non fa parte del collaudo k6.
+- `POST /api/richieste/coda/apertura` è una scrittura: il Banco la esegue solo con `SCRITTURE=1`.
 - Le consultazioni del Banco (`bancoOrari`) propagano gli errori al profilo `tutti`: una risposta 503 rende la persona
   una `consultazioni_fallite`, non una `utenti_coperti`.
 - Gli script SQL usano `account_id uuid`. Se una versione precedente aveva creato `picus_demo.k6_modifiche_account` con

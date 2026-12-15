@@ -62,8 +62,11 @@ export function giornataBanco(s) {
         T.percorso.add(Date.now() - inizio);
         pensa();
 
-        const apertura = chiama(s, 'POST', '/api/richieste/coda/apertura', { attesi: [200, 204], trend: T.consultazione });
-        if (!esitoValido(apertura, [200, 204])) segnalaErroreFlusso();
+        // L'apertura della coda è una scrittura (registra l'apertura): solo con SCRITTURE=1.
+        if (SCRITTURE) {
+            const apertura = chiama(s, 'POST', '/api/richieste/coda/apertura', { attesi: [200, 204], trend: T.consultazione });
+            if (!esitoValido(apertura, [200, 204])) segnalaErroreFlusso();
+        }
         const elementi = json(apriCoda(s), 'elementi') || [];
         pensa();
 
