@@ -755,6 +755,31 @@ test('lato OPT: cambiare la modalità dalla riga invia la nuova modalità per qu
     assert.equal(ui.esitoLista.textContent, '', 'la riga mostra già la modalità nuova');
 });
 
+test('lato OPT: cambiando modalità di una misura ritirata in un’altra scheda l’errore resta visibile sopra l’elenco', async t => {
+    const server = serverFinto({ offerte: offerteIniziali() });
+    const ui = await preparaVistaOpt(t, server);
+    server.offerte['opt-a'].delete('1');
+
+    await ui.pulsante(1, 'Professionista esterno').dispatch('click');
+
+    assert.deepEqual(ui.ordineRighe(), ['3'], 'la rilettura mostra l’offerta senza la misura');
+    assert.equal(ui.esitoLista.textContent, 'Questa misura non è più nell’offerta: nessuna modifica salvata.');
+    assert.equal(ui.esitoLista.classList.contains('picus-errore'), true, 'riquadro rosso nell’esito che resta in pagina');
+    assert.equal(ui.esitoLista.classList.contains('picus-riuscito'), false);
+});
+
+test('lato OPT: se dopo il 404 anche la rilettura non riesce, restano entrambi i motivi', async t => {
+    const server = serverFinto({ offerte: offerteIniziali() });
+    const ui = await preparaVistaOpt(t, server);
+    server.offerte['opt-a'].delete('1');
+    server.vietata = 'opt-a';
+
+    await ui.pulsante(1, 'Professionista esterno').dispatch('click');
+
+    assert.match(ui.esitoLista.textContent, /^Questa misura non è più nell’offerta: nessuna modifica salvata\. \S/);
+    assert.equal(ui.esitoLista.classList.contains('picus-errore'), true);
+});
+
 test('lato OPT: annullando la conferma il ritiro non parte e la misura resta nell’offerta', async t => {
     const server = serverFinto({ offerte: offerteIniziali() });
     const ui = await preparaVistaOpt(t, server);

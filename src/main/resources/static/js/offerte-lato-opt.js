@@ -193,12 +193,14 @@ class OffertaOpt {
 
     /**
      * Rilegge l'offerta quando la misura non c'è più o i suoi orari sono cambiati altrove, così la riga mostra i
-     * dati veri; l'errore torna a chi ha chiesto la modifica.
+     * dati veri; l'errore torna a chi ha chiesto la modifica. Dopo un 404 la rilettura ha già ridisegnato l'elenco:
+     * l'errore lo dice con {@code fuoriElenco}, perché la riga di chi ha chiesto la modifica non è più nella pagina.
      */
     async dopoRifiuto(causa) {
         if (causa?.stato === 404) {
             await this.carica({ dopoAzione: true });
-            throw new Error('Questa misura non è più nell’offerta: nessuna modifica salvata.');
+            throw Object.assign(new Error('Questa misura non è più nell’offerta: nessuna modifica salvata.'),
+                { fuoriElenco: true });
         }
         if (causa?.stato === 409) await this.carica({ automatica: true });
         throw causa;
@@ -264,10 +266,9 @@ class OffertaOpt {
                 // La riga mostra già la modalità scelta: nessun testo di conferma.
                 await this.cambiaModalita(id, prossimoValore);
             } catch (causa) {
-                mostraEsito(riga.esito, causa?.campi?.misuraId || causa?.message || 'Modalità non cambiata. Riprova.', {
-                    errore: true,
-                    mostraLogin: causa?.stato === 401
-                });
+                const testo = causa?.campi?.misuraId || causa?.message || 'Modalità non cambiata. Riprova.';
+                if (causa?.fuoriElenco) this.mostraErroreFuoriElenco(testo);
+                else mostraEsito(riga.esito, testo, { errore: true, mostraLogin: causa?.stato === 401 });
                 riga.occupa(false);
             }
         });
@@ -351,6 +352,16 @@ class OffertaOpt {
             }
         });
         return btnRitira;
+    }
+
+    /**
+     * Errore di una riga che la rilettura ha tolto dall'elenco: va nell'esito dell'elenco, che resta nella pagina,
+     * insieme all'errore della rilettura stessa se non è riuscita.
+     */
+    mostraErroreFuoriElenco(testo) {
+        const lettura = this.erroreLettura;
+        const motivo = lettura ? `${testo} ${lettura.message || 'Offerta non caricata. Riprova.'}` : testo;
+        mostraEsito(this.dom.esitoLista, motivo, { errore: true, mostraLogin: lettura?.stato === 401 });
     }
 
     ripristinaFocusOrari(id) {
@@ -457,8 +468,10 @@ class OffertaOpt {
             if (this.fieldset) this.fieldset.disabled = this.invioInCorso;
             if (!rilettura) mostraEsito(esitoLista, '');
             this.letta = true;
+            this.erroreLettura = null;
         } catch (causa) {
             if (!lettura.attuale()) return;
+            this.erroreLettura = causa;
             if (!rilettura) {
                 mostraEsito(esitoLista, causa?.message || 'Offerta non caricata. Riprova.', {
                     errore: true,
