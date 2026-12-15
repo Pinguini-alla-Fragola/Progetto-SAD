@@ -4,8 +4,8 @@ Questa cartella raccoglie i materiali di analisi e progettazione di PICUS
 e la documentazione delle review delle iterazioni.
 
 Il [documento di progetto in PDF](Documentazione_SAD_2026.pdf),
-versione 0.14 del **12 dicembre 2026**, descrive la Rendicontazione locale
-e il servizio separato. L’appendice D3 raccoglie 17 [viste tecniche](architecture/README.md#diagrammi)
+versione 0.15 del **15 dicembre 2026**, descrive la Rendicontazione locale
+e il servizio separato. L’appendice D3 raccoglie 19 [viste tecniche](architecture/README.md#diagrammi)
 con i collegamenti ai sorgenti. I collaudi QS-03 e QS-05B in A9 si riferiscono
 al monolite del 7 dicembre.
 
