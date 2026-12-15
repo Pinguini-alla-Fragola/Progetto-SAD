@@ -118,11 +118,12 @@ export async function caricaRichieste(area, { primaDiMostrare = null, rilancia =
     let elenco = elenchiRichieste.get(box);
     if (!elenco) {
         const utente = document.body?.dataset?.utente;
+        const leggiInRete = letturaInRete();
         elenco = new ElencoPaginato(box, {
             primaDiMostrare,
-            leggi: async (parametri, { automatica, signal } = {}) => {
-                const dati = await api((banco ? '/banco/richieste/coda?' : '/api/richieste/mie?') + parametri,
-                    { automatica, signal });
+            leggi: async (parametri, opzioniLettura = {}) => {
+                const dati = await leggiInRete((banco ? '/banco/richieste/coda?' : '/api/richieste/mie?') + parametri,
+                    opzioniLettura);
                 const richieste = banco
                     ? dati.elementi.map(r => ({
                         ...r.richiesta, optRichiedente: r.optRichiedente, comune: r.comune, azioni: r.azioni
@@ -159,6 +160,51 @@ export async function caricaRichieste(area, { primaDiMostrare = null, rilancia =
 export function aggiornaRichieste(area, occasione) {
     const box = document.getElementById(area === 'banco' ? 'coda' : 'richieste-mie');
     return box ? elenchiRichieste.get(box)?.aggiorna(occasione) : undefined;
+}
+
+/**
+ * Letture dell'elenco in rete. L'elenco annulla la lettura superata subito prima di chiedere la nuova: se la nuova è
+ * una lettura manuale dello stesso indirizzo, riusa quella ancora in corso, come fa {@link api} con le GET uguali,
+ * invece di annullarla e ripeterla. La richiesta in rete si annulla solo quando nessuna lettura la aspetta più, e lo
+ * si decide dopo i microtask già in coda, quando la lettura che subentra ha avuto modo di unirsi. Una lettura
+ * automatica va sempre al server (#441) e si annulla con il suo segnale.
+ *
+ * @returns {(url: string, opzioni?: {automatica?: boolean, signal?: AbortSignal}) => Promise<any>}
+ */
+function letturaInRete() {
+    let inCorso = null;
+    function avvia(url) {
+        const controllo = new AbortController();
+        const lettura = { url, controllo, attese: 0, risposta: api(url, { signal: controllo.signal }) };
+        lettura.risposta.catch(() => {}).finally(() => { if (inCorso === lettura) inCorso = null; });
+        return lettura;
+    }
+    function rinuncia(lettura) {
+        if (--lettura.attese > 0) return;
+        queueMicrotask(() => { if (lettura.attese === 0) lettura.controllo.abort(); });
+    }
+    return (url, { automatica = false, signal } = {}) => {
+        if (automatica || !signal) return api(url, { automatica, signal });
+        if (inCorso?.url !== url || inCorso.controllo.signal.aborted) inCorso = avvia(url);
+        return attendi(inCorso, signal, rinuncia);
+    };
+}
+
+/** {@return la risposta della lettura condivisa, o l'annullamento di chi aspetta quando il suo segnale scatta} */
+function attendi(lettura, signal, rinuncia) {
+    signal.throwIfAborted();
+    lettura.attese++;
+    return new Promise((risolvi, rifiuta) => {
+        const annulla = () => {
+            rifiuta(signal.reason);
+            rinuncia(lettura);
+        };
+        signal.addEventListener('abort', annulla, { once: true });
+        lettura.risposta.then(risolvi, rifiuta).finally(() => {
+            signal.removeEventListener('abort', annulla);
+            if (!signal.aborted) lettura.attese--;
+        });
+    });
 }
 
 /** Le azioni della riga sono quelle che il server consente ora al Banco su quella richiesta. */

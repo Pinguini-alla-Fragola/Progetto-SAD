@@ -95,4 +95,45 @@ for (const { area, id, url } of PROFILI) {
             for (const chiamata of chiamate) chiamata.consegna(paginaVuota());
         }
     });
+    test(`${area}: due aperture manuali uguali e ravvicinate fanno una sola richiesta, come prima`, async t => {
+        const contenitore = installaDocumento(t, id);
+        const chiamate = installaRete(t);
+        const mostrate = [];
+        const prima = caricaRichieste(area, { primaDiMostrare: (_, opzioni) => mostrate.push(opzioni) });
+        const seconda = caricaRichieste(area);
+        try {
+            await attendiChe(() => chiamate.length >= 1, 'lettura avviata');
+            await attendiGiri();
+            assert.equal(chiamate.length, 1, 'la seconda apertura riusa la lettura in corso');
+            assert.equal(chiamate[0].opzioni.signal.aborted, false, 'la lettura che serve ancora non si annulla');
+
+            chiamate[0].consegna(paginaVuota());
+            await Promise.all([prima, seconda]);
+            assert.deepEqual(mostrate, [{ automatica: false }]);
+            assert.equal(contenitore.getAttribute('aria-busy'), 'false');
+        } finally {
+            for (const chiamata of chiamate) chiamata.consegna(paginaVuota());
+        }
+    });
+
+    test(`${area}: una ricerca con filtri diversi annulla in rete quella superata`, async t => {
+        const contenitore = installaDocumento(t, id);
+        const chiamate = installaRete(t);
+        const prima = caricaRichieste(area);
+        try {
+            await attendiChe(() => chiamate.length === 1, 'prima lettura avviata');
+            const ordine = contenitore.querySelectorAll('select').find(scelta => scelta.options?.length
+                ?? scelta.children.some(voce => voce.value === 'recenti'));
+            ordine.value = ordine.value === 'recenti' ? 'meno-recenti' : 'recenti';
+            const cambio = ordine.dispatch('change');
+            await attendiChe(() => chiamate.length === 2, 'seconda lettura avviata');
+            assert.notEqual(chiamate[1].url, chiamate[0].url);
+            assert.equal(chiamate[0].opzioni.signal.aborted, true);
+            assert.equal(chiamate[1].opzioni.signal.aborted, false);
+            chiamate[1].consegna(paginaVuota());
+            await Promise.all([prima, cambio]);
+        } finally {
+            for (const chiamata of chiamate) chiamata.consegna(paginaVuota());
+        }
+    });
 }
