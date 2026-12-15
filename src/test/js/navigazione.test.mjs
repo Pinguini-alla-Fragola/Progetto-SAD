@@ -39,7 +39,7 @@ function pannello(id, registro) {
 
 /** Dashboard con Panoramica e Richieste, cronologia e finestra finte; parte dall'hash indicato. */
 function dashboard(t, hashIniziale = '') {
-    const registro = { focus: [], misure: 0, pushState: [], scrollTo: [], mostrate: [] };
+    const registro = { focus: [], misure: 0, pushState: [], replaceState: [], scrollTo: [], mostrate: [] };
     const voci = [voce('#panoramica', 'Panoramica'), voce('#richieste', 'Richieste')];
     const pannelli = Object.fromEntries(['panoramica', 'richieste'].map(id => [id, pannello(id, registro)]));
     const titolo = { textContent: '' };
@@ -56,7 +56,10 @@ function dashboard(t, hashIniziale = '') {
     sostituisciGlobali(t, {
         window: finestra,
         location: indirizzo,
-        history: { pushState: (_, __, hash) => { registro.pushState.push(hash); indirizzo.hash = hash; } }
+        history: {
+            pushState: (_, __, hash) => { registro.pushState.push(hash); indirizzo.hash = hash; },
+            replaceState: (_, __, hash) => { registro.replaceState.push(hash); indirizzo.hash = hash; }
+        }
     });
     collegaNavigazioneSezioni(doc);
     /** Il tasto o il gesto Indietro: il browser cambia l'hash e lo dice con hashchange. */
@@ -132,4 +135,22 @@ test('con un tasto modificatore o un pulsante diverso dal principale il collegam
         assert.deepEqual(d.registro.pushState, []);
         assert.deepEqual(d.visibili(), ['panoramica']);
     }
+});
+
+test('entrati senza frammento, un tocco sulla sezione già mostrata non aggiunge una voce per la stessa schermata', t => {
+    const d = dashboard(t, '');
+    const evento = d.voci[0].tocca();
+    assert.equal(evento.impedito, true);
+    assert.deepEqual(d.registro.pushState, [], 'Indietro non deve riportare alla stessa Panoramica');
+    assert.deepEqual(d.registro.replaceState, ['#panoramica'], 'l\'indirizzo dice comunque la sezione mostrata');
+    assert.deepEqual(d.visibili(), ['panoramica']);
+});
+
+test('con un frammento sconosciuto la sezione predefinita è già mostrata: il tocco corregge l\'indirizzo senza nuove voci', t => {
+    const d = dashboard(t, '#sconosciuta');
+    d.voci[0].tocca();
+    assert.deepEqual(d.registro.pushState, []);
+    assert.deepEqual(d.registro.replaceState, ['#panoramica']);
+    d.voci[1].tocca();
+    assert.deepEqual(d.registro.pushState, ['#richieste']);
 });
