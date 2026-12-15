@@ -1,5 +1,6 @@
 import { api } from './area-client.js';
-import { messaggioErrore, mostraErroreSuControllo, mostraErroriForm, pulisciErroriForm } from './esiti-form.js';
+import { conAttesa } from './attesa-pulsante.js';
+import { messaggioErrore, mostraErroreSuControllo, mostraErroriForm, mostraEsito, pulisciErroriForm } from './esiti-form.js';
 import { caricaComuni, leggiElenco } from './catalogo-condiviso.js';
 import { EVENTI, ascolta } from './eventi-area.js';
 
@@ -101,19 +102,18 @@ async function invia(form, esito, bottone) {
         return;
     }
     const dati = leggiDati(form);
-    bottone.disabled = true;
-    esito.textContent = 'Creazione in corso…';
+    mostraEsito(esito, '');
     try {
-        const creato = await api('/api/utenze/operatori', { method: 'POST', body: dati });
+        const creato = await conAttesa(bottone, () => api('/api/utenze/operatori', { method: 'POST', body: dati }),
+            { fatto: 'Creato' });
+        if (!creato) return;
         form.reset();
         aggiornaCentroPicus(form);
-        esito.textContent = 'Account creato per ' + creato.nomeVisualizzato + ' (' + creato.email
-            + '). Stato: in attesa di attivazione. ' + descriviInvito(creato);
+        mostraEsito(esito, 'Account creato per ' + creato.nomeVisualizzato + ' (' + creato.email
+            + '). Stato: in attesa di attivazione. ' + descriviInvito(creato));
     } catch (causa) {
-        esito.textContent = messaggioErrore(causa);
+        mostraEsito(esito, messaggioErrore(causa), { errore: true, mostraLogin: causa?.stato === 401 });
         mostraErroriForm(form, causa.campi);
-    } finally {
-        bottone.disabled = false;
     }
 }
 
