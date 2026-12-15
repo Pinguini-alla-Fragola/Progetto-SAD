@@ -480,6 +480,57 @@ body[data-area] { background: var(--color-white); }
 .list-summary { color: var(--color-slate-600); font-size: .875rem; }
 .list-summary:focus { outline: none; }
 .list-items { min-width: 0; }
+/* Prima lettura di un elenco (elenco-paginato.js mette aria-busy sul contenitore): dopo 300 ms, perché una risposta
+   rapida non faccia lampeggiare nulla, sul computer compare una riga con i tre puntini e sul telefono le righe grigie
+   con la forma di quelle vere. Le letture successive lasciano le righe che ci sono. */
+.list-view[aria-busy="true"] > .list-items:empty { padding-block: .875rem; }
+.list-view[aria-busy="true"] > .list-items:empty::before,
+.list-view[aria-busy="true"] > .list-items:empty::after { display: inline-block; vertical-align: middle; opacity: 0; animation: attesa-mostra .15s .3s both; }
+.list-view[aria-busy="true"] > .list-items:empty::before { content: "Caricamento"; color: var(--color-slate-600); font-size: .875rem; }
+.list-view[aria-busy="true"] > .list-items:empty::after {
+    content: "";
+    width: 1.75rem;
+    height: .4375rem;
+    margin-left: .625rem;
+    background: radial-gradient(circle closest-side, var(--color-slate-600) 92%, transparent) 0 0 / .625rem 100% repeat-x;
+}
+@media (max-width: 660px) {
+    .list-view[aria-busy="true"] > .list-items:empty { padding-block: 0; }
+    .list-view[aria-busy="true"] > .list-items:empty::before {
+        content: "";
+        display: block;
+        height: 13.5rem;
+        background:
+            linear-gradient(color-mix(in srgb, var(--color-line) 60%, transparent) 0 .875rem, transparent 0) 0 1.125rem / 70% 4.5rem repeat-y,
+            linear-gradient(color-mix(in srgb, var(--color-line) 60%, transparent) 0 .75rem, transparent 0) 0 2.5rem / 40% 4.5rem repeat-y,
+            linear-gradient(transparent calc(4.5rem - 1px), var(--color-line) 0) 0 0 / 100% 4.5rem repeat-y;
+    }
+    .list-view[aria-busy="true"] > .list-items:empty::after { content: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+    .list-view[aria-busy="true"] > .list-items:empty::after { animation: attesa-mostra .15s .3s both, segnaposto .8s .45s ease-in-out infinite alternate; }
+}
+@media (max-width: 660px) and (prefers-reduced-motion: no-preference) {
+    .list-view[aria-busy="true"] > .list-items:empty::before { animation: attesa-mostra .15s .3s both, segnaposto 1.2s .45s ease-in-out infinite alternate; }
+}
+@keyframes segnaposto { to { opacity: .55; } }
+/* Con meno movimento richiesto scrivania.css spegne ogni animazione, compresa quella che fa comparire i puntini e il
+   caricamento: qui compaiono fermi e subito, senza attesa né pulsazione. */
+@media (prefers-reduced-motion: reduce) {
+    .list-view[aria-busy="true"] > .list-items:empty::before,
+    .list-view[aria-busy="true"] > .list-items:empty::after { opacity: 1; }
+    .btn[aria-busy="true"] { color: transparent; }
+    .btn[aria-busy="true"] > :not(.puntini) { opacity: 0; }
+    .btn[aria-busy="true"] .puntini { opacity: 1; }
+}
+
+/* Risposta al tocco: niente riquadro grigio del sistema né attesa del doppio tocco, il tocco si vede sull'elemento. */
+a, button, summary, label, [role="button"] { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+@media (prefers-reduced-motion: no-preference) {
+    .btn { transition: scale .1s ease-out; }
+    .btn:active:not(:disabled, [aria-disabled="true"]) { scale: .97; }
+}
+
 .list-columns { display: grid; gap: 1rem; border-bottom: 1px solid var(--color-line); color: var(--color-slate-600); font-size: .8125rem; }
 .list-pagination { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .75rem; margin-top: 1rem; padding-top: .875rem; }
 .page-size, .page-buttons { display: flex; align-items: center; gap: .75rem; }

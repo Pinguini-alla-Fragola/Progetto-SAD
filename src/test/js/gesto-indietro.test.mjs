@@ -223,3 +223,15 @@ test('il segno entra dal bordo seguendo il dito e si colora quando si torna indi
     assert.ok(!segno.hasAttribute('data-visibile'), 'al rilascio il segno sparisce');
     assert.equal(orologio.ms, 0);
 });
+
+test('sulla barra delle sezioni il dito sceglie una voce: dall\u2019icona o dall\u2019etichetta non torna indietro', () => {
+    const { radice, orologio, conteggio } = collega(IPHONE);
+    const barra = elemento({ classi: ['barra-schede'] });
+    const voce = elemento({ genitore: barra });
+    const icona = elemento({ genitore: elemento({ classi: ['pastiglia'], genitore: voce }) });
+    scorri(radice, orologio, { target: icona, da: [40, 780], a: [300, 782] });
+    scorri(radice, orologio, { target: elemento({ classi: ['etichetta'], genitore: voce }), da: [40, 790], a: [300, 792] });
+    assert.equal(conteggio.indietro, 0);
+    scorri(radice, orologio, { target: elemento() });
+    assert.equal(conteggio.indietro, 1, 'sul contenuto lo scorrimento continua a tornare indietro');
+});

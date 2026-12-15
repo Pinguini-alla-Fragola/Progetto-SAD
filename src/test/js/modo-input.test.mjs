@@ -10,7 +10,8 @@ import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 
 const RADICE = fileURLToPath(new URL('../../main/resources/', import.meta.url));
-const CODICE = fs.readFileSync(path.join(RADICE, 'static/js/modo-input.js'), 'utf8');
+const FILE = path.join(RADICE, 'static/js/modo-input.js');
+const CODICE = fs.readFileSync(FILE, 'utf8');
 
 /** Esegue lo script in una finestra finta e restituisce la radice e come simulare tasti e tocchi. */
 function finestra() {
@@ -24,7 +25,7 @@ function finestra() {
             ascolta[nome] = fn;
         }
     };
-    vm.runInNewContext(CODICE, contesto);
+    vm.runInNewContext(CODICE, contesto, { filename: FILE });
     // inCampo: false fuori dai campi, true in un campo a una riga, 'area' in una textarea.
     const elemento = campo => ({
         closest: () => (campo ? { matches: () => campo === 'area' } : null)
@@ -67,6 +68,8 @@ test('scrivere, cancellare e muovere il cursore in un campo non cambiano il modo
     tasto('ArrowRight', { inCampo: true, ctrlKey: true });
     tasto('Enter', { inCampo: 'area' });
     tasto('è', { inCampo: true, isComposing: true });
+    tasto('@', { inCampo: true, ctrlKey: true, altKey: true });
+    tasto('€', { inCampo: true, altKey: true });
     assert.equal(radice.dataset.input, 'puntatore');
 });
 
